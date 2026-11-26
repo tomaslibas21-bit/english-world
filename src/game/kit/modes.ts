@@ -20,7 +20,8 @@ export interface ModePrompt {
   distance: number;
   label: string;
   hint?: string;
-  kind: "surf" | "taxi" | "barista" | "gofish" | "billiards" | "gym" | "karaoke";
+  anchor?: { x: number; y: number; z: number };
+  kind: "surf" | "taxi" | "barista" | "gofish" | "billiards" | "arcade" | "gym" | "cinema" | "karaoke";
 }
 
 export interface GameMode extends PadScope {

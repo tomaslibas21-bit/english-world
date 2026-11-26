@@ -13,11 +13,15 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { BUILDINGS, FOUNTAIN, LIGHTHOUSE, STALLS, BEACH_Z } from "./layout";
 import { Merger, mat, boxGeo, cylGeo, textTexture, rand, Colliders, colourMerge } from "./util";
 import { STYLED } from "../style";
+import { mumHead } from "./shapes";
 import { LIGHTHOUSE_ISLAND } from "./island";
 import { addLighthouse } from "./lighthouseTower";
 import { MAPLE_BLOCKS } from "./styled";
 import { addHarborSurf } from "./harborSurf";
 import { HARBOR_SURF, SURF_SPOT } from "./surf";
+import { visualOnly } from "../collisionGeometry";
+import { finishCurbBarrel, finishHarvestBale, finishShoreChair, finishSquarePlanter, finishStandingTable } from "./townFinishes";
+import { crateFinishParts, trapFinishParts } from "./harborFinishes";
 
 export interface MapleCtx {
   M: Merger; col: Colliders; group: THREE.Group;
@@ -52,16 +56,20 @@ function pumpkin(add: Add, x: number, y: number, z: number, r: number, k = 0) {
   add(boxGeo(r * 0.22, r * 0.4, r * 0.22, x, y + r * 1.6, z), "#5d7a3a");
 }
 /** A hay bale (a metre long, along x before turning by `rot`). */
-function bale(add: Add, x: number, y: number, z: number, rot: number) {
+function bale(add: Add, M: Merger, x: number, y: number, z: number, rot: number) {
   add(boxGeo(1.0, 0.5, 0.55, 0, 0.25, 0).rotateY(rot).translate(x, y, z), "#d9b96a", { flat: true });
   for (const u of [-0.28, 0.28]) add(boxGeo(0.04, 0.52, 0.57, u, 0.25, 0).rotateY(rot).translate(x, y, z), "#b08f45");
+  finishHarvestBale(M, x, y, z, rot);
 }
 /** A clump of mums: a green mound with blooms on it, `r` across, its foot at y. */
-export function mums(add: Add, x: number, y: number, z: number, r: number, k: number) {
-  add(new THREE.IcosahedronGeometry(r, 0).scale(1, 0.62, 1).translate(x, y + r * 0.45, z), "#4f8f3f", { flat: true });
+export function mums(add: Add, x: number, y: number, z: number, r: number, k: number, bed = false) {
+  add(new THREE.IcosahedronGeometry(r, 0).scale(1, 0.62, 1).translate(x, y + r * 0.45, z), bed ? "#57764c" : "#4f8f3f", { flat: true });
   for (let i = 0; i < 4; i++) {
     const a = i * 1.7 + k;
-    add(new THREE.OctahedronGeometry(r * 0.42, 0).translate(x + Math.cos(a) * r * 0.5, y + r * 0.8 + (i % 2) * r * 0.12, z + Math.sin(a) * r * 0.5), MUMS[(k + i) % MUMS.length], { flat: true });
+    const head = new THREE.OctahedronGeometry(r * 0.42, 0);
+    if (bed) head.scale(0.86, 0.46, 0.86);
+    add(head.translate(x + Math.cos(a) * r * 0.5, y + r * 0.8 + (i % 2) * r * 0.12, z + Math.sin(a) * r * 0.5),
+      bed ? "#9b794a" : MUMS[(k + i) % MUMS.length], { flat: true });
   }
 }
 /** A lobster trap: a wire cage on wooden runners, 0.95 m long (along x before turning), its foot at y. */
@@ -70,6 +78,7 @@ function trap(add: Add, x: number, y: number, z: number, rot: number, c: string)
   add(P(boxGeo(0.92, 0.38, 0.52, 0, 0.23, 0)), c);
   for (const u of [-0.45, 0, 0.45]) add(P(boxGeo(0.05, 0.43, 0.57, u, 0.225, 0)), "#3d4a44");
   add(P(boxGeo(0.96, 0.04, 0.56, 0, 0.02, 0)), "#8a6a48");
+  for (const [g, color] of trapFinishParts()) add(P(g), color as string);
 }
 /** A lobster buoy: a painted float with a band and its stick, standing on y. */
 export function buoy(parts: [THREE.BufferGeometry, THREE.ColorRepresentation][], x: number, y: number, z: number, a: string, b: string, lean = 0) {
@@ -111,6 +120,7 @@ function lobsterBoat(hullC: string, trimC: string, material: THREE.Material, x: 
     [new THREE.BoxGeometry(0.6, 0.3, 0.42).translate(0.6, 0.8, -1.0), "#4a7bb7"],
   ];
   const add: Add = (g, c) => { parts.push([g, c]); };
+  for (const [g, color] of crateFinishParts(0.6, 0.42)) add(g.translate(0.6, 0.65, -1.0), color as string);
   // traps stacked aft, two rows and one on top; buoys along the stern
   for (const [tx, ty, tz, c] of [[-0.5, 0.65, -2.7, "#d9b23a"], [0.5, 0.65, -2.7, "#3f7d5c"], [-0.5, 0.65, -2.05, "#3f7d5c"], [0.5, 0.65, -2.05, "#d9b23a"], [0, 1.08, -2.4, "#d9b23a"]] as [number, number, number, string][]) trap(add, tx, ty, tz, 0, c);
   buoy(parts, -1.0, 0.65, -3.2, "#e45b4f", "#ffffff", 0.5); buoy(parts, -0.7, 0.65, -3.25, "#f2c14e", "#2f6db5", -0.4); buoy(parts, 1.0, 0.65, -3.2, "#e45b4f", "#ffffff", -0.5);
@@ -148,7 +158,7 @@ export function addMapleDecor(c: MapleCtx): (t: number, dt: number) => void {
   };
   if (STYLED) {
     addDoorPumpkins(placePumpkin);
-    addLobsterTruck(add, col, group, photo, placePumpkin);
+    addLobsterTruck(add, col, group, photo, placePumpkin, M);
     addBoats();
     return () => {};
   }
@@ -318,7 +328,13 @@ export function addMapleDecor(c: MapleCtx): (t: number, dt: number) => void {
         if (!col.blocked(bx, z, 0.45)) {
           add(cylGeo(0.36, 0.3, 0.5, bx, 0.25, z, 10), "#8a5a3c");
           for (const y of [0.12, 0.4]) add(cylGeo(0.37, 0.37, 0.05, bx, y, z, 10), "#3d4a44", { cast: false });
-          mums(add, bx, 0.44, z, 0.42, i);
+          mums(add, bx, 0.44, z, 0.42, i, true);
+          for (let j = 0; j < 4; j++) {
+            const angle = j * 1.7 + i;
+            M.addVisual("barrel-mum", mat(MUMS[(i + j) % MUMS.length], { flat: true }),
+              mumHead(0.18).rotateY(angle).translate(bx + Math.cos(angle) * 0.21, 0.836 + (j % 2) * 0.05, z + Math.sin(angle) * 0.21));
+          }
+          finishCurbBarrel(M, bx, z);
           col.addCircle(bx, z, 0.38);
         }
         return [x, z];
@@ -333,7 +349,10 @@ export function addMapleDecor(c: MapleCtx): (t: number, dt: number) => void {
     };
     let n = 0;
     for (const [a, b] of strings) {
+      // Keep the hotel arrival open between its two banner poles. Even short flags conceal the low valance.
       const H = 4.42, SAG = 0.7, len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const count = Math.floor((len - 1.6) / 0.66);
+      if (a[0] < -80) { n += count; continue; }
       const dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len, nx = -dz, nz = dx;
       const pt = (u: number) => [a[0] + (b[0] - a[0]) * u, H - 4 * SAG * u * (1 - u), a[1] + (b[1] - a[1]) * u];
       const SEG = 22, none = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
@@ -342,7 +361,6 @@ export function addMapleDecor(c: MapleCtx): (t: number, dt: number) => void {
         tri(p0, p1, [p1[0], p1[1] - 0.035, p1[2]], "#3a3d42", none);
         tri(p0, [p1[0], p1[1] - 0.035, p1[2]], [p0[0], p0[1] - 0.035, p0[2]], "#3a3d42", none);
       }
-      const count = Math.floor((len - 1.6) / 0.66);
       for (let j = 0; j < count; j++) {
         const u = (0.8 + j * 0.66 + 0.33) / len, p = pt(u);
         tri([p[0] - dx * 0.24, p[1] - 0.02, p[2] - dz * 0.24], [p[0] + dx * 0.24, p[1] - 0.02, p[2] + dz * 0.24], [p[0], p[1] - 0.62, p[2]], PENNANTS[n++ % PENNANTS.length], [[0, 0, 0], [0, 0, 0], [nx, 0, nz]]);
@@ -370,12 +388,12 @@ export function addMapleDecor(c: MapleCtx): (t: number, dt: number) => void {
   }
 
   addDoorPumpkins(placePumpkin);
-  addSquare(add, col, placePumpkin);
-  addLobsterTruck(add, col, group, photo, placePumpkin);
+  addSquare(add, col, placePumpkin, M);
+  addLobsterTruck(add, col, group, photo, placePumpkin, M);
   addBoats();
   if (!LIGHTHOUSE_ISLAND) addLighthouse(add, LIGHTHOUSE);
   addHarborGear(add, col, group, updates);
-  addBeach(add, col);
+  addBeach(add, col, M);
   return (t, dt) => { for (const u of updates) u(t, dt); };
 }
 
@@ -398,18 +416,19 @@ function addDoorPumpkins(placePumpkin: PlacePumpkin) {
 
 /** The square in October: planters of mums round the fountain, hay bales, pumpkins and corn stalks at the farmers'
  *  market. */
-function addSquare(add: Add, col: Colliders, placePumpkin: PlacePumpkin) {
+function addSquare(add: Add, col: Colliders, placePumpkin: PlacePumpkin, M: Merger) {
   const { x: fx, z: fz } = FOUNTAIN;
   for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
     const x = fx + sx * 5.6, z = fz + sz * 5.6;
     add(boxGeo(1.0, 0.5, 1.0, x, 0.25, z), "#8a5a3c");
     add(boxGeo(1.08, 0.07, 1.08, x, 0.5, z), "#6b4a34", { cast: false });
-    mums(add, x - 0.18, 0.46, z - 0.12, 0.44, sx + 2); mums(add, x + 0.22, 0.46, z + 0.2, 0.36, sz + 3);
+    mums(add, x - 0.18, 0.46, z - 0.12, 0.44, sx + 2, true); mums(add, x + 0.22, 0.46, z + 0.2, 0.36, sz + 3, true);
+    finishSquarePlanter(M, x, z, sx, sz);
     col.addBox(x, z, 1.05, 1.05);
   }
   // between the stalls (behind the line the shoppers walk): bales with pumpkins on and around them, corn stalks
   for (const [x, z, k] of [[20, -43.9, 0], [32, -44.1, 1]] as [number, number, number][]) {
-    bale(add, x - 0.55, 0, z, 0.06); bale(add, x + 0.55, 0, z, -0.05); bale(add, x, 0.5, z, 0.2);
+    bale(add, M, x - 0.55, 0, z, 0.06); bale(add, M, x + 0.55, 0, z, -0.05); bale(add, M, x, 0.5, z, 0.2);
     placePumpkin(x - 0.7, 0.5, z, 0.22, k); placePumpkin(x + 0.75, 0.5, z + 0.05, 0.18, k + 1); placePumpkin(x, 1.0, z, 0.24, k + 2);
     placePumpkin(x - 1.35, 0, z + 0.5, 0.3, k + 1); placePumpkin(x + 1.4, 0, z + 0.45, 0.24, k); placePumpkin(x + 0.2, 0, z + 0.62, 0.2, k + 3);
     for (let i = 0; i < 5; i++) add(new THREE.ConeGeometry(0.1, 2.3, 4).translate(x - 1.5 + (i % 3) * 0.09, 1.15, z - 0.25 + i * 0.07), i % 2 ? "#c9a55a" : "#b8934a", { flat: true });
@@ -419,7 +438,7 @@ function addSquare(add: Add, col: Colliders, placePumpkin: PlacePumpkin) {
   for (const s of STALLS) { placePumpkin(s.x - 2.35, 0, s.z + 0.55, 0.26, s.x); placePumpkin(s.x + 2.4, 0, s.z + 0.5, 0.2, s.x + 1); }
 }
 
-function addLobsterTruck(add: Add, col: Colliders, group: THREE.Group, photo: AddPhotoSpot, placePumpkin: PlacePumpkin) {
+function addLobsterTruck(add: Add, col: Colliders, group: THREE.Group, photo: AddPhotoSpot, placePumpkin: PlacePumpkin, M: Merger) {
   // the truck: its cab to the north, the serving window on the east side under a striped awning
   const X = 11.4, Z = -31;
   photo("food_truck", X, 1.9, Z);
@@ -437,6 +456,17 @@ function addLobsterTruck(add: Add, col: Colliders, group: THREE.Group, photo: Ad
   // the window: a dark opening, its shelf, what stands on it
   add(boxGeo(0.06, 0.95, 2.7, X + 1.2, 2.0, Z + 0.8), dark, { cast: false });
   add(boxGeo(0.42, 0.06, 2.9, X + 1.38, 1.5, Z + 0.8), "#e9e2d2");
+  // Enamel reveal, a dim preparation band and a steel counter edge, all inside the existing serving ledge.
+  // The dark upper opening, condiments, striped awning and roof sign stay clear (74 added triangles).
+  const finish = (geometry: THREE.BufferGeometry, color: string) => add(visualOnly(geometry), color, { cast: false });
+  for (const y of [1.54, 2.50]) finish(boxGeo(0.04, 0.08, 2.82, X + 1.244, y, Z + 0.8), "#e4d6ba");
+  for (const dz of [-1.375, 1.375]) finish(boxGeo(0.04, 0.96, 0.07, X + 1.244, 2.02, Z + 0.8 + dz), "#e4d6ba");
+  finish(new THREE.PlaneGeometry(2.55, 0.34).rotateY(Math.PI / 2).translate(X + 1.234, 1.78, Z + 0.8), "#53645e");
+  finish(boxGeo(0.04, 0.035, 2.82, X + 1.56, 1.52, Z + 0.8), "#b6c2bd");
+  finish(boxGeo(0.22, 0.035, 0.32, X + 1.4, 1.5475, Z + 1.40), "#ead8b6");
+  for (const dz of [-0.9, -0.72]) {
+    finish(cylGeo(0.013, 0.041, 0.065, X + 1.42, 1.76, Z + 0.8 + dz, 6), "#e9e2d2");
+  }
   for (const [dz, cc] of [[-0.9, "#c8392f"], [-0.72, "#f2c14e"], [0.2, "#f6ecd9"], [0.38, "#f6ecd9"]] as [number, string][]) add(cylGeo(0.05, 0.05, 0.2, X + 1.42, 1.63, Z + 0.8 + dz, 6), cc, { cast: false });
   add(boxGeo(0.2, 0.14, 0.3, X + 1.4, 1.6, Z + 1.75), "#8a939b", { cast: false });
   // the awning: five stripes sloping out over the window, on two struts
@@ -466,6 +496,12 @@ function addLobsterTruck(add: Add, col: Colliders, group: THREE.Group, photo: Ad
     add(cylGeo(0.42, 0.42, 0.05, tx, 1.06, tz, 12), cream); add(cylGeo(0.04, 0.04, 1.05, tx, 0.52, tz, 6), "#3a3d42"); add(cylGeo(0.26, 0.28, 0.04, tx, 0.02, tz, 10), "#3a3d42", { cast: false });
     add(cylGeo(0.035, 0.035, 0.16, tx + 0.12, 1.16, tz - 0.08, 6), "#c8392f", { cast: false }); add(cylGeo(0.035, 0.035, 0.16, tx + 0.02, 1.16, tz + 0.1, 6), "#f2c14e", { cast: false });
     add(boxGeo(0.14, 0.1, 0.12, tx - 0.14, 1.13, tz), "#e9e2d2", { cast: false });
+    if (!STYLED) {
+      finishStandingTable(M, tx, tz);
+      for (const [ox, oz, color] of [[0.12, -0.08, "#c8392f"], [0.02, 0.10, "#f2c14e"]] as const) {
+        finish(cylGeo(0.009, 0.032, 0.048, tx + ox, 1.264, tz + oz, 6), color);
+      }
+    }
     col.addCircle(tx, tz, 0.44);
   }
   for (const s of [-1, 1]) add(boxGeo(0.62, 1.0, 0.04, 0, 0.5, 0).rotateX(s * 0.2).translate(14.1, 0, -27.3 + s * 0.14), "#2f3a33");
@@ -499,7 +535,10 @@ function addHarborGear(add: Add, col: Colliders, group: THREE.Group, updates: ((
     const x0 = -23.4, z0 = -68.6, rot = 0.22;
     trap(add, x0 - 0.5, 0, z0, rot, TRAPS[1]); trap(add, x0 + 0.5, 0, z0 + 0.22, rot, TRAPS[0]); trap(add, x0, 0.43, z0 + 0.1, rot, TRAPS[3]);
     col.addBox(x0, z0 + 0.1, 2.1, 0.9);
-    for (const [cx, cy, cc] of [[0, 0, "#4a7bb7"], [0.03, 0.32, "#e45b4f"], [-0.02, 0.64, "#4a7bb7"]] as [number, number, string][]) add(boxGeo(0.72, 0.3, 0.5, x0 + 2.0 + cx, cy + 0.15, z0 - 0.5, 0.1), cc);
+    for (const [cx, cy, cc] of [[0, 0, "#4a7bb7"], [0.03, 0.32, "#e45b4f"], [-0.02, 0.64, "#4a7bb7"]] as [number, number, string][]) {
+      add(boxGeo(0.72, 0.3, 0.5, x0 + 2.0 + cx, cy + 0.15, z0 - 0.5, 0.1), cc);
+      for (const [g, color] of crateFinishParts(0.72, 0.5)) add(g.rotateY(0.1).translate(x0 + 2.0 + cx, cy, z0 - 0.5), color as string);
+    }
     col.addBox(x0 + 2.0, z0 - 0.5, 0.8, 0.6);
   }
   // the buoy rack: two posts, a beam, the buoys hanging by their sticks
@@ -549,12 +588,13 @@ function addHarborGear(add: Add, col: Colliders, group: THREE.Group, updates: ((
 }
 
 /** The beach: pairs of painted chairs looking out to sea, driftwood, tufts of beach grass along the promenade. */
-function addBeach(add: Add, col: Colliders) {
+function addBeach(add: Add, col: Colliders, M: Merger) {
   const chair = (x: number, z: number, rot: number, c: string) => {
     const P = (g: THREE.BufferGeometry) => g.rotateY(rot).translate(x, 0, z);
     add(P(boxGeo(0.62, 0.06, 0.6, 0, 0.36, 0.02).rotateX(-0.14)), c);
     add(P(boxGeo(0.62, 0.95, 0.06, 0, 0, 0).rotateX(0.32).translate(0, 0.78, -0.42)), c);
     for (const s of [-1, 1]) { add(P(boxGeo(0.12, 0.05, 0.72, s * 0.38, 0.58, 0.02)), c); add(P(boxGeo(0.07, 0.56, 0.07, s * 0.36, 0.28, 0.3)), c); add(P(boxGeo(0.07, 0.4, 0.07, s * 0.36, 0.2, -0.3)), c); }
+    finishShoreChair(M, x, z, rot);
     col.addCircle(x, z, 0.42);
   };
   // (their backs to the town, facing the water: north)

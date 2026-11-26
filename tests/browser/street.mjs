@@ -1,5 +1,12 @@
 // Run with a local development server. Optionally set WORLD_TEST_URL, WORLD_STORAGE,
 // WORLD_PLAYWRIGHT_MODULE, WORLD_BROWSER_CHANNEL, WORLD_SHOTS, WORLD_PHONE_WIDTH/HEIGHT or WORLD_SPAWN ("x,z,rot").
+// WORLD_GLOW_B6=1 adds four stationary town-art comparisons before the normal checks, with the HUD visible.
+// WORLD_GLOW_B7=1 captures the square bench, bank frontage, Corner Pocket entry and square planter instead.
+// WORLD_GLOW_B8=1 captures the street bin/post office and fresh entry views of the practice table/living-room sofa.
+// WORLD_GLOW_B9=1 captures the police entry and rental displays; rides.mjs supplies the two vehicle comparisons.
+// WORLD_GLOW_B10=1 captures harvest bales, standing tables, a curb barrel and a hydrant.
+// WORLD_GLOW_B11=1 captures Threads/salon finishes and logs the normal wallet/musician frames.
+// WORLD_GLOW_B12=1 captures street benches, shore chairs and working-harbor cargo.
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -54,7 +61,7 @@ const browser = await chromium.launch({
 
 const real = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function withGame([width, height], settings, check, params = "") {
+async function withGame([width, height], settings, check, params = "", place = progress.place) {
   const mobile = Math.min(width, height) <= 520;
   const context = await browser.newContext({
     viewport: { width, height }, deviceScaleFactor: mobile ? 2 : 1, isMobile: mobile, hasTouch: mobile,
@@ -64,7 +71,7 @@ async function withGame([width, height], settings, check, params = "") {
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.route(/\.mp3(?:\?|$)/, (route) => route.fulfill({ status: 204, body: "" }));
-    await page.addInitScript(installTestControls, { key, progress: { ...progress, settings: { ...progress.settings, ...settings } } });
+    await page.addInitScript(installTestControls, { key, progress: { ...progress, place, settings: { ...progress.settings, ...settings } } });
     const target = new URL(url);
     for (const [k, v] of new URLSearchParams(params)) target.searchParams.set(k, v);
     await page.goto(target.href, { waitUntil: "domcontentloaded" });
@@ -92,6 +99,14 @@ async function withGame([width, height], settings, check, params = "") {
     };
     const shot = async (name) => {
       await real(250);
+      if (process.env.WORLD_GLOW_B11 === "1" && ["scene", "choices", "musician"].includes(name)) {
+        const frame = await page.evaluate(() => {
+          const g = window.__ew.game;
+          return { player: g.player.root.position.toArray(), camera: g.rig.cam.position.toArray(),
+            active: g.streetState().active, calls: g.renderer.info.render.calls, triangles: g.renderer.info.render.triangles };
+        });
+        console.log(JSON.stringify({ glow: name, viewport: [width, height], ...frame }));
+      }
       await page.screenshot({ path: join(shots, `street-${name}-${width}x${height}.png`) });
     };
     await wait(() => page.evaluate(() => window.__ew?.store.getState().screen === "play"), "game is ready");
@@ -273,6 +288,67 @@ try {
   });
 
   for (const [index, viewport] of size.entries()) {
+    if (["WORLD_GLOW_B6", "WORLD_GLOW_B7", "WORLD_GLOW_B8", "WORLD_GLOW_B9", "WORLD_GLOW_B10", "WORLD_GLOW_B11", "WORLD_GLOW_B12"].some((key) => process.env[key] === "1")) await withGame(viewport, {}, async ({ page, step, shot }) => {
+      const poses = process.env.WORLD_GLOW_B12 === "1" ? [
+        ["glow-street-bench", 40, -0.4, 0],
+        ["glow-shore-chairs", 18, -64.9, Math.PI],
+        ["glow-shore-chairs-east", 52, -64.6, Math.PI],
+        ["glow-shore-traps", -38.2, -66.6, Math.PI],
+        ["glow-fish-crates", -21.4, -66.6, Math.PI],
+      ] : process.env.WORLD_GLOW_B11 === "1" ? [
+        ["glow-threads-west", -28.5, -2.1, 0],
+        ["glow-threads-east", -19.5, -2.1, 0],
+        ["glow-salon-front", -10, -3.3, 0],
+        ["glow-salon-panels", -7, -2.8, 0],
+      ] : process.env.WORLD_GLOW_B10 === "1" ? [
+        ["glow-harvest-bales", 20, -41.7, Math.PI],
+        ["glow-harvest-bales-east", 32, -41.8, Math.PI],
+        ["glow-standing-tables", 18.4, -33.4, -Math.PI / 2],
+        ["glow-standing-table-south", 18.6, -29.3, -Math.PI / 2],
+        ["glow-curb-barrel", 93.8, -2.7, 0],
+        ["glow-hydrant", -68, -3.6, 0],
+      ] : process.env.WORLD_GLOW_B9 === "1" ? [
+        ["glow-police-entry", 58, -16.4, Math.PI],
+        ["glow-rental-display", 77, -1.6, 0],
+      ] : process.env.WORLD_GLOW_B8 === "1" ? [
+        ["glow-directions-bin", 5.8, -15.3, Math.PI / 2],
+        ["glow-post-front", 27, -1.8, 0],
+      ] : process.env.WORLD_GLOW_B7 === "1" ? [
+        ["glow-square-bench", 30, -18.4, Math.PI],
+        ["glow-bank-front", 13, -2.6, 0],
+        ["glow-pocket-entry", -12.5, 31.4, Math.PI],
+        ["glow-square-planter", 20.8, -21.4, Math.PI],
+      ] : [
+        ["glow-market-fruit", 26, -38.5, Math.PI],
+        ["glow-market-flowers", 14, -37.5, Math.PI],
+        ["glow-lobster-hatch", 15.7, -30.2, -Math.PI / 2],
+        ["glow-pier-seaward", -30, -87, 0],
+      ];
+      for (const [name, x, z, rot] of poses) {
+        await page.evaluate(([x, z, rot]) => window.__ew.game.placeOnFoot(x, z, rot), [x, z, rot]);
+        await step(30);
+        const frame = await page.evaluate(() => {
+          const g = window.__ew.game;
+          return { player: g.player.root.position.toArray(), camera: g.rig.cam.position.toArray(),
+            calls: g.renderer.info.render.calls, triangles: g.renderer.info.render.triangles };
+        });
+        console.log(JSON.stringify({ glow: name, viewport, ...frame }));
+        await shot(name);
+      }
+    });
+    if (process.env.WORLD_GLOW_B8 === "1") for (const [name, place] of [
+      ["glow-practice-cover", { zone: "pool-hall", x: 0, z: 3.4, rot: Math.PI }],
+      ["glow-living-sofa", { zone: "dans-house", x: 0, z: 4.2, rot: Math.PI }],
+    ]) await withGame(viewport, {}, async ({ page, step, shot }) => {
+      await step(30);
+      const frame = await page.evaluate(() => {
+        const g = window.__ew.game;
+        return { zone: g.zone.id, player: g.player.root.position.toArray(), camera: g.rig.cam.position.toArray(),
+          calls: g.renderer.info.render.calls, triangles: g.renderer.info.render.triangles };
+      });
+      console.log(JSON.stringify({ glow: name, viewport, ...frame }));
+      await shot(name);
+    }, "", place);
     await withGame(viewport, {}, async ({ page, step, state, force, wait, turn, closed, press, card, shot }) => {
       if (index === 0) assert(await force("i_dropped", "a"));
       await wait(() => card.locator(".street-scene").isVisible(), "the street scene is shown");

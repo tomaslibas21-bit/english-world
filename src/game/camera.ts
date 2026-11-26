@@ -83,7 +83,7 @@ export class CameraRig {
   } | null = null;
   taxiSnapRays = 0;
   private manualT = 0;
-  interiorBounds = { w: 16, d: 12 };
+  interiorBounds: { w: number; d: number; counter?: boolean; frontMark?: { x: number; markZ: number }; cabinetCorner?: boolean } = { w: 16, d: 12 };
   interiorView?: InteriorView;
   talk: { pos: THREE.Vector3; look: THREE.Vector3; fov?: number } | null = null;
   /** "stage": the camera goes where it is put, eased (the surf lesson: src/game/surf/): where it stands, what it looks
@@ -355,10 +355,16 @@ export class CameraRig {
       this.look.set(this.target.x + this.ahead.x, this.target.y + 1.45, this.target.z + this.ahead.z);
       this.curLook.copy(this.look);
       this.blendT = 0;
-    } else if (this.mode === "interior" && !this.interiorView) {
+    } else if (this.mode === "interior" && !this.interiorView && !this.interiorBounds.counter) {
       this.curPos.lerp(this.curLook, 0.22);
       this.blendT = 0.9;
     }
+  }
+
+  // Open up the portrait view as the learner enters the front half of The Corner Pocket.
+  cabinetCornerFrame() {
+    if (!this.interiorBounds.cabinetCorner) return 0;
+    return smoothstep(0, 2.8, this.target.z) * (1 - smoothstep(0.68, 0.87, this.cam.aspect));
   }
 
   /** Indoors the view stays centred inside the room (never on the dark area beyond the open front). */
@@ -368,15 +374,25 @@ export class CameraRig {
       if (this.cam.aspect < 0.87 && view.portrait) look.x = THREE.MathUtils.clamp(this.target.x, -view.portrait.trackX, view.portrait.trackX);
       return look;
     }
+    if (this.interiorBounds.counter) {
+      // Frame the work surface from the doorway, then track visitors into either aisle.
+      return new THREE.Vector3(this.target.x * .78, 1.08, -.98 + this.target.z * .19);
+    }
     const halfW = this.interiorBounds.w / 2 - 3, halfD = this.interiorBounds.d / 2;
     const tx = THREE.MathUtils.clamp(this.target.x, -Math.max(0, halfW), Math.max(0, halfW));
     // on a phone held upright the lens is tall (fovFor): the look ROOM_BACK m further into the room than the player, so
     // once they step in the bottom of the view is the room, not the doormat and the street outside the door; at the door
     // itself (the same limit as before) they stay well above the bottom edge
-    const back = this.cam.aspect < 0.87 ? ROOM_BACK : 0;
-    const lo = -halfD + 3, hi = Math.max(lo, halfD - 3.5);
+    // At a front-wall listening mark, keep the handset above the portrait interaction prompt.
+    const mark = this.interiorBounds.frontMark;
+    const near = mark && this.cam.aspect < 0.87
+      ? 1 - THREE.MathUtils.smoothstep(Math.hypot(tx - mark.x, this.target.z - mark.markZ), 1.35, 3.5) : 0;
+    const back = this.cam.aspect < 0.87 ? ROOM_BACK * (1 - near) : 0;
+    const lo = -halfD + 3, hi = Math.max(lo, halfD - 3.5 + near * 1.5);
     const tz = THREE.MathUtils.clamp(this.target.z - 0.5 - back, lo, hi);
-    return new THREE.Vector3(tx, 1.2, tz);
+    const corner = this.cabinetCornerFrame();
+    const center = 1.78 + clamp(this.target.x, 0, 4.2) * 0.30;
+    return new THREE.Vector3(THREE.MathUtils.lerp(tx, center, corner), 1.2, tz);
   }
 
   private desiredLook() {
@@ -386,14 +402,20 @@ export class CameraRig {
   private desiredPos() {
     if (this.mode === "talk" && this.talk) return this.talk.pos;
     if (this.mode === "interior") {
+      if (this.interiorBounds.counter) {
+        const upright = this.cam.aspect < .87;
+        return this.interiorLook().add(this.v1.set(upright ? 1.18 : 1.45, upright ? 2.52 : 1.93, upright ? 4.34 : 3.68));
+      }
       const view = this.interiorView;
       const tangent = Math.tan(degToRad(this.fovFor(this.cam.aspect, 1, false) / 2));
       const halfWidth = this.cam.aspect < 0.87 ? view?.portrait?.halfWidth ?? view?.halfWidth : view?.halfWidth;
       const d = view ? Math.max(view.distance, (halfWidth ?? view.halfWidth) / (tangent * this.cam.aspect))
         : Math.max(9, Math.min(15, this.interiorBounds.w * 0.55 + 4));
-      const pitch = view?.pitch ?? 0.78;
+      const corner = this.cabinetCornerFrame();
+      const reach = d + corner * (4.8 - clamp(this.target.x, 0, 4.2) * 0.72);
+      const pitch = view?.pitch ?? (0.78 - 0.15 * corner);
       const L = this.interiorLook();
-      return new THREE.Vector3(L.x, L.y + Math.sin(pitch) * d, L.z + Math.cos(pitch) * d);
+      return new THREE.Vector3(L.x, L.y + Math.sin(pitch) * reach, L.z + Math.cos(pitch) * reach);
     }
     const h = Math.sin(this.pitch) * this.dist, r = Math.cos(this.pitch) * this.dist;
     return new THREE.Vector3(this.target.x - Math.sin(this.yaw) * r, this.target.y + 1.3 + h, this.target.z - Math.cos(this.yaw) * r);
