@@ -119,27 +119,10 @@ describe("Maple Harbor glow B8", () => {
     for (const x of [25.22, 34.97]) expect(surface(town.group, x, 1.9, -1, 0, 0, 1).hex).toBe("#9ccbe6");
   });
 
-  it("drapes the spare table with a hem while preserving its model, collider and Tina's approach", () => {
-    const cover = finish(hall.group, PALETTE.cover, "room-solid-");
-    expect(cover.triangles).toBe(82); expect(cover.triangles).toBeLessThanOrEqual(96);
-    for (const p of cover.points) {
-      expect(Math.abs(p.x - 3.7)).toBeLessThan(0.971);
-      expect(Math.abs(p.z - 2.63)).toBeLessThan(0.545);
-      expect(p.y).toBeGreaterThan(0.689); expect(p.y).toBeLessThan(0.934);
-    }
-    const top = surface(hall.group, 3.7, 1.3, 2.63);
-    expect(top.hex).toBe("#66796d"); expect(top.hit.point.y).toBeCloseTo(0.93);
-    const hem = new Box3().setFromPoints(records.get(hall.group)!.get("#b5a77b")!.points);
-    expect(hem.min.y).toBeCloseTo(0.695); expect(hem.max.y).toBeCloseTo(0.932);
-    // The binding wraps from the long side to the end, with cloth covering the corner pocket.
-    expect(surface(hall.group, 3.7 + 0.95, 0.82, 3.5, 0, 0, -1).hex).toBe("#5f7168");
-    expect(surface(hall.group, 5.0, 0.82, 2.63 + 0.52, -1, 0, 0).hex).toBe("#5f7168");
-    const spare = hall.group.getObjectByName("pool-hall-spare")!;
-    expect(spare.position.toArray()).toEqual([3.7, 0, 2.63]);
-    expect(spare.scale.toArray()).toEqual([0.79, 0.94, 0.83]); expect(spare.rotation.y).toBe(Math.PI / 2);
-    expect(hall.colliders.boxes).toEqual(expect.arrayContaining([expect.objectContaining({
-      minX: 3.7 - 1.89 / 2, maxX: 3.7 + 1.89 / 2, minZ: 2.63 - 1.04 / 2, maxZ: 2.63 + 1.04 / 2,
-    })]));
+  // Batch 7: the arcade (PR #52) replaced the covered spare table with the two cabinets, so its drape is gone.
+  it("leaves no spare-table drape once the arcade cabinets stand in its place, and keeps Tina's approach", () => {
+    expect(hall.group.getObjectByName("pool-hall-spare")).toBeUndefined();
+    expect(records.get(hall.group)?.get("#66796d")).toBeUndefined();
     expect(hall.npcs.find((n) => n.npc === "tina")).toMatchObject({ ax: 1.55, az: 1.28 });
   });
 
@@ -173,7 +156,7 @@ describe("Maple Harbor glow B8", () => {
     };
     const old = count(before.group);
     expect(count(town.group)).toEqual({ ...old, triangles: old.triangles + 530 });
-    for (const [room, palette, original] of [[hall, PALETTE.cover, "#503123"], [house, PALETTE.sofa, "#b5452f"]] as const) {
+    for (const [room, palette, original] of [[house, PALETTE.sofa, "#b5452f"]] as const) {
       const c = new Color(original), added = finish(room.group, [...palette], "room-solid-");
       expect(room.group.children.filter((o) => o.name.startsWith("room-solid-"))).toHaveLength(2);
       for (const mesh of added.meshes) {
