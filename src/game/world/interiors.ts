@@ -18,6 +18,7 @@ import { addCabinets } from "../arcade/props";
 import { rack } from "../billiards/rules";
 import { Ledges } from "../ledges";
 import { Hop } from "../movement";
+import { finishLivingSofa, finishPracticeCover } from "./townFinishes";
 
 /** `ax/az`: where the player stands to talk (the walk to them, the guidance trail and the situation picker all end
  *  there), when that is not simply in front of the person: across a table, or across a counter, 0.6 m in front of it
@@ -236,10 +237,11 @@ function shelf(c: Ctx, x: number, z: number, w: number, h: number, color: string
 }
 /** A table with chairs around it. `from`: the direction of the first chair from the table (radians from +x towards
  *  +z; the default π/2 puts it on the south side, the others follow evenly around). */
-function table(c: Ctx, x: number, z: number, opts: { round?: boolean; cloth?: string; chairs?: number; w?: number; d?: number; chairColor?: string; from?: number; seats?: readonly { x: number; z: number; rot: number }[] } = {}) {
+function table(c: Ctx, x: number, z: number, opts: { round?: boolean; cloth?: string; topGeometry?: THREE.BufferGeometry; chairs?: number; w?: number; d?: number; chairColor?: string; from?: number; seats?: readonly { x: number; z: number; rot: number }[] } = {}) {
   const top = opts.cloth ?? "#e8dccb";
-  if (opts.round) c.M.add("table-" + top, mat(top), cylGeo(0.6, 0.6, 0.06, x, 0.76, z, 16));
-  else c.M.add("table-" + top, mat(top), boxGeo(opts.w ?? 1.4, 0.06, opts.d ?? 0.9, x, 0.76, z));
+  const slab = opts.topGeometry ?? (opts.round ? cylGeo(0.6, 0.6, 0.06, x, 0.76, z, 16)
+    : boxGeo(opts.w ?? 1.4, 0.06, opts.d ?? 0.9, x, 0.76, z));
+  c.M.add("table-" + top, mat(top), slab);
   c.M.add("table-leg", mat("#5a4636"), cylGeo(0.06, 0.08, 0.74, x, 0.37, z, 6));
   const n = opts.seats?.length ?? opts.chairs ?? 2;
   for (let i = 0; i < n; i++) {
@@ -304,6 +306,46 @@ function menuBoard(lines: string[], title: string, colors = { bg: "#2f3a33", fg:
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
   (t as any).aspect = 1024 / H;
   return t;
+}
+
+function cafeMenu(c: Ctx, title: string, lines: string[], cx: number, w: number, h: number, bottomLift = 0) {
+  const H = Math.max(640, 150 + lines.length * 50);
+  const paintedHeight = H * (1 - bottomLift / h);
+  const texture = canvasTex(1024, H, (x) => {
+    roundRect(x, 0, 0, 1024, paintedHeight, 28);
+    x.save(); x.clip();
+    x.fillStyle = "#745441"; x.fillRect(0, 0, 1024, H);
+    x.fillStyle = "#394c47"; x.fillRect(9, 9, 1006, paintedHeight - 18);
+    const railTop = H * (1 - (0.20 + bottomLift) / h), railHeight = H * 0.12 / h;
+    x.fillStyle = "#43544c"; x.fillRect(9, H * 0.81, 1006, railTop - H * 0.81);
+    x.fillStyle = "#745441"; x.fillRect(0, railTop, 1024, railHeight);
+    x.fillStyle = "#977660"; x.fillRect(0, railTop, 1024, 3);
+    x.fillStyle = "#544236"; x.fillRect(0, railTop + railHeight, 1024, paintedHeight - railTop - railHeight);
+    x.restore();
+
+    x.textAlign = "center"; x.fillStyle = "#edc66f"; x.font = "800 56px Nunito, Arial";
+    x.fillText(title, 512, 0.115 * H);
+    const step = Math.min(54, 0.58 * H / (lines.length - 1));
+    x.font = `600 ${Math.min(38, Math.floor(step * 0.83))}px Nunito, Arial`;
+    x.fillStyle = "#e2d5b8";
+    lines.forEach((line, i) => {
+      const [name, price] = line.split("|"), y = 0.195 * H + i * step;
+      if (!price) {
+        x.textAlign = "right"; x.fillText(name.trim(), 928, y);
+        return;
+      }
+      const priceWidth = x.measureText(price).width;
+      x.textAlign = "left"; x.fillText(name, 96, y, 928 - priceWidth - 32 - 96);
+      x.textAlign = "right"; x.fillText(price, 928, y);
+    });
+  });
+  const board = wallPanel(c, texture, cx, 2.75, -c.d / 2 + 0.2, w, h);
+  const position = board.geometry.getAttribute("position"), uv = board.geometry.getAttribute("uv");
+  for (let i = 0; i < position.count; i++) {
+    if (position.getY(i) >= 0) continue;
+    position.setY(i, position.getY(i) + bottomLift);
+    uv.setY(i, bottomLift / h);
+  }
 }
 function painting(seed: number, w = 256, h = 200) {
   const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
@@ -485,6 +527,45 @@ function stationPhone(c: Ctx, S: Smalls) {
   sign.rotation.order = "YXZ"; sign.rotation.set(-0.12, 0.35, 0);
   sign.position.set(x, 3.04, z); sign.name = "public-phone-sign";
   c.g.add(sign);
+}
+
+function ticketWell(S: Smalls, x: number, y: number, z: number) {
+  // The pressed tray slopes from the lip down to a flat bed just above the sill.
+  const tray = new THREE.PlaneGeometry(1, 1, 3, 3);
+  const points = tray.getAttribute("position");
+  const across = [-0.19, -0.171, 0.171, 0.19], along = [-0.11, -0.09, 0.09, 0.11];
+  for (let row = 0; row < 4; row++) for (let col = 0; col < 4; col++) {
+    const rim = col === 0 || col === 3 || row === 0 || row === 3;
+    points.setXYZ(row * 4 + col, across[col], rim ? 0.019 : 0.004, along[row]);
+  }
+  tray.computeVertexNormals();
+  S.add(tray.translate(x, y, z), "#526267");
+
+  // One outward ticket and its return coupon. The learner's half rests in the tray.
+  // The raised crease leads to the punched end on Walter's side of the sill, visible above the phone panel.
+  const width = 0.224, nearLength = 0.252, farLength = 0.376;
+  const nearPitch = 0.28, farPitch = -0.20;
+  const front = z + 0.073, base = y + 0.008;
+  S.add(new THREE.PlaneGeometry(width + 0.012, 0.435).rotateX(-Math.PI / 2)
+    .translate(x + 0.009, y + 0.001, z - 0.328), "#673034");
+  S.add(new THREE.PlaneGeometry(width, nearLength).translate(0, nearLength / 2, 0)
+    .rotateX(nearPitch - Math.PI / 2).translate(x, base, front), "#ead1a5");
+  const creaseY = base + nearLength * Math.sin(nearPitch), creaseZ = front - nearLength * Math.cos(nearPitch);
+  const onCoupon = (g: THREE.BufferGeometry) => g.rotateX(farPitch - Math.PI / 2).translate(x, creaseY, creaseZ);
+  const paper = new THREE.Shape();
+  paper.moveTo(-width / 2, 0); paper.lineTo(width / 2, 0); paper.lineTo(width / 2, farLength); paper.lineTo(-width / 2, farLength);
+  paper.closePath();
+  const punch = new THREE.Path();
+  punch.absarc(0.082, farLength - 0.032, 0.016, 0, Math.PI * 2, true);
+  paper.holes.push(punch);
+  S.add(onCoupon(new THREE.ShapeGeometry(paper, 4)), "#f2deb5");
+  S.add(onCoupon(new THREE.PlaneGeometry(0.118, 0.017).translate(-0.025, 0.31, 0.001)), "#826c50");
+  // The learner sees the near leaf first. Broad conductor's marks read at conversational distance.
+  const onTicket = (g: THREE.BufferGeometry) => g.rotateX(nearPitch - Math.PI / 2).translate(x, base, front);
+  for (const [length, along] of [[0.144, 0.15], [0.09, 0.185]]) {
+    S.add(onTicket(new THREE.PlaneGeometry(length, 0.014).translate(-0.08 + length / 2, along, 0.002)), "#795a47");
+  }
+  S.add(onTicket(new THREE.PlaneGeometry(0.021, 0.20).translate(0.084, 0.126, 0.002)), "#985750");
 }
 /** A till on a counter top at height y, its screen towards the cashier (north). */
 function till(S: Smalls, x: number, y: number, z: number) {
@@ -970,8 +1051,12 @@ const B: Record<string, () => Interior> = {
     for (let i = 0; i < 6; i++) M.add("pastry", mat(["#e0a45e", "#8a4b2a", "#f2d49b"][i % 3], { flat: true }), new THREE.SphereGeometry(0.12, 6, 4).scale(1.4, 0.6, 1).translate(-2.4 + i * 0.32, 1.2, -3.1), false);
     M.build(props, { name: "sunny-cup-counter" });
     c.g.add(props);
-    wallPanel(c, menuBoard(["                    small · medium · large|", "Latte|$4.25 · 4.75 · 5.25", "Cappuccino|$4.00 · 4.50 · 5.00", "Americano|$3.00 · 3.50 · 4.00", "Mocha|$4.75 · 5.25 · 5.75", "Drip Coffee|$2.50 · 3.00 · 3.50", "Hot Chocolate|$3.50 · 4.00 · 4.50", "Espresso · Flat White|$2.75 · $4.50", "Tea (black, green, mint, chamomile)|$3.00", "Oat, almond or soy milk|+$0.75", "Iced drinks|+$0.50"], "SUNNY CUP · DRINKS"), -3.6, 2.75, -c.d / 2 + 0.2, 4.2, 3.2);
-    wallPanel(c, menuBoard(["Croissant|$3.25", "Muffin (blueberry, chocolate)|$3.50", "Cinnamon Roll|$3.75", "Bagel|$3.00", "Cookie|$2.50", "Turkey Sandwich|$7.25"], "FOOD"), 0.9, 2.75, -c.d / 2 + 0.2, 3.2, 2);
+    cafeMenu(c, "SUNNY CUP · DRINKS", ["small · medium · large|", "Latte|$4.25 · 4.75 · 5.25", "Cappuccino|$4.00 · 4.50 · 5.00",
+      "Americano|$3.00 · 3.50 · 4.00", "Mocha|$4.75 · 5.25 · 5.75", "Drip Coffee|$2.50 · 3.00 · 3.50",
+      "Hot Chocolate|$3.50 · 4.00 · 4.50", "Espresso · Flat White|$2.75 · $4.50", "Tea (black, green, mint, chamomile)|$3.00",
+      "Oat, almond or soy milk|+$0.75", "Iced drinks|+$0.50"], -3.6, 4.2, 3.2, 0.24);
+    cafeMenu(c, "FOOD", ["Croissant|$3.25", "Muffin (blueberry, chocolate)|$3.50", "Cinnamon Roll|$3.75",
+      "Bagel|$3.00", "Cookie|$2.50", "Turkey Sandwich|$7.25"], 0.9, 3.2, 2);
     sign(c, "Wi-Fi: SunnyCup · password: sunnycup22", 4.8, 2.9, -c.d / 2 + 0.2, 3.4, "#fff8e8", "#8a5a3c");
     for (const [tx, tz] of [[3, 0.5], [5.8, -1.8], [5.8, 2.6], [-5.6, 1.5], [0.4, 3]]) table(c, tx, tz, { round: true, cloth: "#f7f1e6", chairs: 2, chairColor: "#e8743b" });
     windowBack(c, 5.2, 3.8);
@@ -982,7 +1067,18 @@ const B: Record<string, () => Interior> = {
 
   trattoria: () => room("trattoria", 18, 14, "#a8745a", "#f4e1c8", (c) => {
     c.M.add("host-stand", mat("#5a3a2a"), boxGeo(0.9, 1.1, 0.6, -5.5, 0.55, 4.2)); c.col.addBox(-5.5, 4.2, 0.9, 0.6);
-    for (const [tx, tz] of [[-4, -3], [0, -3], [4, -3], [-4, 1], [4, 1], [0, 1.5], [6.5, -0.8]]) table(c, tx, tz, { cloth: "#c0392b", chairs: 2, w: 1.1, d: 1.1 });
+    for (const [tx, tz] of [[-4, -3], [0, -3], [4, -3], [-4, 1], [4, 1], [0, 1.5], [6.5, -0.8]]) {
+      table(c, tx, tz, { cloth: "#d9c8a7", chairs: 2, w: 1.1, d: 1.1 });
+      // A runner crosses between the seats; the service leaves room around the unchanged central candle.
+      // Fifty added triangles per table bake into room-solid, without a separate small-prop mesh.
+      c.M.addVisual("trattoria-runner", mat("#914b43"), new THREE.PlaneGeometry(1.1, 0.24).rotateX(-Math.PI / 2).translate(tx, 0.793, tz));
+      for (const side of [-1, 1]) {
+        c.M.addVisual("trattoria-runner", mat("#914b43"), new THREE.PlaneGeometry(0.24, 0.10).rotateY(side * Math.PI / 2).translate(tx + side * 0.551, 0.742, tz));
+        c.M.addVisual("trattoria-plate", mat("#f3ebda"), new THREE.CircleGeometry(0.16, 10).rotateX(-Math.PI / 2).translate(tx, 0.798, tz + side * 0.32));
+        c.M.addVisual("trattoria-well", mat("#d8d4c8"), new THREE.CircleGeometry(0.112, 10).rotateX(-Math.PI / 2).translate(tx, 0.801, tz + side * 0.32));
+        c.M.addVisual("trattoria-napkin", mat("#eee2cb"), new THREE.PlaneGeometry(0.10, 0.20).rotateX(-Math.PI / 2).translate(tx + 0.25, 0.798, tz + side * 0.32));
+      }
+    }
     for (const [tx, tz] of [[-4, -3], [0, -3], [4, -3], [-4, 1], [4, 1], [0, 1.5]]) c.M.add("candle", mat("#fff3c4", { emissive: "#c99a2e" }), cylGeo(0.04, 0.04, 0.18, tx, 0.88, tz, 6), false);
     shelf(c, 7.4, -5.8, 3, 2.4, "#5a3a2a", ["#6b1d2a", "#8a2b3a", "#2e4a2e"], 0, 0.45);
     c.M.add("kitchen-door", mat("#5a3a2a"), boxGeo(1.6, 2.6, 0.12, -7, 1.3, -c.d / 2 + 0.1));
@@ -1444,7 +1540,7 @@ const B: Record<string, () => Interior> = {
   }, [{ npc: "ben", x: -7, z: 2.5, rot: 0, ax: -7, az: 4.6 }, { npc: "harold", x: 2.5, z: -6.5, rot: 0.4 }], { floorKind: "stone", accent: "#9c8f7a" }),
 
   station: () => room("station", 26, 18, "#c8b8a0", "#efe3d0", (c) => {
-    counter(c, -6, -6, 6, 1.1, "#7a2e2e", "#efe3d0");
+    counter(c, -6, -6, 6, 1.1, "#8a6249", "#7a2e2e");
     for (const gx of [-7.5, -4.5]) c.M.add("ticket-glass", mat("#dff3fb", { transparent: 0.3 }), boxGeo(2.8, 1.3, 0.05, gx, 1.75, -5.5), false);
     sign(c, "TICKETS", -6, 3.4, -c.d / 2 + 0.2, 3, "#7a2e2e", "#fff8e8");
     const board = document.createElement("canvas"); board.width = 1024; board.height = 512;
@@ -1475,6 +1571,8 @@ const B: Record<string, () => Interior> = {
     // (The ways round the west end of the ticket counter and over to the bus stay free.)
     const S = smalls(c);
     stationPhone(c, S);
+    S.add(new THREE.PlaneGeometry(6.12, 0.05).translate(-6, 1.047, -5.388), "#dfc6a3");
+    ticketWell(S, -6, 1.08, -6);
     rugS(S, -1, 2.5, 12.6, 1.5, "#7a2e2e", "#c9a227", 0.1);
     for (const tx of [-1.55, -0.35]) {
       S.add(boxGeo(0.9, 1.75, 0.6, tx, 0.875, -8.68), "#7a2e2e");
@@ -1765,7 +1863,14 @@ const B: Record<string, () => Interior> = {
   }, [{ npc: "rita", x: -7, z: -5.2, rot: 0 }, { npc: "patel", x: 3, z: -2.6, rot: Math.PI / 4 }], { floorKind: "wood", accent: "#8a5a44" }),
 
   "dans-house": () => room("dans-house", 16, 12, "#a67c52", "#f7ecdc", (c) => {
-    table(c, DINING.x, DINING.z, { cloth: "#f2efe8", seats: Object.values(DINING_SEATS), w: DINING.width, d: DINING.depth });
+    const { x, z, width, depth, surface } = DINING;
+    const S = smalls(c);
+    const hem = 0.055, clothDepth = depth - 0.08, flaxWidth = width - 2 * (0.045 + hem);
+    const cloth = (w: number, cx: number) => boxGeo(w, 0.012, clothDepth, cx, surface - 0.006, z);
+    table(c, x, z, { cloth: "#d6c4a3", topGeometry: cloth(flaxWidth, x), seats: Object.values(DINING_SEATS), w: width, d: depth });
+    // The selvedges meet the flax edge to edge. Cards and dinner plates keep the same level playing surface.
+    for (const side of [-1, 1]) S.add(cloth(hem, x + side * (flaxWidth + hem) / 2), "#657887");
+    S.add(boxGeo(width, 0.07, depth, x, surface - 0.012 - 0.035, z), "#926443");
     const props = new THREE.Group();
     props.name = DINNER_PROPS;
     const M = new Merger();
@@ -1778,6 +1883,7 @@ const B: Record<string, () => Interior> = {
     c.M.add("kitchen", mat("#f4f4f4"), boxGeo(4, 1, 0.7, 5.2, 0.5, -5.3)); c.col.addBox(5.2, -5.3, 4, 0.7, "counter");
     c.M.add("stove", mat("#2b2b2b"), boxGeo(0.9, 0.05, 0.6, 4.2, 1.03, -5.3), false);
     sofa(c, -5, 2.5, "#b5452f", 0, 2.4);
+    finishLivingSofa(c.M, -5, 2.5);
     rug(c, -5, 1.2, 3.4, 2.4, "#e8c07a");
     framedArt(c, 7, -5, 2.4, -c.d / 2 + 0.2, 1.8, 1.3);
     framedArt(c, 11, -1.5, 2.6, -c.d / 2 + 0.2, 1.2, 1);
@@ -1787,7 +1893,6 @@ const B: Record<string, () => Interior> = {
     // (16 Nov 2026) a home: a rug under the dinner table, books, the TV across from the sofa with a low table between,
     // an armchair and a reading lamp, the fridge and the cupboards over the counter, a sideboard with photographs, an
     // evening window
-    const S = smalls(c);
     rugS(S, 1.5, -1.5, 4.6, 3.4, "#8a4b3a", "#e8c07a", 0.16);
     shelf(c, -2.1, -5.72, 1.7, 1.9, "#8a6a4a", ["#b5452f", "#2f6b4f", "#e8c07a", "#34495e", "#c9785b"]);
     S.add(boxGeo(1.9, 0.5, 0.45, -5, 0.25, -5.7), "#6b4a3a"); S.add(boxGeo(1.5, 0.86, 0.06, -5, 1.0, -5.72), "#1d1d1d"); S.add(boxGeo(1.4, 0.76, 0.01, -5, 1.0, -5.685), "#31455c");
@@ -1805,6 +1910,7 @@ const B: Record<string, () => Interior> = {
     S.add(boxGeo(0.85, 1.9, 0.7, 7.5, 0.95, -5.5), "#e6e9ee"); S.add(boxGeo(0.03, 0.5, 0.04, 7.2, 1.2, -5.13), "#8a939b"); S.add(boxGeo(0.86, 0.02, 0.02, 7.5, 1.35, -5.14), "#aab2ba");
     c.col.addBox(7.5, -5.5, 0.85, 0.7);
     S.add(boxGeo(3.2, 0.7, 0.36, 5.0, 2.6, -5.8), "#f4f4f4");
+    S.add(boxGeo(3.14, 0.05, 0.31, 5.0, 2.225, -5.8), "#827666");
     for (let i = 0; i < 4; i++) S.add(boxGeo(0.03, 0.2, 0.03, 3.8 + i * 0.8, 2.4, -5.6), "#8a939b");
     S.add(boxGeo(0.7, 0.02, 0.44, 6.1, 1.012, -5.3), "#aab2ba"); S.add(boxGeo(0.04, 0.24, 0.04, 6.1, 1.13, -5.5), "#c9cfd4");
     S.add(boxGeo(0.5, 0.9, 1.9, 7.7, 0.45, 1.6), "#8a6a4a"); S.add(boxGeo(0.56, 0.04, 1.96, 7.7, 0.92, 1.6), "#5a4636");
