@@ -37,6 +37,7 @@ import { useRadio } from "../radio";
 import { SURF } from "../content/surf";
 import { HARBOR_SURF } from "../game/world/surf";
 import { GYM_ENTRY } from "../content/gym-entry";
+import { NoticeboardSheet } from "./NoticeboardSheet";
 import { CavePicker } from "./CavePicker";
 
 const Passport = lazy(() => import("./Passport"));
@@ -76,6 +77,7 @@ export function Panels() {
   if (panel === "passport") return <div className="overlay passport-layer" data-pad-scope="panel" data-pad-phase="passport">
     <Suspense fallback={<button data-pad-back onClick={close} onKeyDown={e => { if (e.key === "Escape") close(); }} autoFocus>Uždaryti</button>}><Passport close={close} /></Suspense>
   </div>;
+  if (panel === "noticeboard" && game?.noticeboard) return <NoticeboardSheet board={game.noticeboard} close={close} />;
   return (
     <div className="overlay" data-pad-scope="panel" data-pad-phase={panel} onClick={(e) => { if (panel !== "phonebooth" && e.target === e.currentTarget) close(); }}>
       {panel === "map" && <MapPanel close={close} />}
