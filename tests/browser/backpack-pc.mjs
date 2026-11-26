@@ -126,7 +126,7 @@ try {
   await book.locator('[data-entry="ticket"]').click();
   assert.equal(await book.locator("[data-source]").count(), 2);
   await book.locator('[data-source="s70-museum"]').click();
-  assert.equal(await book.locator(".nb-empty").textContent(), word("Your practiced phrases will appear here.", "Čia rasi pokalbiuose vartotas frazes."));
+  assert.equal(await book.locator(".nb-empty").textContent(), word("Your practiced phrases will appear here.", "Čia rasi pokalbiuose kartotas frazes."));
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 844, height: 390 });
   await book.locator('[data-entry="loteria_card"]').click();

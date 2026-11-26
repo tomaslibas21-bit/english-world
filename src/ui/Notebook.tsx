@@ -19,7 +19,7 @@ let lastLeaf: Leaf = "cards";
 const BATCH = 30;
 const empty = {
   cards: L("Pokalbyje išsaugok žodį arba sakinį."),
-  phrases: L("Čia rasi pokalbiuose vartotas frazes."),
+  phrases: L("Čia rasi pokalbiuose kartotas frazes."),
   keepsakes: L("Užbaik pokalbį ir gausi suvenyrą."),
 };
 
