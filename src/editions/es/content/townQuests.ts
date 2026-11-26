@@ -4,7 +4,7 @@ import { PHOTO_WALK_NPC, PHOTO_WALK_SITUATION } from "./photo-walk-lines";
 
 export const QUEST_PEOPLE: NpcDef[] = [
   {
-    id: PHOTO_WALK_NPC, name: "Renata", role: { en: "Turista", lt: "tourist" }, gender: "f", voice: "ef_dora",
+    id: PHOTO_WALK_NPC, name: "Renata", role: { en: "Turista", lt: "Tourist" }, gender: "f", voice: "ef_dora",
     informal: true, informalSpain: true,
     look: {
       skin: "#c78a63", hair: { style: "wavy", color: "#30201a" }, top: "#fff8ed", bottom: "#36577a",

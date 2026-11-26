@@ -35,7 +35,7 @@ export function townDirectory() {
   for (const sit of SITUATIONS) {
     const call = PHONE_CALLS[sit.id];
     for (const id of new Set([sit.npc, ...(sit.npcs ?? [])])) {
-      if (!NPCS[id] || ["sco", "netwave_bot", "harbor_bot", "yaxche"].includes(id)) continue;
+      if (!NPCS[id] || NPCS[id].look?.child || !NPCS[id].role.lt || ["sco", "netwave_bot", "harbor_bot", "yaxche"].includes(id)) continue;
       const entry: Contact = people.get(id) ?? { npc: NPCS[id], places: [], calls: [], organizations: [] };
       people.set(id, entry);
       if (call) {

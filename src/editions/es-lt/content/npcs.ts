@@ -9,4 +9,6 @@ NPCS.memo.bio = "Laiko barą „La Buchaca“, kurį atidarė jo tėvas, ir vis 
 NPCS.tona.bio = "Nepraleidžia nė vieno penktadienio loterijos vakaro centrinėje aikštėje ir visada atsineša atliekamą lentelę.";
 NPCS.beto.bio = "Jau dvidešimt metų šaukia kortas aikštės loterijoje – beveik kiekvienai turi eilėraštuką.";
 NPCS.ines.bio = "Užaugo Puerto Colibrí miestelyje ir mėgsta palaukti, kol kas nors pastebės antrą vėžlį.";
+// Renata (the photo walk's tourist) is a quest person outside the shared table's walk; the phone directory shows her role.
+if (NPCS.renata) NPCS.renata.role = { ...NPCS.renata.role, lt: "Turistė" };
 export * from "@/content/npcs";
