@@ -102,7 +102,7 @@ try {
   assert.equal(await book.locator("[data-source]").count(), 2);
   await shot(page, "390x664-ticket");
   await book.locator('[data-source="s70-museum"]').click();
-  await book.getByText("Čia rasi pokalbiuose vartotas frazes.").waitFor();
+  await book.getByText("Čia rasi pokalbiuose kartotas frazes.").waitFor();
   await button("Grįžti").click();
   assert.equal(await page.locator(":focus").getAttribute("data-source"), "s70-museum");
   await book.locator('[data-source="s67a-tickets"]').click();
