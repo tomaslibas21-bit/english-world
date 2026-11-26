@@ -88,6 +88,8 @@ import { NavGrid, openIslandNav } from "./nav";
 import { Session } from "./session";
 import { Ambient, Chatter, walkerLook } from "./ambient";
 import { ROOM_PEOPLE } from "./world/roomPeople";
+import { KaraokeMode } from "./karaoke/mode";
+import { KARAOKE_PLACE } from "./karaoke/stage";
 import { AMBIENT_LINES, STAFF_LINES } from "../content/ambient";
 import { ambientVoice } from "../content/voices";
 import { audio } from "./audio";
@@ -261,6 +263,7 @@ export class Game implements GameApi {
   private transitioning = false;
   private billiards!: BilliardsMode;
   private barista: ReturnType<typeof createBaristaMode> | null = null;
+  private karaoke: KaraokeMode | null = null;
   private gofish: ReturnType<typeof createGoFishMode> | null = null;
   private frameFade = new FrameFade((fade) => useStore.getState().setHud({ fade, fadeOnFrames: true }));
   private readonly phone = new TownPhone();
@@ -689,6 +692,15 @@ export class Game implements GameApi {
       savePlace: () => this.savePlace(),
     });
     this.modes.register(this.barista);
+    this.modes.register(this.karaoke = new KaraokeMode({
+      ...host,
+      entered: (id) => this.modes.entered(id),
+      left: (id) => this.modes.left(id),
+    }, {
+      room: () => this.zone.id === KARAOKE_PLACE ? this.zone.group : null,
+      audience: () => this.extras.slice(0, 2),
+      place: (x, z, rot) => this.placeOnFoot(x, z, rot, true),
+    }, radio));
     this.modes.register(this.gofish = createGoFishMode(stageHost, {
       room: () => this.zone.id === GOFISH_CONVERSATION.location ? this.zone.group : null,
       npc: (id) => this.npcs.find((actor) => actor.id === id)?.ch,
@@ -856,7 +868,13 @@ export class Game implements GameApi {
       }
     }), radio.store.subscribe((state, previous) => {
       if (state.open && !previous.open) this.pad?.cancel();
-      if (state.open !== previous.open) this.observeStreetAndPhone();
+      if (state.karaoke && !previous.karaoke) {
+        this.pad?.cancel();
+        this.onBlur();
+        this.pointer.down = false;
+        this.joy = { x: 0, y: 0 };
+      }
+      if (state.open !== previous.open || state.karaoke !== previous.karaoke) this.observeStreetAndPhone();
     }));
     if (this.debugAudio) this.phoneWatch.push(subscribeAudioDiagnostics(() => this.observeStreetAndPhone()));
     document.addEventListener("visibilitychange", this.phoneVisibility);
@@ -1396,7 +1414,7 @@ export class Game implements GameApi {
         if (st.screen !== "play" || st.hud.fade || this.transitioning || this.flight || this.rideTimer !== undefined ||
             this.sea?.padHandoff) return false;
         if (st.conv.active || this.session?.active || this.conversationLoads || this.sceneDelays.size ||
-            st.hud.panel || useStreet.getState().moment || st.hud.phoneCard || radio.store.getState().open) return null;
+            st.hud.panel || useStreet.getState().moment || st.hud.phoneCard || radio.store.getState().open || radio.store.getState().karaoke) return null;
         const mode = this.modes.active ?? (this.modes.owns(READING_SEAT) ? this.readingSeat : null);
         if (this.modes.engaged || st.hud.modeScreen) return mode?.padDriving || mode?.padAction ? mode : mode?.padMenu ? "menu" : null;
         if (useSurf.getState().picking) return null;
@@ -1429,6 +1447,7 @@ export class Game implements GameApi {
     const el = this.renderer.domElement;
     // one pointer at a time: while the first finger is down, a second one neither drags nor clicks
     el.addEventListener("pointerdown", (e) => {
+      if (radio.store.getState().karaoke) return;
       if (this.pointer.down && e.pointerId !== this.pointer.id && el.hasPointerCapture(this.pointer.id)) return;
       this.pointer = { down: true, id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, button: e.button };
       el.setPointerCapture(e.pointerId);
@@ -1451,6 +1470,7 @@ export class Game implements GameApi {
     el.addEventListener("pointercancel", release);
     el.addEventListener("lostpointercapture", release);
     el.addEventListener("wheel", (e) => {
+      if (radio.store.getState().karaoke) return;
       if (this.rig.mode === "follow") {
         if (this.keeperFrame > 0.001) this.keeperFrameDismissed = true;
         this.rig.zoom(e.deltaY);
@@ -1465,6 +1485,7 @@ export class Game implements GameApi {
   }
 
   private onKeyDown = (e: KeyboardEvent) => {
+    if (radio.store.getState().karaoke) return;
     if (this.typingInField(e)) return;
     // (any key ends the first visit's flight over the town)
     if (this.flight) { if (!e.metaKey && !e.ctrlKey && !e.altKey) { this.endFlight(); e.preventDefault(); } return; }
@@ -1519,6 +1540,7 @@ export class Game implements GameApi {
     this.keys.delete(key);
     this.gymHeldKeys.delete(key);
     this.caveKeys.delete(key);
+    if (radio.store.getState().karaoke) return;
     if (this.modes.owns("surf")) this.modeAction("surf", "key-up", key);
     if (this.billiards.release(key)) e.preventDefault();
   };
@@ -2150,6 +2172,7 @@ export class Game implements GameApi {
   }
 
   private onClick(cx: number, cy: number) {
+    if (radio.store.getState().karaoke) return;
     const st = useStore.getState();
     if (this.modes.active || this.modes.modal) {
       if (st.hud.panel || this.transitioning || (this.modes.world && radio.store.getState().open)) return;
@@ -2614,7 +2637,7 @@ export class Game implements GameApi {
       enabled: st.settings.phoneCalls,
       conversation: !!this.session?.active || st.conv.active,
       panel: !!hud.panel,
-      dialog: radio.store.getState().open || (this.debugAudio && audioDiagnosticsPaused()),
+      dialog: radio.store.getState().open || !!radio.store.getState().karaoke || (this.debugAudio && audioDiagnosticsPaused()),
       guide: !!hud.coach && !hud.phoneCard,
       banner: !!hud.zoneBanner,
       cardOpen: !!hud.phoneCard,
@@ -3292,7 +3315,7 @@ export class Game implements GameApi {
     const walkingLens = this.rig.mode === "follow" || this.rig.mode === "interior";
     const uprightShift = this.rig.mode !== "talk" && h > w * 1.15 ? (this.rig.mode === "follow" ? 0.12 : 0.1) : 0;
     const shift = this.sidewaysPhone && walkingLens && !talking ? 0.1 : uprightShift;
-    const vertical = this.zone.id === "library" && walkingLens ? 0 : h * (stageShift ?? this.rig.standView?.shiftY ?? -shift);
+    const vertical = this.zone?.id === "library" && walkingLens ? 0 : h * (stageShift ?? this.rig.standView?.shiftY ?? -shift);
     this.rig.applyViewShift(w, h, 0, vertical);
   }
 
@@ -3370,7 +3393,7 @@ export class Game implements GameApi {
       flightAt(THEME.flyover, this.flight.t / FLIGHT_SECONDS, this.rig.stage.pos, this.rig.stage.look);
       if (this.flight.t >= FLIGHT_SECONDS) this.endFlight();
     }
-    const blocked = talking || !!st.hud.glyph || !!st.hud.panel || this.caveTravel.pending || this.transitioning
+    const blocked = talking || !!st.hud.glyph || !!st.hud.panel || !!radio.store.getState().karaoke || this.caveTravel.pending || this.transitioning
       || (this.modes.modal && !this.modes.world) || (this.modes.world && radio.store.getState().open) || !!this.flight;
     this.updatePlayer(dt, blocked, this.transitioning && !this.frameFade.active && !talking && !st.hud.panel && !mode);
     const phoneState = this.phoneSnapshot();
@@ -3506,6 +3529,8 @@ export class Game implements GameApi {
         const tags = document.querySelector(".gofish-opponents")?.getBoundingClientRect();
         const panel = document.querySelector(".gofish-bottom, .gofish-result .mode-score-card")?.getBoundingClientRect();
         this.gofish.frameView(w, h, top ?? 0, tags, panel);
+      } else if (this.karaoke?.performing && mode === this.karaoke) {
+        this.karaoke.frameView(w, h, document.querySelector(".karaoke-stage-head")?.getBoundingClientRect().bottom);
       } else this.applyWalkingViewShift(w, h, talking);
     }
     this.applySeaReturnView(dt, w, h);
@@ -4181,8 +4206,10 @@ export class Game implements GameApi {
     this.learnerAt.set(p.x, p.y + (this.player.lift ?? 0) + 1.5, p.z);
     const partner = talking ? this.talkNpc : null;
     if (partner && !this.naturalTalk?.speaker) { const q = partner.ch.root.position; this.talkAt.set(q.x, q.y + (partner.sit ? 1.3 : 1.5), q.z); }
-    this.player.watch = partner ? this.talkAt : null;
-    this.player.steady = !!partner;
+    if (!this.karaoke?.performing) {
+      this.player.watch = partner ? this.talkAt : null;
+      this.player.steady = !!partner;
+    }
     for (const n of this.npcs) {
       if (mode?.ownsNpc?.(n.id)) continue;
       if (n.spirit && this.caveCode) {
@@ -4213,7 +4240,7 @@ export class Game implements GameApi {
       }
       n.ch.update(dt);
     }
-    for (const c of this.extraChats) c.update(dt);
+    if (!this.karaoke?.performing) for (const c of this.extraChats) c.update(dt);
     for (const ch of this.extras) ch.update(dt);
   }
 
@@ -4478,7 +4505,7 @@ export class Game implements GameApi {
   private saveT = 5;
 
   private savePlace() {
-    if (!this.player || !this.zone || this.surf?.active || this.caveTravel?.pending) return;
+    if (!this.player || !this.zone || this.surf?.active || this.caveTravel?.pending || this.karaoke?.performing) return;
     const p = this.player.root.position;
     const safe = this.readingSeat?.standingPoint ?? this.rides.water?.safeSave();
     if (!safe && (this.rides.water?.wet || this.rides.water?.returning)) return;

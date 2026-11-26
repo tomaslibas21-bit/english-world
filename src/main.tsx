@@ -11,7 +11,10 @@ import "./ui/styles.css";
 import { App } from "./ui/App";
 
 const root = document.getElementById("root")!;
+const params = new URLSearchParams(location.search);
 if ((import.meta.env.DEV || import.meta.env.VITE_BOOK_REVIEW === "1") &&
-    new URLSearchParams(location.search).get("bookHarness") === "1") {
+    params.get("bookHarness") === "1") {
   void import("./radio/bookHarness").then(({ mountBookHarness }) => mountBookHarness(root));
+} else if (import.meta.env.DEV && params.get("karaokeHarness") === "1") {
+  void import("./dev/KaraokeHarness").then(({ KaraokeHarness }) => createRoot(root).render(<KaraokeHarness />));
 } else createRoot(root).render(<App />);
