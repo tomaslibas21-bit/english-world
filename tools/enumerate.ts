@@ -262,11 +262,14 @@ export function enumerateAll(opts: EnumerationOptions = {}): { utts: Utt[]; erro
     // 2. hints (coach voice): every item with every suitable entity
     for (const [gid, g] of Object.entries(sit.hints)) {
       const ents = g.slot ? sit.entities?.[g.slot] ?? [] : [];
+      // the group's own list first, as the game's hints look an item up (suggest.ts groupLookup: s84's "coffee")
+      const own = g.slot ? sit.entities?.[g.slot] : undefined;
+      const glook: typeof look = own ? (id) => own.find((e) => e.id === id) ?? look(id) : look;
       for (const it of g.items) {
         const pool = ents.filter((e) => !it.only || it.only(e));
         const binds = pool.length ? pool.map((e) => ({ X: e.id })) : [{}];
         for (const b of binds) for (const formal of [true, false]) for (const coach of coachVoices(opts.v2)) {
-          try { add(coach, 1, compose(it.s, { ...b, name: "Tomas", surname: "Mikalauskas", letters: "Mikalauskas" }, { look, formal }), `${sit.id}:hint:${gid}.${it.id}`, true); } catch { /* skip */ }
+          try { add(coach, 1, compose(it.s, { ...b, name: "Tomas", surname: "Mikalauskas", letters: "Mikalauskas" }, { look: glook, formal }), `${sit.id}:hint:${gid}.${it.id}`, true); } catch { /* skip */ }
         }
       }
     }
