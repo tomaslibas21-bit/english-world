@@ -38,6 +38,7 @@ import { COACH_STEPS, coach } from "../game/coach";
 import { COACH_ICON, coachWords } from "./Guide";
 import { useRadio } from "../radio";
 import { GYM_ENTRY } from "../content/gym-entry";
+import { NoticeboardSheet } from "./NoticeboardSheet";
 import { SURF } from "../content/surf";
 
 const PhoneBooth = lazy(() => import("../editions/es/ui/PhoneBooth"));
@@ -82,6 +83,7 @@ export function Panels() {
   }, [panel]);
   if (!panel) return null;
   const close = () => useStore.getState().setHud({ panel: null });
+  if (panel === "noticeboard" && game?.noticeboard) return <NoticeboardSheet board={game.noticeboard} close={close} />;
   return (
     <div className="overlay" data-pad-scope="panel" data-pad-phase={panel} onClick={(e) => { if (panel !== "phonebooth" && e.target === e.currentTarget) close(); }}>
       {panel === "map" && <MapPanel close={close} />}
