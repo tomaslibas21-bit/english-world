@@ -1,7 +1,7 @@
 // Interiors: dollhouse-style rooms (back and side walls, a low front wall) seen from the entrance.
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { Merger, mat, boxGeo, cylGeo, textTexture as plainTextTexture, rand, Colliders, roundRect, colourMerge } from "./util";
+import { Merger, mat, boxGeo, cylGeo, textTexture as plainTextTexture, rand, Colliders, roundRect, colourMerge, canvasTex } from "./util";
 import { STYLED } from "../style";
 import { busParts, carParts } from "./car";
 import * as MX from "./mexican";
@@ -17,6 +17,9 @@ import { furnishLibrary, mountLibraryCovers, LIBRARY_VIEW, LIBRARY_STOPS } from 
 import { Hop } from "../movement";
 import { hummingbirdShapes } from "./shapes";
 import { papelPicadoWall } from "./papelPicado";
+import { radioConfig } from "../../radio/songs";
+import { addKaraokeBooth } from "../karaoke/stage";
+import { KARAOKE_DIRECTION } from "../../content/karaokeCopy";
 
 /** `ax/az`: where the player stands to talk (the walk to them, the guidance trail and the situation picker all end
  *  there), when that is not simply in front of the person: across a table, or across a counter, 0.6 m in front of it
@@ -562,13 +565,6 @@ function desk(c: Ctx, x: number, z: number, rot = 0) {
 function sign(c: Ctx, text: string, x: number, y: number, z: number, w: number, bg: string, fg: string, rotY = 0) {
   wallPanel(c, textTexture(text, { bg, fg, w: 512, h: 128 }), x, y, z, w, w / 4, rotY);
 }
-/** A canvas drawn by `draw` as a texture. */
-function canvasTex(w: number, h: number, draw: (x: CanvasRenderingContext2D) => void) {
-  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
-  draw(cv.getContext("2d")!);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  return t;
-}
 /** The eye chart in the exam room. */
 function eyeChart() {
   return canvasTex(256, 384, (x) => {
@@ -1017,10 +1013,33 @@ const B: Record<string, () => Interior> = {
       S.done();
     }
     c.g.add(props);
+    if (radioConfig()) {
+      const cue = new THREE.Mesh(new THREE.PlaneGeometry(2, 0.5), new THREE.MeshBasicMaterial({
+        map: textTexture(KARAOKE_DIRECTION, {
+          bg: THEME.karaoke?.panel ?? "#223b52", fg: THEME.karaoke?.stand ?? "#faf5e9", w: 512, h: 128,
+        }), toneMapped: false, alphaTest: 0.5,
+      }));
+      cue.name = "karaoke-wayfinding";
+      // The talavera petals reach z = -2.629. Keep the sign's face clear of the complete tiled counter.
+      cue.position.set(0, 0.70, -2.61);
+      c.g.add(cue);
+    }
     wallPanel(c, menuBoard(["                    small · medium · large|", "Latte|$4.25 · 4.75 · 5.25", "Cappuccino|$4.00 · 4.50 · 5.00", "Americano|$3.00 · 3.50 · 4.00", "Mocha|$4.75 · 5.25 · 5.75", "Drip Coffee|$2.50 · 3.00 · 3.50", "Hot Chocolate|$3.50 · 4.00 · 4.50", "Espresso · Flat White|$2.75 · $4.50", "Tea (black, green, mint, chamomile)|$3.00", "Oat, almond or soy milk|+$0.75", "Iced drinks|+$0.50"], "SUNNY CUP · DRINKS"), -3.6, 2.75, -c.d / 2 + 0.2, 4.2, 3.2);
     wallPanel(c, menuBoard(["Croissant|$3.25", "Muffin (blueberry, chocolate)|$3.50", "Cinnamon Roll|$3.75", "Bagel|$3.00", "Cookie|$2.50", "Turkey Sandwich|$7.25"], "FOOD"), 0.9, 2.75, -c.d / 2 + 0.2, 3.2, 2);
     sign(c, "Wi-Fi: SunnyCup · password: sunnycup22", 4.8, 2.9, -c.d / 2 + 0.2, 3.4, "#fff8e8", "#8a5a3c");
-    for (const [tx, tz] of [[3, 0.5], [5.8, -1.8], [5.8, 2.6], [-5.6, 1.5], [0.4, 3]]) table(c, tx, tz, { round: true, cloth: "#f7f1e6", chairs: 2, chairColor: "#e8743b" });
+    for (const [tx, tz] of [[3, 0.5], [5.8, -1.8], [5.8, 2.6], [-5.6, 1.5], [0.4, 3]]) {
+      if (tx === 5.8 && tz === 2.6 && radioConfig()) {
+        const booth = addKaraokeBooth(c.g, c.col);
+        if (THEME.karaoke) {
+          const tiles = smalls(c, booth);
+          talavera(tiles, 1.77, 0.045, (g) => g.rotateY(-Math.PI / 2).translate(4.599, 0.0225, 2.6), 0.125);
+          tiles.done();
+          const border = booth.children.at(-1)!;
+          border.name = "karaoke-talavera";
+          border.castShadow = false;
+        }
+      } else table(c, tx, tz, { round: true, cloth: "#f7f1e6", chairs: 2, chairColor: "#e8743b" });
+    }
     windowBack(c, 5.2, 3.8);
     // (in this edition, theme.ts roomExtras.services, the restroom door at the back on the left where the plant stands:
     // the plant by the west wall instead)

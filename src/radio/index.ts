@@ -30,8 +30,8 @@ import { L } from "../ui/i18n";
 export const RADIO_STORAGE = "ew-radio-v2";
 const RADIO_STORAGE_BEFORE = "ew-radio-v1";
 
-async function fetchJson(url: string): Promise<unknown> {
-  const r = await fetch(url, { cache: "no-cache" });
+async function fetchJson(url: string, signal?: AbortSignal): Promise<unknown> {
+  const r = await fetch(url, { cache: "no-cache", signal });
   if (!r.ok) throw new Error(`${r.status}`);
   return r.json();
 }
@@ -149,16 +149,28 @@ export function bindRadio() {
   // the town's quiet loops (the surf, a market's murmur) play lower under the radio's music, and its own far-off
   // notes not at all (audio.ts underRadio)
   const music = () => {
-    const { on, held, playing } = radio.store.getState();
-    if (held || !on) stopTune?.();
-    audio.underRadio(playing);
+    const { on, held, playing, karaoke } = radio.store.getState();
+    if (held || !on || karaoke) stopTune?.();
+    audio.underRadio(playing || karaoke?.store.getState().status === "playing");
   };
-  radio.store.subscribe(music);
+  let unwatchMusic: (() => void) | undefined;
+  radio.store.subscribe((state, previous) => {
+    if (state.karaoke !== previous.karaoke) {
+      unwatchMusic?.();
+      unwatchMusic = state.karaoke?.store.subscribe(music);
+    }
+    music();
+  });
   music();
   // the holds that stand already, before the list arrives and anything could play
   if (useStore.getState().conv.active) { conversation = true; radio.hold("conversation"); }
   voice();
-  const visibility = () => { if (document.hidden) radio.hold("hidden", true); else radio.release("hidden"); };
+  const visibility = () => {
+    if (document.hidden) {
+      radio.store.getState().karaoke?.interrupt();
+      radio.hold("hidden", true);
+    } else radio.release("hidden");
+  };
   document.addEventListener("visibilitychange", visibility);
   visibility();
   const gesture = () => radio.gesture();
@@ -170,29 +182,46 @@ export function bindRadio() {
   // the system's media keys and lock-screen buttons go through the radio, so they obey its holds too
   const session = typeof navigator !== "undefined" && "mediaSession" in navigator ? navigator.mediaSession : null;
   if (session) {
-    const handle = (action: MediaSessionAction, run: () => void) => { try { session.setActionHandler(action, run); } catch { /* not offered by this browser */ } };
-    handle("play", () => radio.play());
-    handle("pause", () => radio.pause());
-    handle("nexttrack", () => radio.next());
-    handle("previoustrack", () => radio.previous());
+    const handle = (action: MediaSessionAction, run: (() => void) | null) => { try { session.setActionHandler(action, run); } catch { /* not offered by this browser */ } };
     let lastTitle = "", lastStation = "";
     const metadata = () => {
       const state = radio.store.getState();
-      const playbackState = state.playing ? "playing" : state.on ? "paused" : "none";
+      const booth = state.karaoke?.store.getState();
+      const playing = booth ? booth.status === "playing" : state.playing;
+      const active = booth ? !!booth.song : state.on;
+      const playbackState = playing ? "playing" : active ? "paused" : "none";
       try { if (session.playbackState !== playbackState) session.playbackState = playbackState; } catch { /* Browser-managed state. */ }
-      const item = radio.onBooks ? radio.books?.player.getSnapshot().item as BookItem | null : null;
-      const scene = radio.onScenes ? radio.talk?.player.getSnapshot().item as SceneItem | null : null;
-      const title = scene?.title.lt ?? item?.chapter.title ?? state.song?.t ?? "";
-      if (title === lastTitle && state.station === lastStation) return;
+      const item = !booth && radio.onBooks ? radio.books?.player.getSnapshot().item as BookItem | null : null;
+      const scene = !booth && radio.onScenes ? radio.talk?.player.getSnapshot().item as SceneItem | null : null;
+      const title = booth ? booth.song?.t ?? "" : scene?.title.lt ?? item?.chapter.title ?? state.song?.t ?? "";
+      const station = booth ? "" : state.station;
+      if (title === lastTitle && station === lastStation) return;
       lastTitle = title;
-      lastStation = state.station;
+      lastStation = station;
       try {
-        const artist = radio.talkStations.find((x) => x.id === state.station)?.name ?? STATIONS.find((x) => x.id === state.station)?.name;
+        const artist = booth ? "" : radio.talkStations.find((x) => x.id === state.station)?.name ?? STATIONS.find((x) => x.id === state.station)?.name;
         session.metadata = title && typeof MediaMetadata !== "undefined"
           ? new MediaMetadata({ title, artist, album: item?.book?.title }) : null;
       } catch { /* no lock-screen card */ }
     };
-    radio.store.subscribe(metadata);
+    const actions = (s: RadioState) => {
+      const booth = s.karaoke;
+      handle("play", booth ? () => { void booth.resume(); } : () => radio.play());
+      handle("pause", booth ? () => booth.pause() : () => radio.pause());
+      handle("nexttrack", booth ? null : () => radio.next());
+      handle("previoustrack", booth ? null : () => radio.previous());
+    };
+    const initial = radio.store.getState();
+    let unsubscribe = initial.karaoke?.store.subscribe(metadata);
+    actions(initial);
+    radio.store.subscribe((s, before) => {
+      if (s.karaoke !== before.karaoke) {
+        unsubscribe?.();
+        unsubscribe = s.karaoke?.store.subscribe(metadata);
+        actions(s);
+      }
+      metadata();
+    });
     radio.talk?.player.subscribe(metadata);
     metadata();
   }

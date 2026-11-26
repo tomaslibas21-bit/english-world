@@ -17,4 +17,6 @@ const root = document.getElementById("root")!;
 if ((import.meta.env.DEV || import.meta.env.VITE_BOOK_REVIEW === "1") &&
     new URLSearchParams(location.search).get("bookHarness") === "1") {
   void import("./radio/bookHarness").then(({ mountBookHarness }) => mountBookHarness(root));
+} else if (import.meta.env.DEV && new URLSearchParams(location.search).get("karaokeHarness") === "1") {
+  void import("./dev/KaraokeHarness").then(({ KaraokeHarness }) => createRoot(root).render(<KaraokeHarness />));
 } else createRoot(root).render(<App />);

@@ -4,6 +4,10 @@
 // src/editions/es/ui/strings.ts (English) in this layer.
 export const STRINGS: Record<string, string> = {
   "Meipl Harboro viešoji biblioteka": "Kolibrių uosto biblioteka",
+  "karaoke:Klausau…": "Klausau…",
+  "karaoke:Išjungti mikrofoną": "Išjungti mikrofoną",
+  "karaoke:Tęsti": "Tęsti",
+  "karaoke:Klausytis dar kartą": "Klausytis dar kartą",
   "Sklandus sustojimas prie durų": "Sklandus sustojimas prie durų",
   "Kelionė be susidūrimų": "Kelionė be susidūrimų",
   "Amerikietiškas tarimas po kiekvienu pašnekovo žodžiu (sugeneruota, dar netikrinta su įrašais).": "Meksikietiškas ispanų tarimas po kiekvienu pašnekovo žodžiu (sugeneruota, dar netikrinta su įrašais).",

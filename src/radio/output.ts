@@ -14,12 +14,18 @@ export class NeedsTap extends Error { constructor() { super("the browser wants a
 export interface RadioOutput {
   /** Start the recording at `url` from `at` seconds. Settles when it sounds; rejects with NeedsTap, or with another
    *  error when the recording can't be played. A later play() or pause() makes an unfinished one settle quietly. */
-  play(url: string, at: number, exactSeek?: boolean): Promise<boolean>;
+  play(url: string, at: number, exact?: boolean): Promise<boolean>;
   /** Silence now. The place in the song is kept for position(). */
   pause(): void;
   /** Seconds into the song. */
   position(): number;
   duration?(): number;
+  playbackRate?(): number;
+  setPlaybackRate?(rate: number): void;
+  /** Read-back-verified pitch preservation. Absence means that the booth offers normal speed only. */
+  canPreservePitch?(): boolean;
+  /** Release the borrowed recording and any prefetched bytes. */
+  clear?(): void;
   /** 0–1, at once or over `ms`. */
   setVolume(volume: number, ms?: number): void;
   /** In a tap: whatever lets a later play() sound without one. */
@@ -50,10 +56,12 @@ export class HtmlOutput implements RadioOutput {
   /** The radio means the element to sound. Anything else that starts it (a headset key, the system's media
    *  controls) is stopped again: during a conversation the element must stay silent whatever asks. */
   private wanted = false;
+  private run = 0;
   private unlocked = false;
   private level = 1;
   private fade: ReturnType<typeof setInterval> | undefined;
   private releaseRoute?: () => void;
+  private settleSeek?: () => void;
 
   private media(): HTMLAudioElement {
     if (this.el) return this.el;
@@ -80,26 +88,52 @@ export class HtmlOutput implements RadioOutput {
     void el.play().then(() => { this.unlocked = true; if (el.src === SILENCE) el.pause(); }).catch(() => { /* the next tap tries again */ });
   }
 
-  async play(url: string, at: number, exactSeek = false): Promise<boolean> {
+  async play(url: string, at: number, exact = false): Promise<boolean> {
     this.leaveRoute();
     if (!playbackRoute(true)) return false;
     const el = this.media();
+    const run = ++this.run;
+    this.settleSeek?.();
     this.wanted = true;
-    if (this.url !== url || el.src === SILENCE || !el.src) {
+    const changed = this.url !== url || el.src === SILENCE || !el.src;
+    if (changed) {
       this.url = url;
       el.src = url;
-      if (at > 0) { try { el.currentTime = at; } catch { /* starts from the beginning */ } }
-    } else if (Math.abs(el.currentTime - at) > (exactSeek ? 0 : 1)) {
-      try { el.currentTime = at; } catch { /* stays where it is */ }
+    }
+    if (exact || (changed ? at > 0 : Math.abs(el.currentTime - at) > 1)) {
+      try { el.currentTime = at; }
+      catch (error) {
+        if (exact) { this.wanted = false; throw error; }
+      }
     }
     this.apply();
     const release = this.releaseRoute = holdPlaybackRoute();
     try {
       await el.play();
+      if (run !== this.run) return false;
+      if (exact) {
+        // Loading a source can replace a pre-metadata currentTime assignment. Apply it to the loaded source too.
+        if (Math.abs(el.currentTime - at) > 0.15) el.currentTime = at;
+        // play() may settle while a same-source seek is still pending. A caller may pause as soon as we return.
+        if (el.seeking) await new Promise<void>((resolve) => {
+          const done = () => {
+            el.removeEventListener("seeked", done);
+            el.removeEventListener("error", done);
+            if (this.settleSeek === done) this.settleSeek = undefined;
+            resolve();
+          };
+          this.settleSeek = done;
+          el.addEventListener("seeked", done);
+          el.addEventListener("error", done);
+          if (!el.seeking || run !== this.run) done();
+        });
+        if (run !== this.run) return false;
+        if (el.error) throw el.error;
+      }
       this.unlocked = true;
       return this.wanted && this.releaseRoute === release;
     } catch (error) {
-      if (!this.wanted || this.releaseRoute !== release) return false; // paused or replaced meanwhile
+      if (run !== this.run || !this.wanted || this.releaseRoute !== release) return false; // paused or replaced meanwhile
       this.leaveRoute();
       this.wanted = false;
       const name = (error as { name?: string } | null)?.name;
@@ -110,6 +144,8 @@ export class HtmlOutput implements RadioOutput {
   }
 
   pause() {
+    this.run++;
+    this.settleSeek?.();
     this.wanted = false;
     clearInterval(this.fade);
     try { this.el?.pause(); } catch { /* nothing was playing */ }
@@ -120,6 +156,28 @@ export class HtmlOutput implements RadioOutput {
 
   position() { return this.el && this.el.src !== SILENCE ? this.el.currentTime || 0 : 0; }
   duration() { return this.el && Number.isFinite(this.el.duration) ? this.el.duration : 0; }
+  playbackRate() { return this.el?.playbackRate ?? 1; }
+  canPreservePitch() {
+    const el = this.media();
+    if (!("preservesPitch" in el)) return false;
+    try { el.preservesPitch = true; return el.preservesPitch === true; }
+    catch { return false; }
+  }
+  setPlaybackRate(rate: number) {
+    const el = this.media();
+    this.canPreservePitch();
+    el.defaultPlaybackRate = rate;
+    el.playbackRate = rate;
+  }
+
+  clear() {
+    this.pause();
+    this.url = "";
+    if (this.el) {
+      this.el.removeAttribute("src");
+      this.el.load();
+    }
+  }
 
   private apply() { try { if (this.el) this.el.volume = Math.max(0, Math.min(1, this.level)); } catch { /* a fixed-volume device */ } }
 
@@ -142,6 +200,7 @@ type Decoder = BaseAudioContext & { decodeAudioData(data: ArrayBuffer, ok?: (b: 
 const DECODE_RATE = 32000;
 
 export class BufferOutput implements RadioOutput {
+  canPreservePitch() { return false; }
   onEnded: (() => void) | null = null;
   onStopped: ((reason: "error" | "interrupted") => void) | null = null;
   private buffer: AudioBuffer | null = null;
@@ -201,7 +260,7 @@ export class BufferOutput implements RadioOutput {
     });
   }
 
-  async play(url: string, at: number): Promise<boolean> {
+  async play(url: string, at: number, exact = false): Promise<boolean> {
     const run = ++this.run;
     this.stopSource();
     // the place asked for is the place from now on, also for a pause that comes while the song is still loading
@@ -214,12 +273,16 @@ export class BufferOutput implements RadioOutput {
       if (!ahead) this.ahead?.abort.abort();
       this.ahead = null;
       const generation = this.recordingGeneration;
-      const bytes = await (ahead ?? this.download(url));
-      if (this.url !== url || generation !== this.recordingGeneration) return false;
-      const buffer = await this.decode(bytes);
-      if (this.url !== url || generation !== this.recordingGeneration) return false;
-      this.buffer = buffer;
-      if (run !== this.run) return false;
+      try {
+        const bytes = await (ahead ?? this.download(url));
+        if (run !== this.run || generation !== this.recordingGeneration) return false;
+        const buffer = await this.decode(bytes);
+        if (run !== this.run || generation !== this.recordingGeneration) return false;
+        this.buffer = buffer;
+      } catch (error) {
+        if (run !== this.run || generation !== this.recordingGeneration) return false;
+        throw error;
+      }
     }
     const ctx = this.context();
     if (!ctx) throw new Error("no audio output");
@@ -236,12 +299,13 @@ export class BufferOutput implements RadioOutput {
     source.buffer = buffer;
     gain.gain.value = this.level;
     source.connect(gain); gain.connect(ctx.destination);
-    this.offset = Math.max(0, Math.min(at, buffer.duration - 0.05));
+    this.offset = Math.max(0, Math.min(at, buffer.duration - (exact ? 0 : 0.05)));
     source.onended = () => {
       if (this.source !== source) return;
       // stop() and an interruption end a source too: only the clock reaching the song's end is its end
       const done = this.position() + 0.05 >= buffer.duration;
       this.settle();
+      source.disconnect();
       if (done) { this.offset = 0; this.onEnded?.(); } else this.onStopped?.("interrupted");
     };
     this.source = source; this.gain = gain;
@@ -257,7 +321,7 @@ export class BufferOutput implements RadioOutput {
     if (this.ctx === ctx) return;
     this.ctx = ctx;
     ctx.addEventListener("statechange", () => {
-      if (!this.sounding || ctx.state === "running") return;
+      if (this.ctx !== ctx || !this.sounding || ctx.state === "running") return;
       this.stopSource();
       this.onStopped?.("interrupted");
     });
@@ -283,6 +347,12 @@ export class BufferOutput implements RadioOutput {
   }
 
   pause() { this.run++; this.stopSource(); }
+
+  clear() {
+    this.pause();
+    this.releaseRecording();
+    this.offset = 0;
+  }
 
   position() {
     return this.sounding && this.ctx ? this.offset + Math.max(0, this.ctx.currentTime - this.startedAt) : this.offset;

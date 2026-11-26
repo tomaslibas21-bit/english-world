@@ -1,0 +1,180 @@
+import type { SongLine } from "../../radio/songs";
+import { karaokeWordTiming } from "../../radio/lyrics";
+
+export type KaraokePracticeMode = "along" | "echo" | "word";
+export interface WordGap {
+  word: number;
+  unit: number;
+  prefix: string;
+  answer: string;
+  suffix: string;
+}
+
+/** One repeatable single-word unit. The source text and every unit must agree with the word clock. */
+export function wordGap(line: SongLine): WordGap | null {
+  if (line.part === "translation" || line.wt.length < 3 || !karaokeWordTiming(line)) return null;
+  const tokenKey = (text: string) => text.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  const occurrences = new Map<string, number>();
+  for (const token of line.wt) { const key = tokenKey(token); occurrences.set(key, (occurrences.get(key) ?? 0) + 1); }
+  const choices: WordGap[] = [];
+  let from = 0;
+  for (let unit = 0; unit < line.u.length; unit++) {
+    const [text, , count] = line.u[unit];
+    if (!Number.isInteger(count) || count < 1 || from + count > line.wt.length ||
+      line.wt.slice(from, from + count).join(" ") !== text.trim()) return null;
+    if (count === 1 && occurrences.get(tokenKey(line.wt[from])) === 1) {
+      const match = /^([^\p{L}\p{N}]*)([\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*)([^\p{L}\p{N}]*)$/u.exec(line.wt[from]);
+      if (match) choices.push({ word: from, unit, prefix: match[1], answer: match[2], suffix: match[3] });
+    }
+    from += count;
+  }
+  if (from !== line.wt.length || !choices.length) return null;
+  let seed = 2166136261;
+  for (const char of `${line.i}:${line.src}`) seed = Math.imul(seed ^ char.codePointAt(0)!, 16777619) >>> 0;
+  return choices[seed % choices.length];
+}
+
+export function lineGap(line: SongLine, row: number, practice: PracticeSnapshot | undefined, seconds: number) {
+  const gap = practice?.mode === "word" ? wordGap(line) : null;
+  return gap ? { gap, hidden: seconds < line.e && !practice?.revealed?.includes(row) } : undefined;
+}
+
+const speechWords = (text: string) => text.normalize("NFC").toLowerCase().replace(/[’‘]/g, "'").match(/[\p{L}\p{N}]+(?:'[\p{L}\p{N}]+)*/gu) ?? [];
+/** Pick one alternative's ordered matches. A single spoken repetition never lights two target repetitions. */
+export function heardWordMatches(target: readonly string[], alternatives: readonly string[]): number[] {
+  const tokens = target.flatMap((text, word) => speechWords(text).map((token) => ({ token, word }))).slice(0, 96);
+  let best: number[] = [];
+  for (const alternative of alternatives.slice(0, 8)) {
+    const heard = speechWords(alternative).slice(0, 128);
+    const lengths = Array.from({ length: tokens.length + 1 }, () => new Uint8Array(heard.length + 1));
+    for (let i = tokens.length - 1; i >= 0; i--) for (let j = heard.length - 1; j >= 0; j--)
+      lengths[i][j] = tokens[i].token === heard[j] ? 1 + lengths[i + 1][j + 1] : Math.max(lengths[i + 1][j], lengths[i][j + 1]);
+    const matched = new Set<number>();
+    for (let i = 0, j = 0; i < tokens.length && j < heard.length;) {
+      if (tokens[i].token === heard[j]) { matched.add(i); i++; j++; }
+      else if (lengths[i + 1][j] > lengths[i][j + 1]) i++;
+      else j++;
+    }
+    const words = target.flatMap((_, word) => {
+      const indices = tokens.flatMap((token, index) => token.word === word ? [index] : []);
+      return indices.length && indices.every((index) => matched.has(index)) ? [word] : [];
+    });
+    if (words.length > best.length) best = words;
+  }
+  return best;
+}
+export interface EchoCall {
+  start: number;
+  targetStart: number;
+  end: number;
+  /** Target rows in the flattened radio timeline. Helper singing is in the same call. */
+  rows: number[];
+}
+export interface PracticeSnapshot {
+  mode: KaraokePracticeMode;
+  turn: EchoCall | null;
+  remaining: number;
+  completed: number;
+  total: number;
+  /** Flattened target rows revealed in this pass. Contains no answer text. */
+  revealed?: readonly number[];
+}
+
+export function echoGap(call: EchoCall, rate = 1) {
+  return Math.max(2.2, Math.min(10, (call.end - call.targetStart) * 1.15 / rate + 0.8));
+}
+
+/** Group overlaps before inserting silence, including a bilingual call's helper lead-in. */
+export function echoCalls(lines: readonly SongLine[]): EchoCall[] {
+  const calls: EchoCall[] = [];
+  lines.forEach((line, row) => {
+    if (line.part === "translation") return;
+    const helper = lines[row - 1];
+    const start = helper?.part === "translation" && helper.i === line.i ? helper.s : line.s;
+    const previous = calls.at(-1);
+    if (previous && start < previous.end) {
+      previous.end = Math.max(previous.end, line.e);
+      previous.rows.push(row);
+    } else calls.push({ start, targetStart: line.s, end: line.e, rows: [row] });
+  });
+  return calls;
+}
+
+/** Media seconds decide sung ends. Only the quiet turn uses elapsed wall time. */
+export class KaraokePractice {
+  readonly calls: EchoCall[];
+  readonly total: number;
+  private completed = new Set<number>();
+  private coverage = new Map<number, number>();
+  private cursor = 0;
+  private turn: EchoCall | null = null;
+  private left = 0;
+  private previous?: PracticeSnapshot;
+  private revealed: readonly number[] = [];
+
+  constructor(private lines: readonly SongLine[], readonly mode: KaraokePracticeMode) {
+    this.calls = echoCalls(lines);
+    this.total = new Set(lines.flatMap((line, row) => line.part === "translation" ? [] : [line.i ?? row])).size;
+  }
+
+  snapshot(): PracticeSnapshot {
+    const remaining = Math.ceil(Math.max(0, this.left - 1e-9) * 10) / 10;
+    const completed = this.completed.size;
+    if (this.previous?.turn === this.turn && this.previous.remaining === remaining && this.previous.completed === completed
+      && this.previous.revealed === this.revealed) return this.previous;
+    return this.previous = { mode: this.mode, turn: this.turn, remaining, completed, total: this.total, revealed: this.revealed };
+  }
+
+  /** Return the next boundary at which the shared output must pause. */
+  advance(from: number, to: number, rate = 1): number | null {
+    if (!Number.isFinite(from) || !Number.isFinite(to) || to < from || this.turn) return null;
+    const call = this.mode === "echo" ? this.calls[this.cursor] : undefined;
+    const boundary = call && from <= call.end && to >= call.end ? call.end : null;
+    const end = boundary ?? to;
+    this.lines.forEach((line, row) => {
+      if (line.part === "translation") return;
+      if (from <= line.e && end >= line.e) this.reveal(row);
+      const id = line.i ?? row;
+      if (this.completed.has(id) || end < line.s || from >= line.e) return;
+      const covered = this.coverage.get(id);
+      if (from <= line.s + 0.001 || (covered !== undefined && from <= covered + 0.001)) {
+        const through = Math.max(covered ?? line.s, Math.min(end, line.e));
+        this.coverage.set(id, through);
+        if (through >= line.e) this.completed.add(id);
+      }
+    });
+    if (boundary !== null && call) {
+      this.turn = call;
+      this.left = echoGap(call, rate);
+      this.cursor++;
+    }
+    return boundary;
+  }
+
+  elapse(seconds: number) {
+    if (this.turn) this.left = Math.max(0, this.left - Math.max(0, seconds));
+    return this.turn !== null && this.left <= 0;
+  }
+
+  continue() { this.turn = null; this.left = 0; }
+
+  reveal(row: number) {
+    if (this.mode !== "word" || this.revealed.includes(row) || !this.lines[row] || !wordGap(this.lines[row])) return;
+    this.revealed = [...this.revealed, row];
+  }
+
+  /** A seek has no audible coverage and cannot complete the rows it jumps over. */
+  seek(seconds: number) {
+    this.continue();
+    this.coverage.clear();
+    this.revealed = [];
+    const next = this.calls.findIndex((call) => call.end > seconds);
+    this.cursor = next < 0 ? this.calls.length : next;
+  }
+
+  replayAt(seconds: number): EchoCall | undefined {
+    if (this.turn) return this.turn;
+    return this.calls.find((call) => seconds >= call.start && seconds <= call.end)
+      ?? this.calls.findLast((call) => seconds >= call.start) ?? this.calls[0];
+  }
+}
