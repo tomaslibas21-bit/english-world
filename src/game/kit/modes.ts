@@ -21,7 +21,7 @@ export interface ModePrompt {
   label: string;
   hint?: string;
   anchor?: { x: number; y: number; z: number };
-  kind: "surf" | "taxi" | "barista" | "gofish" | "billiards" | "arcade" | "gym";
+  kind: "surf" | "taxi" | "barista" | "gofish" | "billiards" | "arcade" | "gym" | "cinema";
 }
 
 export interface GameMode extends PadScope {
