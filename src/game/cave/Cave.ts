@@ -10,6 +10,10 @@
 // - fog closes the view after a few dozen metres, so little is ever drawn.
 import * as THREE from "three";
 import { Colliders, rand } from "../world/util";
+import { groundFace } from "../world/shapes";
+import { lilyBloom, lilyPadVeins } from "./lilies";
+import { finishMushroomCap } from "./mushrooms";
+import { stelaCarvings } from "./stelae";
 import * as P from "./plan";
 
 const FOG = "#05232c";
@@ -78,12 +82,13 @@ class Sink {
     for (let k = 0; k < 3; k++) this.col[i].push(R, G, B);
   }
   /** A whole shape. */
-  geo(g0: THREE.BufferGeometry, colour: THREE.ColorRepresentation, glow = 0, vary = 0) {
+  geo(g0: THREE.BufferGeometry, colour: THREE.ColorRepresentation, glow = 0, vary = 0, paint?: (color: THREE.Color, triangle: number) => void) {
     const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position.array as ArrayLike<number>, c0 = new THREE.Color(colour), c = new THREE.Color();
     for (let i = 0; i < p.length; i += 9) {
       // (`vary`: each face a little lighter or darker than the next, as bark and rough stone are)
       c.copy(c0);
       if (vary) c.offsetHSL(0, 0, (Math.sin(i * 12.9898 + p[i] * 78.233 + p[i + 2] * 37.7) * 0.5) * vary);
+      paint?.(c, i / 9);
       this.tri([p[i], p[i + 1], p[i + 2]], [p[i + 3], p[i + 4], p[i + 5]], [p[i + 6], p[i + 7], p[i + 8]], c, glow);
     }
     g.dispose(); if (g !== g0) g0.dispose();
@@ -217,6 +222,23 @@ export function buildCave(): CaveView {
     c.offsetHSL(0, 0, (r() - 0.5) * 0.035);
     const a = floorAt(x, z), b = floorAt(x + G, z), e = floorAt(x + G, z + G), f = floorAt(x, z + G);
     sink.tri(a, f, b, c); sink.tri(b, f, e, c);
+  }
+  // Worn limestone at Kin's entrance follows the existing sacbé before it reaches the first hall.
+  // Bake a little reflected daylight into the wear so the white road survives the dark approach.
+  for (let segment = 0; segment < 2; segment++) {
+    const [ax, az] = P.SACBE[segment], [bx, bz] = P.SACBE[segment + 1];
+    const dx = bx - ax, dz = bz - az, length = Math.hypot(dx, dz);
+    const nx = -dz / length, nz = dx / length, count = Math.ceil(length / 1.8);
+    const at = (t: number, across: number): [number, number] => [ax + dx * t + nx * across, az + dz * t + nz * across];
+    for (let k = 0; k < count; k++) {
+      const start = (k + 0.025) / count, end = (k + 0.975) / count, middle = (start + end) / 2;
+      const width = k % 2 ? 2.58 : 2.68;
+      const slab = groundFace([
+        at(start, -width * 0.46), at(middle, -width * 0.5), at(end, -width * 0.45),
+        at(end, width * 0.47), at(middle, width * 0.5), at(start, width * 0.48),
+      ]).translate(0, 0.012, 0);
+      sink.geo(slab, (k + segment) % 2 ? "#d2c9af" : "#dad2b9", 0.12);
+    }
   }
   // the sacbé's edge stones
   for (let i = 0; i + 1 < P.SACBE.length; i++) {
@@ -388,7 +410,7 @@ export function buildCave(): CaveView {
   }
   const mush = (x: number, z: number, s: number, colour: string, y = 0) => {
     sink.geo(new THREE.CylinderGeometry(0.035 * s, 0.05 * s, 0.3 * s, 5).translate(x, y + 0.15 * s, z), "#e9f3e2", 0.5);
-    sink.geo(new THREE.SphereGeometry(0.2 * s, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.7, 1).translate(x, y + 0.28 * s, z), colour, 1, 0.12);
+    sink.geo(new THREE.SphereGeometry(0.2 * s, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.7, 1).translate(x, y + 0.28 * s, z), colour, 1, 0.12, finishMushroomCap);
   };
   const GLOWS = ["#58f0ff", "#7dffb0", "#c79bff", "#ff9bd6", "#ffe37a"];
   const pillars: [number, number][] = [[-20.5, -57.2], [-11.8, -62.8], [-17.2, -68.4], [-22.4, -70.2], [-9.4, -66.6], [-14.2, -55.6]];
@@ -426,10 +448,14 @@ export function buildCave(): CaveView {
       // (not where one wades across, nor under the bridge, nor on the island)
       if (q.ford && (nearPath(x, z) < 2.4 || Math.hypot(x - P.ISLAND.x, z - P.ISLAND.z) < P.ISLAND.r + 2.2 || Math.abs(x - q.x) < 1.6)) continue;
       const s2 = 0.32 + r() * 0.22;
-      sink.geo(new THREE.CircleGeometry(s2, 7, 0.5, Math.PI * 2 - 0.9).rotateX(-Math.PI / 2).rotateY(r() * 6.28).translate(x, -0.03, z), pick(["#3f9a62", "#4fae6a", "#2f8a58"]), 0.35);
+      const angle = r() * 6.28;
+      sink.geo(new THREE.CircleGeometry(s2, 7, 0.5, Math.PI * 2 - 0.9).rotateX(-Math.PI / 2).rotateY(angle).translate(x, -0.03, z), pick(["#3f9a62", "#4fae6a", "#2f8a58"]), 0.35);
+      sink.geo(lilyPadVeins(s2).rotateX(-Math.PI / 2).rotateY(angle).translate(x, -0.03, z), "#87b889", 0.35);
       if (i % 2 === 0) {
         const colour = pick(["#ffd7ee", "#fff3c4", "#ffffff", "#ffc2dd"]);
-        sink.geo(new THREE.ConeGeometry(0.11, 0.16, 6).rotateX(Math.PI).translate(x + 0.1, 0.06, z), colour, 1);
+        const bloom = lilyBloom();
+        sink.geo(bloom.petals.translate(x + 0.1, 0, z), colour, 1);
+        sink.geo(bloom.center.translate(x + 0.1, 0, z), "#edc66c", 0.8);
         sparks.add(2, x + 0.1, 0.12, z, colour, 0.9, 0, r);
       }
     }
@@ -496,6 +522,7 @@ export function buildCave(): CaveView {
     sink.geo(new THREE.BoxGeometry(1.0, 1.9, 0.42).rotateY(s.rot).translate(s.x, 1.25, s.z), ROCK[2]);
     sink.geo(new THREE.CylinderGeometry(0.5, 0.5, 0.42, 10, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2).rotateY(s.rot).translate(s.x, 2.2, s.z), ROCK[2]);
     sink.geo(new THREE.BoxGeometry(0.8, 0.8, 0.04).rotateY(s.rot).translate(s.x + fx * 0.2, 1.45, s.z + fz * 0.2), "#3a3f3c");
+    for (const [g, ink] of stelaCarvings()) sink.geo(g.rotateY(s.rot).translate(s.x, 0, s.z), ink, 0.12);
     const qd = quad(s.x + fx * 0.235, 1.45, s.z + fz * 0.235, s.rot, 0.74, 0.74, cell++ % 16, WAIT, r() * 6.28);
     const halo = sparks.add(2, s.x + fx * 0.3, 1.45, s.z + fz * 0.3, "#3fd9ff", 3.4, 0, r);
     stones.push({ id: s.id, x: s.x, z: s.z, halo, quad: qd });

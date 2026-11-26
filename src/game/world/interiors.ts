@@ -13,6 +13,7 @@ import { BILLIARDS_NPC } from "../../content/billiards-lines";
 import { addCabinets } from "../arcade/props";
 import { makeCue, TableView, TABLE_X, TABLE_Z, TINA_HOME } from "../billiards/table";
 import { rack } from "../billiards/rules";
+import { cantinaStoolParts } from "./cantinaStool";
 import { Ledges } from "../ledges";
 import { Hop } from "../movement";
 
@@ -196,7 +197,7 @@ function room(id: string, w: number, d: number, floor: string, wall: string, bui
   } else if (kind === "pasta") {
     pastaTiles(x, look?.pasta);
   } else if (kind === "barro" || kind === "granito" || kind === "ceramic") {
-    floor4(x, kind, floor);
+    floor4(x, kind, floor, id === "pool-hall" && !!THEME.roomExtras.cantina);
   } else {
     for (let i = 0; i < 6; i++) for (let k = 0; k < 6; k++) { x.strokeStyle = "rgba(0,0,0,0.1)"; x.strokeRect(i * 86, k * 86, 86, 86); }
   }
@@ -489,23 +490,53 @@ function lamp(c: Ctx, x: number, z: number, y = 3.6) {
 function rug(c: Ctx, x: number, z: number, w: number, d: number, color: string) {
   c.M.add("rug-" + color, mat(color), boxGeo(w, 0.02, d, x, 0.012, z), false, true);
 }
-function menuBoard(lines: string[], title: string, colors = { bg: "#2f3a33", fg: "#f7f3e8", accent: "#ffd166" }) {
+function drawCeibaBoard(x: CanvasRenderingContext2D, title: string, lines: string[], H: number, heightM: number) {
+  const rail = H * (1 - 0.20 / heightM), shadow = H * (1 - 0.08 / heightM);
+  x.save();
+  roundRect(x, 0, 0, 1024, H, 30); x.clip();
+  x.fillStyle = "#a96949"; x.fillRect(0, 0, 1024, H);
+  x.fillStyle = "#315852"; x.fillRect(9, 9, 1006, rail - 9);
+  x.fillStyle = "#41605a"; x.fillRect(9, H * 0.80, 1006, rail - H * 0.80);
+  x.fillStyle = "#be8a64"; x.fillRect(0, rail, 1024, 3);
+  x.fillStyle = "#644d40"; x.fillRect(0, shadow, 1024, H - shadow);
+  x.restore();
+
+  x.font = "800 56px Nunito, Arial"; x.textAlign = "center"; x.fillStyle = "#edc66f";
+  x.fillText(title, 512, H * 0.115);
+  const leading = Math.min(54, H * 0.575 / Math.max(1, lines.length - 1));
+  x.font = `600 ${Math.min(38, Math.floor(leading * 0.84))}px Nunito, Arial`;
+  x.fillStyle = "#e7dfc9";
+  lines.forEach((line, i) => {
+    const [item, price] = line.split("|"), y = H * 0.195 + i * leading;
+    if (item) {
+      const available = 1024 - 2 * 96 - (price ? x.measureText(price).width + 32 : 0);
+      x.textAlign = "left"; x.fillText(item, 96, y, available);
+    }
+    if (price) { x.textAlign = "right"; x.fillText(price, 928, y); }
+  });
+}
+
+function menuBoard(lines: string[], title: string, colors = { bg: "#2f3a33", fg: "#f7f3e8", accent: "#ffd166" }, cafeHeight?: number) {
   const own = THEME.boards[title];
   if (own) { title = own[0]; lines = own.slice(1); }
   const rows = lines.length;
   const H = Math.max(640, 150 + rows * 50);
   const cv = document.createElement("canvas"); cv.width = 1024; cv.height = H;
   const x = cv.getContext("2d")!;
-  x.fillStyle = colors.bg; roundRect(x, 0, 0, 1024, H, 30); x.fill();
-  x.strokeStyle = "#8a6a4a"; x.lineWidth = 18; x.stroke();
-  x.fillStyle = colors.accent; x.font = "800 60px Nunito, Arial"; x.textAlign = "center"; x.fillText(title, 512, 84);
-  x.font = "600 38px Nunito, Arial";
-  lines.forEach((l, i) => {
-    const [name, price] = l.split("|");
-    const y = 150 + i * 50;
-    x.fillStyle = colors.fg; x.textAlign = "left"; x.fillText(name, 70, y);
-    if (price) { x.textAlign = "right"; x.fillStyle = colors.accent; x.fillText(price, 954, y); }
-  });
+  if (cafeHeight && THEME.roomExtras.cafeMx) {
+    drawCeibaBoard(x, title, lines, H, cafeHeight);
+  } else {
+    x.fillStyle = colors.bg; roundRect(x, 0, 0, 1024, H, 30); x.fill();
+    x.strokeStyle = "#8a6a4a"; x.lineWidth = 18; x.stroke();
+    x.fillStyle = colors.accent; x.font = "800 60px Nunito, Arial"; x.textAlign = "center"; x.fillText(title, 512, 84);
+    x.font = "600 38px Nunito, Arial";
+    lines.forEach((l, i) => {
+      const [name, price] = l.split("|");
+      const y = 150 + i * 50;
+      x.fillStyle = colors.fg; x.textAlign = "left"; x.fillText(name, 70, y);
+      if (price) { x.textAlign = "right"; x.fillStyle = colors.accent; x.fillText(price, 954, y); }
+    });
+  }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
   (t as any).aspect = 1024 / H;
   return t;
@@ -930,10 +961,12 @@ function poolHall(c: Ctx) {
 
   counter(c, -3.05, -4.15, 3.82, 0.94, walnut, edge);
   for (const x of [-4.25, -3.05, -1.85]) {
-    cyl(0.24, 0.24, 0.09, x, 0.695, -3.05, "#9d493d");
+    if (THEME.roomExtras.cantina) {
+      for (const [g, ink] of cantinaStoolParts()) M.add("cantina-stool", mat(String(ink)), g.translate(x, 0, -3.05));
+    } else cyl(0.24, 0.24, 0.09, x, 0.695, -3.05, "#9d493d");
     cyl(0.052, 0.075, 0.62, x, 0.35, -3.05, walnut);
     cyl(0.19, 0.21, 0.045, x, 0.035, -3.05, brass);
-    cyl(0.13, 0.13, 0.025, x, 0.34, -3.05, brass);
+    if (!THEME.roomExtras.cantina) cyl(0.13, 0.13, 0.025, x, 0.34, -3.05, brass);
     col.addCircle(x, -3.05, 0.25);
   }
   if (THEME.roomExtras.cantina) {
@@ -1054,7 +1087,8 @@ const B: Record<string, () => Interior> = {
     const props = new THREE.Group();
     props.name = "sunny-cup-counter-props";
     const M = new Merger();
-    M.add("espresso", mat("#c0c4c8"), boxGeo(1.1, 0.7, 0.6, -4.2, 1.45, -3.4));
+    const ceibaMachine = THEME.roomExtras.cafeMx && !STYLED;
+    M.add("espresso", mat("#c0c4c8"), boxGeo(1.1, 0.7, ceibaMachine ? 0.38 : 0.6, -4.2, 1.45, ceibaMachine ? -3.51 : -3.4));
     M.add("espresso", mat("#2b2b2b"), boxGeo(1.12, 0.12, 0.62, -4.2, 1.85, -3.4));
     M.add("register", mat("#34495e"), boxGeo(0.5, 0.35, 0.4, 0.6, 1.25, -3.1));
     // pastry case
@@ -1063,12 +1097,15 @@ const B: Record<string, () => Interior> = {
     M.build(props);
     if (THEME.roomExtras.cafeMx) {
       const S = smalls(c, props);
-      conchas(S, -1.6, 1.09, -3.1, 5, 2);
+      if (ceibaMachine) ceibaEspressoDetails(S);
+      conchas(S, -1.6, 1.09, -3.1, 5, 2, ceibaMachine);
       S.done();
     }
     c.g.add(props);
-    wallPanel(c, menuBoard(["                    small · medium · large|", "Latte|$4.25 · 4.75 · 5.25", "Cappuccino|$4.00 · 4.50 · 5.00", "Americano|$3.00 · 3.50 · 4.00", "Mocha|$4.75 · 5.25 · 5.75", "Drip Coffee|$2.50 · 3.00 · 3.50", "Hot Chocolate|$3.50 · 4.00 · 4.50", "Espresso · Flat White|$2.75 · $4.50", "Tea (black, green, mint, chamomile)|$3.00", "Oat, almond or soy milk|+$0.75", "Iced drinks|+$0.50"], "SUNNY CUP · DRINKS"), -3.6, 2.75, -c.d / 2 + 0.2, 4.2, 3.2);
-    wallPanel(c, menuBoard(["Croissant|$3.25", "Muffin (blueberry, chocolate)|$3.50", "Cinnamon Roll|$3.75", "Bagel|$3.00", "Cookie|$2.50", "Turkey Sandwich|$7.25"], "FOOD"), 0.9, 2.75, -c.d / 2 + 0.2, 3.2, 2);
+    const menu = (lines: string[], title: string, x: number, w: number, h: number) =>
+      wallPanel(c, menuBoard(lines, title, undefined, h), x, 2.75, -c.d / 2 + 0.2, w, h);
+    menu(["                    small · medium · large|", "Latte|$4.25 · 4.75 · 5.25", "Cappuccino|$4.00 · 4.50 · 5.00", "Americano|$3.00 · 3.50 · 4.00", "Mocha|$4.75 · 5.25 · 5.75", "Drip Coffee|$2.50 · 3.00 · 3.50", "Hot Chocolate|$3.50 · 4.00 · 4.50", "Espresso · Flat White|$2.75 · $4.50", "Tea (black, green, mint, chamomile)|$3.00", "Oat, almond or soy milk|+$0.75", "Iced drinks|+$0.50"], "SUNNY CUP · DRINKS", -3.6, 4.2, 3.2);
+    menu(["Croissant|$3.25", "Muffin (blueberry, chocolate)|$3.50", "Cinnamon Roll|$3.75", "Bagel|$3.00", "Cookie|$2.50", "Turkey Sandwich|$7.25"], "FOOD", 0.9, 3.2, 2);
     sign(c, "Wi-Fi: SunnyCup · password: sunnycup22", 4.8, 2.9, -c.d / 2 + 0.2, 3.4, "#fff8e8", "#8a5a3c");
     for (const [tx, tz] of [[3, 0.5], [5.8, -1.8], [5.8, 2.6], [-5.6, 1.5], [0.4, 3]]) table(c, tx, tz, { round: true, cloth: "#f7f1e6", chairs: 2, chairColor: "#e8743b" });
     windowBack(c, 5.2, 3.8);
@@ -1552,7 +1589,8 @@ const B: Record<string, () => Interior> = {
   }, [{ npc: "ben", x: -7, z: 2.5, rot: 0, ax: -7, az: 4.6 }, { npc: "harold", x: 2.5, z: -6.5, rot: 0.4 }], { floorKind: "stone", accent: "#9c8f7a" }),
 
   station: () => room("station", 26, 18, "#c8b8a0", "#efe3d0", (c) => {
-    counter(c, -6, -6, 6, 1.1, "#7a2e2e", "#efe3d0");
+    const enamel = THEME.roomExtras.terminalMx;
+    counter(c, -6, -6, 6, 1.1, enamel ? "#386c70" : "#7a2e2e", enamel ? "#41676a" : "#efe3d0");
     for (const gx of [-7.5, -4.5]) c.M.add("ticket-glass", mat("#dff3fb", { transparent: 0.3 }), boxGeo(2.8, 1.3, 0.05, gx, 1.75, -5.5), false);
     sign(c, "TICKETS", -6, 3.4, -c.d / 2 + 0.2, 3, "#7a2e2e", "#fff8e8");
     const board = document.createElement("canvas"); board.width = 1024; board.height = 512;
@@ -2681,6 +2719,17 @@ function mercado(): Interior {
 function cocina(): Interior {
   return room("trattoria", 18, 14, "#c0673f", "#f2cf7c", (c) => {
     const S = smalls(c);
+    // Fired-clay dado with an ivory tile cap, behind Lucía and around the dining room.
+    // These still wall pieces join RoomMerger rather than adding a furniture or shadow draw.
+    for (const [w, px, pz, angle] of [[c.w, 0, -c.d / 2, 0], [c.d, -c.w / 2, 0, Math.PI / 2], [c.d, c.w / 2, 0, -Math.PI / 2]]) {
+      const wall = (g: THREE.BufferGeometry) => g.rotateY(angle).translate(px, 0, pz);
+      c.M.add("cocina-dado", mat("#b77955"), wall(new THREE.PlaneGeometry(w, 0.84).translate(0, 0.72, 0.025)), false);
+      c.M.add("cocina-dado", mat("#8b634d"), wall(new THREE.PlaneGeometry(w, 0.05).translate(0, 1.065, 0.028)), false);
+      c.M.add("cocina-dado", mat("#eadbb8"), wall(boxGeo(w, 0.16, 0.055, 0, 1.16, 0.03)), false);
+      for (let u = -w / 2 + 0.75; u < w / 2; u += 1.5)
+        c.M.add("cocina-dado", mat("#416b7a"), wall(new THREE.PlaneGeometry(0.085, 0.085)
+          .rotateZ(Math.PI / 4).translate(u, 1.16, 0.06)), false);
+    }
     // Lucía's stand by the door, with the reservations book
     S.add(boxGeo(0.9, 1.1, 0.6, -5.5, 0.55, 4.2), "#7a3b1d");
     S.add(boxGeo(0.98, 0.05, 0.68, -5.5, 1.125, 4.2), "#c79a6b");
@@ -3322,14 +3371,35 @@ function blusa(S: Smalls, x: number, y: number, z: number, k: number) {
 
 /** Conchas (the shell-topped sweet buns) on a tray at (x, y, z): domes with their sugar crust in vanilla, chocolate or
  *  pink, the shell's grooves darker. */
-function conchas(S: Smalls, x: number, y: number, z: number, nx: number, nz: number) {
+function conchas(S: Smalls, x: number, y: number, z: number, nx: number, nz: number, trimHiddenDough = false) {
   S.add(boxGeo(nx * 0.22 + 0.06, 0.015, nz * 0.22 + 0.06, x, y + 0.008, z), "#c9ced3");
   for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
     const bx = x - (nx - 1) * 0.11 + i * 0.22, bz = z - (nz - 1) * 0.11 + k * 0.22, top = ["#f6e7c1", "#7a4a2a", "#f2b8c6"][(i + k * 2) % 3];
-    S.add(new THREE.SphereGeometry(0.095, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.65, 1).translate(bx, y + 0.015, bz), "#d9a35e");
+    // La Ceiba reuses the triangles buried under the unchanged sugar crust for its espresso fittings.
+    // Keep the lower three original rings, including the collar beneath the crust's rim.
+    S.add(new THREE.SphereGeometry(0.095, 10, trimHiddenDough ? 3 : 6, 0, Math.PI * 2,
+      trimHiddenDough ? Math.PI / 4 : 0, trimHiddenDough ? Math.PI / 4 : Math.PI / 2)
+      .scale(1, 0.65, 1).translate(bx, y + 0.015, bz), "#d9a35e");
     S.add(new THREE.SphereGeometry(0.098, 10, 4, 0, Math.PI * 2, 0, Math.PI / 3).scale(1, 0.62, 1).translate(bx, y + 0.02, bz), top);
     for (const t of [-0.6, 0, 0.6]) S.add(boxGeo(0.15, 0.008, 0.012, bx, y + 0.083, bz, t), "#b98a52");
   }
+}
+
+/** The static La Ceiba machine, in its existing pastry/prop draw; hidden with those props during a shift. */
+function ceibaEspressoDetails(S: Smalls) {
+  const add = (g: THREE.BufferGeometry, color: THREE.ColorRepresentation) => S.add(g.translate(-4.2, 0, -3.4), color);
+  add(new THREE.PlaneGeometry(1.02, 0.57).translate(0, 1.48, 0.082), "#2f7772");
+  add(new THREE.PlaneGeometry(0.92, 0.22).translate(0, 1.31, 0.085), "#335352");
+  add(boxGeo(1.04, 0.035, 0.56, 0, 1.1375, 0), "#c2c9bf");
+  for (let i = 0; i < 5; i++) add(new THREE.PlaneGeometry(0.9, 0.01).rotateX(-Math.PI / 2)
+    .translate(0, 1.156, 0.14 + i * 0.03), "#335352");
+  for (const x of [-0.28, 0.28]) {
+    add(cylGeo(0.055, 0.075, 0.075, x, 1.48, 0.17, 8), "#c2c9bf");
+    add(boxGeo(0.05, 0.035, 0.12, x, 1.49, 0.24), "#3e4e48");
+    add(boxGeo(0.025, 0.085, 0.04, x, 1.395, 0.17), "#3e4e48");
+  }
+  add(new THREE.CircleGeometry(0.055, 8).translate(0, 1.675, 0.083), "#ead9b3");
+  add(new THREE.PlaneGeometry(0.008, 0.04).rotateZ(-0.6).translate(0.006, 1.685, 0.084), "#8d6b4e");
 }
 
 /** A jarrito (a little clay mug) hanging on a peg on a wall facing `rot`'s +z. */
@@ -3807,10 +3877,49 @@ function shoeshine(c: Ctx, S: Smalls, x: number, z: number, rot: number) {
   c.col.addBox(x, z, cw, cd);
 }
 
+function ticketWell(S: Smalls, x: number, y: number, z: number) {
+  // The pressed tray slopes from the lip down to a flat bed just above the sill.
+  const tray = new THREE.PlaneGeometry(1, 1, 3, 3);
+  const points = tray.getAttribute("position");
+  const across = [-0.19, -0.171, 0.171, 0.19], along = [-0.11, -0.09, 0.09, 0.11];
+  for (let row = 0; row < 4; row++) for (let col = 0; col < 4; col++) {
+    const rim = col === 0 || col === 3 || row === 0 || row === 3;
+    points.setXYZ(row * 4 + col, across[col], rim ? 0.019 : 0.004, along[row]);
+  }
+  tray.computeVertexNormals();
+  S.add(tray.translate(x, y, z), "#526267");
+
+  // The folded boleto crosses the back lip. Its punched coupon lies on the exposed clerk's side.
+  const width = 0.224, nearLength = 0.252, farLength = 0.376;
+  const nearPitch = 0.28, farPitch = -0.20;
+  const front = z + 0.073, base = y + 0.008;
+  S.add(new THREE.PlaneGeometry(width + 0.012, 0.435).rotateX(-Math.PI / 2)
+    .translate(x + 0.009, y + 0.001, z - 0.328), "#29484c");
+  S.add(new THREE.PlaneGeometry(width, nearLength).translate(0, nearLength / 2, 0)
+    .rotateX(nearPitch - Math.PI / 2).translate(x, base, front), "#ead1a5");
+  const creaseY = base + nearLength * Math.sin(nearPitch), creaseZ = front - nearLength * Math.cos(nearPitch);
+  const onCoupon = (g: THREE.BufferGeometry) => g.rotateX(farPitch - Math.PI / 2).translate(x, creaseY, creaseZ);
+  const paper = new THREE.Shape();
+  paper.moveTo(-width / 2, 0); paper.lineTo(width / 2, 0); paper.lineTo(width / 2, farLength); paper.lineTo(-width / 2, farLength);
+  paper.closePath();
+  const punch = new THREE.Path();
+  punch.absarc(0.082, farLength - 0.032, 0.016, 0, Math.PI * 2, true);
+  paper.holes.push(punch);
+  S.add(onCoupon(new THREE.ShapeGeometry(paper, 4)), "#f2deb5");
+  S.add(onCoupon(new THREE.PlaneGeometry(0.118, 0.012).translate(-0.025, 0.31, 0.001)), "#527171");
+}
+
 /** The bus terminal's hall in this edition (theme.ts roomExtras.terminalMx; s67b): route 7's city bus at the bay (the
  *  town's own bus, car.ts busParts: white over teal, its number lit amber over the windshield), its front to the hall
  *  and its doors towards Ana; the route's sign hanging over its front; a shoeshine stand by the west wall. */
 function terminalMx(c: Ctx, S: Smalls) {
+  ticketWell(S, -6, 1.08, -6);
+  S.add(new THREE.PlaneGeometry(6.12, 0.05).rotateX(-Math.PI / 2).translate(-6, 1.082, -6.585), "#e7d9bd");
+  for (const side of [-1, 1]) {
+    S.add(new THREE.PlaneGeometry(6.12, 0.05).rotateY(side < 0 ? Math.PI : 0)
+      .translate(-6, 1.046, -6 + side * 0.612), "#e7d9bd");
+    S.add(new THREE.PlaneGeometry(0.022, 1).translate(-6 + side, 0.5, -5.448), "#ede2ca");
+  }
   for (const [g, col] of busParts("#f4f6f8", "#1f8fa3", 7)) S.add(g.translate(11.45, 0, -3.5), col);
   c.col.addBox(11.45, -3.5, 2.6, 10.0);
   sign(c, "BUS 12 · DOWNTOWN", 11.45, 3.5, 1.95, 3, "#1f8fa3", "#ffffff");
@@ -4081,17 +4190,24 @@ function pastaTilesIn(x: CanvasRenderingContext2D, [corner, petal, heart]: [stri
 /** The round's floors on the floor's canvas (512 px for 4 m; no draw call of their own): `barro`, terracotta tiles of
  *  half a metre, each a little lighter or darker, in pale grout; `granito`, terrazzo: chips of stone in the floor's color
  *  and metal strips every metre; `ceramic`, large glazed tiles, each a shade of its own, in thin grout. */
-function floor4(x: CanvasRenderingContext2D, kind: "barro" | "granito" | "ceramic", floor: string) {
+function floor4(x: CanvasRenderingContext2D, kind: "barro" | "granito" | "ceramic", floor: string, cantina = false) {
   const r = rand(kind.length * 131 + 7);
   if (kind === "barro") {
     const T = 64;
-    x.fillStyle = "#dcc7a5"; x.fillRect(0, 0, 512, 512);
+    const inset = cantina ? 1 : 2.5, clay = cantina ? "#b98663" : floor;
+    x.fillStyle = cantina ? "#9b765c" : "#dcc7a5"; x.fillRect(0, 0, 512, 512);
     for (let i = 0; i < 8; i++) for (let k = 0; k < 8; k++) {
-      x.fillStyle = mix(floor, r() < 0.5 ? "#7a3b1e" : "#e9a57a", r() * 0.22);
-      x.fillRect(i * T + 2.5, k * T + 2.5, T - 5, T - 5);
+      x.fillStyle = mix(clay, r() < 0.5 ? "#7a3b1e" : "#e9a57a", r() * (cantina ? 0.09 : 0.22));
+      x.fillRect(i * T + inset, k * T + inset, T - 2 * inset, T - 2 * inset);
       // the clay's clouding and a darker rim where the tile was fired
-      for (let n = 0; n < 3; n++) { x.fillStyle = `rgba(${r() < 0.5 ? "90,40,20" : "240,190,150"},0.12)`; x.beginPath(); x.ellipse(i * T + 10 + r() * 44, k * T + 10 + r() * 44, 8 + r() * 14, 6 + r() * 10, r() * 3, 0, Math.PI * 2); x.fill(); }
-      x.strokeStyle = "rgba(90,40,20,0.22)"; x.lineWidth = 3; x.strokeRect(i * T + 4, k * T + 4, T - 8, T - 8);
+      for (let n = 0; n < 3; n++) {
+        x.fillStyle = `rgba(${r() < 0.5 ? "90,40,20" : "240,190,150"},${cantina ? 0.035 : 0.12})`;
+        x.beginPath();
+        x.ellipse(i * T + 10 + r() * 44, k * T + 10 + r() * 44, 8 + r() * 14, 6 + r() * 10, r() * 3, 0, Math.PI * 2);
+        x.fill();
+      }
+      x.strokeStyle = cantina ? "rgba(90,40,20,0.10)" : "rgba(90,40,20,0.22)";
+      x.lineWidth = cantina ? 1 : 3; x.strokeRect(i * T + 4, k * T + 4, T - 8, T - 8);
     }
   } else if (kind === "granito") {
     const chips = [mix(floor, "#2b2b2e", 0.55), mix(floor, "#ffffff", 0.6), mix(floor, "#b07a3a", 0.5), mix(floor, "#8a8f94", 0.45)];
