@@ -1,3 +1,4 @@
+import { bramLines } from "../../content/cave-bram-lines";
 import type { HudState } from "../../state/store";
 import type { Interior } from "../world/interiors";
 import type { CaveQuest } from "./quest";
@@ -52,4 +53,9 @@ export function applyCaveEvent(quest: CaveQuest, session: ActiveSession | null,
   const keeper = speaker && keeperByNpc.get(speaker);
   return !!keeper && session.sit.id === keeper.sitId &&
     (data as { gate?: unknown } | null | undefined)?.gate === keeper.gate && quest.pass(keeper.gate);
+}
+
+export function heardBramDirection(transcript: readonly { who: string; npc?: string; sentence?: { say: string } }[]) {
+  const line = bramLines.dir_first[0].en.replaceAll(" | ", " ");
+  return transcript.some((entry) => entry.who === "npc" && entry.npc === "cave_bram" && entry.sentence?.say === line);
 }

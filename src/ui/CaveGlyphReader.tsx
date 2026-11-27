@@ -1,3 +1,6 @@
+import { game } from "../game/gameRef";
+import { isPhoneDevice } from "../game/quality";
+import { FeedbackBadge } from "./kit/FeedbackBadge";
 import { CAVE_COPY } from "../content/cave-copy";
 import type { CaveQuest, GlyphQuiz } from "../game/cave/quest";
 import { Icon } from "./icons";
@@ -8,13 +11,15 @@ const classes = {
   reading: "glyph-say", text: "glyph-text", line: "glyph-line",
 };
 
-export default function CaveGlyphReader({ g, cave }: { g: GlyphQuiz; cave: CaveQuest }) {
+export default function CaveGlyphReader({ g, cave, exitLabel }: { g: GlyphQuiz; cave: CaveQuest; exitLabel: string }) {
   const copy = CAVE_COPY.quiz, listening = g.mic === "listening";
   const pick = (index: number) => cave.pick(index, g.opening);
   return <StonePhraseCard title={copy.title.lt} classNames={classes}
     source={g.source} phrase={{ sentence: g.s }} shown={g.shown} solved={g.solved}
     onReplay={() => cave.say(g.opening)} onDismiss={() => cave.close(g.opening)}
-    returnFocus={document.querySelector<HTMLElement>(".act-btn, .stage canvas")}
+    returnFocus={document.querySelector<HTMLElement>(".stage canvas")}
+    expedition={{ label: exitLabel, exit: () => game?.exitCaveExpedition?.(),
+      docked: g.solved && !g.expanded, phone: isPhoneDevice(), text: g.text, toggle: () => cave.toggleStudy(g.opening) }}
     quizKeys={{ count: g.options.length, pick }}
     heading={<div lang="lt"><h2>{g.solved ? copy.solved.lt : copy.question.lt}</h2>
       {g.solved && g.unavailable && <small>{copy.replayUnavailable.lt}</small>}</div>}
@@ -27,6 +32,7 @@ export default function CaveGlyphReader({ g, cave }: { g: GlyphQuiz; cave: CaveQ
           return <button type="button" key={index} data-pad-answer={index} className={"glyph-opt" + (wrong ? " wrong" : "")}
             disabled={wrong} lang="lt" aria-label={copy.option(index + 1, option).lt} onClick={() => pick(index)}>
             <kbd aria-hidden="true">{index + 1}</kbd><span>{option}</span>
+            {g.wrong.at(-1) === index && <span className="glyph-retry" aria-hidden="true"><FeedbackBadge correct={false} /></span>}
           </button>;
         })}
       </div>

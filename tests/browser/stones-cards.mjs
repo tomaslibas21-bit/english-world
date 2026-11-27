@@ -823,6 +823,10 @@ async function checkPc(browser, viewport) {
       const startGame = await readTime();
       await press(options.nth(glyph.answer));
       const startWall = performance.now();
+      const expand = card.locator(".stone-phrase-expand");
+      await run.visible(expand, "solved phrase docks");
+      assert.equal(await card.evaluate((node) => node.closest("dialog").matches(":modal")), false);
+      await press(expand);
       const solved = card.locator(".glyph-text");
       await run.visible(solved, "solved text stays visible", { frames: 0 });
       assert.equal((await readGlyph()).solved, true);
@@ -841,7 +845,7 @@ async function checkPc(browser, viewport) {
           return left >= 15 && top >= 15 && right <= innerWidth - 15 && bottom <= innerHeight - 15;
         });
         assert.ok(fits, "stone card clears the viewport edges");
-        assert.equal(await completions(), 0, "quest completion is pending while the stone is open");
+        assert.equal(await completions(), 1, "quest completion occurs on solve");
         return Promise.all([replay, close, save, translation, ipa].map((button) => hitBox(button, 44)));
       };
 
@@ -1004,7 +1008,7 @@ async function checkPc(browser, viewport) {
 
       assert.equal(await readGlyph(), null, "explicit dismissal clears hud.glyph");
       assert.equal(await page.locator(".glyph-veil").count(), 0);
-      assert.equal(await completions(), 1, "dismissal resolves the pending quest once");
+      assert.equal(await completions(), 1, "dismissal leaves the solve count unchanged");
       for (let i = 0; i < 5; i++) await step(4);
       assert.equal(await page.evaluate(() => window.__ew.store.getState().hud.cave?.lit), 1);
       assert.deepEqual((await progressState()).cave, lit.cave);

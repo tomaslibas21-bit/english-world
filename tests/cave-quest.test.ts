@@ -24,7 +24,7 @@ const at = (id: string) => CHAMBERS.flatMap((room) => room.stones).find((stone) 
 const glyph = () => useStore.getState().hud.glyph!;
 
 async function visit(initial?: CaveSave, rules = caveRules) {
-  const view = { setGate: vi.fn(), setHeart: vi.fn(), setStone: vi.fn(), setCalling: vi.fn(), burst: vi.fn() };
+  const view = { setGate: vi.fn(), setHeart: vi.fn(), setStone: vi.fn(), setCalling: vi.fn(), burst: vi.fn(), celebrateGate: vi.fn() };
   const persist = vi.fn(), gates = vi.fn();
   const quest = new CaveQuest(view as unknown as CaveView, initial, persist, rules,
     rules === caveRules ? caveRouting : createCaveRouting(rules), gates, stonePhrases);
@@ -89,6 +89,52 @@ describe("Slate Cove listening and story", () => {
     expect(quest.guide(SPAWNS.cleft)?.id).toBe("cave_oak");
     expect(persist.mock.calls.filter(([, line]) => line)).toHaveLength(5);
     expect(gates.mock.calls.flat()).toEqual([0, 1, 3, 7, 15, 63]);
+    quest.dispose();
+  });
+
+  it("opens once, lets a solved reader walk and keeps its playback through a fold", async () => {
+    const { quest, view, gates, persist } = await visit({ lit: tides.slice(0, 2), passed: ["bram"] });
+    const hush = vi.spyOn(audio, "hush");
+    const release = vi.fn();
+    vi.mocked(audio.hasClip).mockReturnValue(true);
+    vi.spyOn(audio, "play").mockImplementation((_, __, ___, options) => new Promise((finish) => {
+      options?.signal?.addEventListener("abort", () => { release(); finish(false); }, { once: true });
+    }));
+    expect(quest.mask).toBe(1);
+    expect(quest.open("tide-3", at("tide-3"))).toBe(true);
+    expect(quest.readerBlocking).toBe(true);
+    const { opening, answer, s } = glyph();
+    quest.pick(answer, opening);
+    expect(quest.readerBlocking).toBe(false);
+    expect(glyph()).toMatchObject({ opening, s, solved: true });
+    expect(release).not.toHaveBeenCalled();
+    expect(hush).toHaveBeenLastCalledWith("cave-reader", false);
+    expect(gates.mock.calls.flat()).toEqual([1, 3]);
+    expect(view.celebrateGate).toHaveBeenCalledExactlyOnceWith("g2");
+    quest.update(0.1, { x: -12, z: -55 }, 0, quest.readerBlocking);
+    expect(useStore.getState().hud.cave).toMatchObject({ n: 2, open: 2 });
+    quest.toggleStudy(opening);
+    expect(quest.readerBlocking).toBe(true);
+    quest.toggleStudy(opening);
+    expect(quest.readerBlocking).toBe(false);
+    quest.pick(answer, opening);
+    quest.dispose();
+    expect(release).toHaveBeenCalledTimes(1);
+    expect(persist.mock.calls.filter(([, phrase]) => phrase)).toHaveLength(1);
+    expect(gates.mock.calls.flat()).toEqual([1, 3]);
+  });
+
+  it("holds Bram's first marker for 1.2 seconds after conversation", async () => {
+    const { quest, view } = await visit({ lit: [], passed: ["bram"] });
+    quest.primeFirstDirection();
+    quest.update(20, SPAWNS.main, 0, true);
+    expect(view.setCalling).not.toHaveBeenCalled();
+    quest.update(0.01, SPAWNS.main, 0, false);
+    expect(view.setCalling).toHaveBeenLastCalledWith("tide-1", true);
+    quest.update(1.18, SPAWNS.main, 0, false);
+    expect(view.setCalling).toHaveBeenLastCalledWith("tide-1", true);
+    quest.update(0.021, SPAWNS.main, 0, false);
+    expect(view.setCalling).toHaveBeenLastCalledWith(null);
     quest.dispose();
   });
 

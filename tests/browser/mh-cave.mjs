@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import { setTimeout as wall } from "node:timers/promises";
 import {
-  DEVICES, TIDE, TIDE_LINE, CAVE, at, audioKey, bramTalk, calls, cardKey, closeRune, crossIn, cue,
-  distance, exitVia, forward, glyph, inspectPicker, interact, openRune, prompt, solve, suite, surface,
+  DEVICES, TIDE, TIDE_LINE, CAVE, DOORS, at, audioKey, bramTalk, calls, cardKey, closeRune, crossIn, cue,
+  distance, forward, glyph, inspectPicker, interact, openRune, prompt, solve, suite, surface,
   toolbar, trail, watch,
   TOAST_WAIT,
 } from "./fixtures/mh-cave.mjs";
@@ -29,8 +29,10 @@ async function saveReader(run) {
 }
 
 async function firstRune(run) {
-  await at(run, -6.4, -24.5, -Math.PI / 2);
+  await at(run, -9.6, -24.1, Math.PI);
   const q = await openRune(run, "tide-1");
+  await run.step(6);
+  assert(await run.ev(() => window.__ew.game.rig.cam.position.x > -8.2), "wall-side approach frames the engraved face");
   const card = run.page.locator(".glyph-card"), reading = card.locator(".glyph-text");
   assert.deepEqual([q.text, q.lt, q.options.length, q.shown, q.solved, q.wrong], [...TIDE_LINE, 3, false, false, []]);
   assert.equal(await reading.count(), 0);
@@ -55,8 +57,20 @@ async function firstRune(run) {
   assert.equal(await choice.evaluate((button) => getComputedStyle(button).textDecorationLine), "line-through");
   await surface(run, card, ["Pamėgink pasirinkti kitą reikšmę.", TIDE_LINE[1]]);
   await run.mark("tide-wrong");
+  await run.wait(() => window.__ew.voice() === "idle", "the initial clue ends", 6000, undefined, 0);
+  const reviewed = (await calls(run)).length;
+  await run.press(card.locator(".glyph-play"));
+  const fullClue = await run.until(async () => {
+    const call = (await calls(run))[reviewed];
+    return call?.end && call;
+  }, "wrong-meaning review plays the recorded clue", { timeout: 5000, frames: 0 });
+  assert.deepEqual([fullClue.text, fullClue.result, fullClue.aborted], [TIDE_LINE[0], true, false]);
 
   await run.withoutFrameCapture(() => replayNearDeadline(run, q, card, reading));
+  await run.mark("tide-docked-after-replay");
+  await run.press(card.locator(".stone-phrase-expand"));
+  assert.equal(await reading.locator(".u > .lt").nth(1).innerText(), "potvynis");
+  assert.equal(await reading.locator(".u > .lt").nth(3).innerText(), "Jūsų");
   const original = await saveReader(run);
   await run.mark("tide-solved-saved");
   await closeRune(run);
@@ -68,10 +82,8 @@ async function firstRune(run) {
 }
 
 async function replayNearDeadline(run, q, card, reading) {
-  await solve(run, q, TIDE_LINE);
+  await solve(run, q, TIDE_LINE, { docked: true });
   const node = await reading.elementHandle();
-  assert.equal(await reading.locator(".u > .lt").nth(1).innerText(), "potvynis");
-  assert.equal(await reading.locator(".u > .lt").nth(3).innerText(), "Jūsų");
   assert.equal(await card.locator(".glyph-opt").count(), 0);
   assert.deepEqual((await run.state()).cave.lit, ["tide-1"]);
   assert.equal((await tideCredit(run)).count, 1);
@@ -95,6 +107,9 @@ async function replayNearDeadline(run, q, card, reading) {
   });
   assert.equal(recording.key, tideKey);
   assert(Math.abs(recording.length - 1.2) < 0.01);
+  const from = await run.state();
+  await forward(run, () => run.step(13));
+  assert(distance(await run.state(), [from.x, from.z]) > 0.15, "walking resumes through the docked replay");
   await wall(350);
   await run.step(7);
   assert(await run.ev((t) => window.__caveWallNow() - t > 4300, solvedAt));
@@ -133,6 +148,8 @@ async function main(run) {
   await prompt(run, "talk", "cave_bram", ["Pasikalbėti su Bramu"], 15_000);
   await interact(run);
   await bramTalk(run);
+  await run.wait(() => window.__ew.game.cave?.calling?.id === "tide-1", "Bram primes the first stone", 5000);
+  await run.mark("bram-first-stone");
   const passed = await run.state();
   assert.deepEqual(passed.cave.passed, ["bram"]);
   assert.deepEqual((await watch(run)).events, [["cave-pass", "bram"]]);
@@ -160,21 +177,12 @@ async function main(run) {
   await at(run, 2.05, -37.6, Math.PI + 0.25);
   const q = await openRune(run, "tide-3");
   const masksBefore = (await watch(run)).masks.length;
-  await solve(run, q, ["The oak holds up the sky.", "Ąžuolas laiko dangų."]);
-  const before = (await calls(run)).length;
-  await run.press(run.page.locator(".glyph-play"));
-  await run.wait(() => window.__ew.voice() === "playing", "real replay begins before explicit close", 5000, undefined, 0);
-  await closeRune(run, true);
-  const cut = await run.until(async () => (await calls(run))[before]?.end && (await calls(run))[before],
-    "close settles the interrupted playback", { timeout: 5000, frames: 0 });
-  assert.deepEqual([cut.text, cut.aborted, cut.result], ["The oak holds up the sky.", true, false]);
-  assert(cut.end - cut.at < 1200);
-  assert.deepEqual((await watch(run)).hush, [true, false, true, false]);
+  await solve(run, q, ["The oak holds up the sky.", "Ąžuolas laiko dangų."], { docked: true });
+  await run.mark("third-stone-dock");
   await surface(run, run.page.locator(".town-toasts .toast").filter({ hasText: "Šviečia visi trys akmenys!" }),
     ["Šviečia visi trys akmenys!", "Kelias į Šaknų sodą atviras."], TOAST_WAIT);
   await run.wait(() => window.__ew.store.getState().hud.cave?.open === 2, "Tide opens Root Garden", 15_000);
-  await wall(4300);
-  await run.step(20);
+  await run.step(29);
   assert.deepEqual((await watch(run)).masks.slice(masksBefore), [3]);
   assert.equal((await watch(run)).toasts["Šviečia visi trys akmenys!"].length, 1);
   const third = await run.state();
@@ -185,15 +193,33 @@ async function main(run) {
     return !game.orderedSituations().some((sit) => p.sits[sit.id]?.completions);
   }));
 
-  await at(run, -7.4, -43.2, Math.PI + 0.43);
-  await forward(run, () => run.wait(() => window.__ew.game.player.root.position.z < -49, "walk through g2 into Root Garden", 20_000));
+  await run.ev(() => {
+    const g = window.__ew.game;
+    g.walkTo(-9, -46.5, { kind: "point" });
+  });
+  await run.wait(() => !window.__ew.game.autoPath, "walk to the Tide Hall passage", 20_000);
+  await run.ev(() => window.__ew.game.walkTo(-13, -55, { kind: "point" }));
+  await run.wait(() => window.__ew.game.player.root.position.z < -49, "walk through g2 into Root Garden", 20_000);
   assert((await run.state()).z < -49 && (await run.state()).card.open === 2);
+  assert((await glyph(run)).solved);
   await run.mark("three-stones-gate-open");
 
-  await at(run, 0, 4.2, 0);
-  const outside = await exitVia(run, "main");
-  assert(distance(outside, [-131.8, -63]) < 4);
-  await crossIn(run, "main");
+  const before = (await calls(run)).length;
+  await run.press(run.page.locator(".glyph-play"));
+  await run.wait(() => window.__ew.voice() === "playing", "real replay begins before expedition exit", 5000, undefined, 0);
+  const departure = run.page.locator(".cave-exit");
+  assert.equal(await departure.getAttribute("aria-label"), "Baigti");
+  await run.press(departure);
+  await run.wait(() => window.__ew.game.zoneId === "town" && window.__ew.store.getState().hud.fade === 0, "expedition returns to town", 15_000);
+  const cut = await run.until(async () => (await calls(run))[before]?.end && (await calls(run))[before],
+    "exit settles the interrupted playback", { timeout: 5000, frames: 0 });
+  assert.deepEqual([cut.text, cut.aborted, cut.result], ["The oak holds up the sky.", true, false]);
+  assert(cut.end - cut.at < 1200);
+  assert.deepEqual((await watch(run)).hush, [true, false, true, false]);
+  assert.equal(await run.ev(() => window.__ew.audio.hushed.has("cave-reader")), false);
+  assert(distance(await run.state(), DOORS.cleft.out) < 4);
+  await run.mark("tide-expedition-exit");
+  await crossIn(run, "cleft");
   assert.deepEqual((await run.state()).cave.lit, TIDE);
 
   await at(run, -3, -30, Math.PI);

@@ -28,6 +28,7 @@ const highlights = new Set([
 const source = (file) => tsImport(`../../../src/${file}`, import.meta.url);
 export const { audioKey } = await source("audio-key.ts");
 export const { cardKey } = await source("state/cards.ts");
+const { bramLines } = await source("content/cave-bram-lines.ts");
 const { CAVE_STONE_HINTS } = await source("content/cave-stones.ts");
 const { compose } = await source("convo/compose.ts");
 export const lines = new Map(Object.values(CAVE_STONE_HINTS).flatMap(({ items }) => items.map(({ id, s }) => {
@@ -99,6 +100,7 @@ function silence(seconds) {
 const wav = new Map([[0.25, silence(0.25)], [1.2, silence(1.2)]]);
 const clips = Object.fromEntries([
   ...[...lines.values()].flatMap(({ say }) => ["g_coach_f", "g_coach_m"].map((voice) => [audioKey(voice, 1, say), 1.2])),
+  [audioKey("g_cave_bram", 1, bramLines.dir_first[0].en.replaceAll(" | ", " ")), 0.25],
   ...[KEEP, BACK, ["I heard you coming."], ["Who's there on the path?"], ["Two riddles, then you can cross. Ready?"],
     ["Look under an oak in the fall."]].map(([line], i) => [audioKey(i < 3 ? "g_cave_oak" : i === 3 ? "g_cave_bram" : "g_cave_fern", 1, line), 0.25]),
 ]);
@@ -158,6 +160,7 @@ export async function suite(script, scenarios) {
   const { chromium } = await import(process.env.WORLD_PLAYWRIGHT_MODULE || "playwright");
   const browser = await chromium.launch({
     channel: process.env.WORLD_BROWSER_CHANNEL || "chromium", headless: true,
+    ignoreDefaultArgs: process.env.B22_OUT ? ["--mute-audio"] : undefined,
     args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"],
   });
   let failed = false;
@@ -212,12 +215,12 @@ async function withGame(browser, script, [width, height], scenario, options, tes
         message.text() === "Failed to load resource: the server responded with a status of 404 (Not Found)") return;
       errors.push(`${message.text()} (${url})`);
     });
-    if (page.__mark && process.env.SHOTS_OUT) {
-      // The chain wrapper resets each JPEG sequence on newPage. Keep each scenario's sequence.
+    if (page.__b22 || (page.__mark && process.env.SHOTS_OUT)) {
       const screenshot = page.screenshot.bind(page);
-      page.screenshot = async (options = {}) => {
-        if (options.type !== "jpeg" || !options.path) return screenshot(options);
-        if (!captureFrames) return;
+      page.screenshot = (options) => {
+        if (!captureFrames) return Promise.reject(new Error("Frame capture paused for the timing check"));
+        if (!page.__mark || !process.env.SHOTS_OUT || !options?.path) return screenshot(options);
+        // Keep each scenario's sequence when the chain wrapper resets numbering on newPage.
         const path = join(dirname(options.path), label, basename(options.path));
         return screenshot({ ...options, path, timeout: 3_000 });
       };
@@ -244,7 +247,7 @@ async function withGame(browser, script, [width, height], scenario, options, tes
     await page.addInitScript(installClock, [`${storage}-progress-v1`, {
       ...progress, ...options.save,
       profile: { ...progress.profile, ...options.save?.profile },
-      settings: { ...progress.settings, ...options.save?.settings },
+      settings: { ...progress.settings, ...(process.env.B22_OUT ? { quality: phone ? "low" : "high", sounds: 0.75 } : {}), ...options.save?.settings },
     }]);
 
     const ev = (fn, arg) => page.evaluate(fn, arg);
@@ -285,7 +288,7 @@ async function withGame(browser, script, [width, height], scenario, options, tes
     const mark = async (name) => {
       await checkCanvasLabels(ev);
       lastMark = name;
-      console.log(`ok ${label} ${name}`);
+      console.log(`ok ${label} ${name} @ ${Math.round(performance.now())}ms`);
       await capture(name);
     };
     async function enter(reload = false) {
@@ -503,11 +506,18 @@ export async function cue(run, locator, en, lt) {
   await surface(run, locator, lt ? [lt] : [en]);
 }
 
-export async function solve(run, q, pair) {
+export async function solve(run, q, pair, { docked = false } = {}) {
   assert.deepEqual([q.text, q.lt], pair);
   const card = run.page.locator(".glyph-card");
   await run.press(card.locator(".glyph-opt").nth(q.answer));
   await run.wait(() => window.__ew.store.getState().hud.glyph?.solved, "the chosen meaning solves the rune", 10_000);
+  await run.visible(card.locator(".stone-phrase-expand"));
+  if (docked) {
+    assert.equal(await card.locator(".stone-phrase-expand").innerText(), pair[0]);
+    assert(await card.evaluate((el) => !el.closest("dialog").matches(":modal")));
+    return;
+  }
+  await run.press(card.locator(".stone-phrase-expand"));
   await cue(run, card.locator(".glyph-line"), ...pair);
   await surface(run, card, ["Akmuo sušvito!", pair[1]]);
 }

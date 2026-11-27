@@ -1895,6 +1895,14 @@ export class AudioSystem {
       case "poolClick": tone(1740, 0, 0.043, "triangle", vol * 0.64); tone(840, 0, 0.047, "sine", vol * 0.3); break;
       case "poolCushion": tone(142, 0, 0.077, "triangle", vol * 0.58); break;
       case "poolDrop": tone(305, 0, 0.09, "triangle", vol * 0.48); tone(103, 0.055, 0.13, "triangle", vol * 0.41); break;
+      case "tideFirst": tone(587.33, 0, 0.48, "sine", vol * 0.72); break;
+      case "tideSecond": tone(739.99, 0, 0.52, "sine", vol * 0.72); break;
+      case "tideThird": tone(880, 0, 0.55, "sine", vol * 0.72); break;
+      case "tideGate":
+        tone(880, 0, 0.9, "sine", vol * 0.74);
+        tone(587.33, 0, 1.18, "sine", vol * 0.36);
+        tone(1174.66, 0, 0.62, "sine", vol * 0.24);
+        break;
       case "success": tone(784, 0, 0.18); tone(1175, 0.09, 0.3); break;
       // a task done: a bright run up, a shimmering chord, a few twinkles on top
       case "cheer":

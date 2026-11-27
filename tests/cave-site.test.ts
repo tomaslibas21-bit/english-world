@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { BEACH_Z, ROADS, SEA_Z, WORLD } from "../src/game/world/layout";
 import { BAY, floorY, sandY } from "../src/game/water";
-import { Color, Group, Mesh, Raycaster, Vector3 } from "three";
+import { Color, Group, Mesh, PerspectiveCamera, Raycaster, Vector3 } from "three";
 import { collisionRanges } from "../src/game/collisionGeometry";
 import { buildTown, HILL_MARGIN, type Town } from "../src/game/world/town";
 import { NavGrid } from "../src/game/nav";
@@ -358,6 +358,28 @@ describe("the shared cave", () => {
     const restored = caveRules.normalize({ ...quest.save, lit: [...quest.save.lit, "bad", "tide-1"], passed: [...quest.save.passed, "bram"] });
     expect(restored).toEqual(quest.save);
     expect(caveRules.gateMask(restored)).toBe(63);
+  });
+
+  it("frames the engraved side from a wall-side approach on both screens", () => {
+    const { space } = zone.view, stone = CHAMBERS[0].stones[0];
+    const normal = new Vector3(Math.sin(stone.rot), 0, Math.cos(stone.rot));
+    const face = new Vector3(stone.x, 1.45, stone.z).addScaledVector(normal, 0.235);
+    const at = new Vector3(-9.6, 0, -24.1);
+    for (const [width, height] of [[390, 844], [1280, 800], [844, 390]]) {
+      const phone = height < 600 || width < 600, lens = new PerspectiveCamera(50, width / height);
+      lens.position.set(-12, 2.2, -24.1);
+      const shot = caveCode.aimStone(space, stone, at, lens, phone);
+      expect(shot).not.toBeNull();
+      expect(space.inside(shot!.pos)).toBe(false);
+      expect(shot!.pos.clone().sub(face).dot(normal)).toBeGreaterThan(0);
+      expect(space.free(shot!.pos, face)).toBeCloseTo(1);
+      lens.position.copy(shot!.pos);
+      lens.lookAt(shot!.look);
+      lens.updateMatrixWorld();
+      const image = face.clone().project(lens);
+      expect(Math.abs(image.x)).toBeLessThan(0.8);
+      expect(image.y).toBeGreaterThan(0.1);
+    }
   });
 
   it("restores a position beyond a closed gate and follows behind both dry spawns", () => {

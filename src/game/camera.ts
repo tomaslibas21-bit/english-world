@@ -102,6 +102,19 @@ export class CameraRig {
   private taxiRight = new THREE.Vector3();
   private taxiForward = new THREE.Vector3();
   private manualT = 0;
+  private stoneShot?: {
+    pos: THREE.Vector3; look: THREE.Vector3; from: THREE.Vector3; fromLook: THREE.Vector3; elapsed: number;
+  };
+
+  frameStone({ pos, look }: { pos: THREE.Vector3; look: THREE.Vector3 }) {
+    this.stoneShot = { pos, look, from: this.curPos.clone(), fromLook: this.curLook.clone(), elapsed: 0 };
+  }
+
+  clearStoneShot() {
+    if (!this.stoneShot) return;
+    this.stoneShot = undefined;
+    this.blendT = this.reducedMotion?.matches ? 0 : 0.65;
+  }
   interiorBounds: { w: number; d: number; counter?: boolean; frontMark?: { x: number; markZ: number }; cabinetCorner?: boolean } = { w: 16, d: 12 };
   interiorView?: InteriorView;
   talk: { pos: THREE.Vector3; look: THREE.Vector3; fov?: number } | null = null;
@@ -753,7 +766,18 @@ export class CameraRig {
       this.yawVel = 0;
       this.ahead.set(0, 0, 0);
     }
-    if (framingStand) this.frameStand(standFrame, dt);
+    const stone = this.stoneShot;
+    if (stone) {
+      stone.elapsed = this.reducedMotion?.matches ? 0.26 : Math.min(0.26, stone.elapsed + dt);
+      const k = smoothstep(0, 0.26, stone.elapsed);
+      this.curPos.lerpVectors(stone.from, stone.pos, k);
+      this.curLook.lerpVectors(stone.fromLook, stone.look, k);
+      if (this.space?.inside(this.curPos)) {
+        stone.elapsed = 0.26;
+        this.curPos.copy(stone.pos);
+        this.curLook.copy(stone.look);
+      }
+    } else if (framingStand) this.frameStand(standFrame, dt);
     else if (!taxiShot && this.mode === "follow") {
       const pos = this.placeFollow(dt, false);
       if (this.blendT > 0) {
@@ -782,7 +806,7 @@ export class CameraRig {
     }
     // the near plane: walking, things right in front of the lens (a lamp's globe, a sign) are left out (less when the
     // camera has come in close); the conversation's and the rooms' as always
-    const near = this.mode === "follow" ? THREE.MathUtils.clamp((this.curPos.distanceTo(this.chest) - 0.6) * 0.5, 0.1, 0.5) : 0.1;
+    const near = this.mode === "follow" && !stone ? THREE.MathUtils.clamp((this.curPos.distanceTo(this.chest) - 0.6) * 0.5, 0.1, 0.5) : 0.1;
     if (near === 0.1 ? this.cam.near !== 0.1 : Math.abs(this.cam.near - near) > 0.02) { this.cam.near = near; this.cam.updateProjectionMatrix(); }
     this.applyPose();
     if (this.joltT < JOLT_TIME) {

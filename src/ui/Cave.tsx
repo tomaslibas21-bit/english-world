@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { CAVE_COPY } from "../content/cave-copy";
 import { game, type GuideKind } from "../game/gameRef";
 import { useStore } from "../state/store";
+import { GameExit } from "./kit/GameExit";
 import { Icon } from "./icons";
 import "./cave.css";
 
@@ -15,12 +16,18 @@ export default function Cave({ phoneToast }: { phoneToast: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const [duringToast, setDuringToast] = useState(false);
   useEffect(() => { if (!phoneToast) setDuringToast(false); }, [phoneToast]);
-  if (glyph && cave) return <Suspense fallback={
+  const exitLabel = "Baigti";
+  const exit = () => game?.exitCaveExpedition?.();
+  const reader = glyph && cave && <Suspense fallback={
     <dialog className="glyph-loading" aria-label={CAVE_COPY.quiz.title.lt}
       ref={(node) => { if (node) { node.showModal(); return () => node.close(); } }}
-      onCancel={(event) => { event.preventDefault(); cave.close(glyph.opening); }} />
-  }><Reader key={glyph.opening} g={glyph} cave={cave} /></Suspense>;
-  if (!card || panel) return null;
+      onCancel={(event) => { event.preventDefault(); cave.close(glyph.opening); }}>
+      <GameExit corner label={exitLabel} onClick={exit} />
+    </dialog>
+  }><Reader key={glyph.opening} g={glyph} cave={cave} exitLabel={exitLabel} /></Suspense>;
+  if (panel) return reader;
+  const departure = cave && (!glyph || (glyph.solved && !glyph.expanded)) && <GameExit corner className="cave-exit" label={exitLabel} onClick={exit} />;
+  if (!card) return <>{departure}{reader}</>;
 
   const open = expanded && (!phoneToast || duringToast);
   const copy = CAVE_COPY.card;
@@ -28,7 +35,7 @@ export default function Cave({ phoneToast }: { phoneToast: boolean }) {
   const stones = <span className="cave-stones" role="img" aria-label={copy.litCount(card.lit).lt}>
     {Array.from({ length: card.stones }, (_, index) => <i key={index} className={index < card.lit ? "on" : ""} />)}
   </span>;
-  return <section className="cave-card" aria-label={copy.title.lt}
+  return <>{departure}<section className="cave-card" aria-label={copy.title.lt}
     onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") event.stopPropagation(); }}>
     <button type="button" className="collapse-btn cave-toggle" aria-expanded={open} aria-controls="cave-details"
       title={(open ? copy.collapse : copy.expand).lt} onClick={() => { setExpanded(!open); setDuringToast(phoneToast && !open); }}>
@@ -39,7 +46,7 @@ export default function Cave({ phoneToast }: { phoneToast: boolean }) {
       <p>{copy.hallsOpen(card.open).lt} · {card.count}</p>
       <CaveGuides next={card.next} />
     </div>}
-  </section>;
+  </section>{reader}</>;
 }
 
 function CaveGuides({ next }: { next: string }) {

@@ -323,6 +323,7 @@ export class Game implements GameApi {
   private get caveCode() { return this.caveTravel.code; }
   private caveZone?: CaveZone;
   private caveTravel = new CaveLoader();
+  private stoneFramingAt?: THREE.Vector3;
   private caveStickHeld = false;
   private caveKeys = new Set<string>();
   private restoreCaveScene?: () => void;
@@ -818,7 +819,7 @@ export class Game implements GameApi {
     this.readingSeat = new ReadingSeat({
       room: () => this.zone?.id === "library" ? this.zone : null,
       player: () => this.player, rig: this.rig,
-      canStart: () => host.canStart(true) && !useStore.getState().conv.active && !useStore.getState().hud.glyph
+      canStart: () => host.canStart(true) && !useStore.getState().conv.active && !this.cave?.readerBlocking
         && !radio.store.getState().open && !this.rides.riding && !this.swimming && !this.hop.air,
       prepare: () => this.prepareMode(),
       approach: (x, z, index) => {
@@ -1240,6 +1241,7 @@ export class Game implements GameApi {
       if (wild && !departing) this.caveGuide.enter(!!this.phoneTask());
       if (wild && departing) this.caveZone?.restoreProgress();
       if (departing || wild) {
+        this.releaseStoneFraming();
         this.caveStickHeld ||= !!(this.joy.x || this.joy.y);
         for (const key of this.keys) this.caveKeys.add(key);
         this.keys.clear();
@@ -1480,7 +1482,7 @@ export class Game implements GameApi {
         if (st.screen !== "play" || st.hud.fade || this.transitioning || this.flight || this.rideTimer !== undefined ||
             this.sea?.padHandoff) return false;
         if (st.conv.active || this.session?.active || this.conversationLoads || this.sceneDelays.size ||
-            st.hud.panel || useStreet.getState().moment || st.hud.phoneCard || radio.store.getState().open || radio.store.getState().karaoke) return null;
+            st.hud.panel || this.cave?.readerBlocking || useStreet.getState().moment || st.hud.phoneCard || radio.store.getState().open || radio.store.getState().karaoke) return null;
         const mode = this.modes.active ?? (this.modes.owns(READING_SEAT) ? this.readingSeat : null);
         if (this.modes.engaged || st.hud.modeScreen) return mode?.padDriving || mode?.padAction ? mode : mode?.padMenu ? "menu" : null;
         if (useSurf.getState().picking) return null;
@@ -1560,7 +1562,7 @@ export class Game implements GameApi {
     const gym = this.modes.owns("gym");
     if (gym) this.gymHeldKeys.add(k);
     else if (e.repeat && this.gymHeldKeys.has(k)) { e.preventDefault(); return; }
-    if (st.conv.active || st.hud.glyph) return; // the active reader or conversation handles its own keys
+    if (st.conv.active || this.cave?.readerBlocking) return; // the active reader or conversation handles its own keys
     if (st.hud.panel) { if (k === "escape" && st.hud.panel !== "passport" && st.hud.panel !== "phonebooth") st.setHud({ panel: null }); return; }
     if (k === "h" && !e.repeat && this.rides.riding?.kind === "car" && !this.modes.owns("road")) {
       this.horn(); e.preventDefault(); return;
@@ -2427,7 +2429,7 @@ export class Game implements GameApi {
     // (at a wheel one drives there oneself: the marks on the ground lead the way)
     if (this.islandGuide && (this.rides.riding?.kind === "boat" || this.swimming)) { this.pathT = 0; return; }
     if (this.rides.riding) { useStore.getState().toast({ kind: "info", title: "Pirmiausia išlipk", body: "Arba važiuok pats – rodyklės ant žemės rodo kelią." }); return; }
-    if ((this.cave || this.caveGuide.place) && (this.caveTravel.pending || useStore.getState().hud.glyph)) return;
+    if ((this.cave || this.caveGuide.place) && (this.caveTravel.pending || this.cave?.readerBlocking)) return;
     if (mode !== this.caveGuide.mode) {
       this.caveGuide.mode = mode;
       this.refreshObjective();
@@ -2461,7 +2463,7 @@ export class Game implements GameApi {
   }
 
   interact(repeat = false) {
-    if (this.transitioning || this.caveTravel?.pending || useStore.getState().hud.glyph) return;
+    if (this.transitioning || this.caveTravel?.pending || this.cave?.readerBlocking) return;
 
     if (this.rides.water?.suppressInput || this.rides.water?.owns(this.rides.riding)) {
       const st = useStore.getState();
@@ -2568,6 +2570,13 @@ export class Game implements GameApi {
     const it = getInterior(loc);
     if (!it) return;
     this.enterZone(loc, undefined, false, "in");
+  }
+
+  exitCaveExpedition() {
+    if (!this.wild || this.transitioning) return;
+    this.cave?.close();
+    this.releaseStoneFraming();
+    this.exitInterior(() => this.renderer.domElement.focus({ preventScroll: true }));
   }
 
   exitInterior(onEntered?: () => void) {
@@ -2862,7 +2871,7 @@ export class Game implements GameApi {
   talkToTree() {
     const cave = this.caveZone, code = this.caveCode;
     const free = () => !this.disposed && this.caveZone === cave && !this.session?.active && !this.transitioning &&
-      !this.hop.air && !useStore.getState().hud.panel && !useStore.getState().hud.glyph && !!cave?.nearOak(this.player.root.position);
+      !this.hop.air && !useStore.getState().hud.panel && !this.cave?.readerBlocking && !!cave?.nearOak(this.player.root.position);
     if (!code || !cave || !free() || this.conversationLoads) return false;
     this.conversationLoads++;
     whenLoaded(code.treeSituation, (def) => {
@@ -2874,13 +2883,30 @@ export class Game implements GameApi {
 
   private openGlyph(id: string) {
     const st = useStore.getState();
-    if (this.transitioning || this.session?.active || st.hud.panel || this.hop.air || !this.cave?.open(id, this.player.root.position)) return;
+    const cave = this.cave, at = this.player.root.position;
+    if (this.transitioning || this.session?.active || st.hud.panel || this.hop.air || !cave?.open(id, at)) return;
+    this.releaseStoneFraming();
+    const site = cave.rules.stones.get(id);
+    if (site && this.wild && this.caveCode) {
+      const gate = cave.rules.config.gates.find(({ to }) => to === site.chamber + 1);
+      const shot = this.caveCode.aimStone(this.wild.space, site.stone, at, this.rig.cam, isPhoneDevice(), gate);
+      if (shot) {
+        this.stoneFramingAt = at.clone();
+        this.rig.frameStone(shot);
+      }
+    }
     this.keys.clear();
     this.caveStickHeld ||= !!(this.joy.x || this.joy.y);
     this.joy.x = this.joy.y = 0;
     this.autoPath = this.autoTarget = null;
     this.nearest = null;
     this.vel.set(0, 0, 0);
+  }
+
+  private releaseStoneFraming() {
+    if (!this.stoneFramingAt) return;
+    this.stoneFramingAt = undefined;
+    this.rig.clearStoneShot();
   }
 
   private aimTree() {
@@ -2900,6 +2926,7 @@ export class Game implements GameApi {
     this.modes.exit(true);
     this.keepsake.clear();
     if (this.cave) {
+      this.releaseStoneFraming();
       this.cave.close();
       this.caveGuide.talk(sit.npc);
     }
@@ -3058,6 +3085,9 @@ export class Game implements GameApi {
 
   private endSession(sit: SituationDef, completed: boolean) {
     const reduceMotion = this.talkCamera?.reducedMotion;
+    if (sit.npc === "cave_bram" && this.caveCode?.heardBramDirection(useStore.getState().conv.transcript)) {
+      this.cave?.primeFirstDirection();
+    }
     this.session = null;
     this.stopTalkLayout(true);
     audio.recordedDialogue = false;
@@ -3636,7 +3666,7 @@ export class Game implements GameApi {
       flightAt(THEME.flyover, this.flight.t / FLIGHT_SECONDS, this.rig.stage.pos, this.rig.stage.look);
       if (this.flight.t >= FLIGHT_SECONDS) this.endFlight();
     }
-    const blocked = talking || !!st.hud.glyph || !!st.hud.panel || !!radio.store.getState().karaoke || this.caveTravel.pending || this.transitioning
+    const blocked = talking || !!this.cave?.readerBlocking || !!st.hud.panel || !!radio.store.getState().karaoke || this.caveTravel.pending || this.transitioning
       || (this.modes.modal && !this.modes.world) || (this.modes.world && radio.store.getState().open) || !!this.flight;
     this.updatePlayer(dt, blocked, this.transitioning && !this.frameFade.active && !talking && !st.hud.panel && !mode);
     const phoneState = this.phoneSnapshot();
@@ -3681,6 +3711,9 @@ export class Game implements GameApi {
     this.zone.interior?.update?.(this.t, dt);
     this.wild?.frame?.(this.t, dt, this.rig.cam, this.player.root.position, h * this.renderer.getPixelRatio());
     const position = this.player.root.position;
+    if (this.stoneFramingAt && (!st.hud.glyph || this.stoneFramingAt.distanceToSquared(position) > 0.035 ** 2)) {
+      this.releaseStoneFraming();
+    }
     this.coveArt.update(this.town.group, this.zone.id === "town", position.x, position.z, !this.caveTravel.pending);
     this.cave?.update(dt, position, this.heading, blocked || !!this.conversationLoads || document.hidden || this.hop.air,
       this.offerOak);
@@ -4685,7 +4718,7 @@ export class Game implements GameApi {
     if (riding) {
       // at the wheel: only the way out (nobody is talked to, no door gone through)
       best = this.rideOut(riding);
-    } else if (!this.rides.water?.suppressInput && !this.session?.active && !this.aloft && !st.hud.glyph) {
+    } else if (!this.rides.water?.suppressInput && !this.session?.active && !this.aloft && !this.cave?.readerBlocking) {
       for (const n of this.npcs) {
         const d = talkDist(n, p);
         if (d < TALK_RANGE && d < bd) { bd = d; best = { kind: "npc", id: n.id, label: NPCS[n.id]?.name ?? n.id }; }
