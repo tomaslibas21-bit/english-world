@@ -83,7 +83,7 @@ async function simulate(game: typeof scenarios[number][0], way: typeof scenarios
           audio.elapsed = 0;
         }
         pacer.step(dt, position());
-        if (road) car.drive({ dt, time, x: total % 2 ? 0.4 : -0.4, y: 1, brake: total % 5 === 0, blocked: false },
+        if (road) car.drive({ dt, time, x: total % 2 ? 0.4 : -0.4, y: 1, brake: false, blocked: false },
           DRIVE_SECONDS, track, undefined, legacy ? undefined : pacer);
         else boat.drive(dt, total % 2 ? 0.4 : -0.4, 1, legacy ? undefined : pacer);
         crossed = legacy ? position() >= oldGate : pacer.crossed(position());
@@ -137,7 +137,7 @@ describe("gate decision window at fastest pace", () => {
 
   it.each(scenarios)("%s %s", async (game, way) => {
     const { stats, message } = await simulate(game, way);
-    process.stdout.write(`${game} ${way} min / median / p95 / max: ${message}\n`);
+    process.stdout.write(`${game} ${way} (forward held + boost, whole run) min / median / p95 / max: ${message}\n`);
     expect(stats[0]).toBeGreaterThanOrEqual(CHOOSE_WINDOW - dt - 1e-7);
     expect(stats[1]).toBeLessThanOrEqual(CHOOSE_WINDOW + 0.35);
     expect(stats[2]).toBeLessThanOrEqual(CHOOSE_WINDOW + 0.9);
