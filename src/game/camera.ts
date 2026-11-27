@@ -22,9 +22,9 @@ interface RoomFrame {
 }
 
 export interface InteriorView extends RoomFrame {
-  display?: RoomFrame & { approach: { x: number; z: number }; span: number; portraitHalfWidth: number };
+  display?: RoomFrame & { approach: { x: number; z: number }; span: number; portrait?: RoomFrame };
   /** A closer upright view can follow the reader across a wide room. Other rooms keep their authored framing. */
-  portrait?: { halfWidth: number; trackX: number };
+  portrait?: { halfWidth: number; trackX: number; distance?: number };
 }
 
 export type CamMode = "follow" | "interior" | "talk" | "stage";
@@ -234,7 +234,12 @@ export class CameraRig {
   /** Put the camera at the rig's current pose without advancing the simulation. */
   applyPose() {
     this.cam.position.copy(this.curPos);
+    const overTable = this.mode === "interior" && this.cam.aspect < 0.87
+      && this.interiorView?.display?.portrait && this.curPos.z <= this.curLook.z;
+    // Keep the far edge of the table at the top as the portrait arm passes vertical.
+    if (overTable) this.cam.up.set(0, 0, -1);
     this.cam.lookAt(this.curLook);
+    if (overTable) this.cam.up.set(0, 1, 0);
   }
 
   /** Resume follow from the camera already presented at a scene handoff. */
@@ -393,12 +398,12 @@ export class CameraRig {
   }
 
   /** Indoors the view stays centred inside the room (never on the dark area beyond the open front). */
-  private interiorLook(weight = 0) {
+  private interiorLook(weight = 0, display?: RoomFrame) {
     if (this.interiorView) {
       const view = this.interiorView, look = this.interiorAim.set(...view.look);
       if (this.cam.aspect < 0.87 && view.portrait) look.x = THREE.MathUtils.clamp(this.target.x, -view.portrait.trackX, view.portrait.trackX);
-      if (view.display && weight === 1) look.set(...view.display.look);
-      else if (view.display && weight) look.lerp(this.v1.set(...view.display.look), weight);
+      if (display && weight === 1) look.set(...display.look);
+      else if (display && weight) look.lerp(this.v1.set(...display.look), weight);
       return look;
     }
     if (this.interiorBounds.counter) {
@@ -435,22 +440,20 @@ export class CameraRig {
       }
       const view = this.interiorView;
       const tangent = Math.tan(degToRad(this.fovFor(this.cam.aspect, 1, false) / 2));
-      const portrait = this.cam.aspect < 0.87;
-      const halfWidth = portrait ? view?.portrait?.halfWidth : undefined;
+      const portrait = this.cam.aspect < 0.87 ? view?.portrait : undefined;
       const horizontal = tangent * this.cam.aspect;
-      let reach = view ? Math.max(view.distance, (halfWidth ?? view.halfWidth) / horizontal)
+      let reach = view ? Math.max(portrait?.distance ?? view.distance, (portrait?.halfWidth ?? view.halfWidth) / horizontal)
         : Math.max(9, Math.min(15, this.interiorBounds.w * 0.55 + 4));
       const corner = this.cabinetCornerFrame();
       reach += corner * (4.8 - clamp(this.target.x, 0, 4.2) * 0.72);
       let pitch = view?.pitch ?? (0.78 - 0.15 * corner);
+      const display = (this.cam.aspect < 0.87 ? view?.display?.portrait : undefined) ?? view?.display;
       const weight = this.displayWeight();
-      if (view?.display && weight) {
-        const { display } = view;
-        const width = portrait ? display.portraitHalfWidth : display.halfWidth;
-        reach = THREE.MathUtils.lerp(reach, Math.max(display.distance, width / horizontal), weight);
+      if (display && weight) {
+        reach = THREE.MathUtils.lerp(reach, Math.max(display.distance, display.halfWidth / horizontal), weight);
         pitch = THREE.MathUtils.lerp(pitch, display.pitch, weight);
       }
-      const L = this.interiorLook(weight);
+      const L = this.interiorLook(weight, display);
       return this.interiorPosition.set(L.x, L.y + Math.sin(pitch) * reach, L.z + Math.cos(pitch) * reach);
     }
     const h = Math.sin(this.pitch) * this.dist, r = Math.cos(this.pitch) * this.dist;

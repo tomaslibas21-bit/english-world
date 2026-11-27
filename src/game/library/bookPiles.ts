@@ -37,7 +37,24 @@ function pileBook(index: number, layer: number) {
   };
 }
 
-export const DISPLAY_JACKETS = [3, 4].map((i) => pileBook(i, PILES[i].count - 1));
+const JACKET_TILT = -35 * Math.PI / 180;
+const JACKET_THICKNESS = 0.034;
+const STAND_FOOT_HEIGHT = 0.029;
+const STAND_FOOT_BACK = -0.194;
+const STAND_FOOT_FRONT = 0.022;
+
+export const DISPLAY_JACKETS = [3, 4].map((index) => {
+  const pile = pileBook(index, PILES[index].count - 1);
+  return {
+    width: 0.30, height: 0.44, x: pile.x, y: pile.top + 0.04, z: pile.z + 0.072,
+    tilt: JACKET_TILT, pileTop: pile.top, binding: index * 3 + PILES[index].count - 1,
+  };
+});
+
+/** Transforms from the upright front of the book, with its lower edge at y = 0. */
+export function poseDisplayJacket(geometry: BufferGeometry, book: typeof DISPLAY_JACKETS[number]) {
+  return geometry.rotateX(book.tilt).translate(book.x, book.y, book.z);
+}
 
 function omitFaces(box: BoxGeometry, ...faces: number[]) {
   // Three lists six indices per face, in +X, -X, +Y, -Y, +Z, -Z order.
@@ -47,7 +64,7 @@ function omitFaces(box: BoxGeometry, ...faces: number[]) {
   return box;
 }
 
-function buriedBook(width: number, thickness: number, length: number, spine: number, binding: string, pages: string) {
+function colouredBook(width: number, thickness: number, length: number, spine: number, binding: string, pages: string) {
   const box = new BoxGeometry(width, thickness, length);
   const cloth = new Color(binding), ivory = new Color(pages);
   const shadedEdge = ivory.clone().lerp(cloth, 0.38);
@@ -72,7 +89,7 @@ export function buildDisplayPiles(add: AddBookPart, addLayer: (geometry: BufferG
       const { width, length, thickness, x, z, bottom, top, angle } = pileBook(index, layer);
       const binding = cloth.bindings[(index * 3 + layer) % cloth.bindings.length];
       if (layer < count - 1) {
-        addLayer(buriedBook(width, thickness, length, spine > 0 ? 0 : 1, binding, cloth.pages)
+        addLayer(colouredBook(width, thickness, length, spine > 0 ? 0 : 1, binding, cloth.pages)
           .translate(x, bottom + thickness / 2, z));
         continue;
       }
@@ -98,6 +115,27 @@ export function buildDisplayPiles(add: AddBookPart, addLayer: (geometry: BufferG
       }
     }
   });
+}
+
+export function buildDisplayStands(add: AddBookPart, addLayer: (geometry: BufferGeometry) => void, cloth: BookCloth, wood: string) {
+  for (const book of DISPLAY_JACKETS) {
+    const binding = cloth.bindings[book.binding % cloth.bindings.length];
+    const copy = colouredBook(book.width, JACKET_THICKNESS, book.height, 1, binding, cloth.pages);
+    addLayer(poseDisplayJacket(copy.rotateX(Math.PI / 2).translate(0, book.height / 2, -JACKET_THICKNESS / 2), book));
+
+    // A low foot supports the binding. A short diagonal brace meets the rear cover.
+    const footTop = book.pileTop + STAND_FOOT_HEIGHT;
+    add(new BoxGeometry(0.188, STAND_FOOT_HEIGHT, STAND_FOOT_FRONT - STAND_FOOT_BACK)
+      .translate(book.x, book.pileTop + STAND_FOOT_HEIGHT / 2, book.z + (STAND_FOOT_FRONT + STAND_FOOT_BACK) / 2), wood);
+
+    const sin = Math.sin(book.tilt), cos = Math.cos(book.tilt);
+    const contact = book.height * 0.51, heelZ = book.z + STAND_FOOT_BACK + 0.025;
+    const contactY = book.y + contact * cos + JACKET_THICKNESS * sin;
+    const contactZ = book.z + contact * sin - JACKET_THICKNESS * cos;
+    const rise = contactY - footTop, run = contactZ - heelZ;
+    add(new BoxGeometry(0.124, Math.hypot(rise, run), 0.018).rotateX(Math.atan2(run, rise))
+      .translate(book.x, (footTop + contactY) / 2, (heelZ + contactZ) / 2), wood);
+  }
 }
 
 function shelveVolumes(add: AddBookPart, bindings: readonly string[], count: number,

@@ -1,7 +1,7 @@
 import { CanvasTexture, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace,
   type BufferGeometry, type Group } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { DISPLAY_JACKETS } from "./bookPiles";
+import { DISPLAY_JACKETS, poseDisplayJacket } from "./bookPiles";
 
 const ATLAS_SIZE = 512;
 const CELL_SIZE = ATLAS_SIZE / 2;
@@ -62,10 +62,10 @@ export function mountLibraryJackets(group: Group, display: { x: number; z: numbe
           const w = bitmap.width * scale, h = bitmap.height * scale;
           const px = i * CELL_SIZE + (CELL_SIZE - w) / 2, py = (CELL_SIZE - h) / 2;
           ctx.drawImage(bitmap, px, py, w, h);
-          const { width, length, top, angle, x, z } = DISPLAY_JACKETS[i];
-          const fit = Math.min((width - 0.01) / w, (length - 0.01) / h);
-          const plane = new PlaneGeometry(w * fit, h * fit).rotateX(-Math.PI / 2)
-            .rotateY(angle).translate(display.x + x, top + 0.0015, display.z + z);
+          const book = DISPLAY_JACKETS[i];
+          const fit = Math.min((book.width - 0.004) / w, (book.height - 0.004) / h);
+          const plane = poseDisplayJacket(new PlaneGeometry(w * fit, h * fit)
+            .translate(0, book.height / 2, 0.0015), book).translate(display.x, 0, display.z);
           const uv = plane.attributes.uv;
           for (let k = 0; k < uv.count; k++) {
             uv.setXY(k, (px + 0.5 + uv.getX(k) * (w - 1)) / ATLAS_SIZE,

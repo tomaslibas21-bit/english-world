@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { LIBRARY_COPY } from "../../content/library";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { buildCaseBooks, buildDisplayPiles, buildDisplayShelf, type BookCloth } from "../library/bookPiles";
+import { buildCaseBooks, buildDisplayPiles, buildDisplayShelf, buildDisplayStands, type BookCloth } from "../library/bookPiles";
 import { libraryExtras } from "../library/tier";
 import { mountLibraryJackets } from "../library/jackets";
 import { chamferBox } from "./shapes";
@@ -11,11 +11,15 @@ import { colourMerge, type Colliders } from "./util";
 export const LIBRARY_DISPLAY = { x: -2.58, z: -4.15, w: 5.4, d: 1.08, approach: { x: -2.58, z: -2.65 } };
 export const LIBRARY_VIEW = {
   look: [0.2, 1.2, 0.15] as const, pitch: 0.74, distance: 15.2, halfWidth: 7.1,
-  portrait: { halfWidth: 4.7, trackX: 1.8 },
+  portrait: { halfWidth: 3.9, trackX: 1.8, distance: 14.5 },
   display: {
     look: [LIBRARY_DISPLAY.x, 1.16, LIBRARY_DISPLAY.z + 0.48] as const,
     approach: LIBRARY_DISPLAY.approach, span: LIBRARY_DISPLAY.w,
-    pitch: Math.PI / 3, distance: 3.15, halfWidth: 3.57, portraitHalfWidth: 0.83,
+    pitch: Math.PI / 3, distance: 3.15, halfWidth: 3.57,
+    portrait: {
+      look: [LIBRARY_DISPLAY.x, 1.30, LIBRARY_DISPLAY.z + 0.44] as const,
+      pitch: 104 * Math.PI / 180, distance: 3.19, halfWidth: 0.85,
+    },
   },
 };
 
@@ -75,7 +79,9 @@ function display(parts: Pieces, layers: THREE.BufferGeometry[], col: Colliders, 
   c.board(w, 0.11, d, 0, 1.005, 0, MAPLE);
   c.board(w - 0.28, 0.1, d - 0.16, 0, 0.23, 0, MAPLE);
   buildDisplayShelf(c.add, CLOTH.bindings, 0.28);
-  buildDisplayPiles(c.add, (layer) => layers.push(layer.translate(x, 0, z)), CLOTH, extras);
+  const addLayer = (layer: THREE.BufferGeometry) => { layers.push(layer.translate(x, 0, z)); };
+  buildDisplayPiles(c.add, addLayer, CLOTH, extras);
+  buildDisplayStands(c.add, addLayer, CLOTH, END_GRAIN);
   col.addBox(x, z, w, d);
 }
 

@@ -209,9 +209,9 @@ try {
               const g = window.__ew.game, x = g.player.root.position.x;
               const { portrait, display } = g.rig.interiorView;
               const look = g.rig.presentedLook;
-              if (atDisplay) return display.portraitHalfWidth === 0.83
-                && Math.hypot(look.x - display.look[0], look.z - display.look[2]) < 0.42;
-              return portrait.halfWidth === 4.7 && Math.abs(look.x - Math.max(-1.8, Math.min(1.8, x))) < 0.25;
+              if (atDisplay) return display.portrait.halfWidth === 0.85
+                && Math.hypot(look.x - display.portrait.look[0], look.z - display.portrait.look[2]) < 0.42;
+              return portrait.halfWidth === 3.9 && Math.abs(look.x - Math.max(-1.8, Math.min(1.8, x))) < 0.25;
             }, state === "display"), "The upright view tracks the reader and zooms to the display on approach");
           }
           if (state === "chair") {
