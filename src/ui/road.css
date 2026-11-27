@@ -79,7 +79,7 @@
   animation: road-reveal 500ms ease-out;
 }
 @keyframes road-reveal { 38% { outline-width: 6px; outline-offset: -6px; } }
-.road-board-tick, .road-board-miss {
+.road-board-tick {
   position: absolute;
   top: 1px;
   right: 1px;
@@ -96,16 +96,28 @@
   border-width: 0 2px 2px 0;
   transform: rotate(43deg);
 }
-.road-board-miss {
+.road-miss-anchor {
+  position: absolute;
+  inset: 0 auto auto 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+.road-miss-mark {
   display: grid;
   place-items: center;
-  background: #edb767;
-  color: #563518;
-  font: 900 14px/1 var(--ui);
-  font-style: normal;
-  animation: road-board-miss 500ms linear both;
+  width: 37px;
+  height: 37px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid #ffda89;
+  color: #ffda89;
+  background: #4a3019;
+  font: 900 29px/1 var(--ui);
+  box-shadow: 0 3px 13px #19141388;
+  animation: road-board-miss 400ms ease-out both;
 }
-@keyframes road-board-miss { 74% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes road-board-miss { 70% { opacity: 1; } 100% { opacity: 0; } }
 .road-points-anchor {
   position: absolute;
   inset: 0 auto auto 0;
@@ -133,11 +145,11 @@
 @keyframes road-points-fade { 65% { opacity: 1; } 100% { opacity: 0; } }
 
 .road-progress {
-  grid-column: 1 / -1;
-  position: relative;
+  position: absolute;
+  inset: auto 0 -1px;
   display: block;
   height: 3px;
-  margin: 3px 0 1px;
+  pointer-events: none;
   border-radius: 3px;
   background: #f7d68a37;
 }
@@ -148,11 +160,24 @@
   border-radius: inherit;
   transition: width 1s linear;
 }
+.road-timer-value {
+  display: flex !important;
+  align-items: baseline;
+  gap: 3px;
+}
+.road-timer-mark { width: 2.1ch; }
+.road-checkpoint-count {
+  color: #fff0cc;
+  font: 800 .69rem/1 var(--ui);
+  animation: road-checkpoint-count 800ms ease-out both;
+}
+@keyframes road-checkpoint-count { 76% { opacity: 1; } to { opacity: 0; } }
 .road-progress .road-progress-tick {
   position: absolute;
   top: 50%;
   width: 5px;
   height: 8px;
+  box-sizing: border-box;
   transform: translate(-50%, -50%);
   border-radius: 2px;
   background: #b39e7d;

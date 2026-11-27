@@ -1,9 +1,7 @@
-import { MathUtils, PerspectiveCamera, Quaternion, Vector3 } from "three";
+import { MathUtils, PerspectiveCamera, Vector3 } from "three";
 import { center, height as roadHeight } from "./track";
 
-const { clamp, lerp, smoothstep, degToRad } = MathUtils;
-
-export const ROAD_CAMERA_SECONDS = 0.5;
+const { clamp, smoothstep, degToRad } = MathUtils;
 
 type ProjectedCar = { roof: Vector3; width: number; horizonY: number };
 
@@ -33,74 +31,9 @@ export class RoadChase {
   private followX = NaN;
   private followSpeed = 0;
   private target = new Vector3();
-  private readonly localCorners = Array.from({ length: 8 }, () => new Vector3());
-  private readonly inverse = new Quaternion();
-  private readonly live: ProjectedCar = { roof: new Vector3(), width: 0, horizonY: 0 };
-
   speedFovDelta = 0;
   shakeAmplitude = 0;
   shakeY = 0;
-
-  settle(camera: PerspectiveCamera, start: PerspectiveCamera, inherited: ProjectedCar, roof: Vector3,
-    corners: readonly Vector3[], mix: number, width: number, height: number, startFov: number) {
-    const live = projectedCar(camera, roof, corners, this.live);
-    // Scale the inherited registration around its principal point when reducing its speed lens.
-    const scale = startFov === start.fov ? 1 : Math.tan(degToRad(start.fov / 2)) / Math.tan(degToRad(startFov / 2));
-    const startProjection = start.projectionMatrix.elements;
-    const shiftX = startProjection[8], shiftY = startProjection[9];
-    const targetX = lerp((inherited.roof.x + shiftX) * scale - shiftX, live.roof.x, mix);
-    const targetY = lerp((inherited.roof.y + shiftY) * scale - shiftY, live.roof.y, mix);
-    const targetWidth = lerp(inherited.width * scale, live.width, mix);
-    const horizonY = lerp((inherited.horizonY + shiftY) * scale - shiftY, live.horizonY, mix);
-    camera.quaternion.slerp(start.quaternion, 1 - mix);
-    camera.fov = lerp(startFov, camera.fov, mix);
-    camera.near = lerp(start.near, camera.near, mix);
-    camera.far = lerp(start.far, camera.far, mix);
-    const liveView = camera.view, startView = start.view;
-    const liveX = liveView?.enabled ? liveView.offsetX / liveView.fullWidth : 0;
-    const liveY = liveView?.enabled ? liveView.offsetY / liveView.fullHeight : 0;
-    const startX = startView?.enabled ? startView.offsetX / startView.fullWidth : 0;
-    const startY = startView?.enabled ? startView.offsetY / startView.fullHeight : 0;
-    camera.setViewOffset(width, height, width * lerp(startX, liveX, mix), height * lerp(startY, liveY, mix), width, height);
-
-    const projection = camera.projectionMatrix.elements;
-    const screenRight = projection[0], screenUp = projection[5];
-    const horizontal = this.target.set(0, 0, -1).applyQuaternion(camera.quaternion)
-      .setY(0).applyQuaternion(this.inverse.copy(camera.quaternion).invert());
-    camera.rotateX(Math.atan2(horizontal.y, -horizontal.z) - Math.atan((horizonY + projection[9]) / screenUp));
-    const inverse = this.inverse.copy(camera.quaternion).invert();
-    const roofX = targetX + projection[8], roofY = targetY + projection[9];
-
-    // At depth d, the roof's screen position fixes its x and y in camera space.
-    // Only depth is left to solve, using all eight corners for the chassis width.
-    let near = 0;
-    for (let i = 0; i < corners.length; i++) {
-      const local = this.localCorners[i].copy(corners[i]).sub(roof).applyQuaternion(inverse);
-      near = Math.max(near, local.z);
-      // Express each projected corner relative to the screen position of the roof.
-      local.x = local.x * screenRight + roofX * local.z;
-    }
-    const depth = this.fitDepth(corners.length, near + camera.near, camera.far * 0.5, targetWidth);
-    this.target.set(roofX * depth / screenRight, roofY * depth / screenUp, -depth).applyQuaternion(camera.quaternion);
-    camera.position.copy(roof).sub(this.target);
-    camera.updateMatrixWorld(true);
-  }
-
-  private fitDepth(count: number, near: number, far: number, span: number) {
-    for (let step = 0; step < 22; step++) {
-      const depth = (near + far) / 2;
-      let left = Infinity, right = -Infinity;
-      for (let i = 0; i < count; i++) {
-        const corner = this.localCorners[i];
-        const x = corner.x / (depth - corner.z);
-        left = Math.min(left, x);
-        right = Math.max(right, x);
-      }
-      if (right - left > span) near = depth;
-      else far = depth;
-    }
-    return far;
-  }
 
   update(cam: PerspectiveCamera, car: Vector3, distance: number, motion: ChaseMotion, time: number,
     dt: number, width: number, height: number, halfWidth: number, rear: number, roof: number) {

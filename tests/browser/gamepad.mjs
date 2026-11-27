@@ -3051,7 +3051,7 @@ async function seaDrive(h) {
   const steered = await seaState(h);
   h.check("positive left X input to the helm moves the actual sea hull into the next lane",
     steered.x > straight.x + 1 && steered.lane > straight.lane && steered.z < straight.z &&
-    straight.drawCalls <= 25 && steered.drawCalls <= 25, { straight, steered });
+    straight.drawCalls <= 26 && steered.drawCalls <= 26, { straight, steered });
   await h.sample(undefined, { [button.LT]: 1 });
   await h.step(45);
   const slowed = await seaState(h);
@@ -3222,7 +3222,7 @@ async function wordGameResult(h, name) {
     const lane = right ? gate.right : (gate.right + 1) % 3;
     const after = await steerGate(h, name, read, gate, lane);
     assert.equal(after.rightGates, gate.rightGates + Number(right), `gate ${i + 1} scores the occupied lane ${lane}`);
-    if (!road) assert(after.drawCalls <= 25);
+    if (!road) assert(after.drawCalls <= 26);
     seen.push({ word: gate.word, lane, right, rightGates: after.rightGates, total: after.totalGates });
   }
   await h.page.evaluate((name) => {

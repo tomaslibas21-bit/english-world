@@ -12,12 +12,12 @@ import { ROAD_LOOK } from "./look";
 import { Props } from "./props";
 import { Ranges } from "./ranges";
 import { DRIVE_SECONDS, FIRST_GATE } from "./run";
-import { projectedCar, ROAD_CAMERA_SECONDS, RoadChase, type ChaseMotion } from "./chase";
+import { projectedCar, RoadChase, type ChaseMotion } from "./chase";
 import type { SpeedFeel } from "../rides/speedFeel";
 import type { Pose } from "./ghost";
 import type { RoadCar } from "./steering";
 import { RoadWind } from "./wind";
-import { roadPointsAnchor } from "./store";
+import { roadMissAnchor, roadPointsAnchor } from "./store";
 import type { RoadTier } from "./tier";
 
 const tyrePosition = new THREE.Vector3();
@@ -27,30 +27,56 @@ const paperColour = new THREE.Color();
 
 const dummy = new THREE.Object3D();
 
-const GLASS = new THREE.Color("#61778c");
+const GLASS = new THREE.Color("#4b647e");
+const GLASS_SILL = new THREE.Color("#293c51");
 const TYRE = new THREE.Color("#d9d8d2");
 const HUB = new THREE.Color("#f8f3eb");
 const PROCEDURAL_GLASS = new THREE.Color("#7fa9c4");
 
-function shadeRoadCar(geometry: THREE.BufferGeometry, part: string) {
+function shadeRoadCar(geometry: THREE.BufferGeometry, part: string, model: CarModelEntry) {
   const uv = geometry.getAttribute("uv"), rgb = geometry.getAttribute("color");
   if (!rgb) return;
   const position = geometry.getAttribute("position"), normal = geometry.getAttribute("normal");
   if (!normal || !position) return;
   const wheel = part.startsWith("wheel-");
   const wheelRange = geometry.userData.crashWheels as [number, number] | undefined;
+  const rearGlass = (i: number, column: number, row: number) => normal.getZ(i) < -0.32 && position.getY(i) > 0.48
+    && (part === "body" && column === 1 && row >= 12 ||
+      Math.abs(rgb.getX(i) - PROCEDURAL_GLASS.r) < 0.003 && Math.abs(rgb.getY(i) - PROCEDURAL_GLASS.g) < 0.003
+      && Math.abs(rgb.getZ(i) - PROCEDURAL_GLASS.b) < 0.003);
+  let sill = Infinity;
+  for (let i = 0; i < rgb.count; i++) if (rearGlass(i,
+    uv ? Math.floor(uv.getX(i) * 16) : -1, uv ? Math.floor(uv.getY(i) * 16) : -1)) sill = Math.min(sill, position.getY(i));
+
+  let reshaped = false;
   for (let i = 0; i < rgb.count; i++) {
     const column = uv ? Math.floor(uv.getX(i) * 16) : -1, row = uv ? Math.floor(uv.getY(i) * 16) : -1;
     const mergedWheel = wheelRange && i >= wheelRange[0] && i < wheelRange[1];
     if (wheel || mergedWheel) {
       const tint = (wheel ? column === 5 : rgb.getX(i) < 0.15) ? TYRE : HUB;
       rgb.setXYZ(i, rgb.getX(i) * tint.r, rgb.getY(i) * tint.g, rgb.getZ(i) * tint.b);
-    } else if (normal.getZ(i) < -0.32 && position.getY(i) > 0.48) {
-      const paletteGlass = part === "body" && column === 1 && row >= 12;
-      const proceduralGlass = Math.abs(rgb.getX(i) - PROCEDURAL_GLASS.r) < 0.003
-        && Math.abs(rgb.getY(i) - PROCEDURAL_GLASS.g) < 0.003 && Math.abs(rgb.getZ(i) - PROCEDURAL_GLASS.b) < 0.003;
-      if (paletteGlass || proceduralGlass) rgb.setXYZ(i, rgb.getX(i) * GLASS.r, rgb.getY(i) * GLASS.g, rgb.getZ(i) * GLASS.b);
+      if (part.startsWith("wheel-back")) {
+        position.setX(i, position.getX(i) * 1.12);
+        reshaped = true;
+      }
+    } else if (rearGlass(i, column, row)) {
+      const tint = position.getY(i) <= sill + 0.065 ? GLASS_SILL : GLASS;
+      rgb.setXYZ(i, rgb.getX(i) * tint.r, rgb.getY(i) * tint.g, rgb.getZ(i) * tint.b);
+    } else if (normal.getZ(i) < -0.38 && position.getZ(i) < -0.58) {
+      const y = position.getY(i);
+      const bodyPaint = column === model.paintColumn && row >= 4 && row <= 7 || column === 12 && row === 1;
+      if (bodyPaint && y > 0.33 && y < sill + 0.04) {
+        rgb.setXYZ(i, rgb.getX(i) * 1.13, rgb.getY(i) * 1.10, rgb.getZ(i) * 1.08);
+      }
+      if (y < 0.43) {
+        position.setY(i, y + 0.075 * THREE.MathUtils.smoothstep(0.43 - y, 0, 0.26));
+        reshaped = true;
+      }
     }
+  }
+  if (reshaped) {
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
   }
 }
 
@@ -79,23 +105,25 @@ function contactShadow() {
     }));
 }
 
-function copyCar(source: THREE.Object3D) {
+function copyCar(source: THREE.Object3D, model: CarModelEntry) {
   const car = source.clone(true);
   const geometry = new Map<THREE.BufferGeometry, THREE.BufferGeometry>();
+  const rears = new Map<THREE.BufferGeometry, THREE.BufferGeometry>();
   car.traverse((part) => {
     const mesh = part as THREE.Mesh;
     if (!mesh.isMesh) return;
-    if (!geometry.has(mesh.geometry)) {
+    const batch = mesh.name.startsWith("wheel-back") ? rears : geometry;
+    if (!batch.has(mesh.geometry)) {
       const copy = mesh.geometry.clone();
-      shadeRoadCar(copy, mesh.name);
-      geometry.set(mesh.geometry, copy);
+      shadeRoadCar(copy, mesh.name, model);
+      batch.set(mesh.geometry, copy);
     }
-    mesh.geometry = geometry.get(mesh.geometry)!;
+    mesh.geometry = batch.get(mesh.geometry)!;
     mesh.castShadow = mesh.receiveShadow = false;
   });
   car.visible = true;
   car.rotation.order = "YXZ";
-  return { car, geometry };
+  return { car, geometry: [...geometry.values(), ...rears.values()] };
 }
 
 function makeClouds() {
@@ -184,6 +212,7 @@ export class RoadView {
   private joy?: { time: number; s: number; lane: number; paint: THREE.Color; finish: boolean };
   private day = -1;
   private readonly pointsProjection = new THREE.Vector3();
+  private miss?: { time: number; lane: number };
   private geometries: Iterable<THREE.BufferGeometry>;
   private ghostGeometries: THREE.BufferGeometry[] = [];
   private ghostMaterials: THREE.Material[] = [];
@@ -194,22 +223,20 @@ export class RoadView {
   private readonly carHalfWidth: number;
   private readonly carRear: number;
   readonly bumperOffset: number;
-  private readonly roofWorld = new THREE.Vector3();
   private readonly carCorners: THREE.Vector3[];
   private readonly worldCorners: THREE.Vector3[];
   private town?: RoadEnvironment;
   private rider?: THREE.Object3D;
   private returnRider?: () => void;
   private seam?: {
-    age: number; camera: THREE.PerspectiveCamera; carRotation: THREE.Quaternion;
-    carY: number; rider: THREE.Object3D; reference?: DepartureFrame; framing?: ReturnType<typeof projectedCar>;
+    age: number; camera: THREE.PerspectiveCamera; rider: THREE.Object3D; reference?: DepartureFrame;
     fovDelta: number; offsetY: number; amplitude: number; speedSuppressed?: boolean;
   };
   private continuity?: { town: DepartureFrame; road: DepartureFrame };
   private vergeFade?: { color: THREE.BufferAttribute; original: Float32Array; count: number };
   private chaseCenter = new THREE.Vector3();
   private readonly cameraMotion = { distance: 0, time: 0, dt: 0, speed: 0 };
-  private readonly blendedCarRotation = new THREE.Quaternion();
+  private driving = false;
   private readonly townSun = new THREE.Vector3();
   private readonly chaseMotion: ChaseMotion = { pace: 0, boost: 0, lift: 0, steer: 0, punch: 0, hit: 0, reduced: false };
   private boostLens = 0;
@@ -229,7 +256,7 @@ export class RoadView {
     this.burst.renderOrder = 3;
     this.scene.add(this.sky.mesh, this.ranges.mesh, this.clouds, this.sun, this.fill, this.props.group, this.dust.mesh, this.burst);
     this.daylight(0);
-    const { car, geometry } = copyCar(mesh);
+    const { car, geometry } = copyCar(mesh, model);
     this.car = car;
     this.body = car.getObjectByName("body");
     this.bodyY = this.body?.position.y ?? 0;
@@ -245,7 +272,7 @@ export class RoadView {
     this.carCorners = [min.x, max.x].flatMap((x) => [min.y, max.y].flatMap((y) => [min.z, max.z]
       .map((z) => new THREE.Vector3(x, y, z))));
     this.worldCorners = this.carCorners.map((corner) => corner.clone());
-    this.geometries = geometry.values();
+    this.geometries = geometry;
     this.ghost = new THREE.Group();
     const ghostParts = new Map<THREE.Material, THREE.BufferGeometry[]>();
     car.updateMatrixWorld(true);
@@ -311,7 +338,7 @@ export class RoadView {
     this.seatPlayer(rider, position, rotation);
     this.seam = { age: 0, camera: localCamera,
       fovDelta: camera.fov - (feel?.baseFov ?? camera.fov), offsetY: feel?.townOffsetY ?? 0, amplitude: feel?.townAmplitude ?? 0,
-      carRotation: this.car.quaternion.clone(), carY: this.car.position.y, rider, reference };
+      rider, reference };
   }
 
   seatPlayer(rider: THREE.Object3D, position: THREE.Vector3, rotation: THREE.Quaternion) {
@@ -381,6 +408,8 @@ export class RoadView {
     if (finish) this.sky.pulse();
     this.joy = { time, s, lane, paint: new THREE.Color(paint), finish };
   }
+
+  markMiss(time: number, lane: number) { this.miss = { time, lane }; }
 
   /** The timer is the time of day: 0 as the run starts, 1 as it ends. */
   private daylight(day: number) {
@@ -484,13 +513,7 @@ export class RoadView {
       THREE.MathUtils.clamp(steer * 0.29, -0.13, 0.13) + Math.sin(time * 27) * wobble * 0.11);
     this.squash = car.landed ? 0.12 : Math.max(0, this.squash - dt);
     this.car.scale.y = this.baseCarYScale * (1 - 0.145 * this.squash / 0.12);
-    if (this.seam) {
-      const seam = this.seam;
-      seam.age += dt;
-      const mix = THREE.MathUtils.smoothstep(seam.age, 0, ROAD_CAMERA_SECONDS);
-      this.car.position.y += seam.carY * (1 - mix);
-      this.car.quaternion.copy(this.blendedCarRotation.copy(seam.carRotation).slerp(this.car.quaternion, mix));
-    }
+    if (this.seam) this.seam.age += dt;
     const compression = this.motionReduced ? 0 : car.suspension;
     const dip = 0.027 * Math.abs(compression), roll = 0.032 * compression;
     if (this.body) {
@@ -572,10 +595,15 @@ export class RoadView {
     if (mix === 1) this.vergeFade = undefined;
   }
 
+  startDrive(car: RoadCar, time: number) {
+    this.driving = true;
+    this.pose(car, undefined, time, 0);
+  }
+
   render(renderer: Pick<THREE.WebGLRenderer, "render">, width: number, height: number, gate: Gate | undefined, feel?: SpeedFeel) {
     const { distance, time, dt } = this.cameraMotion;
-    this.cameraMotion.dt = 0;
     this.car.updateMatrix();
+    this.cameraMotion.dt = 0;
     for (let i = 0; i < this.worldCorners.length; i++) this.worldCorners[i].copy(this.carCorners[i]).applyMatrix4(this.car.matrix);
     this.chaseMotion.reduced = feel?.reducedMotion ?? this.motionReduced;
     this.chase.update(this.camera, this.chaseCenter, distance, this.chaseMotion, time, dt,
@@ -588,16 +616,9 @@ export class RoadView {
       // Once the inherited cues are removed, fresh road feedback supplies any returning motion.
       if (this.chaseMotion.reduced) feel?.restoreTownPose();
       if (this.chaseMotion.reduced || (feel && !feel.townPoseHeld)) seam.speedSuppressed = true;
-      const mix = THREE.MathUtils.smoothstep(seam.age, 0, ROAD_CAMERA_SECONDS);
-      if (mix === 0) {
+      // Preserve the town shot on the briefing. Starting play cuts directly to the normal chase.
+      if (!this.driving) {
         this.camera.copy(seam.camera, false);
-        if (!seam.framing) {
-          this.camera.position.y -= seam.offsetY;
-          this.camera.updateMatrixWorld(true);
-          seam.framing = projectedCar(this.camera, this.roof(this.car), this.worldCorners);
-          this.camera.position.y = seam.camera.position.y;
-          this.camera.updateMatrixWorld(true);
-        }
         this.speedFovDelta = seam.fovDelta;
         if (seam.speedSuppressed && (seam.fovDelta || seam.offsetY)) {
           this.camera.fov -= seam.fovDelta;
@@ -608,14 +629,6 @@ export class RoadView {
         }
         this.shakeAmplitude = seam.speedSuppressed ? 0 : seam.amplitude;
         vibration = 0;
-      } else if (mix < 1 && seam.framing) {
-        const inheritedStrength = seam.speedSuppressed ? 0 : 1;
-        const inheritedDelta = seam.fovDelta * inheritedStrength;
-        const startFov = seam.camera.fov - (seam.fovDelta - inheritedDelta);
-        this.chase.settle(this.camera, seam.camera, seam.framing, this.roof(this.car, this.roofWorld), this.worldCorners, mix, width, height, startFov);
-        this.speedFovDelta = THREE.MathUtils.lerp(inheritedDelta, this.speedFovDelta, mix);
-        this.shakeAmplitude = THREE.MathUtils.lerp(seam.amplitude * inheritedStrength, this.shakeAmplitude, mix);
-        vibration = THREE.MathUtils.lerp(seam.offsetY * inheritedStrength, vibration, mix);
       }
       this.blendTownLight(1 - THREE.MathUtils.smoothstep(seam.age, 0, 3));
       this.fadeVerge(seam.age);
@@ -639,10 +652,18 @@ export class RoadView {
       at.project(this.camera);
       points.style.transform = `translate3d(${(1 + at.x) * width / 2}px,${(1 - at.y) * height / 2}px,0)`;
     }
+    const mark = roadMissAnchor.node, miss = this.miss;
+    if (mark && miss && time - miss.time < 0.40) {
+      const at = point(distance + 7, laneOffset(miss.lane), 0.76, this.pointsProjection).project(this.camera);
+      const x = THREE.MathUtils.clamp((1 + at.x) * width / 2, 22, width - 22);
+      const y = THREE.MathUtils.clamp((1 - at.y) * height / 2, height * 0.38, height * 0.64);
+      mark.style.transform = `translate3d(${x}px,${y}px,0)`;
+      mark.style.visibility = "visible";
+    } else if (mark) mark.style.visibility = "hidden";
     this.sky.mesh.position.copy(this.camera.position);
     renderer.render(this.scene, this.camera);
     boardFaces.road.draw(this.camera, width, height, gate?.id, gate?.faces(), !!gate && !gate.crossed, this.chaseMotion.reduced);
-    if (seam?.reference) {
+    if (seam?.reference && !this.driving) {
       const town = seam.reference;
       const road = departureFrame(this.car, seam.rider, this.camera, this.roof(this.car), this.asphalt(), width, height);
       new THREE.Vector3().fromArray(road.car).applyMatrix4(exitToTown).toArray(road.car);

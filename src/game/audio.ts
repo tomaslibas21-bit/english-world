@@ -1769,7 +1769,7 @@ export class AudioSystem {
   private carPitch = 0;
   get carPitchTarget() { return this.ctx?.state === "running" && this.volume > 0 ? this.carPitch : 0; }
   /** `kind`: what is driven now (null: nothing, the motor stops); `revs` 0–1: how fast it goes. */
-  motor(kind: "car" | "boat" | null, revs = 0, roadPitch?: number) {
+  motor(kind: "car" | "boat" | null, revs = 0, pitch?: number) {
     this.carPitch = 0;
     let m = this.motorSet;
     if (m && (m.kind !== kind || m.ctx !== this.ctx || m.ctx.state === "closed" || kind === "car" && this.volume <= 0)) {
@@ -1798,7 +1798,7 @@ export class AudioSystem {
       this.motorSet = m = { kind, ctx, o1, o2, lfo, lp, gain };
     }
     const at = ctx.currentTime, k = Math.max(0, Math.min(1, revs)), car = kind === "car";
-    const f = car ? roadPitch ?? 52 + 62 * k : 34 + 26 * k;
+    const f = pitch ?? (car ? 52 + 62 * k : 34 + 26 * k);
     m.o1.frequency.setTargetAtTime(f, at, 0.08);
     if (car) this.carPitch = f;
     m.o2.frequency.setTargetAtTime(f * 2.01, at, 0.08);

@@ -21,23 +21,12 @@ export function assertRoadContinuity(first) {
   for (let i = 0; i < 2; i++) assert.ok(difference(town.posts[i], road.posts[i]) <= 1, `verge post ${i} stays registered`);
 }
 
-export function assertCameraSettle(frames) {
-  const start = frames[0], end = frames.at(-1);
-  assert.equal(start.elapsed, 0);
-  assert.ok(end.elapsed >= 0.5 - 1e-6 && end.elapsed <= 0.5 + 1 / 60 + 1e-6, "samples through the 0.5 s settle");
-  assert.ok(Math.min(Math.abs(end.settleFrame.horizonY - 0.38), Math.abs(end.settleFrame.horizonY - 0.42)) < 0.018,
-    "the chase horizon is in place half a second into play");
-  const minWidth = 0.95 * Math.min(start.settleFrame.chassisWidth, end.settleFrame.chassisWidth);
-  const roofTop = Math.min(start.settleFrame.roofY, end.settleFrame.roofY) - 0.02;
-  const roofBottom = Math.max(start.settleFrame.roofY, end.settleFrame.roofY) + 0.02;
-  const horizonStep = 0.004 + 1.5 * Math.abs(end.settleFrame.horizonY - start.settleFrame.horizonY) / 30;
-  for (let i = 1; i < frames.length; i++) {
-    const { elapsed, settleFrame: { chassisWidth, roofY, horizonY } } = frames[i];
-    assert.ok(Math.abs(elapsed - frames[i - 1].elapsed - 1 / 60) < 1e-6, "samples at 16.7 ms");
-    assert.ok(chassisWidth >= minWidth, `chassis width ${chassisWidth} < ${minWidth} at ${elapsed}s`);
-    assert.ok(roofY >= roofTop && roofY <= roofBottom, `roof at ${roofY} leaves [${roofTop}, ${roofBottom}] at ${elapsed}s`);
-    assert.ok(Math.abs(horizonY - frames[i - 1].settleFrame.horizonY) <= horizonStep, `level horizon jumps at ${elapsed}s`);
-  }
+export function assertCameraLaunch(frame) {
+  assert.ok(frame.elapsed <= 0.05, "samples the first driving draw");
+  const { horizonY, chassisWidth } = frame.settleFrame;
+  const portrait = frame.registration.height / frame.registration.width > 1.15;
+  assert.ok(Math.abs(horizonY - (portrait ? 0.38 : 0.42)) < 0.018, "the normal horizon is ready on launch");
+  assert.ok(Math.abs(chassisWidth - (portrait ? 0.24 : 0.116)) < (portrait ? 0.065 : 0.032), "the chassis starts at chase scale");
 }
 
 async function groundPatches(page, near) {
@@ -169,7 +158,7 @@ export async function assertWorldFrame(page, previous, state, drawLimit, label, 
     referenceDraws.delete(page);
     assert.ok(state.presented.scene === "town" || state.presented.scene === "road");
     assert.ok(state.drawCalls > 0, "the presented world made draw calls");
-    if (state.presented.scene === "road" && state.elapsed === 0) assertRoadContinuity(state);
+    if (state.presented.scene === "road" && state.phase === "briefing") assertRoadContinuity(state);
     if (state.presented.scene === "road") assert.ok(state.drawCalls <= drawLimit, `road draw calls ${state.drawCalls}`);
     assert.equal(await page.locator(loading).count(), 0);
     assert.ok(await page.locator(".fade").evaluate((node) => Number(getComputedStyle(node).opacity) < 0.01));
@@ -200,10 +189,10 @@ export async function assertWorldFrame(page, previous, state, drawLimit, label, 
         const road = median(...asphalt);
         return Math.max(...sky.map((value, i) => Math.abs(value - road[i])));
       }));
-    }, { data: image.toString("base64"), firstAsphalt: state.elapsed === 0 ? state.continuity?.road.asphalt : undefined });
+    }, { data: image.toString("base64"), firstAsphalt: state.phase === "briefing" ? state.continuity?.road.asphalt : undefined });
     assert.ok(contrast >= 12, `sky and road contrast only ${contrast} RGB levels`);
-    if (state.elapsed === 0) await assertTerrainExchange(page, image, state.continuity.road.landmarks, label, shots);
-    // The wide desktop view exposes both verges alongside the van during the dolly.
+    if (state.phase === "briefing") await assertTerrainExchange(page, image, state.continuity.road.landmarks, label, shots);
+    // The wide desktop view exposes both verges alongside the van after launch.
     if (drawLimit === 60 && state.elapsed >= 1 - 1e-6 && state.elapsed <= 1.4 + 1e-6) {
       const patches = await groundPatches(page, true);
       assert.ok(patches.every((side) => side.length), `near verge is exposed on both sides at ${state.elapsed}s`);

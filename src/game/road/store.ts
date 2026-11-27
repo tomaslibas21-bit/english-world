@@ -42,3 +42,5 @@ const initial: RoadUi = {
 
 export const useRoad = create<RoadUi>(() => initial);
 export function resetRoadUi() { useRoad.setState(initial, true); }
+
+export const roadMissAnchor: { node?: HTMLElement } = {};

@@ -31,7 +31,7 @@ import { CHOOSE_WINDOW, estimatedGatesLeft, GatePacer, ROAD_BOOST_SECONDS, roadC
 import { DRIVE_SECONDS, FIRST_GATE, gateSayItTarget, gateWord, RunScore, keepRunPhrases, loadWordPrompts, practiceResult, rememberRun, runPicker } from "./run";
 import { isPlayWay, playWay, setPlayWay, type PlayWay } from "./save";
 import { FINISH_COAST, ROAD_CHECKPOINTS, RoadLandmark, roadLandmarkDistance } from "./route";
-import { roadTier } from "./tier";
+import { outdoorTier } from "./tier";
 import { RoadCar, roadStick } from "./steering";
 import { resetRoadUi, useRoad } from "./store";
 import { course, laneAt, laneOffset, point, Track } from "./track";
@@ -56,13 +56,7 @@ type Run = {
 function tierAtRunStart() {
   const forced = import.meta.env.DEV ? new URLSearchParams(globalThis.location?.search).get("roadTier") : null;
   if (forced === "lite" || forced === "rich") return forced;
-  return roadTier({
-    quality: useStore.getState().settings.quality,
-    finePointer: matchMedia("(pointer: fine)").matches,
-    wide: innerWidth >= 900 && innerHeight >= 560,
-    cores: navigator.hardwareConcurrency,
-    reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
-  });
+  return outdoorTier(useStore.getState().settings.quality);
 }
 
 function rideSize(source: Ride) {
@@ -299,7 +293,6 @@ export class RoadMode {
     }
     const run = this.newRun(track, view, car, pick, way);
     this.drive(run);
-    view.pose(car, undefined, 0, 0);
     this.openGate(run, first);
   }
 
@@ -328,6 +321,7 @@ export class RoadMode {
     const tier = tierAtRunStart();
     run.track.setTier(tier);
     run.view.setTier(tier);
+    run.view.startDrive(run.car, this.host.time());
     run.view.stream(run.track, run.car.s, 0, true);
     this.best = this.bestByWay[run.way] ?? readBest(edition, undefined, "road", run.way);
     useStore.getState().setHud({ ride: "car" });
@@ -472,6 +466,7 @@ export class RoadMode {
       } else {
         car.stumble(true);
         audio.roadAccent("wrong");
+        view.markMiss(frame.time, lane);
       }
       run.gate.cross(lane, correct);
       run.target = undefined;

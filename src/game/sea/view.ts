@@ -1,4 +1,4 @@
-import { boardFaces } from "../kit/boardFaces";
+import { boardFaces, type BoardFace } from "../kit/boardFaces";
 // The sea scene, its borrowed town assets, chase camera and water effects. The rules and score live in mode.ts.
 import * as THREE from "three";
 import { BAY, SEA_LEVEL, Splashes } from "../water";
@@ -14,9 +14,13 @@ import { smoothstep } from "../movement";
 import { crest, DEPARTURE_SECONDS, RETURN_SEAM } from "./crossing";
 import { seaScenery } from "./scenery";
 import { SeaWake } from "./wake";
+import { seaThrottleFov } from "./throttle";
+import type { RoadTier } from "../road/tier";
+import { SeaBirds } from "./birds";
 
 const GATE_HALF = LANE_WIDTH * 1.5;
 const SHORE_FOV = 48;
+const NO_FACES: readonly BoardFace[] = [];
 
 type ReturnView = {
   age: number;
@@ -68,7 +72,10 @@ export class SeaView {
   private readonly targetHull = new THREE.Object3D();
   private readonly targetRider = new THREE.Object3D();
   private home?: ReturnView;
-  private readonly reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  private readonly motionQuery = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
+  private get reduced() { return !!this.motionQuery?.matches; }
+  private load = 0;
+  private readonly birds: SeaBirds;
   private departure = true;
   private readonly spray = new Splashes();
   private readonly wake = new SeaWake();
@@ -107,7 +114,8 @@ export class SeaView {
   private age = 0;
   private nextSpray = 0;
 
-  constructor(private ride: Pick<Ride, "mesh" | "m" | "townBoat" | "phase">, private rider: THREE.Object3D, camera: THREE.PerspectiveCamera, env: SeaEnvironment, buoys: THREE.Mesh) {
+  constructor(private ride: Pick<Ride, "mesh" | "m" | "townBoat" | "phase">, private rider: THREE.Object3D, camera: THREE.PerspectiveCamera, env: SeaEnvironment, buoys: THREE.Mesh, readonly tier: RoadTier = "lite") {
+    this.birds = new SeaBirds(tier);
     this.camera = camera.clone();
     this.camera.updateMatrixWorld(true);
     this.originalFar = camera.far;
@@ -124,8 +132,8 @@ export class SeaView {
     sun.target = env.sun.target.clone();
     this.scene.fog = env.fog?.clone() ?? null;
     const hemi = env.hemi.clone();
-    this.scene.add(this.sky, this.shoreSea, this.buoys, hemi, sun, sun.target, this.scenery, this.wake.mesh, this.spray.group, this.sparks);
-    this.backdrop = new SeaBackdrop(this.scene, { sky: this.sky, bay: this.shoreSea, fog: this.scene.fog as THREE.Fog | null, hemi, sun }, SEA_LEVEL);
+    this.scene.add(this.sky, this.shoreSea, this.buoys, hemi, sun, sun.target, this.scenery, this.wake.mesh, this.spray.group, this.sparks, this.birds.mesh);
+    this.backdrop = new SeaBackdrop(this.scene, { sky: this.sky, bay: this.shoreSea, fog: this.scene.fog as THREE.Fog | null, hemi, sun }, SEA_LEVEL, tier);
     this.sparks.count = 0;
     this.sparks.frustumCulled = false;
     this.giveBoatBack = borrow(ride.mesh, this.scene);
@@ -136,6 +144,8 @@ export class SeaView {
     const mesh = this.ride.mesh;
     this.departure = departure;
     this.age = 0;
+    this.load = 0;
+    this.birds.begin(boat.startX, boat.startZ);
     this.from.copy(this.camera);
     this.cameraOffset.copy(this.camera.position).sub(mesh.position);
     this.retreat.copy(this.cameraOffset).setY(0).normalize();
@@ -157,9 +167,10 @@ export class SeaView {
     this.gateAhead = undefined;
   }
 
-  pose(boat: SeaBoat, time: number, dt: number, portrait: boolean, gateAhead?: number) {
+  pose(boat: SeaBoat, time: number, dt: number, portrait: boolean, gateAhead?: number, load = 0) {
     this.age += dt;
     const home = this.home;
+    this.load = home ? 0 : load;
     if (home) home.age = Math.min(RETURN_SEAM, home.age + dt);
     const returning = home?.age ?? 0;
     const returnMix = smoothstep(0.65, RETURN_SEAM, returning);
@@ -182,8 +193,9 @@ export class SeaView {
     const afloat = keel + wave * 0.85 + Math.sin(time * 1.6) * 0.045;
     const flatten = 1 - mix;
     mesh.position.set(boat.worldX, THREE.MathUtils.lerp(this.hullY, afloat, mix) + 0.16 * motionPeak, boat.worldZ);
+    const noseLift = THREE.MathUtils.degToRad(2.6) * this.load * mix * (this.reduced ? 1 / 3 : 1);
     const rock = Math.sin(boat.wobble * 19) * boat.wobble * 0.24;
-    mesh.rotation.set(this.hullStart.x * flatten + (Math.sin(time * 1.43) * 0.056 - 0.08) * mix - 0.030 * motionPeak,
+    mesh.rotation.set(this.hullStart.x * flatten + (Math.sin(time * 1.43) * 0.056 - 0.08) * mix - 0.030 * motionPeak - noseLift,
       this.hullStart.y + (boat.heading - this.startHeading),
       this.hullStart.z * flatten + (Math.sin(time * 1.02) * 0.052 - boat.lateral * 0.013 + rock) * mix, "YXZ");
     if (home) {
@@ -265,14 +277,15 @@ export class SeaView {
     this.backdrop.update(dt, time, this.day, { x: boat.worldX, z: boat.worldZ, heading: boat.heading, speed: boat.speed / 14 },
       this.camera, show, peak, wakeStrength);
     const sternX = boat.worldX - sin * m.spec.half * 0.8, sternZ = boat.worldZ - cos * m.spec.half * 0.8;
-    this.wake.update(time, sternX, sternZ, cos, -sin, m.spec.wide, boat.speed, wakeStrength);
-    if ((this.nextSpray -= dt) <= 0 && boat.speed >= 7 && (!home || returning < 0.45)) {
-      this.nextSpray = 0.13 - 0.04 * motionPeak;
-      for (const side of [-1, 1]) {
+    this.wake.update(time, sternX, sternZ, cos, -sin, m.spec.wide, boat.speed, wakeStrength, this.load);
+    if ((this.nextSpray -= dt) <= 0 && (boat.speed >= 7 || this.load > 0.35) && (!home || returning < 0.45)) {
+      const rich = this.tier === "rich" && show === 1 ? 0.79 : 1;
+      this.nextSpray = rich * (0.13 - 0.04 * motionPeak - 0.052 * this.load);
+      for (let side = -1; side <= 1; side += 2) {
         const x = boat.worldX + cos * m.spec.wide * side + sin * m.spec.half * 0.7;
         const z = boat.worldZ - sin * m.spec.wide * side + cos * m.spec.half * 0.7;
         this.spray.burst(x, SEA_LEVEL + swell(x, z, time) + 0.05, z, cos * side * 0.65 - sin * 0.5,
-          -sin * side * 0.65 - cos * 0.5, Math.min(0.95, Math.min(0.85, boat.speed / 16) + 0.10 * motionPeak));
+          -sin * side * 0.65 - cos * 0.5, Math.min(0.95, Math.min(0.85, boat.speed / 16) + 0.10 * motionPeak + 0.19 * this.load));
       }
     }
     if (home) {
@@ -285,7 +298,7 @@ export class SeaView {
     } else {
       // The ribbon carries the wake while the two skies and water surfaces overlap.
       this.spray.update(dt, time, show < 1 ? null : { x: sternX, y: SEA_LEVEL + swell(sternX, sternZ, time), z: sternZ },
-        Math.min(1, boat.speed / 12), m.spec.wide * 2.7);
+        Math.min(1, boat.speed / 12 + 0.16 * this.load), m.spec.wide * (2.7 + 0.60 * this.load));
     }
     this.poseSparks(time);
   }
@@ -384,7 +397,7 @@ export class SeaView {
     else this.camera.clearViewOffset();
   }
 
-  private fitGate(w: number, h: number, faces: ReturnType<SeaGate["faces"]>) {
+  private fitGate(w: number, h: number, faces: readonly BoardFace[]) {
     const ahead = this.gateAhead ?? 0;
     const fit = smoothstep(8, 16, ahead) * (1 - smoothstep(32, 44, ahead));
     if (!this.portrait || !fit || faces.length !== 3) return;
@@ -436,7 +449,7 @@ export class SeaView {
 
   render(renderer: Pick<THREE.WebGLRenderer, "render">, w: number, h: number, gate?: SeaGate) {
     this.camera.aspect = w / h;
-    const faces = gate?.faces() ?? [];
+    const faces = gate?.faces() ?? NO_FACES;
     if (this.home) {
       this.returnCamera(w, h, this.home);
     } else if (this.age > 0) {
@@ -454,6 +467,7 @@ export class SeaView {
       this.camera.updateMatrixWorld(true);
       // There is no gate correction until the crossing has reached the ordinary chase.
       if (this.cameraMix === 1) this.fitGate(w, h, faces);
+      this.camera.fov += seaThrottleFov(this.load, this.reduced) * this.cameraMix;
     }
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld(true);
@@ -461,6 +475,8 @@ export class SeaView {
     this.backdrop.gate(gate?.mesh.visible ? gate.mesh.position : undefined, LANE_WIDTH, gate?.shown ?? 0);
     this.backdrop.sky.mesh.position.copy(this.camera.position);
     this.backdrop.sky.mesh.scale.setScalar(Math.min(1, this.camera.far / 2350));
+    this.birds.present(this.camera, this.ride.mesh.position, this.age, this.backdrop.shown,
+      this.reduced, gate?.mesh.visible ? gate.mesh.position : undefined, faces, gate?.id, w, h);
     renderer.render(this.scene, this.camera);
     boardFaces.sea.draw(this.camera, w, h, gate?.id, faces, !!gate && !gate.crossed, this.reduced);
   }
@@ -469,7 +485,7 @@ export class SeaView {
     const { home, camera, chase } = this;
     return { ...crossingPose(camera, this.ride.mesh, this.rider, time), crossingAge: this.age,
       departure: this.departure, returnAge: home?.age, translation: home?.offset.toArray(), chase: cameraPose(chase),
-      retreat: this.retreat.toArray(), crestCameraLift: this.crestCameraLift, reducedMotion: this.reduced };
+      retreat: this.retreat.toArray(), crestCameraLift: this.crestCameraLift, reducedMotion: this.reduced, tier: this.tier, birds: this.birds.count, throttleFeel: this.load };
   }
 
   hullFrame() {
@@ -499,6 +515,7 @@ export class SeaView {
     this.backdrop.dispose();
     this.shoreSea.material.dispose();
     this.wake.dispose();
+    this.birds.dispose();
     this.sparks.geometry.dispose();
     this.sparks.material.dispose();
     this.sparks.dispose();

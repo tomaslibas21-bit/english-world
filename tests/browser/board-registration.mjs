@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
 
+export const activeRoadLabels = `:is(${[0, 1, 2].flatMap((lane) => {
+  const card = `.road-gate-card[data-lane="${lane}"]:enabled`;
+  return [card, `.road-gates:not(:has(${card})) .road-gate[data-lane="${lane}"]:enabled`];
+}).join(",")}):visible`;
+
 export async function sampleBoardRegistration(page, mode, preferBoard = false) {
   return page.evaluate(({ mode, preferBoard }) => {
     const state = mode === "road" ? window.__ew.road.state() : window.__ew.sea();
@@ -31,9 +36,9 @@ export async function sampleBoardRegistration(page, mode, preferBoard = false) {
         const [px, py, , pw] = project(frame.projection, project(frame.view, world));
         const projected = [rect.left + (px / pw + 1) * rect.width / 2, rect.top + (1 - py / pw) * rect.height / 2];
         if (!onCard) return projected;
-        const { left, top, width, height } = board.card;
+        const { left, top, width, height } = board.cardDraw ?? board.card;
         const start = [rect.left + left + i % 2 * width, rect.top + top + Math.floor(i / 2) * height];
-        const dock = reduced ? 0 : board.dock;
+        const dock = reduced || mode === "road" ? 0 : board.dock;
         return start.map((value, axis) => value + (projected[axis] - value) * dock);
       });
       // The center of a projective rectangle lies at the intersection of its diagonals.

@@ -90,7 +90,6 @@ function GateLabel({ mode, id, lane, text, layout, width, height, steer, card = 
   const content = <>
     {layout.lines.map((line, i) => <span key={i} style={{ transform: `scaleX(${layout.scale})` }}>{line}</span>)}
     {(reaction === "right" || reaction === "reveal") && <i className="road-board-tick" aria-hidden="true" />}
-    {reaction === "missed" && <i className="road-board-miss" aria-hidden="true">×</i>}
     {probes.map((probe) => <i key={probe} aria-hidden data-face-probe={probe} />)}
   </>;
   return steer ? <button type="button" data-pad-aux data-pad-answer={mode === "sea" ? lane : undefined} {...props} onClick={() => steer(lane)}>{content}</button> : <div {...props}>{content}</div>;
@@ -171,11 +170,11 @@ function KaraokeSave({ mode, title }: { mode: FaceMode; title: string }) {
   return phrase && <PhraseSave {...gatePhraseEntry(phrase, title)} />;
 }
 
-export function WordGateHeader({ game, sayIt, words, prompt, feedback, remaining, streak, showHint, home, replay, extraButton, extraMeter, questionSlot, progressLine }: {
+export function WordGateHeader({ game, sayIt, words, prompt, feedback, remaining, streak, showHint, home, replay, extraButton, extraMeter, questionSlot, progressLine, timerMark }: {
   game: FaceMode; sayIt?: SayItCue;
   words: CueWords; prompt?: Prompt; feedback?: GateFeedback;
   remaining: number; streak: number; showHint: boolean; home(): void; replay(): void;
-  extraButton?: ReactNode; extraMeter?: ReactNode; questionSlot?: ReactNode; progressLine?: ReactNode;
+  extraButton?: ReactNode; extraMeter?: ReactNode; questionSlot?: ReactNode; progressLine?: ReactNode; timerMark?: ReactNode;
 }) {
   const title = L(words.title);
   const showTargets = !!prompt && (!!prompt.phrase || (!!prompt.gap && !feedback));
@@ -185,11 +184,12 @@ export function WordGateHeader({ game, sayIt, words, prompt, feedback, remaining
         <button className="road-icon" data-pad-back aria-label={L(words.town)} title={L(words.town)} onClick={home}><Icon name="home" size={21} /></button>
         <h1>{L(words.title)}</h1>
         <div className="road-meters">
-          <span>{L(words.time)} <b>{clockText(remaining)}</b></span>
+          <span>{L(words.time)} <b className={game === "road" ? "road-timer-value" : undefined}>
+            {clockText(remaining)}{game === "road" && <span className="road-timer-mark">{timerMark}</span>}
+          </b></span>
           <span>{L(words.streak)} <b key={game === "road" ? streak : undefined}
             data-road-pop={game === "road" && (streak === 3 || streak === 5 || streak === 8) || undefined}>{streak}</b></span>
           {extraMeter}
-          {progressLine}
         </div>
         {!questionSlot && (entries || feedback?.options) && <PhraseChooser entries={entries ?? feedback?.options ?? []} targetOnly={!!entries} />}
         <KaraokeSave mode={game} title={title} />
@@ -216,6 +216,7 @@ export function WordGateHeader({ game, sayIt, words, prompt, feedback, remaining
         </div>}
         {showHint && <p className="road-hint">{L(words.hint)}</p>}
       </div>)}
+      {progressLine}
     </header>
 }
 

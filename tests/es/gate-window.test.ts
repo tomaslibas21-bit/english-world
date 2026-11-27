@@ -86,6 +86,7 @@ async function simulate(game: typeof scenarios[number][0], way: typeof scenarios
           replayed = true;
           audio.elapsed = 0;
         }
+        if (!legacy) car.boost = boat.boost = 1.2;
         pacer.step(dt, position());
         if (road) car.drive({ dt, time, x: total % 2 ? 0.4 : -0.4, y: 1, brake: false, blocked: false },
           DRIVE_SECONDS, track, undefined, legacy ? undefined : pacer);
@@ -111,6 +112,7 @@ async function simulate(game: typeof scenarios[number][0], way: typeof scenarios
       while (legacy ? after < oldFeedback : !feedback.step(dt)) {
         time += dt;
         after += dt;
+        if (!legacy) car.boost = boat.boost = 1.2;
         if (road) car.drive({ dt, time, x: 0, y: 1, brake: false, blocked: false }, DRIVE_SECONDS, track);
         else boat.drive(dt, 0, 1);
       }
@@ -142,7 +144,7 @@ describe("gate decision window at fastest pace", () => {
   it.each(scenarios)("%s %s", async (game, way) => {
     const { stats, message } = await simulate(game, way);
     process.stdout.write(`${EDITION.helper} ${game} ${way} (forward held + boost, whole run) min / median / p95 / max: ${message}\n`);
-    expect(stats[0]).toBeGreaterThanOrEqual(CHOOSE_WINDOW - dt - 1e-7);
+    expect(stats[0]).toBeGreaterThanOrEqual(CHOOSE_WINDOW - 1e-7);
     expect(stats[1]).toBeLessThanOrEqual(CHOOSE_WINDOW + 0.35);
     expect(stats[2]).toBeLessThanOrEqual(CHOOSE_WINDOW + 0.9);
   }, 90_000);

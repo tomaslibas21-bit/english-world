@@ -5,7 +5,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { sampleBoardRegistration } from "./board-registration.mjs";
-import { assertCameraSettle, assertRoadContinuity } from "./road-handoff.mjs";
+import { assertCameraLaunch, assertRoadContinuity } from "./road-handoff.mjs";
 import { atTaxiStand, checkSightlines, taxiSightlines, taxiStandStart } from "./taxi-stand.mjs";
 
 const url = new URL(process.env.WORLD_TEST_URL || "http://127.0.0.1:5188");
@@ -1377,7 +1377,6 @@ async function suite(browser, options, reduced, edition, taxiFirst = false) {
       assert.equal(opening.ghost, false, "fresh progress has no saved ghost");
       assert.equal(opening.totalGates, 0);
       assert.equal(await page.locator(".road-gates").getAttribute("lang"), opening.gap ? "es" : learner);
-      const settle = [opening];
       let previous = first, nearGate, passedGate, boosted, cruiseWidth;
       checkpoint = "first-road-driving-draw";
       await go(true);
@@ -1404,12 +1403,9 @@ async function suite(browser, options, reduced, edition, taxiFirst = false) {
             assert.ok(frame.probe.shakeAmplitude <= 0.18);
             assert.ok(frame.probe.fovDelta <= 18);
           }
-          if (settle.at(-1).elapsed < 0.5 - 1e-8) {
-            settle.push(await roadState());
-            if (settle.at(-1).elapsed >= 0.5 - 1e-8) {
-              assertCameraSettle(settle);
-              await note("road-settled", frame);
-            }
+          if (i === 0) {
+            assertCameraLaunch(await roadState());
+            await note("road-launch", frame);
           }
           if (road.gates === 0 && road.elapsed > 0.35 && road.right !== undefined) {
             await page.evaluate((lane) => window.__ew.road.steer(lane), road.right);

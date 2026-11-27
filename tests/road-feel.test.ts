@@ -1,12 +1,14 @@
-import { PerspectiveCamera, Raycaster, Vector3 } from "three";
+import { BoxGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, Raycaster, Vector3, Color } from "three";
 import { describe, expect, it } from "vitest";
-import { projectedCar, ROAD_CAMERA_SECONDS, RoadChase, type ChaseMotion } from "../src/game/road/chase";
+import { projectedCar, RoadChase, type ChaseMotion } from "../src/game/road/chase";
 import { CHOOSE_WINDOW, CueClock, GatePacer, roadCruise } from "../src/game/road/pacer";
 import { RoadCar, roadStick } from "../src/game/road/steering";
 import { Track, course, point, roadSceneryPerKm, PIECE_LENGTH, ROAD_HALF } from "../src/game/road/track";
 import { roadTier, type RoadTier } from "../src/game/road/tier";
 import { roadLandmarkDistance } from "../src/game/road/route";
-import { roadWindCount } from "../src/game/road/wind";
+import { RoadView } from "../src/game/road/view";
+import { roadCardDock, ROAD_CARD_CLEARANCE } from "../src/game/kit/boardFaces";
+import { RoadWind, ROAD_TRAIL_MAX, ROAD_WIND_MAX, roadWindCount } from "../src/game/road/wind";
 import { CAR_MODELS } from "../src/game/world/carModels";
 
 const { width, height, length } = CAR_MODELS.sedan.collisionBox;
@@ -62,21 +64,23 @@ describe("desert chase", () => {
     expect(new Vector3().setFromMatrixColumn(camera.matrixWorld, 0).y).toBeCloseTo(0);
   });
 
-  it("reaches the normal portrait framing half a second after handoff", () => {
-    const rig = new RoadChase(), normal = new PerspectiveCamera(), inherited = new PerspectiveCamera(60, 390 / 844, 0.18, 960);
-    const roof = new Vector3(0, height, 0);
+  it("shows the full chase on the first driving draw after the briefing", () => {
+    const mesh = new Mesh(new BoxGeometry(width, height, length).translate(0, height / 2, 0), new MeshBasicMaterial());
+    const inherited = new PerspectiveCamera(54, 390 / 844, 0.18, 960);
     inherited.position.set(0, 4.2, 14);
     inherited.lookAt(0, 1, -10);
-    inherited.updateMatrixWorld();
-    const start = projectedCar(inherited, roof, corners);
-    framing(rig, normal, 390, 844, 0);
-    const goal = projectedCar(normal, roof, corners);
-    const middle = normal.clone(), end = normal.clone();
-    rig.settle(middle, inherited, start, roof, corners, 0.5, 390, 844, inherited.fov);
-    expect(projectedCar(middle, roof, corners).width).toBeCloseTo((goal.width + start.width) / 2, 4);
-    rig.settle(end, inherited, start, roof, corners, 1, 390, 844, inherited.fov);
-    expect(projectedCar(end, roof, corners).width).toBeCloseTo(goal.width, 4);
-    expect(ROAD_CAMERA_SECONDS).toBe(0.5);
+    const view = new RoadView(mesh, { width, length }, CAR_MODELS.sedan);
+    const renderer = { render: (scene: Object3D) => scene.updateMatrixWorld(true) };
+    view.depart(mesh, new Group(), inherited, 390, 844);
+    view.render(renderer, 390, 844, undefined);
+    expect(view.camera.fov).toBe(54);
+    view.startDrive(new RoadCar(), 0);
+    view.render(renderer, 390, 844, undefined);
+    expect(view.carFraming()).toMatchObject({ width: expect.closeTo(0.24, 2), horizon: expect.closeTo(0.38, 2) });
+    process.stdout.write("Road opening camera settles on the first driving draw\n");
+    view.dispose();
+    mesh.geometry.dispose();
+    mesh.material.dispose();
   });
 
   it("keeps a full decision window and scores at the front bumper", () => {
@@ -139,6 +143,27 @@ describe("desert presentation tiers", () => {
     ["1280×800 computer (2 cores)", true, true, "high", 2, false, "lite"],
   ] as const)("%s chooses the presentation tier", (_name, finePointer, wide, quality, cores, reducedMotion, expected) => {
     expect(roadTier({ finePointer, wide, quality, cores, reducedMotion })).toBe(expected);
+  });
+
+  it("limits the wind and tapered trails in the existing batch", () => {
+    const wind = new RoadWind(), camera = new PerspectiveCamera(85, 390 / 844), car = new Object3D();
+    const matrix = new Matrix4(), scale = new Vector3();
+    wind.update(camera, car, 260, 1, 1, "rich", 1, false, false, new Color("white"), 1, 2.2, false);
+    expect(wind.mesh.count).toBe(72);
+    for (let i = 0; i < wind.mesh.count; i++) {
+      wind.mesh.getMatrixAt(i, matrix);
+      scale.setFromMatrixScale(matrix);
+      expect(scale.y).toBeLessThanOrEqual((i < wind.count ? ROAD_WIND_MAX : ROAD_TRAIL_MAX) + 1e-5);
+    }
+    wind.dispose();
+  });
+
+  it("finishes the sideways card collapse before the face reaches its clearance", () => {
+    expect(roadCardDock(58, false)).toBe(0);
+    expect(roadCardDock(28, false)).toBeGreaterThan(0);
+    expect(roadCardDock(ROAD_CARD_CLEARANCE + 8, false)).toBe(1);
+    expect(roadCardDock(28, true)).toBe(0);
+    expect(roadCardDock(ROAD_CARD_CLEARANCE + 8, true)).toBe(1);
   });
 
   it("uses the richer batch population without changing the game's envelopes", () => {

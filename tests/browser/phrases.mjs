@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { sampleBoardRegistration } from "./board-registration.mjs";
+import { activeRoadLabels, sampleBoardRegistration } from "./board-registration.mjs";
 import { checkManualSave } from "./fixtures/phrase-saves.mjs";
 
 const base = process.env.WORLD_TEST_URL || "http://127.0.0.1:8310";
@@ -36,8 +36,8 @@ const sizes = ["390x844", "390x664", "844x390", "1280x800"];
 const frameMs = 50;
 const { items } = JSON.parse(readFileSync(new URL(`../../src/editions/es/content/phrases/phrase-game.pc-${learner}.json`, import.meta.url), "utf8"));
 const phrasesByClip = new Map(items.map((item) => [item.pClip, item]));
-const activeLabels = (game) => (game === "road" ? "button.road-gate-card" : ":is(button.road-gate, button.road-gate-card)")
-  + ":not(:disabled):visible";
+const activeLabels = (game) => game === "road" ? activeRoadLabels
+  : ":is(button.road-gate, button.road-gate-card):not(:disabled):visible";
 const spanishPhrases = new Set(items.map((item) => item.f));
 
 const finished = { visits: 1, completions: 1, used: [], twists: [], memory: {} };
@@ -251,8 +251,6 @@ async function checkPhraseBoards(run, game, state) {
   const labels = await run.overlay.locator(activeLabels(game)).evaluateAll((boards) =>
     boards.sort((a, b) => Number(a.dataset.lane) - Number(b.dataset.lane)).map((board) => ({
     lane: Number(board.dataset.lane), text: board.getAttribute("aria-label"), lang: board.parentElement.lang,
-    font: getComputedStyle(board).fontSize, bottom: board.getBoundingClientRect().bottom / innerHeight,
-    scales: [...board.querySelectorAll(":scope > span")].map((line) => new DOMMatrix(getComputedStyle(line).transform).a),
     lines: [...board.querySelectorAll(":scope > span")].map((line) => {
       const range = document.createRange();
       range.selectNodeContents(line);
@@ -263,10 +261,15 @@ async function checkPhraseBoards(run, game, state) {
     }),
   })));
   if (game === "road") {
-    assert.equal(new Set(labels.map((card) => card.font)).size, 1, "road cards share one font size");
-    assert.ok(labels.every((card) => card.scales.every((scale) => scale === 1)));
+    const cards = await run.overlay.locator("button.road-gate-card").evaluateAll((nodes) => nodes.map((node) => ({
+      font: getComputedStyle(node).fontSize,
+      bottom: getComputedStyle(node).visibility === "visible" ? node.getBoundingClientRect().bottom / innerHeight : 0,
+      scales: [...node.querySelectorAll(":scope > span")].map((line) => new DOMMatrix(getComputedStyle(line).transform).a),
+    })));
+    assert.equal(new Set(cards.map((card) => card.font)).size, 1, "road cards share one font size");
+    assert.ok(cards.every((card) => card.scales.every((scale) => scale === 1)));
     const { width, height } = run.page.viewportSize();
-    if (width === 844 && height === 390) assert.ok(labels.every((card) => card.bottom <= 0.27));
+    if (width === 844 && height === 390) assert.ok(cards.every((card) => card.bottom <= 0.27));
   }
   assert.deepEqual(labels.map(({ text }) => text), state.gates);
   assert.equal(new Set(labels.map(({ text }) => text)).size, 3);
