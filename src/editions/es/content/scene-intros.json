@@ -1884,9 +1884,11 @@
 "nat": "Three kids are keeping a beach ball in the air."
 },
 {
-"en": "Vale, | la mayor, | te hace señas | para que te acerques.",
-"lt": "Vale, | the oldest, | signals-to you | to come closer.",
-"nat": "Vale, the oldest, waves you over."
+"en": "Vale | (de Valeria), | la mayor, | te hace señas | para que te acerques.",
+"lt": "Vale | (short for Valeria), | the oldest, | signals-to you | to come closer.",
+"nat": "Vale (short for Valeria), the oldest, waves you over.",
+"natSay": "Vale, short for Valeria, the oldest, waves you over.",
+"say": "Vale, de Valeria, la mayor, te hace señas para que te acerques."
 }
 ],
 "x10-loteria": [

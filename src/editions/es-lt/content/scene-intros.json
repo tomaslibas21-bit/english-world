@@ -1883,9 +1883,11 @@
 "nat": "Trys vaikai mėto paplūdimio kamuolį, kad šis nenukristų."
 },
 {
-"en": "Vale, | la mayor, | te hace señas | para que te acerques.",
-"lt": "Vale, | vyriausioji, | pamoja tau, | kad prieitum.",
-"nat": "Vyriausioji, Vale, pamoja tau prieiti."
+"en": "Vale | (de Valeria), | la mayor, | te hace señas | para que te acerques.",
+"lt": "Vale | (Valerijos trumpinys), | vyriausioji, | pamoja tau, | kad prieitum.",
+"nat": "Vyriausioji, Vale (Valerijos trumpinys), pamoja tau prieiti.",
+"natSay": "Vyriausioji, Vale, Valerijos trumpinys, pamoja tau prieiti.",
+"say": "Vale, de Valeria, la mayor, te hace señas para que te acerques."
 }
 ],
 "x10-loteria": [
