@@ -358,7 +358,7 @@ function lamp(c: Ctx, x: number, z: number, y = 3.6) {
 function rug(c: Ctx, x: number, z: number, w: number, d: number, color: string) {
   c.M.add("rug-" + color, mat(color), boxGeo(w, 0.02, d, x, 0.012, z), false, true);
 }
-function chalkFace(x: CanvasRenderingContext2D, height: number, background: string) {
+function chalkFace(x: CanvasRenderingContext2D, height: number, background: string, dryWipes = false) {
   x.save();
   roundRect(x, 0, 0, 1024, height, 28);
   x.clip();
@@ -375,6 +375,23 @@ function chalkFace(x: CanvasRenderingContext2D, height: number, background: stri
   dust.addColorStop(0, "rgba(235, 225, 192, .065)");
   dust.addColorStop(1, "rgba(235, 225, 192, 0)");
   x.fillStyle = dust; x.fillRect(22, 22, 980, height - 44);
+  if (dryWipes) {
+    for (const [left, top] of [[27, height * 0.31], [940, height * 0.53]]) {
+      const bottom = top + height * 0.25;
+      const wipe = x.createLinearGradient(left + 10, top, left + 57, bottom);
+      wipe.addColorStop(0, "rgba(235, 225, 192, 0)");
+      wipe.addColorStop(0.46, "rgba(235, 225, 192, .075)");
+      wipe.addColorStop(1, "rgba(235, 225, 192, 0)");
+      x.fillStyle = wipe;
+      x.beginPath();
+      x.moveTo(left + 12, top);
+      x.bezierCurveTo(left + 2, top + 38, left + 12, bottom - 26, left + 6, bottom);
+      x.quadraticCurveTo(left + 46, bottom + 14, left + 57, bottom - 11);
+      x.bezierCurveTo(left + 46, bottom - 48, left + 63, top + 29, left + 47, top + 6);
+      x.closePath();
+      x.fill();
+    }
+  }
   const grain = rand(173);
   x.fillStyle = "#eee1c5";
   for (let i = 0; i < 700; i++) {
@@ -384,38 +401,59 @@ function chalkFace(x: CanvasRenderingContext2D, height: number, background: stri
   x.restore();
 }
 
-function chalkHeading(x: CanvasRenderingContext2D, title: string, y: number, color: string, coffee = false) {
+type CafeBoard = "drinks" | "food";
+
+function chalkHeading(x: CanvasRenderingContext2D, title: string, y: number, color: string, cafe?: CafeBoard) {
   x.fillStyle = color; x.textAlign = "center";
   x.font = 'italic 600 66px "EB Garamond", Georgia, serif';
   x.fillText(title, 512, y, 748);
   x.save();
   x.strokeStyle = color; x.lineCap = "round"; x.lineJoin = "round"; x.lineWidth = 3;
   x.beginPath();
-  x.moveTo(330, y + 15); x.quadraticCurveTo(420, y + 11, 500, y + 16);
-  x.moveTo(524, y + 16); x.quadraticCurveTo(604, y + 11, 694, y + 15);
-  x.moveTo(507, y + 15); x.lineTo(512, y + 10); x.lineTo(517, y + 15); x.lineTo(512, y + 20); x.closePath();
-  x.stroke();
+  if (cafe) {
+    const half = cafe === "drinks" ? 112 : 78;
+    x.moveTo(512 - half, y + 17);
+    x.quadraticCurveTo(499, y + 8, 512 + half, y + 14);
+    x.quadraticCurveTo(516, y + 15, 512 - half, y + 17);
+    x.fill();
+  } else {
+    x.moveTo(330, y + 15); x.quadraticCurveTo(420, y + 11, 500, y + 16);
+    x.moveTo(524, y + 16); x.quadraticCurveTo(604, y + 11, 694, y + 15);
+    x.moveTo(507, y + 15); x.lineTo(512, y + 10); x.lineTo(517, y + 15); x.lineTo(512, y + 20); x.closePath();
+    x.stroke();
+  }
 
   x.translate(103, y - 18);
   x.beginPath();
-  if (coffee) {
+  if (cafe === "drinks") {
     x.moveTo(-19, 0); x.lineTo(13, 0); x.quadraticCurveTo(13, 21, -3, 21); x.quadraticCurveTo(-19, 21, -19, 0);
     x.moveTo(13, 3); x.bezierCurveTo(27, 0, 27, 15, 11, 15);
     x.moveTo(-22, 26); x.quadraticCurveTo(-2, 30, 19, 26);
     x.moveTo(-7, -7); x.bezierCurveTo(1, -13, -13, -15, -4, -24);
     x.moveTo(4, -7); x.bezierCurveTo(12, -13, -2, -15, 7, -24);
+  } else if (cafe === "food") {
+    x.moveTo(-28, 17);
+    x.bezierCurveTo(-27, -2, -15, -19, 0, -19);
+    x.bezierCurveTo(15, -19, 27, -2, 28, 17);
+    x.quadraticCurveTo(24, 20, 17, 11);
+    x.bezierCurveTo(8, -1, -8, -1, -17, 11);
+    x.quadraticCurveTo(-24, 20, -28, 17);
+    x.closePath();
+    x.moveTo(-16, -10); x.quadraticCurveTo(-11, -7, -10, -1);
+    x.moveTo(-1, -16); x.quadraticCurveTo(-3, -12, -1, -6);
+    x.moveTo(15, -10); x.quadraticCurveTo(11, -7, 10, -1);
   } else {
     x.moveTo(-16, 20); x.quadraticCurveTo(4, 6, 16, -20);
     x.moveTo(4, 2); x.quadraticCurveTo(-14, 2, -13, -12); x.quadraticCurveTo(1, -12, 4, 2);
     x.moveTo(10, -7); x.quadraticCurveTo(9, -21, 24, -23); x.quadraticCurveTo(24, -11, 10, -7);
     x.moveTo(-4, 11); x.quadraticCurveTo(6, 0, 20, 7); x.quadraticCurveTo(9, 16, -4, 11);
+    x.moveTo(817, -11); x.lineTo(817, 9); x.moveTo(807, -1); x.lineTo(827, -1);
   }
-  x.moveTo(817, -11); x.lineTo(817, 9); x.moveTo(807, -1); x.lineTo(827, -1);
   x.stroke();
   x.restore();
 }
 
-function chalkMenuRow(x: CanvasRenderingContext2D, line: string, y: number, left: number, right: number, ink: string, priceInk = ink) {
+function chalkMenuRow(x: CanvasRenderingContext2D, line: string, y: number, left: number, right: number, ink: string, priceInk = ink, leaderOpacity = 0.56) {
   const [name, price] = line.split("|");
   x.fillStyle = ink;
   if (!price) {
@@ -426,7 +464,7 @@ function chalkMenuRow(x: CanvasRenderingContext2D, line: string, y: number, left
   const nameLimit = priceStart - left - 40;
   const leaderStart = left + Math.min(x.measureText(name).width, nameLimit) + 12;
   x.save();
-  x.strokeStyle = ink; x.globalAlpha = 0.56; x.lineWidth = 3; x.lineCap = "round";
+  x.strokeStyle = ink; x.globalAlpha = leaderOpacity; x.lineWidth = 3; x.lineCap = "round";
   x.setLineDash([1, 10]);
   x.beginPath(); x.moveTo(leaderStart, y - 6); x.lineTo(priceStart - 12, y - 6); x.stroke();
   x.restore();
@@ -448,11 +486,11 @@ function menuBoard(lines: string[], title: string, colors = { bg: "#293a34", fg:
   return t;
 }
 
-function cafeMenu(c: Ctx, title: string, lines: string[], cx: number, w: number, h: number, bottomLift = 0) {
+function cafeMenu(c: Ctx, kind: CafeBoard, title: string, lines: string[], cx: number, w: number, h: number, bottomLift = 0) {
   const H = Math.max(640, 150 + lines.length * 50);
   const paintedHeight = H * (1 - bottomLift / h);
   const texture = canvasTex(1024, H, (x) => {
-    chalkFace(x, paintedHeight, "#293d36");
+    chalkFace(x, paintedHeight, "#293d36", true);
     roundRect(x, 0, 0, 1024, paintedHeight, 28);
     x.save(); x.clip();
     const railTop = H * (1 - (0.20 + bottomLift) / h), railHeight = H * 0.12 / h;
@@ -460,10 +498,12 @@ function cafeMenu(c: Ctx, title: string, lines: string[], cx: number, w: number,
     x.fillStyle = "#b4855d"; x.fillRect(0, railTop, 1024, 3);
     x.restore();
 
-    chalkHeading(x, title, 0.115 * H, "#edc66f", true);
-    const step = Math.min(54, 0.58 * H / (lines.length - 1));
+    chalkHeading(x, title, 0.115 * H, "#edc66f", kind);
+    const firstRow = 0.195 * H;
+    const step = kind === "food" ? (0.79 * H - firstRow) / (lines.length - 1) : Math.min(54, 0.58 * H / (lines.length - 1));
     x.font = `700 ${Math.min(38, Math.floor(step * 0.83))}px Nunito, Arial`;
-    lines.forEach((line, i) => chalkMenuRow(x, line, 0.195 * H + i * step, 96, 928, "#e2d5b8"));
+    const ink = "#e2d5b8";
+    lines.forEach((line, i) => chalkMenuRow(x, line, firstRow + i * step, 96, 928, ink, ink, 0.3));
   });
   const board = wallPanel(c, texture, cx, 2.75, -c.d / 2 + 0.2, w, h);
   const position = board.geometry.getAttribute("position"), uv = board.geometry.getAttribute("uv");
@@ -1243,11 +1283,11 @@ const B: Record<string, () => Interior> = {
       const cue = wallPanel(c, textTexture(KARAOKE_UI.direction, { bg: "#223b52", fg: "#faf5e9", w: 512, h: 128 }), 0, 0.70, -2.64, 2.0, 0.5);
       cue.name = "karaoke-wayfinding"; // PANEL_OFF puts its door-facing surface at z = -2.63.
     }
-    cafeMenu(c, "SUNNY CUP · DRINKS", ["small · medium · large|", "Latte|$4.25 · 4.75 · 5.25", "Cappuccino|$4.00 · 4.50 · 5.00",
+    cafeMenu(c, "drinks", "SUNNY CUP · DRINKS", ["small · medium · large|", "Latte|$4.25 · 4.75 · 5.25", "Cappuccino|$4.00 · 4.50 · 5.00",
       "Americano|$3.00 · 3.50 · 4.00", "Mocha|$4.75 · 5.25 · 5.75", "Drip Coffee|$2.50 · 3.00 · 3.50",
       "Hot Chocolate|$3.50 · 4.00 · 4.50", "Espresso · Flat White|$2.75 · $4.50", "Tea (black, green, mint, chamomile)|$3.00",
       "Oat, almond or soy milk|+$0.75", "Iced drinks|+$0.50"], -3.6, 4.2, 3.2, 0.24);
-    cafeMenu(c, "FOOD", ["Croissant|$3.25", "Muffin (blueberry, chocolate)|$3.50", "Cinnamon Roll|$3.75",
+    cafeMenu(c, "food", "FOOD", ["Croissant|$3.25", "Muffin (blueberry, chocolate)|$3.50", "Cinnamon Roll|$3.75",
       "Bagel|$3.00", "Cookie|$2.50", "Turkey Sandwich|$7.25"], 0.9, 3.2, 2);
     sign(c, "Wi-Fi: SunnyCup · password: sunnycup22", 4.8, 2.9, -c.d / 2 + 0.2, 3.4, "#fff8e8", "#8a5a3c");
     for (const [tx, tz] of [[3, 0.5], [5.8, -1.8], [5.8, 2.6], [-5.6, 1.5], [0.4, 3]]) {
