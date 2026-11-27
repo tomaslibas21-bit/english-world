@@ -113,7 +113,7 @@ it("opens the live picker actor at the shop, pump and startup board on repeat vi
   }
 
   const paco = () => check("x05-tienda", "gas-station", "tienda", [-3, -1.7], [-3, -3.8]);
-  const tono = () => check("p18-startup", "sproutly", "tyler", [2.2, -3.75 + 2.3], [2.2, -3.75]);
+  const tono = () => check("p18-startup", "sproutly", "tyler", [2.2, -3.75 + 1.3], [2.2, -3.75]);
   function rotate(landscape: boolean, width: number, height: number) {
     wide = landscape;
     vi.stubGlobal("innerWidth", width);
