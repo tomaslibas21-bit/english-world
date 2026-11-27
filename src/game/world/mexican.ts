@@ -11,7 +11,8 @@ import * as GROUNDS from "../cave/grounds";
 import { surfboardParts } from "../surf/shapes";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { colourMerge, rand, roundRect, type Colliders } from "./util";
-import { HOTEL_POOL, hotelPoolBed, hotelPoolBounds, poolMotionPreference, POOL_CIRCLE, POOL_KIDS } from "./pool";
+import { boxTopBands, groundFace } from "./shapes";
+import { HOTEL_POOL, hotelPoolBed, hotelPoolBounds, hotelPoolDeckPads, poolMotionPreference, POOL_CIRCLE, POOL_KIDS } from "./pool";
 import { POOLS, FLOORS } from "../water";
 import type { TianguisGoods, TownTheme } from "./theme";
 
@@ -246,6 +247,12 @@ export function malecon(parts: Part[], col: Colliders, atlas: SignAtlas, name: s
     if (len > 0.4) {
       parts.push([box(len, 0.7, 0.36, (a + o0) / 2, 0.35, z), WHITE]);
       parts.push([box(len, 0.08, 0.46, (a + o0) / 2, 0.74, z), STONE]);
+      // A glazed blue line and quiet green tile on the sea face; the named plaque stays on the road face.
+      const mid = (a + o0) / 2;
+      parts.push([new THREE.PlaneGeometry(len - 0.3, 0.055).rotateY(Math.PI).translate(mid, 0.615, z - 0.181), "#497a8c"]);
+      parts.push([new THREE.PlaneGeometry(len - 0.3, 0.03).rotateY(Math.PI).translate(mid, 0.685, z - 0.182), "#b5b8a5"]);
+      if (len > 4) parts.push([new THREE.PlaneGeometry(0.18, 0.18).rotateZ(Math.PI / 4).rotateY(Math.PI)
+        .translate(a + len / Math.ceil(len / 6) * 0.5, 0.42, z - 0.182), "#3c887c"]);
       col.addBox((a + o0) / 2, z, len, 0.5, undefined, "carRim");
       for (let k = 1; k * 6 < len - 1; k++) pillar(a + (len / Math.ceil(len / 6)) * k);
       pillar(a); pillar(o0);
@@ -321,8 +328,12 @@ export function palapas(parts: Part[], col: Colliders, spots: [number, number][]
     col.addCircle(x, z, 0.16);
     for (const s of [-1, 1]) {
       const lx = x + s * 0.95, lz = z - 0.9; // in front of the pole, towards the sea (-z)
-      parts.push([box(0.62, 0.08, 1.4, lx, 0.32, lz - 0.2), "#b07a46"]);
-      parts.push([box(0.62, 0.07, 0.75, 0, 0, 0).rotateX(-0.6).translate(lx, 0.55, lz + 0.72), "#b07a46"]);
+      const planks: [number, THREE.ColorRepresentation][] = [[0.19, "#bc8d59"], [0.025, "#805a3e"],
+        [0.19, "#c59b6b"], [0.025, "#805a3e"], [0.19, "#bc8d59"]];
+      for (const [g, color] of boxTopBands(0.62, 0.08, 1.4, "#b07a46", planks))
+        parts.push([g.translate(lx, 0.32, lz - 0.2), color]);
+      for (const [g, color] of boxTopBands(0.62, 0.07, 0.75, "#b07a46", planks))
+        parts.push([g.rotateX(-0.6).translate(lx, 0.55, lz + 0.72), color]);
       for (const dz of [-0.8, 0.45]) parts.push([box(0.56, 0.3, 0.05, lx, 0.15, lz + dz), "#7a5236"]);
       if ((i + (s > 0 ? 1 : 0)) % 2 === 0) parts.push([box(0.5, 0.02, 1.3, lx, 0.37, lz - 0.15), towels[Math.floor(r() * towels.length)]]);
       col.addBox(lx, lz, 0.7, 2.0);
@@ -864,6 +875,63 @@ function farPalm(parts: Part[], r: () => number, x: number, z: number, h: number
   for (let i = 0; i < 4; i++) parts.push([new THREE.OctahedronGeometry(0.17, 0).translate(T.x + Math.cos(i * 1.6) * 0.25, T.y - 0.3, T.z + Math.sin(i * 1.6) * 0.25), i % 2 ? "#6b4a2b" : "#6f8a2f"]);
 }
 
+/** Adjoining facets at the swim surface, with the old 36-sided lip falling to the beach's waterline. */
+export function cenoteWater(parts: Part[], x: number, z: number) {
+  type Point = [number, number];
+  const inside = GROUNDS.R - 0.3, outside = GROUNDS.R + 0.5;
+  const face = (points: Point[], color: string, holes: Point[][] = []) =>
+    parts.push([groundFace(points, holes).translate(x, 0.04, z), color]);
+  // Each bank owns its segment of the rim. The foam fits into cutouts at the same height as the shelf.
+  const bank = (first: number, last: number, inland: Point[], color: string, holes: Point[][] = []) => {
+    const arc: Point[] = [], lip: number[] = [], indices: number[] = [];
+    for (let i = first; i <= last; i++) {
+      const angle = ((i + 36) % 36) * Math.PI / 18, c = Math.cos(angle), s = Math.sin(angle);
+      arc.push([inside * c, inside * s]);
+      lip.push(inside * c, 0.04, inside * s, outside * c, 0.03, outside * s);
+      if (i > first) {
+        const a = (i - first - 1) * 2;
+        indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+      }
+    }
+    face([...arc, ...inland], color, holes);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(lip, 3));
+    g.setIndex(indices);
+    g.computeVertexNormals();
+    parts.push([g.translate(x, 0, z), color]);
+  };
+  // Each contour ends on the shore. Only the eastern third opens onto the pale shelf.
+  const contours: { edge: number; across: Point[] }[] = [
+    { edge: 6, across: [[4.55, -2.6], [2.95, -1.55], [2.35, -0.65], [2.65, 0.15],
+      [2.9, 0.9], [3.2, 1.65], [4.65, 2.8]] },
+    { edge: 9, across: [[0.75, -2.6], [-0.35, -1.45], [0.25, -0.8], [0.65, 0.15],
+      [0.1, 1.05], [0.8, 2.0], [1.4, 2.9]] },
+    { edge: 13, across: [[-3.75, -2.5], [-3.0, -1.5], [-3.25, -0.7], [-3.55, 0.45],
+      [-2.85, 1.25], [-3.4, 2.2], [-3.25, 3.1]] },
+  ];
+  const [shelf, , deep] = contours;
+  const foam: Point[][] = [
+    [[3.16, -1.42], [3.12, -1.06], [3.23, -0.56], [3.31, -0.71], [3.24, -1.12]],
+    [[2.95, 0.15], [2.98, 0.68], [3.16, 1.26], [3.15, 0.88], [3.06, 0.57]],
+  ];
+  bank(-6, -3, [shelf.across[0]], "#8acbbd");
+  bank(-3, 3, [...shelf.across].reverse(), "#9fd8c7", foam);
+  bank(3, 6, [shelf.across.at(-1)!], "#95d1bf");
+  for (const stroke of foam) face(stroke, "#d6ead4");
+  const tones = [["#60aaa4", "#6dbbb0", "#7bc4b6"], ["#398e92", "#388e91", "#419998"]];
+  for (let i = 0; i < tones.length; i++) {
+    const east = contours[i], west = contours[i + 1], [north, middle, south] = tones[i];
+    bank(-west.edge, -east.edge, [east.across[0], west.across[0]], north);
+    // Short, staggered joins follow the step shelf, with small hue changes across the broad water facets.
+    for (let k = 1; k < east.across.length; k++) {
+      const color = k % 3 === 0 ? middle : k % 2 ? north : south;
+      face([west.across[k - 1], east.across[k - 1], east.across[k], west.across[k]], color);
+    }
+    bank(east.edge, west.edge, [west.across.at(-1)!, east.across.at(-1)!], south);
+  }
+  bank(deep.edge, 36 - deep.edge, deep.across, "#16646e");
+}
+
 /** A cenote in the meadow west of town (TOWN.md task 8; graphics round 6), seen from the end of avenida Juárez 25–40 m
  *  away: turquoise water at the foot of a curved limestone cliff round its far side (west), high in the middle and
  *  leaning out over the water at the top, a dark cave mouth in it, a curtain of hanging roots and vines from its lip to
@@ -874,11 +942,8 @@ function farPalm(parts: Part[], r: () => number, x: number, z: number, h: number
  *  it is seen from afar, beyond the town's edge); nothing to walk on. */
 export function cenote(parts: Part[], atlas: SignAtlas, { x, z, sign, open, guide }: NonNullable<TownTheme["cenote"]>) {
   const r = rand(808);
-  const R = 6.0;
-  // the water: dark at the edge, turquoise, light over the white sand in the middle
-  parts.push([new THREE.CircleGeometry(R + 0.5, 36).rotateX(-Math.PI / 2).translate(x, 0.03, z), "#0f6f7c"]);
-  parts.push([new THREE.CircleGeometry(R - 0.3, 36).rotateX(-Math.PI / 2).translate(x, 0.04, z), "#1fa9b0"]);
-  parts.push([new THREE.CircleGeometry(R * 0.5, 24).rotateX(-Math.PI / 2).translate(x + 0.9, 0.05, z), "#5fd3c8"]);
+  const R = GROUNDS.R;
+  cenoteWater(parts, x, z);
   // the cliff round the far side (west), highest in the middle, its top rows leaning in over the water
   const top = (k: number) => 3.4 + k * 2.4;
   for (let i = 0; i <= 18; i++) {
@@ -961,7 +1026,25 @@ export function cenote(parts: Part[], atlas: SignAtlas, { x, z, sign, open, guid
     );
   }
   parts.push([box(2.2, 1.0, 0.55, hx + 0.6, 0.5, hz), "#2a9d8f"], [box(2.3, 0.06, 0.65, hx + 0.6, 1.03, hz), "#c08a52"]);
-  parts.push([new THREE.ConeGeometry(2.7, 1.6, 4).rotateY(Math.PI / 4).scale(1.15, 1, 1).translate(hx, 3.35, hz), THATCH]);
+  // Broad palm courses share the original hip's slope and outline. Narrow overlaps shade each course.
+  const courses = [0, 0.06, 0.35, 0.39, 0.69, 0.73, 1];
+  const straw = ["#765c3b", "#a5814d", "#765c3b", "#987344", "#765c3b", "#a5814d"];
+  for (let i = 0; i < courses.length - 1; i++) {
+    const low = courses[i], high = courses[i + 1];
+    parts.push([new THREE.CylinderGeometry(2.7 * (1 - high), 2.7 * (1 - low), 1.6 * (high - low), 4, 1, true)
+      .rotateY(Math.PI / 4).scale(1.15, 1, 1).translate(hx, 2.55 + 0.8 * (low + high), hz), straw[i]]);
+  }
+  parts.push([new THREE.CircleGeometry(2.7, 4).rotateX(Math.PI / 2).rotateY(Math.PI / 4)
+    .scale(1.15, 1, 1).translate(hx, 2.55, hz), "#765c3b"]);
+  // The short east end remains visible beside Inés in the tall crop.
+  for (const y of [0.14, 0.86]) {
+    for (const side of [-1, 1]) {
+      parts.push([new THREE.PlaneGeometry(2.2, 0.045).rotateY(side < 0 ? Math.PI : 0)
+        .translate(hx + 0.6, y, hz + side * 0.277), "#e5d3ab"]);
+    }
+    parts.push([new THREE.PlaneGeometry(0.55, 0.045).rotateY(Math.PI / 2)
+      .translate(hx + 1.702, y, hz), "#e5d3ab"]);
+  }
   parts.push([new THREE.ConeGeometry(0.6, 0.6, 4).rotateY(Math.PI / 4).translate(hx, 4.25, hz), THATCH_DARK]);
   for (let i = 0; i < 4; i++) parts.push([box(0.42, 0.6, 0.06, hx - 1.2 + i * 0.5, 1.6, hz - 1.25), ["#f77f00", "#e63946", "#2a9d8f", "#f2c14e"][i]]); // life vests hung up
   const sx = x + R + 6.2, sz = z - 2.4;
@@ -1604,10 +1687,26 @@ export function airportFront(parts: Part[], col: Colliders, atlas: SignAtlas, ro
   const cx = (c.x0 + c.x1) / 2, cz = (c.z0 + c.z1) / 2, hw = (c.x1 - c.x0) / 2 + 0.5, hd = (c.z1 - c.z0) / 2 + 0.5, k = Math.SQRT2;
   roofs.push([box(c.x1 - c.x0, 0.2, c.z1 - c.z0, cx, c.y - 0.1, cz), "#8a6a4a"]); // the frame under the thatch
   roofs.push([new THREE.CylinderGeometry(1, 1, 0.36, 4, 1, true).rotateY(Math.PI / 4).scale(hw * k, 1, hd * k).translate(cx, c.y - 0.02, cz), THATCH_DARK]);
-  roofs.push([new THREE.ConeGeometry(1, c.top - c.y, 4).rotateY(Math.PI / 4).scale(hw * k, 1, hd * k).translate(cx, c.y + (c.top - c.y) / 2, cz), THATCH]);
+  const height = c.top - c.y;
+  // Coplanar palm-leaf courses replace the old smooth hip; its original underside stays closed.
+  const underside = new THREE.ConeGeometry(1, height, 4).rotateY(Math.PI / 4)
+    .scale(hw * k, 1, hd * k).translate(cx, c.y + height / 2, cz);
+  // A four-sided cone has four side triangles followed by four underside triangles.
+  underside.setIndex(Array.from(underside.index!.array).slice(12));
+  underside.clearGroups();
+  roofs.push([underside, THATCH]);
+  for (const [lo, hi, ink] of [[0, 0.34, "#b89258"], [0.34, 0.39, "#80643e"], [0.39, 0.68, "#a88955"],
+    [0.68, 0.73, "#80643e"], [0.73, 1, "#b89258"]] as const) {
+    roofs.push([new THREE.CylinderGeometry(1 - hi, 1 - lo, height * (hi - lo), 4, 1, true)
+      .rotateY(Math.PI / 4).scale(hw * k, 1, hd * k).translate(cx, c.y + height * (lo + hi) / 2, cz), ink]);
+  }
   // the fringe's ragged lower edge all round
   const edge = (len: number, at: (u: number) => [number, number]) => {
-    for (let u = -len / 2 + 0.15; u < len / 2; u += 0.3) { const [x, z] = at(u); roofs.push([new THREE.ConeGeometry(0.13, 0.42, 4).rotateX(Math.PI).translate(x, c.y - 0.32, z), Math.round(u / 0.3) % 2 ? THATCH : THATCH_DARK]); }
+    for (let u = -len / 2 + 0.15, i = 0; u < len / 2; u += 0.3, i++) {
+      const [x, z] = at(u), length = [0.28, 0.36, 0.42][i % 3];
+      roofs.push([new THREE.ConeGeometry(0.13, length, 4).rotateX(Math.PI)
+        .translate(x, c.y - 0.11 - length / 2, z), Math.round(u / 0.3) % 2 ? THATCH : THATCH_DARK]);
+    }
   };
   for (const s of [-1, 1]) { edge(hw * 2, (u) => [cx + u, cz + s * hd]); edge(hd * 2, (u) => [cx + s * hw, cz + u]); }
   planter(parts, col, c.x0 + 2.3, c.z0 - 8, Math.PI / 2, 6);
@@ -1890,8 +1989,11 @@ export function terrace(parts: Part[], col: Colliders, decks: [number, number, n
   let k = 0;
   for (const [x0, x1, z0, z1] of decks) {
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0;
-    parts.push([box(w, 0.28, d, cx, 0.26, cz), "#b8895a"]);
-    for (let i = 0; i <= Math.round(w / 0.5); i++) parts.push([box(0.02, 0.005, d, x0 + i * (w / Math.round(w / 0.5)), 0.402, cz), "#9a6f45"]);
+    const boards = Math.max(1, Math.round(w / 0.5));
+    const bands: [number, THREE.ColorRepresentation][] = Array.from({ length: boards }, (_, i): [number, THREE.ColorRepresentation] =>
+      [1, ["#b78a60", "#c0986c", "#ad8158"][i % 3]]);
+    for (const [g, color] of boxTopBands(w, 0.28, d, "#b8895a", bands)) parts.push([g.translate(cx, 0.26, cz), color]);
+    for (let i = 0; i <= boards; i++) parts.push([box(0.02, 0.005, d, x0 + i * (w / boards), 0.402, cz), "#9a6f45"]);
     for (const [px, pz] of [[x0 + 0.2, z0 + 0.2], [x1 - 0.2, z0 + 0.2], [x0 + 0.2, z1 - 0.2], [x1 - 0.2, z1 - 0.2]]) parts.push([cyl(0.1, 0.1, 0.8, px, 0.0, pz, 6), "#7a5a3a"]);
     // the rail along its sea side and its ends
     parts.push([box(w, 0.06, 0.06, cx, 1.25, z0 + 0.05), "#f4f1ea"]);
@@ -2414,23 +2516,50 @@ export function surfShack(parts: Part[], roofs: Part[], col: Colliders, atlas: S
     put(box(0.36, 0.22, 0.05, 0, 0.5, -0.5), "#3a3a3a");
     put(cyl(0.02, 0.02, 2.1, 0, 0, 0, 5).rotateZ(Math.PI / 2).rotateY(0.5).translate(0, 0.45, 0.45), "#3a3a3a");
     for (const sd of [-1, 1]) put(box(0.34, 0.03, 0.16, sd * 1.05, 0, 0).rotateY(0.5).translate(0, 0.45, 0.45), "#17a2a2");
+    // Molded foot pads, foredeck bungees and a small access hatch inside the original kayak envelope.
+    for (const side of [-1, 1]) {
+      put(new THREE.CircleGeometry(1, 8).rotateX(-Math.PI / 2).scale(0.066, 1, 0.20)
+        .translate(side * 0.11, 0.438, 0.25), "#405c57");
+      for (const pz of [0.16, 0.34]) put(new THREE.PlaneGeometry(0.10, 0.012).rotateX(-Math.PI / 2)
+        .translate(side * 0.11, 0.439, pz), "#789187");
+    }
+    put(cyl(0.11, 0.13, 0.025, 0, 0.425, 1.10, 8), "#506660");
+    put(new THREE.CircleGeometry(0.07, 8).rotateX(-Math.PI / 2).translate(0, 0.4385, 1.10), "#a4b7a8");
+    for (const angle of [-0.5, 0.5]) put(box(0.30, 0.01, 0.012, 0, 0, 0).rotateY(angle)
+      .translate(0, 0.444, 0.72), "#354b49");
     for (const d of [-1.1, 0, 1.1]) col.addCircle(kx + Math.sin(kr) * d, kz + Math.cos(kr) * d, 0.5);
   }
+}
+
+/** A woven band on the original closed ten-sided roll; the open sections share only their rim edges. */
+export function rolledTowelParts(color: string): Part[] {
+  const parts: Part[] = [];
+  const stripe = color === "#fff6e5" ? "#557d77" : "#e7d8b6";
+  for (const [lo, hi, ink] of [[-0.22, 0.08, color], [0.08, 0.15, stripe], [0.15, 0.22, color]] as const) {
+    parts.push([new THREE.CylinderGeometry(0.115, 0.115, hi - lo, 10, 1, true).translate(0, (lo + hi) / 2, 0), ink]);
+  }
+  // Rotate the circles to the cylinder's sin/cos vertex phase, retaining its two original end faces.
+  parts.push([new THREE.CircleGeometry(0.115, 10).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2).translate(0, 0.22, 0), color]);
+  parts.push([new THREE.CircleGeometry(0.115, 10).rotateX(Math.PI / 2).rotateY(-Math.PI / 2).translate(0, -0.22, 0), color]);
+  return parts;
 }
 
 /** All opaque pool furniture and the tiled basin join the town's existing static batches. */
 export function hotelPool(parts: Part[], flat: Part[], col: Colliders) {
   const { x, z, steps, deck, bench, halfWidth: w, halfLength: d, shallow, deep, water } = HOTEL_POOL;
-  const paving = "#eadac0", coping = "#f7ead5", tile = "#5dacc1", deepTile = "#318ca7";
+  const coping = "#f7ead5", tile = "#5dacc1", deepTile = "#318ca7";
   const addBox = (target: Part[], color: string, px: number, y: number, pz: number, width: number, height: number, length: number) =>
     target.push([box(width, height, length, x + px, y, z + pz), color]);
-  const slab = (x0: number, x1: number, z0: number, z1: number) =>
-    addBox(flat, paving, (x0 + x1) / 2, -0.021, (z0 + z1) / 2, x1 - x0, 0.06, z1 - z0);
 
-  slab(-deck.halfWidth, -w, deck.north, deck.south);
-  slab(w, deck.halfWidth, deck.north, deck.south);
-  slab(-w, w, deck.north, -d);
-  slab(-w, w, d, deck.south);
+  // Continuous course joints stay sharp where the ground canvas's small flags are viewed at a low angle.
+  const north = z + deck.north, course = 0.55, joint = 0.035;
+  for (const [x0, z0, x1, z1] of hotelPoolDeckPads()) {
+    for (let row = Math.ceil((z0 - north) / course); north + row * course < z1; row++) {
+      const top = north + row * course;
+      flat.push([groundFace([[x0, top], [x1, top], [x1, Math.min(z1, top + joint)],
+        [x0, Math.min(z1, top + joint)]]).translate(0, 0.006, 0), "#b6a58b"]);
+    }
+  }
 
   // Back and side walls of the basin, with separately laid coping tiles.
   const stepL = steps.x - steps.width / 2, stepR = steps.x + steps.width / 2;
@@ -2500,7 +2629,7 @@ export function hotelPool(parts: Part[], flat: Part[], col: Colliders) {
 
   const wall = (px: number, pz: number, width: number, length: number) => {
     addBox(parts, "#f2dfbf", px, 0.38, pz, width, 0.76, length);
-    addBox(parts, "#d99269", px, 0.77, pz, width + 0.12, 0.16, length + 0.12);
+    addBox(parts, "#bb7958", px, 0.76, pz, width + 0.12, 0.18, length + 0.12);
     col.addBox(x + px, z + pz, width, length, "edge");
   };
   const span = deck.south - deck.north;
@@ -2520,24 +2649,33 @@ export function hotelPool(parts: Part[], flat: Part[], col: Colliders) {
   }
   for (const px of [-2.95, 2.65]) {
     const pz = -7.5;
+    // A cool core and a lighter edge extend beyond the feet, in the afternoon sun's north-east direction.
+    for (const [scale, height, color] of [[1, 0.008, "#b5ada0"], [0.78, 0.009, "#929e96"]] as const) {
+      flat.push([new THREE.CircleGeometry(1, 8).rotateZ(Math.PI / 8).rotateX(-Math.PI / 2)
+        .scale(0.86 * scale, 1, 0.49 * scale).translate(x + px + 0.8, height, z + pz - 0.48), color]);
+    }
     parts.push([cyl(0.035, 0.045, 2.45, x + px, 1.23, z + pz, 8), "#9b704f"]);
     parts.push([cyl(0.29, 0.38, 0.12, x + px, 0.06, z + pz, 8), "#bda485"]);
     const ribs = 10;
     for (let i = 0; i < ribs; i++) {
       const a = i * Math.PI * 2 / ribs, b = (i + 1) * Math.PI * 2 / ribs;
-      const canopy = new THREE.BufferGeometry();
-      canopy.setAttribute("position", new THREE.Float32BufferAttribute([
-        x + px, 2.85, z + pz,
-        x + px + Math.cos(b) * 1.55, 2.3, z + pz + Math.sin(b) * 1.55,
-        x + px + Math.cos(a) * 1.55, 2.3, z + pz + Math.sin(a) * 1.55,
-      ], 3));
       const color = i % 2 ? "#fff4df" : px < 0 ? "#239b9a" : "#ed7954";
-      const underside = canopy.clone();
-      canopy.setIndex([0, 1, 2]);
-      underside.setIndex([0, 2, 1]);
-      canopy.computeVertexNormals();
-      underside.computeVertexNormals();
-      parts.push([canopy, color], [underside, color]);
+      const hem = i % 2 ? "#dfd2bb" : px < 0 ? "#80c1b2" : "#e8b08a";
+      const below = i % 2 ? "#bcb59e" : px < 0 ? "#438e83" : "#bb7859";
+      const point = (angle: number, t: number) => [x + px + Math.cos(angle) * 1.55 * t, 2.85 - 0.55 * t, z + pz + Math.sin(angle) * 1.55 * t];
+      // Split the old planar wedge at 90% radius: a fabric hem, with the same peak and rim.
+      for (const [positions, indices, top, bottom] of [
+        [[x + px, 2.85, z + pz, ...point(b, 0.9), ...point(a, 0.9)], [0, 1, 2], color, color],
+        [[...point(a, 0.9), ...point(b, 0.9), ...point(b, 1), ...point(a, 1)], [0, 1, 2, 0, 2, 3], hem, below],
+      ] as [number[], number[], string, string][]) {
+        const canopy = new THREE.BufferGeometry();
+        canopy.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+        canopy.setIndex(indices);
+        const underside = canopy.clone();
+        underside.setIndex(indices.flatMap((_, j) => j % 3 ? [] : [indices[j], indices[j + 2], indices[j + 1]]));
+        canopy.computeVertexNormals(); underside.computeVertexNormals();
+        parts.push([canopy, top], [underside, bottom]);
+      }
     }
     col.addCircle(x + px, z + pz, 0.3);
   }
@@ -2546,8 +2684,8 @@ export function hotelPool(parts: Part[], flat: Part[], col: Colliders) {
   for (const h of [0.23, 0.61, 0.99]) {
     addBox(parts, "#bc8258", towelX, h, towelZ, 1.12, 0.09, 0.58);
     for (const [j, color] of ["#fff6e5", "#38aab4", "#f6a853"].entries()) {
-      parts.push([new THREE.CylinderGeometry(0.115, 0.115, 0.44, 10).rotateX(Math.PI / 2)
-        .translate(x + towelX + (j - 1) * 0.31, h + 0.155, z + towelZ), color]);
+      for (const [g, ink] of rolledTowelParts(color)) parts.push([g.rotateX(Math.PI / 2)
+        .translate(x + towelX + (j - 1) * 0.31, h + 0.155, z + towelZ), ink]);
     }
   }
   for (const dx of [-0.49, 0.49]) addBox(parts, "#995e40", towelX + dx, 0.57, towelZ, 0.12, 1.14, 0.6);

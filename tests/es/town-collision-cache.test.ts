@@ -25,8 +25,8 @@ import { buildTown, type Town } from "../../src/game/world/town";
 import { townCanvasDocument } from "../../tools/town-canvas-stub";
 import { bakeTownCollision } from "../../tools/town-collision-data";
 
-const fieldSHA = LIBRARY_ENABLED ? "e37a33adea5371ba374ce09d70b5baaba96d8d294b95e40bf8c71f10b3ca2172" : "7d59eb37d5a601dab65ed4a3ff25c7491aa5bf41756dfa579e41969c52c99175";
-const ledgesSHA = LIBRARY_ENABLED ? "0961a2556afaea2a2ac1b8bfffb71769dfe706834c9938638cf1dd141590bb1d" : "9707053cbad622517b19fc568e4511a947fa9ae8e3cd90c7e2e9d7907daa9d2d";
+const fieldSHA = LIBRARY_ENABLED ? "f973edb2a6c920d013a96fe4243eede0f59c217401f9c0d8a58e580236250eb3" : "826577e17199a09012909b92b62a1c3b76ddf0b77308af18d561693ebd4025ed";
+const ledgesSHA = LIBRARY_ENABLED ? "d7a55ebb8e526d3c7954c5a5af3aa76e84b51b8b6584d76410719c7a22b27b06" : "74b1b34f1a6ecc25fb8a7acbccbe4e2c869b1ac3393d65e8fc42a1ec87eeb313";
 const verifyBuild = process.env.VERIFY_TOWN_COLLISION_ARTIFACTS === "1";
 const newTown = () => buildTown({ movableParking: true });
 const flags = ({ boxes, circles }: Town["colliders"]) => [...boxes, ...circles].map(({ split }) => split);
@@ -185,6 +185,12 @@ it("restores the complete PC artifact and matches the live sliced builder", () =
     deepStrictEqual(hit.ledges.pieces, direct.ledges.pieces);
     deepStrictEqual(hit.ledges.things, direct.ledges.things);
     deepStrictEqual(hitTown.colliders, directTown.colliders);
+    // The zócalo board stops a walker. Its reading mark and a 1.5 m passage on either side stay open.
+    expect(hitTown.colliders.blocked(30, -18.9, 0.38)).toBe(true);
+    expect(hitTown.colliders.blocked(30, -17.3, 0.38)).toBe(false);
+    for (const x of [28.5, 31.5]) {
+      for (const z of [-17.3, -18.9, -20.5]) expect(hitTown.colliders.blocked(x, z, 0.75)).toBe(false);
+    }
     expect(hit.ledges.pieces[0]).toEqual(hull);
     expect(hit.ledges.pieces).toHaveLength(LIBRARY_ENABLED ? 1821 : 1847);
     expect(hit.ledges.things.some(({ x }) => x < WORLD.minX)).toBe(true);

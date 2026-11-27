@@ -4,14 +4,15 @@ import { addBeachHammock } from "./beachHammock";
 // Builds the outdoor town of Maple Harbor from layout.ts: ground, sea, buildings, props, colliders, doors.
 import { EDITION } from "../../edition";
 import { loteriaTables } from "../loteria/scene";
-import { HOTEL_POOL, HOTEL_POOL_ENABLED, hotelPoolBounds } from "./pool";
+import { HOTEL_POOL_ENABLED, hotelPoolBounds, paintHotelPoolPaving } from "./pool";
 import * as THREE from "three";
 import { TAXI_ROUTES } from "../../content/taxi";
 import { ROAD_EDITION } from "../../content/road";
 import * as GROUNDS from "../cave/grounds";
+import { BOARD, makeNoticeboard } from "../noticeboard/prop";
 import { markTownBoat } from "./boatRide";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { BUILDINGS, ROADS, SIDEWALK, WORLD, STALLS, BUS_STOP, FOUNTAIN, LIGHTHOUSE, PARK, SQUARE, BEACH_Z, SEA_Z, PARKED_CARS, PARKING_LOTS, GAS_FORECOURT, TAXI, CONVERTIBLE, CEDAR_DRIVE, SPROUTLY_LOT, type BuildingDef } from "./layout";
+import { VISITOR_BENCH, BUILDINGS, ROADS, SIDEWALK, WORLD, STALLS, BUS_STOP, FOUNTAIN, LIGHTHOUSE, PARK, SQUARE, BEACH_Z, SEA_Z, PARKED_CARS, PARKING_LOTS, GAS_FORECOURT, TAXI, taxiBoardingInlay, CONVERTIBLE, CEDAR_DRIVE, SPROUTLY_LOT, type BuildingDef } from "./layout";
 import { Merger, mat, boxGeo, cylGeo, textTexture, rand, Colliders, roundRect, colourMerge } from "./util";
 import { carParts, mergeCarParts, mxTaxiParts } from "./car";
 import { carFootprint, carModelEntry, type CarPlacement } from "./carModels";
@@ -57,6 +58,7 @@ export interface Town {
   colliders: Colliders;
   doors: Door[];
   photoSpots: PhotoSpot[];
+  noticeboard?: ReturnType<typeof makeNoticeboard>;
   parkedCars: ParkedCars;
   /** Where townspeople can sit (Ambient seats some of them). */
   seats: Seat[];
@@ -247,6 +249,11 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
   addStreetProps(M, colliders, photo);
   addTrees(group, colliders, r, photo);
   addSquareAndMarket(M, colliders, group, r, photo);
+  const noticeboard = EDITION.id === "es" ? makeNoticeboard() : undefined;
+  if (noticeboard) {
+    group.add(noticeboard.mesh);
+    colliders.addBox(BOARD.x, BOARD.z, BOARD.width, BOARD.depth, "edge");
+  }
   if (EDITION.id === "es") group.add(loteriaTables(colliders));
   // the edition's own additions (theme.ts): none in Maple Harbor
   addTownMx(M, colliders, photo);
@@ -374,7 +381,7 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
   const gulls = STYLED ? [] : makeGulls(group);
 
   return {
-    group, colliders, doors, photoSpots, parkedCars, seats: [...seats], groundCanvas, sea, roadOpening, portals: [...portals],
+    group, colliders, doors, photoSpots, noticeboard, parkedCars, seats: [...seats], groundCanvas, sea, roadOpening, portals: [...portals],
     update(t, dt, cam) {
       seaMat.uniforms.uTime.value = t;
       poolWater?.update(t);
@@ -791,6 +798,15 @@ function drawGround(): HTMLCanvasElement {
   }
   for (const rd of ROADS) roadRect(x, rd, rd.w / 2 + SIDEWALK, sidewalkEdge);
   for (const rd of ROADS) roadRect(x, rd, rd.w / 2 + SIDEWALK - 0.25, sidewalkInner);
+  if (THEME.mexican) {
+    for (const { outline, color } of taxiBoardingInlay()) {
+      x.fillStyle = color;
+      x.beginPath();
+      x.moveTo(...toC(...outline[0]));
+      for (const point of outline.slice(1)) x.lineTo(...toC(...point));
+      x.closePath(); x.fill();
+    }
+  }
   // roads
   for (const rd of ROADS) roadRect(x, rd, rd.w / 2, asphalt);
   // markings (blocks style: drawn as geometry by addMarkings, sharp up close)
@@ -836,9 +852,8 @@ function drawGround(): HTMLCanvasElement {
   }
   if (STYLED) groundExtras(x, toC, PPM);
   if (HOTEL_POOL_ENABLED) {
-    const { x: px, z: pz, deck } = HOTEL_POOL;
     const { x0, x1, z0, z1 } = hotelPoolBounds();
-    rectW(x, px - deck.halfWidth, pz + deck.north, px + deck.halfWidth, pz + deck.south, "#eadac0");
+    paintHotelPoolPaving((ax, az, bx, bz, color) => rectW(x, ax, az, bx, bz, color));
     rectW(x, x0, z0, x1, z1, "#33b4bd");
   }
   return c;
@@ -1189,7 +1204,28 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
   if (b.style === "hotel") {
     // (the edition's merger has the walking camera look through the hotel's canopy and its posts: graphics round 6)
     const tm = THEME.townMerge ? "hotel-" : "";
-    M.add(tm + "canopy", mat("#8a2f3b"), boxGeo(8, 0.35, 4, 0, 3.4, 0).rotateY(rotY).translate(dx + n[0] * 2, 0, dz + n[1] * 2));
+    const place = (geo: THREE.BufferGeometry) => geo.rotateY(rotY).translate(dx + n[0] * 2, 0, dz + n[1] * 2);
+    if (THEME.mexican && !STYLED) {
+      const blue = mat(b.awning ?? "#1f6f8b");
+      M.add("hotel-canopy", blue, place(boxGeo(7.04, 0.19, 3.96, 0, 3.48, 0)));
+      for (const side of [-1, 1]) {
+        M.add("hotel-canopy-end", mat("#b56538"), place(boxGeo(0.46, 0.19, 3.96, side * 3.75, 3.48, 0)));
+      }
+      M.add("hotel-canopy-tile", mat("#f1dfbc"), place(boxGeo(7.984, 0.11, 3.992, 0, 3.33, -0.004)));
+      // Blue lozenges on the ivory nosing turn the two outer corners.
+      for (const side of [-1, 1]) {
+        const lozenge = () => new THREE.PlaneGeometry(0.058, 0.058).rotateZ(Math.PI / 4).scale(2.8, 1, 1);
+        for (const inset of [0.26, 0.59, 0.92]) {
+          M.add("hotel-canopy-tile", blue, place(lozenge().translate(side * (4 - inset), 3.33, 2)));
+        }
+        M.add("hotel-canopy-tile", blue, place(lozenge().rotateY(side * Math.PI / 2).translate(side * 4, 3.33, 1.74)));
+      }
+      M.add("hotel-canopy-soffit", mat("#665444"), place(boxGeo(7.89, 0.045, 3.89, 0, 3.2525, 0)));
+      M.add("hotel-canopy-reflection", mat("#b08a57"), place(new THREE.PlaneGeometry(4.2, 2.65)
+        .rotateX(Math.PI / 2).translate(0, 3.225, -0.50)));
+    } else {
+      M.add(tm + "canopy", mat("#8a2f3b"), place(boxGeo(8, 0.35, 4, 0, 3.4, 0)));
+    }
     for (const s of [-1, 1]) {
       M.add(tm + "canopy-post", mat("#c8a86a"), cylGeo(0.08, 0.08, 3.4, dx + t[0] * s * 3.7 + n[0] * 3.8, 1.7, dz + t[1] * s * 3.7 + n[1] * 3.8, 6));
       col.addCircle(dx + t[0] * s * 3.7 + n[0] * 3.8, dz + t[1] * s * 3.7 + n[1] * 3.8, 0.15);
@@ -1496,13 +1532,24 @@ const GOODS: Record<string, (add: Add, k: number) => void> = {
   pharmacy: (add) => {
     add(new THREE.BoxGeometry(0.5, 0.15, 0.02).translate(0, 1.45, 0.03), "#2e8b57");
     add(new THREE.BoxGeometry(0.15, 0.5, 0.02).translate(0, 1.45, 0.03), "#2e8b57");
+    const colibri = EDITION.id === "es";
+    if (colibri) {
+      for (const y of [0.65, 1.15]) add(new THREE.PlaneGeometry(2.3, 0.38).translate(0, y, 0.026), "#c7d4c5");
+      for (const x of [-1.14, 1.14]) add(new THREE.PlaneGeometry(0.025, 0.92).translate(x, 0.88, 0.032), "#648577");
+    }
     for (const y of [0, 0.5]) {
       add(gB(2.3, 0.03, 0.28, 0, y + 0.42, 0.16), "#f4f6f8");
+      if (colibri) add(new THREE.PlaneGeometry(2.3, 0.025).translate(0, y + 0.435, 0.301), "#648577");
       if (y === 0) add(gB(2.3, 0.42, 0.04, 0, 0, 0.3), "#e3ebe6");
       for (let i = 0; i < 9; i++) {
         const x = -1 + i * 0.25, top = y + 0.45;
-        if (i % 3 === 1) bottle(add, x, top, 0.16, "#c77d2e", 0.16, "#ffffff");
-        else add(gB(0.12, 0.16 + (i % 2) * 0.04, 0.09, x, top, 0.16), ["#ffffff", "#4a90c2", "#2e8b57"][i % 3]);
+        if (i % 3 === 1) {
+          bottle(add, x, top, 0.16, "#c77d2e", 0.16, "#ffffff");
+          if (colibri) add(new THREE.CircleGeometry(0.020, 6).rotateX(-Math.PI / 2).translate(x, top + 0.161, 0.16), "#4b665b");
+        } else {
+          add(gB(0.12, 0.16 + (i % 2) * 0.04, 0.09, x, top, 0.16), ["#ffffff", "#4a90c2", "#2e8b57"][i % 3]);
+          if (colibri) add(new THREE.PlaneGeometry(0.08, 0.035).translate(x, top + 0.07, 0.206), "#e6e2d2");
+        }
       }
     }
   },
@@ -1809,7 +1856,7 @@ function addStreetProps(M: Merger, col: Colliders, photo: AddPhotoSpot) {
   }
   // benches, hydrants, trash cans along Main Street
   const bench = (x: number, z: number, rot: number) => streetBench(M, col, x, z, rot);
-  for (const [x, z, rot] of [[-75, -17.5, 0], [-48, -17.5, 0], [-6, -17.5, 0], [60, -40, 0], [-64, 2, Math.PI], [40, 2, Math.PI], [-84, 44.5, 0]] as [number, number, number][]) {
+  for (const [x, z, rot] of [[-75, -17.5, 0], [VISITOR_BENCH.x, VISITOR_BENCH.z, 0], [-6, -17.5, 0], [60, -40, 0], [-64, 2, Math.PI], [40, 2, Math.PI], [-84, 44.5, 0]] as [number, number, number][]) {
     if (THEME.church && Math.hypot(x - THEME.church.x, z - THEME.church.z) < 11) continue; // where the church stands
     bench(x, z, rot);
   }
@@ -2245,6 +2292,21 @@ function addKiosco(M: Merger, col: Colliders, x: number, z: number) {
   M.add("kiosco-stone", stone, cylGeo(4.2, 4.4, 1.0, 0, 0, 0, 8).rotateY(Math.PI / 8).translate(x, 0.5, z));
   M.add("kiosco-band", band, cylGeo(4.45, 4.45, 0.18, 0, 0, 0, 8).rotateY(Math.PI / 8).translate(x, 0.12, z));
   M.add("kiosco-band", band, cylGeo(4.28, 4.28, 0.12, 0, 0, 0, 8).rotateY(Math.PI / 8).translate(x, 1.04, z));
+  // Shallow limestone courses and green inlays on the existing tapered plinth.
+  const joint = mat("#b6a58b"), inlay = mat("#50776b"), q = Math.cos(Math.PI / 8);
+  for (const y of [0.36, 0.67]) {
+    M.add("kiosco-stone", joint, new THREE.CylinderGeometry(4.4 - 0.2 * (y + 0.012) + 0.003,
+      4.4 - 0.2 * (y - 0.012) + 0.003, 0.024, 8, 1, true).rotateY(Math.PI / 8).translate(x, y, z));
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    const face = (g: THREE.BufferGeometry, y: number, offset = 0) => g
+      .rotateX(-Math.atan(0.2 * q)).translate(offset, 0, (4.4 - 0.2 * y) * q + 0.004)
+      .rotateY(a).translate(x, y, z);
+    for (const [y, offset] of [[0.515, -0.65], [0.825, 0.65]])
+      M.add("kiosco-stone", joint, face(new THREE.PlaneGeometry(0.026, 0.27), y, offset));
+    M.add("kiosco-stone", inlay, face(new THREE.PlaneGeometry(0.15, 0.15).rotateZ(Math.PI / 4), 0.835));
+  }
   // steps up on the south side (towards Main Street)
   for (let i = 0; i < 3; i++) M.add("kiosco-stone", stone, boxGeo(2.6, 0.33 * (i + 1), 0.45, x, 0.165 * (i + 1), z + 5.15 - i * 0.45));
   // eight columns and a railing between them (open where the steps arrive)
@@ -2413,16 +2475,24 @@ function makePalms(col: Colliders, photo: AddPhotoSpot, extra: [number, number][
  *  the horizontal and arching down under its weight; its two halves fold down from the midrib, it narrows to the stalk
  *  at the crown and to a point at its tip. */
 function palmFrond(len: number, w: number, rise: number) {
-  const N = 4, pos: number[] = [];
-  const at = (t: number) => {
+  const N = 6, pos: number[] = [];
+  const profile = (t: number) => {
     const d = len * t, y = Math.sin(rise) * d - 0.55 * d * d / len, z = Math.cos(rise) * d * (1 - 0.08 * t);
     const half = (w / 2) * Math.min(1, Math.sin(Math.PI * Math.min(1, t * 1.05)) * 1.25) * (t < 0.12 ? t / 0.12 : 1);
     return { y, z, half, fold: half * 0.55 };
   };
+  // Follow the old four-segment envelope. Detached outer edges leave six broad leaflet pairs,
+  // with their roots meeting along the folded midrib rather than opening holes at the crown.
+  const at = (t: number) => {
+    const i = Math.min(3, Math.floor(t * 4)), f = t * 4 - i, a = profile(i / 4), b = profile((i + 1) / 4);
+    return { y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f,
+      half: a.half + (b.half - a.half) * f, fold: a.fold + (b.fold - a.fold) * f };
+  };
   for (let i = 0; i < N; i++) {
     const a = at(i / N), b = at((i + 1) / N);
+    const c = at((i + 0.78) / N), d = at((i + 0.16) / N);
     for (const s of [-1, 1]) {
-      const A = [0, a.y, a.z], B = [0, b.y, b.z], C = [s * b.half, b.y - b.fold, b.z], D = [s * a.half, a.y - a.fold, a.z];
+      const A = [0, a.y, a.z], B = [0, b.y, b.z], C = [s * c.half, c.y - c.fold, c.z], D = [s * d.half, d.y - d.fold, d.z];
       // (wound so each half faces up)
       if (s > 0) pos.push(...A, ...B, ...C, ...A, ...C, ...D); else pos.push(...A, ...C, ...B, ...A, ...D, ...C);
     }

@@ -34,6 +34,7 @@ export interface BuildingDef {
   seed?: number;
 }
 
+export const VISITOR_BENCH = { x: -48, z: -17.5 };
 export const WORLD = { minX: -112, maxX: 182, minZ: -104, maxZ: 96 };
 
 export const ROADS: Road[] = [
@@ -183,6 +184,22 @@ export const TAXI: CarPlacement = {
   model: "taxi", x: 121, z: THEME.taxi?.z ?? -4.8, rot: -Math.PI / 2,
   color: THEME.taxi?.body ?? "#f5c518", trim: THEME.taxi?.trim,
 };
+
+/** Limestone with two turned ends and three green diamonds on the boardable cab's sidewalk. */
+export function taxiBoardingInlay() {
+  const street = ROADS.find(road => road.name === "Main Street")!;
+  const x = TAXI.x, z = street.z1 + street.w / 2 + 0.6;
+  const shape = (color: string, vertices: [number, number][]) =>
+    ({ color, outline: vertices.map(([dx, dz]): [number, number] => [x + dx, z + dz]) });
+  return [
+    shape("#e9d9b9", [[-2.25, -0.375], [2.25, -0.375], [2.25, 0.375], [-2.25, 0.375]]),
+    // A one-texel sawcut along the waiting side turns back at the ends, within the original footprint.
+    shape("#a79373", [[-2.25, -0.375], [-2.08, -0.375], [-2.08, 0.205], [2.08, 0.205],
+      [2.08, -0.375], [2.25, -0.375], [2.25, 0.375], [-2.25, 0.375]]),
+    ...[-1.5, 0, 1.5].map(dx => shape("#276a50", [[dx - 0.41, -0.05], [dx, -0.30],
+      [dx + 0.41, -0.05], [dx, 0.20]])),
+  ];
+}
 
 /** Keep the pack inventory and Ambient's high/low traffic draws on the same placements. */
 export const TRAFFIC_PLACEMENTS = (() => {

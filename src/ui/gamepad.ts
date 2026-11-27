@@ -50,6 +50,7 @@ const POLICIES: Record<string, Policy> = {
   meeting: { rank: 74, first: ANSWER },
   convo: { rank: 70, first: `${ANSWER}, .guide .chip` },
   score: { rank: 65, flow: ".mode-score-card" },
+  arcade: { rank: 60, first: DEFAULT, back: BACK },
   choice: { rank: 60, first: ".barista-choice, [data-line].taxi-choice, .road-choice, .surf-choice", back: CLOSE },
   radio: { rank: 55, first: ".rs-knob", back: ".rs-x" },
   "book-shelf": { rank: 56, first: DEFAULT, back: BACK, flow: ".catalog-pane" },
@@ -608,6 +609,8 @@ export class GamepadView {
     for (let i = index + step; i >= 0 && i < items.length; i += step) {
       if (this.focus(root, items[i])) return true;
     }
+    // Short modal lists can loop from their last action back to the header's Close button.
+    if (root.hasAttribute("data-pad-wrap")) return this.focus(root, backwards ? items[items.length - 1] : items[0]);
     return false;
   }
 

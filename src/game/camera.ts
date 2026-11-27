@@ -91,7 +91,7 @@ export class CameraRig {
   libraryEntrance?: { outX: number; outZ: number; rot: number };
   private entranceBlend = 0;
   private entranceDistance = 0;
-  interiorBounds = { w: 16, d: 12 };
+  interiorBounds: { w: number; d: number; frontMark?: { x: number; markZ: number }; cabinetCorner?: boolean } = { w: 16, d: 12 };
   talk: { pos: THREE.Vector3; look: THREE.Vector3 } | null = null;
   /** "stage": the camera goes where it is put, eased (the surf lesson: src/game/surf/): where it stands, what it looks
    *  at, and how fast it gets there (1/s). */
@@ -373,7 +373,12 @@ export class CameraRig {
     }
   }
 
-  /** Indoors the view stays centred inside the room (never on the dark area beyond the open front). */
+  // Open up the portrait view as the learner enters the front half of the cantina.
+  cabinetCornerFrame() {
+    if (!this.interiorBounds.cabinetCorner) return 0;
+    return smoothstep(0, 2.8, this.target.z) * (1 - smoothstep(0.68, 0.87, this.cam.aspect));
+  }
+
   private displayWeight() {
     const display = this.interiorView?.display;
     if (!display) return 0;
@@ -382,6 +387,7 @@ export class CameraRig {
     return 1 - smoothstep(0, 2, Math.hypot(dx, dz));
   }
 
+  /** Indoors the view stays centred inside the room (never on the dark area beyond the open front). */
   private interiorLook(weight = this.displayWeight()) {
     if (this.interiorView) {
       const look = new THREE.Vector3(...this.interiorView.look);
@@ -393,10 +399,16 @@ export class CameraRig {
     // on a phone held upright the lens is tall (fovFor): the look ROOM_BACK m further into the room than the player, so
     // once they step in the bottom of the view is the room, not the doormat and the street outside the door; at the door
     // itself (the same limit as before) they stay well above the bottom edge
-    const back = this.cam.aspect < 0.87 ? ROOM_BACK : 0;
-    const lo = -halfD + 3, hi = Math.max(lo, halfD - 3.5);
+    // At a front-wall listening mark, keep the handset above the portrait interaction prompt.
+    const mark = this.interiorBounds.frontMark;
+    const near = mark && this.cam.aspect < 0.87
+      ? 1 - THREE.MathUtils.smoothstep(Math.hypot(tx - mark.x, this.target.z - mark.markZ), 1.35, 3.5) : 0;
+    const back = this.cam.aspect < 0.87 ? ROOM_BACK * (1 - near) : 0;
+    const lo = -halfD + 3, hi = Math.max(lo, halfD - 3.5 + near * 1.5);
     const tz = THREE.MathUtils.clamp(this.target.z - 0.5 - back, lo, hi);
-    return new THREE.Vector3(tx, 1.2, tz);
+    const corner = this.cabinetCornerFrame();
+    const center = 1.78 + clamp(this.target.x, 0, 4.2) * 0.30;
+    return new THREE.Vector3(THREE.MathUtils.lerp(tx, center, corner), 1.2, tz);
   }
 
   private desiredLook() {
@@ -416,6 +428,10 @@ export class CameraRig {
       if (view?.display && weight) {
         d = THREE.MathUtils.lerp(d, fit(view.display), weight);
         pitch = THREE.MathUtils.lerp(pitch, view.display.pitch, weight);
+      } else if (!view) {
+        const corner = this.cabinetCornerFrame();
+        d += corner * (4.8 - clamp(this.target.x, 0, 4.2) * 0.72);
+        pitch -= 0.15 * corner;
       }
       const L = this.interiorLook(weight);
       return new THREE.Vector3(L.x, L.y + Math.sin(pitch) * d, L.z + Math.cos(pitch) * d);

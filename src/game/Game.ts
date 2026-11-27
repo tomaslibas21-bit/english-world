@@ -16,7 +16,7 @@ import { CarVisuals } from "./world/carVisuals";
 import { prepareExteriorCars } from "./exteriorAssets";
 import { loadStartupModule, startupTask } from "./startupTask";
 import { getInterior, INTERIOR_IDS, type Interior, type NpcSpot } from "./world/interiors";
-import { OUTDOOR_NPCS, AIRPORT_EXIT, WORLD, ROADS, DROPOFF, SEA_Z, BEACH_Z, FOUNTAIN, PARK, SQUARE } from "./world/layout";
+import { VISITOR_BENCH, OUTDOOR_NPCS, AIRPORT_EXIT, WORLD, ROADS, DROPOFF, SEA_Z, BEACH_Z, FOUNTAIN, PARK, SQUARE } from "./world/layout";
 import { createCharacter, setBlobShadows, surfLook, withBackpack, type GameCharacter } from "./characters";
 import { Character } from "./characters/Character";
 import { styleRenderer, createStyleFx, type StyleFx } from "./styleScene";
@@ -34,6 +34,10 @@ import { Undersea } from "./rides/undersea";
 import { CAR, CAR_DRIFT, BOAT_DRIFT, BOAT, BAY_EDGE, controlsFrom, pointAndGo, type Controls } from "./rides/drive";
 import { RIDES } from "./world/rides";
 import { ROAD_EDITION, ROAD_UI } from "../content/road";
+import { cabinetNear, type TownGame } from "./arcade/cabinets";
+import { ArcadeMode, useArcade } from "./arcade/mode";
+import { PHOTO_WALK_SITUATION } from "../content/photo-walk-lines";
+import { SURF_SPOT } from "./world/surf";
 import { RoadEntry, walkEdge } from "./road/entry";
 import { isPlayWay, playWay, setPlayWay, type PlayWay, type WordGame } from "./road/save";
 import { SEA_EDITION } from "../content/sea";
@@ -60,7 +64,7 @@ import type { ReactKind } from "../content/reacts";
 import { freeToWalk, type PhoneSnapshot } from "./phone/schedule";
 import type { FriendMeeting } from "./phone/meeting";
 import { createSurfMode } from "./surf/mode";
-import { createTaxiMode } from "./taxi/mode";
+import { createTaxiMode, TAXI_APPROACH } from "./taxi/mode";
 import { BARISTA_PROMPT, createBaristaMode } from "./barista/mode";
 import { BARISTA_CONVERSATION } from "../content/barista";
 import { createPoolMode } from "./pool/mode";
@@ -70,12 +74,14 @@ import { GYM_MAT } from "./world/gymMat";
 import { createLoteriaMode, type LoteriaMode } from "./loteria/mode";
 import { loteriaDusk } from "./loteria/scene";
 import { LOTERIA_APPROACH } from "./loteria/location";
-import { HOTEL_POOL, HOTEL_POOL_ENABLED, hotelPoolKidY, inHotelPool, POOL_ENTRY, POOL_KIDS, POOL_SITUATION } from "./world/pool";
+import { HOTEL_POOL, HOTEL_POOL_ENABLED, hotelPoolKidY, inHotelPool, POOL_CIRCLE, POOL_ENTRY, POOL_TALK, POOL_KIDS, POOL_SITUATION } from "./world/pool";
 import type { OcclusionField } from "./occlusion";
 import type { PropFader } from "./fade";
 import { STYLED } from "./style";
 import { TOWN_WEST, townLedgeDynamics } from "./townCollision";
 import { initTownCollision, TOWN_COLLISION_METADATA_OFFSET } from "./townCollisionCache";
+import { DailyBoard } from "./noticeboard/posting";
+import { BOARD } from "./noticeboard/prop";
 import { prepareTownCollision } from "./townCollisionPreparation";
 import { CUT, withCutout } from "./cutout";
 import type { TalkPresentation } from "./talkFraming";
@@ -112,6 +118,7 @@ import { roleSaid } from "../convo/compose";
 import { EDITION } from "../edition";
 import type { GameApi, NametagLayout, PlacedNametag, TagBox, WalkPlace } from "./gameRef";
 import { attachPad, effectiveStick, type PadLink } from "./padLink";
+import { STATION_PHONE } from "./world/stationPhone";
 import { THEME } from "./world/theme";
 import { caveLure } from "./cave";
 import { CAVE_ZONE, caveWays, groundsBounds, preferredCaveEntry } from "./cave/groundsPlan";
@@ -205,6 +212,7 @@ export class Game implements GameApi {
   rig: CameraRig;
   town!: Town;
   private libraryDoor?: Door;
+  readonly noticeboard = EDITION.id === "es" ? new DailyBoard(phrase => this.town.noticeboard?.paint(phrase)) : undefined;
   zone!: ZoneState;
   private zones = new Map<string, ZoneState>();
   player!: GameCharacter;
@@ -273,7 +281,8 @@ export class Game implements GameApi {
   private tagLayer: HTMLDivElement;
   private nametagLayout: NametagLayout | null = null;
   private placedNametags: PlacedNametag[] = [];
-  private nearest: { kind: "library" | "npc" | "staff" | "door" | "exit" | "ride" | "out" | "climb" | "glyph" | "tree" | "mode"; id: string; label: string; prompt?: NonNullable<HudState["prompt"]> } | null = null;
+  private benchReturn: THREE.Vector3 | null = null;
+  private nearest: { kind: "library" | "bench" | "noticeboard" | "npc" | "staff" | "door" | "exit" | "ride" | "out" | "climb" | "glyph" | "tree" | "mode" | "phonebooth"; id: string; label: string; prompt?: NonNullable<HudState["prompt"]> } | null = null;
   /** Puerto Colibrí's grotto (src/game/cave): its listening quest while the player is down there; what shows of it
    *  from the cenote; how long the player has swum at its mouth (swimming on in goes in). */
   cave: CaveQuest | null = null;
@@ -293,6 +302,7 @@ export class Game implements GameApi {
   private townCam: { pitch: number; dist: number } | null = null;
   private pushDoorT = 0;
   private transitioning = false;
+  private arcade?: ArcadeMode;
   private billiards!: BilliardsMode;
   private barista: ReturnType<typeof createBaristaMode> | null = null;
   private karaoke: KaraokeMode | null = null;
@@ -322,6 +332,8 @@ export class Game implements GameApi {
   private raycaster = new THREE.Raycaster();
   private chest = new THREE.Vector3();
   private moveVel = new THREE.Vector3();
+  private cabinetPin = new THREE.Vector2(NaN, NaN);
+  private lastCabinetCue?: string;
   private tmpV = new THREE.Vector3();
   private disposed = false;
   private screenW = 0;
@@ -673,8 +685,10 @@ export class Game implements GameApi {
       // a mini-game's recorded effects load as it starts, and its room and music play while it runs (audio.bed)
       entered: (id) => { this.speedFeelLoader?.cancel(); this.modes.entered(id); audio.preload(MODE_SAMPLES[id] ?? []); audio.bed(id); },
       left: (id) => {
+        if (!this.modes.owns(id)) return;
         this.modes.left(id); audio.bed(null);
         if (id === "road" && this.rides.riding) this.boardCarWater(this.rides.riding);
+        this.arcade?.returnedFrom(id);
       }, owns: (id) => this.modes.owns(id),
       portrait: () => this.container.clientHeight > this.container.clientWidth * 1.15,
       prepare: () => this.prepareMode(),
@@ -744,8 +758,29 @@ export class Game implements GameApi {
       },
       actor: () => this.npcs.find(({ id }) => this.quests.handlesNpc(id))?.ch,
     }));
+    if (THEME.roomExtras.cantina) {
+      this.modes.register(this.arcade = new ArcadeMode(host, {
+        here: () => this.zone.id === BILLIARDS_PLACE,
+        place: ({ x, z, rot }) => {
+          useStore.getState().setHud({ ride: null, prompt: null });
+          this.placeOnFoot(x, z, rot, true);
+        },
+        start: (id, option) => this.modes.start(id, option),
+        holdRadio: (playing) => playing ? radio.hold("arcade") : radio.release("arcade"),
+        visit: (id) => this.visitArcadeGame(id),
+        refocus: () => {
+          if (this.disposed) return;
+          this.updateHud();
+          requestAnimationFrame(() => {
+            if (useStore.getState().hud.prompt?.kind === "arcade" && !this.modes.engaged)
+              document.querySelector<HTMLButtonElement>(".hud .prompt")?.focus({ preventScroll: true });
+          });
+        },
+      }));
+    }
     this.road = new RoadEntry({
       ...host,
+      cabinetAvailable: () => this.zone.id === BILLIARDS_PLACE && useArcade.getState().playing === "road",
       environment: () => ({ sky: this.sky, fog: this.scene.fog as THREE.Fog | null, hemi: this.hemi, sun: this.sun,
         environment: this.scene.environment, environmentIntensity: this.scene.environmentIntensity }),
       roadSign: () => this.town.roadSign.root,
@@ -921,11 +956,17 @@ export class Game implements GameApi {
       else this.enterZone("airport", ARRIVAL, true);
     }
     this.phoneWatch.push(useStore.subscribe((state, previous) => {
+      const h = state.hud, before = previous.hud;
+      if (before.panel === "noticeboard" && h.panel !== before.panel) this.noticeboard?.close();
+      if (h.panel === "noticeboard" && state.conv.active) state.setHud({ panel: null });
       if (this.pad?.input) {
-        const h = state.hud, before = previous.hud;
         if (h.panel !== before.panel || !!h.glyph !== !!before.glyph || h.modeScreen !== before.modeScreen ||
             !!h.fade !== !!before.fade || h.phoneCard !== before.phoneCard || h.flight !== before.flight ||
             state.conv.active !== previous.conv.active || state.screen !== previous.screen) this.pad.cancel();
+      }
+      if (state.hud.panel === "phrasebook" && previous.hud.panel !== "phrasebook" && !this.rides.riding && !this.modes.active) {
+        this.vel.set(0, 0, 0); this.moveVel.set(0, 0, 0);
+        this.gaitOn = false; this.keys.clear(); this.stepOut = 0;
       }
       if (state.conv.active !== previous.conv.active || state.hud.panel !== previous.hud.panel || state.hud.phoneCard !== previous.hud.phoneCard) {
         this.reactions.observe(state.conv.active);
@@ -1186,8 +1227,10 @@ export class Game implements GameApi {
     }
     const z = this.getZone(id);
     if (!z) return;
+    this.leaveBench();
     this.pad?.cancel();
     const doIt = () => {
+      this.arcade?.forgetReturn();
       if (this.rides.water?.returning || this.rides.water?.wet) this.endRide();
       this.greeting?.release(0);
       this.phone.dismiss();
@@ -1256,7 +1299,7 @@ export class Game implements GameApi {
       this.rig.interiorView = z.interior?.camera;
       this.rig.libraryEntrance = id === "town" ? this.libraryDoor : undefined;
       this.rig.mode = indoor && !wild ? "interior" : "follow";
-      if (indoor && !wild) this.rig.interiorBounds = { w: z.interior!.w, d: z.interior!.d };
+      if (indoor && !wild) this.rig.interiorBounds = { w: z.interior!.w, d: z.interior!.d, frontMark: THEME.roomExtras.terminalMx && id === "station" ? STATION_PHONE : undefined, cabinetCorner: !!this.arcade && id === BILLIARDS_PLACE };
       else this.rig.yaw = this.heading;
       // (the follow camera's lean and distance: the town's, or the place's own)
       // (the town's, as the player left it with the wheel, is kept for when they come back up)
@@ -1590,7 +1633,7 @@ export class Game implements GameApi {
     const k = e.key.toLowerCase();
     if (e.repeat && this.gymHeldKeys.has(k)) { e.preventDefault(); return; }
     if (st.conv.active) return; // the conversation panel handles its own keys
-    if (st.hud.panel) { if (k === "escape") st.setHud({ panel: null }); return; }
+    if (st.hud.panel) { if (k === "escape" && st.hud.panel !== "phonebooth") st.setHud({ panel: null }); return; }
     // (at a glyph stone: its card has the keys; Esc puts it away)
     if (st.hud.glyph) { if (k === "escape" && !e.defaultPrevented) { e.preventDefault(); if (!e.repeat) this.cave?.close(); } return; }
     if (this.modes.owns("gym")) {
@@ -1624,7 +1667,7 @@ export class Game implements GameApi {
     if (k === " " && (this.rides.riding || this.rides.water?.returning)) { this.keys.add(" "); this.rideGoal = null; e.preventDefault(); return; }
     if (k === " ") {
       if (!this.keys.has(" ")) {
-        if (this.nearest && !this.hop.air && !this.swimming) this.interact(); else if (!e.repeat) this.jump();
+        if (this.nearest && !this.hop.air && !this.swimming) this.interact(e.repeat); else if (!e.repeat) this.jump();
       }
       e.preventDefault(); return;
     }
@@ -1650,7 +1693,11 @@ export class Game implements GameApi {
     this.gymHeldKeys.delete(key);
     if (this.billiards.release(key)) e.preventDefault();
   };
-  private onBlur = () => { this.keys.clear(); this.gymHeldKeys.clear(); this.waterActionHeld = false; this.releaseWaterInput(); this.billiards.release(" ", true); this.modes.blur(); };
+  private onBlur = () => {
+    this.cancelCabinetDrive();
+    this.keys.clear(); this.gymHeldKeys.clear(); this.waterActionHeld = false;
+    this.releaseWaterInput(); this.billiards.release(" ", true); this.modes.blur();
+  };
 
   horn() {
     if (useStore.getState().hud.panel || this.transitioning || this.session?.active) return;
@@ -1804,6 +1851,7 @@ export class Game implements GameApi {
   jump() {
     const st = useStore.getState();
     if (this.session?.active || st.conv.active || st.hud.panel || st.hud.glyph || this.transitioning || !this.player) return;
+    this.leaveBench();
     if (this.modes.active && this.modes.input({ kind: "jump" })) return;
     // (at a wheel the button is the brake: hold(); in the water it is a dive, and the way back up)
     if (this.rides.riding || this.rides.water?.returning || this.waterNeutral) return;
@@ -2249,6 +2297,7 @@ export class Game implements GameApi {
   }
 
   private startWalk(x: number, z: number, target: WalkTarget | null) {
+    this.leaveBench();
     const p = this.player.root.position;
     if (this.readingSeat && target?.kind !== "library-seat" && this.modes.owns(READING_SEAT)) this.modes.exit(true);
     const nav = this.zone.nav;
@@ -2334,6 +2383,14 @@ export class Game implements GameApi {
 
   // ------------------------------------------------------------------ interaction
 
+  private leaveBench() {
+    if (!this.benchReturn) return;
+    this.player.root.position.copy(this.benchReturn);
+    this.player.setAnim("idle");
+    this.player.seatY = .5;
+    this.benchReturn = null;
+  }
+
   interact(repeat = false) {
     if (this.rides.water?.returning || this.rides.water?.owns(this.rides.riding)) {
       const st = useStore.getState();
@@ -2362,7 +2419,44 @@ export class Game implements GameApi {
     if (!this.nearest) this.updateHud();
     const n = this.nearest;
     if (!n) return;
-    if (n.kind === "ride") { const r = this.rides.find(n.id); if (r) this.boardRide(r); }
+    if (n.kind === "bench") {
+      if (repeat || useStore.getState().hud.panel || this.session?.active) return;
+      if (this.benchReturn) this.leaveBench();
+      else {
+        const p = this.player.root.position;
+        if (this.zone.id !== "town" || Math.hypot(p.x - VISITOR_BENCH.x, p.z - VISITOR_BENCH.z) > 2) return;
+        this.benchReturn = p.clone();
+        this.stopAutoWalk();
+        this.gaitOn = false; this.stepOut = 0;
+        p.set(VISITOR_BENCH.x + .45, 0, VISITOR_BENCH.z);
+        this.player.root.rotation.y = this.heading = 0;
+        this.player.seatY = .55;
+        this.player.setAnim("sit");
+      }
+      this.updateHud();
+    }
+    else if (n.kind === "ride") { const r = this.rides.find(n.id); if (r) this.boardRide(r); }
+    else if (n.kind === "phonebooth") {
+      const st = useStore.getState();
+      if (this.zone.id !== "station" || st.hud.phoneCard || st.hud.panel || st.conv.active || this.conversationLoads) return;
+      this.stopAutoWalk();
+      this.steer.reset();
+      this.stepOut = 0;
+      this.vel.set(0, 0, 0);
+      this.moveVel.set(0, 0, 0);
+      this.keys.clear();
+      this.setJoystick(0, 0);
+      st.setHud({ panel: "phonebooth" });
+    }
+    else if (n.kind === "noticeboard" && this.noticeboard) {
+      const state = useStore.getState();
+      if (repeat || state.hud.panel || state.conv.active || this.session?.active || this.flight || this.transitioning) return;
+      this.stopAutoWalk();
+      this.resetFootInput();
+      this.placeOnFoot(BOARD.x, BOARD.readZ, Math.PI);
+      this.noticeboard.open();
+      state.setHud({ panel: "noticeboard" });
+    }
     else if (n.kind === "climb") this.climbOut();
     else if (n.kind === "mode") this.modeStart(n.id);
     else if (n.kind === "npc") this.talkTo(n.id);
@@ -2705,7 +2799,12 @@ export class Game implements GameApi {
     return true;
   }
 
+  private cancelCabinetDrive() {
+    if (useArcade.getState().playing === "road" && this.modes.owns("road")) this.modes.exit(true);
+  }
+
   private phoneVisibility = () => {
+    if (document.hidden) this.cancelCabinetDrive();
     this.wasHidden = true;
     this.reactions.observe(!!this.session?.active || useStore.getState().conv.active);
     this.observeStreetAndPhone();
@@ -2721,6 +2820,7 @@ export class Game implements GameApi {
   };
 
   private startSession(sit: SituationDef, actor: NpcActor | null, introOverride?: string) {
+    this.leaveBench();
     this.pad?.cancel();
     this.greeting?.release(0);
     this.naturalView?.stop();
@@ -2885,7 +2985,10 @@ export class Game implements GameApi {
     if (this.transitioning || useStore.getState().hud.panel) return;
     if (id === "directions") { this.quests.directionAction(name); return; }
     const mode = this.modes.active ?? (id === "barista" && this.modes.owns(id) ? this.modes.get(id) : null);
-    if (mode?.id === id) mode.action?.(name, value);
+    if (mode?.id === id) {
+      if (id === "road" && name === "guide") this.arcade?.forgetReturn();
+      mode.action?.(name, value);
+    }
   }
   debugBilliards() {
     const debug = this.billiards.debug();
@@ -2983,6 +3086,36 @@ export class Game implements GameApi {
     if (this.cenoteTour && loc === CENOTE_TOUR?.location) return this.cenoteTour.home;
     const o = OUTDOOR_NPCS.find((n) => this.sitsForNpc(n.npc).some((s) => s.location === loc));
     return o ? { x: o.ax ?? o.x, z: (o.az ?? o.z) + 2.5, rot: Math.PI } : null;
+  }
+
+  private visitArcadeGame(id: TownGame) {
+    switch (id) {
+      case "barista":
+        if (this.barista?.available()) this.enterZone(BARISTA_CONVERSATION.location, BARISTA_PROMPT);
+        else this.visitArcadeHost(BARISTA_CONVERSATION.situation);
+        break;
+      case "photowalk": this.visitArcadeHost(PHOTO_WALK_SITUATION); break;
+      case "gym": this.enterZone(GYM_ENTRY.location, { ...GYM_MAT, rot: Math.PI / 2 }); break;
+      case "surf": if (SURF_SPOT) this.enterZone("town", SURF_SPOT.start); break;
+      case "taxi": this.enterZone("town", TAXI_APPROACH); break;
+      case "loteria": this.enterZone("town", LOTERIA_APPROACH); break;
+      case "pool": {
+        const spot = sitProgress(useStore.getState().progress, POOL_SITUATION).completions ? POOL_CIRCLE.learner : POOL_TALK;
+        this.enterZone("town", { ...spot, rot: Math.PI });
+        break;
+      }
+      case "sea": {
+        const beach = this.rides.find("playa")!.home;
+        const shore = inFrontOf(beach.x, beach.z, beach.rot + Math.PI, BOAT.half + 0.7);
+        this.enterZone("town", this.rides.boatApproach(shore.x, shore.z) ?? shore);
+        break;
+      }
+    }
+  }
+
+  private visitArcadeHost(situation: string) {
+    const arrival = this.scenarioArrival(SITUATION_BY_ID[situation]);
+    if (arrival?.spawn) this.enterZone(arrival.zone, arrival.spawn);
   }
 
   teleportTo(loc: string) {
@@ -3251,7 +3384,8 @@ export class Game implements GameApi {
     const stageShift = this.rig.mode === "stage" ? this.rig.stage?.shiftY : undefined;
     const walkingLens = this.rig.mode === "follow" || this.rig.mode === "interior";
     const uprightShift = this.rig.mode !== "talk" && h > w * 1.15 ? (this.rig.mode === "follow" ? 0.12 : 0.1) : 0;
-    const shift = this.sidewaysPhone && walkingLens && !talking ? 0.1 : uprightShift;
+    const corner = this.rig.mode === "interior" ? this.rig.cabinetCornerFrame() : 0;
+    const shift = this.sidewaysPhone && walkingLens && !talking ? 0.1 : uprightShift - 0.13 * corner;
     // (the taxi's greeting lift eases toward a higher shot; 0 keeps the plain walking shift)
     // (sideways the stick and the brake keep to the sides: the taxi goes lower, under Don Rigo's words)
     const lifted = this.sidewaysPhone ? -0.05 : 0.14 - 0.075 * this.shortGreeting(w, h);
@@ -3743,6 +3877,7 @@ export class Game implements GameApi {
   }
 
   private prepareMode() {
+    this.leaveBench();
     if (this.modes.owns("gym")) for (const key of this.keys) this.gymHeldKeys.add(key);
     this.pad?.cancel();
     this.greeting?.release(0);
@@ -3768,6 +3903,7 @@ export class Game implements GameApi {
 
   private placeOnFoot(x: number, z: number, rot: number, stayInside = false) {
     if (this.readingSeat?.active) this.readingSeat.exit(true);
+    this.leaveBench();
     this.pad?.cancel();
     if (this.zone.interior && !stayInside) { this.enterZone("town", { x, z, rot }, true); return; }
     const p = this.player.root.position;
@@ -3918,6 +4054,10 @@ export class Game implements GameApi {
     // camera's own swing behind the player doesn't turn it, the player's drag does); the stick pushed far: a run
     const source = this.inputStick();
     const stick = (!blocked || through) && (source.x !== 0 || source.y !== 0);
+    if (this.benchReturn) {
+      if (!blocked && (ix || iz || stick)) this.leaveBench();
+      else { this.updateModePose(dt, this.heading); return; }
+    }
     const jm = Math.hypot(this.joy.x, this.joy.y);
     this.joyRun = stick && source === this.joy && (jm > 0.9 || (this.joyRun && jm > 0.8));
     const stickRun = source === this.joy ? this.joyRun : stick && this.pad?.input?.running;
@@ -4340,6 +4480,18 @@ export class Game implements GameApi {
   private updateTags() {
     const w = this.container.clientWidth, h = this.container.clientHeight;
     const v = new THREE.Vector3();
+    const overlay = useStore.getState().hud;
+    const anchor = overlay.prompt?.anchor;
+    if (anchor && !overlay.modeScreen && !overlay.panel) {
+      v.set(anchor.x, anchor.y, anchor.z).project(this.rig.cam);
+      const x = Math.round((1 + v.x) * w / 2), y = Math.round((1 - v.y) * h / 2);
+      if (x !== this.cabinetPin.x || y !== this.cabinetPin.y) {
+        this.cabinetPin.set(x, y);
+        const style = this.container.parentElement!.style;
+        style.setProperty("--cabinet-x", x + "px");
+        style.setProperty("--cabinet-y", y + "px");
+      }
+    }
     const obj = this.currentObjective();
     // in a conversation the header names the person and every line its speaker: no tags over heads
     const talking = !!this.session?.active, modeMenu = useStore.getState().hud.modeScreen?.kind === "menu";
@@ -4429,6 +4581,9 @@ export class Game implements GameApi {
     if (this.cenoteTour?.active) { this.saveAtHudTick(); return; }
     const st = useStore.getState();
     const p = this.player.root.position;
+    const boardDistance = this.noticeboard && this.zone.id === "town" && !this.flight && !this.modes.active
+      ? Math.hypot(p.x - BOARD.x, p.z - BOARD.readZ) : Infinity;
+    this.noticeboard?.setNearby(boardDistance < 16);
     // nearest interactable
     let best: Game["nearest"] = null;
     let bd = Infinity;
@@ -4460,10 +4615,14 @@ export class Game implements GameApi {
         else if (this.swimming && !best && this.rides.climbOut(p.x, p.z)) { bd = 1; best = { kind: "climb", id: "pier", label: L("Užlipti ant prieplaukos") }; }
       }
       if (!this.swimming && !this.hop.air && this.diveK < 0.3) {
+        if (boardDistance < 1.8 && boardDistance < bd && p.z > BOARD.z) {
+          bd = boardDistance;
+          best = { kind: "noticeboard", id: "noticeboard", label: L("Skaityti dienos frazę") };
+        }
         const m = this.modes.prompt(p.x, p.z, best?.kind === "ride" ? 0 : bd, !!this.zone.interior);
         if (m) {
           bd = m.distance;
-          best = { kind: "mode", id: m.id, label: m.label, prompt: { label: m.label, lt: m.hint, kind: m.kind } };
+          best = { kind: "mode", id: m.id, label: m.label, prompt: { label: m.label, lt: m.hint, kind: m.kind, anchor: m.anchor } };
         }
       }
       if (!this.zone.interior) {
@@ -4494,6 +4653,13 @@ export class Game implements GameApi {
             }
           }
         }
+        if (THEME.roomExtras.terminalMx && this.zone.id === "station" && !this.hop.air) {
+          const reach = Math.hypot(p.x - STATION_PHONE.x, p.z - STATION_PHONE.markZ);
+          if (reach < STATION_PHONE.reach && reach < bd) {
+            bd = reach;
+            best = { kind: "phonebooth", id: "phonebooth", label: L("Naudotis viešuoju telefonu") };
+          }
+        }
         const ex = this.zone.interior.exit;
         const d = Math.hypot(ex.x - p.x, ex.z - p.z);
         if (!this.wild && d < 1.8 && d < bd) { bd = d; best = { kind: "exit", id: "exit", label: L("Išeiti") }; }
@@ -4501,10 +4667,24 @@ export class Game implements GameApi {
         for (const e of this.wild?.exits ?? []) { const de = Math.hypot(e.x - p.x, e.z - p.z); if (de < e.reach && de < bd) { bd = de; best = { kind: "exit", id: e.id, label: L("Išeiti") }; } }
       }
     }
-    const changed = (best?.kind + ":" + best?.id) !== (this.nearest?.kind + ":" + this.nearest?.id);
+    if (this.zone.id === "town" && !riding && !this.session?.active &&
+        (this.benchReturn || (!best && !this.hop.air && Math.hypot(p.x - VISITOR_BENCH.x, p.z - VISITOR_BENCH.z) <= 2))) {
+      const label = this.benchReturn ? L("Atsistoti") : L("Prisėsti ant suolelio");
+      best = { kind: "bench", id: label, label, prompt: { label, kind: "bench" } };
+    }
+    // Closing a menu restores the prompt under the learner. Only a new approach rings the cabinet.
+    if (this.lastCabinetCue && (this.zone.id !== BILLIARDS_PLACE || !cabinetNear(p.x, p.z))) this.lastCabinetCue = undefined;
+    const changed = best?.kind !== this.nearest?.kind || best?.id !== this.nearest?.id
+      || (best?.prompt?.kind === "arcade" && best.label !== this.nearest?.label);
     this.nearest = best;
     if (changed) {
-      if (best) audio.sfx("tick");
+      if (best && best.kind !== "noticeboard") {
+        if (best.prompt?.kind !== "arcade") audio.sfx("tick");
+        else if (this.lastCabinetCue !== best.label) {
+          this.lastCabinetCue = best.label;
+          audio.sfx("coin", 0.35);
+        }
+      }
       const names = RIDE_NAMES;
       st.setHud({ prompt: !best ? null
         : best.kind === "ride" ? (best.label === "parked" ? { label: L(ROAD_UI.drive), kind: "drive" }
@@ -4519,7 +4699,9 @@ export class Game implements GameApi {
               lt: best.kind === "door" ? L("Įeiti į Kolibrių uosto biblioteką") : L("Išeiti iš Kolibrių uosto bibliotekos") }
         : best.kind === "exit" && this.wild ? { label: best.id === "grieta" ? L("Išlįsti pro plyšį") : L("Grįžti į cenotę"), kind: "exit" }
         : best.kind === "door" && this.nearWay === "ojo" ? { label: L("Šokti žemyn: {place}", { place: best.label }), lt: placeLt(best.id), kind: "enter" }
-        : (best.kind === "mode" || best.kind === "library") ? best.prompt!
+        : best.kind === "noticeboard" ? { label: best.label, kind: "read" }
+        : best.kind === "phonebooth" ? { label: best.label, kind: "phonebooth" }
+        : (best.kind === "bench" || best.kind === "mode" || best.kind === "library") ? best.prompt!
         : best.kind === "staff" ? { label: best.label, kind: "talk" }
         : { label: best.kind === "npc" ? L("Kalbėtis: {name}", { name: best.label }) : best.kind === "door" ? L("Įeiti: {place}", { place: best.label }) : L("Išeiti į lauką"), lt: best.kind === "door" ? placeLt(best.id) : undefined, kind: best.kind === "npc" ? "talk" : best.kind === "door" ? "enter" : "exit" } });
     }
@@ -4556,7 +4738,7 @@ export class Game implements GameApi {
   private savePlace() {
     if (!this.initialDrawn || this.enteringFirstExterior || !this.player || !this.zone || this.karaoke?.performing) return;
     const safe = this.readingSeat?.standingPoint ?? (this.zone.id === "town" ? this.rides.water?.safeSave() : undefined);
-    const p = safe ?? this.player.root.position;
+    const p = safe ?? this.benchReturn ?? this.player.root.position;
     useStore.getState().updateProgress((pr) => {
       pr.place = this.cenoteTour?.savedPlace()
         ?? { zone: this.zone.id, x: +p.x.toFixed(2), z: +p.z.toFixed(2), rot: +(safe?.rot ?? this.heading).toFixed(2) };
@@ -4655,6 +4837,8 @@ export class Game implements GameApi {
     this.rides?.disposeWater();
     this.rides?.disposeCrashes();
     this.carVisuals?.dispose();
+    this.noticeboard?.setNearby(false);
+    this.town?.noticeboard?.dispose();
     this.town?.parkedCars.fleet.dispose();
     this.rides?.disposeParkingKeys();
     useStore.getState().setHud({ coach: null });
