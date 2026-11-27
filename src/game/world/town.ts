@@ -1670,21 +1670,25 @@ function displayGlassMaterial() {
 /** The café's unlettered A-frame. The slate and chalk shapes bake with the street geometry. */
 function cafeChalkboard(M: Merger, x: number, z: number, rotY: number) {
   const place = (geo: THREE.BufferGeometry) => geo.translate(0, 0.55, 0).rotateX(0.2).rotateY(rotY).translate(x, 0, z);
-  M.add("board", mat("#8a5d3f"), place(boxGeo(0.8, 1, 0.1, 0, 0, 0)));
-  M.addVisual("cafe-chalk-slate", mat("#293d36"), place(new THREE.PlaneGeometry(0.70, 0.87).translate(0, 0, 0.051)));
+  const slateWidth = 0.70;
+  M.add("board", mat("#65432f"), place(boxGeo(0.8, 1, 0.1, 0, 0, 0)));
+  M.addVisual("cafe-chalk-slate", mat("#233440"), place(new THREE.PlaneGeometry(slateWidth, 0.87).translate(0, 0, 0.051)));
 
-  const cup = new THREE.Shape().moveTo(-0.18, 0.04).lineTo(0.12, 0.04)
-    .quadraticCurveTo(0.11, -0.17, -0.03, -0.17).quadraticCurveTo(-0.17, -0.17, -0.18, 0.04);
-  const handle = new THREE.Shape().moveTo(0.12, 0.025).quadraticCurveTo(0.31, 0.045, 0.22, -0.088)
-    .quadraticCurveTo(0.18, -0.125, 0.099, -0.114).lineTo(0.108, -0.092)
-    .quadraticCurveTo(0.17, -0.097, 0.195, -0.067).quadraticCurveTo(0.242, 0.018, 0.117, 0.002).closePath();
-  const saucer = new THREE.Shape().moveTo(-0.23, -0.20).quadraticCurveTo(-0.04, -0.235, 0.22, -0.20)
-    .quadraticCurveTo(-0.04, -0.28, -0.23, -0.20);
-  const steam = [-0.08, 0.037].map((u) => new THREE.Shape().moveTo(u, 0.105)
-    .bezierCurveTo(u + 0.085, 0.185, u - 0.075, 0.207, u + 0.014, 0.30)
-    .bezierCurveTo(u - 0.035, 0.196, u + 0.117, 0.175, u, 0.105));
-  const chalk = new THREE.ShapeGeometry([cup, handle, saucer, ...steam], 5).translate(0, 0, 0.052);
-  M.addVisual("cafe-chalk-cup", mat("#efe0bd"), place(chalk));
+  const cup = new THREE.Shape().moveTo(0, -26).lineTo(40, -26)
+    .quadraticCurveTo(38, -55, 20, -55).quadraticCurveTo(2, -55, 0, -26).closePath();
+  cup.holes.push(new THREE.Path().moveTo(4, -30).lineTo(36, -30)
+    .quadraticCurveTo(34, -51, 20, -51).quadraticCurveTo(6, -51, 4, -30).closePath());
+  const handle = new THREE.Shape().moveTo(39, -28).bezierCurveTo(63, -21, 62, -49, 34, -46)
+    .lineTo(36, -42).bezierCurveTo(55, -44, 57, -27, 39, -32).closePath();
+  const steam = new THREE.Shape().moveTo(18, -17).bezierCurveTo(29, -9, 10, -8, 23, 0)
+    .quadraticCurveTo(26, 1, 26, -3).bezierCurveTo(15, -9, 34, -10, 20, -21)
+    .quadraticCurveTo(16, -22, 18, -17).closePath();
+  const chalk = new THREE.ShapeGeometry([cup, handle, steam], 5);
+  chalk.computeBoundingBox();
+  const { min, max } = chalk.boundingBox!;
+  const scale = slateWidth / (2 * (max.x - min.x));
+  chalk.translate(-(min.x + max.x) / 2, -(min.y + max.y) / 2, 0).scale(scale, scale, 1).translate(0, 0, 0.052);
+  M.addVisual("cafe-chalk-cup", mat("#edc66f"), place(chalk));
 }
 
 function shopWindow(b: BuildingDef, M: Merger, col: Colliders, fx: number, fz: number, hd: number, o: number, ww: number, wh: number, y0: number, trimMat: THREE.Material, frameMat: THREE.Material, k: number) {

@@ -358,152 +358,192 @@ function lamp(c: Ctx, x: number, z: number, y = 3.6) {
 function rug(c: Ctx, x: number, z: number, w: number, d: number, color: string) {
   c.M.add("rug-" + color, mat(color), boxGeo(w, 0.02, d, x, 0.012, z), false, true);
 }
-function chalkFace(x: CanvasRenderingContext2D, height: number, background: string, dryWipes = false) {
+const CHALK_LEFT = 56, CHALK_RIGHT = 968, CHALK_FIRST_ROW = 158, CHALK_FRAME = 14;
+const CHALK_INK = "#fff3dc", WALNUT_RAIL = "#65432f", WALNUT_HIGHLIGHT = "#956b4b";
+
+function chalkFace(x: CanvasRenderingContext2D, height: number, background: string, railTop = height - CHALK_FRAME, railHeight = CHALK_FRAME) {
   x.save();
   roundRect(x, 0, 0, 1024, height, 28);
   x.clip();
   const wood = x.createLinearGradient(0, 0, 1024, height);
-  wood.addColorStop(0, "#a7764d");
-  wood.addColorStop(0.55, "#795238");
-  wood.addColorStop(1, "#5e402e");
+  wood.addColorStop(0, "#8b6145");
+  wood.addColorStop(0.55, WALNUT_RAIL);
+  wood.addColorStop(1, "#493024");
   x.fillStyle = wood; x.fillRect(0, 0, 1024, height);
-  x.strokeStyle = "#c7986a"; x.lineWidth = 2; x.strokeRect(7, 7, 1010, height - 14);
-  x.fillStyle = background; x.fillRect(19, 19, 986, height - 38);
-  x.strokeStyle = "#2b241e"; x.lineWidth = 3; x.strokeRect(19, 19, 986, height - 38);
+  x.save();
+  roundRect(x, CHALK_FRAME, CHALK_FRAME, 1024 - 2 * CHALK_FRAME, height - 2 * CHALK_FRAME, 14);
+  x.clip();
+  x.fillStyle = background; x.fillRect(CHALK_FRAME, CHALK_FRAME, 1024 - 2 * CHALK_FRAME, height - 2 * CHALK_FRAME);
 
-  const dust = x.createRadialGradient(320, height * 0.25, 20, 400, height * 0.42, 650);
-  dust.addColorStop(0, "rgba(235, 225, 192, .065)");
+  const dust = x.createRadialGradient(400, height * 0.42, 20, 400, height * 0.42, 650);
+  dust.addColorStop(0, "rgba(235, 225, 192, .05)");
   dust.addColorStop(1, "rgba(235, 225, 192, 0)");
-  x.fillStyle = dust; x.fillRect(22, 22, 980, height - 44);
-  if (dryWipes) {
-    for (const [left, top] of [[27, height * 0.31], [940, height * 0.53]]) {
-      const bottom = top + height * 0.25;
-      const wipe = x.createLinearGradient(left + 10, top, left + 57, bottom);
-      wipe.addColorStop(0, "rgba(235, 225, 192, 0)");
-      wipe.addColorStop(0.46, "rgba(235, 225, 192, .075)");
-      wipe.addColorStop(1, "rgba(235, 225, 192, 0)");
-      x.fillStyle = wipe;
-      x.beginPath();
-      x.moveTo(left + 12, top);
-      x.bezierCurveTo(left + 2, top + 38, left + 12, bottom - 26, left + 6, bottom);
-      x.quadraticCurveTo(left + 46, bottom + 14, left + 57, bottom - 11);
-      x.bezierCurveTo(left + 46, bottom - 48, left + 63, top + 29, left + 47, top + 6);
-      x.closePath();
-      x.fill();
-    }
+  x.fillStyle = dust; x.fillRect(CHALK_FRAME, CHALK_FRAME, 1024 - 2 * CHALK_FRAME, height - 2 * CHALK_FRAME);
+  for (const [left, top] of [[27, height * 0.31], [940, height * 0.53]]) {
+    const bottom = top + height * 0.25;
+    const wipe = x.createLinearGradient(left + 10, top, left + 57, bottom);
+    wipe.addColorStop(0, "rgba(235, 225, 192, 0)");
+    wipe.addColorStop(0.46, "rgba(235, 225, 192, .04)");
+    wipe.addColorStop(1, "rgba(235, 225, 192, 0)");
+    x.fillStyle = wipe;
+    x.beginPath();
+    x.moveTo(left + 12, top);
+    x.bezierCurveTo(left + 2, top + 38, left + 12, bottom - 26, left + 6, bottom);
+    x.quadraticCurveTo(left + 46, bottom + 14, left + 57, bottom - 11);
+    x.bezierCurveTo(left + 46, bottom - 48, left + 63, top + 29, left + 47, top + 6);
+    x.closePath();
+    x.fill();
   }
   const grain = rand(173);
-  x.fillStyle = "#eee1c5";
-  for (let i = 0; i < 700; i++) {
-    x.globalAlpha = 0.025 + grain() * 0.07;
-    x.fillRect(25 + grain() * 973, 25 + grain() * (height - 50), 1 + grain() * 2, 1);
+  x.fillStyle = CHALK_INK;
+  for (let i = 0; i < 420; i++) {
+    x.globalAlpha = 0.03 + grain() * 0.06;
+    x.fillRect(18 + grain() * 986, 18 + grain() * (height - 36), 1 + grain(), 1);
   }
+  x.globalAlpha = 1;
+  roundRect(x, CHALK_FRAME, CHALK_FRAME, 1024 - 2 * CHALK_FRAME, height - 2 * CHALK_FRAME, 14);
+  x.strokeStyle = "rgba(11, 9, 8, .5)"; x.lineWidth = 4; x.stroke();
+  x.restore();
+  x.fillStyle = WALNUT_RAIL;
+  x.fillRect(0, railTop, 1024, railHeight);
+  x.fillStyle = WALNUT_HIGHLIGHT;
+  x.fillRect(CHALK_FRAME, railTop, 1024 - 2 * CHALK_FRAME, 8);
   x.restore();
 }
 
-type CafeBoard = "drinks" | "food";
-
-function chalkHeading(x: CanvasRenderingContext2D, title: string, y: number, color: string, cafe?: CafeBoard) {
-  x.fillStyle = color; x.textAlign = "center";
-  x.font = 'italic 600 66px "EB Garamond", Georgia, serif';
-  x.fillText(title, 512, y, 748);
+function chalkHeading(x: CanvasRenderingContext2D, title: string, color: string, cafe = false) {
+  const y = 90, sketchLeft = CHALK_RIGHT - 56;
   x.save();
-  x.strokeStyle = color; x.lineCap = "round"; x.lineJoin = "round"; x.lineWidth = 3;
-  x.beginPath();
-  if (cafe) {
-    const half = cafe === "drinks" ? 112 : 78;
-    x.moveTo(512 - half, y + 17);
-    x.quadraticCurveTo(499, y + 8, 512 + half, y + 14);
-    x.quadraticCurveTo(516, y + 15, 512 - half, y + 17);
-    x.fill();
-  } else {
-    x.moveTo(330, y + 15); x.quadraticCurveTo(420, y + 11, 500, y + 16);
-    x.moveTo(524, y + 16); x.quadraticCurveTo(604, y + 11, 694, y + 15);
-    x.moveTo(507, y + 15); x.lineTo(512, y + 10); x.lineTo(517, y + 15); x.lineTo(512, y + 20); x.closePath();
-    x.stroke();
+  x.fillStyle = x.strokeStyle = color;
+  x.textAlign = "left";
+  x.letterSpacing = "0.5px";
+  let size = 76;
+  const measure = () => {
+    x.font = `italic 600 ${size}px "EB Garamond", Georgia, serif`;
+    return x.measureText(title);
+  };
+  let bounds = measure();
+  const titleWidth = () => Math.max(bounds.width, bounds.actualBoundingBoxRight ?? 0);
+  const titleLimit = Math.min(900, sketchLeft - CHALK_LEFT - 14);
+  while (titleWidth() + 1 > titleLimit && size > 1) {
+    size--;
+    bounds = measure();
   }
 
-  x.translate(103, y - 18);
+  // Mask the flecks from the stroke pass only, then fill the glyphs intact.
+  x.save();
+  const flecks = rand(91);
+  const top = y - (bounds.actualBoundingBoxAscent ?? size);
+  const bottom = y + (bounds.actualBoundingBoxDescent ?? 0);
   x.beginPath();
-  if (cafe === "drinks") {
-    x.moveTo(-19, 0); x.lineTo(13, 0); x.quadraticCurveTo(13, 21, -3, 21); x.quadraticCurveTo(-19, 21, -19, 0);
-    x.moveTo(13, 3); x.bezierCurveTo(27, 0, 27, 15, 11, 15);
-    x.moveTo(-22, 26); x.quadraticCurveTo(-2, 30, 19, 26);
-    x.moveTo(-7, -7); x.bezierCurveTo(1, -13, -13, -15, -4, -24);
-    x.moveTo(4, -7); x.bezierCurveTo(12, -13, -2, -15, 7, -24);
-  } else if (cafe === "food") {
-    x.moveTo(-28, 17);
-    x.bezierCurveTo(-27, -2, -15, -19, 0, -19);
-    x.bezierCurveTo(15, -19, 27, -2, 28, 17);
-    x.quadraticCurveTo(24, 20, 17, 11);
-    x.bezierCurveTo(8, -1, -8, -1, -17, 11);
-    x.quadraticCurveTo(-24, 20, -28, 17);
+  x.rect(0, 0, 1024, CHALK_FIRST_ROW);
+  for (let i = 0; i < titleWidth(); i += 12) {
+    x.rect(Math.floor(CHALK_LEFT + i + 9 * flecks()), Math.floor(top + (bottom - top) * flecks()), 1, 1);
+  }
+  x.clip("evenodd");
+  x.lineWidth = 1.5; x.lineJoin = "round";
+  x.strokeText(title, CHALK_LEFT, y);
+  x.restore();
+  x.fillText(title, CHALK_LEFT, y);
+  x.restore();
+
+  x.save();
+  x.strokeStyle = color; x.lineCap = "round"; x.lineJoin = "round"; x.lineWidth = 4;
+  x.translate(sketchLeft, 38);
+  x.beginPath();
+  if (cafe) {
+    x.moveTo(2, 28); x.lineTo(38, 28);
+    x.quadraticCurveTo(36, 53, 20, 53); x.quadraticCurveTo(4, 53, 2, 28);
     x.closePath();
-    x.moveTo(-16, -10); x.quadraticCurveTo(-11, -7, -10, -1);
-    x.moveTo(-1, -16); x.quadraticCurveTo(-3, -12, -1, -6);
-    x.moveTo(15, -10); x.quadraticCurveTo(11, -7, 10, -1);
+    x.moveTo(38, 30); x.bezierCurveTo(60, 23, 60, 47, 34, 44);
+    x.moveTo(19, 19); x.bezierCurveTo(31, 10, 12, 8, 24, 2);
   } else {
-    x.moveTo(-16, 20); x.quadraticCurveTo(4, 6, 16, -20);
-    x.moveTo(4, 2); x.quadraticCurveTo(-14, 2, -13, -12); x.quadraticCurveTo(1, -12, 4, 2);
-    x.moveTo(10, -7); x.quadraticCurveTo(9, -21, 24, -23); x.quadraticCurveTo(24, -11, 10, -7);
-    x.moveTo(-4, 11); x.quadraticCurveTo(6, 0, 20, 7); x.quadraticCurveTo(9, 16, -4, 11);
-    x.moveTo(817, -11); x.lineTo(817, 9); x.moveTo(807, -1); x.lineTo(827, -1);
+    x.moveTo(2, 53); x.quadraticCurveTo(26, 36, 38, 12);
+    x.moveTo(25, 33); x.quadraticCurveTo(4, 32, 5, 15); x.quadraticCurveTo(22, 16, 25, 33);
+    x.moveTo(34, 19); x.quadraticCurveTo(33, 3, 53, 2); x.quadraticCurveTo(52, 16, 34, 19);
+    x.moveTo(15, 42); x.quadraticCurveTo(29, 28, 48, 36); x.quadraticCurveTo(33, 48, 15, 42);
   }
   x.stroke();
   x.restore();
 }
 
-function chalkMenuRow(x: CanvasRenderingContext2D, line: string, y: number, left: number, right: number, ink: string, priceInk = ink, leaderOpacity = 0.56) {
+function chalkMenuRow(x: CanvasRenderingContext2D, line: string, y: number, size: number, priceInk = CHALK_INK) {
   const [name, price] = line.split("|");
-  x.fillStyle = ink;
-  if (!price) {
-    x.textAlign = "right"; x.fillText(name.trim(), right, y);
-    return;
+  x.font = `800 ${size}px Nunito, Arial`;
+  const priceStart = CHALK_RIGHT - x.measureText(price).width;
+  x.font = `700 ${size}px Nunito, Arial`;
+  x.textAlign = "left"; x.fillStyle = CHALK_INK;
+  const nameLimit = priceStart - CHALK_LEFT - 28;
+  const nameWidth = Math.min(x.measureText(name).width, nameLimit);
+  const firstDot = CHALK_LEFT + nameWidth + 15, lastDot = priceStart - 15;
+  if (lastDot - firstDot >= 3 * 13) {
+    x.save();
+    x.globalAlpha = 0.22;
+    x.beginPath();
+    for (let dot = firstDot; dot <= lastDot; dot += 13) {
+      x.moveTo(dot + 1, y - 6);
+      x.arc(dot, y - 6, 1, 0, 2 * Math.PI);
+    }
+    x.fill();
+    x.restore();
   }
-  const priceStart = right - x.measureText(price).width;
-  const nameLimit = priceStart - left - 40;
-  const leaderStart = left + Math.min(x.measureText(name).width, nameLimit) + 12;
-  x.save();
-  x.strokeStyle = ink; x.globalAlpha = leaderOpacity; x.lineWidth = 3; x.lineCap = "round";
-  x.setLineDash([1, 10]);
-  x.beginPath(); x.moveTo(leaderStart, y - 6); x.lineTo(priceStart - 12, y - 6); x.stroke();
-  x.restore();
-  x.textAlign = "left"; x.fillText(name, left, y, nameLimit);
-  x.textAlign = "right"; x.fillStyle = priceInk; x.fillText(price, right, y);
+  x.fillText(name, CHALK_LEFT, y, nameLimit);
+  x.font = `800 ${size}px Nunito, Arial`;
+  x.textAlign = "right"; x.fillStyle = priceInk; x.fillText(price, CHALK_RIGHT, y);
 }
 
-function menuBoard(lines: string[], title: string, colors = { bg: "#293a34", fg: "#f7f3e8", accent: "#ffd166" }) {
+function chalkLettering(texture: THREE.CanvasTexture, title: string, lines: string[], draw: (x: CanvasRenderingContext2D) => void) {
+  const paint = () => {
+    draw(texture.image.getContext("2d")!);
+    texture.needsUpdate = true;
+  };
+  const fonts = document.fonts;
+  if (!fonts) {
+    paint();
+    return;
+  }
+  const menuText = lines.join(" ");
+  void Promise.all([
+    fonts.load('italic 600 76px "EB Garamond"', title),
+    fonts.load("700 50px Nunito", menuText),
+    fonts.load("800 50px Nunito", menuText),
+  ].map((loading) => loading.catch(() => []))).then(() => fonts.ready).then(paint);
+}
+
+function menuBoard(lines: string[], title: string, colors = { bg: "#293a34", accent: "#ffd166" }) {
   const rows = lines.length;
   const H = Math.max(640, 150 + rows * 50);
   const cv = document.createElement("canvas"); cv.width = 1024; cv.height = H;
-  const x = cv.getContext("2d")!;
-  chalkFace(x, H, colors.bg);
-  chalkHeading(x, title, 84, colors.accent);
-  x.font = "700 38px Nunito, Arial";
-  lines.forEach((line, i) => chalkMenuRow(x, line, 150 + i * 50, 96, 928, colors.fg, colors.accent));
+  chalkFace(cv.getContext("2d")!, H, colors.bg);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
   (t as any).aspect = 1024 / H;
+  chalkLettering(t, title, lines, (x) => {
+    chalkHeading(x, title, colors.accent);
+    const step = (H - CHALK_FRAME - 28 - CHALK_FIRST_ROW) / Math.max(1, rows - 1);
+    const size = Math.min(50, 0.8 * step);
+    lines.forEach((line, i) => chalkMenuRow(x, line, CHALK_FIRST_ROW + i * step, size, colors.accent));
+  });
   return t;
 }
+
+type CafeBoard = "drinks" | "food";
 
 function cafeMenu(c: Ctx, kind: CafeBoard, title: string, lines: string[], cx: number, w: number, h: number, bottomLift = 0) {
   const H = Math.max(640, 150 + lines.length * 50);
   const paintedHeight = H * (1 - bottomLift / h);
-  const texture = canvasTex(1024, H, (x) => {
-    chalkFace(x, paintedHeight, "#293d36", true);
-    roundRect(x, 0, 0, 1024, paintedHeight, 28);
-    x.save(); x.clip();
-    const railTop = H * (1 - (0.20 + bottomLift) / h), railHeight = H * 0.12 / h;
-    x.fillStyle = "#875c3d"; x.fillRect(0, railTop, 1024, railHeight);
-    x.fillStyle = "#b4855d"; x.fillRect(0, railTop, 1024, 3);
-    x.restore();
-
-    chalkHeading(x, title, 0.115 * H, "#edc66f", kind);
-    const firstRow = 0.195 * H;
-    const step = kind === "food" ? (0.79 * H - firstRow) / (lines.length - 1) : Math.min(54, 0.58 * H / (lines.length - 1));
-    x.font = `700 ${Math.min(38, Math.floor(step * 0.83))}px Nunito, Arial`;
-    const ink = "#e2d5b8";
-    lines.forEach((line, i) => chalkMenuRow(x, line, firstRow + i * step, 96, 928, ink, ink, 0.3));
+  const railTop = H * (1 - (0.20 + bottomLift) / h), railHeight = H * 0.12 / h;
+  const texture = canvasTex(1024, H, (x) => chalkFace(x, paintedHeight, "#233440", railTop, railHeight));
+  chalkLettering(texture, title, lines, (x) => {
+    chalkHeading(x, title, "#edc66f", true);
+    const rows = kind === "drinks" ? lines.slice(1) : lines;
+    const step = (railTop - 28 - CHALK_FIRST_ROW) / Math.max(1, rows.length - 1);
+    const size = Math.min(50, 0.8 * step);
+    if (kind === "drinks") {
+      x.font = "700 22px Nunito, Arial";
+      x.textAlign = "right"; x.fillStyle = CHALK_INK;
+      x.fillText(lines[0].split("|")[0], CHALK_RIGHT, 118);
+    }
+    rows.forEach((line, i) => chalkMenuRow(x, line, CHALK_FIRST_ROW + i * step, size));
   });
   const board = wallPanel(c, texture, cx, 2.75, -c.d / 2 + 0.2, w, h);
   const position = board.geometry.getAttribute("position"), uv = board.geometry.getAttribute("uv");
