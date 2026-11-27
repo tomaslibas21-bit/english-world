@@ -55,7 +55,8 @@ export function SceneStory({ lines, onPlayer }: { lines: StoryLine[]; onPlayer?:
     box.current?.querySelector<HTMLElement>(`[data-line="${current}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [current]);
   const MODES = useMemo(modes, []);
-  const audible = useMemo(() => MODES.filter((m) => storyAudible(audio, lines, m.mode, gender)).map((m) => m.mode), [lines, gender, audio.getState()]);
+  // a few manifest lookups: cheap enough to redo on every render (the manifest can arrive after the card)
+  const audible = MODES.filter((m) => storyAudible(audio, lines, m.mode, gender)).map((m) => m.mode);
   const choose = (m: StoryMode) => {
     setMode(m);
     try { localStorage.setItem(MODE_KEY, m); } catch { /* private mode */ }

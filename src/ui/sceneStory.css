@@ -1,12 +1,15 @@
 /* The scene card's story (src/ui/SceneStory.tsx): interlinear sentences, the one being read lit, and the listening row. */
 .scene-story { display: flex; flex-direction: column; gap: 8px; margin: 2px 0 10px; min-width: 0; }
 .scene-story-lines {
+  /* the conversation panel's height less its head, the card's head and „Pradėti“ */
+  --story-avail: calc(var(--convo-height, 100dvh) - 200px);
   display: flex; flex-direction: column; gap: 6px; min-width: 0;
-  max-block-size: clamp(88px, calc(100dvh - var(--intro-reserve, 260px) - 52px), 22em);
+  max-block-size: max(120px, var(--story-avail));
   overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 8px;
 }
+.scene-story:has(.scene-story-play) .scene-story-lines { max-block-size: max(120px, calc(var(--story-avail) - 52px)); }
 .scene-story-line { border-radius: 10px; padding: 3px 6px; margin: 0 -6px; transition: background-color .2s ease; min-width: 0; }
-.scene-story-line.on { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.scene-story-line.on { background: color-mix(in srgb, var(--accent) 24%, transparent); }
 .scene-story-line .il { margin: 0; }
 .scene-story-play { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .scene-story-toggle { display: inline-flex; align-items: center; gap: 6px; }
