@@ -75,7 +75,7 @@ import { BilliardsMode, BILLIARDS_PLACE } from "./billiards/mode";
 import { makeCue, TABLE_NAME, TABLE_PROMPT, type TableView } from "./billiards/table";
 import { STATION_PHONE } from "./world/stationPhone";
 import { richMiniGame } from "./kit/miniGameFeel";
-import { BARISTA_PROMPT, createBaristaMode } from "./barista/mode";
+import { BARISTA_PROMPT, createBaristaMode, type ServingDrag } from "./barista/mode";
 import { BARISTA_CONVERSATION } from "../content/barista";
 import { GOFISH_CONVERSATION } from "../content/gofish";
 import { createGoFishMode } from "./gofish/mode";
@@ -2475,6 +2475,7 @@ export class Game implements GameApi {
   }
 
   interact(repeat = false) {
+    if (this.barista?.offering) return;
     if (this.transitioning || this.caveTravel?.pending || useStore.getState().hud.glyph) return;
 
     if (this.rides.water?.suppressInput || this.rides.water?.owns(this.rides.riding)) {
@@ -3132,6 +3133,11 @@ export class Game implements GameApi {
       },
     };
   }
+  baristaDrag(phase: ServingDrag, dx: number, dy: number) {
+    if (this.modes.owns("barista") && !this.transitioning && !useStore.getState().hud.panel) {
+      this.barista?.dragServing(phase, dx, dy);
+    }
+  }
   debugBarista() {
     if (!import.meta.env.DEV) return undefined;
     return {
@@ -3142,6 +3148,7 @@ export class Game implements GameApi {
         return this.modes.start("barista", "debug");
       },
       state: () => this.barista?.state() ?? null,
+      offerLine: () => this.barista?.offerLine() ?? null,
     };
   }
   debugGoFish() {
@@ -3777,7 +3784,7 @@ export class Game implements GameApi {
       } else if (this.barista && mode === this.barista) {
         const bottom = document.querySelector(".barista-bottom, .barista-result .mode-score-card")?.getBoundingClientRect().top;
         this.barista.frameView(w, h, bottom ?? h, document.querySelector<HTMLElement>(".barista-cue"),
-          document.querySelector<HTMLElement>(".barista-landing"));
+          document.querySelector<HTMLElement>(".barista-landing"), document.querySelector<HTMLElement>(".barista-drag"));
       } else if (this.gofish && mode === this.gofish) {
         const top = document.querySelector(".gofish-top")?.getBoundingClientRect().bottom;
         const tags = document.querySelector(".gofish-opponents")?.getBoundingClientRect();
@@ -4669,6 +4676,11 @@ export class Game implements GameApi {
     const p = this.player.root.position;
     const boardDistance = Math.hypot(p.x - BOARD.x, p.z - BOARD.readZ);
     this.noticeboard?.setNearby(this.zone.id === "town" && !this.flight && !this.modes.active && boardDistance < 16);
+    if (this.barista?.offering) {
+      this.nearest = null;
+      if (st.hud.prompt) st.setHud({ prompt: null });
+      return;
+    }
     // nearest interactable
     let best: Game["nearest"] = null;
     let bd = Infinity;

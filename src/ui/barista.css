@@ -16,6 +16,36 @@
   align-items: flex-start;
   gap: 8px;
 }
+.barista-drag {
+  position: absolute;
+  width: 68px;
+  height: 62px;
+  visibility: hidden;
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  touch-action: none;
+  pointer-events: auto;
+  z-index: 1;
+}
+.barista-drag:active { cursor: grabbing; }
+.barista-drag i {
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--serve-angle, 0rad));
+  pointer-events: none;
+}
+.barista-drag i::after {
+  content: "";
+  position: absolute;
+  inset: 50% 1px auto auto;
+  width: 9px;
+  height: 9px;
+  border-top: 3px solid #fffaf0;
+  border-right: 3px solid #fffaf0;
+  filter: drop-shadow(0 1px 2px #182e25);
+  transform: translateY(-50%) rotate(45deg);
+}
+.barista-bottom, .barista-cue { z-index: 2; }
 .barista-counter { padding: 9px 13px; font-size: 15px; }
 .barista-counter b { margin-left: 3px; }
 .barista-counter .kit-feedback { margin-left: 6px; }
@@ -45,6 +75,7 @@
   justify-items: center;
   gap: 6px;
 }
+.barista-overlay[data-pad-scope="barista-offer"] { z-index: 12; }
 .barista-offer {
   position: absolute;
   z-index: 5;

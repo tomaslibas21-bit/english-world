@@ -1,12 +1,12 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Box3, Color, FrontSide, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, Raycaster, Vector3, type Object3D, type Vector3Tuple } from "three";
+import { Box3, Color, FrontSide, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, PerspectiveCamera, Raycaster, Vector3, type Object3D, type Vector3Tuple } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { BARISTA_ORDERS } from "../src/content/barista";
 import { cafe } from "../src/content/situations/s72-cafe";
-import { counterShot } from "../src/game/barista/framing";
+import { COUNTER_SEAT, counterDetails, counterShot, fitCounterView } from "../src/game/barista/framing";
 import { baristaPieceLine } from "../src/game/barista/menu";
-import { BaristaServing, CounterProps, disposeBaristaProps, makeServing } from "../src/game/barista/props";
+import { BaristaServing, CUP_AT, CUP_SERVED, CounterProps, disposeBaristaProps, makeServing } from "../src/game/barista/props";
 import { resetBaristaUi, useBarista } from "../src/game/barista/store";
 import { getInterior } from "../src/game/world/interiors";
 import { talkRoomAnchors } from "../src/game/world/talkNatural";
@@ -313,10 +313,12 @@ it("packs the existing pastry before handover and disposes only that serving", (
   first.pack(false);
   const lid = first.getObjectByName("barista-box-lid")!.parent!;
   const open = lid.rotation.x;
-  first.update(0.15);
+  first.update(0.12);
   expect(lid.rotation.x).toBeCloseTo(open);
+  expect(first.getObjectByName("barista-served-pastry")).toBe(pastry);
+  first.update(0.03);
   expect(pastry!.position.y).toBe(0);
-  first.update(0.10);
+  first.update(0.12);
   expect(lid.rotation.x).toBe(0);
   const next = makeServing({ ...latte, extras: ["croissant"] });
   const old = first.getObjectByName("barista-cup-fill") as Mesh;
@@ -330,3 +332,44 @@ it("packs the existing pastry before handover and disposes only that serving", (
   expect(fresh.visible).toBe(true);
   disposeBaristaProps(next);
 });
+
+it.each([[390, 664, 62, 388], [844, 390, 38, 237]])(
+  "keeps the guest and a 30-pixel rim in the %i × %i reveal and handoff",
+  (width, height, fov, freeBottom) => {
+    const viewer = new PerspectiveCamera(fov, width / height);
+    const shot = counterShot(new Vector3(-1.2, 0, -4.2), 1.7);
+    viewer.position.copy(shot.pos);
+    viewer.lookAt(shot.look);
+    const pixels = (at: Vector3) => {
+      const point = at.project(viewer);
+      return { x: (1 + point.x) * width / 2, y: (1 - point.y) * height / 2 };
+    };
+    for (const pastry of [true, false]) {
+      const serving = makeServing(pastry
+        ? { drink: "americano", size: "large", milk: "none", dine: "togo", extras: ["croissant"] }
+        : { ...latte, size: "small", milk: "oat", extras: ["iced"] });
+      fitCounterView(viewer, width, height, freeBottom, counterDetails(1.80, 1.7, true, pastry), 0.75);
+      const face = pixels(COUNTER_SEAT.clone().setY(1.80 * 0.91));
+      expect(face.y).toBeGreaterThan(54);
+      expect(face.y).toBeLessThan(freeBottom);
+      for (const slide of [0, 0.38, 0.65, 1]) {
+        serving.position.lerpVectors(CUP_AT, CUP_SERVED, slide);
+        serving.updateMatrixWorld(true);
+        const cup = serving.getObjectByName("barista-drink")!;
+        const y = pastry ? 0.31 : 0.346;
+        const a = pixels(cup.localToWorld(new Vector3(-0.145, y, 0)));
+        const b = pixels(cup.localToWorld(new Vector3(0.145, y, 0)));
+        expect(Math.abs(b.x - a.x), `rim at ${slide} with food ${pastry}`).toBeGreaterThanOrEqual(30);
+        expect(Math.min(a.x, b.x)).toBeGreaterThan(0);
+        expect(Math.max(a.x, b.x)).toBeLessThan(width);
+        expect(Math.max(a.y, b.y)).toBeLessThan(freeBottom - 8);
+        if (pastry) {
+          const food = pixels(new Vector3(-0.37, 0.07, 0).add(serving.position));
+          expect(food.x).toBeGreaterThan(0);
+          expect(food.x).toBeLessThan(width);
+          expect(food.y).toBeLessThan(freeBottom);
+        }
+      }
+      disposeBaristaProps(serving);
+    }
+  });

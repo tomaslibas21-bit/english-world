@@ -1,3 +1,4 @@
+import { useRef, type PointerEvent } from "react";
 import { GameExit } from "./kit/GameExit";
 import { BARISTA_CONVERSATION, BARISTA_ORDERS, BARISTA_UI as words, priceText, type Row } from "../content/barista";
 import { speechSupported } from "../convo/speech";
@@ -22,16 +23,18 @@ export function BaristaOffer() {
   const line = useBarista((s) => s.line);
   if (!offered) return null;
   return (
-    <section className="barista-offer barista-panel" data-pad-scope="barista-offer">
-      <header className="game-exit-header">
+    <div className="barista-overlay" data-pad-scope="barista-offer">
+      <header className="barista-header">
+        <GameExit label={words.done} onClick={() => game?.modeExit()} />
+      </header>
+      <section className="barista-offer barista-panel">
         {line && <div className="phrase-save-row" data-line={line.key}>
           <GlossLine sentence={line.sentence} gloss source={source} />
           <PhraseSave sentence={line.sentence} {...source} iconOnly />
         </div>}
-        <GameExit label={words.done} onClick={() => game?.modeExit()} />
-      </header>
-      <button type="button" className="btn" disabled={!line} onClick={() => act("start")}>{words.start}</button>
-    </section>
+        <button type="button" className="btn" disabled={!line} onClick={() => act("start")}>{words.start}</button>
+      </section>
+    </div>
   );
 }
 
@@ -42,7 +45,7 @@ function OrderTray({ touch }: { touch: boolean }) {
   const locked = step === "correction" || (step === "order" && !hiddenOrder.length);
 
   return (
-    <div className="barista-tray barista-panel" data-shortcuts={!touch}>
+    <div className="barista-tray barista-panel" data-shortcuts={!touch} data-page={page}>
       <div className="barista-ingredients" data-with-milk={trayRows(built).includes("milk")}>
         {trayRows(built).map((kind: Row) => {
           const selected = kind === row;
@@ -89,6 +92,28 @@ function OrderTray({ touch }: { touch: boolean }) {
   );
 }
 
+function ServingDragHandle() {
+  const pointer = useRef<{ id: number; x: number; y: number } | null>(null);
+  const send = (e: PointerEvent<HTMLDivElement>, phase: "move" | "release" | "cancel") => {
+    const start = pointer.current;
+    if (!start || start.id !== e.pointerId) return;
+    if (phase !== "move") pointer.current = null;
+    game?.baristaDrag?.(phase, e.clientX - start.x, e.clientY - start.y);
+  };
+  return <div className="barista-drag" aria-hidden
+    onPointerDown={(e) => {
+      if (e.button !== 0 || !e.isPrimary || pointer.current) return;
+      e.preventDefault();
+      pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }}
+    onPointerMove={(e) => send(e, "move")}
+    onPointerUp={(e) => send(e, "release")}
+    onPointerCancel={(e) => send(e, "cancel")}
+    onLostPointerCapture={(e) => send(e, "cancel")}
+  ><i /></div>;
+}
+
 export function BaristaOverlay({ touch }: { touch: boolean }) {
   const { line, hiddenOrder, revealed, choices, mic, micOn, customer, tray, step, ready, repair, handed, price, result, review } = useBarista();
   if (result) return <div className="barista-result"><ScoreCard title={words.title}
@@ -107,6 +132,7 @@ export function BaristaOverlay({ touch }: { touch: boolean }) {
   const concealed = hiddenOrder.length > 0 && !repair && step !== "correction";
   return (
     <div className="barista-overlay" data-pad-scope="barista" data-pad-phase={step} lang="lt">
+      {step === "build" && ready && <ServingDragHandle />}
       <header className="barista-header">
         {customer > 0 && <div className="barista-counter barista-panel">{words.customer} <b>{customer} {words.of} {total}</b>
           {repair && <FeedbackBadge correct={false} label={words.retry} />}

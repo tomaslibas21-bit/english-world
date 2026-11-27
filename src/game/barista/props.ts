@@ -163,7 +163,7 @@ export class CounterProps {
     const displayCase = new THREE.Group();
     displayCase.position.set(0.30, TOP, -2.96);
     this.root.add(displayCase);
-    const tray = pastryTray(1.57, 0.57, "#c68e55", "#774332");
+    const tray = pastryTray(1.57, 0.57, "#714033", "#452b27");
     const glaze: CafePart[] = [];
     const foods = ["croissant", "blueberry_muffin", "donut", "cinnamon_roll", "cookie"];
     foods.forEach((id, i) => {
@@ -336,13 +336,16 @@ export class BaristaServing extends THREE.Group {
       this.drinkId = built.drink;
       this.pourTime = 0;
     }
-    this.cup.scale.setScalar(built.size === "large" ? 1.23 : built.size === "small" ? 0.76 : 1);
+    const size = built.size === "large" ? 1.23 : built.size === "small" ? 0.76 : 1;
+    const width = iced && !toGo ? size * 1.08 : size;
+    this.cup.scale.set(width, size, width);
     const vessel = `${iced}:${toGo}`;
     if (this.vessel !== vessel) {
       this.vessel = vessel;
       this.toGo = toGo;
       this.setVessel(iced, toGo);
     }
+    if (!toGo) this.previewBox(false);
     this.fillMotion.to(built.drink ? 1 : 0);
     this.iceMotion.to(iced ? 1 : 0);
     this.lidMotion.to(toGo ? 1 : 0);
@@ -354,7 +357,7 @@ export class BaristaServing extends THREE.Group {
       this.colorFrom.copy(this.fill.material.color);
       this.colorTarget.copy(color);
       this.colorTime = 0;
-      this.pourTime = 0;
+      if (milk) this.pourTime = 0;
     }
     const food = built.extras.filter((id) => id !== "iced");
     if (food.join() !== this.foodKey) this.setFood(food);
@@ -384,7 +387,7 @@ export class BaristaServing extends THREE.Group {
     for (const child of [...this.food.children]) disposeBaristaProps(child);
     this.boxLid.clear();
     if (!food.length) return;
-    const plate = cylinder(this.food, CREAM, 0.19, 0.156, 0.028, -0.37, 0.014, 0);
+    const plate = box(this.food, "#41312c", 0.77, 0.024, 0.41, -0.22, 0.012, 0);
     plate.name = "barista-plate";
     const pastry = cafeBatch(food.flatMap((id, i) => placePastry(pastryParts(id, this.rich ? "rich" : "serving"),
       -0.37 + (food.length > 1 ? Math.cos(i * 1.6) * 0.085 : 0), 0.028,
@@ -393,19 +396,41 @@ export class BaristaServing extends THREE.Group {
     this.food.add(pastry);
   }
 
+  previewBox(show: boolean) {
+    if (this.boxClosing) return;
+    if (!show) {
+      const box = this.food.getObjectByName("barista-pastry-box");
+      if (box) box.visible = false;
+      this.boxLid.visible = false;
+      return;
+    }
+    if (this.toGo && this.foodKey) this.openBox();
+  }
+
   pack(snap: boolean) {
-    if (!this.toGo || !this.foodKey || this.boxClosing) return;
+    if (!this.toGo || !this.foodKey || this.boxClosing) return false;
+    this.openBox();
     this.boxClosing = true;
     this.boxTime = 0;
-    const plate = this.food.getObjectByName("barista-plate");
-    if (plate) plate.visible = false;
+    this.update(snap ? Infinity : 0);
+    return true;
+  }
+
+  private openBox() {
+    const existing = this.food.getObjectByName("barista-pastry-box");
+    this.boxLid.visible = true;
+    this.boxLid.rotation.x = 1.25;
+    if (existing) {
+      existing.visible = true;
+      return;
+    }
     const width = this.foodKey.includes(",") ? 0.40 : 0.34;
     const depth = 0.28;
     this.food.add(cafeBatch([
-      [boxGeo(width, 0.032, depth, -0.37, 0.016, 0), PAPER],
+      [boxGeo(width, 0.032, depth, -0.37, 0.016, 0), "#714033"],
       ...[-1, 1].flatMap((side): CafePart[] => [
         [boxGeo(0.016, 0.112, depth, -0.37 + side * width / 2, 0.066, 0), "#dfa96f"],
-        [boxGeo(width, 0.112, 0.015, -0.37, 0.066, side * depth / 2), "#dba06a"],
+        [boxGeo(width, 0.112, 0.015, -0.37, 0.066, side * depth / 2), "#885337"],
       ]),
     ], "barista-pastry-box"));
     this.boxLid.position.set(-0.37, 0.18, depth / 2);
@@ -414,7 +439,6 @@ export class BaristaServing extends THREE.Group {
       [boxGeo(0.09, 0.003, 0.11, 0, 0.015, -depth / 2), "#f9dbad"],
     ], "barista-box-lid"));
     this.food.add(this.boxLid);
-    this.update(snap ? Infinity : 0);
   }
 
   update(dt: number) {
@@ -440,7 +464,7 @@ export class BaristaServing extends THREE.Group {
     }
     if (this.boxClosing) {
       this.boxTime += dt;
-      this.boxLid.rotation.x = 1.25 * (1 - smooth(this.boxTime - (this.rich ? 0.15 : 0), 0.10));
+      this.boxLid.rotation.x = 1.25 * (1 - smooth(this.boxTime - 0.12, 0.15));
       const pastry = this.food.getObjectByName("barista-served-pastry");
       if (pastry) pastry.position.y = this.rich ? 0.035 * (1 - smooth(this.boxTime, 0.15)) : 0;
     }

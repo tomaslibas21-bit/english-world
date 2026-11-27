@@ -1,4 +1,4 @@
-import { Box3, MathUtils, Mesh, PerspectiveCamera, Vector3, type Group } from "three";
+import { MathUtils, PerspectiveCamera, Vector3 } from "three";
 import type { Shot } from "../talkShot";
 import { CUP_AT, CUP_SERVED } from "./props";
 
@@ -29,37 +29,19 @@ export function counterDetails(customerHeight: number, miaHeight: number, close 
       CUP_AT.clone().add(new Vector3(pastry ? -0.57 : -0.19, 0.024, 0)),
       CUP_AT.clone().add(new Vector3(0.19, 0.02, -0.13)),
       CUP_AT.clone().add(new Vector3(0.19, 0.48, 0.13)),
-      CUP_SERVED.clone().add(new Vector3(0, 0.08, 0)),
+      CUP_SERVED.clone().add(new Vector3(-0.135, 0.16, 0.018)),
+      CUP_SERVED.clone().add(new Vector3(pastry ? -0.57 : -0.19, 0.03, 0)),
+      CUP_SERVED.clone().add(new Vector3(0.20, 0.44, 0.1)),
     ],
   };
 }
 
-export function scoreDetails(height: number): CounterFrame {
+export function scoreDetails(height: number, at = COUNTER_SEAT): CounterFrame {
   return {
-    face: COUNTER_SEAT.clone().setY(height * 0.91),
-    edges: [...headEdges(COUNTER_SEAT, height), COUNTER_SEAT.clone().setY(1.08)],
+    face: at.clone().setY(height * 0.91),
+    edges: [...headEdges(at, height), at.clone().setY(1.08)],
     faceAnchor: 0.26,
   };
-}
-
-/** Include the customer, cup and any food at both ends of the slide. */
-export function servingDetails(customerHeight: number, serving: Group): CounterFrame {
-  const edges = headEdges(COUNTER_SEAT, customerHeight);
-  const box = new Box3(), part = new Box3();
-  serving.updateWorldMatrix(true, true);
-  serving.traverseVisible((object) => {
-    if (object instanceof Mesh && object.name !== "barista-pour") box.union(part.setFromObject(object));
-  });
-  const travel = CUP_SERVED.clone().sub(CUP_AT);
-  for (const x of [box.min.x, box.max.x]) {
-    for (const y of [box.min.y, box.max.y]) {
-      for (const z of [box.min.z, box.max.z]) {
-        const corner = new Vector3(x, y, z);
-        edges.push(corner, corner.clone().add(travel));
-      }
-    }
-  }
-  return { face: COUNTER_SEAT.clone().setY(customerHeight * 0.91), edges };
 }
 
 /** Anchor the face and keep the action above the controls on the same camera axis. */
@@ -83,7 +65,8 @@ export function fitCounterView(camera: PerspectiveCamera, width: number, height:
     bottom = Math.max(bottom, y);
   }
 
-  const header = Math.min(57, freeBottom * 0.27);
+  // On a sideways phone, the header controls sit at opposite edges of the counter shot.
+  const header = trayCrop && width > height ? 16 : Math.min(57, freeBottom * 0.27);
   const floor = Math.max(header + 2, freeBottom - 12);
   const margin = MathUtils.lerp(18, 10, trayCrop);
   const centeredGroup = margin + (width - 2 * margin) * left / (left + right);

@@ -1180,7 +1180,7 @@ const B: Record<string, () => Interior> = {
       new THREE.RingGeometry(0.052, 0.066, 6).rotateX(-Math.PI / 2).translate(rightHead, 1.258, headZ));
     M.add("register", mat("#34495e"), boxGeo(0.5, 0.35, 0.4, 0.6, 1.25, -3.1));
     M.build(props, { name: "sunny-cup-counter" });
-    const tray = pastryTray(1.84, 0.57, "#c68e55", "#774332");
+    const tray = pastryTray(1.84, 0.57, "#714033", "#452b27");
     ["croissant", "blueberry_muffin", "cinnamon_roll", "donut"].forEach((id, i) =>
       tray.push(...placePastry(pastryParts(id, "case"), -0.67 + i * 0.44, 0.044, 0, 1.32, i * 0.21)));
     const display = cafeBatch(tray, "barista-case-pastries");

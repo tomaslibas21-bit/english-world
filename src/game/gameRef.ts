@@ -63,6 +63,7 @@ export interface GameApi {
   modeExit(): void;
   surfAgain?(level?: "beginner" | "advanced"): void;
   modeAction(id: string, name: string, value?: string | boolean): void;
+  baristaDrag?(phase: import("./barista/mode").ServingDrag, dx: number, dy: number): void;
   modeOffer(sitId: string): { id: string; label: string; labelEn?: string } | null;
   modeFromConversation(id: string): void;
   setQuality(q: "high" | "low"): void;
