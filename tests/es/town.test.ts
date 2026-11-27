@@ -53,9 +53,10 @@ it("keeps the model footprints clear of the generated town props", () => {
       expect(meshes.filter((mesh) => mesh.name === name).map(triangles), name).toEqual([count]);
     }
     expect(meshes.filter(({ name }) => /^town-(cast|still|thin|thinCast)-/.test(name))).toHaveLength(77);
-    expect(meshes).toHaveLength(274);
+    expect(meshes).toHaveLength(275); // Batch 7: + the zócalo noticeboard (PR #59)
     // The cenote guide's fish sign and dry talk marker add 67 triangles to the existing scenery meshes.
-    expect(meshes.reduce((sum, mesh) => sum + triangles(mesh), 0)).toBe(268769);
+    // Batch 7: glow8/pc B2–B12 (276,061) + the noticeboard's 36.
+    expect(meshes.reduce((sum, mesh) => sum + triangles(mesh), 0)).toBe(276097);
   } finally {
     restore();
   }
