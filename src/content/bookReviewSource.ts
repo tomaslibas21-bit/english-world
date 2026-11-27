@@ -4,7 +4,9 @@ import { TALK_LANGUAGES, type TalkProfile } from "../radio/talkProgress";
 const spanishCovers = { BK01: ["65adb81f", 160, 320], BK04: ["ed68dbd8", 160, 320] };
 const spanishStories = async () => ({ "HIS-SG01": ["6d8e2bc5", 160, 320] });
 
-function spanishReviewProfile(id: Exclude<TalkProfile, "em-lt">): BookProfile {
+export const SPANISH_BOOK_MOTION = new Set(["BK01", "BK02", "BK03", "BK04", "BK05", "BK06", "BK07", "BK08", "BK09", "BK10"]);
+
+export function spanishReviewProfile(id: Exclude<TalkProfile, "em-lt">): BookProfile {
   const english = id === "sme-en";
   const folders = { paired: english ? "EN-ES" : "LT-ES", target: "ES", helper: english ? "EN" : "LT" };
   return {
@@ -13,7 +15,7 @@ function spanishReviewProfile(id: Exclude<TalkProfile, "em-lt">): BookProfile {
     introductionLabels: { target: "Introducción", helper: english ? "Introduction" : "Įžanga" },
     jsonOnSite: () => false, freeRecording: () => true,
     recordingFolder: (path, _section, mode) => path === `/audio/v1/${folders[mode]}`,
-    covers: spanishCovers, storyCovers: spanishStories,
+    covers: spanishCovers, motion: SPANISH_BOOK_MOTION, storyCovers: spanishStories,
   };
 }
 

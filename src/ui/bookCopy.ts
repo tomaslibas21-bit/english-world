@@ -1,4 +1,5 @@
 import { EDITION } from "../edition";
+import type { TalkLanguage } from "../radio/talkProgress";
 import { L } from "./i18n";
 
 const bookCopy = {
@@ -72,6 +73,12 @@ const bookCopy = {
 
 export type BookWord = keyof typeof bookCopy;
 export const bookLocale = EDITION.helper;
+
+export const replayCoverLabel = {
+  en: "Replay cover animation",
+  lt: "Pakartoti viršelio animaciją", // i18n-ok: replay uses the catalog's language.
+  es: "Volver a ver la animación de la portada",
+} satisfies Record<TalkLanguage, string>;
 
 export function bookWord(key: BookWord, values?: Record<string, string | number>) {
   return bookCopy[key](values);

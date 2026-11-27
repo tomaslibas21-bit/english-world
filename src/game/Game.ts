@@ -2261,7 +2261,7 @@ export class Game implements GameApi {
       if (hit) {
         const { x, y, z } = hit.point, display = LIBRARY_DISPLAY;
         const chair = LIBRARY_CHAIRS.findIndex((c) => Math.hypot(c.x - x, c.z - z) < 0.86);
-        const stop = y > 0.14 && (Math.abs(x - display.x) < display.w / 2 && Math.abs(z - display.z) < display.d / 2 + 0.02
+        const stop = y > 0.14 && (Math.abs(x - display.x) < display.w / 2 + 0.02 && Math.abs(z - display.z) < display.d / 2 + 0.02
           ? LIBRARY_STOPS[0] : chair >= 0 ? LIBRARY_STOPS[chair + 1] : undefined);
         if (stop) {
           const bookId = hit.object.name === "library-jackets" && hit.faceIndex != null

@@ -82,7 +82,7 @@ try {
           });
         };
         // Track resources actually submitted to WebGL and remove them on disposal. Retain duplicate names
-        // so an orphaned atlas, jacket or page block from a previous visit fails the ownership check.
+        // so an orphaned atlas or jacket from a previous visit fails the ownership check.
         const live = new Map();
         const track = (kind, resource, name) => {
           if (!resource || live.has(resource.uuid)) return;
@@ -156,9 +156,11 @@ try {
           g.rig.snap();
         }, facing);
       };
-      const artReady = () => page.waitForFunction(() =>
-        window.__ew.game.zone.group.getObjectByName("library-jackets")?.userData.bookIds.length > 0,
-      null, { timeout: 15_000 });
+      const artReady = () => page.waitForFunction(() => {
+        const { group } = window.__ew.game.zone;
+        const jackets = group.getObjectByName("library-jackets");
+        return jackets?.userData.bookIds.length === 2 && !group.getObjectByName("library-pages");
+      }, null, { timeout: 15_000 });
       const settle = () => page.waitForTimeout(1200);
       const sample = () => page.evaluate(() => {
         const g = window.__ew.game, info = g.renderer.info;
@@ -270,7 +272,7 @@ try {
         await page.waitForFunction(() => document.activeElement?.hasAttribute("data-library-stand"));
       };
       await activate("Explorar libros");
-      await shelf.locator('[data-book="BK01"]').waitFor();
+      await shelf.locator("#cover-BK01").waitFor();
       assert.equal(await page.locator(".radio-set").count(), 0);
       assert.equal(await page.evaluate(() => window.__libraryBookPlayer.getSnapshot().selection), null);
       await press(shelf.locator("[data-pad-back]"));
@@ -279,7 +281,7 @@ try {
       await capture("chair", 0);
       await activate(phone ? "Leer" : "Sentarse a leer");
       await seated(0);
-      await press(shelf.locator('[data-book="BK01"]'));
+      await press(shelf.locator("#cover-BK01"));
       await page.evaluate(() => window.__ew.store.getState().setSettings({ volume: 0.65 }));
       await press(shelf.locator("#chapter-BK01-01"));
       const playing = () => page.waitForFunction(() => window.__ew.radio.books.player.getSnapshot().status === "playing");

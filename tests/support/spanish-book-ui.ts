@@ -14,9 +14,11 @@ import { BookInterlinear, readerUnits, readerWord } from "../../src/ui/BookInter
 import { BookDetail, BookPicker, Jacket } from "../../src/ui/BookPicker";
 import { BookCourseLink, BookReader, ReaderPage } from "../../src/ui/BookReader";
 import { ListeningForm, TalkSettings } from "../../src/ui/TalkSettings";
-import { bookWord, chapterCount } from "../../src/ui/bookCopy";
+import { bookWord, chapterCount, replayCoverLabel } from "../../src/ui/bookCopy";
 import { ReaderFollow } from "../../src/ui/bookReaderFollow";
 import { chapterPlace, continueEntry, coverButtonId, loadShelf, pickerFocus, shelfEntries } from "../../src/ui/bookShelf";
+import CoverCarousel from "../../src/ui/library/CoverCarousel";
+import { coverScale, coverSettled, GLIDE_MS, glideProgress, jacketWindow, nearestCover, shelfIndex, wheelStep } from "../../src/ui/library/carouselMath";
 import { STRINGS } from "../../src/ui/strings";
 import { spanishBookUiFixture } from "./spanish-book-ui-fixture";
 import { SITE, SME_FILES, SM_FILES } from "./spanish-books";
@@ -165,6 +167,72 @@ export function spanishBookUiTests(helper: "en" | "lt", fixtures: URL, copy: Exp
     it("inflects the chapter count and uses a localized retry action", () => {
       expect(bookWord("retry")).toBe(copy.retry);
       expect([1, 8, 10, 11, 21].map(chapterCount)).toEqual(copy.chapters);
+    });
+  });
+
+  describe("Cover carousel", () => {
+    it("steps to honest end stops and settles within two CSS pixels", () => {
+      expect(shelfIndex(-1, 2)).toBe(0);
+      expect(shelfIndex(2, 2)).toBe(1);
+      expect(nearestCover(0, 216, 1)).toBe(0);
+      expect(nearestCover(119, 236, 125)).toBe(1);
+      expect(nearestCover(124 * 236 + 20, 236, 125)).toBe(124);
+      expect(coverSettled(124 * 236 + 2, 236, 124)).toBe(true);
+      expect(coverSettled(124 * 236 + 2.1, 236, 124)).toBe(false);
+      expect(coverScale(-1)).toBeCloseTo(0.94);
+      expect(coverScale(0)).toBe(1);
+      expect(glideProgress(0)).toBe(0);
+      expect(glideProgress(GLIDE_MS / 2)).toBeGreaterThan(0.5);
+      expect(glideProgress(GLIDE_MS)).toBe(1);
+    });
+
+    it("leaves native trackpad input alone and reserves room for resume and radio glass covers", () => {
+      expect(wheelStep(0, 100, 0)).toBe(1);
+      expect(wheelStep(0, -3, 1)).toBe(-1);
+      expect(wheelStep(0, 12, 0, -120)).toBe(1);
+      expect(wheelStep(0, 46.5, 0)).toBe(0);
+      expect(wheelStep(18, 100, 0)).toBe(0);
+      for (const reserved of [0, 1, 2]) for (let i = 0; i < 125; i++) {
+        const { first, end } = jacketWindow(i, 125, 7 - reserved);
+        expect(first).toBeLessThanOrEqual(Math.max(0, i - 2));
+        expect(end).toBeGreaterThanOrEqual(Math.min(125, i + 3));
+        expect(end - first + reserved).toBe(7);
+      }
+      expect(jacketWindow(0, 1, 7)).toEqual({ first: 0, end: 1 });
+      expect(jacketWindow(1, 2, 6)).toEqual({ first: 0, end: 2 });
+    });
+
+    it("shows the selected book in both languages, with a separate localized replay button", () => {
+      const { channel } = shelf();
+      expect(book.motion).toBe("/art/higgsfield/motion/BK01.mp4");
+      const html = renderToStaticMarkup(createElement(CoverCarousel, {
+        entries: [book], source: channel.source, covered: false, jacketBudget: 7,
+        onSettle() {}, onInspect() {},
+      }));
+      expect(html).toContain(`lang="es">${book.title}`);
+      expect(html).toContain(`lang="${helper}">${book.helperTitle}`);
+      expect(html).toContain(`aria-label="${helper === "en" ? "Replay cover animation" : "Pakartoti viršelio animaciją"}"`);
+      expect(html).toContain('id="cover-BK01" class="shelf-detail" data-pad-default="true"');
+      expect(html).toContain("1 / 1");
+      expect(html).not.toContain('class="round carousel-next"');
+      expect(replayCoverLabel.es).toBe("Volver a ver la animación de la portada");
+    });
+
+    it("uses fixed slots for 125 stories, starts at the saved story and renders still bilingual covers", () => {
+      const { channel } = shelf();
+      const stories = Array.from({ length: 125 }, (_, i) => ({ ...story, id: `HIS-${i}`, level: "A2" }));
+      const html = renderToStaticMarkup(createElement(CoverCarousel, {
+        entries: stories, source: channel.source, covered: false, jacketBudget: 5, initialId: "HIS-124",
+        onSettle() {}, onInspect() {},
+      }));
+      expect(html.match(/class="carousel-slot"/g)).toHaveLength(125);
+      expect(html.match(/class="carousel-cover"/g)).toHaveLength(5);
+      expect(html).toContain(`lang="es">${story.title}`);
+      expect(html).toContain(`lang="${helper}">${story.helperTitle}`);
+      expect(html).toContain('class="author">A2');
+      expect(html).toContain("125 / 125");
+      expect(html).not.toContain(replayCoverLabel[helper]);
+      expect(html).not.toContain("<video");
     });
   });
 

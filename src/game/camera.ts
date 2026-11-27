@@ -22,7 +22,7 @@ interface RoomFrame {
 }
 
 export interface InteriorView extends RoomFrame {
-  display?: RoomFrame & { approach: { x: number; z: number }; span: number };
+  display?: RoomFrame & { approach: { x: number; z: number }; span: number; portraitHalfWidth: number };
 }
 
 export type CamMode = "follow" | "interior" | "talk" | "stage";
@@ -147,6 +147,10 @@ export class CameraRig {
   private chest = new THREE.Vector3();
   private feet = new THREE.Vector3();
   private look = new THREE.Vector3();
+  private interiorAim = new THREE.Vector3();
+  private interiorPosition = new THREE.Vector3();
+  private reducedMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
+  private displayNear = false;
   private v1 = new THREE.Vector3();
   private v2 = new THREE.Vector3();
 
@@ -217,7 +221,7 @@ export class CameraRig {
       this.curLook.copy(this.look);
     } else {
       this.curPos.copy(this.desiredPos());
-      this.curLook.copy(this.mode === "interior" ? this.interiorLook() : this.desiredLook());
+      this.curLook.copy(this.mode === "interior" ? this.interiorAim : this.desiredLook());
     }
     this.blendT = 0;
     this.lastMode = this.mode;
@@ -382,16 +386,23 @@ export class CameraRig {
 
   private displayWeight() {
     const display = this.interiorView?.display;
-    if (!display || this.libraryChairFocus) return 0;
+    if (!display || this.libraryChairFocus) { this.displayNear = false; return 0; }
     const dx = Math.max(0, Math.abs(this.target.x - display.approach.x) - display.span / 2);
     const dz = Math.max(0, this.target.z - display.approach.z);
-    return 1 - smoothstep(0, 2, Math.hypot(dx, dz));
+    const distance = Math.hypot(dx, dz);
+    if (this.reducedMotion?.matches) {
+      // A completed walking route can stop within 0.35 m of the mark.
+      this.displayNear = distance <= (this.displayNear ? 0.52 : 0.35);
+      return Number(this.displayNear);
+    }
+    this.displayNear = false;
+    return 1 - smoothstep(0, 2, distance);
   }
 
   /** Indoors the view stays centred inside the room (never on the dark area beyond the open front). */
-  private interiorLook(weight = this.displayWeight()) {
+  private interiorLook(weight = 0) {
     if (this.interiorView) {
-      const look = new THREE.Vector3(...this.interiorView.look);
+      const look = this.interiorAim.set(...this.interiorView.look);
       if (weight) look.lerp(this.v1.set(...this.interiorView.display!.look), weight);
       if (this.libraryChairFocus) {
         const { x, z, approach } = this.libraryChairFocus;
@@ -401,7 +412,7 @@ export class CameraRig {
     }
     if (this.interiorBounds.counter) {
       // Frame the work surface from the doorway, then track visitors into either aisle.
-      return new THREE.Vector3(this.target.x * .78, 1.08, -.98 + this.target.z * .19);
+      return this.interiorAim.set(this.target.x * .78, 1.08, -.98 + this.target.z * .19);
     }
     const halfW = this.interiorBounds.w / 2 - 3, halfD = this.interiorBounds.d / 2;
     const tx = THREE.MathUtils.clamp(this.target.x, -Math.max(0, halfW), Math.max(0, halfW));
@@ -417,7 +428,7 @@ export class CameraRig {
     const tz = THREE.MathUtils.clamp(this.target.z - 0.5 - back, lo, hi);
     const corner = this.cabinetCornerFrame();
     const center = 1.78 + clamp(this.target.x, 0, 4.2) * 0.30;
-    return new THREE.Vector3(THREE.MathUtils.lerp(tx, center, corner), 1.2, tz);
+    return this.interiorAim.set(THREE.MathUtils.lerp(tx, center, corner), 1.2, tz);
   }
 
   private desiredLook() {
@@ -429,17 +440,18 @@ export class CameraRig {
     if (this.mode === "interior") {
       if (this.interiorBounds.counter) {
         const upright = this.cam.aspect < .87;
-        return this.interiorLook().add(this.v1.set(upright ? 1.18 : 1.45, upright ? 2.52 : 1.93, upright ? 4.34 : 3.68));
+        return this.interiorPosition.copy(this.interiorLook()).add(this.v1.set(upright ? 1.18 : 1.45, upright ? 2.52 : 1.93, upright ? 4.34 : 3.68));
       }
       const view = this.interiorView;
       const tangent = Math.tan(degToRad(this.fovFor(this.cam.aspect, 1, false) / 2));
-      const fit = (frame: RoomFrame) => Math.max(frame.distance, frame.halfWidth / (tangent * this.cam.aspect));
-      let d = view ? fit(view)
+      const horizontal = tangent * this.cam.aspect;
+      let d = view ? Math.max(view.distance, view.halfWidth / horizontal)
         : Math.max(9, Math.min(15, this.interiorBounds.w * 0.55 + 4));
       let pitch = view?.pitch ?? 0.78;
       const weight = this.displayWeight();
       if (view?.display && weight) {
-        d = THREE.MathUtils.lerp(d, fit(view.display), weight);
+        const width = this.cam.aspect < 0.87 ? view.display.portraitHalfWidth : view.display.halfWidth;
+        d = THREE.MathUtils.lerp(d, Math.max(view.display.distance, width / horizontal), weight);
         pitch = THREE.MathUtils.lerp(pitch, view.display.pitch, weight);
       } else if (!view) {
         const corner = this.cabinetCornerFrame();
@@ -448,7 +460,7 @@ export class CameraRig {
       }
       if (view && this.libraryChairFocus) d *= 0.82;
       const L = this.interiorLook(weight);
-      return new THREE.Vector3(L.x, L.y + Math.sin(pitch) * d, L.z + Math.cos(pitch) * d);
+      return this.interiorPosition.set(L.x, L.y + Math.sin(pitch) * d, L.z + Math.cos(pitch) * d);
     }
     const h = Math.sin(this.pitch) * this.dist, r = Math.cos(this.pitch) * this.dist;
     return new THREE.Vector3(this.target.x - Math.sin(this.yaw) * r, this.target.y + 1.3 + h, this.target.z - Math.cos(this.yaw) * r);
@@ -690,10 +702,17 @@ export class CameraRig {
       this.curLook.lerp(this.stage.look, k);
     } else if (!taxiShot) {
       const k = this.mode === "talk" ? 3.5 : this.blendT > 0 ? 4 : 7;
-      const pos = this.desiredPos(), look = this.desiredLook();
-      if (this.mode === "interior") this.curLook.lerp(this.interiorLook(), Math.min(1, dt * k));
-      else this.curLook.lerp(look, Math.min(1, dt * k));
-      this.curPos.lerp(pos, Math.min(1, dt * k));
+      const pos = this.desiredPos();
+      const look = this.mode === "interior" ? this.interiorAim : this.desiredLook();
+      const snapDisplay = this.mode === "interior" && this.interiorView?.display && !this.libraryChairFocus && this.reducedMotion?.matches;
+      if (snapDisplay) {
+        this.curLook.copy(look);
+        this.curPos.copy(pos);
+      } else {
+        const mix = Math.min(1, dt * k);
+        this.curLook.lerp(look, mix);
+        this.curPos.lerp(pos, mix);
+      }
     }
     // the near plane: walking, things right in front of the lens (a lamp's globe, a sign) are left out (less when the
     // camera has come in close); the conversation's and the rooms' as always
