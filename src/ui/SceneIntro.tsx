@@ -1,5 +1,5 @@
 // The scene card the learner dismisses before the first line.
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useStore } from "../state/store";
 import type { SituationDef } from "../content/types";
 import { NPCS } from "../content/npcs";
@@ -15,18 +15,32 @@ export function SceneIntro({ sit }: { sit: SituationDef }) {
   const gender = useStore((s) => s.progress.profile?.gender) ?? "m";
   const intro = useStore((s) => s.conv.introOverride) ?? sit.intro;
   const start = useRef<HTMLButtonElement>(null);
+  const description = useRef<HTMLDivElement>(null);
   useEffect(() => { if (open) start.current?.focus({ preventScroll: true }); }, [open, run]);
+  useLayoutEffect(() => {
+    const prose = description.current;
+    if (!open || !prose?.parentElement) return;
+    const reading = prose.parentElement;
+    const measure = () => reading.toggleAttribute("data-overflow", prose.scrollHeight > prose.clientHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(prose);
+    for (const paragraph of prose.children) observer.observe(paragraph);
+    return () => observer.disconnect();
+  }, [open, run, intro, npc, gender, sit.goal]);
   if (!open) return null;
   const close = () => useStore.getState().setConv({ introOpen: false });
   return <div className="scene-intro" data-pad-scope="intro" role="region" aria-label={L("Scena")}>
     <div className="scene-intro-head"><b>{intro ? L("Scena") : sit.title.lt || sit.title.en}</b>
       <button className="close-x" data-pad-back onClick={close} aria-label={L("Uždaryti sceną")}><Icon name="close" size={18} /></button>
     </div>
-    <div className="scene-intro-description" tabIndex={0}>
-      {intro ? <p lang={EDITION.helper}>{sceneText(intro, gender)}</p> : <>
-        {npc && <p>{npc.name}</p>}
-        {sit.goal && <p lang={EDITION.helper}>{sceneText(sit.goal, gender)}</p>}
-      </>}
+    <div className="scene-intro-reading">
+      <div ref={description} className="scene-intro-description" tabIndex={0}>
+        {intro ? <p lang={EDITION.helper}>{sceneText(intro, gender)}</p> : <>
+          {npc && <p>{npc.name}</p>}
+          {sit.goal && <p lang={EDITION.helper}>{sceneText(sit.goal, gender)}</p>}
+        </>}
+      </div>
     </div>
     <button ref={start} className="btn scene-start" data-pad-default onClick={close}>{L("Pradėti")}</button>
   </div>;

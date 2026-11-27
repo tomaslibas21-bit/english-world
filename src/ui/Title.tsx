@@ -11,6 +11,7 @@ import { ltCount } from "./lt";
 import { Icon } from "./icons";
 import { L, Lx, TL } from "./i18n";
 import { EDITION } from "../edition";
+import { SIDEWAYS_PHONE } from "./useScreen";
 import { VarietyChoice, commitVarietyChoice } from "./variety-choice";
 import "./light.css";
 import "./title.css";
@@ -32,6 +33,19 @@ const SLIDES: Slide[] = [
 ];
 const ART = (img: string) => `${import.meta.env.BASE_URL}title/${img}.webp`;
 const TURN_MS = 6500;
+
+function focusTitleControl(control: HTMLElement | null) {
+  if (!control) return;
+  const sideways = matchMedia(SIDEWAYS_PHONE).matches;
+  control.focus({ preventScroll: sideways });
+  if (!sideways) return;
+  const card = control.closest(".ts-card");
+  (card?.querySelector(".ts-hello") ?? card)?.scrollIntoView({ block: "start", behavior: "instant" });
+  // Large text can push Continue past the fold even with the greeting aligned to the top.
+  if (control.getBoundingClientRect().bottom > window.innerHeight) {
+    control.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }
+}
 
 function useReducedMotion() {
   const [r, setR] = useState(() => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -182,12 +196,12 @@ export function Title({ onPlay }: { onPlay: () => void }) {
         <div className="ts-card">
           <p className="ts-hello">{profile.gender === "f" ? L("Sveika sugrįžusi") : L("Sveikas sugrįžęs")}, <b>{profile.name}</b>!</p>
           <div className="ts-progress">
-            <div className="ts-bar" role="progressbar" aria-valuemin={0} aria-valuemax={SITUATIONS.length} aria-valuenow={done} aria-label={L("Įveiktos situacijos")}><i style={{ width: `${Math.max(3, (done / SITUATIONS.length) * 100)}%` }} /></div>
+            <div className="ts-bar" role="progressbar" aria-valuemin={0} aria-valuemax={SITUATIONS.length} aria-valuenow={done} aria-label={L("Įveiktos situacijos")}><i style={{ width: `${done ? Math.max(3, (done / SITUATIONS.length) * 100) : 0}%` }} /></div>
             <span>{Lx("Įveikta {done} iš {total}", { done: <b>{done}</b>, total: SITUATIONS.length })}</span>
             {totalStars > 0 && <span className="ts-stars"><Icon name="star" size={16} label={L("Žvaigždučių:")} /> {totalStars}</span>}
           </div>
           <VarietyChoice />
-          <button className="btn ts-go" onClick={() => { commitVarietyChoice(); onPlay(); }} autoFocus>{L("Tęsti")} <Icon name="play" size={17} /></button>
+          <button className="btn ts-go" ref={focusTitleControl} onClick={() => { commitVarietyChoice(); onPlay(); }}>{L("Tęsti")} <Icon name="play" size={17} /></button>
           <ModeChoice />
           <button type="button" className="ts-link" onClick={() => setCreating(true)}><Icon name="pencil" size={16} /> {L("Keisti vardą")}</button>
         </div>
@@ -217,7 +231,7 @@ function Create({ onDone, canCancel, onCancel }: { onDone: () => void; canCancel
           <div className="ts-row">
             <div className="ts-field">
               <label htmlFor="nm">{L("Tavo vardas")}</label>
-              <input id="nm" className="ts-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={L("Pvz., Rūta")} autoComplete="given-name" autoFocus />
+              <input id="nm" className="ts-input" ref={focusTitleControl} value={name} onChange={(e) => setName(e.target.value)} placeholder={L("Pvz., Rūta")} autoComplete="given-name" />
             </div>
             <div className="ts-field">
               <label htmlFor="sn">{L("Pavardė")} <small>{L("(nebūtina)")}</small></label>

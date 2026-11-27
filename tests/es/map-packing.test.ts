@@ -165,3 +165,14 @@ it("leaves room in the pin face for coincident player, task and selection marker
   for (const radius of [12, 9, 16]) expect(face["--pin-mask"]).toContain(`transparent ${radius}px`);
   expect(pinFace({ x: 32, y: 80 }, bounds, [overlap, overlap, overlap])).toBeUndefined();
 });
+
+it("uses the center when the glyph fits and clears the wider icon and count together", () => {
+  const bounds = { width: 320, height: 160, size: 44 };
+  const pin = { x: 160, y: 80 };
+  const player = { x: 140 / bounds.width, y: 0.5 };
+  expect(pinFace(pin, bounds, [player])).toMatchObject({ "--glyph-x": "22px", "--glyph-y": "22px" });
+  const grouped = pinFace(pin, bounds, [player], 4)!;
+  expect(grouped["--pin-count-width"]).toBe("8px");
+  expect(grouped["--pin-face-width"]).toBe("26px");
+  expect(parseFloat(grouped["--glyph-x"])).toBeGreaterThan(22);
+});

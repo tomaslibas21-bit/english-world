@@ -79,7 +79,7 @@ function reveal(el: HTMLElement | null | undefined) {
 }
 
 /** Let the map marks show through the cream face while keeping the whole square clickable. */
-export function pinFace(pin: MapPoint, bounds: Bounds, marks: (MapPoint | null | undefined)[]) {
+export function pinFace(pin: MapPoint, bounds: Bounds, marks: (MapPoint | null | undefined)[], count = 0) {
   const half = bounds.size / 2;
   const nearby = marks.flatMap((mark, i) => {
     if (!mark) return [];
@@ -90,18 +90,32 @@ export function pinFace(pin: MapPoint, bounds: Bounds, marks: (MapPoint | null |
     return [{ x: x + half, y: y + half, radius }];
   });
   if (!nearby.length) return;
-  // Move the icon or count away from the marks. The face and hit box keep their full size.
-  const inset = 8, far = bounds.size - inset;
-  let glyphX = inset, glyphY = inset, clearance = -Infinity;
-  for (const [x, y] of [[inset, inset], [inset, far], [far, far]]) {
-    const distance = Math.min(...nearby.map((mark) => Math.hypot(x - mark.x, y - mark.y) - mark.radius));
-    if (distance > clearance) { glyphX = x; glyphY = y; clearance = distance; }
+  // Reserve the icon, the gap, and the rendered tabular count cell together.
+  const countWidth = count ? String(count).length * 8 : 0;
+  const halfGlyphHeight = 6;
+  const halfGlyphWidth = (12 + (countWidth ? 2 + countWidth : 0)) / 2;
+  const faceHalfWidth = halfGlyphWidth + 2, faceHalfHeight = halfGlyphHeight + 2;
+  const clearance = (x: number, y: number) => Math.min(...nearby.map((mark) => Math.hypot(
+    Math.max(0, Math.abs(x - mark.x) - halfGlyphWidth),
+    Math.max(0, Math.abs(y - mark.y) - halfGlyphHeight),
+  ) - mark.radius));
+  let glyphX = half, glyphY = half, best = clearance(half, half);
+  if (best < 0) {
+    const xs = [faceHalfWidth, half, bounds.size - faceHalfWidth];
+    const ys = [faceHalfHeight, half, bounds.size - faceHalfHeight];
+    for (const x of xs) for (const y of ys) {
+      const distance = clearance(x, y);
+      if (distance > best) { glyphX = x; glyphY = y; best = distance; }
+    }
   }
   return {
     "--glyph-x": `${glyphX}px`,
     "--glyph-y": `${glyphY}px`,
+    "--pin-count-width": `${countWidth}px`,
+    "--pin-face-width": `${faceHalfWidth * 2}px`,
+    "--pin-face-height": `${faceHalfHeight * 2}px`,
     "--pin-mask": nearby.map(({ x, y, radius }) =>
-      `radial-gradient(circle at ${x}px ${y}px, transparent ${radius}px, black ${radius + 0.5}px)`).join(", "),
+      `radial-gradient(circle at ${x - glyphX + faceHalfWidth}px ${y - glyphY + faceHalfHeight}px, transparent ${radius}px, black ${radius + 0.5}px)`).join(", "),
   };
 }
 
@@ -246,7 +260,7 @@ export default function MapPlaces({ close, town, townName, data, groundBounds, d
             const selected = chosenPin === pin;
             const expanded = active === pin;
             const tour = place.tour;
-            const face = pinFace(pin, { ...bounds, size: pin.size }, [player, objective, selectedPoint]);
+            const face = pinFace(pin, { ...bounds, size: pin.size }, [player, objective, selectedPoint], group ? pin.members.length : 0);
             const dx = pin.x - place.x * bounds.width, dy = pin.y - place.y * bounds.height;
             return (
               <Fragment key={pin.key}>

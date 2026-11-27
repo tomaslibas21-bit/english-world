@@ -29,7 +29,7 @@
   box-shadow: inset 3px 0 var(--warm) !important;
 }
 :is(.convo, .sheet:is(.map-sheet, .scenarios, .narrow):not(.notebook), .overlay > .phone)
-  :is(.btn:not(.soft, .ghost, .warm, :disabled), .toggle.on, .type-toggle.on, .mic:not(:disabled))[data-pad-focus]:focus {
+  :is(.btn:not(.soft, .ghost, .warm, :disabled), .toggle.on:not(.say-toggles *), .type-toggle.on, .mic:not(:disabled))[data-pad-focus]:focus {
   outline-color: var(--g-on-accent) !important;
 }
 

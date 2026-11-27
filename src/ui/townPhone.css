@@ -61,9 +61,8 @@
 }
 .convo[data-call-opening] > :is(.transcript, .yourturn) { display: none; }
 .convo[data-call-opening] .scene-intro { margin-bottom: max(12px, env(safe-area-inset-bottom)); }
-.convo[data-call-opening]:has(.scene-intro) { overflow-y: hidden; }
-@media (max-height: 520px) and (orientation: landscape) {
-  .convo[data-call-opening]:has(.scene-intro) { max-height: var(--convo-height); }
+.convo[data-call-opening]:has(.scene-intro) {
+  min-block-size: 0; max-block-size: var(--convo-height); overflow-y: hidden;
 }
 @media (max-width: 900px) and (orientation: portrait) {
   /* Keep the artwork and its switch together above the content-sized bottom sheet. */
