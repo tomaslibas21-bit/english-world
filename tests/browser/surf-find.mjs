@@ -137,8 +137,8 @@ try {
     await step(5);
     check(`${label}: the prompt opens the level's choice`, await page.locator(".surf-pick .surf-level").count() === 2);
     assert.deepEqual(await page.locator(".surf-pick .surf-level b").allTextContents(), ["Pradedantiesiems", "Pažengusiesiems"]);
-    assert.equal(await page.locator(".surf-pick .surf-later").innerText(), "Ne dabar");
-    await page.locator(".surf-later").click();
+    assert.equal(await page.locator(".surf-pick .game-exit").innerText(), "Ne dabar");
+    await page.locator(".surf-pick .game-exit").click();
     await step(5);
     assert.equal(await page.locator(".surf-pick").count(), 0, `${label}: cancel closes the level picker`);
 
@@ -308,7 +308,7 @@ try {
     await page.locator(".surf-cta").click();
     await page.locator(".surf-pick .surf-level").first().waitFor();
     check(`${label}: tapped without a yes: the conversation closes and the level's choice opens`, !(await page.evaluate(() => window.__ew.game.activeSession?.active)) && await page.locator(".surf-pick .surf-level").count() === 2);
-    await page.locator(".surf-later").click();
+    await page.locator(".surf-pick .game-exit").click();
     await step(5);
     // After "Yes, let's go!", the same button starts the queued level.
     await endCard();

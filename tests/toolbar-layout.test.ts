@@ -24,7 +24,3 @@ it.each([
 it("counts only the six town actions and LR when the optional buttons are absent", () => {
   expect(portraitToolbarRows({ hasHelp: false, hasRadio: false, hasCourse: false })).toEqual({ single: 7, split: 4 });
 });
-
-it("counts a mini-game's way out as one more button", () => {
-  expect(portraitToolbarRows({ hasHelp: true, hasRadio: false, hasCourse: false, modeExit: true })).toEqual({ single: 9, split: 5 });
-});

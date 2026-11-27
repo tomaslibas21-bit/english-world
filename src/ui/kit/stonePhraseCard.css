@@ -38,7 +38,6 @@
 .stone-phrase-heading h2 { margin: 0; font-size: 1.2em; line-height: 1.2; }
 .stone-phrase-card .stone-phrase-reading { display: grid; justify-items: start; gap: 8px; margin: 0; min-width: 0; }
 .stone-phrase-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.stone-phrase-card .stone-phrase-close,
 .stone-phrase-card .stone-phrase-replay {
   display: grid;
   place-items: center;
@@ -51,7 +50,6 @@
   color: var(--accent);
 }
 .stone-phrase-card .stone-phrase-replay { background: var(--accent); color: var(--accent-ink); }
-.stone-phrase-card .stone-phrase-close:hover { background: var(--accent-soft-2); }
 .stone-phrase-card .stone-phrase-replay:hover { background: var(--accent-strong); }
 .stone-phrase-card .toggles { gap: 8px; }
 .stone-phrase-card .toggle { min-width: 44px; min-height: 44px; }

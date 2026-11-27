@@ -1,3 +1,4 @@
+import { GameExit } from "./GameExit";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { PHRASE_CARD_UI } from "../../content/phrase-card-ui";
@@ -156,8 +157,8 @@ export default function StonePhraseCard({ title, labels = PHRASE_CARD_UI, classN
     <section ref={panel} tabIndex={-1} data-pad-scope="glyph" className={withClass("stone-phrase-card", classNames.card) + (solved ? " solved" : "")}>
       <header className="stone-phrase-header">
         <div className={withClass("stone-phrase-heading", classNames.heading)}>{heading ?? <h2>{title}</h2>}</div>
-        <button type="button" className={withClass("stone-phrase-close", classNames.close)} data-pad-back aria-label={labels.close} title={labels.close}
-          onClick={(event) => { event.stopPropagation(); dismiss(); }}><Icon name="close" size={20} /></button>
+        <GameExit iconOnly className={classNames.close} label={labels.close} aria-keyshortcuts="Escape"
+          onClick={(event) => { event.stopPropagation(); dismiss(); }} />
       </header>
       <div className={withClass("stone-phrase-reading", classNames.reading)}>
         <div className="stone-phrase-controls">

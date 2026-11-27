@@ -1,3 +1,4 @@
+import { GameExit } from "./kit/GameExit";
 import { useState } from "react";
 import { ASK_WAY_LINES, ASK_WAY_NPC, ASK_WAY_SITUATION, ASK_WAY_UI as directions } from "../content/ask-way-lines";
 import { LOCATIONS } from "../content/locations";
@@ -88,7 +89,7 @@ function PhotoBook() {
     <header>
       <Icon name="camera" size={23} />
       <div><h2>{title}</h2><p>{words.found(found.length, PHOTO_THINGS.length)}</p></div>
-      <button type="button" className="quest-close" data-pad-back aria-label={words.close} onClick={() => game?.modeExit()}><Icon name="close" /></button>
+      <GameExit iconOnly label={words.close} onClick={() => game?.modeExit()} />
     </header>
     {visit && line && <div className="photo-visit"><PhotoPhrase sentence={line.sentence} lineKey={line.key} /></div>}
     <ol className="photo-pages">
@@ -103,7 +104,6 @@ function PhotoBook() {
         {status === "on" && <button className="btn soft small" type="button" onClick={() => act("pause")}>{words.pause}</button>}
         {status === "paused" && <button className="btn small" type="button" onClick={() => act("resume")}>{words.resume}</button>}
         {status !== "done" && <button className="btn ghost small" type="button" onClick={() => setConfirm(true)}>{words.quit}</button>}
-        <button className="btn ghost small" type="button" onClick={() => game?.modeExit()}>{words.close}</button>
       </>}
     </footer>
   </section>;
@@ -129,7 +129,7 @@ function PhotoQuiz() {
         {!quiz.got && quiz.jpeg && <img className="photo-quiz-preview" src={quiz.jpeg} alt="" width={160} height={120} />}
         {quiz.got && <Icon name="sparkles" className="quest-sparkle" size={23} />}
         <div aria-live="polite"><h2>{title}</h2>{!quiz.got && <p>{words.sayOrPick}</p>}</div>
-        <button type="button" className="quest-close" data-pad-back aria-label={words.close} onClick={() => game?.modeExit()}><Icon name="close" /></button>
+        <GameExit iconOnly label={words.close} onClick={() => game?.modeExit()} />
       </header>
       {quiz.got ? <>
         {line && <PhotoPhrase sentence={line.sentence} lineKey={line.key} />}
@@ -157,7 +157,7 @@ function PhotoFinale() {
   return <section className="photo-sheet photo-finale" data-pad-scope="photo" role="dialog" aria-modal="true" aria-label={words.book}>
     <header>
       <h2>{words.book}</h2>
-      <button type="button" className="quest-close" data-pad-back aria-label={words.close} onClick={() => game?.modeExit()}><Icon name="close" /></button>
+      <GameExit iconOnly label={words.close} onClick={() => game?.modeExit()} />
     </header>
     {line && <div aria-live="polite"><PhotoPhrase sentence={line.sentence} lineKey={line.key} /></div>}
     {choices.length > 0 && <div className="photo-choices">

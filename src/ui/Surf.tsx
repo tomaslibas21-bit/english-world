@@ -1,3 +1,4 @@
+import { GameExit } from "./kit/GameExit";
 import { memo, useEffect, useRef, type PointerEvent, type ReactNode } from "react";
 import { SURF } from "../content/surf";
 import { SURF_UI as S } from "../content/surf-ui";
@@ -153,11 +154,13 @@ export function SurfPicker() {
   const best = useSurf((s) => s.best);
   return <div className="surf-pick" role="dialog" aria-label={S.lesson.lt} lang="lt">
     <div className="surf-pick-card" data-pad-scope="surf-picker">
-      <h2>{S.lesson.lt}</h2>
+      <header className="game-exit-header">
+        <h2>{S.lesson.lt}</h2>
+        <GameExit label={S.picker.later.lt} onClick={() => game?.modeExit()} />
+      </header>
       <p>{S.picker.intro.lt}</p>
       <div className="surf-levels"><Levels onLevel={(level) => game?.modeStart("surf", level)} /></div>
       {best.waves > 0 && <p className="surf-best">{total(best.waves, best.seconds)}</p>}
-      <button type="button" className="surf-later" data-pad-back onClick={() => game?.modeExit()}>{S.picker.later.lt}</button>
     </div>
   </div>;
 }
@@ -176,7 +179,6 @@ export function SurfOverlay({ toolbar }: { toolbar: ReactNode }) {
     if ((e.key === "Enter" || e.key === " ") && (e.target as HTMLElement).matches("button:focus-visible")) e.stopPropagation();
   }}>
     <div className="surf-top">
-      <button type="button" className="surf-x" data-pad-aux data-pad-back onClick={() => game?.modeExit()} aria-label={C.exit.lt} title={C.exit.lt}><Icon name="close" size={20} strokeWidth={2.4} /></button>
       <button type="button" className={"surf-slow" + (slow ? " on" : "")} aria-pressed={slow}
         onClick={() => useStore.getState().setSettings({ slowVoice: !slow })}>{C.slow.lt}</button>
       <div className="surf-score" aria-label={R.score.lt}>
@@ -184,7 +186,7 @@ export function SurfOverlay({ toolbar }: { toolbar: ReactNode }) {
         <span title={R.seconds.lt}><i aria-hidden>⏱</i>{score.seconds}</span>
         <span title={R.commands.lt}><i aria-hidden>✓</i>{tally}</span>
       </div>
-      {!s.over && toolbar}
+      {!s.over && <>{toolbar}<GameExit iconOnly data-pad-aux label={C.exit.lt} onClick={() => game?.modeExit()} /></>}
     </div>
     {s.line && !s.over && <div className="surf-say">
       <div className={"surf-card" + (s.line.pic ? " has-pic" : "") + (s.mark ? " " + s.mark : "") + (s.asked ? " asked" : "")}>
@@ -230,9 +232,8 @@ export function SurfOverlay({ toolbar }: { toolbar: ReactNode }) {
       { label: R.waves.lt, value: <ScoreNumber value={score.waves} /> },
       { label: R.seconds.lt, value: <ScoreNumber value={score.seconds} /> },
       { label: R.commands.lt, value: <><ScoreNumber value={score.followed} />/{score.asked}</> },
-    ]} actions={<>
+    ]} cornerExit={{ label: R.shore.lt, run: () => game?.modeExit() }} actions={<>
       <Levels replay onLevel={(level) => game?.surfAgain?.(level)} />
-      <button type="button" className="btn soft surf-later" data-pad-back onClick={() => game?.modeExit()}>{R.shore.lt}</button>
     </>}>
       <p className="surf-best">{total(s.best.waves + score.waves, s.best.seconds + score.seconds)}</p>
       <p>{R.saved.lt}</p>

@@ -144,7 +144,7 @@ export function Hud() {
           <strong role="status">Įkeliama…</strong><button className="btn" autoFocus data-pad-back onClick={() => game?.modeExit()}>{RETURN_TO_ARCADE}</button>
         </div>}
         {(!hud.panel || sea) && Overlay && <Suspense fallback={null}><Overlay touch={hud.showTouch} /></Suspense>}
-        {tools && <><Toolbar key={"tools-" + layout} {...screen} riding touch={hud.showTouch} modeExit={hud.modeScreen.exitLabel} /><RadioSetLayer /></>}
+        {tools && <><Toolbar key={"tools-" + layout} {...screen} riding touch={hud.showTouch} /><RadioSetLayer /></>}
         {hud.showTouch && hud.ride && <TouchControls road={road} stickOnly={sea} />}
         <Fade />
       </div>
@@ -277,8 +277,8 @@ function keepKeysOnHudButtons(e: KeyboardEvent<HTMLElement>) {
 /** The town's tools. On a phone (upright or sideways) they always fold behind one round menu button; on a computer
  *  they fold only at a wheel, at the helm or in a mini-game. Opened, the drawer is the fewest even columns that fit
  *  above the controls, the right column first (`toolbarColumns`): one column wherever it fits. */
-function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, modeExit, hint = false, surf = false, onPhoneDrawerChange }: Screen & {
-  riding: boolean; touch: boolean; modeExit?: string; hint?: boolean; surf?: boolean; onPhoneDrawerChange?: (open: boolean) => void;
+function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, hint = false, surf = false, onPhoneDrawerChange }: Screen & {
+  riding: boolean; touch: boolean; hint?: boolean; surf?: boolean; onPhoneDrawerChange?: (open: boolean) => void;
 }) {
   const due = useDueCards();
   const missedCalls = useStore((s) => Object.keys(s.progress.phone?.missed ?? {}).length);
@@ -298,7 +298,7 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, modeExit, 
   const toolbar = useRef<HTMLDivElement>(null);
   const fitLimit = useRef<HTMLDivElement>(null);
   const hornInMenu = canHonk && !touch;
-  const rows = portraitToolbarRows({ hasHelp, hasRadio: hasRadio && radioInDrawer, hasCourse: !!COURSE_URL, modeExit: !!modeExit });
+  const rows = portraitToolbarRows({ hasHelp, hasRadio: hasRadio && radioInDrawer, hasCourse: !!COURSE_URL });
   const single = rows.single + Number(hornInMenu);
   const split = Math.ceil(single / 2);
   const [maxRows, setMaxRows] = useState(single);
@@ -376,7 +376,6 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, modeExit, 
   const course = COURSE_URL && <a className="icon-btn course-link" href={COURSE_URL} title="Grįžti į kursą" aria-label="Grįžti į kursą"><Icon name="home" size={25} /></a>;
   const actions = [
     ...(hornInMenu ? [<HornButton key="horn" />] : []),
-    ...(modeExit ? [<button key="exit" className="icon-btn mode-exit" title={modeExit} aria-label={modeExit} onClick={() => game?.modeExit()}><Icon name="walk" size={25} /></button>] : []),
     <ToolButton key="scenarios" icon="clapper" title="Visos situacijos" panel="scenarios" />,
     <ToolButton key="map" icon="map" title={surf ? "Žemėlapis" : "Žemėlapis (M)"} panel="map" hotkey={surf ? undefined : "M"} />,
     <ToolButton key="journal" icon={phone ? "clipboard" : "journal"} title={surf ? "Užduotys" : "Užduotys (J)"} panel="journal" hotkey={surf ? undefined : "J"} />,

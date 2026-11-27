@@ -1,3 +1,4 @@
+import { GameExit } from "./kit/GameExit";
 import { BARISTA_CONVERSATION, BARISTA_ORDERS, BARISTA_UI as words, priceText, type Row } from "../content/barista";
 import { speechSupported } from "../convo/speech";
 import { useBarista } from "../game/barista/store";
@@ -22,10 +23,13 @@ export function BaristaOffer() {
   if (!offered || !line) return null;
   return (
     <section className="barista-offer barista-panel" data-pad-scope="barista-offer">
-      <div className="phrase-save-row" data-line={line.key}>
-        <GlossLine sentence={line.sentence} gloss source={source} />
-        <PhraseSave sentence={line.sentence} {...source} iconOnly />
-      </div>
+      <header className="game-exit-header">
+        <div className="phrase-save-row" data-line={line.key}>
+          <GlossLine sentence={line.sentence} gloss source={source} />
+          <PhraseSave sentence={line.sentence} {...source} iconOnly />
+        </div>
+        <GameExit iconOnly label={words.exit} onClick={() => game?.modeExit()} />
+      </header>
       <button type="button" className="btn" onClick={() => act("start")}>{words.start}</button>
     </section>
   );
@@ -103,7 +107,7 @@ export function BaristaOverlay({ touch }: { touch: boolean }) {
         {customer > 0 && <div className="barista-counter barista-panel">{words.customer} <b>{customer} {words.of} {total}</b>
           {(repair || served) && <FeedbackBadge correct={served} label={served ? words.orders : words.retry} />}
         </div>}
-        <button className="barista-exit barista-panel" data-pad-back type="button" onClick={() => game?.modeExit()}>{words.exit}</button>
+        <GameExit label={words.exit} onClick={() => game?.modeExit()} />
       </header>
       {!concealed && line && (
         <div className="barista-cue" data-line={line.key} aria-live="polite">

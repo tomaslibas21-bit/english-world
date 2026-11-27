@@ -9,6 +9,10 @@
   background: rgb(8 30 42 / 38%);
   pointer-events: auto;
 }
+.mode-score:has(.game-exit) {
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
 .mode-score-card {
   width: min(100%, 440px);
   max-height: 100%;

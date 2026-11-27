@@ -148,6 +148,15 @@ it("keeps the built Maple Harbor and its rooms inside their bounds with a way ba
     expect(audit.maxHeight).toBeLessThanOrEqual(CLIMB);
     expect(audit.fresh.every((f) => f.out !== "stuck")).toBe(true);
 
+    const gym = getInterior("gym")!;
+    const bells = gym.colliders.circles.filter((c) => c.tag === "kettlebell");
+    expect(bells).toHaveLength(4);
+    for (const bell of bells) {
+      expect(bell.split).toBe(true);
+      expect(gym.ledges!.clear(bell.x, bell.z + 1, bell.x, bell.z - 1, 0)).toBe(false);
+      expect(gym.ledges!.clear(bell.x, bell.z + 1, bell.x, bell.z - 1, Hop.PEAK)).toBe(true);
+    }
+
     const cafe = getInterior("sunny-cup")!;
     expect(cafe.ledges?.support(5.8, 2.6, Hop.PEAK, true)).toBeCloseTo(0.79);
     expect(cafe.ledges?.support(-2, -3.2, Hop.TOP, true)).toBe(0);

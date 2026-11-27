@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { buildTimeline, karaokeReading, karaokeWordAt, karaokeWordTiming } from "../src/radio/lyrics";
 import { readSongLines, type SongLine } from "../src/radio/songs";
-import { KaraokeFinish, KaraokeLyricLine, KaraokeStage } from "../src/ui/KaraokeStage";
+import { KaraokeLyricLine, KaraokeStage } from "../src/ui/KaraokeStage";
 import { KaraokeSession } from "../src/radio/karaokeSession";
 import type { RadioOutput } from "../src/radio/output";
 import { KARAOKE_UI } from "../src/content/karaokeCopy";
@@ -110,13 +110,15 @@ describe("the booth's lyric card", () => {
   });
 
   it("renders the warm result with a distinct-line tally and both exit actions", () => {
-    const html = renderToStaticMarkup(createElement(KaraokeFinish, {
+    const html = renderToStaticMarkup(createElement(KaraokeStage, {
+      session: { position: () => 0 } as KaraokeSession,
       take: { status: "ended", song: { id: "G01", t: "Home" } as never, timeline: null, held: false, issue: null,
-        practice: { mode: "along", turn: null, remaining: 0, completed: 2, total: 3 } }, act() {},
+        practice: { mode: "along", turn: null, remaining: 0, completed: 2, total: 3 } },
     }));
     expect(html).toContain(KARAOKE_UI.applause);
     expect(html).toContain("Pakartotos eilutės · 2 iš 3");
     expect(html).toContain(KARAOKE_UI.another);
-    expect(html).toContain(KARAOKE_UI.leave);
+    expect(html).toContain(`aria-label="${KARAOKE_UI.leave}"`);
+    expect(html).toContain('class="game-exit"');
   });
 });

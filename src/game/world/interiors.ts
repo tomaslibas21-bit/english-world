@@ -2711,10 +2711,12 @@ const B: Record<string, () => Interior> = {
           grip.setY(i, y * scale);
         }
       }
-      const gripLift = 0.25 * (r * 0.6 + 0.025);
-      c.M.add("kettlebell-handle", iron, handle.scale(1, 1.25, 1).translate(kx, r * 2 + 0.03 + gripLift, rowZ));
+      const gripRadius = r * 0.6 + 0.025;
+      const gripY = r * 2 + 0.03 + 0.25 * gripRadius;
+      c.M.add("kettlebell-handle", iron, handle.scale(1, 1.25, 1).translate(kx, gripY, rowZ));
+      // Each bell blocks only its own footprint and clears at the top of its grip.
+      c.col.addCircle(kx, rowZ, r, "kettlebell").vault = gripY + 1.25 * gripRadius;
     }
-    c.col.addBox(rowX, rowZ, 2.4, 0.5);
     // locker-room door and a water fountain at the back
     c.M.add("door-locker", mat("#1f7f8c"), boxGeo(1.3, 2.4, 0.08, 7.6, 1.2, -c.d / 2 + 0.06), false);
     c.M.add("door-handle", mat("#c3cbd2"), boxGeo(0.06, 0.3, 0.06, 7.1, 1.1, -c.d / 2 + 0.13), false);

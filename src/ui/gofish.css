@@ -42,8 +42,7 @@
 }
 .gofish-header-actions { display: flex; gap: 6px; align-items: center; }
 .gofish-header-actions .phrase-chooser-panel { inset-inline-end: -54px; }
-.gofish-deck,
-.gofish-exit {
+.gofish-deck {
   display: flex;
   gap: 7px;
   align-items: center;
@@ -52,7 +51,6 @@
   font-size: 0.86rem;
   font-weight: 800;
 }
-.gofish-exit { min-height: 44px; }
 .gofish-back {
   flex: 0 0 auto;
   display: inline-block;
@@ -85,7 +83,7 @@
   align-items: start;
 }
 .gofish-sentence { min-width: 0; }
-.gofish-speaker, .gofish-offer > b {
+.gofish-speaker, .gofish-offer header > b {
   display: block;
   font-size: 0.77rem;
   letter-spacing: 0.035em;
@@ -322,6 +320,7 @@
   max-width: calc(100% - 20px);
   padding: 10px 12px;
 }
+.gofish-offer header { width: 100%; align-items: center; }
 .gofish-offer-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
 .has-touch .gofish-offer { bottom: calc(142px + env(safe-area-inset-bottom)); }
 .gofish-result .mode-score { place-items: end center; background: #15283342; }

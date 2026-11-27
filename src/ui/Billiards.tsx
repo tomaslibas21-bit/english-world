@@ -1,3 +1,4 @@
+import { GameExit } from "./kit/GameExit";
 import { RETURN_TO_ARCADE, useArcade } from "../game/arcade/mode";
 import { memo, useRef, type CSSProperties, type PointerEvent } from "react";
 import { BILLIARDS_SITUATION as situationId } from "../content/billiards-lines";
@@ -143,7 +144,7 @@ export function BilliardsOverlay({ touch }: { touch: boolean }) {
           <BallRow name="Tina" balls={state.balls.tina} active={side === "tina"} />
         </div>
       </section>
-      <button className="bl-exit" data-pad-back onClick={() => game?.modeExit()}><Icon name="close" size={15} />{cabinet ? RETURN_TO_ARCADE : "Baigti partiją"}</button>
+      {phase !== "result" && <GameExit label={cabinet ? RETURN_TO_ARCADE : "Baigti partiją"} onClick={() => game?.modeExit()} />}
     </header>
     <div className="bl-stage">
       <TablePad aiming={aiming} usable={picking || aiming} />

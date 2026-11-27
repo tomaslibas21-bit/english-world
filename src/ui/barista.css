@@ -15,10 +15,9 @@
   align-items: flex-start;
   gap: 8px;
 }
-.barista-counter, .barista-exit { padding: 9px 13px; font-size: 15px; }
+.barista-counter { padding: 9px 13px; font-size: 15px; }
 .barista-counter b { margin-left: 3px; }
 .barista-counter .kit-feedback { margin-left: 6px; }
-.barista-exit { margin-left: auto; min-height: 44px; font-weight: 800; }
 .barista-bottom {
   --barista-bottom-inset: max(10px, env(safe-area-inset-bottom));
   position: absolute;
@@ -252,7 +251,7 @@
 
 @media (max-width: 600px) {
   .barista-header { inset-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right)); }
-  .barista-counter, .barista-exit { font-size: 13px; padding-inline: 10px; }
+  .barista-counter { font-size: 13px; padding-inline: 10px; }
   .barista-bottom { --barista-bottom-inset: max(5px, env(safe-area-inset-bottom)); inset-inline: max(5px, env(safe-area-inset-left)) max(5px, env(safe-area-inset-right)); gap: 4px; }
   .barista-cue-text { padding: 6px 8px; border-radius: 12px; }
   .barista-cue .il { font-size: 18px; line-height: 1.12; }

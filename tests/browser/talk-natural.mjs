@@ -1680,7 +1680,7 @@ async function tableGame(route) {
       { action: "gofish-ask-dan", count: 1, key: "Space" });
   }
   await voiced(route, (f) => f.p.scope === "mode" && f.p.speakerId === companion);
-  await route.press(route.page.locator(pc ? ".loteria-exit" : ".gofish-exit"), "leave through the table game's exit",
+  await route.press(route.page.locator(pc ? ".loteria-play .game-exit" : ".gofish-header .game-exit"), "leave through the table game's exit",
     pc ? undefined : { action: "gofish-exit", count: 1, key: "Space" });
   const left = await route.wait((f) => !f.scene.modeId && !f.scene.transition && f.actual.player.visible && f.actual.player.anim === "idle", "leave table and restore learner");
   assert.equal(left.actual.player.weight, 0);

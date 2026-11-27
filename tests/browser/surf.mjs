@@ -221,7 +221,7 @@ try {
     await page.locator(".surf-pick .surf-level").first().waitFor();
     await step(5);
     check(`${label}: the level's choice comes up`, await page.locator(".surf-pick .surf-level").count() === 2);
-    await page.locator(".surf-later").click();
+    await page.locator(".surf-pick .game-exit").click();
     await step(5);
     check(`${label}: "not now" closes it`, await page.locator(".surf-pick").count() === 0 && !(await L()));
     if (phone) await page.locator(".act-btn").tap(); else await page.keyboard.press("e");
@@ -552,7 +552,7 @@ try {
       assert.equal(await scoreCard.evaluate((el) => el.closest("[lang]").lang), "lt");
       assert.equal(await scoreCard.locator(".surf-best").innerText(), `Iš viso: bangų – ${waves}, sekundžių ant bangos – ${seconds}`);
       assert.equal(await scoreCard.getByText("Girdėtas frazes rasi savo kortelėse.", { exact: true }).count(), 1);
-      assert.equal(await scoreCard.locator(".mode-score-actions button:visible").count(), 3);
+      assert.equal(await scoreCard.locator(".mode-score-actions button:visible, .game-exit:visible").count(), 3);
     };
     const beginnerScore = s.score;
     await checkResult(beginnerScore, beginnerScore.waves, beginnerScore.seconds);
@@ -610,7 +610,7 @@ try {
     check(`${label}: the learner said they were fine, what went wrong, and that they understood`, ["a_fine", "a_early", "a_understood", "a_again"].every((c) => run.mine.includes(c)), run.mine);
     await step(20);
     await checkResult(s.score, beginnerScore.waves + s.score.waves, beginnerScore.seconds + s.score.seconds);
-    await scoreCard.locator(".surf-later").click();
+    await scoreCard.locator(".game-exit").click();
     await fade();
     const after = await page.evaluate(() => {
       const g = window.__ew.game, p = g.player.root.position, st = window.__ew.store.getState();
@@ -655,7 +655,7 @@ try {
     } else {
       await page.keyboard.press("Space");
       await page.locator(".surf-pick .surf-level").first().waitFor();
-      await page.locator(".surf-later").click();
+      await page.locator(".surf-pick .game-exit").click();
       await step(5);
     }
 
@@ -715,7 +715,7 @@ try {
       assert.equal((await L()).todo?.left, paddle.left - 1, "E still makes a paddle stroke");
     }
     const water = await playerNow();
-    if (phone) await page.locator(".surf-x").tap(); else await page.keyboard.press("Escape");
+    if (phone) await page.locator(".surf-top .game-exit").tap(); else await page.keyboard.press("Escape");
     await fade();
     check(`${label}: out of it at once, on foot`, !(await L()) && (await hud()).ride === null);
     check(`${label}: leaving from the water: own clothes and the backpack again`, await page.evaluate(() => window.__ew.game.player.backpackVisible === true && window.__ew.game.outfit === null));
@@ -724,7 +724,7 @@ try {
     if (!phone) {
       await page.keyboard.press("e");
       await page.locator(".surf-pick .surf-level").first().waitFor();
-      await page.locator(".surf-later").click();
+      await page.locator(".surf-pick .game-exit").click();
     }
     const failedImages = await page.evaluate(() => window.__surfBrokenImages);
     check(`${label}: no broken surf images or failed surf asset requests`, failedImages.length === 0 && assetFailures.length === 0, { failedImages, assetFailures });

@@ -18,11 +18,12 @@
 }
 .bl-panel, .bl-stage { width: min(100%, 670px); min-width: 0; }
 .bl-header { grid-area: header; width: 100%; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-.bl-status, .bl-exit, .bl-panel, .bl-power {
+.bl-status, .bl-panel, .bl-power {
   background: var(--bl-bg);
   border: 1px solid var(--bl-line);
   box-shadow: 0 5px 25px #101c1980;
 }
+.bl-header .game-exit { flex-shrink: 1; text-align: start; }
 .bl-status { border-radius: 15px; padding: 6px 11px 7px; min-width: 158px; }
 .bl-turn { display: flex; align-items: center; gap: 7px; color: var(--bl-gold); font-size: 0.86rem; font-weight: 800; white-space: nowrap; }
 .bl-turn i { width: 8px; height: 8px; border-radius: 50%; background: #dfae60; box-shadow: 0 0 10px #ebb46082; }
@@ -41,11 +42,10 @@
   color: #26221b; font: 800 8px/1 system-ui;
 }
 .bl-ball.down { opacity: 0.35; }
-.bl-exit, .bl-replay, .bl-nudge {
+.bl-replay, .bl-nudge {
   display: inline-flex; justify-content: center; align-items: center; gap: 5px; border-radius: 10px;
   color: inherit; font: 750 0.78rem/1.15 system-ui; padding: 7px 9px;
 }
-.bl-exit { min-height: 36px; pointer-events: auto; }
 .bl-stage { grid-area: stage; display: grid; grid-template-columns: minmax(0, 1fr) 48px; gap: 4px; min-height: 0; }
 .bl-table-pad { grid-column: 1; height: 100%; touch-action: none; pointer-events: auto; }
 .bl-table-pad.aiming { cursor: crosshair; }
@@ -119,7 +119,7 @@
 .bl-aim { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 5px 0 2px; }
 .bl-aim p { max-width: 44ch; margin: 0; color: var(--bl-light); font: 630 0.8rem/1.25 system-ui; }
 .bl-key-help { color: #c3c9ba; font-size: 0.72rem; }
-.billiards .mode-score { padding-top: 56px; background: rgb(11 28 22 / 65%); }
+.billiards .mode-score { padding-top: max(56px, env(safe-area-inset-top)); background: rgb(11 28 22 / 65%); }
 .billiards .mode-score-card { --kit-gloss-color: var(--ink-soft); }
 .billiards .mode-score-actions { margin-top: 10px; }
 @media (min-width: 700px) {
@@ -142,16 +142,16 @@
   .bl-pocket-chips .bl-choice { --kit-phrase-size: 13px; padding: 2px 4px; }
 }
 /* A screen wider than tall (a computer, a phone held sideways): three columns, so the table gets the whole height:
-   the score and the exit on the left, the table in the middle, the panel on the right. (Below each other, the table
+   the status on the left, the table in the middle, the controls and exit on the right. (Below each other, the table
    was a narrow strip in the middle of a computer screen, and a postage stamp on a phone held sideways.) */
 @media (min-aspect-ratio: 6/5) {
   .billiards {
-    grid-template: "status stage panel" minmax(0, 1fr) / minmax(150px, auto) minmax(0, 1fr) minmax(270px, 33%);
+    grid-template: "status stage exit" auto "status stage panel" minmax(0, 1fr) / minmax(150px, auto) minmax(0, 1fr) minmax(270px, 33%);
     justify-items: stretch; gap: 10px;
   }
   .bl-header { display: contents; }
   .bl-status { grid-area: status; align-self: start; }
-  .bl-exit { grid-area: status; align-self: end; justify-self: start; }
+  .bl-header .game-exit { grid-area: exit; justify-self: end; }
   .bl-stage { grid-area: stage; width: 100%; height: 100%; }
   .bl-panel { grid-area: panel; width: 100%; align-self: center; max-height: 100%; }
   .bl-pocket-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -167,7 +167,6 @@
   .bl-row-name { min-width: 44px; font-size: 0.95rem; }
   .bl-ball { width: 28px; height: 28px; }
   .bl-ball b { width: 18px; height: 18px; font-size: 11px; }
-  .bl-exit { font-size: 0.92rem; padding: 9px 13px; }
   .bl-panel { padding: 14px 16px; border-radius: 18px; }
   .bl-panel h2 { font-size: 1.1rem; }
   .bl-chip-heading { font-size: 0.82rem; margin: 11px 0 6px; }

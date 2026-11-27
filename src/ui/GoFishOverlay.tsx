@@ -1,3 +1,4 @@
+import { GameExit } from "./kit/GameExit";
 import { useState, type CSSProperties } from "react";
 import { BARISTA_UI } from "../content/barista";
 import { GOFISH_CONVERSATION, GOFISH_DECKS, GOFISH_NAMES, GOFISH_UI as words, GOFISH_WORDS, goFishWordSentence, type GoFishWord } from "../content/gofish";
@@ -80,9 +81,7 @@ export default function GoFishOverlay({ touch }: { touch: boolean }) {
       <span className="gofish-deck gofish-paper"><CardBack />{deck.lt}</span>
       <div className="gofish-header-actions">
         <PhraseChooser key={`${step}:${drawn ?? ""}`} entries={chooser} />
-        <button type="button" className="gofish-exit gofish-paper" data-pad-back onClick={exit}>
-          {words.exit}{!touch && <kbd>Esc</kbd>}
-        </button>
+        <GameExit label={words.exit} aria-keyshortcuts="Escape" showEscape={!touch} onClick={exit} />
       </div>
     </header>
     {line && <div className="gofish-top gofish-cue gofish-paper" data-line={line.key} data-speaker={line.speaker}>

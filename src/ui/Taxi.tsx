@@ -1,3 +1,4 @@
+import { GameExit } from "./kit/GameExit";
 import { TAXI_CONVERSATION, TAXI_UI as words } from "../content/taxi";
 import { speechSupported } from "../convo/speech";
 import { game } from "../game/gameRef";
@@ -36,6 +37,7 @@ export function TaxiOverlay({ touch }: { touch: boolean }) {
   const listening = mic.status === "starting" || mic.status === "listening";
   return (
     <div className="taxi-overlay">
+      <GameExit corner label={words.exit} onClick={() => game?.modeExit()} lang="lt" />
       {line && (
         <div className="taxi-cue">
           {gloss || revealed === line

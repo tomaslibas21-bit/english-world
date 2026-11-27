@@ -1,3 +1,4 @@
+import { GameExit } from "./kit/GameExit";
 import { useLayoutEffect, useRef, type KeyboardEvent, type SyntheticEvent } from "react";
 import { GYM_MOVE_LABELS, GYM_SAY_IT_MESSAGES, GYM_UI as words, learnerLang, type GyMoveId } from "../content/gym";
 import { game } from "../game/gameRef";
@@ -59,7 +60,7 @@ function GymRoundView({ view, touch }: { view: GymView; touch: boolean }) {
       <header className="gym-header" ref={header}>
         {phase !== "score" && <div className="gym-header-bar">
           {call && <strong className="gym-progress gym-paper">{words.progress(index, total)}</strong>}
-          <button className="gym-exit gym-paper" type="button" data-gym-action="exit" onClick={() => act("exit")}>{words.exit}</button>
+          <GameExit label={words.exit} aria-keyshortcuts="Escape" data-gym-action="exit" onClick={() => act("exit")} />
         </div>}
         <div className="gym-cue-lane" data-call={call || undefined} aria-live="polite">
           {caption && <div className="gym-cue gym-paper" data-line={caption.line.key} data-gym-target={caption.line.sentence.en}

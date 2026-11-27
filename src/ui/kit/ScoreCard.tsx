@@ -1,3 +1,4 @@
+import { GameExit } from "./GameExit";
 import { useRef, type ReactNode } from "react";
 import { SAY_IT_UI } from "../../content/say-it";
 import { Confetti } from "../Confetti";
@@ -14,6 +15,7 @@ interface ScoreCardProps {
   phrases?: { label: string; count: number };
   review?: readonly PhraseReviewEntry[];
   children?: ReactNode;
+  cornerExit?: ScoreAction;
   /** The learner won: a burst of confetti from the title. */
   celebrate?: boolean;
 }
@@ -45,13 +47,17 @@ function ScoreStars({ ratio }: { ratio: number }) {
   </div>;
 }
 
-export function ScoreCard({ title, score, ratio, rows, said = 0, phrases, review, actions, again, done, children, celebrate }: ScoreCardProps & ScoreActions) {
+export function ScoreCard({ title, score, ratio, rows, said = 0, phrases, review, actions, again, done, children, celebrate, cornerExit = done }: ScoreCardProps & ScoreActions) {
   const heading = useRef<HTMLHeadingElement>(null);
   return (
     <div className="mode-score" lang="lt">
       <section className="mode-score-card" data-pad-scope="score" role="dialog" aria-labelledby="mode-score-title">
+        {cornerExit && <header className="game-exit-header">
+          <h2 id="mode-score-title" ref={heading}>{title}</h2>
+          <GameExit label={cornerExit.label} onClick={cornerExit.run} />
+        </header>}
         {ratio != null && Number.isFinite(ratio) && <ScoreStars ratio={ratio} />}
-        <h2 id="mode-score-title" ref={heading}>{title}</h2>
+        {!cornerExit && <h2 id="mode-score-title" ref={heading}>{title}</h2>}
         {celebrate && <Confetti from={heading} />}
         {score != null && <strong className="mode-score-line">{score}</strong>}
         <dl>
@@ -66,7 +72,6 @@ export function ScoreCard({ title, score, ratio, rows, said = 0, phrases, review
             <button className="btn" data-pad-default onClick={again.run}>{again.label}
               {again.subtitle && <small className="mode-score-subtitle">{again.subtitle}</small>}
             </button>
-            <button className="btn soft" data-pad-back onClick={done.run}>{done.label}</button>
           </> : actions}
         </div>
       </section>

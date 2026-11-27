@@ -1,3 +1,4 @@
+import { GameExit } from "./kit/GameExit";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { KARAOKE_UI as words } from "../content/karaokeCopy";
 import { game } from "../game/gameRef";
@@ -187,7 +188,7 @@ export function KaraokeTransport({ take, hasLine, act }: { take: KaraokeState; h
   </div>;
 }
 
-export function KaraokeFinish({ take, act }: { take: KaraokeState; act: KaraokeAction }) {
+function KaraokeFinish({ take, act }: { take: KaraokeState; act: KaraokeAction }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [celebrate, setCelebrate] = useState(false);
   useEffect(() => { if (!take.held) setCelebrate(true); }, [take.held]);
@@ -199,7 +200,6 @@ export function KaraokeFinish({ take, act }: { take: KaraokeState; act: KaraokeA
     <p className="karaoke-tally">{tally}</p>
     <div className="karaoke-stage-actions">
       <button type="button" className="karaoke-primary" data-pad-default data-pad-back onClick={() => act("back")}>{words.another}</button>
-      <button type="button" onClick={() => act("leave")}>{words.leave}</button>
     </div>
     {celebrate && <Confetti from={heading} />}
   </div>;
@@ -263,7 +263,7 @@ export function KaraokeStage({ session, take }: { session: KaraokeSession; take:
     data-pad-scope="karaoke-stage" onKeyDown={keys} tabIndex={-1} lang="lt" data-echo={!!turn}>
     <header ref={header} className="karaoke-stage-head">
       <div><span>{words.sign}</span><h1 id="karaoke-song-title" lang="en">{take.song?.t}</h1></div>
-      {take.status !== "ended" && <button ref={leave} type="button" onClick={() => action("leave")}>{words.leave}</button>}
+      <GameExit ref={leave} label={words.leave} onClick={() => action("leave")} data-pad-back={undefined} />
     </header>
     {take.status === "ended" ? <KaraokeFinish take={take} act={action} /> : <>
       {lines.length > 0 && <section className={"karaoke-reader" + (meaning && small ? " karaoke-meaning-sheet" : "")} aria-label={words.lyrics}>
