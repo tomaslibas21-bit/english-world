@@ -259,6 +259,8 @@ export function distractors<T extends Choice>(word: Choice, words: readonly T[],
     const e = lemma(other), l = key(otherGloss), otherKind = matchKind(other, gap);
     if (!allowedWord(other, otherGloss) || e === answer || sameMeaning(l, gloss) || otherKind?.role !== kind.role) return [];
     if (!gap && (!sameShape(meaning, otherGloss) || Math.abs(length(e) - length(answer)) > 1)) return [];
+    // b16: a wrong board is never a piece of the right one ("vertingo" for "Nieko vertingo") or the other way round
+    if (!gap && (` ${l} `.includes(` ${gloss} `) || ` ${gloss} `.includes(` ${l} `))) return [];
     const enDiff = Math.abs(e.length - answer.length), ltDiff = Math.abs(l.length - gloss.length);
     if (enDiff > Math.max(5, answer.length * 0.56)) return [];
     if (gap && functionWords.has(e)) return [];

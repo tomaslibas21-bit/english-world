@@ -27,6 +27,9 @@ const familyAliases: Record<string, string> = {
 const calendar = /^(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december)$/;
 const knownNames = new Set("vilnius helsinki riga london chicago lithuania latvia estonia finland lithuanian latvian estonian finnish maple harbor tomas".split(" "));
 
+/** The frame of a short line ("it's", "my", "the" …): at most three items of one frame per run (b16 language check). */
+export const frameOf = (word: Choice) => normalized(word.en).match(prefixes)?.[0].split(" ")[0] ?? "";
+
 export function lemma(word: Choice) {
   const en = normalized(word.en);
   return word.lemma ?? en.match(prefixes)?.[1] ?? en;
@@ -128,6 +131,7 @@ export function selectionRules(history: readonly Prompt[]) {
   const usedPhrases = new Set<string>(), usedPrompts = new Set<string>();
   const families = new Map<string, { count: number; last: number }>();
   const topics = new Map<string, number>(), prefixes = new Map<string, number>();
+  const frames = new Map<string, number>();
   let manners = 0, trivial = 0, ordinary = 0;
   for (const [at, prompt] of history.entries()) {
     const { word, phrase, gap } = prompt;
@@ -147,6 +151,7 @@ export function selectionRules(history: readonly Prompt[]) {
       else manners += Number(courtesyWord(word));
       const key = family(word);
       families.set(key, { count: (families.get(key)?.count ?? 0) + Number(newItem), last: at });
+      if (!gap && frameOf(word)) frames.set(frameOf(word), (frames.get(frameOf(word)) ?? 0) + 1);
     }
   }
   const singleRun = history.slice(-3).length === 3 && history.slice(-3).every(({ word }) => wordCount(word.en) === 1);
@@ -164,6 +169,7 @@ export function selectionRules(history: readonly Prompt[]) {
       const pattern = families.get(family(word));
       if (pattern && (index - pattern.last < 3 || !retry && pattern.count >= (gap || relax < 2 ? 2 : 3))) return false;
       if (!gap && relax < 3 && courtesyWord(word) && (index >= 6 || manners >= 2)) return false;
+      if (!gap && !retry && relax < 3 && frameOf(word) && (frames.get(frameOf(word)) ?? 0) >= 3) return false;
       return relax >= 1 || !singleRun || wordCount(word.en) > 1;
     },
     phrase(phrase: Phrase, retry = false) {
