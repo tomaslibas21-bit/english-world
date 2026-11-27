@@ -78,6 +78,8 @@
   .overlay[data-pad-phase="phonebooth"] { align-items: start; padding-top: max(24px, env(safe-area-inset-top)); }
   .booth-book { height: min(60dvh, 510px); }
 }
+#root:has(.booth-book[data-page="practice"]) .hud :is(.objective-card, .prompt, .joy, .jump-btn, .act-btn, .ride-keys) { display: none; }
+
 @media (max-width: 620px) {
   .booth-pages { grid-template-columns: 1fr; }
   .booth-book[data-page="index"] .booth-leaf, .booth-book:not([data-page="index"]) .booth-index { display: none; }

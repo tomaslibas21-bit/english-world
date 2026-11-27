@@ -42,6 +42,8 @@ export interface GameApi {
   reactPosition?(id: number): { x: number; y: number; opacity: number } | null;
   extendReaction?(id: number): void;
   watchNametagLayout?(create: (layer: HTMLElement) => NametagLayout): () => void;
+  /** Top of the compact walking transcript, excluding its optional translation. */
+  sceneStripTop?: number;
   closeConversation(): void;
   orderedSituations(): SituationMeta[];
   currentObjective(): SituationMeta | null;

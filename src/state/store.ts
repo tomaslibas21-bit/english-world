@@ -166,7 +166,7 @@ export interface HudState {
   zoneName: string;
   zoneBanner: { title: string; sub?: string } | null;
   /** What E / the tap does here; `lt` is a second line (a door's place in Lithuanian and what its name means). */
-  prompt: { label: string; lt?: string; libraryDoor?: boolean; anchor?: { x: number; y: number; z: number }; kind: "library" | "library-stand" | "bench" | "read" | "talk" | "enter" | "exit" | "taxi" | "drive" | "boat" | "out" | "climb" | "surf" | "paddle" | "listen" | "barista" | "pool" | "billiards" | "arcade" | "gym" | "phonebooth" | "karaoke" | "passport" } | null;
+  prompt: { label: string; lt?: string; libraryDoor?: boolean; librarySeat?: number; anchor?: { x: number; y: number; z: number }; kind: "library" | "library-stand" | "bench" | "read" | "talk" | "enter" | "exit" | "taxi" | "drive" | "boat" | "out" | "climb" | "surf" | "paddle" | "listen" | "barista" | "pool" | "billiards" | "arcade" | "gym" | "phonebooth" | "karaoke" | "passport" } | null;
   /** What the player does instead of walking (game/rides, water.ts SWIM): at a car's wheel, at a boat's helm,
    *  swimming, under water on a dive, or on a surfboard in the surf lesson (game/surf). */
   ride: null | "car" | "boat" | "swim" | "dive" | "surf" | "taxi";
@@ -192,6 +192,7 @@ export interface HudState {
   reaction?: import("../game/life/reacts").ReactionLine | null;
   panel: null | "noticeboard" | "map" | "journal" | "phone" | "settings" | "phrasebook" | "help" | "scenarios" | "phonebooth" | "passport";
   showTouch: boolean;
+  input?: "touch" | "keyboard" | "gamepad";
   /** Puerto Colibrí's chamber and quest card, and the card of the glyph stone the learner is at. */
   cave: import("../game/cave/quest").CaveCard | null;
   glyph: import("../game/cave/quest").GlyphQuiz | null;
@@ -266,7 +267,7 @@ export const useStore = create<Store>((set, get) => ({
   conv: EMPTY_CONV,
   hud: {
     zoneName: "", zoneBanner: null, prompt: null, ride: null, modeScreen: null, rideStartedAt: null, wading: false, fast: false, walking: false, objective: null, minimap: { px: 0, pz: 0, heading: 0, zone: "town" }, fade: 0, fadeOnFrames: false, phoneCard: null, panel: null,
-    showTouch: typeof window !== "undefined" && (("ontouchstart" in window) || navigator.maxTouchPoints > 1),
+    showTouch: typeof window !== "undefined" && (("ontouchstart" in window) || navigator.maxTouchPoints > 0),
     coach: null, flight: false, cave: null, glyph: null,
   },
   toasts: [],

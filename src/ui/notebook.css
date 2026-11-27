@@ -44,6 +44,14 @@
 .nb-source svg, .nb-reading button svg { flex: none; }
 .nb-links { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; }
 .nb-links a, .nb-links button { margin: 0; background: transparent; border-color: transparent; text-decoration: underline; font-size: .82em; }
+.nb-links:has(.nb-export) { position: relative; align-items: center; }
+.nb-export { margin-left: auto; }
+.nb-links .nb-more { min-width: 44px; min-height: 44px; font-size: 1.25em; text-decoration: none; }
+.nb-export-menu {
+  position: absolute; right: 0; bottom: calc(100% + 4px); z-index: 1; max-width: 100%;
+  padding: 2px 6px; border: 1px solid #b8b09a; border-radius: 8px; background: #fffcf3; box-shadow: 0 4px 14px #51432926;
+}
+.nb-export-menu .cards-export { min-height: 44px; text-decoration: none; }
 .nb-reading { padding: clamp(10px,2vw,20px); background: #fffaf0; border: 1px solid #d6c8aa; border-top: 3px solid var(--ochre); border-radius: 4px 9px 8px 4px; box-shadow: 0 3px 9px #51432912; }
 .nb-reading h3 { font: 750 1.48em/1.24 var(--ui); color: var(--rule); margin: 6px 0 12px; }
 .nb-reading h4 { font-size: .85em; color: #485352; margin: 5px 0; }

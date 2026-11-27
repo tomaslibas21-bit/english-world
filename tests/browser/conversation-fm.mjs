@@ -20,6 +20,7 @@ try {
   for (const [width, height] of [[390, 844], [390, 664], [844, 390], [1280, 800]]) {
     const phone = width < 900;
     const { page, context } = await openTown(browser, width, height, phone);
+    const press = (element) => phone ? element.tap() : element.click();
     try {
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
@@ -28,10 +29,10 @@ try {
       await page.evaluate(() => window.__ew.store.getState().setSettings({ textSize: 1, volume: 0.65 }));
       if (phone) { await openPhoneMenu(page); await page.locator(".radio-btn").tap(); }
       else await page.locator(".radio-btn").click();
-      await page.getByRole("button", { name: copy.talk, exact: true }).click();
+      await press(page.getByRole("button", { name: copy.talk, exact: true }));
       const station = page.getByRole("radio", { name: /Conversaciones FM/ });
       assert.match(await station.locator(".rs-st-count").textContent(), lt ? /^98,5$/ : /^98\.5$/);
-      await station.click();
+      await press(station);
       const picker = page.locator(".scene-picker.radio-skin-colibri[open]");
       await picker.waitFor();
       assert.equal(await picker.getByRole("heading", { name: copy.browse }).count(), 1);
@@ -43,7 +44,7 @@ try {
       assert.equal(await cafe.locator(".scene-play > span").isVisible(), width > 650);
       assert.equal((await cafe.locator(".scene-play svg").boundingBox()).width, width <= 650 ? 20 : 14);
       await capture("scene-picker");
-      await cafe.click();
+      await press(cafe);
 
       const strip = page.locator(".scene-walking");
       await strip.locator(".scene-speaker").waitFor();
@@ -51,6 +52,12 @@ try {
       await strip.locator('.spoken > p[lang="es"]').waitFor();
       const toggle = strip.getByRole("button");
       assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+      assert.equal(await strip.locator(".scene-speaker-row > .translate").count(), phone ? 1 : 0);
+      if (width === 390) await page.waitForFunction(() => {
+        const { game } = window.__ew;
+        const p = game.player.root.position.clone().project(game.rig.cam);
+        return (1 - p.y) * innerHeight / 2 < document.querySelector(".scene-walking")?.getBoundingClientRect().top;
+      });
       await capture("scene-playing-strip");
 
       // Open early in a longer spoken turn so the reveal and screenshot belong to the same line.
@@ -59,7 +66,7 @@ try {
         const { cue, status } = player.getSnapshot();
         return status === "playing" && cue && cue.end - cue.start > 1.9 && cue.end - window.__ew.radio.position() > 1.5;
       }, null, { timeout: 90000 });
-      await toggle.click();
+      await press(toggle);
       await strip.locator(`.walk-translation[lang="${learner}"]`).waitFor();
       assert.equal(await page.evaluate(() =>
         document.querySelector(".scene-walking .walk-translation")?.textContent === window.__ew.radio.talk.player.getSnapshot().cue?.translation), true);

@@ -162,6 +162,7 @@ a.icon-btn, a.lh-tool { text-decoration: none; }
   border: 1px solid; border-color: inherit; border-radius: inherit; color: var(--accent); text-align: start;
 }
 .objective-card .objective-summary::before { content: none; }
+.objective-card[data-title-only] .objective-summary { grid-template-areas: "icon title toggle"; }
 .objective-card .objective-summary > svg:first-child { grid-area: icon; align-self: start; }
 .objective-card .objective-summary > svg:last-child { grid-area: toggle; }
 .objective-card .objective-summary :is(.objective-title, .objective-meta) {
@@ -1635,3 +1636,11 @@ body.scene-on .tag-layer { display: none; }
 }
 .hud .cabinet-prompt kbd { min-width: 24px; min-height: 24px; padding: 1px 5px; background: #d8af6d; color: #30291e; border-radius: 5px; }
 .hud .cabinet-prompt small { color: #ead7af; }
+.hud .prompt.touch[data-single-line] { min-height: 44px; max-width: calc(100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)); }
+.hud .prompt.touch[data-single-line] .prompt-text { white-space: nowrap; }
+.hud .prompt.touch.cabinet-prompt[data-single-line] { --tag-width: min(calc(216px * var(--scale)), 76vw); }
+.hud.has-touch .prompt.touch[data-library-seat] { width: 144px; max-width: 144px; }
+.hud.has-touch .prompt.touch[data-passport-prompt] { bottom: calc(164px + env(safe-area-inset-bottom)); }
+.hud.has-touch .prompt.touch:is([data-library-seat], [data-passport-prompt]) .prompt-text { flex-direction: row; align-items: baseline; gap: 5px; }
+.hud.has-touch .prompt.touch:is([data-library-seat], [data-passport-prompt]) small { margin-top: 0; }
+.hud:has([data-library-seat]) .jump-btn.beside { right: calc(168px + env(safe-area-inset-right)); }

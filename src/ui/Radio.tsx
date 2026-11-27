@@ -371,12 +371,12 @@ function RadioSet() {
  *  line's picture beside them, and the course's notes on the line under the plate. The strip's type follows the
  *  set's size key: one factor on the strip, which every size in it is a share of. Between lines it shows nothing;
  *  taps go through it to the ground. */
-export function LyricStrip({ sidewaysPhone }: { sidewaysPhone: boolean }) {
+export function LyricStrip({ sidewaysPhone, portraitPhone = false }: { sidewaysPhone: boolean; portraitPhone?: boolean }) {
   const show = useRadio((s) => s.on && s.lyrics && s.playing);
   const spot = useRadio((s) => s.spot);
   const source = useRadio((s) => radio.talkStations.find((station) => station.id === s.station)?.source);
   const showTalk = useRadio((s) => s.on && s.showTalkText && s.playing && !s.shelfOpen && !s.readerOpen && !s.settingsOpen);
-  if (source === "scenes") return showTalk ? <WalkingSceneLine /> : null;
+  if (source === "scenes") return showTalk ? <WalkingSceneLine portraitPhone={portraitPhone} sidewaysPhone={sidewaysPhone} /> : null;
   if (source === "books") return showTalk ? <WalkingBookLine /> : null;
   if (show && spot) return <SpotStrip key={spot.spot.id} recording={spot} />;
   return <SongStrip show={show} sidewaysPhone={sidewaysPhone} />;

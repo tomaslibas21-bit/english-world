@@ -20,7 +20,7 @@ import { buildTownField, buildTownLedges, TOWN_WEST } from "../../src/game/townC
 import { THEME } from "../../src/game/world/theme";
 import { buildTown } from "../../src/game/world/town";
 import { getInterior } from "../../src/game/world/interiors";
-import { LIBRARY_CHAIRS, LIBRARY_STOPS } from "../../src/game/world/libraryRoom";
+import { LIBRARY_CHAIRS, LIBRARY_STOPS, LIBRARY_VIEW } from "../../src/game/world/libraryRoom";
 import { townCanvasDocument } from "../../tools/town-canvas-stub";
 
 vi.mock("../../src/content/library", async (original) => ({
@@ -68,6 +68,27 @@ export function checkLibraryLayer(profile: "sme-en" | "sm-lt", name: string, bro
       }
       expect(enterDoor).toHaveBeenCalledExactlyOnceWith("library");
       expect(exitInterior).toHaveBeenCalledOnce();
+      useStore.getState().setHud({ objective: { sitId: "s65a-passport", title: "Airport task", goal: "", where: "Airport",
+        dist: 1, angle: 0, inside: false } });
+      const target = { kind: "exit", x: 0, z: 4.4 };
+      Object.assign(game, { guidanceTarget: () => target });
+      game["updateHud"]();
+      expect(useStore.getState().hud.objective).toMatchObject({ title: "Airport task", dist: null, angle: null });
+      target.kind = "npc";
+      game["updateHud"]();
+      expect(useStore.getState().hud.objective?.dist).toBe(0);
+      const chair = LIBRARY_CHAIRS[0];
+      p.set(chair.approach.x, 0, chair.approach.z);
+      game["updateHud"]();
+      expect(useStore.getState().hud.prompt?.librarySeat).toBe(0);
+      for (const [input, cap] of [["touch", ""], ["keyboard", "E"], ["gamepad", "X"]] as const) {
+        useStore.getState().setHud({ input });
+        const prompt = renderToStaticMarkup(createElement(Hud)).match(/<button class="prompt.*?<\/button>/)?.[0];
+        expect(prompt).toContain(input === "touch" ? "Leer" : "Sentarse a leer");
+        expect(prompt).toContain(input === "touch" ? lt ? "Skaityti" : "Read" : LIBRARY_COPY.sit.lt);
+        if (cap) expect(prompt).toContain(`<kbd>${cap}</kbd>`);
+        else expect(prompt).not.toContain("<kbd>");
+      }
     } finally { useStore.getState().setHud(prior); }
   });
 
@@ -84,6 +105,34 @@ export function checkLibraryLayer(profile: "sme-en" | "sm-lt", name: string, bro
     expect(LIBRARY_COPY.browse).toEqual({ label: "Explorar libros", lt: browse });
   });
 }
+
+it.each([[390, 844], [390, 664], [844, 390], [1280, 800]])("eases closer at either chair and back at %i × %i", (width, height) => {
+  const rig = new CameraRig(width / height);
+  rig.mode = "interior";
+  rig.interiorView = LIBRARY_VIEW;
+  for (const chair of LIBRARY_CHAIRS) {
+    rig.target.set(chair.approach.x, 0, chair.approach.z);
+    rig.snap(); rig.applyPose();
+    const distance = () => rig.cam.position.distanceTo(rig.presentedLook);
+    const start = distance();
+    const tick = () => rig.update(1 / 60, Math.PI, false, true, true);
+    rig.libraryChairFocus = chair;
+    tick();
+    expect(distance()).toBeLessThan(start);
+    expect(distance()).toBeGreaterThan(start * 0.9);
+    for (let i = 0; i < 90; i++) tick();
+    expect(distance()).toBeCloseTo(start * 0.82, 2);
+    rig.cam.updateMatrixWorld(true);
+    for (const { x, z } of [chair, chair.approach]) {
+      const end = new Vector3(x, 0.5, z).project(rig.cam);
+      expect(Math.abs(end.x)).toBeLessThan(0.9);
+      expect(Math.abs(end.y)).toBeLessThan(0.9);
+    }
+    rig.libraryChairFocus = undefined;
+    for (let i = 0; i < 90; i++) tick();
+    expect(distance()).toBeCloseTo(start, 2);
+  }
+});
 
 it("reaches the library from Calle Hidalgo and keeps both bus bays and their approaches clear", () => {
   const fetch = vi.fn(); vi.stubGlobal("fetch", fetch);
@@ -331,7 +380,8 @@ it("batches the four uncropped jackets, fits the phone budgets and releases ever
     const map = jackets.material.map!, canvas = map.image as HTMLCanvasElement;
     expect(map.image).toMatchObject({ width: 512, height: 512 });
     expect(map.generateMipmaps).toBe(false);
-    const library = meshes().filter((o) => o.name.startsWith("library-"));
+    const library = meshes().filter((o) => o.visible && o.name.startsWith("library-"));
+    expect(meshes().filter((o) => o.name === "library-chair-glow")).toMatchObject([{ visible: false }]);
     const furniture = room.group.getObjectByName("library-furniture") as Mesh<BufferGeometry, MeshLambertMaterial>;
     const headphones = readingHeadphones(furniture.material);
     library.push(headphones);

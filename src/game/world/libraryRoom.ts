@@ -238,6 +238,29 @@ export function furnishLibrary({ g, col }: { g: THREE.Group; col: Colliders }) {
   }));
   lamps.geometry.name = lamps.material.name = lamps.name = "library-lamps";
   g.add(solid, lamps);
+  if (THEME.mexican) {
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(1.35, 36).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      uniforms: { warmth: { value: new THREE.Color("#ffcf7d") } },
+      vertexShader: `
+        varying vec2 vDisc;
+        void main() {
+          vDisc = uv * 2.0 - 1.0;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: `
+        uniform vec3 warmth;
+        varying vec2 vDisc;
+        void main() {
+          float alpha = 0.44 * (1.0 - smoothstep(0.15, 1.0, length(vDisc)));
+          gl_FragColor = vec4(warmth, alpha);
+          #include <colorspace_fragment>
+        }`,
+    }));
+    glow.name = glow.geometry.name = glow.material.name = "library-chair-glow";
+    glow.visible = false;
+    g.add(glow);
+  }
 }
 
 async function featuredJackets(signal: AbortSignal) {

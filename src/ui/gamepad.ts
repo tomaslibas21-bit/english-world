@@ -1,5 +1,6 @@
 import { PAD_LINES } from "@/content/gamepad";
 import { EDITION } from "../edition";
+import { useStore } from "../state/store";
 import type { PadDebug } from "../game/gamepad";
 import type { PopoverElement } from "./Cards";
 import "./gamepad.css";
@@ -41,6 +42,7 @@ const POLICIES: Record<string, Policy> = {
   info: { rank: 105 },
   thread: { rank: 108, first: `${ANSWER}, .text-bubble`, flow: ".text-thread" },
   panel: { rank: 107, first: "button[data-sit], button.contact, [role=tab]", flow: ".sheet, .phone, .passport" },
+  "notebook-more": { rank: 108, first: ".cards-export", back: BACK },
   glyph: { rank: 90, first: ".glyph-opt, .glyph-play", back: ".glyph-x" },
   modal: { rank: 90, first: "[data-choice], .photo-choices [data-line], .surf-level", back: CLOSE },
   "photo-confirm": { rank: 105 },
@@ -216,6 +218,7 @@ export class GamepadView {
   private auxiliary?: { root: HTMLElement; under: HTMLElement | null; phase?: string; underPhase?: string };
   private edit?: { target: Widget; value: string };
   private notice: PadNotice;
+  private waitForUse = false;
 
   constructor(private debug: PadDebug, private reset: () => void, avatar?: () => DOMRect | undefined) {
     this.notice = new PadNotice(() => this.active, avatar);
@@ -249,14 +252,26 @@ export class GamepadView {
     document.addEventListener("compositionend", this.compositionEnded);
     this.lastField = !!document.activeElement?.closest(TYPING);
     this.refresh();
-    this.notice.show(app, "connected", this.noticeExpired);
+    const { input, showTouch } = useStore.getState().hud;
+    this.waitForUse = EDITION.id === "es" && (input ? input === "touch" : showTouch);
+    if (!this.waitForUse) this.notice.show(app, "connected", this.noticeExpired);
+  }
+
+  used() {
+    if (!this.waitForUse) return;
+    this.waitForUse = false;
+    this.notice.show(this.app!, "connected", this.noticeExpired);
   }
 
   disconnect() {
     if (!this.connected) return;
     this.stopInput();
     this.refresh();
-    this.notice.show(this.app!, "disconnected", this.noticeExpired);
+    const { input, showTouch } = useStore.getState().hud;
+    if (EDITION.id === "es" && (showTouch || input === "touch")) {
+      this.notice.remove();
+      this.unwatch();
+    } else this.notice.show(this.app!, "disconnected", this.noticeExpired);
   }
 
   dispose() {
@@ -446,6 +461,7 @@ export class GamepadView {
 
   private physical = (event: Event) => {
     if (!event.isTrusted) return;
+    if (EDITION.id === "es" && event instanceof PointerEvent && (event.pointerType === "touch" || event.pointerType === "pen")) this.notice.remove();
     this.clearRing();
     this.launch = this.pending = undefined;
     if (this.auxiliary?.root === this.active) this.leaveAuxiliary(false);

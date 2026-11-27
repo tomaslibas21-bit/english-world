@@ -51,6 +51,7 @@ try {
         ...progress, settings: { ...progress.settings, textSize }, profile: { ...progress.profile, look: { ...progress.profile.look, height: width === 390 ? 0.9 : 1.1 } },
       }]);
       const page = await context.newPage(), errors = [], metrics = [], viewportChecks = [];
+      const press = (element) => phone ? element.tap() : element.click();
       page.on("pageerror", (error) => errors.push(error.message));
       await page.goto(base.href, { waitUntil: "domcontentloaded" });
       await page.waitForFunction(() => window.__ew?.game?.zoneId === "town" && !window.__ew.store.getState().hud.fade,
@@ -198,6 +199,10 @@ try {
             assert.equal(await prompt.locator(`small[lang=${learner}]`).count(), 1);
             assert.equal(await page.locator(".act-btn").count(), 0, "One bilingual touch action");
           }
+          if (state === "chair") assert(await page.evaluate(() => {
+            const { game } = window.__ew;
+            return game.rig.libraryChairFocus && game.zone.group.getObjectByName("library-chair-glow")?.visible;
+          }));
         } catch (error) {
           viewportChecks.push(new Error(`${label} ${state} visual check failed`, { cause: error }));
         }
@@ -207,7 +212,7 @@ try {
       const activate = async (label) => {
         const prompt = page.locator(".prompt").filter({ hasText: label });
         await prompt.waitFor();
-        if (phone) await prompt.tap();
+        if (phone) await press(prompt);
         else {
           await page.locator("canvas").first().evaluate((canvas) => canvas.focus());
           await page.keyboard.press("e");
@@ -254,7 +259,7 @@ try {
       const reader = page.locator(".book-reader[open]");
       const standButton = page.locator("[data-library-stand]");
       const closeReader = async () => {
-        await reader.locator(".mast [data-pad-back]").click();
+        await press(reader.locator(".mast [data-pad-back]"));
         await reader.waitFor({ state: "detached" });
         await page.waitForFunction(() => document.activeElement?.hasAttribute("data-library-stand"));
       };
@@ -262,23 +267,23 @@ try {
       await shelf.locator('[data-book="BK01"]').waitFor();
       assert.equal(await page.locator(".radio-set").count(), 0);
       assert.equal(await page.evaluate(() => window.__libraryBookPlayer.getSnapshot().selection), null);
-      await shelf.locator("[data-pad-back]").click();
+      await press(shelf.locator("[data-pad-back]"));
       await capture("display");
       await walk(spots["chair-0"].x, spots["chair-0"].z);
       await capture("chair");
-      await activate("Sentarse a leer");
+      await activate(phone ? "Leer" : "Sentarse a leer");
       await seated(0);
-      await shelf.locator('[data-book="BK01"]').press("Enter");
+      await press(shelf.locator('[data-book="BK01"]'));
       await page.evaluate(() => window.__ew.store.getState().setSettings({ volume: 0.65 }));
-      await shelf.locator("#chapter-BK01-01").click();
+      await press(shelf.locator("#chapter-BK01-01"));
       const playing = () => page.waitForFunction(() => window.__ew.radio.books.player.getSnapshot().status === "playing");
       await playing();
       const more = reader.getByRole("button", { name: listeningOptions, exact: true });
-      if (await more.isVisible()) await more.click();
-      await reader.locator("[data-book-settings]").click();
+      if (await more.isVisible()) await press(more);
+      await press(reader.locator("[data-book-settings]"));
       const settings = page.locator(".book-settings[open]");
       await settings.locator(".rates select").first().selectOption("0.9");
-      await settings.locator("[data-pad-back]").click();
+      await press(settings.locator("[data-pad-back]"));
       assert.deepEqual(await page.evaluate(() => {
         const { prefs } = window.__ew.radio.books.player.getSnapshot();
         return [prefs.mode, prefs.rates.es];
@@ -299,7 +304,7 @@ try {
       await page.waitForFunction(() => document.activeElement?.matches(".stage canvas"));
       await capture("stood-up");
       await walk(spots["chair-1"].x, spots["chair-1"].z);
-      await activate("Sentarse a leer");
+      await activate(phone ? "Leer" : "Sentarse a leer");
       await seated(1);
       await reader.waitFor();
       assert.deepEqual(await page.evaluate(() => window.__librarySeatJoins), [
@@ -324,8 +329,8 @@ try {
       await capture("exit");
       const firstOutside = await sample();
       const expectedLibrary = {
-        geometries: ["library-furniture", "library-lamps"],
-        materials: ["library-furniture", "library-lamps"], textures: [],
+        geometries: ["library-chair-glow", "library-furniture", "library-lamps"],
+        materials: ["library-chair-glow", "library-furniture", "library-lamps"], textures: [],
       };
       assert.deepEqual(firstOutside.library, expectedLibrary, "Cached furniture survives the first exit");
       const extraNames = (names, baseline) => {

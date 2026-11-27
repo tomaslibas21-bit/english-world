@@ -154,6 +154,7 @@ async function check(page, width, height, touch) {
   const stamp = id => page.locator('[data-stamp="' + id + '"]');
   await stamp("situations:s72-cafe").click();
   assert.match(await page.locator(".passport-proof").innerText(), /Conversaciones terminadas · 1/);
+  assert(await page.locator(".passport-proof + .passport-pagination .passport-pages").isVisible());
   await shot(page, size + "-cafe");
   await follow(mission);
   await to("keepsakes");

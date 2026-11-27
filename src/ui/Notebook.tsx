@@ -1,5 +1,5 @@
 import { L, HL, TL } from "./i18n";
-import { Fragment, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { KIND, type KeepsakeKind } from "../content/keepsakes";
 import { SITUATION_BY_ID } from "../content/situations/catalog";
 import { cardKey, dueCards, useCards, type Card } from "../state/cards";
@@ -11,6 +11,8 @@ import { NotebookSound } from "./NotebookSound";
 import { courseCardsUrl, keepsakePockets, phraseCard, practicedRows, sourceName, type PracticedPhrase } from "./notebookData";
 import { SitIcon } from "./SitIcon";
 import { useReviewDay } from "./useReviewDay";
+import { useScreen } from "./useScreen";
+import { EDITION } from "../edition";
 import "./notebook.css";
 
 const leaves = { cards: L("Išsaugotos kortelės"), phrases: L("Kartotos frazės"), keepsakes: L("Suvenyrai") };
@@ -71,6 +73,25 @@ function CourseLink() {
     {L("Atverti kurso korteles")} <Icon name="arrowRight" size={16} /></a> : null;
 }
 
+function CardExportMenu() {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const options = useRef<HTMLDivElement>(null);
+  const id = useId();
+  const close = () => { setOpen(false); trigger.current?.focus({ preventScroll: true }); };
+  useLayoutEffect(() => {
+    if (open) options.current?.querySelector("button")?.focus({ preventScroll: true });
+  }, [open]);
+  return <div className="nb-export" data-pad-scope={open ? "notebook-more" : undefined}
+    onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
+    <button type="button" className="nb-more" ref={trigger} aria-label={L("Daugiau")} aria-expanded={open}
+      aria-controls={open ? id : undefined} data-pad-back={open || undefined} onClick={() => open ? close() : setOpen(true)}>
+      <span aria-hidden>⋯</span>
+    </button>
+    {open && <div className="nb-export-menu" id={id} ref={options}><ExportCards onExport={close} /></div>}
+  </div>;
+}
+
 export function Notebook({ close }: { close: () => void }) {
   const [leaf, setLeaf] = useState(lastLeaf);
   const visit = (tab: Leaf) => { lastLeaf = tab; setLeaf(tab); };
@@ -83,6 +104,7 @@ export function Notebook({ close }: { close: () => void }) {
   const fabric = usePackFabric();
   const [spreadQuery] = useState(() => window.matchMedia("(min-width: 671px)"));
   const [wide, setWide] = useState(spreadQuery.matches);
+  const { sidewaysPhone } = useScreen();
   useLayoutEffect(() => {
     const resize = () => setWide(spreadQuery.matches);
     spreadQuery.addEventListener("change", resize);
@@ -225,7 +247,9 @@ export function Notebook({ close }: { close: () => void }) {
             returnTo(first); setLimit(limit + BATCH);
           }}>{L("Rodyti daugiau")}</button>}
           {!counts[leaf] && <p className="nb-empty">{empty[leaf]}</p>}
-          {leaf === "cards" && <div className="nb-links"><CourseLink />{cards.length > 0 && <ExportCards />}</div>}
+          {leaf === "cards" && <div className="nb-links"><CourseLink />
+            {cards.length > 0 && (EDITION.id === "es" && wide && !sidewaysPhone ? <CardExportMenu /> : <ExportCards />)}
+          </div>}
         </div>
         <div className="nb-detail" key={leaf + selection}>
           {(wide || hasDetail) && (read ?? <Icon name={leaf === "keepsakes" ? "gift" : "bookOpen"} size={52} />)}

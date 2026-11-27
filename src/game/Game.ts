@@ -213,6 +213,7 @@ export class Game implements GameApi {
   rig: CameraRig;
   town!: Town;
   private libraryDoor?: Door;
+  private libraryChairGlow?: THREE.Object3D;
   readonly noticeboard = EDITION.id === "es" ? new DailyBoard(phrase => this.town.noticeboard?.paint(phrase)) : undefined;
   zone!: ZoneState;
   private zones = new Map<string, ZoneState>();
@@ -255,6 +256,7 @@ export class Game implements GameApi {
   private clock = new THREE.Clock();
   private t = 0;
   private hudT = 0;
+  sceneStripTop?: number;
   private moveT = 0;
   private stillT = 0;
   /** Footsteps and dust: the distance walked since the last step, and the speed a moment ago (stopping short). */
@@ -1299,6 +1301,9 @@ export class Game implements GameApi {
       this.sun.color.set(wild ? wild.sun[0] : passportRoom ? "#fff4e5" : "#fff0d8");
       this.fx?.zone(indoor, !!z.interior?.warm);
       this.rig.interiorView = z.interior?.camera;
+      this.rig.libraryChairFocus = undefined;
+      this.libraryChairGlow = id === "library" ? z.group.getObjectByName("library-chair-glow") : undefined;
+      if (this.libraryChairGlow) this.libraryChairGlow.visible = false;
       this.rig.libraryEntrance = id === "town" ? this.libraryDoor : undefined;
       this.rig.mode = indoor && !wild ? "interior" : "follow";
       if (indoor && !wild) this.rig.interiorBounds = { w: z.interior!.w, d: z.interior!.d, counter: passportRoom, frontMark: THEME.roomExtras.terminalMx && id === "station" ? STATION_PHONE : undefined, cabinetCorner: !!this.arcade && id === BILLIARDS_PLACE };
@@ -1531,6 +1536,8 @@ export class Game implements GameApi {
 
   private bindInput() {
     this.pad = attachPad({
+      used: () => this.setInput("gamepad"),
+      disconnected: () => { if (useStore.getState().hud.input === "gamepad") this.setInput(undefined); },
       blocked: () => {
         const { hud } = useStore.getState();
         return !!(hud.fade || this.transitioning || this.rideTimer !== undefined || this.seaReturnView || this.sea?.padHandoff);
@@ -1587,6 +1594,10 @@ export class Game implements GameApi {
       },
     });
     window.addEventListener("keydown", this.onKeyDown);
+    if (EDITION.id === "es") {
+      window.addEventListener("pointerdown", this.onInputPointer, true);
+      window.addEventListener("keydown", this.onInputKey, true);
+    }
     window.addEventListener("keyup", this.onKeyUp);
     window.addEventListener("blur", this.onBlur);
     const el = this.renderer.domElement;
@@ -1617,6 +1628,18 @@ export class Game implements GameApi {
     el.addEventListener("wheel", (e) => { if (!this.karaoke?.active && this.rig.mode === "follow") this.rig.zoom(e.deltaY); }, { passive: true });
     el.addEventListener("contextmenu", (e) => e.preventDefault());
   }
+
+  private setInput(input: HudState["input"]) {
+    const st = useStore.getState();
+    if (EDITION.id === "es" && st.hud.input !== input) st.setHud({ input });
+  }
+
+  private onInputPointer = (e: PointerEvent) => {
+    if (e.isTrusted) this.setInput(e.pointerType === "touch" || e.pointerType === "pen" ? "touch" : "keyboard");
+  };
+
+  // Typing an answer says nothing about a hardware keyboard: a phone's on-screen keyboard sends keydowns too.
+  private onInputKey = (e: KeyboardEvent) => { if (e.isTrusted && !this.typingInField(e)) this.setInput("keyboard"); };
 
   private typingInField(e: KeyboardEvent) {
     const t = e.target as HTMLElement;
@@ -3395,7 +3418,14 @@ export class Game implements GameApi {
     // (sideways the stick and the brake keep to the sides: the taxi goes lower, under Don Rigo's words)
     const lifted = this.sidewaysPhone ? -0.05 : 0.14 - 0.075 * this.shortGreeting(w, h);
     const viewShift = greetingLift ? THREE.MathUtils.lerp(-shift, lifted, greetingLift) : -shift;
-    this.rig.applyViewShift(w, h, 0, this.zone?.id === "library" && walkingLens ? 0 : h * (stageShift ?? viewShift));
+    const y = this.zone?.id === "library" && walkingLens ? 0 : h * (stageShift ?? viewShift);
+    this.rig.applyViewShift(w, h, 0, y);
+    if (walkingLens && !talking && this.sceneStripTop !== undefined && this.player.root.visible && !this.flight) {
+      this.rig.cam.updateMatrixWorld();
+      const foot = this.tmpV.copy(this.player.root.position).project(this.rig.cam);
+      const overlap = (1 - foot.y) * h / 2 + 8 - this.sceneStripTop;
+      if (foot.z > -1 && foot.z < 1 && overlap > 0) this.rig.applyViewShift(w, h, 0, y + overlap);
+    }
   }
 
   private updateViewLights() {
@@ -3529,6 +3559,13 @@ export class Game implements GameApi {
     const speed = Math.hypot(this.moveVel.x, this.moveVel.z);
     this.rig.libraryEntrance = this.libraryDoor && this.zone.id === "town" && !riding && !mode && !this.aloft
       ? this.libraryDoor : undefined;
+    if (this.libraryChairGlow) {
+      const index = st.hud.prompt?.librarySeat;
+      const chair = index !== undefined && !blocked && !mode ? LIBRARY_CHAIRS[index] : undefined;
+      this.rig.libraryChairFocus = chair;
+      this.libraryChairGlow.visible = !!chair;
+      if (chair) this.libraryChairGlow.position.set(chair.x, 0.025, chair.z);
+    }
     // (at a wheel the camera stays behind the car, backing up too; on an upright phone heading out over the desert
     // road's crest it swings a little toward the bend beyond, so the crest frame has sand on both sides: road/entry.ts)
     const crestAim = riding && !mode && h > w * 1.15 ? this.road?.crestAim ?? 0 : 0;
@@ -4654,7 +4691,7 @@ export class Game implements GameApi {
             const d = Math.hypot(stop.approach.x - p.x, stop.approach.z - p.z);
             if (d < 1.15 && d < bd) {
               bd = d;
-              best = { kind: "library", id: stop.id, label: stop.label, prompt: { kind: "library", label: stop.label, lt: stop.lt } };
+              best = { kind: "library", id: stop.id, label: stop.label, prompt: { kind: "library", label: stop.label, lt: stop.lt, librarySeat: stop.chairIndex } };
             }
           }
         }
@@ -4674,7 +4711,9 @@ export class Game implements GameApi {
         }
         const ex = this.zone.interior.exit;
         const d = Math.hypot(ex.x - p.x, ex.z - p.z);
-        if (!this.wild && d < 1.8 && d < bd) { bd = d; best = { kind: "exit", id: "exit", label: L("Išeiti") }; }
+        if (!this.wild && d < 1.8 && d < bd && best?.prompt?.kind !== "arcade") {
+          bd = d; best = { kind: "exit", id: "exit", label: L("Išeiti") };
+        }
         // (the grotto's ways out: its water, its cleft)
         for (const e of this.wild?.exits ?? []) { const de = Math.hypot(e.x - p.x, e.z - p.z); if (de < e.reach && de < bd) { bd = de; best = { kind: "exit", id: e.id, label: L("Išeiti") }; } }
       }
@@ -4725,8 +4764,10 @@ export class Game implements GameApi {
     const o = st.hud.objective;
     const tgt = this.cave || o?.followUp ? this.objectiveTarget() : this.guidanceTarget();
     if (o) {
-      const dist = tgt ? Math.round(Math.hypot(tgt.x - p.x, tgt.z - p.z)) : null;
-      const angle = tgt ? Math.atan2(tgt.x - p.x, tgt.z - p.z) : null;
+      // The indoor exit still guides the walk, but its metres would be labelled with the outdoor destination.
+      const measured = EDITION.id === "es" && this.room && tgt?.kind === "exit" ? null : tgt;
+      const dist = measured ? Math.round(Math.hypot(measured.x - p.x, measured.z - p.z)) : null;
+      const angle = measured ? Math.atan2(measured.x - p.x, measured.z - p.z) : null;
       if (o.dist !== dist || (angle !== null && Math.abs((o.angle ?? 0) - angle) > 0.05)) st.setHud({ objective: { ...o, dist, angle } });
     }
     const mm = st.hud.minimap, zone = this.zone.id;
@@ -4856,6 +4897,8 @@ export class Game implements GameApi {
     useStore.getState().setHud({ coach: null });
     this.renderer.setAnimationLoop(null);
     window.removeEventListener("keydown", this.onKeyDown);
+    window.removeEventListener("pointerdown", this.onInputPointer, true);
+    window.removeEventListener("keydown", this.onInputKey, true);
     window.removeEventListener("keyup", this.onKeyUp);
     window.removeEventListener("resize", this.onResize);
     window.removeEventListener("orientationchange", this.onResize);

@@ -192,6 +192,8 @@ try {
     await town.keyboard.press("e");
     await town.waitForFunction(() => window.__ew.game.player.anim === "sit");
     await town.locator('.ride-menu[aria-expanded="false"]').click();
+    assert.equal(await town.locator(".objective-card[data-title-only] .objective-meta").count(), 0);
+    assert(await town.locator(".objective-card[data-title-only].collapsed").isVisible());
     await shot(town, "390x844-drawer");
     await town.locator('[data-pad-tool="phrasebook"]').click();
     await town.setViewportSize({ width: 1280, height: 800 });
@@ -200,6 +202,14 @@ try {
     await town.keyboard.press("w");
     assert.deepEqual(await pose(), seated);
     await town.getByRole("button", { name: "Show meaning", exact: true }).click();
+    const more = town.getByRole("button", { name: "More", exact: true });
+    const download = town.locator(".notebook .cards-export");
+    assert.equal(await download.count(), 0);
+    await more.click();
+    assert(await download.isVisible());
+    await town.keyboard.press("Escape");
+    assert.equal(await download.count(), 0);
+    assert(await more.evaluate(el => el === document.activeElement));
     await shot(town, "1280x800-notebook");
     await town.getByRole("button", { name: "Close", exact: true }).click();
     assert.deepEqual(await pose(), seated);

@@ -37,7 +37,7 @@ const copy = lithuanian
 const cafe = "s72-cafe";
 const selection = sceneSelection(cafe);
 const set = () => renderToStaticMarkup(createElement(RadioSetLayer));
-const strip = () => renderToStaticMarkup(createElement(LyricStrip, { sidewaysPhone: false }));
+const strip = (portraitPhone = false) => renderToStaticMarkup(createElement(LyricStrip, { sidewaysPhone: false, portraitPhone }));
 
 function setup({ booksAvailable = false } = {}) {
   const output = {
@@ -151,6 +151,8 @@ describe("Conversaciones FM in the radio set", () => {
     expect(strip()).toContain(`class="scene-speaker" lang="es">${NPCS[npc.speaker].name}`);
     expect(strip()).toContain(renderToStaticMarkup(createElement("p", { lang: "es" }, npc.text)));
     expect(strip()).toContain('aria-expanded="false"');
+    expect(strip()).not.toContain("scene-speaker-row");
+    expect(strip(true)).toMatch(/class="scene-speaker-row"><b.*?<button class="translate".*?<\/button><\/div><p lang="es">/);
     radio.toggleSceneTranslation();
     expect(strip()).toContain('aria-expanded="true"');
     expect(strip()).toContain(renderToStaticMarkup(createElement("p", { className: "walk-translation", lang: helper }, npc.translation)));

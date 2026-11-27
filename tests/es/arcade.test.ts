@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HL } from "../../src/ui/i18n";
 import { PHOTO_THINGS } from "../../src/content/photo-walk-lines";
-import { CABINETS, cabinetNear, cabinetPose, TOWN_GAMES, type Cabinet } from "../../src/game/arcade/cabinets";
+import { CABINETS, cabinetNear, cabinetPoint, cabinetPose, TOWN_GAMES, type Cabinet } from "../../src/game/arcade/cabinets";
 import { ArcadeMode, useArcade } from "../../src/game/arcade/mode";
 import { arcadeRecord, formatArcadeMetric, prerequisite, TOWN_DETAILS } from "../../src/game/arcade/records";
 import type { ModeHost } from "../../src/game/kit/host";
@@ -16,16 +16,25 @@ import { CameraRig } from "../../src/game/camera";
 import { TABLE_X, TABLE_Z, TINA_HOME } from "../../src/game/billiards/table";
 import { emptyPlayStats } from "../../src/state/playStats";
 import { type Progress } from "../../src/state/progress";
+import { getInterior } from "../../src/game/world/interiors";
+import { townCanvasDocument } from "../../tools/town-canvas-stub";
 
 const oldSave = () => ({ sits: {} }) as Progress;
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
 it("resolves two independent front approaches and leaves the table, host and exit clear", () => {
+  vi.stubGlobal("document", townCanvasDocument());
+  vi.stubGlobal("HTMLCanvasElement", class {});
+  const room = getInterior("pool-hall")!;
   for (const id of ["road", "billiards"] as const) {
     const { x, z } = cabinetPose(id);
+    expect(x).toBeLessThan(CABINETS[id].x);
     expect(cabinetNear(x, z)).toEqual({ id, distance: 0 });
     expect(cabinetNear(x, 2)).toBeNull();
+    expect(room.colliders.blocked(x, z, 0.38)).toBe(false);
+    const front = cabinetPoint(id, 0, 0.38);
+    expect(room.colliders.blocked(front.x, front.z, 0.38)).toBe(true);
   }
   for (const [x, z] of [[0, 1.58], [1.55, 1.28], [0, 4.1]]) expect(cabinetNear(x, z)).toBeNull();
 });

@@ -411,6 +411,14 @@
   [aria-checked="true"] .toggle-track { background: var(--navy); }
   [aria-checked="true"] .toggle-track i { justify-self: end; }
 }
+
+@media (min-width: 901px) and (min-height: 521px) {
+  .book-reader.radio-skin-colibri {
+    .reading { --body-type: calc(23px * var(--scale)); }
+    .reading article { max-width: 70ch; }
+    .reading .natural { font-size: calc(17.25px * var(--scale)); }
+  }
+}
 @media (max-width: 650px) and (min-height: 501px) {
   .book-picker {
     .reader .reading { padding: 22px 20px 24px; }

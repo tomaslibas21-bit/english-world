@@ -36,6 +36,8 @@ type Scope = "foot" | "car" | "boat" | PadScope | null;
 
 export interface PadHost {
   scope(): Scope;
+  used?(): void;
+  disconnected?(): void;
   blocked?(): boolean;
   canLook?(): boolean;
   orbit?(dx: number, dy: number): void;
@@ -182,6 +184,7 @@ export class GamepadInput implements PadScalars {
     this.surface = null;
     this.typing = false;
     this.view?.disconnect();
+    this.host?.disconnected?.();
     this.cancel();
   }
 
@@ -258,6 +261,7 @@ export class GamepadInput implements PadScalars {
     this.held = (this.held | pressed) & buttons;
 
     const direction = view?.scope || mode?.padNavigate ? this.nav.step(x, y, buttons, this.held, dt) : 0;
+    if (pressed || direction) this.used();
     if (view && (pressed || direction || released)) {
       view.sync();
       if (revision !== this.revision) return;
@@ -304,6 +308,8 @@ export class GamepadInput implements PadScalars {
     this.brake = driving && this.ltReady && (braking ? lt > 0.08 : lt >= 0.15);
     this.throttle = driving && this.rtReady && !this.brake && rt > 0.08 ? (rt - 0.08) / 0.92 : 0;
 
+    if (this.x || this.y || this.rx || this.ry || this.throttle || this.brake) this.used();
+
     if (this.x || this.y || this.throttle || this.brake) {
       this.host?.manual?.(this.brake);
       if (!moving && (this.x || this.y || this.throttle)) this.debug.lastAction = driving ? "throttle" : "walk";
@@ -332,5 +338,10 @@ export class GamepadInput implements PadScalars {
       if (!looking) this.debug.lastAction = "look";
       this.host?.orbit?.(this.rx * 400 * dt, this.ry * 300 * dt);
     }
+  }
+
+  private used() {
+    this.host?.used?.();
+    this.view?.used();
   }
 }

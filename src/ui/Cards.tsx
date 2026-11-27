@@ -267,8 +267,11 @@ function download(name: string, text: string) {
   } catch { /* nothing to do: the browser blocked it */ }
 }
 
-export function ExportCards() {
-  return <button className="cards-export" onClick={() => download(L("english-world-korteles.json"), exportCardsJSON(useCards.getState().cards))}>
+export function ExportCards({ onExport }: { onExport?: () => void }) {
+  return <button className="cards-export" onClick={() => {
+    download(L("english-world-korteles.json"), exportCardsJSON(useCards.getState().cards));
+    onExport?.();
+  }}>
     <Glyph name="download" size={16} /> {L("Atsisiųsti korteles (JSON)")}
   </button>;
 }

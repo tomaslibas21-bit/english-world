@@ -88,6 +88,7 @@ export class CameraRig {
   get hasTaxiShot() { return this.taxiShot !== null; }
   private manualT = 0;
   interiorView?: InteriorView;
+  libraryChairFocus?: { x: number; z: number; approach: { x: number; z: number } };
   libraryEntrance?: { outX: number; outZ: number; rot: number };
   private entranceBlend = 0;
   private entranceDistance = 0;
@@ -381,7 +382,7 @@ export class CameraRig {
 
   private displayWeight() {
     const display = this.interiorView?.display;
-    if (!display) return 0;
+    if (!display || this.libraryChairFocus) return 0;
     const dx = Math.max(0, Math.abs(this.target.x - display.approach.x) - display.span / 2);
     const dz = Math.max(0, this.target.z - display.approach.z);
     return 1 - smoothstep(0, 2, Math.hypot(dx, dz));
@@ -392,6 +393,10 @@ export class CameraRig {
     if (this.interiorView) {
       const look = new THREE.Vector3(...this.interiorView.look);
       if (weight) look.lerp(this.v1.set(...this.interiorView.display!.look), weight);
+      if (this.libraryChairFocus) {
+        const { x, z, approach } = this.libraryChairFocus;
+        look.lerp(this.v1.set((x + approach.x) / 2, 1.15, (z + approach.z) / 2), 0.55);
+      }
       return look;
     }
     if (this.interiorBounds.counter) {
@@ -441,6 +446,7 @@ export class CameraRig {
         d += corner * (4.8 - clamp(this.target.x, 0, 4.2) * 0.72);
         pitch -= 0.15 * corner;
       }
+      if (view && this.libraryChairFocus) d *= 0.82;
       const L = this.interiorLook(weight);
       return new THREE.Vector3(L.x, L.y + Math.sin(pitch) * d, L.z + Math.cos(pitch) * d);
     }

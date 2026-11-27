@@ -200,11 +200,11 @@ function Practice({ id, contact, hangUp }: { id: PracticeId; contact: Contact; h
       {paused
         ? <button ref={firstAction} onClick={() => { setFailed(false); setPaused(false); }}>{L("Tęsti skambutį")}</button>
         : <button onClick={replay}><Icon name="speaker" size={18} />
-          {failed ? L("Bandyti dar kartą") : line.learner ? L("Klausytis atsakymo pavyzdžio") : L("Dar kartą klausytis eilutės")}</button>}
+          {failed ? L("Bandyti dar kartą") : line.learner ? L("Klausytis pavyzdžio") : L("Dar kartą klausytis eilutės")}</button>}
     </div>}
     <footer className="booth-actions">
       <button data-pad-back data-entry-focus onClick={hangUp}>{L("Padėti ragelį")}</button>
-      {line && <button ref={paused ? undefined : firstAction} className="booth-primary" disabled={paused} onClick={() => move(index + 1)}>{L("Pereiti prie kitos replikos")}</button>}
+      {line && <button ref={paused ? undefined : firstAction} className="booth-primary" disabled={paused} onClick={() => move(index + 1)}>{L("Kita replika")}</button>}
       {complete && <button ref={firstAction} className="booth-primary" onClick={() => move(0)}>{L("Kartoti skambutį")}</button>}
     </footer>
   </>;
