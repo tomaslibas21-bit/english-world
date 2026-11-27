@@ -17,7 +17,13 @@ export async function sampleBoardRegistration(page, mode, preferBoard = false) {
     for (const board of frame.boards) {
       const lane = `[data-lane="${board.lane}"]`;
       const card = group.querySelector(`.road-gate-card${lane}`);
-      const onCard = !preferBoard && card && getComputedStyle(card).visibility === "visible" && !card.disabled;
+      const cardStyle = card && getComputedStyle(card);
+      const onCard = !preferBoard && cardStyle?.visibility === "visible" && Number(cardStyle.opacity) > 0 && !card.disabled;
+      const cardRect = board.cardDraw ?? board.card;
+      if (onCard && !cardRect) {
+        samples.push({ missing: `${frame.gateId}:${board.lane}:card rectangle` });
+        continue;
+      }
       const node = onCard ? card : group.querySelector(`.road-gate${lane}`);
       if (!onCard && !board.visible) continue;
       if (!node) {
@@ -31,7 +37,7 @@ export async function sampleBoardRegistration(page, mode, preferBoard = false) {
         const [px, py, , pw] = project(frame.projection, project(frame.view, world));
         const projected = [rect.left + (px / pw + 1) * rect.width / 2, rect.top + (1 - py / pw) * rect.height / 2];
         if (!onCard) return projected;
-        const { left, top, width, height } = board.cardDraw ?? board.card;
+        const { left, top, width, height } = cardRect;
         const start = [rect.left + left + i % 2 * width, rect.top + top + Math.floor(i / 2) * height];
         const dock = reduced || mode === "road" ? 0 : board.dock;
         return start.map((value, axis) => value + (projected[axis] - value) * dock);
@@ -46,7 +52,7 @@ export async function sampleBoardRegistration(page, mode, preferBoard = false) {
         samples.push({ key: `${frame.gateId}:${board.lane}:${onCard ? "card" : "board"}:${name}`,
           measured: [probe.left, probe.top], projected: corners[i], lines,
           visible: style.visibility === "visible" && Number(style.opacity) > 0,
-          layout: [style.fontFamily, style.fontSize], name, onCard });
+          layout: [style.fontFamily, style.fontSize], name, onCard: !!onCard, lane: board.lane });
       }
     }
     return { samples, drawCalls, renderSerial: frame.renderSerial };

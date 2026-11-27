@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { audioKey } from "../src/audio-key";
 import { ROUTE } from "../src/content/route";
 import { audioDir } from "../src/content/voices";
-import { loadPhrasePool } from "../src/game/road/phrasePool";
+import { loadPhrasePool, phrasePrompt } from "../src/game/road/phrasePool";
 import { pickPrompt, type GateAnswer } from "../src/game/road/review";
 import { allowedGap, allowedWord, courtesyWord, everyday, family, lemma, normalized, phraseStart, sameMeaning, samePhraseMeaning, sameShape, trivialPhrase, wordCount } from "../src/game/road/selection";
 import { kindOf } from "../src/game/road/wordKinds";
@@ -24,6 +24,27 @@ const dump = (label: string, history: readonly GateAnswer[]) => {
 const seeded = (seed: number) => () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
 
 describe("gate selection", () => {
+  it("leaves a topic slot so the fourth gate cannot block Too early? from returning", async () => {
+    const { phrases } = await loadPhrasePool();
+    const items = phrases!;
+    const find = (id: string) => items.find((phrase) => phrase.id === id)!;
+    const first = find("mh-004"), missed = find("mh-039"), tempting = find("mh-115");
+    const filler = items.find((phrase) => everyday(phrase) && phrase.topic !== missed.topic && phrase.words.length === 3)!;
+    const pool = { listen: [], gaps: [], phrases: [tempting, ...items.filter((phrase) => phrase !== tempting)] };
+    const reserved = new Set([first, missed, tempting, filler].map((phrase) => normalized(phrase.f)));
+    const history: GateAnswer[] = [first, missed, filler].map((phrase) => ({
+      prompt: phrasePrompt(phrase, items, () => 0, new Set(), reserved)!, correct: phrase !== missed,
+    }));
+    const fourth = pickPrompt(pool, [], [], history, 18, () => 0)!;
+    expect(fourth.phrase?.topic).not.toBe(missed.topic);
+    history.push({ prompt: fourth, correct: true });
+    const comeback = pickPrompt(pool, [], [], history, 17, () => 0);
+    expect(comeback?.phrase?.id).toBe(missed.id);
+    expect(comeback?.practice).toBe("firstRetry");
+    expect(comeback?.options.map(normalized).some((option) => history.slice(-2)
+      .some(({ prompt }) => prompt.options.map(normalized).includes(option)))).toBe(false);
+  });
+
   it.each([0, 3, 12, 30, route.length])("fills 60 seeded 30-gate runs after %i finished conversations", async (completed) => {
     const progress = emptyProgress();
     for (const { id } of route.slice(0, completed)) progress.sits[id] = { ...sitProgress(progress, id), completions: 1 };

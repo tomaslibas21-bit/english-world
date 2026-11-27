@@ -44,12 +44,14 @@ export class RoadChase {
   private followX = NaN;
   private followSpeed = 0;
   private target = new Vector3();
+  private readonly sight = new Float64Array(16);
+  private readonly eyeAxis = new Vector3();
   speedFovDelta = 0;
   shakeAmplitude = 0;
   shakeY = 0;
 
   update(cam: PerspectiveCamera, car: Vector3, distance: number, motion: ChaseMotion, time: number,
-    dt: number, width: number, height: number, halfWidth: number, rear: number, roof: number) {
+    dt: number, width: number, height: number, halfWidth: number, rear: number, roof: number, corners?: readonly Vector3[]) {
     const portrait = height > width * 1.15;
     const aspect = width / Math.max(1, height);
     const fovBase = Math.max(60, MathUtils.radToDeg(2 * Math.atan(Math.tan(degToRad(47 / 2)) / aspect)));
@@ -96,11 +98,44 @@ export class RoadChase {
     cam.setViewOffset(width, height, width * shiftX / 2, height * shift / 2, width, height);
     if (!motion.reduced) cam.rotateZ(degToRad(2 * clamp(motion.steer, -1, 1) + 1.5 * (motion.landingRoll ?? 0)));
     cam.updateMatrixWorld(true);
+    if (corners) this.keepScale(cam, corners, span);
 
     const buzz = 0.035 * pace * pace;
     const punch = 0.073 * Math.sin(motion.punch * Math.PI * 2) * motion.punch;
     const thud = -0.091 * Math.sin(motion.hit * Math.PI) * motion.hit;
     this.shakeAmplitude = motion.reduced ? 0 : buzz + Math.abs(punch) + Math.abs(thud);
     this.shakeY = motion.reduced ? 0 : buzz * Math.sin(2 * Math.PI * 7 * time) + punch + thud;
+  }
+
+  private frameWidth(focal: number, shift: number) {
+    let min = Infinity, max = -Infinity;
+    for (let i = 0; i < this.sight.length; i += 2) {
+      const x = this.sight[i] / (this.sight[i + 1] + shift);
+      min = Math.min(min, x);
+      max = Math.max(max, x);
+    }
+    return (max - min) * focal * 0.5;
+  }
+
+  private keepScale(camera: PerspectiveCamera, corners: readonly Vector3[], span: number) {
+    const view = camera.matrixWorldInverse.elements;
+    for (let i = 0; i < corners.length; i++) {
+      const { x, y, z } = corners[i];
+      this.sight[2 * i] = view[0] * x + view[4] * y + view[8] * z + view[12];
+      this.sight[2 * i + 1] = -(view[2] * x + view[6] * y + view[10] * z + view[14]);
+    }
+    const focal = camera.projectionMatrix.elements[0];
+    const actual = this.frameWidth(focal, 0);
+    const target = clamp(actual, span * 0.965, span * 1.035);
+    if (actual === target) return;
+    // Judge the yawed hull, then nudge the eye along its view axis. The lens, horizon and lateral spring stay put.
+    let offset = 0;
+    for (let i = 0; i < 3; i++) {
+      const width = this.frameWidth(focal, offset);
+      const slope = (this.frameWidth(focal, offset + 0.1) - width) / 0.1;
+      offset = clamp(offset + (target - width) / slope, -2, 2);
+    }
+    camera.position.addScaledVector(this.eyeAxis.setFromMatrixColumn(camera.matrixWorld, 2), offset);
+    camera.updateMatrixWorld(true);
   }
 }

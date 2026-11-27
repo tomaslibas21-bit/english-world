@@ -1,9 +1,9 @@
-import { BoxGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, Raycaster, Vector3, Color, Texture, TextureLoader } from "three";
+import { BoxGeometry, Euler, Group, Matrix4, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, Raycaster, Vector3, Color, Texture, TextureLoader } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { projectedCar, roadBendYaw, RoadChase, roadSlingshot, type ChaseMotion } from "../src/game/road/chase";
 import { CHOOSE_WINDOW, CueClock, GatePacer, roadCruise } from "../src/game/road/pacer";
 import { RoadCar, roadStick } from "../src/game/road/steering";
-import { Track, course, point, roadSceneryPerKm, PIECE_LENGTH, ROAD_HALF } from "../src/game/road/track";
+import { Track, course, laneAt, laneOffset, point, roadSceneryPerKm, PIECE_LENGTH, ROAD_HALF } from "../src/game/road/track";
 import { roadTier, type RoadTier } from "../src/game/road/tier";
 import { roadLandmarkDistance } from "../src/game/road/route";
 import { RoadView } from "../src/game/road/view";
@@ -12,6 +12,7 @@ import { OpenSky } from "../src/game/kit/openSky";
 import { ROAD_LOOK } from "../src/game/road/look";
 import { RoadWind, ROAD_TRAIL_MAX, ROAD_WIND_MAX, roadWindCount } from "../src/game/road/wind";
 import { CAR_MODELS } from "../src/game/world/carModels";
+import { convertibleGeometry } from "../src/game/rides/shapes";
 
 const { width, height, length } = CAR_MODELS.sedan.collisionBox;
 const motion: ChaseMotion = { pace: 0, boost: 0, lift: 0, steer: 0, punch: 0, hit: 0, reduced: false };
@@ -29,6 +30,48 @@ function framing(chase: RoadChase, cam: PerspectiveCamera, w: number, h: number,
 }
 
 describe("desert chase", () => {
+  it.each([[390, 844], [390, 664], [844, 390], [1280, 800]])("holds ±10%% for the steered convertible on %i×%i", (w, h) => {
+    const geometry = convertibleGeometry("#f4c23a");
+    geometry.computeBoundingBox();
+    const { min, max } = geometry.boundingBox!;
+    const local = [min.x, max.x].flatMap((x) => [min.y, max.y].flatMap((y) => [min.z, max.z].map((z) => new Vector3(x, y, z))));
+    const world = local.map((p) => p.clone()), origin = new Vector3(), attitude = new Euler(0, 0, 0, "YXZ");
+    const durations = [0, 1, 2], dt = 1 / 60;
+    let worst = 0, uncorrected = 0;
+    for (const lane of durations) {
+      const fitted = new RoadChase(), original = new RoadChase();
+      const camera = new PerspectiveCamera(), oldCamera = new PerspectiveCamera(), track = new Track(), car = new RoadCar();
+      const approach = new GatePacer(2.2, 21, new CueClock(0.6));
+      car.speed = 15.5;
+      let baseline = 0, oldBaseline = 0;
+      for (let frame = 1; frame <= 295; frame++) {
+        const t = frame * dt, atArch = car.s + 2.2 >= approach.distance;
+        if (atArch && car.boost === 0) car.boost = 1.3;
+        approach.step(dt, car.s + 2.2);
+        car.drive({ dt, time: t, x: 0, y: 1, brake: false, blocked: false }, atArch ? 149 : t, track,
+          t > 0.35 ? laneOffset(lane) : undefined, atArch ? undefined : approach);
+        const boost = car.boost > 0 ? Math.min(1, (1.3 - car.boost) / 0.18) : 0;
+        point(car.s, car.x, car.height, origin);
+        attitude.set(0, course(car.s) + car.yaw, car.yaw * 0.29);
+        world.forEach((p, i) => p.copy(local[i]).applyEuler(attitude).add(origin));
+        const moving = { ...motion, pace: atArch ? 1 : 0.1, boost, steer: -car.yaw / 0.30, slingshot: roadSlingshot(1.3 - car.boost) };
+        fitted.update(camera, origin, car.s, moving, t, dt, w, h, (max.x - min.x) / 2, -min.z, max.y, world);
+        original.update(oldCamera, origin, car.s, moving, t, dt, w, h, (max.x - min.x) / 2, -min.z, max.y);
+        const span = projectedCar(camera, origin, world).width;
+        const oldSpan = projectedCar(oldCamera, origin, world).width;
+        if (frame === 120) { baseline = span; oldBaseline = oldSpan; }
+        if (baseline) {
+          worst = Math.max(worst, Math.abs(span / baseline - 1));
+          uncorrected = Math.max(uncorrected, Math.abs(oldSpan / oldBaseline - 1));
+        }
+      }
+      track.dispose();
+    }
+    geometry.dispose();
+    process.stdout.write(`${w}×${h} steered convertible width change: ${(uncorrected * 100).toFixed(1)}% → ${(worst * 100).toFixed(1)}% max\n`);
+    expect(worst).toBeLessThanOrEqual(0.10);
+  });
+
   it.each([[390, 844], [844, 390], [1280, 800]])("frames the car and horizon at %i×%i", (w, h) => {
     const chase = new RoadChase(), camera = new PerspectiveCamera();
     const portrait = w < h;
@@ -121,6 +164,29 @@ describe("desert chase", () => {
     expect(cue.elapsed - cue.end!).toBeGreaterThanOrEqual(CHOOSE_WINDOW - 1e-9);
     expect(Math.abs(car.s + front - pacer.distance)).toBeLessThan(0.001);
     track.dispose();
+  });
+
+  it("leaves time to steer during a fast first cue, even when the browser audio stub ends at once", () => {
+    const track = new Track(), dt = 1 / 60;
+    const pass = (tapAt: number) => {
+      const car = new RoadCar();
+      car.speed = 15.5;
+      const cue = new CueClock(0.36, { status: "ended", currentTime: 0, stop() {} });
+      const pacer = new GatePacer(2.2, 21, cue);
+      for (let t = dt; t < 5; t += dt) {
+        pacer.step(dt, car.s + 2.2);
+        car.drive({ dt, time: t, x: 0, y: 0, brake: false, blocked: false }, t, track, t >= tapAt ? laneOffset(2) : undefined, pacer);
+        if (pacer.crossed(car.s + 2.2)) return { lane: laneAt(car.x), window: cue.elapsed - cue.end! };
+      }
+      throw new Error("First gate never reached");
+    };
+    const early = pass(1.45), late = pass(3.03);
+    track.dispose();
+    expect(early.lane).toBe(2);
+    expect(late.lane).toBe(1);
+    expect(early.window).toBeGreaterThanOrEqual(CHOOSE_WINDOW);
+    expect(late.window).toBe(early.window);
+    process.stdout.write(`Fast first gate: ${early.window.toFixed(3)} s window, tap at 1.45 s reaches lane ${early.lane}, tap at 3.03 s reaches lane ${late.lane}\n`);
   });
 
   it("responds to the stick and crosses a lane in at most 0.6 seconds", () => {
@@ -228,8 +294,10 @@ describe("desert presentation tiers", () => {
     const faces = [-4, 0, 4].map((x, lane) => ({ lane, world: new Matrix4().makeTranslation(x, 0, -24), opacity: 1 }));
     const nodes = faces.map(({ lane }) => {
       const board = { style: {} } as HTMLElement, card = { style: {} } as HTMLElement;
-      labels.register(id, lane, board, "board", 36);
-      labels.register(id, lane, card, "card", 22);
+      labels.register(id, lane, board);
+      labels.register(id, lane, card, "card");
+      labels.setFontSize(id, lane, "board", 36);
+      labels.setFontSize(id, lane, "card", 22);
       labels.setCardRect(id, lane, { left: lane * 130, top: 80, width: 120, height: 50 });
       return { board, card };
     });
@@ -244,6 +312,11 @@ describe("desert presentation tiers", () => {
       expect(nodes.every(({ board }) => board.style.pointerEvents === "auto")).toBe(true);
       faces[2].world.makeTranslation(5.3, 0, -24);
       draw(0.45);
+      expect(nodes.map(({ card }) => card.style.opacity)).toEqual(["1", "1", "1"]);
+      faces[2].world.makeTranslation(4, 0, -24);
+      labels.setFontSize(id, 2, "board", 12);
+      for (let i = 46; i <= 100; i++) draw(i / 100);
+      expect(labels.debug().boards[2].card).toEqual({ left: 260, top: 80, width: 120, height: 50 });
       expect(nodes.map(({ card }) => card.style.opacity)).toEqual(["1", "1", "1"]);
     } finally {
       faces.forEach(({ lane }) => { labels.register(id, lane, null); labels.register(id, lane, null, "card"); });

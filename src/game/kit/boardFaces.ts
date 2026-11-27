@@ -110,15 +110,20 @@ class BoardFaces {
     return lanes;
   }
 
-  register(id: number, lane: number, node: HTMLElement | null, kind: "board" | "card" = "board", em?: number) {
+  register(id: number, lane: number, node: HTMLElement | null, kind: "board" | "card" = "board") {
     if (node) this.reduced ??= globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
     const lanes = node ? this.lanes(id) : this.nodes.get(id);
     if (!lanes) return;
-    if (kind === "card") lanes[lane].cardState = undefined;
-    if (kind === "card") lanes[lane].cardEm = em;
-    else lanes[lane].boardEm = em;
-    lanes[lane][kind] = node ?? undefined;
+    const entry = lanes[lane];
+    if (kind === "card") entry.cardState = undefined;
+    if (!node) entry[kind === "card" ? "cardEm" : "boardEm"] = undefined;
+    entry[kind] = node ?? undefined;
     if (!node && lanes.every((entry) => !entry.board && !entry.card)) this.nodes.delete(id);
+  }
+
+  setFontSize(id: number, lane: number, kind: "board" | "card", em: number) {
+    const entry = this.nodes.get(id)?.[lane];
+    if (entry) entry[kind === "card" ? "cardEm" : "boardEm"] = em;
   }
 
   setCardRect(id: number, lane: number, rect: Rect) {

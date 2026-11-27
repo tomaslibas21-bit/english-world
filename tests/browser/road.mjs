@@ -424,7 +424,7 @@ try {
     const fitAtApproach = phone ? { minFont: 16, minWidth: 88 } : { minFont: 20, minWidth: 110 };
     const labels = page.locator(".road-gate-card");
     await shot("departure");
-    let last = await read(), first;
+    let last = await read(), first, firstChoice;
     let layout, lastLayout;
 
     const stillFeatures = new Map();
@@ -477,9 +477,17 @@ try {
             }
           }
         }
+        // Finish the straight-ahead verge samples first, then tap with time left to cross a lane.
+        if (layout && firstChoice === undefined && state.elapsed >= 1.45) {
+          assert.ok(state.gateIn >= 1.25, `the first card gets a real steering window (${state.gateIn}s left)`);
+          firstChoice = state.right;
+          const card = page.locator(`.road-gate-card[data-lane="${firstChoice}"]`);
+          assert.equal(await card.getAttribute("aria-label"), state.gates[firstChoice]);
+          await press(card);
+        }
       } else assert.ok(state.exitDistance > last.exitDistance, "the warm approach advances on every town frame");
       last = state;
-      if (first && state.elapsed >= 3 && layout) break;
+      if (first && state.elapsed >= 3 && firstChoice !== undefined) break;
     }
     assert.ok(first && last.elapsed >= 3, "samples the warm crest through its first three seconds");
     assert.deepEqual(layout, [true, true, true],
@@ -548,9 +556,9 @@ try {
       return state.totalGates === number - 1 && state.gates?.length === 3 && state.gateDistance <= distance;
     }, `approaches gate ${number}`, 250, distance === Infinity ? 4 : 1);
 
-    const card = labels.nth(road.right);
-    await press(await card.isEnabled() ? card : page.locator(`.road-gate[data-lane="${road.right}"]`));
-    await waitFor(async () => (await read()).choosing, "pulses the option bands when the cue ends", 180, 1);
+    assert.equal(firstChoice, road.right, "the early card tap selects the current correct option");
+    assert.equal(road.lane, firstChoice, "the car reaches the tapped lane during the approach");
+    if (!road.choosing) await waitFor(async () => (await read()).choosing, "pulses the option bands when the cue ends", 180, 1);
     assert.equal(await page.locator('.road-gates[data-choosing="true"] .road-gate-card').count(), 3);
     await waitFor(async () => (await read()).gateDistance < 38, "approaches the physical boards", 180, 1);
     const beforeGate = await read();
@@ -578,7 +586,8 @@ try {
       assert.ok(folded, "the landscape cards fold into the gate");
     }
     await waitFor(async () => (await read()).totalGates >= 1, "passes the first gate", 150, 1);
-    assert.equal((await read()).rightGates, 1, "takes the correct lane on the first gate");
+    const atFirstArch = await read();
+    assert.equal(atFirstArch.rightGates, 1, `takes the correct lane on the first gate (wanted ${firstChoice}, reached ${atFirstArch.lane})`);
     const scored = await read();
     assert.equal(scored.streak, 1);
     assert.ok(Math.abs(scored.archDistance) < 0.02, "scores as the front bumper crosses the arch");

@@ -82,7 +82,9 @@ function GateLabel({ mode, id, lane, text, layout, width, height, steer, card = 
   mode: FaceMode; id: number; lane: number; text: string; layout: Layout;
   width: number; height: number; steer?: (lane: number) => void; card?: boolean; reaction?: "right" | "missed" | "reveal";
 }) {
-  const ref = useCallback((node: HTMLElement | null) => boardFaces[mode].register(id, lane, node, card ? "card" : "board", layout.size), [mode, id, lane, card, layout.size]);
+  const kind = card ? "card" : "board";
+  const ref = useCallback((node: HTMLElement | null) => boardFaces[mode].register(id, lane, node, kind), [mode, id, lane, kind]);
+  useLayoutEffect(() => boardFaces[mode].setFontSize(id, lane, kind, layout.size), [mode, id, lane, kind, layout.size]);
   const paint = (mode === "road" ? LANE_PAINT : SEA_LANE_PAINT)[lane];
   const style = { width, height, fontSize: layout.size, fontFamily, lineHeight: layout.lineHeight, "--gate-paint": paint };
   const props = { ref, className: card ? "road-gate-card" : "road-gate", "data-lane": lane, "aria-label": text, "data-reaction": reaction, style };

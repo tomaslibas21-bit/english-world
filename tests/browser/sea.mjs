@@ -729,7 +729,18 @@ try {
   const bumps = await readBumps();
   const wrongLane = (await read()).right === 0 ? 2 : 0;
   await steerLane(wrongLane);
-  await waitFor(async () => (await read()).totalGates === correct.totalGates + 1, "sails through the wrong gate", 180);
+  const levels = await page.evaluate(() => {
+    const { audio } = window.__ew;
+    const levels = { volume: audio.volume, sounds: audio.sounds };
+    audio.volume = 1;
+    audio.sounds = 0.8;
+    return levels;
+  });
+  try {
+    await waitFor(async () => (await read()).totalGates === correct.totalGates + 1, "sails through the wrong gate", 180);
+  } finally {
+    await page.evaluate(({ volume, sounds }) => { Object.assign(window.__ew.audio, { volume, sounds }); }, levels);
+  }
   const wrong = await read();
   assert.equal(wrong.lane, wrongLane);
   assert.equal(wrong.rightGates, correct.rightGates);

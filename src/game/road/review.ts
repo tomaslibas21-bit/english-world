@@ -1,6 +1,6 @@
 import { cardKey, type Card } from "../../state/cards";
 import { phrasePrompt } from "./phrasePool";
-import { everyday, normalized, selectionRules, wordChoice } from "./selection";
+import { everyday, normalized, phraseStart, selectionRules, wordChoice } from "./selection";
 import type { Phrase, Prompt, PromptPool } from "./words";
 
 export type RecentMiss = { id: string; rights: number };
@@ -40,8 +40,9 @@ export function pickPrompt(pool: PromptPool, recent: readonly RecentMiss[], due:
   const pending = [...seen.values()].filter(({ answer }) => !answer.correct);
   const protection = new Set(pending.filter(({ answer, index: at }) => index - at <= 4 || answer.prompt.practice === "firstRetry")
     .flatMap(({ answer }) => answer.prompt.phrase ? [normalized(answer.prompt.phrase.f)] : []));
-  const first = pending.filter(({ answer, index: at }) => index - at >= 2 && index - at <= 4
+  const upcoming = pending.filter(({ answer, index: at }) => index - at <= 4
     && (!answer.prompt.practice || answer.prompt.practice === "review"));
+  const first = upcoming.filter(({ index: at }) => index - at >= 2);
   const last = remaining <= 4 ? pending.filter(({ answer, index: at }) => index - at >= 2 && answer.prompt.practice === "firstRetry") : [];
 
   const render = (prompt: Prompt, practice: Prompt["practice"] = undefined, relax = 0) => {
@@ -80,8 +81,16 @@ export function pickPrompt(pool: PromptPool, recent: readonly RecentMiss[], due:
     }
   };
   if (pool.phrases) {
+    // An intervening gate must leave a topic and opening-pattern slot for the pending retry.
+    const reserveTopic = new Set<string>(), reserveStart = new Set<string>();
+    for (const { answer: { prompt } } of upcoming) if (prompt.phrase) {
+      const missed = prompt.phrase, start = phraseStart(missed);
+      const topicCount = history.filter(({ prompt }) => prompt.phrase?.topic === missed.topic).length;
+      if (topicCount === 2) reserveTopic.add(missed.topic);
+      if (history.filter(({ prompt }) => prompt.phrase && phraseStart(prompt.phrase) === start).length === 1) reserveStart.add(start);
+    }
     const phrases = pool.phrases.filter((phrase) => rules.phrase(phrase) && !recentBoards.has(normalized(phrase.f))
-      && !protection.has(normalized(phrase.f)));
+      && !protection.has(normalized(phrase.f)) && !reserveTopic.has(phrase.topic) && !reserveStart.has(phraseStart(phrase)));
     const practiceKey = (phrase: Phrase, keys: ReadonlySet<string>) => keys.has(phrase.id) || keys.has(cardKey(phrase.f));
     const take = (phrase: Phrase, practice?: Prompt["practice"]) => {
       const prompt = phrasePrompt(phrase, pool.phrases!, rng, recentBoards, protection);

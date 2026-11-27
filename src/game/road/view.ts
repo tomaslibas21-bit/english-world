@@ -665,7 +665,7 @@ export class RoadView {
       this.ranges.shimmer(time, 0.40 * this.noonHeat.value);
     }
     this.chase.update(this.camera, this.chaseCenter, distance, this.chaseMotion, time, dt,
-      width, height, this.carHalfWidth, this.carRear, this.roofHeight);
+      width, height, this.carHalfWidth, this.carRear, this.roofHeight, this.driving ? this.worldCorners : undefined);
     let vibration = this.chase.shakeY;
     this.shakeAmplitude = this.chase.shakeAmplitude;
     this.speedFovDelta = this.chase.speedFovDelta;
