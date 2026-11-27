@@ -134,6 +134,20 @@ try {
       assert.equal(await picker.getByRole("heading", { name: copy.library, exact: true }).count(), 1);
       assert.equal(await picker.locator(".resume").count(), 0);
       assert.equal(await picker.locator(".carousel-slot img").count(), 2);
+      const shelfLayout = () => picker.locator(".carousel-shelf").evaluate(shelf => {
+        const origin = shelf.getBoundingClientRect();
+        return [".carousel-strip", ".carousel-copy", ".shelf-action", ".carousel-position"].map(selector => {
+          const { x, y, width, height } = shelf.querySelector(selector).getBoundingClientRect();
+          return [x - origin.x, y - origin.y, width, height];
+        });
+      });
+      const stableLayout = await shelfLayout();
+      assert.ok(stableLayout[2][3] >= 44, "The Chapters action is at least 44 px tall");
+      if (width === 390 && height === 844) {
+        const slot = await picker.locator('.carousel-slot[aria-current="true"] .carousel-cover').boundingBox();
+        assert.equal(slot.width, 224);
+        assert.equal(slot.height, 336);
+      }
       const track = await picker.locator(".carousel-strip").boundingBox();
       const neighbor = await picker.locator('[data-book="BK04"] .carousel-art').boundingBox();
       const exposed = Math.min(neighbor.x + neighbor.width, track.x + track.width) - neighbor.x;
@@ -141,6 +155,7 @@ try {
       await page.mouse.click(neighbor.x + exposed / 2, neighbor.y + neighbor.height / 2);
       await picker.locator("#cover-BK04").waitFor();
       assert.equal(await picker.locator(".carousel-position").textContent(), "2 / 2");
+      assert.deepEqual(await shelfLayout(), stableLayout, "Changing jackets keeps the caption, action and counter in place");
       assert.ok(await picker.locator(".carousel-strip").evaluate(track => {
         const slot = track.querySelector('[aria-current="true"]').getBoundingClientRect();
         const { left, width } = track.getBoundingClientRect();

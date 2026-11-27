@@ -4,7 +4,7 @@ import { THEME } from "./theme";
 import { papelPicadoWall } from "./papelPicado";
 import { LIBRARY_COPY } from "../../content/library";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { buildCaseBooks, buildDisplayPiles, shelveVolumes, type BookCloth } from "../library/bookPiles";
+import { buildCaseBooks, buildDisplayPiles, buildDisplayShelf, type BookCloth } from "../library/bookPiles";
 import { libraryExtras } from "../library/tier";
 import { mountLibraryJackets } from "../library/jackets";
 import { chamferBox, hummingbirdShapes } from "./shapes";
@@ -15,8 +15,8 @@ export const LIBRARY_VIEW = {
   look: [0.2, 1.2, 0.15] as const, pitch: 0.74, distance: 15.2, halfWidth: 7.1,
   display: THEME.mexican ? {
     approach: LIBRARY_DISPLAY.approach, span: LIBRARY_DISPLAY.w,
-    look: [LIBRARY_DISPLAY.x, 1.2, LIBRARY_DISPLAY.z + 0.14] as const,
-    pitch: 0.90, distance: 5.5, halfWidth: 2.15, portraitHalfWidth: 1.35,
+    look: [LIBRARY_DISPLAY.x, 1.16, LIBRARY_DISPLAY.z + 0.48] as const,
+    pitch: Math.PI / 3, distance: 3.15, halfWidth: 3.57, portraitHalfWidth: 0.83,
   } : undefined,
 };
 
@@ -68,13 +68,13 @@ function bookcase(parts: Pieces, col: Colliders, z: number, seed: number, extras
   for (let row = 0; row < 3; row++) {
     const y = 0.2 + row * 0.56;
     c.board(w - 0.2, 0.08, 0.59, 0, y, 0, SHELF);
-    buildCaseBooks(c.add, CLOTH.bindings, row, y + 0.04, seed + 5 * row, extras);
+    buildCaseBooks(c.add, CLOTH.bindings, w, row, y + 0.04, seed + 5 * row, extras);
   }
   c.board(w + 0.08, 0.11, 0.71, 0, 1.94, 0.015, SHELF);
   col.addBox(x, z, 0.71, w + 0.08);
 }
 
-function display(parts: Pieces, col: Colliders, extras: boolean) {
+function display(parts: Pieces, layers: THREE.BufferGeometry[], col: Colliders, extras: boolean) {
   const { x, z, w, d } = LIBRARY_DISPLAY, c = joinery(parts, x, z);
   for (const side of [-1, 1]) {
     c.board(0.13, 0.97, d - 0.14, side * (w / 2 - 0.13), 0.485, 0, END_GRAIN);
@@ -82,9 +82,8 @@ function display(parts: Pieces, col: Colliders, extras: boolean) {
   }
   c.board(w, 0.11, d, 0, 1.005, 0, SHELF);
   c.board(w - 0.28, 0.1, d - 0.16, 0, 0.23, 0, SHELF);
-  shelveVolumes(c.add, CLOTH.bindings, 6, -1.13, 0.28, 0.33, 5);
-  shelveVolumes(c.add, CLOTH.bindings, 6, 0.65, 0.28, 0.32, 11);
-  buildDisplayPiles(c.add, CLOTH, extras);
+  buildDisplayShelf(c.add, CLOTH.bindings, 0.28);
+  buildDisplayPiles(c.add, (layer) => layers.push(layer.translate(x, 0, z)), CLOTH, extras);
   col.addBox(x, z, w, d);
 }
 
@@ -185,11 +184,11 @@ function hummingbirdPanel(parts: Pieces, mural: NonNullable<typeof LIBRARY_PANEL
 }
 
 export function furnishLibrary({ g, col }: { g: THREE.Group; col: Colliders }) {
-  const parts: Pieces = [], lights: Pieces = [];
+  const parts: Pieces = [], lights: Pieces = [], layers: THREE.BufferGeometry[] = [];
   const extras = libraryExtras();
   bookcase(parts, col, -2.2, 2, extras);
   bookcase(parts, col, 0.98, 11, extras);
-  display(parts, col, extras);
+  display(parts, layers, col, extras);
   if (THEME.mexican) {
     if (LIBRARY_PANEL) hummingbirdPanel(parts, LIBRARY_PANEL);
     papelPicadoWall({ add: (g, color) => parts.push([g.translate(LIBRARY_DISPLAY.x, 0, 0), color]) },
@@ -206,12 +205,10 @@ export function furnishLibrary({ g, col }: { g: THREE.Group; col: Colliders }) {
     armchair(parts, col, chair);
     readingLamp(parts, lights, col, chair.tableX, chair.tableZ);
   }
-  let furniture = colourMerge(parts);
-  if (!THEME.mexican) {
-    const rug = woolRug(), combined = mergeGeometries([furniture, rug], false)!;
-    furniture.dispose(); rug.dispose();
-    furniture = combined;
-  }
+  const geometry = [colourMerge(parts), ...layers];
+  if (!THEME.mexican) geometry.push(woolRug());
+  const furniture = mergeGeometries(geometry, false)!;
+  for (const piece of geometry) piece.dispose();
   const solid = new THREE.Mesh(furniture, new THREE.MeshLambertMaterial({ vertexColors: true }));
   solid.receiveShadow = true;
   solid.geometry.name = solid.material.name = solid.name = "library-furniture";

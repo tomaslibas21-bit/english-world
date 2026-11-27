@@ -1,32 +1,37 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { bookWord as w, replayCoverLabel } from "../bookCopy";
 import type { BookSource } from "../../radio/bookChannel";
-import { TALK_LANGUAGES } from "../../radio/talkProgress";
+import type { BookChapter } from "../../radio/books";
+import { TALK_LANGUAGES, type TalkProgressData } from "../../radio/talkProgress";
 import { useBookMedia, usePageVisible } from "../bookHooks";
-import { coverButtonId, type ShelfEntry } from "../bookShelf";
+import { chapterPlace, coverButtonId, type ShelfEntry } from "../bookShelf";
 import { Icon } from "../icons";
 import { jacketWindow } from "./carouselMath";
 import { Cover } from "./Jacket";
 import { MotionJacket } from "./MotionJacket";
 import { useShelfScroll } from "./useShelfScroll";
 
-export default function CoverCarousel({ entries, source, covered, jacketBudget, initialId, onSettle, onInspect, resume }: {
+export default function CoverCarousel({ entries, source, covered, jacketBudget, initialId, progress, onSettle, onInspect, onListen, resume }: {
   entries: ShelfEntry[];
   source: BookSource;
   covered: boolean;
   jacketBudget: number;
   initialId?: string;
+  progress: Readonly<TalkProgressData>;
   onSettle: (entry: ShelfEntry) => void;
   onInspect: (entry: ShelfEntry) => void;
+  onListen: (row: BookChapter) => void;
   resume?: ReactNode;
 }) {
   const reduced = useBookMedia("(prefers-reduced-motion: reduce)");
   const pageVisible = usePageVisible();
-  const initial = Math.max(0, entries.findIndex((entry) => entry.id === initialId));
+  const [initial] = useState(() => Math.max(0, entries.findIndex((entry) => entry.id === initialId)));
   const { track, slots, commands, index, windowIndex, settled } = useShelfScroll(entries.length, initial, reduced);
   const selected = entries[index];
   const langs = TALK_LANGUAGES[source.profile];
-  const caption = useRef<HTMLButtonElement>(null);
+  const caption = useRef<HTMLDivElement>(null);
+  const action = useRef<HTMLButtonElement>(null);
+  const titleId = useId(), helperId = titleId + "-helper";
   const resumeFocus = useRef<HTMLButtonElement | null>(null);
   const replay = useRef<((hover?: boolean) => void) | null>(null);
   const [inView, setInView] = useState(false);
@@ -50,9 +55,9 @@ export default function CoverCarousel({ entries, source, covered, jacketBudget, 
   useLayoutEffect(() => {
     if (covered) return;
     const active = document.activeElement;
-    // A tab keeps its focus when switching collections. Mounting from detail restores the title.
-    if (active?.closest(".tabs") || (active instanceof HTMLElement && caption.current?.closest(".carousel-shelf")?.contains(active))) return;
-    const focus = resumeFocus.current?.isConnected ? resumeFocus.current : caption.current;
+    // A tab keeps its focus when switching collections. Mounting from detail restores the selected action.
+    if (active?.closest(".tabs") || (active instanceof HTMLElement && action.current?.closest(".carousel-shelf")?.contains(active))) return;
+    const focus = resumeFocus.current?.isConnected ? resumeFocus.current : action.current;
     focus?.focus({ preventScroll: true });
     if (initialId) focus?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
   }, [covered]);
@@ -68,14 +73,29 @@ export default function CoverCarousel({ entries, source, covered, jacketBudget, 
     }
     event.preventDefault();
     event.stopPropagation();
-    caption.current?.focus({ preventScroll: true });
+    action.current?.focus({ preventScroll: true });
   };
-  const target = selected.kind === "books" ? w("chapters") : undefined;
+  // Keep the action and navigation stationary while a long title wraps in its own well.
+  useLayoutEffect(() => {
+    const copy = caption.current!;
+    copy.scrollTop = 0;
+    const update = () => { copy.tabIndex = copy.scrollHeight > copy.clientHeight ? 0 : -1; };
+    const observer = new ResizeObserver(update);
+    observer.observe(copy);
+    observer.observe(copy.firstElementChild!);
+    update();
+    return () => observer.disconnect();
+  }, [selected]);
+
+  const place = selected.kind === "stories" ? chapterPlace(selected, progress) : undefined;
   const meta = [selected.author, selected.level].filter(Boolean).join(" · ");
   const previous = entries[index - 1], next = entries[index + 1];
   const position = `${index + 1} / ${entries.length}`;
 
-  return <section className="carousel-shelf" onKeyDown={navigate}>
+  return <section className="carousel-shelf" onKeyDown={navigate} onFocus={(event) => {
+    const target = event.target;
+    resumeFocus.current = target instanceof HTMLButtonElement && target.matches(".resume") ? target : null;
+  }}>
     <div className="carousel-strip" ref={track} tabIndex={-1}>
       <div className="carousel-slots" ref={slots}>
         {entries.map((entry, i) => {
@@ -106,25 +126,29 @@ export default function CoverCarousel({ entries, source, covered, jacketBudget, 
       </div>
     </div>
     <div className="carousel-caption">
-      <button ref={caption} type="button" id={coverButtonId(selected.id)} className="shelf-detail" data-pad-default
-        onClick={() => onInspect(selected)}>
-        <span className="target-title" lang={langs.target}>{selected.title}</span>
-        {selected.helperTitle && <span className="translation" lang={langs.helper}>{selected.helperTitle}</span>}
-        {meta && <span className="author">{meta}</span>}
-        {target ? <span className="shelf-action">{target}<Icon name="chevronRight" /></span> :
-          <span className="shelf-story-action"><Icon name="chevronRight" /></span>}
+      <div ref={caption} className="carousel-copy" role="group" aria-labelledby={titleId}>
+        <div key={selected.id}>
+          <h2 id={titleId} className="target-title" lang={langs.target}>{selected.title}</h2>
+          {selected.helperTitle && <p id={helperId} className="translation" lang={langs.helper}>{selected.helperTitle}</p>}
+          {meta && <p className="author">{meta}</p>}
+        </div>
+      </div>
+      <button ref={action} type="button" id={coverButtonId(selected.id)} className="shelf-action" data-pad-default
+        aria-describedby={selected.helperTitle ? `${titleId} ${helperId}` : titleId} disabled={place && !place.chapter} onClick={() => {
+          if (!place) onInspect(selected);
+          else if (place.chapter) onListen(place.chapter);
+        }}>
+        {w(place?.action ?? "chapters")}<Icon name={place ? "play" : "chevronRight"} />
       </button>
-      {resume && <div className="carousel-resume" onFocus={(event) => {
-        if (event.target instanceof HTMLButtonElement) resumeFocus.current = event.target;
-      }}>{resume}</div>}
     </div>
     <div className="carousel-nav">
       {entries.length > 1 && <button type="button" className="round carousel-prev" lang={langs.target}
         aria-label={previous?.title} disabled={!previous} onClick={() => commands.current?.stepBy(-1)}><Icon name="arrowLeft" /></button>}
-      <span className="carousel-position" aria-hidden>{position}</span>
+      <span className="carousel-position" aria-hidden><span key={position}>{position}</span></span>
       {entries.length > 1 && <button type="button" className="round carousel-next" lang={langs.target}
         aria-label={next?.title} disabled={!next} onClick={() => commands.current?.stepBy(1)}><Icon name="arrowRight" /></button>}
     </div>
+    {resume && <div className="carousel-resume">{resume}</div>}
     <p className="carousel-announcement" aria-live="polite" aria-atomic="true">
       {announced !== undefined && entries[announced] && <>
         <span lang={langs.target}>{entries[announced].title}</span>{" · "}

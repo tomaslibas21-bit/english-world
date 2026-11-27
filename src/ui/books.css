@@ -86,33 +86,38 @@
   .quiet .ui-icon { width: 17px; height: 17px; }
 
   /* The track uses equal centre snap slots and end gutters measured from its own width. */
-  .shelf-body { padding: 14px 0 18px; }
-  .shelf-heading { padding-inline: 20px; text-align: center; }
+  .shelf-body {
+    display: flex; flex-direction: column; padding: 14px 0 18px;
+    scrollbar-gutter: stable both-edges; overflow-anchor: none;
+  }
+  .shelf-stage { display: flex; flex: 1 0 auto; flex-direction: column; justify-content: safe center; }
+  .shelf-heading { flex: none; padding-inline: 20px; text-align: center; }
   .shelf-heading h1 { font-size: calc(28px * var(--scale)); text-wrap: balance; }
   .tabs { display: flex; justify-content: center; gap: 24px; margin: 4px 0 8px; border-bottom: 1px solid var(--rule); }
   .tabs button { color: var(--soft); font-weight: 700; padding: 1px 6px; border-bottom: 3px solid transparent; margin-bottom: -1px; }
   .tabs [aria-pressed="true"] { color: var(--navy); border-bottom-color: var(--cloth); font-weight: 800; }
   .carousel-shelf {
-    --cover-w: min(200px, 80cqw);
-    --cover-h: 300px;
+    --cover-w: min(224px, 80cqw);
+    --cover-h: 336px;
     --cover-gap: 16px;
+    --shelf-title: 26px;
     display: grid;
-    grid-template: "strip" auto "caption" auto "navigation" auto / minmax(0, 1fr);
+    grid-template: "strip" auto "caption" auto "navigation" auto "resume" auto / minmax(0, 1fr);
     align-items: start;
     position: relative;
   }
   .carousel-strip {
     grid-area: strip;
     width: min(720px, 100%);
+    height: calc(var(--cover-h) + 12px);
     justify-self: center;
     container-type: inline-size;
-    overflow-x: auto;
+    overflow-x: scroll;
     overflow-y: hidden;
     scroll-snap-type: x mandatory;
     overscroll-behavior-x: contain;
     scrollbar-width: thin;
     scrollbar-color: var(--rule) transparent;
-    padding-block: 3px 8px;
     user-select: none;
   }
   .carousel-slots { display: flex; gap: var(--cover-gap); width: max-content; padding-inline: max(0px, calc((100cqw - var(--cover-w)) / 2)); }
@@ -127,9 +132,13 @@
   .carousel-cover, .carousel-art { position: absolute; inset: 0 0 10px; }
   .carousel-cover { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; transform: scale(var(--cover-scale, .94)); }
   .carousel-slot[aria-current="true"] .carousel-cover { transform: scale(var(--cover-scale, 1)); }
+  .carousel-art { width: 100%; height: var(--cover-h); }
+  .carousel-cover img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-position: center bottom; box-shadow: none;
+    filter: drop-shadow(1px 3px 2px rgb(58 39 18 / .3));
+  }
   .carousel-cover .cloth-spine { height: var(--cover-h); }
-  .carousel-cover img { max-height: var(--cover-h); }
-  .motion-jacket { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; }
+  .motion-jacket { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; opacity: 0; }
   .motion-jacket[data-frame] { opacity: 1; transition: opacity 100ms ease-out; }
   .carousel-strip[data-dragging], .carousel-strip[data-dragging] button { cursor: grabbing; }
   .carousel-strip[data-dragging] .carousel-art { pointer-events: none; }
@@ -138,22 +147,36 @@
     width: 44px; height: 44px; border-radius: 50%; background: var(--paper); color: var(--ink);
     box-shadow: var(--cover-shadow); font-size: 22px; line-height: 1;
   }
-  .carousel-caption { grid-area: caption; min-width: 0; padding: 1px 20px 0; text-align: center; }
-  .shelf-detail { width: 100%; max-width: 650px; padding: 4px 8px; border-radius: 6px; }
-  .shelf-detail .target-title { font-size: calc(26px * var(--scale)); line-height: 1.05; text-wrap: balance; }
-  .shelf-detail .translation { margin-top: 3px; font-size: calc(18px * var(--scale)); line-height: 1.18; }
-  .shelf-detail .author { margin-top: 4px; font-size: calc(14px * var(--scale)); }
-  .shelf-action {
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; min-width: 44px;
-    padding: 4px 16px; margin-top: 7px; border: 1px solid var(--rule); border-radius: 6px; color: var(--navy); font-weight: 800;
+  .carousel-caption {
+    grid-area: caption; display: grid; justify-items: center; min-width: 0;
+    padding-inline: 20px; text-align: center;
   }
-  .shelf-detail:hover .shelf-action { background: var(--leaf); }
-  .shelf-action .ui-icon, .shelf-story-action .ui-icon { width: 16px; height: 16px; vertical-align: middle; }
-  .shelf-story-action { display: block; color: var(--navy); margin-top: 2px; }
-  .carousel-nav { grid-area: navigation; display: flex; justify-content: center; align-items: center; gap: 8px; }
+  .carousel-copy {
+    /* Two lines per title plus one line of metadata, with scrolling for longer copy. */
+    justify-self: stretch; block-size: calc((var(--shelf-title) * 2.1 + 63px) * var(--scale) + 7px);
+    overflow: auto; scrollbar-width: thin; scrollbar-gutter: stable both-edges;
+  }
+  .carousel-copy .target-title { font-size: calc(var(--shelf-title) * var(--scale)); line-height: 1.05; text-wrap: balance; }
+  .carousel-copy .translation { margin-top: 3px; font-size: calc(18px * var(--scale)); line-height: 1.18; }
+  .carousel-copy .author { margin-top: 4px; font-size: calc(14px * var(--scale)); }
+  .shelf-action {
+    display: inline-grid; grid-template-columns: minmax(0, 1fr) 16px; align-items: center; gap: 8px;
+    width: min(100%, 13em); height: max(44px, calc(44px * var(--scale))); padding: 4px 10px; margin-top: 7px;
+    border: 1px solid var(--rule); border-radius: 6px; color: var(--navy); font-weight: 800;
+  }
+  .shelf-action:hover { background: var(--leaf); }
+  .shelf-action:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .shelf-action[data-pad-focus]:focus { outline-color: var(--focus) !important; box-shadow: none !important; }
+  .shelf-action .ui-icon { width: 16px; height: 16px; }
+  .carousel-nav {
+    grid-area: navigation; display: grid; grid-template: 44px / 44px 9ch 44px; justify-content: center;
+    align-items: center; gap: 8px; margin-top: 8px; font-variant-numeric: tabular-nums;
+  }
   .carousel-nav .round { border: 1px solid var(--rule); color: var(--navy); }
+  .carousel-prev { grid-column: 1; }
+  .carousel-next { grid-column: 3; }
   .carousel-nav button:disabled { visibility: hidden; }
-  .carousel-position { min-width: 6ch; text-align: center; color: var(--soft); font-variant-numeric: tabular-nums; }
+  .carousel-position { grid-column: 2; text-align: center; color: var(--soft); white-space: nowrap; }
   .carousel-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .detail-hero {
     background-color: var(--leaf);
@@ -163,9 +186,10 @@
   .hero-type .label { margin: 18px 0 10px; }
   .hero-type .translation { margin-top: 7px; }
   .hero-type .author { margin-top: 12px; }
-  .carousel-resume { max-width: 460px; margin: 7px auto 3px; }
+  .carousel-resume { grid-area: resume; width: min(460px, calc(100% - 40px)); margin: 8px auto 0; }
   .resume { display: grid; grid-template-columns: 36px minmax(0,1fr); gap: 11px; align-items: center; width: 100%; padding: 6px 11px; border: 1px solid var(--rule); border-radius: 6px; background: var(--leaf); text-align: left; }
-  .resume-art { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; width: 36px; height: 54px; }
+  .resume-art { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; width: 36px; height: 54px; }
+  .resume-art img { position: absolute; inset: 0; width: 100%; height: 100%; }
   .resume-type { display: block; min-width: 0; }
   .resume-label { justify-content: start; gap: 6px; color: var(--cloth); }
   .resume-label .ui-icon { width: 12px; height: 12px; }
@@ -209,9 +233,8 @@
 @media (min-width: 1000px) and (min-height: 501px) {
   .book-picker {
     .shelf { height: min(750px, 100%); }
-    .carousel-shelf { --cover-w: 212px; --cover-h: 318px; --cover-gap: 24px; }
-    .shelf-detail .target-title { font-size: calc(32px * var(--scale)); }
-    .carousel-nav .round { position: absolute; top: calc(var(--cover-h) / 2 - 19px); }
+    .carousel-shelf { --cover-w: 212px; --cover-h: 318px; --cover-gap: 24px; --shelf-title: 32px; }
+    .carousel-nav .round { position: absolute; top: calc(var(--cover-h) / 2 - 22px); }
     .carousel-prev { left: max(6px, calc((100% - 720px) / 2 - 57px)); }
     .carousel-next { right: max(6px, calc((100% - 720px) / 2 - 57px)); }
   }
@@ -255,14 +278,13 @@
     .tabs { flex-wrap: wrap; margin: 0 0 3px; }
     .carousel-shelf {
       --cover-w: 124px; --cover-h: 186px; --cover-gap: 14px;
-      grid-template: "strip caption" auto "navigation caption" auto / minmax(0, 55fr) minmax(0, 45fr);
+      grid-template: "strip caption" auto "navigation resume" auto / minmax(0, 55fr) minmax(0, 45fr);
       grid-template-rows: max-content max-content;
     }
     .carousel-strip { width: min(424px, 100%); }
-    .carousel-caption { padding: 2px 16px 0 8px; text-align: left; }
-    .shelf-detail { text-align: left; }
-    .shelf-detail .target-title { text-wrap: wrap; }
-    .carousel-resume { margin-top: 4px; }
+    .carousel-caption { justify-items: start; padding: 2px 16px 0 8px; text-align: left; }
+    .carousel-copy .target-title { text-wrap: wrap; }
+    .carousel-resume { width: auto; margin: 4px 16px 0 8px; }
     .detail-hero { padding: 14px; align-content: start; }
     .detail-hero .hero-jacket { height: 82px; }
     .detail-hero .label { margin: 8px 0 3px; }
@@ -273,7 +295,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .book-picker .carousel-slot .carousel-cover { transform: none; }
+  .book-picker .carousel-shelf .carousel-slot .carousel-cover { transform: none; }
 }
 
 /* Reserve the hero's binding before the image arrives, including on a slow course connection. */

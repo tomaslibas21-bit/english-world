@@ -201,6 +201,22 @@ try {
             assert.equal(await prompt.locator(`small[lang=${learner}]`).count(), 1);
             assert.equal(await page.locator(".act-btn").count(), 0, "One bilingual touch action");
           }
+          if (state === "display" && width < height) assert(await page.evaluate(() => {
+            const g = window.__ew.game, { cam, presentedLook, interiorView } = g.rig;
+            const arm = cam.position.clone().sub(presentedLook);
+            if (Math.abs(Math.atan2(arm.y, arm.z) - Math.PI / 3) > 0.02) return false;
+            const position = g.zone.group.getObjectByName("library-jackets").geometry.attributes.position;
+            const vertex = g.player.root.position.clone();
+            for (let i = 0; i < position.count; i++) {
+              vertex.fromBufferAttribute(position, i).project(cam);
+              if (Math.abs(vertex.x) >= 1 || Math.abs(vertex.y) >= 1) return false;
+            }
+            const { approach } = interiorView.display;
+            const tableFront = vertex.set(approach.x, 1.06, approach.z - 0.96).project(cam).y;
+            const head = g.player.root.position.clone();
+            head.y += g.player.height;
+            return head.project(cam).y < tableFront;
+          }), "The 60° portrait arrival shows both jackets above the avatar");
           if (chairIndex !== undefined) assert(await page.evaluate(index => {
             const { game, store } = window.__ew;
             const chair = game.rig.libraryChairFocus, glow = game.zone.group.getObjectByName("library-chair-glow");

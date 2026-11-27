@@ -206,13 +206,14 @@ export function spanishBookUiTests(helper: "en" | "lt", fixtures: URL, copy: Exp
       const { channel } = shelf();
       expect(book.motion).toBe("/art/higgsfield/motion/BK01.mp4");
       const html = renderToStaticMarkup(createElement(CoverCarousel, {
-        entries: [book], source: channel.source, covered: false, jacketBudget: 7,
-        onSettle() {}, onInspect() {},
+        entries: [book], source: channel.source, progress: channel.progress.getSnapshot(), covered: false, jacketBudget: 7,
+        onSettle() {}, onInspect() {}, onListen() {},
       }));
       expect(html).toContain(`lang="es">${book.title}`);
       expect(html).toContain(`lang="${helper}">${book.helperTitle}`);
       expect(html).toContain(`aria-label="${helper === "en" ? "Replay cover animation" : "Pakartoti viršelio animaciją"}"`);
-      expect(html).toContain('id="cover-BK01" class="shelf-detail" data-pad-default="true"');
+      expect(html).toContain('id="cover-BK01" class="shelf-action" data-pad-default="true"');
+      expect(html).toContain(`>${bookWord("chapters")}<svg`);
       expect(html).toContain("1 / 1");
       expect(html).not.toContain('class="round carousel-next"');
       expect(replayCoverLabel.es).toBe("Volver a ver la animación de la portada");
@@ -222,8 +223,8 @@ export function spanishBookUiTests(helper: "en" | "lt", fixtures: URL, copy: Exp
       const { channel } = shelf();
       const stories = Array.from({ length: 125 }, (_, i) => ({ ...story, id: `HIS-${i}`, level: "A2" }));
       const html = renderToStaticMarkup(createElement(CoverCarousel, {
-        entries: stories, source: channel.source, covered: false, jacketBudget: 5, initialId: "HIS-124",
-        onSettle() {}, onInspect() {},
+        entries: stories, source: channel.source, progress: channel.progress.getSnapshot(), covered: false, jacketBudget: 5,
+        initialId: "HIS-124", onSettle() {}, onInspect() {}, onListen() {},
       }));
       expect(html.match(/class="carousel-slot"/g)).toHaveLength(125);
       expect(html.match(/class="carousel-cover"/g)).toHaveLength(5);
@@ -233,6 +234,20 @@ export function spanishBookUiTests(helper: "en" | "lt", fixtures: URL, copy: Exp
       expect(html).toContain("125 / 125");
       expect(html).not.toContain(replayCoverLabel[helper]);
       expect(html).not.toContain("<video");
+    });
+
+    it("uses the existing localized listening actions for a new, started and completed story", () => {
+      const { channel } = shelf();
+      const action = () => renderToStaticMarkup(createElement(CoverCarousel, {
+        entries: [story], source: channel.source, progress: channel.progress.getSnapshot(), covered: false, jacketBudget: 7,
+        onSettle() {}, onInspect() {}, onListen() {},
+      })).match(/class="shelf-action" data-pad-default="true"[^>]*>([^<]+)</)?.[1];
+      const { selection } = story.chapters[0];
+      expect(action()).toBe(copy.start);
+      channel.progress.checkpoint(selection, { ...mark, sentence: `${story.id}-title` });
+      expect(action()).toBe(copy.resume);
+      channel.progress.checkpoint(selection, { ...mark, sentence: `${story.id}-title`, complete: true });
+      expect(action()).toBe(copy.replay);
     });
   });
 

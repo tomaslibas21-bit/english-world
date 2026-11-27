@@ -196,19 +196,21 @@ export function BookPicker({ channel, bookId, covered = false, cabinet = false }
                 setDetailId(undefined);
               }}>{w(kind)}</button>)}</nav>
           </div>
-          {!entries ? <div className="shelf-message" role="status">
-            {w(failed ? "catalogError" : "opening")}
-            {failed && <button className="quiet" data-pad-default onClick={() => setAttempt(attempt + 1)}>{w("retry")}</button>}
-          </div> : !list.length ? <>
-            <p className="shelf-message">{w("empty")}</p>
-            {resumeCard && <div className="carousel-resume">{resumeCard}</div>}
-          </> :
-            <Suspense fallback={<p className="shelf-message" role="status">{w("opening")}</p>}>
-              <CoverCarousel key={collection} entries={list} source={channel.source} covered={covered}
-                jacketBudget={7 - Number(!!resume) - Number(cabinet)}
-                initialId={centered.current[collection]} onSettle={(entry) => { centered.current[entry.kind] = entry.id; }}
-                onInspect={inspect} resume={resumeCard} />
-            </Suspense>}
+          <div className="shelf-stage">
+            {!entries ? <div className="shelf-message" role="status">
+              {w(failed ? "catalogError" : "opening")}
+              {failed && <button className="quiet" data-pad-default onClick={() => setAttempt(attempt + 1)}>{w("retry")}</button>}
+            </div> : !list.length ? <>
+              <p className="shelf-message">{w("empty")}</p>
+              {resumeCard && <div className="carousel-resume">{resumeCard}</div>}
+            </> :
+              <Suspense fallback={<p className="shelf-message" role="status">{w("opening")}</p>}>
+                <CoverCarousel key={collection} entries={list} source={channel.source} covered={covered}
+                  progress={progress} jacketBudget={7 - Number(!!resume) - Number(cabinet)}
+                  initialId={centered.current[collection]} onSettle={(entry) => { centered.current[entry.kind] = entry.id; }}
+                  onInspect={inspect} onListen={listen} resume={resumeCard} />
+              </Suspense>}
+          </div>
         </div>}
     </section>
   </dialog>;

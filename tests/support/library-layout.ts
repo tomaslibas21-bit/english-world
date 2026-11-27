@@ -7,7 +7,7 @@ import { hasLibraryShelf, LIBRARY_PROFILE, LIBRARY_COPY } from "../../src/conten
 import { LOCATIONS } from "../../src/content/locations";
 import { iconForEmoji } from "../../src/ui/icons";
 import { Game } from "../../src/game/Game";
-import { buildDisplayPiles, DISPLAY_JACKETS } from "../../src/game/library/bookPiles";
+import { buildCaseBooks, buildDisplayPiles, buildDisplayShelf, DISPLAY_JACKETS } from "../../src/game/library/bookPiles";
 import { readingHeadphones, readingSeatShot } from "../../src/game/library/readingSeat";
 import { Gait, Hop, Steer } from "../../src/game/movement";
 import { audio } from "../../src/game/audio";
@@ -352,36 +352,74 @@ it("frames the tiled bird on the back wall above the first chair and lamp", () =
 const triangles = (g: BufferGeometry) => (g.index?.count ?? g.attributes.position.count) / 3;
 const cloth = { bindings: ["navy", "sienna", "olive"], pages: "ivory", warmPages: "linen", ribbon: "red" };
 
-it("builds four correctly sized flat piles with only their top covers rotated", () => {
+it("builds eight hand-sized piles with a face-coloured box per buried book and angled top copies", () => {
   const parts: BufferGeometry[] = [];
-  buildDisplayPiles((g) => parts.push(g), cloth, false);
-  expect(parts).toHaveLength(14 * 4);
-  let book = 0;
-  for (const count of [3, 5, 2, 4]) {
+  buildDisplayPiles((g) => parts.push(g), (g) => parts.push(g), cloth, false);
+  expect(parts).toHaveLength(30 + 8 * 4);
+  let part = 0;
+  for (const { x, z, count } of [
+    { x: -2.20, z: -0.12, count: 4 }, { x: -1.81, z: 0.12, count: 6 },
+    { x: -1.05, z: -0.12, count: 3 }, { x: -0.32, z: 0.16, count: 6 },
+    { x: 0.30, z: 0.16, count: 4 }, { x: 0.96, z: -0.12, count: 5 },
+    { x: 1.77, z: 0.12, count: 6 }, { x: 2.18, z: -0.12, count: 4 },
+  ]) {
     let bottom = 1.06;
-    for (let layer = 0; layer < count; layer++, book++) {
-      const [base, lid] = parts.slice(book * 4, book * 4 + 2);
-      const vertices = lid.attributes.position;
-      const edge = new Vector3().fromBufferAttribute(vertices, 9).sub(new Vector3().fromBufferAttribute(vertices, 8));
-      const long = new Vector3().fromBufferAttribute(vertices, 10).sub(new Vector3().fromBufferAttribute(vertices, 8));
-      const angle = Math.abs(Math.atan2(edge.z, Math.abs(edge.x))) * 180 / Math.PI;
-      expect(edge.length()).toBeGreaterThanOrEqual(0.15);
-      expect(edge.length()).toBeLessThanOrEqual(0.20);
-      expect(long.length()).toBeGreaterThanOrEqual(0.22);
-      expect(long.length()).toBeLessThanOrEqual(0.29);
-      if (layer === count - 1) {
-        expect(angle).toBeGreaterThanOrEqual(3);
-        expect(angle).toBeLessThanOrEqual(6);
-      } else expect(angle).toBeCloseTo(0);
+    for (let layer = 0; layer < count; layer++) {
+      const isTop = layer === count - 1;
+      const base = parts[part], lid = isTop ? parts[part + 1] : base;
+      part += isTop ? 4 : 1;
       base.computeBoundingBox(); lid.computeBoundingBox();
       const top = lid.boundingBox!.max.y;
+      const center = lid.boundingBox!.getCenter(new Vector3());
+      const size = lid.boundingBox!.getSize(new Vector3());
+      expect(center.x).toBeCloseTo(x, 1);
+      expect(center.z).toBeCloseTo(z, 1);
       expect(base.boundingBox!.min.y).toBeCloseTo(bottom);
-      expect(top - bottom).toBeGreaterThanOrEqual(0.025);
+      expect(top - bottom).toBeGreaterThanOrEqual(0.035);
       expect(top - bottom).toBeLessThanOrEqual(0.045);
       bottom = top;
+      if (isTop) {
+        const vertices = lid.attributes.position;
+        const edge = new Vector3().fromBufferAttribute(vertices, 9).sub(new Vector3().fromBufferAttribute(vertices, 8));
+        size.x = edge.length();
+        size.z = new Vector3().fromBufferAttribute(vertices, 10).distanceTo(new Vector3().fromBufferAttribute(vertices, 8));
+        const angle = Math.abs(Math.atan2(edge.z, Math.abs(edge.x))) * 180 / Math.PI;
+        expect(angle).toBeGreaterThanOrEqual(3);
+        expect(angle).toBeLessThanOrEqual(6);
+      } else {
+        expect(triangles(base)).toBe(12);
+        expect(new Set(base.attributes.color.array).size).toBeGreaterThan(3);
+      }
+      expect(size.x).toBeGreaterThanOrEqual(0.20);
+      expect(size.x).toBeLessThanOrEqual(0.22);
+      expect(size.z).toBeGreaterThanOrEqual(0.28);
+      expect(size.z).toBeLessThanOrEqual(0.30);
     }
   }
+  expect(DISPLAY_JACKETS.map(({ x, z }) => [x, z])).toEqual([[-0.32, 0.16], [0.30, 0.16]]);
   for (const part of parts) part.dispose();
+});
+
+it("fills case shelves with three breathing runs of 8 + 7 + 5 and the display shelf with three runs of 12", () => {
+  const boxes: BufferGeometry[] = [];
+  const add = (g: BufferGeometry) => { g.computeBoundingBox(); boxes.push(g); };
+  buildCaseBooks(add, cloth.bindings, 2.94, 0, 0.24, 2, false);
+  expect(boxes).toHaveLength(20);
+  const span = (first: number, last: number) => boxes[last].boundingBox!.max.x - boxes[first].boundingBox!.min.x;
+  const gap = (last: number) => boxes[last + 1].boundingBox!.min.x - boxes[last].boundingBox!.max.x;
+  const fill = (span(0, 7) + span(8, 14) + span(15, 19)) / 2.94;
+  expect(fill).toBeGreaterThanOrEqual(0.65);
+  expect(fill).toBeLessThanOrEqual(0.70);
+  const bindings = boxes.reduce((sum, box) => sum + box.boundingBox!.max.x - box.boundingBox!.min.x, 0) / 2.94;
+  expect(bindings).toBeGreaterThanOrEqual(0.65);
+  expect(gap(7)).toBeGreaterThan(0.2);
+  expect(gap(14)).toBeGreaterThan(0.2);
+  for (const box of boxes.splice(0)) box.dispose();
+  buildDisplayShelf(add, cloth.bindings, 0.28);
+  expect(boxes).toHaveLength(36);
+  expect(gap(11)).toBeGreaterThan(0.2);
+  expect(gap(23)).toBeGreaterThan(0.2);
+  for (const box of boxes) box.dispose();
 });
 
 it("merges phone and computer books into the same furniture material within budget", () => {
@@ -405,13 +443,13 @@ it("merges phone and computer books into the same furniture material within budg
   };
   try {
     const phone = build(390, false, "high");
-    const previousFurniture = 4979;
-    expect(phone - previousFurniture).toBeLessThanOrEqual(200);
+    expect(phone - 4247).toBe(816);
     expect(build(1280, false, "high")).toBe(phone);
     expect(build(1280, true, "low")).toBe(phone);
     expect(build(990, true, "high")).toBe(phone);
     const computer = build(1280, true, "high");
-    expect(computer - phone).toBe(144);
+    expect(computer - 4391).toBe(804);
+    expect(computer - phone).toBe(132);
     expect(computer - phone).toBeLessThanOrEqual(300);
   } finally { useStore.setState({ settings: saved }); }
 });
@@ -538,10 +576,10 @@ it("routes flat cover taps to the book and a clear tabletop tap to Browse", asyn
   } finally { leave(); }
 });
 
-it("enlarges every jacket over the last two metres and returns to the doorway view on retreat", async () => {
+it("frames both jackets and the avatar at the 60° arrival shot, then reverses on retreat", async () => {
   const room = getInterior("library")!, stop = LIBRARY_STOPS[0].approach;
   shelfRequests();
-  vi.stubGlobal("createImageBitmap", async () => ({ width: 160, height: 250, close() {} }));
+  vi.stubGlobal("createImageBitmap", async () => ({ width: 160, height: 241, close() {} }));
   const leave = room.onEnter!(room.group);
   try {
     await vi.waitFor(() => expect(room.group.getObjectByName("library-jackets")).toBeDefined());
@@ -551,18 +589,43 @@ it("enlarges every jacket over the last two metres and returns to the doorway vi
       rig.mode = "interior"; rig.interiorView = room.camera;
       rig.cam.fov = rig.fovFor(w, h, false); rig.cam.updateProjectionMatrix();
       rig.target.set(room.spawn.x, 0, room.spawn.z); rig.snap();
-      const widths = (z: number) => {
-        rig.target.set(stop.x, 0, z);
+      const frameAt = (distance: number) => {
+        rig.target.set(stop.x, 0, stop.z + distance);
         for (let i = 0; i < 120; i++) rig.update(1 / 60, 0, false, false, true);
         rig.cam.updateMatrixWorld();
         return DISPLAY_JACKETS.map((_, i) => {
           const corners = [0, 1, 2, 3].map((j) => new Vector3().fromBufferAttribute(vertices, i * 4 + j).project(rig.cam));
           expect(corners.every((p) => Math.abs(p.x) < 1 && Math.abs(p.y) < 1 && Math.abs(p.z) < 1)).toBe(true);
-          return Math.min(corners[1].x - corners[0].x, corners[3].x - corners[2].x) * w / 2;
+          const xs = corners.map((p) => p.x);
+          return (Math.max(...xs) - Math.min(...xs)) * w / 2;
         });
       };
-      const wide = widths(stop.z + 2), halfway = widths(stop.z + 1), near = widths(stop.z + 0.3);
-      const retreat = widths(stop.z + 2);
+      const wide = frameAt(2), wideAim = rig.presentedLook.clone();
+      const halfway = frameAt(1.175), halfwayAim = rig.presentedLook.clone();
+      const near = frameAt(0.35), nearAim = rig.presentedLook.clone();
+      expect(nearAim.distanceTo(new Vector3(...LIBRARY_VIEW.display!.look))).toBeCloseTo(0);
+      expect(halfwayAim.distanceTo(wideAim.lerp(nearAim, 0.5))).toBeCloseTo(0);
+      const arm = rig.cam.position.clone().sub(nearAim);
+      expect(Math.atan2(arm.y, arm.z)).toBeCloseTo(Math.PI / 3);
+      const table = LIBRARY_DISPLAY;
+      const tabletop = [-1, 1].flatMap((x) => [-1, 1].map((z) =>
+        new Vector3(table.x + x * table.w / 2, 1.06, table.z + z * table.d / 2).project(rig.cam)));
+      const middle = new Vector3(table.x, 1.06, table.z).project(rig.cam);
+      expect(middle.y).toBeGreaterThan(0.1);
+      expect(middle.y).toBeLessThan(0.45);
+      if (w === 390) {
+        // At the mark itself the avatar is closest to the tabletop.
+        const head = new Vector3(stop.x, 1.8, stop.z - 0.12).project(rig.cam);
+        expect(head.y).toBeLessThan(Math.min(...tabletop.map((p) => p.y)));
+        for (const pixels of near) {
+          expect(pixels).toBeGreaterThanOrEqual(40);
+          expect(pixels).toBeLessThanOrEqual(45);
+        }
+      } else if (w === 1280) {
+        const xs = tabletop.map((p) => p.x);
+        expect((Math.max(...xs) - Math.min(...xs)) / 2).toBeCloseTo(0.75, 2);
+      }
+      const retreat = frameAt(2);
       for (const i of DISPLAY_JACKETS.keys()) {
         expect(halfway[i]).toBeGreaterThan(wide[i]);
         expect(near[i]).toBeGreaterThan(halfway[i]);
