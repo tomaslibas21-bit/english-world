@@ -1,6 +1,10 @@
 import * as THREE from "three";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { NPCS } from "../../src/content/npcs";
+import { loadSituation } from "../../src/content/situations/catalog";
+import { classifyTalk } from "../../src/content/talkNatural";
+import { compose } from "../../src/convo/compose";
+import { bindConversationPose } from "../../src/game/talkNatural/pose";
 import { Character } from "../../src/game/characters/Character";
 import { withBackpack } from "../../src/game/characters";
 import { OcclusionField } from "../../src/game/occlusion";
@@ -163,9 +167,11 @@ it.each([0, 0.7, -0.7])("keeps both eyes and the speaking mouth clear at the tia
 });
 
 it.each([
-  { place: "sunny-cup", id: "mia" },
-  { place: "bank", id: "aaron" },
-])("keeps the face clear and the phone camera at eye level in $place", ({ place, id }) => {
+  { place: "sunny-cup", id: "mia", opening: undefined },
+  { place: "bank", id: "aaron", opening: undefined },
+  { place: "sunny-cup", id: "mia", opening: "greet_howareyou" },
+  { place: "sunny-cup", id: "mia", opening: "greet_order" },
+])("keeps the face clear and the phone camera at eye level in $place ($opening)", async ({ place, id, opening }) => {
   const room = getInterior(place)!;
   const spot = room.npcs.find((npc) => npc.npc === id)!;
   const def = NPCS[id];
@@ -188,7 +194,9 @@ it.each([
   });
   const framing = new TalkFraming();
   try {
-    for (const [width, height, right, bottom] of [[390, 844, 390, 211], [390, 664, 390, 132.8], [844, 390, 211, 390], [1280, 800, 766, 800]]) {
+    const sizes = opening ? [[390, 664, 390, 132.796875]]
+      : [[390, 844, 390, 211], [390, 664, 390, 132.8], [844, 390, 211, 390], [1280, 800, 766, 800]];
+    for (const [width, height, right, bottom] of sizes) {
       const desktop = width === 1280;
       const screen = {
         width, height, viewportHeight: height, shiftX: (width - right) / 2, shiftY: height / 2 - bottom * 0.46,
@@ -197,10 +205,20 @@ it.each([
       };
       const lens = new THREE.PerspectiveCamera(50, width / height, 0.1, 900);
       const label = `${width}x${height}`;
-      ch.talk(5, () => 0.7, () => 0);
+      if (opening) {
+        // Use the short EN audit's panel edge and each greeting's opening pose.
+        const cafe = (await loadSituation("s72-cafe"))!;
+        const line = compose(cafe.lines[opening][0], {}, { look: () => undefined });
+        const cue = classifyTalk(line.say, place, true);
+        const pose = bindConversationPose(ch, { counterY: 1.08 })!;
+        pose.watch = ch.watch;
+        pose.speak(opening, null, { kind: cue.family === "greeting" ? "headGreeting" : "question" });
+        for (let frame = 0; frame < 20; frame++) ch.update(1 / 60);
+      } else ch.talk(5, () => 0.7, () => 0);
       ch.update(1 / 60);
-      const shot = framing.fit({ scene, speaker: { id, ch, rot: spot.rot }, learner, people: [ch], room, screen, lens, max: 30,
+      const fit = () => framing.fit({ scene, speaker: { id, ch, rot: spot.rot }, learner, people: [ch], room, screen, lens, max: 30,
         report: ({ tested }) => expect(tested, label).toBeLessThanOrEqual(8) });
+      const shot = fit();
       expect(shot?.clear, label).toBe(true);
       if (!shot) continue;
       presentShot(lens, shot, screen);
@@ -217,6 +235,22 @@ it.each([
         expect(pitch, label).toBeGreaterThanOrEqual(0);
         expect(pitch, label).toBeLessThanOrEqual(8);
       }
+      if (opening === "greet_howareyou") {
+        const obstruction = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.025, 0.025), new THREE.MeshBasicMaterial());
+        obstruction.position.copy(shot.pos).lerp(shot.look, -0.08);
+        scene.add(obstruction);
+        try {
+          const fallback = fit();
+          expect(fallback).toMatchObject({ kind: "counter-phone-fallback", clear: true });
+          const delta = fallback!.pos.clone().sub(fallback!.look);
+          expect(Math.hypot(delta.x, delta.z)).toBeCloseTo(0.98);
+          expect(delta.y).toBeCloseTo(0.31);
+        } finally {
+          scene.remove(obstruction);
+          obstruction.geometry.dispose();
+          obstruction.material.dispose();
+        }
+      }
       for (let step = 1; step <= 90; step++) {
         ch.update(1 / 60);
         if (step !== 12 && step !== 90) continue;
@@ -226,7 +260,8 @@ it.each([
           const angle = eyeLine.angleTo(ch.headJoint.getWorldDirection(new THREE.Vector3()));
           expect(THREE.MathUtils.radToDeg(angle), label).toBeLessThan(45);
         }
-        expect(readFace(ch, lens, roomMeshes, screen), label).toEqual([true, true, true]);
+        const visible = readFace(ch, lens, roomMeshes, screen);
+        expect(opening ? visible.slice(0, 2) : visible, label).toEqual(opening ? [true, true] : [true, true, true]);
       }
     }
   } finally {

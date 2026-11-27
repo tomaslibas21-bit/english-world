@@ -6,7 +6,7 @@ import type { CameraRig } from "./camera";
 import type { GameCharacter } from "./characters";
 import type { OcclusionField } from "./occlusion";
 import { watchTalkLayout, type TalkLayout } from "./talkLayout";
-import { COUNTER_PHONE_SHOTS, covers, type Body, type Shot } from "./talkShot";
+import { COUNTER_PHONE_SHOTS, covers, type Body, type CounterPhoneLens, type Shot } from "./talkShot";
 import { rayReaches, TalkMeshRanges } from "./talkMeshRange";
 
 type Actor = { id?: string; ch: GameCharacter; rot: number; sit?: boolean; alux?: unknown };
@@ -263,7 +263,7 @@ class TalkMeshes {
 }
 
 interface Candidate extends Framing {
-  kind: "shoulder" | "front" | "level" | "close" | "raised" | "counter" | "over" | "steep" | "near" | "cave" | "counter-phone";
+  kind: "shoulder" | "front" | "level" | "close" | "raised" | "counter" | "over" | "steep" | "near" | "cave" | "counter-phone" | "counter-phone-fallback";
   yaw: number;
   clearance: number;
   size: number;
@@ -339,7 +339,8 @@ export class TalkFraming {
 
     const portrait = w < h && w < 768, desktop = w > 900;
     const sidewaysPhone = w > h && screen.viewportHeight <= 520;
-    const counterShot = EDITION.id === "es" && (portrait || sidewaysPhone) && room?.id ? COUNTER_PHONE_SHOTS[room.id] : undefined;
+    const roomShot = EDITION.id === "es" && (portrait || sidewaysPhone) && room?.id ? COUNTER_PHONE_SHOTS[room.id] : undefined;
+    const counterShot = roomShot && speaker.id === roomShot.speaker ? roomShot : undefined;
     const minSize = portrait ? 6 : 8, maxSize = portrait ? 32 : 38;
     const short = portrait && (picture.y1 - picture.y0) / screen.viewportHeight < 0.19;
     const preferred = short ? 10.5 : portrait ? 13 : 17;
@@ -508,21 +509,27 @@ export class TalkFraming {
       return head.landmarks.some((p) => crossesBody(f.pos, p, me, edge) || crowd.some((body) => crossesBody(f.pos, p, body, edge)));
     };
 
-    const add = (pos: THREE.Vector3, look: THREE.Vector3, kind: Candidate["kind"], yaw: number, old?: Framing) => {
+    const add = (pos: THREE.Vector3, look: THREE.Vector3, kind: Candidate["kind"], yaw: number, old?: Framing, phoneLens?: CounterPhoneLens) => {
       if (pos.distanceToSquared(head.middle) > input.max ** 2) return;
-      const target = kind === "counter-phone" ? preferred * (counterShot?.sizeScale ?? 1)
+      const target = phoneLens ? preferred * (phoneLens.sizeScale ?? 1)
         : kind === "cave" ? caveSize : short && kind === "counter" ? 10.1 : preferred;
       const focal = screen.viewportHeight * target / 100 * pos.distanceTo(head.middle) / (head.crown.y - head.chin.y);
       // The lens is close to the speaker, so use a wider field to keep the head in the panel opening.
-      const maxFov = kind === "counter-phone" ? counterShot?.maxFov ?? 150
+      const maxFov = phoneLens ? phoneLens.maxFov ?? 150
         : portrait && (kind === "front" || kind === "level" || kind === "close" || kind === "near" || kind === "cave") ? 114 : short ? 94 : 80;
       const adaptive = short || kind !== "shoulder";
       const fov = old?.fov ?? (adaptive ? THREE.MathUtils.clamp(2 * Math.atan(h * camera.zoom / (2 * focal)) / RAD, 50, maxFov) : 50);
-      const f: Candidate = { pos, look, fov, nearPlane: old?.nearPlane ?? TALK_NEAR, dx: 0, dy: 0, kind, yaw,
+      const f: Candidate = { pos, look, fov, nearPlane: old?.nearPlane ?? phoneLens?.nearPlane ?? TALK_NEAR, dx: 0, dy: 0, kind, yaw,
         prior: !!old, clearance: 0, size: 0, tall: 0, angle: 0, facing: 0, quality: 0, clear: false, blend: false };
       stats.poses++;
-      if (!measure(f, true) || blockedByBody(f)) return;
-      const zoom = kind === "counter-phone" && sidewaysPhone ? counterShot?.sidewaysZoom : undefined;
+      if (!measure(f, true)) {
+        // Try the widest authored field when a compact opening clips the close shot.
+        if (!short || !phoneLens?.maxFov || f.fov >= maxFov) return;
+        f.fov = maxFov;
+        if (!measure(f, true)) return;
+      }
+      if (blockedByBody(f)) return;
+      const zoom = sidewaysPhone ? phoneLens?.sidewaysZoom : undefined;
       if (zoom) {
         // Magnify around the eye line, keeping the lens behind the glass and its pitch fixed.
         const eyes = speaker.ch.naturalRig?.()?.eye;
@@ -550,47 +557,53 @@ export class TalkFraming {
     };
 
     const estimate = THREE.MathUtils.clamp((head.crown.y - head.chin.y) * defaultFocal / (screen.viewportHeight * preferred / 100), 1.2, input.max * 0.9);
-    if (counterShot && speaker.id === counterShot.speaker) {
-      const pos = head.middle.clone().addScaledVector(authored, counterShot.distance);
-      pos.y += counterShot.lift;
-      add(pos, head.middle, "counter-phone", 0);
+    if (counterShot) {
+      const addCounter = (tuning: CounterPhoneLens, kind: "counter-phone" | "counter-phone-fallback") => {
+        const pos = head.middle.clone().addScaledVector(authored, tuning.distance);
+        pos.y += tuning.lift;
+        add(pos, head.middle, kind, 0, undefined, tuning);
+      };
+      addCounter(counterShot, "counter-phone");
+      if (counterShot.fallback) addCounter(counterShot.fallback, "counter-phone-fallback");
     }
-    if (previous?.clear) add(previous.pos, previous.look, "shoulder", 0, previous);
-    for (const side of [1, -1]) {
-      for (const d of [2.4, 3.3, 4.4]) for (const yaw of [36, 50, 66]) pose(yaw * side, d, 15, "shoulder");
-      pose(28 * side, 2.05, 13, "close");
-      pose(78 * side, 1.8, 12, "close");
-      pose(22 * side, 2.6, 28, "raised");
-      pose(48 * side, THREE.MathUtils.clamp(estimate, 2.45, 3.5), 27, "raised");
-      pose(22 * side, estimate, 12, "front");
-      if (!wild) {
-        pose(22 * side, 2.2, 7, "level");
-        pose(38 * side, 3.1, 6, "level");
+    if (!counterShot?.fallback) {
+      if (previous?.clear) add(previous.pos, previous.look, "shoulder", 0, previous);
+      for (const side of [1, -1]) {
+        for (const d of [2.4, 3.3, 4.4]) for (const yaw of [36, 50, 66]) pose(yaw * side, d, 15, "shoulder");
+        pose(28 * side, 2.05, 13, "close");
+        pose(78 * side, 1.8, 12, "close");
+        pose(22 * side, 2.6, 28, "raised");
+        pose(48 * side, THREE.MathUtils.clamp(estimate, 2.45, 3.5), 27, "raised");
+        pose(22 * side, estimate, 12, "front");
+        if (!wild) {
+          pose(22 * side, 2.2, 7, "level");
+          pose(38 * side, 3.1, 6, "level");
+        }
+        if (counterApproach) {
+          if (portrait) pose(45 * side, 2.8, 23, "counter", authored);
+          else pose(6 * side, 1.7, 29, "counter", authored);
+          if (desktop) pose(26 * side, 3.3, 26, "raised");
+          // A tall partition can leave space above its customer edge or in the aisle behind it.
+          pose(46 * side, 2.65, 31, "over", authored);
+          // A more centred view over a tall pane can expose the far eye past glasses or the nose.
+          pose(24 * side, 2.5, 41, "steep", authored);
+          pose(30 * side, 3.1, 39, "steep", authored);
+        }
+        if (!room && !wild) {
+          // Under an awning, the sightline may open between the speaker and a display on the counter.
+          pose(28 * side, 1.75, 24, "near");
+          pose(38 * side, 2.55, 34, "over");
+        }
+        if (wild) for (const yaw of [28, 48, 68]) for (const d of [1.25, 1.85, 2.5, 3.4, 4.4]) pose(yaw * side, d, 8, "cave");
       }
-      if (counterApproach) {
-        if (portrait) pose(45 * side, 2.8, 23, "counter", authored);
-        else pose(6 * side, 1.7, 29, "counter", authored);
-        if (desktop) pose(26 * side, 3.3, 26, "raised");
-        // A tall partition can leave space above its customer edge or in the aisle behind it.
-        pose(46 * side, 2.65, 31, "over", authored);
-        // A more centred view over a tall pane can expose the far eye past glasses or the nose.
-        pose(24 * side, 2.5, 41, "steep", authored);
-        pose(30 * side, 3.1, 39, "steep", authored);
+      pose(0, estimate, 12, "front");
+      pose(0, 1.8, 12, "front", authored);
+      if (!wild) pose(0, 2.7, 7, "level");
+      pose(0, 2.45, 29, "raised");
+      const headAxis = head.forward.clone().setY(0).normalize();
+      if (headAxis.lengthSq() && headAxis.dot(basis) < 0.96) {
+        for (const yaw of [0, 25, -25]) pose(yaw, estimate, 12, "front", headAxis);
       }
-      if (!room && !wild) {
-        // Under an awning, the sightline may open between the speaker and a display on the counter.
-        pose(28 * side, 1.75, 24, "near");
-        pose(38 * side, 2.55, 34, "over");
-      }
-      if (wild) for (const yaw of [28, 48, 68]) for (const d of [1.25, 1.85, 2.5, 3.4, 4.4]) pose(yaw * side, d, 8, "cave");
-    }
-    pose(0, estimate, 12, "front");
-    pose(0, 1.8, 12, "front", authored);
-    if (!wild) pose(0, 2.7, 7, "level");
-    pose(0, 2.45, 29, "raised");
-    const headAxis = head.forward.clone().setY(0).normalize();
-    if (headAxis.lengthSq() && headAxis.dot(basis) < 0.96) {
-      for (const yaw of [0, 25, -25]) pose(yaw, estimate, 12, "front", headAxis);
     }
 
     const finish = (f?: Candidate) => {
@@ -634,7 +647,8 @@ export class TalkFraming {
       return wild ? this.meshes.blocker(f.pos, legacyFace, stats) ?? this.meshes.blocker(f.pos, chest, stats) : null;
     };
     const compare = (a: Candidate, b: Candidate) =>
-      Number(b.facing >= FACE_PREFERENCE) - Number(a.facing >= FACE_PREFERENCE)
+      (counterShot?.fallback ? Number(b.kind === "counter-phone") - Number(a.kind === "counter-phone") : 0)
+      || Number(b.facing >= FACE_PREFERENCE) - Number(a.facing >= FACE_PREFERENCE)
       || (a.facing < FACE_PREFERENCE && b.facing < FACE_PREFERENCE ? b.facing - a.facing : 0)
       || Number(b.kind === "counter-phone") - Number(a.kind === "counter-phone")
       || Number(a.kind === "steep") - Number(b.kind === "steep") || b.quality - a.quality;

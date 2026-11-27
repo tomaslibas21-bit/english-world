@@ -1,5 +1,5 @@
 // Run against VITE_EDITION=es, with VITE_LEARNER=lt for the Lithuanian run. END_CARD_LAYER can assert the expected layer.
-// WORLD_TEST_URL=http://127.0.0.1:8176 WORLD_STORAGE=puerto-colibri WORLD_PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs END_CARD_SHOTS=/tmp/end-card node tests/browser/end-card.mjs
+// WORLD_TEST_URL=http://127.0.0.1:8176 WORLD_STORAGE=puerto-colibri WORLD_PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs WORLD_SHOTS=/tmp/end-card node tests/browser/end-card.mjs
 import assert from "node:assert/strict";
 import { openPhoneMenu } from "./screen-harness.mjs";
 import { checkEdition, questBrowser, silenceClips, worldStorage } from "./quests-harness.mjs";
@@ -9,7 +9,9 @@ import path from "node:path";
 const base = process.env.WORLD_TEST_URL || "http://127.0.0.1:8176";
 const expectedLayer = process.env.END_CARD_LAYER;
 const shots = process.env.END_CARD_SHOTS;
+const failureShots = process.env.WORLD_SHOTS || shots;
 if (shots) mkdirSync(shots, { recursive: true });
+if (failureShots && failureShots !== shots) mkdirSync(failureShots, { recursive: true });
 
 assert(!expectedLayer || ["lt", "en"].includes(expectedLayer), "END_CARD_LAYER must be lt or en");
 
@@ -28,12 +30,18 @@ const sizes = {
   "1280x800": { viewport: { width: 1280, height: 800 } },
 };
 const browser = await questBrowser();
+let activeStep;
 try {
   for (const [label, options] of Object.entries(sizes)) {
     const ctx = await browser.newContext(options);
     const shot = (page, name) => shots && page.screenshot({ path: path.join(shots, `${label}-${name}.png`) });
     await silenceClips(ctx);
     const page = await ctx.newPage();
+    const step = (name) => {
+      activeStep = { page, label, name };
+      console.log(`[${label}] ${name}`);
+    };
+    step("startup");
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.addInitScript(([key, progress]) => {
@@ -48,6 +56,7 @@ try {
     await page.waitForFunction(() => window.__ew?.store.getState().screen === "play" && window.__ew.game?.ledges?.ready, null, { timeout: 240000 });
     const { words: t, answers: cafeAnswers, keepsake, voice } = await page.evaluate(async (id) =>
       (await import("/tests/browser/fixtures/quest-content.mjs")).endCardContent(id, window.__ew.store.getState().progress.profile.gender), cafe);
+    step("cafe-end-card");
     await page.evaluate((id) => {
       const { audio, game, store } = window.__ew;
       const play = audio.play.bind(audio);
@@ -114,6 +123,7 @@ try {
       `${label}: the whole end card fits under the town view: ${JSON.stringify(bounds)}`);
     await shot(page, "end-card");
 
+    step("next-destination");
     const destination = card.locator(".ended-destination");
     const next = await page.evaluate(async (id) =>
       (await import("/tests/browser/fixtures/quest-content.mjs")).nextDestination(id), cafe);
@@ -178,6 +188,7 @@ try {
       });
     }
 
+    step("journal-keepsake");
     await openPhoneMenu(page); // (batch 0: on a phone the town's tools fold behind the menu)
     const journalLabel = options.hasTouch ? t.tasks : t.journal;
     await press(page.getByRole("button", { name: journalLabel, exact: true }));
@@ -195,6 +206,7 @@ try {
       }, null, { timeout: 45000 });
       await shot(page, "destination");
     }
+    step("next-situation");
     await page.evaluate((id) => window.__ew.game.startScenario(id), cafe);
     await finishCafe();
     await press(smallNext);
@@ -203,6 +215,7 @@ try {
       return conv.active && conv.sitId === id && conv.phase !== "ended";
     }, next.id, { timeout: 30000 });
     if (TL === "es") {
+      step("box-office-end-card");
       const boxOffice = "x15-taquilla";
       const turns = await page.evaluate(async (id) => {
         const { loadSituation } = await import("/src/content/situations/catalog.ts");
@@ -245,7 +258,7 @@ try {
       assert.notEqual(await card.locator(".ended-destination .btn").evaluate((button) => getComputedStyle(button).color), "rgb(255, 255, 255)");
       await shot(page, "box-office-end-card");
 
-      const place = (x, z) => page.evaluate(([x, z]) => window.__ew.game.placeOnFoot(x, z, Math.PI, true), [x, z]);
+      step("museum-task-before-placard");
       const walk = async (x, z) => {
         await page.evaluate(([x, z]) => window.__ew.game.walkTo(x, z, { kind: "point" }), [x, z]);
         await page.waitForFunction(([x, z]) => {
@@ -261,16 +274,17 @@ try {
       const titleOnly = page.locator(".objective-card.collapsed[data-title-only]");
       const promptIs = kind => page.waitForFunction(kind => window.__ew.store.getState().hud.prompt?.kind === kind, kind);
       await page.evaluate(() => window.__ew.game.activeSession.close());
-      await place(-2, 5.4);
+      await walk(-2, 5.4);
       await page.waitForFunction(() => {
         const { hud, townToasts } = window.__ew.store.getState();
-        return !hud.zoneBanner && !townToasts.length;
+        return hud.minimap.zone === "museum" && !hud.prompt && !hud.zoneBanner && !townToasts.length;
       });
       await summary.waitFor();
       if (await folded.count()) await press(summary);
       await expanded.waitFor();
 
-      await place(-5.55, 4.6);
+      step("museum-placard-fold");
+      await walk(-5.55, 4.6);
       await promptIs("movie-tickets");
       await titleOnly.waitFor();
       await shot(page, "box-office-placard");
@@ -282,7 +296,8 @@ try {
       await page.waitForFunction(() => window.__ew.store.getState().hud.prompt === null);
       await expanded.waitFor();
 
-      await place(4.23, -3);
+      step("cinema-seat-fold");
+      await walk(4.23, -3);
       await promptIs("cinema");
       await titleOnly.waitFor();
       await shot(page, "cinema-seat");
@@ -290,19 +305,33 @@ try {
       await page.locator(".cinema-view").waitFor();
       assert.equal(await task.count(), 0, "The cartoon has the screen to itself");
       await shot(page, "cinema-seated");
+      step("cinema-return-and-reapproach");
       await press(page.locator(".cinema-controls [data-pad-back]"));
       await promptIs("cinema");
       await expanded.waitFor();
       await walk(4.23, 0);
       await page.waitForFunction(() => window.__ew.store.getState().hud.prompt?.kind !== "cinema");
-      await place(4.23, -3);
+      await walk(4.23, -3);
       await promptIs("cinema");
       await titleOnly.waitFor();
     }
     assert.deepEqual(errors, [], `${label}: no page errors`);
     await ctx.close();
+    activeStep = undefined;
     console.log("ok", HL, label);
   }
+} catch (error) {
+  if (activeStep) {
+    const { page, label, name } = activeStep;
+    console.error(`[${label}] failed during ${name}`);
+    if (failureShots) {
+      const file = path.join(failureShots, `${label}-${name}-failure.png`);
+      await page.screenshot({ path: file, timeout: 5000 }).then(
+        () => console.error(`Failure screenshot ${file}`),
+        failure => console.error(`Could not take failure screenshot: ${failure.message}`));
+    }
+  }
+  throw error;
 } finally {
   await browser.close();
 }

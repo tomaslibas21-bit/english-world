@@ -144,10 +144,11 @@ export function Hud() {
   const shortChatter = portrait && screen.h <= 720 && anchoredChatter && taskId !== null && !hud.panel && !hud.cave;
   const readingBoard = layout !== "full" && questHud && hud.prompt?.kind === "read";
   const justWatched = useCinema((s) => s.justWatched);
-  const museumPrompt = EDITION.id === "es" && hud.minimap.zone === "museum" ? hud.prompt : null;
-  const atCounter = museumPrompt?.kind === "movie-tickets" || (museumPrompt?.kind === "talk" && museumPrompt.npc === "ben");
-  const museumContext = museumPrompt?.kind === "cinema" && !justWatched ? "cinema"
-    : atCounter ? "counter" : null;
+  const museumPrompt = EDITION.id === "es" ? hud.prompt : null;
+  // The placard and seat prompts already identify the museum. Each gets its own visit state.
+  const museumContext = museumPrompt?.kind === "movie-tickets" ? "tickets"
+    : museumPrompt?.kind === "cinema" && !justWatched ? "cinema"
+    : museumPrompt?.kind === "talk" && museumPrompt.npc === "ben" && hud.minimap.zone === "museum" ? "counter" : null;
   const task = useTaskCard(taskId, notesVisible && !hud.cave, readingBoard ? "noticeboard" : taskCardNote(directions, autoCollapse, shortChatter), layout, museumContext);
   if (inConversation) return <Fade />;
   // the first visit's flight over the town has the screen to itself too: where one is, and what to do first
@@ -282,11 +283,12 @@ export function taskCardNote(directions: string | undefined, autoCollapse: boole
   return directions ?? (autoCollapse || (shortChatter && "chatter"));
 }
 
-function useTaskCard(taskId: string | null, visible: boolean, note: ReturnType<typeof taskCardNote>, layout: string, museumContext: "counter" | "cinema" | null) {
+function useTaskCard(taskId: string | null, visible: boolean, note: ReturnType<typeof taskCardNote>, layout: string, museumContext: "tickets" | "counter" | "cinema" | null) {
   const [state, setState] = useState<{ id: string | null; layout: string; manual: boolean | null; fresh: boolean }>({ id: taskId, layout, manual: null, fresh: false });
   const [openedDuringNote, setOpenedDuringNote] = useState<string | boolean>(false);
   const [openedInMuseum, setOpenedInMuseum] = useState<typeof museumContext>(null);
-  if (openedInMuseum && (openedInMuseum !== museumContext || taskId !== state.id || layout !== state.layout)) setOpenedInMuseum(null);
+  const openThisVisit = openedInMuseum !== null && openedInMuseum === museumContext && taskId === state.id && layout === state.layout;
+  if (openedInMuseum && !openThisVisit) setOpenedInMuseum(null);
   if (openedDuringNote && (openedDuringNote !== note || taskId !== state.id || (typeof note === "string" && layout !== state.layout))) setOpenedDuringNote(false);
   // A manual choice belongs to one task and one way of holding the phone. Give the next task its pop when the card
   // is back on screen.
@@ -302,7 +304,7 @@ function useTaskCard(taskId: string | null, visible: boolean, note: ReturnType<t
     if (typeof note === "boolean") setState((current) => ({ ...current, manual }));
     setOpenedDuringNote(!manual && note);
   }
-  return { ...state, note, openedDuringNote, museumCollapsed: !openedInMuseum, setManual };
+  return { ...state, note, openedDuringNote, museumCollapsed: !openThisVisit, setManual };
 }
 
 // Enter and Space belong to a button reached by keyboard, even while the game is listening for movement.

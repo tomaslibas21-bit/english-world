@@ -46,10 +46,22 @@ try {
   });
 
   const wav = { contentType: "audio/wav", body: silence(60) };
-  const song = { id: "G01", c: "g", n: 1, t: "Test", tl: "Test", tp: "", g: "soul", d: 60, a: "/songs/audio/G01.mp3" };
+  const songAudio = new URL("/songs/audio/G01.mp3", base).href;
+  const songBytes = silence(180);
+  // An absolute local fixture URL avoids the course files Worker on both learner builds.
+  const song = { id: "G01", c: "g", n: 1, t: "Test", tl: "Test", tp: "", g: "soul", d: 180, a: songAudio };
   await page.route("**/songs/index.json", route => route.fulfill({ json: { lang: "en", songs: [song] } }));
-  await page.route("**/songs/data/G01.json", route => route.fulfill({ json: { L: [] } }));
-  await page.route("**/songs/audio/G01.mp3", route => route.fulfill(wav));
+  await page.route(url => url.pathname.endsWith("/songs/data/G01.json"), route => route.fulfill({ json: { L: [] } }));
+  await page.route(songAudio, route => {
+    const headers = { "accept-ranges": "bytes" };
+    const range = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range ?? "");
+    if (!range) return route.fulfill({ contentType: wav.contentType, headers, body: songBytes });
+    const first = Number(range[1]), last = Math.min(range[2] ? Number(range[2]) : songBytes.length - 1, songBytes.length - 1);
+    if (first > last) return route.fulfill({ status: 416, headers: { ...headers, "content-range": `bytes */${songBytes.length}` } });
+    return route.fulfill({ status: 206, contentType: wav.contentType,
+      headers: { ...headers, "content-range": `bytes ${first}-${last}/${songBytes.length}` },
+      body: songBytes.subarray(first, last + 1) });
+  });
   const deckRequests = [];
   page.on("request", request => { if (request.url().includes("phrase-game.pc-")) deckRequests.push(request.url()); });
   await page.addInitScript(() => localStorage.setItem("fs-files-token",
@@ -65,11 +77,15 @@ try {
   const until = async test => {
     try { await page.waitForFunction(test, null, { timeout: 90000 }); }
     catch (error) {
-      const state = await page.evaluate(() => ({
-        player: window.__ew?.game?.player.root.position.toArray(), prompt: window.__ew?.store.getState().hud.prompt,
-        panel: window.__ew?.store.getState().hud.panel, focus: document.activeElement?.outerHTML.slice(0, 240),
-        voice: window.__ew?.voice(), radio: window.__ew?.radio.store.getState().playing, pad: window.__pad,
-      })).catch(error => ({ unavailable: error.message }));
+      const state = await page.evaluate(() => {
+        const world = window.__ew, hud = world?.store.getState().hud;
+        const r = world?.radio.store.getState();
+        return {
+          player: world?.game?.player.root.position.toArray(), prompt: hud?.prompt, panel: hud?.panel,
+          focus: document.activeElement?.outerHTML.slice(0, 240), voice: world?.voice(), pad: window.__pad,
+          radio: r && { song: r.song?.id, on: r.on, held: r.held, playing: r.playing, needsTap: r.needsTap, failed: r.failed },
+        };
+      }).catch(error => ({ unavailable: error.message }));
       throw new Error(`${test} · ${JSON.stringify({ state, failures: [...failures], connected: browser.isConnected() })}`, { cause: error });
     }
   };
@@ -204,7 +220,10 @@ try {
   assert.equal(await page.locator("[data-phrase-save]").innerText(), savedLabel);
   await until(() => document.activeElement?.matches(".posting-line") && document.activeElement.textContent.includes("¿Hay autobús?"));
   await press(0); // A on Spanish
-  await until(() => window.__ew.voice() === "playing" && window.__ew.radio.store.getState().held);
+  await until(() => {
+    const r = window.__ew.radio.store.getState();
+    return window.__ew.voice() === "playing" && r.on && r.held && !r.playing;
+  });
   await press(13); // Down to the course translation
   await until(() => document.activeElement?.matches(".posting-line") && document.activeElement.querySelector("[lang]:not([lang=es])"));
   await press(0);
@@ -217,7 +236,12 @@ try {
   await press(13); // Close is also reachable by directional navigation.
   await until(() => document.activeElement?.hasAttribute("data-pad-back"));
   await press(1); // B returns to the town and releases only the posting's clip.
-  await until(() => !document.querySelector(".posting-paper") && window.__ew.voice() === "idle" && window.__ew.radio.store.getState().playing);
+  await until(() => !document.querySelector(".posting-paper") && window.__ew.voice() === "idle"
+    && !window.__ew.radio.store.getState().held);
+  await until(() => {
+    const r = window.__ew.radio.store.getState();
+    return r.playing && r.song?.id === "G01";
+  });
 
   await press(2);
   await until(() => document.activeElement?.matches(".posting-line") && document.activeElement.textContent.includes("¿Hay autobús?"));
@@ -277,11 +301,16 @@ async function touchSheet(browser) {
   assert.equal(card.due, await page.evaluate(() => new Date().setHours(0, 0, 0, 0)));
   await close.tap();
   await page.evaluate(() => window.__ew.store.getState().setHud({ panel: "phrasebook" }));
-  await page.getByRole("tab").last().tap();
-  await page.locator(".cd-row").getByText(card.sourceLabel).waitFor();
-  await page.locator(".cd-row .del").tap();
-  await page.locator(".cd-row .del.sure").tap();
-  await page.locator(".sheet-head button").last().tap();
+  const notebook = page.locator(".notebook");
+  await notebook.locator("#nb-tab-cards").tap();
+  const row = notebook.locator(".cd-row").filter({ has: page.getByText(card.sourceLabel, { exact: true }) });
+  await row.tap();
+  const reading = notebook.locator(".nb-reading");
+  assert.equal(await reading.locator("[data-reading-title]").innerText(), card.en);
+  await reading.locator(".del").tap();
+  await reading.locator(".del.sure").tap();
+  await row.waitFor({ state: "detached" });
+  await notebook.locator(".nb-head button").tap();
   await prompt.tap();
   assert.equal(await save.getAttribute("aria-pressed"), "false");
   await close.tap();

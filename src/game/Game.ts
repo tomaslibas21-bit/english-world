@@ -4785,7 +4785,9 @@ export class Game implements GameApi {
     }
     // Closing a menu restores the prompt under the learner. Only a new approach rings the cabinet.
     if (this.lastCabinetCue && (this.zone.id !== BILLIARDS_PLACE || !cabinetNear(p.x, p.z))) this.lastCabinetCue = undefined;
+    // A museum reposition clears nearest immediately. The published prompt must end the old visit too.
     const changed = best?.kind !== this.nearest?.kind || best?.id !== this.nearest?.id
+      || (this.cinema && this.zone.id === "museum" && !best && !!st.hud.prompt)
       || (best?.prompt?.kind === "arcade" && best.label !== this.nearest?.label);
     this.nearest = best;
     if (changed) {

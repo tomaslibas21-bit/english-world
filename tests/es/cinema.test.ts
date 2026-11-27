@@ -100,6 +100,9 @@ describe("Iván's box office", () => {
       expect(render()).toContain('data-title-only="true"');
       expect(render()).not.toContain("Task details");
     }
+    st.setHud({ minimap: { ...st.hud.minimap, zone: "town" }, prompt: { kind: "movie-tickets", label: "Boletos de cine" } });
+    expect(render()).toContain('data-title-only="true"');
+    st.setHud({ minimap: { ...st.hud.minimap, zone: "museum" } });
     st.setHud({ prompt: null, modeScreen: { id: "cinema", kind: "menu" } });
     const film = render();
     expect(film).toContain('class="cinema-view"');
@@ -683,6 +686,10 @@ describe("the museum floor", () => {
     press(-7, 4.6, id, "talk");
     progress.objective = "s70-museum";
     press(CINEMA_TICKETS.x, CINEMA_TICKETS.z, id, "movie-tickets");
+    game.nearest = null; // placeOnFoot invalidates the interaction before the HUD tick.
+    player.root.position.set(-2, 0, 5.4);
+    game.updateHud();
+    expect(useStore.getState().hud.prompt).toBeNull();
     player.root.position.set(CINEMA_SEAT.approachX, 0, CINEMA_SEAT.z);
     game.interact();
     expect(game.modeStart).toHaveBeenCalledWith("cinema");
