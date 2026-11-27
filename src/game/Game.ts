@@ -2938,10 +2938,15 @@ export class Game implements GameApi {
     const d = Math.hypot(dx, dz);
     if (d >= TALK_STAND.min) return;
     if (d < 0.05) { dx = Math.sin(actor.ch.root.rotation.y); dz = Math.cos(actor.ch.root.rotation.y); } else { dx /= d; dz /= d; }
-    const x = q.x + dx * TALK_STAND.near, z = q.z + dz * TALK_STAND.near, zone = this.zone;
-    if (zone.colliders.blocked(x, z, 0.38) || !zone.nav.free(zone.nav.idx(x, z))) return;
-    if (!zone.interior && Math.abs(floorY(x, z) - p.y) > 0.25) return;
-    this.placeOnFoot(x, z, Math.atan2(q.x - x, q.z - z), true);
+    // (straight back first; if that is in something, a little to either side)
+    const zone = this.zone, base = Math.atan2(dx, dz);
+    for (const turn of [0, 0.45, -0.45, 0.9, -0.9]) {
+      const x = q.x + Math.sin(base + turn) * TALK_STAND.near, z = q.z + Math.cos(base + turn) * TALK_STAND.near;
+      if (zone.colliders.blocked(x, z, 0.38) || !zone.nav.free(zone.nav.idx(x, z))) continue;
+      if (!zone.interior && Math.abs(floorY(x, z) - p.y) > 0.25) continue;
+      this.placeOnFoot(x, z, Math.atan2(q.x - x, q.z - z), true);
+      return;
+    }
   }
 
   private startTalkCamera(session: Session, host: NpcActor) {
