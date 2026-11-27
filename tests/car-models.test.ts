@@ -84,7 +84,7 @@ describe("car models", () => {
     expect(colors.some((value) => value === 1)).toBe(true);
     const instanced = sedan.createInstance(undefined, true).getObjectByName("body") as THREE.Mesh;
     const paintWeights = Array.from(instanced.geometry.getAttribute("carPaint").array);
-    const shade = paintWeights.findIndex((weight) => weight > 0.88 && weight < 1);
+    const shade = paintWeights.findIndex((weight) => weight === 1);
     const trim = paintWeights.findIndex((weight) => Math.abs(weight - 0.56) < 1e-5);
     const paint = new THREE.Color("#4a7bb7");
     expect(colors[shade * 3 + 2]).toBeCloseTo(paint.b * paintWeights[shade]);

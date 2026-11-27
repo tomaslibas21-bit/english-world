@@ -72,7 +72,7 @@ function makePaintGeometry(source: THREE.BufferGeometry, paintColumn: number) {
     const column = Math.floor(uv.getX(i) * 16), y = uv.getY(i);
     if (column === paintColumn && y >= 0.25 && y < 0.5) {
       colors.setXYZ(i, 0, 0, 0);
-      weights[i] = 1 - (y - 0.25) * 0.48;
+      weights[i] = 1; // The solid body paint is shaded by the model's lighting.
     } else if (column === 7 && y >= 0.5 && y < 0.75) {
       trim.copy(trimLight).lerp(trimShade, (y - 0.5) * 4).multiplyScalar(0.44);
       colors.setXYZ(i, trim.r, trim.g, trim.b);
