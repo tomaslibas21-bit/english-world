@@ -1,5 +1,5 @@
 import { projectBoards } from "./board-projection";
-import { BoxGeometry, Color, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Vector3, type Object3D } from "three";
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Vector3, type Object3D } from "three";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { audioKey } from "../src/audio-key";
@@ -13,7 +13,8 @@ import { RoadWordForms } from "../src/game/road/wordForms";
 import { leavingByRoad, walkEdge } from "../src/game/road/entry";
 import { Gate } from "../src/game/road/gates";
 import { ghostAt, GhostRecorder, readBest, saveBest } from "../src/game/road/ghost";
-import { DRIVE_SECONDS, FIRST_GATE, nextGate, RunScore } from "../src/game/road/run";
+import { DRIVE_SECONDS, FIRST_GATE, RunScore } from "../src/game/road/run";
+import { CueClock, GatePacer, roadCruise } from "../src/game/road/pacer";
 import { RoadCar } from "../src/game/road/steering";
 import { PIECE_LENGTH, Track, course, laneAt, laneOffset, point } from "../src/game/road/track";
 import { buildPool, distractors, loadPool, makeGap, makePicker, starterIds, wordSources, type Prompt, type Word } from "../src/game/road/words";
@@ -137,10 +138,10 @@ describe("road words", () => {
       .toEqual(["beige", "green", "black", "Vinnie", "Avery", "I'm", "I"]);
     const word = (en: string, lt: string): Word => ({ en, lt, situation: "test", clip: { say: en, voice: "test", speed: 1, male: false } });
     const beige = word("beige", "smėlinis");
-    const full = { en: "A beige suitcase.", say: "A beige suitcase.", nat: "Smėlinis lagaminas",
-      units: [{ en: "A", lt: "—" }, { en: "beige", lt: "smėlinis" }, { en: "suitcase.", lt: "lagaminas" }] };
+    const full = { en: "Find a beige suitcase.", say: "Find a beige suitcase.", nat: "Suraskite smėlinį lagaminą",
+      units: [{ en: "Find", lt: "Suraskite" }, { en: "a", lt: "—" }, { en: "beige", lt: "smėlinį" }, { en: "suitcase.", lt: "lagaminą" }] };
     const pick = makePicker({ words: [beige, word("Green", "žalias"), word("Black", "juodas")],
-      gaps: [{ word: beige, full, sentence: makeGap(full, 1), clip: beige.clip }] }, () => 0.8);
+      gaps: [{ word: beige, full, sentence: makeGap(full, 2), clip: beige.clip }] }, () => 0.8);
     expect(pick(7)?.options).toEqual(expect.arrayContaining(["beige", "green", "black"]));
   });
 
@@ -251,78 +252,74 @@ describe("desert road", () => {
 
   it.each([true, false])("marks the chosen board and clears the arch before the camera (correct=%s)", (correct) => {
     const material = new MeshBasicMaterial({ vertexColors: true });
-    const gate = new Gate(FIRST_GATE, {} as Prompt, material);
+    const gate = new Gate(FIRST_GATE, { right: 0 } as Prompt, material);
     const camera = new PerspectiveCamera(49, 390 / 664, 0.18, 470);
     camera.position.copy(point(FIRST_GATE - 25, 0, 4.4));
     camera.lookAt(point(FIRST_GATE, 0, 3.2));
     camera.updateMatrixWorld();
-    const [boards] = gate.mesh.children as InstancedMesh[];
-    expect(gate.mesh.children).toHaveLength(1);
-    expect(boards.count).toBe(3);
-    const original = new Matrix4();
-    boards.getMatrixAt(2, original);
     gate.cross(2, correct);
-    expect(gate.crossed).toBe(true);
-    expect(gate.mesh.children).toHaveLength(correct ? 2 : 1);
-    const stamp = gate.mesh.children[1] as Mesh | undefined;
-    if (stamp) expect(stamp.renderOrder).toBeGreaterThan(boards.renderOrder);
-    const tint = new Color();
-    boards.getColorAt(1, tint);
-    expect(tint.getHex()).toBe(0xffffff);
-    boards.getColorAt(2, tint);
-    expect(tint.g > tint.r).toBe(correct);
     gate.mesh.updateMatrixWorld(true);
     const labels = projectBoards("road", gate.faces(), camera, 390, 664);
-    expect(labels.map(({ lane }) => lane)).toEqual(correct ? [0, 1] : [0, 1, 2]);
-    expect(gate.animatePass(0.15, FIRST_GATE + 3)).toBe(true);
-    const animated = new Matrix4();
-    boards.getMatrixAt(2, animated);
-    expect(animated.elements[13] > original.elements[13]).toBe(correct);
-    expect(animated.elements[1] === 0).toBe(correct);
+    expect(labels.map(({ lane }) => lane)).toEqual([0, 1, 2]);
+    expect(gate.animatePass(0.15)).toBe(true);
     if (!correct) {
       const chosen = projectBoards("road", gate.faces(), camera, 390, 664)[2];
       expect(chosen.opacity).toBeLessThan(labels[0].opacity);
-      expect(chosen.tilt).toBeGreaterThan(0.01);
+      expect(chosen.tilt).toBeLessThan(-0.01);
       expect(chosen.y).toBeGreaterThan(labels[2].y);
     }
-    expect(gate.animatePass(0.18, FIRST_GATE + 7)).toBe(true);
-    for (const label of projectBoards("road", gate.faces(), camera, 390, 664)) {
-      expect(label.opacity).toBeGreaterThan(0);
-      expect(label.opacity).toBeLessThan(1);
-    }
-    expect(gate.animatePass(0.15, FIRST_GATE + 10)).toBe(false);
+    const speed = 24;
+    const projection = camera.projectionMatrix.elements;
+    const fadeEnd = Math.max(3.99 * projection[0] / 1.02, 2.6 * projection[5] / 0.74);
+    const parkCamera = (depth: number) => {
+      const arch = point(FIRST_GATE, 0, 4.82);
+      camera.position.copy(arch).z += depth;
+      camera.lookAt(arch);
+      camera.updateMatrixWorld();
+      gate.present(camera, speed);
+    };
+    parkCamera(fadeEnd + speed * 0.16);
+    expect(gate.faces()[0].opacity).toBeCloseTo(1);
+    parkCamera(fadeEnd + speed * 0.075);
+    expect(gate.faces()[0].opacity).toBeCloseTo(0.5);
+    parkCamera(fadeEnd - 0.01);
+    expect(gate.faces().every(({ opacity }) => opacity === 0)).toBe(true);
+    expect(gate.animatePass(0.40)).toBe(false);
     expect(material.transparent).toBe(false);
-    const released = vi.fn();
-    boards.geometry.addEventListener("dispose", released);
-    stamp?.geometry.addEventListener("dispose", released);
     gate.dispose();
-    expect(released).toHaveBeenCalledTimes(correct ? 2 : 1);
     material.dispose();
   });
 
-  it("frames all three gates and an airborne car in the outside lane on both phone heights and desktop", () => {
+  it("pulses only the selected lane's chevron colours for 300 ms", () => {
     const material = new MeshBasicMaterial({ vertexColors: true });
-    const gate = new Gate(FIRST_GATE, {} as Prompt, material);
-    gate.mesh.updateMatrixWorld(true);
+    const gate = new Gate(FIRST_GATE, { right: 1 } as Prompt, material);
+    const color = gate.mesh.geometry.getAttribute("color").array;
+    const before = color.slice();
+    gate.cross(1, true);
+    const laneWidth = 8 * 12 * 3;
+    expect(color.slice(0, laneWidth)).toEqual(before.slice(0, laneWidth));
+    expect(color.slice(laneWidth, 2 * laneWidth)).not.toEqual(before.slice(laneWidth, 2 * laneWidth));
+    expect(color.slice(2 * laneWidth)).toEqual(before.slice(2 * laneWidth));
+    gate.animatePass(0.29);
+    expect(color.slice(laneWidth, 2 * laneWidth)).not.toEqual(before.slice(laneWidth, 2 * laneWidth));
+    gate.animatePass(0.01);
+    expect(color).toEqual(before);
+    gate.dispose();
+    material.dispose();
+  });
+
+  it("keeps the airborne car in frame as an outside arch passes overhead", () => {
     for (const [width, height] of [[390, 664], [390, 844], [1280, 800]]) {
       const chase = new RoadChase(), camera = new PerspectiveCamera();
       const near = 40;
       for (let toGo = near; toGo >= 0; toGo -= 1) {
         const distance = FIRST_GATE - toGo, car = point(distance, 4.8, 1.1);
-        const yaw = course(distance) + 0.5;
+        const yaw = course(distance) + 0.30;
         const corners = [-1.1, 1.1].flatMap((x) => [0, 1.8].flatMap((y) => [-2.4, 2.4].map((z) =>
           new Vector3(Math.cos(yaw) * x + Math.sin(yaw) * z, y, -Math.sin(yaw) * x + Math.cos(yaw) * z).add(car))));
-        chase.update(camera, car, distance, 1.1, 0.9, near - toGo, 0.05, width, height, corners, gate);
-        const labels = projectBoards("road", gate.faces(), camera, width, height);
-        expect(labels).toHaveLength(3);
-        let leftLimit = 0;
-        for (const label of labels) {
-          expect(label.x - label.width / 2).toBeGreaterThan(leftLimit);
-          leftLimit = label.x + label.width / 2;
-          expect(leftLimit).toBeLessThan(width);
-          expect(label.y + label.height / 2).toBeLessThan(height * 0.75);
-          if (toGo >= 32) expect(label.width).toBeGreaterThan(width === 390 ? 82 : 100);
-        }
+        chase.update(camera, car, distance,
+          { pace: 0.9, boost: 0, lift: 1.1, steer: 1, punch: 0, hit: 0, reduced: false },
+          near - toGo, 0.05, width, height, 1.1, 2.4, 1.8);
         for (const corner of corners) {
           const projected = corner.clone().project(camera);
           expect(Math.abs(projected.x)).toBeLessThan(0.95);
@@ -330,8 +327,6 @@ describe("desert road", () => {
         }
       }
     }
-    gate.dispose();
-    material.dispose();
   });
 
   it("streams a bounded number of pieces and releases geometry behind the car", () => {
@@ -343,16 +338,7 @@ describe("desert road", () => {
     for (let i = 1; i < 420; i++) {
       track.stream(i * PIECE_LENGTH);
       expect(track.pieces.size).toBeLessThanOrEqual(6);
-      if (i <= 10) for (const { features } of track.pieces.values()) {
-        expect(features.every(({ kind }) => ["cone", "rock", "cactus", "ramp", "boost"].includes(kind))).toBe(true);
-        for (const { kind, s } of features) {
-          if (kind !== "cactus" && kind !== "rock") {
-            let gate = FIRST_GATE, number = 0;
-            while (gate < s) gate = nextGate(gate, ++number);
-            expect(gate - s).toBeGreaterThanOrEqual(24);
-          }
-        }
-      }
+      expect([...track.pieces.values()].every(({ features }) => !features.length)).toBe(true);
       expect(track.group.children).toHaveLength(track.pieces.size);
     }
     expect(initial.parent).toBeNull();
@@ -381,18 +367,24 @@ describe("desert road", () => {
     expect(s.elapsed).toBe(150);
   });
 
-  it("passes 16–20 gates at cruise pace in a full run", () => {
-    const track = new Track(), car = new RoadCar(), dt = 0.05;
-    let total = 0, gate = FIRST_GATE;
-    for (let i = 1; i <= DRIVE_SECONDS / dt; i++) {
-      const time = i * dt;
-      track.stream(car.s);
-      car.drive({ dt, time, x: 0, y: 0, brake: false, blocked: false }, time, track, laneOffset(total % 3));
-      if (car.s >= gate) gate = nextGate(gate, ++total);
-    }
-    expect(total).toBeGreaterThanOrEqual(16);
-    expect(total).toBeLessThanOrEqual(20);
-    track.dispose();
+  it("passes more gates for short cues over the same run time", () => {
+    const simulate = (cue: number) => {
+      const track = new Track(), car = new RoadCar(), dt = 0.05;
+      let total = 0, gate = new GatePacer(car.s, roadCruise(0), new CueClock(cue));
+      for (let i = 1; i <= DRIVE_SECONDS / dt; i++) {
+        const time = i * dt;
+        track.stream(car.s);
+        gate.step(dt, car.s);
+        car.drive({ dt, time, x: 0, y: 0, brake: false, blocked: false }, time, track, laneOffset(total % 3), gate);
+        if (gate.crossed(car.s)) {
+          total++;
+          gate = new GatePacer(car.s, roadCruise(time), new CueClock(cue));
+        }
+      }
+      track.dispose();
+      return total;
+    };
+    expect(simulate(0.8)).toBeGreaterThan(simulate(3.5));
   });
 
   it("samples a path at 10 Hz and persists only the best ghost for each edition", () => {
@@ -408,5 +400,10 @@ describe("desert road", () => {
     expect(saveBest("maple", { ...record, points: 899 }, undefined, storage)).toBe(false);
     expect(readBest("maple", storage)).toEqual(record);
     expect(readBest("puerto", storage)).toBeUndefined();
+    const phrases = { points: 200, frames: ghost.frames };
+    expect(saveBest("maple", phrases, undefined, storage, "road", "phrases")).toBe(true);
+    expect(readBest("maple", storage, "road", "phrases")).toEqual(phrases);
+    expect(readBest("maple", storage, "sea", "phrases")).toBeUndefined();
+    expect(readBest("maple", storage)).toEqual(record);
   });
 });

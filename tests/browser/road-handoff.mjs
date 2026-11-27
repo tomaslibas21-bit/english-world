@@ -11,7 +11,7 @@ const referenceDraws = new WeakMap();
 export function assertRoadContinuity(first) {
   assert.equal(first.elapsed, 0);
   assert.equal(first.roadPosition, 0);
-  assert.ok(Math.abs(first.gateDistance - 75) < 0.001);
+  assert.ok(first.gateDistance > 0 && first.window === 3, "the prepared first gate starts a timed approach");
   const { town, road } = first.continuity;
   for (const key of ["car", "rider", "camera"]) assert.ok(difference(town[key], road[key]) <= 0.01, `${key} moved at the crest`);
   for (const key of ["rotation", "carRotation"]) assert.ok(angle(town[key], road[key]) <= 0.1, `${key} changed at the crest`);
@@ -24,16 +24,19 @@ export function assertRoadContinuity(first) {
 export function assertCameraSettle(frames) {
   const start = frames[0], end = frames.at(-1);
   assert.equal(start.elapsed, 0);
-  assert.ok(end.elapsed >= 1.6 - 1e-6 && end.elapsed <= 1.6 + 1 / 60 + 1e-6, "samples through the 1.6 s settle");
+  assert.ok(end.elapsed >= 0.5 - 1e-6 && end.elapsed <= 0.5 + 1 / 60 + 1e-6, "samples through the 0.5 s settle");
+  assert.ok(Math.min(Math.abs(end.settleFrame.horizonY - 0.38), Math.abs(end.settleFrame.horizonY - 0.42)) < 0.018,
+    "the chase horizon is in place half a second into play");
   const minWidth = 0.95 * Math.min(start.settleFrame.chassisWidth, end.settleFrame.chassisWidth);
   const roofTop = Math.min(start.settleFrame.roofY, end.settleFrame.roofY) - 0.02;
   const roofBottom = Math.max(start.settleFrame.roofY, end.settleFrame.roofY) + 0.02;
+  const horizonStep = 0.004 + 1.5 * Math.abs(end.settleFrame.horizonY - start.settleFrame.horizonY) / 30;
   for (let i = 1; i < frames.length; i++) {
     const { elapsed, settleFrame: { chassisWidth, roofY, horizonY } } = frames[i];
     assert.ok(Math.abs(elapsed - frames[i - 1].elapsed - 1 / 60) < 1e-6, "samples at 16.7 ms");
     assert.ok(chassisWidth >= minWidth, `chassis width ${chassisWidth} < ${minWidth} at ${elapsed}s`);
     assert.ok(roofY >= roofTop && roofY <= roofBottom, `roof at ${roofY} leaves [${roofTop}, ${roofBottom}] at ${elapsed}s`);
-    assert.ok(Math.abs(horizonY - frames[i - 1].settleFrame.horizonY) <= 0.01, `level horizon jumps at ${elapsed}s`);
+    assert.ok(Math.abs(horizonY - frames[i - 1].settleFrame.horizonY) <= horizonStep, `level horizon jumps at ${elapsed}s`);
   }
 }
 
@@ -107,7 +110,7 @@ async function patchColors(page, image, points) {
 async function assertTerrainExchange(page, roadImage, landmarks, label, shots) {
   const projections = await page.evaluate((landmarks) => {
     const { game } = window.__ew;
-    const { view, track, gate } = game.modes.get("road").mode.run;
+    const { view, track } = game.modes.get("road").mode.run;
     const preview = game.town.group.getObjectByName("desert-road-crest");
     const nearest = (mesh, want, camera) => {
       const vertices = mesh.geometry.getAttribute("position"), vertex = want.clone(), best = want.clone();
@@ -120,9 +123,9 @@ async function assertTerrainExchange(page, roadImage, landmarks, label, shots) {
       best.applyMatrix4(mesh.matrixWorld).project(camera);
       return { distance: Math.sqrt(distance), pixel: [(1 + best.x) * innerWidth / 2, (1 - best.y) * innerHeight / 2] };
     };
-    return Object.entries(landmarks).map(([name, xyz]) => {
+    return Object.entries(landmarks).filter(([name]) => name !== "gate").map(([name, xyz]) => {
       const anchor = view.camera.position.clone().fromArray(xyz);
-      const actual = name === "gate" ? gate.mesh : track.pieces.get(name === "pole" ? 0 : 1).mesh;
+      const actual = track.pieces.get(name === "pole" ? 0 : 1).mesh;
       const town = nearest(preview, anchor, game.rig.cam);
       const road = nearest(actual, actual.worldToLocal(anchor.clone()), view.camera);
       return { name, town, road };

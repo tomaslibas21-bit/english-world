@@ -1,0 +1,176 @@
+import { PerspectiveCamera, Raycaster, Vector3 } from "three";
+import { describe, expect, it } from "vitest";
+import { projectedCar, ROAD_CAMERA_SECONDS, RoadChase, type ChaseMotion } from "../src/game/road/chase";
+import { CHOOSE_WINDOW, CueClock, GatePacer, roadCruise } from "../src/game/road/pacer";
+import { RoadCar, roadStick } from "../src/game/road/steering";
+import { Track, course, point, roadSceneryPerKm, PIECE_LENGTH, ROAD_HALF } from "../src/game/road/track";
+import { roadTier, type RoadTier } from "../src/game/road/tier";
+import { roadLandmarkDistance } from "../src/game/road/route";
+import { roadWindCount } from "../src/game/road/wind";
+import { CAR_MODELS } from "../src/game/world/carModels";
+
+const { width, height, length } = CAR_MODELS.sedan.collisionBox;
+const motion: ChaseMotion = { pace: 0, boost: 0, lift: 0, steer: 0, punch: 0, hit: 0, reduced: false };
+const corners = [-width / 2, width / 2].flatMap((x) => [0, height].flatMap((y) => [-length / 2, length / 2]
+  .map((z) => new Vector3(x, y, z))));
+const up = new Vector3(0, 1, 0);
+
+function framing(chase: RoadChase, cam: PerspectiveCamera, w: number, h: number, s: number, movement = motion) {
+  const car = point(s);
+  chase.update(cam, car, s, movement, 1, 1 / 60, w, h, width / 2, length / 2, height);
+  const world = corners.map((p) => p.clone().applyAxisAngle(up, course(s)).add(car));
+  const { width: span, horizonY } = projectedCar(cam, car, world);
+  const bumper = Math.max(...world.map((p) => (1 - p.project(cam).y) / 2));
+  return [bumper, span / 2, (1 - horizonY) / 2];
+}
+
+describe("desert chase", () => {
+  // Both tiers use the same chase solver.
+  it.each([
+    [390, 844, "lite"], [390, 664, "lite"], [844, 390, "lite"],
+    [1280, 800, "lite"], [1280, 800, "rich"],
+  ] as const)("frames the car and horizon at %i×%i in %s", (w, h, tier) => {
+    const chase = new RoadChase(), camera = new PerspectiveCamera();
+    const portrait = w < h;
+    const [bumper, span, horizon] = framing(chase, camera, w, h, 0);
+    process.stdout.write(`${w}×${h} ${tier}: bumper ${(bumper * 100).toFixed(1)}%, width ${(span * 100).toFixed(1)}%, horizon ${(horizon * 100).toFixed(1)}%\n`);
+    expect(bumper).toBeGreaterThanOrEqual(portrait ? 0.72 : 0.68);
+    expect(bumper).toBeLessThanOrEqual(portrait ? 0.76 : 0.72);
+    expect(span).toBeGreaterThanOrEqual(portrait ? 0.225 : 0.11);
+    expect(span).toBeLessThanOrEqual(portrait ? 0.255 : 0.12);
+    expect(horizon).toBeCloseTo(portrait ? 0.38 : 0.42, 2);
+    const spans = Array.from({ length: 140 }, (_, i) => framing(chase, camera, w, h, 190 + i, { ...motion, pace: 0.7 })[1]);
+    expect(Math.max(...spans) / span).toBeLessThanOrEqual(1.1);
+    expect(Math.min(...spans) / span).toBeGreaterThanOrEqual(0.9);
+  });
+
+  it("breathes with the pace and suppresses the motion extras", () => {
+    const chase = new RoadChase(), camera = new PerspectiveCamera();
+    framing(chase, camera, 1280, 800, 0);
+    expect(camera.fov).toBe(60);
+    framing(chase, camera, 1280, 800, 0, { ...motion, pace: 1 });
+    expect(camera.fov).toBe(68);
+    expect(chase.shakeAmplitude).toBeCloseTo(0.035);
+    framing(chase, camera, 1280, 800, 0, { ...motion, pace: 1, boost: 1, lift: 1, punch: 0.3, hit: 0.5, steer: 1 });
+    expect(camera.fov).toBe(78);
+    expect(chase.shakeAmplitude).toBeGreaterThan(0.035);
+    framing(chase, camera, 1280, 800, 0, { ...motion, pace: 1, boost: 1, lift: 1, punch: 0.3, hit: 0.5, steer: 1, reduced: true });
+    expect(camera.fov).toBeCloseTo(66);
+    process.stdout.write(`Landscape FOV: 60° start, 68° top pace, 75° boosted, 78° boosted in the air (66° reduced)\n`);
+    expect(chase.shakeAmplitude).toBe(0);
+    expect(chase.shakeY).toBe(0);
+    expect(new Vector3().setFromMatrixColumn(camera.matrixWorld, 0).y).toBeCloseTo(0);
+  });
+
+  it("reaches the normal portrait framing half a second after handoff", () => {
+    const rig = new RoadChase(), normal = new PerspectiveCamera(), inherited = new PerspectiveCamera(60, 390 / 844, 0.18, 960);
+    const roof = new Vector3(0, height, 0);
+    inherited.position.set(0, 4.2, 14);
+    inherited.lookAt(0, 1, -10);
+    inherited.updateMatrixWorld();
+    const start = projectedCar(inherited, roof, corners);
+    framing(rig, normal, 390, 844, 0);
+    const goal = projectedCar(normal, roof, corners);
+    const middle = normal.clone(), end = normal.clone();
+    rig.settle(middle, inherited, start, roof, corners, 0.5, 390, 844, inherited.fov);
+    expect(projectedCar(middle, roof, corners).width).toBeCloseTo((goal.width + start.width) / 2, 4);
+    rig.settle(end, inherited, start, roof, corners, 1, 390, 844, inherited.fov);
+    expect(projectedCar(end, roof, corners).width).toBeCloseTo(goal.width, 4);
+    expect(ROAD_CAMERA_SECONDS).toBe(0.5);
+  });
+
+  it("keeps a full decision window and scores at the front bumper", () => {
+    const track = new Track(), car = new RoadCar(), dt = 1 / 120, cue = new CueClock(1.35);
+    const front = length / 2;
+    const pacer = new GatePacer(car.s + front, roadCruise(0), cue);
+    for (let frame = 0; frame < 600; frame++) {
+      pacer.step(dt, car.s + front);
+      car.drive({ dt, time: frame * dt, x: 0, brake: false, y: 0, blocked: false }, 0, track, undefined, pacer);
+      if (pacer.crossed(car.s + front)) break;
+    }
+    expect(pacer.crossed(car.s + front)).toBe(true);
+    expect(pacer.crossed(car.s)).toBe(false);
+    expect(cue.elapsed - cue.end!).toBeGreaterThanOrEqual(CHOOSE_WINDOW - 1e-9);
+    expect(Math.abs(car.s + front - pacer.distance)).toBeLessThan(0.001);
+    track.dispose();
+  });
+
+  it("responds to the stick and crosses a lane in at most 0.6 seconds", () => {
+    const track = new Track(), car = new RoadCar(), dt = 1 / 120;
+    let time = 0;
+    expect(roadStick(0.11)).toBe(0);
+    expect(roadStick(0.25)).toBeLessThan(0.1);
+    while (car.x < 4 && time < 1) {
+      car.drive({ dt, time, x: 1, brake: false, y: 0, blocked: false }, time, track);
+      time += dt;
+      if (Math.abs(time - 0.1) < dt / 2) expect(Math.abs(car.yaw)).toBeGreaterThan(0.1);
+    }
+    process.stdout.write(`4 m lane change: ${time.toFixed(3)} s\n`);
+    expect(time).toBeLessThanOrEqual(0.6);
+    const tap = new RoadCar();
+    let tapTime = Infinity, farthest = 0;
+    for (let elapsed = 0; elapsed < 1.6; elapsed += dt) {
+      tap.drive({ dt, time: elapsed, x: 0, brake: false, y: 0, blocked: false }, elapsed, track, 4);
+      if (tap.x >= 3.7) tapTime = Math.min(tapTime, elapsed + dt);
+      farthest = Math.max(farthest, tap.x);
+    }
+    expect(tapTime).toBeLessThanOrEqual(0.6);
+    expect(farthest).toBeLessThan(4 * 1.06);
+    process.stdout.write(`Card steering reaches within 30 cm in ${tapTime.toFixed(3)} s\n`);
+    let squeeze = 0;
+    for (let elapsed = 0; elapsed < 0.2; elapsed += dt) {
+      car.drive({ dt, time: time + elapsed, x: -1, brake: false, y: 0, blocked: false }, time + elapsed, track);
+      squeeze = Math.max(squeeze, car.suspension);
+    }
+    expect(squeeze).toBeGreaterThan(0.98);
+    expect(car.suspension).toBeCloseTo(0);
+    track.dispose();
+  });
+});
+
+describe("desert presentation tiers", () => {
+  it.each([
+    ["390×844 phone", false, false, "high", 6, false, "lite"],
+    ["844×390 phone", false, false, "high", 6, false, "lite"],
+    ["1024×768 tablet", false, true, "high", 8, false, "lite"],
+    ["1280×800 computer", true, true, "high", 8, false, "rich"],
+    ["1280×800 computer (reduced motion)", true, true, "high", 8, true, "rich"],
+    ["1280×800 computer (low quality)", true, true, "low", 8, false, "lite"],
+    ["1280×800 computer (2 cores)", true, true, "high", 2, false, "lite"],
+  ] as const)("%s chooses the presentation tier", (_name, finePointer, wide, quality, cores, reducedMotion, expected) => {
+    expect(roadTier({ finePointer, wide, quality, cores, reducedMotion })).toBe(expected);
+  });
+
+  it("uses the richer batch population without changing the game's envelopes", () => {
+    const counts = (tier: RoadTier) => [roadWindCount(0, 0, tier, false), roadWindCount(1, 0, tier, false),
+      roadWindCount(1, 1, tier, false), roadWindCount(1, 1, tier, true)];
+    expect(counts("lite")).toEqual([0, 14, 36, 0]);
+    expect(counts("rich")).toEqual([0, 28, 70, 0]);
+    expect(roadSceneryPerKm("lite")).toBe(156.25);
+    expect(roadSceneryPerKm("rich")).toBe(406.25);
+    process.stdout.write(`Wind (start / top / boost / reduced): lite ${counts("lite").join(" / ")}, rich ${counts("rich").join(" / ")}\n`);
+    process.stdout.write(`Flats scenery (cacti, rocks and poles per km): lite ${roadSceneryPerKm("lite")}, rich ${roadSceneryPerKm("rich")}\n`);
+  });
+});
+
+
+it("places landmarks beyond game features, with close canyon walls in the existing track batch", () => {
+  const track = new Track(), start = 20 * PIECE_LENGTH;
+  track.stream(start);
+  const plain = track.pieces.get(21)!.mesh.geometry.attributes.position.count;
+  track.scheduleFeedback(start + 40, 0, start - 120);
+  expect(roadLandmarkDistance(start, track.clearAfter, 25, 1)).toBeGreaterThan(track.clearAfter + 20);
+  expect(roadLandmarkDistance(start, 0, 25, 4)).toBe(start + 100);
+  expect(roadLandmarkDistance(start, 0, 25)).toBe(start + 32);
+  track.setCanyon(start, start + 150);
+  const canyon = track.pieces.get(21)!.mesh;
+  expect(track.pieces.size).toBe(6);
+  expect(canyon.geometry.attributes.position.count).toBeGreaterThan(plain);
+  for (const side of [-1, 1]) {
+    const ray = new Raycaster(point(start + 82, 0, 6), new Vector3(side, 0, 0), 0, ROAD_HALF + 16);
+    const wall = ray.intersectObject(canyon)[0];
+    expect(wall.distance).toBeGreaterThan(ROAD_HALF + 6);
+    expect(wall.distance).toBeLessThan(ROAD_HALF + 14);
+  }
+  track.dispose();
+});

@@ -3,12 +3,13 @@ import { EDITION } from "../../edition";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { EXIT_ASPHALT, EXIT_SHARED_LENGTH, LANE, makeExitGeometry, ROAD_HALF, roadCenter, roadHeight } from "../world/roadExit";
 import { colourMerge, rand } from "../world/util";
-import { FIRST_GATE, nextGate } from "./run";
 import { ROAD_LOOK } from "./look";
+import { roadSceneryRows, type RoadTier } from "./tier";
 
 export const PIECE_LENGTH = EXIT_SHARED_LENGTH;
 export { LANE, ROAD_HALF };
 const STEPS = 16;
+const { lerp, smoothstep } = THREE.MathUtils;
 
 export const center = roadCenter;
 export const height = roadHeight;
@@ -16,7 +17,7 @@ export const course = (s: number) => Math.PI - Math.atan((center(s + 0.5) - cent
 export const laneOffset = (lane: number) => (lane - 1) * LANE;
 export const laneAt = (x: number) => THREE.MathUtils.clamp(Math.round(x / LANE) + 1, 0, 2);
 
-type Kind = "cone" | "boost" | "ramp" | "cactus" | "rock";
+type Kind = "cone" | "boost" | "ramp";
 export type Feature = { kind: Kind; s: number; x: number; hit: boolean; phase: number };
 type Scenery = { kind: "cactus" | "rock" | "pole" | "sign"; s: number; x: number; seed: number };
 type ObstacleKind = "cactus" | "pole" | "wire";
@@ -40,7 +41,7 @@ export const ground = (s: number, x: number, y = 0) => new THREE.Vector3(center(
 
 const ACROSS = [ROAD_HALF, 8.3, 12, 20, 34, 56, 92, 160, 320];
 const SAND = ROAD_LOOK.sand.map((c) => new THREE.Color(c));
-const SHOULDER = new THREE.Color(ROAD_LOOK.shoulder);
+const SHOULDER = new THREE.Color(ROAD_LOOK.shoulder).lerp(new THREE.Color("#efd1a3"), 0.48);
 
 /** Both sides of the desert floor for one piece: flat-shaded facets in three tones of sand. */
 function terrain(s0: number) {
@@ -77,7 +78,10 @@ const POLE_FIRST = 10;
 const OPENING_SIGHTLINE = 96;
 const OPENING_SHOULDER = 24;
 // Keep the far end of the last opening span wide until the entire sightline is clear.
-const poleOffset = (s: number) => s < OPENING_SIGHTLINE + POLE_GAP ? OPENING_SHOULDER : POLE_X;
+// The road center stays inside ±10 m. Keep scenery outside the full camera-to-gate corridor.
+const sightlineOffset = (s: number, x: number, margin: number) =>
+  Math.sign(x) * Math.max(Math.abs(x), margin - Math.sign(x) * center(s));
+const poleOffset = (s: number) => sightlineOffset(s, s < OPENING_SIGHTLINE + POLE_GAP ? OPENING_SHOULDER : POLE_X, 23);
 export const firstPole = () => ground(POLE_FIRST, poleOffset(POLE_FIRST), 6.33);
 function wire(s0: number) {
   const positions: number[] = [], index: number[] = [];
@@ -139,15 +143,16 @@ function wedge(s: number, x: number) {
   return g;
 }
 
-function chevrons(s: number, x: number, count: number, surface: (at: number, offset: number) => THREE.Vector3) {
+export function chevrons(s: number, x: number, count: number, surface: (at: number, offset: number) => THREE.Vector3,
+  paint?: THREE.ColorRepresentation, spacing = 1.48, length = 1) {
   const parts: Part[] = [];
   for (let i = 0; i < count; i++) {
-    const at = s + i * 1.48;
-    const a = surface(at, x - 1.10), b = surface(at + 0.67, x), c = surface(at, x + 1.10);
-    const d = surface(at + 0.43, x - 1.10), e = surface(at + 1.10, x), f = surface(at + 0.43, x + 1.10);
+    const at = s + i * spacing;
+    const a = surface(at, x - 1.10), b = surface(at + 0.67 * length, x), c = surface(at, x + 1.10);
+    const d = surface(at + 0.43 * length, x - 1.10), e = surface(at + 1.10 * length, x), f = surface(at + 0.43 * length, x + 1.10);
     const g = new THREE.BufferGeometry().setFromPoints([a, b, d, b, e, d, b, c, e, c, f, e]);
     g.computeVertexNormals();
-    parts.push([g, i % 2 ? "#f0ffdf" : "#76ffda"]);
+    parts.push([g, paint ?? (i % 2 ? "#f0ffdf" : "#76ffda")]);
   }
   return parts;
 }
@@ -219,11 +224,267 @@ const sceneryParts = {
   rock: (): Part[] => [[new THREE.DodecahedronGeometry(1), "#ad7960"]],
 };
 
+function drivingSurface(parts: Part[], start: number) {
+  const end = start + PIECE_LENGTH;
+  const positions = new Map<string, number[]>();
+  const vertices = (color: string) => {
+    let batch = positions.get(color);
+    if (!batch) positions.set(color, batch = []);
+    return batch;
+  };
+  const mark = (s: number, length: number, lo: number, hi: number, y: number, color: string) => {
+    const first = Math.max(start, s), last = Math.min(end, s + length);
+    if (last <= first) return;
+    const segments = Math.ceil((last - first) / 3), batch = vertices(color);
+    let x = center(first), h = height(first) + y, at = first;
+    for (let i = 1; i <= segments; i++) {
+      const next = first + (last - first) * i / segments, nx = center(next), nh = height(next) + y;
+      batch.push(x + lo, h, -at, x + hi, h, -at, nx + lo, nh, -next,
+        x + hi, h, -at, nx + hi, nh, -next, nx + lo, nh, -next);
+      x = nx;
+      h = nh;
+      at = next;
+    }
+  };
+  for (const side of [-1, 1]) {
+    const edge = side * (ROAD_HALF - 0.23), line = side * LANE / 2;
+    mark(start, PIECE_LENGTH, edge - 0.077, edge + 0.077, 0.031, "#fff0ce");
+    if (start > 0) for (let at = Math.floor(start / 9) * 9; at < end; at += 9) {
+      mark(at, 3, line - 0.065, line + 0.065, 0.032, "#fff4dc");
+    }
+    for (let at = Math.floor(start / 3) * 3; at < end; at += 3) {
+      const curvature = center(at - 4) - 2 * center(at) + center(at + 4);
+      if (curvature * side < -0.026) {
+        const kerb = side * (ROAD_HALF + 0.15);
+        mark(at, 3, kerb - 0.13, kerb + 0.13, 0.030, at % 6 === 0 ? "#bb493b" : "#f6e3c9");
+      }
+    }
+  }
+  const pebbles = ["#ae896c", "#e2c298", "#edcfaa"].map(vertices);
+  const r = rand(start + 23842);
+  for (let i = 0; i < 94; i++) {
+    const side = i % 2 ? 1 : -1, x = side * (ROAD_HALF + 0.28 + r() * 1.49);
+    const at = start + r() * (PIECE_LENGTH - 0.22), size = 0.045 + r() * 0.135, next = at + size * 1.25;
+    const across = center(at) + x, y = height(at) - 0.059;
+    pebbles[i % 3].push(across - size, y, -at, across + size, y, -at, center(next) + x, height(next) - 0.059, -next);
+  }
+  for (const [paint, batch] of positions) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(batch, 3));
+    geometry.computeVertexNormals();
+    add(parts, geometry, paint);
+  }
+}
+
+function asphaltWear(start: number) {
+  const positions: number[] = [], colors: number[] = [];
+  const asphalt = new THREE.Color(EXIT_ASPHALT), shade = new THREE.Color();
+  const spacing = start === 0 ? 2 : PIECE_LENGTH / STEPS;
+  const vertex = (s: number, x: number, darkness: number) => {
+    const low = Math.floor(s / spacing) * spacing;
+    const y = lerp(height(low), height(low + spacing), (s - low) / spacing) + 0.011;
+    positions.push(center(s) + x, y, -s);
+    shade.copy(asphalt).multiplyScalar(1 - darkness);
+    colors.push(shade.r, shade.g, shade.b);
+  };
+  for (let lane = 0; lane < 3; lane++) {
+    const row = (s: number) => {
+      const phase = lane * 1.7, sway = 0.18 * Math.sin(s / 12 + phase);
+      const width = 0.53 + 0.24 * Math.sin(s / 15 + phase) + 0.095 * Math.sin(s / 4.3 + phase);
+      const darkness = 0.20 * smoothstep(Math.sin(s / 17 + phase) + 0.5 * Math.cos(s / 8 - phase), -0.68, 1.28);
+      return { x: laneOffset(lane) + sway, width, darkness };
+    };
+    for (let s = start; s < start + PIECE_LENGTH; s += spacing) {
+      const end = s + spacing, a = row(s), b = row(end);
+      for (let side = -1; side <= 1; side += 2) {
+        const l = side < 0 ? a.x - a.width : a.x, r = side < 0 ? a.x : a.x + a.width;
+        const nl = side < 0 ? b.x - b.width : b.x, nr = side < 0 ? b.x : b.x + b.width;
+        const dl = side < 0 ? 0 : a.darkness, dr = side < 0 ? a.darkness : 0;
+        const ndl = side < 0 ? 0 : b.darkness, ndr = side < 0 ? b.darkness : 0;
+        vertex(s, l, dl); vertex(s, r, dr); vertex(end, nl, ndl);
+        vertex(s, r, dr); vertex(end, nr, ndr); vertex(end, nl, ndl);
+      }
+    }
+  }
+  const random = rand(9277 + start);
+  for (let i = 0; i < 5; i++) {
+    const at = start + 4 + i * 12 + random() * 5, x = (i % 2 ? -1 : 1) * (4.92 + random() * 0.43);
+    const points = Array.from({ length: 6 }, (_, j) => {
+      const angle = j * Math.PI / 3, size = 0.64 + random() * 0.54;
+      return [at + Math.cos(angle) * size * (0.6 + i % 3 * 0.52), x + Math.sin(angle) * size * 0.53] as const;
+    });
+    for (let j = 0; j < points.length; j++) {
+      vertex(at, x, 0.28);
+      vertex(...points[(j + 1) % points.length], 0);
+      vertex(...points[j], 0);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+const RICH_SHOULDER_PROPS_PER_SIDE = 3;
+
+export function roadSceneryPerKm(tier: RoadTier) {
+  const extra = tier === "rich" ? 2 * RICH_SHOULDER_PROPS_PER_SIDE : 0;
+  return 1000 * (roadSceneryRows(tier) * (8 + PIECE_LENGTH / POLE_GAP) + extra) / PIECE_LENGTH;
+}
+
+function canyonWalls(from: number, to: number, start: number, end: number, rich: boolean) {
+  const positions: number[] = [], colours: number[] = [];
+  const spacing = rich ? 4 : 8;
+  const low = new THREE.Color("#854542"), middle = new THREE.Color("#a85b51");
+  const high = new THREE.Color("#cc7760"), color = new THREE.Color();
+  const profile = rich ? [0, 0.30, 0.42, 0.65, 0.78, 1, 0.74, 0] : [0, 0.36, 0.70, 1, 0.71, 0];
+  const steps = rich ? [0, 1.9, 1.5, 2.7, 2.4, 3.7, 9.5, 14] : [0, 2.2, 2.9, 3.9, 9.5, 14];
+  const wall = (s: number, side: number, tier: number) => {
+    const shape = Math.sin(s * 0.127 + side) * Math.cos(s * 0.047) + 0.37 * Math.sin(s * 0.61 + side * 4);
+    const fade = smoothstep(s, start, start + 30) * (1 - smoothstep(s, end - 34, end));
+    const x = side * (ROAD_HALF + 8 + 2 * shape + steps[tier]);
+    return ground(s, x, -0.16 + fade * profile[tier] * (11.8 + 2 * Math.sin(s * 0.071 + side * 3) + 1.4 * shape));
+  };
+  const levels = profile.length;
+  for (const side of [-1, 1]) for (let s = from; s < to;) {
+    const next = Math.min(to, Math.floor(s / spacing + 1) * spacing);
+    for (let j = 0; j < levels - 1; j++) {
+      const a = wall(s, side, j), b = wall(next, side, j), c = wall(s, side, j + 1), d = wall(next, side, j + 1);
+      const tone = j === 0 || rich && j === 2 ? low : j === levels - 3 ? high : middle;
+      for (let face = 0; face < 2; face++) {
+        color.copy(tone).multiplyScalar(0.85 + 0.25 * (0.5 + 0.5 * Math.sin(s * 0.243 + j * 2 + side + face)));
+        for (const p of face ? (side < 0 ? [c, b, d] : [c, d, b]) : (side < 0 ? [a, b, c] : [a, c, b])) {
+          positions.push(p.x, p.y, p.z);
+          colours.push(color.r, color.g, color.b);
+        }
+      }
+    }
+    s = next;
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function routeScenery(index: number, from: number, to: number, rich: boolean, sunset: boolean) {
+  const parts: Part[] = [], r = rand(621 + index * 179);
+  const s = index * PIECE_LENGTH;
+  if (rich || sunset) {
+    for (const side of [-1, 1]) for (let i = 0; i < 4; i++) {
+      const at = s + 7 + i * 14 + r() * 6, tall = (i + Number(side > 0)) % 2 === 0;
+      if (!rich && !tall) continue;
+      if (sunset && at < to && !rich) continue;
+      const inCanyon = at >= from && at <= to;
+      const offset = side * (inCanyon ? 8.9 + r() * 2.2 : 11.9 + r() * 18);
+      const base = ground(at, offset, -0.075), scale = tall ? 0.73 + r() * 0.96 : 0.42 + r() * 1.15;
+      const shape = tall ? cactusParts() : sceneryParts.rock();
+      for (const [geometry, paint] of shape) {
+        geometry.scale(scale, tall ? scale * (sunset ? 1.47 : 1) : scale * 0.71, scale)
+          .rotateY(r() * 2).translate(base.x, base.y, base.z);
+        add(parts, geometry, sunset && tall ? "#4f594b" : paint);
+      }
+      if (sunset && tall) {
+        const tips = [ground(at, offset - 0.30, -0.054), ground(at, offset + 0.30, -0.054),
+          ground(at - 6.6 * scale, offset + 2.4 * scale, -0.054)];
+        add(parts, new THREE.BufferGeometry().setFromPoints([tips[0], tips[2], tips[1]]), "#ae7a61");
+      }
+    }
+  }
+  if (rich) for (const side of [-1, 1]) for (let i = 0; i < RICH_SHOULDER_PROPS_PER_SIDE; i++) {
+    const at = s + 6 + 19 * i + r() * 8;
+    const x = side * (ROAD_HALF + 2.8 + r() * 1.85), size = 0.46 + 0.46 * r();
+    const base = ground(at, x, -0.08);
+    const rock = new THREE.DodecahedronGeometry(size, 0)
+      .scale(1.12, 0.56 + 0.36 * r(), 0.81).rotateY(r() * 5);
+    add(parts, rock.translate(base.x, base.y + size * 0.27, base.z), sunset ? "#825b53" : i % 2 ? "#b47655" : "#ba8b6a");
+    if (i === 1) {
+      const gravel = new THREE.IcosahedronGeometry(size * 0.52, 0).scale(1, 0.54, 0.83);
+      add(parts, gravel.translate(base.x + side * 0.56, base.y + 0.08, base.z - 0.62), "#997151");
+    }
+  }
+  if (rich) for (let at = s + POLE_FIRST + 11; at < s + PIECE_LENGTH; at += POLE_GAP) {
+    const base = ground(at, -poleOffset(at) - 3, -0.07);
+    for (const [geometry, color] of pole()) add(parts, geometry.translate(base.x, base.y, base.z), color);
+  }
+  return parts.length ? colourMerge(parts) : undefined;
+}
+
+const FEEDBACK_FEATURES = ["cone", "boost", "ramp"] as const;
+const FEATURE_OFFSET = 16;
+export const GATE_CLEAR_AFTER = 12;
+
+function featureGeometry({ kind, s, x }: Feature) {
+  const parts: Part[] = [];
+  if (kind === "boost") {
+    add(parts, ribbon(s - 3, 6, x - 1.53, x + 1.53, 0.036, 4), "#187b79");
+    for (const side of [-1, 1]) {
+      const edge = x + side * 1.45;
+      add(parts, ribbon(s - 3, 6, edge - 0.065, edge + 0.065, 0.048, 4), "#a9ffe5");
+    }
+    parts.push(...chevrons(s - 2.75, x, 4, (u, offset) => point(u, offset, 0.075)));
+  } else if (kind === "ramp") {
+    add(parts, wedge(s, x), "#d66a3d");
+    parts.push(...chevrons(s - 1.5, x, 2, (u, offset) =>
+      rampTop(u, offset, 0.045 + (u - s + RAMP_LENGTH / 2) / RAMP_LENGTH * RAMP_RISE)));
+  }
+  return parts.length ? colourMerge(parts) : undefined;
+}
+
 export class Track {
   readonly group = new THREE.Group();
   readonly pieces = new Map<number, TrackPiece>();
   private material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   released = 0;
+  private scheduled = new Map<number, Feature>();
+  private feedbackEnd = 0;
+  private canyonStart = Infinity;
+  private canyonEnd = Infinity;
+  private tier: RoadTier = "lite";
+
+  get clearAfter() { return this.feedbackEnd; }
+
+  setTier(tier: RoadTier) {
+    if (this.tier === tier) return;
+    this.tier = tier;
+    for (const index of this.pieces.keys()) this.prepare(index);
+  }
+
+  setCanyon(start: number, end = Infinity) {
+    const changedFrom = Math.min(start === this.canyonStart ? Infinity : start, end === this.canyonEnd ? Infinity : end - 34);
+    this.canyonStart = start;
+    this.canyonEnd = end;
+    for (const index of this.pieces.keys()) if ((index + 1) * PIECE_LENGTH > changedFrom) this.prepare(index);
+  }
+
+  feedbackClear(position: number) { return position >= this.feedbackEnd; }
+
+  scheduleFeedback(gate: number, index: number, from = -Infinity) {
+    this.feedbackEnd = gate + GATE_CLEAR_AFTER;
+    // Add a feature while it is distant, and wait for the whole feature to pass before opening another gate.
+    if (index % 2 || gate + FEATURE_OFFSET - 3 - from < 40) return;
+    const r = rand(409 + index * 71);
+    const kind = FEEDBACK_FEATURES[(index / 2) % FEEDBACK_FEATURES.length];
+    const s = gate + FEATURE_OFFSET;
+    const feature: Feature = { kind, s, x: laneOffset(Math.floor(r() * 3)), hit: false, phase: r() };
+    this.feedbackEnd = s + Math.max(3.2, RAMP_LENGTH / 2 + 0.2);
+    const pieceIndex = Math.floor(s / PIECE_LENGTH);
+    this.scheduled.set(pieceIndex, feature);
+    const piece = this.pieces.get(pieceIndex);
+    if (piece) this.addFeature(piece, feature);
+  }
+
+  private addFeature(piece: TrackPiece, feature: Feature) {
+    piece.features.push(feature);
+    const geometry = featureGeometry(feature);
+    if (!geometry) return;
+    const original = piece.mesh.geometry;
+    piece.mesh.geometry = mergeGeometries([original, geometry], false)!;
+    original.dispose();
+    geometry.dispose();
+  }
 
   constructor(private readonly opening?: RoadOpening) {}
 
@@ -247,7 +508,23 @@ export class Track {
     const { geometry, ...pieceData } = prepared
       ? { ...prepared, geometry: prepared.geometry.clone(), features: prepared.features.map((feature) => ({ ...feature })) }
       : Track.build(index);
-    const piece = { ...pieceData, index, mesh: new THREE.Mesh(geometry, this.material) };
+    const start = index * PIECE_LENGTH, end = start + PIECE_LENGTH;
+    const from = Math.max(this.canyonStart, start), to = Math.min(this.canyonEnd, end);
+    const rich = this.tier === "rich", sunset = end > this.canyonEnd;
+    const surfaces = [geometry];
+    if (to > from) surfaces.push(canyonWalls(from, to, this.canyonStart, this.canyonEnd, rich));
+    const scenery = routeScenery(index, this.canyonStart, this.canyonEnd, rich, sunset);
+    if (scenery) surfaces.push(scenery);
+    const full = surfaces.length === 1 ? geometry : mergeGeometries(surfaces, false)!;
+    if (full !== geometry) for (const part of surfaces) part.dispose();
+    const prior = this.pieces.get(index);
+    if (prior) {
+      prior.mesh.removeFromParent();
+      prior.mesh.geometry.dispose();
+    }
+    const piece = { ...pieceData, index, mesh: new THREE.Mesh(full, this.material) };
+    const feature = this.scheduled.get(index);
+    if (feature) this.addFeature(piece, feature);
     this.pieces.set(index, piece);
     this.group.add(piece.mesh);
   }
@@ -258,12 +535,14 @@ export class Track {
     piece.mesh.removeFromParent();
     piece.mesh.geometry.dispose();
     this.pieces.delete(index);
+    this.scheduled.delete(index);
     this.released++;
   }
 
   dispose() {
     for (const index of this.pieces.keys()) this.release(index);
     this.material.dispose();
+    this.scheduled.clear();
   }
 
   static opening(): RoadOpening {
@@ -278,23 +557,19 @@ export class Track {
     const strip = (x0: number, x1: number, y: number, color: string) => add(parts, ribbon(s, PIECE_LENGTH, x0, x1, y, STEPS), color);
     if (index > 0) {
       strip(-ROAD_HALF, ROAD_HALF, 0, EXIT_ASPHALT);
-      for (const side of [-1, 1]) {
-        const x = side * (ROAD_HALF - 0.23);
-        strip(x - 0.07, x + 0.07, 0.025, "#f3c982");
-        const lane = side * LANE / 2;
-        for (let at = 2; at < PIECE_LENGTH; at += 8) add(parts, ribbon(s + at, 3, lane - 0.045, lane + 0.045, 0.022, 1), "#eee6d7");
-      }
     }
+    drivingSurface(parts, s);
     for (let at = POLE_FIRST; at < PIECE_LENGTH; at += POLE_GAP) {
       scenery.push({ kind: "pole", s: s + at, x: poleOffset(s + at), seed: r() });
       add(parts, wire(s + at), "#6a5a50");
       if (s + at < OPENING_SIGHTLINE) obstacleParts.push({ kind: "wire", start: parts.length - 1, end: parts.length });
     }
-    // Marker posts count the metres on both shoulders: the rhythm of the road.
-    for (const side of [-1, 1]) for (let at = 4; at < PIECE_LENGTH; at += 16) {
-      const base = point(s + at, side * (ROAD_HALF + 0.95), -0.07);
-      add(parts, new THREE.BoxGeometry(0.13, 0.86, 0.09).translate(base.x, base.y + 0.43, base.z), "#f4ecdc");
-      add(parts, new THREE.BoxGeometry(0.15, 0.17, 0.11).translate(base.x, base.y + 0.66, base.z), side < 0 ? "#f0a23c" : "#d9573f");
+    // Reflectors measure out the run at fixed world distances, across piece seams.
+    for (const side of [-1, 1]) for (let at = Math.ceil((s - 9) / 10) * 10 + 9; at < s + PIECE_LENGTH; at += 10) {
+      if (at === 9 || at === 23 || at === 44) continue; // Shared opening reflectors.
+      const base = ground(at, side * (ROAD_HALF + 1.2), -0.07);
+      add(parts, new THREE.BoxGeometry(0.14, 0.84, 0.12).translate(base.x, base.y + 0.42, base.z), "#f4ecdc");
+      add(parts, new THREE.BoxGeometry(0.16, 0.14, 0.14).translate(base.x, base.y + 0.84, base.z), "#c34e3d");
     }
     // Sand the wind has carried onto the edge of the asphalt.
     for (let j = 0; j < 5; j++) {
@@ -309,7 +584,8 @@ export class Track {
     // Scrub and stones scattered over the nearer sand.
     for (let j = 0; j < 14; j++) {
       const side = j % 2 ? 1 : -1, out = 7.8 + r() * r() * 46, size = 0.26 + r() * 0.5;
-      const base = ground(s + r() * PIECE_LENGTH, side * out);
+      const at = s + r() * PIECE_LENGTH;
+      const base = ground(at, sightlineOffset(at, side * out, 21));
       const bush = j % 7 === 6
         ? new THREE.DodecahedronGeometry(size * 0.7, 0).scale(1.3, 0.55, 1)
         : new THREE.IcosahedronGeometry(size, 0).scale(1.25, 0.62, 1.1);
@@ -321,55 +597,10 @@ export class Track {
       kind: (j + Number(side > 0)) % 2 ? "cactus" : "rock", s: s + 6 + j * 14 + r() * 6,
       x: side * (j < 3 ? 7.7 + r() * 4.5 : 16 + r() * 18), seed: r(),
     });
-    let gate = FIRST_GATE, gateNumber = 0;
-    while (gate < s - 3) gate = nextGate(gate, ++gateNumber);
-    const nearbyGates: number[] = [];
-    while (gate < s + PIECE_LENGTH + 27) {
-      nearbyGates.push(gate);
-      gate = nextGate(gate, ++gateNumber);
-    }
-    const place = (kind: Kind, at: number, lane: number, phase = r()) => {
-      const position = s + at, reach = kind === "boost" ? 3 : kind === "ramp" ? RAMP_LENGTH / 2 : 0.41;
-      if (nearbyGates.some((g) => position - reach < g && position + reach > g - 24)) return;
-      features.push({ kind, s: position, x: laneOffset(lane), phase, hit: false });
-    };
-    if (index === 0) {
-      // Introduce one feature at a time, with a clear way around each.
-      place("cone", 13, 2);
-      place("boost", 24, 1);
-      place("ramp", 42, 2);
-      place("cone", 38, 0);
-      place("cone", 47, 0);
-      place("boost", 61, 2);
-    } else if (index > 0) {
-      const lane = Math.floor(r() * 3);
-      place(index % 2 === 0 ? "boost" : "ramp", 33, lane);
-      place("cone", 16, (lane + 1) % 3);
-      if (index >= 6 && index % 2 === 0) place("cone", 46, (lane + 2) % 3);
-      if (index >= 4 && index % 3 !== 0) {
-        const kind = index % 2 ? "rock" : "cactus", x = index % 4 > 1 ? -6.7 : 6.7;
-        scenery.push({ kind, s: s + 42, x, seed: 0.52 });
-        features.push({ kind, s: s + 42, x, hit: false, phase: 0 });
-      }
-    }
-    for (const { kind, s: at, x } of features) {
-      if (kind === "boost") {
-        add(parts, ribbon(at - 3, 6, x - 1.53, x + 1.53, 0.036, 4), "#187b79");
-        for (const side of [-1, 1]) {
-          const edge = x + side * 1.45;
-          add(parts, ribbon(at - 3, 6, edge - 0.065, edge + 0.065, 0.048, 4), "#a9ffe5");
-        }
-        parts.push(...chevrons(at - 2.75, x, 4, (u, offset) => point(u, offset, 0.075)));
-      } else if (kind === "ramp") {
-        add(parts, wedge(at, x), "#d66a3d");
-        parts.push(...chevrons(at - 1.5, x, 2, (u, offset) =>
-          rampTop(u, offset, 0.045 + (u - at + RAMP_LENGTH / 2) / RAMP_LENGTH * RAMP_RISE)));
-      }
-    }
     // Scenery is fixed for the lifetime of a piece. Fold it into the road mesh to save separate draws.
     for (const { kind, s: at, x, seed } of scenery) {
       const k = kind === "rock" ? 0.36 + seed * 1.4 : kind === "pole" ? 1 : 0.78 + seed * 0.66;
-      const offset = kind === "cactus" && at < OPENING_SIGHTLINE ? Math.sign(x) * Math.max(Math.abs(x), OPENING_SHOULDER) : x;
+      const offset = kind === "pole" ? x : sightlineOffset(at, x, 23 + k);
       const base = ground(at, offset, kind === "rock" ? 0.1 : -0.07);
       const firstPart = parts.length;
       for (const [geometry, color] of sceneryParts[kind]()) {
@@ -384,7 +615,7 @@ export class Track {
     if (obstacleParts.length) for (const [part] of parts) {
       offsets.push(offsets[offsets.length - 1] + (part.index?.count ?? part.attributes.position.count));
     }
-    const built = [colourMerge(parts), terrain(s)];
+    const built = [colourMerge(parts)];
     let vergeVertices = 0, stripVertices = 0;
     if (index === 0) {
       const { strip, verge } = makeExitGeometry();
@@ -394,8 +625,10 @@ export class Track {
     }
     const obstacles = obstacleParts.map(({ kind, start, end }) =>
       ({ kind, start: offsets[start] + stripVertices, end: offsets[end] + stripVertices }));
+    built.push(asphaltWear(s));
+    const terrainStart = built.reduce((count, part) => count + part.attributes.position.count, 0);
+    built.push(terrain(s));
     const geometry = mergeGeometries(built, false)!;
-    const terrainStart = geometry.attributes.position.count - built[built.length - 1].attributes.position.count;
     built.forEach((g) => g.dispose());
     return { geometry, features, vergeVertices, terrainStart, obstacles };
   }

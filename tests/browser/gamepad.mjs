@@ -3074,16 +3074,17 @@ async function seedReviewPrompts(h, name) {
   // The PC course phrases have no town situation ID. Supply the contextual
   // destinations on these fixture prompts before the real scorer sees them.
   return h.page.evaluate(async (name) => {
-    const { loadPhrasePool } = await import("/src/game/road/phrasePool.ts");
+    const { loadPhrasePool, phrasePrompt } = await import("/src/game/road/phrasePool.ts");
     const { SITUATION_BY_ID } = await import("/src/content/situations/catalog.ts");
-    const pool = await loadPhrasePool(() => 0.48);
+    const { phrases } = await loadPhrasePool();
     const specs = [
       ["Un bar servía café y pan.", "s72-cafe"],
       ["Se me olvidó la maleta.", "s65b-baggage"],
       ["¿Hay autobús?", "s66-taxi"],
     ];
     const sequence = specs.map(([line, id]) => {
-      const p = pool.listen.find((prompt) => prompt.word.en === line);
+      const phrase = phrases.find(({ f }) => f === line);
+      const p = phrase && phrasePrompt(phrase, phrases, () => 0.48);
       if (!p || !SITUATION_BY_ID[id]) throw new Error(`Missing real PC phrase or destination ${line} / ${id}`);
       return { ...p, word: { ...p.word, situation: id } };
     });

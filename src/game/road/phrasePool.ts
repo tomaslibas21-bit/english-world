@@ -1,34 +1,34 @@
 import { loadPcPhraseDeck } from "../../editions/es/content/phrases/deck";
+import { allowedPhrase, normalized, phraseOptionRank, samePhraseMeaning } from "./selection";
 import { shufflePrompt, type Phrase, type Prompt, type PromptPool } from "./words";
 
-const form = (text: string) => text.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-
-export function phrasePrompt(phrase: Phrase, pool: readonly Phrase[], rng: () => number): Prompt | undefined {
-  const seen = new Set([form(phrase.f)]);
-  const promptForm = form(phrase.p);
-  const candidates = pool.filter((other) => Math.abs(other.words.length - phrase.words.length) <= 2
-    && form(other.p) !== promptForm);
+export function phrasePrompt(phrase: Phrase, pool: readonly Phrase[], rng: () => number, recent = new Set<string>(),
+  protectedAnswers = new Set<string>()): Prompt | undefined {
+  const answer = normalized(phrase.f);
+  if (!allowedPhrase(phrase) || recent.has(answer)) return;
+  const ranked = pool.filter((other) => allowedPhrase(other)
+    && Math.abs(other.words.length - phrase.words.length) <= 1
+    && !samePhraseMeaning(other, phrase)
+    && !recent.has(normalized(other.f)) && !protectedAnswers.has(normalized(other.f)))
+    .map((other) => ({ other, rank: phraseOptionRank(phrase, other) + rng() }))
+    .sort((a, b) => a.rank - b.rank);
   const options = [phrase.f];
-  const optionWords = new Map([[phrase.f, { en: phrase.f, lt: phrase.p }]]);
-  for (const sameTopic of [false, true]) {
-    const choices = candidates.filter((other) => (other.topic === phrase.topic) === sameTopic);
-    while (choices.length && options.length < 3) {
-      const [other] = choices.splice(Math.floor(rng() * choices.length), 1);
-      const key = form(other.f);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      options.push(other.f);
-      optionWords.set(other.f, { en: other.f, lt: other.p });
-    }
-    if (options.length === 3) break;
+  const optionPhrases = new Map([[phrase.f, phrase]]);
+  const seen = new Set([answer]);
+  for (const { other } of ranked) {
+    const key = normalized(other.f);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    options.push(other.f);
+    optionPhrases.set(other.f, other);
+    if (options.length === 3) return shufflePrompt({
+      phrase, word: { en: phrase.f, lt: phrase.p, situation: "" }, options, optionPhrases, right: 0,
+    }, rng);
   }
-  if (options.length === 3) return shufflePrompt({
-    phrase, word: { en: phrase.f, lt: phrase.p, situation: "" }, options, optionWords, right: 0,
-  }, rng);
 }
 
-export async function loadPhrasePool(rng = Math.random): Promise<PromptPool> {
+export async function loadPhrasePool(): Promise<PromptPool> {
   const items = await loadPcPhraseDeck();
-  const phrases: Phrase[] = items.map((item) => ({ ...item, t: item.t.map(([start, end]) => [start, end]) }));
-  return { listen: phrases.flatMap((phrase) => phrasePrompt(phrase, phrases, rng) ?? []), gaps: [] };
+  const phrases: Phrase[] = items.map<Phrase>((item) => ({ ...item, t: item.t.map(([start, end]) => [start, end]) })).filter(allowedPhrase);
+  return { listen: [], gaps: [], phrases };
 }

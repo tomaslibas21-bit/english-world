@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { EDITION } from "../../edition";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { rand } from "../world/util";
 
 // The mesas beside the desert road, three rows deep on each side. They stand still in the world while you drive, so
@@ -38,10 +38,12 @@ function mesa(r: () => number, width: number, height: number) {
   return merged.rotateY(r() * Math.PI).scale(1, 1, 1.15 + r() * 0.9);
 }
 
-function build() {
+function build(rich = false) {
+  const rows = rich ? [...ROWS.map((row, index) => ({ ...row, count: row.count + (index === 0 ? 3 : 2) })),
+    { count: 6, near: 420, far: 550, width: [78, 133], height: [58, 103] } as Row] : ROWS;
   const r = rand(9041);
   const all: THREE.BufferGeometry[] = [];
-  for (const side of [-1, 1]) for (const row of ROWS) for (let i = 0; i < row.count; i++) {
+  for (const side of [-1, 1]) for (const row of rows) for (let i = 0; i < row.count; i++) {
     const width = THREE.MathUtils.lerp(row.width[0], row.width[1], r());
     const height = THREE.MathUtils.lerp(row.height[0], row.height[1], r());
     const g = mesa(r, width, height);
@@ -68,6 +70,7 @@ function build() {
 }
 
 const vertex = /* glsl */ `
+uniform float heat, clock;
 attribute float shade;
 attribute float tone;
 varying float vShade;
@@ -81,6 +84,8 @@ void main() {
   #endif
   vec4 world = modelMatrix * p;
   vec4 eye = viewMatrix * world;
+  if (heat > 0.0) eye.y += heat * smoothstep(105.0, 270.0, -eye.z) *
+    (1.0 - smoothstep(9.0, 32.0, world.y)) * sin(world.x * 0.13 + clock * 3.5);
   vShade = shade; vTone = tone; vHeight = world.y; vFar = length(eye.xyz);
   gl_Position = projectionMatrix * eye;
 }`;
@@ -118,7 +123,7 @@ export class Ranges {
     const material = new THREE.ShaderMaterial({
       vertexShader: vertex, fragmentShader: fragment, fog: false, transparent: true,
       uniforms: {
-        opacity: { value: 1 }, uStrata: { value: EDITION.id === "es" ? 1 : 0 },
+        heat: { value: 0 }, clock: { value: 0 }, opacity: { value: 1 }, uStrata: { value: EDITION.id === "es" ? 1 : 0 },
         lit: { value: new THREE.Color(rock[0]) }, shadow: { value: new THREE.Color(rock[1]) },
         haze: { value: new THREE.Color() }, tint: { value: new THREE.Color() },
       },
@@ -126,6 +131,16 @@ export class Ranges {
     this.mesh = new THREE.InstancedMesh(build(), material, 2);
     this.mesh.frustumCulled = false;
     this.update(0);
+  }
+
+  enrich() {
+    this.mesh.geometry.dispose();
+    this.mesh.geometry = build(true);
+  }
+
+  shimmer(time: number, strength: number) {
+    this.mesh.material.uniforms.clock.value = time;
+    this.mesh.material.uniforms.heat.value = strength;
   }
 
   /** The haze they fade into and the colour of the evening light (white at noon). */

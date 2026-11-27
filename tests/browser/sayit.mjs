@@ -261,9 +261,11 @@ async function testGame(context, game, size, touch, supported) {
         && await page.locator(".road-question").isVisible();
     }, "first word gate");
     const prompt = await read();
+    const labels = game === "road" ? "button.road-gate-card" : ":is(button.road-gate, button.road-gate-card)";
+    await wait(() => page.locator(`${labels}:not(:disabled):visible`).count().then((count) => count === 3), "shows three choices");
     await checkBonus({
       hit: prompt.word, miss: prompt.gap ? prompt.gates.find((_, i) => i !== prompt.right) : unrelatedSpeech,
-      untouched: (s) => [s.totalGates, s.rightGates, s.streak], keepMoving: true, controls: ".road-gate, .road-replay",
+      untouched: (s) => [s.totalGates, s.rightGates, s.streak], keepMoving: true, controls: ".road-gate, .road-gate-card, .road-replay",
       cueText: ".road-dash, .road-question strong, .road-gap, .road-hint, .road-controls",
     });
     await page.evaluate((id) => {

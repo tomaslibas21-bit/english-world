@@ -1,5 +1,7 @@
 import { cardKey, type Card } from "../../state/cards";
-import { shufflePrompt, type Prompt, type PromptPool } from "./words";
+import { phrasePrompt } from "./phrasePool";
+import { everyday, normalized, selectionRules, wordChoice } from "./selection";
+import type { Phrase, Prompt, PromptPool } from "./words";
 
 export type RecentMiss = { id: string; rights: number };
 export type GateAnswer = { prompt: Prompt; correct: boolean };
@@ -22,57 +24,99 @@ export function updateRecentMisses(recent: readonly RecentMiss[], history: reado
   return retained.slice(-30);
 }
 
-/** Estimated gates left, including the gate being picked. The timer and pace can change after this pick. */
-export function gatesLeft(distanceToGate: number, travelLeft: number, spacing: number) {
-  return Math.max(1, 1 + Math.floor((travelLeft - distanceToGate) / spacing));
-}
-
 /** Choose solely from the supplied pool and completed gates. Review slots accrue once per three gates. */
 export function pickPrompt(pool: PromptPool, recent: readonly RecentMiss[], due: readonly Card[],
   history: readonly GateAnswer[], remaining: number, rng: () => number): Prompt | undefined {
   const index = history.length;
+  const previous = history.at(-1)?.prompt;
+  const lastAnswer = previous?.options[previous.right];
+  const rules = selectionRules(history.map(({ prompt }) => prompt));
+  const recentBoards = new Set(history.slice(-2).flatMap(({ prompt }) => prompt.options.map(normalized)));
   const seen = new Map<string, { answer: GateAnswer; index: number }>();
-  const used = new Set<string>();
   for (const [at, answer] of history.entries()) {
     const id = promptId(answer.prompt);
-    used.add(id);
     if (answer.prompt.practice !== "repeat") seen.set(id, { answer, index: at });
   }
-  const first = [...seen.values()].find(({ answer, index: at }) => !answer.correct && index - at >= 2
-    && index - at <= 4 && (!answer.prompt.practice || answer.prompt.practice === "review"));
-  const last = remaining <= 4 && [...seen.values()].find(({ answer, index: at }) =>
-    !answer.correct && index - at >= 2 && answer.prompt.practice === "firstRetry");
-  if (first && (index - first.index >= 4 || !last)) {
-    return shufflePrompt({ ...first.answer.prompt, practice: "firstRetry" }, rng);
-  }
-  if (last) return shufflePrompt({ ...last.answer.prompt, practice: "lastRetry" }, rng);
+  const pending = [...seen.values()].filter(({ answer }) => !answer.correct);
+  const protection = new Set(pending.filter(({ answer, index: at }) => index - at <= 4 || answer.prompt.practice === "firstRetry")
+    .flatMap(({ answer }) => answer.prompt.phrase ? [normalized(answer.prompt.phrase.f)] : []));
+  const first = pending.filter(({ answer, index: at }) => index - at >= 2 && index - at <= 4
+    && (!answer.prompt.practice || answer.prompt.practice === "review"));
+  const last = remaining <= 4 ? pending.filter(({ answer, index: at }) => index - at >= 2 && answer.prompt.practice === "firstRetry") : [];
 
-  const ordinary = index >= 7 && pool.gaps.length ? pool.gaps : pool.listen;
-  const fresh = (p: Prompt) => !used.has(promptId(p));
+  const render = (prompt: Prompt, practice: Prompt["practice"] = undefined, relax = 0) => {
+    const retry = practice === "firstRetry" || practice === "lastRetry";
+    if (prompt.phrase && pool.phrases) {
+      if (!rules.phrase(prompt.phrase, retry)) return;
+      if (retry && rules.preferEveryday && !everyday(prompt.phrase)) return;
+      const found = phrasePrompt(prompt.phrase, pool.phrases, rng, recentBoards, protection);
+      return found && { ...found, practice };
+    }
+    if (!rules.word(prompt, retry, relax)) return;
+    const found = wordChoice(prompt, lastAnswer, rng);
+    return found && { ...found, practice };
+  };
+  const retries = [
+    ...first.filter((entry) => index - entry.index >= 4).map(({ answer }) => [answer.prompt, "firstRetry"] as const),
+    ...last.map(({ answer }) => [answer.prompt, "lastRetry"] as const),
+    ...first.filter((entry) => index - entry.index < 4).map(({ answer }) => [answer.prompt, "firstRetry"] as const),
+  ];
+  for (const [prompt, practice] of retries) {
+    const replay = render(prompt, practice);
+    if (replay) return replay;
+  }
+
   const missedIds = new Set(recent.map(({ id }) => id));
   const dueKeys = new Set(due.map(({ en }) => cardKey(en)));
-  const missed = (p: Prompt) => missedIds.has(promptId(p));
-  const dueCard = (p: Prompt) => dueKeys.has(cardKey(p.word.en));
-  const candidates = ordinary === pool.listen ? ordinary : [...ordinary, ...pool.listen];
-  const choose = (items: readonly Prompt[]) => items.length ? items[Math.floor(rng() * items.length)] : undefined;
   const reviews = history.filter(({ prompt }) => prompt.practice === "review").length;
-  if (reviews < Math.floor((index + 1) / 3) && history.at(-1)?.prompt.practice !== "review") {
-    const preferences = reviews % 2 === 0 ? [missed, dueCard] : [dueCard, missed];
-    for (const prefer of preferences) {
-      const match = choose(candidates.filter((p) => fresh(p) && prefer(p)));
-      if (match) return shufflePrompt({ ...match, practice: "review" }, rng);
+  const reviewDue = reviews < Math.floor((index + 1) / 3) && previous?.practice !== "review";
+  const reviewOrder = reviews % 2 === 0 ? [missedIds, dueKeys] : [dueKeys, missedIds];
+  const draw = <T,>(items: readonly T[], accept: (item: T) => Prompt | undefined) => {
+    if (!items.length) return;
+    const start = Math.floor(rng() * items.length);
+    for (let i = 0; i < items.length; i++) {
+      const chosen = accept(items[(start + i) % items.length]);
+      if (chosen) return chosen;
+    }
+  };
+  if (pool.phrases) {
+    const phrases = pool.phrases.filter((phrase) => rules.phrase(phrase) && !recentBoards.has(normalized(phrase.f))
+      && !protection.has(normalized(phrase.f)));
+    const practiceKey = (phrase: Phrase, keys: ReadonlySet<string>) => keys.has(phrase.id) || keys.has(cardKey(phrase.f));
+    const take = (phrase: Phrase, practice?: Prompt["practice"]) => {
+      const prompt = phrasePrompt(phrase, pool.phrases!, rng, recentBoards, protection);
+      return prompt && { ...prompt, practice };
+    };
+    const regular = phrases.filter((p) => reviewOrder.every((keys) => !practiceKey(p, keys)));
+    const preferred = rules.preferEveryday ? regular.filter(everyday) : regular;
+    if (reviewDue) for (const keys of reviewOrder) {
+      const match = draw(phrases.filter((p) => practiceKey(p, keys) && (!rules.preferEveryday || everyday(p))), (p) => take(p, "review"));
+      if (match) return match;
+    }
+    return draw(preferred, take) ?? draw(regular, take) ?? draw(phrases, take);
+  }
+
+  const primary = pool.listen;
+  const gaps = index >= 7 ? pool.gaps : [];
+  const reserve = pool.reserve ?? [];
+  const candidates = [...gaps, ...primary, ...reserve];
+  const isReview = (p: Prompt, keys: ReadonlySet<string>) => keys.has(promptId(p));
+  if (reviewDue) for (const keys of reviewOrder) {
+    const match = draw(candidates.filter((p) => !seen.has(promptId(p)) && isReview(p, keys)), (p) => render(p, "review"));
+    if (match) return match;
+  }
+
+  const ordinary = (p: Prompt) => !seen.has(promptId(p)) && reviewOrder.every((keys) => !isReview(p, keys));
+  for (let relax = 0; relax <= 4; relax++) {
+    const fresh = (p: Prompt) => relax >= 4 ? !reviewOrder.some((keys) => isReview(p, keys)) : ordinary(p);
+    const choose = (items: readonly Prompt[]) => draw(items, (p) =>
+      fresh(p) ? render(p, seen.has(promptId(p)) ? "repeat" : undefined, relax) : undefined);
+    const saved = primary.filter(({ word }) => "saved" in word && word.saved);
+    const next = choose(gaps) ?? choose(saved) ?? choose(primary) ?? choose(reserve);
+    if (next) return next;
+    if (relax === 3) {
+      const match = draw(candidates.filter((p) => !seen.has(promptId(p))), (p) => render(p, undefined, relax));
+      if (match) return match;
     }
   }
-  const newItem = (p: Prompt) => fresh(p) && !missed(p) && !dueCard(p);
-  const next = choose(ordinary.filter(newItem))
-    ?? (ordinary !== pool.listen ? choose(pool.listen.filter(newItem)) : undefined);
-  if (next) return shufflePrompt(next, rng);
-
-  // Small word pools can run out. Keep the current exercise style and avoid immediate repeats.
-  const lastPrompt = history.at(-1)?.prompt;
-  const available = candidates.filter((p) => !lastPrompt || promptId(p) !== promptId(lastPrompt));
-  const repeat = choose(available.filter((p) => !missed(p) && !dueCard(p)))
-    ?? choose(available.filter(fresh)) ?? choose(available) ?? choose(candidates);
-  return repeat && shufflePrompt({ ...repeat, practice: used.has(promptId(repeat)) ? "repeat" : undefined }, rng);
 }
-

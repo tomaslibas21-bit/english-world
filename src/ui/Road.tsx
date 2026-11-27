@@ -4,7 +4,8 @@ import { ROAD_EDITION, ROAD_UI as nativeWords } from "../content/road";
 import { speechSupported } from "../convo/speech";
 import { game } from "../game/gameRef";
 import { phraseEntries } from "../game/kit/phrases";
-import { useRoad } from "../game/road/store";
+import { DRIVE_SECONDS } from "../game/road/pacer";
+import { roadPointsAnchor, useRoad } from "../game/road/store";
 import { Icon } from "./icons";
 import { HL, L, TL } from "./i18n";
 import { GlossLine } from "./kit/GlossLine";
@@ -20,6 +21,8 @@ function useRoadWords() {
 
 const act = (name: string, value?: string | boolean) => game?.modeAction("road", name, value);
 const done = () => game?.modeExit();
+const steer = (lane: number) => act("steer", String(lane));
+const pointsAnchor = (node: HTMLElement | null) => { roadPointsAnchor.node = node ?? undefined; };
 const liftSource = { situationId: ROAD_EDITION.driver.situation };
 
 function LiftLine() {
@@ -58,7 +61,10 @@ function DriveOverlay({ touch }: { touch: boolean }) {
   const prompt = useRoad((s) => s.prompt);
   const sayIt = useRoad((s) => s.sayIt);
   const gateId = useRoad((s) => s.gateId);
-  const stampedLane = useRoad((s) => s.stampedLane);
+  const choosing = useRoad((s) => s.choosing);
+  const roadAnswer = useRoad((s) => s.answer);
+  const points = useRoad((s) => s.pointsPop);
+  const checkpoints = useRoad((s) => s.checkpointsPassed);
   const feedback = useRoad((s) => s.feedback);
   const remaining = useRoad((s) => s.remaining);
   const streak = useRoad((s) => s.streak);
@@ -67,9 +73,17 @@ function DriveOverlay({ touch }: { touch: boolean }) {
   return <>
     <WordGateHeader game="road" words={words} {...{ prompt, sayIt, feedback, remaining, streak }} showHint={remaining >= 147}
       home={done} replay={() => act("replay")}
+      progressLine={<span className="road-progress" aria-hidden="true">
+        <i style={{ width: `${100 * (1 - remaining / DRIVE_SECONDS)}%` }} />
+        {[1, 2].map((check) => <b key={check} className="road-progress-tick" data-reached={check <= checkpoints || undefined}
+          data-just-reached={check === checkpoints || undefined} />)}
+      </span>}
       extraMeter={ghost && <span className="road-ghost">{L(words.ghost)}</span>}
       extraButton={!touch && <button className="road-icon" aria-label={L(words.horn)} title={L(words.horn)} onClick={() => act("horn")}><Icon name="horn" size={21} /></button>} />
-    {prompt && gateId !== undefined && <GateLabels key={gateId} mode="road" prompt={prompt} gateId={gateId} stampedLane={stampedLane} />}
+    {prompt && gateId !== undefined && <GateLabels key={gateId} mode="road" prompt={prompt} gateId={gateId} steer={steer} choosing={choosing} roadAnswer={roadAnswer} />}
+    {points && <div className="road-points-anchor" ref={pointsAnchor} aria-hidden="true">
+      <b key={points.gateId} className="road-points-pop">+{points.amount}</b>
+    </div>}
     {way === "phrases" && <GateKaraoke mode="road" wrong={words.wrong} />}
     {!touch && <div className="road-controls">{L(words.controls)}</div>}
   </>;

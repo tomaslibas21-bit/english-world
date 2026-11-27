@@ -2,12 +2,17 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { WORD_GATE_UI } from "../../src/content/road";
 import { audioDir } from "../../src/content/voices";
 import { EDITION } from "../../src/edition";
-import { loadPhrasePool } from "../../src/game/road/phrasePool";
+import { loadPhrasePool, phrasePrompt } from "../../src/game/road/phrasePool";
 import { gateFeedback, gateOptions } from "../../src/game/road/phraseEntries";
 import { gateSayItTarget, keepRunPhrases, practiceResult, RunScore } from "../../src/game/road/run";
-import { makeGap, type Prompt } from "../../src/game/road/words";
+import { makeGap, shufflePrompt, type Prompt } from "../../src/game/road/words";
 import { addCards, cardKey, useCards } from "../../src/state/cards";
 import { L } from "../../src/ui/i18n";
+
+async function recordedGates() {
+  const { phrases = [] } = await loadPhrasePool();
+  return { phrases, listen: phrases.flatMap((phrase) => phrasePrompt(phrase, phrases, () => 0.42) ?? []) };
+}
 
 const lt = EDITION.helper === "lt";
 const originalCards = useCards.getState();
@@ -18,8 +23,9 @@ afterEach(() => {
 
 describe("Puerto Colibrí phrase mode", () => {
   it("loads the current learner's prompts and gives each Spanish phrase three distinct options", async () => {
-    const { listen } = await loadPhrasePool(() => 0.42);
-    const phrases = new Map(listen.map(({ phrase }) => [phrase!.f, phrase!]));
+    const { listen, phrases: deck } = await recordedGates();
+    const phrases = new Map(deck.map((phrase) => [phrase.f, phrase]));
+    expect(listen).toHaveLength(deck.length);
     const bus = phrases.get("¿Hay autobús?");
     expect(EDITION.id).toBe("es");
     expect(audioDir()).toBe("audio-es/");
@@ -30,21 +36,22 @@ describe("Puerto Colibrí phrase mode", () => {
       const { phrase, options, right } = prompt;
       expect(options[right]).toBe(phrase!.f);
       expect(new Set(options.map((text) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""))).size).toBe(3);
-      expect(options.every((text) => Math.abs(phrase!.words.length - phrases.get(text)!.words.length) <= 2)).toBe(true);
-      expect(options.filter((_, lane) => lane !== right).every((text) => phrases.get(text)!.topic !== phrase!.topic)).toBe(true);
+      expect(options.every((text) => Math.abs(phrase!.words.length - phrases.get(text)!.words.length) <= 1)).toBe(true);
       expect(gateOptions(prompt, "Road").map(({ sentence }) => [sentence.en, sentence.nat]))
         .toEqual(options.map((target) => [target, phrases.get(target)!.p]));
     }
   });
 
   it("freezes the displayed choices in first-seen order and leaves a missed gate unawarded", async () => {
-    const { listen } = await loadPhrasePool(() => 0.42);
+    const { listen } = await recordedGates();
     const first = listen[0], second = listen[1];
     const score = new RunScore(150, "Road");
     score.show(first);
+    score.show(shufflePrompt(first, () => 0.2));
     score.answer(first, (first.right + 1) % 3);
     const review = score.review.finish();
-    expect(review.map(({ sentence }) => sentence.en)).toEqual(first.options);
+    expect(review.map(({ sentence }) => [sentence.en, sentence.nat]))
+      .toEqual(first.options.map((text) => [text, first.phrase && first.optionPhrases?.get(text)?.p]));
     expect(review.every(({ sourceLabel }) => sourceLabel === "Road")).toBe(true);
     expect(keepRunPhrases(score)).toBe(0);
     score.show(second);
@@ -55,7 +62,7 @@ describe("Puerto Colibrí phrase mode", () => {
   });
 
   it("accepts the Spanish phrase aloud and keeps the learner's meaning without updating an existing card", async () => {
-    const { listen } = await loadPhrasePool(() => 0.42);
+    const { listen } = await recordedGates();
     const prompt = listen.find(({ phrase }) => phrase?.f === "¿Hay autobús?")!;
     expect(gateSayItTarget(prompt).evaluate("hay autobus")).toBe("complete");
     expect(gateSayItTarget(prompt).evaluate("hay")).toBe("prefix");

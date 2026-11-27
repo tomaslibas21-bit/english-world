@@ -631,14 +631,14 @@ try {
       const state = await frame(previous);
       previous = state;
       assert.equal(state.totalGates, 0);
-      if (state.gateDistance > 32) continue;
+      if (state.gateDistance === undefined || state.gateDistance > 32) continue;
       if (state.gateDistance < 16) break;
       count++;
       assert.equal(state.lane, lane);
-      assert.ok(state.speed >= 15.99, "the outside lane is tested at full throttle");
+      assert.ok(state.gateIn + 0.06 >= state.cueEndsIn, "throttle obeys the cue governor");
       assertBoatFrame(state, `outside lane ${lane}`);
       const labels = await inspect(gates, boards => {
-        return boards.map(board => {
+        return boards.sort((a, b) => Number(a.dataset.lane) - Number(b.dataset.lane)).map(board => {
           const { left, right, width } = board.getBoundingClientRect();
           const probe = key => board.querySelector(`[data-face-probe="${key}"]`).getBoundingClientRect();
           const a = probe("center"), b = probe("em");
@@ -667,14 +667,15 @@ try {
   await sailOut("first timed run", { screenshots: true });
   mark("first gates and 20 Hz registration");
   assert.equal(await count(page.getByRole("heading", { name: ui("Atvira jūra", "Open sea") })), 1);
-  assert.equal(await attr(page.locator(".sea-overlay .road-gates"), "lang"), helper);
-  const gates = page.locator(".sea-overlay button.road-gate");
+
+  const gates = page.locator(".sea-overlay :is(button.road-gate-card, button.road-gate):not(:disabled):visible");
   const steerLane = lane => evaluate(n => window.__ew.seaSteer(n), lane, `steer to lane ${lane}`);
   const steerRight = () => evaluate(() => window.__ew.seaSteer(window.__ew.sea().right), undefined, "steer to the correct board");
   const steerWrong = () => evaluate(() => window.__ew.seaSteer(window.__ew.sea().right === 0 ? 2 : 0), undefined, "steer to a wrong board");
   const jumpTimer = seconds => evaluate(n => window.__ew.seaTimer(n), seconds, `set sea timer to ${seconds}s`);
   const openWaterBumps = await evaluate(() => window.__seaBumps);
-  await waitFor(state => state.gateDistance <= 70, "approaches the first buoy row", 25, 1);
+  await waitFor(state => state.gates?.length === 3, "opens the first timed buoy row", 80, 1);
+  assert.equal(await attr(page.locator(".sea-overlay .road-gates"), "lang"), helper);
   registration = new BoardRegistration("sea", 50, 25);
   for (const lane of [0, 2]) {
     await steerLane(lane);
@@ -688,11 +689,11 @@ try {
   await evaluate(async () => { await document.fonts.ready; }, undefined, "wait for gate fonts");
   const layoutChecks = [];
   await waitFor(async state => {
-    if (!(state.gateDistance >= 19 && state.gateDistance <= 32)) return false;
+    if (state.totalGates !== 0 || !state.gates?.length) return false;
     const rows = await inspect(gates, (boards, phone) => {
       const headerBottom = (document.querySelector(".sea-overlay header")?.getBoundingClientRect().bottom ?? 0);
       const stickTop = document.querySelector(".sea-mode .joy")?.getBoundingClientRect().top;
-      return boards.map((board, i) => {
+      return boards.sort((a, b) => Number(a.dataset.lane) - Number(b.dataset.lane)).map((board, i) => {
         const box = board.getBoundingClientRect();
         const probe = (key) => board.querySelector(`[data-face-probe="${key}"]`).getBoundingClientRect();
         const center = probe("center"), em = probe("em");
@@ -706,7 +707,7 @@ try {
           aboveControls: stickTop === undefined || box.bottom < stickTop,
           separated: i === 0 || box.left >= boards[i - 1].getBoundingClientRect().right,
           readableWidth: box.width >= (phone ? 86 : 100),
-          readableFont: font >= (phone ? 15 : 18),
+          readableFont: font >= (phone ? 16 : 20),
         };
       });
     }, phone);
@@ -721,7 +722,7 @@ Gate layout at 19–32 m: ${JSON.stringify(layoutChecks)}`);
   assert.equal(await count(page.locator(".sea-mode .drive-horn, .sea-mode .road-ghost")), 0);
   await shot("gates");
   const firstChoice = await read();
-  assert.deepEqual(await inspect(gates, nodes => nodes.map(node => node.getAttribute("aria-label"))), firstChoice.gates);
+  assert.deepEqual(await inspect(gates, nodes => nodes.sort((a, b) => Number(a.dataset.lane) - Number(b.dataset.lane)).map(node => node.getAttribute("aria-label"))), firstChoice.gates);
   await press(gates.nth(firstChoice.right));
   await waitFor(state => state.rightGates === 1, "taps and sails through the correct gate");
 
@@ -775,13 +776,20 @@ Gate layout at 19–32 m: ${JSON.stringify(layoutChecks)}`);
     await steerRight();
     await waitFor(state => state.totalGates === n + 1, "passes another listening gate");
   }
-  await waitFor(async state => state.gates?.length === 3 && await count(gates) === 3, "three Spanish gap options appear");
+  for (let n = 7; n < 12; n++) {
+    await waitFor(state => state.totalGates === n && state.gates?.length === 3, "the next word gate appears");
+    if ((await read()).gap) break;
+    await steerRight();
+    await waitFor(state => state.totalGates === n + 1, "passes a listening gate before the first gap");
+  }
+  await waitFor(async state => state.gap && await count(gates) === 3, "three Spanish gap options appear");
   assert.equal(await count(page.getByText(ui("Kurio žodžio trūksta?", "Which word is missing?"), { exact: true })), 1);
   assert.match(await text(page.locator(".sea-overlay .road-gap")), /____/);
   assert.equal(await attr(page.locator(".sea-overlay .road-gates"), "lang"), "es");
-  assert.deepEqual(await inspect(gates, nodes => nodes.map(node => node.getAttribute("aria-label"))), (await read()).gates);
+  assert.deepEqual(await inspect(gates, nodes => nodes.sort((a, b) => Number(a.dataset.lane) - Number(b.dataset.lane)).map(node => node.getAttribute("aria-label"))), (await read()).gates);
 
   mark("score the first timed run");
+  const beforeFinish = await read();
   await jumpTimer(119.8);
   const result = page.getByRole("dialog", { name: ui("Plaukimas baigtas", "Boat ride over") });
   const guide = result.getByRole("button", { name: ui("Nuvesk mane", "Take me there") });
@@ -790,10 +798,10 @@ Gate layout at 19–32 m: ${JSON.stringify(layoutChecks)}`);
   const scored = await read();
   assert.ok(scored.drawCalls <= 25);
   assert.equal(scored.elapsed, 120);
-  assert.equal(scored.result.right, 6);
-  assert.equal(scored.result.total, 7);
+  assert.ok(scored.result.right === beforeFinish.rightGates || scored.result.right === beforeFinish.rightGates + 1);
+  assert.ok(scored.result.total === beforeFinish.totalGates || scored.result.total === beforeFinish.totalGates + 1);
   assertBoatFrame(scored, "timed score card");
-  assert.equal(scored.result.missed.length, 1);
+  assert.ok(scored.result.missed.length >= 1 && scored.result.missed.length <= 2);
   assert.equal(await count(guide), 1);
   assert.equal(await evaluate(() => JSON.parse(localStorage.getItem("english-world-sea-v1:puerto-colibri"))?.points), scored.result.points);
   await shot("result");

@@ -47,6 +47,7 @@ interface PlaybackRequest {
 export type FilePlayback = {
   readonly status: "loading" | "playing" | "ended" | "unavailable";
   readonly currentTime: number;
+  readonly duration?: number;
   stop(): void;
 };
 
@@ -129,11 +130,12 @@ export class AudioSystem {
     return this.volume <= 0 || clip?.el?.muted || clip?.el?.volume === 0 || request.visualVolume === 0 ? "muted" : "playing";
   }
   /** Real playback seconds for this request, retaining the backend's offset on retry. */
-  visualElapsed(owner: VoiceVisualOwner): number {
-    const start = this.request?.visualStartedAt;
-    if (this.visualOwner !== owner || start === undefined) return 0;
+  visualElapsed(owner?: VoiceVisualOwner): number {
+    const request = this.request;
+    if (!request || (owner !== undefined && (request.visual !== owner || request.visualStartedAt === undefined))) return 0;
+    const start = request.visualStartedAt;
     const clip = this.clip;
-    return clip?.position?.() ?? (clip?.el ? clip.el.currentTime / clip.el.playbackRate : (performance.now() - start) / 1000);
+    return clip?.position?.() ?? (clip?.el ? clip.el.currentTime / clip.el.playbackRate : start === undefined ? 0 : (performance.now() - start) / 1000);
   }
   /** Samples one native playhead for the mouth, using the existing decoded envelope. */
   readVisualEnvelope(owner: VoiceVisualOwner, sample: VisualVoiceSample): VisualPlaybackState {
@@ -372,7 +374,7 @@ export class AudioSystem {
     this.stopDiagnostic("normal-playback");
     this.stop();
     const a = this.media();
-    let finished = false, ended = false, endTime = 0;
+    let finished = false, ended = false, endTime = 0, duration: number | undefined;
     const status = () => finished ? (ended ? "ended" : "unavailable")
       : this.state === "playing" ? "playing" : "loading";
     const request: PlaybackRequest = {
@@ -383,6 +385,7 @@ export class AudioSystem {
         request.done = finished = true;
         ended = completed;
         endTime = a.currentTime;
+        duration = Number.isFinite(a.duration) && a.duration > 0 ? a.duration : undefined;
         request.cleanup();
         if (this.request === request) { this.request = null; this.setState("idle"); }
       },
@@ -393,6 +396,7 @@ export class AudioSystem {
     return {
       get status() { return status(); },
       get currentTime() { return finished ? endTime : a.currentTime; },
+      get duration() { return finished ? duration : Number.isFinite(a.duration) && a.duration > 0 ? a.duration : undefined; },
       stop: () => request.finish(false),
     };
   }
@@ -1649,7 +1653,7 @@ export class AudioSystem {
   }
 
   /** A short burst of noise through a band, for steps and landings. */
-  private burst(ctx: AudioContext, at: number, f: number, q: number, attack: number, len: number, vol: number, rate: number) {
+  private burst(ctx: AudioContext, at: number, f: number, q: number, attack: number, len: number, vol: number, rate: number, output?: AudioNode) {
     const src = ctx.createBufferSource();
     src.buffer = this.noiseBurst(ctx);
     src.playbackRate.value = rate;
@@ -1659,11 +1663,11 @@ export class AudioSystem {
     g.gain.setValueAtTime(0, at);
     g.gain.linearRampToValueAtTime(vol, at + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, at + len);
-    src.connect(band); band.connect(g); g.connect(this.out(ctx));
+    src.connect(band); band.connect(g); g.connect(output ?? this.out(ctx));
     src.start(at); src.stop(at + len + 0.03);
   }
   /** A short low note that drops: a foot on boards. */
-  private thump(ctx: AudioContext, at: number, f: number, len: number, vol: number) {
+  private thump(ctx: AudioContext, at: number, f: number, len: number, vol: number, output?: AudioNode) {
     const o = ctx.createOscillator(); o.type = "sine";
     o.frequency.setValueAtTime(f, at);
     o.frequency.exponentialRampToValueAtTime(f * 0.65, at + len);
@@ -1671,7 +1675,7 @@ export class AudioSystem {
     g.gain.setValueAtTime(0, at);
     g.gain.linearRampToValueAtTime(vol, at + 0.004);
     g.gain.exponentialRampToValueAtTime(0.0001, at + len);
-    o.connect(g); g.connect(this.out(ctx));
+    o.connect(g); g.connect(output ?? this.out(ctx));
     o.start(at); o.stop(at + len + 0.03);
   }
 
@@ -1765,7 +1769,7 @@ export class AudioSystem {
   private carPitch = 0;
   get carPitchTarget() { return this.ctx?.state === "running" && this.volume > 0 ? this.carPitch : 0; }
   /** `kind`: what is driven now (null: nothing, the motor stops); `revs` 0–1: how fast it goes. */
-  motor(kind: "car" | "boat" | null, revs = 0) {
+  motor(kind: "car" | "boat" | null, revs = 0, roadPitch?: number) {
     this.carPitch = 0;
     let m = this.motorSet;
     if (m && (m.kind !== kind || m.ctx !== this.ctx || m.ctx.state === "closed" || kind === "car" && this.volume <= 0)) {
@@ -1794,13 +1798,68 @@ export class AudioSystem {
       this.motorSet = m = { kind, ctx, o1, o2, lfo, lp, gain };
     }
     const at = ctx.currentTime, k = Math.max(0, Math.min(1, revs)), car = kind === "car";
-    const f = car ? 52 + 62 * k : 34 + 26 * k;
+    const f = car ? roadPitch ?? 52 + 62 * k : 34 + 26 * k;
     m.o1.frequency.setTargetAtTime(f, at, 0.08);
     if (car) this.carPitch = f;
     m.o2.frequency.setTargetAtTime(f * 2.01, at, 0.08);
     m.lfo.frequency.setTargetAtTime(car ? f / 2 : 7 + 13 * k, at, 0.1);
     m.lp.frequency.setTargetAtTime(car ? 260 + 620 * k : 220 + 420 * k, at, 0.1);
     m.gain.gain.setTargetAtTime(this.volume * (car ? 0.016 + 0.02 * k : 0.02 + 0.022 * k) * (0.55 + 0.45 * this.underMusic), at, 0.1);
+  }
+
+  roadEngine(speed: number, boostAge: number, boost: number, streak: number, windPace: number) {
+    const revs = Math.max(0, Math.min(1, speed / 39));
+    const pitch = speed < 24 ? 64 + Math.max(0, speed - 15) * 4.6
+      : speed < 28 ? 85.5 + (speed - 24) * 5.65 : 88.5 + (speed - 28) * 6.6;
+    const tier = streak >= 8 ? 3 : streak >= 5 ? 2 : streak >= 3 ? 1 : 0;
+    const load = 1 + 0.25 * Math.max(0, 1 - Math.max(0, boostAge - 0.15) / 0.18);
+    this.motor("car", revs, pitch * load * (1 + tier * 0.035));
+    this.rush("road", 0.16 + 0.42 * revs * revs, revs);
+    this.rush("wind", Math.min(1, 0.43 * windPace + 0.43 * boost), revs);
+  }
+
+  roadAccent(kind: "right" | "wrong" | "cone" | "arch" | "checkpoint" | "finish", lane = 1, streak = 1) {
+    if (this.volume <= 0 || this.soundsLevel <= 0 || this.privateCaptures) return;
+    const ctx = this.ac();
+    if (!ctx) return;
+    const now = ctx.currentTime, v = this.volume, output = this.fx(ctx);
+    if (kind === "wrong" || kind === "cone") {
+      const cone = kind === "cone";
+      this.thump(ctx, now, cone ? 169 : 110, cone ? 0.13 : 0.11, v * 0.10, output);
+      this.burst(ctx, now, cone ? 690 : 350, 2.2, 0.004, 0.10, v * 0.037, 1, output);
+      return;
+    }
+    if (kind === "arch") {
+      const air = ctx.createBufferSource(), band = ctx.createBiquadFilter(), gain = ctx.createGain(), pan = ctx.createStereoPanner();
+      air.buffer = this.hiss(ctx); band.type = "bandpass"; band.Q.value = 0.9;
+      band.frequency.setValueAtTime(420, now);
+      band.frequency.exponentialRampToValueAtTime(1780, now + 0.075);
+      band.frequency.exponentialRampToValueAtTime(590, now + 0.25);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(v * 0.075, now + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+      pan.pan.value = (lane - 1) * 0.55;
+      air.connect(band); band.connect(gain); gain.connect(pan); pan.connect(output);
+      air.onended = () => { air.disconnect(); band.disconnect(); gain.disconnect(); pan.disconnect(); };
+      air.start(now, 0.1); air.stop(now + 0.28);
+      return;
+    }
+    const scale = [0, 2, 4, 5, 7, 9, 11, 12];
+    const next = Math.max(0, Math.min(7, streak - 1));
+    const notes = kind === "right" ? [scale[next], scale[next] + 7] : kind === "checkpoint" ? [0, 4, 7] : [0, 4, 7, 12, 16];
+    const beat = kind === "right" ? 0.085 : kind === "checkpoint" ? 0.115 : 0.14;
+    for (let i = 0; i < notes.length; i++) {
+      const tone = ctx.createOscillator(), gain = ctx.createGain(), at = now + i * beat;
+      const length = i === notes.length - 1 ? 0.27 : 0.17;
+      tone.type = kind === "right" ? "sine" : "triangle";
+      tone.frequency.value = (kind === "right" ? 523.25 : 392) * 2 ** (notes[i] / 12);
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(v * 0.083, at + 0.009);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+      tone.connect(gain); gain.connect(output);
+      tone.onended = () => { tone.disconnect(); gain.disconnect(); };
+      tone.start(at); tone.stop(at + length + 0.01);
+    }
   }
 
   /** A soft bump: a car's tire against a kerb, a boat's side against the pier (`strength` 0–1). */
@@ -1850,7 +1909,7 @@ export class AudioSystem {
   /** A held sound made of noise, for as long as it is given a level: a sliding car's tires ("squeal": a high, narrow
    *  screech), the air at speed ("wind": low and wide). `level` 0–1 (0: it fades out and stops), `tone` 0–1: higher. */
   private held = new Map<string, { ctx: AudioContext; src: AudioBufferSourceNode; f: BiquadFilterNode; gain: GainNode }>();
-  rush(name: "squeal" | "wind", level: number, tone = 0.5) {
+  rush(name: "squeal" | "wind" | "road", level: number, tone = 0.5) {
     if (name === "wind") { this.windTarget = level; this.windGain = 0; }
     let h = this.held.get(name);
     const ctx = this.ctx;
@@ -1864,22 +1923,22 @@ export class AudioSystem {
       } catch { /* the context is gone */ }
     }
     if (level <= 0.01 || this.volume <= 0 || !ctx || ctx.state !== "running") return;
-    const squeal = name === "squeal";
+    const squeal = name === "squeal", road = name === "road";
     if (!h) {
       const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), gain = ctx.createGain();
       src.buffer = this.hiss(ctx); src.loop = true;
-      f.type = squeal ? "bandpass" : "lowpass"; f.Q.value = squeal ? 7 : 0.5;
+      f.type = (squeal || road) ? "bandpass" : "lowpass"; f.Q.value = squeal ? 7 : road ? 0.76 : 0.5;
       gain.gain.value = 0;
       src.connect(f); f.connect(gain); gain.connect(this.out(ctx));
       src.start(0, Math.random());
       this.held.set(name, (h = { ctx, src, f, gain }));
     }
     const at = ctx.currentTime, k = Math.max(0, Math.min(1, level)), tn = Math.max(0, Math.min(1, tone));
-    h.f.frequency.setTargetAtTime(squeal ? 1250 + 900 * tn : 260 + 900 * tn, at, 0.07);
+    h.f.frequency.setTargetAtTime(squeal ? 1250 + 900 * tn : road ? 110 + 295 * tn : 260 + 900 * tn, at, 0.07);
     h.src.playbackRate.setTargetAtTime(squeal ? 0.9 + 0.3 * tn : 1, at, 0.1);
-    const gain = this.volume * (squeal ? 0.05 : 0.035) * k * (0.55 + 0.45 * this.underMusic);
+    const gain = this.volume * (squeal ? 0.05 : road ? 0.043 : 0.035) * k * (0.55 + 0.45 * this.underMusic);
     h.gain.gain.setTargetAtTime(gain, at, 0.06);
-    if (!squeal) this.windGain = gain;
+    if (name === "wind") this.windGain = gain;
   }
 
   /** A short rush of air: the kick out of a slide. */

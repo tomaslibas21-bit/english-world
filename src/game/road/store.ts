@@ -15,6 +15,7 @@ export type RoadResult = {
 
 export type GateFeedback = {
   correct: boolean; entry: PhraseReviewEntry; saveWord: boolean;
+  correcting?: boolean;
   options?: readonly PhraseReviewEntry[]; gapEntry?: PhraseReviewEntry;
 };
 
@@ -23,15 +24,20 @@ type RoadUi = {
   phase: "briefing" | "loading" | "lift" | "drive" | "result" | "unavailable";
   way: PlayWay;
   line: KitLine | null; choices: KitLine[]; mic: KitMic; micOn: boolean;
-  prompt?: Prompt; gateId?: number; stampedLane?: number; sayIt?: SayItCue; ghost: boolean;
+  prompt?: Prompt; gateId?: number; sayIt?: SayItCue; ghost: boolean;
+  choosing?: boolean; answer?: { lane: number; correct: boolean };
+  pointsPop?: { amount: number; gateId: number };
+  checkpointsPassed: number;
   remaining: number; streak: number;
   feedback?: GateFeedback;
   result?: RoadResult;
 };
 
+export const roadPointsAnchor: { node?: HTMLElement } = {};
+
 const initial: RoadUi = {
   loadingCabinet: false, phase: "loading", way: "words", line: null, choices: [], mic: { status: "off", heard: "" }, micOn: true,
-  ghost: false, remaining: 150, streak: 0,
+  ghost: false, remaining: 150, streak: 0, checkpointsPassed: 0,
 };
 
 export const useRoad = create<RoadUi>(() => initial);

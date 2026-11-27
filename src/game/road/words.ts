@@ -1,6 +1,8 @@
+import { ROUTE } from "../../content/route";
+import { allowedGap, allowedWord, lemma, normalized, overlapsBoard, sameMeaning, sameShape, tokens } from "./selection";
 import { NPCS } from "../../content/npcs";
 import { ROAD_FUNCTION_WORDS as functionWords } from "../../content/road-vocabulary";
-import { loadSituation, SITUATIONS } from "../../content/situations/catalog";
+import { loadSituation } from "../../content/situations/catalog";
 import type { SentSrc, SituationDef } from "../../content/types";
 import { coachVoice, npcVoice } from "../../content/voices";
 import { compose, type Sentence } from "../../convo/compose";
@@ -11,31 +13,31 @@ import { gapLabel, RoadWordForms } from "./wordForms";
 import { entityKinds, hearKind, kindOf, wordKey as key, type WordKind } from "./wordKinds";
 
 export type Clip = { say: string; voice: string; speed: number; male: boolean };
-type Choice = { en: string; lt: string; kind?: WordKind; gapKind?: WordKind; hearLt?: string | null; gapEn?: string;
-  situation?: string; sentence?: Sentence; clip?: Clip };
+export type Choice = { en: string; lt: string; kind?: WordKind; gapKind?: WordKind; hearLt?: string | null; gapEn?: string;
+  situation?: string; sentence?: Sentence; clip?: Clip; family?: string; lemma?: string; proper?: boolean };
 export type Word = Choice & { situation: string; clip: Clip; saved?: boolean; inContext?: boolean };
 export type Gap = { word: Word; sentence: Sentence; full: Sentence; clip: Clip };
-export type Pool = { words: Word[]; gaps: Gap[]; borrowed?: Choice[]; gapChoices?: Choice[] };
+export type Pool = { words: Word[]; gaps: Gap[]; borrowed?: Choice[]; gapChoices?: Choice[]; reserve?: Word[] };
 export type GateWord = Pick<Word, "en" | "lt" | "situation">;
 export type Phrase = {
   id: string; f: string; p: string; topic: string; words: readonly string[];
   t: readonly (readonly [number, number])[]; fClip: string; pClip: string; src: string;
 };
-type GateOptions = { options: readonly string[]; right: number; practice?: "review" | "firstRetry" | "lastRetry" | "repeat";
+type GateOptions = { options: readonly string[]; alternatives?: readonly string[]; right: number; practice?: "review" | "firstRetry" | "lastRetry" | "repeat";
   optionWords?: ReadonlyMap<string, Choice> };
 type WordPrompt = GateOptions & { word: Word; gap?: Gap; phrase?: undefined };
-type PhrasePrompt = GateOptions & { word: GateWord; phrase: Phrase; gap?: undefined };
+type PhrasePrompt = GateOptions & { word: GateWord; phrase: Phrase; optionPhrases?: ReadonlyMap<string, Phrase>; gap?: undefined };
 export type Prompt = WordPrompt | PhrasePrompt;
-export type PromptPool = { listen: readonly Prompt[]; gaps: readonly WordPrompt[] };
+export type PromptPool = { listen: readonly Prompt[]; gaps: readonly WordPrompt[]; phrases?: readonly Phrase[]; reserve?: readonly WordPrompt[] };
 type Voice = Omit<Clip, "say">;
 type HasClip = (voice: string, speed: number, text: string) => boolean;
 
-export const starterIds = [...SITUATIONS]
-  .sort((a, b) => a.chapter - b.chapter || a.order - b.order)
+export const starterIds = [...ROUTE]
+  .sort((a, b) => a.chapter - b.chapter || a.order - b.order || a.id.localeCompare(b.id))
   .slice(0, 3).map(({ id }) => id);
 
 export function wordSources(progress: Progress) {
-  const finished = SITUATIONS.filter(({ id }) => sitProgress(progress, id).completions > 0).map(({ id }) => id);
+  const finished = ROUTE.filter(({ id }) => sitProgress(progress, id).completions > 0).map(({ id }) => id);
   return { finished, ids: finished.length ? finished : starterIds };
 }
 
@@ -58,7 +60,7 @@ export function buildPool(defs: SituationDef[], progress: Progress, cards: reado
   return gapChoices.length ? { words, gaps, gapChoices } : { words, gaps };
 }
 
-function collectWords(defs: SituationDef[], progress: Progress, cards: readonly Card[], hasClip: HasClip, choicesOnly = false) {
+function collectWords(defs: SituationDef[], progress: Progress, cards: readonly Card[], hasClip: HasClip, choicesOnly = false, reserve = false) {
   const words = new Map<string, Word>(), gaps = new Map<string, Gap>(), borrowed = new Map<string, Choice>();
   const gapChoices = new Map<string, Choice>();
   const sources = wordSources(progress), finished = new Set(sources.finished), primary = new Set(sources.ids);
@@ -67,8 +69,13 @@ function collectWords(defs: SituationDef[], progress: Progress, cards: readonly 
   const playerNames = progress.profile ? [progress.profile.name, progress.profile.surname] : [];
   const forms = new RoadWordForms(defs.flatMap((def) => Object.values(def.entities ?? {}).flat()), playerNames);
   const choiceFor = (en: string, lt: string, kinds?: Map<string, WordKind>, inContext = false): Choice => {
+    const head = lemma({ en, lt }).replace(/^(?:from|to|in|on|at|de|del|en|desde|a|al) /, "");
+    const entity = kinds?.get(head);
     const kind = hearKind(en, lt, kindOf(en, false, kinds));
-    return { en, lt, kind, hearLt: forms.hear(en, lt, kind, inContext) };
+    const proper = entity?.proper || forms.isName(head) || forms.isName(en);
+    // An isolated recording alone cannot establish the meaning of a unit parsed out of a longer Spanish line.
+    return { en, lt, kind, proper, family: entity?.topic, lemma: entity?.lemma,
+      hearLt: spanish && inContext ? null : forms.hear(en, lt, kind, inContext) };
   };
   const addBorrowed = (text: string, gloss: string, situation: string, kinds?: Map<string, WordKind>, inContext = false, sentence?: Sentence) => {
     const en = bare(text), lt = bare(gloss);
@@ -175,7 +182,7 @@ function collectWords(defs: SituationDef[], progress: Progress, cards: readonly 
         }), cast);
       } catch { /* An authored line may require values supplied only in its dialogue. */ }
     };
-    if (!spanish || choicesOnly || primary.has(situation)) {
+    if (!spanish || choicesOnly || reserve || primary.has(situation)) {
       for (const [id, lines] of Object.entries(def.lines)) {
         if (/^(rd|tx)_/.test(id)) continue;
         for (const line of lines) authored(line, voices, false);
@@ -201,7 +208,7 @@ function collectWords(defs: SituationDef[], progress: Progress, cards: readonly 
   return { words: [...words.values()], gaps: [...gaps.values()], borrowed: [...borrowed.values()], gapChoices: [...gapChoices.values()] };
 }
 
-export async function loadPool(progress: Progress, cards: readonly Card[], hasClip: HasClip): Promise<Pool> {
+export async function loadPool(progress: Progress, cards: readonly Card[], hasClip: HasClip, expand = false): Promise<Pool> {
   const { ids, finished } = wordSources(progress);
   const definitions = async (sources: string[]) => {
     const results = await Promise.allSettled(sources.map(loadSituation));
@@ -215,13 +222,14 @@ export async function loadPool(progress: Progress, cards: readonly Card[], hasCl
   const [primary, starters] = await Promise.all([definitions(ordered.slice(0, 8)), definitions(starterIds)]);
   const first = buildPool(primary, progress, cards, hasClip);
   const { borrowed } = collectWords(starters, progress, cards, hasClip, true);
-  const pool = { ...first, borrowed };
-  if (ordered.length <= 8) return pool;
-  const pick = makePicker(pool, () => 0);
-  if (pick(0) && (!spanish || !finished.length || pick(7)?.gap)) return pool;
-  const rest = buildPool(await definitions(ordered.slice(8)), progress, cards, hasClip);
-  return { words: [...first.words, ...rest.words], gaps: [...first.gaps, ...rest.gaps], borrowed,
-    gapChoices: [...(first.gapChoices ?? []), ...(rest.gapChoices ?? [])] };
+  if (!expand) return { ...first, borrowed };
+  const reserveIds = [...ROUTE].sort((a, b) => a.chapter - b.chapter || a.order - b.order || a.id.localeCompare(b.id))
+    .slice(0, spanish ? 18 : 12).map(({ id }) => id).filter((id) => !ordered.slice(0, 12).includes(id));
+  const [rest, fallback] = await Promise.all([definitions(ordered.slice(8, 12)), definitions(reserveIds)]);
+  const learned = buildPool(rest, progress, cards, hasClip);
+  const reserve = collectWords(fallback, progress, cards, hasClip, false, true).words;
+  return { words: [...first.words, ...learned.words], gaps: [...first.gaps, ...learned.gaps], borrowed, reserve,
+    gapChoices: [...(first.gapChoices ?? []), ...(learned.gapChoices ?? [])] };
 }
 
 function shuffle<T>(values: readonly T[], rng: () => number): T[] {
@@ -236,7 +244,7 @@ function shuffle<T>(values: readonly T[], rng: () => number): T[] {
 function meanings(words: readonly Choice[]) {
   const byEnglish = new Map<string, Set<string>>();
   for (const word of words) {
-    const en = key(word.en);
+    const en = lemma(word);
     let lt = byEnglish.get(en);
     if (!lt) byEnglish.set(en, lt = new Set());
     lt.add(key(word.lt));
@@ -257,7 +265,7 @@ const matchKind = (word: Choice, gap: boolean) => gap ? word.gapKind ?? kindOf(w
 
 export function distractors<T extends Choice>(word: Choice, words: readonly T[], gap: boolean, byEnglish = meanings(words),
   owned?: ReadonlySet<Choice>) {
-  const answer = key(word.en), meaning = gap ? word.lt : listenGloss(word), kind = matchKind(word, gap);
+  const answer = lemma(word), meaning = gap ? word.lt : listenGloss(word), kind = matchKind(word, gap);
   if (!kind || !meaning) return [];
   const gloss = key(meaning);
   const en = new Set([answer]), lt = new Set([gloss]);
@@ -265,11 +273,16 @@ export function distractors<T extends Choice>(word: Choice, words: readonly T[],
   const candidates = words.flatMap((other) => {
     const otherGloss = gap ? other.lt : listenGloss(other);
     if (!otherGloss) return [];
-    const e = key(other.en), l = key(otherGloss), otherKind = matchKind(other, gap);
-    if (e === answer || l === gloss || knownGlosses?.has(l) || length(e) !== length(answer) || otherKind?.role !== kind.role) return [];
+    const e = lemma(other), l = key(otherGloss), otherKind = matchKind(other, gap);
+    if (!allowedWord(other, otherGloss, gap) || e === answer || sameMeaning(l, gloss) || otherKind?.role !== kind.role) return [];
+    if (!gap && (!sameShape(meaning, otherGloss) || Math.abs(length(e) - length(answer)) > 1)) return [];
+    // b16: a wrong board is never a piece of the right one ("vertingo" for "Nieko vertingo") or the other way round
+    if (overlapsBoard(gap ? word.en : meaning, gap ? other.en : otherGloss)) return [];
     const enDiff = Math.abs(e.length - answer.length), ltDiff = Math.abs(l.length - gloss.length);
     if (enDiff > Math.max(5, answer.length * 0.56)) return [];
-    if (gap && (functionWords.has(e) || [...(byEnglish.get(e) ?? [])].some((alias) => knownGlosses?.has(alias)))) return [];
+    if (gap && functionWords.has(e)) return [];
+    if ([...(byEnglish.get(e) ?? [l])].some((alias) =>
+      [...(knownGlosses ?? [gloss])].some((known) => sameMeaning(known, alias)))) return [];
     const sameTopic = !kind.topic || kind.topic === otherKind.topic;
     const borrowed = !!owned && !owned.has(other);
     const rank = Number(!sameTopic) * 32 + enDiff + (gap ? 0 : ltDiff * 0.6);
@@ -283,32 +296,49 @@ export function distractors<T extends Choice>(word: Choice, words: readonly T[],
 }
 
 export function wordPrompts(pool: Pool) {
-  const allHear = [...pool.words, ...(pool.borrowed ?? [])];
-  const gapWords = [...pool.words, ...(pool.gapChoices ?? [])];
-  const hearMeanings = meanings(allHear), gapMeanings = meanings(gapWords);
+  const allHear = [...pool.words, ...(pool.borrowed ?? []), ...(pool.reserve ?? [])];
+  const allGap = [...allHear, ...(pool.gapChoices ?? [])];
+  const hearMeanings = meanings(allHear), gapMeanings = meanings(allGap);
   const owned = new Set(pool.words);
+  const byRole = (gap: boolean) => {
+    const roles = new Map<string, Choice[]>();
+    for (const word of gap ? allGap : allHear) {
+      const role = matchKind(word, gap)?.role;
+      if (!role || !allowedWord(word, word.lt, gap)) continue;
+      const words = roles.get(role) ?? [];
+      words.push(word);
+      roles.set(role, words);
+    }
+    return roles;
+  };
+  const hearRoles = byRole(false), gapRoles = byRole(true);
   const listen = (words: readonly Word[]): WordPrompt[] => words.flatMap((word) => {
-    const choices = distractors(word, allHear, false, hearMeanings, owned).slice(0, 2);
-    if (choices.length < 2) return [];
-    const lt = listenGloss(word)!;
+    const lt = listenGloss(word);
+    if (!lt || !allowedWord(word, lt)) return [];
+    const choices = distractors(word, hearRoles.get(matchKind(word, false)?.role ?? "") ?? [], false, hearMeanings, owned).slice(0, 12);
+    const alternatives = choices.map((w) => listenGloss(w)!);
+    if (alternatives.length < 2) return [];
     const optionWords = new Map([word, ...choices].map((w) => {
       const lt = listenGloss(w)!;
       return [lt, { ...w, lt }] as const;
     }));
-    return [{ word: { ...word, lt }, options: [lt, ...choices.map((w) => listenGloss(w)!)], optionWords, right: 0 }];
+    return [{ word: { ...word, lt }, options: [lt, ...alternatives.slice(0, 2)], alternatives, optionWords, right: 0 }];
   });
   const standalone = listen(pool.words.filter((word) => !word.inContext));
   const gaps: WordPrompt[] = pool.gaps.flatMap((gap) => {
+    if (!allowedGap(gap)) return [];
     const { word } = gap;
-    const context = new Set(gap.full.units.map((unit) => key(unit.en)));
-    context.delete(key(word.en));
-    const choices = distractors(word, gapWords.filter((w) => !context.has(key(w.en))), true, gapMeanings).slice(0, 2);
-    if (choices.length < 2) return [];
+    const context = new Set(tokens(gap.full.en).map(key));
+    const choices = distractors(word, (gapRoles.get(matchKind(word, true)?.role ?? "") ?? [])
+      .filter((w) => !context.has(key(w.en)) && tokens(w.en).length === 1), true, gapMeanings, owned).slice(0, 12);
     const label = (w: Choice) => w.gapEn ?? gapLabel(w.en);
-    const options = [word, ...choices].map(label);
-    return [{ word, gap, options, optionWords: new Map([word, ...choices].map((w) => [label(w), w])), right: 0 }];
+    const optionWords = new Map(choices.map((w) => [label(w), w]));
+    const alternatives = [...optionWords.keys()];
+    if (alternatives.length < 2) return [];
+    return [{ word, gap, options: [label(word), ...alternatives.slice(0, 2)], alternatives, optionWords, right: 0 }];
   });
-  return { listen: standalone.length ? standalone : listen(pool.words), gaps };
+  return { listen: standalone.length ? standalone : listen(pool.words), gaps,
+    reserve: listen([...pool.words.filter((word) => word.inContext), ...(pool.reserve ?? [])]) };
 }
 
 export function shufflePrompt<T extends Prompt>(prompt: T, rng: () => number): T {

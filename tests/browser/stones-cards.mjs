@@ -319,14 +319,8 @@ const coach = "es_coach_f";
 const clipKey = (text) => audioKey(coach, 1, text);
 const manifestFor = (...lines) => Object.fromEntries(lines.map((en) => [clipKey(en), 1.6]));
 const authoredClips = manifestFor(water.en, "La luz entra por el ojo del cenote.", "La ceiba une el cielo y la tierra.");
-// The regular word pool has enough listening turns, then exactly two gaps with different sentences.
-const wordGateClips = {
-  ...manifestFor("Una conferencia.", "Un mes.", "Listo.", "Claro."),
-  ...Object.fromEntries([
-    "Gracias.", "Muchas gracias.", "Muy bien.", "Bien.", "De acuerdo.",
-    "Buenas tardes. ¿Qué tal el vuelo?", "¿Me da su pasaporte?",
-  ].map((say) => [audioKey("es_diaz", 1, say), 1.6])),
-};
+// Use the authored inventory so the diversity rules have the same vocabulary as the game.
+const wordGateClips = pc ? await json("../../public/audio-es/manifest.json") : {};
 const caveSeed = { cave: { passed: ["kin"], lit: [], heard: [], seen: true }, settings: { lt: true, ltNatural: true, ipa: false } };
 const treeSeed = { settings: { ...caveSeed.settings, ltNatural: false }, cave: {
   ...caveSeed.cave, tree: true, heart: true, passed: ["kin", "nikte"],
@@ -883,7 +877,7 @@ async function checkGateScore(run, mode) {
     assert.ok(item, `the gate uses an active-layer ${learner} prompt recording`);
     assert.equal(current.phrasePrompt.p, item.p);
     assert.equal(current.gates[current.right], item.f);
-    // Sea can publish the gate while its crossing title still owns the question slot.
+    // The first sea cue follows the crossing title.
     await waitFor(async () => await cue.isVisible() && await cue.textContent() === item.p,
       `gate ${number + 1} gives its cue after the scene title`, { frames: 4 });
     assert.deepEqual(await overlay.locator(".road-gates .road-gate").evaluateAll((els) =>
@@ -1003,7 +997,8 @@ async function checkGapSaves(run, mode) {
   const chooser = overlay.locator(".road-dash .phrase-chooser");
   const select = chooser.getByRole("combobox");
   const feedback = overlay.locator(".road-feedback.wrong");
-  const boards = overlay.locator(".road-gates .road-gate");
+  const choices = mode === "road" ? "button.road-gate-card" : ":is(button.road-gate-card, button.road-gate)";
+  const boards = overlay.locator(`.road-gates ${choices}:not(:disabled):visible`);
   const steer = (lane) => page.evaluate(([mode, lane]) => {
     if (mode === "road") window.__ew.road.steer(lane);
     else window.__ew.seaSteer(lane);
@@ -1035,13 +1030,19 @@ async function checkGapSaves(run, mode) {
   }
 
   async function gapGate(n) {
-    const current = await state((s) => s.totalGates === n && s.gates?.length === 3, `gap gate ${n + 1}`);
-    assert.ok(current.gap, `gate ${n + 1} uses the Spanish gap pool`);
+    let current;
+    for (let i = 0; i < 5; i++, n++) {
+      current = await state((s) => s.totalGates === n && s.gates?.length === 3, `gate ${n + 1}`);
+      if (current.gap) break;
+      await steer(current.right);
+      await state((s) => s.totalGates === n + 1, "scores a listening gate while waiting for a gap");
+    }
+    assert.ok(current.gap, "the Spanish gap pool supplies a context sentence");
     const wrong = (current.right + 1) % 3;
     await steer(wrong);
     await waitFor(() => boards.evaluateAll((nodes) => nodes.length === 3 &&
       nodes.every((node) => getComputedStyle(node).visibility === "visible")), "three readable gap boards", { frames: 2 });
-    const printed = await boards.evaluateAll((nodes) => nodes.map((node) =>
+    const printed = await boards.evaluateAll((nodes) => nodes.sort((a, b) => Number(a.dataset.lane) - Number(b.dataset.lane)).map((node) =>
       [...node.querySelectorAll(":scope > span")].map((line) => line.textContent).join(" ")));
     assert.deepEqual(printed, current.gates);
     assert.match(await overlay.locator(".road-gap").innerText(), /____/);
@@ -1052,8 +1053,8 @@ async function checkGapSaves(run, mode) {
       const { prompt } = store.getState();
       return { word: prompt.word, gap: prompt.gap, alternative: prompt.optionWords.get(alternate) };
     }, { mode, alternate });
-    assert.equal(prompt.word.clip.say, prompt.gap.full.say, "the gate word borrows the whole recording");
-    return { ...prompt, printed, alternate, wrong };
+    assert.equal(prompt.gap.clip.say, prompt.gap.full.say, "the gap has the full recording");
+    return { ...prompt, printed, alternate, wrong, before: current };
   }
 
   const first = await gapGate(7);
@@ -1073,8 +1074,8 @@ async function checkGapSaves(run, mode) {
       label: "gap-unused-alternative",
     });
   await press(chooser.locator("summary"), 44);
-  const missed = await state((s) => s.totalGates === 8, "crosses the wrong lane at gate eight");
-  assert.deepEqual([missed.rightGates, missed.lane], [7, first.wrong]);
+  const missed = await state((s) => s.totalGates === first.before.totalGates + 1, "crosses the first gap in the wrong lane");
+  assert.deepEqual([missed.rightGates, missed.lane], [first.before.rightGates, first.wrong]);
   await press(chooser.locator("summary"), 44);
   await run.visible(select, "revealed gap selector");
   await select.selectOption({ label: first.alternate });
@@ -1095,18 +1096,18 @@ async function checkGapSaves(run, mode) {
   const keptFull = await saveTwice(run, reveal.locator("[data-phrase-save]"),
     { ...firstFull, en: fullTarget, lt: fullHelper }, { label: "gap-feedback-sentence" });
 
-  const second = await gapGate(8);
+  const second = await gapGate(missed.totalGates);
   const secondWord = asWord(second.word), secondFull = asSentence(second.gap);
   assert.notEqual(normalized(secondWord.en), normalized(firstWord.en));
-  const secondMiss = await state((s) => s.totalGates === 9, "misses a second gap for the score review");
-  assert.deepEqual([secondMiss.rightGates, secondMiss.lane], [7, second.wrong]);
+  const secondMiss = await state((s) => s.totalGates === second.before.totalGates + 1, "misses a second gap for the score review");
+  assert.deepEqual([secondMiss.rightGates, secondMiss.lane], [second.before.rightGates, second.wrong]);
   await page.evaluate((mode) => {
     if (mode === "road") window.__ew.road.jumpTimer();
     else window.__ew.seaTimer();
   }, mode);
   const { result: stats } = await state((s) => s.phase === "result", "word-mode score");
-  assert.deepEqual([stats.total, stats.right, stats.missed.length], [9, 7, 2]);
-  assert.equal(stats.cards, 7, "the score counts only the seven automatically earned cards");
+  assert.deepEqual([stats.total, stats.right, stats.missed.length], [secondMiss.totalGates, secondMiss.rightGates, 2]);
+  assert.equal(stats.cards, secondMiss.rightGates, "the score counts only automatically earned cards");
   const score = overlay.locator(".mode-score-card");
   const missedRows = score.locator(".road-missed:not(.road-practice)");
   const missedSelect = missedRows.getByRole("combobox");
