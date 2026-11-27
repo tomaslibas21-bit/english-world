@@ -5,9 +5,9 @@
 // src/editions/es-lt/content/scene-intros.json). Both learner genders where a line differs. voice-batch-es.ts records
 // them with `--scenes` (its own work folder, ~/puerto-colibri-voicing-scenes). The game plays them from the scene
 // card (src/ui/sceneStoryCore.ts: narrators(), storySteps).
-// Casting (owner, 27 Nov 2026): no character's voice. The Spanish is es-419-podcaster-2 (the female coach, and the SME
-// course's own card narrator) with the set's accent direction; English and Lithuanian are Iapetus (English Master's book
-// narrator; no Puerto Colibrí character uses it).
+// Casting (owner, 27 Nov 2026): no character's voice. The Mexican Spanish is Sulafat (recast after sample s1), the neutral
+// es-419-podcaster-2 (the female coach, and the SME course's own card narrator) with the neutral direction; English and
+// Lithuanian are Iapetus (English Master's book narrator). No Puerto Colibrí character uses any of them.
 import fs from "node:fs";
 import path from "node:path";
 import { audioKey } from "../../src/audio-key";
@@ -19,7 +19,10 @@ const read = (rel: string): Record<string, StoryLine[]> => JSON.parse(fs.readFil
 
 const STYLE = "a calm, warm audiobook narrator setting the scene for a learner; unhurried and clear";
 export const SCENE_NARRATORS = {
-  es_narr: { gv: "es-419-podcaster-2", lang: "es", accent: "mx", style: `${STYLE}, ${ACCENTS.mx}` },
+  // recast 27 Nov (sample s1: es-419-podcaster-2 was heard as Spain in 2 of 4): Sulafat, female and warm, no Puerto
+  // Colibrí character's voice, heard as Mexican in 6 of 6 of the p1 casting sample with the Mexican direction (strength 3.3,
+  // native, naturalness 5); the direction is worded like the characters' own
+  es_narr: { gv: "Sulafat", lang: "es", accent: "mx", style: `a warm, friendly storyteller setting the scene for a learner; calm and unhurried pace; ${ACCENTS.mx}, with Mexican intonation` },
   esn_narr: { gv: "es-419-podcaster-2", lang: "es", accent: "neutral", style: `${STYLE}, ${ACCENTS.neutral}` },
   en_narr: { gv: "Iapetus", lang: "en", accent: "mx", style: `${STYLE}, natural American English` },
   lt_narr: { gv: "Iapetus", lang: "lt", accent: "mx", style: "a calm, warm audiobook narrator setting the scene; native Lithuanian, unhurried and clear" },

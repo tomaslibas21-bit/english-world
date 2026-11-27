@@ -255,7 +255,9 @@ function sceneLines(): Line[] {
 }
 /** The scene sample: a few lines of every narrator, short to long (4 Mexican, 3 neutral, 3 English, 4 Lithuanian). */
 function sceneSample(lines: Line[]): Line[] {
-  const per: Record<SceneVoice, number> = { es_narr: 4, esn_narr: 3, en_narr: 3, lt_narr: 4 };
+  // --voice=es_narr --per=5: a sample of one narrator alone (a recast)
+  const one = flag("voice") as SceneVoice | undefined;
+  const per: Record<SceneVoice, number> = one ? ({ [one]: Number(flag("per") ?? 5) } as Record<SceneVoice, number>) : { es_narr: 4, esn_narr: 3, en_narr: 3, lt_narr: 4 };
   return (Object.keys(per) as SceneVoice[]).flatMap((v) => {
     const ls = lines.filter((l) => l.voice === v && l.say.length >= 25).sort((a, b) => a.say.length - b.say.length || a.say.localeCompare(b.say));
     return Array.from({ length: per[v] }, (_, i) => ls[Math.floor(((i + 0.5) / per[v]) * ls.length)]).filter(Boolean);
@@ -895,7 +897,9 @@ function sceneRound() {
   const dir = path.join(WORK, "samples", round);
   fs.mkdirSync(dir, { recursive: true });
   const reqDir = path.join(WORK, "requests");
-  const lines = fs.readdirSync(reqDir).filter((f) => /-sample\.lines\.json$/.test(f)).flatMap((f) => readJson<Line[]>(path.join(reqDir, f), []));
+  // the newest sample's lines (--all: every sample so far)
+  const files = fs.readdirSync(reqDir).filter((f) => /-sample\.lines\.json$/.test(f)).sort();
+  const lines = (has("all") ? files : files.slice(-1)).flatMap((f) => readJson<Line[]>(path.join(reqDir, f), []));
   const index = lines.filter((l) => fs.existsSync(mp3Of(l.key))).map((l) => {
     fs.copyFileSync(mp3Of(l.key), path.join(dir, `${l.who}-${l.key}.mp3`));
     return { key: l.key, voice: l.voice, who: l.who, accent: l.accent, lang: l.lang ?? "es", gv: l.gv, style: l.style, say: l.say, shown: l.shown, text: l.text, where: l.where, sits: l.sits };
