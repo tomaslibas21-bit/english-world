@@ -184,8 +184,8 @@ describe("cover carousel", () => {
       });
       const { channel } = shelf();
       const html = renderToStaticMarkup(createElement(CoverCarousel, {
-        entries: shelfEntries(catalog), source: { ...channel.source, profile }, covered: false, jacketBudget: 7, initialId: "HIS-124",
-        onSettle() {}, onInspect() {},
+        entries: shelfEntries(catalog), source: { ...channel.source, profile }, progress: channel.progress.getSnapshot(), covered: false, jacketBudget: 7, initialId: "HIS-124",
+        onSettle() {}, onInspect() {}, onListen() {},
       }));
       expect(html.match(/class="carousel-slot"/g)).toHaveLength(125);
       expect(html).toContain('lang="es">La tortuga gigante');
@@ -195,6 +195,22 @@ describe("cover carousel", () => {
       expect(html).not.toContain("<video");
     },
   );
+
+  it("renders one focusable action with the story's listening state and preserves Chapters for books", () => {
+    const { channel } = shelf();
+    const render = (entry: typeof story) => renderToStaticMarkup(createElement(CoverCarousel, {
+      entries: [entry], source: channel.source, progress: channel.progress.getSnapshot(), covered: false, jacketBudget: 7,
+      onSettle() {}, onInspect() {}, onListen() {},
+    }));
+    const start = render(story);
+    expect(start).toMatch(/class="shelf-action" data-pad-default="true"[^>]*>Pradėti klausytis/);
+    expect(start).toMatch(/<h2[^>]*>The Soup He Chose<\/h2>/);
+    channel.progress.checkpoint(story.chapters[0].selection, mark);
+    expect(render(story)).toMatch(/class="shelf-action"[^>]*>Klausytis toliau/);
+    channel.progress.checkpoint(story.chapters[0].selection, { ...mark, complete: true });
+    expect(render(story)).toMatch(/class="shelf-action"[^>]*>Klausytis dar kartą/);
+    expect(render(book)).toMatch(/class="shelf-action"[^>]*>Skyriai/);
+  });
 
   it("keeps the 125-item viewport populated while limiting all mounted art to seven jackets", () => {
     for (const reserved of [0, 1, 2]) for (let i = 0; i < 125; i++) {

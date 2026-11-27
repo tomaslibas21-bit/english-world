@@ -382,13 +382,14 @@ export class CameraRig {
     const dx = Math.max(0, Math.abs(this.target.x - display.approach.x) - display.span / 2);
     const dz = Math.max(0, this.target.z - display.approach.z);
     const distance = Math.hypot(dx, dz);
+    // A completed walking route can stop within 0.35 m of the mark.
+    const arrival = 0.35;
     if (this.reducedMotion?.matches) {
-      // A completed walking route can stop within 0.35 m of the mark.
-      this.displayNear = distance <= (this.displayNear ? 0.52 : 0.35);
+      this.displayNear = distance <= (this.displayNear ? 0.52 : arrival);
       return Number(this.displayNear);
     }
     this.displayNear = false;
-    return 1 - smoothstep(0, 2, distance);
+    return 1 - smoothstep(arrival, 2, distance);
   }
 
   /** Indoors the view stays centred inside the room (never on the dark area beyond the open front). */
