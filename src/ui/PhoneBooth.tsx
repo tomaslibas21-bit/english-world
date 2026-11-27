@@ -199,11 +199,11 @@ function Practice({ id, contact, hangUp }: { id: PracticeId; contact: Contact; h
       {paused
         ? <button ref={firstAction} onClick={() => { setFailed(false); setPaused(false); }}>Tęsti</button>
         : <button onClick={replay}><Icon name="speaker" size={18} />
-          {failed ? "Bandyti dar kartą" : line.learner ? "Klausytis atsakymo pavyzdžio" : "Dar kartą klausytis eilutės"}</button>}
+          {failed ? "Bandyti dar kartą" : line.learner ? "Klausytis pavyzdžio" : "Dar kartą klausytis eilutės"}</button>}
     </div>}
     <footer className="booth-actions">
       <button data-pad-back data-entry-focus onClick={hangUp}>Padėti ragelį</button>
-      {line && <button ref={paused ? undefined : firstAction} className="booth-primary" disabled={paused} onClick={() => move(index + 1)}>Pereiti prie kitos replikos</button>}
+      {line && <button ref={paused ? undefined : firstAction} className="booth-primary" disabled={paused} onClick={() => move(index + 1)}>Kita replika</button>}
       {complete && <button ref={firstAction} className="booth-primary" onClick={() => move(0)}>Kartoti skambutį</button>}
     </footer>
   </>;

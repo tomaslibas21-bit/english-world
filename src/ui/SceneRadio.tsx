@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { bookLocale, bookWord as w } from "../content/bookCopy";
 import { NPCS } from "../content/npcs";
 import { RADIO_SKIN, SCENE_STATION } from "../content/radio";
@@ -9,6 +9,8 @@ import { SitIcon } from "./SitIcon";
 import { useBookMedia } from "./bookHooks";
 
 const noPlayer = () => () => {};
+let stripTop: number | undefined;
+export const walkingSceneStripTop = () => stripTop;
 /** Keep the task folded across clip handoffs, while respecting pause, text visibility and open pickers. */
 export function useScenePlayback() {
   const player = radio.talk?.player;
@@ -19,16 +21,16 @@ export function useScenePlayback() {
 
 function SceneLine({ cue, title, folded }: { cue: SceneCue; title: string; folded: boolean }) {
   const show = useRadio((s) => s.sceneTranslation);
-  const landscape = useBookMedia("(max-height: 500px) and (orientation: landscape)");
+  const compact = useBookMedia("(max-width: 600px) and (orientation: portrait), (max-height: 520px) and (orientation: landscape)") && !folded;
   const translate = <button className="translate" aria-expanded={show} onClick={() => radio.toggleSceneTranslation()}>{w(show ? "hideTranslation" : "showTranslation")}</button>;
   return <>
-    {!folded && <div className="walk-meta"><b lang="en"><Icon name="speaker" size={15} />{SCENE_STATION.name}</b>{landscape ? translate : <span>{w("en")}</span>}</div>}
-    <div className="spoken">
-      <b className="scene-speaker">{cue.speaker === "learner" ? w("learner") : NPCS[cue.speaker]?.name}<span className="scene-title" lang="en"> · {title}</span></b>
-      <p lang="en">{cue.text}</p>
+    {!folded && <div className="walk-meta"><b lang="en"><Icon name="speaker" size={15} />{SCENE_STATION.name}</b>{!compact && <span>{w("en")}</span>}</div>}
+    <div className="spoken" data-translation={show || undefined}>
+      <div className="scene-byline"><b className="scene-speaker">{cue.speaker === "learner" ? w("learner") : NPCS[cue.speaker]?.name}<span className="scene-title" lang="en"> · {title}</span></b>{compact && translate}</div>
+      <p key={cue.number} lang="en">{cue.text}</p>
       {show && <p className="walk-translation" lang="lt">{cue.translation}</p>}
     </div>
-    {(!landscape || folded) && translate}
+    {!compact && translate}
   </>;
 }
 
@@ -41,7 +43,20 @@ function SpokenScene({ folded = false }: { folded?: boolean }) {
 }
 
 export function WalkingSceneLine() {
-  return <section className={`radio-strip book-walking scene-walking radio-skin-${RADIO_SKIN}`} aria-label={SCENE_STATION.name}><SpokenScene /></section>;
+  const strip = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = strip.current!;
+    const update = () => {
+      const { top, height } = el.getBoundingClientRect();
+      stripTop = height && el.firstElementChild ? top : undefined;
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    window.addEventListener("resize", update);
+    update();
+    return () => { observer.disconnect(); window.removeEventListener("resize", update); stripTop = undefined; };
+  }, []);
+  return <section ref={strip} className={`radio-strip book-walking scene-walking radio-skin-${RADIO_SKIN}`} aria-label={SCENE_STATION.name}><SpokenScene /></section>;
 }
 
 export function SceneRadioControls() {

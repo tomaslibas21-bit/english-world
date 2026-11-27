@@ -43,6 +43,13 @@
 .nb-source svg, .nb-reading button svg { flex: none; }
 .nb-links { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; }
 .nb-links a, .nb-links button { margin: 0; background: transparent; border-color: transparent; text-decoration: underline; font-size: .82em; }
+.nb-more { position: relative; margin-inline-start: auto; }
+.nb-more > button { border-color: #b8b09a; font-size: 1.2em; text-decoration: none; }
+.nb-more > div {
+  position: absolute; right: 0; bottom: calc(100% + 4px); z-index: 1; width: max-content;
+  max-width: min(270px, 24vw); background: var(--paper); border: 1px solid #b8b09a; border-radius: 8px;
+  box-shadow: 0 4px 12px #51432927;
+}
 .nb-reading { padding: clamp(10px,2vw,20px); background: #fffaf0; border: 1px solid #d6c8aa; border-top: 3px solid var(--brass); border-radius: 4px 9px 8px 4px; box-shadow: 0 3px 9px #51432912; }
 .nb-reading h3 { font: 750 1.48em/1.24 var(--ui); color: var(--rule); margin: 6px 0 12px; }
 .nb-reading h4 { font-size: .85em; color: #485352; margin: 5px 0; }

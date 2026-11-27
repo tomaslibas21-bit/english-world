@@ -4,6 +4,28 @@ import { attachPad, effectiveStick } from "../src/game/padLink";
 import { audio } from "../src/game/audio";
 import { RoadEntry, type RoadHost } from "../src/game/road/entry";
 import { RoadMode } from "../src/game/road/mode";
+import { useStore } from "../src/state/store";
+
+it("changes touch hints only after real controller input and restores touch on unplug", async () => {
+  const previous = useStore.getState().hud;
+  const pad = controller();
+  const { attach, event } = browser([pad]);
+  useStore.getState().setHud({ showTouch: true });
+  const link = attach({ scope: () => "foot" });
+  try {
+    await Promise.resolve();
+    link.tick(0.05);
+    expect(useStore.getState().hud.input).toBe("touch");
+    pad.axes[0] = 0.8;
+    link.tick(0.05);
+    expect(useStore.getState().hud).toMatchObject({ input: "gamepad", showTouch: true });
+    event("gamepaddisconnected", pad);
+    expect(useStore.getState().hud.input).toBe("touch");
+  } finally {
+    link.dispose();
+    useStore.setState({ hud: previous });
+  }
+});
 
 function controller(index = 0, mapping: GamepadMappingType = "standard") {
   return {

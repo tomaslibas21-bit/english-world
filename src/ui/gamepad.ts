@@ -1,5 +1,6 @@
 import { PAD_LINES } from "../content/gamepad";
 import type { PadDebug } from "../game/gamepad";
+import { useStore } from "../state/store";
 import type { PopoverElement } from "./Cards";
 import "./gamepad.css";
 
@@ -271,10 +272,12 @@ export class GamepadView {
   private timer?: ReturnType<typeof setTimeout>;
   private announce?: ReturnType<typeof setTimeout>;
   private noticeChanges?: MutationObserver;
+  private unwatchInput?: () => void;
   private resize?: ResizeObserver;
   private noticeHosts: HTMLElement[] = [];
   private measured = new Set<Element>();
   private menuMap?: boolean;
+  private pendingConnectionHint = false;
 
   constructor(private debug: PadDebug, private resetInput: (clearFocus?: boolean) => void) {}
 
@@ -306,6 +309,13 @@ export class GamepadView {
     document.addEventListener("compositionstart", this.compositionStart);
     document.addEventListener("compositionend", this.compositionEnd);
     this.refresh();
+    this.pendingConnectionHint = useStore.getState().hud.input === "touch";
+    if (!this.pendingConnectionHint) this.show("connected");
+  }
+
+  gamepadActivity() {
+    if (!this.pendingConnectionHint) return;
+    this.pendingConnectionHint = false;
     this.show("connected");
   }
 
@@ -839,6 +849,7 @@ export class GamepadView {
   }
 
   private show(key: "connected" | "disconnected") {
+    if (useStore.getState().hud.input === "touch") return;
     if (!this.notice) {
       this.noticeLayer = document.createElement("div");
       this.noticeLayer.className = "pad-hint-layer";
@@ -856,6 +867,9 @@ export class GamepadView {
       this.menuMap = undefined;
       this.notice.dataset.padHint = key;
       document.body.append(this.noticeLayer);
+      this.unwatchInput = useStore.subscribe(({ hud }) => {
+        if (hud.input === "touch") this.removeNotice();
+      });
       this.noticeChanges = new MutationObserver(this.noticeChanged);
       window.addEventListener("resize", this.placeNotice);
       this.app?.addEventListener("scrollend", this.noticeScroll, true);
@@ -876,6 +890,8 @@ export class GamepadView {
   private removeNotice = () => {
     clearTimeout(this.announce);
     clearTimeout(this.timer);
+    this.unwatchInput?.();
+    this.unwatchInput = undefined;
     window.removeEventListener("resize", this.placeNotice);
     this.app?.removeEventListener("scrollend", this.noticeScroll, true);
     this.app?.removeEventListener("animationend", this.noticeAnimation);

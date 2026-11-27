@@ -54,7 +54,9 @@ try {
         assert.equal(await page.evaluate(() => document.activeElement?.id), (await links.last().getAttribute("href")).slice(1));
         assert.equal(page.url(), url, "The index scrolls within the picker without adding a history entry");
       }
-      await picker.locator('[data-scene="s72-cafe"]').click();
+      const cafe = picker.locator('[data-scene="s72-cafe"]');
+      if (phone) await cafe.tap();
+      else await cafe.click();
 
       const strip = page.locator(".scene-walking");
       await strip.locator(".scene-speaker").waitFor();
@@ -70,12 +72,17 @@ try {
         const summary = page.locator(".objective-summary");
         await summary.waitFor();
         assert.equal((await summary.boundingBox()).height, 44);
+        await page.waitForFunction(() => {
+          const { player, rig } = window.__ew.game;
+          const feet = player.root.position.clone().project(rig.cam);
+          const strip = document.querySelector(".scene-walking");
+          return (1 - feet.y) * innerHeight / 2 + 5 <= strip.getBoundingClientRect().top;
+        });
       }
-      if (height <= 500 && width > height) {
-        assert.equal(await strip.locator(".walk-meta .translate").count(), 1);
+      if (phone) {
+        assert.equal(await strip.locator(".scene-byline .translate").count(), 1);
         assert.equal(await toggle.count(), 1);
         assert((await toggle.boundingBox()).height >= 44);
-        assert.equal(await strip.evaluate((el) => getComputedStyle(el).padding), "6px 16px 8px");
       }
       await capture("scene-playing-strip");
       if (portrait) {

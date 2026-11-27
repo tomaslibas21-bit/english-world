@@ -161,13 +161,15 @@ export interface Toast {
   phrase?: { en: string; lt: string };
 }
 
+export type HudInput = "touch" | "keyboard" | "gamepad";
+
 export interface HudState {
   cave?: import("../game/cave/quest").CaveCard | null;
   glyph?: import("../game/cave/quest").GlyphQuiz | null;
   zoneName: string;
   zoneBanner: { title: string; sub?: string } | null;
   /** What E / the tap does here; `lt` is a second line (a door's place in Lithuanian and what its name means). */
-  prompt: { label: string; lt?: string; anchor?: { x: number; y: number; z: number }; kind: "bench" | "read" | "talk" | "listen" | "library" | "library-stand" | "library-enter" | "library-exit" | "enter" | "exit" | "taxi" | "drive" | "boat" | "out" | "climb" | "surf" | "paddle" | "barista" | "gofish" | "billiards" | "arcade" | "gym" | "cinema" | "karaoke" | "passport" | "phonebooth" } | null;
+  prompt: { label: string; touchLabel?: string; lt?: string; anchor?: { x: number; y: number; z: number }; kind: "bench" | "read" | "talk" | "listen" | "library" | "library-stand" | "library-enter" | "library-exit" | "enter" | "exit" | "taxi" | "drive" | "boat" | "out" | "climb" | "surf" | "paddle" | "barista" | "gofish" | "billiards" | "arcade" | "gym" | "cinema" | "karaoke" | "passport" | "phonebooth" } | null;
   /** What the player does instead of walking (game/rides, water.ts SWIM): at a car's wheel, at a boat's helm,
    *  swimming, under water on a dive, or on a surfboard in the surf lesson (game/surf). */
   ride: null | "car" | "boat" | "swim" | "dive" | "surf" | "taxi";
@@ -190,6 +192,8 @@ export interface HudState {
   phoneMissedFocus?: string;
   reaction?: import("../game/life/reacts").ReactionLine | null;
   panel: null | "noticeboard" | "map" | "journal" | "phone" | "settings" | "phrasebook" | "help" | "scenarios" | "passport" | "phonebooth";
+  input: HudInput;
+  /** Whether on-screen movement buttons are available, regardless of the last input. */
   showTouch: boolean;
   /** The town guide's hint on show (game/coach.ts): which, and `ok` for the moment it was just done. */
   coach: { step: "walk" | "run" | "jump" | "talk" | "list" | "car" | "boat" | "water" | "surf" | "radio"; ok: boolean } | null;
@@ -254,6 +258,7 @@ export function migrateSettings(saved?: Record<string, any>): Settings {
 
 const initialSettings = migrateSettings(initial.settings);
 if (initial.settings) initial.settings = initialSettings;
+const initialTouch = typeof window !== "undefined" && (navigator.maxTouchPoints > 0 || "ontouchstart" in window);
 
 export const useStore = create<Store>((set, get) => ({
   screen: "loading",
@@ -262,7 +267,7 @@ export const useStore = create<Store>((set, get) => ({
   conv: EMPTY_CONV,
   hud: {
     zoneName: "", zoneBanner: null, prompt: null, ride: null, modeScreen: null, rideStartedAt: null, fast: false, walking: false, objective: null, minimap: { px: 0, pz: 0, heading: 0, zone: "town" }, fade: 0, fadeOnFrames: false, phoneCard: null, panel: null,
-    showTouch: typeof window !== "undefined" && (("ontouchstart" in window) || navigator.maxTouchPoints > 1),
+    input: initialTouch ? "touch" : "keyboard", showTouch: initialTouch,
     coach: null, flight: false,
   },
   toasts: [],
@@ -278,6 +283,7 @@ export const useStore = create<Store>((set, get) => ({
   setConv: (p) => set((st) => ({ conv: { ...st.conv, ...(typeof p === "function" ? p(st.conv) : p) } })),
   setHud: (p) => set((st) => {
     const hud = { ...st.hud, ...p };
+    if (p.showTouch !== undefined && p.input === undefined) hud.input = p.showTouch ? "touch" : "keyboard";
     if (hud.panel !== "phone") { hud.textThread = null; hud.phoneMissedFocus = undefined; }
     if (p.fade !== undefined) hud.fadeOnFrames = p.fadeOnFrames ?? false;
     const ride = townRide(hud.ride);

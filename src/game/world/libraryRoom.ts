@@ -171,7 +171,51 @@ function sashWindow(parts: Pieces) {
   c.board(3.73, 0.115, 0.31, 0, 1.53, 0.12, MAPLE);
 }
 
-export function furnishLibrary({ g, col }: { g: THREE.Group; col: Colliders }) {
+const CHAIR_GLOW = "library-chair-glow";
+
+export function lightLibraryChair(group: THREE.Group, index?: number) {
+  const glow = group.getObjectByName(CHAIR_GLOW);
+  if (glow) glow.userData.chair = index;
+}
+
+function addChairGlow(group: THREE.Group, anim: ((t: number, dt: number) => void)[]) {
+  const opacity = { value: 0 };
+  const material = new THREE.ShaderMaterial({
+    uniforms: { opacity, amber: { value: new THREE.Color("#ffc17b") } },
+    vertexShader: `
+      varying vec2 point;
+      void main() {
+        point = uv * 2.0 - 1.0;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      varying vec2 point;
+      uniform float opacity;
+      uniform vec3 amber;
+      void main() {
+        float falloff = 1.0 - smoothstep(0.12, 1.0, length(point));
+        gl_FragColor = vec4(amber, opacity * falloff);
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false,
+  });
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(1.24, 32).rotateX(-Math.PI / 2), material);
+  glow.name = CHAIR_GLOW; glow.visible = false;
+  group.add(glow);
+  let current: number | undefined;
+  anim.push((_t, dt) => {
+    const next = glow.userData.chair as number | undefined;
+    if (next !== undefined && opacity.value === 0) {
+      current = next;
+      const { x, z, approach } = LIBRARY_CHAIRS[next];
+      glow.position.set(x + (approach.x - x) * 0.26, 0.03, z + (approach.z - z) * 0.26);
+    }
+    opacity.value = THREE.MathUtils.clamp(opacity.value + (next !== undefined && next === current ? dt : -dt), 0, 0.28);
+    glow.visible = opacity.value > 0;
+  });
+}
+
+export function furnishLibrary({ g, col, anim }: { g: THREE.Group; col: Colliders; anim: ((t: number, dt: number) => void)[] }) {
   const parts: Pieces = [], lights: Pieces = [];
   bookcase(parts, col, -2.2, 2);
   bookcase(parts, col, 0.98, 11);
@@ -191,6 +235,7 @@ export function furnishLibrary({ g, col }: { g: THREE.Group; col: Colliders }) {
   }));
   lamps.geometry.name = lamps.material.name = lamps.name = "library-lamps";
   g.add(solid, lamps);
+  addChairGlow(g, anim);
 }
 
 async function featuredJackets(signal: AbortSignal) {

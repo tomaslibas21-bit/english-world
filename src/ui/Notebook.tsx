@@ -10,6 +10,7 @@ import { NotebookSound } from "./NotebookSound";
 import { courseCardsUrl, keepsakePockets, phraseCard, practicedRows, sourceName, type PracticedPhrase } from "./notebookData";
 import { SitIcon } from "./SitIcon";
 import { useReviewDay } from "./useReviewDay";
+import { useBookMedia } from "./bookHooks";
 import "./notebook.css";
 
 const leaves = { cards: "Išsaugotos kortelės", phrases: "Kartotos frazės", keepsakes: "Suvenyrai" };
@@ -82,6 +83,9 @@ export function Notebook({ close }: { close: () => void }) {
   const [source, setSource] = useState<{ id: string; pocket: KeepsakeKind } | null>(null);
   const [limit, setLimit] = useState(BATCH);
   const [round, setRound] = useState<{ ids: string[]; n: number } | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const desktop = useBookMedia("(min-width: 671px) and (min-height: 521px)");
   const sheet = useRef<HTMLDivElement>(null);
   const nextFocus = useRef<string | null>('[aria-selected="true"]');
   const fabric = usePackFabric();
@@ -122,7 +126,12 @@ export function Notebook({ close }: { close: () => void }) {
     if (selection) returnTo(selection);
     else nextFocus.current = due ? "[data-review]" : '[aria-selected="true"]';
   };
+  const closeMore = () => {
+    setMoreOpen(false);
+    moreButton.current?.focus({ preventScroll: true });
+  };
   const back = () => {
+    if (moreOpen) { closeMore(); return; }
     if (round) { endReview(); return; }
     if (selection) { returnTo(selection); select(null); return; }
     if (source) {
@@ -148,6 +157,10 @@ export function Notebook({ close }: { close: () => void }) {
     (node ?? sheet.current?.querySelector<HTMLElement>('[aria-selected="true"]'))?.focus();
     nextFocus.current = null;
   });
+  useLayoutEffect(() => {
+    if (!desktop || leaf !== "cards" || round || !cards.length) setMoreOpen(false);
+    else if (moreOpen) sheet.current?.querySelector<HTMLButtonElement>("#nb-export-options button")?.focus({ preventScroll: true });
+  }, [desktop, leaf, round, cards.length, moreOpen]);
   // A controller disconnect or a removed row can briefly put focus outside the dialog.
   useLayoutEffect(() => {
     const escape = (event: globalThis.KeyboardEvent) => {
@@ -229,7 +242,16 @@ export function Notebook({ close }: { close: () => void }) {
             returnTo(first); setLimit(limit + BATCH);
           }}>Rodyti daugiau</button>}
           {!counts[leaf] && <p className="nb-empty">{empty[leaf]}</p>}
-          {leaf === "cards" && <div className="nb-links"><CourseLink />{cards.length > 0 && <ExportCards />}</div>}
+          {leaf === "cards" && <div className="nb-links">
+            <CourseLink />
+            {cards.length > 0 && (desktop ? <div className="nb-more" onBlur={e => {
+              if (!e.currentTarget.contains(e.relatedTarget)) setMoreOpen(false);
+            }}>
+              <button ref={moreButton} aria-label="Daugiau" aria-controls="nb-export-options" aria-expanded={moreOpen}
+                onClick={() => { if (moreOpen) closeMore(); else setMoreOpen(true); }}>⋯</button>
+              <div id="nb-export-options" hidden={!moreOpen} onClick={closeMore}><ExportCards /></div>
+            </div> : <ExportCards />)}
+          </div>}
         </div>
         <div className="nb-detail" key={leaf + selection}>
           {(wide || hasDetail) && (read ?? <Icon name={leaf === "keepsakes" ? "gift" : "bookOpen"} size={52} />)}

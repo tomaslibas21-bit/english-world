@@ -105,3 +105,4 @@
 @media (prefers-reduced-motion: reduce) {
   .overlay[data-pad-phase="phonebooth"] { animation: none; }
 }
+:root:has(.booth-book[data-page="practice"]) .hud :is(.objective-card, .joy, .jump-btn, .act-btn, .ride-keys, .drive-horn) { display: none; }

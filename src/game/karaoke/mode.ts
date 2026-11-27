@@ -71,7 +71,7 @@ export class KaraokeMode implements GameMode {
   prompt(x: number, z: number) {
     if (this.opened || !this.available() || !this.cafe.room()) return null;
     const distance = Math.hypot(x - KARAOKE_PROMPT.x, z - KARAOKE_PROMPT.z);
-    return distance <= 1.2 ? { distance, label: KARAOKE_UI.enter, kind: "karaoke" as const } : null;
+    return distance <= 1.2 ? { distance, label: KARAOKE_UI.enter, touchLabel: "Dainuoti", kind: "karaoke" as const } : null;
   }
 
   start() {

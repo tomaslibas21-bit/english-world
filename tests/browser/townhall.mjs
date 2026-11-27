@@ -99,8 +99,11 @@ try {
     await page.waitForFunction(requireNotice => {
       const proof = document.querySelector(".passport-proof"), paper = document.querySelector(".passport-evidence");
       const toast = document.querySelector("[data-pad-hint][data-pad-positioned]")?.getBoundingClientRect();
-      const bounds = paper.getBoundingClientRect();
+      const bounds = paper.getBoundingClientRect(), card = proof.getBoundingClientRect();
+      const folio = paper.querySelector(".passport-folio").getBoundingClientRect();
       return (!requireNotice || !!toast) && getComputedStyle(document.querySelector(".passport-layer")).animationName === "none"
+        && card.top - bounds.top <= 24 && folio.top - card.bottom <= 9
+        && Boolean(paper.querySelector(".passport-folio .passport-pages span"))
         && getComputedStyle(proof).backgroundColor.startsWith("rgb(")
         && [".passport-mark", ".stars", "li"].every(s => {
           const box = proof.querySelector(s).getBoundingClientRect();

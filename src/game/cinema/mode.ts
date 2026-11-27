@@ -31,7 +31,7 @@ export class CinemaMode implements GameMode {
   prompt(x: number, z: number) {
     if (this.active || !this.museum()) return null;
     const distance = Math.hypot(x - CINEMA_SEAT.x, z - CINEMA_SEAT.z);
-    return distance < 1.8 ? { distance, kind: "cinema" as const, label: "Atsisėsti ir žiūrėti filmuką" } : null;
+    return distance < 1.8 ? { distance, kind: "cinema" as const, label: "Atsisėsti ir žiūrėti filmuką", touchLabel: "Atsisėsti" } : null;
   }
   start() {
     if (this.active || !this.museum() || !this.host.canStart(true) || this.host.rides.riding) return false;

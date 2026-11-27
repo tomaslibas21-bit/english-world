@@ -19,6 +19,7 @@ export interface ModeFrame {
 export interface ModePrompt {
   distance: number;
   label: string;
+  touchLabel?: string;
   hint?: string;
   anchor?: { x: number; y: number; z: number };
   kind: "surf" | "taxi" | "barista" | "gofish" | "billiards" | "arcade" | "gym" | "cinema" | "karaoke";
