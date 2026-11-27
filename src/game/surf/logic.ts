@@ -146,6 +146,8 @@ const DEAD = 0.5;
 const CREEP = 0.12;
 /** How long she lets a silence be before she says her command again (s). */
 const PATIENCE = 8;
+/** The ride's last stretch, after her last command, at the most (s). */
+const LAST_GLIDE = 1.2;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 export class SurfLogic {
@@ -604,7 +606,10 @@ export class SurfLogic {
     this.rideT += dt;
     // carried in a stretch per command: while she waits for a move, so does the wave; the lean steers along it
     const goal = Math.max(2.5, this.d0 - (this.d0 - 2.5) * Math.min(1, (this.cmdN + 1) / (cfg.cmds + 1)));
-    if (this.d > goal) this.d = Math.max(goal, this.d - this.rideV * dt);
+    // (after her last command the beach comes in a moment, not after a long glide with nothing to do or hear; owner,
+    // 27 Nov 2026)
+    const v = this.cmdN >= cfg.cmds && !this.cmd ? Math.max(this.rideV, (this.d0 - 2.5) / (cfg.cmds + 1) / LAST_GLIDE) : this.rideV;
+    if (this.d > goal) this.d = Math.max(goal, this.d - v * dt);
     w.d = this.d + 1.2;
     const k = Math.min(1, dt * 7);
     this.lean += (clamp(inp.x, -1, 1) - this.lean) * k;

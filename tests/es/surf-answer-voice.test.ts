@@ -1,0 +1,44 @@
+// The learner's answer in the surf lesson (owner, 27 Nov 2026: "Está bien" seemed to come back in the instructor's
+// voice): a spoken answer is not said again; a tapped one is said in the coach voice of the learner's gender, which
+// is never the instructor's own voice.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { SURF } from "../../src/content/surf";
+import { loadSituation } from "../../src/content/situations/catalog";
+import { NPCS } from "../../src/content/npcs";
+import { coachVoice, npcVoice } from "../../src/content/voices";
+import { audio } from "../../src/game/audio";
+import { SURF_SPOT } from "../../src/game/world/surf";
+import { SurfPlay } from "../../src/game/surf/play";
+import { useStore } from "../../src/state/store";
+import { voiceFor } from "../../tools/es-voices/casting-es";
+
+const answer = (play: SurfPlay, cue: string, spoken: boolean) => (play as unknown as { answer(c: string, s: boolean): number }).answer(cue, spoken);
+
+describe("the surf lesson's answer voice", () => {
+  const before = useStore.getState().progress;
+  afterEach(() => { vi.restoreAllMocks(); useStore.setState({ progress: before }); });
+
+  it.each(["m", "f"] as const)("a tapped answer is said in the %s coach voice; a spoken one is not said again", async (gender) => {
+    await loadSituation(SURF!.situation);
+    useStore.setState({ progress: { ...before, profile: { name: "T", surname: "", gender, look: {} as never, lookId: gender + "1" } } });
+    const played = vi.spyOn(audio, "play").mockResolvedValue(true);
+    vi.spyOn(audio, "clipDuration").mockReturnValue(0.8);
+    const play = new SurfPlay(SURF_SPOT!, SURF!, {} as ConstructorParameters<typeof SurfPlay>[2]);
+    expect(answer(play, "a_ok", true)).toBeLessThan(0.5);
+    expect(played).not.toHaveBeenCalled();
+    expect(answer(play, "a_ok", false)).toBe(0.8);
+    expect(played).toHaveBeenCalledTimes(1);
+    expect(played.mock.calls[0][0]).toBe(coachVoice(gender));
+    expect(played.mock.calls[0][0]).not.toBe(npcVoice(NPCS.surf));
+    play.stopListening();
+  });
+
+  it("records the coach voices with voices other than Nayeli's, in every Spanish", () => {
+    for (const accent of ["mx", "neutral", "spain"] as const) {
+      const nayeli = voiceFor("surf", accent);
+      expect(nayeli).toBeTruthy();
+      expect(voiceFor("coach_f", accent)).not.toBe(nayeli);
+      expect(voiceFor("coach_m", accent)).not.toBe(nayeli);
+    }
+  });
+});

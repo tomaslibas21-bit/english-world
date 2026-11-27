@@ -23,12 +23,16 @@
 .surf-card.asked { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
 .surf-card.ok { border-color: var(--good, #37a26b); }
 .surf-card.no { border-color: var(--warm, #e7a13a); }
-.surf-words { flex: 1 1 auto; min-width: 0; }
-.surf-cue-line { display: flow-root; }
-.surf-cue-line > [data-phrase-save] { float: inline-start; margin-inline-end: 6px; }
+/* (the line, its feedback badge and its + side by side: the words never run under the + or past the card's edge, and a
+   long line wraps; owner, 27 Nov 2026) */
+.surf-words { flex: 1 1 auto; min-width: min-content; }
+.surf-cue-line { display: flex; align-items: flex-start; gap: 6px; }
+.surf-cue-line > [data-phrase-save] { flex: none; }
+.surf-cue-line > .il { flex: 1 1 auto; overflow-wrap: anywhere; }
 .surf-cue-footer { display: flex; align-items: center; gap: 6px; }
 .surf-cue-details { flex: 1; min-width: 0; }
-.surf-feedback:not(:empty) { float: inline-start; width: 28px; height: 24px; }
+.surf-feedback:not(:empty) { flex: none; width: 28px; height: 24px; }
+.surf-feedback:empty { display: none; }
 .surf .mode-score-actions .surf-later { min-height: 44px; }
 .surf-again { flex: none; margin-inline-start: auto; width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--panel-solid); color: var(--accent); box-shadow: 0 2px 8px rgba(10, 40, 60, 0.3); cursor: pointer; }
 .surf-again:hover { filter: brightness(1.06); }
