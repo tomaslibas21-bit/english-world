@@ -39,6 +39,9 @@ export function attachPad(host?: PadHost, load: () => Promise<{ GamepadInput: ty
 
   function trackInput(event: PointerEvent | KeyboardEvent) {
     if (!event.isTrusted) return;
+    // Typing an answer says nothing about a hardware keyboard: a phone's on-screen keyboard sends keydowns too.
+    const target = event.target as { closest?: (selector: string) => unknown } | null;
+    if (event.type === "keydown" && target?.closest?.("input, textarea, select, [contenteditable]")) return;
     const st = useStore.getState();
     otherInput = "pointerType" in event && event.pointerType === "touch" ? "touch" : "keyboard";
     if (st.hud.input === otherInput) return;
