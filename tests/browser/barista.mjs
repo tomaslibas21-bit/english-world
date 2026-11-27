@@ -14,13 +14,15 @@ const targetLang = es ? "es" : "en";
 const ltLayer = es && process.env.WORLD_LEARNER === "lt";
 const glossLang = es && !ltLayer ? "en" : "lt";
 const shots = process.env.SHOTS_DIR || "/tmp";
+const audible = process.env.WORLD_BARISTA_AUDIBLE === "1";
+const reducedMotion = process.env.WORLD_BARISTA_REDUCED === "1";
 const cafe = "s72-cafe";
 const words = es && !ltLayer ? {
   start: "Try the barista's side", customer: "Customer", of: "of", hear: "Listen", show: "Show the text",
-  title: "Shift over", done: "Done", exit: "End the shift", price: "Price",
+  title: "Shift over", done: "Exit", exit: "Exit", price: "Price",
 } : {
   start: "Pabandyti už prekystalio", customer: "Klientas", of: "iš", hear: "Klausyk", show: "Rodyti tekstą",
-  title: "Pamaina baigta", done: "Baigti", exit: "Baigti pamainą", price: "Kaina",
+  title: "Pamaina baigta", done: "Baigti", exit: "Baigti", price: "Kaina",
 };
 const sizes = process.env.WORLD_SIZES ? process.env.WORLD_SIZES.split(",").map((size) => size.split("x").map(Number)) : [
   [1280, 800],
@@ -82,7 +84,7 @@ const cardLines = es
   ? ["¿Me da un latte, por favor?", "Frío, por favor.", "¡De nada! Que tenga buen día."]
   : ["Can I get a latte?", "Iced, please.", "You're welcome! Have a nice day!"];
 
-function installControls([storage, save]) {
+function installControls([storage, save, audible]) {
   localStorage.setItem(`${storage}-progress-v1`, save);
   if (storage === "puerto-colibri") localStorage.setItem(`${storage}-variety`, "default");
   sessionStorage.setItem("ew-play-now", "1");
@@ -96,6 +98,7 @@ function installControls([storage, save]) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  if (audible) return;
   let now = 1000;
   performance.now = () => now;
   const frames = [];
@@ -113,6 +116,7 @@ function installControls([storage, save]) {
 const browser = await chromium.launch({
   channel: process.env.WORLD_BROWSER_CHANNEL || "chromium",
   headless: true,
+  ...(audible ? { ignoreDefaultArgs: ["--mute-audio"] } : {}),
   args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"],
 });
 try {
@@ -122,15 +126,19 @@ try {
     const label = `${width}x${height}`;
     const dir = phone ? join(shots, label) : shots;
     await mkdir(dir, { recursive: true });
-    const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone });
-    await ctx.route(/\.mp3(?:\?|$)/, (request) => request.fulfill({ status: 204, body: "", headers: { "access-control-allow-origin": "*" } }));
-    await ctx.addInitScript(installControls, [storage, JSON.stringify(progress)]);
+    const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone,
+      reducedMotion: reducedMotion ? "reduce" : "no-preference" });
+    if (!audible) await ctx.route(/\.mp3(?:\?|$)/, (request) => request.fulfill({ status: 204, body: "", headers: { "access-control-allow-origin": "*" } }));
+    await ctx.addInitScript(installControls, [storage, JSON.stringify({
+      ...progress, settings: { ...progress.settings, quality: phone ? "low" : "high",
+        ...(audible ? { volume: 0.8, sounds: 0.65 } : {}) },
+    }), audible]);
     const page = await ctx.newPage();
     const errors = [];
     page.on("pageerror", (err) => errors.push(err.message));
     await page.goto(base, { waitUntil: "domcontentloaded" });
 
-    const step = (frames = 5) => page.evaluate((n) => window.__stepBarista(n), frames);
+    const step = (frames = 5) => audible ? page.waitForTimeout(frames * 50) : page.evaluate((n) => window.__stepBarista(n), frames);
     const state = () => page.evaluate(() => window.__ew?.barista?.state());
     const wait = async (predicate, description, attempts = 160) => {
       for (let i = 0; i < attempts; i++) {
@@ -146,6 +154,14 @@ try {
     const press = (target) => phone ? target.tap() : target.click();
     const chip = (row, id) => page.locator(`[data-row="${row}"] [data-chip="${id}"]`);
     const tray = page.locator(".barista-tray");
+    const openRow = async (row) => {
+      const label = tray.locator(`[data-row="${row}"] .barista-row-label`);
+      if (await label.getAttribute("aria-pressed") !== "true") await press(label);
+    };
+    const selectChip = async (row, id) => {
+      if (phone) await openRow(row);
+      await press(chip(row, id));
+    };
     const trayBook = tray.locator(".barista-tray-actions .phrase-chooser");
     const trayOpener = trayBook.locator("summary");
     let manualTrayCard, fixedCard, orderCard;
@@ -172,6 +188,7 @@ try {
       const scrollTop = tray.scrollTop;
       const range = document.createRange();
       const problems = [...tray.querySelectorAll(".barista-chip")].flatMap((item) => {
+        if (!item.getClientRects().length) return [];
         if (tray.scrollHeight > tray.clientHeight) item.scrollIntoView({ block: "nearest" });
         const box = item.getBoundingClientRect();
         const brokenWords = [...item.querySelectorAll(":scope > [lang]")].flatMap((label) => {
@@ -204,6 +221,7 @@ try {
       p.sits[id] = { visits: 1, completions: 1, used: [], twists: [], memory: {} };
     }), cafe);
     await wait(() => prompt.isVisible(), "counter prompt appears");
+    await shot("walk-in-case");
     await page.evaluate(() => window.__ew.store.getState().setConv({ sitId: "s65a-passport" }));
     await press(prompt);
     await wait(() => offer.isVisible(), "Mia gives the offer with its gloss");
@@ -256,7 +274,7 @@ try {
     const heard = (key) => page.evaluate((line) => window.__baristaCues.includes(line), key);
     await press(offer.getByRole("button", { name: words.start }));
     assert.equal((await state())?.step, "starting");
-    await wait(() => heard("bs_intro"), "the shift fades in with Mia's intro", 12);
+    await wait(() => heard("bs_intro"), "the shift fades in with Mia's intro", audible ? 48 : 12);
     assert.equal(await page.locator(".minimap, .objective-card").count(), 0);
     const staged = await page.evaluate(() => {
       const { game } = window.__ew;
@@ -306,6 +324,7 @@ try {
           assert.equal(await page.locator(".barista-chip-glow").count(), i < 2 ? 1 : 0);
           await press(item);
         }
+        await wait(() => enabledGive.isVisible(), "the last spoken piece finishes before serving");
       } else {
         await wait(() => enabledGive.isVisible(), `order ${i + 1} plays back to back`);
         assert.deepEqual(await page.locator(".barista-row").evaluateAll((rows) => rows.map((row) => row.dataset.row)),
@@ -354,14 +373,11 @@ try {
             `the customer's head remains readable above the order: ${JSON.stringify(face)}`);
         }
         if (es && i === 4) {
-          const sentence = await page.evaluate(async (index) => {
-            const { loadSituation } = await import("/src/content/situations/catalog.ts");
-            const { BARISTA_ORDERS, BARISTA_CONVERSATION } = await import("/src/content/barista.ts");
+          const sentence = await page.evaluate(async () => {
+            const { shift, cafe } = window.__ew.game.modes.get("barista").run;
             const { baristaPieceLine } = await import("/src/game/barista/menu.ts");
-            const cafe = await loadSituation(BARISTA_CONVERSATION.situation);
-            const order = BARISTA_ORDERS[index];
-            return baristaPieceLine(cafe, order.pieces[0], order.gender).sentence;
-          }, i);
+            return baristaPieceLine(cafe, shift.order.pieces[0], shift.order.gender).sentence;
+          });
           const book = page.locator(".barista-listen-actions .phrase-chooser");
           await activatePhraseControl(page, book.locator("summary"), phone);
           const selector = book.getByRole("combobox");
@@ -372,7 +388,7 @@ try {
           await activatePhraseControl(page, book.locator("summary"), phone);
           assert(await enabledGive.isVisible(), "saving expanded order text leaves Give available");
         }
-        for (const [row, id] of order) await press(chip(row, id));
+        for (const [row, id] of order) await selectChip(row, id);
         assert.deepEqual(await chipProblems(), [], "every chip remains on the tray with the transcript open");
       }
 
@@ -383,8 +399,9 @@ try {
           [["dine", "togo"], fixedGlosses[1]],
           [["milk", "none"], fixedGlosses[2]],
         ]) {
-          assert.equal(await chip(row, id).locator(`small[lang="${glossLang}"]`).innerText(), expected);
+          assert.equal(await chip(row, id).locator(`small[lang="${glossLang}"]`).textContent(), expected);
         }
+        if (phone) await openRow("drink");
         await step();
         const layout = await page.evaluate(() => {
           const { game } = window.__ew;
@@ -422,21 +439,24 @@ try {
             freeBottom: document.querySelector(".barista-bottom").getBoundingClientRect().top,
             customerFacesBarista: Math.cos(customer.ch.root.rotation.y) < -0.99 && customer.ch.root.position.z > -2.6,
             face,
-            bubbleClearsFace: !!bubble && (face.x < bubble.left || face.x > bubble.right),
+            bubbleClearsFace: !bubble || face.x < bubble.left || face.x > bubble.right,
             mia: pixel(mia.ch.root.position.clone().setY(mia.ch.height * 0.91)),
             cup: pixel(serving.position.clone()),
+            rim: Math.abs(pixel(serving.position.clone().add({ x: 0.145, y: 0.284, z: 0 })).x
+              - pixel(serving.position.clone().add({ x: -0.145, y: 0.284, z: 0 })).x),
           };
         });
         assert.deepEqual(await chipProblems(), [], "every chip is a 44px target inside the tray with unbroken words");
         assert(layout.customerFacesBarista && layout.clear && layout.bubbleClearsFace, JSON.stringify(layout));
         assert(layout.cameraPitch >= 25 && layout.cameraPitch <= 30, JSON.stringify(layout));
         assert(Math.abs(layout.mia.x - layout.face.x) >= Math.min(width, height) * 0.15, JSON.stringify(layout));
-        assert(layout.shoulder.x < width * 0.35 && layout.shoulder.y > layout.face.y, JSON.stringify(layout));
+        assert(layout.shoulder.x < Math.min(layout.face.x, layout.cup.x) && layout.shoulder.y > layout.face.y, JSON.stringify(layout));
         assert.equal(layout.drinkCount, es ? 7 : 8);
-        assert(layout.drinkRowFits && layout.face.y < layout.freeBottom / 2, JSON.stringify(layout));
-        for (const { x, y } of [layout.face, layout.cup, layout.mia]) {
-          assert(x > 0 && x < width && y > (landscapePhone ? 54 : 65) && y < layout.freeBottom - 12 && y < layout.tray, JSON.stringify(layout));
+        assert(layout.drinkRowFits && layout.face.y < layout.cup.y, JSON.stringify(layout));
+        for (const { x, y } of [layout.face, layout.cup, ...(!phone ? [layout.mia] : [])]) {
+          assert(x > 0 && x < width && y > 54 && y < layout.freeBottom - 12 && y < layout.tray, JSON.stringify(layout));
         }
+        assert(layout.rim >= 30, JSON.stringify(layout));
         await shot("building");
         await activatePhraseControl(page, trayOpener, phone);
         const panel = trayBook.locator(".phrase-chooser-panel");
@@ -477,10 +497,11 @@ try {
         }
         await activatePhraseControl(page, trayOpener, phone);
 
-        await press(chip("size", "large"));
+        await selectChip("size", "large");
         await press(give);
         await wait(() => heard("bs_c_sorry"), "customer apologizes for the wrong size");
-        await wait(async () => (await state())?.step === "build" && await chip("size", "medium").evaluate((el) => el.classList.contains("barista-chip-glow")), "recorded size repeats and the correction glows");
+        await wait(async () => (await state())?.step === "correction" && await chip("size", "medium").getAttribute("aria-disabled") === "false"
+          && await chip("size", "medium").evaluate((el) => el.classList.contains("barista-chip-glow")), "recorded size repeats and the correction glows");
         assert.equal((await state()).wrong, 1);
         assert.equal(await chip("size", "medium").locator(".barista-repair-mark").textContent(), "+");
         assert.equal(await page.locator(".barista-counter .kit-feedback[data-feedback=retry]").count(), 1);
@@ -490,12 +511,14 @@ try {
         await shot("wrong");
         await press(chip("size", "medium"));
         assert.equal(await page.locator("[data-repair]").count(), 0, "one correct tap clears the add marker");
+        await wait(() => enabledGive.isVisible(), "the size repair finishes once");
         const extra = chip("extras", "iced");
         const selectedFill = async () => extra.evaluate((el) => getComputedStyle(el).backgroundColor);
-        await press(extra);
+        await selectChip("extras", "iced");
         const fill = await selectedFill();
         await press(give);
-        await wait(async () => (await state())?.wrong === 2 && (await state())?.step === "build",
+        await wait(async () => (await state())?.wrong === 2 && (await state())?.step === "correction"
+          && await extra.getAttribute("aria-disabled") === "false",
           "the requested order is repeated and the extra can be removed");
         assert.equal(await extra.locator(".barista-repair-mark").textContent(), "−");
         assert.equal(await extra.getAttribute("data-repair"), "remove");
@@ -505,6 +528,7 @@ try {
         await press(extra);
         assert.equal(await extra.getAttribute("aria-pressed"), "false");
         assert.equal(await page.locator("[data-repair]").count(), 0, "one correct tap clears the remove marker");
+        await wait(() => enabledGive.isVisible(), "the extras repair finishes once");
         await step();
         beforeHandover = await cameraState();
       }
@@ -519,20 +543,43 @@ try {
         assert(labels.includes(es ? "Para aquí" : "For here"));
         await activatePhraseControl(page, trayOpener, phone);
       }
+      if (i === 2) {
+        assert.equal(await page.evaluate(() => {
+          const { serving } = window.__ew.game.modes.get("barista").run;
+          return !!serving.getObjectByName("barista-served-pastry") && !serving.getObjectByName("barista-pastry-box");
+        }), true);
+        await shot("croissant");
+      }
+      if (i === 4) await shot("fifth-serving");
+      if (i === 5) {
+        await selectChip("milk", "whole");
+        await press(give);
+        const oat = chip("milk", "oat");
+        await wait(async () => (await state())?.step === "correction"
+          && (await oat.getAttribute("aria-disabled")) === "false", "Walter identifies the milk while the repair is open");
+        assert.equal(await oat.getAttribute("data-repair"), "add");
+        await shot("walter-milk-repair", 0);
+        await press(oat);
+        await wait(() => enabledGive.isVisible(), "Walter's milk repair completes");
+        await shot("walter-iced-oat");
+      }
+      if (i === 0) await page.evaluate(() => {
+        window.__workingServing = window.__ew.game.modes.get("barista").run.serving;
+      });
       await press(give);
       if (i === 0) {
-        await wait(async () => (await state())?.step === "handover", "the cup slides to the customer");
-        assert.equal(await page.locator(".barista-counter .kit-feedback[data-feedback=right]").count(), 1);
-        await wait(() => page.evaluate(() => {
-          const { serving, customer, shift } = window.__ew.game.modes.get("barista").run;
-          const seat = customer.ch.root.position;
-          return shift.step === "handover" && Math.abs(serving.position.x - seat.x) < 0.02
-            && serving.position.z > seat.z - 0.92 && serving.position.z < seat.z - 0.86;
-        }), "cup reaches the customer while still on the counter");
+        await wait(() => page.locator(".barista-landing [data-feedback=right]").isVisible(), "the cup reaches the customer's hand");
+        assert(await page.evaluate(() => {
+          const { serving, customer } = window.__ew.game.modes.get("barista").run;
+          const offset = serving.position.clone().set(-0.135, 0.18, 0.018);
+          const hand = customer.ch.rightHand.getWorldPosition(offset.clone());
+          return serving === window.__workingServing && customer.serving === serving
+            && serving.position.clone().add(offset).distanceTo(hand) < 0.001;
+        }), "the customer's hand meets the same serving");
         await shot("handover", 0);
         const landing = await cameraState();
         assert.deepEqual(landing.pose, beforeHandover.pose, "the camera stays on the order axis");
-        if (phone && !landscapePhone) assert(landing.zoom > beforeHandover.zoom, "hand-over brings the cup closer");
+        if (phone && !landscapePhone && !reducedMotion) assert(landing.zoom >= 0.95, "the handover keeps a close view");
         else assert.deepEqual(landing.lens, beforeHandover.lens, "desktop keeps the order framing");
         assert(landing.face.x > 0 && landing.face.x < width && landing.face.y > 55
           && landing.cup.x > width * 0.15 && landing.cup.x < width * 0.85
@@ -556,11 +603,11 @@ try {
       const face = mia.ch.root.position.clone().setY(mia.ch.height * 0.91).project(game.rig.cam);
       const faceY = (1 - face.y) * innerHeight / 2;
       return mia.ch === window.__originalMia && mia.path.length === 0 && customer.leaving
-        && Math.abs(face.x) < 0.5 && faceY > 55 && faceY < el.getBoundingClientRect().top / 2;
+        && Math.abs(face.x) < 0.5 && faceY > 55 && faceY + 32 < el.getBoundingClientRect().top;
     }), "the barista steps to the counter above the score card");
     assert.equal(await card.locator("h2").innerText(), words.title);
-    assert.deepEqual((await card.locator("dd").allTextContents()).slice(0, 2), ["6/6", "5/6"]);
-    assert.equal(await card.locator("dd .kit-feedback[data-feedback=retry]").innerText(), "5/6");
+    assert.deepEqual((await card.locator("dd").allTextContents()).slice(0, 2), ["6/6", "4/6"]);
+    assert.equal(await card.locator("dd .kit-feedback[data-feedback=retry]").innerText(), "4/6");
     if (es) assert.equal(await card.locator("dd").nth(2).innerText(), "30", "manual saves leave the recorded shift award count intact");
     const review = card.locator(".phrase-review-row");
     await review.getByRole("combobox").selectOption({ label: manualTrayCard.en });

@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { BARISTA_CHOCOLATE, BARISTA_MENU, priceText } from "../../content/barista";
-import { makeKeepsake } from "../keepsake";
+import { cafeBatch, pastryGlass, pastryParts, pastryTray, placePastry, type CafePart } from "../world/cafePastries";
+import { richMiniGame } from "../kit/miniGameFeel";
+import { EDITION } from "../../edition";
 import { boxGeo, colourMerge, cylGeo } from "../world/util";
 import type { Build } from "./tray";
 
@@ -25,11 +27,6 @@ const box = (parent: Parent, color: string, w: number, h: number, d: number, x: 
   mesh(parent, new THREE.BoxGeometry(w, h, d), color, x, y, z, opacity);
 const cylinder = (parent: Parent, color: string, top: number, bottom: number, h: number, x: number, y: number, z: number, sides = 12) =>
   mesh(parent, new THREE.CylinderGeometry(top, bottom, h, sides), color, x, y, z);
-const torus = (parent: Parent, color: string, radius: number, tube: number, x: number, y: number, z: number) =>
-  mesh(parent, new THREE.TorusGeometry(radius, tube, 6, 14), color, x, y, z);
-const ball = (parent: Parent, color: string, size: number, x: number, y: number, z: number) =>
-  mesh(parent, new THREE.IcosahedronGeometry(size, 1), color, x, y, z);
-
 export function disposeBaristaProps(group: Parent) {
   group.removeFromParent();
   group.traverse((object) => {
@@ -38,43 +35,6 @@ export function disposeBaristaProps(group: Parent) {
     object.material.map?.dispose();
     object.material.dispose();
   });
-}
-
-function pastry(parent: Parent, id: string, x: number, y: number, z: number, scale = 1) {
-  const baked = new THREE.Group();
-  baked.position.set(x, y, z);
-  baked.scale.setScalar(scale);
-  parent.add(baked);
-  if (id === "croissant") {
-    for (let i = -3; i <= 3; i++) {
-      const piece = ball(baked, i % 2 ? "#d98d40" : "#efaf58", 0.1 - Math.abs(i) * 0.013, i * 0.046, 0.072 - Math.abs(i) * 0.009, i * i * 0.009);
-      piece.scale.set(0.83, 0.82, 1.15);
-      piece.rotation.y = i * 0.31;
-    }
-  } else if (id === "blueberry_muffin") {
-    cylinder(baked, "#ae674f", 0.102, 0.074, 0.1, 0, 0.05, 0);
-    ball(baked, "#d89655", 0.118, 0, 0.105, 0).scale.y = 0.63;
-    for (const [dx, dy, dz] of [[-0.055, 0.154, 0.04], [0.06, 0.153, 0.036], [-0.03, 0.157, -0.065]]) ball(baked, "#514067", 0.02, dx, dy, dz);
-  } else if (id === "cookie") {
-    cylinder(baked, "#cf9857", 0.113, 0.119, 0.036, 0, 0.022, 0);
-    for (const [dx, dz] of [[-0.05, 0.05], [0.042, 0.058], [-0.023, -0.046], [0.064, -0.032]]) ball(baked, "#74412e", 0.019, dx, 0.04, dz);
-  } else if (id === "donut") {
-    torus(baked, "#d98d40", 0.073, 0.04, 0, 0.039, 0).rotation.x = Math.PI / 2;
-    torus(baked, "#f2b8c6", 0.073, 0.034, 0, 0.058, 0).rotation.x = Math.PI / 2;
-  } else if (id === "concha") {
-    ball(baked, "#d9a35e", 0.105, 0, 0.039, 0).scale.y = 0.53;
-    ball(baked, CREAM, 0.098, 0, 0.052, 0).scale.y = 0.49;
-    for (const angle of [-0.6, 0, 0.6]) {
-      box(baked, "#b98a52", 0.14, 0.009, 0.009, 0, 0.097, 0).rotation.y = angle;
-    }
-  } else {
-    cylinder(baked, "#ba7440", 0.105, 0.1, 0.076, 0, 0.041, 0);
-    const spiral = Array.from({ length: 25 }, (_, i) => {
-      const a = i * 0.42, r = 0.008 + i * 0.0034;
-      return new THREE.Vector3(Math.sin(a) * r, 0.082, Math.cos(a) * r);
-    });
-    mesh(baked, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spiral), 24, 0.009, 5, false), CREAM, 0, 0, 0);
-  }
 }
 
 function espressoMachine() {
@@ -117,24 +77,37 @@ export class CounterProps {
   private canvas = document.createElement("canvas");
   private texture = new THREE.CanvasTexture(this.canvas);
 
-  constructor() {
+  constructor(rich = richMiniGame()) {
     this.root.add(espressoMachine());
 
     const displayCase = new THREE.Group();
-    displayCase.position.set(-3.95, TOP, -2.99);
+    const ceiba = EDITION.id === "es";
+    displayCase.position.set(0.32, TOP, -2.96);
     this.root.add(displayCase);
-    box(displayCase, TRIM, 1.45, 0.075, 0.65, 0, 0.037, 0);
-    box(displayCase, "#c8e6dc", 1.45, 0.33, 0.025, 0, 0.24, 0.315, 0.23);
-    box(displayCase, "#c8e6dc", 1.45, 0.025, 0.65, 0, 0.414, 0, 0.24);
-    for (const x of [-0.7, 0.7]) box(displayCase, METAL, 0.045, 0.38, 0.66, x, 0.22, 0, 0.7);
-    BARISTA_MENU.food.forEach((id, i) => pastry(displayCase, id, -0.5 + i * 0.33, 0.08, 0, 0.92));
+    const tray = pastryTray(1.52, 0.62, ceiba ? "#f0ddba" : "#c68e55", ceiba ? "#486c87" : "#774332");
+    const glaze: CafePart[] = [];
+    const front = ceiba ? ["concha", "croissant", "donut", "churros"] : BARISTA_MENU.food;
+    front.forEach((id, i) => {
+      const food = placePastry(pastryParts(id, rich ? "rich" : "serving", "#f2b8c6"),
+        -0.53 + i * 0.35, 0.044, -0.12, 1.08, i * 0.17);
+      for (const part of food) (rich && part[1] === "#ffd595" ? glaze : tray).push(part);
+    });
+    if (rich && ceiba) for (const [i, sugar] of ["#f6e7c1", "#7a4a2a", "#f2b8c6"].entries()) {
+      tray.push(...placePastry(pastryParts("concha", "case", sugar), -0.45 + i * 0.42, 0.044, 0.16, 0.90, i * 0.4));
+    }
+    displayCase.add(cafeBatch(tray, "barista-case-pastries"), pastryGlass(1.52, 0.62, 0.35));
+    if (glaze.length) displayCase.add(cafeBatch(glaze, "barista-case-glaze", 0.25));
 
     const till = new THREE.Group();
-    till.position.set(0.73, TOP, -3.34);
+    till.position.set(-2.61, TOP, -3.34);
     this.root.add(till);
-    box(till, TRIM, 0.65, 0.125, 0.52, 0, 0.062, 0);
-    box(till, TEAL, 0.58, 0.25, 0.29, 0, 0.22, 0.07);
-    for (let i = 0; i < 4; i++) box(till, CREAM, 0.063, 0.028, 0.075, 0.17 - i * 0.105, 0.136, -0.15);
+    const fittings: CafePart[] = [
+      [boxGeo(0.65, 0.125, 0.52, 0, 0.062, 0), TRIM],
+      [boxGeo(0.58, 0.25, 0.29, 0, 0.22, 0.07), TEAL],
+    ];
+    for (let i = 0; i < 4; i++) fittings.push([boxGeo(0.063, 0.028, 0.075, 0.17 - i * 0.105, 0.136, -0.15), CREAM]);
+    fittings.push(...milkJug(0.49, 0.03));
+    till.add(cafeBatch(fittings, "barista-till-fittings"));
     this.canvas.width = 256;
     this.canvas.height = 96;
     this.texture.colorSpace = THREE.SRGBColorSpace;
@@ -160,87 +133,247 @@ export class CounterProps {
   }
 }
 
-export const CUP_AT = new THREE.Vector3(-1.61, TOP, -3.03);
-export const CUP_SERVED = new THREE.Vector3(-1.12, TOP, -2.84);
+export const CUP_AT = new THREE.Vector3(-1.65, TOP, -3.13);
+export const CUP_SERVED = new THREE.Vector3(-1.12, TOP + 0.04, -2.36);
+
+function cupProfile(base: number, rim: number, foot: number, lip: number) {
+  return [
+    [0, base], [foot, base], [foot + 0.005, base + 0.016], [lip - 0.008, rim - 0.019],
+    [lip + 0.003, rim - 0.01], [lip + 0.001, rim], [lip - 0.013, rim + 0.002],
+    [lip - 0.019, rim - 0.016], [foot - 0.011, base + 0.024], [0, base + 0.024],
+  ].map(([r, y]) => new THREE.Vector2(r, y));
+}
+
+function milkJug(x: number, z: number): CafePart[] {
+  const body = new THREE.LatheGeometry(cupProfile(0, 0.195, 0.092, 0.082), 10);
+  const position = body.attributes.position;
+  for (let i = 0; i < position.count; i++) {
+    const y = position.getY(i), front = Math.max(0, -position.getZ(i) / 0.084);
+    const pinch = front ** 5 * THREE.MathUtils.smoothstep(y, 0.11, 0.195);
+    position.setXYZ(i, position.getX(i) * (1 - 0.35 * pinch), y + 0.026 * pinch, position.getZ(i) - 0.056 * pinch);
+  }
+  body.computeVertexNormals();
+  return [
+    [body.translate(x, 0, z), "#e2d4b8"],
+    [new THREE.TorusGeometry(0.055, 0.013, 4, 8).rotateY(-Math.PI / 2).translate(x + 0.096, 0.11, z), "#e2d4b8"],
+  ];
+}
 
 function cupWall(parent: Parent, color: string, base: number, rim: number, foot: number, lip: number, opacity = 1) {
-  const profile = [
-    [0, base], [foot, base], [foot + 0.005, base + 0.016], [lip, rim - 0.012], [lip, rim],
-    [lip - 0.012, rim], [lip - 0.014, rim - 0.016], [foot - 0.011, base + 0.024], [0, base + 0.024],
-  ];
-  const wall = mesh(parent, new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 16), color, 0, 0, 0, opacity);
+  const wall = mesh(parent, new THREE.LatheGeometry(cupProfile(base, rim, foot, lip), 16), color, 0, 0, 0, opacity);
   wall.name = "barista-cup-wall";
   return wall;
 }
 
 function cupHandle(cup: Parent, color: string, y: number) {
-  const handle = torus(cup, color, 0.064, 0.023, -0.112, y, 0.112);
+  const handle = mesh(cup, new THREE.TorusGeometry(0.062, 0.021, 5, 12).scale(1.13, 1, 1), color, -0.112, y, 0.112);
   handle.rotation.y = -3 * Math.PI / 4;
   handle.name = "barista-cup-handle";
   return handle;
 }
 
-function servingDrink(cup: THREE.Group, built: Build) {
-  const toGo = built.dine === "togo";
-  const iced = built.extras.includes("iced");
-  const color = built.drink === BARISTA_CHOCOLATE ? "#824a31"
-    : built.milk && built.milk !== "none" ? "#fff0ce" : "#4a291d";
+const COFFEE = "#4a291d";
+const BREW: Record<string, string> = { cappuccino: "#623920", mocha: "#674027", espresso: "#3b2119", cafe_de_olla: "#563121", horchata: "#f0dfbb" };
+const MILK: Record<string, string> = { whole: "#fff0ce", skim: "#f2e7d7", lactose_free: "#f4e8cf", oat: "#d3a36d", almond: "#e4c193" };
+const smooth = (time: number, duration: number) => THREE.MathUtils.smoothstep(time, 0, duration);
 
-  if (!toGo) {
-    const saucer = cylinder(cup, CREAM, 0.19, 0.155, 0.045, 0, 0.0225, 0);
-    saucer.name = "barista-saucer";
+class IngredientMotion {
+  value: number;
+  private from: number;
+  private time = 0;
+
+  constructor(private target: number, private duration: number) { this.from = this.value = target; }
+
+  to(target: number) {
+    if (target === this.target) return;
+    this.from = this.value;
+    this.target = target;
+    this.time = 0;
   }
 
-  if (iced) {
-    const glass = "#beede9";
-    const base = toGo ? 0 : 0.043;
-    const rim = toGo ? 0.333 : 0.346;
-    const surface = rim - 0.071;
-    const wall = cupWall(cup, glass, base, rim, 0.092, 0.145, 0.42);
-    wall.material.roughness = 0.32;
-    if (!toGo) cupHandle(cup, glass, 0.205);
-    const depth = surface - base - 0.032;
-    cylinder(cup, color, 0.12, 0.082, depth, 0, surface - depth / 2, 0, 16).name = "barista-cup-fill";
-    for (const [dx, dy, dz] of [[-0.057, 0.008, 0.033], [0.053, 0.021, 0.017], [0.005, 0.012, -0.056]]) {
-      const cube = box(cup, "#bdebf0", 0.066, 0.058, 0.062, dx, surface + dy, dz);
-      cube.name = "barista-ice";
-      cube.rotation.set(0.26, dx * 12, -0.24);
-    }
-    if (toGo) cylinder(cup, "#e1f3ef", 0.14, 0.15, 0.025, 0, rim + 0.011, 0, 16).name = "barista-cup-lid";
-  } else if (toGo) {
-    const paperCup = makeKeepsake("coffee_cup");
-    paperCup.scale.setScalar(0.031);
-    paperCup.position.y = 0.124;
-    cup.add(paperCup);
-    cylinder(cup, "#f2e4c6", 0.133, 0.145, 0.055, 0, 0.329, 0, 16).name = "barista-cup-lid";
-    cylinder(cup, CREAM, 0.092, 0.122, 0.022, 0, 0.367, 0, 16);
-  } else {
-    cupWall(cup, TEAL, 0.043, 0.284, 0.105, 0.145);
-    cupHandle(cup, TEAL, 0.168);
-    torus(cup, CREAM, 0.138, 0.006, 0, 0.284, 0).rotation.x = Math.PI / 2;
-    cylinder(cup, color, 0.128, 0.128, 0.012, 0, 0.265, 0, 16).name = "barista-cup-fill";
+  update(dt: number) {
+    this.time = Math.min(this.time + dt, this.duration);
+    this.value = THREE.MathUtils.lerp(this.from, this.target, smooth(this.time, this.duration));
+    return this.value;
   }
 }
 
-export function makeServing(built: Build) {
-  const root = new THREE.Group();
-  root.name = "barista-serving";
-  root.position.copy(CUP_AT);
-  const cup = new THREE.Group();
-  cup.name = "barista-drink";
-  cup.scale.setScalar(built.size === "large" ? 1.23 : built.size === "small" ? 0.76 : 1);
-  root.add(cup);
-  servingDrink(cup, built);
+export class BaristaServing extends THREE.Group {
+  private readonly cup = new THREE.Group();
+  private readonly fill = cylinder(this.cup, COFFEE, 0.129, 0.082, 1, 0, 0, 0, 16);
+  private readonly ice = new THREE.Group();
+  private readonly lid = new THREE.Group();
+  private readonly shell = new THREE.Group();
+  private readonly food = new THREE.Group();
+  private readonly boxLid = new THREE.Group();
+  private stream?: THREE.Mesh;
+  private vessel = "";
+  private foodKey = "";
+  private toGo = false;
+  private surface = 0.265;
+  private base = 0.065;
+  private lidY = 0.31;
+  private fillMotion = new IngredientMotion(0, 0.35);
+  private iceMotion = new IngredientMotion(0, 0.16);
+  private lidMotion = new IngredientMotion(0, 0.10);
+  private colorFrom = new THREE.Color(COFFEE);
+  private colorTarget = new THREE.Color(COFFEE);
+  private colorTime = 0.22;
+  private boxTime = 0;
+  private boxClosing = false;
+  private drinkId?: string;
+  private pourTime = 1;
 
-  const food = built.extras.filter((id) => id !== "iced");
-  if (food.length && built.dine === "togo") {
-    box(root, PAPER, 0.3, 0.255, 0.207, -0.34, 0.1275, 0);
-    box(root, "#edc28c", 0.31, 0.028, 0.22, -0.34, 0.253, 0);
-    box(root, "#efcc9c", 0.11, 0.043, 0.006, -0.34, 0.185, -0.107);
-  } else if (food.length) {
-    cylinder(root, CREAM, 0.18, 0.15, 0.048, -0.35, 0.024, 0);
-    food.forEach((id, i) => pastry(root, id, -0.35 + (food.length > 1 ? Math.cos(i * 1.6) * 0.08 : 0), 0.047,
-      food.length > 1 ? Math.sin(i * 1.6) * 0.08 : 0, food.length > 1 ? 0.58 : 1));
+  constructor(private rich: boolean) {
+    super();
+    this.name = "barista-serving";
+    this.position.copy(CUP_AT);
+    this.cup.name = "barista-drink";
+    this.fill.name = "barista-cup-fill";
+    this.lid.name = "barista-cup-lid";
+    this.food.name = "barista-food";
+    this.add(this.cup, this.food);
+    this.cup.add(this.shell);
+    for (const [dx, dy, dz] of [[-0.057, 0.008, 0.033], [0.053, 0.021, 0.017], [0.005, 0.012, -0.056]]) {
+      const cube = box(this.ice, "#c6edf2", 0.066, 0.058, 0.062, dx, dy, dz);
+      cube.name = "barista-ice";
+      cube.rotation.set(0.26, dx * 12, -0.24);
+    }
+    this.lid.add(cafeBatch([
+      [new THREE.CylinderGeometry(0.144, 0.153, 0.024, 16).translate(0, 0.012, 0), "#e8d8bb"],
+      [new THREE.CylinderGeometry(0.105, 0.134, 0.025, 16).translate(0, 0.036, 0), CREAM],
+      [boxGeo(0.059, 0.019, 0.037, 0, 0.052, -0.077), "#ede2ce"],
+      [boxGeo(0.033, 0.002, 0.012, 0, 0.062, -0.082), "#785943"],
+    ], "barista-lid-edge"));
+    // These parts remain attached so they share the serving lifetime even when hidden.
+    this.cup.add(this.ice, this.lid);
+    this.ice.visible = this.lid.visible = this.fill.visible = false;
+    if (rich) {
+      this.stream = cylinder(this.cup, "#bf8151", 0.013, 0.009, 1, 0.027, 0, -0.034, 5);
+      this.stream.name = "barista-pour";
+      this.stream.visible = false;
+    }
   }
-  return root;
+
+  retarget(built: Build, snap = false) {
+    const iced = built.extras.includes("iced"), toGo = built.dine === "togo";
+    if (built.drink !== this.drinkId) {
+      this.drinkId = built.drink;
+      this.pourTime = 0;
+    }
+    this.cup.scale.setScalar(built.size === "large" ? 1.23 : built.size === "small" ? 0.76 : 1);
+    const vessel = `${iced}:${toGo}`;
+    if (this.vessel !== vessel) {
+      this.vessel = vessel;
+      this.toGo = toGo;
+      this.setVessel(iced, toGo);
+    }
+    this.fillMotion.to(built.drink ? 1 : 0);
+    this.iceMotion.to(iced ? 1 : 0);
+    this.lidMotion.to(toGo ? 1 : 0);
+    const brew = BREW[built.drink ?? ""];
+    const milk = MILK[built.milk ?? ""];
+    const color = new THREE.Color(built.drink === BARISTA_CHOCOLATE ? "#824a31" : milk ?? brew ?? COFFEE);
+    if (brew && milk) color.lerp(new THREE.Color(brew), 0.20);
+    if (!color.equals(this.colorTarget)) {
+      this.colorFrom.copy(this.fill.material.color);
+      this.colorTarget.copy(color);
+      this.colorTime = 0;
+      this.pourTime = 0;
+    }
+    const food = built.extras.filter((id) => id !== "iced");
+    if (food.join() !== this.foodKey) this.setFood(food);
+    this.update(snap ? Infinity : 0);
+  }
+
+  private setVessel(iced: boolean, toGo: boolean) {
+    for (const child of [...this.shell.children]) disposeBaristaProps(child);
+    const base = toGo ? 0 : 0.043, rim = iced ? toGo ? 0.333 : 0.346 : toGo ? 0.31 : 0.284;
+    this.base = base + 0.025;
+    this.surface = rim - (iced ? 0.082 : 0.016);
+    this.lidY = rim - 0.01;
+    if (!toGo) cylinder(this.shell, CREAM, 0.19, 0.155, 0.045, 0, 0.0225, 0).name = "barista-saucer";
+    const wall = cupWall(this.shell, iced ? "#beede9" : toGo ? "#efc689" : EDITION.id === "es" ? "#416d86" : TEAL, base, rim, toGo || iced ? 0.093 : 0.105, 0.145, iced ? 0.36 : 1);
+    wall.material.roughness = iced ? 0.32 : 0.47;
+    if (!toGo && !iced) {
+      const rimBand = mesh(this.shell, new THREE.RingGeometry(0.132, 0.147, 16).rotateX(-Math.PI / 2), CREAM, 0, rim + 0.003, 0);
+      rimBand.name = "barista-cup-rim";
+    }
+    if (!toGo) cupHandle(this.shell, iced ? "#b8e5dd" : TEAL, iced ? 0.203 : 0.168);
+    else if (!iced) cylinder(this.shell, "#b87c48", 0.133, 0.109, 0.105, 0, 0.155, 0, 16);
+  }
+
+  private setFood(food: string[]) {
+    this.foodKey = food.join();
+    this.boxClosing = false;
+    for (const child of [...this.food.children]) disposeBaristaProps(child);
+    this.boxLid.clear();
+    if (!food.length) return;
+    const plate = cylinder(this.food, CREAM, 0.19, 0.156, 0.028, -0.37, 0.014, 0);
+    plate.name = "barista-plate";
+    const pastry = cafeBatch(food.flatMap((id, i) => placePastry(pastryParts(id, this.rich ? "rich" : "serving"),
+      -0.37 + (food.length > 1 ? Math.cos(i * 1.6) * 0.085 : 0), 0.028,
+      food.length > 1 ? Math.sin(i * 1.6) * 0.09 : 0, food.length > 1 ? 0.61 : 1.1, -0.26)),
+      "barista-served-pastry", this.rich ? 0.53 : 0.82);
+    this.food.add(pastry);
+  }
+
+  pack(snap: boolean) {
+    if (!this.toGo || !this.foodKey || this.boxClosing) return;
+    this.boxClosing = true;
+    this.boxTime = 0;
+    const plate = this.food.getObjectByName("barista-plate");
+    if (plate) plate.visible = false;
+    const width = this.foodKey.includes(",") ? 0.40 : 0.34;
+    const depth = 0.28;
+    this.food.add(cafeBatch([
+      [boxGeo(width, 0.032, depth, -0.37, 0.016, 0), PAPER],
+      ...[-1, 1].flatMap((side): CafePart[] => [
+        [boxGeo(0.016, 0.112, depth, -0.37 + side * width / 2, 0.066, 0), "#dfa96f"],
+        [boxGeo(width, 0.112, 0.015, -0.37, 0.066, side * depth / 2), "#dba06a"],
+      ]),
+    ], "barista-pastry-box"));
+    this.boxLid.position.set(-0.37, 0.18, depth / 2);
+    this.boxLid.add(cafeBatch([
+      [boxGeo(width + 0.023, 0.027, depth + 0.023, 0, 0, -depth / 2), "#efc28b"],
+      [boxGeo(0.09, 0.003, 0.11, 0, 0.015, -depth / 2), "#f9dbad"],
+    ], "barista-box-lid"));
+    this.food.add(this.boxLid);
+    this.update(snap ? Infinity : 0);
+  }
+
+  update(dt: number) {
+    const level = this.fillMotion.update(dt);
+    this.fill.visible = level > 0.001;
+    this.fill.scale.y = Math.max(0.001, (this.surface - this.base) * level);
+    this.fill.position.y = this.base + this.fill.scale.y / 2;
+    this.colorTime = Math.min(0.22, this.colorTime + dt);
+    this.fill.material.color.lerpColors(this.colorFrom, this.colorTarget, smooth(this.colorTime, 0.22));
+    const ice = this.iceMotion.update(dt);
+    this.ice.visible = ice > 0.001;
+    this.ice.position.y = this.surface + (1 - ice) * 0.13;
+    this.ice.scale.setScalar(Math.max(0.001, ice));
+    const lid = this.lidMotion.update(dt);
+    this.lid.visible = lid > 0.001;
+    this.lid.position.y = this.lidY + (1 - lid) * 0.13;
+    if (this.stream) {
+      this.pourTime += dt;
+      this.stream.visible = Boolean(this.drinkId) && this.pourTime < 0.23;
+      this.stream.scale.y = Math.max(0.014, 0.43 - this.fill.position.y - this.fill.scale.y / 2);
+      this.stream.position.y = 0.43 - this.stream.scale.y / 2;
+      this.stream.scale.x = this.stream.scale.z = Math.max(0.16, 1 - smooth(level, 0.81) * 0.54);
+    }
+    if (this.boxClosing) {
+      this.boxTime += dt;
+      this.boxLid.rotation.x = 1.25 * (1 - smooth(this.boxTime - (this.rich ? 0.15 : 0), 0.10));
+      const pastry = this.food.getObjectByName("barista-served-pastry");
+      if (pastry) pastry.position.y = this.rich ? 0.035 * (1 - smooth(this.boxTime, 0.15)) : 0;
+    }
+  }
+}
+
+export function makeServing(built: Build, rich = false) {
+  const serving = new BaristaServing(rich);
+  serving.retarget(built, true);
+  return serving;
 }

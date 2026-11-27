@@ -4,7 +4,9 @@ import type { SituationDef } from "../../content/types";
 import { modelAnswers } from "../../convo/suggest";
 import { EDITION } from "../../edition";
 import { chipGloss, chipLabel } from "../../ui/chip-label";
-import { L } from "../../ui/i18n";
+import { HL, L } from "../../ui/i18n";
+
+export const baristaExitLabel = HL === "lt" ? BARISTA_UI.done : HL === "es" ? "Salir" : L("Išeiti");
 
 function hintLine(cafe: SituationDef, ref: HintRef, gender: "f" | "m") {
   const group = cafe.hints[ref.group] ?? GLOBAL_HINTS[ref.group];

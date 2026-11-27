@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { EDITION } from "../../edition";
 import { CINEMA_SEAT, CINEMA_TICKETS, CINEMA_TITLE } from "../cinema/program";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { pastryGlass, pastryParts, pastryTray, placePastry } from "./cafePastries";
 import { Merger, mat, boxGeo, cylGeo, textTexture as plainTextTexture, rand, Colliders, roundRect, colourMerge, canvasTex } from "./util";
 import { STYLED } from "../style";
 import { townHallDeskCard } from "./townHallPrint";
@@ -1567,16 +1568,21 @@ const B: Record<string, () => Interior> = {
     M.add("espresso", mat("#c0c4c8"), boxGeo(1.1, 0.7, ceibaMachine ? 0.38 : 0.6, -4.2, 1.45, ceibaMachine ? -3.51 : -3.4));
     M.add("espresso", mat("#2b2b2b"), boxGeo(1.12, 0.12, 0.62, -4.2, 1.85, -3.4));
     M.add("register", mat("#34495e"), boxGeo(0.5, 0.35, 0.4, 0.6, 1.25, -3.1));
-    // pastry case
-    M.add("pastry-glass", mat("#dff3fb", { transparent: 0.35 }), boxGeo(2.2, 0.55, 0.9, -1.6, 1.36, -3.1), false);
-    if (!THEME.roomExtras.cafeMx) for (let i = 0; i < 6; i++) M.add("pastry", mat(["#e0a45e", "#8a4b2a", "#f2d49b"][i % 3], { flat: true }), new THREE.SphereGeometry(0.12, 6, 4).scale(1.4, 0.6, 1).translate(-2.4 + i * 0.32, 1.2, -3.1), false);
     M.build(props);
-    if (THEME.roomExtras.cafeMx) {
-      const S = smalls(c, props);
-      if (ceibaMachine) ceibaEspressoDetails(S);
-      conchas(S, -1.6, 1.09, -3.1, 5, 2, ceibaMachine);
-      S.done();
+    const S = smalls(c, props);
+    if (ceibaMachine) ceibaEspressoDetails(S);
+    const tray = pastryTray(1.84, 0.68, ceiba ? "#f0ddba" : "#c68e55", ceiba ? "#486c87" : "#774332");
+    const front = ceiba ? ["concha", "croissant", "donut", "churros"] : ["croissant", "blueberry_muffin", "cinnamon_roll", "donut"];
+    front.forEach((id, i) => tray.push(...placePastry(pastryParts(id, "case", "#f2b8c6"),
+      -0.67 + i * 0.44, 0.044, 0.082, 1.31, i * 0.19)));
+    if (ceiba) for (const [i, sugar] of ["#f6e7c1", "#7a4a2a"].entries()) {
+      tray.push(...placePastry(pastryParts("concha", "case", sugar), -0.18 + i * 0.43, 0.044, -0.18, 1.1, i * 0.24));
     }
+    for (const [shape, color] of tray) S.add(shape.translate(-1.6, 1.08, -3.1), color);
+    S.done();
+    const glass = pastryGlass(1.84, 0.68, 0.35);
+    glass.position.set(-1.6, 1.08, -3.1);
+    props.add(glass);
     c.g.add(props);
     if (radioConfig()) {
       const cue = new THREE.Mesh(new THREE.PlaneGeometry(2, 0.5), new THREE.MeshBasicMaterial({

@@ -1,4 +1,4 @@
-import { Box3, MathUtils, PerspectiveCamera, Vector3, type Group } from "three";
+import { Box3, MathUtils, Mesh, PerspectiveCamera, Vector3, type Group } from "three";
 import type { Shot } from "../talkShot";
 import { CUP_AT, CUP_SERVED } from "./props";
 
@@ -13,22 +13,23 @@ export function counterShot(player: Vector3, playerHeight: number): Shot {
   return { pos, look };
 }
 
-interface CounterFrame { face: Vector3; edges: Vector3[] }
+interface CounterFrame { face: Vector3; edges: Vector3[]; faceAnchor?: number }
 export interface CounterLens { zoom: number; offsetX: number; offsetY: number }
 
 function headEdges(at: Vector3, height: number) {
   return [-0.24, 0.24].flatMap((x) => [0.82, 1.07].map((y) => new Vector3(at.x + x, height * y, at.z)));
 }
 
-export function counterDetails(customerHeight: number, miaHeight: number): CounterFrame {
+export function counterDetails(customerHeight: number, miaHeight: number, close = false, pastry = true): CounterFrame {
   return {
     face: COUNTER_SEAT.clone().setY(customerHeight * 0.91),
     edges: [
-      ...headEdges(COUNTER_SEAT, customerHeight), ...headEdges(MIA_ASIDE, miaHeight),
-      CUP_AT.clone().add(new Vector3(-0.55, 0, 0)),
-      CUP_AT.clone().add(new Vector3(0.22, 0, -0.14)),
-      CUP_AT.clone().add(new Vector3(0.22, 0.48, 0.14)),
-      CUP_SERVED,
+      ...headEdges(COUNTER_SEAT, customerHeight),
+      ...(close ? [] : headEdges(MIA_ASIDE, miaHeight)),
+      CUP_AT.clone().add(new Vector3(pastry ? -0.57 : -0.19, 0.024, 0)),
+      CUP_AT.clone().add(new Vector3(0.19, 0.02, -0.13)),
+      CUP_AT.clone().add(new Vector3(0.19, 0.48, 0.13)),
+      CUP_SERVED.clone().add(new Vector3(0, 0.08, 0)),
     ],
   };
 }
@@ -37,13 +38,18 @@ export function scoreDetails(height: number): CounterFrame {
   return {
     face: COUNTER_SEAT.clone().setY(height * 0.91),
     edges: [...headEdges(COUNTER_SEAT, height), COUNTER_SEAT.clone().setY(1.08)],
+    faceAnchor: 0.26,
   };
 }
 
 /** Include the customer, cup and any food at both ends of the slide. */
 export function servingDetails(customerHeight: number, serving: Group): CounterFrame {
   const edges = headEdges(COUNTER_SEAT, customerHeight);
-  const box = new Box3().setFromObject(serving);
+  const box = new Box3(), part = new Box3();
+  serving.updateWorldMatrix(true, true);
+  serving.traverseVisible((object) => {
+    if (object instanceof Mesh && object.name !== "barista-pour") box.union(part.setFromObject(object));
+  });
   const travel = CUP_SERVED.clone().sub(CUP_AT);
   for (const x of [box.min.x, box.max.x]) {
     for (const y of [box.min.y, box.max.y]) {
@@ -77,15 +83,15 @@ export function fitCounterView(camera: PerspectiveCamera, width: number, height:
     bottom = Math.max(bottom, y);
   }
 
-  const header = Math.min(62, freeBottom * 0.24);
-  const floor = Math.max(header + 2, freeBottom - 22);
-  // In a taller order view, use the available width from Mia to the pastry plate.
-  // Their projected distances from the customer determine where to anchor the face.
-  const margin = MathUtils.lerp(18, 4, trayCrop);
+  const header = Math.min(57, freeBottom * 0.27);
+  const floor = Math.max(header + 2, freeBottom - 12);
+  const margin = MathUtils.lerp(18, 10, trayCrop);
   const centeredGroup = margin + (width - 2 * margin) * left / (left + right);
-  const x = MathUtils.lerp(width * (width <= 600 ? 0.61 : 0.49), centeredGroup, trayCrop);
-  const y = header + (floor - header) * 0.36;
-  const zoom = Math.min(1.65, Math.max(1, x - margin) / left, Math.max(1, width - x - margin) / right, (y - header) / top, (floor - y) / bottom);
+  const preferredX = MathUtils.lerp(width * (width <= 600 ? 0.59 : 0.48), centeredGroup, trayCrop);
+  const preferredY = header + (floor - header) * (details.faceAnchor ?? 0.42);
+  const zoom = Math.min(1.85, (width - margin * 2) / (left + right), (floor - header) / (top + bottom));
+  const x = MathUtils.clamp(preferredX, margin + left * zoom, Math.max(margin + left * zoom, width - margin - right * zoom));
+  const y = MathUtils.clamp(preferredY, header + top * zoom, Math.max(header + top * zoom, floor - bottom * zoom));
   const offsetX = (1 + face.x * zoom) * width / 2 - x;
   const offsetY = (1 - face.y * zoom) * height / 2 - y;
   camera.zoom = MathUtils.lerp(from?.zoom ?? zoom, zoom, progress);

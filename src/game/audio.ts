@@ -2276,6 +2276,30 @@ export class AudioSystem {
       case "soft": tone(440, 0, 0.12, "sine", vol * 0.5); break;
       case "listen": tone(880, 0, 0.09, "sine", vol * 0.6); tone(1320, 0.07, 0.12, "sine", vol * 0.5); break;
       case "message": tone(660, 0, 0.14, "sine", vol * 0.27); tone(880, 0.11, 0.23, "sine", vol * 0.23); break;
+      case "coffeePour": {
+        const duration = 0.18;
+        const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate);
+        const samples = buffer.getChannelData(0);
+        for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+        const source = ctx.createBufferSource();
+        const filter = ctx.createBiquadFilter();
+        source.buffer = buffer;
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(880, now);
+        filter.frequency.exponentialRampToValueAtTime(420, now + duration);
+        filter.Q.value = 0.76;
+        g.gain.setValueAtTime(0, now);
+        g.gain.linearRampToValueAtTime(vol * 0.39, now + 0.024);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        source.connect(filter).connect(g);
+        source.start(now);
+        source.onended = () => g.disconnect();
+        break;
+      }
+      case "cupTap":
+        tone(1050, 0, 0.065, "sine", vol * 0.28);
+        tone(1720, 0, 0.038, "triangle", vol * 0.15);
+        break;
       case "coin": tone(988, 0, 0.1, "square", vol * 0.35); tone(1319, 0.08, 0.25, "square", vol * 0.35); break;
       case "door": tone(180, 0, 0.18, "triangle", vol * 0.8); tone(140, 0.12, 0.2, "triangle", vol * 0.6); break;
       case "car": tone(90, 0, 0.9, "sawtooth", vol * 0.25); break;

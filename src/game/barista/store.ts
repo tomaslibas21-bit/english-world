@@ -23,6 +23,7 @@ interface BaristaUi {
   tray: boolean;
   trayReview?: readonly PhraseReviewEntry[];
   ready: boolean;
+  handed: boolean;
   row: Row;
   page: number;
   price: number | null;
@@ -32,7 +33,7 @@ interface BaristaUi {
 const empty: BaristaUi = {
   offered: false, line: null, hiddenOrder: [], revealed: false, choices: [],
   mic: { status: "off", heard: "" }, micOn: true, customer: 0, step: "intro", built: { extras: [] },
-  highlight: null, repair: false, correctionSelected: null, menu: null, tray: false, ready: false, row: "drink", page: 0, price: null, result: null,
+  highlight: null, repair: false, correctionSelected: null, menu: null, tray: false, ready: false, handed: false, row: "drink", page: 0, price: null, result: null,
 };
 
 export const useBarista = create<BaristaUi>(() => empty);

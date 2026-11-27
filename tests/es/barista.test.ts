@@ -6,8 +6,9 @@ import { NPCS } from "../../src/content/npcs";
 import { loadSituation } from "../../src/content/situations/catalog";
 import cafe from "../../src/content/situations/s72-cafe";
 import { coachVoice, npcVoice } from "../../src/content/voices";
+import { EDITION } from "../../src/edition";
 import { setVariety } from "../../src/convo/compose";
-import { baristaMenu, baristaPieceLine, baristaThanks } from "../../src/game/barista/menu";
+import { baristaExitLabel, baristaMenu, baristaPieceLine, baristaThanks } from "../../src/game/barista/menu";
 import { BaristaShift } from "../../src/game/barista/shift";
 import { trayRows } from "../../src/game/barista/tray";
 import { conversationLine, learnerTurn } from "../../src/game/kit/lines";
@@ -29,7 +30,8 @@ const recorded = [
 afterEach(() => setVariety("default"));
 
 describe("Café La Ceiba barista shift", () => {
-  it.each(varieties)("renders recorded hints and thanks for %s in both coach voices", (variety, prefix) => {
+  it.each(varieties)("renders recorded hints and thanks for %s in both coach voices", async (variety, prefix) => {
+    const definition = (await loadSituation(cafe.id))!;
     setVariety(variety);
     for (const gender of genders) {
       const voice = coachVoice(gender);
@@ -41,8 +43,8 @@ describe("Café La Ceiba barista shift", () => {
         }
         expect(manifest[audioKey(voice, 1, sentence.say)], `${voice} · ${sentence.say}`).toBeGreaterThan(0);
       };
-      BARISTA_ORDERS.forEach(({ pieces }, i) => pieces.forEach((p, j) => check(baristaPieceLine(cafe, p, gender), recorded[i][j])));
-      check(baristaThanks(cafe, gender), "¡Muchas gracias!");
+      BARISTA_ORDERS.forEach(({ pieces }, i) => pieces.forEach((p, j) => check(baristaPieceLine(definition, p, gender), recorded[i][j])));
+      check(baristaThanks(definition, gender), "¡Muchas gracias!");
     }
   });
 
@@ -70,9 +72,12 @@ describe("Café La Ceiba barista shift", () => {
     expect(menu.size.map(({ en }) => en)).toEqual(["chico", "mediano", "grande"]);
     expect(menu.drink.map(({ en }) => en)).toEqual(["latte", "capuchino", "americano", "chocolate", "moka", "café de olla", "horchata"]);
     expect(menu.milk.map(({ en }) => en)).toEqual(["entera", "deslactosada", "de avena", "de almendra", "Sin leche"]);
-    expect(menu.milk[0].lt).toBe("whole milk");
+    const lt = EDITION.helper === "lt";
+    expect(baristaExitLabel).toBe(lt ? "Baigti" : "Exit");
+    if (lt) expect(menu.milk[0].lt).not.toBe("whole milk");
+    else expect(menu.milk[0].lt).toBe("whole milk");
     expect(menu.extras.map(({ en }) => en)).toEqual(["frío", "cuernito", "dona", "concha", "galleta"]);
-    expect(menu.dine.map(({ en, lt }) => [en, lt])).toEqual([["Para aquí", "for here"], ["Para llevar", "to go"]]);
+    expect(menu.dine.map(({ en, lt }) => [en, lt])).toEqual([["Para aquí", lt ? "čia" : "for here"], ["Para llevar", lt ? "išsinešti" : "to go"]]);
     expect(trayRows({ drink: BARISTA_CHOCOLATE, extras: [] })).not.toContain("milk");
 
     setVariety("spain");

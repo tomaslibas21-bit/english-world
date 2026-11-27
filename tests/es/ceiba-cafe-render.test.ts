@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { expect, it, vi } from "vitest";
 import { CounterProps } from "../../src/game/barista/props";
 import { getInterior } from "../../src/game/world/interiors";
+import { cafeBatch, pastryParts } from "../../src/game/world/cafePastries";
 import { THEME } from "../../src/game/world/theme";
 import { talkRoomAnchors } from "../../src/game/world/talkNatural";
 
@@ -147,9 +148,40 @@ it("keeps Café La Ceiba daylight and the counter within the blocks render budge
     expect(hitFace(cast, [-2, 0.5, -4.5], [0, 0, 1], "#945e45").point.z).toBeCloseTo(-3.75, 5);
     expect(hitFace(cast, [-2, 0.5, -2], [0, 0, -1], "#945e45").point.z).toBeCloseTo(-2.65, 5);
 
-    const service = renderSize(new CounterProps().root);
-    expect(service).toEqual({ meshes: 32, triangles: 2822 });
+    for (const rich of [false, true]) {
+      const counter = new CounterProps(rich).root;
+      const service = renderSize(counter);
+      expect(service.meshes).toBeLessThanOrEqual(32);
+      expect(service.triangles).toBeLessThanOrEqual(2822);
+      const food = counter.getObjectByName("barista-case-pastries") as THREE.Mesh;
+      const glass = counter.getObjectByName("barista-case-glass") as THREE.Mesh;
+      expect(food.material).toMatchObject({ vertexColors: true, transparent: false });
+      expect(glass.material).toMatchObject({ transparent: true, depthWrite: false, forceSinglePass: true });
+      expect(renderSize(food).meshes + renderSize(glass).meshes).toBe(2);
+    }
   } finally {
     vi.unstubAllGlobals();
+  }
+});
+
+it("makes the dona a ring and scores five curved grooves into each concha cap", () => {
+  const donut = cafeBatch(pastryParts("donut", "serving"), "dona");
+  donut.updateMatrixWorld();
+  const down = new THREE.Vector3(0, -1, 0);
+  expect(new THREE.Raycaster(new THREE.Vector3(0, 0.3, 0), down).intersectObject(donut)).toHaveLength(0);
+  expect(new THREE.Raycaster(new THREE.Vector3(0.074, 0.3, 0), down).intersectObject(donut).length).toBeGreaterThan(0);
+  for (const sugar of ["#f6e7c1", "#7a4a2a", "#f2b8c6"]) {
+    const [, [cap, tint], ...grooves] = pastryParts("concha", "serving", sugar);
+    expect(tint).toBe(sugar);
+    cap.computeBoundingBox();
+    expect(cap.boundingBox!.max.y).toBeGreaterThan(0.1);
+    expect(grooves).toHaveLength(5);
+    for (const [groove] of grooves) {
+      groove.computeBoundingBox();
+      const size = groove.boundingBox!.getSize(new THREE.Vector3());
+      expect(size.x).toBeGreaterThan(0.02);
+      expect(size.y).toBeGreaterThan(0.02);
+      expect(size.z).toBeGreaterThan(0.12);
+    }
   }
 });
