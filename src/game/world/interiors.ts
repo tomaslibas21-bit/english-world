@@ -9,7 +9,7 @@ import { STYLED } from "../style";
 import { carParts } from "./car";
 import { THEME } from "./theme";
 import { CINEMA_SEAT, CINEMA_TITLE } from "../cinema/program";
-import { GYM_MAT } from "./gym";
+import { GYM_MAT, GYM_STAGE } from "./gym";
 import { DINING, DINING_SEATS, DINNER_PROPS } from "../gofish/framing";
 import { leafShape } from "./maple";
 import { floorMaterial, floorColor } from "./styled";
@@ -150,7 +150,7 @@ function patternedFloor(w: number, d: number, floor: string, kind: "wood" | "til
   return floorMesh;
 }
 
-function room(id: string, w: number, d: number, floor: string, wall: string, build: Builder, npcs: NpcSpot[], opts: { floorKind?: "wood" | "tile" | "carpet" | "stone" | "planks"; accent?: string; warm?: boolean; entryZ?: number } = {}): Interior {
+function room(id: string, w: number, d: number, floor: string, wall: string, build: Builder, npcs: NpcSpot[], opts: { floorKind?: "wood" | "tile" | "carpet" | "stone" | "planks"; accent?: string; warm?: boolean; entryZ?: number; keepColliders?: [number, number][] } = {}): Interior {
   const g = new THREE.Group();
   g.name = "interior-" + id;
   const M = new Merger();
@@ -193,7 +193,7 @@ function room(id: string, w: number, d: number, floor: string, wall: string, bui
   const moved = THEME.roomSpots[id];
   if (moved) npcs = npcs.map((n) => moved[n.npc] ? { ...n, ...moved[n.npc] } : n);
   const beside: [number, number][] = npcs.flatMap(({ x, z, ax, az }) => ax !== undefined && az !== undefined ? [[x, z], [ax, az]] : [[x, z]]);
-  const ledges = Ledges.build(g, col, { beside, maxTop: Hop.PEAK });
+  const ledges = Ledges.build(g, col, { beside, maxTop: Hop.PEAK, keep: opts.keepColliders });
   return { id, group: g, colliders: col, ledges, w, d, exit: { x: 0, z: d / 2 - 0.2 }, spawn: { x: 0, z: opts.entryZ ?? d / 2 - 1.6, rot: Math.PI }, npcs, warm: opts.warm, update };
 }
 
@@ -233,19 +233,64 @@ function sunnyCupCounter(c: Ctx) {
   });
   c.col.addBox(x, z, w, d);
 }
-function shelf(c: Ctx, x: number, z: number, w: number, h: number, color: string, goods: string[], rot = 0, depth = 0.5) {
+type ShelfFinish = {
+  stock: (row: number, index: number, height: number) => [THREE.BufferGeometry, string, [THREE.BufferGeometry, string]?];
+  nose?: string;
+};
+
+function shelf(c: Ctx, x: number, z: number, w: number, h: number, color: string, goods: string[], rot = 0, depth = 0.5, finish?: ShelfFinish) {
   c.M.add("shelf-" + color, mat(color), boxGeo(w, h, depth, 0, h / 2, 0, 0).rotateY(rot).translate(x, 0, z));
   const rows = Math.max(1, Math.floor(h / 0.55));
   for (let i = 1; i <= rows; i++) {
     const y = i * (h / (rows + 0.3));
+    if (finish?.nose) {
+      c.M.addVisual("shelf-nose", mat(finish.nose), new THREE.PlaneGeometry(w, 0.077)
+        .translate(0, y - 0.155, depth / 2 + 0.004).rotateY(rot).translate(x, 0, z), false);
+    }
     for (let k = 0; k < Math.floor(w / 0.32); k++) {
       const gcol = goods[(k + i) % goods.length];
       const gh = 0.2 + c.r() * 0.18;
-      c.M.add("goods-" + gcol, mat(gcol), boxGeo(0.24, gh, 0.26, -w / 2 + 0.2 + k * 0.32, y + gh / 2 - 0.12, depth / 2 - 0.05).rotateY(rot).translate(x, 0, z), false);
+      const px = -w / 2 + 0.2 + k * 0.32, pz = depth / 2 - 0.05;
+      const [pack, packColor, trim] = finish ? finish.stock(i, k, gh) : [boxGeo(0.24, gh, 0.26, px, y + gh / 2 - 0.12, pz), gcol] as const;
+      if (finish) pack.translate(px, y - 0.12, pz);
+      c.M.add("goods-" + packColor, mat(packColor), pack.rotateY(rot).translate(x, 0, z), false);
+      if (trim) c.M.addVisual("goods-trim", mat(trim[1]), trim[0].translate(px, y - 0.12, pz).rotateY(rot).translate(x, 0, z), false);
     }
   }
   const cw = Math.abs(Math.cos(rot)) * w + Math.abs(Math.sin(rot)) * depth, cd = Math.abs(Math.sin(rot)) * w + Math.abs(Math.cos(rot)) * depth;
   c.col.addBox(x, z, cw, cd);
+}
+
+/** A planar outline in XY, or the same outline extruded around z = 0. */
+function profile(points: readonly (readonly [number, number])[], depth = 0) {
+  const shape = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
+  shape.closePath();
+  return depth
+    ? new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false }).translate(0, 0, -depth / 2)
+    : new THREE.ShapeGeometry(shape);
+}
+
+/** A box with selected surfaces, in Three.js order: east, west, top, bottom, front, back. */
+function boxFaces(w: number, h: number, d: number, faces: readonly number[]) {
+  const box = new THREE.BoxGeometry(w, h, d);
+  const index = box.index!.array;
+  box.setIndex(faces.flatMap(face => Array.from(index.slice(face * 6, (face + 1) * 6))));
+  box.clearGroups();
+  return box;
+}
+
+/** A carton or bag with a folded top, built with the same surface count as a box. */
+function foldedPack(w: number, h: number, taper: number, inset: number, depth = 0.26) {
+  const g = new THREE.BoxGeometry(w, h, depth);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    if (pos.getY(i) < 0) continue;
+    pos.setX(i, pos.getX(i) * taper);
+    if (pos.getZ(i) > 0) pos.setZ(i, pos.getZ(i) - inset);
+  }
+  const pack = g.toNonIndexed().translate(0, h / 2, 0);
+  pack.computeVertexNormals();
+  return pack;
 }
 /** A table with chairs around it. `from`: the direction of the first chair from the table (radians from +x towards
  *  +z; the default π/2 puts it on the south side, the others follow evenly around). */
@@ -412,6 +457,40 @@ function canvasTex(w: number, h: number, draw: (x: CanvasRenderingContext2D) => 
   draw(cv.getContext("2d")!);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
+}
+
+function rentalCarPoster(wagon: boolean) {
+  const paint = wagon ? "#52799a" : "#c75a48";
+  return canvasTex(256, 256, (ctx) => {
+    const polygon = (points: [number, number][], color: string) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(...points[0]);
+      for (const [x, y] of points.slice(1)) ctx.lineTo(x, y);
+      ctx.closePath();
+      ctx.fill();
+    };
+    ctx.fillStyle = "#eee6d6"; ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = paint; ctx.lineWidth = 2; ctx.strokeRect(13, 13, 230, 230);
+    ctx.fillStyle = "#d3c5ae"; ctx.fillRect(29, 174, 198, 9);
+    const rear = wagon ? 52 : 69, roof = wagon ? 91 : 100, belt = wagon ? 129 : 135;
+    polygon([[rear - 14, belt], [rear + 3, roof + 5], [143, roof], [176, belt + 2],
+      [216, 142], [224, 153], [218, 170], [36, 170], [31, 157], [35, belt + 5]], paint);
+    polygon([[rear + 8, roof + 13], [wagon ? 91 : 111, roof + 11], [wagon ? 98 : 116, belt],
+      [rear - 2, belt]], "#adc4cb");
+    polygon([[wagon ? 99 : 119, roof + 11], [140, roof + 9], [163, belt], [wagon ? 106 : 124, belt]], "#adc4cb");
+    polygon([[34, 155], [222, 155], [218, 170], [36, 170]], wagon ? "#415c73" : "#a94736");
+    ctx.fillStyle = "#f5e5b8"; ctx.fillRect(207, 146, 11, 6);
+    ctx.fillStyle = "#ede4cf"; ctx.fillRect(214, 163, 10, 6); ctx.fillRect(31, 163, 12, 6);
+    for (const centre of [71, 184]) {
+      for (const [r, color] of [[18, "#293039"], [8, "#a6afb5"]] as const) {
+        polygon(Array.from({ length: 8 }, (_, i) => {
+          const a = (i + 0.5) * Math.PI / 4;
+          return [centre + r * Math.cos(a), 167 + r * Math.sin(a)];
+        }), color);
+      }
+    }
+  });
 }
 /** The eye chart in the exam room. */
 function eyeChart() {
@@ -580,9 +659,13 @@ function ticketWell(S: Smalls, x: number, y: number, z: number) {
   S.add(onTicket(new THREE.PlaneGeometry(0.021, 0.20).translate(0.084, 0.126, 0.002)), "#985750");
 }
 /** A till on a counter top at height y, its screen towards the cashier (north). */
-function till(S: Smalls, x: number, y: number, z: number) {
+function till(S: Smalls, x: number, y: number, z: number, finished = false) {
   S.add(boxGeo(0.44, 0.1, 0.36, x, y + 0.05, z), "#3a3d42");
-  S.add(boxGeo(0.36, 0.26, 0.04, x, y + 0.26, z - 0.1), "#2b2f33");
+  S.add(boxGeo(0.36, 0.26, 0.04, x, y + 0.26, z - 0.1), finished ? "#3a3d42" : "#2b2f33");
+  if (finished) {
+    S.add(boxFaces(0.1, 0.06, 0.08, [0, 1, 4, 5]).translate(x, y + 0.12, z - 0.1), "#3a3d42");
+    S.add(new THREE.PlaneGeometry(0.328, 0.225).translate(x, y + 0.26, z - 0.079), "#2b2f33");
+  }
   S.add(boxGeo(0.3, 0.2, 0.01, x, y + 0.27, z - 0.125), "#7fb3d5");
 }
 /** A shop mannequin on its stand: trousers or a skirt, a top, a head. */
@@ -1062,8 +1145,22 @@ const B: Record<string, () => Interior> = {
     const props = new THREE.Group();
     props.name = "sunny-cup-counter-props";
     const M = new Merger();
-    M.add("espresso", mat("#c0c4c8"), boxGeo(1.1, 0.7, 0.6, -4.2, 1.45, -3.4));
-    M.add("espresso", mat("#2b2b2b"), boxGeo(1.12, 0.12, 0.62, -4.2, 1.85, -3.4));
+    const steel = mat("#b6c9c1"), trim = mat("#26564e");
+    M.add("espresso-back", mat("#253e3a"), boxGeo(1.07, 0.67, 0.18, -4.2, 1.415, -3.61));
+    for (const side of [-1, 1]) M.add("espresso-side", steel,
+      boxFaces(0.13, 0.64, 0.55, [0, 1, 4, 5]).translate(-4.2 + side * 0.47, 1.419, -3.4));
+    M.add("espresso-hood", steel, boxGeo(1.12, 0.19, 0.62, -4.2, 1.81, -3.4));
+    M.add("espresso-trim", trim, new THREE.PlaneGeometry(1.12, 0.048).translate(-4.2, 1.736, -3.089));
+    M.add("espresso-tray", steel, boxFaces(0.83, 0.07, 0.50, [0, 1, 2, 4]).translate(-4.2, 1.12, -3.33));
+    M.add("espresso-drain", trim, new THREE.PlaneGeometry(0.72, 0.37).rotateX(-Math.PI / 2).translate(-4.2, 1.156, -3.33));
+    for (const x of [-4.4, -4]) {
+      M.add("espresso-head", trim, new THREE.CylinderGeometry(0.087, 0.061, 0.108, 4, 1, true).translate(x, 1.665, -3.31));
+      M.add("espresso-head", trim, new THREE.CircleGeometry(0.061, 4).rotateX(Math.PI / 2).translate(x, 1.611, -3.31));
+    }
+    for (const y of [1.944, 1.99]) M.add("espresso-cup", mat("#fff3d6"),
+      new THREE.CylinderGeometry(0.066, 0.046, 0.078, 6, 1, true).translate(-4.57, y, -3.36));
+    M.add("espresso-cup", mat("#fff3d6"),
+      new THREE.RingGeometry(0.052, 0.066, 6).rotateX(-Math.PI / 2).translate(-4.57, 2.029, -3.36));
     M.add("register", mat("#34495e"), boxGeo(0.5, 0.35, 0.4, 0.6, 1.25, -3.1));
     // pastry case
     M.add("pastry-glass", mat("#dff3fb", { transparent: 0.35 }), boxGeo(2.2, 0.55, 0.9, -1.6, 1.36, -3.1), false);
@@ -1087,12 +1184,24 @@ const B: Record<string, () => Interior> = {
     }
     windowBack(c, 5.2, 3.8);
     plant(c, -7.2, -5.2); plant(c, 7.2, 5, 0.8);
-    lamp(c, -3, -1.5); lamp(c, 0, -1.5); lamp(c, 3.6, 0.8);
+    lamp(c, -6.25, -1.5); lamp(c, 0, -1.5); lamp(c, 3.6, 0.8);
     rug(c, 0, 1, 6, 3.5, "#e8c07a");
   }, [{ npc: "mia", x: -1.2, z: -4.2, rot: 0, ax: -1.2, az: -2.05 }], { floorKind: "wood", accent: "#8a5a3c", warm: true }),
 
   trattoria: () => room("trattoria", 18, 14, "#a8745a", "#f4e1c8", (c) => {
-    c.M.add("host-stand", mat("#5a3a2a"), boxGeo(0.9, 1.1, 0.6, -5.5, 0.55, 4.2)); c.col.addBox(-5.5, 4.2, 0.9, 0.6);
+    c.M.add("host-foot", mat("#503629"), boxGeo(0.75, 0.11, 0.51, -5.5, 0.055, 4.2));
+    c.M.add("host-stand", mat("#684634"), boxGeo(0.56, 0.82, 0.42, -5.5, 0.51, 4.2));
+    c.M.add("host-top", mat("#855f45"), profile([[-0.30, 0.89], [0.30, 0.89], [0.30, 1.05], [-0.30, 0.93]], 0.9)
+      .rotateY(-Math.PI / 2).translate(-5.5, 0, 4.2));
+    const onLectern = (g: THREE.BufferGeometry) => g.rotateX(-Math.PI / 2 - Math.atan(0.2)).translate(-5.5, 0.996, 4.20);
+    c.M.addVisual("host-book-spine", mat("#914b43"), onLectern(new THREE.PlaneGeometry(0.55, 0.37)));
+    for (const side of [-1, 1]) {
+      c.M.addVisual("host-book-page", mat(side < 0 ? "#eee3cb" : "#e5d7bc"),
+        onLectern(new THREE.PlaneGeometry(0.235, 0.33).translate(side * 0.132, 0, 0.004)));
+      for (const y of [-0.085, -0.02, 0.045]) c.M.addVisual("host-book-rule", mat("#a99478"),
+        onLectern(new THREE.PlaneGeometry(0.16, 0.012).translate(side * 0.13, y, 0.005)));
+    }
+    c.col.addBox(-5.5, 4.2, 0.9, 0.6);
     for (const [tx, tz] of [[-4, -3], [0, -3], [4, -3], [-4, 1], [4, 1], [0, 1.5], [6.5, -0.8]]) {
       table(c, tx, tz, { cloth: "#d9c8a7", chairs: 2, w: 1.1, d: 1.1 });
       // A runner crosses between the seats; the service leaves room around the unchanged central candle.
@@ -1116,14 +1225,28 @@ const B: Record<string, () => Interior> = {
   }, [{ npc: "marco_host", x: -5.5, z: 3.2, rot: Math.PI / 2 }, { npc: "marco", x: 2, z: -1, rot: Math.PI / 2 }], { floorKind: "wood", accent: "#5a3a2a", warm: true }),
 
   threads: () => room("threads", 16, 12, "#e9e3da", "#f3eef8", (c) => {
-    const clothes = ["#e45b4f", "#4a7bb7", "#f2c14e", "#6fbf73", "#f4f4f4", "#3d3d46", "#b5838d", "#f28c28"];
+    const clothes = ["#4a7bb7", "#735773", "#d5a644", "#eee6d6"];
+    const jacket = [[-0.09, 0.37], [0.09, 0.37], [0.22, 0.28], [0.275, 0.03], [0.18, 0.005],
+      [0.156, 0.12], [0.156, -0.36], [-0.156, -0.36], [-0.156, 0.12], [-0.18, 0.005], [-0.275, 0.03], [-0.22, 0.28]] as const;
+    const skirt = [[-0.10, 0.37], [0.10, 0.37], [0.25, -0.30], [-0.25, -0.30]] as const;
     for (const [rx, rz] of [[-4, -1], [-4, 2.5], [1, 0.5], [1, 3.4]]) {
       c.M.add("rack", mat("#9aa5ad"), boxGeo(2.4, 0.05, 0.05, rx, 1.6, rz));
       for (const s of [-1.1, 1.1]) c.M.add("rack", mat("#9aa5ad"), cylGeo(0.03, 0.03, 1.6, rx + s, 0.8, rz, 6));
-      for (let i = 0; i < 7; i++) c.M.add("cloth-" + clothes[i % 8], mat(clothes[(i + Math.round(rx)) % 8]), boxGeo(0.08, 0.8, 0.55, rx - 1 + i * 0.33, 1.15, rz), false);
+      for (let i = 0; i < 7; i++) {
+        const px = rx - 1 + i * 0.33, turn = -1.02;
+        const index = ((Math.floor(i / 2) + Math.round(rx)) % clothes.length + clothes.length) % clothes.length;
+        const color = clothes[index];
+        for (const side of [-1, 1]) {
+          const r = turn + (side < 0 ? Math.PI : 0);
+          c.M.addVisual("cloth-" + color, mat(color), profile(i % 2 ? skirt : jacket)
+            .translate(0, 0, 0.012).rotateY(r).translate(px, 1.15, rz), false);
+          c.M.addVisual("cloth-tab", mat("#3a3d42"), new THREE.PlaneGeometry(0.065, 0.085)
+            .translate(0, 0, 0.014).rotateY(r).translate(px, 1.562, rz), false);
+        }
+      }
       c.col.addBox(rx, rz, 2.6, 0.7);
     }
-    shelf(c, -2, -5.7, 6, 2.2, "#f4f4f4", clothes, 0, 0.5);
+    shelf(c, -2, -5.7, 6, 2.2, "#f4f4f4", ["#e45b4f", "#4a7bb7", "#f2c14e", "#6fbf73", "#f4f4f4", "#3d3d46", "#b5838d", "#f28c28"], 0, 0.5);
     counter(c, 4.6, -3.6, 3.4, 1, "#6b4a8a", "#f4f1ea");
     // fitting rooms
     for (const fx of [5.8, 7.2]) {
@@ -1154,8 +1277,13 @@ const B: Record<string, () => Interior> = {
     S.add(boxGeo(1.6, 0.08, 0.45, 6.4, 0.44, 2.5), "#8e6bb0");
     for (const s of [-0.7, 0.7]) S.add(boxGeo(0.06, 0.42, 0.4, 6.4 + s, 0.21, 2.5), "#3a3d42");
     c.col.addBox(6.4, 2.5, 1.6, 0.45);
-    till(S, 5.6, 1.08, -3.6);
-    for (const [bx, bc] of [[3.6, "#6b4a8a"], [3.95, "#f4f1ea"]] as [number, string][]) { S.add(boxGeo(0.28, 0.32, 0.12, bx, 1.24, -3.55), bc); S.add(boxGeo(0.12, 0.08, 0.01, bx, 1.44, -3.55), "#3a2f2a"); }
+    till(S, 5.6, 1.08, -3.6, true);
+    for (const [bx, bc, fold] of [[3.6, "#6b4a8a", "#503963"], [3.95, "#e8ddc8", "#b2a18c"]] as const) {
+      S.add(foldedPack(0.28, 0.32, 0.78, 0, 0.12).translate(bx, 1.08, -3.55), bc);
+      S.add(profile([[-0.14, 0], [-0.062, 0], [-0.1092, 0.32]]).translate(bx, 1.08, -3.489), fold);
+      S.add(profile([[-0.078, 0], [-0.052, 0], [-0.052, 0.085], [0.052, 0.085],
+        [0.052, 0], [0.078, 0], [0.078, 0.108], [-0.078, 0.108]], 0.012).translate(bx, 1.394, -3.537), "#3a2f2a");
+    }
     rug(c, -1.5, 1.2, 9.2, 5.8, "#c9b6e4");
     rug(c, 0, 4.9, 3, 1.4, "#8e6bb0");
     lamp(c, -4, 0.8, 3.4); lamp(c, 1, 2, 3.4); lamp(c, 4.6, -2, 3.4);
@@ -1168,7 +1296,21 @@ const B: Record<string, () => Interior> = {
     shelf(c, -4.5, 2.8, 4, 1.9, "#f4f4f4", goods, 0, 0.6);
     shelf(c, 5.9, 1, 4, 2.2, "#f4f4f4", goods, Math.PI / 2, 0.5);
     counter(c, 1, -3.8, 5, 1, "#2e8b57", "#f4f4f4");
-    shelf(c, 1, -5.7, 5, 2.4, "#ffffff", goods, 0, 0.4);
+    shelf(c, 1, -5.7, 5, 2.4, "#ffffff", goods, 0, 0.4, {
+      stock: (row, i) => {
+        const bottle = (i >= 4 && i < 7) || (i >= 11 && i < 14);
+        if (!bottle) {
+          const h = (i < 7 ? 0.29 : 0.23) - (row % 2) * 0.02;
+          return [boxGeo(0.225, h, 0.26, 0, h / 2, 0), "#efe9d9"];
+        }
+        const h = 0.23 + (row % 2) * 0.045;
+        const body = new THREE.CylinderGeometry(0.127, 0.155, h, 4, 1, true).rotateY(Math.PI / 4).translate(0, h / 2, 0.04);
+        const cap = boxFaces(0.148, 0.064, 0.19, [0, 1, 2, 4]).translate(0, h + 0.028, 0.04);
+        return [body, "#b97944", [cap, "#f5e8cb"]];
+      },
+    });
+    for (const y of [0.98, 2.10]) c.M.addVisual("dispensary-shelf", mat("#527768"),
+      new THREE.PlaneGeometry(5, 0.084).translate(1, y, -5.497), false);
     sign(c, "PHARMACY · Prescriptions", 1, 3.3, -c.d / 2 + 0.2, 4.4, "#2e8b57", "#ffffff");
     c.M.add("cross", mat("#3cc46b", { emissive: "#1a6b3a" }), boxGeo(0.9, 0.3, 0.06, -5.2, 3.2, -c.d / 2 + 0.2), false);
     c.M.add("cross", mat("#3cc46b", { emissive: "#1a6b3a" }), boxGeo(0.3, 0.9, 0.06, -5.2, 3.2, -c.d / 2 + 0.2), false);
@@ -1192,6 +1334,7 @@ const B: Record<string, () => Interior> = {
     c.col.addCircle(3.7, 1.5, 0.48);
     for (const [sx, text] of [[-0.4, "Drop off"], [2.4, "Pick up"]] as [number, string][]) {
       sign(c, text, sx, 2.55, -3.6, 1.2, "#2e8b57", "#ffffff");
+      c.M.addVisual("service-panel", mat("#527768"), new THREE.PlaneGeometry(1.59, 0.57).translate(sx, 0.53, -3.298));
       for (const e of [-0.5, 0.5]) S.add(cylGeo(0.006, 0.006, WALL_H - 2.7, sx + e, (WALL_H + 2.7) / 2, -3.6, 4), "#3a3d42");
     }
     till(S, 2.3, 1.08, -3.8);
@@ -1211,10 +1354,20 @@ const B: Record<string, () => Interior> = {
   salon: () => room("salon", 12, 10, "#f0e6e8", "#fdf0f4", (c) => {
     for (const sx of [-3, 1]) {
       c.M.add("salon-chair", mat("#2b2b2b"), boxGeo(0.7, 0.5, 0.7, sx, 0.55, -2.6));
-      c.M.add("salon-chair", mat("#2b2b2b"), boxGeo(0.7, 0.8, 0.12, sx, 1.1, -2.2));
+      c.M.add("salon-chair", mat("#2b2b2b"), profile([[-0.35, 0], [0.35, 0], [0.35, 0.65], [0.22, 0.8],
+        [-0.22, 0.8], [-0.35, 0.65]], 0.12).translate(sx, 0.7, -2.2));
+      c.M.addVisual("chair-seam", mat("#62515c"), new THREE.PlaneGeometry(0.66, 0.043).translate(sx, 0.98, -2.139));
+      for (const side of [-1, 1]) c.M.addVisual("chair-arm", mat("#62515c"),
+        boxFaces(0.112, 0.11, 0.50, [0, 1, 2, 4, 5]).translate(sx + side * 0.338, 0.855, -2.49));
       c.M.add("salon-base", mat("#9aa5ad"), cylGeo(0.3, 0.35, 0.3, sx, 0.15, -2.6, 10));
-      c.M.add("mirror", mat("#dfeef6", { emissive: "#6f8a99" }), boxGeo(1.2, 1.6, 0.05, sx, 1.9, -c.d / 2 + 0.05), false);
       c.M.add("mirror-frame", mat("#c94f7c"), boxGeo(1.35, 1.75, 0.03, sx, 1.9, -c.d / 2 + 0.02), false);
+      const mirror = mat("#a7bec2", { emissive: "#465d61" });
+      c.M.add("mirror", mirror, boxFaces(1.2, 1.6, 0.05, [0, 1, 2, 3, 5]).translate(sx, 1.9, -c.d / 2 + 0.05), false);
+      for (const [points, surface] of [
+        [[[-0.6, -0.8], [0.6, -0.8], [0.6, 0.22], [-0.6, -0.51]], mirror],
+        [[[-0.6, -0.51], [0.6, 0.22], [0.6, 0.61], [-0.6, -0.12]], mat("#d8e4e1", { emissive: "#5b6d6b" })],
+        [[[-0.6, -0.12], [0.6, 0.61], [0.6, 0.8], [-0.6, 0.8]], mirror],
+      ] as const) c.M.addVisual("mirror-facet", surface, profile(points).translate(sx, 1.9, -c.d / 2 + 0.075), false);
       c.col.addBox(sx, -2.5, 0.8, 0.8);
     }
     c.M.add("sink", mat("#f4f4f4"), boxGeo(1, 0.9, 0.7, 4.4, 0.45, -3.8)); c.col.addBox(4.4, -3.8, 1, 0.7);
@@ -1389,9 +1542,23 @@ const B: Record<string, () => Interior> = {
   }, [{ npc: "gloria", x: 0, z: -4.4, rot: 0, ax: 0, az: -2.25 }], { floorKind: "tile", accent: "#2c4f8f" }),
 
   hotel: () => room("hotel", 22, 16, "#b89f86", "#f3e8d8", (c) => {
-    counter(c, 0, -4.6, 7, 1.2, "#7d5a44", "#e9d8c4");
+    const walnut = mat("#7d5a44");
+    c.M.add("counter-#7d5a44", walnut, boxFaces(7, 1, 1.2, [0, 1, 2, 3, 5]).translate(0, 0.5, -4.6));
+    c.M.add("counter-top-#e9d8c4", mat("#e9d8c4"), boxGeo(7.12, 0.08, 1.32, 0, 1.04, -4.6));
+    c.col.addBox(0, -4.6, 7, 1.2, "counter");
+    c.M.addVisual("reception-reveal", mat("#624636"), new THREE.PlaneGeometry(7, 0.86).translate(0, 0.57, -4.035));
+    c.M.addVisual("reception-toe", mat("#533b2c"), new THREE.PlaneGeometry(7, 0.15).translate(0, 0.075, -4.052));
+    for (const [y, h] of [[0.21, 0.14], [0.94, 0.12]]) c.M.addVisual("reception-rail", walnut, new THREE.PlaneGeometry(7, h).translate(0, y, -4));
+    c.M.addVisual("reception-toe-return", walnut, new THREE.PlaneGeometry(7, 0.052).rotateX(Math.PI / 2).translate(0, 0.14, -4.026));
+    for (const [x, w] of [[-3.38, 0.24], [-1.1, 0.13], [1.1, 0.13], [3.38, 0.24]]) {
+      c.M.addVisual("reception-stile", walnut, new THREE.PlaneGeometry(w, 0.6).translate(x, 0.58, -4));
+    }
+    for (const x of [-2.2, 0, 2.2]) c.M.addVisual("reception-panel", mat("#936e50"),
+      new THREE.PlaneGeometry(1.98, 0.53).translate(x, 0.58, -4.018));
     c.M.add("bell", mat("#c9a227"), new THREE.SphereGeometry(0.1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).translate(1.5, 1.1, -4.4));
-    for (let i = 0; i < 12; i++) c.M.add("key-slot", mat("#c9a227"), boxGeo(0.25, 0.3, 0.05, -2 + (i % 6) * 0.8, 2 + Math.floor(i / 6) * 0.45, -c.d / 2 + 0.1), false);
+    c.M.addVisual("key-board", mat("#624636"), boxGeo(4.66, 1.02, 0.12, 0, 2.23, -c.d / 2 + 0.06), false);
+    c.M.addVisual("key-cap", mat("#624636"), boxGeo(4.76, 0.09, 0.22, 0, 2.76, -c.d / 2 + 0.094), false);
+    for (let i = 0; i < 12; i++) c.M.add("key-slot", mat("#c9a227"), boxGeo(0.25, 0.30, 0.05, -2 + (i % 6) * 0.8, 2 + Math.floor(i / 6) * 0.45, -c.d / 2 + 0.13), false);
     sign(c, "Harborview Hotel · Reception", 0, 3.4, -c.d / 2 + 0.2, 5, "#8a2f3b", "#fff8e8");
     // elevators on the east wall
     for (const ez of [-3, 0]) {
@@ -1404,7 +1571,7 @@ const B: Record<string, () => Interior> = {
     rug(c, -5.5, 3, 5, 4, "#8a2f3b");
     rug(c, 0, 1, 3, 9, "#b5452f");
     plant(c, -10, -6.5, 1.2); plant(c, 10, 6.5, 1); plant(c, 3.6, -5.2, 0.8);
-    lamp(c, 0, -2, 3.2); lamp(c, -5, 3, 3.2);
+    lamp(c, -3.65, -2, 3.2); lamp(c, -5, 3, 3.2);
     framedArt(c, 1, -7, 2.4, -c.d / 2 + 0.2, 2.2, 1.5);
     // the east half: a second seating corner by the elevators, a luggage cart, a tall plant
     sofa(c, 7.2, 4.6, "#8a2f3b", Math.PI); sofa(c, 9.4, 2.4, "#8a2f3b", -Math.PI / 2);
@@ -1508,9 +1675,18 @@ const B: Record<string, () => Interior> = {
     for (let i = 0; i < 2; i++) framedArt(c, 3 * (i + 1), 6.2, 2, -5 + i * 3.5, 1.8, 1.4, Math.PI / 2);
     wallPanel(c, textTexture("The Colors of the Night", { bg: "#2b2d6e", fg: "#ffd166", w: 768, h: 128 }), 6.18, 3.5, -3, 3.4, 0.56, Math.PI / 2);
     // statue
-    c.M.add("plinth", mat("#e7e1d6"), boxGeo(1.2, 1, 1.2, -2, 0.5, -2)); c.col.addBox(-2, -2, 1.3, 1.3);
-    c.M.add("statue", mat("#d9d4c7", { flat: true }), new THREE.CapsuleGeometry(0.3, 0.9, 4, 8).translate(-2, 1.9, -2));
-    c.M.add("statue", mat("#d9d4c7", { flat: true }), new THREE.SphereGeometry(0.25, 10, 8).translate(-2, 2.8, -2));
+    c.M.add("plinth", mat("#e7e1d6"), boxGeo(1.2, 0.94, 1.2, -2, 0.47, -2)); c.col.addBox(-2, -2, 1.3, 1.3);
+    c.M.add("plinth-cap", mat("#978e7b"), boxGeo(1.2, 0.06, 1.2, -2, 0.97, -2));
+    const coat = [[0.29, 1], [0.27, 1.19], [0.235, 1.77], [0.31, 2.27], [0.275, 2.36],
+      [0.135, 2.46], [0.125, 2.57]].map(([r, y]) => new THREE.Vector2(r, y));
+    const stone = mat("#c5c0ae", { flat: true });
+    c.M.add("statue", stone, new THREE.LatheGeometry(coat, 6, Math.PI, 1.5 * Math.PI).translate(-2, 0, -2));
+    c.M.add("statue-side", mat("#a9ad9e", { flat: true }), new THREE.LatheGeometry(coat, 2, Math.PI / 2, Math.PI / 2).translate(-2, 0, -2));
+    c.M.add("statue", stone, profile([[-0.146, 0], [0.11, 0], [0.174, 0.088], [0.164, 0.143], [0.211, 0.162],
+      [0.152, 0.224], [0.143, 0.341], [-0.137, 0.35], [-0.183, 0.236], [-0.18, 0.091]], 0.30)
+      .rotateY(-0.46).translate(-1.973, 2.52, -2));
+    c.M.add("statue-cap", mat("#a9ad9e", { flat: true }), profile([[-0.196, 0], [0.24, 0], [0.12, 0.15],
+      [-0.125, 0.165], [-0.185, 0.108]], 0.34).rotateY(-0.46).translate(-1.973, 2.858, -2));
     // gift shop corner
     shelf(c, 10.5, 6, 3, 1.8, "#9c8f7a", ["#ffd166", "#2b2d6e", "#e45b4f"], Math.PI / 2, 0.5);
     sign(c, "Gift Shop", 10.5, 2.6, 7.5, 2, "#ffd166", "#2b2d6e", Math.PI);
@@ -1597,15 +1773,41 @@ const B: Record<string, () => Interior> = {
     for (const [bx, bz] of [[-5, 1], [-1, 1], [3, 1], [-5, 4], [3, 4]]) {
       c.M.add("bench", mat("#9c6b43"), boxGeo(3, 0.1, 0.6, bx, 0.5, bz));
       c.M.add("bench", mat("#9c6b43"), boxGeo(3, 0.5, 0.08, bx, 0.8, bz - 0.28));
+      for (const foot of [-1.08, 1.08]) {
+        c.M.addVisual("bench-trestle", mat("#485358"),
+          profile([[-0.22, 0], [0.22, 0], [0.14, 0.45], [-0.14, 0.45]], 0.12).rotateY(-Math.PI / 2).translate(bx + foot, 0, bz));
+      }
+      c.M.addVisual("bench-slat", mat("#6f4937"), new THREE.PlaneGeometry(2.94, 0.03).translate(bx, 0.8, bz - 0.239));
+      c.M.addVisual("bench-edge", mat("#ac8058"), new THREE.PlaneGeometry(3, 0.09).translate(bx, 0.502, bz + 0.301));
       c.col.addBox(bx, bz, 3.1, 0.7);
     }
     // bus bay on the east side
-    c.M.add("bus", mat("#3d6fb5", { flat: true }), boxGeo(3, 3, 5, 11.4, 1.6, -3.5));
-    c.M.add("bus-win", mat("#9ccbe6", { emissive: "#1b3a4c" }), boxGeo(3.02, 1, 4, 11.4, 2.2, -3.5), false);
-    c.M.add("bus-door", mat("#2b2b2b"), boxGeo(0.06, 2.2, 1.2, 9.88, 1.2, -1.6), false);
+    const west = -Math.PI / 2, busPaint = mat("#3d6fb5", { flat: true });
+    c.M.add("bus", busPaint, boxGeo(3, 2.28, 4.96, 11.4, 1.96, -3.52));
+    // Along the flank, each cutout rises into the skirt over its wheel.
+    const skirt: [number, number][] = [[-6, 0.84], [-6, 0.43]];
+    for (const wz of [-5.25, -2.96]) {
+      skirt.push([wz - 0.46, 0.43], [wz - 0.35, 0.72], [wz - 0.15, 0.825],
+        [wz + 0.15, 0.825], [wz + 0.35, 0.72], [wz + 0.46, 0.43]);
+      c.M.addVisual("bus-tread", mat("#293039"), new THREE.CylinderGeometry(0.4, 0.4, 0.23, 10, 1, true)
+        .rotateZ(Math.PI / 2).translate(10.006, 0.402, wz));
+      c.M.addVisual("bus-tyre", mat("#293039"), new THREE.CircleGeometry(0.4, 10).rotateY(west).translate(9.89, 0.402, wz));
+      c.M.addVisual("bus-hub", mat("#a6afb5"), new THREE.CircleGeometry(0.16, 8).rotateY(west).translate(9.884, 0.402, wz));
+    }
+    skirt.push([-1.04, 0.43], [-1.04, 0.84]);
+    c.M.addVisual("bus-skirt", busPaint, profile(skirt).rotateY(west).translate(9.9, 0, 0));
+    c.M.addVisual("bus-valance", busPaint, boxFaces(3, 0.41, 4.96, [0, 4, 5]).translate(11.4, 0.635, -3.52));
+    const glazing = mat("#9ccbe6", { emissive: "#1b3a4c" });
+    for (const wz of [-5.19, -4.01, -2.83]) c.M.addVisual("bus-win", glazing,
+      new THREE.PlaneGeometry(1.07, 0.87).rotateY(west).translate(9.896, 2.2, wz), false);
+    c.M.addVisual("bus-win", glazing, profile([[-1.31, -0.46], [1.31, -0.46], [1.23, 0.48], [-1.23, 0.48]]).translate(11.4, 2.22, -1.037), false);
+    c.M.addVisual("bus-door", mat("#293039"), new THREE.PlaneGeometry(1.2, 2.13).rotateY(west).translate(9.883, 1.5, -1.65), false);
+    c.M.addVisual("bus-win", glazing, new THREE.PlaneGeometry(0.84, 0.83).rotateY(west).translate(9.878, 2.08, -1.65), false);
+    for (const x of [10.52, 12.28]) c.M.addVisual("bus-bumper", mat("#ede4cf"), boxGeo(1.2, 0.17, 0.11, x, 0.51, -1.055));
+    c.M.addVisual("bus-step", mat("#a6afb5"), boxFaces(0.25, 0.08, 1.15, [1, 2, 4, 5]).translate(9.995, 0.4, -1.65));
     c.col.addBox(11.4, -3.5, 3.2, 5.2);
     sign(c, "BUS 12 · DOWNTOWN", 11.4, 3.4, -0.95, 3, "#3d6fb5", "#ffffff");
-    for (let i = 0; i < 4; i++) lamp(c, -8 + i * 5, 0, 3.3);
+    for (const lx of [-8, -3, 0, 7]) lamp(c, lx, 0, 3.3);
     // a red runner between the rows of benches, ticket machines and the station clock on the back wall, a drinks
     // machine, a newsstand by the door, travellers' bags on the benches, a suitcase, trash cans, two big plants.
     // (The ways round the west end of the ticket counter and over to the bus stay free.)
@@ -1656,6 +1858,12 @@ const B: Record<string, () => Interior> = {
     for (const bx of [-16, -12]) {
       c.M.add("booth", mat("#2b5d8a"), boxGeo(2.2, 1.2, 1.4, bx, 0.6, -7.5));
       c.M.add("booth-glass", mat("#dff3fb", { transparent: 0.35 }), boxGeo(2.2, 1, 0.05, bx, 1.7, -6.8), false);
+      const outer = bx === -16 ? -1 : 1;
+      for (const side of [-1, 1]) c.M.addVisual("booth-jamb", mat(side === outer ? "#536d80" : "#aebfc4"),
+        boxFaces(0.05, 0.9, 0.066, [0, 1, 4]).translate(bx + side * 1.075, 1.7, -6.799), false);
+      c.M.addVisual("booth-rail", mat("#536d80"), boxFaces(2.2, 0.05, 0.066, [2, 3, 4]).translate(bx, 2.175, -6.799), false);
+      c.M.addVisual("booth-sill", mat("#aebfc4"), boxFaces(2.2, 0.05, 0.10, [2, 4]).translate(bx, 1.225, -6.8), false);
+      c.M.addVisual("booth-slot", mat("#253643"), new THREE.PlaneGeometry(0.66, 0.075).translate(bx, 1.12, -6.798), false);
       c.col.addBox(bx, -7.5, 2.2, 1.4);
     }
     sign(c, "Passport Control · U.S. Citizens | All Passports", -14, 3.8, -c.d / 2 + 0.2, 7, "#2b5d8a", "#ffffff");
@@ -1689,8 +1897,14 @@ const B: Record<string, () => Interior> = {
     }
     // windows with a plane outside
     for (const wx of [-18, -8, 2, 12, 20]) windowBack(c, wx, 5, 2.4, 2.1, "#bfe3f7");
-    c.M.add("partition", mat("#c9d3dc"), boxGeo(0.3, 2.2, 6, 1, 1.1, 3)); c.col.addBox(1, 3, 0.4, 6);
-    sign(c, "← Arrivals · Departures →", 1, 2.6, 6.2, 3.4, "#ffd166", "#1d3f73", 0);
+    // keepColliders below preserves the full blocking footprint when the solid face becomes waist high.
+    c.M.add("partition", mat("#31527a"), boxGeo(0.3, 0.75, 6, 1, 0.375, 3)); c.col.addBox(1, 3, 0.4, 6);
+    for (const [pz, height] of [[0.17, 2.15], [5.91, 2.56]]) {
+      c.M.addVisual("partition-frame", mat("#98a4b0"), boxGeo(0.13, height, 0.16, 1, 0.75 + height / 2, pz));
+    }
+    c.M.addVisual("partition-rail", mat("#98a4b0"), boxGeo(0.11, 0.08, 5.9, 1, 2.86, 3.02));
+    c.M.addVisual("partition-header", mat("#1d3f73"), boxGeo(3.4, 0.85, 0.22, 1, 3.325, 6.09));
+    sign(c, "← Arrivals · Departures →", 1, 3.325, 6.2, 3.4, "#ffd166", "#1d3f73", 0);
     plant(c, -20.5, 11, 1.2); plant(c, 20.5, 11, 1.2); plant(c, -1, -11.5, 1);
     for (let i = 0; i < 6; i++) lamp(c, -18 + i * 7, -2, 3.6);
     // (16 Nov 2026) the hall furnished, where it was a tiled box: carpets where people queue and wait, a paved
@@ -1748,13 +1962,24 @@ const B: Record<string, () => Interior> = {
     { npc: "kevin", x: 6, z: -9.3, rot: 0, ax: 6, az: -7.1 },
     { npc: "grant", x: 15.8, z: 0.4, rot: -Math.PI / 2 },
     { npc: "nina", x: 18.5, z: -9.4, rot: 0, ax: 18.5, az: -7.35 },
-  ], { floorKind: "tile", accent: "#2b5d8a" }),
+  ], { floorKind: "tile", accent: "#2b5d8a", keepColliders: [[1, 3]] }),
 
   "car-rental": () => room("car-rental", 14, 10, "#dfe7e3", "#f1f8f5", (c) => {
     counter(c, 0, -2.8, 5, 1, "#1f8a70", "#f4f4f4");
     wallPanel(c, textTexture("Harbor Car Rental · Keys", { bg: "#1f8a70", fg: "#ffffff", w: 768, h: 128 }), 0, 3.3, -c.d / 2 + 0.2, 4.4, 0.72);
-    for (let i = 0; i < 8; i++) c.M.add("key", mat("#c9a227"), boxGeo(0.1, 0.25, 0.04, -1.5 + i * 0.42, 2.3, -c.d / 2 + 0.1), false);
-    for (const [px, cc] of [[-4.5, "#e45b4f"], [4.5, "#4a7bb7"]] as [number, string][]) wallPanel(c, textTexture("🚗", { bg: cc, fg: "#fff", w: 256, h: 256 }), px, 2.4, -c.d / 2 + 0.2, 1.8, 1.8);
+    const cabinetZ = -c.d / 2;
+    c.M.addVisual("key-cabinet", mat("#326457"), boxGeo(3.68, 0.73, 0.16, 0, 2.28, cabinetZ + 0.08), false);
+    c.M.addVisual("key-ledge", mat("#264c43"), boxFaces(3.74, 0.055, 0.23, [0, 1, 2, 4]).translate(0, 1.94, cabinetZ + 0.117), false);
+    for (let i = 0; i < 8; i++) {
+      const kx = -1.47 + i * 0.42, z = cabinetZ + 0.183, turn = i % 2 ? 0.12 : -0.10;
+      const place = (g: THREE.BufferGeometry) => g.rotateZ(turn).translate(kx, 2.33, z);
+      c.M.addVisual("key-bow", mat("#c9a227"), place(new THREE.RingGeometry(0.036, 0.081, 6)), false);
+      c.M.addVisual("key-blade", mat("#c9a227"), place(profile([[-0.027, -0.063], [-0.027, -0.225], [0.017, -0.225],
+        [0.035, -0.19], [0.019, -0.159], [0.035, -0.132], [0.029, -0.063]])), false);
+      c.M.addVisual("key-fob", mat(i % 2 ? "#84b5a8" : "#eee6d6"), place(profile([[0.033, 0.057], [0.10, 0.081],
+        [0.149, 0.047], [0.157, -0.05], [0.109, -0.071], [0.057, -0.039]]).translate(0, 0, 0.006)), false);
+    }
+    for (const side of [-1, 1]) wallPanel(c, rentalCarPoster(side > 0), side * 4.5, 2.4, cabinetZ + 0.2, 1.8, 1.8);
     sofa(c, -4.5, 2.5, "#1f8a70", 0, 2);
     plant(c, 5.8, 3.6, 0.9);
     // a model car on a stand, chairs at the counter, the counter's computer, a coffee table, a water cooler, the town map
@@ -1784,9 +2009,31 @@ const B: Record<string, () => Interior> = {
     counter(c, -3, -2.8, 4, 1, "#d94b3d", "#f4f4f4");
     c.M.add("register", mat("#34495e"), boxGeo(0.5, 0.35, 0.4, -2.2, 1.25, -2.6));
     const snacks = ["#e45b4f", "#f2c14e", "#4a7bb7", "#6fbf73", "#f28c28", "#b5838d"];
-    shelf(c, 2, 0, 4, 1.6, "#f4f4f4", snacks, 0, 0.8);
-    shelf(c, 2, 2.8, 4, 1.6, "#f4f4f4", snacks, 0, 0.8);
+    const snackFinish: ShelfFinish = {
+      nose: "#67584b",
+      stock: (row, i, h) => {
+        const paprika = (Math.floor(i / 3) + row) % 2 === 0;
+        const color = paprika ? "#c95a43" : "#d6aa50";
+        if (i % 2) return [boxGeo(0.22, h * 0.85, 0.26, 0, h * 0.425, 0), color];
+        const slope = 0.065 / h;
+        const crimp = new THREE.PlaneGeometry(0.177, 0.039).rotateX(-Math.atan(slope))
+          .translate(0, h - 0.020, 0.068 + 0.020 * slope);
+        return [foldedPack(0.25, h, 0.74, 0.065), color, [crimp, paprika ? "#e28a6c" : "#eed18d"]];
+      },
+    };
+    shelf(c, 2, 0, 4, 1.6, "#f4f4f4", snacks, 0, 0.8, snackFinish);
+    shelf(c, 2, 2.8, 4, 1.6, "#f4f4f4", snacks, 0, 0.8, snackFinish);
     c.M.add("fridge", mat("#dff3fb", { transparent: 0.6 }), boxGeo(3.4, 2.3, 0.8, 4.5, 1.15, -4.4)); c.col.addBox(4.5, -4.4, 3.4, 0.8);
+    const fridgeFrame = mat("#637782");
+    c.M.addVisual("fridge-back", mat("#607986"), new THREE.PlaneGeometry(3.4, 2.3).translate(4.5, 1.15, -4.775), false);
+    for (const x of [2.834, 4.5, 6.166]) c.M.addVisual("fridge-jamb", fridgeFrame,
+      boxFaces(0.068, 2.3, 0.058, [0, 1, 4]).translate(x, 1.15, -4.015), false);
+    for (const y of [0.037, 2.263]) c.M.addVisual("fridge-frame", fridgeFrame,
+      boxFaces(3.4, 0.074, 0.058, [2, 4]).translate(4.5, y, -4.015), false);
+    for (const x of [4.36, 4.64]) c.M.addVisual("fridge-pull", mat("#283943"),
+      boxFaces(0.05, 0.31, 0.038, [0, 1, 2, 4]).translate(x, 1.19, -3.976), false);
+    for (const y of [0.35, 1.05, 1.75]) c.M.addVisual("fridge-shelf", fridgeFrame,
+      boxFaces(3.3, 0.045, 0.67, [2, 4]).translate(4.5, y - 0.0225, -4.354), false);
     for (let i = 0; i < 15; i++) c.M.add("drink-" + snacks[i % 6], mat(snacks[i % 6]), cylGeo(0.08, 0.08, 0.3, 3.1 + (i % 5) * 0.7, 0.5 + Math.floor(i / 5) * 0.7, -4.3, 6), false);
     c.M.add("coffee-machine", mat("#2b2b2b"), boxGeo(0.8, 1, 0.6, -6, 1.5, -4.5));
     c.M.add("coffee-table", mat("#9c6b43"), boxGeo(1.6, 1, 0.8, -6, 0.5, -4.5)); c.col.addBox(-6, -4.5, 1.6, 0.8);
@@ -1821,10 +2068,20 @@ const B: Record<string, () => Interior> = {
   police: () => room("police", 12, 10, "#c9ced6", "#eef1f5", (c) => {
     counter(c, 0, -2.6, 5, 1.1, "#2a3f66", "#e6e9ee");
     c.M.add("glass", mat("#dff3fb", { transparent: 0.3 }), boxGeo(5, 1.1, 0.05, 0, 1.65, -2.1), false);
+    for (const x of [-2.465, 2.465]) c.M.addVisual("desk-glass-channel", mat("#667985"),
+      boxFaces(0.07, 1.12, 0.077, [0, 1, 4, 5]).translate(x, 1.64, -2.1), false);
+    c.M.addVisual("desk-glass-rail", mat("#667985"), boxFaces(5, 0.043, 0.077, [2, 4]).translate(0, 2.2, -2.1), false);
     wallPanel(c, textTexture("Maple Harbor Police · Front Desk", { bg: "#2a3f66", fg: "#ffffff", w: 768, h: 128 }), 0, 3.3, -c.d / 2 + 0.2, 4.6, 0.77);
     wallPanel(c, textTexture("EMERGENCY? CALL 911", { bg: "#c62828", fg: "#ffffff", w: 512, h: 128 }), -4.2, 2.3, -c.d / 2 + 0.2, 2.4, 0.6);
     c.M.add("bench", mat("#9c6b43"), boxGeo(2.6, 0.1, 0.6, -3.6, 0.5, 2.8)); c.col.addBox(-3.6, 2.8, 2.7, 0.7);
-    c.M.add("flag", mat("#b22234"), boxGeo(0.9, 0.6, 0.02, 4.8, 2.4, -c.d / 2 + 0.15), false);
+    const stripe = 0.6 / 13, flagZ = -c.d / 2 + 0.16, canton = 0.36;
+    for (let i = 0; i < 13; i++) {
+      const inset = i < 7 ? canton : 0;
+      c.M.addVisual("flag-stripe", mat(i % 2 ? "#eee8da" : "#b22234"),
+        new THREE.PlaneGeometry(0.9 - inset, stripe).translate(4.8 + inset / 2, 2.7 - (i + 0.5) * stripe, flagZ), false);
+    }
+    c.M.addVisual("flag-canton", mat("#344b70"),
+      new THREE.PlaneGeometry(canton, 7 * stripe).translate(4.35 + canton / 2, 2.7 - 3.5 * stripe, flagZ), false);
     plant(c, 5, 3.6, 0.9);
     // a blue rug with the badge's star, behind the counter an officer's desk with files and a coffee mug, filing cabinets
     // with the coffee maker on top; for people waiting a notice board, a row of chairs, a water cooler and a coat rack.
@@ -1862,9 +2119,29 @@ const B: Record<string, () => Interior> = {
   apartments: () => room("apartments", 20, 14, "#b58b62", "#f5efe6", (c) => {
     // hallway (west) with Rita's door, and the vacant apartment (east)
     c.M.add("divider", mat("#e6dccd"), boxGeo(0.25, WALL_H, 8.5, -3, WALL_H / 2, -2.75)); c.col.addBox(-3, -2.75, 0.4, 8.5);
-    c.M.add("door-rita", mat("#8a5a44"), boxGeo(1.2, 2.4, 0.08, -7, 1.2, -c.d / 2 + 0.06), false);
+    const oak = mat("#937052"), casing = mat("#eadcc5"), west = -Math.PI / 2;
+    c.M.addVisual("divider-oak", oak, new THREE.PlaneGeometry(0.25, WALL_H).translate(-3, WALL_H / 2, 1.501));
+    for (const side of [-1, 1]) {
+      c.M.addVisual("divider-oak", oak, new THREE.PlaneGeometry(0.12, WALL_H).rotateY(side * Math.PI / 2)
+        .translate(-3 + side * 0.126, WALL_H / 2, 1.44));
+      c.M.addVisual("divider-casing", casing, new THREE.PlaneGeometry(0.063, WALL_H - 0.12).rotateY(side * Math.PI / 2)
+        .translate(-3 + side * 0.128, (WALL_H + 0.12) / 2, 1.455));
+    }
+    c.M.addVisual("divider-base", oak, boxFaces(0.32, 0.12, 0.153, [0, 1, 2, 4]).translate(-3, 0.06, 1.457));
+    c.M.add("door-rita", mat("#866b59"), boxGeo(1.2, 2.4, 0.08, -7, 1.2, -c.d / 2 + 0.06), false);
     wallPanel(c, textTexture("2C", { bg: "#c9a227", fg: "#3b2a20", w: 128, h: 96 }), -7, 2.7, -c.d / 2 + 0.2, 0.5, 0.36);
-    c.M.add("door-2b", mat("#8a5a44"), boxGeo(0.08, 2.4, 1.2, -3.1, 1.2, 2.6), false);
+    const leaf = mat("#8a5a44"), brass = mat("#c3a05a");
+    c.M.add("door-2b", leaf, boxFaces(0.08, 2.4, 1.2, [0, 2, 3, 4, 5]).translate(-3.1, 1.2, 2.6), false);
+    for (const z of [2.07, 3.13]) c.M.addVisual("door-2b-stile", leaf,
+      new THREE.PlaneGeometry(0.14, 2.4).rotateY(west).translate(-3.14, 1.2, z), false);
+    for (const [y, h] of [[0.18, 0.36], [2.278, 0.244]]) c.M.addVisual("door-2b-rail", leaf,
+      new THREE.PlaneGeometry(0.92, h).rotateY(west).translate(-3.14, y, 2.6), false);
+    c.M.addVisual("door-2b-panel", mat("#74523e"), new THREE.PlaneGeometry(0.94, 1.82).rotateY(west).translate(-3.126, 1.26, 2.6), false);
+    for (const z of [2.028, 3.172]) c.M.addVisual("door-2b-casing", casing,
+      boxFaces(0.114, 2.346, 0.056, [0, 1, 4, 5]).translate(-3.108, 1.173, z), false);
+    c.M.addVisual("door-2b-casing", casing, boxFaces(0.114, 0.054, 1.2, [0, 1, 2, 3]).translate(-3.108, 2.373, 2.6), false);
+    c.M.addVisual("door-2b-lever", brass, boxFaces(0.055, 0.088, 0.071, [1, 2, 4, 5]).translate(-3.161, 1.05, 2.23), false);
+    c.M.addVisual("door-2b-lever", brass, boxFaces(0.041, 0.034, 0.141, [1, 2, 3, 4, 5]).translate(-3.195, 1.062, 2.28), false);
     wallPanel(c, textTexture("Hallway · 2nd floor", { bg: "#fff8ec", fg: "#8a5a44", w: 512, h: 96 }), -7, 3.4, -c.d / 2 + 0.2, 2.4, 0.45);
     plant(c, -9.2, 5.5, 0.8);
     // the apartment for rent (bright, some furniture)
@@ -1874,6 +2151,12 @@ const B: Record<string, () => Interior> = {
     c.M.add("kitchen", mat("#f4f4f4"), boxGeo(4, 1, 0.7, 5, 0.5, -6.6)); c.col.addBox(5, -6.6, 4, 0.7, "counter");
     c.M.add("fridge", mat("#e6e9ee"), boxGeo(0.9, 2, 0.8, 8.6, 1, -6.5)); c.col.addBox(8.6, -6.5, 0.9, 0.8);
     c.M.add("radiator", mat("#ffffff"), boxGeo(1.6, 0.7, 0.2, 0.5, 0.45, -6.8));
+    const slate = mat("#66747a");
+    c.M.addVisual("kitchen-toe", slate, new THREE.PlaneGeometry(4, 0.125).translate(5, 0.071, -6.248));
+    c.M.addVisual("fridge-reveal", slate, new THREE.PlaneGeometry(0.90, 0.043).translate(8.6, 1.36, -6.098));
+    c.M.addVisual("fridge-reveal", slate, new THREE.PlaneGeometry(0.052, 0.32).translate(8.26, 1.085, -6.098));
+    for (const dx of [-0.557, -0.186, 0.186, 0.557]) c.M.addVisual("radiator-rib", mat("#c0cbd0"),
+      boxFaces(0.259, 0.583, 0.052, [0, 1, 2, 4]).translate(0.5 + dx, 0.45, -6.681));
     c.M.add("boxes", mat("#c8a27a"), boxGeo(0.8, 0.6, 0.6, 1, 0.3, 4.5)); c.col.addBox(1, 4.5, 0.8, 0.6);
     rug(c, 5, 1, 4, 3, "#c9785b");
     wallPanel(c, textTexture("FOR RENT · 2B", { bg: "#ffffff", fg: "#c9785b", w: 512, h: 128 }), 5, 3.5, -c.d / 2 + 0.2, 2.6, 0.65);
@@ -1881,15 +2164,21 @@ const B: Record<string, () => Interior> = {
     // Mr. Patel describes ("a fridge, a stove and a dishwasher"; the apartment itself stays unfurnished, as he says):
     // the stove, the dishwasher's front, a sink; a painter's ladder and cans, the last tenant's boxes
     const S = smalls(c);
-    rugS(S, -6.6, 1.2, 2.0, 9.6, "#7a3b3b", "#c9a227", 0.12);
-    S.add(boxGeo(1.2, 0.02, 0.6, -7, 0.03, -6.45), "#5a4636"); S.add(boxGeo(0.6, 0.02, 1.2, -3.7, 0.03, 2.6), "#5a4636");
+    rugS(S, -6.6, 2.0, 2.0, 7.2, "#7a3b3b", "#b88a62", 0.12);
+    S.add(new THREE.PlaneGeometry(1.62, 0.91).rotateX(-Math.PI / 2).translate(-4.79, 0.015, 2.6), "#b88a62");
+    S.add(new THREE.PlaneGeometry(1.73, 0.73).rotateX(-Math.PI / 2).translate(-4.845, 0.018, 2.6), "#7a3b3b");
+    S.add(boxGeo(1.2, 0.02, 0.6, -7, 0.03, -6.45), "#716557");
+    S.add(boxGeo(0.6, 0.02, 1.2, -3.7, 0.03, 2.6), "#5a4636");
+    S.add(new THREE.PlaneGeometry(0.43, 1.16).rotateX(-Math.PI / 2).translate(-3.35, 0.041, 2.6), "#393b37");
     S.add(boxGeo(0.12, 0.95, 1.7, -9.92, 1.55, 3.4), "#b8a05a");
     for (let i = 0; i < 3; i++) for (let k = 0; k < 2; k++) S.add(boxGeo(0.02, 0.36, 0.46, -9.85, 1.32 + k * 0.45, 2.85 + i * 0.55), "#8a7638");
     benchS(c, S, -9.5, -3.4, Math.PI / 2, 1.7);
     S.add(boxGeo(0.8, 0.02, 0.62, 3.5, 1.012, -6.6), "#2b2b2b");
     for (const [bx, bz] of [[-0.2, -0.15], [0.2, -0.15], [-0.2, 0.15], [0.2, 0.15]]) S.add(cylGeo(0.09, 0.09, 0.012, 3.5 + bx, 1.03, -6.6 + bz, 10), "#55595e");
     S.add(boxGeo(0.72, 0.56, 0.02, 3.5, 0.5, -6.24), "#3a3d42"); S.add(boxGeo(0.56, 0.03, 0.04, 3.5, 0.84, -6.22), "#c9cfd4");
-    S.add(boxGeo(0.72, 0.72, 0.02, 4.4, 0.52, -6.24), "#c9cfd4"); S.add(boxGeo(0.56, 0.03, 0.04, 4.4, 0.84, -6.22), "#8a939b");
+    S.add(boxGeo(0.72, 0.72, 0.02, 4.4, 0.52, -6.24), "#66747a"); S.add(boxGeo(0.56, 0.03, 0.04, 4.4, 0.84, -6.22), "#66747a");
+    S.add(new THREE.PlaneGeometry(0.63, 0.43).translate(3.5, 0.5, -6.228), "#66747a");
+    S.add(new THREE.PlaneGeometry(0.63, 0.63).translate(4.4, 0.52, -6.228), "#c9cfd4");
     S.add(boxGeo(0.8, 0.02, 0.48, 5.9, 1.012, -6.62), "#aab2ba"); S.add(boxGeo(0.04, 0.26, 0.04, 5.9, 1.14, -6.86), "#c9cfd4"); S.add(boxGeo(0.04, 0.04, 0.2, 5.9, 1.27, -6.78), "#c9cfd4");
     for (const s of [-1, 1]) S.add(boxGeo(0.5, 1.5, 0.05, 0, 0.75, 0).rotateX(s * 0.2).translate(8.6, 0, 3.6 + s * 0.3), "#c9a27a");
     S.add(boxGeo(0.5, 0.04, 0.3, 8.6, 1.42, 3.6), "#c9a27a");
@@ -1915,7 +2204,26 @@ const B: Record<string, () => Interior> = {
     props.name = DINNER_PROPS;
     const M = new Merger();
     for (let i = 0; i < 4; i++) M.add("plate", mat("#ffffff"), cylGeo(0.2, 0.2, 0.02, 0.6 + i * 0.6, 0.8, -1.5 + (i % 2 ? 0.3 : -0.3), 12), false);
-    M.add("lasagna", mat("#d9763a", { flat: true }), boxGeo(0.6, 0.12, 0.4, 1.5, 0.86, -1.5), false);
+    const baking = mat("#e7dfcd"), dishZ = -1.5, dishW = 0.68, dishD = 0.37, rim = 0.887;
+    M.addVisual("lasagna-dish", baking, boxFaces(dishW, rim - 0.80, dishD, [0, 1, 4, 5]).translate(1.5, (rim + 0.80) / 2, dishZ), false);
+    for (const side of [-1, 1]) {
+      M.addVisual("lasagna-rim", baking, new THREE.PlaneGeometry(dishW, 0.033).rotateX(-Math.PI / 2)
+        .translate(1.5, rim, dishZ + side * (dishD - 0.033) / 2), false);
+      M.addVisual("lasagna-rim", baking, new THREE.PlaneGeometry(0.033, dishD - 0.066).rotateX(-Math.PI / 2)
+        .translate(1.5 + side * (dishW - 0.033) / 2, rim, dishZ), false);
+      M.addVisual("lasagna-inner", baking, new THREE.PlaneGeometry(dishW - 0.066, 0.032).rotateY(side > 0 ? Math.PI : 0)
+        .translate(1.5, rim - 0.016, dishZ + side * (dishD - 0.066) / 2), false);
+      M.addVisual("lasagna-inner", baking, new THREE.PlaneGeometry(dishD - 0.066, 0.032).rotateY(-side * Math.PI / 2)
+        .translate(1.5 + side * (dishW - 0.066) / 2, rim - 0.016, dishZ), false);
+      M.addVisual("lasagna-handle", baking, profile([[-0.018, -0.088], [0.086, -0.074], [0.112, 0], [0.086, 0.074], [-0.018, 0.088]], 0.03)
+        .rotateX(-Math.PI / 2).rotateY(side > 0 ? 0 : Math.PI).translate(1.5 + side * dishW / 2, 0.856, dishZ), false);
+    }
+    M.addVisual("lasagna-sauce", mat("#ab5438"), new THREE.PlaneGeometry(dishW - 0.066, dishD - 0.066).rotateX(-Math.PI / 2)
+      .translate(1.5, 0.863, dishZ), false);
+    for (const [dx, dz, w, turn] of [[-0.21, -0.03, 0.083, 0.3], [-0.102, 0.073, 0.062, 0.91], [0.015, -0.078, 0.085, -0.4],
+      [0.113, 0.052, 0.078, 0.39], [0.222, -0.047, 0.069, 0.75]]) M.addVisual("lasagna-cheese", mat("#d99b57"),
+      profile([[-w, -0.029], [w * 0.26, -0.054], [w, 0.015], [-w * 0.48, 0.036]]).rotateZ(turn).rotateX(-Math.PI / 2)
+        .translate(1.5 + dx, 0.865, dishZ + dz), false);
     M.add("vase", mat("#4a7bb7"), cylGeo(0.1, 0.12, 0.3, 2.6, 0.95, -1.5, 8), false);
     for (let i = 0; i < 5; i++) M.add("flowers", mat(["#e84a5f", "#ffd166", "#f7a072"][i % 3], { flat: true }), new THREE.SphereGeometry(0.07, 6, 4).translate(2.52 + (i % 3) * 0.08, 1.2 + (i % 2) * 0.06, -1.55 + (i % 2) * 0.08), false);
     M.build(props, { name: DINNER_PROPS });
@@ -1966,6 +2274,9 @@ const B: Record<string, () => Interior> = {
     // interview/meeting room with glass walls (west)
     c.M.add("glass-wall", mat("#dff3fb", { transparent: 0.28 }), boxGeo(0.08, 2.8, 6, -3.2, 1.4, -4.8), false);
     c.M.add("glass-wall", mat("#dff3fb", { transparent: 0.28 }), boxGeo(3.5, 2.8, 0.08, -9.2, 1.4, -1.8), false);
+    const glassTrim = mat("#7a919a");
+    c.M.addVisual("meeting-head-rail", glassTrim, boxFaces(0.094, 0.075, 6, [0, 1, 2, 4]).translate(-3.2, 2.8, -4.8), false);
+    c.M.addVisual("meeting-end-jamb", glassTrim, boxFaces(0.095, 2.763, 0.072, [0, 1, 4, 5]).translate(-3.2, 1.3815, -1.836), false);
     c.col.addBox(-3.2, -4.8, 0.2, 6); c.col.addBox(-9.2, -1.8, 3.5, 0.2);
     table(c, -7, -5.2, { cloth: "#e9e4da", chairs: 0, w: 2.4, d: 1.2 });
     seat(c, -7, -6.4, 0, "#2d3a4a"); // Ms. Brooks's chair
@@ -1992,7 +2303,17 @@ const B: Record<string, () => Interior> = {
     wallPanel(c, textTexture("Kitchen", { bg: "#2e8b57", fg: "#ffffff", w: 256, h: 64 }), 8.5, 2.6, 5.8, 1.6, 0.4, Math.PI);
     // the printer, "by the window"
     windowBack(c, -1.6, 2.2, 1.8, 2.3);
-    c.M.add("printer", mat("#d9dde2"), boxGeo(1, 1, 0.7, -1.6, 0.5, -7.25)); c.col.addBox(-1.6, -7.25, 1, 0.7);
+    const printerShell = mat("#d9dde2");
+    c.M.add("printer", printerShell, boxFaces(1, 1, 0.7, [0, 1, 2, 3, 5]).translate(-1.6, 0.5, -7.25));
+    c.col.addBox(-1.6, -7.25, 1, 0.7);
+    for (const [y, h] of [[0.273, 0.546], [0.884, 0.232]]) c.M.addVisual("printer-shell", printerShell,
+      new THREE.PlaneGeometry(1, h).translate(-1.6, y, -6.9));
+    for (const x of [-2.046, -1.154]) c.M.addVisual("printer-shell", printerShell,
+      new THREE.PlaneGeometry(0.108, 0.222).translate(x, 0.657, -6.9));
+    c.M.addVisual("printer-output", mat("#43545b"), new THREE.PlaneGeometry(0.80, 0.226).translate(-1.6, 0.657, -6.953));
+    c.M.addVisual("printer-output-floor", mat("#a3afb0"), new THREE.PlaneGeometry(0.784, 0.05).rotateX(-Math.PI / 2).translate(-1.6, 0.547, -6.928));
+    c.M.addVisual("printer-sheet", mat("#f3efe1"), new THREE.PlaneGeometry(0.48, 0.095).rotateX(-1.7).translate(-1.67, 0.556, -6.897));
+    c.M.addVisual("printer-lid", mat("#b5bfc0"), boxFaces(0.90, 0.058, 0.64, [0, 1, 2, 4, 5]).translate(-1.6, 1.029, -7.25));
     // Emily's small glass office (advanced song P28, the review), south of the meeting room: its north wall is the
     // meeting room's (made a little longer), the door is the gap at the south end of its east wall. Emily sits at
     // her desk facing the door side, the window with the harbor and a plant on the sill on her right.
@@ -2000,10 +2321,10 @@ const B: Record<string, () => Interior> = {
     c.M.add("glass-wall", glass, boxGeo(1.05, 2.8, 0.08, -6.925, 1.4, -1.8), false); c.col.addBox(-6.925, -1.8, 1.05, 0.2);
     c.M.add("glass-wall", glass, boxGeo(0.08, 2.8, 3.8, -6.4, 1.4, 0.1), false); c.col.addBox(-6.4, 0.1, 0.2, 3.8);
     c.M.add("glass-wall", glass, boxGeo(4.6, 2.8, 0.08, -8.7, 1.4, 3.6), false); c.col.addBox(-8.7, 3.6, 4.6, 0.2);
-    for (const fz of [-1.8, 2.0, 3.6]) c.M.add("glass-frame", mat("#34495e"), boxGeo(0.1, 2.8, 0.1, -6.4, 1.4, fz), false);
+    for (const fz of [-1.8, 2.0, 3.6]) c.M.add("glass-frame", fz === -1.8 ? glassTrim : mat("#34495e"), boxGeo(0.1, 2.8, 0.1, -6.4, 1.4, fz), false);
     c.M.add("glass-frame", mat("#34495e"), boxGeo(0.1, 0.1, 5.5, -6.4, 2.8, 0.9), false);
     c.M.add("glass-frame", mat("#34495e"), boxGeo(4.6, 0.1, 0.1, -8.7, 2.8, 3.6), false);
-    c.M.add("glass-frame", mat("#34495e"), boxGeo(4.6, 0.1, 0.1, -8.7, 2.8, -1.8), false);
+    c.M.add("glass-frame", glassTrim, boxGeo(4.6, 0.1, 0.1, -8.7, 2.8, -1.8), false);
     wallPanel(c, textTexture("Emily", { bg: "#34495e", fg: "#ffffff", w: 256, h: 96 }), -6.34, 1.75, 1.2, 0.6, 0.225, Math.PI / 2);
     // the desk: a laptop with a spreadsheet (turned to her), the printed agenda and a pen, a mug
     c.M.add("desk", mat("#e9e4da"), boxGeo(1.6, 0.06, 0.8, -8.9, 0.75, 1.95));
@@ -2069,7 +2390,25 @@ const B: Record<string, () => Interior> = {
   ], { floorKind: "carpet", accent: "#34495e" }),
 
   "the-pier": () => room("the-pier", 18, 14, "#8f6b4e", "#eaf3f7", (c) => {
-    for (const wx of [-6, 0, 6]) windowBack(c, wx, 5, 2.6, 2.1, "#8fd3f0");
+    const windowZ = -c.d / 2, horizon = 1.14;
+    for (const [i, wx] of [-6, 0, 6].entries()) {
+      const shore = [[0.19, 0.35, 0.13], [0.07, 0.18, 0.07], [0.13, 0.26, 0.20]][i];
+      c.M.add("win-sky", mat("#9bbfc4", { emissive: "#364f53" }),
+        new THREE.PlaneGeometry(5, 3.4 - horizon).translate(wx, (3.4 + horizon) / 2, windowZ + 0.045), false);
+      c.M.add("win-water", mat("#668d98", { emissive: "#294249" }),
+        new THREE.PlaneGeometry(5, horizon - 0.8).translate(wx, (0.8 + horizon) / 2, windowZ + 0.045), false);
+      c.M.addVisual("win-shore", mat("#bc9064", { emissive: "#483426" }),
+        profile([[-2.5, 0], [2.5, 0], [2.5, shore[2]], [0.7, shore[1] * 0.84],
+          [-0.85, shore[1]], [-2.5, shore[0]]]).translate(wx, horizon, windowZ + 0.049), false);
+      c.M.addVisual("win-glint", mat("#92b0b2"), new THREE.PlaneGeometry(1.25, 0.018)
+        .translate(wx - 1.32, 1.03 + i * 0.037, windowZ + 0.049), false);
+      c.M.add("win-frame", mat("#344d54"), boxGeo(5.2, 0.12, 0.12, wx, 0.8, windowZ + 0.06), false);
+      c.M.add("win-mullion", mat("#dedfd6"), boxGeo(0.1, 2.6, 0.1, wx, 2.1, windowZ + 0.06), false);
+    }
+    c.M.addVisual("win-sail", mat("#eee4cf", { emissive: "#544c3a" }),
+      profile([[-0.43, 0.05], [0.26, 0.05], [0.22, 0.87]]).translate(1.12, 0.99, windowZ + 0.054), false);
+    c.M.addVisual("win-hull", mat("#40575f"), profile([[-0.5, 0.02], [-0.31, -0.09], [0.37, -0.09], [0.5, 0.02]])
+      .translate(1.12, 0.99, windowZ + 0.054), false);
     // the date (Sam or Emma) waits at the middle table, on its one chair on the far side; you stand on the near side
     for (const [tx, tz] of [[-5, -3.5], [0, -3.5], [5, -3.5], [-5, 1], [5, 1]]) {
       const date = tx === 0 && tz === -3.5;
@@ -2079,8 +2418,21 @@ const B: Record<string, () => Interior> = {
     counter(c, 0, 3.8, 5, 0.9, "#1d4e6b", "#eaf3f7");
     // the kitchen along the east wall (advanced song P28): a steel counter with the stove, Chef Whitaker and Mia
     c.M.add("kitchen", mat("#c9ced3"), boxGeo(0.8, 1, 3.6, 8.5, 0.5, -0.8)); c.col.addBox(8.5, -0.8, 0.8, 3.6, "counter");
+    c.M.addVisual("kitchen-worktop", mat("#89979c"), boxFaces(0.8, 0.075, 3.6, [1, 2, 4]).translate(8.499, 0.964, -0.799));
+    for (const pz of [-1.67, 0.08]) c.M.addVisual("kitchen-door-face", mat("#a8b2b4"),
+      new THREE.PlaneGeometry(1.59, 0.69).rotateY(-Math.PI / 2).translate(8.098, 0.49, pz));
     c.M.add("stove", mat("#2b2b2b"), boxGeo(0.66, 0.05, 1.3, 8.5, 1.03, -1.7), false);
-    for (const [pz, pc] of [[-2.05, "#9aa5ad"], [-1.35, "#b86b4b"]] as [number, string][]) c.M.add("pot-" + pc, mat(pc), cylGeo(0.2, 0.17, 0.24, 8.5, 1.17, pz, 10), false);
+    for (const [pz, pc, r] of [[-2.05, "#9aa5ad", 0.19], [-1.35, "#b86b4b", 0.215]] as const) {
+      const rim = 1.29, base = 1.05;
+      c.M.addVisual("pot-" + pc, mat(pc), new THREE.CylinderGeometry(r, r - 0.03, rim - base, 8, 1, true)
+        .translate(8.5, (rim + base) / 2, pz), false);
+      c.M.addVisual("pot-mouth", mat("#515c61"),
+        new THREE.CircleGeometry(r - 0.01, 8).rotateX(-Math.PI / 2).translate(8.5, rim - 0.018, pz), false);
+      c.M.addVisual("pot-lip", mat("#b4bec0"),
+        new THREE.RingGeometry(r - 0.038, r + 0.012, 8).rotateX(-Math.PI / 2).translate(8.5, rim + 0.002, pz), false);
+      for (const side of [-1, 1]) c.M.addVisual("pot-handle", mat("#515c61"),
+        boxFaces(0.115, 0.044, 0.11, [1, 2, side > 0 ? 4 : 5]).translate(8.5, 1.225, pz + side * (r + 0.033)), false);
+    }
     for (const pz of [-0.2, 0.25, 0.7]) c.M.add("plate", mat("#ffffff"), cylGeo(0.17, 0.17, 0.02, 8.4, 1.02, pz, 12), false);
     wallPanel(c, textTexture("Kitchen", { bg: "#1d4e6b", fg: "#ffffff", w: 256, h: 64 }), c.w / 2 - 0.12, 2.5, -0.8, 1.4, 0.35, -Math.PI / 2);
     c.M.add("lifebuoy", mat("#e45b4f"), new THREE.TorusGeometry(0.4, 0.12, 8, 16).rotateY(Math.PI / 2).translate(-c.w / 2 + 0.2, 2.6, 0), false);
@@ -2097,7 +2449,11 @@ const B: Record<string, () => Interior> = {
     c.M.add("exam-base", mat("#dfe6ea"), boxGeo(1.9, 0.62, 0.62, -0.1, 0.31, -5.25));
     c.M.add("exam-pad", mat("#4a90a8"), boxGeo(2.05, 0.14, 0.78, -0.1, 0.69, -5.25));
     c.M.add("exam-pad", mat("#4a90a8"), boxGeo(0.66, 0.12, 0.78, 0, 0, 0).rotateZ(-0.42).translate(-0.86, 0.88, -5.25));
-    c.M.add("exam-paper", mat("#ffffff"), boxGeo(1.5, 0.02, 0.56, 0.12, 0.77, -5.25), false);
+    c.M.addVisual("exam-pad-trim", mat("#397584"), boxFaces(2.052, 0.054, 0.782, [0, 1, 3, 4, 5]).translate(-0.1, 0.646, -5.25));
+    c.M.addVisual("exam-paper", mat("#ffffff"), new THREE.PlaneGeometry(1.555, 0.56).rotateX(-Math.PI / 2)
+      .translate(0.1485, 0.767, -5.25), false);
+    c.M.addVisual("exam-paper", mat("#ffffff"), new THREE.PlaneGeometry(0.56, 0.099).rotateY(Math.PI / 2)
+      .translate(0.926, 0.7175, -5.25), false);
     c.M.add("exam-base", mat("#dfe6ea"), boxGeo(0.5, 0.22, 0.34, 0.2, 0.11, -4.62));
     c.col.addBox(-0.1, -5.2, 2.1, 1.1);
     // sink and cabinets
@@ -2105,6 +2461,12 @@ const B: Record<string, () => Interior> = {
     c.M.add("sink", mat("#c9d3d8"), boxGeo(0.62, 0.05, 0.42, -5.5, 1.07, -5.45), false);
     c.M.add("faucet", mat("#9aa5ad"), cylGeo(0.03, 0.03, 0.32, -5.5, 1.24, -5.72, 6), false);
     c.M.add("cabinet", mat("#e9eff2"), boxGeo(3.4, 0.9, 0.4, -4.6, 2.55, -5.78));
+    c.M.addVisual("cabinet-reveal", mat("#b4c3c7"), new THREE.PlaneGeometry(3.4, 0.85).translate(-4.6, 2.55, -5.578));
+    for (const x of [-5.72, -4.6, -3.48]) {
+      c.M.addVisual("cabinet-door", mat("#e9eff2"), new THREE.PlaneGeometry(1.06, 0.72).translate(x, 2.604, -5.562));
+      c.M.addVisual("cabinet-edge", mat("#859ba3"), new THREE.PlaneGeometry(1.06, 0.058).translate(x, 2.215, -5.562));
+      c.M.addVisual("cabinet-pull", mat("#43545b"), boxFaces(0.22, 0.035, 0.045, [0, 1, 2, 4]).translate(x, 2.329, -5.549));
+    }
     for (const [gx, gc] of [[-3.6, "#6fbf73"], [-3.2, "#4a7bb7"]] as [number, string][]) c.M.add("goods-" + gc, mat(gc), boxGeo(0.3, 0.16, 0.2, gx, 1.16, -5.6), false);
     // blood pressure monitor by the table, the doctor's desk, the eye chart, the lungs poster
     c.M.add("bp-monitor", mat("#34495e"), boxGeo(0.34, 0.28, 0.1, -1.95, 1.65, -c.d / 2 + 0.06), false);
@@ -2138,7 +2500,7 @@ const B: Record<string, () => Interior> = {
     wallPanel(c, textTexture("Exam Room 2", { bg: "#ffffff", fg: "#3a86b0", w: 384, h: 96 }), c.w / 2 - 0.06, 2.6, 1.6, 1.3, 0.33, -Math.PI / 2);
     c.M.add("sanitizer", mat("#dfe6ea"), boxGeo(0.16, 0.26, 0.1, 3.9, 1.3, -c.d / 2 + 0.06), false);
     plant(c, -7.2, 5.1, 0.9); plant(c, 7.2, 5, 0.9);
-    lamp(c, -0.1, -3.4, 3.3); lamp(c, 4.8, -3.4, 3.3); lamp(c, -5.5, 0.5, 3.3);
+    lamp(c, -3.05, -3.4, 3.3); lamp(c, 4.8, -3.4, 3.3); lamp(c, -5.5, 0.5, 3.3);
   }, [{ npc: "carter", x: 1.75, z: -4.3, rot: -0.12 }], { floorKind: "tile", accent: "#3a86b0" }),
 
   // Harbor Market: fruit, vegetables and bread at the front by the door (west), two aisles, the dairy fridges
@@ -2160,11 +2522,19 @@ const B: Record<string, () => Interior> = {
     c.col.addBox(-9, 5, 1.4, 2.2, "counter");
     sign(c, "Fresh Produce · Bakery", -9, 2.9, 2.6, 2.8, "#23704a", "#ffffff");
     // two aisles (shelves back to back)
-    const goodsA = ["#e45b4f", "#f2c14e", "#4a7bb7", "#6fbf73", "#f28c28", "#b5838d", "#ffffff"];
-    const goodsB = ["#d4a373", "#e9c46a", "#e76f51", "#2a9d8f", "#8e6bb0", "#f4f4f4"];
-    for (const [rz, name, sx] of [[-4.6, "Aisle 4 · Coffee · Tea", 1.6], [-1.8, "Aisle 3 · Rice · Pasta", -3.2]] as [number, string, number][]) {
-      shelf(c, -1.2, rz + 0.25, 11.8, 1.9, "#f4f4f4", goodsA, 0, 0.5);
-      shelf(c, -1.2, rz - 0.25, 11.8, 1.9, "#f4f4f4", goodsB, Math.PI, 0.5);
+    const goodsA = ["#d6b77b", "#b96044"], goodsB = ["#406b65", "#eee3c9"];
+    for (const [rz, name, sx, palette] of [[-4.6, "Aisle 4 · Coffee · Tea", 0.15, goodsB], [-1.8, "Aisle 3 · Rice · Pasta", -2.89, goodsA]] as const) {
+      for (const side of [1, -1]) shelf(c, -1.2, rz + side * 0.25, 11.8, 1.9, "#f4f4f4", palette, side > 0 ? 0 : Math.PI, 0.5, {
+        stock: (row, k, h) => {
+          const bag = side > 0 ? k < 18 : k >= 18;
+          if (bag && palette === goodsA && k % 9 === 4) {
+            return [profile([[-0.135, 0], [0.135, 0], [0.135, h * 0.74], [0.09, h],
+              [-0.09, h], [-0.135, h * 0.74]], 0.26), palette[0]];
+          }
+          if (bag) return [foldedPack(0.27, h * 0.85, 0.68, 0.043), palette[0]];
+          return [foldedPack(0.218, 0.19 + row * 0.04, 1, 0.022), palette[1]];
+        },
+      });
       sign(c, name, sx, 2.75, rz, 3, "#ffffff", "#23704a");
     }
     // dairy fridges along the back wall (open boxes behind glass doors, three shelves of milk, eggs, cheese…)
@@ -2187,14 +2557,25 @@ const B: Record<string, () => Interior> = {
     sign(c, "HARBOR MARKET", 3.1, 3.5, -c.d / 2 + 0.2, 4, "#23704a", "#ffffff");
     wallPanel(c, textTexture("Orange Juice · 2 for $5", { bg: "#ffd23f", fg: "#b3261e", w: 512, h: 128 }), -4.2, 2.3, -c.d / 2 + 0.2, 2.8, 0.7);
     // checkout lanes: a belt, the register, a card reader, a candy rack
+    const candy = ["#e45b4f", "#f2c14e", "#4a7bb7", "#6fbf73", "#f28c28", "#b5838d"];
     for (const [lx, open] of [[-3.6, true], [2.4, false]] as [number, boolean][]) {
       counter(c, lx, 1.8, 3.4, 0.9, "#23704a", "#e6e9ee");
       c.M.add("conveyor", mat("#2b2f33"), boxGeo(2.1, 0.03, 0.6, lx - 0.55, 1.1, 1.8), false);
-      c.M.add("register", mat("#34495e"), boxGeo(0.46, 0.34, 0.1, lx + 1.1, 1.42, 1.55));
-      c.M.add("screen", mat("#bfe8d8", { emissive: "#2c5a48" }), boxGeo(0.38, 0.26, 0.02, lx + 1.1, 1.42, 1.61), false);
-      c.M.add("register", mat("#34495e"), boxGeo(0.16, 0.1, 0.22, lx + 1.25, 1.14, 2.08));
+      const displayX = lx + (open ? 1.38 : 1.1), displayY = open ? 1.26 : 1.42;
+      c.M.add(open ? "lane-one-display" : "register", mat("#34495e"), boxGeo(open ? 0.37 : 0.46, open ? 0.23 : 0.34, 0.1, displayX, displayY, 1.55));
+      c.M.add("screen", mat("#bfe8d8", { emissive: "#2c5a48" }), boxGeo(open ? 0.31 : 0.38, open ? 0.17 : 0.26, 0.02, displayX, displayY, 1.61), false);
+      const readerX = lx + 1.25;
+      if (open) {
+        c.M.addVisual("register-neck", mat("#34495e"), boxFaces(0.13, 0.072, 0.094, [0, 1, 4, 5]).translate(displayX, 1.116, 1.55));
+        c.M.addVisual("register-reader", mat("#34495e"), profile([[-0.11, 1.08], [0.11, 1.08], [0.11, 1.145], [-0.11, 1.222]], 0.16)
+          .rotateY(-Math.PI / 2).translate(readerX, 0, 2.08));
+        for (const [offset, depth, color] of [[-0.064, 0.043, "#bfe8d8"], [0.033, 0.09, "#202c37"]] as const) {
+          c.M.addVisual("reader-face", mat(color), new THREE.PlaneGeometry(0.109, depth)
+            .rotateX(-Math.PI / 2 + Math.atan(0.35)).translate(readerX, 1.185 - offset * 0.35, 2.08 + offset), false);
+        }
+      } else c.M.add("register", mat("#34495e"), boxGeo(0.16, 0.1, 0.22, readerX, 1.14, 2.08));
       c.M.add("shelf-#c94f7c", mat("#c94f7c"), boxGeo(0.5, 1.2, 0.4, lx - 1.95, 0.6, 2.1)); c.col.addBox(lx - 1.95, 2.1, 0.5, 0.4);
-      for (let k = 0; k < 6; k++) { const gc = goodsA[k]; c.M.add("goods-" + gc, mat(gc), boxGeo(0.12, 0.16, 0.06, lx - 2.12 + (k % 3) * 0.17, 0.75 + Math.floor(k / 3) * 0.3, 2.32), false); }
+      for (let k = 0; k < 6; k++) { const gc = candy[k]; c.M.add("goods-" + gc, mat(gc), boxGeo(0.12, 0.16, 0.06, lx - 2.12 + (k % 3) * 0.17, 0.75 + Math.floor(k / 3) * 0.3, 2.32), false); }
       c.M.add("sign-pole", mat("#9aa5ad"), cylGeo(0.03, 0.03, 1.1, lx + 1.55, 1.55, 1.45, 6));
       wallPanel(c, textTexture(open ? "1" : "Closed", { bg: open ? "#23704a" : "#9aa5ad", fg: "#ffffff", w: 256, h: 128 }), lx + 1.55, 2.2, 1.46, 0.6, 0.3);
     }
@@ -2263,8 +2644,33 @@ const B: Record<string, () => Interior> = {
     // kettlebells along the back wall
     for (let k = 0; k < 4; k++) {
       const kx = 1.4 + k * 0.6, r = 0.12 + k * 0.025;
-      c.M.add("plates", mat("#2b2f33"), new THREE.SphereGeometry(r, 10, 8).translate(kx, r, -6.5));
-      c.M.add("plates", mat("#2b2f33"), new THREE.TorusGeometry(r * 0.6, 0.025, 6, 12).translate(kx, r * 2 + 0.03, -6.5));
+      const iron = mat("#343d40", { flat: true });
+      const body = new THREE.SphereGeometry(r, 10, 8).translate(kx, r, -6.5);
+      const positions = body.attributes.position;
+      for (let i = 0; i < positions.count; i++) {
+        if (positions.getY(i) < r * 0.30) positions.setY(i, 0.002);
+      }
+      // Color the two shoulder rings edge to edge. The original upper profile still supplies the jump surface.
+      const indices = Array.from(body.index!.array);
+      const shoulder = new THREE.BufferGeometry();
+      shoulder.setAttribute("position", positions);
+      shoulder.setAttribute("normal", body.attributes.normal);
+      shoulder.setAttribute("uv", body.attributes.uv);
+      shoulder.setIndex(indices.splice(30, 120));
+      body.setIndex(indices);
+      c.M.add("kettlebell", iron, body);
+      c.M.add("kettlebell-band", mat(k % 2 ? "#80a99c" : "#c4804f", { flat: true }), shoulder);
+      const handle = new THREE.TorusGeometry(r * 0.6, 0.025, 6, 12);
+      const grip = handle.attributes.position;
+      for (let i = 0; i < grip.count; i++) {
+        const x = grip.getX(i), y = grip.getY(i), radius = Math.hypot(x, y);
+        if (radius < r * 0.6) {
+          const scale = 1 - (r * 0.6 - radius) * 0.65 / radius;
+          grip.setX(i, x * scale);
+          grip.setY(i, y * scale);
+        }
+      }
+      c.M.add("kettlebell-handle", iron, handle.translate(kx, r * 2 + 0.03, -6.5));
     }
     c.col.addBox(2.3, -6.5, 2.4, 0.5);
     // locker-room door and a water fountain at the back
@@ -2277,7 +2683,21 @@ const B: Record<string, () => Interior> = {
     sign(c, "Water", 5.4, 1.75, -c.d / 2 + 0.2, 0.8, "#1f7f8c", "#ffffff");
     sign(c, "ONE MORE REP!", 1.3, 3.2, -c.d / 2 + 0.2, 4, "#f0883e", "#ffffff");
     // stretching mats and exercise balls (west)
-    rug(c, GYM_MAT.x, GYM_MAT.z, GYM_MAT.width, GYM_MAT.depth, "#1f7f8c");
+    const { x: mx, z: mz, width: mw, depth: md } = GYM_MAT;
+    const seam = (GYM_STAGE.player.z + GYM_STAGE.trainer.z) / 2, seamW = 0.072;
+    c.M.add("mat-base", mat("#1f7f8c"), boxFaces(mw, 0.02, md, [1, 3, 5]).translate(mx, 0.012, mz), false);
+    c.M.add("mat-foam", mat("#205b62"), boxFaces(mw, 0.02, md, [0, 4]).translate(mx, 0.012, mz), false);
+    const matTop = (z0: number, z1: number, color: string) => c.M.addVisual("mat-top", mat(color),
+      new THREE.PlaneGeometry(mw, z1 - z0).rotateX(-Math.PI / 2).translate(mx, 0.022, (z0 + z1) / 2), false);
+    matTop(mz - md / 2, seam - seamW / 2, "#287c83");
+    matTop(seam - seamW / 2, seam + seamW / 2, "#69aaa2");
+    matTop(seam + seamW / 2, mz + md / 2, "#348a8a");
+    for (const zone of [-1, 1]) for (const side of [-1, 1]) {
+      const z = seam + zone * md / 4 - side * (md / 4 - 0.16);
+      c.M.addVisual("mat-corner", mat("#a4c4ae"),
+        profile([[0, 0], [0.39, 0], [0.39, 0.098], [0.108, 0.098], [0.108, 0.29], [0, 0.29]])
+          .rotateX(-Math.PI / 2).rotateY(side > 0 ? Math.PI : 0).translate(mx + side * (mw / 2 - 0.16), 0.023, z), false);
+    }
     for (const [ex, ez, er, ec] of [[-8.6, 0.7, 0.34, "#f0883e"], [-8.9, 1.6, 0.28, "#5fb3a3"]] as [number, number, number, string][]) {
       c.M.add("ball-" + ec, mat(ec), new THREE.SphereGeometry(er, 14, 10).translate(ex, er, ez));
       c.col.addCircle(ex, ez, er);

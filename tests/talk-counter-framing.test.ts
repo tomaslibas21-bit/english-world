@@ -18,7 +18,7 @@ import { townCanvasDocument } from "../tools/town-canvas-stub";
 import { roomFixture, screenFor } from "./fixtures/talk-counter-room";
 
 const sizes = [[390, 844, 390, 211], [390, 664, 390, 132.796875], [844, 390, 211, 390], [1280, 800, 766, 800]];
-const register = new THREE.Box3(new THREE.Vector3(-2.731, 1.249, 1.499), new THREE.Vector3(-2.269, 1.591, 1.601));
+const register = new THREE.Box3(new THREE.Vector3(-2.406, 1.144, 1.499), new THREE.Vector3(-2.034, 1.376, 1.601));
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 

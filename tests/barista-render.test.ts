@@ -90,7 +90,9 @@ it("fits the café chalk copy inside both maps and keeps the counter targets and
     const room = getInterior("sunny-cup")!;
     const budget = meshBudget(room.group);
     expect(budget.meshes).toBeLessThanOrEqual(11);
-    expect(budget.triangles).toBeLessThanOrEqual(1_970);
+    expect(budget.triangles).toBeLessThanOrEqual(2_058);
+    const idleCounter = room.group.getObjectByName("sunny-cup-counter-props")!;
+    expect(meshBudget(idleCounter)).toEqual({ meshes: 3, triangles: 352 });
     const anchors = talkRoomAnchors(room.id, room.group);
     expect(anchors.menu?.toArray()).toEqual([-3.6, 2.75, -5.8]);
     expect(anchors.handoff?.toArray()).toEqual([-1.2, 1.08, -3.2]);
