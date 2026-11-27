@@ -395,7 +395,7 @@ export class Game implements GameApi {
       if (st.hud.modeScreen?.kind === "menu" && st.hud.modeScreen !== modeScreen) st.dismissRideToasts();
       st.setHud({ modeScreen });
     },
-  });
+  }, (holding) => holding ? radio.hold("scene") : radio.release("scene"));
 
   get pool() { return this.modes.get("pool") as NonNullable<ReturnType<typeof createPoolMode>> | undefined; }
   // The surf overlay and browser diagnostics use the original controller.

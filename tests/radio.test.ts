@@ -11,6 +11,7 @@ import { carried, lineKey, notedLineAt, readLinePictures, readSongNotes, songArt
 import { likedSongs, readFavorites, withToggled, type FavoriteStore } from "../src/radio/favorites";
 import { LYRIC_SIZES, loadSaved, nextStation, readSaved, stationOrder, stationSongs, step, type Station } from "../src/radio/playlist";
 import { FADE_IN_MS, FADE_OUT_MS, MUSIC_LEVEL, RESUME_AFTER_MS, SKIP_OUT_MS, VOICE_FADE_MS, Radio, type RadioDeps } from "../src/radio/radio";
+import { ModeRegistry, type GameMode, type ModeScreen } from "../src/game/kit/modes";
 import { radioConfig, readSongLines, readSongList, songAudioUrls, songDataUrls, songNotesUrls, type SongLine, type SongMeta } from "../src/radio/songs";
 
 const song = (id: string, g = "pop", a = `/songs/audio/${id}.mp3`): SongMeta => ({ id, c: "g", n: 1, t: `Song ${id}`, tl: `Daina ${id}`, tp: "", g, d: 200, a });
@@ -566,6 +567,47 @@ describe("the radio", () => {
     expect(out.sounding).toBe(true);
     expect(out.last).toBe("play A.mp3@42");
     expect(radio.store.getState()).toMatchObject({ playing: true, held: false });
+  });
+
+  it("stays off for a whole talking scene (a kit mode), not only for each line, and comes back after it", async () => {
+    // (owner, 27 Nov 2026: during Inés's cenote tour the music came back between her lines)
+    const radio = new Radio(deps());
+    radio.setOn(true); await settle();
+    out.at = 51;
+    let screen: ModeScreen | null = null;
+    const modes = new ModeRegistry({ read: () => screen, set: (value) => { screen = value; } },
+      (holding) => holding ? radio.hold("scene") : radio.release("scene"));
+    const mode = (id: string, keepsRadio?: boolean): GameMode => {
+      let on = false;
+      return { id, keepsRadio, cleanScreen: "world", get active() { return on; }, start: () => (on = true), update() {},
+        input: () => false, exit() { on = false; }, dispose() {} } as GameMode;
+    };
+    modes.register(mode("tour"));
+    modes.register(mode("menu", true));
+    // a mode that keeps the radio (the arcade menu, karaoke, the reading seat): the music plays on
+    expect(modes.start("menu")).toBe(true);
+    await vi.advanceTimersByTimeAsync(FADE_OUT_MS);
+    expect(out.sounding).toBe(true);
+    modes.exit(true);
+    // a talking scene: one line, a long gap, another line; the music stays off throughout
+    expect(modes.start("tour")).toBe(true);
+    await vi.advanceTimersByTimeAsync(FADE_OUT_MS);
+    expect(out.sounding).toBe(false);
+    radio.hold("voice"); radio.release("voice");
+    await vi.advanceTimersByTimeAsync(RESUME_AFTER_MS * 10);
+    expect(out.sounding).toBe(false);
+    radio.hold("voice"); radio.release("voice");
+    await vi.advanceTimersByTimeAsync(RESUME_AFTER_MS * 10);
+    expect(out.sounding).toBe(false);
+    expect(radio.store.getState()).toMatchObject({ on: true, held: true });
+    // the scene ends: back a moment later, where it was
+    modes.exit(true);
+    await vi.advanceTimersByTimeAsync(RESUME_AFTER_MS - 1);
+    expect(out.sounding).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(out.sounding).toBe(true);
+    expect(out.last).toBe("play A.mp3@51");
+    radio.shutdown();
   });
 
   it("keeps the station quiet between practice turns and yields to another audio owner on hang-up", async () => {

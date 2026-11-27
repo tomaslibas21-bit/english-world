@@ -33,6 +33,10 @@ export interface GameMode extends PadScope {
   readonly padAction?: boolean;
   readonly indoorPrompt?: boolean;
   readonly cleanScreen: CleanScreen;
+  /** The radio plays on while this mode runs (the arcade menu, karaoke, the library's reading seat). Every other mode
+   *  talks, so the radio waits for the whole scene and comes back after it, as after a conversation, not between
+   *  each line (ModeRegistry's scene hold; owner, 27 Nov 2026). */
+  readonly keepsRadio?: boolean;
   readonly exitLabel?: string;
   readonly camera?: "stage" | "talk" | "follow";
   /** The car the learner can drive in town during this mode's current phase. */
@@ -60,7 +64,18 @@ export class ModeRegistry {
   private screenBefore: ModeScreen | null | undefined;
   private queued: { id: string; option?: string } | null = null;
 
-  constructor(private screen: { read(): ModeScreen | null; set(value: ModeScreen | null): void }) {}
+  private sceneHeld = false;
+
+  /** `scene(true)` when a mode that talks is engaged, `scene(false)` when it is over (GameMode.keepsRadio). */
+  constructor(private screen: { read(): ModeScreen | null; set(value: ModeScreen | null): void },
+    private scene?: (holding: boolean) => void) {}
+
+  private syncScene() {
+    const holding = !!this.selected && !this.selected.keepsRadio;
+    if (holding === this.sceneHeld) return;
+    this.sceneHeld = holding;
+    this.scene?.(holding);
+  }
 
   register(mode: GameMode | null) {
     if (mode) this.modes.set(mode.id, mode);
@@ -79,6 +94,7 @@ export class ModeRegistry {
     this.selected = mode;
     const started = mode.start(option);
     if (!started && !mode.active && !mode.modal) this.left(id);
+    else this.syncScene();
     return started;
   }
 
@@ -101,6 +117,7 @@ export class ModeRegistry {
       this.screen.set(this.screenBefore);
       this.screenBefore = undefined;
     }
+    this.syncScene();
   }
 
   input(input: ModeInput) { return this.selected?.input(input) ?? false; }
