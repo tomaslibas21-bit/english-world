@@ -82,7 +82,9 @@ export function makeCoastalRidge() {
   const profile = [[-29, 29, 0], [-20, 27, 1.4], [-12, 25, 4.4], [-4, 24, 7.8], [9, 25, 11.3],
     [24, 27, 12.4], [39, 30, 12.1], [59, 37, 10.6], [81, 42, 9.3], [102, 44, 5.6], [126, 43, 0]];
   const rows = profile.map(([s, ridge, height]) => {
-    const foot = roadCenter(s) + exitHalf(s) + 3;
+    // Set the inner slope back through the opening chase, keeping the crest and the end rows.
+    const setback = smoothstep(s, -29, -12) * (1 - smoothstep(s, 59, 102));
+    const foot = roadCenter(s) + exitHalf(s) + lerp(3, 12, setback);
     const points = [[foot, 0], [lerp(foot, ridge, 0.45), 0.55], [ridge, 1], [ridge + 9, 0.84], [ridge + 26, 0]];
     return points.map(([x, fraction]) => new THREE.Vector3(x, EXIT_MEADOW.y - CREST_HEIGHT - 0.08 + height * fraction, -s));
   });

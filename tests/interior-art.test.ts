@@ -1,7 +1,7 @@
 import { Box2, Box3, Color, Frustum, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, Raycaster, Vector2, Vector3, type Object3D, type Vector3Tuple } from "three";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { CameraRig } from "../src/game/camera";
-import { DINNER_PROPS } from "../src/game/gofish/framing";
+import { DINING_SEATS, DINNER_PROPS, diningShot } from "../src/game/gofish/framing";
 import { GYM_MAT, GYM_STAGE } from "../src/game/world/gym";
 import { getInterior } from "../src/game/world/interiors";
 import { townCanvasDocument } from "../tools/town-canvas-stub";
@@ -64,7 +64,7 @@ it.each([
   ["museum",      34, 2, 1, 2822,  64, "#978e7b"],
   ["pharmacy",    10, 2, 1, 4158, 104, "#b97944"],
   ["clinic",      11, 1, 2, 1042,  56, "#859ba3"],
-  ["dans-house",  11, 2, 1, 2164,  58, "#d99b57"],
+  ["dans-house",  11, 2, 1, 2164,  58 + 110, "#d99b57"],
   ["salon",       11, 2, 1, 2134,  72, "#d8e4e1"],
   ["office",      16, 2, 2, 3934,  60, "#b5bfc0"],
   ["police",      10, 2, 2, 2124,  44, "#667985"],
@@ -257,6 +257,29 @@ it("puts the lasagna and all five cheese patches in the one dinner mesh", () => 
   const [r, g, b] = new Color("#d99b57").toArray().map(Math.fround);
   const vertices = Array.from({ length: color.count }, (_, i) => i);
   expect(vertices.filter(i => color.getX(i) === r && color.getY(i) === g && color.getZ(i) === b)).toHaveLength(30);
+});
+
+it("opens all four walnut chair backs onto the rug and recesses the blue-grey window behind its trim", () => {
+  const { group } = interior("dans-house");
+  const up = new Vector3(0, 1, 0);
+  for (const { x, z, rot } of Object.values(DINING_SEATS)) {
+    const yaw = rot + Math.PI;
+    const through = new Vector3(0, 0, -1).applyAxisAngle(up, yaw).toArray();
+    const from = (dx: number, y: number) => new Vector3(dx, y, 0.30).applyAxisAngle(up, yaw).add(new Vector3(x, 0, z)).toArray();
+    expect(hit(group, from(0, 0.7), through, 0.18)).toBeUndefined();
+    expect(surface(group, from(0, 0.94), through, 0.18)).toBe("#6b4a3a");
+    for (const dx of [-0.18, 0.18]) expect(surface(group, from(dx, 0.7), through, 0.18)).toBe("#6b4a3a");
+  }
+  const eye = diningShot().pos.setX(1.6);
+  const rug = new Vector3(1.6, 0.02, -1.5);
+  expect(surface(group, eye.toArray(), rug.sub(eye).toArray(), 4)).toBe("#8a4b3a");
+  const face = (x: number, y: number) => surface(group, [x, y, -5.7], [0, 0, -1]);
+  expect(face(1.6, 2.35)).toBe("#a4b9b8");
+  for (const side of [-1, 1]) expect(face(1.6 + side * 0.715, 2.35)).toBe("#826348");
+  expect(face(1.6, 2.965)).toBe("#826348");
+  expect(face(1.6 + 0.81, 1.7)).toBe("#826348");
+  expect(meshes(group).reduce((total, mesh) => total + Math.min(triangles(mesh), mesh.geometry.drawRange.count / 3), 0))
+    .toBe(2220 + 62);
 });
 
 it("splits the one gym mat at the midpoint of the two poses along x", () => {

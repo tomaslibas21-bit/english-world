@@ -300,7 +300,7 @@ function foldedPack(w: number, h: number, taper: number, inset: number, depth = 
 }
 /** A table with chairs around it. `from`: the direction of the first chair from the table (radians from +x towards
  *  +z; the default π/2 puts it on the south side, the others follow evenly around). */
-function table(c: Ctx, x: number, z: number, opts: { round?: boolean; cloth?: string; topGeometry?: THREE.BufferGeometry; chairs?: number; w?: number; d?: number; chairColor?: string; from?: number; seats?: readonly { x: number; z: number; rot: number }[] } = {}) {
+function table(c: Ctx, x: number, z: number, opts: { round?: boolean; cloth?: string; topGeometry?: THREE.BufferGeometry; chairs?: number; w?: number; d?: number; chairColor?: string; openBack?: boolean; from?: number; seats?: readonly { x: number; z: number; rot: number }[] } = {}) {
   const top = opts.cloth ?? "#e8dccb";
   const slab = opts.topGeometry ?? (opts.round ? cylGeo(0.6, 0.6, 0.06, x, 0.76, z, 16)
     : boxGeo(opts.w ?? 1.4, 0.06, opts.d ?? 0.9, x, 0.76, z));
@@ -314,7 +314,14 @@ function table(c: Ctx, x: number, z: number, opts: { round?: boolean; cloth?: st
     const back = seat ? seat.rot + Math.PI : -a + Math.PI / 2;
     const cc = opts.chairColor ?? "#6b4a3a";
     c.M.add("chair-" + cc, mat(cc), boxGeo(0.45, 0.08, 0.45, cx, 0.46, cz));
-    c.M.add("chair-" + cc, mat(cc), boxGeo(0.45, 0.55, 0.08, 0, 0.72, 0.2).rotateY(back).translate(cx, 0, cz));
+    const solidBack = boxGeo(0.45, 0.55, 0.08, 0, 0.72, 0.2).rotateY(back).translate(cx, 0, cz);
+    if (opts.openBack) {
+      const edge = 0.225, inner = edge - 0.065, bottom = 0.445, backTop = 0.995, rail = backTop - 0.11;
+      const frame = profile([[-edge, bottom], [-inner, bottom], [-inner, rail], [inner, rail],
+        [inner, bottom], [edge, bottom], [edge, backTop], [-edge, backTop]], 0.08);
+      // Draw the opening in walnut while keeping the original chair back in the ledge sampler.
+      c.M.replaceVisual("chair-" + cc, mat(cc), frame.translate(0, 0, 0.2).rotateY(back).translate(cx, 0, cz), solidBack);
+    } else c.M.add("chair-" + cc, mat(cc), solidBack);
     for (const [lx, lz] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) c.M.add("chair-leg", mat("#3b2a20"), boxGeo(0.05, 0.44, 0.05, cx + lx, 0.22, cz + lz), false);
     c.col.addCircle(cx, cz, 0.28);
   }
@@ -2209,7 +2216,7 @@ const B: Record<string, () => Interior> = {
     const S = smalls(c);
     const hem = 0.055, clothDepth = depth - 0.08, flaxWidth = width - 2 * (0.045 + hem);
     const cloth = (w: number, cx: number) => boxGeo(w, 0.012, clothDepth, cx, surface - 0.006, z);
-    table(c, x, z, { cloth: "#d6c4a3", topGeometry: cloth(flaxWidth, x), seats: Object.values(DINING_SEATS), w: width, d: depth });
+    table(c, x, z, { cloth: "#d6c4a3", topGeometry: cloth(flaxWidth, x), seats: Object.values(DINING_SEATS), w: width, d: depth, openBack: true });
     // The selvedges meet the flax edge to edge. Cards and dinner plates keep the same level playing surface.
     for (const side of [-1, 1]) S.add(cloth(hem, x + side * (flaxWidth + hem) / 2), "#657887");
     S.add(boxGeo(width, 0.07, depth, x, surface - 0.012 - 0.035, z), "#926443");
@@ -2277,8 +2284,17 @@ const B: Record<string, () => Interior> = {
     S.add(boxGeo(0.5, 0.9, 1.9, 7.7, 0.45, 1.6), "#8a6a4a"); S.add(boxGeo(0.56, 0.04, 1.96, 7.7, 0.92, 1.6), "#5a4636");
     for (const [pz, pc] of [[1.0, "#e8c07a"], [1.5, "#b8d8d8"], [2.2, "#f7a072"]] as [number, string][]) { S.add(boxGeo(0.03, 0.26, 0.2, 7.82, 1.08, pz), "#3b2a20"); S.add(boxGeo(0.01, 0.2, 0.15, 7.8, 1.08, pz), pc); }
     c.col.addBox(7.7, 1.6, 0.56, 1.96);
+    const winX = 1.6, wallZ = -c.d / 2, winW = 1.5, winY = 2.35, winH = 1.3;
+    const jamb = 0.07, sill = 0.12, head = 0.07, frame = "#826348";
+    const clearBottom = winY - winH / 2 + sill / 2, clearTop = winY + winH / 2 - head;
+    const clearH = clearTop - clearBottom, clearY = (clearBottom + clearTop) / 2;
+    S.add(new THREE.PlaneGeometry(winW - 2 * jamb, clearH).translate(winX, clearY, wallZ + 0.045), "#a4b9b8");
+    for (const side of [-1, 1]) S.add(boxFaces(jamb, clearH, 0.12, [0, 1, 4])
+      .translate(winX + side * (winW - jamb) / 2, clearY, wallZ + 0.06), frame);
+    S.add(boxFaces(winW, head, 0.12, [0, 1, 2, 3, 4]).translate(winX, clearTop + head / 2, wallZ + 0.06), frame);
+    S.add(boxFaces(winW + 0.2, sill, 0.12, [0, 1, 2, 3, 4])
+      .translate(winX, winY - winH / 2, wallZ + 0.06), frame);
     S.done();
-    windowBack(c, 1.6, 1.5, 1.3, 2.35, "#f6cf9c");
   }, [{ npc: "dan", x: -1, z: 2.8, rot: Math.PI * 0.85 }, { npc: "nora", x: 4.2, z: -4.3, rot: 0.3 }], { floorKind: "wood", accent: "#6b4a3a", warm: true }),
 
   office: () => room("office", 22, 16, "#b9c2cc", "#eef3f7", (c) => {

@@ -142,19 +142,24 @@ export class CounterProps {
   constructor() {
     this.root.add(shopWindows());
     const machine = new THREE.Group();
+    machine.name = "barista-espresso-machine";
     machine.position.set(-0.58, TOP, -3.29);
     machine.rotation.y = 0.46;
     machine.scale.setScalar(0.64);
     this.root.add(machine);
-    box(machine, TRIM, 1.42, 0.13, 0.81, 0, 0.065, 0);
-    box(machine, TEAL, 1.35, 0.58, 0.53, 0, 0.42, 0.102);
+    const base = new THREE.BoxGeometry(1.42, 0.13, 0.81);
+    mesh(machine, windowBoxFaces(base.clone(), [0, 1, 3, 4, 5]), TRIM, 0, 0.065, 0);
+    mesh(machine, windowBoxFaces(base, [2]), "#e0e6d8", 0, 0.065, 0);
+    const body = new THREE.BoxGeometry(1.35, 0.58, 0.43);
+    mesh(machine, windowBoxFaces(body.clone(), [0, 1, 2, 3, 4]), TEAL, 0, 0.42, 0.152);
+    mesh(machine, windowBoxFaces(body, [5]), TRIM, 0, 0.42, 0.152);
     box(machine, TEAL, 1.35, 0.25, 0.78, 0, 0.65, 0);
     box(machine, METAL, 1.4, 0.045, 0.81, 0, 0.79, 0);
-    box(machine, METAL, 1.11, 0.087, 0.046, 0, 0.63, -0.39);
+    box(machine, METAL, 1.35, 0.087, 0.046, 0, 0.63, -0.39);
     for (const x of [-0.32, 0.31]) {
-      cylinder(machine, METAL, 0.11, 0.095, 0.085, x, 0.492, -0.25);
-      box(machine, DARK, 0.078, 0.064, 0.22, x, 0.48, -0.4);
-      cylinder(machine, CREAM, 0.074, 0.059, 0.079, x, 0.174, -0.27);
+      const side = Math.sign(x);
+      cylinder(machine, METAL, 0.125, 0.122, 0.085, x, 0.492, -0.25);
+      box(machine, DARK, 0.078, 0.064, 0.32, x + side * 0.035, 0.48, -0.34).rotation.y = -side * 0.32;
     }
     for (const [x, color] of [[-0.1, "#ffbe72"], [0.06, "#faf4cc"], [0.22, "#a5cf9f"]] as const) {
       ball(machine, color, 0.037, x, 0.65, -0.426);

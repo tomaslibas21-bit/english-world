@@ -2637,13 +2637,28 @@ export function makeBoats() {
     const hull = new THREE.ExtrudeGeometry(shape, { depth: 0.9, bevelEnabled: false, curveSegments: 6 }).rotateX(Math.PI / 2).translate(0, 0.55, 0);
     const deck = new THREE.ExtrudeGeometry(shape, { depth: 0.06, bevelEnabled: false, curveSegments: 6 }).rotateX(Math.PI / 2).scale(0.9, 1, 0.9).translate(0, 0.62, 0);
     const stripe = new THREE.ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: false, curveSegments: 6 }).rotateX(Math.PI / 2).scale(1.015, 1, 1.008).translate(0, 0.37, 0);
-    const mesh = new THREE.Mesh(coloured([
+    const parts: [THREE.BufferGeometry, string][] = [
       [hull, c], [stripe, c === "#ffffff" ? "#2f6db5" : "#ffffff"], [deck, "#c9a27a"],
       [new THREE.BoxGeometry(0.85, 0.3, 0.43).translate(0, 0.77, -2.24), "#ad805b"],
       [new THREE.BoxGeometry(1.4, 0.9, 1.8).translate(0, 1.05, -0.6), "#f4f6f8"],
       [new THREE.BoxGeometry(1.42, 0.3, 1.3).translate(0, 1.2, -0.45), "#5f8fb0"], // the cabin's windows
-      [new THREE.CylinderGeometry(0.05, 0.05, 5, 5).translate(0, 3, 0.4), "#dddddd"],
-    ]), boatMat!);
+    ];
+    if (i === 0) {
+      const roof = new THREE.BoxGeometry(1.6, 0.08, 2).translate(0, 1.54, -0.6);
+      // Replace the -Y face with the dark underside so the overhang reads from the stern.
+      const faces = roof.index!.array;
+      roof.setIndex([...faces.slice(0, 18), ...faces.slice(24)]);
+      roof.clearGroups();
+      parts.push(
+        [new THREE.PlaneGeometry(0.9, 0.32).rotateY(Math.PI).translate(0, 1.2, -1.502), "#456778"],
+        [roof, "#f4f1ea"],
+        [new THREE.PlaneGeometry(1.6, 2).rotateX(Math.PI / 2).translate(0, 1.5, -0.6), "#365361"],
+        [new THREE.CylinderGeometry(0.018, 0.029, 0.6, 5).translate(0, 1.88, 0.24), "#dddddd"],
+      );
+    } else {
+      parts.push([new THREE.CylinderGeometry(0.05, 0.05, 5, 5).translate(0, 3, 0.4), "#dddddd"]);
+    }
+    const mesh = new THREE.Mesh(coloured(parts), boatMat!);
     mesh.position.set(bx, 0, bz);
     mesh.rotation.y = rot;
     mesh.castShadow = true;

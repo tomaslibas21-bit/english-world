@@ -1,5 +1,5 @@
 import { projectBoards } from "./board-projection";
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Vector3, type Object3D } from "three";
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Vector3, type Object3D } from "three";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { audioKey } from "../src/audio-key";
@@ -7,7 +7,7 @@ import { ROAD_EDITION } from "../src/content/road";
 import { audioDir, coachVoice } from "../src/content/voices";
 import { RoadView } from "../src/game/road/view";
 import { carModelEntry } from "../src/game/world/carModels";
-import { exitToTown } from "../src/game/world/roadExit";
+import { exitHalf, exitToTown, makeCoastalRidge, roadCenter, townToExit } from "../src/game/world/roadExit";
 import { RoadChase } from "../src/game/road/chase";
 import { RoadWordForms } from "../src/game/road/wordForms";
 import { leavingByRoad, walkEdge } from "../src/game/road/entry";
@@ -173,6 +173,29 @@ describe("road words", () => {
 });
 
 describe("desert road", () => {
+  it("sets back the existing ridge clear of the car and three lanes in the opening outside-lane chase", () => {
+    const geometry = makeCoastalRidge().applyMatrix4(townToExit);
+    const pos = geometry.attributes.position;
+    expect(pos.count / 3).toBe(80);
+    for (const s of [-29, -12, -4, 9, 24, 39, 59, 102, 126]) {
+      let toe = Infinity;
+      for (let i = 0; i < pos.count; i++) if (Math.round(-pos.getZ(i)) === s) toe = Math.min(toe, pos.getX(i));
+      expect(toe - roadCenter(s) - exitHalf(s)).toBeCloseTo(s >= -12 && s <= 59 ? 12 : 3);
+    }
+    const ridge = new Mesh(geometry, new MeshBasicMaterial());
+    // Road-local eye from the desktop chase at 36 m with the car in the right lane.
+    const eye = new Vector3(15.73, 3.21, 21.36);
+    const targets = [new Vector3(12.34, 2.11, -38.04), ...[0, 1, 2].flatMap((lane) =>
+      [44, 56, FIRST_GATE].map((s) => point(s, laneOffset(lane), 0.06)))];
+    for (const target of targets) {
+      const delta = target.clone().sub(eye);
+      const ray = new Raycaster(eye, delta.clone().normalize(), 0, delta.length());
+      expect(ray.intersectObject(ridge)).toHaveLength(0);
+    }
+    geometry.dispose();
+    ridge.material.dispose();
+  });
+
   it("starts through Main Street's west gate in a forward-moving car and recognizes a walking boundary", () => {
     const { x, z, outward, return: back } = ROAD_EDITION.edge;
     const m = new Motion(CAR, "car");

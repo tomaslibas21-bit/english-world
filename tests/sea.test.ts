@@ -1,8 +1,8 @@
 import { projectFace } from "../src/game/kit/boardFaces";
 import { projectBoards } from "./board-projection";
 import {
-  DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshLambertMaterial, Matrix4, PerspectiveCamera,
-  PlaneGeometry, ShaderMaterial, Vector3, type WebGLRenderer,
+  Color, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshLambertMaterial, Matrix4, PerspectiveCamera,
+  PlaneGeometry, Raycaster, ShaderMaterial, Vector3, type Vector3Tuple, type WebGLRenderer,
 } from "three";
 import { describe, expect, it } from "vitest";
 import { Rides, type RideHost } from "../src/game/rides/Rides";
@@ -95,6 +95,32 @@ describe("open-water runs", () => {
 });
 
 describe("Maple Harbor boats", () => {
+  it("bakes the red boat's aft glazing and roof into its original hull draw", () => {
+    const boats = makeBoats();
+    const [red, blue] = boats;
+    red.position.set(0, 0, 0);
+    red.rotation.set(0, 0, 0);
+    red.updateMatrixWorld(true);
+    expect(red.children).toHaveLength(0);
+    expect(red.material).toBe(blue.material);
+    expect(red.material).toMatchObject({ vertexColors: true });
+    expect(red.geometry.attributes.position.count / 3).toBe(224 + 14);
+    expect(blue.geometry.attributes.position.count / 3).toBe(224);
+    expect(red.userData.rideBoat).toMatchObject({ id: "anchored-1", deck: 0.62, helm: [0, -2.16] });
+    expect(red.userData.rideBoat.half).toBeCloseTo(3.2);
+    expect(red.userData.rideBoat.wide).toBeCloseTo(1.1);
+    red.geometry.computeBoundingBox();
+    expect(red.geometry.boundingBox!.max.y).toBeCloseTo(2.18);
+    const face = (from: Vector3Tuple, direction: Vector3Tuple) => {
+      const [hit] = new Raycaster(new Vector3(...from), new Vector3(...direction)).intersectObject(red);
+      return new Color().fromBufferAttribute(red.geometry.attributes.color, hit.face!.a).getHexString();
+    };
+    expect(face([0.43, 1.2, -2], [0, 0, 1])).toBe("456778");
+    expect(face([0.76, 1.8, -1.55], [0, -1, 0])).toBe("f4f1ea");
+    expect(face([0.76, 1.45, -1.55], [0, 1, 0])).toBe("365361");
+    for (const boat of boats) boat.geometry.dispose();
+  });
+
   it("gives every anchored and working boat its own ride, reach and deck seat", () => {
     const town = new Group();
     const hulls = [...makeBoats(), ...makeLobsterBoats(new MeshLambertMaterial({ vertexColors: true }))];
@@ -137,9 +163,13 @@ describe("Maple Harbor boats", () => {
 });
 
 describe("the town-to-sea camera", () => {
-  it.each([[1280, 800], [390, 844], [390, 664]])("frames the boat and words at %ix%i", (w, h) => {
+  it.each([
+    [1280, 800, "anchored-1"], [390, 844, "anchored-1"], [390, 664, "anchored-1"],
+    [1280, 800, "lobster-1"], [390, 844, "lobster-1"],
+  ] as const)("frames the boat and words at %ix%i aboard %s", (w, h, id) => {
     const portrait = w < h;
-    const town = new Group(), mesh = makeBoats()[0], rider = new Group();
+    const town = new Group(), rider = new Group();
+    const mesh = id === "lobster-1" ? makeLobsterBoats(new MeshLambertMaterial({ vertexColors: true }))[0] : makeBoats()[0];
     town.add(mesh, rider);
     mesh.position.set(-10, 0, BAY.z0);
     rider.position.set(-10, 0.6, BAY.z0 + 1);
@@ -156,6 +186,8 @@ describe("the town-to-sea camera", () => {
       hemi: new HemisphereLight(), sun: new DirectionalLight() };
     const ride = { mesh, m: motion, townBoat, phase: 0 };
     const view = new SeaView(ride, rider, camera, env, new Mesh());
+    expect(mesh.parent).toBe(view.scene);
+    expect(townBoat.id).toBe(id);
     const boat = new SeaBoat(-10, BAY.z0, Math.PI, CRUISE_SPEED);
     view.begin(boat);
     const renderer = { render() {} } as unknown as WebGLRenderer;

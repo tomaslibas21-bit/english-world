@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Box3, FrontSide, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, Raycaster, Vector3, type Object3D } from "three";
+import { Box3, Color, FrontSide, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, Raycaster, Vector3, type Object3D, type Vector3Tuple } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { BARISTA_ORDERS } from "../src/content/barista";
 import { cafe } from "../src/content/situations/s72-cafe";
@@ -128,6 +128,45 @@ it("fits the café chalk copy inside both maps and keeps the counter targets and
     } finally {
       vi.unstubAllGlobals();
     }
+  }
+});
+
+it("bakes the recessed brew bay, brow and uninterrupted drip tray into one machine mesh", () => {
+  vi.stubGlobal("document", { createElement: recordingCanvas });
+  const props = new CounterProps();
+  try {
+    props.root.updateMatrixWorld(true);
+    const machine = props.root.getObjectByName("barista-espresso-machine")!;
+    expect(meshBudget(machine)).toEqual({ meshes: 1, triangles: 1212 });
+    const [mesh] = machine.children as Mesh[];
+    const colors = mesh.geometry.attributes.color;
+    expect(mesh.material).toBeInstanceOf(MeshStandardMaterial);
+    expect(mesh.material).toMatchObject({ vertexColors: true });
+    expect(mesh.castShadow).toBe(false);
+    const sample = (from: Vector3Tuple, to: Vector3Tuple) => {
+      const eye = machine.localToWorld(new Vector3(...from));
+      const direction = machine.localToWorld(new Vector3(...to)).sub(eye).normalize();
+      const [hit] = new Raycaster(eye, direction).intersectObject(mesh);
+      return { color: new Color().fromBufferAttribute(colors, hit.face!.a).getHexString(), point: machine.worldToLocal(hit.point) };
+    };
+    const recess = sample([0, 0.34, -0.6], [0, 0.34, 0]);
+    expect(recess.color).toBe("26564e");
+    expect(recess.point.z).toBeCloseTo(-0.063);
+    expect(sample([0.62, 0.63, -0.6], [0.62, 0.63, 0]).color).toBe("b6c9c1");
+    expect(sample([0.192, 0.5, -0.6], [0.192, 0.5, 0]).color).toBe("b6c9c1");
+    for (const x of [-0.4, 0.39]) {
+      const handle = sample([x, 0.48, -0.6], [x, 0.48, 0]);
+      expect(handle.color).toBe("243b39");
+      expect(handle.point.z).toBeLessThan(-0.47);
+    }
+    for (const x of [-0.32, 0.31]) {
+      const tray = sample([x, 0.3, -0.27], [x, 0, -0.27]);
+      expect(tray.color).toBe("e0e6d8");
+      expect(tray.point.y).toBeCloseTo(0.13);
+    }
+  } finally {
+    disposeBaristaProps(props.root);
+    vi.unstubAllGlobals();
   }
 });
 
