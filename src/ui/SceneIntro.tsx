@@ -21,8 +21,11 @@ export function SceneIntro({ sit }: { sit: SituationDef }) {
     const prose = description.current;
     if (!open || !prose?.parentElement) return;
     const reading = prose.parentElement;
+    const lastParagraph = prose.lastElementChild;
     const updateLowerEdge = () => {
-      reading.toggleAttribute("data-more-below", prose.scrollHeight - prose.clientHeight - prose.scrollTop > 1);
+      const visibleBottom = prose.getBoundingClientRect().top + prose.clientTop + prose.clientHeight;
+      reading.toggleAttribute("data-more-below",
+        lastParagraph !== null && lastParagraph.getBoundingClientRect().bottom > visibleBottom + 1);
     };
     const measure = () => {
       // Compare against the grid row so rounding down the scrollport does not keep overflow enabled after a resize.

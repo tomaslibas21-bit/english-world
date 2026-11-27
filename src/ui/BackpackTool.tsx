@@ -25,7 +25,7 @@ export function BackpackTool({ due, picture = false, showName = false }: { due: 
       openedHere.current = true;
       useStore.getState().setHud({ panel: "phrasebook" });
     }}>
-    {showName && <span className="backpack-name">{name}</span>}
+    {showName && <span className="backpack-name"><Icon name="backpackTool" size={16} />{name}</span>}
     <Icon name="backpackTool" size={25} />{picture && <span>{name}</span>}
     {!!due && <span className="due-badge" aria-hidden>{due}</span>}
   </button>;

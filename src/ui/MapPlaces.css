@@ -49,10 +49,9 @@
   display: flex; align-items: center; justify-content: center; gap: 2px;
   font-weight: 900; font-size: 12px; line-height: 1; font-variant-numeric: tabular-nums;
 }
-.map-pin:has(> .map-pin-icon.offset) .map-pin-face,
 .map-pin-icon.offset {
   inset: auto; left: var(--glyph-x); top: var(--glyph-y);
-  width: var(--pin-face-width); height: var(--pin-face-height);
+  width: max-content;
   transform: translate(-50%, -50%);
 }
 .map-pin-icon.offset svg { width: var(--glyph-size); height: var(--glyph-size); }

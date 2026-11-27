@@ -100,34 +100,32 @@ export function pinFace(pin: MapPoint, bounds: Bounds, marks: (MapPoint | null |
     const halfWidth = (size + (countWidth ? 2 + countWidth : 0)) / 2, halfHeight = size / 2;
     let pad = Math.max(0, Math.floor(Math.min(6, half - Math.max(halfWidth, halfHeight))));
     const centered = clearance(half, half, halfWidth, halfHeight) >= 0;
-    // Keep the centered glyph where it fits. Otherwise try padded faces along the edges too.
+    // Keep the centered glyph where it fits. Otherwise try positions with clearance around the glyph and count.
     for (;;) {
-      const faceHalfWidth = halfWidth + pad, faceHalfHeight = halfHeight + pad;
-      let x = half, y = half, gap = clearance(x, y, faceHalfWidth, faceHalfHeight);
+      const paddedHalfWidth = halfWidth + pad, paddedHalfHeight = halfHeight + pad;
+      let x = half, y = half, gap = clearance(x, y, paddedHalfWidth, paddedHalfHeight);
       if (!centered && gap < 0) {
-        const edgeX = Math.min(half, faceHalfWidth), edgeY = faceHalfHeight;
+        const edgeX = Math.min(half, paddedHalfWidth), edgeY = paddedHalfHeight;
         for (const cx of [edgeX, half, bounds.size - edgeX]) {
           for (const cy of [edgeY, half, bounds.size - edgeY]) {
-            const distance = clearance(cx, cy, faceHalfWidth, faceHalfHeight);
+            const distance = clearance(cx, cy, paddedHalfWidth, paddedHalfHeight);
             if (distance > gap) { x = cx; y = cy; gap = distance; }
           }
         }
       }
-      if (gap >= (pad ? 0.5 : 0) || pad === 0) return { x, y, gap, size, faceHalfWidth, faceHalfHeight };
+      if (gap >= (pad ? 0.5 : 0) || pad === 0) return { x, y, gap, size };
       pad--;
     }
   };
   const preferred = place(normalGlyph);
-  const { x: glyphX, y: glyphY, size, faceHalfWidth, faceHalfHeight } = preferred.gap >= 0 ? preferred : place(12);
+  const { x: glyphX, y: glyphY, size } = preferred.gap >= 0 ? preferred : place(12);
   return {
     "--glyph-x": `${glyphX}px`,
     "--glyph-y": `${glyphY}px`,
     "--glyph-size": `${size}px`,
     "--pin-count-width": `${countWidth}px`,
-    "--pin-face-width": `${faceHalfWidth * 2}px`,
-    "--pin-face-height": `${faceHalfHeight * 2}px`,
     "--pin-mask": nearby.map(({ x, y, radius }) =>
-      `radial-gradient(circle at ${x - glyphX + faceHalfWidth}px ${y - glyphY + faceHalfHeight}px, transparent ${radius}px, black ${radius + 0.5}px)`).join(", "),
+      `radial-gradient(circle at ${x}px ${y}px, transparent ${radius}px, black ${radius + 0.5}px)`).join(", "),
   };
 }
 

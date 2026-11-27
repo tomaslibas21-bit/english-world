@@ -175,6 +175,6 @@ it("uses the center when the glyph fits and clears the wider icon and count toge
   const grouped = pinFace(pin, bounds, [player], 4)!;
   expect(grouped["--pin-count-width"]).toBe("8px");
   expect(grouped["--glyph-size"]).toBe("18px");
-  expect(parseFloat(grouped["--pin-face-width"])).toBeGreaterThanOrEqual(28);
+  expect(grouped["--pin-mask"]).toContain("circle at -1px 22px, transparent 12px");
   expect(parseFloat(grouped["--glyph-x"])).toBeGreaterThan(22);
 });

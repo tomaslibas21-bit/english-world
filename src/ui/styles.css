@@ -88,6 +88,9 @@ input[type="range"] { accent-color: var(--accent); }
 .ico-inline { vertical-align: -0.24em; margin: 0 0.06em; color: var(--accent); }
 .stars { display: inline-flex; align-items: center; gap: 1px; color: var(--gold); white-space: nowrap; flex: none; vertical-align: middle; }
 .stars .ui-icon.off { color: var(--g-track); }
+:is(.sit-card, .scn-card, .lh-card, .ended-heading) .stars .ui-icon.off path {
+  fill: none; stroke: var(--ink-faint);
+}
 
 /* ---------- buttons ---------- */
 .btn {
@@ -278,6 +281,11 @@ a.icon-btn, a.lh-tool { text-decoration: none; }
 .toolbar.folds .icon-btn { width: var(--tool-size); height: var(--tool-size); }
 .toolbar.folds:not(.phone-menu, .surf-toolbar):has(> .toolbar-extra .radio-btn) > .ride-menu,
 .toolbar.folds > .toolbar-extra .radio-btn { width: 44px; height: 44px; }
+.toolbar.folds:not(.phone-menu, .surf-toolbar):has(> .toolbar-extra .radio-btn) > .ride-menu::before,
+.toolbar.folds:not(.phone-menu, .surf-toolbar) > .toolbar-extra .radio-btn::before {
+  content: ""; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: var(--tool-size); height: var(--tool-size);
+}
 .toolbar-fit-limit { position: fixed; top: 0; right: 0; bottom: var(--tool-bottom); width: 1px; visibility: hidden; pointer-events: none; }
 .toolbar.folds .toolbar-drawer {
   position: absolute; top: calc(var(--tool-size) + var(--tool-gap)); right: 0;
@@ -298,14 +306,17 @@ a.icon-btn, a.lh-tool { text-decoration: none; }
   display: flex; align-items: center; width: max-content; gap: 6px;
   padding-inline: 10px 4px; font-size: calc(13px * var(--scale)); white-space: nowrap;
 }
+.backpack-name > .ui-icon { display: none; }
 .toolbar.drawer-label-below .backpack-name {
   position: absolute; pointer-events: none;
+  display: flex; align-items: center; gap: 4px;
   inset-block-start: calc((var(--drawer-rows) - var(--tool-row)) * (var(--tool-size) + var(--tool-gap)) - 3px);
   inset-inline-start: 50%; transform: translateX(-50%);
   padding: 3px 7px; border-radius: 6px; white-space: nowrap;
   color: var(--ink);
   font-size: calc(13px * var(--scale)); line-height: 1.2;
 }
+.toolbar.drawer-label-below .backpack-name > .ui-icon { display: block; color: var(--accent); }
 .toolbar.drawer-label-below .phrasebook-tool:has(.backpack-name),
 .toolbar.drawer-label-below .backpack-name {
   background: linear-gradient(var(--accent-soft-2), var(--accent-soft-2)), var(--panel-solid);
@@ -1067,6 +1078,7 @@ a.icon-btn, a.lh-tool { text-decoration: none; }
 :is([data-pad-phase="help"], [data-pad-phase="scenarios"]) .howto summary {
   background: var(--panel-solid);
 }
+[data-pad-phase="scenarios"] .howto summary { color: var(--ink-soft); font-weight: 800; }
 .howto summary::-webkit-details-marker { display: none; }
 .howto summary:hover { background: var(--g-hover); }
 .howto summary .howto-ico { color: var(--accent); }
