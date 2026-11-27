@@ -191,7 +191,9 @@ export interface HudState {
   textThread?: string | null;
   phoneMissedFocus?: string;
   reaction?: import("../game/life/reacts").ReactionLine | null;
-  panel: null | "noticeboard" | "map" | "journal" | "phone" | "settings" | "phrasebook" | "help" | "scenarios" | "passport" | "phonebooth";
+  ad?: import("../content/ads/types").Ad;
+  mapPlace?: string;
+  panel: null | "ad" | "noticeboard" | "map" | "journal" | "phone" | "settings" | "phrasebook" | "help" | "scenarios" | "passport" | "phonebooth";
   input: HudInput;
   /** Whether on-screen movement buttons are available, regardless of the last input. */
   showTouch: boolean;
@@ -284,6 +286,8 @@ export const useStore = create<Store>((set, get) => ({
   setHud: (p) => set((st) => {
     const hud = { ...st.hud, ...p };
     if (p.showTouch !== undefined && p.input === undefined) hud.input = p.showTouch ? "touch" : "keyboard";
+    if (hud.panel !== "ad") hud.ad = undefined;
+    if (hud.panel !== "map") hud.mapPlace = undefined;
     if (hud.panel !== "phone") { hud.textThread = null; hud.phoneMissedFocus = undefined; }
     if (p.fade !== undefined) hud.fadeOnFrames = p.fadeOnFrames ?? false;
     const ride = townRide(hud.ride);

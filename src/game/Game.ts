@@ -1,3 +1,4 @@
+import type { TownAds } from "./ads/world";
 import { StreetLife, useStreet } from "./street/StreetLife";
 import { TownStreet } from "./street/world";
 import type { StreetSnapshot } from "./street/schedule";
@@ -271,7 +272,8 @@ export class Game implements GameApi {
   private tagLayer: HTMLDivElement;
   private nametagLayout: NametagLayout | null = null;
   private benchReturn: THREE.Vector3 | null = null;
-  private nearest: { kind: "bench" | "noticeboard" | "npc" | "library" | "staff" | "door" | "exit" | "ride" | "out" | "climb" | "mode" | "cave-entry" | "tree" | "glyph" | "passport" | "phonebooth"; id: string; label: string; prompt?: NonNullable<import("../state/store").HudState["prompt"]> } | null = null;
+  private ads?: TownAds;
+  private nearest: { kind: "ad" | "bench" | "noticeboard" | "npc" | "library" | "staff" | "door" | "exit" | "ride" | "out" | "climb" | "mode" | "cave-entry" | "tree" | "glyph" | "passport" | "phonebooth"; id: string; label: string; prompt?: NonNullable<import("../state/store").HudState["prompt"]> } | null = null;
   private pushDoorT = 0;
   private transitioning = false;
   private arcade?: ArcadeMode;
@@ -965,6 +967,11 @@ export class Game implements GameApi {
     this.renderer.setAnimationLoop(this.loop);
     this.onReady?.();
     if (this.disposed) return;
+    window.requestAnimationFrame?.(() => {
+      const start = () => { if (!this.disposed) void this.startAds(); };
+      if (window.requestIdleCallback) window.requestIdleCallback(start, { timeout: 2000 });
+      else setTimeout(start, 0);
+    });
     if (!outdoors) void startupTask().then(() => {
       if (!this.disposed) void this.prepareCarVisuals().catch(() => {});
     });
@@ -1548,6 +1555,27 @@ export class Game implements GameApi {
     el.addEventListener("contextmenu", (e) => e.preventDefault());
   }
 
+  private async startAds() {
+    try {
+      const { loadTownAds } = await import("./ads/world");
+      this.ads = await loadTownAds(this.scene, () => this.cancelManualPath(), () => !this.disposed);
+      if (import.meta.env.DEV && this.ads) Object.assign(window, { __ads: this.ads.dev(this.rig.cam, this.renderer, this.scene) });
+    } catch (error) {
+      console.warn("Town ads unavailable", error);
+    }
+  }
+
+  private adSight = (camera: THREE.Vector3, point: THREE.Vector3) => {
+    if (this.zone.interior) return true;
+    const steps = Math.ceil(camera.distanceTo(point) / 0.5);
+    for (let i = 1; i < steps - 1; i++) {
+      const f = i / steps;
+      if (this.field.solidAt(THREE.MathUtils.lerp(camera.x, point.x, f),
+          THREE.MathUtils.lerp(camera.y, point.y, f), THREE.MathUtils.lerp(camera.z, point.z, f))) return false;
+    }
+    return true;
+  };
+
   private typingInField(e: KeyboardEvent) {
     const t = e.target as HTMLElement;
     return t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
@@ -1564,7 +1592,8 @@ export class Game implements GameApi {
     if (gym) this.gymHeldKeys.add(k);
     else if (e.repeat && this.gymHeldKeys.has(k)) { e.preventDefault(); return; }
     if (st.conv.active || st.hud.glyph) return; // the active reader or conversation handles its own keys
-    if (st.hud.panel) { if (k === "escape" && st.hud.panel !== "passport" && st.hud.panel !== "phonebooth") st.setHud({ panel: null }); return; }
+    if (st.hud.panel === "ad" && /^(w|a|s|d|arrow(up|down|left|right))$/.test(k) && !e.altKey && !e.metaKey && !e.ctrlKey) st.setHud({ panel: null });
+    else if (st.hud.panel) { if (k === "escape" && st.hud.panel !== "passport" && st.hud.panel !== "phonebooth" && st.hud.panel !== "ad") st.setHud({ panel: null }); return; }
     if (k === "h" && !e.repeat && this.rides.riding?.kind === "car" && !this.modes.owns("road")) {
       this.horn(); e.preventDefault(); return;
     }
@@ -1752,7 +1781,11 @@ export class Game implements GameApi {
     if (this.caveStickHeld && (x || y)) return;
     this.caveStickHeld = false;
     this.joy.x = x; this.joy.y = y;
-    if (x || y) this.cancelManualPath();
+    if (x || y) {
+      const state = useStore.getState();
+      if (state.hud.panel === "ad") state.setHud({ panel: null });
+      this.cancelManualPath();
+    }
     else this.helmSteer.reset();
   }
 
@@ -2250,11 +2283,15 @@ export class Game implements GameApi {
       const world = this.modes.world;
       if (this.modes.input({ kind: "tap" }) || !world) return;
     }
-    if (st.conv.active || st.hud.panel || this.transitioning || this.flight || this.rides.water?.suppressInput || this.waterNeutral) return;
+    if (st.hud.panel === "ad") st.setHud({ panel: null });
+    else if (st.hud.panel) return;
+    if (st.conv.active || this.transitioning || this.flight || this.rides.water?.suppressInput || this.waterNeutral) return;
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1);
+    this.rig.cam.updateMatrixWorld();
     this.raycaster.setFromCamera(ndc, this.rig.cam);
     const r = this.rides.riding;
+    if (!r && !this.modes.engaged && !this.swimming && this.ads?.click(this.raycaster, this.player.root.position, this.adSight)) return;
     const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), r?.kind === "boat" ? -SEA_LEVEL : 0);
     const p = new THREE.Vector3();
     if (r) {
@@ -2524,6 +2561,7 @@ export class Game implements GameApi {
       this.setJoystick(0, 0);
       st.setHud({ panel: "phonebooth" });
     }
+    else if (n.kind === "ad" && !repeat && !this.flight) this.ads?.read(n.id, this.player.root.position, this.heading);
     else if (n.kind === "noticeboard") {
       const state = useStore.getState();
       if (repeat || state.hud.panel || state.conv.active || this.session?.active || this.flight) return;
@@ -3234,14 +3272,14 @@ export class Game implements GameApi {
       return;
     }
     const door = this.town.doors.find((d) => d.loc === loc);
-    const outdoor = OUTDOOR_GUIDES[loc];
+    const outdoor = OUTDOOR_GUIDES[loc] ?? (LOCATIONS[loc]?.kind === "outdoor" ? this.arrivalPoint(loc) : null);
     if ((!door && !outdoor) || this.zone.id === loc || this.rides.riding) return;
     if (this.zone.interior) {
       this.walkTo(this.zone.interior.exit.x, this.zone.interior.exit.z - 0.6, { kind: "exit", id: loc, directions });
     } else if (door) {
       this.walkTo(door.outX, door.outZ, { kind: "point", id: loc, directions });
     } else if (outdoor) {
-      this.walkTo(outdoor.x, outdoor.z, { kind: "point", id: loc, directions, rot: outdoor.rot, alignCamera: outdoor.alignCamera });
+      this.walkTo(outdoor.x, outdoor.z, { kind: "point", id: loc, directions, rot: outdoor.rot, alignCamera: OUTDOOR_GUIDES[loc]?.alignCamera });
     }
     if (this.autoTarget) this.pathT = 0;
   }
@@ -3727,6 +3765,12 @@ export class Game implements GameApi {
     if (this.rides.water?.cameraFloor(this.rig.cam.position, this.t)) this.rig.cam.updateMatrixWorld(true);
     // Street subjects use the camera and lens that will draw this frame.
     this.streetLife.tick(dt, this.streetSnapshot(), visibleElapsed);
+    if (this.ads) {
+      const townView = !talking && !st.conv.active && !this.modes.engaged && !this.flight && !this.transitioning && !document.hidden;
+      this.ads.update({ dt, position, zone: this.zone.id, camera: this.rig.cam,
+        observable: townView && !st.hud.panel, inSight: this.adSight,
+        planeAllowed: townView && this.zone.id === "town" && this.rideTimer === undefined && (!riding || this.rides.phase === "on") });
+    }
     this.updateViewLights();
     // an illustrated scene covers the view during the conversation: save the phone's battery
     const covered = this.covered = talking && picturesOn(st.settings) && !!sceneFor(st.conv.sitId, st.conv.hostId);
@@ -4646,6 +4690,11 @@ export class Game implements GameApi {
         else if (this.swimming && !best && this.rides.climbOut(p.x, p.z)) { bd = 1; best = { kind: "climb", id: "pier", label: "Užlipti ant prieplaukos" }; }
       }
       if (!this.swimming && !this.hop.air && this.diveK < 0.3) {
+        const ad = !this.flight && this.ads?.prompt(p, this.heading, bd);
+        if (ad) {
+          bd = ad.distance;
+          best = { kind: "ad", id: ad.id, label: "Skaityti", prompt: { kind: "read", label: "Skaityti" } };
+        }
         if (this.zone.id === "town" && p.z > BOARD.z && boardDistance < 1.8 && boardDistance < bd) {
           bd = boardDistance;
           const label = "Skaityti dienos frazę";
@@ -4822,6 +4871,8 @@ export class Game implements GameApi {
     if (this.disposed) return;
     if (this.session?.sit.location === CAVE_ZONE) this.session.close();
     this.disposed = true;
+    this.ads?.dispose();
+    if (import.meta.env.DEV && this.ads) Reflect.deleteProperty(window, "__ads");
     this.releaseRoomArt?.();
     this.releaseRoomArt = undefined;
     this.pad?.dispose();

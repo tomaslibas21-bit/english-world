@@ -13,6 +13,10 @@ import { hasDigit, spokenNumbers } from "./sayAlign";
 
 const lex = LEX as Record<string, string>;
 
+export function registerIpaWords(words: Record<string, string>) {
+  Object.assign(lex, words);
+}
+
 /** Letter names (codes, seats, initialisms): the lexicon lacks several of them. */
 const LETTER: Record<string, string> = {
   a: "eɪ", b: "bi", c: "si", d: "di", e: "i", f: "ɛf", g: "ʤi", h: "eɪʧ", i: "aɪ", j: "ʤeɪ", k: "keɪ", l: "ɛl", m: "ɛm",

@@ -9,6 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { sentencesForIpa } from "./enumerate";
+import { adUtterances } from "./ad-utterances";
 import { numberWords } from "../src/convo/compose";
 
 const CMU: Record<string, string[]> = JSON.parse(fs.readFileSync(path.resolve("tools/data/cmudict.json"), "utf8"));
@@ -130,8 +131,10 @@ function wordsIn(en: string): string[] {
   return out;
 }
 
-const sentences = sentencesForIpa();
-const lex: Record<string, string> = {};
+const adsOnly = process.argv.includes("--ads-only");
+const lexPath = path.resolve("src/generated/ipa-lexicon.json");
+const sentences = adsOnly ? [] : sentencesForIpa();
+const lex: Record<string, string> = adsOnly ? JSON.parse(fs.readFileSync(lexPath, "utf8")) : {};
 const unknown = new Map<string, number>();
 for (const s of sentences) for (const w of wordsIn(s)) {
   if (lex[w]) continue;
@@ -144,7 +147,20 @@ for (const w of ["hundred", "thousand", "oh", "oclock", "o'clock", "dollars", "d
 // function-word forms per the convention
 lex["the"] = "ðə"; lex["a"] = "ə";
 
-fs.mkdirSync(path.resolve("src/generated"), { recursive: true });
-fs.writeFileSync(path.resolve("src/generated/ipa-lexicon.json"), JSON.stringify(lex, Object.keys(lex).sort(), 0));
-console.log(`IPA lexicon: ${Object.keys(lex).length} words; unknown: ${unknown.size}`);
-if (unknown.size) console.log("  " + [...unknown.keys()].sort().join(", "));
+if (!adsOnly) {
+  fs.mkdirSync(path.dirname(lexPath), { recursive: true });
+  fs.writeFileSync(lexPath, JSON.stringify(lex, Object.keys(lex).sort(), 0));
+  console.log(`IPA lexicon: ${Object.keys(lex).length} words, ${unknown.size} unknown`);
+  if (unknown.size) console.log("  " + [...unknown.keys()].sort().join(", "));
+}
+const adLex: Record<string, string> = {};
+const adUnknown = new Set<string>();
+for (const line of adUtterances()) for (const w of wordsIn(line.en)) {
+  if (lex[w] || adLex[w]) continue;
+  const ipa = lookup(w);
+  if (ipa) adLex[w] = ipa;
+  else adUnknown.add(w);
+}
+fs.writeFileSync(path.resolve("src/content/ads/ipa-mh.json"), JSON.stringify(adLex, Object.keys(adLex).sort(), 2) + "\n");
+console.log(`Ad IPA: ${Object.keys(adLex).length} additional words, ${adUnknown.size} unknown`);
+if (adUnknown.size) console.log("  " + [...adUnknown].sort().join(", "));

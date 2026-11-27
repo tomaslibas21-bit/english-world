@@ -6,7 +6,7 @@ import "./gamepad.css";
 
 const SCOPE = "[data-pad-scope]";
 const ADJUSTABLE = "select[data-pad-adjust]:not([multiple]), input[type=range][data-pad-adjust]";
-const CONTROL = "button, a[href], summary, " + ADJUSTABLE;
+const CONTROL = "button, a[href], summary, .ad-card .u.tap[tabindex='0'], " + ADJUSTABLE;
 const BLOCKED = "[inert], [hidden], [aria-hidden=true]";
 const UNAVAILABLE = ":disabled, [aria-disabled=true], [data-pad-skip], .bl-power-track, .taxi-action";
 const BACK = "[data-pad-back]";

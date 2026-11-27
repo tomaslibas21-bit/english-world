@@ -49,6 +49,7 @@ export const LOCATIONS: Record<string, LocationDef> = Object.fromEntries([
   // Batch H: Sproutly, a plant-care app startup in an old harbor warehouse (P18 "Up to My Ears")
   L("sproutly", "Sproutly", "Startuolis „Sproutly“", "harbor", "interior", "🌱"),
   L("phone", "Phone call", "Skambutis telefonu", "phone", "phone", "📱"),
+  L("radio", "Maple Harbor Radio", "Radijas „Maple Harbor Radio“", "phone", "phone", "📻"),
   L("lighthouse", "Lighthouse", "Švyturys", "harbor", "outdoor", "🌅"),
   L("gruta", "Slate Cove Cave", "Skalūnų įlankos ola", "harbor", "interior", "🪨"),
   L("old-stone-ring", "Old Stone Ring", "Senasis akmenų ratas", "harbor", "outdoor", "🪨"),

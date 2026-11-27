@@ -6,13 +6,13 @@ export const BOARD = { x: 32, z: -18.9, readZ: -17.3, width: 1.83, depth: 0.14 }
 const SHEET_WIDTH = 384, SHEET_HEIGHT = 256;
 
 /** Keep short phrases together when they can fill the width at a comfortable size. */
-export function fitNoticeboardHeadline(ctx: Pick<CanvasRenderingContext2D, "font" | "measureText">, phrase: string) {
-  const width = SHEET_WIDTH - 40, height = 180;
+export function fitNoticeboardHeadline(ctx: Pick<CanvasRenderingContext2D, "font" | "measureText">, phrase: string,
+  { width = SHEET_WIDTH - 40, height = 180, top = 52, max = 96, min = 18, oneLineAt = 52 } = {}) {
   const words = phrase.trim().split(/\s+/);
   const font = (size: number) => `900 ${size}px "Arial Black", "DejaVu Sans", Arial, sans-serif`;
-  ctx.font = font(52);
+  ctx.font = font(oneLineAt);
   const singleLine = ctx.measureText(phrase).width <= width;
-  for (let size = 96; size >= 18; size -= 2) {
+  for (let size = max; size >= min; size -= 2) {
     ctx.font = font(size);
     const metrics = ctx.measureText(phrase);
     const ascent = metrics.actualBoundingBoxAscent;
@@ -20,7 +20,7 @@ export function fitNoticeboardHeadline(ctx: Pick<CanvasRenderingContext2D, "font
     const leading = Math.max(size * 0.92, ascent + descent + 2);
     const inkHeight = ascent + descent;
     if (metrics.width <= width && inkHeight <= height) {
-      return { lines: [phrase], size, leading, baseline: 52 + (height - inkHeight) / 2 + ascent };
+      return { lines: [phrase], size, leading, baseline: top + (height - inkHeight) / 2 + ascent };
     }
     if (singleLine || inkHeight + leading > height) continue;
     // Prefer the break with the narrowest longest line.
@@ -33,7 +33,7 @@ export function fitNoticeboardHeadline(ctx: Pick<CanvasRenderingContext2D, "font
       bestWidth = widest;
       lines = [first, second];
     }
-    if (lines) return { lines, size, leading, baseline: 52 + (height - inkHeight - leading) / 2 + ascent };
+    if (lines) return { lines, size, leading, baseline: top + (height - inkHeight - leading) / 2 + ascent };
   }
 }
 

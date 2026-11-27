@@ -1,0 +1,405 @@
+[
+  {
+    "id": "mh-ad-001",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A1",
+    "sponsor": "harbor-surf",
+    "spots": [
+      "plane"
+    ],
+    "headline": {
+      "en": "Catch a wave!",
+      "lt": "Pagauk bangą!"
+    },
+    "lines": [
+      {
+        "en": "Try a surf lesson | with Maren.",
+        "lt": "Išbandyk banglenčių pamoką | su Maren.",
+        "nat": "Išbandyk banglenčių pamoką su Maren."
+      }
+    ],
+    "signature": {
+      "en": "Harbor Surf",
+      "lt": "Banglenčių mokykla „Harbor Surf“"
+    },
+    "find": "harbor-surf",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "harbor-surf"
+    },
+    "factSource": null,
+    "notes": "Fly the headline alone. Use the wave and surfboard view on the reading card. Maren teaches at Harbor Surf."
+  },
+  {
+    "id": "mh-ad-002",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "airport",
+    "spots": [
+      "bus-stop",
+      "billboard"
+    ],
+    "headline": {
+      "en": "Window seat, please!",
+      "lt": "Vietos prie lango, prašau!"
+    },
+    "lines": [
+      {
+        "en": "I have a date | with a cloud.",
+        "lt": "Turiu pasimatymą | su debesiu.",
+        "nat": "Turiu pasimatymą su debesiu."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Airport",
+      "lt": "Oro uostas"
+    },
+    "find": "airport",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "airport"
+    },
+    "factSource": null,
+    "notes": "The headline is the passenger’s request. The cloud gets the next line’s punch line. Frame the airfield clear of signage."
+  },
+  {
+    "id": "mh-ad-003",
+    "subject": "content",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "radio",
+    "spots": [
+      "radio",
+      "bus-stop"
+    ],
+    "headline": {
+      "en": "A view for two?",
+      "lt": "Vaizdas dviem?"
+    },
+    "lines": [
+      {
+        "en": "Any rooms | with an ocean view?",
+        "lt": "Ar turite kambarių | su vaizdu į jūrą?",
+        "nat": "Ar turite kambarių su vaizdu į jūrą?"
+      },
+      {
+        "en": "Even my suitcase | wants one.",
+        "lt": "Net mano lagaminas | tokio nori.",
+        "nat": "Net mano lagaminas nori tokio kambario."
+      },
+      {
+        "en": "Hear it on | Conversation FM.",
+        "lt": "Išgirsi per | „Conversation FM“.",
+        "nat": "Išgirsi per „Conversation FM“."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Radio",
+      "lt": "„Maple Harbor Radio“"
+    },
+    "find": "hotel",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "hotel"
+    },
+    "factSource": null,
+    "notes": "Read the station signature as the sign-off. The spot riffs on the ocean-view scene in Late Check-Out (s68-hotel). The radio station ID is scenes. The map pin and reception-desk render use hotel."
+  },
+  {
+    "id": "mh-ad-004",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "museum",
+    "spots": [
+      "poster",
+      "bus-back"
+    ],
+    "headline": {
+      "en": "Guard your sandwich!",
+      "lt": "Saugok savo sumuštinį!"
+    },
+    "lines": [
+      {
+        "en": "A gull steals lunch.",
+        "lt": "Žuvėdra nugvelbia pietus.",
+        "nat": "Žuvėdra nugvelbia pietus."
+      },
+      {
+        "en": "Come see the cartoon | “Lunch on the Fly.”",
+        "lt": "Ateik pažiūrėti filmuko | „Nuskridę pietūs“.",
+        "nat": "Ateik pažiūrėti filmuko „Nuskridę pietūs“."
+      }
+    ],
+    "signature": {
+      "en": "Museum Box Office",
+      "lt": "Muziejaus kino kasa"
+    },
+    "find": "museum",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "museum"
+    },
+    "factSource": null,
+    "notes": "Use the frame where the gull steals lunch. Ben’s shared ticket desk serves the museum and the cinema inside it."
+  },
+  {
+    "id": "mh-ad-005",
+    "subject": "content",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "sunny-cup",
+    "spots": [
+      "radio",
+      "window"
+    ],
+    "headline": {
+      "en": "The walk home | can wait",
+      "lt": "Kelias namo | gali palaukti"
+    },
+    "lines": [
+      {
+        "en": "One more song?",
+        "lt": "Dar vieną dainą?",
+        "nat": "Dar vieną dainą?"
+      },
+      {
+        "en": "How about | “The Long Way Home”?",
+        "lt": "O gal | „Ilguoju keliu namo“?",
+        "nat": "O gal „Ilguoju keliu namo“?"
+      }
+    ],
+    "signature": {
+      "en": "Karaoke at Sunny Cup Café",
+      "lt": "Karaokė kavinėje „Sunny Cup“"
+    },
+    "find": "sunny-cup",
+    "open": {
+      "course": "em",
+      "kind": "song",
+      "id": "G01"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "G01"
+    },
+    "factSource": null,
+    "notes": "Read the café karaoke signature as the sign-off. The song title answers the headline."
+  },
+  {
+    "id": "mh-ad-006",
+    "subject": "content",
+    "tone": "curiosity",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "poster",
+      "bus-stop"
+    ],
+    "headline": {
+      "en": "Ghost included!",
+      "lt": "Vaiduoklis įskaičiuotas!"
+    },
+    "lines": [
+      {
+        "en": "A fine house | with a little extra.",
+        "lt": "Puikus namas | ir dar kai kas.",
+        "nat": "Puikus namas – ir dar kai kas."
+      },
+      {
+        "en": "On our shelves | “The Canterville Ghost.”",
+        "lt": "Mūsų lentynose | „Kentervilio vaiduoklis“.",
+        "nat": "Lentynoje tavęs laukia „Kentervilio vaiduoklis“."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": {
+      "course": "em",
+      "kind": "book",
+      "id": "BOOK-CANT"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "BOOK-CANT"
+    },
+    "factSource": null,
+    "notes": "The opening chapter describes the house and its ghost. The cover lets the reader spot the ghost in the hall."
+  },
+  {
+    "id": "mh-ad-007",
+    "subject": "content",
+    "tone": "curiosity",
+    "level": "A1",
+    "sponsor": "town-hall",
+    "spots": [
+      "poster",
+      "bus-stop"
+    ],
+    "headline": {
+      "en": "Pink, please!",
+      "lt": "Rožinės, prašau!"
+    },
+    "lines": [
+      {
+        "en": "The balloon picked pink.",
+        "lt": "Balionas išsirinko rožinę.",
+        "nat": "Balionas išsirinko rožinę."
+      },
+      {
+        "en": "The cat picked gray.",
+        "lt": "Katinas išsirinko pilką.",
+        "nat": "O katinas – pilką."
+      },
+      {
+        "en": "The Atlas has | a “Colors” page.",
+        "lt": "Atlase yra | tema „Spalvos“.",
+        "nat": "Atlase rasi temą „Spalvos“."
+      }
+    ],
+    "signature": {
+      "en": "Town Hall",
+      "lt": "Rotušė"
+    },
+    "find": "town-hall",
+    "open": {
+      "course": "em",
+      "kind": "atlas",
+      "id": "V32"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "V32"
+    },
+    "factSource": null,
+    "notes": "Use the Atlas illustration for V32 from /atlasas/images/zodynas/V32.webp. The pink balloon is at the top and the gray cat is at the bottom left."
+  },
+  {
+    "id": "mh-ad-008",
+    "subject": "game",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "lighthouse",
+    "spots": [
+      "billboard",
+      "bus-back"
+    ],
+    "headline": {
+      "en": "Boat parking",
+      "lt": "Vieta valčiai"
+    },
+    "lines": [
+      {
+        "en": "Come by boat.",
+        "lt": "Atplauk valtimi.",
+        "nat": "Atplauk valtimi."
+      },
+      {
+        "en": "Your parking spot | is in the water.",
+        "lt": "Tavo stovėjimo vieta | – vandenyje.",
+        "nat": "Tavo stovėjimo vieta – vandenyje."
+      }
+    ],
+    "signature": {
+      "en": "Lighthouse",
+      "lt": "Švyturys"
+    },
+    "find": "lighthouse",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "lighthouse"
+    },
+    "factSource": null,
+    "notes": "Frame the playable boat by the lighthouse jetty. The map pin marks the boat trip’s destination."
+  },
+  {
+    "id": "mh-ad-009",
+    "subject": "fact",
+    "tone": "fact",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "poster"
+    ],
+    "headline": {
+      "en": "Words with a tune",
+      "lt": "Žodžiai su melodija"
+    },
+    "lines": [
+      {
+        "en": "Singing can help | you remember phrases.",
+        "lt": "Dainavimas gali padėti | įsiminti frazes.",
+        "nat": "Dainavimas gali padėti įsiminti frazes."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": null,
+    "picture": {
+      "kind": "new",
+      "prompt": "A person singing softly from an open book with a few musical notes above it, in Maple Harbor’s warm low-poly style, no text in the picture."
+    },
+    "factSource": {
+      "card": 5,
+      "source": "Ludke, Ferreira ir Overy, „Singing can facilitate foreign language learning“ (2014)."
+    },
+    "notes": "A short version of the singing and phrase recall finding on card 5."
+  },
+  {
+    "id": "mh-ad-010",
+    "subject": "tomas",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "radio",
+      "poster"
+    ],
+    "headline": {
+      "en": "Shh… it’s Tomas!",
+      "lt": "Ššš… čia Tomas!"
+    },
+    "lines": [
+      {
+        "en": "Can you hear me?",
+        "lt": "Ar mane girdi?",
+        "nat": "Ar girdi mane?"
+      },
+      {
+        "en": "I’m at the library.",
+        "lt": "Aš bibliotekoje.",
+        "nat": "Aš bibliotekoje."
+      },
+      {
+        "en": "This is | my loud voice.",
+        "lt": "Toks yra | mano garsus balsas.",
+        "nat": "Štai koks mano garsus balsas."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "library"
+    },
+    "factSource": null,
+    "notes": "Drafted guest read for Tomas Libas. Whisper all three lines. Use the library reading nook and read the library signature as the sign-off."
+  }
+]

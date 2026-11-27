@@ -40,6 +40,7 @@ import { GYM_ENTRY } from "../content/gym-entry";
 import { NoticeboardSheet } from "./NoticeboardSheet";
 import { CavePicker } from "./CavePicker";
 
+const AdCard = lazy(() => import("./AdCard"));
 const Passport = lazy(() => import("./Passport"));
 const PhoneBooth = lazy(() => import("./PhoneBooth"));
 const WorldMapPanel = lazy(() => import("./worldMap"));
@@ -74,6 +75,7 @@ export function Panels() {
   }, [panel]);
   if (!panel) return null;
   const close = () => useStore.getState().setHud({ panel: null });
+  if (panel === "ad") return <Suspense fallback={null}><AdCard close={close} /></Suspense>;
   if (panel === "passport") return <div className="overlay passport-layer" data-pad-scope="panel" data-pad-phase="passport">
     <Suspense fallback={<button data-pad-back onClick={close} onKeyDown={e => { if (e.key === "Escape") close(); }} autoFocus>Uždaryti</button>}><Passport close={close} /></Suspense>
   </div>;
@@ -371,7 +373,7 @@ function MapPanel({ close }: { close: () => void }) {
 function TownMapPanel({ close }: { close: () => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
-  const [sel, setSel] = useState<string | null>(null);
+  const [sel, setSel] = useState<string | null>(() => useStore.getState().hud.mapPlace ?? null);
   const progress = useStore((s) => s.progress);
   const caveArea = useStore((s) => s.hud.minimap.zone === "town" && inSlateCove(s.hud.minimap.px, s.hud.minimap.pz));
   const island = game?.guideToLighthouse ? LIGHTHOUSE_ISLAND : undefined;
