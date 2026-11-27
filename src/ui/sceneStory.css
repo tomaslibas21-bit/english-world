@@ -1,0 +1,15 @@
+/* The scene card's story (src/ui/SceneStory.tsx): interlinear sentences, the one being read lit, and the listening row. */
+.scene-story { display: flex; flex-direction: column; gap: 8px; margin: 2px 0 10px; min-width: 0; }
+.scene-story-lines {
+  display: flex; flex-direction: column; gap: 6px; min-width: 0;
+  max-block-size: clamp(88px, calc(100dvh - var(--intro-reserve, 260px) - 52px), 22em);
+  overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 8px;
+}
+.scene-story-line { border-radius: 10px; padding: 3px 6px; margin: 0 -6px; transition: background-color .2s ease; min-width: 0; }
+.scene-story-line.on { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.scene-story-line .il { margin: 0; }
+.scene-story-play { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.scene-story-toggle { display: inline-flex; align-items: center; gap: 6px; }
+.scene-story-modes { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.scene-story-modes .toggle { min-height: 36px; padding: 0 10px; }
+@media (prefers-reduced-motion: reduce) { .scene-story-line { transition: none; } }

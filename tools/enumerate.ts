@@ -25,6 +25,8 @@ import { compose, placeholders, type Sentence } from "../src/convo/compose";
 import type { EntityDef, SentSrc, SituationDef } from "../src/content/types";
 import type { NpcDef } from "../src/content/npcs";
 import { soundKey } from "../src/convo/soundalike";
+import { genderChoice } from "../src/convo/lt-morph";
+import SCENE_INTROS from "../src/content/scene-intros.json";
 import { itemsFor, mentioned, referenced } from "./line-reach";
 import { playSim } from "./sim-play";
 
@@ -433,7 +435,15 @@ export function sentencesForIpa(): string[] {
     extra.push(e.en.split(" | ").join(" "));
     if (e.pl) extra.push(e.pl.split(" | ").join(" "));
   }
-  return [...utts.map((u) => u.en), ...extra];
+  return [...utts.map((u) => u.en), ...extra, ...sceneSentencesForIpa()];
+}
+
+/** The scene cards' English (src/content/scene-intros.json), in both learner genders. */
+export function sceneSentencesForIpa(): string[] {
+  const out: string[] = [];
+  for (const lines of Object.values(SCENE_INTROS as Record<string, { en: string }[]>)) for (const l of lines)
+    for (const g of ["m", "f"] as const) out.push(genderChoice(l.en.split(" | ").join(" "), g));
+  return out;
 }
 
 void (null as unknown as SentSrc);

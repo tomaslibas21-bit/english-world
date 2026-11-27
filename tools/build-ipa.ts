@@ -5,10 +5,10 @@
 //   strong (citation) forms for function words except the → ðə and a → ə.
 // Overrides: tools/data/ipa-overrides.json (game words: names, brands) and the stories' overrides.
 // Label: AI-generated from a dictionary, not verified against the recordings.
-// Usage: npx tsx tools/build-ipa.ts
+// Usage: npx tsx tools/build-ipa.ts  (--scenes: only add the scene cards' new words to the lexicon as it is)
 import fs from "node:fs";
 import path from "node:path";
-import { sentencesForIpa } from "./enumerate";
+import { sceneSentencesForIpa, sentencesForIpa } from "./enumerate";
 import { numberWords } from "../src/convo/compose";
 
 const CMU: Record<string, string[]> = JSON.parse(fs.readFileSync(path.resolve("tools/data/cmudict.json"), "utf8"));
@@ -130,8 +130,10 @@ function wordsIn(en: string): string[] {
   return out;
 }
 
-const sentences = sentencesForIpa();
-const lex: Record<string, string> = {};
+const SCENES_ONLY = process.argv.includes("--scenes");
+const LEX_FILE = path.resolve("src/generated/ipa-lexicon.json");
+const sentences = SCENES_ONLY ? sceneSentencesForIpa() : sentencesForIpa();
+const lex: Record<string, string> = SCENES_ONLY ? JSON.parse(fs.readFileSync(LEX_FILE, "utf8")) : {};
 const unknown = new Map<string, number>();
 for (const s of sentences) for (const w of wordsIn(s)) {
   if (lex[w]) continue;

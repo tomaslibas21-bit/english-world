@@ -5,6 +5,7 @@ import type { SituationDef } from "../content/types";
 import { NPCS } from "../content/npcs";
 import { Icon } from "./icons";
 import { genderChoice } from "../convo/lt-morph";
+import { SceneStory, useStory } from "./SceneStory";
 
 export function SceneIntro({ sit }: { sit: SituationDef }) {
   const open = useStore((s) => s.conv.introOpen);
@@ -13,6 +14,8 @@ export function SceneIntro({ sit }: { sit: SituationDef }) {
   const gender = useStore((s) => s.progress.profile?.gender) ?? "m";
   const introOverride = useStore((s) => s.conv.introOverride);
   const start = useRef<HTMLButtonElement>(null);
+  // the intro in English, read aloud on request (src/ui/sceneStoryCore.ts); an intro written for one case (introOverride) stays as it is
+  const story = useStory(sit.id);
   useEffect(() => { if (open) start.current?.focus({ preventScroll: true }); }, [open, run]);
   if (!open) return null;
   const authoredIntro = introOverride ?? sit.intro;
@@ -22,7 +25,7 @@ export function SceneIntro({ sit }: { sit: SituationDef }) {
     <div className="scene-intro-head"><b>{intro ? "Scena" : sit.title.lt || sit.title.en}</b>
       <button className="close-x" data-pad-back onClick={close} aria-label="Uždaryti sceną"><Icon name="close" size={18} /></button>
     </div>
-    {intro ? <p>{sceneText(intro, gender)}</p> : <>
+    {intro && story && !introOverride ? <SceneStory lines={story} /> : intro ? <p>{sceneText(intro, gender)}</p> : <>
       {npc && <p>{npc.name}</p>}
       {sit.goal && <p>{sceneText(sit.goal, gender)}</p>}
     </>}
