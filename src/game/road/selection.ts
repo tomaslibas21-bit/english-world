@@ -105,7 +105,7 @@ const shape = (text: string) => {
 };
 export const sameShape = (a: string, b: string) => shape(a) === shape(b) && Math.abs(wordCount(a) - wordCount(b)) <= 1;
 export const phraseStart = (phrase: Phrase) => normalized(phrase.f).split(" ").slice(0, 2).join(" ");
-export const everyday = (phrase: Phrase) => !phrase.src.startsWith("BOOK-");
+export const everyday = (phrase: Phrase) => !/^(?:BOOK-|BK\d)/.test(phrase.src); // Maple Harbor BOOK-…, Puerto Colibrí BK01-…
 export const trivialPhrase = (phrase: Phrase) => {
   const words = normalized(phrase.f).split(" ");
   if (spanish) return ROAD_COURTESY.has(words.join(" ")) || words.length <= 2 && words.every((word) => ROAD_COURTESY.has(word));
