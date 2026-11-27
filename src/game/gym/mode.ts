@@ -1,4 +1,5 @@
 import { PerspectiveCamera, Vector3, type Group } from "three";
+import { flushSync } from "react-dom";
 import { targetLang } from "../../content/gym";
 import { GYM_ENTRY } from "../../content/gym-entry";
 import { GYM_LINES, type GyLineId } from "../../content/gym-lines";
@@ -20,7 +21,7 @@ import { reducedMotion, richFx } from "../quality";
 import { GYM_MAT, GYM_STAGE } from "../world/gym";
 import type { GymRoomHost } from "./entry";
 import { gymContacts, GymPoseRig, type GymFramePoint } from "./poses";
-import { GYM_CALLS, GYM_KEYS, GYM_MOVES, GYM_RECOVERY, GymRound } from "./round";
+import { GYM_CALLS, GYM_KEYS, GYM_MOVES, GYM_THINK, GymRound } from "./round";
 import { useGym, type GymCaption, type GymLine, type GymView } from "./store";
 
 const LISTEN_MIN = 0.35, LINE_MIN = 1, FEEDBACK_MIN = 0.8;
@@ -85,14 +86,14 @@ type Voice = {
   startedAt: number | null;
   result?: boolean;
 };
-type FrameSize = { width: number; height: number; top: number; bottom: number; compact: boolean };
+type FrameSize = { width: number; height: number; top: number; bottom: number; portrait: boolean; compact: boolean };
 type Run = {
   room: Group;
   player: Actor;
   trainer: Actor;
   camera: ReturnType<typeof saveCamera>;
   stage: NonNullable<CameraRig["stage"]>;
-  points: GymFramePoint[];
+  points: Record<"player" | "trainer", GymFramePoint[]>;
   frame: FrameSize | null;
   heading: number;
   lines: Record<GyLineId, GymLine>;
@@ -188,7 +189,8 @@ export class GymMode {
       rate: 8, fov: GYM_STAGE.desktop.fov, shiftY: GYM_STAGE.shiftY,
     };
     const run: Run = this.run = {
-      room, player: learner, trainer: coach, camera, stage, points: [...learner.pose.framePoints(), ...coach.pose.framePoints()],
+      room, player: learner, trainer: coach, camera, stage,
+      points: { player: learner.pose.framePoints(), trainer: coach.pose.framePoints() },
       frame: null, heading, lines: composed, round: new GymRound(), sayIt: new SayItRound(), cue: null, unsubscribe: null,
       elapsed: 0, repQueued: false, repStart: 0, contact: null, contactUntil: 0, keyAccent: false,
       voice: null, line: null, audible: false, fallback: false, revealed: false, heard: false,
@@ -228,10 +230,13 @@ export class GymMode {
       phase, index: round.index + 1, total: GYM_CALLS, callId: hasCall ? call.id : null, options: hasCall ? call.options : [],
       caption: this.getCaption(run), line: phase === "listen" ? null : run.line,
       feedback: phase === "right" || phase === "retry" ? phase : null, picked: round.picked,
-      highlight: phase === "choose" && helpLevel === 0 ? call.id : null, helpLevel,
+      highlight: phase === "choose" && helpLevel === 0 && (round.repairing || run.elapsed + EPSILON >= GYM_THINK) ? call.id : null,
+      helpLevel,
       retryTarget: phase === "retry" && run.elapsed + EPSILON < round.poseDuration ? call.id : null,
       keyAccent: phase === "choose" && run.keyAccent ? call.id : null,
-      repeat: round.canRepeat(run.elapsed) ? round.picked : null, marks: round.marks, contact: run.contact,
+      repeat: round.offersRepeat && run.elapsed + EPSILON < round.poseDuration ? round.picked : null,
+      repeatBuffered: round.canQueueRepeat(run.elapsed), repeatReady: round.canRepeat(run.elapsed),
+      marks: round.marks, contact: run.contact,
       audible: run.audible, fallback: run.fallback, revealed: run.revealed, score: round.score(run.sayIt.count), ratio: round.ratio,
       sayIt: cue, micStatus: cue?.getSnapshot() ?? null, observeFrame: this.observeFrame,
     } });
@@ -291,9 +296,11 @@ export class GymMode {
           .then(settle, () => settle(false));
       } catch { settle(false); }
     };
+    // Commit the closed dock before playback can start, including on the frame that ends recovery.
+    if (run.round.phase === "listen" || run.round.phase === "closing") flushSync(() => this.publish(run));
+    else this.publish(run);
     if (microphoneHandoffState().captures) void waitForMicrophone().then(play);
     else play();
-    this.publish(run);
   }
 
   private lineFinished(run: Run) {
@@ -346,6 +353,7 @@ export class GymMode {
         run.repQueued = false;
         run.repStart = 0;
         this.pose(run, 0, REP_LEAD);
+        audio.sfx(round.phase === "retry" ? "gymWrong" : "gymRight");
         const key = round.phase === "retry" ? "gy_retry" : round.index % 2 ? "gy_right_b" : "gy_right_a";
         this.speak(run, key);
       } else if (round.repeat(value, run.elapsed)) {
@@ -399,6 +407,10 @@ export class GymMode {
       changed = true;
     }
     const cross = (start: number) => {
+      if (rich && (round.call.id === "pushups" || round.call.id === "lunges") && round.phase === "right"
+        && previous + EPSILON < start + 0.72 * duration && elapsed + EPSILON >= start + 0.72 * duration) {
+        audio.sample(useStore.getState().progress.profile?.gender === "m" ? "gymEffortM" : "gymEffortF");
+      }
       for (const [progress, contact] of gymContacts(round.call.id)) {
         const at = start + progress * duration;
         if (previous + EPSILON >= at || elapsed + EPSILON < at) continue;
@@ -459,17 +471,20 @@ export class GymMode {
         if (run.keyAccent && elapsed >= KEY_ACCENT) {
           run.keyAccent = false;
           this.publish(run);
-        }
+        } else if (!round.repairing && round.helpLevel === 0 && previous + EPSILON < GYM_THINK
+          && elapsed + EPSILON >= GYM_THINK) this.publish(run);
         break;
       case "right":
       case "retry": {
         const duration = round.poseDuration;
         const changed = this.stepRep(run, previous, dt);
-        // The existing gap starts with recovery and runs on the same clock as praise.
-        const end = run.repStart + Math.max(duration, duration - GYM_RECOVERY + round.gap, FEEDBACK_MIN);
+        // Run the entire gap under the last rep so its landing and the next call share a beat.
+        const gapStart = run.repStart + Math.max(0, duration - round.gap);
+        const end = Math.max(run.repStart + duration, gapStart + round.gap, FEEDBACK_MIN);
         if (elapsed + EPSILON < end || !this.lineFinished(run)) {
-          if (changed || round.canRepeat(previous) !== round.canRepeat(elapsed)
-            || (round.phase === "retry" && previous < duration && elapsed + EPSILON >= duration)) this.publish(run);
+          if (changed || round.canQueueRepeat(previous) !== round.canQueueRepeat(elapsed)
+            || round.canRepeat(previous) !== round.canRepeat(elapsed)
+            || (previous + EPSILON < duration && elapsed + EPSILON >= duration)) this.publish(run);
           break;
         }
         if (round.phase === "retry") {
@@ -487,6 +502,7 @@ export class GymMode {
         if (elapsed + EPSILON >= LINE_MIN && this.lineFinished(run)) {
           round.finish();
           run.line = null;
+          audio.sfx("gymFinish");
           this.publish(run);
         }
         break;
@@ -532,7 +548,13 @@ export class GymMode {
       ? window.matchMedia(PORTRAIT_PHONE).matches : width <= 600 && height > width;
     const sideways = typeof window !== "undefined" && window.matchMedia
       ? window.matchMedia(SIDEWAYS_PHONE).matches : height <= 520 && width > height;
-    run.frame = { width, height, top, bottom, compact: portrait || sideways };
+    const marks = portrait ? GYM_STAGE.portraitMarks : GYM_STAGE;
+    const actors = ["player", "trainer"] as const;
+    if (old?.portrait !== portrait) for (const role of actors) {
+      run[role].ch.root.position.x = marks[role].x;
+      run[role].ch.root.position.z = marks[role].z;
+    }
+    run.frame = { width, height, top, bottom, portrait, compact: portrait || sideways };
     const { rig } = this.host, { stage } = run;
     const at = portrait ? GYM_STAGE.portrait : GYM_STAGE.desktop;
     stage.pos.set(at.x, at.y, at.z);
@@ -546,8 +568,11 @@ export class GymMode {
     probe.updateProjectionMatrix();
     let left = Infinity, right = -Infinity, low = Infinity, high = -Infinity;
     const { projected } = this, lens = probe.projectionMatrix.elements;
-    for (const point of run.points) {
-      projected.copy(point.at).applyMatrix4(probe.matrixWorldInverse);
+    for (const role of actors) for (const point of run.points[role]) {
+      projected.copy(point.at);
+      projected.x += marks[role].x - GYM_STAGE[role].x;
+      projected.z += marks[role].z - GYM_STAGE[role].z;
+      projected.applyMatrix4(probe.matrixWorldInverse);
       const r = point.radius, depth = -projected.z;
       // Project a box around each extremity, including the side closer to the lens.
       const near = depth - r, far = depth + r;
@@ -557,7 +582,8 @@ export class GymMode {
       low = Math.min(low, y0 * lens[5] / (y0 < 0 ? near : far));
       high = Math.max(high, y1 * lens[5] / (y1 > 0 ? near : far));
     }
-    const zoom = Math.min(1.4, (width - 2 * SIDE_CLEARANCE) / (Math.max(-left, right) * width),
+    const side = portrait ? SLACK : SIDE_CLEARANCE;
+    const zoom = Math.min(1.4, (width - 2 * side) / (Math.max(-left, right) * width),
       (bottom - top - 2 * SLACK) / ((high - low) * height / 2));
     stage.shiftY = GYM_STAGE.shiftY + (1 - (top + bottom) / height) / 2 - (low + high) * zoom / 4;
     rig.cam.aspect = width / height;

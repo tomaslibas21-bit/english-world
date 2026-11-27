@@ -277,13 +277,15 @@ export class GymPoseRig {
         break;
       }
       case "squats": {
-        const thigh = -72 * DEG, knee = 82 * DEG, shin = thigh + knee;
-        body.move(0, this.thigh * Math.sin(thigh * weight) + this.lower * Math.sin(shin * weight), 1);
-        legL.aim(thigh, 0, -0.06, weight); legR.aim(thigh, 0, 0.06, weight);
+        const thigh = -81 * DEG, knee = 86 * DEG, shin = thigh + knee, lean = 11 * DEG;
+        body.aim(lean, 0, 0, weight);
+        body.move(0, this.thigh * Math.sin(thigh * weight) + this.lower * Math.sin(shin * weight)
+          - this.hip * Math.sin(lean * weight), 1);
+        legL.aim(thigh - lean, 0, -0.06, weight); legR.aim(thigh - lean, 0, 0.06, weight);
         shinL.aim(knee, 0, 0, weight); shinR.aim(knee, 0, 0, weight);
-        armL.aim(-Math.PI / 2, 0, -0.05, weight); armR.aim(-Math.PI / 2, 0, 0.05, weight);
+        armL.aim(-Math.PI / 2 - lean, 0, -0.05, weight); armR.aim(-Math.PI / 2 - lean, 0, 0.05, weight);
         foreL.aim(-0.06, 0, 0, weight); foreR.aim(-0.06, 0, 0, weight);
-        this.actor.root.rotation.y += 0.45 * weight;
+        this.actor.root.rotation.y += 0.9 * weight;
         break;
       }
       case "circles": {
@@ -362,7 +364,7 @@ export class GymPoseRig {
     const upper = -Math.atan2(forward, down) + Math.atan2(b * Math.sin(elbow), a + b * Math.cos(elbow));
     armL.aim(upper - pitch, 0, 0, weight); armR.aim(upper - pitch, 0, 0, weight);
     foreL.aim(-elbow, 0, 0, weight); foreR.aim(-elbow, 0, 0, weight);
-    this.actor.root.rotation.y += 0.45 * weight;
+    this.actor.root.rotation.y += 0.32 * weight;
   }
 
   /** Sample the same exercise trajectories once, including the hands, feet, head and torso. */

@@ -12,6 +12,7 @@ export const TOWN_SOUNDS = {
    *  music from the clip folder (R2 fluent-steps/game/audio-v2/ in English Master), with the loop points inside each
    *  file (tools: ~/claude-work/batch4/media/tools/loop_music.py). */
   beds: {
+    gym: { music: { file: "gym-music-loop.mp3", start: 0, end: 24, gain: 0.15, local: true } },
     gofish: { music: { file: "bed_gofish", start: 0.15, end: 29.565, gain: 0.16 } },
     billiards: {
       room: { file: "room-poolhall-mh.mp3", start: 0.15, end: 9.876, gain: 0.16 },

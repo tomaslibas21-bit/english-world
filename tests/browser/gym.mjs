@@ -1,7 +1,9 @@
 // Run by basename against the local Vite dev server. SHOTS_DIR optionally saves PNGs by viewport.
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { access, mkdir } from "node:fs/promises";
+import { homedir } from "node:os";
 import { join } from "node:path";
+import { audioKey } from "../../src/audio-key.ts";
 
 const base = new URL(process.env.WORLD_TEST_URL || "http://127.0.0.1:8310");
 assert(["localhost", "127.0.0.1", "[::1]"].includes(base.hostname), "Use a loopback WORLD_TEST_URL");
@@ -693,6 +695,10 @@ async function journey(browser, [width, height], audible) {
             }
           }
           assert(Math.abs(sample.actors[0].face[0] - sample.actors[1].face[0]) > width * 0.06, stage + " both faces separated");
+          if (touch && stage === "guided") {
+            const heights = sample.actors.map(({ silhouette }) => silhouette.bottom - silhouette.top);
+            assert(heights.every((height) => height >= 178), "standing actors fill the portrait shot: " + heights);
+          }
         }
         assert.equal(await page.locator(noHud).and(page.locator(":visible")).count(), 0, stage + " no walking HUD");
       };
@@ -806,12 +812,17 @@ async function journey(browser, [width, height], audible) {
         assert.deepEqual(layout, options.map((id, j) => ({ slot: j + 1, move: id, label: fixture.labels[id],
           keys: (j + 1) + " " + arrows[j], shown: !touch, shortcut: (j + 1) + " / " + glyphs[j] })));
         const hint = choices.and(page.locator('[data-hint="true"]'));
-        assert.equal(await hint.count(), level === 0 ? 1 : 0);
         if (level === 0) {
+          if (!await choices.and(page.locator("[data-key-accent]")).count()) {
+            assert.equal(await hint.count(), 0, "the learner gets a thinking beat before the tile hint");
+            await step(10);
+            assert.equal(await hint.count(), 0, "no tile hint at 500 ms");
+            await step();
+          }
           assert.equal(await hint.getAttribute("data-move"), move);
           const rings = await choices.evaluateAll((buttons) => buttons.map((button) => getComputedStyle(button).boxShadow));
           assert.equal(rings.filter((shadow) => shadow !== "none").length, 1, "only the matching tile has a painted ring");
-        }
+        } else assert.equal(await hint.count(), 0);
         const id = "gy_" + move;
         assert.equal(await caption.count(), (full || level < 2) ? 1 : 0);
         assert.equal(await overlay.locator("[data-gym-gloss]").count(), Number(full));
@@ -849,7 +860,7 @@ async function journey(browser, [width, height], audible) {
       const listening = async (i, id, { kind, checkKeys = false, replay = false, snapshot = false } = {}) => {
         await phase("listen", i + 1);
         const clip = await request(id, kind);
-        if (!replay) assert.equal(clip.chooseEnabled, 0, "request precedes enabling a fresh call");
+        assert.equal(clip.chooseEnabled, 0, "the previous dock is closed before the voice request");
         assert.equal(await enabled.count(), 0);
         if (!replay) assert.equal(await caption.count(), 0, "no automatic target or gloss while listening");
         assert.equal(await bonus.count(), 0);
@@ -1250,15 +1261,17 @@ async function journey(browser, [width, height], audible) {
             result.wrong++;
             assert.equal(await tile("squats").getAttribute("data-result"), "retry");
             assert.equal(await tile("lunges").getAttribute("data-requested"), "true");
+            const lens = atRest.view;
             await samplePose({ before: atRest, at, called: "lunges", picked: "squats", ms: 1050, frame: "22-lunge-repair" });
+            assert.deepEqual((await rig()).view, lens, "the same camera holds through the lunge correction");
             await heard(i, move, 1, await listening(i, id), { reveal: true, full: true });
+            assert.deepEqual((await rig()).view, lens);
           }
         }
 
         stepName = "select and measure call " + n + " (" + move + ")";
         const before = await rig();
         const poseMs = [1200, 1050, 900][scheduled];
-        const gap = [500, 375, 250][scheduled];
         const praise = i % 2 ? "gy_right_b" : "gy_right_a";
         if (n === 1 && audible) await override(praise, { ms: 1550, manifest: 1.55 });
         const at = await now();
@@ -1273,6 +1286,8 @@ async function journey(browser, [width, height], audible) {
         if (!audible || (n !== 5 && n !== 7)) result.firstTry++;
         assert.deepEqual((await read()).score, result, "one completion per right answer");
         assert.equal(await enabled.count(), 0);
+        assert.equal(await tile(move).getAttribute("data-repeat"), "true", "repeat is previewed on the first correct frame");
+        assert.equal(await tile(move).getAttribute("data-repeat-ready"), null);
         assert.equal(await bonus.count(), 0);
         if (n === 1) {
           await pressDisabled(move);
@@ -1284,20 +1299,25 @@ async function journey(browser, [width, height], audible) {
           before, called: move, picked: move, ms: poseMs, at,
           frame: audible ? frames[n] : undefined, reviewFrame: audible ? reviewFrames[n] : undefined,
         });
-        const end = await timeAt(poseMs - 50);
-        assert(end.pose?.progress > 0.92 && end.pose.progress < 1, "right pose lasts the scheduled time");
-        assert(await overlay.locator('.gym-cue[data-line="' + praise + '"]').isVisible(), "praise remains readable through the pose");
         let extraPose = 0;
-        if (n === 1 && audible) {
-          assert.equal(await tile(move).getAttribute("data-repeat"), "true");
+        if (audible && (n === 1 || (touch && n === 7))) {
+          await timeAt(poseMs - 400);
+          assert.equal(await tile(move).isEnabled(), true, "the repeat buffers a press 150 ms before recovery");
+          assert.equal(await tile(move).getAttribute("data-repeat-ready"), null);
           if (touch) await press(tile(move));
-          else await page.keyboard.press("ArrowLeft");
+          else await page.keyboard.press(arrows[slots[i] - 1]);
           extraPose = poseMs;
           assert.equal(await tile(move).getAttribute("data-repeat"), null);
           await timeAt(poseMs + 100);
           assert.equal((await read()).pose?.player, move);
           assert.deepEqual((await read()).score, result);
+        } else {
+          await timeAt(poseMs - 250);
+          assert.equal(await tile(move).getAttribute("data-repeat-ready"), "true");
         }
+        const end = await timeAt(poseMs + extraPose - 50);
+        assert(end.pose?.progress > 0.92 && end.pose.progress < 1, "right pose lasts the scheduled time");
+        assert(await overlay.locator('.gym-cue[data-line="' + praise + '"]').isVisible(), "praise remains readable through the pose");
         const gapFrame = await timeAt(poseMs + extraPose);
         checkNeutral(neutral, gapFrame, "neutral during gap " + n);
         if (n === 1 && audible) {
@@ -1318,7 +1338,7 @@ async function journey(browser, [width, height], audible) {
         const history = await audio();
         const [, next] = history.slice(-2);
         const right = history.at(-2);
-        const minimum = Math.max(extraPose + poseMs + gap - 250, 800, right.ended - at);
+        const minimum = Math.max(extraPose + poseMs, right.ended - at);
         assert.equal(right.aborted, undefined, "praise playback is never clipped");
         assert(next.at - at >= minimum && next.at - at <= minimum + 50, "pose/voice plus scheduled gap " + JSON.stringify({ minimum, feedback: right, next }));
         check("call " + n + " " + move, { slot: slots[i], help: initialLevel, completed: result.completed, feedbackMs: next.at - at });
@@ -1462,17 +1482,144 @@ async function journey(browser, [width, height], audible) {
   }
 }
 
+// Keep the exact input/deadline checks on the stepped clock above, and review the real mix on the native clock.
+async function recordedJourney(browser, [width, height]) {
+  const touch = width === 390;
+  const folder = pc ? "audio-es" : "audio-v2";
+  const voice = pc ? "es_jordan" : mh.voice;
+  const archive = process.env.WORLD_GYM_CLIPS || join(homedir(), "claude-work/batch5/media-rev/deliver", pc ? "pc-clips" : "mh-clips");
+  const clipFiles = new Map();
+  const context = await browser.newContext({
+    viewport: { width, height }, isMobile: touch, hasTouch: touch, deviceScaleFactor: touch ? 2 : 1, serviceWorkers: "block",
+  });
+  try {
+    await context.route("**/*", async (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin !== base.origin) return route.abort("blockedbyclient");
+      const clip = clipFiles.get(url.pathname.split("/").at(-1));
+      return clip ? route.fulfill({ path: clip, contentType: "audio/mpeg" }) : route.continue();
+    });
+    await context.addInitScript(({ key, progress, pc, storage }) => {
+      localStorage.setItem(key, JSON.stringify(progress));
+      if (pc) localStorage.setItem(`${storage}-variety`, "default");
+      sessionStorage.setItem("ew-play-now", "1");
+    }, { key, pc, storage, progress: { ...progress, settings: { ...progress.settings, sounds: 0.8 } } });
+    const page = await context.newPage();
+    await page.goto(base.href, { waitUntil: "domcontentloaded", timeout: 30000 });
+    await page.waitForFunction(() => window.__ew?.store.getState().hud.prompt?.kind === "gym", null, { timeout: 60000 });
+    const fixture = await fixtureFor(page, new Set([folder]));
+    const authored = Object.keys(mh.lines).map((id) => sentence(fixture, id).say);
+    for (const line of authored) {
+      const name = audioKey(voice, fixture.speed, line) + ".mp3";
+      const publicFile = join("public", folder, name);
+      const path = await access(publicFile).then(() => publicFile, () => join(archive, name));
+      await access(path).catch(() => assert.fail(`Missing local coach recording ${path}. Set WORLD_GYM_CLIPS to the folder with the original MP3s.`));
+      clipFiles.set(name, path);
+    }
+    await page.evaluate(async ({ authored, voice, speed }) => {
+      const { audio } = window.__ew;
+      await audio.init();
+      if (!authored.every((text) => audio.hasClip(voice, speed, text))) throw new Error("Missing gym recording in the local manifest");
+      const play = audio.play.bind(audio);
+      const requests = window.__recordedGym = [];
+      audio.play = async (speaker, rate, text, options) => {
+        if (speaker !== voice || !options?.recordingOnly) return play(speaker, rate, text, options);
+        const request = { text, slow: options.slow, enabled: document.querySelectorAll(".gym-choices button:enabled").length };
+        requests.push(request);
+        request.ok = await play(speaker, rate, text, options);
+        return request.ok;
+      };
+    }, { authored, voice, speed: fixture.speed });
+    const overlay = page.locator(".gym-overlay");
+    const act = (name) => overlay.locator(`[data-gym-action="${name}"]`);
+    const tile = (move) => overlay.locator(`button[data-move="${move}"]`);
+    const press = (button) => touch ? button.tap() : button.click();
+    const observe = async (predicate, arg) => {
+      const deadline = Date.now() + 15000;
+      do {
+        if (await page.evaluate(predicate, arg)) return;
+        await page.waitForTimeout(50);
+      } while (Date.now() < deadline);
+      assert.fail(`Recorded gym did not reach ${JSON.stringify(arg)} at ${width}x${height}`);
+    };
+    if (touch) await press(page.getByRole("button", { name: fixture.entry.startLabel, exact: true }));
+    else await page.keyboard.press("e");
+    await press(act("start"));
+    const repairCall = pc ? 2 : 6;
+    const wrong = pc ? "toes" : "squats";
+    const choice = (index) => observe((index) => {
+      const s = window.__gym?.state();
+      return s?.phase === "choose" && s.index === index && s.audible;
+    }, index);
+    for (const [i, move] of calls.entries()) {
+      await choice(i + 1);
+      if (i === repairCall) {
+        await press(tile(wrong));
+        await observe((move) => {
+          const s = window.__gym?.state();
+          return s?.phase === "retry" && s.pose?.trainer === move && s.pose?.progress >= 0.35;
+        }, move);
+        await choice(i + 1);
+        // Queue the visible repeat using the same tile, while the review follows the second rep.
+        await page.evaluate((move) => {
+          const button = document.querySelector(`.gym-choices [data-move="${move}"]`);
+          const watch = (deadline) => {
+            if (button.dataset.move === move && button.dataset.repeatReady) {
+              button.click();
+              window.__gymRepeatClicked = true;
+            }
+            else if (performance.now() < deadline && button.isConnected) requestAnimationFrame(() => watch(deadline));
+          };
+          watch(performance.now() + 1800);
+        }, move);
+      }
+      await press(tile(move));
+      if (move === "pushups") {
+        await observe((move) => {
+          const s = window.__gym?.state();
+          return s?.pose?.trainer === move && s.pose?.progress >= 0.42;
+        }, move);
+      }
+    }
+    await observe(() => window.__gym?.state()?.phase === "score");
+    assert.deepEqual(await page.evaluate(() => window.__gym.state().score), { completed: 10, firstTry: 9, wrong: 1, said: 0 });
+    assert.equal(await page.evaluate(() => window.__gymRepeatClicked), true, "the corrected move gets a second rep");
+    const requests = await page.evaluate(() => window.__recordedGym);
+    assert.equal(requests.length, 24, "intro, ten calls and praise, one repair with a fresh call, and closing");
+    assert(requests.every(({ slow, ok }) => slow === false && ok), "all original coach clips play to completion at normal speed");
+    assert(requests.filter(({ text }) => calls.some((move) => sentence(fixture, "gy_" + move).say === text))
+      .every(({ enabled }) => enabled === 0), "all calls start with the dock closed");
+    await page.waitForTimeout(650);
+    await press(overlay.getByRole("button", { name: fixture.ui.done, exact: true }));
+    await observe(() => !window.__gym && window.__ew.game.rig.mode === "interior" && !window.__ew.game.transitioning);
+    assert(distance(await page.evaluate(() => window.__ew.game.player.root.position.toArray()), [mat.x, 0, mat.z]) < 0.02);
+    console.log(`ok ${width}x${height} recorded ${requests.length} normal-speed clips, scorecard and return to mat`);
+  } finally {
+    await context.close();
+  }
+}
+
 const { chromium } = await import(process.env.WORLD_PLAYWRIGHT_MODULE || "playwright");
 const browser = await chromium.launch({
   channel: process.env.WORLD_BROWSER_CHANNEL || "chromium",
   headless: true,
-  args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--mute-audio"],
+  ignoreDefaultArgs: ["--mute-audio"],
+  args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"],
 });
 try {
+  const failures = [];
   for (const size of sizes) {
-    for (const audible of [true, false]) await journey(browser, size, audible);
+    for (const audible of [true, false]) {
+      try { await journey(browser, size, audible); }
+      catch (error) { failures.push(error); }
+    }
   }
-  console.log("gym: all good");
+  for (const size of sizes) {
+    try { await recordedJourney(browser, size); }
+    catch (error) { failures.push(error); }
+  }
+  if (failures.length) throw new AggregateError(failures, "gym journeys failed");
+  console.log("gym: six journeys passed");
 } finally {
   await browser.close();
 }

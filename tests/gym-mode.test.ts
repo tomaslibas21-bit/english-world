@@ -271,8 +271,9 @@ it("bounds recordings on the game clock, cancels the mic before feedback and res
     expect(game.view().phase).toBe("ready");
     expect(game.screen()).toMatchObject({ id: "gym", kind: "menu" });
     expect(game.entry.ownsNpc(GYM_ENTRY.npc)).toBe(true);
-    expect(game.player.root.position.toArray()).toEqual([GYM_STAGE.player.x, 0, GYM_STAGE.player.z]);
-    expect(game.trainer.root.position.toArray()).toEqual([GYM_STAGE.trainer.x, 0, GYM_STAGE.trainer.z]);
+    const { player, trainer } = GYM_STAGE.portraitMarks;
+    expect(game.player.root.position.toArray()).toEqual([player.x, 0, player.z]);
+    expect(game.trainer.root.position.toArray()).toEqual([trainer.x, 0, trainer.z]);
     expect(count()).toBe(started);
     game.entry.action("start");
     game.entry.action("start");
@@ -297,7 +298,9 @@ it("bounds recordings on the game clock, cancels the mic before feedback and res
     await game.until("choose");
     const stalled = mocks.audio.play.mock.calls[1][3].signal as AbortSignal;
     expect(stalled.aborted).toBe(true);
-    expect(game.view()).toMatchObject({ fallback: true, audible: false, helpLevel: 0, highlight: "jacks" });
+    expect(game.view()).toMatchObject({ fallback: true, audible: false, helpLevel: 0, highlight: null });
+    await game.step(1, 0.55);
+    expect(game.view().highlight).toBe("jacks");
     pending[1](true);
     await game.step();
     expect(game.view().audible).toBe(false);
@@ -371,7 +374,7 @@ it("bounds recordings on the game clock, cancels the mic before feedback and res
   } finally { game.dispose(); }
 });
 
-it("starts on the press, accepts one fresh recovery press and overlaps the gap with praise", async () => {
+it("previews the repeat, buffers one fresh press and lets long praise finish", async () => {
   const game = setup();
   vi.stubGlobal("window", { addEventListener: vi.fn(), removeEventListener: vi.fn() });
   mocks.audio.play.mockResolvedValue(true);
@@ -393,16 +396,13 @@ it("starts on the press, accepts one fresh recovery press and overlaps the gap w
     const key = (key: string, repeat = false) => game.registry.input({ kind: "key", key, repeat, keys: game.held });
     key("1");
     expect(game.view().marks).toEqual(["first"]);
+    expect(game.view()).toMatchObject({ repeat: "jacks", repeatBuffered: false, repeatReady: false });
     expect(Math.abs(game.trainer.joint("armR").rotation.z - ready)).toBeGreaterThan(0.08);
     await game.step(1, 0.08);
     expect(window.__gym?.state()?.pose?.progress).toBeCloseTo(0.08 / 1.2);
     await game.step(1, 0.827);
     expect(mocks.audio.matContact).not.toHaveBeenCalled();
-    expect(game.view().repeat).toBeNull();
-    await game.step(1, 0.045);
-    expect(game.view().repeat).toBe("jacks");
-    expect(mocks.audio.matContact.mock.calls).toEqual([["jack", true]]);
-    expect(game.view().contact).toMatchObject({ x: expect.any(Number), y: expect.any(Number) });
+    expect(game.view()).toMatchObject({ repeat: "jacks", repeatBuffered: true, repeatReady: false });
     key("1", true);
     key("2");
     expect(game.view().repeat).toBe("jacks");
@@ -410,6 +410,9 @@ it("starts on the press, accepts one fresh recovery press and overlaps the gap w
     key("arrowleft");
     key("1");
     expect(game.view().repeat).toBeNull();
+    await game.step(1, 0.045);
+    expect(mocks.audio.matContact.mock.calls).toEqual([["jack", true]]);
+    expect(game.view().contact).toMatchObject({ x: expect.any(Number), y: expect.any(Number) });
     await game.step(1, 0.33);
     expect(window.__gym?.state()?.pose?.progress).toBeCloseTo((1.282 - 1.2) / 1.2);
     await game.step(1, 0.84);
@@ -435,6 +438,30 @@ it("starts on the press, accepts one fresh recovery press and overlaps the gap w
   } finally { game.dispose(); }
 });
 
+it("starts call two at 1.20 s with the previous repeat closed", async () => {
+  const game = setup();
+  mocks.audio.play.mockResolvedValue(true);
+  try {
+    await game.open();
+    game.entry.action("start");
+    await game.until("choose");
+    game.entry.action("pick", "jacks");
+    await game.step(1, 0.949);
+    expect(game.view()).toMatchObject({ repeatBuffered: true, repeatReady: false });
+    await game.step(1, 0.001);
+    expect(game.view().repeatReady).toBe(true);
+    mocks.audio.play.mockImplementationOnce(() => {
+      expect(game.view()).toMatchObject({ phase: "listen", index: 2, repeat: null, repeatBuffered: false, repeatReady: false });
+      return Promise.resolve(true);
+    });
+    await game.step(1, 0.249);
+    expect(game.view().phase).toBe("right");
+    await game.step(1, 0.001);
+    expect(game.view()).toMatchObject({ phase: "listen", index: 2 });
+    expect(mocks.audio.play).toHaveBeenCalledTimes(4);
+  } finally { game.dispose(); }
+});
+
 it("fits the real staged actors, scores a muted round, resets Again and returns Done to the mat", async () => {
   const game = setup(), started = count();
   const windowEvents = {
@@ -448,9 +475,10 @@ it("fits the real staged actors, scores a muted round, resets Again and returns 
   const viewport = { width: 390, height: 844, top: 0 };
   const header = { bottom: 156 }, dock = { top: 578 };
   const element = (bounds: object) => ({ getBoundingClientRect: () => bounds }) as HTMLElement;
-  const fitted = () => {
+  const fitted = (standing = false) => {
     for (const actor of [game.player, game.trainer]) {
       actor.root.updateMatrixWorld(true);
+      let crown = Infinity, sole = -Infinity;
       actor.root.traverseVisible((node) => {
         if (!(node instanceof SkinnedMesh)) return;
         const point = new Vector3(), vertexCount = node.geometry.getAttribute("position").count;
@@ -466,13 +494,16 @@ it("fits the real staged actors, scores a muted round, resets Again and returns 
         expect(right, sample).toBeLessThanOrEqual(viewport.width - 8);
         expect(top, sample).toBeGreaterThanOrEqual(header.bottom + 8);
         expect(bottom, sample).toBeLessThanOrEqual(dock.top - 8);
+        crown = Math.min(crown, top);
+        sole = Math.max(sole, bottom);
       });
+      if (standing) expect(sole - crown, "standing portrait height in CSS pixels").toBeGreaterThanOrEqual(178);
     }
   };
   try {
     await game.open();
     const stop = game.view().observeFrame(element(viewport), element(header), element(dock));
-    fitted();
+    fitted(true);
     game.entry.action("start");
     for (let i = 1; i <= 10; i++) {
       await game.until("choose");
@@ -482,7 +513,26 @@ it("fits the real staged actors, scores a muted round, resets Again and returns 
         await game.until("choose");
         expect(game.view()).toMatchObject({ index: i, callId: "run", helpLevel: 0 });
       }
-      if (i === 7) expect(game.view()).toMatchObject({ helpLevel: 2, highlight: null });
+      if (i === 7) {
+        expect(game.view()).toMatchObject({ helpLevel: 2, highlight: null });
+        const lens = game.rig.cam.projectionMatrix.clone();
+        game.entry.action("pick", "squats");
+        for (const frames of [7, 6]) {
+          await game.step(frames);
+          expect(game.view()).toMatchObject({ phase: "retry", picked: "squats", retryTarget: "lunges" });
+          const yaw = game.player.root.rotation.y;
+          expect(yaw - GYM_STAGE.portraitMarks.player.heading).toBeCloseTo(0.9);
+          const forward = new Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+          const hip = game.player.joint("legL").getWorldPosition(new Vector3());
+          const knee = game.player.joint("shinL").getWorldPosition(new Vector3());
+          expect(knee.sub(hip).dot(forward)).toBeGreaterThan(0.25);
+          expect(Math.abs(game.trainer.joint("legL").rotation.x - game.trainer.joint("legR").rotation.x)).toBeGreaterThan(1.6);
+          expect(game.rig.cam.projectionMatrix).toEqual(lens);
+          fitted();
+        }
+        await game.until("choose");
+        expect(game.rig.cam.projectionMatrix).toEqual(lens);
+      }
       game.entry.action("pick", game.view().callId!);
       if (i === 1 || i === 6 || i === 8) {
         await game.step(9);
@@ -490,7 +540,7 @@ it("fits the real staged actors, scores a muted round, resets Again and returns 
       }
     }
     await game.until("score");
-    expect(game.view()).toMatchObject({ ratio: 0.9, score: { completed: 10, firstTry: 9, wrong: 1, said: 0 } });
+    expect(game.view()).toMatchObject({ ratio: 0.8, score: { completed: 10, firstTry: 8, wrong: 2, said: 0 } });
     expect(count()).toBe(started + 1);
     mocks.audio.volume = 0.9;
     game.entry.action("again");

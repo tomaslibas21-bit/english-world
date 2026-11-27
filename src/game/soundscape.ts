@@ -101,6 +101,14 @@ export interface SampleDef { files: readonly string[]; gain: number; synth?: Syn
 const takes = (stem: string, n: number) => Array.from({ length: n }, (_, i) => `${stem}-${i + 1}.mp3`);
 
 export const SAMPLES = {
+  // the gym, mixed below the recorded coach
+  matThump: { files: takes("mat-thump", 4), gain: 0.22, synth: null },
+  matPalm: { files: takes("mat-palm", 2), gain: 0.16, synth: null },
+  gymRight: { files: takes("right-sting", 3), gain: 0.13, synth: "success" },
+  gymWrong: { files: takes("wrong-sting", 2), gain: 0.12, synth: "soft" },
+  gymEffortF: { files: takes("effort-f", 4), gain: 0.09, synth: null },
+  gymEffortM: { files: takes("effort-m", 4), gain: 0.09, synth: null },
+  gymFinish: { files: ["score-fanfare-1.mp3"], gain: 0.17, synth: "cheer" },
   // the pool hall (both towns)
   cueStrike: { files: takes("cue-strike", 4), gain: 0.42 },
   poolClick: { files: takes("pool-clack", 5), gain: 0.5 },
@@ -149,6 +157,7 @@ export const isSample = (name: string): name is SampleName => Object.prototype.h
 
 /** The takes a mini-game loads as it starts (audio.preload), so its first move already sounds recorded. */
 export const MODE_SAMPLES: Record<string, readonly SampleName[]> = {
+  gym: ["matThump", "matPalm", "gymRight", "gymWrong", "gymFinish"],
   billiards: ["cueStrike", "poolClick", "poolCushion", "poolDrop", "breakShot", "chalk", "winSting"],
   gofish: ["cardShuffle", "cardSlide", "cardFlip", "pairChime", "bloop", "winJingle"],
   loteria: ["cardShuffle", "cardFlip", "cardSlap", "beanDrop", "crowdCheer"],
@@ -160,7 +169,7 @@ export const MODE_SAMPLES: Record<string, readonly SampleName[]> = {
  *  loop before and after them, so the seam is silent whatever padding the decoder adds. `gain`: its level beside the
  *  effects. A room's file is in public/sfx/ (small, in git); music is in the clip folder (R2 in the courses: kept out
  *  of git and the courses' builds), named without ".mp3". */
-export interface BedLoop { file: string; start: number; end: number; gain: number }
+export interface BedLoop { file: string; start: number; end: number; gain: number; local?: boolean }
 /** What a mini-game sounds like under its voices (TOWN_SOUNDS.beds, by mode id): its room and its music. Both play
  *  on the effects side, a little lower while a voice speaks or the microphone listens (never cut, so a caller's
  *  every line doesn't pump them), and the radio waits while the music plays (radio hold "bed"). */
