@@ -10,14 +10,14 @@ import { busParts, carParts } from "./car";
 import * as MX from "./mexican";
 import { THEME, type FloorKind, type RoomLook } from "./theme";
 import { STATION_PHONE } from "./stationPhone";
-import { GYM_MAT } from "./gymMat";
+import { GYM_MAT, GYM_STAGE } from "./gym";
 import { floorMaterial, floorColor } from "./styled";
 import { BILLIARDS_NPC } from "../../content/billiards-lines";
 import { addCabinets } from "../arcade/props";
 import { makeCue, TableView, TABLE_X, TABLE_Z, TINA_HOME } from "../billiards/table";
 import { rack } from "../billiards/rules";
 import { cantinaStoolParts } from "./cantinaStool";
-import { Ledges } from "../ledges";
+import { Ledges, type LedgeOptions } from "../ledges";
 import { LIBRARY_ENABLED } from "../../content/library";
 import { furnishLibrary, mountLibraryCovers, LIBRARY_VIEW, LIBRARY_STOPS } from "./libraryRoom";
 import { Hop } from "../movement";
@@ -150,6 +150,9 @@ function wallShade(w: number, d: number) {
  *  screens, textures) is merged per material as before. */
 class RoomMerger extends Merger {
   private parts: { cast: [THREE.BufferGeometry, THREE.Color][]; still: [THREE.BufferGeometry, THREE.Color][] } = { cast: [], still: [] };
+  private decoration: Record<"cast" | "still", [THREE.BufferGeometry, THREE.Color][]> = { cast: [], still: [] };
+  private ledgeRanges: [THREE.BufferGeometry, number][] = [];
+  private ledgeShapes: THREE.BufferGeometry[] = [];
   add(key: string, m: THREE.Material, geo: THREE.BufferGeometry, cast = true, receive = true) {
     const l = m as THREE.MeshLambertMaterial;
     if (!l.isMeshLambertMaterial || l.map || l.transparent || l.vertexColors || l.side !== THREE.FrontSide || l.emissive.getHex() !== 0 || !receive) return super.add(key, m, geo, cast, receive);
@@ -157,11 +160,22 @@ class RoomMerger extends Merger {
     if (l.flatShading) { g.deleteAttribute("normal"); g.computeVertexNormals(); } // (each triangle its own normal)
     this.parts[cast ? "cast" : "still"].push([g, l.color]);
   }
+  /** A visible surface that should not turn into a foothold or change an existing prop's clearances. */
+  addDecoration(g: THREE.BufferGeometry, color: THREE.ColorRepresentation, cast: boolean) {
+    this.decoration[cast ? "cast" : "still"].push([g, new THREE.Color(color)]);
+  }
+  addLedgeShape(g: THREE.BufferGeometry) {
+    const flat = g.index ? g.toNonIndexed() : g;
+    this.ledgeShapes.push(new THREE.BufferGeometry().setAttribute("position", flat.attributes.position));
+  }
   build(parent: THREE.Object3D) {
     super.build(parent);
     for (const k of ["cast", "still"] as const) {
-      if (!this.parts[k].length) continue;
-      const mesh = new THREE.Mesh(colourMerge(this.parts[k]), (smallsMat ??= new THREE.MeshLambertMaterial({ vertexColors: true })));
+      const parts = this.parts[k], decoration = this.decoration[k];
+      if (!parts.length && !decoration.length) continue;
+      const geometry = colourMerge(decoration.length ? parts.concat(decoration) : parts);
+      if (decoration.length) this.ledgeRanges.push([geometry, parts.reduce((n, [g]) => n + g.attributes.position.count, 0)]);
+      const mesh = new THREE.Mesh(geometry, (smallsMat ??= new THREE.MeshLambertMaterial({ vertexColors: true })));
       mesh.castShadow = k === "cast";
       mesh.receiveShadow = true;
       mesh.name = "room-" + k;
@@ -169,6 +183,29 @@ class RoomMerger extends Merger {
       mesh.updateMatrix();
       parent.add(mesh);
       this.parts[k] = [];
+      this.decoration[k] = [];
+    }
+  }
+
+  buildLedges(parent: THREE.Group, col: Colliders, opts: LedgeOptions) {
+    if (!this.ledgeRanges.length) return Ledges.build(parent, col, opts);
+    const positions = this.ledgeRanges.map(([g]) => g.attributes.position as THREE.BufferAttribute);
+    const samples = this.ledgeShapes.length
+      ? new THREE.Mesh(mergeGeometries(this.ledgeShapes)!, smallsMat!)
+      : null;
+    // The walk sampler sees the original solid surfaces. The rendered batches keep the full vertex data.
+    if (samples) parent.add(samples);
+    this.ledgeRanges.forEach(([g, count], i) => {
+      g.setAttribute("position", new THREE.BufferAttribute(positions[i].array.subarray(0, count * 3), 3));
+    });
+    try {
+      return Ledges.build(parent, col, opts);
+    } finally {
+      this.ledgeRanges.forEach(([g], i) => g.setAttribute("position", positions[i]));
+      if (samples) {
+        parent.remove(samples);
+        samples.geometry.dispose();
+      }
     }
   }
 }
@@ -281,7 +318,8 @@ function room(id: string, w: number, d: number, floor: string, wall: string, bui
   const moved = THEME.roomSpots[id];
   if (moved) npcs = npcs.map((n) => moved[n.npc] ? { ...n, ...moved[n.npc] } : n);
   const beside: [number, number][] = npcs.flatMap(({ x, z, ax, az }) => ax !== undefined && az !== undefined ? [[x, z], [ax, az]] : [[x, z]]);
-  const ledges = Ledges.build(g, col, { beside, maxTop: Hop.PEAK });
+  const ledgeOptions = { beside, maxTop: Hop.PEAK };
+  const ledges = M instanceof RoomMerger ? M.buildLedges(g, col, ledgeOptions) : Ledges.build(g, col, ledgeOptions);
   return { id, group: g, colliders: col, ledges, w, d, exit: { x: 0, z: d / 2 - 0.2 }, spawn: { x: 0, z: opts.entryZ ?? d / 2 - 1.6, rot: Math.PI },
     npcs, warm: opts.warm, background: cafeDaylight ? "#bad4d2" : undefined, update };
 }
@@ -327,8 +365,11 @@ function twoLineTexture(text: string, opts: TextOpts) {
 // ---------------------------------------------------------------------------
 // Props
 
-function counter(c: Ctx, x: number, z: number, w: number, d: number, color: string, top = "#f2efe8") {
-  c.M.add("counter-" + color, mat(color), boxGeo(w, 1.0, d, x, 0.5, z));
+function counter(c: Ctx, x: number, z: number, w: number, d: number, color: string, top = "#f2efe8", toe?: string) {
+  if (toe) {
+    c.M.add("counter-" + color, mat(color), boxFaces(w, 0.89, d, x, 0.555, z, [0, 1, 2, 4, 5]));
+    msmalls(c, false).add(boxFaces(w, 0.11, d - 0.10, x, 0.055, z - 0.05, [0, 1, 4, 5]), toe);
+  } else c.M.add("counter-" + color, mat(color), boxGeo(w, 1.0, d, x, 0.5, z));
   c.M.add("counter-top-" + top, mat(top), boxGeo(w + 0.12, 0.08, d + 0.12, x, 1.04, z));
   c.col.addBox(x, z, w, d, "counter");
 }
@@ -374,9 +415,10 @@ function shelf(c: Ctx, x: number, z: number, w: number, h: number, color: string
 }
 /** A table with chairs around it. `from`: the direction of the first chair from the table (radians from +x towards
  *  +z; the default π/2 puts it on the south side, the others follow evenly around). */
-function table(c: Ctx, x: number, z: number, opts: { round?: boolean; cloth?: string; chairs?: number; w?: number; d?: number; chairColor?: string; from?: number } = {}) {
+function table(c: Ctx, x: number, z: number, opts: { round?: boolean; cloth?: string; chairs?: number; w?: number; d?: number; chairColor?: string; from?: number; runner?: boolean } = {}) {
   const top = opts.cloth ?? "#e8dccb";
   if (opts.round) c.M.add("table-" + top, mat(top), cylGeo(0.6, 0.6, 0.06, x, 0.76, z, 16));
+  else if (opts.runner) dinnerTabletop(c, x, z, opts.w!, opts.d!, top);
   else c.M.add("table-" + top, mat(top), boxGeo(opts.w ?? 1.4, 0.06, opts.d ?? 0.9, x, 0.76, z));
   c.M.add("table-leg", mat("#5a4636"), cylGeo(0.06, 0.08, 0.74, x, 0.37, z, 6));
   const n = opts.chairs ?? 2;
@@ -495,8 +537,17 @@ function panelAtlas(g: THREE.Group, panels: NonNullable<typeof roomPanels>) {
   }
   for (const p of panels) p.o.parent?.remove(p.o);
 }
-function windowBack(c: Ctx, x: number, w: number, h = 2, y = 2.2, sky = "#bfe3f7") {
-  c.M.add("win-" + sky, mat(sky, { emissive: "#4d7a90" }), boxGeo(w, h, 0.05, x, y, -c.d / 2 + 0.02), false);
+function windowBack(c: Ctx, x: number, w: number, h = 2, y = 2.2, sky = "#bfe3f7", seafront = false) {
+  if (seafront) {
+    const S = msmalls(c, false), z = -c.d / 2 + 0.045;
+    for (const [low, high, color] of [
+      [y - h / 2, 1.86, "#439F9F"], [1.86, 2.03, "#477F89"], [2.03, y + h / 2, "#BFDCD7"],
+    ] as const) S.add(new THREE.PlaneGeometry(w, high - low).translate(x, (low + high) / 2, z), color);
+    if (x !== 0) for (const [dx, dy, length] of [[-1.42, 1.38, 0.83], [0.51, 1.62, 0.58]]) {
+      S.add(facet([x + dx, dy, z + 0.001], [x + dx + length * 0.85, dy, z + 0.001],
+        [x + dx + length, dy + 0.055, z + 0.001], [x + dx + length * 0.19, dy + 0.055, z + 0.001]), "#A3D5C6");
+    }
+  } else c.M.add("win-" + sky, mat(sky, { emissive: "#4d7a90" }), boxGeo(w, h, 0.05, x, y, -c.d / 2 + 0.02), false);
   c.M.add("win-frame", mat("#ffffff"), boxGeo(w + 0.2, 0.12, 0.12, x, y - h / 2, -c.d / 2 + 0.06), false);
   c.M.add("win-frame", mat("#ffffff"), boxGeo(0.1, h, 0.1, x, y, -c.d / 2 + 0.06), false);
 }
@@ -507,29 +558,31 @@ function lamp(c: Ctx, x: number, z: number, y = 3.6) {
 function rug(c: Ctx, x: number, z: number, w: number, d: number, color: string) {
   c.M.add("rug-" + color, mat(color), boxGeo(w, 0.02, d, x, 0.012, z), false, true);
 }
-function drawCeibaBoard(x: CanvasRenderingContext2D, title: string, lines: string[], H: number, heightM: number) {
-  const rail = H * (1 - 0.20 / heightM), shadow = H * (1 - 0.08 / heightM);
+function drawCeibaBoard(x: CanvasRenderingContext2D, title: string, lines: string[], H: number) {
+  const rail = H * 0.97, shadow = H * 0.99;
   x.save();
   roundRect(x, 0, 0, 1024, H, 30); x.clip();
   x.fillStyle = "#a96949"; x.fillRect(0, 0, 1024, H);
-  x.fillStyle = "#315852"; x.fillRect(9, 9, 1006, rail - 9);
-  x.fillStyle = "#41605a"; x.fillRect(9, H * 0.80, 1006, rail - H * 0.80);
+  x.fillStyle = "#234942"; x.fillRect(9, 9, 1006, rail - 9);
   x.fillStyle = "#be8a64"; x.fillRect(0, rail, 1024, 3);
   x.fillStyle = "#644d40"; x.fillRect(0, shadow, 1024, H - shadow);
   x.restore();
 
-  x.font = "800 56px Nunito, Arial"; x.textAlign = "center"; x.fillStyle = "#edc66f";
-  x.fillText(title, 512, H * 0.115);
-  const leading = Math.min(54, H * 0.575 / Math.max(1, lines.length - 1));
-  x.font = `600 ${Math.min(38, Math.floor(leading * 0.84))}px Nunito, Arial`;
-  x.fillStyle = "#e7dfc9";
+  x.font = "800 62px Nunito, Arial"; x.textAlign = "center"; x.fillStyle = "#F2CA78";
+  x.fillText(title, 512, H * 0.12, 928);
+  const leading = H * 0.69 / Math.max(1, lines.length - 1);
+  const itemFont = `600 ${Math.min(54, Math.floor(leading * 0.81))}px Nunito, Arial`;
+  const priceFont = `800 ${Math.min(58, Math.floor(leading * 0.90))}px Nunito, Arial`;
+  x.fillStyle = "#FFF3D7";
   lines.forEach((line, i) => {
-    const [item, price] = line.split("|"), y = H * 0.195 + i * leading;
+    const [item, price] = line.split("|"), y = H * 0.21 + i * leading;
+    x.font = priceFont;
+    const priceWidth = price ? x.measureText(price).width : 0;
     if (item) {
-      const available = 1024 - 2 * 96 - (price ? x.measureText(price).width + 32 : 0);
-      x.textAlign = "left"; x.fillText(item, 96, y, available);
+      x.font = itemFont;
+      x.textAlign = "left"; x.fillText(item, 52, y, 920 - priceWidth - (price ? 32 : 0));
     }
-    if (price) { x.textAlign = "right"; x.fillText(price, 928, y); }
+    if (price) { x.font = priceFont; x.textAlign = "right"; x.fillText(price, 972, y); }
   });
 }
 
@@ -541,7 +594,7 @@ function menuBoard(lines: string[], title: string, colors = { bg: "#2f3a33", fg:
   const cv = document.createElement("canvas"); cv.width = 1024; cv.height = H;
   const x = cv.getContext("2d")!;
   if (cafeHeight && THEME.roomExtras.cafeMx) {
-    drawCeibaBoard(x, title, lines, H, cafeHeight);
+    drawCeibaBoard(x, title, lines, H);
   } else {
     x.fillStyle = colors.bg; roundRect(x, 0, 0, 1024, H, 30); x.fill();
     x.strokeStyle = "#8a6a4a"; x.lineWidth = 18; x.stroke();
@@ -674,6 +727,274 @@ function smalls(c: Ctx, parent = c.g): Smalls {
     },
   };
 }
+
+type Point3 = [number, number, number];
+function facet(a: Point3, b: Point3, c: Point3, d?: Point3) {
+  const vertices = d ? [...a, ...b, ...c, ...a, ...c, ...d] : [...a, ...b, ...c];
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+function foldedLeaf(S: Smalls, x: number, y: number, z: number, angle: number, length: number, height: number,
+  halfWidth: number, dark: string, light: string) {
+  const root: Point3 = [0, 0, 0], tip: Point3 = [0, height, length];
+  const left: Point3 = [-halfWidth, height * 0.36, length * 0.31];
+  const right: Point3 = [halfWidth, height * 0.36, length * 0.31];
+  const ridge: Point3 = [0, height * 0.76, length * 0.46];
+  S.add(facet(left, tip, ridge, root).rotateY(angle).translate(x, y, z), dark);
+  S.add(facet(right, root, ridge, tip).rotateY(angle).translate(x, y, z), light);
+}
+
+function horizontalFace(w: number, d: number, x: number, y: number, z: number) {
+  return new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, y, z);
+}
+
+function reflectedPanel(S: Smalls, x: number, y: number, z: number, w: number, h: number, field: string, light: string) {
+  const left = x - w / 2, right = x + w / 2, low = y - h / 2, high = y + h / 2;
+  const lower = [x - w * 0.39, x - w * 0.09], upper = [x + w * 0.05, x + w * 0.35];
+  const bottom = [left, ...lower, right], top = [left, ...upper, right];
+  for (let i = 0; i < 3; i++) S.add(facet([bottom[i], low, z], [bottom[i + 1], low, z],
+    [top[i + 1], high, z], [top[i], high, z]), i === 1 ? light : field);
+}
+
+/** A box with only its named outward sides, in BoxGeometry's +X, -X, +Y, -Y, +Z, -Z order. */
+function boxFaces(w: number, h: number, d: number, x: number, y: number, z: number, sides: number[]) {
+  const g = boxGeo(w, h, d, x, y, z);
+  const indices = g.index!.array;
+  g.setIndex(sides.flatMap(side => Array.from(indices.slice(side * 6, side * 6 + 6))));
+  g.clearGroups();
+  return g;
+}
+
+function dinnerTabletop(c: Ctx, x: number, z: number, w: number, d: number, cloth: string) {
+  const S = msmalls(c, false), runner = 0.53, band = 0.09, weave = 0.018, selvedge = 0.026;
+  c.M.add("table-" + cloth, mat(cloth), boxFaces(w, 0.06, d, x, 0.76, z, [0, 1, 3, 4, 5]));
+  const middle = w - 2 * band;
+  S.add(horizontalFace(middle, runner - 2 * (weave + selvedge), x, 0.79, z), "#447A72");
+  for (const side of [-1, 1]) {
+    S.add(horizontalFace(w, (d - runner) / 2, x, 0.79, z + side * (d + runner) / 4), cloth);
+    S.add(horizontalFace(band, runner, x + side * (w - band) / 2, 0.79, z), "#E7CA86");
+    S.add(horizontalFace(middle, selvedge, x, 0.79, z + side * (runner - selvedge) / 2), "#447A72");
+    S.add(horizontalFace(middle, weave, x, 0.79, z + side * ((runner - weave) / 2 - selvedge)), "#699189");
+  }
+}
+
+function fittedKitchen(c: Ctx, x: number, z: number, doors: number, wood: string, toe: string) {
+  const S = msmalls(c, false), faceZ = z + 0.35, width = 4 / doors;
+  c.M.add("kitchen", mat(wood), boxFaces(4, 0.86, 0.7, x, 0.57, z, [0, 1, 2, 3, 5]));
+  S.add(boxFaces(3.96, 0.14, 0.56, x, 0.07, z - 0.055, [0, 1, 4, 5]), toe);
+  S.add(new THREE.PlaneGeometry(4, 0.86).translate(x, 0.57, faceZ - 0.018), toe);
+  for (let i = 0; i < doors; i++) {
+    const gap = i % 2 ? 0.035 : 0.045;
+    S.add(new THREE.PlaneGeometry(width - gap, 0.74).translate(x - 2 + (i + 0.5) * width, 0.532, faceZ), wood);
+  }
+  S.add(new THREE.PlaneGeometry(4, 0.073).translate(x, 0.9635, faceZ), "#F4E9D5");
+  for (const side of [-1, 1]) S.add(new THREE.PlaneGeometry(0.7, 0.073)
+    .rotateY(side * Math.PI / 2).translate(x + side * 2.001, 0.9635, z), "#F4E9D5");
+}
+
+function gymMat(c: Ctx) {
+  const { x, z, width, depth } = GYM_MAT, y = 0.022;
+  const S = msmalls(c, false);
+  rug(c, x, z, width, depth, "#244B52");
+  S.add(horizontalFace(width - 0.18, depth - 0.18, x, y + 0.0005, z), "#1f7f8c");
+  for (const center of [GYM_STAGE.player, GYM_STAGE.trainer]) {
+    for (const side of [-1, 1]) {
+      const cx = center.x + side * 0.43, cz = center.z + side * 0.62;
+      S.add(horizontalFace(0.32, 0.08, cx - side * 0.16, y + 0.001, cz - side * 0.04), "#A8D3BE");
+      S.add(horizontalFace(0.08, 0.24, cx - side * 0.04, y + 0.001, cz - side * 0.20), "#A8D3BE");
+    }
+  }
+}
+
+function postalQueue(c: Ctx) {
+  const S = roomDecoration(c), posts = roomDecoration(c, true), ledges = ledgeShapes(c);
+  const baseH = 0.055, baseR = 0.08, topR = 0.05;
+  const jointR = baseR + (topR - baseR) * baseH;
+  for (let i = -2; i <= 2; i++) {
+    const x = i * 1.2;
+    ledges.add(cylGeo(topR, baseR, 1, x, 0.5, 0.6, 8));
+    const post = new THREE.CylinderGeometry(topR, jointR, 1 - baseH, 8, 1, true);
+    const cap = new THREE.CircleGeometry(topR, 8, -Math.PI / 2);
+    cap.setIndex([1, 2, 3, 1, 3, 4, 1, 4, 5, 1, 5, 6, 1, 6, 7, 1, 7, 8]);
+    posts.add(post.translate(x, (1 + baseH) / 2, 0.6), "#9aa5ad");
+    posts.add(cap.rotateX(-Math.PI / 2).translate(x, 1, 0.6), "#9aa5ad");
+    S.add(new THREE.CylinderGeometry(jointR, baseR, baseH, 8, 1, true).translate(x, baseH / 2, 0.6), "#596F69");
+    if (i < 2) {
+      for (const side of [-1, 1]) S.add(new THREE.PlaneGeometry(1.2, 0.05)
+        .rotateY(side < 0 ? Math.PI : 0).translate(x + 0.6, 0.78, 0.6 + side * 0.004), "#814158");
+    }
+  }
+}
+
+function rentalKeys(c: Ctx) {
+  const S = msmalls(c, false), z = -c.d / 2 + 0.12;
+  S.add(boxGeo(3.7, 0.70, 0.06, 0, 2.27, z - 0.036), "#355C54");
+  for (let i = 0; i < 8; i++) {
+    const x = (i - 3.5) * 0.44;
+    S.add(boxFaces(0.072, 0.045, 0.035, x, 2.475, z + 0.009, [0, 2, 4]), "#BBC9C0");
+    if (i % 2) continue;
+    S.add(new THREE.RingGeometry(0.058, 0.103, 8).translate(x, 2.385, z + 0.027), "#D7AB48");
+    S.add(facet([x + 0.104, 2.101, z + 0.019], [x + 0.161, 2.123, z + 0.019],
+      [x + 0.093, 2.32, z + 0.019], [x + 0.032, 2.30, z + 0.019]), "#BBC9C0");
+    S.add(facet([x + 0.111, 2.115, z + 0.019], [x + 0.101, 2.145, z + 0.019],
+      [x + 0.068, 2.135, z + 0.019], [x + 0.082, 2.101, z + 0.019]), "#BBC9C0");
+    S.add(boxFaces(0.14, 0.17, 0.024, x - 0.055, 2.20, z + 0.026, [0, 1, 2, 3, 4]), i % 4 ? "#B5684F" : "#398578");
+  }
+}
+
+function policeServiceBay(c: Ctx) {
+  const S = msmalls(c, false), trim = "#70858A", z = -2.066;
+  for (const side of [-1, 1]) {
+    S.add(boxGeo(0.05, 1.09, 0.045, side * 0.72, 1.625, z), trim);
+    S.add(boxFaces(0.48, 0.055, 0.045, side * 0.455, 1.1075, z, [2, 4]), trim);
+  }
+  S.add(boxFaces(0.44, 0.024, 0.26, 0, 1.092, -2.128, [0, 1, 2, 4, 5]), "#344951");
+}
+
+function salonStation(c: Ctx, x: number) {
+  const S = roomDecoration(c), upholstery = "#36343C", metal = "#78898A";
+  c.M.add("salon-chair", mat(upholstery), boxGeo(0.7, 0.5, 0.7, x, 0.55, -2.6));
+  c.M.add("salon-base", mat(metal), cylGeo(0.3, 0.35, 0.3, x, 0.15, -2.6, 10));
+  const back = boxGeo(0.7, 0.8, 0.12, 0, 1.1, -2.2), p = back.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const taper = p.getY(i) < 1.1 ? 0.73 : 1;
+    p.setX(i, p.getX(i) * taper);
+  }
+  back.computeVertexNormals();
+  roomDecoration(c, true).add(back.translate(x, 0, 0), upholstery);
+  ledgeShapes(c).add(boxGeo(0.7, 0.8, 0.12, x, 1.1, -2.2));
+  for (const side of [-1, 1]) {
+    const armX = x + side * 0.32;
+    S.add(boxGeo(0.13, 0.075, 0.42, armX, 0.9925, -2.61), upholstery);
+    S.add(boxFaces(0.052, 0.16, 0.072, armX, 0.88, -2.57, [0, 1, 4, 5]), metal);
+  }
+  reflectedPanel(S, x, 1.9, -c.d / 2 + 0.075, 1.2, 1.6, "#B8D6D3", "#DAE8DC");
+}
+
+function interviewTableDetails(S: Smalls) {
+  const folder = (g: THREE.BufferGeometry) => g.rotateY(-0.17).translate(-6.68, 0.79, -5.56);
+  S.add(folder(boxGeo(0.33, 0.024, 0.238, 0, 0.016, 0)), "#E4D4B6");
+  for (const y of [0.004, 0.0285]) S.add(folder(horizontalFace(0.34, 0.25, 0, y, 0)), "#48695F");
+  const x = -7.8, z = -5;
+  S.add(new THREE.RingGeometry(0.059, 0.082, 8, 1, -Math.PI / 2).rotateX(-Math.PI / 2).translate(x, 1.012, z), "#B65068");
+  const inner: [number, number][] = [[-0.07, 0.972], [-0.117, 0.952], [-0.117, 0.906], [-0.077, 0.882]];
+  const outer: [number, number][] = [[-0.07, 0.995], [-0.147, 0.969], [-0.147, 0.896], [-0.077, 0.86]];
+  const point = ([dx, y]: [number, number], dz: number): Point3 => [x + dx, y, z + dz];
+  for (let i = 0; i < 3; i++) {
+    S.add(facet(point(inner[i], 0.009), point(outer[i], 0.009), point(outer[i + 1], 0.009), point(inner[i + 1], 0.009)), "#A63855");
+  }
+  S.add(facet(point(outer[0], -0.009), point(outer[1], -0.009), point(outer[1], 0.009), point(outer[0], 0.009)), "#B65068");
+}
+
+function pharmacyCarton(S: Smalls, x: number, y: number, z: number, w: number, h: number, d: number, band: string) {
+  const ivory = "#F4E9D5";
+  S.add(boxFaces(w, h, d, x, y + h / 2, z, [0, 1, 2]), ivory);
+  for (const [low, high, color] of [[0, 0.36, ivory], [0.36, 0.63, band], [0.63, 1, ivory]] as const) {
+    S.add(new THREE.PlaneGeometry(w, h * (high - low))
+      .translate(x, y + h * (low + high) / 2, z + d / 2), color);
+  }
+}
+
+/** Open backs and shelf lips on the prescription rack and the sun-care display. */
+function pharmacyDisplays(c: Ctx, rear: boolean) {
+  const S = msmalls(c, false), bands = ["#357F78", "#BA6857", "#547A9C"];
+  const rack = (x: number, z: number, w: number, d: number, h: number, color: string) => {
+    c.M.add("pharmacy-shelf", mat(color), boxFaces(w, h, d, x, h / 2, z, [0, 1, 2, 3, 5]));
+    S.add(new THREE.PlaneGeometry(w, h).translate(x, h / 2, z - d / 2 + 0.012), "#C7D8CC");
+  };
+  const row = (x: number, y: number, back: number, front: number, w: number) => {
+    S.add(horizontalFace(w, front - back, x, y, (front + back) / 2), "#DCE6D8");
+    S.add(new THREE.PlaneGeometry(w, 0.055).translate(x, y - 0.0275, front), "#66877B");
+  };
+  if (rear) {
+    rack(1, -5.7, 5, 0.4, 2.4, "#ffffff");
+    for (let i = 1; i <= 4; i++) {
+      const y = i * (2.4 / 4.3) - 0.12;
+      row(1, y, -5.90, -5.46, 5);
+      for (let k = 0; k < 15; k++) {
+        const gh = 0.2 + c.r() * 0.18, family = Math.floor(k / 3);
+        pharmacyCarton(S, -1.3 + k * 0.32, y, -5.61, [0.19, 0.235, 0.265][(family + i) % 3],
+          gh, 0.22, bands[(family + i) % 3]);
+      }
+    }
+  } else {
+    rack(-1.8, 1.2, 0.9, 0.5, 1.5, "#e3ebe6");
+    for (let i = 0; i < 3; i++) {
+      const y = 0.49 + i * 0.38;
+      row(-1.8, y, 0.95, 1.452, 0.9);
+      if (i === 2) for (const dx of [-0.20, 0.20]) {
+        S.add(cylGeo(0.061, 0.083, 0.130, -1.8 + dx, y + 0.065, 1.31, 6), "#A86333");
+        S.add(cylGeo(0.062, 0.065, 0.043, -1.8 + dx, y + 0.1515, 1.31, 6), "#F4E9D5");
+      } else for (let k = 0; k < 4; k++) {
+        pharmacyCarton(S, -2.13 + k * 0.22, y, 1.31, k < 2 ? 0.14 : 0.18,
+          k < 2 ? 0.16 : 0.19, 0.15, bands[(i + Math.floor(k / 2)) % 3]);
+      }
+    }
+  }
+}
+
+function reservationsBook(S: Smalls) {
+  const place = (g: THREE.BufferGeometry) => g.rotateY(0.32).translate(-5.5, 1.15, 4.15);
+  S.add(place(boxFaces(0.46, 0.018, 0.31, 0, 0.009, 0, [0, 1, 2, 4, 5])), "#774237");
+  const leaf = (x: number, z: number, lift = 0): Point3 => [x, 0.024 + Math.max(0, Math.abs(x) - 0.008) * 0.14 + lift, z];
+  const strip = (left: number, right: number, near: number, far: number, lift = 0) =>
+    place(facet(leaf(left, near, lift), leaf(right, near, lift), leaf(right, far, lift), leaf(left, far, lift)));
+  S.add(strip(-0.215, -0.008, 0.141, -0.141), "#F4E6CB");
+  S.add(strip(0.008, 0.215, 0.141, -0.141), "#F4E6CB");
+  S.add(strip(-0.008, 0.008, 0.141, -0.141), "#997453");
+  for (const [left, right] of [[-0.215, -0.008], [0.008, 0.215]]) {
+    S.add(place(facet([left, 0.018, 0.141], [right, 0.018, 0.141], leaf(right, 0.141), leaf(left, 0.141))), "#E5D0AE");
+    S.add(place(facet([right, 0.018, -0.141], [left, 0.018, -0.141], leaf(left, -0.141), leaf(right, -0.141))), "#E5D0AE");
+  }
+  for (const side of [-1, 1]) {
+    const x = side * 0.215, near = side * 0.141, far = -near;
+    S.add(place(facet([x, 0.018, near], [x, 0.018, far], leaf(x, far), leaf(x, near))), "#E5D0AE");
+  }
+  for (const left of [-0.192, 0.032]) for (const z of [-0.064, -0.013, 0.038]) {
+    for (const dx of [0, 0.084]) {
+      const x = left + dx;
+      S.add(place(facet(leaf(x, z + 0.003, 0.0008), leaf(x + 0.064, z, 0.0008),
+        leaf(x, z - 0.003, 0.0008))), "#C5AE8D");
+    }
+  }
+  S.add(strip(0.013, 0.031, 0.147, 0.055, 0.001), "#AD4655");
+  S.add(place(facet([0.013, 0.004, 0.170], [0.031, 0.004, 0.170], leaf(0.031, 0.147, 0.001), leaf(0.013, 0.147, 0.001))), "#AD4655");
+}
+
+function foldedRebozos(S: Smalls, railZ: number) {
+  const colors = ["#274E78", "#A63656", "#6C5482"], cotton = "#F2E6D0";
+  for (let i = 0; i < 7; i++) {
+    const x = 0.05 + i * 0.32, color = colors[i % colors.length];
+    const hem = 0.72 + (i % 4) * 0.036, w = 0.23 + (i % 3) * 0.026;
+    const sections = [
+      [w * 0.83, hem + 0.34, -0.105, 0.013], [w * 0.78, 1.41, -0.066, 0.01],
+      [w * 0.61, 1.644, -0.048, 0], [w * 0.59, 1.655, 0, 0], [w * 0.66, 1.645, 0.05, 0],
+      [w * 0.96, hem + 0.39, 0.085, -0.013], [w, hem + 0.29, 0.099, -0.014],
+      [w * 0.97, hem + 0.20, 0.112, -0.01], [w * 0.96, hem + 0.116, 0.119, 0],
+      [w * 0.95, hem + 0.043, 0.125, 0.012], [w * 0.91, hem, 0.132, 0.015],
+    ] as const;
+    const twoSided = (a: Point3, b: Point3, c: Point3, d: Point3, tint: string) => {
+      S.add(facet(a, b, c, d), tint);
+      S.add(facet(d, c, b, a), tint);
+    };
+    for (let j = 1; j < sections.length; j++) {
+      const [wa, ya, za, xa] = sections[j - 1], [wb, yb, zb, xb] = sections[j];
+      twoSided([x + xa - wa / 2, ya, railZ + za], [x + xa + wa / 2, ya, railZ + za],
+        [x + xb + wb / 2, yb, railZ + zb], [x + xb - wb / 2, yb, railZ + zb],
+        j === 1 || j === 6 || j === 8 ? color : cotton);
+    }
+    const [width, y, z, dx] = sections[sections.length - 1];
+    for (const [start, length, drop] of [[0, 0.30, 0.036], [0.64, 0.36, 0.052]]) {
+      const left = x + dx + width * (start - 0.5), right = left + width * length;
+      twoSided([left, y, railZ + z], [right, y, railZ + z],
+        [right, y - drop, railZ + z + 0.007], [left, y - drop, railZ + z + 0.007], cotton);
+    }
+  }
+}
+
 /** Theater seats on a shared beam, facing +Z before rotation. */
 function seatRowS(c: Ctx, S: Smalls, x: number, z: number, rot: number, n: number, color: string) {
   const P = (g: THREE.BufferGeometry) => g.rotateY(rot).translate(x, 0, z), len = n * 0.56;
@@ -1283,7 +1604,7 @@ const B: Record<string, () => Interior> = {
     // the plant by the west wall instead)
     if (!THEME.roomExtras.services) plant(c, -7.2, -5.2);
     plant(c, 7.2, 5, 0.8);
-    lamp(c, -3, -1.5); lamp(c, 0, -1.5); lamp(c, 3.6, 0.8);
+    lamp(c, THEME.roomExtras.cafeMx ? -2.35 : -3, -1.5); lamp(c, 0, -1.5); lamp(c, 3.6, 0.8);
     rug(c, 0, 1, 6, 3.5, "#e8c07a");
     if (THEME.roomExtras.cafeMx) cafeMx(c);
     if (THEME.roomExtras.services) { const S = msmalls(c); restroomDoor(c, S, -6.9, -c.d / 2, 0, "#6d2e46", "#f4e4cc"); clayPlant(c, S, -7.25, -0.9, 0.9); }
@@ -1362,12 +1683,14 @@ const B: Record<string, () => Interior> = {
   }, [{ npc: "chloe", x: 4.4, z: -4.6, rot: 0, ax: 4.4, az: -2.5 }], { floorKind: "wood", accent: "#6b4a8a" }),
 
   pharmacy: () => room("pharmacy", 14, 12, "#e8ecef", "#f4faf7", (c) => {
+    const displays = THEME.roomExtras.pharmacyDoctor && !STYLED;
     const goods = ["#ffffff", "#e45b4f", "#4a7bb7", "#6fbf73", "#f2c14e", "#b5838d"];
     shelf(c, -4.5, -0.5, 4, 1.9, "#f4f4f4", goods, 0, 0.6);
     shelf(c, -4.5, 2.8, 4, 1.9, "#f4f4f4", goods, 0, 0.6);
     shelf(c, 5.9, 1, 4, 2.2, "#f4f4f4", goods, Math.PI / 2, 0.5);
     counter(c, 1, -3.8, 5, 1, "#2e8b57", "#f4f4f4");
-    shelf(c, 1, -5.7, 5, 2.4, "#ffffff", goods, 0, 0.4);
+    if (displays) { pharmacyDisplays(c, true); c.col.addBox(1, -5.7, 5, 0.4); }
+    else shelf(c, 1, -5.7, 5, 2.4, "#ffffff", goods, 0, 0.4);
     sign(c, "PHARMACY · Prescriptions", 1, 3.3, -c.d / 2 + 0.2, 4.4, "#2e8b57", "#ffffff");
     c.M.add("cross", mat("#3cc46b", { emissive: "#1a6b3a" }), boxGeo(0.9, 0.3, 0.06, -5.2, 3.2, -c.d / 2 + 0.2), false);
     c.M.add("cross", mat("#3cc46b", { emissive: "#1a6b3a" }), boxGeo(0.3, 0.9, 0.06, -5.2, 3.2, -c.d / 2 + 0.2), false);
@@ -1398,8 +1721,11 @@ const B: Record<string, () => Interior> = {
     // three chairs to wait on along the east side, and a stand of sun cream and sunglasses
     for (const wz of [3.4, 4.1, 4.8]) { seat(c, 6.3, wz, -Math.PI / 2, "#2e8b57"); }
     c.col.addBox(6.3, 4.1, 0.6, 2.1);
-    S.add(boxGeo(0.9, 1.5, 0.5, -1.8, 0.75, 1.2), "#e3ebe6");
-    for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) S.add(boxGeo(0.16, 0.12, 0.06, -2.15 + k * 0.23, 0.55 + r * 0.38, 1.47), ["#f2c14e", "#f4a261", "#3a3d42", "#4a90c2"][(r + k) % 4]);
+    if (displays) pharmacyDisplays(c, false);
+    else {
+      S.add(boxGeo(0.9, 1.5, 0.5, -1.8, 0.75, 1.2), "#e3ebe6");
+      for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) S.add(boxGeo(0.16, 0.12, 0.06, -2.15 + k * 0.23, 0.55 + r * 0.38, 1.47), ["#f2c14e", "#f4a261", "#3a3d42", "#4a90c2"][(r + k) % 4]);
+    }
     c.col.addBox(-1.8, 1.2, 0.9, 0.5);
     for (let i = 0; i < 4; i++) S.add(boxGeo(0.52, 0.12, 0.36, 2.6, 0.06 + i * 0.1, 5.2), "#d62828");
     c.col.addBox(2.6, 5.2, 0.55, 0.4);
@@ -1412,10 +1738,13 @@ const B: Record<string, () => Interior> = {
 
   salon: () => room("salon", 12, 10, "#f0e6e8", "#fdf0f4", (c) => {
     for (const sx of [-3, 1]) {
-      c.M.add("salon-chair", mat("#2b2b2b"), boxGeo(0.7, 0.5, 0.7, sx, 0.55, -2.6));
-      c.M.add("salon-chair", mat("#2b2b2b"), boxGeo(0.7, 0.8, 0.12, sx, 1.1, -2.2));
-      c.M.add("salon-base", mat("#9aa5ad"), cylGeo(0.3, 0.35, 0.3, sx, 0.15, -2.6, 10));
-      c.M.add("mirror", mat("#dfeef6", { emissive: "#6f8a99" }), boxGeo(1.2, 1.6, 0.05, sx, 1.9, -c.d / 2 + 0.05), false);
+      if (THEME.roomExtras.shopsMx4 && !STYLED) salonStation(c, sx);
+      else {
+        c.M.add("salon-chair", mat("#2b2b2b"), boxGeo(0.7, 0.5, 0.7, sx, 0.55, -2.6));
+        c.M.add("salon-chair", mat("#2b2b2b"), boxGeo(0.7, 0.8, 0.12, sx, 1.1, -2.2));
+        c.M.add("salon-base", mat("#9aa5ad"), cylGeo(0.3, 0.35, 0.3, sx, 0.15, -2.6, 10));
+        c.M.add("mirror", mat("#dfeef6", { emissive: "#6f8a99" }), boxGeo(1.2, 1.6, 0.05, sx, 1.9, -c.d / 2 + 0.05), false);
+      }
       c.M.add("mirror-frame", mat("#c94f7c"), boxGeo(1.35, 1.75, 0.03, sx, 1.9, -c.d / 2 + 0.02), false);
       c.col.addBox(sx, -2.5, 0.8, 0.8);
     }
@@ -1544,7 +1873,8 @@ const B: Record<string, () => Interior> = {
     c.M.add("po-wall", mat("#8a7340"), boxGeo(0.06, 2.3, 3.6, -c.w / 2 + 0.05, 1.7, -1.63), false);
     for (let i = 0; i < 6; i++) for (let k = 0; k < 4; k++) c.M.add("po-box", mat("#c9a227"), boxGeo(0.05, 0.4, 0.45, -c.w / 2 + 0.1, 1 + k * 0.5, -3 + i * 0.55), false);
     sign(c, "UNITED STATES POSTAL SERVICE", 0, 3.3, -c.d / 2 + 0.2, 5.4, ink, "#ffffff");
-    for (let i = -2; i <= 2; i++) c.M.add("queue-post", mat("#9aa5ad"), cylGeo(0.05, 0.08, 1, i * 1.2, 0.5, 0.6, 8));
+    if (correos && !STYLED) postalQueue(c);
+    else for (let i = -2; i <= 2; i++) c.M.add("queue-post", mat("#9aa5ad"), cylGeo(0.05, 0.08, 1, i * 1.2, 0.5, 0.6, 8));
     c.col.addBox(0, 0.6, 5, 0.3);
     // a red carpet at the counter, a blue mailbox by the door, a cart of parcels, a stamp machine, the letter sorting
     // rack behind the counter, a bench, a table for writing addresses, posters, lamps; the counter's till, envelopes and
@@ -1613,9 +1943,11 @@ const B: Record<string, () => Interior> = {
   }, [{ npc: "gloria", x: 0, z: -4.4, rot: 0, ax: 0, az: -2.25 }], { floorKind: "tile", accent: "#2c4f8f" }),
 
   hotel: () => room("hotel", 22, 16, "#b89f86", "#f3e8d8", (c) => {
+    const mx = THEME.roomExtras.hotelMx;
     counter(c, 0, -4.6, 7, 1.2, "#7d5a44", "#e9d8c4");
     c.M.add("bell", mat("#c9a227"), new THREE.SphereGeometry(0.1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).translate(1.5, 1.1, -4.4));
     for (let i = 0; i < 12; i++) c.M.add("key-slot", mat("#c9a227"), boxGeo(0.25, 0.3, 0.05, -2 + (i % 6) * 0.8, 2 + Math.floor(i / 6) * 0.45, -c.d / 2 + 0.1), false);
+    if (mx && !STYLED) c.M.add("key-rack", mat("#70503B"), new THREE.PlaneGeometry(4.55, 0.93).translate(0, 2.225, -c.d / 2 + 0.071), false);
     sign(c, "Harborview Hotel · Reception", 0, 3.4, -c.d / 2 + 0.2, 5, "#8a2f3b", "#fff8e8");
     // elevators on the east wall
     for (const ez of [-3, 0]) {
@@ -1624,13 +1956,12 @@ const B: Record<string, () => Interior> = {
     }
     wallPanel(c, textTexture("Elevators", { bg: "#fff8e8", fg: "#7d5a44", w: 256, h: 64 }), c.w / 2 - 0.1, 3, -1.5, 1.6, 0.4, -Math.PI / 2);
     // (a beach hotel in this edition, theme.ts roomExtras.hotelMx: rattan, a zarape runner, palms, windows on the sea)
-    const mx = THEME.roomExtras.hotelMx;
     if (!mx) { sofa(c, -7, 2, "#2d5d5b", Math.PI / 2); sofa(c, -4, 4.8, "#2d5d5b", Math.PI); }
     table(c, -5, 2.4, { round: true, cloth: "#7d5a44", chairs: 0 });
     rug(c, -5.5, 3, 5, 4, "#8a2f3b");
     if (!mx) rug(c, 0, 1, 3, 9, "#b5452f");
     if (!mx) { plant(c, -10, -6.5, 1.2); plant(c, 10, 6.5, 1); plant(c, 3.6, -5.2, 0.8); }
-    lamp(c, 0, -2, 3.2); lamp(c, -5, 3, 3.2);
+    lamp(c, mx ? 2.75 : 0, -2, 3.2); lamp(c, -5, 3, 3.2);
     if (!mx) framedArt(c, 1, -7, 2.4, -c.d / 2 + 0.2, 2.2, 1.5);
     // the east half: a second seating corner by the elevators, a luggage cart, a tall plant
     sofa(c, 7.2, 4.6, "#8a2f3b", Math.PI); sofa(c, 9.4, 2.4, "#8a2f3b", -Math.PI / 2);
@@ -1796,6 +2127,11 @@ const B: Record<string, () => Interior> = {
     for (const [bx, bz] of [[-5, 1], [-1, 1], [3, 1], [-5, 4], [3, 4]]) {
       c.M.add("bench", mat("#9c6b43"), boxGeo(3, 0.1, 0.6, bx, 0.5, bz));
       c.M.add("bench", mat("#9c6b43"), boxGeo(3, 0.5, 0.08, bx, 0.8, bz - 0.28));
+      if (enamel && !STYLED) {
+        const S = msmalls(c, false);
+        for (const end of [-1.2, 1.2]) S.add(boxFaces(0.19, 0.49, 0.49, bx + end, 0.245, bz - 0.025, [0, 1, 4, 5]), "#4C5754");
+        S.add(new THREE.PlaneGeometry(3, 0.054).translate(bx, 0.577, bz - 0.239), "#513D31");
+      }
       c.col.addBox(bx, bz, 3.1, 0.7);
     }
     // bus bay on the east side (in this edition, theme.ts roomExtras.terminalMx, route 7's own bus: terminalMx)
@@ -1915,12 +2251,13 @@ const B: Record<string, () => Interior> = {
   ], { floorKind: "tile", accent: "#2b5d8a" }),
 
   "car-rental": () => room("car-rental", 14, 10, "#dfe7e3", "#f1f8f5", (c) => {
+    const eq5 = !!THEME.roomExtras.shopsMx5;
     counter(c, 0, -2.8, 5, 1, "#1f8a70", "#f4f4f4");
     wallPanel(c, textTexture("Harbor Car Rental · Keys", { bg: "#1f8a70", fg: "#ffffff", w: 768, h: 128 }), 0, 3.3, -c.d / 2 + 0.2, 4.4, 0.72);
-    for (let i = 0; i < 8; i++) c.M.add("key", mat("#c9a227"), boxGeo(0.1, 0.25, 0.04, -1.5 + i * 0.42, 2.3, -c.d / 2 + 0.1), false);
+    if (eq5 && !STYLED) rentalKeys(c);
+    else for (let i = 0; i < 8; i++) c.M.add("key", mat("#c9a227"), boxGeo(0.1, 0.25, 0.04, -1.5 + i * 0.42, 2.3, -c.d / 2 + 0.1), false);
     // (theme.ts roomExtras.shopsMx4: the rates and the Riviera Maya's poster instead, rental4)
     if (!THEME.roomExtras.shopsMx4) for (const [px, cc] of [[-4.5, "#e45b4f"], [4.5, "#4a7bb7"]] as [number, string][]) wallPanel(c, textTexture("🚗", { bg: cc, fg: "#fff", w: 256, h: 256 }), px, 2.4, -c.d / 2 + 0.2, 1.8, 1.8);
-    const eq5 = !!THEME.roomExtras.shopsMx5;
     if (!eq5) sofa(c, -4.5, 2.5, "#1f8a70", 0, 2);
     if (!THEME.roomExtras.shopsMx) plant(c, 5.8, 3.6, 0.9);
     // a model car on a stand, chairs at the counter, the counter's computer, a coffee table, a water cooler, the town map
@@ -2008,7 +2345,7 @@ const B: Record<string, () => Interior> = {
   }, [{ npc: "dot", x: -3, z: -3.8, rot: 0, ax: -3, az: -1.7 }], { floorKind: "tile", accent: "#d94b3d" }),
 
   police: () => room("police", 12, 10, "#c9ced6", "#eef1f5", (c) => {
-    counter(c, 0, -2.6, 5, 1.1, "#2a3f66", "#e6e9ee");
+    counter(c, 0, -2.6, 5, 1.1, "#2a3f66", "#e6e9ee", THEME.roomExtras.policeMx && !STYLED ? "#1F3545" : undefined);
     c.M.add("glass", mat("#dff3fb", { transparent: 0.3 }), boxGeo(5, 1.1, 0.05, 0, 1.65, -2.1), false);
     wallPanel(c, textTexture("Maple Harbor Police · Front Desk", { bg: "#2a3f66", fg: "#ffffff", w: 768, h: 128 }), 0, 3.3, -c.d / 2 + 0.2, 4.6, 0.77);
     wallPanel(c, textTexture("EMERGENCY? CALL 911", { bg: "#c62828", fg: "#ffffff", w: 512, h: 128 }), -4.2, 2.3, -c.d / 2 + 0.2, 2.4, 0.6);
@@ -2028,6 +2365,7 @@ const B: Record<string, () => Interior> = {
       policeShield(S, 0, 0.95, 0.74);
       wallPanel(c, plainTextTexture("Denuncias · Informes", { bg: "#2a3f66", fg: "#ffffff", border: "#c9a227", w: 512, h: 96 }), 0, 2.62, -2.0, 2.4, 0.45);
       for (const s of [-1.1, 1.1]) S.add(cylGeo(0.008, 0.008, WALL_H - 2.84, s, (WALL_H + 2.84) / 2, -2.0, 4), "#3a3d42");
+      if (!STYLED) policeServiceBay(c);
     } else {
       S.add(new THREE.TorusGeometry(0.95, 0.04, 4, 40).rotateX(Math.PI / 2).translate(0, 0.024, 0.9), "#d9dde2");
       S.add(floorStar(0.68, 0, 0.026, 0.9), "#d9dde2");
@@ -2059,6 +2397,7 @@ const B: Record<string, () => Interior> = {
   }, [{ npc: "reyes", x: 0, z: -3.6, rot: 0, ax: 0, az: -1.45 }], { floorKind: "tile", accent: "#2a3f66" }),
 
   apartments: () => room("apartments", 20, 14, "#b58b62", "#f5efe6", (c) => {
+    const fitted = THEME.roomExtras.lasPalmas && !STYLED;
     // hallway (west) with Rita's door, and the vacant apartment (east)
     c.M.add("divider", mat("#e6dccd"), boxGeo(0.25, WALL_H, 8.5, -3, WALL_H / 2, -2.75)); c.col.addBox(-3, -2.75, 0.4, 8.5);
     c.M.add("door-rita", mat("#8a5a44"), boxGeo(1.2, 2.4, 0.08, -7, 1.2, -c.d / 2 + 0.06), false);
@@ -2071,22 +2410,27 @@ const B: Record<string, () => Interior> = {
     windowBack(c, 3, 3.4); windowBack(c, 7.5, 2.2);
     sofa(c, 5, 1.8, "#9aa5ad", Math.PI);
     table(c, 5, -1.2, { cloth: "#e8e2d6", chairs: 0, w: 1.2, d: 0.7 });
-    c.M.add("kitchen", mat("#f4f4f4"), boxGeo(4, 1, 0.7, 5, 0.5, -6.6)); c.col.addBox(5, -6.6, 4, 0.7);
+    if (fitted) fittedKitchen(c, 5, -6.6, 3, "#D5B78F", "#507D72");
+    else c.M.add("kitchen", mat("#f4f4f4"), boxGeo(4, 1, 0.7, 5, 0.5, -6.6));
+    c.col.addBox(5, -6.6, 4, 0.7);
     c.M.add("fridge", mat("#e6e9ee"), boxGeo(0.9, 2, 0.8, 8.6, 1, -6.5)); c.col.addBox(8.6, -6.5, 0.9, 0.8);
     if (!THEME.roomExtras.lasPalmas) c.M.add("radiator", mat("#ffffff"), boxGeo(1.6, 0.7, 0.2, 0.5, 0.45, -6.8));
     c.M.add("boxes", mat("#c8a27a"), boxGeo(0.8, 0.6, 0.6, 1, 0.3, 4.5)); c.col.addBox(1, 4.5, 0.8, 0.6);
     rug(c, 5, 1, 4, 3, "#c9785b");
-    wallPanel(c, textTexture("FOR RENT · 2B", { bg: "#ffffff", fg: "#c9785b", w: 512, h: 128 }), 5, 3.5, -c.d / 2 + 0.2, 2.6, 0.65);
+    wallPanel(c, textTexture("FOR RENT · 2B", { bg: "#ffffff", fg: THEME.roomExtras.lasPalmas ? "#884831" : "#c9785b", w: 512, h: 128 }), 5, 3.5, -c.d / 2 + 0.2, 2.6, 0.65);
     if (THEME.roomExtras.lasPalmas) lasPalmas(c);
   }, [{ npc: "rita", x: -7, z: -5.2, rot: 0 }, { npc: "patel", x: 3, z: -2.6, rot: Math.PI / 4 }], { floorKind: "wood", accent: "#8a5a44" }),
 
   "dans-house": () => room("dans-house", 16, 12, "#a67c52", "#f7ecdc", (c) => {
-    table(c, 1.5, -1.5, { cloth: "#f2efe8", chairs: 4, w: 2.6, d: 1.2 });
+    const runner = THEME.homeMx && !STYLED;
+    table(c, 1.5, -1.5, { cloth: "#f2efe8", chairs: 4, w: 2.6, d: 1.2, runner });
     for (let i = 0; i < 4; i++) c.M.add("plate", mat("#ffffff"), cylGeo(0.2, 0.2, 0.02, 0.6 + i * 0.6, 0.8, -1.5 + (i % 2 ? 0.3 : -0.3), 12), false);
     if (!THEME.roomExtras.yucatanDinner) c.M.add("lasagna", mat("#d9763a", { flat: true }), boxGeo(0.6, 0.12, 0.4, 1.5, 0.86, -1.5), false);
     c.M.add("vase", mat("#4a7bb7"), cylGeo(0.1, 0.12, 0.3, 2.6, 0.95, -1.5, 8), false);
     for (let i = 0; i < 5; i++) c.M.add("flowers", mat(["#e84a5f", "#ffd166", "#f7a072"][i % 3], { flat: true }), new THREE.SphereGeometry(0.07, 6, 4).translate(2.52 + (i % 3) * 0.08, 1.2 + (i % 2) * 0.06, -1.55 + (i % 2) * 0.08), false);
-    c.M.add("kitchen", mat("#f4f4f4"), boxGeo(4, 1, 0.7, 5.2, 0.5, -5.3)); c.col.addBox(5.2, -5.3, 4, 0.7);
+    if (runner) fittedKitchen(c, 5.2, -5.3, 4, "#BF8962", "#76503C");
+    else c.M.add("kitchen", mat("#f4f4f4"), boxGeo(4, 1, 0.7, 5.2, 0.5, -5.3));
+    c.col.addBox(5.2, -5.3, 4, 0.7);
     c.M.add("stove", mat("#2b2b2b"), boxGeo(0.9, 0.05, 0.6, 4.2, 1.03, -5.3), false);
     sofa(c, -5, 2.5, "#b5452f", 0, 2.4);
     rug(c, -5, 1.2, 3.4, 2.4, "#e8c07a");
@@ -2120,7 +2464,9 @@ const B: Record<string, () => Interior> = {
       seat(c, -7, -6.4, 0, "#2d3a4a"); // Ms. Brooks's chair
       seat(c, -6.1, -3.95, Math.PI, "#2d3a4a"); // Greg's (advanced song P27: Vanessa presents at the table's west end)
     }
-    c.M.add("tv", mat("#1d1d1d"), boxGeo(2.4, 1.3, 0.08, -7, 2.2, -c.d / 2 + 0.1), false);
+    const screen = o7 && !STYLED, tvZ = -c.d / 2 + 0.1;
+    c.M.add("tv", mat(screen ? "#222C30" : "#1d1d1d"), boxGeo(2.4, 1.3, 0.08, -7, 2.2, tvZ), false);
+    if (screen) reflectedPanel(msmalls(c, false), -7, 2.2, tvZ + 0.0405, 2.30, 1.20, "#344348", "#405155");
     // desks (open space)
     if (!o7) for (const [dx, dz] of [[1, -4.5], [4, -4.5], [1, -1], [4, -1], [7, -1]]) desk(c, dx, dz);
     // team room with glass walls (north-east corner): Kate and Paul at the table, Sara on the screen
@@ -2237,7 +2583,7 @@ const B: Record<string, () => Interior> = {
   ], { floorKind: "carpet", accent: "#34495e" }),
 
   "the-pier": () => room("the-pier", 18, 14, "#8f6b4e", "#eaf3f7", (c) => {
-    for (const wx of [-6, 0, 6]) windowBack(c, wx, 5, 2.6, 2.1, "#8fd3f0");
+    for (const wx of [-6, 0, 6]) windowBack(c, wx, 5, 2.6, 2.1, "#8fd3f0", !!THEME.roomExtras.muelleMx && !STYLED);
     // the date (Sam or Emma) waits at the middle table, on its one chair on the far side; you stand on the near side
     // (in this edition, theme.ts roomExtras.muelleMx, each table's chairs in a bright color of their own)
     const bright = ["#e4007c", "#00a6a6", "#f6a800", "#7ac143", "#ff5a36"];
@@ -2465,7 +2811,8 @@ const B: Record<string, () => Interior> = {
     sign(c, "Water", 5.4, 1.75, -c.d / 2 + 0.2, 0.8, "#1f7f8c", "#ffffff");
     sign(c, "ONE MORE REP!", 1.3, 3.2, -c.d / 2 + 0.2, 4, "#f0883e", "#ffffff");
     // stretching mats and exercise balls (west)
-    rug(c, GYM_MAT.x, GYM_MAT.z, GYM_MAT.width, GYM_MAT.depth, "#1f7f8c");
+    if (THEME.roomExtras.rooms6 && !STYLED) gymMat(c);
+    else rug(c, GYM_MAT.x, GYM_MAT.z, GYM_MAT.width, GYM_MAT.depth, "#1f7f8c");
     for (const [ex, ez, er, ec] of [[-8.6, 0.7, 0.34, "#f0883e"], [-8.9, 1.6, 0.28, "#5fb3a3"]] as [number, number, number, string][]) {
       c.M.add("ball-" + ec, mat(ec), new THREE.SphereGeometry(er, 14, 10).translate(ex, er, ez));
       c.col.addCircle(ex, ez, er);
@@ -2843,9 +3190,20 @@ function mercado(): Interior {
     for (let i = 0; i < 5; i++) crate(-5.0 + i * 1.2, 0.5, -1.6, 1.0, 0.7, FRUIT[(i + 2) % 6], 0.12, i + 3);
     c.col.addBox(-2.6, -1.1, 6.6, 1.8);
     // pineapples and papayas at the stall's east end
+    const fruitArt = !STYLED ? roomDecoration(c) : S;
+    const fruitBodies = !STYLED ? roomDecoration(c, true) : S;
+    const fruitLedges = !STYLED ? ledgeShapes(c) : S;
+    if (!STYLED) pineappleCrate(fruitArt);
     for (let i = 0; i < 3; i++) {
-      S.add(new THREE.SphereGeometry(0.17, 8, 6).scale(1, 1.45, 1).translate(0.9 + i * 0.35, 0.25, 1.1), "#d4a017");
-      S.add(new THREE.ConeGeometry(0.14, 0.28, 6).translate(0.9 + i * 0.35, 0.62, 1.1), "#3a7d2c");
+      const x = 0.9 + i * 0.35;
+      fruitLedges.add(new THREE.SphereGeometry(0.17, 8, 6).scale(1, 1.45, 1).translate(x, 0.25, 1.1), "#d4a017");
+      fruitLedges.add(new THREE.ConeGeometry(0.14, 0.28, 6).translate(x, 0.62, 1.1), "#3a7d2c");
+      if (STYLED) continue;
+      fruitBodies.add(new THREE.SphereGeometry(0.17, 8, 6).scale(1, 1.45, 1).translate(x, 0.35, 1.1), "#d4a017");
+      for (let k = 0; k < 3; k++) {
+        foldedLeaf(fruitArt, x, 0.575, 1.1, i * 0.43 + k * Math.PI * 2 / 3,
+          k === 0 ? 0.12 : 0.16, k === 0 ? 0.22 : 0.16, 0.046, "#397345", "#60954E");
+      }
     }
     for (let i = 0; i < 3; i++) ball(0.95 + i * 0.32, 0.2, 0.55, 0.15, "#f08a24", 1.5);
     c.col.addBox(1.25, 0.85, 1.3, 0.9);
@@ -2877,12 +3235,28 @@ function mercado(): Interior {
       S.add(boxGeo(c.w - 1, 0.02, 0.02, 0, 3.75, z), "#f4f1ea");
       for (let i = 0; i < 26; i++) {
         const x = -c.w / 2 + 1 + i * ((c.w - 2) / 26);
+        if (z === 3.6 && x > -3.45 && x < -0.35) continue;
         S.add(boxGeo(0.34, 0.42, 0.01, x, 3.5 - Math.sin((i / 26) * Math.PI) * 0.25, z), PAPEL[(i + k) % PAPEL.length]);
       }
     }
     if (THEME.roomExtras.roomsMx) mercadoMx(c, S);
     S.done();
   }, [{ npc: "marcus", x: -2.6, z: 0.85, rot: 0, ax: -2.6, az: 2.85 }], { floorKind: "tile", accent: "#e76f51", warm: true });
+}
+
+function pineappleCrate(S: Smalls) {
+  const x = 1.25, z = 1.055, w = 1.28, d = 0.48, wood = "#A87548", inside = "#65452F";
+  S.add(horizontalFace(w - 0.05, d - 0.05, x, 0.105, z), inside);
+  for (const side of [-1, 1]) {
+    for (const y of [0.055, 0.165]) {
+      S.add(boxGeo(w, 0.085, 0.025, x, y, z + side * (d - 0.025) / 2), wood);
+      S.add(boxGeo(0.025, 0.085, d - 0.05, x + side * (w - 0.025) / 2, y, z), wood);
+    }
+    S.add(new THREE.PlaneGeometry(w - 0.05, 0.085).rotateY(side > 0 ? Math.PI : 0)
+      .translate(x, 0.165, z + side * (d / 2 - 0.0251)), inside);
+    S.add(new THREE.PlaneGeometry(d - 0.05, 0.085).rotateY(side * -Math.PI / 2)
+      .translate(x + side * (w / 2 - 0.0251), 0.165, z), inside);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -2912,7 +3286,8 @@ function cocina(): Interior {
     // Lucía's stand by the door, with the reservations book
     S.add(boxGeo(0.9, 1.1, 0.6, -5.5, 0.55, 4.2), "#7a3b1d");
     S.add(boxGeo(0.98, 0.05, 0.68, -5.5, 1.125, 4.2), "#c79a6b");
-    S.add(boxGeo(0.3, 0.02, 0.22, -5.5, 1.16, 4.15, 0.2), "#f4ecd8");
+    if (STYLED) S.add(boxGeo(0.3, 0.02, 0.22, -5.5, 1.16, 4.15, 0.2), "#f4ecd8");
+    else reservationsBook(msmalls(c, false));
     c.col.addBox(-5.5, 4.2, 0.9, 0.6);
     // the tables, each with its cloth, two wooden chairs, two salsas and a basket of tortillas under a cloth
     const CLOTHS = ["#e4007c", "#00a6a6", "#f6a800", "#7ac143", "#ff5a36", "#1f6fd1", "#6d2e9e"];
@@ -3367,12 +3742,12 @@ function rattan(c: Ctx, S: Smalls, x: number, z: number, rot: number, len = 0.85
 
 /** A runner woven like a zarape (`w` across, `d` long, along z): bands of strong colors across it with thin black and
  *  white lines between them, a fringe at each end. In the smalls. */
-function zarapeRunner(S: Smalls, x: number, z: number, w: number, d: number) {
+function zarapeRunner(S: Smalls, x: number, z: number, w: number, d: number, palette?: readonly string[]) {
   const bands: [string, number][] = [["#e4007c", 0.42], ["#2b2b2e", 0.05], ["#f6a800", 0.22], ["#f4f1ea", 0.05], ["#00a6a6", 0.3], ["#2b2b2e", 0.05], ["#ff5a36", 0.36], ["#f4f1ea", 0.05], ["#7ac143", 0.2], ["#2b2b2e", 0.05], ["#6d2e9e", 0.16], ["#f4f1ea", 0.05]];
   let zz = z - d / 2, i = 0;
   while (zz < z + d / 2 - 1e-3) {
-    const [col, k] = bands[i++ % bands.length], t = Math.min(k, z + d / 2 - zz);
-    S.add(boxGeo(w, 0.022, t, x, 0.012, zz + t / 2), col);
+    const band = i++ % bands.length, [col, k] = bands[band], t = Math.min(k, z + d / 2 - zz);
+    S.add(boxGeo(w, 0.022, t, x, 0.012, zz + t / 2), palette?.[band] ?? col);
     zz += t;
   }
   for (const e of [-1, 1]) for (let f = -w / 2 + 0.06; f < w / 2; f += 0.12) S.add(boxGeo(0.03, 0.01, 0.16, x + f, 0.006, z + e * (d / 2 + 0.08)), "#f4ecd8");
@@ -3625,6 +4000,17 @@ function seaWindow(c: Ctx, x: number, w: number, h: number, y = 2.3) {
  *  by the kitchen, a two-burner stove on the counter and plants by the door. */
 function lasPalmas(c: Ctx) {
   const S = smalls(c), back = -c.d / 2;
+  if (!STYLED) {
+    const wall = msmalls(c, false);
+    const { dado = "#8FC9BD", accent = "#2F7F78", dadoH = 1.05 } = THEME.roomLooks.apartments;
+    for (const [width, x, z, rot] of [[0.252, -3, 1.501, 0], [8.5, -3.126, -2.75, -Math.PI / 2], [8.5, -2.874, -2.75, Math.PI / 2]]) {
+      const band = (low: number, high: number, color: string) => wall.add(new THREE.PlaneGeometry(width, high - low)
+        .rotateY(rot).translate(x, (low + high) / 2, z), color);
+      band(0, 0.30, accent);
+      band(0.30, dadoH, dado);
+      band(dadoH, dadoH + 0.06, accent);
+    }
+  }
   clayPlant(c, S, -8.6, -6.25, 0.95);
   potPalm(c, S, -9.0, -1.8, 0.9);
   minisplit(S, 0.2, 3.3, back);
@@ -3646,7 +4032,10 @@ function hotelMx(c: Ctx) {
   talavera(S, 6.9, 0.92, (g) => g.translate(0, 0.5, -4.0 + 0.012), 0.23); // the desk (0, -4.6; its front at z -4.0)
   rattan(c, S, -7, 2, Math.PI / 2, 2.0);
   rattan(c, S, -4.6, 4.75, Math.PI); rattan(c, S, -3.4, 4.75, Math.PI);
-  zarapeRunner(S, 0, 1, 3, 9);
+  zarapeRunner(S, 0, 1, 3, 9, [
+    "#257B78", "#F5EAD2", "#A83F60", "#F5EAD2", "#E6C785", "#F5EAD2",
+    "#257B78", "#E6C785", "#A83F60", "#F5EAD2", "#E6C785", "#F5EAD2",
+  ]);
   for (const [px, pz, s] of [[-10, -6.5, 1.25], [10, 6.5, 1.05], [3.6, -5.25, 0.85], [10, -6.5, 1.3]] as [number, number, number][]) potPalm(c, S, px, pz, s);
   ceilingFan(S, -5.2, 2.6); ceilingFan(S, 7.6, 3.0);
   // (theme.ts roomExtras.hallsMx: across the corner, out in the room, instead of flat along the wall)
@@ -3898,11 +4287,21 @@ function pastaTiles(x: CanvasRenderingContext2D, pal?: [string, string, string])
 
 /** The round's own shapes in a room through the room's merger (theme.ts roomMerge: into the room's two vertex-coloured
  *  meshes), a Smalls for the helpers: no mesh, and no draw call, of their own. */
-function msmalls(c: Ctx): Smalls {
+function msmalls(c: Ctx, cast = true): Smalls {
   return {
-    add: (g, color) => { const col = typeof color === "string" ? color : "#" + new THREE.Color(color).getHexString(); c.M.add("mx3-" + col, mat(col), g); },
+    add: (g, color) => { const col = typeof color === "string" ? color : "#" + new THREE.Color(color).getHexString(); c.M.add("mx3-" + col, mat(col), g, cast); },
     done: () => {},
   };
+}
+
+function roomDecoration(c: Ctx, cast = false): Smalls {
+  const merger = c.M as RoomMerger;
+  return { add: (g, color) => merger.addDecoration(g, color, cast), done() {} };
+}
+
+function ledgeShapes(c: Ctx): Smalls & { add(g: THREE.BufferGeometry): void } {
+  const merger = c.M as RoomMerger;
+  return { add: (g) => merger.addLedgeShape(g), done() {} };
 }
 
 /** A restroom's pictogram (a woman in a dress, or a man) in white on the sign, its middle at (x, y), `h` tall. */
@@ -4094,6 +4493,16 @@ function terminalMx(c: Ctx, S: Smalls) {
     S.add(new THREE.PlaneGeometry(0.022, 1).translate(-6 + side, 0.5, -5.448), "#ede2ca");
   }
   for (const [g, col] of busParts("#f4f6f8", "#1f8fa3", 7)) S.add(g.translate(11.45, 0, -3.5), col);
+  if (!STYLED) {
+    const door = msmalls(c, false), doorX = 11.45 - 1.2405, doorZ = -3.5 + 3.8;
+    for (const [width, height, y, dz, color] of [
+      [0.41, 0.90, 1.79, -0.226, "#769BA7"],
+      [0.41, 0.90, 1.79, 0.226, "#769BA7"],
+      [0.04, 1.68, 1.443, 0, "#253D43"],
+      [0.90, 0.06, 0.36, 0, "#E8B957"],
+      [0.90, 0.21, 0.50, 0, "#2D3E46"],
+    ] as const) door.add(new THREE.PlaneGeometry(width, height).rotateY(-Math.PI / 2).translate(doorX, y, doorZ + dz), color);
+  }
   c.col.addBox(11.45, -3.5, 2.6, 10.0);
   sign(c, "BUS 12 · DOWNTOWN", 11.45, 3.5, 1.95, 3, "#1f8fa3", "#ffffff");
   for (const s of [-1.3, 1.3]) S.add(cylGeo(0.008, 0.008, WALL_H - 3.875, 11.45 + s, (WALL_H + 3.875) / 2, 1.95, 4), "#3a3d42");
@@ -4614,7 +5023,8 @@ function hilos5(c: Ctx, S: Smalls) {
     S.add(boxGeo(0.085, 0.05, 0.52, x, 0.85, 2.5), e[1]);
   }
   const REBOZO = ["#2f5f9a", "#c8102e", "#6d2e9e", "#2a9d5c", "#e4007c", "#3a2f2a", "#00a6a6"];
-  for (let i = 0; i < 7; i++) {
+  if (!STYLED) foldedRebozos(msmalls(c, false), 3.4);
+  else for (let i = 0; i < 7; i++) {
     const x = 0.05 + i * 0.32, col = REBOZO[i];
     for (const s of [-1, 1]) S.add(boxGeo(0.09, 0.72, 0.05, x, 1.25, 3.4 + s * 0.05), col);
     for (let f = 0; f < 3; f++) S.add(boxGeo(0.095, 0.06, 0.12, x, 0.86 - f * 0.05, 3.4), f % 2 ? "#f4f1ea" : col); // the fringe
@@ -4671,13 +5081,14 @@ function rooms6(c: Ctx, id: string) {
     ceilingFan(S, -1.6, 2.6, "#f1ece2"); ceilingFan(S, 3.4, -1.0, "#f1ece2", 0.9);
   } else if (id === "sproutly") {
     futbolito(c, S, -2.1, 0.7);
-    pinata(S, 0.8, 2.75, 1.8, 2);
+    if (STYLED) pinata(S, 0.8, 2.75, 1.8, 2);
+    else pinata(roomDecoration(c, true), -3, 3.25, 0, 2);
     // (offices7, graphics round 7: along the back, behind Toño, instead of across the room in front of him in p18's
     // picture; short of the mezzanine)
     if (THEME.roomExtras.offices7) papelPicadoWall(S, 14, 3.5, -6.9, 3);
     else papelPicadoWall(S, c.w, 3.35, 0.6, 3);
   } else if (id === "airport") {
-    // a round planter with a palm before the arrivals' and departures' partition, where the ways from the door part;
+    // a low round planter before the arrivals' and departures' partition, where the ways from the door part;
     // further out either side a long planter faced with talavera, palms and agaves in it, a banca along each side
     roundPlanter(c, S, 0.6, 7.4, 1.05);
     for (const [x, z] of [[-12.6, 6.6], [14.6, 7.6]] as [number, number][]) {
@@ -4749,8 +5160,7 @@ function talaveraPlanter(c: Ctx, S: Smalls, x: number, z: number, w: number, d: 
   c.col.addBox(x, z, w + 0.1, d + 0.1);
 }
 
-/** A round planter `r` m across its middle at (x, z): a low drum faced with talavera, a coconut palm in it and agaves
- *  round its foot. */
+/** A low drum of talavera at the airport fork, with agaves below the wayfinding sign. */
 function roundPlanter(c: Ctx, S: Smalls, x: number, z: number, r: number) {
   const h = 0.5;
   S.add(cylGeo(r, r + 0.05, h, x, h / 2, z, 20), "#1f4e9c");
@@ -4760,7 +5170,26 @@ function roundPlanter(c: Ctx, S: Smalls, x: number, z: number, r: number) {
   }
   S.add(cylGeo(r + 0.08, r + 0.08, 0.06, x, h + 0.03, z, 20), "#b5562f");
   S.add(cylGeo(r - 0.05, r - 0.05, 0.02, x, h + 0.05, z, 20), "#5a3f2a");
-  // the palm: a slim trunk, its crown of fronds high up
+  if (STYLED) airportPalm(S, x, h, z, r);
+  else {
+    airportPalm(ledgeShapes(c), x, h, z, r);
+    const leaves = roomDecoration(c);
+    for (let i = 0; i < 3; i++) {
+      const outward = i * Math.PI * 2 / 3 + 0.25;
+      const px = x + Math.sin(outward) * 0.44, pz = z + Math.cos(outward) * 0.44;
+      for (let k = -3; k <= 3; k++) {
+        const inner = Math.abs(k) > 1;
+        foldedLeaf(leaves, px, h + 0.061, pz, outward + k * 0.83,
+          inner ? 0.30 : 0.51 - Math.abs(k) * 0.04, inner ? 0.44 : 0.22 + Math.abs(k) * 0.06,
+          inner ? 0.065 : 0.084, "#397568", "#719A79");
+      }
+    }
+  }
+  c.col.addCircle(x, z, r + 0.1);
+}
+
+/** The original foliage supplies the planter's ledge sampling and its look in the trial styles. */
+function airportPalm(S: Smalls, x: number, h: number, z: number, r: number) {
   for (let i = 0; i < 4; i++) S.add(cylGeo(0.1 - i * 0.012, 0.12 - i * 0.012, 0.75, x + i * 0.04, h + 0.37 + i * 0.75, z, 6), i % 2 ? "#8b6a4f" : "#9a7a5c");
   const top = h + 3.1, r2 = rand(Math.round(Math.abs(x * 11 + z * 5)) + 9);
   for (let k = 0; k < 10; k++) {
@@ -4771,7 +5200,6 @@ function roundPlanter(c: Ctx, S: Smalls, x: number, z: number, r: number) {
     const a = (i / 4) * Math.PI * 2 + 0.4, px = x + Math.cos(a) * r * 0.6, pz = z + Math.sin(a) * r * 0.6;
     for (let k = 0; k < 7; k++) S.add(new THREE.ConeGeometry(0.06, 0.55, 4).translate(0, 0.27, 0).rotateZ(-0.3 - (k % 3) * 0.25).rotateY((k / 7) * Math.PI * 2).translate(px, h + 0.04, pz), "#6f9a7a");
   }
-  c.col.addCircle(x, z, r + 0.1);
 }
 
 /** A wooden banca (slats on two iron sides) `len` long at (x, z), its seat's front facing `rot` (0: +z). */
@@ -5369,6 +5797,7 @@ function office7(c: Ctx) {
   caneChair(S, -7, -6.4, 0); c.col.addCircle(-7, -6.4, 0.28);
   caneChair(S, -6.1, -3.95, Math.PI); c.col.addCircle(-6.1, -3.95, 0.28);
   S.add(cylGeo(0.07, 0.08, 0.22, -7.8, 0.9, -5.0, 8), "#8e1b3a");
+  if (!STYLED) interviewTableDetails(msmalls(c, false));
   for (const gx of [-7.55, -7.4]) S.add(cylGeo(0.035, 0.03, 0.1, gx, 0.84, -4.85, 8), "#c2405e");
   // the open plan: five cedar desks
   for (const [dx, dz] of [[1, -4.5], [4, -4.5], [1, -1], [4, -1], [7, -1]]) deskMx(c, S, dx, dz);

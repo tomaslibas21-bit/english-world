@@ -22,7 +22,7 @@ it("keeps Café La Ceiba daylight and the counter within the blocks render budge
   class Canvas {
     width = 0;
     height = 0;
-    text: { value: string; left: number; right: number; y: number; color: string }[] = [];
+    text: { value: string; left: number; right: number; y: number; color: string; size: number }[] = [];
     context = new Proxy({
       font: "", fillStyle: "", textAlign: "",
       measureText(s: string) {
@@ -33,7 +33,8 @@ it("keeps Café La Ceiba daylight and the counter within the blocks render budge
         const width = Math.min(maxWidth, this.context.measureText(value).width);
         const align = this.context.textAlign;
         const left = align === "right" ? x - width : align === "center" ? x - width / 2 : x;
-        this.text.push({ value, left, right: left + width, y, color: this.context.fillStyle });
+        this.text.push({ value, left, right: left + width, y, color: this.context.fillStyle,
+          size: Number(/([\d.]+)px/.exec(this.context.font)?.[1] ?? 12) });
       },
       createLinearGradient: () => ({ addColorStop: noop }),
       createRadialGradient: () => ({ addColorStop: noop }),
@@ -59,26 +60,34 @@ it("keeps Café La Ceiba daylight and the counter within the blocks render budge
       const [title, ...rows] = THEME.boards[key];
       const map = canvases.find((canvas) => canvas.text[0]?.value === title)!;
       expect([map.width, map.height]).toEqual([1024, height]);
-      expect(map.text[0].color).toBe("#edc66f");
+      expect(map.text[0].color).toBe("#F2CA78");
       expect(map.text.slice(1).map((run) => run.value)).toEqual(rows.flatMap((row) => row.split("|").filter(Boolean)));
+      expect(map.text.at(-1)!.y).toBeCloseTo(height * 0.90);
       for (const [item, price] of rows.map((row) => row.split("|"))) {
         const name = map.text.find((run) => run.value === item);
         const cost = map.text.find((run) => run.value === price && (!name || run.y === name.y))!;
-        expect(cost.color).toBe("#e7dfc9");
-        expect(cost.right).toBeLessThanOrEqual(map.width - 90);
-        expect(cost.y + 8).toBeLessThan(height * 0.80);
+        expect(cost.color).toBe("#FFF3D7");
+        expect(cost.size).toBeGreaterThan(38);
+        expect(cost.right).toBeLessThanOrEqual(map.width - 52);
+        expect(cost.y + 8).toBeLessThan(height * 0.92);
         if (item) {
           expect(name!.color).toBe(cost.color);
-          expect(name!.left).toBeGreaterThanOrEqual(90);
+          expect(name!.left).toBeGreaterThanOrEqual(52);
           expect(name!.right + 30).toBeLessThanOrEqual(cost.left);
         }
       }
     }
+    const shades = group.getObjectByName("lamp-shade") as THREE.Mesh;
+    const shade = shades.geometry.attributes.position;
+    const hasTip = (x: number) => Array.from({ length: shade.count }, (_, i) => i).some(i =>
+      Math.abs(shade.getX(i) - x) < 0.001 && Math.abs(shade.getY(i) - 3.75) < 0.001 && Math.abs(shade.getZ(i) + 1.5) < 0.001);
+    expect(hasTip(-2.35)).toBe(true);
+    expect(hasTip(-3)).toBe(false);
     expect(cafe.background).toBe("#bad4d2");
     expect(group.getObjectByName("room-panels")).toBeInstanceOf(THREE.Mesh);
     const room = renderSize(group);
     expect(room.meshes).toBeLessThanOrEqual(16);
-    expect(room.triangles).toBeLessThanOrEqual(10786);
+    expect(room.triangles).toBeLessThanOrEqual(10430);
 
     const outside = group.getObjectByName("outside") as THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>;
     expect(outside).toBeInstanceOf(THREE.Mesh);
