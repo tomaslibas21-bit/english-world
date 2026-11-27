@@ -103,6 +103,7 @@ export interface RadioDeps {
   random?: () => number;
   /** a soft tuning sweep, when the learner changes station (never needed for the music itself) */
   tune?: () => void;
+  extraSpots?(): readonly RadioSpot[];
   spotRecording?(spot: RadioSpot): ReadySpot | null;
 }
 
@@ -786,7 +787,9 @@ export class Radio {
   private ended() {
     if (this.onTalk || !this.sounding()) return;
     const s = this.state;
-    const spot = s.on && !s.spot && this.deps.spotRecording && this.spots.songEnded(RADIO_SPOTS, this.deps.spotRecording);
+    const extra = this.deps.extraSpots?.();
+    const spots = extra?.length ? [...RADIO_SPOTS, ...extra] : RADIO_SPOTS;
+    const spot = s.on && !s.spot && this.deps.spotRecording && this.spots.songEnded(spots, this.deps.spotRecording);
     if (!spot) { this.go(1, true); return; }
     this.silence();
     // The buffer output rewinds itself when a recording ends.

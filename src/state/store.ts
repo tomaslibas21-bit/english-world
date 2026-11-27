@@ -190,7 +190,10 @@ export interface HudState {
   textThread?: string | null;
   phoneMissedFocus?: string;
   reaction?: import("../game/life/reacts").ReactionLine | null;
-  panel: null | "noticeboard" | "map" | "journal" | "phone" | "settings" | "phrasebook" | "help" | "scenarios" | "phonebooth" | "passport";
+  ad?: import("../content/ads/types").Ad;
+  mapPlace?: string;
+  truckAd?: { ad: import("../content/ads/types").Ad; line: number; open: () => void };
+  panel: null | "ad" | "noticeboard" | "map" | "journal" | "phone" | "settings" | "phrasebook" | "help" | "scenarios" | "phonebooth" | "passport";
   showTouch: boolean;
   input?: "touch" | "keyboard" | "gamepad";
   /** Puerto Colibrí's chamber and quest card, and the card of the glyph stone the learner is at. */
@@ -283,6 +286,8 @@ export const useStore = create<Store>((set, get) => ({
   setConv: (p) => set((st) => ({ conv: { ...st.conv, ...(typeof p === "function" ? p(st.conv) : p) } })),
   setHud: (p) => set((st) => {
     const hud = { ...st.hud, ...p };
+    if (hud.panel !== "ad") hud.ad = undefined;
+    if (hud.panel !== "map") hud.mapPlace = undefined;
     if (hud.panel !== "phone") { hud.textThread = null; hud.phoneMissedFocus = undefined; }
     if (p.fade !== undefined) hud.fadeOnFrames = p.fadeOnFrames ?? false;
     const ride = townRide(hud.ride);

@@ -523,6 +523,12 @@ export class AudioSystem {
     return work;
   }
 
+  /** A manifest clip for a world effect that supplies its own Web Audio output. */
+  effectRecording(voice: string, text: string, signal: AbortSignal): Promise<AudioBuffer> | undefined {
+    const key = audioKey(voice, 1, text);
+    if (this.manifest[key]) return this.recordingBuffer(key, false, signal);
+  }
+
   private async recordingBuffer(key: string, slow: boolean, owner?: AbortSignal): Promise<AudioBuffer> {
     const id = `${this.cacheKey(key)}${slow ? "#slow" : ""}`;
     const cached = this.buffers.get(id);

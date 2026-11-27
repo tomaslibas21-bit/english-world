@@ -3,13 +3,16 @@
 // played, so until the recordings arrive the radio is exactly as before). The lyric strip shows a spot's lines, with
 // their meaning when the sentence translation is on. Scripts, voices and music: RADIO-SCRIPTS.md in the batch's notes.
 // The practised language and the learner's: each edition has its own file of this name.
-export interface SpotLine { en: string; lt: string; neutral?: string }
+import type { Sentence } from "../convo/compose";
+
+export interface SpotLine { en: string; lt: string; neutral?: string; sentence?: Sentence }
 export interface RadioSpot {
   /** Also the recording's text in the voice manifest: audioKey(RADIO_SPOT_VOICE, 1, id). */
   id: string;
   kind: "jingle" | "ad";
   /** The business an ad is for (content/locations.ts id). */
   place?: string;
+  recording?: { voice: string; text: string };
   lines: SpotLine[];
 }
 

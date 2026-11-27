@@ -417,3 +417,6 @@
   }
   .hud.has-touch .scene-walking[data-compact].book-walking { bottom: calc(180px + env(safe-area-inset-bottom)); }
 }
+.radio-strip[data-spot] .il .u .en { color: #fff6e3; }
+.radio-strip[data-spot] .il .u > :is(.lt, .ipa), .radio-strip[data-spot] .nat { color: #eee0cb; }
+.radio-strip[data-spot] .il { justify-content: center; text-wrap: balance; }

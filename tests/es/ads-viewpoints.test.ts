@@ -1,0 +1,111 @@
+import { expect, it, vi } from "vitest";
+import * as THREE from "three";
+import { AD_SPOTS, adView } from "../../src/game/ads/spots";
+import { AdBoard, BoardAtlas } from "../../src/game/ads/board";
+import { PerifoneoTruck, perifoneoRoute } from "../../src/game/ads/truck";
+import { buildTown } from "../../src/game/world/town";
+import { getInterior } from "../../src/game/world/interiors";
+import { TOWN_WEST } from "../../src/game/townCollision";
+import { NavGrid } from "../../src/game/nav";
+import { AIRPORT_EXIT, OUTDOOR_NPCS, ROADS, WORLD } from "../../src/game/world/layout";
+import { townCanvasDocument } from "../../tools/town-canvas-stub";
+import { opaqueAdScenery } from "../../src/game/ads/audit";
+import { CAVE_ZONE, preferredCaveEntry } from "../../src/game/cave/groundsPlan";
+import { LOCATIONS } from "../../src/content/locations";
+import { CENOTE_TOUR, ROUTE } from "../../src/content/route";
+import { SITUATIONS } from "../../src/content/situations/catalog";
+import { isTownQuest } from "../../src/content/townQuests";
+import { loadAds } from "../../src/content/ads";
+import { resolveMapPlaces } from "../../src/ui/MapPlaces";
+import { isPhone } from "../../src/ui/objective";
+import { townBounds, mapPoint } from "../../src/ui/worldMap";
+
+it("keeps the board approaches clear and the advertised places on the map", async () => {
+  vi.stubGlobal("document", townCanvasDocument());
+  vi.stubGlobal("HTMLCanvasElement", class {});
+  try {
+    const town = buildTown();
+    const walk = new NavGrid(WORLD.minX - TOWN_WEST, WORLD.minZ, WORLD.maxX, WORLD.maxZ, 1, town.colliders);
+    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
+    const ray = new THREE.Raycaster();
+    const problems = [];
+    for (const spot of AD_SPOTS) {
+      if (!spot.approach) continue;
+      const room = spot.zone ? getInterior(spot.zone) : undefined;
+      const nav = room ? new NavGrid(-room.w / 2 - 1, -room.d / 2 - 1, room.w / 2 + 1, room.d / 2 + 3, 0.5, room.colliders, 0.35) : walk;
+      const [from, to] = spot.approach;
+      if (!nav.free(nav.idx(...from))) problems.push(spot.id + " walk start");
+      if (!nav.free(nav.idx(...to))) problems.push(spot.id + " walk destination");
+      const end = nav.path(...from, ...to, true)?.at(-1);
+      if (!end || Math.hypot(end[0] - to[0], end[1] - to[1]) > 0.01) problems.push(spot.id + " walk path");
+
+      scene.clear();
+      scene.add(room?.group ?? town.group);
+      const meshes = opaqueAdScenery(scene, camera);
+      const view = adView(spot), eye = new THREE.Vector3(view.x, view.y, view.z);
+      const center = new THREE.Vector3(...spot.position);
+      const normal = new THREE.Vector3(Math.sin(spot.facing), 0, Math.cos(spot.facing));
+      const right = new THREE.Vector3(normal.z, 0, -normal.x);
+      const blockers = new Set<string>();
+      for (const x of [-0.39, 0, 0.39]) for (const y of [0.075, 0.25, 0.43]) {
+        const point = center.clone().addScaledVector(normal, 0.04).addScaledVector(right, x * spot.size[0]);
+        point.y += y * spot.size[1];
+        const direction = point.sub(eye);
+        ray.far = direction.length() - 0.025;
+        ray.set(eye, direction.normalize());
+        const obstruction = ray.intersectObjects(meshes, false)[0]?.object;
+        if (obstruction) blockers.add(obstruction.name || obstruction.parent?.name || obstruction.type);
+      }
+      if (blockers.size) problems.push(spot.id + " sightline: " + [...blockers].join(", "));
+    }
+    expect(problems).toEqual([]);
+
+    const map = {
+      locations: LOCATIONS, route: CENOTE_TOUR ? [...ROUTE, CENOTE_TOUR] : ROUTE, catalog: SITUATIONS,
+      outdoor: OUTDOOR_NPCS, airport: AIRPORT_EXIT, cenoteTour: CENOTE_TOUR, caveZone: CAVE_ZONE,
+      caveEntry: preferredCaveEntry, isTownQuest, isPhone, townBounds, mapPoint,
+    };
+    const destinations = [...new Set((await loadAds()).flatMap(({ find }) => find ? [find] : []))];
+    expect(destinations.filter((id) => !resolveMapPlaces(town.doors, false, map, id).some((place) => place.id === id)))
+      .toEqual([]);
+  } finally { vi.unstubAllGlobals(); }
+}, 20000);
+
+it("keeps each board and the complete pickup to one material and one mesh", () => {
+  vi.stubGlobal("document", townCanvasDocument());
+  try {
+    const atlas = new BoardAtlas(512, 512, 1);
+    for (const spot of AD_SPOTS.filter((spot) => !!spot.approach)) {
+      const board = new AdBoard(spot, atlas, 0);
+      expect(board.mesh.material).toBe(atlas.material);
+      expect(board.mesh.geometry.groups).toHaveLength(0);
+      expect(board.mesh.castShadow).toBe(false);
+      board.dispose();
+    }
+    atlas.dispose();
+    const truck = new PerifoneoTruck(() => 0.5);
+    expect(Array.isArray(truck.mesh.material)).toBe(false);
+    expect(truck.mesh.geometry.groups).toHaveLength(0);
+    expect(truck.mesh.castShadow).toBe(false);
+    truck.dispose();
+  } finally { vi.unstubAllGlobals(); }
+});
+
+it("runs the truck on the existing streets, with a delayed first pass and a guarded repeat", () => {
+  const route = perifoneoRoute();
+  const truck = new PerifoneoTruck(() => 0.5);
+  try {
+    const onStreet = ({ x1, x2, z1, z2, w }: typeof ROADS[number], { x, z }: THREE.Vector3) =>
+      x1 === x2 ? Math.abs(x - x1) <= w / 2 && z >= z1 && z <= z2
+        : Math.abs(z - z1) <= w / 2 && x >= x1 && x <= x2;
+    expect(route.getPoints(180).every((point) => ROADS.some((road) => onStreet(road, point)))).toBe(true);
+    expect(truck.due(209)).toBe(false);
+    expect(truck.due(210)).toBe(true);
+    truck.start(210);
+    expect(truck.update(211, true)).toBe(true);
+    expect(truck.update(212, false)).toBe(false);
+    expect(truck.mesh.visible).toBe(false);
+    expect(truck.due(809)).toBe(false);
+    expect(truck.due(810)).toBe(true);
+  } finally { truck.dispose(); }
+});

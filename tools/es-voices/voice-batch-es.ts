@@ -48,6 +48,7 @@ import { NPCS } from "../../src/content/npcs";
 import { SITUATION_BY_ID } from "../../src/content/situations";
 import { placeholders } from "../../src/convo/compose";
 import { reachReport } from "../enumerate";
+import { adUtterances } from "../ad-utterances";
 import { enumerateEs, mergeUtts, type EsUtt, type LinesResult } from "./lines-es";
 import { accentOf, castingProblems, roleOf, styleFor, voiceFor, whoOf, type Accent, type StyleOpts } from "./casting-es";
 import { decodeAudio, trimAndNormalize } from "../audio-util";
@@ -180,7 +181,7 @@ const SAY_AS: Record<string, string> = {};
 
 function newestSource(): number {
   let t = 0;
-  const walk = (p: string) => { if (!fs.existsSync(p)) return; const s = fs.statSync(p); if (s.isDirectory()) for (const f of fs.readdirSync(p)) walk(path.join(p, f)); else t = Math.max(t, s.mtimeMs); };
+  const walk = (p: string) => { if (p.endsWith("/content/ads") || !fs.existsSync(p)) return; const s = fs.statSync(p); if (s.isDirectory()) for (const f of fs.readdirSync(p)) walk(path.join(p, f)); else t = Math.max(t, s.mtimeMs); };
   for (const p of ["src/content", "src/convo", "src/editions/es/content", "src/editions/es/convo", "src/game/street/lines.ts", "src/audio-key.ts", "tools/enumerate.ts", "tools/sim-play.ts", "tools/es-voices/lines-es.ts", "tools/es-voices/runs-es.ts", "tools/es-voices/reach-es.ts"]) walk(path.join(ROOT, p));
   return t;
 }
@@ -191,10 +192,12 @@ function newestSource(): number {
  *  for trying a change quickly. `--only=street` lists street clips alone. The clips in <work>/lines-extra.json
  *  (check-list-es.ts --extras) are added to the whole list. */
 async function utterances(): Promise<EsUtt[]> {
+  const only = flag("only");
+  if (has("ads") || only === "ads") return adUtterances();
   const list = await listed();
-  // the clips check-list-es.ts --extras heard in its own runs and found missing from the list
-  const extra = path.join(WORK, "lines-extra.json");
-  return !flag("only") && fs.existsSync(extra) ? mergeUtts([list, readJson<EsUtt[]>(extra, [])]) : list;
+  if (only) return list;
+  // Append the ad scripts directly so a new ad batch never invalidates the dialogue simulation cache.
+  return mergeUtts([list, readJson<EsUtt[]>(path.join(WORK, "lines-extra.json"), []), adUtterances()]);
 }
 async function listed(): Promise<EsUtt[]> {
   const only = flag("only");
@@ -499,7 +502,9 @@ async function prepare() {
   if (problems.length) { console.log("casting problems:\n  " + problems.join("\n  ")); process.exit(1); }
   const size = Number(flag("size") ?? 3000);
   // --accent=mx: only the Mexican set (the default), --accent=neutral: only the neutral one
-  const lines = (await allLines()).filter((l) => !flag("accent") || l.accent === flag("accent"));
+  const lines = await allLines();
+  const pool = lines.filter((l) => (!has("ads") || l.where.startsWith("ads/")) &&
+    (!flag("accent") || l.accent === flag("accent")));
   const manifest: Record<string, number> = readJson(MANIFEST, {});
   const recorded: Record<string, Recorded> = readJson(RECORDED, {});
   const jobs = jobsList();
@@ -507,7 +512,7 @@ async function prepare() {
   fs.mkdirSync(reqDir, { recursive: true });
   // request files of this kind never sent are made again (another kind's stay: the neutral set's files wait while the
   // Mexican set's are remade); lines in batches still running, or waiting in another kind's file, are not asked twice
-  const kind = flag("kind") ?? "lines";
+  const kind = flag("kind") ?? (has("ads") || flag("only") === "ads" ? "ads" : "lines");
   const sent = new Set(jobs.map((j) => j.file));
   const unsent = (f: string) => !sent.has(path.join("requests", f.replace(/\.lines\.json$/, ".jsonl")));
   for (const f of fs.readdirSync(reqDir)) if (unsent(f) && new RegExp(`^\\d+-${kind}(-[ab])*\\.(jsonl|lines\\.json)$`).test(f)) fs.rmSync(path.join(reqDir, f));
@@ -515,7 +520,7 @@ async function prepare() {
   for (const j of jobs) if (!j.fetched && !j.failed) for (const l of readJson<Line[]>(path.join(WORK, linesFile(j.file)), [])) waiting.add(l.key);
   for (const f of fs.readdirSync(reqDir)) if (f.endsWith(".lines.json") && unsent(f)) for (const l of readJson<Line[]>(path.join(reqDir, f), [])) waiting.add(l.key);
   const tired: Line[] = [];
-  const need = lines.filter((l) => {
+  const need = pool.filter((l) => {
     if (waiting.has(l.key)) return false;
     const r = recorded[l.key];
     if (manifest[l.key] && fs.existsSync(mp3Of(l.key)) && same(r, l)) return false;

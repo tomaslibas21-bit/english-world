@@ -48,6 +48,7 @@ export interface Progress {
   /** Beach lanchas stay afloat after being launched. */
   launchedLanchas?: Record<string, { x: number; z: number; rot: number }>;
   seenIntro: Record<string, boolean>;
+  adsSeen?: import("./adsSeen").AdsSeen;
   started: number;
   /** The 3D town's guide (game/coach.ts): `seen`: the hints shown so far (each comes once, when its thing first
    *  matters); `done`: no more of them (switched off; before 16 Nov 2026: the guide was finished or skipped); `run`:

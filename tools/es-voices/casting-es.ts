@@ -71,6 +71,7 @@ export const MX_VOICES: { name: string; g: "f" | "m" | "n"; age: number; trait: 
 
 /** The casting with the catalog's Mexican voices (PC_CASTING=mexico), by gender, age and manner; the same checks. */
 const MEXICO: Record<string, string> = {
+  ad: "es-419-podcaster-4",
   coach_f: "es-419-podcaster-2", coach_m: "es-419-podcaster-1", amb_f: "es-419-assistant-1", amb_m: "es-419-commercial-11",
   diaz: "es-419-advisor-6", priya: "es-419-csagent-7", aduana: "es-419-concierge-5", vinnie: "es-419-concierge-8", olivia: "es-419-advisor-7",
   chuck: "es-419-concierge-2", mia: "es-419-assistant-1", rosa: "es-419-tutor-3", ben: "es-419-commercial-1", harold: "es-419-csagent-9",
@@ -425,6 +426,10 @@ export const accentOf = (voiceId: string): Accent => (voiceId.startsWith("esn_")
 
 /** The role behind a voice id, with the voice of the casting in use. */
 export function roleOf(who: string, casting: Casting = CASTING): Role | null {
+  if (who === "ad") {
+    return { voice: casting === "mexico" ? MEXICO.ad : "Zubenelgenubi", age: "about 40",
+      manner: "a warm Mexican town announcer, friendly, clear and conversational", pace: "measured" };
+  }
   const r = who === "coach_f" || who === "coach_m" ? COACH[who.slice(-1) as "f" | "m"] : who === "amb_f" || who === "amb_m" ? AMBIENT[who.slice(-1) as "f" | "m"] : CAST[who] ?? RIDERS[who] ?? STREET[who];
   return r ? { ...r, voice: voiceIn(casting, who, r) } : null;
 }
