@@ -209,7 +209,8 @@ function prepare() {
   const waiting = new Set<string>();
   for (const j of jobs) if (!j.fetched && !/FAILED|CANCELLED|EXPIRED/.test(j.state ?? "")) for (const l of readJson<Line[]>(path.join(WORK, linesFile(j.file)), [])) waiting.add(l.key);
   const same = (r: Recorded | undefined, l: Line) => !!r && r.gv === l.gv && r.style === l.style && r.text === l.text;
-  const pool = has("sample") ? sampleOf(lines) : lines;
+  // --ads: only the in-town reading ads' clips (b24), for a worktree without the recorded clips on disk
+  const pool = (has("sample") ? sampleOf(lines) : lines).filter((l) => !has("ads") || String(l.where ?? "").startsWith("ads/"));
   const tired: Line[] = [];
   const need = pool.filter((l) => {
     if (waiting.has(l.key)) return false;

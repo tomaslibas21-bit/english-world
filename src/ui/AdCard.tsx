@@ -92,30 +92,32 @@ function ReadingCard({ ad, close }: { ad: Ad; close: () => void }) {
             source={{ situationId: "", sourceLabel: ad.signature.lt }} />
         </div>)}
       </div>
-      <div className="ad-card-toggles" role="group" aria-label="Skaitymo parinktys">
-        <button className="btn ghost small" type="button" aria-label="Lietuviškas vertimas" aria-pressed={lt} onClick={() => setSettings({ lt: !lt })}>LT</button>
-        <button className="btn ghost small" type="button" aria-label="Tarimo užrašas" aria-pressed={ipa} onClick={() => setSettings({ ipa: !ipa })}>IPA</button>
-        {lt && <button className="btn ghost small" type="button" aria-pressed={ltNatural}
-          onClick={() => setSettings({ ltNatural: !ltNatural })}>Visas sakinys</button>}
+      <div className="ad-card-controls">
+        <div className="ad-card-toggles" role="group" aria-label="Skaitymo parinktys">
+          <button className="btn ghost small" type="button" aria-label="Lietuviškas vertimas" aria-pressed={lt} onClick={() => setSettings({ lt: !lt })}>LT</button>
+          <button className="btn ghost small" type="button" aria-label="Tarimo užrašas" aria-pressed={ipa} onClick={() => setSettings({ ipa: !ipa })}>IPA</button>
+          {lt && <button className="btn ghost small" type="button" aria-pressed={ltNatural}
+            onClick={() => setSettings({ ltNatural: !ltNatural })}>Visas sakinys</button>}
+        </div>
+        <footer className="ad-card-actions" lang="lt">
+          {recordings.length > 0 && <button type="button" className="btn small" aria-pressed={listening} onClick={() => void listen()}>
+            <Icon name="speaker" size={18} />{listening ? "Sustabdyti" : "Klausyti"}
+          </button>}
+          {ad.find && <button type="button" className="btn soft small" onClick={() => {
+            const state = useStore.getState();
+            if (ad.find === "lighthouse") {
+              close();
+              game?.guideToLighthouse?.();
+            } else if (state.hud.minimap.zone === ad.find) {
+              state.setHud({ panel: "map", mapPlace: ad.find });
+            } else {
+              close();
+              game?.guideToPlace?.(ad.find!);
+            }
+          }}>Rasti mieste</button>}
+          {href && <a className="btn ghost small" href={href} target="_blank" rel="noopener noreferrer">Atverti kurse</a>}
+        </footer>
       </div>
-      <footer className="ad-card-actions" lang="lt">
-        {recordings.length > 0 && <button type="button" className="btn small" aria-pressed={listening} onClick={() => void listen()}>
-          <Icon name="speaker" size={18} />{listening ? "Sustabdyti" : "Klausyti"}
-        </button>}
-        {ad.find && <button type="button" className="btn soft small" onClick={() => {
-          const state = useStore.getState();
-          if (ad.find === "lighthouse") {
-            close();
-            game?.guideToLighthouse?.();
-          } else if (state.hud.minimap.zone === ad.find) {
-            state.setHud({ panel: "map", mapPlace: ad.find });
-          } else {
-            close();
-            game?.guideToPlace?.(ad.find!);
-          }
-        }}>Rasti mieste</button>}
-        {href && <a className="btn ghost small" href={href} target="_blank" rel="noopener noreferrer">Atverti kurse</a>}
-      </footer>
     </section>
   </div>;
 }

@@ -1,13 +1,15 @@
 import { expect, it, vi } from "vitest";
 import * as THREE from "three";
-import { AD_SPOTS, adView } from "../src/game/ads/spots";
+import { AD_SPOTS, PLANE_SPOT, adView } from "../src/game/ads/spots";
 import { buildTown } from "../src/game/world/town";
 import { getInterior } from "../src/game/world/interiors";
 import { NavGrid } from "../src/game/nav";
 import { WORLD } from "../src/game/world/layout";
 import { SLATE_COVE, filterSlateCoveNav } from "../src/game/world/slateCovePlan";
 import { townCanvasDocument } from "../tools/town-canvas-stub";
-import { opaqueAdScenery } from "../src/game/ads/audit";
+import { frameAdTow, opaqueAdScenery } from "../src/game/ads/audit";
+import { AdBoard, BoardAtlas } from "../src/game/ads/board";
+import { BannerPlane } from "../src/game/ads/plane";
 
 it("keeps the audit walks and the headline sightlines clear in the real town and rooms", () => {
   vi.stubGlobal("document", townCanvasDocument());
@@ -38,15 +40,46 @@ it("keeps the audit walks and the headline sightlines clear in the real town and
       }
       const normal = new THREE.Vector3(Math.sin(spot.facing), 0, Math.cos(spot.facing));
       const right = new THREE.Vector3(normal.z, 0, -normal.x);
-      for (const x of [-0.39, 0, 0.39]) for (const y of [0.075, 0.25, 0.43]) {
+      // The billboard's artwork is visible below the headline where the street bunting crosses the shot.
+      const billboard = spot.kind === "billboard";
+      const columns = billboard ? [-0.47, -0.39, -0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3, 0.39, 0.47] : [-0.39, 0, 0.39];
+      const rows = billboard ? [-0.34, -0.28, -0.22, -0.16, -0.1, -0.04, 0.02, 0.075, 0.25, 0.43] : [0.075, 0.25, 0.43];
+      for (const x of columns) for (const y of rows) {
         const point = center.clone().addScaledVector(normal, 0.05).addScaledVector(right, x * spot.size[0]);
         point.y += y * spot.size[1];
         const direction = point.sub(eye);
         ray.far = direction.length() - 0.025;
         ray.set(eye, direction.normalize());
         const obstruction = ray.intersectObjects(meshes, false)[0]?.object;
-        expect(obstruction?.name ?? obstruction?.type, spot.id + " headline sightline").toBeUndefined();
+        expect(obstruction?.name || obstruction?.type, `${spot.id} sightline (${x}, ${y})`).toBeUndefined();
       }
     }
   } finally { vi.unstubAllGlobals(); }
 }, 15000);
+
+it("fits both ends of the flying tow at 35 metres in the phone portrait audit", () => {
+  vi.stubGlobal("document", townCanvasDocument());
+  const atlas = new BoardAtlas(1024, 384, 1);
+  const banner = new AdBoard(PLANE_SPOT, atlas, 0);
+  const plane = new BannerPlane(banner);
+  try {
+    const [x] = PLANE_SPOT.approach![1];
+    const { y } = adView(PLANE_SPOT);
+    plane.start(0);
+    plane.update(10.92, true, true);
+    const deltaX = x - banner.center.x, deltaY = y - banner.center.y;
+    const camera = new THREE.PerspectiveCamera(50, 390 / 844, 0.1, 900);
+    camera.position.set(x, y, banner.center.z + Math.sqrt(35 ** 2 - deltaX ** 2 - deltaY ** 2));
+    const frame = frameAdTow(camera, 390, 844, banner.mesh, plane.craft);
+    expect(frame.inFrame).toBe(true);
+    expect(frame.left).toBeGreaterThanOrEqual(13.9);
+    expect(frame.right).toBeLessThanOrEqual(376.1);
+    expect(frame.left + frame.right).toBeCloseTo(390);
+    expect(camera.position.distanceTo(banner.center)).toBeCloseTo(35);
+  } finally {
+    plane.dispose();
+    banner.dispose();
+    atlas.dispose();
+    vi.unstubAllGlobals();
+  }
+});

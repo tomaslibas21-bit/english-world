@@ -43,21 +43,21 @@ export async function adsPage(browser, width, height, phone = false) {
   return { page, context };
 }
 
-export async function enterAdsZone(page, zone, [x, z], rot = Math.PI) {
-  const exists = await page.evaluate(({ zone, x, z, rot }) => {
+export async function enterAdsZone(page, zone, spawn, rot = Math.PI) {
+  const exists = await page.evaluate(({ zone, spawn, rot }) => {
     const { game, store } = window.__ew;
-    if (!game.getZone(zone)) return false;
+    if (zone !== "gruta" && !game.getZone(zone)) return false;
     store.getState().setHud({ panel: null });
-    game.enterZone(zone, { x, z, rot }, true);
+    void game.enterZone(zone, spawn && { x: spawn[0], z: spawn[1], rot }, true);
     return true;
-  }, { zone, x, z, rot });
+  }, { zone, spawn, rot });
   if (!exists) return false;
   // First exit from the airport loads the exterior even with instant entry. Leave the game loop running until the fade finishes.
-  await page.waitForFunction(({ zone, x, z }) => {
+  await page.waitForFunction(({ zone, spawn }) => {
     const { game } = window.__ew, p = game.player.root.position;
     return game.zoneId === zone && !game.enteringFirstExterior && !game.transitioning
-      && window.__ads.state().zone === zone && Math.hypot(x - p.x, z - p.z) < 1;
-  }, { zone, x, z }, { timeout });
+      && window.__ads.state().zone === zone && (!spawn || Math.hypot(spawn[0] - p.x, spawn[1] - p.z) < 1);
+  }, { zone, spawn }, { timeout });
   await page.evaluate(() => window.__ew.store.getState().setHud({ zoneBanner: null, coach: null }));
   return true;
 }

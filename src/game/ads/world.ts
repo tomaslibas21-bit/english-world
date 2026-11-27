@@ -5,7 +5,7 @@ import { bindAdRadio } from "../../content/ads/radio";
 import type { Ad, AdKind } from "../../content/ads/types";
 import { useStore } from "../../state/store";
 import { AdBoard, BoardAtlas } from "./board";
-import { adAircraftView, adHeadlineView, opaqueAdScenery } from "./audit";
+import { adAircraftView, adHeadlineView, frameAdTow, opaqueAdScenery } from "./audit";
 import { BannerPlane } from "./plane";
 import { AD_SPOTS, PLANE_SPOT, RADIO_SPOT, adView } from "./spots";
 import { AdRotation } from "./rotation";
@@ -226,6 +226,11 @@ export class TownAds {
         this.banner.set(ad);
         this.plane.start(this.time, true);
         return true;
+      },
+      framePlane: () => {
+        if (!this.banner.mesh.visible || !this.plane.craft.visible) return undefined;
+        const { clientWidth, clientHeight } = renderer.domElement;
+        return frameAdTow(camera, clientWidth, clientHeight, this.banner.mesh, this.plane.craft);
       },
       state: (measure: boolean | string = false) => {
         camera.updateMatrixWorld();

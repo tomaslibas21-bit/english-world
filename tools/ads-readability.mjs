@@ -1,20 +1,23 @@
 // WORLD_PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs WORLD_TEST_URL=http://127.0.0.1:5188/
 // node tools/ads-readability.mjs /path/to/screenshots
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { adsPage, enterAdsZone, launchAdsBrowser } from "./ads-browser.mjs";
 
 const out = resolve(process.argv[2] || "ads-readability");
 const ads = JSON.parse(await readFile(new URL("../src/content/ads/ads-mh.json", import.meta.url), "utf8"));
 const adsById = new Map(ads.map((ad) => [ad.id, ad]));
+const hotelArtAvailable = await access(new URL("../public/ads/pictures/mh-ad-003.webp", import.meta.url)).then(() => true, () => false);
 const targetPx = 14;
 await mkdir(out, { recursive: true });
 const browser = await launchAdsBrowser();
 const results = [], cards = [], reports = [];
 const references = {
+  "oak-stop": "mh-ad-037", "library-door": "mh-ad-014", "cafe-window": "mh-ad-005",
   "main-street-billboard": "mh-ad-002", "station-bus-back": "mh-ad-004",
   "karaoke-booth": "mh-ad-005", "cinema-entrance": "mh-ad-004",
-  "hotel-lobby": "mh-ad-012", "beach-plane": "mh-ad-001",
+  "hotel-lobby": "mh-ad-012", "beach-plane": "mh-ad-001", "airport-lightbox": "mh-ad-002",
+  "station-lightbox": "mh-ad-017", "town-hall-door": "mh-ad-039",
 };
 
 async function approach(page, spot) {
@@ -55,7 +58,7 @@ async function photograph(page, spot, ad, name, openToolbar) {
     if (await curtain.getAttribute("aria-expanded") !== "true") await curtain.click();
     await page.waitForFunction(() => document.querySelector(".toolbar .ride-menu")?.getAttribute("aria-expanded") === "true");
   }
-  const result = await page.evaluate(({ id, kind, view, distance, approach }) => {
+  const { result, fov } = await page.evaluate(({ id, kind, view, distance, approach }) => {
     const { game, store } = window.__ew;
     const { renderer, rig } = game;
     const { cam } = rig;
@@ -63,13 +66,14 @@ async function photograph(page, spot, ad, name, openToolbar) {
     store.getState().setHud({ zoneBanner: null, coach: null });
     const live = window.__ads.state();
     const { center } = live.boards.find((board) => board.id === id);
+    const fov = cam.fov;
+    let towFrame;
     cam.clearViewOffset();
     if (kind === "plane") {
       const [x] = approach[1], y = view.y;
       const z = center[2] + Math.sqrt(distance ** 2 - (x - center[0]) ** 2 - (y - center[1]) ** 2);
       cam.position.set(x, y, z);
-      // Center the tow as a whole, between the leading aircraft and trailing end of the cloth.
-      cam.lookAt(center[0] + 2.9, center[1] + 0.23, center[2]);
+      towFrame = window.__ads.framePlane();
     } else {
       cam.position.set(view.x, view.y, view.z);
       cam.lookAt(...center);
@@ -92,19 +96,21 @@ async function photograph(page, spot, ad, name, openToolbar) {
         && r.top < line.bottom + canvas.top && r.bottom > line.top + canvas.top).map(({ label }) => label);
     }
     const toolbarOpen = document.querySelector(".toolbar .ride-menu")?.getAttribute("aria-expanded") === "true";
-    return { ...row, calls, townCalls, toolbarOpen, eye: cam.position.toArray(), distance,
+    return { fov, result: { ...row, calls, townCalls, toolbarOpen, eye: cam.position.toArray(), distance,
       cameraDistance: Math.hypot(...center.map((coordinate, i) => coordinate - cam.position.toArray()[i])),
-      aircraft: live.aircraft, aircraftView };
+      aircraft: live.aircraft, aircraftView, towFrame } };
   }, { ...spot, distance: spot.distance ?? 5 });
 
   try {
     await page.screenshot({ path: resolve(out, name), animations: "disabled" });
     return result;
   } finally {
-    await page.evaluate(() => {
+    await page.evaluate((fov) => {
       const { game } = window.__ew;
+      game.rig.cam.fov = fov;
+      game.rig.cam.clearViewOffset();
       game.renderer.setAnimationLoop(game.loop);
-    });
+    }, fov);
     if (openToolbar && await curtain.getAttribute("aria-expanded") === "true") await curtain.click();
   }
 }
@@ -113,36 +119,52 @@ async function captureCards(page, width, height, dpr) {
   // Exercise the longest three-line and one-line bodies in this batch.
   const featured = [3, 1].map((count) => ads.filter((ad) => ad.lines.length === count && ad.subject !== "tomas")
     .sort((a, b) => cardLength(b) - cardLength(a))[0]);
+  const hotelCard = adsById.get("mh-ad-003");
+  if (!featured.includes(hotelCard)) featured.push(hotelCard);
+  await page.evaluate(() => window.__ew.store.getState().setSettings({ lt: true, ipa: false, ltNatural: false }));
   const sheet = page.locator(".ad-card");
   for (const ad of featured.filter(Boolean)) {
     if (!await page.evaluate((id) => window.__ads.open(id), ad.id)) throw new Error(`Could not open reading card for ${ad.id}`);
     await sheet.waitFor({ state: "visible" });
-    const metrics = await sheet.evaluate((card) => {
+    if (ad === hotelCard && hotelArtAvailable) {
+      await sheet.locator(".ad-card-picture img").waitFor({ state: "attached", timeout: 5000 });
+    }
+    const metrics = await sheet.evaluate(async (card) => {
+      const art = card.querySelector(".ad-card-picture img");
+      if (art) await art.decode().catch(() => {});
       const rect = card.getBoundingClientRect(), reading = card.querySelector(".ad-card-reading");
+      const readingRect = reading.getBoundingClientRect();
+      const finalGloss = [...reading.lastElementChild.querySelectorAll(".lt")];
       const { width, height } = window.visualViewport ?? { width: innerWidth, height: innerHeight };
       const outside = (r) => r.left < -1 || r.right > width + 1 || r.top < -1 || r.bottom > height + 1;
       const controls = [...card.querySelectorAll("button, a[href]")].filter((control) =>
         !reading.contains(control) && control.getClientRects().length);
       return {
-        viewport: { width, height }, card: rect.toJSON(),
+        viewport: { width, height }, card: rect.toJSON(), pictureReady: Boolean(art?.naturalWidth),
         clips: {
           cardOutsideViewport: outside(rect),
           cardHorizontalOverflow: card.scrollWidth > card.clientWidth + 1,
           cardVerticalOverflow: card.scrollHeight > card.clientHeight + 1,
           readingHorizontalOverflow: reading.scrollWidth > reading.clientWidth + 1,
           readingCollapsed: reading.clientHeight < 44,
+          finalGlossClipped: !finalGloss.length || finalGloss.some((gloss) => gloss.getBoundingClientRect().bottom > readingRect.bottom + 1),
           controlsOutsideViewport: controls.filter((control) => outside(control.getBoundingClientRect()))
             .map((control) => control.getAttribute("aria-label") || control.textContent),
+          smallControls: controls.filter((control) => {
+            const { width, height } = control.getBoundingClientRect();
+            return width < 43.5 || height < 43.5;
+          }).map((control) => control.getAttribute("aria-label") || control.textContent),
         },
         readingScroll: { viewport: reading.clientHeight, content: reading.scrollHeight },
       };
     });
     const screenshot = `${width}x${height}-card-${ad.lines.length}-lines-${ad.id}.png`;
     await page.screenshot({ path: resolve(out, screenshot), animations: "disabled" });
-    const passes = !Object.values(metrics.clips).some((value) => Array.isArray(value) ? value.length > 0 : value);
+    const missingHotelPicture = ad === hotelCard && hotelArtAvailable && !metrics.pictureReady;
+    const passes = !missingHotelPicture && !Object.values(metrics.clips).some((value) => Array.isArray(value) ? value.length > 0 : value);
     cards.push({ frame: [width, height], dpr, ad: ad.id, bodyLines: ad.lines.length, screenshot, passes, ...metrics });
     const { viewport, content } = metrics.readingScroll;
-    reports.push(`${width}×${height} card ${ad.id}: ${passes ? "fits" : "overflow or clipping"}${content > viewport + 1 ? ` · reading scroll ${viewport}/${content} px` : ""}`);
+    reports.push(`${width}×${height} card ${ad.id}: ${passes ? "fits" : missingHotelPicture ? "hotel picture unavailable" : "overflow or clipping"}${content > viewport + 1 ? ` · reading scroll ${viewport}/${content} px` : ""}`);
     // The closing path is part of the card check.
     await page.keyboard.press("Escape");
     await sheet.waitFor({ state: "hidden" });
@@ -173,7 +195,8 @@ try {
           const name = `${width}x${height}-${spot.id}.png`;
           const openToolbar = phone && spot.kind === "billboard";
           const row = await photograph(page, spot, ad.id, name, openToolbar);
-          const planeClear = spot.kind !== "plane" || row.aircraftView?.every((point) => point.inFrame && !point.blocked);
+          const planeClear = spot.kind !== "plane" || (row.towFrame?.inFrame &&
+            row.aircraftView?.every((point) => point.inFrame && !point.blocked));
           const clear = Boolean(planeClear && row.lines.length > 0
             && row.lines.every((line) => line.inFrame && !line.blocked.length && !line.hudOverlap.length));
           const drawBudget = spot.kind === "plane" ? 2 : 1;

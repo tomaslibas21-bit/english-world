@@ -6,6 +6,40 @@ function screenPoint(camera: THREE.PerspectiveCamera, p: THREE.Vector3, width: n
   return { x: (q.x + 1) * width / 2, y: (1 - q.y) * height / 2, depth: q.z };
 }
 
+/** Frame both ends of the tow at the beach audit's fixed viewing distance. */
+export function frameAdTow(camera: THREE.PerspectiveCamera, width: number, height: number, banner: THREE.Mesh, craft: THREE.Mesh) {
+  const corners = [banner, craft].flatMap((mesh) => {
+    mesh.updateWorldMatrix(true, false);
+    mesh.geometry.computeBoundingBox();
+    const { min, max } = mesh.geometry.boundingBox!;
+    return [min.x, max.x].flatMap((x) => [min.y, max.y].flatMap((y) =>
+      [min.z, max.z].map((z) => mesh.localToWorld(new THREE.Vector3(x, y, z)))));
+  });
+  function project() {
+    const points = corners.map((point) => screenPoint(camera, point, width, height));
+    return {
+      left: Math.min(...points.map((p) => p.x)), right: Math.max(...points.map((p) => p.x)),
+      top: Math.min(...points.map((p) => p.y)), bottom: Math.max(...points.map((p) => p.y)),
+      inDepth: points.every((p) => Math.abs(p.depth) <= 1),
+    };
+  }
+  const margin = 14;
+  camera.clearViewOffset();
+  camera.lookAt(new THREE.Box3().setFromPoints(corners).getCenter(new THREE.Vector3()));
+  camera.updateMatrixWorld(true);
+  let bounds = project();
+  const scale = Math.max(1, (bounds.right - bounds.left) / (width - 2 * margin), (bounds.bottom - bounds.top) / (height - 2 * margin));
+  if (scale > 1) {
+    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * scale));
+    camera.updateProjectionMatrix();
+    bounds = project();
+  }
+  camera.setViewOffset(width, height, (bounds.left + bounds.right - width) / 2, (bounds.top + bounds.bottom - height) / 2, width, height);
+  bounds = project();
+  return { ...bounds, margin, inFrame: bounds.inDepth && bounds.left >= margin - 0.1 && bounds.right <= width - margin + 0.1
+    && bounds.top >= margin - 0.1 && bounds.bottom <= height - margin + 0.1 };
+}
+
 function firstObstruction(ray: THREE.Raycaster, from: THREE.Vector3, to: THREE.Vector3, opaque: THREE.Mesh[]) {
   const direction = to.clone().sub(from);
   ray.far = direction.length() - 0.025;
