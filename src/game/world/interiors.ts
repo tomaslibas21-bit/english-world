@@ -2742,7 +2742,7 @@ const B: Record<string, () => Interior> = {
         profile([[0, 0], [0.39, 0], [0.39, 0.098], [0.108, 0.098], [0.108, 0.29], [0, 0.29]])
           .rotateX(-Math.PI / 2).rotateY(side > 0 ? Math.PI : 0).translate(mx + side * (mw / 2 - 0.16), 0.023, z), false);
     }
-    for (const [ex, ez, er, ec] of [[-8.6, -0.6, 0.34, "#f0883e"], [-8.9, 1.6, 0.28, "#5fb3a3"]] as [number, number, number, string][]) {
+    for (const [ex, ez, er, ec] of [[-8.6, -0.6, 0.34, "#f0883e"], [-8.9, 2.45, 0.28, "#5fb3a3"]] as [number, number, number, string][]) {
       c.M.add("ball-" + ec, mat(ec), new THREE.SphereGeometry(er, 14, 10).translate(ex, er, ez));
       c.col.addCircle(ex, ez, er);
     }

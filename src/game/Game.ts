@@ -1578,7 +1578,7 @@ export class Game implements GameApi {
       if (this.modes.world && radio.store.getState().open && k !== "r") return;
       const world = this.modes.world;
       const handled = (!this.transitioning || (k === "escape" && (gym || this.modes.owns("surf"))))
-        && this.modes.input({ kind: "key", key: k, repeat: e.repeat, keys: this.keys, shift: e.shiftKey });
+        && this.modes.input({ kind: "key", key: k, repeat: e.repeat, keys: this.keys, held: gym ? this.gymHeldKeys : undefined, shift: e.shiftKey });
       if (handled) e.preventDefault();
       if (handled || !world || this.transitioning) return;
     }

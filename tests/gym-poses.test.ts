@@ -4,7 +4,7 @@ import { type GameCharacter, type CharacterJoint, withBackpack } from "../src/ga
 import { Character } from "../src/game/characters/Character";
 import { StyledCharacter } from "../src/game/characters/StyledCharacter";
 import { NPCS } from "../src/content/npcs";
-import { GymPoseRig } from "../src/game/gym/poses";
+import { coachRecoveryProgress, gymContacts, GymPoseRig } from "../src/game/gym/poses";
 import { GYM_MOVES } from "../src/game/gym/round";
 import { GYM_STAGE } from "../src/game/world/gym";
 
@@ -58,7 +58,36 @@ function construct<T>(phase: number | undefined, build: () => T) {
   try { return build(); } finally { random.mockRestore(); }
 }
 
+it("keeps the contact beats and comparison hold shared, then settles the coach 80 ms early", () => {
+  for (const move of GYM_MOVES) {
+    for (const duration of [0.9, 1.05, 1.2]) {
+      for (const [contact] of gymContacts(move)) expect(coachRecoveryProgress(move, contact, duration)).toBe(contact);
+      expect(coachRecoveryProgress(move, 0.65, duration)).toBe(0.65);
+      expect(coachRecoveryProgress(move, 1 - 0.081 / duration, duration)).toBeLessThan(1);
+      expect(coachRecoveryProgress(move, 1 - 0.079 / duration, duration)).toBe(1);
+    }
+  }
+});
+
 describe.each([Character, StyledCharacter])("%p gym poses", (Rig) => {
+  it("shifts weight with breathing in the ready stance and holds still with reduced motion", () => {
+    const actor: GameCharacter = new Rig(NPCS.jordan.look);
+    const pose = new GymPoseRig(actor);
+    pose.stand(GYM_STAGE.trainer.heading);
+    const body = actor.joint("body");
+    const base = body.position.x;
+    pose.tick(0, null, 1, false, false, true);
+    expect(body.position.x - base).toBeGreaterThan(0.025);
+    const ready = snapshot(actor);
+    pose.tick(0.65, null, 1, false, false, true);
+    expect(snapshot(actor)).not.toEqual(ready);
+    pose.tick(0, null, 1, false, true, true);
+    const still = snapshot(actor);
+    for (let i = 0; i < 12; i++) pose.tick(0.05, null, 1, false, true, true);
+    expect(snapshot(actor)).toEqual(still);
+    actor.dispose?.();
+  });
+
   it("softens the jack for reduced motion while preserving the readable pose", () => {
     const actor: GameCharacter = new Rig({ ...NPCS.jordan.look, female: true });
     const pose = new GymPoseRig(actor);
@@ -309,6 +338,9 @@ describe.each([Character, StyledCharacter])("%p gym poses", (Rig) => {
         const leadShin = project(legs[0].shin);
         expect(project(legs[1].shoe).min.x - leadShin.max.x, lunge).toBeGreaterThan(8);
         expect(midX(project(legs[1].knee)) - midX(project(legs[0].knee)), lunge).toBeGreaterThan(18);
+        if (width === 390 && at === GYM_STAGE.trainer) {
+          expect(project(legs[1].shin).min.x - project(legs[0].knee).max.x, lunge).toBeGreaterThanOrEqual(12);
+        }
         const reach = frame("reach");
         const crown = project(head).min.y;
         for (const fingers of fingertips) expect(crown - project(fingers).min.y, reach).toBeGreaterThan(3);

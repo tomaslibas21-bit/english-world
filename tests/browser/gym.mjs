@@ -1263,6 +1263,12 @@ async function journey(browser, [width, height], audible) {
             assert.equal(await tile("lunges").getAttribute("data-requested"), "true");
             const lens = atRest.view;
             await samplePose({ before: atRest, at, called: "lunges", picked: "squats", ms: 1050, frame: "22-lunge-repair" });
+            if (touch) {
+              const dock = overlay.locator(".gym-dock");
+              await dock.evaluate((el) => { el.style.visibility = "hidden"; });
+              try { await shot("23-lunge-dock-covered"); }
+              finally { await dock.evaluate((el) => { el.style.visibility = ""; }); }
+            }
             assert.deepEqual((await rig()).view, lens, "the same camera holds through the lunge correction");
             await heard(i, move, 1, await listening(i, id), { reveal: true, full: true });
             assert.deepEqual((await rig()).view, lens);
@@ -1285,13 +1291,23 @@ async function journey(browser, [width, height], audible) {
         result.completed++;
         if (!audible || (n !== 5 && n !== 7)) result.firstTry++;
         assert.deepEqual((await read()).score, result, "one completion per right answer");
-        assert.equal(await enabled.count(), 0);
-        assert.equal(await tile(move).getAttribute("data-repeat"), "true", "repeat is previewed on the first correct frame");
-        assert.equal(await tile(move).getAttribute("data-repeat-ready"), null);
+        assert.equal(await enabled.count(), 1);
+        assert(await tile(move).isEnabled(), "the first visible arrow accepts a fresh press");
+        assert.equal(await tile(move).getAttribute("data-repeat"), "true");
+        assert.equal(await tile(move).getAttribute("data-repeat-queued"), null);
         assert.equal(await bonus.count(), 0);
-        if (n === 1) {
+        const extraPose = audible && (n === 1 || (touch && n === 7)) ? poseMs : 0;
+        if (extraPose) {
+          if (touch) await press(tile(move));
+          else {
+            const held = String(slots[i]);
+            await page.keyboard.down(held);
+            await page.keyboard.up(held);
+          }
+          assert.equal(await tile(move).getAttribute("data-repeat-queued"), "true", "the arrow fills on acceptance");
+          assert.equal(await enabled.count(), 0, "accepts just one repeat");
           await pressDisabled(move);
-          assert.deepEqual((await read()).score, result, "double tap/click is ignored");
+          assert.deepEqual((await read()).score, result, "the extra taps leave the score alone");
         }
         const frames = { 1: "04-jacks-peak", 2: "05-toes-peak", 8: "12-plank" };
         const reviewFrames = { 3: "17-squat-peak", 4: "18-circles-peak", 5: "19-run-stride", 6: "20-reach-peak", 7: "21-lunge-peak" };
@@ -1299,21 +1315,14 @@ async function journey(browser, [width, height], audible) {
           before, called: move, picked: move, ms: poseMs, at,
           frame: audible ? frames[n] : undefined, reviewFrame: audible ? reviewFrames[n] : undefined,
         });
-        let extraPose = 0;
-        if (audible && (n === 1 || (touch && n === 7))) {
-          await timeAt(poseMs - 400);
-          assert.equal(await tile(move).isEnabled(), true, "the repeat buffers a press 150 ms before recovery");
-          assert.equal(await tile(move).getAttribute("data-repeat-ready"), null);
-          if (touch) await press(tile(move));
-          else await page.keyboard.press(arrows[slots[i] - 1]);
-          extraPose = poseMs;
-          assert.equal(await tile(move).getAttribute("data-repeat"), null);
+        if (extraPose) {
           await timeAt(poseMs + 100);
-          assert.equal((await read()).pose?.player, move);
-          assert.deepEqual((await read()).score, result);
+          const repeat = (await read()).pose;
+          assert(repeat?.player === move && repeat.progress > 0 && repeat.progress < 0.12, "the second rep begins on recovery");
+          assert.equal(await tile(move).getAttribute("data-repeat-queued"), null);
         } else {
           await timeAt(poseMs - 250);
-          assert.equal(await tile(move).getAttribute("data-repeat-ready"), "true");
+          assert(await tile(move).isEnabled(), "the first rep still accepts a press near recovery");
         }
         const end = await timeAt(poseMs + extraPose - 50);
         assert(end.pose?.progress > 0.92 && end.pose.progress < 1, "right pose lasts the scheduled time");
@@ -1466,7 +1475,8 @@ async function journey(browser, [width, height], audible) {
       const expectedFrames = audible
         ? ["00-entry", "01-ready", "02-listen", "03-guided", "04-jacks-peak", "05-toes-peak", "06-text-only", "07-wrong", "08-retry",
           "09-hidden", "10-reveal", "11-mic-hit", "12-plank", "13-score",
-          "17-squat-peak", "18-circles-peak", "19-run-stride", "20-reach-peak", "21-lunge-peak", "22-lunge-repair"]
+          "17-squat-peak", "18-circles-peak", "19-run-stride", "20-reach-peak", "21-lunge-peak", "22-lunge-repair",
+          ...(touch ? ["23-lunge-dock-covered"] : [])]
         : ["14-back-in-gym", "15-town", "16-silent-late"];
       assert.deepEqual([...seenShots].sort(), expectedFrames);
       assert.deepEqual(await page.evaluate(() => window.__gymSynth.filter(({ gym }) => gym)), [], "the gym never calls speech synthesis");
@@ -1542,8 +1552,12 @@ async function recordedJourney(browser, [width, height]) {
       } while (Date.now() < deadline);
       assert.fail(`Recorded gym did not reach ${JSON.stringify(arg)} at ${width}x${height}`);
     };
-    if (touch) await press(page.getByRole("button", { name: fixture.entry.startLabel, exact: true }));
-    else await page.keyboard.press("e");
+    if (touch) {
+      const matPrompt = page.locator("button.prompt.touch:visible");
+      await matPrompt.waitFor({ state: "visible" });
+      assert.equal(await matPrompt.locator(".prompt-text").innerText(), fixture.entry.startLabel);
+      await press(matPrompt.and(page.getByRole("button", { name: fixture.entry.startLabel, exact: true })));
+    } else await page.keyboard.press("e");
     await press(act("start"));
     const repairCall = pc ? 2 : 6;
     const wrong = pc ? "toes" : "squats";
@@ -1560,17 +1574,27 @@ async function recordedJourney(browser, [width, height]) {
           return s?.phase === "retry" && s.pose?.trainer === move && s.pose?.progress >= 0.35;
         }, move);
         await choice(i + 1);
-        // Queue the visible repeat using the same tile, while the review follows the second rep.
+        // Watch the mat. The first visible arrow accepts the next tap with no timing cue.
         await page.evaluate((move) => {
           const button = document.querySelector(`.gym-choices [data-move="${move}"]`);
-          const watch = (deadline) => {
-            if (button.dataset.move === move && button.dataset.repeatReady) {
+          const index = window.__gym.state().index;
+          const capture = window.__gymRepeatCapture = { queued: false, started: false };
+          let previous = 0;
+          const watch = () => {
+            const state = window.__gym?.state();
+            if (!button?.isConnected || state?.index !== index) return;
+            if (!capture.queued && button.dataset.repeat && !button.disabled) {
               button.click();
-              window.__gymRepeatClicked = true;
+              capture.queued = true;
             }
-            else if (performance.now() < deadline && button.isConnected) requestAnimationFrame(() => watch(deadline));
+            const progress = state.pose?.progress;
+            if (capture.queued && progress != null) {
+              if (previous - progress > 0.5) { capture.started = true; return; }
+              previous = progress;
+            }
+            requestAnimationFrame(watch);
           };
-          watch(performance.now() + 1800);
+          requestAnimationFrame(watch);
         }, move);
       }
       await press(tile(move));
@@ -1583,7 +1607,7 @@ async function recordedJourney(browser, [width, height]) {
     }
     await observe(() => window.__gym?.state()?.phase === "score");
     assert.deepEqual(await page.evaluate(() => window.__gym.state().score), { completed: 10, firstTry: 9, wrong: 1, said: 0 });
-    assert.equal(await page.evaluate(() => window.__gymRepeatClicked), true, "the corrected move gets a second rep");
+    assert.deepEqual(await page.evaluate(() => window.__gymRepeatCapture), { queued: true, started: true }, "the corrected move gets a second rep");
     const requests = await page.evaluate(() => window.__recordedGym);
     assert.equal(requests.length, 24, "intro, ten calls and praise, one repair with a fresh call, and closing");
     assert(requests.every(({ slow, ok }) => slow === false && ok), "all original coach clips play to completion at normal speed");

@@ -4,7 +4,7 @@ export type CleanScreen = "menu" | "overlay" | "world";
 export interface ModeScreen { kind: Exclude<CleanScreen, "world">; id: string; exitLabel?: string }
 
 export type ModeInput =
-  | { kind: "key"; key: string; repeat: boolean; keys: Set<string>; shift?: boolean }
+  | { kind: "key"; key: string; repeat: boolean; keys: Set<string>; held?: ReadonlySet<string>; shift?: boolean }
   | { kind: "interact" | "tap" | "jump" };
 
 export interface ModeFrame {

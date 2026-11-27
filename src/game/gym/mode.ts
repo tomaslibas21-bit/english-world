@@ -20,7 +20,7 @@ import { SayItRound, sayItWords, type SayItCue } from "../kit/sayIt";
 import { reducedMotion, richFx } from "../quality";
 import { GYM_MAT, GYM_STAGE } from "../world/gym";
 import type { GymRoomHost } from "./entry";
-import { gymContacts, GymPoseRig, type GymFramePoint } from "./poses";
+import { coachRecoveryProgress, gymContacts, GymPoseRig, type GymFramePoint } from "./poses";
 import { GYM_CALLS, GYM_KEYS, GYM_MOVES, GYM_THINK, GymRound } from "./round";
 import { useGym, type GymCaption, type GymLine, type GymView } from "./store";
 
@@ -87,6 +87,7 @@ type Voice = {
   result?: boolean;
 };
 type FrameSize = { width: number; height: number; top: number; bottom: number; portrait: boolean; compact: boolean };
+type AnswerKey = { key: string; held: ReadonlySet<string> };
 type Run = {
   room: Group;
   player: Actor;
@@ -103,6 +104,7 @@ type Run = {
   unsubscribe: (() => void) | null;
   elapsed: number;
   repQueued: boolean;
+  answerKey: AnswerKey | null;
   repStart: number;
   contact: GymView["contact"];
   contactUntil: number;
@@ -192,7 +194,7 @@ export class GymMode {
       room, player: learner, trainer: coach, camera, stage,
       points: { player: learner.pose.framePoints(), trainer: coach.pose.framePoints() },
       frame: null, heading, lines: composed, round: new GymRound(), sayIt: new SayItRound(), cue: null, unsubscribe: null,
-      elapsed: 0, repQueued: false, repStart: 0, contact: null, contactUntil: 0, keyAccent: false,
+      elapsed: 0, repQueued: false, answerKey: null, repStart: 0, contact: null, contactUntil: 0, keyAccent: false,
       voice: null, line: null, audible: false, fallback: false, revealed: false, heard: false,
       appliedProgress: null, readyShown: false, leaving: false, done: false,
     };
@@ -234,8 +236,8 @@ export class GymMode {
       helpLevel,
       retryTarget: phase === "retry" && run.elapsed + EPSILON < round.poseDuration ? call.id : null,
       keyAccent: phase === "choose" && run.keyAccent ? call.id : null,
-      repeat: round.offersRepeat && run.elapsed + EPSILON < round.poseDuration ? round.picked : null,
-      repeatBuffered: round.canQueueRepeat(run.elapsed), repeatReady: round.canRepeat(run.elapsed),
+      repeat: round.canRepeat(run.elapsed) ? round.picked : null,
+      repeatQueued: run.repQueued ? round.picked : null,
       marks: round.marks, contact: run.contact,
       audible: run.audible, fallback: run.fallback, revealed: run.revealed, score: round.score(run.sayIt.count), ratio: round.ratio,
       sayIt: cue, micStatus: cue?.getSnapshot() ?? null, observeFrame: this.observeFrame,
@@ -332,6 +334,7 @@ export class GymMode {
 
   private clearCall(run: Run) {
     run.cue = null;
+    run.answerKey = null;
     run.revealed = run.fallback = run.audible = run.heard = false;
   }
 
@@ -348,24 +351,33 @@ export class GymMode {
       run.revealed = true;
       this.publish(run);
     } else if (name === "replay" && round.phase === "choose" && round.listen()) this.listen(run);
-    else if (name === "pick" && typeof value === "string") {
-      if (round.pick(value)) {
-        run.repQueued = false;
-        run.repStart = 0;
-        this.pose(run, 0, REP_LEAD);
-        audio.sfx(round.phase === "retry" ? "gymWrong" : "gymRight");
-        const key = round.phase === "retry" ? "gy_retry" : round.index % 2 ? "gy_right_b" : "gy_right_a";
-        this.speak(run, key);
-      } else if (round.repeat(value, run.elapsed)) {
-        run.repQueued = true;
-        this.publish(run);
-      }
+    else if (name === "pick" && typeof value === "string") this.pick(run, value);
+  }
+
+  private pick(run: Run, value: string, key: AnswerKey | null = null) {
+    const { round } = run;
+    if (round.pick(value)) {
+      run.answerKey = key;
+      run.repQueued = false;
+      run.repStart = 0;
+      this.pose(run, 0, REP_LEAD);
+      audio.sfx(round.phase === "retry" ? "gymWrong" : "gymRight");
+      const line = round.phase === "retry" ? "gy_retry" : round.index % 2 ? "gy_right_b" : "gy_right_a";
+      this.speak(run, line);
+      return;
+    }
+    const answer = run.answerKey;
+    // A new keydown of the original key has already passed the auto-repeat guard.
+    if (answer && key?.key !== answer.key && answer.held.has(answer.key)) return;
+    if (round.repeat(value, run.elapsed)) {
+      run.repQueued = true;
+      this.publish(run);
     }
   }
 
   input(input: ModeInput) {
     if (input.kind !== "key") return this.active;
-    const { key, repeat } = input;
+    const { key, repeat, held } = input;
     if (key === "escape") {
       if (!repeat) { input.keys.clear(); this.exit(false); }
       return true;
@@ -374,7 +386,7 @@ export class GymMode {
     if (slot < 0 && key >= "1" && key <= "4" && key.length === 1) slot = Number(key) - 1;
     if (slot < 0) return false;
     const run = this.run;
-    if (!repeat && run) this.action("pick", run.round.call.options[slot]);
+    if (!repeat && run && this.live(run)) this.pick(run, run.round.call.options[slot], held ? { key, held } : null);
     return true;
   }
 
@@ -382,14 +394,16 @@ export class GymMode {
     const run = this.run;
     if (!run) return;
     if (!this.inRoom(run) || this.world.trainer() !== run.trainer.ch) { this.exit(true); return; }
-    if (run.leaving || (blocked && run.round.phase === "ready")) this.pose(run, dt, 1, false, false);
+    if (run.leaving || (blocked && run.round.phase === "ready")) this.pose(run, dt, 1);
     else if (!blocked) this.step(run, dt);
   }
 
-  private pose(run: Run, dt: number, progress: number, reduced = reducedMotion(), rich = this.richPose(run)) {
+  private pose(run: Run, dt: number, progress: number, reduced = reducedMotion(), rich = progress < 1 && this.richPose(run)) {
     const active = progress + EPSILON < 1;
+    const { id } = run.round.call;
+    const coachProgress = active && !reduced ? coachRecoveryProgress(id, progress, run.round.poseDuration) : progress;
     run.player.pose.tick(dt, active ? run.round.picked : null, progress, rich, reduced);
-    run.trainer.pose.tick(dt, active ? run.round.call.id : null, progress, rich, reduced);
+    run.trainer.pose.tick(dt, active ? id : null, coachProgress, rich, reduced, true);
     run.appliedProgress = active ? progress : null;
   }
 
@@ -430,7 +444,7 @@ export class GymMode {
       cross(run.repStart);
     }
     const progress = Math.max(REP_LEAD, (elapsed - run.repStart) / duration);
-    if (run.appliedProgress !== null || progress < 1 || changed) this.pose(run, dt, progress, reduced, rich);
+    this.pose(run, dt, progress, reduced, rich);
     return changed;
   }
 
@@ -440,7 +454,7 @@ export class GymMode {
     const { round, elapsed } = run;
     switch (round.phase) {
       case "ready":
-        this.pose(run, dt, 1, false, false);
+        this.pose(run, dt, 1);
         if (!run.readyShown) {
           run.readyShown = true;
           if (import.meta.env.DEV && typeof window !== "undefined") window.__gym = this.debugHook;
@@ -448,10 +462,11 @@ export class GymMode {
         }
         break;
       case "intro":
-        this.pose(run, dt, 1, false, false);
+        this.pose(run, dt, 1);
         if (elapsed + EPSILON >= LINE_MIN && this.lineFinished(run) && round.listen()) this.listen(run);
         break;
       case "listen": {
+        this.pose(run, dt, 1);
         const began = run.voice?.startedAt ?? 0;
         if (elapsed - began + EPSILON < LISTEN_MIN) break;
         if (this.lineFinished(run)) {
@@ -468,6 +483,7 @@ export class GymMode {
         break;
       }
       case "choose":
+        this.pose(run, dt, 1);
         if (run.keyAccent && elapsed >= KEY_ACCENT) {
           run.keyAccent = false;
           this.publish(run);
@@ -482,9 +498,9 @@ export class GymMode {
         const gapStart = run.repStart + Math.max(0, duration - round.gap);
         const end = Math.max(run.repStart + duration, gapStart + round.gap, FEEDBACK_MIN);
         if (elapsed + EPSILON < end || !this.lineFinished(run)) {
-          if (changed || round.canQueueRepeat(previous) !== round.canQueueRepeat(elapsed)
-            || round.canRepeat(previous) !== round.canRepeat(elapsed)
-            || (previous + EPSILON < duration && elapsed + EPSILON >= duration)) this.publish(run);
+          if (changed || (round.phase === "right" && previous + EPSILON < duration && elapsed + EPSILON >= duration)) {
+            this.publish(run);
+          }
           break;
         }
         if (round.phase === "retry") {
@@ -499,6 +515,7 @@ export class GymMode {
         break;
       }
       case "closing":
+        this.pose(run, dt, 1);
         if (elapsed + EPSILON >= LINE_MIN && this.lineFinished(run)) {
           round.finish();
           run.line = null;

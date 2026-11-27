@@ -342,7 +342,6 @@ it("bounds recordings on the game clock, cancels the mic before feedback and res
     await game.until("choose");
     expect(game.view().sayIt?.awarded).toBe(true);
     game.registry.input({ kind: "key", key: "arrowleft", repeat: false, keys: game.held });
-    game.entry.action("pick", "jacks");
     expect(game.view()).toMatchObject({ phase: "right", score: { completed: 1, firstTry: 0, wrong: 1, said: 1 } });
     await game.step(25);
     expect(game.view().phase).toBe("right");
@@ -374,7 +373,7 @@ it("bounds recordings on the game clock, cancels the mic before feedback and res
   } finally { game.dispose(); }
 });
 
-it("previews the repeat, buffers one fresh press and lets long praise finish", async () => {
+it("confirms an early fresh press, ignores held keys and lets long praise finish", async () => {
   const game = setup();
   vi.stubGlobal("window", { addEventListener: vi.fn(), removeEventListener: vi.fn() });
   mocks.audio.play.mockResolvedValue(true);
@@ -384,37 +383,45 @@ it("previews the repeat, buffers one fresh press and lets long praise finish", a
     await game.until("choose");
     game.entry.action("replay");
     await game.until("choose");
-    const ready = game.trainer.joint("armR").rotation.z;
+    const ready = game.trainer.joint("body").position.y;
+    const clips = mocks.audio.play.mock.calls.length;
     await game.step(25, 0.47);
     expect(game.view().phase).toBe("choose");
-    expect(game.trainer.joint("armR").rotation.z).toBe(ready);
+    expect(game.trainer.joint("body").position.y).not.toBe(ready);
+    expect(mocks.audio.play).toHaveBeenCalledTimes(clips);
+    const arm = game.trainer.joint("armR").rotation.z;
     expect(mocks.audio.matContact).not.toHaveBeenCalled();
 
     let praise!: (ok: boolean) => void;
     mocks.audio.clipDuration.mockReturnValue(3);
     mocks.audio.play.mockImplementationOnce(() => new Promise((resolve) => { praise = resolve; }));
-    const key = (key: string, repeat = false) => game.registry.input({ kind: "key", key, repeat, keys: game.held });
+    const held = new Set(["1"]);
+    const key = (key: string, repeat = false) => game.registry.input({ kind: "key", key, repeat, keys: game.held, held });
     key("1");
     expect(game.view().marks).toEqual(["first"]);
-    expect(game.view()).toMatchObject({ repeat: "jacks", repeatBuffered: false, repeatReady: false });
-    expect(Math.abs(game.trainer.joint("armR").rotation.z - ready)).toBeGreaterThan(0.08);
-    await game.step(1, 0.08);
-    expect(window.__gym?.state()?.pose?.progress).toBeCloseTo(0.08 / 1.2);
-    await game.step(1, 0.827);
-    expect(mocks.audio.matContact).not.toHaveBeenCalled();
-    expect(game.view()).toMatchObject({ repeat: "jacks", repeatBuffered: true, repeatReady: false });
+    expect(game.view()).toMatchObject({ repeat: "jacks", repeatQueued: null });
+    expect(Math.abs(game.trainer.joint("armR").rotation.z - arm)).toBeGreaterThan(0.08);
+    await game.step(1, 0.25);
+    expect(window.__gym?.state()?.pose?.progress).toBeCloseTo(0.25 / 1.2);
     key("1", true);
+    key("arrowleft");
+    game.entry.action("pick", "jacks");
+    expect(game.view()).toMatchObject({ repeat: "jacks", repeatQueued: null });
+    held.delete("1");
     key("2");
     expect(game.view().repeat).toBe("jacks");
     const speechCount = mocks.audio.play.mock.calls.length;
     key("arrowleft");
+    expect(game.view()).toMatchObject({ repeat: null, repeatQueued: "jacks" });
     key("1");
-    expect(game.view().repeat).toBeNull();
+    await game.step(1, 0.657);
+    expect(mocks.audio.matContact).not.toHaveBeenCalled();
     await game.step(1, 0.045);
     expect(mocks.audio.matContact.mock.calls).toEqual([["jack", true]]);
     expect(game.view().contact).toMatchObject({ x: expect.any(Number), y: expect.any(Number) });
     await game.step(1, 0.33);
     expect(window.__gym?.state()?.pose?.progress).toBeCloseTo((1.282 - 1.2) / 1.2);
+    expect(game.view().repeatQueued).toBeNull();
     await game.step(1, 0.84);
     expect(mocks.audio.matContact.mock.calls).toEqual([["jack", true], ["jack", true]]);
     await game.step(1, 0.54);
@@ -431,10 +438,11 @@ it("previews the repeat, buffers one fresh press and lets long praise finish", a
     }
     await game.until("choose");
     expect(game.view().callId).toBe("run");
+    mocks.audio.matContact.mockClear();
     game.entry.action("pick", "run");
     await game.step(1, 0.82);
     await game.step(2, 0.031);
-    expect(mocks.audio.matContact.mock.calls.slice(2)).toEqual([["right", true], ["left", true]]);
+    expect(mocks.audio.matContact.mock.calls).toEqual([["right", true], ["left", true]]);
   } finally { game.dispose(); }
 });
 
@@ -447,11 +455,10 @@ it("starts call two at 1.20 s with the previous repeat closed", async () => {
     await game.until("choose");
     game.entry.action("pick", "jacks");
     await game.step(1, 0.949);
-    expect(game.view()).toMatchObject({ repeatBuffered: true, repeatReady: false });
+    expect(game.view()).toMatchObject({ repeat: "jacks", repeatQueued: null });
     await game.step(1, 0.001);
-    expect(game.view().repeatReady).toBe(true);
     mocks.audio.play.mockImplementationOnce(() => {
-      expect(game.view()).toMatchObject({ phase: "listen", index: 2, repeat: null, repeatBuffered: false, repeatReady: false });
+      expect(game.view()).toMatchObject({ phase: "listen", index: 2, repeat: null, repeatQueued: null });
       return Promise.resolve(true);
     });
     await game.step(1, 0.249);
