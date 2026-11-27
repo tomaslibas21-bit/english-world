@@ -22,18 +22,19 @@ it("keeps Café La Ceiba daylight and the counter within the blocks render budge
   class Canvas {
     width = 0;
     height = 0;
-    text: { value: string; left: number; right: number; y: number; color: string; size: number }[] = [];
+    text: { value: string; left: number; right: number; y: number; top: number; bottom: number; color: string; size: number }[] = [];
     context = new Proxy({
       font: "", fillStyle: "", textAlign: "",
       measureText(s: string) {
         const size = Number(/([\d.]+)px/.exec(this.font)?.[1] ?? 12);
-        return { width: Array.from(s).length * size * 0.58 };
+        return { width: Array.from(s).length * size * 0.58, actualBoundingBoxAscent: size * 0.76, actualBoundingBoxDescent: size * 0.2 };
       },
       fillText: (value: string, x: number, y: number, maxWidth = Infinity): void => {
-        const width = Math.min(maxWidth, this.context.measureText(value).width);
+        const bounds = this.context.measureText(value);
+        const width = Math.min(maxWidth, bounds.width);
         const align = this.context.textAlign;
         const left = align === "right" ? x - width : align === "center" ? x - width / 2 : x;
-        this.text.push({ value, left, right: left + width, y, color: this.context.fillStyle,
+        this.text.push({ value, left, right: left + width, y, top: y - bounds.actualBoundingBoxAscent, bottom: y + bounds.actualBoundingBoxDescent, color: this.context.fillStyle,
           size: Number(/([\d.]+)px/.exec(this.context.font)?.[1] ?? 12) });
       },
       createLinearGradient: () => ({ addColorStop: noop }),
@@ -79,7 +80,10 @@ it("keeps Café La Ceiba daylight and the counter within the blocks render budge
           expect(name!.left).toBe(56);
           expect(name!.right + 28).toBeLessThanOrEqual(cost.left);
         } else {
-          expect(cost).toMatchObject({ size: 22, y: 115 });
+          const firstPrice = map.text.find((run) => run.right === cost.right && run.y > cost.y)!;
+          expect(cost.size).toBe(42);
+          expect(cost.top).toBeGreaterThan(map.text[0].bottom);
+          expect(cost.bottom).toBeLessThan(firstPrice.top);
         }
       }
       const heading = map.text[0], lastItem = map.text.at(-2)!, lastPrice = map.text.at(-1)!;

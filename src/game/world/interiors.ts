@@ -621,6 +621,7 @@ function drawChalkMenuHeading(x: CanvasRenderingContext2D, title: string, cafe: 
   }
   x.stroke();
   x.restore();
+  return Math.max(bottom + 0.75, y + 3); // Include the heading stroke and the sketch's lowest stroke.
 }
 
 function drawCeibaSlate(x: CanvasRenderingContext2D, H: number) {
@@ -670,19 +671,31 @@ function drawCeibaSlate(x: CanvasRenderingContext2D, H: number) {
 }
 
 function drawCeibaBoard(x: CanvasRenderingContext2D, title: string, lines: string[], H: number, cafe: boolean) {
-  drawChalkMenuHeading(x, title, cafe);
+  const headingBottom = drawChalkMenuHeading(x, title, cafe);
   const [firstItem, firstPrice] = (lines[0] ?? "").split("|");
   const sizes = cafe && !firstItem ? firstPrice : undefined;
   const rows = sizes ? lines.slice(1) : lines;
-  const leading = (H - CHALK_FRAME - 28 - CHALK_FIRST_ROW) / Math.max(1, rows.length - 1);
+  const lastRow = H - CHALK_FRAME - 28, intervals = Math.max(1, rows.length - 1);
+  let firstRow = CHALK_FIRST_ROW;
+  if (sizes) {
+    // Measure the first price at its original size so the gap holds when the rows tighten.
+    const originalSize = Math.min(50, 0.8 * (lastRow - firstRow) / intervals);
+    x.textAlign = "right";
+    x.font = `800 ${originalSize}px Nunito, Arial`;
+    const priceAscent = x.measureText(rows[0]?.split("|")[1] ?? "").actualBoundingBoxAscent ?? originalSize;
+    const keySize = 42, gap = 8;
+    x.font = `700 ${keySize}px Nunito, Arial`;
+    const key = x.measureText(sizes);
+    const keyY = Math.ceil(headingBottom + gap + (key.actualBoundingBoxAscent ?? keySize));
+    firstRow = Math.max(firstRow, Math.ceil(keyY + (key.actualBoundingBoxDescent ?? keySize / 4) + gap + priceAscent));
+    x.fillStyle = CHALK_INK;
+    x.fillText(sizes, CHALK_RIGHT, keyY);
+  }
+  const leading = (lastRow - firstRow) / intervals;
   const size = Math.min(50, 0.8 * leading);
   const itemFont = `700 ${size}px Nunito, Arial`, priceFont = `800 ${size}px Nunito, Arial`;
-  if (sizes) {
-    x.fillStyle = CHALK_INK; x.font = "700 22px Nunito, Arial"; x.textAlign = "right";
-    x.fillText(sizes, CHALK_RIGHT, 115);
-  }
   rows.forEach((line, i) => {
-    const [item, price = ""] = line.split("|"), y = CHALK_FIRST_ROW + i * leading;
+    const [item, price = ""] = line.split("|"), y = firstRow + i * leading;
     x.font = priceFont; x.textAlign = "right";
     const priceBounds = x.measureText(price);
     const priceStart = CHALK_RIGHT - Math.max(priceBounds.width, priceBounds.actualBoundingBoxLeft ?? 0);
