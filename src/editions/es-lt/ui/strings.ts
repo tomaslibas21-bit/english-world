@@ -8,6 +8,7 @@ export const STRINGS: Record<string, string> = {
   "karaoke:Išjungti mikrofoną": "Išjungti mikrofoną",
   "karaoke:Tęsti": "Tęsti",
   "karaoke:Klausytis dar kartą": "Klausytis dar kartą",
+  "Grįžti (pase)": "Grįžti",
   "Sklandus sustojimas prie durų": "Sklandus sustojimas prie durų",
   "Kelionė be susidūrimų": "Kelionė be susidūrimų",
   "Amerikietiškas tarimas po kiekvienu pašnekovo žodžiu (sugeneruota, dar netikrinta su įrašais).": "Meksikietiškas ispanų tarimas po kiekvienu pašnekovo žodžiu (sugeneruota, dar netikrinta su įrašais).",

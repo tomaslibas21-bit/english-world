@@ -25,7 +25,8 @@ import { buildTown, type Town } from "../../src/game/world/town";
 import { townCanvasDocument } from "../../tools/town-canvas-stub";
 import { bakeTownCollision } from "../../tools/town-collision-data";
 
-const fieldSHA = LIBRARY_ENABLED ? "f973edb2a6c920d013a96fe4243eede0f59c217401f9c0d8a58e580236250eb3" : "826577e17199a09012909b92b62a1c3b76ddf0b77308af18d561693ebd4025ed";
+// Palacio Municipal's entrance changes the collision field in both library layouts.
+const fieldSHA = LIBRARY_ENABLED ? "e09a99a590689df71a9c4eaab4aa5f6538adcdb9f6631d1157c51b5fadd332e2" : "88191c9f5151054b251ce7ec96826ecc57ddc05643ecf66863969f7f8e1d08b2";
 const ledgesSHA = LIBRARY_ENABLED ? "d7a55ebb8e526d3c7954c5a5af3aa76e84b51b8b6584d76410719c7a22b27b06" : "74b1b34f1a6ecc25fb8a7acbccbe4e2c869b1ac3393d65e8fc42a1ec87eeb313";
 const verifyBuild = process.env.VERIFY_TOWN_COLLISION_ARTIFACTS === "1";
 const newTown = () => buildTown({ movableParking: true });

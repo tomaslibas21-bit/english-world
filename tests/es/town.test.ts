@@ -3,6 +3,7 @@
 // Runs in the vitest project "es" (vite.config.ts), where src/editions/es/ replaces the base files.
 import { InstancedMesh, Material, Mesh } from "three";
 import { describe, expect, it } from "vitest";
+import { LIBRARY_ENABLED } from "../../src/content/library";
 import { SITUATIONS, SITUATION_BY_ID } from "../../src/content/situations";
 import { LOCATIONS, NAME_MEANING, placeLtNamed } from "../../src/content/locations";
 import { NPCS } from "../../src/content/npcs";
@@ -54,9 +55,8 @@ it("keeps the model footprints clear of the generated town props", () => {
     }
     expect(meshes.filter(({ name }) => /^town-(cast|still|thin|thinCast)-/.test(name))).toHaveLength(77);
     expect(meshes).toHaveLength(275); // Batch 7: + the zócalo noticeboard (PR #59)
-    // The cenote guide's fish sign and dry talk marker add 67 triangles to the existing scenery meshes.
-    // Batch 7: glow8/pc B2–B12 (276,061) + the noticeboard's 36.
-    expect(meshes.reduce((sum, mesh) => sum + triangles(mesh), 0)).toBe(276097);
+    // Palacio Municipal adds 52 triangles to the exterior batches with or without the library.
+    expect(meshes.reduce((sum, mesh) => sum + triangles(mesh), 0)).toBe(LIBRARY_ENABLED ? 274503 : 276149);
   } finally {
     restore();
   }

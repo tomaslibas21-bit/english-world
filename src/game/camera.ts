@@ -91,7 +91,7 @@ export class CameraRig {
   libraryEntrance?: { outX: number; outZ: number; rot: number };
   private entranceBlend = 0;
   private entranceDistance = 0;
-  interiorBounds: { w: number; d: number; frontMark?: { x: number; markZ: number }; cabinetCorner?: boolean } = { w: 16, d: 12 };
+  interiorBounds: { w: number; d: number; counter?: boolean; frontMark?: { x: number; markZ: number }; cabinetCorner?: boolean } = { w: 16, d: 12 };
   talk: { pos: THREE.Vector3; look: THREE.Vector3 } | null = null;
   /** "stage": the camera goes where it is put, eased (the surf lesson: src/game/surf/): where it stands, what it looks
    *  at, and how fast it gets there (1/s). */
@@ -367,7 +367,7 @@ export class CameraRig {
       this.look.set(this.target.x + this.ahead.x, this.target.y + 1.45, this.target.z + this.ahead.z);
       this.curLook.copy(this.look);
       this.blendT = 0;
-    } else if (this.mode === "interior" && !this.interiorView) {
+    } else if (this.mode === "interior" && !this.interiorView && !this.interiorBounds.counter) {
       this.curPos.lerp(this.curLook, 0.22);
       this.blendT = 0.9;
     }
@@ -394,6 +394,10 @@ export class CameraRig {
       if (weight) look.lerp(this.v1.set(...this.interiorView.display!.look), weight);
       return look;
     }
+    if (this.interiorBounds.counter) {
+      // Frame the work surface from the doorway, then track visitors into either aisle.
+      return new THREE.Vector3(this.target.x * .78, 1.08, -.98 + this.target.z * .19);
+    }
     const halfW = this.interiorBounds.w / 2 - 3, halfD = this.interiorBounds.d / 2;
     const tx = THREE.MathUtils.clamp(this.target.x, -Math.max(0, halfW), Math.max(0, halfW));
     // on a phone held upright the lens is tall (fovFor): the look ROOM_BACK m further into the room than the player, so
@@ -418,6 +422,10 @@ export class CameraRig {
   private desiredPos() {
     if (this.mode === "talk" && this.talk) return this.talk.pos;
     if (this.mode === "interior") {
+      if (this.interiorBounds.counter) {
+        const upright = this.cam.aspect < .87;
+        return this.interiorLook().add(this.v1.set(upright ? 1.18 : 1.45, upright ? 2.52 : 1.93, upright ? 4.34 : 3.68));
+      }
       const view = this.interiorView;
       const tangent = Math.tan(degToRad(this.fovFor(this.cam.aspect, 1, false) / 2));
       const fit = (frame: RoomFrame) => Math.max(frame.distance, frame.halfWidth / (tangent * this.cam.aspect));

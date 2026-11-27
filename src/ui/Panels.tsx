@@ -42,6 +42,7 @@ import { NoticeboardSheet } from "./NoticeboardSheet";
 import { SURF } from "../content/surf";
 
 const PhoneBooth = lazy(() => import("../editions/es/ui/PhoneBooth"));
+const Passport = lazy(() => import("./Passport"));
 
 export const CHAPTERS: Record<number, string> = { 1: L("Atvykimas"), 2: L("Pirmosios dienos mieste"), 3: L("Įsikūrimas"), 4: L("Darbas"), 5: L("Žmonės"), 6: L("Kelionės"), 7: L("Pagalba"), 8: L("Pažengusiems"), 9: L("Gyva kalba") };
 
@@ -69,6 +70,9 @@ export function Panels() {
   const panel = useStore((s) => s.hud.panel);
   useEffect(() => {
     if (!panel || panel === "phonebooth") return;
+    if (panel === "passport") return () => {
+      if (!useStore.getState().hud.panel) document.querySelector<HTMLButtonElement>(".hud .prompt")?.focus();
+    };
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); useStore.getState().setHud({ panel: null }); } };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -84,6 +88,9 @@ export function Panels() {
   if (!panel) return null;
   const close = () => useStore.getState().setHud({ panel: null });
   if (panel === "noticeboard" && game?.noticeboard) return <NoticeboardSheet board={game.noticeboard} close={close} />;
+  if (panel === "passport") return <div className="overlay passport-layer" data-pad-scope="panel" data-pad-phase="passport">
+    <Suspense fallback={<button data-pad-back onClick={close} onKeyDown={e => { if (e.key === "Escape") close(); }} autoFocus>{L("Uždaryti")}</button>}><Passport close={close} /></Suspense>
+  </div>;
   return (
     <div className="overlay" data-pad-scope="panel" data-pad-phase={panel} onClick={(e) => { if (panel !== "phonebooth" && e.target === e.currentTarget) close(); }}>
       {panel === "map" && <MapPanel close={close} />}
