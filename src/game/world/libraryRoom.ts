@@ -17,8 +17,9 @@ export const LIBRARY_VIEW = {
     approach: LIBRARY_DISPLAY.approach, span: LIBRARY_DISPLAY.w,
     pitch: Math.PI / 3, distance: 3.15, halfWidth: 3.57,
     portrait: {
-      look: [LIBRARY_DISPLAY.x, 1.30, LIBRARY_DISPLAY.z + 0.44] as const,
-      pitch: 104 * Math.PI / 180, distance: 3.19, halfWidth: 0.85,
+      look: [LIBRARY_DISPLAY.x, 1.0, LIBRARY_DISPLAY.z + 0.44] as const,
+      // b21: a front view from behind the reader (Claude tuned 56°/4.0 m on the 390×844 build; 104° looked back upside down)
+      pitch: 56 * Math.PI / 180, distance: 4.0, halfWidth: 1.15,
     },
   },
 };
