@@ -159,7 +159,7 @@
   border: 2px dashed var(--accent);
   background: #dff4ef;
 }
-.gym-choices button[data-repeat] { box-shadow: inset 0 0 0 2px var(--good); }
+.gym-choices button[data-repeat-ready] { box-shadow: inset 0 0 0 2px var(--good); }
 .gym-choices button:disabled:not([data-result]), .gym-actions > button:disabled { opacity: 0.72; cursor: default; }
 .gym-choices button:disabled[data-requested] { opacity: 1; }
 .gym-choices button:not(:disabled):hover, .gym-actions > button:not(:disabled):hover { border-color: currentColor; }
@@ -168,7 +168,17 @@
 .gym-tile-badge, .gym-repeat { position: absolute; top: 3px; }
 .gym-tile-badge { left: 4px; }
 .gym-tile-badge .kit-feedback { padding: 0; min-width: 20px; min-height: 20px; }
-.gym-repeat { right: 5px; }
+.gym-repeat {
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.8;
+}
+[data-repeat-ready] .gym-repeat { color: #fff; background: var(--good); opacity: 1; }
 .gym-motion-mark { stroke-width: 1.8; }
 .gym-keys {
   position: absolute;

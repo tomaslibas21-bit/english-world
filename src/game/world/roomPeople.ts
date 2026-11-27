@@ -5,6 +5,8 @@
 // Game.spawnNpcs places them; their looks come from the passers-by's (walkerLook), drawn per room. Staff among them
 // with no conversation here (`says`) answer with one friendly line that points to where the talking is.
 import type { Look } from "../../content/npcs";
+import { EDITION } from "../../edition";
+import { GYM_TREADMILLS } from "./gymMat";
 import { THEME } from "./theme";
 
 export interface RoomPerson {
@@ -74,7 +76,7 @@ export const ROOM_PEOPLE: Record<string, RoomPerson[]> = {
     // the market hall's stalls (interiors.ts mercado): at the juice stand, among the crates, at the chili stall
     ? [{ x: 2, z: -3.2, rot: P, carry: "bag" }, { x: 5.2, z: 1.8, rot: P, carry: "bag" }, { x: -7.9, z: 0.2, rot: -P / 2 }]
     : [{ x: 2, z: -3.2, rot: P, carry: "bag" }, { x: -4, z: -0.6, rot: P, carry: "bag" }, { x: -7.9, z: 0.2, rot: -P / 2 }],
-  gym: [{ x: -5.5, z: -4.85, rot: P, run: 0.25 }],
+  gym: [{ x: GYM_TREADMILLS[EDITION.id === "es" ? 2 : 1], z: -4.85, rot: P, run: 0.25 }],
   // a couple at a table and one diner (the middle table is the date's), away from the kitchen
   "the-pier": [
     { x: -5, z: 1.95, rot: P, sit: 0.5, carry: "cup", chat: 1 }, { x: -5, z: 0.05, rot: 0, sit: 0.5, carry: "cup", chat: 1 },

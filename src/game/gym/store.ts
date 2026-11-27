@@ -24,6 +24,8 @@ export interface GymView {
   retryTarget: GyMoveId | null;
   keyAccent: GyMoveId | null;
   repeat: GyMoveId | null;
+  repeatBuffered: boolean;
+  repeatReady: boolean;
   marks: readonly GymMark[];
   contact: { x: number; y: number; beat: number } | null;
   helpLevel: HelpLevel;

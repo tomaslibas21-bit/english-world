@@ -1211,7 +1211,11 @@ export class AudioSystem {
       }, () => { /* no file (offline, or not uploaded yet): the game goes on without it */ });
     };
     if (def.room) start(def.room, `${import.meta.env.BASE_URL}sfx/${def.room.file}`, false);
-    if (def.music) start(def.music, clipUrl(this.base, def.music.file, undefined, filesToken()), true);
+    if (def.music) {
+      const music = def.music;
+      start(music, music.local ? `${import.meta.env.BASE_URL}sfx/${music.file}`
+        : clipUrl(this.base, music.file, undefined, filesToken()), true);
+    }
   }
   private levelBed(seconds: number) {
     const ctx = this.busCtx, bed = this.bedNow;
@@ -2219,7 +2223,11 @@ export class AudioSystem {
   }
 
   matContact(contact: MatContact, light: boolean) {
-    if (this.volume > 0) this.synth("matContact", light ? 0.72 : 1, contact);
+    if (this.volume <= 0) return;
+    const level = light ? 0.72 : 1;
+    if (!this.sample(contact === "palm" ? "matPalm" : "matThump", level * MAT_CONTACTS[contact].gain)) {
+      this.synth("matContact", level, contact);
+    }
   }
 
   private synth(name: SynthName, intensity = 1, contact: MatContact = "jack") {

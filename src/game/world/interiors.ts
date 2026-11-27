@@ -10,7 +10,7 @@ import { busParts, carParts } from "./car";
 import * as MX from "./mexican";
 import { THEME, type FloorKind, type RoomLook } from "./theme";
 import { STATION_PHONE } from "./stationPhone";
-import { GYM_MAT, GYM_SOUTH_MARKS, GYM_SOUTH_SIGN } from "./gymMat";
+import { GYM_MAT, GYM_SOUTH_MARKS, GYM_SOUTH_PORTRAIT, GYM_SOUTH_SIGN, GYM_TREADMILLS } from "./gymMat";
 import { floorMaterial, floorColor } from "./styled";
 import { BILLIARDS_NPC } from "../../content/billiards-lines";
 import { addCabinets } from "../arcade/props";
@@ -800,9 +800,11 @@ function gymMat(c: Ctx) {
   const S = msmalls(c, false);
   rug(c, x, z, width, depth, "#244B52");
   S.add(horizontalFace(width - 0.18, depth - 0.18, x, y + 0.0005, z), "#1f7f8c");
-  for (const center of [GYM_SOUTH_MARKS.player, GYM_SOUTH_MARKS.trainer]) {
+  for (const key of ["player", "trainer"] as const) {
+    const center = GYM_SOUTH_MARKS[key];
+    const markX = (center.x + GYM_SOUTH_PORTRAIT[key].x) / 2;
     for (const side of [-1, 1]) {
-      const cx = center.x + side * 0.43, cz = center.z + side * 0.62;
+      const cx = markX + side * 0.43, cz = center.z + side * 0.62;
       S.add(horizontalFace(0.32, 0.08, cx - side * 0.16, y + 0.001, cz - side * 0.04), "#A8D3BE");
       S.add(horizontalFace(0.08, 0.24, cx - side * 0.04, y + 0.001, cz - side * 0.20), "#A8D3BE");
     }
@@ -2770,7 +2772,7 @@ const B: Record<string, () => Interior> = {
   gym: () => room("gym", 20, 14, "#50575f", "#eef3f4", (c) => {
     windowBack(c, -5.5, 6.4, 2.2, 2.3);
     // treadmills facing the windows
-    for (const tx of [-7.6, -5.5, -3.4]) {
+    for (const tx of GYM_TREADMILLS) {
       c.M.add("treadmill", mat("#3a3f45"), boxGeo(0.82, 0.22, 1.9, tx, 0.11, -4.9));
       c.M.add("conveyor", mat("#1b1d20"), boxGeo(0.62, 0.03, 1.7, tx, 0.235, -4.85), false);
       for (const s of [-1, 1]) {

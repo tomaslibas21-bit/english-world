@@ -327,8 +327,9 @@ it("bounds playback on stepped time, closes attempts across replay and answer an
     expect(window.__gym?.state()?.phase).toBe("ready");
     expect(game.screen()).toMatchObject({ id: "gym", kind: "menu" });
     expect(game.entry.controlsNpc(GYM_ENTRY.npc)).toBe(true);
-    expect(game.player.root.position.toArray()).toEqual([GYM_STAGE.player.x, 0, GYM_STAGE.player.z]);
-    expect(game.trainer.root.position.toArray()).toEqual([GYM_STAGE.trainer.x, 0, GYM_STAGE.trainer.z]);
+    const { player, trainer } = GYM_STAGE.portraitMarks;
+    expect(game.player.root.position.toArray()).toEqual([player.x, 0, player.z]);
+    expect(game.trainer.root.position.toArray()).toEqual([trainer.x, 0, trainer.z]);
     expect(count()).toBe(started);
     game.entry.action("start");
     game.entry.action("start");
@@ -356,7 +357,9 @@ it("bounds playback on stepped time, closes attempts across replay and answer an
     await game.step();
     const stalled = mocks.audio.play.mock.calls[1][3].signal as AbortSignal;
     expect(stalled.aborted).toBe(true);
-    expect(game.view()).toMatchObject({ phase: "choose", fallback: true, audible: false, helpLevel: 0, highlight: "jacks" });
+    expect(game.view()).toMatchObject({ phase: "choose", fallback: true, audible: false, helpLevel: 0, highlight: null });
+    await game.step(1, 0.55);
+    expect(game.view().highlight).toBe("jacks");
     pending[1](true);
     await game.step();
     expect(game.view().audible).toBe(false);
@@ -587,19 +590,21 @@ it("keeps the rep and alternating contacts on the game clock across uneven frame
     mocks.audio.clipDuration.mockReturnValue(3);
     mocks.audio.play.mockImplementationOnce(() => new Promise((resolve) => { praise = resolve; }));
     key(game, "1");
+    expect(game.view()).toMatchObject({ repeat: "jacks", repeatBuffered: false, repeatReady: false });
     await game.step(1, 0.073);
     expect(window.__gym?.state()?.pose?.progress).toBeCloseTo(0.073 / 1.2);
     expect(Math.abs(game.player.joint("armR").rotation.z - ready)).toBeGreaterThan(0.08);
     await game.step(1, 0.833);
-    expect(game.view().repeat).toBeNull();
+    expect(game.view()).toMatchObject({ repeat: "jacks", repeatBuffered: true, repeatReady: false });
     expect(mocks.audio.matContact).not.toHaveBeenCalled();
-    await game.step(1, 0.047);
     key(game, "1", true);
-    expect(game.view()).toMatchObject({ repeat: "jacks", contact: { x: expect.any(Number), y: expect.any(Number) } });
-    expect(mocks.audio.matContact.mock.calls).toEqual([["jack", true]]);
+    expect(game.view().repeat).toBe("jacks");
     const speechCount = mocks.audio.play.mock.calls.length;
     key(game, "arrowleft");
     key(game, "1");
+    await game.step(1, 0.047);
+    expect(game.view()).toMatchObject({ repeat: null, contact: { x: expect.any(Number), y: expect.any(Number) } });
+    expect(mocks.audio.matContact.mock.calls).toEqual([["jack", true]]);
     await game.step(1, 1.2);
     expect(game.view().repeat).toBeNull();
     expect(mocks.audio.matContact.mock.calls).toEqual([["jack", true], ["jack", true]]);
@@ -625,6 +630,28 @@ it("keeps the rep and alternating contacts on the game clock across uneven frame
   } finally { game.dispose(); }
 });
 
+it("closes the repeat target before call two speaks at the end of the 1.20 s rep", async () => {
+  const game = setup();
+  mocks.audio.play.mockResolvedValue(true);
+  try {
+    await game.open();
+    game.entry.action("start");
+    await game.until("choose");
+    game.entry.action("pick", "jacks");
+    await game.step(1, 0.95);
+    expect(game.view().repeatReady).toBe(true);
+    mocks.audio.play.mockImplementationOnce(() => {
+      expect(game.view()).toMatchObject({ phase: "listen", index: 2, repeat: null, repeatBuffered: false, repeatReady: false });
+      return Promise.resolve(true);
+    });
+    await game.step(1, 0.249);
+    expect(game.view().phase).toBe("right");
+    await game.step(1, 0.001);
+    expect(game.view()).toMatchObject({ phase: "listen", index: 2 });
+    expect(mocks.audio.play).toHaveBeenCalledTimes(4);
+  } finally { game.dispose(); }
+});
+
 it.each(rigPhases)("fits the actual rigs in both views and scores a muted round before Again and Done (phase %s)", async (phase) => {
   const game = setup(phase), started = count();
   vi.stubGlobal("window", { addEventListener: vi.fn(), removeEventListener: vi.fn() });
@@ -637,13 +664,13 @@ it.each(rigPhases)("fits the actual rigs in both views and scores a muted round 
   const { ray } = sightline;
   sightline.layers.mask = game.rig.cam.layers.mask;
   let roomMeshes: Mesh[] = [];
-  const fitted = (press?: "high" | "low") => {
+  const fitted = (press?: "high" | "low", standing = false) => {
     expect(game.rig.cam.position.z).toBeLessThan(7);
     const faces = [game.player, game.trainer].map((actor) =>
       actor.headPosition(new Vector3()).project(game.rig.cam).x * viewport.width / 2);
     expect(Math.abs(faces[0] - faces[1])).toBeGreaterThan(viewport.width * 0.06);
     const outlines = [game.player, game.trainer].map((actor) => {
-      const outline = { left: Infinity, right: -Infinity };
+      const outline = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
       actor.root.updateMatrixWorld(true);
       actor.root.traverseVisible((node) => {
         if (!(node instanceof SkinnedMesh)) return;
@@ -672,7 +699,14 @@ it.each(rigPhases)("fits the actual rigs in both views and scores a muted round 
         expect(bottom - top, sample).toBeGreaterThan(30);
         outline.left = Math.min(outline.left, left);
         outline.right = Math.max(outline.right, right);
+        outline.top = Math.min(outline.top, top);
+        outline.bottom = Math.max(outline.bottom, bottom);
       });
+      if (standing && pc) {
+        const height = outline.bottom - outline.top;
+        expect(height, "standing south-aisle portrait height in CSS pixels").toBeGreaterThanOrEqual(180);
+        expect(height).toBeLessThanOrEqual(195);
+      }
       return outline;
     });
     if (press) {
@@ -700,7 +734,7 @@ it.each(rigPhases)("fits the actual rigs in both views and scores a muted round 
       }
       fitView(phone);
     }
-    fitted();
+    fitted(undefined, true);
     game.entry.action("start");
     for (let i = 1; i <= 10; i++) {
       await game.until("choose");
@@ -711,9 +745,14 @@ it.each(rigPhases)("fits the actual rigs in both views and scores a muted round 
         expect(game.view().callId).toBe("squats");
         if (pc) expect(mocks.audio.play.mock.lastCall?.[2]).toBe("¡Haz una sentadilla!");
         game.entry.action("pick", "toes");
-        for (let frame = 0; frame < 3; frame++) {
-          await game.step(3);
+        for (const [sample, frames] of [7, 6, 6].entries()) {
+          await game.step(frames);
           expect(game.view()).toMatchObject({ phase: "retry", picked: "toes", retryTarget: "squats" });
+          if (sample < 2) {
+            expect(game.player.joint("body").rotation.x).toBeGreaterThan(1.4);
+            expect(game.trainer.joint("body").rotation.x).toBeLessThan(0.25);
+            expect(game.trainer.joint("shinL").rotation.x).toBeGreaterThan(1.4);
+          }
           fitted();
         }
         fitView(sideways);
