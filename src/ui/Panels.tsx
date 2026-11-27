@@ -3,7 +3,7 @@ import { clearPhotos } from "../game/photowalk/photos";
 import { PhotoBookContact } from "./PhotoWalk";
 import { ROUTE } from "../content/route";
 import { useKeyboardHints } from "./keyboardHints";
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { picturesOn, useStore } from "../state/store";
 import { game } from "../game/gameRef";
@@ -283,7 +283,7 @@ function ScenarioCard({ s, close }: { s: SituationMeta; close: () => void }) {
   const n = mainNpc(s), cave = s.npc === "cave_bram";
   const st = stars(sitProgress(progress, s.id));
   return (
-    <button className={"scn-card" + (st ? " done" : "")} data-sit={s.id} onClick={() => { close(); game?.startScenario(s.id); }}>
+    <button className={"scn-card" + (st ? " done" : "") + (progress.objective === s.id ? " current" : "")} data-sit={s.id} onClick={() => { close(); game?.startScenario(s.id); }}>
       <span className="ico"><SitIcon id={s.id} size={24} /></span>
       <span className="txt">
         <b lang="lt">{cave ? loc.lt : s.title.lt}</b>
@@ -517,13 +517,13 @@ function Phone({ close }: { close: () => void }) {
         ))}
       </section>}
       <h2><Icon name="smartphone" size={22} /> Skambučiai</h2>
-      {calls.length === 0 && <div style={{ color: "#aab7c2", textAlign: "center" }}>Kol kas nėra kam skambinti.</div>}
+      {calls.length === 0 && <div style={{ textAlign: "center" }}>Kol kas nėra kam skambinti.</div>}
       {calls.map((s) => {
         const n = NPCS[s.npc];
         const st = stars(sitProgress(progress, s.id));
         return (
           <button key={s.id} className={"contact" + (progress.objective === s.id ? " current" : "")} data-sit={s.id} onClick={() => { close(); game?.call(s.id); }}>
-            <span className="avatar" style={{ background: avatarColor(s.npc) }}>
+            <span className="avatar" style={{ "--caller-color": avatarColor(s.npc) } as CSSProperties}>
               {s.mode === "video" ? <Icon name="video" size={20} /> : n?.name.replace(/^(Mr\.|Ms\.|Mrs\.) /, "").charAt(0)}
               <span className="contact-badge"><SitIcon id={s.id} size={13} /></span>
             </span>
@@ -558,7 +558,7 @@ function Settings({ close }: { close: () => void }) {
       <SheetHead icon="settings" title="Nustatymai" close={close} />
       <div className="sheet-body settings-grid">
         <Toggle on={showHelp} onChange={setSectionHelp} label="Rodyti pagalbos klaustukus" sub="Trumpa pagalba prie žaidimo ir pokalbių. Išsamų gidą gali atidaryti bet kada." />
-        <a className="btn soft" href={courseGuideUrl()} target="_blank" rel="noopener noreferrer">Naudojimo gidas <Icon name="arrowRight" size={18} /></a>
+        <a className="btn soft settings-guide" href={courseGuideUrl()} target="_blank" rel="noopener noreferrer">Naudojimo gidas <Icon name="arrowRight" size={18} /></a>
         <Toggle on={s.lt} onChange={(v) => set({ lt: v })} label="Lietuviški vertimai (L)" sub="Žodis po žodžio po pašnekovo sakiniais." />
         <Toggle on={s.ltNatural} onChange={(v) => set({ ltNatural: v })} label="Visas sakinys lietuviškai (N)" sub="Rodoma, kai įjungti vertimai." />
         <Toggle on={s.ipa} onChange={(v) => set({ ipa: v })} label="Tarimas IPA (I)" sub="Amerikietiškas tarimas po kiekvienu pašnekovo žodžiu (sugeneruota, dar netikrinta su įrašais)." />
@@ -618,7 +618,7 @@ function Settings({ close }: { close: () => void }) {
         {import.meta.env.BASE_URL === "/zaidimas/" && <div className="set-row"><a className="btn ghost small" href="/atsisiuntimai" target="_top">Atsisiuntimai ir failų pašalinimas</a></div>}
         <div className="set-row">
           <div className="txt"><b>Pradėti iš naujo</b><span>Ištrina šios naršyklės išsaugotą progresą.</span></div>
-          <button className="btn ghost small" onClick={() => { if (confirm("Tikrai ištrinti progresą?")) { useStore.getState().updateProgress((p) => { delete p.phone; delete p.photoWalk; delete p.texts; Object.assign(p, emptyProgress()); }); clearPhotos(); location.reload(); } }}>Ištrinti</button>
+          <button className="btn ghost small settings-delete" onClick={() => { if (confirm("Tikrai ištrinti progresą?")) { useStore.getState().updateProgress((p) => { delete p.phone; delete p.photoWalk; delete p.texts; Object.assign(p, emptyProgress()); }); clearPhotos(); location.reload(); } }}>Ištrinti</button>
         </div>
       </div>
     </div>

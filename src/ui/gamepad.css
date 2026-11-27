@@ -3,7 +3,28 @@
   outline-offset: 2px !important;
 }
 
+:where(.toolbar .icon-btn, .objective-card button, .hud :is(.prompt, .minimap, .act-btn, .jump-btn),
+  .convo *, .view-chip button, .overlay > .sheet:not(.notebook) *, .overlay > .phone *,
+  .lh :is(.lh-tool, .lh-card, summary, .btn), .ts-card *, .coach button, .toast .x,
+  .photo-chip, .phone-ring button, .wpop *)[data-pad-focus]:focus:not(.barista-chip[data-repair]) {
+  outline: 3px solid var(--focus) !important;
+  outline-offset: 2px !important;
+}
+:where(.convo :is(.close-x, .npc-info-button, .mission-bar, .yt-scroll *, .ended-box *),
+  .hud .minimap, .hud .objective-card .collapse-btn, .map-pin,
+  .overlay > .phone :is(.contact, .contact button, .text-bubble, .text-replies button))[data-pad-focus]:focus:not(.barista-chip[data-repair]) {
+  outline-offset: -3px !important;
+}
+:where(.convo-head .toggle.on, .convo .ended-box .btn:not(.ghost, .soft, .ended-offer),
+  .overlay > .phone .phone-close)[data-pad-focus]:focus:not(.barista-chip[data-repair]) {
+  outline-color: var(--g-on-accent) !important;
+}
+:where(.toolbar .icon-btn, .hud :is(.prompt, .act-btn, .jump-btn), .view-chip button)[data-pad-focus]:focus {
+  box-shadow: 0 0 0 5px var(--panel-solid), var(--shadow-sm);
+}
+
 [data-pad-adjusting]:focus { box-shadow: 0 0 0 5px #087c7833; }
+.settings-grid [data-pad-adjusting]:focus { box-shadow: var(--ring); }
 
 .barista-chip[data-repair][data-pad-focus]:focus::after {
   content: "";

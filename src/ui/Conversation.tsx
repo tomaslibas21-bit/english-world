@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { SceneIntro, sceneText } from "./SceneIntro";
 import { isTownQuest } from "../content/townQuests";
 import { picturesOn, useStore, type TranscriptLine } from "../state/store";
@@ -124,7 +124,7 @@ export function Conversation() {
       if (e.defaultPrevented) return;
       const st = useStore.getState();
       if (!st.conv.active) return; // walking around: the world has its own keys (Game.onKeyDown)
-      if (st.hud.panel || ((k === " " || k === "enter") && t.closest("button, a, summary, .convo-tools .toasts, .mic-status .heard, [contenteditable='true']"))) return;
+      if (st.hud.panel || ((k === " " || k === "enter") && t.closest("button, a, summary, .scene-intro-description, .convo-tools .toasts, .mic-status .heard, [contenteditable='true']"))) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (k === "escape") { game?.closeConversation(); return; }
       if (k === "h") { e.preventDefault(); st.setConv({ openHint: st.conv.openHint ? null : (st.conv.hints[0] ?? "g_clarify") }); return; }
@@ -635,7 +635,7 @@ function PhoneCallHeader() {
   const ended = phase === "ended";
   return <div className={ended ? "call-strip phone" : "phone-call-header"}>
     {ended ? "Skambutis baigtas · " : <>
-      <span className="phone-call-face" aria-hidden="true" style={{ backgroundColor: portrait ? undefined : avatarColor(npcId) }}>
+      <span className="phone-call-face" aria-hidden="true" style={portrait ? undefined : { "--caller-color": avatarColor(npcId) } as CSSProperties}>
         {portrait ? <img src={portrait} alt="" /> : name.replace(/^(Mr\.|Ms\.|Mrs\.|Officer) /, "").charAt(0)}
       </span>
       <div className="phone-call-identity">
