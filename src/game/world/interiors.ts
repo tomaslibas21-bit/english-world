@@ -1,5 +1,6 @@
 // Interiors: dollhouse-style rooms (back and side walls, a low front wall) seen from the entrance.
 import * as THREE from "three";
+import { CINEMA_SEAT, CINEMA_TICKETS, CINEMA_TITLE } from "../cinema/program";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Merger, mat, boxGeo, cylGeo, textTexture as plainTextTexture, rand, Colliders, roundRect, colourMerge, canvasTex } from "./util";
 import { STYLED } from "../style";
@@ -671,6 +672,34 @@ function smalls(c: Ctx, parent = c.g): Smalls {
     },
   };
 }
+/** Theater seats on a shared beam, facing +Z before rotation. */
+function seatRowS(c: Ctx, S: Smalls, x: number, z: number, rot: number, n: number, color: string) {
+  const P = (g: THREE.BufferGeometry) => g.rotateY(rot).translate(x, 0, z), len = n * 0.56;
+  S.add(P(boxGeo(len, 0.06, 0.08, 0, 0.32, 0)), "#8a939b");
+  for (const s of [-1, 1]) S.add(P(boxGeo(0.06, 0.32, 0.5, s * (len / 2 - 0.3), 0.16, 0)), "#8a939b");
+  for (let i = 0; i < n; i++) {
+    const u = (i - (n - 1) / 2) * 0.56;
+    S.add(P(boxGeo(0.5, 0.07, 0.48, u, 0.42, 0.02)), color);
+    S.add(P(boxGeo(0.5, 0.5, 0.06, u, 0.7, -0.22)), color);
+  }
+  for (let i = 0; i <= n; i++) S.add(P(boxGeo(0.04, 0.05, 0.4, (i - n / 2) * 0.56, 0.6, 0.02)), "#8a939b");
+  c.col.addBox(x, z, Math.abs(Math.cos(rot)) * len + Math.abs(Math.sin(rot)) * 0.6,
+    Math.abs(Math.sin(rot)) * len + Math.abs(Math.cos(rot)) * 0.6);
+}
+
+function museumCinema(c: Ctx, S: Smalls) {
+  const { x, z, heading } = CINEMA_SEAT;
+  seatRowS(c, S, x, z, heading, 3, "#943e45");
+  S.add(boxGeo(0.10, 2.05, 3.55, 5.80, 1.88, z), "#252741");
+  S.add(boxGeo(0.04, 1.91, 3.41, 5.72, 1.88, z), "#f6edd4");
+  S.add(boxGeo(0.08, 0.06, 3.48, 5.70, 0.79, z), "#b28b48");
+  sign(c, CINEMA_TITLE.es, 5.69, 1.88, z, 2.8, "#f6edd4", "#252741", -Math.PI / 2);
+  S.add(boxGeo(1.28, 0.32, 0.09, 5.39, 2.46, 0.515), "#943e45");
+  sign(c, "Sala de cine", 5.39, 2.46, 0.559, 1.24, "#943e45", "#fff3da");
+  S.add(boxGeo(1.08, 0.27, 0.065, CINEMA_TICKETS.x, 1.215, CINEMA_TICKETS.signZ), "#943e45");
+  sign(c, CINEMA_TICKETS.label, CINEMA_TICKETS.x, 1.215, CINEMA_TICKETS.signZ + 0.0325, 1.04, "#943e45", "#fff3da");
+}
+
 /** Open-front public telephone on the south wall of the Terminal de Autobuses. The dark receiver
  * hangs beside the upright so its silhouette reads from the doorway as well as the bench lane. */
 function stationPhone(c: Ctx, S: Smalls) {
@@ -3630,6 +3659,7 @@ function museumMaya(c: Ctx) {
   chacMool(S, -2, 1.0, -2, 0);
   stela(c, S, 2.7, 3.3, 0, 2.6);
   ruinsModel(c, S, -9.6, -2.8);
+  museumCinema(c, S);
   S.done();
 }
 

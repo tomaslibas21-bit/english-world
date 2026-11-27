@@ -1,0 +1,423 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import * as THREE from "three";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { audioKey } from "@/audio-key";
+import { GLOBAL } from "@/content/global";
+import { NPCS } from "@/content/npcs";
+import { getSituation, loadSituation, SITUATION_BY_ID } from "@/content/situations/catalog";
+import { SITUATION_ICONS } from "@/content/situationIcons";
+import { Conversation } from "@/convo/dialogue";
+import { EDITION } from "@/edition";
+import { audio } from "@/game/audio";
+import { HarborFilm } from "@/game/cinema/film";
+import { CinemaMode } from "@/game/cinema/mode";
+import { CINEMA_SEAT, CINEMA_TICKETS, FILM_SECONDS, SHOTS } from "@/game/cinema/program";
+import { useCinema } from "@/game/cinema/state";
+import { Game } from "@/game/Game";
+import type { ModeHost } from "@/game/kit/host";
+import { ModeRegistry } from "@/game/kit/modes";
+import { NavGrid } from "@/game/nav";
+import { Session } from "@/game/session";
+import { getInterior } from "@/game/world/interiors";
+import { ROOM_PEOPLE } from "@/game/world/roomPeople";
+import { Colliders } from "@/game/world/util";
+import { radio } from "@/radio";
+import { emptyProgress, sitProgress } from "@/state/progress";
+import { DEFAULT_SETTINGS, useStore } from "@/state/store";
+import { Cinema } from "@/ui/Cinema";
+import { L } from "@/ui/i18n";
+import { SITUATION_ICON_NODES } from "@/ui/situationIconNodes.gen";
+import table from "../../src/editions/es-lt/tables/x15-taquilla.json";
+import { learnerItems } from "../../src/editions/es/learner/walk";
+import { townCanvasDocument } from "../../tools/town-canvas-stub";
+
+const id = CINEMA_TICKETS.situation;
+const lt = EDITION.helper === "lt";
+const initial = useStore.getState();
+
+afterEach(() => {
+  useStore.setState(initial);
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe("Iván's box office", () => {
+  it("loads the correct helper lazily for every authored line and label", async () => {
+    expect(SITUATION_BY_ID[id]).toMatchObject({
+      chapter: 9, order: 13, location: "museum", npc: "ben", mode: "talk", bonus: true, song: "", songTitle: "",
+      title: { en: "Dos para la función de las siete", lt: lt ? "Du bilietai į septintos valandos seansą" : "Two for the Seven O’Clock Show" },
+    });
+    expect(getSituation(id)).toBeUndefined();
+    const pending = loadSituation(id);
+    expect(loadSituation(id)).toBe(pending);
+    const sit = (await pending)!;
+    expect(getSituation(id)).toBe(sit);
+    expect(sit.optionalVoice).toBe(true);
+    expect(Object.keys(sit.lines)).toHaveLength(13);
+    expect(Object.keys(sit.hints)).toHaveLength(7);
+    expect(Object.values(sit.hints).flatMap(group => group.items)).toHaveLength(13);
+    expect(sit.lines.hello[0].nat).toBe(lt ? "Laba diena! Ką Jums paduoti?" : "Good afternoon! What can I get you?");
+    expect(sit.mission?.[0].lt).toBe(lt ? "Pasirink septintos valandos seansą" : "Choose the seven o’clock show");
+    if (lt) {
+      const { sent, text } = table;
+      const rows = Object.entries(sent).map(([key, value]) => [key.split("␟")[0], value]);
+      const sentences = learnerItems(sit).filter(row => row.kind === "sent");
+      expect(sentences).toHaveLength(26);
+      for (const row of sentences) expect(rows).toContainEqual([row.es, { gloss: row.gloss, nat: row.nat }]);
+      expect(learnerItems(sit).filter(row => row.kind === "text").map(row => row.en)).toEqual(expect.arrayContaining(Object.values(text)));
+    }
+    expect(SITUATION_ICON_NODES[SITUATION_ICONS[id]]).toBeDefined();
+  });
+
+  it.each(["ciento veinte", "ciento treinta y cinco", "ciento cincuenta", "ciento cinco"])(
+    "hands over tickets after quoting %s pesos", async (total) => {
+      const sit = (await loadSituation(id))!;
+      const index = ["ciento veinte", "ciento treinta y cinco", "ciento cincuenta", "ciento cinco"].indexOf(total);
+      const conv = new Conversation(sit, { global: GLOBAL, npcs: NPCS, player: { ...EDITION.simPlayer, gender: "f" }, visits: 0, seed: 1 });
+      const turns = sit.sims![index].turns.slice();
+      if (index === 0) turns[0] = "2 boletos para la función de las 7";
+      const said = [...conv.start().lines, ...turns.flatMap(turn => conv.input(turn).lines)].map(line => line.sentence.say);
+      expect(said.filter(line => line.startsWith("Son "))).toEqual([`Son ${total} pesos.`]);
+      expect(said.at(-1)).toBe("Aquí tiene sus boletos. ¡Que disfrute la función!");
+      expect(conv.completed).toBe(true);
+      expect(conv.checklist().every(item => item.done)).toBe(true);
+    },
+  );
+
+  it("preserves the speech keys for both helpers and the reusable coach clips", async () => {
+    const sit = (await loadSituation(id))!;
+    const line = (value: string) => value.split(" | ").join(" ");
+    const keys = Object.values(sit.lines).flat().map(text => audioKey("es_ben", 1, line(text.en)));
+    for (const hint of Object.values(sit.hints).flatMap(group => group.items))
+      for (const voice of ["es_coach_f", "es_coach_m"]) keys.push(audioKey(voice, 1, line(hint.s.en)));
+    expect(new Set(keys).size).toBe(39);
+    const existing = ["c630bd05851a", "10bbef5a4575", "e923d03606c0", "51475a910982", "e922701791b9", "209b3298187e"];
+    const manifest = JSON.parse(readFileSync("public/audio-es/manifest.json", "utf8"));
+    for (const key of existing) {
+      expect(keys).toContain(key);
+      expect(manifest[key]).toBeGreaterThan(0);
+    }
+    expect(createHash("sha256").update(keys.sort().join("\n")).digest("hex")).toBe("8ebdb680602cf5e37dec58d3e5f514ba90aa36502b0fab49e9c92b5d528f1229");
+  });
+
+  it("shows missing lines immediately and stamps the session once on completion", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("document", new EventTarget());
+    vi.spyOn(audio, "init").mockResolvedValue(undefined);
+    vi.spyOn(audio, "prefetch").mockResolvedValue(undefined);
+    vi.spyOn(audio, "clipDuration").mockReturnValue(null);
+    const playback = vi.spyOn(audio, "play").mockResolvedValue(false);
+    useStore.setState({ progress: emptyProgress(), settings: DEFAULT_SETTINGS });
+    const sit = (await loadSituation(id))!;
+    const onEnd = vi.fn();
+    const session = new Session(id, { npcTalk() {}, onEvent() {}, onEnd });
+    const opening = session.begin();
+    useStore.getState().setConv({ introOpen: false, typing: true });
+    await opening;
+    for (const turn of sit.sims![1].turns) await session.submit(turn);
+    expect(useStore.getState().conv).toMatchObject({ phase: "ended", completed: true });
+    expect(useStore.getState().conv.transcript.at(-1)?.sentence?.say).toMatch(/^Aquí tiene sus boletos/);
+    expect(useStore.getState().toasts.filter(toast => toast.sitId === id && toast.kind === "stamp")).toHaveLength(1);
+    expect(useStore.getState().progress.sits[id].completions).toBe(1);
+    session.close();
+    expect(useStore.getState().progress.sits[id].completions).toBe(1);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    expect(playback).not.toHaveBeenCalled();
+  });
+});
+
+function theater() {
+  let museum = false;
+  const page = { hidden: false };
+  vi.stubGlobal("document", page);
+  const player = { setAnim: vi.fn(), seatY: 0.5 };
+  const host = { player: () => player, canStart: () => !useStore.getState().conv.active, entered: vi.fn(), left: vi.fn(),
+    place: vi.fn(), prepare: vi.fn(), rides: {} };
+  const mode = new CinemaMode(host as unknown as ModeHost, () => museum);
+  expect(mode.start()).toBe(false);
+  museum = true;
+  return { mode, host, page, player, leaveMuseum: () => { museum = false; } };
+}
+
+describe("the museum cinema", () => {
+  it("offers the film only on Iván's completed museum end card and launches after it closes", () => {
+    const { mode, host, leaveMuseum } = theater();
+    const registry = new ModeRegistry({ read: () => null, set: vi.fn() });
+    registry.register(mode);
+    expect(registry.offer(id)).toBeNull();
+    useStore.getState().setConv({ active: true, sitId: id, completed: false, phase: "ended" });
+    expect(registry.offer(id)).toBeNull();
+    expect(registry.queue("cinema")).toBe(false);
+    useStore.getState().setConv({ completed: true });
+    expect(registry.offer("s70-museum")).toBeNull();
+    expect(registry.offer(id)).toEqual({ id: "cinema", label: lt ? "Žiūrėti filmuką" : "Watch the cartoon" });
+    expect(registry.queue("cinema")).toBe(true);
+    expect(mode.active).toBe(false);
+    useStore.getState().setConv({ active: false });
+    registry.launchQueued();
+    expect(mode.active).toBe(true);
+    expect(host.place).toHaveBeenCalledWith(CINEMA_SEAT.x, CINEMA_SEAT.z, CINEMA_SEAT.heading);
+    registry.dispose();
+    leaveMuseum();
+    useStore.getState().setConv({ active: true });
+    expect(mode.available()).toBe(false);
+  });
+
+  it("releases film resources and restores the aisle, viewport and sound after ten replays", () => {
+    const { mode, host, player, page } = theater();
+    const hold = vi.spyOn(radio, "hold").mockImplementation(() => {});
+    const release = vi.spyOn(radio, "release").mockImplementation(() => {});
+    const hush = vi.spyOn(audio, "hush").mockImplementation(() => {});
+    const cut = vi.fn();
+    vi.spyOn(audio, "pluck").mockReturnValue(cut);
+    const dispose = vi.spyOn(HarborFilm.prototype, "dispose");
+    const draw = vi.spyOn(HarborFilm.prototype, "draw");
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    const geometries = new Set<THREE.BufferGeometry>();
+    const viewport = new THREE.Vector4(2, 3, 390, 844);
+    const scissor = new THREE.Vector4(3, 4, 90, 90);
+    const renderer = {
+      getPixelRatio: () => 1, getClearColor: (color: THREE.Color) => color.set(0x123456), getClearAlpha: () => 0.75,
+      getViewport: (target: THREE.Vector4) => target.copy(viewport), getScissor: (target: THREE.Vector4) => target.copy(scissor),
+      getScissorTest: () => true, setViewport: vi.fn(), setScissor: vi.fn(), setScissorTest: vi.fn(), setClearColor: vi.fn(),
+      clear: vi.fn(), render(scene: THREE.Scene) {
+        scene.traverseVisible(object => {
+          if (!(object instanceof THREE.Mesh) || geometries.has(object.geometry)) return;
+          const geometry = object.geometry as THREE.BufferGeometry;
+          geometries.add(geometry);
+          geometry.addEventListener("dispose", () => geometries.delete(geometry));
+        });
+      },
+    };
+    const frame = (dt: number, width = 390) => mode.project(renderer as unknown as THREE.WebGLRenderer, width, 844, dt);
+    const progress = emptyProgress();
+    progress.sits[id] = { ...sitProgress(progress, id), completions: 1 };
+    useStore.setState({ progress });
+    expect(mode.prompt(0, 0)).toBeNull();
+    expect(mode.prompt(CINEMA_SEAT.approachX, CINEMA_SEAT.z)?.kind).toBe("cinema");
+    for (let i = 0; i < 10; i++) {
+      draw.mockClear();
+      expect(mode.start()).toBe(true);
+      expect(mode.start()).toBe(false);
+      expect(player.setAnim).toHaveBeenLastCalledWith("sit");
+      frame(0);
+      expect(hold).toHaveBeenLastCalledWith("cinema", true);
+      expect(renderer.setViewport).toHaveBeenLastCalledWith(viewport);
+      expect(renderer.setScissor).toHaveBeenLastCalledWith(scissor);
+      expect(renderer.setScissorTest).toHaveBeenLastCalledWith(true);
+      expect(renderer.setClearColor).toHaveBeenLastCalledWith(new THREE.Color(0x123456), 0.75);
+      frame(2);
+      expect(draw).toHaveBeenCalledTimes(1);
+      frame(0, 844);
+      expect(draw).toHaveBeenCalledTimes(2);
+      mode.action("pause"); frame(85);
+      expect(useCinema.getState()).toMatchObject({ paused: true, title: true });
+      mode.action("pause");
+      page.hidden = true; frame(85); page.hidden = false;
+      frame(3);
+      expect(useCinema.getState()).toMatchObject({ paused: false, title: false });
+      if (i % 2) frame(FILM_SECONDS - 5);
+      else mode.input({ kind: "key", key: "escape", keys: new Set(), repeat: false });
+      expect(mode.active).toBe(false);
+      expect(player.seatY).toBe(0.5);
+      expect(player.setAnim).toHaveBeenLastCalledWith("idle");
+      expect(host.place).toHaveBeenLastCalledWith(CINEMA_SEAT.approachX, CINEMA_SEAT.z, CINEMA_SEAT.heading);
+      expect(release).toHaveBeenLastCalledWith("cinema");
+      expect(hush).toHaveBeenLastCalledWith("cinema", false);
+      expect(geometries.size).toBe(0);
+    }
+    mode.dispose();
+    expect(dispose).toHaveBeenCalledTimes(10);
+    expect(host.left).toHaveBeenCalledTimes(10);
+    expect(cut).toHaveBeenCalled();
+    expect(useStore.getState().progress.sits[id].completions).toBe(1);
+  });
+
+  it("renders the title, accessible dialog name and helper-language controls", () => {
+    useCinema.setState({ title: true, paused: false });
+    const opening = renderToStaticMarkup(createElement(Cinema));
+    expect(opening).toContain('aria-label="Almuerzo al vuelo" lang="es"');
+    expect(opening).toContain(lt ? "Nuskridę pietūs" : "Lunch on the Fly");
+    expect(opening).toContain(lt ? "Pristabdyti" : "Pause");
+    expect(opening).toContain(lt ? "Praleisti filmuką" : "Skip cartoon");
+    useCinema.setState({ title: false, paused: true });
+    expect(L("karaoke:Tęsti")).toBe(lt ? "Tęsti" : "Resume");
+  });
+
+  it("preserves the eight reduced-motion exposures and the normal 24 fps clock", async () => {
+    const { exposure } = await import("@/game/cinema/program");
+    for (const [shot, cut] of SHOTS.entries()) {
+      expect(exposure(cut.start + 0.08, true)).toEqual({ shot, time: cut.still });
+      expect(exposure(cut.start + 0.08, false)).toEqual({ shot, time: cut.start + 1 / 24 });
+    }
+  });
+
+  it("keeps the gull's wingtips against the sky at 10 seconds", () => {
+    const film = new HarborFilm();
+    try {
+      film.pose(10, 1, 1 / 24);
+      const camera = film["camera"], scene = film["scene"], wings = film["wings"];
+      camera.updateMatrixWorld();
+      scene.updateMatrixWorld();
+      const actorsAndSet: THREE.Mesh[] = [];
+      for (const object of scene.children) if (object !== film["bird"])
+        object.traverseVisible(node => { if (node instanceof THREE.Mesh) actorsAndSet.push(node); });
+      const ray = new THREE.Raycaster();
+      for (const [index, wing] of wings.entries()) {
+        const projected = wing.localToWorld(new THREE.Vector3(index ? 1.23 : -1.23, 0.179, -0.18)).project(camera);
+        expect(Math.max(Math.abs(projected.x), Math.abs(projected.y))).toBeLessThan(0.9);
+        for (const [dx, dy] of [[0, 0], [-0.035, 0], [0.035, 0], [0, -0.035], [0, 0.035]]) {
+          ray.setFromCamera(new THREE.Vector2(projected.x + dx, projected.y + dy), camera);
+          expect(ray.intersectObjects(actorsAndSet, false)).toHaveLength(0);
+        }
+      }
+    } finally {
+      film.dispose();
+    }
+  });
+
+  it("keeps the lunch continuous from the raised hand through the theft, catch and split", () => {
+    const film = new HarborFilm();
+    try {
+      const hand = film["hand"], bill = film["bill"], lunch = film["lunch"];
+      film.pose(17.58, 2, 1 / 24);
+      expect(lunch.position.distanceTo(hand)).toBe(0);
+      const beforeTheft = lunch.position.clone();
+      film.pose(17.6, 2, 1 / 24);
+      expect(bill.distanceTo(hand)).toBeLessThan(0.001);
+      expect(lunch.position.distanceTo(beforeTheft)).toBeLessThan(0.03);
+      expect(Math.sin(film["bird"].rotation.y)).toBeLessThan(0);
+      film.pose(19, 2, 1 / 24);
+      expect(Math.sin(film["bird"].rotation.y)).toBeGreaterThan(0);
+      expect(lunch.position.distanceTo(bill)).toBe(0);
+      film.pose(55.3, 5, 1 / 24);
+      expect(lunch.position.distanceTo(hand)).toBe(0);
+      film.pose(70, 7, 1 / 24);
+      expect(lunch.position.distanceTo(hand)).toBe(0);
+      expect(film["otherHalf"].getWorldPosition(new THREE.Vector3()).distanceTo(bill)).toBeLessThan(0.001);
+    } finally {
+      film.dispose();
+    }
+  });
+
+  it.each([[10, 1], [28, 3]])("stays in the film draw budget at %i seconds", (time, shot) => {
+    const film = new HarborFilm();
+    try {
+      film.pose(time, shot, 1 / 24);
+      const camera = film["camera"], scene = film["scene"];
+      camera.updateMatrixWorld();
+      scene.updateMatrixWorld();
+      const view = new THREE.Frustum().setFromProjectionMatrix(
+        new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+      );
+      let calls = 0, triangles = 0;
+      scene.traverseVisible(object => {
+        if (!(object instanceof THREE.Mesh) || (object.frustumCulled && !view.intersectsObject(object))) return;
+        calls += Array.isArray(object.material) ? object.geometry.groups.length : 1;
+        triangles += (object.geometry.index?.count ?? object.geometry.getAttribute("position").count) / 3;
+      });
+      expect(film["crates"].visible).toBe(shot === 3);
+      expect(calls).toBeLessThanOrEqual(9);
+      expect(triangles).toBeLessThan(8000);
+    } finally {
+      film.dispose();
+    }
+  });
+});
+
+function museumRoom() {
+  const doc = townCanvasDocument();
+  vi.stubGlobal("document", doc);
+  vi.stubGlobal("HTMLCanvasElement", doc.createElement().constructor);
+  return getInterior("museum")!;
+}
+
+describe("the museum floor", () => {
+  it("keeps both counter marks, both row ends and the exit clear with the player collider", () => {
+    const room = museumRoom();
+    expect(room.spawn).toEqual({ x: 0, z: 8.4, rot: Math.PI });
+    expect(room.exit).toEqual({ x: 0, z: 9.8 });
+    const ben = room.npcs.filter(spot => spot.npc === "ben");
+    expect(ben).toEqual([{ npc: "ben", x: -7, z: 2.5, rot: 0, ax: -7, az: 4.6 }]);
+    expect(room.npcs.find(spot => spot.npc === "harold")).toMatchObject({ x: -4.5, z: 0.3 });
+    const radius = 0.38;
+    const visitors = ROOM_PEOPLE.museum;
+    expect(visitors.every(spot => !room.colliders.blocked(spot.x, spot.z, radius))).toBe(true);
+    const colliders = new Colliders();
+    colliders.boxes = room.colliders.boxes;
+    colliders.circles = room.colliders.circles.slice();
+    for (const spot of room.npcs) colliders.addCircle(spot.x, spot.z, 0.45);
+    for (const spot of visitors) if (spot.run === undefined) colliders.addCircle(spot.x, spot.z, spot.sit === undefined ? 0.38 : 0.3);
+    const aisle = (z: number) => [CINEMA_SEAT.approachX, z] as const;
+    const { x, z } = CINEMA_TICKETS;
+    const route = [[0, 9.8], [0, 8.4], [-7, 5.4], [-7, 4.6], [-7, 5.4], [x, 5.4], [x, z],
+      [x, 5.4], aisle(5.4), aisle(-1.7), aisle(-3), aisle(-4.3),
+      [3.25, -4.3], [2.45, -4.3], [2.45, -1.7], [3.25, -1.7], aisle(-1.7)] as const;
+    const walk = (points: ReadonlyArray<readonly [number, number]>) => {
+      for (let i = 1; i < points.length; i++) {
+        const [ax, az] = points[i - 1], [bx, bz] = points[i];
+        const steps = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.04);
+        for (let j = 0; j <= steps; j++) {
+          const point = new THREE.Vector3(THREE.MathUtils.lerp(ax, bx, j / steps), 0, THREE.MathUtils.lerp(az, bz, j / steps));
+          const original = point.clone();
+          colliders.resolve(point, radius, true);
+          room.ledges?.resolve(point, radius, 0, false);
+          expect(point.distanceTo(original), `${original.x.toFixed(3)}, ${original.z.toFixed(3)}`).toBeLessThan(0.001);
+        }
+      }
+    };
+    walk(route);
+    walk(route.toReversed());
+    for (const point of [[-7, 3.5], [6, -3], [3.25, -3.56], [3.25, -2.44], [-2, -2], [-2.7, -8.4], [11.9, 0]])
+      expect(colliders.blocked(point[0], point[1], radius)).toBe(true);
+    const nav = new NavGrid(-14, -11, 14, 13, 0.5, colliders, radius);
+    for (const point of [[-4.5, 1.25], [2, -7], [10, 1.8], [11.85, 7.35], [0, 9.8]] as const)
+      expect(nav.path(...aisle(-3), point[0], point[1])?.at(-1)).toEqual(point);
+  });
+
+  it("dispatches both counter prompts on fresh and completed saves and honors the selected objective", () => {
+    const room = museumRoom();
+    const { mode } = theater();
+    const modes = new ModeRegistry({ read: () => null, set: vi.fn() });
+    modes.register(mode);
+    const player = { root: { position: new THREE.Vector3() } };
+    const request = vi.fn();
+    const game = Object.assign(Object.create(Game.prototype), {
+      cinema: mode, zone: { id: "museum", interior: room }, player, modes, rides: {}, staff: [], hop: {}, diveK: 0,
+      npcs: room.npcs.map(spot => ({ id: spot.npc, home: spot, approach: { x: spot.ax, z: spot.az } })),
+      npcToSits: new Map([["ben", [SITUATION_BY_ID["s70-museum"], SITUATION_BY_ID[id]]]]),
+      quests: { handlesNpc: () => false, replaying: () => false }, guidanceTarget: vi.fn(), routeVisualTarget: vi.fn(),
+      requestConversation: request, saveAtHudTick: vi.fn(), modeStart: vi.fn(),
+    });
+    vi.spyOn(audio, "sfx").mockImplementation(() => {});
+    const progress = emptyProgress();
+    useStore.setState({ progress });
+    const press = (x: number, z: number, expected: string, kind: string) => {
+      player.root.position.set(x, 0, z);
+      game.interact();
+      expect(request).toHaveBeenLastCalledWith(expected, expect.objectContaining({ id: "ben" }));
+      expect(useStore.getState().hud.prompt?.kind).toBe(kind);
+    };
+    for (const completed of [false, true]) {
+      if (completed) for (const sit of ["s70-museum", id]) progress.sits[sit] = { ...sitProgress(progress, sit), completions: 1 };
+      press(-7, 4.6, "s70-museum", "talk");
+      press(CINEMA_TICKETS.x, CINEMA_TICKETS.z, id, "movie-tickets");
+      expect(useStore.getState().hud.prompt?.lt).toBe(lt ? "Kino bilietai" : "Movie tickets");
+    }
+    progress.objective = id;
+    press(-7, 4.6, id, "talk");
+    progress.objective = "s70-museum";
+    press(CINEMA_TICKETS.x, CINEMA_TICKETS.z, id, "movie-tickets");
+    player.root.position.set(CINEMA_SEAT.approachX, 0, CINEMA_SEAT.z);
+    game.interact();
+    expect(game.modeStart).toHaveBeenCalledWith("cinema");
+    expect(useStore.getState().hud.prompt).toMatchObject({
+      kind: "cinema", label: "Sentarse a ver la caricatura",
+      lt: lt ? "Atsisėsti ir žiūrėti filmuką" : "Sit down and watch the cartoon",
+    });
+  });
+});

@@ -22,6 +22,7 @@ import { addressInformal, compose } from "../convo/compose";
 import { setKnownNames } from "../convo/slots";
 import type { Nlu } from "../convo/nlu";
 import { L } from "../ui/i18n";
+import { CINEMA_TICKETS } from "./cinema/program";
 import { answerCandidates, compareRepeat, makeGuess, pickSuggestions, playerVars, rankAnswers, repeatProgress, yesPicksGuess, type Guess } from "../convo/suggest";
 
 const nluCache = new Map<string, Nlu>();
@@ -58,6 +59,8 @@ export class Session {
   private practicing = false;
   /** Bumped whenever a practice starts or is cancelled (a stale one never goes on to listen). */
   private practiceRun = 0;
+
+  private get recordedOnly() { return this.hooks.recordedOnly || this.sit.id === CINEMA_TICKETS.situation; }
 
   constructor(sitId: string, hooks: SessionHooks, private introOverride?: string) {
     // (loaded before a session starts: Game / LightGame, src/game/prefetch.ts whenLoaded)
@@ -103,7 +106,7 @@ export class Session {
     });
     if (!(await this.introRead()) || !this.alive) return;
     // Recorded-only turns check the clip list before playback. The scene card can open while it loads.
-    if (this.hooks.recordedOnly) {
+    if (this.recordedOnly) {
       await audio.init();
       if (!this.alive) return;
     }
@@ -133,8 +136,8 @@ export class Session {
 
   playVoice(...args: Parameters<typeof audio.play>) {
     const [voice, speed, say, options] = args;
-    if (this.hooks.recordedOnly && !audio.hasClip(voice, speed, say)) return Promise.resolve(true);
-    return this.hooks.recordedOnly && this.sit.optionalVoice
+    if (this.recordedOnly && !audio.hasClip(voice, speed, say)) return Promise.resolve(true);
+    return this.recordedOnly && this.sit.optionalVoice
       ? audio.play(voice, speed, say, { ...options, optional: true, recordingOnly: true }).then(() => this.alive)
       : audio.play(...args);
   }
@@ -181,16 +184,16 @@ export class Session {
       const clip = audio.clipDuration(voice, speed, l.sentence.say);
       const dur = clip ?? Math.max(1.2, l.sentence.say.length * 0.06);
       this.hooks.npcTalk(l.npc, dur / (slow ? 0.82 : 1), l.sentence.say);
-      const skipped = !!this.hooks.recordedOnly && clip === null;
+      const skipped = !!this.recordedOnly && clip === null;
       const visual = trackNpcVoice(this.hooks, l.npc, id, repeat, skipped);
       if (skipped) {
-        await wait(Math.min(2000, dur * 600));
+        if (this.hooks.recordedOnly) await wait(Math.min(2000, dur * 600));
       } else {
         const played = await audio.play(voice, speed, l.sentence.say, { slow, male: npc?.gender === "m",
-          ...(optionalVoice ? { optional: true, recordingOnly: this.hooks.recordedOnly } : {}), ...visual });
+          ...(optionalVoice ? { optional: true, recordingOnly: this.recordedOnly } : {}), ...visual });
         if (!played && !optionalVoice) return;
       }
-      await wait(160);
+      if (!skipped || this.hooks.recordedOnly) await wait(160);
     }
     // the learner left (Esc, another situation) while the person was talking: no events (a taxi
     // ride…) or next turn from this conversation (close() has already counted a completed task)
