@@ -103,6 +103,43 @@ function comparePlaceName(name: string) {
   return name.replace(/["“”„‟«»‹›]/g, "").replace(/(^|\s)['‘’]|['‘’](?=\s|$)/g, "$1").replace(/\s+/g, " ").trim();
 }
 
+function ZoneBanner({ banner, subtitle, cafe }: { banner: ReturnType<typeof splitLead>; subtitle?: string; cafe: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const plate = ref.current;
+    const tags = plate?.closest(".hud")?.parentElement?.querySelector(".tag-layer");
+    if (!cafe || !plate || !tags) return;
+    const covered = new Set<Element>();
+    let frame = 0;
+    const check = () => {
+      const bounds = plate.getBoundingClientRect();
+      const visible = bounds.width > 0 && bounds.height > 0 && getComputedStyle(plate).opacity !== "0";
+      for (const tag of tags.querySelectorAll(".nametag")) {
+        const rect = tag.getBoundingClientRect();
+        const overlaps = visible && rect.width > 0 && rect.height > 0 &&
+          rect.left < bounds.right && rect.right > bounds.left && rect.top < bounds.bottom && rect.bottom > bounds.top;
+        if (overlaps && !covered.has(tag)) {
+          covered.add(tag);
+          tag.setAttribute("data-banner-covered", "");
+        } else if (!overlaps && covered.delete(tag)) {
+          tag.removeAttribute("data-banner-covered");
+        }
+      }
+      frame = requestAnimationFrame(check);
+    };
+    check();
+    return () => {
+      cancelAnimationFrame(frame);
+      for (const tag of covered) tag.removeAttribute("data-banner-covered");
+    };
+  }, [cafe]);
+  const subtitleName = subtitle && comparePlaceName(subtitle);
+  return <div ref={ref} className="zone-banner">
+    <h2>{banner.icon && <Icon name={banner.icon} size="0.8em" className="zb-ico" />}{banner.rest}</h2>
+    {subtitleName && subtitleName !== comparePlaceName(banner.rest) && <p>{subtitle}</p>}
+  </div>;
+}
+
 function StreetBubbleLayer() {
   const marker = useStreet((s) => s.marker);
   const speaking = useStreet((s) => s.bubble !== null);
@@ -203,7 +240,6 @@ export function Hud() {
   }
   const banner = note === "banner" && hud.zoneBanner ? splitLead(hud.zoneBanner.title) : null;
   const subtitle = hud.zoneBanner?.sub;
-  const subtitleName = subtitle && comparePlaceName(subtitle);
   const zone = hud.minimap.zone;
   const kind = hud.prompt?.kind;
   const touchPrompt = EDITION.id === "es" && touch;
@@ -241,7 +277,7 @@ export function Hud() {
         <div className={"objective-notes" + (collapsed ? " task-folded" : "") + (hud.roadApproach ? " road-approach" : "")} onKeyDown={hud.cave ? activateHudButton : undefined}>
           {hud.cave ? <CaveCard arrow={Arrow} phoneToast={phoneToast} /> : <Objective key={taskId ?? "complete"} collapsed={collapsed} titleOnly={titleOnly} fresh={task.fresh && notesVisible && !libraryContext} hideDistance={EDITION.id !== "es" && libraryContext && zone === "library" && collapsed} setCollapsed={task.setManual} />}
           {streetCard && portrait && <StreetCard compact={screen.h <= 720} />}
-          {banner && <div className="zone-banner"><h2>{banner.icon && <Icon name={banner.icon} size="0.8em" className="zb-ico" />}{banner.rest}</h2>{subtitleName && subtitleName !== comparePlaceName(banner.rest) && <p>{subtitle}</p>}</div>}
+          {banner && <ZoneBanner banner={banner} subtitle={subtitle} cafe={zone === "sunny-cup" && EDITION.id === "es"} />}
           {note === "phone" && hud.phoneCard && <PhoneRing id={hud.phoneCard} />}
           {note === "text" && hud.textArrival && <TextArrival id={hud.textArrival} />}
           <Guide visible={note === "guide"} compact={compactGuide} />
@@ -352,7 +388,7 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = fal
   const listHint = useStore((s) => s.hud.coach?.step === "list" && !s.hud.coach.ok && !s.hud.walking && !s.hud.ride) && hint;
   const phone = portraitPhone || sidewaysPhone;
   const folds = phone || riding;
-  // On a computer the radio stays beside the menu button during a ride; on a phone or in the surf lesson it is one of
+  // On a computer the radio sits above the menu button during a ride; on a phone or in the surf lesson it is one of
   // the drawer's buttons.
   const radioInDrawer = phone || surf;
   const toolbar = useRef<HTMLDivElement>(null);
@@ -371,7 +407,8 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = fal
       const style = getComputedStyle(bar);
       const size = parseFloat(style.getPropertyValue("--tool-size"));
       const gap = parseFloat(style.getPropertyValue("--tool-gap"));
-      const top = bar.getBoundingClientRect().top + size + gap;
+      const bounds = bar.getBoundingClientRect();
+      const top = (radioInDrawer ? bounds.top + size : bounds.bottom) + gap;
       let bottom = limit.getBoundingClientRect().bottom;
       for (const control of controls) bottom = Math.min(bottom, control.getBoundingClientRect().top);
       // Count the rows that end above the controls, with room to tap them.
@@ -379,10 +416,11 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = fal
     };
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
     observer?.observe(limit);
+    if (!radioInDrawer) observer?.observe(bar);
     for (const control of controls) observer?.observe(control);
     update();
     return () => observer?.disconnect();
-  }, [folds, portraitPhone, w, h, touch, prompt, panel, riding, single]);
+  }, [folds, portraitPhone, w, h, touch, prompt, panel, riding, single, radioInDrawer]);
   const columns = toolbarColumns(single, portraitPhone ? Math.max(maxRows, split) : maxRows);
   const toolPositions = columns.flatMap((count, column) => Array.from({ length: count }, (_, row) => ({
     "--tool-column": column + 1, "--tool-row": row,

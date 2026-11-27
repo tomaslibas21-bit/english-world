@@ -161,6 +161,7 @@ it("leaves room in the pin face for coincident player, task and selection marker
   const bounds = { width: 320, height: 160, size: 44 };
   const overlap = { x: 0.5, y: 0.5 };
   const face = pinFace({ x: 160, y: 80 }, bounds, [overlap, overlap, overlap])!;
+  expect(face["--glyph-size"]).toBe("12px");
   expect(face["--pin-mask"].match(/circle at 22px 22px/g)).toHaveLength(3);
   for (const radius of [12, 9, 16]) expect(face["--pin-mask"]).toContain(`transparent ${radius}px`);
   expect(pinFace({ x: 32, y: 80 }, bounds, [overlap, overlap, overlap])).toBeUndefined();
@@ -169,10 +170,11 @@ it("leaves room in the pin face for coincident player, task and selection marker
 it("uses the center when the glyph fits and clears the wider icon and count together", () => {
   const bounds = { width: 320, height: 160, size: 44 };
   const pin = { x: 160, y: 80 };
-  const player = { x: 140 / bounds.width, y: 0.5 };
-  expect(pinFace(pin, bounds, [player])).toMatchObject({ "--glyph-x": "22px", "--glyph-y": "22px" });
+  const player = { x: 137 / bounds.width, y: 0.5 };
+  expect(pinFace(pin, bounds, [player])).toMatchObject({ "--glyph-x": "22px", "--glyph-y": "22px", "--glyph-size": "18px" });
   const grouped = pinFace(pin, bounds, [player], 4)!;
   expect(grouped["--pin-count-width"]).toBe("8px");
-  expect(grouped["--pin-face-width"]).toBe("26px");
+  expect(grouped["--glyph-size"]).toBe("18px");
+  expect(parseFloat(grouped["--pin-face-width"])).toBeGreaterThanOrEqual(28);
   expect(parseFloat(grouped["--glyph-x"])).toBeGreaterThan(22);
 });

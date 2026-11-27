@@ -373,6 +373,23 @@ export function Conversation() {
 
 function EndCard({ sit }: { sit: SituationDef }) {
   const { completed, bestPhrase, newExpressions } = useStore((s) => s.conv);
+  const endCard = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const card = endCard.current;
+    if (!card) return;
+    const measure = () => {
+      card.toggleAttribute("data-more-below", card.scrollHeight - card.clientHeight - card.scrollTop > 1);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(card);
+    for (const child of card.children) observer.observe(child);
+    card.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      observer.disconnect();
+      card.removeEventListener("scroll", measure);
+    };
+  }, [sit.id, completed, bestPhrase, newExpressions]);
   const progress = useStore((s) => s.progress);
   const earned = stars(sitProgress(progress, sit.id));
   const kind = keepsakeFor(sit.id);
@@ -392,7 +409,7 @@ function EndCard({ sit }: { sit: SituationDef }) {
   );
 
   return (
-    <div className="yourturn ended-box" data-pad-scope="ended">
+    <div className="yourturn ended-box" ref={endCard} data-pad-scope="ended">
       <div className="ended-heading">
         {completed && <span className="ended-badge"><Icon name="check" size={17} strokeWidth={2.5} /></span>}
         <h2 className="ended-title">{completed ? L("Užduotis įvykdyta!") : L("Pokalbis baigtas")}</h2>

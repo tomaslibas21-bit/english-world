@@ -21,12 +21,25 @@ export function SceneIntro({ sit }: { sit: SituationDef }) {
     const prose = description.current;
     if (!open || !prose?.parentElement) return;
     const reading = prose.parentElement;
-    const measure = () => reading.toggleAttribute("data-overflow", prose.scrollHeight > prose.clientHeight);
+    const updateLowerEdge = () => {
+      reading.toggleAttribute("data-more-below", prose.scrollHeight - prose.clientHeight - prose.scrollTop > 1);
+    };
+    const measure = () => {
+      // Compare against the grid row so rounding down the scrollport does not keep overflow enabled after a resize.
+      const borders = prose.offsetHeight - prose.clientHeight;
+      reading.toggleAttribute("data-overflow", prose.scrollHeight + borders > reading.clientHeight);
+      updateLowerEdge();
+    };
     measure();
     const observer = new ResizeObserver(measure);
+    observer.observe(reading);
     observer.observe(prose);
     for (const paragraph of prose.children) observer.observe(paragraph);
-    return () => observer.disconnect();
+    prose.addEventListener("scroll", updateLowerEdge, { passive: true });
+    return () => {
+      observer.disconnect();
+      prose.removeEventListener("scroll", updateLowerEdge);
+    };
   }, [open, run, intro, npc, gender, sit.goal]);
   if (!open) return null;
   const close = () => useStore.getState().setConv({ introOpen: false });

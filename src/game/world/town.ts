@@ -1434,9 +1434,11 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
   }
   if (b.id === "cafe") {
     for (const s of [-1, 1]) cafeTable(M, col, dx + t[0] * s * 3.4 + n[0] * 3.2, dz + t[1] * s * 3.4 + n[1] * 3.2, "#e8743b");
-    // A-frame chalkboard
-    M.add("board", mat("#2f3a33"), boxGeo(0.8, 1, 0.1, 0, 0.55, 0).rotateX(0.2).rotateY(rotY).translate(dx + t[0] * 1.8 + n[0] * 1.6, 0, dz + t[1] * 1.8 + n[1] * 1.6));
-    col.addBox(dx + t[0] * 1.8 + n[0] * 1.6, dz + t[1] * 1.8 + n[1] * 1.6, Math.abs(t[0]) * 0.9 + Math.abs(n[0]) * 0.45, Math.abs(t[1]) * 0.9 + Math.abs(n[1]) * 0.45);
+    const boardX = dx + t[0] * 1.8 + n[0] * 1.6, boardZ = dz + t[1] * 1.8 + n[1] * 1.6;
+    const ceiba = THEME.roomExtras.cafeMx;
+    M.add("board", mat(ceiba ? "#a96949" : "#2f3a33"), boxGeo(0.8, 1, 0.1, 0, 0.55, 0).rotateX(0.2).rotateY(rotY).translate(boardX, 0, boardZ));
+    if (ceiba) ceibaChalkFace(M, boardX, boardZ, rotY);
+    col.addBox(boardX, boardZ, Math.abs(t[0]) * 0.9 + Math.abs(n[0]) * 0.45, Math.abs(t[1]) * 0.9 + Math.abs(n[1]) * 0.45);
   }
   if (b.id === "bank") {
     // the columns either side of the door, outside the bank's name (at 2.2 m they stood in front of its first and last
@@ -1520,6 +1522,24 @@ function displayGlassMaterial() {
       diffuseColor.a = mix(0.13, 0.72, pow(slant, 1.6));`);
   };
   return m;
+}
+
+/** The outdoor A-frame is unlettered. Bake the slate and chalk strokes into the street geometry. */
+function ceibaChalkFace(M: Merger, x: number, z: number, rotY: number) {
+  const place = (geo: THREE.BufferGeometry) => geo.translate(0, 0.55, 0).rotateX(0.2).rotateY(rotY).translate(x, 0, z);
+  M.add("ceiba-a-frame-slate", mat("#234942"), place(new THREE.PlaneGeometry(0.70, 0.87).translate(0, 0, 0.051)), false);
+  const cup = new THREE.Shape().moveTo(-0.18, 0.04).lineTo(0.12, 0.04)
+    .quadraticCurveTo(0.11, -0.17, -0.03, -0.17).quadraticCurveTo(-0.17, -0.17, -0.18, 0.04);
+  const handle = new THREE.Shape().moveTo(0.12, 0.025).quadraticCurveTo(0.31, 0.045, 0.22, -0.088)
+    .quadraticCurveTo(0.18, -0.125, 0.099, -0.114).lineTo(0.108, -0.092)
+    .quadraticCurveTo(0.17, -0.097, 0.195, -0.067).quadraticCurveTo(0.242, 0.018, 0.117, 0.002).closePath();
+  const saucer = new THREE.Shape().moveTo(-0.23, -0.20).quadraticCurveTo(-0.04, -0.235, 0.22, -0.20)
+    .quadraticCurveTo(-0.04, -0.28, -0.23, -0.20);
+  const steam = [-0.08, 0.037].map((offset) => new THREE.Shape().moveTo(offset, 0.105)
+    .bezierCurveTo(offset + 0.085, 0.185, offset - 0.075, 0.207, offset + 0.014, 0.30)
+    .bezierCurveTo(offset - 0.035, 0.196, offset + 0.117, 0.175, offset, 0.105));
+  const chalk = new THREE.ShapeGeometry([cup, handle, saucer, ...steam], 5).translate(0, 0, 0.052);
+  M.add("ceiba-a-frame-chalk", mat("#fff3d7"), place(chalk), false);
 }
 
 /** A shop window that stands out half a metre from the wall: a riser under it, the shop's colour round it, a lit back

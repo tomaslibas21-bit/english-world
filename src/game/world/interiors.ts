@@ -558,21 +558,61 @@ function lamp(c: Ctx, x: number, z: number, y = 3.6) {
 function rug(c: Ctx, x: number, z: number, w: number, d: number, color: string) {
   c.M.add("rug-" + color, mat(color), boxGeo(w, 0.02, d, x, 0.012, z), false, true);
 }
-function drawCeibaBoard(x: CanvasRenderingContext2D, title: string, lines: string[], H: number) {
-  const rail = H * 0.97, shadow = H * 0.99;
+function drawChalkMenuHeading(x: CanvasRenderingContext2D, title: string, y: number, coffee: boolean) {
+  x.fillStyle = "#F2CA78";
+  x.font = 'italic 600 66px "EB Garamond", Georgia, serif';
+  x.textAlign = "center";
+  x.fillText(title, 512, y, 880);
+
+  x.save();
+  x.translate(512, y + 20);
+  x.strokeStyle = "#F2CA78"; x.lineWidth = 3; x.lineCap = "round"; x.lineJoin = "round";
+  x.beginPath();
+  x.moveTo(-142, 1); x.quadraticCurveTo(-80, -5, -22, 2);
+  x.moveTo(22, 2); x.quadraticCurveTo(80, -5, 142, 1);
+  if (coffee) {
+    x.moveTo(-11, -1); x.lineTo(8, -1); x.quadraticCurveTo(7, 11, -2, 11); x.quadraticCurveTo(-10, 11, -11, -1);
+    x.moveTo(8, 2); x.quadraticCurveTo(19, 0, 14, 7); x.quadraticCurveTo(12, 10, 6, 8);
+    x.moveTo(-13, 15); x.quadraticCurveTo(-1, 17, 13, 15);
+    x.moveTo(-3, -5); x.bezierCurveTo(3, -9, -5, -11, 1, -15);
+  } else {
+    x.moveTo(-11, 10); x.quadraticCurveTo(-1, 1, 10, -12);
+    x.moveTo(0, 0); x.quadraticCurveTo(-12, 0, -10, -9); x.quadraticCurveTo(1, -9, 0, 0);
+    x.moveTo(4, -4); x.quadraticCurveTo(15, -8, 14, 1); x.quadraticCurveTo(7, 4, 4, -4);
+  }
+  x.stroke();
+  x.restore();
+}
+
+function drawCeibaBoard(x: CanvasRenderingContext2D, title: string, lines: string[], H: number, coffee: boolean) {
   x.save();
   roundRect(x, 0, 0, 1024, H, 30); x.clip();
-  x.fillStyle = "#a96949"; x.fillRect(0, 0, 1024, H);
-  x.fillStyle = "#234942"; x.fillRect(9, 9, 1006, rail - 9);
-  x.fillStyle = "#be8a64"; x.fillRect(0, rail, 1024, 3);
-  x.fillStyle = "#644d40"; x.fillRect(0, shadow, 1024, H - shadow);
+  const wood = x.createLinearGradient(0, 0, 1024, H);
+  wood.addColorStop(0, "#bc8a60");
+  wood.addColorStop(0.48, "#a96949");
+  wood.addColorStop(1, "#644d40");
+  x.fillStyle = wood; x.fillRect(0, 0, 1024, H);
+  x.strokeStyle = "#d9a670"; x.lineWidth = 2; x.strokeRect(7, 7, 1010, H - 14);
+  x.fillStyle = coffee ? "#234942" : "#203f3a"; x.fillRect(18, 18, 988, H - 36);
+  x.strokeStyle = "#152f2e"; x.lineWidth = 3; x.strokeRect(18, 18, 988, H - 36);
+
+  const dust = x.createRadialGradient(330, H * 0.31, 30, 410, H * 0.46, 660);
+  dust.addColorStop(0, "rgba(255, 243, 215, .08)");
+  dust.addColorStop(1, "rgba(255, 243, 215, 0)");
+  x.fillStyle = dust; x.fillRect(21, 21, 982, H - 42);
+  const grain = rand(173);
+  x.fillStyle = "#FFF3D7";
+  for (let i = 0; i < 650; i++) {
+    x.globalAlpha = 0.025 + grain() * 0.07;
+    x.fillRect(24 + grain() * 973, 24 + grain() * (H - 48), 1 + grain() * 2, 1);
+  }
   x.restore();
 
-  x.font = "800 62px Nunito, Arial"; x.textAlign = "center"; x.fillStyle = "#F2CA78";
-  x.fillText(title, 512, H * 0.12, 928);
+  drawChalkMenuHeading(x, title, H * 0.12, coffee);
   const leading = H * 0.69 / Math.max(1, lines.length - 1);
-  const itemFont = `600 ${Math.min(54, Math.floor(leading * 0.81))}px Nunito, Arial`;
+  const itemFont = `700 ${Math.min(54, Math.floor(leading * 0.81))}px Nunito, Arial`;
   const priceFont = `800 ${Math.min(58, Math.floor(leading * 0.90))}px Nunito, Arial`;
+  const left = 52, right = 972;
   x.fillStyle = "#FFF3D7";
   lines.forEach((line, i) => {
     const [item, price] = line.split("|"), y = H * 0.21 + i * leading;
@@ -580,9 +620,18 @@ function drawCeibaBoard(x: CanvasRenderingContext2D, title: string, lines: strin
     const priceWidth = price ? x.measureText(price).width : 0;
     if (item) {
       x.font = itemFont;
-      x.textAlign = "left"; x.fillText(item, 52, y, 920 - priceWidth - (price ? 32 : 0));
+      const limit = right - left - priceWidth - (price ? 32 : 0);
+      if (price) {
+        const leaderStart = left + Math.min(limit, x.measureText(item).width) + 8;
+        x.save();
+        x.strokeStyle = "#FFF3D7"; x.globalAlpha = 0.56; x.lineWidth = 3; x.lineCap = "round";
+        x.setLineDash([1, 10]);
+        x.beginPath(); x.moveTo(leaderStart, y - 7); x.lineTo(right - priceWidth - 8, y - 7); x.stroke();
+        x.restore();
+      }
+      x.textAlign = "left"; x.fillText(item, left, y, limit);
     }
-    if (price) { x.font = priceFont; x.textAlign = "right"; x.fillText(price, 972, y); }
+    if (price) { x.font = priceFont; x.textAlign = "right"; x.fillText(price, right, y); }
   });
 }
 
@@ -593,8 +642,8 @@ function menuBoard(lines: string[], title: string, colors = { bg: "#2f3a33", fg:
   const H = Math.max(640, 150 + rows * 50);
   const cv = document.createElement("canvas"); cv.width = 1024; cv.height = H;
   const x = cv.getContext("2d")!;
-  if (cafeHeight && THEME.roomExtras.cafeMx) {
-    drawCeibaBoard(x, title, lines, H);
+  if (EDITION.id === "es") {
+    drawCeibaBoard(x, title, lines, H, !!cafeHeight);
   } else {
     x.fillStyle = colors.bg; roundRect(x, 0, 0, 1024, H, 30); x.fill();
     x.strokeStyle = "#8a6a4a"; x.lineWidth = 18; x.stroke();

@@ -55,7 +55,7 @@
   width: var(--pin-face-width); height: var(--pin-face-height);
   transform: translate(-50%, -50%);
 }
-.map-pin-icon.offset svg { width: 12px; height: 12px; }
+.map-pin-icon.offset svg { width: var(--glyph-size); height: var(--glyph-size); }
 .map-pin-icon.offset .map-pin-count { width: var(--pin-count-width); text-align: center; }
 .map-pin.sel { z-index: 3; }
 @media (hover: hover) {
