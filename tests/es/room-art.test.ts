@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { GYM_STAGE } from "../../src/game/world/gym";
 import { getInterior, type Interior } from "../../src/game/world/interiors";
+import { THEME } from "../../src/game/world/theme";
 import { townCanvasDocument } from "../../tools/town-canvas-stub";
 
 const produceText: { text: string; color: string | CanvasGradient | CanvasPattern; size: number[] }[] = [];
@@ -90,6 +91,38 @@ function panelBoundsAt(room: Interior, z: number) {
   });
   return bounds;
 }
+
+it("clears the customs heading and green lane above the airport wayfinding panel", () => {
+  const room = getInterior("airport")!;
+  const panel = panelBoundsAt(room, 1.91), center = panel.getCenter(new THREE.Vector3());
+  expect(center.toArray()).toEqual([expect.closeTo(-2), expect.closeTo(5.1), expect.closeTo(1.91)]);
+  expect(panel.getSize(new THREE.Vector3()).toArray()).toEqual([expect.closeTo(3.4), 1, 0]);
+  const eye = new THREE.Vector3(0, 2.7, 12.1);
+  for (const target of [new THREE.Vector3(-2, 5.4, center.z), new THREE.Vector3(-3.5, 4.8, center.z), new THREE.Vector3(-2.1, 4.8, center.z)]) {
+    const line = target.clone().sub(eye);
+    const [hit] = new THREE.Raycaster(eye, line.normalize()).intersectObject(room.group, true);
+    expect(hit.point.distanceTo(target)).toBeLessThan(1e-4);
+  }
+  const tint = new THREE.Color(), batches = new Set<THREE.Mesh>();
+  for (const x of [-3.5, -0.5]) {
+    const cord: number[] = [];
+    room.group.traverse(o => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const { position: p, color } = o.geometry.attributes;
+      if (!color) return;
+      for (let i = 0; i < p.count; i++) {
+        if (Math.abs(p.getX(i) - x) < 0.02 && Math.abs(p.getZ(i) - 1.9) < 0.02
+          && tint.fromBufferAttribute(color, i).getHex() === 0x3a3d42) {
+          cord.push(p.getY(i));
+          batches.add(o);
+        }
+      }
+    });
+    expect(Math.min(...cord)).toBeCloseTo(panel.max.y);
+    expect(Math.max(...cord)).toBeCloseTo(THEME.roomWallH!);
+  }
+  expect(batches.size).toBe(1);
+});
 
 it("centers the airport fork panel above the low rosettes", () => {
   const room = getInterior("airport")!;
@@ -201,6 +234,35 @@ it("hangs Brotecito's turquoise star deeper between the displays in its existing
   });
   expect(meshes).toBeLessThanOrEqual(43);
   expect(triangles).toBeLessThanOrEqual(15594);
+});
+
+it("moves the pendant's cord and cone together out of the star's sightline", () => {
+  const room = getInterior("sproutly")!;
+  const shades: THREE.Mesh[] = [];
+  room.group.traverse(o => {
+    if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshLambertMaterial && o.material.color.getHex() === 0xf2c14e) shades.push(o);
+  });
+  expect(shades).toHaveLength(1);
+  const [shade] = shades, p = shade.geometry.getAttribute("position"), point = new THREE.Vector3();
+  const cone = new THREE.Box3();
+  for (let i = 0; i < p.count; i++) {
+    point.fromBufferAttribute(p, i);
+    if (Math.abs(point.z + 1) < 0.31) cone.expandByPoint(point);
+  }
+  expect(cone.getCenter(point).toArray()).toEqual([expect.closeTo(0.2), expect.closeTo(3.5), expect.closeTo(-1)]);
+  const { mesh } = faces(room, [0x333333]);
+  const cord = mesh.geometry.getAttribute("position"), color = mesh.geometry.getAttribute("color"), tint = new THREE.Color();
+  const ends = new Set<number>();
+  for (let i = 0; i < cord.count; i++) {
+    if (Math.abs(cord.getX(i) - 0.2) < 0.02 && Math.abs(cord.getZ(i) + 1) < 0.02
+      && tint.fromBufferAttribute(color, i).getHex() === 0x333333) ends.add(cord.getY(i));
+  }
+  expect([...ends].sort()).toEqual([expect.closeTo(3.5), expect.closeTo(4.2)]);
+  const eye = new THREE.Vector3(0, 2.7, 7.1);
+  for (const x of [-1.85, -1.6, -1.35]) {
+    const line = new THREE.Vector3(x, 3.7, -2.6).sub(eye);
+    expect(new THREE.Raycaster(eye, line.clone().normalize(), 0, line.length()).intersectObject(shade)).toHaveLength(0);
+  }
 });
 
 it("wraps each Hilos band over the rail while keeping the ivory edge and lower stripe", () => {

@@ -43,6 +43,35 @@ describe("the ruins' scenery", () => {
     }
   }));
 
+  it("joins the two pages above the cover's V from the flagstone approach", () => check((parts) => {
+    const material = new MeshBasicMaterial(), axis = new Vector3(0, 1, 0);
+    const center = new Vector3(R.x + RUINS.table.x - 0.245, 0, R.z + RUINS.table.z);
+    const eye = new Vector3(-123.2, 1.7, -67.4);
+    const book = parts.filter(([, ink]) => ["#824735", "#FFF0D0", "#EAD7B0"].includes(String(ink)))
+      .map(([g, ink]) => Object.assign(new Mesh(g, material), { name: String(ink) }));
+    expect(book.map(({ geometry: g }) => g.index!.count / 3)).toEqual([20, 2, 2]);
+    try {
+      for (const u of [-0.245, -0.002, 0.002, 0.245]) {
+        const y = 0.821 + 0.17 * Math.tan(25 * Math.PI / 180) + Math.abs(u) * 0.025 / 0.27;
+        const target = new Vector3(u, y, 0).applyAxisAngle(axis, -2.34).add(center);
+        const [hit] = new Raycaster(eye, target.clone().sub(eye).normalize()).intersectObjects(book);
+        expect(hit?.object.name).toBe(u < 0 ? "#FFF0D0" : "#EAD7B0");
+        expect(hit.point.distanceTo(target)).toBeLessThan(1e-4);
+      }
+      const edge = (mesh: Mesh) => {
+        const local = new Vector3(), points: number[][] = [];
+        const p = mesh.geometry.getAttribute("position");
+        for (let i = 0; i < p.count; i++) {
+          local.fromBufferAttribute(p, i).sub(center).applyAxisAngle(axis, 2.34);
+          if (Math.abs(local.x) < 1e-4) points.push([local.y, local.z]);
+        }
+        return points.sort((a, b) => a[1] - b[1]);
+      };
+      expect(edge(book[1])).toHaveLength(2);
+      expect(edge(book[1])).toEqual(edge(book[2]));
+    } finally { material.dispose(); }
+  }));
+
   it("seats both stucco remnants on the outward temple faces", () => check((parts) => {
     const patches = sizes(parts, "#a8553e").filter((b) => b.min.y > 6);
     expect(patches).toHaveLength(2);

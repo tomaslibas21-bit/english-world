@@ -3182,27 +3182,48 @@ function addMaggiesCar(M: Merger, col: Colliders, group: THREE.Group) {
   const { x, z, rot } = CONVERTIBLE;
   const at = (g: THREE.BufferGeometry) => g.rotateY(rot).translate(x, 0, z);
   const red = mat("#cf1f3a", { flat: true }), cream = mat("#efe3c8"), chrome = mat("#d8dde2");
-  const body = COLIBRI ? new THREE.BoxGeometry(1.9, 0.62, 4.3, 1, 1, 2).translate(0, 0.62, 0)
-    : boxGeo(1.9, 0.62, 4.3, 0, 0.62, 0);
   if (COLIBRI) {
-    const p = body.getAttribute("position");
-    for (let i = 0; i < p.count; i++) {
-      const z = p.getZ(i), x = p.getX(i), y = p.getY(i);
-      if (z === 0) p.setZ(i, 0.95);
-      else if (z > 0) p.setXY(i, x - Math.sign(x) * 0.14, y > 0.62 ? y - 0.08 : y);
+    // The hood and front body share a skin, with one facet cutting across each upper corner.
+    const shoulderZ = 0.95, hoodRearZ = 0.675, noseZ = 2.15, cutZ = noseZ - 0.22;
+    const shoulderW = 0.95, noseW = 0.81, hoodY = 1.022, noseY = 0.945;
+    const t = (cutZ - shoulderZ) / (noseZ - shoulderZ);
+    const cutW = THREE.MathUtils.lerp(shoulderW, noseW, t), cutY = THREE.MathUtils.lerp(hoodY, noseY, t);
+    const rear = new THREE.BoxGeometry(1.9, 0.62, 3.1).translate(0, 0.62, -0.60);
+    rear.setIndex(Array.from(rear.index!.array).filter((_, i) => i < 24 || i >= 30));
+    rear.clearGroups();
+    M.add("car-convertible", red, at(rear));
+
+    const positions: number[] = [];
+    const face = (points: THREE.Vector3Tuple[], axis: 0 | 1 | 2, sign: number) => {
+      const [a, b, c] = points, u = (axis + 1) % 3, v = (axis + 2) % 3;
+      const winding = (b[u] - a[u]) * (c[v] - a[v]) - (b[v] - a[v]) * (c[u] - a[u]);
+      for (let i = 1; i < points.length - 1; i++) {
+        const [p, q] = winding * sign > 0 ? [points[i], points[i + 1]] : [points[i + 1], points[i]];
+        positions.push(...a, ...p, ...q);
+      }
+    };
+    const topL: THREE.Vector3Tuple = [-shoulderW, hoodY, shoulderZ], topR: THREE.Vector3Tuple = [shoulderW, hoodY, shoulderZ];
+    const noseL: THREE.Vector3Tuple = [-0.65, noseY, noseZ], noseR: THREE.Vector3Tuple = [0.65, noseY, noseZ];
+    const edgeL: THREE.Vector3Tuple = [-noseW, noseY - 0.12, noseZ], edgeR: THREE.Vector3Tuple = [noseW, noseY - 0.12, noseZ];
+    face([[-shoulderW, 0.93, hoodRearZ], [shoulderW, 0.93, hoodRearZ], [shoulderW, 1.04, hoodRearZ], [-shoulderW, 1.04, hoodRearZ]], 2, -1);
+    face([[-shoulderW, 1.04, hoodRearZ], [shoulderW, 1.04, hoodRearZ], topR, topL], 1, 1);
+    face([topL, topR, [cutW, cutY, cutZ], noseR, noseL, [-cutW, cutY, cutZ]], 1, 1);
+    face([[-shoulderW, 0.31, shoulderZ], [shoulderW, 0.31, shoulderZ], [noseW, 0.31, noseZ], [-noseW, 0.31, noseZ]], 1, -1);
+    face([[-noseW, 0.31, noseZ], [noseW, 0.31, noseZ], edgeR, noseR, noseL, edgeL], 2, 1);
+    for (const s of [-1, 1]) {
+      const shoulder = s < 0 ? topL : topR, nose = s < 0 ? noseL : noseR, edge = s < 0 ? edgeL : edgeR;
+      const cut: THREE.Vector3Tuple = [s * cutW, cutY, cutZ];
+      face([[s * shoulderW, 0.93, hoodRearZ], [s * shoulderW, 0.93, shoulderZ], shoulder, [s * shoulderW, 1.04, hoodRearZ]], 0, s);
+      face([[s * shoulderW, 0.31, shoulderZ], [s * noseW, 0.31, noseZ], edge, cut, shoulder], 0, s);
+      face([cut, nose, edge], 0, s);
     }
-    body.computeVertexNormals();
-  }
-  M.add("car-convertible", red, at(body));
-  const hood = boxGeo(1.9, 0.12, 1.45, 0, 0.98, 1.4);
-  if (COLIBRI) {
-    const positions = hood.getAttribute("position");
-    for (let i = 0; i < positions.count; i++) {
-      if (positions.getZ(i) > 1.4) positions.setXY(i, positions.getX(i) * 0.86, positions.getY(i) - 0.095);
-    }
+    const hood = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
     hood.computeVertexNormals();
+    M.add("car-convertible", red, at(hood));
+  } else {
+    M.add("car-convertible", red, at(boxGeo(1.9, 0.62, 4.3, 0, 0.62, 0)));
+    M.add("car-convertible", red, at(boxGeo(1.9, 0.12, 1.45, 0, 0.98, 1.4)));
   }
-  M.add("car-convertible", red, at(hood));
   M.add("car-convertible", red, at(boxGeo(1.9, 0.12, 0.9, 0, 0.98, -1.7))); // the trunk
   const windshield = COLIBRI ? boxGeo(1.66, 0.46, 0.06, 0, 0, 0).rotateX(-0.33).translate(0, 1.2, 0.557)
     : boxGeo(1.66, 0.44, 0.06, 0, 1.2, 0.6);

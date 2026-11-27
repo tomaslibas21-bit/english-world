@@ -85,7 +85,7 @@ it("fits the hut's thatch courses inside the old hip and leaves Inés's approach
     }
     const vests = parts.filter(([, color]) => ["#E66C32", "#E4AE38", "#EE8248", "#F4C55C", "#414846"].includes(String(color)));
     expect(vests.reduce((sum, [g]) => sum + triangles(g), 0) - 24).toBe(56);
-    for (const [offset, ink, y] of [[-1.31, "#E66C32", 1.86], [0.88, "#E4AE38", 1.79]] as const) {
+    for (const [offset, ink, y] of [[-1.13, "#E66C32", 2.08], [0.88, "#E4AE38", 1.79]] as const) {
       const body = vests.find(([, color]) => color === ink)![0];
       const vest = new THREE.Mesh(body, material);
       const [hit] = new THREE.Raycaster(new THREE.Vector3(hx + 3, y, hz + offset), new THREE.Vector3(-1, 0, 0)).intersectObject(vest);
@@ -93,7 +93,21 @@ it("fits the hut's thatch courses inside the old hip and leaves Inés's approach
     }
     const orange = vests.find(([, color]) => color === "#E66C32")![0];
     orange.computeBoundingBox();
-    expect(orange.boundingBox!.max.z).toBeLessThan(spot.guide!.z - 1);
+    expect(orange.boundingBox!.max.y).toBeCloseTo(2.38);
+    const hanger = vests.find(([g, color]) => {
+      g.computeBoundingBox();
+      return color === "#414846" && g.boundingBox!.max.y > 2.5;
+    })![0];
+    expect(hanger.boundingBox!.max.y).toBeCloseTo(2.55);
+    expect(hanger.boundingBox!.min.y).toBeCloseTo(2.23);
+    const post = parts.find(([g, color]) => g instanceof THREE.CylinderGeometry && color === "#8a6a4a"
+      && g.parameters.height === 2.6 && (g.computeBoundingBox(), g.boundingBox!.min.x > hx + 1.2 && g.boundingBox!.max.z < hz))![0];
+    const eye = new THREE.Vector3(-117.7, 1.68, 0.15), postMesh = new THREE.Mesh(post, material);
+    const axis = new THREE.Vector3(0, 1, 0), hook = new THREE.Vector3(hx + 0.72, 2.08, hz - 1.13);
+    for (const [u, v] of [[-0.12, 0.27], [0.12, 0.27], [-0.18, -0.17], [0.18, -0.17]]) {
+      const line = new THREE.Vector3(u, v, 0.125).applyAxisAngle(axis, Math.PI / 2 + 0.13).add(hook).sub(eye);
+      expect(new THREE.Raycaster(eye, line.clone().normalize(), 0, line.length()).intersectObject(postMesh)).toHaveLength(0);
+    }
     const colliders = new Colliders();
     cenoteWalk(colliders, spot.x, spot.z, WORLD.minX);
     expect(colliders.blocked(spot.guide!.ax, spot.guide!.az, 0.38)).toBe(false);
@@ -144,13 +158,16 @@ it("weaves the three lotería cloths into the existing set while all paper board
   for (const x of [21.55, 22.75, 25.1, 26.2, 27.15]) {
     const paper = paperAt(x, TABLE_Z + 0.26);
     expect(vertexColor(paper).getHex()).toBe(0xfff0c8);
-    expect(paper.point.y).toBeCloseTo(1.042, 3);
+    expect(paper.point.y).toBeCloseTo(1.0446, 3);
     const near = paperAt(x, TABLE_Z + 0.45), far = paperAt(x, TABLE_Z + 0.07);
-    expect(far.point.y - near.point.y).toBeCloseTo(0.05);
-    const beans = paperAt(x + 0.12, TABLE_Z + 0.385);
+    expect(far.point.y - near.point.y).toBeCloseTo(0.114, 3);
+    const [lip] = new THREE.Raycaster(new THREE.Vector3(x, 0.98, TABLE_Z + 0.51), new THREE.Vector3(0, 0, -1)).intersectObject(mesh);
+    expect(lip.point.z).toBeCloseTo(TABLE_Z + 0.46);
+    const beans = paperAt(x + 0.12, TABLE_Z + 0.390);
     expect([0x603329, 0x754331]).toContain(vertexColor(beans).getHex());
     expect(beans.point.y).toBeGreaterThan(1);
-    for (const [dx, dz, ink] of [[-0.11, 0.169, 0xb94e3d], [0.11, 0.169, 0x267d78], [-0.11, 0.35, 0xcf933d]]) {
+    for (const [dx, dz, ink] of [[-0.11, 0.169, 0xb94e3d], [0.11, 0.169, 0x267d78], [0.037, 0.205, 0x267d78],
+      [0.077, 0.171, 0x267d78], [-0.11, 0.35, 0xcf933d]]) {
       expect(vertexColor(paperAt(x + dx, TABLE_Z + dz)).getHex()).toBe(ink);
     }
   }
@@ -210,28 +227,31 @@ it("lights the worn sacbé beneath Kin's approach through the existing water-hal
   }
 });
 
-it("weaves two slim roots into the existing river chamber geometry", async () => {
+it("weaves two flat-crowned roots into the existing river chamber geometry", async () => {
   canvasDocument();
   const cave = buildCave();
   await Promise.resolve();
   try {
     const rock = cave.group.getObjectByName("cave-rio") as THREE.Mesh;
     const { x0, x1, z0, z1 } = cavePlan.BRIDGE, middle = (x0 + x1) / 2;
-    const p = rock.geometry.attributes.position;
+    const { position: p, color } = rock.geometry.attributes;
     const onRootLevel = (y: number) => [0.146, 0.104, 0.012, -0.030, 0.035, -0.007].some((h) => Math.abs(h - y) < 1e-5);
     let triangles = 0;
+    const crown = new THREE.Box3(), crownColors: number[][] = [];
     for (let i = 0; i < p.count; i += 3) {
-      if ([i, i + 1, i + 2].every((j) => Math.abs(Math.abs(p.getX(j) - middle) - 0.47) < 0.15
-        && p.getZ(j) >= z0 - 1e-5 && p.getZ(j) <= z1 + 1e-5 && onRootLevel(p.getY(j)))) triangles++;
-    }
-    expect(triangles - 64).toBe(128);
-    const crown = new Set<number>();
-    for (let i = 0; i < p.count; i++) {
-      if (Math.abs(p.getZ(i) - z1) < 1e-5 && Math.abs(p.getY(i) - 0.146) < 1e-5 && Math.abs(p.getX(i) - (middle + 0.47)) <= 0.04) {
-        crown.add(p.getX(i));
+      const face = [i, i + 1, i + 2];
+      if (face.every(j => Math.abs(Math.abs(p.getX(j) - middle) - 0.47) < 0.15
+        && p.getZ(j) >= z0 - 1e-5 && p.getZ(j) <= z1 + 0.07001 && onRootLevel(p.getY(j)))) triangles++;
+      if (face.every(j => Math.abs(p.getX(j) - (middle + 0.47)) < 0.046
+        && Math.abs(p.getZ(j) - z1) <= 0.07001 && Math.abs(p.getY(j) - 0.146) < 1e-5)) {
+        for (const j of face) crown.expandByPoint(new THREE.Vector3().fromBufferAttribute(p, j));
+        crownColors.push([color.getX(i), color.getY(i), color.getZ(i)]);
       }
     }
-    expect(Math.max(...crown) - Math.min(...crown)).toBeCloseTo(0.07);
+    expect(triangles).toBe(192 + 96);
+    expect(crown.getSize(new THREE.Vector3()).toArray()).toEqual([expect.closeTo(0.09), 0, expect.closeTo(0.14)]);
+    expect(crownColors).toHaveLength(2);
+    expect(crownColors[0]).toEqual(crownColors[1]);
     expect(Array.isArray(rock.material)).toBe(false);
     expect(cavePlan.floorY(middle, (z0 + z1) / 2)).toBe(0);
   } finally {

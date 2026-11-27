@@ -49,11 +49,12 @@ export function loteriaTables(col: Colliders) {
     // The original support surfaces sit inside the taller display backing.
     box(0.37, 0.025, 0.32, x, 0.97, TABLE_Z + 0.26, red);
     box(0.33, 0.015, 0.28, x, 0.99, TABLE_Z + 0.26, paper);
-    const cardZ = TABLE_Z + 0.26, tilt = Math.atan2(0.05, 0.40), bean = i % 2 ? "#754331" : "#603329";
+    const cardZ = TABLE_Z + 0.26, tilt = Math.atan2(0.12, 0.40), bean = i % 2 ? "#754331" : "#603329";
+    const frontLip = 0.9625 + 0.02, centerY = frontLip + 0.06;
     const backing = new THREE.BoxGeometry(0.48, 0.08, 0.40);
     const p = backing.getAttribute("position");
     for (let j = 0; j < p.count; j++) {
-      p.setY(j, p.getY(j) > 0 ? 1.04 - 0.125 * p.getZ(j) : 0.962);
+      p.setY(j, p.getY(j) > 0 ? centerY - 0.30 * p.getZ(j) : 0.962);
     }
     // The underside meets the cloth.
     backing.setIndex(Array.from(backing.index!.array).filter((_, j) => j < 18 || j >= 24));
@@ -61,7 +62,7 @@ export function loteriaTables(col: Colliders) {
     backing.computeVertexNormals();
     boardPrint.push([backing.translate(x, 0, cardZ), red]);
     const print = (g: THREE.BufferGeometry, ink: string) =>
-      boardPrint.push([g.rotateX(tilt).translate(x, 1.04, cardZ), ink]);
+      boardPrint.push([g.scale(1, 1, 1 / Math.cos(tilt)).rotateX(tilt).translate(x, centerY, cardZ), ink]);
     print(new THREE.PlaneGeometry(0.453, 0.376).rotateX(-Math.PI / 2).translate(0, 0.002, 0), paper);
     const tile = (outline: [number, number][], u: number, v: number, color: string) => {
       print(groundFace(outline.map(([a, b]) => [a * 1.61, b * 1.65])).translate(u, 0.005, v), color);
@@ -71,8 +72,9 @@ export function loteriaTables(col: Colliders) {
       print(new THREE.PlaneGeometry(0.203, 0.168).rotateX(-Math.PI / 2).translate(u, 0.0035, v), ink);
     }
     print(new THREE.CircleGeometry(0.062, 6).rotateX(-Math.PI / 2).translate(-0.11, 0.005, -0.091), "#B94E3D");
-    tile([[-0.029, 0], [0.006, -0.033], [0.050, 0], [0.006, 0.033]], 0.11, -0.091, "#267D78");
-    tile([[-0.051, -0.027], [-0.021, 0], [-0.051, 0.027]], 0.11, -0.091, "#267D78");
+    print(groundFace([[-0.079, -0.052], [-0.032, -0.018], [0.021, -0.055], [0.081, 0],
+      [0.021, 0.055], [-0.032, 0.018], [-0.079, 0.052], [-0.065, 0]])
+      .translate(0.11, 0.005, -0.091), "#267D78");
     tile([[-0.041, 0.024], [-0.025, 0.009], [-0.016, -0.023], [0, -0.032],
       [0.016, -0.023], [0.025, 0.009], [0.041, 0.024]], -0.11, 0.091, "#CF933D");
     for (const [u, v] of [[-0.18, -0.04], [-0.032, -0.14], [0.17, -0.021], [0.12, 0.127], [0.167, 0.145]]) {

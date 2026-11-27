@@ -108,18 +108,38 @@ it("matches the original PC atlas paint, packing and UVs", () => {
   expect(ballast[3]).toBeCloseTo(3.4 * 6);
 });
 
-it("angles only Andén 1 toward the coach gap and puts two straps in the canopy batch", () => {
+it("hangs the angled Andén 1 plaque and both straps clear of the canopy posts", () => {
   const station = BUILDINGS.find(({ id }) => id === "station")!;
   const atlas = new SignAtlas(), sign = vi.spyOn(atlas, "add"), parts: Part[] = [];
   try {
     busTerminalFront(parts, new Colliders(), atlas, station, ["Andén 1", "Andén 2"], [], 43);
-    const [, , , , width, height, x, , , yaw] = sign.mock.calls[0];
+    const [, , , , width, height, x, y, z, yaw] = sign.mock.calls[0];
     expect([width, height]).toEqual([1.8, 0.5]);
-    expect(x).toBeGreaterThan(station.x - 8.5);
+    expect(x).toBeCloseTo(station.x - 8.5 - 0.8);
+    expect(z).toBeCloseTo(station.z - station.d / 2 - 3.1 + 0.30);
     expect(yaw).toBeCloseTo(Math.PI * 7 / 9);
     expect(sign.mock.calls[1][9]).toBe(Math.PI);
     const straps = parts.filter(([, color]) => color === "#364348");
     expect(straps.reduce((sum, [g]) => sum + g.index!.count / 3, 0)).toBe(8);
+    for (const [i, [g]] of straps.entries()) {
+      g.computeBoundingBox();
+      const center = g.boundingBox!.getCenter(new THREE.Vector3());
+      const u = i < 2 ? -0.53 : 0.53;
+      expect(center.x).toBeCloseTo(x + u * Math.cos(yaw) - 0.008 * Math.sin(yaw));
+      expect(center.z).toBeCloseTo(z - u * Math.sin(yaw) - 0.008 * Math.cos(yaw));
+    }
+    const eye = new THREE.Vector3(46.8, 1.75, 42.95);
+    const material = new THREE.MeshBasicMaterial();
+    try {
+      const posts = parts.filter(([, ink]) => ink === "#5a5f66").map(([g]) => new THREE.Mesh(g, material));
+      for (const u of [-1.05, 0, 1.05]) {
+        for (const v of [-0.25, 0, 0.25]) {
+          const line = new THREE.Vector3(x + u * Math.cos(yaw), y + v, z - u * Math.sin(yaw)).sub(eye);
+          const ray = new THREE.Raycaster(eye, line.clone().normalize(), 0, line.length());
+          expect(ray.intersectObjects(posts)).toHaveLength(0);
+        }
+      }
+    } finally { material.dispose(); }
   } finally { for (const [g] of parts) g.dispose(); }
 });
 

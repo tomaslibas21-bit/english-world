@@ -26,7 +26,7 @@ import { townCanvasDocument } from "../../tools/town-canvas-stub";
 import { bakeTownCollision } from "../../tools/town-collision-data";
 
 // The camera field includes the new frontage and landmark geometry in both library layouts.
-const fieldSHA = LIBRARY_ENABLED ? "b8c40b904b38f786d1b0958cb619b38a7357bc1a3e8cc7399a35dccb41d8dd4f" : "afc3d5a020b052545267a43e3eb27dfe0146aa7b4e05ba1d77305ab952b1f4a5";
+const fieldSHA = LIBRARY_ENABLED ? "924f85b9910a8284d79e316f77fdf74cdb157b3c67ca3cb0048ba3c281913978" : "976808c3400a560d06579ac90644698555d9663a90044912167931c1c4f9e54a";
 // The convertible's tapered nose and easel's shifted board update their diagnostics.
 const ledgesSHA = LIBRARY_ENABLED ? "59a38093565598cd007c681d7ac566bb32d8686ce2169bc96525b0b3f8eb1ab3" : "f8dd9fe17336112c4c8e2be08d36ff960f2d4a9271e51f6629934806bc3b607e";
 const verifyBuild = process.env.VERIFY_TOWN_COLLISION_ARTIFACTS === "1";

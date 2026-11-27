@@ -2956,7 +2956,7 @@ const B: Record<string, () => Interior> = {
     if (!o7) { plant(c, -10.3, 6.9, 1.2); plant(c, 10.3, 6.9, 1.1); plant(c, -0.9, -7.2, 1.3); plant(c, -10.3, -7.2, 1); }
     else brotecito7(c);
     for (const [hx, hz] of [[-2.6, -2.4], [-9, -2.2], [6.8, -2.2], [-0.4, -6.6], [7.4, 5.2], [-7.6, 5.4]] as [number, number][]) hangingPlant(c, hx, hz);
-    for (const [lx, lz] of [[-6.5, -2], [-1.4, -1], [4.6, 2.2], [-5.2, 2.4]] as [number, number][]) lamp(c, lx, lz, 3.5);
+    for (const [lx, lz] of [[-6.5, -2], [o7 ? 0.2 : -1.4, -1], [4.6, 2.2], [-5.2, 2.4]] as [number, number][]) lamp(c, lx, lz, 3.5);
     // (theme.ts roomExtras.roomsMx) a hammock on the west wall, a minisplit on the bricks
     if (THEME.roomExtras.roomsMx) { const S = msmalls(c); hammock(c, S, -c.w / 2 + 0.24, 1.2, 4.8); minisplitAt(S, -c.w / 2 + 0.06, 3.3, -0.6, Math.PI / 2); }
   }, [{ npc: "tyler", x: 2.2, z: -3.75, rot: 0 }], { floorKind: "stone", accent: "#2f7a4a", warm: true }),
@@ -3474,8 +3474,9 @@ function arrivalsMx(c: Ctx) {
       c.col.addBox(bx, 1.9, 0.2, 2.8);
     }
     // (one face: the camera is always on the room's open side, to the south)
-    wallPanel(c, customsBoard(), -2.0, 3.0, 1.9, 3.4, 1.0);
-    for (const ex of [-3.5, -0.5]) S.add(cylGeo(0.01, 0.01, WALL_H - 3.5, ex, (WALL_H + 3.5) / 2, 1.9, 4), "#3a3d42");
+    const boardY = 5.1, top = boardY + 0.5, ceiling = THEME.roomWallH ?? WALL_H;
+    wallPanel(c, customsBoard(), -2.0, boardY, 1.9, 3.4, 1.0);
+    for (const ex of [-3.5, -0.5]) S.add(cylGeo(0.01, 0.01, ceiling - top, ex, (ceiling + top) / 2, 1.9, 4), "#3a3d42");
   }
   S.done();
 }

@@ -1084,18 +1084,20 @@ export function cenote(parts: Part[], atlas: SignAtlas, { x, z, sign, open, guid
   parts.push([new THREE.ConeGeometry(0.6, 0.6, 4).rotateY(Math.PI / 4).translate(hx, 4.25, hz), THATCH_DARK]);
   for (const i of [1, 2]) parts.push([box(0.42, 0.6, 0.06, hx - 1.2 + i * 0.5, 1.6, hz - 1.25), i === 1 ? "#e63946" : "#2a9d8f"]);
   for (const s of [-1, 1]) {
+    const orange = s < 0;
     const vest = (g: THREE.BufferGeometry, ink: string) => {
       parts.push([g.rotateY(Math.PI / 2 - s * 0.13)
-        .translate(hx + (s < 0 ? 0.72 : 1.13), s < 0 ? 1.86 : 1.79, hz + (s < 0 ? -1.31 : 0.88)), ink]);
+        .translate(hx + (orange ? 0.72 : 1.13), orange ? 2.08 : 1.79, hz + (orange ? -1.13 : 0.88)), ink]);
     };
     const profile = new THREE.Shape([[-0.20, -0.30], [0.20, -0.30], [0.23, 0.08],
       [0.15, 0.30], [0.075, 0.30], [0, 0.15], [-0.075, 0.30], [-0.15, 0.30], [-0.23, 0.08]]
       .map(([u, v]) => new THREE.Vector2(u, v)));
-    vest(new THREE.ExtrudeGeometry(profile, { bevelEnabled: false, depth: 0.12 }), s < 0 ? "#E66C32" : "#E4AE38");
+    vest(new THREE.ExtrudeGeometry(profile, { bevelEnabled: false, depth: 0.12 }), orange ? "#E66C32" : "#E4AE38");
     for (const u of [-0.105, 0.105]) vest(new THREE.PlaneGeometry(0.17, 0.34)
-      .translate(u, -0.055, 0.123), s < 0 ? "#EE8248" : "#F4C55C");
+      .translate(u, -0.055, 0.123), orange ? "#EE8248" : "#F4C55C");
     vest(new THREE.PlaneGeometry(0.41, 0.063).translate(0, -0.17, 0.125), "#414846");
-    vest(new THREE.PlaneGeometry(0.042, 0.58).translate(0, 0.49, 0.015), "#414846");
+    vest(new THREE.PlaneGeometry(0.042, orange ? 0.32 : 0.58)
+      .translate(0, orange ? 0.31 : 0.49, 0.015), "#414846");
   }
   const sx = x + R + 6.2, sz = z - 2.4;
   for (const s of [-1, 1]) parts.push([cyl(0.07, 0.07, 2.6, sx, 1.3, sz + s * 1.35, 6), WOOD]);
@@ -1366,16 +1368,19 @@ function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas) {
   for (const [lx, lz] of [[-0.5, -0.25], [0.5, -0.25], [-0.5, 0.25], [0.5, 0.25]]) add(box(0.06, 0.76, 0.06, B.x + lx, 0.38, B.z + lz), "#5a3a22");
   const incline = 25 * Math.PI / 180;
   const book = (g: THREE.BufferGeometry) => g.rotateY(-2.34).translate(B.x - 0.245, 0, B.z);
-  const cover = box(0.56, 0.15, 0.34, 0, 0, 0);
-  const coverPosition = cover.getAttribute("position");
-  for (let i = 0; i < coverPosition.count; i++) {
-    coverPosition.setY(i, coverPosition.getY(i) > 0 ? 0.818 + (0.17 - coverPosition.getZ(i)) * Math.tan(incline) : 0.81);
-  }
+  const halfLeaf = 0.27, slope = Math.tan(incline);
+  const surface = (u: number, v: number) => 0.818 + (0.17 - v) * slope + Math.abs(u) * 0.025 / halfLeaf;
+  const cover = new THREE.BoxGeometry(0.56, 0.15, 0.34, 2, 1, 1);
+  const p = cover.getAttribute("position");
+  for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) > 0 ? surface(p.getX(i), p.getZ(i)) : 0.81);
   cover.computeVertexNormals();
   add(book(cover), "#824735");
   for (const s of [-1, 1]) {
-    add(book(new THREE.PlaneGeometry(0.278, 0.352).rotateX(-Math.PI / 2).rotateZ(s * 0.23)
-      .translate(s * 0.135, 0, 0).rotateX(incline).translate(0, 0.902, 0)), s < 0 ? "#FFF0D0" : "#EAD7B0");
+    const page = new THREE.PlaneGeometry(halfLeaf, 0.322).rotateX(-Math.PI / 2).translate(s * halfLeaf / 2, 0, 0);
+    const p = page.getAttribute("position");
+    for (let i = 0; i < p.count; i++) p.setY(i, surface(p.getX(i), p.getZ(i)) + 0.003);
+    page.computeVertexNormals();
+    add(book(page), s < 0 ? "#FFF0D0" : "#EAD7B0");
   }
   add(cyl(0.09, 0.12, 0.26, B.x + 0.3, 0.94, B.z - 0.05, 8), "#b5562f");
   add(cyl(0.05, 0.04, 0.09, B.x + 0.1, 0.855, B.z + 0.15, 6), "#c4683a");
@@ -1774,7 +1779,8 @@ export function busTerminalFront(parts: Part[], col: Colliders, atlas: SignAtlas
     parts.push([box(half * 2 + 0.44, 0.24, 0.08, cx, 3.42, z0 - 0.08), "#f1c27d"]);
     for (const s of [-1, 1]) { parts.push([cyl(0.07, 0.08, 3.5, cx + s * half, 1.75, z0 + 0.15, 8), "#5a5f66"]); col.addCircle(cx + s * half, z0 + 0.15, 0.12); }
     if (i === 0) {
-      const x = cx + 1.62, z = z0 + 0.24, rot = Math.PI - 40 * Math.PI / 180;
+      // Leave room beside the near post from the approach down the platform.
+      const x = cx - 0.8, z = z0 + 0.30, rot = Math.PI - 40 * Math.PI / 180;
       atlas.add("anden:" + name, 384, 112, drawPainted(name, "", "#fff3d0", "#7a2e2e", "#4a1c1c"), 1.8, 0.5, x, 3.0, z, rot);
       for (const u of [-0.53, 0.53]) for (const side of [0, Math.PI]) {
         parts.push([place(new THREE.PlaneGeometry(0.068, 0.24).rotateY(side).translate(u, 3.36, -0.008),

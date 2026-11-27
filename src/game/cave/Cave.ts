@@ -62,12 +62,14 @@ class Sink {
   private a = new THREE.Vector3(); private b = new THREE.Vector3(); private c = new THREE.Vector3();
   private n = new THREE.Vector3(); private m = new THREE.Vector3(); private l = new THREE.Vector3();
   private col0 = new THREE.Color();
-  /** One triangle in colour `albedo`; `glow` 0–1: how much of that colour shines by itself. `flip`: towards this point. */
-  tri(a: V3, b: V3, c: V3, albedo: THREE.Color, glow = 0, towards?: V3) {
+  /** One triangle in colour `albedo`. `glow` sets how much it shines by itself. `lightAt` can override centroid lighting. */
+  tri(a: V3, b: V3, c: V3, albedo: THREE.Color, glow = 0, towards?: V3, lightAt?: V3) {
     this.a.set(...a); this.b.set(...b); this.c.set(...c);
     this.n.subVectors(this.b, this.a).cross(this.l.subVectors(this.c, this.a)).normalize();
     this.m.copy(this.a).add(this.b).add(this.c).multiplyScalar(1 / 3);
     if (towards && this.n.dot(this.l.set(towards[0] - this.m.x, towards[1] - this.m.y, towards[2] - this.m.z)) < 0) { this.n.negate(); const t = b; b = c; c = t; }
+    const i = P.chamberAt(this.m.x, this.m.z);
+    if (lightAt) this.m.set(...lightAt);
     // the place's own dim light: the water's blue-green from below, darker overhead
     let r = 0.07 + 0.025 * this.n.y, g = 0.15 + 0.045 * this.n.y, bl = 0.2 + 0.04 * this.n.y;
     for (const L of this.lamps) {
@@ -77,7 +79,7 @@ class Sink {
       const k = L.power * f * f * lam;
       r += L.c.r * k; g += L.c.g * k; bl += L.c.b * k;
     }
-    const i = P.chamberAt(this.m.x, this.m.z), col = this.col0.copy(albedo);
+    const col = this.col0.copy(albedo);
     const R = col.r * (r * (1 - glow) + glow * 1.15), G = col.g * (g * (1 - glow) + glow * 1.15), B = col.b * (bl * (1 - glow) + glow * 1.15);
     this.pos[i].push(...a, ...b, ...c);
     for (let k = 0; k < 3; k++) this.col[i].push(R, G, B);
@@ -589,22 +591,31 @@ export function buildCave(): CaveView {
     for (let z = z1; z > z0; z -= 0.42) sink.geo(new THREE.CylinderGeometry(0.11, 0.13, x1 - x0 + r() * 0.3, 5).rotateZ(Math.PI / 2).translate(mx + (r() - 0.5) * 0.1, 0.0, z), pick(["#8a6c50", "#7a5e45", "#977a5c"]), 0.16);
     if (EDITION.id === "es") {
       const bark = C("#9B7957"), returnBark = C("#705540");
+      const crownY = 0.146;
       for (const s of [-1, 1]) {
-        const section = (i: number): [V3, V3, V3, V3] => {
-          const z = Math.max(z0, z1 - i * 0.42);
-          const x = mx + s * 0.47 + Math.sin(i * 0.65) * 0.07;
-          const y = i === 16 ? 0.035 : (i % 2 === 0) === (s === 1) ? 0.146 : 0.012;
-          return [[x - 0.075, y - 0.042, z], [x - 0.035, y, z], [x + 0.035, y, z], [x + 0.075, y - 0.042, z]];
-        };
-        let a = section(0);
-        for (let i = 1; i <= 16; i++) {
-          const b = section(i);
-          for (let j = 0; j < 3; j++) {
-            sink.tri(a[j], a[j + 1], b[j + 1], j === 1 && a[1][1] > 0.1 ? bark : returnBark, 0.24);
-            sink.tri(a[j], b[j + 1], b[j], j === 1 && b[1][1] > 0.1 ? bark : returnBark, 0.24);
+        let a: [V3, V3, V3, V3] | undefined;
+        const section = (x: number, y: number, z: number) => {
+          const b: [V3, V3, V3, V3] = [
+            [x - 0.075, y - 0.042, z], [x - 0.045, y, z], [x + 0.045, y, z], [x + 0.075, y - 0.042, z],
+          ];
+          if (a) for (let j = 0; j < 3; j++) {
+            const flatCrown = j === 1 && a[1][1] === crownY && b[1][1] === crownY;
+            const ink = flatCrown ? bark : returnBark;
+            // Use the same lighting point across the crown so the diagonal has no visible seam.
+            const lightAt: V3 | undefined = flatCrown ? [x, crownY, (a[1][2] + z) / 2] : undefined;
+            sink.tri(a[j], a[j + 1], b[j + 1], ink, 0.24, undefined, lightAt);
+            sink.tri(a[j], b[j + 1], b[j], ink, 0.24, undefined, lightAt);
           }
           a = b;
+        };
+        for (let i = 0; i < 16; i++) {
+          const z = z1 - i * 0.42, x = mx + s * 0.47 + Math.sin(i * 0.65) * 0.07;
+          if ((i % 2 === 0) === (s === 1)) {
+            section(x, crownY, z + 0.07);
+            section(x, crownY, z - 0.07);
+          } else section(x, 0.012, z);
         }
+        section(mx + s * 0.47 + Math.sin(16 * 0.65) * 0.07, 0.035, z0);
         sink.geo(new THREE.CylinderGeometry(0.128, 0.128, 0.18, 4, 1, true).rotateX(Math.PI / 2)
           .translate(s < 0 ? x0 : x1, 0.75, z1 - 0.06), "#BA9568", 0.23);
       }

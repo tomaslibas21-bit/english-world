@@ -56,7 +56,7 @@ it("keeps the model footprints clear of the generated town props", () => {
     }
     expect(meshes.filter(({ name }) => /^town-(cast|still|thin|thinCast)-/.test(name))).toHaveLength(77);
     expect(meshes).toHaveLength(274); // The bank's inset now shares an opaque town batch.
-    expect(meshes.reduce((sum, mesh) => sum + triangles(mesh), 0)).toBe(LIBRARY_ENABLED ? 272671 : 274317);
+    expect(meshes.reduce((sum, mesh) => sum + triangles(mesh), 0)).toBe(LIBRARY_ENABLED ? 272698 : 274344);
   } finally {
     restore();
   }
@@ -240,22 +240,35 @@ describe("Puerto Colibrí exterior art", () => {
     expect(art(0xefe3c8, /^town-still-1,1$/).triangles).toBe(24);
   });
 
-  it("tapers the deep red body through Hidalgo's front shoulder within the original batch", () => {
-    const body = art(0xcf1f3a, /^town-cast-1,1$/, new Box3(
+  it("cuts two diagonal hood facets into Hidalgo's nose without narrowing the lower front", () => {
+    const body = art(0xcf1f3a, /^town-cast-1,0$/, new Box3(
       new Vector3(CONVERTIBLE.x - 1, 0.28, CONVERTIBLE.z - 2.16),
-      new Vector3(CONVERTIBLE.x + 1, 0.94, CONVERTIBLE.z - 2.14),
+      new Vector3(CONVERTIBLE.x + 1, 1.04, CONVERTIBLE.z - 1.92),
     ));
     expect(body.meshes).toHaveLength(1);
-    const p = body.meshes[0].geometry.getAttribute("position");
-    const reds = body.meshes[0].geometry.getAttribute("color"), color = new Color();
+    const { position: p, normal, color: reds } = body.meshes[0].geometry.attributes;
+    const color = new Color(), point = new Vector3();
     const front = new Box3();
     for (let i = 0; i < p.count; i++) {
       if (Math.abs(p.getZ(i) - (CONVERTIBLE.z - 2.15)) < 0.001 && color.fromBufferAttribute(reds, i).getHex() === 0xcf1f3a) {
-        front.expandByPoint(new Vector3().fromBufferAttribute(p, i));
+        front.expandByPoint(point.fromBufferAttribute(p, i));
       }
     }
     expect(front.getSize(new Vector3()).x).toBeCloseTo(1.62);
-    expect(front.max.y).toBeCloseTo(0.85);
+    expect(front.max.y).toBeCloseTo(0.945);
+    const facets: number[] = [];
+    for (let i = 0; i < p.count; i += 3) {
+      if (color.fromBufferAttribute(reds, i).getHex() !== 0xcf1f3a || Math.abs(p.getX(i) - CONVERTIBLE.x) > 1
+        || Math.abs(normal.getX(i)) < 0.25 || normal.getY(i) < 0.5 || normal.getZ(i) > -0.2) continue;
+      const depths = [p.getZ(i), p.getZ(i + 1), p.getZ(i + 2)];
+      if (Math.min(...depths) < CONVERTIBLE.z - 2.151 || Math.max(...depths) > CONVERTIBLE.z - 1.929) continue;
+      expect(Math.max(...depths) - Math.min(...depths)).toBeCloseTo(0.22);
+      const nose = [i, i + 1, i + 2].filter(j => Math.abs(p.getZ(j) - (CONVERTIBLE.z - 2.15)) < 0.001);
+      expect(nose).toHaveLength(2);
+      expect(Math.abs(p.getY(nose[0]) - p.getY(nose[1]))).toBeCloseTo(0.12);
+      facets.push(Math.sign(normal.getX(i)));
+    }
+    expect(facets.sort()).toEqual([-1, 1]);
   });
 
   it("picks out alternating rear barda piers", () => {
