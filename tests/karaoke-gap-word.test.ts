@@ -34,6 +34,23 @@ describe("Fill in a word", () => {
     expect(wordGap(many)?.word).toBeLessThan(3);
   });
 
+  it("hides a telling word, and a little word only when the line has nothing else", () => {
+    const row = (src: string, glosses: string[]): SongLine => {
+      const wt = src.split(" ");
+      return { ...line, src, wt, w: wt.map((_, i) => [1 + i * 0.5, 1.5 + i * 0.5]) as SongLine["w"], e: 1.5 + wt.length * 0.5,
+        u: wt.map((word, i) => [word, glosses[i] ?? "x", 1]) as SongLine["u"] };
+    };
+    // every id gives the same kind of answer: never "And", "I", "the", «y», «la», «que»
+    for (let i = 0; i < 24; i++) {
+      expect(["walked", "harbor"]).toContain(wordGap({ ...row("And I walked to the harbor", []), i })?.answer);
+      expect(["abuela", "canta", "cocina"]).toContain(wordGap({ ...row("Y la abuela canta en la cocina", []), i })?.answer);
+      expect(wordGap({ ...row("It's my first night,", []), i })?.answer).toMatch(/^(first|night)$/);
+    }
+    // nothing else to hide: the little word stays a gap, so the line still takes part
+    expect(wordGap(row("And I do", []))?.answer).toMatch(/^(And|I|do)$/);
+    expect(wordGap(row("Y yo no", []))?.answer).toMatch(/^(Y|yo|no)$/);
+  });
+
   it("excludes repeated answers across case and punctuation, including repeats inside other units", () => {
     const mixed: SongLine = { ...line, src: "Night, night BRIGHT!", wt: ["Night,", "night", "BRIGHT!"],
       u: [["Night, night", "Naktis", 2], ["BRIGHT!", "šviesu", 1]] };

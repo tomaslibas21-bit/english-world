@@ -10,6 +10,22 @@ export interface WordGap {
   suffix: string;
 }
 
+// The little words of the two sung languages (articles, pronouns, prepositions, joiners, helpers, interjections):
+// a line with a fuller word hides that one instead (owner, 27 Nov 2026: no trivial prompts).
+const LITTLE_WORDS = new Set((
+  "a an the i you he she it we they me him her us them my your his its our their this that these those "
+  + "am is are was were be been do does did have has had can will would to of in on at by for from with as "
+  + "and or but so if not no yes oh ah hey yeah ok okay just too very "
+  + "i'm i'll i've i'd you're you'll you've it's that's he's she's we're we'll they're there's don't can't isn't "
+  + "el la los las un una unos unas lo le les me te se nos mi mis tu tus su sus yo tú él ella usted "
+  + "de del al en con por para sin que y e o u ni si sí no pero es son soy eres está están hay ya muy más "
+  + "qué ay eh este esta ese esa esto eso"
+).split(" "));
+const isLittleWord = (word: string) => {
+  const key = word.normalize("NFC").toLowerCase().replace(/’/g, "'");
+  return key.length < 3 || LITTLE_WORDS.has(key);
+};
+
 /** One repeatable single-word unit. The source text and every unit must agree with the word clock. */
 export function wordGap(line: SongLine): WordGap | null {
   if (line.part === "translation" || line.wt.length < 3 || !karaokeWordTiming(line)) return null;
@@ -28,9 +44,12 @@ export function wordGap(line: SongLine): WordGap | null {
     from += count;
   }
   if (from !== line.wt.length || !choices.length) return null;
+  // A word worth recalling comes first: "and", "I", "the", «y», «la», «que» are left as gaps only when a line has nothing else.
+  const telling = choices.filter(({ answer }) => !isLittleWord(answer));
+  const pool = telling.length ? telling : choices;
   let seed = 2166136261;
   for (const char of `${line.i}:${line.src}`) seed = Math.imul(seed ^ char.codePointAt(0)!, 16777619) >>> 0;
-  return choices[seed % choices.length];
+  return pool[seed % pool.length];
 }
 
 export function lineGap(line: SongLine, row: number, practice: PracticeSnapshot | undefined, seconds: number) {
