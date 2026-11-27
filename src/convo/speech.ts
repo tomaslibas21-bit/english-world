@@ -269,6 +269,10 @@ export function createSpeechAttempt(opt: SpeechOptions) {
   let finalCandidates: string[] = [""];
   let interimCandidates: string[] = [""];
   let pendingInterim = false;
+  /** Everything heard so far in this attempt, as the recogniser heard it (all its pieces, the newest last): what the
+   *  live line shows while listening. The ranked candidates above are for the answer; a restart among them must not
+   *  make the live line drop the words before it (owner, 27 Nov 2026: "¿y usted?" without "bien, gracias"). */
+  let heardAll = "";
   let hasSpeech = false;
   let speaking = false;
   let startedAt: number | null = null;
@@ -308,6 +312,7 @@ export function createSpeechAttempt(opt: SpeechOptions) {
     if (!disposed) opt.onUpdate(snapshot);
   };
   const heard = () => (pendingInterim ? interimCandidates[0] : finalCandidates[0]) ?? "";
+  const shown = () => heardAll || heard();
   const clearTimers = () => {
     for (const t of [idleTimer, restartTimer, startupTimer, stableTimer]) if (t !== undefined) clock.clearTimeout(t);
     idleTimer = restartTimer = startupTimer = stableTimer = undefined;
@@ -337,24 +342,42 @@ export function createSpeechAttempt(opt: SpeechOptions) {
   /** Each new piece of speech (all of the recogniser's alternatives for it) continues every candidate so far. A
    *  learner may also restart from the beginning ("I… I'd like a latte"): only a piece the grammar can use on its
    *  own starts a new candidate, so an arbitrary tail is never salvaged and a negation is never dropped. */
+  /** Restarts outranked by the whole answer they would cut short (combine), for the hand-over's own ranking. */
+  const demoted = new Map<string, number>();
   const combine = (previous: string[], parts: string[], cumulative = false) => {
     const out: string[] = [];
     // after a negation, nothing restarts: "I don't want… oat milk" must never become "oat milk"
     const restartable = previous.some((p) => p) && !previous.some(hasNegation);
+    /** A restart (the last piece on its own) and the rank of the whole answer it would replace. */
+    const restarts = new Map<string, number>();
+    const wholes = new Set<string>();
     for (const part of parts) {
-      for (const prefix of previous) out.push(cumulative && extendsTranscript(prefix, part) ? part : `${prefix} ${part}`.trim());
-      if (restartable && rank(part) > 0) out.push(part);
+      for (const prefix of previous) { const whole = cumulative && extendsTranscript(prefix, part) ? part : `${prefix} ${part}`.trim(); out.push(whole); wholes.add(whole); }
+      if (restartable && rank(part) > 0) {
+        out.push(part);
+        restarts.set(part, Math.max(restarts.get(part) ?? -1, ...previous.map((prefix) => rank(`${prefix} ${part}`.trim()))));
+      }
     }
     const unique = [...new Set(out)].filter((t) => t.length <= 2_000);
+    // A restart wins only over words the grammar can't use at all ("um… I'd like a latte"): when the whole answer is
+    // understood or a valid beginning, it is the answer, not just its last piece ("bien, gracias… ¿y usted?"; owner,
+    // 27 Nov 2026).
+    const score = (text: string) => {
+      const r = rank(text), whole = wholes.has(text) ? undefined : restarts.get(text);
+      if (whole === undefined || whole <= 0) return r;
+      demoted.set(text, Math.min(r, whole) - 0.5);
+      return Math.min(r, whole) - 0.5;
+    };
     // a stable sort: within the same verdict, the recogniser's own order (its best guess first) stays
-    return unique.map((text, i) => ({ text, i, r: rank(text) })).sort((a, b) => b.r - a.r || a.i - b.i).slice(0, MAX_CANDIDATES).map((x) => x.text);
+    return unique.map((text, i) => ({ text, i, r: score(text) })).sort((a, b) => b.r - a.r || a.i - b.i).slice(0, MAX_CANDIDATES).map((x) => x.text);
   };
 
   const commit = (reason = "answer settled") => {
     if (!running || disposed) return;
     const cands = pendingInterim ? interimCandidates : finalCandidates;
     const all = [...new Set([...cands, ...finalCandidates, ...interimCandidates].map((t) => t.trim()).filter(Boolean))];
-    all.sort((a, b) => rank(b) - rank(a));
+    const score = (text: string) => demoted.get(text) ?? rank(text);
+    all.sort((a, b) => score(b) - score(a));
     const best = all[0] ?? "";
     stopRunning(reason);
     if (!best) { update({ status: "nothing", heard: "" }); return; }
@@ -434,6 +457,7 @@ export function createSpeechAttempt(opt: SpeechOptions) {
     // Rebuild this session from its base: some mobile recognisers replace or shrink earlier result slots, even
     // ones already marked final.
     const sessionBase = finalCandidates.slice();
+    const heardBefore = heardAll;
     const extendBase = continuingHypothesis;
     continuingHypothesis = false;
     let previousResults = "";
@@ -460,7 +484,7 @@ export function createSpeechAttempt(opt: SpeechOptions) {
       if (!current()) return;
       if (startupTimer !== undefined) { clock.clearTimeout(startupTimer); startupTimer = undefined; }
       if (startedAt === null) { startedAt = clock.now(); lastActivity = startedAt; }
-      update({ status: "listening", heard: heard() });
+      update({ status: "listening", heard: shown() });
       scheduleIdle();
     };
     r.onspeechstart = () => { trace.event("speechstart"); if (!current()) return; utterance++; utteranceEnded = false; speaking = true; cancelStable(); activity(); };
@@ -507,11 +531,13 @@ export function createSpeechAttempt(opt: SpeechOptions) {
       }
       finalCandidates = finals.length ? finals : [""];
       interimCandidates = interims.length ? interims : [""];
+      const said = pieces.map((piece) => piece.parts[0]).join(" ");
+      heardAll = said && extendBase && extendsTranscript(heardBefore, said) ? said : [heardBefore, said].filter(Boolean).join(" ");
       pendingInterim = !!interimText.trim();
       if (changed && hasFinal && !pendingInterim) speaking = false;
       if (changed && heardNow) activity();
       if (!current()) return;
-      update({ status: "listening", heard: heard() });
+      update({ status: "listening", heard: shown() });
       // an understood answer the browser still calls unfinished (Safari in continuous mode never marks results
       // final): hand it over once it stays the same for a moment (longer for a short one that may grow)
       const interimVerdict = pendingInterim ? verdict(interimCandidates[0] ?? "") : "none";
@@ -531,7 +557,7 @@ export function createSpeechAttempt(opt: SpeechOptions) {
         speaking = false;
         scheduleIdle();
         if (current()) {
-          update({ status: "reconnecting", heard: heard() });
+          update({ status: "reconnecting", heard: shown() });
           if (startupTimer !== undefined) clock.clearTimeout(startupTimer);
           startupTimer = clock.setTimeout(() => {
             if (!current()) return;
@@ -561,7 +587,7 @@ export function createSpeechAttempt(opt: SpeechOptions) {
       if (!running) return;
       // Bound restarts on browsers that end instantly or can't stay connected.
       if (++emptyRestarts > 5) { commit(); return; }
-      update({ status: "reconnecting", heard: heard() });
+      update({ status: "reconnecting", heard: shown() });
       restartTimer = clock.setTimeout(() => { if (running && run === generation) connect(); }, Math.min(250 * 2 ** (emptyRestarts - 1), 2_000));
     };
     startupTimer = clock.setTimeout(() => { if (current()) failService("timeout"); }, SPEECH_TIMING.startup);
@@ -573,7 +599,7 @@ export function createSpeechAttempt(opt: SpeechOptions) {
       if (disposed || running) return;
       stopRunning("reset");
       // Every explicit try is a new answer; only the browser's own restarts inside an attempt keep its words.
-      finalCandidates = [""]; interimCandidates = [""];
+      finalCandidates = [""]; interimCandidates = [""]; heardAll = ""; demoted.clear();
       pendingInterim = false; hasSpeech = false; speaking = false; topNegated = false;
       // The attempt's deadline includes a recognizer that never sends onstart. Repeated
       // no-speech/missing-end recovery must not keep the UI reconnecting forever.
