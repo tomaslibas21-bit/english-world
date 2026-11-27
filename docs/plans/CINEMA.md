@@ -314,7 +314,7 @@ The SM table uses the same Spanish audio and the same composite keys as `src/edi
       "nat": "Iš viso šimtas trisdešimt penki pesai."
     },
     "Aquí | tiene | sus | boletos. | ¡Que | disfrute | la | función!␟Here | you have | your | tickets. | May | you enjoy | the | show!␟Here are your tickets. Enjoy the show!": {
-      "gloss": "Štai | prašom | Jūsų | bilietai. | Lai | Jus džiugina | — | seansas!",
+      "gloss": "Štai | prašom | Jūsų | bilietai. | — | Mėgaukitės | — | seansu!",
       "nat": "Štai Jūsų bilietai. Smagaus seanso!"
     },
     "¿Me | da | dos | boletos | para | la | función | de | las siete?␟To me | would you give | two | tickets | for | the | show | at | seven?␟Could I get two tickets for the seven o'clock show?": {
@@ -388,6 +388,8 @@ The SM table uses the same Spanish audio and the same composite keys as `src/edi
 ```
 
 ## Recording list
+
+**Recorded 27 Nov 2026 (b10):** every take marked TODO below (33 MH + 33 PC), Gemini single requests at speed 1.00, each heard back (Whisper + Parakeet), uploaded to R2 as new keys and added to `public/audio-v2/manifest.json` / `public/audio-es/manifest.json`. The PC box office is `x15-taquilla` (PC already had x01–x14).
 
 The list covers every distinct seller line and every voiced learner hint, including all four fixed totals. A helper translation, button or title card has no voice take. Speed is 1.00 for Ben, Iván and the example voices. A single Spanish take serves both helper languages.
 
