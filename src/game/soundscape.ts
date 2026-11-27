@@ -89,7 +89,7 @@ export function seaSoundLevels(from: SeaSoundLevels, speed: number, age: number,
 
 /** The synthesized effects (audio.ts sfx): what plays until a recording is loaded, or without one. */
 export type SynthName = "success" | "seaBell" | "pop" | "door" | "cheer" | "soft" | "listen" | "coin" | "car" | "error" | "ring" | "beep" | "knock" | "tick" | "horn" | "hornReply"
-  | "shutter" | "doubleHonk" | "chirp" | "glass" | "hazardTick" | "ding" | "message" | "loteriaFlip" | "loteriaBean" | "cueStrike" | "poolClick" | "poolCushion" | "poolDrop" | "matContact" | "coffeePour" | "cupTap";
+  | "shutter" | "doubleHonk" | "chirp" | "glass" | "hazardTick" | "ding" | "message" | "loteriaFlip" | "loteriaBean" | "cueStrike" | "poolClick" | "poolCushion" | "poolDrop" | "matContact" | "coffeePour" | "cupTap" | "baristaMilkPour" | "baristaIce";
 
 export const MAT_CONTACTS = {
   jack: { hz: 88, duration: 0.075, gain: 0.85 },
@@ -110,6 +110,12 @@ export interface SampleDef { files: readonly string[]; gain: number; synth?: Syn
 const takes = (stem: string, n: number) => Array.from({ length: n }, (_, i) => `${stem}-${i + 1}.mp3`);
 
 export const SAMPLES = {
+  coffeePour: { files: takes("espresso-pour", 1), gain: 0.085 },
+  cupTap: { files: takes("cup-set", 1), gain: 0.105 },
+  baristaMilk: { files: takes("milk-pour", 1), gain: 0.075, synth: "baristaMilkPour" },
+  baristaBox: { files: takes("pastry-bag", 1), gain: 0.065, synth: "cupTap" },
+  baristaLid: { files: takes("lid-snap", 1), gain: 0.076, synth: "tick" },
+  baristaRegister: { files: takes("register", 1), gain: 0.082, synth: "coin" },
   // the gym, mixed below the recorded coach
   matThump: { files: takes("mat-thump", 4), gain: 0.22, synth: null },
   matPalm: { files: takes("mat-palm", 2), gain: 0.16, synth: null },
@@ -166,6 +172,7 @@ export const isSample = (name: string): name is SampleName => Object.prototype.h
 
 /** The takes a mini-game loads as it starts (audio.preload), so its first move already sounds recorded. */
 export const MODE_SAMPLES: Record<string, readonly SampleName[]> = {
+  barista: ["coffeePour", "cupTap", "baristaMilk", "baristaBox", "baristaLid", "baristaRegister"],
   gym: ["matThump", "matPalm", "gymRight", "gymWrong", "gymFinish"],
   billiards: ["cueStrike", "poolClick", "poolCushion", "poolDrop", "breakShot", "chalk", "winSting"],
   gofish: ["cardShuffle", "cardSlide", "cardFlip", "pairChime", "bloop", "winJingle"],

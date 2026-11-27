@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, statSync } from "node:fs";
-import { BIRDSONG, LOOPS, STEPS, nearLevel, surfLevel, surfaceAt, type Surface } from "../src/game/soundscape";
+import { BIRDSONG, LOOPS, MODE_SAMPLES, SAMPLES, STEPS, nearLevel, surfLevel, surfaceAt, type Surface } from "../src/game/soundscape";
 
 // The world's sounds (src/game/soundscape.ts, audio.ts): what is underfoot, how loud a place's loop is where the
 // player stands, and the recordings they need.
@@ -56,4 +56,15 @@ describe("the world's sounds", () => {
       expect(loop.end - loop.start).toBeGreaterThan(6);
     }
   });
+});
+
+it("uses distinct local café recordings with synth fallbacks", () => {
+  const clips = MODE_SAMPLES.barista.flatMap((name) => SAMPLES[name].files);
+  expect(clips).toHaveLength(6);
+  expect(new Set(clips).size).toBe(6);
+  for (const clip of clips) {
+    const file = new URL(`../public/sfx/${clip}`, import.meta.url);
+    expect(statSync(file).size).toBeLessThan(100_000);
+  }
+  expect(SAMPLES.baristaMilk.synth).toBe("baristaMilkPour");
 });

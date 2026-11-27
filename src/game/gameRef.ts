@@ -84,6 +84,7 @@ export interface GameApi {
   modeStart?(id: string, option?: string): void;
   modeExit(): void;
   modeAction(id: string, name: string, value?: string | boolean): void;
+  baristaDrag?(phase: import("./barista/mode").ServingDrag, dx: number, dy: number): void;
   setQuality(q: "high" | "low"): void;
   /** The name tags say the role in the Spanish just chosen (the Spanish edition's switch; compose.ts roleSaid). */
   refreshNameTags(): void;

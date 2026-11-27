@@ -18,6 +18,10 @@ import { useStore } from "../src/state/store";
 const es = EDITION.id === "es";
 const playback = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => true));
 const sfx = vi.hoisted(() => vi.fn());
+const motionReduced = vi.hoisted(() => vi.fn(() => false));
+vi.mock("../src/game/quality", async (load) => ({
+  ...await load<typeof import("../src/game/quality")>(), reducedMotion: motionReduced,
+}));
 vi.mock("../src/game/audio", () => ({
   audio: { sfx, clipDuration: () => 1, play: playback, stop: () => {}, getState: () => "playing" },
 }));
@@ -41,7 +45,10 @@ vi.mock("../src/game/characters", async () => {
   } };
 });
 
-it("runs the counter offer, guided correction, concealed order, scoring and cleanup through the mode registry", async () => {
+it.each([false, true])("runs the counter shift and cleanup (reduced motion: %s)", async (reduced) => {
+  motionReduced.mockReturnValue(reduced);
+  sfx.mockClear();
+  useStore.getState().updateProgress((p) => { delete p.sits["s72-cafe"]; });
   vi.stubGlobal("document", { createElement: () => ({ getContext: () => ({ fillRect() {}, fillText() {} }) }) });
   const player = createCharacter(NPCS.rosa.look);
   const mia = createCharacter(NPCS.mia.look);
@@ -106,9 +113,10 @@ it("runs the counter offer, guided correction, concealed order, scoring and clea
     expect(registry.offer("s72-cafe")).toMatchObject({ id: "barista" });
     expect(registry.prompt(BARISTA_PROMPT.x, BARISTA_PROMPT.z, Infinity, true)?.kind).toBe("barista");
     expect(registry.start("barista")).toBe(true);
-    expect(ui().line).toBeNull();
+    if (!reduced) expect(ui().line).toBeNull();
     await loadSituation("s72-cafe");
     await until(() => ui().line?.key === "bs_offer");
+    expect(mode.offerLine()).toBe(ui().line);
     if (EDITION.helper === "lt") expect(ui().line?.sentence.nat).toBe("Norite pabandyti pabūti už prekystalio?");
     place(0, 4);
     await until(() => mode.state() === null);
@@ -129,7 +137,24 @@ it("runs the counter offer, guided correction, concealed order, scoring and clea
     expect(rig.mode).toBe("stage");
     const rosa = room.getObjectByName("barista-rosa")!;
     expect(rosa.position.z).toBe(5.8);
+    const { cam, stage } = host.rig;
+    cam.fov = 62;
+    cam.position.copy(stage!.pos);
+    cam.lookAt(stage!.look);
+    mode.frameView(390, 664, 664);
+    const introduction = cam.projectionMatrix.toArray();
+    await until(() => ui().step === "arrive");
+    mode.frameView(390, 664, 664);
+    if (reduced) expect(cam.projectionMatrix.toArray()).not.toEqual(introduction);
+    else expect(cam.projectionMatrix.toArray()).toEqual(introduction);
+    await frame();
+    mode.frameView(390, 664, 664);
+    const settling = cam.projectionMatrix.toArray();
+    expect(settling).not.toEqual(introduction);
     await until(() => ui().choices[0]?.key === "bs_a_hi");
+    mode.frameView(390, 664, 664);
+    if (reduced) expect(cam.projectionMatrix.toArray()).toEqual(settling);
+    else expect(cam.projectionMatrix.toArray()).not.toEqual(settling);
     const menu = ui().menu!;
     expect([...menu.dine.map(({ lt }) => lt), menu.milk.find(({ id }) => id === "none")?.lt])
       .toEqual(EDITION.helper === "lt" ? ["čia", "išsinešti", "be pieno"] : ["for here", "to go", "no milk"]);
@@ -143,7 +168,6 @@ it("runs the counter offer, guided correction, concealed order, scoring and clea
 
     for (const [i, order] of BARISTA_ORDERS.entries()) {
       await until(() => ui().choices.some((line) => line.key === "bs_a_hi"));
-      if (i > 0) expect(room.getObjectByName(`barista-${order.npc}`)?.position.equals(COUNTER_SEAT)).toBe(false);
       await choose("bs_a_hi");
       if (i < 4) {
         for (const [j, piece] of order.pieces.entries()) {
@@ -155,7 +179,9 @@ it("runs the counter offer, guided correction, concealed order, scoring and clea
           }
           await until(() => ui().step === "order" && ui().ready && mode.state()?.piece === j);
           expect(ui().highlight?.id).toBe(i < 2 ? piece.id : undefined);
+          const cueCount = sfx.mock.calls.length;
           pick(piece.row, piece.id);
+          if (piece.row === "milk" && piece.id === "none") expect(sfx).toHaveBeenCalledTimes(cueCount);
           if (finishVoice) {
             const serving = room.getObjectByName("barista-serving")!;
             expect(mode.state()?.piece).toBe(j);
@@ -164,7 +190,8 @@ it("runs the counter offer, guided correction, concealed order, scoring and clea
             await frame();
             const fill = serving.getObjectByName("barista-cup-fill")!;
             expect(fill.visible).toBe(true);
-            expect(fill.scale.y).toBeLessThan(0.06);
+            if (reduced) expect(fill.scale.y).toBeGreaterThan(0.15);
+            else expect(fill.scale.y).toBeLessThan(0.06);
             pick(piece.row, "americano");
             expect(mode.state()?.built?.drink).toBe("latte");
             finishVoice(true);
@@ -172,7 +199,12 @@ it("runs the counter offer, guided correction, concealed order, scoring and clea
         }
         await until(() => ui().step === "build");
       } else {
+        await until(() => ui().step === "order" && ui().ready);
+        mode.action("row", "drink");
+        const key = (key: string) => mode.input({ kind: "key", key, repeat: false, keys: new Set() });
+        key("arrowright");
         await until(() => ui().step === "build" && ui().ready);
+        expect(ui()).toMatchObject({ row: "drink", page: 1 });
         expect(ui()).toMatchObject({ tray: true, revealed: false, line: null });
         expect(ui().menu?.drink).toHaveLength(es ? 7 : 8);
         expect(ui().hiddenOrder).toHaveLength(order.pieces.length);
@@ -181,6 +213,10 @@ it("runs the counter offer, guided correction, concealed order, scoring and clea
         mode.action("hear");
         expect(ui().step).toBe("order");
         await until(() => ui().step === "build" && ui().ready);
+        expect(ui()).toMatchObject({ row: "drink", page: 1 });
+        key("1");
+        expect(ui().built.drink).toBe(ui().menu!.drink[4].id);
+        expect(ui()).toMatchObject({ row: "drink", page: 1 });
         for (const piece of order.pieces) pick(piece.row, piece.id);
       }
       if (i === 0) {
@@ -209,6 +245,18 @@ it("runs the counter offer, guided correction, concealed order, scoring and clea
           expect(cupX).toBeGreaterThan(20);
           expect(cupX).toBeLessThan(width - 20);
           expect(rim, `${width}×${height}`).toBeGreaterThanOrEqual(30);
+          if (es) {
+            const display = room.getObjectByName("barista-pastry-display")!;
+            const [concha, cuernito, dona] = [-0.31, 0, 0.31].map((offset) =>
+              project(display.position.clone().add(new Vector3(offset, 0.09, 0))));
+            for (const [x, y] of [concha, cuernito, dona]) {
+              expect(x).toBeGreaterThan(20);
+              expect(x).toBeLessThan(width - 20);
+              expect(y).toBeGreaterThan(faceY);
+              expect(y).toBeLessThan(freeBottom - 12);
+            }
+            expect(Math.abs(dona[0] - concha[0]) / 2).toBeGreaterThan(22);
+          }
         }
         pick("size", "large");
         mode.action("give");
@@ -241,15 +289,47 @@ it("runs the counter offer, guided correction, concealed order, scoring and clea
       const cam = aimAtStage(width, height);
       mode.frameView(width, height, trayTop);
       const orderLens = cam.projectionMatrix.toArray();
-      mode.action("give");
+      if (i === 5) {
+        let angle = 0;
+        const handle = { style: { setProperty(name: string, value: string) {
+          if (name === "--serve-angle") angle = parseFloat(value);
+        } } } as unknown as HTMLElement;
+        mode.frameView(width, height, trayTop, undefined, undefined, handle);
+        const drag = (phase: Parameters<typeof mode.dragServing>[0], pixels: number) =>
+          mode.dragServing(phase, Math.cos(angle) * pixels, Math.sin(angle) * pixels);
+        const start = drink!.position.clone();
+        drag("move", -30);
+        expect(drink!.position).toEqual(start);
+        drag("move", 12);
+        expect(drink!.position.distanceTo(CUP_SERVED)).toBeLessThan(start.distanceTo(CUP_SERVED));
+        drag("release", 12);
+        expect(drink!.position).toEqual(start);
+        drag("move", 50);
+        const pushed = drink!.position.clone();
+        drag("cancel", 50);
+        expect(drink!.position).toEqual(start);
+        drag("release", 50);
+        expect(drink!.position).toEqual(pushed);
+        await frame();
+        if (reduced) expect(drink!.position).toEqual(pushed);
+        else expect(drink!.position.distanceTo(CUP_SERVED)).toBeLessThan(pushed.distanceTo(CUP_SERVED));
+      } else if (i === 1) {
+        expect(mode.input({ kind: "key", key: "enter", keys: new Set(), repeat: false })).toBe(true);
+      } else mode.action("give");
       expect(ui().step).toBe("handover");
       mode.frameView(width, height, height);
       expect(cam.projectionMatrix.toArray()).toEqual(orderLens);
 
       await until(() => ui().handed);
+      const beforeCollection = sfx.mock.calls.filter(([key, intensity]) => key === "cupTap" && intensity === 0.85);
+      expect(beforeCollection).toHaveLength(i + 1);
+      for (let frameIndex = 0; frameIndex < 10; frameIndex++) await frame();
+      expect(ui().handed).toBe(true);
+      for (let frameIndex = 0; frameIndex < 3; frameIndex++) await frame();
+      expect(ui().handed).toBe(false);
       mode.frameView(width, height, height);
       const slideLens = cam.projectionMatrix.toArray();
-      if (width > 600) expect(slideLens).toEqual(orderLens);
+      expect(slideLens).toEqual(orderLens);
       const run = (mode as unknown as { run: { serving: Group; customer: { serving: Group; ch: GameCharacter; leaving?: boolean } } }).run;
       expect(run.customer.serving).toBe(drink);
       expect(run.serving).toBe(drink);
@@ -261,8 +341,14 @@ it("runs the counter offer, guided correction, concealed order, scoring and clea
       mode.frameView(width, height, height - 140);
       expect(cam.projectionMatrix.toArray()).toEqual(slideLens);
       await choose(order.priceLine);
-      await choose("bs_a_welcome");
+      await until(() => ui().choices.some(({ key }) => key === "bs_a_welcome"));
       expect(run.customer.leaving ?? false).toBe(i > 0);
+      if (i === 0 || i === 1) await choose("bs_a_welcome");
+      if (i > 1) {
+        const paidCustomer = run.customer;
+        expect(ui().price).toBeNull();
+        await until(() => run.customer !== paidCustomer || ui().step === "closing");
+      }
     }
 
     await until(() => ui().result?.served === 6);
@@ -281,7 +367,8 @@ it("runs the counter offer, guided correction, concealed order, scoring and clea
       expect(y).toBeGreaterThan(60);
       expect(y + 32).toBeLessThan(cardTop);
     }
-    expect(sfx.mock.calls.filter(([key]) => key === "coin")).toHaveLength(6);
+    expect(sfx.mock.calls.filter(([key]) => key === "baristaRegister")).toHaveLength(6);
+    expect(sfx.mock.calls.filter(([key]) => key === "baristaIce")).toHaveLength(1);
     expect(playback).toHaveBeenCalledWith(npcVoice(NPCS.mia), 1, es ? "¿Quiere probar de este lado de la barra?" : "Want to try my side of the counter?", expect.anything());
     expect(playback).toHaveBeenCalledWith(coachVoice("f"), 1, es ? "Ay, perdón, eso no es lo que pedí." : "Oh, sorry, that's not what I ordered.", expect.anything());
     expect(playback).toHaveBeenCalledWith(coachVoice("m"), 1, es ? "Quisiera un capuchino, por favor." : "I'd like a cappuccino, please.", expect.anything());

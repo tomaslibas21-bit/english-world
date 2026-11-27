@@ -2276,8 +2276,10 @@ export class AudioSystem {
       case "soft": tone(440, 0, 0.12, "sine", vol * 0.5); break;
       case "listen": tone(880, 0, 0.09, "sine", vol * 0.6); tone(1320, 0.07, 0.12, "sine", vol * 0.5); break;
       case "message": tone(660, 0, 0.14, "sine", vol * 0.27); tone(880, 0.11, 0.23, "sine", vol * 0.23); break;
-      case "coffeePour": {
-        const duration = 0.18;
+      case "coffeePour":
+      case "baristaMilkPour": {
+        const milk = name === "baristaMilkPour";
+        const duration = milk ? 0.24 : 0.18;
         const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate);
         const samples = buffer.getChannelData(0);
         for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
@@ -2285,8 +2287,8 @@ export class AudioSystem {
         const filter = ctx.createBiquadFilter();
         source.buffer = buffer;
         filter.type = "bandpass";
-        filter.frequency.setValueAtTime(880, now);
-        filter.frequency.exponentialRampToValueAtTime(420, now + duration);
+        filter.frequency.setValueAtTime(milk ? 540 : 880, now);
+        filter.frequency.exponentialRampToValueAtTime(milk ? 285 : 420, now + duration);
         filter.Q.value = 0.76;
         g.gain.setValueAtTime(0, now);
         g.gain.linearRampToValueAtTime(vol * 0.39, now + 0.024);
@@ -2296,6 +2298,12 @@ export class AudioSystem {
         source.onended = () => g.disconnect();
         break;
       }
+      case "baristaIce":
+        tone(1980, 0.013, 0.044, "sine", vol * 0.20);
+        tone(3160, 0.013, 0.021, "triangle", vol * 0.09);
+        tone(1620, 0.086, 0.047, "sine", vol * 0.16);
+        tone(2590, 0.086, 0.029, "triangle", vol * 0.08);
+        break;
       case "cupTap":
         tone(1050, 0, 0.065, "sine", vol * 0.28);
         tone(1720, 0, 0.038, "triangle", vol * 0.15);

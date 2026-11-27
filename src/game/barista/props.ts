@@ -13,6 +13,7 @@ const TRIM = "#26564e";
 const METAL = "#b6c9c1";
 const DARK = "#243b39";
 const PAPER = "#d79c63";
+export const CEIBA_PASTRY_TRAY = { x: -0.67, y: TOP, z: -2.84, width: 0.99, depth: 0.32 };
 
 type Parent = THREE.Object3D;
 function mesh(parent: Parent, geometry: THREE.BufferGeometry, color: string, x: number, y: number, z: number, opacity = 1) {
@@ -37,7 +38,7 @@ export function disposeBaristaProps(group: Parent) {
   });
 }
 
-function espressoMachine() {
+function espressoMachine(ceiba: boolean) {
   // Merge the controls, body and warming cups into one draw call.
   const parts: [THREE.BufferGeometry, string][] = [
     [boxGeo(1.42, 0.13, 0.81, 0, 0.065, 0), TRIM],
@@ -66,7 +67,7 @@ function espressoMachine() {
   const machine = new THREE.Mesh(colourMerge(parts), new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true }));
   for (const [geometry] of parts) if (geometry.index) geometry.dispose();
   machine.name = "barista-machine";
-  machine.position.set(-0.58, TOP, -3.29);
+  machine.position.set(ceiba ? 0.95 : -0.58, TOP, -3.29);
   machine.rotation.y = 0.46;
   machine.scale.setScalar(0.64);
   return machine;
@@ -78,24 +79,23 @@ export class CounterProps {
   private texture = new THREE.CanvasTexture(this.canvas);
 
   constructor(rich = richMiniGame()) {
-    this.root.add(espressoMachine());
+    const ceiba = EDITION.id === "es";
+    this.root.add(espressoMachine(ceiba));
 
     const displayCase = new THREE.Group();
-    const ceiba = EDITION.id === "es";
-    displayCase.position.set(0.32, TOP, -2.96);
+    const displayLayout = ceiba ? CEIBA_PASTRY_TRAY : { x: 0.32, y: TOP, z: -2.96, width: 1.52, depth: 0.62 };
+    displayCase.name = "barista-pastry-display";
+    displayCase.position.set(displayLayout.x, displayLayout.y, displayLayout.z);
     this.root.add(displayCase);
-    const tray = pastryTray(1.52, 0.62, ceiba ? "#f0ddba" : "#c68e55", ceiba ? "#486c87" : "#774332");
+    const tray = pastryTray(displayLayout.width, displayLayout.depth, ceiba ? "#956441" : "#c68e55", ceiba ? "#486c87" : "#774332");
     const glaze: CafePart[] = [];
-    const front = ceiba ? ["concha", "croissant", "donut", "churros"] : BARISTA_MENU.food;
+    const front = ceiba ? ["concha", "croissant", "donut"] : BARISTA_MENU.food;
     front.forEach((id, i) => {
       const food = placePastry(pastryParts(id, rich ? "rich" : "serving", "#f2b8c6"),
-        -0.53 + i * 0.35, 0.044, -0.12, 1.08, i * 0.17);
+        ceiba ? (i - 1) * 0.31 : -0.53 + i * 0.35, 0.044, ceiba ? -0.015 : -0.12, ceiba ? 1.12 : 1.08, i * 0.17);
       for (const part of food) (rich && part[1] === "#ffd595" ? glaze : tray).push(part);
     });
-    if (rich && ceiba) for (const [i, sugar] of ["#f6e7c1", "#7a4a2a", "#f2b8c6"].entries()) {
-      tray.push(...placePastry(pastryParts("concha", "case", sugar), -0.45 + i * 0.42, 0.044, 0.16, 0.90, i * 0.4));
-    }
-    displayCase.add(cafeBatch(tray, "barista-case-pastries"), pastryGlass(1.52, 0.62, 0.35));
+    displayCase.add(cafeBatch(tray, "barista-case-pastries"), pastryGlass(displayLayout.width, displayLayout.depth, ceiba ? 0.20 : 0.35));
     if (glaze.length) displayCase.add(cafeBatch(glaze, "barista-case-glaze", 0.25));
 
     const till = new THREE.Group();
@@ -174,7 +174,7 @@ function cupHandle(cup: Parent, color: string, y: number) {
 
 const COFFEE = "#4a291d";
 const BREW: Record<string, string> = { cappuccino: "#623920", mocha: "#674027", espresso: "#3b2119", cafe_de_olla: "#563121", horchata: "#f0dfbb" };
-const MILK: Record<string, string> = { whole: "#fff0ce", skim: "#f2e7d7", lactose_free: "#f4e8cf", oat: "#d3a36d", almond: "#e4c193" };
+const MILK: Record<string, string> = { whole: "#ead0a0", skim: "#f2e7d7", lactose_free: "#f4e8cf", oat: "#d3a36d", almond: "#e4c193" };
 const smooth = (time: number, duration: number) => THREE.MathUtils.smoothstep(time, 0, duration);
 
 class IngredientMotion {
@@ -230,6 +230,15 @@ export class BaristaServing extends THREE.Group {
     this.position.copy(CUP_AT);
     this.cup.name = "barista-drink";
     this.fill.name = "barista-cup-fill";
+    // Colour the surface vertices on the existing mesh so the crema has a darker edge.
+    const vertices = this.fill.geometry.attributes.position;
+    const colors = new Float32Array(vertices.count * 3);
+    for (let i = 0; i < vertices.count; i++) {
+      const edge = vertices.getY(i) > 0 && Math.hypot(vertices.getX(i), vertices.getZ(i)) > 0.12;
+      colors.set(edge ? [0.88, 0.72, 0.52] : [1, 1, 1], i * 3);
+    }
+    this.fill.geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    this.fill.material.vertexColors = true;
     this.lid.name = "barista-cup-lid";
     this.food.name = "barista-food";
     this.add(this.cup, this.food);
@@ -257,11 +266,14 @@ export class BaristaServing extends THREE.Group {
 
   retarget(built: Build, snap = false) {
     const iced = built.extras.includes("iced"), toGo = built.dine === "togo";
+    const firstPour = !this.drinkId && !!built.drink;
     if (built.drink !== this.drinkId) {
       this.drinkId = built.drink;
       this.pourTime = 0;
     }
-    this.cup.scale.setScalar(built.size === "large" ? 1.23 : built.size === "small" ? 0.76 : 1);
+    const size = built.size === "large" ? 1.23 : built.size === "small" ? 0.76 : 1;
+    const width = iced && !toGo ? size * 1.08 : size;
+    this.cup.scale.set(width, size, width);
     const vessel = `${iced}:${toGo}`;
     if (this.vessel !== vessel) {
       this.vessel = vessel;
@@ -276,10 +288,10 @@ export class BaristaServing extends THREE.Group {
     const color = new THREE.Color(built.drink === BARISTA_CHOCOLATE ? "#824a31" : milk ?? brew ?? COFFEE);
     if (brew && milk) color.lerp(new THREE.Color(brew), 0.20);
     if (!color.equals(this.colorTarget)) {
-      this.colorFrom.copy(this.fill.material.color);
+      this.colorFrom.copy(firstPour ? new THREE.Color(brew ?? COFFEE) : this.fill.material.color);
       this.colorTarget.copy(color);
       this.colorTime = 0;
-      this.pourTime = 0;
+      if (milk) this.pourTime = 0;
     }
     const food = built.extras.filter((id) => id !== "iced");
     if (food.join() !== this.foodKey) this.setFood(food);
@@ -365,7 +377,7 @@ export class BaristaServing extends THREE.Group {
     }
     if (this.boxClosing) {
       this.boxTime += dt;
-      this.boxLid.rotation.x = 1.25 * (1 - smooth(this.boxTime - (this.rich ? 0.15 : 0), 0.10));
+      this.boxLid.rotation.x = 1.25 * (1 - smooth(this.boxTime - 0.12, 0.15));
       const pastry = this.food.getObjectByName("barista-served-pastry");
       if (pastry) pastry.position.y = this.rich ? 0.035 * (1 - smooth(this.boxTime, 0.15)) : 0;
     }
