@@ -179,7 +179,8 @@ try {
     }
 
     await openPhoneMenu(page); // (batch 0: on a phone the town's tools fold behind the menu)
-    await press(page.getByRole("button", { name: t.journal }));
+    const journalLabel = options.hasTouch ? t.tasks : t.journal;
+    await press(page.getByRole("button", { name: journalLabel, exact: true }));
     const journal = page.locator(".overlay .sheet").filter({ has: page.getByRole("heading", { name: `${t.tasks} ·` }) });
     const icon = journal.locator(`.sit-card[data-sit="${cafe}"]`).getByRole("img", { name: t.cup });
     await icon.waitFor();
@@ -245,6 +246,14 @@ try {
       await shot(page, "box-office-end-card");
 
       const place = (x, z) => page.evaluate(([x, z]) => window.__ew.game.placeOnFoot(x, z, Math.PI, true), [x, z]);
+      const walk = async (x, z) => {
+        await page.evaluate(([x, z]) => window.__ew.game.walkTo(x, z, { kind: "point" }), [x, z]);
+        await page.waitForFunction(([x, z]) => {
+          const { game, store } = window.__ew;
+          const p = game.player.root.position;
+          return !store.getState().hud.walking && Math.hypot(p.x - x, p.z - z) < 0.4;
+        }, [x, z]);
+      };
       const task = page.locator(".objective-card");
       const summary = task.locator(".collapse-btn");
       const folded = task.locator('[aria-expanded="false"]');
@@ -253,6 +262,10 @@ try {
       const promptIs = kind => page.waitForFunction(kind => window.__ew.store.getState().hud.prompt?.kind === kind, kind);
       await page.evaluate(() => window.__ew.game.activeSession.close());
       await place(-2, 5.4);
+      await page.waitForFunction(() => {
+        const { hud, townToasts } = window.__ew.store.getState();
+        return !hud.zoneBanner && !townToasts.length;
+      });
       await summary.waitFor();
       if (await folded.count()) await press(summary);
       await expanded.waitFor();
@@ -265,7 +278,8 @@ try {
       await expanded.waitFor();
       await press(summary);
       await titleOnly.waitFor();
-      await place(-2, 5.4);
+      await walk(-2, 5.4);
+      await page.waitForFunction(() => window.__ew.store.getState().hud.prompt === null);
       await expanded.waitFor();
 
       await place(4.23, -3);
@@ -279,7 +293,7 @@ try {
       await press(page.locator(".cinema-controls [data-pad-back]"));
       await promptIs("cinema");
       await expanded.waitFor();
-      await place(4.23, 0);
+      await walk(4.23, 0);
       await page.waitForFunction(() => window.__ew.store.getState().hud.prompt?.kind !== "cinema");
       await place(4.23, -3);
       await promptIs("cinema");

@@ -65,6 +65,29 @@ try {
           phase: game.rides.phase, progress: store.getState().progress, townToasts, toasts };
       });
 
+      if (width === 390 && (height === 844 || height === 664)) {
+        await clear();
+        await page.evaluate(() => window.__ew.game.talkTo("mark"));
+        await waitFor(() => townToast.isVisible(), "Marcos's greeting appears in the town notes", 0);
+        assert.equal(await townToast.locator(".t-text b").textContent(), learnerLabel("Marcos: „¡Hola!“", "Marcos: “¡Hola!”"));
+        assert.equal(await townToast.locator(".t-text p").textContent(), learnerLabel(
+          "Pirmiausia pasikalbėk su Ximena – Marcos prisijungs prie pokalbio.",
+          "Talk to Ximena first – Marcos will join the conversation."));
+        assert.equal(await townToast.locator("[data-phrase-save]").count(), 1);
+        await townToast.evaluate((toast) => {
+          const rect = toast.getBoundingClientRect();
+          const body = toast.querySelector(".t-text p");
+          const lastLine = body.getBoundingClientRect().bottom;
+          const controls = [...document.querySelectorAll(".joy, .jump-btn, .act-btn")].map(el => el.getBoundingClientRect());
+          if (body.scrollHeight > body.clientHeight + 1 || lastLine > rect.bottom || toast.scrollHeight > toast.clientHeight + 1
+            || rect.top < 0 || rect.bottom > innerHeight || controls.some(control => control.height && rect.bottom > control.top)) {
+            throw new Error("The greeting must show the full instruction above the phone controls");
+          }
+        });
+        await shot("speech-toast-named-greeting");
+        await press(townToast.locator(".x"));
+      }
+
       async function saveSpeech(name, phrase, display) {
         display = display.filter({ has: page.locator(".t-text b").filter({ hasText: phrase.en }) });
         await waitFor(() => display.isVisible(), `${name} renders as a bilingual toast`, 0);

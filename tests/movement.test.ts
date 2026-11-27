@@ -1,7 +1,7 @@
 // The walk (movement.ts), the follow camera's room (occlusion.ts, camera.ts) and the trees that fade (fade.ts), without
 // a browser: the direction pressed and the camera's swing, the eased turn and speed, the jump and what it can land on (ledges.ts), the shore (water.ts), what blocks the
 // camera's line to the player and where the camera ends up.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
 import { Steer, Gait, Hop, angleDiff, springStep } from "../src/game/movement";
 import { OcclusionField } from "../src/game/occlusion";
@@ -806,6 +806,15 @@ function place() {
 describe("OcclusionField: what blocks the camera's line, from the place's geometry", () => {
   const f = place();
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+  it("rejects non-finite and runaway camera segments before sampling the field", () => {
+    const field = new OcclusionField({ minX: -2, maxX: 2, minZ: -2, maxZ: 2 });
+    const under = vi.spyOn(field, "under").mockImplementation(() => { throw new Error("Invalid segment reached the field"); });
+    for (const x of [NaN, Infinity, 1.6e16]) {
+      expect(field.free(V(0, 1.35, 0), V(x, 1.35, 0))).toBe(0);
+    }
+    expect(under).not.toHaveBeenCalled();
+  });
 
   it("a building between the player and the camera blocks the line where it starts, a lamp post doesn't", () => {
     const t = f.free(V(0, 1.35, 4), V(14, 6, 4)); // east, through the building

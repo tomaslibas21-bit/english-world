@@ -1,5 +1,6 @@
 // Interiors: dollhouse-style rooms (back and side walls, a low front wall) seen from the entrance.
 import * as THREE from "three";
+import { EDITION } from "../../edition";
 import { CINEMA_SEAT, CINEMA_TICKETS, CINEMA_TITLE } from "../cinema/program";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Merger, mat, boxGeo, cylGeo, textTexture as plainTextTexture, rand, Colliders, roundRect, colourMerge, canvasTex } from "./util";
@@ -400,12 +401,12 @@ function plant(c: Ctx, x: number, z: number, s = 1) {
 }
 /** How much further off its wall a panel stands than its caller says (m). */
 const PANEL_OFF = 0.01;
-function wallPanel(c: Ctx, tex: THREE.Texture, x: number, y: number, z: number, w: number, h: number, rotY = 0): THREE.Object3D {
+function wallPanel(c: Ctx, tex: THREE.Texture, x: number, y: number, z: number, w: number, h: number, rotY = 0, name?: string): THREE.Object3D {
   // (a board's rounded corners are cut out, not drawn black; and it stands a centimetre further off what it hangs on
   // than asked, PANEL_OFF, so it never shares a plane with a band, a frame or a tile face there: the two flickered in
   // turn as the camera moved, src/dev/zfightAudit.ts)
   const px = x + Math.sin(rotY) * PANEL_OFF, pz = z + Math.cos(rotY) * PANEL_OFF;
-  if (roomPanels && atlasable(tex)) {
+  if (!name && roomPanels && atlasable(tex)) {
     // (theme.ts panelAtlas) a stand-in where the panel goes, which the caller may still turn; panelAtlas puts the
     // panel's quad where it ends up and takes it away
     const o = new THREE.Object3D();
@@ -415,6 +416,7 @@ function wallPanel(c: Ctx, tex: THREE.Texture, x: number, y: number, z: number, 
     return o;
   }
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, alphaTest: 0.5 }));
+  if (name) m.name = name;
   m.position.set(px, y, pz); m.rotation.y = rotY;
   c.g.add(m);
   return m;
@@ -1728,7 +1730,15 @@ const B: Record<string, () => Interior> = {
   museum: () => room("museum", 26, 20, "#d7d0c4", "#f7f4ee", (c) => {
     counter(c, -7, 3.5, 4, 1, "#9c8f7a", "#f7f4ee");
     // On the customer-facing counter front, below the countertop and the clerk's sightline.
-    sign(c, "Tickets · Audio Guides", -8.15, 0.55, 4.045, 1.55, "#2b2d6e", "#ffffff").name = "museum-ticket-sign";
+    const ticketSign = "Tickets · Audio Guides";
+    if (EDITION.id === "es") {
+      const plaque = textTexture(ticketSign, { bg: "#2b2d6e", fg: "#ffffff", w: 640, h: 347, lines: 2 });
+      plaque.name = ticketSign;
+      // Give the plaque its own mesh so the wide talk view can hide it without hiding the room's other signs.
+      wallPanel(c, plaque, -8.15, 0.55, 4.045, 1.55, 0.84, 0, "museum-ticket-sign");
+    } else {
+      sign(c, ticketSign, -8.15, 0.55, 4.045, 1.55, "#2b2d6e", "#ffffff").name = "museum-ticket-sign";
+    }
     // (the permanent collection's Maya pieces in this edition, theme.ts roomExtras.museumMaya, where the back wall's
     // paintings are)
     const maya = THEME.roomExtras.museumMaya;

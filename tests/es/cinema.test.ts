@@ -25,7 +25,7 @@ import { NavGrid } from "@/game/nav";
 import { Session } from "@/game/session";
 import { getInterior } from "@/game/world/interiors";
 import { ROOM_PEOPLE } from "@/game/world/roomPeople";
-import { Colliders } from "@/game/world/util";
+import { Colliders, textTexture } from "@/game/world/util";
 import { radio } from "@/radio";
 import { emptyProgress, sitProgress } from "@/state/progress";
 import { DEFAULT_SETTINGS, useStore } from "@/state/store";
@@ -553,14 +553,60 @@ describe("the museum cinema", () => {
   });
 });
 
-function museumRoom() {
-  const doc = townCanvasDocument();
+function museumRoom(doc = townCanvasDocument()) {
   vi.stubGlobal("document", doc);
   vi.stubGlobal("HTMLCanvasElement", doc.createElement().constructor);
   return getInterior("museum")!;
 }
 
 describe("the museum floor", () => {
+  it("fits the two-line ticket plaque on the counter and hides it only for the wide talk draw", () => {
+    const doc = townCanvasDocument();
+    const lettering = new Map<object, { text: string; size: number }[]>();
+    const room = museumRoom({ createElement() {
+      const canvas = doc.createElement();
+      const ctx = canvas.getContext();
+      const lines: { text: string; size: number }[] = [];
+      Object.assign(ctx, {
+        fillText(text: string) {
+          lines.push({ text, size: Number(/([\d.]+)px/.exec(ctx.font)![1]) });
+        },
+      });
+      lettering.set(canvas, lines);
+      return canvas;
+    } });
+    const plaque = room.group.getObjectByName("museum-ticket-sign") as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+    expect(plaque.position.toArray()).toEqual([-8.15, 0.55, 4.055]);
+    expect(plaque.geometry.parameters).toMatchObject({ width: 1.55, height: 0.84 });
+    const map = plaque.material.map!;
+    expect(map.name).toBe("Tickets · Audio Guides");
+    const canvas = map.image as HTMLCanvasElement;
+    const lines = lettering.get(canvas)!;
+    expect(lines.map(({ text }) => text)).toEqual(["Taquilla", "Audioguías"]);
+    const old = textTexture("Taquilla · Audioguías");
+    const oldSize = lettering.get(old.image)![0].size * 0.3875 / old.image.height;
+    expect(lines.every(({ size }) => size * 0.84 / canvas.height >= oldSize * 1.8)).toBe(true);
+    old.dispose();
+    const clerk = room.npcs.find(({ npc }) => npc === "ben")!;
+    expect(plaque.position.x + 1.55 / 2).toBeLessThan(clerk.ax! - 0.34);
+    expect(plaque.position.x + 1.55 / 2).toBeLessThan(CINEMA_TICKETS.x - 1.08 / 2);
+
+    const seen: boolean[] = [];
+    const game = {
+      rides: {}, rig: { mode: "talk" }, talkSpeaker: { id: "ben" }, screenW: 1280,
+      zone: { id: room.id, interior: room, group: room.group },
+      renderer: { render: () => seen.push(plaque.visible) }, presentWorld: vi.fn(),
+    };
+    Game.prototype["drawTown"].call(game);
+    expect(plaque.visible).toBe(true);
+    game.screenW = 390;
+    Game.prototype["drawTown"].call(game);
+    game.screenW = 1280;
+    game.rig.mode = "interior";
+    Game.prototype["drawTown"].call(game);
+    expect(seen).toEqual([false, true, true]);
+  });
+
   it("keeps both counter marks, both row ends and the exit clear with the player collider", () => {
     const room = museumRoom();
     expect(room.spawn).toEqual({ x: 0, z: 8.4, rot: Math.PI });

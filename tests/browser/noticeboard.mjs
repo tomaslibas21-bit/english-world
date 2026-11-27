@@ -16,8 +16,12 @@ const browser = await chromium.launch({
   args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--mute-audio"],
 });
 try {
-  const page = await browser.newPage({ viewport: { width: 390, height: 664 }, reducedMotion: "reduce" });
+  const page = await browser.newPage({ viewport: { width: 390, height: 664 }, reducedMotion: "reduce", timezoneId: "UTC" });
   page.setDefaultTimeout(45000);
+  const failures = new Set();
+  page.on("crash", () => failures.add("page crashed"));
+  page.on("close", () => failures.add("page closed"));
+  page.on("pageerror", error => failures.add(error.message));
   await keepRadioLocal(page, base);
   const start = { ...progress, place: { zone: "town", x: 29.5, z: 0, rot: Math.PI },
     settings: { ...progress.settings, textSize: 1.3, phoneCalls: false, textMessages: false } };
@@ -62,11 +66,11 @@ try {
     try { await page.waitForFunction(test, null, { timeout: 90000 }); }
     catch (error) {
       const state = await page.evaluate(() => ({
-        player: window.__ew?.game.player.root.position.toArray(), prompt: window.__ew?.store.getState().hud.prompt,
+        player: window.__ew?.game?.player.root.position.toArray(), prompt: window.__ew?.store.getState().hud.prompt,
         panel: window.__ew?.store.getState().hud.panel, focus: document.activeElement?.outerHTML.slice(0, 240),
         voice: window.__ew?.voice(), radio: window.__ew?.radio.store.getState().playing, pad: window.__pad,
-      }));
-      throw new Error(`${test} · ${JSON.stringify(state)}`, { cause: error });
+      })).catch(error => ({ unavailable: error.message }));
+      throw new Error(`${test} · ${JSON.stringify({ state, failures: [...failures], connected: browser.isConnected() })}`, { cause: error });
     }
   };
   const press = index => page.evaluate(i => window.pressButton(i), index);
@@ -93,6 +97,7 @@ try {
   await until(() => window.__ew.store.getState().hud.prompt?.kind === "read");
   await summary.waitFor();
   await until(() => !window.__ew.store.getState().hud.walking);
+  await until(() => !!window.__ew.game.noticeboard.snapshot().row);
   // Compare the same camera with just this prop hidden/visible on each pass. Other town activity
   // (pedestrians, streaming) can change the whole-scene totals between visits.
   const measure = () => page.evaluate(() => {
@@ -232,7 +237,7 @@ try {
 }
 
 async function touchSheet(browser) {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce", timezoneId: "UTC" });
   page.setDefaultTimeout(45000);
   await keepRadioLocal(page, base);
   await page.route("**/ph-*.mp3*", route => route.fulfill({ status: 404, body: "" }));

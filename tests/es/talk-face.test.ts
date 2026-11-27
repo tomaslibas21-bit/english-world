@@ -163,9 +163,9 @@ it.each([0, 0.7, -0.7])("keeps both eyes and the speaking mouth clear at the tia
 });
 
 it.each([
-  { place: "sunny-cup", id: "mia", maxPitch: 20 },
-  { place: "bank", id: "aaron", maxPitch: 8 },
-])("keeps the face clear and the phone camera low in $place", ({ place, id, maxPitch }) => {
+  { place: "sunny-cup", id: "mia" },
+  { place: "bank", id: "aaron" },
+])("keeps the face clear and the phone camera at eye level in $place", ({ place, id }) => {
   const room = getInterior(place)!;
   const spot = room.npcs.find((npc) => npc.npc === id)!;
   const def = NPCS[id];
@@ -178,6 +178,7 @@ it.each([
   learner.root.position.set(spot.ax!, 0, spot.az!);
   learner.root.rotation.y = spot.rot + Math.PI;
   ch.watch = learner.root.position.clone().add(new THREE.Vector3(0, 1.5, 0));
+  ch.steady = true;
   ch.fidgets = learner.fidgets = false;
   learner.update(1 / 60);
   scene.updateMatrixWorld(true);
@@ -203,13 +204,30 @@ it.each([
       expect(shot?.clear, label).toBe(true);
       if (!shot) continue;
       presentShot(lens, shot, screen);
-      if (!desktop) {
-        const direction = lens.getWorldDirection(new THREE.Vector3());
-        expect(THREE.MathUtils.radToDeg(Math.asin(Math.abs(direction.y))), label).toBeLessThan(maxPitch);
+      if (place === "sunny-cup" && width === 844) {
+        const sizeBefore = 13.905;
+        expect(shot).toMatchObject({ size: expect.closeTo(sizeBefore * 1.15, 2) });
+        const eyeY = ch["iris"].getWorldPosition(new THREE.Vector3()).project(lens).y;
+        expect(eyeY).toBeCloseTo(0.06725, 2);
       }
-      for (let step = 0; step < 90; step++) ch.update(1 / 60);
-      scene.updateMatrixWorld(true);
-      expect(readFace(ch, lens, roomMeshes, screen), label).toEqual([true, true, true]);
+      if (!desktop) {
+        expect(shot, label).toMatchObject({ kind: "counter-phone" });
+        const direction = lens.getWorldDirection(new THREE.Vector3());
+        const pitch = THREE.MathUtils.radToDeg(Math.asin(-direction.y));
+        expect(pitch, label).toBeGreaterThanOrEqual(0);
+        expect(pitch, label).toBeLessThanOrEqual(8);
+      }
+      for (let step = 1; step <= 90; step++) {
+        ch.update(1 / 60);
+        if (step !== 12 && step !== 90) continue;
+        scene.updateMatrixWorld(true);
+        if (!desktop) {
+          const eyeLine = lens.position.clone().sub(ch.headJoint.getWorldPosition(new THREE.Vector3()));
+          const angle = eyeLine.angleTo(ch.headJoint.getWorldDirection(new THREE.Vector3()));
+          expect(THREE.MathUtils.radToDeg(angle), label).toBeLessThan(45);
+        }
+        expect(readFace(ch, lens, roomMeshes, screen), label).toEqual([true, true, true]);
+      }
     }
   } finally {
     scene.remove(room.group);

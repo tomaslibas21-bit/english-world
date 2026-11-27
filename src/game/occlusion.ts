@@ -219,6 +219,8 @@ export class OcclusionField {
   free(a: THREE.Vector3, b: THREE.Vector3, skipNear = 0.6, pad = 0.3, back = 0.35, padAbove = 0.2, farAbove = 1.4): number {
     const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
     const len = Math.hypot(dx, dy, dz);
+    // An invalid camera ray has no usable clearance. Bound the work before walking the grid.
+    if (!Number.isFinite(len) || len > 1000) return 0;
     if (len < 1e-6) return 1;
     const flat = Math.hypot(dx, dz);
     const under = this.under(a);

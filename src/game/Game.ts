@@ -2608,7 +2608,8 @@ export class Game implements GameApi {
       const mainNpc = main ? NPCS[main.npc] : null;
       if (def) { const a = this.npcs.find((n) => n.id === npc); a?.ch.setAnim("wave"); setTimeout(() => { if (a?.ch.anim === "wave") a.ch.setAnim(a.sit ? "sit" : "idle"); }, 1400); }
       useStore.getState().toast({ kind: "info", title: def ? L("{name}: „Hi there!“", { name: def.name }) : "Hi!",
-        body: mainNpc ? L("Pirmiausia pasikalbėk su {main} – {name} prisijungs prie pokalbio.", { main: mainNpc.name, name: def?.name ?? L("šis žmogus") }) : L("Šis žmogus kol kas tik pasisveikina.") });
+        body: mainNpc ? L("Pirmiausia pasikalbėk su {main} – {name} prisijungs prie pokalbio.", { main: mainNpc.name, name: def?.name ?? L("šis žmogus") }) : L("Šis žmogus kol kas tik pasisveikina."),
+        phrase: def ? { en: EDITION.id === "es" ? "¡Hola!" : AMBIENT_LINES[0].en, lt: L("Labas!") } : undefined });
       return;
     }
     const actor = this.npcs.find((n) => n.id === npc) ?? null;
@@ -3464,7 +3465,14 @@ export class Game implements GameApi {
 
   private drawTown() {
     this.rides.water?.cameraFloor(this.rig.cam.position, this.t);
-    this.renderer.render(this.scene, this.rig.cam);
+    // Keep the counter plaque out of Iván's wide conversation shot.
+    const plaque = EDITION.id === "es" && this.zone.id === "museum" && this.rig.mode === "talk"
+      && this.talkSpeaker?.id === "ben" && this.screenW > 900 && !this.sidewaysPhone
+      ? this.zone.group.getObjectByName("museum-ticket-sign") : undefined;
+    const hidePlaque = plaque?.visible;
+    if (hidePlaque) plaque.visible = false;
+    try { this.renderer.render(this.scene, this.rig.cam); }
+    finally { if (hidePlaque) plaque.visible = true; }
     if (!this.wasHidden) this.rides.water?.presented();
     this.presentWorld("town");
     if (!this.zone.interior && this.firstExteriorAt === undefined) {
@@ -3482,13 +3490,16 @@ export class Game implements GameApi {
       && this.moveVel.lengthSq() < 0.01;
   }
 
-  private loop = () => {
+  private loop = this.runFrame.bind(this);
+
+  private runFrame() {
     if (this.disposed) return;
     this.syncSize();
     const w = this.screenW, h = this.screenH;
     if (!w || !h) return;
     this.adaptResolution(performance.now());
-    const elapsed = this.clock.getDelta();
+    // A clock that steps backward must not run the camera springs or frame timers in reverse.
+    const elapsed = Math.max(0, this.clock.getDelta());
     // Both sides of the water handoff present the same simulation instant.
     const dt = this.sea?.handingOff ? 0 : Math.min(0.05, elapsed);
     this.t += dt;
@@ -3795,7 +3806,7 @@ export class Game implements GameApi {
     if (this.vel.lengthSq() > 1) { this.moveT += dt; this.stillT = 0; } else { this.stillT += dt; this.moveT = 0; }
     const walking = st.hud.walking ? this.stillT < 1.2 : this.moveT > 0.4;
     if (walking !== st.hud.walking) st.setHud({ walking });
-  };
+  }
 
   /** An illustrated scene covers the town (a conversation in pictures). */
   private covered = false;

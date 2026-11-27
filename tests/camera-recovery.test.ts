@@ -1,8 +1,31 @@
 import { Vector3 } from "three";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
+import { Game } from "../src/game/Game";
 import { CameraRig, FOLLOW } from "../src/game/camera";
 
 const nearWall = 1.2;
+
+it("feeds a zero timestep to the frame when the clock runs backward", () => {
+  const tick = vi.fn(), project = vi.fn();
+  const game = {
+    screenW: 390, screenH: 664, syncSize() {}, adaptResolution() {},
+    clock: { getDelta: vi.fn().mockReturnValueOnce(-0.001).mockReturnValueOnce(0.2) },
+    t: 1, pad: { tick }, frameFade: { active: false }, cinema: { active: true, project },
+  };
+  vi.stubGlobal("document", { hidden: false });
+  try {
+    Game.prototype["runFrame"].call(game);
+    expect(game.t).toBe(1);
+    expect(tick).toHaveBeenLastCalledWith(0);
+    expect(project.mock.calls[0][3]).toBe(0);
+    Game.prototype["runFrame"].call(game);
+    expect(game.t).toBeCloseTo(1.05);
+    expect(tick).toHaveBeenLastCalledWith(0.05);
+    expect(project.mock.calls[1][3]).toBe(0.2);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 
 // A circular enclosure gives every yaw the same clearance. Retracting its
 // inner wall exposes a second wall 6 m from the chest.

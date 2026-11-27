@@ -16,6 +16,7 @@ import { resetCenoteTour, useCenoteTour } from "./store";
 
 const cues = [6, 14, CUT_TO_BAY, 22, 24, 32, 42, 49, 52, 62, CUT_TO_HUT, 76] as const;
 export const SNORKEL_FOV = { portrait: 106, wide: 55 };
+const WIDE_DECK_LOOK_Y = 1.45;
 const acknowledgments: Record<string, string> = {
   see_yes: "ct_together", see_where: "ct_ahead", see_one: "ct_second", see_two: "ct_pair",
 };
@@ -79,7 +80,15 @@ export class CenoteTourMode {
 
   frameStage(w: number, h: number) {
     const rig = this.host.rig;
-    this.stage.fov = w / h < 0.87 ? SNORKEL_FOV.portrait : SNORKEL_FOV.wide;
+    const portrait = w / h < 0.87;
+    this.stage.fov = portrait ? SNORKEL_FOV.portrait : SNORKEL_FOV.wide;
+    if (!this.inBay && !this.home) {
+      const lookY = portrait ? this.route.deckLook[1] : WIDE_DECK_LOOK_Y;
+      if (this.stage.look.y !== lookY) {
+        this.stage.look.y = lookY;
+        if (rig.stage === this.stage) rig.stageSnap();
+      }
+    }
     if (rig.stage === this.stage) rig.applyViewShift(w, h, 0, h * this.stage.shiftY);
   }
 
@@ -102,6 +111,7 @@ export class CenoteTourMode {
     guide.setAnim("idle");
     this.stage.pos.set(x, floorY(x, z) + 1.53, z);
     this.stage.look.set(...deckLook);
+    if (this.host.rig.cam.aspect >= 0.87) this.stage.look.y = WIDE_DECK_LOOK_Y;
     this.snap();
   }
 

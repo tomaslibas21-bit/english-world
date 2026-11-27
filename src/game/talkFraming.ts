@@ -338,6 +338,8 @@ export class TalkFraming {
     if (!head) return null;
 
     const portrait = w < h && w < 768, desktop = w > 900;
+    const sidewaysPhone = w > h && screen.viewportHeight <= 520;
+    const counterShot = EDITION.id === "es" && (portrait || sidewaysPhone) && room?.id ? COUNTER_PHONE_SHOTS[room.id] : undefined;
     const minSize = portrait ? 6 : 8, maxSize = portrait ? 32 : 38;
     const short = portrait && (picture.y1 - picture.y0) / screen.viewportHeight < 0.19;
     const preferred = short ? 10.5 : portrait ? 13 : 17;
@@ -508,17 +510,37 @@ export class TalkFraming {
 
     const add = (pos: THREE.Vector3, look: THREE.Vector3, kind: Candidate["kind"], yaw: number, old?: Framing) => {
       if (pos.distanceToSquared(head.middle) > input.max ** 2) return;
-      const target = kind === "cave" ? caveSize : short && kind === "counter" ? 10.1 : preferred;
+      const target = kind === "counter-phone" ? preferred * (counterShot?.sizeScale ?? 1)
+        : kind === "cave" ? caveSize : short && kind === "counter" ? 10.1 : preferred;
       const focal = screen.viewportHeight * target / 100 * pos.distanceTo(head.middle) / (head.crown.y - head.chin.y);
       // The lens is close to the speaker, so use a wider field to keep the head in the panel opening.
-      const maxFov = kind === "counter-phone" ? 150
+      const maxFov = kind === "counter-phone" ? counterShot?.maxFov ?? 150
         : portrait && (kind === "front" || kind === "level" || kind === "close" || kind === "near" || kind === "cave") ? 114 : short ? 94 : 80;
       const adaptive = short || kind !== "shoulder";
       const fov = old?.fov ?? (adaptive ? THREE.MathUtils.clamp(2 * Math.atan(h * camera.zoom / (2 * focal)) / RAD, 50, maxFov) : 50);
       const f: Candidate = { pos, look, fov, nearPlane: old?.nearPlane ?? TALK_NEAR, dx: 0, dy: 0, kind, yaw,
         prior: !!old, clearance: 0, size: 0, tall: 0, angle: 0, facing: 0, quality: 0, clear: false, blend: false };
       stats.poses++;
-      if (measure(f, true) && !blockedByBody(f)) candidates.push(f);
+      if (!measure(f, true) || blockedByBody(f)) return;
+      const zoom = kind === "counter-phone" && sidewaysPhone ? counterShot?.sidewaysZoom : undefined;
+      if (zoom) {
+        // Magnify around the eye line, keeping the lens behind the glass and its pitch fixed.
+        const eyes = speaker.ch.naturalRig?.()?.eye;
+        const eyeLine = eyes ? eyes.getWorldPosition(edge) : edge.lerpVectors(head.landmarks[5], head.landmarks[6], 0.5);
+        project(eyeLine);
+        const x = projected.x, y = projected.y;
+        const closer = { ...f, fov: 2 * Math.atan(Math.tan(f.fov * RAD / 2) / zoom) / RAD };
+        placeLens(closer);
+        shift(closer.dx, closer.dy);
+        project(eyeLine);
+        closer.dx += projected.x - x;
+        closer.dy += projected.y - y;
+        if (measure(closer, false)) {
+          candidates.push(closer);
+          return;
+        }
+      }
+      candidates.push(f);
     };
     const pose = (yaw: number, distance: number, down: number, kind: Candidate["kind"], axis = basis) => {
       const f = Math.cos(yaw * RAD) * distance, s = Math.sin(yaw * RAD) * distance;
@@ -528,8 +550,6 @@ export class TalkFraming {
     };
 
     const estimate = THREE.MathUtils.clamp((head.crown.y - head.chin.y) * defaultFocal / (screen.viewportHeight * preferred / 100), 1.2, input.max * 0.9);
-    const phone = portrait || (w > h && screen.viewportHeight <= 520);
-    const counterShot = EDITION.id === "es" && phone && room?.id ? COUNTER_PHONE_SHOTS[room.id] : undefined;
     if (counterShot && speaker.id === counterShot.speaker) {
       const pos = head.middle.clone().addScaledVector(authored, counterShot.distance);
       pos.y += counterShot.lift;

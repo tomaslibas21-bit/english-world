@@ -1,8 +1,22 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NPCS } from "../src/content/npcs";
+import { PHRASE_CARD_UI } from "../src/content/phrase-card-ui";
+import { EDITION } from "../src/edition";
+import { Game } from "../src/game/Game";
 import { useSurf } from "../src/game/surf/store";
 import { emptyProgress } from "../src/state/progress";
 import { useStore } from "../src/state/store";
 import { townNote } from "../src/state/townNotes";
+import { L } from "../src/ui/i18n";
+import { TownToast } from "../src/ui/Toasts";
+
+vi.mock("../src/state/store", async (load) => {
+  const store = await load<typeof import("../src/state/store")>();
+  type State = ReturnType<typeof store.useStore.getState>;
+  return { ...store, useStore: Object.assign((select: (state: State) => unknown) => select(store.useStore.getState()), store.useStore) };
+});
 
 const state = useStore.getState;
 const banner = { title: "Maple Harbor" };
@@ -155,6 +169,24 @@ describe("town toasts", () => {
     expect(shown()).toBe(`“${walker.en}”`);
     vi.advanceTimersByTime(1);
     expect(shown()).toBe("notice");
+  });
+
+  it("saves the named greeting with the existing helper translation and leaves the instruction in place", () => {
+    const npc = "harold";
+    Game.prototype.talkTo.call({
+      poolCompanion: () => false, quests: { handlesNpc: () => false },
+      pickSituation: () => null, npcs: [], secondary: new Map(),
+    }, npc);
+    const { toast } = state().townToasts[0];
+    const name = NPCS[npc].name;
+    const title = EDITION.id !== "es" ? `${name}: „Hi there!“`
+      : EDITION.helper === "lt" ? `${name}: „¡Hola!“` : `${name}: “¡Hola!”`;
+    expect(toast).toMatchObject({
+      title,
+      body: L("Šis žmogus kol kas tik pasisveikina."),
+      phrase: { en: EDITION.id === "es" ? "¡Hola!" : "Hi there!", lt: EDITION.helper === "en" ? "Hi!" : "Labas!" },
+    });
+    expect(renderToStaticMarkup(createElement(TownToast, { toast }))).toContain(`aria-label="${PHRASE_CARD_UI.add}"`);
   });
 
   it("dismisses only matching ride hints across the toast stack and town queue", () => {

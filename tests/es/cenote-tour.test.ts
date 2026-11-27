@@ -1,5 +1,6 @@
 import { Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Vector3 } from "three";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { NPCS } from "../../src/content/npcs";
 import { EDITION } from "../../src/edition";
 import { loadSituation } from "../../src/content/situations/catalog";
 import { CameraRig } from "../../src/game/camera";
@@ -9,13 +10,16 @@ import { CenoteTourMode, SNORKEL_FOV } from "../../src/game/cenoteTour/mode";
 import { aimSwim, swimAt } from "../../src/game/cenoteTour/route";
 import { useCenoteTour } from "../../src/game/cenoteTour/store";
 import type { GameCharacter } from "../../src/game/characters";
+import { Character } from "../../src/game/characters/Character";
 import { ModeRegistry, type ModeScreen } from "../../src/game/kit/modes";
 import { Undersea } from "../../src/game/rides/undersea";
-import { BAY, floorY, SEA_LEVEL, SHORE, waterY } from "../../src/game/water";
+import { BAY, FLOORS, floorY, POOLS, SEA_LEVEL, SHORE, waterY } from "../../src/game/water";
 import { CENOTE_ROUTE } from "../../src/game/world/cenoteTour";
-import { cenoteWater, type Part } from "../../src/game/world/mexican";
+import { cenoteWalk, cenoteWater, type Part } from "../../src/game/world/mexican";
 import { THEME } from "../../src/game/world/theme";
 import { RIDES } from "../../src/game/world/rides";
+import { WORLD } from "../../src/game/world/layout";
+import { Colliders } from "../../src/game/world/util";
 import { useCards } from "../../src/state/cards";
 import { readPlayStats } from "../../src/state/playStats";
 import { useStore } from "../../src/state/store";
@@ -48,10 +52,10 @@ function character() {
   return ch;
 }
 
-function hostFixture() {
+function hostFixture(guide: GameCharacter = character()) {
   let screen: ModeScreen | null = null;
   const modes = new ModeRegistry({ read: () => screen, set: (value) => { screen = value; } });
-  const world = new Group(), player = character(), guide = character(), rig = new CameraRig(390 / 844);
+  const world = new Group(), player = character(), rig = new CameraRig(390 / 844);
   const dry = [-120.65, 0, -1.4] as const;
   guide.root.position.set(-122.4, 0, -1.4);
   guide.root.rotation.y = Math.PI / 2;
@@ -72,12 +76,12 @@ function hostFixture() {
   return {
     host, modes, player, guide, world, dry, screen: () => screen, curtain: () => curtain,
     pause: (value: boolean) => { paused = value; },
-    frames: async (count: number) => {
+    frames: async (count: number, w = 390, h = 844) => {
       for (let i = 0; i < count; i++) {
         time += 1 / 60;
         modes.update({ dt: 1 / 60, time, blocked: false, x: 0, y: 0, brake: false });
         rig.update(1 / 60, 0, false, true, false);
-        modes.active?.frameStage?.(390, 844);
+        modes.active?.frameStage?.(w, h);
         rig.cam.updateMatrixWorld();
         // Settle the same asynchronous play/expect handoff that runs between browser frames.
         await tick();
@@ -85,6 +89,60 @@ function hostFixture() {
     },
   };
 }
+
+it("keeps Inés's crown and waving hand inside the wide deck shots", async () => {
+  const guide = new Character({ ...NPCS.ines.look, female: true });
+  const f = hostFixture(guide);
+  const entry = new CenoteTourEntry(f.host, id, async () => ({ CenoteTourMode }));
+  const floors = FLOORS.length, pools = POOLS.length;
+  const { x: poolX, z: poolZ } = THEME.cenote!;
+  try {
+    cenoteWalk(new Colliders(), poolX, poolZ, WORLD.minX);
+    f.modes.register(entry);
+    f.modes.event("cenote-tour", undefined);
+    f.modes.launchQueued();
+    await tick();
+    await f.frames(14 * 60);
+    expect(guide.anim).toBe("wave");
+    const rig = f.host.rig;
+    const [x, z] = route.deck;
+    expect(rig.stage?.pos.toArray()).toEqual([x, 2.39, z]);
+    expect(rig.stage?.look.toArray()).toEqual(route.deckLook);
+    const skin = guide["skin"]!;
+    const vertex = new Vector3();
+    for (let frame = 0; frame <= 48; frame += 6) {
+      guide.root.updateMatrixWorld(true);
+      for (const [w, h] of [[1280, 800], [1440, 900], [1920, 1080], [844, 390]]) {
+        rig.resize(w, h, h === 390);
+        entry.frameStage(w, h);
+        rig.update(1 / 60, 0, false, true, false);
+        rig.cam.updateMatrixWorld();
+        expect(rig.stage?.look.toArray()).toEqual([route.deckLook[0], 1.45, route.deckLook[2]]);
+        expect(new Vector3(...route.deckLook).project(rig.cam).y).toBeGreaterThan(-0.8);
+        let top = -Infinity, edge = 0;
+        for (let i = 0; i < skin.geometry.attributes.position.count; i++) {
+          skin.getVertexPosition(i, vertex).applyMatrix4(skin.matrixWorld).project(rig.cam);
+          top = Math.max(top, vertex.y);
+          edge = Math.max(edge, Math.abs(vertex.x));
+        }
+        const label = `${w}×${h}, wave frame ${frame}`;
+        expect(top, label).toBeLessThan(0.9);
+        expect(edge, label).toBeLessThan(0.95);
+      }
+      rig.resize(390, 844, false);
+      await f.frames(6);
+    }
+    rig.resize(390, 664, false);
+    entry.frameStage(390, 664);
+    expect(rig.stage?.look.toArray()).toEqual(route.deckLook);
+    expect(rig.stage?.shiftY).toBe(0.04);
+  } finally {
+    f.modes.exit();
+    guide.dispose();
+    FLOORS.length = floors;
+    POOLS.length = pools;
+  }
+});
 
 type Runtime = { CenoteTourMode: typeof CenoteTourMode };
 function deferred() {
