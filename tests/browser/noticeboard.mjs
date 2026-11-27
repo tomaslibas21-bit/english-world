@@ -11,8 +11,8 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 664 }, reducedMotion: "reduce" });
-  const boardX = 34.25, readZ = -17.3;
-  const start = { ...progress, place: { zone: "town", x: boardX, z: readZ, rot: Math.PI },
+  const readX = 34.65, readZ = -17.25;
+  const start = { ...progress, place: { zone: "town", x: readX, z: readZ, rot: Math.PI / 2 },
     settings: { ...progress.settings, textSize: 1.3, phoneCalls: false, textMessages: false } };
   await page.addInitScript(installTown, { key, progress: start });
   // Prior encounter with this sentence, already reviewed. Subsequent Save presses must preserve every field.
@@ -61,10 +61,10 @@ try {
   assert.equal(await page.locator(".hud .prompt").count(), 0);
   await page.evaluate(() => window.__ew.store.getState().setHud({ showTouch: false }));
   // Leave with the quest open, then approach again. Each new Read prompt folds it for that visit.
-  await page.evaluate((x) => window.__ew.game.walkTo(x, -14), boardX);
-  await until(() => window.__ew.game.player.root.position.z > -14.8 && window.__ew.store.getState().hud.prompt?.kind !== "read");
+  await page.evaluate((z) => window.__ew.game.walkTo(31.5, z), readZ);
+  await until(() => window.__ew.game.player.root.position.x < 32.5 && window.__ew.store.getState().hud.prompt?.kind !== "read");
   await page.locator(".objective-card [aria-expanded=true]").waitFor();
-  await page.evaluate(([x, z]) => window.__ew.game.walkTo(x, z), [boardX, readZ]);
+  await page.evaluate(([x, z]) => window.__ew.game.walkTo(x, z), [readX, readZ]);
   await until(() => window.__ew.store.getState().hud.prompt?.kind === "read");
   await summary.waitFor();
   await until(() => !window.__ew.store.getState().hud.walking);

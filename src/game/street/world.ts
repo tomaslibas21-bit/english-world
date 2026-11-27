@@ -424,10 +424,12 @@ class TownActor implements StreetActor {
         this.thread.frustumCulled = false;
         this.stage.add(this.thread);
       } else if (GROUND_PROPS.includes(id)) {
-        this.prop.rotation.y = -this.person.root.rotation.y;
         if (id === "easel") {
+          this.prop.rotation.y = bearing(this.prop.position, this.player.root.position);
           this.prop.name = "street-easel";
           this.easelBounds = new THREE.Box3().setFromObject(this.prop).expandByScalar(0.28);
+        } else {
+          this.prop.rotation.y = -this.person.root.rotation.y;
         }
       }
     } else {

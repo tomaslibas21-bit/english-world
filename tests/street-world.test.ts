@@ -11,7 +11,7 @@ import { OcclusionField } from "../src/game/occlusion";
 import { selectScript } from "../src/game/street/schedule";
 import { STREET_PHONE_CARD_BOTTOM } from "../src/game/street/StreetLife";
 import { TownStreet } from "../src/game/street/world";
-import { OUTDOOR_NPCS, WORLD } from "../src/game/world/layout";
+import { DROPOFF, OUTDOOR_NPCS, WORLD } from "../src/game/world/layout";
 import { buildTown } from "../src/game/world/town";
 import { townCanvasDocument } from "../tools/town-canvas-stub";
 
@@ -105,33 +105,54 @@ it("plays the first walker's wave and a seated nod before handing off to the gre
 });
 
 describe("street framing", () => {
-  it.each(sizes)("keeps the noticeboard clear of the normal spawn and reading view at %i×%i", (width, height) => {
-    expect(town.colliders.blocked(BOARD.x, BOARD.readZ, 0.38)).toBe(false);
-    for (const [x, z, yaw] of [[30, -18, 0], [BOARD.x, BOARD.readZ, Math.PI]]) {
-      const { rig, player, street } = frame(width, height, x, z, yaw);
-      expect(boardBlocksView(town.noticeboard.bounds, rig.cam.position, player.root.position)).toBe(false);
+  it("keeps the noticeboard footprint and reading mark out of the square's main routes", () => {
+    const { x, z, read } = BOARD;
+    expect(Math.hypot(x - 30, z + 18)).toBeGreaterThan(5);
+    expect(town.colliders.blocked(x, z + 0.8, 0.05)).toBe(true);
+    expect(town.colliders.blocked(x + 0.8, z, 0.05)).toBe(false);
+    expect(town.colliders.blocked(read.x, read.z, 0.38)).toBe(false);
+    expect(nav.free(nav.idx(read.x, read.z))).toBe(true);
+    expect(nav.lineFree(30, -18, 30, -13)).toBe(true);
+    expect(nav.lineFree(30, -18, 22, -20)).toBe(true);
+    expect(nav.lineFree(31.5, -14.6, 41, -14.6)).toBe(true);
+    expect(nav.lineFree(31.5, read.z, read.x, read.z)).toBe(true);
+  });
+
+  it.each(sizes)("faces the usual approaches and keeps the reading view clear at %i×%i", (width, height) => {
+    const { mesh, bounds } = town.noticeboard;
+    const approaches = [{ x: 30, z: -18, rot: 0 }, DROPOFF["town-square"], BOARD.read];
+    for (const { x, z, rot } of approaches) {
+      const { rig, player, street } = frame(width, height, x, z, rot);
+      expect(mesh.worldToLocal(rig.cam.position.clone()).z).toBeGreaterThan(BOARD.depth / 2);
+      expect(boardBlocksView(bounds, rig.cam.position, player.root.position)).toBe(false);
+      if (x === BOARD.read.x || width === 1280) {
+        expect(street.projection(new Vector3(BOARD.x, 1.63, BOARD.z)).onScreen).toBe(true);
+      }
       street.dispose();
       player.dispose?.();
     }
-    const eye = new Vector3(BOARD.x, 1.8, BOARD.z - 2);
-    expect(boardBlocksView(town.noticeboard.bounds, eye, new Vector3(BOARD.x, 0, BOARD.readZ))).toBe(true);
+    const eye = new Vector3(BOARD.x - 2 * BOARD.front.x, 1.8, BOARD.z - 2 * BOARD.front.z);
+    expect(boardBlocksView(bounds, eye, new Vector3(BOARD.read.x, 0, BOARD.read.z))).toBe(true);
   });
 
-  it("places the painter's easel beside her and hides the whole prop if the camera turns behind it", () => {
-    const { rig, player, street } = frame(1280, 800, 27, -59.5, Math.PI);
+  it.each([Math.PI, Math.PI - 0.9, Math.PI + 0.9])("faces the painter's easel towards the arrival at yaw %f", (yaw) => {
+    const { rig, player, street } = frame(1280, 800, 27, -59.5, yaw);
     const painter = STREET_MOMENTS.find(({ id }) => id === "r_painter")!;
     const actor = street.prepare(selectScript(painter, undefined, undefined, "a")!)!();
     try {
       const easel = town.group.getObjectByName("street-easel")!;
       expect(easel.visible).toBe(true);
       expect(easel.position.distanceTo(actor.person.root.position)).toBeGreaterThan(1);
-      const near = easel.position;
+      expect(easel.position.distanceTo(player.root.position)).toBeGreaterThan(3);
+      expect(easel.worldToLocal(rig.cam.position.clone()).z).toBeGreaterThan(0.09);
       const camera = rig.cam.position.clone();
-      player.root.position.set(near.x, near.y, near.z + 1);
-      rig.cam.position.set(near.x, near.y + 1.25, near.z - 1);
+      const arrival = player.root.position.clone();
+      player.root.position.copy(easel.localToWorld(new Vector3(0, 0, 1)));
+      rig.cam.position.copy(easel.localToWorld(new Vector3(0, 1.25, -1)));
       actor.tick(0.05, true);
       expect(easel.visible).toBe(false);
       rig.cam.position.copy(camera);
+      player.root.position.copy(arrival);
       actor.tick(0.05, true);
       expect(easel.visible).toBe(true);
     } finally {

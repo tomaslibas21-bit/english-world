@@ -1,7 +1,14 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-export const BOARD = { x: 34.25, z: -18.9, readZ: -17.3, width: 1.83, depth: 0.14 } as const;
+// Just inside the south edge, clear of the Main Street sidewalk and east of the post office approach.
+const pose = { x: 36.25, z: -17.25, rot: -Math.PI / 2 };
+const front = { x: Math.sin(pose.rot), z: Math.cos(pose.rot) };
+const readingDistance = 1.6;
+export const BOARD = {
+  ...pose, front, width: 1.83, depth: 0.14,
+  read: { x: pose.x + front.x * readingDistance, z: pose.z + front.z * readingDistance, rot: pose.rot + Math.PI },
+} as const;
 
 const SHEET_WIDTH = 384, SHEET_HEIGHT = 256;
 
@@ -37,7 +44,7 @@ export function fitNoticeboardHeadline(ctx: Pick<CanvasRenderingContext2D, "font
   }
 }
 
-/** Three boxes in one mesh. All faces sample maple at the atlas edge except the south-facing sheet. */
+/** Three boxes in one mesh. The sheet is on local +Z. The other faces sample maple at the atlas edge. */
 export function makeNoticeboard() {
   const canvas = document.createElement("canvas");
   canvas.width = 2 * SHEET_WIDTH;
@@ -156,6 +163,8 @@ export function makeNoticeboard() {
   mesh.name = "phrase-noticeboard";
   mesh.userData.thin = true;
   mesh.position.set(BOARD.x, 0, BOARD.z);
-  const bounds = new THREE.Box3().setFromObject(mesh).expandByScalar(0.28);
-  return { mesh, bounds, paint, dispose() { geometry.dispose(); material.dispose(); texture.dispose(); } };
+  mesh.rotation.y = BOARD.rot;
+  const footprint = new THREE.Box3().setFromObject(mesh);
+  const bounds = footprint.clone().expandByScalar(0.28);
+  return { mesh, footprint, bounds, paint, dispose() { geometry.dispose(); material.dispose(); texture.dispose(); } };
 }

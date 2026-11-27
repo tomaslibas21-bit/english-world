@@ -282,7 +282,8 @@ export function buildTown(): Town {
   addSquareAndMarket(M, colliders, group, r, photo);
   const noticeboard = makeNoticeboard();
   group.add(noticeboard.mesh);
-  colliders.addBox(BOARD.x, BOARD.z, BOARD.width, BOARD.depth, "edge");
+  const { min, max } = noticeboard.footprint;
+  colliders.addBox(BOARD.x, BOARD.z, max.x - min.x, max.z - min.z, "edge");
   addHarbor(M, colliders, group, r, photo);
   const island = LIGHTHOUSE_ISLAND;
   const tower = island?.center ?? LIGHTHOUSE;

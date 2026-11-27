@@ -2538,7 +2538,7 @@ export class Game implements GameApi {
       const state = useStore.getState();
       if (repeat || state.hud.panel || state.conv.active || this.session?.active || this.flight) return;
       this.cancelManualPath();
-      this.placeOnFoot(BOARD.x, BOARD.readZ, Math.PI);
+      this.placeOnFoot(BOARD.read.x, BOARD.read.z, BOARD.read.rot);
       this.noticeboard.open();
       state.setHud({ panel: "noticeboard" });
     }
@@ -4671,7 +4671,7 @@ export class Game implements GameApi {
   private updateHud() {
     const st = useStore.getState();
     const p = this.player.root.position;
-    const boardDistance = Math.hypot(p.x - BOARD.x, p.z - BOARD.readZ);
+    const boardDistance = Math.hypot(p.x - BOARD.read.x, p.z - BOARD.read.z);
     this.noticeboard?.setNearby(this.zone.id === "town" && !this.flight && !this.modes.active && boardDistance < 16);
     // nearest interactable
     let best: Game["nearest"] = null;
@@ -4714,7 +4714,8 @@ export class Game implements GameApi {
         else if (this.swimming && !best && this.rides.climbOut(p.x, p.z)) { bd = 1; best = { kind: "climb", id: "pier", label: "Užlipti ant prieplaukos" }; }
       }
       if (!this.swimming && !this.hop.air && this.diveK < 0.3) {
-        if (this.zone.id === "town" && p.z > BOARD.z && boardDistance < 1.8 && boardDistance < bd) {
+        if (this.zone.id === "town" && boardDistance < 1.8 && boardDistance < bd
+          && (p.x - BOARD.x) * BOARD.front.x + (p.z - BOARD.z) * BOARD.front.z > 0) {
           bd = boardDistance;
           const label = "Skaityti dienos frazę";
           best = { kind: "noticeboard", id: "noticeboard", label, prompt: { label, touchLabel: "Skaityti", kind: "read" } };
