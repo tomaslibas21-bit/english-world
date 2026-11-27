@@ -236,6 +236,7 @@ export class Game implements GameApi {
   private autoTarget: {
     kind: "npc" | "library" | "library-seat" | "door" | "exit" | "point" | "cave-entry" | "cave-exit" | "glyph" | "tree";
     id?: string;
+    bookId?: string;
     directions?: Destination | null;
     rot?: number;
     alignCamera?: boolean;
@@ -443,9 +444,9 @@ export class Game implements GameApi {
   private readingSeat?: ReadingSeat;
   onLibraryReader?: GameApi["onLibraryReader"];
   onLibraryShelf?: GameApi["onLibraryShelf"];
-  onLibraryAction(action: Parameters<NonNullable<GameApi["onLibraryAction"]>>[0], chairIndex?: number) {
+  onLibraryAction(action: Parameters<NonNullable<GameApi["onLibraryAction"]>>[0], chairIndex?: number, bookId?: string) {
     if (this.zone?.id !== "library" || this.transitioning || this.disposed) return;
-    if (action === "browse") this.onLibraryShelf?.();
+    if (action === "browse") this.onLibraryShelf?.(bookId);
     else if (chairIndex !== undefined) this.modes.start(READING_SEAT, String(chairIndex));
   }
   get libraryChair() { return this.readingSeat?.chairIndex ?? null; }
@@ -2277,9 +2278,14 @@ export class Game implements GameApi {
       if (hit) {
         const { x, y, z } = hit.point, display = LIBRARY_DISPLAY;
         const chair = LIBRARY_CHAIRS.findIndex((c) => Math.hypot(c.x - x, c.z - z) < 0.86);
-        const stop = y > 0.14 && (Math.abs(x - display.x) < display.w / 2 && Math.abs(z - display.z) < display.d / 2 + 0.02
+        const stop = y > 0.14 && (Math.abs(x - display.x) < display.w / 2 + 0.02 && Math.abs(z - display.z) < display.d / 2 + 0.02
           ? LIBRARY_STOPS[0] : chair >= 0 ? LIBRARY_STOPS[chair + 1] : undefined);
-        if (stop) { this.walkTo(stop.approach.x, stop.approach.z, { kind: "library", id: stop.id }); return; }
+        if (stop) {
+          const bookId = hit.object.name === "library-jackets" && hit.faceIndex != null
+            ? hit.object.userData.bookIds[Math.floor(hit.faceIndex / 2)] : undefined;
+          this.walkTo(stop.approach.x, stop.approach.z, { kind: "library", id: stop.id, bookId });
+          return;
+        }
       }
     }
     // a passer-by?
@@ -2562,9 +2568,9 @@ export class Game implements GameApi {
     audio.land(this.underfoot(true), 0.6);
   }
 
-  private libraryAction(id: string) {
+  private libraryAction(id: string, bookId?: string) {
     const stop = LIBRARY_STOPS.find((s) => s.id === id);
-    if (this.zone.id === "library" && stop) this.onLibraryAction?.(stop.action, stop.chairIndex);
+    if (this.zone.id === "library" && stop) this.onLibraryAction?.(stop.action, stop.chairIndex, bookId);
   }
 
   private enterDoor(loc: string) {
@@ -4372,7 +4378,7 @@ export class Game implements GameApi {
     this.autoPath = null;
     if (!t) return;
     if (t.kind === "npc" && t.id) this.talkTo(t.id);
-    else if (t.kind === "library" && t.id) this.libraryAction(t.id);
+    else if (t.kind === "library" && t.id) this.libraryAction(t.id, t.bookId);
     else if (t.kind === "library-seat" && t.id) this.readingSeat?.arrive(Number(t.id));
     else if (t.kind === "door" && t.id) this.enterDoor(t.id);
     else if (t.kind === "glyph" && t.id) this.openGlyph(t.id);

@@ -70,7 +70,7 @@ function setup({ music = false, books = true } = {}) {
   const dispose = bindLibraryBookFM(game, radio, host);
   cleanup.push(() => { radio.shutdown(); channel.player.dispose(); }, dispose);
   return { radio, channel, load, output, songOutput, game, host, dispose, state: () => radio.store.getState(),
-    browse: () => game.onLibraryShelf?.(),
+    browse: (bookId?: string) => game.onLibraryShelf?.(bookId),
     sit: (index: number) => { chair = index; emit(); game.onLibraryReader?.(index); },
     stand: () => { chair = null; emit(); },
     zone: (id: string) => { zone = id; emit(); },
@@ -113,6 +113,16 @@ it("opens the actual shelf over the room while leaving music and the player's in
   expect(f.songOutput.play).toHaveBeenCalledTimes(starts);
   expect(f.songOutput.pause).toHaveBeenCalledTimes(stops);
   expect(f.host.focusWorld).toHaveBeenCalledOnce();
+});
+
+it("carries an illustrated book ID into the room shelf and clears it when leaving", () => {
+  const f = setup();
+  f.browse("BOOK-CANT");
+  expect(f.state().library).toEqual({ bookId: "BOOK-CANT" });
+  f.radio.closeShelf();
+  expect(f.state().library).toBeUndefined();
+  f.browse();
+  expect(f.state().library?.bookId).toBeUndefined();
 });
 
 it("uses the radio picker command for a chapter and hands music over exactly once", async () => {

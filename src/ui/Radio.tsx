@@ -64,7 +64,7 @@ function LibraryBooks() {
   const s = useRadio((state) => state);
   if (!radio.books) return null;
   return <>
-    {s.shelfOpen && <BookPicker channel={radio.books} covered={s.readerOpen || s.settingsOpen} />}
+    {s.shelfOpen && <BookPicker key={s.library?.bookId} channel={radio.books} bookId={s.library?.bookId} covered={s.readerOpen || s.settingsOpen} />}
     {s.readerOpen && <BookReader channel={radio.books} covered={s.settingsOpen} restoreFocus={false} />}
     {s.settingsOpen && <TalkSettings channel={radio.books} />}
   </>;
@@ -328,7 +328,7 @@ function RadioSet() {
     </div>
     {s.shelfOpen && talk?.source === "scenes" && <ScenePicker />}
     {talk?.source === "books" && radio.books && <>
-      {s.shelfOpen && <BookPicker channel={radio.books} covered={s.readerOpen || s.settingsOpen} />}
+      {s.shelfOpen && <BookPicker channel={radio.books} cabinet covered={s.readerOpen || s.settingsOpen} />}
       {s.readerOpen && <BookReader channel={radio.books} covered={s.settingsOpen} />}
       {s.settingsOpen && <TalkSettings channel={radio.books} />}
     </>}

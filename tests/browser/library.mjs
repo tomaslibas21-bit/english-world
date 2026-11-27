@@ -79,9 +79,9 @@ try {
         // First measure the room without dialogs, then exercise the installed Book FM hooks below.
         const shelf = g.onLibraryShelf, reader = g.onLibraryReader;
         if (!shelf || !reader) throw new Error("The library must be connected to Book FM");
-        g.onLibraryShelf = () => {
-          window.__libraryActions.push(["browse", null]);
-          if (window.__libraryUseBookFM) shelf();
+        g.onLibraryShelf = (bookId) => {
+          window.__libraryActions.push(["browse", bookId ?? null]);
+          if (window.__libraryUseBookFM) shelf(bookId);
         };
         g.onLibraryReader = (chairIndex) => {
           window.__libraryActions.push(["sit", chairIndex]);
@@ -95,7 +95,7 @@ try {
           };
         };
         // Track resources actually submitted to WebGL and remove them on disposal. Retain duplicate names
-        // so an orphaned atlas, jacket or page block from a previous visit fails the ownership check.
+        // so an orphaned atlas or jacket from a previous visit fails the ownership check.
         const live = new Map();
         const track = (kind, resource, name) => {
           if (!resource || live.has(resource.uuid)) return;
@@ -205,11 +205,14 @@ try {
                 && g.guidance.ring.scale.x === 0.72 && g.guidance.ring.material.opacity === 0.4
                 && (!g.rig.cam.view || g.rig.cam.view.offsetY === 0);
             }), "The library has a floor exit ring and a vertically centered view");
-            if (width === 390) assert(await page.evaluate(() => {
+            if (width === 390) assert(await page.evaluate((atDisplay) => {
               const g = window.__ew.game, x = g.player.root.position.x;
-              return g.rig.interiorView.portrait.halfWidth === 4.7
-                && Math.abs(g.rig.presentedLook.x - Math.max(-1.8, Math.min(1.8, x))) < 0.25;
-            }), "The upright view follows the reader within the ±1.8 m range");
+              const { portrait, display } = g.rig.interiorView;
+              const look = g.rig.presentedLook;
+              if (atDisplay) return display.portraitHalfWidth === 1.35
+                && Math.hypot(look.x - display.look[0], look.z - display.look[2]) < 0.42;
+              return portrait.halfWidth === 4.7 && Math.abs(look.x - Math.max(-1.8, Math.min(1.8, x))) < 0.25;
+            }, state === "display"), "The upright view tracks the reader and zooms to the display on approach");
           }
           if (state === "chair") {
             const glow = await page.evaluate(() => {
@@ -390,13 +393,11 @@ try {
       await activate("Browse books");
       const picker = page.locator('.book-picker[open]:is([data-pad-scope="book-shelf"], [data-pad-scope="book-detail"])');
       const reader = page.locator(".book-reader[open]");
-      await picker.locator('[data-book="BOOK-CANT"]').waitFor();
+      await picker.locator("#cover-BOOK-CANT").waitFor();
       assert.equal(await page.locator(".radio-set").count(), 0, "The shelf opens over the room");
       await page.evaluate(() => Promise.all([...document.querySelectorAll(".book-picker img")].map((img) => img.decode().catch(() => {}))));
       await capture("library-shelf");
-      await picker.locator('[data-book="BOOK-CANT"]').click();
-      const detail = picker.locator(".rail-action");
-      if (await detail.isVisible()) await detail.click();
+      await picker.locator("#cover-BOOK-CANT").click();
       await picker.locator("#chapter-BOOK-CANT-01").click();
       await page.waitForFunction(() => {
         const s = window.__ew.radio.books.player.getSnapshot();

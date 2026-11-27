@@ -13,12 +13,16 @@
 import * as THREE from "three";
 import { angleDiff, smoothstep, springStep } from "./movement";
 
-export interface InteriorView {
+interface RoomFrame {
   look: readonly [number, number, number];
   pitch: number;
   distance: number;
   /** Half of the room width to keep visible, including its near furniture. */
   halfWidth: number;
+}
+
+export interface InteriorView extends RoomFrame {
+  display?: RoomFrame & { approach: { x: number; z: number }; span: number; portraitHalfWidth: number };
   /** A closer upright view can follow the reader across a wide room. Other rooms keep their authored framing. */
   portrait?: { halfWidth: number; trackX: number };
 }
@@ -142,6 +146,9 @@ export class CameraRig {
   private chest = new THREE.Vector3();
   private feet = new THREE.Vector3();
   private look = new THREE.Vector3();
+  private interiorAim = new THREE.Vector3();
+  private interiorPosition = new THREE.Vector3();
+  private displayNear = false;
   private v1 = new THREE.Vector3();
   private v2 = new THREE.Vector3();
 
@@ -216,7 +223,9 @@ export class CameraRig {
       this.curLook.copy(this.look);
     } else {
       this.curPos.copy(this.desiredPos());
-      this.curLook.copy(this.mode === "interior" ? this.interiorLook() : this.desiredLook());
+      this.curLook.copy(this.mode === "interior"
+        ? this.interiorView ? this.interiorAim : this.interiorLook()
+        : this.desiredLook());
     }
     this.blendT = 0;
     this.lastMode = this.mode;
@@ -367,11 +376,28 @@ export class CameraRig {
     return smoothstep(0, 2.8, this.target.z) * (1 - smoothstep(0.68, 0.87, this.cam.aspect));
   }
 
+  private displayWeight() {
+    const display = this.interiorView?.display;
+    if (!display) { this.displayNear = false; return 0; }
+    const dx = Math.max(0, Math.abs(this.target.x - display.approach.x) - display.span / 2);
+    const dz = Math.max(0, this.target.z - display.approach.z);
+    const distance = Math.hypot(dx, dz);
+    if (this.reducedMotion?.matches) {
+      // A completed walking route can stop within 0.35 m of the mark.
+      this.displayNear = distance <= (this.displayNear ? 0.52 : 0.35);
+      return Number(this.displayNear);
+    }
+    this.displayNear = false;
+    return 1 - smoothstep(0, 2, distance);
+  }
+
   /** Indoors the view stays centred inside the room (never on the dark area beyond the open front). */
-  private interiorLook() {
+  private interiorLook(weight = 0) {
     if (this.interiorView) {
-      const view = this.interiorView, look = new THREE.Vector3(...view.look);
+      const view = this.interiorView, look = this.interiorAim.set(...view.look);
       if (this.cam.aspect < 0.87 && view.portrait) look.x = THREE.MathUtils.clamp(this.target.x, -view.portrait.trackX, view.portrait.trackX);
+      if (view.display && weight === 1) look.set(...view.display.look);
+      else if (view.display && weight) look.lerp(this.v1.set(...view.display.look), weight);
       return look;
     }
     if (this.interiorBounds.counter) {
@@ -408,14 +434,23 @@ export class CameraRig {
       }
       const view = this.interiorView;
       const tangent = Math.tan(degToRad(this.fovFor(this.cam.aspect, 1, false) / 2));
-      const halfWidth = this.cam.aspect < 0.87 ? view?.portrait?.halfWidth ?? view?.halfWidth : view?.halfWidth;
-      const d = view ? Math.max(view.distance, (halfWidth ?? view.halfWidth) / (tangent * this.cam.aspect))
+      const portrait = this.cam.aspect < 0.87;
+      const halfWidth = portrait ? view?.portrait?.halfWidth : undefined;
+      const horizontal = tangent * this.cam.aspect;
+      let reach = view ? Math.max(view.distance, (halfWidth ?? view.halfWidth) / horizontal)
         : Math.max(9, Math.min(15, this.interiorBounds.w * 0.55 + 4));
       const corner = this.cabinetCornerFrame();
-      const reach = d + corner * (4.8 - clamp(this.target.x, 0, 4.2) * 0.72);
-      const pitch = view?.pitch ?? (0.78 - 0.15 * corner);
-      const L = this.interiorLook();
-      return new THREE.Vector3(L.x, L.y + Math.sin(pitch) * reach, L.z + Math.cos(pitch) * reach);
+      reach += corner * (4.8 - clamp(this.target.x, 0, 4.2) * 0.72);
+      let pitch = view?.pitch ?? (0.78 - 0.15 * corner);
+      const weight = this.displayWeight();
+      if (view?.display && weight) {
+        const { display } = view;
+        const width = portrait ? display.portraitHalfWidth : display.halfWidth;
+        reach = THREE.MathUtils.lerp(reach, Math.max(display.distance, width / horizontal), weight);
+        pitch = THREE.MathUtils.lerp(pitch, display.pitch, weight);
+      }
+      const L = this.interiorLook(weight);
+      return this.interiorPosition.set(L.x, L.y + Math.sin(pitch) * reach, L.z + Math.cos(pitch) * reach);
     }
     const h = Math.sin(this.pitch) * this.dist, r = Math.cos(this.pitch) * this.dist;
     return new THREE.Vector3(this.target.x - Math.sin(this.yaw) * r, this.target.y + 1.3 + h, this.target.z - Math.cos(this.yaw) * r);
@@ -685,10 +720,18 @@ export class CameraRig {
       this.curLook.lerp(this.stage.look, k);
     } else if (!taxiShot) {
       const k = this.mode === "talk" ? 3.5 : this.blendT > 0 ? 4 : 7;
-      const pos = this.desiredPos(), look = this.desiredLook();
-      if (this.mode === "interior") this.curLook.lerp(this.interiorLook(), Math.min(1, dt * k));
-      else this.curLook.lerp(look, Math.min(1, dt * k));
-      this.curPos.lerp(pos, Math.min(1, dt * k));
+      const pos = this.desiredPos();
+      const look = this.mode === "interior"
+        ? this.interiorView ? this.interiorAim : this.interiorLook()
+        : this.desiredLook();
+      if (this.mode === "interior" && this.interiorView?.display && this.reducedMotion?.matches) {
+        this.curLook.copy(look);
+        this.curPos.copy(pos);
+      } else {
+        const mix = Math.min(1, dt * k);
+        this.curLook.lerp(look, mix);
+        this.curPos.lerp(pos, mix);
+      }
     }
     // the near plane: walking, things right in front of the lens (a lamp's globe, a sign) are left out (less when the
     // camera has come in close); the conversation's and the rooms' as always

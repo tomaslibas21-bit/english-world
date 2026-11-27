@@ -34,6 +34,7 @@ export const bookCopy = {
   introduction: { en: "Introduction", lt: "Įžanga" },
   resume: { en: "Continue listening", lt: "Klausytis toliau" },
   start: { en: "Start listening", lt: "Pradėti klausytis" },
+  replayCover: { en: "Replay cover animation", lt: "Pakartoti viršelio animaciją", es: "Volver a ver la animación de la portada" },
   replay: { en: "Listen again", lt: "Klausytis dar kartą" },
   finished: { en: "Finished", lt: "Išklausyta" },
   stoppedHere: { en: "You stopped here", lt: "Čia sustojai" },
