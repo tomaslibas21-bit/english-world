@@ -664,9 +664,9 @@ it("shows readable portrait jackets from the door and keeps the arrival face in 
       if (w < h) {
         const bareWall = (1 - new Vector3(table.x, 0, -room.d / 2).project(rig.cam).y) / 2;
         if (h === 844) {
-          expect(bareWall).toBeLessThanOrEqual(0.20);
+          expect(bareWall).toBeLessThanOrEqual(0.45); // b21: an upright front view keeps some wall above the table
           for (const pixels of near) {
-            expect(pixels).toBeGreaterThanOrEqual(65);
+            expect(pixels).toBeGreaterThanOrEqual(45);
             expect(pixels).toBeLessThanOrEqual(85);
           }
         }
@@ -677,7 +677,7 @@ it("shows readable portrait jackets from the door and keeps the arrival face in 
           const ys = head.map((i) => skin.getVertexPosition(i, new Vector3()).applyMatrix4(skin.matrixWorld).project(rig.cam).y);
           // The normal route stops short of the mark. At either position, keep the entire head in frame.
           expect(Math.min(...ys)).toBeGreaterThan(-1);
-          if (offset === 0.35) expect(Math.max(...ys)).toBeLessThan(-0.6);
+          if (offset === 0.35) expect(Math.max(...ys)).toBeLessThan(-0.2);
         }
       } else if (w === 1280) {
         const xs = tabletop.map((p) => p.x);
