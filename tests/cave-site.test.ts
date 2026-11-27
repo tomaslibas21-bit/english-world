@@ -66,21 +66,27 @@ describe("the dry headland and ring", () => {
     const authored = collisionRanges(geometry).reduce((n, [lo, hi]) => n + hi - lo, 0) / 3;
     const triangles = geometry.drawRange.count / 3;
     expect(authored).toBe(9354);
-    expect(triangles - authored).toBe(39 + 26 + 96);
+    expect(triangles - authored).toBe(40 + 26 + 96);
     expect(geometry.groups).toHaveLength(0);
     expect(cove.castShadow).toBe(false);
     expect(cove.material.vertexColors).toBe(true);
     const { position, color } = geometry.attributes, sample = new Color();
-    const joint: Vector3[] = [], cheek: Vector3[] = [];
+    const joint: Vector3[] = [], cheek: Vector3[] = [], threshold: Vector3[] = [], trail: Vector3[] = [];
     for (let i = 0; i < geometry.drawRange.count; i++) {
       const hex = sample.fromBufferAttribute(color, i).getHexString();
       if (hex === "607079") joint.push(new Vector3().fromBufferAttribute(position, i));
       if (hex === "43545b") cheek.push(new Vector3().fromBufferAttribute(position, i));
+      if (hex === "777e75") threshold.push(new Vector3().fromBufferAttribute(position, i));
+      if (hex === "bebfb0") trail.push(new Vector3().fromBufferAttribute(position, i));
     }
     expect(joint.some(v => Math.abs(v.z + 52.7) < 0.001 && Math.abs(v.y - 1.81) < 0.001)).toBe(true);
     const main = COVE_DOORS.main;
-    expect(cheek.some(v => Math.abs(v.x - (main.x - 0.02)) < 0.001 &&
-      Math.abs(v.z - (main.z - (main.width / 2 + 0.22 - 0.35))) < 0.001)).toBe(true);
+    const foot = new Vector3(main.x + 0.23, 0.023, main.z - (main.width / 2 + 0.22 - 0.45));
+    expect(cheek.some(v => Math.abs(v.x - foot.x) < 0.001 && Math.abs(v.z - foot.z) < 0.001
+      && threshold.some(w => v.equals(w)))).toBe(true);
+    const apron = threshold.filter(v => Math.abs(v.x - (main.x + 0.35)) < 0.001);
+    expect(new Set(apron.map(v => v.z)).size).toBe(2);
+    expect(apron.every(v => trail.some(w => v.equals(w)))).toBe(true);
     geometry.dispose(); cove.material.dispose();
   });
 
@@ -271,8 +277,8 @@ describe("the shared cave", () => {
     }
     const roots = (zone.group.getObjectByName("cave-root") as Mesh).geometry.attributes.position;
     let elbow = false;
-    for (let i = 0; i < roots.count; i++) if (Math.abs(roots.getX(i) + 21.7) < 0.001 &&
-        Math.abs(roots.getZ(i) + 70.33) < 0.001 && Math.abs(roots.getY(i) - 0.36) < 0.001) elbow = true;
+    for (let i = 0; i < roots.count; i++) if (Math.abs(roots.getX(i) + 23.45) < 0.001 &&
+        Math.abs(roots.getZ(i) + 70.08) < 0.001 && Math.abs(roots.getY(i) - 0.39) < 0.001) elbow = true;
     expect(elbow).toBe(true);
   });
 

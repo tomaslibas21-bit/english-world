@@ -197,7 +197,7 @@ export function finishRentalDisplay(M: Merger, x: number, z: number, rotation: n
 }
 
 /** Straw faces stop short of the original raised binding straps; the stacked boxes remain the physical bales. */
-export function finishHarvestBale(M: Merger, x: number, y: number, z: number, rotation: number) {
+export function finishHarvestBale(M: Merger, x: number, y: number, z: number, rotation: number, aisleEnd?: number) {
   const place = (g: THREE.BufferGeometry) => g.rotateY(rotation).translate(x, y, z);
   for (const [left, right] of [[-0.48, -0.31], [-0.25, 0.25], [0.31, 0.48]]) {
     const width = right - left, center = (left + right) / 2;
@@ -215,14 +215,17 @@ export function finishHarvestBale(M: Merger, x: number, y: number, z: number, ro
     M.addVisual("glow-b10-bale-end", mat("#c4a66c"), place(new THREE.PlaneGeometry(0.48, 0.4)
       .rotateY(side * Math.PI / 2).translate(side * 0.502, 0.25, 0)));
     for (let k = 0; k < 3; k++) {
-      const top = k === 1, flank = k === 0 ? -1 : 1, projection = 0.04 + k * 0.02;
-      const low = top ? -0.085 : k === 0 ? 0.13 : 0.29;
+      const fan = side === aisleEnd;
+      const top = !fan && k === 1, flank = !fan && k === 0 ? -1 : 1;
+      const projection = fan ? [0.064, 0.087, 0.073][k] : 0.04 + k * 0.02;
+      const low = fan ? 0.23 + k * 0.066 : top ? -0.085 : k === 0 ? 0.13 : 0.29;
       const point = (out: number, along: number, over: number) => top
         ? new THREE.Vector3(side * out, 0.5 + over, along)
         : new THREE.Vector3(side * out, along, flank * (0.275 + over));
-      const a = point(0.503, low - 0.017, -0.045), b = point(0.503, low + 0.116, -0.036);
-      const c = point(0.519, low + 0.096, 0.007), d = point(0.519, low, 0.004);
-      const e = point(0.5 + projection, low + 0.073, 0.025), f = point(0.494 + projection, low + 0.018, 0.028);
+      const a = point(0.503, low - 0.017, -0.045), b = point(0.503, low + (fan ? 0.049 : 0.116), -0.036);
+      const c = point(0.519, low + (fan ? 0.042 : 0.096), 0.007), d = point(0.519, low, 0.004);
+      const e = point(0.5 + projection, low + (fan ? 0.056 - k * 0.012 : 0.073), fan ? 0.050 + k * 0.013 : 0.025);
+      const f = point(0.494 + projection, low + (fan ? 0.003 : 0.018), fan ? 0.056 + k * 0.011 : 0.028);
       const faces: number[] = [];
       const quad = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, outward: THREE.Vector3) => {
         const reverse = b.clone().sub(a).cross(c.clone().sub(a)).dot(outward) < 0;

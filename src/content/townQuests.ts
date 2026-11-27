@@ -8,7 +8,7 @@ export const QUEST_PEOPLE: NpcDef[] = [
     id: PHOTO_WALK_NPC, name: "Hana", role: { en: "tourist", lt: "turistė" }, gender: "f", voice: "af_bella",
     look: {
       skin: "#d9a47e", hair: { style: "long", color: "#1f1a17" }, top: "#c99623", bottom: "#263548",
-      shoes: "#f8f7ee", acc: ["camera", "rainJacket"], cameraYaw: Math.PI / 6,
+      shoes: "#f8f7ee", acc: ["camera", "rainJacket"], cameraYaw: 42 * Math.PI / 180,
     },
   },
   {

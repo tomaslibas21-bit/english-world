@@ -871,8 +871,12 @@ export class Character {
       const camera = (g: THREE.BufferGeometry) => g.rotateY(yaw).translate(0, y, z);
       P.add(camera(new THREE.BoxGeometry(0.27, 0.16, 0.083)), "#292e32");
       P.add(camera(new THREE.BoxGeometry(0.065, 0.028, 0.065).translate(-0.06, 0.084, 0)), "#424950");
-      P.add(camera(G.cylinder(0.06, 0.067, 0.064, 10).rotateX(Math.PI / 2).translate(0.025, 0, 0.057)), "#b9c8c4");
-      P.add(camera(G.cylinder(0.044, 0.044, 0.007, 10).rotateX(Math.PI / 2).translate(0.025, 0, 0.091)), "#345665");
+      // A flared outer wall and annular silver rim share their front edge.
+      P.add(camera(G.cylinder(0.085, 0.062, 0.07, 10, 1, true)
+        .rotateX(Math.PI / 2).translate(0.025, 0, 0.060)), "#b9c8c4");
+      P.add(camera(new THREE.RingGeometry(0.04, 0.085, seg(10, 32, 4))
+        .rotateZ(-Math.PI / 2).translate(0.025, 0, 0.095)), "#b9c8c4");
+      P.add(camera(G.cylinder(0.041, 0.041, 0.007, 10).rotateX(Math.PI / 2).translate(0.025, 0, 0.090)), "#345665");
       for (const side of [-1, 1]) {
         const strap = new THREE.CatmullRomCurve3([
           new THREE.Vector3(side * 0.124 * Math.cos(yaw), y + 0.069, z - side * 0.124 * Math.sin(yaw)),

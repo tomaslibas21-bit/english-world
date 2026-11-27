@@ -1159,23 +1159,24 @@ const B: Record<string, () => Interior> = {
     props.name = "sunny-cup-counter-props";
     const M = new Merger();
     const steel = mat("#b6c9c1"), trim = mat("#26564e");
-    M.add("espresso-back", mat("#253e3a"), boxGeo(1.07, 0.67, 0.18, -4.2, 1.415, -3.61));
+    const espressoX = -3.34;
+    M.add("espresso-back", mat("#253e3a"), boxGeo(1.07, 0.67, 0.18, espressoX, 1.415, -3.61));
     for (const side of [-1, 1]) M.add("espresso-side", steel,
-      boxFaces(0.13, 0.64, 0.55, [0, 1, 4, 5]).translate(-4.2 + side * 0.47, 1.419, -3.4));
-    M.add("espresso-hood", steel, boxGeo(1.12, 0.19, 0.62, -4.2, 1.81, -3.4));
-    M.add("espresso-trim", trim, new THREE.PlaneGeometry(1.12, 0.048).translate(-4.2, 1.736, -3.089));
-    M.add("espresso-tray", steel, boxFaces(0.83, 0.07, 0.50, [0, 1, 2, 4]).translate(-4.2, 1.12, -3.33));
-    M.add("espresso-drain", trim, new THREE.PlaneGeometry(0.72, 0.37).rotateX(-Math.PI / 2).translate(-4.2, 1.156, -3.33));
-    const headZ = -3.18;
-    for (const x of [-4.4, -4]) {
+      boxFaces(0.13, 0.64, 0.55, [0, 1, 4, 5]).translate(espressoX + side * 0.47, 1.419, -3.4));
+    M.add("espresso-hood", steel, boxGeo(1.12, 0.19, 0.62, espressoX, 1.81, -3.4));
+    M.add("espresso-trim", trim, new THREE.PlaneGeometry(1.12, 0.048).translate(espressoX, 1.736, -3.089));
+    M.add("espresso-tray", steel, boxFaces(0.83, 0.07, 0.50, [0, 1, 2, 4]).translate(espressoX, 1.12, -3.33));
+    M.add("espresso-drain", trim, new THREE.PlaneGeometry(0.72, 0.37).rotateX(-Math.PI / 2).translate(espressoX, 1.156, -3.33));
+    const headZ = -3.18, rightHead = espressoX + 0.20;
+    for (const x of [espressoX - 0.20, rightHead]) {
       M.add("espresso-head", steel, boxGeo(0.18, 0.072, 0.16, x, 1.68, headZ));
       M.add("espresso-outlet", trim, new THREE.CylinderGeometry(0.044, 0.032, 0.083, 4, 1, true)
         .translate(x, 1.603, headZ));
     }
-    for (const [x, y, z, height] of [[-4.57, 1.944, -3.36, 0.078], [-4.4, 1.207, headZ, 0.102]]) M.add("espresso-cup", mat("#fff3d6"),
+    for (const [x, y, z, height] of [[espressoX - 0.37, 1.944, -3.36, 0.078], [rightHead, 1.207, headZ, 0.102]]) M.add("espresso-cup", mat("#fff3d6"),
       new THREE.CylinderGeometry(0.066, 0.046, height, 6, 1, true).translate(x, y, z));
     M.add("espresso-cup", mat("#fff3d6"),
-      new THREE.RingGeometry(0.052, 0.066, 6).rotateX(-Math.PI / 2).translate(-4.4, 1.258, headZ));
+      new THREE.RingGeometry(0.052, 0.066, 6).rotateX(-Math.PI / 2).translate(rightHead, 1.258, headZ));
     M.add("register", mat("#34495e"), boxGeo(0.5, 0.35, 0.4, 0.6, 1.25, -3.1));
     // pastry case
     M.add("pastry-glass", mat("#dff3fb", { transparent: 0.35 }), boxGeo(2.2, 0.55, 0.9, -1.6, 1.36, -3.1), false);
@@ -1311,7 +1312,7 @@ const B: Record<string, () => Interior> = {
     shelf(c, -4.5, 2.8, 4, 1.9, "#f4f4f4", goods, 0, 0.6);
     shelf(c, 5.9, 1, 4, 2.2, "#f4f4f4", goods, Math.PI / 2, 0.5);
     counter(c, 1, -3.8, 5, 1, "#2e8b57", "#f4f4f4");
-    shelf(c, 1, -5.7, 5, 2.4, "#ffffff", goods, 0, 0.4, {
+    shelf(c, 1, -5.7, 5, 2.4, "#96aaa0", goods, 0, 0.4, {
       stock: (row, i) => {
         const bottle = (i >= 4 && i < 7) || (i >= 11 && i < 14);
         if (!bottle) {
@@ -1869,7 +1870,7 @@ const B: Record<string, () => Interior> = {
     for (const [bx, bz] of [[5.0, 1.0], [-7.0, 5.2]]) { S.add(cylGeo(0.24, 0.22, 0.75, bx, 0.375, bz, 12), "#5a646e"); S.add(cylGeo(0.26, 0.26, 0.05, bx, 0.77, bz, 12), "#3a3d42"); c.col.addCircle(bx, bz, 0.26); }
     plant(c, -12.1, 8.1, 1.2); plant(c, 12.1, 8.1, 1.2);
     S.done();
-  }, [{ npc: "walter", x: -6, z: -7, rot: 0, ax: -6, az: -4.85 }, { npc: "denise", x: 9, z: -1.2, rot: -Math.PI / 2 }], { floorKind: "stone", accent: "#7a2e2e" }),
+  }, [{ npc: "walter", x: -6, z: -7, rot: 0, ax: -6, az: -4.85 }, { npc: "denise", x: 9, z: -2.15, rot: -Math.PI / 2 }], { floorKind: "stone", accent: "#7a2e2e" }),
 
   airport: () => room("airport", 44, 26, "#d7dde3", "#f2f5f8", (c) => {
     // arrivals (west): passport booths, carousel, baggage desk
@@ -2423,25 +2424,25 @@ const B: Record<string, () => Interior> = {
   ], { floorKind: "carpet", accent: "#34495e" }),
 
   "the-pier": () => room("the-pier", 18, 14, "#8f6b4e", "#eaf3f7", (c) => {
-    const windowZ = -c.d / 2, horizon = 1.14;
+    const windowZ = -c.d / 2, horizon = 0.77, sill = 0.48;
     for (const [i, wx] of [-6, 0, 6].entries()) {
-      const shore = [[0.19, 0.35, 0.13], [0.07, 0.18, 0.07], [0.13, 0.26, 0.20]][i];
+      const shore = [[0.19, 0.35, 0.13], [0.033, 0.07, 0.04], [0.13, 0.26, 0.20]][i];
       c.M.add("win-sky", mat("#9bbfc4", { emissive: "#364f53" }),
         new THREE.PlaneGeometry(5, 3.4 - horizon).translate(wx, (3.4 + horizon) / 2, windowZ + 0.045), false);
       c.M.add("win-water", mat("#668d98", { emissive: "#294249" }),
-        new THREE.PlaneGeometry(5, horizon - 0.8).translate(wx, (0.8 + horizon) / 2, windowZ + 0.045), false);
+        new THREE.PlaneGeometry(5, horizon - sill).translate(wx, (sill + horizon) / 2, windowZ + 0.045), false);
       c.M.addVisual("win-shore", mat("#bc9064", { emissive: "#483426" }),
         profile([[-2.5, 0], [2.5, 0], [2.5, shore[2]], [0.7, shore[1] * 0.84],
           [-0.85, shore[1]], [-2.5, shore[0]]]).translate(wx, horizon, windowZ + 0.049), false);
       c.M.addVisual("win-glint", mat("#92b0b2"), new THREE.PlaneGeometry(1.25, 0.018)
-        .translate(wx - 1.32, 1.03 + i * 0.037, windowZ + 0.049), false);
-      c.M.add("win-frame", mat("#344d54"), boxGeo(5.2, 0.12, 0.12, wx, 0.8, windowZ + 0.06), false);
-      c.M.add("win-mullion", mat("#dedfd6"), boxGeo(0.1, 2.6, 0.1, wx, 2.1, windowZ + 0.06), false);
+        .translate(wx - 1.32, horizon - 0.11 + i * 0.037, windowZ + 0.049), false);
+      c.M.add("win-frame", mat("#344d54"), boxGeo(5.2, 0.12, 0.12, wx, sill, windowZ + 0.06), false);
+      c.M.add("win-mullion", mat("#dedfd6"), boxGeo(0.1, 3.4 - sill, 0.1, wx, (3.4 + sill) / 2, windowZ + 0.06), false);
     }
     c.M.addVisual("win-sail", mat("#eee4cf", { emissive: "#544c3a" }),
-      profile([[-0.43, 0.05], [0.26, 0.05], [0.22, 0.87]]).translate(1.12, 0.99, windowZ + 0.054), false);
+      profile([[-0.43, 0.05], [0.26, 0.05], [0.22, 0.87]]).translate(1.12, horizon - 0.15, windowZ + 0.054), false);
     c.M.addVisual("win-hull", mat("#40575f"), profile([[-0.5, 0.02], [-0.31, -0.09], [0.37, -0.09], [0.5, 0.02]])
-      .translate(1.12, 0.99, windowZ + 0.054), false);
+      .translate(1.12, horizon - 0.15, windowZ + 0.054), false);
     // the date (Sam or Emma) waits at the middle table, on its one chair on the far side; you stand on the near side
     for (const [tx, tz] of [[-5, -3.5], [0, -3.5], [5, -3.5], [-5, 1], [5, 1]]) {
       const date = tx === 0 && tz === -3.5;
@@ -2681,7 +2682,7 @@ const B: Record<string, () => Interior> = {
     c.M.add("mirror-frame", mat("#1f7f8c"), boxGeo(0.05, 2.1, 5.6, c.w / 2 - 0.04, 2.1, -1), false);
     c.M.add("mirror", mat("#dfeef6", { emissive: "#6f8a99" }), boxGeo(0.06, 1.9, 5.4, c.w / 2 - 0.08, 2.1, -1), false);
     // kettlebells on the open floor in front of the back wall
-    const rowX = 1.65, rowZ = -6.05;
+    const rowX = 1.10, rowZ = -3.70;
     for (let k = 0; k < 4; k++) {
       const kx = rowX + (k - 1.5) * 0.6, r = 0.12 + k * 0.025;
       const iron = mat("#343d40", { flat: true });

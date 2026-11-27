@@ -103,8 +103,10 @@ describe("Maple Harbor glow B10", () => {
     }
     for (const p of straw.points) expect(BALES.some((b) => {
       const dx = p.x - b.x, dz = p.z - b.z;
-      return Math.abs(dx * Math.cos(b.rot) - dz * Math.sin(b.rot)) < 0.581
-        && Math.abs(dx * Math.sin(b.rot) + dz * Math.cos(b.rot)) < 0.304
+      const along = dx * Math.cos(b.rot) - dz * Math.sin(b.rot), depth = dx * Math.sin(b.rot) + dz * Math.cos(b.rot);
+      const fanned = b.y === 0 && Math.sign(along) === Math.sign(b.rot) * -1 && depth > 0.275;
+      return Math.abs(along) < (fanned ? 0.59 : 0.581)
+        && Math.abs(depth) < (fanned ? 0.354 : 0.304)
         && p.y >= b.y + 0.049 && p.y < b.y + 0.529;
     })).toBe(true);
   });

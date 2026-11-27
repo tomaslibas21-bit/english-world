@@ -775,10 +775,11 @@ function drawGround(): HTMLCanvasElement {
     fillPath([[-73.55, -48.03], [-72.67, -47.68], [-71.67, -46.98], [-71.43, -46],
       [-71.84, -45.04], [-72.84, -44.23], [-73.55, -43.96]], "#685843");
     const lot = PARKING_LOTS[0];
+    rectW(x, lot.x0, lot.z1 - 0.85, lot.x1, lot.z1, "#5b5d56");
     rectW(x, lot.x0, lot.z0, lot.x0 + 0.65, lot.z1, "#988e7d");
     for (const cx of [80.25, 84, 88]) {
-      rectW(x, cx - 0.175, lot.z0 + 0.45, cx + 0.175, lot.z1 - 0.28, "#ddd4ba");
-      rectW(x, cx - 0.325, lot.z1 - 0.54, cx + 0.325, lot.z1 - 0.28, "#ddd4ba");
+      rectW(x, cx - 0.175, lot.z0 + 0.45, cx + 0.175, lot.z1 - 0.64, "#ddd4ba");
+      rectW(x, cx - 0.725, lot.z1 - 0.64, cx + 0.175, lot.z1 - 0.24, "#ddd4ba");
       rectW(x, cx - 0.07, lot.z0 + 1.05, cx + 0.11, lot.z0 + 1.52, "#bbb39e");
     }
     const { z1, z2 } = CEDAR_DRIVE;
@@ -921,6 +922,28 @@ function batchOakSigns(group: THREE.Group, signs: THREE.Mesh[]) {
   parts.forEach((p) => p.dispose());
 }
 
+function cullPlanarSign(sign: THREE.Mesh<THREE.BufferGeometry>) {
+  sign.geometry.computeBoundingBox();
+  const visibleBox = sign.geometry.boundingBox!;
+  const worldBox = new THREE.Box3(), face = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+  const worldFace = new THREE.Plane(), eye = new THREE.Vector3(), cross = new THREE.Vector3();
+  sign.intersectsFrustum = (frustum) => {
+    // Bound only the rendered panel. The old wall plane still serves occlusion sampling.
+    if (!frustum.intersectsBox(worldBox.copy(visibleBox).applyMatrix4(sign.matrixWorld))) return false;
+    if (!("planes" in frustum)) return true;
+    const right = frustum.planes[0], left = frustum.planes[1], bottom = frustum.planes[2];
+    // Perspective side planes meet at the eye. Skip the facing test for parallel projections.
+    cross.crossVectors(left.normal, bottom.normal);
+    const determinant = right.normal.dot(cross);
+    if (Math.abs(determinant) < 1e-6) return true;
+    eye.copy(cross).multiplyScalar(-right.constant)
+      .addScaledVector(cross.crossVectors(bottom.normal, right.normal), -left.constant)
+      .addScaledVector(cross.crossVectors(right.normal, left.normal), -bottom.constant)
+      .divideScalar(determinant);
+    return worldFace.copy(face).applyMatrix4(sign.matrixWorld).distanceToPoint(eye) >= 0;
+  };
+}
+
 function keepSignSurface(sign: THREE.Mesh<THREE.BufferGeometry>, original: THREE.BufferGeometry) {
   const visible = sign.geometry;
   const parts = [visualOnly(visible), original];
@@ -969,14 +992,13 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
       const atBase = (w: number, h: number, y: number, off: number) => new THREE.PlaneGeometry(w, h)
         .rotateY(side * Math.PI / 2)
         .translate(b.x + side * (b.w / 2 + 0.15 + off), y, b.z + (rear ? 1 : -1) * (b.d / 2 - w / 2 + 0.15));
-      M.addVisual("frontage-inlay", mat(color), atBase(2.65, 0.37, 0.25, 0.006), false);
-      M.addVisual("frontage-inlay", mat(rear ? "#eee3cd" : b.id === "bank" ? "#797f74" : "#e1c6bb"),
+      M.addVisual("frontage-inlay", mat(color), atBase(2.65, rear ? 0.5 : 0.37, 0.25, 0.006), false);
+      if (!rear) M.addVisual("frontage-inlay", mat(b.id === "bank" ? "#797f74" : "#e1c6bb"),
         atBase(2.65, 0.045, 0.427, 0.009), false);
     }
     if (rear) {
-      for (const [h, y, paint] of [[0.37, 0.25, color], [0.045, 0.427, "#eee3cd"]] as const)
-        M.addVisual("frontage-inlay", mat(paint), new THREE.PlaneGeometry(b.w + 0.3, h)
-          .translate(b.x, y, b.z + b.d / 2 + 0.158), false);
+      M.addVisual("frontage-inlay", mat(color), new THREE.PlaneGeometry(b.w + 0.312, 0.5)
+        .translate(b.x, 0.25, b.z + b.d / 2 + 0.158), false);
     }
   }
 
@@ -1096,10 +1118,10 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
       inlay(new THREE.PlaneGeometry(doorW / 2 - 0.16, 2.26).translate(side * doorW / 4, 1.26, 0.047),
         hotel ? "#819ca9" : "#aacdde");
       inlay(new THREE.PlaneGeometry(hotel ? 0.07 : 0.56, hotel ? 0.44 : 0.072)
-        .translate(side * (hotel ? 0.17 : doorW / 4), 1.08, 0.057), hotel ? "#bd9860" : "#546e7d");
+        .translate(side * (hotel ? 0.17 : doorW / 4), 1.08, 0.057), hotel ? "#bc9760" : "#546e7d");
     }
-    inlay(new THREE.PlaneGeometry(0.08, 2.45).translate(0, 1.25, 0.052), hotel ? "#50363a" : "#6a8394");
-    if (hotel) inlay(new THREE.PlaneGeometry(doorW + 0.38, 0.22).translate(0, 2.62, 0.127), "#ead8b5");
+    inlay(new THREE.PlaneGeometry(0.08, 2.45).translate(0, 1.25, 0.052), hotel ? "#4f353a" : "#6a8394");
+    if (hotel) inlay(new THREE.PlaneGeometry(doorW + 0.38, 0.22).translate(0, 2.62, 0.127), "#e9d7b4");
   } else if (MAPLE_BLOCKS && b.style === "office") {
     const underside = 2.915, threshold = 0.01;
     for (const side of [-1, 1]) inlay(boxGeo(0.25, underside - threshold, 0.20,
@@ -1308,7 +1330,7 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
     if (library) sy = 3.26;
     if (poolHall) sy = 4.29;
     if (b.id === "post") sy = 6.25; // Clear the pennants on the approach from the square.
-    if (bank) sy = BANK_ENTABLATURE.y + BANK_ENTABLATURE.height / 2 - 0.10 - sh / 2;
+    if (bank) sy = BANK_ENTABLATURE.y + BANK_ENTABLATURE.height / 2 + 0.15 + sh / 2;
     // the terminal's name above its canopy (under it, the canopy hid it from the street)
     if (b.style === "terminal") sy = fascia ? TERMINAL_CANOPY_TOP + sh / 2
       : Math.min(b.h - 0.4 - sw * 80 / 768, TERMINAL_CANOPY_TOP + 0.25 + sw * 80 / 768);
@@ -1324,18 +1346,15 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
     sign.rotation.y = rotY;
     if (bank) {
       sign.name = "bank-nameboard";
+      cullPlanarSign(sign);
       keepSignSurface(sign, new THREE.PlaneGeometry(sw, sh).translate(0, 4.8 - sy, 0.2 - out));
     }
     if (fascia) {
+      cullPlanarSign(sign);
       const oldW = Math.min(halfWidth * 2 - 1.5, Math.max(5, b.sign.length * 0.55));
       const oldH = oldW * 160 / 768, oldY = TERMINAL_CANOPY_TOP + 0.25 + oldH / 2;
       const oldSign = new THREE.PlaneGeometry(oldW, oldH).translate(0, oldY - sy, 0.2 - TERMINAL_CANOPY_DEPTH - 0.002);
-      const parts = [visualOnly(sign.geometry), oldSign];
-      const geometry = mergeGeometries(parts, false)!;
-      mergeCollisionRanges(geometry, parts);
-      geometry.setDrawRange(0, 6);
-      sign.geometry.dispose();
-      sign.geometry = geometry;
+      keepSignSurface(sign, oldSign);
       sign.name = "terminal-fascia";
     }
     if (MAPLE_BLOCKS && b.style === "hotel") {
@@ -2003,17 +2022,18 @@ function frontExtras(id: string, M: Merger, col: Colliders, group: THREE.Group, 
     const backing = (h: number) => boxGeo(1.9, h, 0.24, 0, h / 2, 0).rotateY(rotY).translate(backX, 0, backZ);
     M.replaceVisual("plinth", mat("#d8d2c4"), backing(1.45), backing(1.18));
     block(3, 1.25, 2, 0.4);
-    const cv = document.createElement("canvas"); cv.width = 512; cv.height = 228;
+    const cv = document.createElement("canvas"); cv.width = 384; cv.height = 284;
     const x = cv.getContext("2d")!;
-    x.fillStyle = "#fffaf0"; roundRect(x, 4, 4, 504, 220, 26); x.fill();
-    x.lineWidth = 8; x.strokeStyle = "#29769f"; x.stroke();
-    x.fillStyle = "#29769f"; roundRect(x, 18, 18, 102, 64, 12); x.fill();
-    x.fillStyle = "#fffaf0"; x.fillRect(59, 31, 20, 38); x.fillRect(42, 44, 54, 12);
-    x.fillStyle = "#344c57"; x.font = "800 48px Nunito, Arial";
+    x.fillStyle = "#fffaf0"; roundRect(x, 4, 4, 376, 276, 22); x.fill();
+    x.lineWidth = 7; x.strokeStyle = "#29769f"; x.stroke();
+    x.fillStyle = "#29769f"; roundRect(x, 22, 20, 62, 62, 10); x.fill();
+    x.fillStyle = "#fffaf0"; x.fillRect(47, 30, 12, 42); x.fillRect(32, 45, 42, 12);
+    x.fillStyle = "#344c57"; x.font = "800 44px Nunito, Arial";
     x.textAlign = "left"; x.textBaseline = "middle";
-    x.fillText("Family Clinic", 139, 50, 351);
-    x.font = "800 56px Nunito, Arial"; x.textAlign = "center";
-    x.fillText("Walk-ins welcome", 256, 151, 472);
+    x.fillText("Family Clinic", 102, 51, 265);
+    x.font = "800 76px Nunito, Arial"; x.textAlign = "center";
+    x.fillText("Walk-ins", 192, 136);
+    x.fillText("welcome", 192, 221);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const [px, pz] = P(3, 1.25 + 0.14);
     const panel = new THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>(
@@ -2460,8 +2480,8 @@ function addSquareAndMarket(M: Merger, col: Colliders, group: THREE.Group, r: ()
     M.add("stall-roof-" + s.color, mat(s.color), roof);
     col.addRoof(s.x, s.z, 4.4, 2.2); // (boards, not cloth: the second jump lands on it)
     const stock = (g: THREE.BufferGeometry, color: string) => M.addVisual("market-stock", mat(color, { flat: true }), g, false);
-    const bouquet = [[0.02, 0.34, 1.245], [-0.28, 0.02, 1.35], [0.28, 0.07, 1.31],
-      [0.05, -0.30, 1.42], [-0.15, -0.15, 1.27]];
+    const bouquet = [[0.17, 0.22, 1.19], [-0.12, 0.04, 1.26], [0.15, -0.02, 1.28],
+      [0, -0.15, 1.38], [-0.13, 0.17, 1.15]];
     const originalColors = MAPLE_BLOCKS ? undefined : s.goods === "flowers" ? ["#e84a5f", "#ffd166", "#b56576", "#f7a072"]
       : s.goods === "fruit" ? ["#e63946", "#f4a261", "#ffbe0b"] : s.goods === "veg" ? ["#2a9d8f", "#e76f51", "#8ab17d"] : ["#d4a373", "#e9c46a"];
     for (let i = 0; i < 14; i++) {
@@ -2492,36 +2512,41 @@ function addSquareAndMarket(M: Merger, col: Colliders, group: THREE.Group, r: ()
           const angle = -0.90 + (i - 8) * 0.05;
           const loaf = g.scale(2.42, 0.90, 0.93);
           const verts = loaf.attributes.position;
-          const chestnut: number[] = [], honey: number[] = [];
+          const chestnut: number[] = [], honey: number[] = [], crumb: number[] = [];
           const triangles = loaf.index!;
           for (let j = 0; j < triangles.count; j += 3) {
             const ring = [triangles.getX(j), triangles.getX(j + 1), triangles.getX(j + 2)];
+            // Replace the two middle facets on the aisle side of the honey/crust seam.
+            const shoulder = ring.every(a => a % 7 === 1 || a % 7 === 2);
+            if (shoulder && Math.min(...ring.map(a => Math.floor(a / 7))) >= 1
+              && Math.max(...ring.map(a => Math.floor(a / 7))) <= 3) continue;
             const dest = ring.every((a) => verts.getY(a) > 0.04) ? honey : chestnut;
             for (const a of ring) dest.push(verts.getX(a), verts.getY(a), verts.getZ(a));
           }
+          const shoulderPoint = (ring: number, u: number) => new THREE.Vector3().fromBufferAttribute(verts, ring * 7 + 1)
+            .lerp(new THREE.Vector3().fromBufferAttribute(verts, ring * 7 + 2), u);
+          const halfCut = Math.min(0.155, 0.055 / shoulderPoint(2, 0).distanceTo(shoulderPoint(2, 1)));
+          for (const [row, dest] of [[1, honey], [3, chestnut]] as const) {
+            const depth = Math.min(0.96, 0.09 / shoulderPoint(2, 0.5).distanceTo(shoulderPoint(row, 0.5)));
+            const outline = [new THREE.Vector2(0, 0)];
+            const emit = (target: number[], a: THREE.Vector2, b: THREE.Vector2, c: THREE.Vector2) => {
+              const ccw = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0;
+              for (const p of ccw === (row === 1) ? [a, b, c] : [a, c, b]) {
+                target.push(...shoulderPoint(2, p.x).lerp(shoulderPoint(row, p.x), p.y).toArray());
+              }
+            };
+            for (const u of [0.17, 0.83]) {
+              const left = new THREE.Vector2(u - halfCut, 0), tip = new THREE.Vector2(u, depth), right = new THREE.Vector2(u + halfCut, 0);
+              outline.push(left, tip, right);
+              emit(crumb, left, tip, right);
+            }
+            outline.push(new THREE.Vector2(1, 0), new THREE.Vector2(1, 1), new THREE.Vector2(0, 1));
+            for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(outline, [])) emit(dest, outline[a], outline[b], outline[c]);
+          }
           const place = (geometry: THREE.BufferGeometry) => geometry.rotateY(angle).translate(x, 0.912 + radius * 0.70, z);
-          for (const [pos, paint] of [[chestnut, "#ad7042"], [honey, "#d4a373"]] as const) {
+          for (const [pos, paint] of [[chestnut, "#ad7042"], [honey, "#d4a373"], [crumb, "#f0d5a5"]] as const) {
             const g = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
             g.computeVertexNormals(); stock(place(g), paint);
-          }
-          // Both halves of each scoring cut sit on the two facets meeting at the honey/chestnut seam.
-          const shoulder = (sector: number, row: number) => {
-            const phi = sector * Math.PI / 3, theta = row * Math.PI / 5;
-            return new THREE.Vector3(-Math.cos(phi) * Math.sin(theta) * radius * 2.42,
-              Math.cos(theta) * radius * 0.90, Math.sin(phi) * Math.sin(theta) * radius * 0.93);
-          };
-          for (const sector of [0, 2]) {
-            const a = shoulder(sector, 2), b = shoulder(sector + 1, 2), center = a.clone().lerp(b, 0.5);
-            const spread = Math.min(0.24, 0.05 / a.distanceTo(b));
-            const left = a.clone().lerp(b, 0.5 - spread), right = a.clone().lerp(b, 0.5 + spread);
-            const tip = (row: number) => {
-              const p = shoulder(sector, row).lerp(shoulder(sector + 1, row), 0.5);
-              return center.clone().lerp(p, Math.min(0.92, 0.088 / center.distanceTo(p)));
-            };
-            const cut = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(
-              [left, right, tip(1), left, tip(3), right].flatMap((v) => v.toArray()), 3));
-            cut.computeVertexNormals();
-            stock(place(cut.translate(sector === 0 ? -0.001 : 0.001, 0.001, 0.002)), "#f0d5a5");
           }
         } else {
           const x = s.x - 1.53 + (i % 2) * 0.408 + (i > 5 ? 0.43 : 0);
@@ -2569,15 +2594,24 @@ function addSquareAndMarket(M: Merger, col: Colliders, group: THREE.Group, r: ()
         continue;
       }
       if (s.goods === "flowers") {
-        const bunch = i % 3, slot = Math.floor(i / 3), cx = s.x + (bunch - 1) * 1.06;
-        const [u, depth, y] = bouquet[slot];
-        const fx = cx + u, fz = s.z + depth;
-        const stem = new THREE.PlaneGeometry(0.037, y - 0.90).rotateY(i * 2.39).translate(fx, (y + 0.90) / 2, fz);
+        const bunch = i % 3, slot = Math.floor(i / 3), cx = s.x + [-1.64, 0.68, 1.55][bunch];
+        const [u, depth, height] = bouquet[slot];
+        const cz = s.z - (bunch === 0 ? 0.32 : 0);
+        const fx = cx + u * (bunch === 0 ? -1 : 1), fz = cz + depth;
+        const y = height - (bunch === 1 ? 0.10 : bunch === 0 ? 0.035 : 0);
+        const stem = new THREE.PlaneGeometry(0.033, y - 0.92).rotateY(i * 2.39).translate(fx, (y + 0.92) / 2, fz);
         M.addVisual("market-stem", mat("#526c4a"), stem, false);
         const bloom = bunch === 1 ? "#e7b75d" : slot === 0 ? "#e87473" : "#d98a91";
         M.addVisual("market-flowers", mat(bloom, { flat: true }),
-          mumHead(radius * 1.04).rotateX(slot === 0 ? 0.25 : 0.13).rotateY(0.3 * slot).translate(fx, y, fz), false);
-        g.scale(0.81, 0.63, 0.72).translate(fx - px, 0.905 + radius * 0.59 - 1.02, fz - pz);
+          mumHead(radius * 0.76).rotateX(slot === 0 ? 0.60 : 0.29).rotateY(0.3 * slot).translate(fx, y, fz), false);
+        // Let the short leaves spread out from the base while the blossoms break the outline.
+        const leaf = g.getAttribute("position");
+        for (let j = 0; j < leaf.count; j++) {
+          const v = leaf.getY(j) / radius, spread = 0.11 + v * 0.03;
+          leaf.setXYZ(j, leaf.getX(j) * spread / radius, v * 0.04, leaf.getZ(j) * 0.085 / radius);
+        }
+        g.computeVertexNormals();
+        g.rotateY(i * 2.39).translate(cx + (fx - cx) * 0.33 - px, 0.944 - 1.02, cz + depth * 0.37 - pz);
       }
       g.translate(px, 1.02, pz);
       M.replaceVisual("goods-#526c4a", mat("#526c4a", { flat: true }), g,
@@ -3112,10 +3146,14 @@ function addBackyard(M: Merger, col: Colliders, group: THREE.Group) {
     finish(new THREE.PlaneGeometry(1.08, 0.84).rotateX(-Math.PI / 2).translate(end - 0.54, 0.902, cakeZ), "#bb6460");
     for (const side of [-1, 1]) finish(new THREE.PlaneGeometry(0.42, 0.25)
       .rotateY(Math.PI / 2).translate(end + 0.002, 0.777, cakeZ + side * 0.21), "#bb6460");
-    finish(new THREE.CircleGeometry(0.38, 6).rotateZ(Math.PI / 6).rotateX(-Math.PI / 2).translate(cakeX, 0.907, cakeZ), "#51453e");
-    finish(new THREE.CylinderGeometry(0.325, 0.325, 0.28, 6).translate(cakeX, 1.049, cakeZ), "#bd845d");
-    finish(new THREE.CircleGeometry(0.326, 6).rotateZ(Math.PI / 6).rotateX(-Math.PI / 2)
-      .translate(cakeX, 1.191, cakeZ), "#ecd3a4");
+    const cakeTop = (radius: number, y: number) => new THREE.CircleGeometry(radius, 6)
+      .rotateZ(Math.PI / 6).rotateX(-Math.PI / 2).translate(cakeX, y, cakeZ);
+    const cakeSide = (height: number, y: number) => new THREE.CylinderGeometry(0.36, 0.36, height, 6, 1, true)
+      .translate(cakeX, y + height / 2, cakeZ);
+    finish(cakeTop(0.41, 0.907), "#51453e");
+    finish(cakeSide(0.17, 0.907), "#bd845d");
+    finish(cakeSide(0.15, 1.077), "#ecd3a4");
+    finish(cakeTop(0.36, 1.227), "#ecd3a4");
     const height = (u: number) => 3.25 - Math.sin(u * Math.PI) * 0.6;
     for (const z of [bz - 0.5, bz + 4.5]) for (let i = 0; i < 5; i++) {
       const y0 = height(i / 5), y1 = height((i + 1) / 5), dx = 15.2 / 5;

@@ -10,22 +10,24 @@ import { collisionRanges } from "../src/game/collisionGeometry";
 const MARKET = ["#768577", "#596c60", "#c69b6e"];
 const DINING = ["#914b43", "#f3ebda", "#d8d4c8", "#eee2cb"];
 const HARBOR = ["#55747c", "#48636c", "#d0b99b", "#cbd4d2", "#756b59", "#52645f"];
-const TRUCK = ["#e4d6ba", "#53645e", "#b6c2bd", "#ead8b6"];
+const DINING_WINDOWS = ["#e1d6bc", "#7197a0", "#628790", "#97795a"];
+const TRUCK = ["#e4d6ba", "#78877d", "#c7ccc1", "#ead8b6"];
 const TABLES = [[-4, -3], [0, -3], [4, -3], [-4, 1], [4, 1], [0, 1.5], [6.5, -0.8]];
 type Finish = { triangles: number; bounds: Box3; meshes: Set<Mesh> };
 let town: ReturnType<typeof buildTown>, dining: Interior;
-let townColors: Map<string, Finish>, diningColors: Map<string, Finish>;
+let townColors: Map<string, Finish>, diningColors: Map<string, Finish>, harborColors: Map<string, Finish>;
 const paintedText: string[] = [];
 
 const signature = (r: number, g: number, b: number) => `${Math.fround(r)},${Math.fround(g)},${Math.fround(b)}`;
 
 /** Read the actual baked faces, including their world bounds, rather than testing a parallel decoration recipe. */
-function finishes(root: Group, palette: string[]) {
+function finishes(root: Group, palette: string[], extent?: Box3) {
   const keys = new Map(palette.map((hex) => {
     const c = new Color(hex);
     return [signature(c.r, c.g, c.b), hex] as const;
   }));
   const result = new Map<string, Finish>();
+  const point = new Vector3();
   root.traverse((object) => {
     if (!(object instanceof Mesh)) return;
     const { geometry } = object, positions = geometry.getAttribute("position"), colors = geometry.getAttribute("color");
@@ -35,6 +37,7 @@ function finishes(root: Group, palette: string[]) {
       const a = geometry.index?.getX(i) ?? i;
       const hex = keys.get(signature(colors.getX(a), colors.getY(a), colors.getZ(a)));
       if (!hex) continue;
+      if (extent && !extent.containsPoint(point.fromBufferAttribute(positions, a).applyMatrix4(object.matrixWorld))) continue;
       expect(collisionRanges(geometry).some(([start, end]) => i >= start && i < end), `${hex} is a visual finish`).toBe(false);
       let entry = result.get(hex);
       if (!entry) result.set(hex, entry = { triangles: 0, bounds: new Box3(), meshes: new Set() });
@@ -97,7 +100,9 @@ beforeAll(() => {
   } finally { vi.unstubAllGlobals(); }
   town.group.updateMatrixWorld(true);
   dining.group.updateMatrixWorld(true);
-  townColors = finishes(town.group, [...MARKET, ...HARBOR, ...TRUCK]);
+  townColors = finishes(town.group, [...MARKET, ...TRUCK]);
+  harborColors = finishes(town.group, [...HARBOR, ...DINING_WINDOWS],
+    new Box3(new Vector3(-41.1, -0.1, -88.4), new Vector3(-18.9, 5.85, -71.9)));
   diningColors = finishes(dining.group, DINING);
 }, 20_000);
 
@@ -169,7 +174,7 @@ describe("Maple Harbor's second graphics batch", () => {
   });
 
   it("articulates the physical pier wall and dock while keeping windows and the walking deck clear", () => {
-    const finish = combined(townColors, HARBOR);
+    const finish = combined(harborColors, HARBOR);
     expect(finish.triangles).toBeGreaterThan(0);
     expect(finish.triangles).toBeLessThanOrEqual(96);
     expectSharedBatch(finish, "town-solid-", "#1d4e6b");
@@ -188,7 +193,18 @@ describe("Maple Harbor's second graphics batch", () => {
       expect(pane.hex).toBe("#9ccbe6");
       expect(pane.hit.point.z).toBeLessThan(-86.03);
     }
-    const dock = combined(townColors, ["#756b59", "#52645f"]);
+    const windows = combined(harborColors, DINING_WINDOWS);
+    expect(windows.triangles).toBe(20);
+    expect(windows.meshes.size).toBe(1);
+    expectSharedBatch(windows, "town-solid-", "#fff4c4");
+    for (const x of [-32.3, -30, -27.7]) {
+      expect(surface(town.group, [x, 4.79, -87], [0, 0, 1]).hex).toBe("#7197a0");
+      expect(surface(town.group, [x, 4.16, -87], [0, 0, 1]).hex).toBe("#628790");
+      expect(surface(town.group, [x, 5.22, -87], [0, 0, 1]).hex).toBe("#e1d6bc");
+    }
+    expect(surface(town.group, [-30, 3.76, -87], [0, 0, 1]).hex).toBe("#97795a");
+    expect(surface(town.group, [-35, 4.55, -87], [0, 0, 1]).hex).toBe("#e9f2f7");
+    const dock = combined(harborColors, ["#756b59", "#52645f"]);
     expect(dock.bounds.min.x).toBeGreaterThan(-41.3);
     expect(dock.bounds.max.x).toBeLessThan(-18.7);
     expect(dock.bounds.min.z).toBeGreaterThan(-88.4);
@@ -208,9 +224,11 @@ describe("Maple Harbor's second graphics batch", () => {
     expect(finish.bounds.min.z).toBeGreaterThan(-31.65);
     expect(finish.bounds.max.z).toBeLessThan(-28.75);
     expect(surface(town.group, [12.9, 2.5, -30.2], [-1, 0, 0]).hex).toBe("#e4d6ba");
-    expect(surface(town.group, [14, 1.78, -30.2], [-1, 0, 0]).hex).toBe("#53645e");
+    expect(surface(town.group, [14, 1.78, -30.2], [-1, 0, 0]).hex).toBe("#78877d");
     expect(surface(town.group, [14, 2.15, -30.2], [-1, 0, 0]).hex).toBe("#2b3338");
-    const tray = surface(town.group, [12.8, 1.9, -29.6], [0, -1, 0]);
+    for (const z of [-29.6875, -29.4725])
+      expect(surface(town.group, [13, 1.62, z], [-1, 0, 0]).hex).toBe("#c65a48");
+    const tray = surface(town.group, [12.8, 1.9, -29.58], [0, -1, 0]);
     expect(tray.hex).toBe("#ead8b6");
     expect(tray.hit.point.y).toBeCloseTo(1.565);
     expect(town.photoSpots.find((p) => p.id === "food_truck")).toEqual({ id: "food_truck", x: 11.4, y: 1.9, z: -31 });

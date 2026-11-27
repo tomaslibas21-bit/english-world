@@ -484,12 +484,13 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
   for (const [x, z] of pillars) {
     const top = P.roofY(x, z);
     const west = x === -22.4;
+    const elbowX = x - 1.05, elbowZ = z + 0.12, elbowY = 0.19;
     for (let k = 0; k < 5; k++) {
       const a = r() * 6.28, o = 0.12 + r() * 0.22, upper = 0.13 + r() * 0.1, lower = 0.2 + r() * 0.12;
       const color = pick(["#8a6c50", "#7a5e45", "#977a5c"]), px = x + Math.cos(a) * o, pz = z + Math.sin(a) * o;
       if (west && k === 1) {
-        barkRun([[[px, top + 0.2, pz], upper], [[x + 0.10, 0.25, z - 0.11], lower],
-          [[x + 0.70, 0.18, z - 0.13], 0.18], [[x + 1.31, -0.07, z + 0.14], 0.042]],
+        barkRun([[[px, top + 0.2, pz], upper], [[x - 0.21, 0.23, z - 0.16], lower],
+          [[elbowX, elbowY, elbowZ], 0.20], [[x - 1.62, -0.07, z + 0.19], 0.042]],
           ["#977a5c", ["#977a5c", "#594b3d"], ["#977a5c", "#594b3d"]], "curved-foot");
       } else if (west && k === 0) {
         barkRun([[[px, top + 0.2, pz], upper], [[px, top / 3, pz], lower * 0.95],
@@ -503,7 +504,7 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
     col.addCircle(x, z, 0.55);
     for (let k = 0; k < 4; k++) {
       const a = r() * 6.28, size = 0.5 + r() * 0.5, color = pick(GLOWS), y = 0.6 + r() * 2.2;
-      if (west && k === 1) mush(x + 0.68, z - 0.12, size, "#ecdcc2", 0.33);
+      if (west && k === 1) mush(elbowX, elbowZ, size, "#ecdcc2", elbowY + 0.18);
       else if (west && k === 0) mush(x - 0.48, z + 0.29, size, "#ecdcc2", 0.22);
       else mush(x + Math.cos(a) * 0.5, z + Math.sin(a) * 0.5, size, color, y);
     }

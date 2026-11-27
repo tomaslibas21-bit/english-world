@@ -90,7 +90,8 @@ it.each([
 });
 
 it("keeps the forward hub ahead of the station bus entry, within the original triangle count", () => {
-  const { group } = interior("station");
+  const { group, npcs } = interior("station");
+  expect(npcs.find(npc => npc.npc === "denise")).toEqual({ npc: "denise", x: 9, z: -2.15, rot: -Math.PI / 2 });
   const bounds = new Box3(new Vector3(9.845, 0, -6.001), new Vector3(12.951, 3.101, -0.999));
   expect(bakedTriangles(group, bounds)).toBe(152);
   for (const z of [-5.25, -1.58]) {
@@ -169,8 +170,10 @@ it("keeps the two passport panes and their gap behind the jambs", () => {
 
 it("keeps the harbor sail in the middle pane and the steel worktop below the pots", () => {
   const { group } = interior("the-pier");
-  expect(surface(group, [1.21, 1.49, -6.65], [0, 0, -1])).toBe("#eee4cf");
-  expect(surface(group, [-1.6, 0.93, -6.65], [0, 0, -1])).toBe("#668d98");
+  expect(surface(group, [1.21, 1.12, -6.65], [0, 0, -1])).toBe("#eee4cf");
+  expect(surface(group, [-1.6, 0.62, -6.65], [0, 0, -1])).toBe("#668d98");
+  expect(surface(group, [-0.85, 0.80, -6.65], [0, 0, -1])).toBe("#bc9064");
+  for (const x of [-1.2, 0.55]) expect(surface(group, [x, 0.85, -6.65], [0, 0, -1])).toBe("#9bbfc4");
   expect(surface(group, [8.5, 1.5, -1.35], [0, -1, 0])).toBe("#515c61");
   expect(surface(group, [7.85, 0.97, 0.70], [1, 0, 0])).toBe("#89979c");
 });
@@ -234,9 +237,10 @@ it("bakes the recut Brightline display and the three bars into the opaque batch"
 it("puts the Sunny Cup head, outlet and tray cup into a single brewing silhouette", () => {
   const counter = interior("sunny-cup").group.getObjectByName("sunny-cup-counter-props")!;
   for (const [y, color] of [[1.68, "#b6c9c1"], [1.6, "#26564e"], [1.21, "#fff3d6"]] as const) {
-    expect(surface(counter, [-4.4, y, -2.95], [0, 0, -1])).toBe(color);
+    expect(surface(counter, [-3.14, y, -2.95], [0, 0, -1])).toBe(color);
   }
-  expect(hit(counter, [-4.4, 1.39, -2.95], [0, 0, -1], 0.4)).toBeUndefined();
+  expect(hit(counter, [-3.14, 1.39, -2.95], [0, 0, -1], 0.4)).toBeUndefined();
+  expect(hit(counter, [-3.54, 1.21, -2.95], [0, 0, -1], 0.4)).toBeUndefined();
 });
 
 it("opens alternating jacket and skirt profiles toward the entrance on both west racks", () => {
@@ -296,15 +300,20 @@ it("splits the one gym mat at the midpoint of the two poses along x", () => {
 
 it("moves the gym bell row and its collider together and leaves an opening in every taller handle", () => {
   const { group, colliders } = interior("gym");
-  const z = -6.05;
+  const z = -3.70;
   const row = colliders.boxes.find(box => Math.abs(box.minZ - (z - 0.25)) < 0.001)!;
-  expect((row.minX + row.maxX) / 2).toBeCloseTo(1.65);
+  expect((row.minX + row.maxX) / 2).toBeCloseTo(1.10);
   expect(row.maxX - row.minX).toBeCloseTo(2.4);
   expect(row.maxZ - row.minZ).toBeCloseTo(0.5);
   for (let k = 0; k < 4; k++) {
-    const x = 0.75 + k * 0.6, radius = 0.12 + k * 0.025;
+    const x = 0.20 + k * 0.6, radius = 0.12 + k * 0.025;
     const peak = hit(group, [x, 0.8, z], [0, -1, 0])!;
     expect(peak.point.y).toBeCloseTo(2 * radius + 0.03 + 1.5 * (radius * 0.6 + 0.025));
     expect(hit(group, [x, 2 * radius + 0.08, z + 0.3], [0, 0, -1], 0.6)).toBeUndefined();
   }
+});
+
+it("gives the pharmacy cartons a contrasting dispensary backing", () => {
+  const { group } = interior("pharmacy");
+  expect(surface(group, [3.42, 2.26, -4.9], [0, 0, -1])).toBe("#96aaa0");
 });

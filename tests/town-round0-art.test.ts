@@ -1,7 +1,7 @@
-import { Color, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
+import { Color, Frustum, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Vector3 } from "three";
 import { beforeAll, expect, it, vi } from "vitest";
 import { collisionRanges } from "../src/game/collisionGeometry";
-import { BUILDINGS, GAS_FORECOURT, STALLS } from "../src/game/world/layout";
+import { BUILDINGS, GAS_FORECOURT, OUTDOOR_NPCS, STALLS } from "../src/game/world/layout";
 import { buildTown } from "../src/game/world/town";
 import { townCanvasDocument } from "../tools/town-canvas-stub";
 
@@ -39,7 +39,7 @@ const checks = [
   ["gym dumbbells", "#305960", front("gym"), "shop-windows", 192],
   ["Corner Pocket cue", "#406c58", front("pool-hall", 0.9, 2.25), "town-solid-", 1],
   ["market flower bunches", "#d98a91", counter("flowers"), "town-solid-", 800],
-  ["Sophie’s cake at the gate-facing end", "#ecd3a4", [-56.4, -55.6, 65, 67, 1.18, 1.20], "town-solid-", 6],
+  ["Sophie’s cake at the gate-facing end", "#ecd3a4", [-56.4, -55.6, 65, 67, 1.076, 1.228], "town-solid-", 18],
   ["Center Street refuge top", "#c7bda7", [-4.57, -1.5, -1.75, -0.51, 0.011, 0.013], "markings", 6],
   ["Center Street refuge border", "#938a79", [-4.57, -1.5, -1.75, -0.51, 0.011, 0.013], "markings", 14],
   ["flower market coral blooms", "#e87473", counter("flowers"), "town-solid-", 120],
@@ -83,7 +83,7 @@ beforeAll(() => {
                 const [words, x, y, width] = args as [string, number, number, number | undefined];
                 text.push({ words, x, y, width, font: String(Reflect.get(target, "font")) });
               }
-              if (key === "fillRect" && ["#ddd4ba", "#988e7d", "#968b78", "#cbbfa8"].includes(color))
+              if (key === "fillRect" && ["#ddd4ba", "#988e7d", "#5b5d56", "#968b78", "#cbbfa8"].includes(color))
                 groundRects.push({ canvas, color, rect: args as number[] });
             };
           }
@@ -137,6 +137,23 @@ it("places the airport fascia at the canopy edge using the existing sign pass", 
   expect(triangles(sign)).toBe(2);
   expect(collisionRanges(sign.geometry)).toEqual([[6, 12]]);
   expect(paint.get((sign.material as MeshBasicMaterial).map!.image)).toEqual(new Set(["#f4f6f8", "#244d72"]));
+});
+
+it.each([[1280, 800], [390, 844]])("omits the back-facing terminal fascia at the taxi curb at %i × %i", (w, h) => {
+  const sign = town.group.getObjectByName("terminal-fascia") as Mesh;
+  const aspect = w / h;
+  const fov = aspect >= 1 ? 48 : 2 * Math.atan(Math.tan(Math.PI * 48 / 360) / aspect) * 180 / Math.PI;
+  const camera = new PerspectiveCamera(fov, aspect, 0.1, 900);
+  const aim = (x: number, y: number, z: number, tx: number, ty: number, tz: number) => {
+    camera.position.set(x, y, z);
+    camera.lookAt(tx, ty, tz);
+    camera.updateMatrixWorld(true);
+    return new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  };
+  const taxi = aim(126.4, 5, 5.3, 121.6, 1, -3.7);
+  expect(taxi.intersectsObject(sign)).toBe(true); // The default bound includes the old sampling plane.
+  expect(sign.intersectsFrustum(taxi)).toBe(false);
+  expect(sign.intersectsFrustum(aim(116, 1.7, -8, 126, 6.15, -8))).toBe(true);
 });
 
 it.each([
@@ -198,19 +215,27 @@ it("keeps the gas fascia seated at the canopy top with its wording in the upper 
   expect(lettering.get(paintedSign(sign))?.at(-1)).toMatchObject({ words: "Gas & Go", x: 384, y: 35 });
 });
 
-it("uses the full lower row of the clinic's original canvas", () => {
+it("uses two uncompressed welcome lines on the clinic board", () => {
   const panel = meshes.find(m => m.material instanceof MeshBasicMaterial && m.position.distanceTo(new Vector3(95, 0.75, 29.39)) < 0.01)!;
   expect(triangles(panel)).toBe(2);
+  expect(paintedSign(panel)).toMatchObject({ width: 384, height: 284 });
   expect(lettering.get(paintedSign(panel))).toEqual([
-    { words: "Family Clinic", x: 139, y: 50, width: 351, font: "800 48px Nunito, Arial" },
-    { words: "Walk-ins welcome", x: 256, y: 151, width: 472, font: "800 56px Nunito, Arial" },
+    { words: "Family Clinic", x: 102, y: 51, width: 265, font: "800 44px Nunito, Arial" },
+    { words: "Walk-ins", x: 192, y: 136, width: undefined, font: "800 76px Nunito, Arial" },
+    { words: "welcome", x: 192, y: 221, width: undefined, font: "800 76px Nunito, Arial" },
   ]);
 });
 
 it("paints three countable bay ends and two continuous Cedar Lane tracks", () => {
   const ground = groundRects.filter(row => row.canvas === town.groundCanvas);
-  const bayEnds = ground.filter(({ color, rect }) => color === "#ddd4ba" && Math.abs(rect[2] - 0.65 * 6) < 1e-4);
+  const bayEnds = ground.filter(({ color, rect }) => color === "#ddd4ba" && Math.abs(rect[2] - 0.9 * 6) < 1e-4);
   expect(bayEnds).toHaveLength(3);
+  const margin = ground.find(row => row.color === "#5b5d56")!.rect;
+  for (const { rect } of bayEnds) {
+    expect(rect[3] / 6).toBeCloseTo(0.4);
+    expect(rect[1]).toBeGreaterThan(margin[1]);
+    expect(rect[1] + rect[3]).toBeLessThan(margin[1] + margin[3]);
+  }
   const apron = ground.find(row => row.color === "#988e7d")!;
   expect(apron.rect[2] / 6).toBeCloseTo(0.65);
   const strips = ground.filter(row => row.color === "#968b78").map(row => row.rect);
@@ -226,6 +251,57 @@ function colorAt(x: number, y: number, z: number, dx: number, dy: number, dz: nu
   expect(hit).toBeDefined();
   return "#" + new Color().fromBufferAttribute((hit!.object as Mesh).geometry.getAttribute("color"), hit!.face!.a).getHexString();
 }
+
+it("presents a continuous teal rental base at the old accent height", () => {
+  for (const x of [76.1, 84, 91.9]) expect(colorAt(x, 0.427, 13, 0, 0, -1)).toBe("#286d60");
+  expect(colorAt(75, 0.427, 11.5, 1, 0, 0)).toBe("#286d60");
+});
+
+it("keeps the flower vendor's face clear from both inspection approaches", () => {
+  const seller = OUTDOOR_NPCS.find(npc => npc.npc === "mrs_lee")!;
+  const bouquet = new Set([0xd98a91, 0xe7b75d, 0xe87473, 0x526c4a]);
+  const color = new Color();
+  for (const eye of [new Vector3(7.5, 1.75, -36.8), new Vector3(12.55, 2.3, -36.9)]) {
+    for (const dx of [-0.12, 0, 0.12]) for (const y of [1.42, 1.57]) {
+      const toFace = new Vector3(seller.x + dx, y, seller.z).sub(eye);
+      const ray = new Raycaster(eye, toFace.clone().normalize(), 0, toFace.length() - 0.01);
+      const flowers = ray.intersectObjects(meshes, false).filter(({ object, face }) => {
+        const colors = (object as Mesh).geometry.getAttribute("color");
+        return colors && face && bouquet.has(color.fromBufferAttribute(colors, face.a).getHex());
+      });
+      expect(flowers.map(hit => hit.point.toArray())).toEqual([]);
+    }
+  }
+});
+
+it("seats two separate cream diamonds in the visible shoulder of each long loaf", () => {
+  const eye = new Vector3(47.6, 2.2, -29.5), crumb = new Color("#f0d5a5");
+  const centers: Vector3[] = [];
+  for (const mesh of meshes) {
+    if (!mesh.name.startsWith("town-solid-")) continue;
+    const { position, color } = mesh.geometry.attributes;
+    if (!color) continue;
+    for (let i = 0; i < triangles(mesh) * 3; i += 3) {
+      if (position.getX(i) < 45.7 || position.getX(i) > 48 || position.getZ(i) < -37 || position.getZ(i) > -35
+        || Math.abs(color.getX(i) - crumb.r) > 1e-5 || Math.abs(color.getY(i) - crumb.g) > 1e-5
+        || Math.abs(color.getZ(i) - crumb.b) > 1e-5) continue;
+      centers.push(new Vector3().fromBufferAttribute(position, i)
+        .add(new Vector3().fromBufferAttribute(position, i + 1)).add(new Vector3().fromBufferAttribute(position, i + 2))
+        .multiplyScalar(1 / 3).applyMatrix4(mesh.matrixWorld));
+    }
+  }
+  expect(centers).toHaveLength(12);
+  for (const center of centers) {
+    const hit = new Raycaster(eye, center.clone().sub(eye).normalize(), 0, 10).intersectObjects(meshes, false)[0];
+    expect(hit?.point.distanceTo(center)).toBeLessThan(0.001);
+  }
+});
+
+it("wraps the cream icing down the side of the party cake", () => {
+  expect(colorAt(-55.4, 1.15, 66.11, -1, 0, 0)).toBe("#ecd3a4");
+  expect(colorAt(-55.4, 1.0, 66.11, -1, 0, 0)).toBe("#bd845d");
+  expect(colorAt(-55.66, 1.4, 66.11, 0, -1, 0)).toBe("#51453e");
+});
 
 it("joins each Brightline jamb to the head with an edge-to-edge transom", () => {
   for (const x of [50.975, 53.025]) {
@@ -266,12 +342,32 @@ it("keeps the post office pennants in two short groups on each civic span", () =
       const x = position.getX(i);
       if (Math.sign(sway.getX(i)) !== direction || x <= start || x >= end) continue;
       expect(position.getY(i - 1) - position.getY(i)).toBeCloseTo(0.30, 1);
+      expect(Math.hypot(position.getX(i - 1) - position.getX(i - 2),
+        position.getZ(i - 1) - position.getZ(i - 2))).toBeCloseTo(0.30);
       flags.push(x);
     }
     expect(flags).toHaveLength(12);
     expect(flags[6] - flags[5]).toBeGreaterThan(2);
   }
   expect(triangles(mesh) - 713).toBeLessThanOrEqual(14);
+});
+
+it("frames both sides of the post office plaque in the fixed phone view", () => {
+  const aspect = 390 / 844, fov = 2 * Math.atan(Math.tan(Math.PI * 48 / 360) / aspect) * 180 / Math.PI;
+  const camera = new PerspectiveCamera(fov, aspect, 0.1, 900);
+  camera.position.set(33.3, 2.65, -12.05);
+  camera.lookAt(30, 2.3, 0.45);
+  camera.updateMatrixWorld(true);
+  const { position, sway } = (town.group.getObjectByName("bunting") as Mesh).geometry.attributes;
+  const sides = [0, 0];
+  for (let i = 2; i < position.count; i += 3) {
+    const x = position.getX(i);
+    if (sway.getX(i) >= 0 || x <= 22 || x >= 38.2) continue;
+    const tip = new Vector3().fromBufferAttribute(position, i).project(camera);
+    if (tip.x >= -1 && tip.x < -0.815) sides[0]++;
+    if (tip.x <= 1 && tip.x > 0.69) sides[1]++;
+  }
+  expect(sides).toEqual([2, 2]);
 });
 
 it("moves the pier maple's trunk and crown with its circular footprint", () => {

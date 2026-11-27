@@ -410,13 +410,20 @@ it("keeps Hana's camera and its two lens finishes in her single skinned mesh", (
   const rig = skins(hana);
   expect(rig).toHaveLength(1);
   expect(rig[0].geometry.groups).toHaveLength(0);
-  const { color, normal } = rig[0].geometry.attributes;
-  for (const hex of ["#b9c8c4", "#345665"]) {
+  const { position, color, normal } = rig[0].geometry.attributes;
+  const yaw = QUEST_PEOPLE[0].look.cameraYaw!;
+  const forward = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), local = new THREE.Vector3();
+  const lens = [];
+  for (const [hex, diameter] of [["#b9c8c4", 0.17], ["#345665", 0.08]] as const) {
     const tint = new THREE.Color(hex);
-    expect(Array.from({ length: color.count }, (_, i) => i).some((i) =>
+    const faces = Array.from({ length: color.count }, (_, i) => i).filter((i) =>
       Math.max(Math.abs(color.getX(i) - tint.r), Math.abs(color.getY(i) - tint.g), Math.abs(color.getZ(i) - tint.b)) < 2 / 65535
-      && Math.abs(normal.getX(i) - 0.5) < 0.004 && Math.abs(normal.getZ(i) - Math.sqrt(3) / 2) < 0.004,
-    )).toBe(true);
+      && Math.abs(normal.getX(i) - Math.sin(yaw)) < 0.004 && Math.abs(normal.getZ(i) - Math.cos(yaw)) < 0.004);
+    expect(faces.length).toBeGreaterThan(0);
+    const height = faces.map(i => position.getY(i));
+    expect(Math.max(...height) - Math.min(...height)).toBeCloseTo(diameter, 2);
+    lens.push(local.fromBufferAttribute(position, faces[0]).dot(forward));
   }
+  expect(lens[0]).toBeGreaterThan(lens[1]);
   hana.dispose();
 });

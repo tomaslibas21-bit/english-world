@@ -11,6 +11,7 @@ import { slateRune } from "./slateRunes";
 
 export function buildSlateCove() {
   const parts: [THREE.BufferGeometry, string][] = [];
+  const samplingOnly: [THREE.BufferGeometry, string][] = [];
   const face = (points: readonly (readonly number[])[], color: string) => {
     const g = new THREE.BufferGeometry();
     const vertices = points.length === 3 ? points : [points[0], points[1], points[2], points[0], points[2], points[3]];
@@ -31,15 +32,15 @@ export function buildSlateCove() {
     geo.scale(w / size.x, h / size.y, d / size.z).rotateY(rot).translate(x, y, z);
     parts.push([geo, color]);
   };
+  const pathPoint = (x: number, z: number) => [x, floorY(x, z) + 0.023, z];
+  const main = COVE_DOORS.main, mainApron = main.x + 0.35, trailHalf = 1.3;
   const ribbon = (ax: number, az: number, bx: number, bz: number, width: number, color: string) => {
     const length = Math.hypot(bx - ax, bz - az);
     const dx = (bz - az) / length * width / 2, dz = (ax - bx) / length * width / 2;
     const corners = [[ax - dx, az - dz], [bx - dx, bz - dz], [bx + dx, bz + dz], [ax + dx, az + dz]];
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute([0, 1, 2, 0, 2, 3].flatMap((i) => {
-      const [x, z] = corners[i];
-      return [x, floorY(x, z) + 0.023, z];
-    }), 3));
+    geo.setAttribute("position", new THREE.Float32BufferAttribute([0, 1, 2, 0, 2, 3].flatMap((i) =>
+      pathPoint(corners[i][0], corners[i][1])), 3));
     parts.push([geo, color]);
   };
 
@@ -47,6 +48,11 @@ export function buildSlateCove() {
     const [ax, az] = path[i - 1], [bx, bz] = path[i];
     const x = ax + (bx - ax) * 0.7, z = az + (bz - az) * 0.7;
     ribbon(ax, az, bx, bz, n === 2 ? 1.9 : 2.6, n === 2 ? "#a7ad89" : "#bebfb0");
+    if (n === 0 && i === path.length - 1) {
+      samplingOnly.push(parts.pop()!);
+      face([pathPoint(ax, az + trailHalf), pathPoint(mainApron, main.z + trailHalf),
+        pathPoint(mainApron, main.z - trailHalf), pathPoint(ax, az - trailHalf)], "#bebfb0");
+    }
     slab(x, 0.037, z, 0.2, 0.018, 0.13, r(), "#a3a99b");
   }
 
@@ -84,15 +90,17 @@ export function buildSlateCove() {
     const p = (u: number, v: number, d: number) => [x + u * dz + d * dx, y + v, z - u * dx + d * dz];
     const nose = door.id === "cleft" ? [h + 0.32, h + 0.12, h + 0.29] : [h + 0.19, h + 0.19, h + 0.32];
     const u = w / 2;
+    const mainFoot = p(u + 0.22 - 0.45, 0.023, 0.23), mainHeel = p(u - 0.49, 0.023, -1.16);
     for (const side of [-1, 1]) {
       const edge = nose[side < 0 ? 0 : 2], mid = nose[1], outer = side * (u + 0.22);
       const broken = door.id === "main" && side > 0;
       const lip = p(outer - (broken ? 0.13 : 0), edge - (broken ? 0.28 : 0), -0.08);
-      const foot = p(outer - (broken ? 0.35 : 0), 0, -0.02);
+      const foot = broken ? mainFoot : p(outer, 0, -0.02);
       const inside = door.id === "main" ? "#43545b" : "#384952";
       face([p(0, mid, -0.04), lip, p(side * u, h - 0.05, -1.19), p(0, h - 0.01, -1.19)], inside);
       face([p(0, mid, -0.04), p(0, mid + 0.38, -0.065), p(outer, edge + 0.42, -0.21), lip], "#626d72");
-      face([foot, lip, p(side * u, h - 0.05, -1.19), p(side * (u - 0.09) - (broken ? 0.17 : 0), 0.04, -1.19)], inside);
+      face([foot, lip, p(side * u, h - 0.05, -1.19),
+        broken ? mainHeel : p(side * (u - 0.09), 0.04, -1.19)], inside);
       face([p(side * (u + 0.57), 0, -0.01), p(side * (u + 0.47), 1.68, -0.10), lip, foot], "#626d72");
     }
     if (door.id === "cleft") {
@@ -103,10 +111,16 @@ export function buildSlateCove() {
       face([p(u - 0.23, h + 0.13, 0.012), p(u + 0.25, h + 0.48, -0.12),
         p(u + 0.09, h + 0.04, -0.08)], "#4c5761");
     }
-    const pathStart = p(0, 0, 0.015), pathEnd = p(door.id === "main" ? 0.16 : 0, 0, -1.16);
-    const before = parts.length;
-    ribbon(pathStart[0], pathStart[2], pathEnd[0], pathEnd[2], w * 0.74, "#777e75");
-    visualOnly(parts[before][0]);
+    if (door.id === "main") {
+      const left = pathPoint(mainApron, z + trailHalf), right = pathPoint(mainApron, z - trailHalf);
+      face([left, mainFoot, mainHeel, p(-1.03, 0.023, -1.16)], "#777e75");
+      face([left, right, mainFoot], "#777e75");
+    } else {
+      const pathStart = p(0, 0, 0.015), pathEnd = p(0, 0, -1.16);
+      const before = parts.length;
+      ribbon(pathStart[0], pathStart[2], pathEnd[0], pathEnd[2], w * 0.74, "#777e75");
+      visualOnly(parts[before][0]);
+    }
   }
 
   for (const stone of MOUTH_UPRIGHTS) {
@@ -258,10 +272,11 @@ export function buildSlateCove() {
   // (one more at its southern tail, in front of the desert crest's cactus there; the ring's maples do the rest)
   crag(-151.4, -32.4, 4.6, 5.6, 4.2);
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  parts.push([lintel, rock[2]]);
+  parts.push([lintel, rock[2]], ...samplingOnly);
   const geometry = colourMerge(parts);
   mergeCollisionRanges(geometry, parts.map(([g]) => g));
-  geometry.setDrawRange(0, geometry.attributes.position.count - lintel.index!.count);
+  geometry.setDrawRange(0, geometry.attributes.position.count - lintel.index!.count
+    - samplingOnly.reduce((count, [g]) => count + g.attributes.position.count, 0));
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = "slate-cove";
   mesh.matrixAutoUpdate = false;

@@ -56,10 +56,10 @@ function pumpkin(add: Add, x: number, y: number, z: number, r: number, k = 0, ac
   add(boxGeo(r * 0.22, r * 0.4, r * 0.22, x, y + r * 1.6, z), "#5d7a3a");
 }
 /** A hay bale (a metre long, along x before turning by `rot`). */
-function bale(add: Add, M: Merger, x: number, y: number, z: number, rot: number) {
+function bale(add: Add, M: Merger, x: number, y: number, z: number, rot: number, aisleEnd?: number) {
   add(boxGeo(1.0, 0.5, 0.55, 0, 0.25, 0).rotateY(rot).translate(x, y, z), "#d9b96a", { flat: true });
   for (const u of [-0.28, 0.28]) add(boxGeo(0.04, 0.52, 0.57, u, 0.25, 0).rotateY(rot).translate(x, y, z), "#93733e");
-  finishHarvestBale(M, x, y, z, rot);
+  finishHarvestBale(M, x, y, z, rot, aisleEnd);
 }
 /** A clump of mums: a green mound with blooms on it, `r` across, its foot at y. */
 export function mums(add: Add, x: number, y: number, z: number, r: number, k: number, bed = false) {
@@ -373,6 +373,7 @@ export function addMapleDecor(c: MapleCtx): (t: number, dt: number) => void {
     for (const [a, b] of strings) {
       // Keep the hotel arrival open between its two banner poles. Even short flags conceal the low valance.
       const civic = a[0] >= 20 && a[0] < 39 && b[0] > 35 && b[0] < 52;
+      const acrossPost = civic && a[1] < b[1];
       const H = 4.42, sag = civic ? 1.07 : 0.7, len = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const count = Math.floor((len - 1.6) / 0.66);
       if (a[0] < -80) { n += count; continue; }
@@ -385,15 +386,24 @@ export function addMapleDecor(c: MapleCtx): (t: number, dt: number) => void {
         tri(p0, [p1[0], p1[1] - 0.035, p1[2]], [p0[0], p0[1] - 0.035, p0[2]], "#3a3d42", none);
       }
       for (let j = 0; j < count; j++) {
-        const u = (0.8 + j * 0.66 + 0.33) / len, p = pt(u);
+        const west = j < 6, rank = west ? 5 - j : j - (count - 6);
+        // On the strand across the post office, place the inner flags beside the plaque in the view from the square.
+        // The other civic strand continues east beyond the plaque.
+        const inner = west ? 0.519 : 0.749;
+        const u = acrossPost ? inner + (west ? -1 : 1) * rank * 0.36 / len : (0.8 + j * 0.66 + 0.33) / len;
         const avenueColor = PENNANTS[n++ % PENNANTS.length];
+        if (civic && j >= 6 && j < count - 6) continue;
+        const p = pt(u);
         const x = p[0], nearThreads = a[0] > -36 && b[0] < 0;
         if (nearThreads && (Math.abs(x + 24) < 1.45 || Math.abs(x + 26) < 1.65 || Math.abs(x + 10) < 1.45)) continue;
         if (a[0] > -49 && b[0] < -32 && Math.abs(x + 41) < 1.55) continue;
-        if (civic && j >= 6 && j < count - 6) continue;
         const drop = civic ? 0.32 : nearThreads ? 0.30 : 0.62;
         const color = civic ? PENNANTS[[0, 1, 3][j % 3]] : avenueColor;
-        tri([p[0] - dx * 0.24, p[1] - 0.02, p[2] - dz * 0.24], [p[0] + dx * 0.24, p[1] - 0.02, p[2] + dz * 0.24], [p[0], p[1] - drop, p[2]], color, [[0, 0, 0], [0, 0, 0], [nx, 0, nz]]);
+        const halfWidth = civic ? 0.15 : 0.24;
+        const left = pt(u - halfWidth / len), right = pt(u + halfWidth / len);
+        tri([left[0], (civic ? left[1] : p[1]) - 0.02, left[2]],
+          [right[0], (civic ? right[1] : p[1]) - 0.02, right[2]], [p[0], p[1] - drop, p[2]],
+          color, [[0, 0, 0], [0, 0, 0], [nx, 0, nz]]);
       }
     }
     if (pos.length) {
@@ -458,7 +468,7 @@ function addSquare(add: Add, col: Colliders, placePumpkin: PlacePumpkin, M: Merg
   }
   // between the stalls (behind the line the shoppers walk): bales with pumpkins on and around them, corn stalks
   for (const [x, z, k] of [[20, -43.9, 0], [32, -44.1, 1]] as [number, number, number][]) {
-    bale(add, M, x - 0.55, 0, z, 0.06); bale(add, M, x + 0.55, 0, z, -0.05); bale(add, M, x, 0.5, z, 0.2);
+    bale(add, M, x - 0.55, 0, z, 0.06, -1); bale(add, M, x + 0.55, 0, z, -0.05, 1); bale(add, M, x, 0.5, z, 0.2);
     placePumpkin(x - 0.7, 0.5, z, 0.22, k); placePumpkin(x + 0.75, 0.5, z + 0.05, 0.18, k + 1); placePumpkin(x, 1.0, z, 0.24, k + 2, { size: 1.52, color: "#d98238" });
     placePumpkin(x - 1.35, 0, z + 0.5, 0.3, k + 1, { dx: 0.28 }); placePumpkin(x + 1.4, 0, z + 0.45, 0.24, k, { dx: -0.33 }); placePumpkin(x + 0.2, 0, z + 0.62, 0.2, k + 3);
     for (let i = 0; i < 5; i++) add(new THREE.ConeGeometry(0.1, 2.3, 4).translate(x - 1.5 + (i % 3) * 0.09, 1.15, z - 0.25 + i * 0.07), i % 2 ? "#c9a55a" : "#b8934a", { flat: true });
@@ -495,11 +505,21 @@ function addLobsterTruck(add: Add, col: Colliders, group: THREE.Group, photo: Ad
   finish(boxGeo(0.04, 0.035, 2.82, X + 1.56, 1.52, Z + 0.8), "#c7ccc1");
   finish(STYLED ? boxGeo(0.22, 0.035, 0.32, X + 1.4, 1.5475, Z + 1.4)
     : boxGeo(0.25, 0.035, 0.42, X + 1.44, 1.5475, Z + 1.42), "#ead8b6");
-  if (!STYLED) for (const [reach, along] of [[1.383, 1.325], [1.494, 1.504]]) {
-    for (const side of [-1, 1]) finish(new THREE.CylinderGeometry(0.057, 0.062, 0.22, 4)
-      .rotateX(Math.PI / 2).scale(0.61, 0.95, 1).translate(X + reach + side * 0.032, 1.608, Z + along), "#d9a364");
-    finish(new THREE.PlaneGeometry(0.065, 0.21).rotateX(-Math.PI / 2).rotateZ(-0.31)
-      .translate(X + reach, 1.650, Z + along), "#c65a48");
+  if (!STYLED) for (const [reach, along] of [[1.46, 1.3125], [1.42, 1.5275]]) {
+    const bun = new THREE.Shape();
+    bun.moveTo(-0.072, 0);
+    bun.lineTo(0.057, 0);
+    bun.lineTo(0.068, 0.018);
+    bun.lineTo(0.035, 0.025);
+    bun.lineTo(0.007, 0.080); // the tall shoulder recedes from the aisle
+    bun.lineTo(-0.042, 0.093);
+    bun.lineTo(-0.073, 0.060);
+    bun.closePath();
+    finish(new THREE.ExtrudeGeometry(bun, { depth: 0.19, bevelEnabled: false })
+      .translate(X + reach, 1.565, Z + along - 0.095), "#d9a364");
+    const split = new THREE.PlaneGeometry(0.166, Math.hypot(0.028, 0.055)).rotateY(Math.PI / 2)
+      .rotateZ(Math.atan2(0.028, 0.055)).translate(X + reach + 0.022, 1.6175, Z + along);
+    finish(split, "#c65a48");
   }
   for (const dz of [-0.9, -0.72]) {
     finish(cylGeo(0.013, 0.041, 0.065, X + 1.42, 1.76, Z + 0.8 + dz, 6), "#e9e2d2");

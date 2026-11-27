@@ -131,12 +131,13 @@ describe("Maple Harbor glow B7", () => {
     const sign = town.group.getObjectByName("bank-nameboard") as Mesh;
     expect(sign.position.z).toBeCloseTo(-0.531);
     const p = sign.geometry.getAttribute("position");
-    expect(sign.position.y + Math.max(...[0, 1, 2, 3].map(i => p.getY(i)))).toBeCloseTo(5.32);
+    expect(sign.position.y + Math.min(...[0, 1, 2, 3].map(i => p.getY(i)))).toBeCloseTo(5.57);
     expect(sign.geometry.drawRange.count).toBe(6);
-    const face = surface(13, 5.24, -2, 0, 0, 1);
+    expect(surface(13, 5.24, -2, 0, 0, 1).hex).toBe("#d8ccb2");
+    const face = surface(13, sign.position.y, -2, 0, 0, 1);
     expect(face.hit.object).toBe(sign);
     for (const eye of [new Vector3(13, 2.4, -3), new Vector3(16, 3.0, -3.1)]) {
-      const ray = new Raycaster(eye, new Vector3(13, 5.24, -0.531).sub(eye).normalize());
+      const ray = new Raycaster(eye, sign.position.clone().sub(eye).normalize());
       expect(ray.intersectObject(town.group, true)[0]?.object).toBe(sign);
     }
     expect(new Box3().setFromPoints(stone.points).max.y).toBeCloseTo(5.42);
