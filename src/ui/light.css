@@ -2,12 +2,9 @@
    and the town's "Lengvas režimas" button. Its background (--lh-bg) is also the start screen's. */
 
 :root {
-  --lh-bg:
-    radial-gradient(120% 70% at 0% 0%, #dff0ee 0%, rgba(223, 240, 238, 0) 60%),
-    radial-gradient(90% 60% at 100% 100%, #fbe6cf 0%, rgba(251, 230, 207, 0) 65%),
-    linear-gradient(180deg, #f9f5ee 0%, #f3ece1 100%);
+  --lh-bg: linear-gradient(155deg, var(--panel-solid), var(--accent-soft)), var(--panel-solid);
 }
-body.light-mode { background: #f5efe5; }
+body.light-mode { background: var(--lh-bg); }
 
 /* ---------- home: the situation list ---------- */
 .lh {
@@ -19,41 +16,37 @@ body.light-mode { background: #f5efe5; }
 .lh-top { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 10px; }
 .lh-brand { flex: 1 1 22em; min-width: min(100%, 22em); display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
 .lh-logo { font-family: var(--en); font-size: 1.75em; font-weight: 600; color: var(--accent); line-height: 1.05; }
-.lh-town { font-size: 0.7em; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; color: var(--warm); }
+.lh-town { font-size: 0.7em; font-weight: 900; letter-spacing: 0.07em; text-transform: uppercase; color: var(--g-gold-fg); }
 .lh-tools { display: flex; flex-wrap: wrap; gap: 6px; flex: 0 1 auto; min-inline-size: 0; }
 .lh-tool {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none;
   min-width: 44px; min-height: 48px; max-inline-size: 100%; padding: 0 8px; white-space: normal;
-  border-radius: 15px; border: 1px solid rgba(255, 255, 255, 0.85); background: var(--panel); color: var(--accent); font-weight: 800;
-  box-shadow: 0 1px 2px rgba(20, 30, 40, 0.06), 0 6px 16px -8px rgba(20, 30, 40, 0.28); transition: transform 0.15s, box-shadow 0.15s, background-color 0.15s;
+  border-radius: 10px; border: 1px solid var(--control-edge); background: var(--panel-solid); color: var(--accent); font-weight: 800;
+  box-shadow: var(--shadow-sm); transition: transform 0.15s, box-shadow 0.15s, background-color 0.15s;
 }
 .lh-tool > span:not(.due-badge) { min-inline-size: 0; color: var(--ink); font-size: 0.88em; overflow-wrap: anywhere; }
-.lh-tool > .due-badge { color: var(--ink); }
-.lh-tool:hover { background: #fff; transform: translateY(-1px); box-shadow: 0 2px 4px rgba(20, 30, 40, 0.08), 0 10px 22px -8px rgba(20, 30, 40, 0.34); }
 .lh-tool:active { transform: scale(0.96); }
-.lh-3d { gap: 4px; background: transparent; border: 1.5px solid var(--line); box-shadow: none; }
-.lh-3d .ui-icon { width: 20px; height: 20px; }
+.lh-3d { gap: 4px; }
 .lh-3d > span:not(.due-badge) { font-size: calc(13px * var(--scale)); line-height: 1.2; }
-.lh-3d:hover { background: rgba(255, 255, 255, 0.7); box-shadow: none; }
 
 .lh-hello {
-  position: relative; overflow: hidden; margin: 16px 0 6px; padding: 22px 22px 18px; border-radius: 24px;
-  background: rgba(255, 253, 248, 0.82); border: 1px solid rgba(255, 255, 255, 0.95); box-shadow: var(--shadow-sm);
+  position: relative; overflow: hidden; margin: 16px 0 6px; padding: 22px 22px 18px; border-radius: var(--radius);
+  background: var(--panel-solid); border: 1px solid var(--line); box-shadow: inset 0 2px var(--accent), var(--shadow-sm);
 }
 .lh-hello > :not(svg) { position: relative; }
 .lh-hello-sky { position: absolute; right: 0; bottom: 0; width: min(62%, 560px); height: auto; opacity: 0.85; pointer-events: none;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%); mask-image: linear-gradient(90deg, transparent, #000 24%); }
-.lh-hello h1 { margin: 0; font-size: 1.65em; line-height: 1.15; }
+.lh-hello h1 { margin: 0; font: 600 1.65em/1.15 var(--en); }
 .lh-hello p { margin: 6px 0 16px; color: var(--ink-soft); line-height: 1.45; max-width: 30em; }
-.lh-progress { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; font-weight: 800; font-size: 0.9em; color: var(--ink-soft); max-width: 560px; }
+.lh-progress { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; font-weight: 800; font-size: 0.9em; color: var(--ink-soft); max-width: 560px; font-variant-numeric: tabular-nums; }
 .lh-progress b { color: var(--ink); }
-.lh-bar { flex: 1 1 150px; height: 10px; border-radius: 999px; background: rgba(214, 203, 186, 0.55); overflow: hidden; }
-.lh-bar i { display: block; height: 100%; min-width: 10px; border-radius: inherit; background: linear-gradient(90deg, var(--accent-hi), var(--accent)); }
+.lh-bar { flex: 1 1 150px; height: 10px; border-radius: 999px; background: var(--g-track); overflow: hidden; }
+.lh-bar i { display: block; height: 100%; min-width: 10px; border-radius: inherit; background: var(--accent); }
 .lh-stars { display: inline-flex; align-items: center; gap: 5px; }
 .lh-stars .ui-icon { color: var(--gold); }
-.lh-howto { background: rgba(255, 250, 240, 0.9); }
+.lh-howto { background: var(--panel-solid); }
 
-.lh-sec h2 { margin: 24px 2px 10px; font-size: 0.92em; color: var(--accent); text-transform: uppercase; letter-spacing: 0.07em; display: flex; align-items: center; gap: 8px; }
+.lh-sec h2 { margin: 24px 2px 10px; font-size: 0.92em; color: var(--accent); text-transform: uppercase; letter-spacing: 0.07em; display: flex; align-items: center; gap: 8px; font-weight: 900; }
 .lh-sec h2::after { content: ""; flex: 1; height: 1px; background: var(--line); margin-left: 4px; }
 .lh-sec h2 .n { order: 2; font-size: 0.9em; letter-spacing: 0.02em; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
 .lh-sec h2.start-here .ui-icon { color: var(--gold); }
@@ -62,25 +55,21 @@ body.light-mode { background: #f5efe5; }
 .lh-card {
   display: grid; grid-template-columns: 48px minmax(0, 1fr); grid-template-rows: auto 1fr; grid-template-areas: "ico txt" "stars txt";
   align-items: start; gap: 5px 13px; width: 100%; min-width: 0; min-height: 78px; padding: 12px 14px 12px 12px; text-align: left; color: var(--ink);
-  background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 1px 2px rgba(20, 30, 40, 0.04);
-  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+  background: var(--panel-solid); border: 1px solid transparent; border-radius: 8px;
+  transition: background-color 0.15s, border-color 0.15s; border-bottom-color: var(--line);
 }
-.lh-card:hover, .lh-card:focus-visible { border-color: rgba(31, 111, 120, 0.55); transform: translateY(-1px); box-shadow: 0 2px 4px rgba(20, 30, 40, 0.05), 0 12px 24px -14px rgba(31, 111, 120, 0.55); }
-.lh-card:active { transform: scale(0.99); }
-.lh-card.done { background: #fffdf8; }
-.lh-card.current { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(244, 180, 0, 0.22); }
-.lh-ico { grid-area: ico; width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; flex: none; background: var(--accent-soft); color: var(--accent); transition: background-color 0.15s, color 0.15s; }
-.lh-card:hover .lh-ico { background: var(--accent); color: #fff; }
+.lh-card.done { background: var(--panel-solid); }
+.lh-ico { grid-area: ico; width: 48px; height: 48px; border-radius: 6px; display: grid; place-items: center; flex: none; background: var(--accent-soft); color: var(--accent); transition: background-color 0.15s, color 0.15s; }
 .lh-txt { grid-area: txt; align-self: start; min-inline-size: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
 .lh-txt b { font-size: 1.02em; line-height: 1.22; }
 .lh-txt i { font-family: var(--en); font-size: 1.1em; line-height: 1.2; color: var(--ink-soft); }
 .lh-txt > span { font-size: max(0.8em, calc(14px * var(--scale))); line-height: 1.3; color: var(--ink-soft); }
-.lh-tag { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px; background: var(--gold-soft); color: #8a5a00; font-style: normal; font-weight: 900; font-size: 0.92em; }
+.lh-tag { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px; background: var(--g-gold-bg); color: var(--g-gold-fg); font-style: normal; font-weight: 900; font-size: 0.92em; }
 .lh-foot { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 30px 0 6px; text-align: center; color: var(--ink-faint); font-size: 0.85em; }
 .lh-foot .btn { font-size: 1.15em; }
 
 @media (max-width: 760px) {
-  .lh-tool { min-height: 44px; border-radius: 13px; }
+  .lh-tool { min-height: 44px; }
   button.lh-tool:not(.lh-3d) { width: 44px; }
   .lh-tool.phrasebook-tool { padding-inline: 0; }
   button.lh-tool:not(.lh-3d) > span:not(.due-badge) { display: none; }
@@ -89,12 +78,12 @@ body.light-mode { background: #f5efe5; }
 @media (max-width: 480px) {
   .lh-in { padding: 12px 12px 28px; }
   .lh-logo { font-size: 1.5em; }
-  .lh-hello { padding: 18px 16px 14px; border-radius: 20px; }
+  .lh-hello { padding: 18px 16px 14px; }
   .lh-hello h1 { font-size: 1.45em; }
   .lh-hello-sky { display: none; }
   .lh-grid { grid-template-columns: 1fr; gap: 8px; }
   .lh-card { padding: 11px 12px 11px 10px; gap: 5px 11px; grid-template-columns: 44px minmax(0, 1fr); }
-  .lh-ico { width: 44px; height: 44px; border-radius: 13px; }
+  .lh-ico { width: 44px; height: 44px; }
 }
 
 /* ---------- the call screen behind calls (and conversations without a picture) ---------- */
@@ -112,7 +101,7 @@ body.light-mode { background: #f5efe5; }
 .lc-avatar.lc-face { width: 208px; height: 208px; overflow: visible; }
 .lc-avatar.lc-face::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.5)); }
 .lc-avatar.lc-face img { position: relative; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; animation: fadeo 0.3s ease; }
-.lc-avatar.talking::after { content: ""; position: absolute; inset: -10px; border-radius: 50%; border: 3px solid rgba(31, 111, 120, 0.5); animation: lc-ring 1.6s ease-out infinite; }
+.lc-avatar.talking::after { content: ""; position: absolute; inset: -10px; border-radius: 50%; border: 3px solid var(--accent); animation: lc-ring 1.6s ease-out infinite; }
 @keyframes lc-ring { from { transform: scale(1); opacity: 1; } to { transform: scale(1.3); opacity: 0; } }
 .lc-name { margin-top: 20px; font-family: var(--en); font-size: 2.3em; font-weight: 600; line-height: 1.05; color: var(--ink); }
 .lc-sub { display: inline-flex; align-items: center; gap: 7px; font-weight: 800; color: var(--ink-soft); }

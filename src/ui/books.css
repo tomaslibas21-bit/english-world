@@ -462,17 +462,29 @@
     .settings-form { padding: 14px 25px; }
   }
 }
-@media (min-width: 1000px) and (min-height: 501px) {
-  .book-reader {
-    .reader .player { grid-template-columns: auto minmax(0,1fr) auto; }
-    .reader .reader-tools { grid-column: auto; gap: 4px 8px; }
-    .reader-links { flex-wrap: wrap; justify-content: flex-end; }
+.book-reader {
+  .reader .player { gap: 6px 8px; }
+  .player .transport { flex: none; justify-content: center; gap: 8px; }
+  .player :is(.reader-tools, .reader-links) { display: contents; }
+  .player .reader-overflow { display: flex; align-items: center; }
+  .player :is(.meanings, .quiet, .round) {
+    min-block-size: 44px; min-inline-size: 44px; max-inline-size: 100%;
+    align-items: center; line-height: 1.2; white-space: normal; overflow-wrap: anywhere;
   }
-  .book-reader[data-enlarged] {
-    .reader .player { display: flex; flex-wrap: wrap; }
-    .timeline, .rejoin { flex-basis: 100%; }
-    .reader-tools { flex: 1 1 auto; }
-    .reader-links { margin-left: auto; }
+  .player :is(.meanings, .quiet) { gap: 6px; }
+}
+@media (min-height: 501px), (max-width: 599px) {
+  .book-reader {
+    .reader .player { display: flex; flex-wrap: wrap; align-items: center; }
+    .player .timeline { flex: 0 0 100%; }
+    .player .rejoin { margin-inline-end: auto; }
+    .player :is(.meanings, .quiet) { padding-block: 4px; }
+  }
+}
+@media (min-width: 600px) and (max-height: 500px) {
+  .book-reader {
+    .player :is(.meanings, .quiet) { flex: none; justify-content: flex-start; }
+    .player .timeline { flex: none; }
   }
 }
 @media (prefers-reduced-motion: reduce) {

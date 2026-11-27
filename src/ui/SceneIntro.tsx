@@ -22,10 +22,12 @@ export function SceneIntro({ sit }: { sit: SituationDef }) {
     <div className="scene-intro-head"><b>{intro ? L("Scena") : sit.title.lt || sit.title.en}</b>
       <button className="close-x" data-pad-back onClick={close} aria-label={L("Uždaryti sceną")}><Icon name="close" size={18} /></button>
     </div>
-    {intro ? <p lang={EDITION.helper}>{sceneText(intro, gender)}</p> : <>
-      {npc && <p>{npc.name}</p>}
-      {sit.goal && <p lang={EDITION.helper}>{sceneText(sit.goal, gender)}</p>}
-    </>}
+    <div className="scene-intro-description" tabIndex={0}>
+      {intro ? <p lang={EDITION.helper}>{sceneText(intro, gender)}</p> : <>
+        {npc && <p>{npc.name}</p>}
+        {sit.goal && <p lang={EDITION.helper}>{sceneText(sit.goal, gender)}</p>}
+      </>}
+    </div>
     <button ref={start} className="btn scene-start" data-pad-default onClick={close}>{L("Pradėti")}</button>
   </div>;
 }

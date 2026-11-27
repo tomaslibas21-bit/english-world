@@ -8,6 +8,31 @@
   box-shadow: inset 0 0 0 2px #087c78, 0 0 0 2px #fff7e6, 0 0 0 5px #fff7e6 !important;
 }
 
+/* Keep the legacy ring on the reference panels and use the shared one on the older controls. */
+:is(.convo, .sheet:is(.map-sheet, .scenarios, .narrow):not(.notebook), .overlay > .phone, .ts, .lh, .wpop)
+  [data-pad-focus]:focus,
+.hud :is(.toolbar .icon-btn, .objective-card button, .coach button, .town-toasts button, .phone-ring button,
+  .prompt:not(.cabinet-prompt), .minimap, .act-btn, .jump-btn)[data-pad-focus]:focus {
+  outline: 3px solid var(--focus) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 2px var(--panel-solid) !important;
+}
+:is(.convo, .sheet:is(.map-sheet, .scenarios, .narrow):not(.notebook), .overlay > .phone, .wpop, .lh)
+  [data-pad-focus]:focus {
+  outline-offset: -4px !important;
+  box-shadow: none !important;
+}
+.settings-grid [data-pad-focus][data-pad-adjusting]:focus {
+  box-shadow: inset 0 0 0 2px var(--focus) !important;
+}
+:is(.sheet, .overlay > .phone, .lh) :is(.sit-card, .scn-card, .lh-card, .contact).current[data-pad-focus]:focus {
+  box-shadow: inset 3px 0 var(--warm) !important;
+}
+:is(.convo, .sheet:is(.map-sheet, .scenarios, .narrow):not(.notebook), .overlay > .phone)
+  :is(.btn:not(.soft, .ghost, .warm, :disabled), .toggle.on, .type-toggle.on, .mic:not(:disabled))[data-pad-focus]:focus {
+  outline-color: var(--g-on-accent) !important;
+}
+
 [data-pad-hint] {
   position: fixed;
   left: 12px;

@@ -3,8 +3,8 @@
   align-items: center;
   gap: 10px;
   padding: 9px 15px;
-  background: linear-gradient(110deg, var(--accent-strong), var(--accent));
-  color: var(--accent-ink);
+  background: var(--accent-strong);
+  color: var(--g-on-accent);
 }
 .phone-call-face {
   flex: none;
@@ -12,12 +12,13 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 2px solid #ffffffcb;
+  border: 2px solid var(--caller-color, var(--g-on-accent));
   border-radius: 50%;
   overflow: hidden;
-  background: #deeee7;
+  background: var(--panel-solid);
   font-size: 1.15em;
   font-weight: 900;
+  color: var(--ink);
 }
 .phone-call-face img { width: 100%; height: 100%; object-fit: cover; }
 .phone-call-identity { flex: 1; min-width: 0; }
@@ -34,11 +35,11 @@
 .phone-call-header .clock {
   padding: 4px 10px;
   border-radius: 999px;
-  background: #103e4559;
   font-variant-numeric: tabular-nums;
   font-weight: 800;
+  box-shadow: inset 0 0 0 1px currentColor;
 }
-.phone-call-wave { display: flex; align-items: center; gap: 3px; color: #a9e6d0; }
+.phone-call-wave { display: flex; align-items: center; gap: 3px; color: inherit; }
 .phone-call-wave i { width: 3px; height: 3px; border-radius: 3px; background: currentColor; }
 .phone-call-wave[data-speaking="true"] i { height: 10px; }
 .phone-call-wave[data-speaking="true"] i:nth-child(2) { height: 17px; animation-delay: -0.4s; }
@@ -47,8 +48,8 @@
   .phone-call-wave[data-speaking="true"] i { animation: phone-speech 0.8s ease-in-out infinite alternate; }
   @keyframes phone-speech { from { transform: scaleY(0.4); } to { transform: scaleY(1); } }
 }
-.convo-head .hang-up { background: #f9e5df; color: #963d34; }
-.convo-head .hang-up:hover { background: #f4d5cb; }
+.convo-head .hang-up { background: var(--g-bad-bg); color: var(--g-bad-fg); border-color: currentColor; }
+.convo-head .hang-up:hover { background: var(--g-hover); }
 .hang-up svg { transform: rotate(135deg); }
 
 /* While the intro holds the first line, size the panel to the controls that can be used. */
@@ -60,6 +61,10 @@
 }
 .convo[data-call-opening] > :is(.transcript, .yourturn) { display: none; }
 .convo[data-call-opening] .scene-intro { margin-bottom: max(12px, env(safe-area-inset-bottom)); }
+.convo[data-call-opening]:has(.scene-intro) { overflow-y: hidden; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .convo[data-call-opening]:has(.scene-intro) { max-height: var(--convo-height); }
+}
 @media (max-width: 900px) and (orientation: portrait) {
   /* Keep the artwork and its switch together above the content-sized bottom sheet. */
   #root:has(> .convo[data-call-opening]) {
@@ -93,11 +98,11 @@
   width: min(calc(100vw - 120px), 330px);
   box-sizing: border-box;
   padding: 12px;
-  border-radius: 16px;
-  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  border: 1px solid var(--control-edge);
   background: var(--panel-solid);
   color: var(--ink);
-  box-shadow: 0 5px 20px #16232b38;
+  box-shadow: inset 3px 0 var(--accent), var(--shadow-md);
   pointer-events: auto;
 }
 .phone-ring-id {
@@ -106,7 +111,7 @@
   align-items: center;
 }
 .phone-ring-id strong, .phone-ring-id small { display: block; }
-.phone-ring-id small { line-height: 1.25; }
+.phone-ring-id small { line-height: 1.25; color: var(--ink-soft); }
 .phone-ring-avatar {
   flex: none;
   display: grid;
@@ -115,8 +120,8 @@
   height: 48px;
   overflow: hidden;
   border-radius: 50%;
-  background: #deeee7;
-  color: #175a4c;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
 }
 .phone-ring-avatar img { width: 100%; height: 100%; object-fit: cover; }
 @media (min-width: 901px) {
@@ -204,8 +209,13 @@
 
 .phone .text-contact .txt { flex: 1; }
 .text-contact .txt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.text-unread { width: 9px; height: 9px; flex: none; border-radius: 50%; background: #80e5b2; }
-.ride-menu .menu-unread { position: absolute; top: 4px; left: 4px; box-shadow: 0 0 0 2px var(--accent-strong); pointer-events: none; }
+.text-unread { width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--g-good-fg); }
+.toolbar :is(.menu-unread, .tool-unread) {
+  position: absolute; top: 3px; left: 3px; width: 13px; height: 13px; display: grid; place-items: center;
+  border-radius: 4px; background: var(--panel-solid); color: var(--accent);
+  box-shadow: 0 0 0 1px var(--control-edge); pointer-events: none;
+}
+.toolbar :is(.menu-unread, .tool-unread) > .ui-icon { width: 11px; height: 11px; }
 .overlay > .phone.thread-open { display: flex; flex-direction: column; overflow: hidden; }
 .overlay:has(> .phone) {
   padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
@@ -231,19 +241,19 @@
   gap: 8px;
   padding: 8px;
   color: var(--ink);
-  box-shadow: none;
+  box-shadow: inset 3px 0 var(--toast-rule, var(--accent));
   animation: none;
 }
 .overlay > .phone > .phone-toasts .t-text { overflow-wrap: anywhere; }
 .overlay > .phone > .phone-toasts .x { width: 44px; height: 44px; margin: 0 0 0 auto; color: var(--ink-soft); }
-.overlay > .phone > .phone-toasts .x:focus-visible { outline-color: var(--accent); }
+.overlay > .phone > .phone-toasts .x:focus-visible { outline-color: var(--focus); outline-offset: -3px; }
 .text-thread { min-height: 0; display: flex; flex-direction: column; }
-.text-thread-head { display: flex; align-items: center; gap: 9px; padding: 4px 0 10px; border-bottom: 1px solid #48535d; }
+.text-thread-head { display: flex; align-items: center; gap: 9px; padding: 4px 0 10px; border-bottom: 1px solid var(--g-on-accent); }
 .text-thread-head .phone-close { flex: none; width: 44px; height: 44px; }
 .text-thread-head .text-face { width: 38px; height: 38px; }
-.text-thread-head small { display: block; color: #b9c7d1; }
+.text-thread-head small { display: block; color: inherit; }
 .text-thread-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px 4px 4px; }
-.text-hint { margin: 0 0 12px; color: #c1d0db; font-size: .86em; }
+.text-hint { margin: 0 0 12px; color: inherit; font-size: .86em; }
 .text-message { display: flex; align-items: flex-start; flex-direction: column; margin-bottom: 8px; }
 .text-message.mine { align-items: flex-end; }
 .text-bubble-row { display: flex; align-items: center; gap: 6px; max-width: 100%; }
@@ -254,18 +264,18 @@
   border: 0;
   border-radius: 14px 14px 14px 4px;
   background: var(--panel-solid);
-  color: #222b32;
+  color: var(--ink);
   text-align: left;
   padding: 8px 11px;
   line-height: 1.25;
   font-family: var(--en);
   overflow-wrap: anywhere;
 }
-.text-message.mine .text-bubble { background: var(--accent-soft); border-radius: 14px 14px 4px 14px; }
-.text-bubble small, .text-reply small { display: block; margin-top: 4px; font-family: var(--ui); color: #48545c; }
-.text-sent { margin-top: 3px; color: #b9c7d1; }
+.text-message.mine .text-bubble { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--panel-solid); border-radius: 14px 14px 4px 14px; }
+.text-bubble small, .text-reply small { display: block; margin-top: 4px; font-family: var(--ui); color: var(--ink-soft); }
+.text-sent { margin-top: 3px; color: inherit; }
 .text-replies { display: grid; gap: 6px; padding-top: 5px; }
-.text-reply { border-radius: 12px; background: #f4edd9; }
+.text-reply { border-radius: 8px; background: linear-gradient(var(--accent-soft-2), var(--accent-soft-2)), var(--panel-solid); box-shadow: inset 0 0 0 1px var(--control-edge); }
 @media (max-height: 520px) and (orientation: landscape) {
   .overlay > .phone.thread-open { width: min(660px, 100%); padding-block: 8px 12px; }
   .text-thread-head { padding-block: 2px 6px; }
@@ -275,8 +285,8 @@
   .text-replies:has(.phrase-save-row + .phrase-save-row) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .text-replies > strong { grid-column: 1 / -1; }
 }
-.text-typing { display: inline-flex; gap: 4px; padding: 11px; background: #fff; border-radius: 14px 14px 14px 4px; }
-.text-typing i { width: 5px; height: 5px; border-radius: 50%; background: #48545c; }
+.text-typing { display: inline-flex; gap: 4px; padding: 11px; background: var(--panel-solid); border-radius: 14px 14px 14px 4px; }
+.text-typing i { width: 5px; height: 5px; border-radius: 50%; background: var(--ink-faint); }
 @media (prefers-reduced-motion: no-preference) {
   .text-typing i { animation: text-typing .7s alternate infinite; }
   .text-typing i:nth-child(2) { animation-delay: .13s; }
