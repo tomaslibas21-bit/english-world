@@ -201,22 +201,27 @@ try {
             assert.equal(await prompt.locator(`small[lang=${learner}]`).count(), 1);
             assert.equal(await page.locator(".act-btn").count(), 0, "One bilingual touch action");
           }
-          if (state === "display" && width < height) assert(await page.evaluate(() => {
+          if (["doorstep", "display"].includes(state) && width < height) assert(await page.evaluate(({ atDisplay, width, height }) => {
             const g = window.__ew.game, { cam, presentedLook, interiorView } = g.rig;
-            const arm = cam.position.clone().sub(presentedLook);
-            if (Math.abs(Math.atan2(arm.y, arm.z) - Math.PI / 3) > 0.02) return false;
+            const { portrait, approach } = interiorView.display;
+            if (atDisplay) {
+              const arm = cam.position.clone().sub(presentedLook);
+              if (Math.abs(Math.atan2(arm.y, arm.z) - portrait.pitch) > 0.02) return false;
+            }
             const position = g.zone.group.getObjectByName("library-jackets").geometry.attributes.position;
             const vertex = g.player.root.position.clone();
-            for (let i = 0; i < position.count; i++) {
-              vertex.fromBufferAttribute(position, i).project(cam);
-              if (Math.abs(vertex.x) >= 1 || Math.abs(vertex.y) >= 1) return false;
+            for (let i = 0; i < position.count; i += 4) {
+              const corners = [0, 1, 2, 3].map(j => vertex.clone().fromBufferAttribute(position, i + j).project(cam));
+              if (corners.some(p => Math.abs(p.x) >= 1 || Math.abs(p.y) >= 1) || corners[0].x >= corners[1].x) return false;
+              const xs = corners.map(p => p.x);
+              const pixels = (Math.max(...xs) - Math.min(...xs)) * width / 2;
+              if (!atDisplay && pixels < 12 || atDisplay && height === 844 && (pixels < 65 || pixels > 87)) return false;
             }
-            const { approach } = interiorView.display;
-            const tableFront = vertex.set(approach.x, 1.06, approach.z - 0.96).project(cam).y;
-            const head = g.player.root.position.clone();
-            head.y += g.player.height;
-            return head.project(cam).y < tableFront;
-          }), "The 60° portrait arrival shows both jackets above the avatar");
+            if (!atDisplay) return true;
+            const wallBase = vertex.set(approach.x, 0, -g.zone.interior.d / 2).project(cam).y;
+            const head = g.player.headJoint.getWorldPosition(vertex).project(cam).y;
+            return (height !== 844 || wallBase >= 0.6) && head < -0.55 && head > -1;
+          }, { atDisplay: state === "display", width, height }), "Portrait framing keeps both raised jackets upright and the head low in the arrival shot");
           if (chairIndex !== undefined) assert(await page.evaluate(index => {
             const { game, store } = window.__ew;
             const chair = game.rig.libraryChairFocus, glow = game.zone.group.getObjectByName("library-chair-glow");

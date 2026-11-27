@@ -1,4 +1,4 @@
-import { Box3, Group, Matrix4, Mesh, Light, Raycaster, Vector3, type MeshBasicMaterial, type MeshLambertMaterial, type BufferGeometry } from "three";
+import { Box3, Group, Matrix4, Mesh, Light, Raycaster, SkinnedMesh, Vector3, type MeshBasicMaterial, type MeshLambertMaterial, type BufferGeometry } from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -7,7 +7,7 @@ import { hasLibraryShelf, LIBRARY_PROFILE, LIBRARY_COPY } from "../../src/conten
 import { LOCATIONS } from "../../src/content/locations";
 import { iconForEmoji } from "../../src/ui/icons";
 import { Game } from "../../src/game/Game";
-import { buildCaseBooks, buildDisplayPiles, buildDisplayShelf, DISPLAY_JACKETS } from "../../src/game/library/bookPiles";
+import { buildCaseBooks, buildDisplayPiles, buildDisplayShelf, buildDisplayStands, DISPLAY_JACKETS } from "../../src/game/library/bookPiles";
 import { readingHeadphones, readingSeatShot } from "../../src/game/library/readingSeat";
 import { Gait, Hop, Steer } from "../../src/game/movement";
 import { audio } from "../../src/game/audio";
@@ -300,9 +300,9 @@ it("keeps the center aisle, exit and all three approaches free at avatar width",
 });
 
 
-it("shows the shelves, jackets and both reading lamps in the doorway composition at every review size", () => {
+it("retains the full doorway composition in landscape and on desktop", () => {
   const room = getInterior("library")!;
-  for (const [width, height] of [[390, 844], [390, 664], [844, 390], [1280, 800]]) {
+  for (const [width, height] of [[844, 390], [1280, 800]]) {
     const rig = new CameraRig(width / height);
     rig.mode = "interior"; rig.interiorBounds = { w: room.w, d: room.d }; rig.interiorView = room.camera;
     rig.target.set(room.spawn.x, 0, room.spawn.z);
@@ -396,8 +396,25 @@ it("builds eight hand-sized piles with a face-coloured box per buried book and a
       expect(size.z).toBeLessThanOrEqual(0.30);
     }
   }
-  expect(DISPLAY_JACKETS.map(({ x, z }) => [x, z])).toEqual([[-0.32, 0.16], [0.30, 0.16]]);
   for (const part of parts) part.dispose();
+});
+
+it("supports each raised display copy with two wooden parts and a baked cloth-and-page block", () => {
+  const stands: BufferGeometry[] = [], copies: BufferGeometry[] = [];
+  buildDisplayStands((g) => stands.push(g), (g) => copies.push(g), cloth, THEME.library.endGrain);
+  expect(stands).toHaveLength(4);
+  expect(copies).toHaveLength(2);
+  for (const [i, book] of DISPLAY_JACKETS.entries()) {
+    expect(book).toMatchObject({ x: [-0.32, 0.30][i], width: 0.30, height: 0.44 });
+    stands[2 * i].computeBoundingBox();
+    copies[i].computeBoundingBox();
+    const foot = stands[2 * i].boundingBox!, copy = copies[i].boundingBox!;
+    expect(foot.min.y).toBeCloseTo(book.pileTop);
+    expect(foot.max.y).toBeGreaterThan(copy.min.y);
+    expect(copy.getSize(new Vector3()).x).toBeCloseTo(0.30);
+    expect(new Set(copies[i].attributes.color.array).size).toBeGreaterThan(3);
+  }
+  for (const geometry of [...stands, ...copies]) geometry.dispose();
 });
 
 it("fills case shelves with three breathing runs of 8 + 7 + 5 and the display shelf with three runs of 12", () => {
@@ -443,12 +460,12 @@ it("merges phone and computer books into the same furniture material within budg
   };
   try {
     const phone = build(390, false, "high");
-    expect(phone - 4247).toBe(816);
+    expect(phone - 5063).toBe(72);
     expect(build(1280, false, "high")).toBe(phone);
     expect(build(1280, true, "low")).toBe(phone);
     expect(build(990, true, "high")).toBe(phone);
     const computer = build(1280, true, "high");
-    expect(computer - 4391).toBe(804);
+    expect(computer - 5195).toBe(72);
     expect(computer - phone).toBe(132);
     expect(computer - phone).toBeLessThanOrEqual(300);
   } finally { useStore.setState({ settings: saved }); }
@@ -463,7 +480,7 @@ function shelfRequests(books = ids) {
   return fetch;
 }
 
-it("batches two flat jackets, fits the phone budgets and releases every visit's art", async () => {
+it("batches two raised jackets, fits the phone budgets and releases every visit's art", async () => {
   const room = getInterior("library")!, fetch = shelfRequests();
   const close = vi.fn();
   vi.stubGlobal("createImageBitmap", async () => ({ width: 160, height: 241, close }));
@@ -484,11 +501,12 @@ it("batches two flat jackets, fits the phone budgets and releases every visit's 
       const cover = jackets.geometry.attributes.position;
       const bottom = new Vector3().fromBufferAttribute(cover, i * 4 + 2);
       const top = new Vector3().fromBufferAttribute(cover, i * 4);
-      expect(top.y).toBeCloseTo(book.top + 0.0015);
-      expect(top.y).toBeCloseTo(bottom.y);
-      expect(top.distanceTo(bottom)).toBeGreaterThan(0.22);
-      expect(top.distanceTo(bottom)).toBeLessThan(book.length);
-      const ray = new Raycaster(new Vector3(LIBRARY_DISPLAY.x + book.x, 3, LIBRARY_DISPLAY.z + book.z), new Vector3(0, -1, 0));
+      const edge = top.clone().sub(bottom);
+      expect(bottom.y).toBeGreaterThan(book.pileTop);
+      expect(edge.length()).toBeCloseTo(0.436);
+      expect(Math.atan2(edge.y, -edge.z) * 180 / Math.PI).toBeCloseTo(55);
+      const center = bottom.clone().lerp(new Vector3().fromBufferAttribute(cover, i * 4 + 1), 0.5);
+      const ray = new Raycaster(center.clone().add(new Vector3(0, 0, 1)), new Vector3(0, 0, -1));
       const hit = ray.intersectObject(jackets)[0];
       expect(jackets.userData.bookIds[Math.floor(hit.faceIndex! / 2)]).toBe(ids[i]);
     }
@@ -535,7 +553,7 @@ it("batches two flat jackets, fits the phone budgets and releases every visit's 
   }
 });
 
-it("routes flat cover taps to the book and a clear tabletop tap to Browse", async () => {
+it("routes raised cover taps to the book and a clear tabletop tap to Browse", async () => {
   const room = getInterior("library")!, width = 390, height = 844;
   shelfRequests();
   vi.stubGlobal("createImageBitmap", async () => ({ width: 160, height: 241, close() {} }));
@@ -555,18 +573,20 @@ it("routes flat cover taps to the book and a clear tabletop tap to Browse", asyn
       zone: { id: "library", group: room.group }, rig, raycaster: new Raycaster(), rides: {}, modes: {}, walkTo,
       renderer: { domElement: { getBoundingClientRect: () => ({ width, height, left: 0, top: 0 }) } }, onLibraryShelf: shelf,
     });
-    for (const [i, bookId] of ids.slice(0, 2).entries()) {
-      const vertices = jackets.geometry.attributes.position;
-      const center = new Vector3().fromBufferAttribute(vertices, i * 4)
-        .lerp(new Vector3().fromBufferAttribute(vertices, i * 4 + 3), 0.5).project(rig.cam);
-      game["onClick"]((center.x + 1) * width / 2, (1 - center.y) * height / 2);
-      const { x, z } = LIBRARY_STOPS[0].approach;
-      expect(walkTo).toHaveBeenLastCalledWith(x, z, { kind: "library", id: "display", bookId });
-      game["autoTarget"] = walkTo.mock.lastCall![2];
-      game["arrived"]();
-      expect(shelf).toHaveBeenLastCalledWith(bookId);
-    }
     const { x, z, approach } = LIBRARY_DISPLAY;
+    for (const [px, pz] of [[0, 3.4], [approach.x, approach.z + 0.35]]) {
+      rig.target.set(px, 0, pz); rig.snap(); rig.applyPose(); rig.cam.updateMatrixWorld(true);
+      for (const [i, bookId] of ids.slice(0, 2).entries()) {
+        const vertices = jackets.geometry.attributes.position;
+        const center = new Vector3().fromBufferAttribute(vertices, i * 4)
+          .lerp(new Vector3().fromBufferAttribute(vertices, i * 4 + 3), 0.5).project(rig.cam);
+        game["onClick"]((center.x + 1) * width / 2, (1 - center.y) * height / 2);
+        expect(walkTo).toHaveBeenLastCalledWith(approach.x, approach.z, { kind: "library", id: "display", bookId });
+        game["autoTarget"] = walkTo.mock.lastCall![2];
+        game["arrived"]();
+        expect(shelf).toHaveBeenLastCalledWith(bookId);
+      }
+    }
     const table = new Vector3(x, 1.06, z + 0.4).project(rig.cam);
     game["onClick"]((table.x + 1) * width / 2, (1 - table.y) * height / 2);
     expect(walkTo).toHaveBeenLastCalledWith(approach.x, approach.z, { kind: "library", id: "display", bookId: undefined });
@@ -576,50 +596,88 @@ it("routes flat cover taps to the book and a clear tabletop tap to Browse", asyn
   } finally { leave(); }
 });
 
-it("frames both jackets and the avatar at the 60° arrival shot, then reverses on retreat", async () => {
+it("shows readable portrait jackets from the door and keeps the arrival face in frame", async () => {
   const room = getInterior("library")!, stop = LIBRARY_STOPS[0].approach;
   shelfRequests();
   vi.stubGlobal("createImageBitmap", async () => ({ width: 160, height: 241, close() {} }));
   const leave = room.onEnter!(room.group);
+  const player = new Character({
+    skin: "#f2d3bd", hair: { style: "long", color: "#7b4a2a" }, top: "#3b8ea5", bottom: "#2d3142", female: true,
+  });
   try {
     await vi.waitFor(() => expect(room.group.getObjectByName("library-jackets")).toBeDefined());
     const vertices = (room.group.getObjectByName("library-jackets") as Mesh).geometry.attributes.position;
+    const skin = player.root.children.find((child): child is SkinnedMesh => child instanceof SkinnedMesh)!;
+    const headBones = new Set<number>();
+    player.headJoint.traverse((joint) => {
+      const index = skin.skeleton.bones.findIndex((bone) => bone === joint);
+      if (index !== -1) headBones.add(index);
+    });
+    const { skinIndex } = skin.geometry.attributes;
+    const head = Array.from({ length: skinIndex.count }, (_, i) => i).filter((i) => headBones.has(skinIndex.getX(i)));
+    expect(head.length).toBeGreaterThan(0);
+    player.update(0);
+    player.root.rotation.y = Math.PI;
     for (const [w, h] of [[390, 844], [390, 664], [844, 390], [1280, 800]]) {
       const rig = new CameraRig(w / h);
       rig.mode = "interior"; rig.interiorView = room.camera;
       rig.cam.fov = rig.fovFor(w, h, false); rig.cam.updateProjectionMatrix();
       rig.target.set(room.spawn.x, 0, room.spawn.z); rig.snap();
-      const frameAt = (distance: number) => {
-        rig.target.set(stop.x, 0, stop.z + distance);
-        for (let i = 0; i < 120; i++) rig.update(1 / 60, 0, false, false, true);
-        rig.cam.updateMatrixWorld();
+      const jacketWidths = () => {
         return DISPLAY_JACKETS.map((_, i) => {
           const corners = [0, 1, 2, 3].map((j) => new Vector3().fromBufferAttribute(vertices, i * 4 + j).project(rig.cam));
           expect(corners.every((p) => Math.abs(p.x) < 1 && Math.abs(p.y) < 1 && Math.abs(p.z) < 1)).toBe(true);
+          expect(corners[0].x).toBeLessThan(corners[1].x);
+          expect(corners[0].y).toBeGreaterThan(corners[2].y);
           const xs = corners.map((p) => p.x);
           return (Math.max(...xs) - Math.min(...xs)) * w / 2;
         });
       };
+      rig.applyPose(); rig.cam.updateMatrixWorld(true);
+      const doorway = jacketWidths();
+      if (w < h) {
+        for (const width of doorway) expect(width).toBeGreaterThanOrEqual(12);
+        for (let offset = 2; offset >= 0.35; offset -= 0.025) {
+          rig.target.set(stop.x, 0, stop.z + offset);
+          rig.snap(); rig.applyPose(); rig.cam.updateMatrixWorld(true);
+          jacketWidths();
+        }
+      }
+      const frameAt = (distance: number) => {
+        rig.target.set(stop.x, 0, stop.z + distance);
+        for (let i = 0; i < 120; i++) rig.update(1 / 60, 0, false, false, true);
+        rig.cam.updateMatrixWorld();
+        return jacketWidths();
+      };
       const wide = frameAt(2), wideAim = rig.presentedLook.clone();
       const halfway = frameAt(1.175), halfwayAim = rig.presentedLook.clone();
       const near = frameAt(0.35), nearAim = rig.presentedLook.clone();
-      expect(nearAim.distanceTo(new Vector3(...LIBRARY_VIEW.display!.look))).toBeCloseTo(0);
+      const display = LIBRARY_VIEW.display!;
+      const frame = w < h ? display.portrait : display;
+      expect(nearAim.distanceTo(new Vector3(...frame.look))).toBeCloseTo(0);
       expect(halfwayAim.distanceTo(wideAim.lerp(nearAim, 0.5))).toBeCloseTo(0);
       const arm = rig.cam.position.clone().sub(nearAim);
-      expect(Math.atan2(arm.y, arm.z)).toBeCloseTo(Math.PI / 3);
+      expect(Math.atan2(arm.y, arm.z)).toBeCloseTo(frame.pitch);
       const table = LIBRARY_DISPLAY;
       const tabletop = [-1, 1].flatMap((x) => [-1, 1].map((z) =>
         new Vector3(table.x + x * table.w / 2, 1.06, table.z + z * table.d / 2).project(rig.cam)));
-      const middle = new Vector3(table.x, 1.06, table.z).project(rig.cam);
-      expect(middle.y).toBeGreaterThan(0.1);
-      expect(middle.y).toBeLessThan(0.45);
-      if (w === 390) {
-        // At the mark itself the avatar is closest to the tabletop.
-        const head = new Vector3(stop.x, 1.8, stop.z - 0.12).project(rig.cam);
-        expect(head.y).toBeLessThan(Math.min(...tabletop.map((p) => p.y)));
-        for (const pixels of near) {
-          expect(pixels).toBeGreaterThanOrEqual(40);
-          expect(pixels).toBeLessThanOrEqual(45);
+      if (w < h) {
+        const bareWall = (1 - new Vector3(table.x, 0, -room.d / 2).project(rig.cam).y) / 2;
+        if (h === 844) {
+          expect(bareWall).toBeLessThanOrEqual(0.20);
+          for (const pixels of near) {
+            expect(pixels).toBeGreaterThanOrEqual(65);
+            expect(pixels).toBeLessThanOrEqual(85);
+          }
+        }
+        for (const offset of [0, 0.35]) {
+          player.root.position.set(stop.x, 0, stop.z + offset);
+          player.root.updateMatrixWorld(true);
+          skin.skeleton.update();
+          const ys = head.map((i) => skin.getVertexPosition(i, new Vector3()).applyMatrix4(skin.matrixWorld).project(rig.cam).y);
+          // The normal route stops short of the mark. At either position, keep the entire head in frame.
+          expect(Math.min(...ys)).toBeGreaterThan(-1);
+          if (offset === 0.35) expect(Math.max(...ys)).toBeLessThan(-0.6);
         }
       } else if (w === 1280) {
         const xs = tabletop.map((p) => p.x);
@@ -632,7 +690,7 @@ it("frames both jackets and the avatar at the 60° arrival shot, then reverses o
         expect(retreat[i]).toBeCloseTo(wide[i], 3);
       }
     }
-  } finally { leave(); }
+  } finally { player.dispose(); leave(); }
 });
 
 it("uses a near-frame hysteresis under reduced motion and gives chair framing priority", () => {
@@ -649,12 +707,12 @@ it("uses a near-frame hysteresis under reduced motion and gives chair framing pr
     rig.update(1 / 60, 0, false, false, true);
     return rig.presentedLook.toArray();
   };
-  expect(aim(0.4)).toEqual([...LIBRARY_VIEW.look]);
-  expect(aim(0.34)).toEqual([...display.look]);
-  expect(aim(0.45)).toEqual([...display.look]);
-  expect(aim(0.53)).toEqual([...LIBRARY_VIEW.look]);
+  expect(aim(0.4)).toEqual([...LIBRARY_VIEW.portrait!.look]);
+  expect(aim(0.34)).toEqual([...display.portrait.look]);
+  expect(aim(0.45)).toEqual([...display.portrait.look]);
+  expect(aim(0.53)).toEqual([...LIBRARY_VIEW.portrait!.look]);
   rig.libraryChairFocus = LIBRARY_CHAIRS[0];
-  expect(aim(0)).not.toEqual([...display.look]);
+  expect(aim(0)).not.toEqual([...display.portrait.look]);
 });
 
 it("closes a late bitmap after departure without attaching it to the next visit", async () => {

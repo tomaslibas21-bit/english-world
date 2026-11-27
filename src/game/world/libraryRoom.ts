@@ -4,7 +4,7 @@ import { THEME } from "./theme";
 import { papelPicadoWall } from "./papelPicado";
 import { LIBRARY_COPY } from "../../content/library";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { buildCaseBooks, buildDisplayPiles, buildDisplayShelf, type BookCloth } from "../library/bookPiles";
+import { buildCaseBooks, buildDisplayPiles, buildDisplayShelf, buildDisplayStands, type BookCloth } from "../library/bookPiles";
 import { libraryExtras } from "../library/tier";
 import { mountLibraryJackets } from "../library/jackets";
 import { chamferBox, hummingbirdShapes } from "./shapes";
@@ -13,10 +13,18 @@ import { colourMerge, type Colliders } from "./util";
 export const LIBRARY_DISPLAY = { x: -2.58, z: -4.15, w: 5.4, d: 1.08, approach: { x: -2.58, z: -2.65 } };
 export const LIBRARY_VIEW = {
   look: [0.2, 1.2, 0.15] as const, pitch: 0.74, distance: 15.2, halfWidth: 7.1,
+  portrait: THEME.mexican ? {
+    look: [-1.05, 1.2, -0.48] as const, pitch: 0.74, distance: 12.5, halfWidth: 3.88,
+    wideAtX: [0.12, 1.27] as const, // Ease back to the full room before the chair aisle.
+  } : undefined,
   display: THEME.mexican ? {
     approach: LIBRARY_DISPLAY.approach, span: LIBRARY_DISPLAY.w,
     look: [LIBRARY_DISPLAY.x, 1.16, LIBRARY_DISPLAY.z + 0.48] as const,
-    pitch: Math.PI / 3, distance: 3.15, halfWidth: 3.57, portraitHalfWidth: 0.83,
+    pitch: Math.PI / 3, distance: 3.15, halfWidth: 3.57,
+    portrait: {
+      look: [LIBRARY_DISPLAY.x, 1.30, LIBRARY_DISPLAY.z + 0.36] as const,
+      pitch: 104 * Math.PI / 180, distance: 3.19, halfWidth: 0.85, halfHeight: 1.84,
+    },
   } : undefined,
 };
 
@@ -83,7 +91,9 @@ function display(parts: Pieces, layers: THREE.BufferGeometry[], col: Colliders, 
   c.board(w, 0.11, d, 0, 1.005, 0, SHELF);
   c.board(w - 0.28, 0.1, d - 0.16, 0, 0.23, 0, SHELF);
   buildDisplayShelf(c.add, CLOTH.bindings, 0.28);
-  buildDisplayPiles(c.add, (layer) => layers.push(layer.translate(x, 0, z)), CLOTH, extras);
+  const addLayer = (layer: THREE.BufferGeometry) => { layers.push(layer.translate(x, 0, z)); };
+  buildDisplayPiles(c.add, addLayer, CLOTH, extras);
+  buildDisplayStands(c.add, addLayer, CLOTH, END_GRAIN);
   col.addBox(x, z, w, d);
 }
 

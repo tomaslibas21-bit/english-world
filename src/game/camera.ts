@@ -19,10 +19,13 @@ interface RoomFrame {
   distance: number;
   /** Half of the room width to keep visible, including its near furniture. */
   halfWidth: number;
+  /** Optional vertical fit when a shorter viewport uses a narrower field of view. */
+  halfHeight?: number;
 }
 
 export interface InteriorView extends RoomFrame {
-  display?: RoomFrame & { approach: { x: number; z: number }; span: number; portraitHalfWidth: number };
+  portrait?: RoomFrame & { wideAtX?: readonly [number, number] };
+  display?: RoomFrame & { approach: { x: number; z: number }; span: number; portrait?: RoomFrame };
 }
 
 export type CamMode = "follow" | "interior" | "talk" | "stage";
@@ -339,7 +342,12 @@ export class CameraRig {
   /** Apply the rig's restored pose without advancing the simulation. */
   applyPose() {
     this.cam.position.copy(this.curPos);
+    const overTable = this.mode === "interior" && this.cam.aspect < 0.87
+      && this.interiorView?.display?.portrait && this.curPos.z <= this.curLook.z;
+    // Keep the far edge at the top when the portrait display camera passes vertical.
+    if (overTable) this.cam.up.set(0, 0, -1);
     this.cam.lookAt(this.curLook);
+    if (overTable) this.cam.up.set(0, 1, 0);
   }
 
   /** Resume follow from the camera already presented at a scene handoff. */
@@ -401,11 +409,9 @@ export class CameraRig {
   }
 
   /** Indoors the view stays centred inside the room (never on the dark area beyond the open front). */
-  private interiorLook(weight = 0) {
+  private interiorLook() {
     if (this.interiorView) {
       const look = this.interiorAim.set(...this.interiorView.look);
-      if (weight === 1) look.set(...this.interiorView.display!.look);
-      else if (weight) look.lerp(this.v1.set(...this.interiorView.display!.look), weight);
       if (this.libraryChairFocus) {
         const { x, z, approach } = this.libraryChairFocus;
         look.lerp(this.v1.set((x + approach.x) / 2, 1.15, (z + approach.z) / 2), 0.55);
@@ -445,23 +451,35 @@ export class CameraRig {
         return this.interiorPosition.copy(this.interiorLook()).add(this.v1.set(upright ? 1.18 : 1.45, upright ? 2.52 : 1.93, upright ? 4.34 : 3.68));
       }
       const view = this.interiorView;
+      const portrait = this.cam.aspect < 0.87;
+      const upright = portrait && !this.libraryChairFocus ? view?.portrait : undefined;
+      const wideAtX = upright?.wideAtX;
+      const roomWeight = wideAtX ? 1 - smoothstep(wideAtX[0], wideAtX[1], this.target.x) : 1;
+      const display = portrait ? view?.display?.portrait ?? view?.display : view?.display;
       const tangent = Math.tan(degToRad(this.fovFor(this.cam.aspect, 1, false) / 2));
       const horizontal = tangent * this.cam.aspect;
       let d = view ? Math.max(view.distance, view.halfWidth / horizontal)
         : Math.max(9, Math.min(15, this.interiorBounds.w * 0.55 + 4));
       let pitch = view?.pitch ?? 0.78;
+      const L = this.interiorLook();
+      if (upright && roomWeight) {
+        d = THREE.MathUtils.lerp(d, Math.max(upright.distance, upright.halfWidth / horizontal), roomWeight);
+        pitch = THREE.MathUtils.lerp(pitch, upright.pitch, roomWeight);
+        L.lerp(this.v1.set(...upright.look), roomWeight);
+      }
       const weight = this.displayWeight();
-      if (view?.display && weight) {
-        const width = this.cam.aspect < 0.87 ? view.display.portraitHalfWidth : view.display.halfWidth;
-        d = THREE.MathUtils.lerp(d, Math.max(view.display.distance, width / horizontal), weight);
-        pitch = THREE.MathUtils.lerp(pitch, view.display.pitch, weight);
+      if (display && weight) {
+        const fit = Math.max(display.distance, display.halfWidth / horizontal, (display.halfHeight ?? 0) / tangent);
+        d = THREE.MathUtils.lerp(d, fit, weight);
+        pitch = THREE.MathUtils.lerp(pitch, display.pitch, weight);
+        if (weight === 1) L.set(...display.look);
+        else L.lerp(this.v1.set(...display.look), weight);
       } else if (!view) {
         const corner = this.cabinetCornerFrame();
         d += corner * (4.8 - clamp(this.target.x, 0, 4.2) * 0.72);
         pitch -= 0.15 * corner;
       }
       if (view && this.libraryChairFocus) d *= 0.82;
-      const L = this.interiorLook(weight);
       return this.interiorPosition.set(L.x, L.y + Math.sin(pitch) * d, L.z + Math.cos(pitch) * d);
     }
     const h = Math.sin(this.pitch) * this.dist, r = Math.cos(this.pitch) * this.dist;
