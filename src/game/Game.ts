@@ -13,7 +13,7 @@ import { walkingSceneStripTop } from "../ui/SceneRadio";
 import { DailyBoard } from "./noticeboard/posting";
 import { BOARD } from "./noticeboard/prop";
 import { buildTown, type Town, type Door } from "./world/town";
-import { CAVE_ZONE, COVE_DOORS, PREFERRED_COVE_DOOR, SLATE_COVE, filterSlateCoveNav, inSlateCove, type CoveDoor } from "./world/slateCovePlan";
+import { CAVE_ZONE, COVE_DOORS, PREFERRED_COVE_DOOR, RING_TARGET, SLATE_COVE, filterSlateCoveNav, inSlateCove, type CoveDoor } from "./world/slateCovePlan";
 import { SlateCoveArt } from "./world/slateCoveArt";
 import { CaveLoader, caveExitNear, caveExitSpawn, coveDoorClick, coveDoorNear, coveDoorPush } from "./cave/travel";
 import { CaveGuide, caveMapRegion, drawCoveMap } from "./cave/guide";
@@ -45,7 +45,8 @@ import { RIDES } from "./world/rides";
 import { islandGroundY, LIGHTHOUSE_ISLAND } from "./world/island";
 import type { attachLighthouseIsland } from "./world/lighthouseIsland";
 import { ROAD_EDITION, ROAD_UI } from "../content/road";
-import { cabinetNear, type TownGame } from "./arcade/cabinets";
+import { cabinetNear, cabinetPose, type TownGame } from "./arcade/cabinets";
+import type { ReviewGo } from "./arcade/reviewGo";
 import { ArcadeMode, useArcade } from "./arcade/mode";
 import { RoadEntry, walkEdge } from "./road/entry";
 import { isPlayWay, playWay, setPlayWay, type PlayWay, type WordGame } from "./road/save";
@@ -82,6 +83,7 @@ import { GYM_ENTRY } from "../content/gym-entry";
 import { GYM_MAT } from "./world/gym";
 import { PHOTO_WALK_NPC } from "../content/photo-walk-lines";
 import { CinemaMode } from "./cinema/mode";
+import { CINEMA_SEAT } from "./cinema/program";
 import { createGymMode } from "./gym/entry";
 import type { OcclusionField } from "./occlusion";
 import { STYLED } from "./style";
@@ -99,7 +101,7 @@ import { Session } from "./session";
 import { Ambient, Chatter, walkerLook } from "./ambient";
 import { ROOM_PEOPLE } from "./world/roomPeople";
 import { KaraokeMode } from "./karaoke/mode";
-import { KARAOKE_PLACE } from "./karaoke/stage";
+import { KARAOKE_MARK, KARAOKE_PLACE, KARAOKE_PROMPT } from "./karaoke/stage";
 import { AMBIENT_HELLO, AMBIENT_LINES, STAFF_LINES } from "../content/ambient";
 import { ambientVoice } from "../content/voices";
 import { audio } from "./audio";
@@ -3182,7 +3184,7 @@ export class Game implements GameApi {
     return o ? { x: o.ax ?? o.x, z: (o.az ?? o.z) + 2.5, rot: Math.PI } : null;
   }
 
-  private visitArcadeGame(id: TownGame) {
+  private visitArcadeGame(id: TownGame, instant = false) {
     // Take the ordinary approach. The room, conversation and mode keep ownership of their offers.
     if (id === "barista" || id === "gofish") {
       const cafe = id === "barista";
@@ -3195,23 +3197,53 @@ export class Game implements GameApi {
           ? { x: host.ax, z: host.az, rot: host.rot + Math.PI }
           : inFrontOf(host.x, host.z, host.rot, 1);
       }
-      this.enterZone(location, spawn);
+      this.enterZone(location, spawn, instant);
     } else if (id === "gym") {
-      this.enterZone(GYM_ENTRY.location, { x: GYM_MAT.x, z: GYM_MAT.z, rot: Math.PI / 2 });
+      this.enterZone(GYM_ENTRY.location, { x: GYM_MAT.x, z: GYM_MAT.z, rot: Math.PI / 2 }, instant);
     } else if (id === "surf") {
-      this.enterZone("town", HARBOR_SURF.approach);
+      this.enterZone("town", HARBOR_SURF.approach, instant);
     } else if (id === "photowalk") {
       const hana = OUTDOOR_NPCS.find((n) => n.npc === PHOTO_WALK_NPC)!;
       const { x, z } = talkAt(hana);
-      this.enterZone("town", { x, z, rot: Math.atan2(hana.x - x, hana.z - z) });
+      this.enterZone("town", { x, z, rot: Math.atan2(hana.x - x, hana.z - z) }, instant);
     } else if (id === "taxi") {
-      this.enterZone("town", TAXI_APPROACH);
+      this.enterZone("town", TAXI_APPROACH, instant);
     } else {
       const boat = RIDES.boats.find((b) => b.id === "beach")!;
       const beach = { x: boat.x, z: boat.z + 3 };
       const approach = this.rides.boatApproach(beach.x, beach.z) ?? beach;
-      this.enterZone("town", { x: approach.x, z: approach.z, rot: Math.PI });
+      this.enterZone("town", { x: approach.x, z: approach.z, rot: Math.PI }, instant);
     }
+  }
+
+  /** Review builds only (?go=…, src/game/arcade/reviewGo.ts): straight to the pool hall's cabinets, a cabinet's game
+   *  started the way the cabinet starts it, where the arcade list's "visit" goes, or one of a few other places. */
+  reviewGo(go: ReviewGo) {
+    if (import.meta.env.VITE_BOOK_REVIEW !== "1" || this.disposed) return;
+    useStore.getState().setHud({ panel: null });
+    this.modes.exit(true);
+    if (go === "arcade") {
+      const road = cabinetPose("road"), pool = cabinetPose("billiards");
+      this.enterZone(BILLIARDS_PLACE, { x: (road.x + pool.x) / 2, z: (road.z + pool.z) / 2, rot: road.rot }, true);
+    } else if (go === "road" || go === "billiards") {
+      this.enterZone(BILLIARDS_PLACE, cabinetPose(go), true);
+      if (this.modes.start("arcade")) this.arcade?.action("play");
+    } else if (go === "cave") {
+      // (outside its cleft first, then in once the town's first fade is over: the cave opens only from a still town)
+      const inside = (tries: number) => {
+        if (this.zone?.id !== "town" || tries > 50) return;
+        if (this.transitioning) this.afterZoneDelay(() => inside(tries + 1), 200);
+        else void this.openCave(PREFERRED_COVE_DOOR, undefined, true);
+      };
+      this.enterZone("town", COVE_DOORS[PREFERRED_COVE_DOOR].out, true, undefined, () => inside(0));
+    } else if (go === "ring") {
+      this.enterZone("town", { ...RING_TARGET, rot: 0 }, true);
+    } else if (go === "karaoke") {
+      const { x, z } = KARAOKE_PROMPT;
+      this.enterZone(KARAOKE_PLACE, { x, z, rot: Math.atan2(KARAOKE_MARK.x - x, KARAOKE_MARK.z - z) }, true);
+    } else if (go === "cinema") {
+      this.enterZone("museum", { x: CINEMA_SEAT.approachX, z: CINEMA_SEAT.z, rot: -Math.PI / 2 }, true);
+    } else this.visitArcadeGame(go, true);
   }
 
   teleportTo(loc: string) {

@@ -13,7 +13,7 @@ import { ViewSwitch } from "./ViewSwitch";
 import { Panels } from "./Panels";
 import { Toasts } from "./Toasts";
 import { LightPlay } from "./LightHome";
-import { debugBaristaLink, debugGoFishLink, debugBilliardsLink, takeAutoStart, linkedSituation, takeLinkedSituation } from "./playMode";
+import { debugBaristaLink, debugGoFishLink, debugBilliardsLink, takeAutoStart, linkedSituation, takeLinkedSituation, takeReviewGoLink } from "./playMode";
 import { refreshLocalState } from "../convo/speech";
 import { audio } from "../game/audio";
 import { radio } from "../radio";
@@ -108,10 +108,11 @@ function Play({ onBack }: { onBack: () => void }) {
         // left off on later ones. The list of situations opens from its button; owner, 18 Nov 2026. The pictures-only
         // mode's home is the list, LightHome.tsx.)
         setReady(true); useStore.getState().setScreen("play");
-        const sit = takeLinkedSituation();
+        const sit = takeLinkedSituation(), go = takeReviewGoLink();
         if (debugBaristaLink) current.debugBarista()?.start();
         else if (debugGoFishLink) current.debugGoFish()?.start();
         else if (debugBilliardsLink) current.debugBilliards()?.start();
+        else if (go) current.reviewGo(go);
         else if (sit) current.startScenario(sit, true);
       };
       return current.init(linkedSituation(), debug);
