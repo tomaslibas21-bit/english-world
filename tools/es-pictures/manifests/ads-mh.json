@@ -1,0 +1,59 @@
+{
+  "_about": "b24 in-town reading ads, MH: the new poster pictures (facts and fun ads with no course cover or in-game render). Square 1K, no text.",
+  "scenes": {},
+  "defaults": {
+    "model": "gemini-nano-banana-2.1",
+    "kind": "ad",
+    "web_size": [
+      1024,
+      1024
+    ]
+  },
+  "items": [
+    {
+      "id": "ads-mh/mh-ad-009",
+      "kind": "ad",
+      "prompt": "A person singing softly from an open book with a few musical notes above it.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-009.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-016",
+      "kind": "ad",
+      "prompt": "An open library book with a few friendly faces peeking up like paper cutouts.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-016.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-025",
+      "kind": "ad",
+      "prompt": "An open reading card on a library desk with two neat rows of blank colored tiles beneath each other.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-025.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-033",
+      "kind": "ad",
+      "prompt": "A pair of blank flashcards with a small desk calendar of unmarked squares between them.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-033.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-039",
+      "kind": "ad",
+      "prompt": "A simple painted picture of a harbor sailboat above a blank caption strip on the town noticeboard.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-039.webp",
+      "setting": "maple-harbor"
+    }
+  ]
+}

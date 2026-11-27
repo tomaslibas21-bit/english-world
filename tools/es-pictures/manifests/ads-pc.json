@@ -1,0 +1,54 @@
+{
+  "_about": "b24 in-town reading ads, PC: the new poster pictures (facts and fun ads with no course cover or in-game render). Square 1K, no text.",
+  "scenes": {},
+  "defaults": {
+    "model": "gemini-nano-banana-2.1",
+    "kind": "ad",
+    "web_size": [
+      1024,
+      1024
+    ]
+  },
+  "items": [
+    {
+      "id": "ads-pc/pc-ad-009",
+      "kind": "ad",
+      "prompt": "A small stack of blank flashcards beside a mug and an hourglass on a colorful library table.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-009.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-016",
+      "kind": "ad",
+      "prompt": "An open book with a trail of friendly footprints made of blank tiles leading across the page.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-016.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-025",
+      "kind": "ad",
+      "prompt": "A magnifying glass over two rows of blank tiles on an open library page.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-025.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-033",
+      "kind": "ad",
+      "prompt": "A few simple musical notes curling around a blank speech bubble near a café microphone.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-033.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-039",
+      "kind": "ad",
+      "prompt": "A hand-painted hummingbird picture beside a blank caption strip on the town noticeboard.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-039.webp"
+    }
+  ]
+}
