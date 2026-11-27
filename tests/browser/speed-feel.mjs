@@ -967,9 +967,9 @@ async function suite(browser, { phone, ...options }, reduced) {
             assert.ok(frame.probe.shakeAmplitude >= 0 && frame.probe.shakeAmplitude <= 0.18);
             assert.ok(frame.probe.fovDelta <= 18);
           }
-          if (settle.at(-1).elapsed < 1.6 - 1e-8) {
+          if (settle.at(-1).elapsed < 0.5 - 1e-8) {
             settle.push(await readRoad());
-            if (settle.at(-1).elapsed >= 1.6 - 1e-8) {
+            if (settle.at(-1).elapsed >= 0.5 - 1e-8) {
               assertCameraSettle(settle);
               await note("road-settled", frame);
             }
@@ -981,7 +981,7 @@ async function suite(browser, { phone, ...options }, reduced) {
             cruiseWidth ??= road.width;
             assert.ok(Math.abs(road.width / cruiseWidth - 1) <= 0.1, "fixed chase scale on approach");
           }
-          if (!nearGate && road.gates === 0 && road.archDistance > 38 && road.archDistance < 55 && road.elapsed > 1.6) {
+          if (!nearGate && road.gates === 0 && road.archDistance > 38 && road.archDistance < 55 && road.elapsed > 0.5) {
             const registration = await sampleBoardRegistration(page, "road", true);
             const centers = registration.samples.filter(({ name }) => name === "center");
             assert.equal(centers.length, 3);

@@ -26,6 +26,9 @@ export class RoadCar {
   boosted = false;
   braking = false;
   drifting = false;
+  suspension = 0;
+  private reversal = 0;
+  private reversalSide = 0;
   private vertical = 0;
 
   private ramp?: Feature;
@@ -72,6 +75,14 @@ export class RoadCar {
     const goal = steer ? this.x : this.settling ??= laneOffset(laneAt(this.x));
     const remaining = goal - this.x;
     const sideSpeed = steer ? steer * (drifting ? 9 : 10) : clamp(remaining * 4.65, -10, 10);
+    const direction = Math.sign(sideSpeed);
+    if (direction !== 0 && direction !== this.reversalSide && Math.abs(sideSpeed) > 2 && this.slide * direction < -2 && this.height < 0.04) {
+      this.reversal = 0.16;
+      this.reversalSide = direction;
+    }
+    this.reversal = Math.max(0, this.reversal - dt);
+    this.suspension = -this.reversalSide * Math.sin(Math.PI * this.reversal / 0.16);
+    if (!this.reversal && direction) this.reversalSide = direction;
     this.slide = lerp(this.slide, sideSpeed, ease(dt, drifting ? 3.8 : 1 / 0.07));
     this.yaw = lerp(this.yaw, -0.030 * this.slide * (drifting ? 1.8 : 1), ease(dt, 23));
     const planned = this.x + this.slide * dt;

@@ -213,6 +213,19 @@ async function checkChoice(run, way) {
 
 async function checkPhraseBoards(run, game, state) {
   const { samples } = await sampleBoardRegistration(run.page, game);
+  if (game === "road") {
+    const cards = await run.overlay.locator(activeLabels(game)).evaluateAll((nodes) => nodes.map((node) => ({
+      font: getComputedStyle(node).fontSize,
+      bottom: node.getBoundingClientRect().bottom / innerHeight,
+      scales: [...node.querySelectorAll(":scope > span")].map((line) => new DOMMatrix(getComputedStyle(line).transform).a),
+    })));
+    assert.equal(new Set(cards.map((card) => card.font)).size, 1, "all three road cards share the same font size");
+    assert.ok(cards.every((card) => card.scales.every((scale) => scale === 1)), "road cards use even letter widths");
+    const viewport = run.page.viewportSize();
+    if (viewport.width === 844 && viewport.height === 390) {
+      assert.ok(cards.every((card) => card.bottom <= 0.27), "long phrases fit in the top band of a sideways phone");
+    }
+  }
   const labels = await run.overlay.locator(activeLabels(game)).evaluateAll((boards) => boards.sort((a, b) => Number(a.dataset.lane) - Number(b.dataset.lane)).map((board) => ({
     lane: Number(board.dataset.lane), text: board.getAttribute("aria-label"), lang: board.parentElement.lang,
     lines: [...board.querySelectorAll(":scope > span")].map((line) => {

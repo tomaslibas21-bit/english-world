@@ -173,12 +173,12 @@ function wedge(s: number, x: number) {
 }
 
 export function chevrons(s: number, x: number, count: number, surface: (at: number, offset: number) => THREE.Vector3,
-  paint?: string, spacing = 1.48) {
+  paint?: THREE.ColorRepresentation, spacing = 1.48, length = 1) {
   const parts: Part[] = [];
   for (let i = 0; i < count; i++) {
     const at = s + i * spacing;
-    const a = surface(at, x - 1.10), b = surface(at + 0.67, x), c = surface(at, x + 1.10);
-    const d = surface(at + 0.43, x - 1.10), e = surface(at + 1.10, x), f = surface(at + 0.43, x + 1.10);
+    const a = surface(at, x - 1.10), b = surface(at + 0.67 * length, x), c = surface(at, x + 1.10);
+    const d = surface(at + 0.43 * length, x - 1.10), e = surface(at + 1.10 * length, x), f = surface(at + 0.43 * length, x + 1.10);
     const g = new THREE.BufferGeometry().setFromPoints([a, b, d, b, e, d, b, c, e, c, f, e]);
     g.computeVertexNormals();
     parts.push([g, paint ?? (i % 2 ? "#f0ffdf" : "#76ffda")]);
@@ -263,10 +263,6 @@ function drivingSurface(parts: Part[], start: number) {
       }
     }
   }
-  for (const x of [-LANE, 0, LANE]) mark(start, PIECE_LENGTH, x - 0.67, x + 0.67, 0.014, "#55565a");
-  for (let at = Math.ceil(start / 20) * 20; at < end; at += 20) {
-    mark(at, 0.063, -ROAD_HALF + 0.38, ROAD_HALF - 0.38, 0.023, "#454750");
-  }
   const pebbles = ["#ae896c", "#e2c298", "#edcfaa"].map(vertices);
   const r = rand(start + 23842);
   for (let i = 0; i < 94; i++) {
@@ -283,8 +279,61 @@ function drivingSurface(parts: Part[], start: number) {
   }
 }
 
+function asphaltWear(start: number) {
+  const positions: number[] = [], colors: number[] = [];
+  const asphalt = new THREE.Color(EXIT_ASPHALT), shade = new THREE.Color();
+  const spacing = start === 0 ? 2 : PIECE_LENGTH / STEPS;
+  const vertex = (s: number, x: number, darkness: number) => {
+    const low = Math.floor(s / spacing) * spacing;
+    const y = lerp(height(low), height(low + spacing), (s - low) / spacing) + 0.011;
+    positions.push(center(s) + x, y, -s);
+    shade.copy(asphalt).multiplyScalar(1 - darkness);
+    colors.push(shade.r, shade.g, shade.b);
+  };
+  for (let lane = 0; lane < 3; lane++) {
+    const row = (s: number) => {
+      const phase = lane * 1.7, sway = 0.18 * Math.sin(s / 12 + phase);
+      const width = 0.53 + 0.24 * Math.sin(s / 15 + phase) + 0.095 * Math.sin(s / 4.3 + phase);
+      const darkness = 0.20 * smoothstep(Math.sin(s / 17 + phase) + 0.5 * Math.cos(s / 8 - phase), -0.68, 1.28);
+      return { x: laneOffset(lane) + sway, width, darkness };
+    };
+    for (let s = start; s < start + PIECE_LENGTH; s += spacing) {
+      const end = s + spacing, a = row(s), b = row(end);
+      for (let side = -1; side <= 1; side += 2) {
+        const l = side < 0 ? a.x - a.width : a.x, r = side < 0 ? a.x : a.x + a.width;
+        const nl = side < 0 ? b.x - b.width : b.x, nr = side < 0 ? b.x : b.x + b.width;
+        const dl = side < 0 ? 0 : a.darkness, dr = side < 0 ? a.darkness : 0;
+        const ndl = side < 0 ? 0 : b.darkness, ndr = side < 0 ? b.darkness : 0;
+        vertex(s, l, dl); vertex(s, r, dr); vertex(end, nl, ndl);
+        vertex(s, r, dr); vertex(end, nr, ndr); vertex(end, nl, ndl);
+      }
+    }
+  }
+  const random = rand(9277 + start);
+  for (let i = 0; i < 5; i++) {
+    const at = start + 4 + i * 12 + random() * 5, x = (i % 2 ? -1 : 1) * (4.92 + random() * 0.43);
+    const points = Array.from({ length: 6 }, (_, j) => {
+      const angle = j * Math.PI / 3, size = 0.64 + random() * 0.54;
+      return [at + Math.cos(angle) * size * (0.6 + i % 3 * 0.52), x + Math.sin(angle) * size * 0.53] as const;
+    });
+    for (let j = 0; j < points.length; j++) {
+      vertex(at, x, 0.28);
+      vertex(...points[(j + 1) % points.length], 0);
+      vertex(...points[j], 0);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+const RICH_SHOULDER_PROPS_PER_SIDE = 3;
+
 export function roadSceneryPerKm(tier: RoadTier) {
-  return 1000 * roadSceneryRows(tier) * (8 + PIECE_LENGTH / POLE_GAP) / PIECE_LENGTH;
+  const extra = tier === "rich" ? 2 * RICH_SHOULDER_PROPS_PER_SIDE : 0;
+  return 1000 * (roadSceneryRows(tier) * (8 + PIECE_LENGTH / POLE_GAP) + extra) / PIECE_LENGTH;
 }
 
 function canyonWalls(from: number, to: number, start: number, end: number, rich: boolean) {
@@ -345,6 +394,18 @@ function routeScenery(index: number, from: number, to: number, rich: boolean, su
           ground(at - 6.6 * scale, offset + 2.4 * scale, -0.054)];
         add(parts, new THREE.BufferGeometry().setFromPoints([tips[0], tips[2], tips[1]]), "#ae7a61");
       }
+    }
+  }
+  if (rich) for (const side of [-1, 1]) for (let i = 0; i < RICH_SHOULDER_PROPS_PER_SIDE; i++) {
+    const at = s + 6 + 19 * i + r() * 8;
+    const x = side * (ROAD_HALF + 2.8 + r() * 1.85), size = 0.46 + 0.46 * r();
+    const base = ground(at, x, -0.08);
+    const rock = new THREE.DodecahedronGeometry(size, 0)
+      .scale(1.12, 0.56 + 0.36 * r(), 0.81).rotateY(r() * 5);
+    add(parts, rock.translate(base.x, base.y + size * 0.27, base.z), sunset ? "#825b53" : i % 2 ? "#b47655" : "#ba8b6a");
+    if (i === 1) {
+      const gravel = new THREE.IcosahedronGeometry(size * 0.52, 0).scale(1, 0.54, 0.83);
+      add(parts, gravel.translate(base.x + side * 0.56, base.y + 0.08, base.z - 0.62), "#997151");
     }
   }
   if (rich) for (let at = s + POLE_FIRST + 11; at < s + PIECE_LENGTH; at += POLE_GAP) {
@@ -581,7 +642,8 @@ export class Track {
     }
     const obstacles = obstacleParts.map(({ kind, start, end }) =>
       ({ kind, start: offsets[start] + stripVertices, end: offsets[end] + stripVertices }));
-    const terrainStart = stripVertices + built[built.length - 1].attributes.position.count;
+    built.push(asphaltWear(s));
+    const terrainStart = built.reduce((count, part) => count + part.attributes.position.count, 0);
     if (index === 0 && meadow) built.push(terrain(-EXIT_MEADOW.apron, EXIT_MEADOW.apron, meadow, true));
     built.push(terrain(s, PIECE_LENGTH, meadow));
     const geometry = mergeGeometries(built, false)!;

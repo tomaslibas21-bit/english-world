@@ -67,12 +67,17 @@ function DriveOverlay({ touch }: { touch: boolean }) {
   const feedback = useRoad((s) => s.feedback);
   const remaining = useRoad((s) => s.remaining);
   const streak = useRoad((s) => s.streak);
+  const checkpoints = useRoad((s) => s.checkpointsPassed);
   const ghost = useRoad((s) => s.ghost);
   const way = useRoad((s) => s.way);
   return <>
     <WordGateHeader game="road" words={words} {...{ prompt, sayIt, feedback, remaining, streak }} showHint={remaining >= 147}
       home={done} replay={() => act("replay")}
-      progressLine={<span className="road-progress" aria-hidden="true"><i style={{ width: `${100 * (1 - remaining / DRIVE_SECONDS)}%` }} /></span>}
+      progressLine={<span className="road-progress" aria-hidden="true">
+        <i style={{ width: `${100 * (1 - remaining / DRIVE_SECONDS)}%` }} />
+        {[1, 2].map((check) => <b key={check} className="road-progress-tick" data-reached={check <= checkpoints || undefined}
+          data-just-reached={check === checkpoints || undefined} />)}
+      </span>}
       extraMeter={ghost && <span className="road-ghost">{words.ghost}</span>}
       extraButton={!touch && <button className="road-icon" aria-label={words.horn} title={words.horn} onClick={() => act("horn")}><Icon name="horn" size={21} /></button>} />
     {prompt && gateId !== undefined && <GateLabels key={gateId} mode="road" prompt={prompt} gateId={gateId} steer={steer} choosing={choosing} roadAnswer={roadAnswer} />}

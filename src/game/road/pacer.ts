@@ -6,7 +6,6 @@ const WRONG_PAUSE = 0.5;
 
 export const DRIVE_SECONDS = 150;
 export const ROAD_BOOST_SECONDS = 1.3;
-export const roadArchLead = (pace: number) => pace * 0.5;
 export const roadCruise = (elapsed: number) => 21 + 10 * Math.min(1, elapsed / DRIVE_SECONDS);
 export const roadDesiredSpeed = (cruise: number, throttle: number, brake: boolean, wobble: number, boosted: boolean) =>
   cruise * (1 + throttle * 0.075 - (brake ? 0.11 : 0) - wobble * 0.18) + (boosted ? 8 : 0);

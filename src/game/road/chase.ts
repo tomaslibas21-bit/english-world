@@ -3,6 +3,8 @@ import { center, height as roadHeight } from "./track";
 
 const { clamp, lerp, smoothstep, degToRad } = MathUtils;
 
+export const ROAD_CAMERA_SECONDS = 0.5;
+
 type ProjectedCar = { roof: Vector3; width: number; horizonY: number };
 
 export type ChaseMotion = {
@@ -31,7 +33,6 @@ export class RoadChase {
   private followX = NaN;
   private followSpeed = 0;
   private target = new Vector3();
-  openingRoadRoom = false;
   private readonly localCorners = Array.from({ length: 8 }, () => new Vector3());
   private readonly inverse = new Quaternion();
   private readonly live: ProjectedCar = { roof: new Vector3(), width: 0, horizonY: 0 };
@@ -49,12 +50,7 @@ export class RoadChase {
     const shiftX = startProjection[8], shiftY = startProjection[9];
     const targetX = lerp((inherited.roof.x + shiftX) * scale - shiftX, live.roof.x, mix);
     const targetY = lerp((inherited.roof.y + shiftY) * scale - shiftY, live.roof.y, mix);
-    const portrait = height > width * 1.15;
-    // A turning car can look narrower before the chase lines up with the first gate.
-    // Carry the inherited size further in portrait, where that swing takes up more of the picture.
-    // The wider opening shot for a tall body has a stable width, so it can ease out sooner.
-    const widthMix = portrait && this.openingRoadRoom ? 1 - (1 - mix) ** 14 : mix ** (portrait ? 16 : 6);
-    const targetWidth = lerp(inherited.width * scale, live.width, widthMix);
+    const targetWidth = lerp(inherited.width * scale, live.width, mix);
     const horizonY = lerp((inherited.horizonY + shiftY) * scale - shiftY, live.horizonY, mix);
     camera.quaternion.slerp(start.quaternion, 1 - mix);
     camera.fov = lerp(startFov, camera.fov, mix);

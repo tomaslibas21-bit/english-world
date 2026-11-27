@@ -21,7 +21,7 @@ type RoadUi = {
   way: PlayWay;
   line: KitLine | null; choices: KitLine[]; mic: KitMic; micOn: boolean;
   prompt?: Prompt; gateId?: number; sayIt?: SayItCue; ghost: boolean;
-  remaining: number; streak: number;
+  remaining: number; streak: number; checkpointsPassed: number;
   choosing?: boolean;
   answer?: { lane: number; correct: boolean };
   pointsPop?: { amount: number; gateId: number };
@@ -31,7 +31,7 @@ type RoadUi = {
 
 const initial: RoadUi = {
   loadingCabinet: false, phase: "loading", way: "words", line: null, choices: [], mic: { status: "off", heard: "" }, micOn: true,
-  ghost: false, remaining: 150, streak: 0,
+  ghost: false, remaining: 150, streak: 0, checkpointsPassed: 0,
 };
 
 export const useRoad = create<RoadUi>(() => initial);

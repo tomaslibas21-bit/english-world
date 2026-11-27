@@ -38,7 +38,8 @@ function mesa(r: () => number, width: number, height: number) {
 }
 
 function build(rich = false) {
-  const rows = rich ? [...ROWS, { count: 4, near: 460, far: 560, width: [100, 148], height: [58, 108] } as Row] : ROWS;
+  const rows = rich ? [...ROWS.map((row, index) => ({ ...row, count: row.count + (index === 0 ? 3 : 2) })),
+    { count: 6, near: 420, far: 550, width: [78, 133], height: [58, 103] } as Row] : ROWS;
   const r = rand(9041);
   const all: THREE.BufferGeometry[] = [];
   for (const side of [-1, 1]) for (const row of rows) for (let i = 0; i < row.count; i++) {

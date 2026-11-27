@@ -284,20 +284,49 @@ describe("desert road", () => {
     gate.mesh.updateMatrixWorld(true);
     const labels = projectBoards("road", gate.faces(), camera, 390, 664);
     expect(labels.map(({ lane }) => lane)).toEqual([0, 1, 2]);
-    expect(gate.animatePass(0.15, FIRST_GATE + 3)).toBe(true);
+    expect(gate.animatePass(0.15)).toBe(true);
     if (!correct) {
       const chosen = projectBoards("road", gate.faces(), camera, 390, 664)[2];
       expect(chosen.opacity).toBeLessThan(labels[0].opacity);
       expect(chosen.tilt).toBeLessThan(-0.01);
       expect(chosen.y).toBeGreaterThan(labels[2].y);
     }
-    expect(gate.animatePass(0.18, FIRST_GATE + 10)).toBe(true);
-    for (const label of projectBoards("road", gate.faces(), camera, 390, 664)) {
-      expect(label.opacity).toBeGreaterThan(0);
-      expect(label.opacity).toBeLessThan(1);
-    }
-    expect(gate.animatePass(0.15, FIRST_GATE + 14)).toBe(false);
+    const speed = 24;
+    const projection = camera.projectionMatrix.elements;
+    const fadeEnd = Math.max(3.99 * projection[0] / 1.02, 2.6 * projection[5] / 0.74);
+    const parkCamera = (depth: number) => {
+      const arch = point(FIRST_GATE, 0, 4.82);
+      camera.position.copy(arch).z += depth;
+      camera.lookAt(arch);
+      camera.updateMatrixWorld();
+      gate.present(camera, speed);
+    };
+    parkCamera(fadeEnd + speed * 0.16);
+    expect(gate.faces()[0].opacity).toBeCloseTo(1);
+    parkCamera(fadeEnd + speed * 0.075);
+    expect(gate.faces()[0].opacity).toBeCloseTo(0.5);
+    parkCamera(fadeEnd - 0.01);
+    expect(gate.faces().every(({ opacity }) => opacity === 0)).toBe(true);
+    expect(gate.animatePass(0.40)).toBe(false);
     expect(material.transparent).toBe(false);
+    gate.dispose();
+    material.dispose();
+  });
+
+  it("pulses only the selected lane's chevron colours for 300 ms", () => {
+    const material = new MeshBasicMaterial({ vertexColors: true });
+    const gate = new Gate(FIRST_GATE, { right: 1 } as Prompt, material);
+    const color = gate.mesh.geometry.getAttribute("color").array;
+    const before = color.slice();
+    gate.cross(1, true);
+    const laneWidth = 8 * 12 * 3;
+    expect(color.slice(0, laneWidth)).toEqual(before.slice(0, laneWidth));
+    expect(color.slice(laneWidth, 2 * laneWidth)).not.toEqual(before.slice(laneWidth, 2 * laneWidth));
+    expect(color.slice(2 * laneWidth)).toEqual(before.slice(2 * laneWidth));
+    gate.animatePass(0.29);
+    expect(color.slice(laneWidth, 2 * laneWidth)).not.toEqual(before.slice(laneWidth, 2 * laneWidth));
+    gate.animatePass(0.01);
+    expect(color).toEqual(before);
     gate.dispose();
     material.dispose();
   });

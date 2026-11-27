@@ -1,6 +1,7 @@
 import { PerspectiveCamera, Raycaster, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { projectedCar, RoadChase, type ChaseMotion } from "../src/game/road/chase";
+import { projectedCar, ROAD_CAMERA_SECONDS, RoadChase, type ChaseMotion } from "../src/game/road/chase";
+import { CHOOSE_WINDOW, CueClock, GatePacer, roadCruise } from "../src/game/road/pacer";
 import { RoadCar, roadStick } from "../src/game/road/steering";
 import { Track, course, point, roadSceneryPerKm, PIECE_LENGTH, ROAD_HALF } from "../src/game/road/track";
 import { roadTier, type RoadTier } from "../src/game/road/tier";
@@ -57,6 +58,39 @@ describe("desert chase", () => {
     expect(new Vector3().setFromMatrixColumn(camera.matrixWorld, 0).y).toBeCloseTo(0);
   });
 
+  it("reaches the normal portrait framing half a second after handoff", () => {
+    const rig = new RoadChase(), normal = new PerspectiveCamera(), inherited = new PerspectiveCamera(60, 390 / 844, 0.18, 960);
+    const roof = new Vector3(0, height, 0);
+    inherited.position.set(0, 4.2, 14);
+    inherited.lookAt(0, 1, -10);
+    inherited.updateMatrixWorld();
+    const start = projectedCar(inherited, roof, corners);
+    framing(rig, normal, 390, 844, 0);
+    const goal = projectedCar(normal, roof, corners);
+    const middle = normal.clone(), end = normal.clone();
+    rig.settle(middle, inherited, start, roof, corners, 0.5, 390, 844, inherited.fov);
+    expect(projectedCar(middle, roof, corners).width).toBeCloseTo((goal.width + start.width) / 2, 4);
+    rig.settle(end, inherited, start, roof, corners, 1, 390, 844, inherited.fov);
+    expect(projectedCar(end, roof, corners).width).toBeCloseTo(goal.width, 4);
+    expect(ROAD_CAMERA_SECONDS).toBe(0.5);
+  });
+
+  it("keeps a full decision window and scores at the front bumper", () => {
+    const track = new Track(), car = new RoadCar(), dt = 1 / 120, cue = new CueClock(1.35);
+    const front = length / 2;
+    const pacer = new GatePacer(car.s + front, roadCruise(0), cue);
+    for (let frame = 0; frame < 600; frame++) {
+      pacer.step(dt, car.s + front);
+      car.drive({ dt, time: frame * dt, x: 0, brake: false, y: 0, blocked: false }, 0, track, undefined, pacer);
+      if (pacer.crossed(car.s + front)) break;
+    }
+    expect(pacer.crossed(car.s + front)).toBe(true);
+    expect(pacer.crossed(car.s)).toBe(false);
+    expect(cue.elapsed - cue.end!).toBeGreaterThanOrEqual(CHOOSE_WINDOW - 1e-9);
+    expect(Math.abs(car.s + front - pacer.distance)).toBeLessThan(0.001);
+    track.dispose();
+  });
+
   it("responds to the stick and crosses a lane in at most 0.6 seconds", () => {
     const track = new Track(), car = new RoadCar(), dt = 1 / 120;
     let time = 0;
@@ -79,6 +113,13 @@ describe("desert chase", () => {
     expect(tapTime).toBeLessThanOrEqual(0.6);
     expect(farthest).toBeLessThan(4 * 1.06);
     process.stdout.write(`Card steering reaches within 30 cm in ${tapTime.toFixed(3)} s\n`);
+    let squeeze = 0;
+    for (let elapsed = 0; elapsed < 0.2; elapsed += dt) {
+      car.drive({ dt, time: time + elapsed, x: -1, brake: false, y: 0, blocked: false }, time + elapsed, track);
+      squeeze = Math.max(squeeze, car.suspension);
+    }
+    expect(squeeze).toBeGreaterThan(0.98);
+    expect(car.suspension).toBeCloseTo(0);
     track.dispose();
   });
 });
@@ -101,7 +142,8 @@ describe("desert presentation tiers", () => {
       roadWindCount(1, 1, tier, false), roadWindCount(1, 1, tier, true)];
     expect(counts("lite")).toEqual([0, 14, 36, 0]);
     expect(counts("rich")).toEqual([0, 28, 70, 0]);
-    expect(roadSceneryPerKm("rich")).toBe(2 * roadSceneryPerKm("lite"));
+    expect(roadSceneryPerKm("lite")).toBe(156.25);
+    expect(roadSceneryPerKm("rich")).toBe(406.25);
     process.stdout.write(`Wind (start / top / boost / reduced): lite ${counts("lite").join(" / ")}, rich ${counts("rich").join(" / ")}\n`);
     process.stdout.write(`Flats scenery (cacti, rocks and poles per km): lite ${roadSceneryPerKm("lite")}, rich ${roadSceneryPerKm("rich")}\n`);
   });

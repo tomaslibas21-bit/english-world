@@ -60,10 +60,10 @@ function typeset(text: string, width: number, height: number, maxLines: number, 
   });
 }
 
-function gateLayouts(prompt: Prompt, width: number, height: number, maxSize: number, minSize: number) {
+function gateLayouts(prompt: Prompt, width: number, height: number, maxSize: number, minSize: number, compress = true) {
   const candidates = prompt.options.map((text) => {
     const layouts = typeset(text, width, height, prompt.phrase && text.length > 34 ? 3 : 2, maxSize);
-    const minScale = layouts.some(({ fit, heightFit }) => Math.min(fit, heightFit) >= minSize) ? 1 : 0.85;
+    const minScale = !compress || layouts.some(({ fit, heightFit }) => Math.min(fit, heightFit) >= minSize) ? 1 : 0.85;
     return layouts.map((layout) => ({ ...layout, size: Math.min(layout.fit / minScale, layout.heightFit) }));
   });
   const size = Math.min(...candidates.map((layouts) => Math.max(...layouts.map((layout) => layout.size))));
@@ -71,7 +71,7 @@ function gateLayouts(prompt: Prompt, width: number, height: number, maxSize: num
     const fit = layouts.filter((layout) => layout.size >= size - 1e-6);
     const layout = fit.sort((a, b) => b.lines.length === a.lines.length
       ? b.fit - a.fit : a.lines.length - b.lines.length)[0];
-    return { ...layout, size, scale: Math.min(1, layout.fit / size) };
+    return { ...layout, size, scale: compress ? Math.min(1, layout.fit / size) : 1 };
   });
 }
 
@@ -88,7 +88,8 @@ function GateLabel({ mode, id, lane, text, layout, width, height, steer, card = 
   const props = { ref, className: card ? "road-gate-card" : "road-gate", "data-lane": lane, "aria-label": text, "data-reaction": reaction, style };
   const content = <>
     {layout.lines.map((line, i) => <span key={i} style={{ transform: `scaleX(${layout.scale})` }}>{line}</span>)}
-    {reaction === "right" && <i className="road-board-tick" aria-hidden="true" />}
+    {(reaction === "right" || reaction === "reveal") && <i className="road-board-tick" aria-hidden="true" />}
+    {reaction === "missed" && <i className="road-board-miss" aria-hidden="true">×</i>}
     {probes.map((probe) => <i key={probe} aria-hidden data-face-probe={probe} />)}
   </>;
   return steer ? <button type="button" {...props} onClick={() => steer(lane)}>{content}</button> : <div {...props}>{content}</div>;
@@ -107,7 +108,8 @@ export function GateLabels({ mode, prompt, gateId, steer, answeredLane, choosing
     const measure = () => {
       const root = row.parentElement!.getBoundingClientRect();
       const dash = header.getBoundingClientRect();
-      row.style.top = `${dash.bottom - root.top + 5}px`;
+      const gap = mode === "road" ? Number.parseFloat(getComputedStyle(row).getPropertyValue("--road-card-gap")) || 5 : 5;
+      row.style.top = `${dash.bottom - root.top + gap}px`;
       const wide = window.innerWidth >= WIDE_BOARD_VIEW && window.innerHeight > 520;
       for (const [lane, element] of Array.from(row.children).entries()) {
         const rect = element.getBoundingClientRect();
@@ -124,8 +126,8 @@ export function GateLabels({ mode, prompt, gateId, steer, answeredLane, choosing
     return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
   }, [gateId, mode, tall]);
   const board = useMemo(() => gateLayouts(prompt, FACE_WIDTH - 5, faceHeight(mode) - 3, 32, 22), [prompt, mode]);
-  const cards = useMemo(() => cardSize.width > 0 && gateLayouts(prompt, cardSize.width - 8, cardSize.height - 12, cardSize.wide ? 34 : 25, cardSize.wide ? 20 : 16),
-    [prompt, cardSize]);
+  const cards = useMemo(() => cardSize.width > 0 && gateLayouts(prompt, cardSize.width - 8, cardSize.height - 12, cardSize.wide ? 34 : 25, cardSize.wide ? 20 : 16, mode !== "road"),
+    [prompt, cardSize, mode]);
   return <div className="road-gates" data-choosing={choosing || undefined} data-gate-id={gateId} lang={prompt.gap || prompt.phrase ? "en" : "lt"}>
     <div ref={band} className={`gate-card-band${tall ? " three-lines" : ""}`} aria-hidden="true"><i /><i /><i /></div>
     {prompt.options.map((text, lane) => (answeredLane === undefined || lane === answeredLane) && <GateLabel

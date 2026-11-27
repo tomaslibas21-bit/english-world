@@ -462,7 +462,7 @@ try {
         } else assert.ok(state.roadPosition > last.roadPosition, "the warm handoff advances on every road frame");
         if (milliseconds === 1000 / 60) {
           settle.push(state);
-          if (state.elapsed >= 1.6 - 1e-8) {
+          if (state.elapsed >= 0.5 - 1e-8) {
             assertCameraSettle(settle);
             milliseconds = 50;
           }
@@ -490,6 +490,10 @@ try {
       `${label}: banner text fits whole words and clears the controls on the first gate approach. Last sample: ${JSON.stringify(lastLayout)}`);
     // Inspect resources and use the controls with the clock stopped on the same approach.
     assert.equal(await labels.count(), 3, "the first gate shows all three labels");
+    if (sideways) {
+      const bottom = await labels.evaluateAll((nodes) => Math.max(...nodes.map((node) => node.getBoundingClientRect().bottom)) / innerHeight);
+      assert.ok(bottom <= 0.27, `the sideways card row ends at ${(100 * bottom).toFixed(1)}%`);
+    }
     assert.ok(modelRequests.length >= 2 && roadRequests.length > 0, "the road code and both cone models were requested");
     const road = await read();
     assert.equal(road.car, carId);
@@ -560,7 +564,7 @@ try {
     assert.equal((await read()).rightGates, 1, "takes the correct lane on the first gate");
     const scored = await read();
     assert.equal(scored.streak, 1);
-    assert.ok(scored.archDistance > 0, "shows the answer before driving through the arch");
+    assert.ok(Math.abs(scored.archDistance) < 0.02, "scores as the front bumper crosses the arch");
     assert.ok(Math.abs(scored.carFrame.width / beforeGate.carFrame.width - 1) < 0.10, "gate scoring keeps the chase size");
     assert.equal(await page.locator('.road-gate[data-reaction="right"] .road-board-tick').count(), 1);
     assert.equal(await page.locator('.road-gate[data-reaction="right"]').getAttribute("aria-label"), road.gates[road.right]);
@@ -584,8 +588,8 @@ try {
     await waitFor(async () => (await read()).totalGates >= 2, "passes the second gate", 750, 1);
     assert.equal((await read()).rightGates, 1, "takes the wrong lane on the second gate");
     assert.equal((await read()).streak, 0);
-    assert.equal(await page.locator('.road-gate[data-reaction="missed"]').count(), 1);
-    assert.equal(await page.locator('.road-gate[data-reaction="reveal"]').count(), 1);
+    assert.equal(await page.locator('.road-gate[data-reaction="missed"] .road-board-miss').textContent(), "×");
+    assert.equal(await page.locator('.road-gate[data-reaction="reveal"] .road-board-tick').count(), 1);
     const wrongFeedback = page.getByText("Ne visai. Teisingai:", { exact: true });
     await wrongFeedback.first().waitFor({ state: "visible" });
     assert.equal(await wrongFeedback.count(), 1);
@@ -705,6 +709,8 @@ try {
           const state = await read();
           return state.checkpoint === index && state.landmark === undefined;
         }, `drives through checkpoint ${index}`, 240, 2);
+        assert.equal((await read()).checkpointsPassed, index);
+        assert.equal(await page.locator(".road-progress-tick[data-reached]").count(), index);
         await shot(index === 1 ? "canyon" : "sunset-mesa");
       }
     }
