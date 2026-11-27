@@ -28,10 +28,13 @@ export interface RoomPerson {
 
 const P = Math.PI;
 
+// (on the armchairs and sofas, deeper than the characters' thighs, they sit forward of the seat's middle: the knees
+// over the front edge, the shins in front of it, not through it; owner, 27 Nov 2026)
 export const ROOM_PEOPLE: Record<string, RoomPerson[]> = {
   "pool-hall": [
-    { x: -3.05, z: -3.05, rot: P, sit: 0.74, carry: "cup", chat: 1 },
-    { x: -1.85, z: -3.05, rot: P, sit: 0.74, carry: "cup", chat: 1 },
+    // (on the bar stools a little back from the bar: their knees under its top, not through its front)
+    { x: -3.05, z: -2.92, rot: P, sit: 0.74, carry: "cup", chat: 1 },
+    { x: -1.85, z: -2.92, rot: P, sit: 0.74, carry: "cup", chat: 1 },
   ],
   // the round tables' chairs are half a metre high, north and south of each table
   "sunny-cup": [
@@ -52,16 +55,16 @@ export const ROOM_PEOPLE: Record<string, RoomPerson[]> = {
   "gas-station": [{ x: -6, z: -3.55, rot: P, carry: "coffee" }, { x: 2, z: 1.4, rot: P, phone: true }],
   // a client in the chair Jessie works at, one under the dryer with a magazine, one waiting on the sofa
   salon: [
-    { x: -3, z: -2.6, rot: P, sit: 0.8 },
+    { x: -3, z: -2.75, rot: P, sit: 0.8 },
     { x: -5.1, z: -0.6, rot: P / 2, sit: 0.63, carry: "paper" },
-    { x: 4.3, z: 3.15, rot: P, sit: 0.58 },
+    { x: 4.3, z: 2.95, rot: P, sit: 0.58 },
   ],
   // three at their desks (the office chairs are 0.55 m high), one at the water cooler, one on the lounge sofa
   office: [
     { x: 1, z: -3.85, rot: P, sit: 0.55, busy: "type" }, { x: 4, z: -0.35, rot: P, sit: 0.55, busy: "type" },
     { x: 7, z: -0.35, rot: P, sit: 0.55, busy: "type" },
     { x: 5.95, z: 4.6, rot: P, carry: "coffee" },
-    { x: -2.1, z: 5.62, rot: P, sit: 0.58, carry: "paper" },
+    { x: -2.1, z: 5.42, rot: P, sit: 0.58, carry: "paper" },
   ],
   hotel: [{ x: -4.4, z: 4.75, rot: P, sit: 0.58, carry: "paper" }, { x: 2.8, z: -2.6, rot: P, carry: "bag" }],
   market: [{ x: 2, z: -3.2, rot: P, carry: "bag" }, { x: -4, z: -0.6, rot: P, carry: "bag" }, { x: -7.9, z: 0.2, rot: -P / 2 }],

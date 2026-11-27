@@ -1,5 +1,5 @@
 import { Box3, CylinderGeometry, Mesh, TorusGeometry, Vector3, type Group, type Material } from "three";
-import { LIBRARY_CHAIRS } from "../world/libraryRoom";
+import { LIBRARY_CHAIRS, READER_RECLINE } from "../world/libraryRoom";
 import { colourMerge, type Colliders } from "../world/util";
 import { CameraRig, stageFov } from "../camera";
 import type { GameCharacter } from "../characters";
@@ -146,12 +146,12 @@ export class ReadingSeat implements GameMode {
     const camera = { mode: rig.mode, stage: rig.stage, zoom: rig.cam.zoom, fov: rig.cam.fov,
       view: rig.cam.view ? { ...rig.cam.view } : null, yaw: rig.yaw, pitch: rig.pitch, dist: rig.dist };
     this.host.prepare();
-    this.host.place(c.x + 0.25 * Math.sin(c.rot), c.z + 0.25 * Math.cos(c.rot), c.rot);
+    this.host.place(c.sit.x, c.sit.z, c.rot);
     player.seatY = c.seatY;
     player.busy = player.watch = null;
     player.steady = player.attentive = true;
     player.fidgets = false;
-    player.recline = 0.08;
+    player.recline = READER_RECLINE;
     player.root.visible = true;
     player.setAnim("sit");
     player.update(0);
