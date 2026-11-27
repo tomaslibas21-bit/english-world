@@ -186,6 +186,10 @@ for (const [name, engine] of [["chromium", chromium], ["webkit", webkit]]) {
       console.log("ok", name, "desktop toolbar");
       await page.setViewportSize({ width: 390, height: 844 });
       await checkFolded(page);
+      await page.locator(".minimap").evaluate(async (map) => {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        await Promise.allSettled(map.getAnimations().map((animation) => animation.finished));
+      });
       await menu(page).click();
       await checkOpen(page, 390, 844);
       await shot(page, `phone-menu-${name}-narrow-desktop`);

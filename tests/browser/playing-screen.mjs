@@ -274,11 +274,12 @@ try {
     await page.waitForTimeout(6000);
     assert.equal(await visibleTools.count(), menuCount + (await toolbar.locator(".radio-btn:visible").count()), `${label}: Meniu folded after five idle seconds`);
     if (phone) {
-      // A new task opens the card briefly without taking the learner out of the car.
-      await press(".ride-menu");
+      // A new task opens briefly during a ride. The phone drawer folds it back to the title.
       await page.evaluate(() => window.__ew.game.setObjective("s72-cafe"));
       await page.locator(".objective-card.fresh").waitFor();
-      await checkPhoneToolbar(page, `${label} open ride toolbar and open task`, { ...phoneLayout, riding: true });
+      await press(".ride-menu");
+      await page.locator('.objective-card.collapsed .objective-summary[aria-expanded="false"]').waitFor();
+      await checkPhoneToolbar(page, `${label} open ride toolbar after a new task`, { ...phoneLayout, riding: true });
       await press(".ride-menu");
       await page.locator(".objective-card.collapsed").waitFor();
     }
