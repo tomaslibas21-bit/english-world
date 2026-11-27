@@ -49,6 +49,7 @@ export class TownAds {
   private nextObserve = 0;
   private truckAllowed = false;
   private truckAd?: Ad;
+  private devTruckAd?: Ad;
   private truckCall?: AbortController;
   private truckCalled = false;
   private player?: THREE.Vector3;
@@ -103,8 +104,13 @@ export class TownAds {
       for (const board of this.boards) board.mesh.visible = !!board.ad && this.inZone(board);
     }
 
-    if (truckAllowed) this.playTime += dt;
-    if (truckAllowed && this.truck.due(this.playTime)) this.startTruck();
+    if (truckAllowed) {
+      this.playTime += dt;
+      if (this.devTruckAd) {
+        this.startTruck(this.devTruckAd);
+        this.devTruckAd = undefined;
+      } else if (this.truck.due(this.playTime)) this.startTruck();
+    } else if (zone !== "town") this.devTruckAd = undefined;
     const moving = this.truck.update(this.playTime, truckAllowed);
     const truckDistance = this.truck.mesh.position.distanceTo(position);
     if (!moving) this.suspendTruck();
@@ -145,6 +151,7 @@ export class TownAds {
   private startTruck(ad?: Ad) {
     const selected = ad ?? this.rotation.choose(this.truckSpot, this.time);
     if (!selected || !this.rotation.place(this.truckSpot, selected, this.time)) return false;
+    this.endCall();
     this.truckAd = selected;
     this.truckCalled = false;
     this.truck.start(this.playTime, this.player);
@@ -273,6 +280,8 @@ export class TownAds {
   }
 
   dev(camera: THREE.PerspectiveCamera, renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
+    // The truck-only ad in each learner's deck remains available even when all street boards are occupied.
+    const truckAd = [...this.byId.values()].find(({ spots }) => spots.length === 1 && spots[0] === "truck");
     return {
       spots: () => AD_SPOTS.map((spot) => ({
         ...spot, view: adView(spot), eligible: [...this.byId.values()].filter((ad) => ad.spots.includes(spot.kind)).map((ad) => ad.id),
@@ -289,7 +298,13 @@ export class TownAds {
       },
       open: (adId: string) => this.open(this.byId.get(adId)),
       seen: () => this.rotation.seen(),
-      truckNow: () => this.truckAllowed && !this.truckAd && this.startTruck(),
+      truckNow: () => {
+        if (this.zone !== "town" || !truckAd) return false;
+        // Wait for the next eligible frame after a room transition or the reading card closes.
+        this.endCall();
+        this.devTruckAd = truckAd;
+        return true;
+      },
       state: (measure: boolean | string = false) => {
         camera.updateMatrixWorld();
         this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));

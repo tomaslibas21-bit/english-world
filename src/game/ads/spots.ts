@@ -20,6 +20,7 @@ export interface AdSpot {
   preferSong?: boolean;
   preferSurf?: boolean;
   signature?: "top" | "above-picture";
+  wallPaint?: { ink: string; shadow: string };
   /** Angle of the normal approach camera relative to the reading face. */
   viewYaw?: number;
 }

@@ -21,6 +21,7 @@ export const AD_SPOTS: readonly AdSpot[] = [
   // East elevation, above the sash heads and below the parapet. The west side has the tree in its path.
   { id: "pool-hall-wall", kind: "wall", position: [cantina.x + cantina.w / 2 + 0.008, 3.54, cantina.z - 0.2],
     facing: east, size: [2.34, 1.32], near: "pool-hall", distance: 7.0, eyeHeight: 2.75, viewYaw: -0.22,
+    wallPaint: { ink: "#fff0ce", shadow: "#693b2f" },
     approach: [[-4.7, 20.3], [-6.05, 21.5]] },
   { id: "ceiba-stop", kind: "bus-stop", position: [BUS_STOP.x - 0.92, 1.62, BUS_STOP.z + 0.65],
     facing: north, size: [1.48, 1.73], near: "bus-stop", distance: 6, signature: "top",
@@ -31,17 +32,18 @@ export const AD_SPOTS: readonly AdSpot[] = [
     approach: [[26.4, 45.35], [27.12, 46.5]] },
   { id: "desert-road-billboard", kind: "billboard", position: [8, 4.15, 90.1], facing: north + 0.26,
     size: [8.7, 4.5], stand: true, near: "car-rental", distance: 22, eyeHeight: 3,
-    approach: [[7.6, 83], [6.0, 87.8]] },
+    approach: [[7.6, 83], [6.25, 88.2]] },
   // Flat decal between the coach's rear lamp clusters, above the bumper.
   { id: "terminal-coach-back", kind: "bus-back", position: [bus.x - 5.858, 2.18, 41.42], facing: west,
     size: [1.86, 1.62], near: "station", distance: 5.7, signature: "above-picture", viewYaw: -0.09,
-    approach: [[21.2, 39.55], [22.47, 39.86]] },
+    approach: [[21.2, 39.55], [22.85, 39.94]] },
   { id: "library-door", kind: "poster", position: [17.05, 1.83, 48.78], facing: north, size: [1.46, 1.85],
     near: "library", distance: 5.25, signature: "above-picture",
     approach: [[14.55, 45.7], [15.6, 46.9]] },
   { id: "karaoke-booth", kind: "window", position: [7.78, 1.9, 0.55], facing: west, size: [1.9, 1.62],
     near: "sunny-cup", zone: "sunny-cup", preferSong: true, distance: 5.05, viewYaw: -0.26,
-    approach: [[3.6, 3.05], [4.95, 1.23]] },
+    // Between the platform and the chair at the north table.
+    approach: [[4.65, 0.6], [5.42, 0.83]] },
   // West wall's foyer bay between the bag-check shelves and the room's south corner.
   { id: "cinema-entrance", kind: "poster", position: [-12.96, 2.03, 9.18], facing: east, size: [1.32, 1.70],
     near: "museum", zone: "museum", distance: 4.6, approach: [[-8.45, 8.76], [-10.35, 8.18]] },

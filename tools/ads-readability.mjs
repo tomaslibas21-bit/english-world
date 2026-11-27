@@ -18,7 +18,7 @@ const representatives = {
   "cenote-hut": "pc-ad-008", "mercado-poster": "pc-ad-067",
   "trattoria-wall": "pc-ad-061", "pool-hall-wall": "pc-ad-061",
 };
-const touchReadSpots = new Set(["ceiba-stop", "library-door"]);
+const touchReadSpots = new Set(["ceiba-stop", "library-door", "karaoke-booth", "desert-road-billboard", "terminal-coach-back"]);
 
 async function approach(page, spot, faceBoard) {
   const [from, to] = spot.approach;
@@ -50,7 +50,7 @@ async function photograph(page, spot, name, openToolbar) {
 
   const curtain = page.locator(".toolbar .ride-menu");
   if (openToolbar) {
-    if (await curtain.getAttribute("aria-expanded") !== "true") await curtain.click();
+    if (await curtain.getAttribute("aria-expanded") !== "true") await curtain.tap();
     await page.waitForFunction(() => document.querySelector(".toolbar .ride-menu")?.getAttribute("aria-expanded") === "true");
   }
   const { result, originalFov } = await page.evaluate(({ id, view, distance, openToolbar }) => {
@@ -133,7 +133,7 @@ async function photograph(page, spot, name, openToolbar) {
       game.rig.cam.updateProjectionMatrix();
       game.renderer.setAnimationLoop(game.loop);
     }, originalFov);
-    if (openToolbar && await curtain.getAttribute("aria-expanded") === "true") await curtain.click();
+    if (openToolbar && await curtain.getAttribute("aria-expanded") === "true") await curtain.tap();
   }
 }
 
@@ -186,8 +186,11 @@ async function captureTruck(page, width, height) {
   const screenshot = `${width}x${height}-perifoneo-truck.png`;
   try {
     await page.screenshot({ path: resolve(out, screenshot), animations: "disabled" });
-    await subtitle.click();
-    await page.locator(".ad-card").waitFor({ state: "visible" });
+    await subtitle.tap();
+    await page.waitForFunction((id) => {
+      const { hud } = window.__ew.store.getState();
+      return hud.panel === "ad" && hud.ad?.id === id && document.querySelector(".ad-card")?.getClientRects().length;
+    }, sample.ad, { timeout: 5000 });
     const seen = await page.evaluate((id) => window.__ads.seen().includes(id), sample.ad);
     const delta = sample.calls.after - sample.calls.before;
     trucks.push({ frame: [width, height], screenshot, ...sample, seen, passes: seen && delta >= 1 && delta <= 2 });
@@ -281,11 +284,18 @@ try {
           const passes = walked && row.onScreen && clear && (touch?.passes ?? true) && (!phone || row.headlineCapPx >= targetPx)
             && (!openToolbar || row.toolbarOpen) && row.calls.after - row.calls.before === 1;
           results.push({ frame: [width, height], dpr: phone ? 3 : 1, spot: spot.id, screenshot: name, walked, clear, headlineClear, posterClear, touch, passes, ...row });
-          reports.push(`${width}×${height} ${spot.id}: ${row.headlineCapPx.toFixed(1)} CSS px at ${row.distance} m · draw calls ${row.calls.before} → ${row.calls.after}${walked ? "" : " · approach obstructed"}${headlineClear ? "" : " · headline obstructed or clipped"}${posterClear ? "" : " · poster obstructed or clipped"}${touch && !touch.passes ? " · touch Read failed" : ""}`);
+          const touchReport = touch ? (touch.passes ? ` · ${touch.label} opens the ad` : " · touch Read failed") : "";
+          reports.push(`${width}×${height} ${spot.id}: ${row.headlineCapPx.toFixed(1)} CSS px at ${row.distance} m · draw calls ${row.calls.before} → ${row.calls.after}${walked ? "" : " · approach obstructed"}${headlineClear ? "" : " · headline obstructed or clipped"}${posterClear ? "" : " · poster obstructed or clipped"}${touchReport}`);
         }
       }
       await captureCards(page, width, height, phone ? 3 : 1);
-      if (width === 390) await captureTruck(page, width, height);
+      if (width === 390) {
+        await captureTruck(page, width, height).catch((error) => {
+          const message = error.message.split("\n")[0];
+          trucks.push({ frame: [width, height], error: message, passes: false });
+          reports.push(`${width}×${height} truck: ${message}`);
+        });
+      }
     } finally {
       await context.close();
     }

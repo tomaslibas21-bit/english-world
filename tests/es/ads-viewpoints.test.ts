@@ -6,6 +6,8 @@ import { TownAds } from "../../src/game/ads/world";
 import { PerifoneoTruck, perifoneoRoute } from "../../src/game/ads/truck";
 import { buildTown } from "../../src/game/world/town";
 import { getInterior } from "../../src/game/world/interiors";
+import { ROOM_PEOPLE } from "../../src/game/world/roomPeople";
+import { Colliders } from "../../src/game/world/util";
 import { TOWN_WEST } from "../../src/game/townCollision";
 import { NavGrid } from "../../src/game/nav";
 import { floorY } from "../../src/game/water";
@@ -26,6 +28,7 @@ import { useStore } from "../../src/state/store";
 it("keeps the board approaches clear and the advertised places on the map", async () => {
   vi.stubGlobal("document", townCanvasDocument());
   vi.stubGlobal("HTMLCanvasElement", class {});
+  vi.stubEnv("VITE_RADIO_INDEX", "/songs/index.json");
   try {
     const town = buildTown();
     const walk = new NavGrid(WORLD.minX - TOWN_WEST, WORLD.minZ, WORLD.maxX, WORLD.maxZ, 1, town.colliders);
@@ -37,7 +40,15 @@ it("keeps the board approaches clear and the advertised places on the map", asyn
     for (const spot of AD_SPOTS) {
       if (!spot.approach) continue;
       const room = spot.zone ? getInterior(spot.zone) : undefined;
-      const nav = room ? new NavGrid(-room.w / 2 - 1, -room.d / 2 - 1, room.w / 2 + 1, room.d / 2 + 3, 0.5, room.colliders, 0.35) : walk;
+      let colliders = room?.colliders;
+      if (room && spot.id === "karaoke-booth") {
+        colliders = new Colliders();
+        colliders.boxes = room.colliders.boxes.slice();
+        colliders.circles = room.colliders.circles.slice();
+        for (const { x, z, sit } of ROOM_PEOPLE["sunny-cup"]) colliders.addCircle(x, z, sit === undefined ? 0.38 : 0.3);
+        expect(room.group.getObjectByName("karaoke-booth")).toBeDefined();
+      }
+      const nav = room ? new NavGrid(-room.w / 2 - 1, -room.d / 2 - 1, room.w / 2 + 1, room.d / 2 + 3, 0.5, colliders!, 0.35) : walk;
       const [from, to] = spot.approach;
       if (!nav.free(nav.idx(...from))) problems.push(spot.id + " walk start");
       if (!nav.free(nav.idx(...to))) problems.push(spot.id + " walk destination");
@@ -83,7 +94,7 @@ it("keeps the board approaches clear and the advertised places on the map", asyn
     const destinations = [...new Set((await loadAds()).flatMap(({ find }) => find ? [find] : []))];
     expect(destinations.filter((id) => !resolveMapPlaces(town.doors, false, map, id).some((place) => place.id === id)))
       .toEqual([]);
-  } finally { vi.unstubAllGlobals(); }
+  } finally { vi.unstubAllGlobals(); vi.unstubAllEnvs(); }
 }, 20000);
 
 it("keeps each board and the complete pickup to one material and one mesh", () => {
@@ -106,9 +117,9 @@ it("keeps each board and the complete pickup to one material and one mesh", () =
   } finally { vi.unstubAllGlobals(); }
 });
 
-it("reads the board named by a touch prompt after the learner turns", async () => {
+it.each(["ceiba-stop", "karaoke-booth", "desert-road-billboard", "terminal-coach-back"])("reads %s from its touch prompt after the learner turns", async (id) => {
   const deck = await loadAds();
-  const spot = AD_SPOTS.find(({ id }) => id === "ceiba-stop")!;
+  const spot = AD_SPOTS.find((spot) => spot.id === id)!;
   const ad = deck.find(({ spots }) => spots.includes(spot.kind))!;
   const state = useStore.getState();
   vi.stubGlobal("document", { ...townCanvasDocument(), addEventListener() {}, removeEventListener() {} });
@@ -117,7 +128,7 @@ it("reads the board named by a touch prompt after the learner turns", async () =
   try {
     const [x, z] = spot.approach![1];
     const position = new THREE.Vector3(x, 0, z);
-    ads.update({ camera, dt: 0, zone: "town", position, observable: false, truckAllowed: false, inSight: () => true });
+    ads.update({ camera, dt: 0, zone: spot.zone ?? "town", position, observable: false, truckAllowed: false, inSight: () => true });
     const dev = ads.dev(camera, {} as THREE.WebGLRenderer, scene);
     expect(dev.show(spot.id, ad.id)).toBe(true);
     const heading = Math.atan2(spot.position[0] - x, spot.position[2] - z);
@@ -129,6 +140,34 @@ it("reads the board named by a touch prompt after the learner turns", async () =
   } finally {
     ads.dispose();
     useStore.setState(state);
+    vi.unstubAllGlobals();
+  }
+});
+
+it("queues a development street pass during a transition and can repeat it immediately", async () => {
+  const deck = await loadAds();
+  vi.stubGlobal("document", { ...townCanvasDocument(), addEventListener() {}, removeEventListener() {} });
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
+  const ads = new TownAds(deck, scene, vi.fn());
+  try {
+    const renderer = { domElement: { clientWidth: 390, clientHeight: 844 } } as THREE.WebGLRenderer;
+    const dev = ads.dev(camera, renderer, scene);
+    const frame = { camera, dt: 0, zone: "town", position: new THREE.Vector3(4.8, 0, 16), observable: false,
+      truckAllowed: false, inSight: () => false };
+    ads.update(frame);
+    expect(dev.truckNow()).toBe(true);
+    ads.update(frame);
+    expect(dev.state().truck).toBeUndefined();
+    ads.update({ ...frame, truckAllowed: true });
+    const first = dev.state().truck;
+    expect(first?.ad).toBe("pc-ad-001");
+    ads.update({ ...frame, dt: 2, truckAllowed: true });
+    expect(dev.state().truck?.position).not.toEqual(first?.position);
+    expect(dev.truckNow()).toBe(true);
+    ads.update({ ...frame, truckAllowed: true });
+    expect(dev.state().truck).toEqual(first);
+  } finally {
+    ads.dispose();
     vi.unstubAllGlobals();
   }
 });

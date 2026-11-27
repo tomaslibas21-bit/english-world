@@ -152,6 +152,7 @@ export class AdBoard {
     const { x, y } = this.tile;
     const wall = this.spot.kind === "wall";
     const { color } = sponsorArt(ad);
+    const wallInk = this.spot.wallPaint?.ink ?? color;
     const billboard = this.spot.kind === "billboard" && this.spot.size[0] >= 5;
     const karaoke = this.spot.id === "karaoke-booth";
     ctx.save();
@@ -186,14 +187,14 @@ export class AdBoard {
       slanted: wall });
     if (fit) {
       this.cap = ctx.measureText("H").actualBoundingBoxAscent / h;
-      ctx.fillStyle = wall ? color : INK;
+      ctx.fillStyle = wall ? wallInk : INK;
       ctx.textAlign = "center";
       ctx.textBaseline = "alphabetic";
       this.lines = fit.lines.map((line, i) => {
         const baseline = fit.baseline + i * fit.leading;
         const ink = ctx.measureText(line);
         if (wall) {
-          ctx.strokeStyle = "#fff0c9";
+          ctx.strokeStyle = this.spot.wallPaint?.shadow ?? "#fff0c9";
           ctx.lineWidth = 5;
           ctx.strokeText(line, w / 2 + 2, baseline + 2);
         }
@@ -204,7 +205,7 @@ export class AdBoard {
     }
 
     if (wall) {
-      ctx.fillStyle = color;
+      ctx.fillStyle = wallInk;
       ctx.font = `italic 900 ${Math.round(h * 0.09)}px Arial, sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
