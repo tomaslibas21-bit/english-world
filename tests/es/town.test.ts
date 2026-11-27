@@ -7,7 +7,7 @@ import { LIBRARY_ENABLED } from "../../src/content/library";
 import { SITUATIONS, SITUATION_BY_ID } from "../../src/content/situations";
 import { LOCATIONS, NAME_MEANING, placeLtNamed } from "../../src/content/locations";
 import { NPCS } from "../../src/content/npcs";
-import { BUILDINGS, CHAT_SPOTS, FOUNTAIN, OUTDOOR_NPCS, PARK, PARKED_CARS, ROADS, SIDEWALK, SQUARE, STALLS, TRAFFIC_CARS, TRAFFIC_LANES, WORLD } from "../../src/game/world/layout";
+import { BUILDINGS, CHAT_SPOTS, CONVERTIBLE, FOUNTAIN, OUTDOOR_NPCS, PARK, PARKED_CARS, ROADS, SIDEWALK, SQUARE, STALLS, TRAFFIC_CARS, TRAFFIC_LANES, WORLD } from "../../src/game/world/layout";
 import { carFootprint, carModelEntry } from "../../src/game/world/carModels";
 import { THEME } from "../../src/game/world/theme";
 import { Guidance } from "../../src/game/guidance";
@@ -56,7 +56,7 @@ it("keeps the model footprints clear of the generated town props", () => {
     }
     expect(meshes.filter(({ name }) => /^town-(cast|still|thin|thinCast)-/.test(name))).toHaveLength(77);
     expect(meshes).toHaveLength(274); // The bank's inset now shares an opaque town batch.
-    expect(meshes.reduce((sum, mesh) => sum + triangles(mesh), 0)).toBe(LIBRARY_ENABLED ? 272551 : 274197);
+    expect(meshes.reduce((sum, mesh) => sum + triangles(mesh), 0)).toBe(LIBRARY_ENABLED ? 272671 : 274317);
   } finally {
     restore();
   }
@@ -130,6 +130,17 @@ describe("Puerto Colibrí exterior art", () => {
     expect(cockpit.bounds.max.x).toBeCloseTo(168.7);
   });
 
+  it("shares the aircraft batch across three ground-contact tires and struts", () => {
+    const tires = art(0x29343a, /^town-cast-3,0$/);
+    const struts = art(0x68747a, /^town-cast-3,0$/);
+    expect(tires.triangles).toBe(3 * 24);
+    expect(tires.meshes).toEqual(struts.meshes);
+    expect(tires.meshes).toHaveLength(1);
+    expect(tires.bounds.min.y).toBeCloseTo(0, 6);
+    expect(tires.bounds.getSize(new Vector3()).z).toBeCloseTo(4.63);
+    expect(struts.triangles).toBe(3 * 8);
+  });
+
   it("uses three honey rails at the mirador within one still batch", () => {
     const rail = art(0xb98552, /^town-still--3,-1$/);
     expect(rail.triangles).toBe(36);
@@ -162,6 +173,26 @@ describe("Puerto Colibrí exterior art", () => {
     const transom = art(0xa9cbcb, /^town-still-1,0$/);
     expect(transom.triangles).toBe(2);
     expect(transom.bounds.max.y).toBeLessThan(2.5);
+  });
+
+  it("clears the office reveal with the entire lamp assembly", () => {
+    const office = fixture.town.doors.find(({ loc }) => loc === "office")!;
+    const lampX = office.x - 1.78, lampY = 2.25;
+    const casing = art(0x3a3d42, /^town-still-1,0$/, new Box3(
+      new Vector3(lampX - 0.11, lampY - 0.16, office.z - 0.24), new Vector3(lampX + 0.11, lampY + 0.16, office.z),
+    ));
+    expect(casing.triangles).toBe(12);
+    expect(casing.bounds.max.x).toBeLessThan(office.x - 1.505);
+    const lit = fixture.town.group.getObjectByName("lamp-warm") as Mesh;
+    const p = lit.geometry.getAttribute("position");
+    const lens = new Box3();
+    for (let i = 0; i < p.count; i++) {
+      if (Math.abs(p.getX(i) - lampX) <= 0.08 && Math.abs(p.getZ(i) - office.z) < 0.3) {
+        lens.expandByPoint(new Vector3().fromBufferAttribute(p, i));
+      }
+    }
+    expect(lens.getCenter(new Vector3()).x).toBeCloseTo(lampX);
+    expect(lens.getCenter(new Vector3()).y).toBeCloseTo(lampY);
   });
 
   it("bakes the patio cloth and pitcher in the existing yard cell", () => {
@@ -209,6 +240,24 @@ describe("Puerto Colibrí exterior art", () => {
     expect(art(0xefe3c8, /^town-still-1,1$/).triangles).toBe(24);
   });
 
+  it("tapers the deep red body through Hidalgo's front shoulder within the original batch", () => {
+    const body = art(0xcf1f3a, /^town-cast-1,1$/, new Box3(
+      new Vector3(CONVERTIBLE.x - 1, 0.28, CONVERTIBLE.z - 2.16),
+      new Vector3(CONVERTIBLE.x + 1, 0.94, CONVERTIBLE.z - 2.14),
+    ));
+    expect(body.meshes).toHaveLength(1);
+    const p = body.meshes[0].geometry.getAttribute("position");
+    const reds = body.meshes[0].geometry.getAttribute("color"), color = new Color();
+    const front = new Box3();
+    for (let i = 0; i < p.count; i++) {
+      if (Math.abs(p.getZ(i) - (CONVERTIBLE.z - 2.15)) < 0.001 && color.fromBufferAttribute(reds, i).getHex() === 0xcf1f3a) {
+        front.expandByPoint(new Vector3().fromBufferAttribute(p, i));
+      }
+    }
+    expect(front.getSize(new Vector3()).x).toBeCloseTo(1.62);
+    expect(front.max.y).toBeCloseTo(0.85);
+  });
+
   it("picks out alternating rear barda piers", () => {
     const piers = art(0x559f92, /^town-cast--[12],1$/);
     expect(piers.triangles).toBe(36);
@@ -226,10 +275,16 @@ describe("Puerto Colibrí exterior art", () => {
 
   it("extends El Muelle's original hip to overhang both walls", () => {
     const roof = art(0xb88950, /^town-cast--1,-2$/);
+    const band = art(0x745538, /^town-cast--1,-2$/);
+    const pier = BUILDINGS.find(({ id }) => id === "pier")!;
     expect(roof.triangles).toBe(8);
     const { x, z } = roof.bounds.getSize(new Vector3());
-    expect(x).toBeCloseTo(BUILDINGS.find(({ id }) => id === "pier")!.w + 3.2);
-    expect(z).toBeCloseTo(BUILDINGS.find(({ id }) => id === "pier")!.d + 3.2);
+    expect(x).toBeCloseTo(pier.w + 3.2);
+    expect(z).toBeCloseTo(pier.d + 3.2);
+    expect(band.bounds.min.y).toBeCloseTo(pier.h + 0.20);
+    expect(roof.bounds.min.y).toBeCloseTo(pier.h + 0.45);
+    expect(roof.bounds.max.y).toBeCloseTo(pier.h + 3.15);
+    expect(band.meshes).toEqual(roof.meshes);
   });
 
   it("splits both coach windscreens in their existing cells", () => {
@@ -246,7 +301,13 @@ describe("Puerto Colibrí exterior art", () => {
   it("keeps the tour kiosk's 1.8 m opening in its original cast batch", () => {
     const back = art(0x476f70, /^town-cast-.*,-2$/);
     expect(back.triangles).toBe(2);
-    expect(back.bounds.getSize(new Vector3()).toArray()).toEqual([expect.closeTo(1.8), expect.closeTo(0.9), 0]);
+    expect(back.bounds.getSize(new Vector3()).toArray()).toEqual([expect.closeTo(1.52), expect.closeTo(0.9), 0]);
+    const [x, z] = THEME.malecon!.kiosk;
+    const returns = art(0xebd9ad, /^town-cast-.*,-2$/, new Box3(
+      new Vector3(x - 1, 1.15, z + 0.34), new Vector3(x + 1, 2.07, z + 0.76),
+    ));
+    expect(returns.meshes).toEqual(back.meshes);
+    expect(returns.bounds.getSize(new Vector3()).toArray()).toEqual([expect.closeTo(1.8), expect.closeTo(0.9), expect.closeTo(0.4)]);
   });
 });
 

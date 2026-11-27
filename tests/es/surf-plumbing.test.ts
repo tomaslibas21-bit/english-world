@@ -27,6 +27,28 @@ vi.mock("../../src/game/surf/store", async (load) => {
   };
 });
 
+it("puts the teal foam rim and gold inner band in the existing surf-start mesh", () => {
+  const play = new SurfPlay(SURF_SPOT!, SURF!, {} as ConstructorParameters<typeof SurfPlay>[2]);
+  expect(play.marker.children).toHaveLength(2);
+  const [ring, halo] = play.marker.children as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[];
+  const { position, color } = ring.geometry.attributes;
+  const ink = new THREE.Color();
+  const radii = new Map<number, number[]>();
+  for (let i = 0; i < position.count; i++) {
+    const hex = ink.fromBufferAttribute(color, i).getHex();
+    const set = radii.get(hex) ?? [];
+    set.push(Math.hypot(position.getX(i), position.getZ(i)));
+    radii.set(hex, set);
+  }
+  expect(position.count / 3).toBe(144);
+  expect(ring.material.vertexColors).toBe(true);
+  expect(halo.material.color.getHex()).toBe(0xffd166);
+  const gold = radii.get(0xf3cd63)!, teal = radii.get(0x176b68)!;
+  expect(Math.min(...gold)).toBeCloseTo(0.62);
+  expect(Math.max(...gold)).toBeCloseTo(Math.min(...teal), 6);
+  expect(Math.max(...teal)).toBeCloseTo(0.84);
+});
+
 describe("surf totals", () => {
   it.each([
     [1, 2, "1 wave, 2 seconds"],

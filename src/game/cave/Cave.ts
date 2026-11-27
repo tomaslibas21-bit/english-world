@@ -590,18 +590,18 @@ export function buildCave(): CaveView {
     if (EDITION.id === "es") {
       const bark = C("#9B7957"), returnBark = C("#705540");
       for (const s of [-1, 1]) {
-        const section = (i: number): [V3, V3, V3] => {
-          const z = Math.max(z0, z1 - i * 0.84);
-          const x = mx + s * 0.47 + Math.sin(i * 1.3) * 0.07;
-          const y = i === 8 ? 0.04 : (i % 2 === 0) === (s === 1) ? 0.172 : 0.018;
-          return [[x - 0.055, y - 0.065, z], [x, y, z], [x + 0.055, y - 0.065, z]];
+        const section = (i: number): [V3, V3, V3, V3] => {
+          const z = Math.max(z0, z1 - i * 0.42);
+          const x = mx + s * 0.47 + Math.sin(i * 0.65) * 0.07;
+          const y = i === 16 ? 0.035 : (i % 2 === 0) === (s === 1) ? 0.146 : 0.012;
+          return [[x - 0.075, y - 0.042, z], [x - 0.035, y, z], [x + 0.035, y, z], [x + 0.075, y - 0.042, z]];
         };
         let a = section(0);
-        for (let i = 1; i <= 8; i++) {
+        for (let i = 1; i <= 16; i++) {
           const b = section(i);
-          for (let j = 0; j < 2; j++) {
-            sink.tri(a[j], a[j + 1], b[j + 1], a[1][1] > 0.1 ? bark : returnBark, 0.24);
-            sink.tri(a[j], b[j + 1], b[j], b[1][1] > 0.1 ? bark : returnBark, 0.24);
+          for (let j = 0; j < 3; j++) {
+            sink.tri(a[j], a[j + 1], b[j + 1], j === 1 && a[1][1] > 0.1 ? bark : returnBark, 0.24);
+            sink.tri(a[j], b[j + 1], b[j], j === 1 && b[1][1] > 0.1 ? bark : returnBark, 0.24);
           }
           a = b;
         }

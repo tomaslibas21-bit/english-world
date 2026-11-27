@@ -5,7 +5,9 @@
 // what was heard and said kept (progress.surf, the phrase cards). Game.ts only asks it "is a lesson on?" and hands it
 // the frame.
 import * as THREE from "three";
+import { EDITION } from "../../edition";
 import { floorY } from "../water";
+import { colourMerge } from "../world/util";
 import { audio } from "../audio";
 import { NPCS } from "../../content/npcs";
 import { getSituation, loadSituation, prefetchSituations } from "../../content/situations/catalog";
@@ -107,10 +109,20 @@ export class SurfPlay {
   private ringT = 0;
 
   constructor(private spot: SurfSpot, private content: SurfContent, private game: SurfGame) {
+    const colibri = EDITION.id === "es";
     const mat = new THREE.MeshBasicMaterial({ color: "#ffd166", transparent: true, opacity: 0.85, depthWrite: false });
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.84, 36).rotateX(-Math.PI / 2), mat);
+    const inner = 0.62, outer = 0.84, seam = inner + (outer - inner) * 2 / 3;
+    const geometry = colibri ? colourMerge([
+      [new THREE.RingGeometry(inner, seam, 36), "#F3CD63"],
+      [new THREE.RingGeometry(seam, outer, 36), "#176B68"],
+    ]) : new THREE.RingGeometry(inner, outer, 36);
+    const ring = new THREE.Mesh(geometry.rotateX(-Math.PI / 2), mat);
     const halo = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.0, 36).rotateX(-Math.PI / 2), mat.clone());
     (halo.material as THREE.MeshBasicMaterial).opacity = 0.4;
+    if (colibri) {
+      mat.color.set("#ffffff");
+      mat.vertexColors = true;
+    }
     this.marker.add(ring, halo);
     this.marker.position.set(spot.start.x, Math.max(0, floorY(spot.start.x, spot.start.z)) + 0.05, spot.start.z);
     this.marker.renderOrder = 1;

@@ -85,12 +85,15 @@ it("fits the hut's thatch courses inside the old hip and leaves Inés's approach
     }
     const vests = parts.filter(([, color]) => ["#E66C32", "#E4AE38", "#EE8248", "#F4C55C", "#414846"].includes(String(color)));
     expect(vests.reduce((sum, [g]) => sum + triangles(g), 0) - 24).toBe(56);
-    for (const [offset, ink, y] of [[-0.88, "#E66C32", 1.71], [0.88, "#E4AE38", 1.79]] as const) {
+    for (const [offset, ink, y] of [[-1.31, "#E66C32", 1.86], [0.88, "#E4AE38", 1.79]] as const) {
       const body = vests.find(([, color]) => color === ink)![0];
       const vest = new THREE.Mesh(body, material);
       const [hit] = new THREE.Raycaster(new THREE.Vector3(hx + 3, y, hz + offset), new THREE.Vector3(-1, 0, 0)).intersectObject(vest);
       expect(hit.face!.normal.x).toBeGreaterThan(0.9);
     }
+    const orange = vests.find(([, color]) => color === "#E66C32")![0];
+    orange.computeBoundingBox();
+    expect(orange.boundingBox!.max.z).toBeLessThan(spot.guide!.z - 1);
     const colliders = new Colliders();
     cenoteWalk(colliders, spot.x, spot.z, WORLD.minX);
     expect(colliders.blocked(spot.guide!.ax, spot.guide!.az, 0.38)).toBe(false);
@@ -136,16 +139,18 @@ it("weaves the three lotería cloths into the existing set while all paper board
   const mesh = group.children[0] as THREE.Mesh;
   expect(group.children).toHaveLength(4);
   expect(mesh.geometry.groups).toHaveLength(0);
-  expect(triangles(mesh.geometry)).toBeLessThanOrEqual(2422 + 80 + 110);
+  expect(triangles(mesh.geometry)).toBeLessThanOrEqual(2422 + 80 + 110 + 5 * 4);
   const paperAt = (x: number, z: number) => new THREE.Raycaster(new THREE.Vector3(x, 1.2, z), new THREE.Vector3(0, -1, 0)).intersectObject(mesh)[0];
   for (const x of [21.55, 22.75, 25.1, 26.2, 27.15]) {
     const paper = paperAt(x, TABLE_Z + 0.26);
     expect(vertexColor(paper).getHex()).toBe(0xfff0c8);
-    expect(paper.point.y).toBeCloseTo(0.9975);
-    const beans = paperAt(x - 0.08, TABLE_Z + 0.12);
+    expect(paper.point.y).toBeCloseTo(1.042, 3);
+    const near = paperAt(x, TABLE_Z + 0.45), far = paperAt(x, TABLE_Z + 0.07);
+    expect(far.point.y - near.point.y).toBeCloseTo(0.05);
+    const beans = paperAt(x + 0.12, TABLE_Z + 0.385);
     expect([0x603329, 0x754331]).toContain(vertexColor(beans).getHex());
     expect(beans.point.y).toBeGreaterThan(1);
-    for (const [dx, dz, ink] of [[-0.08, 0.194, 0xb94e3d], [0.08, 0.194, 0x267d78], [-0.08, 0.326, 0xcf933d]]) {
+    for (const [dx, dz, ink] of [[-0.11, 0.169, 0xb94e3d], [0.11, 0.169, 0x267d78], [-0.11, 0.35, 0xcf933d]]) {
       expect(vertexColor(paperAt(x + dx, TABLE_Z + dz)).getHex()).toBe(ink);
     }
   }
@@ -213,13 +218,20 @@ it("weaves two slim roots into the existing river chamber geometry", async () =>
     const rock = cave.group.getObjectByName("cave-rio") as THREE.Mesh;
     const { x0, x1, z0, z1 } = cavePlan.BRIDGE, middle = (x0 + x1) / 2;
     const p = rock.geometry.attributes.position;
-    const onRootLevel = (y: number) => [0.172, 0.107, 0.018, -0.047, 0.04, -0.025].some((h) => Math.abs(h - y) < 1e-5);
+    const onRootLevel = (y: number) => [0.146, 0.104, 0.012, -0.030, 0.035, -0.007].some((h) => Math.abs(h - y) < 1e-5);
     let triangles = 0;
     for (let i = 0; i < p.count; i += 3) {
-      if ([i, i + 1, i + 2].every((j) => Math.abs(Math.abs(p.getX(j) - middle) - 0.47) < 0.13
+      if ([i, i + 1, i + 2].every((j) => Math.abs(Math.abs(p.getX(j) - middle) - 0.47) < 0.15
         && p.getZ(j) >= z0 - 1e-5 && p.getZ(j) <= z1 + 1e-5 && onRootLevel(p.getY(j)))) triangles++;
     }
-    expect(triangles).toBe(64);
+    expect(triangles - 64).toBe(128);
+    const crown = new Set<number>();
+    for (let i = 0; i < p.count; i++) {
+      if (Math.abs(p.getZ(i) - z1) < 1e-5 && Math.abs(p.getY(i) - 0.146) < 1e-5 && Math.abs(p.getX(i) - (middle + 0.47)) <= 0.04) {
+        crown.add(p.getX(i));
+      }
+    }
+    expect(Math.max(...crown) - Math.min(...crown)).toBeCloseTo(0.07);
     expect(Array.isArray(rock.material)).toBe(false);
     expect(cavePlan.floorY(middle, (z0 + z1) / 2)).toBe(0);
   } finally {

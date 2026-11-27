@@ -296,14 +296,17 @@ export function kiosk(parts: Part[], col: Colliders, atlas: SignAtlas, x: number
   face(2.4, 0.14, 0, 2.13, 0.75, wall);
   for (const s of [-1, 1]) {
     face(0.3, 0.9, s * 1.05, 1.61, 0.75, wall);
-    face(0.25, 0.9, s * 0.9, 1.61, 0.625, "#EBD9AD", -s * Math.PI / 2);
+    face(Math.hypot(0.40, 0.14), 0.9, s * 0.83, 1.61, 0.55, "#EBD9AD", -s * Math.atan2(0.40, 0.14));
   }
-  face(1.8, 0.9, 0, 1.61, 0.50, "#476F70");
-  for (const [s, y, ink] of [[-1, 2.06, "#364E49"], [1, 1.16, "#C08A52"]] as const) {
-    parts.push([new THREE.PlaneGeometry(1.8, 0.25).rotateX(-s * Math.PI / 2)
-      .translate(x, y, z + 0.625), ink]);
-  }
-  parts.push([box(2.5, 0.12, 0.5, x, 1.1, z + 0.95), "#c08a52"]); // the counter
+  face(1.52, 0.9, 0, 1.61, 0.35, "#476F70");
+  const reveal: [number, number][] = [[-0.76, 0.35], [0.76, 0.35], [0.9, 0.75], [-0.9, 0.75]];
+  parts.push([groundFace(reveal).rotateZ(Math.PI).translate(x, 2.06, z), "#364E49"],
+    [groundFace(reveal).translate(x, 1.16, z), "#C08A52"]);
+  const counter = box(2.5, 0.12, 0.5, x, 1.1, z + 0.95);
+  counter.setIndex(Array.from(counter.index!.array).filter((_, i) => i < 18 || i >= 24));
+  counter.clearGroups();
+  parts.push([counter, "#C08A52"],
+    [new THREE.PlaneGeometry(2.5, 0.5).rotateX(Math.PI / 2).translate(x, 1.04, z + 0.95), "#364E49"]);
   parts.push([box(2.5, 0.25, 1.6, x, 0.12, z), "#1f6f62"]);
   for (const s of [-1, 1]) parts.push([cyl(0.06, 0.06, 2.6, x + s * 1.3, 1.3, z + 1.05, 6), WOOD]);
   parts.push([new THREE.ConeGeometry(2.1, 1.4, 4).rotateY(Math.PI / 4).scale(1, 1, 0.82).translate(x, 2.9, z + 0.15), THATCH]);
@@ -407,9 +410,12 @@ export function palapaRoof(parts: Part[], x: number, z: number, w: number, d: nu
     }
     return geo.translate(x, y, z);
   };
-  parts.push([hip(new THREE.ConeGeometry(1, H, 4), h - 0.25 + H / 2), straw]);
+  const bandHeight = 0.25;
+  const hipBase = muelle ? h + 0.20 + bandHeight : h - 0.25;
+  const rise = muelle ? H - 0.70 : H;
+  parts.push([hip(new THREE.ConeGeometry(1, rise, 4), hipBase + rise / 2), straw]);
   parts.push([hip(new THREE.ConeGeometry(1, 0.9, 4), h - 0.25 + H - 0.18, 0.28), woven]);
-  parts.push([hip(new THREE.CylinderGeometry(1, 1, 0.25, 4, 1, true), h - 0.32), woven]);
+  parts.push([hip(new THREE.CylinderGeometry(1, 1, bandHeight, 4, 1, true), muelle ? hipBase - bandHeight / 2 : h - 0.32), woven]);
 }
 
 /** A flat roof's parapet (in the wall's colour, capped in the trim's) and its tinacos: black water tanks on little
@@ -934,21 +940,19 @@ export function cenoteWater(parts: Part[], x: number, z: number) {
     { edge: 6, across: [[4.55, -2.6], [2.95, -1.55], [2.35, -0.65], [2.65, 0.15],
       [2.9, 0.9], [3.2, 1.65], [4.65, 2.8]] },
     { edge: 9, across: [[0.75, -2.6], [-0.35, -1.45], [0.25, -0.8], [0.65, 0.15],
-      [0.1, 1.05], [0.8, 2.0], [1.4, 2.9]] },
+      [0.1, 1.05], [0.6, 1.66], [1.4, 2.9]] },
     { edge: 13, across: [[-3.75, -2.5], [-3.0, -1.5], [-3.25, -0.7], [-3.55, 0.45],
-      [-2.85, 1.25], [-3.4, 2.2], [-3.25, 3.1]] },
+      [-2.85, 1.25], [-3.12, 1.73], [-3.25, 3.1]] },
   ];
   const [shelf, , deep] = contours;
-  const foam: Point[][] = [
-    [[3.66, -0.73], [3.28, -0.77], [3.03, -0.56], [3.12, -0.25], [3.15, -0.54], [3.35, -0.68]],
-    [[3.07, 0.12], [2.98, 0.53], [3.20, 0.78], [3.69, 0.73], [3.24, 0.66], [3.08, 0.49]],
-  ];
-  const tubeRipple: Point[] = [[-2.24, 2.19], [-2.16, 2.49], [-1.94, 2.74], [-1.47, 2.81],
-    [-1.09, 2.62], [-1.49, 2.72], [-1.9, 2.64]];
+  const foam: Point[] = [[3.03, -0.48], [2.925, -0.31], [2.88, -0.08], [2.894, 0.18], [3.022, 0.48],
+    [2.991, 0.145], [2.985, -0.085], [2.999, -0.29]];
+  const tubeRipple: Point[] = [[-1.08, 1.77], [-0.91, 1.91], [-0.824, 2.08], [-0.81, 2.25], [-0.91, 2.49], [-1.02, 2.68],
+    [-0.984, 2.47], [-0.917, 2.24], [-0.93, 2.05], [-1.0, 1.90]];
   bank(-6, -3, [shelf.across[0]], "#80BFB1");
-  bank(-3, 3, [...shelf.across].reverse(), "#88C6B9", foam);
+  bank(-3, 3, [...shelf.across].reverse(), "#88C6B9", [foam]);
   bank(3, 6, [shelf.across.at(-1)!], "#85C2B5");
-  for (const stroke of [...foam, tubeRipple]) face(stroke, "#C2E1D2");
+  for (const stroke of [foam, tubeRipple]) face(stroke, "#C2E1D2");
   const tones = [["#69AFA7", "#70B4A9", "#76B8AD"], ["#529B98", "#63ABA4", "#5AA39F"]];
   for (let i = 0; i < tones.length; i++) {
     const east = contours[i], west = contours[i + 1], [north, middle, south] = tones[i];
@@ -1082,7 +1086,7 @@ export function cenote(parts: Part[], atlas: SignAtlas, { x, z, sign, open, guid
   for (const s of [-1, 1]) {
     const vest = (g: THREE.BufferGeometry, ink: string) => {
       parts.push([g.rotateY(Math.PI / 2 - s * 0.13)
-        .translate(hx + (s < 0 ? 0.72 : 1.13), s < 0 ? 1.71 : 1.79, hz + s * 0.88), ink]);
+        .translate(hx + (s < 0 ? 0.72 : 1.13), s < 0 ? 1.86 : 1.79, hz + (s < 0 ? -1.31 : 0.88)), ink]);
     };
     const profile = new THREE.Shape([[-0.20, -0.30], [0.20, -0.30], [0.23, 0.08],
       [0.15, 0.30], [0.075, 0.30], [0, 0.15], [-0.075, 0.30], [-0.15, 0.30], [-0.23, 0.08]]
@@ -1360,18 +1364,25 @@ function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas) {
   const B = R.table;
   add(box(1.15, 0.06, 0.62, B.x, 0.78, B.z), WOOD);
   for (const [lx, lz] of [[-0.5, -0.25], [0.5, -0.25], [-0.5, 0.25], [0.5, 0.25]]) add(box(0.06, 0.76, 0.06, B.x + lx, 0.38, B.z + lz), "#5a3a22");
-  const book = (g: THREE.BufferGeometry) => g.rotateX(0.12).translate(B.x - 0.25, 0.85, B.z);
-  add(book(box(0.51, 0.023, 0.31, 0, -0.006, 0)), "#824735");
+  const incline = 25 * Math.PI / 180;
+  const book = (g: THREE.BufferGeometry) => g.rotateY(-2.34).translate(B.x - 0.245, 0, B.z);
+  const cover = box(0.56, 0.15, 0.34, 0, 0, 0);
+  const coverPosition = cover.getAttribute("position");
+  for (let i = 0; i < coverPosition.count; i++) {
+    coverPosition.setY(i, coverPosition.getY(i) > 0 ? 0.818 + (0.17 - coverPosition.getZ(i)) * Math.tan(incline) : 0.81);
+  }
+  cover.computeVertexNormals();
+  add(book(cover), "#824735");
   for (const s of [-1, 1]) {
-    add(book(new THREE.PlaneGeometry(0.235, 0.296).rotateX(-Math.PI / 2).rotateZ(s * 0.26)
-      .translate(s * 0.1135, 0.04, 0)), "#FFF0D0");
+    add(book(new THREE.PlaneGeometry(0.278, 0.352).rotateX(-Math.PI / 2).rotateZ(s * 0.23)
+      .translate(s * 0.135, 0, 0).rotateX(incline).translate(0, 0.902, 0)), s < 0 ? "#FFF0D0" : "#EAD7B0");
   }
   add(cyl(0.09, 0.12, 0.26, B.x + 0.3, 0.94, B.z - 0.05, 8), "#b5562f");
   add(cyl(0.05, 0.04, 0.09, B.x + 0.1, 0.855, B.z + 0.15, 6), "#c4683a");
   // the painter's easel, the temple on its canvas (it faces south-east: she paints with the castillo before her), and her stool with the paints
   const E = R.easel;
   for (const [lx, lz, tilt] of [[-0.3, 0.12, 0.12], [0.3, 0.12, 0.12], [0, -0.35, -0.22]] as [number, number, number][]) parts.push([box(0.045, 1.7, 0.045, 0, 0.85, 0).rotateX(tilt).translate(x + E.x + lx, 0, z + E.z + lz), WOOD]);
-  const canvas = (g: THREE.BufferGeometry, c: string) => parts.push([g.rotateX(-0.12).translate(x + E.x, 0, z + E.z + 0.2), c]);
+  const canvas = (g: THREE.BufferGeometry, c: string) => parts.push([g.rotateX(0.12).translate(x + E.x, 0, z + E.z + 0.212), c]);
   canvas(box(0.78, 0.6, 0.03, 0, 1.25, 0), "#f7f3e8");
   canvas(new THREE.PlaneGeometry(0.71, 0.54).translate(0, 1.25, 0.017), "#DBE5CE");
   canvas(new THREE.PlaneGeometry(0.71, 0.178).translate(0, 1.31, 0.019), "#54AFB2");
@@ -1762,7 +1773,14 @@ export function busTerminalFront(parts: Part[], col: Colliders, atlas: SignAtlas
     parts.push([box(half * 2 + 0.4, 0.16, 3.3, cx, 3.55, front - 1.55), "#7a2e2e"]);
     parts.push([box(half * 2 + 0.44, 0.24, 0.08, cx, 3.42, z0 - 0.08), "#f1c27d"]);
     for (const s of [-1, 1]) { parts.push([cyl(0.07, 0.08, 3.5, cx + s * half, 1.75, z0 + 0.15, 8), "#5a5f66"]); col.addCircle(cx + s * half, z0 + 0.15, 0.12); }
-    atlas.add("anden:" + name, 384, 112, drawPainted(name, "", "#fff3d0", "#7a2e2e", "#4a1c1c"), 1.7, 0.5, cx, 3.0, z0 - 0.13, Math.PI);
+    if (i === 0) {
+      const x = cx + 1.62, z = z0 + 0.24, rot = Math.PI - 40 * Math.PI / 180;
+      atlas.add("anden:" + name, 384, 112, drawPainted(name, "", "#fff3d0", "#7a2e2e", "#4a1c1c"), 1.8, 0.5, x, 3.0, z, rot);
+      for (const u of [-0.53, 0.53]) for (const side of [0, Math.PI]) {
+        parts.push([place(new THREE.PlaneGeometry(0.068, 0.24).rotateY(side).translate(u, 3.36, -0.008),
+          x, z, rot), "#364348"]);
+      }
+    } else atlas.add("anden:" + name, 384, 112, drawPainted(name, "", "#fff3d0", "#7a2e2e", "#4a1c1c"), 1.7, 0.5, cx, 3.0, z0 - 0.13, Math.PI);
     for (const s of [-1, 1]) benches.push([cx + s * 1.3, front - 1.35, Math.PI]);
   });
   for (const s of [-1, 1]) planter(parts, col, b.x + s * 4.1, front - 0.75, 0, 1.4);

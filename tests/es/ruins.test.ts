@@ -2,6 +2,7 @@
 // together (the gateway has a cell of the way-finding grid to walk through, the stairs rise evenly to the landing, the
 // people stand on the lawn with a way to each from the beach's end), and the people's chats are short and off the route.
 import { describe, expect, it } from "vitest";
+import { Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
 import { RUINS, ruins, ruinsBounds, ruinsStairY, ruinsWalk, type Part } from "@/game/world/mexican";
 import { Colliders } from "@/game/world/util";
 import { NavGrid } from "@/game/nav";
@@ -31,10 +32,15 @@ describe("the ruins' scenery", () => {
     const cores = sizes(parts, "#968F79");
     expect(cores).toHaveLength(2);
     expect(cores.every((b) => b.max.z - b.min.z < 0.6)).toBe(true);
-    const pages = sizes(parts, "#FFF0D0");
-    expect(pages).toHaveLength(2);
-    expect(pages[1].max.x - pages[0].min.x).toBeCloseTo(0.455, 2);
-    expect(pages.every((b) => b.min.y >= 0.81 && b.max.y < 1)).toBe(true);
+    for (const color of ["#FFF0D0", "#EAD7B0"]) {
+      const [page] = parts.filter(([, ink]) => ink === color);
+      expect(page[0].index?.count).toBe(6);
+      const tilt = new Vector3().fromBufferAttribute(page[0].getAttribute("normal"), 0);
+      expect(tilt.dot(new Vector3(-1, 0, -1).normalize())).toBeGreaterThan(0.4);
+      const [bounds] = sizes(parts, color);
+      expect(bounds.min.x).toBeGreaterThan(R.x + RUINS.table.x - 0.575);
+      expect(bounds.max.z).toBeLessThan(R.z + RUINS.table.z + 0.34);
+    }
   }));
 
   it("seats both stucco remnants on the outward temple faces", () => check((parts) => {
@@ -53,6 +59,22 @@ describe("the ruins' scenery", () => {
       expect(thread.max.y).toBeGreaterThan(0.73);
     }
     expect(sizes(parts, "#526940")).toHaveLength(3);
+  }));
+
+  it("shows the easel doorway from the lawn ahead of its supports", () => check((parts) => {
+    const [door] = sizes(parts, "#594636");
+    const target = door.getCenter(new Vector3()), eye = new Vector3(-124.2, 1.68, -60.8);
+    const material = new MeshBasicMaterial();
+    const easel = parts.filter(([g]) => {
+      g.computeBoundingBox();
+      return g.boundingBox!.min.x > R.x + RUINS.easel.x - 0.5
+        && g.boundingBox!.max.x < R.x + RUINS.easel.x + 0.5
+        && Math.abs(g.boundingBox!.min.z - (R.z + RUINS.easel.z)) < 0.55;
+    }).map(([g, color]) => Object.assign(new Mesh(g, material), { name: String(color) }));
+    try {
+      const [hit] = new Raycaster(eye, target.sub(eye).normalize()).intersectObjects(easel);
+      expect(hit.object.name).toBe("#594636");
+    } finally { material.dispose(); }
   }));
 });
 

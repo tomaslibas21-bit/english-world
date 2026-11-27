@@ -101,16 +101,21 @@ function frontageShape(outline: [number, number][]) {
   return new THREE.ShapeGeometry(new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y))));
 }
 
-function inscription(words: string, w: number, h: number, bg: string, ink: string, surround: string, size: number) {
+function inscription(words: string, w: number, h: number, bg: string, ink: string, surround: string, size: number, upright = false) {
   const tex = canvasTex(w, h, (ctx) => {
     ctx.fillStyle = surround;
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = bg;
     ctx.fillRect(5, 5, w - 10, h - 10);
     ctx.font = `800 ${size}px 'Nunito', Arial, sans-serif`;
+    if (upright) {
+      const width = ctx.measureText(words).width;
+      if (width > w * 0.84) ctx.font = `800 ${size * w * 0.84 / width}px 'Nunito', Arial, sans-serif`;
+    }
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillStyle = ink;
-    ctx.fillText(words, w / 2, h * 0.52, w * 0.89);
+    if (upright) ctx.fillText(words, w / 2, h * 0.52);
+    else ctx.fillText(words, w / 2, h * 0.52, w * 0.89);
   });
   tex.name = words;
   tex.anisotropy = 16;
@@ -884,7 +889,7 @@ function drawGround(): HTMLCanvasElement {
     const mirador = THEME.mirador!;
     x.fillStyle = "#DDCBA7";
     x.beginPath();
-    for (const [u, v] of [[-0.74, -1.89], [-0.77, -2.8], [0.77, -2.8], [0.74, -1.89]]) {
+    for (const [u, v] of [[-0.70, -1.89], [-1.0, -3.00], [1.0, -3.00], [0.70, -1.89]]) {
       x.lineTo(...toC(mirador.x + u * Math.cos(mirador.rot) + v * Math.sin(mirador.rot),
         mirador.z - u * Math.sin(mirador.rot) + v * Math.cos(mirador.rot)));
     }
@@ -894,11 +899,11 @@ function drawGround(): HTMLCanvasElement {
     }
     x.fillStyle = "#BAA98A";
     x.beginPath();
-    x.moveTo(...toC(-104.3, 84.2));
-    for (const [rx, rz] of [[-85, 84.52], [-68, 84.15], [-49, 84.53], [-27, 84.2], [-26, 87.58],
-      [-48, 87.74], [-69, 87.47], [-85, 87.8], [-104.3, 87.58]]) x.lineTo(...toC(rx, rz));
+    x.moveTo(...toC(-104.3, 83.87));
+    for (const [rx, rz] of [[-85, 83.99], [-68, 83.83], [-49, 83.98], [-26, 83.88], [-26, 88.07],
+      [-48, 88.18], [-69, 88.03], [-85, 88.19], [-104.3, 88.06]]) x.lineTo(...toC(rx, rz));
     x.closePath(); x.fill();
-    rectW(x, -104.3, 84.63, -26, 87.37, "#978B79");
+    rectW(x, -104.3, 84.3, -26, 87.7, "#978B79");
   }
   return c;
 
@@ -1092,8 +1097,9 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
     }
   } else M.add("door-handle", mat("#c9ced3"), atDoor(boxGeo(doorW * 0.7, 0.06, 0.08, 0, 1.05, 0.08)), false);
   if (b.style !== "terminal" && b.style !== "station") {
-    M.add("wall-lamp", mat("#3a3d42"), atDoor(boxGeo(0.2, 0.3, 0.16, doorW / 2 + 0.5, 2.25, 0.06)), false);
-    M.add("lamp-warm", mat("#ffe6b0", { emissive: "#9c7a2a" }), atDoor(boxGeo(0.14, 0.2, 0.06, doorW / 2 + 0.5, 2.25, 0.14)), false);
+    const lampX = doorW / 2 + 0.5 + (COLIBRI && key === "office" ? 0.38 : 0);
+    M.add("wall-lamp", mat("#3a3d42"), atDoor(boxGeo(0.2, 0.3, 0.16, lampX, 2.25, 0.06)), false);
+    M.add("lamp-warm", mat("#ffe6b0", { emissive: "#9c7a2a" }), atDoor(boxGeo(0.14, 0.2, 0.06, lampX, 2.25, 0.14)), false);
   }
   if (library) {
     // Fascia and the open-book door plate are baked with the other opaque details.
@@ -1248,13 +1254,15 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
     const painted = THEME.mexican && (b.style === "shop" || b.style === "restaurant");
     const lines = painted ? THEME.buildings[b.id]?.signLines : undefined;
     const airport = COLIBRI && key === "terminal", museum = COLIBRI && key === "museum", bank = COLIBRI && key === "bank";
+    const sw = airport ? 12 : museum ? 10.8 : poolHall ? 7.2 : Math.min(halfWidth * 2 - 1.5, Math.max(5, lines ? lines[0].length * 0.78 : b.sign.length * 0.55));
+    const sh = airport ? 1.65 : museum ? 1.4 : bank ? 0.96 : sw * (lines ? 256 : 160) / 768;
+    const bankCanvasH = Math.round(768 * sh / sw);
     const tex = airport ? inscription(b.sign, 768, 106, "#FFF3DF", "#913F2F", "#913F2F", 66)
       : museum ? inscription(b.sign, 768, 100, "#FFF4DF", "#91472D", "#E5D5B9", 65)
+      : bank ? inscription(b.sign, 768, bankCanvasH, "#FFF4DF", "#75472E", "#FFF4DF", bankCanvasH * 0.96, true)
       : painted
       ? MX.paintedSignTexture(lines?.[0] ?? b.sign, b.trim ?? "#333", "#fff6dc", new THREE.Color(b.trim ?? "#333").multiplyScalar(0.5).getStyle(), lines?.[1])
       : textTexture(b.sign, { bg: "#fffaf0", fg: signInk(b), border: b.trim, w: 768, h: 160 });
-    const sw = airport ? 12 : museum ? 10.8 : poolHall ? 7.2 : Math.min(halfWidth * 2 - 1.5, Math.max(5, lines ? lines[0].length * 0.78 : b.sign.length * 0.55));
-    const sh = airport ? 1.65 : museum ? 1.4 : bank ? 0.96 : sw * (lines ? 256 : 160) / 768;
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
     let sy = b.style === "house" ? 0 : b.style === "hotel" || b.style === "office" || b.style === "apartments" ? Math.min(b.h - 1.5, 8.2) : Math.min(b.h - 1.1, 4.8);
     if (poolHall) sy = 4.29;
@@ -2020,6 +2028,17 @@ function buildPlane(M: Merger, x: number, z: number) {
     fin.computeVertexNormals();
     M.add("plane-tail", mat("#2B5D8A"), fin.translate(x + 10, 4.2, z + 30));
     M.add("plane", mat("#F4F1E8"), boxGeo(1.4, 0.2, 6, x + 10, 3, z + 30));
+    const tireRadius = 0.375, axle = tireRadius * Math.cos(Math.PI / 6);
+    for (const [u, v, belly] of [[-6.65, 0, 1.42], [0.8, -2.2, 2.36], [0.8, 2.2, 2.36]]) {
+      const gearZ = z + 30 + v;
+      const strut = new THREE.CylinderGeometry(0.094, 0.075, belly - axle, 4, 1, true)
+        .translate(x + u, (belly + axle) / 2, gearZ);
+      const tire = new THREE.CylinderGeometry(tireRadius, tireRadius, 0.23, 6, 1, false, Math.PI / 6)
+        .rotateX(Math.PI / 2).translate(x + u, axle, gearZ);
+      strut.userData.ledgeDecoration = tire.userData.ledgeDecoration = true;
+      M.add("plane", mat("#68747A", { flat: true }), strut);
+      M.add("plane", mat("#29343A", { flat: true }), tire);
+    }
     return;
   }
   const white = mat("#f4f6f8"), blue = mat("#2b5d8a");
@@ -3163,12 +3182,23 @@ function addMaggiesCar(M: Merger, col: Colliders, group: THREE.Group) {
   const { x, z, rot } = CONVERTIBLE;
   const at = (g: THREE.BufferGeometry) => g.rotateY(rot).translate(x, 0, z);
   const red = mat("#cf1f3a", { flat: true }), cream = mat("#efe3c8"), chrome = mat("#d8dde2");
-  M.add("car-convertible", red, at(boxGeo(1.9, 0.62, 4.3, 0, 0.62, 0)));
+  const body = COLIBRI ? new THREE.BoxGeometry(1.9, 0.62, 4.3, 1, 1, 2).translate(0, 0.62, 0)
+    : boxGeo(1.9, 0.62, 4.3, 0, 0.62, 0);
+  if (COLIBRI) {
+    const p = body.getAttribute("position");
+    for (let i = 0; i < p.count; i++) {
+      const z = p.getZ(i), x = p.getX(i), y = p.getY(i);
+      if (z === 0) p.setZ(i, 0.95);
+      else if (z > 0) p.setXY(i, x - Math.sign(x) * 0.14, y > 0.62 ? y - 0.08 : y);
+    }
+    body.computeVertexNormals();
+  }
+  M.add("car-convertible", red, at(body));
   const hood = boxGeo(1.9, 0.12, 1.45, 0, 0.98, 1.4);
   if (COLIBRI) {
     const positions = hood.getAttribute("position");
     for (let i = 0; i < positions.count; i++) {
-      if (positions.getZ(i) > 1.4) positions.setXYZ(i, positions.getX(i) * 0.86, positions.getY(i) - 0.025, positions.getZ(i));
+      if (positions.getZ(i) > 1.4) positions.setXY(i, positions.getX(i) * 0.86, positions.getY(i) - 0.095);
     }
     hood.computeVertexNormals();
   }
@@ -3183,9 +3213,10 @@ function addMaggiesCar(M: Merger, col: Colliders, group: THREE.Group) {
   }
   M.add("car-seat", cream, at(boxGeo(1.5, 0.4, 0.16, 0, 1.1, -1.12)));
   M.add("car-top", mat("#2b2b30"), at(boxGeo(1.6, 0.2, 0.5, 0, 1.13, -1.62))); // the soft top, folded
-  for (const sz of [-2.17, 2.17]) M.add("car-chrome", chrome, at(boxGeo(1.96, 0.16, 0.12, 0, 0.42, sz)));
+  for (const sz of [-2.17, 2.17]) M.add("car-chrome", chrome, at(boxGeo(COLIBRI && sz > 0 ? 1.68 : 1.96, 0.16, 0.12, 0, 0.42, sz)));
   for (const sx of [-0.62, 0.62]) {
-    M.add("car-light", mat("#fff6c8", { emissive: "#6b6440" }), at(boxGeo(0.34, 0.15, 0.06, sx, 0.76, 2.16)), false);
+    M.add("car-light", mat("#fff6c8", { emissive: "#6b6440" }),
+      at(boxGeo(0.34, 0.15, 0.06, COLIBRI ? sx * 0.86 : sx, COLIBRI ? 0.71 : 0.76, 2.16)), false);
     M.add("car-light-red", mat("#d83a3a"), at(boxGeo(0.34, 0.13, 0.06, sx, 0.78, -2.16)), false);
   }
   for (const [wx, wz] of [[-0.9, 1.35], [0.9, 1.35], [-0.9, -1.35], [0.9, -1.35]]) {

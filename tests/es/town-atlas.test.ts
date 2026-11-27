@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 import * as THREE from "three";
 import { afterEach, expect, it, vi } from "vitest";
-import { SignAtlas, kiosk, paintedSignTexture, stopFace, streetSign, tiendita } from "../../src/game/world/mexican";
+import { SignAtlas, busTerminalFront, kiosk, paintedSignTexture, stopFace, streetSign, tiendita, type Part } from "../../src/game/world/mexican";
 import { buildTown } from "../../src/game/world/town";
 import { Colliders } from "../../src/game/world/util";
+import { BUILDINGS } from "../../src/game/world/layout";
 
 function recordCanvases() {
   const canvases = new Map<unknown, ReturnType<typeof recordingCanvas>>();
@@ -49,7 +50,7 @@ function recordingCanvas() {
   });
   const canvas = { width: 0, height: 0, getContext: () => ctx };
   return {
-    canvas, words,
+    canvas, words, commands,
     report() {
       return {
         measures, draws: words.length, font: state.font, size: [canvas.width, canvas.height],
@@ -74,7 +75,7 @@ function atlasReport(mesh: THREE.Mesh, canvases: ReturnType<typeof recordCanvase
 
 it("matches the original PC atlas paint, packing and UVs", () => {
   const canvases = recordCanvases();
-  const { group } = buildTown({ movableParking: true });
+  const { group, groundCanvas } = buildTown({ movableParking: true });
   const mesh = group.getObjectByName("town-signs") as THREE.Mesh;
   const { measures, paintSHA, ...paint } = atlasReport(mesh, canvases);
   expect(measures).toBeLessThan(766);
@@ -89,6 +90,37 @@ it("matches the original PC atlas paint, packing and UVs", () => {
     uvSHA: "8e897558a5cd07165d19c0f24e7de76251ae9afe817df6bbf8880aeadfe89b5d",
   });
   expect(canvases.get((mesh.material as THREE.MeshBasicMaterial).map!.image)!.words).toContain("ALTO");
+
+  const bank = group.children.find((o): o is THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> =>
+    o instanceof THREE.Mesh && o.material instanceof THREE.MeshBasicMaterial && o.material.map?.name === "Banco del Puerto")!;
+  const { width, height } = bank.geometry.parameters;
+  const { canvas, commands: bankPaint } = canvases.get(bank.material.map!.image)!;
+  expect(canvas.width / canvas.height).toBeCloseTo(width / height, 1);
+  expect(bankPaint).toContainEqual(["fillText", ["Banco del Puerto", canvas.width / 2, canvas.height * 0.52],
+    expect.objectContaining({ fillStyle: "#75472E", textAlign: "center" })]);
+
+  const ground = canvases.get(groundCanvas)!.commands as [string, number[], { fillStyle: string }][];
+  const landing = ground.filter(([op, , state]) => op === "lineTo" && state.fillStyle === "#DDCBA7");
+  expect(landing).toHaveLength(4);
+  const [tx, tz] = landing[1][1];
+  expect(landing[2][1]).toEqual([expect.closeTo(tx), expect.closeTo(tz + 12)]);
+  const [, ballast] = ground.find(([op, , state]) => op === "fillRect" && state.fillStyle === "#978B79")!;
+  expect(ballast[3]).toBeCloseTo(3.4 * 6);
+});
+
+it("angles only Andén 1 toward the coach gap and puts two straps in the canopy batch", () => {
+  const station = BUILDINGS.find(({ id }) => id === "station")!;
+  const atlas = new SignAtlas(), sign = vi.spyOn(atlas, "add"), parts: Part[] = [];
+  try {
+    busTerminalFront(parts, new Colliders(), atlas, station, ["Andén 1", "Andén 2"], [], 43);
+    const [, , , , width, height, x, , , yaw] = sign.mock.calls[0];
+    expect([width, height]).toEqual([1.8, 0.5]);
+    expect(x).toBeGreaterThan(station.x - 8.5);
+    expect(yaw).toBeCloseTo(Math.PI * 7 / 9);
+    expect(sign.mock.calls[1][9]).toBe(Math.PI);
+    const straps = parts.filter(([, color]) => color === "#364348");
+    expect(straps.reduce((sum, [g]) => sum + g.index!.count / 3, 0)).toBe(8);
+  } finally { for (const [g] of parts) g.dispose(); }
 });
 
 it("matches the original blades, fractional floor, stacked boards and outlined script", () => {

@@ -26,9 +26,9 @@ import { townCanvasDocument } from "../../tools/town-canvas-stub";
 import { bakeTownCollision } from "../../tools/town-collision-data";
 
 // The camera field includes the new frontage and landmark geometry in both library layouts.
-const fieldSHA = LIBRARY_ENABLED ? "3519bd5de7d516bb7ff5a02c3b59b6b225ddadcc41d67a2cd5511e480ab3a8db" : "d96307363ea3c6af96f228c2e3b46665c383691656896f33f91c77df8001f8fc";
-// The mirador's wider rail changes its sampled wall count in the audit data.
-const ledgesSHA = LIBRARY_ENABLED ? "735bf62c001c4aa64fb2e0867395f543ee604edb76aab8533e0c902d5ed79d75" : "b384153d3909187cacdbfc6b814592d9f3940d0f869da91cd3c75e8e60733323";
+const fieldSHA = LIBRARY_ENABLED ? "b8c40b904b38f786d1b0958cb619b38a7357bc1a3e8cc7399a35dccb41d8dd4f" : "afc3d5a020b052545267a43e3eb27dfe0146aa7b4e05ba1d77305ab952b1f4a5";
+// The convertible's tapered nose and easel's shifted board update their diagnostics.
+const ledgesSHA = LIBRARY_ENABLED ? "59a38093565598cd007c681d7ac566bb32d8686ce2169bc96525b0b3f8eb1ab3" : "f8dd9fe17336112c4c8e2be08d36ff960f2d4a9271e51f6629934806bc3b607e";
 const verifyBuild = process.env.VERIFY_TOWN_COLLISION_ARTIFACTS === "1";
 const newTown = () => buildTown({ movableParking: true });
 const flags = ({ boxes, circles }: Town["colliders"]) => [...boxes, ...circles].map(({ split }) => split);
