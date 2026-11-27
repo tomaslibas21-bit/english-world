@@ -10,6 +10,10 @@ import { townCanvasDocument } from "../tools/town-canvas-stub";
 import { frameAdTow, opaqueAdScenery } from "../src/game/ads/audit";
 import { AdBoard, BoardAtlas } from "../src/game/ads/board";
 import { BannerPlane } from "../src/game/ads/plane";
+import { TownAds } from "../src/game/ads/world";
+import { loadAds } from "../src/content/ads";
+import { Game } from "../src/game/Game";
+import { useStore } from "../src/state/store";
 
 it("keeps the audit walks and the headline sightlines clear in the real town and rooms", () => {
   vi.stubGlobal("document", townCanvasDocument());
@@ -80,6 +84,50 @@ it("fits both ends of the flying tow at 35 metres in the phone portrait audit", 
     plane.dispose();
     banner.dispose();
     atlas.dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
+it.each([
+  { spotId: "oak-stop", adId: "mh-ad-037", other: { kind: "npc", id: "frank" }, handler: "talkTo" },
+  { spotId: "station-bus-back", adId: "mh-ad-004", other: { kind: "exit", id: "exit" }, handler: "exitInterior" },
+])("honors Skaityti at $spotId after the nearest action changes", async ({ spotId, adId, other, handler }) => {
+  const ads = await loadAds();
+  const before = useStore.getState();
+  const spot = AD_SPOTS.find((candidate) => candidate.id === spotId)!;
+  const [x, z] = spot.approach![1];
+  const position = new THREE.Vector3(x, 0, z), zone = spot.zone ?? "town";
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
+  vi.stubGlobal("document", townCanvasDocument());
+  const townAds = new TownAds(ads, scene, () => {});
+  const otherAction = vi.fn();
+  const game: Game = Object.assign(Object.create(Game.prototype), {
+    zone: { id: zone }, player: { root: { position } }, ads: townAds, heading: Math.PI / 2,
+    modes: {}, rides: {}, hop: { ground: 0, air: false }, diveK: 0,
+    nearest: { ...other, label: "Other action" }, [handler]: otherAction,
+  });
+  try {
+    useStore.getState().setHud({ panel: null });
+    townAds.update({ zone, dt: 0, camera, position, observable: false, planeAllowed: false });
+    const { show } = townAds.dev(camera, {} as THREE.WebGLRenderer, scene);
+    expect(show(spotId, adId)).toBe(true);
+    expect(townAds.prompt(position, 0, Infinity)?.id).toBe(spotId);
+    expect(townAds.prompt(position, Math.PI / 2, Infinity)).toBeUndefined();
+    expect(townAds.prompt(position, 0, 1)).toBeUndefined();
+
+    expect(game.readAdSpot(spotId)).toBe(true);
+    expect(useStore.getState().hud).toMatchObject({ panel: "ad", ad: { id: adId } });
+    expect(otherAction).not.toHaveBeenCalled();
+
+    useStore.getState().setHud({ panel: null });
+    game.interact();
+    expect(otherAction).toHaveBeenCalledOnce();
+    position.z -= 4;
+    expect(game.readAdSpot(spotId)).toBe(false);
+    expect(useStore.getState().hud.panel).toBeNull();
+  } finally {
+    townAds.dispose();
+    useStore.setState({ hud: before.hud, progress: before.progress });
     vi.unstubAllGlobals();
   }
 });

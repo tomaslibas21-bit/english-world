@@ -138,20 +138,24 @@ export class TownAds {
   prompt(position: THREE.Vector3, heading: number, limit: number) {
     let best: { id: string; distance: number } | undefined;
     for (const board of this.boards) {
-      if (board === this.banner || !board.mesh.visible || !this.front(board, position)) continue;
+      const distance = this.readDistance(board, position);
+      if (distance >= Math.min(best?.distance ?? limit, READ_DISTANCE)) continue;
       const dx = board.center.x - position.x, dz = board.center.z - position.z;
-      const distance = Math.hypot(dx, dz);
-      if (distance >= Math.min(READ_DISTANCE, best?.distance ?? limit)
-          || Math.abs(position.y + 1.4 - board.center.y) > 2.8
-          || dx * Math.sin(heading) + dz * Math.cos(heading) < distance * 0.32) continue;
+      if (dx * Math.sin(heading) + dz * Math.cos(heading) < distance * 0.32) continue;
       best = { id: board.spot.id, distance };
     }
     return best;
   }
 
-  read(id: string, position: THREE.Vector3, heading: number) {
-    const best = this.prompt(position, heading, Infinity);
-    return best?.id === id && this.open(this.rotation.at(id), position);
+  private readDistance(board: AdBoard, position: THREE.Vector3) {
+    if (board === this.banner || !board.ad || !board.mesh.visible || !this.inZone(board) ||
+        !this.front(board, position) || Math.abs(position.y + 1.4 - board.center.y) > 2.8) return Infinity;
+    return Math.hypot(board.center.x - position.x, board.center.z - position.z);
+  }
+
+  read(id: string, position: THREE.Vector3) {
+    const board = this.boards.find((candidate) => candidate.spot.id === id);
+    return !!board && this.readDistance(board, position) < READ_DISTANCE && this.open(board.ad, position);
   }
 
   click(ray: THREE.Raycaster, position: THREE.Vector3, inSight?: AdFrame["inSight"]) {

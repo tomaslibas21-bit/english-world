@@ -51,7 +51,7 @@ export const AD_SPOTS: readonly AdSpot[] = [
     approach: [[124, -2.35], [121.5, -2.35]] },
   { id: "station-bus-back", kind: "bus-back", position: [11.4, 1.77, -6.12],
     facing: Math.PI, size: [1.04, 1.55], near: "station", zone: "station", distance: 3.05, eyeHeight: 2.22,
-    approach: [[9.55, -7.65], [11.4, -7.65]] },
+    signature: "above-picture", approach: [[9.55, -7.65], [11.4, -7.65]] },
   // The outer wall bay, beyond the porch and the east sash.
   { ...besideDoor("library-door", "library", "poster", 5.08, [1.32, 1.6], [[29.2, 46.1], [27.0, 46.1]]),
     signature: "above-picture" },
@@ -64,7 +64,7 @@ export const AD_SPOTS: readonly AdSpot[] = [
   { id: "cinema-entrance", kind: "poster", position: [5.815, 1.77, -0.4],
     facing: -Math.PI / 2, size: [1.56, 1.48], near: "museum", zone: "museum", approach: [[0.7, 2.1], [2.2, 0.6]] },
   { id: "surf-school", kind: "poster", position: [surfX, sandY(surfX, surfZ) + 1.36, surfZ],
-    facing: Math.PI, size: [1.9, 1.5], near: "harbor-surf", stand: true, preferSurf: true,
+    facing: Math.PI, size: [1.9, 1.5], near: "harbor-surf", stand: true, preferSurf: true, signature: "top",
     approach: [[surfX + 1.5, -69.25], [surfX, -68.4]] },
   { id: "hotel-lobby", kind: "window", position: [10.82, 1.85, 2.2],
     facing: -Math.PI / 2, size: [2.2, 1.65], near: "hotel", zone: "hotel", approach: [[4.25, 1.8], [5.6, 2.65]] },

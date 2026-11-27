@@ -22,35 +22,24 @@ const references = {
   "station-lightbox": "mh-ad-017", "town-hall-door": "mh-ad-039",
 };
 
-async function approach(page, spot) {
+async function approach(page, spot, faceBoard) {
   const [from, to] = spot.approach;
   if (!await enterAdsZone(page, spot.zone ?? "town", from, spot.view.heading)) return false;
-  await page.evaluate(([x, z]) => window.__ew.game.walkTo(x, z, { kind: "point" }), to);
+  const [x, z] = to;
+  const rot = faceBoard ? Math.atan2(spot.position[0] - x, spot.position[2] - z) : undefined;
+  await page.evaluate(({ x, z, rot }) => window.__ew.game.walkTo(x, z, { kind: "point", rot, alignCamera: true }), { x, z, rot });
   try {
-    await page.waitForFunction(([x, z]) => {
+    await page.waitForFunction(({ x, z, faceBoard }) => {
       const { game } = window.__ew;
       const p = game.player.root.position;
-      return Math.hypot(p.x - x, p.z - z) < 0.6;
-    }, to, { timeout: 12000 });
+      return Math.hypot(p.x - x, p.z - z) < 0.6 &&
+        (!faceBoard || (!game.autoPath?.length && game.vel.lengthSq() === 0));
+    }, { x, z, faceBoard }, { timeout: 12000 });
     return true;
   } catch { return false; }
 }
 
-async function photograph(page, spot, ad, name, openToolbar, checkTouch) {
-  const shown = await page.evaluate(({ id, ad, plane }) =>
-    window.__ads.show(id, ad) && (!plane || window.__ads.planeNow()),
-  { id: spot.id, ad, plane: spot.kind === "plane" });
-  if (!shown) throw new Error(`Could not show ${ad} at ${spot.id}`);
-  if (checkTouch) {
-    await page.evaluate(({ position: [x, , z], approach: [, [px, pz]] }) => {
-      const { game, store } = window.__ew;
-      game.cancelManualPath();
-      game.placeOnFoot(px, pz, Math.atan2(x - px, z - pz), true);
-      store.getState().setHud({ input: "touch", showTouch: true });
-      game.updateHud();
-    }, spot);
-  }
-
+async function photograph(page, spot, ad, name, openToolbar) {
   if (spot.kind === "plane") {
     const captureX = spot.approach[1][0] - 3;
     await page.waitForFunction(({ id, adId, x }) => {
@@ -127,18 +116,32 @@ async function photograph(page, spot, ad, name, openToolbar, checkTouch) {
 }
 
 async function checkReadButton(page, spot, ad) {
+  await page.waitForFunction((id) => window.__ew.store.getState().hud.prompt?.adSpotId === id,
+    spot, { timeout: 5000 }).catch(() => {});
   const action = page.locator(".act-btn:visible");
   const label = (await action.allTextContents())[0]?.trim();
   const duplicate = await page.locator(".prompt:visible").count() > 0;
-  const target = await page.evaluate(() => window.__ew.game.nearest?.id);
+  const target = await page.evaluate(() => window.__ew.store.getState().hud.prompt?.adSpotId ?? window.__ew.game.nearest?.id);
   if (label !== "Skaityti" || duplicate || target !== spot) return { label, duplicate, target, passes: false };
   await action.tap();
-  const opened = await page.waitForFunction((id) => window.__ew.store.getState().hud.ad?.id === id, ad, { timeout: 3000 })
-    .then(() => true, () => false);
-  if (!opened) return { label, duplicate, target, opened, passes: false };
+  const opened = await page.waitForFunction((id) => {
+    const { hud } = window.__ew.store.getState();
+    return hud.panel === "ad" && hud.ad?.id === id && document.querySelector(".ad-card[role=dialog]")?.getClientRects().length;
+  }, ad, { timeout: 5000 }).then(() => true, () => false);
+  if (!opened) {
+    const afterTap = await page.evaluate(() => {
+      const { hud } = window.__ew.store.getState();
+      return { panel: hud.panel, ad: hud.ad?.id, prompt: hud.prompt?.label, target: window.__ew.game.nearest?.id };
+    });
+    if (afterTap.panel === "ad") await page.locator(".ad-card .close-x").tap();
+    return { label, duplicate, target, opened, afterTap, passes: false };
+  }
   await page.locator(".ad-card .close-x").tap();
-  const restored = await page.waitForFunction(() => document.querySelector(".act-btn")?.textContent.trim() === "Skaityti",
-    null, { timeout: 3000 }).then(() => true, () => false);
+  const restored = await page.waitForFunction((id) => {
+    const { hud } = window.__ew.store.getState();
+    return hud.panel === null && hud.prompt?.adSpotId === id &&
+      document.querySelector(".act-btn")?.textContent.trim() === "Skaityti";
+  }, spot, { timeout: 5000 }).then(() => true, () => false);
   return { label, duplicate, target, opened, restored, passes: restored };
 }
 
@@ -218,12 +221,17 @@ try {
             reports.push(`${width}×${height} ${spot.id}: no eligible ad`);
             continue;
           }
-          const walked = await approach(page, spot);
+          const checkTouch = phone && touchReadSpots.has(spot.id);
+          const walked = await approach(page, spot, checkTouch);
+          const shown = await page.evaluate(({ id, ad, plane }) =>
+            window.__ads.show(id, ad) && (!plane || window.__ads.planeNow()),
+          { id: spot.id, ad: ad.id, plane: spot.kind === "plane" });
+          if (!shown) throw new Error(`Could not show ${ad.id} at ${spot.id}`);
+          // Exercise the live HUD before freezing the lens and renderer for the photograph.
+          const touch = checkTouch && walked ? await checkReadButton(page, spot.id, ad.id) : undefined;
           const name = `${width}x${height}-${spot.id}.png`;
           const openToolbar = phone && spot.kind === "billboard";
-          const checkTouch = phone && walked && touchReadSpots.has(spot.id);
-          const row = await photograph(page, spot, ad.id, name, openToolbar, checkTouch);
-          const touch = checkTouch ? await checkReadButton(page, spot.id, ad.id) : undefined;
+          const row = await photograph(page, spot, ad.id, name, openToolbar);
           const planeClear = spot.kind !== "plane" || (row.towFrame?.inFrame &&
             row.aircraftView?.every((point) => point.inFrame && !point.blocked));
           const clear = Boolean(planeClear && row.lines.length > 0

@@ -169,7 +169,7 @@ export interface HudState {
   zoneName: string;
   zoneBanner: { title: string; sub?: string } | null;
   /** What E / the tap does here; `lt` is a second line (a door's place in Lithuanian and what its name means). */
-  prompt: { label: string; touchLabel?: string; lt?: string; foldTask?: boolean; anchor?: { x: number; y: number; z: number }; kind: "bench" | "read" | "talk" | "listen" | "library" | "library-stand" | "library-enter" | "library-exit" | "enter" | "exit" | "taxi" | "drive" | "boat" | "out" | "climb" | "surf" | "paddle" | "barista" | "gofish" | "billiards" | "arcade" | "gym" | "cinema" | "karaoke" | "passport" | "phonebooth" } | null;
+  prompt: { label: string; touchLabel?: string; lt?: string; foldTask?: boolean; adSpotId?: string; anchor?: { x: number; y: number; z: number }; kind: "bench" | "read" | "talk" | "listen" | "library" | "library-stand" | "library-enter" | "library-exit" | "enter" | "exit" | "taxi" | "drive" | "boat" | "out" | "climb" | "surf" | "paddle" | "barista" | "gofish" | "billiards" | "arcade" | "gym" | "cinema" | "karaoke" | "passport" | "phonebooth" } | null;
   /** What the player does instead of walking (game/rides, water.ts SWIM): at a car's wheel, at a boat's helm,
    *  swimming, under water on a dive, or on a surfboard in the surf lesson (game/surf). */
   ride: null | "car" | "boat" | "swim" | "dive" | "surf" | "taxi";

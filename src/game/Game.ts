@@ -2564,7 +2564,7 @@ export class Game implements GameApi {
     else if (n.kind === "ad" && !repeat && !this.flight) {
       this.updateHud();
       if (this.nearest?.kind === "ad" && this.nearest.id === n.id) {
-        this.ads?.read(n.id, this.player.root.position, this.heading);
+        this.readAdSpot(n.id);
       }
     }
     else if (n.kind === "noticeboard") {
@@ -2589,6 +2589,14 @@ export class Game implements GameApi {
     else if (n.kind === "cave-entry") void this.openCave(n.id as CoveDoor, undefined, false, true);
     else if (n.kind === "tree") this.talkToTree();
     else if (n.kind === "glyph") this.openGlyph(n.id);
+  }
+
+  readAdSpot(id: string) {
+    const { hud, conv } = useStore.getState();
+    if (hud.panel || hud.glyph || conv.active || this.session?.active || this.transitioning || this.caveTravel?.pending ||
+        this.flight || this.modes.engaged || this.rides.riding || this.rides.water?.suppressInput ||
+        this.swimming || this.aloft || this.hop.air || this.diveK >= 0.3) return false;
+    return this.ads?.read(id, this.player.root.position) ?? false;
   }
 
   /** Out of the water onto a pier's boards (a swimmer beside them). */
@@ -4698,7 +4706,7 @@ export class Game implements GameApi {
         const ad = !this.flight && this.ads?.prompt(p, this.heading, bd);
         if (ad) {
           bd = ad.distance;
-          best = { kind: "ad", id: ad.id, label: "Skaityti", prompt: { kind: "read", label: "Skaityti" } };
+          best = { kind: "ad", id: ad.id, label: "Skaityti", prompt: { kind: "read", label: "Skaityti", adSpotId: ad.id } };
         }
         if (this.zone.id === "town" && p.z > BOARD.z && boardDistance < 1.8 && boardDistance < bd) {
           bd = boardDistance;
@@ -4768,7 +4776,7 @@ export class Game implements GameApi {
     const changed = best?.kind !== this.nearest?.kind || best?.id !== this.nearest?.id
       || (best?.prompt?.kind === "arcade" && best.label !== this.nearest?.label);
     this.nearest = best;
-    const restoreAdPrompt = best?.kind === "ad" && !st.hud.panel && st.hud.prompt === null;
+    const restoreAdPrompt = best?.kind === "ad" && !st.hud.panel && st.hud.prompt?.adSpotId !== best.id;
     if (changed || restoreAdPrompt || (best?.kind === "staff" && best.label !== st.hud.prompt?.label)) {
       if (changed && best && best.kind !== "noticeboard") {
         if (best.prompt?.kind !== "arcade") audio.sfx("tick");
