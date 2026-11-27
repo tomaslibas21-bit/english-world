@@ -49,6 +49,62 @@
       "aspect": "1:1",
       "image_size": "1K",
       "out": "public/ads/pictures/pc-ad-039.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-046",
+      "kind": "ad",
+      "prompt": "An open book and a pair of headphones side by side on a colorful library table.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-046.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-054",
+      "kind": "ad",
+      "prompt": "An open storybook with the same small yellow kite pictured in different blocks on the page.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-054.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-063",
+      "kind": "ad",
+      "prompt": "A hand about to turn over a blank flashcard on a tiled noticeboard shelf.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-063.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-069",
+      "kind": "ad",
+      "prompt": "A reader reaching for the next thin storybook in a sunny library corner.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-069.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-076",
+      "kind": "ad",
+      "prompt": "Two people having a conversation at a small stall with a basket of fruit between them.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-076.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-085",
+      "kind": "ad",
+      "prompt": "A hand reaching toward colorful picture choices on a game tablet near a town hall window.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-085.webp"
+    },
+    {
+      "id": "ads-pc/pc-ad-094",
+      "kind": "ad",
+      "prompt": "An open book and a pair of headphones on a table beside a window looking out on the square.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/pc-ad-094.webp"
     }
   ]
 }

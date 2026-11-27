@@ -54,6 +54,69 @@
       "image_size": "1K",
       "out": "public/ads/pictures/mh-ad-039.webp",
       "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-046",
+      "kind": "ad",
+      "prompt": "An open book with a pair of headphones curling around it on a library table.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-046.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-054",
+      "kind": "ad",
+      "prompt": "Three open book pages with the same small blue shell painted in a different scene on each page.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-054.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-063",
+      "kind": "ad",
+      "prompt": "A hand hovering over a single face-down flashcard on a small wooden table.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-063.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-069",
+      "kind": "ad",
+      "prompt": "A reader in a library window seat turning a page while a short row of picture books sits beside them.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-069.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-076",
+      "kind": "ad",
+      "prompt": "Two people talking across a small coffee shop counter with two cups between them.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-076.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-085",
+      "kind": "ad",
+      "prompt": "A hand reaching toward three picture choices in a game at a town hall table.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-085.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-094",
+      "kind": "ad",
+      "prompt": "An open book, headphones, and a game controller laid out on a library table.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-094.webp",
+      "setting": "maple-harbor"
     }
   ]
 }
