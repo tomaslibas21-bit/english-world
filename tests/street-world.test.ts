@@ -1,9 +1,13 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { Mesh, ShaderLib, Vector3, type WebGLRenderer } from "three";
 import { STREET_MOMENTS } from "../src/content/street";
+import { EDITION } from "../src/edition";
 import { Ambient } from "../src/game/ambient";
 import { CameraRig } from "../src/game/camera";
 import { createCharacter } from "../src/game/characters";
+import { boardBlocksView, withCutout } from "../src/game/cutout";
 import { NavGrid } from "../src/game/nav";
+import { BOARD } from "../src/game/noticeboard/prop";
 import { OcclusionField } from "../src/game/occlusion";
 import { selectScript } from "../src/game/street/schedule";
 import { STREET_PHONE_CARD_BOTTOM } from "../src/game/street/StreetLife";
@@ -74,7 +78,83 @@ function viewPair(walker: NonNullable<ReturnType<Ambient["walkerFor"]>>) {
   throw new Error("Could not find a clear view of the Ambient pair");
 }
 
+it("plays the first walker's wave and a seated nod before handing off to speech", () => {
+  const people = new Ambient(nav, [[0, 0]], "low", town.seats);
+  const walkers = people.walkerRoots.map((root) => people.walkerFor(root)!);
+  const walking = walkers.find(({ kind }) => kind === "walk")!;
+  const sitting = walkers.find(({ kind }) => kind === "sit")!;
+  const nod = vi.spyOn(sitting.ch, "react");
+  const speak = vi.fn(), feet = new Vector3(0, 0, -100);
+  const update = (steps: number) => { for (let i = 0; i < steps; i++) people.update(0.1, feet); };
+
+  people.greet(walking, feet.x, feet.z, speak);
+  expect(walking.ch.anim).toBe("wave");
+  update(6);
+  expect(speak).not.toHaveBeenCalled();
+  update(5);
+  expect(walking.ch.anim).toBe("idle");
+  expect(speak).toHaveBeenCalledTimes(1);
+  people.greet(walking, feet.x, feet.z, speak);
+  expect(speak).toHaveBeenCalledTimes(2);
+  expect(walking.ch.anim).toBe("idle");
+
+  people.greet(sitting, feet.x, feet.z, speak);
+  expect(nod).toHaveBeenCalledExactlyOnceWith("nod");
+  expect(speak).toHaveBeenCalledTimes(2);
+  update(9);
+  expect(speak).toHaveBeenCalledTimes(3);
+  expect(sitting.ch.anim).toBe("sit");
+  for (const { ch } of walkers) ch.dispose?.();
+});
+
 describe("street framing", () => {
+  it.skipIf(EDITION.id !== "es").each(sizes)("keeps the zócalo noticeboard clear of the spawn and reading view at %i×%i", (width, height) => {
+    const board = town.noticeboard!;
+    expect(town.colliders.blocked(BOARD.x, BOARD.readZ, 0.38)).toBe(false);
+    for (const [x, z, yaw] of [[30, -18, 0], [BOARD.x, BOARD.readZ, Math.PI]]) {
+      const { rig, player, street } = frame(width, height, x, z, yaw);
+      expect(boardBlocksView(board.bounds, rig.cam.position, player.root.position)).toBe(false);
+      street.dispose();
+      player.dispose?.();
+    }
+    const eye = new Vector3(BOARD.x, 1.8, BOARD.z - 2);
+    expect(boardBlocksView(board.bounds, eye, new Vector3(BOARD.x, 0, BOARD.readZ))).toBe(true);
+  });
+
+  it.skipIf(EDITION.id !== "es")("clips the chosen board's backdrop, sign and shadow in their existing draw batches", () => {
+    withCutout(town.group);
+    const signs = town.group.getObjectByName("town-signs") as Mesh;
+    const quads = signs.userData.signQuads as { key: string; m: number[] }[];
+    const index = quads.findIndex(({ key }) => key === "surf-report");
+    const id = signs.geometry.getAttribute("boardId").getX(index * 4);
+    expect(id).toBeGreaterThan(0);
+    const backing = town.group.children.find((child): child is Mesh =>
+      child instanceof Mesh && child.castShadow && child.geometry.getAttribute("boardId")?.array.includes(id))!;
+    const compile = (material: Mesh["material"], shaders: typeof ShaderLib.basic) => {
+      if (Array.isArray(material)) throw new Error("Expected one batched material");
+      const uniforms: Record<string, { value: number }> = {};
+      const shader = { ...shaders, uniforms };
+      material.onBeforeCompile(shader as Parameters<typeof material.onBeforeCompile>[0], {} as WebGLRenderer);
+      expect(shader.vertexShader).toContain("uHiddenBoards & (1 << int(boardId))");
+      return shader;
+    };
+    const ink = compile(signs.material, ShaderLib.basic);
+    const frame = compile(backing.material, ShaderLib.lambert);
+    const shadow = compile(backing.customDepthMaterial!, ShaderLib.depth);
+    expect(frame.fragmentShader).toContain("uCutR > 0.0 && vBoardId < 0.5");
+    const [, , , , , , , , , , , , x, , z] = quads[index].m;
+    const feet = new Vector3(x, 0, z + 1.6), eye = new Vector3(x, 1.4, z - 1.6);
+    try {
+      town.boards.update(eye, feet, true);
+      for (const { uniforms } of [ink, frame, shadow]) expect(uniforms.uHiddenBoards.value & (1 << id)).toBe(1 << id);
+      eye.copy(feet).add(new Vector3(0, 1.4, 2));
+      town.boards.update(eye, feet, true);
+      expect(ink.uniforms.uHiddenBoards.value & (1 << id)).toBe(0);
+    } finally {
+      town.boards.update(eye, feet, false);
+    }
+  });
+
   it("can stage a callback while the same passer-by is still leaving", () => {
     const { player, street } = frame(390, 844, 28, -20, Math.PI);
     try {

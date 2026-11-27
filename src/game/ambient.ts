@@ -21,6 +21,7 @@ import { aheadOnArc, pushOutOfBox, startles } from "./rides/drive";
 
 const crossStreets = ROADS.filter((road) => road.x1 === road.x2);
 type DrivenCar = { x: number; z: number; heading: number };
+export const TRAFFIC_RIDE_CLEARANCE = 0.15;
 
 /** A townsperson: one who strolls between places ("walk"), sits at a café table or on a bench ("sit"), or stands
  *  chatting with someone ("stand"). */
@@ -29,6 +30,7 @@ export interface Walker {
   ch: GameCharacter; female: boolean; kind: "walk" | "sit" | "stand";
   path: [number, number][] | null; wait: number; speed: number;
   heading: number; greetT: number; lastTarget: number;
+  greeted?: boolean;
   chat?: Chatter;
   dog?: Dog;
   /** Behind a stall (theme.ts `vendors`): a vendor's lines when clicked (content/ambient.ts VENDOR_LINES). */
@@ -103,7 +105,7 @@ export interface TrafficCar {
   index: number;
   mesh: THREE.Mesh; kind: Vehicle; lane: number; dir: 1 | -1; x: number; from: number; to: number;
   speed: number; max: number; hidden: number; grow: number;
-  model?: CarModelName; paint: CarPaint; half: { x: number; z: number };
+  model?: CarModelName; color: string; paint: CarPaint; half: { x: number; z: number };
   /** How much earlier a longer vehicle starts braking for people. */
   front: number;
   /** Full size and in the picture (not growing at its lane's start or shrinking at its end). */
@@ -255,6 +257,7 @@ export class Ambient {
   private learner = new THREE.Vector3(0, -99, 0);
   private walkers: Walker[] = [];
   private chats: Chatter[] = [];
+  private greeting?: { walker: Walker; left: number; speak: () => void };
   private cars: Car[] = [];
   get traffic(): readonly Car[] { return this.cars; }
   onHonk?: (car: TrafficCar) => void;
@@ -353,7 +356,7 @@ export class Ambient {
       if (!poseOnly) this.group.add(mesh);
       const size = model ? carModelEntry(model).collisionBox : undefined;
       const half = size ? { x: size.length / 2, z: size.width / 2 } : { x: VEHICLE_LENGTH[kind] / 2 + 0.05, z: 1.25 };
-      this.cars.push({ index: i, mesh, kind, model, paint, half, front: size ? 0 : (VEHICLE_LENGTH[kind] - VEHICLE_LENGTH.car) / 2,
+      this.cars.push({ index: i, mesh, kind, model, color, paint, half, front: size ? 0 : (VEHICLE_LENGTH[kind] - VEHICLE_LENGTH.car) / 2,
         lane: lane.z, dir: lane.dir, x, from: lane.from, to: lane.to, speed: 6, max: 7 + this.r() * 2.5, hidden: 0, grow: 1 });
     }
   }
@@ -490,8 +493,9 @@ export class Ambient {
   }
   get walkerRoots() { return this.walkers.map((w) => w.ch.root); }
 
-  /** Give a greeting time before the passer-by or the chatting pair resumes their route. */
-  greet(w: Walker, px: number, pz: number) {
+  /** Give the first walking hello a wave, or a seated hello a nod, before the spoken line. */
+  greet(w: Walker, px: number, pz: number, speak: () => void) {
+    this.cancelGreeting();
     w.chat?.hold(4);
     if (w.kind === "walk") {
       w.path = null;
@@ -499,7 +503,20 @@ export class Ambient {
       w.heading = Math.atan2(px - w.ch.root.position.x, pz - w.ch.root.position.z);
       w.ch.root.rotation.y = w.heading;
     }
-    return { female: w.female };
+    const wave = w.kind === "walk" && !w.greeted;
+    if (w.kind === "walk") w.greeted = true;
+    const nod = w.kind === "sit" && !!w.ch.react;
+    if ((!wave && !nod) || globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { speak(); return; }
+    w.ch.talkPose?.interrupt();
+    if (wave) w.ch.setAnim("wave");
+    else w.ch.react?.("nod");
+    this.greeting = { walker: w, left: wave ? 1 : 0.8, speak };
+  }
+
+  cancelGreeting() {
+    const ch = this.greeting?.walker.ch;
+    if (ch?.anim === "wave") ch.setAnim("idle");
+    this.greeting = undefined;
   }
 
   update(dt: number, player: THREE.Vector3, cam?: THREE.Vector3, feet = player.y, air = false, driven?: DrivenCar, onFoot = !this.riding) {
@@ -520,7 +537,8 @@ export class Ambient {
       if (w.kind === "walk") this.updateWalker(w, dt, player);
       else if (R2 === Infinity) w.ch.update(dt);
       else {
-        const far = (w.ch.root.position.x - player.x) ** 2 + (w.ch.root.position.z - player.z) ** 2 >= R2 && !!w.posed;
+        const far = (w.ch.root.position.x - player.x) ** 2 + (w.ch.root.position.z - player.z) ** 2 >= R2
+          && !!w.posed && this.greeting?.walker !== w;
         w.posed = true;
         if (far !== !!w.still) { w.still = far; holdPose(w.ch.root, far); }
         if (!far) w.ch.update(dt);
@@ -534,6 +552,11 @@ export class Ambient {
       if (w.dog) {
         w.dog.update(dt, w.ch.root.localToWorld(_hand.set(-0.38, 0.74, 0.08)), p.x, p.z, w.heading, w.ch.anim === "walk", dogStepClear);
       }
+    }
+    const greeting = this.greeting;
+    if (greeting && (greeting.left -= dt) <= 0) {
+      this.cancelGreeting();
+      greeting.speak();
     }
     for (const c of this.cars) this.updateCar(c, dt, player, feet, air, onFoot, driven);
   }
@@ -633,7 +656,11 @@ export class Ambient {
     dir.divideScalar(d);
     if (!this.riding && dP < 1.4 && dir.dot(toP.clone().divideScalar(Math.max(dP, 1e-3))) > 0.2) {
       if (w.ch.anim === "walk") w.ch.setAnim("idle");
-      if (w.greetT <= 0 && this.r() < 0.5) { w.greetT = 25; w.ch.setAnim("wave"); setTimeout(() => { if (w.ch.anim === "wave") w.ch.setAnim("idle"); }, 1400); }
+      if (w.greetT <= 0 && this.r() < 0.5) {
+        w.greetT = 25;
+        w.ch.setAnim("wave");
+        setTimeout(() => { if (w.ch.anim === "wave" && this.greeting?.walker !== w) w.ch.setAnim("idle"); }, 1400);
+      }
       w.ch.update(dt);
       return;
     }
@@ -705,7 +732,7 @@ export class Ambient {
       if (b.x - ex > c.to + h.x || b.x + ex < c.from - h.x) continue;
       const a = (b.x - c.x) * c.dir, across = Math.abs(b.z - c.lane);
       // Use the full footprint for mode cars. A wider band would permanently block traffic at some curbs.
-      const lateralReach = ez + h.z + (b.modeCar ? 0 : 0.15);
+      const lateralReach = ez + h.z + (b.modeCar ? 0 : TRAFFIC_RIDE_CLEARANCE);
       if (a <= 0 || a >= 18 + ex || across >= lateralReach) continue;
       // Let traffic already alongside a yielding mode car finish passing. Use the car's round-ended
       // collision shape, with room for the few centimetres of contact left by a physics step.

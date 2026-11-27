@@ -11,6 +11,7 @@ import { TAXI_ROUTES } from "../../content/taxi";
 import { ROAD_EDITION } from "../../content/road";
 import * as GROUNDS from "../cave/grounds";
 import { BOARD, makeNoticeboard } from "../noticeboard/prop";
+import { boardPart, MergedBoards } from "../cutout";
 import { markTownBoat } from "./boatRide";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { VISITOR_BENCH, BUILDINGS, ROADS, SIDEWALK, WORLD, STALLS, BUS_STOP, FOUNTAIN, LIGHTHOUSE, PARK, SQUARE, BEACH_Z, SEA_Z, PARKED_CARS, PARKING_LOTS, GAS_FORECOURT, TAXI, taxiBoardingInlay, CONVERTIBLE, CEDAR_DRIVE, SPROUTLY_LOT, type BuildingDef } from "./layout";
@@ -60,6 +61,7 @@ export interface Town {
   doors: Door[];
   photoSpots: PhotoSpot[];
   noticeboard?: ReturnType<typeof makeNoticeboard>;
+  boards: MergedBoards;
   parkedCars: ParkedCars;
   /** Where townspeople can sit (Ambient seats some of them). */
   seats: Seat[];
@@ -143,6 +145,7 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
   group.name = "town";
   const colliders = new Colliders();
   const doors: Door[] = [];
+  const boards = new MergedBoards();
   const M = THEME.townMerge && !STYLED ? new TownMerger(THEME.townMerge) : new Merger();
   const r = rand(7);
   sprays.length = 0; // a new game builds a new town
@@ -271,7 +274,7 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
   };
   // --- buildings --------------------------------------------------------------
   const signs: THREE.Mesh[] = [];
-  for (const b of BUILDINGS) buildBuilding(themed(b), M, colliders, doors, signs, group, b.seed !== undefined ? rand(b.seed) : r, photo, b.roof);
+  for (const b of BUILDINGS) buildBuilding(themed(b), M, colliders, doors, signs, group, b.seed !== undefined ? rand(b.seed) : r, photo, boards, b.roof);
 
   // --- street furniture & nature -----------------------------------------------
   addStreetProps(M, colliders, photo);
@@ -285,7 +288,7 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
   }
   if (EDITION.id === "es") group.add(loteriaTables(colliders));
   // the edition's own additions (theme.ts): none in Maple Harbor
-  addTownMx(M, colliders, photo);
+  addTownMx(M, colliders, photo, boards);
   const poolWater = HOTEL_POOL_ENABLED ? MX.hotelPoolWater() : null;
   if (poolWater) {
     MX.hotelPool(mx, mxFlat, colliders);
@@ -404,13 +407,14 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
   if (signsMesh && M instanceof TownMerger) signsMesh.renderOrder = 1;
   if (signsMesh) group.add(signsMesh);
   M.build(group);
+  boards.padBounds();
 
   const clouds = makeClouds(group, r);
   const boats = group.children.filter((o) => o.userData.boat);
   const gulls = STYLED ? [] : makeGulls(group);
 
   return {
-    group, colliders, doors, photoSpots, noticeboard, parkedCars, seats: [...seats], groundCanvas, sea, roadOpening, portals: [...portals],
+    group, colliders, doors, photoSpots, noticeboard, boards, parkedCars, seats: [...seats], groundCanvas, sea, roadOpening, portals: [...portals],
     update(t, dt, cam) {
       seaMat.uniforms.uTime.value = t;
       poolWater?.update(t);
@@ -931,7 +935,7 @@ function faceInfo(b: BuildingDef) {
   return { n, t, halfDepth, halfWidth };
 }
 
-function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[], signs: THREE.Mesh[], group: THREE.Group, r: () => number, photo: AddPhotoSpot, baseRoof = b.roof) {
+function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[], signs: THREE.Mesh[], group: THREE.Group, r: () => number, photo: AddPhotoSpot, boards: MergedBoards, baseRoof = b.roof) {
   // the details added later (roof kit, chimneys) draw from their own sequence, so `r`'s draws stay as they were
   const dr = rand([...b.id].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) % 100000 + 911);
   const wallMat = mat(b.color);
@@ -1435,7 +1439,8 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
   if (b.id === "cafe") {
     for (const s of [-1, 1]) cafeTable(M, col, dx + t[0] * s * 3.4 + n[0] * 3.2, dz + t[1] * s * 3.4 + n[1] * 3.2, "#e8743b");
     // A-frame chalkboard
-    M.add("board", mat("#2f3a33"), boxGeo(0.8, 1, 0.1, 0, 0.55, 0).rotateX(0.2).rotateY(rotY).translate(dx + t[0] * 1.8 + n[0] * 1.6, 0, dz + t[1] * 1.8 + n[1] * 1.6));
+    const chalkboard = boxGeo(0.8, 1, 0.1, 0, 0.55, 0).rotateX(0.2).rotateY(rotY).translate(dx + t[0] * 1.8 + n[0] * 1.6, 0, dz + t[1] * 1.8 + n[1] * 1.6);
+    M.add("board", mat("#2f3a33"), boardPart(chalkboard, EDITION.id === "es" ? boards.add() : undefined));
     col.addBox(dx + t[0] * 1.8 + n[0] * 1.6, dz + t[1] * 1.8 + n[1] * 1.6, Math.abs(t[0]) * 0.9 + Math.abs(n[0]) * 0.45, Math.abs(t[1]) * 0.9 + Math.abs(n[1]) * 0.45);
   }
   if (b.id === "bank") {
@@ -2433,7 +2438,7 @@ function addTianguis(col: Colliders, group: THREE.Group, parts: MX.Part[]) {
 /** The edition's outdoor pieces beyond the square (theme.ts, docs/es/TOWN.md tasks 1–4 and 8): the malecón with its
  *  benches and kiosk, the palapas, the lanchas on the sand, the church, the street signs, the topes, the elote cart,
  *  the cenote and the ruins. Nothing in Maple Harbor. */
-function addTownMx(M: Merger, col: Colliders, photo: AddPhotoSpot) {
+function addTownMx(M: Merger, col: Colliders, photo: AddPhotoSpot, boards: MergedBoards) {
   const a = atlas!;
   if (THEME.malecon) {
     for (const [x, z, rot] of MX.malecon(mx, col, a, THEME.malecon.plaque)) streetBench(M, col, x, z, rot);
@@ -2463,13 +2468,13 @@ function addTownMx(M: Merger, col: Colliders, photo: AddPhotoSpot) {
   }
   // beyond the town's edge: the cenote across the west meadow, the ruins on the point past the beach (TOWN.md task 8)
   // (in the mesh that casts no shadow: they stand beyond the town's edge, seen from afar)
-  if (THEME.cenote) MX.cenote(THEME.regions ? mxFar : mxFlat, a, THEME.cenote);
+  if (THEME.cenote) MX.cenote(THEME.regions ? mxFar : mxFlat, a, THEME.cenote, boards);
   // (graphics round 4) the scrub on the meadow round it, ceibas over the selva behind it
   const md = THEME.meadow;
   if (md) MX.meadow(THEME.regions ? mxFar : mxFlat, md.x0, md.x1, md.z0, md.z1, md.clear, md.ceibas);
   if (THEME.ruins) {
     const { x, z, walk } = THEME.ruins;
-    MX.ruins(THEME.regions ? mxFar : mxFlat, x, z, a, !!walk);
+    MX.ruins(THEME.regions ? mxFar : mxFlat, x, z, a, !!walk, boards);
     photo("temple", x, 9, z);
   }
   // (graphics round 2) the bus terminal's andenes and coaches, the airport's thatched canopy, planters and welcome sign
@@ -2494,19 +2499,19 @@ function addTownMx(M: Merger, col: Colliders, photo: AddPhotoSpot) {
   // (graphics round 5) the centro's sidewalks: bins, bolardos, a shoeshine stand (the cobbles: withGrain)
   if (THEME.adoquin) MX.sidewalkProps(mxFlat, col, THEME.adoquin);
   // the watersports palapa on the sand (the surf school: x01-surf, src/game/surf/)
-  if (THEME.surfShack) MX.surfShack(mx, mxRoofs, col, a, THEME.surfShack);
+  if (THEME.surfShack) MX.surfShack(mx, mxRoofs, col, a, THEME.surfShack, boards);
   if (THEME.beach) {
     MX.towels(mxFlat, THEME.beach.towels);
     if (THEME.beach.cocos) MX.cocoCart(mx, col, a, ...THEME.beach.cocos);
   }
   const mi = THEME.mirador;
-  if (mi) MX.mirador(THEME.regions ? mxFar : mx, col, a, mi.x, mi.z, mi.rot, mi.sign);
+  if (mi) MX.mirador(THEME.regions ? mxFar : mx, col, a, mi.x, mi.z, mi.rot, mi.sign, boards);
   const terminal = BUILDINGS.find((b) => b.style === "terminal");
   if (THEME.airportOut && terminal) {
     // the canopy over the drop-off (buildBuilding: 8 m out from the door, 20 m along the front, on posts 5.4 m high);
     // the thatch stays under the follow camera's box over it (Game.ts: 6.2 m)
     const dx = terminal.x - terminal.w / 2, dz = terminal.z;
-    MX.airportFront(mx, col, a, mxRoofs, { x0: dx - 8, x1: dx, z0: dz - 10, z1: dz + 10, y: 5.5, top: 6.15 }, THEME.airportOut.welcome);
+    MX.airportFront(mx, col, a, mxRoofs, { x0: dx - 8, x1: dx, z0: dz - 10, z1: dz + 10, y: 5.5, top: 6.15 }, THEME.airportOut.welcome, boards);
     // (graphics round 4) the thatch over the front hall and the greca along its front
     if (THEME.airportOut.terminal) MX.airportTerminal(mx, mxFlat, col, terminal, THEME.airportOut.terminal.hall, [[terminal.z - terminal.d / 2, dz - 11], [dz + 11, terminal.z + terminal.d / 2]]);
   }

@@ -129,9 +129,10 @@ it("renders the complete fleet from the saved taxi camera before publishing game
   const firstDraw = vi.fn((scene: THREE.Scene, camera: THREE.Camera) => {
     const first = exteriorFrame(scene);
     expect(useStore.getState().screen).toBe("loading");
-    expect(current.carStats()).toMatchObject({ loadedCarModels: 9, trafficModels: 6, parkedModels: PARKED_CARS.length, taxi: true });
+    expect(current.carStats()).toMatchObject({ loadedCarModels: 10, trafficModels: 6, parkedModels: PARKED_CARS.length, taxi: true });
     expect(first.traffic.filter(({ name }) => !name.endsWith("wheels")).reduce((n, mesh) => n + mesh.count, 0)).toBe(6);
     expect(first.traffic.filter(({ name }) => name === "traffic-taxi-wheels")).toHaveLength(2);
+    expect(first.traffic.filter(({ name }) => name === "traffic-hatchback")).toHaveLength(1);
     expect(first.traffic.every((mesh) => mesh.count > 0)).toBe(true);
     expect(first.parking).toHaveLength(2);
     expect(first.taxi).toBeInstanceOf(THREE.Mesh);
@@ -260,7 +261,7 @@ it("keeps the first exit covered on failure and supports backing out and retryin
   renderer.frame?.();
   await until(() => expect(useStore.getState().hud.fade).toBe(0));
   expect(exteriorFrame(renderer.render.mock.calls[1][0]).taxi).toBeDefined();
-  expect(fetchFile.mock.calls.filter(([url]) => !url.endsWith("/taxi.glb"))).toHaveLength(8);
+  expect(fetchFile.mock.calls.filter(([url]) => !url.endsWith("/taxi.glb"))).toHaveLength(9);
   expect(loadPalette).toHaveBeenCalledTimes(1);
   expect(ready).toHaveBeenCalledTimes(1);
 }, 20_000);

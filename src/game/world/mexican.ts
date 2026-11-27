@@ -9,6 +9,7 @@
 import * as THREE from "three";
 import * as GROUNDS from "../cave/grounds";
 import { surfboardParts } from "../surf/shapes";
+import { boardPart, mergeBoardIds, type MergedBoard, type MergedBoards } from "../cutout";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { colourMerge, rand, roundRect, type Colliders } from "./util";
 import { boxTopBands, groundFace } from "./shapes";
@@ -43,16 +44,16 @@ const FONT = "'Nunito', 'Arial Rounded MT Bold', Arial, sans-serif";
  *  however many signs. A cell is drawn once and can be shown in many places (the street names, ALTO, TOPE). */
 export class SignAtlas {
   private cells = new Map<string, { draw: Draw; w: number; h: number; x0: number; y0: number }>();
-  private quads: { key: string; w: number; h: number; m: THREE.Matrix4 }[] = [];
+  private quads: { key: string; w: number; h: number; m: THREE.Matrix4; board?: MergedBoard }[] = [];
   /** Shows sign `key` (drawn by `draw` on a pw × ph canvas the first time) as a w × h metre plane centred at
    *  (x, y, z), facing `rot` (0: +z); `back` puts it on the back too, for a blade read from both sides. */
-  add(key: string, pw: number, ph: number, draw: Draw, w: number, h: number, x: number, y: number, z: number, rot: number, back = false) {
+  add(key: string, pw: number, ph: number, draw: Draw, w: number, h: number, x: number, y: number, z: number, rot: number, back = false, board?: MergedBoard) {
     if (!this.cells.has(key)) this.cells.set(key, { draw, w: pw, h: ph, x0: 0, y0: 0 });
     const m = new THREE.Matrix4().makeRotationY(rot).setPosition(x, y, z);
-    this.quads.push({ key, w, h, m });
+    this.quads.push({ key, w, h, m, board });
     if (back) {
       const o = new THREE.Vector3(0, 0, -0.012).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot);
-      this.quads.push({ key, w, h, m: new THREE.Matrix4().makeRotationY(rot + Math.PI).setPosition(x + o.x, y, z + o.z) });
+      this.quads.push({ key, w, h, m: new THREE.Matrix4().makeRotationY(rot + Math.PI).setPosition(x + o.x, y, z + o.z), board });
     }
   }
   build(): THREE.Mesh | null {
@@ -79,14 +80,15 @@ export class SignAtlas {
     tex.colorSpace = THREE.SRGBColorSpace;
     // sharp at an angle too (three.js keeps it to what the graphics card can do)
     tex.anisotropy = 16;
-    const geos = this.quads.map(({ key, w, h, m }) => {
+    const geos = this.quads.map(({ key, w, h, m, board }) => {
       const c = this.cells.get(key)!;
       const g = new THREE.PlaneGeometry(w, h);
       const uv = g.attributes.uv as THREE.BufferAttribute;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, (c.x0 + uv.getX(i) * c.w) / W, 1 - (c.y0 + (1 - uv.getY(i)) * c.h) / H);
-      return g.applyMatrix4(m);
+      return boardPart(g.applyMatrix4(m), board);
     });
     const mesh = new THREE.Mesh(mergeGeometries(geos, false)!, new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, toneMapped: false }));
+    mergeBoardIds(mesh.geometry, geos);
     for (const g of geos) g.dispose();
     mesh.name = "town-signs";
     // each board's place and size, for the dev tools (src/dev/signAudit.ts: is anything in front of its words?)
@@ -976,7 +978,7 @@ export function cenoteWater(parts: Part[], x: number, z: number) {
  *  taquilla's palapa with its painted sign facing the town; a sacbé (a white limestone path with an edge of stones) out
  *  across the meadow from the mirador to the deck. One part of the town's merged meshes (the one that casts no shadow:
  *  it is seen from afar, beyond the town's edge); nothing to walk on. */
-export function cenote(parts: Part[], atlas: SignAtlas, { x, z, sign, open, guide }: NonNullable<TownTheme["cenote"]>) {
+export function cenote(parts: Part[], atlas: SignAtlas, { x, z, sign, open, guide }: NonNullable<TownTheme["cenote"]>, boards?: MergedBoards) {
   const r = rand(808);
   const R = GROUNDS.R;
   cenoteWater(parts, x, z);
@@ -1100,9 +1102,10 @@ export function cenote(parts: Part[], atlas: SignAtlas, { x, z, sign, open, guid
       .translate(0, orange ? 0.31 : 0.49, 0.015), "#414846");
   }
   const sx = x + R + 6.2, sz = z - 2.4;
-  for (const s of [-1, 1]) parts.push([cyl(0.07, 0.07, 2.6, sx, 1.3, sz + s * 1.35, 6), WOOD]);
-  parts.push([box(0.12, 0.12, 3.0, sx, 2.62, sz), DARK]);
-  atlas.add("cenote:" + sign, 512, 192, drawBoard(sign, "Nado · Snorkel · Entrada", "#e9f7f2", "#13808a", "#1f4f8f"), 2.6, 0.98, sx + 0.07, 1.95, sz, Math.PI / 2);
+  const entryBoard = boards?.add();
+  for (const s of [-1, 1]) parts.push([boardPart(cyl(0.07, 0.07, 2.6, sx, 1.3, sz + s * 1.35, 6), entryBoard), WOOD]);
+  parts.push([boardPart(box(0.12, 0.12, 3.0, sx, 2.62, sz), entryBoard), DARK]);
+  atlas.add("cenote:" + sign, 512, 192, drawBoard(sign, "Nado · Snorkel · Entrada", "#e9f7f2", "#13808a", "#1f4f8f"), 2.6, 0.98, sx + 0.07, 1.95, sz, Math.PI / 2, false, entryBoard);
   // the sacbé from the mirador across the meadow to the deck: limestone, a stone edge either side, and a branch to the
   // taquilla
   const path = (x0: number, z0: number, x1: number, z1: number, w: number) => {
@@ -1171,7 +1174,7 @@ export function cenoteWalk(col: Colliders, x: number, z: number, edge: number) {
  *  length: they are walked up, ruinsWalk) and lead to the landing before the temple's doorways; on the lawn a path of
  *  flagstones, a low platform to jump onto, a stela, the custodian's table, a painter's easel, a stone bench, fallen
  *  drums and the iguanas. The castillo itself, the shrine and the point are as they were. */
-export function ruins(parts: Part[], x: number, z: number, atlas?: SignAtlas, walk = false) {
+export function ruins(parts: Part[], x: number, z: number, atlas?: SignAtlas, walk = false, boards?: MergedBoards) {
   const r = rand(919);
   const GREY = ["#c9c1aa", "#b9b09a", "#d6cfbb", "#a9a08a"], DARK = "#3a3530", RED = "#a8553e";
   // the point: big rocks from the shore out into the sea, highest under the castillo
@@ -1239,7 +1242,7 @@ export function ruins(parts: Part[], x: number, z: number, atlas?: SignAtlas, wa
     add(box(1.55, 0.14, 2.3, 10.5, h + 0.05, wz), GREY[1]);
   }
   for (let i = 0; i < 5; i++) { const h = 1.0 + r() * 0.8; if (!walk) add(box(2.25, h, 1.4, 9.4 - i * 2.2 - 1.1, h / 2, 10.0), GREY[(i % 2) * 2]); }
-  if (walk) ruinsSite(parts, x, z, atlas);
+  if (walk) ruinsSite(parts, x, z, atlas, boards);
   // fallen stones, and the jungle at the land's edge
   for (let i = 0; i < 9; i++) {
     const w = 0.5 + r() * 0.4, d = 0.4 + r() * 0.3, bx = -4 + r() * 12, y = 0.3 + r(), bz = 2.0 + r() * 3.5;
@@ -1255,8 +1258,9 @@ export function ruins(parts: Part[], x: number, z: number, atlas?: SignAtlas, wa
   if (atlas) {
     // (walked into: south of the gateway, which is further up the wall)
     const sx = x + 12.2, sz = z + (walk ? RUINS.gate + 2.9 : 4.4);
-    for (const s of [-1, 1]) parts.push([cyl(0.06, 0.06, 2.2, sx, 1.1, sz + s * 1.0, 6), "#5a3a22"]);
-    atlas.add("ruinas", 512, 192, drawBoard("Zona Arqueológica", "Ruinas mayas · Templo del Mar", "#6b4226", "#fff7e6", "#3b2414"), 2.2, 0.82, sx + 0.06, 1.75, sz, Math.PI / 2);
+    const gateway = boards?.add();
+    for (const s of [-1, 1]) parts.push([boardPart(cyl(0.06, 0.06, 2.2, sx, 1.1, sz + s * 1.0, 6), gateway), "#5a3a22"]);
+    atlas.add("ruinas", 512, 192, drawBoard("Zona Arqueológica", "Ruinas mayas · Templo del Mar", "#6b4226", "#fff7e6", "#3b2414"), 2.2, 0.82, sx + 0.06, 1.75, sz, Math.PI / 2, false, gateway);
   }
 }
 
@@ -1294,7 +1298,7 @@ function iguana(parts: Part[], x: number, y: number, z: number, rot: number, s =
 /** What stands on the walked precinct's lawn and round it (see `ruins`): the walls with the gateway, the kerb above
  *  the shore, the flagstones, the platform, the stela and its board, the custodian's table, the easel, the bench, the
  *  drums, the iguanas, the jungle behind the walls. All in the far region's merged mesh; its own random draws. */
-function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas) {
+function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas, boards?: MergedBoards) {
   const q = rand(923), R = RUINS;
   const GREY = ["#c9c1aa", "#b9b09a", "#d6cfbb", "#a9a08a"], DARK = "#3a3530", RED = "#a8553e", WOOD = "#7a5234";
   const add = (g: THREE.BufferGeometry, c: string) => parts.push([g.translate(x, 0, z), c]);
@@ -1355,12 +1359,14 @@ function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas) {
   add(box(0.5, 0.2, 0.04, T.x, 2.42, T.z - 0.16), RED);
   if (atlas) {
     const bx = x + T.x + 1.5, bz = z + T.z - 0.5;
-    parts.push([cyl(0.04, 0.04, 0.9, bx, 0.45, bz, 6), "#5a3a22"]);
-    atlas.add("ruinas-estela", 384, 176, drawBoard("Estela 1", "Piedra labrada", "#6b4226", "#fff7e6", "#3b2414"), 0.86, 0.4, bx, 0.98, bz - 0.03, Math.PI);
+    const stelaBoard = boards?.add();
+    parts.push([boardPart(cyl(0.04, 0.04, 0.9, bx, 0.45, bz, 6), stelaBoard), "#5a3a22"]);
+    atlas.add("ruinas-estela", 384, 176, drawBoard("Estela 1", "Piedra labrada", "#6b4226", "#fff7e6", "#3b2414"), 0.86, 0.4, bx, 0.98, bz - 0.03, Math.PI, false, stelaBoard);
     // by the stairs: "climb with care"
     const cx = x + 2.9, cz = z + R.stairs.foot + 0.75;
-    parts.push([cyl(0.04, 0.04, 1.0, cx, 0.5, cz, 6), "#5a3a22"]);
-    atlas.add("ruinas-cuidado", 384, 176, drawBoard("Suba con cuidado", "Escalones altos", "#6b4226", "#fff7e6", "#3b2414"), 0.95, 0.44, cx, 1.08, cz + 0.03, 0);
+    const stairBoard = boards?.add();
+    parts.push([boardPart(cyl(0.04, 0.04, 1.0, cx, 0.5, cz, 6), stairBoard), "#5a3a22"]);
+    atlas.add("ruinas-cuidado", 384, 176, drawBoard("Suba con cuidado", "Escalones altos", "#6b4226", "#fff7e6", "#3b2414"), 0.95, 0.44, cx, 1.08, cz + 0.03, 0, false, stairBoard);
   }
   // the custodian's table by the gateway: the visitors' book, a clay jug and its cup
   const B = R.table;
@@ -1386,8 +1392,9 @@ function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas) {
   add(cyl(0.05, 0.04, 0.09, B.x + 0.1, 0.855, B.z + 0.15, 6), "#c4683a");
   // the painter's easel, the temple on its canvas (it faces south-east: she paints with the castillo before her), and her stool with the paints
   const E = R.easel;
-  for (const [lx, lz, tilt] of [[-0.3, 0.12, 0.12], [0.3, 0.12, 0.12], [0, -0.35, -0.22]] as [number, number, number][]) parts.push([box(0.045, 1.7, 0.045, 0, 0.85, 0).rotateX(tilt).translate(x + E.x + lx, 0, z + E.z + lz), WOOD]);
-  const canvas = (g: THREE.BufferGeometry, c: string) => parts.push([g.rotateX(0.12).translate(x + E.x, 0, z + E.z + 0.212), c]);
+  const easel = boards?.add();
+  for (const [lx, lz, tilt] of [[-0.3, 0.12, 0.12], [0.3, 0.12, 0.12], [0, -0.35, -0.22]] as [number, number, number][]) parts.push([boardPart(box(0.045, 1.7, 0.045, 0, 0.85, 0).rotateX(tilt).translate(x + E.x + lx, 0, z + E.z + lz), easel), WOOD]);
+  const canvas = (g: THREE.BufferGeometry, c: string) => parts.push([boardPart(g.rotateX(0.12).translate(x + E.x, 0, z + E.z + 0.212), easel), c]);
   canvas(box(0.78, 0.6, 0.03, 0, 1.25, 0), "#f7f3e8");
   canvas(new THREE.PlaneGeometry(0.71, 0.54).translate(0, 1.25, 0.017), "#DBE5CE");
   canvas(new THREE.PlaneGeometry(0.71, 0.178).translate(0, 1.31, 0.019), "#54AFB2");
@@ -1803,7 +1810,7 @@ export function busTerminalFront(parts: Part[], col: Colliders, atlas: SignAtlas
  *  a palapa, a low hip of thatch no higher than `top` (the follow camera's box over it, Game.ts) with a fringe round its
  *  edge; agave planters along the forecourt either side of it; and the painted welcome sign on two posts at the
  *  forecourt's north end, facing the road. */
-export function airportFront(parts: Part[], col: Colliders, atlas: SignAtlas, roofs: Part[], c: { x0: number; x1: number; z0: number; z1: number; y: number; top: number }, welcome: [string, string]) {
+export function airportFront(parts: Part[], col: Colliders, atlas: SignAtlas, roofs: Part[], c: { x0: number; x1: number; z0: number; z1: number; y: number; top: number }, welcome: [string, string], boards?: MergedBoards) {
   const cx = (c.x0 + c.x1) / 2, cz = (c.z0 + c.z1) / 2, hw = (c.x1 - c.x0) / 2 + 0.5, hd = (c.z1 - c.z0) / 2 + 0.5, k = Math.SQRT2;
   roofs.push([box(c.x1 - c.x0, 0.2, c.z1 - c.z0, cx, c.y - 0.1, cz), "#8a6a4a"]); // the frame under the thatch
   roofs.push([new THREE.CylinderGeometry(1, 1, 0.36, 4, 1, true).rotateY(Math.PI / 4).scale(hw * k, 1, hd * k).translate(cx, c.y - 0.02, cz), THATCH_DARK]);
@@ -1834,8 +1841,13 @@ export function airportFront(parts: Part[], col: Colliders, atlas: SignAtlas, ro
   // (the sign turned a little towards the avenue coming up to the terminal)
   const sx = c.x0 + 1.2, sz = c.z0 - 3.6, rot = -1.15;
   const ax = Math.cos(rot), az = -Math.sin(rot); // (along the sign)
-  for (const s of [-1, 1]) { parts.push([cyl(0.09, 0.1, 3.9, sx + s * 2.45 * ax, 1.95, sz + s * 2.45 * az, 8), WOOD]); col.addCircle(sx + s * 2.45 * ax, sz + s * 2.45 * az, 0.14); }
-  atlas.add("welcome:" + welcome[0], 640, 192, drawBoard(welcome[0], welcome[1], "#fff6dc", "#1f6f8b", "#e4007c"), 5.0, 1.5, sx + 0.1 * Math.sin(rot), 3.0, sz + 0.1 * Math.cos(rot), rot, true);
+  const welcomeBoard = boards?.add();
+  for (const s of [-1, 1]) {
+    const x = sx + s * 2.45 * ax, z = sz + s * 2.45 * az;
+    parts.push([boardPart(cyl(0.09, 0.1, 3.9, x, 1.95, z, 8), welcomeBoard), WOOD]);
+    col.addCircle(x, z, 0.14);
+  }
+  atlas.add("welcome:" + welcome[0], 640, 192, drawBoard(welcome[0], welcome[1], "#fff6dc", "#1f6f8b", "#e4007c"), 5.0, 1.5, sx + 0.1 * Math.sin(rot), 3.0, sz + 0.1 * Math.cos(rot), rot, true, welcomeBoard);
 }
 
 /** An iron banca for the zócalo (theme.ts `zocalo`), made round (x, z) as town.ts's street bench is (the seat facing
@@ -2182,7 +2194,7 @@ export function atrialCross(parts: Part[], col: Colliders, x: number, z: number)
 
 /** A mirador at the meadow's edge (theme.ts `mirador`): a wooden platform up two steps, its rail, a bench, and the sign
  *  pointing out to the cenote across the meadow (the atlas). Facing `rot` (the view to +z). */
-export function mirador(parts: Part[], col: Colliders, atlas: SignAtlas, x: number, z: number, rot: number, sign: string) {
+export function mirador(parts: Part[], col: Colliders, atlas: SignAtlas, x: number, z: number, rot: number, sign: string, boards?: MergedBoards) {
   const add = (g: THREE.BufferGeometry, c: THREE.ColorRepresentation) => parts.push([place(g, x, z, rot), c]);
   add(box(4.0, 0.5, 3.0, 0, 0.25, 0), "#a07a52");
   for (const k of [0, 1]) add(box(1.4, 0.18, 0.4, 0, 0.09 + k * 0.18, -1.7 + k * 0.2), "#8a6a4a");
@@ -2197,10 +2209,11 @@ export function mirador(parts: Part[], col: Colliders, atlas: SignAtlas, x: numb
   }
   add(box(1.6, 0.08, 0.4, 0, 0.95, -0.6), "#8a6a4a");
   for (const s of [-1, 1]) add(box(0.08, 0.42, 0.36, s * 0.7, 0.71, -0.6), "#7a5a3a");
-  add(cyl(0.05, 0.05, 2.3, 1.6, 1.15, -1.2, 6), "#7a5a3a");
+  const signBoard = boards?.add();
+  parts.push([boardPart(place(cyl(0.05, 0.05, 2.3, 1.6, 1.15, -1.2, 6), x, z, rot), signBoard), "#7a5a3a"]);
   // (on the post's side it is read from: behind it, the post hid the middle of the words)
   const o = new THREE.Vector3(1.6, 2.15, -1.27).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot);
-  atlas.add("mirador:" + sign, 512, 160, drawBoard(sign, "", "#fff3d0", "#2f6b34", "#1d4a22"), 1.6, 0.5, x + o.x, o.y, z + o.z, rot + Math.PI);
+  atlas.add("mirador:" + sign, 512, 160, drawBoard(sign, "", "#fff3d0", "#2f6b34", "#1d4a22"), 1.6, 0.5, x + o.x, o.y, z + o.z, rot + Math.PI, false, signBoard);
   blockRect(col, x, z, rot, -2.0, 2.0, -1.5, 1.5);
 }
 
@@ -2530,7 +2543,7 @@ export interface SurfShack {
  *  painted counter with its name, the day's surf report on a chalkboard beside it and the prices on a board behind
  *  it, surfboards standing in a rack along its seaward side, two paddleboards with their paddles against the back,
  *  masks, snorkels and fins on the counter and on pegs, and a kayak on the sand. Its front is local +z. */
-export function surfShack(parts: Part[], roofs: Part[], col: Colliders, atlas: SignAtlas, s: SurfShack) {
+export function surfShack(parts: Part[], roofs: Part[], col: Colliders, atlas: SignAtlas, s: SurfShack, boards?: MergedBoards) {
   const { x, z, rot } = s;
   const add = (g: THREE.BufferGeometry, c: THREE.ColorRepresentation, to: Part[] = parts) => to.push([place(g, x, z, rot), c]);
   /** A point of the palapa's own plan in the town. */
@@ -2571,22 +2584,25 @@ export function surfShack(parts: Part[], roofs: Part[], col: Colliders, atlas: S
   const [rx2, rz2] = at(HW + 0.76, 0);
   atlas.add("surf:" + s.name, 512, 190, sign, 2.42, 0.86, rx2, POST + 0.5, rz2, rot + Math.PI / 2);
   // the prices on a board hung behind the counter, under the back beam, towards the front
-  add(box(2.36, 1.3, 0.05, 0, 1.72, -HD + 0.1), "#6a4a30");
+  const prices = boards?.add();
+  parts.push([boardPart(place(box(2.36, 1.3, 0.05, 0, 1.72, -HD + 0.1), x, z, rot), prices), "#6a4a30"]);
   const [px, pz] = at(0, -HD + 0.135);
-  atlas.add("surf-prices", 640, 352, drawChalk(s.prices[0], s.prices.slice(1)), 2.28, 1.24, px, 1.72, pz, rot);
+  atlas.add("surf-prices", 640, 352, drawChalk(s.prices[0], s.prices.slice(1)), 2.28, 1.24, px, 1.72, pz, rot, false, prices);
   // the day's report on an A-frame chalkboard beside the counter (local +x: the walkway's side), turned a little
   // to whoever comes down to the sand
   {
     const bx = HW + 0.95, bz = HD + 0.55, a = 0.5;
+    const report = boards?.add();
     // (its face upright, a leg leaning out behind it: its top just behind the face, its foot 0.45 m further back; it
     // turns about its foot, so at -0.03 its top stood 0.4 m in front of the chalk, across the report, docs/SIGNS.md)
     const turn = (g: THREE.BufferGeometry) => g.rotateY(a).translate(bx, 0, bz);
-    add(turn(box(1.12, 1.42, 0.05, 0, 0.78, 0)), "#7a5a3c");
-    add(turn(box(1.0, 1.4, 0.04, 0, 0.7, 0).rotateX(0.3).translate(0, 0, -0.47)), "#6a4a30");
-    for (const sx of [-1, 1]) add(turn(box(0.06, 0.1, 0.06, sx * 0.48, 0.05, 0)), "#6a4a30");
+    const reportPart = (g: THREE.BufferGeometry, c: string) => parts.push([boardPart(place(turn(g), x, z, rot), report), c]);
+    reportPart(box(1.12, 1.42, 0.05, 0, 0.78, 0), "#7a5a3c");
+    reportPart(box(1.0, 1.4, 0.04, 0, 0.7, 0).rotateX(0.3).translate(0, 0, -0.47), "#6a4a30");
+    for (const sx of [-1, 1]) reportPart(box(0.06, 0.1, 0.06, sx * 0.48, 0.05, 0), "#6a4a30");
     const o = new THREE.Vector3(0, 0, 0.032).applyAxisAngle(new THREE.Vector3(0, 1, 0), a);
     const [cx, cz] = at(bx + o.x, bz + o.z);
-    atlas.add("surf-report", 448, 560, drawChalk(s.report[0], s.report.slice(1)), 1.04, 1.3, cx, 0.8, cz, rot + a);
+    atlas.add("surf-report", 448, 560, drawChalk(s.report[0], s.report.slice(1)), 1.04, 1.3, cx, 0.8, cz, rot + a, false, report);
     const [fx, fz] = at(bx, bz);
     col.addCircle(fx, fz, 0.62).vault = 1.49;
   }

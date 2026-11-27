@@ -837,7 +837,7 @@ async function suite(browser, options, reduced, edition, taxiFirst = false) {
       await reset(straight);
       for (let i = 0; i < 45; i++) await step();
       assert.ok(last.road.ready && !last.probe && last.pool.containers === 0);
-      assert.equal(last.carStats.loadedCarModels, 9);
+      assert.equal(last.carStats.loadedCarModels, 10);
       assert.ok(requests.some(({ pathname }) => speedJs.test(pathname)));
       assert.ok(requests.some(({ pathname }) => roadAsset.test(pathname)));
       const prepared = await resources();
@@ -1750,7 +1750,7 @@ async function suite(browser, options, reduced, edition, taxiFirst = false) {
       const { game, carStats } = window.__ew;
       const stats = carStats();
       return game.ledges?.ready && !game.transitioning && game.carVisuals?.ready && game.crashShadersReady
-        && stats.loadedCarModels === 9 && stats.parkedModels === 19 && stats.trafficModels === trafficModels && stats.taxi;
+        && stats.loadedCarModels === 10 && stats.parkedModels === 19 && stats.trafficModels === trafficModels && stats.taxi;
     }, "town-models-ledges-shaders", 1, taxiFirst ? 6 : 2);
     const signed = await page.evaluate(() => {
       let signed = false;

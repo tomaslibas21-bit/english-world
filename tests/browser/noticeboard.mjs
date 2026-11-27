@@ -7,6 +7,7 @@ import { silence, keepRadioLocal } from "./radio-fixtures.mjs";
 
 assert.equal(process.env.WORLD_STORAGE, "puerto-colibri");
 const base = process.env.WORLD_TEST_URL || "http://127.0.0.1:5190";
+const boardX = 28, readZ = -17.3;
 const { items } = JSON.parse(await readFile(new URL(`../../src/editions/es/content/phrases/phrase-game.pc-${helperLang}.json`, import.meta.url)));
 const bus = items.find(row => row.id === `pc-${helperLang}-001`);
 const savedLabel = learnerLabel("Tavo kortelėse", "In your cards");
@@ -93,12 +94,12 @@ try {
   await until(() => window.__pad?.connected && window.__ew?.store.getState().screen === "play");
   assert.equal(await page.locator("html").getAttribute("lang"), helperLang);
   assert.equal(deckRequests.length, 0);
-  await page.evaluate(() => {
+  await page.evaluate(([x, z]) => {
     // The input test counts draw calls and triangles. Review captures below use the normal render resolution.
     window.__ew.game.renderer.setPixelRatio(0.5);
     window.__ew.game.placeOnFoot(28, -14.6, Math.PI);
-    window.__ew.game.walkTo(30, -17.3);
-  });
+    window.__ew.game.walkTo(x, z);
+  }, [boardX, readZ]);
   await until(() => window.__ew.store.getState().hud.prompt?.kind === "read" && !window.__ew.store.getState().hud.walking);
   const summary = page.locator(".objective-summary");
   await summary.waitFor();
@@ -106,10 +107,10 @@ try {
   assert.equal(await page.locator(".objective-card [aria-expanded=true]").count(), 1);
   assert.ok((await page.locator(".hud .prompt").innerText()).includes(learnerLabel("Skaityti dienos frazę", "Read today’s phrase")));
   // Leave with the quest open, then approach again. Each new Read prompt folds it for that visit.
-  await page.evaluate(() => window.__ew.game.walkTo(30, -14));
+  await page.evaluate((x) => window.__ew.game.walkTo(x, -14), boardX);
   await until(() => window.__ew.game.player.root.position.z > -14.8 && window.__ew.store.getState().hud.prompt?.kind !== "read");
   await page.locator(".objective-card [aria-expanded=true]").waitFor();
-  await page.evaluate(() => window.__ew.game.walkTo(30, -17.3));
+  await page.evaluate(([x, z]) => window.__ew.game.walkTo(x, z), [boardX, readZ]);
   await until(() => window.__ew.store.getState().hud.prompt?.kind === "read");
   await summary.waitFor();
   await until(() => !window.__ew.store.getState().hud.walking);
@@ -123,10 +124,13 @@ try {
       const { calls, triangles } = renderer.info.render;
       return { calls, triangles, ...renderer.info.memory };
     };
+    const clear = town.noticeboard.mesh.visible;
     town.noticeboard.mesh.visible = false;
     const hidden = draw();
     town.noticeboard.mesh.visible = true;
-    return { hidden, visible: draw(), voice: window.__ew.voice() };
+    const visible = draw();
+    town.noticeboard.mesh.visible = clear;
+    return { hidden, visible, clear, voice: window.__ew.voice() };
   });
   const ink = await page.evaluate(phrases => {
     const { noticeboard, town } = window.__ew.game;
@@ -172,10 +176,23 @@ try {
   }
   const after = await measure();
   for (const sample of [before, after]) {
+    assert.equal(sample.clear, true, "the complete board stays visible at its reading spot");
     assert.equal(sample.visible.calls - sample.hidden.calls, 1);
     assert.equal(sample.visible.triangles - sample.hidden.triangles, 36);
     assert.equal(sample.voice, "idle");
   }
+  const wholeBoardHide = await page.evaluate(() => {
+    const game = window.__ew.game;
+    const { mesh } = game.town.noticeboard;
+    const camera = game.rig.cam, saved = camera.position.clone();
+    camera.position.set(mesh.position.x, 1.8, mesh.position.z - 2);
+    game.drawTown();
+    const hidden = !mesh.visible;
+    camera.position.copy(saved);
+    game.drawTown();
+    return hidden && mesh.visible;
+  });
+  assert.equal(wholeBoardHide, true, "the whole board hides on the camera line and reappears");
   assert.equal(deckRequests.length, 1);
   assert.ok(deckRequests[0].includes(`phrase-game.pc-${helperLang}`));
   assert.equal(clips.length, 0);
@@ -265,7 +282,7 @@ async function touchSheet(browser) {
   page.setDefaultTimeout(45000);
   await keepRadioLocal(page, base);
   await page.route("**/ph-*.mp3*", route => route.fulfill({ status: 404, body: "" }));
-  const start = { ...progress, place: { zone: "town", x: 30, z: -17.3, rot: Math.PI },
+  const start = { ...progress, place: { zone: "town", x: boardX, z: readZ, rot: Math.PI },
     settings: { ...progress.settings, textSize: 1.3, phoneCalls: false, textMessages: false } };
   await page.addInitScript(installTown, { key, progress: start, variety: "default" });
   await page.clock.setFixedTime(new Date("2026-11-26T12:00:00Z"));

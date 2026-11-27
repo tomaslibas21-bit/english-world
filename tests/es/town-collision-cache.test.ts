@@ -11,6 +11,7 @@ import { EDITION } from "../../src/edition";
 import { Ambient } from "../../src/game/ambient";
 import { createCharacter } from "../../src/game/characters";
 import { NavGrid } from "../../src/game/nav";
+import { BOARD } from "../../src/game/noticeboard/prop";
 import { Rides } from "../../src/game/rides/Rides";
 import { TOWN_WEST, townLedgeDynamics } from "../../src/game/townCollision";
 import {
@@ -188,10 +189,10 @@ it("restores the complete PC artifact and matches the live sliced builder", () =
     deepStrictEqual(hit.ledges.things, direct.ledges.things);
     deepStrictEqual(hitTown.colliders, directTown.colliders);
     // The zócalo board stops a walker. Its reading mark and a 1.5 m passage on either side stay open.
-    expect(hitTown.colliders.blocked(30, -18.9, 0.38)).toBe(true);
-    expect(hitTown.colliders.blocked(30, -17.3, 0.38)).toBe(false);
-    for (const x of [28.5, 31.5]) {
-      for (const z of [-17.3, -18.9, -20.5]) expect(hitTown.colliders.blocked(x, z, 0.75)).toBe(false);
+    expect(hitTown.colliders.blocked(BOARD.x, BOARD.z, 0.38)).toBe(true);
+    expect(hitTown.colliders.blocked(BOARD.x, BOARD.readZ, 0.38)).toBe(false);
+    for (const x of [BOARD.x - 1.5, BOARD.x + 1.5]) {
+      for (const z of [BOARD.readZ, BOARD.z, BOARD.z - 1.6]) expect(hitTown.colliders.blocked(x, z, 0.75), `passage at (${x}, ${z})`).toBe(false);
     }
     expect(hit.ledges.pieces[0]).toEqual(hull);
     expect(hit.ledges.pieces).toHaveLength(LIBRARY_ENABLED ? 1821 : 1847);

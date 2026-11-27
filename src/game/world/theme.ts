@@ -194,7 +194,7 @@ export interface TownTheme {
   foodCart: { x: number; z: number; rot: number; sign: string } | null;
   /** What drives past, one per car Ambient makes (none: Maple Harbor's cars). */
   traffic: Vehicle[];
-  /** The four everyday cars' paint colours, in the order of layout.ts TRAFFIC_CARS. */
+  /** Everyday traffic paints, in spawn order. */
   trafficPaint: string[];
   /** Sounds of the town made on the spot (audio.ts): the church bell (where it rings), the street vendors (round
    *  this spot) and the trucks of the residential streets (south of this z: the gas truck's tune, the garbage truck's

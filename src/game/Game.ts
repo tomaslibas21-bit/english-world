@@ -87,7 +87,7 @@ import { initTownCollision, TOWN_COLLISION_METADATA_OFFSET } from "./townCollisi
 import { DailyBoard } from "./noticeboard/posting";
 import { BOARD } from "./noticeboard/prop";
 import { prepareTownCollision } from "./townCollisionPreparation";
-import { CUT, withCutout } from "./cutout";
+import { boardBlocksView, CUT, withCutout } from "./cutout";
 import type { TalkPresentation } from "./talkFraming";
 import type { bindTownTalk } from "./talkNatural/view";
 import { FLIGHT_SECONDS, flightAt } from "./flyover";
@@ -1256,6 +1256,7 @@ export class Game implements GameApi {
     const doIt = () => {
       this.arcade?.forgetReturn();
       if (this.rides.water?.returning || this.rides.water?.wet) this.endRide();
+      this.ambient.cancelGreeting();
       this.greeting?.release(0);
       this.phone.dismiss();
       if (this.modes.active || this.modes.owns("barista") || this.modes.owns("surf") || this.modes.owns(READING_SEAT)) this.modes.exit(true);
@@ -2282,13 +2283,18 @@ export class Game implements GameApi {
       const w = wh.length ? this.ambient.walkerFor(wh[0].object) : null;
       if (w && wh[0].distance < 40) {
         const p = this.player.root.position;
-        const { female } = this.ambient.greet(w, p.x, p.z);
+        const { female } = w;
         // (a vendor behind a stall has lines of their own: theme.ts `vendors`)
         const pool = w.vendor && VENDOR_LINES.length ? VENDOR_LINES : AMBIENT_LINES;
         const line = pool[Math.floor(Math.random() * pool.length)];
         const voice = ambientVoice(female ? "f" : "m");
-        speakTownLine({ actor: w.ch, id: `walker:${w.id}`, scope: "greeting" }, voice, female, line.en,
-          1.2, undefined, this.greeting ??= new ActorTalk(), true);
+        this.greeting?.release(0);
+        this.ambient.greet(w, p.x, p.z, () => {
+          const state = useStore.getState();
+          if (document.hidden || this.transitioning || state.screen !== "play" || state.hud.panel) return;
+          speakTownLine({ actor: w.ch, id: `walker:${w.id}`, scope: "greeting" }, voice, female, line.en,
+            1.2, undefined, this.greeting ??= new ActorTalk(), true);
+        });
         st.toast({ kind: "info", title: L("„{line}“", { line: line.en }), body: line.lt, phrase: line });
         return;
       }
@@ -2879,6 +2885,7 @@ export class Game implements GameApi {
   private startSession(sit: SituationDef, actor: NpcActor | null, introOverride?: string) {
     this.leaveBench();
     this.pad?.cancel();
+    this.ambient.cancelGreeting();
     this.greeting?.release(0);
     this.naturalView?.stop();
     this.naturalView = undefined;
@@ -3521,6 +3528,11 @@ export class Game implements GameApi {
 
   private drawTown() {
     this.rides.water?.cameraFloor(this.rig.cam.position, this.t);
+    const board = this.town.noticeboard;
+    const follow = this.rig.mode === "follow" && !this.zone.interior;
+    const eye = this.rig.cam.position, feet = this.player.root.position;
+    if (board) board.mesh.visible = !follow || !boardBlocksView(board.bounds, eye, feet);
+    this.town.boards.update(eye, feet, follow);
     // Keep the counter plaque out of Iván's wide conversation shot.
     const plaque = EDITION.id === "es" && this.zone.id === "museum" && this.rig.mode === "talk"
       && this.talkSpeaker?.id === "ben" && this.screenW > 900 && !this.sidewaysPhone
@@ -4030,6 +4042,7 @@ export class Game implements GameApi {
     this.leaveBench();
     if (this.modes.owns("gym")) for (const key of this.keys) this.gymHeldKeys.add(key);
     this.pad?.cancel();
+    this.ambient.cancelGreeting();
     this.greeting?.release(0);
     this.keepsake.clear();
     this.endRide();
@@ -4971,6 +4984,7 @@ export class Game implements GameApi {
     this.disposed = true;
     this.releaseRoomArt?.();
     this.releaseRoomArt = undefined;
+    this.ambient?.cancelGreeting();
     this.greeting?.release(0);
     this.pad?.dispose();
     this.clearNametagLayout();

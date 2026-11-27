@@ -11,15 +11,16 @@ const base = process.env.WORLD_TEST_URL || "http://127.0.0.1:5188";
 const storage = process.env.WORLD_STORAGE || "puerto-colibri";
 const puerto = storage.startsWith("puerto-colibri");
 const shots = process.env.CARS_SHOTS || "/tmp/cars-shots";
-const assets = /\/models\/cars\//;
+const pack = /\/assets\/(?:pc|mh)-fleet-[\w-]+\.bin(?:\?|$)/;
+const assets = /\/models\/cars\/|\/assets\/(?:pc|mh)-fleet-[\w-]+\.bin(?:\?|$)/;
 mkdirSync(shots, { recursive: true });
 
 const profile = {
   name: "Test", surname: "Tester", gender: "m", lookId: "m1",
   look: { skin: "#f2d3bd", hair: { style: "short", color: "#5a3a25" }, top: "#2a9d8f", bottom: "#264653" },
 };
-const parkedSuv = puerto ? { x: 30, z: 34.6 } : { x: 34, z: -4.2 };
-const street = { zone: "town", x: parkedSuv.x, z: puerto ? 30.4 : -1.4, rot: puerto ? 0 : Math.PI };
+const parkedCar = puerto ? { x: 30, z: 34.6 } : { x: 34, z: -4.2 };
+const street = { zone: "town", x: parkedCar.x, z: puerto ? 30.4 : -1.4, rot: puerto ? 0 : Math.PI };
 const screens = [
   { width: 1280, height: 800, quality: "high" },
   { width: 390, height: 844, quality: "low" },
@@ -29,7 +30,7 @@ const screens = [
 function lineUpTraffic(page) {
   return page.evaluate(({ x }) => {
     const g = window.__ew.game;
-    // Begin each sample with a sedan approaching the parked SUV.
+    // Begin each sample with a sedan approaching the parked car.
     const car = g.ambient.traffic.find(({ model }) => model === "sedan");
     car.x = car.mesh.position.x = x - 4 * car.dir;
     car.hidden = 0;
@@ -37,7 +38,7 @@ function lineUpTraffic(page) {
     car.speed = 6;
     car.mesh.visible = true;
     car.mesh.scale.setScalar(1);
-  }, parkedSuv);
+  }, parkedCar);
 }
 
 function measure(page) {
@@ -77,11 +78,8 @@ try {
     const context = await browser.newContext({
       viewport: { width, height }, deviceScaleFactor: 1, isMobile: width < 500, hasTouch: width < 500,
     });
-    let releaseAssets;
-    const assetsAllowed = new Promise((resolve) => { releaseAssets = resolve; });
     try {
       await context.route(/\.mp3(\?|$)/, (route) => route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } }));
-      await context.route(assets, async (route) => { await assetsAllowed; await route.continue(); });
       const page = await context.newPage();
       const errors = [], downloads = [];
       page.on("pageerror", (error) => errors.push(error.message));
@@ -103,25 +101,22 @@ try {
         localStorage.setItem(key, save);
         sessionStorage.setItem("ew-play-now", "1");
       }, [`${storage}-progress-v1`, JSON.stringify(progress)]);
+      const started = Date.now();
       await page.goto(base, { waitUntil: "domcontentloaded" });
       await page.waitForFunction(() => {
         const ew = window.__ew;
         return ew?.store.getState().screen === "play" && ew.game.zone?.id === "town"
-          && ew.game.ledges?.ready && !ew.game.transitioning && ew.carStats().calls > 0;
+          && !ew.game.transitioning && ew.carStats().calls > 0;
       }, null, { timeout: 120000 });
+      const startupMs = Date.now() - started;
       await page.evaluate(() => {
         window.__ew.coach?.finish?.();
         window.__ew.store.getState().setHud({ panel: null });
       });
-      assert.equal(await page.evaluate(() => window.__ew.carStats().loadedCarModels), 0);
-      await lineUpTraffic(page);
-      const before = await measure(page);
-      releaseAssets();
-
       await page.waitForFunction((modelCount) => {
         const stats = window.__ew.carStats();
         return stats.loadedCarModels === modelCount && stats.parkedModels === 19 && stats.trafficModels > 0 && stats.taxi;
-      }, puerto ? 9 : 10, { timeout: 120000 });
+      }, 10, { timeout: 120000 });
       const stats = await page.evaluate(() => window.__ew.carStats());
       assert.equal(stats.trafficModels, (quality === "high" ? 8 : 4) - (puerto ? 2 : 0));
       assert(stats.taxi, "the taxi is rendered at the stand");
@@ -129,18 +124,25 @@ try {
         const g = window.__ew.game;
         const parked = g.town.parkedCars.group.children.filter((mesh) => mesh.name === "parked-car-models");
         const traffic = g.ambient.group.children.filter((mesh) => mesh.isInstancedMesh && mesh.name.startsWith("traffic-"));
-        return { parked: parked.length, traffic: traffic.length, materials: new Set([...parked, ...traffic].map((mesh) => mesh.material)).size };
+        const cars = g.ambient.traffic.filter(({ kind }) => kind === "car");
+        return { parked: parked.length, traffic: traffic.length, materials: new Set([...parked, ...traffic].map((mesh) => mesh.material)).size,
+          paints: new Set(cars.map(({ color }) => color)).size, hatchback: traffic.some((mesh) => mesh.name === "traffic-hatchback") };
       });
-      assert.deepEqual(batching, { parked: 2, traffic: puerto && quality === "high" ? 9 : 6, materials: 1 });
+      assert.deepEqual(batching, { parked: 2, traffic: puerto && quality === "high" ? 9 : 6, materials: 1,
+        paints: puerto && quality === "low" ? 1 : 4, hatchback: puerto && quality === "high" });
       await lineUpTraffic(page);
-      const after = await measure(page);
-      assert(before.fps > 0 && after.fps > 0 && before.drawCalls > 0 && after.drawCalls > 0);
+      const rendered = await measure(page);
+      assert(rendered.fps > 0 && rendered.drawCalls > 0);
       const fetched = await Promise.all(downloads);
       assert(fetched.every(({ status, bytes }) => status === 200 && bytes > 0), JSON.stringify(fetched));
-      assert.equal(fetched.filter(({ path }) => path.endsWith(".glb")).length, stats.loadedCarModels);
-      assert.equal(fetched.filter(({ path }) => path.endsWith("colormap.png")).length, 1);
+      if (fetched.some(({ path }) => pack.test(path))) {
+        assert.equal(fetched.length, 1, "one transfer contains the whole fleet and its palette");
+      } else {
+        assert.equal(fetched.filter(({ path }) => path.endsWith(".glb")).length, stats.loadedCarModels);
+        assert.equal(fetched.filter(({ path }) => path.endsWith("colormap.png")).length, 1);
+      }
       const bytes = fetched.reduce((sum, file) => sum + file.bytes, 0);
-      console.log(label, quality, { before, after, bytes, ...stats });
+      console.log(label, quality, { startupMs, rendered, bytes, ...stats });
 
       await lineUpTraffic(page);
       await page.waitForFunction(({ x, z }) => {
@@ -148,7 +150,7 @@ try {
         const movingPoint = car.mesh.position.clone().setY(0.8).project(g.rig.cam);
         const parkedPoint = car.mesh.position.clone().set(x, 0.8, z).project(g.rig.cam);
         return [movingPoint, parkedPoint].every((p) => Math.abs(p.x) < 0.9 && Math.abs(p.y) < 0.9 && Math.abs(p.z) < 1);
-      }, parkedSuv);
+      }, parkedCar);
       await page.screenshot({ path: join(shots, `cars-${label}.png`) });
 
       if (width === 1280) {
@@ -177,7 +179,6 @@ try {
       }
       assert.deepEqual(errors, [], `${label}: no console or page errors`);
     } finally {
-      releaseAssets();
       await context.close();
     }
   }

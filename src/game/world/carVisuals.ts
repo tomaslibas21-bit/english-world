@@ -11,10 +11,15 @@ type WheelBatch = { meshes: THREE.InstancedMesh[]; count: number };
 function mergeCar(instance: THREE.Group, omit: readonly string[] = []) {
   instance.updateMatrixWorld(true);
   const housings: THREE.BufferGeometry[] = [], wheels: THREE.BufferGeometry[] = [];
+  const instancedPaint = body(instance).geometry.hasAttribute("carPaint");
   instance.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
     if (!mesh.isMesh || omit.includes(mesh.name)) return;
     const part = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
+    if (instancedPaint && !part.hasAttribute("carPaint")) {
+      // Preserve the spare wheel's rubber and hub in the SUV body batch.
+      part.setAttribute("carPaint", new THREE.BufferAttribute(new Float32Array(part.getAttribute("position").count), 1));
+    }
     (mesh.name.startsWith("wheel-") ? wheels : housings).push(part);
   });
   const start = housings.reduce((n, part) => n + part.getAttribute("position").count, 0);
@@ -31,9 +36,9 @@ function body(instance: THREE.Group) {
 }
 
 class TrafficBatch {
-  private bodies = new Map<CarModelName, { mesh: THREE.InstancedMesh; count: number }>();
+  private bodies = new Map<CarModelName, { mesh: THREE.InstancedMesh; slotCars?: Int8Array; count: number }>();
   private wheelBatches = new Map<boolean, WheelBatch>();
-  private entries: { car: TrafficCar; wheels: WheelBatch; wheelMatrices: THREE.Matrix4[]; angle: number; radius: number }[] = [];
+  private entries: { car: TrafficCar; paint: THREE.Color; wheels: WheelBatch; wheelMatrices: THREE.Matrix4[]; angle: number; radius: number }[] = [];
   private matrix = new THREE.Matrix4();
   private rotation = new THREE.Matrix4();
 
@@ -44,11 +49,13 @@ class TrafficBatch {
       let wheelMatrices = poses.get(car.model);
       if (!wheelMatrices) {
         const { wheelNodes } = model.entry;
-        const instance = model.createInstance(car.paint);
+        const instance = model.createInstance(car.paint, car.kind === "car");
         const geometry = mergeCar(instance, wheelNodes);
         const slots = cars.filter((other) => other.model === car.model).length;
         const mesh = this.instances(geometry, body(instance).material, slots, `traffic-${car.model}`);
-        this.bodies.set(car.model, { mesh, count: 0 });
+        const slotCars = geometry.hasAttribute("carPaint") ? new Int8Array(slots).fill(-1) : undefined;
+        if (slotCars) mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(slots * 3), 3).setUsage(THREE.DynamicDrawUsage);
+        this.bodies.set(car.model, { mesh, slotCars, count: 0 });
         wheelMatrices = wheelNodes.map((name) => instance.getObjectByName(name)!.matrixWorld.clone());
         poses.set(car.model, wheelMatrices);
       }
@@ -65,7 +72,7 @@ class TrafficBatch {
         wheels = { meshes, count: 0 };
         this.wheelBatches.set(taxi, wheels);
       }
-      this.entries.push({ car, wheels, wheelMatrices, angle: 0, radius: 0.3 * model.entry.scale[2] });
+      this.entries.push({ car, paint: new THREE.Color(car.color), wheels, wheelMatrices, angle: 0, radius: 0.3 * model.entry.scale[2] });
     });
   }
 
@@ -96,11 +103,19 @@ class TrafficBatch {
     for (const batch of this.bodies.values()) batch.count = 0;
     for (const batch of this.wheelBatches.values()) batch.count = 0;
     for (const entry of this.entries) {
-      const { car, wheels, wheelMatrices, radius } = entry;
+      const { car, paint, wheels, wheelMatrices, radius } = entry;
       if (!car.mesh.visible) continue;
       car.mesh.updateMatrix();
       const batch = this.bodies.get(car.model)!;
-      if (!car.damagedBody) batch.mesh.setMatrixAt(batch.count++, car.mesh.matrix);
+      if (!car.damagedBody) {
+        const { mesh, slotCars } = batch, slot = batch.count++;
+        mesh.setMatrixAt(slot, car.mesh.matrix);
+        if (slotCars && slotCars[slot] !== car.index) {
+          slotCars[slot] = car.index;
+          mesh.setColorAt(slot, paint);
+          mesh.instanceColor!.needsUpdate = true;
+        }
+      }
       entry.angle = (entry.angle + car.speed * dt / radius) % (2 * Math.PI);
       this.rotation.makeRotationX(entry.angle);
       const slot = wheels.count++ * 2;

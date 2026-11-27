@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { STYLED, IS_REAL, styledMat, refineForKey, wantsOutline, makeOutline, outlineColorFor, bevelRadius } from "../style";
 import { chamferBox, boxProjectUV } from "./shapes";
+import { mergeBoardIds } from "../cutout";
 
 export class Merger {
   private groups = new Map<string, { mat: THREE.Material; geos: THREE.BufferGeometry[]; cast: boolean; receive: boolean; key: string }>();
@@ -22,6 +23,7 @@ export class Merger {
       }
     }
     const ng = geo.index ? geo.toNonIndexed() : geo;
+    if (geo.userData.boardId) ng.userData.boardId = geo.userData.boardId;
     if (STYLED && g.mat.userData.uvScale) boxProjectUV(ng, g.mat.userData.uvScale);
     g.geos.push(ng);
   }
@@ -30,6 +32,7 @@ export class Merger {
       if (!g.geos.length) continue;
       const merged = mergeGeometries(g.geos.map(normalizeAttrs), false);
       if (!merged) continue;
+      mergeBoardIds(merged, g.geos);
       const key = g.key;
       const mesh = new THREE.Mesh(merged, g.mat);
       mesh.name = name;
@@ -281,6 +284,7 @@ export class Colliders {
 /** Prepare a part for a vertex-colour merge. Unindexed inputs are updated in place. */
 export function colourPart(g0: THREE.BufferGeometry, col: THREE.ColorRepresentation, c: THREE.Color) {
   const g = g0.index ? g0.toNonIndexed() : g0;
+  if (g0.userData.boardId) g.userData.boardId = g0.userData.boardId;
   for (const k of Object.keys(g.attributes)) if (k !== "position" && k !== "normal") g.deleteAttribute(k);
   if (!g.attributes.normal) g.computeVertexNormals();
   c.set(col);
@@ -295,6 +299,7 @@ export function colourMerge(parts: [THREE.BufferGeometry, THREE.ColorRepresentat
   const c = new THREE.Color();
   const geos = parts.map(([g, col]) => colourPart(g, col, c));
   const merged = mergeGeometries(geos, false)!;
+  mergeBoardIds(merged, geos);
   for (const g of geos) g.dispose();
   return merged;
 }

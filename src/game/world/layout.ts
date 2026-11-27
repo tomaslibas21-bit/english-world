@@ -160,7 +160,7 @@ export const STALLS = [
 /** The everyday traffic mix, in the town's paint colours. */
 const everyday: readonly { model: CarModelName; color: string }[] = [
   { model: "sedan", color: "#e45b4f" }, { model: "suv", color: "#4a7bb7" },
-  { model: "van", color: "#f2f2f2" }, { model: "pickup", color: "#6fbf73" },
+  { model: EDITION.id === "es" ? "hatchback" : "van", color: "#f2f2f2" }, { model: "pickup", color: "#6fbf73" },
 ];
 export const TRAFFIC_CARS = everyday.map(({ model, color }, i) => ({ model, color: THEME.trafficPaint[i] ?? color }));
 

@@ -1,6 +1,6 @@
 // Each entry maps a GLB's centred, ground-level mesh (+Z forward) to a collision box in town metres.
 // Apply the same heading to the box, the climbable surfaces and the instance returned by loadCarModel.
-import type { ColorRepresentation, Group, Object3D } from "three";
+import type { BufferGeometry, Color, ColorRepresentation, Group, Object3D } from "three";
 import type { Piece } from "../ledges";
 
 const WHEELS = ["wheel-front-left", "wheel-front-right", "wheel-back-left", "wheel-back-right"] as const;
@@ -39,6 +39,9 @@ export const CAR_MODELS = {
   pickup: entry("truck.glb", [1.34, 1.24, 1.49], [1.5, -1.5, 1.45, 1.3], 0.72, [
     [-0.23, 0.7, 1.2, 1.05], [-0.04, 0.37, 1.1, 1.3],
   ], 7),
+  hatchback: entry("hatchback.glb", [1.46, 1.35, 1.47], [1.3, -1.45, 1.4, 1.1], 0.69, [
+    [-1.3, 0.57, 1.1, 0.8], [-0.93, 0.17, 0.9, 1.1],
+  ], 7),
   delivery: entry("delivery.glb", [1.38, 1.29, 1.45], [1.5, -1.65, 1.6, 1.65], 0.75, [
     [0.41, 1.06, 1.21, 1.3], [-1.6, 0.44, 1.35, 1.6], [-1.05, -0.65, 0.55, 1.65],
   ], 7),
@@ -65,8 +68,18 @@ export type CarPaint = ColorRepresentation | { body: ColorRepresentation; trim: 
 export interface CarPlacement { model: CarModelName; x: number; z: number; rot: number; color: string; trim?: string }
 export interface CarModel {
   readonly entry: CarModelEntry;
-  /** A new poseable group. Its geometries and material are shared. */
-  createInstance(paint?: CarPaint): Group;
+  /** A new poseable group. Instanced bodies keep their paint weights for the shared shader. */
+  createInstance(paint?: CarPaint, instancedPaint?: boolean): Group;
+}
+
+/** Bake the same paint mix as the instanced shader into a single car's own geometry. */
+export function bakeCarPaint(geometry: BufferGeometry, paint: Color) {
+  const weights = geometry.getAttribute("carPaint"), color = geometry.getAttribute("color");
+  for (let i = 0; i < weights.count; i++) {
+    const weight = weights.getX(i);
+    if (weight) color.setXYZ(i, color.getX(i) + weight * paint.r, color.getY(i) + weight * paint.g, color.getZ(i) + weight * paint.b);
+  }
+  geometry.deleteAttribute("carPaint");
 }
 
 export function carModelEntry(name: CarModelName): CarModelEntry { return CAR_MODELS[name]; }
