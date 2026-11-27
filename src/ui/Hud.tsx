@@ -2,7 +2,7 @@ import { Cinema } from "./Cinema";
 import { useRoad } from "../game/road/store";
 import { RETURN_TO_ARCADE } from "../game/arcade/mode";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
-import { townRide, useStore, type HudState } from "../state/store";
+import { holdTownToasts, townRide, usesTownNotes, useStore, type HudState } from "../state/store";
 import { townNote } from "../state/townNotes";
 import { useReviewDay } from "./useReviewDay";
 import { BackpackTool } from "./BackpackTool";
@@ -104,13 +104,18 @@ export function Hud() {
   const questHud = inTown && !hud.ride && !hud.panel && !surfPicking;
   const taskId = hud.objective?.followUp ? hud.objective.title : hud.objective?.sitId ?? null;
   const toast = useTownToast();
+  const queuedToast = useStore((s) => {
+    const next = s.townToasts[0]?.toast;
+    return usesTownNotes(s) && townNote(s.hud) === "toast" && !!next && !next.rideHint && (next.kind === "tip" || !!next.phrase);
+  });
   const directionsToast = toast?.kind === "stamp" && toast.sitId === ASK_WAY_SITUATION;
   const directions = useTownQuests((s) => questHud && !directionsToast ? s.directions?.id : undefined);
   const narrow = useNarrowHud();
   const streetCard = useStreet((s) => s.moment !== null) && !hud.panel;
   const portrait = screen.portraitPhone;
   const [phoneDrawerOpen, setPhoneDrawerOpen] = useState(false);
-  const phoneToast = narrow && toast !== null;
+  const sidewaysToast = screen.sidewaysPhone && !inCave && queuedToast;
+  const phoneToast = (narrow && toast !== null) || sidewaysToast;
   const photoReady = useTownQuests((s) => s.camera && s.near !== null) && questHud;
   const scenePlayback = useScenePlayback();
   const readingBoard = layout !== "full" && questHud && hud.prompt?.kind === "read";
@@ -119,6 +124,12 @@ export function Hud() {
   const taskContext = questHud && approachingSeat ? "cinema"
     : questHud && hud.prompt?.foldTask ? "box-office" : null;
   const task = useTaskCard(taskId, inTown && !hud.panel, layout, { directions, photoReady, phoneToast, scenePlayback: portrait && scenePlayback, readingBoard, taskContext });
+  const deferToast = sidewaysToast && task.openedDuringToast && !phoneDrawerOpen && !streetCard && !taskContext;
+  useLayoutEffect(() => {
+    if (!deferToast) return;
+    holdTownToasts(true);
+    return () => holdTownToasts(false);
+  }, [deferToast]);
   if (inConversation) return <Fade />;
   // the first visit's flight over the town has the screen to itself too: where one is, and what to do first
   if (hud.flight) return <div className="hud"><Flight /><Fade /></div>;
@@ -186,7 +197,7 @@ export function Hud() {
           {!hud.panel && hud.phoneCard && <PhoneRing id={hud.phoneCard} />}
           {!hud.panel && hud.textArrival && <TextArrival id={hud.textArrival} />}
           <Guide visible={guideVisible} portrait={portrait} walking={hud.walking} namedTalk={namedTalk} />
-          <TownToast toast={toast} />
+          <TownToast toast={deferToast ? null : toast} />
           {directions && <DirectionsCard />}
         </div>
         <Minimap {...screen} arrival={libraryArrival} />
@@ -261,7 +272,8 @@ function useTaskCard(taskId: string | null, visible: boolean, layout: string, { 
   }
   return { ...state, contextCollapsed: taskContext === null ? null : openedInContext !== taskContext,
     sceneCollapsed: scenePlayback ? sceneFold?.collapsed ?? true : null,
-    collapsedForNote: note === null ? null : openedDuringNote !== note, setManual };
+    collapsedForNote: note === null ? null : openedDuringNote !== note,
+    openedDuringToast: note === "toast" && openedDuringNote === note, setManual };
 }
 
 // Enter and Space belong to a button reached by keyboard, even while the game is listening for movement.
@@ -293,7 +305,7 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, modeExit, 
   const listHint = useStore((s) => s.hud.coach?.step === "list" && !s.hud.coach.ok && !s.hud.walking && !s.hud.ride) && hint;
   const phone = portraitPhone || sidewaysPhone;
   const folds = phone || riding;
-  // On a computer the radio stays beside the menu button during a ride; on a phone it is one of the drawer's buttons.
+  // On a computer the radio sits above the menu during a ride; on a phone it stays inside the drawer.
   const radioInDrawer = phone || surf;
   const toolbar = useRef<HTMLDivElement>(null);
   const fitLimit = useRef<HTMLDivElement>(null);
@@ -310,7 +322,7 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, modeExit, 
       const style = getComputedStyle(bar);
       const size = parseFloat(style.getPropertyValue("--tool-size"));
       const gap = parseFloat(style.getPropertyValue("--tool-gap"));
-      const top = bar.getBoundingClientRect().top + size + gap;
+      const top = bar.getBoundingClientRect().bottom + gap;
       let bottom = limit.getBoundingClientRect().bottom;
       for (const control of controls) bottom = Math.min(bottom, surf ? control.getBoundingClientRect().top : control.offsetTop);
       // Count the rows that end above the controls, with room to tap them.
@@ -318,6 +330,7 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, modeExit, 
     };
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
     observer?.observe(limit);
+    observer?.observe(bar);
     for (const control of controls) observer?.observe(control);
     update();
     return () => observer?.disconnect();

@@ -330,6 +330,13 @@ export const useStore = create<Store>((set, get) => ({
 
 let townToastTimer: ReturnType<typeof setTimeout> | undefined;
 let townToastDeadline: number | null = null;
+let townToastsHeld = false;
+
+export function holdTownToasts(held: boolean) {
+  if (townToastsHeld === held) return;
+  townToastsHeld = held;
+  syncTownToasts();
+}
 
 function stopStackTimer(id: number) {
   clearTimeout(stackTimers.get(id)?.timer);
@@ -365,7 +372,7 @@ function syncTownToasts() {
       if (remaining > 0) queue = [{ toast: resuming, queuedAt: null, startedAt: null, remaining }, ...queue];
     }
   }
-  const next = advanceTownToasts(queue, inTown && townNote(st.hud) === "toast", now);
+  const next = advanceTownToasts(queue, inTown && townNote(st.hud) === "toast" && !townToastsHeld, now);
   if (carry || next !== queue) {
     if (carry) for (const toast of st.toasts) stopStackTimer(toast.id);
     useStore.setState(carry ? { townToasts: next, toasts: [] } : { townToasts: next });

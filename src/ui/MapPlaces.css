@@ -95,6 +95,8 @@
   background: #e63946;
   box-shadow: 0 0 0 4px rgba(230, 57, 70, 0.3);
 }
+.map-sheet .map-me { z-index: 4; }
+.map-sheet .map-pin:is(:focus-visible, [data-pad-focus]:focus) { z-index: 5; }
 .map-canvas .map-objective {
   z-index: 1;
   width: 11px;

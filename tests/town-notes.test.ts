@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { AMBIENT_HELLO } from "../src/content/ambient";
 import { Game } from "../src/game/Game";
 import { emptyProgress } from "../src/state/progress";
-import { useStore } from "../src/state/store";
+import { holdTownToasts, useStore } from "../src/state/store";
 import { townNote } from "../src/state/townNotes";
 import { TownToast } from "../src/ui/Toasts";
 
@@ -30,11 +30,29 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  holdTownToasts(false);
   useStore.setState(useStore.getInitialState());
   vi.useRealTimers();
 });
 
 describe("town toasts", () => {
+  it("pauses the active toast while the sideways task is manually reopened", () => {
+    state().toast({ kind: "tip", title: "active", ms: 3000 });
+    state().toast({ kind: "info", title: "phrase", phrase: AMBIENT_HELLO, ms: 3000 });
+    vi.advanceTimersByTime(1000);
+
+    holdTownToasts(true);
+    vi.advanceTimersByTime(10000);
+    expect(shown()).toBeUndefined();
+    expect(state().townToasts[0]).toMatchObject({ startedAt: null, remaining: 2000 });
+
+    holdTownToasts(false);
+    vi.advanceTimersByTime(1999);
+    expect(shown()).toBe("active");
+    vi.advanceTimersByTime(1);
+    expect(shown()).toBe("phrase");
+  });
+
   it("waits for the banner and guide, gives each toast at least three seconds, and advances on close", () => {
     state().setHud({ zoneBanner: banner, coach: guide });
     state().toast({ kind: "info", title: "first", ms: 500 });

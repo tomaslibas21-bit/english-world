@@ -358,21 +358,91 @@ function lamp(c: Ctx, x: number, z: number, y = 3.6) {
 function rug(c: Ctx, x: number, z: number, w: number, d: number, color: string) {
   c.M.add("rug-" + color, mat(color), boxGeo(w, 0.02, d, x, 0.012, z), false, true);
 }
-function menuBoard(lines: string[], title: string, colors = { bg: "#2f3a33", fg: "#f7f3e8", accent: "#ffd166" }) {
+function chalkFace(x: CanvasRenderingContext2D, height: number, background: string) {
+  x.save();
+  roundRect(x, 0, 0, 1024, height, 28);
+  x.clip();
+  const wood = x.createLinearGradient(0, 0, 1024, height);
+  wood.addColorStop(0, "#a7764d");
+  wood.addColorStop(0.55, "#795238");
+  wood.addColorStop(1, "#5e402e");
+  x.fillStyle = wood; x.fillRect(0, 0, 1024, height);
+  x.strokeStyle = "#c7986a"; x.lineWidth = 2; x.strokeRect(7, 7, 1010, height - 14);
+  x.fillStyle = background; x.fillRect(19, 19, 986, height - 38);
+  x.strokeStyle = "#2b241e"; x.lineWidth = 3; x.strokeRect(19, 19, 986, height - 38);
+
+  const dust = x.createRadialGradient(320, height * 0.25, 20, 400, height * 0.42, 650);
+  dust.addColorStop(0, "rgba(235, 225, 192, .065)");
+  dust.addColorStop(1, "rgba(235, 225, 192, 0)");
+  x.fillStyle = dust; x.fillRect(22, 22, 980, height - 44);
+  const grain = rand(173);
+  x.fillStyle = "#eee1c5";
+  for (let i = 0; i < 700; i++) {
+    x.globalAlpha = 0.025 + grain() * 0.07;
+    x.fillRect(25 + grain() * 973, 25 + grain() * (height - 50), 1 + grain() * 2, 1);
+  }
+  x.restore();
+}
+
+function chalkHeading(x: CanvasRenderingContext2D, title: string, y: number, color: string, coffee = false) {
+  x.fillStyle = color; x.textAlign = "center";
+  x.font = 'italic 600 66px "EB Garamond", Georgia, serif';
+  x.fillText(title, 512, y, 748);
+  x.save();
+  x.strokeStyle = color; x.lineCap = "round"; x.lineJoin = "round"; x.lineWidth = 3;
+  x.beginPath();
+  x.moveTo(330, y + 15); x.quadraticCurveTo(420, y + 11, 500, y + 16);
+  x.moveTo(524, y + 16); x.quadraticCurveTo(604, y + 11, 694, y + 15);
+  x.moveTo(507, y + 15); x.lineTo(512, y + 10); x.lineTo(517, y + 15); x.lineTo(512, y + 20); x.closePath();
+  x.stroke();
+
+  x.translate(103, y - 18);
+  x.beginPath();
+  if (coffee) {
+    x.moveTo(-19, 0); x.lineTo(13, 0); x.quadraticCurveTo(13, 21, -3, 21); x.quadraticCurveTo(-19, 21, -19, 0);
+    x.moveTo(13, 3); x.bezierCurveTo(27, 0, 27, 15, 11, 15);
+    x.moveTo(-22, 26); x.quadraticCurveTo(-2, 30, 19, 26);
+    x.moveTo(-7, -7); x.bezierCurveTo(1, -13, -13, -15, -4, -24);
+    x.moveTo(4, -7); x.bezierCurveTo(12, -13, -2, -15, 7, -24);
+  } else {
+    x.moveTo(-16, 20); x.quadraticCurveTo(4, 6, 16, -20);
+    x.moveTo(4, 2); x.quadraticCurveTo(-14, 2, -13, -12); x.quadraticCurveTo(1, -12, 4, 2);
+    x.moveTo(10, -7); x.quadraticCurveTo(9, -21, 24, -23); x.quadraticCurveTo(24, -11, 10, -7);
+    x.moveTo(-4, 11); x.quadraticCurveTo(6, 0, 20, 7); x.quadraticCurveTo(9, 16, -4, 11);
+  }
+  x.moveTo(817, -11); x.lineTo(817, 9); x.moveTo(807, -1); x.lineTo(827, -1);
+  x.stroke();
+  x.restore();
+}
+
+function chalkMenuRow(x: CanvasRenderingContext2D, line: string, y: number, left: number, right: number, ink: string, priceInk = ink) {
+  const [name, price] = line.split("|");
+  x.fillStyle = ink;
+  if (!price) {
+    x.textAlign = "right"; x.fillText(name.trim(), right, y);
+    return;
+  }
+  const priceStart = right - x.measureText(price).width;
+  const nameLimit = priceStart - left - 40;
+  const leaderStart = left + Math.min(x.measureText(name).width, nameLimit) + 12;
+  x.save();
+  x.strokeStyle = ink; x.globalAlpha = 0.56; x.lineWidth = 3; x.lineCap = "round";
+  x.setLineDash([1, 10]);
+  x.beginPath(); x.moveTo(leaderStart, y - 6); x.lineTo(priceStart - 12, y - 6); x.stroke();
+  x.restore();
+  x.textAlign = "left"; x.fillText(name, left, y, nameLimit);
+  x.textAlign = "right"; x.fillStyle = priceInk; x.fillText(price, right, y);
+}
+
+function menuBoard(lines: string[], title: string, colors = { bg: "#293a34", fg: "#f7f3e8", accent: "#ffd166" }) {
   const rows = lines.length;
   const H = Math.max(640, 150 + rows * 50);
   const cv = document.createElement("canvas"); cv.width = 1024; cv.height = H;
   const x = cv.getContext("2d")!;
-  x.fillStyle = colors.bg; roundRect(x, 0, 0, 1024, H, 30); x.fill();
-  x.strokeStyle = "#8a6a4a"; x.lineWidth = 18; x.stroke();
-  x.fillStyle = colors.accent; x.font = "800 60px Nunito, Arial"; x.textAlign = "center"; x.fillText(title, 512, 84);
-  x.font = "600 38px Nunito, Arial";
-  lines.forEach((l, i) => {
-    const [name, price] = l.split("|");
-    const y = 150 + i * 50;
-    x.fillStyle = colors.fg; x.textAlign = "left"; x.fillText(name, 70, y);
-    if (price) { x.textAlign = "right"; x.fillStyle = colors.accent; x.fillText(price, 954, y); }
-  });
+  chalkFace(x, H, colors.bg);
+  chalkHeading(x, title, 84, colors.accent);
+  x.font = "700 38px Nunito, Arial";
+  lines.forEach((line, i) => chalkMenuRow(x, line, 150 + i * 50, 96, 928, colors.fg, colors.accent));
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
   (t as any).aspect = 1024 / H;
   return t;
@@ -382,32 +452,18 @@ function cafeMenu(c: Ctx, title: string, lines: string[], cx: number, w: number,
   const H = Math.max(640, 150 + lines.length * 50);
   const paintedHeight = H * (1 - bottomLift / h);
   const texture = canvasTex(1024, H, (x) => {
+    chalkFace(x, paintedHeight, "#293d36");
     roundRect(x, 0, 0, 1024, paintedHeight, 28);
     x.save(); x.clip();
-    x.fillStyle = "#745441"; x.fillRect(0, 0, 1024, H);
-    x.fillStyle = "#394c47"; x.fillRect(9, 9, 1006, paintedHeight - 18);
     const railTop = H * (1 - (0.20 + bottomLift) / h), railHeight = H * 0.12 / h;
-    x.fillStyle = "#43544c"; x.fillRect(9, H * 0.81, 1006, railTop - H * 0.81);
-    x.fillStyle = "#745441"; x.fillRect(0, railTop, 1024, railHeight);
-    x.fillStyle = "#977660"; x.fillRect(0, railTop, 1024, 3);
-    x.fillStyle = "#544236"; x.fillRect(0, railTop + railHeight, 1024, paintedHeight - railTop - railHeight);
+    x.fillStyle = "#875c3d"; x.fillRect(0, railTop, 1024, railHeight);
+    x.fillStyle = "#b4855d"; x.fillRect(0, railTop, 1024, 3);
     x.restore();
 
-    x.textAlign = "center"; x.fillStyle = "#edc66f"; x.font = "800 56px Nunito, Arial";
-    x.fillText(title, 512, 0.115 * H);
+    chalkHeading(x, title, 0.115 * H, "#edc66f", true);
     const step = Math.min(54, 0.58 * H / (lines.length - 1));
-    x.font = `600 ${Math.min(38, Math.floor(step * 0.83))}px Nunito, Arial`;
-    x.fillStyle = "#e2d5b8";
-    lines.forEach((line, i) => {
-      const [name, price] = line.split("|"), y = 0.195 * H + i * step;
-      if (!price) {
-        x.textAlign = "right"; x.fillText(name.trim(), 928, y);
-        return;
-      }
-      const priceWidth = x.measureText(price).width;
-      x.textAlign = "left"; x.fillText(name, 96, y, 928 - priceWidth - 32 - 96);
-      x.textAlign = "right"; x.fillText(price, 928, y);
-    });
+    x.font = `700 ${Math.min(38, Math.floor(step * 0.83))}px Nunito, Arial`;
+    lines.forEach((line, i) => chalkMenuRow(x, line, 0.195 * H + i * step, 96, 928, "#e2d5b8"));
   });
   const board = wallPanel(c, texture, cx, 2.75, -c.d / 2 + 0.2, w, h);
   const position = board.geometry.getAttribute("position"), uv = board.geometry.getAttribute("uv");

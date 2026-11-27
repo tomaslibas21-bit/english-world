@@ -258,15 +258,20 @@ a.icon-btn, a.lh-tool { text-decoration: none; }
 .toolbar-tools { display: grid; grid-auto-flow: column; grid-template-rows: repeat(8, var(--tool-size)); gap: var(--tool-gap); direction: rtl; }
 .toolbar-tools > * { direction: ltr; }
 /* Folded (any phone; a ride or a mini-game on a computer): the round menu button, the drawer under it in the fewest
-   even columns that fit above the controls (Hud.tsx Toolbar). A computer's ride keeps the radio beside the button. */
+   even columns that fit above the controls (Hud.tsx Toolbar). */
 .toolbar.folds { --tool-bottom: max(8px, env(safe-area-inset-bottom)); flex-direction: row-reverse; align-items: flex-start; }
+.toolbar.folds:not(.phone-menu, .surf-toolbar):has(> .toolbar-extra .radio-btn) {
+  flex-direction: column-reverse; align-items: flex-end;
+}
+.toolbar.folds:not(.phone-menu, .surf-toolbar):has(> .toolbar-extra .radio-btn) > .ride-menu,
+.toolbar.folds > .toolbar-extra .radio-btn { width: 44px; height: 44px; }
 .toolbar.folds.phone-menu { --tool-size: 44px; --tool-gap: 4px; }
 .hud.has-touch .toolbar.folds { --tool-bottom: calc(108px + env(safe-area-inset-bottom)); }
 .toolbar .ride-menu { border-radius: 50%; }
 .toolbar.folds .icon-btn { width: var(--tool-size); height: var(--tool-size); }
 .toolbar-fit-limit { position: fixed; top: 0; right: 0; bottom: var(--tool-bottom); width: 1px; visibility: hidden; pointer-events: none; }
 .toolbar.folds .toolbar-drawer {
-  position: absolute; top: calc(var(--tool-size) + var(--tool-gap)); right: 0;
+  position: absolute; top: calc(100% + var(--tool-gap)); right: 0;
   display: grid; grid-auto-flow: row dense; gap: var(--tool-gap); direction: rtl;
   grid-template-rows: repeat(var(--drawer-rows), var(--tool-size)); grid-auto-columns: var(--tool-size);
 }
@@ -976,6 +981,7 @@ a.icon-btn, a.lh-tool { text-decoration: none; }
   width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center; transition: background-color 0.15s;
 }
 .phone-close::before { content: ""; position: absolute; inset: -4px; }
+.phone-status .phone-close::before { inset: -5px; }
 .overlay > .phone h2 { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 0 14px; font: 600 1.2em/normal var(--en); }
 .contact {
   display: flex; align-items: center; gap: 12px; width: 100%; background: var(--panel-solid); border: 0; color: var(--ink); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; text-align: left;
