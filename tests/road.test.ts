@@ -247,7 +247,7 @@ describe("desert road", () => {
 
   it("projects three board faces that grow with the arches", () => {
     const material = new MeshBasicMaterial({ vertexColors: true });
-    const gate = new Gate(FIRST_GATE, {} as Prompt, material);
+    const gate = new Gate(FIRST_GATE, { right: 0 } as Prompt, material);
     gate.mesh.geometry.computeBoundingBox();
     const size = gate.mesh.geometry.boundingBox!;
     expect(size.max.x - size.min.x).toBeGreaterThan(11.5);
@@ -275,7 +275,7 @@ describe("desert road", () => {
 
   it.each([true, false])("marks the chosen board and clears the arch before the camera (correct=%s)", (correct) => {
     const material = new MeshBasicMaterial({ vertexColors: true });
-    const gate = new Gate(FIRST_GATE, {} as Prompt, material);
+    const gate = new Gate(FIRST_GATE, { right: 0 } as Prompt, material);
     const camera = new PerspectiveCamera(49, 390 / 664, 0.18, 470);
     camera.position.copy(point(FIRST_GATE - 25, 0, 4.4));
     camera.lookAt(point(FIRST_GATE, 0, 3.2));
@@ -283,7 +283,7 @@ describe("desert road", () => {
     gate.cross(2, correct);
     gate.mesh.updateMatrixWorld(true);
     const labels = projectBoards("road", gate.faces(), camera, 390, 664);
-    expect(labels.map(({ lane }) => lane)).toEqual(correct ? [0, 1] : [0, 1, 2]);
+    expect(labels.map(({ lane }) => lane)).toEqual([0, 1, 2]);
     expect(gate.animatePass(0.15, FIRST_GATE + 3)).toBe(true);
     if (!correct) {
       const chosen = projectBoards("road", gate.faces(), camera, 390, 664)[2];
@@ -291,38 +291,29 @@ describe("desert road", () => {
       expect(chosen.tilt).toBeLessThan(-0.01);
       expect(chosen.y).toBeGreaterThan(labels[2].y);
     }
-    expect(gate.animatePass(0.18, FIRST_GATE + 7)).toBe(true);
+    expect(gate.animatePass(0.18, FIRST_GATE + 10)).toBe(true);
     for (const label of projectBoards("road", gate.faces(), camera, 390, 664)) {
       expect(label.opacity).toBeGreaterThan(0);
       expect(label.opacity).toBeLessThan(1);
     }
-    expect(gate.animatePass(0.15, FIRST_GATE + 10)).toBe(false);
+    expect(gate.animatePass(0.15, FIRST_GATE + 14)).toBe(false);
     expect(material.transparent).toBe(false);
     gate.dispose();
     material.dispose();
   });
 
-  it("frames all three gates and an airborne car in the outside lane on both phone heights and desktop", () => {
-    const material = new MeshBasicMaterial({ vertexColors: true });
-    const gate = new Gate(FIRST_GATE, {} as Prompt, material);
-    gate.mesh.updateMatrixWorld(true);
+  it("keeps the airborne car in frame as an outside arch passes overhead", () => {
     for (const [width, height] of [[390, 664], [390, 844], [1280, 800]]) {
       const chase = new RoadChase(), camera = new PerspectiveCamera();
       const near = 40;
       for (let toGo = near; toGo >= 0; toGo -= 1) {
         const distance = FIRST_GATE - toGo, car = point(distance, 4.8, 1.1);
-        const yaw = course(distance) + 0.5;
+        const yaw = course(distance) + 0.30;
         const corners = [-1.1, 1.1].flatMap((x) => [0, 1.8].flatMap((y) => [-2.4, 2.4].map((z) =>
           new Vector3(Math.cos(yaw) * x + Math.sin(yaw) * z, y, -Math.sin(yaw) * x + Math.cos(yaw) * z).add(car))));
-        chase.update(camera, car, distance, 1.1, 0.9, near - toGo, 0.05, width, height, corners, gate);
-        const labels = projectBoards("road", gate.faces(), camera, width, height);
-        expect(labels).toHaveLength(3);
-        for (const label of labels) {
-          expect(label.x - label.width / 2).toBeGreaterThan(0);
-          expect(label.x + label.width / 2).toBeLessThan(width);
-          expect(label.y + label.height / 2).toBeLessThan(height * 0.75);
-          if (toGo >= 32) expect(label.width).toBeGreaterThan(width === 390 ? 82 : 100);
-        }
+        chase.update(camera, car, distance,
+          { pace: 0.9, boost: 0, lift: 1.1, steer: 1, punch: 0, hit: 0, reduced: false },
+          near - toGo, 0.05, width, height, 1.1, 2.4, 1.8);
         for (const corner of corners) {
           const projected = corner.clone().project(camera);
           expect(Math.abs(projected.x)).toBeLessThan(0.95);
@@ -330,8 +321,6 @@ describe("desert road", () => {
         }
       }
     }
-    gate.dispose();
-    material.dispose();
   });
 
   it("streams a bounded number of pieces and releases geometry behind the car", () => {

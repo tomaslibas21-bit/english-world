@@ -78,23 +78,24 @@ function gateLayouts(prompt: Prompt, width: number, height: number, maxSize: num
 type Layout = ReturnType<typeof gateLayouts>[number];
 const probes = ["tl", "tr", "bl", "br", "center", "em"];
 
-function GateLabel({ mode, id, lane, text, layout, width, height, steer, card = false }: {
+function GateLabel({ mode, id, lane, text, layout, width, height, steer, card = false, reaction }: {
   mode: FaceMode; id: number; lane: number; text: string; layout: Layout;
-  width: number; height: number; steer?: (lane: number) => void; card?: boolean;
+  width: number; height: number; steer?: (lane: number) => void; card?: boolean; reaction?: "right" | "missed" | "reveal";
 }) {
   const ref = useCallback((node: HTMLElement | null) => boardFaces[mode].register(id, lane, node, card ? "card" : "board"), [mode, id, lane, card]);
   const paint = (mode === "road" ? LANE_PAINT : SEA_LANE_PAINT)[lane];
   const style = { width, height, fontSize: layout.size, fontFamily, lineHeight: layout.lineHeight, "--gate-paint": paint };
-  const props = { ref, className: card ? "road-gate-card" : "road-gate", "data-lane": lane, "aria-label": text, style };
+  const props = { ref, className: card ? "road-gate-card" : "road-gate", "data-lane": lane, "aria-label": text, "data-reaction": reaction, style };
   const content = <>
     {layout.lines.map((line, i) => <span key={i} style={{ transform: `scaleX(${layout.scale})` }}>{line}</span>)}
+    {reaction === "right" && <i className="road-board-tick" aria-hidden="true" />}
     {probes.map((probe) => <i key={probe} aria-hidden data-face-probe={probe} />)}
   </>;
   return steer ? <button type="button" {...props} onClick={() => steer(lane)}>{content}</button> : <div {...props}>{content}</div>;
 }
 
-export function GateLabels({ mode, prompt, gateId, steer, answeredLane }: {
-  mode: FaceMode; prompt: Prompt; gateId: number; steer?: (lane: number) => void; answeredLane?: number;
+export function GateLabels({ mode, prompt, gateId, steer, answeredLane, choosing, roadAnswer }: {
+  mode: FaceMode; prompt: Prompt; gateId: number; steer?: (lane: number) => void; answeredLane?: number; choosing?: boolean; roadAnswer?: { lane: number; correct: boolean };
 }) {
   const band = useRef<HTMLDivElement>(null);
   const [cardSize, setCardSize] = useState({ width: 0, height: 0, wide: false });
@@ -125,11 +126,13 @@ export function GateLabels({ mode, prompt, gateId, steer, answeredLane }: {
   const board = useMemo(() => gateLayouts(prompt, FACE_WIDTH - 5, faceHeight(mode) - 3, 32, 22), [prompt, mode]);
   const cards = useMemo(() => cardSize.width > 0 && gateLayouts(prompt, cardSize.width - 8, cardSize.height - 12, cardSize.wide ? 34 : 25, cardSize.wide ? 20 : 16),
     [prompt, cardSize]);
-  return <div className="road-gates" data-gate-id={gateId} lang={prompt.gap || prompt.phrase ? "en" : "lt"}>
+  return <div className="road-gates" data-choosing={choosing || undefined} data-gate-id={gateId} lang={prompt.gap || prompt.phrase ? "en" : "lt"}>
     <div ref={band} className={`gate-card-band${tall ? " three-lines" : ""}`} aria-hidden="true"><i /><i /><i /></div>
     {prompt.options.map((text, lane) => (answeredLane === undefined || lane === answeredLane) && <GateLabel
-      key={lane} mode={mode} id={gateId} lane={lane} text={text} layout={board[lane]} width={FACE_WIDTH} height={faceHeight(mode)} steer={steer} />)}
-    {cards && answeredLane === undefined && prompt.options.map((text, lane) => <GateLabel key={`card-${lane}`}
+      key={lane} mode={mode} id={gateId} lane={lane} text={text} layout={board[lane]} width={FACE_WIDTH} height={faceHeight(mode)} steer={steer}
+      reaction={roadAnswer && (lane === roadAnswer.lane ? (roadAnswer.correct ? "right" : "missed")
+        : lane === prompt.right ? "reveal" : undefined)} />)}
+    {cards && !roadAnswer && answeredLane === undefined && prompt.options.map((text, lane) => <GateLabel key={`card-${lane}`}
       mode={mode} id={gateId} lane={lane} text={text} layout={cards[lane]} width={cardSize.width} height={cardSize.height} steer={steer} card />)}
   </div>;
 }
@@ -183,11 +186,11 @@ function GateFeedbackLine({ feedback, words }: { feedback: GateFeedback; words: 
   </div>;
 }
 
-export function WordGateHeader({ game, sayIt, words, prompt, feedback, remaining, streak, showHint, home, replay, extraButton, extraMeter, questionSlot }: {
+export function WordGateHeader({ game, sayIt, words, prompt, feedback, remaining, streak, showHint, home, replay, extraButton, extraMeter, questionSlot, progressLine }: {
   game: FaceMode; sayIt?: SayItCue;
   words: CueWords; prompt?: Prompt; feedback?: GateFeedback;
   remaining: number; streak: number; showHint: boolean; home(): void; replay(): void;
-  extraButton?: ReactNode; extraMeter?: ReactNode; questionSlot?: ReactNode;
+  extraButton?: ReactNode; extraMeter?: ReactNode; questionSlot?: ReactNode; progressLine?: ReactNode;
 }) {
   const options = useMemo(() => prompt?.phrase ? gatePhraseOptions(prompt, words.title) : [], [prompt, words.title]);
   return <header className="road-header" data-pad-aux>
@@ -196,8 +199,10 @@ export function WordGateHeader({ game, sayIt, words, prompt, feedback, remaining
         <h1>{words.title}</h1>
         <div className="road-meters">
           <span>{words.time} <b>{clockText(remaining)}</b></span>
-          <span>{words.streak} <b>{streak}</b></span>
+          <span>{words.streak} <b key={game === "road" ? streak : undefined}
+            data-road-pop={game === "road" && (streak === 3 || streak === 5 || streak === 8) || undefined}>{streak}</b></span>
           {extraMeter}
+          {progressLine}
         </div>
         {extraButton}
         {!questionSlot && !feedback && sayIt && !!options.length && <PhraseChooser key={prompt?.phrase?.id} entries={options} />}

@@ -259,7 +259,8 @@ async function testGame(context, game, size, touch, supported) {
     });
     if (supported) {
       await wait(async () => (await read()).gateDistance <= (game === "road" ? 45 : 30), "approaches the choice row", 240, 1);
-      assert.equal(await page.locator(":is(button.road-gate, button.road-gate-card):not(:disabled):visible").count(), 3);
+      const labels = game === "road" ? "button.road-gate-card" : ":is(button.road-gate, button.road-gate-card)";
+      assert.equal(await page.locator(`${labels}:not(:disabled):visible`).count(), 3);
       await checkMicPosition(controls);
     }
     await page.evaluate((id) => {

@@ -37,10 +37,11 @@ function mesa(r: () => number, width: number, height: number) {
   return merged.rotateY(r() * Math.PI).scale(1, 1, 1.15 + r() * 0.9);
 }
 
-function build() {
+function build(rich = false) {
+  const rows = rich ? [...ROWS, { count: 4, near: 460, far: 560, width: [100, 148], height: [58, 108] } as Row] : ROWS;
   const r = rand(9041);
   const all: THREE.BufferGeometry[] = [];
-  for (const side of [-1, 1]) for (const row of ROWS) for (let i = 0; i < row.count; i++) {
+  for (const side of [-1, 1]) for (const row of rows) for (let i = 0; i < row.count; i++) {
     const width = THREE.MathUtils.lerp(row.width[0], row.width[1], r());
     const height = THREE.MathUtils.lerp(row.height[0], row.height[1], r());
     const g = mesa(r, width, height);
@@ -67,6 +68,7 @@ function build() {
 }
 
 const vertex = /* glsl */ `
+uniform float heat, clock;
 attribute float shade;
 attribute float tone;
 varying float vShade;
@@ -80,6 +82,8 @@ void main() {
   #endif
   vec4 world = modelMatrix * p;
   vec4 eye = viewMatrix * world;
+  if (heat > 0.0) eye.y += heat * smoothstep(105.0, 270.0, -eye.z) *
+    (1.0 - smoothstep(9.0, 32.0, world.y)) * sin(world.x * 0.13 + clock * 3.5);
   vShade = shade; vTone = tone; vHeight = world.y; vFar = length(eye.xyz);
   gl_Position = projectionMatrix * eye;
 }`;
@@ -111,13 +115,23 @@ export class Ranges {
     const material = new THREE.ShaderMaterial({
       vertexShader: vertex, fragmentShader: fragment, fog: false, transparent: true,
       uniforms: {
-        opacity: { value: 1 }, lit: { value: new THREE.Color(rock[0]) }, shadow: { value: new THREE.Color(rock[1]) },
+        heat: { value: 0 }, clock: { value: 0 }, opacity: { value: 1 }, lit: { value: new THREE.Color(rock[0]) }, shadow: { value: new THREE.Color(rock[1]) },
         haze: { value: new THREE.Color() }, tint: { value: new THREE.Color() },
       },
     });
     this.mesh = new THREE.InstancedMesh(build(), material, 2);
     this.mesh.frustumCulled = false;
     this.update(0);
+  }
+
+  enrich() {
+    this.mesh.geometry.dispose();
+    this.mesh.geometry = build(true);
+  }
+
+  shimmer(time: number, strength: number) {
+    this.mesh.material.uniforms.clock.value = time;
+    this.mesh.material.uniforms.heat.value = strength;
   }
 
   /** The haze they fade into and the colour of the evening light (white at noon). */

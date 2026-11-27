@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
-export async function sampleBoardRegistration(page, mode) {
-  return page.evaluate((mode) => {
+export async function sampleBoardRegistration(page, mode, preferBoard = false) {
+  return page.evaluate(({ mode, preferBoard }) => {
     const state = mode === "road" ? window.__ew.road.state() : window.__ew.sea();
     const { registration: frame, drawCalls } = state;
     const samples = [];
@@ -17,7 +17,7 @@ export async function sampleBoardRegistration(page, mode) {
     for (const board of frame.boards) {
       const lane = `[data-lane="${board.lane}"]`;
       const card = group.querySelector(`.road-gate-card${lane}`);
-      const onCard = card && getComputedStyle(card).visibility === "visible" && !card.disabled;
+      const onCard = !preferBoard && card && getComputedStyle(card).visibility === "visible" && !card.disabled;
       const node = onCard ? card : group.querySelector(`.road-gate${lane}`);
       if (!onCard && !board.visible) continue;
       if (!node) {
@@ -50,7 +50,7 @@ export async function sampleBoardRegistration(page, mode) {
       }
     }
     return { samples, drawCalls, renderSerial: frame.renderSerial };
-  }, mode);
+  }, { mode, preferBoard });
 }
 
 export class BoardRegistration {

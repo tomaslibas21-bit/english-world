@@ -68,6 +68,38 @@ try {
       }
       if (shots) await page.screenshot({ path: `${shots}/${label}.png` });
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await page.waitForFunction(() => window.__ew.road.state().ready, null, { timeout: 60000 });
+      await page.evaluate(() => {
+        const { game, road } = window.__ew;
+        const { x, z, outward } = road.state().exit;
+        game.rides.resetPosition(window.__r, { x: x - Math.sin(outward) * 19, z: z - Math.cos(outward) * 19, rot: outward });
+        game.rideCourse = game.rig.yaw = outward;
+        game.rig.snap();
+        game.setJoystick(0, 1);
+      });
+      await page.locator('[data-way="words"]').tap({ timeout: 30000 });
+      await page.evaluate(() => {
+        const { game, road } = window.__ew;
+        game.setJoystick(0, 0);
+        road.forceGate(true);
+      });
+      const roadViewHandle = await page.waitForFunction(() => {
+        const state = window.__ew.road.state();
+        if (state.windStreaks < 30) return false;
+        const stick = document.querySelector(".road-mode .joy");
+        if (!stick || !state.windStreaks) return false;
+        const { x, y, width, height } = stick.getBoundingClientRect();
+        return {
+          tier: state.tier, calls: state.drawCalls,
+          strips: [...document.querySelectorAll(".speed-feel > span")].filter((line) => getComputedStyle(line).display !== "none").length,
+          hitsStick: stick.contains(document.elementFromPoint(x + width / 2, y + height / 2)),
+        };
+      }, null, { timeout: 20000 });
+      const roadView = await roadViewHandle.jsonValue();
+      assert.equal(roadView.tier, "lite");
+      assert.equal(roadView.strips, 0);
+      assert.ok(roadView.calls <= 26 && roadView.hitsStick);
+      if (shots) await page.screenshot({ path: `${shots}/${label}-road.png` });
       assert.deepEqual(errors, [], `${label}: no page errors`);
       console.log(`${label} passed`);
     } finally { await context.close(); }

@@ -60,7 +60,7 @@ export function projectFace(mode: FaceMode, face: BoardFace, viewProjection: Mat
     return { points, transform: quadTransform(points, FACE_WIDTH, faceHeight(mode)) };
 }
 
-type Lane = { board?: HTMLElement; card?: HTMLElement; rect?: Rect; atRest?: string; dock: number; complete: boolean; visible: boolean };
+type Lane = { cardState?: string; board?: HTMLElement; card?: HTMLElement; rect?: Rect; atRest?: string; dock: number; complete: boolean; visible: boolean };
 const laneState = (): Lane => ({ dock: 0, complete: false, visible: false });
 
 class BoardFaces {
@@ -99,6 +99,7 @@ class BoardFaces {
     if (node) this.reduced ??= globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
     const lanes = node ? this.lanes(id) : this.nodes.get(id);
     if (!lanes) return;
+    if (kind === "card") lanes[lane].cardState = undefined;
     lanes[lane][kind] = node ?? undefined;
     if (!node && lanes.every((entry) => !entry.board && !entry.card)) this.nodes.delete(id);
   }
@@ -131,6 +132,20 @@ class BoardFaces {
     const projected = !!face && face.opacity > 0 && project(this.mode, face, this.viewProjection, this.width, this.height, quad);
     const rect = lane.rect;
     const card = open && rect && lane.card;
+    if (this.mode === "road") {
+      const opacity = projected ? face.opacity : 0;
+      lane.visible = opacity > 0;
+      lane.dock = 0;
+      this.apply(lane.board, opacity, open && projected,
+        projected ? quadTransform(quad, FACE_WIDTH, faceHeight(this.mode)) : undefined);
+      const cardState = card ? lane.atRest : "";
+      if (cardState !== lane.cardState) {
+        this.apply(lane.card, card ? 1 : 0, !!card, lane.atRest);
+        lane.cardState = cardState;
+      }
+      if (projected) for (const point of quad) this.top = Math.min(this.top, point.y);
+      return;
+    }
     const projectedWidth = projected ? Math.hypot(quad[1].x - quad[0].x, quad[1].y - quad[0].y) : 0;
     const dock = card ? (lane.complete ? 1 : MathUtils.smoothstep(projectedWidth / rect.width, 0.8, 1)) : 1;
     if (card && dock === 1) lane.complete = true;

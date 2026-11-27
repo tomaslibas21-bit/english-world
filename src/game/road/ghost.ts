@@ -36,17 +36,18 @@ export class GhostRecorder {
       const alpha = time > this.time ? Math.max(0, Math.min(1, (at - this.time) / (time - this.time))) : 1;
       this.frames.push(blend(this.previous, pose, alpha));
     }
-    this.previous = pose;
+    for (let i = 0; i < 4; i++) this.previous[i] = pose[i];
     this.time = time;
   }
 }
 
-function blend(a: Pose, b: Pose, t: number): Pose {
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t];
+function blend(a: Pose, b: Pose, t: number, out: Pose = [0, 0, 0, 0]): Pose {
+  for (let i = 0; i < 4; i++) out[i] = a[i] + (b[i] - a[i]) * t;
+  return out;
 }
 
-export function ghostAt(frames: Pose[], time: number) {
+export function ghostAt(frames: Pose[], time: number, out?: Pose) {
   const sample = time / SAMPLE, i = Math.floor(sample);
   const a = frames[i];
-  return a && blend(a, frames[i + 1] ?? a, sample - i);
+  return a && blend(a, frames[i + 1] ?? a, sample - i, out);
 }

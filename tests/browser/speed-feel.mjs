@@ -261,7 +261,8 @@ function installObservers() {
           phase: road.phase, requested: road.requested, ready: road.ready, exitDistance: road.exitDistance,
           position: road.roadPosition, elapsed: road.elapsed, speed: road.speed, lift: road.liftHeight,
           gateDistance: road.gateDistance, gates: road.totalGates, right: road.right, renderSerial: road.renderSerial,
-          pose: view && view.car.position.toArray(), fov: view?.camera.fov, reference: window.__speedRoadReference,
+          pose: view && view.car.position.toArray(), fov: view?.camera.fov, archDistance: road.archDistance,
+          width: road.carFrame?.width, wind: road.windStreaks, tier: road.tier, boost: road.boost,
         },
         traffic: game.ambient.traffic.slice(0, 8).map((car) => car.x),
         loading: !!document.querySelector(".ew-loading, .road-loading, .sea-loading"),
@@ -940,48 +941,13 @@ async function suite(browser, { phone, ...options }, reduced) {
       await page.evaluate(() => document.fonts.ready);
       assert.equal((await readRoad()).phase, "drive");
 
-      // Recalculate the authored shot with the same distance, gate, lift, easing history and viewport, on a
-      // copied chase and camera. The live render sees the original arguments and still owns its projection.
-      await page.evaluate(() => {
-        const { game } = window.__ew, { view } = game.modes.get("road").mode.run;
-        const { chase } = view, update = chase.update, settle = chase.settle;
-        const state = (camera) => ({
-          fov: camera.fov, pose: camera.position.toArray(), rotation: camera.quaternion.toArray(),
-        });
-        chase.update = function (camera, center, distance, lift, visualPace, time, dt, width, height, corners, gate, amplitude) {
-          const control = Object.assign(Object.create(Object.getPrototypeOf(this)), this,
-            { focus: this.focus.clone(), target: this.target.clone() });
-          const base = camera.clone();
-          update.call(control, base, center, distance, lift, 0, time, dt, width, height, corners, gate, 0);
-          const result = update.call(this, camera, center, distance, lift, visualPace, time, dt, width, height, corners, gate, amplitude);
-          window.__speedRoadReference = {
-            base: state(base), clean: state(camera), lens: control.lens, mix: 1, time,
-            inheritedY: view.seam?.vibration ?? 0, gateDistance: gate && gate.distance - distance,
-          };
-          return result;
-        };
-        chase.settle = function (...args) {
-          const result = settle.apply(this, args);
-          const ref = window.__speedRoadReference;
-          ref.clean = state(args[0]);
-          ref.mix = args[5];
-          return result;
-        };
-        window.__speedRestoreRoad = () => {
-          chase.update = update;
-          chase.settle = settle;
-          delete window.__speedRoadReference;
-        };
-      });
-
       const settle = [await readRoad()];
-      let e = 0, tier = 0, nearGate, clear, sawShake = false, pulledAway = false;
-      let firstDrive;
+      let nearGate, boosted, cruiseWidth;
       previous = firstFrame;
       await go(true);
       try {
         for (let i = 0; i < 550; i++) {
-          const frame = await step(), road = frame.road, ref = road.reference;
+          const frame = await step(), road = frame.road;
           verifyWorld(frame, "road", previous);
           assert.ok(frame.calls <= cap && !frame.loading && frame.fade < 0.01, `road draw budget ${frame.calls}/${cap}`);
           assert.ok(road.elapsed > previous.road.elapsed && road.position > previous.road.position);
@@ -989,37 +955,18 @@ async function suite(browser, { phone, ...options }, reduced) {
           assert.ok(frame.probe.active && frame.probe.reducedMotion === reduced);
           near(frame.probe.speed, road.speed, 1e-9, "open-road actual car speed in m/s");
           near(frame.probe.fov, road.fov, 1e-9, "RoadView camera agrees with probe");
-          e = stepEnvelope(e, road.speed, 28, frame.t - previous.t);
-          tier = reduced ? 0 : expectedTier(tier, e);
-          verifyPool(frame, tier, reduced);
-          verifyAudio(frame, previous, e);
-          firstDrive ??= frame;
-          assert.ok(frame.probe.fovDelta >= -0.02 && frame.probe.fovDelta <= 3.52);
-          assert.ok(frame.probe.shakeAmplitude >= 0 && frame.probe.shakeAmplitude <= 0.00251);
-          const radians = Math.PI / 180;
-          const authoredWide = 2 * Math.atan(Math.tan(ref.base.fov * radians / 2) * ref.lens) / radians;
-          const projected = 2 * Math.atan(Math.tan((authoredWide + 3.5 * e) * radians / 2) / ref.lens) / radians;
-          const liveDelta = reduced ? 0 : Math.min(3.5, projected - ref.base.fov);
-          const lift = firstFrame.probe.fovDelta * (1 - ref.mix) + liveDelta * ref.mix;
-          near(frame.probe.fovDelta, lift, 0.02, "projected speed lens, same gate distance and framing");
-          if (ref.mix === 1) near(frame.drawn.fov - ref.base.fov, lift, 0.02, "actual RoadView lens over the reference fit");
-          const g = ref.gateDistance === undefined ? 1 : Math.max(0, Math.min(1, (ref.gateDistance - 85) / 15));
-          const liveShake = reduced ? 0 : 0.0025 * e ** 2 * g * g * (3 - 2 * g);
-          const offset = difference(frame.drawn.pose, ref.clean.pose);
-          near(frame.probe.shakeAmplitude, liveShake * ref.mix, 0.00001, "road vibration peak");
-          near(magnitude([offset[0], offset[2]]), 0, 1e-7, "no horizontal road vibration");
-          near(offset[1], liveShake * ref.mix * Math.sin(2 * Math.PI * 7 * ref.time)
-            + (reduced ? 0 : ref.inheritedY * (1 - ref.mix)), 0.00001, "RoadView applies vertical vibration after framing");
-          assert.ok(magnitude(offset) <= 0.00251);
-          assert.deepEqual(frame.drawn.rotation, ref.clean.rotation, "road vibration preserves the authored look");
+          assert.equal(frame.pool.count, 0, "road draws streaks on the canvas");
+          assert.equal(frame.probe.streakCount, road.wind);
+          near(frame.webAudio.pitch.value, frame.probe.enginePitch, 1e-6, "the actual oscillator follows the road engine");
+          assert.ok(frame.probe.enginePitch > 52);
           if (reduced) {
-            assert.equal(frame.probe.fovDelta, 0);
+            assert.equal(road.wind, 0);
             assert.equal(frame.probe.shakeAmplitude, 0);
-            assert.equal(magnitude(offset), 0);
-            if (ref.mix === 1) near(magnitude(difference(frame.drawn.pose, ref.base.pose)), 0, 1e-7, "reduced road has no speed dolly");
+            assert.ok(frame.probe.fovDelta <= 6);
+          } else {
+            assert.ok(frame.probe.shakeAmplitude >= 0 && frame.probe.shakeAmplitude <= 0.18);
+            assert.ok(frame.probe.fovDelta <= 18);
           }
-          sawShake ||= Math.abs(offset[1]) > 0.00015 && ref.mix === 1;
-          pulledAway ||= frame.webAudio.pitch.value > firstDrive.webAudio.pitch.value + 25 && frame.webAudio.wind?.value > 0.006;
           if (settle.at(-1).elapsed < 1.6 - 1e-8) {
             settle.push(await readRoad());
             if (settle.at(-1).elapsed >= 1.6 - 1e-8) {
@@ -1030,32 +977,35 @@ async function suite(browser, { phone, ...options }, reduced) {
           if (road.gates === 0 && road.elapsed > 0.35 && road.right !== undefined) {
             await page.evaluate((lane) => window.__ew.road.steer(lane), road.right);
           }
-          if (!nearGate && road.gates === 0 && road.gateDistance > 13 && road.gateDistance < 25 && road.elapsed > 1.6) {
-            const registration = await sampleBoardRegistration(page, "road");
+          if (road.gates === 0 && road.elapsed >= 2) {
+            cruiseWidth ??= road.width;
+            assert.ok(Math.abs(road.width / cruiseWidth - 1) <= 0.1, "fixed chase scale on approach");
+          }
+          if (!nearGate && road.gates === 0 && road.archDistance > 38 && road.archDistance < 55 && road.elapsed > 1.6) {
+            const registration = await sampleBoardRegistration(page, "road", true);
             const centers = registration.samples.filter(({ name }) => name === "center");
             assert.equal(centers.length, 3);
             for (const board of centers) {
-              assert.ok(board.visible && magnitude(difference(board.measured, board.projected)) <= 0.5,
-                JSON.stringify(board));
+              assert.ok(board.visible && magnitude(difference(board.measured, board.projected)) <= 0.5, JSON.stringify(board));
             }
             nearGate = frame;
-            await note("road-gate-fit", frame);
+            await note("road-approach", frame);
           }
-          if (road.gates === 1 && (road.gateDistance === undefined || road.gateDistance > 100)
-            && (reduced || (sawShake && frame.pool.count >= 2))) {
-            clear = frame;
-            await note("road-clear", frame);
+          if (nearGate && road.gates === 1 && road.boost > 0.55 && road.boost < 1.10) {
+            const max = road.tier === "rich" ? 70 : 36;
+            assert.equal(road.wind, reduced ? 0 : max);
+            near(frame.probe.fovDelta - nearGate.probe.fovDelta, reduced ? 7 / 3 : 7, 0.45, "the boost opens the road lens");
+            assert.ok(frame.probe.windGain > 0);
+            boosted = frame;
+            await note("road-boost", frame);
             break;
           }
           previous = frame;
         }
       } finally {
         await go(false);
-        await page.evaluate(() => { window.__speedRestoreRoad(); delete window.__speedRestoreRoad; });
       }
-      if (!nearGate || !clear) timeout("did not sample a fitted gate and a clear stretch");
-      assert.ok(pulledAway && (reduced || sawShake));
-      assert.ok(reduced || (nearGate.probe.fovDelta > 0 && clear.probe.fovDelta > 0));
+      if (!nearGate || !boosted) timeout("did not sample the gate approach and boost");
 
       const home = ".road-header .road-dash > button.road-icon:first-child";
       await button(home);

@@ -12,9 +12,32 @@ import { ROAD_LOOK } from "./look";
 import { Props } from "./props";
 import { Ranges } from "./ranges";
 import { DRIVE_SECONDS, FIRST_GATE } from "./run";
-import { projectedCar, RoadChase } from "./chase";
+import { projectedCar, RoadChase, type ChaseMotion } from "./chase";
 import type { SpeedFeel } from "../rides/speedFeel";
 import type { Pose } from "./ghost";
+import type { RoadCar } from "./steering";
+import { RoadWind } from "./wind";
+import { roadPointsAnchor } from "./store";
+import type { RoadTier } from "./tier";
+
+const tyrePosition = new THREE.Vector3();
+const tyreVelocity = new THREE.Vector3();
+const TYRE_SMOKE = new THREE.Color("#ded7cb");
+const paperPoints = Array.from({ length: 4 }, () => new THREE.Vector3());
+const paperCorners = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
+const paperColour = new THREE.Color();
+const paperEye = new THREE.Vector3();
+
+function paperPixelEdge(camera: THREE.PerspectiveCamera, scale: number, width: number, height: number) {
+  for (let i = 0; i < 4; i++) paperPoints[i].set(paperCorners[i][0] * scale, paperCorners[i][1] * scale, 0)
+    .applyQuaternion(dummy.quaternion).add(dummy.position).project(camera);
+  let longest = 0;
+  for (let i = 0; i < 4; i++) {
+    const p = paperPoints[i], q = paperPoints[(i + 1) % 4];
+    longest = Math.max(longest, Math.hypot((p.x - q.x) * width / 2, (p.y - q.y) * height / 2));
+  }
+  return longest;
+}
 
 const dummy = new THREE.Object3D();
 
@@ -53,6 +76,7 @@ function makeClouds() {
 }
 
 const DUST = 28;
+const RICH_DUST = 48;
 const BURST = 44;
 const CONFETTI = ["#ffd166", "#76ffda", "#ff8a5c"];
 const ROAD_CAMERA_SECONDS = 1.6;
@@ -93,10 +117,12 @@ export class RoadView {
   private ghost: THREE.Object3D;
   private shadow = new THREE.Mesh(new THREE.CircleGeometry(1, 20),
     new THREE.MeshBasicMaterial({ color: "#423833", opacity: 0.27, transparent: true, depthWrite: false }));
-  private sparks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.095, 0.095, 0.38),
-    new THREE.MeshBasicMaterial({ color: "#ffce52" }), 22);
-  private burstAt = -Infinity;
-  private reactionSparks = 0;
+  private wind = new RoadWind();
+  private braking = false;
+  private exhaustFrames = 0;
+  private streakGlow = 0;
+  private squash = 0;
+  private tier: RoadTier = "lite";
   private sky = new OpenSky(700, ROAD_LOOK.sky, ROAD_LOOK.sunAzimuth);
   private ranges = new Ranges(ROAD_LOOK.rock);
   private clouds = makeClouds();
@@ -104,21 +130,25 @@ export class RoadView {
   private fill = new THREE.HemisphereLight("#ffffff", "#ffffff", 1.3);
   private fog = new THREE.Fog("#ffffff", 100, 298);
   // Dust the tyres lift when they bite.
-  private dust = new SoftPuffs(DUST, ROAD_LOOK.dust, 0.5);
+  private dust = new SoftPuffs(DUST, ROAD_LOOK.dust, 0.5, true);
   private puffIn = 0;
-  private airborne = false;
+  private smoke = 0;
+
   // The right gate: paper flies up from its lane and a ring of light runs out along the road.
   private burst = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1),
-    new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), BURST);
-  private joy?: { time: number; s: number; lane: number; paint: THREE.Color };
+    new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), BURST + 1);
+  private joy?: { time: number; s: number; lane: number; paint: THREE.Color; flashAt?: number };
   private day = -1;
+  private readonly pointsProjection = new THREE.Vector3();
   private geometries: Iterable<THREE.BufferGeometry>;
   private ghostGeometries: THREE.BufferGeometry[] = [];
   private ghostMaterials: THREE.Material[] = [];
   readonly models: Promise<void>;
   private readonly chase = new RoadChase();
+  private readonly reducedMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
   private readonly roofHeight: number;
   private readonly carHalfWidth: number;
+  private readonly carRear: number;
   private readonly roofWorld = new THREE.Vector3();
   private readonly carCorners: THREE.Vector3[];
   private readonly worldCorners: THREE.Vector3[];
@@ -133,7 +163,16 @@ export class RoadView {
   private continuity?: { town: DepartureFrame; road: DepartureFrame };
   private vergeFade?: { color: THREE.BufferAttribute; original: Float32Array; count: number };
   private chaseCenter = new THREE.Vector3();
-  private readonly cameraMotion = { distance: 0, lift: 0, time: 0, dt: 0 };
+  private readonly cameraMotion = { distance: 0, time: 0, dt: 0 };
+  private readonly blendedCarRotation = new THREE.Quaternion();
+  private readonly townSun = new THREE.Vector3();
+  private readonly chaseMotion: ChaseMotion = { pace: 0, boost: 0, lift: 0, steer: 0, punch: 0, hit: 0, reduced: false };
+  private boostLens = 0;
+  private wasBoosting = false;
+  private boostPunch = 0;
+  private hitThud = 0;
+  private wobble = 0;
+  private readonly baseCarYScale: number;
   speedFovDelta = 0;
   shakeAmplitude = 0;
 
@@ -154,11 +193,13 @@ export class RoadView {
     this.daylight(0);
     const { car, geometry } = copyCar(mesh);
     this.car = car;
+    this.baseCarYScale = car.scale.y;
     car.position.set(0, 0, 0);
     car.rotation.set(0, 0, 0);
     const { min, max } = new THREE.Box3().setFromObject(car);
     this.roofHeight = max.y;
     this.carHalfWidth = (max.x - min.x) / 2;
+    this.carRear = -min.z;
     this.carCorners = [min.x, max.x].flatMap((x) => [min.y, max.y].flatMap((y) => [min.z, max.z]
       .map((z) => new THREE.Vector3(x, y, z))));
     this.worldCorners = this.carCorners.map((corner) => corner.clone());
@@ -190,9 +231,7 @@ export class RoadView {
     }
     this.ghost.visible = false;
     this.shadow.geometry.rotateX(-Math.PI / 2).scale(size.width * 0.6, 1, size.length * 0.52);
-    this.sparks.frustumCulled = false;
-    this.sparks.count = 0;
-    this.scene.add(this.shadow, car, this.ghost, this.sparks);
+    this.scene.add(this.shadow, car, this.ghost, this.wind.mesh);
     this.models = this.props.loadModels();
     this.clouds.material.transparent = true;
   }
@@ -265,15 +304,41 @@ export class RoadView {
 
   get hasSeatedPlayer() { return !!this.rider; }
 
+  setTier(tier: RoadTier) {
+    this.tier = tier;
+    if (tier === "lite") return;
+    this.ranges.enrich();
+    this.dust.mesh.removeFromParent();
+    this.dust.dispose();
+    this.dust = new SoftPuffs(RICH_DUST, ROAD_LOOK.dust, 0.5, true);
+    this.scene.add(this.dust.mesh);
+    const material = this.sky.mesh.material;
+    // Shape the warm horizon and its glow in the dome's own pass.
+    material.fragmentShader = material.fragmentShader.replace(
+      "col = mix(col, zenith, smoothstep(0.06, 0.42, e));",
+      "col = mix(col, zenith, smoothstep(0.025, 0.58, e));",
+    ).replace(
+      "col += haloColor * flash * 0.07;",
+      "col += haloColor * (flash * 0.07 + 0.15 * exp(-abs(e - sunDir.y) * 16.0) * wide);",
+    );
+    material.needsUpdate = true;
+    this.blendTownLight(this.seam ? 1 : 0);
+  }
+
+  get motionReduced() { return !!this.reducedMotion?.matches; }
+
+  get windPace() { return this.chaseMotion.pace; }
+  get boostEnvelope() { return this.chaseMotion.boost; }
+  get streakCount() { return this.wind.count; }
+  get roadTier() { return this.tier; }
   get visibleGhost() { return this.ghost.visible; }
 
   departureDebug() { return this.continuity; }
 
   /** The right gate at `s`, passed in `lane`, painted `paint`. */
-  celebrate(time: number, s?: number, lane = 1, paint = "#ffd166") {
-    this.burstAt = time;
+  celebrate(time: number, s: number, lane: number, paint = "#ffd166", flashAt?: number) {
     this.sky.pulse();
-    if (s !== undefined) this.joy = { time, s, lane, paint: new THREE.Color(paint) };
+    this.joy = { time, s, lane, paint: new THREE.Color(paint), flashAt };
   }
 
   /** The timer is the time of day: 0 as the run starts, 1 as it ends. */
@@ -295,7 +360,8 @@ export class RoadView {
     this.ranges.light(sky.haze, sky.light);
     this.clouds.material.color.copy(sky.cloud);
     this.ranges.mesh.material.uniforms.opacity.value = 1 - mix;
-    this.ranges.mesh.visible = this.clouds.visible = mix < 1;
+    this.ranges.mesh.visible = mix < 1;
+    this.clouds.visible = this.tier === "rich" && mix < 1;
     this.clouds.material.opacity = 1 - mix;
     const town = this.town;
     if (town) {
@@ -305,25 +371,30 @@ export class RoadView {
       if (town.fog) this.fog.color.lerp(town.fog.color, mix);
       this.sun.color.lerp(town.sun.color, mix);
       this.sun.intensity = THREE.MathUtils.lerp(this.sun.intensity, town.sun.intensity, mix);
-      this.sun.position.set(-40, 62, 34).lerp(town.sun.position.clone().sub(town.sun.target.position).applyQuaternion(LOCAL_ROTATION), mix);
+      this.sun.position.set(-40, 62, 34).lerp(this.townSun.copy(town.sun.position).sub(town.sun.target.position).applyQuaternion(LOCAL_ROTATION), mix);
       this.fill.color.lerp(town.hemi.color, mix);
       this.fill.groundColor.lerp(town.hemi.groundColor, mix);
       this.fill.intensity = THREE.MathUtils.lerp(this.fill.intensity, town.hemi.intensity, mix);
       this.scene.environmentIntensity = town.environmentIntensity * mix;
     }
-    this.dust.tint.set(ROAD_LOOK.dust).multiply(sky.cloud);
+    this.dust.tint.set(ROAD_LOOK.dust).lerp(TYRE_SMOKE, this.smoke).multiply(sky.cloud);
   }
 
-  private raiseDust(s: number, lateral: number, lift: number, drift: boolean, wobble: number, dt: number) {
-    // Only when the tyres bite: a drift, a stumble, or the landing after a ramp.
-    const landed = this.airborne && lift < 0.05;
-    this.airborne = lift > 0.25;
-    const hard = drift || wobble > 0.2 || landed;
-    if (((this.puffIn -= dt) <= 0 || landed) && lift < 0.2 && hard) {
-      this.puffIn = 0.07;
-      for (const side of landed ? [-1, 1, -1, 1] : [-1, 1]) {
-        this.dust.emit(point(s - 1.3, lateral + side * 0.85, 0.3), landed ? 1.5 : 1.05, 0.85,
-          { x: side * 0.5, y: 0.9, z: 2.5 }, landed ? 2.4 : 1.9);
+  private raiseDust(s: number, lateral: number, lift: number, drift: boolean, landed: boolean,
+    boost: boolean, pace: number, dt: number) {
+    const rich = this.tier === "rich";
+    this.smoke = THREE.MathUtils.lerp(this.smoke, drift ? 1 : 0, 1 - Math.exp(-dt * 8));
+    this.dust.tint.set(ROAD_LOOK.dust).lerp(TYRE_SMOKE, this.smoke).multiply(this.sky.cloud);
+    this.puffIn -= dt;
+    if ((this.puffIn <= 0 || landed || boost) && lift < 0.22) {
+      const hard = drift || landed || boost || this.wobble > 0.2;
+      const size = landed ? 0.96 : hard ? 0.72 : 0.27 + pace * 0.18;
+      this.puffIn = hard ? (rich ? 0.052 : 0.092) : rich ? 0.12 : 0.28;
+      const pairs = landed || boost ? 2 : 1;
+      for (let i = 0; i < pairs; i++) for (let side = -1; side <= 1; side += 2) {
+        point(s - 1.45 - i * 0.52, lateral + side * this.carHalfWidth * 0.88, 0.22, tyrePosition);
+        tyreVelocity.set(side * (boost ? 3.4 : hard ? 1.12 : 0.22), hard ? 0.75 : 0.48, hard ? 2.2 : 0.9);
+        this.dust.emit(tyrePosition, size, hard ? 0.72 : 0.53, tyreVelocity, hard ? 1.65 : 1.25);
       }
     }
     this.dust.update(dt);
@@ -339,26 +410,13 @@ export class RoadView {
       return;
     }
     const fresh = this.burst.count === 0;
-    const colour = new THREE.Color();
+    const colour = paperColour;
     const x0 = laneOffset(joy.lane), out = 1 - (1 - age) ** 3;
-    const paper = Array.from({ length: 4 }, () => new THREE.Vector3());
-    const cameraPoint = new THREE.Vector3();
-    const corners = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
-    const pixelEdge = (scale: number) => {
-      paper.forEach((p, i) => {
-        p.set(corners[i][0] * scale, corners[i][1] * scale, 0).applyQuaternion(dummy.quaternion)
-          .add(dummy.position).project(this.camera);
-      });
-      return Math.max(...paper.map((p, i) => {
-        const q = paper[(i + 1) % 4];
-        return Math.hypot((p.x - q.x) * width / 2, (p.y - q.y) * height / 2);
-      }));
-    };
     for (let i = 0; i < BURST; i++) {
       if (i < 16) {
         // A ring of dashes on the asphalt, running out from under the arch.
         const angle = i / 16 * Math.PI * 2, reach = 1.2 + out * 9.5;
-        dummy.position.copy(point(joy.s + Math.cos(angle) * reach + age * 7, x0 + Math.sin(angle) * reach * 0.62, 0.09));
+        point(joy.s + Math.cos(angle) * reach + age * 7, x0 + Math.sin(angle) * reach * 0.62, 0.09, dummy.position);
         dummy.rotation.set(-Math.PI / 2, 0, -angle + Math.PI / 2);
         dummy.scale.set(0.22, (1.6 - age) * 1.0, 1).multiplyScalar(1 - age * age);
         if (fresh) colour.copy(joy.paint).lerp(WHITE, 0.35);
@@ -366,16 +424,16 @@ export class RoadView {
         // Paper from the two posts of the arch: up and out, then fluttering down beside the car as it pulls away.
         const j = i - 16, a = j * 2.399, b = (j * 0.618) % 1, side = j % 2 ? 1 : -1;
         const rise = 2.2 + (j % 5) * 0.8;
-        dummy.position.copy(point(joy.s + 1 + age * (12 + b * 9), x0 + side * (1.8 + (0.6 + b * 2.9) * out),
-          0.9 + rise * 1.7 * age - 4.6 * age * age + Math.sin(a) * 0.3));
+        point(joy.s + 1 + age * (12 + b * 9), x0 + side * (1.8 + (0.6 + b * 2.9) * out),
+          0.9 + rise * 1.7 * age - 4.6 * age * age + Math.sin(a) * 0.3, dummy.position);
         dummy.rotation.set(a + age * (7 + j % 4), a * 1.7 + age * 5, age * 9 + j);
-        const depth = -cameraPoint.copy(dummy.position).applyMatrix4(this.camera.matrixWorldInverse).z;
+        const depth = -paperEye.copy(dummy.position).applyMatrix4(this.camera.matrixWorldInverse).z;
         let scale = (0.42 + (j % 3) * 0.13) * Math.min(1, (1 - age) * 3.2) * THREE.MathUtils.smoothstep(depth, 2, 5);
-        if (scale && pixelEdge(scale) > 18) {
+        if (scale && paperPixelEdge(this.camera, scale, width, height) > 18) {
           let low = 0, high = scale;
           for (let step = 0; step < 8; step++) {
             const mid = (low + high) / 2;
-            if (pixelEdge(mid) <= 18) low = mid;
+            if (paperPixelEdge(this.camera, mid, width, height) <= 18) low = mid;
             else high = mid;
           }
           scale = low;
@@ -389,70 +447,82 @@ export class RoadView {
       if (fresh) this.burst.setColorAt(i, colour);
     }
     this.burst.count = BURST;
+    if (joy.flashAt !== undefined && age < 0.58) {
+      const fade = 1 - age / 0.58;
+      point(joy.flashAt, x0, 0.071, dummy.position);
+      dummy.rotation.set(-Math.PI / 2, 0, 0);
+      dummy.scale.set(3.58, 12 * fade, 1);
+      dummy.updateMatrix();
+      this.burst.setMatrixAt(BURST, dummy.matrix);
+      this.burst.setColorAt(BURST, colour.copy(joy.paint).multiplyScalar(fade * 0.68));
+      this.burst.count++;
+    }
     this.burst.visible = true;
     this.burst.instanceMatrix.needsUpdate = true;
-    if (fresh && this.burst.instanceColor) this.burst.instanceColor.needsUpdate = true;
+    if (this.burst.instanceColor) this.burst.instanceColor.needsUpdate = true;
   }
 
   passenger(root: THREE.Object3D) { this.car.add(root); }
 
-  pose(pose: Pose, ghost: Pose | undefined, visualStrength: number, drift: boolean, wobble: number, time: number, dt: number, boost = false, speed = 0) {
-    const [s, lateral, lift, steer] = pose;
-    this.chaseCenter.copy(point(s, lateral, lift));
+  pose(car: RoadCar, ghost: Pose | undefined, time: number, dt: number, streak = 0, cruise = 21, boostHit = false) {
+    const { s, x: lateral, height: lift, yaw: steer, wobble, speed } = car;
+    const boost = car.boost > 0;
+    point(s, lateral, lift, this.chaseCenter);
     this.car.position.copy(this.chaseCenter);
     this.car.position.x += Math.sin(time * 29) * wobble * 0.23;
-    this.car.rotation.set(lift * -0.095, course(s) + steer, steer * 0.13 + Math.sin(time * 27) * wobble * 0.11);
+    this.car.rotation.set(lift * -0.095, course(s) + steer,
+      THREE.MathUtils.clamp(steer * 0.29, -0.13, 0.13) + Math.sin(time * 27) * wobble * 0.11);
+    this.squash = car.landed ? 0.12 : Math.max(0, this.squash - dt);
+    this.car.scale.y = this.baseCarYScale * (1 - 0.145 * this.squash / 0.12);
     if (this.seam) {
       const seam = this.seam;
       seam.age += dt;
       const mix = THREE.MathUtils.smoothstep(seam.age, 0, ROAD_CAMERA_SECONDS);
       this.car.position.y += seam.carY * (1 - mix);
-      this.car.quaternion.copy(seam.carRotation.clone().slerp(this.car.quaternion, mix));
+      this.car.quaternion.copy(this.blendedCarRotation.copy(seam.carRotation).slerp(this.car.quaternion, mix));
     }
-    this.shadow.position.copy(point(s, lateral, 0.045));
+    point(s, lateral, 0.045, this.shadow.position);
     this.shadow.rotation.y = this.car.rotation.y;
     this.shadow.material.opacity = 0.27 / (1 + lift);
 
     this.ghost.visible = !!ghost && Math.abs(ghost[0] - s) < 105;
     if (ghost && this.ghost.visible) {
-      this.ghost.position.copy(point(ghost[0], ghost[1], ghost[2] + 0.06));
+      point(ghost[0], ghost[1], ghost[2] + 0.06, this.ghost.position);
       this.ghost.rotation.y = course(ghost[0]) + ghost[3];
     }
-    const burst = (time - this.burstAt) / 0.48;
-    const trail = boost && !drift && visualStrength > 0;
-    this.reactionSparks = drift ? 22 : burst < 1 ? 8 : 0;
-    this.sparks.count = trail ? 22 : this.reactionSparks;
-    if (this.sparks.count) this.sparks.material.color.set(burst < 1 ? "#ffde91" : drift ? "#ffce52" : "#97ffe1");
-    for (let i = 0; i < this.sparks.count; i++) {
-      const side = i % 2 ? 1 : -1;
-      if (burst < 1 && i < 8) {
-        // Eight chips fan out from the rear fenders, then give their slots back to the boost trail.
-        const spread = 0.85 + burst * (0.9 + Math.floor(i / 2) * 0.34);
-        dummy.position.copy(point(s - 1.2 - burst * (1 + i % 3), lateral + side * spread,
-          lift + 0.60 + Math.sin(burst * Math.PI) * (0.7 + i % 3 * 0.28)));
-        dummy.rotation.set(i + burst * 3, side * 0.7, side * burst * 4);
-        dummy.scale.setScalar(1.9 * (1 - burst));
-      } else {
-        const age = (time * (trail ? 7 : 5) + i / this.sparks.count) % 1;
-        dummy.position.copy(point(s - 1.5 - age * (trail ? 5.8 : 3.7),
-          lateral + side * 0.92 + steer * age, 0.12 + Math.sin(age * Math.PI) * (0.26 + i % 3 * 0.10)));
-        dummy.rotation.set(age, i, time + i);
-        dummy.scale.setScalar((1.24 - age) * (trail ? visualStrength : 1));
-      }
-      dummy.updateMatrix();
-      this.sparks.setMatrixAt(i, dummy.matrix);
-    }
-    if (this.sparks.count) this.sparks.instanceMatrix.needsUpdate = true;
-    this.raiseDust(s, lateral, lift, drift, wobble, dt);
+    const ignition = boostHit || boost && !this.wasBoosting;
+    const pace = THREE.MathUtils.clamp((Math.min(speed, cruise) - 21) / 10, 0, 1);
+    if (dt > 0) this.raiseDust(s, lateral, lift, car.drifting, car.landed, ignition, pace, dt);
+    this.braking = car.braking;
+    const glow = streak >= 8 ? 1 : streak >= 5 ? 0.66 : streak >= 3 ? 0.33 : 0;
+    this.streakGlow = THREE.MathUtils.lerp(this.streakGlow, glow, 1 - Math.exp(-dt / 0.28));
     this.sky.update(dt, this.camera.position);
     this.ranges.update(s);
     spinCarWheels(this.car, this.model, speed * dt);
+    if (ignition) {
+      this.boostPunch = 0.25;
+      this.exhaustFrames = 2;
+    }
+    if (car.hit) this.hitThud = 0.19;
+    this.wobble = wobble;
+    this.wasBoosting = boost;
+    this.boostLens = THREE.MathUtils.clamp(this.boostLens + dt / (boost ? 0.18 : -0.9), 0, 1);
+    this.chaseMotion.boost = THREE.MathUtils.smoothstep(this.boostLens, 0, 1);
+    this.chaseMotion.pace = pace;
+    this.chaseMotion.lift = lift;
+    this.chaseMotion.steer = -steer / 0.30;
+    this.chaseMotion.punch = this.boostPunch / 0.25;
+    this.chaseMotion.hit = this.hitThud / 0.19;
+    this.boostPunch = Math.max(0, this.boostPunch - dt);
+    this.hitThud = Math.max(0, this.hitThud - dt);
     this.cameraMotion.distance = s;
-    this.cameraMotion.lift = lift;
     this.cameraMotion.time = time;
     this.cameraMotion.dt = dt;
     // The clouds keep their place in the sky and drift a little.
-    this.clouds.position.set(Math.sin(time * 0.02) * 14, 0, -s);
+    if (this.tier === "rich") {
+      this.clouds.position.set(Math.sin(time * 0.02) * 14, 0, -s * 0.985);
+      this.ranges.shimmer(time, this.motionReduced ? 0 : 0.34 * (1 - THREE.MathUtils.smoothstep(this.day, 0.24, 1 / 3)));
+    }
   }
 
   stream(track: Track, s: number, time: number, propsChanged = false) {
@@ -484,21 +554,20 @@ export class RoadView {
   }
 
   render(renderer: Pick<THREE.WebGLRenderer, "render">, width: number, height: number, gate: Gate | undefined, feel?: SpeedFeel) {
-    const { distance, lift, time, dt } = this.cameraMotion;
+    const { distance, time, dt } = this.cameraMotion;
     const strength = feel?.visualStrength ?? 0;
-    if (!strength) this.sparks.count = Math.min(this.sparks.count, this.reactionSparks);
     this.car.updateMatrix();
     this.worldCorners.forEach((corner, i) => corner.copy(this.carCorners[i]).applyMatrix4(this.car.matrix));
-    if (this.camera.view?.enabled) this.camera.clearViewOffset();
-    this.chase.update(this.camera, this.chaseCenter, distance, lift, feel?.visualPace ?? 0, time, dt,
-      width, height, this.worldCorners, gate?.crossed ? undefined : gate, feel?.visualAmplitude);
+    this.chaseMotion.reduced = feel?.reducedMotion ?? this.motionReduced;
+    this.chase.update(this.camera, this.chaseCenter, distance, this.chaseMotion, time, dt,
+      width, height, this.carHalfWidth, this.carRear, this.roofHeight);
     let vibration = this.chase.shakeY;
     this.shakeAmplitude = this.chase.shakeAmplitude;
     this.speedFovDelta = this.chase.speedFovDelta;
     const seam = this.seam;
     if (seam) {
       // Once the inherited cues are removed, fresh road feedback supplies any returning motion.
-      if (feel?.reducedMotion) seam.speedSuppressed = true;
+      if (this.chaseMotion.reduced) seam.speedSuppressed = true;
       const mix = THREE.MathUtils.smoothstep(seam.age, 0, ROAD_CAMERA_SECONDS);
       if (mix === 0) {
         this.camera.copy(seam.camera, false);
@@ -536,10 +605,21 @@ export class RoadView {
       this.camera.position.y += vibration;
       this.camera.updateMatrixWorld(true);
     }
+    const motion = this.chaseMotion;
+    this.wind.update(this.camera, this.car, distance, motion.pace, motion.boost, this.tier,
+      this.streakGlow, this.braking, this.exhaustFrames > 0, this.sky.light, this.carHalfWidth, this.carRear, motion.reduced);
+    this.exhaustFrames = Math.max(0, this.exhaustFrames - 1);
     this.throwPaper(time, width, height);
+    const points = roadPointsAnchor.node;
+    if (points && this.joy) {
+      const at = this.pointsProjection.copy(this.chaseCenter);
+      at.y += this.roofHeight + 0.18;
+      at.project(this.camera);
+      points.style.transform = `translate3d(${(1 + at.x) * width / 2}px,${(1 - at.y) * height / 2}px,0)`;
+    }
     this.sky.mesh.position.copy(this.camera.position);
     renderer.render(this.scene, this.camera);
-    boardFaces.road.draw(this.camera, width, height, gate?.id, gate?.faces(), !!gate && !gate.crossed, !!feel?.reducedMotion);
+    boardFaces.road.draw(this.camera, width, height, gate?.id, gate?.faces(), !!gate && !gate.crossed, this.chaseMotion.reduced);
     if (seam?.reference) {
       const town = seam.reference;
       const road = departureFrame(this.car, seam.rider, this.camera, this.roof(this.car), this.asphalt(), width, height);
@@ -560,6 +640,8 @@ export class RoadView {
       right: (1 + Math.max(...projected.map((p) => p.x))) * 0.5,
       top: (1 - Math.max(...projected.map((p) => p.y))) * 0.5,
       bottom: (1 - Math.min(...projected.map((p) => p.y))) * 0.5,
+      width: (Math.max(...projected.map((p) => p.x)) - Math.min(...projected.map((p) => p.x))) * 0.5,
+      horizon: this.settleFraming().horizonY,
     };
   }
 
@@ -587,8 +669,6 @@ export class RoadView {
     this.gateMaterial.dispose();
     this.shadow.geometry.dispose();
     this.shadow.material.dispose();
-    this.sparks.geometry.dispose();
-    (this.sparks.material as THREE.Material).dispose();
-    this.sparks.dispose();
+    this.wind.dispose();
   }
 }

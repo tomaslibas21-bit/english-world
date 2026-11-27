@@ -22,6 +22,9 @@ type RoadUi = {
   line: KitLine | null; choices: KitLine[]; mic: KitMic; micOn: boolean;
   prompt?: Prompt; gateId?: number; sayIt?: SayItCue; ghost: boolean;
   remaining: number; streak: number;
+  choosing?: boolean;
+  answer?: { lane: number; correct: boolean };
+  pointsPop?: { amount: number; gateId: number };
   feedback?: GateFeedback;
   result?: RoadResult;
 };
@@ -33,3 +36,5 @@ const initial: RoadUi = {
 
 export const useRoad = create<RoadUi>(() => initial);
 export function resetRoadUi() { useRoad.setState(initial, true); }
+
+export const roadPointsAnchor: { node?: HTMLElement } = {};
