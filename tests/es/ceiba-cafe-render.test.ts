@@ -56,7 +56,11 @@ it("keeps Café La Ceiba daylight and the counter within the blocks render budge
     expect(anchors.menu?.toArray()).toEqual([-3.6, 2.75, -5.8]);
     expect(anchors.handoff?.toArray()).toEqual([-2, 1.08, -3.2]);
     expect(cafe.npcs.find(({ npc }) => npc === "mia")).toMatchObject({ x: -1.2, z: -4.2, ax: -1.2, az: -2.05 });
-    for (const [key, height] of [["SUNNY CUP · DRINKS", 750], ["FOOD", 640]] as const) {
+    const eye = new THREE.Vector3(0, 1.6, cafe.exit.z);
+    for (const [key, height, cx, cy, w, h] of [
+      ["SUNNY CUP · DRINKS", 750, -2.35, 3.15, 4, 3.2],
+      ["FOOD", 640, 1.45, 2.75, 2.85, 2],
+    ] as const) {
       const [title, ...rows] = THEME.boards[key];
       const map = canvases.find((canvas) => canvas.text[0]?.value === title)!;
       expect([map.width, map.height]).toEqual([1024, height]);
@@ -76,13 +80,22 @@ it("keeps Café La Ceiba daylight and the counter within the blocks render budge
           expect(name!.right + 30).toBeLessThanOrEqual(cost.left);
         }
       }
+      const heading = map.text[0], lastItem = map.text.at(-2)!, lastPrice = map.text.at(-1)!;
+      for (const [x, y] of [
+        [heading.left + 5, heading.y], [(heading.left + heading.right) / 2, heading.y], [heading.right - 5, heading.y],
+        [lastItem.left + 5, lastItem.y], [lastPrice.right - 5, lastPrice.y],
+      ]) {
+        const point = new THREE.Vector3(cx + (x / map.width - 0.5) * w, cy + (0.5 - y / height) * h, -5.79);
+        const ray = new THREE.Raycaster(eye, point.clone().sub(eye).normalize(), 0, eye.distanceTo(point) + 0.001);
+        expect(ray.intersectObject(group, true)[0]?.object.name, `${key} at ${point.toArray()}`).toBe("room-panels");
+      }
     }
     const shades = group.getObjectByName("lamp-shade") as THREE.Mesh;
     const shade = shades.geometry.attributes.position;
     const hasTip = (x: number) => Array.from({ length: shade.count }, (_, i) => i).some(i =>
       Math.abs(shade.getX(i) - x) < 0.001 && Math.abs(shade.getY(i) - 3.75) < 0.001 && Math.abs(shade.getZ(i) + 1.5) < 0.001);
-    expect(hasTip(-2.35)).toBe(true);
-    expect(hasTip(-3)).toBe(false);
+    expect(hasTip(-4.15)).toBe(true);
+    expect(hasTip(-2.35)).toBe(false);
     expect(cafe.background).toBe("#bad4d2");
     expect(group.getObjectByName("room-panels")).toBeInstanceOf(THREE.Mesh);
     const room = renderSize(group);

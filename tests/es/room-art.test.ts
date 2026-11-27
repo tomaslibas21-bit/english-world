@@ -4,9 +4,22 @@ import { GYM_STAGE } from "../../src/game/world/gym";
 import { getInterior, type Interior } from "../../src/game/world/interiors";
 import { townCanvasDocument } from "../../tools/town-canvas-stub";
 
+const produceText: { text: string; color: string | CanvasGradient | CanvasPattern; size: number[] }[] = [];
 beforeAll(() => {
   const doc = townCanvasDocument();
-  class Canvas { width = 0; height = 0; getContext = doc.createElement().getContext; }
+  class Canvas {
+    width = 0;
+    height = 0;
+    context = doc.createElement().getContext() as unknown as CanvasRenderingContext2D;
+    constructor() {
+      this.context.fillText = text => {
+        if (text === "Frutas y Verduras" || text === "Doña Licha") {
+          produceText.push({ text, color: this.context.fillStyle, size: [this.width, this.height] });
+        }
+      };
+    }
+    getContext() { return this.context; }
+  }
   vi.stubGlobal("HTMLCanvasElement", Canvas);
   vi.stubGlobal("document", { createElement: () => new Canvas() });
 });
@@ -28,27 +41,28 @@ function faces(room: Interior, palette: number[], batch = "room-still") {
   return { triangles, bounds, mesh };
 }
 
-// Geometry counts before the art pass, with the ceiling for each room and a color from its revised prop.
+// Baseline geometry and the latest triangle allowance for each treated room.
 const budgets = [
-  ["airport", 11, 3, 24290, 0, 0x397568],
+  ["airport", 11, 3, 23974, 0, 0x397568],
+  ["clinic", 11, 2, 10280, 0, 0x93aaa5, "room-cast"],
   ["station", 12, 2, 11226, 136, 0x4c5754],
   ["apartments", 8, 2, 8058, 48, 0xd5b78f],
   ["gym", 11, 1, 10876, 24, 0xa8d3be],
-  ["market", 7, 2, 27312, 64, 0xa87548],
+  ["market", 7, 2, 27370, 0, 0xa87548],
   ["hotel", 12, 2, 11820, 4, 0x70503b],
   ["pharmacy", 10, 2, 10436, 96, 0x66877b],
   ["the-pier", 12, 2, 14106, 24, 0x477f89],
-  ["threads", 10, 2, 14302, 0, 0x6c5482],
+  ["threads", 10, 2, 14218, 0, 0x6c5482],
   ["car-rental", 9, 2, 6484, 96, 0xd7ab48],
   ["trattoria", 8, 1, 12784, 32, 0x997453],
   ["dans-house", 10, 2, 9602, 40, 0x447a72],
   ["police", 10, 2, 6606, 48, 0x344951],
-  ["post-office", 8, 2, 6652, 48, 0x814158],
+  ["post-office", 8, 2, 6698, 0, 0x814158],
   ["salon", 14, 2, 6510, 80, 0xb8d6d3],
   ["office", 15, 2, 19190, 48, 0x405155],
 ] as const;
 
-it.each(budgets)("%s keeps its art in the existing draw and triangle budget", (id, draws, shadows, before, allowance, color) => {
+it.each(budgets)("%s keeps its art in the existing draw and triangle budget", (id, draws, shadows, before, allowance, color, batch?) => {
   const room = getInterior(id)!;
   let actualDraws = 0, actualShadows = 0, triangles = 0;
   room.group.traverse(o => {
@@ -62,10 +76,22 @@ it.each(budgets)("%s keeps its art in the existing draw and triangle budget", (i
   expect(actualDraws).toBeLessThanOrEqual(draws);
   expect(actualShadows).toBeLessThanOrEqual(shadows);
   expect(triangles).toBeLessThanOrEqual(before + allowance);
-  expect(faces(room, [color]).triangles).toBeGreaterThan(0);
+  expect(faces(room, [color], batch).triangles).toBeGreaterThan(0);
 });
 
-it("keeps the airport rosettes below the sign and inside the round planter", () => {
+function panelBoundsAt(room: Interior, z: number) {
+  const bounds = new THREE.Box3(), point = new THREE.Vector3();
+  room.group.traverse(o => {
+    if (!(o instanceof THREE.Mesh) || o.name !== "room-panels") return;
+    const positions = o.geometry.getAttribute("position");
+    for (let i = 0; i < positions.count; i++) {
+      if (Math.abs(positions.getZ(i) - z) < 0.0001) bounds.expandByPoint(point.fromBufferAttribute(positions, i));
+    }
+  });
+  return bounds;
+}
+
+it("centers the airport fork panel above the low rosettes", () => {
   const room = getInterior("airport")!;
   const { bounds } = faces(room, [0x397568, 0x719a79]);
   expect(bounds.max.y).toBeLessThan(1.05);
@@ -75,12 +101,54 @@ it("keeps the airport rosettes below the sign and inside the round planter", () 
   expect(bounds.min.z).toBeGreaterThan(7.4 - 1.05);
   expect(bounds.max.z).toBeLessThan(7.4 + 1.05);
   expect(room.colliders.circles.find(({ x, z }) => x === 0.6 && z === 7.4)?.r).toBeCloseTo(1.15);
+  const panel = panelBoundsAt(room, 6.21);
+  expect(panel.getCenter(new THREE.Vector3()).x).toBeCloseTo(0.25);
+  expect(panel.getSize(new THREE.Vector3()).x).toBeCloseTo(4.25);
   const eye = new THREE.Vector3(0, 1.6, room.exit.z);
-  for (const x of [-0.8, 1, 2.8]) {
+  for (const x of [-1.60, 0.25, 2.10]) {
     const sight = new THREE.Vector3(x, 2.6, 6.21).sub(eye);
     const ray = new THREE.Raycaster(eye, sight.clone().normalize(), 0, sight.length() + 0.02);
     expect(ray.intersectObject(room.group, true)[0]?.object.name).toBe("room-panels");
   }
+});
+
+it("gives the clinic step separate contrast within the existing fixture batch", () => {
+  const room = getInterior("clinic")!;
+  const step = faces(room, [0x93aaa5], "room-cast");
+  expect(step.triangles).toBe(12);
+  const size = step.bounds.getSize(new THREE.Vector3());
+  expect(size.x).toBeCloseTo(0.50);
+  expect(size.y).toBeCloseTo(0.22);
+  expect(size.z).toBeCloseTo(0.34);
+  expect(step.bounds.min.y).toBeCloseTo(0);
+  expect(faces(room, [0xbacac6], "room-cast").triangles).toBe(24);
+});
+
+it("paints both lines of the market label on the stall's front panel", () => {
+  const room = getInterior("market")!;
+  expect(produceText).toEqual(["Frutas y Verduras", "Doña Licha"].map(text => ({ text, color: "#FFF7E6", size: [512, 128] })));
+  const panel = panelBoundsAt(room, 2.31), center = panel.getCenter(new THREE.Vector3()), size = panel.getSize(new THREE.Vector3());
+  expect(center.x).toBeCloseTo(-0.95);
+  expect(center.y).toBeCloseTo(0.60);
+  expect(size.x).toBeCloseTo(1.65);
+  expect(size.y).toBeCloseTo(0.58);
+  const eye = new THREE.Vector3(0, 1.6, room.exit.z);
+  const ray = new THREE.Raycaster(eye, center.sub(eye).normalize());
+  expect(ray.intersectObject(room.group, true)[0]?.object.name).toBe("room-panels");
+});
+
+it("ends the Correos belts and collider at the east post, leaving an open passage", () => {
+  const room = getInterior("post-office")!;
+  const belts = faces(room, [0x814158]), feet = faces(room, [0x596f69]);
+  expect(belts.triangles).toBe(16);
+  expect(belts.bounds.min.x).toBeCloseTo(-2.4);
+  expect(belts.bounds.max.x).toBeCloseTo(1.12);
+  expect(belts.bounds.max.y - belts.bounds.min.y).toBeCloseTo(0.05);
+  const queue = room.colliders.boxes.find(({ minZ, maxZ }) => minZ === 0.6 - 0.15 && maxZ === 0.6 + 0.15);
+  expect(queue?.minX).toBeCloseTo(-2.5);
+  expect(queue?.maxX).toBeCloseTo(feet.bounds.max.x);
+  expect(room.colliders.blocked(0.6, 0.6, 0.30)).toBe(true);
+  expect(room.colliders.blocked(1.65, 0.6, 0.30)).toBe(false);
 });
 
 it("keeps the route 7 boarding details on the indoor bus's front door", () => {
@@ -111,7 +179,7 @@ it("marks both Spanish gym stations with open centers", () => {
   }
 });
 
-it("moves Brotecito's turquoise star into the lounge in its existing batch", () => {
+it("hangs Brotecito's turquoise star deeper between the displays in its existing batch", () => {
   const room = getInterior("sproutly")!;
   const { mesh } = faces(room, [0x00a6a6], "room-cast");
   const p = mesh.geometry.getAttribute("position"), color = mesh.geometry.getAttribute("color");
@@ -123,8 +191,8 @@ it("moves Brotecito's turquoise star into the lounge in its existing batch", () 
       && tint.fromBufferAttribute(color, i).getHex() === 0x00a6a6) count++;
     return count;
   };
-  expect(within(-3, 3.25, 0)).toBeGreaterThan(100);
-  expect(within(0.8, 2.75, 1.8)).toBe(0);
+  expect(within(-1.6, 3.95, -2.6)).toBeGreaterThan(100);
+  expect(within(-3, 3.25, 0)).toBe(0);
   let meshes = 0, triangles = 0;
   room.group.traverse(o => {
     if (!(o instanceof THREE.Mesh)) return;
@@ -133,4 +201,21 @@ it("moves Brotecito's turquoise star into the lounge in its existing batch", () 
   });
   expect(meshes).toBeLessThanOrEqual(43);
   expect(triangles).toBeLessThanOrEqual(15594);
+});
+
+it("wraps each Hilos band over the rail while keeping the ivory edge and lower stripe", () => {
+  const room = getInterior("threads")!;
+  const colors = [0x274e78, 0xa63656, 0x6c5482], { mesh } = faces(room, colors);
+  const attr = mesh.geometry.getAttribute("color"), tint = new THREE.Color();
+  const colorAt = (from: THREE.Vector3, toward: THREE.Vector3) => {
+    const [hit] = new THREE.Raycaster(from, toward).intersectObject(mesh);
+    return tint.fromBufferAttribute(attr, hit.face!.a).getHex();
+  };
+  for (let i = 0; i < 7; i++) {
+    const x = 0.05 + i * 0.32, hem = 0.72 + (i % 4) * 0.036, color = colors[i % colors.length];
+    expect(colorAt(new THREE.Vector3(x, 1.9, 3.4), new THREE.Vector3(0, -1, 0))).toBe(color);
+    expect(colorAt(new THREE.Vector3(x, 1.9, 3.346), new THREE.Vector3(0, -1, 0))).toBe(0xf2e6d0);
+    expect(colorAt(new THREE.Vector3(x, 1.56, 3.65), new THREE.Vector3(0, 0, -1))).toBe(color);
+    expect(colorAt(new THREE.Vector3(x, hem + 0.158, 3.65), new THREE.Vector3(0, 0, -1))).toBe(color);
+  }
 });

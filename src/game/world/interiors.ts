@@ -812,21 +812,25 @@ function gymMat(c: Ctx) {
 function postalQueue(c: Ctx) {
   const S = roomDecoration(c), posts = roomDecoration(c, true), ledges = ledgeShapes(c);
   const baseH = 0.055, baseR = 0.08, topR = 0.05;
+  const west = -2.4, span = 0.88, spans = 4, z = 0.6;
   const jointR = baseR + (topR - baseR) * baseH;
-  for (let i = -2; i <= 2; i++) {
-    const x = i * 1.2;
-    ledges.add(cylGeo(topR, baseR, 1, x, 0.5, 0.6, 8));
+  for (let i = 0; i <= spans; i++) {
+    const x = west + i * span;
+    ledges.add(cylGeo(topR, baseR, 1, x, 0.5, z, 8));
     const post = new THREE.CylinderGeometry(topR, jointR, 1 - baseH, 8, 1, true);
     const cap = new THREE.CircleGeometry(topR, 8, -Math.PI / 2);
     cap.setIndex([1, 2, 3, 1, 3, 4, 1, 4, 5, 1, 5, 6, 1, 6, 7, 1, 7, 8]);
-    posts.add(post.translate(x, (1 + baseH) / 2, 0.6), "#9aa5ad");
-    posts.add(cap.rotateX(-Math.PI / 2).translate(x, 1, 0.6), "#9aa5ad");
-    S.add(new THREE.CylinderGeometry(jointR, baseR, baseH, 8, 1, true).translate(x, baseH / 2, 0.6), "#596F69");
-    if (i < 2) {
-      for (const side of [-1, 1]) S.add(new THREE.PlaneGeometry(1.2, 0.05)
-        .rotateY(side < 0 ? Math.PI : 0).translate(x + 0.6, 0.78, 0.6 + side * 0.004), "#814158");
+    posts.add(post.translate(x, (1 + baseH) / 2, z), "#9aa5ad");
+    posts.add(cap.rotateX(-Math.PI / 2).translate(x, 1, z), "#9aa5ad");
+    S.add(new THREE.CylinderGeometry(jointR, baseR, baseH, 8, 1, true).translate(x, baseH / 2, z), "#596F69");
+    if (i < spans) {
+      for (const side of [-1, 1]) S.add(new THREE.PlaneGeometry(span, 0.05)
+        .rotateY(side < 0 ? Math.PI : 0).translate(x + span / 2, 0.78, z + side * 0.004), "#814158");
     }
   }
+  // Keep the west clearance and end the barrier at the last foot's east edge.
+  const left = west - 0.10, right = west + span * spans + baseR;
+  c.col.addBox((left + right) / 2, z, right - left, 0.3);
 }
 
 function rentalKeys(c: Ctx) {
@@ -971,8 +975,9 @@ function foldedRebozos(S: Smalls, railZ: number) {
     const hem = 0.72 + (i % 4) * 0.036, w = 0.23 + (i % 3) * 0.026;
     const sections = [
       [w * 0.83, hem + 0.34, -0.105, 0.013], [w * 0.78, 1.41, -0.066, 0.01],
+      [w * 0.64, 1.632, -0.059, 0],
       [w * 0.61, 1.644, -0.048, 0], [w * 0.59, 1.655, 0, 0], [w * 0.66, 1.645, 0.05, 0],
-      [w * 0.96, hem + 0.39, 0.085, -0.013], [w, hem + 0.29, 0.099, -0.014],
+      [w * 0.79, 1.535, 0.069, -0.006],
       [w * 0.97, hem + 0.20, 0.112, -0.01], [w * 0.96, hem + 0.116, 0.119, 0],
       [w * 0.95, hem + 0.043, 0.125, 0.012], [w * 0.91, hem, 0.132, 0.015],
     ] as const;
@@ -984,7 +989,7 @@ function foldedRebozos(S: Smalls, railZ: number) {
       const [wa, ya, za, xa] = sections[j - 1], [wb, yb, zb, xb] = sections[j];
       twoSided([x + xa - wa / 2, ya, railZ + za], [x + xa + wa / 2, ya, railZ + za],
         [x + xb + wb / 2, yb, railZ + zb], [x + xb - wb / 2, yb, railZ + zb],
-        j === 1 || j === 6 || j === 8 ? color : cotton);
+        j === 2 || (j >= 4 && j <= 6) || j === 8 ? color : cotton);
     }
     const [width, y, z, dx] = sections[sections.length - 1];
     for (const [start, length, drop] of [[0, 0.30, 0.036], [0.64, 0.36, 0.052]]) {
@@ -1550,6 +1555,7 @@ const B: Record<string, () => Interior> = {
   "pool-hall": () => room("pool-hall", 11, 10, "#67493d", "#294838", poolHall,
     [{ npc: BILLIARDS_NPC, ...TINA_HOME, ax: 1.55, az: 1.28 }], { accent: "#503123", warm: true }),
   "sunny-cup": () => room("sunny-cup", 16, 12, "#c89b6d", "#fbe8cf", (c) => {
+    const ceiba = THEME.roomExtras.cafeMx;
     if (THEME.roomExtras.cafeMx && !STYLED) cafeCounter(c);
     else counter(c, -2, -3.2, 7, 1.1, "#8a5a3c", "#e8d9c2");
     const props = new THREE.Group();
@@ -1581,10 +1587,10 @@ const B: Record<string, () => Interior> = {
       cue.position.set(0, 0.70, -2.61);
       c.g.add(cue);
     }
-    const menu = (lines: string[], title: string, x: number, w: number, h: number) =>
-      wallPanel(c, menuBoard(lines, title, undefined, h), x, 2.75, -c.d / 2 + 0.2, w, h);
-    menu(["                    small · medium · large|", "Latte|$4.25 · 4.75 · 5.25", "Cappuccino|$4.00 · 4.50 · 5.00", "Americano|$3.00 · 3.50 · 4.00", "Mocha|$4.75 · 5.25 · 5.75", "Drip Coffee|$2.50 · 3.00 · 3.50", "Hot Chocolate|$3.50 · 4.00 · 4.50", "Espresso · Flat White|$2.75 · $4.50", "Tea (black, green, mint, chamomile)|$3.00", "Oat, almond or soy milk|+$0.75", "Iced drinks|+$0.50"], "SUNNY CUP · DRINKS", -3.6, 4.2, 3.2);
-    menu(["Croissant|$3.25", "Muffin (blueberry, chocolate)|$3.50", "Cinnamon Roll|$3.75", "Bagel|$3.00", "Cookie|$2.50", "Turkey Sandwich|$7.25"], "FOOD", 0.9, 3.2, 2);
+    const menu = (lines: string[], title: string, x: number, w: number, h: number, y = 2.75) =>
+      wallPanel(c, menuBoard(lines, title, undefined, h), x, y, -c.d / 2 + 0.2, w, h);
+    menu(["                    small · medium · large|", "Latte|$4.25 · 4.75 · 5.25", "Cappuccino|$4.00 · 4.50 · 5.00", "Americano|$3.00 · 3.50 · 4.00", "Mocha|$4.75 · 5.25 · 5.75", "Drip Coffee|$2.50 · 3.00 · 3.50", "Hot Chocolate|$3.50 · 4.00 · 4.50", "Espresso · Flat White|$2.75 · $4.50", "Tea (black, green, mint, chamomile)|$3.00", "Oat, almond or soy milk|+$0.75", "Iced drinks|+$0.50"], "SUNNY CUP · DRINKS", ceiba ? -2.35 : -3.6, ceiba ? 4 : 4.2, 3.2, ceiba ? 3.15 : 2.75);
+    menu(["Croissant|$3.25", "Muffin (blueberry, chocolate)|$3.50", "Cinnamon Roll|$3.75", "Bagel|$3.00", "Cookie|$2.50", "Turkey Sandwich|$7.25"], "FOOD", ceiba ? 1.45 : 0.9, ceiba ? 2.85 : 3.2, 2);
     sign(c, "Wi-Fi: SunnyCup · password: sunnycup22", 4.8, 2.9, -c.d / 2 + 0.2, 3.4, "#fff8e8", "#8a5a3c");
     for (const [tx, tz] of [[3, 0.5], [5.8, -1.8], [5.8, 2.6], [-5.6, 1.5], [0.4, 3]]) {
       if (tx === 5.8 && tz === 2.6 && radioConfig()) {
@@ -1604,7 +1610,7 @@ const B: Record<string, () => Interior> = {
     // the plant by the west wall instead)
     if (!THEME.roomExtras.services) plant(c, -7.2, -5.2);
     plant(c, 7.2, 5, 0.8);
-    lamp(c, THEME.roomExtras.cafeMx ? -2.35 : -3, -1.5); lamp(c, 0, -1.5); lamp(c, 3.6, 0.8);
+    lamp(c, ceiba ? -4.15 : -3, -1.5); lamp(c, 0, -1.5); lamp(c, 3.6, 0.8);
     rug(c, 0, 1, 6, 3.5, "#e8c07a");
     if (THEME.roomExtras.cafeMx) cafeMx(c);
     if (THEME.roomExtras.services) { const S = msmalls(c); restroomDoor(c, S, -6.9, -c.d / 2, 0, "#6d2e46", "#f4e4cc"); clayPlant(c, S, -7.25, -0.9, 0.9); }
@@ -1874,8 +1880,10 @@ const B: Record<string, () => Interior> = {
     for (let i = 0; i < 6; i++) for (let k = 0; k < 4; k++) c.M.add("po-box", mat("#c9a227"), boxGeo(0.05, 0.4, 0.45, -c.w / 2 + 0.1, 1 + k * 0.5, -3 + i * 0.55), false);
     sign(c, "UNITED STATES POSTAL SERVICE", 0, 3.3, -c.d / 2 + 0.2, 5.4, ink, "#ffffff");
     if (correos && !STYLED) postalQueue(c);
-    else for (let i = -2; i <= 2; i++) c.M.add("queue-post", mat("#9aa5ad"), cylGeo(0.05, 0.08, 1, i * 1.2, 0.5, 0.6, 8));
-    c.col.addBox(0, 0.6, 5, 0.3);
+    else {
+      for (let i = -2; i <= 2; i++) c.M.add("queue-post", mat("#9aa5ad"), cylGeo(0.05, 0.08, 1, i * 1.2, 0.5, 0.6, 8));
+      c.col.addBox(0, 0.6, 5, 0.3);
+    }
     // a red carpet at the counter, a blue mailbox by the door, a cart of parcels, a stamp machine, the letter sorting
     // rack behind the counter, a bench, a table for writing addresses, posters, lamps; the counter's till, envelopes and
     // a parcel on the scale. (The way round the east end of the counter stays free.)
@@ -2192,7 +2200,7 @@ const B: Record<string, () => Interior> = {
 
   airport: () => room("airport", 44, 26, "#d7dde3", "#f2f5f8", (c) => {
     // (in this edition, theme.ts roomExtras.airportMx, the signs a quarter bigger: read from the door on a phone)
-    const k = THEME.roomExtras.airportMx ? 1.25 : 1;
+    const mx = THEME.roomExtras.airportMx, k = mx ? 1.25 : 1;
     // arrivals (west): passport booths, carousel, baggage desk
     for (const bx of [-16, -12]) {
       c.M.add("booth", mat("#2b5d8a"), boxGeo(2.2, 1.2, 1.4, bx, 0.6, -7.5));
@@ -2232,13 +2240,13 @@ const B: Record<string, () => Interior> = {
     // windows with a plane outside
     for (const wx of [-18, -8, 2, 12, 20]) windowBack(c, wx, 5, 2.4, 2.1, "#bfe3f7");
     c.M.add("partition", mat("#c9d3dc"), boxGeo(0.3, 2.2, 6, 1, 1.1, 3)); c.col.addBox(1, 3, 0.4, 6, "edge");
-    sign(c, "← Arrivals · Departures →", 1, 2.6, 6.2, 3.4 * k, "#ffd166", "#1d3f73", 0);
+    sign(c, "← Arrivals · Departures →", mx ? 0.25 : 1, 2.6, 6.2, 3.4 * k, "#ffd166", "#1d3f73", 0);
     if (k === 1) { plant(c, -20.5, 11, 1.2); plant(c, 20.5, 11, 1.2); plant(c, -1, -11.5, 1); }
     // (with customs, the lamp over the way to the baggage desk hangs further west: Agente Medina in the conversation's
     // picture moves its camera there)
     for (let i = 0; i < 6; i++) lamp(c, -18 + i * 7 - (THEME.roomExtras.customs && i === 2 ? 3.2 : 0), -2, 3.6);
     if (THEME.roomExtras.customs || THEME.roomExtras.mexicanFlag) arrivalsMx(c);
-    if (THEME.roomExtras.airportMx) airportMx(c);
+    if (mx) airportMx(c);
     if (THEME.roomExtras.services) airportServices(c);
   }, [
     { npc: "diaz", x: -14, z: -8.7, rot: 0 },
@@ -2611,15 +2619,17 @@ const B: Record<string, () => Interior> = {
   // Harbor Family Clinic: a small waiting corner by the door, the exam room behind it. Dr. Carter stands
   // beside the exam table.
   clinic: () => room("clinic", 16, 12, "#e4ebee", "#f3f8f9", (c) => {
+    const mx = THEME.roomExtras.clinicMx, contrast = mx && !STYLED;
+    const base = contrast ? "#BACAC6" : "#dfe6ea";
     // exam table against the back wall (head end raised, a paper sheet), with a step
-    c.M.add("exam-base", mat("#dfe6ea"), boxGeo(1.9, 0.62, 0.62, -0.1, 0.31, -5.25));
+    c.M.add("exam-base", mat(base), boxGeo(1.9, 0.62, 0.62, -0.1, 0.31, -5.25));
     c.M.add("exam-pad", mat("#4a90a8"), boxGeo(2.05, 0.14, 0.78, -0.1, 0.69, -5.25));
     c.M.add("exam-pad", mat("#4a90a8"), boxGeo(0.66, 0.12, 0.78, 0, 0, 0).rotateZ(-0.42).translate(-0.86, 0.88, -5.25));
     c.M.add("exam-paper", mat("#ffffff"), boxGeo(1.5, 0.02, 0.56, 0.12, 0.77, -5.25), false);
-    c.M.add("exam-base", mat("#dfe6ea"), boxGeo(0.5, 0.22, 0.34, 0.2, 0.11, -4.62));
+    c.M.add("exam-base", mat(contrast ? "#93AAA5" : base), boxGeo(0.5, 0.22, 0.34, 0.2, 0.11, -4.62));
     c.col.addBox(-0.1, -5.2, 2.1, 1.1);
     // sink and cabinets
-    counter(c, -4.6, -5.5, 3.4, 0.7, "#dfe6ea", "#f4f7f8");
+    counter(c, -4.6, -5.5, 3.4, 0.7, base, "#f4f7f8");
     c.M.add("sink", mat("#c9d3d8"), boxGeo(0.62, 0.05, 0.42, -5.5, 1.07, -5.45), false);
     c.M.add("faucet", mat("#9aa5ad"), cylGeo(0.03, 0.03, 0.32, -5.5, 1.24, -5.72, 6), false);
     c.M.add("cabinet", mat("#e9eff2"), boxGeo(3.4, 0.9, 0.4, -4.6, 2.55, -5.78));
@@ -2639,7 +2649,6 @@ const B: Record<string, () => Interior> = {
     c.M.add("coffee-table", mat("#c8a27a"), boxGeo(0.6, 0.42, 1.1, -6.3, 0.21, 0.3)); c.col.addBox(-6.3, 0.3, 0.6, 1.1);
     for (const [mz, mc] of [[0, "#e45b4f"], [0.45, "#f2c14e"]] as [number, string][]) c.M.add("goods-" + mc, mat(mc), boxGeo(0.34, 0.02, 0.26, -6.3, 0.43, mz), false);
     // (in this edition, theme.ts roomExtras.clinicMx: the garrafón on its stand there, clinicMx)
-    const mx = THEME.roomExtras.clinicMx;
     if (!mx) {
       c.M.add("cooler", mat("#f4f6f8"), boxGeo(0.45, 1.0, 0.45, -7.4, 0.5, -3.2)); c.col.addBox(-7.4, -3.2, 0.5, 0.5);
       c.M.add("cooler-bottle", mat("#9fd3ec", { transparent: 0.6 }), cylGeo(0.17, 0.17, 0.45, -7.4, 1.23, -3.2, 12), false);
@@ -3166,7 +3175,7 @@ function mercado(): Interior {
       S.add(boxGeo(w, 0.28, d, x, y + 0.14, z), "#c79a6b");
       for (let i = 0; i < Math.floor(w / (2 * r)); i++) for (let j = 0; j < Math.floor(d / (2 * r)); j++) ball(x - w / 2 + r + i * 2 * r, y + 0.3, z - d / 2 + r + j * 2 * r, r, fill[(i + j + k) % fill.length]);
     };
-    // Licha's stall: a long wooden counter, its produce in sloping rows, a hanging scale and a sign above
+    // Licha's stall: a long signed wooden counter, its produce in sloping rows and a scale
     counter(c, -2.6, 1.8, 5.2, 1.0, "#8a5a3c", "#c79a6b");
     pile(-4.4, 1.8, 1.4, 0.8, 0.12, ["#2f5a2a", "#3b6b32", "#24452a"], 0); // avocados
     pile(-3.0, 1.8, 1.2, 0.8, 0.12, ["#d62828", "#e63946", "#c1121f"], 1); // tomatoes
@@ -3182,7 +3191,18 @@ function mercado(): Interior {
       const bx = -4.6 + i * 1.3, by = 2.6 - k * 0.12;
       S.add(new THREE.CapsuleGeometry(0.045, 0.24, 2, 5).rotateZ(0.5 - k * 0.25).translate(bx + (k - 2) * 0.06, by, 2.25), "#f2d24b");
     }
-    sign(c, "Frutas y Verduras · Doña Licha", -2.6, 3.45, 2.25, 3.6, "#2a9d8f", "#fff7e6");
+    const produceSign = canvasTex(512, 128, x => {
+      x.fillStyle = "#2A9D8F";
+      roundRect(x, 4, 4, 504, 120, 18); x.fill();
+      x.fillStyle = "#FFF7E6"; x.textAlign = "center"; x.textBaseline = "middle";
+      // Compensate for the narrower physical panel while keeping the original atlas footprint.
+      x.translate(256, 0); x.scale(1.4, 1);
+      x.font = "800 42px Nunito, Arial"; x.fillText("Frutas y Verduras", 0, 42, 330);
+      x.font = "700 35px Nunito, Arial"; x.fillText("Doña Licha", 0, 88, 330);
+    });
+    produceSign.anisotropy = 16;
+    produceSign.name = "Frutas y Verduras · Doña Licha";
+    wallPanel(c, produceSign, -0.95, 0.60, 2.3, 1.65, 0.58);
     // crates behind her, on the floor and on a low bench
     const FRUIT = [["#ffb703", "#fb8500"], ["#e63946", "#d62828"], ["#7cb518", "#5c940d"], ["#f77f00", "#fcbf49"], ["#6a994e", "#a7c957"], ["#9d0208", "#d00000"]];
     for (let i = 0; i < 6; i++) crate(-5.2 + i * 1.05, 0, -0.6, 0.95, 0.7, FRUIT[i], 0.11, i);
@@ -5082,7 +5102,7 @@ function rooms6(c: Ctx, id: string) {
   } else if (id === "sproutly") {
     futbolito(c, S, -2.1, 0.7);
     if (STYLED) pinata(S, 0.8, 2.75, 1.8, 2);
-    else pinata(roomDecoration(c, true), -3, 3.25, 0, 2);
+    else pinata(roomDecoration(c, true), -1.6, 3.95, -2.6, 2);
     // (offices7, graphics round 7: along the back, behind Toño, instead of across the room in front of him in p18's
     // picture; short of the mezzanine)
     if (THEME.roomExtras.offices7) papelPicadoWall(S, 14, 3.5, -6.9, 3);
