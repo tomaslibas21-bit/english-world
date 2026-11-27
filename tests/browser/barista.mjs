@@ -196,7 +196,7 @@ try {
       return problems;
     });
     const offer = page.locator(".barista-offer");
-    const prompt = page.locator(".prompt").getByText(words.start);
+    const prompt = page.locator(es && phone ? ".act-btn" : ".prompt").filter({ hasText: words.start });
 
     await wait(() => page.evaluate(() => window.__ew?.store.getState().screen === "play"), "town loads", 500);
     assert.equal(await prompt.count(), 0, "counter prompt is locked before completing s72");

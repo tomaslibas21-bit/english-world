@@ -12,6 +12,7 @@ const ramp = (t: number, from: number, to: number) => THREE.MathUtils.smoothstep
 const arc = (u: number) => 4 * u * (1 - u);
 const watchHeight = (t: number) => 2.17 + 0.10 * Math.cos(t * 2.1);
 const crateXs = [-2.4, 0.4, 3.2];
+const TOWER_X = 2.4;
 const keeperLook: Look = {
   skin: "#d3a07f", hair: { style: "short", color: "#bfc1be" },
   acc: ["beard"], top: "#145350", bottom: "#71604e", shoes: "#374548",
@@ -42,10 +43,6 @@ function wharf(): Parts {
     box(0.16, 0.58, 0.18, i * 3.5, 0.18, -1.23, "#895e44");
     box(0.19, 0.09, 0.21, i * 3.5, 0.43, -1.23, "#ecd8b2");
   }
-  const tower = (g: THREE.BufferGeometry, color: string) => parts.push([g.scale(0.19, 0.19, 0.19).translate(2.4, -0.82, -15), color]);
-  addIslandTower(tower, tower, { x: 0, z: 0 }).dispose();
-  addLighthouse(tower, { x: 0, z: 0 });
-  parts.push([new THREE.DodecahedronGeometry(1).scale(2.4, 0.66, 1.2).translate(2.4, -0.82, -15), "#E9D9B7"]);
   // A fishing panga with a raised bow, a pale gunwale and an outboard at the stern.
   const panga = new THREE.SphereGeometry(1, 8, 4);
   const hull = panga.getAttribute("position");
@@ -61,6 +58,15 @@ function wharf(): Parts {
     x + 0.10, -0.27, z, x + 1.07, -0.27, z, x + 0.10, 1.61, z,
   ], 3));
   parts.push([sail, "#fff0c1"]);
+  return parts;
+}
+
+function lighthouse(): Parts {
+  const parts: Parts = [];
+  const tower = (g: THREE.BufferGeometry, color: string) => parts.push([g.scale(0.19, 0.19, 0.19).translate(TOWER_X, -0.82, -15), color]);
+  addIslandTower(tower, tower, { x: 0, z: 0 }).dispose();
+  addLighthouse(tower, { x: 0, z: 0 });
+  parts.push([new THREE.DodecahedronGeometry(1).scale(2.4, 0.66, 1.2).translate(TOWER_X, -0.82, -15), "#E9D9B7"]);
   return parts;
 }
 
@@ -87,6 +93,8 @@ function sandwichHalf(): Parts {
 export class HarborFilm {
   private scene = new THREE.Scene();
   private camera = new THREE.OrthographicCamera(-4, 4, 2.25, -2.25, 0.1, 120);
+  private shotX = 0.3;
+  private shotWidth = 6.6;
   private keeper = Character.far(keeperLook, 0.54);
   private material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   private geometry: THREE.BufferGeometry[] = [];
@@ -109,6 +117,9 @@ export class HarborFilm {
   private clear = new THREE.Color();
   private viewport = new THREE.Vector4();
   private scissor = new THREE.Vector4();
+  private wharfPositions: THREE.BufferAttribute;
+  private towerPositions: Float32Array;
+  private towerOffset = 0;
 
   constructor() {
     const body: Parts = [], folded: Parts = [], wings: [Parts, Parts] = [[], []];
@@ -128,13 +139,18 @@ export class HarborFilm {
     this.scene.fog = new THREE.FogExp2("#6BAAC6", 0.024);
     const sun = new THREE.DirectionalLight("#fff3da", 1.5);
     sun.position.set(-4, 8, 5);
+    // Keep the tower last in the wharf batch so portrait framing can move it without adding a draw call.
+    const tower = lighthouse();
+    const towerVertices = tower.reduce((count, [g]) => count + (g.index?.count ?? g.getAttribute("position").count), 0);
+    const set = this.mesh([...wharf(), ...tower]);
+    this.wharfPositions = (set.geometry.getAttribute("position") as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
+    this.towerPositions = (this.wharfPositions.array as Float32Array).slice(-3 * towerVertices);
     this.scene.add(new THREE.HemisphereLight("#fff7e8", "#a19183", 1.3), sun,
-      this.mesh(wharf()), this.crates, this.keeper.root, this.bird, this.lunch);
+      set, this.crates, this.keeper.root, this.bird, this.lunch);
   }
 
   pose(t: number, shot: number, dt: number) {
-    // The camera cuts on action. Each shot is staged across the screen so both silhouettes
-    // and the sandwich read even in the small landscape rectangle on an upright phone.
+    // The camera cuts on action. Keep the original wide staging for landscape playback.
     const k = this.keeper;
     let kx = -1.0, ky = 0, yaw = 1.1, lean = 0, run = false;
     let bx = 2.0, by = 1.6, bz = 0.04, heading = -1.2, roll = 0, flight = true;
@@ -217,16 +233,48 @@ export class HarborFilm {
     this.lunch.rotation.z = toss * Math.PI * 2;
     const split = ramp(t, 67, 69);
     this.otherHalf.position.copy(this.bill).sub(this.lunch.position).multiplyScalar(split);
+    this.shotX = cameraX;
+    this.shotWidth = width;
+  }
+
+  private frame(aspect: number, portrait: boolean) {
+    let cameraX = this.shotX, width = this.shotWidth, rise = 0;
+    if (portrait) {
+      const keeper = this.keeper.root.position, gull = this.bird.position, sandwich = this.lunch.position;
+      const otherX = sandwich.x + this.otherHalf.position.x;
+      const left = Math.min(keeper.x - 0.76, gull.x - 1.35, sandwich.x - 0.35, otherX - 0.35);
+      const right = Math.max(keeper.x + 0.76, gull.x + 1.35, sandwich.x + 0.35, otherX + 0.35);
+      // Leave room for a full wingbeat without shifting the camera with each flap.
+      const bottom = Math.min(keeper.y, gull.y - 0.95, sandwich.y - 0.36) - 0.23;
+      // Keep the lighthouse's stripes in view when the gull lands on the low wharf.
+      const top = Math.max(2.39, Math.max(keeper.y + this.keeper.height, gull.y + 0.95, sandwich.y + 0.36) + 0.23);
+      width = Math.max(4.65, (right - left + 0.3) / 0.84, (top - bottom) * aspect);
+      cameraX = (left + right) / 2 + width * 0.075;
+      rise = (bottom + top) / 2 - 1.35;
+    }
+    const towerOffset = portrait ? cameraX + width * 0.41 - TOWER_X : 0;
+    if (towerOffset !== this.towerOffset) {
+      const { array } = this.wharfPositions;
+      const start = array.length - this.towerPositions.length;
+      for (let i = 0; i < this.towerPositions.length; i += 3) array[start + i] = this.towerPositions[i] + towerOffset;
+      this.wharfPositions.clearUpdateRanges();
+      this.wharfPositions.addUpdateRange(start, this.towerPositions.length);
+      this.wharfPositions.needsUpdate = true;
+      this.towerOffset = towerOffset;
+    }
     this.camera.left = -width / 2; this.camera.right = width / 2;
-    this.camera.top = width * 9 / 32; this.camera.bottom = -this.camera.top;
+    this.camera.top = rise + width / (2 * aspect); this.camera.bottom = rise - width / (2 * aspect);
     this.camera.position.set(cameraX, 1.99, 10);
     this.camera.lookAt(cameraX, 1.35, 0); this.camera.updateProjectionMatrix();
   }
 
   draw(renderer: THREE.WebGLRenderer, w: number, h: number) {
-    const width = Math.max(1, Math.floor(Math.min(w, (h - 92) * 16 / 9)));
-    const height = Math.max(1, Math.round(width * 9 / 16));
+    const portrait = w <= 640 && w < h;
+    const aspect = portrait ? 4 / 3 : 16 / 9;
+    const width = Math.max(1, Math.floor(Math.min(w, (h - 92) * aspect)));
+    const height = Math.max(1, Math.round(width / aspect));
     const x = Math.floor((w - width) / 2), y = Math.floor((h - height + 52) / 2);
+    this.frame(aspect, portrait);
     renderer.getClearColor(this.clear);
     const alpha = renderer.getClearAlpha();
     renderer.getViewport(this.viewport);

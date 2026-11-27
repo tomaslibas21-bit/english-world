@@ -16,6 +16,7 @@ import { addressInformal, compose, roleSaid, variety, type Sentence } from "../c
 import type { EntityDef, HintGroup, SituationDef, SituationMeta } from "../content/types";
 import { audio } from "../game/audio";
 import { game } from "../game/gameRef";
+import { CINEMA_TICKETS } from "../game/cinema/program";
 import { replayNpc } from "./replayNpc";
 import { speechSupported } from "../convo/speech";
 import { displayUtterance } from "../convo/normalize";
@@ -117,10 +118,36 @@ export function Conversation() {
   }, []);
 
   const lastLineId = conv.transcript.at(-1)?.id;
+  const boxOffice = conv.sitId === CINEMA_TICKETS.situation;
   useEffect(() => {
+    if (boxOffice) return;
     const transcript = scrollRef.current;
     transcript?.scrollTo({ top: transcript.scrollHeight, behavior: conv.phase === "ended" ? "instant" : "auto" });
-  }, [lastLineId, conv.run, conv.phase, conv.introOpen]);
+  }, [boxOffice, lastLineId, conv.run, conv.phase, conv.introOpen]);
+  useLayoutEffect(() => {
+    const transcript = scrollRef.current;
+    if (!boxOffice || !transcript) return;
+    const reply = [...transcript.querySelectorAll<HTMLElement>(":scope > .msg.npc > .bubble")].at(-1);
+    const showLatest = () => {
+      if (reply && transcript.lastElementChild) {
+        const { paddingTop, paddingBottom } = getComputedStyle(transcript);
+        const turnHeight = transcript.lastElementChild.getBoundingClientRect().bottom - reply.getBoundingClientRect().top;
+        const height = Math.ceil(turnHeight + parseFloat(paddingTop) + parseFloat(paddingBottom));
+        transcript.style.setProperty("--reply-height", `${height}px`);
+      }
+      transcript.scrollTo({ top: transcript.scrollHeight, behavior: "instant" });
+    };
+    showLatest();
+    // Glosses, font loading and viewport changes can rewrap the reply after the turn arrives.
+    const observer = reply && typeof ResizeObserver !== "undefined" ? new ResizeObserver(showLatest) : null;
+    if (reply) observer?.observe(reply);
+    if (transcript.lastElementChild) observer?.observe(transcript.lastElementChild);
+    observer?.observe(transcript);
+    return () => {
+      observer?.disconnect();
+      transcript.style.removeProperty("--reply-height");
+    };
+  }, [boxOffice, lastLineId, conv.run, conv.phase, conv.introOpen, conv.note]);
   useLayoutEffect(() => {
     if (typingFocusRun.current === null) return;
     if (!conv.active || !conv.typing || conv.phase === "ended" || typingFocusRun.current !== conv.run) {
@@ -234,7 +261,7 @@ export function Conversation() {
   const retryWithMic = supported && !conv.typing;
   return (
     <>
-    <div className="convo" ref={panelRef} data-pad-scope="convo" data-phase={conv.phase} data-call-opening={openingCall || undefined} role="dialog" aria-label={L("Pokalbis: {name}", { name: npc?.name ?? "" })}>
+    <div className="convo" ref={panelRef} data-pad-scope="convo" data-phase={conv.phase} data-box-office={boxOffice || undefined} data-call-opening={openingCall || undefined} role="dialog" aria-label={L("Pokalbis: {name}", { name: npc?.name ?? "" })}>
       <div className="convo-tools">
       {townPhone && <PhoneCallHeader key={conv.run} />}
       <div className="convo-head">

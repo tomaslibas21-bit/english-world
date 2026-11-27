@@ -194,8 +194,13 @@ try {
     await town.locator('.ride-menu[aria-expanded="false"]').click();
     assert.equal(await town.locator(".objective-card[data-title-only] .objective-meta").count(), 0);
     assert(await town.locator(".objective-card[data-title-only].collapsed").isVisible());
+    const packTool = town.locator('[data-pad-tool="phrasebook"]');
+    const packName = packTool.locator(".backpack-name");
+    assert(await packName.isVisible());
+    assert.equal(await packName.innerText(), await packTool.getAttribute("title"));
+    assert.equal(await packTool.locator(".due-badge").innerText(), "2");
     await shot(town, "390x844-drawer");
-    await town.locator('[data-pad-tool="phrasebook"]').click();
+    await packTool.click();
     await town.setViewportSize({ width: 1280, height: 800 });
     const pose = () => town.evaluate(() => window.__ew.game.player.root.position.toArray());
     const seated = await pose();

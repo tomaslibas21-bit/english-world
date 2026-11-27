@@ -232,6 +232,14 @@ a.icon-btn, a.lh-tool { text-decoration: none; }
 .toolbar.folds :is(.toolbar-tools, .toolbar-actions, .toolbar-shortcuts, .drawer-tool) { display: contents; }
 .toolbar.folds .drawer-tool > * { grid-column: var(--tool-column); direction: ltr; }
 .toolbar.folds:not(.menu-open) .toolbar-drawer { visibility: hidden; pointer-events: none; }
+.toolbar.folds.phone-menu.menu-open .toolbar-drawer:has(.backpack-name) {
+  grid-auto-columns: minmax(var(--tool-size), max-content);
+  justify-items: right;
+}
+.toolbar.folds.phone-menu .phrasebook-tool:has(.backpack-name) {
+  display: flex; align-items: center; width: max-content; gap: 6px;
+  padding-inline: 10px 4px; font-size: calc(13px * var(--scale)); white-space: nowrap;
+}
 .hud.has-touch .toolbar-drawer .key { display: none; }
 .light-mode-btn { font-size: 17px; font-weight: 900; color: var(--accent); }
 .toolbar-tooltip { position: absolute; right: calc(100% + 10px); top: 50%; transform: translateY(-50%); padding: 7px 11px; border: 1px solid var(--ink-faint); border-radius: 10px; background: var(--panel-solid); color: var(--ink); font-size: 14px; white-space: nowrap; pointer-events: none; opacity: 0; }
@@ -356,6 +364,10 @@ a.icon-btn, a.lh-tool { text-decoration: none; }
 }
 @media (max-height: 700px) and (orientation: portrait), (max-height: 520px) and (orientation: landscape) {
   .convo-tools .toasts { max-height: 56px; }
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  /* The box-office end card already shows the reward. Give the closing reply the room. */
+  .convo[data-box-office] .convo-tools :is(.toast.end-card-stamp, .toasts:has(> .end-card-stamp:only-child)) { display: none; }
 }
 
 /* Leave a lane for the toast between the task and the map, including as the map changes size indoors. */
@@ -829,6 +841,10 @@ a.icon-btn, a.lh-tool { text-decoration: none; }
   font: 800 calc(15px * var(--scale))/1.2 var(--ui);
 }
 .convo .ended-box .ended-offer:has(+ .ended-destination):hover { background: var(--accent-soft); filter: none; }
+.convo .ended-box .cinema-cta:has(+ .ended-destination) { background: var(--accent); color: #fff; }
+.convo .ended-box .cinema-cta:has(+ .ended-destination):hover { background: var(--accent-strong); }
+.convo .ended-box .cinema-cta + .ended-destination .btn { background: var(--panel-solid); color: var(--accent-strong); }
+.convo .ended-box .cinema-cta + .ended-destination .btn:hover { background: var(--accent-soft-2); }
 /* Confetti for mode score cards (ui/Confetti.tsx). */
 .confetti { position: fixed; width: 0; height: 0; pointer-events: none; z-index: 80; }
 .confetti i {
@@ -1335,6 +1351,12 @@ body.scene-on .tag-layer { display: none; }
 }
 .convo[data-keyboard]:not([data-phase="ended"]) > .transcript { flex: 0 1 14%; min-height: 0; }
 .convo[data-keyboard] > .yourturn:not(.ended-box) { flex: 1 1 0; max-height: none; }
+@media (width > 900px) and (height > 520px) {
+  .convo[data-box-office]:not([data-phase="ended"]) > .transcript { min-height: clamp(28%, var(--reply-height, 0px), 42%); }
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  .convo[data-box-office][data-phase="ended"] > .transcript { min-height: min(var(--reply-height, 0px), 58%); }
+}
 .convo[data-keyboard] .yt-bottom { max-block-size: max(116px, 60%); overflow-y: auto; overscroll-behavior: contain; }
 
 /* Keep all three control groups intact when the panel narrows. */
@@ -1638,7 +1660,8 @@ body.scene-on .tag-layer { display: none; }
 .hud .cabinet-prompt small { color: #ead7af; }
 .hud .prompt.touch[data-single-line] { min-height: 44px; max-width: calc(100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)); }
 .hud .prompt.touch[data-single-line] .prompt-text { white-space: nowrap; }
-.hud .prompt.touch.cabinet-prompt[data-single-line] { --tag-width: min(calc(216px * var(--scale)), 76vw); }
+.hud .prompt.touch.cabinet-prompt { --tag-width: min(calc(216px * var(--scale)), 76vw); }
+.hud .prompt.touch.cabinet-prompt .prompt-text { align-items: center; text-align: center; }
 .hud.has-touch .prompt.touch[data-library-seat] { width: 144px; max-width: 144px; }
 .hud.has-touch .prompt.touch[data-passport-prompt] { bottom: calc(164px + env(safe-area-inset-bottom)); }
 .hud.has-touch .prompt.touch:is([data-library-seat], [data-passport-prompt]) .prompt-text { flex-direction: row; align-items: baseline; gap: 5px; }

@@ -270,7 +270,7 @@ try {
     // The layer's strings: English for PC-en; for PC-lt the few originals it rewrites (tu, Puerto Colibrí).
     const STRINGS = await page.evaluate(async () => (await import("/src/ui/strings.ts")).STRINGS);
     const uiText = (key) => lithuanian ? STRINGS[key] ?? key : STRINGS[key];
-    const standPrompt = page.locator(".prompt").getByText(uiText("Vairuoti taksi"));
+    const standPrompt = page.locator(phone ? ".act-btn" : ".prompt").filter({ hasText: uiText("Vairuoti taksi") });
     await waitFor(() => standPrompt.isVisible(), "taxi prompt appears");
     assert(await page.evaluate(() => !window.__ew.game.rides.list.some((ride) => ride.id === "taxi")), "the parked taxi is outside the town rides");
     await waitFor(() => page.evaluate(() => {

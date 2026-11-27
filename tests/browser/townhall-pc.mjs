@@ -156,6 +156,20 @@ async function check(page, width, height, touch) {
   assert.match(await page.locator(".passport-proof").innerText(), /Conversaciones terminadas · 1/);
   assert(await page.locator(".passport-proof + .passport-pagination .passport-pages").isVisible());
   await shot(page, size + "-cafe");
+  if (touch) {
+    const pages = page.locator(".passport-evidence .passport-pages");
+    const previous = pages.getByRole("button", { name: sm ? "Ankstesnis puslapis" : "Previous page" });
+    const following = pages.getByRole("button", { name: sm ? "Kitas puslapis" : "Next page" });
+    const [left, count, right] = await Promise.all([previous.boundingBox(), pages.locator("span").boundingBox(), following.boundingBox()]);
+    assert(left && right && count && left.width >= 44 && left.height >= 44 && right.width >= 44 && right.height >= 44);
+    assert(left.x + left.width <= count.x && count.x + count.width <= right.x);
+    assert(await previous.isDisabled());
+    await following.tap();
+    const footer = page.locator(".passport > footer .passport-pages");
+    assert.match(await footer.locator("span").innerText(), /^2 \/ /);
+    await footer.getByRole("button", { name: sm ? "Ankstesnis puslapis" : "Previous page" }).tap();
+    await stamp("situations:s72-cafe").tap();
+  }
   await follow(mission);
   await to("keepsakes");
   await stamp("keepsakes:loteria_card").click();

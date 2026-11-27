@@ -186,11 +186,15 @@ export function Hud() {
   const kind = hud.prompt?.kind;
   const touchPrompt = EDITION.id === "es" && touch;
   const touchSeat = touchPrompt && hud.prompt?.librarySeat !== undefined;
-  const singleLine = touchPrompt && (touchSeat || kind === "bench" || kind === "read" || kind === "arcade" || kind === "karaoke" || kind === "passport" || kind === "phonebooth");
+  const singleLine = touchPrompt && (touchSeat || kind === "bench" || kind === "read" || kind === "karaoke" || kind === "passport" || kind === "phonebooth");
   const libraryAction = kind === "library" || kind === "library-stand" || hud.prompt?.libraryDoor;
   // Boarding clears the prompt before the next HUD update publishes the ride kind.
   const rideControls = !hud.modeScreen && (ride === "car" || ride === "boat" || (game as Game | null)?.rides?.riding)
     ? kind === "out" && !hud.panel && !hud.glyph && !picking : undefined;
+  const prompt = hud.prompt;
+  const actionText = touchPrompt && prompt && rideControls !== false ? touchActionText(prompt) : undefined;
+  const repeatsTouchAction = actionText && prompt
+    && (kind === "movie-tickets" ? prompt.lt === actionText : !prompt.lt && prompt.label === actionText);
   const talk = kind === "talk";
   const localOffer = talk || baristaOffer || kind === "barista" || kind === "pool" || kind === "billiards" || kind === "arcade" || kind === "karaoke";
   const target = hud.objective?.targetLoc ?? SITUATION_BY_ID[hud.objective?.sitId ?? ""]?.location;
@@ -228,7 +232,7 @@ export function Hud() {
       {!hud.panel && <LyricStrip sidewaysPhone={screen.sidewaysPhone} portraitPhone={portrait} />}
       {!hud.panel && hud.reaction && <ReactBubble key={hud.reaction.id} line={hud.reaction} />}
       {/* (on a phone the way out of a car is the round button itself: no second label over it) */}
-      {hud.prompt && !hud.panel && !(touch && hud.prompt.kind === "out") && (
+      {hud.prompt && !hud.panel && !repeatsTouchAction && !(touch && hud.prompt.kind === "out") && (
         <button className={"prompt" + (touch ? " touch" : "") + (libraryAction ? " library-prompt" : "") + (kind === "arcade" ? " cabinet-prompt" : "")}
           data-single-line={singleLine || undefined} data-library-seat={touchSeat || undefined} data-passport-prompt={kind === "passport" || undefined}
           aria-label={touchPrompt && kind === "phonebooth" ? hud.prompt.label
@@ -238,7 +242,7 @@ export function Hud() {
           <span className="prompt-text" lang={libraryAction || kind === "arcade" || kind === "passport" || kind === "cinema" || kind === "movie-tickets" ? TL : undefined}>
             {touchSeat ? "Leer" : touchPrompt && kind === "phonebooth" ? L("Skambinti") : hud.prompt.label}
             {touchSeat ? <small lang={HL}><span aria-hidden>· </span>{L("Skaityti")}</small>
-              : hud.prompt.lt && !(singleLine && kind === "arcade") && <small lang={HL}>{hud.prompt.lt}</small>}
+              : hud.prompt.lt && <small lang={HL}>{hud.prompt.lt}</small>}
           </span>
         </button>
       )}
@@ -410,7 +414,7 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = fal
     <ToolButton key="map" icon="map" title={L("Žemėlapis (M)")} panel="map" hotkey="M" shortcuts={shortcuts} />,
     <ToolButton key="journal" icon={phone && !surf ? "clipboard" : "journal"} title={L("Užduotys (J)")} panel="journal" hotkey="J" shortcuts={shortcuts} />,
     <ToolButton key="phone" icon="smartphone" title={L("Telefonas (P)")} panel="phone" hotkey="P" badge={missedCalls + unread} unread={unread} shortcuts={shortcuts} />,
-    <BackpackTool key="phrasebook" due={due} />,
+    <BackpackTool key="phrasebook" due={due} showName={EDITION.id === "es" && phone && open} />,
     <ToolButton key="settings" icon="settings" title={L("Nustatymai (Esc)")} panel="settings" shortcuts={shortcuts} />,
     ...(hasHelp ? [<SectionHelpButton key="help" />] : []),
   ];
@@ -689,6 +693,30 @@ function releaseBrakeOnRemove() {
   return () => currentGame?.hold(false);
 }
 
+function touchActionText({ kind, label, lt, libraryDoor }: NonNullable<HudState["prompt"]>) {
+  if (libraryDoor) return;
+  switch (kind) {
+    case "arcade": case "library": case "library-stand": case "phonebooth": return;
+    case "passport": return EDITION.id === "es" ? undefined : lt;
+    case "cinema": return L("Atsisėsti");
+    case "movie-tickets": return lt;
+    case "read": return L("Skaityti");
+    case "bench": return EDITION.id === "es" && label === L("Prisėsti ant suolelio") ? L("Prisėsti") : label;
+    case "karaoke": return EDITION.id === "es" ? L("Dainuoti") : label;
+    case "taxi": case "barista": case "pool": case "billiards": case "gym": return label;
+    case "talk": return L("Kalbėti");
+    case "exit": return L("Išeiti");
+    case "drive": return L("Vairuoti");
+    case "boat": return L("Plaukti");
+    case "out": return L("Išlipti");
+    case "climb": return L("Užlipti");
+    case "listen": return L("Klausyti");
+    case "surf": return L("Banglentė");
+    case "paddle": return L("Irkluoti");
+    default: return L("Įeiti");
+  }
+}
+
 function TouchControls({ road = false, stickOnly = false, rideControls }: { road?: boolean; stickOnly?: boolean; rideControls?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const knob = useRef<HTMLDivElement>(null);
@@ -696,8 +724,7 @@ function TouchControls({ road = false, stickOnly = false, rideControls }: { road
   const ride = useStore((s) => s.hud.ride);
   const fast = useStore((s) => s.hud.fast);
   const pc = EDITION.id === "es";
-  const shortAction = pc && (prompt?.kind === "karaoke" ? L("Dainuoti")
-    : prompt?.kind === "bench" && prompt.label === L("Prisėsti ant suolelio") ? L("Prisėsti") : undefined);
+  const actionText = prompt && touchActionText(prompt);
   useEffect(() => {
     const el = ref.current!;
     let id: number | null = null;
@@ -741,12 +768,13 @@ function TouchControls({ road = false, stickOnly = false, rideControls }: { road
       {(ride === "car" || ride === "taxi") && <HornButton touch />}
       {/* the jump stays under the right thumb; with someone to talk to or a door to go through it moves over for that button
           (a second tap while in the air is a flip: every press goes to the game, which knows where the player is) */}
-      {prompt && !prompt.libraryDoor && prompt.kind !== "library" && prompt.kind !== "library-stand" && prompt.kind !== "arcade" && <button className="act-btn" aria-label={prompt.kind === "cinema" || prompt.kind === "movie-tickets" ? prompt.lt : prompt.kind === "read" ? prompt.label : prompt.kind === "phonebooth" ? L("Skambinti") : pc && prompt.kind === "passport" ? prompt.lt : undefined} style={prompt.kind === "gym" || prompt.kind === "movie-tickets" ? { fontSize: "min(0.95em, 16px)" } : undefined} onClick={() => game?.interact()} onTouchEnd={prompt.kind === "out" ? (e) => {
+      {prompt && (actionText !== undefined || prompt.kind === "passport" || prompt.kind === "phonebooth") && <button className="act-btn" aria-label={prompt.kind === "cinema" || prompt.kind === "movie-tickets" ? prompt.lt : prompt.kind === "read" ? prompt.label : prompt.kind === "phonebooth" ? L("Skambinti") : pc && prompt.kind === "passport" ? prompt.lt : undefined} style={prompt.kind === "gym" || prompt.kind === "movie-tickets" ? { fontSize: "min(0.95em, 16px)" } : undefined} onClick={() => game?.interact()} onTouchEnd={prompt.kind === "out" ? (e) => {
         // Ending a second touch while holding the brake or stick may produce no click.
         e.preventDefault();
         const touch = e.changedTouches[0];
         if (touch && e.currentTarget.contains(document.elementFromPoint(touch.clientX, touch.clientY))) game?.interact();
-      } : undefined}>{shortAction || (prompt.kind === "cinema" ? L("Atsisėsti") : prompt.kind === "movie-tickets" ? prompt.lt : prompt.kind === "passport" ? pc ? <Icon name="passport" size={30} /> : prompt.lt : prompt.kind === "read" ? L("Skaityti") : prompt.kind === "phonebooth" ? <Icon name="phoneCall" size={30} /> : (prompt.kind === "bench" || prompt.kind === "taxi" || prompt.kind === "barista" || prompt.kind === "pool" || prompt.kind === "billiards" || prompt.kind === "gym" || prompt.kind === "karaoke") ? prompt.label : prompt.kind === "talk" ? L("Kalbėti") : prompt.kind === "exit" ? L("Išeiti") : prompt.kind === "drive" ? L("Vairuoti") : prompt.kind === "boat" ? L("Plaukti") : prompt.kind === "out" ? L("Išlipti") : prompt.kind === "climb" ? L("Užlipti") : prompt.kind === "listen" ? L("Klausyti") : prompt.kind === "surf" ? L("Banglentė") : prompt.kind === "paddle" ? L("Irkluoti") : L("Įeiti"))}</button>}
+      } : undefined}>{prompt.kind === "passport" && pc ? <Icon name="passport" size={30} />
+          : prompt.kind === "phonebooth" ? <Icon name="phoneCall" size={30} /> : actionText}</button>}
       {/* Removing a held free-ride brake during exit or a panel also releases it. */}
       {ride === "car" || ride === "boat" || ride === "taxi"
         ? <button ref={rideControls ? releaseBrakeOnRemove : undefined} className={"jump-btn brake-btn" + (prompt ? " beside" : "")} aria-label={L(road ? ROAD_UI.drift : "Stabdyti")} title={L(road ? ROAD_UI.drift : "Stabdyti")} onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); game?.hold(true); }} onPointerUp={() => game?.hold(false)} onPointerCancel={() => game?.hold(false)} onLostPointerCapture={() => game?.hold(false)}><span aria-hidden>{road ? L(ROAD_UI.drift) : fast ? "DRIFT" : "STOP"}</span></button>

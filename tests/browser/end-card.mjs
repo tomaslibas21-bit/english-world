@@ -201,6 +201,49 @@ try {
       const { conv } = window.__ew.store.getState();
       return conv.active && conv.sitId === id && conv.phase !== "ended";
     }, next.id, { timeout: 30000 });
+    if (TL === "es") {
+      const boxOffice = "x15-taquilla";
+      const turns = await page.evaluate(async (id) => {
+        const { loadSituation } = await import("/src/content/situations/catalog.ts");
+        return (await loadSituation(id)).sims[1].turns;
+      }, boxOffice);
+      await page.evaluate((id) => {
+        const { game, store } = window.__ew;
+        store.getState().setSettings({ lt: true, ipa: false });
+        game.startScenario(id);
+      }, boxOffice);
+      await page.locator(".convo[data-box-office]").waitFor();
+      await press(page.locator(".scene-intro").getByRole("button", { name: t.start, exact: true }));
+      const fullyVisible = (line) => page.waitForFunction((expected) => {
+        const transcript = document.querySelector(".convo[data-box-office] .transcript");
+        const reply = [...transcript.querySelectorAll(".msg.npc .bubble")].at(-1);
+        if (!reply) return false;
+        const units = [...reply.querySelectorAll(".u > .en")];
+        if (units.map((unit) => unit.firstChild.textContent).join(" ") !== expected) return false;
+        const viewport = transcript.getBoundingClientRect();
+        return [...units, ...reply.querySelectorAll(".u > .lt")].every((unit) => {
+          const box = unit.getBoundingClientRect();
+          return box.top >= viewport.top - 1 && box.bottom <= viewport.bottom + 1;
+        });
+      }, line);
+      for (const [i, answer] of turns.entries()) {
+        await page.waitForFunction(() => window.__ew.store.getState().conv.phase === "you");
+        if (!options.hasTouch && i === turns.length - 1) {
+          await fullyVisible("Son ciento treinta y cinco pesos.");
+          await shot(page, "box-office-payment");
+        }
+        await page.locator(".typebox input").fill(answer);
+        await press(page.locator(".typebox").getByRole("button", { name: t.send }));
+      }
+      await card.waitFor();
+      if (options.hasTouch) {
+        await fullyVisible("Aquí tiene sus boletos. ¡Que disfrute la función!");
+        assert.equal(await page.locator(".end-card-stamp").isVisible(), false);
+      }
+      assert.equal(await card.locator(".cinema-cta").evaluate((button) => getComputedStyle(button).color), "rgb(255, 255, 255)");
+      assert.notEqual(await card.locator(".ended-destination .btn").evaluate((button) => getComputedStyle(button).color), "rgb(255, 255, 255)");
+      await shot(page, "box-office-end-card");
+    }
     assert.deepEqual(errors, [], `${label}: no page errors`);
     await ctx.close();
     console.log("ok", HL, label);

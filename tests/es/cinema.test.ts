@@ -38,6 +38,12 @@ const id = CINEMA_TICKETS.situation;
 const lt = EDITION.helper === "lt";
 const initial = useStore.getState();
 
+vi.mock("@/state/store", async (load) => {
+  const store = await load<typeof import("@/state/store")>();
+  type State = ReturnType<typeof store.useStore.getState>;
+  return { ...store, useStore: Object.assign((select: (state: State) => unknown) => select(store.useStore.getState()), store.useStore) };
+});
+
 afterEach(() => {
   useStore.setState(initial);
   vi.restoreAllMocks();
@@ -46,6 +52,25 @@ afterEach(() => {
 });
 
 describe("Iván's box office", () => {
+  it("shows one movie-tickets action on touch and the bilingual placard with keys or a gamepad", async () => {
+    vi.stubGlobal("location", { search: "" });
+    vi.stubGlobal("window", { innerWidth: 390, innerHeight: 844, matchMedia: (query: string) => ({ matches: query.includes("portrait") }) });
+    const { Hud } = await import("@/ui/Hud");
+    const label = lt ? "Kino bilietai" : "Movie tickets";
+    useStore.getState().setHud({ showTouch: true, objective: null, input: "touch",
+      prompt: { kind: "movie-tickets", label: CINEMA_TICKETS.label, lt: label } });
+    const touch = renderToStaticMarkup(createElement(Hud));
+    expect(touch).toContain(`class="act-btn" aria-label="${label}"`);
+    expect(touch).not.toContain("Boletos de cine");
+    for (const [input, key] of [["keyboard", "E"], ["gamepad", "X"]] as const) {
+      useStore.getState().setHud({ input });
+      const html = renderToStaticMarkup(createElement(Hud));
+      expect(html).toContain(`<kbd>${key}</kbd>`);
+      expect(html).toContain(`Boletos de cine<small lang="${lt ? "lt" : "en"}">${label}</small>`);
+      expect(html).not.toContain('class="act-btn"');
+    }
+  });
+
   it("loads the correct helper lazily for every authored line and label", async () => {
     expect(SITUATION_BY_ID[id]).toMatchObject({
       chapter: 9, order: 13, location: "museum", npc: "ben", mode: "talk", bonus: true, song: "", songTitle: "",
@@ -141,6 +166,16 @@ function theater() {
   expect(mode.start()).toBe(false);
   museum = true;
   return { mode, host, page, player, leaveMuseum: () => { museum = false; } };
+}
+
+function projector() {
+  const render = vi.fn(), setViewport = vi.fn();
+  const renderer = {
+    getClearColor: (color: THREE.Color) => color, getClearAlpha: () => 1,
+    getViewport() {}, getScissor() {}, getScissorTest: () => false,
+    setClearColor() {}, clear() {}, setViewport, setScissorTest() {}, setScissor() {}, render,
+  } as unknown as THREE.WebGLRenderer;
+  return { renderer, render, setViewport };
 }
 
 describe("the museum cinema", () => {
@@ -260,6 +295,7 @@ describe("the museum cinema", () => {
     const film = new HarborFilm();
     try {
       film.pose(10, 1, 1 / 24);
+      film.draw(projector().renderer, 1280, 800);
       const camera = film["camera"], scene = film["scene"], wings = film["wings"];
       camera.updateMatrixWorld();
       scene.updateMatrixWorld();
@@ -304,10 +340,56 @@ describe("the museum cinema", () => {
     }
   });
 
-  it.each([[10, 1], [28, 3]])("stays in the film draw budget at %i seconds", (time, shot) => {
+  it("frames the cast and lighthouse throughout the portrait film, including the reduced-motion stills", () => {
+    const film = new HarborFilm();
+    const { renderer, render, setViewport } = projector();
+    const camera = film["camera"];
+    const inside = (point: THREE.Vector3) => {
+      const { x, y } = point.clone().project(camera);
+      return Math.abs(x) < 1 && Math.abs(y) < 1;
+    };
+    try {
+      for (let frame = 0; frame < FILM_SECONDS * 4; frame++) {
+        const time = frame / 4;
+        const shot = SHOTS.findLastIndex((cut) => cut.start <= time);
+        film.pose(time, shot, 1 / 24);
+        film.draw(renderer, 390, 844);
+        camera.updateMatrixWorld();
+        if (time === SHOTS[shot].still) expect(camera.right * 2).toBeLessThan(film["shotWidth"]);
+        const keeper = film["keeper"];
+        const bounds = new THREE.Box3().setFromObject(film["lunch"], true)
+          .union(new THREE.Box3().setFromObject(film["flying"].visible ? film["flying"] : film["perched"], true));
+        for (const x of [bounds.min.x, bounds.max.x]) for (const y of [bounds.min.y, bounds.max.y])
+          for (const z of [bounds.min.z, bounds.max.z]) {
+            const point = new THREE.Vector3(x, y, z);
+            expect(inside(point), `gull and sandwich at ${time}s: ${point.project(camera).toArray()}`).toBe(true);
+          }
+        expect(inside(keeper.root.position)).toBe(true);
+        expect(inside(film["hand"])).toBe(true);
+        const tower = new THREE.Vector3(2.4 + film["towerOffset"], 1.25, -15);
+        expect(inside(tower)).toBe(true);
+        expect(tower.project(camera).x).toBeCloseTo(0.82);
+        expect(setViewport.mock.calls.at(-2)).toEqual([0, 301, 390, 293]);
+      }
+      expect(render).toHaveBeenCalledTimes(FILM_SECONDS * 4);
+      film.draw(renderer, 844, 390);
+      expect(setViewport.mock.calls.at(-2)).toEqual([157, 72, 529, 298]);
+      expect(film["towerOffset"]).toBe(0);
+      expect(camera.top / camera.right).toBeCloseTo(9 / 16);
+      film.draw(renderer, 1280, 800);
+      expect(setViewport.mock.calls.at(-2)).toEqual([11, 72, 1258, 708]);
+      expect(camera.position.x).toBe(0.1);
+    } finally {
+      film.dispose();
+    }
+  });
+
+  it.each([[10, 1, 1280, 800], [28, 3, 1280, 800], [10, 1, 390, 844], [28, 3, 390, 844]])(
+    "stays in the film draw budget at %i seconds, shot %i, %i × %i", (time, shot, width, height) => {
     const film = new HarborFilm();
     try {
       film.pose(time, shot, 1 / 24);
+      film.draw(projector().renderer, width, height);
       const camera = film["camera"], scene = film["scene"];
       camera.updateMatrixWorld();
       scene.updateMatrixWorld();

@@ -736,7 +736,7 @@ async function journey(browser, [width, height], audible) {
     const bonus = page.locator(".gym-overlay .say-it");
     const mic = bonus.locator(".say-it-mic");
     const caption = overlay.locator("[data-gym-target]");
-    const prompt = page.locator("button.prompt");
+    const prompt = page.locator(touch ? "button.act-btn" : "button.prompt");
     const rig = (project = false, moves) => page.evaluate(sampleRigs, { project, moves });
     const press = (locator) => touch ? locator.tap() : locator.click();
     const keyPress = async (key) => { lastKey = key; await page.keyboard.press(key); };
@@ -898,8 +898,8 @@ async function journey(browser, [width, height], audible) {
       };
       const matEntry = async () => {
         await wait("mat prompt is visible", () => prompt.isVisible());
-        assert.equal(await prompt.locator(".prompt-text").innerText(), entry.startLabel);
-        assert.equal(await page.locator("button.prompt.touch").count(), Number(touch));
+        assert.equal(await (touch ? prompt : prompt.locator(".prompt-text")).innerText(), entry.startLabel);
+        assert.equal(await page.locator("button.prompt.touch").count(), 0);
         if (touch) {
           const actionButton = page.locator(".act-btn").and(page.getByRole("button", { name: entry.startLabel, exact: true }));
           assert(await actionButton.evaluate((b) => {

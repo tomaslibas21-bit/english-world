@@ -43,6 +43,7 @@ const SpokenToastSave = memo(function SpokenToastSave({ phrase }: { phrase: NonN
 function ToastList({ toasts, placement }: { toasts: Toast[]; placement: "root" | "conversation" | "phone" | "town" }) {
   const dismiss = useStore((s) => s.dismissToast);
   const inConversation = placement === "conversation";
+  const endedSit = useStore((s) => inConversation && s.conv.phase === "ended" ? s.conv.sitId : null);
   const outletRef = useRef<HTMLDivElement>(null);
   const latestId = inConversation ? toasts.at(-1)?.id : undefined;
   useLayoutEffect(() => {
@@ -59,7 +60,7 @@ function ToastList({ toasts, placement }: { toasts: Toast[]; placement: "root" |
         const lead = splitLead(t.title);
         const icon = (t as ToastInput).icon ?? lead.icon ?? KIND_ICON[t.kind] ?? "info";
         return (
-          <div key={t.id} className={"toast " + t.kind} data-ride-hint={t.rideHint}>
+          <div key={t.id} className={"toast " + t.kind + (t.kind === "stamp" && t.sitId === endedSit ? " end-card-stamp" : "")} data-ride-hint={t.rideHint}>
             {t.sitId
               ? <SitIcon id={t.sitId} size="1.25em" className="t-situation" />
               : <span className="t-icon"><Icon name={icon} size={22} /></span>}

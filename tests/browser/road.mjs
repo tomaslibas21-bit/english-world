@@ -322,7 +322,9 @@ try {
       window.__ew.audio.sfx = (name) => { window.__roadSfx.push(name); sfx(name); };
       window.__ew.audio.play = async (voice, speed, text) => { window.__roadAudio.push({ voice, speed, text }); return true; };
     });
-    const parked = page.locator(".prompt").getByText(ui("Vairuoti", "Drive"), { exact: true });
+    const parked = phone && puertoColibri
+      ? page.locator(".act-btn").and(page.getByRole("button", { name: ui("Vairuoti", "Drive"), exact: true }))
+      : page.locator(".prompt").getByText(ui("Vairuoti", "Drive"), { exact: true });
     await waitFor(() => parked.isVisible(), "the west-facing van can be driven");
     const town = await read();
     assert.equal(town.phase, "town");

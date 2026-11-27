@@ -48,14 +48,14 @@ async function checkOpen(page, width, height) {
   const portrait = height > width, gap = portrait ? 4 : 6, clearance = portrait ? 12 : 8;
   const firstTop = Math.min(...drawer.map((button) => button.top));
   const rowsThatFit = Math.floor((stop - clearance - firstTop + gap) / (44 + gap));
-  const ordered = drawer.toSorted((a, b) => b.left - a.left || a.top - b.top);
-  const lefts = [...new Set(ordered.map((button) => button.left))];
-  const counts = lefts.map((left) => ordered.filter((button) => button.left === left).length);
-  assert.equal(lefts[0], toggle.left, JSON.stringify(tools));
-  assert.equal(lefts.length, Math.ceil(drawer.length / rowsThatFit), JSON.stringify({ counts, rowsThatFit, drawer }));
+  const ordered = drawer.toSorted((a, b) => b.right - a.right || a.top - b.top);
+  const rights = [...new Set(ordered.map((button) => button.right))];
+  const counts = rights.map((right) => ordered.filter((button) => button.right === right).length);
+  assert.equal(rights[0], toggle.right, JSON.stringify(tools));
+  assert.equal(rights.length, Math.ceil(drawer.length / rowsThatFit), JSON.stringify({ counts, rowsThatFit, drawer }));
   assert(counts.every((rows, i) => i === 0 || rows <= counts[i - 1]) && counts[0] - counts.at(-1) <= 1, JSON.stringify(counts));
   assert(drawer.every((button) => button.bottom + clearance <= stop), JSON.stringify({ stop, drawer }));
-  if (width === 390 && height === 844) assert.equal(lefts.length, 1);
+  if (width === 390 && height === 844) assert.equal(rights.length, 1);
   assert.deepEqual(ordered.map((button) => button.index), drawer.map((button) => button.index));
 }
 
