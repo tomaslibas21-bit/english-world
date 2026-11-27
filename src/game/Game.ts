@@ -628,6 +628,7 @@ export class Game implements GameApi {
         const cancel = this.afterZoneDelay(() => {
           if (this.rides.riding === ride && this.speedFeel?.release()) this.dust.clearRolling();
           put();
+          useStore.getState().dismissRideToasts("stuck");
           const car = this.rides.riding;
           if (car) { this.rig.yaw = car.m.heading; this.rig.target.set(car.m.x, 0, car.m.z); this.rig.snap(); }
           useStore.getState().setHud({ fade: 0 });
@@ -638,9 +639,12 @@ export class Game implements GameApi {
           if (!this.transitioning) useStore.getState().setHud({ fade: 0 });
         };
       },
-      freed: () => this.showRideToast({ kind: "info", title: L("Mašina išlaisvinta"), body: L("Ji pati pasitraukė ten, kur laisva."), ms: 2600 }),
+      freed: () => {
+        useStore.getState().dismissRideToasts("stuck");
+        this.showRideToast({ kind: "info", title: L("Mašina išlaisvinta"), body: L("Ji pati pasitraukė ten, kur laisva."), ms: 2600 });
+      },
       waiting: () => this.showRideToast({ kind: "tip", title: L("Kelias užimtas"), body: L("Mašina sustoja pati. Pasuk į šoną ir apvažiuok arba pavažiuok atbulas."), ms: 5000 }, "waiting"),
-      stuck: () => this.showRideToast({ kind: "tip", title: L("Užstrigai?"), body: useStore.getState().hud.showTouch ? L("Patrauk vairalazdę žemyn – važiuosi atbulas.") : L("Rodyklė žemyn – važiuosi atbulas."), ms: 5000 }),
+      stuck: () => this.showRideToast({ kind: "tip", title: L("Užstrigai?"), body: useStore.getState().hud.showTouch ? L("Patrauk vairalazdę žemyn – važiuosi atbulas.") : L("Rodyklė žemyn – važiuosi atbulas."), ms: 5000 }, "stuck"),
       aground: () => this.showRideToast({ kind: "tip", title: L("Čia per sekli vieta"), body: useStore.getState().hud.showTouch ? L("Patrauk vairalazdę žemyn – valtis atsitrauks nuo kranto.") : L("Rodyklė žemyn – valtis atsitrauks nuo kranto."), ms: 5000 }),
       splash: (x, y, z, dx, dz, k) => this.splashes.burst(x, y, z, dx, dz, k),
       launchSound: () => audio.splash(0.9),
@@ -706,11 +710,11 @@ export class Game implements GameApi {
         const p = point ?? this.player.root.position;
         this.placeOnFoot(x ?? p.x, z ?? p.z, rot ?? this.heading);
       },
-      snapTaxi: ({ m, mesh }, dimensions) => {
+      snapTaxi: ({ m, mesh }, dimensions, pickup, bankRetry) => {
         this.releaseTownSpeedFeel();
         this.rideCourse = m.heading;
         this.rig.target.set(m.x, 0, m.z);
-        if (!this.rig.snapTaxi({ position: mesh.position, heading: () => m.heading, ...dimensions }, clearTaxiSightline)) return false;
+        if (!this.rig.snapTaxi({ position: mesh.position, heading: () => m.heading, ...dimensions }, clearTaxiSightline, pickup, bankRetry)) return false;
         this.applyWalkingViewShift(this.screenW, this.screenH, false);
         return true;
       },
@@ -3604,7 +3608,8 @@ export class Game implements GameApi {
     this.updateNpcs(dt, talking, mode ?? undefined);
     if (!this.zone.interior) {
       const driver = riding?.kind === "car" && this.rides.phase === "on" ? riding.m : undefined;
-      this.ambient.update(dt, this.player.root.position, this.rig.cam.position, this.hop.y, this.hop.air, driver, !riding && !this.swimming && !this.aloft);
+      const taxiHalfWidth = riding && riding === this.taxi?.car ? riding.m.spec.wide : undefined;
+      this.ambient.update(dt, this.player.root.position, this.rig.cam.position, this.hop.y, this.hop.air, driver, !riding && !this.swimming && !this.aloft, taxiHalfWidth);
       if (this.trafficReplyAt !== undefined && this.t >= this.trafficReplyAt) {
         this.trafficReplyAt = undefined;
         if (driver && !blocked && this.ambient.nearbyTraffic(driver.x, driver.z, 20)) audio.sfx("hornReply");

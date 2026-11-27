@@ -34,6 +34,6 @@ export interface ModeHost {
   drive(dt: number, controls: Controls | null): void;
   horn?(): void;
   dismount(x?: number, z?: number, rot?: number, keepParked?: boolean): void;
-  snapTaxi(ride: Ride, dimensions: { width: number; length: number; height: number }): boolean;
+  snapTaxi(ride: Ride, dimensions: { width: number; length: number; height: number }, pickup?: boolean, bankRetry?: boolean): boolean;
   scoreShot(beside?: Box3): CameraRig["stage"];
 }

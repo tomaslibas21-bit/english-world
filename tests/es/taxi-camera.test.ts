@@ -203,13 +203,16 @@ it("holds clear pickup and retry compositions while the cab sets off", () => {
       const rig = new CameraRig(w / h);
       rig.resize(w, h, touch && w > h);
       const position = new THREE.Vector3(pose.x, 0, pose.z);
-      let heading = pose.rot;
+      const heading = pose.rot;
       const subject = { position, heading: () => heading, ...box };
       const label = `${w}×${h} at ${pose.x}, ${pose.z}`;
-      expect(rig.snapTaxi(subject, clear), label).toBe(true);
+      expect(rig.snapTaxi(subject, clear, index === 0), label).toBe(true);
       expect(rig.taxiSnapRays, label).toBeLessThanOrEqual(20);
       const firstEye = rig.cam.position.clone();
-      if (index === 0) expect(firstEye.z, label).toBeLessThan(position.z - 2);
+      if (index === 0) {
+        expect(firstEye.x, label).toBeLessThan(TAXI.x + 4.4);
+        expect(firstEye.z, label).toBeLessThan(position.z - 1);
+      }
       rig.update(1 / 60, heading, false, true, true);
       expect(rig.cam.position.distanceTo(firstEye), label).toBeLessThan(0.001);
       const checkFrame = () => {
@@ -217,6 +220,7 @@ it("holds clear pickup and retry compositions while the cab sets off", () => {
         rig.cam.updateProjectionMatrix();
         rig.applyViewShift(w, h, 0, touch ? rig.taxiTouchShift(w, h, h - 158) : 0);
         rig.cam.updateMatrixWorld();
+        if (index === 0) expect(clear.clearPickup(rig.cam, subject), label).toBe(true);
         for (const point of rig["taxiSightPoints"](subject)) {
           expect(clear(rig.cam.position, point), label).toBe(true);
           const { x, y } = point.project(rig.cam);
@@ -237,10 +241,9 @@ it("holds clear pickup and retry compositions while the cab sets off", () => {
       };
       checkFrame();
       if (index > 1) continue;
-      for (let frame = 0; frame < 60; frame++) {
+      for (let frame = 0; frame < (index === 0 ? 180 : 60); frame++) {
         position.x += Math.sin(heading) * 0.035;
         position.z += Math.cos(heading) * 0.035;
-        if (index === 0) heading += 0.001;
         rig.update(1 / 60, heading, true, true, true);
         if (frame % 15 === 14) checkFrame();
       }
@@ -255,6 +258,19 @@ it("keeps the fade's previous camera when all five taxi poses are blocked", () =
   expect(rig.snapTaxi(pose, () => false)).toBe(false);
   expect(rig.taxiSnapRays).toBe(20);
   expect(rig.cam.position.equals(eye)).toBe(true);
+});
+
+it("rejects a stand composition that clears all four sample rays", () => {
+  const clear = taxiSightline(town.group, town.parkedCars.group);
+  const { x, z, rot } = TAXI_ROUTES[0].start;
+  const subject = { position: new THREE.Vector3(x, 0, z), heading: () => rot, ...carModelEntry(TAXI.model).collisionBox };
+  const rig = new CameraRig(1280 / 800);
+  expect(rig.snapTaxi(subject, clear)).toBe(true);
+  expect(rig["taxiSightPoints"](subject).every((point) => clear(rig.cam.position, point))).toBe(true);
+  expect(clear.clearPickup(rig.cam, subject)).toBe(false);
+  expect(rig.snapTaxi(subject, clear, true)).toBe(true);
+  expect(rig.taxiSnapRays).toBeLessThanOrEqual(20);
+  expect(clear.clearPickup(rig.cam, subject)).toBe(true);
 });
 
 it("keeps the outgoing crosswalk visible as the taxi camera eases around a turn", () => {
@@ -310,4 +326,22 @@ it("frames the bank sign above the road as Don Rigo's bank cue opens", () => {
     expect(clear(rig.cam.position, sign), `${w}×${h} bank sign`).toBe(true);
     if (h === 390) expect((1 + x) * w / 2).toBeGreaterThanOrEqual(w * 0.34 + 12);
   }
+});
+
+
+it.each([[390, 844], [844, 390], [1280, 800]])("frames Banco del Puerto below the instruction at %i×%i", (w, h) => {
+  const clear = taxiSightline(town.group, town.parkedCars.group);
+  const bank = town.doors.find(({ loc }) => loc === "bank")!;
+  const pose = resetPose(approach(TAXI_ROUTES[0], 0));
+  const subject = { position: new THREE.Vector3(pose.x, 0, pose.z), heading: () => pose.rot, ...carModelEntry(TAXI.model).collisionBox };
+  const rig = new CameraRig(w / h);
+  rig.resize(w, h, h === 390);
+  expect(rig.snapTaxi(subject, clear, false, true)).toBe(true);
+  rig.applyViewShift(w, h, 0, w === 390 || h === 390 ? rig.taxiTouchShift(w, h, h - 158) : 0);
+  rig.cam.updateMatrixWorld();
+  const sign = new THREE.Vector3(bank.x, 5.6, bank.z - 1.15);
+  const point = sign.clone().project(rig.cam);
+  expect(clear(rig.cam.position, sign)).toBe(true);
+  expect(Math.abs(point.x)).toBeLessThan(0.85);
+  expect((1 - point.y) * h / 2).toBeGreaterThan(h === 390 ? 103 : 210);
 });

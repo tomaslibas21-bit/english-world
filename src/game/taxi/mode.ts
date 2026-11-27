@@ -23,7 +23,7 @@ import { carFootprint, carHasRoof, carModelEntry } from "../world/carModels";
 import { L } from "../../ui/i18n";
 import { CAR_SEATS } from "../rides/shapes";
 import {
-  approach, approachDistance, approachSpeed, checkDecision, cueDue, decisionHeading, inStopZone, listeningSpeed, parkingBayInRange, resetPose,
+  approach, approachDistance, approachSpeed, checkDecision, cueDue, decisionHeading, listeningSpeed, parkingBayInRange, resetPose,
   TAXI_LISTEN_MARGIN, taxiScore, type TaxiRoute,
 } from "./route";
 import { createStopBay } from "./stopBay";
@@ -153,7 +153,9 @@ class TaxiMode implements GameMode {
   blur() { this.assist = 0; }
 
   allowsRideHints() {
-    return this.run?.phase === "drive" && !inStopZone(this.run.route, this.car.m);
+    const run = this.run;
+    return run?.phase === "drive" && !useTaxi.getState().line
+      && !parkingBayInRange(run.route, run.index, this.car.m);
   }
 
   tick(dt: number, outdoors: boolean) {
@@ -201,7 +203,7 @@ class TaxiMode implements GameMode {
       else { this.host.rides.resetPosition(this.car, this.car.home); this.host.left(this.id); }
       return;
     }
-    if (!this.host.snapTaxi(this.car, taxiModel.collisionBox)) {
+    if (!this.host.snapTaxi(this.car, taxiModel.collisionBox, true)) {
       this.host.dismount(x, z + 2.5, Math.PI);
       this.host.rides.resetPosition(this.car, this.car.home);
       if (this.run) this.exit(true); else this.host.left(this.id);
@@ -233,7 +235,7 @@ class TaxiMode implements GameMode {
     this.run = run;
     this.host.entered(this.id);
     useStore.getState().setHud({ ride: "taxi" });
-    useStore.getState().updateProgress((p) => { p.taxi = { nextRoute: (index + 1) % TAXI_ROUTES.length }; });
+    useStore.getState().updateProgress((p) => { p.taxi = { ...p.taxi, nextRoute: (index + 1) % TAXI_ROUTES.length }; });
     void this.opening(run);
   }
 
@@ -308,7 +310,10 @@ class TaxiMode implements GameMode {
       if (this.run !== run) return;
       this.dialogue.cancel();
       this.host.rides.resetPosition(this.car, resetPose(approach(run.route, run.index)));
-      if (!this.host.snapTaxi(this.car, taxiModel.collisionBox)) { this.exit(true); return; }
+      if (!this.host.snapTaxi(this.car, taxiModel.collisionBox, false, run.route.id === "r1" && run.index === 0)) {
+        this.exit(true);
+        return;
+      }
       this.assist = 0;
       this.startDriving(run);
       run.spoken = run.pending = run.resetting = run.wrongReady = false;
@@ -356,7 +361,9 @@ class TaxiMode implements GameMode {
       run.phase = "result";
       this.dialogue.clearLine();
       keepPhrases(situation, [...run.kept.values()].map((line) => line.sentence));
-      useTaxi.setState({ result: { ...score, fare: route.fare, tip: route.tips[score.tier], onTarget: !run.stopMiss, cards: run.kept.size, review: run.review.finish() } });
+      const tip = route.tips[score.tier];
+      useStore.getState().updateProgress((p) => { if (p.taxi) p.taxi.lastFare = { routeId: route.id, fare: route.fare, tip }; });
+      useTaxi.setState({ result: { ...score, fare: route.fare, tip, onTarget: !run.stopMiss, cards: run.kept.size, review: run.review.finish() } });
       countPlay("games", this.id);
       sendStat("taxi", { section: route.id, n: score.points });
     });

@@ -8,8 +8,8 @@ import { mkdir } from "node:fs/promises";
 import { tsImport } from "tsx/esm/api";
 import { assertSavedSentence, cardsFor, checkManualSave, fixtureSentence } from "./fixtures/phrase-saves.mjs";
 import {
-  atTaxiStand, audible, bankRetry, checkSightlines, checkTaxiFraming, evidence, installTaxiEvidence,
-  saveTaxiEvidence, taxiSightlines, taxiStandStart,
+  atTaxiStand, audible, bankRetry, checkSightlines, checkTaxiFraming, coldTaxiLoads, evidence, installTaxiEvidence,
+  saveTaxiEvidence, taxiSegment, taxiSightlines, taxiStandStart,
 } from "./taxi-stand.mjs";
 
 const { TAXI_ACCEPT, TAXI_LINES } = await tsImport("../../src/editions/es/content/taxi-lines.ts", import.meta.url);
@@ -36,6 +36,11 @@ const progress = {
   sits: {}, phrases: {}, seenIntro: {}, started: 1, place: taxiStandStart,
   coach: { done: true, run: true, view: true },
 };
+
+const seed = (context) => context.addInitScript(([prefix, save, spanish]) => {
+  localStorage.setItem(`${prefix}-progress-v1`, save);
+  localStorage.setItem(`${prefix}-variety`, spanish);
+}, [storage, JSON.stringify(progress), variety]);
 
 function installTestControls() {
   sessionStorage.setItem("ew-play-now", "1");
@@ -213,19 +218,16 @@ const browser = await chromium.launch({
   args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"],
 });
 
-try {
-  for (const [width, height] of sizes) {
-    const phone = width === 390 || height === 390;
-    const label = `${width}x${height}`;
-    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone });
-    const page = await context.newPage();
+async function playViewport(context, width, height, phone, coldLoad) {
+  const label = `${width}x${height}`;
+  const page = await context.newPage();
+  const timing = { viewport: page.viewportSize(), coldLoad, status: "failed" };
+  const segment = taxiSegment(page, label);
+  try {
     const errors = [];
     page.on("pageerror", (err) => errors.push(err.message));
     if (!audible) await page.route(/\.mp3(?:\?|$)/, (request) => request.fulfill({ status: 204, body: "" }));
-    await page.addInitScript(([prefix, save, spanish]) => {
-      localStorage.setItem(`${prefix}-progress-v1`, save);
-      localStorage.setItem(`${prefix}-variety`, spanish);
-    }, [storage, JSON.stringify(progress), variety]);
+    await seed(context);
     await page.addInitScript({ content: `(${installTaxiEvidence})(${audible && !!evidence}); (${installTestControls})();` });
     await page.goto(base, { waitUntil: "domcontentloaded" });
 
@@ -234,8 +236,9 @@ try {
       if (audible && await page.evaluate(() => {
         const voice = window.__ew?.voice();
         return voice === "loading" || voice === "playing";
-      })) await real(Math.min(120, n * frameMs));
+      })) await real(n * frameMs);
       await page.evaluate(([frames, drive, ms]) => window.__step(frames, drive, ms), [n, steer, frameMs]);
+      await segment.frame();
     };
     const waitFor = async (predicate, description, { steer = false, attempts = 150, frames = 5 } = {}) => {
       for (let i = 0; i < attempts; i++) {
@@ -281,7 +284,7 @@ try {
     // The layer's strings: English for PC-en; for PC-lt the few originals it rewrites (tu, Puerto Colibrí).
     const STRINGS = await page.evaluate(async () => (await import("/src/ui/strings.ts")).STRINGS);
     const uiText = (key) => lithuanian ? STRINGS[key] ?? key : STRINGS[key];
-    const townEntryMs = await page.evaluate(() => window.__taxiEvidence.now());
+    timing.townEntryMs = await page.evaluate(() => window.__taxiEvidence.now());
     const standPrompt = page.locator(phone ? ".act-btn" : ".prompt").filter({ hasText: uiText("Vairuoti taksi") });
     await waitFor(() => standPrompt.isVisible(), "taxi prompt appears");
     assert(await page.evaluate(() => !window.__ew.game.rides.list.some((ride) => ride.id === "taxi")), "the parked taxi is outside the town rides");
@@ -289,7 +292,7 @@ try {
       const stand = window.__ew.game.town.parkedCars.taxi;
       return stand && stand.instance?.parent === stand.root && !stand.fallback?.parent; // (no fallback when the model is ready first)
     }), "the Kenney model replaces the stand taxi's fallback", { attempts: 300 });
-    const firstPlayableMs = await page.evaluate(() => window.__taxiEvidence.now());
+    timing.firstPlayableMs = await page.evaluate(() => window.__taxiEvidence.now());
     // Let the standing follow camera finish its swing before checking the framing.
     await step(80);
     assert(await standPrompt.isVisible(), "taxi prompt remains visible after the camera settles");
@@ -431,6 +434,19 @@ try {
       checkSightlines(await page.evaluate(taxiSightlines), "retry snap");
     });
     await waitFor(() => heard("tx_r1_c1"), "the cue repeats");
+    const retryView = await page.evaluate(() => {
+      const { game } = window.__ew, { cam, taxiShot } = game.rig;
+      const bank = game.doors.find(({ loc }) => loc === "bank");
+      const sign = cam.position.clone().set(bank.x, 5.6, bank.z - 1.15);
+      const ndc = sign.clone().project(cam);
+      const x = (1 + ndc.x) * innerWidth / 2, y = (1 - ndc.y) * innerHeight / 2;
+      const helper = document.querySelector('.taxi-cue [data-line="tx_r1_c1"] .il .lt');
+      const instruction = document.querySelector(".taxi-line").getBoundingClientRect();
+      return { x, y, helper: Boolean(helper), inFrame: Math.abs(ndc.x) < 1 && Math.abs(ndc.y) < 1,
+        clearOfInstruction: x < instruction.left || x > instruction.right || y > instruction.bottom,
+        sightline: taxiShot.clear(cam.position, sign) };
+    });
+    assert(retryView.helper && retryView.inFrame && retryView.clearOfInstruction && retryView.sightline, JSON.stringify(retryView));
 
     await page.evaluate(installSteering, { wrong: false });
     const decision = (index) => page.evaluate((index) => window.__ew.game.modes.get("taxi").run.index === index, index);
@@ -441,6 +457,7 @@ try {
     assert.equal(await page.locator('.taxi-pips [data-pip="recovered"]').count(), 1);
     assert.equal(await page.locator('.taxi-route [data-feedback="retry"]').count(), 0);
     assert.equal(await stings(), 1);
+    await segment.start("hidalgo-to-uxmal");
     await waitFor(() => heard("tx_r1_c2"), "Don Rigo calls the second right as the leg opens", { steer: true, attempts: 12, frames: 1 });
     assert(await page.evaluate(() => {
       const { car, route } = window.__ew.game.modes.get("taxi");
@@ -457,20 +474,27 @@ try {
     assert.equal(await stings(), 2);
     assert.equal(await page.locator('.taxi-pips [data-pip="clean"]').count(), 1);
     await shot("uxmal-accepted", 0);
+    await segment.end();
     await waitFor(() => page.evaluate(() => {
       const game = window.__ew.game, mode = game.modes.get("taxi");
       const truck = game.town.parkedCars.placements.find(({ model }) => model === "garbage");
       return mode.run.index === 2 && mode.car.m.x < truck.x - 5 && mode.run.crashes === 0;
     }), "the taxi clears the Calle Uxmal garbage truck", { steer: true, attempts: 380, frames: 5 });
     if (height === 390) {
+      await segment.start("flamboyan-helper");
       await waitFor(() => heard("tx_r1_c3"), "Don Rigo calls Calle Flamboyán", { steer: true, attempts: 250 });
       const revealFlamboyan = page.locator('.taxi-reveal[data-line="tx_r1_c3"]');
       if (await revealFlamboyan.count()) await press(revealFlamboyan);
       const helper = page.locator('.taxi-cue [data-line="tx_r1_c3"] .il .lt');
       assert(await helper.count(), "the helper is expanded at Calle Flamboyán");
-      await waitFor(() => decision(3), "drive the Calle Flamboyán turn with the helper expanded", { steer: true, attempts: 380, frames: 2 });
+      await waitFor(async () => {
+        if (await decision(3)) return true;
+        assert(await helper.count(), "the helper stays expanded until the turn confirmation");
+        return false;
+      }, "drive the Calle Flamboyán turn with the helper expanded", { steer: true, attempts: 380, frames: 2 });
       assert.equal(await stings(), 3);
       await shot("flamboyan-helper", 0);
+      await segment.end();
     }
     await waitFor(() => page.evaluate(() => window.__ew.game.modes.get("taxi").run.index === 4),
       "approach the final left turn", { steer: true, attempts: 610, frames: 8 });
@@ -591,27 +615,50 @@ try {
     assert.equal(await review.count(), 0);
     assert.deepEqual(await cardsFor(page, keptCue.en), [keptCue]);
     checkSightlines(await page.evaluate(taxiSightlines), "second pickup");
-    if (shots && !phone) {
-      await page.keyboard.press("1");
-      await waitFor(() => phase("drive"), "route 2 is ready to drive");
-      await page.evaluate(installSteering, {});
-      await waitFor(() => heard("tx_r2_c1"), "route 2 first cue", { steer: true });
-      await waitFor(() => page.locator('.taxi-action[data-action="left"]').count(), "route 2 first turn chip", { steer: true, frames: 8 });
-      await page.evaluate(() => window.__ew.game.setJoystick(0, 0));
-      await shot("route2-cue");
-    }
-    await press(taxiMenu);
-    assert.equal(await taxiMenu.getAttribute("aria-expanded"), "true");
-    await press(page.getByRole("button", { name: uiText("Išlipti"), exact: true }));
+    await checkTaxiFraming(page, "second pickup");
+    await shot("second-greeting", 0);
+    await press(taxiExit);
     await real(470);
-    await waitFor(() => page.locator(".minimap").count(), "the menu exits the ride and restores the HUD");
-    assert(await page.evaluate(() => window.__ew.game.player.root.visible), "on foot again after the menu's way out, in sight");
+    await waitFor(() => page.locator(".minimap").count(), "the corner Exit restores the minimap");
+    const afterExit = await page.evaluate((key) => {
+      const { game, store } = window.__ew;
+      return {
+        onFoot: !game.rides.riding && game.player.root.visible && !game.modes.engaged,
+        fare: store.getState().progress.taxi?.lastFare,
+        savedFare: JSON.parse(localStorage.getItem(key) ?? "null")?.taxi?.lastFare,
+      };
+    }, `${storage}-progress-v1`);
+    assert.deepEqual(afterExit, { onFoot: true, fare: { routeId: "r1", fare: 12000, tip: 1000 },
+      savedFare: { routeId: "r1", fare: 12000, tip: 1000 } });
+    assert.deepEqual(await cardsFor(page, keptCue.en), [keptCue]);
     await checkNoRideHints(page, "after exiting the mode", uiText("Kelias užimtas"));
     assert.deepEqual(errors, []);
-    await saveTaxiEvidence(page, label, { townEntryMs, firstPlayableMs });
+    assert.equal(await page.evaluate(() => window.__taxiEvidence.result().cueOverlap), null, "the full cue stays clear of ride notices");
+    timing.status = "passed";
     console.log("ok", label);
-    await context.close();
+    assert(!coldLoad?.error, `cold load evidence: ${coldLoad?.error}`);
+  } finally {
+    if (await page.evaluate(() => Boolean(window.__taxiEvidence)).catch(() => false)) await saveTaxiEvidence(page, label, timing);
   }
+}
+
+const failures = [];
+try {
+  for (const [width, height] of sizes) {
+    const phone = width === 390 || height === 390;
+    const options = { viewport: { width, height }, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone };
+    const coldLoad = await coldTaxiLoads(browser, options, base, seed).catch((err) => ({ error: String(err) }));
+    const context = await browser.newContext(options);
+    try {
+      await playViewport(context, width, height, phone, coldLoad);
+    } catch (err) {
+      console.error(`${width}x${height}`, err);
+      failures.push(`${width}x${height}`);
+    } finally {
+      await context.close();
+    }
+  }
+  assert.deepEqual(failures, [], "all taxi viewports complete independently");
 } finally {
   await browser.close();
 }

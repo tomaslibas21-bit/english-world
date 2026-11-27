@@ -53,8 +53,10 @@ const wideFollowFov = (aspect: number) => aspect > 1.9 ? clamp(verticalFov(40, a
 const JOLT_TIME = 0.42;
 type TaxiArm = { yaw: number; back: number; up: number };
 const TAXI_CHASE: TaxiArm = { yaw: 0, back: 12, up: 4.7 };
-// Below the edge of the stand roof, looking out from the avenue side.
-const TAXI_PICKUP: TaxiArm = { yaw: degToRad(20), back: 10.8, up: 3.7 };
+const TAXI_RETRY: TaxiArm = { yaw: degToRad(20), back: 10.8, up: 3.7 };
+// Set the eye on the road side of the terminal's posts before the greeting appears.
+const TAXI_ROADSIDE: TaxiArm = { yaw: degToRad(80), back: 21, up: 5.2 };
+const TAXI_BANK_PHONE: TaxiArm = { yaw: degToRad(55), back: 16, up: 4.5 };
 const TAXI_ALTERNATES: readonly TaxiArm[] = [
   { yaw: degToRad(35), back: 9, up: 4.5 },
   { yaw: degToRad(-45), back: 8, up: 4.5 },
@@ -62,15 +64,18 @@ const TAXI_ALTERNATES: readonly TaxiArm[] = [
 ];
 const TAXI_HOLD_METRES = 6;
 const TAXI_BLEND_SECONDS = 0.4;
+const TAXI_PICKUP_BLEND_SECONDS = 1.15;
 
-type TaxiSubject = {
+export type TaxiSubject = {
   position: THREE.Vector3;
   heading(): number;
   width: number;
   length: number;
   height: number;
 };
-type Sightline = (from: THREE.Vector3, to: THREE.Vector3) => boolean;
+type Sightline = ((from: THREE.Vector3, to: THREE.Vector3) => boolean) & {
+  clearPickup?(camera: THREE.PerspectiveCamera, subject: TaxiSubject): boolean;
+};
 
 export class CameraRig {
   cam: THREE.PerspectiveCamera;
@@ -93,6 +98,7 @@ export class CameraRig {
     elapsed: number;
     nextCheck: number;
     last: THREE.Vector3;
+    pickup: boolean;
   } | null = null;
   taxiSnapRays = 0;
   private taxiFov = 55;
@@ -256,12 +262,16 @@ export class CameraRig {
   }
 
   /** Pick a view under the pickup/retry fade, with at most five positions and four rays each. */
-  snapTaxi(subject: TaxiSubject, clear: Sightline) {
+  snapTaxi(subject: TaxiSubject, clear: Sightline, pickup = false, bankRetry = false) {
     const points = this.taxiSightPoints(subject);
     const candidate = new THREE.Vector3();
     const heading = subject.heading();
     this.taxiSnapRays = 0;
-    const candidates = [TAXI_PICKUP, TAXI_CHASE, ...TAXI_ALTERNATES];
+    const mobileBank = bankRetry && (this.cam.aspect < 0.87 || this.cam.aspect > 1.9);
+    const first = pickup ? TAXI_ROADSIDE : mobileBank ? TAXI_BANK_PHONE : TAXI_RETRY;
+    const candidates = [first, TAXI_CHASE, ...TAXI_ALTERNATES];
+    const frame = pickup && clear.clearPickup ? new THREE.PerspectiveCamera(55, this.cam.aspect, this.cam.near, this.cam.far) : undefined;
+    const look = this.taxiLook(subject.position, heading, new THREE.Vector3());
     const arm = candidates.find((arm) => {
       this.taxiPosition(subject.position, heading, arm, candidate);
       let visible = 0;
@@ -269,14 +279,21 @@ export class CameraRig {
         this.taxiSnapRays++;
         if (clear(candidate, point)) visible++;
       }
-      return visible === points.length;
+      if (visible !== points.length) return false;
+      if (!frame) return true;
+      frame.position.copy(candidate);
+      frame.lookAt(look);
+      frame.fov = this.taxiFrameFov(subject, heading, candidate, look);
+      frame.updateProjectionMatrix();
+      frame.updateMatrixWorld();
+      return clear.clearPickup!(frame, subject);
     });
     if (!arm) return false;
 
     this.mode = this.lastMode = "follow";
     this.blendT = this.manualT = this.yawVel = 0;
     this.slideYaw = this.standYaw = null;
-    this.taxiShot = { subject, clear, arm, heading, distance: 0, elapsed: 0, nextCheck: 0, last: subject.position.clone() };
+    this.taxiShot = { subject, clear, arm, heading, distance: 0, elapsed: 0, nextCheck: 0, last: subject.position.clone(), pickup };
     this.placeTaxiShot(this.taxiShot);
     this.joltT = JOLT_TIME;
     this.cam.fov = this.fovFor(this.cam.aspect, 1, false);
@@ -320,19 +337,27 @@ export class CameraRig {
     return this.taxiArm;
   }
 
-  private placeTaxiShot({ subject, heading, arm, elapsed }: NonNullable<CameraRig["taxiShot"]>) {
+  private placeTaxiShot({ subject, heading, arm, elapsed, pickup }: NonNullable<CameraRig["taxiShot"]>) {
     const p = subject.position;
-    const frame = this.mixTaxiArm(arm, smoothstep(0, TAXI_BLEND_SECONDS, elapsed));
+    const blend = smoothstep(0, pickup ? TAXI_PICKUP_BLEND_SECONDS : TAXI_BLEND_SECONDS, elapsed);
+    const frame = this.mixTaxiArm(arm, blend);
     this.yaw = heading + frame.yaw;
     this.taxiPosition(p, heading, frame, this.curPos);
     // Aim into the street as the cab turns, while its trailing camera arm eases around behind it.
     const course = heading + 0.85 * angleDiff(subject.heading(), heading);
-    this.ahead.set(Math.sin(course) * 3.2, 0, Math.cos(course) * 3.2);
-    this.curLook.set(p.x + this.ahead.x, p.y + 1.45, p.z + this.ahead.z);
+    this.taxiLook(p, course, this.curLook);
     this.chest.copy(p).y += 1.35;
+    this.taxiFov = this.taxiFrameFov(subject, subject.heading(), this.curPos, this.curLook);
+  }
 
+  private taxiLook(p: THREE.Vector3, course: number, out: THREE.Vector3) {
+    return out.set(p.x + Math.sin(course) * 3.2, p.y + 1.45, p.z + Math.cos(course) * 3.2);
+  }
+
+  private taxiFrameFov(subject: TaxiSubject, heading: number, pos: THREE.Vector3, look: THREE.Vector3) {
     // Match the cab's screen width as the arm moves under the fade and out from the stand.
-    const forward = this.taxiForward.subVectors(this.curLook, this.curPos).normalize();
+    const p = subject.position;
+    const forward = this.taxiForward.subVectors(look, pos).normalize();
     const right = this.taxiRight.set(-forward.z, 0, forward.x).normalize();
     const fx = Math.sin(heading), fz = Math.cos(heading);
     let left = Infinity, rightEdge = -Infinity;
@@ -340,7 +365,7 @@ export class CameraRig {
       for (const across of [-subject.width / 2, subject.width / 2]) {
         for (const y of [0, subject.height]) {
           const corner = this.v2.set(p.x + along * fx + across * fz, p.y + y, p.z + along * fz - across * fx)
-            .sub(this.curPos);
+            .sub(pos);
           const x = corner.dot(right) / corner.dot(forward);
           left = Math.min(left, x);
           rightEdge = Math.max(rightEdge, x);
@@ -348,24 +373,29 @@ export class CameraRig {
       }
     }
     const width = this.cam.aspect < 0.87 ? 0.25 : this.cam.aspect > 1.9 ? 0.115 : 0.125;
-    this.taxiFov = radToDeg(2 * Math.atan((rightEdge - left) / (2 * this.cam.aspect * width)));
+    return radToDeg(2 * Math.atan((rightEdge - left) / (2 * this.cam.aspect * width)));
   }
 
   private updateTaxiShot(dt: number) {
     const shot = this.taxiShot!;
-    const { subject, clear, arm, last } = shot;
-    shot.heading += angleDiff(subject.heading(), shot.heading) * (1 - Math.exp(-dt / 0.2));
+    const { subject, clear, arm, last, pickup } = shot;
     shot.distance += Math.hypot(subject.position.x - last.x, subject.position.z - last.z);
     last.copy(subject.position);
     shot.nextCheck -= dt;
-    if (arm !== TAXI_CHASE && shot.elapsed < TAXI_BLEND_SECONDS && shot.distance >= TAXI_HOLD_METRES && shot.nextCheck <= 0) {
+    const blendSeconds = pickup ? TAXI_PICKUP_BLEND_SECONDS : TAXI_BLEND_SECONDS;
+    const holdMetres = pickup ? 10 : TAXI_HOLD_METRES;
+    // While departing, a small steering correction should not swing the eye back into the stand.
+    if (!pickup || shot.distance >= holdMetres) {
+      shot.heading += angleDiff(subject.heading(), shot.heading) * (1 - Math.exp(-dt / 0.2));
+    }
+    if (arm !== TAXI_CHASE && shot.elapsed < blendSeconds && shot.distance >= holdMetres && shot.nextCheck <= 0) {
       const points = this.taxiSightPoints(subject);
       const clearAt = (frame: TaxiArm) => {
         const from = this.taxiPosition(subject.position, shot.heading, frame, this.v1);
         return points.every((point) => clear(from, point));
       };
-      const next = reducedMotion() ? TAXI_BLEND_SECONDS : Math.min(TAXI_BLEND_SECONDS, shot.elapsed + dt);
-      if ((shot.elapsed > 0 || clearAt(TAXI_CHASE)) && clearAt(this.mixTaxiArm(arm, smoothstep(0, TAXI_BLEND_SECONDS, next)))) {
+      const next = reducedMotion() ? blendSeconds : Math.min(blendSeconds, shot.elapsed + dt);
+      if ((shot.elapsed > 0 || clearAt(TAXI_CHASE)) && clearAt(this.mixTaxiArm(arm, smoothstep(0, blendSeconds, next)))) {
         shot.elapsed = next;
       } else {
         shot.nextCheck = 0.2;
