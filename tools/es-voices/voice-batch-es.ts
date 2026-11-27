@@ -28,6 +28,12 @@
 //   redo [--below=0.8]            failed clips go back to the next prepare (their takes kept in <work>/rejected/)
 //   install [--to=<repo>]         the clips, manifest.json and repair-versions.json into <repo>/public/audio-es/
 //   ledger                        the spend so far
+// --scenes (b20, 27 Nov 2026): the same commands for the scene cards' narration only (tools/es-voices/scene-voices-es.ts),
+// in its own work folder ~/puerto-colibri-voicing-scenes: `prepare --scenes [--sample]`, `send --scenes`, `fetch --scenes`,
+// `check --scenes` (each clip heard in its own language: Spanish, English or Lithuanian), `scene-round <round> --scenes`
+// (the fetched sample as a sample round, for `judge <round> --scenes` and `sheet <round> --scenes`), `redo --scenes`,
+// `install --scenes` (adds the new clips to <repo>/public/audio-es/manifest.json, never changing an entry already there)
+// and `upload --scenes` (new R2 objects only, in both course folders, through r2_upload_new.py).
 // The work folder is ~/puerto-colibri-voicing (PC_VOICING to change it): lines, requests, batch results, the clean
 // 16 kHz copies Whisper hears, rejected takes, the ledger, and the master copy of the clips (audio-es/).
 // The key: GEMINI_API_KEY in ~/english-world/.env.local (PC_ENV to change it), read by this script into memory and
@@ -51,12 +57,15 @@ import { reachReport } from "../enumerate";
 import { enumerateEs, mergeUtts, type EsUtt, type LinesResult } from "./lines-es";
 import { accentOf, castingProblems, roleOf, styleFor, voiceFor, whoOf, type Accent, type StyleOpts } from "./casting-es";
 import { decodeAudio, trimAndNormalize } from "../audio-util";
+import { SCENE_NARRATORS, sceneUttsEs, type SceneVoice } from "./scene-voices-es";
 import { cutRepeats, findRepeats, hearPieces, judgePieces, type Clip, type Edition, type Heard } from "../voice-pieces";
 
 if (EDITION.id !== "es") { console.error("Run with the Spanish edition: EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/es-voices/voice-batch-es.ts …"); process.exit(1); }
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
-const WORK = process.env.PC_VOICING ?? path.join(os.homedir(), "puerto-colibri-voicing");
+/** The scene cards' narration alone (scene-voices-es.ts), in its own work folder. */
+const SCENES = process.argv.includes("--scenes");
+const WORK = process.env.PC_VOICING ?? path.join(os.homedir(), SCENES ? "puerto-colibri-voicing-scenes" : "puerto-colibri-voicing");
 const CLIPS = path.join(WORK, "audio-es");
 const WAV = path.join(WORK, "wav16");
 const MANIFEST = path.join(CLIPS, "manifest.json");
@@ -94,6 +103,8 @@ export interface Line {
   /** What Gemini is given to say (geminiTextEs), the voice, the style, the sound of the setting. */
   text: string; gv: string; style: string; fx?: "phone" | "video";
   where: string; sits: string[]; neutral?: boolean; spain?: boolean;
+  /** The scene narration's language (Spanish when absent). */
+  lang?: "es" | "en" | "lt";
 }
 interface Recorded { gv: string; style: string; text: string; fx?: string; tries: number; ok: boolean; sec?: number; tokens?: number; textTokens?: number; why?: string }
 interface Job { file: string; count: number; estimate: number; uploaded?: string; batch?: string; state?: string; stats?: unknown; results?: string; fetched?: boolean; failed?: boolean; created?: string }
@@ -233,7 +244,26 @@ function linesPart() {
   const res = enumerateEs({ fuzzRuns: Number(flag("fuzz") ?? 120), part: [k, n], ...(flag("only") ? { only: flag("only")!.split(",") } : {}) });
   writeJson(flag("out")!, res, true);
 }
+/** The scene narration as lines: English and Lithuanian are cleaned the way Maple Harbor's lines are. */
+const geminiTextPlain = (s: string) => s.replace(/[<>]/g, "").replace(/&/g, " and ").replace(/[“”„«»]/g, "\"").replace(/…/g, "...").replace(/\s*—\s*/g, ", ").replace(/\s+/g, " ").trim();
+function sceneLines(): Line[] {
+  return sceneUttsEs().map((u) => {
+    const n = SCENE_NARRATORS[u.voice];
+    return { key: u.key, voice: u.voice, who: u.voice, accent: n.accent, speed: 1, say: u.say, shown: u.say, text: n.lang === "es" ? geminiTextEs(u.say) : geminiTextPlain(u.say),
+      gv: n.gv, style: n.style, where: u.where, sits: [u.sit], lang: n.lang };
+  });
+}
+/** The scene sample: a few lines of every narrator, short to long (4 Mexican, 3 neutral, 3 English, 4 Lithuanian). */
+function sceneSample(lines: Line[]): Line[] {
+  const per: Record<SceneVoice, number> = { es_narr: 4, esn_narr: 3, en_narr: 3, lt_narr: 4 };
+  return (Object.keys(per) as SceneVoice[]).flatMap((v) => {
+    const ls = lines.filter((l) => l.voice === v && l.say.length >= 25).sort((a, b) => a.say.length - b.say.length || a.say.localeCompare(b.say));
+    return Array.from({ length: per[v] }, (_, i) => ls[Math.floor(((i + 0.5) / per[v]) * ls.length)]).filter(Boolean);
+  });
+}
+
 async function allLines(styleOpts?: StyleOpts): Promise<Line[]> {
+  if (SCENES) return sceneLines();
   const out: Line[] = [];
   const nobody = new Set<string>();
   for (const u of await utterances()) {
@@ -278,7 +308,7 @@ async function plan() {
   const done = lines.filter((l) => manifest[l.key]).length;
   if (done) console.log(`already recorded: ${done}`);
   console.log("\nclips per voice:");
-  for (const [who, p] of [...per].sort((a, b) => b[1].n - a[1].n)) console.log(`  ${who.padEnd(12)} ${String(p.n).padStart(5)} clips  ${(p.s / 60).toFixed(1).padStart(5)} min  ${roleOf(who)?.voice}`);
+  for (const [who, p] of [...per].sort((a, b) => b[1].n - a[1].n)) console.log(`  ${who.padEnd(12)} ${String(p.n).padStart(5)} clips  ${(p.s / 60).toFixed(1).padStart(5)} min  ${SCENES ? SCENE_NARRATORS[who as SceneVoice]?.gv : roleOf(who)?.voice}`);
   const odd = lines.filter((l) => /[()*[\]_{}<>|~^\\$#&%@]|\d/.test(l.say));
   if (odd.length) { console.log(`\n${odd.length} lines with digits or signs a voice might read its own way:`); for (const l of odd.slice(0, 25)) console.log(`  ${l.who}: ${l.say}${l.text !== l.say ? `   → ${l.text}` : ""}`); }
 }
@@ -499,7 +529,8 @@ async function prepare() {
   if (problems.length) { console.log("casting problems:\n  " + problems.join("\n  ")); process.exit(1); }
   const size = Number(flag("size") ?? 3000);
   // --accent=mx: only the Mexican set (the default), --accent=neutral: only the neutral one
-  const lines = (await allLines()).filter((l) => !flag("accent") || l.accent === flag("accent"));
+  const all = await allLines();
+  const lines = (SCENES && has("sample") ? sceneSample(all) : all).filter((l) => !flag("accent") || l.accent === flag("accent"));
   const manifest: Record<string, number> = readJson(MANIFEST, {});
   const recorded: Record<string, Recorded> = readJson(RECORDED, {});
   const jobs = jobsList();
@@ -507,7 +538,7 @@ async function prepare() {
   fs.mkdirSync(reqDir, { recursive: true });
   // request files of this kind never sent are made again (another kind's stay: the neutral set's files wait while the
   // Mexican set's are remade); lines in batches still running, or waiting in another kind's file, are not asked twice
-  const kind = flag("kind") ?? "lines";
+  const kind = flag("kind") ?? (SCENES && has("sample") ? "sample" : "lines");
   const sent = new Set(jobs.map((j) => j.file));
   const unsent = (f: string) => !sent.has(path.join("requests", f.replace(/\.lines\.json$/, ".jsonl")));
   for (const f of fs.readdirSync(reqDir)) if (unsent(f) && new RegExp(`^\\d+-${kind}(-[ab])*\\.(jsonl|lines\\.json)$`).test(f)) fs.rmSync(path.join(reqDir, f));
@@ -750,6 +781,9 @@ function alike(a: string, b: string): number {
 }
 /** How alike the line and what Whisper heard are, 0…1, letter by letter (accents, punctuation, spaces and how a number
  *  is written don't count). Both the spoken form and the shown form are tried. */
+/** The scene narration in English or Lithuanian: letter by letter, without accents, punctuation or spaces. */
+const plainLetters = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const scoreOf = (l: Line, heard: string) => (!l.lang || l.lang === "es" ? likenessEs(l.say, heard, l.shown) : alike(plainLetters(l.say), plainLetters(heard)));
 export function likenessEs(said: string, heard: string, shown?: string): number {
   const one = (s: string) => Math.max(alike(letters(s), letters(heard)), alike(letters(onceEach(s)), letters(onceEach(heard))));
   return Math.max(one(said), shown && shown !== said ? one(shown) : 0);
@@ -791,13 +825,13 @@ export function paces(keys: string[], sec: Record<string, number>, said: Map<str
 }
 
 /** Whisper (Spanish), serially and niced: each file's transcript. `full`: the 30-second window (else 10 s). */
-async function whisper(files: string[], full: boolean, onPart?: (done: number) => void): Promise<Map<string, string>> {
+async function whisper(files: string[], full: boolean, onPart?: (done: number) => void, lang = "es"): Promise<Map<string, string>> {
   if (!fs.existsSync(WHISPER_MODEL)) { console.error(`no Whisper model at ${WHISPER_MODEL} (set WHISPER_MODEL)`); process.exit(1); }
   const run = promisify(execFile);
   const heard = new Map<string, string>();
   for (let i = 0; i < files.length; i += 200) {
     const part = files.slice(i, i + 200);
-    await run("nice", ["-n", "10", "whisper-cli", "-m", WHISPER_MODEL, "-l", "es", "-nt", "-np", "-otxt", "-t", "8", ...(full ? [] : ["-ac", "512"]), ...part], { maxBuffer: 64 << 20 });
+    await run("nice", ["-n", "10", "whisper-cli", "-m", WHISPER_MODEL, "-l", lang, "-nt", "-np", "-otxt", "-t", "8", ...(full ? [] : ["-ac", "512"]), ...part], { maxBuffer: 64 << 20 });
     for (const f of part) {
       const txt = f + ".txt";
       heard.set(f, fs.existsSync(txt) ? fs.readFileSync(txt, "utf8").replace(/\s+/g, " ").trim() : "");
@@ -837,6 +871,51 @@ async function checkSamples() {
 /** A Gemini listener for the sample, not told which accent was asked for: which accent it hears (Mexican, neutral Latin
  *  American, Spain, other), whether the speaker sounds native, the age, the pace, the words. A second pair of ears
  *  where nobody here can listen, and the check that a "Mexican" clip doesn't come out neutral or the reverse; cents. */
+/** The listener's question for the scene narration in English or Lithuanian: is it native, are the words right. */
+const otherPrompt = (x: any) => {
+  const lang = x.lang === "lt" ? "Lithuanian" : "American English";
+  return `You are an expert in ${lang} pronunciation and a voice director. Listen to this short narration clip from a language-learning game. The narrator should say exactly: "${x.say}"
+Judge only what you hear. Answer in JSON with these keys:
+"language": the language you hear;
+"sounds_native": true if it sounds like a native ${lang} speaker, false if you hear a foreign accent;
+"accent_notes": one short sentence on the pronunciation (stress, vowels, any foreign sounds);
+"gender": "female" or "male";
+"pace": "slow", "normal" or "fast";
+"words_match": true if the words are exactly the expected ones (ignoring punctuation), else false;
+"differences": the words that differ, are repeated, missing or added, or "" if none;
+"naturalness": 1 to 5 (5 = a natural native narrator);
+"issues": anything else wrong (cut off, odd pause, robotic, odd emphasis), or "".`;
+};
+
+/** The fetched scene sample as a sample round (samples/<round>/: the clips as <who>-<key>.mp3 and index.json), so
+ *  that \`judge <round>\` and \`sheet <round>\` work on it: `scene-round <round> --scenes`. */
+function sceneRound() {
+  const round = args[1];
+  if (!SCENES || !round || round.startsWith("--")) { console.error("usage: scene-round <round> --scenes"); process.exit(1); }
+  const dir = path.join(WORK, "samples", round);
+  fs.mkdirSync(dir, { recursive: true });
+  const reqDir = path.join(WORK, "requests");
+  const lines = fs.readdirSync(reqDir).filter((f) => /-sample\.lines\.json$/.test(f)).flatMap((f) => readJson<Line[]>(path.join(reqDir, f), []));
+  const index = lines.filter((l) => fs.existsSync(mp3Of(l.key))).map((l) => {
+    fs.copyFileSync(mp3Of(l.key), path.join(dir, `${l.who}-${l.key}.mp3`));
+    return { key: l.key, voice: l.voice, who: l.who, accent: l.accent, lang: l.lang ?? "es", gv: l.gv, style: l.style, say: l.say, shown: l.shown, text: l.text, where: l.where, sits: l.sits };
+  });
+  // --mh=<Maple Harbor worktree>: its scene sample too (English and Lithuanian narrators), heard by the same listener
+  const mh = flag("mh");
+  if (mh) {
+    const mhReq = path.join(mh, "voicing-scenes/requests");
+    const mhLines = fs.readdirSync(mhReq).filter((f) => /-sample\.lines\.json$/.test(f)).flatMap((f) => readJson<any[]>(path.join(mhReq, f), []));
+    for (const l of mhLines) {
+      const mp3 = path.join(mh, "public/audio-v2", l.key + ".mp3");
+      if (!fs.existsSync(mp3)) continue;
+      fs.copyFileSync(mp3, path.join(dir, `mh_${l.who}-${l.key}.mp3`));
+      index.push({ key: l.key, voice: l.voice, who: `mh_${l.who}`, accent: "mx", lang: l.lang ?? "en", gv: l.gv, style: l.style, say: l.say, shown: l.say, text: l.text, where: l.where, sits: [] });
+    }
+  }
+  writeJson(path.join(dir, "index.json"), index);
+  console.log(`${index.length} sample clips in ${dir}`);
+}
+
 async function judge() {
   const round = args[1];
   const dir = path.join(WORK, "samples", round ?? "");
@@ -844,7 +923,7 @@ async function judge() {
   const index: any[] = readJson(path.join(dir, "index.json"), []);
   const todo = index.filter((x) => !x.error && !x.judge && fs.existsSync(path.join(dir, `${x.who}-${x.key}.mp3`)));
   capCheck(todo.length * 0.0012, `listening to ${todo.length} sample clips`);
-  const prompt = (x: any) => `You are an expert in Spanish dialects and a voice director. Listen to this short voice clip from a language-learning game. The speaker should say exactly: "${x.say}"
+  const prompt = (x: any) => x.lang === "en" || x.lang === "lt" ? otherPrompt(x) : `You are an expert in Spanish dialects and a voice director. Listen to this short voice clip from a language-learning game. The speaker should say exactly: "${x.say}"
 Judge only what you hear. Answer in JSON with these keys:
 "language": the language you hear (e.g. "Spanish", "English", "mixed");
 "accent": the accent of the Spanish, one of "mexican" (clearly Mexican: Mexican intonation and melody, Mexican vowel and consonant habits), "neutral_latin_american" (standard Latin American Spanish with no clear regional features, as in dubbing or international news), "spain" (Peninsular: distinción, apical s, Castilian intonation), "other" (another region, e.g. Caribbean, Rioplatense, Andean, Chilean, or unclear);
@@ -879,7 +958,10 @@ Judge only what you hear. Answer in JSON with these keys:
 /** What the listener heard, by the accent asked for: the accents, native or not, the words, and each clip that
  *  came out another accent than asked (Mexican heard as anything but Mexican; neutral heard as Mexican or Spain). */
 function judgeSummary(index: any[]) {
-  const judged = index.filter((x) => x.judge && !x.judge.raw);
+  const judged = index.filter((x) => x.judge && !x.judge.raw && (!x.lang || x.lang === "es"));
+  // the scene narration in English or Lithuanian: native or not, and the words
+  for (const x of index.filter((x) => x.judge && !x.judge.raw && (x.lang === "en" || x.lang === "lt")))
+    console.log(`  [${x.lang}] ${x.gv} ${x.key}: ${x.judge.sounds_native ? "native" : "NOT NATIVE"}, words ${x.judge.words_match ? "match" : "DIFFER: " + x.judge.differences}, nat ${x.judge.naturalness}, ${x.judge.pace}${x.judge.issues ? ", " + x.judge.issues : ""} (${x.judge.accent_notes})`);
   for (const acc of ["mx", "neutral", "spain"]) {
     const xs = judged.filter((x) => (x.accent ?? "mx") === acc);
     if (!xs.length) continue;
@@ -947,34 +1029,43 @@ async function check() {
   const lines = knownLines();
   const todo = Object.keys(manifest).filter((k) => recorded[k]?.ok && fs.existsSync(wavOf(k)) && results[k]?.text !== madeFrom(recorded[k]));
   console.log(`${todo.length} clips to check`);
-  for (const [k, r] of Object.entries(results)) { const l = lines.get(k); if (l) r.score = +likenessEs(l.say, r.heard, l.shown).toFixed(3); }
+  for (const [k, r] of Object.entries(results)) { const l = lines.get(k); if (l) r.score = +scoreOf(l, r.heard).toFixed(3); }
   let checked = 0;
-  const listen = async (keys: string[], full: boolean) => {
+  const listen = async (keys: string[], full: boolean, lang = "es") => {
     if (!keys.length) return;
-    const heard = await whisper(keys.map(wavOf), full, () => {});
+    const heard = await whisper(keys.map(wavOf), full, () => {}, lang);
     for (const k of keys) {
       const l = lines.get(k);
       const h = heard.get(wavOf(k)) ?? "";
-      results[k] = { heard: h, score: +likenessEs(l?.say ?? recorded[k].text, h, l?.shown).toFixed(3), text: madeFrom(recorded[k]), ...(full ? { full } : {}) };
+      results[k] = { heard: h, score: +(l ? scoreOf(l, h) : likenessEs(recorded[k].text, h)).toFixed(3), text: madeFrom(recorded[k]), ...(full ? { full } : {}) };
     }
     writeJson(CHECK, results);
     checked += keys.length;
     process.stdout.write(`\r  ${checked} heard`);
   };
+  // the scene narration is heard in its own language (Spanish, English or Lithuanian)
+  const langOf = (k: string) => lines.get(k)?.lang ?? "es";
+  const listenAll = async (keys: string[], full: boolean) => {
+    for (const lang of [...new Set(keys.map(langOf))]) await listen(keys.filter((k) => langOf(k) === lang), full, lang);
+  };
   // short clips first in a 10-second window (about twice as fast), long ones in the full window, and a doubtful one
   // (below 0.85, or Whisper heard more than the line) again in the full window
   for (let i = 0; i < todo.length; i += 1000) {
     const part = todo.slice(i, i + 1000);
-    await listen(part.filter((k) => manifest[k] <= 9.5), false);
-    await listen(part.filter((k) => manifest[k] > 9.5), true);
+    await listenAll(part.filter((k) => manifest[k] <= 9.5), false);
+    await listenAll(part.filter((k) => manifest[k] > 9.5), true);
   }
-  await listen(Object.keys(results).filter((k) => manifest[k] && recorded[k]?.ok && lines.has(k) && !results[k].full && (results[k].score < 0.85 || heardMore(lines.get(k)!.say, results[k].heard))), true);
+  await listenAll(Object.keys(results).filter((k) => manifest[k] && recorded[k]?.ok && lines.has(k) && !results[k].full && (results[k].score < 0.85 || heardMore(lines.get(k)!.say, results[k].heard))), true);
   // Piece by piece: Whisper writes a restart once more often than not, so every clip is heard again cut at its
   // pauses, and its sound is compared with itself (tools/voice-pieces.ts). A take is heard once.
   const unheard = Object.keys(results).filter((k) => manifest[k] && recorded[k]?.ok && results[k].text === madeFrom(recorded[k]) && results[k].pieces === undefined && fs.existsSync(wavOf(k)));
   if (unheard.length) {
     console.log(`\n${unheard.length} clips to hear piece by piece`);
-    const heard = await hearPieces(unheard.map((k) => ({ key: k, path: wavOf(k) })), { engine: PIECES_ENGINE, lang: "es", log: (t) => process.stdout.write(t) });
+    const heard = new Map<string, Heard>();
+    for (const lang of [...new Set(unheard.map(langOf))]) {
+      const ks = unheard.filter((k) => langOf(k) === lang);
+      for (const [k, h] of await hearPieces(ks.map((k) => ({ key: k, path: wavOf(k) })), { engine: lang === "lt" ? "whisper" : PIECES_ENGINE, lang: lang as "es", log: (t) => process.stdout.write(t) })) heard.set(k, h);
+    }
     for (const k of unheard) Object.assign(results[k], piecesOf(lines.get(k)?.say ?? recorded[k].text, heard.get(k)!));
     writeJson(CHECK, results);
   }
@@ -1177,6 +1268,7 @@ function adopt() {
  *  repair-versions.json are kept in git). A clip that was installed before and has been recorded again since gets a
  *  repair version (its content hash), so a browser that cached the old take fetches the new one. */
 function install() {
+  if (SCENES) return installScenes();
   const repo = path.resolve(flag("to") ?? ROOT);
   const dest = path.join(repo, "public/audio-es");
   const manifest: Record<string, number> = readJson(MANIFEST, {});
@@ -1198,6 +1290,48 @@ function install() {
   fs.copyFileSync(MANIFEST, path.join(dest, "manifest.json"));
   fs.copyFileSync(REPAIRS, path.join(dest, "repair-versions.json"));
   console.log(`${Object.keys(manifest).length} clips in ${dest} (${copied} copied now), ${Object.keys(repairs).length} repair versions (${repaired} new)`);
+}
+
+/** The scene narration's clips into <repo>/public/audio-es/: each new clip is copied and ADDED to the repo's manifest;
+ *  an entry already there is never changed (another set's clip, or a scene clip installed before). */
+function installScenes() {
+  const repo = path.resolve(flag("to") ?? ROOT);
+  const dest = path.join(repo, "public/audio-es");
+  const ours: Record<string, number> = readJson(MANIFEST, {});
+  const theirs: Record<string, number> = readJson(path.join(dest, "manifest.json"), {});
+  const keys = new Set(sceneLines().map((l) => l.key));
+  let added = 0, kept = 0;
+  for (const [k, sec] of Object.entries(ours)) {
+    if (!keys.has(k) || !fs.existsSync(mp3Of(k))) continue;
+    if (theirs[k] !== undefined) { kept++; continue; }
+    fs.copyFileSync(mp3Of(k), path.join(dest, k + ".mp3"));
+    theirs[k] = sec;
+    added++;
+  }
+  writeJson(path.join(dest, "manifest.json"), theirs, true);
+  console.log(`${added} scene clips added to ${dest}/manifest.json (${Object.keys(theirs).length} entries); ${kept} were there already and were left as they are`);
+  const missing = [...keys].filter((k) => theirs[k] === undefined);
+  if (missing.length) console.log(`${missing.length} scene lines still have no clip (see check / redo)`);
+}
+
+/** The scene narration's clips go up as NEW objects only, in both course folders (SME and SM read the same manifest):
+ *  r2_upload_new.py checks that each key is missing, puts it and reads it back; a key already there is never written. */
+async function upload() {
+  if (!SCENES) { console.error("upload is for the scene narration only (--scenes); the other clips go up with their own tools"); process.exit(1); }
+  const manifest: Record<string, number> = readJson(MANIFEST, {});
+  const keys = sceneLines().map((l) => l.key).filter((k) => manifest[k] && fs.existsSync(mp3Of(k)));
+  const keysFile = path.join(WORK, "upload-keys.json");
+  writeJson(keysFile, keys);
+  const script = process.env.R2_UPLOAD_NEW ?? path.join(os.homedir(), "claude-work/b8/b8-voices/r2/r2_upload_new.py");
+  for (const course of (flag("course") ?? "spanish-master-en,spanish-master").split(",")) {
+    const report = path.join(WORK, `upload-report-${course}.json`);
+    console.log(`${keys.length} scene clips → fluent-steps-audio/${course}/game/audio-es/ (new objects only; report ${report})`);
+    await new Promise<void>((done, fail) => spawn("python3", [script, `fluent-steps-audio/${course}/game/audio-es`, CLIPS, keysFile, report], { stdio: "inherit" })
+      .on("exit", (c) => (c === 0 ? done() : fail(new Error(`r2_upload_new.py exit ${c}`)))));
+    const rep: Record<string, { status: string }> = readJson(report, {});
+    const by = (st: string) => keys.filter((k) => rep[k]?.status === st).length;
+    console.log(`  read back identical ${by("read back identical")}, already there (not written) ${by("present: not written")}, other ${keys.length - by("read back identical") - by("present: not written")}`);
+  }
 }
 
 /** What both sets would cost in batch, from what the sample's clips really cost: audio tokens fitted to syllables and
@@ -1289,7 +1423,7 @@ function showLedger() {
   console.log(`spent $${spent.toFixed(3)}; batches running about $${committed.toFixed(3)}; cap $${CAP}`);
 }
 
-const commands: Record<string, () => unknown> = { plan, sample, "check-samples": checkSamples, judge, sheet, prepare, send, status: () => status(), fetch: fetchAll, check, redo, repeats, cut, retake, adopt, install, ledger: showLedger, voices: listVoices, "lines-part": linesPart, try: tryOne, project };
+const commands: Record<string, () => unknown> = { plan, sample, "check-samples": checkSamples, judge, sheet, prepare, send, status: () => status(), fetch: fetchAll, check, redo, repeats, cut, retake, adopt, install, ledger: showLedger, voices: listVoices, "lines-part": linesPart, try: tryOne, project, "scene-round": sceneRound, upload };
 if (process.argv[1]?.endsWith("voice-batch-es.ts")) {
   if (!commands[cmd]) { console.log("commands: " + Object.keys(commands).join(", ") + " (see the top of tools/es-voices/voice-batch-es.ts)"); process.exit(1); }
   await commands[cmd]();
