@@ -16,7 +16,7 @@ interface TaxiUi {
   feedback: boolean;
   retry: boolean;
   replay: boolean;
-  result: (ReturnType<typeof taxiScore> & { fare: number; tip: number; onTarget: boolean; cards: number }) | null;
+  result: (ReturnType<typeof taxiScore> & { fare: number; tip: number; onTarget: boolean; cards: number; hotel: boolean }) | null;
   review?: ResolvedPhrase[];
 }
 

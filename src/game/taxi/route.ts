@@ -64,12 +64,12 @@ export function approach(route: TaxiRoute, index: number): Point[] {
 }
 
 /** Keep the bay painted even when the preceding junction is less than 25 m from it. */
-export function parkingBayInRange(route: TaxiRoute, index: number, p: Point) {
+export function parkingBayInRange(route: TaxiRoute, index: number, p: Point, range = SLOW_ZONE) {
   const last = route.decisions.length - 1;
   if (index < last - 1 || route.decisions[last].action !== "stop") return false;
   const { nearest, remaining } = approachDistance(approach(route, index), p);
   const next = index === last ? 0 : approachDistance(approach(route, last), route.decisions[index].at).remaining;
-  return nearest < 18 && remaining + next <= SLOW_ZONE;
+  return nearest < 18 && remaining + next <= range;
 }
 
 function axis(a: Point, b: Point) {

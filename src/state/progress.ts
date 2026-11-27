@@ -58,7 +58,7 @@ export interface Progress {
   miniGameHelp?: Record<string, import("../game/kit/help").HelpProgress>;
   photoWalk?: import("../game/photowalk/state").PhotoWalkProgress;
   wordGames?: Record<string, import("../game/road/save").WordGameProgress>;
-  taxi?: { nextRoute: number };
+  taxi?: { nextRoute: number; lastFare?: { routeId: string; fare: number; tip: number } };
   lighthouse?: { greeted?: boolean; boat?: { id: string; x: number; z: number; rot: number } };
   cave?: import("../game/cave/quest").CaveSave;
   phone?: PhoneProgress;

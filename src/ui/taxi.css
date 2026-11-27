@@ -2,6 +2,12 @@
 .mode-hud .toolbar.in-ride:not(.menu-open) .radio-tool { visibility: hidden; }
 .mode-hud .toolbar.in-ride:not(.menu-open) .toolbar-extra { visibility: hidden; }
 .taxi-overlay { position: fixed; inset: 0; pointer-events: none; }
+.taxi-hotel-result .mode-score { justify-items: end; }
+.taxi-hotel-result .mode-score .mode-score-card { width: min(42vw, 440px); }
+@media (orientation: portrait) {
+  .taxi-hotel-result .mode-score { align-items: end; }
+  .taxi-hotel-result .mode-score .mode-score-card { width: min(100%, 440px); max-height: 62dvh; }
+}
 .taxi-cue {
   position: absolute;
   top: max(12px, env(safe-area-inset-top));

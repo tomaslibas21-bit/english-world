@@ -22,7 +22,7 @@ import type { Door, StandTaxi } from "../world/town";
 import { carFootprint, carHasRoof, carModelEntry } from "../world/carModels";
 import { CAR_SEATS } from "../rides/shapes";
 import {
-  approach, approachDistance, approachSpeed, approachTime, checkDecision, decisionHeading, inStopZone, listeningSpeed,
+  approach, approachDistance, approachSpeed, approachTime, checkDecision, decisionHeading, listeningSpeed,
   parkingBayInRange, resetPose, TAXI_LISTEN_MARGIN, taxiScore, type TaxiRoute,
 } from "./route";
 import { createStopBay } from "./stopBay";
@@ -109,7 +109,17 @@ class TaxiMode implements GameMode {
   get route() { return this.run?.route; }
 
   allowsRideHints() {
-    return this.run?.phase === "drive" && !inStopZone(this.run.route, this.car.m);
+    const run = this.run;
+    return run?.phase === "drive" && !useTaxi.getState().line
+      && !parkingBayInRange(run.route, run.index, this.car.m);
+  }
+
+  get parkingTrafficBay() {
+    const run = this.run;
+    if (run && (run.phase === "closing"
+      || (run.phase === "drive" && parkingBayInRange(run.route, run.index, this.car.m, 42)))) {
+      return run.route.decisions.at(-1)?.at;
+    }
   }
 
   tick(dt: number, outdoors: boolean) {
@@ -156,7 +166,7 @@ class TaxiMode implements GameMode {
       else { this.host.rides.resetPosition(this.car, this.car.home); this.host.left(this.id); }
       return;
     }
-    if (!this.host.snapTaxi(this.car, taxiModel.collisionBox)) {
+    if (!this.host.snapTaxi(this.car, taxiModel.collisionBox, true)) {
       this.host.dismount(x, z + 2.5, Math.PI);
       this.host.rides.resetPosition(this.car, this.car.home);
       if (this.run) this.exit(true); else this.host.left(this.id);
@@ -196,7 +206,7 @@ class TaxiMode implements GameMode {
     this.run = run;
     this.host.entered(this.id);
     useStore.getState().setHud({ ride: "taxi" });
-    useStore.getState().updateProgress((p) => { p.taxi = { nextRoute: (index + 1) % TAXI_ROUTES.length }; });
+    useStore.getState().updateProgress((p) => { p.taxi = { ...p.taxi, nextRoute: (index + 1) % TAXI_ROUTES.length }; });
     void this.opening(run);
   }
 
@@ -310,14 +320,16 @@ class TaxiMode implements GameMode {
       if (this.run !== run) return;
       this.clearPassenger();
       const { door } = run;
-      this.host.dismount(door.outX, door.outZ, door.rot, true);
+      this.host.dismount(door.outX, door.outZ, this.arrivalHeading(door), true);
       this.frameScore();
       run.phase = "result";
       this.dialogue.clearLine();
       keepPhrases(situation, [...run.kept.values()].map((line) => line.sentence));
       run.review.lines(run.kept.values());
+      const tip = route.tips[score.tier];
+      useStore.getState().updateProgress((p) => { if (p.taxi) p.taxi.lastFare = { routeId: route.id, fare: route.fare, tip }; });
       useTaxi.setState({
-        result: { ...score, fare: route.fare, tip: route.tips[score.tier], onTarget: !run.stopMiss, cards: run.kept.size },
+        result: { ...score, fare: route.fare, tip, onTarget: !run.stopMiss, cards: run.kept.size, hotel: door.loc === "hotel" },
         review: run.review.entries(),
       });
       countPlay("games", this.id);
@@ -339,13 +351,22 @@ class TaxiMode implements GameMode {
     rig.mode = "follow";
   }
 
+  private arrivalHeading(door: Door) {
+    return door.loc === "hotel" ? door.rot + Math.PI : door.rot;
+  }
+
   private frameScore() {
     const { rig } = this.host;
+    this.scoreAspect = rig.cam.aspect;
+    const door = this.run?.door;
+    if (door?.loc === "hotel") {
+      rig.taxiHotelArrival(door);
+      return;
+    }
     const { x, y, z } = this.car.mesh.position;
     const { minX, maxX, minZ, maxZ } = carFootprint({ model: TAXI_CAR.model, x, z, rot: this.car.m.heading });
     const body = new THREE.Box3(new THREE.Vector3(minX, y, minZ),
       new THREE.Vector3(maxX, y + taxiModel.collisionBox.height, maxZ));
-    this.scoreAspect = rig.cam.aspect;
     rig.stage = this.host.scoreShot(body);
     if (rig.stage) {
       // Switch views behind the arrival fade, and reframe if the screen turns while the card is open.
@@ -359,7 +380,7 @@ class TaxiMode implements GameMode {
     if (!run) return;
     if (run.phase === "result") {
       if (this.scoreAspect !== this.host.rig.cam.aspect) this.frameScore();
-      this.host.updatePose(dt, run.door.rot);
+      this.host.updatePose(dt, this.arrivalHeading(run.door));
       return;
     }
     if (this.host.rides.riding !== this.car) { this.exit(true); return; }
@@ -542,7 +563,8 @@ class TaxiMode implements GameMode {
       if (run.phase === "result") {
         this.host.rides.resetPosition(this.car, this.car.home);
         this.clearScoreShot();
-        this.host.rig.snap();
+        this.host.rig.snap(run.door.loc === "hotel" ? this.arrivalHeading(run.door) : undefined);
+        this.host.rig.applyPose();
       } else this.host.dismount();
       this.run = null;
       this.assist = 0;

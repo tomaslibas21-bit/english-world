@@ -8,7 +8,9 @@ import { Hop } from "../src/game/movement";
 import { PARKED_CARS, TRAFFIC_CARS, TRAFFIC_LANES, ROADS, TAXI } from "../src/game/world/layout";
 import { carFootprint, carModelEntry } from "../src/game/world/carModels";
 import { RIDES } from "../src/game/world/rides";
-import { CAR } from "../src/game/rides/drive";
+import { CAR, Motion } from "../src/game/rides/drive";
+import { TAXI_ROUTES } from "../src/content/taxi";
+import { approach, approachDistance, checkDecision, listeningSpeed } from "../src/game/taxi/route";
 import type { NavGrid } from "../src/game/nav";
 
 type Box = ReturnType<typeof carFootprint>;
@@ -34,6 +36,66 @@ const hl = Math.max(...sizes.map((size) => size.length)) / 2, hw = Math.max(...s
 const nav = { nearestFree: () => -1, center: () => [0, 0], path: () => null } as unknown as NavGrid;
 
 describe("traffic", () => {
+  it("clears the committed van at Maple Street Apartments and lets held throttle earn the straight gate", () => {
+    const amb = new Ambient(nav, [[0, 0]], "low");
+    const van = amb.traffic.find((car) => car.lane === 39.2)!;
+    const size = carModelEntry("van").collisionBox;
+    Object.assign(van, { x: -69.55, speed: 0, hidden: 0, grow: 1, whole: true, half: { x: size.length / 2, z: size.width / 2 } });
+    van.mesh.scale.setScalar(1);
+    amb["cars"].splice(0, amb.traffic.length, van);
+    amb["walkers"].length = 0;
+    amb.riding = true;
+    const cab = new Motion({ ...CAR, half: taxiBox.length / 2, wide: taxiBox.width / 2, town: 6.5, max: 6.5 }, "car");
+    cab.set(-69.3, 42.38875, Math.PI);
+    const player = new THREE.Vector3(cab.x, 0, cab.z);
+    const box = { x: cab.x, z: cab.z, heading: cab.heading, hl: cab.spec.half, hw: cab.spec.wide, modeCar: true };
+    amb.rideBoxes = [box];
+    const route = TAXI_ROUTES[0], index = 3, path = approach(route, index);
+    const dt = 0.05;
+    const drive = (listen: number, priority: boolean) => {
+      cab.forwardLimit = listeningSpeed(approachDistance(path, cab).remaining, 5, listen, dt);
+      const { gap, speed } = amb.carAhead(cab.x, cab.z, cab.fx, cab.fz, 30, cab.spec.wide + 0.2);
+      if (gap !== Infinity) cab.limit(Math.max(0, speed) + Math.sqrt(18 * Math.max(0, gap - cab.spec.half - 1)), 20, dt);
+      cab.step(dt, { throttle: 1, steer: 0, brake: false });
+      cab.settle((point, radius) => { amb.pushOutOfCars(point, radius); });
+      Object.assign(box, { x: cab.x, z: cab.z, heading: cab.heading });
+      amb.update(dt, player.set(cab.x, 0, cab.z), 0, false, cab, false, priority ? { halfWidth: cab.spec.wide } : undefined);
+      return gap === Infinity;
+    };
+    for (let i = 0; i < 80; i++) drive(Math.max(0, 2 - i * dt), false);
+    expect(cab.forwardLimit).toBe(3.4);
+    expect(van.speed).toBe(0);
+    expect(cab.z).toBeCloseTo(42.38875, 3);
+    drive(0, true);
+    expect(van.taxiYield).toBe("clearing");
+    expect(van.speed).toBeGreaterThan(0);
+    let clearAt = -1, crossedAt = -1;
+    for (let i = 0; i < 120; i++) {
+      if (drive(0, true) && clearAt < 0) clearAt = i;
+      if (checkDecision(route, index, cab) === "followed") { crossedAt = i; break; }
+    }
+    expect(clearAt).toBeGreaterThanOrEqual(0);
+    expect(crossedAt).toBeGreaterThan(clearAt);
+    expect((crossedAt - clearAt) * dt).toBeLessThanOrEqual(3);
+  });
+
+  it("keeps following traffic behind the hotel approach until the cab finishes", () => {
+    const amb = new Ambient(nav, [[0, 0]], "low");
+    const car = amb.traffic.find(({ dir, lane }) => dir === -1 && lane === -9.5)!;
+    Object.assign(car, { x: -46, speed: 6, hidden: 0, grow: 1, whole: true });
+    const bay = { x: -87, z: -11.6 }, taxi = { x: -80, z: bay.z, heading: -Math.PI / 2 };
+    const player = new THREE.Vector3(taxi.x, 0, taxi.z);
+    amb.riding = true;
+    amb["cars"].splice(0, amb.traffic.length, car);
+    amb["walkers"].length = 0;
+    for (let i = 0; i < 160; i++) amb.update(0.05, player, 0, false, taxi, false, { halfWidth: taxiBox.width / 2, bay });
+    expect(car.taxiYield).toBe("bay");
+    expect(car.x - car.half.x).toBeGreaterThanOrEqual(bay.x + 23 - 0.01);
+    const queued = car.x;
+    for (let i = 0; i < 60; i++) amb.update(0.05, player, 0, false, taxi, false, { halfWidth: taxiBox.width / 2 });
+    expect(car.x).toBeLessThan(queued - 5);
+  });
+
   it("each lane lies on its street, and lanes don't touch each other or anything parked", () => {
     for (const [i, parked] of STILL.entries()) {
       for (const other of STILL.slice(i + 1)) expect(overlap(parked, other)).toBe(false);

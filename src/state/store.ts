@@ -154,7 +154,7 @@ export interface Toast {
   sitId?: string;
   source?: string;
   ms?: number;
-  rideHint?: "waiting" | "other";
+  rideHint?: "waiting" | "stuck" | "other";
   /** A line someone in the town said (a passer-by, a ride owner, staff, the keeper): the pair the toast's save keeps. */
   phrase?: { en: string; lt: string };
 }

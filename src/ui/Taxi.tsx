@@ -19,7 +19,7 @@ const source = { situationId };
 
 export function TaxiOverlay({ touch }: { touch: boolean }) {
   const { line, revealed, action, gloss, choices, mic, micOn, result, review, progress, total, feedback, retry, replay } = useTaxi();
-  if (result) return <ScoreCard title={words.title} ratio={result.points / result.max}
+  if (result) return <div className={result.hotel ? "taxi-hotel-result" : undefined}><ScoreCard title={words.title} ratio={result.points / result.max}
     score={<><ScoreNumber value={result.points} />/{result.max}</>}
     rows={[
       { label: words.turns, value: `${result.first}/${result.total}` },
@@ -33,7 +33,7 @@ export function TaxiOverlay({ touch }: { touch: boolean }) {
     review={review}
     again={{ label: words.again, run: () => act("again") }}
     done={{ label: words.done, run: () => game?.modeExit() }}
-  />;
+  /></div>;
 
   const listening = mic.status === "starting" || mic.status === "listening";
   return (
