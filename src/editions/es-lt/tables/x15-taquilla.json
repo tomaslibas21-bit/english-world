@@ -103,6 +103,104 @@
     "En | efectivo, | por favor.␟In | cash, | please.␟Cash, please.": {
       "gloss": "— | Grynaisiais, | prašau.",
       "nat": "Grynaisiais, prašau."
+    },
+    "¡Buenas tardes! | ¿En qué | le | puedo | ayudar?␟Good afternoon! | With what | you | can I | help?␟Good afternoon! How can I help you?": {
+      "gloss": "Laba diena! | Kuo | Jums | galiu | padėti?",
+      "nat": "Laba diena! Kuo galiu Jums padėti?"
+    },
+    "¡Buenas tardes! | ¿Qué | desea?␟Good afternoon! | What | would you like?␟Good afternoon! What would you like?": {
+      "gloss": "Laba diena! | Ko | pageidaujate?",
+      "nat": "Laba diena! Ko pageidaujate?"
+    },
+    "¿Para | qué | sesión?␟For | which | showing?␟Which show would you like?": {
+      "gloss": "Į | kurį | seansą?",
+      "nat": "Į kurį seansą?"
+    },
+    "¿En | el medio | o | atrás?␟In | the middle | or | in back?␟In the middle or in the back?": {
+      "gloss": "— | Viduryje | ar | gale?",
+      "nat": "Viduryje ar gale?"
+    },
+    "¿En | el centro | o | al fondo?␟In | the center | or | at the back?␟In the middle or at the back?": {
+      "gloss": "— | Viduryje | ar | gale?",
+      "nat": "Viduryje ar gale?"
+    },
+    "¿Las | dos | a | precio | normal?␟The | two | at | price | regular?␟Both at the regular price?": {
+      "gloss": "— | Abu | už | kainą | įprastą?",
+      "nat": "Abu už įprastą kainą?"
+    },
+    "Claro. | ¿Tiene | el | carné | de | estudiante?␟Of course. | Do you have | the | ID card | of | student?␟Sure. Do you have your student ID?": {
+      "gloss": "Žinoma. | Ar turite | — | pažymėjimą | — | studento?",
+      "nat": "Žinoma. Ar turite studento pažymėjimą?",
+      "flags": {
+        "3": "carné – pažymėjimas (studento, bibliotekos, nario)."
+      }
+    },
+    "Está | bien. | Entonces | serían | dos | entradas | a | precio | normal.␟That's | fine. | Then | that would be | two | tickets | at | price | regular.␟That's okay. Two regular tickets, then.": {
+      "gloss": "Viskas | gerai. | Tuomet | būtų | du | bilietai | už | kainą | įprastą.",
+      "nat": "Nieko tokio. Tuomet abu bilietai už visą kainą."
+    },
+    "Vale. | Entonces | serían | dos | entradas | a | precio | normal.␟Okay. | Then | that would be | two | tickets | at | price | regular.␟That's okay. Two regular tickets, then.": {
+      "gloss": "Gerai. | Tuomet | būtų | du | bilietai | už | kainą | įprastą.",
+      "nat": "Nieko tokio. Tuomet abu bilietai už visą kainą."
+    },
+    "Con | el | carné, | le | descontamos | quince | pesos.␟With | the | ID card, | for you | we take off | fifteen | pesos.␟With your student ID, you get fifteen pesos off.": {
+      "gloss": "Su | — | pažymėjimu | Jums | pritaikome | penkiolikos | pesų nuolaidą.",
+      "nat": "Su studento pažymėjimu Jūsų bilietas penkiolika pesų pigesnis."
+    },
+    "¿Quiere | unas | palomitas?␟Do you want | some | popcorn?␟Would you like some popcorn?": {
+      "gloss": "Ar norite | — | spragėsių?",
+      "nat": "Gal norėtumėte spragėsių?"
+    },
+    "Aquí | tiene | sus | entradas. | ¡Que | disfrute | la | función!␟Here | you have | your | tickets. | May | you enjoy | the | show!␟Here are your tickets. Enjoy the show!": {
+      "gloss": "Štai | prašom | Jūsų | bilietai. | — | Mėgaukitės | — | seansu!",
+      "nat": "Štai Jūsų bilietai. Smagaus seanso!"
+    },
+    "Aquí | tiene | sus | entradas. | ¡Que | disfrute | de la | película!␟Here | you have | your | tickets. | May | you enjoy | — | the movie!␟Here are your tickets. Enjoy the show!": {
+      "gloss": "Štai | prašom | Jūsų | bilietai. | — | Mėgaukitės | — | filmu!",
+      "nat": "Štai Jūsų bilietai. Smagaus seanso!"
+    },
+    "¿Me | da | dos | entradas | para | la | función | de | las siete?␟To me | would you give | two | tickets | for | the | show | at | seven?␟Could I get two tickets for the seven o'clock show?": {
+      "gloss": "Man | duotumėte | du | bilietus | į | — | seansą | — | septintą?",
+      "nat": "Ar duotumėte man du bilietus į septintos valandos seansą?"
+    },
+    "¿Me | da | dos | entradas | para | la | sesión | de | las siete?␟To me | would you give | two | tickets | for | the | showing | at | seven?␟Could I get two tickets for the seven o'clock show?": {
+      "gloss": "Man | duotumėte | du | bilietus | į | — | seansą | — | septintą?",
+      "nat": "Ar duotumėte man du bilietus į septintos valandos seansą?"
+    },
+    "Dos | entradas, | por favor.␟Two | tickets, | please.␟Two tickets, please.": {
+      "gloss": "Du | bilietus, | prašau.",
+      "nat": "Du bilietus, prašau."
+    },
+    "¿Nos | puede | dar | dos | asientos | juntos | en el | centro?␟Us | could you | give | two | seats | together | in the | center?␟Could you give us two seats together in the middle?": {
+      "gloss": "Mums | galėtumėte | duoti | dvi | vietas | greta | — | viduryje?",
+      "nat": "Ar galėtumėte mums duoti dvi vietas greta salės viduryje?"
+    },
+    "Dos | asientos | juntos | al fondo, | por favor.␟Two | seats | together | at the back, | please.␟Two seats together in the back, please.": {
+      "gloss": "Dvi | vietas | greta | gale, | prašau.",
+      "nat": "Dvi vietas greta salės gale, prašau."
+    },
+    "Sí, | las | dos | a | precio | normal.␟Yes, | the | two | at | price | regular.␟Yes, both at the regular price.": {
+      "gloss": "Taip, | — | abu | už | kainą | įprastą.",
+      "nat": "Taip, abu bilietai už visą kainą."
+    },
+    "Aquí | tiene | mi | carné.␟Here | you have | my | ID card.␟Here's my student ID.": {
+      "gloss": "Štai | prašom | mano | pažymėjimas.",
+      "nat": "Štai mano pažymėjimas.",
+      "flags": {
+        "3": "carné – pažymėjimas (studento, bibliotekos, nario)."
+      }
+    },
+    "Me | lo | he dejado | en | casa.␟— | it | I've left | at | home.␟I left it at home.": {
+      "gloss": "— | Jį | palikau | — | namie.",
+      "nat": "Palikau jį namie."
+    },
+    "Unas | palomitas | pequeñas, | por favor.␟Some | popcorn | small, | please.␟One small popcorn, please.": {
+      "gloss": "Porciją | spragėsių | mažą, | prašau.",
+      "nat": "Vieną mažą porciją spragėsių, prašau."
+    },
+    "Solo | las | entradas, | gracias.␟Just | the | tickets, | thanks.␟Just the tickets, thanks.": {
+      "gloss": "Tik | — | bilietus, | ačiū.",
+      "nat": "Tik bilietus, ačiū."
     }
   },
   "entity": {},

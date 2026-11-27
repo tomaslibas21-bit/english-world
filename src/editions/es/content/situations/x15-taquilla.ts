@@ -5,6 +5,9 @@ const title = { en: "Dos para la función de las siete", lt: "Two for the Seven 
 const topic = { en: "En la taquilla del cine", lt: "At the box office" };
 const goal = "Buy two tickets for the seven o’clock show and choose seats together.";
 const intro = "You and a friend are at the museum theater. Tonight’s short starts at seven.";
+// The neutral text says „entradas“ (not „boletos“) and keeps „credencial“ and „función“; Spain's says „entradas“,
+// „sesión“, „carné“, „vale“, „al fondo“ (b11, 27 Nov 2026: WORDS-accents.md). Prices stay in pesos: the town is in Mexico.
+const CARNE = "carné: an ID card (student, library, membership).";
 const label = {
   order: "Ask for two tickets",
   show: "Choose the seven o’clock show",
@@ -16,44 +19,69 @@ const label = {
 };
 
 const lines = {
-  hello: [t("¡Buenas tardes! | ¿Qué | le | doy?", "Good afternoon! | What | for you | shall I get?", "Good afternoon! What can I get you?")],
-  ask_show: [t("¿Para | cuál | función?", "For | which | show?", "Which show would you like?")],
-  ask_seat: [t("¿En | medio | o | hasta | atrás?", "In | the middle | or | all the way | in back?", "In the middle or in the back?")],
-  ask_fare: [t("¿Los | dos | a | precio | normal?", "The | two | at | price | regular?", "Both at the regular price?")],
-  ask_id: [t("Claro. | ¿Trae | su | credencial | de | estudiante?", "Of course. | Do you have with you | your | ID | of | student?", "Sure. Do you have your student ID?")],
-  no_id: [t("Está | bien. | Entonces | serían | dos | boletos | a | precio | normal.", "That's | fine. | Then | that would be | two | tickets | at | price | regular.", "That's okay. Two regular tickets, then.")],
-  student_ok: [t("Con | su | credencial, | le | descontamos | quince | pesos.", "With | your | ID, | for you | we take off | fifteen | pesos.", "With your student ID, you get fifteen pesos off.")],
-  ask_snack: [t("¿Le | pongo | unas | palomitas?", "For you | shall I add | some | popcorn?", "Would you like some popcorn?")],
+  hello: [t("¡Buenas tardes! | ¿Qué | le | doy?", "Good afternoon! | What | for you | shall I get?", "Good afternoon! What can I get you?", {
+    neutral: t("¡Buenas tardes! | ¿En qué | le | puedo | ayudar?", "Good afternoon! | With what | you | can I | help?", "Good afternoon! How can I help you?"),
+    spain: t("¡Buenas tardes! | ¿Qué | desea?", "Good afternoon! | What | would you like?", "Good afternoon! What would you like?") })],
+  ask_show: [t("¿Para | cuál | función?", "For | which | show?", "Which show would you like?", {
+    spain: t("¿Para | qué | sesión?", "For | which | showing?", "Which show would you like?") })],
+  ask_seat: [t("¿En | medio | o | hasta | atrás?", "In | the middle | or | all the way | in back?", "In the middle or in the back?", {
+    neutral: t("¿En | el medio | o | atrás?", "In | the middle | or | in back?", "In the middle or in the back?"),
+    spain: t("¿En | el centro | o | al fondo?", "In | the center | or | at the back?", "In the middle or at the back?") })],
+  ask_fare: [t("¿Los | dos | a | precio | normal?", "The | two | at | price | regular?", "Both at the regular price?", {
+    neutral: t("¿Las | dos | a | precio | normal?", "The | two | at | price | regular?", "Both at the regular price?") })],
+  ask_id: [t("Claro. | ¿Trae | su | credencial | de | estudiante?", "Of course. | Do you have with you | your | ID | of | student?", "Sure. Do you have your student ID?", {
+    spain: t("Claro. | ¿Tiene | el | carné | de | estudiante?", "Of course. | Do you have | the | ID card | of | student?", "Sure. Do you have your student ID?", { flags: { 3: CARNE } }) })],
+  no_id: [t("Está | bien. | Entonces | serían | dos | boletos | a | precio | normal.", "That's | fine. | Then | that would be | two | tickets | at | price | regular.", "That's okay. Two regular tickets, then.", {
+    neutral: t("Está | bien. | Entonces | serían | dos | entradas | a | precio | normal.", "That's | fine. | Then | that would be | two | tickets | at | price | regular.", "That's okay. Two regular tickets, then."),
+    spain: t("Vale. | Entonces | serían | dos | entradas | a | precio | normal.", "Okay. | Then | that would be | two | tickets | at | price | regular.", "That's okay. Two regular tickets, then.") })],
+  student_ok: [t("Con | su | credencial, | le | descontamos | quince | pesos.", "With | your | ID, | for you | we take off | fifteen | pesos.", "With your student ID, you get fifteen pesos off.", {
+    spain: t("Con | el | carné, | le | descontamos | quince | pesos.", "With | the | ID card, | for you | we take off | fifteen | pesos.", "With your student ID, you get fifteen pesos off.") })],
+  // Spain keeps the Mexican „¿Le pongo…?“: an explicit twin, so it doesn't fall back to the neutral one
+  ask_snack: [t("¿Le | pongo | unas | palomitas?", "For you | shall I add | some | popcorn?", "Would you like some popcorn?", {
+    neutral: t("¿Quiere | unas | palomitas?", "Do you want | some | popcorn?", "Would you like some popcorn?"),
+    spain: t("¿Le | pongo | unas | palomitas?", "For you | shall I add | some | popcorn?", "Would you like some popcorn?") })],
   total_regular: [t("Son | ciento veinte | pesos.", "That comes to | one hundred twenty | pesos.", "That comes to one hundred twenty pesos.")],
   total_regular_snack: [t("Son | ciento cincuenta | pesos.", "That comes to | one hundred fifty | pesos.", "That comes to one hundred fifty pesos.")],
   total_student: [t("Son | ciento cinco | pesos.", "That comes to | one hundred five | pesos.", "That comes to one hundred five pesos.")],
   total_student_snack: [t("Son | ciento treinta y cinco | pesos.", "That comes to | one hundred thirty-five | pesos.", "That comes to one hundred thirty-five pesos.")],
-  tickets: [t("Aquí | tiene | sus | boletos. | ¡Que | disfrute | la | función!", "Here | you have | your | tickets. | May | you enjoy | the | show!", "Here are your tickets. Enjoy the show!")],
+  tickets: [t("Aquí | tiene | sus | boletos. | ¡Que | disfrute | la | función!", "Here | you have | your | tickets. | May | you enjoy | the | show!", "Here are your tickets. Enjoy the show!", {
+    neutral: t("Aquí | tiene | sus | entradas. | ¡Que | disfrute | la | función!", "Here | you have | your | tickets. | May | you enjoy | the | show!", "Here are your tickets. Enjoy the show!"),
+    spain: t("Aquí | tiene | sus | entradas. | ¡Que | disfrute | de la | película!", "Here | you have | your | tickets. | May | you enjoy | — | the movie!", "Here are your tickets. Enjoy the show!") })],
 };
 
 const hints = {
   order: { lt: label.order, items: [
-    { id: "pair_show", s: t("¿Me | da | dos | boletos | para | la | función | de | las siete?", "To me | would you give | two | tickets | for | the | show | at | seven?", "Could I get two tickets for the seven o'clock show?") },
-    { id: "pair", s: t("Dos | boletos, | por favor.", "Two | tickets, | please.", "Two tickets, please.") },
+    { id: "pair_show", s: t("¿Me | da | dos | boletos | para | la | función | de | las siete?", "To me | would you give | two | tickets | for | the | show | at | seven?", "Could I get two tickets for the seven o'clock show?", {
+      neutral: t("¿Me | da | dos | entradas | para | la | función | de | las siete?", "To me | would you give | two | tickets | for | the | show | at | seven?", "Could I get two tickets for the seven o'clock show?"),
+      spain: t("¿Me | da | dos | entradas | para | la | sesión | de | las siete?", "To me | would you give | two | tickets | for | the | showing | at | seven?", "Could I get two tickets for the seven o'clock show?") }) },
+    { id: "pair", s: t("Dos | boletos, | por favor.", "Two | tickets, | please.", "Two tickets, please.", {
+      neutral: t("Dos | entradas, | por favor.", "Two | tickets, | please.", "Two tickets, please.") }) },
   ] },
   show: { lt: label.show, items: [
     { id: "seven", s: t("Para | la | de | las siete, | por favor.", "For | the one | at | seven, | please.", "The seven o'clock show, please.") },
   ] },
   seat: { lt: label.seat, items: [
-    { id: "middle", s: t("¿Nos | puede | dar | dos | asientos | juntos | en | medio?", "Us | could you | give | two | seats | together | in | the middle?", "Could you give us two seats together in the middle?") },
-    { id: "back", s: t("Dos | asientos | juntos | atrás, | por favor.", "Two | seats | together | in back, | please.", "Two seats together in the back, please.") },
+    { id: "middle", s: t("¿Nos | puede | dar | dos | asientos | juntos | en | medio?", "Us | could you | give | two | seats | together | in | the middle?", "Could you give us two seats together in the middle?", {
+      spain: t("¿Nos | puede | dar | dos | asientos | juntos | en el | centro?", "Us | could you | give | two | seats | together | in the | center?", "Could you give us two seats together in the middle?") }) },
+    { id: "back", s: t("Dos | asientos | juntos | atrás, | por favor.", "Two | seats | together | in back, | please.", "Two seats together in the back, please.", {
+      spain: t("Dos | asientos | juntos | al fondo, | por favor.", "Two | seats | together | at the back, | please.", "Two seats together in the back, please.") }) },
   ] },
   fare: { lt: label.fare, items: [
-    { id: "regular", s: t("Sí, | los | dos | a | precio | normal.", "Yes, | the | two | at | price | regular.", "Yes, both at the regular price.") },
+    { id: "regular", s: t("Sí, | los | dos | a | precio | normal.", "Yes, | the | two | at | price | regular.", "Yes, both at the regular price.", {
+      neutral: t("Sí, | las | dos | a | precio | normal.", "Yes, | the | two | at | price | regular.", "Yes, both at the regular price.") }) },
     { id: "student", s: t("¿Tiene | descuento | para | estudiantes?", "Do you have | a discount | for | students?", "Do you have a student discount?") },
   ] },
   id: { lt: label.id, items: [
-    { id: "proof", s: t("Aquí | tiene | mi | credencial.", "Here | you have | my | ID.", "Here's my student ID.") },
-    { id: "forgot", s: t("La | dejé | en | casa.", "It | I left | at | home.", "I left it at home.") },
+    { id: "proof", s: t("Aquí | tiene | mi | credencial.", "Here | you have | my | ID.", "Here's my student ID.", {
+      spain: t("Aquí | tiene | mi | carné.", "Here | you have | my | ID card.", "Here's my student ID.", { flags: { 3: CARNE } }) }) },
+    { id: "forgot", s: t("La | dejé | en | casa.", "It | I left | at | home.", "I left it at home.", {
+      spain: t("Me | lo | he dejado | en | casa.", "— | it | I've left | at | home.", "I left it at home.") }) },
   ] },
   snack: { lt: label.snack, items: [
-    { id: "popcorn", s: t("Unas | palomitas | chicas, | por favor.", "Some | popcorn | small, | please.", "One small popcorn, please.") },
-    { id: "plain", s: t("Nada más | los | boletos, | gracias.", "Just | the | tickets, | thanks.", "Just the tickets, thanks.") },
+    { id: "popcorn", s: t("Unas | palomitas | chicas, | por favor.", "Some | popcorn | small, | please.", "One small popcorn, please.", {
+      neutral: t("Unas | palomitas | pequeñas, | por favor.", "Some | popcorn | small, | please.", "One small popcorn, please.") }) },
+    { id: "plain", s: t("Nada más | los | boletos, | gracias.", "Just | the | tickets, | thanks.", "Just the tickets, thanks.", {
+      neutral: t("Solo | las | entradas, | gracias.", "Just | the | tickets, | thanks.", "Just the tickets, thanks.") }) },
   ] },
   pay: { lt: label.pay, items: [
     { id: "card", s: t("Pago | con | tarjeta.", "I'll pay | with | a card.", "I'll pay by card.") },
@@ -62,17 +90,18 @@ const hints = {
 };
 
 const intents = {
-  pair_show: { patterns: ["[me da] (dos | 2) boletos para la función de las (siete | 7) [por favor] #h:pair_show"] },
-  pair: { patterns: ["[me da] dos boletos [por favor] #h:pair"] },
-  seven: { patterns: ["[para] [la de] las (siete | 7) [por favor] #h:seven"] },
-  middle: { patterns: ["([nos puede dar dos asientos juntos] en medio | en el centro) [por favor] #h:middle"] },
-  back: { patterns: ["[dos asientos juntos] atrás [por favor] #h:back"] },
-  regular: { patterns: ["[sí] los dos a precio normal #h:regular"] },
+  // every Spanish's words in every Spanish: boletos / entradas, función / sesión, credencial / carné, chicas / pequeñas…
+  pair_show: { patterns: ["[me da] (dos | 2) (boletos | entradas) para la (función | sesión) de las (siete | 7) [por favor] #h:pair_show"] },
+  pair: { patterns: ["[me da] dos (boletos | entradas) [por favor] #h:pair"] },
+  seven: { patterns: ["[para] [la [función | sesión] de] las (siete | 7) [por favor] #h:seven"] },
+  middle: { patterns: ["[nos puede dar dos asientos juntos] (en medio | en el medio | en el centro) [por favor] #h:middle"] },
+  back: { patterns: ["[dos asientos juntos] (atrás | al fondo) [por favor] #h:back"] },
+  regular: { patterns: ["[sí] (los | las) dos a precio normal #h:regular"] },
   student: { patterns: ["(tiene descuento para estudiantes | hay descuento de estudiante) #h:student"] },
-  proof: { patterns: ["(aquí tiene mi credencial | aquí está mi credencial | aquí tiene) #h:proof"] },
-  forgot: { patterns: ["(la dejé en casa | se me olvidó) #h:forgot"] },
-  popcorn: { patterns: ["[unas] palomitas chicas [por favor] #h:popcorn"] },
-  plain: { patterns: ["nada más los boletos [gracias] #h:plain"] },
+  proof: { patterns: ["(aquí tiene mi (credencial | carné | carnet | carne) | aquí está mi (credencial | carné | carnet | carne) | aquí tiene) #h:proof"] },
+  forgot: { patterns: ["((la | lo) dejé en casa | me lo he dejado [en casa] | lo he dejado en casa | se me olvidó) #h:forgot"] },
+  popcorn: { patterns: ["[unas] palomitas (chicas | pequeñas) [por favor] #h:popcorn"] },
+  plain: { patterns: ["(nada más los boletos | solo los boletos | solo las entradas) [gracias] #h:plain"] },
   card: { patterns: ["[pago] con tarjeta #h:card"] },
   cash: { patterns: ["en efectivo [por favor] #h:cash"] },
 };

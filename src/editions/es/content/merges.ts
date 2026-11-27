@@ -111,6 +111,16 @@ const RULES: { re: RegExp; rec: MergeRecord }[] = [
     rec: R("grammatical_fusion", "The cardinal number carries across as one unit.", "The currency stays outside.") },
   { re: /^las siete$/,
     rec: R("grammatical_fusion", "Las marks the hour in clock time.", "The article and hour.") },
+  // The box office's neutral and Spain twins (x15-taquilla, b11): units as given in its checked words. The first two
+  // records are s75-pharmacy's „en qué“ and the café's „de la“, word for word.
+  { re: /^en qué$/,
+    rec: LEX("en → in + qué → what; ¿En qué le puedo ayudar? = how can I help you.", "Two words.") },
+  { re: /^de la$/,
+    rec: LEX("de → of + la → the; the English gloss keeps them in the same unit.") },
+  { re: /^el (medio|centro)$/,
+    rec: R("grammatical_fusion", "el → the + medio / centro → middle / center; the English gloss keeps the article with its noun.", "The article and noun.") },
+  { re: /^en el$/,
+    rec: R("grammatical_fusion", "en → in + el → the; the English gloss keeps them in the same unit (in the).", "Two words.") },
   // "no tengo" → "I don't have", "no sé" → "I don't know", "no me gusta" → "I don't like"
   { re: /^no ((me|te|se|le|lo|la|nos|les|los|las) )?[a-záéíóúñü]+$/,
     rec: R("grammatical_fusion", "no → not + verb would read “not I-have”; English puts don't/doesn't/didn't inside the verb phrase.", "Subject and object stay outside.", "S-NEG") },

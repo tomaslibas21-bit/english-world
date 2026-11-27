@@ -9,7 +9,9 @@ import { GLOBAL } from "@/content/global";
 import { NPCS } from "@/content/npcs";
 import { getSituation, loadSituation, SITUATION_BY_ID } from "@/content/situations/catalog";
 import { SITUATION_ICONS } from "@/content/situationIcons";
+import { compose, setVariety, type Variety } from "@/convo/compose";
 import { Conversation } from "@/convo/dialogue";
+import { coachVoice, npcVoice } from "@/content/voices";
 import { EDITION } from "@/edition";
 import { audio } from "@/game/audio";
 import { HarborFilm } from "@/game/cinema/film";
@@ -91,8 +93,9 @@ describe("Iván's box office", () => {
       const { sent, text } = table;
       const rows = Object.entries(sent).map(([key, value]) => [key.split("␟")[0], value]);
       const sentences = learnerItems(sit).filter(row => row.kind === "sent");
-      expect(sentences).toHaveLength(26);
-      for (const row of sentences) expect(rows).toContainEqual([row.es, { gloss: row.gloss, nat: row.nat }]);
+      // 26 Mexican sentences + 23 neutral / Spain twins (b11)
+      expect(sentences).toHaveLength(49);
+      for (const row of sentences) expect(rows).toContainEqual([row.es, { gloss: row.gloss, nat: row.nat, ...(row.flags ? { flags: row.flags } : {}) }]);
       expect(learnerItems(sit).filter(row => row.kind === "text").map(row => row.en)).toEqual(expect.arrayContaining(Object.values(text)));
     }
     expect(SITUATION_ICON_NODES[SITUATION_ICONS[id]]).toBeDefined();
@@ -152,6 +155,102 @@ describe("Iván's box office", () => {
     expect(useStore.getState().progress.sits[id].completions).toBe(1);
     expect(onEnd).toHaveBeenCalledTimes(1);
     expect(playback).not.toHaveBeenCalled();
+  });
+});
+
+// b11: the box office in all three Spanish sets: each set's own words (its twins) are said and shown, every set's
+// hint words are understood in every set, and every line and hint each set can say has its recorded clip.
+describe("Iván's box office in Mexican, neutral and Spain's Spanish", () => {
+  const VARIETIES: Variety[] = ["default", "neutral", "spain"];
+  const ROUTES = [
+    { ids: ["pair_show", "back", "regular", "plain", "cash"], state: { seat: "back", method: "cash", popcorn: false }, total: "ciento veinte" },
+    { ids: ["pair", "seven", "middle", "student", "proof", "popcorn", "card"], state: { seat: "middle", discount: true, popcorn: true }, total: "ciento treinta y cinco" },
+    { ids: ["pair_show", "middle", "student", "forgot", "popcorn", "card"], state: { discount: false, popcorn: true }, total: "ciento cincuenta" },
+    { ids: ["pair_show", "back", "student", "proof", "plain", "cash"], state: { discount: true, popcorn: false }, total: "ciento cinco" },
+  ];
+  const say = (src: Parameters<typeof compose>[0], v: Variety) => compose(src, {}, { look: () => undefined, variety: v }).say;
+  afterEach(() => setVariety("default"));
+
+  it("says each set's own lines and understands each set's hints, to the end of every route", async () => {
+    const sit = (await loadSituation(id))!;
+    const items = Object.values(sit.hints).flatMap(group => group.items);
+    const hint = (hid: string, v: Variety) => say(items.find(item => item.id === hid)!.s, v);
+    for (const shown of VARIETIES) for (const spoken of VARIETIES) for (const route of ROUTES) {
+      setVariety(shown);
+      const conv = new Conversation(sit, { global: GLOBAL, npcs: NPCS, player: { ...EDITION.simPlayer, gender: "m" }, visits: 0, seed: 1 });
+      const said = conv.start().lines.map(line => line.sentence.say);
+      for (const hid of route.ids) {
+        const out = conv.input(hint(hid, spoken));
+        expect(out.understood, `${shown}/${spoken} ${hid}`).toBe(true);
+        expect(out.hintsUsed, `${shown}/${spoken} ${hid}`).toContain(hid);
+        said.push(...out.lines.map(line => line.sentence.say));
+      }
+      expect(conv.completed, `${shown}/${spoken} ${route.ids}`).toBe(true);
+      expect(conv.s).toMatchObject(route.state);
+      expect(said[0]).toBe(say(sit.lines.hello[0], shown));
+      expect(said.filter(line => line.startsWith("Son "))).toEqual([`Son ${route.total} pesos.`]);
+      expect(said.at(-1)).toBe(say(sit.lines.tickets[0], shown));
+      const own = Object.values(sit.lines).flat().map(line => say(line, shown));
+      for (const line of said) expect(own, `${shown}: ${line}`).toContain(line);
+    }
+    setVariety("neutral");
+    expect(say(sit.lines.tickets[0], "neutral")).toBe("Aquí tiene sus entradas. ¡Que disfrute la función!");
+    expect(say(sit.lines.ask_snack[0], "neutral")).toBe("¿Quiere unas palomitas?");
+    expect(say(sit.lines.ask_snack[0], "spain")).toBe("¿Le pongo unas palomitas?");
+    expect(say(sit.lines.tickets[0], "spain")).toBe("Aquí tiene sus entradas. ¡Que disfrute de la película!");
+    expect(hint("forgot", "spain")).toBe("Me lo he dejado en casa.");
+  });
+
+  it("accepts every set's words in every set", async () => {
+    const sit = (await loadSituation(id))!;
+    const route = [
+      ["Me da 2 entradas para la sesión de las 7", "pair_show"], ["¿Nos puede dar dos asientos juntos en el medio?", "middle"],
+      ["Las dos a precio normal", "regular"], ["Solo los boletos, gracias", "plain"], ["Con tarjeta", "card"],
+    ];
+    const student = [
+      ["Dos boletos", "pair"], ["Para la función de las siete", "seven"], ["Al fondo, por favor", "back"],
+      ["¿Tiene descuento para estudiantes?", "student"], ["Aquí tiene mi carnet", "proof"], ["Unas palomitas pequeñas", "popcorn"], ["En efectivo", "cash"],
+    ];
+    const forgotten = (words: string) => [["Dos entradas", "pair"], ["Para la sesión de las siete", "seven"], ["En el centro", "middle"],
+      ["¿Tiene descuento para estudiantes?", "student"], [words, "forgot"], ["Nada más los boletos", "plain"], ["En efectivo", "cash"]];
+    const routes = [route, student, ...["Lo dejé en casa", "La dejé en casa", "Me lo he dejado", "Me lo he dejado en casa", "Lo he dejado en casa", "Se me olvidó"].map(forgotten)];
+    for (const v of VARIETIES) for (const turns of routes) {
+      setVariety(v);
+      const conv = new Conversation(sit, { global: GLOBAL, npcs: NPCS, player: { ...EDITION.simPlayer, gender: "f" }, visits: 0, seed: 2 });
+      conv.start();
+      for (const [text, hid] of turns) {
+        const out = conv.input(text);
+        expect(out.understood, `${v}: ${text}`).toBe(true);
+        expect(out.hintsUsed, `${v}: ${text}`).toContain(hid);
+      }
+      expect(conv.completed, `${v}: ${turns.map(t => t[0]).join(" / ")}`).toBe(true);
+    }
+  });
+
+  it("has a recorded clip for every line Iván says and every hint, in each set's own words and voices", async () => {
+    const sit = (await loadSituation(id))!;
+    const manifest = JSON.parse(readFileSync("public/audio-es/manifest.json", "utf8"));
+    const missing: string[] = [];
+    let keys = 0;
+    for (const v of VARIETIES) {
+      setVariety(v); // the voice ids follow the chosen Spanish (src/editions/es/content/voices.ts)
+      for (const [lid, list] of Object.entries(sit.lines)) for (const line of list) {
+        const voice = npcVoice(NPCS.ben), text = say(line, v);
+        keys++;
+        if (!manifest[audioKey(voice, 1, text)]) missing.push(`${voice} ${lid}: ${text}`);
+      }
+      for (const item of Object.values(sit.hints).flatMap(group => group.items)) for (const g of ["f", "m"] as const) {
+        const voice = coachVoice(g), text = say(item.s, v);
+        keys++;
+        if (!manifest[audioKey(voice, 1, text)]) missing.push(`${voice} ${item.id}: ${text}`);
+      }
+    }
+    expect(keys).toBe(3 * (13 + 13 * 2));
+    expect(missing).toEqual([]);
+    setVariety("spain");
+    expect(npcVoice(NPCS.ben)).toBe("esp_ben");
+    setVariety("neutral");
+    expect(coachVoice("m")).toBe("esn_coach_m");
   });
 });
 
