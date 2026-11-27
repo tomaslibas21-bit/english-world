@@ -24,7 +24,7 @@ try {
       await page.getByRole("radio", { name: /Conversation FM/ }).click();
       const picker = page.locator(".scene-picker[open]");
       await picker.waitFor();
-      assert.equal(await picker.locator("[data-scene]").count(), 58); // p26-complaint and p28-kitchen have routes since 8a2c7335
+      assert.equal(await picker.locator("[data-scene]").count(), 59); // p26-complaint and p28-kitchen have routes since 8a2c7335; x09-box-office since b10
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
       const shuffle = picker.getByRole("button", { name: "Leisti atsitiktinį pokalbį", exact: true });
       assert(await shuffle.isVisible(), "The full accessible shuffle label remains");
