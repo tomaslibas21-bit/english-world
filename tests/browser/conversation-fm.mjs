@@ -36,7 +36,7 @@ try {
       const picker = page.locator(".scene-picker.radio-skin-colibri[open]");
       await picker.waitFor();
       assert.equal(await picker.getByRole("heading", { name: copy.browse }).count(), 1);
-      assert.equal(await picker.locator("[data-scene]").count(), 64);
+      assert.equal(await picker.locator("[data-scene]").count(), 65); // + x15-taquilla (b10)
       const cafe = picker.locator('[data-place="sunny-cup"] [data-scene="s72-cafe"]');
       assert.equal(await cafe.locator('.target-title[lang="es"]').textContent(), "¿Para aquí o para llevar?");
       assert.equal(await cafe.locator(`.translation[lang="${learner}"]`).textContent(), copy.title);
