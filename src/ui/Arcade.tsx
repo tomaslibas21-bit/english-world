@@ -1,3 +1,4 @@
+import { GameExit } from "./kit/GameExit";
 import { HL, L, TL } from "./i18n";
 import { useLayoutEffect, useMemo, useRef, type KeyboardEvent } from "react";
 import { CABINETS, TOWN_GAMES, type Cabinet } from "../game/arcade/cabinets";
@@ -54,7 +55,7 @@ export default function Arcade() {
       onKeyDown={keepTabInMenu}>
       <header>
         <div className="arcade-bar"><span><b lang={TL}>Maquinitas</b> · {L("Žaidimų automatai")}</span>
-          <button data-pad-back onClick={() => action("back")}>{page === "featured" ? L("Uždaryti") : L("Grįžti")}</button>
+          <GameExit label={page === "featured" ? L("Uždaryti") : L("Grįžti")} onClick={() => action("back")} />
         </div>
         <div className="arcade-hero">
           <h2 id="arcade-title"><span lang={TL}>{featured.title}</span><small>{featured.helper}</small></h2>

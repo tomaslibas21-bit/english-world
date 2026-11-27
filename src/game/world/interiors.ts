@@ -2806,10 +2806,12 @@ const B: Record<string, () => Interior> = {
     // kettlebells along the back wall
     for (let k = 0; k < 4; k++) {
       const kx = 1.4 + k * 0.6, r = 0.12 + k * 0.025;
+      const gripY = r * 2 + 0.03;
       c.M.add("plates", mat("#2b2f33"), new THREE.SphereGeometry(r, 10, 8).translate(kx, r, -6.5));
-      c.M.add("plates", mat("#2b2f33"), new THREE.TorusGeometry(r * 0.6, 0.025, 6, 12).translate(kx, r * 2 + 0.03, -6.5));
+      c.M.add("plates", mat("#2b2f33"), new THREE.TorusGeometry(r * 0.6, 0.025, 6, 12).translate(kx, gripY, -6.5));
+      // Each bell blocks only its own footprint and clears at the top of its grip.
+      c.col.addCircle(kx, -6.5, r, "kettlebell").vault = gripY + r * 0.6 + 0.025;
     }
-    c.col.addBox(2.3, -6.5, 2.4, 0.5);
     // locker-room door and a water fountain at the back
     c.M.add("door-locker", mat("#1f7f8c"), boxGeo(1.3, 2.4, 0.08, 7.6, 1.2, -c.d / 2 + 0.06), false);
     c.M.add("door-handle", mat("#c3cbd2"), boxGeo(0.06, 0.3, 0.06, 7.1, 1.1, -c.d / 2 + 0.13), false);

@@ -13,7 +13,7 @@ const BLOCKED = "[hidden], [inert], [aria-hidden=true]";
 const DISABLED = ":disabled, [aria-disabled=true], [data-pad-skip], .taxi-action, .bl-power-track";
 const BACK = "[data-pad-back]";
 const DEFAULT = "[data-pad-default]";
-const CLOSE = `${BACK}, .rs-x, .glyph-x, .quest-close, .street-head button, .surf-later, .barista-exit, .problem-actions button[type=button]`;
+const CLOSE = `${BACK}, .rs-x, .glyph-x, .quest-close, .street-head button, .problem-actions button[type=button]`;
 const NOT_DEFAULT = `${CLOSE}, [data-pad-no-default]`;
 const ANSWER = "[data-pad-answer]";
 const TOOLBAR = "[data-pad-toolbar]";

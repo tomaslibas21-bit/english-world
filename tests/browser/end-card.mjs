@@ -306,7 +306,7 @@ try {
       assert.equal(await task.count(), 0, "The cartoon has the screen to itself");
       await shot(page, "cinema-seated");
       step("cinema-return-and-reapproach");
-      await press(page.locator(".cinema-controls [data-pad-back]"));
+      await press(page.locator(".cinema-view .game-exit"));
       await promptIs("cinema");
       await expanded.waitFor();
       await walk(4.23, 0);

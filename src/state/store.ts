@@ -1,3 +1,4 @@
+import { isPhoneDevice } from "../game/quality";
 // UI state shared between the React overlay and the game.
 import { create } from "zustand";
 import type { Sentence } from "../convo/compose";
@@ -46,10 +47,7 @@ export type PlayMode = "town" | "light";
 
 /** Phones (a touch screen and a narrow one) start in the light mode, other devices in the 3D town. */
 function defaultPlayMode(): PlayMode {
-  if (typeof window === "undefined") return "town";
-  const touch = navigator.maxTouchPoints > 0 || "ontouchstart" in window;
-  const narrow = Math.min(screen.width, screen.height) < 600 || window.innerWidth < 600;
-  return touch && narrow ? "light" : "town";
+  return isPhoneDevice() ? "light" : "town";
 }
 
 export const DEFAULT_SETTINGS: Settings = {

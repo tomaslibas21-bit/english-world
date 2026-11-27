@@ -1,13 +1,50 @@
 import {
-  Box3, BufferGeometry, Color, CylinderGeometry, DynamicDrawUsage, Euler, Float32BufferAttribute, Group, InstancedMesh, Matrix4, MeshLambertMaterial,
+  Box3, BufferGeometry, Color, CylinderGeometry, DynamicDrawUsage, Euler, Float32BufferAttribute, Group, InstancedMesh, MathUtils, Matrix4, MeshLambertMaterial,
   Quaternion, SphereGeometry, TetrahedronGeometry, Vector3, type ColorRepresentation, type PerspectiveCamera,
 } from "three";
 import { floorY, waterY } from "../water";
-import { colourMerge } from "../world/util";
+import { reducedMotion } from "../quality";
+import { colourMerge, rand } from "../world/util";
 import type { CenoteRoute } from "../world/cenoteTour";
 import { fishSchoolAt, turtleAt } from "./route";
 
 type Part = [BufferGeometry, ColorRepresentation];
+interface SwimmingFish {
+  scale: number;
+  radius: number;
+  side: number;
+  ahead: number;
+  depth: number;
+  speedOffset: number;
+  timeOffset: number;
+  speedPhase: number;
+  speedRate: number;
+  wanderPhase: number;
+  wanderRate: number;
+  tailPhase: number;
+  tailRate: number;
+  x: number;
+  z: number;
+  yaw: number;
+}
+
+const TURN_EASE = 0.6, TURN_HOLD = 0.35;
+const SEPARATION_PASSES = 8;
+const TAIL_HINGE = 0.273;
+const TAU = 2 * Math.PI;
+
+function fishTurns(count: number) {
+  const random = rand(45171);
+  let at = 0;
+  const turns = Array.from({ length: 12 }, () => {
+    at += 4 + random() * 5;
+    return { at, first: Math.floor(random() * count), group: random() < 0.4,
+      angle: (random() < 0.5 ? -1 : 1) * (0.55 + 0.35 * random()) };
+  });
+  // Cycle the intervals so a school keeps swimming naturally while the tour waits for an answer.
+  return { turns, period: at };
+}
+
 const up = new Vector3(0, 1, 0);
 const eyeColor = "#203735";
 const near = (x: number, z: number, eye: Vector3) => (x - eye.x) ** 2 + (z - eye.z) ** 2 <= 14 ** 2;
@@ -53,7 +90,9 @@ export class CenoteAnimals {
   private readonly appendage = new Matrix4();
   private readonly matrix = new Matrix4();
   private readonly school = new Vector3();
-  private readonly fishOffsets: { scale: number; side: number; ahead: number; depth: number }[];
+  private readonly swimmers: SwimmingFish[];
+  private readonly turns: ReturnType<typeof fishTurns>;
+  private readonly calm = reducedMotion();
 
   constructor(private route: CenoteRoute) {
     const { fish, turtles } = route;
@@ -83,15 +122,31 @@ export class CenoteAnimals {
       [new TetrahedronGeometry(0.17).scale(0.22, 1.35, 0.95).rotateX(-0.27).translate(0, 0.07, -0.11), fish.tail],
       [new TetrahedronGeometry(0.16).scale(0.22, 1.25, 0.95).rotateX(0.27).translate(0, -0.065, -0.11), fish.tail],
     ]);
-    const baseLength = this.fish.geometry.boundingBox!.max.z - (this.tails.geometry.boundingBox!.min.z - 0.273);
-    this.fishOffsets = Array.from({ length: fish.count }, (_, i) => {
-      const row = Math.floor(i / 4) - 1;
+    const bodyBounds = this.fish.geometry.boundingBox!, tailBounds = this.tails.geometry.boundingBox!;
+    const baseLength = bodyBounds.max.z - (tailBounds.min.z - TAIL_HINGE);
+    // A planar radius bounds both meshes even while the tail is beating and the body is turning.
+    const radius = Math.max(Math.hypot(bodyBounds.max.x, Math.max(bodyBounds.max.z, -bodyBounds.min.z)),
+      TAIL_HINGE + Math.hypot(tailBounds.max.x, Math.max(tailBounds.max.z, -tailBounds.min.z)));
+    this.swimmers = Array.from({ length: fish.count }, (_, i) => {
+      const random = rand(68029 + i);
+      // Stagger the school in a spiral before separation, so there are no rigid rows.
+      const bearing = i * Math.PI * (3 - Math.sqrt(5));
+      const distance = 0.145 * Math.sqrt(i + 0.4);
+      const fraction = i / Math.max(1, fish.count - 1);
+      const scale = MathUtils.lerp(...fish.lengths, ((i * 7) % fish.count) / Math.max(1, fish.count - 1)) / baseLength;
       return {
-        scale: (fish.lengths[0] + (fish.lengths[1] - fish.lengths[0]) * ((i * 7) % fish.count) / (fish.count - 1)) / baseLength,
-        side: ((i % 4) - 1.5) * 0.15 + row * 0.04, ahead: row * 0.21,
-        depth: fish.depths[0] + (fish.depths[1] - fish.depths[0]) * i / (fish.count - 1),
+        scale, radius: scale * radius,
+        side: Math.cos(bearing) * distance, ahead: Math.sin(bearing) * distance,
+        depth: MathUtils.lerp(...fish.depths, fraction),
+        speedOffset: random() * 0.5 - 0.25,
+        timeOffset: (random() - 0.5) * 0.32,
+        speedPhase: random() * TAU, speedRate: 1.35 + random() * 0.25,
+        wanderPhase: random() * TAU, wanderRate: 0.6 + random() * 0.25,
+        tailPhase: random() * TAU, tailRate: (1.55 + random() * 0.9) * TAU,
+        x: 0, z: 0, yaw: 0,
       };
     });
+    this.turns = fishTurns(fish.count);
     this.turtles = this.mesh("cenote-turtles", turtles.paths.length, [
       [new SphereGeometry(1, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.35, 0.222, 0.5), "#425c43"],
       ...[-0.27, 0, 0.27].map((z, i): Part => [scute(0, z, 0.13, 0.14), i === 1 ? "#839969" : turtles.shell]),
@@ -121,6 +176,62 @@ export class CenoteAnimals {
     return mesh;
   }
 
+  private swimSchool(time: number) {
+    const schoolYaw = fishSchoolAt(this.route, time, this.school);
+    const centerX = this.school.x, centerZ = this.school.z;
+    const forwardX = Math.sin(schoolYaw), forwardZ = Math.cos(schoolYaw);
+    const { turns, period } = this.turns;
+    const clock = time % period;
+    let turn = turns[0];
+    let age = clock - turn.at;
+    if (age < 0 && time >= period) {
+      turn = turns[turns.length - 1];
+      age = clock;
+    }
+    for (let i = 1; i < turns.length && clock >= turns[i].at; i++) {
+      turn = turns[i];
+      age = clock - turn.at;
+    }
+    const easedTurn = this.calm ? 0 : turn.angle * MathUtils.smoothstep(age, 0, TURN_EASE)
+      * (1 - MathUtils.smoothstep(age, TURN_EASE + TURN_HOLD, 2 * TURN_EASE + TURN_HOLD));
+
+    for (let i = 0; i < this.swimmers.length; i++) {
+      const fish = this.swimmers[i];
+      const noise = time * fish.wanderRate + fish.wanderPhase;
+      // A bounded phase modulation varies the local swim rate by up to 25% without drift.
+      const speedPhase = time * fish.speedRate + fish.speedPhase;
+      const sampleTime = time + fish.timeOffset + fish.speedOffset / fish.speedRate * Math.sin(speedPhase);
+      const yaw = fishSchoolAt(this.route, sampleTime, this.school);
+      const turning = i === turn.first || (turn.group && i % 4 === turn.first % 4) ? easedTurn : 0;
+      const side = fish.side + Math.sin(noise * 0.71 + fish.wanderPhase) * 0.05 + turning * 0.08;
+      fish.x = MathUtils.lerp(this.school.x, centerX, 0.28) + forwardZ * side + forwardX * fish.ahead;
+      fish.z = MathUtils.lerp(this.school.z, centerZ, 0.28) - forwardX * side + forwardZ * fish.ahead;
+      fish.yaw = yaw + (this.calm ? 0.08 : 0.19) * Math.sin(noise) + turning;
+    }
+
+    // Symmetric pushes keep the centre of the school in place. The margin absorbs the small
+    // residual error from nearby pairs sharing a fish, without another draw or a frame allocation.
+    for (let pass = 0; pass < SEPARATION_PASSES; pass++) {
+      let separated = true;
+      for (let i = 0; i < this.swimmers.length; i++) {
+        const a = this.swimmers[i];
+        for (let j = i + 1; j < this.swimmers.length; j++) {
+          const b = this.swimmers[j];
+          const dx = b.x - a.x, dz = b.z - a.z, square = dx * dx + dz * dz;
+          const gap = a.radius + b.radius + 0.016;
+          if (square >= gap * gap) continue;
+          const distance = Math.sqrt(square), push = (gap - distance) / 2;
+          const x = distance > 1e-6 ? push * dx / distance : push;
+          const z = distance > 1e-6 ? push * dz / distance : 0;
+          a.x -= x; a.z -= z;
+          b.x += x; b.z += z;
+          separated = false;
+        }
+      }
+      if (separated) break;
+    }
+  }
+
   update(visible: boolean, time: number, worldTime: number, eye: Vector3, elapsed: number) {
     const { fish, turtles } = this.route;
     const showFish = visible && elapsed < 46 && near(fish.center[0], fish.center[1], eye);
@@ -129,16 +240,15 @@ export class CenoteAnimals {
     this.fish.visible = this.tails.visible = showFish;
     this.turtles.visible = this.fins.visible = showTurtles;
     if (showFish) {
-      const yaw = fishSchoolAt(this.route, time, this.school);
-      this.rotation.setFromAxisAngle(up, yaw);
-      const dx = Math.sin(yaw), dz = Math.cos(yaw);
-      for (let i = 0; i < fish.count; i++) {
-        const { scale, side, ahead, depth } = this.fishOffsets[i];
-        const x = this.school.x + dz * side + dx * ahead, z = this.school.z - dx * side + dz * ahead;
+      this.swimSchool(time);
+      for (let i = 0; i < this.swimmers.length; i++) {
+        const { x, z, yaw, scale, depth, tailPhase, tailRate } = this.swimmers[i];
         this.at.set(x, waterY(x, z, worldTime)! - depth, z);
+        this.rotation.setFromAxisAngle(up, yaw);
         this.body.compose(this.at, this.rotation, this.size.setScalar(scale));
         this.fish.setMatrixAt(i, this.body);
-        this.appendage.makeRotationY(Math.sin(time * 4 * Math.PI + i * 0.6) * 0.14).setPosition(0, 0, -0.273);
+        const beat = Math.sin(time * tailRate + tailPhase) * (this.calm ? 0.10 : 0.17);
+        this.appendage.makeRotationY(beat).setPosition(0, 0, -TAIL_HINGE);
         this.tails.setMatrixAt(i, this.matrix.multiplyMatrices(this.body, this.appendage));
       }
       this.fish.instanceMatrix.needsUpdate = this.tails.instanceMatrix.needsUpdate = true;

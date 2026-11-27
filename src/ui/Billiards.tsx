@@ -1,3 +1,4 @@
+import { GameExit } from "./kit/GameExit";
 import { RETURN_TO_ARCADE, useArcade } from "../game/arcade/mode";
 import { memo, useMemo, useRef, type CSSProperties, type PointerEvent } from "react";
 import { game } from "../game/gameRef";
@@ -171,11 +172,13 @@ export function BilliardsOverlay({ touch }: { touch: boolean }) {
           <BallRow name={opponentLabels.name} balls={state.balls.tina} active={side === "tina"} />
         </div>
       </section>
-      {mic && <button className={`bl-mic mic${state.mic.status === "listening" ? " listening" : ""}`} type="button" data-pad-only
-        aria-pressed={state.micOn} aria-label={state.micOn ? L("Išjungti mikrofoną") : L("Įjungti mikrofoną")} onClick={() => act("mic")}>
-        <Icon name="mic" size={20} />
-      </button>}
-      <button className="bl-exit" data-pad-aux data-pad-back onClick={() => game?.modeExit()}><Icon name="close" size={15} />{cabinet ? RETURN_TO_ARCADE : L("Baigti partiją")}</button>
+      <div className="bl-header-actions">
+        {mic && <button className={`bl-mic mic${state.mic.status === "listening" ? " listening" : ""}`} type="button" data-pad-only
+          aria-pressed={state.micOn} aria-label={state.micOn ? L("Išjungti mikrofoną") : L("Įjungti mikrofoną")} onClick={() => act("mic")}>
+          <Icon name="mic" size={20} />
+        </button>}
+        {phase !== "result" && <GameExit data-pad-aux label={cabinet ? RETURN_TO_ARCADE : L("Baigti partiją")} onClick={() => game?.modeExit()} />}
+      </div>
     </header>
     <div className="bl-stage">
       <TablePad aiming={aiming} usable={picking || aiming} />

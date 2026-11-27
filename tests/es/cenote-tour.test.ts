@@ -1,4 +1,4 @@
-import { Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Vector3 } from "three";
+import { Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Vector3 } from "three";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { NPCS } from "../../src/content/npcs";
 import { EDITION } from "../../src/edition";
@@ -269,6 +269,18 @@ describe("cenote tour ownership", () => {
       const movedFish = entry.snapshot().animals;
       expect(movedFish.map(({ id }) => id)).toEqual(fish.animals.map(({ id }) => id));
       expect(Math.hypot(movedFish[0].x - fish.animals[0].x, movedFish[0].z - fish.animals[0].z)).toBeGreaterThan(0.025);
+      for (const [w, h] of [[390, 844], [844, 390], [1280, 800]]) {
+        f.host.rig.resize(w, h, h === 390);
+        await f.frames(4, w, h);
+        for (const { screen } of entry.snapshot().animals) {
+          expect(screen.left).toBeGreaterThan(4 / w);
+          expect(screen.right).toBeLessThan(1 - 4 / w);
+          expect(screen.top).toBeGreaterThan(4 / h);
+          // The guide card takes at most 36dvh at the unanswered observation.
+          expect(screen.bottom).toBeLessThan(0.64 - 12 / h);
+        }
+      }
+      f.host.rig.resize(390, 844, false);
       f.pause(true);
       await f.frames(10);
       expect(entry.snapshot().elapsed).toBe(42);
@@ -396,7 +408,7 @@ describe("cenote tour route and meshes", () => {
     expect(animals.design.draws).toBe(4);
     expect(animals.design.triangles).toBeLessThanOrEqual(2500);
     const count = { fish: 0, turtle: 0 };
-    let gapAbove = Infinity, gapBelow = Infinity, turtleGap = Infinity, reefGap = Infinity;
+    let gapAbove = Infinity, gapBelow = Infinity, turtleGap = Infinity, fishGap = Infinity, schoolDiameter = 0, reefGap = Infinity;
     try {
       for (let n = 0; n <= 1400; n++) {
         const elapsed = 22 + (n % 101) * 0.5, time = n * 0.32;
@@ -410,6 +422,14 @@ describe("cenote tour route and meshes", () => {
         camera.updateMatrixWorld();
         animals.update(eye.y < surface, time, time, eye, elapsed);
         const active = animals.inspect(camera, time);
+        if (active[0]?.species === "fish") {
+          for (let a = 0; a < route.fish.count; a++) for (let b = a + 1; b < route.fish.count; b++) {
+            const first = active[a], other = active[b];
+            const dx = first.x - other.x, dz = first.z - other.z;
+            fishGap = Math.min(fishGap, Math.hypot(dx, dz) - first.radius - other.radius);
+            schoolDiameter = Math.max(schoolDiameter, Math.hypot(dx, first.y - other.y, dz));
+          }
+        }
         const pair = active.filter(({ species }) => species === "turtle");
         if (pair.length === 2) {
           const [a, b] = pair;
@@ -438,6 +458,8 @@ describe("cenote tour route and meshes", () => {
       expect(gapAbove).toBeGreaterThanOrEqual(0.12);
       expect(gapBelow).toBeGreaterThanOrEqual(1.55);
       expect(turtleGap).toBeGreaterThan(0);
+      expect(fishGap).toBeGreaterThan(0);
+      expect(schoolDiameter).toBeLessThan(1.45);
       expect(reefGap).toBeGreaterThanOrEqual(0.15);
       console.log({ ...animals.design, count, gapAbove, gapBelow, turtleGap, reefGap });
     } finally {
@@ -445,7 +467,7 @@ describe("cenote tour route and meshes", () => {
       undersea.dispose();
     }
     expect(world.children).toHaveLength(0);
-  });
+  }, 15_000);
   it.each([[390, 844, SNORKEL_FOV.portrait], [1280, 800, SNORKEL_FOV.wide]])("keeps the turtle silhouettes clear of the caption at %s×%s", (w, h, fov) => {
     const world = new Group(), animals = new CenoteAnimals(route);
     const eye = new Vector3(), aim = new Vector3(), target = new Vector3();
@@ -482,4 +504,46 @@ describe("cenote tour route and meshes", () => {
     }
   });
 
+});
+
+it("seeds independent fish motion and eases occasional turns", () => {
+  const first = new CenoteAnimals(route);
+  const replay = new CenoteAnimals(route);
+  vi.stubGlobal("window", { matchMedia: () => ({ matches: true }) });
+  const calm = new CenoteAnimals(route);
+  const eye = new Vector3(route.fish.center[0], 0, route.fish.center[1]);
+  const body = new Matrix4(), tail = new Matrix4();
+  const mesh = (school: CenoteAnimals, name: string) => school.group.getObjectByName(name) as InstancedMesh;
+  const pose = (school: CenoteAnimals, i: number) => {
+    mesh(school, "cenote-fish").getMatrixAt(i, body);
+    mesh(school, "cenote-fish-tails").getMatrixAt(i, tail);
+    const e = body.elements;
+    const yaw = Math.atan2(e[8], e[10]);
+    const tailYaw = Math.atan2(tail.elements[8], tail.elements[10]);
+    return { x: e[12], z: e[14], yaw, beat: angleBetween(yaw, tailYaw) };
+  };
+  const angleBetween = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+  let offset = 0;
+  let previous: ReturnType<typeof pose>[] = [];
+  try {
+    for (let frame = 0; frame <= 270; frame++) {
+      const time = frame / 30;
+      first.update(true, time, time, eye, 25);
+      calm.update(true, time, time, eye, 25);
+      const poses = Array.from({ length: route.fish.count }, (_, i) => pose(first, i));
+      if (frame === 0) expect(new Set(poses.map(({ beat }) => beat.toFixed(3))).size).toBeGreaterThan(8);
+      else for (let i = 0; i < poses.length; i++) {
+        expect(Math.abs(angleBetween(previous[i].yaw, poses[i].yaw))).toBeLessThan(0.2);
+        offset = Math.max(offset, Math.abs(angleBetween(pose(calm, i).yaw, poses[i].yaw)));
+      }
+      previous = poses;
+    }
+    expect(offset).toBeGreaterThan(0.5); // a turn is apparent within the first nine seconds
+    replay.update(true, 9, 9, eye, 25);
+    expect(Array.from({ length: route.fish.count }, (_, i) => pose(replay, i))).toEqual(previous);
+  } finally {
+    first.dispose();
+    replay.dispose();
+    calm.dispose();
+  }
 });

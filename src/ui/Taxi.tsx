@@ -1,3 +1,4 @@
+import { GameExit } from "./kit/GameExit";
 import { useMemo, useRef, type PointerEvent } from "react";
 import { TAXI_CONVERSATION } from "../content/taxi";
 import { priceEn } from "../convo/target";
@@ -51,6 +52,7 @@ export function TaxiOverlay({ touch }: { touch: boolean }) {
   const listening = mic.status === "starting" || mic.status === "listening";
   return (
     <div className="taxi-overlay" data-pad-tools={choices.length ? "" : undefined} data-pad-phase={line?.key}>
+      <GameExit corner label={L("Išlipti")} onClick={() => game?.modeExit()} lang={HL} />
       {line && (
         <div className="taxi-cue">
           {gloss || revealed === line

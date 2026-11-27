@@ -1550,7 +1550,7 @@ async function loteria(route) {
       const r = document.querySelector(selector)?.getBoundingClientRect();
       return r && [r.left, r.top, r.right, r.bottom];
     };
-    return { panel: rect(".loteria-board-panel"), scene: rect(".loteria-scene"), draw: rect(".loteria-draw"), exit: rect(".loteria-exit"),
+    return { panel: rect(".loteria-board-panel"), scene: rect(".loteria-scene"), draw: rect(".loteria-draw"), exit: rect(".loteria-play .game-exit"),
       board: rect(".loteria-board"), cells: [...document.querySelectorAll(".loteria-cell")].map((el) => {
         const r = el.getBoundingClientRect();
         return [r.left, r.top, r.right, r.bottom];
@@ -1581,7 +1581,7 @@ async function loteria(route) {
   assert.notEqual(nextBeto.p.lineId, call.p.lineId);
   await route.pin("beto-stage", "beto");
   await route.pin("tona-stage", "tona");
-  if (route.size.touch) await route.press(route.page.locator(".loteria-exit"), "leave the lotería stage");
+  if (route.size.touch) await route.press(route.page.locator(".loteria-play .game-exit"), "leave the lotería stage");
   else await route.page.keyboard.press("Escape");
   const exit = await route.wait((f) => !f.scene.modeId && !f.scene.transition && f.actual.player.visible && f.actual.player.anim === "idle",
     "restored town learner after lotería");
@@ -1886,7 +1886,7 @@ async function pool(route) {
     // A phone keeps the tools folded behind the menu button.
     const folded = route.page.locator('.toolbar .ride-menu[aria-expanded="false"]');
     if (await folded.count()) await route.press(folded, "open the phone menu");
-    await route.press(route.page.locator(".mode-exit"), "leave pool game");
+    await route.press(route.page.locator(".pool-top .game-exit"), "leave pool game");
   }
   else await route.page.keyboard.press("Escape");
   const left = await route.wait((f) => !f.scene.modeId && !f.scene.transition && f.actual.player.visible, "pool mode releases to deck");

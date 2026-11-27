@@ -27,8 +27,8 @@ import { bakeTownCollision } from "../../tools/town-collision-data";
 
 // The camera field includes the new frontage and landmark geometry in both library layouts.
 const fieldSHA = LIBRARY_ENABLED ? "924f85b9910a8284d79e316f77fdf74cdb157b3c67ca3cb0048ba3c281913978" : "976808c3400a560d06579ac90644698555d9663a90044912167931c1c4f9e54a";
-// The convertible's tapered nose and easel's shifted board update their diagnostics.
-const ledgesSHA = LIBRARY_ENABLED ? "59a38093565598cd007c681d7ac566bb32d8686ce2169bc96525b0b3f8eb1ab3" : "f8dd9fe17336112c4c8e2be08d36ff960f2d4a9271e51f6629934806bc3b607e";
+// The malecón letters and plinth contribute height-aware ledges.
+const ledgesSHA = LIBRARY_ENABLED ? "52d3e13f58833481b6aa8b0e01be5a07e9bacd5d25f3544e8977ff60a1c6c80a" : "00b3810d556e1caf703e14d4dac88b58de19dc7408f4b9253845f0a2cd1e83e6";
 const verifyBuild = process.env.VERIFY_TOWN_COLLISION_ARTIFACTS === "1";
 const newTown = () => buildTown({ movableParking: true });
 const flags = ({ boxes, circles }: Town["colliders"]) => [...boxes, ...circles].map(({ split }) => split);
@@ -194,7 +194,7 @@ it("restores the complete PC artifact and matches the live sliced builder", () =
       for (const z of [-17.3, -18.9, -20.5]) expect(hitTown.colliders.blocked(x, z, 0.75)).toBe(false);
     }
     expect(hit.ledges.pieces[0]).toEqual(hull);
-    expect(hit.ledges.pieces).toHaveLength(LIBRARY_ENABLED ? 1821 : 1847);
+    expect(hit.ledges.pieces).toHaveLength(LIBRARY_ENABLED ? 1827 : 1853);
     expect(hit.ledges.things.some(({ x }) => x < WORLD.minX)).toBe(true);
     expect(hit.field.solidAt(120.75, 4.6, 4)).toBe(true);
     expect(createHash("sha256").update(JSON.stringify([hit.ledges.pieces.slice(1), hit.ledges.things, staticFlags], encodeTownCollisionNumber)).digest("hex")).toBe(ledgesSHA);

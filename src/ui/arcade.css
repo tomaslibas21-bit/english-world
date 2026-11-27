@@ -10,9 +10,8 @@
 .arcade-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 1px 14px 1px 20px;
   background: #185957; border-bottom: 1px solid var(--marquee-edge); }
 .arcade-bar > span { color: #f4dcaa; font-size: 0.79em; font-weight: 800; letter-spacing: 0.055em; }
-.arcade-panel button { min-height: 44px; min-width: 44px; padding: 6px 14px; color: inherit; font: inherit;
+.arcade-panel button:not(.game-exit) { min-height: 44px; min-width: 44px; padding: 6px 14px; color: inherit; font: inherit;
   background: transparent; border: 1px solid currentColor; border-radius: 8px; cursor: pointer; }
-.arcade-panel .arcade-bar button { border-color: transparent; font-size: 0.84em; }
 .arcade-panel button:focus-visible { outline: 3px solid #d58428; outline-offset: -4px; }
 .arcade-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 44%); align-items: stretch; border-bottom: 3px solid var(--marquee-edge); }
 .arcade-hero h2 { align-self: center; margin: 0; padding: 12px 18px; color: var(--marquee); font: bold clamp(1.4em, 4vw, 2.35em)/1.05 Georgia, serif; }

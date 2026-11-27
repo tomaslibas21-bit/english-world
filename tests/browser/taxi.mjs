@@ -312,8 +312,11 @@ try {
       const mode = window.__ew.game.modes.get("taxi");
       return mode.passenger.root.parent === mode.car.mesh && mode.passenger.root.position.z < 0 && !mode.passenger.root.visible;
     }), "Don Rigo sits in the back of the taxi, out of sight under its roof");
-    assert.equal(await page.locator(".mode-exit").count(), 1);
-    assert.equal(await page.locator(".mode-exit").isVisible(), false);
+    const taxiExit = page.locator(".taxi-overlay .game-exit");
+    assert.equal(await taxiExit.count(), 1);
+    assert(await taxiExit.isVisible());
+    const exitBox = await taxiExit.boundingBox();
+    assert(exitBox.width >= 44 && exitBox.height >= 44);
     assert.equal(await page.locator(".minimap, .objective-card").count(), 0);
     const taxiMenu = page.getByRole("button", { name: uiText("Meniu"), exact: true });
     assert.equal(await taxiMenu.getAttribute("aria-expanded"), "false");

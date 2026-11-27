@@ -25,12 +25,14 @@ function scene() {
   return { group, col, add };
 }
 
-function run(col: Colliders, led: Ledges, start: [number, number], jumpAt: number, dt: number, dx = 0, dz = -1, ground = (_x: number, _z: number) => 0) {
+function run(col: Colliders, led: Ledges, start: [number, number], jumpAt: number | readonly number[], dt: number, dx = 0, dz = -1, ground = (_x: number, _z: number) => 0) {
   const p = new THREE.Vector3(start[0], 0, start[1]), hop = new Hop();
   hop.land(ground(p.x, p.z));
   let landing = 0;
   for (let frame = 0; frame < Math.ceil(1.5 / dt); frame++) {
-    if (frame === jumpAt) hop.start();
+    if (typeof jumpAt === "number" ? frame === jumpAt : jumpAt.includes(frame)) {
+      if (hop.air) hop.flip(); else hop.start();
+    }
     p.x += dx * 7.4 * dt;
     p.z += dz * 7.4 * dt;
     col.resolve(p, 0.38, true);
@@ -176,6 +178,24 @@ it("keeps the town and rooms inside their bounds with a way back down", () => {
       expect(col.circles.find((c) => c.x === -56.8 && c.z === 45)?.tag).toBe("edge"); // porch column
       expect(col.circles.some((c) => c.tag === "edge" && c.split)).toBe(false);
 
+      const sign = THEME.letras!;
+      const signCollider = col.boxes.find((b) => b.tag === "ledge" && b.minX < sign.x && b.maxX > sign.x && b.minZ < sign.z && b.maxZ > sign.z);
+      expect(signCollider?.split).toBe(true);
+      const stroke = sign.x + 0.12; // The stem of P faces the malecón.
+      expect(led.clear(stroke, sign.z + 1, stroke, sign.z - 1, 0)).toBe(false);
+      expect(led.clear(stroke, sign.z + 1, stroke, sign.z - 1, Hop.TOP)).toBe(true);
+      expect(led.support(stroke, sign.z, Hop.TOP, true)).toBeCloseTo(sign.h + 0.28);
+
+      const signApproach: [number, number] = [stroke, sign.z + 3];
+      expect(run(col, led, signApproach, -1, 1 / 60, 0, -1, floorY).z).toBeGreaterThan(sign.z);
+      for (const fps of [30, 60]) {
+        const crossed = Array.from({ length: fps / 2 }, (_, start) => {
+          const presses = [start, start + Math.round(fps * 0.12), start + Math.round(fps * 0.23)];
+          return run(col, led, signApproach, presses, 1 / fps, 0, -1, floorY).z < sign.z - 0.7;
+        });
+        expect(crossed.some(Boolean), `letters can be cleared at ${fps} FPS`).toBe(true);
+      }
+
       const h = THEME.hammock!, hx = (h.x1 + h.x2) / 2;
       const approach: [number, number] = [hx, h.z + 2.4];
       expect(run(col, led, approach, -1, 1 / 60, 0, -1, floorY).z).toBeGreaterThan(h.z);
@@ -198,6 +218,15 @@ it("keeps the town and rooms inside their bounds with a way back down", () => {
       expect(glass?.tag).toBe("edge");
       expect(glass?.split).toBeFalsy();
     }
+    const gym = getInterior("gym")!;
+    const bells = gym.colliders.circles.filter((c) => c.tag === "kettlebell");
+    expect(bells).toHaveLength(4);
+    for (const bell of bells) {
+      expect(bell.split).toBe(true);
+      expect(gym.ledges!.clear(bell.x, bell.z + 0.5, bell.x, bell.z, 0)).toBe(false);
+      expect(gym.ledges!.clear(bell.x, bell.z + 0.5, bell.x, bell.z, Hop.PEAK)).toBe(true);
+    }
+
     const cafe = getInterior("sunny-cup")!;
     expect(cafe.ledges?.support(5.8, 2.6, Hop.PEAK, true)).toBeCloseTo(0.79);
     const { cenote, ruins } = THEME;

@@ -150,7 +150,7 @@ try {
           const panel = rect(score ? ".mode-score-card" : ".loteria-board-panel");
           const scene = rect(score ? ".loteria-score-scene" : ".loteria-scene");
           const draw = rect(".loteria-draw");
-          const exit = rect(".loteria-exit");
+          const exit = rect(".loteria-play .game-exit");
           const inside = (p, r) => r && p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
           const contained = (r) => r && r.width > 0 && r.height > 0 && r.top >= -1 && r.left >= -1 && r.right <= width + 1 && r.bottom <= height + 1;
           if (!contained(panel)) errors.push("panel outside viewport");
@@ -435,7 +435,7 @@ try {
       await wait(async () => (await state())?.kind === "llena", "Again starts a full board");
       await noPattern();
       await coverPattern(Array.from({ length: 16 }, (_, i) => i));
-      if (phone) await press(page.locator(".loteria-exit"));
+      if (phone) await press(page.locator(".loteria-play .game-exit"));
       else await page.keyboard.press("Escape");
       await wait(async () => (await state()) === null, "return to the zócalo");
       assert.deepEqual(await daylight(), before);

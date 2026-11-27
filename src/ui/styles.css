@@ -308,11 +308,7 @@ a.icon-btn, a.lh-tool { text-decoration: none; }
 .startup-error .btn { margin: 4px; }
 
 .fade { position: fixed; inset: 0; background: #0e1419; pointer-events: none; z-index: 40; transition: opacity var(--scene-fade-time, 0.3s) ease; }
-.cenote-tour-leave {
-  position: absolute; z-index: 42; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right));
-  min-width: 44px; min-height: 44px; padding: 0 14px; border: 1px solid #117e79; border-radius: 16px;
-  color: #203735; background: #fff9ed; font-weight: 700;
-}
+.cenote-tour-leave { z-index: 42; }
 
 /* ---------- toasts ---------- */
 .toasts { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; gap: 10px; width: min(560px, calc(100vw - 32px)); pointer-events: none; }

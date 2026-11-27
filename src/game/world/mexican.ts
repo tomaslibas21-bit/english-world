@@ -1901,7 +1901,8 @@ export function letras(parts: Part[], col: Colliders, text: string, x0: number, 
   const len = x - gap - x0;
   parts.push([box(len + 0.6, 0.28, depth + 0.5, x0 + len / 2, 0.14, z), WHITE]);
   parts.push([box(len + 0.7, 0.05, depth + 0.6, x0 + len / 2, 0.3, z), STONE]);
-  col.addBox(x0 + len / 2, z, len + 0.6, depth + 0.5);
+  // Sample the letters and plinth at their actual heights, including the tall strokes and the accent.
+  col.addBox(x0 + len / 2, z, len + 0.6, depth + 0.5, "ledge");
 }
 
 /** A house number on a talavera tile: a cobalt number on white inside a blue border with little corner flowers. */

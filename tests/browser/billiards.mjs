@@ -131,7 +131,7 @@ try {
         const { table, actors, header, status, exit, panel, stage, power } = await page.evaluate(() => {
           const rect = (selector) => document.querySelector(selector)?.getBoundingClientRect().toJSON();
           const { table, actors } = window.__ew.billiards.state();
-          return { table, actors, header: rect(".bl-header"), status: rect(".bl-status"), exit: rect(".bl-exit"),
+          return { table, actors, header: rect(".bl-header"), status: rect(".bl-status"), exit: rect(".bl-header .game-exit"),
             panel: rect(".bl-panel"), stage: rect(".bl-table-pad"), power: rect(".bl-power") };
         });
         const intersects = (a, b) => a.top < b.bottom && a.bottom > b.top && a.left < b.right && a.right > b.left;

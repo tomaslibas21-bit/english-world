@@ -101,7 +101,7 @@ try {
     if (phone) await page.locator(".act-btn").tap(); else await page.keyboard.press("e");
     await step(5);
     check(`${label}: the prompt opens the level's choice`, await page.locator(".surf-pick .surf-level").count() === 2);
-    await page.locator(".surf-later").click();
+    await page.locator(".surf-pick .game-exit").click();
     await step(5);
 
     // ---- the end card of the school's conversation: "Surf lesson" first
@@ -125,7 +125,7 @@ try {
     for (let i = 0; i < 60 && !(await page.evaluate(() => window.__ew.store.getState().hud.panel === null && !window.__ew.game.activeSession?.active && window.__ew.game.modes.modal)); i++) { await step(4); await real(15); }
     await step(20);
     check(`${label}: tapped without a yes: the conversation closes and the level's choice opens`, !(await page.evaluate(() => window.__ew.game.activeSession?.active)) && await page.locator(".surf-pick .surf-level").count() === 2);
-    await page.locator(".surf-later").click();
+    await page.locator(".surf-pick .game-exit").click();
     await step(5);
     // after "¡Sí, vamos!" (its event), the same button starts the lesson at the level it asked for
     await endCard();

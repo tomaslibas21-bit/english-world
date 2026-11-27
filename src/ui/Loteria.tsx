@@ -1,3 +1,4 @@
+import { GameExit } from "./kit/GameExit";
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { LOTERIA_SITUATION, LOTERIA_UI as words, TONA_LT, type LoteriaCard } from "../editions/es/content/loteria";
 import { speechSupported } from "../convo/speech";
@@ -115,12 +116,10 @@ export function LoteriaOverlay({ touch }: { touch: boolean }) {
   const visibleCaller = faceDown && caller?.key.startsWith("lt_c_") ? null : caller;
   return (
     <main className="loteria-play" data-phase={phase} data-pad-scope="choice" lang={HL}>
+      <GameExit corner label={L(words.exit)} aria-keyshortcuts="Escape" showEscape={!touch} onClick={() => act("exit")} />
       <div className="loteria-stage">
         <div className="loteria-scene" aria-hidden="true" />
         <div className="loteria-stage-actions">
-          <button type="button" className="loteria-exit" data-pad-back onClick={() => act("exit")}>
-            <Icon name="walk" size={17} /> {L(words.exit)} <Shortcut touch={touch}>Esc</Shortcut>
-          </button>
           <PhraseChooser entries={names} targetOnly={false} />
         </div>
       </div>

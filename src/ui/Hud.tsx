@@ -1,3 +1,4 @@
+import { GameExit } from "./kit/GameExit";
 import { useRoad } from "../game/road/store";
 import { RETURN_TO_ARCADE } from "../game/arcade/mode";
 import { useReviewDay } from "./useReviewDay";
@@ -166,7 +167,7 @@ export function Hud() {
     <div className="hud mode-hud"><Suspense><FriendMeeting /></Suspense><Fade /></div>
   );
   if (hud.modeScreen?.kind === "menu") {
-    const { id, exitLabel } = hud.modeScreen;
+    const { id } = hud.modeScreen;
     const road = id === "road";
     const sea = id === "sea";
     const Overlay = road && loadingCabinet ? undefined : road ? getRoadOverlay() : sea ? getSeaOverlay() : modeOverlays[id];
@@ -179,9 +180,9 @@ export function Hud() {
           <strong role="status">{L("Įkeliama…")}</strong><button className="btn" autoFocus data-pad-back onClick={() => game?.modeExit()}>{RETURN_TO_ARCADE}</button>
         </div>}
         {(!hud.panel || sea) && Overlay && <Suspense fallback={null}><Overlay touch={touch} /></Suspense>}
-        {cenote && <button type="button" className="cenote-tour-leave" data-action="leave"
-          aria-label={L("Baigti išvyką ir grįžti prie trobelės")} onClick={() => game?.modeExit()} lang={HL}>{L("Išeiti")}</button>}
-        {tools && <><Toolbar key={"tools-" + layout} {...screen} riding touch={touch} modeExit={exitLabel} /><RadioSetLayer /></>}
+        {cenote && <GameExit corner className="cenote-tour-leave" data-action="leave" label={L("Išeiti")}
+          aria-label={L("Baigti išvyką ir grįžti prie trobelės")} onClick={() => game?.modeExit()} lang={HL} />}
+        {tools && <><Toolbar key={"tools-" + layout} {...screen} riding touch={touch} /><RadioSetLayer /></>}
         {!gym && touch && hud.ride && <TouchControls road={road} stickOnly={sea} />}
         <Fade />
       </div>
@@ -321,7 +322,7 @@ function keepKeysOnHudButtons(e: KeyboardEvent<HTMLElement>) {
  *  they fold only at a wheel, at the helm, in the water, in a mini-game or the surf lesson (`surf`: in its top bar,
  *  without the town's keys). Opened, the drawer is the fewest even columns that fit above the controls, the right
  *  column first (`toolbarColumns`): one column wherever it fits. */
-function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = false, modeExit, hint = false, hornReady = true, onDrawerOpen }: Screen & { riding: boolean; touch: boolean; surf?: boolean; modeExit?: string; hint?: boolean; hornReady?: boolean; onDrawerOpen?: (open: boolean) => void }) {
+function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = false, hint = false, hornReady = true, onDrawerOpen }: Screen & { riding: boolean; touch: boolean; surf?: boolean; hint?: boolean; hornReady?: boolean; onDrawerOpen?: (open: boolean) => void }) {
   const due = useDueCards();
   const missedCalls = useStore((s) => Object.keys(s.progress.phone?.missed ?? {}).length);
   const unread = useStore((s) => unreadTexts(s.progress.texts));
@@ -342,7 +343,7 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = fal
   const toolbar = useRef<HTMLDivElement>(null);
   const fitLimit = useRef<HTMLDivElement>(null);
   const hornInMenu = canHonk && !touch && hornReady;
-  const rows = portraitToolbarRows({ hasHelp, hasRadio: hasRadio && radioInDrawer, hasCourse: !!COURSE_URL, modeExit: !!modeExit });
+  const rows = portraitToolbarRows({ hasHelp, hasRadio: hasRadio && radioInDrawer, hasCourse: !!COURSE_URL });
   const single = rows.single + Number(hornInMenu);
   const split = Math.ceil(single / 2);
   const [maxRows, setMaxRows] = useState(single);
@@ -422,7 +423,6 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = fal
   const shortcuts = !surf && (EDITION.id !== "es" || (!touch && input !== "gamepad"));
   const actions = [
     ...(hornInMenu ? [<HornButton key="horn" />] : []),
-    ...(modeExit ? [<button key="exit" className="icon-btn mode-exit" title={modeExit} aria-label={modeExit} onClick={() => game?.modeExit()}><Icon name="walk" size={25} /></button>] : []),
     <ToolButton key="scenarios" icon="clapper" title={L("Visos situacijos")} panel="scenarios" />,
     <ToolButton key="map" icon="map" title={L("Žemėlapis (M)")} panel="map" hotkey="M" shortcuts={shortcuts} />,
     <ToolButton key="journal" icon={phone && !surf ? "clipboard" : "journal"} title={L("Užduotys (J)")} panel="journal" hotkey="J" shortcuts={shortcuts} />,

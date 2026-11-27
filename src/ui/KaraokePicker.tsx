@@ -1,3 +1,4 @@
+import { GameExit } from "./kit/GameExit";
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { KARAOKE_SIGN, KARAOKE_UI as words } from "../content/karaokeCopy";
 import { LOCATIONS } from "../content/locations";
@@ -59,9 +60,9 @@ export function KaraokePicker({ entries, favorites, view, take = idleTake, act }
       <section className="karaoke-picker" role="dialog" aria-modal="true" aria-labelledby="karaoke-heading"
         lang={EDITION.helper} data-pad-scope="karaoke" data-detail={!!selected} onKeyDown={(event) => karaokeDialogKeys(event, act)}>
         <header className="karaoke-mast">
-          <button type="button" className="karaoke-back" data-pad-back onClick={() => act("back")} aria-label={words.back}><Icon name="arrowLeft" /></button>
           <Icon name="mic" /><h1 id="karaoke-heading" lang={EDITION.target}>{KARAOKE_SIGN}</h1>
           {EDITION.id === "es" && <span className="karaoke-venue" lang={EDITION.target}>{LOCATIONS["sunny-cup"].name}</span>}
+          <GameExit iconOnly label={words.back} onClick={() => act("back")} />
         </header>
         {selected ? <>
           <div className="karaoke-detail" data-song-detail={selected.song.id}>

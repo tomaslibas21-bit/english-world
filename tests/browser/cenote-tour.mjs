@@ -746,7 +746,11 @@ function survey() {
       }
       if (fish.length) {
         assert.deepEqual(fish.map((a) => a.id), Array.from({ length: 12 }, (_, i) => `fish-${i + 1}`));
-        assert(fish.every((a) => fish.every((b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < 1.2)), "the 12 fish remain a school");
+        for (let i = 0; i < fish.length; i++) for (let j = i + 1; j < fish.length; j++) {
+          const a = fish[i], b = fish[j];
+          assert(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < 1.45, "the 12 fish remain a school");
+          assert(distance(a, [b.x, b.z]) > a.radius + b.radius, "fish envelopes stay separate");
+        }
       }
       if (turtles.length) {
         const [a, b] = turtles;

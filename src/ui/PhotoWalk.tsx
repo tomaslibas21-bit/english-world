@@ -1,3 +1,4 @@
+import { GameExit } from "./kit/GameExit";
 import { useMemo, useState } from "react";
 import { ASK_WAY_LINES, ASK_WAY_NPC, ASK_WAY_SITUATION, ASK_WAY_UI as directions } from "../content/ask-way-lines";
 import { LOCATIONS } from "../content/locations";
@@ -68,7 +69,7 @@ function PhotoBook() {
     <header>
       <Icon name="camera" size={23} />
       <div><h2>{title}</h2><p>{L(words.found, { n: found.length, of: PHOTO_THINGS.length })}</p></div>
-      <button type="button" className="quest-close" data-pad-back aria-label={L(words.close)} onClick={() => game?.modeExit()}><Icon name="close" /></button>
+      <GameExit iconOnly label={L(words.close)} onClick={() => game?.modeExit()} />
     </header>
     {visit && line && <div className="photo-visit" data-line={line.key}><PhotoPhrase sentence={line.sentence} /></div>}
     <ol className="photo-pages">
@@ -83,7 +84,6 @@ function PhotoBook() {
         {status === "on" && <button className="btn soft small" type="button" onClick={() => act("pause")}>{L(words.pause)}</button>}
         {status === "paused" && <button className="btn small" type="button" onClick={() => act("resume")}>{L(words.resume)}</button>}
         {status !== "done" && <button className="btn ghost small" type="button" data-pad-tool="photo-stop" onClick={() => setConfirm(true)}>{stopLabel}</button>}
-        <button className="btn ghost small" type="button" onClick={() => game?.modeExit()}>{L(words.close)}</button>
       </>}
     </footer>
   </section>;
@@ -110,7 +110,7 @@ function PhotoQuiz() {
         {quiz.got && <Icon name="sparkles" className="quest-sparkle" size={23} />}
         {!quiz.got && quiz.jpeg && <img className="photo-preview" src={quiz.jpeg} alt="" width={160} height={120} />}
         <div aria-live="polite"><h2>{title}</h2>{!quiz.got && <p>{L(words.sayOrPick)}</p>}</div>
-        <button type="button" className="quest-close" data-pad-back aria-label={L(words.close)} onClick={() => game?.modeExit()}><Icon name="close" /></button>
+        <GameExit iconOnly label={L(words.close)} onClick={() => game?.modeExit()} />
       </header>
       {quiz.got ? <>
         {line && <div data-line={line.key}><PhotoPhrase sentence={line.sentence} /></div>}
@@ -133,7 +133,7 @@ function PhotoFinale() {
   return <section className="photo-sheet photo-finale" data-pad-scope="modal" role="dialog" aria-modal="true" aria-label={L(words.book)}>
     <header>
       <h2>{L(words.book)}</h2>
-      <button type="button" className="quest-close" data-pad-back aria-label={L(words.close)} onClick={() => game?.modeExit()}><Icon name="close" /></button>
+      <GameExit iconOnly label={L(words.close)} onClick={() => game?.modeExit()} />
     </header>
     {line && <div aria-live="polite" data-line={line.key}><PhotoPhrase sentence={line.sentence} /></div>}
     {choices.length > 0 && <div className="photo-choices">

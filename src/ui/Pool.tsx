@@ -1,3 +1,4 @@
+import { GameExit } from "./kit/GameExit";
 import { game } from "../game/gameRef";
 import { usePool } from "../game/pool/store";
 import { POOL_SITUATION } from "../game/world/pool";
@@ -40,6 +41,7 @@ export function PoolOverlay({ touch }: { touch: boolean }) {
     <div className="pool-overlay">
       <div className="pool-top">
         <div className="pool-counter" lang={HL}>{L("Kamuolys ore")} <b>{streak}</b></div>
+        <GameExit label={L("Baigti")} onClick={() => game?.modeExit()} lang={HL} />
         <div className="pool-cues">
           {cue && <div className="pool-cue phrase-save-row" data-line={cue.key} lang={TL}><GlossLine sentence={cue.sentence} gloss source={source} /><PhraseSave sentence={cue.sentence} {...source} /></div>}
           {aside && <div className="pool-aside phrase-save-row" data-line={aside.key} lang={TL}><GlossLine sentence={aside.sentence} gloss source={source} /><PhraseSave sentence={aside.sentence} {...source} /></div>}

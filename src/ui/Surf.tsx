@@ -1,3 +1,4 @@
+import { GameExit } from "./kit/GameExit";
 // The surf lesson on the screen (src/game/surf/): what the instructor says, with its word line and its meaning as the
 // game's translation settings give them (every time: 22 Nov 2026), and beside it a picture of what it asks for, where
 // the edition has pictures. Then
@@ -216,7 +217,10 @@ export function SurfPicker() {
   return (
     <div className="surf-pick" role="dialog" aria-label={L("Banglenčių pamoka")}>
       <div className="surf-pick-card" data-pad-scope="modal">
-        <h2>{SURF && <SitIcon id={SURF.situation} size="1em" />} {L("Banglenčių pamoka")}</h2>
+        <header className="game-exit-header">
+          <h2>{SURF && <SitIcon id={SURF.situation} size="1em" />} {L("Banglenčių pamoka")}</h2>
+          <GameExit lang={EDITION.helper} label={L("Ne dabar")} onClick={() => game?.surfStop()} />
+        </header>
         <p>{L("Pokalbis ant bangų: instruktorė sako, tu atsakai balsu ir darai, ko ji prašo.")}</p>
         <div className="surf-levels">
           <button className="surf-level" onClick={() => game?.surfStart("beginner")}>
@@ -229,7 +233,6 @@ export function SurfPicker() {
           </button>
         </div>
         {best.waves > 0 && <p className="surf-best">{surfTotals(best.waves, best.seconds)}</p>}
-        <button className="surf-later" data-pad-back onClick={() => game?.surfStop()}>{L("Ne dabar")}</button>
       </div>
     </div>
   );
@@ -252,14 +255,13 @@ export function SurfOverlay({ toolbar }: { toolbar: ReactNode }) {
   return (
     <div className={"surf" + (touch ? " touch" : "")} data-phase={s.phase} data-pad-tools>
       <div className="surf-top">
-        <button className="surf-x" data-pad-aux data-pad-back onClick={() => game?.surfStop()} aria-label={L("Baigti pamoką")} title={L("Baigti pamoką")}><Icon name="close" size={20} strokeWidth={2.4} /></button>
         <button className={"surf-slow" + (slow ? " on" : "")} data-pad-aux aria-pressed={slow} onClick={() => useStore.getState().setSettings({ slowVoice: !slow })}>{L("Lėčiau")}</button>
         <div className="surf-score" aria-label={L("Rezultatas")}>
           <span title={L("Bangos")}><i aria-hidden>🌊</i>{sc.waves}</span>
           <span title={L("Sekundės ant bangos")}><i aria-hidden>⏱</i>{sc.seconds}</span>
           <span title={L("Komandos laiku")}><i aria-hidden>✓</i>{sc.followed}/{sc.asked}</span>
         </div>
-        {!s.over && toolbar}
+        {!s.over && <>{toolbar}<GameExit iconOnly data-pad-aux lang={EDITION.helper} label={L("Baigti pamoką")} onClick={() => game?.surfStop()} /></>}
       </div>
       {line && !s.over && (
         <div className="surf-say">
@@ -309,10 +311,9 @@ export function SurfOverlay({ toolbar }: { toolbar: ReactNode }) {
           { label: L("Bangos"), value: <ScoreNumber value={sc.waves} /> },
           { label: L("Sekundės ant bangos"), value: <ScoreNumber value={sc.seconds} /> },
           { label: L("Komandos laiku"), value: <><ScoreNumber value={sc.followed} />/{sc.asked}</> },
-        ]} actions={<>
+        ]} cornerExit={{ label: L("Į krantą"), run: () => game?.surfStop() }} actions={<>
           <button className="btn surf-level" onClick={() => game?.surfAgain("beginner")}><b>{L("Dar viena pamoka")}</b><span>{L("Pradedantiems")}</span></button>
           <button className="btn surf-level adv" onClick={() => game?.surfAgain("advanced")}><b>{L("Dar viena pamoka")}</b><span>{L("Pažengusiems")}</span></button>
-          <button className="btn soft surf-later" data-pad-back onClick={() => game?.surfStop()}>{L("Į krantą")}</button>
         </>}>
           <p className="surf-best">{surfTotals(s.best.waves + sc.waves, s.best.seconds + sc.seconds)}</p>
           <p>{L("Frazės, kurias girdėjai, jau tavo kortelėse.")}</p>

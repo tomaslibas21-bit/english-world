@@ -1,12 +1,13 @@
 .hud > .pool-overlay { position: absolute; inset: 0; pointer-events: none; }
+.mode-hud:has(.pool-overlay) .toolbar { top: calc(max(10px, env(safe-area-inset-top)) + 50px); }
 
 .pool-top {
   position: absolute;
-  inset: calc(14px + env(safe-area-inset-top)) 0 auto;
+  inset: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) auto max(10px, env(safe-area-inset-left));
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   justify-items: center;
   gap: 8px;
-  padding-inline: 12px;
 }
 
 .pool-counter, .pool-cue, .pool-aside {
@@ -17,10 +18,11 @@
   text-align: center;
 }
 
-.pool-counter { padding: 5px 11px; font-size: 0.83rem; }
+.pool-top .game-exit { grid-column: 3; justify-self: end; }
+.pool-counter { grid-column: 2; padding: 5px 11px; font-size: 0.83rem; }
 .pool-counter b { padding-inline-start: 0.25em; font-variant-numeric: tabular-nums; }
 
-.pool-cues { display: grid; justify-items: center; gap: 6px; max-width: min(90vw, 440px); }
+.pool-cues { grid-column: 1 / -1; display: grid; justify-items: center; gap: 6px; max-width: min(90vw, 440px); }
 .pool-cue, .pool-aside { padding: 6px 11px; }
 .pool-cues :is(.u.tap, .nat-star) { pointer-events: auto; }
 .pool-aside { font-size: 0.86em; }

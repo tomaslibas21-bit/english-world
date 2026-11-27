@@ -204,7 +204,7 @@ try {
     await page.locator(".surf-pick .surf-level").first().waitFor();
     await step(5);
     check(`${label}: the level's choice comes up`, await page.locator(".surf-pick .surf-level").count() === 2);
-    await page.locator(".surf-later").click();
+    await page.locator(".surf-pick .game-exit").click();
     await step(5);
     check(`${label}: "not now" closes it`, await page.locator(".surf-pick").count() === 0 && !(await L()));
     if (phone) await page.locator(".act-btn").tap(); else await page.keyboard.press("e");
@@ -491,7 +491,7 @@ try {
         : `All time: ${waves} ${waves === 1 ? "wave" : "waves"}, ${seconds} ${seconds === 1 ? "second" : "seconds"} riding`);
       assert.equal(await scoreCard.getByText(lt ? "Frazės, kurias girdėjai, jau tavo kortelėse."
         : "The phrases you heard are in your cards now.", { exact: true }).count(), 1);
-      assert.equal(await scoreCard.locator(".mode-score-actions button").count(), 3);
+      assert.equal(await scoreCard.locator(".mode-score-actions button, .game-exit").count(), 3);
       if (storage === "puerto-colibri") await checkSurfPhraseResult(page, scoreCard, phone, score.waves === waves, shots);
     };
     const beginnerScore = s.score;
@@ -537,7 +537,7 @@ try {
     check(`${label}: the learner said they were fine, what went wrong, and that they understood`, ["a_fine", "a_early", "a_understood", "a_again"].every((c) => run.mine.includes(c)), run.mine);
     await step(20);
     await checkResult(s.score, beginnerScore.waves + s.score.waves, beginnerScore.seconds + s.score.seconds);
-    await scoreCard.locator(".surf-later").click();
+    await scoreCard.locator(".game-exit").click();
     await fade();
     const after = await page.evaluate(() => {
       const g = window.__ew.game, p = g.player.root.position, st = window.__ew.store.getState();
@@ -596,7 +596,7 @@ try {
         await step(12);
       }
       check(`${label}: the learner can leave while still on the water`, s?.phase === "out" && s.backpack === false);
-      if (phone) await page.locator(".surf-x").tap(); else await page.keyboard.press("Escape");
+      if (phone) await page.locator(".surf-top .game-exit").tap(); else await page.keyboard.press("Escape");
       await fade();
       check(`${label}: out of it at once, on foot`, !(await L()) && (await hud()).ride === null);
       check(`${label}: leaving from the water: own clothes and the backpack again`, await page.evaluate(() => window.__ew.game.player.backpackVisible === true && window.__ew.game.outfit === null));

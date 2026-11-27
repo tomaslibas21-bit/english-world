@@ -296,7 +296,7 @@ async function testGame(context, game, size, touch, supported) {
     await checkBonus({
       hit: shot.call.sentence.en, miss: wrongCall,
       untouched: (s) => [s.shots, s.phase, s.selection], controls: ".bl-ball-option, .bl-pocket-chips button, .bl-replay",
-      cueText: ".bl-panel h2, .bl-speech, .bl-chip-heading, .bl-status, .bl-exit",
+      cueText: ".bl-panel h2, .bl-speech, .bl-chip-heading, .bl-status, .bl-header .game-exit",
     });
     for (let i = 0; i < 8 && (await read()).phase === "listen"; i++) {
       const { ai } = await read();
