@@ -124,8 +124,14 @@ try {
   assert.equal(await line.innerText(), "Hello?", "audio completion leaves the turn in place");
   await next();
   assert.equal(await line.innerText(), "Are you free on Friday?");
+  assert(await button("Kita replika").evaluate(el => el === document.activeElement), "The call advances focus to the primary action");
+  assert.equal(await book.locator(".booth-heading [data-pad-back][data-entry-focus]").innerText(), "Padėti ragelį");
+  assert.equal(await book.locator(".booth-actions button").count(), 1);
   await page.setViewportSize({ width: 390, height: 844 });
   await shot("friday");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await shot("friday-desktop");
+  await page.setViewportSize({ width: 390, height: 844 });
   await click(button("Rodyti reikšmę"));
   await shot("friday-meaning");
   await click(button("Klausytis pavyzdžio"));
@@ -161,14 +167,17 @@ try {
   await click(button("Rodyti reikšmę"));
   assert.match(await book.innerText(), /Kada, Jūsų manymu, atvyksite\?/);
   const replay = button("Dar kartą klausytis eilutės");
-  const [dialogueBox, meaningBox, replayBox, hangBox] = await Promise.all([
+  const [dialogueBox, meaningBox, replayBox, hangBox, nextBox, actionsBox] = await Promise.all([
     book.locator(".booth-body").boundingBox(), button("Slėpti reikšmę").boundingBox(),
     replay.boundingBox(), button("Padėti ragelį").boundingBox(),
+    button("Kita replika").boundingBox(), book.locator(".booth-actions").boundingBox(),
   ]);
   assert.equal(meaningBox.height, 44);
   assert.equal(replayBox.height, 44);
   assert.equal(meaningBox.y, replayBox.y);
-  assert(dialogueBox.y + dialogueBox.height <= replayBox.y && replayBox.y + replayBox.height <= hangBox.y);
+  assert(hangBox.y + hangBox.height <= dialogueBox.y && dialogueBox.y + dialogueBox.height <= replayBox.y);
+  assert(replayBox.y + replayBox.height <= nextBox.y);
+  assert(Math.abs(nextBox.x + nextBox.width / 2 - actionsBox.x - actionsBox.width / 2) < 1);
   // A visible bounding box can still be covered. Hit-test each corner and activate Replay with the meaning open.
   for (const control of [button("Slėpti reikšmę"), replay]) {
     assert(await control.evaluate(el => {

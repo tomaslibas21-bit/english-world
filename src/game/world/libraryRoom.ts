@@ -180,8 +180,9 @@ export function lightLibraryChair(group: THREE.Group, index?: number) {
 
 function addChairGlow(group: THREE.Group, anim: ((t: number, dt: number) => void)[]) {
   const opacity = { value: 0 };
+  const reducedMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
   const material = new THREE.ShaderMaterial({
-    uniforms: { opacity, amber: { value: new THREE.Color("#ffc17b") } },
+    uniforms: { opacity, amber: { value: new THREE.Color("#ffbd59") } },
     vertexShader: `
       varying vec2 point;
       void main() {
@@ -193,25 +194,28 @@ function addChairGlow(group: THREE.Group, anim: ((t: number, dt: number) => void
       uniform float opacity;
       uniform vec3 amber;
       void main() {
-        float falloff = 1.0 - smoothstep(0.12, 1.0, length(point));
+        float falloff = 1.0 - smoothstep(0.28, 1.0, length(point));
         gl_FragColor = vec4(amber, opacity * falloff);
         #include <colorspace_fragment>
       }`,
     transparent: true, depthWrite: false,
   });
-  const glow = new THREE.Mesh(new THREE.CircleGeometry(1.24, 32).rotateX(-Math.PI / 2), material);
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(1.65, 32).rotateX(-Math.PI / 2), material);
   glow.name = CHAIR_GLOW; glow.visible = false;
   group.add(glow);
   let current: number | undefined;
-  anim.push((_t, dt) => {
+  let fade = 0;
+  anim.push((t, dt) => {
     const next = glow.userData.chair as number | undefined;
-    if (next !== undefined && opacity.value === 0) {
+    if (next !== undefined && fade === 0) {
       current = next;
       const { x, z, approach } = LIBRARY_CHAIRS[next];
-      glow.position.set(x + (approach.x - x) * 0.26, 0.03, z + (approach.z - z) * 0.26);
+      glow.position.set(x + (approach.x - x) * 0.34, 0.03, z + (approach.z - z) * 0.34);
     }
-    opacity.value = THREE.MathUtils.clamp(opacity.value + (next !== undefined && next === current ? dt : -dt), 0, 0.28);
-    glow.visible = opacity.value > 0;
+    fade = THREE.MathUtils.clamp(fade + (next !== undefined && next === current ? dt : -dt) / 0.32, 0, 1);
+    const pulse = reducedMotion?.matches ? 1 : 1 + 0.13 * Math.sin(2 * Math.PI * t / 2.4);
+    opacity.value = fade * 0.76 * pulse;
+    glow.visible = fade > 0;
   });
 }
 

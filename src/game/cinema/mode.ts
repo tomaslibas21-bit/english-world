@@ -21,6 +21,7 @@ export class CinemaMode implements GameMode {
   private lastSize = "";
   private cutNote?: () => void;
   private seatHeight?: number;
+  private justWatched = false;
 
   constructor(private host: ModeHost, private museum: () => boolean) {}
   get active() { return !!this.film; }
@@ -29,9 +30,13 @@ export class CinemaMode implements GameMode {
     return this.museum() && (!conv.active || conv.completed);
   }
   prompt(x: number, z: number) {
-    if (this.active || !this.museum()) return null;
+    if (this.active) return null;
     const distance = Math.hypot(x - CINEMA_SEAT.x, z - CINEMA_SEAT.z);
-    return distance < 1.8 ? { distance, kind: "cinema" as const, label: "Atsisėsti ir žiūrėti filmuką", touchLabel: "Atsisėsti" } : null;
+    if (!this.museum() || distance >= 1.8) {
+      this.justWatched = false;
+      return null;
+    }
+    return { distance, kind: "cinema" as const, label: "Atsisėsti ir žiūrėti filmuką", touchLabel: "Atsisėsti", foldTask: !this.justWatched };
   }
   start() {
     if (this.active || !this.museum() || !this.host.canStart(true) || this.host.rides.riding) return false;
@@ -81,10 +86,15 @@ export class CinemaMode implements GameMode {
     return true;
   }
   update() {} // The projector uses visible wall time and draws in place of the museum.
+  tick() {
+    if (this.justWatched && !this.museum()) this.justWatched = false;
+  }
   exit() {
     if (!this.film) return;
     this.silence();
     this.film.dispose(); this.film = undefined;
+    // The exit puts the learner back within prompt range. Restore the task there until the next approach.
+    this.justWatched = true;
     const player = this.host.player();
     player.seatY = this.seatHeight; player.setAnim("idle");
     this.host.place(CINEMA_SEAT.approachX, CINEMA_SEAT.z, CINEMA_SEAT.heading);

@@ -80,6 +80,54 @@ try {
     const press = (target) => options.hasTouch ? target.tap() : target.click();
     const card = page.locator(".ended-box");
     const input = page.locator(".typebox input");
+
+    const taskSummary = page.locator(".objective-summary");
+    const expandedTask = page.locator(".objective-card:not(.collapsed)");
+    const foldTask = expandedTask.getByRole("button", { name: "Suskleisti" });
+    async function walkMuseum(x, z) {
+      await page.evaluate(([x, z]) => window.__ew.game.walkTo(x, z, { kind: "point" }), [x, z]);
+      await page.waitForFunction(([x, z]) => {
+        const { game, store } = window.__ew, p = game.player.root.position;
+        return !store.getState().hud.walking && Math.hypot(p.x - x, p.z - z) < 0.4;
+      }, [x, z]);
+    }
+    async function expectTitleOnly() {
+      await taskSummary.waitFor();
+      assert.equal(await taskSummary.locator(".objective-title").count(), 1);
+      assert.equal(await taskSummary.locator(".objective-meta").count(), 0);
+    }
+    await page.evaluate(() => window.__ew.game.enterZone("museum", { x: -7, z: 7.6, rot: Math.PI }, true));
+    await page.waitForFunction(() => {
+      const { game, store } = window.__ew;
+      return game.zoneId === "museum" && !game.transitioning && !store.getState().hud.zoneBanner;
+    });
+    if (await taskSummary.isVisible()) await press(taskSummary);
+    await expandedTask.waitFor();
+    await walkMuseum(-7, 5.75);
+    await page.waitForFunction(() => {
+      const { prompt } = window.__ew.store.getState().hud;
+      return prompt?.kind === "talk" && prompt.foldTask;
+    });
+    await expectTitleOnly();
+    await shot(page, "box-office-approach");
+    await press(taskSummary);
+    await expandedTask.waitFor();
+    await press(foldTask);
+    await walkMuseum(-7, 7.6);
+    await expandedTask.waitFor();
+    await walkMuseum(4.23, -3);
+    await page.waitForFunction(() => window.__ew.store.getState().hud.prompt?.kind === "cinema");
+    await expectTitleOnly();
+    await shot(page, "cinema-seat");
+    assert.equal(await page.evaluate(() => window.__ew.game.modes.start("cinema")), true);
+    await page.locator(".cinema-view").waitFor();
+    assert.equal(await page.locator(".objective-card").count(), 0, "The film plays without a task card");
+    await shot(page, "cinema-playing");
+    await press(page.getByRole("button", { name: "Praleisti filmuką" }));
+    await page.waitForFunction(() => window.__ew.store.getState().hud.prompt?.kind === "cinema");
+    await expandedTask.waitFor();
+    await shot(page, "cinema-returned");
+
     async function completeSituation(id, answers) {
       await page.evaluate((id) => window.__ew.game.startScenario(id), id);
       await page.waitForFunction((id) => {

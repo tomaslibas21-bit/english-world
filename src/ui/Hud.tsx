@@ -114,7 +114,11 @@ export function Hud() {
   const photoReady = useTownQuests((s) => s.camera && s.near !== null) && questHud;
   const scenePlayback = useScenePlayback();
   const readingBoard = layout !== "full" && questHud && hud.prompt?.kind === "read";
-  const task = useTaskCard(taskId, inTown && !hud.panel, layout, { directions, photoReady, phoneToast, scenePlayback: portrait && scenePlayback, readingBoard });
+  const cinemaPlaying = hud.modeScreen?.id === "cinema";
+  const approachingSeat = hud.prompt?.kind === "cinema" && hud.prompt.foldTask !== false;
+  const taskContext = questHud && approachingSeat ? "cinema"
+    : questHud && hud.prompt?.foldTask ? "box-office" : null;
+  const task = useTaskCard(taskId, inTown && !hud.panel, layout, { directions, photoReady, phoneToast, scenePlayback: portrait && scenePlayback, readingBoard, taskContext });
   if (inConversation) return <Fade />;
   // the first visit's flight over the town has the screen to itself too: where one is, and what to do first
   if (hud.flight) return <div className="hud"><Flight /><Fade /></div>;
@@ -125,7 +129,7 @@ export function Hud() {
       <Fade />
     </div>
   );
-  if (hud.modeScreen?.id === "cinema") return <div className="hud mode-hud" onKeyDown={keepKeysOnHudButtons}><Cinema /></div>;
+  if (cinemaPlaying) return <div className="hud mode-hud" onKeyDown={keepKeysOnHudButtons}><Cinema /></div>;
   if (hud.modeScreen?.id === "lizzie-meeting") return (
     <div className="hud mode-hud"><Suspense><LizzieMeeting /></Suspense><Fade /></div>
   );
@@ -168,7 +172,7 @@ export function Hud() {
   const foldForContext = portrait && !hud.panel && ((talk && guideVisible && !hud.roadApproach)
     || (zone !== "town" && target !== undefined && target !== zone && localOffer));
   // A sideways phone keeps the task to one row unless it is opened by hand.
-  const collapsed = phoneDrawerOpen || streetCard || (task.sceneCollapsed ?? task.collapsedForNote
+  const collapsed = phoneDrawerOpen || streetCard || (task.contextCollapsed ?? task.sceneCollapsed ?? task.collapsedForNote
     ?? ((moving && !!hud.objective?.followUp) || (task.manual ?? (libraryContext || zone === "town-hall" || screen.sidewaysPhone || (portrait && zone === "pool-hall" && !!target && target !== zone) || (!task.fresh && (moving || foldForContext))))));
   return (
     <div className={"hud" + (hud.showTouch ? " has-touch" : "")} hidden={hud.panel === "noticeboard"} onKeyDown={keepKeysOnHudButtons}>
@@ -176,7 +180,7 @@ export function Hud() {
         <div className={"objective-notes" + (inCave ? " cave-notes task-folded" : "") + (collapsed ? " task-folded" : "") + (hud.roadApproach ? " road-approach" : "")}>
           {inCave ? <Suspense><CaveHud phoneToast={phoneToast} /></Suspense>
             : <Objective key={taskId ?? "complete"} collapsed={collapsed} fresh={task.fresh && !hud.panel && !libraryContext}
-              titleOnly={phoneDrawerOpen} libraryContext={libraryContext && !phoneDrawerOpen} setCollapsed={task.setManual} />}
+              titleOnly={phoneDrawerOpen || taskContext !== null} libraryContext={libraryContext && !phoneDrawerOpen} setCollapsed={task.setManual} />}
           {streetCard && portrait && <StreetCard compactChoices={screen.h <= 720} />}
           {banner && <div className="zone-banner"><h2>{banner.icon && <Icon name={banner.icon} size="0.8em" className="zb-ico" />}{banner.rest}</h2>{subtitle && splitLead(subtitle).rest.trim() !== banner.rest.trim() && <p>{subtitle}</p>}</div>}
           {!hud.panel && hud.phoneCard && <PhoneRing id={hud.phoneCard} />}
@@ -225,11 +229,14 @@ function useNarrowHud() {
   return narrow;
 }
 
-function useTaskCard(taskId: string | null, visible: boolean, layout: string, { directions, photoReady, phoneToast, scenePlayback, readingBoard }: {
+function useTaskCard(taskId: string | null, visible: boolean, layout: string, { directions, photoReady, phoneToast, scenePlayback, readingBoard, taskContext }: {
   directions: string | undefined; photoReady: boolean; phoneToast: boolean; scenePlayback: boolean; readingBoard: boolean;
+  taskContext: "cinema" | "box-office" | null;
 }) {
   const [state, setState] = useState<{ id: string | null; layout: string; manual: boolean | null; fresh: boolean }>({ id: taskId, layout, manual: null, fresh: false });
   const [sceneFold, setSceneFold] = useState<{ id: string | null; layout: string; collapsed: boolean } | null>(null);
+  const [openedInContext, setOpenedInContext] = useState<typeof taskContext>(null);
+  if (openedInContext && (openedInContext !== taskContext || taskId !== state.id || layout !== state.layout)) setOpenedInContext(null);
   if (scenePlayback && (!sceneFold || sceneFold.id !== taskId || sceneFold.layout !== layout)) setSceneFold({ id: taskId, layout, collapsed: true });
   else if (!scenePlayback && sceneFold) setSceneFold(null);
   const note = readingBoard ? "noticeboard" : directions ? `directions:${directions}:${photoReady}` : photoReady ? "photo" : phoneToast ? "toast" : null;
@@ -245,12 +252,15 @@ function useTaskCard(taskId: string | null, visible: boolean, layout: string, { 
     return () => clearTimeout(timer);
   }, [state.id, state.fresh, visible]);
   function setManual(manual: boolean) {
+    // Desk and seat choices belong to the current approach. Keep the town card's prior choice.
+    if (taskContext) { setOpenedInContext(manual ? null : taskContext); return; }
     // A scene's temporary fold never overwrites the task card's existing manual state.
     if (scenePlayback) { setSceneFold({ id: taskId, layout, collapsed: manual }); return; }
     if (!directions && !readingBoard) setState((current) => ({ ...current, manual }));
     setOpenedDuringNote(manual ? null : note);
   }
-  return { ...state, sceneCollapsed: scenePlayback ? sceneFold?.collapsed ?? true : null,
+  return { ...state, contextCollapsed: taskContext === null ? null : openedInContext !== taskContext,
+    sceneCollapsed: scenePlayback ? sceneFold?.collapsed ?? true : null,
     collapsedForNote: note === null ? null : openedDuringNote !== note, setManual };
 }
 

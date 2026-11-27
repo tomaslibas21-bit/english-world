@@ -264,19 +264,24 @@ it("lights the prompted chair and routes to the room exit without using its metr
     expect(useStore.getState().hud.objective).toMatchObject({ title: "Darbo reikalais ar poilsiui?", dist: null, angle: null });
     const glow = room.group.getObjectByName("library-chair-glow") as Mesh<BufferGeometry, ShaderMaterial>;
     expect(glow.visible).toBe(false);
+    expect(glow.material.uniforms.amber.value.getHexString()).toBe("ffbd59");
     for (const chair of LIBRARY_CHAIRS) {
       root.position.set(chair.approach.x, 0, chair.approach.z);
       game["updateHud"]();
       expect(useStore.getState().hud.prompt).toMatchObject({ kind: "library", ...LIBRARY_COPY.sit });
       room.update!(0, 0.12);
       expect(glow.visible).toBe(true);
-      expect(glow.material.uniforms.opacity.value).toBeCloseTo(0.12);
-      expect(Math.hypot(glow.position.x - chair.x, glow.position.z - chair.z)).toBeLessThan(0.5);
+      expect(glow.material.uniforms.opacity.value).toBeCloseTo(0.285);
+      expect(Math.hypot(glow.position.x - chair.x, glow.position.z - chair.z)).toBeCloseTo(0.612);
+      room.update!(0.6, 0.2);
+      expect(glow.material.uniforms.opacity.value).toBeCloseTo(0.76 * 1.13);
+      room.update!(1.8, 0);
+      expect(glow.material.uniforms.opacity.value).toBeCloseTo(0.76 * 0.87);
       root.position.set(0, 0, 3.4);
       game["updateHud"]();
-      room.update!(0, 0.06);
-      expect(glow.material.uniforms.opacity.value).toBeCloseTo(0.06);
-      room.update!(0, 0.06);
+      room.update!(2.4, 0.16);
+      expect(glow.material.uniforms.opacity.value).toBeCloseTo(0.38);
+      room.update!(2.4, 0.16);
       expect(glow.visible).toBe(false);
     }
     game.objectiveTarget = () => ({ kind: "door", x: 23, z: 46.8, label: "Oro uostas" });

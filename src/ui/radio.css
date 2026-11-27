@@ -395,13 +395,15 @@
   .radio-set[data-bank="talk"] .rs-st-text small { display: block; }
 }
 
+.scene-walking .scene-byline { display: flex; align-items: center; gap: 4px; }
+.scene-walking .scene-speaker { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.scene-walking .translate { flex: none; }
+
 @media (max-width: 600px) and (orientation: portrait), (max-height: 520px) and (orientation: landscape) {
   .hud .scene-walking { padding: 6px 10px 8px; }
   .scene-walking:empty { display: none; }
   .scene-walking .walk-meta { margin-bottom: 0; font-size: calc(12px * var(--scale)); }
-  .scene-walking .scene-byline { display: flex; align-items: center; gap: 4px; }
-  .scene-walking .scene-speaker { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .scene-walking .translate { flex: none; font-size: calc(13px * var(--scale)); }
+  .scene-walking .translate { font-size: calc(13px * var(--scale)); }
   .scene-walking .spoken p[lang="en"] { font-size: calc(17px * var(--scale)); line-height: 1.25; }
   .scene-walking .spoken:not([data-translation]) p[lang="en"] {
     max-height: 2.5em; overflow: auto; overscroll-behavior: contain; pointer-events: auto;

@@ -79,7 +79,8 @@ try {
     town.noticeboard.mesh.visible = false;
     const hidden = draw();
     town.noticeboard.mesh.visible = true;
-    return { hidden, visible: draw(), voice: window.__ew.voice() };
+    const { width, height } = town.noticeboard.mesh.material.map.image;
+    return { hidden, visible: draw(), voice: window.__ew.voice(), texture: [width, height] };
   });
   const before = await measure();
   for (let visit = 0; visit < 10; visit++) {
@@ -92,6 +93,7 @@ try {
   for (const sample of [before, after]) {
     assert.equal(sample.visible.calls - sample.hidden.calls, 1);
     assert.equal(sample.visible.triangles - sample.hidden.triangles, 36);
+    assert.deepEqual(sample.texture, [768, 512]);
     assert.equal(sample.voice, "idle");
   }
   assert.equal(deckRequests.length, 1);

@@ -3505,10 +3505,18 @@ export class Game implements GameApi {
     const scenery = firstExterior && this.town.exitHills
       ? [this.town.exitHills, this.town.group.getObjectByName("desert-road-crest")!]
       : undefined;
+    // The plaque can enter the bottom edge of Ben's desktop shot from the side of the counter.
+    const plaque = this.zone.id === "museum" && this.rig.mode === "talk" && this.talkSpeaker?.id === "ben"
+      && this.screenW > 900 && !this.sidewaysPhone ? this.zone.group.getObjectByName("museum-ticket-sign") : undefined;
+    const plaqueWasVisible = plaque?.visible;
     // Submit the static exit meshes under the loader even when the restored camera faces away from them.
     if (scenery) for (const mesh of scenery) mesh.frustumCulled = false;
+    if (plaque) plaque.visible = false;
     try { this.renderer.render(this.scene, this.rig.cam); }
-    finally { if (scenery) for (const mesh of scenery) mesh.frustumCulled = true; }
+    finally {
+      if (scenery) for (const mesh of scenery) mesh.frustumCulled = true;
+      if (plaque && plaqueWasVisible) plaque.visible = true;
+    }
     this.presentWorld("town");
     if (firstExterior) {
       this.firstExteriorAt = this.t;
@@ -4635,7 +4643,8 @@ export class Game implements GameApi {
         const m = this.modes.prompt(p.x, p.z, best?.kind === "ride" ? 0 : bd, !!this.zone.interior);
         if (m) {
           bd = m.distance;
-          best = { kind: "mode", id: m.id, label: m.label, prompt: { label: m.label, touchLabel: m.touchLabel, lt: m.hint, kind: m.kind, anchor: m.anchor } };
+          best = { kind: "mode", id: m.id, label: m.label, prompt: { label: m.label, touchLabel: m.touchLabel, lt: m.hint, kind: m.kind, anchor: m.anchor,
+            ...(m.foldTask !== undefined && { foldTask: m.foldTask }) } };
         }
       }
       if (!this.zone.interior) {
@@ -4712,7 +4721,8 @@ export class Game implements GameApi {
         : best.kind === "exit" && this.zone.id === "library" ? { kind: "library-exit", ...LIBRARY_COPY.exit }
         : best.prompt ?? keeperPrompt ?? (
           best.kind === "staff" ? { label: best.label, kind: "talk" }
-          : { label: best.kind === "npc" ? `Kalbėtis: ${best.label}` : best.kind === "door" ? `Įeiti: ${best.label}` : "Išeiti į lauką", lt: best.kind === "door" ? placeLt(best.id) : undefined, kind: best.kind === "npc" ? "talk" : best.kind === "door" ? "enter" : "exit" }) });
+          : { label: best.kind === "npc" ? `Kalbėtis: ${best.label}` : best.kind === "door" ? `Įeiti: ${best.label}` : "Išeiti į lauką", lt: best.kind === "door" ? placeLt(best.id) : undefined, kind: best.kind === "npc" ? "talk" : best.kind === "door" ? "enter" : "exit",
+            ...(best.kind === "npc" && best.id === "ben" && this.zone.id === "museum" && { foldTask: true }) }) });
     }
     // what the player does instead of walking, for the buttons and the hints
     const ride = riding ? riding.kind : this.swimming ? (this.diveK > 0.5 ? "dive" : "swim") : null;

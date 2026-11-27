@@ -134,7 +134,7 @@ describe("the museum theater", () => {
     const { mode, host, player, frame } = theater();
     expect(mode.prompt(0, 0)).toBeNull();
     expect(mode.prompt(CINEMA_SEAT.approachX, CINEMA_SEAT.z)).toMatchObject({
-      kind: "cinema", label: "Atsisėsti ir žiūrėti filmuką", touchLabel: "Atsisėsti",
+      kind: "cinema", label: "Atsisėsti ir žiūrėti filmuką", touchLabel: "Atsisėsti", foldTask: true,
     });
     expect(mode.conversation.situation).toBe("x09-box-office");
     for (const skip of [true, false]) {
@@ -149,6 +149,9 @@ describe("the museum theater", () => {
       expect(player.seatY).toBe(0.5);
       expect(host.place).toHaveBeenLastCalledWith(CINEMA_SEAT.approachX, CINEMA_SEAT.z, CINEMA_SEAT.heading);
       expect(radio.release).toHaveBeenLastCalledWith("cinema");
+      expect(mode.prompt(CINEMA_SEAT.approachX, CINEMA_SEAT.z)?.foldTask).toBe(false);
+      expect(mode.prompt(0, 0)).toBeNull();
+      expect(mode.prompt(CINEMA_SEAT.approachX, CINEMA_SEAT.z)?.foldTask).toBe(true);
     }
     mode.dispose();
     expect(dispose).toHaveBeenCalledTimes(2);

@@ -404,7 +404,7 @@ function desk(c: Ctx, x: number, z: number, rot = 0) {
   c.col.addCircle(x + Math.sin(rot) * 0.75, z + Math.cos(rot) * 0.75, 0.3);
 }
 function sign(c: Ctx, text: string, x: number, y: number, z: number, w: number, bg: string, fg: string, rotY = 0) {
-  wallPanel(c, textTexture(text, { bg, fg, w: 512, h: 128 }), x, y, z, w, w / 4, rotY);
+  return wallPanel(c, textTexture(text, { bg, fg, w: 512, h: 128 }), x, y, z, w, w / 4, rotY);
 }
 /** A canvas drawn by `draw` as a texture. */
 function canvasTex(w: number, h: number, draw: (x: CanvasRenderingContext2D) => void) {
@@ -1498,7 +1498,8 @@ const B: Record<string, () => Interior> = {
 
   museum: () => room("museum", 26, 20, "#d7d0c4", "#f7f4ee", (c) => {
     counter(c, -7, 3.5, 4, 1, "#9c8f7a", "#f7f4ee");
-    sign(c, "Tickets · Audio Guides", -7, 2.3, 2.96, 3, "#2b2d6e", "#ffffff");
+    // Keep the plaque clear of the learner at the center of the counter and below the talk shot.
+    sign(c, "Tickets · Audio Guides", -8.15, 0.55, 4.045, 1.55, "#2b2d6e", "#ffffff").name = "museum-ticket-sign";
     for (let i = 0; i < 5; i++) framedArt(c, i + 2, -9 + i * 4.2, 2.3, -c.d / 2 + 0.2, 2.4 + (i % 2) * 0.6, 1.7);
     for (let i = 0; i < 3; i++) framedArt(c, i + 9, -c.w / 2 + 0.2, 2.3, -5 + i * 4, 2.2, 1.6, Math.PI / 2);
     // partition with the new exhibition

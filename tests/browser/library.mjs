@@ -211,6 +211,15 @@ try {
                 && Math.abs(g.rig.presentedLook.x - Math.max(-1.8, Math.min(1.8, x))) < 0.25;
             }), "The upright view follows the reader within the ±1.8 m range");
           }
+          if (state === "chair") {
+            const glow = await page.evaluate(() => {
+              const mesh = window.__ew.game.zone.group.getObjectByName("library-chair-glow");
+              return { visible: mesh.visible, chair: mesh.userData.chair, opacity: mesh.material.uniforms.opacity.value };
+            });
+            assert.equal(glow.visible, true);
+            assert.equal(glow.chair, 0);
+            assert(glow.opacity >= 0.66 && glow.opacity <= 0.86, "The prompted chair has a visible pool of lamplight");
+          }
           if (state === "seated") {
             assert(reading.calls <= 50, `${label} seated draw calls ${reading.calls}`);
             assert(await page.evaluate(() => {

@@ -1,7 +1,36 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DailyBoard, postedId } from "../src/game/noticeboard/posting";
+import { fitNoticeboardHeadline } from "../src/game/noticeboard/prop";
 import { items } from "../src/content/phrases/phrase-game.mh.json";
 import { localDay } from "../src/state/playStats";
+
+describe("physical noticeboard headline", () => {
+  const ctx = {
+    font: "",
+    measureText(text: string) {
+      const size = Number(this.font.match(/(\d+)px/)?.[1]);
+      const width = [...text].reduce((sum, char) => sum + (" ilI.,'".includes(char) ? 0.30 : 0.62), 0) * size;
+      return { width, actualBoundingBoxAscent: size * 0.77, actualBoundingBoxDescent: size * 0.20 } as TextMetrics;
+    },
+  };
+
+  it("finds a balanced whole-word break for the short question", () => {
+    expect(fitNoticeboardHeadline(ctx, "Can I pay by card?")?.lines).toEqual(["Can I pay", "by card?"]);
+    expect(fitNoticeboardHeadline(ctx, "No, thanks.")?.lines).toEqual(["No, thanks."]);
+  });
+
+  it("fits all 14 daily headlines in at most two readable lines", () => {
+    for (let i = 0; i < 14; i++) {
+      const id = postedId(localDay(+new Date(2026, 10, 26 + i)));
+      const phrase = items.find(row => row.id === id)!.f;
+      const headline = fitNoticeboardHeadline(ctx, phrase)!;
+      expect(headline.lines.join(" ")).toBe(phrase);
+      expect(headline.lines.length).toBeLessThanOrEqual(2);
+      expect(headline.size).toBeGreaterThanOrEqual(32);
+      expect(headline.lines.every(line => ctx.measureText(line).width <= 344)).toBe(true);
+    }
+  });
+});
 
 describe("Maple Harbor's daily posting", () => {
   beforeEach(() => {

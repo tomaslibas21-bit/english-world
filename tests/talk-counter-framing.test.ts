@@ -3,6 +3,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { createCharacter } from "../src/game/characters";
 import { Character } from "../src/game/characters/Character";
 import { CINEMA_SEAT } from "../src/game/cinema/program";
+import { CameraRig } from "../src/game/camera";
+import { Game } from "../src/game/Game";
 import { NavGrid } from "../src/game/nav";
 import { TalkFraming } from "../src/game/talkFraming";
 import type { TalkLayout } from "../src/game/talkLayout";
@@ -123,7 +125,7 @@ function visibleFeatures(ch: Character, cam: THREE.PerspectiveCamera, room: THRE
 
 it.each([
   ["s32-supermarket", 0], ["s91b-police", 0], ["s91b-police", -0.7], ["s91b-police", 0.7],
-  ["x09-box-office", 0], ["x09-box-office", -0.7], ["x09-box-office", 0.7],
+  ["x09-box-office", 0], ["x09-box-office", -0.7], ["x09-box-office", 0.7], ["s70-museum", 0],
 ] as const)("holds a readable counter view for %s at approach %s", (id, approach) => {
   const misses: string[] = [];
   for (const dims of sizes) {
@@ -192,6 +194,76 @@ it("keeps the museum ticket counter and partition solid with open paths to Ben a
     expect(colliders.blocked(...aisle, 0.35)).toBe(false);
     expect(nav.path(spawn.x, spawn.z, ...approach)?.at(-1)).toEqual(approach);
     expect(nav.path(...approach, ...aisle)?.at(-1)).toEqual(aisle);
+  } finally {
+    dispose();
+  }
+});
+
+it.each([[390, 844], [1280, 800]])("keeps the full ticket sign readable at Ben's talk spot at %i × %i", (width, height) => {
+  const { room, learner, dispose } = roomFixture("x09-box-office", 0);
+  try {
+    const rig = new CameraRig(width / height);
+    rig.mode = "interior";
+    rig.interiorBounds = { w: room.w, d: room.d };
+    rig.target.copy(learner.root.position);
+    rig.snap();
+    rig.applyPose();
+    rig.cam.fov = rig.fovFor(width, height, false);
+    rig.cam.updateProjectionMatrix();
+    rig.cam.updateMatrixWorld();
+    const sign = room.group.getObjectByName("museum-ticket-sign") as THREE.Mesh<THREE.PlaneGeometry>;
+    expect(sign.position.x).toBeCloseTo(-8.15);
+    expect(sign.position.y).toBeCloseTo(0.55);
+    expect(sign.position.z).toBeCloseTo(4.055);
+    expect(sign.geometry.parameters.width).toBeCloseTo(1.55);
+    expect(sign.geometry.parameters.height).toBeCloseTo(1.55 / 4);
+    const { width: plaqueWidth, height: plaqueHeight } = sign.geometry.parameters;
+    const positions = sign.geometry.getAttribute("position");
+    const corners = Array.from({ length: positions.count }, (_, i) =>
+      new THREE.Vector3().fromBufferAttribute(positions, i).applyMatrix4(sign.matrixWorld));
+    const projected = corners.map(point => point.clone().project(rig.cam));
+    expect(projected.every(({ x, y, z }) => Math.abs(x) < 1 && Math.abs(y) < 1 && Math.abs(z) < 1)).toBe(true);
+    const xs = projected.map(({ x }) => x);
+    expect((Math.max(...xs) - Math.min(...xs)) * width / 2).toBeGreaterThan(68);
+    expect(Math.max(...corners.map(point => point.x))).toBeLessThan(learner.root.position.x - 0.35);
+    // Sample the painted face inside the texture's transparent rounded corners.
+    for (const x of [-0.45, -0.25, 0, 0.25, 0.45]) {
+      for (const y of [-0.4, 0, 0.4]) {
+        const point = new THREE.Vector3(x * plaqueWidth, y * plaqueHeight, 0).applyMatrix4(sign.matrixWorld);
+        const delta = point.sub(rig.cam.position);
+        const ray = new THREE.Raycaster(rig.cam.position, delta.clone().normalize(), 0, delta.length() - 0.001);
+        expect(ray.intersectObjects([room.group, learner.root], true)).toHaveLength(0);
+      }
+    }
+  } finally {
+    dispose();
+  }
+});
+
+it("omits the plaque only while drawing Ben's desktop talk shot", () => {
+  const { room, dispose } = roomFixture("x09-box-office", 0);
+  try {
+    const plaque = room.group.getObjectByName("museum-ticket-sign")!;
+    const seen: boolean[] = [];
+    const rig = new CameraRig(1280 / 800);
+    const game: Game = Object.assign(Object.create(Game.prototype), {
+      zone: { id: room.id, interior: room, group: room.group },
+      rig, screenW: 1280, screenH: 800,
+      talkSpeaker: { id: "ben" },
+      renderer: { render: () => seen.push(plaque.visible) },
+      presentWorld: vi.fn(),
+    });
+    rig.mode = "talk";
+    game["drawTown"]();
+    rig.mode = "interior";
+    game["drawTown"]();
+    rig.mode = "talk";
+    Object.assign(game, { screenW: 390, screenH: 844 });
+    game["drawTown"]();
+    Object.assign(game, { screenW: 1280, screenH: 800, talkSpeaker: { id: "harold" } });
+    game["drawTown"]();
+    expect(seen).toEqual([false, true, true, true]);
+    expect(plaque.visible).toBe(true);
   } finally {
     dispose();
   }

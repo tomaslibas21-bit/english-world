@@ -21,6 +21,7 @@ export interface ModePrompt {
   label: string;
   touchLabel?: string;
   hint?: string;
+  foldTask?: boolean;
   anchor?: { x: number; y: number; z: number };
   kind: "surf" | "taxi" | "barista" | "gofish" | "billiards" | "arcade" | "gym" | "cinema" | "karaoke";
 }

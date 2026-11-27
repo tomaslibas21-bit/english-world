@@ -161,7 +161,7 @@ describe("Conversation FM in the radio set", () => {
     expect(strip()).toBe("");
   });
 
-  it("puts the phone translation action beside the speaker and keeps the desktop action below the cue", async () => {
+  it("puts the translation action beside the speaker on phones and desktops", async () => {
     const { pick } = setup(); radio.setStation("scenes"); await pick();
     phone = true;
     const html = strip(), byline = html.split('class="scene-byline"')[1]?.split("</div>")[0];
@@ -173,7 +173,8 @@ describe("Conversation FM in the radio set", () => {
     expect(strip()).toContain('aria-expanded="true"');
     expect(strip()).toContain('class="walk-translation" lang="lt"');
     phone = false;
-    expect(strip().split('class="scene-byline"')[1]?.split("</div>")[0]).not.toContain('class="translate"');
+    expect(strip().split('class="scene-byline"')[1]?.split("</div>")[0]).toContain('class="translate"');
+    expect(strip().match(/class="translate"/g)).toHaveLength(1);
     expect(strip()).toContain("Angliškai");
   });
 

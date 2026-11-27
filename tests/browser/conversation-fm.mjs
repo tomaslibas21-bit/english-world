@@ -79,11 +79,14 @@ try {
           return (1 - feet.y) * innerHeight / 2 + 5 <= strip.getBoundingClientRect().top;
         });
       }
-      if (phone) {
-        assert.equal(await strip.locator(".scene-byline .translate").count(), 1);
-        assert.equal(await toggle.count(), 1);
-        assert((await toggle.boundingBox()).height >= 44);
-      }
+      assert.equal(await strip.locator(".scene-byline .translate").count(), 1);
+      assert.equal(await toggle.count(), 1);
+      assert((await toggle.boundingBox()).height >= 44);
+      const [toggleBox, bylineBox, cueBox] = await Promise.all([
+        toggle.boundingBox(), strip.locator(".scene-byline").boundingBox(), strip.locator(".spoken p[lang=en]").boundingBox(),
+      ]);
+      assert(Math.abs(toggleBox.x + toggleBox.width - bylineBox.x - bylineBox.width) < 1);
+      assert(toggleBox.y + toggleBox.height <= cueBox.y + 1);
       await capture("scene-playing-strip");
       if (portrait) {
         await page.locator(".objective-summary").click();

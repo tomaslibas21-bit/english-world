@@ -26,11 +26,11 @@ function SceneLine({ cue, title, folded }: { cue: SceneCue; title: string; folde
   return <>
     {!folded && <div className="walk-meta"><b lang="en"><Icon name="speaker" size={15} />{SCENE_STATION.name}</b>{!compact && <span>{w("en")}</span>}</div>}
     <div className="spoken" data-translation={show || undefined}>
-      <div className="scene-byline"><b className="scene-speaker">{cue.speaker === "learner" ? w("learner") : NPCS[cue.speaker]?.name}<span className="scene-title" lang="en"> · {title}</span></b>{compact && translate}</div>
+      <div className="scene-byline"><b className="scene-speaker">{cue.speaker === "learner" ? w("learner") : NPCS[cue.speaker]?.name}<span className="scene-title" lang="en"> · {title}</span></b>{!folded && translate}</div>
       <p key={cue.number} lang="en">{cue.text}</p>
       {show && <p className="walk-translation" lang="lt">{cue.translation}</p>}
     </div>
-    {!compact && translate}
+    {folded && translate}
   </>;
 }
 
