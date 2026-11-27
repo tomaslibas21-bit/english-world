@@ -89,7 +89,16 @@ export function seaSoundLevels(from: SeaSoundLevels, speed: number, age: number,
 
 /** The synthesized effects (audio.ts sfx): what plays until a recording is loaded, or without one. */
 export type SynthName = "success" | "seaBell" | "pop" | "door" | "cheer" | "soft" | "listen" | "coin" | "car" | "error" | "ring" | "beep" | "knock" | "tick" | "horn" | "hornReply"
-  | "shutter" | "doubleHonk" | "chirp" | "glass" | "hazardTick" | "ding" | "message" | "loteriaFlip" | "loteriaBean" | "cueStrike" | "poolClick" | "poolCushion" | "poolDrop";
+  | "shutter" | "doubleHonk" | "chirp" | "glass" | "hazardTick" | "ding" | "message" | "loteriaFlip" | "loteriaBean" | "cueStrike" | "poolClick" | "poolCushion" | "poolDrop" | "matContact";
+
+export const MAT_CONTACTS = {
+  jack: { hz: 88, duration: 0.075, gain: 0.85 },
+  left: { hz: 122, duration: 0.064, gain: 0.62 },
+  right: { hz: 111, duration: 0.068, gain: 0.58 },
+  palm: { hz: 158, duration: 0.055, gain: 0.46 },
+  step: { hz: 102, duration: 0.072, gain: 0.58 },
+} as const;
+export type MatContact = keyof typeof MAT_CONTACTS;
 
 /** A recorded effect: its takes in public/sfx/ (mono MP3, peak −3 dB), one picked at random each time with its speed
  *  varied a little, so a run of them never sounds copied. `gain`: its level on the effects bus (the synthesized effects

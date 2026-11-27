@@ -27,6 +27,7 @@ class GymEntry implements GameMode {
   readonly id = "gym";
   readonly cleanScreen = "menu";
   readonly indoorPrompt = true;
+  readonly exitLabel = GYM_ENTRY.exitLabel;
   readonly conversation = { situation: GYM_ENTRY.situation, label: GYM_ENTRY.startLabel };
   private pending: StageRequest | null = null;
   private mode?: GymMode;

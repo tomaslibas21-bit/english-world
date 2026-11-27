@@ -1,10 +1,11 @@
-import { GYM_MAT, GYM_STAGE as BASE } from "../../../../game/world/gym";
+import type { GYM_STAGE as BASE } from "../../../../game/world/gym";
+import { GYM_MAT, GYM_SOUTH_MARKS } from "../../../../game/world/gymMat";
 
 export { GYM_MAT };
 export const GYM_STAGE: typeof BASE = {
-  player: { x: -7.66, z: 2.64, heading: 0 },
-  trainer: { x: -5.78, z: 2.64, heading: 0 },
-  look: { x: -6.72, y: 0.72, z: 2.64 },
+  player: { ...GYM_SOUTH_MARKS.player, heading: 0 },
+  trainer: { ...GYM_SOUTH_MARKS.trainer, heading: 0 },
+  look: { x: -6.72, y: 0.84, z: 2.64 },
   // The east sightline crosses the boxing ring. Shoot from the south aisle.
   portrait: { x: -6.72, y: 1.55, z: 6.64, fov: 62 },
   desktop: { x: -6.72, y: 1.55, z: 6.40, fov: 44 },

@@ -2,14 +2,28 @@ import { Euler, SkinnedMesh, Vector3, type Object3D } from "three";
 import type { GyMoveId } from "../../content/gym";
 import type { CharacterJoint, GameCharacter } from "../characters";
 import { Character } from "../characters/Character";
+import type { MatContact } from "../soundscape";
 import { IS_STORY, IS_TOON } from "../style";
 import { GYM_STAGE } from "../world/gym";
 import { GYM_MOVES } from "./round";
 
 const DEG = Math.PI / 180;
 const JOINTS = ["body", "head", "armL", "armR", "foreL", "foreR", "legL", "legR", "shinL", "shinR"] as const;
+const JACK_LANDING = 0.76;
 const FRAME_SAMPLES = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
+const JACK_SAMPLES = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, JACK_LANDING, 0.82];
 const LUNGE_FRONT = -70 * DEG, LUNGE_KNEE = 75 * DEG, LUNGE_BACK = 33 * DEG;
+
+type ContactBeat = readonly [progress: number, contact: MatContact];
+const CONTACTS: Partial<Record<GyMoveId, readonly ContactBeat[]>> = {
+  jacks: [[JACK_LANDING, "jack"]],
+  run: [[0.375, "right"], [0.625, "left"]],
+  pushups: [[0.2, "palm"]],
+  squats: [[0.31, "step"]],
+  lunges: [[0.31, "step"]],
+};
+const NO_CONTACTS: readonly ContactBeat[] = [];
+export const gymContacts = (move: GyMoveId) => CONTACTS[move] ?? NO_CONTACTS;
 
 function ease(value: number) {
   const t = Math.max(0, Math.min(1, value));
@@ -182,11 +196,20 @@ export class GymPoseRig {
     this.tick(0, null, 0);
   }
 
-  tick(dt: number, move: GyMoveId | null, progress: number) {
+  tick(dt: number, move: GyMoveId | null, progress: number, rich = false, reduced = false) {
     this.reset();
     this.actor.update(dt);
     for (const joint of this.all) joint.capture();
-    if (move && progress > 0 && progress < 1) this.apply(move, progress);
+    if (move && progress > 0 && progress < 1) this.apply(move, progress, rich, reduced);
+  }
+
+  contactPoint(contact: MatContact, target: Vector3) {
+    const { shinL, shinR } = this.joints;
+    if (contact === "palm") this.actor.rightHand.getWorldPosition(target);
+    else if (contact === "jack") this.actor.root.getWorldPosition(target);
+    else (contact === "right" ? shinR : shinL).node.localToWorld(target.set(0, -this.lower, 0.12 * this.scale));
+    target.y = 0.024;
+    return target;
   }
 
   restore() {
@@ -218,20 +241,27 @@ export class GymPoseRig {
     return (low + high) / 2 - LUNGE_BACK;
   }
 
-  private apply(move: GyMoveId, t: number) {
+  private apply(move: GyMoveId, t: number, rich = false, reduced = false) {
     const { body, head, armL, armR, foreL, foreR, legL, legR, shinL, shinR } = this.joints;
     const s = this.scale, turn = GYM_STAGE.turn;
-    const weight = ease(t / 0.35) * ease((1 - t) / 0.4);
-    const grounded = move !== "jacks" && move !== "circles";
+    // Hold the hinge, squat and lunge silhouettes through the middle of a correction.
+    const weight = (0.32 * ease(t / 0.105) + 0.68 * ease(t / 0.31)) * ease((1 - t) / 0.35);
+    const grounded = move !== "circles";
     const floor = grounded ? this.supportY() : 0;
     switch (move) {
-      case "jacks":
-        body.move(0.12 * s * Math.sin(Math.PI * t) ** 2, 0, 1);
+      case "jacks": {
+        const flight = ease(t / 0.5) * ease((JACK_LANDING - t) / (JACK_LANDING - 0.5));
+        const bend = ease((t - 0.72) / 0.085) * ease((1 - t) / 0.19);
+        const knees = (reduced ? 0 : rich ? 24 : 12) * DEG * bend;
         legL.aim(0, 0, -24 * DEG, weight); legR.aim(0, 0, 24 * DEG, weight);
+        legL.node.rotation.x -= knees * 0.48; legR.node.rotation.x -= knees * 0.48;
         shinL.aim(0, 0, 0, weight); shinR.aim(0, 0, 0, weight);
+        shinL.node.rotation.x += knees; shinR.node.rotation.x += knees;
         armL.aim(0, 0, -150 * DEG, weight); armR.aim(0, 0, 150 * DEG, weight);
         foreL.aim(0, 0, 0, weight); foreR.aim(0, 0, 0, weight);
-        break;
+        body.node.position.y += floor + (reduced ? 0.027 : 0.13) * s * flight - this.supportY();
+        return;
+      }
       case "toes": {
         const bend = this.toeBend, shin = 12 * DEG;
         const thigh = -(50 + 15 * bend) * DEG;
@@ -261,7 +291,7 @@ export class GymPoseRig {
         break;
       }
       case "circles": {
-        const cycle = t * 4 * Math.PI, envelope = ease(t / 0.22) * ease((1 - t) / 0.22);
+        const cycle = t * 4 * Math.PI, envelope = (0.35 * ease(t / 0.105) + 0.65 * ease(t / 0.22)) * ease((1 - t) / 0.22);
         const sin = 16 * DEG * Math.sin(cycle), cos = 16 * DEG * Math.cos(cycle);
         armL.aim(0, cos, -85 * DEG - sin, envelope);
         armR.aim(0, sin, 85 * DEG + cos, envelope);
@@ -269,7 +299,7 @@ export class GymPoseRig {
         break;
       }
       case "run": {
-        const cycle = t * 4 * Math.PI, envelope = ease(t / 0.22) * ease((1 - t) / 0.22);
+        const cycle = t * 4 * Math.PI, envelope = (0.35 * ease(t / 0.105) + 0.65 * ease(t / 0.22)) * ease((1 - t) / 0.22);
         const stride = Math.sin(cycle);
         legL.aim(-38 * DEG * stride, 0, 0, envelope); legR.aim(38 * DEG * stride, 0, 0, envelope);
         shinL.aim(0.15 + Math.max(0, -stride) * 0.82, 0, 0, envelope);
@@ -354,9 +384,9 @@ export class GymPoseRig {
     };
     this.reset();
     capture();
-    for (const move of GYM_MOVES) for (const progress of FRAME_SAMPLES) {
+    for (const move of GYM_MOVES) for (const progress of move === "jacks" ? JACK_SAMPLES : FRAME_SAMPLES) {
       this.reset();
-      this.apply(move, progress);
+      this.apply(move, progress, true);
       capture();
     }
     this.reset();

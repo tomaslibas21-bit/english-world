@@ -179,7 +179,10 @@ export function Hud() {
         {road && loadingCabinet && <div className="arcade-loading" data-pad-scope="choice">
           <strong role="status">{L("Įkeliama…")}</strong><button className="btn" autoFocus data-pad-back onClick={() => game?.modeExit()}>{RETURN_TO_ARCADE}</button>
         </div>}
-        {(!hud.panel || sea) && Overlay && <Suspense fallback={null}><Overlay touch={touch} /></Suspense>}
+        {(!hud.panel || sea) && Overlay && <Suspense fallback={gym && hud.modeScreen.exitLabel
+          ? <GameExit corner label={hud.modeScreen.exitLabel} data-gym-action="exit" aria-keyshortcuts="Escape" onClick={() => game?.modeExit()} /> : null}>
+          <Overlay touch={touch} />
+        </Suspense>}
         {cenote && <GameExit corner className="cenote-tour-leave" data-action="leave" label={L("Išeiti")}
           aria-label={L("Baigti išvyką ir grįžti prie trobelės")} onClick={() => game?.modeExit()} lang={HL} />}
         {tools && <><Toolbar key={"tools-" + layout} {...screen} riding touch={touch} /><RadioSetLayer /></>}

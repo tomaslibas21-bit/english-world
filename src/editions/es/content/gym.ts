@@ -1,4 +1,5 @@
 import type { GyMoveId } from "@/content/gym";
+import { GYM_ENTRY } from "./gym-entry";
 
 export type { GyMoveId };
 export const targetLang = "es-MX";
@@ -10,7 +11,7 @@ export const GYM_UI = {
   readyKeys: "Listen and choose a move with an arrow key or 1–4.",
   start: "Start",
   progress: (current: number, total: number) => `Move ${current} of ${total}`,
-  exit: "Leave workout",
+  exit: GYM_ENTRY.exitLabel,
   replay: "Listen again",
   reveal: "Show words",
   choices: "Choose a move",

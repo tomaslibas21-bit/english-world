@@ -19,8 +19,10 @@ describe("gym calls", () => {
       expect(id).toBe(order[i]);
       expect(options[slots[i]]).toBe(id);
       const start = GYM_MOVES.indexOf(id);
+      const expected = [0, 1, 3, 5].map((offset) => GYM_MOVES[(start + offset) % 8]);
+      if (id === "squats") expected[1] = "toes";
       expect([0, 1, 3, 5].map((_, j) => options[(slots[i] + j) % 4]))
-        .toEqual([0, 1, 3, 5].map((offset) => GYM_MOVES[(start + offset) % 8]));
+        .toEqual(expected);
       expect(new Set(options).size).toBe(4);
       expect(round.helpLevel).toBe(i < 3 ? 0 : i < 6 ? 1 : 2);
       expect(round.pick(id)).toBe(false);
@@ -69,6 +71,7 @@ describe("gym calls", () => {
       round.next();
     }
     expect(round.score(1)).toEqual({ firstTry: 9, completed: 10, wrong: 1, said: 1 });
+    expect(round.marks).toEqual(Array.from({ length: 10 }, (_, i) => i === 4 ? "recovered" : "first"));
     expect(round.ratio).toBe(0.9);
   });
 

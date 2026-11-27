@@ -10,7 +10,7 @@ import { busParts, carParts } from "./car";
 import * as MX from "./mexican";
 import { THEME, type FloorKind, type RoomLook } from "./theme";
 import { STATION_PHONE } from "./stationPhone";
-import { GYM_MAT, GYM_STAGE } from "./gym";
+import { GYM_MAT, GYM_SOUTH_MARKS, GYM_SOUTH_SIGN } from "./gymMat";
 import { floorMaterial, floorColor } from "./styled";
 import { BILLIARDS_NPC } from "../../content/billiards-lines";
 import { addCabinets } from "../arcade/props";
@@ -800,7 +800,7 @@ function gymMat(c: Ctx) {
   const S = msmalls(c, false);
   rug(c, x, z, width, depth, "#244B52");
   S.add(horizontalFace(width - 0.18, depth - 0.18, x, y + 0.0005, z), "#1f7f8c");
-  for (const center of [GYM_STAGE.player, GYM_STAGE.trainer]) {
+  for (const center of [GYM_SOUTH_MARKS.player, GYM_SOUTH_MARKS.trainer]) {
     for (const side of [-1, 1]) {
       const cx = center.x + side * 0.43, cz = center.z + side * 0.62;
       S.add(horizontalFace(0.32, 0.08, cx - side * 0.16, y + 0.001, cz - side * 0.04), "#A8D3BE");
@@ -2820,7 +2820,10 @@ const B: Record<string, () => Interior> = {
     c.M.add("sink", mat("#dfe3e6"), boxGeo(0.55, 0.26, 0.4, 5.4, 0.93, -6.78));
     c.col.addBox(5.4, -6.8, 0.6, 0.45);
     sign(c, "Water", 5.4, 1.75, -c.d / 2 + 0.2, 0.8, "#1f7f8c", "#ffffff");
-    sign(c, "ONE MORE REP!", 1.3, 3.2, -c.d / 2 + 0.2, 4, "#f0883e", "#ffffff");
+    if (EDITION.id === "es") {
+      const { x, y, width } = GYM_SOUTH_SIGN;
+      sign(c, "ONE MORE REP!", x, y, -c.d / 2 + 0.2, width, "#f0883e", "#ffffff");
+    } else sign(c, "ONE MORE REP!", 1.3, 3.2, -c.d / 2 + 0.2, 4, "#f0883e", "#ffffff");
     // stretching mats and exercise balls (west)
     if (THEME.roomExtras.rooms6 && !STYLED) gymMat(c);
     else rug(c, GYM_MAT.x, GYM_MAT.z, GYM_MAT.width, GYM_MAT.depth, "#1f7f8c");

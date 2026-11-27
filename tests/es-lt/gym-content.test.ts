@@ -19,12 +19,14 @@ describe("Mónica's Lithuanian workout content", () => {
     expect(GYM_ENTRY).toMatchObject({ location: "gym", situation: "s35-gym", npc: "jordan" });
 
     const { startLabel, mapLabel, listAction } = EN_ENTRY;
-    const { progress: englishProgress, ...englishUi } = EN_UI;
-    const { progress: lithuanianProgress, ...lithuanianUi } = GYM_UI;
+    const { progress: englishProgress, exit: englishExit, ...englishUi } = EN_UI;
+    const { progress: lithuanianProgress, exit: lithuanianExit, ...lithuanianUi } = GYM_UI;
     const text: Record<string, string> = table.text;
     const translations = (words: Record<string, string>) =>
       Object.fromEntries(Object.entries(words).map(([key, english]) => [key, text[english]]));
     expect(GYM_ENTRY).toMatchObject(translations({ startLabel, mapLabel, listAction }));
+    expect([englishExit, lithuanianExit]).toEqual(["Exit", "Baigti"]);
+    expect([EN_ENTRY.exitLabel, GYM_ENTRY.exitLabel]).toEqual([englishExit, lithuanianExit]);
     expect(lithuanianUi).toEqual(translations(englishUi));
     expect(GYM_MOVE_LABELS).toEqual(translations(EN_LABELS));
     for (const current of [1, 10]) {

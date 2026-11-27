@@ -4,7 +4,7 @@ import type { GyLineId } from "../../content/gym-lines";
 import type { Sentence } from "../../convo/compose";
 import type { HelpLevel } from "../kit/help";
 import type { SayItCue } from "../kit/sayIt";
-import type { GymPhase, GymScore } from "./round";
+import type { GymMark, GymPhase, GymScore } from "./round";
 
 export type GymLine = { key: GyLineId; sentence: Sentence };
 export type GymCaption = { line: GymLine; detail: "target" | "full" };
@@ -21,6 +21,11 @@ export interface GymView {
   feedback: "right" | "retry" | null;
   picked: GyMoveId | null;
   highlight: GyMoveId | null;
+  retryTarget: GyMoveId | null;
+  keyAccent: GyMoveId | null;
+  repeat: GyMoveId | null;
+  marks: readonly GymMark[];
+  contact: { x: number; y: number; beat: number } | null;
   helpLevel: HelpLevel;
   audible: boolean;
   fallback: boolean;

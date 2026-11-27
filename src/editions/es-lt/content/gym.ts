@@ -1,4 +1,5 @@
 import type { GyMoveId } from "@/content/gym";
+import { GYM_ENTRY } from "./gym-entry";
 
 export type { GyMoveId };
 export const targetLang = "es-MX";
@@ -10,7 +11,7 @@ export const GYM_UI = {
   readyKeys: "Klausyk. Judesį pasirink rodyklių arba skaičių klavišais (1–4).",
   start: "Pradėti",
   progress: (current: number, total: number) => `Judesys ${current} iš ${total}`,
-  exit: "Išeiti iš treniruotės",
+  exit: GYM_ENTRY.exitLabel,
   replay: "Klausyti dar kartą",
   reveal: "Rodyti žodžius",
   choices: "Pasirinkti judesį",

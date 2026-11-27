@@ -3,6 +3,7 @@ import { updateHelp, type HelpLevel } from "../kit/help";
 
 export const GYM_MOVES = ["jacks", "toes", "squats", "circles", "run", "reach", "lunges", "pushups"] as const satisfies readonly GyMoveId[];
 export const GYM_CALLS = 10;
+export const GYM_RECOVERY = 0.25;
 export const GYM_KEYS = [
   ["1", "ArrowLeft", "←"], ["2", "ArrowUp", "↑"], ["3", "ArrowDown", "↓"], ["4", "ArrowRight", "→"],
 ] as const;
@@ -13,6 +14,7 @@ const RIGHT_GAP = [0.5, 0.375, 0.25];
 
 export type GymPhase = "ready" | "intro" | "listen" | "choose" | "right" | "retry" | "closing" | "score";
 export type GymScore = { completed: number; firstTry: number; wrong: number; said: number };
+export type GymMark = "first" | "recovered";
 type Call = { id: GyMoveId; options: readonly GyMoveId[] };
 
 function callsFor(round: number): Call[] {
@@ -22,6 +24,7 @@ function callsFor(round: number): Call[] {
     const move = (first + offset) % count;
     const options: GyMoveId[] = [];
     for (let i = 0; i < OFFSETS.length; i++) options[(slot + i) % 4] = GYM_MOVES[(move + OFFSETS[i]) % count];
+    if (GYM_MOVES[move] === "squats") options[(slot + 1) % 4] = "toes";
     return { id: GYM_MOVES[move], options };
   });
 }
@@ -32,6 +35,7 @@ function easeHelp(level: HelpLevel) { return updateHelp({ level, streak: 0 }, fa
 export class GymRound {
   private readonly calls: Call[];
   private missed = false;
+  private repeated = false;
   phase: GymPhase = "ready";
   index = 0;
   helpLevel: HelpLevel = 0;
@@ -39,6 +43,7 @@ export class GymRound {
   firstTry = 0;
   wrong = 0;
   picked: GyMoveId | null = null;
+  marks: readonly GymMark[] = [];
 
   constructor(readonly number = 0) { this.calls = callsFor(number); }
 
@@ -46,6 +51,18 @@ export class GymRound {
   get ratio() { return this.firstTry / GYM_CALLS; }
   get poseDuration() { return this.phase === "retry" ? 1.05 : RIGHT_POSE[band(this.index)]; }
   get gap() { return this.phase === "right" ? RIGHT_GAP[band(this.index)] : 0; }
+  get repairing() { return this.missed; }
+
+  canRepeat(elapsed: number) {
+    return this.phase === "right" && !this.repeated
+      && elapsed + 1e-6 >= this.poseDuration - GYM_RECOVERY && elapsed + 1e-6 < this.poseDuration;
+  }
+
+  repeat(value: string, elapsed: number) {
+    if (value !== this.picked || !this.canRepeat(elapsed)) return false;
+    this.repeated = true;
+    return true;
+  }
 
   score(said: number): GymScore {
     return { completed: this.completed, firstTry: this.firstTry, wrong: this.wrong, said };
@@ -76,6 +93,7 @@ export class GymRound {
     if (!picked) return false;
     this.picked = picked;
     if (picked === this.call.id) {
+      this.marks = [...this.marks, this.missed ? "recovered" : "first"];
       this.completed++;
       if (!this.missed) this.firstTry++;
       this.phase = "right";
@@ -99,6 +117,7 @@ export class GymRound {
     const scheduled = band(this.index);
     this.helpLevel = this.missed ? easeHelp(scheduled) : scheduled;
     this.missed = false;
+    this.repeated = false;
     this.phase = "listen";
     return true;
   }

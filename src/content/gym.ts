@@ -1,4 +1,5 @@
 import { SAY_IT_UI } from "./say-it";
+import { GYM_ENTRY } from "./gym-entry";
 
 export const targetLang = "en-US";
 export const learnerLang = "lt";
@@ -9,7 +10,7 @@ export const GYM_UI = {
   readyKeys: "Klausykite. Judesį pasirinkite spausdami rodyklę arba skaičių nuo 1 iki 4.",
   start: "Pradėti",
   progress: (current: number, total: number) => `Judesys ${current} iš ${total}`,
-  exit: "Išeiti iš treniruotės",
+  exit: GYM_ENTRY.exitLabel,
   replay: "Klausyti dar kartą",
   reveal: "Rodyti žodžius",
   choices: "Pasirinkti judesį",

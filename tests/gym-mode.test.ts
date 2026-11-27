@@ -17,12 +17,13 @@ import { FrameFade } from "../src/game/kit/frameFade";
 import type { ModeHost } from "../src/game/kit/host";
 import { ModeRegistry, type ModeScreen } from "../src/game/kit/modes";
 import { GYM_MAT, GYM_STAGE } from "../src/game/world/gym";
+import { GYM_SOUTH_SIGN } from "../src/game/world/gymMat";
 import { getInterior } from "../src/game/world/interiors";
 import { readPlayStats } from "../src/state/playStats";
 import { useStore } from "../src/state/store";
 
 const mocks = vi.hoisted(() => ({
-  audio: { volume: 0.9, play: vi.fn(), clipDuration: vi.fn(() => 1), sfx: vi.fn() },
+  audio: { volume: 0.9, play: vi.fn(), clipDuration: vi.fn(() => 1), sfx: vi.fn(), matContact: vi.fn() },
   attempts: [] as { options: SpeechOptions; start: ReturnType<typeof vi.fn>; dispose: ReturnType<typeof vi.fn> }[],
 }));
 vi.mock("../src/game/audio", () => ({ audio: mocks.audio }));
@@ -143,6 +144,7 @@ const key = (game: ReturnType<typeof setup>, key: string, repeat = false) =>
 
 afterEach(() => {
   mocks.audio.play.mockReset();
+  mocks.audio.matContact.mockClear();
   mocks.audio.clipDuration.mockReset().mockReturnValue(1);
   mocks.audio.volume = 0.9;
   mocks.attempts.length = 0;
@@ -408,7 +410,7 @@ it("bounds playback on stepped time, closes attempts across replay and answer an
     const praise = mocks.audio.play.mock.calls[5][3].signal as AbortSignal;
     expect(praise.aborted).toBe(false);
     game.held.add("arrowleft");
-    game.registry.exit();
+    game.entry.action("exit");
     expect(praise.aborted).toBe(true);
     expect(window.__gym).toBeUndefined();
     pending[5](true);
@@ -527,6 +529,7 @@ const rigPhases = [0.12, (9 + 0.01) / 21, 0.75];
 const phone = [390, 844, 156, 578] as const;
 const desktop = [1280, 800, 146, 625] as const;
 const compact = [390, 664, 156, 416] as const;
+const sideways = [844, 390, 126, 270] as const;
 
 function stageFrame() {
   const viewport = { width: 390, height: 844, left: 0, top: 0 };
@@ -535,7 +538,7 @@ function stageFrame() {
   const observe = (game: ReturnType<typeof setup>) => {
     const stop = game.view().observeFrame(element(viewport), element(header), element(dock));
     const [, resize] = vi.mocked(window.addEventListener).mock.calls.find(([name]) => (name as string) === "resize")!;
-    const fitView = ([width, height, top, bottom]: typeof phone | typeof compact | typeof desktop) => {
+    const fitView = ([width, height, top, bottom]: typeof phone | typeof compact | typeof desktop | typeof sideways) => {
       Object.assign(viewport, { width, height });
       header.bottom = top;
       dock.top = bottom;
@@ -564,6 +567,63 @@ function gymRoomMeshes(cam: CameraRig["cam"]) {
   });
   return meshes;
 }
+
+it("keeps the rep and alternating contacts on the game clock across uneven frames", async () => {
+  const game = setup();
+  vi.stubGlobal("window", { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+  mocks.audio.play.mockResolvedValue(true);
+  try {
+    await game.open();
+    game.entry.action("start");
+    await game.until("choose");
+    game.entry.action("replay");
+    await game.until("choose");
+    const ready = game.player.joint("armR").rotation.z;
+    await game.step(25, 0.47);
+    expect(game.view().phase).toBe("choose");
+    expect(game.player.joint("armR").rotation.z).toBe(ready);
+    expect(mocks.audio.matContact).not.toHaveBeenCalled();
+    let praise!: (ok: boolean) => void;
+    mocks.audio.clipDuration.mockReturnValue(3);
+    mocks.audio.play.mockImplementationOnce(() => new Promise((resolve) => { praise = resolve; }));
+    key(game, "1");
+    await game.step(1, 0.073);
+    expect(window.__gym?.state()?.pose?.progress).toBeCloseTo(0.073 / 1.2);
+    expect(Math.abs(game.player.joint("armR").rotation.z - ready)).toBeGreaterThan(0.08);
+    await game.step(1, 0.833);
+    expect(game.view().repeat).toBeNull();
+    expect(mocks.audio.matContact).not.toHaveBeenCalled();
+    await game.step(1, 0.047);
+    key(game, "1", true);
+    expect(game.view()).toMatchObject({ repeat: "jacks", contact: { x: expect.any(Number), y: expect.any(Number) } });
+    expect(mocks.audio.matContact.mock.calls).toEqual([["jack", true]]);
+    const speechCount = mocks.audio.play.mock.calls.length;
+    key(game, "arrowleft");
+    key(game, "1");
+    await game.step(1, 1.2);
+    expect(game.view().repeat).toBeNull();
+    expect(mocks.audio.matContact.mock.calls).toEqual([["jack", true], ["jack", true]]);
+    await game.step(1, 0.51);
+    expect(game.view()).toMatchObject({ phase: "right", score: { completed: 1, firstTry: 1, wrong: 0, said: 0 }, marks: ["first"] });
+    expect(mocks.audio.play).toHaveBeenCalledTimes(speechCount);
+    praise(true);
+    await Promise.resolve();
+    await game.step(1, 0.016);
+    expect(game.view()).toMatchObject({ phase: "listen", index: 2 });
+    expect(mocks.audio.play.mock.lastCall?.[2]).toBe(toes);
+
+    for (let i = 2; i <= 4; i++) {
+      await game.until("choose");
+      game.entry.action("pick", game.view().callId!);
+    }
+    await game.until("choose");
+    mocks.audio.matContact.mockClear();
+    game.entry.action("pick", "run");
+    await game.step(1, 0.82);
+    await game.step(2, 0.031);
+    expect(mocks.audio.matContact.mock.calls).toEqual([["right", true], ["left", true]]);
+  } finally { game.dispose(); }
+});
 
 it.each(rigPhases)("fits the actual rigs in both views and scores a muted round before Again and Done (phase %s)", async (phase) => {
   const game = setup(phase), started = count();
@@ -626,11 +686,44 @@ it.each(rigPhases)("fits the actual rigs in both views and scores a muted round 
     if (pc) roomMeshes = gymRoomMeshes(game.rig.cam);
     await game.open();
     const { stop, resize, fitView } = observe(game);
+    if (pc) {
+      for (const view of [phone, desktop, compact, sideways]) {
+        fitView(view);
+        const { x, y, width } = GYM_SOUTH_SIGN;
+        for (const direction of [-1, 1]) {
+          const point = new Vector3(x + direction * width / 2, y + direction * width / 8, -6.8).project(game.rig.cam);
+          expect(Math.abs(point.x)).toBeLessThan(1);
+          const screenY = (1 - point.y) * viewport.height / 2;
+          expect(screenY).toBeGreaterThan(header.bottom);
+          expect(screenY).toBeLessThan(dock.top);
+        }
+      }
+      fitView(phone);
+    }
     fitted();
     game.entry.action("start");
     for (let i = 1; i <= 10; i++) {
       await game.until("choose");
       expect(game.view()).toMatchObject({ index: i, fallback: true, audible: false, caption: { detail: "full" } });
+      if (i === 3) {
+        const slots = game.view().options;
+        const shot = game.rig.cam.projectionMatrix.clone();
+        expect(game.view().callId).toBe("squats");
+        if (pc) expect(mocks.audio.play.mock.lastCall?.[2]).toBe("¡Haz una sentadilla!");
+        game.entry.action("pick", "toes");
+        for (let frame = 0; frame < 3; frame++) {
+          await game.step(3);
+          expect(game.view()).toMatchObject({ phase: "retry", picked: "toes", retryTarget: "squats" });
+          fitted();
+        }
+        fitView(sideways);
+        fitted();
+        fitView(phone);
+        expect(game.rig.cam.projectionMatrix).toEqual(shot);
+        await game.until("choose");
+        expect(game.view()).toMatchObject({ keyAccent: "squats", options: slots });
+        if (pc) expect(mocks.audio.play.mock.lastCall?.[2]).toBe("¡Haz una sentadilla!");
+      }
       if (i === 5) {
         game.entry.action("pick", game.view().options.find((id) => id !== "run"));
         await game.until("choose");
@@ -638,7 +731,25 @@ it.each(rigPhases)("fits the actual rigs in both views and scores a muted round 
       }
       if (i === 6) expect(game.view().helpLevel).toBe(0);
       if (i === 7) expect(game.view()).toMatchObject({ helpLevel: 2, highlight: null });
+      const contacts = mocks.audio.matContact.mock.calls.length;
       game.entry.action("pick", game.view().callId!);
+      if (i === 3) {
+        const { score, marks } = game.view();
+        const recordings = mocks.audio.play.mock.calls.length;
+        fitView(compact);
+        await game.step(1, 0.957);
+        expect(game.view().repeat).toBe("squats");
+        game.entry.action("pick", "squats");
+        await game.step(1, 0.72);
+        expect(window.__gym?.state()?.pose).toMatchObject({ player: "squats", trainer: "squats" });
+        expect(game.view()).toMatchObject({ marks, score, repeat: null });
+        expect(marks[2]).toBe("recovered");
+        expect(mocks.audio.play).toHaveBeenCalledTimes(recordings);
+        if (pc) expect(mocks.audio.matContact.mock.calls.slice(contacts)).toEqual([["step", true], ["step", true]]);
+        fitted();
+        fitView(phone);
+        continue;
+      }
       if (i <= 8) {
         for (let frame = 1; frame <= 15; frame++) {
           await game.step();
@@ -654,7 +765,8 @@ it.each(rigPhases)("fits the actual rigs in both views and scores a muted round 
       }
     }
     await game.until("score");
-    expect(game.view()).toMatchObject({ ratio: 0.9, score: { completed: 10, firstTry: 9, wrong: 1, said: 0 } });
+    expect(game.view()).toMatchObject({ ratio: 0.8, score: { completed: 10, firstTry: 8, wrong: 2, said: 0 } });
+    expect(game.view().marks.filter((mark) => mark === "recovered")).toHaveLength(2);
     expect(count()).toBe(started + 1);
     mocks.audio.volume = 0.9;
     game.entry.action("again");
@@ -682,7 +794,7 @@ it.each(rigPhases)("fits the actual rigs in both views and scores a muted round 
       }
     }
     await game.until("score");
-    game.entry.action("done");
+    game.entry.action("exit");
     await game.step(15);
     stop();
     expect(window.removeEventListener).toHaveBeenCalledWith("resize", resize);
