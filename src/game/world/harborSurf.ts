@@ -4,7 +4,8 @@ import { vertexColorMaterial, STYLED } from "../style";
 import { surfboardParts, type Part } from "../surf/shapes";
 import { sandY } from "../water";
 import { HARBOR_SURF, SURF_SPOT } from "./surf";
-import { boxGeo, colourMerge, cylGeo, textTexture } from "./util";
+import { boxGeo, colourMerge, cylGeo, mat, textTexture } from "./util";
+import { mergeCollisionRanges, visualOnly } from "../collisionGeometry";
 import type { MapleCtx } from "./maple";
 
 const CEDAR = "#a67552", CREAM = "#f6ecd9", GABLE = "#315b62", TEAL = "#287c79";
@@ -24,6 +25,10 @@ export const HARBOR_SURF_PLATE = {
 export function addHarborSurf({ col, group, M }: MapleCtx, add: (g: THREE.BufferGeometry, color: string) => void) {
   const parts: Part[] = [];
   const put = STYLED ? (g: THREE.BufferGeometry, color: string) => parts.push([g, color]) : add;
+  const finish = (g: THREE.BufferGeometry, color: string) => {
+    if (STYLED) parts.push([visualOnly(g), color]);
+    else M.addVisual("surf-inlay", mat(color), g);
+  };
   const { shack: { x, z, w, d, eave, ridge }, counter } = HARBOR_SURF;
   const y = sandY(x, z), front = z - d / 2, back = z + d / 2;
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, c: string) => put(boxGeo(w, h, d, x, y, z), c);
@@ -50,6 +55,10 @@ export function addHarborSurf({ col, group, M }: MapleCtx, add: (g: THREE.Buffer
 
   wall(counter.w, counter.top - 0.06, counter.d, x, y + (counter.top - 0.06) / 2, counter.z, TEAL);
   box(counter.w, 0.06, counter.d, x, y + counter.top - 0.03, counter.z, CREAM);
+  const counterFront = counter.z - counter.d / 2;
+  finish(new THREE.PlaneGeometry(counter.w - 0.20, 0.18).rotateY(Math.PI).translate(x, y + 0.12, counterFront - 0.001), "#235955");
+  for (const side of [-1, 1]) finish(new THREE.PlaneGeometry(0.10, counter.top - 0.06).rotateY(Math.PI)
+    .translate(x + side * (counter.w - 0.10) / 2, y + (counter.top - 0.06) / 2, counterFront - 0.003), CEDAR);
   const plate = HARBOR_SURF_PLATE;
   box(plate.w, plate.h, plate.d, plate.x, plate.y, plate.front + plate.d / 2, GABLE);
   const chalkX = x + 1.24, chalkZ = back - 0.17, chalkY = y + 1.53;
@@ -105,8 +114,13 @@ export function addHarborSurf({ col, group, M }: MapleCtx, add: (g: THREE.Buffer
   for (const h of [0.2, 1.17]) box(2.4, 0.08, 0.09, rackX, rackY + h, rackZ, CEDAR);
   for (const dx of [-1.12, 1.12]) box(0.12, 1.28, 0.13, rackX + dx, rackY + 0.64, rackZ, CEDAR);
   for (const [dx, len, deck, stripe] of [[-0.47, 2.74, CREAM, ORANGE], [0.46, 1.98, TEAL, CREAM]] as const) {
-    board(len, 0.57, deck, stripe, 0.08, (g) => g.translate(0, 0, len / 2).rotateX(-Math.PI / 2 + 0.2)
-      .rotateY(Math.PI + 0.28).translate(rackX + dx, rackY + 0.04, rackZ + 0.22));
+    const place = (g: THREE.BufferGeometry) => g.translate(0, 0, len / 2).rotateX(-Math.PI / 2 + 0.2)
+      .rotateY(Math.PI + 0.28).translate(rackX + dx, rackY + 0.04, rackZ + 0.22);
+    board(len, 0.57, deck, stripe, 0.08, place);
+    const band = new THREE.PlaneGeometry(0.535, len / 6);
+    const p = band.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + p.getX(i) * 0.55);
+    finish(place(band.rotateX(Math.PI / 2).translate(0, -0.002, 0)), stripe);
   }
 
   const paddle = (x: number, y: number, z: number, rot: number) => {
@@ -145,7 +159,9 @@ export function addHarborSurf({ col, group, M }: MapleCtx, add: (g: THREE.Buffer
   paddle(kayakX + 0.34, kayakY + 0.30, kayakZ + 0.26, -0.2);
 
   if (parts.length) {
-    const mesh = new THREE.Mesh(colourMerge(parts), vertexColorMaterial());
+    const geometry = colourMerge(parts);
+    mergeCollisionRanges(geometry, parts.map(([g]) => g));
+    const mesh = new THREE.Mesh(geometry, vertexColorMaterial());
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.name = "harbor-surf";
     group.add(mesh);

@@ -114,7 +114,7 @@ describe("Maple Harbor glow B7", () => {
 
   it("separates the bank's column bases and capitals while keeping the glass doorway clear", () => {
     const stone = finish(COLORS.bank);
-    expect(stone.triangles).toBe(180);
+    expect(stone.triangles).toBe(194);
     expect(stone.triangles).toBeLessThanOrEqual(200);
     const feet = colors.get("#89948d")!.points;
     for (const side of [-1, 1]) {
@@ -127,12 +127,13 @@ describe("Maple Harbor glow B7", () => {
     expect(surface(16, 0.25, -1, 0, 0, 1).hex).toBe("#a3a79c");
     expect(surface(13, 0.25, -1, 0, 0, 1).hex).toBe("#1f4f8a"); // The original low blue plinth remains in the gap.
     expect(surface(13, 0.75, -1, 0, 0, 1).hex).toBe("#5f8fb0");
-    expect(new Box3().setFromPoints(stone.points).max.y).toBeCloseTo(4.9);
+    expect(surface(13, 5.24, -2, 0, 0, 1).hex).toBe("#d8ccb2");
+    expect(new Box3().setFromPoints(stone.points).max.y).toBeCloseTo(5.42);
   });
 
   it("finishes the Corner Pocket door in front of its glass but behind its push bar", () => {
     const entry = finish(COLORS.pocket);
-    expect(entry.triangles).toBe(26);
+    expect(entry.triangles).toBe(30);
     expect(entry.triangles).toBeLessThanOrEqual(48);
     const door = town.doors.find((d) => d.loc === "pool-hall")!;
     expect(door).toMatchObject({ x: -12.5, z: 28.5, outX: -12.5, outZ: 30.7 });

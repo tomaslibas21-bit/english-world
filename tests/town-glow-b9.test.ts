@@ -9,7 +9,7 @@ import { Merger } from "../src/game/world/util";
 import { townCanvasDocument } from "../tools/town-canvas-stub";
 
 const POLICE = ["#536f7d", "#809697", "#c6beac", "#7c9197"];
-const RENTAL = ["#b79a71", "#cfb377", "#7b826c", "#ac946c", "#c3a25a"];
+const RENTAL = ["#b79a71", "#cfb377", "#7b826c", "#ac946c"];
 let original: ReturnType<typeof buildTown>, town: ReturnType<typeof buildTown>;
 const signature = (r: number, g: number, b: number) => `${Math.fround(r)},${Math.fround(g)},${Math.fround(b)}`;
 
@@ -85,8 +85,8 @@ describe("Maple Harbor glow B9", () => {
     const before = convertibleGeometry("#22b8b0");
     omit.mockRestore();
     const car = convertibleGeometry("#22b8b0");
-    expect(car.getAttribute("position").count - before.getAttribute("position").count).toBe(50 * 3);
-    expect(rideFinishes.convertibleFinishParts().reduce((n, [g]) => n + (g.index?.count ?? g.getAttribute("position").count) / 3, 0)).toBeLessThanOrEqual(64);
+    expect(car.getAttribute("position").count - before.getAttribute("position").count).toBe(80 * 3);
+    expect(rideFinishes.convertibleFinishParts().reduce((n, [g]) => n + (g.index?.count ?? g.getAttribute("position").count) / 3, 0)).toBeLessThanOrEqual(82);
     expect(bounds(car)).toEqual(bounds(before));
     expect(car.groups).toHaveLength(0);
     expect(car.getAttribute("color").count).toBe(car.getAttribute("position").count);
@@ -95,7 +95,7 @@ describe("Maple Harbor glow B9", () => {
       return Array.from({ length: end - start }, (_, i) => [p.getX(start + i), p.getY(start + i), p.getZ(start + i)]);
     };
     expect(wheels(car)).toEqual(wheels(before));
-    expect(car.userData.crashWheels[0] - before.userData.crashWheels[0]).toBe(150);
+    expect(car.userData.crashWheels[0] - before.userData.crashWheels[0]).toBe(240);
     expect(vehicleProbe(car, -0.38, 0.8, -0.8, 0, 0, 1).hex).toBe("#ab9d83");
     const cushion = vehicleProbe(car, -0.38, 0.7, -0.24, 0, -1, 0);
     expect(cushion.hex).toBe("#d8c7a7"); expect(cushion.point.y).toBeCloseTo(0.562);
@@ -121,11 +121,12 @@ describe("Maple Harbor glow B9", () => {
 
   it("frames the police opening and threshold while retaining the exposed glass and original push bar", () => {
     const portal = worldFinish(POLICE);
+    expect(probe(town.group, 58, 2.70, -17, 0, 0, -1).hex).toBe("#536f7d");
     expect(portal.triangles).toBe(16); expect(portal.triangles).toBeLessThanOrEqual(32);
     for (const p of portal.points) {
       expect(Math.abs(p.x - 58)).toBeLessThan(1.101);
       expect(p.z).toBeGreaterThan(-19); expect(p.z).toBeLessThan(-17.74);
-      expect(p.y).toBeGreaterThan(0); expect(p.y).toBeLessThan(2.671);
+      expect(p.y).toBeGreaterThan(0); expect(p.y).toBeLessThan(2.711);
     }
     expect(probe(town.group, 59.02, 1.5, -17, 0, 0, -1).hex).toBe("#536f7d");
     expect(probe(town.group, 58, 0.78, -17, 0, 0, -1).hex).toBe("#7c9197");
@@ -138,12 +139,12 @@ describe("Maple Harbor glow B9", () => {
 
   it("gives both rental cases a warm base and key teeth while keeping their central glazing clear", () => {
     const display = worldFinish(RENTAL);
-    expect(display.triangles).toBe(72); expect(display.triangles).toBeLessThanOrEqual(80);
+    expect(display.triangles).toBe(24); expect(display.triangles).toBeLessThanOrEqual(32);
     for (const x of [78.5, 89]) {
       expect(probe(town.group, x, 0.22, -1, 0, 0, 1).hex).toBe("#b79a71");
       expect(probe(town.group, x + 1.275, 1.5, -1, 0, 0, 1).hex).toBe("#ac946c");
       // The rental faces north: its local +x key board lies to the west of the case center.
-      expect(probe(town.group, x - 0.65, 1.587, -1, 0, 0, 1).hex).toBe("#c3a25a");
+      for (const key of [0.68, 0.90]) expect(probe(town.group, x - key, 1.699, -1, 0, 0, 1).hex).toBe("#c3a25a");
       const pane = new Raycaster(new Vector3(x, 1.5, -1), new Vector3(0, 0, 1), 0, 3)
         .intersectObject(town.group, true).find(({ object }) => {
           const material = (object as Mesh).material;
@@ -166,7 +167,7 @@ describe("Maple Harbor glow B9", () => {
       return { meshes, casting, triangles };
     };
     const before = inventory(original.group);
-    expect(inventory(town.group)).toEqual({ ...before, triangles: before.triangles + 88 });
+    expect(inventory(town.group)).toEqual({ ...before, triangles: before.triangles + 40 });
     expect(town.colliders.boxes).toStrictEqual(original.colliders.boxes);
     expect(town.colliders.circles).toStrictEqual(original.colliders.circles);
     expect(town.doors).toStrictEqual(original.doors); expect(town.photoSpots).toStrictEqual(original.photoSpots);

@@ -178,11 +178,11 @@ export function finishPoliceEntry(M: Merger, x: number, z: number, rotation: num
     M.addVisual("glow-b9-police-edge", mat("#c6beac"), place(new THREE.PlaneGeometry(0.05, 0.9)
       .rotateX(-Math.PI / 2).translate(side * 1.03, 0.045, 0.7)));
   }
-  M.addVisual("glow-b9-police-frame", mat("#536f7d"), place(new THREE.PlaneGeometry(doorWidth + 0.36, 0.10).translate(0, 2.62, 0.208)));
+  M.addVisual("glow-b9-police-frame", mat("#536f7d"), place(new THREE.PlaneGeometry(doorWidth + 0.36, 0.18).translate(0, 2.62, 0.208)));
   M.addVisual("glow-b9-police-kick", mat("#7c9197"), place(new THREE.PlaneGeometry(doorWidth - 0.28, 0.38).translate(0, 0.78, 0.138)));
 }
 
-/** Basswood case fronts and recognizable key stems, around the original miniature cars and key heads. */
+/** Basswood frame surrounding the miniature car and key display. */
 export function finishRentalDisplay(M: Merger, x: number, z: number, rotation: number, width: number, height: number, sill: number) {
   const place = (g: THREE.BufferGeometry) => g.rotateY(rotation).translate(x, 0, z);
   const face = (key: string, color: string, w: number, h: number, px: number, y: number, depth: number) =>
@@ -193,11 +193,7 @@ export function finishRentalDisplay(M: Merger, x: number, z: number, rotation: n
     face("joint", "#7b826c", 0.018, 0.22, side * 0.75, sill / 2, 0.509);
     face("cheek", "#ac946c", 0.07, height - 0.14, side * (width / 2 - 0.025), sill + height / 2, 0.484);
   }
-  for (let i = 0; i < 6; i++) {
-    const px = 0.65 + (i % 3) * 0.15, y = sill + 0.06 + 1.13 + Math.floor(i / 3) * 0.14;
-    face("key", "#c3a25a", 0.018, 0.075, px, y - 0.053, 0.079);
-    face("key", "#c3a25a", 0.028, 0.014, px + 0.012, y - 0.082, 0.079);
-  }
+
 }
 
 /** Straw faces stop short of the original raised binding straps; the stacked boxes remain the physical bales. */
@@ -209,14 +205,25 @@ export function finishHarvestBale(M: Merger, x: number, y: number, z: number, ro
       const face = (g: THREE.BufferGeometry) => place(g.rotateY(side === 1 ? 0 : Math.PI).translate(center, 0, side * 0.278));
       M.addVisual("glow-b10-bale-straw", mat("#d7bb7e"), face(new THREE.PlaneGeometry(width, 0.38).translate(0, 0.25, 0)));
       for (const h of [0.15, 0.29]) M.addVisual("glow-b10-bale-grain", mat("#b69b62"),
-        face(new THREE.PlaneGeometry(width * (h < 0.2 ? 0.76 : 0.60), 0.023)
-          .rotateZ((h < 0.2 ? 0.14 : -0.19) * side).translate(0, h, 0.003)));
+        face(new THREE.PlaneGeometry(width * (h < 0.2 ? 0.95 : 0.86), 0.022)
+          .rotateZ((h < 0.2 ? 0.036 : -0.053) * side).translate(0, h, 0.003)));
     }
     M.addVisual("glow-b10-bale-top", mat("#e4cb91"), place(new THREE.PlaneGeometry(width, 0.5)
       .rotateX(-Math.PI / 2).translate(center, 0.502, 0)));
   }
-  for (const side of [-1, 1]) M.addVisual("glow-b10-bale-end", mat("#c4a66c"), place(new THREE.PlaneGeometry(0.48, 0.4)
-    .rotateY(side * Math.PI / 2).translate(side * 0.502, 0.25, 0)));
+  for (const side of [-1, 1]) {
+    M.addVisual("glow-b10-bale-end", mat("#c4a66c"), place(new THREE.PlaneGeometry(0.48, 0.4)
+      .rotateY(side * Math.PI / 2).translate(side * 0.502, 0.25, 0)));
+    for (let k = 0; k < 3; k++) {
+      const low = 0.078 + k * 0.14;
+      const vertices = [-0.22, low, 0, 0.24, low + 0.041, 0, 0.276, low + 0.094, 0.006,
+        -0.22, low, 0, 0.276, low + 0.094, 0.006, -0.08, low + 0.11, 0];
+      const straw = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+      straw.computeVertexNormals();
+      M.addVisual("round0-bale-tuft", mat(k === 1 ? "#c4a66c" : "#d7bb7e"), place(straw
+        .rotateY(side * Math.PI / 2).translate(side * 0.511, 0, 0)), false);
+    }
+  }
 }
 
 /** Inset timber on the truck's two existing standing tables; condiments and the original round slabs stay put. */
@@ -258,14 +265,17 @@ export function finishCurbBarrel(M: Merger, x: number, z: number) {
 }
 
 /** Compact hose bosses fit inside the original 0.22 m blocking radius; the old red body and photo target remain. */
-export function finishHydrant(M: Merger, x: number, z: number) {
+export function finishHydrant(M: Merger, x: number, z: number, raised = false) {
   const body = mat("#bd594a"), cap = mat("#9eaca7"), brass = mat("#d3c6a8");
+  const facets = raised ? 6 : 8;
   const place = (g: THREE.BufferGeometry) => g.translate(x, 0, z);
   for (const side of [-1, 1]) {
-    M.addVisual("glow-b10-hydrant-boss", body, place(new THREE.CylinderGeometry(0.075, 0.095, 0.05, 8, 1, true)
+    M.addVisual("glow-b10-hydrant-boss", body, place(new THREE.CylinderGeometry(0.075, 0.095, 0.05, facets, 1, true)
       .rotateZ(-side * Math.PI / 2).translate(side * 0.18, 0.5, 0)));
-    M.addVisual("glow-b10-hydrant-cap", cap, place(new THREE.CircleGeometry(0.075, 8)
+    M.addVisual("glow-b10-hydrant-cap", cap, place(new THREE.CircleGeometry(0.075, facets)
       .rotateY(side * Math.PI / 2).translate(side * 0.2055, 0.5, 0)));
+    if (raised) M.addVisual("round0-hydrant-center", mat("#a9b4aa"), place(new THREE.CircleGeometry(0.041, 6)
+      .rotateY(side * Math.PI / 2).translate(side * 0.2145, 0.5, 0)), false);
   }
   M.addVisual("glow-b10-hydrant-boss", body, place(new THREE.CylinderGeometry(0.095, 0.075, 0.05, 8, 1, true)
     .rotateX(Math.PI / 2).translate(0, 0.5, -0.18)));

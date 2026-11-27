@@ -11,6 +11,7 @@ type BakePart = THREE.BufferGeometry | { geo: THREE.BufferGeometry; mat: BakeMat
 export class Merger {
   private groups = new Map<string, { mat: THREE.Material; geos: THREE.BufferGeometry[]; cast: boolean; receive: boolean; key: string }>();
   private borrowedGeometries?: WeakSet<THREE.BufferGeometry>;
+  private collisionSurfaces?: WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>;
 
   constructor({ directBake = false } = {}) {
     if (directBake && !STYLED) this.borrowedGeometries = new WeakSet();
@@ -43,13 +44,19 @@ export class Merger {
   addVisual(key: string, mat: THREE.Material, geo: THREE.BufferGeometry, cast = true, receive = true) {
     this.add(key, mat, visualOnly(geo), cast, receive);
   }
+  /** The authored surface stays available to the field and ledges beyond the mesh's draw range. */
+  replaceVisual(key: string, mat: THREE.Material, geo: THREE.BufferGeometry, original: THREE.BufferGeometry, cast = true, receive = true) {
+    const faces = geo.index ? geo.toNonIndexed() : geo;
+    (this.collisionSurfaces ??= new WeakMap()).set(faces, original.index ? original.toNonIndexed() : original);
+    this.addVisual(key, mat, faces, cast, receive);
+  }
   /** `bake` (the original look only): every shape in a plain colour (an opaque, one-sided Lambert material with no
    *  texture: nearly all of a town's or a room's props) is drawn in a few meshes that carry the colours in their
    *  vertices (`bakedMaterial`), one per `cell` m of ground and shadow setting, instead of one mesh per colour, which
    *  were each as wide as the town and so drawn in every frame, twice (the picture and the sun's shadow map). The
    *  picture is the same; a street's draw calls halve. `keep`: keys that stay meshes of their own, by their name. */
   build(parent: THREE.Object3D, bake?: { name: string; cell?: number; keep?: RegExp }) {
-    const chunks = new Map<string, { parts: BakePart[]; cast: boolean; receive: boolean }>();
+    const chunks = new Map<string, { parts: BakePart[]; proxies?: BakePart[]; cast: boolean; receive: boolean }>();
     for (const [name, g] of this.groups) {
       if (!g.geos.length) continue;
       if (bake && !STYLED && !bake.keep?.test(name) && plainLambert(g.mat)) {
@@ -73,12 +80,17 @@ export class Merger {
           let ch = chunks.get(k);
           if (!ch) chunks.set(k, ch = { parts: [], cast: g.cast, receive: g.receive });
           ch.parts.push(part);
+          const proxy = this.collisionSurfaces?.get(geo);
+          if (proxy) (ch.proxies ??= []).push(bakeColours(proxy, m));
         }
         continue;
       }
-      const merged = mergeGeometries(g.geos.map(normalizeAttrs), false);
+      const proxies = this.collisionSurfaces ? g.geos.flatMap((geo) => this.collisionSurfaces!.get(geo) ?? []) : [];
+      const all = g.geos.concat(proxies);
+      const merged = mergeGeometries(all.map(normalizeAttrs), false);
       if (!merged) continue;
-      mergeCollisionRanges(merged, g.geos);
+      mergeCollisionRanges(merged, all);
+      if (proxies.length) merged.setDrawRange(0, g.geos.reduce((n, geo) => n + geo.attributes.position.count, 0));
       const key = g.key;
       const mesh = new THREE.Mesh(merged, g.mat);
       mesh.name = name;
@@ -95,9 +107,13 @@ export class Merger {
     }
     let n = 0;
     for (const ch of chunks.values()) {
-      const merged = mergeBakeParts(ch.parts, !!this.borrowedGeometries);
+      const geometry = (part: BakePart) => part instanceof THREE.BufferGeometry ? part : part.geo;
+      const count = ch.proxies && ch.parts.reduce((n, part) => n + geometry(part).attributes.position.count, 0);
+      const all = ch.proxies ? ch.parts.concat(ch.proxies) : ch.parts;
+      const merged = mergeBakeParts(all, !!this.borrowedGeometries);
       if (!merged) continue;
-      mergeCollisionRanges(merged, ch.parts.map((part) => part instanceof THREE.BufferGeometry ? part : part.geo));
+      mergeCollisionRanges(merged, all.map(geometry));
+      if (count !== undefined) merged.setDrawRange(0, count);
       const mesh = new THREE.Mesh(merged, bakedMaterial());
       mesh.name = `${bake!.name}-${n++}`;
       mesh.castShadow = ch.cast;

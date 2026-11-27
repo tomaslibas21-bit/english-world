@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { CAVE_COPY } from "../../content/cave-copy";
 import { floorY } from "../water";
+import { mergeCollisionRanges, visualOnly } from "../collisionGeometry";
 import { boxGeo, colourMerge, rand } from "./util";
 import {
   COVE_DOORS, COVE_GAP, COVE_TRAILS, MOUTH_UPRIGHTS, SLATE_COVE,
@@ -10,6 +11,12 @@ import { slateRune } from "./slateRunes";
 
 export function buildSlateCove() {
   const parts: [THREE.BufferGeometry, string][] = [];
+  const face = (points: readonly (readonly number[])[], color: string) => {
+    const g = new THREE.BufferGeometry();
+    const vertices = points.length === 3 ? points : [points[0], points[1], points[2], points[0], points[2], points[3]];
+    g.setAttribute("position", new THREE.Float32BufferAttribute(vertices.flat(), 3));
+    parts.push([visualOnly(g), color]);
+  };
   let r = rand(28651);
   const rock = ["#43525c", "#626d72", "#56636c", "#4c5761"];
   const moss = ["#72845c", "#61734e", "#829167"];
@@ -74,6 +81,32 @@ export function buildSlateCove() {
     }
     at(0, y + (h + 4.8) / 2, -0.8, w + 2.2, 4.8 - h, 1.5);
     at(0.4, y + 4.5, -1.45, w * 0.9, 0.35, 0.85, pick(moss));
+    const p = (u: number, v: number, d: number) => [x + u * dz + d * dx, y + v, z - u * dx + d * dz];
+    const nose = door.id === "cleft" ? [h + 0.32, h + 0.12, h + 0.29] : [h + 0.19, h + 0.19, h + 0.32];
+    const u = w / 2;
+    for (const side of [-1, 1]) {
+      const edge = nose[side < 0 ? 0 : 2], mid = nose[1], outer = side * (u + 0.22);
+      face([p(0, mid, -0.04), p(outer, edge, -0.08), p(side * u, h - 0.05, -1.19),
+        p(0, h - 0.01, -1.19)], "#384952");
+      face([p(0, mid, -0.04), p(0, mid + 0.38, -0.065), p(outer, edge + 0.42, -0.21),
+        p(outer, edge, -0.08)], "#626d72");
+      face([p(outer, 0, -0.02), p(outer, edge, -0.08), p(side * u, h - 0.05, -1.19),
+        p(side * (u - 0.09), 0.04, -1.19)], "#384952");
+      face([p(side * (u + 0.57), 0, -0.01), p(side * (u + 0.47), 1.68, -0.10),
+        p(outer, edge, -0.08), p(outer, 0, -0.02)], "#626d72");
+    }
+    if (door.id === "cleft") {
+      const a = p(-u - 0.12, 0.03, 0.075), b = p(-u - 0.03, 0.85, -0.18), c = p(-u + 0.36, 0.04, -0.43);
+      face([a, b, c], "#626d72");
+      face([b, p(-u - 0.24, 0.61, -0.77), c], "#384952");
+    } else {
+      face([p(u - 0.23, h + 0.13, 0.012), p(u + 0.25, h + 0.48, -0.12),
+        p(u + 0.31, h - 0.16, -0.09)], "#4c5761");
+    }
+    const pathStart = p(0, 0, 0.015), pathEnd = p(0, 0, -1.16);
+    const before = parts.length;
+    ribbon(pathStart[0], pathStart[2], pathEnd[0], pathEnd[2], w * 0.74, "#777e75");
+    visualOnly(parts[before][0]);
   }
 
   for (const stone of MOUTH_UPRIGHTS) {
@@ -119,10 +152,11 @@ export function buildSlateCove() {
   }
   // Resume the original cove sequence at the standing stones to preserve their and the stair's decoration.
   r = rand(1267030788);
-  for (const s of RING_STONES) {
+  for (const [i, s] of RING_STONES.entries()) {
     const { x, z, w, h, d, rot } = s;
     box(w, h * 0.79, d, x, h * 0.395, z, pick(rock), rot);
-    slab(x, h * 0.77, z, w, h * 0.46, d, rot);
+    const shoulder = pick(rock);
+    slab(x, h * 0.77, z, w, h * 0.46, d, rot, i === 5 || i === 6 ? "#77837d" : shoulder);
     slab(x, h * 0.95, z, w * 0.58, h * 0.11, d * 0.7, rot, pick(moss));
     if (!("rune" in s)) continue;
     const height = h * 0.65, size = 0.7, sin = Math.sin(rot), cos = Math.cos(rot);
@@ -139,6 +173,13 @@ export function buildSlateCove() {
   for (let i = 0; i < S.treads; i++) {
     const y = (i + 1) * 0.2, z = S.foot - (i + 0.5) * dz;
     box(2 * S.half, y, dz + 0.006, S.x, y / 2 - 0.045, z, pick(rock));
+    if ([1, 4, 8, 13, 16].includes(i)) {
+      const edge = z + dz / 2 + 0.003, py = y - 0.045, x = S.x - S.half + (i % 4) * 0.57;
+      const a = [x, py + 0.001, edge], b = [x + 0.42, py + 0.001, edge - 0.085], c = [x + 0.93, py + 0.001, edge];
+      face([a, b, c], "#788382");
+      face([[x, py, edge + 0.001], [x + 0.93, py, edge + 0.001],
+        [x + 0.63, py - 0.066, edge + 0.001], [x + 0.19, py - 0.042, edge + 0.001]], "#43525c");
+    }
   }
   box(2 * S.half, S.rise, S.top - S.back, S.x, S.rise / 2 - 0.045, (S.top + S.back) / 2, rock[1]);
   // The side walls slope with the stair like an old wall-walk's (stepped ones read as a temple's flanks).
@@ -149,6 +190,27 @@ export function buildSlateCove() {
   for (const side of [-1, 1]) {
     const x = S.x + side * (S.half + 0.18);
     parts.push([new THREE.ExtrudeGeometry(flank, { depth: 0.36, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(x + 0.18, 0, 0), rock[0]]);
+    const zz = [S.foot, -51.2, -53.52, S.top, S.back];
+    const crown = zz.map((z) => 0.72 + S.rise * Math.min(1, (S.foot - z) / (S.foot - S.top)));
+    const splits = [[0, 0, 0, 0, 0], [0.25, 0.38, 0.77, 1.3, 1.46],
+      [0.51, 1.21, 1.81, 2.83, 2.64], crown];
+    for (const sideFace of [-1, 1]) {
+      const fx = x + sideFace * 0.181;
+      for (let course = 0; course < 3; course++) {
+        const low = splits[course], high = splits[course + 1];
+        for (let i = 0; i < zz.length - 1; i++) {
+          const gap = i > 0 && i < 3 && course !== (i + 1) % 3 ? 0.036 : 0;
+          const near = zz[i] - gap;
+          const insetChip = course === 2 && i === 1 ? 0.052 : 0;
+          const t = gap / (zz[i] - zz[i + 1]);
+          face([[fx, low[i] + (low[i + 1] - low[i]) * t + (course ? 0.034 : 0), near],
+            [fx, low[i + 1] + (course ? 0.034 : 0), zz[i + 1]],
+            [fx, high[i + 1] - insetChip, zz[i + 1]],
+            [fx, high[i] + (high[i + 1] - high[i]) * t, near]],
+          ["#43525c", "#56636c", "#697779"][course]);
+        }
+      }
+    }
     for (let i = 1; i < S.treads; i += 4 + Math.floor(r() * 3)) {
       const z = S.foot - (i + 0.5) * dz, y = S.rise * (i + 0.5) / S.treads + 0.72;
       slab(x, y + 0.02, z, 0.42, 0.08, dz * 2.2, 0, pick(moss));
@@ -161,7 +223,16 @@ export function buildSlateCove() {
     box(1.88, 1.22, G.d, x, S.rise + 1.33, G.z, pick(rock));
     slab(x, S.rise + 1.90, G.z, 1.92, 0.26, G.d * 1.02, 0, pick(moss));
   }
-  box(2.55, 0.35, G.d, G.x, S.rise + 2.06, G.z, rock[2]);
+  const lintel = boxGeo(2.55, 0.35, G.d, G.x, S.rise + 2.06, G.z);
+  const arch = new THREE.Shape([[-1.275, -0.175], [1.275, -0.175], [1.18, 0.045],
+    [0.99, 0.175], [-1.02, 0.175], [-1.19, 0.063]].map(([x, y]) => new THREE.Vector2(x, y)));
+  parts.push([visualOnly(new THREE.ExtrudeGeometry(arch, { depth: G.d, bevelEnabled: false })
+    .translate(G.x, S.rise + 2.06, G.z - G.d / 2)), rock[2]]);
+  const capY = S.rise + 2.236, frontZ = G.z + G.d / 2;
+  face([[G.x - 1.02, capY, frontZ], [G.x - 0.39, capY, frontZ],
+    [G.x - 0.57, capY, frontZ - 0.23], [G.x - 0.94, capY, frontZ - 0.47]], "#72845c");
+  face([[G.x - 1.02, capY, frontZ + 0.001], [G.x - 0.39, capY, frontZ + 0.001],
+    [G.x - 0.94, capY - 0.082, frontZ + 0.001]], "#72845c");
   slab(G.x, S.rise + 2.29, G.z, 1.78, 0.68, G.d, 0);
   // A slate headland behind the cove (its own seed, after everything else): the caves open at the foot of cliffs, and
   // the desert road's mesas beyond the town's west edge stay out of the ring's and the trail's view. It stands 4 m and
@@ -184,7 +255,11 @@ export function buildSlateCove() {
   // (one more at its southern tail, in front of the desert crest's cactus there; the ring's maples do the rest)
   crag(-151.4, -32.4, 4.6, 5.6, 4.2);
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  const mesh = new THREE.Mesh(colourMerge(parts), material);
+  parts.push([lintel, rock[2]]);
+  const geometry = colourMerge(parts);
+  mergeCollisionRanges(geometry, parts.map(([g]) => g));
+  geometry.setDrawRange(0, geometry.attributes.position.count - lintel.index!.count);
+  const mesh = new THREE.Mesh(geometry, material);
   mesh.name = "slate-cove";
   mesh.matrixAutoUpdate = false;
   return mesh;

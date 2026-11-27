@@ -133,7 +133,7 @@ describe("Maple Harbor glow B11", () => {
 
   it("panels only the salon's blank bay and keeps the original doorway, window and sign views clear", () => {
     const front = finish(SALON);
-    expect(front.triangles).toBe(40); expect(front.triangles).toBeLessThanOrEqual(48);
+    expect(front.triangles).toBe(44); expect(front.triangles).toBeLessThanOrEqual(48);
     for (const x of [-7.9375, -6.1125]) {
       expect(surface(town.group, x + 0.16, 1.6, -1, 0, 0, 1).hex).toBe("#c68f99");
       expect(surface(town.group, x, 1.51, -1, 0, 0, 1).hex).toBe("#b77f8c");
@@ -141,11 +141,16 @@ describe("Maple Harbor glow B11", () => {
     }
     expect(surface(town.group, -7, 0.23, -1, 0, 0, 1).hex).toBe("#9a6578");
     expect(surface(town.group, -7, 0.402, -1, 0, 0, 1).hex).toBe("#e1c6bb");
-    for (const [x, y] of [[-12.5, 1.55], [-10, 1.7], [-10, 0.23], [-10, 4.8]]) {
+    expect(surface(town.group, -12.18, 2.05, -1, 0, 0, 1).hex).toBe("#dfdaca");
+    expect(surface(town.group, -12.74, 1.47, -1, 0, 0, 1).hex).toBe("#a86075");
+    for (const [x, y] of [[-10, 1.7], [-10, 0.23], [-10, 4.8]]) {
       const a = surface(original.group, x, y, -1, 0, 0, 1), b = surface(town.group, x, y, -1, 0, 0, 1);
       expect(b.hex).toBe(a.hex); expect(b.point.toArray()).toEqual(a.point.toArray());
     }
-    for (const p of front.points) {
+    const returns = front.points.filter((p) => p.x > -5);
+    expect(returns).toHaveLength(12);
+    for (const p of returns) expect(p.z).toBeLessThan(3.01);
+    for (const p of front.points.filter((p) => p.x < -5)) {
       expect(p.x).toBeGreaterThan(-14.801); expect(p.x).toBeLessThan(-5.199);
       expect(p.y).toBeGreaterThan(0.079); expect(p.y).toBeLessThan(2.271);
       expect(p.z).toBeGreaterThan(0.337); expect(p.z).toBeLessThan(0.483);

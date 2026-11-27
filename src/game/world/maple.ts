@@ -51,14 +51,14 @@ export function leafShape() {
 }
 
 /** A pumpkin with its stem, sitting on the ground at (x, y, z). */
-function pumpkin(add: Add, x: number, y: number, z: number, r: number, k = 0) {
-  add(new THREE.SphereGeometry(r, 6, 4).scale(1, 0.76, 1).translate(x, y + r * 0.74, z), ["#e8833a", "#d9692b", "#f09a3e", "#f1e3c2"][k % 4], { flat: true });
+function pumpkin(add: Add, x: number, y: number, z: number, r: number, k = 0, accent?: string) {
+  add(new THREE.SphereGeometry(r, 6, 4).scale(1, 0.76, 1).translate(x, y + r * 0.74, z), accent ?? ["#e8833a", "#d9692b", "#f09a3e", "#f1e3c2"][k % 4], { flat: true });
   add(boxGeo(r * 0.22, r * 0.4, r * 0.22, x, y + r * 1.6, z), "#5d7a3a");
 }
 /** A hay bale (a metre long, along x before turning by `rot`). */
 function bale(add: Add, M: Merger, x: number, y: number, z: number, rot: number) {
   add(boxGeo(1.0, 0.5, 0.55, 0, 0.25, 0).rotateY(rot).translate(x, y, z), "#d9b96a", { flat: true });
-  for (const u of [-0.28, 0.28]) add(boxGeo(0.04, 0.52, 0.57, u, 0.25, 0).rotateY(rot).translate(x, y, z), "#b08f45");
+  for (const u of [-0.28, 0.28]) add(boxGeo(0.04, 0.52, 0.57, u, 0.25, 0).rotateY(rot).translate(x, y, z), "#93733e");
   finishHarvestBale(M, x, y, z, rot);
 }
 /** A clump of mums: a green mound with blooms on it, `r` across, its foot at y. */
@@ -146,8 +146,14 @@ export function addMapleDecor(c: MapleCtx): (t: number, dt: number) => void {
   const { M, col, group, photo } = c;
   const add: Add = (g, color, o = {}) => M.add("mh-" + color + (o.flat ? "f" : "") + (o.emissive ?? ""), mat(color, { flat: o.flat || undefined, emissive: o.emissive }), g, o.cast ?? true);
   addHarborSurf(c, add);
-  const placePumpkin = (x: number, y: number, z: number, scale: number, seed: number) => {
-    pumpkin(add, x, y, z, scale, seed);
+  const placePumpkin: PlacePumpkin = (x, y, z, scale, seed, harvest) => {
+    const paint: Add = harvest ? (g, color, options) => {
+      const size = harvest.size ?? 1;
+      const art = g.clone().translate(-x, -y, -z).scale(size, size, size)
+        .translate(x + (harvest.dx ?? 0), y, z + (harvest.dz ?? 0));
+      M.replaceVisual("harvest-pumpkin", mat(color, { flat: options?.flat }), art, g);
+    } : add;
+    pumpkin(paint, x, y, z, scale, seed, harvest?.color);
     photo("pumpkin", x, y + scale * 0.7, z);
   };
   const addBoats = () => {
@@ -363,7 +369,14 @@ export function addMapleDecor(c: MapleCtx): (t: number, dt: number) => void {
       }
       for (let j = 0; j < count; j++) {
         const u = (0.8 + j * 0.66 + 0.33) / len, p = pt(u);
-        tri([p[0] - dx * 0.24, p[1] - 0.02, p[2] - dz * 0.24], [p[0] + dx * 0.24, p[1] - 0.02, p[2] + dz * 0.24], [p[0], p[1] - 0.62, p[2]], PENNANTS[n++ % PENNANTS.length], [[0, 0, 0], [0, 0, 0], [nx, 0, nz]]);
+        const color = PENNANTS[n++ % PENNANTS.length];
+        const x = p[0], nearThreads = a[0] > -36 && b[0] < 0;
+        const civic = a[0] >= 20 && a[0] < 39 && b[0] > 35 && b[0] < 52;
+        if (nearThreads && (Math.abs(x + 24) < 1.45 || Math.abs(x + 26) < 1.65 || Math.abs(x + 10) < 1.45)) continue;
+        if (a[0] > -49 && b[0] < -32 && Math.abs(x + 41) < 1.55) continue;
+        if (civic && (u > 0.22 && u < 0.78 || Math.abs(x - 30) < 2.0 || Math.abs(x - 23) < 1.1)) continue;
+        const drop = nearThreads || civic ? 0.30 : 0.62;
+        tri([p[0] - dx * 0.24, p[1] - 0.02, p[2] - dz * 0.24], [p[0] + dx * 0.24, p[1] - 0.02, p[2] + dz * 0.24], [p[0], p[1] - drop, p[2]], color, [[0, 0, 0], [0, 0, 0], [nx, 0, nz]]);
       }
     }
     if (pos.length) {
@@ -397,7 +410,7 @@ export function addMapleDecor(c: MapleCtx): (t: number, dt: number) => void {
   return (t, dt) => { for (const u of updates) u(t, dt); };
 }
 
-type PlacePumpkin = (x: number, y: number, z: number, scale: number, seed: number) => void;
+type PlacePumpkin = (x: number, y: number, z: number, scale: number, seed: number, harvest?: { dx?: number; dz?: number; size?: number; color?: string }) => void;
 
 function addDoorPumpkins(placePumpkin: PlacePumpkin) {
   // --- pumpkins by the doors on Main Street and in front of the houses ---
@@ -429,8 +442,8 @@ function addSquare(add: Add, col: Colliders, placePumpkin: PlacePumpkin, M: Merg
   // between the stalls (behind the line the shoppers walk): bales with pumpkins on and around them, corn stalks
   for (const [x, z, k] of [[20, -43.9, 0], [32, -44.1, 1]] as [number, number, number][]) {
     bale(add, M, x - 0.55, 0, z, 0.06); bale(add, M, x + 0.55, 0, z, -0.05); bale(add, M, x, 0.5, z, 0.2);
-    placePumpkin(x - 0.7, 0.5, z, 0.22, k); placePumpkin(x + 0.75, 0.5, z + 0.05, 0.18, k + 1); placePumpkin(x, 1.0, z, 0.24, k + 2);
-    placePumpkin(x - 1.35, 0, z + 0.5, 0.3, k + 1); placePumpkin(x + 1.4, 0, z + 0.45, 0.24, k); placePumpkin(x + 0.2, 0, z + 0.62, 0.2, k + 3);
+    placePumpkin(x - 0.7, 0.5, z, 0.22, k); placePumpkin(x + 0.75, 0.5, z + 0.05, 0.18, k + 1); placePumpkin(x, 1.0, z, 0.24, k + 2, { size: 1.52, color: "#d98238" });
+    placePumpkin(x - 1.35, 0, z + 0.5, 0.3, k + 1, { dx: 0.28 }); placePumpkin(x + 1.4, 0, z + 0.45, 0.24, k, { dx: -0.33 }); placePumpkin(x + 0.2, 0, z + 0.62, 0.2, k + 3);
     for (let i = 0; i < 5; i++) add(new THREE.ConeGeometry(0.1, 2.3, 4).translate(x - 1.5 + (i % 3) * 0.09, 1.15, z - 0.25 + i * 0.07), i % 2 ? "#c9a55a" : "#b8934a", { flat: true });
     add(boxGeo(0.34, 0.08, 0.34, x - 1.42, 0.9, z - 0.12), "#8a5a3c", { cast: false });
     col.addBox(x, z, 2.3, 0.8);
@@ -457,13 +470,20 @@ function addLobsterTruck(add: Add, col: Colliders, group: THREE.Group, photo: Ad
   add(boxGeo(0.06, 0.95, 2.7, X + 1.2, 2.0, Z + 0.8), dark, { cast: false });
   add(boxGeo(0.42, 0.06, 2.9, X + 1.38, 1.5, Z + 0.8), "#e9e2d2");
   // Enamel reveal, a dim preparation band and a steel counter edge, all inside the existing serving ledge.
-  // The dark upper opening, condiments, striped awning and roof sign stay clear (74 added triangles).
+  // The tray sits at the far end of the ledge, away from the handoff.
   const finish = (geometry: THREE.BufferGeometry, color: string) => add(visualOnly(geometry), color, { cast: false });
   for (const y of [1.54, 2.50]) finish(boxGeo(0.04, 0.08, 2.82, X + 1.244, y, Z + 0.8), "#e4d6ba");
   for (const dz of [-1.375, 1.375]) finish(boxGeo(0.04, 0.96, 0.07, X + 1.244, 2.02, Z + 0.8 + dz), "#e4d6ba");
-  finish(new THREE.PlaneGeometry(2.55, 0.34).rotateY(Math.PI / 2).translate(X + 1.234, 1.78, Z + 0.8), "#53645e");
-  finish(boxGeo(0.04, 0.035, 2.82, X + 1.56, 1.52, Z + 0.8), "#b6c2bd");
+  finish(new THREE.PlaneGeometry(2.55, 0.34).rotateY(Math.PI / 2).translate(X + 1.234, 1.78, Z + 0.8), "#78877d");
+  finish(boxGeo(0.04, 0.035, 2.82, X + 1.56, 1.52, Z + 0.8), "#c7ccc1");
   finish(boxGeo(0.22, 0.035, 0.32, X + 1.4, 1.5475, Z + 1.40), "#ead8b6");
+  if (!STYLED) for (const offset of [-0.068, 0.071]) {
+    const z = Z + 1.4 + offset;
+    for (const side of [-1, 1]) finish(new THREE.CylinderGeometry(0.057, 0.062, 0.16, 4)
+      .rotateZ(Math.PI / 2).scale(1, 0.95, 0.66).translate(X + 1.4, 1.604, z + side * 0.034), "#d9a364");
+    finish(new THREE.PlaneGeometry(0.046, 0.147).rotateX(-1.17).rotateY(Math.PI / 2)
+      .translate(X + 1.405, 1.653, z), "#c65a48");
+  }
   for (const dz of [-0.9, -0.72]) {
     finish(cylGeo(0.013, 0.041, 0.065, X + 1.42, 1.76, Z + 0.8 + dz, 6), "#e9e2d2");
   }

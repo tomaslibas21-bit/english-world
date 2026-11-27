@@ -89,7 +89,7 @@ beforeAll(() => {
 describe("Maple Harbor glow B10", () => {
   it("gives all six stacked bales straw faces and grain while leaving their raised bindings visible", () => {
     const straw = finish(PALETTE.bale);
-    expect(straw.triangles).toBe(46 * 6); expect(straw.triangles).toBeLessThanOrEqual(48 * 6);
+    expect(straw.triangles).toBe((46 + 12) * 6);
     for (const b of BALES) {
       const probe = (u: number, y: number, side: number) => {
         const cs = Math.cos(b.rot), sn = Math.sin(b.rot), depth = side * 0.7;
@@ -98,12 +98,12 @@ describe("Maple Harbor glow B10", () => {
       for (const side of [-1, 1]) {
         expect(probe(0, 0.25, side).hex).toBe("#d7bb7e");
         expect(probe(0, 0.15, side).hex).toBe("#b69b62");
-        expect(probe(0.28, 0.25, side).hex).toBe("#b08f45");
+        expect(probe(0.28, 0.25, side).hex).toBe("#93733e");
       }
     }
     for (const p of straw.points) expect(BALES.some((b) => {
       const dx = p.x - b.x, dz = p.z - b.z;
-      return Math.abs(dx * Math.cos(b.rot) - dz * Math.sin(b.rot)) < 0.503
+      return Math.abs(dx * Math.cos(b.rot) - dz * Math.sin(b.rot)) < 0.518
         && Math.abs(dx * Math.sin(b.rot) + dz * Math.cos(b.rot)) < 0.282
         && p.y >= b.y + 0.049 && p.y < b.y + 0.503;
     })).toBe(true);
@@ -142,11 +142,11 @@ describe("Maple Harbor glow B10", () => {
 
   it("makes all five hydrants recognizable with hose caps inside their unchanged blocking radii", () => {
     const hardware = finish(PALETTE.hydrant);
-    expect(hardware.triangles).toBe(118 * 5); expect(hardware.triangles).toBeLessThanOrEqual(128 * 5);
+    expect(hardware.triangles).toBe(106 * 5); expect(hardware.triangles).toBeLessThanOrEqual(128 * 5);
     for (const [x, z] of HYDRANTS) {
       expect(surface(x, 0.5, z - 0.7, 0, 0, 1).hex).toBe("#d3c6a8");
-      expect(surface(x + 0.7, 0.5, z, -1, 0, 0).hex).toBe("#9eaca7");
-      expect(surface(x - 0.7, 0.5, z, 1, 0, 0).hex).toBe("#9eaca7");
+      expect(surface(x + 0.7, 0.5, z, -1, 0, 0).hex).toBe("#a9b4aa");
+      expect(surface(x - 0.7, 0.5, z, 1, 0, 0).hex).toBe("#a9b4aa");
       const nut = surface(x, 1.2, z);
       expect(nut.hex).toBe("#d3c6a8"); expect(nut.point.y).toBeCloseTo(0.92);
       expect(surface(x, 0.72, z - 0.7, 0, 0, 1).hex).toBe("#d63b2f");
@@ -168,7 +168,7 @@ describe("Maple Harbor glow B10", () => {
     };
     const barrels = original.colliders.circles.filter((c) => c.r === 0.38).length;
     const before = inventory(original.group);
-    expect(inventory(town.group)).toEqual({ ...before, triangles: before.triangles + 276 + 128 + 60 * barrels + 590 });
+    expect(inventory(town.group)).toEqual({ ...before, triangles: before.triangles + 276 + 128 + 60 * barrels + 530 });
     expect(town.colliders.boxes).toStrictEqual(original.colliders.boxes);
     expect(town.colliders.circles).toStrictEqual(original.colliders.circles);
     expect(town.colliders.roofs).toStrictEqual(original.colliders.roofs);

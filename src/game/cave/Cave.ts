@@ -320,6 +320,24 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
     }
   }
 
+  const barkRun = (run: readonly [V3, number][], colors: readonly string[], upright = false) => {
+    const first = run[0][0], last = run[run.length - 1][0];
+    const az = Math.atan2(last[2] - first[2], last[0] - first[0]);
+    const rings = run.map(([[x, y, z], radius]) => Array.from({ length: 5 }, (_, i): V3 => {
+      const a = i * 2 * Math.PI / 5, u = Math.sin(a) * radius, v = Math.cos(a) * radius;
+      return upright ? [x + u, y, z + v] : [x - u * Math.sin(az), y + v, z + u * Math.cos(az)];
+    }));
+    for (let k = 1; k < rings.length; k++) for (let j = 0; j < 5; j++) {
+      const n = (j + 1) % 5, a = rings[k - 1], b = rings[k];
+      const tone = C(colors[k - 1]).offsetHSL(0, 0, j === 2 ? -0.035 : j === 4 ? 0.035 : 0);
+      if (upright) {
+        sink.tri(a[j], b[j], b[n], tone, 0.18); sink.tri(a[j], b[n], a[n], tone, 0.18);
+      } else {
+        sink.tri(a[j], b[n], b[j], tone, 0.18); sink.tri(a[j], a[n], b[n], tone, 0.18);
+      }
+    }
+  };
+
   // ---- the two great trees: buttressed trunk, roots over the floor, boughs; the oak's flowers are lit later
   const tree = (t: (typeof P.TREES)[number], crown: boolean) => {
     // (the trunk, the buttresses and the roots start a little under the ground: no cap or edge lying in its plane)
@@ -333,7 +351,19 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
       g.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0, bo, 0, bw, 0, bu, 0, 0, 0, 0, 0, bu, 0, bo, 0, -bw, bo, 0, bw, bo, 0, -bw, 0, bu, 0], 3));
       sink.geo(g.translate(tr * 0.75, 0, 0).rotateY(a).translate(x, base, z), bc, 0.06, 0.1);
       const ex = x + Math.cos(a) * (tr + len), ez = z - Math.sin(a) * (tr + len);
-      if (!P.poolAt(ex, ez, 0.2) || t === P.TREES[1]) sink.geo(new THREE.CylinderGeometry(0.07, 0.26, len, 5).rotateZ(Math.PI / 2).translate(tr + len / 2 + 1.2, 0.09, 0).rotateY(a).translate(x, base, z), art.roots, 0.05, 0.1);
+      if (t === P.TREES[1]) {
+        const along = (u: number, v: number): [number, number] =>
+          [x + Math.cos(a) * u + Math.sin(a) * v, z - Math.sin(a) * u + Math.cos(a) * v];
+        const [ax, az] = along(tr * 0.75 + bo - 0.16, 0);
+        const [mx, mz] = along(tr + len * 0.71 + 0.54, (i % 2 ? 1 : -1) * 0.49);
+        const [tx, tz] = along(tr + len + 0.82, i % 2 ? 0.62 : -0.69);
+        const wet = P.floorY(tx, tz);
+        barkRun([[[ax, base + 0.11, az], 0.26], [[mx, -0.005 + (i % 3) * 0.038, mz], 0.174],
+          [[tx, Math.min(wet, -0.05) - 0.045, tz], 0.046]], ["#665342", "#493c31"]);
+      } else if (!P.poolAt(ex, ez, 0.2)) {
+        sink.geo(new THREE.CylinderGeometry(0.07, 0.26, len, 5).rotateZ(Math.PI / 2)
+          .translate(tr + len / 2 + 1.2, 0.09, 0).rotateY(a).translate(x, base, z), art.roots, 0.05, 0.1);
+      }
     }
     // (the oak spreads its boughs wide and low over its lake; the tree reaches up for the eye's light)
     const wide = t === P.TREES[1], nb = wide ? 9 : 6;
@@ -397,7 +427,23 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
   // (its top is the whole of where one stands, floorY's 0.12 as far as ISLAND.r, and a hand more; its foot reaches under
   // the lake's water, past where the floor comes up again)
   sink.geo(new THREE.CylinderGeometry(P.ISLAND.r + 0.15, P.ISLAND.r + 1.05, 0.6, 18).translate(P.ISLAND.x, -0.18, P.ISLAND.z), "#6d9a55");
-  for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; sink.geo(new THREE.DodecahedronGeometry(0.45, 0).scale(1.2, 0.5, 1).translate(P.ISLAND.x + Math.cos(a) * (P.ISLAND.r + 1.6 + (i % 2) * 1.5), -0.02, P.ISLAND.z + Math.sin(a) * (P.ISLAND.r + 1.6 + (i % 2) * 1.5)), pick(ROCK)); }
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2, d = P.ISLAND.r + 1.6 + (i % 2) * 1.5;
+    const g = new THREE.DodecahedronGeometry(0.45, 0).scale(1.2, 0.5, 1), stone = pick(ROCK);
+    const px = P.ISLAND.x + Math.cos(a) * d, pz = P.ISLAND.z + Math.sin(a) * d;
+    if (i >= 1 && i <= 4) {
+      const p = g.attributes.position;
+      for (let j = 0; j < p.count; j++) if (p.getY(j) > 0.10)
+        p.setXYZ(j, p.getX(j) * 1.23, Math.min(p.getY(j), 0.17), p.getZ(j) * 1.20);
+      const positions = p.array as Float32Array;
+      for (let j = 0; j < positions.length; j += 9) {
+        const v = (k: number): V3 => [px + positions[j + k], positions[j + k + 1] - 0.02, pz + positions[j + k + 2]];
+        const top = Math.min(positions[j + 1], positions[j + 4], positions[j + 7]) > 0.10;
+        sink.tri(v(0), v(3), v(6), C(top ? "#75837c" : stone), top ? 0.28 : 0);
+      }
+      g.dispose();
+    } else sink.geo(g.translate(px, -0.02, pz), stone);
+  }
 
   // ---- hanging roots: curtains of thin ones in every chamber, pillars of them in the garden; mushrooms that glow
   const root = (x: number, z: number, len: number, w: number) => {
@@ -428,9 +474,26 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
   const pillars: [number, number][] = [[-20.5, -57.2], [-11.8, -62.8], [-17.2, -68.4], [-22.4, -70.2], [-9.4, -66.6], [-14.2, -55.6]];
   for (const [x, z] of pillars) {
     const top = P.roofY(x, z);
-    for (let k = 0; k < 5; k++) { const a = r() * 6.28, o = 0.12 + r() * 0.22; sink.geo(new THREE.CylinderGeometry(0.13 + r() * 0.1, 0.2 + r() * 0.12, top + 0.4, 5).translate(x + Math.cos(a) * o, top / 2, z + Math.sin(a) * o), pick(["#8a6c50", "#7a5e45", "#977a5c"]), 0.1, 0.1); }
+    const west = x === -22.4;
+    for (let k = 0; k < 5; k++) {
+      const a = r() * 6.28, o = 0.12 + r() * 0.22, upper = 0.13 + r() * 0.1, lower = 0.2 + r() * 0.12;
+      const color = pick(["#8a6c50", "#7a5e45", "#977a5c"]), px = x + Math.cos(a) * o, pz = z + Math.sin(a) * o;
+      if (west && k < 2) {
+        const side = k === 0 ? -1 : 1;
+        barkRun([[[px, top + 0.2, pz], upper], [[px, top / 3, pz], lower * 0.95],
+          [[px + side * 0.48, 0.27, pz + 0.26], lower], [[px + side * 1.04, -0.08, pz + 0.46], 0.05]],
+          ["#977a5c", "#977a5c", "#594b3d"], true);
+      } else sink.geo(new THREE.CylinderGeometry(upper, lower, top + 0.4, 5)
+        .translate(px, top / 2, pz), color, 0.1, 0.1);
+    }
+    if (west) sink.geo(new THREE.CircleGeometry(0.32, 5).rotateX(-Math.PI / 2).rotateZ(-0.15)
+      .translate(x - 0.5, 0.236, z + 0.27), "#72845c", 0.25);
     col.addCircle(x, z, 0.55);
-    for (let k = 0; k < 4; k++) { const a = r() * 6.28; mush(x + Math.cos(a) * 0.5, z + Math.sin(a) * 0.5, 0.5 + r() * 0.5, pick(GLOWS), 0.6 + r() * 2.2); }
+    for (let k = 0; k < 4; k++) {
+      const a = r() * 6.28, size = 0.5 + r() * 0.5, color = pick(GLOWS), y = 0.6 + r() * 2.2;
+      if (west && k < 2) mush(x + (k ? 0.47 : -0.48), z + 0.29, size, "#ecdcc2", 0.22);
+      else mush(x + Math.cos(a) * 0.5, z + Math.sin(a) * 0.5, size, color, y);
+    }
     sparks.add(2, x, 1.6, z, pick(GLOWS), 3.2, 0, r);
     lamp(x, 1.5, z, pick(GLOWS), 6, 0.5);
   }
@@ -538,8 +601,30 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
   // the wall of glyphs in the chamber of the stars: three rows of them on a great slab, faintly lit
   {
     const wx = 26.6, wz = -139.5, rot = -Math.PI / 2;
-    sink.geo(new THREE.BoxGeometry(7.2, 4.6, 0.5).rotateY(rot).translate(wx + 0.3, 2.5, wz), ROCK[0]);
-    for (let row = 0; row < 3; row++) for (let k = 0; k < 6; k++) quad(wx, 1.1 + row * 1.25, wz + (k - 2.5) * 1.1, rot, 0.95, 0.95, (row * 6 + k * 3 + 5) % 16, C("#2f8fa6"), r() * 6.28);
+    sink.geo(new THREE.BoxGeometry(7.2, 4.6, 0.415).rotateY(rot).translate(wx + 0.3425, 2.5, wz), "#293e48", 0.16);
+    sink.geo(new THREE.PlaneGeometry(6.96, 4.48).rotateY(rot).translate(wx + 0.049, 2.44, wz), "#293e48", 0.16);
+    const bevel = (a: V3, b: V3, c: V3, d: V3) => {
+      sink.tri(a, b, c, C("#637783"), 0.25, [wx - 1, 2.5, wz]); sink.tri(a, c, d, C("#637783"), 0.25, [wx - 1, 2.5, wz]);
+    };
+    const x = wx + 0.049, edge = wx + 0.135;
+    bevel([x, 4.68, wz - 3.48], [x, 4.68, wz + 3.48], [edge, 4.8, wz + 3.6], [edge, 4.8, wz - 3.6]);
+    for (const s of [-1, 1]) bevel([x, 0.2, wz + s * 3.48], [x, 4.68, wz + s * 3.48],
+      [edge, 4.8, wz + s * 3.6], [edge, 0.2, wz + s * 3.6]);
+    const size = 0.95;
+    const mineral = C("#7fb8b5");
+    for (let row = 0; row < 3; row++) for (let k = 0; k < 6; k++) {
+      const y = 1.1 + row * 1.25, z = wz + (k - 2.5) * 1.1, cell = (row * 6 + k * 3 + 5) % 16;
+      for (const [ax, ay, bx, by] of art.runes(cell)) {
+        const dy = ay - by, dz = bx - ax, normal = 0.0225 / Math.hypot(dy, dz);
+        const ny = dz * normal, nz = -dy * normal;
+        const point = (u: number, v: number, sign: number): V3 =>
+          [wx + 0.042, y + (64 - v) * size / 128 + ny * sign, z + (u - 64) * size / 128 + nz * sign];
+        const a = point(ax, ay, 1), b = point(bx, by, 1), c = point(bx, by, -1), d = point(ax, ay, -1);
+        sink.tri(a, b, c, mineral, 0.54, [wx - 1, y, z]);
+        sink.tri(a, c, d, mineral, 0.54, [wx - 1, y, z]);
+      }
+      quad(wx, y, z, rot, size, size, cell, C("#2f8fa6"), r() * 6.28);
+    }
     sparks.add(2, wx - 0.6, 2.6, wz, "#58d8f0", 8, 0, r);
   }
 
@@ -592,7 +677,12 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
     const { x0, x1, z0, z1 } = P.BRIDGE, mx = (x0 + x1) / 2;
     for (let z = z1; z > z0; z -= 0.42) sink.geo(new THREE.CylinderGeometry(0.11, 0.13, x1 - x0 + r() * 0.3, 5).rotateZ(Math.PI / 2).translate(mx + (r() - 0.5) * 0.1, 0.0, z), pick(["#8a6c50", "#7a5e45", "#977a5c"]), 0.16);
     for (const s of [-1, 1]) {
-      sink.geo(new THREE.CylinderGeometry(0.09, 0.09, z1 - z0, 5).rotateX(Math.PI / 2).translate(mx + s * (x1 - x0) / 2, 0.75, (z0 + z1) / 2), "#8a6c50", 0.16);
+      const x = mx + s * (x1 - x0) / 2;
+      const join: V3 = [x + s * 0.02, 0.69, z1 - 1.6];
+      barkRun([[[x + s * 0.26, 0.76, z1 + 0.16], 0.142], [join, 0.112],
+        [[x, 0.65, z0 + 2.4], 0.091], [[x + s * 0.09, 0.75, z0], 0.083]], ["#977a5c", "#7a5e45", "#977a5c"]);
+      sink.geo(new THREE.CylinderGeometry(0.13, 0.13, 0.21, 5, 1, true).rotateX(Math.PI / 2)
+        .rotateY(-s * 0.13).translate(...join), "#536d4b", 0.32);
       for (let z = z1; z >= z0; z -= 1.6) sink.geo(new THREE.CylinderGeometry(0.07, 0.09, 0.8, 5).translate(mx + s * (x1 - x0) / 2, 0.38, z), "#7a5e45", 0.16);
       for (let k = 0; k < 4; k++) mush(mx + s * (x1 - x0) / 2, z1 - 0.8 - k * 1.5, 0.5, pick(GLOWS), 0.72);
     }
@@ -600,10 +690,21 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
   // The keeper's lantern by the way in: a hut of leaves a child could not stand up in, its doorway lit from inside
   {
     const hx = 2.55, hz = -6.4;
-    const [roof, wall] = art.hut ?? ["#b9a15a", "#8a6a4a"];
-    sink.geo(new THREE.ConeGeometry(0.8, 0.95, 6).translate(hx, 1.1, hz), roof, 0.1, 0.1);
-    sink.geo(new THREE.CylinderGeometry(0.58, 0.62, 0.66, 8).translate(hx, 0.33, hz), wall, 0.05, 0.1);
-    sink.geo(new THREE.BoxGeometry(0.28, 0.42, 0.05).rotateY(-0.5).translate(hx - 0.3, 0.24, hz + 0.52), "#ffd27a", 1);
+    const wall = art.hut?.[1] ?? "#8a6a4a";
+    const hip = (i: number, rx: number, rz: number, y: number): V3 => {
+      const a = i * Math.PI / 3;
+      return [hx + Math.cos(a) * rx, y, hz + Math.sin(a) * rz];
+    };
+    for (let i = 0; i < 6; i++) {
+      const a = hip(i, 0.8, 0.8, 0.94), b = hip(i + 1, 0.8, 0.8, 0.94);
+      const c = hip(i + 1, 0.28, 0.15, 1.23), d = hip(i, 0.28, 0.15, 1.23);
+      sink.tri(a, c, b, C("#8f8a62"), 0.22); sink.tri(a, d, c, C("#8f8a62"), 0.22);
+      sink.tri([hx, 0.94, hz], a, b, C("#544d39"), 0.14);
+      sink.tri([hx, 1.23, hz], c, d, C("#8f8a62"), 0.22);
+    }
+    sink.geo(new THREE.CylinderGeometry(0.58, 0.62, 0.95, 8).translate(hx, 0.475, hz), wall, 0.12, 0.1);
+    sink.geo(new THREE.BoxGeometry(0.44, 0.58, 0.05).rotateY(-0.52).translate(hx - 0.28, 0.31, hz + 0.505), "#ffd27a", 1);
+    sink.geo(new THREE.PlaneGeometry(0.21, 0.50).rotateY(-1.45).translate(hx - 0.58, 0.35, hz + 0.195), "#ffd27a", 0.84);
     col.addCircle(hx, hz, 0.7);
     sparks.add(2, hx - 0.4, 0.5, hz + 0.7, "#ffd27a", 2.2, 0, r);
   }

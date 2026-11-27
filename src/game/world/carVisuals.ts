@@ -29,6 +29,25 @@ function body(instance: THREE.Group) {
   return instance.getObjectByName("body") as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
 }
 
+/** The stand cab alone uses the lit rear face of the kit's roof lamp. */
+function finishStandCab(instance: THREE.Group) {
+  const mesh = body(instance);
+  const source = mesh.geometry;
+  const p = source.getAttribute("position"), n = source.getAttribute("normal"), uv = source.getAttribute("uv");
+  const geometry = source.clone();
+  mesh.geometry = geometry;
+  if (!p || !n || !uv || !source.hasAttribute("color")) return;
+  const palette = geometry.getAttribute("uv"), color = geometry.getAttribute("color");
+  const rim = new THREE.Color("#323a40"), amber = new THREE.Color("#ffe3a5");
+  for (let i = 0; i < p.count; i++) {
+    // The model-local lamp end is the only rear face this high, at z = -0.425.
+    if (n.getZ(i) > -0.99 || Math.abs(p.getZ(i) + 0.425) > 0.001 || p.getY(i) < 1.149 || Math.abs(p.getX(i)) > 0.101) continue;
+    palette.setXY(i, 12.5 / 16, 8.5 / 16); // Light, untinted swatch in the existing atlas.
+    const ink = p.getY(i) > 1.25 ? amber : rim;
+    color.setXYZ(i, ink.r, ink.g, ink.b);
+  }
+}
+
 class TrafficBatch {
   private bodies = new Map<CarModelName, { mesh: THREE.InstancedMesh; count: number }>();
   private wheels: THREE.InstancedMesh[];
@@ -146,6 +165,7 @@ export class CarVisuals {
     for (const { car, mesh } of parked) fleet.install(car, mesh);
     fleet.refresh();
     if (taxi && cab) {
+      finishStandCab(cab);
       taxi.instance = cab;
       taxi.root.add(cab);
     }
@@ -166,6 +186,10 @@ export class CarVisuals {
   dispose() {
     this.disposed = true;
     this.traffic?.dispose();
-    this.parking.taxi?.instance?.removeFromParent();
+    const cab = this.parking.taxi?.instance;
+    if (cab) {
+      body(cab).geometry.dispose();
+      cab.removeFromParent();
+    }
   }
 }

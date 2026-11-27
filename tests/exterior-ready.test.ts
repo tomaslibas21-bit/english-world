@@ -204,6 +204,16 @@ it("draws the saved island camera with the ten real models and one palette befor
     expect((mesh.material as THREE.MeshLambertMaterial).map).toBe(palette);
     expect(mesh.castShadow).toBe(true);
   }
+  const standBody = current["town"].parkedCars.taxi!.instance!.getObjectByName("body") as THREE.Mesh;
+  const { position, color, normal } = standBody.geometry.attributes;
+  const lamp = new Set<string>();
+  for (let i = 0; i < position.count; i++) {
+    if (normal.getZ(i) < -0.99 && Math.abs(position.getZ(i) + 0.425) < 0.001 && position.getY(i) > 1.149)
+      lamp.add("#" + new THREE.Color().fromBufferAttribute(color, i).getHexString());
+  }
+  expect(lamp).toEqual(new Set(["#323a40", "#ffe3a5"]));
+  expect(standBody.geometry.groups).toHaveLength(0);
+  expect((standBody.material as THREE.MeshLambertMaterial).map).toBe(palette);
   const islandGeometry = current["islandScene"]!.ground.geometry;
   expect(addGeometry.mock.calls.filter(([geometry]) => geometry === islandGeometry)).toHaveLength(1);
   expect(current["islandScene"]!.keeper.watch).toBe(current["learnerAt"]);

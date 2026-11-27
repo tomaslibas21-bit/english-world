@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
 import * as THREE from "three";
 import { NPCS, type Look } from "../src/content/npcs";
+import { QUEST_PEOPLE } from "../src/content/townQuests";
 import { Character, LONG_HAIR, hairStyle, type Mood } from "../src/game/characters/Character";
 import { withBackpack } from "../src/game/characters";
 import { LOOKS } from "../src/ui/Title";
@@ -402,4 +403,19 @@ describe("Maple Harbor's people are dressed as before", () => {
     const r = rand(4242);
     for (let i = 0; i < 200; i++) expect(beachwear(walkerLook(i % 2 === 0, r))).toBe(false);
   });
+});
+
+it("keeps Hana's camera and its two lens finishes in her single skinned mesh", () => {
+  const hana = new Character({ ...QUEST_PEOPLE[0].look, female: true });
+  const rig = skins(hana);
+  expect(rig).toHaveLength(1);
+  expect(rig[0].geometry.groups).toHaveLength(0);
+  const { color } = rig[0].geometry.attributes;
+  for (const hex of ["#b9c8c4", "#345665"]) {
+    const tint = new THREE.Color(hex);
+    expect(Array.from({ length: color.count }, (_, i) => i).some((i) =>
+      Math.max(Math.abs(color.getX(i) - tint.r), Math.abs(color.getY(i) - tint.g), Math.abs(color.getZ(i) - tint.b)) < 2 / 65535,
+    )).toBe(true);
+  }
+  hana.dispose();
 });

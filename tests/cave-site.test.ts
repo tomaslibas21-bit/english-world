@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { BEACH_Z, ROADS, SEA_Z, WORLD } from "../src/game/world/layout";
 import { BAY, floorY, sandY } from "../src/game/water";
-import { Group, Raycaster, Vector3 } from "three";
+import { Group, Mesh, Raycaster, Vector3 } from "three";
+import { collisionRanges } from "../src/game/collisionGeometry";
 import { buildTown, HILL_MARGIN, type Town } from "../src/game/world/town";
 import { NavGrid } from "../src/game/nav";
 import {
@@ -59,6 +60,18 @@ describe("the dry headland and ring", () => {
     filterSlateCoveNav(nav, town.colliders);
   });
   afterAll(() => vi.unstubAllGlobals());
+
+  it("keeps the mouth and stair relief in the single Slate Cove draw and off its sampling surface", () => {
+    const cove = buildSlateCove(), { geometry } = cove;
+    const authored = collisionRanges(geometry).reduce((n, [lo, hi]) => n + hi - lo, 0) / 3;
+    const triangles = geometry.drawRange.count / 3;
+    expect(authored).toBe(9354);
+    expect(triangles - authored).toBe(39 + 26 + 96);
+    expect(geometry.groups).toHaveLength(0);
+    expect(cove.castShadow).toBe(false);
+    expect(cove.material.vertexColors).toBe(true);
+    geometry.dispose(); cove.material.dispose();
+  });
 
   const checkRoute = (goal: { x: number; z: number }, start = COVE_APPROACH, radius = 0.38) => {
     const path = nav.path(start.x, start.z, goal.x, goal.z);
@@ -218,6 +231,23 @@ describe("the shared cave", () => {
     expect(caveFloorY(2, 8.6)).toBeLessThan(0);
     expect(zone.interior.npcs.map((actor) => actor.npc)).toEqual(["cave_bram", "cave_fern"]);
     expect(zone.view.fog.density).toBe(0.0185);
+  });
+
+  it.each([
+    ["Bram's hut", "tide", 12335, 14, 40],
+    ["west pool roots", "root", 16930, 25, 64],
+    ["Fern's bridge", "river", 10070, 40, 88],
+    ["Star Hall inscription", "star", 10119, 150, 224],
+    ["old oak", "oak", 11956, 0, 112],
+  ])("keeps %s inside its original cave chamber pass", (_place, id, base, added, limit) => {
+    const [mesh] = zone.group.getObjectsByProperty("name", "cave-" + id) as Mesh[];
+    expect(zone.group.getObjectsByProperty("name", "cave-" + id)).toHaveLength(1);
+    const delta = mesh.geometry.attributes.position.count / 3 - base;
+    expect(delta).toBe(added);
+    expect(delta).toBeLessThanOrEqual(limit);
+    expect(mesh.geometry.groups).toHaveLength(0);
+    expect(mesh.material).toBe((zone.group.getObjectByName("cave-tide") as Mesh).material);
+    expect(mesh.castShadow).toBe(false);
   });
 
   it("blocks inward crossings and leaves the return side traversable at each closed gate", () => {
