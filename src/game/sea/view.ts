@@ -475,7 +475,7 @@ export class SeaView {
     this.backdrop.sky.mesh.position.copy(this.camera.position);
     this.backdrop.sky.mesh.scale.setScalar(Math.min(1, this.camera.far / 2350));
     renderer.render(this.scene, this.camera);
-    boardFaces.sea.draw(this.camera, w, h, gate?.id, faces);
+    boardFaces.sea.draw(this.camera, w, h, gate?.id, faces, !!gate && !gate.crossed, this.reduced);
   }
 
   debug(time: number) {

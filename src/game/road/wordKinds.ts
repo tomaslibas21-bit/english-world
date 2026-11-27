@@ -1,6 +1,6 @@
 import type { SituationDef } from "../../content/types";
 
-export type WordKind = { role: string; topic?: string };
+export type WordKind = { role: string; topic?: string; proper?: boolean; lemma?: string };
 
 const color = /^(?:(?:dark|light|pale|bright|navy) )?(?:black|white|red|blue|green|gray|grey|silver|yellow|orange|purple|violet|pink|brown|beige|navy|golden|turquoise|tan|burgundy)$/;
 const number = /^(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)\b/;
@@ -21,7 +21,11 @@ export function entityKinds(def: SituationDef) {
   for (const [slot, entities] of Object.entries(def.entities ?? {})) {
     const role = /^(?:colou?r|size|material)$/.test(slot) ? "adjective" : "noun";
     for (const entity of entities) for (const en of [entity.en, entity.pl]) {
-      if (en) types.set(wordKey(en.replace(/\|/g, " ")), { role, topic: slot === "colour" ? "color" : slot });
+      if (en) types.set(wordKey(en.replace(/\|/g, " ")), {
+        role, topic: slot === "colour" ? "color" : slot,
+        proper: /^(?:city|country|nationality|street|name|brand)$/.test(slot) || /^\p{Lu}/u.test(en),
+        lemma: wordKey(entity.en.replace(/\|/g, " ")),
+      });
     }
   }
   return types;

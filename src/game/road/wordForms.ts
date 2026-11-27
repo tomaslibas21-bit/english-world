@@ -39,6 +39,8 @@ export class RoadWordForms {
     }
   }
 
+  isName(text: string) { return this.proper.has(wordKey(text)); }
+
   hear(en: string, lt: string, kind: WordKind | undefined, contextual: boolean) {
     const key = wordKey(en), gloss = wordKey(lt);
     const fromTable = (english: string, lithuanian: string) => this.table.get(`${english}|${lithuanian}`);

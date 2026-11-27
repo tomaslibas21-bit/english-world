@@ -7,7 +7,7 @@ import { OpenSky } from "../src/game/kit/openSky";
 import { audio } from "../src/game/audio";
 import { CameraRig } from "../src/game/camera";
 import { Rides, type RideHost } from "../src/game/rides/Rides";
-import { CRUISE_SPEED, FIRST_GATE } from "../src/game/sea/course";
+import { CRUISE_SPEED } from "../src/game/sea/course";
 import type { SeaHost } from "../src/game/sea/entry";
 import { SEA_VIEW, seaHorizon } from "../src/game/sea/look";
 import { prepareSea, SeaMode } from "../src/game/sea/mode";
@@ -166,8 +166,8 @@ describe("rendering the first sea approach", () => {
       mode.render(renderer, w, h);
       expect(renderToStaticMarkup(createElement(Hud))).toContain('<header class="road-header"');
 
-      sailFor((FIRST_GATE - 25) / CRUISE_SPEED);
-      expect(mode.debug().gateDistance).toBeCloseTo(25);
+      for (let i = 0; i < 7 * 60 && (mode.debug().gateDistance ?? Infinity) > 25; i++) sailFor(1 / 60);
+      expect(mode.debug().gateDistance).toBeCloseTo(25, 0);
       const { boards, gateId, width, height, renderSerial } = boardFaces.sea.debug();
       expect(gateId).toBe(useSea.getState().gateId);
       expect([width, height]).toEqual([w, h]);
@@ -179,11 +179,11 @@ describe("rendering the first sea approach", () => {
       const html = renderToStaticMarkup(createElement(Hud));
       expect(html.match(/<button[^>]*class="road-gate"/g)).toHaveLength(3);
       expect(html).toContain('class="say-it-mic"');
-      if (w >= 900) expect(html).toMatch(/<span[^>]*>Jis sidabrinis<\/span>/);
+      expect(html).toContain('aria-label="Jis sidabrinis"');
 
       sailFor(13 / CRUISE_SPEED);
       expectMastClear();
-      sailFor(12 / CRUISE_SPEED + 0.05);
+      for (let i = 0; i < 4 * 60 && useSea.getState().sayIt; i++) sailFor(1 / 60);
       const passed = renderToStaticMarkup(createElement(Hud));
       expect(useSea.getState().feedback?.correct).toBe(w >= 900);
       expect(useSea.getState().sayIt).toBeUndefined();

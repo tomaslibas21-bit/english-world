@@ -1,12 +1,5 @@
 .sea-overlay { position: fixed; inset: 0; color: #fff5df; pointer-events: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .sea-overlay button, .sea-overlay select { pointer-events: auto; }
-.sea-overlay button.road-gate {
-  border: 0;
-  padding: 0;
-  background: transparent;
-  cursor: pointer;
-  touch-action: manipulation;
-}
 .sea-overlay .road-controls {
   width: max-content;
   max-width: calc(100% - 32px);

@@ -37,6 +37,7 @@ interface PlaybackRequest {
 export type FilePlayback = {
   readonly status: "loading" | "playing" | "ended" | "unavailable";
   readonly currentTime: number;
+  readonly duration?: number;
   stop(): void;
 };
 
@@ -95,8 +96,8 @@ export class AudioSystem {
   getState = () => this.state;
   get visualOwner(): VoiceVisualOwner | undefined { return this.request?.visual; }
   /** Elapsed audible seconds for the current request, including its playback rate. */
-  visualElapsed(owner: VoiceVisualOwner): number {
-    if (this.request?.visual !== owner) return 0;
+  visualElapsed(owner?: VoiceVisualOwner): number {
+    if (!this.request || (owner !== undefined && this.request.visual !== owner)) return 0;
     const clip = this.clip;
     const start = this.request.visualStartedAt;
     return clip?.position?.() ?? (clip?.el ? clip.el.currentTime / clip.el.playbackRate
@@ -331,7 +332,7 @@ export class AudioSystem {
     this.stopDiagnostic("normal-playback");
     this.stop();
     const a = this.media();
-    let finished = false, ended = false, endTime = 0;
+    let finished = false, ended = false, endTime = 0, duration: number | undefined;
     const status = () => finished ? (ended ? "ended" : "unavailable")
       : this.state === "playing" ? "playing" : "loading";
     const request: PlaybackRequest = {
@@ -342,6 +343,7 @@ export class AudioSystem {
         request.done = finished = true;
         ended = completed;
         endTime = a.currentTime;
+        duration = Number.isFinite(a.duration) && a.duration > 0 ? a.duration : undefined;
         request.cleanup();
         if (this.request === request) { this.request = null; this.setState("idle"); }
       },
@@ -352,6 +354,7 @@ export class AudioSystem {
     return {
       get status() { return status(); },
       get currentTime() { return finished ? endTime : a.currentTime; },
+      get duration() { return finished ? duration : Number.isFinite(a.duration) && a.duration > 0 ? a.duration : undefined; },
       stop: () => request.finish(false),
     };
   }

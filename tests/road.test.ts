@@ -13,7 +13,8 @@ import { RoadWordForms } from "../src/game/road/wordForms";
 import { leavingByRoad, walkEdge } from "../src/game/road/entry";
 import { Gate } from "../src/game/road/gates";
 import { ghostAt, GhostRecorder, readBest, saveBest } from "../src/game/road/ghost";
-import { DRIVE_SECONDS, FIRST_GATE, nextGate, RunScore } from "../src/game/road/run";
+import { DRIVE_SECONDS, FIRST_GATE, RunScore } from "../src/game/road/run";
+import { CueClock, GatePacer, roadCruise } from "../src/game/road/pacer";
 import { RoadCar } from "../src/game/road/steering";
 import { PIECE_LENGTH, Track, course, laneAt, laneOffset, point } from "../src/game/road/track";
 import { buildPool, distractors, loadPool, makeGap, makePicker, starterIds, wordSources, type Prompt, type Word } from "../src/game/road/words";
@@ -137,10 +138,10 @@ describe("road words", () => {
       .toEqual(["beige", "green", "black", "Vinnie", "Avery", "I'm", "I"]);
     const word = (en: string, lt: string): Word => ({ en, lt, situation: "test", clip: { say: en, voice: "test", speed: 1, male: false } });
     const beige = word("beige", "smėlinis");
-    const full = { en: "A beige suitcase.", say: "A beige suitcase.", nat: "Smėlinis lagaminas",
-      units: [{ en: "A", lt: "—" }, { en: "beige", lt: "smėlinis" }, { en: "suitcase.", lt: "lagaminas" }] };
+    const full = { en: "Find a beige suitcase.", say: "Find a beige suitcase.", nat: "Suraskite smėlinį lagaminą",
+      units: [{ en: "Find", lt: "Suraskite" }, { en: "a", lt: "—" }, { en: "beige", lt: "smėlinį" }, { en: "suitcase.", lt: "lagaminą" }] };
     const pick = makePicker({ words: [beige, word("Green", "žalias"), word("Black", "juodas")],
-      gaps: [{ word: beige, full, sentence: makeGap(full, 1), clip: beige.clip }] }, () => 0.8);
+      gaps: [{ word: beige, full, sentence: makeGap(full, 2), clip: beige.clip }] }, () => 0.8);
     expect(pick(7)?.options).toEqual(expect.arrayContaining(["beige", "green", "black"]));
   });
 
@@ -342,16 +343,7 @@ describe("desert road", () => {
     for (let i = 1; i < 420; i++) {
       track.stream(i * PIECE_LENGTH);
       expect(track.pieces.size).toBeLessThanOrEqual(6);
-      if (i <= 10) for (const { features } of track.pieces.values()) {
-        expect(features.every(({ kind }) => ["cone", "rock", "cactus", "ramp", "boost"].includes(kind))).toBe(true);
-        for (const { kind, s } of features) {
-          if (kind !== "cactus" && kind !== "rock") {
-            let gate = FIRST_GATE, number = 0;
-            while (gate < s) gate = nextGate(gate, ++number);
-            expect(gate - s).toBeGreaterThanOrEqual(24);
-          }
-        }
-      }
+      expect([...track.pieces.values()].every(({ features }) => !features.length)).toBe(true);
       expect(track.group.children).toHaveLength(track.pieces.size);
     }
     expect(initial.parent).toBeNull();
@@ -380,18 +372,24 @@ describe("desert road", () => {
     expect(s.elapsed).toBe(150);
   });
 
-  it("passes 16–20 gates at cruise pace in a full run", () => {
-    const track = new Track(), car = new RoadCar(), dt = 0.05;
-    let total = 0, gate = FIRST_GATE;
-    for (let i = 1; i <= DRIVE_SECONDS / dt; i++) {
-      const time = i * dt;
-      track.stream(car.s);
-      car.drive({ dt, time, x: 0, y: 0, brake: false, blocked: false }, time, track, laneOffset(total % 3));
-      if (car.s >= gate) gate = nextGate(gate, ++total);
-    }
-    expect(total).toBeGreaterThanOrEqual(16);
-    expect(total).toBeLessThanOrEqual(20);
-    track.dispose();
+  it("passes more gates for short cues over the same run time", () => {
+    const simulate = (cue: number) => {
+      const track = new Track(), car = new RoadCar(), dt = 0.05;
+      let total = 0, gate = new GatePacer(car.s, roadCruise(0), new CueClock(cue));
+      for (let i = 1; i <= DRIVE_SECONDS / dt; i++) {
+        const time = i * dt;
+        track.stream(car.s);
+        gate.step(dt, car.s);
+        car.drive({ dt, time, x: 0, y: 0, brake: false, blocked: false }, time, track, laneOffset(total % 3), gate);
+        if (gate.crossed(car.s)) {
+          total++;
+          gate = new GatePacer(car.s, roadCruise(time), new CueClock(cue));
+        }
+      }
+      track.dispose();
+      return total;
+    };
+    expect(simulate(0.8)).toBeGreaterThan(simulate(3.5));
   });
 
   it("samples a path at 10 Hz and persists only the best ghost for each edition", () => {
@@ -407,5 +405,10 @@ describe("desert road", () => {
     expect(saveBest("maple", { ...record, points: 899 }, undefined, storage)).toBe(false);
     expect(readBest("maple", storage)).toEqual(record);
     expect(readBest("puerto", storage)).toBeUndefined();
+    const phrases = { points: 200, frames: ghost.frames };
+    expect(saveBest("maple", phrases, undefined, storage, "road", "phrases")).toBe(true);
+    expect(readBest("maple", storage, "road", "phrases")).toEqual(phrases);
+    expect(readBest("maple", storage, "sea", "phrases")).toBeUndefined();
+    expect(readBest("maple", storage)).toEqual(record);
   });
 });

@@ -539,7 +539,7 @@ export class RoadView {
     this.throwPaper(time, width, height);
     this.sky.mesh.position.copy(this.camera.position);
     renderer.render(this.scene, this.camera);
-    boardFaces.road.draw(this.camera, width, height, gate?.id, gate?.faces());
+    boardFaces.road.draw(this.camera, width, height, gate?.id, gate?.faces(), !!gate && !gate.crossed, !!feel?.reducedMotion);
     if (seam?.reference) {
       const town = seam.reference;
       const road = departureFrame(this.car, seam.rider, this.camera, this.roof(this.car), this.asphalt(), width, height);

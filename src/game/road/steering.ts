@@ -1,8 +1,8 @@
 import { MathUtils } from "three";
 import type { ModeFrame } from "../kit/modes";
 import type { Pose } from "./ghost";
-import { center, RAMP_LENGTH, RAMP_RISE, ROAD_HALF, type Feature, type Track } from "./track";
-import { DRIVE_SECONDS } from "./run";
+import { center, laneAt, laneOffset, RAMP_LENGTH, RAMP_RISE, ROAD_HALF, type Feature, type Track } from "./track";
+import { roadCruise, roadDesiredSpeed, type GatePacer } from "./pacer";
 
 const { clamp, lerp } = MathUtils;
 const ease = (dt: number, strength: number) => 1 - Math.exp(-dt * strength);
@@ -22,6 +22,7 @@ export class RoadCar {
   private vertical = 0;
   private landed = false;
   private ramp?: Feature;
+  private settling?: number;
 
   get pose(): Pose { return [this.s, this.x, this.height, this.yaw]; }
 
@@ -31,9 +32,14 @@ export class RoadCar {
     this.speed *= 0.64;
   }
 
-  drive({ dt, x, y, brake }: ModeFrame, time: number, track: Track, target?: number) {
+  drive({ dt, x, y, brake }: ModeFrame, time: number, track: Track, target?: number, approach?: GatePacer) {
     const s0 = this.s, x0 = this.x;
-    if (target !== undefined) x = clamp((target - this.x) * 0.85 - this.slide * 0.13, -1, 1);
+    if (Math.abs(x) > 0.001) this.settling = undefined;
+    else {
+      if (target !== undefined) this.settling = target;
+      const center = this.settling ??= laneOffset(laneAt(this.x));
+      x = clamp((center - this.x) * 1.25 - this.slide * 0.12, -1, 1);
+    }
     const steer = clamp(x * 1.2, -1, 1);
     const drifting = brake && Math.abs(steer) > 0.13 && this.speed > 10;
     if (drifting) this.drift += dt;
@@ -43,17 +49,20 @@ export class RoadCar {
     }
     this.boost = Math.max(0, this.boost - dt);
     this.wobble = Math.max(0, this.wobble - dt);
-    const cruise = 16.2 + 9.6 * time / DRIVE_SECONDS;
-    const want = cruise * (1 + y * 0.075 - (brake ? 0.11 : 0) - this.wobble * 0.42) + (this.boost > 0 ? 6.5 : 0);
-    this.speed = lerp(this.speed, want, ease(dt, 2.25));
+    const cruise = roadCruise(time);
+    const want = roadDesiredSpeed(cruise, y, brake, this.wobble, this.boost > 0);
+    this.speed = Math.min(lerp(this.speed, approach?.speed ?? want, ease(dt, approach ? 10 : 2.25)), approach?.limit ?? Infinity);
     this.s += this.speed * dt;
-    const sideSpeed = steer * (drifting ? 7.7 : 6.7) * clamp(this.speed / 16, 0.58, 1.16);
+    const sideSpeed = steer * (drifting ? 7.7 : 6.7) * clamp(this.speed / 16, approach ? 0.88 : 0.58, 1.16);
     this.slide = lerp(this.slide, sideSpeed, ease(dt, drifting ? 3.4 : 9.5));
     this.yaw = lerp(this.yaw, -steer * (drifting ? 0.62 : 0.2) - this.slide * 0.015, ease(dt, 7.5));
     const planned = this.x + this.slide * dt;
-    const limit = ROAD_HALF - 0.55;
+    const limit = approach ? Math.max(laneOffset(2), Math.abs(this.x)) : ROAD_HALF - 0.55;
     this.x = clamp(planned, -limit, limit);
-    if (Math.abs(planned) > limit && Math.abs(this.slide) > 3.8) { this.stumble(); this.slide *= 0.5; }
+    if (Math.abs(planned) > limit) {
+      if (!approach && Math.abs(this.slide) > 3.8) this.stumble();
+      this.slide = 0;
+    }
 
     if (!this.ramp && (this.height > 0 || this.vertical !== 0)) {
       this.height += this.vertical * dt;

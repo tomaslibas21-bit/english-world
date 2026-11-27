@@ -11,7 +11,7 @@ const referenceDraws = new WeakMap();
 export function assertRoadContinuity(first) {
   assert.equal(first.elapsed, 0);
   assert.equal(first.roadPosition, 0);
-  assert.ok(Math.abs(first.gateDistance - 75) < 0.001);
+  assert.ok(first.gateDistance > 0 && first.window === 3, "the prepared first gate starts a timed approach");
   const { town, road } = first.continuity;
   for (const key of ["car", "rider", "camera"]) assert.ok(difference(town[key], road[key]) <= 0.01, `${key} moved at the crest`);
   for (const key of ["rotation", "carRotation"]) assert.ok(angle(town[key], road[key]) <= 0.1, `${key} changed at the crest`);
@@ -93,7 +93,7 @@ async function patchColors(page, image, points) {
 async function assertTerrainExchange(page, roadImage, landmarks, label, shots) {
   const projections = await page.evaluate((landmarks) => {
     const { game } = window.__ew;
-    const { view, track, gate } = game.modes.get("road").mode.run;
+    const { view, track } = game.modes.get("road").mode.run;
     const preview = game.town.group.getObjectByName("desert-road-crest");
     const nearest = (mesh, want, camera) => {
       const vertices = mesh.geometry.getAttribute("position"), vertex = want.clone(), best = want.clone();
@@ -106,9 +106,9 @@ async function assertTerrainExchange(page, roadImage, landmarks, label, shots) {
       best.applyMatrix4(mesh.matrixWorld).project(camera);
       return { distance: Math.sqrt(distance), pixel: [(1 + best.x) * innerWidth / 2, (1 - best.y) * innerHeight / 2] };
     };
-    return Object.entries(landmarks).map(([name, xyz]) => {
+    return Object.entries(landmarks).filter(([name]) => name !== "gate").map(([name, xyz]) => {
       const anchor = view.camera.position.clone().fromArray(xyz);
-      const actual = name === "gate" ? gate.mesh : track.pieces.get(name === "pole" ? 0 : 1).mesh;
+      const actual = track.pieces.get(name === "pole" ? 0 : 1).mesh;
       const town = nearest(preview, anchor, game.rig.cam);
       const road = nearest(actual, actual.worldToLocal(anchor.clone()), view.camera);
       return { name, town, road };

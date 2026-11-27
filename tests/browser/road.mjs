@@ -225,34 +225,26 @@ async function assertOpeningSightline(page, read, step) {
 }
 
 async function assertRampTakeoff(page, read, step) {
-  const ms = 1000 / 120, registration = new BoardRegistration("road", ms, 60);
-  const trace = [];
-  for (let i = 0; i < 600; i++) {
-    await step(ms);
+  let rampAt, trace = [];
+  for (let i = 0; i < 4000; i++) {
+    await step(1000 / 120);
     const state = await read();
-    assert.equal(state.totalGates, 0, "measures the opening ramp before gate one");
-    if (state.gateDistance > 70) continue;
-    const frame = await sampleBoardRegistration(page, "road");
-    registration.record(frame);
-    if (state.roadPosition >= 38.5) {
-      const centers = frame.samples.filter(({ name }) => name === "center").map(({ projected }) => projected);
-      assert.equal(centers.length, 3, "all three board centers stay visible at takeoff");
-      trace.push({ s: state.roadPosition, lift: state.liftHeight, centers });
+    if (state.gates?.length && state.totalGates < 5) {
+      await page.evaluate(() => window.__ew.road.forceGate(true));
+      continue;
     }
-    if (state.roadPosition >= 52) break;
-  }
-  registration.verify();
-  assert.ok(trace[0].s < 39.5 && trace.at(-1).s >= 52, "traces the wedge from toe past the airborne peak");
-  assert.ok(Math.max(...trace.map(({ lift }) => lift)) > 0.75, "the van launches off the lip");
-  for (let i = 1; i < trace.length; i++) {
-    const { s, lift, centers } = trace[i], last = trace[i - 1];
-    assert.ok(Math.abs(lift - last.lift) < 0.06, `lift stepped from ${last.lift} to ${lift} at ${s}m`);
-    if (i < 2) continue;
-    for (let lane = 0; lane < 3; lane++) {
-      const delta = Math.hypot(...centers[lane].map((n, c) => n - 2 * last.centers[lane][c] + trace[i - 2].centers[lane][c]));
-      assert.ok(delta <= 1, `board ${lane} moved ${delta.toFixed(3)} CSS px at ${s}m`);
+    if (state.totalGates === 5 && state.nextRamp && rampAt === undefined) {
+      rampAt = state.roadPosition + state.nextRamp.distance;
+      await page.evaluate((lane) => window.__ew.road.steer(lane), state.nextRamp.lane);
     }
+    if (rampAt === undefined) continue;
+    assert.ok(state.drawCalls <= 60);
+    if (state.roadPosition >= rampAt - 3) trace.push(state.liftHeight);
+    if (state.roadPosition >= rampAt + 10) break;
   }
+  assert.ok(rampAt !== undefined && trace.length >= 20, "traces the feedback wedge from toe past takeoff");
+  assert.ok(Math.max(...trace) > 0.75, "the van launches off the lip");
+  for (let i = 1; i < trace.length; i++) assert.ok(Math.abs(trace[i] - trace[i - 1]) < 0.06, "lift stays continuous");
 }
 
 try {
@@ -405,7 +397,7 @@ try {
       if (!header) return [];
       const controls = [...document.querySelectorAll(".road-mode .joy, .road-mode .brake-btn, .road-mode .drive-horn, .road-controls")]
         .map((element) => element.getBoundingClientRect());
-      const gates = [...document.querySelectorAll(".road-gate")];
+      const gates = [...document.querySelectorAll(".road-gate-card:not(:disabled), .road-gate:not(:disabled)")];
       return gates.map((gate, lane) => {
         const r = gate.getBoundingClientRect();
         const probe = (key) => gate.querySelector(`[data-face-probe="${key}"]`).getBoundingClientRect();
@@ -423,12 +415,12 @@ try {
           && controls.every((c) => r.bottom < c.top || r.right < c.left || r.left > c.right);
       });
     };
-    const fitAtApproach = phone ? { minFont: 15, minWidth: 88 } : { minFont: 18, minWidth: 110 };
-    const labels = page.locator(".road-gate");
+    const fitAtApproach = phone ? { minFont: 16, minWidth: 88 } : { minFont: 20, minWidth: 110 };
+    const labels = page.locator(".road-gate-card:not(:disabled), .road-gate:not(:disabled)");
     await shot("departure");
     let last = await read(), first;
     let layout, lastLayout;
-    let cone, coneHit = false;
+
     const settle = [];
     const stillFeatures = new Map();
     const sampleHazards = (state) => {
@@ -458,9 +450,9 @@ try {
           else await page.keyboard.up("ArrowUp");
           await labels.nth(2).waitFor({ state: "attached" });
           await page.evaluate(async () => { await document.fonts.ready; });
-          cone = state.hazards.find(({ kind, s }) => kind === "cone" && s === 13);
-          assert.ok(cone);
-          await page.evaluate((lane) => window.__ew.road.steer(lane), cone.lane);
+          assert.equal(state.window, 3);
+          assert.ok(state.hazards.every(({ s }) => s >= state.roadPosition + state.gateDistance + 12));
+          assert.ok(state.gateIn + 0.05 >= state.cueEndsIn + state.window);
         } else assert.ok(state.roadPosition > last.roadPosition, "the warm handoff advances on every road frame");
         if (milliseconds === 1000 / 60) {
           settle.push(state);
@@ -470,15 +462,11 @@ try {
           }
         }
         if (state.gateDistance <= 70) registration ??= new BoardRegistration("road", "16.7/50", maxRoadCalls);
-        if (!coneHit && state.hazards.find(({ id }) => id === cone.id)?.hit) {
-          coneHit = true;
-          assert.ok(state.wobble > 0 && state.propBatches.includes("flat"), "hitting a cone flattens it and causes a stumble");
-        }
         if (!layout) {
           assert.equal(state.totalGates, 0,
             `${label}: crossed the first gate before measuring readable banners. Last sample: ${JSON.stringify(lastLayout)}`);
           const secondsToGate = state.gateDistance / state.speed;
-          if (secondsToGate >= 1.85 && secondsToGate <= 2.2) {
+          if (secondsToGate >= 2.3) {
             const rows = await page.evaluate(measureGates, fitAtApproach);
             lastLayout = { elapsed: state.elapsed, gateDistance: state.gateDistance, secondsToGate, rows };
             if (rows.length === 3 && rows.every(Boolean)) {
@@ -491,7 +479,7 @@ try {
       last = state;
       if (first && state.elapsed >= 3 && layout) break;
     }
-    assert.ok(first && last.elapsed >= 3 && coneHit, "samples the warm crest through its first three seconds");
+    assert.ok(first && last.elapsed >= 3, "samples the warm crest through its first three seconds");
     assert.deepEqual(layout, [true, true, true],
       `${label}: banner text fits whole words and clears the controls on the first gate approach. Last sample: ${JSON.stringify(lastLayout)}`);
     // Inspect resources and use the controls with the clock stopped on the same approach.
@@ -553,7 +541,7 @@ try {
       return state.totalGates === number - 1 && state.gates?.length === 3 && state.gateDistance <= distance;
     }, `approaches gate ${number}`, 250, distance === Infinity ? 4 : 1);
 
-    await steerForGate(1);
+    await press(page.getByRole("button", { name: road.gates[road.right], exact: true }));
     await waitFor(async () => (await read()).totalGates >= 1, "passes the first gate", 150, 1);
     assert.equal((await read()).rightGates, 1, "takes the correct lane on the first gate");
     assert.equal((await read()).streak, 1);
@@ -606,43 +594,47 @@ try {
     assert.ok(inFrame((await read()).carFrame), "the whole car stays on screen during the drift");
     await shot("drift");
     await page.evaluate(() => {
-      const { game, road } = window.__ew;
+      const { game } = window.__ew;
       game.hold(false);
       game.setJoystick(0, 0);
-      road.steer(road.state().nextRamp.lane);
     });
-    await waitFor(async () => {
-      const state = await read();
-      assert.equal(state.totalGates, 2, "tests the ramp before scoring gate three");
-      return state.liftHeight > 0.75;
-    }, "drives up a ramp and leaves the ground", 200, 3);
-    const jump = await read();
-    assert.ok(jump.drawCalls <= maxRoadCalls);
-    assert.ok(inFrame(jump.carFrame), `the whole car stays on screen during the jump: ${JSON.stringify(jump.carFrame)}`);
-    await shot("jump");
 
     for (let gate = 3; gate <= 7; gate++) {
       await waitForGate(gate);
       await steerForGate(gate);
       await waitFor(async () => (await read()).totalGates >= gate, `passes gate ${gate}`, 120, 8);
       assert.equal((await read()).rightGates, gate - 1, `takes the correct lane on gate ${gate}`);
+      if (gate === 5) {
+        await page.evaluate(() => {
+          const { road } = window.__ew;
+          road.steer(road.state().nextRamp.lane);
+        });
+        await waitFor(async () => (await read()).liftHeight > 0.75, "launches off a feedback ramp", 60, 1);
+        const jump = await read();
+        assert.ok(jump.drawCalls <= maxRoadCalls && inFrame(jump.carFrame));
+        await shot("jump");
+      }
     }
-    await waitFor(async () => {
-      const state = await read();
-      assert.equal(state.totalGates, 7, "checks the gap prompt before scoring gate eight");
-      return state.gates?.length === 3 && state.gateDistance / state.speed < 2.15 && (await labels.count()) === 3;
-    }, "the eighth gate's gap prompt and banner labels are visible", 150, 4);
+    let gapNumber = 8;
+    for (; gapNumber < 13; gapNumber++) {
+      await waitForGate(gapNumber);
+      if ((await read()).gap) break;
+      await steerForGate(gapNumber);
+      await waitFor(async () => (await read()).totalGates >= gapNumber, "passes a listening gate before the first gap");
+    }
+    assert.ok((await read()).gap, "words mode adds a gap once eligible");
     assert.equal(await page.getByText("Kurio žodžio trūksta?", { exact: true }).count(), 1);
     assert.match(await page.locator(".road-gap").innerText(), /____/);
     assert.ok((await read()).drawCalls <= maxRoadCalls);
     await shot("gap");
 
+    await steerForGate(gapNumber);
     await page.evaluate(() => window.__ew.road.jumpTimer(149.8));
     const result = page.getByRole("dialog", { name: "Važiavimas baigtas" });
     await waitFor(() => result.isVisible(), "shows the ScoreCard at 150 seconds");
     assert.equal((await read()).elapsed, 150);
-    assert.equal((await read()).result.right, 6);
-    assert.equal((await read()).result.total, 7);
+    assert.equal((await read()).result.right, gapNumber - 1);
+    assert.equal((await read()).result.total, gapNumber);
     assert.equal((await read()).result.missed.length, 1);
     assert.deepEqual(await result.locator(".mode-score-number").evaluate((number) => {
       const { visibility, opacity } = getComputedStyle(number);

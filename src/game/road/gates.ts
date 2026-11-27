@@ -7,7 +7,8 @@ import type { Prompt } from "./words";
 
 export const LANE_PAINT = ["#f2a83e", "#38b9aa", "#a39bdd"];
 const IRON = "#364955";
-const BANNER_Y = 4.22;
+const BANNER_Y = 4.82;
+const FRAME_WIDTH = 3.99, FRAME_HEIGHT = 2.6;
 const FACE_Z = FACE_SIZES.road[2];
 type Part = [THREE.BufferGeometry, string];
 
@@ -43,7 +44,7 @@ function gateStructure(distance: number, origin = point(distance)) {
     const x = laneOffset(lane), paint = LANE_PAINT[lane];
     for (const side of [-1, 1]) {
       const edge = x + side * 1.80;
-      block(0.24, 4.18, 0.45, edge, 2.09, 0, paint);
+      block(0.24, 4.62, 0.45, edge, 2.31, 0, paint);
       block(0.38, 0.53, 0.62, edge, 0.265, 0, IRON);
       block(0.27, 0.18, 0.48, edge, 0.63, 0, "#fff0ce");
       block(0.21, 1.08, 0.32, edge - side * 0.30, 3.12, 0, paint, side * 0.66);
@@ -53,16 +54,16 @@ function gateStructure(distance: number, origin = point(distance)) {
         parts.push([strip.translate(-origin.x, -origin.y, -origin.z), paint]);
       }
     }
-    parts.push([plate(3.94, 2.10, 0.42, 0.18).translate(x, BANNER_Y, -0.21), paint]);
-    block(0.44, 0.44, 0.27, x, BANNER_Y - 1.04, 0, paint, Math.PI / 4);
+    parts.push([plate(FRAME_WIDTH, FRAME_HEIGHT, 0.42, 0.18).translate(x, BANNER_Y, -0.21), paint]);
+    block(0.44, 0.44, 0.27, x, BANNER_Y - FRAME_HEIGHT / 2, 0, paint, Math.PI / 4);
   }
   return colourMerge(parts);
 }
 
 function gatePanel() {
   return colourMerge([
-    [plate(3.84, 1.94, 0.18, 0.15).translate(0, 0, 0.20), IRON],
-    [plate(3.72, 1.80, 0.08, 0.12).translate(0, 0, 0.38), "#fff2d5"],
+    [plate(3.91, 2.48, 0.18, 0.15).translate(0, 0, 0.20), IRON],
+    [plate(3.88, 2.36, 0.08, 0.12).translate(0, 0, 0.38), "#fff2d5"],
   ]);
 }
 
@@ -76,20 +77,20 @@ export function makeGateSilhouette(distance: number) {
   return geometry;
 }
 
-export const gateSilhouetteTop = (distance: number) => point(distance, 3.94 / 2 - 0.18, BANNER_Y + 1.05).add(new THREE.Vector3(0, 0, 0.21));
+export const gateSilhouetteTop = (distance: number) => point(distance, FRAME_WIDTH / 2 - 0.18, BANNER_Y + FRAME_HEIGHT / 2).add(new THREE.Vector3(0, 0, 0.21));
 
 export class Gate {
   readonly mesh: THREE.Mesh;
-  readonly frame: readonly THREE.Vector3[];
+  frame: readonly THREE.Vector3[] = [];
   private boards: THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material>;
   readonly id = boardId();
-  private faceWorld = [0, 1, 2].map(() => new THREE.Matrix4());
+  private faceWorld: BoardFace[] = [0, 1, 2].map((lane) => ({ lane, world: new THREE.Matrix4(), opacity: 1 }));
+  private visibleFaces: BoardFace[] = [];
   private pass?: { lane: number; correct: boolean; age: number; stamp?: THREE.Mesh; material: THREE.Material };
   private boardPose = new THREE.Object3D();
 
-  constructor(readonly distance: number, public prompt: Prompt, material: THREE.Material) {
+  constructor(public distance: number, public prompt: Prompt, material: THREE.Material) {
     const origin = point(distance);
-    const facePoint = (x: number, y: number) => new THREE.Vector3(x, y, FACE_Z).add(origin);
     this.mesh = new THREE.Mesh(gateStructure(distance, origin), material);
     this.mesh.position.copy(origin);
     this.boards = new THREE.InstancedMesh(gatePanel(), material, 3);
@@ -100,8 +101,22 @@ export class Gate {
       this.boards.setColorAt(lane, new THREE.Color(0xffffff));
     }
     this.mesh.add(this.boards);
-    this.frame = [-5.97, 5.97].flatMap((x) => [-1.05, 1.05].map((dy) =>
-      facePoint(x, BANNER_Y + dy)));
+    this.placeFrame(origin);
+  }
+
+  place(distance: number, prompt: Prompt) {
+    const origin = point(distance);
+    this.distance = distance;
+    this.prompt = prompt;
+    this.mesh.geometry.dispose();
+    this.mesh.geometry = gateStructure(distance, origin);
+    this.mesh.position.copy(origin);
+    this.placeFrame(origin);
+  }
+
+  private placeFrame(origin: THREE.Vector3) {
+    this.frame = [-4 - FRAME_WIDTH / 2, 4 + FRAME_WIDTH / 2].flatMap((x) => [-FRAME_HEIGHT / 2, FRAME_HEIGHT / 2].map((dy) =>
+      new THREE.Vector3(x, BANNER_Y + dy, FACE_Z).add(origin)));
   }
 
   get crossed() { return !!this.pass; }
@@ -134,7 +149,7 @@ export class Gate {
     this.boards.instanceMatrix.needsUpdate = true;
     if (stamp) {
       stamp.position.set(0, 0, FACE_Z + 0.05).applyMatrix4(this.boardPose.matrix);
-      stamp.scale.setScalar(this.boardPose.scale.x * (1 + kick * 0.18));
+      stamp.scale.setScalar(1.15 * this.boardPose.scale.x * (1 + kick * 0.18));
     }
     // Clear the immediate foreground before the chase camera reaches the plane of the signs.
     material.opacity = 1 - Math.max(THREE.MathUtils.smoothstep(t, 0.55, 1),
@@ -143,13 +158,18 @@ export class Gate {
   }
 
   faces(): BoardFace[] {
-    return this.faceWorld.flatMap((world, lane) => {
+    const faces = this.visibleFaces;
+    faces.length = 0;
+    for (const face of this.faceWorld) {
+      const { world, lane } = face;
       const chosen = lane === this.pass?.lane;
-      if (chosen && this.pass?.correct) return [];
+      if (chosen && this.pass?.correct) continue;
       this.boards.getMatrixAt(lane, world);
       world.premultiply(this.boards.matrixWorld);
-      return [{ lane, world, opacity: (this.pass?.material.opacity ?? 1) * (chosen ? 0.88 : 1) }];
-    });
+      face.opacity = (this.pass?.material.opacity ?? 1) * (chosen ? 0.88 : 1);
+      faces.push(face);
+    }
+    return faces;
   }
 
   dispose() {

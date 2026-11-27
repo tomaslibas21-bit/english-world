@@ -20,7 +20,6 @@ import { EXIT_HAZE, EXIT_MEADOW, EXIT_PREVIEW_LENGTH, EXIT_VERGE, exitToTown, ma
 import { HARBOR_SURF, SURF_SPOT } from "./surf";
 import { ROAD_EDITION } from "../../content/road";
 import { makeGateSilhouette } from "../road/gates";
-import { previewCones } from "../road/props";
 import { FIRST_GATE } from "../road/run";
 import { Track, type RoadOpening } from "../road/track";
 import { LOCATIONS } from "../../content/locations";
@@ -258,7 +257,7 @@ export function buildTown(): Town {
   const meadow = grade(OUTER_GRASS);
   const roadOpening = ROAD_EDITION.enabled ? Track.opening(meadow) : undefined;
   if (roadOpening) {
-    const parts = [...Track.previewParts(roadOpening, meadow), previewCones(roadOpening), makeGateSilhouette(FIRST_GATE)];
+    const parts = [...Track.previewParts(roadOpening, meadow), makeGateSilhouette(FIRST_GATE)];
     const geometry = mergeGeometries(parts, false)!;
     parts.forEach((part) => part.dispose());
     const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });

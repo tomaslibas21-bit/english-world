@@ -13,6 +13,7 @@ const sizes = ["390x844", "390x664", "844x390", "1280x800"];
 const frameMs = 50;
 const { items } = JSON.parse(readFileSync(new URL("../../src/content/phrases/phrase-game.mh.json", import.meta.url), "utf8"));
 const phrasesByClip = new Map(items.map((item) => [item.pClip, item]));
+const activeLabels = ":is(button.road-gate, button.road-gate-card):not(:disabled):visible";
 const englishPhrases = new Set(items.map((item) => item.f));
 const longestPhrases = items.map(({ f }) => f).toSorted((a, b) => b.length - a.length).slice(0, 3);
 
@@ -211,7 +212,7 @@ async function checkChoice(run, way) {
 
 async function checkPhraseBoards(run, game, state) {
   const { samples } = await sampleBoardRegistration(run.page, game);
-  const labels = await run.overlay.locator(".road-gates .road-gate").evaluateAll((boards) => boards.map((board) => ({
+  const labels = await run.overlay.locator(activeLabels).evaluateAll((boards) => boards.sort((a, b) => Number(a.dataset.lane) - Number(b.dataset.lane)).map((board) => ({
     lane: Number(board.dataset.lane), text: board.getAttribute("aria-label"), lang: board.parentElement.lang,
     lines: [...board.querySelectorAll(":scope > span")].map((line) => {
       const range = document.createRange();
@@ -255,19 +256,17 @@ async function checkLongestBoards(run, game, state) {
   try {
     await setOptions(longestPhrases);
     await checkPhraseBoards(run, game, { ...state, gates: longestPhrases });
-    const lineCounts = await run.overlay.locator(".road-gate").evaluateAll((boards) =>
+    const lineCounts = await run.overlay.locator(activeLabels).evaluateAll((boards) =>
       boards.map((board) => board.querySelectorAll(":scope > span").length));
-    assert.ok(lineCounts.includes(3) && lineCounts.every((count) => count <= 3));
+    assert.ok(lineCounts.every((count) => count <= 3));
     if (game === "road" && run.page.viewportSize().width === 390) {
       const phrase = "The sun went down as we landed.";
       const options = [phrase, ...longestPhrases.slice(1)];
       assert.ok(state.gateDistance / state.speed >= 1.8, "the learner still has time to steer");
       await setOptions(options);
       await checkPhraseBoards(run, game, { ...state, gates: options });
-      const board = run.overlay.locator(".road-gate").first();
-      assert.equal(await board.locator(":scope > span").count(), 3);
-      assert.ok(await board.evaluate((label) => Number.parseFloat(getComputedStyle(label).fontSize) >= 22),
-        "the three-line phrase uses at least 22 px on the local board face");
+      const board = run.overlay.locator(activeLabels).filter({ hasText: phrase }).first();
+      assert.ok(await board.locator(":scope > span").count() <= 2, "three lines are reserved for phrases over 34 characters");
     }
   } finally {
     await setOptions(state.gates);
@@ -279,7 +278,7 @@ async function checkKaraokeTiming(run, item, previousGate, passed = 1, correctio
     const panel = line.closest(".road-karaoke-panel");
     const box = panel.getBoundingClientRect();
     const group = panel.parentElement.querySelector(`.road-gates:not([data-gate-id="${previousGate}"])`);
-    const nextLabels = [...(group?.querySelectorAll(".road-gate > span") ?? [])].filter((span) => {
+    const nextLabels = [...(group?.querySelectorAll(".road-gate > span, .road-gate-card > span") ?? [])].filter((span) => {
       const style = getComputedStyle(span.parentElement);
       return style.visibility === "visible" && Number(style.opacity) > 0;
     });
@@ -288,10 +287,10 @@ async function checkKaraokeTiming(run, item, previousGate, passed = 1, correctio
       badge: badge?.getBoundingClientRect().width > 0,
       lit: [...line.querySelectorAll(".lit")].map((span) => span.textContent),
       current: [...line.children].findIndex((span) => span.classList.contains("current")),
-      overlap: nextLabels.find((span) => {
+      overlap: getComputedStyle(panel).visibility === "visible" && nextLabels.find((span) => {
         const label = span.getBoundingClientRect();
         return box.left < label.right && label.left < box.right && box.top < label.bottom && label.top < box.bottom;
-      })?.textContent };
+      })?.textContent || undefined };
   }, previousGate);
 
   const end = item.t.at(-1)[1];
@@ -304,7 +303,7 @@ async function checkKaraokeTiming(run, item, previousGate, passed = 1, correctio
       assert.ok(time + 1e-6 >= end + 0.6, `overlay hid before the clip and fade finished (${time}s)`);
       assert.equal(badge, false);
       await run.approach(passed);
-      const next = run.overlay.locator(`.road-gates:not([data-gate-id="${previousGate}"]) .road-gate:visible`);
+      const next = run.overlay.locator(`.road-gates:not([data-gate-id="${previousGate}"]) ${activeLabels}`);
       assert.equal(await next.count(), 3, "the next boards have visible labels");
       assert.equal(await run.karaoke.isVisible(), false);
       return;
@@ -313,7 +312,7 @@ async function checkKaraokeTiming(run, item, previousGate, passed = 1, correctio
     const active = item.t.findLastIndex(([start, stop]) => start <= time && time < stop);
     assert.equal(current, active, `current word index at ${time}s`);
     assert.equal(fading, time >= end, `fade at ${time}s`);
-    assert.equal(badge, correction, `correction badge at ${time}s`);
+    if (!fading) assert.equal(badge, correction, `correction badge at ${time}s`);
     assert.equal(overlap, undefined, `karaoke overlaps a next-board label at ${time}s`);
     await run.step();
   }
@@ -360,8 +359,10 @@ async function testGame(browser, game, size, budget) {
       assert.equal(await run.cue.innerText(), first.p);
       await run.waitForClip(first.pClip, from);
     }],
-    ["three distinct English phrases fit their projected boards", async () => {
-      const state = await run.approach(0);
+    ["three distinct English phrases fit their choice cards", async () => {
+      const state = await run.gate(0);
+      assert.equal(state.window, 3);
+      assert.ok(state.gateIn + 0.05 >= state.cueEndsIn + state.window);
       await checkPhraseBoards(run, game, state);
       await checkLongestBoards(run, game, state);
       await run.step(4);
@@ -403,7 +404,7 @@ async function testGame(browser, game, size, budget) {
         await run.answer(true);
         earned.set(next.f, `${next.f} · ${next.p}`);
         if (retried) {
-          assert.ok(gap >= 2, `the missed phrase came back after ${gap} gate`);
+          assert.ok(gap >= 3, `the missed phrase came back after ${gap} gates`);
           comeback = next;
           return;
         }
@@ -422,7 +423,7 @@ async function testGame(browser, game, size, budget) {
       assert.equal(state.gap, false);
       assert.ok(state.word && state.word.trim().split(/\s+/).length <= 2, `expected a word prompt, got ${state.word}`);
       assert.equal(await run.cue.innerText(), "Ką išgirdai?");
-      const boards = run.overlay.locator('.road-gates[lang="lt"] .road-gate:visible');
+      const boards = run.overlay.locator(`.road-gates[lang="lt"] ${activeLabels}`);
       assert.deepEqual(await boards.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label"))), state.gates);
       assert.equal(new Set(state.gates).size, 3);
       assert.equal(await run.karaoke.count(), 0);

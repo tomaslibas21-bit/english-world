@@ -18,18 +18,19 @@ import { TAXI } from "../world/layout";
 import type { RoadHost, WalkEdge } from "./entry";
 import { Gate, LANE_PAINT } from "./gates";
 import { ghostAt, GhostRecorder, readBest, saveBest } from "./ghost";
-import { karaoke, WRONG_PHRASE_DELAY } from "./karaoke";
+import { gateFeedback, startCue } from "./gateAudio";
+import { karaoke } from "./karaoke";
 import { Lift } from "./lift";
 import { resolvedGateWord } from "./phraseEntries";
 import { loadPhrasePool } from "./phrasePool";
-import { gatesLeft } from "./review";
-import { DRIVE_SECONDS, FIRST_GATE, gateSayItTarget, gateWord, nextGate, RunScore, keepRunPhrases, loadWordPrompts, practiceResult, rememberRun, runPicker } from "./run";
+import { CHOOSE_WINDOW, estimatedGatesLeft, GatePacer, roadCruise, type GateFeedback } from "./pacer";
+import { DRIVE_SECONDS, FIRST_GATE, gateSayItTarget, gateWord, RunScore, keepRunPhrases, loadWordPrompts, practiceResult, rememberRun, runPicker } from "./run";
 import { isPlayWay, playWay, setPlayWay, type PlayWay } from "./save";
 import { RoadCar } from "./steering";
 import { resetRoadUi, useRoad } from "./store";
 import { course, laneAt, laneOffset, point, Track } from "./track";
 import { RoadView } from "./view";
-import type { Clip, Phrase, Prompt, PromptPool } from "./words";
+import type { Prompt, PromptPool } from "./words";
 
 const { driver, id: edition } = ROAD_EDITION;
 const driveKeys = new Set(["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", " "]);
@@ -38,7 +39,7 @@ const taxiSize = carModelEntry(TAXI.model).collisionBox;
 type Run = {
   track: Track; view: RoadView; car: RoadCar; score: RunScore;
   pick?: ReturnType<typeof runPicker>; way: PlayWay; ghost: GhostRecorder;
-  gate?: Gate; gateAt: number; promptIn: number; feedback: number; reveal?: ({ clip: Clip } | { phrase: Phrase; situationId: string }) & { in: number };
+  gate?: Gate; approach?: GatePacer; feedback?: GateFeedback; replay?: boolean;
   distance: number; sampledTime: number; nextPrompt?: Prompt; target?: number; drifting?: boolean;
   forced?: boolean;
 };
@@ -124,6 +125,7 @@ export class RoadMode {
   private feel?: SpeedFeel;
   private feelRequest?: object;
   private best = readBest(edition);
+  private bestByWay: Partial<Record<PlayWay, NonNullable<typeof this.best>>> = {};
   private hornAt = -Infinity;
   private review = new PhraseRun(driver.situation);
   private dialogue = new ModeDialogue({
@@ -259,16 +261,15 @@ export class RoadMode {
     this.crest = undefined;
     run.pick = pick;
     run.way = way;
-    run.gate.prompt = prompt;
     this.drive(run);
-    this.showGate(run.gate, run.score);
+    this.openGate(run, prompt);
     return true;
   }
 
   private newRun(track: Track, view: RoadView, car: RoadCar, pick?: Run["pick"], way: PlayWay = "words") {
     const run: Run = this.run = {
       track, view, car, score: new RunScore(DRIVE_SECONDS, ROAD_UI.title, this.review), pick, way, ghost: new GhostRecorder(),
-      gateAt: FIRST_GATE, promptIn: 0, feedback: 0, distance: 0, sampledTime: 0,
+      distance: 0, sampledTime: 0,
     };
     run.ghost.sample(0, car.pose);
     return run;
@@ -276,6 +277,7 @@ export class RoadMode {
 
   private drive(run: Run) {
     this.phase = "drive";
+    this.best = this.bestByWay[run.way] ?? readBest(edition, undefined, "road", run.way);
     useStore.getState().setHud({ ride: "car" });
     audio.stopAmbience();
     countPlay("games", "road");
@@ -283,10 +285,8 @@ export class RoadMode {
   }
 
   private warmNextPrompt(run: Run) {
-    const { car, score, gateAt } = run;
-    const time = score.duration - score.elapsed;
-    const cruise = 16.2 + 9.6 * (score.elapsed + time / 2) / score.duration;
-    const remaining = gatesLeft(gateAt - car.s, cruise * time, nextGate(0, score.total + 1));
+    const { score, way } = run;
+    const remaining = estimatedGatesLeft(score.duration - score.elapsed, way === "phrases", score.total);
     run.nextPrompt = run.pick?.(score.history, remaining);
     if (run.nextPrompt) void preloadBoardFont(run.nextPrompt.options);
   }
@@ -327,24 +327,20 @@ export class RoadMode {
     else if (this.phase === "result") this.lift?.driver.update(frame.dt);
   }
 
-  private play({ voice, speed, say, male }: Clip) {
-    void audio.play(voice, speed, say, { male, slow: !!useStore.getState().settings.slowVoice });
-  }
-
   private openGate(run: Run, prompt = run.nextPrompt) {
     if (!prompt) return;
+    const { car, score, view } = run;
     run.nextPrompt = undefined;
-    run.gate = new Gate(run.gateAt, prompt, run.view.gateMaterial);
-    run.view.scene.add(run.gate.mesh);
-    this.showGate(run.gate, run.score);
-  }
-
-  private showGate(gate: Gate, score: RunScore) {
-    const { prompt, id } = gate;
+    const approach = run.approach = new GatePacer(car.s, Math.max(car.speed, roadCruise(score.elapsed)), startCue(prompt));
+    if (run.gate) run.gate.place(approach.distance, prompt);
+    else {
+      run.gate = new Gate(approach.distance, prompt, view.gateMaterial);
+      view.scene.add(run.gate.mesh);
+    }
+    run.track.scheduleFeedback(approach.distance, score.total, car.s);
+    view.props.update(run.track, false, true);
     score.show(prompt);
-    useRoad.setState({ prompt, gateId: id, sayIt: score.sayIt.open(gateSayItTarget(prompt)) });
-    if (prompt.phrase) karaoke.road.prompt(prompt.phrase.pClip);
-    else if (!prompt.gap) this.play(prompt.word.clip);
+    useRoad.setState({ prompt, gateId: run.gate.id, sayIt: score.sayIt.open(gateSayItTarget(prompt)) });
   }
 
   private driveFeedback(run: Run, dt: number) {
@@ -378,26 +374,17 @@ export class RoadMode {
 
   private updateRun(frame: ModeFrame, run: Run) {
     const { car, score, view, track } = run;
-    const dt = Math.min(frame.dt, DRIVE_SECONDS - score.elapsed);
-    if (run.reveal && (run.reveal.in -= (run.way === "phrases" ? frame.dt : dt)) <= 0) {
-      if ("phrase" in run.reveal) {
-        run.feedback = 0;
-        const feedback = useRoad.getState().feedback;
-        const correction = feedback && { ...feedback, correcting: true };
-        useRoad.setState({ feedback: correction });
-        karaoke.road.show(run.reveal.phrase, run.reveal.situationId, () => {
-          if (useRoad.getState().feedback === correction) useRoad.setState({ feedback: undefined });
-        });
-      } else this.play(run.reveal.clip);
-      run.reveal = undefined;
-    }
-    if (dt <= 0) {
-      if (score.elapsed >= DRIVE_SECONDS && !this.finishingPhrase(run)) this.finish(run);
-      return;
-    }
+    const { dt, x } = frame;
     const ended = score.advance(dt);
+    const approach = run.approach;
+    approach?.step(dt, car.s);
+    if (run.replay && approach?.cue.end !== undefined) {
+      run.replay = false;
+      if (run.gate) startCue(run.gate.prompt);
+    }
+    if (Math.abs(x) > 0.001) run.target = undefined;
     const oldBoost = car.boost > 0, oldWobble = car.wobble;
-    const motion = car.drive({ ...frame, dt }, score.elapsed, track, run.target);
+    const motion = car.drive(frame, score.elapsed, track, run.target, approach);
     run.distance += motion.groundDistance;
     run.sampledTime += dt;
     run.ghost.sample(run.sampledTime, car.pose);
@@ -413,7 +400,10 @@ export class RoadMode {
       run.gate = undefined;
       useRoad.setState({ prompt: undefined, gateId: undefined });
     }
-    if (run.gate && !run.gate.crossed && car.s >= run.gate.distance) {
+    if (run.gate && approach?.crossed(car.s)) {
+      run.approach = undefined;
+      run.replay = false;
+      audio.stop();
       score.sayIt.close();
       const { prompt, distance } = run.gate;
       const lane = import.meta.env.DEV && run.forced !== undefined
@@ -431,37 +421,22 @@ export class RoadMode {
         car.stumble();
         audio.sfx("error");
       }
-      let correction = 0;
-      if (prompt.phrase) {
-        if (correct) karaoke.road.show(prompt.phrase, word.situation);
-        else {
-          karaoke.road.stop();
-          audio.stop();
-          run.reveal = { phrase: prompt.phrase, situationId: word.situation, in: WRONG_PHRASE_DELAY };
-        }
-      } else if (!correct) this.play(prompt.word.clip);
-      if (prompt.gap) {
-        if (correct) this.play(prompt.gap.clip);
-        else {
-          const { voice, speed, say } = prompt.word.clip;
-          correction = Math.min(1.8, (audio.clipDuration(voice, speed, say) ?? 0.75) + 0.32);
-          run.reveal = { clip: prompt.gap.clip, in: correction };
-        }
-      }
       run.gate.cross(lane, correct);
       run.target = undefined;
-      run.feedback = correct ? 1.23 : 2.3;
-      run.promptIn = prompt.gap ? Math.max(2.5, Math.min(4.8, correction + (audio.clipDuration(prompt.gap.clip.voice, prompt.gap.clip.speed, prompt.gap.clip.say) ?? 2.5))) : run.feedback;
-      run.gateAt = nextGate(distance, score.total);
-      this.warmNextPrompt(run);
       useRoad.setState({ sayIt: undefined, streak: score.streak, feedback: { correct, word, phrase: !!prompt.phrase } });
-    } else {
-      if (run.feedback > 0 && (run.feedback -= dt) <= 0) useRoad.setState({ feedback: undefined });
-      if ((run.promptIn -= dt) <= 0 && !ended && !run.gate) this.openGate(run);
+      run.feedback = gateFeedback("road", prompt, correct, word.situation, () => {
+        const feedback = useRoad.getState().feedback;
+        if (feedback) useRoad.setState({ feedback: { ...feedback, correcting: true } });
+      });
+      if (!ended) this.warmNextPrompt(run);
+    } else if (run.feedback?.step(dt)) {
+      run.feedback = undefined;
+      useRoad.setState({ feedback: undefined });
     }
+    if (!ended && !run.feedback && !run.gate && track.feedbackClear(car.s)) this.openGate(run);
     // Both road contacts and a missed gate can reduce the car's ground speed this step.
     this.driveFeedback(run, dt);
-    view.pose(car.pose, this.best && ghostAt(this.best.frames, score.elapsed), this.feel?.visualStrength ?? 0, motion.drifting,
+    view.pose(car.pose, this.best && ghostAt(this.best.frames, run.sampledTime), this.feel?.visualStrength ?? 0, motion.drifting,
       car.wobble, frame.time, dt, car.boost > 0, car.speed);
     if (view.hasSeatedPlayer) {
       const player = this.host.player();
@@ -470,10 +445,8 @@ export class RoadMode {
     }
     const remaining = Math.ceil(DRIVE_SECONDS - score.elapsed);
     if (useRoad.getState().remaining !== remaining) useRoad.setState({ remaining });
-    if (ended && !this.finishingPhrase(run)) this.finish(run);
+    if (ended && !run.approach && !run.feedback) this.finish(run);
   }
-
-  private finishingPhrase(run: Run) { return run.way === "phrases" && (run.reveal || karaoke.road.visible); }
 
   private finish(run: Run) {
     this.phase = "result";
@@ -486,8 +459,8 @@ export class RoadMode {
     const { score } = run;
     rememberRun(edition, run.way, score.history);
     const best = { points: score.points, frames: run.ghost.frames };
-    const record = saveBest(edition, best, this.best);
-    if (record) this.best = best;
+    const record = saveBest(edition, best, this.best, undefined, "road", run.way);
+    if (record) this.bestByWay[run.way] = this.best = best;
     const cards = keepRunPhrases(score, ROAD_UI.title);
     useStore.getState().setHud({ ride: null });
     useRoad.setState({ phase: "result", feedback: undefined, prompt: undefined, gateId: undefined, sayIt: undefined, result: {
@@ -529,10 +502,10 @@ export class RoadMode {
     }
     if (name === "replay" && this.run?.gate && !this.run.gate.crossed && !this.run.gate.prompt.gap) {
       useRoad.getState().sayIt?.cancel();
-      const { prompt } = this.run.gate;
-      if (prompt.phrase) karaoke.road.prompt(prompt.phrase.pClip, true);
-      else this.play(prompt.word.clip);
+      if (this.run.approach?.cue.end === undefined) this.run.replay = true;
+      else startCue(this.run.gate.prompt);
     }
+    if (name === "steer" && typeof value === "string" && this.phase === "drive") this.steer(Number(value));
     if (name === "horn" && this.phase === "drive" && this.host.time() - this.hornAt >= 0.36) {
       this.hornAt = this.host.time();
       audio.sfx("horn");
@@ -656,7 +629,7 @@ export class RoadMode {
       pieces: run?.track.pieces.size, released: run?.track.released,
       gates: gate?.prompt.options, right: gate?.prompt.right, gateDistance: run && gate && gate.distance - run.car.s,
       ...(import.meta.env.DEV ? { way: ui.way, phrasePrompt: gate?.prompt.phrase && { p: gate.prompt.phrase.p, pClip: gate.prompt.phrase.pClip },
-        karaoke: karaoke.road.debug() } : {}),
+        karaoke: karaoke.road.debug(), ...(run?.approach?.debug(run.car.s, run.car.speed) ?? { cueEndsIn: 0, gateIn: undefined, window: CHOOSE_WINDOW }) } : {}),
       word: gate && gateWord(gate.prompt), gap: !!gate?.prompt.gap, points: run?.score.points, said: run?.score.sayIt.count,
       rightGates: run?.score.right, totalGates: run?.score.total, streak: run?.score.streak, result: ui.result,
       choices: ui.choices.map(({ key }) => key), line: ui.line?.key, liftFrame: this.lift?.framing(), ghost: !!this.best };

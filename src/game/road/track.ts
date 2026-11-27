@@ -2,7 +2,6 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { CREST_HEIGHT, EXIT_ASPHALT, EXIT_MEADOW, EXIT_PREVIEW_LENGTH, EXIT_SHARED_LENGTH, EXIT_VERGE, LANE, makeExitGeometry, ROAD_HALF, roadCenter, roadHeight } from "../world/roadExit";
 import { colourMerge, rand } from "../world/util";
-import { FIRST_GATE, nextGate } from "./run";
 import { ROAD_LOOK } from "./look";
 
 export const PIECE_LENGTH = EXIT_SHARED_LENGTH;
@@ -15,7 +14,7 @@ export const course = (s: number) => Math.PI - Math.atan((center(s + 0.5) - cent
 export const laneOffset = (lane: number) => (lane - 1) * LANE;
 export const laneAt = (x: number) => THREE.MathUtils.clamp(Math.round(x / LANE) + 1, 0, 2);
 
-type Kind = "cone" | "boost" | "ramp" | "cactus" | "rock";
+type Kind = "cone" | "boost" | "ramp";
 export type Feature = { kind: Kind; s: number; x: number; hit: boolean; phase: number };
 type Scenery = { kind: "cactus" | "rock" | "pole" | "sign"; s: number; x: number; seed: number };
 type ObstacleKind = "cactus" | "pole" | "wire";
@@ -107,7 +106,10 @@ const POLE_FIRST = 10;
 const OPENING_SIGHTLINE = 96;
 const OPENING_SHOULDER = 24;
 // Keep the far end of the last opening span wide until the entire sightline is clear.
-const poleOffset = (s: number) => s < OPENING_SIGHTLINE + POLE_GAP ? OPENING_SHOULDER : POLE_X;
+// The road center stays inside ±10 m. Keep scenery outside the full camera-to-gate corridor.
+const sightlineOffset = (s: number, x: number, margin: number) =>
+  Math.sign(x) * Math.max(Math.abs(x), margin - Math.sign(x) * center(s));
+const poleOffset = (s: number) => sightlineOffset(s, s < OPENING_SIGHTLINE + POLE_GAP ? OPENING_SHOULDER : POLE_X, 23);
 export const firstPole = () => ground(POLE_FIRST, poleOffset(POLE_FIRST), 6.33);
 function wire(s0: number) {
   const positions: number[] = [], index: number[] = [];
@@ -223,11 +225,61 @@ const sceneryParts = {
   rock: (): Part[] => [[new THREE.DodecahedronGeometry(1), "#ad7960"]],
 };
 
+const FEEDBACK_FEATURES = ["cone", "boost", "ramp"] as const;
+const FEATURE_OFFSET = 16;
+export const GATE_CLEAR_AFTER = 12;
+
+function featureGeometry({ kind, s, x }: Feature) {
+  const parts: Part[] = [];
+  if (kind === "boost") {
+    add(parts, ribbon(s - 3, 6, x - 1.53, x + 1.53, 0.036, 4), "#187b79");
+    for (const side of [-1, 1]) {
+      const edge = x + side * 1.45;
+      add(parts, ribbon(s - 3, 6, edge - 0.065, edge + 0.065, 0.048, 4), "#a9ffe5");
+    }
+    parts.push(...chevrons(s - 2.75, x, 4, (u, offset) => point(u, offset, 0.075)));
+  } else if (kind === "ramp") {
+    add(parts, wedge(s, x), "#d66a3d");
+    parts.push(...chevrons(s - 1.5, x, 2, (u, offset) =>
+      rampTop(u, offset, 0.045 + (u - s + RAMP_LENGTH / 2) / RAMP_LENGTH * RAMP_RISE)));
+  }
+  return parts.length ? colourMerge(parts) : undefined;
+}
+
 export class Track {
   readonly group = new THREE.Group();
   readonly pieces = new Map<number, TrackPiece>();
   private material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   released = 0;
+  private scheduled = new Map<number, Feature>();
+  private feedbackEnd = 0;
+
+  feedbackClear(position: number) { return position >= this.feedbackEnd; }
+
+  scheduleFeedback(gate: number, index: number, from = -Infinity) {
+    this.feedbackEnd = gate + GATE_CLEAR_AFTER;
+    // Add a feature while it is distant, and wait for the whole feature to pass before opening another gate.
+    if (index % 2 || gate + FEATURE_OFFSET - 3 - from < 40) return;
+    const r = rand(409 + index * 71);
+    const kind = FEEDBACK_FEATURES[(index / 2) % FEEDBACK_FEATURES.length];
+    const s = gate + FEATURE_OFFSET;
+    const feature: Feature = { kind, s, x: laneOffset(Math.floor(r() * 3)), hit: false, phase: r() };
+    this.feedbackEnd = s + Math.max(3.2, RAMP_LENGTH / 2 + 0.2);
+    const pieceIndex = Math.floor(s / PIECE_LENGTH);
+    this.scheduled.set(pieceIndex, feature);
+    const piece = this.pieces.get(pieceIndex);
+    if (piece) this.addFeature(piece, feature);
+  }
+
+  private addFeature(piece: TrackPiece, feature: Feature) {
+    piece.features.push(feature);
+    const geometry = featureGeometry(feature);
+    if (!geometry) return;
+    const original = piece.mesh.geometry;
+    piece.mesh.geometry = mergeGeometries([original, geometry], false)!;
+    original.dispose();
+    geometry.dispose();
+  }
 
   constructor(private readonly opening?: RoadOpening) {}
 
@@ -252,6 +304,8 @@ export class Track {
       ? { ...prepared, geometry: prepared.geometry.clone(), features: prepared.features.map((feature) => ({ ...feature })) }
       : Track.build(index);
     const piece = { ...pieceData, index, mesh: new THREE.Mesh(geometry, this.material) };
+    const feature = this.scheduled.get(index);
+    if (feature) this.addFeature(piece, feature);
     this.pieces.set(index, piece);
     this.group.add(piece.mesh);
   }
@@ -262,12 +316,14 @@ export class Track {
     piece.mesh.removeFromParent();
     piece.mesh.geometry.dispose();
     this.pieces.delete(index);
+    this.scheduled.delete(index);
     this.released++;
   }
 
   dispose() {
     for (const index of this.pieces.keys()) this.release(index);
     this.material.dispose();
+    this.scheduled.clear();
   }
 
   static opening(meadow?: THREE.Color): RoadOpening {
@@ -310,7 +366,8 @@ export class Track {
     }
     // Marker posts count the metres on both shoulders: the rhythm of the road.
     for (const side of [-1, 1]) for (let at = 4; at < PIECE_LENGTH; at += 16) {
-      const base = point(s + at, side * (ROAD_HALF + 0.95), -0.07);
+      const atS = s + at;
+      const base = ground(atS, sightlineOffset(atS, side * (ROAD_HALF + 0.95), 20), -0.07);
       add(parts, new THREE.BoxGeometry(0.13, 0.86, 0.09).translate(base.x, base.y + 0.43, base.z), "#f4ecdc");
       add(parts, new THREE.BoxGeometry(0.15, 0.17, 0.11).translate(base.x, base.y + 0.66, base.z), side < 0 ? "#f0a23c" : "#d9573f");
     }
@@ -327,7 +384,8 @@ export class Track {
     // Scrub and stones scattered over the nearer sand.
     for (let j = 0; j < 14; j++) {
       const side = j % 2 ? 1 : -1, out = 7.8 + r() * r() * 46, size = 0.26 + r() * 0.5;
-      const base = ground(s + r() * PIECE_LENGTH, side * out);
+      const at = s + r() * PIECE_LENGTH;
+      const base = ground(at, sightlineOffset(at, side * out, 21));
       const bush = j % 7 === 6
         ? new THREE.DodecahedronGeometry(size * 0.7, 0).scale(1.3, 0.55, 1)
         : new THREE.IcosahedronGeometry(size, 0).scale(1.25, 0.62, 1.1);
@@ -339,55 +397,10 @@ export class Track {
       kind: (j + Number(side > 0)) % 2 ? "cactus" : "rock", s: s + 6 + j * 14 + r() * 6,
       x: side * (j < 3 ? 7.7 + r() * 4.5 : 16 + r() * 18), seed: r(),
     });
-    let gate = FIRST_GATE, gateNumber = 0;
-    while (gate < s - 3) gate = nextGate(gate, ++gateNumber);
-    const nearbyGates: number[] = [];
-    while (gate < s + PIECE_LENGTH + 27) {
-      nearbyGates.push(gate);
-      gate = nextGate(gate, ++gateNumber);
-    }
-    const place = (kind: Kind, at: number, lane: number, phase = r()) => {
-      const position = s + at, reach = kind === "boost" ? 3 : kind === "ramp" ? RAMP_LENGTH / 2 : 0.41;
-      if (nearbyGates.some((g) => position - reach < g && position + reach > g - 24)) return;
-      features.push({ kind, s: position, x: laneOffset(lane), phase, hit: false });
-    };
-    if (index === 0) {
-      // Introduce one feature at a time, with a clear way around each.
-      place("cone", 13, 2);
-      place("boost", 24, 1);
-      place("ramp", 42, 2);
-      place("cone", 38, 0);
-      place("cone", 47, 0);
-      place("boost", 61, 2);
-    } else if (index > 0) {
-      const lane = Math.floor(r() * 3);
-      place(index % 2 === 0 ? "boost" : "ramp", 33, lane);
-      place("cone", 16, (lane + 1) % 3);
-      if (index >= 6 && index % 2 === 0) place("cone", 46, (lane + 2) % 3);
-      if (index >= 4 && index % 3 !== 0) {
-        const kind = index % 2 ? "rock" : "cactus", x = index % 4 > 1 ? -6.7 : 6.7;
-        scenery.push({ kind, s: s + 42, x, seed: 0.52 });
-        features.push({ kind, s: s + 42, x, hit: false, phase: 0 });
-      }
-    }
-    for (const { kind, s: at, x } of features) {
-      if (kind === "boost") {
-        add(parts, ribbon(at - 3, 6, x - 1.53, x + 1.53, 0.036, 4), "#187b79");
-        for (const side of [-1, 1]) {
-          const edge = x + side * 1.45;
-          add(parts, ribbon(at - 3, 6, edge - 0.065, edge + 0.065, 0.048, 4), "#a9ffe5");
-        }
-        parts.push(...chevrons(at - 2.75, x, 4, (u, offset) => point(u, offset, 0.075)));
-      } else if (kind === "ramp") {
-        add(parts, wedge(at, x), "#d66a3d");
-        parts.push(...chevrons(at - 1.5, x, 2, (u, offset) =>
-          rampTop(u, offset, 0.045 + (u - at + RAMP_LENGTH / 2) / RAMP_LENGTH * RAMP_RISE)));
-      }
-    }
     // Scenery is fixed for the lifetime of a piece. Fold it into the road mesh to save separate draws.
     for (const { kind, s: at, x, seed } of scenery) {
       const k = kind === "rock" ? 0.36 + seed * 1.4 : kind === "pole" ? 1 : 0.78 + seed * 0.66;
-      const offset = kind === "cactus" && at < OPENING_SIGHTLINE ? Math.sign(x) * Math.max(Math.abs(x), OPENING_SHOULDER) : x;
+      const offset = kind === "pole" ? x : sightlineOffset(at, x, 23 + k);
       const base = ground(at, offset, kind === "rock" ? 0.1 : -0.07);
       const firstPart = parts.length;
       for (const [geometry, color] of sceneryParts[kind]()) {

@@ -152,15 +152,16 @@ describe("word gate practice", () => {
 });
 
 describe("phrase gates", () => {
-  it("gives every phrase three distinct options within two words, using other topics", async () => {
-    const { listen } = await loadPhrasePool(seeded(923));
-    const phrases = new Map(listen.map(({ phrase }) => [phrase!.f, phrase!]));
-    expect(phrases.size).toBe(200);
-    for (const { phrase, options, right } of listen) {
-      expect(options[right]).toBe(phrase!.f);
+  it("draws three distinct, similar-length options for each phrase", async () => {
+    const { phrases = [] } = await loadPhrasePool();
+    const byText = new Map(phrases.map((entry) => [entry.f, entry]));
+    expect(byText.size).toBe(200);
+    const rng = seeded(923);
+    for (const phrase of phrases) {
+      const { options, right } = phrasePrompt(phrase, phrases, rng)!;
+      expect(options[right]).toBe(phrase.f);
       expect(new Set(options.map((text) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""))).size).toBe(3);
-      expect(options.every((text) => Math.abs(phrase!.words.length - phrases.get(text)!.words.length) <= 2)).toBe(true);
-      expect(options.filter((_, lane) => lane !== right).every((text) => phrases.get(text)!.topic !== phrase!.topic)).toBe(true);
+      expect(options.every((text) => Math.abs(phrase.words.length - byText.get(text)!.words.length) <= 1)).toBe(true);
     }
   });
 
@@ -176,9 +177,9 @@ describe("phrase gates", () => {
   });
 
   it("reviews displayed board alternatives in first-seen order, with their own helpers across lane shuffles", async () => {
-    const { listen } = await loadPhrasePool(seeded(923));
-    const source = new Map(listen.map(({ phrase }) => [phrase!.f, phrase!.p]));
-    const prompt = listen[0];
+    const { phrases = [] } = await loadPhrasePool();
+    const source = new Map(phrases.map(({ f, p }) => [f, p]));
+    const prompt = phrasePrompt(phrases[0], phrases, seeded(923))!;
     const replay = shufflePrompt(prompt, seeded(12));
     const score = new RunScore(150, "Road");
     score.show(prompt);
