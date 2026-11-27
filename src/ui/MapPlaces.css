@@ -79,6 +79,8 @@
   font-weight: 800;
   white-space: nowrap;
 }
+.map-sheet .map-pin:has(.map-place-label) { z-index: 3; }
+.map-sheet .map-pin:has(.map-place-label) .map-place-label { top: calc(50% - 8px); }
 .map-canvas :is(.map-me, .map-objective, .map-selected-point) {
   position: absolute;
   pointer-events: none;

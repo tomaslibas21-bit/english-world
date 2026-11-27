@@ -100,6 +100,7 @@
   transition: none;
 }
 .convo .yt-scroll :is(button, summary, [tabindex]):focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.convo .say-toggles .toggle.on:focus-visible { outline: 3px solid var(--focus); outline-offset: -6px; }
 .convo .yt-scroll button:disabled {
   background: var(--g-strip); color: var(--ink-faint); border: 1px dashed var(--control-edge); opacity: 1;
   box-shadow: none; filter: none; transform: none; pointer-events: none;

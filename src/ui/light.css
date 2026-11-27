@@ -39,6 +39,7 @@ body.light-mode { background: var(--lh-bg); }
 .lh-progress b { color: var(--ink); }
 .lh-bar { flex: 1 1 150px; height: 10px; border-radius: 999px; background: var(--g-track); overflow: hidden; }
 .lh-bar i { display: block; height: 100%; min-width: 10px; border-radius: inherit; background: var(--accent); }
+.lh-bar[aria-valuenow="0"] i { min-width: 0; }
 .lh-stars { display: inline-flex; align-items: center; gap: 5px; }
 .lh-stars .ui-icon { color: var(--gold); }
 .lh-howto { background: var(--panel-solid); }
@@ -73,6 +74,9 @@ body.light-mode { background: var(--lh-bg); }
   .lh-tool:not(.lh-3d) { width: 44px; }
   .lh-tool:not(.lh-3d) > span:not(.due-badge) { display: none; }
   .lh-tool.phrasebook-tool { padding-inline: 0; }
+}
+@media (max-width: 480px) and (orientation: portrait) {
+  .lh-tools { gap: 4px; }
 }
 @media (min-width: 761px) { .lh-foot { display: none; } }
 @media (max-width: 480px) {

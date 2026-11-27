@@ -19,6 +19,10 @@
   .overlay > .phone .phone-close)[data-pad-focus]:focus:not(.barista-chip[data-repair]) {
   outline-color: var(--g-on-accent) !important;
 }
+.convo .say-toggles .toggle.on[data-pad-focus]:focus {
+  outline: 3px solid var(--focus) !important;
+  outline-offset: -6px !important;
+}
 :where(.toolbar .icon-btn, .hud :is(.prompt, .act-btn, .jump-btn), .view-chip button)[data-pad-focus]:focus {
   box-shadow: 0 0 0 5px var(--panel-solid), var(--shadow-sm);
 }
