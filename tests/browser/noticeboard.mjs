@@ -54,6 +54,11 @@ try {
   await summary.click();
   assert.equal(await page.locator(".objective-card [aria-expanded=true]").count(), 1);
   assert.match(await page.locator(".hud .prompt").innerText(), /Skaityti dienos frazę/);
+  assert.equal(await page.locator(".hud .prompt kbd").innerText(), "E");
+  await page.evaluate(() => window.__ew.store.getState().setHud({ showTouch: true }));
+  assert.equal(await page.locator(".hud .act-btn").innerText(), "Skaityti");
+  assert.equal(await page.locator(".hud .prompt").count(), 0);
+  await page.evaluate(() => window.__ew.store.getState().setHud({ showTouch: false }));
   // Leave with the quest open, then approach again. Each new Read prompt folds it for that visit.
   await page.evaluate(() => window.__ew.game.walkTo(32, -14));
   await until(() => window.__ew.game.player.root.position.z > -14.8 && window.__ew.store.getState().hud.prompt?.kind !== "read");

@@ -122,5 +122,21 @@ try {
   await tap(1);
   await page.waitForSelector(".passport", { state: "detached" });
   assert(await page.locator(".hud .prompt").evaluate(el => el === document.activeElement));
+  await page.locator(".hud .prompt").tap();
+  await row.tap();
+  const folio = page.locator(".passport-folio .passport-pages");
+  const previous = folio.getByRole("button", { name: "Ankstesnis puslapis" });
+  const following = folio.getByRole("button", { name: "Kitas puslapis" });
+  assert(await previous.isDisabled());
+  assert(await following.isEnabled());
+  for (const arrow of [previous, following]) {
+    const bounds = await arrow.boundingBox();
+    assert(bounds && bounds.width >= 44 && bounds.height >= 44);
+  }
+  assert.match(await folio.locator("span").innerText(), /^1 \/ /);
+  await following.tap();
+  assert.match(await page.locator(".passport > footer .passport-pages span").innerText(), /^2 \/ /);
+  await page.getByRole("button", { name: "Ankstesnis puslapis" }).tap();
+  await row.waitFor();
   console.log("Town hall touch, pagination, café proof, controller and keyboard return passed.");
 } finally { await browser.close(); }

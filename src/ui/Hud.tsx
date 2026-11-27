@@ -154,6 +154,8 @@ export function Hud() {
   const moving = hud.walking || riding;
   const kind = hud.prompt?.kind;
   const libraryDoorPrompt = kind === "library-enter" || kind === "library-exit";
+  const repeatsTouchAction = hud.input === "touch" && hud.showTouch && hud.prompt?.touchLabel && !hud.prompt.lt
+    && hud.prompt.touchLabel === touchActionText(hud.prompt);
   const talk = kind === "talk";
   const namedTalk = talk && hud.prompt?.label.startsWith("Kalbėtis: ") === true;
   const zone = hud.minimap.zone;
@@ -192,7 +194,7 @@ export function Hud() {
       {!hud.panel && <LyricStrip sidewaysPhone={screen.sidewaysPhone} />}
       {!hud.panel && hud.reaction && <ReactBubble key={hud.reaction.id} line={hud.reaction} />}
       {/* (on a phone the way out of a car is the round button itself: no second label over it) */}
-      {hud.prompt && !hud.panel && !(hud.showTouch && hud.prompt.kind === "out") && (
+      {hud.prompt && !hud.panel && !repeatsTouchAction && !(hud.showTouch && hud.prompt.kind === "out") && (
         <button className={"prompt" + (hud.showTouch ? " touch" : "") + (kind === "library" || kind === "library-stand" ? " library-prompt" : "") + (libraryDoorPrompt ? " library-door-prompt" : "") + (kind === "arcade" ? " cabinet-prompt" : "")} lang={libraryDoorPrompt ? "lt" : undefined} data-library-stand={kind === "library-stand" || undefined}
           onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") event.stopPropagation(); }} onClick={() => game?.interact()}>
           {hud.input !== "touch" && <kbd aria-hidden>{hud.input === "gamepad" ? "X" : hud.prompt.label === ROAD_UI.drive ? <Icon name="key" size={18} /> : "E"}</kbd>}
@@ -679,11 +681,30 @@ function HornButton({ touch }: { touch?: boolean }) {
     title={ROAD_UI.horn} onClick={() => game?.horn?.()}><Icon name="horn" size={23} /></button>;
 }
 
+function touchActionText({ kind, label, touchLabel }: NonNullable<HudState["prompt"]>) {
+  switch (kind) {
+    case "arcade": case "library": case "library-stand": case "library-enter": case "library-exit":
+    case "passport": case "phonebooth": return undefined;
+    case "listen": return "Klausyti";
+    case "talk": return "Kalbėti";
+    case "exit": return "Išeiti";
+    case "drive": return "Vairuoti";
+    case "boat": return "Plaukti";
+    case "out": return "Išlipti";
+    case "climb": return "Užlipti";
+    case "surf": return "Banglentė";
+    case "paddle": return "Irkluoti";
+    case "bench": case "taxi": case "barista": case "gofish": case "billiards": case "gym":
+      return touchLabel ?? label;
+    default: return touchLabel || "Įeiti";
+  }
+}
+
 function TouchControls({ road = false, stickOnly = false }: { road?: boolean; stickOnly?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const knob = useRef<HTMLDivElement>(null);
   const prompt = useStore((s) => s.hud.prompt);
-  const label = prompt?.touchLabel ?? prompt?.label;
+  const actionText = prompt && touchActionText(prompt);
   const libraryDoorPrompt = prompt?.kind === "library-enter" || prompt?.kind === "library-exit";
   const ride = useStore((s) => s.hud.ride);
   const fast = useStore((s) => s.hud.fast);
@@ -728,7 +749,12 @@ function TouchControls({ road = false, stickOnly = false }: { road?: boolean; st
       {stick}
       {/* the jump stays under the right thumb; with someone to talk to or a door to go through it moves over for that button
           (a second tap while in the air is a flip: every press goes to the game, which knows where the player is) */}
-      {prompt && prompt.kind !== "arcade" && prompt.kind !== "library" && prompt.kind !== "library-stand" && !libraryDoorPrompt && <button className="act-btn" style={prompt.kind === "gym" ? { fontSize: "min(0.95em, 16px)" } : undefined} onClick={() => game?.interact()} aria-label={prompt.kind === "read" ? prompt.label : prompt.kind === "phonebooth" ? label : prompt.kind === "passport" ? prompt.lt : prompt.kind === "listen" ? prompt.lt : undefined}>{prompt.kind === "passport" ? <Icon name="passport" size={30} /> : prompt.kind === "listen" ? "Klausyti" : prompt.kind === "talk" ? "Kalbėti" : prompt.kind === "exit" ? "Išeiti" : prompt.kind === "drive" ? "Vairuoti" : prompt.kind === "boat" ? "Plaukti" : prompt.kind === "out" ? "Išlipti" : prompt.kind === "climb" ? "Užlipti" : prompt.kind === "surf" ? "Banglentė" : prompt.kind === "paddle" ? "Irkluoti" : prompt.kind === "phonebooth" ? <Icon name="phoneCall" size={30} /> : (prompt.touchLabel || prompt.kind === "bench" || prompt.kind === "taxi" || prompt.kind === "barista" || prompt.kind === "gofish" || prompt.kind === "billiards" || prompt.kind === "gym") ? label : "Įeiti"}</button>}
+      {prompt && (actionText !== undefined || prompt.kind === "passport" || prompt.kind === "phonebooth") && (
+        <button className="act-btn" style={prompt.kind === "gym" ? { fontSize: "min(0.95em, 16px)" } : undefined}
+          onClick={() => game?.interact()} aria-label={prompt.kind === "read" ? prompt.label : prompt.kind === "phonebooth" ? prompt.touchLabel ?? prompt.label : prompt.kind === "passport" || prompt.kind === "listen" ? prompt.lt : undefined}>
+          {prompt.kind === "passport" ? <Icon name="passport" size={30} /> : prompt.kind === "phonebooth" ? <Icon name="phoneCall" size={30} /> : actionText}
+        </button>
+      )}
       {(ride === "car" || ride === "taxi") && <HornButton touch />}
       {/* (at a wheel the same button is the brake, for as long as it is held; in the water, a dive and the way back up) */}
       {ride === "car" || ride === "boat" || ride === "taxi"

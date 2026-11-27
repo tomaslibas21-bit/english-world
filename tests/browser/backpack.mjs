@@ -235,8 +235,8 @@ try {
   await t.evaluate(() => window.__ew.store.getState().setHud({ showTouch: true }));
   await t.locator('.ride-menu[aria-expanded="false"]').evaluate(el => el.click());
   assert.equal(await t.locator(".objective-summary .objective-meta").count(), 0);
-  assert.equal(await t.locator(".hud .prompt").innerText(), "Prisėsti");
-  assert.equal(await t.locator(".hud .prompt kbd").count(), 0);
+  assert.equal(await t.locator(".hud .act-btn").innerText(), "Prisėsti");
+  assert.equal(await t.locator(".hud .prompt").count(), 0);
   const bounds = await controls.tool.evaluate((el) => {
     const box = (target) => target.getBoundingClientRect().toJSON();
     return { button: box(el), glyph: box(el.querySelector("svg")), flap: box(el.querySelector(".pack-flap")),

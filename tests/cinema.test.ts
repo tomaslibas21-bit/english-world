@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Vector3, type WebGLRenderer } from "three";
+import { Box3, Color, Vector3, type WebGLRenderer } from "three";
 import { CinemaMode } from "../src/game/cinema/mode";
 import { CINEMA_SEAT, FILM_SECONDS, SHOTS } from "../src/game/cinema/program";
 import { useCinema } from "../src/game/cinema/state";
@@ -30,6 +30,13 @@ function theater(reduced = false) {
   museum = true;
   const renderer = { getPixelRatio: () => 1 } as WebGLRenderer;
   return { mode, host, page, player, frame: (dt: number, width = 390) => mode.project(renderer, width, 664, dt) };
+}
+
+function projector() {
+  const render = vi.fn(), setScissor = vi.fn();
+  const renderer = { getClearColor: (color: Color) => color, getClearAlpha: () => 1,
+    setClearColor() {}, clear() {}, setViewport() {}, setScissorTest() {}, setScissor, render } as unknown as WebGLRenderer;
+  return { renderer, render, setScissor };
 }
 
 afterEach(() => {
@@ -65,6 +72,7 @@ describe("the museum theater", () => {
     const { HarborFilm } = await vi.importActual<typeof import("../src/game/cinema/film")>("../src/game/cinema/film");
     const film = new HarborFilm();
     const bird = film["bird"], camera = film["camera"];
+    const { renderer } = projector();
     try {
       for (const time of [5, SHOTS[1].still, 13.9]) {
         film.pose(time, 1, 0);
@@ -73,6 +81,7 @@ describe("the museum theater", () => {
       }
       for (const [shot, time] of [[2, 20.6], [3, 29.7], [4, SHOTS[4].still], [5, 58]]) {
         film.pose(time, shot, 0);
+        film.draw(renderer, 1280, 800);
         camera.updateMatrixWorld();
         expect(Math.abs(bird.position.x - 2.4)).toBeLessThan(0.64);
         const body = bird.localToWorld(new Vector3(0, 0.18, 0)).project(camera);
@@ -80,6 +89,44 @@ describe("the museum theater", () => {
         expect(body.y).toBeGreaterThan(band[0]);
         expect(body.y).toBeLessThan(band[1]);
       }
+    } finally { film.dispose(); }
+  });
+
+  it("frames the keeper's hand, lunch, gull and whole lighthouse in every portrait shot with one render", async () => {
+    vi.stubGlobal("document", townCanvasDocument());
+    const { HarborFilm } = await vi.importActual<typeof import("../src/game/cinema/film")>("../src/game/cinema/film");
+    const film = new HarborFilm(), camera = film["camera"];
+    const { renderer, render, setScissor } = projector();
+    const bounds = new Box3();
+    const tower = new Box3(new Vector3(1.76, -0.86, -15.64), new Vector3(3.04, 3.34, -14.36));
+    const inside = (point: Vector3) => {
+      const { x, y } = point.clone().project(camera);
+      return Math.abs(x) < 1 && Math.abs(y) < 1;
+    };
+    const fits = ({ min, max }: Box3) => [min.x, max.x].every(x => [min.y, max.y].every(y =>
+      [min.z, max.z].every(z => inside(new Vector3(x, y, z)))));
+    try {
+      for (let frame = SHOTS[1].start * 24; frame < FILM_SECONDS * 24; frame++) {
+        const time = frame / 24;
+        const shot = SHOTS.findLastIndex(cut => time >= cut.start);
+        film.pose(time, shot, 1 / 24);
+        film.draw(renderer, 390, 844);
+        camera.updateMatrixWorld();
+        expect(inside(film["hand"]), `hand at ${time}s`).toBe(true);
+        expect(fits(bounds.setFromObject(film["lunch"], true)), `lunch at ${time}s`).toBe(true);
+        const gull = film["flying"].visible ? film["flying"] : film["perched"];
+        bounds.setFromObject(gull, true);
+        expect(fits(bounds), `gull at ${time}s: ${bounds.min.toArray()} to ${bounds.max.toArray()}`).toBe(true);
+        expect(fits(tower), `lighthouse at ${time}s`).toBe(true);
+      }
+      expect(render).toHaveBeenCalledTimes((FILM_SECONDS - SHOTS[1].start) * 24);
+      expect(setScissor).toHaveBeenLastCalledWith(0, 301, 390, 293);
+      film.draw(renderer, 844, 390);
+      expect(setScissor).toHaveBeenLastCalledWith(157, 72, 529, 298);
+      expect(camera.top / camera.right).toBeCloseTo(9 / 16);
+      film.draw(renderer, 1280, 800);
+      expect(setScissor).toHaveBeenLastCalledWith(11, 72, 1258, 708);
+      expect(camera.position.x).toBe(0.1);
     } finally { film.dispose(); }
   });
 

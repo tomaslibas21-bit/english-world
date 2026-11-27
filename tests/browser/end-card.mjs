@@ -11,6 +11,7 @@ const shots = process.env.END_CARD_SHOTS;
 if (shots) mkdirSync(shots, { recursive: true });
 
 const cafe = "s72-cafe";
+const boxOffice = "x09-box-office";
 const returning = {
   version: 1,
   profile: { name: "Test", gender: "m", lookId: "m1", look: { skin: "#f2d3bd", hair: { style: "short", color: "#5a3a25" }, top: "#2a9d8f", bottom: "#264653" } },
@@ -33,6 +34,14 @@ const cafeAnswers = {
   pay: "Card, please.",
   receipt: "No, thanks.",
   closing: "Thank you very much!",
+};
+const boxOfficeAnswers = {
+  order: "Two tickets, please.",
+  show: "The seven o'clock show, please.",
+  seat: "Could we sit together in the middle?",
+  fare: "Yes, two regular tickets.",
+  snack: "Just the tickets, thanks.",
+  pay: "I'll pay by card.",
 };
 
 const browser = await chromium.launch({
@@ -71,8 +80,12 @@ try {
     const press = (target) => options.hasTouch ? target.tap() : target.click();
     const card = page.locator(".ended-box");
     const input = page.locator(".typebox input");
-    async function completeCafe() {
-      await page.evaluate((id) => window.__ew.game.startScenario(id), cafe);
+    async function completeSituation(id, answers) {
+      await page.evaluate((id) => window.__ew.game.startScenario(id), id);
+      await page.waitForFunction((id) => {
+        const { active, sitId } = window.__ew.store.getState().conv;
+        return active && sitId === id;
+      }, id, { timeout: 20000 });
       await page.locator(".convo").waitFor({ timeout: 20000 });
       const intro = page.locator(".scene-intro").getByRole("button", { name: "Pradėti" });
       if (await intro.isVisible()) await press(intro);
@@ -84,15 +97,15 @@ try {
           return store.getState().conv.phase === "ended" ? null : (conv.pending?.id ?? conv.effectiveStep()?.id);
         });
         if (step === null) break;
-        assert(cafeAnswers[step], `${label}: unexpected café step ${step}`);
-        await input.fill(cafeAnswers[step]);
+        assert(answers[step], `${label}: unexpected ${id} step ${step}`);
+        await input.fill(answers[step]);
         await press(page.locator(".typebox").getByRole("button", { name: "Siųsti" }));
       }
       await card.waitFor();
       assert.equal(await card.locator(".ended-title").innerText(), "Užduotis įvykdyta!");
     }
 
-    await completeCafe();
+    await completeSituation(cafe, cafeAnswers);
     const landscape = label === "844x390";
     const shortPhone = landscape || label === "390x664";
     assert.equal(await page.locator(".mission.complete").isVisible(), !shortPhone, `${label}: completed mission row visibility`);
@@ -236,12 +249,33 @@ try {
       }, null, { timeout: 45000 });
       await shot(page, "destination");
     }
-    await completeCafe();
+    await completeSituation(cafe, cafeAnswers);
     await press(nextButton);
     await page.waitForFunction((id) => {
       const c = window.__ew.store.getState().conv;
       return c.active && c.sitId === id && c.phase !== "ended";
     }, next.id, { timeout: 20000 });
+    if (label === "390x844") {
+      await page.evaluate(() => window.__ew.store.getState().setSettings({ lt: true, ipa: false }));
+      await completeSituation(boxOffice, boxOfficeAnswers);
+      const reply = page.locator(".transcript .msg.npc .bubble").last();
+      const words = await reply.locator(".u .en").evaluateAll((units) => units.map((en) => en.firstChild.textContent).join(" "));
+      assert.equal(words, "Here are your tickets. Enjoy the show!");
+      await page.waitForFunction(() => {
+        const transcript = document.querySelector(".transcript");
+        const reply = [...transcript.querySelectorAll(".msg.npc .bubble")].at(-1);
+        const { top, bottom } = transcript.getBoundingClientRect();
+        const lines = [...reply.querySelectorAll(".u > .en, .u > .lt")];
+        return lines.length === 14 && lines.every(line => {
+          const rect = line.getBoundingClientRect();
+          return rect.top >= top && rect.bottom <= bottom;
+        });
+      });
+      assert.equal(await page.locator(".end-card-stamp").isVisible(), false);
+      assert(await card.locator(".stars .on").count() > 0);
+      assert(await card.locator(".cinema-cta").isVisible());
+      await shot(page, "box-office");
+    }
     assert.deepEqual(errors, [], `${label}: no page errors`);
     await ctx.close();
     console.log("ok", label);

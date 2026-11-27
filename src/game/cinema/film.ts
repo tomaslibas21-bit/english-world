@@ -75,6 +75,8 @@ function sandwichHalf(): Parts {
 export class HarborFilm {
   private scene = new THREE.Scene();
   private camera = new THREE.OrthographicCamera(-4, 4, 2.25, -2.25, 0.1, 120);
+  private shotX = 0.3;
+  private shotWidth = 6.6;
   private keeper = Character.far(NPCS[KEEPER_NPC].look, 0.54);
   private material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   private geometry: THREE.BufferGeometry[] = [];
@@ -118,8 +120,7 @@ export class HarborFilm {
   }
 
   pose(t: number, shot: number, dt: number) {
-    // The camera cuts on action. Each shot is staged across the screen so both silhouettes
-    // and the sandwich read even in the small landscape rectangle on an upright phone.
+    // The camera cuts on action, with both silhouettes and the sandwich staged across the screen.
     const k = this.keeper;
     let kx = -1.0, ky = 0, yaw = 1.1, lean = 0, run = false;
     let bx = 2.0, by = 1.6, heading = -1.2, roll = 0, flight = true;
@@ -196,16 +197,34 @@ export class HarborFilm {
     this.lunch.rotation.z = toss * Math.PI * 2;
     const split = ramp(t, 67, 69);
     this.otherHalf.position.copy(this.bill).sub(this.lunch.position).multiplyScalar(split);
+    this.shotX = cameraX; this.shotWidth = width;
+  }
+
+  private frame(aspect: number, portrait: boolean) {
+    let cameraX = this.shotX, width = this.shotWidth, rise = 0;
+    if (portrait) {
+      // Preserve the staging unless the moving cast or the tower would leave the frame.
+      const keeper = this.keeper.root.position.x, bird = this.bird.position.x;
+      const lunch = this.lunch.position.x, half = lunch + this.otherHalf.position.x;
+      const left = Math.min(keeper - 0.8, this.hand.x, bird - 1.42, Math.min(lunch, half) - 0.37, TOWER_X - 0.64) - 0.2;
+      const right = Math.max(keeper + 0.8, this.hand.x, bird + 1.42, Math.max(lunch, half) + 0.37, TOWER_X + 0.64) + 0.2;
+      width = Math.max(width, right - left, 6.9);
+      cameraX = clamp(cameraX, right - width / 2, left + width / 2);
+      rise = 0.5; // Make room above the horizon for the lighthouse lantern.
+    }
     this.camera.left = -width / 2; this.camera.right = width / 2;
-    this.camera.top = width * 9 / 32; this.camera.bottom = -this.camera.top;
+    this.camera.top = rise + width / (2 * aspect); this.camera.bottom = rise - width / (2 * aspect);
     this.camera.position.set(cameraX, 1.99, 10);
     this.camera.lookAt(cameraX, 1.35, 0); this.camera.updateProjectionMatrix();
   }
 
   draw(renderer: THREE.WebGLRenderer, w: number, h: number) {
-    const width = Math.max(1, Math.floor(Math.min(w, (h - 92) * 16 / 9)));
-    const height = Math.max(1, Math.round(width * 9 / 16));
+    const portrait = w <= 640 && w < h;
+    const aspect = portrait ? 4 / 3 : 16 / 9;
+    const width = Math.max(1, Math.floor(Math.min(w, (h - 92) * aspect)));
+    const height = Math.max(1, Math.round(width / aspect));
     const x = Math.floor((w - width) / 2), y = Math.floor((h - height + 52) / 2);
+    this.frame(aspect, portrait);
     renderer.getClearColor(this.clear);
     const alpha = renderer.getClearAlpha();
     renderer.setClearColor(0x141525, 1);

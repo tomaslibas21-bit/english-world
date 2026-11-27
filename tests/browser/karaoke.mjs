@@ -145,10 +145,33 @@ try {
         return { position: game.player.root.position.toArray(), heading: game.player.root.rotation.y,
           guests: game.extras.slice(0, 2).map((guest) => guest.root.position.toArray()) };
       });
-      await press(page.locator(".prompt"));
+      if (phone) assert.equal(await page.locator(".prompt").count(), 0);
+      await press(page.locator(phone ? ".act-btn" : ".prompt"));
       const picker = page.locator(".karaoke-picker");
       await picker.waitFor();
       await picker.locator('[data-song="G01"] img').evaluate((image) => image.decode());
+      if (!phone) {
+        const first = picker.locator('[data-song="G01"]');
+        const other = picker.locator("[data-song]").nth(1);
+        const style = (row) => row.evaluate((el) => {
+          const { backgroundColor, outlineStyle, outlineWidth } = getComputedStyle(el);
+          return { backgroundColor, outlineStyle, outlineWidth };
+        });
+        const neutral = (await style(other)).backgroundColor;
+        assert.notEqual((await style(first)).backgroundColor, neutral);
+        await other.hover();
+        assert.deepEqual(await style(other), { backgroundColor: neutral, outlineStyle: "solid", outlineWidth: "1px" });
+        assert.equal(await picker.locator(".karaoke-preview small").innerText(), "G01");
+        await picker.locator(".karaoke-filter select").focus();
+        await page.keyboard.press("Tab");
+        await page.keyboard.press("Tab");
+        assert.equal(await picker.locator(".karaoke-preview small").innerText(), await other.getAttribute("data-song"));
+        assert.equal((await style(first)).backgroundColor, neutral);
+        assert.notEqual((await style(other)).backgroundColor, neutral);
+        assert.equal((await style(other)).outlineWidth, "2px");
+        await page.keyboard.press("Shift+Tab");
+        await page.mouse.move(0, 0);
+      }
       await shot("picker");
       assert.equal(await page.evaluate(() => window.__ew.radio.store.getState().karaoke), null, "browsing borrows no audio output");
       const favoritesBefore = await page.evaluate(() => localStorage.getItem("fluentsteps.songs.favorites.v1"));
