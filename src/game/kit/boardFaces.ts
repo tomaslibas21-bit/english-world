@@ -60,8 +60,15 @@ export function projectFace(mode: FaceMode, face: BoardFace, viewProjection: Mat
     return { points, transform: quadTransform(points, FACE_WIDTH, faceHeight(mode)) };
 }
 
-type Lane = { cardState?: string; board?: HTMLElement; card?: HTMLElement; rect?: Rect; atRest?: string; dock: number; complete: boolean; visible: boolean };
-const laneState = (): Lane => ({ dock: 0, complete: false, visible: false });
+export const ROAD_CARD_CLEARANCE = 8;
+
+export function roadCardDock(gap: number, reduced: boolean) {
+  return reduced ? Number(gap <= ROAD_CARD_CLEARANCE + 8)
+    : 1 - MathUtils.smoothstep(gap, ROAD_CARD_CLEARANCE + 8, 51);
+}
+
+type Lane = { cardDraw: Rect; cardState?: string; board?: HTMLElement; card?: HTMLElement; rect?: Rect; atRest?: string; dock: number; complete: boolean; visible: boolean };
+const laneState = (): Lane => ({ dock: 0, complete: false, visible: false, cardDraw: { left: 0, top: 0, width: 0, height: 0 } });
 
 class BoardFaces {
   private nodes = new Map<number, Lane[]>();
@@ -110,6 +117,11 @@ class BoardFaces {
     entry.atRest = `translate3d(${rect.left}px,${rect.top}px,0)`;
   }
 
+  cardRect(id: number, lane: number): Readonly<Rect> | undefined {
+    const entry = this.nodes.get(id)?.[lane];
+    return entry?.card && !entry.complete ? entry.rect : undefined;
+  }
+
   draw(camera: Camera, width: number, height: number, id?: number, faces: readonly BoardFace[] = [], open = true, reducedMotion = false) {
     this.serial++;
     this.id = id;
@@ -120,14 +132,21 @@ class BoardFaces {
     this.view.copy(camera.matrixWorldInverse);
     this.viewProjection.multiplyMatrices(this.projection, this.view);
     this.top = Infinity;
+    const shortRoad = this.mode === "road" && width > height && height <= 520;
+    let roadTop = Infinity;
+    if (shortRoad) for (const face of faces) {
+      if (face.opacity > 0 && project("road", face, this.viewProjection, width, height, this.quad)) {
+        for (const point of this.quad) roadTop = Math.min(roadTop, point.y);
+      }
+    }
     for (const [key, lanes] of this.nodes) for (let lane = 0; lane < lanes.length; lane++) {
       let projected: BoardFace | undefined;
       if (key === id) for (const face of faces) if (face.lane === lane) { projected = face; break; }
-      this.drawLane(lanes[lane], projected, key === id && open, reducedMotion || !!this.reduced?.matches);
+      this.drawLane(lanes[lane], projected, key === id && open, reducedMotion || !!this.reduced?.matches, shortRoad, roadTop);
     }
   }
 
-  private drawLane(lane: Lane, face: BoardFace | undefined, open: boolean, reducedMotion: boolean) {
+  private drawLane(lane: Lane, face: BoardFace | undefined, open: boolean, reducedMotion: boolean, shortRoad: boolean, roadTop: number) {
     const { quad, flight } = this;
     const projected = !!face && face.opacity > 0 && project(this.mode, face, this.viewProjection, this.width, this.height, quad);
     const rect = lane.rect;
@@ -135,13 +154,31 @@ class BoardFaces {
     if (this.mode === "road") {
       const opacity = projected ? face.opacity : 0;
       lane.visible = opacity > 0;
-      lane.dock = 0;
       this.apply(lane.board, opacity, open && projected,
         projected ? quadTransform(quad, FACE_WIDTH, faceHeight(this.mode)) : undefined);
-      const cardState = card ? lane.atRest : "";
-      if (cardState !== lane.cardState) {
-        this.apply(lane.card, card ? 1 : 0, !!card, lane.atRest);
-        lane.cardState = cardState;
+      if (!shortRoad) lane.dock = 0;
+      if (card && shortRoad) lane.dock = Math.max(lane.dock, roadCardDock(roadTop - rect.top - rect.height, reducedMotion));
+      const visibleCard = !!card && lane.dock < 1;
+      if (visibleCard && rect && lane.dock > 0) {
+        const k = lane.dock, draw = lane.cardDraw;
+        draw.width = rect.width * (1 - 0.55 * k);
+        draw.height = rect.height * (1 - 0.53 * k);
+        const min = rect.left, max = rect.left + rect.width - draw.width;
+        const x = projected ? quad[4].x : rect.left + rect.width / 2;
+        draw.left = MathUtils.clamp(MathUtils.lerp((min + max) / 2, x - draw.width / 2, k), min, max);
+        const gap = Math.max(0, roadTop - rect.top - rect.height);
+        const travel = Number.isFinite(gap) ? gap * 0.62 * k : 0;
+        draw.top = Math.min(rect.top + (rect.height - draw.height) * 0.5 + travel,
+          roadTop - ROAD_CARD_CLEARANCE - draw.height);
+        this.apply(lane.card, 1 - MathUtils.smoothstep(k, 0.24, 1), k < 0.87,
+          `translate3d(${draw.left}px,${draw.top}px,0) scale(${draw.width / rect.width},${draw.height / rect.height})`);
+        lane.cardState = undefined;
+      } else {
+        const cardState = visibleCard ? lane.atRest : "";
+        if (cardState !== lane.cardState) {
+          this.apply(lane.card, visibleCard ? 1 : 0, visibleCard, lane.atRest);
+          lane.cardState = cardState;
+        }
       }
       if (projected) for (const point of quad) this.top = Math.min(this.top, point.y);
       return;
@@ -175,7 +212,9 @@ class BoardFaces {
       view: this.view.toArray(), projection: this.projection.toArray(), faceSize: FACE_SIZES[this.mode],
       boards: this.faces.map((face) => ({ lane: face.lane, world: face.world.toArray(), opacity: face.opacity,
         visible: lanes?.[face.lane].visible ?? (face.opacity > 0 && project(this.mode, face, this.viewProjection, this.width, this.height, this.quad)),
-        dock: lanes?.[face.lane].dock ?? 0, card: lanes?.[face.lane].rect })) };
+        dock: lanes?.[face.lane].dock ?? 0, card: lanes?.[face.lane].rect,
+        cardDraw: this.mode === "road" && lanes && lanes[face.lane].dock > 0
+          ? { ...lanes[face.lane].cardDraw } : undefined })) };
   }
 }
 

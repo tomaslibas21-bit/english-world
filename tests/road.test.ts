@@ -297,7 +297,7 @@ describe("desert road", () => {
     const parkCamera = (depth: number) => {
       const arch = point(FIRST_GATE, 0, 4.82);
       camera.position.copy(arch).z += depth;
-      camera.lookAt(arch);
+      camera.lookAt(arch.x, arch.y, camera.position.z - 10);
       camera.updateMatrixWorld();
       gate.present(camera, speed);
     };
@@ -307,7 +307,9 @@ describe("desert road", () => {
     expect(gate.faces()[0].opacity).toBeCloseTo(0.5);
     parkCamera(fadeEnd - 0.01);
     expect(gate.faces().every(({ opacity }) => opacity === 0)).toBe(true);
-    expect(gate.animatePass(0.40)).toBe(false);
+    expect(gate.animatePass(0.40)).toBe(true);
+    parkCamera(-1.5);
+    expect(gate.animatePass(0)).toBe(false);
     expect(material.transparent).toBe(false);
     gate.dispose();
     material.dispose();

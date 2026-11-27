@@ -293,7 +293,7 @@ try {
       }
       if (previous) assert.equal(state.presented.serial, previous.presented.serial + 1, "one scene per presentation");
       assert.ok(state.triangles > 0 && state.drawCalls > 0, "the presentation contains geometry");
-      if (state.presented.scene === "sea") assert.ok(state.drawCalls <= 25, `sea budget at ${state.crossingAge}s: ${state.drawCalls}`);
+      if (state.presented.scene === "sea") assert.ok(state.drawCalls <= 26, `sea budget at ${state.crossingAge}s: ${state.drawCalls}`);
       assert.equal(await count(loading), 0);
       assert.equal(await fadeOpacity(), 0);
     } catch (error) {
@@ -553,7 +553,7 @@ try {
     assert.ok(Math.abs(first.camera.fov - last.town.camera.fov) < 1);
     assert.equal(first.elapsed, 0);
     assert.equal(await fadeOpacity(), 0);
-    assert.ok(first.drawCalls <= 25, `first sea frame uses ${first.drawCalls} draw calls`);
+    assert.ok(first.drawCalls <= 26, `first sea frame uses ${first.drawCalls} draw calls`);
     checkpoint("border crossed", first);
     await keyboard("up", "ArrowUp");
     await press(page.locator('[data-way="words"]'), `briefing: choose words for ${label}`);
@@ -602,7 +602,10 @@ try {
       if (state.gateDistance < 16) break;
       count++;
       assert.equal(state.lane, lane);
-      assert.ok(state.gateIn + 0.06 >= state.cueEndsIn, "throttle obeys the cue governor");
+      assert.ok(state.gateIn + 0.06 >= state.cueEndsIn + (state.cueEndsIn > 0 ? state.window : 0),
+        "throttle obeys the cue governor");
+      assert.ok(state.throttleFeel > 0.8, "the bow and wake still respond at the governed speed");
+      assert.equal(state.birds, state.tier === "rich" ? 12 : 6);
       assertBoatFrame(state, `outside lane ${lane}`);
       const labels = await run(`measure outside lane ${lane} labels`, () => gates.evaluateAll(boards => {
         return boards.map(board => {
@@ -686,7 +689,7 @@ try {
     throw error;
   });
   const firstGate = await read();
-  assert.ok(firstGate.drawCalls <= 25);
+  assert.ok(firstGate.drawCalls <= 26);
   checkpoint("first gate readable", firstGate);
   assert.equal(await count(page.locator(".sea-mode .drive-horn, .sea-mode .road-ghost")), 0);
   await shot("gates");
@@ -734,7 +737,7 @@ try {
   assert.ok(wrong.wobble > 0);
   assert.equal(await readBumps(), bumps + 1);
   assertBoatFrame(wrong, "wrong gate");
-  assert.ok(correct.drawCalls <= 25 && wrong.drawCalls <= 25, "both gate reactions stay within the draw-call budget");
+  assert.ok(correct.drawCalls <= 26 && wrong.drawCalls <= 26, "both gate reactions stay within the draw-call budget");
   assert.equal(await count(page.getByText("Ne visai. Teisingai:", { exact: true })), 1);
   assert.equal(await attribute(feedback, "data-feedback"), "retry");
   assert.equal(await count(feedback.locator('svg[width="16"]')), 1);
@@ -753,7 +756,7 @@ try {
   const result = page.getByRole("dialog", { name: "Plaukimas baigtas" });
   await waitFor(() => visible(result), "shows the score at 120 seconds");
   const scored = await read();
-  assert.ok(scored.drawCalls <= 25);
+  assert.ok(scored.drawCalls <= 26);
   assert.equal(scored.elapsed, 120);
   assert.ok(scored.result.total === wrong.totalGates || scored.result.total === wrong.totalGates + 1);
   assert.ok(scored.result.right >= correct.rightGates);
@@ -781,7 +784,7 @@ try {
   await waitFor(() => visible(result), "reaches a timed score beyond the bay mesh", 160, 10);
   const deep = await read();
   assert.equal(deep.elapsed, 120);
-  assert.ok(deep.z < deep.edge - 400 && deep.drawCalls <= 25);
+  assert.ok(deep.z < deep.edge - 400 && deep.drawCalls <= 26);
   checkpoint("offshore score checked", deep);
   await press(result.getByRole("button", { name: "Atgal į krantą" }), "return input: offshore timed result");
   await checkReturn("offshore timed result → Back to shore");

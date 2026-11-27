@@ -31,9 +31,9 @@ export async function sampleBoardRegistration(page, mode, preferBoard = false) {
         const [px, py, , pw] = project(frame.projection, project(frame.view, world));
         const projected = [rect.left + (px / pw + 1) * rect.width / 2, rect.top + (1 - py / pw) * rect.height / 2];
         if (!onCard) return projected;
-        const { left, top, width, height } = board.card;
+        const { left, top, width, height } = board.cardDraw ?? board.card;
         const start = [rect.left + left + i % 2 * width, rect.top + top + Math.floor(i / 2) * height];
-        const dock = reduced ? 0 : board.dock;
+        const dock = reduced || mode === "road" ? 0 : board.dock;
         return start.map((value, axis) => value + (projected[axis] - value) * dock);
       });
       // The center of a projective rectangle lies at the intersection of its diagonals.

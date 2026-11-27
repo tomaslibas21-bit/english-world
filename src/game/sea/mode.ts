@@ -23,6 +23,8 @@ import { CRUISE_SPEED, SEA_SECONDS } from "./course";
 import { TITLE_SECONDS, titleOpacity } from "./crossing";
 import { seaReturn, type SeaHost } from "./entry";
 import { resetSeaUi, showCrossingTitle, useSea, type CrossingTitle } from "./store";
+import { outdoorTier } from "../road/tier";
+import { SeaThrottleFeel, seaThrottlePitch } from "./throttle";
 import { SeaView } from "./view";
 
 const driveKeys = new Set(["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"]);
@@ -61,11 +63,12 @@ export class SeaMode {
   private guideAge?: number;
   /** Seconds to the next far-off gull. */
   private gullIn = 5;
+  private readonly throttle = new SeaThrottleFeel();
 
   constructor(private host: SeaHost, private source: Ride, private prepared: PreparedSea) {
     const m = source.m;
     this.boat = new SeaBoat(m.x, m.z, m.heading, m.speed);
-    this.view = new SeaView(source, host.player().root, host.rig.cam, host.environment(), host.rides.buoys);
+    this.view = new SeaView(source, host.player().root, host.rig.cam, host.environment(), host.rides.buoys, outdoorTier(useStore.getState().settings.quality));
   }
 
   get active() { return this.phase !== "town"; }
@@ -120,6 +123,7 @@ export class SeaMode {
     this.approach = this.feedback = this.forced = undefined;
     this.replay = false;
     this.soundAge = 0;
+    this.throttle.load = 0;
     this.gullIn = 5;
     resetSeaUi();
     this.phase = "drive";
@@ -220,7 +224,7 @@ export class SeaMode {
     const turn = this.boat.drive(dt, x, y, approach);
     this.sailed += Math.hypot(this.boat.distance - oldDistance, this.boat.x - oldX);
     const ended = this.score.advance(dt);
-    this.pose(time, dt);
+    this.pose(time, dt, y);
 
     if (this.crossing) {
       if (this.boat.age + 1e-8 >= TITLE_SECONDS) {
@@ -245,18 +249,20 @@ export class SeaMode {
     else if (!ended && turn) this.turnAround();
   }
 
-  private pose(time: number, dt: number) {
+  private pose(time: number, dt: number, forward = 0) {
+    this.throttle.step(forward, dt);
     const { speed } = this.boat, player = this.host.player();
     player.steer = -this.boat.lateral / 12;
     player.update(dt);
     this.soundAge += dt;
     const { surf, wind } = seaSoundLevels(this.soundFrom, speed, this.soundAge, !!this.returning);
     audio.ambience(!globalThis.document?.hidden && !useStore.getState().hud.panel, { surf, gulls: false });
-    audio.motor("boat", Math.min(1.25, speed / this.source.m.spec.max));
+    const max = this.source.m.spec.max;
+    audio.motor("boat", Math.min(1.25, speed / max), seaThrottlePitch(speed, max, this.throttle.load));
     audio.rush("wind", globalThis.document?.hidden ? 0 : wind, Math.min(1, speed / 16));
     const gate = this.gate;
     this.view.day = this.score.elapsed / SEA_SECONDS;
-    this.view.pose(this.boat, time, dt, this.host.portrait(), gate && !gate.crossed ? gate.distance - this.boat.distance : undefined);
+    this.view.pose(this.boat, time, dt, this.host.portrait(), gate && !gate.crossed ? gate.distance - this.boat.distance : undefined, this.throttle.load);
   }
 
   private clearTitle() {

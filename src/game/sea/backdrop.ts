@@ -3,6 +3,7 @@ import { lightFar } from "../kit/farShapes";
 import { OpenSea, openSwell } from "../kit/openSea";
 import { OpenSky } from "../kit/openSky";
 import { colourMerge } from "../world/util";
+import type { RoadTier } from "../road/tier";
 import { SEA_VIEW, seaHorizon, type Coast } from "./look";
 
 // Everything around the boat on the open water: the sky, the sea itself, the islands and sails on the horizon, the
@@ -60,7 +61,7 @@ export class SeaBackdrop {
   private day = -1;
   shown = 0;
 
-  constructor(private scene: THREE.Scene, private town: TownLook, level: number) {
+  constructor(private scene: THREE.Scene, private town: TownLook, level: number, private tier: RoadTier = "lite") {
     const { fog, hemi, sun } = town;
     this.from = {
       fog: fog ? { color: fog.color.clone(), near: fog.near, far: fog.far } : undefined,
@@ -85,7 +86,7 @@ export class SeaBackdrop {
     this.horizon?.material.dispose();
     const coast = shore && { x0: shore.x0 - x, x1: shore.x1 - x, z: shore.z - z,
       lighthouse: shore.lighthouse && { x: shore.lighthouse.x - x, z: shore.lighthouse.z - z } };
-    this.horizon = seaHorizon(this.sky, coast) as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+    this.horizon = seaHorizon(this.sky, coast, SEA_VIEW, this.tier === "rich") as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
     this.horizon.position.set(x, this.sea.mesh.position.y, z);
     this.horizon.material.uniforms.show.value = this.shown;
     this.horizon.visible = this.shown > 0;

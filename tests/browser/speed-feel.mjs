@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { sampleBoardRegistration } from "./board-registration.mjs";
-import { assertCameraSettle, assertRoadContinuity } from "./road-handoff.mjs";
+import { assertCameraLaunch, assertRoadContinuity } from "./road-handoff.mjs";
 
 const { chromium } = await import(process.env.WORLD_PLAYWRIGHT_MODULE || "playwright");
 const url = new URL(process.env.WORLD_TEST_URL || "http://127.0.0.1:5188");
@@ -941,7 +941,6 @@ async function suite(browser, { phone, ...options }, reduced) {
       await page.evaluate(() => document.fonts.ready);
       assert.equal((await readRoad()).phase, "drive");
 
-      const settle = [await readRoad()];
       let nearGate, boosted, cruiseWidth;
       previous = firstFrame;
       await go(true);
@@ -967,12 +966,9 @@ async function suite(browser, { phone, ...options }, reduced) {
             assert.ok(frame.probe.shakeAmplitude >= 0 && frame.probe.shakeAmplitude <= 0.18);
             assert.ok(frame.probe.fovDelta <= 18);
           }
-          if (settle.at(-1).elapsed < 0.5 - 1e-8) {
-            settle.push(await readRoad());
-            if (settle.at(-1).elapsed >= 0.5 - 1e-8) {
-              assertCameraSettle(settle);
-              await note("road-settled", frame);
-            }
+          if (i === 0) {
+            assertCameraLaunch(await readRoad());
+            await note("road-launch", frame);
           }
           if (road.gates === 0 && road.elapsed > 0.35 && road.right !== undefined) {
             await page.evaluate((lane) => window.__ew.road.steer(lane), road.right);

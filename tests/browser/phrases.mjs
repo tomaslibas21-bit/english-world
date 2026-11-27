@@ -13,8 +13,12 @@ const sizes = ["390x844", "390x664", "844x390", "1280x800"];
 const frameMs = 50;
 const { items } = JSON.parse(readFileSync(new URL("../../src/content/phrases/phrase-game.mh.json", import.meta.url), "utf8"));
 const phrasesByClip = new Map(items.map((item) => [item.pClip, item]));
-const activeLabels = (game) => (game === "road" ? "button.road-gate-card" : ":is(button.road-gate, button.road-gate-card)")
-  + ":not(:disabled):visible";
+const roadOptions = [0, 1, 2].flatMap((lane) => {
+  const card = `.road-gate-card[data-lane="${lane}"]:not(:disabled)`;
+  return [card, `.road-gates:not(:has(${card})) .road-gate[data-lane="${lane}"]:not(:disabled)`];
+});
+const activeLabels = (game) => game === "road" ? `:is(${roadOptions.join(",")}):visible`
+  : ":is(button.road-gate, button.road-gate-card):not(:disabled):visible";
 const englishPhrases = new Set(items.map((item) => item.f));
 const longestPhrases = items.map(({ f }) => f).toSorted((a, b) => b.length - a.length).slice(0, 3);
 
@@ -214,9 +218,9 @@ async function checkChoice(run, way) {
 async function checkPhraseBoards(run, game, state) {
   const { samples } = await sampleBoardRegistration(run.page, game);
   if (game === "road") {
-    const cards = await run.overlay.locator(activeLabels(game)).evaluateAll((nodes) => nodes.map((node) => ({
+    const cards = await run.overlay.locator("button.road-gate-card").evaluateAll((nodes) => nodes.map((node) => ({
       font: getComputedStyle(node).fontSize,
-      bottom: node.getBoundingClientRect().bottom / innerHeight,
+      bottom: getComputedStyle(node).visibility === "visible" ? node.getBoundingClientRect().bottom / innerHeight : 0,
       scales: [...node.querySelectorAll(":scope > span")].map((line) => new DOMMatrix(getComputedStyle(line).transform).a),
     })));
     assert.equal(new Set(cards.map((card) => card.font)).size, 1, "all three road cards share the same font size");

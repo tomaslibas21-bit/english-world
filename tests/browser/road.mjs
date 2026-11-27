@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { BoardRegistration, sampleBoardRegistration } from "./board-registration.mjs";
-import { assertCameraSettle, assertRoadContinuity, assertWorldFrame } from "./road-handoff.mjs";
+import { assertCameraLaunch, assertRoadContinuity, assertWorldFrame } from "./road-handoff.mjs";
 
 const { chromium } = await import(process.env.WORLD_PLAYWRIGHT_MODULE || "playwright");
 const base = process.env.WORLD_TEST_URL || "http://127.0.0.1:8310";
@@ -427,7 +427,6 @@ try {
     let last = await read(), first;
     let layout, lastLayout;
 
-    const settle = [];
     const stillFeatures = new Map();
     const sampleHazards = (state) => {
       assert.ok(!state.propBatches.includes("weed"));
@@ -442,15 +441,18 @@ try {
       await step(1);
       let state = await read();
       if (state.phase === "briefing") {
+        await assertWorldFrame(page, last, state, maxRoadCalls, label, shots);
+        last = state;
         await press(page.locator('[data-way="words"]'));
-        state = await read();
+        milliseconds = 1000 / 60;
+        continue;
       }
       if (!first || last.elapsed < 3) await assertWorldFrame(page, last, state, maxRoadCalls, label, shots);
       if (state.phase === "drive") {
         sampleHazards(state);
         if (!first) {
           first = state;
-          milliseconds = 1000 / 60;
+          assertCameraLaunch(state);
           await shot("first-road");
           if (phone) await page.evaluate(() => window.__ew.game.setJoystick(0, 0));
           else await page.keyboard.up("ArrowUp");
@@ -460,13 +462,7 @@ try {
           assert.ok(state.hazards.every(({ s }) => s >= state.roadPosition + state.gateDistance + 12));
           assert.ok(state.gateIn + 0.05 >= state.cueEndsIn + state.window);
         } else assert.ok(state.roadPosition > last.roadPosition, "the warm handoff advances on every road frame");
-        if (milliseconds === 1000 / 60) {
-          settle.push(state);
-          if (state.elapsed >= 0.5 - 1e-8) {
-            assertCameraSettle(settle);
-            milliseconds = 50;
-          }
-        }
+        if (state.elapsed >= 0.5) milliseconds = 50;
         if (state.gateDistance <= 70) registration ??= new BoardRegistration("road", "16.7/50", maxRoadCalls);
         if (!layout) {
           assert.equal(state.totalGates, 0,
@@ -552,7 +548,8 @@ try {
       return state.totalGates === number - 1 && state.gates?.length === 3 && state.gateDistance <= distance;
     }, `approaches gate ${number}`, 250, distance === Infinity ? 4 : 1);
 
-    await press(labels.nth(road.right));
+    const card = labels.nth(road.right);
+    await press(await card.isEnabled() ? card : page.locator(`.road-gate[data-lane="${road.right}"]`));
     await waitFor(async () => (await read()).choosing, "pulses the option bands when the cue ends", 180, 1);
     assert.equal(await page.locator('.road-gates[data-choosing="true"] .road-gate-card').count(), 3);
     await waitFor(async () => (await read()).gateDistance < 38, "approaches the physical boards", 180, 1);
@@ -560,6 +557,26 @@ try {
     const world = await sampleBoardRegistration(page, "road", true);
     assert.ok(world.samples.length >= 5 && world.samples.every(({ measured, projected }) =>
       Math.hypot(measured[0] - projected[0], measured[1] - projected[1]) < 0.5), "words register to the approaching physical boards");
+    if (sideways) {
+      let folded = false;
+      for (let i = 0; i < 70; i++) {
+        const state = await read();
+        if (state.totalGates) break;
+        folded ||= state.registration.boards.some((board) => board.dock > 0);
+        const gap = await page.evaluate(() => {
+          const visible = (node) => getComputedStyle(node).visibility === "visible";
+          const cards = [...document.querySelectorAll(".road-gate-card")].filter(visible);
+          const signs = [...document.querySelectorAll(".road-gate")].filter(visible);
+          if (!cards.length || !signs.length) return Infinity;
+          return Math.min(...signs.map((node) => node.getBoundingClientRect().top))
+            - Math.max(...cards.map((node) => node.getBoundingClientRect().bottom));
+        });
+        assert.ok(gap >= 7.9, `sideways sign clearance ${gap}px`);
+        if (state.registration.boards.every((board) => board.dock === 1)) break;
+        await step(1);
+      }
+      assert.ok(folded, "the landscape cards fold into the gate");
+    }
     await waitFor(async () => (await read()).totalGates >= 1, "passes the first gate", 150, 1);
     assert.equal((await read()).rightGates, 1, "takes the correct lane on the first gate");
     const scored = await read();
@@ -588,7 +605,7 @@ try {
     await waitFor(async () => (await read()).totalGates >= 2, "passes the second gate", 750, 1);
     assert.equal((await read()).rightGates, 1, "takes the wrong lane on the second gate");
     assert.equal((await read()).streak, 0);
-    assert.equal(await page.locator('.road-gate[data-reaction="missed"] .road-board-miss').textContent(), "×");
+    assert.equal(await page.locator(".road-miss-mark").textContent(), "×");
     assert.equal(await page.locator('.road-gate[data-reaction="reveal"] .road-board-tick').count(), 1);
     const wrongFeedback = page.getByText("Ne visai. Teisingai:", { exact: true });
     await wrongFeedback.first().waitFor({ state: "visible" });
@@ -707,10 +724,11 @@ try {
         assert.ok(milestone.archDistance === undefined || milestone.landmarkDistance > milestone.archDistance + 12);
         await waitFor(async () => {
           const state = await read();
-          return state.checkpoint === index && state.landmark === undefined;
-        }, `drives through checkpoint ${index}`, 240, 2);
-        assert.equal((await read()).checkpointsPassed, index);
+          return state.checkpointsPassed === index;
+        }, `drives through checkpoint ${index}`, 240, 1);
         assert.equal(await page.locator(".road-progress-tick[data-reached]").count(), index);
+        assert.equal(await page.locator(".road-checkpoint-count").textContent(), `${index}/2`);
+        await waitFor(async () => (await read()).landmark === undefined, "leaves the checkpoint behind");
         await shot(index === 1 ? "canyon" : "sunset-mesa");
       }
     }
