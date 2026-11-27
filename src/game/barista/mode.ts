@@ -1,11 +1,13 @@
 import * as THREE from "three";
-import { BARISTA_CONVERSATION, BARISTA_ORDERS, BARISTA_UI, type Pick, type Row } from "../../content/barista";
+import { BARISTA_CONVERSATION, BARISTA_ORDERS, BARISTA_UI, type OrderPiece, type Pick, type Row } from "../../content/barista";
 import { BARISTA_ACCEPT, BARISTA_LINES } from "../../content/barista-lines";
 import { getSituation, loadSituation, prefetchSituations } from "../../content/situations/catalog";
 import type { SituationDef } from "../../content/types";
 import { NPCS } from "../../content/npcs";
 import { coachVoice } from "../../content/voices";
 import { audio } from "../audio";
+import { reducedMotion } from "../quality";
+import { richMiniGame } from "../kit/miniGameFeel";
 import { createCharacter, type GameCharacter } from "../characters";
 import { ModeDialogue, type KitLine } from "../kit/dialogue";
 import type { ModeHost } from "../kit/host";
@@ -18,10 +20,10 @@ import { countPlay } from "../../state/playStats";
 import { sendStat } from "../../state/stats";
 import { BaristaShift } from "./shift";
 import { matchesPick, trayRows } from "./tray";
-import { CounterProps, CUP_AT, CUP_SERVED, disposeBaristaProps, makeServing } from "./props";
+import { BaristaServing, CounterProps, CUP_AT, CUP_SERVED, disposeBaristaProps } from "./props";
 import { baristaMenu, baristaPieceLine, baristaThanks } from "./menu";
 import { resetBaristaUi, useBarista } from "./store";
-import { COUNTER_SEAT, MIA_ASIDE, counterDetails, counterShot, fitCounterView, servingDetails, type CounterLens } from "./framing";
+import { COUNTER_SEAT, MIA_ASIDE, counterDetails, counterShot, fitCounterView, scoreDetails, servingDetails, type CounterLens } from "./framing";
 
 const { situation, npc } = BARISTA_CONVERSATION;
 export const BARISTA_PROMPT = { x: -2.55, z: -2.03, rot: Math.PI };
@@ -32,8 +34,11 @@ const AISLE = [new THREE.Vector3(1.72, 0, 4.18), new THREE.Vector3(1.68, 0, 1.28
 const QUEUE = new THREE.Vector3(0.5, 0, -1.15);
 const LEAVE = [new THREE.Vector3(-2.96, 0, -1.68), new THREE.Vector3(-3.3, 0, 0.7), new THREE.Vector3(-1.9, 0, 4.46), DOOR];
 const ui = useBarista.setState;
+const WALK_SPEED = 2.75;
 const SERVE_LEAD = 0.28;
 const SERVE_SLIDE = 0.64;
+const SERVE_BADGE = 0.60;
+const GRIP = new THREE.Vector3(-0.135, 0.18, 0.018);
 
 type Actor = { ch: GameCharacter; path: THREE.Vector3[]; idleYaw: number; serving?: THREE.Group; leaving?: boolean };
 type RoomHost = {
@@ -53,17 +58,20 @@ type Run = {
   mia: Actor;
   miaHome: { position: THREE.Vector3; yaw: number; busy: GameCharacter["busy"]; watch: GameCharacter["watch"] };
   framing: ReturnType<typeof counterDetails>;
-  picture?: { width: number; height: number; bottom: number; lens: CounterLens };
+  picture?: { width: number; height: number; lens: CounterLens };
   servingFrame?: ReturnType<typeof servingDetails>;
   customer: Actor;
   queued?: Actor;
-  serving: THREE.Group | null;
+  serving: BaristaServing | null;
+  rich: boolean;
+  contact: boolean;
   slide: number;
   kept: Map<string, KitLine>;
   review: PhraseRun;
   wait?: { left: number; finish: (ok: boolean) => void };
   introStarted: boolean;
-  guidedReady: boolean;
+  guided?: { piece: OrderPiece; index: number; spoken: boolean; accepted: boolean };
+  repairReady: boolean;
   replaying: boolean;
   closing: boolean;
 };
@@ -73,7 +81,7 @@ export function createBaristaMode(host: ModeHost, room: RoomHost) { return new B
 class BaristaMode implements GameMode {
   readonly id = "barista";
   readonly cleanScreen = "menu";
-  readonly exitLabel = BARISTA_UI.exit;
+  readonly exitLabel = BARISTA_UI.done;
   readonly camera = "stage";
   readonly indoorPrompt = true;
   readonly conversation = { situation, label: BARISTA_UI.start, option: "conversation" };
@@ -89,12 +97,16 @@ class BaristaMode implements GameMode {
     framePlayback: true,
     say: (line) => {
       const { hiddenOrder, repair } = useBarista.getState();
-      if (line && (!hiddenOrder.length || repair)) this.run?.review.add(line.sentence);
+      if (line && (!hiddenOrder.length || repair || this.run?.shift.step === "correction")) this.run?.review.add(line.sentence);
       ui({ line });
     },
     choices: (choices) => {
       this.run?.review.lines(choices);
       ui({ choices });
+    },
+    answer: (line) => {
+      const run = this.run;
+      if (run && run.shift.index > 0 && line.key === "bs_a_welcome" && run.shift.step === "reply") this.depart(run);
     },
     mic: (mic) => ui({ mic }),
     acting: () => this.host.acting?.(),
@@ -124,7 +136,11 @@ class BaristaMode implements GameMode {
   start(option?: string) {
     const debug = import.meta.env.DEV && option === "debug";
     if (this.run || !this.café.room() || !this.host.canStart(true) || (!debug && !this.available())) return false;
-    if (debug || option === "conversation") return this.begin();
+    if (debug || option === "conversation") {
+      const started = this.begin();
+      if (started) this.host.entered(this.id);
+      return started;
+    }
     if (this.offered) return true;
     prefetchSituations([situation]);
     this.offered = true;
@@ -143,7 +159,7 @@ class BaristaMode implements GameMode {
       if (this.loading !== loading || !this.host.owns(this.id)) return;
       this.loading = null;
       if (definition && this.café.room() && this.host.canStart(true) && this.fadeIntoShift(definition, previous)) return;
-      if (!this.offered) this.host.left(this.id);
+      this.exit(true);
     });
     return true;
   }
@@ -152,12 +168,13 @@ class BaristaMode implements GameMode {
     const offer = this.offered ? useBarista.getState().line : null;
     const started = this.host.fade(() => {
       this.starting = false;
-      if (!this.host.owns(this.id)) return;
+      if (!this.host.owns(this.id) || (previous && previous !== this.run)) return;
       if (previous) this.clearRun(previous);
       this.launch(cafe, offer);
     });
     if (!started) return false;
     this.starting = true;
+    this.host.entered(this.id);
     this.offered = false;
     this.playback.cancel();
     ui({ offered: false });
@@ -182,7 +199,8 @@ class BaristaMode implements GameMode {
 
     const root = new THREE.Group();
     root.name = "barista-shift";
-    const props = new CounterProps();
+    const rich = richMiniGame();
+    const props = new CounterProps(rich);
     root.add(props.root);
     room.add(root);
     const originalProps = room.getObjectByName("sunny-cup-counter-props");
@@ -196,8 +214,8 @@ class BaristaMode implements GameMode {
     const run: Run = {
       shift, cafe, menu: baristaMenu(cafe), root, props, originalProps, mia, miaHome, customer, actors: [mia, customer],
       framing: counterDetails(customer.ch.height, barista.height),
-      serving: null, slide: 0, kept: new Map(), review: new PhraseRun(situation),
-      introStarted: false, guidedReady: false, replaying: false, closing: false,
+      serving: null, rich, contact: false, slide: 0, kept: new Map(), review: new PhraseRun(situation),
+      introStarted: false, repairReady: false, replaying: false, closing: false,
     };
     if (offer) run.review.add(offer.sentence);
     this.run = run;
@@ -226,7 +244,7 @@ class BaristaMode implements GameMode {
     const { shift } = run;
     const guided = shift.step === "order" && shift.help < 2;
     const fix = shift.correction;
-    const tray = guided || shift.step === "build" || shift.step === "correction";
+    const tray = guided || run.replaying || shift.step === "build" || shift.step === "correction";
     let trayPhrases: readonly ResolvedPhrase[] | undefined;
     if (tray) {
       const previous = useBarista.getState();
@@ -247,7 +265,8 @@ class BaristaMode implements GameMode {
       repair: !!fix,
       correctionSelected: fix?.selected ?? null,
       tray, trayPhrases,
-      ready: (guided && run.guidedReady) || (shift.step === "build" && !run.replaying),
+      ready: (guided && !!run.guided && !run.guided.accepted) || run.replaying
+        || (shift.step === "correction" && run.repairReady && !!fix) || shift.step === "build",
     });
   }
 
@@ -297,27 +316,41 @@ class BaristaMode implements GameMode {
   private async guidedPiece(run: Run) {
     const { shift } = run;
     const piece = shift.currentPiece;
+    const cue: NonNullable<Run["guided"]> = run.guided = { piece, index: shift.index, spoken: false, accepted: false };
     shift.step = "order";
-    run.guidedReady = false;
     this.row(piece.row, shift.help === 0 ? piece.id : undefined);
+    const voice = this.sayCustomer(run, baristaPieceLine(run.cafe, piece, shift.order.gender));
     this.paint(run);
-    if (!await this.sayCustomer(run, baristaPieceLine(run.cafe, piece, shift.order.gender)) || this.run !== run || run.closing) return;
-    run.guidedReady = true;
-    this.playback.attend(true);
+    if (!await voice || this.run !== run || run.closing || run.guided !== cue || shift.index !== cue.index) return;
+    cue.spoken = true;
+    if (cue.accepted) this.advanceGuided(run);
+    else this.playback.attend(true);
+  }
+
+  private advanceGuided(run: Run) {
+    const { shift } = run;
+    run.guided = undefined;
+    if (++shift.piece < shift.order.pieces.length) { void this.guidedPiece(run); return; }
+    shift.step = "build";
+    this.playback.clearLine();
+    this.row("size");
     this.paint(run);
   }
 
   private async fullOrder(run: Run) {
     const { shift } = run;
+    const index = shift.index;
     const lines = shift.order.pieces.map((piece) => baristaPieceLine(run.cafe, piece, shift.order.gender));
     run.replaying = true;
     shift.step = "order";
-    if (useBarista.getState().revealed) run.review.lines(lines);
     ui({ hiddenOrder: lines });
-    this.paint(run);
     for (const [i, line] of lines.entries()) {
-      if (i && !await this.delay(run, 0.2)) return;
-      if (!await this.sayCustomer(run, line) || this.run !== run || run.closing) return;
+      const piece = shift.order.pieces[i];
+      const voice = this.sayCustomer(run, line);
+      this.row(piece.row);
+      this.paint(run);
+      if (!await voice || this.run !== run || run.closing || shift.index !== index) return;
+      if (i < lines.length - 1 && !await this.delay(run, 0.14)) return;
     }
     this.playback.clearLine();
     run.replaying = false;
@@ -327,49 +360,58 @@ class BaristaMode implements GameMode {
   }
 
   private pick(run: Run, pick: Pick) {
-    const { shift } = run;
-    if (!useBarista.getState().ready || !run.menu[pick.row].some(({ id }) => id === pick.id)) return;
-    const expected = shift.step === "order" ? shift.currentPiece : shift.correction?.chip;
+    const { shift, guided } = run;
+    const repair = shift.step === "correction" ? shift.correction : null;
+    if (!useBarista.getState().ready || !trayRows(shift.built).includes(pick.row)
+      || !run.menu[pick.row].some(({ id }) => id === pick.id)
+      || (guided && guided.piece.row !== pick.row) || (repair && repair.chip.row !== pick.row)) return;
+    const wasSelected = matchesPick(shift.built, pick);
     shift.select(pick);
-    if (expected?.row === pick.row && expected.id === pick.id && !shift.correction) audio.sfx("tick");
-    this.rebuild(run);
-    if (shift.step === "order") {
-      const p = shift.currentPiece;
-      if (p.row === pick.row && p.id === pick.id && matchesPick(shift.built, p)) {
-        this.playback.feedback("understood");
-        if (++shift.piece < shift.order.pieces.length) { void this.guidedPiece(run); return; }
-        shift.step = "build";
-        this.row("size");
-      }
-    } else {
+    if (wasSelected !== matchesPick(shift.built, pick)) {
+      this.rebuild(run);
+      if (pick.row === "drink" || pick.row === "milk") audio.sfx(pick.row === "milk" ? "baristaMilk" : "coffeePour", 0.70);
+      else if (pick.row === "dine" && pick.id === "togo") audio.sfx("baristaLid", 0.75);
+      else audio.sfx("cupTap", 0.65);
+    }
+    if (guided && matchesPick(shift.built, guided.piece)) {
+      guided.accepted = true;
+      if (guided.spoken) { this.advanceGuided(run); return; }
+    } else if (!guided && !shift.correction && !repair) {
       const rows = trayRows(shift.built);
       const next = rows[rows.indexOf(pick.row) + 1];
-      if (pick.row === useBarista.getState().row && pick.row !== "extras" && next && !shift.correction) this.row(next);
+      if (pick.row === useBarista.getState().row && pick.row !== "extras" && next) this.row(next);
       else if (pick.row !== useBarista.getState().row) this.row(pick.row, pick.id);
     }
     this.paint(run);
   }
 
   private rebuild(run: Run) {
-    if (run.serving) disposeBaristaProps(run.serving);
     const built = run.shift.built;
-    run.serving = built.drink ? makeServing(built) : null;
-    if (run.serving) run.root.add(run.serving);
+    if (!run.serving) {
+      run.serving = new BaristaServing(run.rich);
+      run.root.add(run.serving);
+    }
+    run.serving.retarget(built, reducedMotion());
   }
 
   private async give(run: Run) {
     const { shift } = run;
-    if (shift.step !== "build") return;
+    if (shift.step !== "build" || run.replaying) return;
     const fix = shift.handover();
     if (!fix) this.playback.attend(false);
     this.paint(run);
     if (fix) {
+      const index = shift.index;
       const key = "bs_c_sorry";
       const sentence = conversationLine(situation, shift.order.npc, key, BARISTA_LINES, false);
       if (sentence && !await this.sayCustomer(run, { key, sentence })) return;
-      if (this.run !== run || run.closing) return;
+      if (this.run !== run || run.closing || shift.index !== index || shift.correction !== fix) return;
       this.row(fix.chip.row, fix.chip.id);
-      if (!await this.sayCustomer(run, baristaPieceLine(run.cafe, fix.piece, shift.order.gender)) || this.run !== run || run.closing) return;
+      const voice = this.sayCustomer(run, baristaPieceLine(run.cafe, fix.piece, shift.order.gender));
+      run.repairReady = true;
+      this.paint(run);
+      if (!await voice || this.run !== run || run.closing || shift.index !== index) return;
+      run.repairReady = false;
       shift.step = "build";
       this.paint(run);
       return;
@@ -383,7 +425,12 @@ class BaristaMode implements GameMode {
       run.actors.push(run.queued);
     }
     run.slide = 0;
-    if (run.serving) run.servingFrame = servingDetails(run.customer.ch.height, run.serving);
+    run.contact = false;
+    if (run.serving) {
+      run.servingFrame = servingDetails(run.customer.ch.height, run.serving);
+      run.serving.pack(reducedMotion());
+      if (run.serving.getObjectByName("barista-pastry-box")) audio.sfx("baristaBox", 0.65);
+    }
     if (!await this.delay(run, SERVE_LEAD + SERVE_SLIDE + 0.35) || run.closing) return;
     run.props.price(shift.order.price);
     shift.step = "price";
@@ -392,6 +439,7 @@ class BaristaMode implements GameMode {
     const payment = this.answer(run, shift.order.priceLine);
     this.playback.feedback("understood");
     if (!await payment) return;
+    audio.sfx("baristaRegister", 0.7);
     shift.step = "thanks";
     this.paint(run);
     if (!await this.sayCustomer(run, baristaThanks(run.cafe, shift.order.gender)) || this.run !== run || run.closing) return;
@@ -407,14 +455,13 @@ class BaristaMode implements GameMode {
     run.props.price(null);
     ui({ price: null });
     run.servingFrame = undefined;
-    run.customer.serving = run.serving ?? undefined;
+    this.depart(run);
     run.serving = null;
-    run.customer.path = [...LEAVE];
-    run.customer.leaving = true;
+    run.contact = false;
+    ui({ handed: false });
     if (shift.next() && run.queued) {
       run.customer = run.queued;
       run.queued = undefined;
-      run.customer.path.push(COUNTER_SEAT);
       run.framing = counterDetails(run.customer.ch.height, run.mia.ch.height);
       this.row("size");
       this.paint(run);
@@ -422,11 +469,13 @@ class BaristaMode implements GameMode {
       this.paint(run);
       run.mia.idleYaw = TOWARD_BARISTA;
       run.mia.path.push(COUNTER_SEAT);
-      run.framing = counterDetails(run.mia.ch.height, run.mia.ch.height);
+      run.framing = scoreDetails(run.mia.ch.height);
       this.host.rig.stage = {
         pos: new THREE.Vector3(-3.55, 2.82, -5.64), look: COUNTER_SEAT.clone().setY(1.1), rate: 2.4,
       };
-      if (!await this.sayMia("bs_done", run.mia.ch) || this.run !== run || run.closing) return;
+      const walkTime = run.mia.ch.root.position.distanceTo(COUNTER_SEAT) / WALK_SPEED;
+      const [line, arrived] = await Promise.all([this.sayMia("bs_done", run.mia.ch), this.delay(run, walkTime)]);
+      if (!line || !arrived || this.run !== run || run.closing) return;
       this.playback.clearLine();
       shift.step = "score";
       keepPhrases(situation, [...run.kept.values()].map((line) => line.sentence));
@@ -438,13 +487,48 @@ class BaristaMode implements GameMode {
     }
   }
 
+  private depart(run: Run) {
+    if (run.customer.leaving) return;
+    run.customer.path = [...LEAVE];
+    run.customer.leaving = true;
+    run.customer.ch.handsOccupied = Boolean(run.customer.serving);
+    if (run.queued) run.queued.path.push(COUNTER_SEAT);
+  }
+
+  private reach(actor: Actor, grip: THREE.Vector3, weight: number) {
+    const { ch } = actor;
+    const upper = ch.joint("armR"), fore = ch.joint("foreR");
+    const shoulder = upper.getWorldPosition(new THREE.Vector3());
+    const elbow = fore.getWorldPosition(new THREE.Vector3());
+    const wrist = ch.rightHand.getWorldPosition(new THREE.Vector3());
+    const upperLength = shoulder.distanceTo(elbow), foreLength = elbow.distanceTo(wrist);
+    const goal = wrist.clone().lerp(grip, weight);
+    const axis = goal.clone().sub(shoulder);
+    const distance = THREE.MathUtils.clamp(axis.length(), 0.04, upperLength + foreLength - 0.001);
+    axis.normalize();
+    goal.copy(shoulder).addScaledVector(axis, distance);
+    const along = (upperLength ** 2 - foreLength ** 2 + distance ** 2) / (2 * distance);
+    const bend = new THREE.Vector3(0, -1, 0).addScaledVector(axis, axis.y).normalize();
+    const hinge = shoulder.clone().addScaledVector(axis, along)
+      .addScaledVector(bend, Math.sqrt(Math.max(0, upperLength ** 2 - along ** 2)));
+    const inverse = new THREE.Quaternion(), rotation = new THREE.Quaternion();
+    const aim = (joint: THREE.Object3D, end: THREE.Vector3, target: THREE.Vector3, origin: THREE.Vector3) => {
+      joint.parent!.getWorldQuaternion(inverse).invert();
+      end.sub(origin).applyQuaternion(inverse).normalize();
+      target.sub(origin).applyQuaternion(inverse).normalize();
+      joint.quaternion.premultiply(rotation.setFromUnitVectors(end, target));
+    };
+    aim(upper, elbow, hinge, shoulder);
+    aim(fore, ch.rightHand.getWorldPosition(wrist), goal, fore.getWorldPosition(elbow));
+  }
+
   private move(actor: Actor, dt: number) {
     const { ch, path } = actor;
     const target = path[0];
     if (target) {
       const delta = target.clone().sub(ch.root.position);
       const length = delta.length();
-      const speed = 2.75 * dt;
+      const speed = WALK_SPEED * dt;
       if (length <= speed) {
         ch.root.position.copy(target);
         path.shift();
@@ -452,7 +536,7 @@ class BaristaMode implements GameMode {
         ch.root.rotation.y = Math.atan2(delta.x, delta.z);
         ch.root.position.addScaledVector(delta, speed / length);
         if (ch.anim !== "walk") ch.setAnim("walk");
-        ch.moveSpeed = 2.75;
+        ch.moveSpeed = WALK_SPEED;
       }
     }
     if (target && !path.length) {
@@ -462,34 +546,54 @@ class BaristaMode implements GameMode {
     }
     ch.update(dt);
     if (actor.serving) {
-      ch.rightHand.getWorldPosition(actor.serving.position);
-      actor.serving.position.y += 0.06;
+      if (!actor.leaving || (this.run?.rich && !reducedMotion())) {
+        const grip = actor.leaving
+          ? ch.root.localToWorld(new THREE.Vector3(0.24, 1.05, 0.36))
+          : CUP_SERVED.clone().add(GRIP);
+        this.reach(actor, grip, 1);
+      }
+      ch.rightHand.getWorldPosition(actor.serving.position).sub(GRIP);
     }
   }
 
-  frameView(width: number, height: number, freeBottom: number, cue?: HTMLElement | null) {
+  frameView(width: number, height: number, freeBottom: number, cue?: HTMLElement | null, badge?: HTMLElement | null) {
     const run = this.run;
     if (!run || width <= 0 || height <= 0) return;
     const previous = run.picture;
     const closing = run.shift.step === "closing" || run.shift.step === "score";
-    const reservation = height - Math.min(width <= 600 ? 350 : 325, height * 0.54);
+    const portrait = width <= 600 && height >= width;
+    const sideways = height <= 520 && width > height;
+    const compact = portrait || sideways;
+    const working = ["greet", "order", "build", "correction"].includes(run.shift.step);
+    // Leave room for the compact tray and its transcript through the whole order.
+    const transcript = run.shift.help === 2;
+    const reservation = height - (portrait ? (transcript ? 282 : 208) : sideways ? 157 : (transcript ? 438 : 325));
     const sameViewport = previous?.width === width && previous.height === height;
     const cam = this.host.rig.cam;
-    if (width <= 600 && run.servingFrame) {
-      // The empty space below the removed tray showed the learner's back. Use it for
-      // the cup, settle before it moves, then hold the composition through payment.
+    if (portrait && run.servingFrame && !reducedMotion()) {
       const progress = THREE.MathUtils.smoothstep(run.slide, 0, SERVE_LEAD);
-      fitCounterView(cam, width, height, Math.min(freeBottom, height * 0.77), run.servingFrame, 0,
+      const bottom = height * 0.73;
+      fitCounterView(cam, width, height, bottom, run.servingFrame, 0.72,
         sameViewport ? previous.lens : undefined, progress);
     } else {
-      const hold = run.shift.step === "handover" && sameViewport;
-      const bottom = hold ? previous.bottom : Math.min(closing ? height * 0.56 : reservation, freeBottom);
-      // Reserve room for a side plate throughout pastry orders, including before it is built.
-      const hasPastry = run.shift.order.pieces.some(({ hint }) => hint.group === "order_food");
-      const crop = width <= 600 && useBarista.getState().tray
-        ? THREE.MathUtils.smoothstep(bottom / width, 0.84, 1.1) * (hasPastry ? 0.5 : 1) : 0;
-      const lens = fitCounterView(cam, width, height, bottom, run.framing, crop);
-      run.picture = { width, height, bottom, lens };
+      const hold = run.servingFrame && sameViewport;
+      if (hold) {
+        cam.zoom = previous.lens.zoom;
+        cam.setViewOffset(width, height, previous.lens.offsetX, previous.lens.offsetY, width, height);
+      } else {
+        const bottom = Math.min(closing ? height * 0.56 : working ? reservation : height - 54, freeBottom);
+        const hasPastry = run.shift.order.pieces.some(({ hint }) => hint.group === "order_food");
+        const details = working
+          ? counterDetails(run.customer.ch.height, run.mia.ch.height, compact, hasPastry)
+          : run.framing;
+        const lens = fitCounterView(cam, width, height, bottom, details, compact && working ? 0.75 : 0);
+        run.picture = { width, height, lens };
+      }
+    }
+    if (badge && run.serving && run.contact) {
+      const p = this.cueAnchor.copy(run.serving.position).project(cam);
+      badge.style.left = `${THREE.MathUtils.clamp((1 + p.x) * width / 2 + 27, 25, width - 25)}px`;
+      badge.style.top = `${THREE.MathUtils.clamp((1 - p.y) * height / 2 - 31, 54, freeBottom - 22)}px`;
     }
     if (cue && this.speaker) {
       const anchor = this.cueAnchor.copy(this.speaker.root.position);
@@ -528,15 +632,35 @@ class BaristaMode implements GameMode {
     }
     for (const actor of run.actors) this.move(actor, dt);
     run.actors = run.actors.filter((actor) => {
-      if (!actor.leaving || actor.path.length) return true;
+      if (!actor.leaving || actor.path.length || actor === run.customer) return true;
       this.clearActor(actor);
       return false;
     });
 
-    if (run.shift.step === "arrive" && !run.customer.path.length) void this.greet(run);
-    if (run.shift.step === "handover" && run.serving) {
+    const approach = run.shift.index === 0 ? 0 : 1;
+    if (run.shift.step === "arrive" && run.customer.path.length <= approach) void this.greet(run);
+    run.serving?.update(reducedMotion() ? Infinity : dt);
+    if (run.shift.step === "handover" && run.serving && !run.contact) {
       run.slide += dt;
-      run.serving.position.lerpVectors(CUP_AT, CUP_SERVED, THREE.MathUtils.smoothstep(run.slide, SERVE_LEAD, SERVE_LEAD + SERVE_SLIDE));
+      const time = THREE.MathUtils.smoothstep(run.slide, SERVE_LEAD, SERVE_LEAD + SERVE_SLIDE);
+      const still = reducedMotion();
+      run.serving.position.lerpVectors(CUP_AT, CUP_SERVED, still ? Number(time >= 1) : time);
+      const reach = this.cueAnchor.copy(CUP_SERVED).add(GRIP);
+      const reachStart = run.rich ? 0.23 : 0.68;
+      if (!still && time > reachStart) {
+        this.reach(run.customer, reach, THREE.MathUtils.smoothstep(time, reachStart, 1));
+      }
+      if (time >= 1) {
+        this.reach(run.customer, reach, 1);
+        run.customer.ch.rightHand.getWorldPosition(run.serving.position).sub(GRIP);
+        run.customer.serving = run.serving;
+        run.contact = true;
+        audio.sfx("cupTap", 0.85);
+        ui({ handed: true });
+      }
+    } else if (run.contact) {
+      run.slide += dt;
+      if (run.slide >= SERVE_LEAD + SERVE_SLIDE + SERVE_BADGE && useBarista.getState().handed) ui({ handed: false });
     }
     const wait = run.wait;
     if (wait && (wait.left -= dt) <= 0) {
@@ -547,9 +671,10 @@ class BaristaMode implements GameMode {
 
   input(input: ModeInput) {
     const run = this.run;
-    if (!run || run.closing || input.kind !== "key" || input.repeat) return false;
+    if (input.kind !== "key" || input.repeat) return false;
     const { key } = input;
-    if (key === "escape") { this.exit(false); return true; }
+    if (key === "escape" && (run || this.offered || this.starting || this.loading)) { this.exit(false); return true; }
+    if (!run || run.closing) return false;
     if (this.playback.key(key)) {
       if (key === "m") ui({ micOn: this.playback.micOn });
       return true;
@@ -570,14 +695,14 @@ class BaristaMode implements GameMode {
     if (key === "arrowup" || key === "arrowdown") {
       const rows = trayRows(run.shift.built);
       const i = rows.indexOf(row) + (key === "arrowdown" ? 1 : -1);
-      this.row(rows[(i + rows.length) % rows.length]);
+      this.action("row", rows[(i + rows.length) % rows.length]);
       return true;
     }
     return false;
   }
 
   action(name: string, value?: string | boolean) {
-    if (name === "start" && this.offered) { this.begin(); return; }
+    if (name === "start" && this.offered && useBarista.getState().line) { this.begin(); return; }
     const run = this.run;
     if (!run || run.closing) return;
     if (name === "choose" && typeof value === "string") this.playback.choose(value);
@@ -593,7 +718,9 @@ class BaristaMode implements GameMode {
     }
     if (name === "hear" && run.shift.step === "build" && run.shift.help === 2 && !run.shift.correction) void this.fullOrder(run);
     if (typeof value === "string") {
-      if (name === "row" && trayRows(run.shift.built).includes(value as Row)) this.row(value as Row);
+      if (name === "row" && trayRows(run.shift.built).includes(value as Row)
+        && (!run.guided || run.guided.piece.row === value)
+        && (run.shift.step !== "correction" || run.shift.correction?.chip.row === value)) this.row(value as Row);
       if (Object.hasOwn(run.menu, name)) this.pick(run, { row: name as Row, id: value });
     }
   }
@@ -640,7 +767,7 @@ class BaristaMode implements GameMode {
 
   exit(immediate: boolean) {
     const run = this.run;
-    if (!immediate && run?.closing) return;
+    if (!immediate && run?.closing && !this.starting) return;
     this.offered = false;
     this.starting = false;
     this.loading = null;

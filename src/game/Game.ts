@@ -74,6 +74,7 @@ import { createTaxiMode, TAXI_APPROACH } from "./taxi/mode";
 import { BilliardsMode, BILLIARDS_PLACE } from "./billiards/mode";
 import { makeCue, TABLE_NAME, TABLE_PROMPT, type TableView } from "./billiards/table";
 import { STATION_PHONE } from "./world/stationPhone";
+import { richMiniGame } from "./kit/miniGameFeel";
 import { BARISTA_PROMPT, createBaristaMode } from "./barista/mode";
 import { BARISTA_CONVERSATION } from "../content/barista";
 import { GOFISH_CONVERSATION } from "../content/gofish";
@@ -659,7 +660,11 @@ export class Game implements GameApi {
         return visible;
       },
       // a mini-game's recorded effects load as it starts, and its room and music play while it runs (audio.bed)
-      entered: (id) => { this.modes.entered(id); audio.preload(MODE_SAMPLES[id] ?? []); audio.bed(id); },
+      entered: (id) => {
+        this.modes.entered(id);
+        audio.preload(MODE_SAMPLES[id] ?? []);
+        if (id !== "barista" || richMiniGame()) audio.bed(id);
+      },
       left: (id) => {
         if (!this.modes.owns(id)) return;
         this.modes.left(id);
@@ -3771,7 +3776,8 @@ export class Game implements GameApi {
         this.billiards.frameView(w, h, document.querySelector(".bl-table-pad")?.getBoundingClientRect());
       } else if (this.barista && mode === this.barista) {
         const bottom = document.querySelector(".barista-bottom, .barista-result .mode-score-card")?.getBoundingClientRect().top;
-        this.barista.frameView(w, h, bottom ?? h, document.querySelector<HTMLElement>(".barista-cue"));
+        this.barista.frameView(w, h, bottom ?? h, document.querySelector<HTMLElement>(".barista-cue"),
+          document.querySelector<HTMLElement>(".barista-landing"));
       } else if (this.gofish && mode === this.gofish) {
         const top = document.querySelector(".gofish-top")?.getBoundingClientRect().bottom;
         const tags = document.querySelector(".gofish-opponents")?.getBoundingClientRect();

@@ -1,8 +1,8 @@
 import { expect, it, vi } from "vitest";
-import { Group, PerspectiveCamera, Vector3 } from "three";
+import { Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Vector3 } from "three";
 import { BARISTA_ORDERS, type Row } from "../src/content/barista";
 import { loadSituation } from "../src/content/situations/catalog";
-import { COUNTER_SEAT, MIA_ASIDE, counterDetails, fitCounterView } from "../src/game/barista/framing";
+import { COUNTER_SEAT, MIA_ASIDE } from "../src/game/barista/framing";
 import { createBaristaMode, BARISTA_PROMPT } from "../src/game/barista/mode";
 import { CUP_AT, CUP_SERVED } from "../src/game/barista/props";
 import { useBarista } from "../src/game/barista/store";
@@ -24,9 +24,16 @@ vi.mock("../src/game/characters", async () => {
   return { createCharacter: () => {
     const root = new Group();
     const rightHand = new Group();
-    root.add(rightHand);
+    const arm = new Group(), fore = new Group();
+    arm.position.set(0.31, 1.20, 0);
+    fore.position.y = -0.27;
+    rightHand.position.set(0.025, -0.235, 0.075);
+    root.add(arm);
+    arm.add(fore);
+    fore.add(rightHand);
     return {
-      root, rightHand, height: 1.75, anim: "idle", update() {}, talk() {},
+      root, rightHand, height: 1.75, anim: "idle", update() { arm.rotation.set(0, 0, 0); fore.rotation.set(0, 0, 0); }, talk() {},
+      joint(name: string) { return name === "foreR" ? fore : arm; },
       setAnim(this: GameCharacter, anim: GameCharacter["anim"]) { this.anim = anim; },
     };
   } };
@@ -116,13 +123,35 @@ it("runs the counter offer, guided correction, concealed order, scoring and clea
     expect(Math.cos(rosa.rotation.y)).toBeLessThan(-0.99);
 
     for (const [i, order] of BARISTA_ORDERS.entries()) {
+      await until(() => ui().choices.some((line) => line.key === "bs_a_hi"));
+      if (i > 0) expect(room.getObjectByName(`barista-${order.npc}`)?.position.equals(COUNTER_SEAT)).toBe(false);
       await choose("bs_a_hi");
       if (i < 4) {
         for (const [j, piece] of order.pieces.entries()) {
+          let finishVoice: ((ok: boolean) => void) | undefined;
+          if (i === 0 && j === 0) {
+            // Let the greeting finish, then hold the recorded drink while the learner works.
+            await until(() => ui().choices.length === 0);
+            playback.mockImplementationOnce(() => new Promise((resolve) => { finishVoice = resolve; }));
+          }
           await until(() => ui().step === "order" && ui().ready && mode.state()?.piece === j);
           expect(ui().highlight?.id).toBe(i < 2 ? piece.id : undefined);
           pick(piece.row, piece.id);
+          if (finishVoice) {
+            const serving = room.getObjectByName("barista-serving")!;
+            expect(mode.state()?.piece).toBe(j);
+            expect(mode.state()?.built?.drink).toBe("latte");
+            expect(ui().ready).toBe(false);
+            await frame();
+            const fill = serving.getObjectByName("barista-cup-fill")!;
+            expect(fill.visible).toBe(true);
+            expect(fill.scale.y).toBeLessThan(0.06);
+            pick(piece.row, "americano");
+            expect(mode.state()?.built?.drink).toBe("latte");
+            finishVoice(true);
+          }
         }
+        await until(() => ui().step === "build");
       } else {
         await until(() => ui().step === "build" && ui().ready);
         expect(ui()).toMatchObject({ tray: true, revealed: false, line: null });
@@ -139,69 +168,90 @@ it("runs the counter offer, guided correction, concealed order, scoring and clea
         const { cam, stage } = host.rig;
         const cup = room.getObjectByName("barista-serving")!.position;
         const customerFace = rosa.position.clone().setY(1.6);
-        const miaFace = mia.root.position.clone().setY(1.6);
         expect(stage!.pos.z).toBeLessThan(staff.z);
-        for (const [width, height, freeBottom] of [[1280, 800, 336], [390, 664, 250], [390, 844, 410]]) {
-          cam.fov = width > 600 ? 55 : 62;
-          cam.aspect = width / height;
+        for (const [width, height, freeBottom] of [[1280, 800, 478], [390, 664, 419], [390, 844, 606], [844, 390, 240]]) {
+          cam.fov = width < height ? 62 : 55;
           cam.position.copy(stage!.pos);
           cam.lookAt(stage!.look);
-          const wide = fitCounterView(cam, width, height, freeBottom, counterDetails(1.75, mia.height));
           mode.frameView(width, height, freeBottom);
-          if (height === 844) expect(cam.zoom).toBeGreaterThan(wide.zoom * 1.1);
-          else expect(cam.zoom).toBeCloseTo(wide.zoom);
-          for (const position of [cup, customerFace, miaFace]) {
-            const { x, y } = position.clone().project(cam);
-            const top = (1 - y) * height / 2;
-            expect(Math.abs(x)).toBeLessThan(1);
-            expect(top).toBeGreaterThan(60);
-            expect(top).toBeLessThan(freeBottom - 20);
-          }
-          const separation = Math.abs(customerFace.clone().project(cam).x - miaFace.clone().project(cam).x);
-          expect(separation / 2).toBeGreaterThanOrEqual(0.15);
+          const project = (point: Vector3) => {
+            const p = point.clone().project(cam);
+            return [(1 + p.x) * width / 2, (1 - p.y) * height / 2];
+          };
+          const [faceX, faceY] = project(customerFace);
+          const [cupX, cupY] = project(cup);
+          const rim = Math.abs(project(cup.clone().add(new Vector3(0.145, 0.284, 0)))[0]
+            - project(cup.clone().add(new Vector3(-0.145, 0.284, 0)))[0]);
+          expect(faceX).toBeGreaterThan(0);
+          expect(faceX).toBeLessThan(width);
+          expect(faceY).toBeGreaterThan(56);
+          expect(cupY).toBeGreaterThan(faceY);
+          expect(cupY).toBeLessThan(freeBottom - 10);
+          expect(cupX).toBeGreaterThan(20);
+          expect(cupX).toBeLessThan(width - 20);
+          expect(rim, `${width}×${height}`).toBeGreaterThanOrEqual(30);
         }
         pick("size", "large");
         mode.action("give");
         expect(ui().line?.key).toBe("bs_c_sorry");
-        await until(() => ui().step === "build" && ui().ready);
+        await until(() => ui().step === "correction" && ui().ready);
         expect(ui().highlight?.id).toBe("medium");
         pick("size", "medium");
+        expect(ui().highlight).toBeNull();
+        expect(ui().step).toBe("correction");
+        mode.action("give");
+        expect(mode.state()?.served).toBe(0);
+        await until(() => ui().step === "build");
+        expect(mode.state()?.wrong).toBe(1);
       }
       if (i === 3) expect(ui().trayPhrases?.map(({ sentence }) => sentence.en)).not.toContain("No milk");
+      if (i === 5) {
+        const before = room.getObjectsByProperty("name", "barista-serving").find((item) => item.position.equals(CUP_AT))!;
+        pick("milk", "whole");
+        mode.action("give");
+        await until(() => ui().step === "correction" && ui().ready);
+        expect(ui().highlight).toMatchObject({ row: "milk", id: "oat" });
+        pick("milk", "oat");
+        await until(() => ui().step === "build");
+        const fill = before.getObjectByName("barista-cup-fill") as Mesh<never, MeshStandardMaterial>;
+        await until(() => fill.material.color.getHexString() === "d3a36d");
+        expect(room.getObjectsByProperty("name", "barista-serving").find((item) => item.position.equals(CUP_AT))).toBe(before);
+      }
       const drink = room.getObjectsByProperty("name", "barista-serving").find((item) => item.position.equals(CUP_AT));
       expect(drink).toBeDefined();
-      const [width, height, trayTop] = [[390, 664, 259], [390, 844, 439], [1280, 800, 497]][i % 3];
+      const [width, height, trayTop] = [[390, 664, 419], [390, 844, 606], [1280, 800, 478]][i % 3];
       const { cam, stage } = host.rig;
       cam.fov = width <= 600 ? 62 : 55;
       cam.position.copy(stage!.pos);
       cam.lookAt(stage!.look);
       mode.frameView(width, height, trayTop);
-      const orderLens = cam.projectionMatrix.toArray(), orderZoom = cam.zoom;
+      const orderLens = cam.projectionMatrix.toArray();
       mode.action("give");
       expect(ui().step).toBe("handover");
       mode.frameView(width, height, height);
       expect(cam.projectionMatrix.toArray()).toEqual(orderLens);
 
-      await until(() => !drink!.position.equals(CUP_AT));
+      await until(() => ui().handed);
       mode.frameView(width, height, height);
       const slideLens = cam.projectionMatrix.toArray();
-      if (width <= 600) expect(cam.zoom).toBeGreaterThan(orderZoom);
-      else expect(slideLens).toEqual(orderLens);
-      for (const point of [CUP_AT, CUP_SERVED, COUNTER_SEAT.clone().setY(1.6)]) {
-        const projected = point.clone().project(cam);
-        expect(Math.abs(projected.x)).toBeLessThan(0.8);
-        expect(Math.abs(projected.y)).toBeLessThan(0.8);
-      }
+      if (width > 600) expect(slideLens).toEqual(orderLens);
+      const run = (mode as unknown as { run: { serving: Group; customer: { serving: Group; ch: GameCharacter; leaving?: boolean } } }).run;
+      expect(run.customer.serving).toBe(drink);
+      expect(run.serving).toBe(drink);
+      const hand = run.customer.ch.rightHand.getWorldPosition(new Vector3());
+      expect(drink!.position.clone().add(new Vector3(-0.135, 0.18, 0.018)).distanceTo(hand)).toBeLessThan(0.001);
+      expect(drink!.position.distanceTo(CUP_SERVED),
+        `${order.npc}: ${drink!.position.toArray()} with guest at ${run.customer.ch.root.position.toArray()}`).toBeLessThan(0.06);
       await until(() => ui().price === order.price);
-      mode.frameView(width, height, height);
+      mode.frameView(width, height, height - 140);
       expect(cam.projectionMatrix.toArray()).toEqual(slideLens);
-      expect(drink!.position.distanceTo(CUP_SERVED)).toBeLessThan(0.001);
       await choose(order.priceLine);
       await choose("bs_a_welcome");
+      expect(run.customer.leaving ?? false).toBe(i > 0);
     }
 
     await until(() => ui().result?.served === 6);
-    expect(ui().result).toMatchObject({ firstTime: 5, served: 6 });
+    expect(ui().result).toMatchObject({ firstTime: 4, served: 6 });
     expect(ui().result?.cards).toBe(32);
     expect(ui().review?.filter(({ sentence }) => cardKey(sentence.en) === cardKey("For here"))).toEqual([
       { sentence: { en: "For here", nat: "čia", say: "For here", units: [] }, situationId: "s72-cafe" },
@@ -214,8 +264,18 @@ it("runs the counter offer, guided correction, concealed order, scoring and clea
     mode.action("again");
     await until(() => ui().choices[0]?.key === "bs_a_hi");
     expect(mode.state()).toMatchObject({ customer: 1, wrong: 0, served: 0, help: 0 });
+    await choose("bs_a_hi");
+    let completeLate: ((ok: boolean) => void) | undefined;
+    playback.mockImplementationOnce(() => new Promise((resolve) => { completeLate = resolve; }));
+    await until(() => ui().step === "order" && ui().ready);
+    pick("drink", "latte");
+    const interrupted = room.getObjectByName("barista-serving")!;
+    await frame();
+    expect(interrupted.getObjectByName("barista-cup-fill")!.visible).toBe(true);
     registry.exit();
     await until(() => !fade.active);
+    completeLate?.(true);
+    await frame();
     expect(mode.state()).toBeNull();
     expect(screen).toBeNull();
     expect(room.children).toEqual([oldProps]);

@@ -20,72 +20,77 @@ const source = { situationId };
 export function BaristaOffer() {
   const offered = useBarista((s) => s.offered);
   const line = useBarista((s) => s.line);
-  if (!offered || !line) return null;
+  if (!offered) return null;
   return (
     <section className="barista-offer barista-panel" data-pad-scope="barista-offer">
       <header className="game-exit-header">
-        <div className="phrase-save-row" data-line={line.key}>
+        {line && <div className="phrase-save-row" data-line={line.key}>
           <GlossLine sentence={line.sentence} gloss source={source} />
           <PhraseSave sentence={line.sentence} {...source} iconOnly />
-        </div>
-        <GameExit iconOnly label={words.exit} onClick={() => game?.modeExit()} />
+        </div>}
+        <GameExit label={words.done} onClick={() => game?.modeExit()} />
       </header>
-      <button type="button" className="btn" onClick={() => act("start")}>{words.start}</button>
+      <button type="button" className="btn" disabled={!line} onClick={() => act("start")}>{words.start}</button>
     </section>
   );
 }
 
 function OrderTray({ touch }: { touch: boolean }) {
-  const { built, row, page, highlight: target, correctionSelected, step, ready, menu, line, trayPhrases } = useBarista();
+  const { built, row, page, highlight: target, correctionSelected, step, ready, menu, line, hiddenOrder, trayPhrases } = useBarista();
   const highlight = line?.key === "bs_c_sorry" ? null : target;
   if (!menu) return null;
+  const locked = step === "correction" || (step === "order" && !hiddenOrder.length);
 
   return (
     <div className="barista-tray barista-panel" data-shortcuts={!touch}>
-      {trayRows(built).map((kind: Row) => {
-        const selected = kind === row;
-        const repair = highlight?.row === kind && correctionSelected !== null;
-        const marker = repair ? (correctionSelected ? "add" : "remove") : undefined;
-        return (
-          <div key={kind} className={`barista-row${selected ? " barista-row-active" : ""}`} data-row={kind}>
-            {touch ? <span className="barista-row-label">{words[kind]}</span> : (
-              <button className="barista-row-label" type="button" onClick={() => act("row", kind)} aria-pressed={selected}>
-                {words[kind]}{selected && <span className="barista-row-keys" aria-hidden>↑ ↓{menu[kind].length > 4 && " · ← →"}</span>}
+      <div className="barista-ingredients" data-with-milk={trayRows(built).includes("milk")}>
+        {trayRows(built).map((kind: Row) => {
+          const selected = kind === row;
+          const values = menu[kind].filter(({ id }) => matchesPick(built, { row: kind, id })).map(({ en }) => en);
+          const repair = highlight?.row === kind && correctionSelected !== null;
+          const marker = repair ? (correctionSelected ? "add" : "remove") : undefined;
+          return (
+            <div key={kind} className={`barista-row${selected ? " barista-row-active" : ""}`} data-row={kind}>
+              <button className="barista-row-label" type="button" onClick={() => act("row", kind)} aria-pressed={selected}
+                aria-disabled={locked && !selected}>
+                <span>{words[kind]}</span>
+                {!!values.length && <small className="barista-row-value" lang="en">{values.join(" · ")}</small>}
+                {!touch && selected && <span className="barista-row-keys" aria-hidden>↑ ↓{menu[kind].length > 4 && " · ← →"}</span>}
               </button>
-            )}
-            <div className="barista-chips" role="group" aria-label={words[kind]}>
-              {menu[kind].map(({ id, en, lt }, i) => {
-                const marked = highlight?.row === kind && highlight.id === id;
-                const pressed = matchesPick(built, { row: kind, id });
-                return (
-                  <button key={id} type="button" data-chip={id}
-                    className={`barista-chip${marked ? " barista-chip-glow" : ""}`}
-                    data-repair={marked ? marker : undefined} aria-pressed={pressed} aria-disabled={!ready}
-                    onClick={() => act(kind, id)}>
-                    {!touch && selected && Math.floor(i / 4) === page && <kbd>{i % 4 + 1}</kbd>}
-                    {marked && marker && <span className="barista-repair-mark">{marker === "add" ? "+" : "−"}</span>}
-                    <span lang="en">{en}</span><small lang="lt">{lt}</small>
-                  </button>
-                );
-              })}
+              <div className="barista-chips" role="group" aria-label={words[kind]}>
+                {menu[kind].map(({ id, en, lt }, i) => {
+                  const marked = highlight?.row === kind && highlight.id === id;
+                  const pressed = matchesPick(built, { row: kind, id });
+                  return (
+                    <button key={id} type="button" data-chip={id}
+                      className={`barista-chip${marked ? " barista-chip-glow" : ""}`}
+                      data-repair={marked ? marker : undefined} aria-pressed={pressed} aria-disabled={!ready || (locked && !selected)}
+                      onClick={() => act(kind, id)}>
+                      {!touch && selected && Math.floor(i / 4) === page && <kbd>{i % 4 + 1}</kbd>}
+                      {marked && marker && <span className="barista-repair-mark">{marker === "add" ? "+" : "−"}</span>}
+                      <span lang="en">{en}</span><small lang="lt">{lt}</small>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        );
-      })}
-      <div className="barista-tray-actions">
+          );
+        })}
+      </div>
+      <footer className="barista-tray-actions">
         {trayPhrases && <PhraseChooser entries={trayPhrases} bilingual />}
         <div className="barista-give">
           <button type="button" className="btn" disabled={step !== "build" || !ready} onClick={() => act("give")}>
             {words.give}{!touch && <kbd>Enter</kbd>}
           </button>
         </div>
-      </div>
+      </footer>
     </div>
   );
 }
 
 export function BaristaOverlay({ touch }: { touch: boolean }) {
-  const { line, hiddenOrder, revealed, choices, mic, micOn, customer, tray, step, ready, repair, price, result, review } = useBarista();
+  const { line, hiddenOrder, revealed, choices, mic, micOn, customer, tray, step, ready, repair, handed, price, result, review } = useBarista();
   if (result) return <div className="barista-result"><ScoreCard title={words.title}
     ratio={result.firstTime / result.served}
     rows={[
@@ -99,16 +104,16 @@ export function BaristaOverlay({ touch }: { touch: boolean }) {
   /></div>;
 
   const listening = mic.status === "starting" || mic.status === "listening";
-  const concealed = hiddenOrder.length > 0 && !repair;
-  const served = step === "handover" || step === "price" || step === "thanks" || step === "reply";
+  const concealed = hiddenOrder.length > 0 && !repair && step !== "correction";
   return (
     <div className="barista-overlay" data-pad-scope="barista" data-pad-phase={step} lang="lt">
       <header className="barista-header">
         {customer > 0 && <div className="barista-counter barista-panel">{words.customer} <b>{customer} {words.of} {total}</b>
-          {(repair || served) && <FeedbackBadge correct={served} label={served ? words.orders : words.retry} />}
+          {repair && <FeedbackBadge correct={false} label={words.retry} />}
         </div>}
-        <GameExit label={words.exit} onClick={() => game?.modeExit()} />
+        <GameExit label={words.done} onClick={() => game?.modeExit()} />
       </header>
+      {handed && <div className="barista-landing" role="status"><FeedbackBadge correct label={words.orders} /></div>}
       {!concealed && line && (
         <div className="barista-cue" data-line={line.key} aria-live="polite">
           <div className="barista-cue-text barista-panel phrase-save-row">

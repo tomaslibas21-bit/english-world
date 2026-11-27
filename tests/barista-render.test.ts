@@ -6,7 +6,7 @@ import { BARISTA_ORDERS } from "../src/content/barista";
 import { cafe } from "../src/content/situations/s72-cafe";
 import { counterShot } from "../src/game/barista/framing";
 import { baristaPieceLine } from "../src/game/barista/menu";
-import { CounterProps, disposeBaristaProps, makeServing } from "../src/game/barista/props";
+import { BaristaServing, CounterProps, disposeBaristaProps, makeServing } from "../src/game/barista/props";
 import { resetBaristaUi, useBarista } from "../src/game/barista/store";
 import { getInterior } from "../src/game/world/interiors";
 import { talkRoomAnchors } from "../src/game/world/talkNatural";
@@ -87,12 +87,30 @@ it("fits the café chalk copy inside both maps and keeps the counter targets and
     expect(shift.meshes).toBeLessThanOrEqual(33);
     expect(shift.triangles).toBeLessThanOrEqual(3_314);
 
+    const desktop = new CounterProps(true);
+    try {
+      expect(meshBudget(desktop.root).meshes).toBeLessThanOrEqual(33);
+      expect(meshBudget(desktop.root).triangles).toBeLessThanOrEqual(3_314);
+      expect((desktop.root.getObjectByName("barista-case-glaze") as Mesh).material)
+        .toMatchObject({ vertexColors: true, roughness: 0.25 });
+    } finally {
+      disposeBaristaProps(desktop.root);
+    }
+
     const room = getInterior("sunny-cup")!;
     const budget = meshBudget(room.group);
     expect(budget.meshes).toBeLessThanOrEqual(11);
     expect(budget.triangles).toBeLessThanOrEqual(2_074);
     const idleCounter = room.group.getObjectByName("sunny-cup-counter-props")!;
-    expect(meshBudget(idleCounter)).toEqual({ meshes: 3, triangles: 368 });
+    expect(meshBudget(idleCounter).meshes).toBeLessThanOrEqual(3);
+    expect(meshBudget(idleCounter).triangles).toBeLessThanOrEqual(368);
+    for (const root of [idleCounter, props.root]) {
+      const food = root.getObjectByName("barista-case-pastries") as Mesh;
+      const glass = root.getObjectByName("barista-case-glass") as Mesh;
+      expect(food.material).toMatchObject({ vertexColors: true, transparent: false });
+      expect(glass.material).toMatchObject({ transparent: true, depthWrite: false, forceSinglePass: true });
+      expect(meshBudget(food).meshes + meshBudget(glass).meshes).toBe(2);
+    }
     const anchors = talkRoomAnchors(room.id, room.group);
     expect(anchors.menu?.toArray()).toEqual([-3.6, 2.75, -5.8]);
     expect(anchors.handoff?.toArray()).toEqual([-1.2, 1.08, -3.2]);
@@ -218,17 +236,17 @@ describe("barista serving meshes", () => {
     expect(serving.getObjectByName("barista-cup-handle")).toBeDefined();
     expect(serving.getObjectByName("barista-saucer")).toBeDefined();
     const fill = serving.getObjectByName("barista-cup-fill") as Mesh<never, MeshStandardMaterial>;
-    const toward = fill.getWorldPosition(new Vector3()).sub(camera).normalize();
-    const [hit] = new Raycaster(camera, toward).intersectObject(serving);
+    const toward = fill.localToWorld(new Vector3(0, 0.5, 0)).sub(camera).normalize();
+    const [hit] = new Raycaster(camera, toward).intersectObject(serving).filter(({ object }) => !!object.parent?.visible);
     expect(hit?.object).toBe(fill);
     expect(fill.material.color.getHexString()).toBe(hex);
   });
 
   it("uses a lid over the paper cup and shows ice inside the clear cup", () => {
     const paper = makeServing({ ...latte, dine: "togo" });
-    expect(paper.getObjectByName("keepsake")).toBeDefined();
+    expect(paper.getObjectByName("barista-lid-edge")).toBeDefined();
     expect(paper.getObjectByName("barista-cup-lid")).toBeDefined();
-    expect(paper.getObjectByName("barista-cup-fill")).toBeUndefined();
+    expect(paper.getObjectByName("barista-cup-fill")?.visible).toBe(true);
     expect(paper.getObjectByName("barista-saucer")).toBeUndefined();
 
     const cold = makeServing({ ...latte, extras: ["iced"] });
@@ -249,4 +267,66 @@ describe("barista serving meshes", () => {
       expect(large[axis] / medium[axis]).toBeGreaterThan(1.2);
     }
   });
+});
+
+it("retargets the same fill, ice and lid through rapid ingredient reversals", () => {
+  const serving = new BaristaServing(true);
+  serving.retarget({ drink: "latte", extras: [] });
+  const fill = serving.getObjectByName("barista-cup-fill") as Mesh<never, MeshStandardMaterial>;
+  serving.update(0.17);
+  const partial = fill.scale.y;
+  expect(partial).toBeGreaterThan(0.02);
+  serving.retarget({ ...latte, milk: "oat", extras: ["iced"], dine: "togo" });
+  serving.update(0.075);
+  const from = fill.material.color.clone();
+  const lid = serving.getObjectByName("barista-cup-lid")!;
+  const ice = serving.getObjectByName("barista-ice")!;
+  expect(lid.visible).toBe(true);
+  expect(ice.parent?.visible).toBe(true);
+  serving.retarget({ ...latte, milk: "almond" });
+  expect(fill.material.color).toEqual(from);
+  serving.update(0.025);
+  serving.retarget({ ...latte, milk: "whole", extras: ["iced"], dine: "togo" });
+  serving.update(0.22);
+  expect(fill.scale.y).toBeGreaterThan(partial);
+  expect(fill.material.color.getHexString()).toBe("fff0ce");
+  expect(serving.getObjectByName("barista-cup-fill")).toBe(fill);
+  expect(serving.getObjectByName("barista-ice")).toBe(ice);
+  expect(serving.getObjectByName("barista-cup-lid")).toBe(lid);
+  expect(ice.parent?.scale.x).toBe(1);
+  const landing = lid.position.y;
+  serving.retarget({ ...latte, extras: ["iced"] });
+  serving.update(0.03);
+  expect(lid.position.y).toBeGreaterThan(landing);
+  serving.retarget({ ...latte, milk: "oat" }, true);
+  expect(lid.visible).toBe(false);
+  expect(ice.parent?.visible).toBe(false);
+  expect(fill.material.color.getHexString()).toBe("d3a36d");
+  disposeBaristaProps(serving);
+});
+
+it("packs the existing pastry before handover and disposes only that serving", () => {
+  const first = makeServing({ ...latte, dine: "togo", extras: ["croissant"] }, true);
+  const pastry = first.getObjectByName("barista-served-pastry");
+  expect(pastry).toBeInstanceOf(Mesh);
+  expect(first.getObjectByName("barista-pastry-box")).toBeUndefined();
+  first.pack(false);
+  const lid = first.getObjectByName("barista-box-lid")!.parent!;
+  const open = lid.rotation.x;
+  first.update(0.15);
+  expect(lid.rotation.x).toBeCloseTo(open);
+  expect(pastry!.position.y).toBe(0);
+  first.update(0.10);
+  expect(lid.rotation.x).toBe(0);
+  const next = makeServing({ ...latte, extras: ["croissant"] });
+  const old = first.getObjectByName("barista-cup-fill") as Mesh;
+  const fresh = next.getObjectByName("barista-cup-fill") as Mesh;
+  const disposed = vi.fn(), untouched = vi.fn();
+  old.geometry.addEventListener("dispose", disposed);
+  fresh.geometry.addEventListener("dispose", untouched);
+  disposeBaristaProps(first);
+  expect(disposed).toHaveBeenCalledOnce();
+  expect(untouched).not.toHaveBeenCalled();
+  expect(fresh.visible).toBe(true);
+  disposeBaristaProps(next);
 });

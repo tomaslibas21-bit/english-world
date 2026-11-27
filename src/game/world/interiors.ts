@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { STATION_PHONE } from "./stationPhone";
 import { ROAD_EDITION } from "../../content/road";
+import { cafeBatch, pastryGlass, pastryParts, pastryTray, placePastry } from "./cafePastries";
 import { Merger, mat, boxGeo, cylGeo, textTexture, rand, Colliders, roundRect, colourMerge } from "./util";
 import { townHallDeskCard } from "./townHallPrint";
 import { STYLED } from "../style";
@@ -1178,10 +1179,15 @@ const B: Record<string, () => Interior> = {
     M.add("espresso-cup", mat("#fff3d6"),
       new THREE.RingGeometry(0.052, 0.066, 6).rotateX(-Math.PI / 2).translate(rightHead, 1.258, headZ));
     M.add("register", mat("#34495e"), boxGeo(0.5, 0.35, 0.4, 0.6, 1.25, -3.1));
-    // pastry case
-    M.add("pastry-glass", mat("#dff3fb", { transparent: 0.35 }), boxGeo(2.2, 0.55, 0.9, -1.6, 1.36, -3.1), false);
-    for (let i = 0; i < 6; i++) M.add("pastry", mat(["#e0a45e", "#8a4b2a", "#f2d49b"][i % 3], { flat: true }), new THREE.SphereGeometry(0.12, 6, 4).scale(1.4, 0.6, 1).translate(-2.4 + i * 0.32, 1.2, -3.1), false);
     M.build(props, { name: "sunny-cup-counter" });
+    const tray = pastryTray(1.84, 0.57, "#c68e55", "#774332");
+    ["croissant", "blueberry_muffin", "cinnamon_roll", "donut"].forEach((id, i) =>
+      tray.push(...placePastry(pastryParts(id, "case"), -0.67 + i * 0.44, 0.044, 0, 1.32, i * 0.21)));
+    const display = cafeBatch(tray, "barista-case-pastries");
+    const glass = pastryGlass(1.84, 0.57, 0.34);
+    display.position.set(-1.6, 1.08, -3.1);
+    glass.position.copy(display.position);
+    props.add(display, glass);
     c.g.add(props);
     if (radioConfig()) {
       const cue = wallPanel(c, textTexture(KARAOKE_UI.direction, { bg: "#223b52", fg: "#faf5e9", w: 512, h: 128 }), 0, 0.70, -2.64, 2.0, 0.5);
