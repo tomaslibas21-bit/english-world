@@ -1285,4 +1285,10 @@ export const STRINGS: Record<string, string> = {
   "Baigti išvyką ir grįžti prie trobelės": "Leave the outing and return to the hut",
   "Išvykos pradėti nepavyko. Pabandykite dar kartą.": "The outing couldn't start. Please try again.",
   "Pabandykite dar kartą.": "Try again.",
+  // The scene card's story (src/ui/SceneStory.tsx)
+  "Sustabdyti": "Stop",
+  "Klausyti scenos": "Listen to the scene",
+  "Klausyti ispaniškai": "Listen in Spanish",
+  "Klausyti lietuviškai": "Listen in English",
+  "Klausyti abiem kalbomis: kiekvienas sakinys ispaniškai, tada lietuviškai": "Listen in both: each sentence in Spanish, then in English",
 };
