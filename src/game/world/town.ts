@@ -283,8 +283,10 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
   const noticeboard = EDITION.id === "es" ? makeNoticeboard() : undefined;
   if (noticeboard) {
     group.add(noticeboard.mesh);
-    // The face overhangs the feet. Keep the walking lanes on either side of the posts clear.
-    colliders.addBox(BOARD.x, BOARD.z, BOARD.postSpacing + BOARD.postWidth, BOARD.depth, "edge");
+    // Use the span of the posts projected onto the world axes, leaving the face's overhang clear.
+    const span = BOARD.postSpacing + BOARD.postWidth;
+    const sin = Math.abs(BOARD.frontX), cos = Math.abs(BOARD.frontZ);
+    colliders.addBox(BOARD.x, BOARD.z, span * cos + BOARD.depth * sin, span * sin + BOARD.depth * cos, "edge");
   }
   if (EDITION.id === "es") group.add(loteriaTables(colliders));
   // the edition's own additions (theme.ts): none in Maple Harbor

@@ -2588,10 +2588,9 @@ export function surfShack(parts: Part[], roofs: Part[], col: Colliders, atlas: S
   parts.push([boardPart(place(box(2.36, 1.3, 0.05, 0, 1.72, -HD + 0.1), x, z, rot), prices), "#6a4a30"]);
   const [px, pz] = at(0, -HD + 0.135);
   atlas.add("surf-prices", 640, 352, drawChalk(s.prices[0], s.prices.slice(1)), 2.28, 1.24, px, 1.72, pz, rot, false, prices);
-  // the day's report on an A-frame chalkboard beside the counter (local +x: the walkway's side), turned a little
-  // to whoever comes down to the sand
+  // The day's report on the walkway side of the counter, facing both the steps and the counter approach.
   {
-    const bx = HW + 0.95, bz = HD + 0.55, a = 0.5;
+    const bx = HW + 0.95, bz = HD + 0.55, a = 0.16;
     const report = boards?.add();
     // (its face upright, a leg leaning out behind it: its top just behind the face, its foot 0.45 m further back; it
     // turns about its foot, so at -0.03 its top stood 0.4 m in front of the chalk, across the report, docs/SIGNS.md)

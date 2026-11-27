@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { Mesh, ShaderLib, Vector3, type WebGLRenderer } from "three";
+import { Mesh, Raycaster, ShaderLib, Vector3, type WebGLRenderer } from "three";
 import { STREET_MOMENTS } from "../src/content/street";
 import { EDITION } from "../src/edition";
 import { Ambient } from "../src/game/ambient";
@@ -12,7 +12,7 @@ import { OcclusionField } from "../src/game/occlusion";
 import { selectScript } from "../src/game/street/schedule";
 import { STREET_PHONE_CARD_BOTTOM } from "../src/game/street/StreetLife";
 import { TownStreet } from "../src/game/street/world";
-import { BEACH_Z, OUTDOOR_NPCS, SQUARE, WORLD } from "../src/game/world/layout";
+import { BEACH_Z, DROPOFF, OUTDOOR_NPCS, SQUARE, WORLD } from "../src/game/world/layout";
 import { buildTown } from "../src/game/world/town";
 
 const sizes = [[390, 844], [390, 664], [844, 390], [1280, 800]];
@@ -108,17 +108,34 @@ it("plays the first walker's wave and a seated nod before handing off to speech"
 });
 
 describe("street framing", () => {
-  it.skipIf(EDITION.id !== "es").each(sizes)("keeps the zócalo noticeboard clear of the spawn and reading view at %i×%i", (width, height) => {
+  it.skipIf(EDITION.id !== "es").each(sizes)("shows the painted noticeboard from the zócalo approaches at %i×%i", (width, height) => {
     const board = town.noticeboard!;
-    expect(town.colliders.blocked(BOARD.x, BOARD.readZ, 0.38)).toBe(false);
-    for (const [x, z, yaw] of [[30, -18, 0], [BOARD.x, BOARD.readZ, Math.PI]]) {
+    const dropoff = DROPOFF["town-square"];
+    const face = new Vector3(BOARD.x, 1.63, BOARD.z);
+    const poses = [[30, -18, 0], [dropoff.x, dropoff.z, dropoff.rot], [46, -14, Math.PI],
+      [BOARD.readX, BOARD.readZ, BOARD.rot + Math.PI]];
+    for (const [x, z, yaw] of poses) {
       const { rig, player, street } = frame(width, height, x, z, yaw);
-      expect(boardBlocksView(board.bounds, rig.cam.position, player.root.position)).toBe(false);
-      street.dispose();
-      player.dispose?.();
+      try {
+        const eye = rig.cam.position;
+        expect(boardBlocksView(board.bounds, eye, player.root.position)).toBe(false);
+        const [hit] = new Raycaster(eye, face.clone().sub(eye).normalize()).intersectObject(board.mesh);
+        expect(hit?.face?.normal.z).toBeCloseTo(1);
+      } finally {
+        street.dispose();
+        player.dispose?.();
+      }
     }
-    const eye = new Vector3(BOARD.x, 1.8, BOARD.z - 2);
-    expect(boardBlocksView(board.bounds, eye, new Vector3(BOARD.x, 0, BOARD.readZ))).toBe(true);
+    const eye = new Vector3(BOARD.x - 2 * BOARD.frontX, 1.8, BOARD.z - 2 * BOARD.frontZ);
+    expect(boardBlocksView(board.bounds, eye, new Vector3(BOARD.readX, 0, BOARD.readZ))).toBe(true);
+  });
+
+  it.skipIf(EDITION.id !== "es")("leaves room to walk and read at the edge of the zócalo", () => {
+    const { x, z, readX, readZ } = BOARD;
+    expect(Math.hypot(x - 30, z + 18)).toBeGreaterThanOrEqual(5);
+    expect(town.colliders.blocked(readX, readZ, 0.75)).toBe(false);
+    const dropoff = DROPOFF["town-square"];
+    expect(nav.path(dropoff.x, dropoff.z, readX, readZ, true)?.at(-1)).toEqual([readX, readZ]);
   });
 
   it.skipIf(EDITION.id !== "es")("clips the chosen board's backdrop, sign and shadow in their existing draw batches", () => {
@@ -142,7 +159,12 @@ describe("street framing", () => {
     const frame = compile(backing.material, ShaderLib.lambert);
     const shadow = compile(backing.customDepthMaterial!, ShaderLib.depth);
     expect(frame.fragmentShader).toContain("uCutR > 0.0 && vBoardId < 0.5");
-    const [, , , , , , , , , , , , x, , z] = quads[index].m;
+    const transform = quads[index].m;
+    const [, , , , , , , , nx, , nz, , x, , z] = transform;
+    const surf = OUTDOOR_NPCS.find(({ npc }) => npc === "surf")!;
+    for (const approachZ of [surf.az!, surf.az! + 2.5]) {
+      expect((surf.ax! - x) * nx + (approachZ - z) * nz).toBeGreaterThan(0);
+    }
     const feet = new Vector3(x, 0, z + 1.6), eye = new Vector3(x, 1.4, z - 1.6);
     try {
       town.boards.update(eye, feet, true);

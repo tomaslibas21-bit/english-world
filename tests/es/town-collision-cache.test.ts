@@ -26,8 +26,8 @@ import { buildTown, type Town } from "../../src/game/world/town";
 import { townCanvasDocument } from "../../tools/town-canvas-stub";
 import { bakeTownCollision } from "../../tools/town-collision-data";
 
-// The camera field includes the new frontage and landmark geometry in both library layouts.
-const fieldSHA = LIBRARY_ENABLED ? "924f85b9910a8284d79e316f77fdf74cdb157b3c67ca3cb0048ba3c281913978" : "976808c3400a560d06579ac90644698555d9663a90044912167931c1c4f9e54a";
+// The camera field includes the revised noticeboard footprint and chalkboard angle in both library layouts.
+const fieldSHA = LIBRARY_ENABLED ? "0af85ab6e734cd2da1579cf156018bceeb0c9f30e86b4fe24a7655da4f62deae" : "37370cb40aacbf3af9ca048c12ead9dadd9cae5ed52f49be8a45c1616baad661";
 // The convertible's tapered nose and easel's shifted board update their diagnostics.
 const ledgesSHA = LIBRARY_ENABLED ? "59a38093565598cd007c681d7ac566bb32d8686ce2169bc96525b0b3f8eb1ab3" : "f8dd9fe17336112c4c8e2be08d36ff960f2d4a9271e51f6629934806bc3b607e";
 const verifyBuild = process.env.VERIFY_TOWN_COLLISION_ARTIFACTS === "1";
@@ -188,12 +188,10 @@ it("restores the complete PC artifact and matches the live sliced builder", () =
     deepStrictEqual(hit.ledges.pieces, direct.ledges.pieces);
     deepStrictEqual(hit.ledges.things, direct.ledges.things);
     deepStrictEqual(hitTown.colliders, directTown.colliders);
-    // The zócalo board stops a walker. Its reading mark and a 1.5 m passage on either side stay open.
+    // The zócalo board stops a walker, with an open reading spot and main approach.
     expect(hitTown.colliders.blocked(BOARD.x, BOARD.z, 0.38)).toBe(true);
-    expect(hitTown.colliders.blocked(BOARD.x, BOARD.readZ, 0.38)).toBe(false);
-    for (const x of [BOARD.x - 1.5, BOARD.x + 1.5]) {
-      for (const z of [BOARD.readZ, BOARD.z, BOARD.z - 1.6]) expect(hitTown.colliders.blocked(x, z, 0.75), `passage at (${x}, ${z})`).toBe(false);
-    }
+    expect(hitTown.colliders.blocked(BOARD.readX, BOARD.readZ, 0.75)).toBe(false);
+    for (const z of [-17.3, -18.9, -20.5]) expect(hitTown.colliders.blocked(28, z, 0.75)).toBe(false);
     expect(hit.ledges.pieces[0]).toEqual(hull);
     expect(hit.ledges.pieces).toHaveLength(LIBRARY_ENABLED ? 1821 : 1847);
     expect(hit.ledges.things.some(({ x }) => x < WORLD.minX)).toBe(true);
