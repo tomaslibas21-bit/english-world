@@ -156,11 +156,15 @@ export class CounterProps {
     box(machine, TEAL, 1.35, 0.25, 0.78, 0, 0.65, 0);
     box(machine, METAL, 1.4, 0.045, 0.81, 0, 0.79, 0);
     box(machine, METAL, 1.35, 0.087, 0.046, 0, 0.63, -0.39);
-    for (const x of [-0.32, 0.31]) {
-      const side = Math.sign(x);
-      cylinder(machine, METAL, 0.125, 0.122, 0.085, x, 0.492, -0.25);
-      box(machine, DARK, 0.078, 0.064, 0.32, x + side * 0.035, 0.48, -0.34).rotation.y = -side * 0.32;
-    }
+    // The counter camera sees the machine's negative X end on screen right.
+    cylinder(machine, "#d5deda", 0.125, 0.122, 0.14, -0.32, 0.4645, -0.25);
+    const gripYaw = THREE.MathUtils.degToRad(35);
+    // Set the grip's inner end inside the collar before swinging it out of the bay.
+    const gripReach = 0.06 + 0.42 / 2;
+    box(machine, "#ac683d", 0.078, 0.09, 0.42,
+      -0.32 - Math.sin(gripYaw) * gripReach, 0.445, -0.25 - Math.cos(gripYaw) * gripReach).rotation.y = gripYaw;
+    cylinder(machine, METAL, 0.125, 0.122, 0.085, 0.31, 0.492, -0.25);
+    box(machine, DARK, 0.078, 0.064, 0.32, 0.345, 0.48, -0.34).rotation.y = -0.32;
     for (const [x, color] of [[-0.1, "#ffbe72"], [0.06, "#faf4cc"], [0.22, "#a5cf9f"]] as const) {
       ball(machine, color, 0.037, x, 0.65, -0.426);
     }

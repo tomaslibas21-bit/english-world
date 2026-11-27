@@ -249,6 +249,7 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
   // ---- the walls: the plan's outline (how far inside = 0, a little ragged), drawn up to the roof, leaning in
   const rough = (x: number, z: number) => P.inside(x, z) + 0.34 * Math.sin(x * 0.9 + z * 0.37) * Math.cos(z * 0.8 - x * 0.31);
   const W = 1.3, cut = (ax: number, az: number, av: number, bx: number, bz: number, bv: number): [number, number] => { const t = av / (av - bv); return [ax + (bx - ax) * t, az + (bz - az) * t]; };
+  const ledgeStart = -26, ledgeEnd = -23.5, slateTop = C("#819598"), slateLip = C("#485d68");
   for (let x = P.BOUNDS.minX; x < P.BOUNDS.maxX; x += W) for (let z = P.BOUNDS.minZ; z < P.BOUNDS.maxZ; z += W) {
     const v = [rough(x, z), rough(x + W, z), rough(x + W, z + W), rough(x, z + W)];
     const pts: [number, number][] = [], xs = [x, x + W, x + W, x], zs = [z, z, z + W, z + W];
@@ -270,6 +271,22 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
     for (let k = 0; k + 1 < A.length; k++) {
       const inward: V3 = [mx + ix * 20, (A[k][1] + A[k + 1][1]) / 2, mz + iz * 20];
       sink.tri(A[k], B[k], B[k + 1], colour(k), 0, inward); sink.tri(A[k], B[k + 1], A[k + 1], colour(k), 0, inward);
+    }
+    // The fracture behind the first Tide stone follows the west wall's 66% seam.
+    if (mx < -16 && mz > ledgeStart && mz < ledgeEnd) {
+      const a = A[2], b = B[2], taper = p1[1] > ledgeEnd;
+      const frontA: V3 = [a[0] + 0.12, a[1], a[2]], baseA: V3 = [frontA[0], a[1] - 0.15, a[2]];
+      const frontB: V3 = taper ? b : [b[0] + 0.12, b[1], b[2]];
+      const baseB: V3 = taper ? b : [frontB[0], b[1] - 0.15, b[2]];
+      sink.tri(a, b, frontA, slateTop);
+      sink.tri(frontA, frontB, baseA, slateLip);
+      sink.tri(baseA, baseB, a, slateLip);
+      if (!taper) {
+        sink.tri(b, frontB, frontA, slateTop);
+        sink.tri(frontB, baseB, baseA, slateLip);
+        sink.tri(baseB, b, a, slateLip);
+      }
+      if (p0[1] < ledgeStart) sink.tri(a, frontA, baseA, slateLip);
     }
   }
 

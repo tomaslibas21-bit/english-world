@@ -251,7 +251,7 @@ describe("the shared cave", () => {
   });
 
   it.each([
-    ["Bram's hut", "tide", 12335, 14, 40],
+    ["Bram's hut and the Tide stone ledge", "tide", 12335, 30, 40],
     ["west pool roots", "root", 16930, 25, 64],
     ["Fern's bridge", "river", 10070, 60, 60],
     ["Star Hall inscription", "star", 10119, 150, 224],
@@ -265,6 +265,25 @@ describe("the shared cave", () => {
     expect(mesh.geometry.groups).toHaveLength(0);
     expect(mesh.material).toBe((zone.group.getObjectByName("cave-tide") as Mesh).material);
     expect(mesh.castShadow).toBe(false);
+  });
+
+  it("shelves the three west wall facets above the first Tide stone and tapers the lip into the wall", () => {
+    const tide = zone.group.getObjectByName("cave-tide") as Mesh;
+    const ray = new Raycaster();
+    const hit = (x: number, y: number, z: number, dx: number, dy: number) => {
+      ray.set(new Vector3(x, y, z), new Vector3(dx, dy, 0));
+      return ray.intersectObject(tide)[0];
+    };
+    for (const [z, y, front] of [[-26, 3.65, -16.838], [-24.5, 3.59, -16.779], [-23.55, 3.41, -16.746]]) {
+      const lip = hit(-15, y, z, -1, 0);
+      expect(lip.point.x).toBeCloseTo(front, 2);
+      expect(lip.face!.normal.x).toBeGreaterThan(0.94);
+      expect(lip.face!.normal.y).toBeCloseTo(0, 5);
+    }
+    const top = hit(-16.84, 3.75, -24.5, 0, -1);
+    expect(top.point.y).toBeCloseTo(3.664, 2);
+    expect(top.face!.normal.y).toBeGreaterThan(0.96);
+    expect(hit(-15, 3.49, -24.5, -1, 0).point.x).toBeLessThan(-16.9);
   });
 
   it("takes the rail toes below the bank and brings the west root elbow up along the rim", () => {

@@ -154,11 +154,9 @@ it("bakes the recessed brew bay, brow and uninterrupted drip tray into one machi
     expect(recess.point.z).toBeCloseTo(-0.063);
     expect(sample([0.62, 0.63, -0.6], [0.62, 0.63, 0]).color).toBe("b6c9c1");
     expect(sample([0.192, 0.5, -0.6], [0.192, 0.5, 0]).color).toBe("b6c9c1");
-    for (const x of [-0.4, 0.39]) {
-      const handle = sample([x, 0.48, -0.6], [x, 0.48, 0]);
-      expect(handle.color).toBe("243b39");
-      expect(handle.point.z).toBeLessThan(-0.47);
-    }
+    const handle = sample([0.39, 0.48, -0.6], [0.39, 0.48, 0]);
+    expect(handle.color).toBe("243b39");
+    expect(handle.point.z).toBeLessThan(-0.47);
     for (const x of [-0.32, 0.31]) {
       const tray = sample([x, 0.3, -0.27], [x, 0, -0.27]);
       expect(tray.color).toBe("e0e6d8");
@@ -172,6 +170,42 @@ it("bakes the recessed brew bay, brow and uninterrupted drip tray into one machi
 
 const latte = { drink: "latte", size: "medium", milk: "whole", dine: "here", extras: [] };
 const camera = counterShot(new Vector3(-1.2, 0, -4.2), 1.75).pos;
+
+it("keeps the deeper silver collar and swung walnut grip visible from the shift camera", () => {
+  vi.stubGlobal("document", { createElement: recordingCanvas });
+  const props = new CounterProps();
+  try {
+    props.root.updateMatrixWorld(true);
+    const machine = props.root.getObjectByName("barista-espresso-machine")!;
+    const [mesh] = machine.children as Mesh[];
+    const { position, color } = mesh.geometry.attributes;
+    const yaw = 35 * Math.PI / 180;
+    const collar = new Box3(), grip = new Box3();
+    const point = new Vector3(), tint = new Color(), up = new Vector3(0, 1, 0);
+    for (let i = 0; i < position.count; i++) {
+      const hex = tint.fromBufferAttribute(color, i).getHex();
+      if (hex === 0xd5deda) collar.expandByPoint(point.fromBufferAttribute(position, i));
+      if (hex === 0xac683d) grip.expandByPoint(point.fromBufferAttribute(position, i).applyAxisAngle(up, -yaw));
+    }
+    expect(collar.getSize(point).y).toBeCloseTo(0.14, 5);
+    expect(collar.getCenter(point).x).toBeCloseTo(-0.32);
+    const gripSize = grip.getSize(point);
+    expect(gripSize.x).toBeCloseTo(0.078, 5);
+    expect(gripSize.y).toBeCloseTo(0.09, 5);
+    expect(gripSize.z).toBeCloseTo(0.42, 5);
+    const cameraHit = (target: Vector3) => {
+      const toward = machine.localToWorld(target).sub(camera).normalize();
+      const [hit] = new Raycaster(camera, toward).intersectObject(mesh);
+      return tint.fromBufferAttribute(color, hit.face!.a).getHex();
+    };
+    expect(cameraHit(collar.getCenter(point))).toBe(0xd5deda);
+    const tip = grip.getCenter(point).setZ(grip.min.z + 0.04).applyAxisAngle(up, yaw);
+    expect(cameraHit(tip)).toBe(0xac683d);
+  } finally {
+    disposeBaristaProps(props.root);
+    vi.unstubAllGlobals();
+  }
+});
 
 describe("barista serving meshes", () => {
   it.each([
