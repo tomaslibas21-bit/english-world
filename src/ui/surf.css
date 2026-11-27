@@ -23,7 +23,7 @@
 .surf-card.asked { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
 .surf-card.ok { border-color: var(--good, #37a26b); }
 .surf-card.no { border-color: var(--warm, #e7a13a); }
-.surf-words { min-width: 0; padding-inline-end: 48px; }
+.surf-words { min-width: min-content; padding-inline-end: 48px; }
 .surf-cue-line { display: flow-root; }
 .surf-feedback { position: absolute; top: 0; left: 0; transform: translate(-25%, -25%); }
 .surf .mode-score-actions .surf-later { min-height: 44px; }

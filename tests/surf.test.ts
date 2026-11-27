@@ -20,12 +20,15 @@ interface Bot {
 function play(level: Level, bot: Bot, seed = 1, maxS = 300, rides = 0) {
   const said: string[] = [], fx: string[] = [], mine: string[] = [];
   let run = 0, longest = 0;
-  const host: SurfHost = { say: (cue) => { said.push(cue); run++; longest = Math.max(longest, run); return 1.1; }, answer: (cue) => { mine.push(cue); return 0; }, fx: (n) => { fx.push(n); }, rnd: rng(seed) };
+  const at: number[] = [];
+  let now = 0;
+  const host: SurfHost = { say: (cue) => { said.push(cue); at.push(now); run++; longest = Math.max(longest, run); return 1.1; }, answer: (cue) => { mine.push(cue); return 0; }, fx: (n) => { fx.push(n); }, rnd: rng(seed) };
   const L = new SurfLogic(host, { level, rides });
   const dt = 1 / 30;
   let strokeT = 0, upAt = -1, todoAt = 0, lastTodo: unknown = null, catchT = 0, turnT = 0;
   const reasons: (Reason | null)[] = [];
   for (let t = 0; t < maxS && L.phase !== "over"; t += dt) {
+    now = t;
     const inp: SurfInput = { x: 0, y: 0, stroke: false, up: false };
     // (her lines in a row are counted from one turn of the learner's to the next)
     if (L.choice || L.todo) run = 0;
@@ -67,10 +70,22 @@ function play(level: Level, bot: Bot, seed = 1, maxS = 300, rides = 0) {
     }
     L.step(dt, inp);
   }
-  return { L, said, fx, mine, reasons, longest };
+  return { L, said, fx, mine, reasons, longest, at };
 }
 
 describe("the surf lesson", () => {
+  it("brings the beach a few seconds after her last command: no long ride with nothing to do or hear", () => {
+    const cues = new Set<string>(COMMANDS.map((c) => c.cue));
+    for (const level of ["beginner", "advanced"] as const) for (let seed = 1; seed <= 12; seed++) {
+      const { said, at } = play(level, { strokes: 3, up: 0.6, follow: true }, seed, 200);
+      const shore = said.indexOf("shore");
+      expect(shore).toBeGreaterThan(0);
+      let last = shore - 1;
+      while (last >= 0 && !cues.has(said[last])) last--;
+      expect(at[shore] - at[last]).toBeLessThanOrEqual(3.5);
+    }
+  });
+
   it("a learner who answers her and does what she says rides the wave to the beach, on every seed, at both levels", () => {
     for (const level of ["beginner", "advanced"] as Level[]) for (let seed = 1; seed <= 12; seed++) {
       const { L, said, mine, reasons } = play(level, { strokes: 3, up: 0.4, follow: true }, seed);
