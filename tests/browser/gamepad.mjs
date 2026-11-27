@@ -404,6 +404,12 @@ async function inspectHint(h, kind, map, extra = "", surface = null) {
   return result;
 }
 
+async function expectTouchHud(h) {
+  assert.equal(await h.page.evaluate(() => window.__ew.store.getState().hud.input), "touch");
+  assert.equal(await h.page.locator(padHint).count(), 0);
+  assert.equal(await h.page.locator(".hud .prompt kbd").count(), 0);
+}
+
 async function sameNotice(h, live, kind) {
   const lifecycle = await live.evaluate((card, kind) => ({
     same: card === document.querySelector("[data-pad-hint]"),
@@ -572,14 +578,15 @@ async function idleAndAttach(h, real) {
   check("the first six samples preserve focus and the grounded player", connected.focus.tag === neutral.focus.tag &&
     connected.pad.focusTarget === null && connected.pad.lastAction === null && !connected.hop.air &&
     horizontal(neutral, connected) < 0.05, { neutral, connected });
-  await inspectHint(h, "connected", "world");
+  if (h.mobile) await expectTouchHud(h);
+  else await inspectHint(h, "connected", "world");
   await shot("connect");
   const frames = await step(20);
   check("town samples once on each of 20 stable host frames", frames.every((frame) => frame.polls === 1) &&
     (await state()).polls - connected.polls === 20, frames);
-  await hintExpires(h, "connected", 3200);
-  check("a duplicate connection produces one announcement", await page.evaluate(() =>
-    window.__padFixture.notices.filter((n) => n.kind === "connected").length === 1));
+  if (!h.mobile) await hintExpires(h, "connected", 3200);
+  check("the neutral connection only announces outside touch input", await page.evaluate((count) =>
+    window.__padFixture.notices.filter((n) => n.kind === "connected").length === count, h.mobile ? 0 : 1));
   await existingMovement(h, real, "with a neutral controller");
   await place(h);
   const rest = await state();
@@ -1356,7 +1363,8 @@ async function detachContract(h, real) {
     check("the next frame reports one disconnect and releases controller focus", !disconnected.pad.connected &&
       disconnected.pad.focusTarget === null && disconnected.pad.lastAction === "disconnect" && !disconnected.hop.air,
     disconnected);
-    await inspectHint(h, "disconnected", "world");
+    if (h.mobile) await expectTouchHud(h);
+    else await inspectHint(h, "disconnected", "world");
     await turn(100);
     await shot("disconnect");
     // Count the camera drags the controller makes (the host's orbit path, rig.drag); the camera's own clearance and
@@ -1389,9 +1397,9 @@ async function detachContract(h, real) {
     orphaned.polls === disconnected.polls && horizontal(afterDamping, orphaned) < 0.05 &&
     Math.abs(angle(afterDamping.yaw, orphaned.yaw)) < 0.02 && !orphaned.hop.air &&
     orphaned.pad.lastAction === "disconnect", { disconnected, afterDamping, orphaned });
-  await hintExpires(h, "disconnected", 2400);
-  check("a duplicate disconnect produces one announcement", await page.evaluate(() =>
-    window.__padFixture.notices.filter((n) => n.kind === "disconnected").length === 1));
+  if (!h.mobile) await hintExpires(h, "disconnected", 2400);
+  check("the disconnect only announces outside touch input", await page.evaluate((count) =>
+    window.__padFixture.notices.filter((n) => n.kind === "disconnected").length === count, h.mobile ? 0 : 1));
   await shot("disconnect-cleared");
   await existingMovement(h, real, "after unplug");
 
@@ -1402,9 +1410,7 @@ async function detachContract(h, real) {
   await when("the replacement connects on the same slot", (s) => s.pad.connected, { frames: 1 });
   const ground = await state();
   await step(8);
-  const scaled = await inspectHint(h, "connected", "world");
-  check("the visible map scales and fits at 130%", scaled.mapSize >= 15.5, scaled);
-  await shot("connect-130-percent");
+  if (h.mobile) await expectTouchHud(h);
   const held = await state();
   check("a physically held A on the new pad does not jump",
     !held.hop.air && Number.isFinite(ground.jumpY) && Number.isFinite(held.jumpY) &&
@@ -1417,11 +1423,18 @@ async function detachContract(h, real) {
   check("a real release and fresh A after reconnect lifts the player",
     fresh.hop.air && Number.isFinite(fresh.jumpY) && fresh.jumpY > ground.jumpY + 0.1,
     { ground, fresh });
+  const scaled = await inspectHint(h, "connected", "world");
+  check("the visible map scales and fits at 130%", scaled.mapSize >= 15.5, scaled);
+  await shot("connect-130-percent");
   await sample();
   await when("the reconnect jump lands", (s) => !s.hop.air);
 
   h.mark("130% unplug through the town picker");
   await detach();
+  if (h.mobile) {
+    await expectTouchHud(h);
+    return;
+  }
   await inspectHint(h, "disconnected", "world");
   const live = await page.locator(padHint).elementHandle();
   const picker = { root: '[data-pad-scope="panel"][data-pad-phase="scenarios"]', choice: ".scn-card[data-sit]" };
@@ -1566,7 +1579,8 @@ async function townHudChoices(h) {
   check("visible chatter leaves the HUD without controller focus", !(await state()).pad.focusTarget &&
     await page.locator(`${bubble} .street-tr`).count() === 0);
   const obstacles = `${chip}, ${bubble}, .toolbar-drawer:not([inert])`;
-  await inspectHint(h, "connected", "world", obstacles);
+  if (h.mobile) await expectTouchHud(h);
+  else await inspectHint(h, "connected", "world", obstacles);
   await tap("Menu");
   await until("Menu focuses the existing scenarios default", () => focused(scenarios));
   await focusWith(bubbleText, "Down", 22);
@@ -2009,7 +2023,8 @@ async function lightContract(h) {
   await when("the light host sees the Standard pad", (s) => s.pad.connected, { frames: 1 });
   check("neutral attach does not focus a card", (await state()).focus.tag === "BODY", await state());
   const card = `.lh-card[data-sit="${cafe}"]`;
-  await inspectHint(h, "connected", "menu", `${card}, .lh-tools button`);
+  if (h.mobile) await expectTouchHud(h);
+  else await inspectHint(h, "connected", "menu", `${card}, .lh-tools button`);
   await shot("light-connect");
   const polled = await step(20);
   check("light samples once per existing frame with no new frame callback", await lightOnly() &&
@@ -2043,6 +2058,10 @@ async function lightContract(h) {
   await turn(360); // The conversation slides in for 350 ms.
   await detach();
   check("unplug clears the intro's pad focus ring immediately", await page.locator("[data-pad-focus]").count() === 0);
+  if (h.mobile) {
+    await expectTouchHud(h);
+    return;
+  }
   const inIntro = await inspectHint(h, "disconnected", "menu", ".convo-head [data-pad-back]", {
     root: intro, choice: "[data-pad-default]",
   });

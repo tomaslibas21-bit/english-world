@@ -1,4 +1,5 @@
 import type { GamepadInput, PadDebug, PadHost, PadScalars } from "./gamepad";
+import { useStore, type HudInput } from "../state/store";
 
 type Stick = { x: number; y: number };
 
@@ -33,6 +34,21 @@ export function attachPad(host?: PadHost, load: () => Promise<{ GamepadInput: ty
   let runtime: GamepadInput | undefined;
   let index = -1, generation = 0;
   let blurred = false, paused = document.hidden;
+  const initial = useStore.getState().hud.input;
+  let otherInput: Exclude<HudInput, "gamepad"> = initial === "touch" ? "touch" : "keyboard";
+
+  function trackInput(event: PointerEvent | KeyboardEvent) {
+    if (!event.isTrusted) return;
+    const st = useStore.getState();
+    otherInput = "pointerType" in event && event.pointerType === "touch" ? "touch" : "keyboard";
+    if (st.hud.input === otherInput) return;
+    st.setHud(otherInput === "touch" ? { input: otherInput, showTouch: true } : { input: otherInput });
+  }
+
+  function restoreInput() {
+    const st = useStore.getState();
+    if (st.hud.input === "gamepad") st.setHud({ input: otherInput });
+  }
 
   function take(pad: Gamepad) {
     index = pad.index;
@@ -49,6 +65,7 @@ export function attachPad(host?: PadHost, load: () => Promise<{ GamepadInput: ty
   function clear() {
     ++generation;
     index = -1;
+    restoreInput();
     runtime?.disconnect();
   }
 
@@ -90,6 +107,8 @@ export function attachPad(host?: PadHost, load: () => Promise<{ GamepadInput: ty
   window.addEventListener("blur", visibility);
   window.addEventListener("focus", visibility);
   document.addEventListener("visibilitychange", visibility);
+  document.addEventListener("pointerdown", trackInput, true);
+  document.addEventListener("keydown", trackInput, true);
 
   function dispose() {
     if (detach !== dispose) return;
@@ -101,8 +120,11 @@ export function attachPad(host?: PadHost, load: () => Promise<{ GamepadInput: ty
     window.removeEventListener("blur", visibility);
     window.removeEventListener("focus", visibility);
     document.removeEventListener("visibilitychange", visibility);
+    document.removeEventListener("pointerdown", trackInput, true);
+    document.removeEventListener("keydown", trackInput, true);
     runtime?.dispose();
     runtime = undefined;
+    restoreInput();
   }
 
   detach = dispose;

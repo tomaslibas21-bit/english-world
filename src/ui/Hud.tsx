@@ -109,6 +109,7 @@ export function Hud() {
   const narrow = useNarrowHud();
   const streetCard = useStreet((s) => s.moment !== null) && !hud.panel;
   const portrait = screen.portraitPhone;
+  const [phoneDrawerOpen, setPhoneDrawerOpen] = useState(false);
   const phoneToast = narrow && toast !== null;
   const photoReady = useTownQuests((s) => s.camera && s.near !== null) && questHud;
   const scenePlayback = useScenePlayback();
@@ -165,7 +166,7 @@ export function Hud() {
   const foldForContext = portrait && !hud.panel && ((talk && guideVisible && !hud.roadApproach)
     || (zone !== "town" && target !== undefined && target !== zone && localOffer));
   // A sideways phone keeps the task to one row unless it is opened by hand.
-  const collapsed = streetCard || (task.sceneCollapsed ?? task.collapsedForNote
+  const collapsed = phoneDrawerOpen || streetCard || (task.sceneCollapsed ?? task.collapsedForNote
     ?? ((moving && !!hud.objective?.followUp) || (task.manual ?? (libraryContext || zone === "town-hall" || screen.sidewaysPhone || (portrait && zone === "pool-hall" && !!target && target !== zone) || (!task.fresh && (moving || foldForContext))))));
   return (
     <div className={"hud" + (hud.showTouch ? " has-touch" : "")} hidden={hud.panel === "noticeboard"} onKeyDown={keepKeysOnHudButtons}>
@@ -173,7 +174,7 @@ export function Hud() {
         <div className={"objective-notes" + (inCave ? " cave-notes task-folded" : "") + (collapsed ? " task-folded" : "") + (hud.roadApproach ? " road-approach" : "")}>
           {inCave ? <Suspense><CaveHud phoneToast={phoneToast} /></Suspense>
             : <Objective key={taskId ?? "complete"} collapsed={collapsed} fresh={task.fresh && !hud.panel && !libraryContext}
-              hideExitDistance={zone === "library" && libraryContext} libraryContext={libraryContext} setCollapsed={task.setManual} />}
+              titleOnly={phoneDrawerOpen} libraryContext={libraryContext && !phoneDrawerOpen} setCollapsed={task.setManual} />}
           {streetCard && portrait && <StreetCard compactChoices={screen.h <= 720} />}
           {banner && <div className="zone-banner"><h2>{banner.icon && <Icon name={banner.icon} size="0.8em" className="zb-ico" />}{banner.rest}</h2>{subtitle && splitLead(subtitle).rest.trim() !== banner.rest.trim() && <p>{subtitle}</p>}</div>}
           {!hud.panel && hud.phoneCard && <PhoneRing id={hud.phoneCard} />}
@@ -184,7 +185,7 @@ export function Hud() {
         </div>
         <Minimap {...screen} arrival={libraryArrival} />
       </div>
-      <Toolbar key={"tools-" + layout} {...screen} riding={riding} touch={hud.showTouch} hint={guideVisible} />
+      <Toolbar key={"tools-" + layout} {...screen} riding={riding} touch={hud.showTouch} hint={guideVisible} onPhoneDrawerChange={setPhoneDrawerOpen} />
       <RadioSetLayer />
       {streetCard && !portrait && <StreetCard compactChoices={screen.sidewaysPhone} />}
       {!hud.panel && <StreetBubbles />}
@@ -194,8 +195,8 @@ export function Hud() {
       {hud.prompt && !hud.panel && !(hud.showTouch && hud.prompt.kind === "out") && (
         <button className={"prompt" + (hud.showTouch ? " touch" : "") + (kind === "library" || kind === "library-stand" ? " library-prompt" : "") + (libraryDoorPrompt ? " library-door-prompt" : "") + (kind === "arcade" ? " cabinet-prompt" : "")} lang={libraryDoorPrompt ? "lt" : undefined} data-library-stand={kind === "library-stand" || undefined}
           onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") event.stopPropagation(); }} onClick={() => game?.interact()}>
-          <kbd>{hud.prompt.label === ROAD_UI.drive ? <Icon name="key" size={18} /> : hud.showTouch ? <Icon name="tap" size={18} /> : "E"}</kbd>
-          <span className="prompt-text">{hud.prompt.label}{hud.prompt.lt && <small lang="lt">{hud.prompt.lt}</small>}</span>
+          {hud.input !== "touch" && <kbd aria-hidden>{hud.input === "gamepad" ? "X" : hud.prompt.label === ROAD_UI.drive ? <Icon name="key" size={18} /> : "E"}</kbd>}
+          <span className="prompt-text">{(hud.input === "touch" && hud.prompt.touchLabel) || hud.prompt.label}{hud.prompt.lt && <small lang="lt">{hud.prompt.lt}</small>}</span>
         </button>
       )}
       {riding && hud.rideStartedAt !== null && !hud.showTouch && (
@@ -264,7 +265,9 @@ function keepKeysOnHudButtons(e: KeyboardEvent<HTMLElement>) {
 /** The town's tools. On a phone (upright or sideways) they always fold behind one round menu button; on a computer
  *  they fold only at a wheel, at the helm or in a mini-game. Opened, the drawer is the fewest even columns that fit
  *  above the controls, the right column first (`toolbarColumns`): one column wherever it fits. */
-function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, modeExit, hint = false, surf = false }: Screen & { riding: boolean; touch: boolean; modeExit?: string; hint?: boolean; surf?: boolean }) {
+function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, modeExit, hint = false, surf = false, onPhoneDrawerChange }: Screen & {
+  riding: boolean; touch: boolean; modeExit?: string; hint?: boolean; surf?: boolean; onPhoneDrawerChange?: (open: boolean) => void;
+}) {
   const due = useDueCards();
   const missedCalls = useStore((s) => Object.keys(s.progress.phone?.missed ?? {}).length);
   const unread = useStore((s) => unreadTexts(s.progress.texts));
@@ -312,6 +315,10 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, modeExit, 
 
   const [menuOpen, setMenuOpen] = useState(false);
   const open = folds && !panel && !(phone && radioOpen) && (menuOpen || listHint);
+  useLayoutEffect(() => {
+    onPhoneDrawerChange?.(phone && open);
+    return () => onPhoneDrawerChange?.(false);
+  }, [phone, open, onPhoneDrawerChange]);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const closeMenu = useCallback(() => {
     setMenuOpen(false);
@@ -462,8 +469,8 @@ function Fade() {
   return <div className="fade" style={{ opacity: fade, transition: fadeOnFrames ? "none" : undefined }} />;
 }
 
-function Objective({ collapsed, fresh, hideExitDistance = false, libraryContext = false, setCollapsed }: {
-  collapsed: boolean; fresh: boolean; hideExitDistance?: boolean; libraryContext?: boolean; setCollapsed: (collapsed: boolean) => void;
+function Objective({ collapsed, fresh, titleOnly, libraryContext = false, setCollapsed }: {
+  collapsed: boolean; fresh: boolean; titleOnly: boolean; libraryContext?: boolean; setCollapsed: (collapsed: boolean) => void;
 }) {
   const o = useStore((s) => s.hud.objective);
   const progress = useStore((s) => s.progress);
@@ -490,8 +497,8 @@ function Objective({ collapsed, fresh, hideExitDistance = false, libraryContext 
     ? [partner, !o?.inside && o?.where].filter(Boolean).join(" · ")
     : sit && LOCATIONS[sit.location]?.kind === "outdoor" ? NPCS[sit.npc]?.name : o?.where;
   const place = (collapsed && o?.titleLt) || destination;
-  const meters = o?.dist == null || (collapsed && hideExitDistance) ? null : `${o.dist} m`;
-  const distance = o?.dist != null && !(collapsed && hideExitDistance) && <span className="dist">
+  const meters = o?.dist == null ? null : `${o.dist} m`;
+  const distance = o?.dist != null && <span className="dist">
     {o.angle !== null && <Arrow angle={o.angle} />}
     {!collapsed && !o.followUp && o.inside && o.dist < 4 ? "Čia pat!" : meters}
   </span>;
@@ -502,9 +509,9 @@ function Objective({ collapsed, fresh, hideExitDistance = false, libraryContext 
     return (
       <div className={"objective-card collapsed" + (libraryContext ? " library-task" : "")} data-pad-aux data-target-location={o?.targetLoc}>
         <button className="collapse-btn objective-summary" aria-expanded={false}
-          aria-label={[title, place, meters].filter(Boolean).join(", ")} title={libraryContext ? title : undefined} ref={focusToggle} onClick={toggle}>
+          aria-label={titleOnly ? title : [title, place, meters].filter(Boolean).join(", ")} title={libraryContext ? title : undefined} ref={focusToggle} onClick={toggle}>
           {situation ? <SitIcon id={situation} size={libraryContext ? 24 : 18} className="objective-ico" /> : <Icon name="target" size={libraryContext ? 22 : 16} strokeWidth={2} />}
-          {!libraryContext && <><span className="objective-title">{title}</span>{details}<Icon name="chevronDown" size={16} strokeWidth={2} /></>}
+          {!libraryContext && <><span className="objective-title">{title}</span>{!titleOnly && details}<Icon name="chevronDown" size={16} strokeWidth={2} /></>}
         </button>
       </div>
     );
@@ -676,6 +683,7 @@ function TouchControls({ road = false, stickOnly = false }: { road?: boolean; st
   const ref = useRef<HTMLDivElement>(null);
   const knob = useRef<HTMLDivElement>(null);
   const prompt = useStore((s) => s.hud.prompt);
+  const label = prompt?.touchLabel ?? prompt?.label;
   const libraryDoorPrompt = prompt?.kind === "library-enter" || prompt?.kind === "library-exit";
   const ride = useStore((s) => s.hud.ride);
   const fast = useStore((s) => s.hud.fast);
@@ -720,7 +728,7 @@ function TouchControls({ road = false, stickOnly = false }: { road?: boolean; st
       {stick}
       {/* the jump stays under the right thumb; with someone to talk to or a door to go through it moves over for that button
           (a second tap while in the air is a flip: every press goes to the game, which knows where the player is) */}
-      {prompt && prompt.kind !== "arcade" && prompt.kind !== "library" && prompt.kind !== "library-stand" && !libraryDoorPrompt && <button className="act-btn" style={prompt.kind === "gym" ? { fontSize: "min(0.95em, 16px)" } : undefined} onClick={() => game?.interact()} aria-label={prompt.kind === "read" ? prompt.label : prompt.kind === "phonebooth" ? "Viešasis telefonas" : prompt.kind === "listen" ? prompt.lt : undefined}>{prompt.kind === "cinema" ? "Atsisėsti" : prompt.kind === "read" ? "Skaityti" : prompt.kind === "passport" ? "Atversti pasą" : prompt.kind === "listen" ? "Klausyti" : prompt.kind === "talk" ? "Kalbėti" : prompt.kind === "exit" ? "Išeiti" : prompt.kind === "drive" ? "Vairuoti" : prompt.kind === "boat" ? "Plaukti" : prompt.kind === "out" ? "Išlipti" : prompt.kind === "climb" ? "Užlipti" : prompt.kind === "surf" ? "Banglentė" : prompt.kind === "paddle" ? "Irkluoti" : prompt.kind === "phonebooth" ? <Icon name="phoneCall" size={30} /> : (prompt.kind === "bench" || prompt.kind === "taxi" || prompt.kind === "barista" || prompt.kind === "gofish" || prompt.kind === "billiards" || prompt.kind === "gym" || prompt.kind === "karaoke") ? prompt.label : "Įeiti"}</button>}
+      {prompt && prompt.kind !== "arcade" && prompt.kind !== "library" && prompt.kind !== "library-stand" && !libraryDoorPrompt && <button className="act-btn" style={prompt.kind === "gym" ? { fontSize: "min(0.95em, 16px)" } : undefined} onClick={() => game?.interact()} aria-label={prompt.kind === "read" ? prompt.label : prompt.kind === "phonebooth" ? label : prompt.kind === "passport" ? prompt.lt : prompt.kind === "listen" ? prompt.lt : undefined}>{prompt.kind === "passport" ? <Icon name="passport" size={30} /> : prompt.kind === "listen" ? "Klausyti" : prompt.kind === "talk" ? "Kalbėti" : prompt.kind === "exit" ? "Išeiti" : prompt.kind === "drive" ? "Vairuoti" : prompt.kind === "boat" ? "Plaukti" : prompt.kind === "out" ? "Išlipti" : prompt.kind === "climb" ? "Užlipti" : prompt.kind === "surf" ? "Banglentė" : prompt.kind === "paddle" ? "Irkluoti" : prompt.kind === "phonebooth" ? <Icon name="phoneCall" size={30} /> : (prompt.touchLabel || prompt.kind === "bench" || prompt.kind === "taxi" || prompt.kind === "barista" || prompt.kind === "gofish" || prompt.kind === "billiards" || prompt.kind === "gym") ? label : "Įeiti"}</button>}
       {(ride === "car" || ride === "taxi") && <HornButton touch />}
       {/* (at a wheel the same button is the brake, for as long as it is held; in the water, a dive and the way back up) */}
       {ride === "car" || ride === "boat" || ride === "taxi"

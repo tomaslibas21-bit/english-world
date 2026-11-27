@@ -8,7 +8,8 @@ import townCollisionURL from "virtual:town-collision-url";
 import { showConversationEvent } from "./convEvents";
 import { LIBRARY_COPY } from "../content/library";
 import { ReadingSeat, READING_SEAT, libraryStandingPoint } from "./library/readingSeat";
-import { LIBRARY_STOPS, LIBRARY_DISPLAY, LIBRARY_CHAIRS } from "./world/libraryRoom";
+import { LIBRARY_STOPS, LIBRARY_DISPLAY, LIBRARY_CHAIRS, lightLibraryChair } from "./world/libraryRoom";
+import { walkingSceneStripTop } from "../ui/SceneRadio";
 import { DailyBoard } from "./noticeboard/posting";
 import { BOARD } from "./noticeboard/prop";
 import { buildTown, type Town, type Door } from "./world/town";
@@ -3465,13 +3466,22 @@ export class Game implements GameApi {
     else p.easy = 0;
   }
 
+  private sceneScreenFeet = new THREE.Vector3();
   private applyWalkingViewShift(w: number, h: number, talking: boolean) {
     const stageShift = this.rig.mode === "stage" ? this.rig.stage?.shiftY : undefined;
     const walkingLens = this.rig.mode === "follow" || this.rig.mode === "interior";
     const uprightShift = this.rig.mode !== "talk" && h > w * 1.15 ? (this.rig.mode === "follow" ? 0.12 : 0.1) : 0;
     const corner = this.rig.mode === "interior" ? this.rig.cabinetCornerFrame() : 0;
     const shift = this.sidewaysPhone && walkingLens && !talking ? 0.1 : uprightShift - 0.13 * corner;
-    const vertical = this.zone?.id === "library" && walkingLens ? 0 : h * (stageShift ?? this.rig.standView?.shiftY ?? -shift);
+    let vertical = this.zone?.id === "library" && walkingLens ? 0 : h * (stageShift ?? this.rig.standView?.shiftY ?? -shift);
+    const stripTop = w <= 600 && h > w && !talking && walkingLens ? walkingSceneStripTop() : undefined;
+    if (stripTop !== undefined) {
+      const cam = this.rig.cam;
+      cam.updateMatrixWorld();
+      const feet = this.sceneScreenFeet.copy(this.player.root.position).project(cam);
+      const unshiftedFeet = (1 - feet.y) * h / 2 + (cam.view?.enabled ? cam.view.offsetY : 0);
+      vertical = Math.max(vertical, unshiftedFeet - stripTop + 10);
+    }
     this.rig.applyViewShift(w, h, 0, vertical);
   }
 
@@ -4580,12 +4590,18 @@ export class Game implements GameApi {
     let best: Game["nearest"] = null;
     let bd = Infinity;
     const riding = this.rides.riding;
+    const library = this.zone.id === "library" && this.zone.interior;
     if (this.readingSeat?.active) {
+      if (library) lightLibraryChair(library.group);
       this.nearest = { kind: "mode", id: READING_SEAT, label: LIBRARY_COPY.stand.label };
       if (st.hud.prompt?.kind !== "library-stand") st.setHud({ prompt: { kind: "library-stand", ...LIBRARY_COPY.stand } });
       return;
     }
-    if (this.modes.active) { this.nearest = null; return; }
+    if (this.modes.active) {
+      if (library) lightLibraryChair(library.group);
+      this.nearest = null;
+      return;
+    }
     if (riding) {
       // at the wheel: only the way out (nobody is talked to, no door gone through)
       best = this.rideOut(riding);
@@ -4614,19 +4630,19 @@ export class Game implements GameApi {
         if (this.zone.id === "town" && p.z > BOARD.z && boardDistance < 1.8 && boardDistance < bd) {
           bd = boardDistance;
           const label = "Skaityti dienos frazę";
-          best = { kind: "noticeboard", id: "noticeboard", label, prompt: { label, kind: "read" } };
+          best = { kind: "noticeboard", id: "noticeboard", label, prompt: { label, touchLabel: "Skaityti", kind: "read" } };
         }
         const m = this.modes.prompt(p.x, p.z, best?.kind === "ride" ? 0 : bd, !!this.zone.interior);
         if (m) {
           bd = m.distance;
-          best = { kind: "mode", id: m.id, label: m.label, prompt: { label: m.label, lt: m.hint, kind: m.kind, anchor: m.anchor } };
+          best = { kind: "mode", id: m.id, label: m.label, prompt: { label: m.label, touchLabel: m.touchLabel, lt: m.hint, kind: m.kind, anchor: m.anchor } };
         }
       }
       if (!this.zone.interior) {
         // The normal, throttled town prompt; the backpack itself has no world hit target.
         if (!best && (this.benchReturn || (!this.hop.air && Math.hypot(p.x - VISITOR_BENCH.x, p.z - VISITOR_BENCH.z) <= 2))) {
           const label = this.benchReturn ? "Atsistoti" : "Prisėsti ant suolelio";
-          best = { kind: "bench", id: label, label, prompt: { label, kind: "bench" } };
+          best = { kind: "bench", id: label, label, prompt: { label, touchLabel: this.benchReturn ? undefined : "Prisėsti", kind: "bench" } };
         }
         for (const dd of this.town.doors) {
           const d = Math.hypot(dd.outX - p.x, dd.outZ - p.z);
@@ -4639,7 +4655,7 @@ export class Game implements GameApi {
       } else if (this.caveZone) {
         best = this.caveZone.prompt(p, bd, !!best) ?? best;
       } else {
-        if (this.zone.id === "library") {
+        if (library) {
           for (const stop of LIBRARY_STOPS) {
             const d = Math.hypot(stop.approach.x - p.x, stop.approach.z - p.z);
             if (d < 1.15 && d < bd) {
@@ -4660,13 +4676,18 @@ export class Game implements GameApi {
           if (reach < STATION_PHONE.reach && reach < bd) {
             bd = reach;
             const label = "Naudotis viešuoju telefonu";
-            best = { kind: "phonebooth", id: "phonebooth", label, prompt: { kind: "phonebooth", label } };
+            best = { kind: "phonebooth", id: "phonebooth", label, prompt: { kind: "phonebooth", label, touchLabel: "Skambinti" } };
           }
         }
         const ex = this.zone.interior.exit;
         const d = Math.hypot(ex.x - p.x, ex.z - p.z);
-        if (d < 1.8 && d < bd) { bd = d; best = { kind: "exit", id: "exit", label: "Išeiti" }; }
+        if (d < 1.8 && d < bd && best?.prompt?.kind !== "arcade") { bd = d; best = { kind: "exit", id: "exit", label: "Išeiti" }; }
       }
+    }
+    if (library) {
+      const id = best?.kind === "library" ? best.id : undefined;
+      const chair = id && !st.hud.panel && !st.conv.active ? LIBRARY_STOPS.find(stop => stop.id === id)?.chairIndex : undefined;
+      lightLibraryChair(library.group, chair);
     }
     // Closing a menu restores the prompt under the learner. Only a new approach rings the cabinet.
     if (this.lastCabinetCue && (this.zone.id !== BILLIARDS_PLACE || !cabinetNear(p.x, p.z))) this.lastCabinetCue = undefined;
@@ -4702,10 +4723,11 @@ export class Game implements GameApi {
     const exit = this.caveZone?.exitTarget;
     const o = st.hud.objective;
     if (o) {
-      const task = exit ?? tgt;
+      // The room exit is a routing waypoint. Its metres don't describe the task's destination.
+      const task = exit ?? (this.zone.interior && tgt?.kind === "exit" ? null : tgt);
       const dist = task ? Math.round(Math.hypot(task.x - p.x, task.z - p.z)) : null;
       const angle = task ? Math.atan2(task.x - p.x, task.z - p.z) : null;
-      if (o.dist !== dist || (angle !== null && Math.abs((o.angle ?? 0) - angle) > 0.05)) st.setHud({ objective: { ...o, dist, angle } });
+      if (o.dist !== dist || (angle === null || o.angle === null ? angle !== o.angle : Math.abs(o.angle - angle) > 0.05)) st.setHud({ objective: { ...o, dist, angle } });
     }
     const mm = st.hud.minimap;
     const zone = this.zone.id, gates = this.cave?.mask;

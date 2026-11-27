@@ -1,4 +1,5 @@
 import { GamepadView, textEntry } from "../ui/gamepad";
+import { useStore } from "../state/store";
 import { PadButton } from "./padButtons";
 
 export { PadButton } from "./padButtons";
@@ -164,6 +165,13 @@ export class GamepadInput implements PadScalars {
     return false;
   }
 
+  private markInput() {
+    const st = useStore.getState();
+    if (st.hud.input === "gamepad") return;
+    st.setHud({ input: "gamepad" });
+    this.ui.gamepadActivity();
+  }
+
   sample(pad: Gamepad, dt: number) {
     if (!this.connected) {
       this.connected = this.debug.connected = true;
@@ -220,6 +228,7 @@ export class GamepadInput implements PadScalars {
       const direction = this.nav.step(x, y, buttons, this.held, performance.now());
       if (!(pressed & (PadButton.B | PadButton.Menu | PadButton.A)) && !direction) return;
       if (!this.stillIn(scope, revision)) return;
+      this.markInput();
       // A close or confirm consumes the sample, including a simultaneous direction.
       if (pressed & PadButton.B) this.ui.back(this.host?.back);
       else if (pressed & PadButton.Menu) this.ui.menu();
@@ -228,6 +237,7 @@ export class GamepadInput implements PadScalars {
         direction === PadButton.Left ? "left" : "right");
       return;
     }
+    if (pressed || (!wasMoving && (this.x || this.y || this.throttle)) || (!wasLooking && (this.rx || this.ry)) || (!wasBrake && this.brake)) this.markInput();
     if ((pressed & PadButton.Menu) && (!custom || driving || custom.padMenu)) {
       if (!this.stillIn(scope, revision)) return;
       if (this.ui.menu()) {
@@ -256,6 +266,7 @@ export class GamepadInput implements PadScalars {
       if (custom.padTick) {
         const direction = custom.padNavigate ? this.nav.step(x, y, buttons, this.held, performance.now()) : 0;
         if ((pressed || released || direction) && !this.stillIn(scope, revision)) return;
+        if (direction) this.markInput();
         const action = custom.padTick(this, pressed, released, dt, direction, this.held);
         if (action) this.debug.lastAction = action;
         if ((pressed || released || direction) && !this.stillIn(scope, revision)) return;

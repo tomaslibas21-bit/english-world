@@ -11,6 +11,7 @@ const mix = THREE.MathUtils.lerp;
 const ramp = (t: number, from: number, to: number) => THREE.MathUtils.smoothstep(t, from, to);
 const arc = (u: number) => 4 * u * (1 - u);
 const crateXs = [-2.4, 0.4, 3.2];
+const TOWER_X = 2.4;
 
 function wharf(): Parts {
   const parts: Parts = [];
@@ -36,10 +37,10 @@ function wharf(): Parts {
     box(0.16, 0.58, 0.18, i * 3.5, 0.18, -1.23, "#895e44");
     box(0.19, 0.09, 0.21, i * 3.5, 0.43, -1.23, "#ecd8b2");
   }
-  const tower = (g: THREE.BufferGeometry, color: string) => parts.push([g.scale(0.19, 0.19, 0.19).translate(2.4, -0.82, -15), color]);
+  const tower = (g: THREE.BufferGeometry, color: string) => parts.push([g.scale(0.19, 0.19, 0.19).translate(TOWER_X, -0.82, -15), color]);
   addIslandTower(tower, tower, { x: 0, z: 0 }).dispose();
   addLighthouse(tower, { x: 0, z: 0 });
-  parts.push([new THREE.DodecahedronGeometry(1).scale(2.4, 0.66, 1.2).translate(2.4, -0.82, -15), "#718974"]);
+  parts.push([new THREE.DodecahedronGeometry(1).scale(2.4, 0.66, 1.2).translate(TOWER_X, -0.82, -15), "#718974"]);
   for (const [x, z] of [[-2.7, -10], [8.1, -8]]) {
     parts.push([new THREE.SphereGeometry(1, 8, 4).scale(1.42, 0.34, 0.53).translate(x, -0.65, z), "#b74b3d"]);
     box(0.055, 2.3, 0.055, x, 0.54, z, "#8a6951");
@@ -127,11 +128,11 @@ export class HarborFilm {
     this.crates.visible = shot === 3;
     if (shot <= 1) {
       const peek = ramp(t, 7, 13);
-      bx = 2.3 - peek * 0.75; by = 1.55 + 0.26 * Math.cos(t * 2.1);
+      bx = 1.12 - peek * 0.68; by = 1.72 + 0.21 * Math.cos(t * 2.1);
       yaw = 0.3 + 0.45 * peek;
     } else if (shot === 2) {
       const dive = ramp(t, 14.5, 17.6), flee = ramp(t, 17.6, 23);
-      bx = mix(2.15, -0.48, dive) + 5 * flee;
+      bx = mix(1.28, -0.48, dive) + 5 * flee;
       by = mix(2.5, 1.1, dive) + 1.1 * arc(flee) + 0.5 * flee;
       heading = mix(-1.35, 1.35, ramp(t, 17.4, 18));
       kx += 3.4 * ramp(t, 19, 23); run = t > 19;
@@ -153,7 +154,7 @@ export class HarborFilm {
       cameraX = (bx + kx) / 2; width = 8.1;
     } else if (shot === 5) {
       const rush = ramp(t, 47, 52), dive = ramp(t, 52, 55.3);
-      bx = 1.5 - 2.4 * rush + 3.3 * ramp(t, 52, 58);
+      bx = 1.26 - 2.16 * rush + 3.3 * ramp(t, 52, 58);
       by = 1.9 + 0.45 * Math.sin((t - 47) * 1.6);
       heading = mix(-1.3, 1, ramp(t, 51, 52.5));
       kx = 3 - 2.1 * rush - 1.15 * dive;
@@ -162,11 +163,13 @@ export class HarborFilm {
     } else {
       const landing = ramp(t, 59, 63), hop = ramp(t, 64, 66.5);
       kx = -0.5; yaw = mix(0.05, 1.03, hop);
-      bx = mix(2.2, kx, landing) + 1.15 * hop;
+      bx = mix(1.28, kx, landing) + 1.15 * hop;
       by = mix(2.6, k.height, landing) - k.height * hop + 0.45 * arc(hop);
       heading = -0.95; flight = t < 62.5 || (t > 64 && t < 66.4);
       roll = 0.17 * arc(landing); width = 4.8; cameraX = 0.1;
     }
+    // In the chase the bird crosses the skyline. Bank across the red band so its pale body stays legible.
+    if (shot >= 2 && shot <= 5) by = mix(by, 2.32, 1 - ramp(Math.abs(bx - TOWER_X), 0.64, 1.32));
     k.setAnim(run ? "run" : "idle");
     k.moveSpeed = run ? 5.8 : 0;
     k.root.position.set(kx, ky, 0.19);

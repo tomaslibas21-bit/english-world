@@ -52,7 +52,7 @@ try {
   const button = name => book.getByRole("button", { name, exact: true });
   const click = locator => during(() => locator.click({ timeout: 15000 }));
   const start = () => click(button("Pradėti mokomąjį skambutį"));
-  const next = () => click(button("Pereiti prie kitos replikos"));
+  const next = () => click(button("Kita replika"));
   const hang = () => click(button("Padėti ragelį"));
   const contact = id => book.locator(`[data-contact="${id}"]`);
   const line = book.locator(".booth-line");
@@ -90,7 +90,7 @@ try {
   assert.equal((await hud()).phoneCard, "p24-flood");
   await page.evaluate(() => window.__ew.store.getState().setHud({ phoneCard: null }));
   const mark = await world(), baseline = await snapshot(), idleHolds = await holds();
-  await during(() => page.getByRole("button", { name: "Viešasis telefonas", exact: true }).tap());
+  await during(() => page.locator(".act-btn[aria-label='Skambinti']").tap());
   await waitFor(() => book.isVisible(), "named directory opens");
   assert.deepEqual(await holds(), idleHolds);
   assert.equal(await contact("lizzie").count(), 1);
@@ -114,6 +114,7 @@ try {
   await shot("lizzie");
   await start();
   await waitFor(() => line.isVisible(), "Friday hello");
+  assert.equal(await page.locator(".hud :is(.objective-card, .joy, .jump-btn, .act-btn):visible").count(), 0);
   assert((await holds()).includes("phonebooth"));
   await waitFor(() => button("Bandyti dar kartą").isVisible(), "failed recording offers retry");
   await shot("denied");
@@ -127,7 +128,7 @@ try {
   await shot("friday");
   await click(button("Rodyti reikšmę"));
   await shot("friday-meaning");
-  await click(button("Klausytis atsakymo pavyzdžio"));
+  await click(button("Klausytis pavyzdžio"));
   await page.evaluate(() => {
     Object.defineProperty(document, "hidden", { configurable: true, value: true });
     document.dispatchEvent(new Event("visibilitychange"));
@@ -136,7 +137,7 @@ try {
   });
   await page.setViewportSize({ width: 844, height: 390 });
   assert.equal(await button("Tęsti").isVisible(), true);
-  assert.equal(await button("Pereiti prie kitos replikos").isEnabled(), false);
+  assert.equal(await button("Kita replika").isEnabled(), false);
   await click(button("Tęsti"));
   assert.equal(await line.innerText(), "Are you free on Friday?");
   await next();
@@ -148,6 +149,8 @@ try {
   await click(button("Kartoti skambutį"));
   await hang();
   assert.equal(await contact("lizzie").evaluate(el => el === document.activeElement), true);
+  assert(await page.locator(".hud .objective-card").isVisible());
+  assert(await page.locator(".hud .joy").isVisible());
   await shot("returned-focus");
   await click(contact("harris"));
   await start();

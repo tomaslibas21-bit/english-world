@@ -136,6 +136,15 @@ export default function Passport({ close }: { close(): void }) {
     select(null); setPressed(null); setPage(leaf + delta);
     focusAfter.current = showFavorites ? ".passport-favorite-link" : ".passport-cell";
   }
+  const folio = <>
+    {pendingRows.length > 0 && <button type="button" className="passport-new" onClick={() => nextStamp()} title={copy.next.lt}>
+      <Caption label={withCount(copy.fresh, pendingRows.length)} /></button>}
+    <div className="passport-pages">
+      <button type="button" aria-label={copy.prevPage.lt} disabled={leaf === 0} onClick={() => turn(-1)}><Icon name="arrowLeft" /></button>
+      <span>{leaf + 1} / {pages}</span>
+      <button type="button" aria-label={copy.nextPage.lt} disabled={leaf + 1 >= pages} onClick={() => turn(1)}><Icon name="arrowRight" /></button>
+    </div>
+  </>;
   return <div ref={root} className="passport" role="dialog" aria-modal="true" aria-labelledby="passport-title"
     data-detail={!!current} data-large={large} data-save={source.prefix} onPointerDown={() => { interacted.current = true; }}
     onKeyDown={e => {
@@ -174,18 +183,15 @@ export default function Passport({ close }: { close(): void }) {
         {section === "situations" && leaf === 0 && !list.some(s => s.earned) && <p className="passport-instruction"><Caption label={copy.empty} /></p>}
         {!count && <p><Caption label={source.loading ? copy.loading : copy.unavailable} /></p>}
       </div>
-      {current && !showFavorites && <div className="passport-evidence"><Proof key={current.id} row={current} press={pressed === current.id} /></div>}
+      {current && !showFavorites && <div className="passport-evidence">
+        <Proof key={current.id} row={current} press={pressed === current.id} />
+        <div className="passport-folio">{folio}</div>
+      </div>}
     </div>
     <div className="passport-pad-dock" aria-hidden="true" />
     <footer>
       <button type="button" data-pad-back onClick={back}><Icon name="arrowLeft" size={16} /><Caption label={current || showFavorites ? copy.back : copy.close} /></button>
-      {pendingRows.length > 0 && <button type="button" className="passport-new" onClick={() => nextStamp()} title={copy.next.lt}>
-        <Caption label={withCount(copy.fresh, pendingRows.length)} /></button>}
-      <div className="passport-pages">
-        <button type="button" aria-label={copy.prevPage.lt} disabled={leaf === 0} onClick={() => turn(-1)}><Icon name="arrowLeft" /></button>
-        <span>{leaf + 1} / {pages}</span>
-        <button type="button" aria-label={copy.nextPage.lt} disabled={leaf + 1 >= pages} onClick={() => turn(1)}><Icon name="arrowRight" /></button>
-      </div>
+      {(!current || showFavorites) && folio}
     </footer>
     <span role="status" className="passport-sr">{announcement}</span>
   </div>;

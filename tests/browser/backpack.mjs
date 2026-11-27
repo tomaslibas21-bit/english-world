@@ -219,6 +219,12 @@ try {
   assert.deepEqual(await pose(), seated);
   assert.equal(await controls.book.locator(".nb-reading .nb-source").innerText(), "Pokalbis telefonu");
   assert(!(await controls.book.innerText()).includes(helper));
+  assert.equal(await controls.button("Atsisiųsti korteles (JSON)").isVisible(), false);
+  const more = controls.button("Daugiau");
+  await more.click();
+  assert(await controls.button("Atsisiųsti korteles (JSON)").isVisible());
+  await t.keyboard.press("Escape");
+  assert.equal(await more.getAttribute("aria-expanded"), "false");
   await controls.button("Rodyti reikšmę").click();
   await shot(t, "1280x800-notebook");
   await controls.button("Uždaryti").click();
@@ -226,7 +232,11 @@ try {
   await t.keyboard.press("e");
   await t.waitForFunction(() => window.__ew.game.player.anim !== "sit");
   await t.setViewportSize({ width: 390, height: 844 });
-  await t.locator('.ride-menu[aria-expanded="false"]').click();
+  await t.evaluate(() => window.__ew.store.getState().setHud({ showTouch: true }));
+  await t.locator('.ride-menu[aria-expanded="false"]').evaluate(el => el.click());
+  assert.equal(await t.locator(".objective-summary .objective-meta").count(), 0);
+  assert.equal(await t.locator(".hud .prompt").innerText(), "Prisėsti");
+  assert.equal(await t.locator(".hud .prompt kbd").count(), 0);
   const bounds = await controls.tool.evaluate((el) => {
     const box = (target) => target.getBoundingClientRect().toJSON();
     return { button: box(el), glyph: box(el.querySelector("svg")), flap: box(el.querySelector(".pack-flap")),

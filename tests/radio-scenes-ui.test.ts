@@ -17,10 +17,10 @@ import { LyricStrip, RadioSetLayer } from "../src/ui/Radio";
 import { useScenePlayback } from "../src/ui/SceneRadio";
 
 let radio: Radio;
-let landscape = false;
+let phone = false;
 vi.mock("../src/ui/bookHooks", async (original) => ({
   ...await original<typeof import("../src/ui/bookHooks")>(),
-  useBookMedia: (query: string) => landscape && query === "(max-height: 500px) and (orientation: landscape)",
+  useBookMedia: (query: string) => phone && query === "(max-width: 600px) and (orientation: portrait), (max-height: 520px) and (orientation: landscape)",
 }));
 vi.mock("../src/radio", () => ({
   get radio() { return radio; }, bindRadio() {},
@@ -61,7 +61,7 @@ function setup({ booksAvailable = false } = {}) {
 }
 
 beforeEach(async () => {
-  landscape = false;
+  phone = false;
   const data = new Map<string, string>();
   vi.stubGlobal("localStorage", { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => data.set(k, v) });
   vi.spyOn(audio, "init").mockResolvedValue();
@@ -161,18 +161,19 @@ describe("Conversation FM in the radio set", () => {
     expect(strip()).toBe("");
   });
 
-  it("puts the landscape translation action in the meta row without duplicating it or its language label", async () => {
+  it("puts the phone translation action beside the speaker and keeps the desktop action below the cue", async () => {
     const { pick } = setup(); radio.setStation("scenes"); await pick();
-    landscape = true;
-    const html = strip(), meta = html.split('class="walk-meta"')[1]?.split("</div>")[0];
-    expect(meta).toContain('class="translate"');
+    phone = true;
+    const html = strip(), byline = html.split('class="scene-byline"')[1]?.split("</div>")[0];
+    expect(byline).toContain('class="scene-speaker"');
+    expect(byline).toContain('class="translate"');
     expect(html.match(/class="translate"/g)).toHaveLength(1);
     expect(html).not.toContain("Angliškai");
     radio.toggleSceneTranslation();
     expect(strip()).toContain('aria-expanded="true"');
     expect(strip()).toContain('class="walk-translation" lang="lt"');
-    landscape = false;
-    expect(strip().split('class="walk-meta"')[1]?.split("</div>")[0]).not.toContain('class="translate"');
+    phone = false;
+    expect(strip().split('class="scene-byline"')[1]?.split("</div>")[0]).not.toContain('class="translate"');
     expect(strip()).toContain("Angliškai");
   });
 

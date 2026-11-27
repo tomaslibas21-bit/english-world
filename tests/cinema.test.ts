@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { WebGLRenderer } from "three";
+import { Vector3, type WebGLRenderer } from "three";
 import { CinemaMode } from "../src/game/cinema/mode";
 import { CINEMA_SEAT, FILM_SECONDS, SHOTS } from "../src/game/cinema/program";
 import { useCinema } from "../src/game/cinema/state";
 import type { ModeHost } from "../src/game/kit/host";
 import { ModeRegistry } from "../src/game/kit/modes";
+import { townCanvasDocument } from "../tools/town-canvas-stub";
 
 const { pose, draw, dispose, cut, radio, audio, conv } = vi.hoisted(() => {
   const cut = vi.fn();
@@ -59,10 +60,35 @@ describe("the museum theater", () => {
     registry.dispose();
   });
 
+  it("holds the approaching gull clear of the lighthouse and uses the red band at chase crossings", async () => {
+    vi.stubGlobal("document", townCanvasDocument());
+    const { HarborFilm } = await vi.importActual<typeof import("../src/game/cinema/film")>("../src/game/cinema/film");
+    const film = new HarborFilm();
+    const bird = film["bird"], camera = film["camera"];
+    try {
+      for (const time of [5, SHOTS[1].still, 13.9]) {
+        film.pose(time, 1, 0);
+        expect(bird.position.x - 0.3).toBeGreaterThan(-0.3);
+        expect(bird.position.x + 0.5).toBeLessThan(1.9);
+      }
+      for (const [shot, time] of [[2, 20.6], [3, 29.7], [4, SHOTS[4].still], [5, 58]]) {
+        film.pose(time, shot, 0);
+        camera.updateMatrixWorld();
+        expect(Math.abs(bird.position.x - 2.4)).toBeLessThan(0.64);
+        const body = bird.localToWorld(new Vector3(0, 0.18, 0)).project(camera);
+        const band = [11, 13.8].map(y => new Vector3(2.4, y * 0.19 - 0.82, -14.6).project(camera).y);
+        expect(body.y).toBeGreaterThan(band[0]);
+        expect(body.y).toBeLessThan(band[1]);
+      }
+    } finally { film.dispose(); }
+  });
+
   it("starts from the bench and releases the seat, scene and sound on skip or completion", () => {
     const { mode, host, player, frame } = theater();
     expect(mode.prompt(0, 0)).toBeNull();
-    expect(mode.prompt(CINEMA_SEAT.approachX, CINEMA_SEAT.z)?.kind).toBe("cinema");
+    expect(mode.prompt(CINEMA_SEAT.approachX, CINEMA_SEAT.z)).toMatchObject({
+      kind: "cinema", label: "Atsisėsti ir žiūrėti filmuką", touchLabel: "Atsisėsti",
+    });
     expect(mode.conversation.situation).toBe("x09-box-office");
     for (const skip of [true, false]) {
       expect(mode.start()).toBe(true);

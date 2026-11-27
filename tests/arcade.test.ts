@@ -6,11 +6,17 @@ import { arcadeRecord, formatArcadeMetric, prerequisite } from "../src/game/arca
 import type { ModeHost } from "../src/game/kit/host";
 import { ModeRegistry, type ModeScreen } from "../src/game/kit/modes";
 import { saveBest } from "../src/game/road/ghost";
-import { Vector3 } from "three";
+import { Group, Vector3 } from "three";
 import { CameraRig } from "../src/game/camera";
+import { Game } from "../src/game/Game";
+import { audio } from "../src/game/audio";
+import { getInterior } from "../src/game/world/interiors";
+import { NavGrid } from "../src/game/nav";
+import { townCanvasDocument } from "../tools/town-canvas-stub";
 import { TABLE_X, TABLE_Z, TINA_HOME } from "../src/game/billiards/table";
 import { emptyPlayStats } from "../src/state/playStats";
 import { type Progress } from "../src/state/progress";
+import { useStore } from "../src/state/store";
 
 const oldSave = () => ({ sits: {} }) as Progress;
 
@@ -23,6 +29,41 @@ it("resolves two independent front approaches and leaves the table, host and exi
     expect(cabinetNear(x, 2)).toBeNull();
   }
   for (const [x, z] of [[0, 1.58], [1.55, 1.28], [0, 4.1]]) expect(cabinetNear(x, z)).toBeNull();
+});
+
+it("keeps walkable cabinet approaches and shows the cabinet from the doorway side of its interaction zone", () => {
+  vi.stubGlobal("document", townCanvasDocument());
+  const room = getInterior("pool-hall")!;
+  const nav = new NavGrid(-6.5, -6, 6.5, 8, 0.5, room.colliders, 0.35);
+  for (const id of ["road", "billiards"] as const) {
+    const { x, z } = cabinetPose(id);
+    expect(room.colliders.blocked(x, z, 0.38)).toBe(false);
+    expect(nav.path(room.spawn.x, room.spawn.z, x, z)?.at(-1)).toEqual([x, z]);
+  }
+  const root = new Group();
+  const modes = new ModeRegistry({ read: () => null, set: () => {} });
+  modes.register(new ArcadeMode({} as ModeHost, { here: () => true } as ConstructorParameters<typeof ArcadeMode>[1]));
+  const game: Game = Object.assign(Object.create(Game.prototype), {
+    zone: { id: "pool-hall", interior: room }, player: { root }, npcs: [], staff: [], hop: { air: false }, diveK: 0,
+    rides: { riding: null }, modes, caveGuide: { questTarget: () => null }, objectiveTarget: () => null,
+    routeVisualTarget: () => null, heading: 0, saveT: 5,
+  });
+  const before = useStore.getState().hud;
+  const sound = vi.spyOn(audio, "sfx").mockImplementation(() => {});
+  try {
+    useStore.getState().setHud({ objective: null, prompt: null, glyph: null });
+    root.position.set(1.45, 0, 4.18);
+    const near = cabinetNear(root.position.x, root.position.z)!;
+    expect(Math.hypot(room.exit.x - root.position.x, room.exit.z - root.position.z)).toBeLessThan(near.distance);
+    game["updateHud"]();
+    expect(useStore.getState().hud.prompt).toMatchObject({ kind: "arcade", label: "Desert Road" });
+    root.position.set(room.exit.x, 0, room.exit.z);
+    game["updateHud"]();
+    expect(useStore.getState().hud.prompt?.kind).toBe("exit");
+  } finally {
+    sound.mockRestore();
+    useStore.setState({ hud: before });
+  }
 });
 
 it.each([[390, 844], [390, 664], [844, 390], [1280, 800]])("frames the hall doorway at %i by %i", (w, h) => {

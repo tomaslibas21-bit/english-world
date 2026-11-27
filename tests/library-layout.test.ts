@@ -1,4 +1,4 @@
-import { Group, Mesh, Light, Vector3, type MeshBasicMaterial, type MeshLambertMaterial, type BufferGeometry } from "three";
+import { Group, Mesh, Light, Vector3, type MeshBasicMaterial, type MeshLambertMaterial, type BufferGeometry, type ShaderMaterial } from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useStore } from "../src/state/store";
 import { LIBRARY_COPY, hasLibraryShelf } from "../src/content/library";
@@ -243,7 +243,7 @@ it("adds the navy divided fanlight above the civic fascia in the existing town d
   expect(points.filter((p) => p.y > 5.55).every((p) => Math.abs(p.x - 22) < 1)).toBe(true);
 });
 
-it("offers the library's Lithuanian door actions through their typed prompts", () => {
+it("lights the prompted chair and routes to the room exit without using its metres for the task", () => {
   const before = useStore.getState().hud;
   const room = getInterior("library")!, root = new Group(); root.position.set(0, 0, 3.4);
   const door = { loc: "library", outX: 22, outZ: 46.8, name: LOCATIONS.library.name };
@@ -251,17 +251,40 @@ it("offers the library's Lithuanian door actions through their typed prompts", (
     zone: { id: "library", interior: room }, player: { root }, npcs: [], staff: [], hop: new Hop(),
     rides: { riding: null, near: () => null }, modes: { active: null, prompt: () => null },
     town: { doors: [door] }, coveArt: { ready: false }, caveGuide: { questTarget: () => null },
-    objectiveTarget: () => null, routeVisualTarget: () => null, heading: 0, saveT: 5,
+    objectiveTarget: () => ({ kind: "exit", x: 0, z: 4.4, label: "Išeiti į lauką" }),
+    routeVisualTarget: () => null, heading: 0, saveT: 5,
   });
   vi.spyOn(audio, "sfx").mockImplementation(() => {});
   try {
-    useStore.getState().setHud({ objective: null, glyph: null, prompt: null });
+    useStore.getState().setHud({ objective: {
+      sitId: "s65a-passport", title: "Darbo reikalais ar poilsiui?", goal: "", where: "Oro uostas", dist: 1, angle: 0, inside: false,
+    }, glyph: null, prompt: null, panel: null });
     game["updateHud"]();
     expect(useStore.getState().hud.prompt).toEqual({ kind: "library-exit", ...LIBRARY_COPY.exit });
+    expect(useStore.getState().hud.objective).toMatchObject({ title: "Darbo reikalais ar poilsiui?", dist: null, angle: null });
+    const glow = room.group.getObjectByName("library-chair-glow") as Mesh<BufferGeometry, ShaderMaterial>;
+    expect(glow.visible).toBe(false);
+    for (const chair of LIBRARY_CHAIRS) {
+      root.position.set(chair.approach.x, 0, chair.approach.z);
+      game["updateHud"]();
+      expect(useStore.getState().hud.prompt).toMatchObject({ kind: "library", ...LIBRARY_COPY.sit });
+      room.update!(0, 0.12);
+      expect(glow.visible).toBe(true);
+      expect(glow.material.uniforms.opacity.value).toBeCloseTo(0.12);
+      expect(Math.hypot(glow.position.x - chair.x, glow.position.z - chair.z)).toBeLessThan(0.5);
+      root.position.set(0, 0, 3.4);
+      game["updateHud"]();
+      room.update!(0, 0.06);
+      expect(glow.material.uniforms.opacity.value).toBeCloseTo(0.06);
+      room.update!(0, 0.06);
+      expect(glow.visible).toBe(false);
+    }
+    game.objectiveTarget = () => ({ kind: "door", x: 23, z: 46.8, label: "Oro uostas" });
     game["zone"] = { id: "town" } as Game["zone"];
     root.position.set(22, 0, 46.8);
     game["updateHud"]();
     expect(useStore.getState().hud.prompt).toEqual({ kind: "library-enter", ...LIBRARY_COPY.enter });
+    expect(useStore.getState().hud.objective?.dist).toBe(1);
     // Another building keeps its ordinary enter prompt.
     door.loc = "bank"; door.name = "Bank";
     game["updateHud"]();
@@ -301,7 +324,7 @@ it("batches the four uncropped jackets, fits the phone budgets and releases ever
     const map = jackets.material.map!, canvas = map.image as HTMLCanvasElement;
     expect(map.image).toMatchObject({ width: 512, height: 512 });
     expect(map.generateMipmaps).toBe(false);
-    const library = meshes().filter((o) => o.name.startsWith("library-"));
+    const library = meshes().filter((o) => o.visible && o.name.startsWith("library-"));
     const furniture = room.group.getObjectByName("library-furniture") as Mesh<BufferGeometry, MeshLambertMaterial>;
     const headphones = readingHeadphones(furniture.material);
     library.push(headphones);
