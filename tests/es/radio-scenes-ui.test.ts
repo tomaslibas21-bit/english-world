@@ -13,7 +13,7 @@ import type { RadioOutput } from "../../src/radio/output";
 import { Radio, type RadioState } from "../../src/radio/radio";
 import { SceneOutput } from "../../src/radio/sceneOutput";
 import { sceneSelection, type SceneItem } from "../../src/radio/sceneProgram";
-import { loadScene, playableScenes, routeTurns } from "../../src/radio/scenes";
+import { loadScene, loadSceneIndex, playableScenes, routeTurns } from "../../src/radio/scenes";
 import { TalkProgress } from "../../src/radio/talkProgress";
 import { LyricStrip, RadioSetLayer } from "../../src/ui/Radio";
 import { spanishBookUiFixture } from "../support/spanish-book-ui-fixture";
@@ -76,7 +76,7 @@ beforeEach(async () => {
 afterEach(() => { radio?.shutdown(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe("Conversaciones FM in the radio set", () => {
-  it("tunes 98.5 silently and groups just the recorded situations under their town places", () => {
+  it("tunes 98.5 silently and groups just the recorded situations under their town places", async () => {
     const { output, saved } = setup();
     radio.setStation("scenes");
     const html = set();
@@ -86,7 +86,10 @@ describe("Conversaciones FM in the radio set", () => {
     expect(html).toContain(copy.frequency);
     expect(html).toContain(copy.random);
     expect(html.match(/class="rs-key[ "]/g)).toHaveLength(5);
-    expect(html.match(/data-scene="/g)).toHaveLength(64);
+    const recorded = (await loadSceneIndex()).filter(scene => scene.poolSize > 0);
+    expect(playableScenes.map(({ id }) => id)).toEqual(recorded.map(({ id }) => id));
+    expect(html.match(/data-scene="/g)).toHaveLength(recorded.length);
+    expect(html).toContain('data-scene="x15-taquilla"');
     for (const scene of playableScenes) {
       const section = html.split(`data-place="${scene.location}"`)[1]?.split("</section>")[0];
       expect(section).toContain(renderToStaticMarkup(createElement("h2", { id: `scene-place-${scene.location}`, lang: "es" }, LOCATIONS[scene.location].name)));

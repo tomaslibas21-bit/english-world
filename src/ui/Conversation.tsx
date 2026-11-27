@@ -360,7 +360,7 @@ function EndCard({ sit }: { sit: SituationDef }) {
   const baristaOffer = modeOffer && modeOffer.id === "barista";
   const modeAction = modeOffer && (
     <button className={`btn ${baristaOffer ? "soft " : ""}${modeOffer.id}-cta ended-offer`} onClick={() => game?.modeFromConversation(modeOffer.id)}>
-      {modeOffer.id === "surf" ? <SitIcon id={sit.id} size={19} /> : <Icon name="star" size={19} />} {modeOffer.label}
+      {modeOffer.id === "surf" || modeOffer.id === "cinema" ? <SitIcon id={sit.id} size={19} /> : <Icon name="star" size={19} />} {modeOffer.label}
     </button>
   );
 

@@ -1,6 +1,6 @@
 // Written by tools/situation-icons.mjs from the registry in src/content/situationIcons.ts.
-// Lucide shapes: lucide-static 1.77.0 (ISC license, docs/licenses/lucide.txt). The seashell is the game's own glyph.
-import { SEASHELL_PATH } from "./icons";
+// Lucide shapes: lucide-static 1.77.0 (ISC license, docs/licenses/lucide.txt). Other shapes come from the game.
+import { SEASHELL_PATH, CLAPPER_PATH } from "./icons";
 
 export type IconNode = [tag: string, attrs: Record<string, string | number>];
 export const SITUATION_ICON_NODES: Record<string, IconNode[]> = {
@@ -69,4 +69,5 @@ export const SITUATION_ICON_NODES: Record<string, IconNode[]> = {
   "wine": [["path",{"d":"M8 22h8"}],["path",{"d":"M7 10h10"}],["path",{"d":"M12 15v7"}],["path",{"d":"M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z"}]],
   "wrench": [["path",{"d":"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"}]],
   "seashell": [["path",{"d":SEASHELL_PATH}]],
+  "clapperboard": [["path",{"d":CLAPPER_PATH}]],
 };

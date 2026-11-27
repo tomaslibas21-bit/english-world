@@ -106,6 +106,11 @@ export const MERGES: Record<string, MergeRecord> = {
 
 /** Convention rules (docs/es/STYLE.md) that cover whole families of merges. */
 const RULES: { re: RegExp; rec: MergeRecord }[] = [
+  // The box-office price and show-time glosses keep each number together.
+  { re: /^ciento (cinco|veinte|treinta y cinco|cincuenta)$/,
+    rec: R("grammatical_fusion", "The cardinal number carries across as one unit.", "The currency stays outside.") },
+  { re: /^las siete$/,
+    rec: R("grammatical_fusion", "Las marks the hour in clock time.", "The article and hour.") },
   // "no tengo" → "I don't have", "no sé" → "I don't know", "no me gusta" → "I don't like"
   { re: /^no ((me|te|se|le|lo|la|nos|les|los|las) )?[a-záéíóúñü]+$/,
     rec: R("grammatical_fusion", "no → not + verb would read “not I-have”; English puts don't/doesn't/didn't inside the verb phrase.", "Subject and object stay outside.", "S-NEG") },

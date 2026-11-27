@@ -42,9 +42,12 @@ describe("Puerto Colibrí town stamps", () => {
   });
   it("groups ticket sources and never credits a workplace for a remote call", () => {
     const p = emptyProgress();
-    for (const id of ["s70-museum", "s67a-tickets", "s89-video-call", "s65a-passport"]) p.sits[id] = saved(1);
+    for (const id of ["s70-museum", "s67a-tickets", "x15-taquilla", "s89-video-call", "s65a-passport"]) p.sits[id] = saved(1);
     const done = townStamps(p, 0, profile).filter(s => s.earned);
-    expect(done.find(r => r.id === "keepsakes:ticket")?.proof).toHaveLength(2);
+    expect(done.find(r => r.id === "situations:x15-taquilla")).toMatchObject({ stars: 1, title: SITUATION_BY_ID["x15-taquilla"].title });
+    const ticket = done.find(r => r.id === "keepsakes:ticket");
+    expect(ticket?.proof).toHaveLength(3);
+    expect(ticket?.proof).toContainEqual(SITUATION_BY_ID["x15-taquilla"].title);
     expect(done.some(r => r.id === "places:office" || r.id === "places:phone")).toBe(false);
     expect(done.some(r => r.id === "keepsakes:passport_stamp")).toBe(true);
   });

@@ -71,6 +71,8 @@ import { BARISTA_CONVERSATION } from "../content/barista";
 import { createPoolMode } from "./pool/mode";
 import { GYM_ENTRY } from "../content/gym-entry";
 import { createGymMode } from "./gym/entry";
+import { CinemaMode } from "./cinema/mode";
+import { CINEMA_TICKETS } from "./cinema/program";
 import { GYM_MAT } from "./world/gymMat";
 import { createLoteriaMode, type LoteriaMode } from "./loteria/mode";
 import { loteriaDusk } from "./loteria/scene";
@@ -283,7 +285,8 @@ export class Game implements GameApi {
   private nametagLayout: NametagLayout | null = null;
   private placedNametags: PlacedNametag[] = [];
   private benchReturn: THREE.Vector3 | null = null;
-  private nearest: { kind: "library" | "bench" | "noticeboard" | "npc" | "staff" | "door" | "exit" | "ride" | "out" | "climb" | "glyph" | "tree" | "mode" | "phonebooth" | "passport"; id: string; label: string; prompt?: NonNullable<HudState["prompt"]> } | null = null;
+  private nearest: { kind: "library" | "bench" | "noticeboard" | "npc" | "staff" | "door" | "exit" | "ride" | "out" | "climb" | "glyph" | "tree" | "mode" | "phonebooth" | "passport" | "movie-tickets"; id: string; label: string; prompt?: NonNullable<HudState["prompt"]> } | null = null;
+  private cinema?: CinemaMode;
   /** Puerto Colibrí's grotto (src/game/cave): its listening quest while the player is down there; what shows of it
    *  from the cenote; how long the player has swum at its mouth (swimming on in goes in). */
   cave: CaveQuest | null = null;
@@ -876,6 +879,17 @@ export class Game implements GameApi {
       actors: () => this.npcs, colliders: () => this.zone.colliders, ambient: this.ambient,
       spawnNpc: (spot) => this.spawnNpc(spot), disposeNpc: (actor) => this.disposeNpc(actor),
     });
+    if (EDITION.id === "es") {
+      this.cinema = new CinemaMode({
+        ...host,
+        canStart: () => host.canStart(true) && !useStore.getState().conv.active && !this.conversationLoads && !radio.store.getState().open,
+        prepare: () => { host.prepare(); this.resetFootInput(); },
+        place: (x, z, rot) => this.placeOnFoot(x, z, rot, true),
+        entered: id => { this.tagLayer.style.visibility = "hidden"; this.modes.entered(id); },
+        left: id => { this.tagLayer.style.visibility = ""; this.modes.left(id); if (!this.disposed) this.updateHud(); },
+      }, () => this.zone.id === "museum");
+      this.modes.register(this.cinema);
+    }
     this.modes.register(createGymMode(indoorStageHost, {
       room: () => this.zone.id === GYM_ENTRY.location ? this.zone.group : null,
       trainer: () => this.npcs.find(isGymTrainer)?.ch,
@@ -2418,7 +2432,7 @@ export class Game implements GameApi {
     }
     // (the HUD looks for what is near only every 0.12 s, and a step to a new spot (placeOnFoot) forgets it while the
     // prompt still shows: E or the Talk button pressed in that moment looks now)
-    if (!this.nearest) this.updateHud();
+    if (!this.nearest || (this.cinema && this.zone.id === "museum")) this.updateHud();
     const n = this.nearest;
     if (!n) return;
     if (n.kind === "bench") {
@@ -2461,6 +2475,7 @@ export class Game implements GameApi {
     }
     else if (n.kind === "climb") this.climbOut();
     else if (n.kind === "mode") this.modeStart(n.id);
+    else if (n.kind === "movie-tickets") this.talkTo("ben", CINEMA_TICKETS.situation);
     else if (n.kind === "npc") this.talkTo(n.id);
     else if (n.kind === "staff") this.staffSays(+n.id);
     else if (n.kind === "glyph") this.cave?.open(n.id);
@@ -2541,6 +2556,7 @@ export class Game implements GameApi {
     const pr = useStore.getState().progress;
     const obj = list.find((s) => s.id === pr.objective);
     if (obj) return obj;
+    if (this.cinema && this.zone.id === "museum" && npc === "ben") return SITUATION_BY_ID["s70-museum"];
     return list.find((s) => !sitProgress(pr, s.id).completions) ?? list[0];
   }
 
@@ -2580,6 +2596,7 @@ export class Game implements GameApi {
       ? getInterior(sit.location) : null;
     const spot = interior ? interior.npcs.find((n) => n.npc === npc) : outside;
     const spawn = !spot ? undefined
+      : sit.id === CINEMA_TICKETS.situation ? { x: CINEMA_TICKETS.x, z: CINEMA_TICKETS.z, rot: Math.atan2(spot.x - CINEMA_TICKETS.x, spot.z - CINEMA_TICKETS.z) }
       : spot.ax !== undefined && spot.az !== undefined ? { x: spot.ax, z: spot.az, rot: Math.atan2(spot.x - spot.ax, spot.z - spot.az) }
       : inFrontOf(spot.x, spot.z, spot.rot, interior ? ("sit" in spot && spot.sit ? 1.9 : 2.3) : 2.2);
     return { npc, zone: interior ? sit.location : "town", spawn };
@@ -2809,6 +2826,7 @@ export class Game implements GameApi {
   private phoneVisibility = () => {
     if (document.hidden) this.cancelCabinetDrive();
     this.wasHidden = true;
+    if (document.hidden) this.cinema?.silence();
     this.reactions.observe(!!this.session?.active || useStore.getState().conv.active);
     this.observeStreetAndPhone();
   };
@@ -3277,7 +3295,8 @@ export class Game implements GameApi {
       const npcs = interior.npcs;
       const spot = npcs.find((n) => n.npc === npc) ?? npcs[0];
       if (!spot) return null;
-      const target = { kind: "npc" as const, id: spot.npc, ...talkAt(spot) };
+      const target = { kind: "npc" as const, id: spot.npc, ...talkAt(spot),
+        ...(sit.id === CINEMA_TICKETS.situation && { x: CINEMA_TICKETS.x, z: CINEMA_TICKETS.z }) };
       return (saved && this.caveCode?.caveGateTarget(p, target, saved, all)) || target;
     }
     if (exit) return exit;
@@ -3441,6 +3460,13 @@ export class Game implements GameApi {
     if (this.frameFade.active) {
       this.frameFade.update(dt);
       this.transitioning = this.frameFade.active;
+    }
+    if (this.cinema?.active) {
+      this.cinema.project(this.renderer, w, h, this.wasHidden ? 0 : elapsed);
+      if (this.cinema.active) {
+        this.wasHidden = document.hidden;
+        return;
+      }
     }
     const st = useStore.getState();
     const talking = !!this.session?.active;
@@ -4658,6 +4684,14 @@ export class Game implements GameApi {
             }
           }
         }
+        if (this.cinema && this.zone.id === "museum" && !this.hop.air) {
+          const { x, z, reach, label, lt, situation } = CINEMA_TICKETS;
+          const distance = Math.hypot(p.x - x, p.z - z);
+          if (distance < reach && distance < bd) {
+            bd = distance;
+            best = { kind: "movie-tickets", id: situation, label, prompt: { kind: "movie-tickets", label, lt: L(lt) } };
+          }
+        }
         if (THEME.roomExtras.terminalMx && this.zone.id === "station" && !this.hop.air) {
           const reach = Math.hypot(p.x - STATION_PHONE.x, p.z - STATION_PHONE.markZ);
           if (reach < STATION_PHONE.reach && reach < bd) {
@@ -4713,7 +4747,7 @@ export class Game implements GameApi {
         : best.kind === "door" && this.nearWay === "ojo" ? { label: L("Šokti žemyn: {place}", { place: best.label }), lt: placeLt(best.id), kind: "enter" }
         : best.kind === "noticeboard" ? { label: best.label, kind: "read" }
         : best.kind === "phonebooth" ? { label: best.label, kind: "phonebooth" }
-        : (best.kind === "bench" || best.kind === "mode" || best.kind === "library" || best.kind === "passport") ? best.prompt!
+        : best.prompt ? best.prompt
         : best.kind === "staff" ? { label: best.label, kind: "talk" }
         : { label: best.kind === "npc" ? L("Kalbėtis: {name}", { name: best.label }) : best.kind === "door" ? L("Įeiti: {place}", { place: best.label }) : L("Išeiti į lauką"), lt: best.kind === "door" ? placeLt(best.id) : undefined, kind: best.kind === "npc" ? "talk" : best.kind === "door" ? "enter" : "exit" } });
     }

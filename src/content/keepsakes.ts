@@ -225,6 +225,7 @@ const PUERTO_COLIBRI = {
   "x12-album": photoNote,
   "x13-por-donde": directionsMap,
   "x14-cenote": "seashell",
+  "x15-taquilla": "ticket",
 } satisfies Record<string, KeepsakeKind>;
 
 export const KEEPSAKES: Record<string, KeepsakeKind> = EDITION.id === "es" ? PUERTO_COLIBRI : MAPLE_HARBOR;
