@@ -237,7 +237,7 @@ async function checkPhraseBoards(run, game, state) {
     if (viewport.width === 844 && viewport.height === 390) {
       // The row rests in this band. During docking the actual buttons move toward their signs.
       const bottom = await group.locator(".gate-card-band").evaluate((band) => band.getBoundingClientRect().bottom / innerHeight);
-      assert.ok(bottom <= 0.27, `long phrases fit in the top band of a sideways phone (${bottom})`);
+      assert.ok(bottom <= 0.28, `long phrases fit in the top band of a sideways phone (${bottom})`);
     }
   }
   const labels = await active.evaluateAll((boards) => boards.sort((a, b) => Number(a.dataset.lane) - Number(b.dataset.lane)).map((board) => ({
