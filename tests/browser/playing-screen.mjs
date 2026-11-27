@@ -294,6 +294,8 @@ try {
     assert.equal(await page.evaluate(() => window.__ew.store.getState().hud.panel), "map", `${label}: M opens the map while folded`);
     await page.keyboard.press("Escape");
     await page.locator(".overlay").waitFor({ state: "hidden" });
+    // The joystick helper skips the touch event that would switch Puerto Colibrí back from keyboard mode.
+    if (phone && puerto) await page.evaluate(() => window.__ew.store.getState().setHud({ input: "touch" }));
 
     // Drive on the quiet stretch of Calle Uxmal or Station Road.
     await page.evaluate(({ x, z, rot }) => window.__ew.game.rides.riding.m.set(x, z, rot), drive);
