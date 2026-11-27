@@ -90,7 +90,7 @@ import { STYLED } from "./style";
 import { initTownCollision } from "./townCollisionCache";
 import { prepareTownCollision } from "./townCollisionPreparation";
 import type { PropFader } from "./fade";
-import { CUT, withCutout } from "./cutout";
+import { boardBlocksView, CUT, withCutout } from "./cutout";
 import type { TalkPresentation } from "./talkFraming";
 import { bindNaturalTalk } from "./talkNatural/view";
 import type { VoiceVisualOwner } from "./talkNatural/contract";
@@ -573,7 +573,7 @@ export class Game implements GameApi {
       const parked = this.rides.townCarPieces(x, z);
       return parked.length ? moving.concat(parked) : moving;
     };
-    withCutout(this.town.group);
+    withCutout(this.town.group, this.town.noticeboard.mesh);
     await startupTask();
     if (this.disposed) return;
     this.zones.set("town", { id: "town", group: this.town.group, colliders: this.town.colliders, nav });
@@ -1222,6 +1222,7 @@ export class Game implements GameApi {
       const departing = this.wild;
       const wild = z.interior?.wild;
       this.caveTravel.cancel();
+      this.ambient.cancelGreeting();
       this.townTalk?.release(0);
       if (this.talkNpc) this.stopTalkLayout();
       else this.stopNaturalTalk(false);
@@ -2294,11 +2295,14 @@ export class Game implements GameApi {
       const w = wh.length ? this.ambient.walkerFor(wh[0].object) : null;
       if (w && wh[0].distance < 40) {
         const p = this.player.root.position;
-        const { female } = this.ambient.greet(w, p.x, p.z);
+        const { female } = w;
         const line = AMBIENT_LINES[Math.floor(Math.random() * AMBIENT_LINES.length)];
         const voice = ambientVoice(female ? "f" : "m");
-        speakTownLine({ actor: w.ch, id: `walker:${w.id}`, scope: "greeting" }, voice, female, line.en,
-          audio.clipDuration(voice, 1, line.en) ?? 1.2, undefined, this.townTalk ??= new ActorTalk());
+        this.ambient.greet(w, p.x, p.z, () => {
+          if (document.hidden || this.transitioning || useStore.getState().hud.panel) return;
+          speakTownLine({ actor: w.ch, id: `walker:${w.id}`, scope: "greeting" }, voice, female, line.en,
+            audio.clipDuration(voice, 1, line.en) ?? 1.2, undefined, this.townTalk ??= new ActorTalk());
+        });
         st.toast({ kind: "info", title: `„${line.en}“`, body: line.lt, phrase: line });
         return;
       }
@@ -2904,6 +2908,7 @@ export class Game implements GameApi {
 
   private startSession(sit: SituationDef, actor: TalkActor | null, introOverride?: string) {
     this.leaveBench();
+    this.ambient.cancelGreeting();
     this.townTalk?.release();
     this.stopNaturalTalk(false);
     this.modes.exit(true);
@@ -3565,6 +3570,9 @@ export class Game implements GameApi {
 
   private drawTown() {
     const firstExterior = !this.zone.interior && this.firstExteriorAt === undefined;
+    const board = this.town.noticeboard;
+    board.mesh.visible = this.rig.mode !== "follow" || !!this.zone.interior
+      || !boardBlocksView(board.bounds, this.rig.cam.position, this.player.root.position);
     const scenery = firstExterior && this.town.exitHills
       ? [this.town.exitHills, this.town.group.getObjectByName("desert-road-crest")!]
       : undefined;
@@ -3753,11 +3761,12 @@ export class Game implements GameApi {
     this.farCull();
     // the trees between the camera and the player fade (fade.ts); none in a conversation or indoors
     this.chest.set(position.x, 1.35, position.z);
-    this.fader.update(dt, this.rig.cam.position, this.chest, this.rig.mode === "follow" && !this.zone.interior);
+    const outsideFollow = this.rig.mode === "follow" && !this.zone.interior;
+    this.fader.update(dt, this.rig.cam.position, this.chest, outsideFollow);
     // and what is too thin for either (a lamp post right in the way) is see-through along the line to the player
     CUT.a.value.copy(this.rig.cam.position);
     CUT.b.value.copy(this.chest);
-    CUT.r.value = this.rig.mode === "follow" && !this.zone.interior ? 0.55 : 0;
+    CUT.r.value = outsideFollow ? 0.55 : 0;
     // Let the player stand lower while walking on a phone.
     if (!actorTalk) {
       const sideways = this.sidewaysPhone;
@@ -4050,6 +4059,7 @@ export class Game implements GameApi {
     if (this.modes.owns("surf")) this.setJoystick(0, 0);
     // A key the workout takes over must be released before its repeats can move the player again.
     if (this.modes.owns("gym")) for (const key of this.keys) this.gymHeldKeys.add(key);
+    this.ambient.cancelGreeting();
     this.townTalk?.release();
     this.keepsake.clear();
     useStore.getState().dismissRideToasts();
@@ -4898,6 +4908,7 @@ export class Game implements GameApi {
     this.zoneTimers.clear();
     this.keepsake.dispose();
     this.streetLife?.dispose();
+    this.ambient?.cancelGreeting();
     this.townTalk?.release(0);
     this.rides?.disposeWater();
     this.stopTalkLayout();

@@ -2,7 +2,7 @@
 // of the curbside parking, and a car keeps its distance from the one ahead, also when the player stops the traffic.
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { Ambient } from "../src/game/ambient";
+import { Ambient, TRAFFIC_RIDE_CLEARANCE } from "../src/game/ambient";
 import { Ledges } from "../src/game/ledges";
 import { Hop } from "../src/game/movement";
 import { PARKED_CARS, TRAFFIC_CARS, TRAFFIC_LANES, ROADS, TAXI } from "../src/game/world/layout";
@@ -13,11 +13,13 @@ import type { NavGrid } from "../src/game/nav";
 
 type Box = ReturnType<typeof carFootprint>;
 const overlap = (a: Box, b: Box) => Math.min(a.maxX, b.maxX) > Math.max(a.minX, b.minX) && Math.min(a.maxZ, b.maxZ) > Math.max(a.minZ, b.minZ);
-const taxiBox = carModelEntry(TAXI.model).collisionBox;
 const convertibles = RIDES.cars.map(({ x, z, rot }) => ({ x, z, heading: rot, hl: CAR.half, hw: CAR.wide }));
 const rideBoxes = [
   ...convertibles,
-  { x: TAXI.x, z: TAXI.z, heading: TAXI.rot, hl: taxiBox.length / 2, hw: taxiBox.width / 2 },
+  ...PARKED_CARS.filter((spot) => spot !== TAXI).map(({ model, x, z, rot }) => {
+    const { width, length } = carModelEntry(model).collisionBox;
+    return { x, z, heading: rot, hl: length / 2, hw: width / 2, modeCar: true };
+  }),
 ];
 const STILL = [
   ...PARKED_CARS.map(carFootprint),
@@ -44,7 +46,34 @@ describe("traffic", () => {
       expect(Math.abs(l.z - road!.z1) + hw).toBeLessThanOrEqual(road!.w / 2);
       const band: Box = { minX: l.from - hl, maxX: l.to + hl, minZ: l.z - hw, maxZ: l.z + hw };
       for (const s of STILL) expect(overlap(band, s), `lane z ${l.z} runs into a car at ${(s.minX + s.maxX) / 2}, ${(s.minZ + s.maxZ) / 2}`).toBe(false);
+      const margin = TRAFFIC_RIDE_CLEARANCE;
+      const clearance = { minX: band.minX - margin, maxX: band.maxX + margin, minZ: band.minZ - margin, maxZ: band.maxZ + margin };
+      for (const spot of PARKED_CARS) expect(overlap(clearance, carFootprint(spot)),
+        `${spot.model} at (${spot.x}, ${spot.z}) leaves less than ${TRAFFIC_RIDE_CLEARANCE} m beside lane z ${l.z}`).toBe(false);
       for (const o of TRAFFIC_LANES) if (o !== l) expect(Math.abs(o.z - l.z)).toBeGreaterThan(hw * 2);
+    }
+  });
+
+  it.each(["high", "low"] as const)("every car completes its lane in 5 minutes without a long stop (%s quality)", (quality) => {
+    const amb = new Ambient(nav, [[0, 0]], quality);
+    amb.rideBoxes = rideBoxes;
+    const player = new THREE.Vector3(0, 0, -200), dt = 0.05;
+    const samples = amb.traffic.map(() => ({ laps: 0, started: false, stopped: 0, longest: 0 }));
+    for (let step = 0; step < 300 / dt; step++) {
+      amb.update(dt, player);
+      amb.traffic.forEach((car, i) => {
+        const sample = samples[i];
+        if (!car.mesh.visible) {
+          if (sample.started) sample.laps++;
+          sample.started = false;
+        } else if (car.grow === 0) sample.started = true;
+        sample.stopped = car.mesh.visible && car.speed < 0.05 ? sample.stopped + dt : 0;
+        sample.longest = Math.max(sample.longest, sample.stopped);
+      });
+    }
+    for (const [i, { laps, longest }] of samples.entries()) {
+      expect(longest, `car ${i} visible stopped time`).toBeLessThan(4);
+      expect(laps, `car ${i} complete laps after respawning`).toBeGreaterThanOrEqual(3);
     }
   });
 

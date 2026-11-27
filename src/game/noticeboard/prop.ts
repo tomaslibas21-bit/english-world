@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-export const BOARD = { x: 32, z: -18.9, readZ: -17.3, width: 1.83, depth: 0.14 } as const;
+export const BOARD = { x: 34.25, z: -18.9, readZ: -17.3, width: 1.83, depth: 0.14 } as const;
 
 const SHEET_WIDTH = 384, SHEET_HEIGHT = 256;
 
@@ -154,6 +154,8 @@ export function makeNoticeboard() {
   const material = new THREE.MeshLambertMaterial({ map: texture });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = "phrase-noticeboard";
+  mesh.userData.thin = true;
   mesh.position.set(BOARD.x, 0, BOARD.z);
-  return { mesh, paint, dispose() { geometry.dispose(); material.dispose(); texture.dispose(); } };
+  const bounds = new THREE.Box3().setFromObject(mesh).expandByScalar(0.28);
+  return { mesh, bounds, paint, dispose() { geometry.dispose(); material.dispose(); texture.dispose(); } };
 }

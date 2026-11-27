@@ -75,6 +75,26 @@ describe("car models", () => {
     const colors = Array.from(blue.geometry.getAttribute("color").array);
     expect(colors.some((value) => value < 1)).toBe(true);
     expect(colors.some((value) => value === 1)).toBe(true);
+    const everyday = new Map([...PARKED_CARS, ...TRAFFIC_CARS].filter(({ model }) => carModelEntry(model).paintColumn !== undefined)
+      .map((spot) => [spot.model, spot]));
+    for (const { model, color } of everyday.values()) {
+      const kit = all.get(model)!;
+      const masked = (kit.createInstance(undefined, true).getObjectByName("body") as THREE.Mesh).geometry;
+      const painted = (kit.createInstance(color).getObjectByName("body") as THREE.Mesh).geometry;
+      const weights = masked.getAttribute("carPaint"), base = masked.getAttribute("color"), output = painted.getAttribute("color");
+      const paint = new THREE.Color(color);
+      for (const wanted of [0, 0.56, 0.9]) {
+        const index = Array.from(weights.array).findIndex((weight) => Math.abs(weight - wanted) < 0.025);
+        expect(index, `${model} has a swatch for paint weight ${wanted}`).toBeGreaterThanOrEqual(0);
+        const weight = weights.getX(index);
+        expect(output.getX(index)).toBeCloseTo(base.getX(index) + weight * paint.r, 6);
+        expect(output.getY(index)).toBeCloseTo(base.getY(index) + weight * paint.g, 6);
+        expect(output.getZ(index)).toBeCloseTo(base.getZ(index) + weight * paint.b, 6);
+      }
+    }
+    const service = all.get("ambulance")!;
+    const ambulance = (paint?: string) => (service.createInstance(paint).getObjectByName("body") as THREE.Mesh).geometry;
+    expect(ambulance("#ff8822")).toBe(ambulance());
 
     const parking = makeParkedCars();
     const nav = { nearestFree: () => -1 } as unknown as NavGrid;
@@ -90,6 +110,19 @@ describe("car models", () => {
       expect(batches).toHaveLength(6);
       expect(batches.every((mesh) => mesh.isInstancedMesh && mesh.material === material)).toBe(true);
       expect(batches.every((mesh) => mesh.count > 0)).toBe(true);
+      expect(new Set(ambient.traffic.map(({ color }) => color)).size).toBe(8);
+      const sedans = ambient.traffic.filter(({ model }) => model === "sedan");
+      const sedanBatch = sedans[0].batchBody as THREE.InstancedMesh;
+      const instancePaint = new THREE.Color();
+      sedanBatch.getColorAt(0, instancePaint);
+      expect(instancePaint.getStyle()).toBe(new THREE.Color(sedans[0].color).getStyle());
+      sedans[0].mesh.visible = false;
+      visuals.update(0);
+      expect(sedanBatch.count).toBe(1);
+      sedanBatch.getColorAt(0, instancePaint);
+      expect(instancePaint.getStyle()).toBe(new THREE.Color(sedans[1].color).getStyle());
+      sedans[0].mesh.visible = true;
+      visuals.update(0);
       const wheels = batches.find((mesh) => mesh.name === "traffic-wheels")!;
       const initial = wheels.instanceMatrix.array.slice(0, 16);
       visuals.update(0.05);

@@ -6,7 +6,7 @@ import type { Mesh, MeshLambertMaterial } from "three";
 import { build } from "vite";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { decodeFleetPack, FLEET_HEADER_BYTES } from "../src/game/fleetPack";
-import { CAR_PALETTE_FILE, FLEET_FILES } from "../src/game/world/carFleet";
+import { CAR_PALETTE_FILE, EXTERIOR_CAR_NAMES, FLEET_FILES } from "../src/game/world/carFleet";
 import { fleetPackAsset } from "../tools/fleet-pack-plugin";
 import { carAssets, stubCarAssets } from "./fixtures/car-assets";
 
@@ -68,8 +68,8 @@ function productionURL() {
 it("emits the original exterior files and palette in one subpath asset", async () => {
   expect(packed.byteLength).toBeLessThan(185_000);
   const files = await decodeFleetPack(packed.buffer, FLEET_FILES);
-  expect(files.size).toBe(11);
-  expect([...files.keys()]).toEqual(FLEET_FILES);
+  expect(files.size).toBe(FLEET_FILES.length);
+  expect([...files.keys()].sort()).toEqual(FLEET_FILES);
   for (const [name, bytes] of files) {
     expect(Buffer.from(bytes).equals(readFileSync(new URL(name, carAssets))), name).toBe(true);
   }
@@ -128,7 +128,8 @@ it("starts transfer at 3D selection with the parser unresolved and shares the re
   expect(revokeURL).not.toHaveBeenCalled();
   image.resolve();
   const models = await prepared;
-  expect(models.size).toBe(10);
+  expect(models.size).toBe(EXTERIOR_CAR_NAMES.length);
+  expect(models.has("hatchback")).toBe(true);
   expect(models.get("taxi")).toBe(await taxi);
   expect(models.get("sedan")).toBe(await loadCarModel("sedan"));
   const materials = new Set<MeshLambertMaterial>();
@@ -154,7 +155,7 @@ it("uses a host-decoded body even if browser gzip decoding is unavailable", asyn
     fleetResponse: () => new Response(Uint8Array.from(gunzipSync(packed)), { headers: { "content-encoding": "gzip" } }),
   });
   const { prepareExteriorCars } = await import("../src/game/exteriorAssets");
-  expect((await prepareExteriorCars()).size).toBe(10);
+  expect((await prepareExteriorCars()).size).toBe(EXTERIOR_CAR_NAMES.length);
   expect(fetchFile).toHaveBeenCalledTimes(1);
   expect(loadPalette).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^blob:/), expect.any(Function), undefined, expect.any(Function));
 });
@@ -166,8 +167,8 @@ it.each(["truncated", "unsupported gzip"])("recovers through the individual file
     fleetResponse: () => new Response(failure === "truncated" ? packed.slice(0, -10) : packed),
   });
   const { prepareExteriorCars } = await import("../src/game/exteriorAssets");
-  expect((await prepareExteriorCars()).size).toBe(10);
-  expect(fetchFile).toHaveBeenCalledTimes(11);
+  expect((await prepareExteriorCars()).size).toBe(EXTERIOR_CAR_NAMES.length);
+  expect(fetchFile).toHaveBeenCalledTimes(1 + EXTERIOR_CAR_NAMES.length);
   expect(loadPalette.mock.calls.map(([request]) => request)).toEqual([`/models/cars/${CAR_PALETTE_FILE}`]);
 });
 
@@ -180,12 +181,12 @@ it("revokes a failed packed palette and recovers with one shared individual pale
     beforePalette: async (url) => { if (url.startsWith("blob:")) throw new Error("Image load failed"); },
   });
   const { prepareExteriorCars } = await import("../src/game/exteriorAssets");
-  expect((await prepareExteriorCars()).size).toBe(10);
+  expect((await prepareExteriorCars()).size).toBe(EXTERIOR_CAR_NAMES.length);
   const [blobURL, rawURL] = loadPalette.mock.calls.map(([request]) => request);
   expect(loadPalette).toHaveBeenCalledTimes(2);
   expect(rawURL).toBe(`/models/cars/${CAR_PALETTE_FILE}`);
   expect(revokeURL).toHaveBeenCalledExactlyOnceWith(blobURL);
-  expect(fetchFile).toHaveBeenCalledTimes(11);
+  expect(fetchFile).toHaveBeenCalledTimes(1 + EXTERIOR_CAR_NAMES.length);
 });
 
 it("cancels a stalled pack body and can start a fresh transfer after failed fallback", async () => {
@@ -203,14 +204,14 @@ it("cancels a stalled pack body and can start a fresh transfer after failed fall
   await vi.advanceTimersByTimeAsync(3000);
   await failure;
   expect(cancel).toHaveBeenCalledTimes(1);
-  expect(fetchFile).toHaveBeenCalledTimes(11);
+  expect(fetchFile).toHaveBeenCalledTimes(1 + EXTERIOR_CAR_NAMES.length);
 
   offline = false;
   const retry = prepareExteriorCars();
   expect(retry).not.toBe(first);
   expect(prepareExteriorCars()).toBe(retry);
-  expect((await retry).size).toBe(10);
-  expect(fetchFile.mock.calls.slice(11).map(([request]) => request)).toEqual([url]);
+  expect((await retry).size).toBe(EXTERIOR_CAR_NAMES.length);
+  expect(fetchFile.mock.calls.slice(1 + EXTERIOR_CAR_NAMES.length).map(([request]) => request)).toEqual([url]);
 });
 
 it("loads just the requested model and palette when no fleet preparation was selected", async () => {

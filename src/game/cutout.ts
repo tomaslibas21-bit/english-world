@@ -12,12 +12,26 @@ const done = new WeakSet<THREE.Material>();
 
 /** Teaches the see-through tube to the materials of every plain mesh under `root` (not the instanced props, which fade
  *  whole, fade.ts; not the people). */
-export function withCutout(root: THREE.Object3D) {
+export function withCutout(root: THREE.Object3D, wholeProp?: THREE.Object3D) {
   root.traverse((o) => {
     const m = o as THREE.Mesh;
-    if (!m.isMesh || (o as THREE.InstancedMesh).isInstancedMesh || (o as THREE.SkinnedMesh).isSkinnedMesh) return;
+    if (o === wholeProp || !m.isMesh || (o as THREE.InstancedMesh).isInstancedMesh || (o as THREE.SkinnedMesh).isSkinnedMesh) return;
     for (const mat of Array.isArray(m.material) ? m.material : [m.material]) patch(mat);
   });
+}
+
+const boardRay = new THREE.Ray(), boardHit = new THREE.Vector3();
+
+/** Test the segment from the lens to the learner's torso against a board's padded bounds. */
+export function boardBlocksView(bounds: THREE.Box3, camera: THREE.Vector3, feet: THREE.Vector3) {
+  boardRay.origin.copy(camera);
+  const direction = boardRay.direction.subVectors(feet, camera);
+  direction.y += 1.2;
+  const length = direction.length();
+  if (length === 0) return false;
+  if (bounds.containsPoint(camera)) return true;
+  direction.divideScalar(length);
+  return boardRay.intersectBox(bounds, boardHit) !== null && boardHit.distanceToSquared(camera) < length * length;
 }
 
 function patch(m: THREE.Material) {

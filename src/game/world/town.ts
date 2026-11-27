@@ -68,7 +68,7 @@ export { buildTownLedges } from "../townCollision";
 const PPM = 6; // ground texture pixels per metre
 const GW = WORLD.maxX - WORLD.minX, GD = WORLD.maxZ - SEA_Z + 2;
 const G0Z = SEA_Z - 2;
-const OUTER_GRASS = MAPLE_BLOCKS ? "#9fa977" : "#7fb85e";
+const OUTER_GRASS = "#7fb85e";
 const OUTER_GRASS_ORIGIN = { x: 35, z: SEA_Z + 1 + 320 };
 // Keep both surfaces beyond the town haze when the camera looks down the crest's shallow slope.
 const WEST_BACKDROP_EXTENSION = ROAD_EDITION.enabled ? 160 : 0;
@@ -78,8 +78,8 @@ const MAIN_CROSSING_HALF = 1.6;
 const BASIN_RADIUS = 3.6;
 const APRON_RADIUS = BASIN_RADIUS + 0.55;
 const ROAD_CROWN = [
-  [0, "#424d54"], [0.16, "#535e65"], [0.38, "#5e6870"], [0.5, "#616a70"],
-  [0.62, "#5e6870"], [0.84, "#535e65"], [1, "#424d54"],
+  [0, "#565b62"], [0.16, "#595e65"], [0.38, "#5d6269"], [0.5, "#5f646b"],
+  [0.62, "#5d6269"], [0.84, "#595e65"], [1, "#565b62"],
 ] as const;
 /** Open grass between the town's west edge and the foot of the hills beyond it (m). */
 const WEST_MEADOW = 40;
@@ -155,7 +155,7 @@ export function buildTown(): Town {
   outer.position.set(OUTER_GRASS_ORIGIN.x, EXIT_MEADOW.y, OUTER_GRASS_ORIGIN.z);
   outer.receiveShadow = true;
   group.add(outer);
-  const hillColors = MAPLE_BLOCKS ? ["#90946e", "#818e78", "#788d8b"] : ["#79ad5a"];
+  const hillColors = MAPLE_BLOCKS ? ["#79ad5a", "#72a656", "#69a065"] : ["#79ad5a"];
   const hillMats = hillColors.map((color) => mat(color, { flat: true }));
   const westHills: [THREE.BufferGeometry, string][] = [];
   for (let i = 0; i < 26; i++) {
@@ -212,8 +212,8 @@ export function buildTown(): Town {
         float shore = ${mapleBay
           ? `smoothstep(0.0, 15.0, ${(SEA_Z + 1).toFixed(1)} - vW.z)`
           : `smoothstep(${(SEA_Z + 1).toFixed(1)}, ${(SEA_Z - 14).toFixed(1)}, vW.z)`};
-        vec3 deep = ${mapleBay ? "vec3(0.075, 0.375, 0.46)" : "vec3(0.13,0.47,0.62)"};
-        vec3 shallow = ${mapleBay ? "vec3(0.40, 0.69, 0.62)" : "vec3(0.35,0.78,0.80)"};
+        vec3 deep = vec3(0.13, 0.47, 0.62);
+        vec3 shallow = ${mapleBay ? "vec3(0.36, 0.76, 0.76)" : "vec3(0.35,0.78,0.80)"};
         vec3 c = mix(shallow, deep, shore);
         float w = sin(vW.x*0.35 + uTime*1.3 + sin(vW.z*0.2)) * sin(vW.z*0.42 - uTime*1.1);
         c += ${mapleBay ? "vec3(0.065, 0.080, 0.072)" : "vec3(0.09)"} * smoothstep(0.5, 1.0, w);
@@ -223,11 +223,11 @@ export function buildTown(): Town {
         float glint = ${mapleBay
           ? "smoothstep(0.70, 0.94, w) * smoothstep(0.32, 0.84, chop)"
           : "pow(max(0.0, sin(vW.x*2.1 + uTime*2.4) * sin(vW.z*1.7 - uTime*2.0) * sin(vW.x*0.5 - vW.z*0.6 + uTime)), 18.0)"};
-        c += ${mapleBay ? "vec3(0.27, 0.25, 0.19)" : "vec3(0.55)"} * glint * (0.4 + 0.6 * shore);
+        c += vec3(0.55) * glint * (0.4 + 0.6 * shore);
         // the sand under the shallows, the foam along the waterline as it washes up and down the beach (water.ts)
         ${mapleBay ? SHORE_GLSL("vec3(0.95, 0.96, 0.89)", "vec3(0.72, 0.62, 0.46)") : SHORE_GLSL()}
         float dist = length(vW.xz - (cameraPosition + uBayOffset).xz);
-        c = mix(c, uFog, smoothstep(${mapleBay ? "90.0, 255.0" : "160.0, 420.0"}, dist));
+        c = mix(c, uFog, smoothstep(160.0, 420.0, dist));
         gl_FragColor = vec4(c, 1.0); }`,
   });
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(900 + WEST_BACKDROP_EXTENSION, 320, 90 + WEST_BACKDROP_EXTENSION / 10, 32), seaMat);
@@ -2342,8 +2342,8 @@ function addTrees(group: THREE.Group, col: Colliders, r: () => number, photo: Ad
     lowLobe(),
   ], false)!;
   if (!STYLED) {
-    // Vertex shade multiplies each instance's fall colour. Copper's underplane becomes russet.
-    const copper = new THREE.Color("#d67d41"), shade = new THREE.Color("#945034");
+    // Vertex shade multiplies each instance's fall colour. The lower facets stay warm orange.
+    const copper = new THREE.Color("#d67d41"), shade = new THREE.Color("#b0663a");
     shade.r /= copper.r; shade.g /= copper.g; shade.b /= copper.b;
     leafGeo.computeVertexNormals();
     const normal = leafGeo.getAttribute("normal"), colors = new Float32Array(normal.count * 3);
@@ -2360,7 +2360,7 @@ function addTrees(group: THREE.Group, col: Colliders, r: () => number, photo: Ad
   trunks.name = "maple-trunks"; leaves.name = "maple-crowns";
   // maples in their fall colours (one in eight has not turned yet)
   const palette = STYLED ? ["#d9542b", "#e8833a", "#f2b440", "#c8402f", "#7fae4a", "#5f9e46", "#e0692c", "#b8d05a"] : FALL;
-  const fallTint = ["#d67d41", "#dba751", "#dba751", "#c8402f", "#dba751", "#b5382c", "#d67d41", "#9bb04a"];
+  const fallTint = ["#e07740", "#e9a34b", "#efb951", "#d44e36", "#e4a747", "#c54636", "#d67d41", "#9bb04a"];
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3();
   spots.forEach(([x, z, sc], i) => {
     const own = i >= town, rr = own ? ring : r;

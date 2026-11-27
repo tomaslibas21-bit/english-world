@@ -4,7 +4,9 @@ import { STREET_MOMENTS } from "../src/content/street";
 import { Ambient } from "../src/game/ambient";
 import { CameraRig } from "../src/game/camera";
 import { createCharacter } from "../src/game/characters";
+import { boardBlocksView } from "../src/game/cutout";
 import { NavGrid } from "../src/game/nav";
+import { BOARD } from "../src/game/noticeboard/prop";
 import { OcclusionField } from "../src/game/occlusion";
 import { selectScript } from "../src/game/street/schedule";
 import { STREET_PHONE_CARD_BOTTOM } from "../src/game/street/StreetLife";
@@ -73,7 +75,72 @@ function frame(width: number, height: number, x: number, z: number, yaw: number)
   return { rig, player, street, phone };
 }
 
+it("plays the first walker's wave and a seated nod before handing off to the greeting line", () => {
+  const people = new Ambient(nav, [[0, 0]], "low", town.seats);
+  const walkers = people.walkerRoots.map((root) => people.walkerFor(root)!);
+  const walking = walkers.find(({ kind }) => kind === "walk")!;
+  const sitting = walkers.find(({ kind }) => kind === "sit")!;
+  const nod = vi.spyOn(sitting.ch, "react");
+  const speak = vi.fn(), feet = new Vector3(0, 0, -100);
+  const update = (steps: number) => { for (let i = 0; i < steps; i++) people.update(0.1, feet); };
+
+  people.greet(walking, feet.x, feet.z, speak);
+  expect(walking.ch.anim).toBe("wave");
+  update(6);
+  expect(speak).not.toHaveBeenCalled();
+  update(5);
+  expect(walking.ch.anim).toBe("idle");
+  expect(speak).toHaveBeenCalledTimes(1);
+  people.greet(walking, feet.x, feet.z, speak);
+  expect(speak).toHaveBeenCalledTimes(2);
+  expect(walking.ch.anim).toBe("idle");
+
+  people.greet(sitting, feet.x, feet.z, speak);
+  expect(nod).toHaveBeenCalledExactlyOnceWith("nod");
+  expect(speak).toHaveBeenCalledTimes(2);
+  update(9);
+  expect(speak).toHaveBeenCalledTimes(3);
+  expect(sitting.ch.anim).toBe("sit");
+  nod.mockRestore();
+});
+
 describe("street framing", () => {
+  it.each(sizes)("keeps the noticeboard clear of the normal spawn and reading view at %i×%i", (width, height) => {
+    expect(town.colliders.blocked(BOARD.x, BOARD.readZ, 0.38)).toBe(false);
+    for (const [x, z, yaw] of [[30, -18, 0], [BOARD.x, BOARD.readZ, Math.PI]]) {
+      const { rig, player, street } = frame(width, height, x, z, yaw);
+      expect(boardBlocksView(town.noticeboard.bounds, rig.cam.position, player.root.position)).toBe(false);
+      street.dispose();
+      player.dispose?.();
+    }
+    const eye = new Vector3(BOARD.x, 1.8, BOARD.z - 2);
+    expect(boardBlocksView(town.noticeboard.bounds, eye, new Vector3(BOARD.x, 0, BOARD.readZ))).toBe(true);
+  });
+
+  it("places the painter's easel beside her and hides the whole prop if the camera turns behind it", () => {
+    const { rig, player, street } = frame(1280, 800, 27, -59.5, Math.PI);
+    const painter = STREET_MOMENTS.find(({ id }) => id === "r_painter")!;
+    const actor = street.prepare(selectScript(painter, undefined, undefined, "a")!)!();
+    try {
+      const easel = town.group.getObjectByName("street-easel")!;
+      expect(easel.visible).toBe(true);
+      expect(easel.position.distanceTo(actor.person.root.position)).toBeGreaterThan(1);
+      const near = easel.position;
+      const camera = rig.cam.position.clone();
+      player.root.position.set(near.x, near.y, near.z + 1);
+      rig.cam.position.set(near.x, near.y + 1.25, near.z - 1);
+      actor.tick(0.05, true);
+      expect(easel.visible).toBe(false);
+      rig.cam.position.copy(camera);
+      actor.tick(0.05, true);
+      expect(easel.visible).toBe(true);
+    } finally {
+      actor.dispose();
+      street.dispose();
+      player.dispose?.();
+    }
+  });
+
   it.each(sizes)("keeps the dropped wallet and passerby visible during the entrance and wait at %i×%i", (width, height) => {
     const { player, street, phone } = frame(width, height, 28, -20, Math.PI);
     const dropped = STREET_MOMENTS.find((moment) => moment.id === "i_dropped")!;
