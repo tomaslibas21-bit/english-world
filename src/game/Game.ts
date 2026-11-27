@@ -35,7 +35,8 @@ import { Undersea } from "./rides/undersea";
 import { CAR, CAR_DRIFT, BOAT_DRIFT, BOAT, BAY_EDGE, controlsFrom, pointAndGo, type Controls } from "./rides/drive";
 import { RIDES } from "./world/rides";
 import { ROAD_EDITION, ROAD_UI } from "../content/road";
-import { cabinetNear, type TownGame } from "./arcade/cabinets";
+import { cabinetNear, cabinetPose, type TownGame } from "./arcade/cabinets";
+import type { ReviewGo } from "./arcade/reviewGo";
 import { ArcadeMode, useArcade } from "./arcade/mode";
 import { PHOTO_WALK_SITUATION } from "../content/photo-walk-lines";
 import { SURF_SPOT } from "./world/surf";
@@ -72,7 +73,7 @@ import { createPoolMode } from "./pool/mode";
 import { GYM_ENTRY } from "../content/gym-entry";
 import { createGymMode } from "./gym/entry";
 import { CinemaMode } from "./cinema/mode";
-import { CINEMA_TICKETS } from "./cinema/program";
+import { CINEMA_SEAT, CINEMA_TICKETS } from "./cinema/program";
 import { GYM_MAT } from "./world/gymMat";
 import { createLoteriaMode, type LoteriaMode } from "./loteria/mode";
 import { loteriaDusk } from "./loteria/scene";
@@ -96,7 +97,7 @@ import { Session } from "./session";
 import { Ambient, Chatter, walkerLook } from "./ambient";
 import { ROOM_PEOPLE } from "./world/roomPeople";
 import { KaraokeMode } from "./karaoke/mode";
-import { KARAOKE_PLACE } from "./karaoke/stage";
+import { KARAOKE_MARK, KARAOKE_PLACE, KARAOKE_PROMPT } from "./karaoke/stage";
 import { AMBIENT_LINES, STAFF_LINES, VENDOR_LINES } from "../content/ambient";
 import { ambientVoice } from "../content/voices";
 import { audio } from "./audio";
@@ -3140,34 +3141,59 @@ export class Game implements GameApi {
     return o ? { x: o.ax ?? o.x, z: (o.az ?? o.z) + 2.5, rot: Math.PI } : null;
   }
 
-  private visitArcadeGame(id: TownGame) {
+  private visitArcadeGame(id: TownGame, instant = false) {
     switch (id) {
       case "barista":
-        if (this.barista?.available()) this.enterZone(BARISTA_CONVERSATION.location, BARISTA_PROMPT);
-        else this.visitArcadeHost(BARISTA_CONVERSATION.situation);
+        if (this.barista?.available()) this.enterZone(BARISTA_CONVERSATION.location, BARISTA_PROMPT, instant);
+        else this.visitArcadeHost(BARISTA_CONVERSATION.situation, instant);
         break;
-      case "photowalk": this.visitArcadeHost(PHOTO_WALK_SITUATION); break;
-      case "gym": this.enterZone(GYM_ENTRY.location, { ...GYM_MAT, rot: Math.PI / 2 }); break;
-      case "surf": if (SURF_SPOT) this.enterZone("town", SURF_SPOT.start); break;
-      case "taxi": this.enterZone("town", TAXI_APPROACH); break;
-      case "loteria": this.enterZone("town", LOTERIA_APPROACH); break;
+      case "photowalk": this.visitArcadeHost(PHOTO_WALK_SITUATION, instant); break;
+      case "gym": this.enterZone(GYM_ENTRY.location, { ...GYM_MAT, rot: Math.PI / 2 }, instant); break;
+      case "surf": if (SURF_SPOT) this.enterZone("town", SURF_SPOT.start, instant); break;
+      case "taxi": this.enterZone("town", TAXI_APPROACH, instant); break;
+      case "loteria": this.enterZone("town", LOTERIA_APPROACH, instant); break;
       case "pool": {
         const spot = sitProgress(useStore.getState().progress, POOL_SITUATION).completions ? POOL_CIRCLE.learner : POOL_TALK;
-        this.enterZone("town", { ...spot, rot: Math.PI });
+        this.enterZone("town", { ...spot, rot: Math.PI }, instant);
         break;
       }
       case "sea": {
         const beach = this.rides.find("playa")!.home;
         const shore = inFrontOf(beach.x, beach.z, beach.rot + Math.PI, BOAT.half + 0.7);
-        this.enterZone("town", this.rides.boatApproach(shore.x, shore.z) ?? shore);
+        this.enterZone("town", this.rides.boatApproach(shore.x, shore.z) ?? shore, instant);
         break;
       }
     }
   }
 
-  private visitArcadeHost(situation: string) {
+  private visitArcadeHost(situation: string, instant = false) {
     const arrival = this.scenarioArrival(SITUATION_BY_ID[situation]);
-    if (arrival?.spawn) this.enterZone(arrival.zone, arrival.spawn);
+    if (arrival?.spawn) this.enterZone(arrival.zone, arrival.spawn, instant);
+  }
+
+  /** Review builds only (?go=…, src/game/arcade/reviewGo.ts): straight to the cantina's cabinets, a cabinet's game
+   *  started the way the cabinet starts it, where the arcade list's "visit" goes, or one of a few other places. */
+  reviewGo(go: ReviewGo) {
+    if (import.meta.env.VITE_BOOK_REVIEW !== "1" || this.disposed) return;
+    useStore.getState().setHud({ panel: null });
+    this.modes.exit(true);
+    if (go === "arcade") {
+      const road = cabinetPose("road"), pool = cabinetPose("billiards");
+      this.enterZone(BILLIARDS_PLACE, { x: (road.x + pool.x) / 2, z: (road.z + pool.z) / 2, rot: road.rot }, true);
+    } else if (go === "road" || go === "billiards") {
+      this.enterZone(BILLIARDS_PLACE, cabinetPose(go), true);
+      if (this.modes.start("arcade")) this.arcade?.action("play");
+    } else if (go === "cenote") this.visitArcadeHost("x14-cenote", true);
+    else if (go === "ruins") this.visitArcadeHost("x06-custodio", true);
+    else if (go === "grotto") {
+      const way = preferredCaveEntry();
+      if (way) this.enterCave(way.id);
+    } else if (go === "karaoke") {
+      const { x, z } = KARAOKE_PROMPT;
+      this.enterZone(KARAOKE_PLACE, { x, z, rot: Math.atan2(KARAOKE_MARK.x - x, KARAOKE_MARK.z - z) }, true);
+    } else if (go === "cinema") {
+      this.enterZone("museum", { x: CINEMA_SEAT.approachX, z: CINEMA_SEAT.z, rot: -Math.PI / 2 }, true);
+    } else this.visitArcadeGame(go, true);
   }
 
   teleportTo(loc: string) {
