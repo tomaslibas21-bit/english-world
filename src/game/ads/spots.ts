@@ -22,7 +22,8 @@ export interface AdSpot {
   approach?: readonly [from: GroundPoint, to: GroundPoint];
   lightbox?: boolean;
   preferSong?: boolean;
-  signatureAbove?: boolean;
+  preferSurf?: boolean;
+  signature?: "top" | "above-picture";
 }
 
 function besideDoor(id: string, near: string, kind: AdKind, offset: number, size: AdSpot["size"],
@@ -42,31 +43,33 @@ const surfX = surf.x + surf.w / 2 + 3.6, surfZ = surf.z - 0.5;
 export const AD_SPOTS: readonly AdSpot[] = [
   // West bay of the shelter, inset in front of the glass and inside the roofline.
   { id: "oak-stop", kind: "bus-stop", position: [BUS_STOP.x - 0.92, 1.62, BUS_STOP.z + 0.65],
-    facing: BUS_STOP.rot, size: [1.48, 1.73], near: "bus-stop", distance: 7, signatureAbove: true,
+    facing: BUS_STOP.rot, size: [1.48, 1.73], near: "bus-stop", distance: 7, signature: "top",
     approach: [[-9.3, 43.2], [-10.92, 43.2]] },
   // Park-side verge, east of the last string of pennants. The approach stays along the south pavement.
   { id: "main-street-billboard", kind: "billboard", position: [110, 4.22, -14.65],
     facing: 0.95, size: [7.9, 4.65], near: "airport", stand: true, distance: 25, eyeHeight: 2.85,
     approach: [[124, -2.35], [121.5, -2.35]] },
   { id: "station-bus-back", kind: "bus-back", position: [11.4, 1.77, -6.12],
-    facing: Math.PI, size: [1.04, 1.55], near: "station", zone: "station", distance: 2.55, eyeHeight: 2.22,
+    facing: Math.PI, size: [1.04, 1.55], near: "station", zone: "station", distance: 3.05, eyeHeight: 2.22,
     approach: [[9.55, -7.65], [11.4, -7.65]] },
   // The outer wall bay, beyond the porch and the east sash.
-  besideDoor("library-door", "library", "poster", 5.08, [1.32, 1.6], [[29.2, 46.1], [27.0, 46.1]]),
+  { ...besideDoor("library-door", "library", "poster", 5.08, [1.32, 1.6], [[29.2, 46.1], [27.0, 46.1]]),
+    signature: "above-picture" },
   // The end of the window row, past the patio tables.
   { id: "cafe-window", kind: "window", position: [-65.2, 1.91, 3],
-    facing: -Math.PI / 2, size: [1.36, 1.47], near: "sunny-cup", signatureAbove: true,
+    facing: -Math.PI / 2, size: [1.36, 1.47], near: "sunny-cup", signature: "above-picture",
     approach: [[-67.4, 1.45], [-67.4, 3.25]] },
   { id: "karaoke-booth", kind: "window", position: [7.82, 1.9, 0.25],
     facing: -Math.PI / 2, size: [1.8, 1.55], near: "sunny-cup", zone: "sunny-cup", preferSong: true, approach: [[2.4, 3.55], [3.6, 3.05]] },
-  { id: "cinema-entrance", kind: "poster", position: [5.66, 1.77, -0.25],
-    facing: -Math.PI / 2, size: [1.6, 1.48], near: "museum", zone: "museum", approach: [[0.7, 2.1], [2.2, 0.6]] },
+  { id: "cinema-entrance", kind: "poster", position: [5.815, 1.77, -0.4],
+    facing: -Math.PI / 2, size: [1.56, 1.48], near: "museum", zone: "museum", approach: [[0.7, 2.1], [2.2, 0.6]] },
   { id: "surf-school", kind: "poster", position: [surfX, sandY(surfX, surfZ) + 1.36, surfZ],
-    facing: Math.PI, size: [1.9, 1.5], near: "harbor-surf", stand: true, approach: [[surfX + 1.5, -69.25], [surfX, -68.4]] },
+    facing: Math.PI, size: [1.9, 1.5], near: "harbor-surf", stand: true, preferSurf: true,
+    approach: [[surfX + 1.5, -69.25], [surfX, -68.4]] },
   { id: "hotel-lobby", kind: "window", position: [10.82, 1.85, 2.2],
     facing: -Math.PI / 2, size: [2.2, 1.65], near: "hotel", zone: "hotel", approach: [[4.25, 1.8], [5.6, 2.65]] },
   { ...besideDoor("airport-lightbox", "airport", "bus-stop", 5.7, [1.95, 1.95], [[129.5, -1.6], [131.3, -2.3]]),
-    lightbox: true, signatureAbove: true },
+    lightbox: true, signature: "above-picture" },
   { ...besideDoor("station-lightbox", "station", "bus-stop", -5.4, [1.92, 1.95], [[38.1, 43.7], [39.6, 45.5]]),
     lightbox: true },
   besideDoor("town-hall-door", "town-hall", "poster", -5.13, [1.32, 1.62], [[82.9, 45.2], [84.8, 46.0]]),

@@ -83,3 +83,20 @@ it("weights the sponsor and unread course content, with at most one rare Tomas a
   expect(rotation.choose({ id: "sky", kind: "plane" }, 1)).toBeUndefined();
   expect(rotation.choose(next, 1)).toBe(ordinary);
 });
+
+it("prefers surf sponsors and beach game ads within the available format and cycle", () => {
+  const surf = { ...wall, id: "surf-school", near: "harbor-surf", preferSurf: true };
+  const other = make("library", { subject: "place", sponsor: "library" });
+  const beach = make("beach", { subject: "game", sponsor: "visitor-center", find: "beach", spots: ["poster", "window"] });
+  const school = make("school", { subject: "place", sponsor: "harbor-surf" });
+  const plane = make("plane", { subject: "game", sponsor: "harbor-surf", spots: ["plane"] });
+  const rotation = new AdRotation([other, beach, school, plane], undefined, () => {}, () => 0);
+  expect(rotation.choose(surf, 0)).toBe(beach);
+  rotation.mark(beach);
+  expect(rotation.choose(surf, 1)).toBe(school);
+  rotation.mark(school);
+  expect(rotation.choose(surf, 2)).toBe(other);
+  const reserved = new AdRotation([other, beach, plane], undefined, () => {}, () => 0);
+  expect(reserved.place({ id: "window", kind: "window" }, beach, 0)).toBe(true);
+  expect(reserved.choose(surf, 0)).toBe(other);
+});

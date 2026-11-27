@@ -9,6 +9,15 @@ interface Mount {
   kind: AdKind;
   near?: string;
   preferSong?: boolean;
+  preferSurf?: boolean;
+}
+
+const surfRefs = new Set(["harbor-surf", "surf", "beach", "sea"]);
+
+function isSurfAd(ad: Ad) {
+  return ad.sponsor === "harbor-surf" || (ad.subject === "game"
+    && (surfRefs.has(ad.sponsor) || surfRefs.has(ad.find ?? "")
+      || (ad.picture.kind === "render" && surfRefs.has(ad.picture.ref))));
 }
 
 interface Placement {
@@ -68,6 +77,10 @@ export class AdRotation {
     if (pool.length > 1) pool = pool.filter((ad) => ad !== previous);
     else if (pool[0] === previous && unseen.length) return previous;
     if (!unseen.length) this.cycle(mount.kind, []);
+    if (mount.preferSurf) {
+      const local = pool.filter(isSurfAd);
+      if (local.length) pool = local;
+    }
     const weights = pool.map((ad) => (ad.subject === "tomas" ? 0.04 : 1)
       * (mount.preferSong && ad.open?.kind === "song" && ad.picture.kind === "cover" ? 8 : 1)
       * (ad.sponsor === mount.near ? 4 : 1) * (ad.open && this.opened && !this.opened(ad.open) ? 1.3 : 1));

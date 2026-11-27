@@ -1,11 +1,20 @@
 import { defineConfig } from "vite";
 import sceneIndex from "./src/generated/convfm/index.json" with { type: "json" };
 import react from "@vitejs/plugin-react";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { loadingScreen } from "./tools/loading-screen.ts";
 import { townCollisionAsset } from "./tools/town-collision-plugin.ts";
 import { fleetPackAsset } from "./tools/fleet-pack-plugin.ts";
 import { LOADING_ART } from "./src/ui/loadingArt.ts";
+
+// Public posters keep their filenames. Replacing a WebP invalidates the URL on the next build.
+const posterDir = new URL("./public/ads/pictures/", import.meta.url);
+const posterHash = createHash("sha256");
+if (existsSync(posterDir)) for (const name of readdirSync(posterDir).filter((file) => file.endsWith(".webp")).sort()) {
+  posterHash.update(name).update(readFileSync(new URL(name, posterDir)));
+}
 
 // Hosting: GAME_BASE=/game/ builds the game for a sub-path of another site (e.g. https://site/game/).
 // GitHub Pages builds with GAME_BASE=/<repository>/ (.github/workflows/deploy.yml, docs/HOSTING.md).
@@ -13,7 +22,10 @@ import { LOADING_ART } from "./src/ui/loadingArt.ts";
 // The loading screen (the town's logo, src/ui/loadingArt.ts) is put into index.html here: tools/loading-screen.ts.
 export default defineConfig({
   // The picker reuses town metadata. Only IDs of playable pools enter the startup bundle.
-  define: { __PLAYABLE_SCENE_IDS__: JSON.stringify(sceneIndex.filter((s) => s.poolSize > 0).map((s) => s.id)) },
+  define: {
+    __PLAYABLE_SCENE_IDS__: JSON.stringify(sceneIndex.filter((s) => s.poolSize > 0).map((s) => s.id)),
+    __AD_PICTURE_VERSION__: JSON.stringify(posterHash.digest("hex").slice(0, 12)),
+  },
   base: process.env.GAME_BASE || "/",
   plugins: [loadingScreen("Kraunamas „English World“", LOADING_ART), react(), townCollisionAsset(), fleetPackAsset()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },

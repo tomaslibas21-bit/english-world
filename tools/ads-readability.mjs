@@ -9,6 +9,8 @@ const ads = JSON.parse(await readFile(new URL("../src/content/ads/ads-mh.json", 
 const adsById = new Map(ads.map((ad) => [ad.id, ad]));
 const hotelArtAvailable = await access(new URL("../public/ads/pictures/mh-ad-003.webp", import.meta.url)).then(() => true, () => false);
 const targetPx = 14;
+const hotelTargetPx = 16;
+const touchReadSpots = new Set(["oak-stop", "station-bus-back", "surf-school"]);
 await mkdir(out, { recursive: true });
 const browser = await launchAdsBrowser();
 const results = [], cards = [], reports = [];
@@ -34,11 +36,20 @@ async function approach(page, spot) {
   } catch { return false; }
 }
 
-async function photograph(page, spot, ad, name, openToolbar) {
+async function photograph(page, spot, ad, name, openToolbar, checkTouch) {
   const shown = await page.evaluate(({ id, ad, plane }) =>
     window.__ads.show(id, ad) && (!plane || window.__ads.planeNow()),
   { id: spot.id, ad, plane: spot.kind === "plane" });
   if (!shown) throw new Error(`Could not show ${ad} at ${spot.id}`);
+  if (checkTouch) {
+    await page.evaluate(({ position: [x, , z], approach: [, [px, pz]] }) => {
+      const { game, store } = window.__ew;
+      game.cancelManualPath();
+      game.placeOnFoot(px, pz, Math.atan2(x - px, z - pz), true);
+      store.getState().setHud({ input: "touch", showTouch: true });
+      game.updateHud();
+    }, spot);
+  }
 
   if (spot.kind === "plane") {
     const captureX = spot.approach[1][0] - 3;
@@ -113,6 +124,22 @@ async function photograph(page, spot, ad, name, openToolbar) {
     }, fov);
     if (openToolbar && await curtain.getAttribute("aria-expanded") === "true") await curtain.click();
   }
+}
+
+async function checkReadButton(page, spot, ad) {
+  const action = page.locator(".act-btn:visible");
+  const label = (await action.allTextContents())[0]?.trim();
+  const duplicate = await page.locator(".prompt:visible").count() > 0;
+  const target = await page.evaluate(() => window.__ew.game.nearest?.id);
+  if (label !== "Skaityti" || duplicate || target !== spot) return { label, duplicate, target, passes: false };
+  await action.tap();
+  const opened = await page.waitForFunction((id) => window.__ew.store.getState().hud.ad?.id === id, ad, { timeout: 3000 })
+    .then(() => true, () => false);
+  if (!opened) return { label, duplicate, target, opened, passes: false };
+  await page.locator(".ad-card .close-x").tap();
+  const restored = await page.waitForFunction(() => document.querySelector(".act-btn")?.textContent.trim() === "Skaityti",
+    null, { timeout: 3000 }).then(() => true, () => false);
+  return { label, duplicate, target, opened, restored, passes: restored };
 }
 
 async function captureCards(page, width, height, dpr) {
@@ -194,17 +221,21 @@ try {
           const walked = await approach(page, spot);
           const name = `${width}x${height}-${spot.id}.png`;
           const openToolbar = phone && spot.kind === "billboard";
-          const row = await photograph(page, spot, ad.id, name, openToolbar);
+          const checkTouch = phone && walked && touchReadSpots.has(spot.id);
+          const row = await photograph(page, spot, ad.id, name, openToolbar, checkTouch);
+          const touch = checkTouch ? await checkReadButton(page, spot.id, ad.id) : undefined;
           const planeClear = spot.kind !== "plane" || (row.towFrame?.inFrame &&
             row.aircraftView?.every((point) => point.inFrame && !point.blocked));
           const clear = Boolean(planeClear && row.lines.length > 0
             && row.lines.every((line) => line.inFrame && !line.blocked.length && !line.hudOverlap.length));
           const drawBudget = spot.kind === "plane" ? 2 : 1;
-          const passes = walked && row.onScreen && clear && (!phone || row.headlineCapPx >= targetPx)
+          const minimumPx = spot.id === "hotel-lobby" ? hotelTargetPx : targetPx;
+          const passes = walked && row.onScreen && clear && (!phone || row.headlineCapPx >= minimumPx)
+            && (touch?.passes ?? true)
             && (!openToolbar || row.toolbarOpen) && row.calls.after - row.calls.before === drawBudget
             && (!["billboard", "bus-back"].includes(spot.kind) || row.lines.length === 2);
-          results.push({ frame: [width, height], dpr: phone ? 3 : 1, spot: spot.id, screenshot: name, walked, clear, passes, ...row });
-          reports.push(`${width}×${height} ${spot.id}: ${row.headlineCapPx.toFixed(1)} CSS px at ${row.distance} m · draw calls ${row.calls.before} → ${row.calls.after}${walked ? "" : " · approach obstructed"}${clear ? "" : " · headline obstructed or clipped"}`);
+          results.push({ frame: [width, height], dpr: phone ? 3 : 1, spot: spot.id, screenshot: name, walked, clear, minimumPx, touch, passes, ...row });
+          reports.push(`${width}×${height} ${spot.id}: ${row.headlineCapPx.toFixed(1)} CSS px at ${row.distance} m · draw calls ${row.calls.before} → ${row.calls.after}${walked ? "" : " · approach obstructed"}${clear ? "" : " · headline obstructed or clipped"}${touch ? (touch.passes ? " · Skaityti opens the ad" : " · touch action failed") : ""}`);
         }
       }
       await captureCards(page, width, height, phone ? 3 : 1);

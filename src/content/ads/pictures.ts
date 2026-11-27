@@ -4,6 +4,8 @@ import { radioConfig, songCoverUrl } from "../../radio/songs";
 import { SONG_COVERS } from "../songCovers";
 import type { Ad } from "./types";
 
+declare const __AD_PICTURE_VERSION__: string;
+
 const sponsorColors: Record<string, string> = {
   airport: "#294966", hotel: "#78384a", library: "#344964", "sunny-cup": "#8a4b2b",
   "harbor-surf": "#215d60", museum: "#484372", lighthouse: "#195777", radio: "#29404d", "town-hall": "#3e654f",
@@ -14,7 +16,9 @@ export function sponsorArt(ad: Ad) {
 }
 
 export async function adPictureUrl(ad: Ad): Promise<string | undefined> {
-  if (ad.picture.kind !== "cover") return import.meta.env.BASE_URL + "ads/pictures/" + ad.id + ".webp";
+  if (ad.picture.kind !== "cover") {
+    return `${import.meta.env.BASE_URL}ads/pictures/${ad.id}.webp?v=${__AD_PICTURE_VERSION__}`;
+  }
   const { ref } = ad.picture;
   if (ad.open?.kind === "atlas") return "/atlasas/images/zodynas/" + ref + ".webp";
   if (SONG_COVERS.has(ref)) {

@@ -2561,7 +2561,12 @@ export class Game implements GameApi {
       this.setJoystick(0, 0);
       st.setHud({ panel: "phonebooth" });
     }
-    else if (n.kind === "ad" && !repeat && !this.flight) this.ads?.read(n.id, this.player.root.position, this.heading);
+    else if (n.kind === "ad" && !repeat && !this.flight) {
+      this.updateHud();
+      if (this.nearest?.kind === "ad" && this.nearest.id === n.id) {
+        this.ads?.read(n.id, this.player.root.position, this.heading);
+      }
+    }
     else if (n.kind === "noticeboard") {
       const state = useStore.getState();
       if (repeat || state.hud.panel || state.conv.active || this.session?.active || this.flight) return;
@@ -4763,7 +4768,8 @@ export class Game implements GameApi {
     const changed = best?.kind !== this.nearest?.kind || best?.id !== this.nearest?.id
       || (best?.prompt?.kind === "arcade" && best.label !== this.nearest?.label);
     this.nearest = best;
-    if (changed || (best?.kind === "staff" && best.label !== st.hud.prompt?.label)) {
+    const restoreAdPrompt = best?.kind === "ad" && !st.hud.panel && st.hud.prompt === null;
+    if (changed || restoreAdPrompt || (best?.kind === "staff" && best.label !== st.hud.prompt?.label)) {
       if (changed && best && best.kind !== "noticeboard") {
         if (best.prompt?.kind !== "arcade") audio.sfx("tick");
         else if (this.lastCabinetCue !== best.label) {

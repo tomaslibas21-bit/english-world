@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AD_VOICE, adRadioText, adSentences, loadAds } from "../src/content/ads";
 import { AD_KINDS, COURSE_KINDS } from "../src/content/ads/types";
+import { adPictureUrl } from "../src/content/ads/pictures";
 import { LOCATIONS } from "../src/content/locations";
 import { audioKey } from "../src/audio-key";
 import { splitUnits } from "../src/convo/compose";
@@ -31,6 +32,18 @@ function american(text: string) {
 }
 
 describe("Maple Harbor ad data", () => {
+  it("loads local render and illustration replacements from the same versioned WebP paths", async () => {
+    const files = ads.filter((ad) => ad.picture.kind !== "cover");
+    const versions = new Set<string>();
+    for (const ad of files) {
+      const [path, query] = (await adPictureUrl(ad))!.split("?");
+      expect(path).toBe(`${import.meta.env.BASE_URL}ads/pictures/${ad.id}.webp`);
+      expect(query).toMatch(/^v=[a-f0-9]{12}$/);
+      versions.add(query);
+    }
+    expect(versions.size).toBe(1);
+  });
+
   it("contains unique IDs and places, with real formats and valid course targets", () => {
     expect(ads.length).toBeGreaterThan(0);
     expect(new Set(ads.map((ad) => ad.id)).size).toBe(ads.length);

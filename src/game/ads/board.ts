@@ -14,9 +14,9 @@ const LIGHTBOX_RIM = "#ecd9a4";
 interface PrintedLine { text: string; left: number; right: number; top: number; bottom: number }
 
 const coverFocus: Record<string, readonly [number, number]> = {
-  "TOM-012": [0.5, 0.45], // Doorway figure.
+  "TOM-012": [0.5, 0.23], // Face at the top of the doorway.
   G01: [0.43, 0.38], // Couple and moon.
-  G09: [0.54, 0.48], // Traveler and train.
+  G09: [0.54, 0.33], // Traveler's face against the train.
 };
 
 function fillPicture(ctx: CanvasRenderingContext2D, image: HTMLImageElement, w: number, h: number,
@@ -101,10 +101,6 @@ export class AdBoard {
     } else {
       parts.push(uv(new THREE.BoxGeometry(w + frame * 2, h + frame * 2, thickness), false),
         uv(new THREE.BoxGeometry(w + frame * 2.4, frame, thickness * 1.3).translate(0, -h / 2 - frame * 0.65, 0), false, true));
-      if (spot.id === "cinema-entrance") {
-        parts.push(uv(new THREE.BoxGeometry(0.09, h + frame * 2, thickness)
-          .translate(w / 2 + frame + 0.025, 0, 0), false));
-      }
       if (spot.lightbox) {
         const rim = 0.022;
         for (const side of [-1, 1]) {
@@ -177,17 +173,21 @@ export class AdBoard {
     const headline = adSentence(ad.headline).en;
     const cover = ad.picture.kind === "cover";
     const faceAspect = this.spot.size[0] / this.spot.size[1];
-    const sideArt = !banner && cover && faceAspect >= 1.3;
+    const hotel = this.spot.id === "hotel-lobby", airport = this.spot.id === "airport-lightbox";
+    const sideArt = !banner && cover && faceAspect >= 1.3 && !hotel && !this.spot.signature;
+    const signatureTop = this.spot.signature === "top";
+    const signatureAbove = this.spot.signature === "above-picture";
     const compact = !banner && !billboard && headline.length <= 12;
     const band = h * (billboard ? 0.16 : 0.13);
     const titleHeight = h * (banner ? 0.92 : sideArt ? 0.84 : billboard ? 0.5 : compact ? 0.39
+      : hotel || airport || signatureTop ? 0.40
       : busBack ? 0.48 : cover ? (karaoke ? 0.46 : 0.37) : karaoke ? 0.58 : 0.55);
     const textX = sideArt ? w * 0.47 : 0;
     const textW = w - textX;
     const textCenter = textX + textW / 2;
     const width = textW * (billboard && !sideArt ? 0.77 : busBack || this.spot.lightbox ? 0.83 : karaoke ? 0.93 : 0.91);
     const fit = fitNoticeboardHeadline(ctx, headline, { width, height: titleHeight * (karaoke ? 1 : 0.92),
-      top: h * (banner ? 0.04 : karaoke ? 0 : 0.02),
+      top: signatureTop ? band + h * 0.005 : h * (banner ? 0.04 : karaoke ? 0 : 0.02),
       max: compact ? Math.round(h * 0.168) : sideArt ? Math.round(h * 0.18) : Math.round(titleHeight * 1.1), min: 10,
       oneLineAt: Math.round(h * (sideArt ? 0.094 : titleHeight / h * 0.28)),
       twoLines: billboard || busBack || !!this.spot.lightbox,
@@ -207,9 +207,8 @@ export class AdBoard {
     }
 
     if (!banner) {
-      const signatureAbove = this.spot.signatureAbove && !sideArt;
-      const signatureY = signatureAbove ? titleHeight : h - band;
-      const pictureY = sideArt ? 0 : titleHeight + (signatureAbove ? band : 0);
+      const signatureY = signatureTop ? 0 : signatureAbove && !sideArt ? titleHeight : h - band;
+      const pictureY = sideArt ? 0 : titleHeight + (signatureTop || signatureAbove ? band : 0);
       const pictureW = sideArt ? textX : w;
       const pictureH = sideArt ? h : h - titleHeight - band;
       ctx.save();
@@ -221,18 +220,27 @@ export class AdBoard {
       else if (ad.picture.kind === "cover") {
         fillPicture(ctx, image, pictureW, pictureH, coverFocus[ad.picture.ref], faceAspect * h / w);
       } else {
-        const focus = ad.picture.kind === "render" && ad.picture.ref === "lighthouse"
+        const focus = airport && ad.id === "mh-ad-002" ? [0.5, 0.60] as const
+          : ad.picture.kind === "render" && ad.picture.ref === "lighthouse"
           ? [ad.id === "mh-ad-008" ? 0.76 : 0.53, 0.27] as const : undefined;
         fillPicture(ctx, image, pictureW, pictureH, focus);
       }
       ctx.restore();
       ctx.fillStyle = color;
       ctx.fillRect(textX, signatureY, textW, band);
+      // Fit at native glyph proportions, accounting for the atlas pixels stretched across the physical board.
+      const pixelAspect = faceAspect * h / w;
+      const fontSize = band * 0.65;
       ctx.fillStyle = PAPER;
-      ctx.font = `700 ${Math.round(band * 0.65)}px Arial, sans-serif`;
+      ctx.font = `700 ${fontSize}px Arial, sans-serif`;
+      const signatureWidth = ctx.measureText(ad.signature.en).width;
+      const fittedSize = Math.floor(fontSize * Math.min(1, textW * pixelAspect * 0.87 / signatureWidth));
+      ctx.font = `700 ${fittedSize}px Arial, sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(ad.signature.en, textCenter, signatureY + band / 2, textW * 0.87);
+      ctx.translate(textCenter, signatureY + band / 2);
+      ctx.scale(1 / pixelAspect, 1);
+      ctx.fillText(ad.signature.en, 0, 0);
     }
     ctx.restore();
     texture.needsUpdate = true;

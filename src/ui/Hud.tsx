@@ -158,8 +158,8 @@ export function Hud() {
   const moving = hud.walking || riding;
   const kind = hud.prompt?.kind;
   const libraryDoorPrompt = kind === "library-enter" || kind === "library-exit";
-  const repeatsTouchAction = hud.input === "touch" && hud.showTouch && hud.prompt?.touchLabel && !hud.prompt.lt
-    && hud.prompt.touchLabel === touchActionText(hud.prompt);
+  const repeatsTouchAction = hud.showTouch && (kind === "read" || (hud.input === "touch"
+    && hud.prompt?.touchLabel && !hud.prompt.lt && hud.prompt.touchLabel === touchActionText(hud.prompt)));
   const talk = kind === "talk";
   const namedTalk = talk && hud.prompt?.label.startsWith("Kalbėtis: ") === true;
   const zone = hud.minimap.zone;
@@ -696,6 +696,7 @@ function touchActionText({ kind, label, touchLabel }: NonNullable<HudState["prom
     case "arcade": case "library": case "library-stand": case "library-enter": case "library-exit":
     case "passport": case "phonebooth": return undefined;
     case "listen": return "Klausyti";
+    case "read": return touchLabel ?? label;
     case "talk": return "Kalbėti";
     case "exit": return "Išeiti";
     case "drive": return "Vairuoti";
