@@ -18,8 +18,14 @@ export const LIBRARY_VIEW = {
 };
 
 export type LibraryAction = "browse" | "sit";
+/** How far forward of the armchair's middle the reader sits (m), and how far they lean back into it (radians). */
+const SIT_FORWARD = 0.18;
+export const READER_RECLINE = 0.3;
 function readingChair(x: number, z: number, rot: number, tableX: number, tableZ: number) {
   return { x, z, rot, seatY: 0.55, tableX, tableZ,
+    // (where the reader sits: forward of the chair's middle, so the knees come over the cushion's front edge and the
+    // shins hang in front of it, not through the deep armchair; owner, 27 Nov 2026)
+    sit: { x: x + SIT_FORWARD * Math.sin(rot), z: z + SIT_FORWARD * Math.cos(rot) },
     approach: { x: x + 1.8 * Math.sin(rot), z: z + 1.8 * Math.cos(rot) } };
 }
 export const LIBRARY_CHAIRS = [
