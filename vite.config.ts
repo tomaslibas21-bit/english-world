@@ -1,7 +1,8 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
-import { rmSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { editionFromEnv, editionOverlay, learnerFromEnv } from "./tools/edition-overlay.mjs";
 import { loadingScreen } from "./tools/loading-screen.ts";
@@ -55,8 +56,19 @@ const PAGE = PAGES[LEARNER ? `${EDITION}-${LEARNER}` : EDITION];
 // Only the playable IDs enter the startup bundle. The selected route pool is loaded on demand.
 const pcScenes = { __PLAYABLE_SCENE_IDS__: JSON.stringify(pcSceneIndex.filter((scene) => scene.poolSize > 0).map((scene) => scene.id)) };
 
+// Illustrated replacements and the rendered placeholders share filenames.
+const posterDir = new URL("./public/ads/pictures/", import.meta.url);
+const posterHash = createHash("sha256");
+if (existsSync(posterDir)) for (const name of readdirSync(posterDir).filter((file) => file.endsWith(".webp")).sort()) {
+  posterHash.update(name).update(readFileSync(new URL(name, posterDir)));
+}
+const posterVersion = JSON.stringify(posterHash.digest("hex").slice(0, 12));
+
 export default defineConfig({
-  define: EDITION === "es" ? pcScenes : { __PLAYABLE_SCENE_IDS__: "[]" },
+  define: {
+    ...(EDITION === "es" ? pcScenes : { __PLAYABLE_SCENE_IDS__: "[]" }),
+    __AD_PICTURE_VERSION__: posterVersion,
+  },
   base: process.env.GAME_BASE || "/",
   plugins: [
     editionOverlay(EDITION, PAGE, LEARNER),

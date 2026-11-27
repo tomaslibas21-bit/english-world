@@ -2,11 +2,13 @@ import { expect, it, vi } from "vitest";
 import * as THREE from "three";
 import { AD_SPOTS, adView } from "../../src/game/ads/spots";
 import { AdBoard, BoardAtlas } from "../../src/game/ads/board";
+import { TownAds } from "../../src/game/ads/world";
 import { PerifoneoTruck, perifoneoRoute } from "../../src/game/ads/truck";
 import { buildTown } from "../../src/game/world/town";
 import { getInterior } from "../../src/game/world/interiors";
 import { TOWN_WEST } from "../../src/game/townCollision";
 import { NavGrid } from "../../src/game/nav";
+import { floorY } from "../../src/game/water";
 import { AIRPORT_EXIT, OUTDOOR_NPCS, ROADS, WORLD } from "../../src/game/world/layout";
 import { townCanvasDocument } from "../../tools/town-canvas-stub";
 import { opaqueAdScenery } from "../../src/game/ads/audit";
@@ -19,6 +21,7 @@ import { loadAds } from "../../src/content/ads";
 import { resolveMapPlaces } from "../../src/ui/MapPlaces";
 import { isPhone } from "../../src/ui/objective";
 import { townBounds, mapPoint } from "../../src/ui/worldMap";
+import { useStore } from "../../src/state/store";
 
 it("keeps the board approaches clear and the advertised places on the map", async () => {
   vi.stubGlobal("document", townCanvasDocument());
@@ -28,6 +31,8 @@ it("keeps the board approaches clear and the advertised places on the map", asyn
     const walk = new NavGrid(WORLD.minX - TOWN_WEST, WORLD.minZ, WORLD.maxX, WORLD.maxZ, 1, town.colliders);
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
     const ray = new THREE.Raycaster();
+    const proxy = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 1.25, 6, 10), new THREE.MeshBasicMaterial());
+    proxy.name = "learner at reading point";
     const problems = [];
     for (const spot of AD_SPOTS) {
       if (!spot.approach) continue;
@@ -40,24 +45,34 @@ it("keeps the board approaches clear and the advertised places on the map", asyn
       if (!end || Math.hypot(end[0] - to[0], end[1] - to[1]) > 0.01) problems.push(spot.id + " walk path");
 
       scene.clear();
-      scene.add(room?.group ?? town.group);
+      scene.add(room?.group ?? town.group, proxy);
+      proxy.position.set(to[0], (room ? 0 : floorY(...to)) + 0.95, to[1]);
       const meshes = opaqueAdScenery(scene, camera);
       const view = adView(spot), eye = new THREE.Vector3(view.x, view.y, view.z);
       const center = new THREE.Vector3(...spot.position);
       const normal = new THREE.Vector3(Math.sin(spot.facing), 0, Math.cos(spot.facing));
       const right = new THREE.Vector3(normal.z, 0, -normal.x);
       const blockers = new Set<string>();
-      for (const x of [-0.39, 0, 0.39]) for (const y of [0.075, 0.25, 0.43]) {
-        const point = center.clone().addScaledVector(normal, 0.04).addScaledVector(right, x * spot.size[0]);
+      const flat = spot.kind === "wall" || spot.kind === "bus-back";
+      for (const x of [-0.45, -0.25, 0, 0.25, 0.45]) for (const y of [-0.45, -0.25, 0, 0.25, 0.45]) {
+        const point = center.clone().addScaledVector(normal, flat ? 0.002 : 0.035)
+          .addScaledVector(right, x * spot.size[0]);
         point.y += y * spot.size[1];
+        if (spot.kind === "wall") {
+          ray.far = 0.045;
+          ray.set(point.clone().addScaledVector(normal, 0.02), normal.clone().negate());
+          if (!ray.intersectObjects(meshes, false).length) blockers.add("missing stucco backing");
+        }
         const direction = point.sub(eye);
         ray.far = direction.length() - 0.025;
         ray.set(eye, direction.normalize());
         const obstruction = ray.intersectObjects(meshes, false)[0]?.object;
         if (obstruction) blockers.add(obstruction.name || obstruction.parent?.name || obstruction.type);
       }
-      if (blockers.size) problems.push(spot.id + " sightline: " + [...blockers].join(", "));
+      if (blockers.size) problems.push(spot.id + " printed face: " + [...blockers].join(", "));
     }
+    proxy.geometry.dispose();
+    proxy.material.dispose();
     expect(problems).toEqual([]);
 
     const map = {
@@ -89,6 +104,33 @@ it("keeps each board and the complete pickup to one material and one mesh", () =
     expect(truck.mesh.castShadow).toBe(false);
     truck.dispose();
   } finally { vi.unstubAllGlobals(); }
+});
+
+it("reads the board named by a touch prompt after the learner turns", async () => {
+  const deck = await loadAds();
+  const spot = AD_SPOTS.find(({ id }) => id === "ceiba-stop")!;
+  const ad = deck.find(({ spots }) => spots.includes(spot.kind))!;
+  const state = useStore.getState();
+  vi.stubGlobal("document", { ...townCanvasDocument(), addEventListener() {}, removeEventListener() {} });
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
+  const ads = new TownAds(deck, scene, vi.fn());
+  try {
+    const [x, z] = spot.approach![1];
+    const position = new THREE.Vector3(x, 0, z);
+    ads.update({ camera, dt: 0, zone: "town", position, observable: false, truckAllowed: false, inSight: () => true });
+    const dev = ads.dev(camera, {} as THREE.WebGLRenderer, scene);
+    expect(dev.show(spot.id, ad.id)).toBe(true);
+    const heading = Math.atan2(spot.position[0] - x, spot.position[2] - z);
+    expect(ads.prompt(position, heading, Infinity)?.id).toBe(spot.id);
+    expect(ads.prompt(position, heading + Math.PI, Infinity)).toBeUndefined();
+    expect(ads.read(spot.id, new THREE.Vector3(x - 5, 0, z))).toBe(false);
+    expect(ads.read(spot.id, position)).toBe(true);
+    expect(useStore.getState().hud.ad?.id).toBe(ad.id);
+  } finally {
+    ads.dispose();
+    useStore.setState(state);
+    vi.unstubAllGlobals();
+  }
 });
 
 it("runs the truck on the existing streets, with a delayed first pass and a guarded repeat", () => {

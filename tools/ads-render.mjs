@@ -1,15 +1,30 @@
 // WORLD_PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs WORLD_TEST_URL=http://127.0.0.1:5188/
-// node tools/ads-render.mjs [--views=/path/to/additional-views.json]
+// node tools/ads-render.mjs [--check-views] [--only=pc-ad-075,pc-ad-055] [--views=/path/to/views.json]
 import { execFileSync } from "node:child_process";
 import { mkdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { adsPage, enterAdsZone, launchAdsBrowser } from "./ads-browser.mjs";
-import { adRenderViews } from "./ads-render-views.mjs";
+import { adRenderOverrides, adRenderViews } from "./ads-render-views.mjs";
 
 const ads = JSON.parse(await readFile(new URL("../src/editions/es/content/ads/ads-pc.json", import.meta.url), "utf8"));
-const views = { ...adRenderViews };
 const viewsFile = process.argv.find((arg) => arg.startsWith("--views="))?.slice("--views=".length);
-if (viewsFile) Object.assign(views, JSON.parse(await readFile(viewsFile, "utf8")));
+const custom = viewsFile ? JSON.parse(await readFile(viewsFile, "utf8")) : {};
+const renders = ads.filter(({ picture }) => picture.kind === "render");
+const sponsors = new Set(ads.map(({ sponsor }) => sponsor));
+const refs = new Set(renders.map(({ picture }) => picture.ref));
+for (const ref of new Set([...sponsors, ...refs])) {
+  if (!Object.hasOwn(custom, ref) && !Object.hasOwn(adRenderViews, ref)) throw new Error(`Missing ad render view “${ref}”`);
+}
+if (process.argv.includes("--check-views")) {
+  console.log(`${sponsors.size} sponsors and ${renders.length} render ads (${refs.size} picture refs) have views.`);
+  process.exit(0);
+}
+const requested = process.argv.find((arg) => arg.startsWith("--only="))?.slice("--only=".length).split(",");
+const selected = requested ? requested.map((id) => {
+  const ad = renders.find((entry) => entry.id === id);
+  if (!ad) throw new Error(`No render ad with id “${id}”`);
+  return ad;
+}) : renders;
 const out = new URL("../public/ads/pictures/", import.meta.url);
 await mkdir(out, { recursive: true });
 const sharp = await import("sharp").then((module) => module.default).catch(() => undefined);
@@ -25,16 +40,53 @@ async function capturePlace(page, view) {
   }, zone);
   if (!await enterAdsZone(page, zone, spawn, Math.atan2(look[0] - eye[0], look[2] - eye[2]))) {
     if (!view.fallback) throw new Error(`Room “${zone}” is unavailable`);
-    return capturePlace(page, view.fallback);
+    return capturePlace(page, { ...view.fallback, songCard: view.songCard });
   }
-  await page.evaluate(({ eye, look, fov }) => {
+  await page.evaluate(async ({ eye, look, fov, songCard }) => {
     const { game } = window.__ew;
     const { renderer, rig } = game;
-    game.captureHidden = [game.player.root];
+    renderer.setAnimationLoop(null);
+    const visibility = new Map([[game.player.root, game.player.root.visible],
+      [game.guidance.group, game.guidance.group.visible]]);
     game.scene.traverseVisible((object) => {
-      if (object.name.startsWith("ad:") || object.name === "desert-road-sign") game.captureHidden.push(object);
+      if (object.name.startsWith("ad:") || object.name === "desert-road-sign") visibility.set(object, object.visible);
     });
-    game.captureHidden.forEach((object) => { object.visible = false; });
+    visibility.forEach((_, object) => { object.visible = false; });
+    const originalFov = rig.cam.fov;
+    game.resetAdCapture = () => {
+      visibility.forEach((visible, object) => { object.visible = visible; });
+      rig.cam.fov = originalFov;
+      rig.cam.updateProjectionMatrix();
+      document.querySelector("[data-ad-capture-card]")?.remove();
+    };
+    if (songCard) {
+      const card = document.createElement("div");
+      card.dataset.adCaptureCard = "";
+      const cover = new Image();
+      const size = 256;
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#2b736f";
+      ctx.fillRect(0, 0, size, size);
+      ctx.fillStyle = "#fff3d2";
+      ctx.font = "bold 128px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("♪", size / 2, size / 2);
+      cover.src = "/art/s/songs/SG01.50df7d56.320.webp";
+      try { await cover.decode(); ctx.drawImage(cover, 0, 0, size, size); } catch { /* use the local music glyph */ }
+      Object.assign(card.style, {
+        position: "fixed", left: "13%", bottom: "12%", width: "23%", aspectRatio: "4 / 5",
+        padding: "10px", boxSizing: "border-box", background: "#fff3d2", borderRadius: "12px",
+        boxShadow: "0 12px 25px #2228", transform: "rotate(-10deg)", zIndex: "10",
+        display: "grid", gridTemplateRows: "auto 1fr", placeItems: "center",
+        color: "#214644", font: "900 3.2vw sans-serif",
+      });
+      canvas.style.width = "100%";
+      card.append(canvas, "♪");
+      document.body.append(card);
+    }
     rig.cam.clearViewOffset();
     rig.cam.position.set(...eye);
     rig.cam.fov = fov ?? 42;
@@ -78,8 +130,9 @@ try {
     .hud, .tag-layer, .convo, .overlay, .ad-overlay, .toasts, .road-mode, .sea-mode, .truck-ad-strip { visibility: hidden !important }
     .radio-set, .radio-set * { visibility: visible !important }
   ` });
-  for (const ad of ads.filter(({ picture }) => picture.kind === "render")) {
-    const ref = ad.picture.ref, view = views[ref];
+  for (const ad of selected) {
+    const ref = ad.picture.ref;
+    const view = custom[ad.id] ?? custom[ref] ?? adRenderOverrides[ad.id] ?? adRenderViews[ref];
     try {
       if (!view) throw new Error("missing view");
       const png = await capture(page, view, ad);
@@ -95,8 +148,8 @@ try {
     } finally {
       await page.evaluate(() => {
         const { game, radio } = window.__ew;
-        game.captureHidden?.forEach((object) => { object.visible = true; });
-        game.captureHidden = undefined;
+        game.resetAdCapture?.();
+        game.resetAdCapture = undefined;
         radio.setOpen(false);
         game.renderer.setAnimationLoop(game.loop);
       });

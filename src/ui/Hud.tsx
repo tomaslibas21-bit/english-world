@@ -242,11 +242,11 @@ export function Hud() {
       {!hud.panel && hud.reaction && <ReactBubble key={hud.reaction.id} line={hud.reaction} />}
       {/* (on a phone the way out of a car is the round button itself: no second label over it) */}
       {hud.prompt && !hud.panel && !repeatsTouchAction && !(touch && hud.prompt.kind === "out") && (
-        <button className={"prompt" + (touch ? " touch" : "") + (libraryAction ? " library-prompt" : "") + (kind === "arcade" ? " cabinet-prompt" : "")}
+        <button key={hud.prompt.adSpotId} className={"prompt" + (touch ? " touch" : "") + (libraryAction ? " library-prompt" : "") + (kind === "arcade" ? " cabinet-prompt" : "")}
           data-single-line={singleLine || undefined} data-library-seat={touchSeat || undefined} data-passport-prompt={kind === "passport" || undefined}
           aria-label={touchPrompt && kind === "phonebooth" ? hud.prompt.label
             : touchPrompt && kind === "arcade" ? [hud.prompt.label, hud.prompt.lt].join(" · ") : undefined}
-          data-library-door={hud.prompt.libraryDoor} data-library-stand={kind === "library-stand" || undefined} onClick={() => game?.interact()}>
+          data-library-door={hud.prompt.libraryDoor} data-library-stand={kind === "library-stand" || undefined} onClick={() => activatePrompt(hud.prompt)}>
           {!touch && <kbd>{hud.input === "gamepad" ? "X" : kind === "drive" && hud.prompt.label === L(ROAD_UI.drive) ? <Icon name="key" size={18} /> : "E"}</kbd>}
           <span className="prompt-text" lang={libraryAction || kind === "arcade" || kind === "passport" || kind === "cinema" || kind === "movie-tickets" ? TL : undefined}>
             {touchSeat ? "Leer" : touchPrompt && kind === "phonebooth" ? L("Skambinti") : hud.prompt.label}
@@ -706,6 +706,11 @@ function releaseBrakeOnRemove() {
   return () => currentGame?.hold(false);
 }
 
+function activatePrompt(prompt: HudState["prompt"]) {
+  if (prompt?.adSpotId) game?.readAdSpot?.(prompt.adSpotId);
+  else if (prompt) game?.interact();
+}
+
 function touchActionText({ kind, label, lt, libraryDoor }: NonNullable<HudState["prompt"]>) {
   if (libraryDoor) return;
   switch (kind) {
@@ -781,7 +786,7 @@ function TouchControls({ road = false, stickOnly = false, rideControls }: { road
       {(ride === "car" || ride === "taxi") && <HornButton touch />}
       {/* the jump stays under the right thumb; with someone to talk to or a door to go through it moves over for that button
           (a second tap while in the air is a flip: every press goes to the game, which knows where the player is) */}
-      {prompt && (actionText !== undefined || prompt.kind === "passport" || prompt.kind === "phonebooth") && <button className="act-btn" aria-label={prompt.kind === "cinema" || prompt.kind === "movie-tickets" ? prompt.lt : prompt.kind === "read" ? prompt.label : prompt.kind === "phonebooth" ? L("Skambinti") : pc && prompt.kind === "passport" ? prompt.lt : undefined} style={prompt.kind === "gym" || prompt.kind === "movie-tickets" ? { fontSize: "min(0.95em, 16px)" } : undefined} onClick={() => game?.interact()} onTouchEnd={prompt.kind === "out" ? (e) => {
+      {prompt && (actionText !== undefined || prompt.kind === "passport" || prompt.kind === "phonebooth") && <button key={prompt.adSpotId} className="act-btn" aria-label={prompt.kind === "cinema" || prompt.kind === "movie-tickets" ? prompt.lt : prompt.kind === "read" ? prompt.label : prompt.kind === "phonebooth" ? L("Skambinti") : pc && prompt.kind === "passport" ? prompt.lt : undefined} style={prompt.kind === "gym" || prompt.kind === "movie-tickets" ? { fontSize: "min(0.95em, 16px)" } : undefined} onClick={() => activatePrompt(prompt)} onTouchEnd={prompt.kind === "out" ? (e) => {
         // Ending a second touch while holding the brake or stick may produce no click.
         e.preventDefault();
         const touch = e.changedTouches[0];

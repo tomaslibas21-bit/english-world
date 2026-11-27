@@ -83,3 +83,17 @@ it("weights the sponsor and unread course content, with at most one rare Tomas a
   expect(rotation.choose({ id: "route", kind: "truck" }, 1)).toBeUndefined();
   expect(rotation.choose(next, 1)).toBe(ordinary);
 });
+
+it("prefers beach billboard ads at La Ola without duplicate placements", () => {
+  const rental = make("rental", { sponsor: "car-rental", spots: ["billboard"] });
+  const school = make("school", { sponsor: "surf-palapa", spots: ["billboard"] });
+  const sea = make("sea", { subject: "game", picture: { kind: "render", ref: "sea" }, spots: ["billboard"] });
+  const desert = { id: "desert-road-billboard", kind: "billboard" } as const;
+  const surf = { id: "la-ola", kind: "billboard", near: "surf-palapa", preferSurf: true } as const;
+  const rotation = new AdRotation([rental, school, sea], undefined, () => {}, () => 0);
+  expect(rotation.place(desert, school, 0)).toBe(true);
+  expect(rotation.choose(surf, 0)).toBe(sea);
+  rotation.mark(sea);
+  rotation.release(desert.id);
+  expect(rotation.choose(surf, 41)).toBe(school);
+});

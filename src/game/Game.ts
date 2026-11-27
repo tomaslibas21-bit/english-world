@@ -2531,7 +2531,12 @@ export class Game implements GameApi {
       this.setJoystick(0, 0);
       st.setHud({ panel: "phonebooth" });
     }
-    else if (n.kind === "ad" && !repeat) this.ads?.read(n.id, this.player.root.position, this.heading);
+    else if (n.kind === "ad" && !repeat && !this.flight) {
+      this.updateHud();
+      if (this.nearest?.kind === "ad" && this.nearest.id === n.id) {
+        this.readAdSpot(n.id);
+      }
+    }
     else if (n.kind === "noticeboard" && this.noticeboard) {
       const state = useStore.getState();
       if (repeat || state.hud.panel || state.conv.active || this.session?.active || this.flight || this.transitioning) return;
@@ -2552,6 +2557,14 @@ export class Game implements GameApi {
     else if (n.kind === "passport" && !repeat) useStore.getState().setHud({ panel: "passport" });
     else if (n.kind === "door") this.enterDoor(n.id);
     else if (n.kind === "exit") this.exitInterior(this.wild ? n.id : undefined);
+  }
+
+  readAdSpot(id: string) {
+    const { hud, conv } = useStore.getState();
+    if (hud.panel || hud.glyph || conv.active || this.session?.active || this.transitioning || this.flight ||
+        this.modes.engaged || this.rides.riding || this.rides.water?.returning ||
+        this.swimming || this.aloft || this.hop.air || this.diveK >= 0.3) return false;
+    return this.ads?.read(id, this.player.root.position) ?? false;
   }
 
   /** Out of the water onto a pier's boards (a swimmer beside them). */
@@ -4663,7 +4676,8 @@ export class Game implements GameApi {
     // already placed (Kate and Paul at their table; below one only when nothing else is free); beside, below or above
     // the task card, the little map and the buttons, which would cover it. Always inside the picture.
     shown.sort((a, b) => a.dist - b.dist);
-    const hud = this.hudBoxes(), m = 6;
+    const hud = this.hudBoxes(), m = 6, staticHudCount = hud.length;
+    if (shown.length) this.ads?.tagObstacles(this.rig.cam, w, h, hud);
     const placed = this.placedNametags;
     placed.length = 0;
     const layout = this.nametagLayout;
@@ -4695,7 +4709,7 @@ export class Game implements GameApi {
       placed.push(bounds);
       s.n.tag.style.transform = `translate(-50%, -100%) translate(${x}px, ${y}px)`;
     }
-    if (chatter) hud.pop();
+    hud.length = staticHudCount;
     layout?.position(placed);
   }
 
@@ -4846,8 +4860,9 @@ export class Game implements GameApi {
       || (this.cinema && this.zone.id === "museum" && !best && !!st.hud.prompt)
       || (best?.prompt?.kind === "arcade" && best.label !== this.nearest?.label);
     this.nearest = best;
-    if (changed) {
-      if (best && best.kind !== "noticeboard") {
+    const restoreAdPrompt = best?.kind === "ad" && !st.hud.panel && st.hud.prompt?.adSpotId !== best.id;
+    if (changed || restoreAdPrompt) {
+      if (changed && best && best.kind !== "noticeboard") {
         if (best.prompt?.kind !== "arcade") audio.sfx("tick");
         else if (this.lastCabinetCue !== best.label) {
           this.lastCabinetCue = best.label;
@@ -4868,7 +4883,8 @@ export class Game implements GameApi {
               lt: best.kind === "door" ? L("Įeiti į Kolibrių uosto biblioteką") : L("Išeiti iš Kolibrių uosto bibliotekos") }
         : best.kind === "exit" && this.wild ? { label: best.id === "grieta" ? L("Išlįsti pro plyšį") : L("Grįžti į cenotę"), kind: "exit" }
         : best.kind === "door" && this.nearWay === "ojo" ? { label: L("Šokti žemyn: {place}", { place: best.label }), lt: placeLt(best.id), kind: "enter" }
-        : best.kind === "noticeboard" || best.kind === "ad" ? { label: best.label, kind: "read" }
+        : best.kind === "ad" ? { label: best.label, kind: "read", adSpotId: best.id }
+        : best.kind === "noticeboard" ? { label: best.label, kind: "read" }
         : best.kind === "phonebooth" ? { label: best.label, kind: "phonebooth" }
         : best.prompt ? best.prompt
         : best.kind === "staff" ? { label: best.label, kind: "talk" }

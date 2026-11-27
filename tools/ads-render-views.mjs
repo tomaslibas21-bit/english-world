@@ -2,7 +2,7 @@ const view = (eye, look, options = {}) => ({ eye, look, ...options });
 const room = (zone, eye, look, options) => view(eye, look, { zone, ...options });
 
 const places = {
-  airport: view([120, 5, -11], [140, 4, -7]),
+  airport: view([120, 4, -8.5], [136.5, 3.15, -7], { spawn: [126, -8] }),
   apartments: view([-72.5, 5, 41.5], [-87, 4, 50]),
   bank: view([2, 4.5, -10], [13, 3.5, 0.5]),
   "car-rental": view([73, 3.8, -9], [84, 2.6, 0.5]),
@@ -26,7 +26,7 @@ const places = {
   salon: view([-19, 3.6, -6.4], [-10, 2.5, 0.5]),
   "sophies-house": view([-62, 4, 40.8], [-54, 2.2, 47.5]),
   station: view([21, 5.1, 32.2], [32, 2.7, 42.3]),
-  "sunny-cup": room("sunny-cup", [-4.8, 2.4, 4.5], [4.9, 1.55, 1.5]),
+  "sunny-cup": room("sunny-cup", [0.35, 1.95, 1.4], [-1.7, 1.32, -3.65], { fov: 48 }),
   "surf-palapa": view([-52.3, 3.4, -65.3], [-44.4, 1.75, -68.3]),
   "the-pier": view([-20.8, 4.9, -67], [-30, 3, -76.5]),
   "taxi-stand": view([121, 3.3, -5.6], [126.5, 1.2, 0.75]),
@@ -41,7 +41,7 @@ export const adRenderViews = {
   ...places,
   barista: places["sunny-cup"],
   billiards: places["pool-hall"],
-  cards: places.library,
+  cards: { ...places.library, songCard: true },
   loteria: view([26, 3.5, -23], [33, 1.2, -27]),
   park: view([86, 5, -15.5], [96, 2.2, -30]),
   photowalk: view([-26, 4.5, -55], [-32, 1.8, -64.4]),
@@ -50,4 +50,16 @@ export const adRenderViews = {
   sea: view([-19, 5.5, -65.8], [-28, 0.25, -88], { fov: 56 }),
   surf: view([-43.5, 4.3, -65.2], [-49.2, 0.15, -78.5]),
   taxi: places["taxi-stand"],
+};
+
+// Closer views for the subjects that disappear in an ordinary establishing shot.
+export const adRenderOverrides = {
+  "pc-ad-075": view([72.75, 1.75, 20.05], [78.5, 0.88, 20.05], { fov: 46, spawn: [78, 15.5] }),
+  "pc-ad-055": room("gas-station", [-1.35, 1.46, 4.45], [-2.7, 0.53, 2.45], { fov: 47 }),
+  "pc-ad-066": { ...places.library, eye: [-3.75, 2.25, 3.1], look: [1.4, 1.24, -1.9], songCard: true },
+  "pc-ad-001": room("market", [0.95, 2.12, 4.3], [-0.96, 1.26, 1.16], { fov: 45 }),
+  "pc-ad-010": room("sunny-cup", [2.6, 2.55, -0.15], [6.6, 1.53, 2.5], { fov: 55 }),
+  "pc-ad-011": room("sunny-cup", [-0.38, 1.58, -4.65], [-1.85, 1.22, -1.75], { fov: 48 }),
+  "pc-ad-032": view([-15.85, 3.25, -6.1], [-10.3, 2.52, 0.35], { fov: 51, spawn: [-14, -2.1] }),
+  "pc-ad-043": room("airport", [10.7, 2.04, -3.55], [8.2, 0.65, -7.55], { fov: 46 }),
 };
