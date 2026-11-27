@@ -56,7 +56,7 @@ it("keeps the model footprints clear of the generated town props", () => {
     }
     expect(meshes.filter(({ name }) => /^town-(cast|still|thin|thinCast)-/.test(name))).toHaveLength(77);
     expect(meshes).toHaveLength(274); // The bank's inset now shares an opaque town batch.
-    expect(meshes.reduce((sum, mesh) => sum + triangles(mesh), 0)).toBe(LIBRARY_ENABLED ? 272698 : 274344);
+    expect(meshes.reduce((sum, mesh) => sum + triangles(mesh), 0)).toBe(LIBRARY_ENABLED ? 272698 + 1466 : 275810); // b16: the road exit preview carries the new road detail (+1466)
   } finally {
     restore();
   }
