@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { Box3, Group, Mesh, PlaneGeometry, Raycaster, SkinnedMesh, Vector3, type Object3D } from "three";
+import { Box2, Box3, Group, Mesh, PlaneGeometry, Raycaster, SkinnedMesh, Vector2, Vector3, type Object3D } from "three";
 import { GYM_ENTRY } from "../src/content/gym-entry";
 import { NPCS } from "../src/content/npcs";
 import * as catalog from "../src/content/situations/catalog";
@@ -17,7 +17,8 @@ import { FrameFade } from "../src/game/kit/frameFade";
 import type { ModeHost } from "../src/game/kit/host";
 import { ModeRegistry, type ModeScreen } from "../src/game/kit/modes";
 import { GYM_MAT, GYM_STAGE } from "../src/game/world/gym";
-import { GYM_SOUTH_SIGN } from "../src/game/world/gymMat";
+import { GYM_BOXING_RING, GYM_SOUTH_SIGN } from "../src/game/world/gymMat";
+import { ROOM_PEOPLE } from "../src/game/world/roomPeople";
 import { getInterior } from "../src/game/world/interiors";
 import { readPlayStats } from "../src/state/playStats";
 import { useStore } from "../src/state/store";
@@ -405,7 +406,6 @@ it("bounds playback on stepped time, closes attempts across replay and answer an
     expect(game.view().sayIt?.awarded).toBe(true);
     expect(game.view().options).toBe(call);
     key(game, "arrowleft");
-    game.entry.action("pick", "jacks");
     expect(game.view()).toMatchObject({ phase: "right", score: { completed: 1, firstTry: 0, wrong: 1, said: 1 } });
     await game.step(25);
     expect(game.view().phase).toBe("right");
@@ -581,27 +581,31 @@ it("keeps the rep and alternating contacts on the game clock across uneven frame
     await game.until("choose");
     game.entry.action("replay");
     await game.until("choose");
-    const ready = game.player.joint("armR").rotation.z;
+    const ready = game.trainer.joint("body").position.y;
+    const clips = mocks.audio.play.mock.calls.length;
     await game.step(25, 0.47);
     expect(game.view().phase).toBe("choose");
-    expect(game.player.joint("armR").rotation.z).toBe(ready);
+    expect(game.trainer.joint("body").position.y).not.toBe(ready);
+    expect(mocks.audio.play).toHaveBeenCalledTimes(clips);
+    const arm = game.player.joint("armR").rotation.z;
     expect(mocks.audio.matContact).not.toHaveBeenCalled();
     let praise!: (ok: boolean) => void;
     mocks.audio.clipDuration.mockReturnValue(3);
     mocks.audio.play.mockImplementationOnce(() => new Promise((resolve) => { praise = resolve; }));
     key(game, "1");
-    expect(game.view()).toMatchObject({ repeat: "jacks", repeatBuffered: false, repeatReady: false });
+    expect(game.view()).toMatchObject({ repeat: "jacks", repeatQueued: null });
     await game.step(1, 0.073);
     expect(window.__gym?.state()?.pose?.progress).toBeCloseTo(0.073 / 1.2);
-    expect(Math.abs(game.player.joint("armR").rotation.z - ready)).toBeGreaterThan(0.08);
-    await game.step(1, 0.833);
-    expect(game.view()).toMatchObject({ repeat: "jacks", repeatBuffered: true, repeatReady: false });
-    expect(mocks.audio.matContact).not.toHaveBeenCalled();
+    expect(Math.abs(game.player.joint("armR").rotation.z - arm)).toBeGreaterThan(0.08);
+    await game.step(1, 0.177);
     key(game, "1", true);
-    expect(game.view().repeat).toBe("jacks");
+    expect(game.view()).toMatchObject({ repeat: "jacks", repeatQueued: null });
     const speechCount = mocks.audio.play.mock.calls.length;
     key(game, "arrowleft");
+    expect(game.view()).toMatchObject({ repeat: null, repeatQueued: "jacks" });
     key(game, "1");
+    await game.step(1, 0.656);
+    expect(mocks.audio.matContact).not.toHaveBeenCalled();
     await game.step(1, 0.047);
     expect(game.view()).toMatchObject({ repeat: null, contact: { x: expect.any(Number), y: expect.any(Number) } });
     expect(mocks.audio.matContact.mock.calls).toEqual([["jack", true]]);
@@ -639,9 +643,9 @@ it("closes the repeat target before call two speaks at the end of the 1.20 s rep
     await game.until("choose");
     game.entry.action("pick", "jacks");
     await game.step(1, 0.95);
-    expect(game.view().repeatReady).toBe(true);
+    expect(game.view()).toMatchObject({ repeat: "jacks", repeatQueued: null });
     mocks.audio.play.mockImplementationOnce(() => {
-      expect(game.view()).toMatchObject({ phase: "listen", index: 2, repeat: null, repeatBuffered: false, repeatReady: false });
+      expect(game.view()).toMatchObject({ phase: "listen", index: 2, repeat: null, repeatQueued: null });
       return Promise.resolve(true);
     });
     await game.step(1, 0.249);
@@ -652,6 +656,47 @@ it("closes the repeat target before call two speaks at the end of the 1.20 s rep
   } finally { game.dispose(); }
 });
 
+it.each([
+  [0.25, "1"], [0.85, "arrowleft"],
+] as const)("queues one opening squat at %ss and hits both plants", async (at, input) => {
+  const game = setup();
+  mocks.audio.play.mockResolvedValue(true);
+  try {
+    await game.open();
+    game.entry.action("start");
+    for (let i = 0; i < 10; i++) {
+      await game.until("choose");
+      game.entry.action("pick", game.view().callId!);
+    }
+    await game.until("score");
+    game.entry.action("again");
+    await game.until("choose");
+    expect(game.view().callId).toBe("squats");
+    mocks.audio.matContact.mockClear();
+
+    const hipY = () => game.player.joint("legL").getWorldPosition(new Vector3()).y;
+    const standing = hipY();
+    game.entry.action("pick", "squats");
+    await game.step(1, at);
+    key(game, input);
+    expect(game.view()).toMatchObject({ repeat: null, repeatQueued: "squats", marks: ["first"] });
+    key(game, input, true);
+    key(game, input);
+    await game.step(1, 1.2 - at);
+    expect(game.view()).toMatchObject({ phase: "right", repeatQueued: null, marks: ["first"] });
+    await game.step(1, 0.09);
+    expect(hipY()).toBeLessThan(standing - 0.015);
+    await game.step(1, 0.281);
+    expect(mocks.audio.matContact.mock.calls).toEqual([["step", true]]);
+    await game.step(1, 0.001);
+    expect(mocks.audio.matContact.mock.calls).toEqual([["step", true], ["step", true]]);
+    await game.step(1, 0.828);
+    expect(game.view()).toMatchObject({
+      phase: "listen", index: 2, score: { completed: 1, firstTry: 1, wrong: 0, said: 0 }, marks: ["first"],
+    });
+  } finally { game.dispose(); }
+});
+
 it.each(rigPhases)("fits the actual rigs in both views and scores a muted round before Again and Done (phase %s)", async (phase) => {
   const game = setup(phase), started = count();
   vi.stubGlobal("window", { addEventListener: vi.fn(), removeEventListener: vi.fn() });
@@ -659,7 +704,56 @@ it.each(rigPhases)("fits the actual rigs in both views and scores a muted round 
   mocks.audio.play.mockResolvedValue(true);
   const { viewport, header, dock, observe } = stageFrame();
   // Use the PC boxing ring's bounds to find rays that could hit its platform, pads or ropes.
-  const ring = new Box3(new Vector3(-4.9, 0, -1), new Vector3(-1.1, 1.72, 2.8));
+  const { x, z, size } = GYM_BOXING_RING, half = size / 2 + 0.1;
+  const ring = new Box3(new Vector3(x - half, 0, z - half), new Vector3(x + half, 1.72, z + half));
+  const repairBackground = () => {
+    const { cam } = game.rig, { trainer } = game;
+    const point = new Vector3(), pixel = new Vector2();
+    const project = (box: Box2, world: Vector3) => {
+      const { x, y } = world.project(cam);
+      box.expandByPoint(pixel.set((1 + x) * viewport.width / 2, (1 - y) * viewport.height / 2));
+    };
+    const corners = ({ min, max }: Box3) => {
+      const box = new Box2();
+      for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) {
+        project(box, point.set(x, y, z));
+      }
+      return box;
+    };
+    const [runner] = ROOM_PEOPLE.gym;
+    const treadmillUser = corners(new Box3(new Vector3(runner.x - 0.36, 0.25, runner.z - 0.5),
+      new Vector3(runner.x + 0.36, 2.15, runner.z + 0.5)));
+    const { x, z, size } = GYM_BOXING_RING;
+    const ringCanvas = corners(new Box3(new Vector3(x - size / 2, 0.42, z - size / 2),
+      new Vector3(x + size / 2, 0.44, z + size / 2)));
+    expect(viewport.width - ringCanvas.min.x, "blue canvas visible on phone").toBeGreaterThan(12);
+
+    const face = new Box2(), wrists = new Box2();
+    const head = trainer.joint("head"), forearms = [trainer.joint("foreL"), trainer.joint("foreR")];
+    trainer.root.updateMatrixWorld(true);
+    trainer.root.traverseVisible((node) => {
+      if (!(node instanceof SkinnedMesh)) return;
+      const skin = node.geometry.getAttribute("skinIndex");
+      for (let i = 0; i < skin.count; i++) {
+        const bone = node.skeleton.bones[skin.getX(i)];
+        if (bone === head || bone.parent === head) {
+          project(face, node.getVertexPosition(i, point).applyMatrix4(node.matrixWorld));
+        }
+        if (forearms.includes(bone)) {
+          bone.worldToLocal(node.getVertexPosition(i, point).applyMatrix4(node.matrixWorld));
+          if (point.y <= trainer.rightHand.position.y + 0.035) project(wrists, bone.localToWorld(point));
+        }
+      }
+    });
+    expect(face.isEmpty()).toBe(false);
+    expect(wrists.isEmpty()).toBe(false);
+    const ringOutline = corners(ring);
+    for (const [part, bounds] of [["face", face], ["wrists", wrists]] as const) {
+      for (const [obstacle, edge] of [["ring", ringOutline.min.x], ["runner", treadmillUser.min.x]] as const) {
+        expect(edge - bounds.max.x, `phone repair ${part} clearance from ${obstacle} in CSS pixels`).toBeGreaterThanOrEqual(12);
+      }
+    }
+  };
   const sightline = new Raycaster(), intersection = new Vector3();
   const { ray } = sightline;
   sightline.layers.mask = game.rig.cam.layers.mask;
@@ -752,6 +846,7 @@ it.each(rigPhases)("fits the actual rigs in both views and scores a muted round 
             expect(game.player.joint("body").rotation.x).toBeGreaterThan(1.4);
             expect(game.trainer.joint("body").rotation.x).toBeLessThan(0.25);
             expect(game.trainer.joint("shinL").rotation.x).toBeGreaterThan(1.4);
+            if (pc) repairBackground();
           }
           fitted();
         }

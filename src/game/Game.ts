@@ -1689,7 +1689,8 @@ export class Game implements GameApi {
     if (st.hud.glyph) { if (k === "escape" && !e.defaultPrevented) { e.preventDefault(); if (!e.repeat) this.cave?.close(); } return; }
     if (this.modes.owns("gym")) {
       this.gymHeldKeys.add(k);
-      const handled = (!this.transitioning || k === "escape") && this.modes.input({ kind: "key", key: k, repeat: e.repeat, keys: this.keys });
+      const handled = (!this.transitioning || k === "escape")
+        && this.modes.input({ kind: "key", key: k, repeat: e.repeat, keys: this.keys, held: this.gymHeldKeys });
       if (handled || k.startsWith("arrow")) e.preventDefault();
       return;
     }

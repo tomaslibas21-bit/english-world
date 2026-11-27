@@ -4,25 +4,24 @@ import { GYM_MOVES, GymRound } from "../src/game/gym/round";
 const slots = [0, 2, 1, 3, 2, 0, 3, 1, 0, 2];
 
 describe("gym calls", () => {
-  it("buffers one matching press from 150 ms before recovery through the end of the rep", () => {
-    const round = new GymRound();
+  it.each([0, 0.25, 0.85, 1.199])("accepts exactly one matching opening-squat repeat at %ss", (at) => {
+    const round = new GymRound(1);
     round.start();
     round.listen();
     round.choose();
-    round.pick("jacks");
-    expect(round.offersRepeat).toBe(true);
-    expect(round.repeat("jacks", 0.799)).toBe(false);
-    expect(round.canRepeat(0.8)).toBe(false);
-    expect(round.canRepeat(0.95)).toBe(true);
-    expect(round.repeat("jacks", 1.2)).toBe(false);
-    expect(round.repeat("toes", 0.8)).toBe(false);
-    const score = round.score(0);
-    expect(round.repeat("jacks", 0.8)).toBe(true);
-    expect(round.offersRepeat).toBe(false);
-    expect(round.repeat("jacks", 1.1)).toBe(false);
+    expect(round.repeat("squats", at)).toBe(false);
+    round.pick("squats");
+    expect(round.canRepeat(at)).toBe(true);
+    expect(round.repeat("squats", 1.2)).toBe(false);
+    expect(round.repeat("toes", at)).toBe(false);
+    const score = round.score(0), marks = round.marks;
+    expect(round.repeat("squats", at)).toBe(true);
+    expect(round.canRepeat(at)).toBe(false);
+    expect(round.repeat("squats", 1.199)).toBe(false);
     expect(round.score(0)).toEqual(score);
+    expect(round.marks).toBe(marks);
     round.next();
-    expect(round.repeat("jacks", 1.1)).toBe(false);
+    expect(round.repeat("squats", at)).toBe(false);
   });
   it.each([
     { number: 0, order: ["jacks", "toes", "squats", "circles", "run", "reach", "lunges", "pushups", "toes", "jacks"] },

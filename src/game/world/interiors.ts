@@ -10,7 +10,7 @@ import { busParts, carParts } from "./car";
 import * as MX from "./mexican";
 import { THEME, type FloorKind, type RoomLook } from "./theme";
 import { STATION_PHONE } from "./stationPhone";
-import { GYM_MAT, GYM_SOUTH_MARKS, GYM_SOUTH_PORTRAIT, GYM_SOUTH_SIGN, GYM_TREADMILLS } from "./gymMat";
+import { GYM_BOXING_RING, GYM_MAT, GYM_SOUTH_MARKS, GYM_SOUTH_PORTRAIT, GYM_SOUTH_SIGN, GYM_TREADMILLS } from "./gymMat";
 import { floorMaterial, floorColor } from "./styled";
 import { BILLIARDS_NPC } from "../../content/billiards-lines";
 import { addCabinets } from "../arcade/props";
@@ -5088,7 +5088,8 @@ function rooms6(c: Ctx, id: string) {
     ceilingFan(S, 1.2, 1.6, "#f1ece2"); ceilingFan(S, -4.6, -2.0, "#f1ece2", 0.9);
   } else if (id === "gym") {
     wallPanel(c, frieze(["BOX", "PESAS", "CARDIO", "BAILE", "FUNCIONAL"], { bg: "#f4f1ea", fg: "#1f7f8c", ink: "#c62828" }), 0, 4.8, back + 0.05, 18, 1.125);
-    boxingRing(c, S, -3.0, 0.9, 3.6);
+    const { x, z, size } = GYM_BOXING_RING;
+    boxingRing(c, S, x, z, size);
     costales(c, S, 0.0, 2.6, -2.2);
     ceilingFan(S, 0.6, 3.0, "#3a3d42"); ceilingFan(S, 5.6, 0.6, "#3a3d42", 0.9);
   } else if (id === "police") {

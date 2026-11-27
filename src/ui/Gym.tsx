@@ -57,7 +57,7 @@ function GymRoundView({ view, touch }: { view: GymView; touch: boolean }) {
   const { portraitPhone, sidewaysPhone } = useScreen();
   const compact = portraitPhone || sidewaysPhone;
   const { phase, caption, line, feedback, picked, highlight, index, total, options, observeFrame,
-    retryTarget, keyAccent, repeat, repeatBuffered, repeatReady, marks, contact } = view;
+    retryTarget, keyAccent, repeat, repeatQueued, marks, contact } = view;
   useLayoutEffect(() => {
     if (viewport.current) return observeFrame(viewport.current, header.current, dock.current);
   }, [observeFrame]);
@@ -106,12 +106,12 @@ function GymRoundView({ view, touch }: { view: GymView; touch: boolean }) {
                 aria-description={repeat === move ? words.again : undefined}
                 data-slot={number} data-move={move} data-hint={highlight === move || undefined}
                 data-result={picked === move ? feedback : undefined} data-requested={retryTarget === move || undefined}
-                data-repeat={repeat === move || undefined} data-repeat-ready={repeat === move && repeatReady || undefined}
+                data-repeat={repeat === move || undefined} data-repeat-queued={repeatQueued === move || undefined}
                 data-key-accent={keyAccent === move || undefined}
-                disabled={!choose && !(repeat === move && repeatBuffered)} onClick={() => act("pick", move)}>
+                disabled={!choose && repeat !== move} onClick={() => act("pick", move)}>
                 <MoveGlyph move={move} />
                 {picked === move && feedback && <span className="gym-tile-badge" aria-hidden="true"><FeedbackBadge correct={feedback === "right"} /></span>}
-                {repeat === move && <span className="gym-repeat" aria-hidden="true"><Icon name="restart" size={18} /></span>}
+                {(repeat === move || repeatQueued === move) && <span className="gym-repeat" aria-hidden="true"><Icon name="restart" size={18} /></span>}
                 <kbd className="gym-keys" aria-hidden="true">{number} / {glyph}</kbd>
               </button>;
             })}

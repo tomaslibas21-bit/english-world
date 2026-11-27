@@ -3,9 +3,7 @@ import { updateHelp, type HelpLevel } from "../kit/help";
 
 export const GYM_MOVES = ["jacks", "toes", "squats", "circles", "run", "reach", "lunges", "pushups"] as const satisfies readonly GyMoveId[];
 export const GYM_CALLS = 10;
-export const GYM_RECOVERY = 0.25;
 export const GYM_THINK = 0.55;
-const REPEAT_BUFFER = 0.15;
 export const GYM_KEYS = [
   ["1", "ArrowLeft", "←"], ["2", "ArrowUp", "↑"], ["3", "ArrowDown", "↓"], ["4", "ArrowRight", "→"],
 ] as const;
@@ -54,20 +52,12 @@ export class GymRound {
   get poseDuration() { return this.phase === "retry" ? 1.05 : RIGHT_POSE[band(this.index)]; }
   get gap() { return this.phase === "right" ? RIGHT_GAP[band(this.index)] : 0; }
   get repairing() { return this.missed; }
-  get offersRepeat() { return this.phase === "right" && !this.repeated; }
-
   canRepeat(elapsed: number) {
-    return this.offersRepeat
-      && elapsed + 1e-6 >= this.poseDuration - GYM_RECOVERY && elapsed + 1e-6 < this.poseDuration;
-  }
-
-  canQueueRepeat(elapsed: number) {
-    return this.offersRepeat
-      && elapsed + 1e-6 >= this.poseDuration - GYM_RECOVERY - REPEAT_BUFFER && elapsed + 1e-6 < this.poseDuration;
+    return this.phase === "right" && !this.repeated && elapsed + 1e-6 < this.poseDuration;
   }
 
   repeat(value: string, elapsed: number) {
-    if (value !== this.picked || !this.canQueueRepeat(elapsed)) return false;
+    if (value !== this.picked || !this.canRepeat(elapsed)) return false;
     this.repeated = true;
     return true;
   }

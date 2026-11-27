@@ -4,7 +4,7 @@ import { type GameCharacter, type CharacterJoint, withBackpack } from "../src/ga
 import { Character } from "../src/game/characters/Character";
 import { StyledCharacter } from "../src/game/characters/StyledCharacter";
 import { NPCS } from "../src/content/npcs";
-import { GymPoseRig } from "../src/game/gym/poses";
+import { coachRecoveryProgress, gymContacts, GymPoseRig } from "../src/game/gym/poses";
 import { GYM_MOVES } from "../src/game/gym/round";
 import { IS_TOON } from "../src/game/style";
 import { GYM_STAGE } from "../src/game/world/gym";
@@ -59,9 +59,38 @@ function construct<T>(phase: number, build: () => T) {
   try { return build(); } finally { random.mockRestore(); }
 }
 
+it("keeps the contact beats and comparison hold shared, then settles the coach 80 ms early", () => {
+  for (const move of GYM_MOVES) {
+    for (const duration of [0.9, 1.05, 1.2]) {
+      for (const [contact] of gymContacts(move)) expect(coachRecoveryProgress(move, contact, duration)).toBe(contact);
+      expect(coachRecoveryProgress(move, 0.65, duration)).toBe(0.65);
+      expect(coachRecoveryProgress(move, 1 - 0.081 / duration, duration)).toBeLessThan(1);
+      expect(coachRecoveryProgress(move, 1 - 0.079 / duration, duration)).toBe(1);
+    }
+  }
+});
+
 describe.each([
   ["block", Character], ["styled", StyledCharacter],
 ] as const)("%s gym poses", (_, Rig) => {
+  it("shifts weight with breathing in the ready stance and holds still with reduced motion", () => {
+    const actor: GameCharacter = new Rig(NPCS.jordan.look);
+    const pose = new GymPoseRig(actor);
+    pose.stand(heading);
+    const body = actor.joint("body");
+    const base = body.position.x;
+    pose.tick(0, null, 1, false, false, true);
+    expect(body.position.x - base).toBeGreaterThan(0.025);
+    const ready = snapshot(actor);
+    pose.tick(0.65, null, 1, false, false, true);
+    expect(snapshot(actor)).not.toEqual(ready);
+    pose.tick(0, null, 1, false, true, true);
+    const still = snapshot(actor);
+    for (let i = 0; i < 12; i++) pose.tick(0.05, null, 1, false, true, true);
+    expect(snapshot(actor)).toEqual(still);
+    actor.dispose?.();
+  });
+
   it("reduces vertical travel and landing compression without losing the jack silhouette", () => {
     const actor: GameCharacter = new Rig({ ...NPCS.jordan.look, female: true });
     const pose = new GymPoseRig(actor);

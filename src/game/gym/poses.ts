@@ -10,6 +10,8 @@ import { GYM_MOVES } from "./round";
 const DEG = Math.PI / 180;
 const JOINTS = ["body", "head", "armL", "armR", "foreL", "foreR", "legL", "legR", "shinL", "shinR"] as const;
 const JACK_LANDING = 0.76;
+const REP_PLANT = 0.31;
+const SETTLE_LEAD = 0.08;
 const FRAME_SAMPLES = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
 const JACK_SAMPLES = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, JACK_LANDING, 0.82];
 const LUNGE_FRONT = -70 * DEG, LUNGE_KNEE = 75 * DEG, LUNGE_BACK = 33 * DEG;
@@ -19,11 +21,19 @@ const CONTACTS: Partial<Record<GyMoveId, readonly ContactBeat[]>> = {
   jacks: [[JACK_LANDING, "jack"]],
   run: [[0.375, "right"], [0.625, "left"]],
   pushups: [[0.2, "palm"]],
-  squats: [[0.31, "step"]],
-  lunges: [[0.31, "step"]],
+  squats: [[REP_PLANT, "step"]],
+  lunges: [[REP_PLANT, "step"]],
 };
 const NO_CONTACTS: readonly ContactBeat[] = [];
 export const gymContacts = (move: GyMoveId) => CONTACTS[move] ?? NO_CONTACTS;
+
+export function coachRecoveryProgress(move: GyMoveId, progress: number, duration: number) {
+  // Leave contacts and the comparison hold on the same beat for both actors.
+  const start = move === "jacks" ? 0.78 : 0.65;
+  if (progress <= start) return progress;
+  const returnTime = (1 - start) * duration;
+  return Math.min(1, start + (progress - start) * returnTime / (returnTime - SETTLE_LEAD));
+}
 
 function ease(value: number) {
   const t = Math.max(0, Math.min(1, value));
@@ -196,11 +206,15 @@ export class GymPoseRig {
     this.tick(0, null, 0);
   }
 
-  tick(dt: number, move: GyMoveId | null, progress: number, rich = false, reduced = false) {
+  tick(dt: number, move: GyMoveId | null, progress: number, rich = false, reduced = false, coach = false) {
     this.reset();
-    this.actor.update(dt);
+    this.actor.update(reduced ? 0 : dt);
     for (const joint of this.all) joint.capture();
     if (move && progress > 0 && progress < 1) this.apply(move, progress, rich, reduced);
+    if (coach && !reduced) {
+      const ready = 1 - ease(progress / 0.15) + ease((progress - 0.78) / 0.22);
+      if (ready > 0) this.readyStance(ready);
+    }
   }
 
   contactPoint(contact: MatContact, target: Vector3) {
@@ -226,6 +240,21 @@ export class GymPoseRig {
     return Math.min(this.shoes[0].minY(), this.shoes[1].minY());
   }
 
+  private readyStance(weight: number) {
+    const { body, legL, legR, shinL, shinR } = this.joints;
+    const floor = this.supportY(), shift = 0.04 * this.scale * weight;
+    body.node.position.x += shift;
+    body.node.rotation.z -= 0.04 * weight;
+    const roll = 0.04 * weight - shift / this.hip;
+    legL.node.rotation.z += roll;
+    legR.node.rotation.z += roll;
+    legL.node.rotation.x -= 0.045 * weight;
+    legR.node.rotation.x -= 0.025 * weight;
+    shinL.node.rotation.x += 0.09 * weight;
+    shinR.node.rotation.x += 0.05 * weight;
+    body.node.position.y += floor - this.supportY();
+  }
+
   private lungeKnee() {
     // Match the rear toe to the front sole at full depth, on the raised-heel branch.
     const frontShin = LUNGE_FRONT + LUNGE_KNEE;
@@ -245,7 +274,7 @@ export class GymPoseRig {
     const { body, head, armL, armR, foreL, foreR, legL, legR, shinL, shinR } = this.joints;
     const s = this.scale, turn = GYM_STAGE.turn;
     // Hold the hinge, squat and lunge silhouettes through the middle of a correction.
-    const weight = (0.32 * ease(t / 0.105) + 0.68 * ease(t / 0.31)) * ease((1 - t) / 0.35);
+    const weight = (0.32 * ease(t / 0.105) + 0.68 * ease(t / REP_PLANT)) * ease((1 - t) / 0.35);
     const grounded = move !== "circles";
     const floor = grounded ? this.supportY() : 0;
     switch (move) {
