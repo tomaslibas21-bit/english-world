@@ -84,4 +84,5 @@ export const SITUATION_ICONS: Record<string, string> = {
   "x06-bram": "mountain",                // Bram on the gray path under the slate cliffs (the keeper has the flame)
   "x07-fern": "puzzle",
   "x08-old-oak": "tree-deciduous",
+  "x09-box-office": "ticket",
 };

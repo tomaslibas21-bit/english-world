@@ -182,3 +182,21 @@ it("ticks Tina's name checklist immediately and opens the group turn after inter
   expect(useStore.getState().conv).toMatchObject({ phase: "you", stepId: "group", speaking: null });
   expect(useStore.getState().conv.transcript.at(-1)?.sentence?.en).toBe("Solids or stripes?");
 });
+
+it("saves the cinema stamp on the end card and counts a single completion when it closes", async () => {
+  session.close();
+  const id = "x09-box-office";
+  const sit = await loadSituation(id);
+  vi.mocked(audio.play).mockResolvedValue(false);
+  session = new Session(id, { npcTalk() {}, onEvent() {}, onEnd() {} });
+  const begin = session.begin();
+  useStore.getState().setConv({ introOpen: false, typing: true });
+  await finishSubmit(begin);
+  for (const turn of sit!.sims![0].turns) await session.submit(turn);
+  const { conv, progress, toasts } = useStore.getState();
+  expect(conv).toMatchObject({ phase: "ended", completed: true });
+  expect(progress.sits[id].completions).toBe(1);
+  expect(toasts).toContainEqual(expect.objectContaining({ kind: "stamp", sitId: id }));
+  session.close();
+  expect(useStore.getState().progress.sits[id].completions).toBe(1);
+});

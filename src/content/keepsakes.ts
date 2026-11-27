@@ -189,6 +189,7 @@ export const KEEPSAKES: Record<string, KeepsakeKind> = {
   "x06-bram": "slate_pebble",
   "x07-fern": "slate_pebble",
   "x08-old-oak": "oak_leaf",
+  "x09-box-office": "ticket",
 };
 
 export function keepsakeFor(sitId: string): KeepsakeKind {

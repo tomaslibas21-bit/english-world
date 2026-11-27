@@ -14,8 +14,9 @@ describe("situation icons", () => {
     }
   });
 
-  it("gives each situation in this town a different icon", () => {
-    const names = SITUATIONS.map(({ id }) => SITUATION_ICONS[id]);
+  it("gives each situation in this town a different icon, with the ticket shared by the two box offices", () => {
+    expect(SITUATION_ICONS["x09-box-office"]).toBe(SITUATION_ICONS["s67a-tickets"]);
+    const names = SITUATIONS.filter(({ id }) => id !== "x09-box-office").map(({ id }) => SITUATION_ICONS[id]);
     expect(new Set(names).size).toBe(names.length);
   });
 });

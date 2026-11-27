@@ -4,16 +4,17 @@ import { CinemaMode } from "../src/game/cinema/mode";
 import { CINEMA_SEAT, FILM_SECONDS, SHOTS } from "../src/game/cinema/program";
 import { useCinema } from "../src/game/cinema/state";
 import type { ModeHost } from "../src/game/kit/host";
+import { ModeRegistry } from "../src/game/kit/modes";
 
-const { pose, draw, dispose, cut, radio, audio } = vi.hoisted(() => {
+const { pose, draw, dispose, cut, radio, audio, conv } = vi.hoisted(() => {
   const cut = vi.fn();
   return { pose: vi.fn(), draw: vi.fn(), dispose: vi.fn(), cut, radio: { hold: vi.fn(), release: vi.fn() },
-    audio: { pluck: vi.fn(() => cut), hush: vi.fn() } };
+    audio: { pluck: vi.fn(() => cut), hush: vi.fn() }, conv: { active: false, completed: false } };
 });
 vi.mock("../src/game/cinema/film", () => ({ HarborFilm: class { pose = pose; draw = draw; dispose = dispose; } }));
 vi.mock("../src/radio", () => ({ radio }));
 vi.mock("../src/game/audio", () => ({ audio }));
-vi.mock("../src/state/store", () => ({ useStore: { getState: () => ({ setHud: vi.fn() }) } }));
+vi.mock("../src/state/store", () => ({ useStore: { getState: () => ({ conv, setHud: vi.fn() }) } }));
 
 function theater(reduced = false) {
   let museum = false;
@@ -30,9 +31,34 @@ function theater(reduced = false) {
   return { mode, host, page, player, frame: (dt: number, width = 390) => mode.project(renderer, width, 664, dt) };
 }
 
-afterEach(() => { vi.clearAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  conv.active = conv.completed = false;
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe("the museum theater", () => {
+  it("offers the cartoon on completion and launches it when the lesson closes", () => {
+    const { mode, host } = theater();
+    const registry = new ModeRegistry({ read: () => null, set: vi.fn() });
+    registry.register(mode);
+    const id = "x09-box-office";
+    conv.active = true;
+    expect(registry.offer(id)).toBeNull();
+    expect(registry.queue("cinema")).toBe(false);
+    conv.completed = true;
+    expect(registry.offer("s70-museum")).toBeNull();
+    expect(registry.offer(id)).toEqual({ id: "cinema", label: "Žiūrėti filmuką", labelEn: "Watch the cartoon" });
+    expect(registry.queue("cinema")).toBe(true);
+    expect(mode.active).toBe(false);
+    conv.active = false;
+    registry.launchQueued();
+    expect(mode.active).toBe(true);
+    expect(conv.completed).toBe(true);
+    expect(host.place).toHaveBeenCalledWith(CINEMA_SEAT.x, CINEMA_SEAT.z, CINEMA_SEAT.heading);
+    registry.dispose();
+  });
+
   it("starts from the bench and releases the seat, scene and sound on skip or completion", () => {
     const { mode, host, player, frame } = theater();
     expect(mode.prompt(0, 0)).toBeNull();

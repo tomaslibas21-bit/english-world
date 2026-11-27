@@ -287,7 +287,10 @@ function EndCard({ sit }: { sit: SituationDef }) {
   const restart = () => game?.restartScenario();
   const baristaOffer = modeOffer && modeOffer.id === "barista";
   const modeAction = modeOffer && (
-    <button className={`btn ${modeOffer.id}-cta ended-offer${baristaOffer ? " soft" : ""}`} onClick={() => game?.modeFromConversation(modeOffer.id)}><Icon name="star" size={19} /> {modeOffer.label}</button>
+    <button className={`btn ${modeOffer.id}-cta ended-offer${baristaOffer ? " soft" : ""}`} onClick={() => game?.modeFromConversation(modeOffer.id)}>
+      <Icon name="star" size={19} />
+      {modeOffer.labelEn ? <span><span lang="lt">{modeOffer.label}</span>{" "}<small className="ended-offer-en" lang="en">{modeOffer.labelEn}</small></span> : modeOffer.label}
+    </button>
   );
 
   return (

@@ -13,6 +13,7 @@
 //     parts (s62's yes_next_the, which the 17 Nov audit had as never said) is kept.
 // VOICE_LIST_SCOPE=s33-small-talk,p28-kitchen… or VOICE_LIST_ALL=1 (about 30 minutes) widen 2 and 3.
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { SITUATIONS } from "../src/content/situations";
 import { GLOBAL } from "../src/content/global";
 import { NPCS } from "../src/content/npcs";
@@ -102,6 +103,28 @@ function independentPlay(sit: SituationDef): Map<string, SpokenLine> {
 }
 
 describe("the voice list against what the game can play", () => {
+  it("reaches all 33 new box-office takes and all six reusable coach clips", () => {
+    const sit = byId("x09-box-office");
+    const plan = readFileSync("docs/plans/CINEMA.md", "utf8");
+    const recording = plan.split("## Recording list")[1].split("### Maple Harbor")[1].split("### Puerto Colibrí")[0];
+    const manifest: Record<string, number> = JSON.parse(readFileSync("public/audio-v2/manifest.json", "utf8"));
+    const needed: string[] = [], reused: string[] = [];
+    for (const [, say, disposition] of recording.matchAll(/^\| `[a-z_]+` \| (.+?) \| (.+?) \|$/gm)) {
+      const voices = disposition === "TODO Ben" ? ["g_ben"] : ["g_coach_f", "g_coach_m"];
+      const keys = voices.map(voice => audioKey(voice, 1, say));
+      if (disposition.startsWith("reuse")) {
+        expect(keys).toEqual([...disposition.matchAll(/`([a-f0-9]{12})`/g)].map(([, key]) => key));
+        for (const key of keys) expect(manifest[key], key).toBeGreaterThan(0);
+        reused.push(...keys);
+      } else needed.push(...keys);
+    }
+    expect(new Set(needed).size).toBe(33);
+    expect(new Set(reused).size).toBe(6);
+    const { utts, errors, unreached, unfilled } = enumerateAll({ v2: true, fuzzRuns: 120, sits: [sit] });
+    expect({ errors, unreached, unfilled }).toEqual({ errors: [], unreached: [], unfilled: [] });
+    expect(keysOf(utts.filter(u => u.where.startsWith(sit.id + ":")))).toEqual(new Set([...needed, ...reused]));
+  });
+
   it("ask_years_field2 only with the fields Brooks asks it about (named case of 17 Nov: ×105)", () => {
     const sit = byId("s87-interview");
     const look = lookIn(sit);

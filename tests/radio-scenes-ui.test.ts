@@ -4,7 +4,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bookSource, EM_BOOK_PROFILE } from "../src/content/bookSource";
 import { LOCATIONS } from "../src/content/locations";
-import { SITUATIONS } from "../src/content/situations/catalog";
 import { BOOK_STATION, SCENE_STATION, STATIONS } from "../src/content/radio";
 import { audio } from "../src/game/audio";
 import { createTalkChannel } from "../src/radio/bookChannel";
@@ -13,7 +12,7 @@ import type { RadioOutput } from "../src/radio/output";
 import { Radio, type RadioState } from "../src/radio/radio";
 import { SceneOutput } from "../src/radio/sceneOutput";
 import { sceneSelection, type SceneItem } from "../src/radio/sceneProgram";
-import { loadScene, playableScenes } from "../src/radio/scenes";
+import { loadScene, loadSceneIndex, playableScenes } from "../src/radio/scenes";
 import { LyricStrip, RadioSetLayer } from "../src/ui/Radio";
 import { useScenePlayback } from "../src/ui/SceneRadio";
 
@@ -72,7 +71,7 @@ beforeEach(async () => {
 afterEach(() => { radio?.shutdown(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe("Conversation FM in the radio set", () => {
-  it("tunes 98.5 silently and groups just the recorded situations under their town places", () => {
+  it("tunes 98.5 silently and groups just the recorded situations under their town places", async () => {
     const { output, saved } = setup();
     radio.setStation("scenes");
     const html = set();
@@ -86,8 +85,9 @@ describe("Conversation FM in the radio set", () => {
     for (const id of locations) expect(index).toContain(`href="#scene-place-${id}"`);
     expect(html.match(/class="rs-key[ "]/g)).toHaveLength(5);
     expect(html).not.toMatch(/<img/);
-    // every situation has routes since 26 Nov 2026 (p26 and p28 were left out until the walker's "…" fix)
-    expect(playableScenes.map((s) => s.id)).toEqual(SITUATIONS.map((s) => s.id));
+    const catalog = await loadSceneIndex();
+    expect(playableScenes.map((s) => s.id)).toEqual(catalog.filter((s) => s.poolSize > 0).map((s) => s.id));
+    for (const { id } of catalog.filter((s) => s.poolSize === 0)) expect(html).not.toContain(`data-scene="${id}"`);
     for (const id of ["p26-complaint", "p28-kitchen"]) expect(html).toContain(`data-scene="${id}"`);
     expect(html.match(/data-scene="/g)).toHaveLength(playableScenes.length);
     for (const scene of playableScenes) {

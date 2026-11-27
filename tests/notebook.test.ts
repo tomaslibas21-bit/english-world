@@ -52,11 +52,11 @@ describe("Maple Harbor notebook", () => {
   });
   it("collects one pocket per reward with one row per completed catalog situation", () => {
     const p = emptyProgress();
-    for (const [id, n] of [["s72-cafe", 3], ["s67a-tickets", 1], ["s70-museum", 2], ["unknown", 1], ["s73-restaurant", 0]] as const)
+    for (const [id, n] of [["s72-cafe", 3], ["s67a-tickets", 1], ["s70-museum", 2], ["x09-box-office", 1], ["unknown", 1], ["s73-restaurant", 0]] as const)
       p.sits[id] = { ...sitProgress(p, id), completions: n };
     const pockets = keepsakePockets(p);
     expect(pockets.size).toBe(2);
-    expect(pockets.get("ticket")?.map((s) => s.id).sort()).toEqual(["s67a-tickets", "s70-museum"]);
+    expect(pockets.get("ticket")?.map((s) => s.id).sort()).toEqual(["s67a-tickets", "s70-museum", "x09-box-office"]);
     expect(pockets.get("coffee_cup")).toHaveLength(1);
   });
   it("marks only a single complete unit", () => {

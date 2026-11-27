@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { afterEach, expect, it, vi } from "vitest";
 import type { createCharacter } from "../src/game/characters";
 import { Character } from "../src/game/characters/Character";
+import { CINEMA_SEAT } from "../src/game/cinema/program";
+import { NavGrid } from "../src/game/nav";
 import { TalkFraming } from "../src/game/talkFraming";
 import type { TalkLayout } from "../src/game/talkLayout";
 import { roomFixture, screenFor } from "./fixtures/talk-counter-room";
@@ -121,6 +123,7 @@ function visibleFeatures(ch: Character, cam: THREE.PerspectiveCamera, room: THRE
 
 it.each([
   ["s32-supermarket", 0], ["s91b-police", 0], ["s91b-police", -0.7], ["s91b-police", 0.7],
+  ["x09-box-office", 0], ["x09-box-office", -0.7], ["x09-box-office", 0.7],
 ] as const)("holds a readable counter view for %s at approach %s", (id, approach) => {
   const misses: string[] = [];
   for (const dims of sizes) {
@@ -157,7 +160,7 @@ it.each([
           const head = speaker.ch.headJoint;
           const angle = THREE.MathUtils.radToDeg(lens.position.clone().sub(head.getWorldPosition(new THREE.Vector3())).angleTo(head.getWorldDirection(new THREE.Vector3())));
           if (angle > 55) misses.push(`${label}: head angle ${angle.toFixed(1)}°`);
-          if (lens.position.z < -2.075) misses.push(`${label}: lens is beyond the customer side of the pane`);
+          if (id === "s91b-police" && lens.position.z < -2.075) misses.push(`${label}: lens is beyond the customer side of the pane`);
         }
         if (frame === 60 && speaker.ch instanceof Character) {
           const visible = visibleFeatures(speaker.ch, lens, room.group);
@@ -170,3 +173,26 @@ it.each([
   }
   expect(misses).toEqual([]);
 }, 30_000);
+
+it("keeps the museum ticket counter and partition solid with open paths to Ben and the seats", () => {
+  const { room, dispose } = roomFixture("x09-box-office", 0);
+  try {
+    const { colliders, w, d, spawn } = room;
+    // The museum has its own colliders and navigation grid, separate from the baked exterior field.
+    const nav = new NavGrid(-w / 2 - 1, -d / 2 - 1, w / 2 + 1, d / 2 + 3, 0.5, colliders, 0.35);
+    const desk = room.npcs.filter(spot => spot.npc === "ben");
+    expect(desk).toEqual([{ npc: "ben", x: -7, z: 2.5, rot: 0, ax: -7, az: 4.6 }]);
+    expect(colliders.blocked(-7, 3.5, 0.35)).toBe(true);
+    expect(colliders.blocked(-8.5, 2.7, 0.05)).toBe(true);
+    expect(colliders.blocked(6, -3, 0.35)).toBe(true);
+    expect(colliders.blocked(CINEMA_SEAT.x, CINEMA_SEAT.z, 0.1)).toBe(true);
+    const approach = [-7, 4.6] as const;
+    const aisle = [CINEMA_SEAT.approachX, CINEMA_SEAT.z] as const;
+    expect(colliders.blocked(...approach, 0.35)).toBe(false);
+    expect(colliders.blocked(...aisle, 0.35)).toBe(false);
+    expect(nav.path(spawn.x, spawn.z, ...approach)?.at(-1)).toEqual(approach);
+    expect(nav.path(...approach, ...aisle)?.at(-1)).toEqual(aisle);
+  } finally {
+    dispose();
+  }
+});

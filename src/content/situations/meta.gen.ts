@@ -60,6 +60,7 @@ export const META: SituationMeta[] = [
   {"id":"x06-bram","bonus":true,"song":"","songTitle":"","title":{"en":"Bram on the gray path","lt":"Bramas ant pilkojo tako"},"topic":{"en":"Ask the way to the stones","lt":"Paklausti, kur akmenys"},"chapter":9,"order":13,"location":"gruta","npc":"cave_bram","mode":"talk","goal":"Prisistatyk Bramui ir paklausk, kur akmenys.","intro":"Ant pilkojo tako tavęs laukia Bramas su vilnone kepure. Prisistatyk ir sužinok, kur rasti pirmuosius tris kalbančius akmenis."},
   {"id":"x07-fern","bonus":true,"song":"","songTitle":"","title":{"en":"Fern on the bridge","lt":"Ferna ant tilto"},"topic":{"en":"Solve the riddles","lt":"Įminti mįsles"},"chapter":9,"order":14,"location":"gruta","npc":"cave_fern","mode":"talk","goal":"Pažaisk su Ferna, kad galėtum pereiti tiltą.","intro":"Ant tilto per požeminę upę sėdi Ferna. Ji tau užmins kelias mįsles. Gali spėti, prašyti užuominos ar rinktis kitą mįslę."},
   {"id":"x08-old-oak","bonus":true,"song":"","songTitle":"","title":{"en":"The Old Oak","lt":"Senasis ąžuolas"},"topic":{"en":"Listen to the oak","lt":"Pasiklausyti ąžuolo"},"chapter":9,"order":15,"location":"gruta","npc":"cave_oak","mode":"talk","goal":"Pasiklausyk senojo ąžuolo ir jam atsakyk.","intro":"Penki akmenys jau šviečia. Saloje sujuda senojo ąžuolo lapai. Prieik ir pasiklausyk, ką jis tau pasakys."},
+  {"id":"x09-box-office","bonus":true,"song":"","songTitle":"","title":{"en":"Two for the Seven O’Clock Show","lt":"Du bilietai į septintos valandos seansą"},"topic":{"en":"At the box office","lt":"Prie kino kasos"},"chapter":9,"order":16,"location":"museum","npc":"ben","mode":"talk","goal":"Nusipirk du bilietus į septintos valandos seansą ir pasirink vietas greta.","intro":"Su draugu atėjai į muziejaus kino salę. Šio vakaro filmukas prasideda septintą."},
 ];
 
 export const LOAD: Record<string, () => Promise<SituationDef>> = {
@@ -121,4 +122,5 @@ export const LOAD: Record<string, () => Promise<SituationDef>> = {
   "x06-bram": () => import("./x06-bram").then((m) => m.default),
   "x07-fern": () => import("./x07-fern").then((m) => m.default),
   "x08-old-oak": () => import("./x08-old-oak").then((m) => m.default),
+  "x09-box-office": () => import("./x09-box-office").then((m) => m.default),
 };

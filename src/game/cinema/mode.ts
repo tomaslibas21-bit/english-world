@@ -12,7 +12,7 @@ export class CinemaMode implements GameMode {
   readonly id = "cinema";
   readonly cleanScreen = "menu";
   readonly indoorPrompt = true;
-  readonly conversation = { situation: "x09-box-office", label: "Žiūrėti filmuką" };
+  readonly conversation = { situation: "x09-box-office", label: "Žiūrėti filmuką", labelEn: "Watch the cartoon" };
   private film?: HarborFilm;
   private motion?: MediaQueryList;
   private elapsed = 0;

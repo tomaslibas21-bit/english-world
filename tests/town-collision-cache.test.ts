@@ -100,6 +100,7 @@ describe("Maple Harbor collision asset", () => {
     expect(bytes.equals(fieldBytes(field))).toBe(true);
     // Pin the camera field with the west ridge, the surf school and Slate Cove's headland, ring and maples (mh-cave).
     // Include the glow8/mh geometry: fountain, curbs, hotel canopy, shore, branching maples and market finishes.
+    // The museum ticket desk uses room colliders, covered in talk-counter-framing.test.ts.
     expect(createHash("sha256").update(bytes).digest("hex")).toBe(LIBRARY_ENABLED
       ? "e9c33adc6f1b1918da2e70295b37b12502092348d76f89781410bb5e78b3e487"
       : "ffc9b7f44e6918309dc8028283bb60dc13491c29dfa366993a708a72bac9671e");

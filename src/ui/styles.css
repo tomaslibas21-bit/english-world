@@ -735,6 +735,7 @@ a.icon-btn, a.lh-tool { text-decoration: none; }
 .btn:is(.surf-cta, .taxi-cta) { display: flex; width: min(450px, 100%); margin: 12px auto 0; justify-content: center; min-height: 52px; font-size: 1.08em; background: linear-gradient(160deg, #2ec4b6, #17a2a2); color: #fff; box-shadow: 0 4px 14px rgba(23, 162, 162, 0.4); }
 .btn:is(.surf-cta, .taxi-cta):hover { filter: brightness(1.06); }
 .convo .ended-box .ended-offer { margin: 0; }
+.ended-offer-en { display: block; margin-top: 0.14em; font-size: 0.8em; }
 .convo .ended-box .ended-offer:has(+ .ended-destination) {
   width: min(100%, 450px); padding: 4px 8px; border: 1px solid var(--accent);
   background: var(--panel-solid); color: var(--accent-strong); box-shadow: none;

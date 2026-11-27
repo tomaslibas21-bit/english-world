@@ -32,7 +32,7 @@ export interface GameMode extends PadScope {
   readonly cleanScreen: CleanScreen;
   readonly exitLabel?: string;
   readonly camera?: "stage" | "talk" | "follow";
-  readonly conversation?: { situation: string; label: string; option?: string };
+  readonly conversation?: { situation: string; label: string; labelEn?: string; option?: string };
   available?(): boolean;
   ownsNpc?(id: string): boolean;
   allowsRideHints?(): boolean;
@@ -110,7 +110,9 @@ export class ModeRegistry {
 
   offer(situation: string) {
     for (const mode of this.modes.values()) {
-      if (mode.conversation?.situation === situation && (mode.available?.() ?? true)) return { id: mode.id, label: mode.conversation.label };
+      const offer = mode.conversation;
+      if (offer?.situation !== situation || !(mode.available?.() ?? true)) continue;
+      return { id: mode.id, label: offer.label, ...(offer.labelEn && { labelEn: offer.labelEn }) };
     }
     return null;
   }

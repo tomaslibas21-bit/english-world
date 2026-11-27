@@ -63,7 +63,7 @@ export interface GameApi {
   modeExit(): void;
   surfAgain?(level?: "beginner" | "advanced"): void;
   modeAction(id: string, name: string, value?: string | boolean): void;
-  modeOffer(sitId: string): { id: string; label: string } | null;
+  modeOffer(sitId: string): { id: string; label: string; labelEn?: string } | null;
   modeFromConversation(id: string): void;
   setQuality(q: "high" | "low"): void;
   readonly townMapWest?: number;

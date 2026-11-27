@@ -1520,6 +1520,18 @@ const B: Record<string, () => Interior> = {
     // plinths in the new exhibition, a ship model from the harbor's past, postcards at the gift shop, plants, two
     // more paintings on the east wall
     const S = smalls(c);
+    // Ben's shared museum and cinema ticket desk: a side cabinet, card reader and a stack of tickets.
+    S.add(boxGeo(0.8, 0.95, 0.55, -8.5, 0.475, 2.78), "#9c8f7a");
+    S.add(boxGeo(0.86, 0.07, 0.57, -8.5, 0.985, 2.76), "#f7f4ee");
+    c.col.addBox(-8.5, 2.78, 0.86, 0.57, "counter");
+    S.add(boxGeo(3.54, 0.72, 0.035, -7, 0.53, 4.01), "#81745f");
+    S.add(boxGeo(3.41, 0.6, 0.045, -7, 0.53, 4.02), "#9c8f7a");
+    S.add(boxGeo(0.25, 0.065, 0.34, -6.18, 1.11, 3.72), "#252741");
+    S.add(boxGeo(0.16, 0.008, 0.1, -6.18, 1.146, 3.65), "#a7b8b9");
+    S.add(boxGeo(0.16, 0.008, 0.09, -6.18, 1.146, 3.78), "#9c8f7a");
+    S.add(boxGeo(0.36, 0.025, 0.21, -7.78, 1.09, 3.58), "#b28b48");
+    S.add(boxGeo(0.32, 0.022, 0.17, -7.76, 1.11, 3.57, 0.09), "#f6edd4");
+    S.add(boxGeo(0.22, 0.004, 0.015, -7.76, 1.123, 3.57, 0.09), "#943e45");
     // The theater faces the unused west side of the exhibition partition.
     seatRowS(c, S, CINEMA_SEAT.x, CINEMA_SEAT.z, CINEMA_SEAT.heading, 3, "#943e45");
     S.add(boxGeo(0.10, 2.05, 3.55, 5.79, 1.88, -3), "#252741");
