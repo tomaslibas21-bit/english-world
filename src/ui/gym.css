@@ -23,7 +23,8 @@
 
 .gym-header {
   position: absolute;
-  inset: calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) auto calc(10px + env(safe-area-inset-left));
+  inset: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) auto max(10px, env(safe-area-inset-left));
+  z-index: 1;
 }
 
 .gym-header-bar {
@@ -34,12 +35,22 @@
 }
 
 .gym-progress {
-  padding: 8px 12px;
+  display: grid;
+  gap: 3px;
+  padding: 5px 9px;
   font-size: 0.92em;
-  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
-.gym-progress { font-variant-numeric: tabular-nums; }
+.gym-marks {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 10px;
+}
+.gym-marks i { width: 7px; height: 7px; border: 1px solid #7b9189; border-radius: 50%; }
+.gym-marks [data-mark="first"] { border-color: var(--good); background: var(--good); }
+.gym-marks [data-mark="recovered"] { border-radius: 1px; rotate: 45deg; border-color: #99552f; background: #e9a45f; }
 
 .gym-overlay button {
   min-width: 44px;
@@ -56,26 +67,42 @@
   margin-inline: auto;
 }
 
-.gym-cue-lane:not(:empty) { padding-top: 6px; }
-/* Reserve room for the full caption and correction without moving the actors on a miss. */
-.gym-cue-lane[data-call] { min-height: calc(7.6em + 10px); }
+.gym-cue-lane:not(:empty) { padding-top: 5px; }
+/* Every call reserves the same space for its longest cue. */
+.gym-cue-lane[data-call] { box-sizing: border-box; block-size: calc(5.6em + 8px); }
 .gym-cue { width: 100%; text-align: center; }
 .gym-cue[data-gym-target], .gym-opening-line { padding: 7px 10px; }
 .gym-cue .il { justify-content: center; gap: 3px 8px; }
 .gym-cue .il.plain { line-height: 1.2; }
 .gym-cue .nat { margin: 3px 0 0; padding: 0; border: 0; font-size: 0.9em; line-height: 1.25; }
 
-.gym-cue .kit-feedback {
+.gym-feedback-copy {
   color: var(--good);
-  border: 1px solid currentColor;
-  padding: 4px 9px;
-  --kit-phrase-size: 1.12em;
+  display: inline-block;
+  padding: 6px 10px;
+  --kit-phrase-size: 1.03em;
   --kit-translation-size: 0.95em;
   --kit-gloss-color: currentColor;
   font-size: 0.9em;
 }
-.gym-cue .kit-feedback[data-feedback="retry"] { color: var(--gym-retry); }
+.gym-feedback-copy[data-feedback="retry"] { color: var(--gym-retry); }
 .gym-cue .kit-gloss-compact { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 2px 8px; }
+
+.gym-contact {
+  position: absolute;
+  width: 29px;
+  height: 9px;
+  border: 2px solid #ffe1a1;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #264e4a;
+  translate: -50% -50%;
+  pointer-events: none;
+  animation: gym-contact 160ms ease-out both;
+}
+@keyframes gym-contact {
+  from { scale: 0.67; opacity: 1; }
+  to { scale: 1.1; opacity: 0.25; }
+}
 
 .gym-bottom {
   position: absolute;
@@ -122,11 +149,36 @@
 }
 .gym-choices button[data-result="right"] { color: var(--good); background: #e5f3e8; border-color: currentColor; }
 .gym-choices button[data-result="retry"] { color: var(--gym-retry); background: var(--gold-soft); border-color: currentColor; }
+.gym-choices button[data-requested] {
+  opacity: 1;
+  border: 2px dashed var(--accent);
+  background: #dff4ef;
+}
+.gym-choices button[data-repeat] { box-shadow: inset 0 0 0 2px var(--good); }
 .gym-choices button:disabled:not([data-result]), .gym-actions > button:disabled { opacity: 0.72; cursor: default; }
+.gym-choices button:disabled[data-requested] { opacity: 1; }
 .gym-choices button:not(:disabled):hover, .gym-actions > button:not(:disabled):hover { border-color: currentColor; }
-.gym-glyph { width: 42px; height: 42px; flex: none; }
+.gym-glyph { width: 42px; height: 42px; flex: none; stroke-width: 2.6; }
+.gym-overlay[data-compact] .gym-glyph { stroke-width: 3.2; }
+.gym-tile-badge, .gym-repeat { position: absolute; top: 3px; }
+.gym-tile-badge { left: 4px; }
+.gym-tile-badge .kit-feedback { padding: 0; min-width: 20px; min-height: 20px; }
+.gym-repeat { right: 5px; }
 .gym-motion-mark { stroke-width: 1.8; }
-.gym-keys { display: none; }
+.gym-keys {
+  position: absolute;
+  right: 5px;
+  bottom: 4px;
+  color: var(--ink-soft);
+  font: 800 11px/1 var(--ui);
+}
+.gym-overlay[data-touch] .gym-keys { display: none; }
+.gym-choices [data-key-accent] .gym-keys {
+  color: #fff;
+  background: var(--accent);
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--accent);
+}
 
 .gym-actions {
   position: relative;
@@ -179,28 +231,33 @@
 .gym-result .mode-score-card { width: 100%; max-height: 60dvh; margin-inline: auto; }
 
 @media (min-width: 700px) {
-  .gym-overlay:not([data-touch]) { --gym-width: min(94vw, 580px); }
-  .gym-overlay:not([data-touch]) .gym-choices { grid-template-columns: repeat(4, minmax(88px, 1fr)); }
+  .gym-overlay:not([data-compact]) { --gym-width: min(94vw, 580px); }
+  .gym-overlay:not([data-compact]) .gym-choices { grid-template-columns: repeat(4, minmax(88px, 1fr)); }
   .gym-choices button { min-height: 72px; }
   .gym-glyph { width: 44px; height: 44px; }
-  .gym-overlay:not([data-touch]) .gym-keys {
-    display: block;
-    position: absolute;
-    right: 5px;
-    bottom: 4px;
-    color: var(--ink-soft);
-    font: 800 11px/1 var(--ui);
-  }
   .gym-result .mode-score-card { max-width: 440px; }
 }
 
 @media (max-height: 700px) {
   .gym-overlay { font-size: calc(14px * var(--scale)); }
-  .gym-overlay[data-touch] .gym-choices button { min-height: 56px; }
-  .gym-overlay[data-touch] .gym-glyph { width: 36px; height: 36px; }
+  .gym-overlay[data-compact] .gym-choices button { min-height: 52px; }
+  .gym-overlay[data-compact] .gym-glyph { width: 36px; height: 36px; }
 }
+
+.gym-overlay[data-sideways] .gym-dock {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  align-items: center;
+  gap: 8px;
+  padding: 7px;
+}
+.gym-overlay[data-sideways] .gym-actions { margin: 0; gap: 4px; }
+.gym-overlay[data-sideways] .gym-choices { gap: 4px; }
+.gym-overlay[data-sideways] .gym-choices button { min-height: 44px; padding: 2px; }
+.gym-overlay[data-sideways] .gym-cue-lane[data-call] { block-size: calc(4.7em + 6px); }
 
 @media (prefers-reduced-motion: reduce) {
   .gym-overlay button, .gym-overlay .mode-score-card { transition: none; animation: none; }
+  .gym-contact { animation: none; }
   .gym-mic .say-it-sparkle { animation: none; }
 }

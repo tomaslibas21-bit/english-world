@@ -36,7 +36,7 @@ class GymEntry implements GameMode {
   get active() { return !!this.pending || !!this.mode?.active; }
   get modal() { return !!this.pending || !!this.mode?.modal; }
   get camera() { return this.mode?.camera; }
-  get exitLabel() { return this.mode?.exitLabel; }
+  readonly exitLabel = GYM_ENTRY.exitLabel;
 
   available() { return !!this.world.room() && !!this.world.trainer(); }
 
@@ -52,6 +52,7 @@ class GymEntry implements GameMode {
     const room = this.world.room(), trainer = this.world.trainer(), player = this.host.player();
     if (!room || !trainer || trainer === player || !trainer.root.visible) return false;
     const request = this.pending = {};
+    this.host.entered(this.id);
     const valid = () => this.pending === request && this.host.owns(this.id) && this.host.canStart(true) && !this.host.rides.riding
       && this.world.room() === room && this.world.trainer() === trainer && this.host.player() === player && trainer.root.visible;
     const release = () => {
@@ -84,11 +85,17 @@ class GymEntry implements GameMode {
 
   update(frame: ModeFrame) { this.mode?.update(frame); }
   ownsNpc(id: string) { return this.mode?.ownsNpc(id) ?? false; }
-  action(name: string, value?: string | boolean) { this.mode?.action(name, value); }
+  action(name: string, value?: string | boolean) {
+    if (name === "exit") this.exit(false);
+    else this.mode?.action(name, value);
+  }
 
   input(input: ModeInput) {
     if (this.pending) {
-      if (input.kind === "key" && input.key === "escape" && !input.repeat) this.exit(true);
+      if (input.kind === "key" && input.key === "escape" && !input.repeat) {
+        input.keys.clear();
+        this.exit(true);
+      }
       return input.kind !== "key" || input.key === "escape";
     }
     return this.mode?.input(input) ?? false;

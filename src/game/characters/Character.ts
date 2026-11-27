@@ -986,7 +986,7 @@ export class Character {
     }
     // arms: the upper arm from the shoulder, the forearm with its hand from the elbow (cardigan sleeves in its colour;
     // Look.sleeves: short ones end above the elbow, none leaves the arm bare)
-    const sleeve = acc.includes("cardigan") || acc.includes("coverup") ? ac : top;
+    const sleeve = look.sleeveColor ?? (acc.includes("cardigan") || acc.includes("coverup") ? ac : top);
     const sleeves = acc.includes("cardigan") ? "long" : (acc.includes("coverup") || acc.includes("polo")) ? "short" : look.sleeves ?? (suit ? "none" : "long");
     const sx = (female ? 0.315 : 0.33) * b;
     for (const [arm, fore, s] of [[this.armL, this.foreL, -1], [this.armR, this.foreR, 1]] as [THREE.Group, THREE.Group, number][]) {

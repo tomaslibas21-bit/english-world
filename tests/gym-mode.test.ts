@@ -17,7 +17,7 @@ import { readPlayStats } from "../src/state/playStats";
 import { useStore } from "../src/state/store";
 
 const mocks = vi.hoisted(() => ({
-  audio: { volume: 0.9, play: vi.fn(), clipDuration: vi.fn(() => 1), sfx: vi.fn() },
+  audio: { volume: 0.9, play: vi.fn(), clipDuration: vi.fn(() => 1), sfx: vi.fn(), matContact: vi.fn() },
   load: vi.fn(),
   loadGate: null as Promise<void> | null,
   attempts: [] as { options: SpeechOptions; dispose: ReturnType<typeof vi.fn> }[],
@@ -82,11 +82,11 @@ function setup() {
     },
   });
   registry.register(entry);
-  const step = async (frames = 1) => {
+  const step = async (frames = 1, dt = 0.05) => {
     for (let i = 0; i < frames; i++) {
-      time += 0.05;
-      fade.update(0.05);
-      registry.update({ dt: 0.05, time, blocked: fade.active, x: 0, y: 0, brake: false });
+      time += dt;
+      fade.update(dt);
+      registry.update({ dt, time, blocked: fade.active, x: 0, y: 0, brake: false });
       await Promise.resolve();
     }
   };
@@ -132,6 +132,7 @@ function poseOf(ch: Character) {
 
 afterEach(() => {
   mocks.audio.play.mockReset();
+  mocks.audio.matContact.mockClear();
   mocks.audio.clipDuration.mockReset().mockReturnValue(1);
   mocks.audio.volume = 0.9;
   mocks.load.mockClear();
@@ -346,7 +347,7 @@ it("bounds recordings on the game clock, cancels the mic before feedback and res
     const praise = mocks.audio.play.mock.calls[5][3].signal as AbortSignal;
     expect(praise.aborted).toBe(false);
     game.held.add("arrowleft");
-    game.registry.exit();
+    game.entry.action("exit");
     expect(praise.aborted).toBe(true);
     expect(window.__gym).toBeUndefined();
     pending[5](true);
@@ -367,6 +368,70 @@ it("bounds recordings on the game clock, cancels the mic before feedback and res
     expect(game.trainer.busy).toBe("paper");
     expect(game.trainer.anim).toBe("wave");
     expect(game.savePlace).toHaveBeenCalledOnce();
+  } finally { game.dispose(); }
+});
+
+it("starts on the press, accepts one fresh recovery press and overlaps the gap with praise", async () => {
+  const game = setup();
+  vi.stubGlobal("window", { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+  mocks.audio.play.mockResolvedValue(true);
+  try {
+    await game.open();
+    game.entry.action("start");
+    await game.until("choose");
+    game.entry.action("replay");
+    await game.until("choose");
+    const ready = game.trainer.joint("armR").rotation.z;
+    await game.step(25, 0.47);
+    expect(game.view().phase).toBe("choose");
+    expect(game.trainer.joint("armR").rotation.z).toBe(ready);
+    expect(mocks.audio.matContact).not.toHaveBeenCalled();
+
+    let praise!: (ok: boolean) => void;
+    mocks.audio.clipDuration.mockReturnValue(3);
+    mocks.audio.play.mockImplementationOnce(() => new Promise((resolve) => { praise = resolve; }));
+    const key = (key: string, repeat = false) => game.registry.input({ kind: "key", key, repeat, keys: game.held });
+    key("1");
+    expect(game.view().marks).toEqual(["first"]);
+    expect(Math.abs(game.trainer.joint("armR").rotation.z - ready)).toBeGreaterThan(0.08);
+    await game.step(1, 0.08);
+    expect(window.__gym?.state()?.pose?.progress).toBeCloseTo(0.08 / 1.2);
+    await game.step(1, 0.827);
+    expect(mocks.audio.matContact).not.toHaveBeenCalled();
+    expect(game.view().repeat).toBeNull();
+    await game.step(1, 0.045);
+    expect(game.view().repeat).toBe("jacks");
+    expect(mocks.audio.matContact.mock.calls).toEqual([["jack", true]]);
+    expect(game.view().contact).toMatchObject({ x: expect.any(Number), y: expect.any(Number) });
+    key("1", true);
+    key("2");
+    expect(game.view().repeat).toBe("jacks");
+    const speechCount = mocks.audio.play.mock.calls.length;
+    key("arrowleft");
+    key("1");
+    expect(game.view().repeat).toBeNull();
+    await game.step(1, 0.33);
+    expect(window.__gym?.state()?.pose?.progress).toBeCloseTo((1.282 - 1.2) / 1.2);
+    await game.step(1, 0.84);
+    expect(mocks.audio.matContact.mock.calls).toEqual([["jack", true], ["jack", true]]);
+    await game.step(1, 0.54);
+    expect(game.view()).toMatchObject({ phase: "right", score: { firstTry: 1, completed: 1, wrong: 0, said: 0 }, marks: ["first"] });
+    expect(mocks.audio.play).toHaveBeenCalledTimes(speechCount);
+    praise(true);
+    await Promise.resolve();
+    await game.step(1, 0.016);
+    expect(game.view()).toMatchObject({ phase: "listen", index: 2 });
+
+    for (let i = 2; i <= 4; i++) {
+      await game.until("choose");
+      game.entry.action("pick", game.view().callId!);
+    }
+    await game.until("choose");
+    expect(game.view().callId).toBe("run");
+    game.entry.action("pick", "run");
+    await game.step(1, 0.82);
+    await game.step(2, 0.031);
+    expect(mocks.audio.matContact.mock.calls.slice(2)).toEqual([["right", true], ["left", true]]);
   } finally { game.dispose(); }
 });
 
@@ -446,12 +511,26 @@ it("fits the real staged actors, scores a muted round, resets Again and returns 
     for (let i = 0; i < 10; i++) {
       await game.until("choose");
       expect(game.view()).toMatchObject({
-        audible: true, fallback: false, caption: i < 3 ? { detail: "full" } : i < 6 ? { detail: "target" } : null,
+        audible: true, fallback: false, caption: i < 3 || i === 5 ? { detail: "full" } : i < 6 ? { detail: "target" } : null,
       });
+      if (i === 4) {
+        const camera = game.rig.cam.projectionMatrix.clone();
+        const slots = game.view().options;
+        game.entry.action("pick", "squats");
+        for (let j = 0; j < 3; j++) {
+          await game.step(3);
+          expect(game.view()).toMatchObject({ phase: "retry", picked: "squats", retryTarget: "lunges" });
+          fitted();
+        }
+        await game.until("choose");
+        expect(game.view()).toMatchObject({ keyAccent: "lunges", options: slots });
+        expect(game.rig.cam.projectionMatrix).toEqual(camera);
+      }
       game.entry.action("pick", game.view().callId!);
     }
     await game.until("score");
-    game.entry.action("done");
+    expect(game.view().marks[4]).toBe("recovered");
+    game.entry.action("exit");
     await game.step(15);
     stop();
     expect(windowEvents.removeEventListener).toHaveBeenCalledWith("resize", resize);

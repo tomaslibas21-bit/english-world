@@ -184,7 +184,7 @@ function build(look: Look): CharSpec {
 
   // ---- arms
   const cardigan = acc.includes("cardigan");
-  const sleeve = cardigan ? accC : top;
+  const sleeve = look.sleeveColor ? grade(look.sleeveColor) : cardigan ? accC : top;
   for (const side of [-1, 1]) {
     const x = side * S.shoulderX * b;
     const ub = side < 0 ? BONE.uArmL : BONE.uArmR, fb = side < 0 ? BONE.fArmL : BONE.fArmR;

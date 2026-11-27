@@ -5,7 +5,7 @@ import { audioDir } from "../content/voices";
 import { holdPlaybackRoute, microphoneHandoffState, playbackRoute, waitForMicrophone, watchMicrophone } from "../convo/audioFocus";
 import { audioDiagnostic, audioDiagnosticsEnabled, audioSessionSnapshot, diagnosticError } from "../convo/audioDiagnostics";
 import { stretchSpeech } from "./timeStretch";
-import { BED_DUCK, BIRDSONG, LOOPS, SAMPLES, STEPS, isSample, type Bed, type BedLoop, type LoopName, type SampleDef, type SampleName, type Surface, type SynthName } from "./soundscape";
+import { BED_DUCK, BIRDSONG, LOOPS, MAT_CONTACTS, SAMPLES, STEPS, isSample, type Bed, type BedLoop, type LoopName, type MatContact, type SampleDef, type SampleName, type Surface, type SynthName } from "./soundscape";
 import { TOWN_SOUNDS } from "./townSounds";
 import type { VoiceVisualOwner } from "./talkNatural/contract";
 
@@ -1865,7 +1865,11 @@ export class AudioSystem {
     return true;
   }
 
-  private synth(name: SynthName, intensity = 1) {
+  matContact(contact: MatContact, light: boolean) {
+    if (this.volume > 0) this.synth("matContact", light ? 0.72 : 1, contact);
+  }
+
+  private synth(name: SynthName, intensity = 1, contact: MatContact = "jack") {
     if (this.privateCaptures) return;
     audioDiagnostic("context.effect", { reason: name });
     const ctx = this.ac();
@@ -1885,6 +1889,11 @@ export class AudioSystem {
       o.start(now + t0); o.stop(now + t0 + dur + 0.05);
     };
     switch (name) {
+      case "matContact": {
+        const { hz, duration, gain } = MAT_CONTACTS[contact];
+        tone(hz, 0, duration, "triangle", vol * gain);
+        break;
+      }
       case "seaBell":
         tone(988, 0, 0.53);
         tone(1976, 0, 0.36, "sine", vol * 0.42);

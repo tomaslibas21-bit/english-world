@@ -59,6 +59,29 @@ function construct<T>(phase: number | undefined, build: () => T) {
 }
 
 describe.each([Character, StyledCharacter])("%p gym poses", (Rig) => {
+  it("softens the jack for reduced motion while preserving the readable pose", () => {
+    const actor: GameCharacter = new Rig({ ...NPCS.jordan.look, female: true });
+    const pose = new GymPoseRig(actor);
+    pose.stand(Math.PI / 2);
+    const hand = actor.rightHand;
+    const peakHeight = (reduced: boolean) => {
+      pose.tick(0, "jacks", 0.5, !reduced, reduced);
+      return hand.getWorldPosition(new Vector3()).y;
+    };
+    const fullHeight = peakHeight(false);
+    const gentleHeight = peakHeight(true);
+    expect(fullHeight - gentleHeight).toBeGreaterThan(0.075);
+    expect(actor.joint("armL").rotation.z).toBeLessThan(-2);
+    pose.tick(0, "jacks", 0.81, true);
+    const fullBend = actor.joint("shinL").rotation.x;
+    pose.tick(0, "jacks", 0.81);
+    const normalBend = actor.joint("shinL").rotation.x;
+    expect(fullBend - normalBend).toBeGreaterThan(0.15);
+    pose.tick(0, "jacks", 0.81, false, true);
+    expect(normalBend - actor.joint("shinL").rotation.x).toBeCloseTo(fullBend - normalBend, 4);
+    actor.dispose?.();
+  });
+
   it("applies distinct peaks to the live joints, ticks once and restores all their axes", () => {
     const actor: GameCharacter = new Rig(withBackpack({ ...NPCS.jordan.look, height: 0.91 }));
     actor.setAnim("wave");

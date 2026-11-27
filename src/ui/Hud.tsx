@@ -1,4 +1,5 @@
 import { Cinema } from "./Cinema";
+import { GameExit } from "./kit/GameExit";
 import { useRoad } from "../game/road/store";
 import { RETURN_TO_ARCADE } from "../game/arcade/mode";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
@@ -143,7 +144,10 @@ export function Hud() {
         {road && loadingCabinet && <div className="arcade-loading" data-pad-scope="road-status">
           <strong role="status">Įkeliama…</strong><button className="btn" autoFocus data-pad-back onClick={() => game?.modeExit()}>{RETURN_TO_ARCADE}</button>
         </div>}
-        {(!hud.panel || sea) && Overlay && <Suspense fallback={null}><Overlay touch={hud.showTouch} /></Suspense>}
+        {(!hud.panel || sea) && Overlay && <Suspense fallback={hud.modeScreen.id === "gym" && hud.modeScreen.exitLabel
+          ? <GameExit corner label={hud.modeScreen.exitLabel} data-gym-action="exit" aria-keyshortcuts="Escape" onClick={() => game?.modeExit()} /> : null}>
+          <Overlay touch={hud.showTouch} />
+        </Suspense>}
         {tools && <><Toolbar key={"tools-" + layout} {...screen} riding touch={hud.showTouch} /><RadioSetLayer /></>}
         {hud.showTouch && hud.ride && <TouchControls road={road} stickOnly={sea} />}
         <Fade />
