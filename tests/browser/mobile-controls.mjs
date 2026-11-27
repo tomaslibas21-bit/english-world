@@ -109,7 +109,7 @@ for (const [name, engine] of [
           movement: movement?.top,
           height: innerHeight,
           width: innerWidth,
-          toolsBeforeLR: tools.every((r) => r.left > lr.left || (r.left === lr.left && r.bottom + 4 <= lr.top)),
+          toolsBeforeLR: tools.every((r) => r.right > lr.right || (r.right === lr.right && r.bottom + 4 <= lr.top)),
           movementClear: !movement || [...tools, lr].every((r) => r.bottom <= movement.top || r.right <= movement.left || r.left >= movement.right),
           drawer: el.classList.contains("folds"),
         };

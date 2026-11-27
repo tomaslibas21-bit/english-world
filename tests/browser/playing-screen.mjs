@@ -70,7 +70,7 @@ async function checkPhoneToolbar(page, label, { width, columns, radio, course, p
   const stackedRadio = ".toolbar-extra .radio-btn";
   const { boxes, overlaps } = await layout(page, [drawerButtons, menu, stackedRadio, ...obstacles]);
   const drawer = boxes.filter((b) => b.selector === drawerButtons), all = boxes.filter((b) => b.selector.startsWith(".toolbar"));
-  const lefts = [...new Set(drawer.map((b) => b.left))].sort((a, b) => b - a);
+  const rights = [...new Set(drawer.map((b) => b.right))].sort((a, b) => b - a);
   const radioInDrawer = radio && !ride;
   assert.equal(drawer.filter((b) => b.radio).length, Number(radioInDrawer), `${label}: radio counted in the drawer`);
   assert.equal(boxes.filter((b) => b.selector === stackedRadio).length, Number(radio && ride), `${label}: radio counted in the stack`);
@@ -78,13 +78,13 @@ async function checkPhoneToolbar(page, label, { width, columns, radio, course, p
   assert.equal(drawer.filter((b) => b.course).length, Number(course), `${label}: optional course link counted in the drawer`);
   const { single } = portraitToolbarRows({ hasHelp: true, hasRadio: radioInDrawer, hasCourse: course });
   assert.equal(drawer.length, single, `${label}: every drawer button is visible`);
-  assert.equal(lefts.length, columns, `${label}: ${JSON.stringify(drawer)}`);
-  assert(all.every((b) => lefts.includes(b.left)), `${label}: every button is in a right-edge column`);
-  assert(width - lefts[0] <= 60 && all.every((b) => width - b.left <= 120), `${label}: the columns are within 120 px of the right edge`);
+  assert.equal(rights.length, columns, `${label}: ${JSON.stringify(drawer)}`);
+  assert(all.every((b) => rights.includes(b.right)), `${label}: every button is in a right-edge column`);
+  assert(width - rights[0] <= 16 && all.every((b) => width - b.right <= 120), `${label}: the columns are within 120 px of the right edge`);
   if (columns === 2) {
-    const counts = lefts.map((left) => drawer.filter((b) => b.left === left).length);
+    const counts = rights.map((right) => drawer.filter((b) => b.right === right).length);
     assert(counts[0] >= counts[1] && counts[0] - counts[1] <= 1, `${label}: the right column takes the extra button in an odd split: ${counts}`);
-    assert.deepEqual([...drawer].sort((a, b) => b.left - a.left || a.top - b.top), drawer, `${label}: the drawer keeps its order down the right column first`);
+    assert.deepEqual([...drawer].sort((a, b) => b.right - a.right || a.top - b.top), drawer, `${label}: the drawer keeps its order down the right column first`);
   } else {
     const clearances = boxes.filter((b) => [".jump-btn", ".act-btn", ".prompt.touch"].includes(b.selector));
     if (prompt) assert(clearances.some((b) => b.selector === ".prompt.touch"), `${label}: the touch talk prompt is visible`);
@@ -248,7 +248,7 @@ try {
     assert.equal(await visibleTools.count(), menuCount + radioShown, `${label}: only Meniu and the stacked radio`);
     assert.equal(await menu.locator(".due-badge").innerText(), "1", `${label}: Meniu shows the due card`);
     const [menuBox] = await settledBoxes(page, [".ride-menu"]);
-    assert.equal(menuBox.left, firstTool.left, `${label}: menu in the first tool's column`);
+    assert.equal(menuBox.right, firstTool.right, `${label}: menu in the first tool's column`);
     if (radioShown) {
       const [radioBox] = await settledBoxes(page, [".toolbar .radio-btn"]);
       assert(Math.abs(radioBox.right - menuBox.right) <= 1, `${label}: radio right-aligned with the menu`);

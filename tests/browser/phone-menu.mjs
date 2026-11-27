@@ -24,7 +24,8 @@ async function checkFolded(page, riding = false) {
 
 async function checkOpen(page, width, height) {
   await page.locator('.toolbar .ride-menu[aria-expanded="true"]').waitFor();
-  await menu(page).evaluate((button) => Promise.allSettled(button.getAnimations().map((animation) => animation.finished)));
+  await page.locator(".toolbar .ride-menu, .minimap").evaluateAll((elements) =>
+    Promise.allSettled(elements.flatMap((element) => element.getAnimations().map((animation) => animation.finished))));
   const { tools, obstacles } = await page.evaluate(() => {
     const box = (el) => el.getBoundingClientRect().toJSON();
     const tools = [...document.querySelectorAll(".toolbar .icon-btn")].map((el, index) => {
