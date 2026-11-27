@@ -233,7 +233,9 @@
 @media (min-width: 1000px) and (min-height: 501px) {
   .book-picker {
     .shelf { height: min(750px, 100%); }
-    .carousel-shelf { --cover-w: 212px; --cover-h: 318px; --cover-gap: 24px; --shelf-title: 32px; }
+    .carousel-shelf { --cover-w: 200px; --cover-h: 300px; --cover-gap: 24px; --shelf-title: 32px; }
+    /* b21: one-line titles on a computer; a rare second line scrolls inside the reserved box (no clipped action or counter). */
+    .carousel-copy { block-size: calc((var(--shelf-title) * 1.15 + 50px) * var(--scale) + 7px); }
     .carousel-nav .round { position: absolute; top: calc(var(--cover-h) / 2 - 22px); }
     .carousel-prev { left: max(6px, calc((100% - 720px) / 2 - 57px)); }
     .carousel-next { right: max(6px, calc((100% - 720px) / 2 - 57px)); }
