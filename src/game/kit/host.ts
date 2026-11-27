@@ -17,6 +17,8 @@ export interface ModeHost {
   time(): number;
   canStart(indoors?: boolean, duringTransition?: boolean): boolean;
   fade(fn: () => void): boolean;
+  taxiReset(fn: () => void): boolean;
+  exitMode(): void;
   hideNpc(id: string, hidden: boolean): boolean | void;
   entered(id: string): void;
   left(id: string): void;
@@ -29,6 +31,6 @@ export interface ModeHost {
   board(ride: Ride): boolean;
   drive(dt: number, controls: Controls | null): void;
   dismount(x?: number, z?: number, rot?: number, keepParked?: boolean): void;
-  snapTaxi(ride: Ride, dimensions: { width: number; length: number; height: number }): void;
+  snapTaxi(ride: Ride, dimensions: { width: number; length: number; height: number }): boolean;
   scoreShot(beside?: Box3): CameraRig["stage"];
 }

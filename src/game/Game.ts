@@ -71,6 +71,8 @@ import { scoreShot } from "./kit/scoreShot";
 import { useSurf } from "./surf/store";
 import { createSurfMode } from "./surf/mode";
 import { createTaxiMode, TAXI_APPROACH } from "./taxi/mode";
+import { taxiSightline } from "./taxi/sightline";
+import { isPhoneDevice, richFx } from "./quality";
 import { BilliardsMode, BILLIARDS_PLACE } from "./billiards/mode";
 import { makeCue, TABLE_NAME, TABLE_PROMPT, type TableView } from "./billiards/table";
 import { STATION_PHONE } from "./world/stationPhone";
@@ -514,31 +516,6 @@ export class Game implements GameApi {
     if (surfSign instanceof THREE.Mesh && surfSign.material instanceof THREE.MeshLambertMaterial) {
       this.surfLettering = surfSign.material;
     }
-    const taxiScenery: THREE.Mesh[] = [];
-    const taxiRay = new THREE.Raycaster();
-    const taxiHits: THREE.Intersection[] = [];
-    const taxiSightline = (from: THREE.Vector3, to: THREE.Vector3) => {
-      if (!taxiScenery.length) {
-        // Test the actual opaque roof and posts as well as the standing scenery.
-        this.town.group.traverse((o) => {
-          const mesh = o as THREE.Mesh;
-          if (!mesh.isMesh || (mesh as THREE.InstancedMesh).isInstancedMesh || Array.isArray(mesh.material)
-            || !mesh.material.visible || (mesh.material.transparent && mesh.material.opacity < 0.6)) return;
-          for (let parent: THREE.Object3D | null = mesh; parent && parent !== this.town.group; parent = parent.parent) {
-            if (parent === this.town.parkedCars.group || parent === this.pigeons.group || parent.userData.boat
-              || parent.userData.gull || parent.userData.v !== undefined) return;
-          }
-          taxiScenery.push(mesh);
-        });
-      }
-      taxiRay.ray.origin.copy(from);
-      taxiRay.ray.direction.subVectors(to, from);
-      taxiRay.far = taxiRay.ray.direction.length();
-      taxiRay.ray.direction.divideScalar(taxiRay.far);
-      taxiHits.length = 0;
-      taxiRay.intersectObjects(taxiScenery, false, taxiHits);
-      return taxiHits.length === 0;
-    };
     const nav = new NavGrid(SLATE_COVE.minX, WORLD.minZ, WORLD.maxX, WORLD.maxZ, 1, this.town.colliders);
     filterSlateCoveNav(nav, this.town.colliders);
     const island = LIGHTHOUSE_ISLAND;
@@ -601,7 +578,7 @@ export class Game implements GameApi {
         if (this.modes.active?.cleanScreen !== "menu") this.saysAloud(line, female, ch, voice);
       },
       thud: (k) => { if (this.bumpT <= 0) { audio.bump(Math.min(1, 0.35 + k * 0.65)); this.bumpT = 0.12; } },
-      crashSound: (sound, k) => { audio.carCrash(sound, k); if (sound === "crunch") this.rig.jolt(k); },
+      crashSound: (sound, k) => { audio.carCrash(sound, k); if (sound === "crunch" && !this.modes.owns("taxi")) this.rig.jolt(k); },
       carImpact: (target) => this.reactions.crash(this.ambient, target),
       allowsCrashes: () => this.zone.id === "town" && !this.modes.owns("road"),
       allowsHints: () => this.allowsRideHints(),
@@ -643,6 +620,7 @@ export class Game implements GameApi {
     };
     this.rides.onStuck = () => this.showRideToast({ kind: "info", title: "Čia išlipti nėra kur", body: "Pavažiuok truputį toliau." });
     this.undersea = new Undersea(RIDES.deep, RIDES.rocks);
+    const clearTaxiSightline = taxiSightline(this.town.group, this.town.parkedCars.group, this.pigeons.group);
     const host: ModeHost = this.modeHost = {
       acting: () => new ActorTalk(),
       player: () => this.player, rig: this.rig, rides: this.rides, standTaxi: this.town.parkedCars.taxi, doors: this.town.doors, time: () => this.t,
@@ -650,6 +628,13 @@ export class Game implements GameApi {
       canStart: (indoors, duringTransition) => !this.disposed && !this.session?.active && !useStore.getState().hud.panel
         && (duringTransition || !this.transitioning) && !this.flight && this.rideTimer === undefined && (indoors || !this.zone.interior),
       fade: (fn) => { if (this.transitioning || this.disposed) return false; this.fadeThen(() => { if (!this.disposed) fn(); }); return true; },
+      taxiReset: (fn) => {
+        if (this.transitioning || this.disposed) return false;
+        this.transitioning = true;
+        this.frameFade.start(fn, 0.02, 0.18);
+        return true;
+      },
+      exitMode: () => this.modeExit(),
       splash: (x, y, z, dx, dz, k) => this.splashes.burst(x, y, z, dx, dz, k),
       hideNpc: (id, hidden) => {
         const n = this.npcs.find((q) => q.id === id);
@@ -682,8 +667,9 @@ export class Game implements GameApi {
         this.speedFeel?.release();
         this.rideCourse = m.heading;
         this.rig.target.set(m.x, 0, m.z);
-        this.rig.snapTaxi({ position: mesh.position, heading: () => m.heading, ...dimensions }, taxiSightline);
+        if (!this.rig.snapTaxi({ position: mesh.position, heading: () => m.heading, ...dimensions }, clearTaxiSightline)) return false;
         this.applyWalkingViewShift(this.screenW, this.screenH, false);
+        return true;
       },
       scoreShot: (beside) => {
         const { root: { position: p }, height } = this.player;
@@ -1577,7 +1563,7 @@ export class Game implements GameApi {
     if (this.modes.modal || this.modes.active) {
       if (this.modes.world && radio.store.getState().open && k !== "r") return;
       const world = this.modes.world;
-      const handled = (!this.transitioning || (k === "escape" && (gym || this.modes.owns("surf"))))
+      const handled = (!this.transitioning || (k === "escape" && (gym || this.modes.owns("surf") || this.modes.owns("taxi"))))
         && this.modes.input({ kind: "key", key: k, repeat: e.repeat, keys: this.keys, shift: e.shiftKey });
       if (handled) e.preventDefault();
       if (handled || !world || this.transitioning) return;
@@ -3537,6 +3523,10 @@ export class Game implements GameApi {
     const corner = this.rig.mode === "interior" ? this.rig.cabinetCornerFrame() : 0;
     const shift = this.sidewaysPhone && walkingLens && !talking ? 0.1 : uprightShift - 0.13 * corner;
     let vertical = this.zone?.id === "library" && walkingLens ? 0 : h * (stageShift ?? this.rig.standView?.shiftY ?? -shift);
+    if (this.rig.taxiView && isPhoneDevice()) {
+      const stick = this.container.parentElement?.querySelector(".joy");
+      vertical = this.rig.taxiTouchShift(w, h, stick?.getBoundingClientRect().top ?? h - 158);
+    }
     const stripTop = w <= 600 && h > w && !talking && walkingLens ? walkingSceneStripTop() : undefined;
     if (stripTop !== undefined) {
       const cam = this.rig.cam;
@@ -3740,8 +3730,11 @@ export class Game implements GameApi {
       const { cam } = this.rig, follow = this.rig.mode === "follow", car = riding?.kind === "car";
       const fov = this.rig.fovFor(w, h, follow && !car && this.vel.lengthSq() > 30) + (follow && !car ? this.rideFov : 0);
       const base = this.speedFeel?.baseFov ?? cam.fov, d = fov - base;
-      const lens = this.rig.mode === "talk" || Math.abs(d) < 0.05 ? fov : base + d * Math.min(1, dt * 3);
-      const presented = this.speedFeel?.present(lens, dt, this.t, car && follow && !blocked && !this.modes.engaged) ?? lens;
+      const taxi = car && mode?.id === "taxi";
+      const lens = taxi || this.rig.mode === "talk" || Math.abs(d) < 0.05 ? fov : base + d * Math.min(1, dt * 3);
+      const presented = (taxi
+        ? this.speedFeel?.presentTaxi(lens, dt, follow && !blocked && st.settings.quality === "high" && richFx())
+        : this.speedFeel?.present(lens, dt, this.t, car && follow && !blocked && !this.modes.engaged)) ?? lens;
       if (presented !== cam.fov) {
         cam.fov = presented;
         cam.updateProjectionMatrix();
@@ -4002,7 +3995,10 @@ export class Game implements GameApi {
       const fast = on && !wet && pace > (car ? CAR_DRIFT.from : BOAT_DRIFT.from);
       const hud = useStore.getState();
       // (in the water the speed feel winds down: no streaks, wind or lens for a car that is wading)
-      if (car && on && !hud.hud.panel) this.speedFeel?.stepTown(dt, wet ? 0 : pace);
+      if (car && on && !hud.hud.panel) {
+        if (this.modes.owns("taxi")) this.speedFeel?.stepTaxi(dt, wet ? 0 : pace, m.spec.max);
+        else this.speedFeel?.stepTown(dt, wet ? 0 : pace);
+      }
       if (hud.hud.fast !== fast || hud.hud.speedLines) hud.setHud({ fast, speedLines: false });
     }
     this.player.moveSpeed = 0;

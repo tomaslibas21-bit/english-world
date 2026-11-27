@@ -3,14 +3,14 @@ const RAMP = 0.3;
 const HOLD = 0.12;
 
 export class FrameFade {
-  private fade: { time: number; end: number; swap?: () => void } | null = null;
+  private fade: { time: number; ramp: number; end: number; swap?: () => void } | null = null;
 
   constructor(private opacity: (value: number) => void) {}
 
   get active() { return this.fade !== null; }
 
-  start(swap: () => void, hold = HOLD) {
-    this.fade = { time: 0, end: 2 * RAMP + hold, swap };
+  start(swap: () => void, hold = HOLD, ramp = RAMP) {
+    this.fade = { time: 0, ramp, end: 2 * ramp + hold, swap };
     this.opacity(0);
   }
 
@@ -18,7 +18,7 @@ export class FrameFade {
     const fade = this.fade;
     if (!fade) return;
     fade.time += dt;
-    if (fade.swap && fade.time >= RAMP) {
+    if (fade.swap && fade.time >= fade.ramp) {
       this.opacity(1);
       const swap = fade.swap;
       fade.swap = undefined;
@@ -29,7 +29,7 @@ export class FrameFade {
       this.clear();
       return;
     }
-    this.opacity(Math.min(1, fade.time / RAMP, (fade.end - fade.time) / RAMP));
+    this.opacity(Math.min(1, fade.time / fade.ramp, (fade.end - fade.time) / fade.ramp));
   }
 
   clear() {

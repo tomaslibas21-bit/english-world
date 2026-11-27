@@ -40,8 +40,17 @@ export function createStopBay() {
   root.visible = false;
   return {
     root,
-    pulse(elapsed: number) {
-      glow.material.opacity = 0.30 + 0.16 * Math.cos(elapsed * Math.PI);
+    paint() { glow.visible = false; },
+    pulse(elapsed: number, animate: boolean) {
+      glow.visible = true;
+      glow.material.color.set("#ffbf38");
+      glow.material.opacity = animate ? 0.30 + 0.16 * Math.cos(elapsed * Math.PI) : 0.32;
+    },
+    settle(elapsed: number, clean: boolean, rich: boolean, reduced: boolean) {
+      const t = reduced ? 1 : Math.min(1, elapsed / 0.25);
+      glow.visible = reduced || elapsed < 0.25;
+      glow.material.color.set(rich && clean ? "#ff6449" : "#ffd166");
+      glow.material.opacity = clean ? 0.88 - 0.36 * t : 0.36 - 0.12 * t;
     },
     dispose() {
       root.removeFromParent();

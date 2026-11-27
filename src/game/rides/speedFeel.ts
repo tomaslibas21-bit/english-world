@@ -81,6 +81,7 @@ export class SpeedFeel {
   get visualAmplitude() { return 0.0025 * this.envelope * this.envelope * this.visualStrength; }
 
   stepTown(dt: number, pace: number) { this.step(dt, pace, this.townMax); }
+  stepTaxi(dt: number, pace: number, cruise: number) { this.step(dt, pace, cruise); }
   stepRoad(dt: number, speed: number) { this.step(dt, speed, 28); }
 
   private step(dt: number, pace: number, max: number) {
@@ -144,6 +145,13 @@ export class SpeedFeel {
     this.cam.position.y += this.offsetY;
     this.presentedY = this.cam.position.y;
     this.lensDelta = follow ? 3.5 * this.visualPace : 0;
+    return this.presentedFov = base + this.lensDelta;
+  }
+
+  presentTaxi(base: number, dt: number, openRoad: boolean) {
+    this.stepVisuals(dt, false);
+    this.offsetY = this.amplitude = 0;
+    this.lensDelta = openRoad ? 2 * Math.max(0, (this.visualPace - 0.58) / 0.42) : 0;
     return this.presentedFov = base + this.lensDelta;
   }
 

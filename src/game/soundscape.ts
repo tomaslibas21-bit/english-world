@@ -134,12 +134,14 @@ export const SAMPLES = {
   bookPage: { files: ["book-page.mp3"], gain: 0.3, synth: null },
   sparkle: { files: ["sparkle.mp3"], gain: 0.3, synth: null },
   arrive: { files: ["arrive.mp3"], gain: 0.35, synth: "success" },
+  taxiTurn: { files: ["right-sting-2.mp3"], gain: 0.32, synth: "success" },
 } as const satisfies Record<string, SampleDef>;
 export type SampleName = keyof typeof SAMPLES;
 export const isSample = (name: string): name is SampleName => Object.prototype.hasOwnProperty.call(SAMPLES, name);
 
 /** The takes a mini-game loads as it starts (audio.preload), so its first move already sounds recorded. */
 export const MODE_SAMPLES: Record<string, readonly SampleName[]> = {
+  taxi: ["taxiTurn"],
   billiards: ["cueStrike", "poolClick", "poolCushion", "poolDrop", "breakShot", "chalk", "winSting"],
   gofish: ["cardShuffle", "cardSlide", "cardFlip", "pairChime", "bloop", "winJingle"],
   loteria: ["cardShuffle", "cardFlip", "cardSlap", "beanDrop", "crowdCheer"],

@@ -70,11 +70,26 @@ export class ModeDialogue {
     return sentence ? { key, sentence } : null;
   }
 
+  get speaking() { return this.playback !== null; }
+
+  estimateNpc(situation: string, npcId: string, key: string, fallback: Record<string, SentSrc[]>) {
+    const line = this.resolve(situation, npcId, key, fallback, false);
+    if (!line) return 0;
+    const npc = NPCS[npcId];
+    const slow = !!useStore.getState().settings.slowVoice;
+    return this.estimatePlayback(line.sentence.say, npcVoice(npc), npc.speed ?? 1, slow, false).est;
+  }
+
+  private estimatePlayback(text: string, voice: string, speed: number, slow: boolean, learner: boolean) {
+    const clip = audio.clipDuration(voice, speed, text);
+    const est = clip == null ? (learner && !this.ui.allowBrowserVoice ? 0.5 : Math.min(4, 0.5 + text.length * 0.06)) : clip / (slow ? 0.82 : 1);
+    return { clip, est };
+  }
+
   private play(line: KitLine, voice: string, speed: number, male: boolean, learner = false, onVoiced?: (ok: boolean) => void, replay = false) {
     const slow = !!useStore.getState().settings.slowVoice;
     const text = line.sentence.say;
-    const clip = audio.clipDuration(voice, speed, text);
-    const est = clip == null ? (learner && !this.ui.allowBrowserVoice ? 0.5 : Math.min(4, 0.5 + text.length * 0.06)) : clip / (slow ? 0.82 : 1);
+    const { clip, est } = this.estimatePlayback(text, voice, speed, slow, learner);
     const voiced = clip != null || !!this.ui.allowBrowserVoice || !!this.ui.speechFallback;
     const actor = !learner ? this.ui.actor?.(false) : undefined;
     const acting = actor && this.presentation()?.speak(actor, line.key, text, est, voiced, replay);
