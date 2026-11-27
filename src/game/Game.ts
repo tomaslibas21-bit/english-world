@@ -379,7 +379,7 @@ export class Game implements GameApi {
       if (st.hud.modeScreen?.kind === "menu" && st.hud.modeScreen !== modeScreen) st.dismissRideToasts();
       st.setHud({ modeScreen });
     },
-  });
+  }, (holding) => holding ? radio.hold("scene") : radio.release("scene"));
 
   // Retained for the surf browser tests and diagnostics.
   get surf() { return (this.modes.get("surf") as ReturnType<typeof createSurfMode>) ?? null; }

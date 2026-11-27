@@ -104,6 +104,8 @@ const movement = new Set(["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft
 /** Movement ownership only: no audio clock, playback command, bed, microphone hold or reader UI. */
 export class ReadingSeat implements GameMode {
   readonly id = READING_SEAT;
+  // (Book FM reads on the radio)
+  readonly keepsRadio = true;
   readonly cleanScreen = "world";
   readonly camera = "stage";
   readonly padDriving = true;

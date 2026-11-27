@@ -37,6 +37,8 @@ function parkActor(actor: GameCharacter) {
 
 export class KaraokeMode implements GameMode {
   readonly id = "karaoke";
+  // (the song itself plays on the radio)
+  readonly keepsRadio = true;
   readonly cleanScreen = "menu";
   readonly indoorPrompt = true;
   readonly exitLabel = KARAOKE_UI.leave;

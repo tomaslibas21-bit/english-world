@@ -9,6 +9,8 @@ export const RETURN_TO_ARCADE = "Grįžti prie automatų";
 
 export class ArcadeMode implements GameMode {
   readonly id = "arcade";
+  // (the menu keeps the radio; a cabinet game holds it with "arcade")
+  readonly keepsRadio = true;
   readonly indoorPrompt = true;
   readonly cleanScreen = "menu";
   private cabinet: Cabinet | null = null;
