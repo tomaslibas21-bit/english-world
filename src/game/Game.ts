@@ -160,6 +160,10 @@ function blockNav(nav: NavGrid, x: number, z: number, r: number) {
 function talkAt(sp: { x: number; z: number; ax?: number; az?: number }) {
   return sp.ax !== undefined && sp.az !== undefined ? { x: sp.ax, z: sp.az, person: { x: sp.x, z: sp.z } } : { x: sp.x, z: sp.z };
 }
+/** How far apart the learner and someone standing talk (m, between the two; owner, 27 Nov 2026): a scene's arrival
+ *  puts the learner `arrive` from them (it was 2.2–2.3, across the room), and a conversation started nearer than `min`
+ *  (walked up nose to nose) steps them back to `near`. */
+const TALK_STAND = { min: 1.05, near: 1.2, arrive: 1.3 };
 /** Close enough to talk to someone (the "Kalbėtis" prompt shows): `talkDist` under this. */
 const TALK_RANGE = 2.9;
 /** How long a guided walk waits beside a car in its way before giving up (seconds). */
@@ -2638,7 +2642,7 @@ export class Game implements GameApi {
     const spot = interior ? interior.npcs.find((n) => n.npc === npc) : OUTDOOR_NPCS.find((n) => n.npc === npc);
     const spawn = !spot ? undefined
       : spot.ax !== undefined && spot.az !== undefined ? { x: spot.ax, z: spot.az, rot: Math.atan2(spot.x - spot.ax, spot.z - spot.az) }
-      : inFrontOf(spot.x, spot.z, spot.rot, interior ? ("sit" in spot && spot.sit ? 1.9 : 2.3) : 2.2);
+      : inFrontOf(spot.x, spot.z, spot.rot, "sit" in spot && spot.sit ? 1.9 : TALK_STAND.arrive);
     return { npc, zone: interior ? sit.location : "town", spawn };
   }
 
@@ -2924,6 +2928,7 @@ export class Game implements GameApi {
       // face each other (both turn in a moment: updatePlayer and updateNpcs); the camera on the person spoken with,
       // and then on whoever else taking part speaks, if they stand nearby (Mark at the party, Nora at dinner…): aimTalk
       const reach = THEME.talkCamera?.reach ?? 7, a = actor.ch.root.position;
+      this.settleTalkDistance(actor);
       this.talkCast = [actor, ...(sit.npcs ?? []).map((id) => this.npcs.find((n) => n.id === id)).filter((n): n is NpcActor => !!n && n !== actor && n.ch.root.position.distanceTo(a) < reach)];
       this.rig.mode = "talk";
       this.aimTalk(actor);
@@ -2953,6 +2958,22 @@ export class Game implements GameApi {
     audio.recordedDialogue = sit.location === CAVE_ZONE;
     this.session.begin();
     if (actor) this.startTalkLayout(session, actor);
+  }
+
+  /** A standing talk at a comfortable distance (owner, 27 Nov 2026, Mónica in the gym: "a bit near for talking to
+   *  someone, no?"): with someone standing and no counter between them (a counter has its own spot to talk from,
+   *  NpcActor.approach), a learner who walked up nose to nose steps back to TALK_STAND.near, where there is room. */
+  private settleTalkDistance(actor: TalkActor) {
+    if (actor.sit || actor.approach || this.rides.riding || this.swimming || this.wild) return;
+    const p = this.player.root.position, q = actor.ch.root.position;
+    let dx = p.x - q.x, dz = p.z - q.z;
+    const d = Math.hypot(dx, dz);
+    if (d >= TALK_STAND.min) return;
+    if (d < 0.05) { dx = Math.sin(actor.ch.root.rotation.y); dz = Math.cos(actor.ch.root.rotation.y); } else { dx /= d; dz /= d; }
+    const x = q.x + dx * TALK_STAND.near, z = q.z + dz * TALK_STAND.near, zone = this.zone;
+    if (zone.colliders.blocked(x, z, 0.38) || !zone.nav.free(zone.nav.idx(x, z))) return;
+    if (!zone.interior && Math.abs(floorY(x, z) - p.y) > 0.25) return;
+    this.placeOnFoot(x, z, Math.atan2(q.x - x, q.z - z), true);
   }
 
   private startTalkLayout(session: Session, actor: TalkActor) {
