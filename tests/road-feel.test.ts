@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, Raycaster, Vector3, Color } from "three";
+import { BoxGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, Raycaster, Vector3, Color, Texture, TextureLoader } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { projectedCar, roadBendYaw, RoadChase, roadSlingshot, type ChaseMotion } from "../src/game/road/chase";
 import { CHOOSE_WINDOW, CueClock, GatePacer, roadCruise } from "../src/game/road/pacer";
@@ -8,6 +8,8 @@ import { roadTier, type RoadTier } from "../src/game/road/tier";
 import { roadLandmarkDistance } from "../src/game/road/route";
 import { RoadView } from "../src/game/road/view";
 import { boardFaces, boardId, roadCardDock, ROAD_CARD_CLEARANCE } from "../src/game/kit/boardFaces";
+import { OpenSky } from "../src/game/kit/openSky";
+import { ROAD_LOOK } from "../src/game/road/look";
 import { RoadWind, ROAD_TRAIL_MAX, ROAD_WIND_MAX, roadWindCount } from "../src/game/road/wind";
 import { CAR_MODELS } from "../src/game/world/carModels";
 
@@ -155,6 +157,37 @@ describe("desert chase", () => {
 });
 
 describe("desert presentation tiers", () => {
+  it("requests the painted skies on opt-in and keeps a missing image procedural on the same dome", () => {
+    vi.stubGlobal("document", { createElementNS: vi.fn() });
+    const texture = new Texture<HTMLImageElement>();
+    const loaders: ((data: Texture<HTMLImageElement>) => void)[] = [];
+    const load = vi.spyOn(TextureLoader.prototype, "load").mockImplementation((_url, complete) => {
+      loaders.push(complete!);
+      return texture;
+    });
+    const sky = new OpenSky(700, ROAD_LOOK.sky, ROAD_LOOK.sunAzimuth), dome = sky.mesh;
+    try {
+      sky.blend(0.5);
+      expect(load).not.toHaveBeenCalled();
+      sky.loadPainted(false);
+      expect(load.mock.calls.map(([url]) => url.split("/").at(-1))).toEqual(["sky-noon.webp", "sky-sunset.webp"]);
+      const uniforms = dome.material.uniforms;
+      expect(uniforms.paintedReady.value.toArray()).toEqual([0, 0]);
+      loaders[0](texture);
+      sky.update(0.4, new Vector3());
+      expect(uniforms.paintedReady.value.toArray()).toEqual([1, 0]);
+      expect(uniforms.paintedNoon.value).toBe(texture);
+      expect(uniforms.paintedDay.value).toBe(0.5);
+      expect(uniforms.paintedSunset.value).toBeNull();
+      expect(sky.mesh).toBe(dome);
+      expect(dome.children).toHaveLength(0);
+    } finally {
+      sky.dispose();
+      load.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it.each([
     ["390×844 phone", false, false, "high", 6, false, "lite"],
     ["844×390 phone", false, false, "high", 6, false, "lite"],

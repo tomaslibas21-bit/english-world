@@ -1,4 +1,5 @@
 import { boardFaces } from "../kit/boardFaces";
+import { ROAD_EDITION } from "../../content/road";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { spinCarWheels, type CarModelEntry } from "../world/carModels";
@@ -436,6 +437,7 @@ export class RoadView {
   get motionReduced() { return !!this.reducedMotion?.matches; }
 
   get windPace() { return this.chaseMotion.pace; }
+  get streakEnvelope() { return this.streakGlow; }
   get boostEnvelope() { return this.chaseMotion.boost; }
   get streakCount() { return this.wind.count; }
   get roadTier() { return this.tier; }
@@ -649,6 +651,7 @@ export class RoadView {
 
   startDrive(car: RoadCar, time: number) {
     this.driving = true;
+    if (ROAD_EDITION.id === "maple-harbor") this.sky.loadPainted(this.tier === "lite");
     this.pose(car, undefined, time, 0);
   }
 

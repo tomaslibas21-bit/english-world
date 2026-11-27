@@ -59,6 +59,8 @@ export class SeaView {
   private readonly backdrop: SeaBackdrop;
   /** The run's timer as the time of day: 0 as it starts, 1 as it ends. */
   day = 0;
+  get gullLevel() { return this.birds.callLevel; }
+  get gullPan() { return this.birds.callPan; }
   private readonly buoys: THREE.Mesh;
   private readonly shoreSea: SeaEnvironment["sea"];
   private readonly bayPosition: THREE.Vector3;
@@ -139,6 +141,8 @@ export class SeaView {
     this.giveBoatBack = borrow(ride.mesh, this.scene);
     this.givePlayerBack = borrow(rider, this.scene);
   }
+
+  loadPaintedSky() { this.backdrop.loadPaintedSky(); }
 
   begin(boat: SeaBoat, departure = true) {
     const mesh = this.ride.mesh;

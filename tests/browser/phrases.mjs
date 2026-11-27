@@ -368,6 +368,7 @@ async function testGame(browser, game, size, budget) {
     ["choice defaults to Words and fits", async () => {
       await run.reachChoice();
       await checkChoice(run, "words");
+      assert.ok(run.mp3Urls.every((url) => !/\/sfx\/(road|sea)\//.test(new URL(url).pathname)), "ride sounds wait for the run to start");
     }],
     ["first phrase shows Lithuanian and requests its pClip", async () => {
       const from = run.mp3Urls.length;
@@ -377,6 +378,7 @@ async function testGame(browser, game, size, budget) {
       await run.wait(() => run.cue.isVisible(), "the first cue shows", 4);
       assert.equal(await run.cue.innerText(), first.p);
       await run.waitForClip(first.pClip, from);
+      await run.waitForClip(game === "road" ? "road-engine-loop.mp3" : "boat-motor-loop.mp3", from);
     }],
     ["three distinct English phrases fit their choice cards", async () => {
       const state = await run.gate(0);

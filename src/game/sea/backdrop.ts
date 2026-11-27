@@ -52,6 +52,8 @@ function makeClouds() {
 
 export class SeaBackdrop {
   readonly sky = new OpenSky(2300, SEA_VIEW.sky, SEA_VIEW.sunAzimuth, 0);
+
+  loadPaintedSky() { this.sky.loadPainted(this.tier === "lite", true); }
   readonly sea = new OpenSea(SEA_VIEW.water, 0, 1500);
   private horizon?: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private clouds = makeClouds();

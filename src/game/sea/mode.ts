@@ -29,6 +29,7 @@ import { SeaView } from "./view";
 
 const driveKeys = new Set(["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"]);
 const edition = SEA_EDITION.id;
+const mapleHarbor = edition === "maple-harbor";
 
 export async function prepareSea() {
   const [pool] = await Promise.all([loadWordPrompts(), preloadSeaOverlay()]);
@@ -61,7 +62,7 @@ export class SeaMode {
   private soundAge = 0;
   private returning?: { matched?: number; presented: boolean };
   private guideAge?: number;
-  /** Seconds to the next far-off gull. */
+  /** Seconds until another nearby gull can call. */
   private gullIn = 5;
   private readonly throttle = new SeaThrottleFeel();
 
@@ -127,6 +128,10 @@ export class SeaMode {
     this.gullIn = 5;
     resetSeaUi();
     this.phase = "drive";
+    if (mapleHarbor) {
+      audio.startRideSound("sea");
+      this.view.loadPaintedSky();
+    }
     useStore.getState().setHud({ ride: "boat" });
     useSea.setState({ phase: this.phase, way, crossing: this.crossing });
     countPlay("games", "sea");
@@ -176,15 +181,21 @@ export class SeaMode {
     this.forced = undefined;
     const word = resolvedGateWord(prompt);
     const correct = this.score.answer(prompt, lane, word);
+    if (mapleHarbor) {
+      audio.roadAccent("arch", lane);
+      audio.roadAccent(correct ? "right" : "wrong", lane, this.score.streak);
+    }
     if (correct) {
       this.boat.boost = 1.2;
       this.view.celebrate(this.boat, time);
-      audio.sfx("seaBell");
-      audio.sfx("gateWhoosh");
+      if (!mapleHarbor) {
+        audio.sfx("seaBell");
+        audio.sfx("gateWhoosh");
+      }
       audio.sfx("bowSplash", 0.7); // the speed lift throws spray over the bow
     } else {
       this.boat.wobble = 1;
-      if (!audio.sample("buoyBonk")) audio.bump(0.72);
+      if (!mapleHarbor && !audio.sample("buoyBonk")) audio.bump(0.72);
     }
     gate.cross(lane, correct);
     this.poseGate(time);
@@ -196,6 +207,7 @@ export class SeaMode {
   }
 
   update({ dt, time, x, y, blocked }: ModeFrame) {
+    audio.pauseRideSound("sea", blocked);
     const returning = this.returning;
     if (returning) {
       if (returning.presented) this.leave(false, this.view.handoff(returning.matched!));
@@ -241,8 +253,15 @@ export class SeaMode {
       }
       if (!ended && !this.feedback && !this.gate) this.openGate();
     }
-    // gulls far off, now and then (recorded only: no synthesized stand-in out here)
-    if ((this.gullIn -= dt) <= 0) { this.gullIn = 7 + Math.random() * 9; audio.sfx("gull", 0.6 + 0.4 * Math.random()); }
+    this.gullIn = Math.max(0, this.gullIn - dt);
+    if (this.gullIn === 0) {
+      if (!mapleHarbor) {
+        this.gullIn = 7 + Math.random() * 9;
+        audio.sfx("gull", 0.6 + 0.4 * Math.random());
+      } else if (this.view.gullLevel > 0.04 && audio.seaGull(this.view.gullLevel, this.view.gullPan)) {
+        this.gullIn = 7 + Math.random() * 9;
+      }
+    }
     const remaining = Math.ceil(SEA_SECONDS - this.score.elapsed);
     if (useSea.getState().remaining !== remaining) useSea.setState({ remaining });
     if (ended && !this.approach && !this.feedback && !this.crossing) this.finish();
@@ -256,10 +275,9 @@ export class SeaMode {
     player.update(dt);
     this.soundAge += dt;
     const { surf, wind } = seaSoundLevels(this.soundFrom, speed, this.soundAge, !!this.returning);
-    audio.ambience(!globalThis.document?.hidden && !useStore.getState().hud.panel, { surf, gulls: false });
     const max = this.source.m.spec.max;
-    audio.motor("boat", Math.min(1.25, speed / max), seaThrottlePitch(speed, max, this.throttle.load));
-    audio.rush("wind", globalThis.document?.hidden ? 0 : wind, Math.min(1, speed / 16));
+    audio.seaEngine(speed, max, seaThrottlePitch(speed, max, this.throttle.load), this.throttle.load,
+      surf, wind, !globalThis.document?.hidden && !useStore.getState().hud.panel);
     const gate = this.gate;
     this.view.day = this.score.elapsed / SEA_SECONDS;
     this.view.pose(this.boat, time, dt, this.host.portrait(), gate && !gate.crossed ? gate.distance - this.boat.distance : undefined, this.throttle.load);
@@ -305,6 +323,7 @@ export class SeaMode {
   private quiet() {
     karaoke.sea.stop();
     audio.stop();
+    audio.stopRideSound("sea");
     audio.stopAmbience();
     audio.motor(null);
     audio.rush("wind", 0);
@@ -402,7 +421,8 @@ export class SeaMode {
     this.approach = this.feedback = this.opening = undefined;
     this.closeGate();
     this.view.dispose();
-    if (!handoff) this.quiet();
+    if (handoff) audio.stopRideSound("sea");
+    else this.quiet();
     this.host.returnBoat(this.source, onFoot, handoff);
     if (this.guiding) useSea.setState({ phase: "guide" });
     else {

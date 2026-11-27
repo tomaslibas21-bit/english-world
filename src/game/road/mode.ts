@@ -296,6 +296,7 @@ export class RoadMode {
     this.best = this.bestByWay[run.way] ?? readBest(edition, undefined, "road", run.way);
     useStore.getState().setHud({ ride: "car" });
     audio.stopAmbience();
+    if (edition === "maple-harbor") audio.startRideSound("road");
     countPlay("games", "road");
     useRoad.setState({ phase: "drive", way: run.way, remaining: DRIVE_SECONDS, streak: 0, checkpointsPassed: 0, ghost: !!this.best, result: undefined, feedback: undefined });
   }
@@ -330,6 +331,7 @@ export class RoadMode {
     const session = this.session;
     if (!session) return;
     this.dialogue.update(frame.dt, frame.blocked);
+    audio.pauseRideSound("road", frame.blocked);
     if (frame.blocked) {
       if (this.run) this.releaseDrive();
       return;
@@ -360,7 +362,7 @@ export class RoadMode {
     useRoad.setState({ prompt, gateId: run.gate.id, choosing: false, answer: undefined, sayIt: score.sayIt.open(gateSayItTarget(prompt)) });
   }
 
-  private driveFeedback(run: Run, dt: number) {
+  private driveFeedback(run: Run, dt: number, throttle: number) {
     const feel = this.feel ??= this.host.speedFeel();
     if (feel) feel.stepRoad(dt, run.car.speed);
     else if (!this.feelRequest) {
@@ -371,7 +373,8 @@ export class RoadMode {
         return this.run === run && this.phase === "drive" && this.host.owns("road") && this.host.canStart(this.cabinet);
       });
     }
-    audio.roadEngine(run.car.speed, run.boostAge ?? Infinity, run.view.boostEnvelope, run.score.streak, run.view.windPace);
+    audio.roadEngine(run.car.speed, run.boostAge ?? Infinity, run.view.boostEnvelope, run.score.streak,
+      run.view.windPace, throttle, run.view.streakEnvelope);
     if (run.boostAge !== undefined) run.boostAge += dt;
   }
 
@@ -462,11 +465,14 @@ export class RoadMode {
     }
     this.updateRoute(run, frame, ended);
     if (!ended && !run.landmark && !run.feedback && !run.gate && track.feedbackClear(car.s)) this.openGate(run);
-    if (ignition) run.boostAge = 0;
+    if (ignition) {
+      run.boostAge = 0;
+      audio.roadAccent("boost");
+    }
     // Both road contacts and a missed gate can reduce the car's ground speed this step.
     view.pose(car, this.best && ghostAt(this.best.frames, run.sampledTime, this.ghostPose),
       frame.time, dt, score.streak, roadCruise(score.elapsed), ignition);
-    this.driveFeedback(run, dt);
+    this.driveFeedback(run, dt, frame.y);
     if (view.hasSeatedPlayer) {
       const player = this.host.player();
       player.steer = -car.yaw * 3;
@@ -519,6 +525,7 @@ export class RoadMode {
     run.landmark = undefined;
     karaoke.road.stop();
     audio.stop();
+    audio.stopRideSound("road", true);
     this.releaseDrive();
     const { score } = run;
     rememberRun(edition, run.way, score.history);
@@ -618,6 +625,7 @@ export class RoadMode {
     karaoke.road.stop();
     this.clearRun();
     audio.stop();
+    audio.stopRideSound("road");
     this.releaseDrive();
     this.host.speedFeel()?.restoreTownPose();
     if (this.lift) {
