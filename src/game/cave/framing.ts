@@ -78,51 +78,80 @@ export function aimTree(space: Space, at: Vector3, camera: Vector3, upright: boo
   return { pos, look };
 }
 
-/** Frame the engraved face, with the reading panel on the right or along the bottom. */
-export function aimStone(space: Space, stone: Stone, at: Vector3, camera: PerspectiveCamera, phone: boolean, gate?: Gate): Shot | null {
-  const portrait = phone && camera.aspect < 1;
+/** Select a shot in CSS pixels so the engraving clears the live quiz, including its microphone. */
+export function aimStone(space: Space, stone: Stone, camera: PerspectiveCamera,
+  screen: { width: number; height: number }, panel: { left: number; top: number }, portrait: boolean, gate?: Gate): Shot | null {
+  const { width, height } = screen;
+  const top = portrait ? 92 : 68;
+  const bottom = portrait ? panel.top - 16 : height - 110;
+  const rightEdge = portrait ? width - 16 : panel.left - 16;
+  if (bottom <= top || rightEdge <= 16) return null;
   const normal = new Vector3(Math.sin(stone.rot), 0, Math.cos(stone.rot));
   const side = new Vector3(normal.z, 0, -normal.x);
   const face = new Vector3(stone.x, 1.45, stone.z).addScaledVector(normal, 0.235);
-  const edges = [-0.36, 0.36].flatMap((x) => [-0.36, 0.36].map((y) =>
+  const corners = [-0.37, 0.37].flatMap((x) => [-0.37, 0.37].map((y) =>
     face.clone().addScaledVector(side, x).add(new Vector3(0, y, 0))));
   const path = PATH.filter(([x, z]) => Math.hypot(x - stone.x, z - stone.z) < 16)
     .map(([x, z]) => new Vector3(x, 0.2, z));
-  const passage = gate && new Vector3(gate.x, 2, gate.z);
+  const accent = gate && nearGateAccent(stone, gate);
+  const passage = gate && new Vector3(gate.x, 1.7, gate.z);
   const lens = new PerspectiveCamera(camera.fov, camera.aspect, 0.1, camera.far);
-  const projected = new Vector3(), ray = new Vector3(), player = new Vector3();
+  const projected = new Vector3(), right = new Vector3();
   const tangent = Math.tan(camera.fov * Math.PI / 360);
   let best: Shot | null = null, bestScore = -Infinity;
-  for (const distance of [3.5, 4.3, 5.4, 6.4, 2.8]) {
-    for (const offset of [-0.48, 0.48, 0]) {
+  for (const distance of [3.5, 4.3, 5.4, 6.4, 2.8, 7.5]) {
+    for (const offset of [-0.48, 0.48, 0, -0.75, 0.75]) {
       const pos = face.clone().addScaledVector(normal, distance).addScaledVector(side, offset * distance);
       pos.y += distance * 0.27;
-      if (space.inside(pos) || space.free(pos, face) < 0.999 || edges.some((edge) => space.free(pos, edge) < 0.999)) continue;
-      const look = face.clone();
-      const right = new Vector3(pos.z - face.z, 0, face.x - pos.x).normalize();
-      const width = distance * tangent * camera.aspect;
-      if (!portrait) look.addScaledVector(right, width * (phone ? 0.32 : 0.48));
-      look.y -= distance * tangent * (portrait ? 0.40 : 0.22);
-      lens.position.copy(pos);
-      lens.lookAt(look);
-      lens.updateMatrixWorld();
-      const visible = (point: Vector3) => {
-        projected.copy(point).project(lens);
-        return Math.abs(projected.x) < 0.94 && projected.y < 0.94 && projected.z < 1 &&
-          (portrait ? projected.y > 0.13 : projected.x < (phone ? 0.24 : 0.32) && projected.y > -0.82);
-      };
-      if (!visible(face) || !edges.every(visible)) continue;
-      ray.subVectors(face, pos);
-      const along = player.copy(at).setY(at.y + 1.1).sub(pos).dot(ray) / ray.lengthSq();
-      player.copy(pos).addScaledVector(ray, along);
-      const covered = along > 0 && along < 1 && player.y < at.y + 1.95
-        && Math.hypot(player.x - at.x, player.z - at.z) < 0.70;
-      const seenPath = path.some((point) => visible(point) && space.free(pos, point) >= 0.999);
-      const seenGate = !phone && passage && visible(passage) && space.free(pos, passage) >= 0.999;
-      const score = Number(seenPath) * 4 + Number(!!seenGate) * 3 - Number(covered) * 14
-        - Math.abs(distance - 4.3) - pos.distanceTo(camera.position) * 0.05;
-      if (score > bestScore) { best = { pos, look }; bestScore = score; }
+      if (space.inside(pos) || space.free(pos, face) < 0.999 || corners.some((edge) => space.free(pos, edge) < 0.999)) continue;
+      right.set(pos.z - face.z, 0, face.x - pos.x).normalize();
+      for (const anchor of [0.5, 0.36, 0.64]) {
+        const px = 16 + (rightEdge - 16) * anchor;
+        const py = top + (bottom - top) * 0.46;
+        const depth = pos.distanceTo(face);
+        const look = face.clone().addScaledVector(right, (1 - 2 * px / width) * depth * tangent * camera.aspect);
+        look.y += (2 * py / height - 1) * depth * tangent;
+        lens.position.copy(pos);
+        lens.lookAt(look);
+        lens.updateMatrixWorld();
+        const visible = (point: Vector3, lower = bottom, edge = rightEdge) => {
+          projected.copy(point).project(lens);
+          const x = (1 + projected.x) * width / 2, y = (1 - projected.y) * height / 2;
+          return projected.z < 1 && projected.z > -1 && x >= 16 && x <= edge && y >= top && y <= lower;
+        };
+        if (!corners.every((corner) => visible(corner))) continue;
+        const seenPath = path.some((point) => visible(point) && space.free(pos, point) >= 0.999);
+        const seenAccent = accent && visible(accent, portrait ? height - 242 : height - 96, width - 16)
+          && space.free(pos, accent) >= 0.999;
+        const seenPassage = passage && visible(passage, portrait ? height - 242 : height - 96, width - 16)
+          && space.free(pos, passage) >= 0.999;
+        const score = Number(seenPath) * 5 + Number(!!seenAccent) * 7 + Number(!!seenPassage) * 3 - Math.abs(distance - 3.5)
+          - Math.abs(anchor - 0.5) - pos.distanceTo(camera.position) * 0.05;
+        if (score > bestScore) { best = { pos, look }; bestScore = score; }
+      }
     }
   }
   return best;
+}
+
+export function nearGateAccent(stone: Stone, gate: Pick<Gate, "x" | "z">) {
+  const turn = new Vector3(gate.x - stone.x, 0, gate.z - stone.z).normalize();
+  return new Vector3(stone.x, 0.62, stone.z).addScaledVector(turn, 1.55)
+    .addScaledVector(new Vector3(Math.sin(stone.rot), 0, Math.cos(stone.rot)), 0.7);
+}
+
+/** Look through Bram's arch to the tree, with a clear point on its left-hand approach. */
+export function aimBramDirection(space: Space, at: { x: number; z: number }, stone: Stone) {
+  const tree = TREES[0];
+  const pos = new Vector3(at.x, 2.8, at.z + 4);
+  const head = new Vector3(at.x, 1.7, at.z);
+  pos.lerpVectors(head, pos, Math.min(1, space.free(head, pos) * 0.92));
+  const look = new Vector3(tree.x - 1.5, 2.4, tree.z);
+  const face = new Vector3(stone.x, 1.45, stone.z);
+  // The slab faces the path from the side. From the mouth, lead to the turn if its face is hidden.
+  const front = (pos.x - stone.x) * Math.sin(stone.rot) + (pos.z - stone.z) * Math.cos(stone.rot);
+  const cue = front > 1 && space.free(pos, face) >= 0.999 && space.free(head, face) >= 0.999
+    ? face : PATH.slice(2, 5).filter(([x]) => x < tree.x - tree.r).map(([x, z]) => new Vector3(x, 0.62, z))
+      .find((point) => space.free(pos, point) >= 0.999 && space.free(head, point) >= 0.999);
+  return { pos, look, cue };
 }

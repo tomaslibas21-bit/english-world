@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { setTimeout as wall } from "node:timers/promises";
 import {
   DEVICES, TIDE, TIDE_LINE, CAVE, DOORS, at, audioKey, bramTalk, calls, cardKey, closeRune, crossIn, cue,
-  distance, forward, glyph, inspectPicker, interact, openRune, prompt, solve, suite, surface,
+  distance, forward, glyph, inspectPicker, interact, look, openRune, prompt, solve, suite, surface,
   toolbar, trail, watch,
   TOAST_WAIT,
 } from "./fixtures/mh-cave.mjs";
@@ -29,10 +29,9 @@ async function saveReader(run) {
 }
 
 async function firstRune(run) {
-  await at(run, -9.6, -24.1, Math.PI);
   const q = await openRune(run, "tide-1");
   await run.step(6);
-  assert(await run.ev(() => window.__ew.game.rig.cam.position.x > -8.2), "wall-side approach frames the engraved face");
+  await inspectPortrait(run, [-8.2, -24.5, Math.PI / 2]);
   const card = run.page.locator(".glyph-card"), reading = card.locator(".glyph-text");
   assert.deepEqual([q.text, q.lt, q.options.length, q.shown, q.solved, q.wrong], [...TIDE_LINE, 3, false, false, []]);
   assert.equal(await reading.count(), 0);
@@ -66,7 +65,10 @@ async function firstRune(run) {
   }, "wrong-meaning review plays the recorded clue", { timeout: 5000, frames: 0 });
   assert.deepEqual([fullClue.text, fullClue.result, fullClue.aborted], [TIDE_LINE[0], true, false]);
 
-  await run.withoutFrameCapture(() => replayNearDeadline(run, q, card, reading));
+  await solve(run, q, TIDE_LINE, { docked: true });
+  await run.mark("tide-gold");
+  await look(run, Math.PI / 2);
+  await replayAndWalk(run, q, card);
   await run.mark("tide-docked-after-replay");
   await run.press(card.locator(".stone-phrase-expand"));
   assert.equal(await reading.locator(".u > .lt").nth(1).innerText(), "potvynis");
@@ -79,6 +81,66 @@ async function firstRune(run) {
   assert.equal((await tideCredit(run)).count, 1);
   assert.equal((await run.state()).card.lit, 1);
   return original;
+}
+
+async function inspectPortrait(run, [x, z, rot]) {
+  const shot = await run.ev(([x, z, rot]) => {
+    const { game } = window.__ew;
+    const card = document.querySelector(".glyph-card").getBoundingClientRect();
+    const canvas = game.renderer.domElement.getBoundingClientRect();
+    const cam = game.rig.cam;
+    const face = game.player.root.position.clone().set(x + Math.sin(rot) * 0.235, 1.45, z + Math.cos(rot) * 0.235);
+    const points = [-0.37, 0.37].flatMap((dx) => [-0.37, 0.37].map((dy) => {
+      const p = face.clone().add(face.clone().set(dx * Math.cos(rot), dy, -dx * Math.sin(rot))).project(cam);
+      return [canvas.left + (p.x + 1) * canvas.width / 2, canvas.top + (1 - p.y) * canvas.height / 2, p.z];
+    }));
+    return { points, panel: { top: card.top, left: card.left }, avatar: game.player.root.visible, beacon: game.guidance.group.visible,
+      title: !!document.querySelector(".cave-card b, .cave-notes .zone-banner"), mic: !!document.querySelector(".glyph-mic") };
+  }, [x, z, rot]);
+  assert(!shot.avatar && !shot.beacon && !shot.title && shot.mic, JSON.stringify(shot));
+  for (const [px, py, depth] of shot.points) {
+    assert(depth > -1 && depth < 1 && px >= 16 && px <= run.width - 16 && py >= 16, JSON.stringify(shot));
+    assert(run.phone ? py <= shot.panel.top - 15.5 : px <= shot.panel.left - 15.5, JSON.stringify(shot));
+  }
+}
+
+async function steerTo(run, x, z) {
+  const from = await run.state();
+  await look(run, Math.atan2(x - from.x, z - from.z));
+  await forward(run, () => run.wait(([x, z]) => {
+    const p = window.__ew.game.player.root.position;
+    return Math.hypot(p.x - x, p.z - z) < 0.6;
+  }, `steer to ${x}, ${z}`, 20_000, [x, z], 2));
+  await run.step(2);
+}
+
+async function replayAndWalk(run, q, card) {
+  const before = (await calls(run)).length;
+  const from = await run.state();
+  if (run.phone) await run.press(card.locator(".glyph-play"));
+  else await run.page.keyboard.press("r");
+  await run.wait(() => window.__ew.voice() === "playing", "replay starts", 5000, undefined, 0);
+  await forward(run, () => run.step(12));
+  assert(distance(await run.state(), [from.x, from.z]) > 0.15);
+  assert((await calls(run))[before]?.glyph === q.id);
+  const played = await run.until(async () => (await calls(run))[before]?.end && (await calls(run))[before],
+    "docked replay finishes after walking", { frames: 0, timeout: 6000 });
+  assert(played.result && !played.aborted);
+  assert.equal((await tideCredit(run)).count, 1);
+}
+
+async function gateFrame(run) {
+  return run.ev(() => {
+    const { game } = window.__ew, room = game.scene.getObjectByName("gruta");
+    const gate = room.getObjectByName("gate-g2"), sparks = room.getObjectByName("cave-sparks");
+    const { uTime, uReward } = sparks.material.uniforms;
+    const seeds = sparks.geometry.getAttribute("aSeed"), points = sparks.geometry.getAttribute("position");
+    const delays = [];
+    for (let i = 0; i < seeds.count; i++) {
+      if (seeds.getW(i) === 6 && points.getY(i) > -90) delays.push(seeds.getZ(i));
+    }
+    return { open: gate.material.uniforms.uOpen.value, visible: gate.visible, age: uTime.value - uReward.value, delays };
+  });
 }
 
 async function replayNearDeadline(run, q, card, reading) {
@@ -97,6 +159,8 @@ async function replayNearDeadline(run, q, card, reading) {
   }
   const before = (await calls(run)).length;
   await run.page.keyboard.press("r");
+  const key = (await watch(run)).input.findLast((event) => event.type === "keydown" && event.code === "KeyR");
+  assert(key && !key.repeat && key.at - solvedAt >= 3949, JSON.stringify(key));
   const replay = () => calls(run).then((entries) => entries[before]);
   await run.until(replay, "R starts the solved line", { timeout: 5000, frames: 0 });
   assert((await replay()).at - solvedAt >= 3950 && (await replay()).at - solvedAt < 4200, JSON.stringify(await replay()));
@@ -132,6 +196,7 @@ async function main(run) {
   await inspectPicker(run);
   await trail(run, "main");
   const start = await crossIn(run, "main");
+  await run.startAudio();
   assert(start.card.n === 1 && start.card.of === 5 && start.card.open === 1 && /Bram/.test(start.card.next));
   assert(start.calls > 3 && start.calls < 40, JSON.stringify(start));
   await surface(run, run.page.locator(".cave-card"), ["Tide Hall", "1 / 5"]);
@@ -149,6 +214,7 @@ async function main(run) {
   await interact(run);
   await bramTalk(run);
   await run.wait(() => window.__ew.game.cave?.calling?.id === "tide-1", "Bram primes the first stone", 5000);
+  await run.step(6);
   await run.mark("bram-first-stone");
   const passed = await run.state();
   assert.deepEqual(passed.cave.passed, ["bram"]);
@@ -158,9 +224,10 @@ async function main(run) {
     const g = window.__ew.game, route = g.orderedSituations();
     return route.length >= 50 && !route.some((q) => q.id === "x06-bram");
   }));
-  await at(run, 0, -6, Math.PI);
-  await forward(run, () => run.wait(() => window.__ew.game.player.root.position.z < -11, "walk through Bram's open gate", 20_000));
-  assert((await run.state()).z <= -11);
+  await steerTo(run, -0.3, -11.5);
+  await steerTo(run, -2.6, -20.5);
+  await steerTo(run, -6.45, -24.3);
+  await look(run, -Math.PI / 2);
   const original = await firstRune(run);
   assert.equal((await watch(run)).toasts["Akmuo sušvito!"].length, 1);
 
@@ -177,12 +244,31 @@ async function main(run) {
   await at(run, 2.05, -37.6, Math.PI + 0.25);
   const q = await openRune(run, "tide-3");
   const masksBefore = (await watch(run)).masks.length;
+  await run.step(6);
+  await inspectPortrait(run, [1.6, -39.4, 0.25]);
+  await run.mark("third-blue");
   await solve(run, q, ["The oak holds up the sky.", "Ąžuolas laiko dangų."], { docked: true });
+  assert.equal((await run.state()).card.lit, 3);
   await run.mark("third-stone-dock");
+  for (const [frames, name] of [[2, "gate-first-accent"], [4, "gate-second-accent"], [3, "gate-third-accent"]]) {
+    await run.step(frames);
+    await run.mark(name);
+  }
+  const opening = await gateFrame(run);
+  assert(opening.visible && opening.open > 0.2 && opening.open < 0.6, JSON.stringify(opening));
+  assert.deepEqual(opening.delays.slice(0, 3).map((delay) => Math.round(delay * 1000)), [0, 180, 360]);
+  await run.ev(() => window.__ew.game.walkTo(-9, -46.5, { kind: "point" }));
+  await run.step(9);
+  await run.mark("gate-half-open-from-path");
+  await run.step(12);
+  const opened = await gateFrame(run);
+  assert(opened.open === 1 && !opened.visible && opened.age >= 1.4, JSON.stringify(opened));
+  assert.equal((await watch(run)).effects.filter(({ name }) => name === "tideGate").length, 1);
+  await run.mark("gate-fully-open");
+  console.log(`gate-sequence ${run.width}x${run.height} ${JSON.stringify({ opening, opened })}`);
   await surface(run, run.page.locator(".town-toasts .toast").filter({ hasText: "Šviečia visi trys akmenys!" }),
     ["Šviečia visi trys akmenys!", "Kelias į Šaknų sodą atviras."], TOAST_WAIT);
   await run.wait(() => window.__ew.store.getState().hud.cave?.open === 2, "Tide opens Root Garden", 15_000);
-  await run.step(29);
   assert.deepEqual((await watch(run)).masks.slice(masksBefore), [3]);
   assert.equal((await watch(run)).toasts["Šviečia visi trys akmenys!"].length, 1);
   const third = await run.state();
@@ -193,16 +279,12 @@ async function main(run) {
     return !game.orderedSituations().some((sit) => p.sits[sit.id]?.completions);
   }));
 
-  await run.ev(() => {
-    const g = window.__ew.game;
-    g.walkTo(-9, -46.5, { kind: "point" });
-  });
   await run.wait(() => !window.__ew.game.autoPath, "walk to the Tide Hall passage", 20_000);
-  await run.ev(() => window.__ew.game.walkTo(-13, -55, { kind: "point" }));
-  await run.wait(() => window.__ew.game.player.root.position.z < -49, "walk through g2 into Root Garden", 20_000);
-  assert((await run.state()).z < -49 && (await run.state()).card.open === 2);
-  assert((await glyph(run)).solved);
-  await run.mark("three-stones-gate-open");
+  await steerTo(run, -13, -55);
+  const garden = await run.state();
+  assert(garden.z < -49 && garden.card.open === 2 && garden.card.n === 2);
+  assert((await glyph(run)).solved && await run.page.locator(".stone-phrase-docked").isVisible());
+  await run.mark("gate-crossed-with-phrase");
 
   const before = (await calls(run)).length;
   await run.press(run.page.locator(".glyph-play"));
@@ -275,9 +357,23 @@ async function missingMedia(run, listed) {
   assert.deepEqual((await watch(run)).hush, [true, false]);
 }
 
+if (process.env.B22_OUT) process.env.B22_EVERY ??= "90";
 await suite("mh-cave", async (run) => {
+  for (const device of DEVICES) await run(device, "first-visit", {
+    normalMotion: true, realMedia: true, save: { settings: { sounds: 0.75, quality: device[0] > 900 ? "high" : "low" } },
+  }, main);
   for (const device of DEVICES) {
-    await run(device, "first-visit", {}, main);
+    await run(device, "deadline-replay", {
+      capture: false, save: { cave: { passed: ["bram"], lit: [], seen: true },
+        place: { zone: "gruta", x: -9.6, z: -24.1, rot: 2.6 } },
+    }, async (view) => {
+      const q = await openRune(view, "tide-1");
+      await view.wait(() => window.__ew.voice() === "idle", "initial 1.2 s clue finishes", 6000, undefined, 0);
+      const card = view.page.locator(".glyph-card");
+      await replayNearDeadline(view, q, card, card.locator(".glyph-text"));
+      assert.equal((await tideCredit(view)).count, 1);
+      console.log(`deadline ${view.width}x${view.height} ${JSON.stringify((await watch(view)).input.filter(({ code }) => code === "KeyR"))}`);
+    });
     for (const media of ["no-manifest", "listed-missing"]) {
       await run(device, media, {
         media, save: { cave: { passed: ["bram"], lit: [], seen: true }, place: { zone: "gruta", x: -6.4, z: -24.5, rot: -Math.PI / 2 } },

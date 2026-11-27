@@ -56,6 +56,7 @@ export const STEPS: Record<Surface, StepSound> = {
 export const LOOPS = {
   /** small waves on sand */
   sea: { file: "sea.mp3", start: 0.15, end: 7.75, gain: 0.5 },
+  cave: { file: "cave-drip-loop.mp3", start: 0.10, end: 29.90, gain: 0.24 },
   /** a market's far-off murmur, no words */
   market: { file: "market.mp3", start: 0.15, end: 7.95, gain: 0.26 },
 } as const;
@@ -93,6 +94,12 @@ export interface SampleDef { files: readonly string[]; gain: number; synth?: Syn
 const takes = (stem: string, n: number) => Array.from({ length: n }, (_, i) => `${stem}-${i + 1}.mp3`);
 
 export const SAMPLES = {
+  tideFirst: { files: ["stone-chime-1.mp3"], gain: 0.36 },
+  tideSecond: { files: ["stone-chime-2.mp3"], gain: 0.36 },
+  tideThird: { files: ["stone-chime-3.mp3"], gain: 0.36 },
+  tideGate: { files: ["stone-chord-1.mp3"], gain: 0.38 },
+  caveGlyph: { files: ["glyph-glow-1.mp3"], gain: 0.13, synth: null },
+  caveGate: { files: ["gate-rumble-1.mp3"], gain: 0.17, synth: null },
   // the pool hall (both towns)
   cueStrike: { files: takes("cue-strike", 4), gain: 0.42 },
   poolClick: { files: takes("pool-clack", 5), gain: 0.5 },
@@ -142,6 +149,7 @@ export const isSample = (name: string): name is SampleName => Object.prototype.h
 
 /** The takes a mini-game loads as it starts (audio.preload), so its first move already sounds recorded. */
 export const MODE_SAMPLES: Record<string, readonly SampleName[]> = {
+  cave: ["tideFirst", "tideSecond", "tideThird", "tideGate", "caveGlyph", "caveGate"],
   taxi: ["taxiTurn"],
   billiards: ["cueStrike", "poolClick", "poolCushion", "poolDrop", "breakShot", "chalk", "winSting"],
   gofish: ["cardShuffle", "cardSlide", "cardFlip", "pairChime", "bloop", "winJingle"],

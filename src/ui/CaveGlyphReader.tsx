@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { game } from "../game/gameRef";
 import { isPhoneDevice } from "../game/quality";
 import { FeedbackBadge } from "./kit/FeedbackBadge";
@@ -13,6 +14,7 @@ const classes = {
 
 export default function CaveGlyphReader({ g, cave, exitLabel }: { g: GlyphQuiz; cave: CaveQuest; exitLabel: string }) {
   const copy = CAVE_COPY.quiz, listening = g.mic === "listening";
+  const layout = useCallback((panel: DOMRectReadOnly) => game?.frameCaveQuiz?.(g.opening, panel), [g.opening]);
   const pick = (index: number) => cave.pick(index, g.opening);
   return <StonePhraseCard title={copy.title.lt} classNames={classes}
     source={g.source} phrase={{ sentence: g.s }} shown={g.shown} solved={g.solved}
@@ -20,6 +22,7 @@ export default function CaveGlyphReader({ g, cave, exitLabel }: { g: GlyphQuiz; 
     returnFocus={document.querySelector<HTMLElement>(".stage canvas")}
     expedition={{ label: exitLabel, exit: () => game?.exitCaveExpedition?.(),
       docked: g.solved && !g.expanded, phone: isPhoneDevice(), text: g.text, toggle: () => cave.toggleStudy(g.opening) }}
+    onQuizLayout={layout}
     quizKeys={{ count: g.options.length, pick }}
     heading={<div lang="lt"><h2>{g.solved ? copy.solved.lt : copy.question.lt}</h2>
       {g.solved && g.unavailable && <small>{copy.replayUnavailable.lt}</small>}</div>}

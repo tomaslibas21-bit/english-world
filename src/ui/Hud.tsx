@@ -152,7 +152,7 @@ export function Hud() {
   }
   const note = townNote(hud);
   const libraryArrival = hud.minimap.zone === "library" && note === "banner" ? hud.zoneBanner : null;
-  const banner = hud.zoneBanner && note === "banner" && !libraryArrival ? splitLead(hud.zoneBanner.title) : null;
+  const banner = (!inCave || !hud.glyph || hud.glyph.solved) && hud.zoneBanner && note === "banner" && !libraryArrival ? splitLead(hud.zoneBanner.title) : null;
   const subtitle = hud.zoneBanner?.sub;
   const guideVisible = !hud.panel && note === "guide";
   const moving = hud.walking || riding;
@@ -589,7 +589,7 @@ function Minimap({ w, h, arrival }: Screen & { arrival?: HudState["zoneBanner"] 
   const ref = useRef<HTMLCanvasElement>(null);
   const card = useRef<HTMLSpanElement>(null);
   const mm = useStore((s) => s.hud.minimap);
-  const zoneName = useStore((s) => s.hud.zoneName);
+  const zoneName = useStore((s) => s.hud.glyph && !s.hud.glyph.solved ? "" : s.hud.zoneName);
   // Town rooms fold the round map into a place label. The cave has its own ground plan.
   const region = mm.zone === "gruta" ? mm.zone : game?.mapRegion?.(mm.px, mm.pz);
   const inside = mm.zone !== "town" && region !== "gruta";

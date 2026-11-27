@@ -29,6 +29,7 @@ export type StonePhraseCardProps = {
   onReplay(): void;
   onDismiss(): void;
   returnFocus?: HTMLElement | null;
+  onQuizLayout?(panel: DOMRectReadOnly): void;
   quizKeys?: { count: number; pick(index: number): void };
   heading?: ReactNode;
   reveal?: ReactNode;
@@ -69,7 +70,7 @@ function ReadingText({ sentence, ipa, targetLang }: { sentence: Sentence; ipa: b
 
 /** Mount this dialog for one stone opening. The caller owns quiz and playback state. */
 export default function StonePhraseCard({ title, labels = PHRASE_CARD_UI, classNames = {}, targetLang = "en", helperLang = "lt",
-  source, phrase, shown, solved, onReplay, onDismiss, returnFocus, quizKeys, heading, reveal, quiz, mic, expedition }: StonePhraseCardProps) {
+  source, phrase, shown, solved, onReplay, onDismiss, returnFocus, onQuizLayout, quizKeys, heading, reveal, quiz, mic, expedition }: StonePhraseCardProps) {
   const docked = expedition?.docked ?? false;
   const [veil, setVeil] = useState<HTMLDialogElement | null>(null);
   const panel = useRef<HTMLElement>(null);
@@ -109,6 +110,27 @@ export default function StonePhraseCard({ title, labels = PHRASE_CARD_UI, classN
   }, [veil, docked]);
 
   useLayoutEffect(() => {
+    const card = panel.current;
+    if (!veil || solved || !card || !onQuizLayout) return;
+    let measured = "";
+    const measure = () => {
+      const rect = card.getBoundingClientRect();
+      const layout = `${rect.left},${rect.top},${window.innerWidth},${window.innerHeight}`;
+      if (measured === layout) return;
+      measured = layout;
+      onQuizLayout(rect);
+    };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(card);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [veil, solved, onQuizLayout]);
+
+  useLayoutEffect(() => {
     if (!veil) return;
     // WordPopover and NatTip handle Esc at window capture. The stone receives it at document capture next.
     const keyDown = (event: KeyboardEvent) => {
@@ -118,6 +140,7 @@ export default function StonePhraseCard({ title, labels = PHRASE_CARD_UI, classN
         if (conv.active || hud.panel) return;
       }
       const key = event.key.toLowerCase();
+      if (docked && key === "r") return; // The world owns R while the expedition dock is nonmodal.
       if (key === "escape") {
         event.preventDefault();
         event.stopPropagation();
@@ -192,7 +215,12 @@ export default function StonePhraseCard({ title, labels = PHRASE_CARD_UI, classN
       <div className={withClass("stone-phrase-reading", classNames.reading)}>
         <div className="stone-phrase-controls">
           <button type="button" className={withClass("stone-phrase-replay", classNames.replay)} aria-label={labels.replay} title={labels.replay}
-            onClick={onReplay}><Icon name="speaker" size={20} /></button>
+            onClick={onReplay} onTouchEnd={docked ? (event) => {
+              const touch = event.changedTouches[0];
+              if (!touch || !event.currentTarget.contains(document.elementFromPoint(touch.clientX, touch.clientY))) return;
+              event.preventDefault();
+              onReplay();
+            } : undefined}><Icon name="speaker" size={20} /></button>
           {expedition && docked && <button type="button" className="stone-phrase-expand" aria-expanded={false}
             onClick={expedition.toggle}><span lang={targetLang}>{expedition.text}</span><Icon name="chevronUp" size={16} /></button>}
           <div className="toggles">

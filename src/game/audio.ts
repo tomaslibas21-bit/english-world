@@ -1283,8 +1283,8 @@ export class AudioSystem {
    *  sounded like hiss; the loops are recordings.
    *  `sea` 0–1: how near the sea is, for the gulls; `surf` 0–1: the surf's loudness; `market`, `harbor`, `plaza` 0–1:
    *  how near those are; `tropical`: Puerto Colibrí's birds and its bit of far-off music instead of Maple Harbor's. */
-  ambience(on: boolean, { sea = 0, surf = 0, gulls = false, birds = 0, cafe = false, market = 0, harbor = 0, plaza = 0, tropical = false }:
-    { sea?: number; surf?: number; gulls?: boolean; birds?: number; cafe?: boolean; market?: number; harbor?: number; plaza?: number; tropical?: boolean } = {}) {
+  ambience(on: boolean, { sea = 0, surf = 0, gulls = false, birds = 0, cafe = false, market = 0, harbor = 0, plaza = 0, tropical = false, cave = false }:
+    { sea?: number; surf?: number; gulls?: boolean; birds?: number; cafe?: boolean; market?: number; harbor?: number; plaza?: number; tropical?: boolean; cave?: boolean } = {}) {
     const ctx = this.ctx;
     this.surfTarget = on ? surf : 0;
     const live = on && !this.privateCaptures && !globalThis.document?.hidden && this.volume > 0 && this.soundsLevel > 0 && !!ctx && ctx.state === "running";
@@ -1297,6 +1297,7 @@ export class AudioSystem {
     this.amb ??= { nextGull: now + 4, nextBird: now + 2, nextClink: now + 3, nextBell: now + 5, nextHorn: now + 40 + Math.random() * 40, nextTune: now + 12 + Math.random() * 15 };
     this.loop("sea", surf);
     this.loop("market", market);
+    this.loop("cave", cave ? 0.65 : 0);
     if (gulls && now > this.amb.nextGull) {
       this.amb.nextGull = now + 6 + Math.random() * 9;
       const calls = 1 + Math.floor(Math.random() * 3);

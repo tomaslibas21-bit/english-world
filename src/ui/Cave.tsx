@@ -39,7 +39,7 @@ export default function Cave({ phoneToast }: { phoneToast: boolean }) {
     onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") event.stopPropagation(); }}>
     <button type="button" className="collapse-btn cave-toggle" aria-expanded={open} aria-controls="cave-details"
       title={(open ? copy.collapse : copy.expand).lt} onClick={() => { setExpanded(!open); setDuringToast(phoneToast && !open); }}>
-      <b lang="en">{card.name}</b>{!open && stones}{count}<Icon name={open ? "chevronUp" : "chevronDown"} size={16} />
+      {(!glyph || glyph.solved) && <b lang="en">{card.name}</b>}{!open && stones}{count}<Icon name={open ? "chevronUp" : "chevronDown"} size={16} />
     </button>
     {open && <div id="cave-details" lang="lt">
       <div className="cave-description"><small>{card.lt}</small>{stones}</div>

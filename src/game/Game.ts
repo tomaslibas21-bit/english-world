@@ -323,7 +323,8 @@ export class Game implements GameApi {
   private get caveCode() { return this.caveTravel.code; }
   private caveZone?: CaveZone;
   private caveTravel = new CaveLoader();
-  private stoneFramingAt?: THREE.Vector3;
+  private stoneFraming?: number;
+  private bramFraming = 0;
   private caveStickHeld = false;
   private caveKeys = new Set<string>();
   private restoreCaveScene?: () => void;
@@ -1242,6 +1243,7 @@ export class Game implements GameApi {
       if (wild && departing) this.caveZone?.restoreProgress();
       if (departing || wild) {
         this.releaseStoneFraming();
+        this.releaseBramFraming();
         this.caveStickHeld ||= !!(this.joy.x || this.joy.y);
         for (const key of this.keys) this.caveKeys.add(key);
         this.keys.clear();
@@ -1600,7 +1602,12 @@ export class Game implements GameApi {
     if (k === "j") st.setHud({ panel: "journal" });
     if (k === "p") st.setHud({ panel: "phone" });
     if (k === "g") this.autoWalkToObjective();
-    if (k === "r" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) radio.power();
+    if ((k === "r" || e.code === "KeyR") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (st.hud.glyph?.solved && !st.hud.glyph.expanded && this.cave) {
+        e.preventDefault();
+        if (!e.repeat) this.cave.say(st.hud.glyph.opening);
+      } else if (k === "r" && !e.repeat) radio.power();
+    }
     if (k === "escape") st.setHud({ panel: "settings" });
   };
   private onKeyUp = (e: KeyboardEvent) => {
@@ -2886,15 +2893,8 @@ export class Game implements GameApi {
     const cave = this.cave, at = this.player.root.position;
     if (this.transitioning || this.session?.active || st.hud.panel || this.hop.air || !cave?.open(id, at)) return;
     this.releaseStoneFraming();
-    const site = cave.rules.stones.get(id);
-    if (site && this.wild && this.caveCode) {
-      const gate = cave.rules.config.gates.find(({ to }) => to === site.chamber + 1);
-      const shot = this.caveCode.aimStone(this.wild.space, site.stone, at, this.rig.cam, isPhoneDevice(), gate);
-      if (shot) {
-        this.stoneFramingAt = at.clone();
-        this.rig.frameStone(shot);
-      }
-    }
+    this.releaseBramFraming();
+    this.guidance.group.visible = false;
     this.keys.clear();
     this.caveStickHeld ||= !!(this.joy.x || this.joy.y);
     this.joy.x = this.joy.y = 0;
@@ -2903,11 +2903,44 @@ export class Game implements GameApi {
     this.vel.set(0, 0, 0);
   }
 
+  frameCaveQuiz(opening: number, panel: DOMRectReadOnly) {
+    const { glyph, cave: card } = useStore.getState().hud;
+    const cave = this.cave, wild = this.wild, code = this.caveCode;
+    if (!cave || !wild || !code || glyph?.opening !== opening || glyph.solved) return;
+    const site = cave.rules.stones.get(glyph.id);
+    if (!site) return;
+    const canvas = this.renderer.domElement.getBoundingClientRect();
+    const gate = card && card.n === site.chamber + 1 && card.lit === card.stones - 1 && card.open === card.n
+      ? cave.rules.config.gates.find(({ to }) => to === site.chamber + 1) : undefined;
+    const shot = code.aimStone(wild.space, site.stone, this.rig.cam, canvas,
+      { left: panel.left - canvas.left, top: panel.top - canvas.top }, isPhoneDevice() && canvas.width < canvas.height, gate);
+    if (!shot) return;
+    this.stoneFraming = opening;
+    this.player.root.visible = false;
+    this.rig.frameStone(shot);
+  }
+
   private releaseStoneFraming() {
-    if (!this.stoneFramingAt) return;
-    this.stoneFramingAt = undefined;
+    if (this.stoneFraming === undefined) return;
+    this.stoneFraming = undefined;
+    this.player.root.visible = true;
     this.rig.clearStoneShot();
   }
+
+  private releaseBramFraming() {
+    if (this.bramFraming <= 0) return;
+    this.bramFraming = 0;
+    this.rig.clearStoneShot();
+  }
+
+  private frameBramDirection = (stone: import("./cave/plan").Stone) => {
+    if (!this.wild || !this.caveCode) return;
+    const shot = this.caveCode.aimBramDirection(this.wild.space, this.player.root.position, stone);
+    this.rig.yaw = Math.PI;
+    this.rig.frameStone(shot);
+    this.bramFraming = 1.2;
+    return shot.cue;
+  };
 
   private aimTree() {
     if (!this.wild || !this.caveCode) return;
@@ -3552,6 +3585,10 @@ export class Game implements GameApi {
 
   private sceneScreenFeet = new THREE.Vector3();
   private applyWalkingViewShift(w: number, h: number, talking: boolean) {
+    if (this.stoneFraming !== undefined || this.bramFraming > 0) {
+      this.rig.applyViewShift(w, h, 0, 0);
+      return;
+    }
     const stageShift = this.rig.mode === "stage" ? this.rig.stage?.shiftY : undefined;
     const walkingLens = this.rig.mode === "follow" || this.rig.mode === "interior";
     const uprightShift = this.rig.mode !== "talk" && h > w * 1.15 ? (this.rig.mode === "follow" ? 0.12 : 0.1) : 0;
@@ -3711,15 +3748,18 @@ export class Game implements GameApi {
     this.zone.interior?.update?.(this.t, dt);
     this.wild?.frame?.(this.t, dt, this.rig.cam, this.player.root.position, h * this.renderer.getPixelRatio());
     const position = this.player.root.position;
-    if (this.stoneFramingAt && (!st.hud.glyph || this.stoneFramingAt.distanceToSquared(position) > 0.035 ** 2)) {
-      this.releaseStoneFraming();
+    if (this.stoneFraming !== undefined && st.hud.glyph?.opening !== this.stoneFraming) this.releaseStoneFraming();
+    if (this.bramFraming > 0) {
+      if (this.bramFraming <= dt || talking || !this.cave) this.releaseBramFraming();
+      else this.bramFraming -= dt;
     }
     this.coveArt.update(this.town.group, this.zone.id === "town", position.x, position.z, !this.caveTravel.pending);
     this.cave?.update(dt, position, this.heading, blocked || !!this.conversationLoads || document.hidden || this.hop.air,
-      this.offerOak);
+      this.offerOak, this.frameBramDirection);
     this.modes.tick(dt, !this.zone.interior && !talking && !this.flight);
-    this.guidance.visible = !talking && !mode && !this.flight;
-    this.guidance.group.visible = !talking && !mode && !this.flight;
+    this.guidance.visible = !talking && !mode && !this.flight && !this.cave?.readerBlocking
+      && this.stoneFraming === undefined && this.bramFraming <= 0;
+    this.guidance.group.visible = this.guidance.visible;
     this.guidance.update(dt, this.wild?.floor ?? (this.zone.interior ? undefined : floorY));
     // guidance path (throttled)
     this.pathT -= dt;
@@ -3896,7 +3936,7 @@ export class Game implements GameApi {
       const market = !out ? (this.zone.id === "market" ? 0.75 : cafe ? 0.45 : 0) : Math.max(onSquare ? 0.3 : 0, marketOutdoors ? near("market") : 0);
       audio.ambience(this.ambienceAllowed() && (!this.wild || !this.transitioning), {
         sea, surf: out ? surfLevel(pz - SHORE.top) : this.wild ? this.caveCode!.caveWaterLevel(px, pz) : 0, gulls: out && sea > 0.4, birds: out ? (inPark ? 1 : 0.35 * (1 - sea)) : 0, cafe,
-        market, harbor: out ? near("the-pier", 34) * sea : 0, plaza: out && onSquare ? 1 : 0, tropical,
+        market, harbor: out ? near("the-pier", 34) * sea : 0, plaza: out && onSquare ? 1 : 0, tropical, cave: !!this.wild,
       });
     }
     // "walking" for the HUD (the task card folds away while you walk): after 0.4 s on the move, until
@@ -4166,6 +4206,10 @@ export class Game implements GameApi {
     // camera's own swing behind the player doesn't turn it, the player's drag does); the stick pushed far: a run
     const source = this.inputStick();
     const stick = (!blocked || through) && (source.x !== 0 || source.y !== 0);
+    if (!blocked && (ix || iz || stick || this.autoPath?.length)) {
+      this.releaseStoneFraming();
+      this.releaseBramFraming();
+    }
     if (this.benchReturn) {
       if (!blocked && (ix || iz || stick || this.autoPath?.length)) this.leaveBench();
       else { this.updateModePose(dt, this.heading); return; }

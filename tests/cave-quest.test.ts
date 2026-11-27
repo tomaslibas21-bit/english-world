@@ -110,7 +110,7 @@ describe("Slate Cove listening and story", () => {
     expect(release).not.toHaveBeenCalled();
     expect(hush).toHaveBeenLastCalledWith("cave-reader", false);
     expect(gates.mock.calls.flat()).toEqual([1, 3]);
-    expect(view.celebrateGate).toHaveBeenCalledExactlyOnceWith("g2");
+    expect(view.celebrateGate).toHaveBeenCalledExactlyOnceWith("g2", at("tide-3"));
     quest.update(0.1, { x: -12, z: -55 }, 0, quest.readerBlocking);
     expect(useStore.getState().hud.cave).toMatchObject({ n: 2, open: 2 });
     quest.toggleStudy(opening);
@@ -122,6 +122,28 @@ describe("Slate Cove listening and story", () => {
     expect(release).toHaveBeenCalledTimes(1);
     expect(persist.mock.calls.filter(([, phrase]) => phrase)).toHaveLength(1);
     expect(gates.mock.calls.flat()).toEqual([1, 3]);
+  });
+
+  it("starts one replay at 3.95 seconds and keeps it alive on the first steps away", async () => {
+    const { quest, persist } = await visit({ lit: [], passed: ["bram"] });
+    vi.mocked(audio.hasClip).mockReturnValue(true);
+    const play = vi.spyOn(audio, "play").mockResolvedValueOnce(true).mockImplementationOnce((_, __, ___, options) => {
+      return new Promise((finish) => {
+        setTimeout(() => finish(!options?.signal?.aborted), 1200);
+      });
+    });
+    const { opening } = solve(quest, "tide-1");
+    await vi.advanceTimersByTimeAsync(3950);
+    quest.say(opening);
+    quest.say(opening);
+    const replay = play.mock.lastCall?.[3]?.signal;
+    quest.update(0.05, { x: -6, z: -24 }, Math.PI, false);
+    await vi.advanceTimersByTimeAsync(1200);
+    expect(play).toHaveBeenCalledTimes(2);
+    expect(replay?.aborted).toBe(false);
+    expect(glyph()).toMatchObject({ opening, solved: true });
+    expect(persist.mock.calls.filter(([, phrase]) => phrase)).toHaveLength(1);
+    quest.dispose();
   });
 
   it("holds Bram's first marker for 1.2 seconds after conversation", async () => {

@@ -22,6 +22,7 @@ export type GuideKind = "cave" | "objective";
 
 export interface GameApi {
   readonly noticeboard?: import("./noticeboard/posting").DailyBoard;
+  frameCaveQuiz?(opening: number, panel: DOMRectReadOnly): void;
   readonly cave?: import("./cave/quest").CaveQuest | null;
   exitCaveExpedition?(): void;
   readonly caveMapBounds?: { minX: number; maxX: number; minZ: number; maxZ: number };

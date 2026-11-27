@@ -4,6 +4,7 @@ import { reducedMotion, richFx } from "../quality";
 import { useStore } from "../../state/store";
 import { Colliders, rand } from "../world/util";
 import * as P from "./plan";
+import { nearGateAccent } from "./framing";
 
 import type { CaveArt, CaveQuestConfig } from "./config";
 import type { createCaveRouting } from "./routing";
@@ -136,10 +137,10 @@ export interface CaveView {
   update(t: number, dt: number, cam: THREE.PerspectiveCamera, at: THREE.Vector3, h: number): void;
   /** Opens or shuts a gate (its veil fades; its colliders come and go). */
   setGate(id: string, open: boolean, now?: boolean): void;
-  celebrateGate?(id: string): void;
+  celebrateGate?(id: string, stone: P.Stone): void;
   /** A stone's glyph lit (gold) or waiting (pale blue); `calling`: the one speaking now beats brighter. */
   setStone(id: string, lit: boolean): void;
-  setCalling(id: string | null, guided?: boolean): void;
+  setCalling(id: string | null, guided?: boolean, cue?: { x: number; y: number; z: number }): void;
   /** A burst of sparks at a stone, a gate or the tree (something has just happened there). */
   burst(x: number, y: number, z: number, colour: string): void;
   /** The oak in flower (the heart found). */
@@ -903,6 +904,8 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
   const accentAt = sparks.size.length;
   for (let i = 0; i < 4; i++) sparks.add(6, 0, -99, 0, "#ffcb66", i === 3 ? 1.6 : 0.95, Math.min(i, 2) * 0.18, r);
 
+  const directionAt = sparks.add(2, 0, -99, 0, "#79eaff", 4.8, 0, r);
+
   // ---- put together
   const rockMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const rocks = sink.meshes(rockMat);
@@ -958,7 +961,7 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
           a = (1.0 - f) * step(0.001, f); size *= 1.0 + f;
         } else {                    // the timed path accents share the cave's point batch
           float age = uTime - uReward - reach;
-          a = smoothstep(0.0, 0.09, age) * (1.0 - smoothstep(0.18, 0.65, age));
+          a = smoothstep(0.0, 0.09, age) * (1.0 - smoothstep(0.18, 1.02, age));
           size *= 0.8 + 0.4 * a;
         }
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -1067,12 +1070,14 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
       if (open) col.closed &= ~(1 << g.index);
       else col.closed |= 1 << g.index;
     },
-    celebrateGate(id) {
+    celebrateGate(id, stone) {
       const g = gates.get(id);
       if (!g || reducedMotion()) return;
       const index = P.PATH.findIndex(([x, z]) => Math.hypot(x - g.x, z - g.z) < 1);
       if (index < 2) return;
-      for (let i = 0; i < 3; i++) {
+      const first = nearGateAccent(stone, g);
+      sPos.setXYZ(accentAt, first.x, first.y, first.z);
+      for (let i = 1; i < 3; i++) {
         const [x, z] = P.PATH[index - 2 + i];
         sPos.setXYZ(accentAt + i, x, 0.52, z);
       }
@@ -1092,7 +1097,14 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
       sCol.setXYZ(s.halo, h.r, h.g, h.b); sCol.needsUpdate = true;
       sSize.setX(s.halo, lit ? 5 : 3.4); sSize.needsUpdate = true;
     },
-    setCalling(id, guided) {
+    setCalling(id, guided, cue) {
+      if (guided && cue) {
+        sPos.setXYZ(directionAt, cue.x, cue.y, cue.z);
+        sPos.needsUpdate = true;
+      } else if (sPos.getY(directionAt) > -99) {
+        sPos.setY(directionAt, -99);
+        sPos.needsUpdate = true;
+      }
       if (guided && richFx() && useStore.getState().settings.quality === "high") {
         const lagoon = P.POOLS[1];
         for (let i = 0; i < 3; i++) sPos.setY(accentAt + i, -99);
@@ -1101,7 +1113,7 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
         pointsU.uReward.value = pointsU.uTime.value;
       }
       for (let i = 0; i < stones.length; i++) {
-        const s = stones[i], on = s.id === id;
+        const s = stones[i], on = s.id === id && !cue;
         // (the one speaking: its halo wider)
         if ((sSize.getX(s.halo) > 5.5) !== on && sSize.getX(s.halo) !== 5) { sSize.setX(s.halo, on ? 6.5 : 3.4); sSize.needsUpdate = true; }
       }

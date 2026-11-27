@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { basename, dirname, join } from "node:path";
 import { performance } from "node:perf_hooks";
+import { existsSync, readdirSync, writeFileSync } from "node:fs";
 import { setTimeout as wall } from "node:timers/promises";
 import { tsImport } from "tsx/esm/api";
 import { openPhoneMenu } from "../screen-harness.mjs";
@@ -63,11 +64,16 @@ const progress = {
   coach: { done: true, run: true, view: true, seen: { list: true, talk: true, walk: true } },
 };
 
-function installClock([key, save]) {
+function installClock([key, save, microphone]) {
   sessionStorage.setItem("ew-play-now", "1");
   if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(save));
   window.SpeechRecognition = undefined;
   window.webkitSpeechRecognition = undefined;
+  if (microphone) window.SpeechRecognition = class {
+    start() { queueMicrotask(() => this.onstart?.()); }
+    stop() { this.abort(); }
+    abort() { queueMicrotask(() => this.onend?.()); }
+  };
   Object.defineProperty(window, "speechSynthesis", { configurable: true, value: undefined });
   window.__caveWallNow = performance.now.bind(performance);
   let now = 1000, next = 0, seed = 20261122;
@@ -107,7 +113,23 @@ const clips = Object.fromEntries([
 
 function observe() {
   const { audio, store, game } = window.__ew;
-  const watch = window.__caveWatch = { calls: [], hush: [], toasts: {}, masks: [], hearts: 0, trees: 0, events: [], solvedAt: 0 };
+  const watch = window.__caveWatch = { calls: [], input: [], effects: [], peakCalls: 0, timeOrigin: performance.timeOrigin, hush: [], toasts: {}, masks: [], hearts: 0, trees: 0, events: [], solvedAt: 0 };
+  for (const type of ["keydown", "keyup", "pointerdown", "pointermove", "pointerup", "touchend"]) {
+    document.addEventListener(type, (event) => {
+      if (!event.isTrusted || (type === "pointermove" && !event.buttons)) return;
+      watch.input.push({
+        type, at: Math.round(window.__caveWallNow()), frame: Math.round(performance.now()),
+        ...(event.key ? { key: event.key, code: event.code, repeat: event.repeat } : {}),
+        ...(event.pointerType ? { pointer: event.pointerType, x: event.clientX, y: event.clientY } : {}),
+        target: event.target?.closest?.("button, .joy, canvas")?.className ?? event.target?.tagName,
+      });
+    }, true);
+  }
+  const drawCalls = () => {
+    if (game.zoneId === "gruta") watch.peakCalls = Math.max(watch.peakCalls, game.renderer?.info.render.calls ?? 0);
+    requestAnimationFrame(drawCalls);
+  };
+  requestAnimationFrame(drawCalls);
   // (light mode's window.__ew has the game and the store only: its recordings cannot be watched from here)
   if (audio) {
   const play = audio.play;
@@ -127,6 +149,11 @@ function observe() {
     if (name === "tree-heard" || name === "cave-pass") watch.events.push([name, data?.gate ?? null]);
     return onEvent.call(this, name, data);
   };
+  const sfx = audio.sfx;
+  audio.sfx = function (name, ...args) {
+    if (name.startsWith("tide") || name.startsWith("cave")) watch.effects.push({ name, frame: performance.now() });
+    return sfx.call(this, name, ...args);
+  };
   const hush = audio.hush;
   audio.hush = function (...args) {
     if (args[0] === "cave-reader") watch.hush.push(args[1]);
@@ -142,6 +169,50 @@ function observe() {
       const ids = watch.toasts[toast.title] ??= [];
       if (!ids.includes(toast.id)) ids.push(toast.id);
     }
+  });
+}
+
+function captureCaveAudio() {
+  const { audio } = window.__ew;
+  const ctx = audio.context();
+  if (!ctx || !globalThis.MediaRecorder) return;
+  const sink = ctx.createMediaStreamDestination();
+  audio.out(ctx).connect(sink);
+  audio.fx(ctx).connect(sink);
+  const voice = audio.media();
+  let track;
+  const addVoice = () => {
+    try {
+      const stream = voice.captureStream();
+      if (!stream.getAudioTracks().length) return;
+      track?.disconnect();
+      track = ctx.createMediaStreamSource(stream);
+      track.connect(sink);
+    } catch { /* A voice served without CORS can still play locally. */ }
+  };
+  voice.addEventListener("playing", addVoice);
+  const connect = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function (destination, ...ports) {
+    const result = connect.call(this, destination, ...ports);
+    if (this.context === ctx && destination === ctx.destination) connect.call(this, sink, ...ports);
+    return result;
+  };
+  const recorder = new MediaRecorder(sink.stream, { mimeType: "audio/webm" });
+  const chunks = [], startedAt = Date.now();
+  recorder.ondataavailable = ({ data }) => chunks.push(data);
+  recorder.start();
+  window.__stopCaveAudio = () => new Promise((resolve) => {
+    recorder.onstop = () => {
+      const reader = new FileReader();
+      reader.onload = () => resolve({ startedAt, data: String(reader.result).split(",")[1] });
+      reader.readAsDataURL(new Blob(chunks, { type: recorder.mimeType }));
+    };
+    voice.removeEventListener("playing", addVoice);
+    AudioNode.prototype.connect = connect;
+    recorder.stop();
+    track?.disconnect();
+    audio.out(ctx).disconnect(sink);
+    audio.fx(ctx).disconnect(sink);
   });
 }
 
@@ -180,7 +251,7 @@ async function close(resource, failed) {
 async function withGame(browser, script, [width, height], scenario, options, test) {
   const phone = width < 900;
   const context = await browser.newContext({
-    viewport: { width, height }, serviceWorkers: "block", reducedMotion: "reduce",
+    viewport: { width, height }, serviceWorkers: "block", reducedMotion: options.normalMotion ? "no-preference" : "reduce",
     ...(phone && { isMobile: true, hasTouch: true, deviceScaleFactor: 2 }),
     ...(options.userAgent && { userAgent: options.userAgent }),
   });
@@ -193,7 +264,12 @@ async function withGame(browser, script, [width, height], scenario, options, tes
   let captureFrames = false;
 
   async function capture(name) {
-    if (!shots) return;
+    if (!shots && !(options.normalMotion && process.env.B22_OUT && /^(third-|gate-|bram-first|tide-hidden|tide-wrong|tide-gold)/.test(name))) return;
+    if (!shots) {
+      await page.screenshot({ path: join(process.env.B22_OUT, `${label}-${name}.jpg`), type: "jpeg", quality: 70, scale: "css", timeout: 3000 })
+        .catch((error) => console.warn(`${label}: could not capture ${name}`, error.message));
+      return;
+    }
     const folder = highlights.has(name) || /-approach-v\d+$/.test(name) ? "highlights" : "";
     const path = join(shots, folder, `${label}-${name}.png`);
     try {
@@ -225,6 +301,11 @@ async function withGame(browser, script, [width, height], scenario, options, tes
         return screenshot({ ...options, path, timeout: 3_000 });
       };
     }
+    // The recorder uses served recordings when available. The deadline fixture always uses its exact 1.2 s clip.
+    const realSource = new Set();
+    const fallbackSource = new Set();
+    const availableVoiceFiles = options.realMedia
+      ? new Set(readdirSync(new URL("../../../public/audio-v2/", import.meta.url))) : null;
     await context.route("**/*", async (route) => {
       const request = route.request(), url = new URL(request.url());
       const match = url.pathname.match(/\/([\da-f]{12})\.mp3$/i);
@@ -233,22 +314,40 @@ async function withGame(browser, script, [width, height], scenario, options, tes
         const key = match[1], duration = clips[key];
         requests.push({ key, path: url.pathname, duration: duration ?? null });
         if (key === missing) return route.fulfill({ status: 404, headers });
-        if (duration) return route.fulfill({ contentType: "audio/wav", headers, body: wav.get(duration) });
+        if (options.realMedia && url.origin === base.origin) {
+          const file = new URL(`../../../public${url.pathname}`, import.meta.url);
+          if (existsSync(file)) {
+            realSource.add(key);
+            return route.continue();
+          }
+        }
+        if (duration) {
+          fallbackSource.add(key);
+          return route.fulfill({ contentType: "audio/wav", headers, body: wav.get(duration) });
+        }
       }
       if (/\/audio-v2\/manifest\.json$/.test(url.pathname)) {
         requests.push({ manifest: options.media || "recorded" });
         if (options.media === "no-manifest") return route.fulfill({ status: 200, body: "", headers });
+        if (options.realMedia) {
+          const manifest = await route.fetch();
+          if (manifest.ok()) {
+            const available = await manifest.json();
+            const local = Object.fromEntries(Object.entries(available).filter(([key]) => availableVoiceFiles?.has(key + ".mp3")));
+            return route.fulfill({ json: { ...clips, ...local }, headers });
+          }
+        }
         return route.fulfill({ json: clips, headers });
       }
       if (/\/audio-v2\/repair-versions\.json$/.test(url.pathname)) return route.fulfill({ json: {}, headers });
-      if (url.origin === base.origin && request.method() === "GET" && !/\/(?:api|rest\/v1)\/|\.mp3$/i.test(url.pathname)) return route.continue();
+      if (url.origin === base.origin && request.method() === "GET" && (url.pathname.startsWith("/sfx/") || !/\/(?:api|rest\/v1)\/|\.mp3$/i.test(url.pathname))) return route.continue();
       return route.fulfill({ status: 204, headers });
     });
     await page.addInitScript(installClock, [`${storage}-progress-v1`, {
       ...progress, ...options.save,
       profile: { ...progress.profile, ...options.save?.profile },
       settings: { ...progress.settings, ...(process.env.B22_OUT ? { quality: phone ? "low" : "high", sounds: 0.75 } : {}), ...options.save?.settings },
-    }]);
+    }, options.normalMotion]);
 
     const ev = (fn, arg) => page.evaluate(fn, arg);
     // The chain counts numeric arguments on evaluations mentioning __step. Layout, boot and
@@ -291,7 +390,21 @@ async function withGame(browser, script, [width, height], scenario, options, tes
       console.log(`ok ${label} ${name} @ ${Math.round(performance.now())}ms`);
       await capture(name);
     };
+    const timeline = [];
+    let coldReadyMs;
     async function enter(reload = false) {
+      if (reload && options.normalMotion) {
+        timeline.push(await ev(() => window.__caveWatch));
+        if (process.env.B22_OUT) {
+          const audio = await ev(() => window.__stopCaveAudio?.());
+          if (audio) {
+            const file = join(process.env.B22_OUT, label + ".webm");
+            writeFileSync(file, Buffer.from(audio.data, "base64"));
+            console.log("cave-audio", label, audio.startedAt, file);
+          }
+        }
+      }
+      const started = performance.now();
       captureFrames = false;
       const nav = { waitUntil: "domcontentloaded", timeout: options.boot || 120_000 };
       await (reload ? page.reload(nav) : page.goto(base.href, nav));
@@ -304,13 +417,20 @@ async function withGame(browser, script, [width, height], scenario, options, tes
         window.__ew.coach?.finish?.();
         window.__ew.store.getState().setHud({ panel: null });
       });
+      if (!reload) coldReadyMs = Math.round(performance.now() - started);
       await ev(observe);
       await step(4);
-      captureFrames = true;
+      captureFrames = options.capture !== false;
     }
-    const run = { page, phone, width, height, ev, step, state, until, wait, visible, layout, press, mark, enter, requests, missing, withoutFrameCapture };
+    const startAudio = () => options.normalMotion && process.env.B22_OUT ? ev(captureCaveAudio) : undefined;
+    const run = { page, phone, width, height, startAudio, ev, step, state, until, wait, visible, layout, press, mark, enter, requests, missing, withoutFrameCapture };
     await enter();
     await test(run);
+    if (options.normalMotion) {
+      timeline.push(await ev(() => window.__caveWatch));
+      console.log(`cave-media ${label} ${JSON.stringify({ recordings: [...realSource], fixture: [...fallbackSource] })}`);
+      console.log(`cave-timeline ${label} ${JSON.stringify({ coldReadyMs, visits: timeline.map(({ input, effects, calls, peakCalls, timeOrigin }) => ({ input, effects, peakCalls, timeOrigin, calls: calls.filter((call) => call.glyph) })) })}`);
+    }
     await wall(50);
     assert.deepEqual(errors, [], "browser errors");
   } catch (error) {
