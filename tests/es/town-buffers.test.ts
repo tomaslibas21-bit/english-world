@@ -132,6 +132,18 @@ it("snapshots indexed inputs and colours, and keeps the mutable unindexed path a
   expect(Object.keys(borrowed.attributes)).toEqual(["position", "normal", "color"]);
 });
 
+it("keeps decorated faces in their draw while identifying the exact vertices to skip for footing", () => {
+  const town = new TownMerger(50), parent = new THREE.Group();
+  const paint = triangle(1, 1);
+  paint.userData.ledgeDecoration = true;
+  town.addParts([[triangle(0, 0), "#d0ba92"], [paint, "#c8352a"], [triangle(2, 2, false), "#efe0bb"]], "still");
+  town.build(parent);
+  expect(parent.children).toHaveLength(1);
+  const geometry = meshAt(parent, "town-still-0,0").geometry;
+  expect(geometry.getAttribute("position").count).toBe(9);
+  expect(geometry.userData.ledgeDecoration).toEqual([[3, 6]]);
+});
+
 it("uses the Three merge for interleaved and morph layouts in a mixed cell", () => {
   const town = new TownMerger(50), parent = new THREE.Group();
   const standard = triangle(0, 0);

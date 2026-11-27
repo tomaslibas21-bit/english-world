@@ -2,7 +2,7 @@
 // together (the gateway has a cell of the way-finding grid to walk through, the stairs rise evenly to the landing, the
 // people stand on the lawn with a way to each from the beach's end), and the people's chats are short and off the route.
 import { describe, expect, it } from "vitest";
-import { RUINS, ruinsBounds, ruinsStairY, ruinsWalk } from "@/game/world/mexican";
+import { RUINS, ruins, ruinsBounds, ruinsStairY, ruinsWalk, type Part } from "@/game/world/mexican";
 import { Colliders } from "@/game/world/util";
 import { NavGrid } from "@/game/nav";
 import { WORLD } from "@/game/world/layout";
@@ -15,6 +15,46 @@ import { LOCATIONS } from "@/content/locations";
 
 const CHATS = ["x06-custodio", "x07-pintora", "x08-rosario"];
 const R = THEME.ruins!;
+
+describe("the ruins' scenery", () => {
+  function check(run: (parts: Part[]) => void) {
+    const parts: Part[] = [];
+    ruins(parts, R.x, R.z, undefined, true);
+    try { run(parts); } finally { for (const [g] of parts) g.dispose(); }
+  }
+  const sizes = (parts: Part[], ink: string) => parts.filter(([, color]) => color === ink).map(([g]) => {
+    g.computeBoundingBox();
+    return g.boundingBox!;
+  });
+
+  it("adds recessed lime joints and opens the register inside the table footprint", () => check((parts) => {
+    const cores = sizes(parts, "#968F79");
+    expect(cores).toHaveLength(2);
+    expect(cores.every((b) => b.max.z - b.min.z < 0.6)).toBe(true);
+    const pages = sizes(parts, "#FFF0D0");
+    expect(pages).toHaveLength(2);
+    expect(pages[1].max.x - pages[0].min.x).toBeCloseTo(0.455, 2);
+    expect(pages.every((b) => b.min.y >= 0.81 && b.max.y < 1)).toBe(true);
+  }));
+
+  it("seats both stucco remnants on the outward temple faces", () => check((parts) => {
+    const patches = sizes(parts, "#a8553e").filter((b) => b.min.y > 6);
+    expect(patches).toHaveLength(2);
+    expect(patches[0].min.z - R.z).toBeCloseTo(-1.646, 3);
+    expect(patches[1].min.z - R.z).toBeCloseTo(-1.796, 3);
+    expect(patches[0].max.x - patches[0].min.x).toBeCloseTo(0.86);
+  }));
+
+  it("builds the painted temple, three colored threads and the raised iguana in the ruins parts", () => check((parts) => {
+    expect(sizes(parts, "#C88752")).toHaveLength(1);
+    expect(sizes(parts, "#795339")).toHaveLength(2);
+    for (const ink of ["#D95442", "#E5AE39", "#278D84"]) {
+      const [thread] = sizes(parts, ink);
+      expect(thread.max.y).toBeGreaterThan(0.73);
+    }
+    expect(sizes(parts, "#526940")).toHaveLength(3);
+  }));
+});
 
 /** The precinct's ground plan with the town's west edge as town.ts lays it (open at the gateway only). */
 function plan() {

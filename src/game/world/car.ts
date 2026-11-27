@@ -89,8 +89,8 @@ export function mxTaxiParts(body: string, trim: string): Parts {
     parts.push([new THREE.BoxGeometry(0.03, 0.15, 0.24).translate(s * 0.95, 0.78, 0.55), "#ffffff"]); // the number plate on the door
   }
   parts.push([new THREE.BoxGeometry(1.5, 0.03, 1.0).translate(0, 0.89, 1.5), trim]); // the hood
-  parts.push([new THREE.BoxGeometry(0.78, 0.22, 0.3).translate(0, 1.67, -0.2), "#ffffff"]); // the roof light
-  parts.push([new THREE.BoxGeometry(0.8, 0.07, 0.32).translate(0, 1.6, -0.2), trim]);
+  parts.push([new THREE.BoxGeometry(0.78, 0.22, 0.3).translate(0, 1.67, -0.2), EDITION.id === "es" ? "#FFF3CE" : "#ffffff"]); // the roof light
+  parts.push([new THREE.BoxGeometry(0.8, 0.07, 0.32).translate(0, 1.6, -0.2), EDITION.id === "es" ? "#16563F" : trim]);
   parts.push(...wheelParts);
   return parts;
 }

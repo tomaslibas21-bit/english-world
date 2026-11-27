@@ -322,7 +322,7 @@ export const THEME: TownTheme = {
   marketFront: "mercado",
   mailbox: "correos",
   // Ximena's backyard (s63): a barda painted like her house, a cream cap, and a green metal gate standing open
-  backyardWall: { wall: "#5fbfb0", base: "#3f8f84", cap: "#fff3e0", gate: "#2e5e3e" },
+  backyardWall: { wall: "#5fbfb0", base: "#3f8f84", cap: "#D8D1B9", gate: "#2e5e3e" },
   // the leafy trees green, and in bloom here and there: a flamboyán red-orange, a guayacán yellow (one in eight each;
   // in Maple Harbor's order, so the reds and yellows that were autumn's stay where the blooms are)
   treeColors: ["#4f9a3e", "#3f8a3a", "#f2c230", "#e8432b", "#5aa83c", "#2f7d3c", "#6db544", "#7cbf4a"],

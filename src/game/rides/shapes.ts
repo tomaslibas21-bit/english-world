@@ -49,7 +49,8 @@ export function convertibleGeometry(paint: string, inside = "#f3e6cf") {
     add(box(0.16, 0.09, 0.07, s * 1.0, 1.02, 0.66), chrome);
   }
   // the windshield, raked back, its top bar
-  add(profile([[0.72, 0.93], [0.68, 0.93], [0.43, 1.34], [0.47, 1.34]], 1.68), glass);
+  if (EDITION.id === "es") add(profile([[0.72, 0.93], [0.68, 0.93], [0.59, 1.08], [0.63, 1.08]], 1.68), "#668D9D");
+  else add(profile([[0.72, 0.93], [0.68, 0.93], [0.43, 1.34], [0.47, 1.34]], 1.68), glass);
   add(box(1.8, 0.05, 0.06, 0, 1.36, 0.44), chrome);
   // the dashboard, the wheel on its column
   add(box(1.7, 0.16, 0.26, 0, 0.84, 0.6), dark);
@@ -68,8 +69,8 @@ export function convertibleGeometry(paint: string, inside = "#f3e6cf") {
   // chrome bumpers, the grille, round headlights, tail lights, a plate at each end
   const { width, depth, offset } = CONVERTIBLE_BUMPER;
   for (const z of [-offset, offset]) add(box(width, 0.14, depth, 0, 0.4, z), chrome);
-  add(box(1.0, 0.18, 0.05, 0, 0.62, 2.16), "#8d949b");
-  for (let i = 0; i < 5; i++) add(box(0.03, 0.18, 0.06, -0.4 + i * 0.2, 0.62, 2.165), chrome);
+  add(box(1.0, 0.18, 0.05, 0, 0.62, 2.16), EDITION.id === "es" ? "#39474B" : "#8d949b");
+  for (let i = 0; i < 5; i++) add(box(EDITION.id === "es" ? 0.05 : 0.03, 0.18, 0.06, -0.4 + i * 0.2, 0.62, 2.165), chrome);
   for (const x of [-0.7, 0.7]) {
     add(new THREE.CylinderGeometry(0.15, 0.15, 0.06, 10).rotateX(Math.PI / 2).translate(x, 0.66, 2.14), chrome);
     add(new THREE.CylinderGeometry(0.115, 0.115, 0.07, 10).rotateX(Math.PI / 2).translate(x, 0.66, 2.15), "#fff6cf");

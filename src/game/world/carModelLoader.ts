@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { EDITION } from "../../edition";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { cacheCarModel, carModelEntry, type CarModel, type CarModelName, type ExteriorCarModels } from "./carModels";
 import { CAR_PALETTE_FILE, EXTERIOR_CAR_NAMES, FLEET_FILES } from "./carFleet";
@@ -121,9 +122,21 @@ async function parse(entry: CarModel["entry"], bytes: ArrayBuffer, { loader, pal
       if (!geometry) {
         geometry = source.geometry.clone();
         const uv = geometry.getAttribute("uv"), colors = geometry.getAttribute("color");
+        const taxiLight = EDITION.id === "es" && !!trim;
+        const roof = geometry.getAttribute("position");
+        const ivory = taxiLight ? new THREE.Color("#FFF3CE") : undefined;
+        const green = taxiLight ? new THREE.Color("#16563F") : undefined;
         for (let i = 0; i < uv.count; i++) {
           const y = uv.getY(i);
-          if (Math.floor(uv.getX(i) * 16) !== entry.paintColumn || y < 0.25 || y >= 0.5) continue;
+          const column = Math.floor(uv.getX(i) * 16);
+          // The installed cab has one tapered roof light from source y=1.15 to 1.35.
+          if (ivory && green && column === 13 && y >= 0.5 && y < 0.5625 && roof.getY(i) >= 1.149) {
+            const color = roof.getY(i) > 1.25 ? ivory : green;
+            uv.setXY(i, 12.5 / 16, 8.5 / 16);
+            colors.setXYZ(i, color.r, color.g, color.b);
+            continue;
+          }
+          if (column !== entry.paintColumn || y < 0.25 || y >= 0.5) continue;
           // Replace only body paint with a white texel and the requested colour. Keep the kit's gradient.
           const shade = 1 - (y - 0.25) * 1.35;
           // Palette row 6 covers the taxi's hood and lower door panels.

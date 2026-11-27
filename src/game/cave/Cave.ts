@@ -9,6 +9,7 @@
 //   points moved by the graphics card (nothing per frame on the processor but the clock);
 // - fog closes the view after a few dozen metres, so little is ever drawn.
 import * as THREE from "three";
+import { EDITION } from "../../edition";
 import { Colliders, rand } from "../world/util";
 import { groundFace } from "../world/shapes";
 import { lilyBloom, lilyPadVeins } from "./lilies";
@@ -586,6 +587,28 @@ export function buildCave(): CaveView {
   {
     const { x0, x1, z0, z1 } = P.BRIDGE, mx = (x0 + x1) / 2;
     for (let z = z1; z > z0; z -= 0.42) sink.geo(new THREE.CylinderGeometry(0.11, 0.13, x1 - x0 + r() * 0.3, 5).rotateZ(Math.PI / 2).translate(mx + (r() - 0.5) * 0.1, 0.0, z), pick(["#8a6c50", "#7a5e45", "#977a5c"]), 0.16);
+    if (EDITION.id === "es") {
+      const bark = C("#9B7957"), returnBark = C("#705540");
+      for (const s of [-1, 1]) {
+        const section = (i: number): [V3, V3, V3] => {
+          const z = Math.max(z0, z1 - i * 0.84);
+          const x = mx + s * 0.47 + Math.sin(i * 1.3) * 0.07;
+          const y = i === 8 ? 0.04 : (i % 2 === 0) === (s === 1) ? 0.172 : 0.018;
+          return [[x - 0.055, y - 0.065, z], [x, y, z], [x + 0.055, y - 0.065, z]];
+        };
+        let a = section(0);
+        for (let i = 1; i <= 8; i++) {
+          const b = section(i);
+          for (let j = 0; j < 2; j++) {
+            sink.tri(a[j], a[j + 1], b[j + 1], a[1][1] > 0.1 ? bark : returnBark, 0.24);
+            sink.tri(a[j], b[j + 1], b[j], b[1][1] > 0.1 ? bark : returnBark, 0.24);
+          }
+          a = b;
+        }
+        sink.geo(new THREE.CylinderGeometry(0.128, 0.128, 0.18, 4, 1, true).rotateX(Math.PI / 2)
+          .translate(s < 0 ? x0 : x1, 0.75, z1 - 0.06), "#BA9568", 0.23);
+      }
+    }
     for (const s of [-1, 1]) {
       sink.geo(new THREE.CylinderGeometry(0.09, 0.09, z1 - z0, 5).rotateX(Math.PI / 2).translate(mx + s * (x1 - x0) / 2, 0.75, (z0 + z1) / 2), "#8a6c50", 0.16);
       for (let z = z1; z >= z0; z -= 1.6) sink.geo(new THREE.CylinderGeometry(0.07, 0.09, 0.8, 5).translate(mx + s * (x1 - x0) / 2, 0.38, z), "#7a5e45", 0.16);

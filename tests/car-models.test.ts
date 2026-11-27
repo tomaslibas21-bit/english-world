@@ -91,8 +91,13 @@ describe("car models", () => {
       const originalUv = originalBody.geometry.getAttribute("uv"), localColors = localBody.geometry.getAttribute("color");
       const roof = new THREE.Color(body), doors = new THREE.Color(trim);
       const painted = { white: 0, green: 0 };
+      const lights = new Set<number>(), pos = originalBody.geometry.getAttribute("position");
       for (let i = 0; i < originalUv.count; i++) {
         const y = originalUv.getY(i);
+        if (THEME.mexican && pos.getY(i) >= 1.149 && Math.floor(originalUv.getX(i) * 16) === 13 && y >= 0.5 && y < 0.5625) {
+          lights.add(new THREE.Color().fromBufferAttribute(localColors, i).getHex());
+          continue;
+        }
         if (Math.floor(originalUv.getX(i) * 16) !== 9 || y < 0.25 || y >= 0.5) {
           expect(localColors.getX(i)).toBe(1);
           continue;
@@ -107,6 +112,10 @@ describe("car models", () => {
       }
       expect(painted.green).toBeGreaterThan(0);
       expect(painted.white).toBeGreaterThan(0);
+      if (THEME.mexican) {
+        expect(lights).toEqual(new Set([0xfff3ce, 0x16563f]));
+        expect(localBody.geometry.index?.count).toBe(originalBody.geometry.index?.count);
+      }
       expect(localBody.material).toBe(material);
     }
 

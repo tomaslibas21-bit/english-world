@@ -59,7 +59,7 @@ it("fits the hut's thatch courses inside the old hip and leaves Inés's approach
   try {
     cenote(parts, atlas, spot);
     const roof = parts.filter(([, color]) => ["#765c3b", "#a5814d", "#987344"].includes(String(color)));
-    const trim = parts.filter(([, color]) => color === "#e5d3ab");
+    const trim = parts.filter(([, color]) => String(color).toLowerCase() === "#e5d3ab");
     const original = new THREE.ConeGeometry(2.7, 1.6, 4).rotateY(Math.PI / 4).scale(1.15, 1, 1).translate(hx, 3.35, hz);
     original.computeBoundingBox();
     const bounds = new THREE.Box3(), point = new THREE.Vector3();
@@ -79,9 +79,17 @@ it("fits the hut's thatch courses inside the old hip and leaves Inés's approach
       expect(hit.face!.normal.y).toBeGreaterThan(0.5);
     }
     const panels = trim.map(([g]) => new THREE.Mesh(g, material));
-    for (const y of [0.14, 0.86]) {
+    for (const y of [0.14, 0.94]) {
       const [hit] = new THREE.Raycaster(new THREE.Vector3(hx + 3, y, hz), new THREE.Vector3(-1, 0, 0)).intersectObjects(panels);
       expect(hit.point.x).toBeCloseTo(hx + 1.702);
+    }
+    const vests = parts.filter(([, color]) => ["#E66C32", "#E4AE38", "#EE8248", "#F4C55C", "#414846"].includes(String(color)));
+    expect(vests.reduce((sum, [g]) => sum + triangles(g), 0) - 24).toBe(56);
+    for (const [offset, ink, y] of [[-0.88, "#E66C32", 1.71], [0.88, "#E4AE38", 1.79]] as const) {
+      const body = vests.find(([, color]) => color === ink)![0];
+      const vest = new THREE.Mesh(body, material);
+      const [hit] = new THREE.Raycaster(new THREE.Vector3(hx + 3, y, hz + offset), new THREE.Vector3(-1, 0, 0)).intersectObject(vest);
+      expect(hit.face!.normal.x).toBeGreaterThan(0.9);
     }
     const colliders = new Colliders();
     cenoteWalk(colliders, spot.x, spot.z, WORLD.minX);
@@ -128,7 +136,7 @@ it("weaves the three lotería cloths into the existing set while all paper board
   const mesh = group.children[0] as THREE.Mesh;
   expect(group.children).toHaveLength(4);
   expect(mesh.geometry.groups).toHaveLength(0);
-  expect(triangles(mesh.geometry)).toBeLessThanOrEqual(2422 + 80);
+  expect(triangles(mesh.geometry)).toBeLessThanOrEqual(2422 + 80 + 110);
   const paperAt = (x: number, z: number) => new THREE.Raycaster(new THREE.Vector3(x, 1.2, z), new THREE.Vector3(0, -1, 0)).intersectObject(mesh)[0];
   for (const x of [21.55, 22.75, 25.1, 26.2, 27.15]) {
     const paper = paperAt(x, TABLE_Z + 0.26);
@@ -137,6 +145,9 @@ it("weaves the three lotería cloths into the existing set while all paper board
     const beans = paperAt(x - 0.08, TABLE_Z + 0.12);
     expect([0x603329, 0x754331]).toContain(vertexColor(beans).getHex());
     expect(beans.point.y).toBeGreaterThan(1);
+    for (const [dx, dz, ink] of [[-0.08, 0.194, 0xb94e3d], [0.08, 0.194, 0x267d78], [-0.08, 0.326, 0xcf933d]]) {
+      expect(vertexColor(paperAt(x + dx, TABLE_Z + dz)).getHex()).toBe(ink);
+    }
   }
   for (const x of TABLES) {
     expect(vertexColor(paperAt(x + 0.3, TABLE_Z - 0.455)).getHex()).toBe(0xe6cfa2);
@@ -148,8 +159,9 @@ it("weaves the three lotería cloths into the existing set while all paper board
   expect(col.boxes).toHaveLength(8);
   expect(col.circles).toHaveLength(4);
   expect(col.blocked(LOTERIA_APPROACH.x, LOTERIA_APPROACH.z, 0.38)).toBe(false);
-  const holder = group.getObjectByName("loteria-card-holder")!;
+  const holder = group.getObjectByName("loteria-card-holder") as THREE.Mesh;
   expect(holder.position.toArray()).toEqual([CALLER_CARD.x, CALLER_CARD.y, CALLER_CARD.z]);
+  expect(triangles(holder.geometry)).toBe(106);
 });
 
 it("lights the worn sacbé beneath Kin's approach through the existing water-hall mesh", async () => {
@@ -186,6 +198,33 @@ it("lights the worn sacbé beneath Kin's approach through the existing water-hal
   } finally {
     cave.group.traverse((o) => {
       if (o instanceof THREE.Mesh || o instanceof THREE.Points) {
+        o.geometry.dispose();
+        for (const material of Array.isArray(o.material) ? o.material : [o.material]) material.dispose();
+      }
+    });
+  }
+});
+
+it("weaves two slim roots into the existing river chamber geometry", async () => {
+  canvasDocument();
+  const cave = buildCave();
+  await Promise.resolve();
+  try {
+    const rock = cave.group.getObjectByName("cave-rio") as THREE.Mesh;
+    const { x0, x1, z0, z1 } = cavePlan.BRIDGE, middle = (x0 + x1) / 2;
+    const p = rock.geometry.attributes.position;
+    const onRootLevel = (y: number) => [0.172, 0.107, 0.018, -0.047, 0.04, -0.025].some((h) => Math.abs(h - y) < 1e-5);
+    let triangles = 0;
+    for (let i = 0; i < p.count; i += 3) {
+      if ([i, i + 1, i + 2].every((j) => Math.abs(Math.abs(p.getX(j) - middle) - 0.47) < 0.13
+        && p.getZ(j) >= z0 - 1e-5 && p.getZ(j) <= z1 + 1e-5 && onRootLevel(p.getY(j)))) triangles++;
+    }
+    expect(triangles).toBe(64);
+    expect(Array.isArray(rock.material)).toBe(false);
+    expect(cavePlan.floorY(middle, (z0 + z1) / 2)).toBe(0);
+  } finally {
+    cave.group.traverse((o) => {
+      if (o instanceof THREE.Mesh) {
         o.geometry.dispose();
         for (const material of Array.isArray(o.material) ? o.material : [o.material]) material.dispose();
       }

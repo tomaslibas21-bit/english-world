@@ -1,10 +1,11 @@
 // Puerto Colibrí's grotto under Cenote Ka'an (src/game/cave): its plan holds together and its rules are the owner's:
 // the first chamber for everyone, one more per ten conversations finished; the stones speak what the learner knows.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { Vector3 } from "three";
+import { Group, Mesh, OctahedronGeometry, Vector3 } from "three";
 import * as P from "@/game/cave/plan";
 import type { CaveView } from "@/game/cave/Cave";
 import { CaveQuest } from "@/game/cave/quest";
+import { GLYPH_BEACON_HEIGHT, Guidance } from "@/game/guidance";
 import { audio } from "@/game/audio";
 import * as catalog from "@/content/situations/catalog";
 import { useStore } from "@/state/store";
@@ -14,6 +15,31 @@ import { ROUTE } from "@/content/route";
 import { NPCS } from "@/content/npcs";
 import { LOCATIONS } from "@/content/locations";
 import { THEME } from "@/game/world/theme";
+
+it("keeps the glyph beacon above the stone through its whole bob or with reduced motion", () => {
+  const motion = { matches: false };
+  vi.stubGlobal("matchMedia", () => motion);
+  try {
+    const guidance = new Guidance();
+    const beacon = guidance.group.children[1] as Group;
+    const gem = beacon.children.find((o): o is Mesh<OctahedronGeometry> =>
+      o instanceof Mesh && o.geometry instanceof OctahedronGeometry)!;
+    guidance.setBeacon(4, 8, GLYPH_BEACON_HEIGHT, { x: 4, z: 10 }, true, false, true);
+    const ring = beacon.children[2];
+    for (let frame = 0; frame < 480; frame++) {
+      guidance.update(1 / 60);
+      expect(gem.position.y - gem.geometry.parameters.radius).toBeGreaterThan(2.7);
+    }
+    expect(ring.position.toArray()).toEqual([0, 0.04, 2]);
+    motion.matches = true;
+    const turn = gem.rotation.y;
+    guidance.update(1 / 60);
+    expect(gem.position.y).toBe(GLYPH_BEACON_HEIGHT);
+    expect(gem.rotation.y).toBe(turn);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 
 describe("live glyph openings with local media fixtures", () => {
   const first = "agua-1", canonical = "El agua guarda la memoria.";

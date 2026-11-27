@@ -669,15 +669,21 @@ export class Ledges {
     };
 
     const v = new THREE.Vector3();
-    let mi = 0, ti = 0;
+    let mi = 0, ti = 0, decoration = 0;
     const work = () => {
       const t0 = performance.now();
       while (mi < meshes.length) {
         const m = meshes[mi], pos = m.geometry.attributes.position as THREE.BufferAttribute, idx = m.geometry.index;
+        const decorations = m.geometry.userData.ledgeDecoration as [number, number][] | undefined;
         thin = thins.has(m);
         const n = idx ? idx.count : pos.count, a = pos.array as Float32Array, flat = !idx && pos.itemSize === 3 && !(pos as unknown as { isInterleavedBufferAttribute?: boolean }).isInterleavedBufferAttribute && isIdentity(m.matrixWorld);
         const p = [0, 0, 0, 0, 0, 0, 0, 0, 0];
         for (; ti + 2 < n; ti += 3) {
+          // Scenery details share a draw with their host prop without providing footing.
+          if (decorations?.[decoration]?.[0] === ti) {
+            ti = decorations[decoration++][1] - 3;
+            continue;
+          }
           if (flat) { const o = ti * 3; tri(a[o], a[o + 1], a[o + 2], a[o + 3], a[o + 4], a[o + 5], a[o + 6], a[o + 7], a[o + 8]); }
           else {
             for (let k = 0; k < 3; k++) { v.fromBufferAttribute(pos, idx ? idx.getX(ti + k) : ti + k).applyMatrix4(m.matrixWorld); p[k * 3] = v.x; p[k * 3 + 1] = v.y; p[k * 3 + 2] = v.z; }
@@ -685,7 +691,7 @@ export class Ledges {
           }
           if (slice && (ti & 2047) === 0 && performance.now() - t0 > 5) { ti += 3; slice(work); return; }
         }
-        mi++; ti = 0;
+        mi++; ti = 0; decoration = 0;
       }
       finish();
     };

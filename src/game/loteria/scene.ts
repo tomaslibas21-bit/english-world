@@ -1,11 +1,14 @@
 import * as THREE from "three";
 import { boxGeo, colourMerge, cylGeo, type Colliders } from "../world/util";
+import { groundFace } from "../world/shapes";
+import { mergedVertexCount } from "../rides/crashGeometry";
 import { BETOS_STAND, CALLER_CARD, LOTERIA_BULBS, LOTERIA_HOLDER, TABLE_SEAT, TABLE_Z, TABLES } from "./location";
 
 export function loteriaTables(col: Colliders) {
   const group = new THREE.Group();
   group.name = "loteria-tables";
   const parts: [THREE.BufferGeometry, THREE.ColorRepresentation][] = [];
+  const boardPrint: typeof parts = [];
   const bulbs: [THREE.BufferGeometry, THREE.ColorRepresentation][] = [];
   const wood = "#91623f", iron = "#513d35", paper = "#fff0c8", red = "#aa3c40";
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, color: string) =>
@@ -45,6 +48,20 @@ export function loteriaTables(col: Colliders) {
     col.addBox(x, z, 0.56, 0.54);
     box(0.37, 0.025, 0.32, x, 0.97, TABLE_Z + 0.26, red);
     box(0.33, 0.015, 0.28, x, 0.99, TABLE_Z + 0.26, paper);
+    const tile = (outline: [number, number][], u: number, v: number, color: string) => {
+      boardPrint.push([groundFace(outline).translate(x + u, 1.004, TABLE_Z + 0.26 + v), color]);
+    };
+    for (const [u, v, ink] of [[-0.08, -0.066, "#F6D6A5"], [0.08, -0.066, "#E2E4BE"],
+      [-0.08, 0.066, "#F7DFA7"], [0.08, 0.066, "#F0D5B5"]] as const) {
+      boardPrint.push([new THREE.PlaneGeometry(0.146, 0.119).rotateX(-Math.PI / 2)
+        .translate(x + u, 1.003, TABLE_Z + 0.26 + v), ink]);
+    }
+    boardPrint.push([new THREE.CircleGeometry(0.037, 6).rotateX(-Math.PI / 2)
+      .translate(x - 0.08, 1.004, TABLE_Z + 0.194), "#B94E3D"]);
+    tile([[-0.029, 0], [0.006, -0.028], [0.050, 0], [0.006, 0.028]], 0.08, -0.066, "#267D78");
+    tile([[-0.051, -0.023], [-0.021, 0], [-0.051, 0.023]], 0.08, -0.066, "#267D78");
+    tile([[-0.041, 0.024], [-0.025, 0.009], [-0.016, -0.023], [0, -0.032],
+      [0.016, -0.023], [0.025, 0.009], [0.041, 0.024]], -0.08, 0.066, "#CF933D");
     for (let n = 0; n < 5; n++) {
       parts.push([new THREE.SphereGeometry(0.022, 6, 4).scale(1.3, 0.5, 1)
         .translate(x + n * 0.033 - 0.08, 1, TABLE_Z + 0.12 + (n % 2) * 0.045), i % 2 ? "#754331" : "#603329"]);
@@ -83,7 +100,9 @@ export function loteriaTables(col: Colliders) {
       parts.push([new THREE.ShapeGeometry(flag).rotateY(i % 4 === 1 ? 0.28 : -0.22).translate(px + 0.18, y, row), flagColors[i % flagColors.length]]);
     }
   }
-  const tables = new THREE.Mesh(colourMerge(parts), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  const boardPrintStart = mergedVertexCount(parts);
+  const tables = new THREE.Mesh(colourMerge([...parts, ...boardPrint]), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  tables.geometry.userData.ledgeDecoration = [[boardPrintStart, tables.geometry.getAttribute("position").count]];
   tables.receiveShadow = true;
   group.add(tables);
   const bulbGeometry = colourMerge(bulbs);
@@ -94,11 +113,17 @@ export function loteriaTables(col: Colliders) {
   unlit.name = "loteria-bulbs-unlit";
   group.add(unlit, lit);
 
+  const cardRays: typeof parts = [];
+  for (let i = 0; i < 6; i++) {
+    const ray = new THREE.Shape([new THREE.Vector2(-0.014, 0.094), new THREE.Vector2(0.014, 0.094), new THREE.Vector2(0, 0.139)]);
+    cardRays.push([new THREE.ShapeGeometry(ray).rotateZ(i * Math.PI / 3).translate(0, 0.01, 0.037), red]);
+  }
   const holder = new THREE.Mesh(colourMerge([
     [boxGeo(0.39, 0.5, 0.035, 0, 0, 0), red],
     [boxGeo(0.345, 0.45, 0.016, 0, 0, 0.02), paper],
     [new THREE.CylinderGeometry(0.09, 0.09, 0.01, 16).rotateX(Math.PI / 2).translate(0, 0.01, 0.032), red],
     [boxGeo(0.31, 0.41, 0.012, 0, 0, -0.021), "#d68165"],
+    ...cardRays,
   ]), new THREE.MeshLambertMaterial({ vertexColors: true }));
   holder.name = LOTERIA_HOLDER;
   holder.position.set(CALLER_CARD.x, CALLER_CARD.y, CALLER_CARD.z);

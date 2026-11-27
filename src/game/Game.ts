@@ -90,7 +90,7 @@ import { CUT, withCutout } from "./cutout";
 import type { TalkPresentation } from "./talkFraming";
 import type { bindTownTalk } from "./talkNatural/view";
 import { FLIGHT_SECONDS, flightAt } from "./flyover";
-import { directionsTarget, Guidance } from "./guidance";
+import { directionsTarget, GLYPH_BEACON_HEIGHT, Guidance } from "./guidance";
 import { NavGrid } from "./nav";
 import { Session } from "./session";
 import { Ambient, Chatter, walkerLook } from "./ambient";
@@ -3350,7 +3350,10 @@ export class Game implements GameApi {
 
   refreshObjective() {
     // (the talk spots marked all the time, in the town: theme.ts `talkMarks`)
-    this.guidance.setMarks(this.zone?.interior ? [] : THEME.talkMarks.flatMap((id) => { const o = OUTDOOR_NPCS.find((n) => n.npc === id); return o ? [talkAt(o)] : []; }));
+    this.guidance.setMarks(this.zone?.interior ? [] : THEME.talkMarks.flatMap((id) => {
+      const o = OUTDOOR_NPCS.find((n) => n.npc === id);
+      return o ? [{ ...talkAt(o), beamBase: EDITION.id === "es" && id === "dot" ? 2.25 : undefined }] : [];
+    }));
     const sit = this.currentObjective();
     const st = useStore.getState();
     const task = this.phoneTask();
@@ -3386,8 +3389,9 @@ export class Game implements GameApi {
     // The exit beam would stand between the doorway camera and the book.
     if (!tgt || (tgt.kind === "exit" && this.zone?.id === "town-hall")) { this.guidance.setBeacon(null); return; }
     const over = tgt.person ?? tgt;
-    this.guidance.setBeacon(over.x, over.z, this.cave ? 1.8 : tgt.kind === "npc" ? 2.9 : 3.8,
-      tgt.person ? { x: tgt.x, z: tgt.z } : undefined, hideBeam || !!this.cave, this.zone?.id === "library" && tgt.kind === "exit");
+    const glyph = EDITION.id === "es" && !!this.cave && tgt.kind === "glyph";
+    this.guidance.setBeacon(over.x, over.z, glyph ? GLYPH_BEACON_HEIGHT : this.cave ? 1.8 : tgt.kind === "npc" ? 2.9 : 3.8,
+      tgt.person ? { x: tgt.x, z: tgt.z } : undefined, hideBeam || !!this.cave, this.zone?.id === "library" && tgt.kind === "exit", glyph);
   }
 
   // ------------------------------------------------------------------ loop

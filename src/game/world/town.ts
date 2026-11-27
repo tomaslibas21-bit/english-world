@@ -14,7 +14,7 @@ import { BOARD, makeNoticeboard } from "../noticeboard/prop";
 import { markTownBoat } from "./boatRide";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { VISITOR_BENCH, BUILDINGS, ROADS, SIDEWALK, WORLD, STALLS, BUS_STOP, FOUNTAIN, LIGHTHOUSE, PARK, SQUARE, BEACH_Z, SEA_Z, PARKED_CARS, PARKING_LOTS, GAS_FORECOURT, TAXI, taxiBoardingInlay, CONVERTIBLE, CEDAR_DRIVE, SPROUTLY_LOT, type BuildingDef } from "./layout";
-import { Merger, mat, boxGeo, cylGeo, textTexture, rand, Colliders, roundRect, colourMerge } from "./util";
+import { Merger, mat, boxGeo, cylGeo, canvasTex, textTexture, rand, Colliders, roundRect, colourMerge } from "./util";
 import { carParts, mergeCarParts, mxTaxiParts } from "./car";
 import { carFootprint, carModelEntry, type CarPlacement } from "./carModels";
 import { ParkedFleet } from "./parkedFleet";
@@ -94,6 +94,28 @@ function signInk(b: BuildingDef) {
 const MUSEUM_FRIEZE = { y: 7.85, h: 1.7, out: 3.4 };
 /** The top of the airport's canopy (m); the terminal's name goes above it. */
 const TERMINAL_CANOPY_TOP = 5.6;
+const COLIBRI = EDITION.id === "es";
+
+/** An opaque, front-facing silhouette in the local XY plane. */
+function frontageShape(outline: [number, number][]) {
+  return new THREE.ShapeGeometry(new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y))));
+}
+
+function inscription(words: string, w: number, h: number, bg: string, ink: string, surround: string, size: number) {
+  const tex = canvasTex(w, h, (ctx) => {
+    ctx.fillStyle = surround;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = bg;
+    ctx.fillRect(5, 5, w - 10, h - 10);
+    ctx.font = `800 ${size}px 'Nunito', Arial, sans-serif`;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = ink;
+    ctx.fillText(words, w / 2, h * 0.52, w * 0.89);
+  });
+  tex.name = words;
+  tex.anisotropy = 16;
+  return tex;
+}
 /** The follow camera can stand 22 m behind a player at any boundary. Keep the backdrop beyond that arm,
  *  including south of Station Road and behind the airport, where a 6 m gap looked like a green wall. */
 export const HILL_MARGIN = 40;
@@ -858,6 +880,26 @@ function drawGround(): HTMLCanvasElement {
     paintHotelPoolPaving((ax, az, bx, bz, color) => rectW(x, ax, az, bx, bz, color));
     rectW(x, x0, z0, x1, z1, "#33b4bd");
   }
+  if (COLIBRI) {
+    const mirador = THEME.mirador!;
+    x.fillStyle = "#DDCBA7";
+    x.beginPath();
+    for (const [u, v] of [[-0.74, -1.89], [-0.77, -2.8], [0.77, -2.8], [0.74, -1.89]]) {
+      x.lineTo(...toC(mirador.x + u * Math.cos(mirador.rot) + v * Math.sin(mirador.rot),
+        mirador.z - u * Math.sin(mirador.rot) + v * Math.cos(mirador.rot)));
+    }
+    x.closePath(); x.fill();
+    for (const wx of [CONVERTIBLE.x - 0.9, CONVERTIBLE.x + 0.9]) {
+      rectW(x, wx - 0.325, CEDAR_DRIVE.z1, wx + 0.325, CEDAR_DRIVE.z2, "#CFBEA0");
+    }
+    x.fillStyle = "#BAA98A";
+    x.beginPath();
+    x.moveTo(...toC(-104.3, 84.2));
+    for (const [rx, rz] of [[-85, 84.52], [-68, 84.15], [-49, 84.53], [-27, 84.2], [-26, 87.58],
+      [-48, 87.74], [-69, 87.47], [-85, 87.8], [-104.3, 87.58]]) x.lineTo(...toC(rx, rz));
+    x.closePath(); x.fill();
+    rectW(x, -104.3, 84.63, -26, 87.37, "#978B79");
+  }
   return c;
 
   function rectW(x: CanvasRenderingContext2D, ax: number, az: number, bx: number, bz: number, col: string | CanvasPattern) {
@@ -914,7 +956,7 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
   col.addBox(b.x, b.z, b.w, b.d, "building");
 
   // roof
-  if (b.roof === "palapa") MX.palapaRoof(mx, b.x, b.z, b.w, b.d, b.h); // (theme.ts: El Muelle's thatch)
+  if (b.roof === "palapa") MX.palapaRoof(mx, b.x, b.z, b.w, b.d, b.h, COLIBRI && key === "pier");
   else if (b.style === "warehouse") {
     // a low front gable (the ridge runs back from the door facade), corrugated, with a skylight strip on each slope
     // (two sloping slabs, so the brick gable and its logo show under the overhang)
@@ -1028,9 +1070,27 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
   M.add(`door-${key}`, doorMat, boxGeo(doorW, 2.5, 0.15, 0, 1.25, 0, 0).rotateY(rotY).translate(dx + n[0] * 0.05, 0, dz + n[1] * 0.05));
   M.add(`trim-${doorTrim}`, doorTrimMat, boxGeo(doorW + 0.4, 0.25, 0.25, 0, 2.62, 0).rotateY(rotY).translate(dx + n[0] * 0.08, 0, dz + n[1] * 0.08));
   const atDoor = (g: THREE.BufferGeometry) => g.rotateY(rotY).translate(dx + n[0] * 0.08, 0, dz + n[1] * 0.08);
+  const doorDetail: Add = (g, color) => { mxFlat.push([atDoor(g), color]); };
+  const doorFace = (w: number, h: number, x: number, y: number, z: number, color: string) =>
+    doorDetail(new THREE.PlaneGeometry(w, h).translate(x, y, z), color);
   for (const sd of [-1, 1]) M.add(`trim-${doorTrim}`, doorTrimMat, atDoor(boxGeo(0.14, 2.5, 0.22, sd * (doorW / 2 + 0.07), 1.25, 0)), false);
   if (b.style === "house") M.add("door-handle", mat("#c9a54a"), atDoor(boxGeo(0.07, 0.07, 0.1, doorW * 0.36, 1.05, 0.06)), false);
-  else M.add("door-handle", mat("#c9ced3"), atDoor(boxGeo(doorW * 0.7, 0.06, 0.08, 0, 1.05, 0.08)), false);
+  else if (COLIBRI && (key === "terminal" || key === "hotel" || key === "office")) {
+    const airport = key === "terminal", hotel = key === "hotel";
+    const metal = hotel ? "#8C6845" : airport ? "#D4C6AE" : "#E7D8B9";
+    if (airport || hotel) doorFace(0.12, 2.5, 0, 1.25, 0.065, metal);
+    for (const side of [-1, 1]) {
+      if (airport) {
+        doorFace(doorW / 2 - 0.15, 0.72, side * doorW / 4, 0.43, 0.059, "#2A6F6B");
+        doorFace(0.065, 0.37, side * 0.21, 1.16, 0.057, metal);
+      } else doorDetail(boxGeo(hotel ? 0.085 : 0.065, 0.37, 0.065, side * 0.21, 1.16, 0.075), metal);
+    }
+    if (key === "office") {
+      for (const side of [-1, 1]) doorDetail(boxGeo(0.27, 3.365, 0.23, side * 1.37, 1.6825, 0.03), "#E8D6B3");
+      doorDetail(boxGeo(3.4, 0.21, 0.54, 0, 3.47, 0.15), "#2A6F6B");
+      doorFace(doorW - 0.05, 0.42, 0, 2.23, 0.058, "#A9CBCB");
+    }
+  } else M.add("door-handle", mat("#c9ced3"), atDoor(boxGeo(doorW * 0.7, 0.06, 0.08, 0, 1.05, 0.08)), false);
   if (b.style !== "terminal" && b.style !== "station") {
     M.add("wall-lamp", mat("#3a3d42"), atDoor(boxGeo(0.2, 0.3, 0.16, doorW / 2 + 0.5, 2.25, 0.06)), false);
     M.add("lamp-warm", mat("#ffe6b0", { emissive: "#9c7a2a" }), atDoor(boxGeo(0.14, 0.2, 0.06, doorW / 2 + 0.5, 2.25, 0.14)), false);
@@ -1106,6 +1166,11 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
         // (theme.ts `lean`: the pane's front face alone, where the box's front was)
         const pane = THEME.lean ? new THREE.PlaneGeometry(ww, wh).translate(0, 0, 0.04) : boxGeo(ww, wh, 0.08, 0, 0, 0);
         M.add("glass", b.style === "office" ? darkGlass : glassMat, pane.rotateY(rot).translate(wx, y - (bigShop ? 0.35 : 0), wz));
+        if (COLIBRI && bigShop && (key === "salon" || (poolHall && fromDoor > 0))) {
+          const add: Add = (g, color) => { mxFlat.push([g.rotateY(rot).translate(wx, y - 0.35, wz), color]); };
+          if (poolHall) poolWindow(add, ww, wh);
+          else salonWindow(add);
+        }
         // a flower box under each of a house's front windows downstairs
         if (b.style === "house" && isFront && f === 0 && !STYLED && !THEME.mexican) {
           const at = (g: THREE.BufferGeometry) => g.rotateY(rot).translate(wx, 0, wz);
@@ -1133,7 +1198,7 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
   }
 
   // awning over the entrance (narrower over an off-centre door, so it stays on the facade)
-  if (b.awning) {
+  if (b.awning && !(COLIBRI && key === "hotel" && !STYLED)) {
     const aw = Math.min(halfWidth * 2 - 1 - 2 * Math.abs(doorOff), b.style === "hotel" ? 7 : 9);
     const depth = poolHall ? 1.18 : 1.8;
     const ay = poolHall ? 3.08 : 3.15;
@@ -1141,12 +1206,29 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
     g.rotateX(0.32);
     g.rotateY(rotY);
     g.translate(dx + n[0] * depth / 2, ay, dz + n[1] * depth / 2);
-    M.add(`awning-${b.awning}`, mat(b.awning), g);
+    const market = COLIBRI && key === "market";
+    M.add(`awning-${b.awning}`, mat(market ? "#BB4939" : b.awning), g);
     // stripes
     for (let i = -aw / 2 + 0.4; i < aw / 2; i += 0.9) {
       const s = boxGeo(0.42, 0.02, depth + 0.02, i, 0.08, 0);
       s.rotateX(0.32); s.rotateY(rotY); s.translate(dx + n[0] * depth / 2, ay, dz + n[1] * depth / 2);
-      M.add("awning-stripe", mat("#fff8ec"), s, false);
+      M.add("awning-stripe", mat(market ? "#BB4939" : "#fff8ec"), s, false);
+    }
+    if (market) {
+      const put: Add = (geo, color) => {
+        geo.userData.ledgeDecoration = true;
+        mxFlat.push([geo.rotateY(rotY).translate(dx + n[0] * depth / 2, ay, dz + n[1] * depth / 2), color]);
+      };
+      const edge = Math.cos(0.32) * depth / 2 + 0.016;
+      const hem = -Math.sin(0.32) * depth / 2 - 0.105;
+      for (let j = 0; j < 7; j++) {
+        const w = aw / 7, u = (j - 3) * w;
+        const color = j % 2 ? "#FFF1D4" : "#BB4939";
+        put(new THREE.PlaneGeometry(w, 0.22).translate(u, hem, edge), color);
+        if (j % 2) put(new THREE.PlaneGeometry(w, depth).rotateX(0.32 - Math.PI / 2).translate(u, 0.106, 0), color);
+      }
+      for (const side of [-1, 1]) put(new THREE.PlaneGeometry(0.37, 0.22).rotateY(side * Math.PI / 2)
+        .translate(side * aw / 2, hem, edge - 0.185), "#BB4939");
     }
   }
 
@@ -1165,20 +1247,24 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
     // name painted big over a smaller line, on a taller board
     const painted = THEME.mexican && (b.style === "shop" || b.style === "restaurant");
     const lines = painted ? THEME.buildings[b.id]?.signLines : undefined;
-    const tex = painted
+    const airport = COLIBRI && key === "terminal", museum = COLIBRI && key === "museum", bank = COLIBRI && key === "bank";
+    const tex = airport ? inscription(b.sign, 768, 106, "#FFF3DF", "#913F2F", "#913F2F", 66)
+      : museum ? inscription(b.sign, 768, 100, "#FFF4DF", "#91472D", "#E5D5B9", 65)
+      : painted
       ? MX.paintedSignTexture(lines?.[0] ?? b.sign, b.trim ?? "#333", "#fff6dc", new THREE.Color(b.trim ?? "#333").multiplyScalar(0.5).getStyle(), lines?.[1])
       : textTexture(b.sign, { bg: "#fffaf0", fg: signInk(b), border: b.trim, w: 768, h: 160 });
-    const sw = poolHall ? 7.2 : Math.min(halfWidth * 2 - 1.5, Math.max(5, lines ? lines[0].length * 0.78 : b.sign.length * 0.55));
-    const sh = sw * (lines ? 256 : 160) / 768;
+    const sw = airport ? 12 : museum ? 10.8 : poolHall ? 7.2 : Math.min(halfWidth * 2 - 1.5, Math.max(5, lines ? lines[0].length * 0.78 : b.sign.length * 0.55));
+    const sh = airport ? 1.65 : museum ? 1.4 : bank ? 0.96 : sw * (lines ? 256 : 160) / 768;
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
     let sy = b.style === "house" ? 0 : b.style === "hotel" || b.style === "office" || b.style === "apartments" ? Math.min(b.h - 1.5, 8.2) : Math.min(b.h - 1.1, 4.8);
     if (poolHall) sy = 4.29;
     // the terminal's name above its canopy (under it, the canopy hid it from the street)
-    if (b.style === "terminal") sy = Math.min(b.h - 0.4 - sh / 2, TERMINAL_CANOPY_TOP + 0.25 + sh / 2);
+    if (b.style === "terminal") sy = airport ? 8.3 + sh / 2 : Math.min(b.h - 0.4 - sh / 2, TERMINAL_CANOPY_TOP + 0.25 + sh / 2);
+    if (bank) sy = 5.6;
     signW = sw; signH = sh; signY = sy;
     // centred on the facade (the same place as the door, unless the door is off-centre); the museum's on the frieze
     // over its columns (behind them, the columns cut its words)
-    const out = b.style === "museum" ? MUSEUM_FRIEZE.out + 0.03 : poolHall ? 0.32 : 0.2;
+    const out = b.style === "museum" ? MUSEUM_FRIEZE.out + 0.03 : bank ? 1.1 : poolHall ? 0.32 : 0.2;
     if (poolHall) M.add("pool-hall-sign-board", trimMat, boxGeo(sw + 0.08, sh + 0.08, 0.31, b.x, sy, dz + 0.15));
     if (b.style === "museum") sign.position.set(dx + n[0] * out, MUSEUM_FRIEZE.y, dz + n[1] * out);
     else sign.position.set(dx - t[0] * doorOff + n[0] * out, sy, dz - t[1] * doorOff + n[1] * out);
@@ -1196,7 +1282,7 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
     M.add("steps", mat("#e3ddd0"), boxGeo(16, 0.3, 3.4, 0, 0.15, 0).rotateY(rotY).translate(dx + n[0] * 1.7, 0, dz + n[1] * 1.7));
     M.add("steps", mat("#e3ddd0"), boxGeo(16, 0.3, 2.4, 0, 0.45, 0).rotateY(rotY).translate(dx + n[0] * 1.2, 0, dz + n[1] * 1.2));
     // the frieze over the columns, tall enough to carry the museum's name (was 0.8 m, its name behind the columns)
-    M.add("pediment", mat("#f7f3ea"), boxGeo(16, MUSEUM_FRIEZE.h, 3.6, 0, MUSEUM_FRIEZE.y, 0).rotateY(rotY).translate(dx + n[0] * 1.6, 0, dz + n[1] * 1.6));
+    M.add("pediment", mat(COLIBRI ? "#E5D5B9" : "#f7f3ea"), boxGeo(16, MUSEUM_FRIEZE.h, 3.6, 0, MUSEUM_FRIEZE.y, 0).rotateY(rotY).translate(dx + n[0] * 1.6, 0, dz + n[1] * 1.6));
     // (the words a line each down the banner, big enough to read from the street: one line across it was too small)
     const banner = textTexture(townSign("The Colors of the Night"), { bg: "#2b2d6e", fg: "#ffd166", w: 256, h: 512, lines: 4 });
     for (const s of [-1, 1]) {
@@ -1213,18 +1299,18 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
     const place = (geo: THREE.BufferGeometry) => geo.rotateY(rotY).translate(dx + n[0] * 2, 0, dz + n[1] * 2);
     if (THEME.mexican && !STYLED) {
       const blue = mat(b.awning ?? "#1f6f8b");
-      M.add("hotel-canopy", blue, place(boxGeo(7.04, 0.19, 3.96, 0, 3.48, 0)));
+      M.add("hotel-canopy", blue, place(boxGeo(7.04, 0.30, 3.96, 0, 3.425, 0)));
       for (const side of [-1, 1]) {
-        M.add("hotel-canopy-end", mat("#b56538"), place(boxGeo(0.46, 0.19, 3.96, side * 3.75, 3.48, 0)));
+        M.add("hotel-canopy-end", mat("#b56538"), place(boxGeo(0.46, 0.27, 3.96, side * 3.75, 3.44, 0)));
       }
-      M.add("hotel-canopy-tile", mat("#f1dfbc"), place(boxGeo(7.984, 0.11, 3.992, 0, 3.33, -0.004)));
+      M.add("hotel-canopy-tile", mat("#f1dfbc"), place(boxGeo(7.984, 0.11, 3.992, 0, 3.28, -0.004)));
       // Blue lozenges on the ivory nosing turn the two outer corners.
       for (const side of [-1, 1]) {
         const lozenge = () => new THREE.PlaneGeometry(0.058, 0.058).rotateZ(Math.PI / 4).scale(2.8, 1, 1);
         for (const inset of [0.26, 0.59, 0.92]) {
-          M.add("hotel-canopy-tile", blue, place(lozenge().translate(side * (4 - inset), 3.33, 2)));
+          M.add("hotel-canopy-tile", blue, place(lozenge().translate(side * (4 - inset), 3.28, 2)));
         }
-        M.add("hotel-canopy-tile", blue, place(lozenge().rotateY(side * Math.PI / 2).translate(side * 4, 3.33, 1.74)));
+        M.add("hotel-canopy-tile", blue, place(lozenge().rotateY(side * Math.PI / 2).translate(side * 4, 3.28, 1.74)));
       }
       M.add("hotel-canopy-soffit", mat("#665444"), place(boxGeo(7.89, 0.045, 3.89, 0, 3.2525, 0)));
       M.add("hotel-canopy-reflection", mat("#b08a57"), place(new THREE.PlaneGeometry(4.2, 2.65)
@@ -1244,7 +1330,15 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
     }
   }
   if (b.style === "station") {
-    const clock = textTexture("🕒", { bg: "#fffaf0", fg: "#7a2e2e", w: 128, h: 128 });
+    const clock = COLIBRI ? canvasTex(128, 128, (ctx) => {
+      ctx.fillStyle = "#742E32"; ctx.fillRect(0, 0, 128, 128);
+      ctx.fillStyle = "#FFF3D0"; ctx.beginPath(); ctx.arc(64, 64, 54, 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = "#742E32";
+      for (const y of [15, 103]) ctx.fillRect(60, y, 8, 10);
+      for (const x of [15, 103]) ctx.fillRect(x, 60, 10, 8);
+      ctx.strokeStyle = "#29383A"; ctx.lineWidth = 8; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(64, 30); ctx.lineTo(64, 64); ctx.lineTo(88, 64); ctx.stroke();
+    }) : textTexture("🕒", { bg: "#fffaf0", fg: "#7a2e2e", w: 128, h: 128 });
     const cm = new THREE.Mesh(new THREE.CircleGeometry(1.1, 24), new THREE.MeshBasicMaterial({ map: clock }));
     cm.position.set(dx + n[0] * 0.12, 7.4, dz + n[1] * 0.12);
     cm.rotation.y = rotY;
@@ -1267,8 +1361,15 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
     for (let f = 1; f < 5; f++) for (const o of [-7, 0, 7]) {
       // (none across the building's name: the balconies and their rails covered its words)
       if (signW && Math.abs(o) - 1.6 < signW / 2 && f * 3.2 + 0.5 < signY + signH / 2 && f * 3.2 + 1.6 > signY - signH / 2) continue;
-      M.add("balcony", mat("#f3e9dc"), boxGeo(3.2, 0.2, 1.2, b.x + o, f * 3.2 + 0.6, b.z - b.d / 2 - 0.55));
-      M.add("balcony-rail", mat("#3b3b3b"), boxGeo(3.2, 0.9, 0.06, b.x + o, f * 3.2 + 1.1, b.z - b.d / 2 - 1.12));
+      M.add("balcony", mat(COLIBRI ? "#FFF3E0" : "#f3e9dc"), boxGeo(3.2, 0.2, 1.2, b.x + o, f * 3.2 + 0.6, b.z - b.d / 2 - 0.55));
+      const bx = b.x + o, by = f * 3.2 + 1.1, bz = b.z - b.d / 2 - 1.12;
+      if (COLIBRI) {
+        const rail = (w: number, h: number, x: number, y: number) => M.add("balcony-rail", mat("#513D36"),
+          new THREE.PlaneGeometry(w, h).rotateY(Math.PI).translate(bx + x, by + y, bz - 0.03));
+        rail(3.2, 0.12, 0, 0.39);
+        for (const u of [-1.54, 0, 1.54]) rail(0.11, 0.8, u, -0.05);
+        if (f === 1 && o === 7) mxFlat.push([boxGeo(0.59, 0.44, 0.062, bx + 0.76, by + 0.22, bz - 0.025), "#318B87"]);
+      } else M.add("balcony-rail", mat("#3b3b3b"), boxGeo(3.2, 0.9, 0.06, bx, by, bz));
     }
   }
   if (b.style === "house") {
@@ -1334,9 +1435,16 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
     // letters); the ATM next to the door, beyond them
     const cu = Math.max(2.2, signW / 2 + 0.75), au = Math.max(4, cu + 1.25);
     M.add("atm", mat("#34495e"), boxGeo(1, 2, 0.5, 0, 1, 0).rotateY(rotY).translate(dx + t[0] * au + n[0] * 0.3, 0, dz + t[1] * au + n[1] * 0.3));
-    M.add("atm-screen", glassMat, boxGeo(0.6, 0.45, 0.04, 0, 1.5, 0).rotateY(rotY).translate(dx + t[0] * au + n[0] * 0.57, 0, dz + t[1] * au + n[1] * 0.57));
+    M.add("atm-screen", COLIBRI ? mat("#B6D6CA") : glassMat, boxGeo(0.6, 0.45, 0.04, 0, 1.5, 0).rotateY(rotY).translate(dx + t[0] * au + n[0] * 0.57, 0, dz + t[1] * au + n[1] * 0.57));
     col.addBox(dx + t[0] * au + n[0] * 0.3, dz + t[1] * au + n[1] * 0.3, Math.abs(t[0]) * 1.05 + Math.abs(n[0]) * 0.6, Math.abs(t[1]) * 1.05 + Math.abs(n[1]) * 0.6);
     for (const s of [-1, 1]) M.add("columns", mat("#f7f3ea"), cylGeo(0.35, 0.4, 5, dx + t[0] * s * cu + n[0] * 0.6, 2.5, dz + t[1] * s * cu + n[1] * 0.6, 10));
+    if (COLIBRI) {
+      doorDetail(boxGeo(cu * 2 + 0.92, 1.1, 1.18, 0, 5.55, 0.42), "#EADABD");
+      doorFace(cu * 2 + 0.92, 0.12, 0, 5.06, 1.011, "#75472E");
+      doorDetail(new THREE.PlaneGeometry(cu * 2 + 0.92, 0.48).rotateX(Math.PI / 2).translate(0, 4.999, 0.77), "#75472E");
+      doorDetail(boxGeo(0.67, 0.095, 0.19, -au, 1.17, 0.53), "#B6A58B");
+      doorFace(0.52, 0.11, -au, 0.89, 0.474, "#29363C");
+    }
   }
   if (b.id === "post") {
     photo("mailbox", dx + t[0] * 4 + n[0] * 1.6, 1.15, dz + t[1] * 4 + n[1] * 1.6);
@@ -1433,6 +1541,35 @@ function shopWindow(b: BuildingDef, M: Merger, col: Colliders, fx: number, fz: n
 }
 
 type Add = (g: THREE.BufferGeometry, c: THREE.ColorRepresentation) => void;
+
+function salonWindow(add: Add) {
+  const arch = (w: number, h: number, y: number, z: number) => {
+    const crown = Array.from({ length: 7 }, (_, i): [number, number] => {
+      const a = i * Math.PI / 6;
+      return [w * Math.cos(a) / 2, y + h - w / 2 + w * Math.sin(a) / 2];
+    });
+    return frontageShape([[-w / 2, y], [w / 2, y], ...crown]).translate(0, 0, z);
+  };
+  add(arch(0.91, 1.24, -0.43, 0.045), "#F5E3D0");
+  add(arch(0.73, 1.06, -0.34, 0.048), "#9DC9CA");
+  add(new THREE.PlaneGeometry(0.15, 0.49).translate(0.11, -0.73, 0.054), "#F5E3D0");
+  add(new THREE.PlaneGeometry(0.42, 0.055).translate(0.11, -0.96, 0.055), "#D4D1C5");
+  add(frontageShape([[-0.2, -0.54], [0.34, -0.54], [0.42, -0.03], [0.32, 0.08], [-0.14, 0.08], [-0.25, -0.03]])
+    .translate(0, 0, 0.056), "#752746");
+  add(frontageShape([[-0.33, -0.58], [0.53, -0.58], [0.39, -0.39], [-0.18, -0.39]])
+    .translate(0, 0, 0.059), "#A84569");
+}
+
+function poolWindow(add: Add, w: number, h: number) {
+  add(new THREE.PlaneGeometry(w - 0.06, h - 0.06).translate(0, 0, 0.045), "#294944");
+  add(frontageShape([[-1, -0.93], [1, -0.93], [0.62, -0.23], [-0.62, -0.23]]).translate(0, 0, 0.049), "#935C38");
+  add(frontageShape([[-0.86, -0.77], [0.86, -0.77], [0.55, -0.29], [-0.55, -0.29]]).translate(0, 0, 0.052), "#287568");
+  for (const x of [-0.84, 0.84]) add(new THREE.CircleGeometry(0.09, 6).scale(1, 0.56, 1).translate(x, -0.78, 0.055), "#242D2A");
+  const balls: [number, number, string][] = [[-0.38, -0.59, "#FFF0C8"], [-0.02, -0.43, "#E2AC46"], [0.38, -0.63, "#BE4941"]];
+  for (const [x, y, color] of balls) add(new THREE.CircleGeometry(0.075, 6).translate(x, y, 0.057), color);
+  add(frontageShape([[-0.64, -0.84], [-0.59, -0.84], [0.55, 0.16], [0.53, 0.19]])
+    .translate(0, 0, 0.061), "#DFC095");
+}
 // shapes standing on the display floor at (x, y, z): a box, a cylinder (r at the top, r2 at the bottom), a ball (by its
 // centre), a ring lying flat or (upright) facing the street
 const gB = (w: number, h: number, d: number, x: number, y: number, z: number) => new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z);
@@ -1519,12 +1656,22 @@ const GOODS: Record<string, (add: Add, k: number) => void> = {
   },
   // Threads: two mannequins in the new season's tops, and a stack of folded shirts
   threads: (add, k) => {
-    const tops = k % 2 ? ["#8e6bb0", "#e9c46a"] : ["#e76f51", "#2a9d8f"], bottoms = k % 2 ? ["#2b2d42", "#5c4b3a"] : ["#264653", "#3d405b"];
+    const tops = k % 2 ? [COLIBRI ? "#2a9d8f" : "#8e6bb0", "#e9c46a"] : ["#e76f51", "#2a9d8f"], bottoms = k % 2 ? ["#2b2d42", "#5c4b3a"] : ["#264653", "#3d405b"];
     [-0.65, 0.2].forEach((x, i) => {
       add(gC(0.17, 0.03, x, 0, 0.24, 14), "#3a3d42");
       add(gC(0.022, 0.6, x, 0.03, 0.24), "#3a3d42");
-      add(gC(0.15, 0.26, x, 0.6, 0.24, 14, 0.16), bottoms[i]);
-      add(new THREE.CapsuleGeometry(0.17, 0.26, 4, 12).scale(1, 1, 0.72).translate(x, 1.08, 0.24), tops[i]);
+      if (COLIBRI) {
+        const outline: [number, number][] = [[-0.15, 0.84], [0.15, 0.84], [0.17, 1.17], [0.27, 1.11], [0.32, 1.22],
+          [0.26, 1.33], [0.09, 1.37], [0.05, 1.30], [-0.05, 1.30], [-0.09, 1.37], [-0.26, 1.33],
+          [-0.32, 1.22], [-0.27, 1.11], [-0.17, 1.17]];
+        add(new THREE.ExtrudeGeometry(new THREE.Shape(outline.map(([u, v]) => new THREE.Vector2(u, v))),
+          { depth: 0.16, bevelEnabled: false }).translate(x, 0, 0.16), tops[i]);
+        if (i === 0) add(gC(0.15, 0.32, x, 0.54, 0.24, 8, 0.27).scale(1, 1, 0.66).translate(0, 0, 0.082), bottoms[i]);
+        else for (const s of [-1, 1]) add(gB(0.125, 0.35, 0.17, x + s * 0.076, 0.51, 0.24), "#264653");
+      } else {
+        add(gC(0.15, 0.26, x, 0.6, 0.24, 14, 0.16), bottoms[i]);
+        add(new THREE.CapsuleGeometry(0.17, 0.26, 4, 12).scale(1, 1, 0.72).translate(x, 1.08, 0.24), tops[i]);
+      }
       add(gC(0.05, 0.08, x, 1.36, 0.24), "#ece6dc");
       add(gS(0.11, x, 1.54, 0.24), "#ece6dc");
     });
@@ -1561,6 +1708,28 @@ const GOODS: Record<string, (add: Add, k: number) => void> = {
   },
   // the car rental: a model car on a turntable, keys on a hook board
   rental: (add, k) => {
+    if (COLIBRI) {
+      if (k % 2 === 0) {
+        add(gB(1.4, 0.55, 0.38, 0, 0, 0.23), "#E9E1CB");
+        for (const [g, c] of carParts("#e45b4f")) add(g.rotateY(Math.PI / 2).scale(0.29, 0.29, 0.19).translate(0, 0.55, 0.24), c);
+      } else {
+        add(gB(1.63, 1.1, 0.04, 0, 0.42, 0.11), "#205C60");
+        for (const s of [-1, 1]) {
+          const key = new THREE.Shape();
+          key.moveTo(-0.10, 0.08); key.lineTo(-0.18, 0.16); key.lineTo(-0.16, 0.31);
+          key.lineTo(-0.07, 0.39); key.lineTo(0.10, 0.38); key.lineTo(0.18, 0.28);
+          key.lineTo(0.17, 0.15); key.lineTo(0.06, 0.07); key.lineTo(0.06, -0.28);
+          key.lineTo(0.00, -0.35); key.lineTo(-0.1, -0.35); key.lineTo(-0.1, -0.27);
+          key.lineTo(-0.18, -0.27); key.lineTo(-0.18, -0.19); key.lineTo(-0.10, -0.19);
+          const hole = new THREE.Path();
+          hole.moveTo(-0.07, 0.31); hole.lineTo(0.07, 0.31); hole.lineTo(0.07, 0.20); hole.lineTo(-0.07, 0.20);
+          key.holes.push(hole);
+          add(new THREE.ShapeGeometry(key).rotateZ(s * 0.22).translate(s * 0.37, 0.95, 0.14), "#E8BB54");
+        }
+      }
+      bunting(add, ["#1f8a70", "#f4f1ea", "#e8c547"]);
+      return;
+    }
     add(gC(0.45, 0.08, -0.2, 0, 0.24, 24), "#e3f2ec");
     for (const [g, c] of carParts(k % 2 ? "#4a7bb7" : "#e45b4f")) add(g.scale(0.17, 0.17, 0.17).rotateY(0.6).translate(-0.2, 0.08, 0.24), c);
     add(new THREE.BoxGeometry(0.5, 0.36, 0.02).translate(0.8, 1.2, 0.03), "#1f8a70");
@@ -1813,6 +1982,46 @@ function cafeTable(M: Merger, col: Colliders, x: number, z: number, umbrella: st
 }
 
 function buildPlane(M: Merger, x: number, z: number) {
+  if (COLIBRI) {
+    const body = [
+      [-11, 2.35, 0.27, 0.32], [-9.85, 2.5, 0.67, 0.72], [-7.3, 2.6, 1.28, 1.24],
+      [5.35, 2.6, 1.34, 1.35], [11, 2.79, 0.35, 0.39],
+    ].map(([u, y, h, w]) => Array.from({ length: 8 }, (_, i) => {
+      const a = i * Math.PI / 4;
+      return new THREE.Vector3(u + x, y + h * Math.cos(a), z + 30 + w * Math.sin(a));
+    }));
+    const panel = (ps: THREE.Vector3[], color: string) => {
+      const mesh = new THREE.BufferGeometry().setFromPoints(ps);
+      mesh.setIndex(ps.slice(2).flatMap((_, i) => [0, i + 1, i + 2]));
+      mesh.computeVertexNormals();
+      M.add("plane", mat(color, { flat: true }), mesh);
+    };
+    for (let r = 1; r < body.length; r++) {
+      for (let i = 0; i < 8; i++) {
+        const next = (i + 1) % 8;
+        const color = r === 2 && (i < 2 || i > 5) ? "#254654" : i >= 2 && i <= 5 ? "#F4F1E8" : "#F4F6F8";
+        panel([body[r - 1][i], body[r - 1][next], body[r][next], body[r][i]], color);
+      }
+    }
+    panel(body[0].slice().reverse(), "#F4F1E8");
+    panel(body[body.length - 1], "#F4F1E8");
+    for (const s of [-1, 1]) {
+      const wing = new THREE.Shape([[-2.8, 0], [2.1, 0], [4.7, 9.1], [4.27, 10], [3.23, 10]]
+        .map(([u, v]) => new THREE.Vector2(u, s * v)));
+      M.add("plane", mat("#F4F1E8"), new THREE.ExtrudeGeometry(wing, { depth: 0.24, bevelEnabled: false })
+        .rotateX(-Math.PI / 2).translate(x, 2.27, z + 30));
+    }
+    const fin = boxGeo(2.5, 3.2, 0.3, 0, 0, 0);
+    const positions = fin.getAttribute("position");
+    for (let i = 0; i < positions.count; i++) {
+      const isTop = positions.getY(i) > 0;
+      positions.setX(i, isTop ? 0.81 + positions.getX(i) * 0.35 : positions.getX(i));
+    }
+    fin.computeVertexNormals();
+    M.add("plane-tail", mat("#2B5D8A"), fin.translate(x + 10, 4.2, z + 30));
+    M.add("plane", mat("#F4F1E8"), boxGeo(1.4, 0.2, 6, x + 10, 3, z + 30));
+    return;
+  }
   const white = mat("#f4f6f8"), blue = mat("#2b5d8a");
   M.add("plane", white, cylGeo(1.4, 1.2, 22, 0, 0, 0, 14).rotateZ(Math.PI / 2).translate(x, 2.6, z + 30));
   M.add("plane", white, boxGeo(3, 0.3, 20, x, 2.4, z + 30));
@@ -2791,8 +3000,26 @@ function addHarbor(M: Merger, col: Colliders, group: THREE.Group, r: () => numbe
     const g = new THREE.DodecahedronGeometry(2 + r() * 2.5, 0).translate(x + (r() - 0.5) * 10, 0, z + (r() - 0.5) * 8);
     M.add("rocks", mat("#8d8f93", { flat: true }), g);
   }
-  M.add("lighthouse", mat("#f5f5f0"), cylGeo(1.9, 2.6, 16, x, 9, z, 16));
-  for (const y of [4, 10]) M.add("lighthouse-red", mat("#c8392f"), cylGeo(2.35 - y * 0.03, 2.45 - y * 0.03, 2.4, x, y, z, 16));
+  if (COLIBRI) {
+    const courses = [1, 4.15, 6.9, 11, 13.8, 17];
+    const radius = (y: number) => 2.6 - (y - 1) * 0.7 / 16;
+    for (let i = 1; i < courses.length; i++) {
+      const low = courses[i - 1], high = courses[i];
+      M.add("lighthouse", mat(i % 2 ? "#E9D9B7" : "#BC4039"),
+        new THREE.CylinderGeometry(radius(high), radius(low), high - low, 16, 1, true).translate(x, (low + high) / 2, z));
+    }
+    const gallery = "#283C43";
+    M.add("lighthouse", mat("#E9D9B7"), new THREE.CircleGeometry(2.6, 16).rotateX(Math.PI / 2).translate(x, 1, z));
+    M.add("lighthouse", mat(gallery), cylGeo(2.22, 2.22, 0.23, x, 17.075, z, 16));
+    for (let i = 0; i < 4; i++) {
+      const angle = (i + 0.5) * Math.PI / 2;
+      M.add("lighthouse", mat(gallery), boxGeo(0.15, 1.77, 0.12, 0, 0, 0).rotateY(angle)
+        .translate(x + 1.44 * Math.sin(angle), 18.08, z + 1.44 * Math.cos(angle)));
+    }
+  } else {
+    M.add("lighthouse", mat("#f5f5f0"), cylGeo(1.9, 2.6, 16, x, 9, z, 16));
+    for (const y of [4, 10]) M.add("lighthouse-red", mat("#c8392f"), cylGeo(2.35 - y * 0.03, 2.45 - y * 0.03, 2.4, x, y, z, 16));
+  }
   M.add("lighthouse-top", mat("#fff2b0", { emissive: "#c9a53a" }), cylGeo(1.5, 1.5, 2, x, 18, z, 12));
   M.add("lighthouse-cap", mat("#c8392f", { flat: true }), new THREE.ConeGeometry(2, 2, 12).translate(x, 20, z));
   // Each boat is a separate hull so it can move as a ride.
@@ -2818,7 +3045,8 @@ function addHarbor(M: Merger, col: Colliders, group: THREE.Group, r: () => numbe
 function addTransport(M: Merger, col: Colliders, group: THREE.Group, photo: AddPhotoSpot) {
   // the stand's sign: Maple Harbor's yellow TAXI, or the edition's (theme.ts: a "Sitio de Taxis" in the taxis' colours)
   const taxiSign = THEME.taxi
-    ? new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.6), new THREE.MeshBasicMaterial({ map: textTexture(THEME.taxi.sign, { bg: THEME.taxi.trim, fg: "#ffffff", border: "#ffffff", w: 512, h: 134 }) }))
+    ? new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.6), new THREE.MeshBasicMaterial({ map: COLIBRI ? taxiStandSign(THEME.taxi.sign)
+      : textTexture(THEME.taxi.sign, { bg: THEME.taxi.trim, fg: "#ffffff", border: "#ffffff", w: 512, h: 134 }) }))
     : new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.5), new THREE.MeshBasicMaterial({ map: textTexture("TAXI", { bg: "#f5c518", fg: "#222", w: 256, h: 96 }) }));
   // (on the street side of the airport canopy's last post: behind it, the post stood in front of its word)
   taxiSign.position.set(126.5, 2.4, 0.55); taxiSign.rotation.y = Math.PI;
@@ -2875,7 +3103,25 @@ function addTransport(M: Merger, col: Colliders, group: THREE.Group, photo: AddP
   }
   group.add(canopy);
   for (const px of [104, 110, 116]) {
-    M.add("pump", mat("#d94b3d"), boxGeo(0.9, 1.7, 0.6, px, 0.85, 5.5));
+    if (COLIBRI) {
+      M.add("pump", mat("#C8352A"), boxGeo(0.9, 0.94, 0.6, px, 0.47, 5.5));
+      const upper = new THREE.BoxGeometry(0.9, 0.76, 0.6).translate(px, 1.32, 5.5);
+      // The two pieces meet flush, without hidden caps between them.
+      upper.setIndex(Array.from(upper.index!.array).filter((_, i) => i < 18 || i >= 24));
+      upper.clearGroups();
+      M.add("pump", mat(px === 110 ? "#EBDDC0" : "#F4E9D4"), upper);
+      const side = px === 110 ? 1 : -1;
+      const rot = side === 1 ? 0 : Math.PI;
+      const hose = (w: number, h: number, u: number, y: number, color: string, angle = 0) => {
+        mxFlat.push([new THREE.PlaneGeometry(w, h).rotateZ(angle).translate(u, y, 0)
+          .rotateY(rot).translate(px, 0, 5.5 + side * 0.311), color]);
+      };
+      const rubber = px === 110 ? "#30383A" : "#283538";
+      hose(0.065, 0.61, 0.16, 0.69, rubber);
+      hose(0.22, 0.065, 0.24, 0.385, rubber);
+      hose(0.065, 0.79, 0.35, 0.765, rubber);
+      hose(0.095, 0.24, 0.338, 1.19, px === 110 ? "#226956" : rubber, -0.31);
+    } else M.add("pump", mat("#d94b3d"), boxGeo(0.9, 1.7, 0.6, px, 0.85, 5.5));
     M.add("pump-screen", mat("#1d1d1d", { emissive: "#113322" }), boxGeo(0.5, 0.3, 0.62, px, 1.3, 5.5), false);
     M.add("canopy-post", mat("#d9d9d9"), cylGeo(0.18, 0.18, 4.6, px, 2.3, 3), false);
     col.addBox(px, 5.5, 1.1, 0.8);
@@ -2898,6 +3144,19 @@ function addTransport(M: Merger, col: Colliders, group: THREE.Group, photo: AddP
   }
 }
 
+function taxiStandSign(words: string) {
+  const tex = canvasTex(512, 134, (ctx) => {
+    ctx.fillStyle = "#155943"; ctx.fillRect(0, 0, 512, 134);
+    ctx.fillStyle = "#FFF8EB"; ctx.fillRect(23, 112, 466, 5);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 81px 'Nunito', Arial, sans-serif";
+    ctx.fillText(words, 256, 59, 461);
+  });
+  tex.name = words;
+  tex.anisotropy = 16;
+  return tex;
+}
+
 /** Advanced song P25: Maggie's cherry-red convertible for sale in her drive on Cedar Lane: the top folded down, cream
  *  seats, chrome bumpers and a "FOR SALE $9,000" sign behind the windshield. */
 function addMaggiesCar(M: Merger, col: Colliders, group: THREE.Group) {
@@ -2905,10 +3164,23 @@ function addMaggiesCar(M: Merger, col: Colliders, group: THREE.Group) {
   const at = (g: THREE.BufferGeometry) => g.rotateY(rot).translate(x, 0, z);
   const red = mat("#cf1f3a", { flat: true }), cream = mat("#efe3c8"), chrome = mat("#d8dde2");
   M.add("car-convertible", red, at(boxGeo(1.9, 0.62, 4.3, 0, 0.62, 0)));
-  M.add("car-convertible", red, at(boxGeo(1.9, 0.12, 1.45, 0, 0.98, 1.4))); // the hood
+  const hood = boxGeo(1.9, 0.12, 1.45, 0, 0.98, 1.4);
+  if (COLIBRI) {
+    const positions = hood.getAttribute("position");
+    for (let i = 0; i < positions.count; i++) {
+      if (positions.getZ(i) > 1.4) positions.setXYZ(i, positions.getX(i) * 0.86, positions.getY(i) - 0.025, positions.getZ(i));
+    }
+    hood.computeVertexNormals();
+  }
+  M.add("car-convertible", red, at(hood));
   M.add("car-convertible", red, at(boxGeo(1.9, 0.12, 0.9, 0, 0.98, -1.7))); // the trunk
-  M.add("car-glass", mat("#9ccbe6", { emissive: "#1b3a4c" }), at(boxGeo(1.66, 0.44, 0.06, 0, 1.2, 0.6)), false);
-  for (const sx of [-0.42, 0.42]) M.add("car-seat", cream, at(boxGeo(0.6, 0.5, 0.16, sx, 1.16, -0.3)));
+  const windshield = COLIBRI ? boxGeo(1.66, 0.46, 0.06, 0, 0, 0).rotateX(-0.33).translate(0, 1.2, 0.557)
+    : boxGeo(1.66, 0.44, 0.06, 0, 1.2, 0.6);
+  M.add("car-glass", mat("#9ccbe6", { emissive: "#1b3a4c" }), at(windshield), false);
+  for (const sx of [-0.42, 0.42]) {
+    M.add("car-seat", cream, at(boxGeo(0.6, COLIBRI ? 0.40 : 0.5, 0.16, sx, COLIBRI ? 1.11 : 1.16, -0.3)));
+    if (COLIBRI) mxFlat.push([at(boxGeo(0.27, 0.18, 0.14, sx, 1.40, -0.31)), "#EFE3C8"]);
+  }
   M.add("car-seat", cream, at(boxGeo(1.5, 0.4, 0.16, 0, 1.1, -1.12)));
   M.add("car-top", mat("#2b2b30"), at(boxGeo(1.6, 0.2, 0.5, 0, 1.13, -1.62))); // the soft top, folded
   for (const sz of [-2.17, 2.17]) M.add("car-chrome", chrome, at(boxGeo(1.96, 0.16, 0.12, 0, 0.42, sz)));
@@ -2973,7 +3245,28 @@ function addBackyard(M: Merger, col: Colliders, group: THREE.Group) {
   M.add("grill", mat("#2d2d2d"), boxGeo(1.2, 0.9, 0.7, bx + 4.5, 0.9, bz + 3.5));
   col.addBox(bx + 4.5, bz + 3.5, 1.3, 0.8);
   M.add("party-table", mat("#f2efe8"), boxGeo(3, 0.1, 1.2, bx - 3, 0.85, bz + 2));
-  M.add("party-table", mat("#7a5a3a"), boxGeo(2.8, 0.8, 1, bx - 3, 0.4, bz + 2));
+  if (COLIBRI) {
+    const tableX = bx - 3, tableZ = bz + 2;
+    const put: Add = (g, color) => {
+      g.userData.ledgeDecoration = true;
+      mxFlat.push([g.translate(tableX, 0, tableZ), color]);
+    };
+    const trestle: [number, number][] = [[-0.5, 0], [-0.33, 0], [-0.26, 0.65], [0.26, 0.65], [0.33, 0],
+      [0.5, 0], [0.36, 0.8], [-0.36, 0.8]];
+    for (const x of [-1.02, 1.02]) for (const side of [-1, 1]) {
+      put(frontageShape(trestle).rotateY(side * Math.PI / 2).translate(x + side * 0.035, 0, 0), "#7A5A3A");
+    }
+    put(new THREE.PlaneGeometry(3, 0.46).rotateX(-Math.PI / 2).translate(0, 0.905, 0), "#C95E52");
+    put(new THREE.PlaneGeometry(0.46, 0.34).rotateY(Math.PI / 2).translate(1.504, 0.735, 0), "#C95E52");
+    put(new THREE.PlaneGeometry(0.46, 0.23).rotateY(-Math.PI / 2).translate(-1.504, 0.79, 0), "#C95E52");
+    put(new THREE.CylinderGeometry(0.13, 0.16, 0.33, 5).translate(-0.91, 1.065, 0.11), "#268D89");
+    const handle: [number, number][] = [[0.08, 1.18], [0.23, 1.17], [0.26, 1.1], [0.22, 0.99],
+      [0.10, 0.97], [0.1, 1.015], [0.18, 1.035], [0.20, 1.12], [0.08, 1.13]];
+    put(frontageShape(handle).translate(-0.91, 0, 0.11), "#268D89");
+    for (const [x, z] of [[-0.48, -0.18], [-0.46, 0.11], [-0.21, 0.00]]) {
+      put(new THREE.CylinderGeometry(0.071, 0.049, 0.12, 4, 1, true).translate(x, 0.965, z), "#FFF0D7");
+    }
+  } else M.add("party-table", mat("#7a5a3a"), boxGeo(2.8, 0.8, 1, bx - 3, 0.4, bz + 2));
   col.addBox(bx - 3, bz + 2, 3.1, 1.3);
   const bulbMat = mat("#fff3b0", { emissive: "#b89a2e" });
   for (let i = 0; i < 18; i++) {
@@ -2981,6 +3274,15 @@ function addBackyard(M: Merger, col: Colliders, group: THREE.Group) {
     const x = bx - 7.5 + t * 15, y = 3.2 - Math.sin(t * Math.PI) * 0.6;
     M.add("bulbs", bulbMat, new THREE.SphereGeometry(0.09, 6, 4).translate(x, y, bz - 0.5), false);
     M.add("bulbs", bulbMat, new THREE.SphereGeometry(0.09, 6, 4).translate(x, y, bz + 4.5), false);
+  }
+  if (COLIBRI) {
+    for (const z of [bz - 0.5, bz + 4.5]) for (let i = 0; i < 5; i++) {
+      const x0 = bx - 7.5 + i * 3;
+      const y0 = 3.22 - Math.sin(i * Math.PI / 5) * 0.6, y1 = 3.22 - Math.sin((i + 1) * Math.PI / 5) * 0.6;
+      const cord: [number, number][] = [[0, -0.025], [3, y1 - y0 - 0.025], [3, y1 - y0 + 0.025], [0, 0.025]];
+      for (const side of [-1, 1]) mxFlat.push([frontageShape(cord.map(([u, v]) => [side * u, v])).rotateY(side < 0 ? Math.PI : 0)
+        .translate(x0, y0, z), "#38362F"]);
+    }
   }
   for (const [px, pz] of [[bx - 7.6, bz - 0.5], [bx + 7.6, bz - 0.5], [bx - 7.6, bz + 4.5], [bx + 7.6, bz + 4.5]]) {
     M.add("canopy-post", mat("#8a6a4a"), cylGeo(0.06, 0.06, 3.3, px, 1.65, pz, 6));

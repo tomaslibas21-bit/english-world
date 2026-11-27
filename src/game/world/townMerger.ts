@@ -19,8 +19,9 @@ type IndexedPart = {
   centerX: number;
   centerZ: number;
   color: THREE.Color;
+  decoration?: boolean;
 };
-type CellPart = IndexedPart | { geo: THREE.BufferGeometry; color: THREE.Color };
+type CellPart = IndexedPart | { geo: THREE.BufferGeometry; color: THREE.Color; decoration?: boolean };
 export class TownMerger extends Merger {
   private cells = new Map<string, Record<Kind, CellPart[]>>();
   private box = new THREE.Box3();
@@ -64,6 +65,7 @@ export class TownMerger extends Merger {
       x = this.c.x;
       z = this.c.z;
     }
+    if (geo.userData.ledgeDecoration) part.decoration = true;
     const k = Math.floor(x / this.cell) + "," + Math.floor(z / this.cell);
     const e = this.cells.get(k) ?? this.cells.set(k, { cast: [], still: [], thin: [], thinCast: [] }).get(k)!;
     e[kind].push(part);
@@ -139,7 +141,11 @@ function snapshotIndexed(geo: THREE.BufferGeometry, color: THREE.Color, flat: bo
 
 /** Retain Three's compatibility checks for a cell containing an unusual layout. */
 function legacyCell(parts: CellPart[]) {
-  return colourMerge(parts.map(part => {
+  let start = 0, decoration: [number, number][] | undefined;
+  const result = colourMerge(parts.map(part => {
+    const count = "geo" in part ? (part.geo.index?.count ?? part.geo.attributes.position.count) : part.indices.length;
+    if (part.decoration) (decoration ??= []).push([start, start + count]);
+    start += count;
     if ("geo" in part) return [part.geo, part.color];
     const geo = new THREE.BufferGeometry();
     const positions = new THREE.BufferAttribute(part.positions, 3);
@@ -149,6 +155,8 @@ function legacyCell(parts: CellPart[]) {
     if (normals && !part.normalFirst) geo.setAttribute("normal", normals);
     return [geo.setIndex(new THREE.BufferAttribute(part.indices, 1)), part.color];
   }));
+  if (decoration) result.userData.ledgeDecoration = decoration;
+  return result;
 }
 
 function packCell(parts: CellPart[]) {
@@ -172,8 +180,10 @@ function packCell(parts: CellPart[]) {
   for (const part of parts) if ("geo" in part) colourPart(part.geo, part.color, c);
 
   const positions = new Float32Array(size), normals = new Float32Array(size), colours = new Float32Array(size);
+  let ledgeDecoration: [number, number][] | undefined;
   let offset = 0;
   for (const part of parts) {
+    const start = offset;
     if ("geo" in part) {
       const { position, normal, color } = part.geo.attributes;
       positions.set(position.array, offset);
@@ -183,6 +193,7 @@ function packCell(parts: CellPart[]) {
     } else {
       offset = writeIndexedPart(part, positions, normals, colours, offset);
     }
+    if (part.decoration) (ledgeDecoration ??= []).push([start / 3, offset / 3]);
   }
 
   const first = parts[0];
@@ -192,6 +203,7 @@ function packCell(parts: CellPart[]) {
   result.setAttribute("position", new THREE.BufferAttribute(positions, 3));
   if (!normalFirst) result.setAttribute("normal", normal);
   result.setAttribute("color", new THREE.BufferAttribute(colours, 3));
+  if (ledgeDecoration) result.userData.ledgeDecoration = ledgeDecoration;
   for (const part of parts) if ("geo" in part) part.geo.dispose();
   return result;
 }

@@ -286,9 +286,24 @@ export function lanternArm(add: (key: "post" | "glass", g: THREE.BufferGeometry)
 /** A kiosk on the malecón (cenote tours): a little painted hut with a counter, a thatched roof and its sign. */
 export function kiosk(parts: Part[], col: Colliders, atlas: SignAtlas, x: number, z: number, sign: string) {
   const wall = "#2a9d8f";
-  parts.push([box(2.4, 2.2, 1.5, x, 1.1, z), wall]);
+  const shell = box(2.4, 2.2, 1.5, x, 1.1, z);
+  shell.setIndex(Array.from(shell.index!.array).filter((_, i) => i < 24 || i >= 30));
+  shell.clearGroups();
+  parts.push([shell, wall]);
+  const face = (w: number, h: number, u: number, y: number, depth: number, ink: string, rot = 0) =>
+    parts.push([new THREE.PlaneGeometry(w, h).rotateY(rot).translate(x + u, y, z + depth), ink]);
+  face(2.4, 1.16, 0, 0.58, 0.75, wall);
+  face(2.4, 0.14, 0, 2.13, 0.75, wall);
+  for (const s of [-1, 1]) {
+    face(0.3, 0.9, s * 1.05, 1.61, 0.75, wall);
+    face(0.25, 0.9, s * 0.9, 1.61, 0.625, "#EBD9AD", -s * Math.PI / 2);
+  }
+  face(1.8, 0.9, 0, 1.61, 0.50, "#476F70");
+  for (const [s, y, ink] of [[-1, 2.06, "#364E49"], [1, 1.16, "#C08A52"]] as const) {
+    parts.push([new THREE.PlaneGeometry(1.8, 0.25).rotateX(-s * Math.PI / 2)
+      .translate(x, y, z + 0.625), ink]);
+  }
   parts.push([box(2.5, 0.12, 0.5, x, 1.1, z + 0.95), "#c08a52"]); // the counter
-  parts.push([box(1.8, 0.9, 0.04, x, 1.75, z + 0.76), "#3b2f2a"]); // the window behind it
   parts.push([box(2.5, 0.25, 1.6, x, 0.12, z), "#1f6f62"]);
   for (const s of [-1, 1]) parts.push([cyl(0.06, 0.06, 2.6, x + s * 1.3, 1.3, z + 1.05, 6), WOOD]);
   parts.push([new THREE.ConeGeometry(2.1, 1.4, 4).rotateY(Math.PI / 4).scale(1, 1, 0.82).translate(x, 2.9, z + 0.15), THATCH]);
@@ -377,11 +392,24 @@ export function lanchaParts(stripe: string) {
 // ------------------------------------------------------------------------------------------------ buildings
 
 /** A palapa roof: a thatched hip roof over the whole building, overhanging, with a darker crown. */
-export function palapaRoof(parts: Part[], x: number, z: number, w: number, d: number, h: number) {
-  const k = 1 / Math.SQRT1_2, hw = w / 2 + 1.6, hd = d / 2 + 1.6, H = 3.4;
-  parts.push([new THREE.ConeGeometry(1, H, 4).rotateY(Math.PI / 4).scale(hw / k, 1, hd / k).translate(x, h - 0.25 + H / 2, z), THATCH]);
-  parts.push([new THREE.ConeGeometry(1, 0.9, 4).rotateY(Math.PI / 4).scale((hw * 0.28) / k, 1, (hd * 0.28) / k).translate(x, h - 0.25 + H - 0.18, z), THATCH_DARK]);
-  parts.push([new THREE.CylinderGeometry(1, 1, 0.25, 4, 1, true).rotateY(Math.PI / 4).scale(hw / k, 1, hd / k).translate(x, h - 0.32, z), THATCH_DARK]);
+export function palapaRoof(parts: Part[], x: number, z: number, w: number, d: number, h: number, muelle = false) {
+  const k = muelle ? Math.SQRT1_2 : 1 / Math.SQRT1_2, hw = w / 2 + 1.6, hd = d / 2 + 1.6, H = 3.4;
+  const straw = muelle ? "#B88950" : THATCH, woven = muelle ? "#745538" : THATCH_DARK;
+  const hip = (geo: THREE.BufferGeometry, y: number, scale = 1) => {
+    geo.rotateY(Math.PI / 4).scale(hw * scale / k, 1, hd * scale / k);
+    if (muelle) {
+      // The landward west corner pulls back from the adjacent lantern and its vault clearance.
+      const p = geo.getAttribute("position");
+      for (let i = 0; i < p.count; i++) {
+        if (p.getX(i) < -0.01 && p.getZ(i) > 0.01) p.setZ(i, p.getZ(i) - 2.35 * scale);
+      }
+      geo.computeVertexNormals();
+    }
+    return geo.translate(x, y, z);
+  };
+  parts.push([hip(new THREE.ConeGeometry(1, H, 4), h - 0.25 + H / 2), straw]);
+  parts.push([hip(new THREE.ConeGeometry(1, 0.9, 4), h - 0.25 + H - 0.18, 0.28), woven]);
+  parts.push([hip(new THREE.CylinderGeometry(1, 1, 0.25, 4, 1, true), h - 0.32), woven]);
 }
 
 /** A flat roof's parapet (in the wall's colour, capped in the trim's) and its tinacos: black water tanks on little
@@ -814,7 +842,8 @@ export function bardaYard(parts: Part[], col: Colliders, bx: number, bz: number,
     const n = Math.max(1, Math.round(len / 3));
     for (let i = 0; i <= n; i++) {
       const f = i / n, px = xa + (xb - xa) * f, pz = za + (zb - za) * f;
-      parts.push([box(0.34, H + 0.1, 0.34, px, (H + 0.1) / 2, pz), look.wall], [box(0.4, 0.08, 0.4, px, H + 0.14, pz), look.cap]);
+      parts.push([box(0.34, H + 0.1, 0.34, px, (H + 0.1) / 2, pz), alongX && i % 2 === 1 ? "#559F92" : look.wall],
+        [box(0.4, 0.08, 0.4, px, H + 0.14, pz), look.cap]);
     }
   };
   wall(bx - 8, bz + 6.5, bx + 8, bz + 6.5);
@@ -911,25 +940,28 @@ export function cenoteWater(parts: Part[], x: number, z: number) {
   ];
   const [shelf, , deep] = contours;
   const foam: Point[][] = [
-    [[3.16, -1.42], [3.12, -1.06], [3.23, -0.56], [3.31, -0.71], [3.24, -1.12]],
-    [[2.95, 0.15], [2.98, 0.68], [3.16, 1.26], [3.15, 0.88], [3.06, 0.57]],
+    [[3.66, -0.73], [3.28, -0.77], [3.03, -0.56], [3.12, -0.25], [3.15, -0.54], [3.35, -0.68]],
+    [[3.07, 0.12], [2.98, 0.53], [3.20, 0.78], [3.69, 0.73], [3.24, 0.66], [3.08, 0.49]],
   ];
-  bank(-6, -3, [shelf.across[0]], "#8acbbd");
-  bank(-3, 3, [...shelf.across].reverse(), "#9fd8c7", foam);
-  bank(3, 6, [shelf.across.at(-1)!], "#95d1bf");
-  for (const stroke of foam) face(stroke, "#d6ead4");
-  const tones = [["#60aaa4", "#6dbbb0", "#7bc4b6"], ["#398e92", "#388e91", "#419998"]];
+  const tubeRipple: Point[] = [[-2.24, 2.19], [-2.16, 2.49], [-1.94, 2.74], [-1.47, 2.81],
+    [-1.09, 2.62], [-1.49, 2.72], [-1.9, 2.64]];
+  bank(-6, -3, [shelf.across[0]], "#80BFB1");
+  bank(-3, 3, [...shelf.across].reverse(), "#88C6B9", foam);
+  bank(3, 6, [shelf.across.at(-1)!], "#85C2B5");
+  for (const stroke of [...foam, tubeRipple]) face(stroke, "#C2E1D2");
+  const tones = [["#69AFA7", "#70B4A9", "#76B8AD"], ["#529B98", "#63ABA4", "#5AA39F"]];
   for (let i = 0; i < tones.length; i++) {
     const east = contours[i], west = contours[i + 1], [north, middle, south] = tones[i];
     bank(-west.edge, -east.edge, [east.across[0], west.across[0]], north);
     // Short, staggered joins follow the step shelf, with small hue changes across the broad water facets.
     for (let k = 1; k < east.across.length; k++) {
       const color = k % 3 === 0 ? middle : k % 2 ? north : south;
-      face([west.across[k - 1], east.across[k - 1], east.across[k], west.across[k]], color);
+      face([west.across[k - 1], east.across[k - 1], east.across[k], west.across[k]], color,
+        i === 1 && k === 6 ? [tubeRipple] : []);
     }
     bank(east.edge, west.edge, [west.across.at(-1)!, east.across.at(-1)!], south);
   }
-  bank(deep.edge, 36 - deep.edge, deep.across, "#16646e");
+  bank(deep.edge, 36 - deep.edge, deep.across, "#216C72");
 }
 
 /** A cenote in the meadow west of town (TOWN.md task 8; graphics round 6), seen from the end of avenida Juárez 25–40 m
@@ -1042,11 +1074,25 @@ export function cenote(parts: Part[], atlas: SignAtlas, { x, z, sign, open, guid
       parts.push([new THREE.PlaneGeometry(2.2, 0.045).rotateY(side < 0 ? Math.PI : 0)
         .translate(hx + 0.6, y, hz + side * 0.277), "#e5d3ab"]);
     }
-    parts.push([new THREE.PlaneGeometry(0.55, 0.045).rotateY(Math.PI / 2)
-      .translate(hx + 1.702, y, hz), "#e5d3ab"]);
+    parts.push([new THREE.PlaneGeometry(0.55, y > 0.5 ? 0.12 : 0.045).rotateY(Math.PI / 2)
+      .translate(hx + 1.702, y > 0.5 ? 0.94 : y, hz), "#E5D3AB"]);
   }
   parts.push([new THREE.ConeGeometry(0.6, 0.6, 4).rotateY(Math.PI / 4).translate(hx, 4.25, hz), THATCH_DARK]);
-  for (let i = 0; i < 4; i++) parts.push([box(0.42, 0.6, 0.06, hx - 1.2 + i * 0.5, 1.6, hz - 1.25), ["#f77f00", "#e63946", "#2a9d8f", "#f2c14e"][i]]); // life vests hung up
+  for (const i of [1, 2]) parts.push([box(0.42, 0.6, 0.06, hx - 1.2 + i * 0.5, 1.6, hz - 1.25), i === 1 ? "#e63946" : "#2a9d8f"]);
+  for (const s of [-1, 1]) {
+    const vest = (g: THREE.BufferGeometry, ink: string) => {
+      parts.push([g.rotateY(Math.PI / 2 - s * 0.13)
+        .translate(hx + (s < 0 ? 0.72 : 1.13), s < 0 ? 1.71 : 1.79, hz + s * 0.88), ink]);
+    };
+    const profile = new THREE.Shape([[-0.20, -0.30], [0.20, -0.30], [0.23, 0.08],
+      [0.15, 0.30], [0.075, 0.30], [0, 0.15], [-0.075, 0.30], [-0.15, 0.30], [-0.23, 0.08]]
+      .map(([u, v]) => new THREE.Vector2(u, v)));
+    vest(new THREE.ExtrudeGeometry(profile, { bevelEnabled: false, depth: 0.12 }), s < 0 ? "#E66C32" : "#E4AE38");
+    for (const u of [-0.105, 0.105]) vest(new THREE.PlaneGeometry(0.17, 0.34)
+      .translate(u, -0.055, 0.123), s < 0 ? "#EE8248" : "#F4C55C");
+    vest(new THREE.PlaneGeometry(0.41, 0.063).translate(0, -0.17, 0.125), "#414846");
+    vest(new THREE.PlaneGeometry(0.042, 0.58).translate(0, 0.49, 0.015), "#414846");
+  }
   const sx = x + R + 6.2, sz = z - 2.4;
   for (const s of [-1, 1]) parts.push([cyl(0.07, 0.07, 2.6, sx, 1.3, sz + s * 1.35, 6), WOOD]);
   parts.push([box(0.12, 0.12, 3.0, sx, 2.62, sz), DARK]);
@@ -1129,10 +1175,17 @@ export function ruins(parts: Part[], x: number, z: number, atlas?: SignAtlas, wa
     stone(parts, r, rx, -0.4 + Math.max(0, 2.4 - d * 0.35), rz, 3.6 + r() * 2.8, 0.75, ["#9a9483", "#8d8778", "#a8a190"][i % 3]);
   }
   const add = (g: THREE.BufferGeometry, c: string) => parts.push([g.translate(x, 0, z), c]);
+  const cornice = (w: number, d: number, y: number, zc: number) => {
+    const moulding = box(w, 0.18, d, 0, y, zc);
+    moulding.setIndex(Array.from(moulding.index!.array).filter((_, i) => i < 12 || i >= 18));
+    moulding.clearGroups();
+    add(moulding, "#9E9279");
+    add(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(0, y + 0.09, zc), GREY[2]);
+  };
   // the castillo's three tiers, each with a moulding along its top
   for (const [w, h, d, y, zc] of [[13, 1.5, 9.6, 2.35, -3.2], [10, 1.2, 7.6, 3.7, -3.5], [7.6, 1.0, 5.8, 4.8, -3.7]] as [number, number, number, number, number][]) {
     add(box(w, h, d, 0, y, zc), GREY[0]);
-    add(box(w + 0.3, 0.18, d + 0.3, 0, y + h / 2 - 0.09, zc), GREY[1]);
+    cornice(w + 0.3, d + 0.3, y + h / 2 - 0.09, zc);
   }
   // the stairs up from the land, between two balustrades
   if (walk) {
@@ -1144,14 +1197,20 @@ export function ruins(parts: Part[], x: number, z: number, atlas?: SignAtlas, wa
   add(box(6.2, 2.6, 4.2, 0, 6.6, -3.9), GREY[2]);
   for (const dxx of [-1.75, 0, 1.75]) add(box(dxx === 0 ? 1.1 : 0.9, 1.75, 0.1, dxx, 6.18, -1.76), DARK);
   for (const s of [-1, 1]) add(cyl(0.26, 0.28, 1.9, s * 0.88, 6.25, -1.62, 8), GREY[3]);
-  add(box(6.6, 0.18, 4.6, 0, 7.98, -3.9), GREY[1]);
+  cornice(6.6, 4.6, 7.98, -3.9);
   add(box(6.5, 0.6, 4.5, 0, 8.37, -3.9), GREY[0]);
   for (const nx of [-2.0, 0, 2.0]) add(box(0.7, 0.42, 0.1, nx, 8.37, -1.62), DARK);
-  add(box(6.8, 0.18, 4.8, 0, 8.76, -3.9), GREY[1]);
+  cornice(6.8, 4.8, 8.76, -3.9);
   add(box(6.3, 0.3, 4.3, 0, 9.0, -3.9), GREY[0]);
   for (const cx of [-2.2, -0.75, 0.7, 2.1]) add(box(0.55, 0.3 + r() * 0.4, 0.55, cx, 9.3, -3.9), GREY[3]);
   // the old stucco's red, left in patches on the frieze and the doorways' jambs
-  for (const [px, py, pw, ph] of [[-2.7, 8.4, 0.8, 0.35], [1.1, 8.3, 0.6, 0.3], [-1.25, 6.6, 0.25, 0.8], [2.5, 6.9, 0.35, 0.6]] as [number, number, number, number][]) add(box(pw, ph, 0.04, px, py, -1.78), RED);
+  const remnant = (outline: [number, number][], u: number, y: number, faceZ: number) =>
+    add(new THREE.ShapeGeometry(new THREE.Shape(outline.map(([a, b]) => new THREE.Vector2(a, b))))
+      .translate(u, y, faceZ + 0.004), RED);
+  remnant([[-0.43, -0.16], [-0.14, -0.11], [-0.02, -0.16], [0.43, -0.08], [0.39, 0.09], [0.06, 0.17], [-0.26, 0.13]],
+    -2.80, 8.37, -3.9 + 4.5 / 2);
+  remnant([[-0.18, -0.26], [0.06, -0.19], [0.18, -0.26], [0.14, 0.11], [0.07, 0.28], [-0.19, 0.19]],
+    2.57, 6.72, -3.9 + 4.2 / 2);
   // the weathered corners: stones missing from the tiers
   for (const [bx, by, bz] of [[-6.3, 2.9, 1.3], [6.1, 2.3, -7.6], [4.6, 4.1, 0.0], [-4.8, 4.0, -6.9]]) add(box(0.8, 0.55, 0.8, bx, by, bz), "#8d8778");
   // the shrine lower down on the point, on its round platform
@@ -1176,7 +1235,11 @@ export function ruins(parts: Part[], x: number, z: number, atlas?: SignAtlas, wa
   for (let i = 0; i < 5; i++) { const h = 1.0 + r() * 0.8; if (!walk) add(box(2.25, h, 1.4, 9.4 - i * 2.2 - 1.1, h / 2, 10.0), GREY[(i % 2) * 2]); }
   if (walk) ruinsSite(parts, x, z, atlas);
   // fallen stones, and the jungle at the land's edge
-  for (let i = 0; i < 9; i++) add(box(0.5 + r() * 0.4, 0.35, 0.4 + r() * 0.3, -4 + r() * 12, 0.3 + r() * 1.0, 2.0 + r() * 3.5).rotateY(r() * 2), GREY[i % 4]);
+  for (let i = 0; i < 9; i++) {
+    const w = 0.5 + r() * 0.4, d = 0.4 + r() * 0.3, bx = -4 + r() * 12, y = 0.3 + r(), bz = 2.0 + r() * 3.5;
+    // The seventh stone lies on the turf immediately in front of the right stair tread.
+    add(box(w, 0.35, d, bx, walk && i === 6 ? 0.175 : y, bz).rotateY(r() * 2), GREY[i % 4]);
+  }
   for (const [jx, jz, sj] of (walk ? [[-16.0, 6.5, 2.2], [-15.8, 12.5, 2.0], [-10.5, 2.5, 1.9]] : [[-6.5, 6.5, 2.2], [7.0, 7.5, 2.0], [-10.5, 2.5, 1.9]]) as [number, number, number][]) jungle(parts, r, x + jx, 0, z + jz, sj);
   // coconut palms among the stones, leaning out towards the sea
   for (const [px, pz, h, dir] of [[-6.0, 3.0, 9.5, -2.2], [6.8, 4.2, 8.5, -0.9], [8.2, -5.0, 10, -1.2], [-10.2, -3.0, 8, -2.6], walk ? [RUINS.palm[0], RUINS.palm[1], 9, 2.4] : [4.0, 8.2, 9, 0.2]] as [number, number, number, number][]) {
@@ -1212,10 +1275,11 @@ export const ruinsBounds = (x: number, z: number, edge: number) => ({ minX: x + 
 export const ruinsStairY = (dz: number) => { const S = RUINS.stairs; return Math.min(S.rise, Math.max(0, ((S.foot - dz) * S.rise) / (S.foot - S.top))); };
 
 /** An iguana lying on a stone: body, head, tail, a crest (about 60 triangles), its head towards `rot` (0: +x). */
-function iguana(parts: Part[], x: number, y: number, z: number, rot: number, s = 1, colour = "#7f8f5c") {
+function iguana(parts: Part[], x: number, y: number, z: number, rot: number, s = 1, colour = "#7f8f5c", headLift = 0) {
   const put = (g: THREE.BufferGeometry, c: string) => parts.push([g.scale(s, s, s).rotateY(-rot).translate(x, y, z), c]);
   put(new THREE.IcosahedronGeometry(1, 0).scale(0.27, 0.075, 0.1).translate(0, 0.08, 0), colour);
-  put(new THREE.IcosahedronGeometry(1, 0).scale(0.09, 0.06, 0.07).translate(0.32, 0.12, 0), colour);
+  if (headLift) put(box(0.14, 0.066, 0.075, 0, 0, 0).rotateZ(0.35).translate(0.226, 0.125, 0), colour);
+  put(new THREE.IcosahedronGeometry(1, 0).scale(0.09, 0.06, 0.07).translate(0.32, 0.12 + headLift, 0), colour);
   put(new THREE.ConeGeometry(0.055, 0.6, 5).rotateZ(Math.PI / 2).translate(-0.52, 0.06, 0), "#6c7a4d");
   for (let i = 0; i < 4; i++) put(box(0.05, 0.05, 0.02, -0.16 + i * 0.1, 0.17, 0), "#59663f");
   for (const [lx, lz] of [[0.16, 0.12], [0.16, -0.12], [-0.14, 0.12], [-0.14, -0.12]]) put(box(0.1, 0.035, 0.07, lx, 0.03, lz), "#6c7a4d");
@@ -1237,7 +1301,19 @@ function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas) {
   const ex = R.e + 0.7, top = R.s + 1.4, g1 = R.gate + R.gateHalf + 0.6, g0 = R.gate - R.gateHalf - 0.6;
   for (let i = 0; i < 4; i++) { const len = (top - g1) / 4; wall(ex, top - (i + 0.5) * len, len, 1.3 + q() * 0.7, true, i); }
   wall(ex, (g0 + 3.5) / 2, g0 - 3.5, 1.5, true, 1);
-  for (const s of [-1, 1]) add(box(1.4, 2.5, 0.6, ex, 1.25, R.gate + s * (R.gateHalf + 0.3)), GREY[1]);
+  for (const s of [-1, 1]) {
+    const gz = R.gate + s * (R.gateHalf + 0.3);
+    const core = box(1.374, 2.5, 0.574, ex, 1.25, gz);
+    add(core, "#968F79");
+    for (const [low, high, ink] of [[0, 0.76, GREY[2]], [0.80, 1.72, GREY[1]], [1.76, 2.5, GREY[2]]] as const) {
+      for (const f of [-1, 1]) add(new THREE.PlaneGeometry(0.6, high - low).rotateY(f * Math.PI / 2)
+        .translate(ex + f * 0.7, (low + high) / 2, gz), ink);
+      add(new THREE.PlaneGeometry(1.4, high - low).rotateY(s > 0 ? Math.PI : 0)
+        .translate(ex, (low + high) / 2, gz - s * 0.3), ink);
+    }
+    add(new THREE.PlaneGeometry(1.4, 2.5).rotateY(s < 0 ? Math.PI : 0)
+      .translate(ex, 1.25, gz + s * 0.3), GREY[1]);
+  }
   for (let k = 0; k < 3; k++) add(box(1.4, 0.26, 3.2 - k * 0.7, ex, 2.63 + k * 0.26, R.gate), GREY[k % 2 ? 0 : 2]);
   // the south wall and the west wall, broken here and there
   const sx0 = R.w - 1.4, sx1 = R.e + 1.4, nS = 11;
@@ -1284,7 +1360,12 @@ function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas) {
   const B = R.table;
   add(box(1.15, 0.06, 0.62, B.x, 0.78, B.z), WOOD);
   for (const [lx, lz] of [[-0.5, -0.25], [0.5, -0.25], [-0.5, 0.25], [0.5, 0.25]]) add(box(0.06, 0.76, 0.06, B.x + lx, 0.38, B.z + lz), "#5a3a22");
-  add(box(0.36, 0.04, 0.26, B.x - 0.25, 0.83, B.z).rotateY(0.0), "#f4efe2");
+  const book = (g: THREE.BufferGeometry) => g.rotateX(0.12).translate(B.x - 0.25, 0.85, B.z);
+  add(book(box(0.51, 0.023, 0.31, 0, -0.006, 0)), "#824735");
+  for (const s of [-1, 1]) {
+    add(book(new THREE.PlaneGeometry(0.235, 0.296).rotateX(-Math.PI / 2).rotateZ(s * 0.26)
+      .translate(s * 0.1135, 0.04, 0)), "#FFF0D0");
+  }
   add(cyl(0.09, 0.12, 0.26, B.x + 0.3, 0.94, B.z - 0.05, 8), "#b5562f");
   add(cyl(0.05, 0.04, 0.09, B.x + 0.1, 0.855, B.z + 0.15, 6), "#c4683a");
   // the painter's easel, the temple on its canvas (it faces south-east: she paints with the castillo before her), and her stool with the paints
@@ -1292,11 +1373,14 @@ function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas) {
   for (const [lx, lz, tilt] of [[-0.3, 0.12, 0.12], [0.3, 0.12, 0.12], [0, -0.35, -0.22]] as [number, number, number][]) parts.push([box(0.045, 1.7, 0.045, 0, 0.85, 0).rotateX(tilt).translate(x + E.x + lx, 0, z + E.z + lz), WOOD]);
   const canvas = (g: THREE.BufferGeometry, c: string) => parts.push([g.rotateX(-0.12).translate(x + E.x, 0, z + E.z + 0.2), c]);
   canvas(box(0.78, 0.6, 0.03, 0, 1.25, 0), "#f7f3e8");
-  canvas(box(0.7, 0.2, 0.01, 0, 1.42, 0.02), "#9fd4e6");
-  canvas(box(0.7, 0.12, 0.01, 0, 1.26, 0.02), "#3fb7c0");
-  canvas(box(0.7, 0.2, 0.01, 0, 1.08, 0.02), "#9cc06a");
-  canvas(box(0.3, 0.2, 0.012, 0.02, 1.25, 0.024), "#c9c1aa");
-  canvas(box(0.16, 0.1, 0.012, 0.02, 1.39, 0.024), "#d6cfbb");
+  canvas(new THREE.PlaneGeometry(0.71, 0.54).translate(0, 1.25, 0.017), "#DBE5CE");
+  canvas(new THREE.PlaneGeometry(0.71, 0.178).translate(0, 1.31, 0.019), "#54AFB2");
+  canvas(new THREE.PlaneGeometry(0.71, 0.16).translate(0, 1.063, 0.019), "#9DB678");
+  const temple = new THREE.Shape([[-0.28, 1.027], [0.28, 1.027], [0.28, 1.103], [0.21, 1.103], [0.21, 1.176], [0.15, 1.176],
+    [0.15, 1.254], [0.091, 1.254], [0.091, 1.397], [-0.091, 1.397], [-0.091, 1.254], [-0.15, 1.254],
+    [-0.15, 1.176], [-0.21, 1.176], [-0.21, 1.103], [-0.28, 1.103]].map(([u, v]) => new THREE.Vector2(u, v)));
+  canvas(new THREE.ShapeGeometry(temple).translate(0, 0, 0.022), "#C88752");
+  canvas(new THREE.PlaneGeometry(0.063, 0.077).translate(0, 1.3, 0.024), "#594636");
   canvas(box(0.8, 0.04, 0.08, 0, 0.93, 0.04), WOOD);
   add(cyl(0.2, 0.17, 0.44, R.stool.x, 0.22, R.stool.z, 8), WOOD);
   add(box(0.3, 0.06, 0.2, R.stool.x, 0.47, R.stool.z), "#e9e2d0");
@@ -1304,9 +1388,14 @@ function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas) {
   // a stone bench along the west wall, a basket of thread on it; the big stone the iguana lies on
   add(box(0.5, 0.42, 1.7, R.bench.x, 0.21, R.bench.z), GREY[0]);
   add(cyl(0.2, 0.15, 0.2, R.bench.x, 0.52, R.bench.z + 0.5, 8), "#c9a961");
-  for (const [k, c] of ["#e8432b", "#f2c230", "#2a9d8f"].entries()) parts.push([new THREE.IcosahedronGeometry(0.07, 0).translate(x + R.bench.x - 0.06 + k * 0.06, 0.66, z + R.bench.z + 0.5 + (k - 1) * 0.05), c]);
+  add(new THREE.CylinderGeometry(0.206, 0.203, 0.045, 8, 1, true).translate(R.bench.x, 0.606, R.bench.z + 0.5), "#795339");
+  add(new THREE.RingGeometry(0.166, 0.206, 8).rotateX(-Math.PI / 2).rotateY(Math.PI / 2)
+    .translate(R.bench.x, 0.629, R.bench.z + 0.5), "#795339");
+  for (const [dx, dz, c] of [[-0.094, 0.04, "#D95442"], [0.075, 0.065, "#E5AE39"], [0.016, -0.095, "#278D84"]] as const) {
+    add(new THREE.IcosahedronGeometry(0.092, 0).scale(1, 1.12, 1).translate(R.bench.x + dx, 0.68, R.bench.z + 0.5 + dz), c);
+  }
   stone(parts, q, x + R.rock.x, 0.2, z + R.rock.z, 1.5, 0.62, "#a8a190");
-  iguana(parts, x + R.rock.x + 0.05, 0.62, z + R.rock.z, 0.5, 1.15);
+  iguana(parts, x + R.rock.x + 0.05, 0.62, z + R.rock.z, 0.5, 1.15, "#526940", 0.044);
   iguana(parts, x + 5.4, 0.4, z + R.n - 0.3, Math.PI, 0.9, "#8a8f6a");
   iguana(parts, x + R.platform.x - 1.6, R.platform.h, z + R.platform.z - 1.7, 2.2, 0.8, "#76865a");
   // fallen column drums
@@ -1635,7 +1724,14 @@ export function coachParts(stripe: string, accent: string): Part[] {
     add(box(0.06, 0.06, 0.55, s * 1.35, 2.95, L / 2 - 0.15), "#2b2d31");
     add(box(0.1, 0.34, 0.08, s * 1.58, 2.66, L / 2 + 0.12), "#2b2d31");
   }
-  add(box(W - 0.2, 1.45, 0.05, 0, 2.3, L / 2 - 0.02), "#3d6178");
+  const glassX = (W - 0.2) / 2;
+  for (const [outline, color] of [
+    [[[-glassX, 1.575], [glassX, 1.575], [glassX, 2.35], [-glassX, 2.61]], "#294655"],
+    [[[-glassX, 2.61], [glassX, 2.35], [glassX, 2.90], [-glassX, 2.90]], "#587789"],
+  ] as const) {
+    add(new THREE.ShapeGeometry(new THREE.Shape(outline.map(([u, v]) => new THREE.Vector2(u, v))))
+      .translate(0, 0, L / 2 + 0.005), color);
+  }
   add(box(W - 0.06, 0.42, 0.06, 0, 3.14, L / 2 - 0.02), "#1d1f22");
   add(box(W, 0.32, 0.16, 0, 0.5, L / 2 + 0.03), "#2b2d31");
   add(box(W, 0.32, 0.16, 0, 0.5, -L / 2 - 0.03), "#2b2d31");
@@ -1674,7 +1770,7 @@ export function busTerminalFront(parts: Part[], col: Colliders, atlas: SignAtlas
     const z = curbZ - 1.08, rot = Math.PI / 2; // (tight to the curb: clear of the eastbound lane's cars)
     for (const [g, c] of coachParts("#1f6f8b", "#e4007c")) parts.push([place(g, bus.x, z, rot), c]);
     blockRect(col, bus.x, z, rot, -1.3, 1.3, -5.9, 5.9);
-    atlas.add("coach:" + bus.dest, 320, 64, drawDestination(bus.dest), 1.9, 0.38, bus.x + 5.79 + 0.02, 3.14, z, rot);
+    atlas.add("coach:" + bus.dest, 320, 64, drawDestination(bus.dest), 1.9, 0.38, bus.x + 5.823, 3.14, z, rot);
   }
   return benches;
 }
@@ -2066,9 +2162,15 @@ export function mirador(parts: Part[], col: Colliders, atlas: SignAtlas, x: numb
   const add = (g: THREE.BufferGeometry, c: THREE.ColorRepresentation) => parts.push([place(g, x, z, rot), c]);
   add(box(4.0, 0.5, 3.0, 0, 0.25, 0), "#a07a52");
   for (const k of [0, 1]) add(box(1.4, 0.18, 0.4, 0, 0.09 + k * 0.18, -1.7 + k * 0.2), "#8a6a4a");
-  for (let i = 0; i <= 8; i++) add(box(0.06, 0.9, 0.06, -1.95 + i * (3.9 / 8), 0.95, 1.45), "#7a5a3a");
-  add(box(4.0, 0.08, 0.08, 0, 1.4, 1.45), "#7a5a3a");
-  for (const s of [-1, 1]) { add(box(0.08, 0.08, 3.0, s * 1.96, 1.4, 0), "#7a5a3a"); for (let i = 0; i < 4; i++) add(box(0.06, 0.9, 0.06, s * 1.96, 0.95, -1.4 + i * 0.95), "#7a5a3a"); }
+  for (let i = 0; i <= 8; i++) add(box(0.06, 0.82, 0.06, -1.95 + i * (3.9 / 8), 0.91, 1.45), "#61462F");
+  add(box(4.0, 0.15, 0.13, 0, 1.365, 1.435), "#B98552");
+  for (const s of [-1, 1]) {
+    add(box(0.15, 0.15, 3.0, s * 1.925, 1.365, 0), "#B98552");
+    for (let i = 0; i < 4; i++) {
+      const width = i === 0 ? 0.15 : 0.06;
+      add(box(width, 0.82, width, s * (2 - width / 2), 0.91, -1.4 + i * 0.95), "#61462F");
+    }
+  }
   add(box(1.6, 0.08, 0.4, 0, 0.95, -0.6), "#8a6a4a");
   for (const s of [-1, 1]) add(box(0.08, 0.42, 0.36, s * 0.7, 0.71, -0.6), "#7a5a3a");
   add(cyl(0.05, 0.05, 2.3, 1.6, 1.15, -1.2, 6), "#7a5a3a");

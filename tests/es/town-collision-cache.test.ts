@@ -25,9 +25,10 @@ import { buildTown, type Town } from "../../src/game/world/town";
 import { townCanvasDocument } from "../../tools/town-canvas-stub";
 import { bakeTownCollision } from "../../tools/town-collision-data";
 
-// Palacio Municipal's entrance changes the collision field in both library layouts.
-const fieldSHA = LIBRARY_ENABLED ? "e09a99a590689df71a9c4eaab4aa5f6538adcdb9f6631d1157c51b5fadd332e2" : "88191c9f5151054b251ce7ec96826ecc57ddc05643ecf66863969f7f8e1d08b2";
-const ledgesSHA = LIBRARY_ENABLED ? "d7a55ebb8e526d3c7954c5a5af3aa76e84b51b8b6584d76410719c7a22b27b06" : "74b1b34f1a6ecc25fb8a7acbccbe4e2c869b1ac3393d65e8fc42a1ec87eeb313";
+// The camera field includes the new frontage and landmark geometry in both library layouts.
+const fieldSHA = LIBRARY_ENABLED ? "3519bd5de7d516bb7ff5a02c3b59b6b225ddadcc41d67a2cd5511e480ab3a8db" : "d96307363ea3c6af96f228c2e3b46665c383691656896f33f91c77df8001f8fc";
+// The mirador's wider rail changes its sampled wall count in the audit data.
+const ledgesSHA = LIBRARY_ENABLED ? "735bf62c001c4aa64fb2e0867395f543ee604edb76aab8533e0c902d5ed79d75" : "b384153d3909187cacdbfc6b814592d9f3940d0f869da91cd3c75e8e60733323";
 const verifyBuild = process.env.VERIFY_TOWN_COLLISION_ARTIFACTS === "1";
 const newTown = () => buildTown({ movableParking: true });
 const flags = ({ boxes, circles }: Town["colliders"]) => [...boxes, ...circles].map(({ split }) => split);

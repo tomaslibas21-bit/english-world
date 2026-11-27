@@ -353,10 +353,10 @@ describe("cenote tour route and meshes", () => {
         triangles += count / 3;
       }
       expect(area).toBeCloseTo(36 * 6.5 ** 2 * Math.sin(Math.PI / 18) / 2, 3);
-      expect(triangles - (36 + 36 + 24)).toBeLessThanOrEqual(180);
+      expect(triangles - 168).toBeLessThanOrEqual(40);
       for (const [dx, dz, color] of [
-        [3.48, 0.07, "#9fd8c7"], [3.19, -1.03, "#d6ead4"], [3.04, 0.68, "#d6ead4"],
-        [-0.31, 0.18, "#388e91"], [-4.8, 0.23, "#16646e"],
+        [3.48, 0.07, "#88C6B9"], [3.31, -0.726, "#C2E1D2"], [3.21, 0.709, "#C2E1D2"],
+        [-1.91, 2.724, "#C2E1D2"], [-0.31, 0.18, "#63ABA4"], [-4.8, 0.23, "#216C72"],
       ] as const) {
         const hits = at(dx, dz);
         expect(hits).toHaveLength(1);

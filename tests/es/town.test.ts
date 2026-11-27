@@ -1,8 +1,8 @@
 // Puerto Colibrí's conversations have their places (docs/es/TOWN.md "Every conversation's spot"): the checks that need
 // no browser. The rooms themselves are drawn on a canvas, so the tour (tools/es-tour.mjs) walks to every spot in Chromium.
 // Runs in the vitest project "es" (vite.config.ts), where src/editions/es/ replaces the base files.
-import { InstancedMesh, Material, Mesh } from "three";
-import { describe, expect, it } from "vitest";
+import { Box3, CircleGeometry, Color, InstancedMesh, Material, Mesh, MeshBasicMaterial, Vector3 } from "three";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { LIBRARY_ENABLED } from "../../src/content/library";
 import { SITUATIONS, SITUATION_BY_ID } from "../../src/content/situations";
 import { LOCATIONS, NAME_MEANING, placeLtNamed } from "../../src/content/locations";
@@ -10,6 +10,7 @@ import { NPCS } from "../../src/content/npcs";
 import { BUILDINGS, CHAT_SPOTS, FOUNTAIN, OUTDOOR_NPCS, PARK, PARKED_CARS, ROADS, SIDEWALK, SQUARE, STALLS, TRAFFIC_CARS, TRAFFIC_LANES, WORLD } from "../../src/game/world/layout";
 import { carFootprint, carModelEntry } from "../../src/game/world/carModels";
 import { THEME } from "../../src/game/world/theme";
+import { Guidance } from "../../src/game/guidance";
 import { STALL_SIZE } from "../../src/game/world/mexican";
 import { ROOM_PEOPLE } from "../../src/game/world/roomPeople";
 import { STAFF_LINES, VENDOR_LINES } from "../../src/content/ambient";
@@ -54,12 +55,199 @@ it("keeps the model footprints clear of the generated town props", () => {
       expect(meshes.filter((mesh) => mesh.name === name).map(triangles), name).toEqual([count]);
     }
     expect(meshes.filter(({ name }) => /^town-(cast|still|thin|thinCast)-/.test(name))).toHaveLength(77);
-    expect(meshes).toHaveLength(275); // Batch 7: + the zócalo noticeboard (PR #59)
-    // Palacio Municipal adds 52 triangles to the exterior batches with or without the library.
-    expect(meshes.reduce((sum, mesh) => sum + triangles(mesh), 0)).toBe(LIBRARY_ENABLED ? 274503 : 276149);
+    expect(meshes).toHaveLength(274); // The bank's inset now shares an opaque town batch.
+    expect(meshes.reduce((sum, mesh) => sum + triangles(mesh), 0)).toBe(LIBRARY_ENABLED ? 272551 : 274197);
   } finally {
     restore();
   }
+});
+
+describe("Puerto Colibrí exterior art", () => {
+  let fixture: ReturnType<typeof buildTownFixture>;
+  beforeAll(() => { fixture = buildTownFixture(); });
+  afterAll(() => { fixture.restore(); });
+
+  function art(ink: number, names: RegExp, region?: Box3) {
+    const bounds = new Box3(), meshes = new Set<Mesh>(), c = new Color(), p = new Vector3();
+    let triangles = 0;
+    fixture.town.group.traverse((o) => {
+      if (!(o instanceof Mesh) || !names.test(o.name)) return;
+      const { color, position } = o.geometry.attributes;
+      if (!color) return;
+      expect(Array.isArray(o.material)).toBe(false);
+      const index = o.geometry.index;
+      for (let i = 0; i < (index?.count ?? position.count); i += 3) {
+        const vertex = index ? index.getX(i) : i;
+        if (c.fromBufferAttribute(color, vertex).getHex() !== ink) continue;
+        if (region && !region.containsPoint(p.fromBufferAttribute(position, vertex))) continue;
+        triangles++;
+        meshes.add(o);
+        for (let k = 0; k < 3; k++) bounds.expandByPoint(p.fromBufferAttribute(position, index ? index.getX(i + k) : i + k));
+      }
+    });
+    return { bounds, meshes: [...meshes], triangles };
+  }
+
+  function panel(words: string) {
+    const sign = fixture.town.group.children.find((o) =>
+      o instanceof Mesh && o.material instanceof MeshBasicMaterial && o.material.map?.name === words) as Mesh;
+    sign.geometry.computeBoundingBox();
+    return { sign, size: sign.geometry.boundingBox!.getSize(new Vector3()) };
+  }
+
+  it("clears the airport palapa and greca with the existing name panel and uses one door detail batch", () => {
+    const { sign, size } = panel(LOCATIONS.airport.name);
+    expect(size.x).toBeCloseTo(12);
+    expect(sign.position.y - size.y / 2).toBeCloseTo(8.3);
+    expect(sign.position.y + size.y / 2).toBeLessThan(10.08);
+    const entrance = art(0x2a6f6b, /^town-still-2,-1$/);
+    expect(entrance.triangles).toBe(4);
+    expect(entrance.meshes[0].castShadow).toBe(false);
+  });
+
+  it("keeps three red dispensers and adds street-facing hoses in the still cell", () => {
+    expect(art(0xc8352a, /^town-cast-2,0$/).triangles).toBe(36);
+    expect(art(0x283538, /^town-still-2,0$/).triangles).toBe(16);
+    expect(art(0x226956, /^town-still-2,0$/).triangles).toBe(2);
+  });
+
+  it("keeps Chela's persistent ring under the raised beam", () => {
+    const { x, z, ax, az } = OUTDOOR_NPCS.find(({ npc }) => npc === "dot")!;
+    const guidance = new Guidance();
+    guidance.setMarks([{ x: ax!, z: az!, person: { x, z }, beamBase: 2.25 }]);
+    const [beam, ring] = guidance.group.children[2].children;
+    const { min, max } = new Box3().setFromObject(beam);
+    expect(min.y).toBeCloseTo(2.25);
+    expect(max.y).toBeCloseTo(11);
+    expect(ring.position.toArray()).toEqual([ax, 0.04, az]);
+  });
+
+  it("wraps the cockpit across the tapered nose in the existing aircraft batch", () => {
+    const cockpit = art(0x254654, /^town-cast-3,0$/);
+    expect(cockpit.meshes).toHaveLength(1);
+    expect(cockpit.triangles).toBe(8);
+    expect(cockpit.bounds.min.x).toBeCloseTo(166.15);
+    expect(cockpit.bounds.max.x).toBeCloseTo(168.7);
+  });
+
+  it("uses three honey rails at the mirador within one still batch", () => {
+    const rail = art(0xb98552, /^town-still--3,-1$/);
+    expect(rail.triangles).toBe(36);
+    expect(rail.meshes).toHaveLength(1);
+    expect(rail.bounds.max.y - rail.bounds.min.y).toBeCloseTo(0.15);
+  });
+
+  it("keeps the hotel's canopy in the existing thin batch and gives the door two pulls", () => {
+    expect(art(0x1f6f8b, /^town-thinCast--2,-1$/).meshes[0].userData.thin).toBe(true);
+    expect(art(0x8c6845, /^town-still--2,-1$/).triangles).toBe(26);
+  });
+
+  it("fits a small chair and its mirror inside the salon facade", () => {
+    const mirror = art(0x9dc9ca, /^town-still--1,0$/);
+    expect(mirror.triangles).toBeLessThanOrEqual(8);
+    expect(mirror.meshes).toHaveLength(1);
+    expect(mirror.bounds.getSize(new Vector3()).x).toBeCloseTo(0.73);
+    expect(art(0x752746, /^town-still--1,0$/).triangles).toBe(4);
+  });
+
+  it("puts the bank's sign ahead of its lintel and batches the cash slot", () => {
+    const { sign } = panel(LOCATIONS.bank.name);
+    const lintel = art(0xeadabd, /^town-still-0,(0|-1)$/);
+    expect(lintel.triangles).toBe(12);
+    expect(sign.position.z).toBeLessThan(lintel.bounds.min.z);
+    expect(art(0x29363c, /^town-still-0,(0|-1)$/).triangles).toBe(2);
+  });
+
+  it("keeps the office entrance transom within the original still cell", () => {
+    const transom = art(0xa9cbcb, /^town-still-1,0$/);
+    expect(transom.triangles).toBe(2);
+    expect(transom.bounds.max.y).toBeLessThan(2.5);
+  });
+
+  it("bakes the patio cloth and pitcher in the existing yard cell", () => {
+    expect(art(0xc95e52, /^town-still--2,1$/).triangles).toBe(6);
+    expect(art(0x268d89, /^town-still--2,1$/).triangles).toBe(27);
+  });
+
+  it("shows a foreshortened felt top within the cantina's existing window", () => {
+    const felt = art(0x287568, /^town-still--1,0$/);
+    expect(felt.triangles).toBe(2);
+    expect(felt.bounds.max.y).toBeLessThan(1.55);
+  });
+
+  it("keeps the museum inscription inside the frieze", () => {
+    const { sign, size } = panel(LOCATIONS.museum.name);
+    expect(size.x).toBeCloseTo(10.8);
+    expect(size.y).toBeCloseTo(1.4);
+    expect(sign.position.y).toBeCloseTo(7.85);
+  });
+
+  it("keeps the open balcony rails in their cast cell and adds a single cloth", () => {
+    expect(art(0x513d36, /^town-cast--2,0$/).triangles).toBe(9 * 8);
+    expect(art(0x318b87, /^town-still--2,0$/).triangles).toBe(12);
+  });
+
+  it("keeps one station clock with its original radius and canvas dimensions", () => {
+    const clocks = fixture.town.group.children.filter((o) =>
+      o instanceof Mesh && o.geometry instanceof CircleGeometry && o.geometry.parameters.radius === 1.1) as Mesh[];
+    expect(clocks).toHaveLength(1);
+    expect((clocks[0].material as MeshBasicMaterial).map!.image).toMatchObject({ width: 128, height: 128 });
+  });
+
+  it("keeps the faceted outfits in the west display batch", () => {
+    const shirt = art(0xe76f51, /^shop-windows-west$/,
+      new Box3(new Vector3(-31, 1.25, 0.15), new Vector3(-17, 1.89, 0.36)));
+    expect(shirt.meshes).toHaveLength(1);
+    expect(shirt.triangles).toBeGreaterThan(20);
+  });
+
+  it("keeps both rental keys in the east display batch", () => {
+    expect(art(0xe8bb54, /^shop-windows-east$/).triangles).toBe(38);
+  });
+
+  it("adds two headrests in the Hidalgo driveway's still batch", () => {
+    expect(art(0xefe3c8, /^town-still-1,1$/).triangles).toBe(24);
+  });
+
+  it("picks out alternating rear barda piers", () => {
+    const piers = art(0x559f92, /^town-cast--[12],1$/);
+    expect(piers.triangles).toBe(36);
+    expect(piers.bounds.min.z).toBeCloseTo(piers.bounds.max.z - 0.34);
+  });
+
+  it("uses one continuous lighthouse taper with two visible 16-sided red courses", () => {
+    const bands = art(0xbc4039, /^town-cast-2,-2$/);
+    expect(bands.meshes).toHaveLength(1);
+    expect(bands.triangles).toBe(64);
+    expect(bands.bounds.min.y).toBeCloseTo(4.15);
+    expect(bands.bounds.max.y).toBeCloseTo(13.8);
+    expect(art(0x283c43, /^town-cast-2,-2$/).triangles).toBe(112);
+  });
+
+  it("extends El Muelle's original hip to overhang both walls", () => {
+    const roof = art(0xb88950, /^town-cast--1,-2$/);
+    expect(roof.triangles).toBe(8);
+    const { x, z } = roof.bounds.getSize(new Vector3());
+    expect(x).toBeCloseTo(BUILDINGS.find(({ id }) => id === "pier")!.w + 3.2);
+    expect(z).toBeCloseTo(BUILDINGS.find(({ id }) => id === "pier")!.d + 3.2);
+  });
+
+  it("splits both coach windscreens in their existing cells", () => {
+    expect(art(0x294655, /^town-cast-(0|1),0$/).triangles).toBe(4);
+    expect(art(0x587789, /^town-cast-(0|1),0$/).triangles).toBe(4);
+  });
+
+  it("folds the market's canvas across the two existing still cells", () => {
+    const canvas = art(0xfff1d4, /^town-still--[12],-1$/);
+    expect(canvas.triangles).toBe(12);
+    expect(canvas.meshes).toHaveLength(2);
+  });
+
+  it("keeps the tour kiosk's 1.8 m opening in its original cast batch", () => {
+    const back = art(0x476f70, /^town-cast-.*,-2$/);
+    expect(back.triangles).toBe(2);
+    expect(back.bounds.getSize(new Vector3()).toArray()).toEqual([expect.closeTo(1.8), expect.closeTo(0.9), 0]);
+  });
 });
 
 const isCall = (id: string) => {
