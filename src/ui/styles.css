@@ -1377,6 +1377,11 @@ body.scene-on .tag-layer { display: none; }
     font-size: 0.85em; line-height: 1.3; max-height: 3lh; overflow-y: auto;
   }
 }
+@media (max-width: 480px) and (orientation: portrait) {
+  /* Use the notes column's height limit, which reserves the bottom of the screen for touch controls. */
+  .objective-notes .town-toasts .toast:has(> [data-phrase-save]) { max-height: none; }
+  .objective-notes .town-toasts .toast:has(> [data-phrase-save]) p { max-height: none; overflow: visible; }
+}
 @media (max-width: 480px) and (orientation: landscape) {
   .objective-notes:has(.toast) {
     position: absolute; top: var(--card-top); left: var(--card-left); width: calc(100vw - 140px);

@@ -100,7 +100,7 @@ import { Ambient, Chatter, walkerLook } from "./ambient";
 import { ROOM_PEOPLE } from "./world/roomPeople";
 import { KaraokeMode } from "./karaoke/mode";
 import { KARAOKE_PLACE } from "./karaoke/stage";
-import { AMBIENT_LINES, STAFF_LINES } from "../content/ambient";
+import { AMBIENT_HELLO, AMBIENT_LINES, STAFF_LINES } from "../content/ambient";
 import { ambientVoice } from "../content/voices";
 import { audio } from "./audio";
 import { TOWN_SOUNDS } from "./townSounds";
@@ -197,6 +197,7 @@ export class Game implements GameApi {
   scene = new THREE.Scene();
   rig: CameraRig;
   town!: Town;
+  private surfLettering?: THREE.MeshLambertMaterial;
   readonly noticeboard = new DailyBoard(phrase => this.town.noticeboard.paint(phrase));
   zone!: ZoneState;
   private zones = new Map<string, ZoneState>();
@@ -503,6 +504,10 @@ export class Game implements GameApi {
     if (this.disposed) return;
     this.setupLights();
     this.town = buildTown();
+    const surfSign = this.town.group.getObjectByName("harbor-surf-sign");
+    if (surfSign instanceof THREE.Mesh && surfSign.material instanceof THREE.MeshLambertMaterial) {
+      this.surfLettering = surfSign.material;
+    }
     const taxiScenery: THREE.Mesh[] = [];
     const taxiRay = new THREE.Raycaster();
     const taxiHits: THREE.Intersection[] = [];
@@ -2613,7 +2618,7 @@ export class Game implements GameApi {
       const main = this.secondary.get(npc);
       const mainNpc = main ? NPCS[main.npc] : null;
       if (def) { const a = this.npcs.find((n) => n.id === npc); a?.ch.setAnim("wave"); setTimeout(() => { if (a?.ch.anim === "wave") a.ch.setAnim(a.sit ? "sit" : "idle"); }, 1400); }
-      useStore.getState().toast({ kind: "info", title: def ? `${def.name}: „Hi there!“` : "Hi!",
+      useStore.getState().toast({ kind: "info", title: def ? `${def.name}: „${AMBIENT_HELLO.en}“` : "Hi!", phrase: def ? AMBIENT_HELLO : undefined,
         body: mainNpc ? `Pirmiausia pasikalbėk su ${mainNpc.name} – ${def?.name ?? "šis žmogus"} prisijungs prie pokalbio.` : "Šis žmogus kol kas tik pasisveikina." });
       return;
     }
@@ -3509,13 +3514,19 @@ export class Game implements GameApi {
     const plaque = this.zone.id === "museum" && this.rig.mode === "talk" && this.talkSpeaker?.id === "ben"
       && this.screenW > 900 && !this.sidewaysPhone ? this.zone.group.getObjectByName("museum-ticket-sign") : undefined;
     const plaqueWasVisible = plaque?.visible;
+    // The rate board is just behind Maren in her talk shot. The plate shares its lettering material.
+    const surfColor = !this.covered && this.zone.id === "town" && this.rig.mode === "talk" && this.talkSpeaker
+      && this.talkSpeaker.id === this.surf?.content.npc ? this.surfLettering?.color : undefined;
+    const surfRed = surfColor?.r, surfGreen = surfColor?.g, surfBlue = surfColor?.b;
     // Submit the static exit meshes under the loader even when the restored camera faces away from them.
     if (scenery) for (const mesh of scenery) mesh.frustumCulled = false;
     if (plaque) plaque.visible = false;
+    surfColor?.multiplyScalar(0.6);
     try { this.renderer.render(this.scene, this.rig.cam); }
     finally {
       if (scenery) for (const mesh of scenery) mesh.frustumCulled = true;
       if (plaque && plaqueWasVisible) plaque.visible = true;
+      if (surfColor) surfColor.setRGB(surfRed!, surfGreen!, surfBlue!);
     }
     this.presentWorld("town");
     if (firstExterior) {

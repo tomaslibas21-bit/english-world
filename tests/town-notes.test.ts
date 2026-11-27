@@ -1,7 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { AMBIENT_HELLO } from "../src/content/ambient";
+import { Game } from "../src/game/Game";
 import { emptyProgress } from "../src/state/progress";
 import { useStore } from "../src/state/store";
 import { townNote } from "../src/state/townNotes";
+import { TownToast } from "../src/ui/Toasts";
+
+// Read the live store when rendering through React's Node renderer.
+vi.mock("../src/state/store", async (load) => {
+  const actual = await load<typeof import("../src/state/store")>();
+  type State = ReturnType<typeof actual.useStore.getState>;
+  return { ...actual, useStore: Object.assign((select: (s: State) => unknown) => select(actual.useStore.getState()), actual.useStore) };
+});
 
 const state = useStore.getState;
 const banner = { title: "Maple Harbor" };
@@ -89,6 +101,21 @@ describe("town toasts", () => {
     expect(shown()).toBe("interrupted");
     vi.advanceTimersByTime(2000);
     expect(shown()).toBe("next");
+  });
+
+  it("renders a save on a named NPC's no-situation greeting with its original help text", () => {
+    const game: Game = Object.assign(Object.create(Game.prototype), {
+      quests: { handlesNpc: () => false }, secondary: new Map(), npcs: [],
+      pickSituation: () => undefined,
+    });
+    game.talkTo("mrs_lee");
+    const toast = state().townToasts[0].toast;
+    expect(toast).toMatchObject({
+      title: "Mrs. Lee: „Hi there!“", body: "Šis žmogus kol kas tik pasisveikina.", phrase: AMBIENT_HELLO,
+    });
+    expect(renderToStaticMarkup(createElement(TownToast, { toast }))).toContain("data-phrase-save");
+    const system = { id: 10, kind: "info", title: toast.body! } as const;
+    expect(renderToStaticMarkup(createElement(TownToast, { toast: system }))).not.toContain("data-phrase-save");
   });
 
   it.each(["panel", "conversation", "light"] as const)("keeps the existing four-toast stack and expiry in %s", (context) => {

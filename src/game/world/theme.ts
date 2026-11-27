@@ -37,6 +37,8 @@ export const THEME: TownTheme = {
     hints: {
       // Customer side, high enough for the chin ray to clear the teller strip above the 2.30 m glass.
       bank: { aaron: [[1.9, 2.98, -3.02], [-1.9, 2.98, -3.02]] },
+      // Flower stall, below the sign and far enough east to leave sky between her hair and the maple across Harbor Road.
+      town: { mrs_lee: [[13.72, 1.67, -40.7]] },
     },
   },
   // and the two who stood too far away come nearer, where Puerto Colibrí's Don Arturo and Doña Lupita stand: Harold

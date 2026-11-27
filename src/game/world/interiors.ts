@@ -1499,7 +1499,8 @@ const B: Record<string, () => Interior> = {
   museum: () => room("museum", 26, 20, "#d7d0c4", "#f7f4ee", (c) => {
     counter(c, -7, 3.5, 4, 1, "#9c8f7a", "#f7f4ee");
     // Keep the plaque clear of the learner at the center of the counter and below the talk shot.
-    sign(c, "Tickets · Audio Guides", -8.15, 0.55, 4.045, 1.55, "#2b2d6e", "#ffffff").name = "museum-ticket-sign";
+    wallPanel(c, textTexture("Tickets · Audio Guides", { bg: "#2b2d6e", fg: "#ffffff", w: 832, h: 384, lines: 2 }),
+      -8.15, 0.55, 4.045, 1.55, 0.84).name = "museum-ticket-sign";
     for (let i = 0; i < 5; i++) framedArt(c, i + 2, -9 + i * 4.2, 2.3, -c.d / 2 + 0.2, 2.4 + (i % 2) * 0.6, 1.7);
     for (let i = 0; i < 3; i++) framedArt(c, i + 9, -c.w / 2 + 0.2, 2.3, -5 + i * 4, 2.2, 1.6, Math.PI / 2);
     // partition with the new exhibition

@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { afterEach, expect, it, vi } from "vitest";
-import type { createCharacter } from "../src/game/characters";
+import { NPCS } from "../src/content/npcs";
+import { SITUATION_BY_ID } from "../src/content/situations/catalog";
+import { createCharacter, withBackpack } from "../src/game/characters";
 import { Character } from "../src/game/characters/Character";
 import { CINEMA_SEAT } from "../src/game/cinema/program";
 import { CameraRig } from "../src/game/camera";
@@ -8,6 +10,11 @@ import { Game } from "../src/game/Game";
 import { NavGrid } from "../src/game/nav";
 import { TalkFraming } from "../src/game/talkFraming";
 import type { TalkLayout } from "../src/game/talkLayout";
+import { buildTownField } from "../src/game/townCollision";
+import { OUTDOOR_NPCS } from "../src/game/world/layout";
+import { THEME } from "../src/game/world/theme";
+import { buildTown } from "../src/game/world/town";
+import { townCanvasDocument } from "../tools/town-canvas-stub";
 import { roomFixture, screenFor } from "./fixtures/talk-counter-room";
 
 const sizes = [[390, 844, 390, 211], [390, 664, 390, 132.796875], [844, 390, 211, 390], [1280, 800, 766, 800]];
@@ -89,7 +96,7 @@ function cheekClearance(ch: ReturnType<typeof createCharacter>, corners: THREE.V
 }
 
 /** Find eye and mouth triangles that the actor's own head does not hide. */
-function visibleFeatures(ch: Character, cam: THREE.PerspectiveCamera, room: THREE.Group) {
+function visibleFeatures(ch: Character, cam: THREE.PerspectiveCamera, obstacles: THREE.Object3D[]) {
   const skin = ch["skin"], head = ch.headJoint;
   if (!skin) throw new Error("Expected the baked actor mesh");
   const { position, skinIndex } = skin.geometry.attributes;
@@ -118,7 +125,7 @@ function visibleFeatures(ch: Character, cam: THREE.PerspectiveCamera, room: THRE
       const joint = skinIndex.getX(first.a);
       if (!(i < 2 ? joint === iris : mouth.includes(joint))) return false;
       ray.far *= 0.97;
-      return ray.intersectObject(room, true).length === 0;
+      return ray.intersectObjects(obstacles, true).length === 0;
     });
   });
 }
@@ -165,7 +172,7 @@ it.each([
           if (id === "s91b-police" && lens.position.z < -2.075) misses.push(`${label}: lens is beyond the customer side of the pane`);
         }
         if (frame === 60 && speaker.ch instanceof Character) {
-          const visible = visibleFeatures(speaker.ch, lens, room.group);
+          const visible = visibleFeatures(speaker.ch, lens, [room.group]);
           if (!visible.every(Boolean)) misses.push(`${label}: visible irises and mouth ${visible.join(", ")}`);
         }
       }
@@ -174,6 +181,98 @@ it.each([
     }
   }
   expect(misses).toEqual([]);
+}, 30_000);
+
+it("holds Mrs. Lee's flower stall hint through the first line at all four openings", () => {
+  vi.stubGlobal("document", townCanvasDocument());
+  vi.spyOn(Math, "random").mockReturnValue(0.43);
+  const town = buildTown(), field = buildTownField(town);
+  const sit = SITUATION_BY_ID["s91a-lost-wallet"];
+  const spot = OUTDOOR_NPCS.find(({ npc }) => npc === sit.npc)!;
+  const hint = new THREE.Vector3(...THEME.talkCamera!.hints!.town[sit.npc][0]);
+  const crowns = town.group.getObjectByName("maple-crowns") as THREE.InstancedMesh;
+  const roadCrowns: THREE.Matrix4[] = [];
+  for (let i = 0; i < crowns.count; i++) {
+    const matrix = new THREE.Matrix4();
+    crowns.getMatrixAt(i, matrix);
+    const x = matrix.elements[12], z = matrix.elements[14];
+    if (Math.abs(z + 61.8) < 0.01 && Math.abs(x - spot.x) < 30) roadCrowns.push(matrix);
+  }
+  expect(roadCrowns.length).toBeGreaterThan(0);
+  for (const dims of sizes) {
+    const screen = screenFor(dims), label = `${screen.width}×${screen.height}`;
+    const scene = new THREE.Scene();
+    const def = NPCS[spot.npc];
+    const ch = createCharacter({ ...def.look, female: true });
+    const learner = createCharacter(withBackpack({ skin: "#f2d3bd", hair: { style: "short", color: "#5a3a25" }, top: "#2a9d8f", bottom: "#264653" }));
+    learner.root.position.set(spot.ax!, 0, spot.az!);
+    learner.root.rotation.y = Math.PI;
+    ch.root.position.set(spot.x, 0, spot.z);
+    ch.root.rotation.y = spot.rot;
+    ch.busy = "type";
+    const learnerAt = new THREE.Vector3();
+    ch.watch = learnerAt;
+    const speaker = { id: spot.npc, ch, rot: spot.rot, home: ch.root.position.clone(), waved: true };
+    scene.add(town.group, learner.root, ch.root);
+    const game: Game = Object.assign(Object.create(Game.prototype), {
+      player: learner, npcs: [speaker], extras: [], extraChats: [], talkNpc: speaker,
+      learnerAt, talkAt: new THREE.Vector3(), session: { sit },
+    });
+    const step = (talking: boolean) => {
+      game["updateNpcs"](1 / 60, talking, null);
+      learner.update(1 / 60);
+      scene.updateMatrixWorld(true);
+    };
+    try {
+      for (let i = 0; i < 9; i++) step(false);
+      step(true);
+      const lens = new THREE.PerspectiveCamera(50, screen.width / screen.height, 0.1, 900);
+      const shot = new TalkFraming().fit({ field, scene, learner, speaker, people: [ch], lens, screen, hint, max: 30 })!;
+      expect(shot.clear, label).toBe(true);
+      expect(shot.pos.toArray(), label).toEqual(hint.toArray());
+      lens.fov = shot.fov;
+      lens.setViewOffset(screen.width, screen.height, screen.shiftX + shot.dx, screen.shiftY + shot.dy, screen.width, screen.height);
+      ch.talk(5, () => null);
+      for (let frame = 0; frame <= 90; frame++) {
+        if (frame) step(true);
+        if (![0, 6, 12, 18, 24, 36, 60, 90].includes(frame)) continue;
+        const t = Math.min(1, frame / 24);
+        lens.position.lerpVectors(shot.pos, shot.near ?? shot.pos, t * t * (3 - 2 * t));
+        lens.lookAt(shot.look);
+        lens.updateMatrixWorld();
+        const head = ch.headJoint, cameraDirection = lens.position.clone().sub(head.getWorldPosition(new THREE.Vector3()));
+        const angle = THREE.MathUtils.radToDeg(cameraDirection.angleTo(head.getWorldDirection(new THREE.Vector3())));
+        expect(angle, `${label} frame ${frame}`).toBeLessThanOrEqual(45);
+        if (frame === 60 && ch instanceof Character) {
+          expect(visibleFeatures(ch, lens, [town.group, learner.root]), label).toEqual([true, true, true]);
+          expect(lens.getWorldDirection(new THREE.Vector3()).y, label).toBeGreaterThan(-Math.sin(THREE.MathUtils.degToRad(12)));
+
+          const skin = ch["skin"]!;
+          const joint = skin.skeleton.bones.indexOf(head as THREE.Bone);
+          const { position, skinIndex } = skin.geometry.attributes;
+          const point = new THREE.Vector3();
+          const headFrame = new THREE.Box3(), crownFrame = new THREE.Box3();
+          for (let i = 0; i < position.count; i++) {
+            if (skinIndex.getX(i) === joint) headFrame.expandByPoint(skin.getVertexPosition(i, point).applyMatrix4(skin.matrixWorld).project(lens));
+          }
+          const vertices = crowns.geometry.getAttribute("position");
+          for (const matrix of roadCrowns) {
+            crownFrame.makeEmpty();
+            for (let i = 0; i < vertices.count; i++) {
+              crownFrame.expandByPoint(point.fromBufferAttribute(vertices, i).applyMatrix4(matrix).project(lens));
+            }
+            const xGap = Math.max(crownFrame.min.x - headFrame.max.x, headFrame.min.x - crownFrame.max.x) * screen.width / 2;
+            const yGap = Math.max(crownFrame.min.y - headFrame.max.y, headFrame.min.y - crownFrame.max.y) * screen.height / 2;
+            const treeX = matrix.elements[12].toFixed(2);
+            expect(Math.hypot(Math.max(0, xGap), Math.max(0, yGap)), `${label} crown at x=${treeX}`).toBeGreaterThan(8);
+          }
+        }
+      }
+    } finally {
+      ch.dispose?.();
+      learner.dispose?.();
+    }
+  }
 }, 30_000);
 
 it("keeps the museum ticket counter and partition solid with open paths to Ben and the seats", () => {
@@ -211,12 +310,13 @@ it.each([[390, 844], [1280, 800]])("keeps the full ticket sign readable at Ben's
     rig.cam.fov = rig.fovFor(width, height, false);
     rig.cam.updateProjectionMatrix();
     rig.cam.updateMatrixWorld();
-    const sign = room.group.getObjectByName("museum-ticket-sign") as THREE.Mesh<THREE.PlaneGeometry>;
+    const sign = room.group.getObjectByName("museum-ticket-sign") as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
     expect(sign.position.x).toBeCloseTo(-8.15);
     expect(sign.position.y).toBeCloseTo(0.55);
     expect(sign.position.z).toBeCloseTo(4.055);
     expect(sign.geometry.parameters.width).toBeCloseTo(1.55);
-    expect(sign.geometry.parameters.height).toBeCloseTo(1.55 / 4);
+    expect(sign.geometry.parameters.height).toBeCloseTo(0.84);
+    expect(sign.material.map?.name).toBe("Tickets · Audio Guides");
     const { width: plaqueWidth, height: plaqueHeight } = sign.geometry.parameters;
     const positions = sign.geometry.getAttribute("position");
     const corners = Array.from({ length: positions.count }, (_, i) =>
@@ -266,5 +366,33 @@ it("omits the plaque only while drawing Ben's desktop talk shot", () => {
     expect(plaque.visible).toBe(true);
   } finally {
     dispose();
+  }
+});
+
+it("dims the shared surf lettering only while drawing Maren's 3D talk shot", () => {
+  const surfLettering = new THREE.MeshLambertMaterial();
+  const rig = new CameraRig(1280 / 800);
+  const observed: number[] = [];
+  const game: Game = Object.assign(Object.create(Game.prototype), {
+    zone: { id: "town" }, firstExteriorAt: 0, rig, surfLettering,
+    modes: { get: (id: string) => id === "surf" ? { content: { npc: "maren" } } : undefined },
+    talkSpeaker: { id: "maren" },
+    renderer: { render: () => observed.push(surfLettering.color.r) },
+    presentWorld: vi.fn(),
+  });
+  try {
+    rig.mode = "talk";
+    game["drawTown"]();
+    expect(surfLettering.color.toArray()).toEqual([1, 1, 1]);
+    Object.assign(game, { covered: true });
+    game["drawTown"]();
+    Object.assign(game, { covered: false, talkSpeaker: { id: "mrs_lee" } });
+    game["drawTown"]();
+    Object.assign(game, { talkSpeaker: null });
+    rig.mode = "follow";
+    game["drawTown"]();
+    expect(observed).toEqual([0.6, 1, 1, 1]);
+  } finally {
+    surfLettering.dispose();
   }
 });

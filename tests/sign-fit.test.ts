@@ -69,6 +69,15 @@ it("matches the four-line museum banner with far fewer measurements", () => {
   expect(actual.measurements).toBeLessThan(reference.measurements / 4);
 });
 
+it("prints Tickets and Audio Guides on larger separate rows", () => {
+  const text = "Tickets · Audio Guides";
+  const single = compare(text, { w: 512, h: 128 }).actual.draws;
+  const stacked = compare(text, { w: 832, h: 384, lines: 2 }).actual.draws;
+  expect(stacked.map((draw) => draw.text)).toEqual(["Tickets", "Audio Guides"]);
+  const worldHeight = (font: string, plaque: number, canvas: number) => Number.parseFloat(font.split(" ")[1]) * plaque / canvas;
+  expect(worldHeight(stacked[0].font, 0.84, 384) / worldHeight(single[0].font, 1.55 / 4, 128)).toBeGreaterThanOrEqual(1.8);
+});
+
 it("matches wraps across canvas widths, including separators and dashes", () => {
   for (const w of [96, 192, 384, 512]) {
     compare("The Colors of the Night", { w, h: 512, lines: 4 });

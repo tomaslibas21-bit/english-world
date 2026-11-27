@@ -1,5 +1,6 @@
 import { Box3, Color, Group, Mesh, MeshLambertMaterial, Raycaster, Vector3 } from "three";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { SURF_CHALKBOARD, SURF_SCHOOL_SIGN } from "../src/content/surf-signs";
 import { getInterior, type Interior } from "../src/game/world/interiors";
 import { BUILDINGS, STALLS } from "../src/game/world/layout";
 import { buildTown } from "../src/game/world/town";
@@ -14,6 +15,7 @@ const TABLES = [[-4, -3], [0, -3], [4, -3], [-4, 1], [4, 1], [0, 1.5], [6.5, -0.
 type Finish = { triangles: number; bounds: Box3; meshes: Set<Mesh> };
 let town: ReturnType<typeof buildTown>, dining: Interior;
 let townColors: Map<string, Finish>, diningColors: Map<string, Finish>;
+const paintedText: string[] = [];
 
 const signature = (r: number, g: number, b: number) => `${Math.fround(r)},${Math.fround(g)},${Math.fround(b)}`;
 
@@ -85,7 +87,10 @@ function surface(root: Group, origin: number[], direction: number[], far = 3) {
 }
 
 beforeAll(() => {
-  vi.stubGlobal("document", townCanvasDocument());
+  const document = townCanvasDocument();
+  const pen = document.createElement().getContext() as unknown as CanvasRenderingContext2D;
+  pen.fillText = (text) => { paintedText.push(text); };
+  vi.stubGlobal("document", document);
   try {
     town = buildTown();
     dining = getInterior("trattoria")!;
@@ -97,6 +102,20 @@ beforeAll(() => {
 }, 20_000);
 
 describe("Maple Harbor's second graphics batch", () => {
+  it("paints all Harbor Surf rates and weather on the plate's shared atlas", () => {
+    const signs = town.group.children.filter(({ name }) => name.startsWith("harbor-surf-sign"));
+    expect(signs).toHaveLength(1);
+    const sign = signs[0] as Mesh<import("three").BufferGeometry, MeshLambertMaterial>;
+    expect(sign.material.map?.image).toMatchObject({ width: 1024, height: 1024 });
+    expect(sign.geometry.getAttribute("position").count).toBe(12);
+    const first = paintedText.indexOf(SURF_SCHOOL_SIGN.en);
+    expect(first).toBeGreaterThanOrEqual(0);
+    const { rates, board, paddle, kayak, kayak2, snorkel, beginner, weather } = SURF_CHALKBOARD;
+    const [plate, heading, ...rows] = paintedText.slice(first, first + 15);
+    expect([plate, heading]).toEqual([SURF_SCHOOL_SIGN.en, rates.en]);
+    expect(rows.join(" ")).toBe([board, paddle, kayak, kayak2, snorkel, beginner, weather].map(({ en }) => en).join(" "));
+  });
+
   it("gives all four stalls framed painted aprons within their original blocking boxes", () => {
     const finish = combined(townColors, MARKET);
     expect(finish.triangles).toBeGreaterThan(0);

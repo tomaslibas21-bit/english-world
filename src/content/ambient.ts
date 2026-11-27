@@ -2,8 +2,10 @@
 // Pre-generated in two voices by tools/build-audio.ts.
 export const AMBIENT_VOICES = { f: "af_river", m: "am_adam" } as const;
 
+export const AMBIENT_HELLO = { en: "Hi there!", lt: "Labas!" };
+
 export const AMBIENT_LINES: { en: string; lt: string }[] = [
-  { en: "Hi there!", lt: "Labas!" },
+  AMBIENT_HELLO,
   { en: "Hey, how's it going?", lt: "Sveiki, kaip sekasi?" },
   { en: "Beautiful day, isn't it?", lt: "Graži diena, ar ne?" },
   { en: "Welcome to Maple Harbor!", lt: "Sveiki atvykę į Maple Harborą!" },
