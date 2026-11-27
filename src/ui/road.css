@@ -158,13 +158,15 @@
   align-items: baseline;
   gap: 3px;
 }
-.road-timer-mark { width: 2.1ch; }
+.road-timer-mark { width: 2.8ch; }
 .road-checkpoint-count {
   color: #fff0cc;
-  font: 800 .69rem/1 var(--ui);
-  animation: road-checkpoint-count 800ms ease-out both;
+  font: inherit;
+  animation: road-checkpoint-count 1200ms ease-out both;
 }
-@keyframes road-checkpoint-count { 76% { opacity: 1; } to { opacity: 0; } }
+@keyframes road-checkpoint-count { 87% { opacity: 1; } to { opacity: 0; } }
+.road-miss-comparison b:first-child { color: #ffd07b; }
+.road-miss-comparison b:last-child { color: #a8ebb7; }
 .road-progress .road-progress-tick {
   position: absolute;
   top: 50%;

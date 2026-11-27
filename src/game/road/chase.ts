@@ -7,8 +7,21 @@ type ProjectedCar = { roof: Vector3; width: number; horizonY: number };
 
 export type ChaseMotion = {
   pace: number; boost: number; lift: number; steer: number;
-  punch: number; hit: number; reduced: boolean;
+  punch: number; hit: number; reduced: boolean; slingshot?: number; landingRoll?: number;
 };
+
+export const SLINGSHOT_HOLD = 0.60;
+export const SLINGSHOT_END = SLINGSHOT_HOLD + 0.32;
+
+export function roadSlingshot(age: number) {
+  return smoothstep(age, 0, 0.085) * (1 - smoothstep(age, SLINGSHOT_HOLD, SLINGSHOT_END));
+}
+
+export function roadBendYaw(distance: number, pace: number, boost: number) {
+  const near = Math.atan2(center(distance) - center(distance - 9), 9);
+  const far = Math.atan2(center(distance + 9) - center(distance), 9);
+  return clamp((far - near) * (21 + 10 * pace + 8 * boost) * 0.048, -degToRad(6), degToRad(6));
+}
 
 export function projectedCar(camera: PerspectiveCamera, roof: Vector3, corners: readonly Vector3[],
   result: ProjectedCar = { roof: new Vector3(), width: 0, horizonY: 0 }) {
@@ -58,6 +71,9 @@ export class RoadChase {
     const roadX = center(distance);
     const yaw = Math.atan2(center(distance + 22) - center(distance - 3) - this.followX * 0.30, 25);
     const dx = Math.sin(yaw), dz = -Math.cos(yaw);
+    const bend = motion.reduced ? 0 : roadBendYaw(distance, pace, motion.boost);
+    const slingshot = motion.reduced ? 0 : motion.slingshot ?? 0;
+    const lookYaw = yaw + bend;
     const horizon = portrait ? 0.38 : 0.42;
     const bumper = portrait ? 0.74 : 0.70;
     const span = portrait ? 0.24 : 0.116;
@@ -71,12 +87,14 @@ export class RoadChase {
     const back = (depth + roof * sin) * (1 - gap * sin * cos) / cos + dolly;
     const eye = (back * gap * cos * cos) / (1 - gap * sin * cos);
     const roadY = roadHeight(distance);
-    const eyeY = roadY + eye + motion.lift * 0.58;
-    cam.position.set(roadX + this.followX - dx * (rear + back), eyeY, car.z - dz * (rear + back));
-    cam.lookAt(this.target.set(cam.position.x + dx * cos, eyeY - sin, cam.position.z + dz * cos));
+    const eyeY = roadY + eye + motion.lift * 0.58 - 0.30 * slingshot;
+    const setback = rear + back - 0.50 * slingshot;
+    cam.position.set(roadX + this.followX - dx * setback, eyeY, car.z - dz * setback);
+    cam.lookAt(this.target.set(cam.position.x + Math.sin(lookYaw) * cos, eyeY - sin, cam.position.z - Math.cos(lookYaw) * cos));
     const shift = 1 - 2 * horizon - Math.tan(pitch) / vertical;
-    cam.setViewOffset(width, height, 0, height * shift / 2, width, height);
-    if (!motion.reduced) cam.rotateZ(degToRad(2) * clamp(motion.steer, -1, 1));
+    const shiftX = -Math.tan(bend) / (aspect * vertical) * 0.62;
+    cam.setViewOffset(width, height, width * shiftX / 2, height * shift / 2, width, height);
+    if (!motion.reduced) cam.rotateZ(degToRad(2 * clamp(motion.steer, -1, 1) + 1.5 * (motion.landingRoll ?? 0)));
     cam.updateMatrixWorld(true);
 
     const buzz = 0.035 * pace * pace;

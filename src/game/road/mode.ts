@@ -45,6 +45,7 @@ type Run = {
   distance: number; sampledTime: number; nextPrompt?: Prompt; target?: number;
   forced?: boolean;
   boostAge?: number;
+  missUntil?: number;
   checkpoint: number; canyonStart?: number; landmark?: RoadLandmark; coast?: number;
 };
 
@@ -401,6 +402,11 @@ export class RoadMode {
     const motion = car.drive(frame, score.elapsed, track, run.target, approach, coast !== undefined);
     run.distance += motion.groundDistance;
     run.sampledTime += dt;
+    if (run.missUntil !== undefined && run.sampledTime >= run.missUntil) {
+      run.missUntil = undefined;
+      const feedback = useRoad.getState().feedback;
+      if (feedback?.comparison) useRoad.setState({ feedback: run.feedback ? { ...feedback, comparison: undefined } : undefined });
+    }
     run.ghost.sample(run.sampledTime, car.readPose(this.currentPose));
     let ignition = car.boosted;
     if (car.hit) audio.roadAccent("cone");
@@ -432,15 +438,19 @@ export class RoadMode {
         ignition = true;
         audio.roadAccent("right", lane, score.streak);
       } else {
+        run.missUntil = run.sampledTime + 0.8;
         car.stumble(true);
         audio.roadAccent("wrong");
         view.markMiss(frame.time, lane);
       }
       run.gate.cross(lane, correct);
       run.target = undefined;
+      const options = useRoad.getState().prompt?.options ?? prompt.options;
       useRoad.setState({ sayIt: undefined, streak: score.streak, choosing: false, answer: { lane, correct },
         pointsPop: correct ? { amount: score.points - before, gateId: run.gate.id } : undefined,
-        feedback: { correct, word, phrase: !!prompt.phrase } });
+        feedback: { correct, word, phrase: !!prompt.phrase, comparison: correct ? undefined : {
+          chosen: options[lane], expected: options[prompt.right], lang: prompt.phrase || prompt.gap ? "en" : "lt",
+        } } });
       run.feedback = gateFeedback("road", prompt, correct, word.situation, () => {
         const feedback = useRoad.getState().feedback;
         if (feedback) useRoad.setState({ feedback: { ...feedback, correcting: true } });
@@ -448,7 +458,7 @@ export class RoadMode {
       if (!ended) this.warmNextPrompt(run);
     } else if (run.feedback?.step(dt)) {
       run.feedback = undefined;
-      useRoad.setState({ feedback: undefined });
+      if (run.missUntil === undefined) useRoad.setState({ feedback: undefined });
     }
     this.updateRoute(run, frame, ended);
     if (!ended && !run.landmark && !run.feedback && !run.gate && track.feedbackClear(car.s)) this.openGate(run);

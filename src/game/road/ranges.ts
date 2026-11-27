@@ -42,7 +42,7 @@ function build(rich = false) {
     { count: 6, near: 420, far: 550, width: [78, 133], height: [58, 103] } as Row] : ROWS;
   const r = rand(9041);
   const all: THREE.BufferGeometry[] = [];
-  for (const side of [-1, 1]) for (const row of rows) for (let i = 0; i < row.count; i++) {
+  for (const side of [-1, 1]) for (const [layer, row] of rows.entries()) for (let i = 0; i < row.count; i++) {
     const width = THREE.MathUtils.lerp(row.width[0], row.width[1], r());
     const height = THREE.MathUtils.lerp(row.height[0], row.height[1], r());
     const g = mesa(r, width, height);
@@ -50,6 +50,7 @@ function build(rich = false) {
     g.translate(side * (row.near + width * 1.22 + r() * (row.far - row.near)), 0, -(s % PERIOD));
     const count = g.attributes.position.count, tone = new Float32Array(count).fill(r());
     g.setAttribute("tone", new THREE.BufferAttribute(tone, 1));
+    g.setAttribute("airLayer", new THREE.BufferAttribute(new Float32Array(count).fill(Math.min(2, layer)), 1));
     all.push(g);
   }
   const geometry = mergeGeometries(all, false)!;
@@ -72,10 +73,12 @@ const vertex = /* glsl */ `
 uniform float heat, clock;
 attribute float shade;
 attribute float tone;
+attribute float airLayer;
 varying float vShade;
 varying float vTone;
 varying float vFar;
 varying float vHeight;
+varying float vLayer;
 void main() {
   vec4 p = vec4(position, 1.0);
   #ifdef USE_INSTANCING
@@ -83,26 +86,32 @@ void main() {
   #endif
   vec4 world = modelMatrix * p;
   vec4 eye = viewMatrix * world;
-  if (heat > 0.0) eye.y += heat * smoothstep(105.0, 270.0, -eye.z) *
-    (1.0 - smoothstep(9.0, 32.0, world.y)) * sin(world.x * 0.13 + clock * 3.5);
+  if (heat > 0.0) eye.y += heat * smoothstep(135.0, 320.0, -eye.z) *
+    (1.0 - smoothstep(1.0, 23.0, world.y)) * sin(world.x * 0.11 + clock * 2.9);
   vShade = shade; vTone = tone; vHeight = world.y; vFar = length(eye.xyz);
+  vLayer = airLayer;
   gl_Position = projectionMatrix * eye;
 }`;
 
 const fragment = /* glsl */ `
-uniform vec3 lit, shadow, haze, tint;
-uniform float opacity;
+uniform vec3 lit, shadow, haze, tint, aerialNear, aerialFar;
+uniform float opacity, rich;
 varying float vShade;
 varying float vTone;
 varying float vFar;
 varying float vHeight;
+varying float vLayer;
 void main() {
   vec3 rock = mix(shadow, lit, smoothstep(0.18, 0.86, vShade)) * (0.90 + 0.20 * vTone);
   rock *= 1.0 + 0.05 * sin(vHeight * 1.15 + vTone * 9.0);      // the strata
   rock *= tint;
+  float layer = clamp(vLayer * 0.50, 0.0, 1.0);
+  vec3 aerial = mix(aerialNear, aerialFar, layer);
+  rock = mix(rock, aerial, rich * (0.10 + 0.57 * layer));
   float air = smoothstep(130.0, 900.0, vFar) * 0.84;
   float mist = smoothstep(90.0, 300.0, vFar) * (1.0 - smoothstep(-2.0, 11.0, vHeight));
-  gl_FragColor = vec4(mix(rock, haze, max(air, mist)), opacity);
+  vec3 fog = mix(haze, aerial, rich * layer * 0.27);
+  gl_FragColor = vec4(mix(rock, fog, max(air, mist)), opacity);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -118,6 +127,7 @@ export class Ranges {
       uniforms: {
         heat: { value: 0 }, clock: { value: 0 }, opacity: { value: 1 }, lit: { value: new THREE.Color(rock[0]) }, shadow: { value: new THREE.Color(rock[1]) },
         haze: { value: new THREE.Color() }, tint: { value: new THREE.Color() },
+        aerialNear: { value: new THREE.Color() }, aerialFar: { value: new THREE.Color() }, rich: { value: 0 },
       },
     });
     this.mesh = new THREE.InstancedMesh(build(), material, 2);
@@ -128,6 +138,7 @@ export class Ranges {
   enrich() {
     this.mesh.geometry.dispose();
     this.mesh.geometry = build(true);
+    this.mesh.material.uniforms.rich.value = 1;
   }
 
   shimmer(time: number, strength: number) {
@@ -136,9 +147,11 @@ export class Ranges {
   }
 
   /** The haze they fade into and the colour of the evening light (white at noon). */
-  light(haze: THREE.Color, light: THREE.Color) {
+  light(haze: THREE.Color, light: THREE.Color, near: THREE.Color, far: THREE.Color) {
     const u = this.mesh.material.uniforms;
     u.haze.value.copy(haze);
+    u.aerialNear.value.copy(near);
+    u.aerialFar.value.copy(far);
     const peak = Math.max(light.r, light.g, light.b, 1e-3);
     u.tint.value.copy(light).multiplyScalar(1 / peak);
   }

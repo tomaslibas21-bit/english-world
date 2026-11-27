@@ -12,7 +12,7 @@ import { ROAD_LOOK } from "./look";
 import { Props } from "./props";
 import { Ranges } from "./ranges";
 import { DRIVE_SECONDS, FIRST_GATE } from "./run";
-import { projectedCar, RoadChase, type ChaseMotion } from "./chase";
+import { projectedCar, roadBendYaw, RoadChase, roadSlingshot, SLINGSHOT_END, type ChaseMotion } from "./chase";
 import type { SpeedFeel } from "../rides/speedFeel";
 import type { Pose } from "./ghost";
 import type { RoadCar } from "./steering";
@@ -27,8 +27,8 @@ const paperColour = new THREE.Color();
 
 const dummy = new THREE.Object3D();
 
-const GLASS = new THREE.Color("#4b647e");
-const GLASS_SILL = new THREE.Color("#293c51");
+const GLASS = new THREE.Color("#3b5068");
+const GLASS_SILL = new THREE.Color("#253447");
 const TYRE = new THREE.Color("#d9d8d2");
 const HUB = new THREE.Color("#f8f3eb");
 const PROCEDURAL_GLASS = new THREE.Color("#7fa9c4");
@@ -109,6 +109,7 @@ function copyCar(source: THREE.Object3D, model: CarModelEntry) {
   const car = source.clone(true);
   const geometry = new Map<THREE.BufferGeometry, THREE.BufferGeometry>();
   const rears = new Map<THREE.BufferGeometry, THREE.BufferGeometry>();
+  let bumper: { original: THREE.Material; shaded: THREE.Material } | undefined;
   car.traverse((part) => {
     const mesh = part as THREE.Mesh;
     if (!mesh.isMesh) return;
@@ -119,11 +120,29 @@ function copyCar(source: THREE.Object3D, model: CarModelEntry) {
       batch.set(mesh.geometry, copy);
     }
     mesh.geometry = batch.get(mesh.geometry)!;
+    if (mesh.name === "body" && mesh.geometry.attributes.uv && !Array.isArray(mesh.material)) {
+      const original = mesh.material, shaded = original.clone();
+      mesh.geometry.computeBoundingBox();
+      const seam = { value: new THREE.Vector2(model.file === "van.glb" ? 0.31 : 0.36, mesh.geometry.boundingBox!.min.z + 0.16) };
+      shaded.onBeforeCompile = (shader) => {
+        shader.uniforms.bumperSeam = seam;
+        shader.vertexShader = `varying vec3 vRearBody;\n${shader.vertexShader}`.replace("#include <begin_vertex>", `
+          #include <begin_vertex>
+          vRearBody = vec3(position.yz, -normal.z);`);
+        shader.fragmentShader = `uniform vec2 bumperSeam; varying vec3 vRearBody;\n${shader.fragmentShader}`.replace("#include <color_fragment>", `
+          #include <color_fragment>
+          float seam = (1.0 - smoothstep(0.012, 0.025, abs(vRearBody.x - bumperSeam.x))) *
+            (1.0 - smoothstep(bumperSeam.y - 0.045, bumperSeam.y, vRearBody.y)) * smoothstep(0.4, 0.85, vRearBody.z);
+          diffuseColor.rgb *= 1.0 - 0.49 * seam;`);
+      };
+      mesh.material = shaded;
+      bumper = { original, shaded };
+    }
     mesh.castShadow = mesh.receiveShadow = false;
   });
   car.visible = true;
   car.rotation.order = "YXZ";
-  return { car, geometry: [...geometry.values(), ...rears.values()] };
+  return { car, geometry: [...geometry.values(), ...rears.values()], bumper };
 }
 
 function makeClouds() {
@@ -216,6 +235,7 @@ export class RoadView {
   private geometries: Iterable<THREE.BufferGeometry>;
   private ghostGeometries: THREE.BufferGeometry[] = [];
   private ghostMaterials: THREE.Material[] = [];
+  private readonly bumperMaterial?: THREE.Material;
   readonly models: Promise<void>;
   private readonly chase = new RoadChase();
   private readonly reducedMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
@@ -244,6 +264,11 @@ export class RoadView {
   private wasBoosting = false;
   private boostPunch = 0;
   private hitThud = 0;
+  private slingshotAge = SLINGSHOT_END;
+  private slungThisBoost = false;
+  private landingAge = 1;
+  private landingSide = 1;
+  private readonly noonHeat = { value: 0 };
   private readonly baseCarYScale: number;
   speedFovDelta = 0;
   shakeAmplitude = 0;
@@ -263,7 +288,8 @@ export class RoadView {
       this.scene.add(hills);
     }
     this.daylight(0);
-    const { car, geometry } = copyCar(mesh, model);
+    const { car, geometry, bumper } = copyCar(mesh, model);
+    this.bumperMaterial = bumper?.shaded;
     this.car = car;
     this.body = car.getObjectByName("body");
     this.bodyY = this.body?.position.y ?? 0;
@@ -286,8 +312,9 @@ export class RoadView {
     car.traverse((part) => {
       const mesh = part as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
       if (!mesh.isMesh || !mesh.visible || Array.isArray(mesh.material)) return;
-      const pieces = ghostParts.get(mesh.material) ?? [];
-      ghostParts.set(mesh.material, pieces);
+      const material = bumper && mesh.material === bumper.shaded ? bumper.original : mesh.material;
+      const pieces = ghostParts.get(material) ?? [];
+      ghostParts.set(material, pieces);
       const geometry = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
       pieces.push(geometry.applyMatrix4(mesh.matrixWorld));
     });
@@ -388,6 +415,7 @@ export class RoadView {
     this.dust = new SoftPuffs(RICH_DUST, ROAD_LOOK.dust, 0.36, true);
     this.scene.add(this.dust.mesh);
     const material = this.sky.mesh.material;
+    material.uniforms.noonHeat = this.noonHeat;
     // Shape the warm horizon and its glow in the dome's own pass.
     material.fragmentShader = material.fragmentShader.replace(
       "col = mix(col, zenith, smoothstep(0.06, 0.42, e));",
@@ -395,6 +423,11 @@ export class RoadView {
     ).replace(
       "col += haloColor * flash * 0.07;",
       "col += haloColor * (flash * 0.07 + 0.15 * exp(-abs(e - sunDir.y) * 16.0) * wide);",
+    ).replace(
+      "uniform float streaks, flash, ridges, drift, alpha;", "uniform float streaks, flash, ridges, drift, alpha, noonHeat;",
+    ).replace(
+      "gl_FragColor = vec4(col, alpha);", `float hotAir = 1.0 - smoothstep(0.002, 0.025, abs(e - 0.012 - 0.002 * sin(turn * 125.66 + drift * 185.0)));
+        gl_FragColor = vec4(mix(col, horizon, noonHeat * 0.24 * hotAir), alpha);`,
     );
     material.needsUpdate = true;
     this.blendTownLight(this.seam ? 1 : 0);
@@ -434,7 +467,7 @@ export class RoadView {
     this.fill.color.copy(sky.fillSky);
     this.fill.groundColor.copy(sky.fillGround);
     this.fill.intensity = sky.fill;
-    this.ranges.light(sky.haze, sky.light);
+    this.ranges.light(sky.haze, sky.light, sky.mesh.material.uniforms.ridgeNear.value, sky.mesh.material.uniforms.ridgeFar.value);
     this.clouds.material.color.copy(sky.cloud);
     this.ranges.mesh.material.uniforms.opacity.value = 1 - mix;
     this.ranges.mesh.visible = mix < 1;
@@ -551,6 +584,15 @@ export class RoadView {
     if (ignition) {
       this.boostPunch = 0.25;
       this.exhaustFrames = 2;
+      this.slungThisBoost = false;
+    }
+    if ((boost || ignition) && pace >= 0.85 && !this.slungThisBoost) {
+      this.slingshotAge = 0;
+      this.slungThisBoost = true;
+    }
+    if (car.landed) {
+      this.landingAge = 0;
+      this.landingSide = Math.sign(Math.abs(steer) > 0.025 ? steer : -roadBendYaw(s, pace, 0)) || 1;
     }
     if (car.hit) this.hitThud = 0.19;
     this.wasBoosting = boost;
@@ -561,6 +603,10 @@ export class RoadView {
     this.chaseMotion.steer = -steer / 0.30;
     this.chaseMotion.punch = this.boostPunch / 0.25;
     this.chaseMotion.hit = this.hitThud / 0.19;
+    this.chaseMotion.slingshot = roadSlingshot(this.slingshotAge);
+    this.chaseMotion.landingRoll = this.landingSide * Math.sin(Math.PI * THREE.MathUtils.clamp(this.landingAge / 0.24, 0, 1));
+    this.slingshotAge = Math.min(SLINGSHOT_END, this.slingshotAge + dt);
+    this.landingAge = Math.min(0.24, this.landingAge + dt);
     this.boostPunch = Math.max(0, this.boostPunch - dt);
     this.hitThud = Math.max(0, this.hitThud - dt);
     this.cameraMotion.distance = s;
@@ -570,7 +616,6 @@ export class RoadView {
     // The clouds keep their place in the sky and drift a little.
     if (this.tier === "rich") {
       this.clouds.position.set(Math.sin(time * 0.02) * 14, 0, -s * 0.985);
-      this.ranges.shimmer(time, this.motionReduced ? 0 : 0.34 * (1 - THREE.MathUtils.smoothstep(this.day, 0.24, 1 / 3)));
     }
   }
 
@@ -612,6 +657,10 @@ export class RoadView {
     this.car.updateMatrix();
     this.worldCorners.forEach((corner, i) => corner.copy(this.carCorners[i]).applyMatrix4(this.car.matrix));
     this.chaseMotion.reduced = feel?.reducedMotion ?? this.motionReduced;
+    if (this.tier === "rich") {
+      this.noonHeat.value = this.chaseMotion.reduced ? 0 : 1 - THREE.MathUtils.smoothstep(this.day, 0.20, 1 / 3);
+      this.ranges.shimmer(time, 0.40 * this.noonHeat.value);
+    }
     this.chase.update(this.camera, this.chaseCenter, distance, this.chaseMotion, time, dt,
       width, height, this.carHalfWidth, this.carRear, this.roofHeight);
     let vibration = this.chase.shakeY;
@@ -666,7 +715,7 @@ export class RoadView {
     } else if (mark) mark.style.visibility = "hidden";
     this.sky.mesh.position.copy(this.camera.position);
     renderer.render(this.scene, this.camera);
-    boardFaces.road.draw(this.camera, width, height, gate?.id, gate?.faces(), !!gate && !gate.crossed, this.chaseMotion.reduced);
+    boardFaces.road.draw(this.camera, width, height, gate?.id, gate?.faces(), !!gate && !gate.crossed, this.chaseMotion.reduced, time);
     if (seam?.reference && !this.driving) {
       const town = seam.reference;
       const road = departureFrame(this.car, seam.rider, this.camera, this.roof(this.car), this.asphalt(), width, height);
@@ -713,6 +762,7 @@ export class RoadView {
     for (const geometry of this.geometries) geometry.dispose();
     for (const geometry of this.ghostGeometries) geometry.dispose();
     for (const material of this.ghostMaterials) material.dispose();
+    this.bumperMaterial?.dispose();
     this.gateMaterial.dispose();
     this.shadow.geometry.dispose();
     this.shadow.material.dispose();

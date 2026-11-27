@@ -5,7 +5,8 @@ import type { SayItCue } from "../kit/sayIt";
 import type { PlayWay } from "./save";
 import type { GateWord, Prompt } from "./words";
 
-export type GateFeedback = { correct: boolean; word: GateWord; phrase?: boolean; correcting?: boolean };
+export type GateFeedback = { correct: boolean; word: GateWord; phrase?: boolean; correcting?: boolean;
+  comparison?: { chosen: string; expected: string; lang: "lt" | "en" } };
 
 export type RoadResult = {
   points: number; right: number; total: number; streak: number; distance: number;

@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Box3, Color, DirectionalLight, Group, HemisphereLight, Matrix4, Mesh, PlaneGeometry, ShaderMaterial, Vector3, type Object3D } from "three";
+import { Box3, Color, DirectionalLight, Group, HemisphereLight, Matrix4, Mesh, PlaneGeometry, ShaderMaterial, Vector3,
+  type BufferGeometry, type MeshLambertMaterial, type Object3D } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { boardFaces, projectFace } from "../src/game/kit/boardFaces";
 import { OpenSky } from "../src/game/kit/openSky";
@@ -12,6 +13,7 @@ import type { SeaHost } from "../src/game/sea/entry";
 import { SEA_VIEW, seaHorizon } from "../src/game/sea/look";
 import { prepareSea, SeaMode } from "../src/game/sea/mode";
 import { useSea } from "../src/game/sea/store";
+import { SeaGate } from "../src/game/sea/buoys";
 import { BAY } from "../src/game/water";
 import { LIGHTHOUSE, SEA_Z } from "../src/game/world/layout";
 import { RIDES } from "../src/game/world/rides";
@@ -38,6 +40,20 @@ describe("rendering the first sea approach", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it("colours the correct buoy panel only on a frame that displays its word", () => {
+    const gate = new SeaGate(0, {} as ConstructorParameters<typeof SeaGate>[1], 0, 0);
+    gate.cross(1, true);
+    const panel = gate.mesh.children[2] as Mesh<BufferGeometry, MeshLambertMaterial>;
+    try {
+      expect(panel.material.color.getHex()).toBe(0xffffff);
+      gate.presentAnswer({ isWordInFrame: (id, lane) => id === gate.id && lane === 1 });
+      expect(panel.material.color.getHex()).toBe(0xa2ff9b);
+      gate.presentAnswer({ isWordInFrame: () => false });
+      expect(panel.material.color.getHex()).toBe(0xffffff);
+      expect(panel.material.emissiveIntensity).toBe(0);
+    } finally { gate.dispose(); }
   });
 
   it("keeps the seeded Maple Harbor coast in one draw with its original landmark bounds", () => {
@@ -188,7 +204,7 @@ describe("rendering the first sea approach", () => {
       expect(useSea.getState().feedback?.correct).toBe(w >= 900);
       expect(useSea.getState().sayIt).toBeUndefined();
       expect(passed).not.toContain('class="say-it-mic"');
-      expect(passed).toMatch(/<div class="road-gate" data-lane="1" aria-label="Jis sidabrinis"/);
+      expect(passed).toMatch(/<button type="button" class="road-gate" data-lane="1" aria-label="Jis sidabrinis"/);
       expect(passed.match(/class="road-gate"/g)).toHaveLength(1);
     } finally {
       mode.exit(true);

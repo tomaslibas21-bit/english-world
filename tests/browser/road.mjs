@@ -613,7 +613,9 @@ try {
     const retryBadge = page.locator('.road-feedback .kit-feedback[data-feedback="retry"]');
     assert.equal(await retryBadge.locator('svg[width="16"]').count(), 1);
     assert.equal(await retryBadge.evaluate((el) => getComputedStyle(el).color), "rgb(121, 71, 17)");
-    assert.equal(await page.locator(".road-feedback.wrong span[lang=en]").count(), 1);
+    const missedWord = await page.locator('.road-gate[data-reaction="missed"]').getAttribute("aria-label");
+    const rightWord = await page.locator('.road-gate[data-reaction="reveal"]').getAttribute("aria-label");
+    assert.equal(await page.locator(".road-miss-comparison").textContent(), `× ${missedWord} · ✓ ${rightWord}`);
     assert.ok((await read()).wobble > 0);
     assert.ok((await page.locator(".road-feedback.wrong").innerText()).trim().length > "Ne visai. Teisingai:".length);
     assert.ok((await read()).drawCalls <= maxRoadCalls);
@@ -622,6 +624,9 @@ try {
     await step(29);
     registration.verify();
     registration = undefined;
+    assert.equal(await page.locator(".road-miss-comparison").count(), 1);
+    await step(52);
+    assert.equal(await page.locator(".road-miss-comparison").count(), 0);
     milliseconds = 50;
 
     await waitFor(async () => (await read()).speed > 12, "recovers from the missed gate");

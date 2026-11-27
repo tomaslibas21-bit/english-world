@@ -1,13 +1,13 @@
 import { BoxGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, Raycaster, Vector3, Color } from "three";
-import { describe, expect, it } from "vitest";
-import { projectedCar, RoadChase, type ChaseMotion } from "../src/game/road/chase";
+import { describe, expect, it, vi } from "vitest";
+import { projectedCar, roadBendYaw, RoadChase, roadSlingshot, type ChaseMotion } from "../src/game/road/chase";
 import { CHOOSE_WINDOW, CueClock, GatePacer, roadCruise } from "../src/game/road/pacer";
 import { RoadCar, roadStick } from "../src/game/road/steering";
 import { Track, course, point, roadSceneryPerKm, PIECE_LENGTH, ROAD_HALF } from "../src/game/road/track";
 import { roadTier, type RoadTier } from "../src/game/road/tier";
 import { roadLandmarkDistance } from "../src/game/road/route";
 import { RoadView } from "../src/game/road/view";
-import { roadCardDock, ROAD_CARD_CLEARANCE } from "../src/game/kit/boardFaces";
+import { boardFaces, boardId, roadCardDock, ROAD_CARD_CLEARANCE } from "../src/game/kit/boardFaces";
 import { RoadWind, ROAD_TRAIL_MAX, ROAD_WIND_MAX, roadWindCount } from "../src/game/road/wind";
 import { CAR_MODELS } from "../src/game/world/carModels";
 
@@ -58,6 +58,32 @@ describe("desert chase", () => {
     expect(chase.shakeAmplitude).toBe(0);
     expect(chase.shakeY).toBe(0);
     expect(new Vector3().setFromMatrixColumn(camera.matrixWorld, 0).y).toBeCloseTo(0);
+  });
+
+  it.each([[390, 844], [844, 390], [1280, 800]])("keeps boost and bend framing within 10%% at %i×%i", (w, h) => {
+    const chase = new RoadChase(), camera = new PerspectiveCamera();
+    const baseline = framing(chase, camera, w, h, 0)[1];
+    const boost = { ...motion, pace: 1, boost: 1, slingshot: 1, landingRoll: 1 };
+    const spans = Array.from({ length: 160 }, (_, i) => framing(chase, camera, w, h, 195 + i * 2.5, boost)[1] / baseline);
+    const near = point(280);
+    const update = (movement: ChaseMotion) => chase.update(camera, near, 280, movement, 0, 0, w, h, width / 2, length / 2, height);
+    update({ ...boost, slingshot: 0 });
+    const before = camera.position.clone();
+    update(boost);
+    expect(camera.position.y - before.y).toBeCloseTo(-0.30);
+    expect(Math.hypot(camera.position.x - before.x, camera.position.z - before.z)).toBeCloseTo(0.50);
+    update({ ...boost, reduced: true, slingshot: 0, landingRoll: 0 });
+    const reduced = camera.matrixWorld.clone();
+    update({ ...boost, reduced: true });
+    expect(camera.matrixWorld.elements).toEqual(reduced.elements);
+    expect(roadSlingshot(0)).toBe(0);
+    expect(roadSlingshot(0.60)).toBe(1);
+    expect(roadSlingshot(0.74)).toBeGreaterThan(0);
+    expect(roadSlingshot(1)).toBe(0);
+    expect(Math.abs(roadBendYaw(280, 1, 1))).toBeLessThanOrEqual(Math.PI / 30);
+    process.stdout.write(`${w}×${h} boost/bend width: ${(Math.min(...spans) * 100).toFixed(1)}–${(Math.max(...spans) * 100).toFixed(1)}% of start\n`);
+    expect(Math.min(...spans)).toBeGreaterThanOrEqual(0.90);
+    expect(Math.max(...spans)).toBeLessThanOrEqual(1.10);
   });
 
   it("shows the full chase on the first driving draw after the briefing", () => {
@@ -160,6 +186,36 @@ describe("desert presentation tiers", () => {
     expect(roadCardDock(ROAD_CARD_CLEARANCE + 8, false)).toBe(1);
     expect(roadCardDock(28, true)).toBe(0);
     expect(roadCardDock(ROAD_CARD_CLEARANCE + 8, true)).toBe(1);
+  });
+
+  it("fades portrait cards after all three words stay readable and restores them on clipping", () => {
+    vi.stubGlobal("HTMLButtonElement", class {});
+    const camera = new PerspectiveCamera(60, 390 / 844), labels = boardFaces.road, id = boardId();
+    camera.updateMatrixWorld(true);
+    const faces = [-4, 0, 4].map((x, lane) => ({ lane, world: new Matrix4().makeTranslation(x, 0, -24), opacity: 1 }));
+    const nodes = faces.map(({ lane }) => {
+      const board = { style: {} } as HTMLElement, card = { style: {} } as HTMLElement;
+      labels.register(id, lane, board, "board", 36);
+      labels.register(id, lane, card, "card", 22);
+      labels.setCardRect(id, lane, { left: lane * 130, top: 80, width: 120, height: 50 });
+      return { board, card };
+    });
+    const draw = (t: number) => labels.draw(camera, 390, 844, id, faces, true, false, t);
+    try {
+      for (let i = 0; i <= 25; i++) draw(i / 100);
+      expect(nodes.map(({ card }) => card.style.opacity)).toEqual(["1", "1", "1"]);
+      for (let i = 26; i <= 34; i++) draw(i / 100);
+      for (const { card } of nodes) expect(Number(card.style.opacity)).toBeCloseTo(0.5);
+      for (let i = 35; i <= 44; i++) draw(i / 100);
+      expect(nodes.map(({ card }) => card.style.opacity)).toEqual(["0", "0", "0"]);
+      expect(nodes.every(({ board }) => board.style.pointerEvents === "auto")).toBe(true);
+      faces[2].world.makeTranslation(5.3, 0, -24);
+      draw(0.45);
+      expect(nodes.map(({ card }) => card.style.opacity)).toEqual(["1", "1", "1"]);
+    } finally {
+      faces.forEach(({ lane }) => { labels.register(id, lane, null); labels.register(id, lane, null, "card"); });
+      vi.unstubAllGlobals();
+    }
   });
 
   it("uses the richer batch population without changing the game's envelopes", () => {

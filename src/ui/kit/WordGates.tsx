@@ -82,7 +82,7 @@ function GateLabel({ mode, id, lane, text, layout, width, height, steer, card = 
   mode: FaceMode; id: number; lane: number; text: string; layout: Layout;
   width: number; height: number; steer?: (lane: number) => void; card?: boolean; reaction?: "right" | "missed" | "reveal";
 }) {
-  const ref = useCallback((node: HTMLElement | null) => boardFaces[mode].register(id, lane, node, card ? "card" : "board"), [mode, id, lane, card]);
+  const ref = useCallback((node: HTMLElement | null) => boardFaces[mode].register(id, lane, node, card ? "card" : "board", layout.size), [mode, id, lane, card, layout.size]);
   const paint = (mode === "road" ? LANE_PAINT : SEA_LANE_PAINT)[lane];
   const style = { width, height, fontSize: layout.size, fontFamily, lineHeight: layout.lineHeight, "--gate-paint": paint };
   const props = { ref, className: card ? "road-gate-card" : "road-gate", "data-lane": lane, "aria-label": text, "data-reaction": reaction, style };
@@ -98,7 +98,7 @@ export function GateLabels({ mode, prompt, gateId, steer, answeredLane, choosing
   mode: FaceMode; prompt: Prompt; gateId: number; steer?: (lane: number) => void; answeredLane?: number; choosing?: boolean; roadAnswer?: { lane: number; correct: boolean };
 }) {
   const band = useRef<HTMLDivElement>(null);
-  const [cardSize, setCardSize] = useState({ width: 0, height: 0, wide: false });
+  const [cardSize, setCardSize] = useState({ width: 0, height: 0, wide: false, portrait: false });
   const tall = !!prompt.phrase && prompt.options.some((text) => text.length > 34);
   useLayoutEffect(() => {
     const row = band.current;
@@ -110,11 +110,12 @@ export function GateLabels({ mode, prompt, gateId, steer, answeredLane, choosing
       const gap = mode === "road" ? Number.parseFloat(getComputedStyle(row).getPropertyValue("--road-card-gap")) || 5 : 5;
       row.style.top = `${dash.bottom - root.top + gap}px`;
       const wide = window.innerWidth >= WIDE_BOARD_VIEW && window.innerHeight > 520;
+      const portrait = mode === "road" && window.innerHeight > window.innerWidth;
       for (const [lane, element] of Array.from(row.children).entries()) {
         const rect = element.getBoundingClientRect();
         boardFaces[mode].setCardRect(gateId, lane, { left: rect.left - root.left, top: rect.top - root.top, width: rect.width, height: rect.height });
-        if (lane === 0) setCardSize((old) => old.width === rect.width && old.height === rect.height && old.wide === wide
-          ? old : { width: rect.width, height: rect.height, wide });
+        if (lane === 0) setCardSize((old) => old.width === rect.width && old.height === rect.height && old.wide === wide && old.portrait === portrait
+          ? old : { width: rect.width, height: rect.height, wide, portrait });
       }
     };
     measure();
@@ -124,8 +125,8 @@ export function GateLabels({ mode, prompt, gateId, steer, answeredLane, choosing
     window.addEventListener("resize", measure);
     return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
   }, [gateId, mode, tall]);
-  const board = useMemo(() => gateLayouts(prompt, FACE_WIDTH - 5, faceHeight(mode) - 3, 32, 22), [prompt, mode]);
-  const cards = useMemo(() => cardSize.width > 0 && gateLayouts(prompt, cardSize.width - 8, cardSize.height - 12, cardSize.wide ? 34 : 25, cardSize.wide ? 20 : 16, mode !== "road"),
+  const board = useMemo(() => gateLayouts(prompt, FACE_WIDTH - 5, faceHeight(mode) - 3, cardSize.portrait ? 36 : 32, 22), [prompt, mode, cardSize.portrait]);
+  const cards = useMemo(() => cardSize.width > 0 && gateLayouts(prompt, cardSize.width - 8, cardSize.height - 12, cardSize.wide ? 34 : cardSize.portrait ? 22 : 25, cardSize.wide ? 20 : 16, mode !== "road"),
     [prompt, cardSize, mode]);
   return <div className="road-gates" data-choosing={choosing || undefined} data-gate-id={gateId} lang={prompt.gap || prompt.phrase ? "en" : "lt"}>
     <div ref={band} className={`gate-card-band${tall ? " three-lines" : ""}`} aria-hidden="true"><i /><i /><i /></div>
@@ -179,8 +180,10 @@ function GateFeedbackLine({ feedback, words }: { feedback: GateFeedback; words: 
   return <div className={`road-feedback ${feedback.correct ? "correct" : "wrong"}`} aria-live="polite">
     <div className={showLine ? "phrase-save-row" : undefined}>
       <div>
-        <FeedbackBadge correct={feedback.correct}>{feedback.correct ? words.right : words.wrong}</FeedbackBadge>
-        {showLine && <div><span lang="en">{entry.sentence.en}</span> · {entry.sentence.nat}</div>}
+        {!feedback.correcting && <FeedbackBadge correct={feedback.correct}>{feedback.correct ? words.right : words.wrong}</FeedbackBadge>}
+        {showLine && (feedback.comparison ? <div className="road-miss-comparison" lang={feedback.comparison.lang}>
+          <b aria-hidden="true">×</b> {feedback.comparison.chosen} · <b aria-hidden="true">✓</b> {feedback.comparison.expected}
+        </div> : <div><span lang="en">{entry.sentence.en}</span> · {entry.sentence.nat}</div>)}
       </div>
       {showLine && <PhraseSave {...entry} iconOnly />}
     </div>
@@ -210,7 +213,7 @@ export function WordGateHeader({ game, sayIt, words, prompt, feedback, remaining
         {!questionSlot && !feedback && sayIt && !!options.length && <PhraseChooser key={prompt?.phrase?.id} entries={options} />}
         <KaraokeSave mode={game} title={words.title} />
       </div>
-      {questionSlot ?? (feedback?.correcting ? null : feedback ? <GateFeedbackLine feedback={feedback} words={words} /> : prompt && <div className={`road-cue${prompt.phrase ? " phrase-cue" : ""}`}>
+      {questionSlot ?? (feedback?.correcting && !feedback.comparison ? null : feedback ? <GateFeedbackLine feedback={feedback} words={words} /> : prompt && <div className={`road-cue${prompt.phrase ? " phrase-cue" : ""}`}>
         <div className="road-question">
           <strong>{prompt.phrase?.p ?? (prompt.gap ? words.gap : words.hear)}</strong>
           {!prompt.gap && <button className="road-icon road-replay" aria-label={words.replay} title={words.replay} onClick={replay}><Icon name="speaker" size={21} /></button>}
