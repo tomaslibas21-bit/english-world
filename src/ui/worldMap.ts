@@ -138,3 +138,26 @@ export function drawCaveMap(canvas: HTMLCanvasElement, open: number) {
   GATES.forEach((g, i) => stroke(ctx, gateLine(g), open & (1 << i) ? "#6befb7" : "#e48159", 2.4));
   ctx.restore();
 }
+
+/** A muted stone call leaves a small direction mark at the edge of the round map. */
+export function drawCaveBearing(canvas: HTMLCanvasElement, bearing: { x: number; z: number }) {
+  const length = Math.hypot(bearing.x, bearing.z);
+  if (length < 1e-6) return;
+  const ctx = canvas.getContext("2d")!;
+  const cx = canvas.width / 2, cy = canvas.height / 2, radius = Math.min(cx, cy) - 11;
+  const theta = Math.atan2(bearing.z, bearing.x);
+  ctx.save();
+  ctx.translate(cx + Math.cos(theta) * radius, cy + Math.sin(theta) * radius);
+  ctx.rotate(theta);
+  ctx.strokeStyle = "#173d47";
+  ctx.fillStyle = "#ffe299";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(7, 0);
+  ctx.lineTo(-7, -8);
+  ctx.lineTo(-7, 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}

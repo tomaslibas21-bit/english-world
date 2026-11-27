@@ -16,7 +16,7 @@ if (shots) mkdirSync(shots, { recursive: true });
 const SILENCE = (() => { const n = 2000, b = Buffer.alloc(44 + n * 2); b.write("RIFF", 0); b.writeUInt32LE(36 + n * 2, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(16000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(n * 2, 40); return b; })();
 const check = (name, value, detail) => {
   assert(value, `${name}: ${JSON.stringify(detail)}`);
-  console.log("ok", name, detail === undefined ? "" : JSON.stringify(detail));
+  console.log("ok", Math.round(performance.now()) + "ms", name, detail === undefined ? "" : JSON.stringify(detail));
 };
 const progress = {
   version: 1,
@@ -26,7 +26,7 @@ const progress = {
   coach: { done: true, run: true },
 };
 
-const browser = await chromium.launch({ channel: process.env.WORLD_BROWSER_CHANNEL || "chromium", headless: true, args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
+const browser = await chromium.launch({ channel: process.env.WORLD_BROWSER_CHANNEL || "chromium", headless: true, ignoreDefaultArgs: process.env.B22_OUT ? ["--mute-audio"] : undefined, args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
 try {
   for (const [width, height] of questSizes) {
     const phone = width < 500 || height < 500;
@@ -47,7 +47,9 @@ try {
       };
       try { sessionStorage.setItem("ew-play-now", "1"); if (sessionStorage.getItem("cave-seeded")) return; sessionStorage.setItem("cave-seeded", "1"); } catch {}
       localStorage.setItem(k, v);
-    }, [`${storage}-progress-v1`, JSON.stringify(progress), height === 390]);
+    }, [`${storage}-progress-v1`, JSON.stringify({ ...progress, settings: {
+      ...progress.settings, ...(process.env.B22_OUT && !phone ? { quality: "high" } : {}),
+    } }), height === 390]);
     await page.goto(base, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.__ew?.store?.getState().screen === "play" && window.__ew.game?.ledges?.ready, null, { timeout: 120000 });
     await page.evaluate(() => { window.__ew.coach?.finish?.(); window.__ew.store.getState().setHud({ panel: null }); });
@@ -110,17 +112,30 @@ try {
     await go(false);
     // (the state's place is rounded to a tenth: -11.0 is through)
     check(`${label}: and his gate is open`, (await state()).z <= -11);
+    await page.locator(".minimap canvas[data-cave-bearing]").waitFor({ timeout: 10000 });
+    await snap("kin-muted-bearing");
+    await page.locator(".minimap canvas[data-cave-bearing]").waitFor({ state: "detached", timeout: 6000 });
+    await page.evaluate(() => {
+      const { audio, store } = window.__ew;
+      store.getState().setSettings({ volume: 0.8, sounds: 0.75 });
+      audio.volume = 0.8;
+      audio.sounds = 0.75;
+    });
+    await page.waitForFunction(() => window.__ew.game.cave?.calling?.signal && window.__ew.audio.calling, null, { timeout: 15000 });
+    await snap("kin-audible-call");
 
     // ---- a glyph stone: its card, a wrong meaning, the right one
     const stone = await page.evaluate(() => {
       const g = window.__ew.game;
-      g.enterZone("gruta", { x: -6.4, z: -24.5, rot: -Math.PI / 2 }, true);
+      g.enterZone("gruta", { x: -9.6, z: -24.1, rot: Math.PI }, true);
       return true;
     });
     await page.waitForFunction(() => window.__ew.store.getState().hud.prompt?.kind === "listen", null, { timeout: 20000 });
     await press();
     await page.waitForFunction(() => !!window.__ew.store.getState().hud.glyph, null, { timeout: 12000 });
     await page.locator(".glyph-card").waitFor();
+    await page.waitForFunction(() => window.__ew.game.rig.cam.position.x > -8.2);
+    await snap("wall-side-engravings");
     let q = await page.evaluate(() => window.__ew.store.getState().hud.glyph);
     check(`${label}: the stone's card: its own line about the grotto (stones.ts), three meanings to choose from`, stone && q.text === "El agua guarda la memoria." && q.options.length === 3 && q.options[q.answer] === q.lt && q.text.length > 2 && !q.shown, q);
     check(`${label}: the card is on the screen, its words hidden until asked for`, await page.locator(".glyph-card").count() === 1 && await page.locator(".glyph-text").count() === 0 && await page.locator(".glyph-opt").count() === 3);
@@ -143,6 +158,7 @@ try {
     await page.locator(".glyph-opt").nth((q.answer + 1) % 3).click();
     await page.waitForFunction(() => window.__ew.store.getState().hud.glyph?.wrong.length === 1, null, { timeout: 10000 });
     check(`${label}: a wrong meaning: struck out, the words shown, the stone still waits`, await page.evaluate(() => { const g = window.__ew.store.getState().hud.glyph; return g.shown && !g.solved && !(window.__ew.store.getState().progress.cave?.lit ?? []).length; }));
+    await snap("wrong-meaning");
     await page.evaluate(() => {
       const { audio, store } = window.__ew;
       const play = audio.play, stop = audio.stop;
@@ -157,29 +173,30 @@ try {
         replay.started = performance.now();
         replay.finished = 0;
         return new Promise((resolve) => {
-          replay.finish = resolve;
-          const finish = () => {
-            const left = replay.started + 1100 - performance.now();
-            if (left > 0) { replay.timer = setTimeout(finish, left); return; }
-            replay.finished = performance.now();
+          const end = (played) => {
+            if (!replay.finish) return;
+            clearTimeout(replay.timer);
+            options.signal?.removeEventListener("abort", abort);
+            if (played) replay.finished = performance.now();
+            else replay.stopped++;
             replay.finish = null;
-            resolve(true);
+            resolve(played);
           };
-          replay.timer = setTimeout(finish, 1100);
+          const abort = () => end(false);
+          replay.finish = end;
+          options.signal?.addEventListener("abort", abort, { once: true });
+          replay.timer = setTimeout(() => end(true), 1100);
         });
       };
       audio.stop = function () {
-        if (replay.finish) {
-          clearTimeout(replay.timer);
-          replay.stopped++;
-          replay.finish(false);
-          replay.finish = null;
-        }
+        replay.finish?.(false);
         return stop.call(this);
       };
     });
     await page.locator(".glyph-opt").nth(q.answer).click();
     await page.waitForFunction(() => window.__ew.store.getState().progress.cave?.lit?.includes("agua-1"), null, { timeout: 10000 });
+    await page.locator(".stone-phrase-docked .stone-phrase-expand").waitFor();
+    await snap("first-solve-dock");
     await page.waitForFunction(() => {
       const { solvedAt } = window.__stoneReplay;
       return solvedAt > 0 && performance.now() - solvedAt >= 3950;
@@ -191,10 +208,15 @@ try {
         const { started, solvedAt, finish } = window.__stoneReplay;
         return started - solvedAt >= 3950 && started - solvedAt < 4200 && !!finish && window.__ew.store.getState().hud.glyph?.solved;
       }));
-    assert.equal(await page.locator(".glyph-card.solved h2").textContent(), lt ? "Akmuo užsidegė!" : "The stone is lit!");
-    assert.equal(await page.locator(`.glyph-line .nat[lang="${learner}"]`).textContent(), lt ? "Vanduo saugo atmintį." : "The water keeps the memory.");
-    await snap("solved-replay");
-    await page.evaluate(() => window.__stoneReplay.captured());
+    assert.equal(await page.locator(".stone-phrase-docked").count(), 1);
+    const from = await state();
+    await go(true);
+    await page.waitForFunction(([x, z]) => {
+      const p = window.__ew.game.player.root.position;
+      return Math.hypot(p.x - x, p.z - z) > 0.15;
+    }, [from.x, from.z]);
+    await go(false);
+    await snap("solved-walking");
     await page.waitForFunction(() => window.__stoneReplay.finished > 0, null, { timeout: 5000 });
     check(`${label}: the replay played all 1100 ms without interruption`, await page.evaluate(() => {
       const { started, finished, stopped } = window.__stoneReplay;
@@ -202,6 +224,10 @@ try {
     }));
     await page.waitForFunction(() => performance.now() - window.__stoneReplay.finished > 900);
     check(`${label}: the card is visible past the former 800 ms playback tail`, await page.locator(".glyph-card.solved").isVisible());
+    await page.locator(".stone-phrase-expand").click();
+    assert.equal(await page.locator(".glyph-card.solved h2").textContent(), lt ? "Akmuo užsidegė!" : "The stone is lit!");
+    assert.equal(await page.locator(`.glyph-line .nat[lang="${learner}"]`).textContent(), lt ? "Vanduo saugo atmintį." : "The water keeps the memory.");
+    await snap("solved-expanded");
     if (phone) await page.locator(".glyph-x").tap(); else await page.keyboard.press("Escape");
     await page.waitForFunction(() => !window.__ew.store.getState().hud.glyph, null, { timeout: 5000 });
     s = await state();
@@ -225,45 +251,51 @@ try {
     await press();
     await page.waitForFunction(() => !!window.__ew.store.getState().hud.glyph, null, { timeout: 12000 });
     q = await page.evaluate(() => window.__ew.store.getState().hud.glyph);
-    await page.locator(".glyph-opt").nth(q.answer).click();
-    await page.waitForFunction(() => window.__ew.store.getState().progress.cave?.lit?.includes("agua-3"), null, { timeout: 10000 });
     await page.evaluate(() => {
       const cave = window.__ew.game.cave, gates = cave.hooks.gates;
       window.__stoneReplay.unlocks = 0;
       cave.hooks.gates = (...args) => { window.__stoneReplay.unlocks++; return gates?.(...args); };
     });
+    await page.locator(".glyph-opt").nth(q.answer).click();
+    await page.waitForFunction(() => {
+      const { hud, progress } = window.__ew.store.getState();
+      return progress.cave?.lit?.includes("agua-3") && hud.cave?.open === 2 && hud.cave?.lit === 3;
+    }, null, { timeout: 10000 });
+    check(`${label}: the physical gate and navigation unlock once while the card is docked`, await page.evaluate(() => {
+      const { hud } = window.__ew.store.getState();
+      return hud.glyph?.solved && !hud.glyph.expanded && window.__stoneReplay.unlocks === 1;
+    }));
+    const openingMessage = page.locator(".toast p").filter({ hasText: lt ? /Kelias atviras.*El Jardín de Raíces/i : /The way is open.*El Jardín de Raíces/i });
+    await openingMessage.waitFor({ timeout: 20000 });
+    await snap("chamber-opening");
+    s = await state();
+    check(`${label}: the third stone lit without finishing any of the town's route`, s.cave.lit.length === 3 && s.card.open === 2
+      && await page.evaluate(() => { const sits = window.__ew.store.getState().progress.sits; return !window.__ew.game.orderedSituations().some((q) => sits[q.id]?.completions); }), s.card);
+    await page.evaluate(() => window.__ew.game.walkTo(-9, -46.5, { kind: "point" }));
+    await page.waitForFunction(() => !window.__ew.game.autoPath, null, { timeout: 20000 });
+    await page.evaluate(() => window.__ew.game.walkTo(-13, -55, { kind: "point" }));
+    await page.waitForFunction(() => window.__ew.game.player.root.position.z < -49, null, { timeout: 20000 });
+    s = await state();
+    check(`${label}: the learner walks through it with the same phrase available`, s.z < -49 && s.card.open === 2
+      && await page.locator(".stone-phrase-docked").isVisible(), s);
+    await snap("garden-with-phrase");
+
     await page.locator(".glyph-play").click();
     await page.waitForFunction(() => !!window.__stoneReplay.finish);
     await page.locator(".glyph-x").click();
-    check(`${label}: the close button stops a replay mid-phrase and dismisses the card`,
-      await page.evaluate(() => !window.__ew.store.getState().hud.glyph && !window.__stoneReplay.finish && window.__stoneReplay.stopped === 1));
-    const openingMessage = page.locator(".toast p").filter({ hasText: lt ? /Kelias atviras.*El Jardín de Raíces/i : /The way is open.*El Jardín de Raíces/i });
-    await openingMessage.waitFor({ timeout: 20000 });
-    if (shots) await openingMessage.evaluate((el) => Promise.all(el.closest(".toast").getAnimations().map((a) => a.finished)));
-    await snap("chamber-opening");
-    // (the card catches up once the stone's card has gone)
-    await page.waitForFunction(() => window.__ew.store.getState().hud.cave?.open === 2, null, { timeout: 15000 });
-    await page.waitForTimeout(4300);
-    check(`${label}: the unlock count is still one after 4300 ms`, await page.evaluate(() => window.__stoneReplay.unlocks === 1));
-    s = await state();
-    check(`${label}: the third stone lit: the way is open at once, with nothing of the town's route finished (Kin's own conversation is off it)`, s.cave.lit.length === 3 && s.card.open === 2 && await page.evaluate(() => { const sits = window.__ew.store.getState().progress.sits; return !window.__ew.game.orderedSituations().some((q) => sits[q.id]?.completions); }), s.card);
-    await page.evaluate(() => window.__ew.game.enterZone("gruta", { x: -7.4, z: -43.2, rot: Math.PI + 0.43 }, true));
-    await go(true);
-    await page.waitForFunction(() => window.__ew.game.player.root.position.z < -49, null, { timeout: 20000 });
-    await go(false);
-    s = await state();
-    check(`${label}: and through it: on into the garden of roots`, s.z < -49 && s.card.open === 2, s);
+    check(`${label}: local Close interrupts replay with no new unlock`, await page.evaluate(() =>
+      !window.__ew.store.getState().hud.glyph && !window.__stoneReplay.finish && window.__stoneReplay.stopped === 1
+      && window.__stoneReplay.unlocks === 1));
 
-    // ---- back out the way one came
-    await place("gruta", 0, 4.2, 0);   // (within the way out's reach: 2.6 m of the water one came through)
-    await page.waitForFunction(() => window.__ew.store.getState().hud.prompt?.kind === "exit", null, { timeout: 15000 });
-    await go(true);
-    await page.waitForFunction(() => window.__ew.game.zoneId === "town", null, { timeout: 20000 });
-    await go(false);
-    await page.waitForFunction(() => window.__ew.store.getState().hud.fade === 0, null, { timeout: 15000 });
+    // The expedition button uses the same exit as the water entrance even from the next chamber.
+    const exit = page.locator(".cave-exit");
+    assert.equal(await exit.getAttribute("aria-label"), lt ? "Baigti" : "Exit");
+    await exit.click();
+    await page.waitForFunction(() => window.__ew.game.zoneId === "town" && window.__ew.store.getState().hud.fade === 0, null, { timeout: 20000 });
     await page.waitForTimeout(600);
     s = await state();
     check(`${label}: back in the cenote's water by the cave's mouth, the grotto's card gone`, s.zone === "town" && s.swim && !s.card && Math.hypot(s.x + 139, s.z + 6) < 4, s);
+    await snap("expedition-exit");
     // (and the place is remembered: a reload down there comes back down there)
     await place("gruta", -3, -30, Math.PI);
     await page.waitForTimeout(400);

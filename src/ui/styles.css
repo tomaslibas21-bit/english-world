@@ -1551,7 +1551,7 @@ body.scene-on .tag-layer { display: none; }
 .cave-n { font-weight: 800; font-size: 0.82em; color: #9fe9e2; white-space: nowrap; }
 .cave-card small { display: block; font-size: 0.78em; color: #a9d8d4; font-weight: 700; margin-top: 1px; }
 .cave-stones { display: flex; align-items: center; gap: 7px; margin: 7px 0 5px; }
-.cave-stones i { width: 15px; height: 19px; border-radius: 6px 6px 3px 3px; background: rgba(95, 230, 255, 0.22); border: 1.5px solid rgba(95, 230, 255, 0.6); }
+.cave-stones i { width: 10px; height: 10px; border-radius: 50%; background: rgba(95, 230, 255, 0.22); border: 1.5px solid rgba(95, 230, 255, 0.6); }
 .cave-stones i.on { background: #ffd15c; border-color: #ffe7a3; box-shadow: 0 0 10px 1px rgba(255, 209, 92, 0.75); }
 .cave-rooms { margin-left: auto; display: flex; gap: 4px; align-items: center; }
 .cave-rooms u { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); text-decoration: none; }
@@ -1572,14 +1572,14 @@ body.scene-on .tag-layer { display: none; }
   }
   /* The three stones wrap out of the single-line summary when the chamber name needs the space. */
   .cave-summary-name {
-    flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-content: start; align-items: center;
-    column-gap: 6px; height: 1.4em; overflow: hidden;
+    flex: 1; min-width: 0; display: flex; align-items: center;
+    gap: 6px; overflow: hidden;
   }
   .cave-summary-name b {
-    flex: none; max-width: 100%; line-height: 1.4em; font-size: 1em; overflow: hidden; text-overflow: ellipsis;
+    max-width: 100%; line-height: 1.4em; font-size: 1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .cave-summary-name .cave-stones { margin: 0; gap: 3px; }
-  .cave-summary-name i { width: 7px; height: 10px; border-radius: 3px 3px 2px 2px; }
+  .cave-summary-name .cave-stones { margin: 0; gap: 3px; flex: none; }
+  .cave-summary-name i { width: 10px; height: 10px; border-radius: 50%; }
   .cave-toggle[aria-expanded="true"] .cave-summary-name { height: auto; white-space: normal; }
   .cave-toggle[aria-expanded="false"] + #cave-details { display: none; }
   #cave-details { padding: 0 10px 10px; max-height: 32dvh; overflow-y: auto; }
@@ -1670,3 +1670,11 @@ body.scene-on .tag-layer { display: none; }
 .hud.has-touch .prompt.touch:is([data-library-seat], [data-passport-prompt]) .prompt-text { flex-direction: row; align-items: baseline; gap: 5px; }
 .hud.has-touch .prompt.touch:is([data-library-seat], [data-passport-prompt]) small { margin-top: 0; }
 .hud:has([data-library-seat]) .jump-btn.beside { right: calc(168px + env(safe-area-inset-right)); }
+
+.in-cave .cave-exit { position: fixed; z-index: 9; }
+.in-cave .minimap { top: calc(max(10px, env(safe-area-inset-top)) + 52px); }
+.in-cave .toolbar:not(.folds) { top: 242px; }
+.in-cave .toolbar.portrait-toolbar.portrait-toolbar { top: calc(max(10px, env(safe-area-inset-top)) + 146px); }
+body:has(.stone-phrase-docked.stone-phrase-phone) .in-cave .prompt.touch {
+  bottom: calc(238px + env(safe-area-inset-bottom));
+}

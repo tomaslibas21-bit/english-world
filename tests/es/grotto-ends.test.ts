@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
 import * as P from "@/game/cave/plan";
 import { groundsShapes, groundsWalk } from "@/game/cave/grounds";
 import { groundsBounds, preferredCaveEntry, trail, ways } from "@/game/cave/groundsPlan";
 import { caveGateGrid, caveGateTarget, caveQuestTarget, firstClosedGate } from "@/game/cave/routing";
+import { Game } from "@/game/Game";
 import { NavGrid } from "@/game/nav";
 import { Colliders } from "@/game/world/util";
 import { WORLD } from "@/game/world/layout";
@@ -81,6 +82,20 @@ describe("grotto guidance", () => {
       for (const [g] of parts) g.dispose();
       material.dispose();
     }
+  });
+
+  it.each([mouth, grieta, ojo])("ends an expedition at the matching $id return", (way) => {
+    const playerFocus = vi.fn(), close = vi.fn(), stopAutoWalk = vi.fn();
+    const enterZone = vi.fn((_zone: string, _spawn: unknown, _instant: boolean, _effect: unknown, after?: () => void) => after?.());
+    const game: Game = Object.assign(Object.create(Game.prototype), {
+      zone: { id: "gruta", interior: { wild: { exits: P.EXITS } } },
+      caveVia: way.id, cave: { close }, stopAutoWalk, enterZone, renderer: { domElement: { focus: playerFocus } },
+    });
+    game.exitCaveExpedition();
+    expect(close).toHaveBeenCalled();
+    expect(stopAutoWalk).toHaveBeenCalledTimes(1);
+    expect(enterZone).toHaveBeenCalledExactlyOnceWith("town", way.out, false, undefined, expect.any(Function));
+    expect(playerFocus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
   });
 
   it("can walk from avenida Juárez to a point on dry ground within reach of La Grieta", () => {

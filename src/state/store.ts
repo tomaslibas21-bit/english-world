@@ -193,6 +193,7 @@ export interface HudState {
   input?: "touch" | "keyboard" | "gamepad";
   /** Puerto Colibrí's chamber and quest card, and the card of the glyph stone the learner is at. */
   cave: import("../game/cave/quest").CaveCard | null;
+  caveBearing?: { x: number; z: number };
   glyph: import("../game/cave/quest").GlyphQuiz | null;
   /** The town guide's hint on show (game/coach.ts): which, and `ok` for the moment it was just done. */
   coach: { step: "walk" | "run" | "jump" | "talk" | "list" | "car" | "boat" | "water" | "surf" | "radio"; ok: boolean } | null;
@@ -230,7 +231,9 @@ export function townRide(ride: HudState["ride"]) {
 
 export function usesTownNotes(s: Pick<Store, "screen" | "settings" | "conv" | "hud">) {
   const surf = useSurf.getState();
-  return s.screen === "play" && s.settings.play === "town" && !s.conv.active && !s.hud.panel && !s.hud.glyph && !s.hud.flight && s.hud.modeScreen?.kind !== "menu" && !surf.active && !surf.picking;
+  const { glyph } = s.hud;
+  const reading = glyph && (!glyph.solved || glyph.expanded);
+  return s.screen === "play" && s.settings.play === "town" && !s.conv.active && !s.hud.panel && !reading && !s.hud.flight && s.hud.modeScreen?.kind !== "menu" && !surf.active && !surf.picking;
 }
 
 /** Saved settings plus new defaults. v2 (owner feedback: a calmer conversation panel): the natural

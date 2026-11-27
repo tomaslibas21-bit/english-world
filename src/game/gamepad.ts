@@ -92,7 +92,7 @@ export class PadDirection {
   }
 }
 
-const CAPTURE = '[role="dialog"], dialog[open], .nat-tipbox, .toolbar .ride-menu[aria-expanded="true"]';
+const CAPTURE = '[role="dialog"], dialog[open]:not(.stone-phrase-docked), .nat-tipbox, .toolbar .ride-menu[aria-expanded="true"]';
 const INACTIVE = '[hidden], [inert], [aria-hidden="true"]';
 
 export class GamepadInput implements PadScalars {

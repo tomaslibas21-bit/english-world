@@ -2005,16 +2005,17 @@ export class AudioSystem {
   // as long as it plays, with a little of a cave's echo behind it. One at a time.
   private calling: (() => void) | null = null;
   /** Resolves when the line has been said (false: no recording of it, or it could not be played now). */
-  async callFrom(voice: string, speed: number, text: string, at: () => { gain: number; pan: number }): Promise<boolean> {
+  async callFrom(voice: string, speed: number, text: string, at: () => { gain: number; pan: number }, signal?: AbortSignal): Promise<boolean> {
+    if (signal?.aborted) return false;
     this.stopCall();
     await this.init();
-    if (!this.ready) return false;
+    if (signal?.aborted || !this.ready) return false;
     const key = this.recordingKey(voice, speed, text);
     if (!this.manifest[key]) return false;
     let buffer: AudioBuffer;
     try { buffer = await this.recordingBuffer(key, false); } catch { return false; }
     const ctx = this.ctx;
-    if (!ctx || ctx.state !== "running" || document.hidden || this.volume <= 0) return false;
+    if (signal?.aborted || !ctx || ctx.state !== "running" || document.hidden || this.volume <= 0) return false;
     this.stopCall();
     return new Promise((done) => {
       const src = ctx.createBufferSource(), gain = ctx.createGain(), out = this.out(ctx);
@@ -2038,6 +2039,7 @@ export class AudioSystem {
         if (over) return;
         over = true;
         clearInterval(timer);
+        signal?.removeEventListener("abort", stop);
         src.onended = null;
         try { src.stop(); } catch { /* not started or already over */ }
         // (the echo's tail rings out, then everything lets go)
@@ -2047,6 +2049,7 @@ export class AudioSystem {
       };
       const stop = () => end(false);
       this.calling = stop;
+      signal?.addEventListener("abort", stop, { once: true });
       src.onended = () => end(true);
       src.start();
     });
@@ -2128,11 +2131,11 @@ export class AudioSystem {
     }, 900);
   }
   /** A stone lit, a gate opened: a few bright notes going up, ringing on (an effect: heard over everything). */
-  chime(kind: "stone" | "gate" | "heart" = "stone") {
+  chime(kind: "stone" | "gate" | "heart" = "stone", ordinal = 1) {
     const ctx = this.ac();
-    if (!ctx) return;
+    if (!ctx || !this.volume) return;
     const now = ctx.currentTime, out = this.fx(ctx), v = this.volume * 0.16;
-    const notes = kind === "stone" ? [659.3, 880, 1318.5] : kind === "gate" ? [392, 523.3, 659.3, 784, 1046.5] : [392, 523.3, 659.3, 784, 1046.5, 1318.5, 1568, 2093];
+    const notes = kind === "stone" ? [[523.3, 784, 1046.5], [659.3, 880, 1318.5], [784, 1046.5, 1568]][Math.min(3, Math.max(1, ordinal)) - 1] : kind === "gate" ? [392, 523.3, 659.3, 784, 1046.5] : [392, 523.3, 659.3, 784, 1046.5, 1318.5, 1568, 2093];
     notes.forEach((f, i) => {
       const at = now + i * (kind === "stone" ? 0.09 : 0.12);
       this.note(f, at, kind === "stone" ? 1.4 : 2.4, "sine", v, out, 0.01);

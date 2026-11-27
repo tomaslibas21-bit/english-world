@@ -92,7 +92,8 @@ export interface GameApi {
   rideMarks?(): import("../ui/mapMarks").RideMark[];
   readonly doors: Door[];
   /** Puerto Colibrí's grotto while the player is down there (src/game/cave/quest.ts): the glyph stone's card. */
-  readonly cave?: { say(): void; showWords(): void; pick(i: number): void; listen(): void; close(): void } | null;
+  readonly cave?: import("./cave/quest").CaveQuest | null;
+  exitCaveExpedition?(): void;
   /** The conversations of the people near the player and of the room they are in (src/game/prefetch.ts fetches their
    *  files before they are needed); none in the light mode. */
   nearSituations?(): string[];

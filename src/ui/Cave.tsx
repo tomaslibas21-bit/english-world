@@ -4,9 +4,10 @@
 import { lazy, Suspense, useState, type ComponentType } from "react";
 import { useStore } from "../state/store";
 import { game } from "../game/gameRef";
+import { GameExit } from "./kit/GameExit";
 import { Icon } from "./icons";
 import { SitIcon } from "./SitIcon";
-import { L, TL } from "./i18n";
+import { HL, L, TL } from "./i18n";
 import { EDITION } from "../edition";
 import { stoneReading } from "./kit/stoneReading";
 
@@ -15,14 +16,13 @@ export function CaveCard({ arrow: Arrow, phoneToast }: { arrow: ComponentType<{ 
   const cave = useStore((s) => s.hud.cave);
   const talking = useStore((s) => s.conv.active);
   const panel = useStore((s) => s.hud.panel);
-  const glyph = useStore((s) => s.hud.glyph);
   const map = useStore((s) => s.hud.minimap);
   const objective = useStore((s) => s.hud.objective);
   const [card, setCard] = useState({ expanded: false, openedDuringToast: false });
   if (card.openedDuringToast && !phoneToast) setCard({ ...card, openedDuringToast: false });
   const expanded = card.expanded && (!phoneToast || card.openedDuringToast);
   const toggle = () => setCard({ expanded: !expanded, openedDuringToast: phoneToast && !expanded });
-  if (!cave || talking || panel || glyph) return null;
+  if (!cave || talking || panel) return null;
   const name = <b lang={TL}>{cave.name}</b>;
   const count = <span className="cave-n">{cave.n} / {cave.of}</span>;
   const stonesLabel = L("Uždegta akmenų: {lit} iš {n}", { lit: cave.lit, n: cave.stones });
@@ -67,6 +67,15 @@ export function CaveCard({ arrow: Arrow, phoneToast }: { arrow: ComponentType<{ 
   );
 }
 
+const caveExitLabel = HL === "lt" ? "Baigti" : HL === "es" ? "Salir" : "Exit";
+const leaveCave = () => game?.exitCaveExpedition?.();
+
+export function CaveExit() {
+  const glyph = useStore((s) => s.hud.glyph);
+  if (glyph && (!glyph.solved || glyph.expanded)) return null;
+  return <GameExit corner className="cave-exit" label={caveExitLabel} lang={HL} onClick={leaveCave} />;
+}
+
 /** At a glyph stone. */
 const GlyphReader = lazy(() => import("./CaveGlyphReader"));
 
@@ -76,8 +85,10 @@ export function GlyphCard() {
   if (!glyph || !cave) return null;
   return <Suspense fallback={<dialog className="glyph-loading" aria-label={L("Kalbantis akmuo")}
     ref={(node) => { if (node) { node.showModal(); return () => node.close(); } }}
-    onCancel={(event) => { event.preventDefault(); cave.close(); }} />}>
-    <GlyphReader key={glyph.opening} g={glyph} cave={cave} reader={stoneReading} />
+    onCancel={(event) => { event.preventDefault(); cave.close(glyph.opening); }}>
+      <GameExit corner label={caveExitLabel} lang={HL} onClick={leaveCave} />
+    </dialog>}>
+    <GlyphReader key={glyph.opening} g={glyph} cave={cave} reader={stoneReading} exitLabel={caveExitLabel} onExit={leaveCave} />
   </Suspense>;
 }
 

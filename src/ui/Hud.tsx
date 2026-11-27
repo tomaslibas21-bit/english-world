@@ -25,14 +25,14 @@ import { sitProgress, stars } from "../state/progress";
 import { Icon, InlineIcon, Stars, splitLead, type IconName } from "./icons";
 import { isPhone } from "./objective";
 import { drawRideMarks } from "./mapMarks";
-import { caveBounds, drawCaveMap, drawTownMap, mapPoint, mapWindow } from "./worldMap";
+import { caveBounds, drawCaveBearing, drawCaveMap, drawTownMap, mapPoint, mapWindow } from "./worldMap";
 import { switchPlayMode } from "./playMode";
 import { useCards, dueCards } from "../state/cards";
 import { LyricStrip, RadioMenuLamp, RadioSetLayer, RadioTool } from "./Radio";
 import { radio, useRadio } from "../radio";
 import { HL, L, Lx, TL } from "./i18n";
 import { EDITION } from "../edition";
-import { CaveCard } from "./Cave";
+import { CaveCard, CaveExit } from "./Cave";
 import { Guide } from "./Guide";
 import { useTownToast } from "./Toasts";
 import { useStreet } from "../game/street/StreetLife";
@@ -221,7 +221,8 @@ export function Hud() {
     ((!directions && streetCard) || (task.note ? !task.openedDuringNote
       : movingFollowUp || (task.manual ?? (libraryContext || screen.sidewaysPhone || foldForContext || (!task.fresh && moving)))))));
   return (
-    <div className={"hud" + (touch ? " has-touch" : "")} hidden={hud.panel === "noticeboard"} onKeyDown={keepKeysOnHudButtons}>
+    <div className={"hud" + (touch ? " has-touch" : "") + (zone === CAVE_ZONE ? " in-cave" : "")} hidden={hud.panel === "noticeboard"} onKeyDown={keepKeysOnHudButtons}>
+      {zone === CAVE_ZONE && !hud.panel && <CaveExit />}
       <div className="hud-top">
         <div className={"objective-notes" + (collapsed ? " task-folded" : "") + (hud.roadApproach ? " road-approach" : "")} onKeyDown={hud.cave ? activateHudButton : undefined}>
           {hud.cave ? <CaveCard arrow={Arrow} phoneToast={phoneToast} /> : <Objective key={taskId ?? "complete"} collapsed={collapsed} titleOnly={titleOnly} fresh={task.fresh && notesVisible && !libraryContext} hideDistance={EDITION.id !== "es" && libraryContext && zone === "library" && collapsed} setCollapsed={task.setManual} />}
@@ -608,6 +609,7 @@ function Minimap({ w, h }: Screen) {
   const ref = useRef<HTMLCanvasElement>(null);
   const card = useRef<HTMLSpanElement>(null);
   const mm = useStore((s) => s.hud.minimap);
+  const bearing = useStore((s) => s.hud.caveBearing);
   const zoneName = useStore((s) => s.hud.zoneName);
   // Indoors there is no map to show: the round map folds into a small card with the place's name (all of it, on as
   // many lines as it needs) and unfolds again at the door. The frame glides between the two shapes, so indoors it
@@ -677,13 +679,14 @@ function Minimap({ w, h }: Screen) {
     x.fillStyle = "#e63946"; x.strokeStyle = "#fff"; x.lineWidth = 3;
     x.beginPath(); x.moveTo(0, -12); x.lineTo(9, 10); x.lineTo(0, 5); x.lineTo(-9, 10); x.closePath(); x.stroke(); x.fill();
     x.restore();
-  }, [mm, cave, inside]);
+    if (cave && bearing) drawCaveBearing(c, bearing);
+  }, [mm, cave, inside, bearing]);
   return (
     <button type="button" className={"minimap" + (inside ? " inside" : "") + (live ? " live" : "")}
       style={inside && box ? { width: box.w + 2, height: box.h + 2 } : undefined}
       onClick={(e) => openMap(e.currentTarget)} onKeyDown={activateHudButton}
       title={L("Žemėlapis (M)")} aria-label={L("Miesto žemėlapis")} aria-describedby={inside ? "minimap-place" : undefined}>
-      <canvas ref={ref} aria-hidden />
+      <canvas ref={ref} data-cave-bearing={cave && bearing ? "" : undefined} aria-hidden />
       <span className="label">{inside ? "" : zoneName}</span>
       <span className="mm-card" id="minimap-place" ref={card} aria-hidden={!inside}>
         <span className="mm-ico"><Icon name="home" size={21} strokeWidth={2} /></span>

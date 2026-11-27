@@ -13,6 +13,10 @@ type ReadingSetting = "lt" | "ltNatural" | "ipa";
 export const stoneReading = {
   labels: PHRASE_CARD_UI, targetLang: TL, helperLang: HL,
   Icon, Interlinear, PhraseSave, resolvePhrase, ipaForSentence,
+  dockKeysAllowed() {
+    const { conv, hud } = useStore.getState();
+    return !conv.active && !hud.panel;
+  },
   useSetting(key: ReadingSetting) { return useStore((s) => s.settings[key]); },
   toggle(key: ReadingSetting) {
     const { settings, setSettings } = useStore.getState();

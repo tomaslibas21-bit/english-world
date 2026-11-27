@@ -99,6 +99,7 @@ try {
     await page.waitForFunction(() => window.__finalStoneReplay && window.__ew.store.getState().hud.glyph?.solved);
     const final = await storedCave();
     check(`${label}: the last stone and heart are saved during replay`, final.heart && final.lit.join() === STONES.join(), final);
+    await page.locator(".stone-phrase-expand").click();
     assert.equal(await page.locator(".glyph-card.solved h2").textContent(), lt ? "Akmuo užsidegė!" : "The stone is lit!");
     assert.equal(await page.locator(`.glyph-line .nat[lang="${learner}"]`).textContent(), finalQuiz.lt);
     await snap("0-final-stone-replay");
