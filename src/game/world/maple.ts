@@ -99,9 +99,25 @@ function lobsterBoat(hullC: string, trimC: string, material: THREE.Material, x: 
   const bow = new THREE.Shape();
   bow.moveTo(-1.3, 1.0); bow.lineTo(1.3, 1.0); bow.quadraticCurveTo(1.15, 2.8, 0, 3.9); bow.quadraticCurveTo(-1.15, 2.8, -1.3, 1.0);
   const bowG = new THREE.ExtrudeGeometry(bow, { depth: 0.34, bevelEnabled: false, curveSegments: 5 }).rotateX(Math.PI / 2).translate(0, 0.96, 0);
-  const hull = ex(1.0, -0.38);
+  const hull = ex(1.0, -0.38), trim = ex(0.1, 0.52, 1.02, 1.01);
+  // The gunwale top shares the hull's edge. Keep the skirt and replace just its overlapping upper cap.
+  const outline = shape.getPoints(5);
+  if (outline[0].equals(outline[outline.length - 1])) outline.pop();
+  const tp = trim.attributes.position, tn = trim.attributes.normal, rim: number[] = [];
+  for (let i = 0; i < tp.count; i += 3) {
+    if (tn.getY(i) > 0.99) continue;
+    for (let j = i; j < i + 3; j++) rim.push(tp.getX(j), tp.getY(j), tp.getZ(j));
+  }
+  for (let i = 0; i < outline.length; i++) {
+    const a = outline[i], b = outline[(i + 1) % outline.length];
+    rim.push(a.x, 0.62, a.y, b.x, 0.62, b.y, b.x * 1.02, 0.62, b.y * 1.01,
+      a.x, 0.62, a.y, b.x * 1.02, 0.62, b.y * 1.01, a.x * 1.02, 0.62, a.y * 1.01);
+  }
+  trim.dispose();
+  const gunwale = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(rim, 3));
+  gunwale.computeVertexNormals();
   const parts: [THREE.BufferGeometry, THREE.ColorRepresentation][] = [
-    [hull, hullC], [ex(0.1, 0.52, 1.02, 1.01), trimC], [ex(0.05, 0.6, 0.9, 0.93), "#b9a383"], [bowG, hullC],
+    [hull, hullC], [gunwale, trimC], [ex(0.05, 0.6, 0.9, 0.93), "#b9a383"], [bowG, hullC],
     [new THREE.ExtrudeGeometry(bow, { depth: 0.06, bevelEnabled: false, curveSegments: 5 }).rotateX(Math.PI / 2).scale(1.02, 1, 1.01).translate(0, 1.02, 0), trimC],
     // the wheelhouse, its windows, and the roof that shelters the helm
     [new THREE.BoxGeometry(1.7, 1.5, 1.7).translate(0, 1.4, 1.3), "#f4f1ea"],
@@ -356,11 +372,12 @@ export function addMapleDecor(c: MapleCtx): (t: number, dt: number) => void {
     let n = 0;
     for (const [a, b] of strings) {
       // Keep the hotel arrival open between its two banner poles. Even short flags conceal the low valance.
-      const H = 4.42, SAG = 0.7, len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const civic = a[0] >= 20 && a[0] < 39 && b[0] > 35 && b[0] < 52;
+      const H = 4.42, sag = civic ? 1.07 : 0.7, len = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const count = Math.floor((len - 1.6) / 0.66);
       if (a[0] < -80) { n += count; continue; }
       const dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len, nx = -dz, nz = dx;
-      const pt = (u: number) => [a[0] + (b[0] - a[0]) * u, H - 4 * SAG * u * (1 - u), a[1] + (b[1] - a[1]) * u];
+      const pt = (u: number) => [a[0] + (b[0] - a[0]) * u, H - 4 * sag * u * (1 - u), a[1] + (b[1] - a[1]) * u];
       const SEG = 22, none = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
       for (let s = 0; s < SEG; s++) {
         const p0 = pt(s / SEG), p1 = pt((s + 1) / SEG);
@@ -369,13 +386,13 @@ export function addMapleDecor(c: MapleCtx): (t: number, dt: number) => void {
       }
       for (let j = 0; j < count; j++) {
         const u = (0.8 + j * 0.66 + 0.33) / len, p = pt(u);
-        const color = PENNANTS[n++ % PENNANTS.length];
+        const avenueColor = PENNANTS[n++ % PENNANTS.length];
         const x = p[0], nearThreads = a[0] > -36 && b[0] < 0;
-        const civic = a[0] >= 20 && a[0] < 39 && b[0] > 35 && b[0] < 52;
         if (nearThreads && (Math.abs(x + 24) < 1.45 || Math.abs(x + 26) < 1.65 || Math.abs(x + 10) < 1.45)) continue;
         if (a[0] > -49 && b[0] < -32 && Math.abs(x + 41) < 1.55) continue;
-        if (civic && (u > 0.22 && u < 0.78 || Math.abs(x - 30) < 2.0 || Math.abs(x - 23) < 1.1)) continue;
-        const drop = nearThreads || civic ? 0.30 : 0.62;
+        if (civic && j >= 6 && j < count - 6) continue;
+        const drop = civic ? 0.32 : nearThreads ? 0.30 : 0.62;
+        const color = civic ? PENNANTS[[0, 1, 3][j % 3]] : avenueColor;
         tri([p[0] - dx * 0.24, p[1] - 0.02, p[2] - dz * 0.24], [p[0] + dx * 0.24, p[1] - 0.02, p[2] + dz * 0.24], [p[0], p[1] - drop, p[2]], color, [[0, 0, 0], [0, 0, 0], [nx, 0, nz]]);
       }
     }
@@ -476,13 +493,13 @@ function addLobsterTruck(add: Add, col: Colliders, group: THREE.Group, photo: Ad
   for (const dz of [-1.375, 1.375]) finish(boxGeo(0.04, 0.96, 0.07, X + 1.244, 2.02, Z + 0.8 + dz), "#e4d6ba");
   finish(new THREE.PlaneGeometry(2.55, 0.34).rotateY(Math.PI / 2).translate(X + 1.234, 1.78, Z + 0.8), "#78877d");
   finish(boxGeo(0.04, 0.035, 2.82, X + 1.56, 1.52, Z + 0.8), "#c7ccc1");
-  finish(boxGeo(0.22, 0.035, 0.32, X + 1.4, 1.5475, Z + 1.40), "#ead8b6");
-  if (!STYLED) for (const offset of [-0.068, 0.071]) {
-    const z = Z + 1.4 + offset;
-    for (const side of [-1, 1]) finish(new THREE.CylinderGeometry(0.057, 0.062, 0.16, 4)
-      .rotateZ(Math.PI / 2).scale(1, 0.95, 0.66).translate(X + 1.4, 1.604, z + side * 0.034), "#d9a364");
-    finish(new THREE.PlaneGeometry(0.046, 0.147).rotateX(-1.17).rotateY(Math.PI / 2)
-      .translate(X + 1.405, 1.653, z), "#c65a48");
+  finish(STYLED ? boxGeo(0.22, 0.035, 0.32, X + 1.4, 1.5475, Z + 1.4)
+    : boxGeo(0.25, 0.035, 0.42, X + 1.44, 1.5475, Z + 1.42), "#ead8b6");
+  if (!STYLED) for (const [reach, along] of [[1.383, 1.325], [1.494, 1.504]]) {
+    for (const side of [-1, 1]) finish(new THREE.CylinderGeometry(0.057, 0.062, 0.22, 4)
+      .rotateX(Math.PI / 2).scale(0.61, 0.95, 1).translate(X + reach + side * 0.032, 1.608, Z + along), "#d9a364");
+    finish(new THREE.PlaneGeometry(0.065, 0.21).rotateX(-Math.PI / 2).rotateZ(-0.31)
+      .translate(X + reach, 1.650, Z + along), "#c65a48");
   }
   for (const dz of [-0.9, -0.72]) {
     finish(cylGeo(0.013, 0.041, 0.065, X + 1.42, 1.76, Z + 0.8 + dz, 6), "#e9e2d2");

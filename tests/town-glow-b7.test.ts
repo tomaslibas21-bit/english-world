@@ -127,7 +127,18 @@ describe("Maple Harbor glow B7", () => {
     expect(surface(16, 0.25, -1, 0, 0, 1).hex).toBe("#a3a79c");
     expect(surface(13, 0.25, -1, 0, 0, 1).hex).toBe("#1f4f8a"); // The original low blue plinth remains in the gap.
     expect(surface(13, 0.75, -1, 0, 0, 1).hex).toBe("#5f8fb0");
-    expect(surface(13, 5.24, -2, 0, 0, 1).hex).toBe("#d8ccb2");
+    expect(surface(16.7, 5.24, -2, 0, 0, 1).hex).toBe("#d8ccb2");
+    const sign = town.group.getObjectByName("bank-nameboard") as Mesh;
+    expect(sign.position.z).toBeCloseTo(-0.531);
+    const p = sign.geometry.getAttribute("position");
+    expect(sign.position.y + Math.max(...[0, 1, 2, 3].map(i => p.getY(i)))).toBeCloseTo(5.32);
+    expect(sign.geometry.drawRange.count).toBe(6);
+    const face = surface(13, 5.24, -2, 0, 0, 1);
+    expect(face.hit.object).toBe(sign);
+    for (const eye of [new Vector3(13, 2.4, -3), new Vector3(16, 3.0, -3.1)]) {
+      const ray = new Raycaster(eye, new Vector3(13, 5.24, -0.531).sub(eye).normalize());
+      expect(ray.intersectObject(town.group, true)[0]?.object).toBe(sign);
+    }
     expect(new Box3().setFromPoints(stone.points).max.y).toBeCloseTo(5.42);
   });
 

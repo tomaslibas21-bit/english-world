@@ -190,6 +190,20 @@ describe("Maple Harbor glow B12", () => {
     }
   });
 
+  it("gives the stern one continuous gunwale cap beside the original hull", () => {
+    const boats = town.group.children.filter((o): o is Mesh => o instanceof Mesh && o.name === "lobster-boat");
+    expect(boats).toHaveLength(2);
+    for (const [i, boat] of boats.entries()) {
+      expect(boat.geometry.getAttribute("position").count / 3 - 1282).toBe(15);
+      for (const [z, color] of [[-3.52, i === 0 ? "#b5382c" : "#f6ecd9"], [-3.48, i === 0 ? "#f4f1ea" : "#2f6b4f"]] as const) {
+        const from = boat.localToWorld(new Vector3(0.17, 1.4, z));
+        const hits = new Raycaster(from, new Vector3(0, -1, 0), 0.75, 0.81).intersectObject(boat);
+        expect(hits).toHaveLength(1);
+        expect(boatSurface(boat, new Vector3(0.17, 1.4, z), new Vector3(0, -1, 0)).hex).toBe(color);
+      }
+    }
+  });
+
   it("adds no town meshes or shadow buckets and retains seats, anchors and colliders", () => {
     const inventory = (root: Group) => {
       let meshes = 0, casting = 0, triangles = 0;

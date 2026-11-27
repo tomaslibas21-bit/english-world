@@ -320,17 +320,26 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
     }
   }
 
-  const barkRun = (run: readonly [V3, number][], colors: readonly string[], upright = false) => {
+  const barkRun = (run: readonly [V3, number][], colors: readonly (string | readonly [string, string])[],
+    orientation: "horizontal" | "upright" | "curved-foot" = "horizontal") => {
     const first = run[0][0], last = run[run.length - 1][0];
     const az = Math.atan2(last[2] - first[2], last[0] - first[0]);
-    const rings = run.map(([[x, y, z], radius]) => Array.from({ length: 5 }, (_, i): V3 => {
+    const rings = run.map(([[x, y, z], radius], ring) => Array.from({ length: 5 }, (_, i): V3 => {
       const a = i * 2 * Math.PI / 5, u = Math.sin(a) * radius, v = Math.cos(a) * radius;
-      return upright ? [x + u, y, z + v] : [x - u * Math.sin(az), y + v, z + u * Math.cos(az)];
+      if (orientation === "curved-foot") {
+        // Keep the ring flat at the pillar, then stand it up as the toe follows the bank.
+        const tilt = ring === 0 ? 0 : ring === 1 ? Math.PI / 5 : Math.PI / 2;
+        const along = v * Math.cos(tilt);
+        return [x + u * Math.sin(az) + along * Math.cos(az), y + v * Math.sin(tilt),
+          z - u * Math.cos(az) + along * Math.sin(az)];
+      }
+      return orientation === "upright" ? [x + u, y, z + v] : [x - u * Math.sin(az), y + v, z + u * Math.cos(az)];
     }));
     for (let k = 1; k < rings.length; k++) for (let j = 0; j < 5; j++) {
       const n = (j + 1) % 5, a = rings[k - 1], b = rings[k];
-      const tone = C(colors[k - 1]).offsetHSL(0, 0, j === 2 ? -0.035 : j === 4 ? 0.035 : 0);
-      if (upright) {
+      const bark = colors[k - 1], pigment = typeof bark === "string" ? bark : bark[j >= 1 && j <= 3 ? 1 : 0];
+      const tone = C(pigment).offsetHSL(0, 0, j === 2 ? -0.035 : j === 4 ? 0.035 : 0);
+      if (orientation !== "horizontal") {
         sink.tri(a[j], b[j], b[n], tone, 0.18); sink.tri(a[j], b[n], a[n], tone, 0.18);
       } else {
         sink.tri(a[j], b[n], b[j], tone, 0.18); sink.tri(a[j], a[n], b[n], tone, 0.18);
@@ -478,11 +487,14 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
     for (let k = 0; k < 5; k++) {
       const a = r() * 6.28, o = 0.12 + r() * 0.22, upper = 0.13 + r() * 0.1, lower = 0.2 + r() * 0.12;
       const color = pick(["#8a6c50", "#7a5e45", "#977a5c"]), px = x + Math.cos(a) * o, pz = z + Math.sin(a) * o;
-      if (west && k < 2) {
-        const side = k === 0 ? -1 : 1;
+      if (west && k === 1) {
+        barkRun([[[px, top + 0.2, pz], upper], [[x + 0.10, 0.25, z - 0.11], lower],
+          [[x + 0.70, 0.18, z - 0.13], 0.18], [[x + 1.31, -0.07, z + 0.14], 0.042]],
+          ["#977a5c", ["#977a5c", "#594b3d"], ["#977a5c", "#594b3d"]], "curved-foot");
+      } else if (west && k === 0) {
         barkRun([[[px, top + 0.2, pz], upper], [[px, top / 3, pz], lower * 0.95],
-          [[px + side * 0.48, 0.27, pz + 0.26], lower], [[px + side * 1.04, -0.08, pz + 0.46], 0.05]],
-          ["#977a5c", "#977a5c", "#594b3d"], true);
+          [[px - 0.48, 0.27, pz + 0.26], lower], [[px - 1.04, -0.08, pz + 0.46], 0.05]],
+          ["#977a5c", "#977a5c", "#594b3d"], "upright");
       } else sink.geo(new THREE.CylinderGeometry(upper, lower, top + 0.4, 5)
         .translate(px, top / 2, pz), color, 0.1, 0.1);
     }
@@ -491,7 +503,8 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
     col.addCircle(x, z, 0.55);
     for (let k = 0; k < 4; k++) {
       const a = r() * 6.28, size = 0.5 + r() * 0.5, color = pick(GLOWS), y = 0.6 + r() * 2.2;
-      if (west && k < 2) mush(x + (k ? 0.47 : -0.48), z + 0.29, size, "#ecdcc2", 0.22);
+      if (west && k === 1) mush(x + 0.68, z - 0.12, size, "#ecdcc2", 0.33);
+      else if (west && k === 0) mush(x - 0.48, z + 0.29, size, "#ecdcc2", 0.22);
       else mush(x + Math.cos(a) * 0.5, z + Math.sin(a) * 0.5, size, color, y);
     }
     sparks.add(2, x, 1.6, z, pick(GLOWS), 3.2, 0, r);
@@ -678,11 +691,12 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
     for (let z = z1; z > z0; z -= 0.42) sink.geo(new THREE.CylinderGeometry(0.11, 0.13, x1 - x0 + r() * 0.3, 5).rotateZ(Math.PI / 2).translate(mx + (r() - 0.5) * 0.1, 0.0, z), pick(["#8a6c50", "#7a5e45", "#977a5c"]), 0.16);
     for (const s of [-1, 1]) {
       const x = mx + s * (x1 - x0) / 2;
-      const join: V3 = [x + s * 0.02, 0.69, z1 - 1.6];
-      barkRun([[[x + s * 0.26, 0.76, z1 + 0.16], 0.142], [join, 0.112],
-        [[x, 0.65, z0 + 2.4], 0.091], [[x + s * 0.09, 0.75, z0], 0.083]], ["#977a5c", "#7a5e45", "#977a5c"]);
-      sink.geo(new THREE.CylinderGeometry(0.13, 0.13, 0.21, 5, 1, true).rotateX(Math.PI / 2)
-        .rotateY(-s * 0.13).translate(...join), "#536d4b", 0.32);
+      const join: V3 = [x, 0.76, z1];
+      barkRun([[[x + s * 0.28, -0.05, z1 + 0.61], 0.055], [join, 0.13],
+        [[x, 0.69, z1 - 1.6], 0.112], [[x, 0.65, z0 + 2.4], 0.091], [[x, 0.75, z0], 0.083]],
+      [["#977a5c", "#594b3d"], "#977a5c", "#7a5e45", "#977a5c"]);
+      sink.geo(new THREE.CylinderGeometry(0.139, 0.139, 0.21, 5, 1, true).rotateY(Math.PI / 5)
+        .rotateX(Math.PI / 2).translate(...join), "#536d4b", 0.32);
       for (let z = z1; z >= z0; z -= 1.6) sink.geo(new THREE.CylinderGeometry(0.07, 0.09, 0.8, 5).translate(mx + s * (x1 - x0) / 2, 0.38, z), "#7a5e45", 0.16);
       for (let k = 0; k < 4; k++) mush(mx + s * (x1 - x0) / 2, z1 - 0.8 - k * 1.5, 0.5, pick(GLOWS), 0.72);
     }

@@ -410,11 +410,12 @@ it("keeps Hana's camera and its two lens finishes in her single skinned mesh", (
   const rig = skins(hana);
   expect(rig).toHaveLength(1);
   expect(rig[0].geometry.groups).toHaveLength(0);
-  const { color } = rig[0].geometry.attributes;
+  const { color, normal } = rig[0].geometry.attributes;
   for (const hex of ["#b9c8c4", "#345665"]) {
     const tint = new THREE.Color(hex);
     expect(Array.from({ length: color.count }, (_, i) => i).some((i) =>
-      Math.max(Math.abs(color.getX(i) - tint.r), Math.abs(color.getY(i) - tint.g), Math.abs(color.getZ(i) - tint.b)) < 2 / 65535,
+      Math.max(Math.abs(color.getX(i) - tint.r), Math.abs(color.getY(i) - tint.g), Math.abs(color.getZ(i) - tint.b)) < 2 / 65535
+      && Math.abs(normal.getX(i) - 0.5) < 0.004 && Math.abs(normal.getZ(i) - Math.sqrt(3) / 2) < 0.004,
     )).toBe(true);
   }
   hana.dispose();

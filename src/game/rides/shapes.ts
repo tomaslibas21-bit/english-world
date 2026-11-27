@@ -50,7 +50,10 @@ export function convertibleGeometry(paint: string, inside = "#f3e6cf") {
   add(profile([[0.72, 0.93], [0.68, 0.93], [0.43, 1.34], [0.47, 1.34]], 1.68), glass);
   add(box(1.8, 0.05, 0.06, 0, 1.36, 0.44), chrome);
   // the dashboard, the wheel on its column
-  add(box(1.7, 0.16, 0.26, 0, 0.84, 0.6), dark);
+  const dashboard = box(1.7, 0.16, 0.26, 0, 0.84, 0.6), dp = dashboard.attributes.position;
+  for (let i = 0; i < dp.count; i++) if (dp.getZ(i) < 0.6) dp.setZ(i, 0.47 + (dp.getY(i) - 0.84) / Math.sqrt(3));
+  dashboard.computeVertexNormals();
+  add(dashboard, dark);
   add(new THREE.TorusGeometry(0.17, 0.022, 5, 14).rotateX(-0.42).translate(0.43, 0.98, 0.36), "#d8c7a7");
   add(new THREE.CylinderGeometry(0.025, 0.025, 0.24, 5).rotateX(Math.PI / 2 - 0.42).translate(0.43, 0.94, 0.46), "#55585e");
   // two seats in front (cushion and back), a bench behind, the folded top on the deck behind it

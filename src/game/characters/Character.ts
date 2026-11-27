@@ -867,14 +867,15 @@ export class Character {
       P.add(new THREE.BoxGeometry(0.012, 0.29 * h, 0.011).translate(0, 1.15 * h, front(1.12 * h) + 0.01), "#987020");
     }
     if (acc.includes("camera")) {
-      const y = 1.04 * h, z = front(y) + 0.07;
-      P.add(new THREE.BoxGeometry(0.27, 0.16, 0.083).translate(0, y, z), "#292e32");
-      P.add(new THREE.BoxGeometry(0.065, 0.028, 0.065).translate(-0.06, y + 0.084, z), "#424950");
-      P.add(G.cylinder(0.06, 0.067, 0.064, 10).rotateX(Math.PI / 2).translate(0.025, y, z + 0.057), "#b9c8c4");
-      P.add(G.cylinder(0.044, 0.044, 0.007, 10).rotateX(Math.PI / 2).translate(0.025, y, z + 0.091), "#345665");
+      const y = 1.04 * h, z = front(y) + 0.07, yaw = look.cameraYaw ?? 0;
+      const camera = (g: THREE.BufferGeometry) => g.rotateY(yaw).translate(0, y, z);
+      P.add(camera(new THREE.BoxGeometry(0.27, 0.16, 0.083)), "#292e32");
+      P.add(camera(new THREE.BoxGeometry(0.065, 0.028, 0.065).translate(-0.06, 0.084, 0)), "#424950");
+      P.add(camera(G.cylinder(0.06, 0.067, 0.064, 10).rotateX(Math.PI / 2).translate(0.025, 0, 0.057)), "#b9c8c4");
+      P.add(camera(G.cylinder(0.044, 0.044, 0.007, 10).rotateX(Math.PI / 2).translate(0.025, 0, 0.091)), "#345665");
       for (const side of [-1, 1]) {
         const strap = new THREE.CatmullRomCurve3([
-          new THREE.Vector3(side * 0.124, y + 0.069, z),
+          new THREE.Vector3(side * 0.124 * Math.cos(yaw), y + 0.069, z - side * 0.124 * Math.sin(yaw)),
           new THREE.Vector3(side * 0.065, 1.22 * h, front(1.22 * h) + 0.025),
           new THREE.Vector3(side * 0.083, 1.31 * h, 0.03),
         ]);

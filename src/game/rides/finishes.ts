@@ -16,10 +16,11 @@ export function convertibleFinishParts(): Part[] {
     }
   }
   panel(new THREE.BoxGeometry(0.12, 0.12, 0.52).translate(0, 0.53, -0.12), "#776b59");
-  panel(new THREE.PlaneGeometry(1.44, 0.07).rotateY(Math.PI).translate(0, 0.84, 0.466), "#596a65");
-  panel(new THREE.PlaneGeometry(0.44, 0.123).rotateY(Math.PI).translate(0.43, 0.845, 0.464), "#50626a");
-  for (const x of [0.34, 0.52]) panel(new THREE.CircleGeometry(0.046, 6).rotateY(Math.PI)
-    .translate(x, 0.85, 0.462), "#f0e7cd");
+  const dash = (g: THREE.BufferGeometry) => g.rotateY(Math.PI).rotateX(Math.PI / 6);
+  panel(dash(new THREE.PlaneGeometry(1.44, 0.07)).translate(0, 0.84, 0.467), "#596a65");
+  const instruments = (g: THREE.BufferGeometry) => dash(g).translate(0.052, 0.864, 0.478);
+  panel(instruments(new THREE.PlaneGeometry(0.44, 0.123)), "#50626a");
+  for (const x of [-0.09, 0.09]) panel(instruments(new THREE.CircleGeometry(0.055, 6).translate(x, 0, 0.002)), "#f0e7cd");
   const wheel = (g: THREE.BufferGeometry) => g.rotateX(-0.42).translate(0.43, 0.98, 0.36);
   for (const side of [-1, 1]) {
     for (const spoke of [-1, 1]) panel(wheel(new THREE.PlaneGeometry(0.17, 0.041)

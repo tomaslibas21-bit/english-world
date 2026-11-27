@@ -215,13 +215,24 @@ export function finishHarvestBale(M: Merger, x: number, y: number, z: number, ro
     M.addVisual("glow-b10-bale-end", mat("#c4a66c"), place(new THREE.PlaneGeometry(0.48, 0.4)
       .rotateY(side * Math.PI / 2).translate(side * 0.502, 0.25, 0)));
     for (let k = 0; k < 3; k++) {
-      const low = 0.078 + k * 0.14;
-      const vertices = [-0.22, low, 0, 0.24, low + 0.041, 0, 0.276, low + 0.094, 0.006,
-        -0.22, low, 0, 0.276, low + 0.094, 0.006, -0.08, low + 0.11, 0];
-      const straw = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+      const top = k === 1, flank = k === 0 ? -1 : 1, projection = 0.04 + k * 0.02;
+      const low = top ? -0.085 : k === 0 ? 0.13 : 0.29;
+      const point = (out: number, along: number, over: number) => top
+        ? new THREE.Vector3(side * out, 0.5 + over, along)
+        : new THREE.Vector3(side * out, along, flank * (0.275 + over));
+      const a = point(0.503, low - 0.017, -0.045), b = point(0.503, low + 0.116, -0.036);
+      const c = point(0.519, low + 0.096, 0.007), d = point(0.519, low, 0.004);
+      const e = point(0.5 + projection, low + 0.073, 0.025), f = point(0.494 + projection, low + 0.018, 0.028);
+      const faces: number[] = [];
+      const quad = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, outward: THREE.Vector3) => {
+        const reverse = b.clone().sub(a).cross(c.clone().sub(a)).dot(outward) < 0;
+        for (const vertex of reverse ? [a, c, b, a, d, c] : [a, b, c, a, c, d]) faces.push(...vertex.toArray());
+      };
+      quad(a, b, c, d, new THREE.Vector3(side, 0, 0));
+      quad(d, c, e, f, new THREE.Vector3(0, top ? 1 : 0, top ? 0 : flank));
+      const straw = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(faces, 3));
       straw.computeVertexNormals();
-      M.addVisual("round0-bale-tuft", mat(k === 1 ? "#c4a66c" : "#d7bb7e"), place(straw
-        .rotateY(side * Math.PI / 2).translate(side * 0.511, 0, 0)), false);
+      M.addVisual("round0-bale-tuft", mat(k === 1 ? "#c4a66c" : "#d7bb7e"), place(straw), false);
     }
   }
 }
@@ -267,20 +278,31 @@ export function finishCurbBarrel(M: Merger, x: number, z: number) {
 /** Compact hose bosses fit inside the original 0.22 m blocking radius; the old red body and photo target remain. */
 export function finishHydrant(M: Merger, x: number, z: number, raised = false) {
   const body = mat("#bd594a"), cap = mat("#9eaca7"), brass = mat("#d3c6a8");
-  const facets = raised ? 6 : 8;
   const place = (g: THREE.BufferGeometry) => g.translate(x, 0, z);
-  for (const side of [-1, 1]) {
-    M.addVisual("glow-b10-hydrant-boss", body, place(new THREE.CylinderGeometry(0.075, 0.095, 0.05, facets, 1, true)
-      .rotateZ(-side * Math.PI / 2).translate(side * 0.18, 0.5, 0)));
-    M.addVisual("glow-b10-hydrant-cap", cap, place(new THREE.CircleGeometry(0.075, facets)
-      .rotateY(side * Math.PI / 2).translate(side * 0.2055, 0.5, 0)));
-    if (raised) M.addVisual("round0-hydrant-center", mat("#a9b4aa"), place(new THREE.CircleGeometry(0.041, 6)
-      .rotateY(side * Math.PI / 2).translate(side * 0.2145, 0.5, 0)), false);
+  if (raised) {
+    for (const angle of [-Math.PI / 2, Math.PI / 2, Math.PI]) {
+      const outlet = (g: THREE.BufferGeometry) => place(g.rotateY(angle).translate(0, 0.5, 0));
+      M.addVisual("glow-b10-hydrant-boss", body, outlet(new THREE.CylinderGeometry(0.075, 0.095, 0.047, 6, 1, true)
+        .rotateX(Math.PI / 2).translate(0, 0, 0.1755)));
+      M.addVisual("glow-b10-hydrant-cap", cap, outlet(new THREE.CircleGeometry(0.075, 6)
+        .rotateZ(-Math.PI / 2).translate(0, 0, 0.199)));
+      M.addVisual("round0-hydrant-center", mat("#718077"), outlet(new THREE.CylinderGeometry(0.043, 0.056, 0.012, 6, 1, true)
+        .rotateX(Math.PI / 2).translate(0, 0, 0.205)), false);
+      M.addVisual("round0-hydrant-center", mat("#a9b4aa"), outlet(new THREE.CircleGeometry(0.043, 6)
+        .rotateZ(-Math.PI / 2).translate(0, 0, 0.211)), false);
+    }
+  } else {
+    for (const side of [-1, 1]) {
+      M.addVisual("glow-b10-hydrant-boss", body, place(new THREE.CylinderGeometry(0.075, 0.095, 0.05, 8, 1, true)
+        .rotateZ(-side * Math.PI / 2).translate(side * 0.18, 0.5, 0)));
+      M.addVisual("glow-b10-hydrant-cap", cap, place(new THREE.CircleGeometry(0.075, 8)
+        .rotateY(side * Math.PI / 2).translate(side * 0.2055, 0.5, 0)));
+    }
+    M.addVisual("glow-b10-hydrant-boss", body, place(new THREE.CylinderGeometry(0.095, 0.075, 0.05, 8, 1, true)
+      .rotateX(Math.PI / 2).translate(0, 0.5, -0.18)));
+    M.addVisual("glow-b10-hydrant-cap", cap, place(new THREE.CircleGeometry(0.075, 8).rotateY(Math.PI).translate(0, 0.5, -0.2055)));
+    M.addVisual("glow-b10-hydrant-nut", brass, place(new THREE.CircleGeometry(0.025, 6).rotateY(Math.PI).translate(0, 0.5, -0.2085)));
   }
-  M.addVisual("glow-b10-hydrant-boss", body, place(new THREE.CylinderGeometry(0.095, 0.075, 0.05, 8, 1, true)
-    .rotateX(Math.PI / 2).translate(0, 0.5, -0.18)));
-  M.addVisual("glow-b10-hydrant-cap", cap, place(new THREE.CircleGeometry(0.075, 8).rotateY(Math.PI).translate(0, 0.5, -0.2055)));
-  M.addVisual("glow-b10-hydrant-nut", brass, place(new THREE.CircleGeometry(0.025, 6).rotateY(Math.PI).translate(0, 0.5, -0.2085)));
   M.addVisual("glow-b10-hydrant-nut", brass, place(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 6).translate(0, 0.9, 0)));
   M.addVisual("glow-b10-hydrant-foot", mat("#596b62"), place(new THREE.CylinderGeometry(0.205, 0.212, 0.06, 8, 1, true).translate(0, 0.09, 0)));
 }

@@ -86,14 +86,14 @@ export function buildSlateCove() {
     const u = w / 2;
     for (const side of [-1, 1]) {
       const edge = nose[side < 0 ? 0 : 2], mid = nose[1], outer = side * (u + 0.22);
-      face([p(0, mid, -0.04), p(outer, edge, -0.08), p(side * u, h - 0.05, -1.19),
-        p(0, h - 0.01, -1.19)], "#384952");
-      face([p(0, mid, -0.04), p(0, mid + 0.38, -0.065), p(outer, edge + 0.42, -0.21),
-        p(outer, edge, -0.08)], "#626d72");
-      face([p(outer, 0, -0.02), p(outer, edge, -0.08), p(side * u, h - 0.05, -1.19),
-        p(side * (u - 0.09), 0.04, -1.19)], "#384952");
-      face([p(side * (u + 0.57), 0, -0.01), p(side * (u + 0.47), 1.68, -0.10),
-        p(outer, edge, -0.08), p(outer, 0, -0.02)], "#626d72");
+      const broken = door.id === "main" && side > 0;
+      const lip = p(outer - (broken ? 0.13 : 0), edge - (broken ? 0.28 : 0), -0.08);
+      const foot = p(outer - (broken ? 0.35 : 0), 0, -0.02);
+      const inside = door.id === "main" ? "#43545b" : "#384952";
+      face([p(0, mid, -0.04), lip, p(side * u, h - 0.05, -1.19), p(0, h - 0.01, -1.19)], inside);
+      face([p(0, mid, -0.04), p(0, mid + 0.38, -0.065), p(outer, edge + 0.42, -0.21), lip], "#626d72");
+      face([foot, lip, p(side * u, h - 0.05, -1.19), p(side * (u - 0.09) - (broken ? 0.17 : 0), 0.04, -1.19)], inside);
+      face([p(side * (u + 0.57), 0, -0.01), p(side * (u + 0.47), 1.68, -0.10), lip, foot], "#626d72");
     }
     if (door.id === "cleft") {
       const a = p(-u - 0.12, 0.03, 0.075), b = p(-u - 0.03, 0.85, -0.18), c = p(-u + 0.36, 0.04, -0.43);
@@ -101,9 +101,9 @@ export function buildSlateCove() {
       face([b, p(-u - 0.24, 0.61, -0.77), c], "#384952");
     } else {
       face([p(u - 0.23, h + 0.13, 0.012), p(u + 0.25, h + 0.48, -0.12),
-        p(u + 0.31, h - 0.16, -0.09)], "#4c5761");
+        p(u + 0.09, h + 0.04, -0.08)], "#4c5761");
     }
-    const pathStart = p(0, 0, 0.015), pathEnd = p(0, 0, -1.16);
+    const pathStart = p(0, 0, 0.015), pathEnd = p(door.id === "main" ? 0.16 : 0, 0, -1.16);
     const before = parts.length;
     ribbon(pathStart[0], pathStart[2], pathEnd[0], pathEnd[2], w * 0.74, "#777e75");
     visualOnly(parts[before][0]);
@@ -190,10 +190,10 @@ export function buildSlateCove() {
   for (const side of [-1, 1]) {
     const x = S.x + side * (S.half + 0.18);
     parts.push([new THREE.ExtrudeGeometry(flank, { depth: 0.36, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(x + 0.18, 0, 0), rock[0]]);
-    const zz = [S.foot, -51.2, -53.52, S.top, S.back];
+    const zz = [S.foot, -52.0, -52.7, S.top, S.back];
     const crown = zz.map((z) => 0.72 + S.rise * Math.min(1, (S.foot - z) / (S.foot - S.top)));
-    const splits = [[0, 0, 0, 0, 0], [0.25, 0.38, 0.77, 1.3, 1.46],
-      [0.51, 1.21, 1.81, 2.83, 2.64], crown];
+    const splits = [[0, 0, 0, 0, 0], [0.25, 0.62, 0.77, 1.3, 1.46],
+      [0.51, 1.60, 1.99, 2.83, 2.64], crown];
     for (const sideFace of [-1, 1]) {
       const fx = x + sideFace * 0.181;
       for (let course = 0; course < 3; course++) {
@@ -201,13 +201,16 @@ export function buildSlateCove() {
         for (let i = 0; i < zz.length - 1; i++) {
           const gap = i > 0 && i < 3 && course !== (i + 1) % 3 ? 0.036 : 0;
           const near = zz[i] - gap;
-          const insetChip = course === 2 && i === 1 ? 0.052 : 0;
+          const stepped = sideFace === side && i === 1;
+          const dropLow = stepped && course === 2 ? 0.18 : 0;
+          const dropHigh = stepped && course === 1 ? 0.18 : 0;
+          const chip = stepped && course === 2 ? 0.065 : 0;
           const t = gap / (zz[i] - zz[i + 1]);
-          face([[fx, low[i] + (low[i + 1] - low[i]) * t + (course ? 0.034 : 0), near],
-            [fx, low[i + 1] + (course ? 0.034 : 0), zz[i + 1]],
-            [fx, high[i + 1] - insetChip, zz[i + 1]],
-            [fx, high[i] + (high[i + 1] - high[i]) * t, near]],
-          ["#43525c", "#56636c", "#697779"][course]);
+          face([[fx, low[i] + (low[i + 1] - low[i]) * t + (course ? 0.034 : 0) - dropLow, near],
+            [fx, low[i + 1] + (course ? 0.034 : 0) - dropLow + chip, zz[i + 1]],
+            [fx, high[i + 1] - dropHigh, zz[i + 1]],
+            [fx, high[i] + (high[i + 1] - high[i]) * t - dropHigh, near]],
+          ["#43525c", "#607079", "#77837d"][course]);
         }
       }
     }

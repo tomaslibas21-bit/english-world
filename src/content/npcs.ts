@@ -48,6 +48,8 @@ export interface Look {
   /** Flip-flops in the shoe colour instead of shoes (bare feet). */
   flipflops?: boolean;
   acc?: Accessory[];
+  /** Turn a neck camera about its strap mount, in radians. */
+  cameraYaw?: number;
   accColor?: string;
   height?: number;
   build?: number;

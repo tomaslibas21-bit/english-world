@@ -36,7 +36,7 @@ beforeAll(() => {
 }, 20_000);
 
 it("keeps the street surfaces within their mesh and canvas budgets", () => {
-  for (const [name, limit] of [["ground", 2352], ["markings", 2030], ["brick-walk", 16]] as const) {
+  for (const [name, limit] of [["ground", 2352], ["markings", 2054], ["brick-walk", 16]] as const) {
     const objects = town.group.getObjectsByProperty("name", name);
     expect(objects, name).toHaveLength(1);
     const mesh = objects[0] as Mesh;

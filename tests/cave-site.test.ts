@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { BEACH_Z, ROADS, SEA_Z, WORLD } from "../src/game/world/layout";
 import { BAY, floorY, sandY } from "../src/game/water";
-import { Group, Mesh, Raycaster, Vector3 } from "three";
+import { Color, Group, Mesh, Raycaster, Vector3 } from "three";
 import { collisionRanges } from "../src/game/collisionGeometry";
 import { buildTown, HILL_MARGIN, type Town } from "../src/game/world/town";
 import { NavGrid } from "../src/game/nav";
@@ -70,6 +70,17 @@ describe("the dry headland and ring", () => {
     expect(geometry.groups).toHaveLength(0);
     expect(cove.castShadow).toBe(false);
     expect(cove.material.vertexColors).toBe(true);
+    const { position, color } = geometry.attributes, sample = new Color();
+    const joint: Vector3[] = [], cheek: Vector3[] = [];
+    for (let i = 0; i < geometry.drawRange.count; i++) {
+      const hex = sample.fromBufferAttribute(color, i).getHexString();
+      if (hex === "607079") joint.push(new Vector3().fromBufferAttribute(position, i));
+      if (hex === "43545b") cheek.push(new Vector3().fromBufferAttribute(position, i));
+    }
+    expect(joint.some(v => Math.abs(v.z + 52.7) < 0.001 && Math.abs(v.y - 1.81) < 0.001)).toBe(true);
+    const main = COVE_DOORS.main;
+    expect(cheek.some(v => Math.abs(v.x - (main.x - 0.02)) < 0.001 &&
+      Math.abs(v.z - (main.z - (main.width / 2 + 0.22 - 0.35))) < 0.001)).toBe(true);
     geometry.dispose(); cove.material.dispose();
   });
 
@@ -236,7 +247,7 @@ describe("the shared cave", () => {
   it.each([
     ["Bram's hut", "tide", 12335, 14, 40],
     ["west pool roots", "root", 16930, 25, 64],
-    ["Fern's bridge", "river", 10070, 40, 88],
+    ["Fern's bridge", "river", 10070, 60, 60],
     ["Star Hall inscription", "star", 10119, 150, 224],
     ["old oak", "oak", 11956, 0, 112],
   ])("keeps %s inside its original cave chamber pass", (_place, id, base, added, limit) => {
@@ -248,6 +259,21 @@ describe("the shared cave", () => {
     expect(mesh.geometry.groups).toHaveLength(0);
     expect(mesh.material).toBe((zone.group.getObjectByName("cave-tide") as Mesh).material);
     expect(mesh.castShadow).toBe(false);
+  });
+
+  it("takes the rail toes below the bank and brings the west root elbow up along the rim", () => {
+    const river = (zone.group.getObjectByName("cave-river") as Mesh).geometry.attributes.position;
+    for (const x of [-7.78, -4.22]) {
+      let buried = false;
+      for (let i = 0; i < river.count; i++) if (Math.abs(river.getX(i) - x) < 0.06 &&
+          Math.abs(river.getZ(i) + 97.59) < 0.06 && Math.abs(river.getY(i) + 0.05) < 0.056) buried = true;
+      expect(buried).toBe(true);
+    }
+    const roots = (zone.group.getObjectByName("cave-root") as Mesh).geometry.attributes.position;
+    let elbow = false;
+    for (let i = 0; i < roots.count; i++) if (Math.abs(roots.getX(i) + 21.7) < 0.001 &&
+        Math.abs(roots.getZ(i) + 70.33) < 0.001 && Math.abs(roots.getY(i) - 0.36) < 0.001) elbow = true;
+    expect(elbow).toBe(true);
   });
 
   it("blocks inward crossings and leaves the return side traversable at each closed gate", () => {
