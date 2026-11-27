@@ -422,7 +422,7 @@ export class Rides {
   readonly boxes: CarBox[] = [];
 
   /** The taxi mode and empty parked cars share the ride physics and movable collision boxes. */
-  createModeCar(spot: CarPlacement & { id: string; speedLimit?: number }, root: THREE.Group, parked?: () => void): Ride {
+  createModeCar(spot: CarPlacement & { id: string; speedLimit?: number; reverseLimit?: number }, root: THREE.Group, parked?: () => void): Ride {
     const { width, length } = carModelEntry(spot.model).collisionBox;
     const ride = this.makeCar({ ...spot, paint: spot.color }, parked ? "parked-car-" : "mode-car-", root,
       { half: length / 2, wide: width / 2 }, !parked);
@@ -495,14 +495,15 @@ export class Rides {
     return { x: m.x, z: m.z, heading: m.heading, hl: m.spec.half, hw: m.spec.wide };
   }
 
-  private makeCar(spot: Omit<CarSpot, "people"> & { speedLimit?: number }, prefix: string, root?: THREE.Group, size = { half: CAR.half, wide: CAR.wide }, blockNav = true): Ride {
+  private makeCar(spot: Omit<CarSpot, "people"> & { speedLimit?: number; reverseLimit?: number }, prefix: string, root?: THREE.Group, size = { half: CAR.half, wide: CAR.wide }, blockNav = true): Ride {
     const mesh = root ?? new THREE.Mesh(convertibleGeometry(spot.paint, spot.inside), this.vehicleMaterial);
     mesh.castShadow = true;
     mesh.rotation.order = "YXZ";
     mesh.name = prefix + spot.id;
     this.group.add(mesh);
-    const { speedLimit } = spot;
-    const spec = speedLimit === undefined ? { ...CAR, ...size } : { ...CAR, ...size, max: speedLimit, town: speedLimit, back: speedLimit };
+    const { speedLimit, reverseLimit = speedLimit } = spot;
+    const spec = speedLimit === undefined ? { ...CAR, ...size }
+      : { ...CAR, ...size, max: speedLimit, town: speedLimit, back: reverseLimit ?? speedLimit };
     const m = new Motion(spec, "car");
     m.set(spot.x, spot.z, spot.rot);
     const ride: Ride = { id: spot.id, kind: "car", home: { x: spot.x, z: spot.z, rot: spot.rot }, mesh, m, owners: [], chat: null, awayT: 0, thanked: true, phase: 0, sus: this.springs(), tint: spot.paint };

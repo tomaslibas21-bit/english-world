@@ -67,6 +67,8 @@ import { freeToWalk, type PhoneSnapshot } from "./phone/schedule";
 import type { FriendMeeting } from "./phone/meeting";
 import { createSurfMode } from "./surf/mode";
 import { createTaxiMode, TAXI_APPROACH } from "./taxi/mode";
+import { taxiSightline } from "./taxi/sightline";
+import { isPhoneDevice, richFx } from "./quality";
 import { BARISTA_PROMPT, createBaristaMode } from "./barista/mode";
 import { BARISTA_CONVERSATION } from "../content/barista";
 import { createPoolMode } from "./pool/mode";
@@ -560,31 +562,6 @@ export class Game implements GameApi {
     }
     if (this.disposed) return;
     const st = useStore.getState();
-    const taxiScenery: THREE.Mesh[] = [];
-    const taxiRay = new THREE.Raycaster();
-    const taxiHits: THREE.Intersection[] = [];
-    const taxiSightline = (from: THREE.Vector3, to: THREE.Vector3) => {
-      if (!taxiScenery.length) {
-        // Include the opaque canopy and posts ignored by the walking camera.
-        this.town.group.traverse((o) => {
-          const mesh = o as THREE.Mesh;
-          if (!mesh.isMesh || (mesh as THREE.InstancedMesh).isInstancedMesh || Array.isArray(mesh.material)
-            || !mesh.material.visible || (mesh.material.transparent && mesh.material.opacity < 0.6)) return;
-          for (let parent: THREE.Object3D | null = mesh; parent && parent !== this.town.group; parent = parent.parent) {
-            if (parent === this.town.parkedCars.group || parent === this.pigeons.group || parent.userData.boat
-              || parent.userData.gull || parent.userData.v !== undefined || parent.name.startsWith("town-thin-")) return;
-          }
-          taxiScenery.push(mesh);
-        });
-      }
-      taxiRay.ray.origin.copy(from);
-      taxiRay.ray.direction.subVectors(to, from);
-      taxiRay.far = taxiRay.ray.direction.length();
-      taxiRay.ray.direction.divideScalar(taxiRay.far);
-      taxiHits.length = 0;
-      taxiRay.intersectObjects(taxiScenery, false, taxiHits);
-      return taxiHits.length === 0;
-    };
     const { field, ledges, fader } = initTownCollision(this.town, collisionBytes, (next) => {
       this.ledgeTimer = setTimeout(() => {
         this.ledgeTimer = undefined;
@@ -640,7 +617,7 @@ export class Game implements GameApi {
         if (this.modes.active?.id !== "taxi") this.saysAloud(line, female, ch, voice);
       },
       thud: (k) => { if (this.bumpT <= 0) { audio.bump(Math.min(1, 0.35 + k * 0.65)); this.bumpT = 0.12; } },
-      crashSound: (sound, k) => { audio.carCrash(sound, k); if (sound === "crunch") this.rig.jolt(k); },
+      crashSound: (sound, k) => { audio.carCrash(sound, k); if (sound === "crunch" && !this.modes.owns("taxi")) this.rig.jolt(k); },
       carImpact: (target) => this.reactions.crash(this.ambient, target),
       allowsCrashes: () => this.zone.id === "town" && !this.modes.owns("road"),
       allowsHints: () => this.allowsRideHints(),
@@ -685,6 +662,7 @@ export class Game implements GameApi {
     this.rides.onLeft = (x, y, z, rot) => this.leftRide(x, y, z, rot);
     this.rides.onStuck = () => this.showRideToast({ kind: "info", title: L("Čia išlipti nėra kur"), body: L("Pavažiuok truputį toliau.") });
     this.undersea = new Undersea(RIDES.deep, RIDES.rocks);
+    const clearTaxiSightline = taxiSightline(this.town.group, this.town.parkedCars.group, this.pigeons.group);
     const host: ModeHost = this.modeHost = {
       acting: () => new ActorTalk(),
       npc: (id) => this.npcs.find((n) => n.id === id)?.ch,
@@ -693,6 +671,13 @@ export class Game implements GameApi {
       canStart: (indoors) => !this.disposed && !this.session?.active && !useStore.getState().hud.panel
         && !useStore.getState().hud.glyph && !this.transitioning && !this.flight && this.rideTimer === undefined && (indoors || !this.zone.interior),
       fade: (fn) => { if (this.transitioning || this.disposed) return false; this.fadeThen(() => { if (!this.disposed) fn(); }); return true; },
+      taxiReset: (fn) => {
+        if (this.transitioning || this.disposed) return false;
+        this.transitioning = true;
+        this.frameFade.start(fn, 0.02, 0.18);
+        return true;
+      },
+      exitMode: () => this.modeExit(),
       splash: (x, y, z, dx, dz, k) => this.splashes.burst(x, y, z, dx, dz, k),
       hideNpc: (id, hidden) => { const n = this.npcs.find((q) => q.id === id); if (n) n.ch.root.visible = !hidden; },
       // a mini-game's recorded effects load as it starts, and its room and music play while it runs (audio.bed)
@@ -725,7 +710,9 @@ export class Game implements GameApi {
         this.releaseTownSpeedFeel();
         this.rideCourse = m.heading;
         this.rig.target.set(m.x, 0, m.z);
-        this.rig.snapTaxi({ position: mesh.position, heading: () => m.heading, ...dimensions }, taxiSightline);
+        if (!this.rig.snapTaxi({ position: mesh.position, heading: () => m.heading, ...dimensions }, clearTaxiSightline)) return false;
+        this.applyWalkingViewShift(this.screenW, this.screenH, false);
+        return true;
       },
       scoreShot: (beside) => {
         const { root: { position: p }, height } = this.player;
@@ -3484,24 +3471,17 @@ export class Game implements GameApi {
     else p.easy = 0;
   }
 
-  /** How short an upright phone is for the taxi's greeting shot (0 at 844 px and taller, 1 at 664 px and shorter): Don
-   *  Rigo's words with their glosses fill the top, the stick and the brake the bottom, so the shot widens and sits
-   *  lower to keep the whole taxi between them. */
-  private shortGreeting(w: number, h: number) {
-    return this.sidewaysPhone || h <= w ? 0 : THREE.MathUtils.clamp((844 - h) / 180, 0, 1);
-  }
-
-  private applyWalkingViewShift(w: number, h: number, talking: boolean, greetingLift = 0) {
+  private applyWalkingViewShift(w: number, h: number, talking: boolean) {
     const stageShift = this.rig.mode === "stage" ? this.rig.stage?.shiftY : undefined;
     const walkingLens = this.rig.mode === "follow" || this.rig.mode === "interior";
     const uprightShift = this.rig.mode !== "talk" && h > w * 1.15 ? (this.rig.mode === "follow" ? 0.12 : 0.1) : 0;
     const corner = this.rig.mode === "interior" ? this.rig.cabinetCornerFrame() : 0;
     const shift = this.sidewaysPhone && walkingLens && !talking ? 0.1 : uprightShift - 0.13 * corner;
-    // (the taxi's greeting lift eases toward a higher shot; 0 keeps the plain walking shift)
-    // (sideways the stick and the brake keep to the sides: the taxi goes lower, under Don Rigo's words)
-    const lifted = this.sidewaysPhone ? -0.05 : 0.14 - 0.075 * this.shortGreeting(w, h);
-    const viewShift = greetingLift ? THREE.MathUtils.lerp(-shift, lifted, greetingLift) : -shift;
-    const y = this.zone?.id === "library" && walkingLens ? 0 : h * (stageShift ?? viewShift);
+    let y = this.zone?.id === "library" && walkingLens ? 0 : h * (stageShift ?? -shift);
+    if (this.rig.hasTaxiShot && isPhoneDevice()) {
+      const stick = this.container.parentElement?.querySelector(".joy");
+      y = this.rig.taxiTouchShift(w, h, stick?.getBoundingClientRect().top ?? h - 158);
+    }
     this.rig.applyViewShift(w, h, 0, y);
     if (walkingLens && !talking && this.sceneStripTop !== undefined && this.player.root.visible && !this.flight) {
       this.rig.cam.updateMatrixWorld();
@@ -3691,8 +3671,6 @@ export class Game implements GameApi {
     const roadAtCrest = !blocked && !mode && riding?.kind === "car" && this.rides.phase === "on" && this.road?.shouldStart(riding);
     // The live camera still has the last draw if the lazy feedback controller missed that frame.
     if (roadAtCrest && !this.speedFeel?.hasTownPose(w, h)) this.roadTownView = this.rig.cam.clone();
-    // The rig can finish blending during update and still draw the final frame of the taxi shot.
-    const taxiShot = this.rig.hasTaxiShot;
     const actorTalk = talking && !!this.talkNpc && this.rig.mode === "talk";
     if (actorTalk) this.talkCamera?.update(dt);
     else this.rig.update(dt, this.heading, speed > 0.7, true, (st.settings.cameraFollow || !!riding) && !this.pointer.down,
@@ -3708,16 +3686,17 @@ export class Game implements GameApi {
     }
     this.underWater(this.undersea.on);
     const sideways = this.sidewaysPhone;
-    const greetingLift = mode === this.taxi && st.hud.showTouch && (sideways || w <= 600) ? this.taxi?.greetingLift ?? 0 : 0;
     // Walking, tree and mode lenses ease through the rig. Actor talk owns its validated lens. At a car's wheel in town
     // the speed feel (rides/speedFeel.ts) presents the eased lens.
     if (!actorTalk) {
       const { cam } = this.rig, follow = this.rig.mode === "follow", car = riding?.kind === "car";
       const fov = this.rig.fovFor(w, h, follow && !car && this.vel.lengthSq() > 30)
-        + (follow ? (car ? 0 : this.rideFov) + greetingLift * (sideways ? 12 : 10 + 16 * this.shortGreeting(w, h)) : 0);
+        + (follow && !car ? this.rideFov : 0);
       const base = this.speedFeel?.baseFov ?? cam.fov, d = fov - base;
-      const lens = Math.abs(d) < 0.05 ? fov : base + d * Math.min(1, dt * (this.rig.mode === "talk" ? 4.5 : 3));
-      const presented = townFeedback ? this.speedFeel?.presentTown(lens, dt, this.t, follow, taxiShot) ?? lens : lens;
+      const lens = this.rig.hasTaxiShot || Math.abs(d) < 0.05 ? fov : base + d * Math.min(1, dt * (this.rig.mode === "talk" ? 4.5 : 3));
+      const presented = (townFeedback && (taxiDriver
+        ? this.speedFeel?.presentTaxi(lens, dt, follow && st.settings.quality === "high" && richFx())
+        : this.speedFeel?.presentTown(lens, dt, this.t, follow))) || lens;
       if (presented !== cam.fov) {
         cam.fov = presented;
         cam.updateProjectionMatrix();
@@ -3754,7 +3733,7 @@ export class Game implements GameApi {
         mode.frameStage(w, h);
       } else {
         // Place the wider greeting shot between the dialogue and the touch controls.
-        this.applyWalkingViewShift(w, h, talking, greetingLift);
+        this.applyWalkingViewShift(w, h, talking);
       }
     }
     this.applySeaReturnView(dt, w, h);
@@ -3946,7 +3925,9 @@ export class Game implements GameApi {
     const on = this.rides.phase === "on", v = on ? m.speed : 0, pace = on ? m.pace : 0, car = r.kind === "car";
     const wet = car && !!this.rides.water?.owns(r);
     // (in the water the speed feel winds down)
-    if (car && on && townDriver && controls) this.speedFeel?.stepTown(dt, wet ? 0 : pace, CAR.max);
+    if (car && on && townDriver && controls) {
+      this.speedFeel?.stepTown(dt, wet ? 0 : pace, this.modes.owns("taxi") ? m.spec.max : CAR.max);
+    }
     const portraitHelm = on && !car && useStore.getState().hud.showTouch && this.container.clientHeight > this.container.clientWidth * 1.15;
     this.rig.portraitHelm = portraitHelm;
     this.heading = on ? m.heading : this.player.root.rotation.y;

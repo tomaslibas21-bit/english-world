@@ -4,6 +4,7 @@ import { TAXI_CAR, TAXI_ROUTES } from "../../src/content/taxi";
 import { TAXI_LINES, TAXI_MERGES } from "../../src/content/taxi-lines";
 import { NPCS } from "../../src/content/npcs";
 import taxi from "../../src/content/situations/s66-taxi";
+import { audio } from "../../src/game/audio";
 import { Ambient } from "../../src/game/ambient";
 import { CameraRig } from "../../src/game/camera";
 import { createCharacter } from "../../src/game/characters";
@@ -21,7 +22,7 @@ import { RIDES } from "../../src/game/world/rides";
 import { buildTown } from "../../src/game/world/town";
 import { floorY } from "../../src/game/water";
 import { Colliders } from "../../src/game/world/util";
-import { approach, approachDistance, checkDecision, inStopZone, resetPose, taxiScore, type Point } from "../../src/game/taxi/route";
+import { approach, approachDistance, checkDecision, cueDue, inStopZone, parkingBayInRange, resetPose, taxiScore, type Point } from "../../src/game/taxi/route";
 import { createTaxiMode } from "../../src/game/taxi/mode";
 import { createStopBay } from "../../src/game/taxi/stopBay";
 import { resetTaxiUi, useTaxi } from "../../src/game/taxi/store";
@@ -145,9 +146,12 @@ describe("Puerto Colibrí taxi routes", () => {
 
       const centre = new THREE.Vector3().fromBufferAttribute(glow.geometry.getAttribute("position"), 0);
       expect(centre.z).toBeGreaterThan(3.5);
-      bay.pulse(0);
+      bay.paint();
+      expect(glow.visible).toBe(false);
+      bay.pulse(0, true);
+      expect(glow.visible).toBe(true);
       const peak = glow.material.opacity;
-      bay.pulse(1);
+      bay.pulse(1, true);
       expect(glow.material.opacity).toBeLessThan(peak);
       bay.dispose();
     }
@@ -430,4 +434,58 @@ describe("taxi scoring", () => {
     expect(taxiScore(5, 5, true, 1)).toMatchObject({ tier: "good", points: 6 });
     expect(taxiScore(5, 4, false, 1)).toMatchObject({ tier: "ok", points: 4 });
   });
+});
+
+it("checks and sounds an accepted retry once while keeping its amber pip", () => {
+  const { rides } = makeRides();
+  const sting = vi.spyOn(audio, "sfx").mockImplementation(() => {});
+  const mode = createTaxiMode({
+    rides, add: () => {}, drive: () => {}, standTaxi: { root: new THREE.Group(), fallback: new THREE.Group() },
+  } as unknown as ModeHost)!;
+  const route = TAXI_ROUTES[0], turn = route.decisions[0];
+  const run = { route, phase: "drive", index: 0, first: 0, missed: true, nearTime: 0, spoken: true, pending: false, cue: null };
+  Object.assign(mode, { run });
+  rides.riding = mode.car;
+  rides.resetPosition(mode.car, { x: turn.at.x, z: turn.at.z + 8, rot: 0 });
+  const tick = (dt: number) => mode.update({ dt, time: 0, x: 0, y: 0, brake: false, blocked: false });
+  try {
+    useTaxi.setState({ retry: true });
+    tick(1 / 60);
+    expect(run).toMatchObject({ index: 1, first: 0 });
+    expect(useTaxi.getState()).toMatchObject({ progress: [false], feedback: true, retry: false });
+    expect(sting.mock.calls).toEqual([["taxiTurn", 0.43]]);
+    run.spoken = true;
+    for (let frame = 0; frame < 41; frame++) tick(1 / 60);
+    expect(useTaxi.getState().feedback).toBe(true);
+    tick(1 / 60);
+    expect(useTaxi.getState()).toMatchObject({ progress: [false], feedback: false, retry: false });
+    expect(sting).toHaveBeenCalledTimes(1);
+  } finally {
+    sting.mockRestore();
+    resetTaxiUi();
+  }
+});
+
+it("keeps both painted bay ends available when the last 25 m start before the final turn", () => {
+  const route = TAXI_ROUTES[0], last = route.decisions.length - 1;
+  const turn = route.decisions[last - 1].at, bay = route.decisions[last].at;
+  expect(parkingBayInRange(route, last - 1, turn)).toBe(true);
+  expect(parkingBayInRange(route, last, bay)).toBe(true);
+  expect(parkingBayInRange(route, last - 1, { x: turn.x, z: turn.z + 30 })).toBe(false);
+  expect(parkingBayInRange(route, last - 2, turn)).toBe(false);
+});
+
+it("cues the second right as soon as the hotel leg opens and credits only Calle Uxmal", () => {
+  const route = TAXI_ROUTES[0], index = 1;
+  const [bank, uxmal] = route.decisions;
+  expect(bank.lead).toBeUndefined();
+  expect(uxmal).toMatchObject({ key: "tx_r1_c2", lead: 105 });
+  expect(cueDue(uxmal, approachDistance(approach(route, index), bank.at).remaining, 5, 4)).toBe(true);
+  const crossing = ROADS.find((road) => road.name === "Oak Avenue")!;
+  const through = { x: uxmal.at.x, heading: 0, pace: 3.4 };
+  for (const z of [crossing.z1 - 5, crossing.z1, crossing.z1 + 5]) {
+    expect(checkDecision(route, index, { ...through, z })).toBe("continue");
+  }
+  expect(checkDecision(route, index, { ...through, z: uxmal.at.z })).toBe("continue");
+  expect(checkDecision(route, index, { x: uxmal.at.x - 8, z: uxmal.at.z, heading: -Math.PI / 2, pace: 3.4 })).toBe("followed");
 });

@@ -646,6 +646,7 @@ export const STRINGS: Record<string, string> = {
   "Paliesk sakinį arba parašyk „yes“.": "Tap a sentence or type “sí”.",
   "Praleisti": "Skip",
   "Baigti": "Done",
+  "taxi:Baigti": "Exit",
   "Žaisti kamuoliu": "Play ball",
   "Kai vaikai sušunka „¡Tuya!“ (tavo!), kamuolys skrenda pas tave. Bakstelėk ekraną, spausk tarpą arba šuolio mygtuką ir atmušk.": "When the kids shout “¡Tuya!” (yours!), the ball is coming to you. Tap, press Space or the jump button to hit it.",
   "„¡Tuya!“ – mušk!": "“¡Tuya!”: hit it!",

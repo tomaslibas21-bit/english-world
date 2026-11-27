@@ -11,6 +11,7 @@
 // to look round (it eases back behind the player once they walk on), the wheel to zoom. Through a door the camera
 // starts close and settles out, so stepping out shows the street ahead.
 import * as THREE from "three";
+import { reducedMotion } from "./quality";
 import { angleDiff, smoothstep, springStep } from "./movement";
 
 interface RoomFrame {
@@ -50,7 +51,15 @@ const verticalFov = (halfHorizontal: number, aspect: number) => radToDeg(2 * Mat
 const wideFollowFov = (aspect: number) => aspect > 1.9 ? clamp(verticalFov(40, aspect), 38, 55) : 55;
 
 const JOLT_TIME = 0.42;
-const TAXI_YAWS = [0, 20, -20, 35, -35].map(degToRad);
+type TaxiArm = { yaw: number; back: number; up: number };
+const TAXI_CHASE: TaxiArm = { yaw: 0, back: 12, up: 4.7 };
+// Below the edge of the stand roof, looking out from the avenue side.
+const TAXI_PICKUP: TaxiArm = { yaw: degToRad(20), back: 10.8, up: 3.7 };
+const TAXI_ALTERNATES: readonly TaxiArm[] = [
+  { yaw: degToRad(35), back: 9, up: 4.5 },
+  { yaw: degToRad(-45), back: 8, up: 4.5 },
+  { yaw: 0, back: 6, up: 8 },
+];
 const TAXI_HOLD_METRES = 6;
 const TAXI_BLEND_SECONDS = 0.4;
 
@@ -78,14 +87,19 @@ export class CameraRig {
   private taxiShot: {
     subject: TaxiSubject;
     clear: Sightline;
-    offset: number;
+    arm: TaxiArm;
+    heading: number;
     distance: number;
     elapsed: number;
     nextCheck: number;
     last: THREE.Vector3;
   } | null = null;
   taxiSnapRays = 0;
-  get hasTaxiShot() { return this.taxiShot !== null; }
+  private taxiFov = 55;
+  private taxiArm = { ...TAXI_CHASE };
+  private taxiRight = new THREE.Vector3();
+  private taxiForward = new THREE.Vector3();
+  get hasTaxiShot() { return this.mode === "follow" && this.taxiShot !== null; }
   private manualT = 0;
   interiorView?: InteriorView;
   libraryChairFocus?: { x: number; z: number; approach: { x: number; z: number } };
@@ -243,31 +257,34 @@ export class CameraRig {
 
   /** Pick a view under the pickup/retry fade, with at most five positions and four rays each. */
   snapTaxi(subject: TaxiSubject, clear: Sightline) {
+    const points = this.taxiSightPoints(subject);
+    const candidate = new THREE.Vector3();
+    const heading = subject.heading();
+    this.taxiSnapRays = 0;
+    const candidates = [TAXI_PICKUP, TAXI_CHASE, ...TAXI_ALTERNATES];
+    const arm = candidates.find((arm) => {
+      this.taxiPosition(subject.position, heading, arm, candidate);
+      let visible = 0;
+      for (const point of points) {
+        this.taxiSnapRays++;
+        if (clear(candidate, point)) visible++;
+      }
+      return visible === points.length;
+    });
+    if (!arm) return false;
+
     this.mode = this.lastMode = "follow";
     this.blendT = this.manualT = this.yawVel = 0;
     this.slideYaw = this.standYaw = null;
-    this.taxiSnapRays = 0;
-    const points = this.taxiSightPoints(subject);
-    const candidate = new THREE.Vector3();
-    let offset = 0;
-    let best = -1;
-    for (const yaw of TAXI_YAWS) {
-      this.taxiPosition(subject, yaw, 0, candidate);
-      const visible = points.filter((point) => {
-        this.taxiSnapRays++;
-        return clear(candidate, point);
-      }).length;
-      if (visible > best) {
-        best = visible;
-        offset = yaw;
-      }
-      if (visible === points.length) break;
-    }
-    this.taxiShot = { subject, clear, offset, distance: 0, elapsed: 0, nextCheck: 0, last: subject.position.clone() };
-    this.placeTaxiShot(subject, offset, 0);
+    this.taxiShot = { subject, clear, arm, heading, distance: 0, elapsed: 0, nextCheck: 0, last: subject.position.clone() };
+    this.placeTaxiShot(this.taxiShot);
+    this.joltT = JOLT_TIME;
+    this.cam.fov = this.fovFor(this.cam.aspect, 1, false);
+    this.cam.updateProjectionMatrix();
     this.cam.position.copy(this.curPos);
     this.cam.lookAt(this.curLook);
     this.cam.updateMatrixWorld();
+    return true;
   }
 
   clearTaxiShot(blend = false) {
@@ -288,48 +305,89 @@ export class CameraRig {
     ];
   }
 
-  private taxiPosition({ position, heading }: TaxiSubject, offset: number, blend: number, out: THREE.Vector3) {
-    const yaw = heading() + offset * (1 - blend);
-    const arm = this.dist * this.followScale;
-    const back = THREE.MathUtils.lerp(7, Math.cos(this.pitch) * arm, blend);
-    const up = THREE.MathUtils.lerp(3.5, 1.35 + Math.sin(this.pitch) * arm, blend);
-    return out.set(position.x - Math.sin(yaw) * back, position.y + up, position.z - Math.cos(yaw) * back);
+  private taxiPosition(position: THREE.Vector3, heading: number, arm: TaxiArm, out: THREE.Vector3) {
+    const yaw = heading + arm.yaw;
+    // The short landscape frame needs a flatter sightline to fit the street above the thumbs.
+    const up = this.cam.aspect > 1.9 ? arm.up * 0.73 : arm.up;
+    return out.set(position.x - Math.sin(yaw) * arm.back, position.y + up, position.z - Math.cos(yaw) * arm.back);
   }
 
-  private placeTaxiShot(subject: TaxiSubject, offset: number, blend: number) {
-    const h = subject.heading();
+  private mixTaxiArm(arm: TaxiArm, blend: number) {
+    const mix = THREE.MathUtils.lerp;
+    this.taxiArm.yaw = mix(arm.yaw, TAXI_CHASE.yaw, blend);
+    this.taxiArm.back = mix(arm.back, TAXI_CHASE.back, blend);
+    this.taxiArm.up = mix(arm.up, TAXI_CHASE.up, blend);
+    return this.taxiArm;
+  }
+
+  private placeTaxiShot({ subject, heading, arm, elapsed }: NonNullable<CameraRig["taxiShot"]>) {
     const p = subject.position;
-    this.yaw = h + offset * (1 - blend);
-    this.taxiPosition(subject, offset, blend, this.curPos);
-    const ahead = THREE.MathUtils.lerp(2.4, smoothstep(0.6, 7.4, this.motion.speed) * 2.4, blend);
-    this.ahead.set(Math.sin(h) * ahead, 0, Math.cos(h) * ahead);
-    this.curLook.set(p.x + this.ahead.x, p.y + THREE.MathUtils.lerp(1.15, 1.45, blend), p.z + this.ahead.z);
+    const frame = this.mixTaxiArm(arm, smoothstep(0, TAXI_BLEND_SECONDS, elapsed));
+    this.yaw = heading + frame.yaw;
+    this.taxiPosition(p, heading, frame, this.curPos);
+    // Aim into the street as the cab turns, while its trailing camera arm eases around behind it.
+    const course = heading + 0.85 * angleDiff(subject.heading(), heading);
+    this.ahead.set(Math.sin(course) * 3.2, 0, Math.cos(course) * 3.2);
+    this.curLook.set(p.x + this.ahead.x, p.y + 1.45, p.z + this.ahead.z);
     this.chest.copy(p).y += 1.35;
+
+    // Match the cab's screen width as the arm moves under the fade and out from the stand.
+    const forward = this.taxiForward.subVectors(this.curLook, this.curPos).normalize();
+    const right = this.taxiRight.set(-forward.z, 0, forward.x).normalize();
+    const fx = Math.sin(heading), fz = Math.cos(heading);
+    let left = Infinity, rightEdge = -Infinity;
+    for (const along of [-subject.length / 2, subject.length / 2]) {
+      for (const across of [-subject.width / 2, subject.width / 2]) {
+        for (const y of [0, subject.height]) {
+          const corner = this.v2.set(p.x + along * fx + across * fz, p.y + y, p.z + along * fz - across * fx)
+            .sub(this.curPos);
+          const x = corner.dot(right) / corner.dot(forward);
+          left = Math.min(left, x);
+          rightEdge = Math.max(rightEdge, x);
+        }
+      }
+    }
+    const width = this.cam.aspect < 0.87 ? 0.25 : this.cam.aspect > 1.9 ? 0.115 : 0.125;
+    this.taxiFov = radToDeg(2 * Math.atan((rightEdge - left) / (2 * this.cam.aspect * width)));
   }
 
   private updateTaxiShot(dt: number) {
     const shot = this.taxiShot!;
-    const { subject, clear, offset, last } = shot;
+    const { subject, clear, arm, last } = shot;
+    shot.heading += angleDiff(subject.heading(), shot.heading) * (1 - Math.exp(-dt / 0.2));
     shot.distance += Math.hypot(subject.position.x - last.x, subject.position.z - last.z);
     last.copy(subject.position);
     shot.nextCheck -= dt;
-    if (shot.distance >= TAXI_HOLD_METRES && (shot.elapsed > 0 || shot.nextCheck <= 0)) {
+    if (arm !== TAXI_CHASE && shot.elapsed < TAXI_BLEND_SECONDS && shot.distance >= TAXI_HOLD_METRES && shot.nextCheck <= 0) {
       const points = this.taxiSightPoints(subject);
-      const clearAt = (blend: number) => {
-        const from = this.taxiPosition(subject, offset, blend, this.v1);
+      const clearAt = (frame: TaxiArm) => {
+        const from = this.taxiPosition(subject.position, shot.heading, frame, this.v1);
         return points.every((point) => clear(from, point));
       };
-      shot.nextCheck = 0.2;
-      const next = Math.min(TAXI_BLEND_SECONDS, shot.elapsed + dt);
-      if ((shot.elapsed > 0 || clearAt(1)) && clearAt(smoothstep(0, TAXI_BLEND_SECONDS, next))) shot.elapsed = next;
+      const next = reducedMotion() ? TAXI_BLEND_SECONDS : Math.min(TAXI_BLEND_SECONDS, shot.elapsed + dt);
+      if ((shot.elapsed > 0 || clearAt(TAXI_CHASE)) && clearAt(this.mixTaxiArm(arm, smoothstep(0, TAXI_BLEND_SECONDS, next)))) {
+        shot.elapsed = next;
+      } else {
+        shot.nextCheck = 0.2;
+      }
     }
-    this.placeTaxiShot(subject, offset, smoothstep(0, TAXI_BLEND_SECONDS, shot.elapsed));
-    if (shot.elapsed >= TAXI_BLEND_SECONDS) {
-      this.armP = this.wantP = this.pitch;
-      this.armL = this.wantL = this.dist * this.followScale;
-      this.armPv = this.armLv = 0;
-      this.clearTaxiShot(true);
+    this.placeTaxiShot(shot);
+  }
+
+  /** Reserve the touch control row using the lowest projected bumper corner. */
+  taxiTouchShift(w: number, h: number, controlTop: number) {
+    const { position, heading, length, width } = this.taxiShot!.subject;
+    const yaw = heading(), fx = Math.sin(yaw), fz = Math.cos(yaw);
+    const cam = this.cam, priorShift = cam.view?.enabled ? cam.view.offsetY : 0;
+    cam.updateMatrixWorld();
+    let bottom = 0;
+    for (const along of [-length / 2, length / 2]) for (const across of [-width / 2, width / 2]) {
+      const point = this.v2.set(position.x + along * fx + across * fz, position.y,
+        position.z + along * fz - across * fx).project(cam);
+      bottom = Math.max(bottom, (1 - point.y) * h / 2 + priorShift);
     }
+    const framing = w < h ? -h * 0.018 : h * 0.035;
+    return Math.max(framing, bottom - (controlTop - 16));
   }
 
   /** Apply the rig's restored pose without advancing the simulation. */
@@ -586,6 +644,7 @@ export class CameraRig {
       if (aspect > 1.9) return clamp(verticalFov(36, aspect), 36, 50);
       return aspect < 0.87 ? clamp(verticalFov(15, aspect), 50, 66) : 50;
     }
+    if (this.hasTaxiShot) return this.taxiFov;
     if (aspect < 0.87) return running ? 54 : 50;
     return wideFollowFov(aspect) + (running ? 3 : 0);
   }

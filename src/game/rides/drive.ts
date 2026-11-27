@@ -138,6 +138,8 @@ export class Motion {
   /** A car: how long it has held its course on the asphalt (s), and its top speed just now. */
   hold = 0;
   top = 0;
+  /** A scripted driver's forward approach limit, independent of the vehicle's reverse gear. */
+  forwardLimit = Infinity;
   /** A boat coming round at the bay's edge: which way (it keeps to it until it is clear; 0: not turning). */
   veer = 0;
   /** In a slide (the brake held while turning at speed); how long this one has lasted (s); the kick it left (s to go). */
@@ -157,6 +159,7 @@ export class Motion {
     this.x = x; this.z = z; this.heading = heading;
     this.speed = 0; this.slip = 0; this.steer = 0; this.bump = 0; this.hold = 0; this.veer = 0;
     this.drift = false; this.charge = 0; this.boost = 0; this.yaw = 0; this.surge = 0;
+    this.forwardLimit = Infinity;
   }
 
   /** A car's way with its wheel as it is: the curvature of its path (1/m; positive to the right of the way it goes,
@@ -207,6 +210,7 @@ export class Motion {
       const k = Math.min(1, Math.max(0, (this.hold - CAR.holdFrom) / (CAR.holdTo - CAR.holdFrom)));
       top = road || !car ? S.town + (S.max - S.town) * k * k * (3 - 2 * k) : Math.min(CAR.rough, S.max);
       if (this.boost > 0) top += D.kick * Math.min(1, this.boost / 0.4);
+      top = Math.min(top, this.forwardLimit);
       this.top = water ? Math.min(top, S.max, water.forward) : top;
     }
     const accel = S.accel * (water?.power ?? 1);
@@ -216,6 +220,10 @@ export class Motion {
     else if (t > 0) v = v < -0.2 ? toward(v, 0, S.brake * dt) : v > top * Math.max(0.35, t) ? Math.max(top * Math.max(0.35, t), v - (car ? 7 : 3) * dt) : Math.min(top * Math.max(0.35, t), v + push * t * dt * (1 - 0.5 * Math.max(0, v) / S.max));
     else if (t < 0) v = v > 0.3 ? toward(v, 0, S.brake * -t * dt) : Math.max(-S.back, v + accel * t * dt);
     else v = toward(v * Math.exp(-(car ? 0.35 : 0.5) * dt), 0, S.coast * dt);
+    if (v > 0 && Math.hypot(v, sl) > this.forwardLimit) {
+      const scale = this.forwardLimit / Math.hypot(v, sl);
+      v *= scale; sl *= scale;
+    }
     // never into someone on foot: no faster than what stops short of them (forwards, backing up or sliding)
     if (car && (gap !== Infinity || care !== Infinity)) {
       let most = Infinity, hard = 16;

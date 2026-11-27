@@ -153,9 +153,7 @@ export class SpeedFeel {
   }
 
   /** Apply speed offsets once the rig and the view offset are in place. */
-  presentTown(base: number, dt: number, time: number, follow: boolean, heldShot = false) {
-    // Sound already follows the learner's speed. Start the visual lift at zero after the pickup shot.
-    if (heldShot) { this.resume = 0; follow = false; }
+  presentTown(base: number, dt: number, time: number, follow: boolean) {
     this.stepVisuals(dt, follow);
     this.amplitude = follow ? this.visualAmplitude : 0;
     this.offsetY = this.amplitude * Math.sin(2 * Math.PI * 7 * time);
@@ -163,6 +161,14 @@ export class SpeedFeel {
     this.presentedY = this.cam.position.y += this.offsetY;
     this.cleanFov = base;
     this.lensDelta = follow ? 3.5 * this.visualPace : 0;
+    return this.presentedFov = base + this.lensDelta;
+  }
+
+  presentTaxi(base: number, dt: number, openRoad: boolean) {
+    this.stepVisuals(dt, false);
+    this.offsetY = this.amplitude = 0;
+    this.cleanFov = base;
+    this.lensDelta = openRoad ? 2 * Math.max(0, (this.visualPace - 0.58) / 0.42) : 0;
     return this.presentedFov = base + this.lensDelta;
   }
 
