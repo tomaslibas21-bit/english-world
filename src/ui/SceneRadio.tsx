@@ -11,8 +11,9 @@ import { Icon } from "./icons";
 import { HL, L, TL } from "./i18n";
 import { SitIcon } from "./SitIcon";
 
-function SceneLine({ cue, folded, compact, venue }: { cue: SceneCue; folded: boolean; compact: boolean; venue?: string }) {
+function SceneLine({ cue, folded, venue }: { cue: SceneCue; folded: boolean; venue?: string }) {
   const show = useRadio((s) => s.sceneTranslation);
+  const inlineToggle = !folded && RADIO_SKIN === "colibri";
   const speaker = <b className="scene-speaker" lang={cue.speaker === "learner" ? HL : TL}>{cue.speaker === "learner" ? L("Tu") : NPCS[cue.speaker]?.name}
     {venue && <> · <span lang={TL}>{venue}</span></>}</b>;
   const toggle = <button className="translate" data-pad-tool={!folded && RADIO_SKIN === "colibri" ? "scene-translation" : undefined}
@@ -20,22 +21,22 @@ function SceneLine({ cue, folded, compact, venue }: { cue: SceneCue; folded: boo
   return <>
     {!folded && <div className="walk-meta"><b lang={TL}><Icon name="speaker" size={15} />{SCENE_STATION.name}</b><span>{w("es")}</span></div>}
     <div className="spoken">
-      {compact ? <div className="scene-speaker-row">{speaker}{toggle}</div> : speaker}
+      {inlineToggle ? <div className="scene-speaker-row">{speaker}{toggle}</div> : speaker}
       <p lang={TL}>{cue.text}</p>
       {show && <p className="walk-translation" lang={HL}>{cue.translation}</p>}
     </div>
-    {!compact && toggle}
+    {!inlineToggle && toggle}
   </>;
 }
 
-function SpokenScene({ folded = false, compact = false }: { folded?: boolean; compact?: boolean }) {
+function SpokenScene({ folded = false }: { folded?: boolean }) {
   const player = radio.talk!.player;
   const current = () => player.getSnapshot().cue as SceneCue | null;
   const cue = useSyncExternalStore(player.subscribe, current, current);
   if (!cue) return null;
   const chapterId = player.getSnapshot().item?.selection.chapterId;
   const scene = RADIO_SKIN === "colibri" && !folded && chapterId ? SITUATION_BY_ID[chapterId] : undefined;
-  return <SceneLine cue={cue} folded={folded} compact={compact} venue={scene && LOCATIONS[scene.location]?.name} />;
+  return <SceneLine cue={cue} folded={folded} venue={scene && LOCATIONS[scene.location]?.name} />;
 }
 
 export function WalkingSceneLine({ portraitPhone, sidewaysPhone }: { portraitPhone: boolean; sidewaysPhone: boolean }) {
@@ -60,7 +61,7 @@ export function WalkingSceneLine({ portraitPhone, sidewaysPhone }: { portraitPho
     };
   }, [compact, portraitPhone]);
   return <section ref={ref} className={`radio-strip book-walking scene-walking radio-skin-${RADIO_SKIN}`} data-compact={compact || undefined}
-    aria-label={SCENE_STATION.name}><SpokenScene compact={compact} /></section>;
+    aria-label={SCENE_STATION.name}><SpokenScene /></section>;
 }
 
 export function SceneRadioControls() {

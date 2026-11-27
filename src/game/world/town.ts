@@ -253,7 +253,8 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
   const noticeboard = EDITION.id === "es" ? makeNoticeboard() : undefined;
   if (noticeboard) {
     group.add(noticeboard.mesh);
-    colliders.addBox(BOARD.x, BOARD.z, BOARD.width, BOARD.depth, "edge");
+    // The face overhangs the feet. Keep the walking lanes on either side of the posts clear.
+    colliders.addBox(BOARD.x, BOARD.z, BOARD.postSpacing + BOARD.postWidth, BOARD.depth, "edge");
   }
   if (EDITION.id === "es") group.add(loteriaTables(colliders));
   // the edition's own additions (theme.ts): none in Maple Harbor

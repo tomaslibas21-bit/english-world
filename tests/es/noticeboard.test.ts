@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DailyBoard, postedId } from "../../src/game/noticeboard/posting";
+import { noticeboardHeadline } from "../../src/game/noticeboard/prop";
 import { EDITION } from "../../src/edition";
 import { loadPcPhraseDeck } from "../../src/editions/es/content/phrases/deck";
 import { localDay } from "../../src/state/playStats";
@@ -29,6 +30,25 @@ describe("Puerto Colibrí's daily posting", () => {
     expect(postedId("2026-11-25")).toBe(days[13]);
     // A late local time can already be tomorrow in UTC.
     expect(postedId(localDay(+new Date(2026, 10, 26, 23, 59)))).toBe(days[0]);
+  });
+
+  it("fits every daily headline in two lines and keeps the water question together at 'un vaso'", () => {
+    // Deterministic measurements here. The browser check repeats the pool with the actual canvas font.
+    const canvas = {
+      font: "",
+      measureText(text: string): TextMetrics {
+        const size = Number(this.font.match(/(\d+)px/)?.[1]);
+        return { width: text.length * size * 0.58, actualBoundingBoxAscent: size * 0.76, actualBoundingBoxDescent: size * 0.2 } as TextMetrics;
+      },
+    };
+    for (let day = 26; day < 40; day++) {
+      const posting = postedId(localDay(+new Date(2026, 10, day)));
+      const phrase = items.find(row => row.id === posting)!.f;
+      const headline = noticeboardHeadline(canvas, phrase)!;
+      expect(headline.lines.length, phrase).toBeLessThanOrEqual(2);
+      expect(headline.lines.join(" ")).toBe(phrase);
+      if (posting === id(6)) expect(headline.lines).toEqual(["¿Quiere un vaso", "de agua?"]);
+    }
   });
 
   it.each([[2, 8], [10, 1]])("advances on the local midnight following the US clock change (%i, %i)", async (month, date) => {

@@ -243,6 +243,47 @@ try {
       assert.equal(await card.locator(".cinema-cta").evaluate((button) => getComputedStyle(button).color), "rgb(255, 255, 255)");
       assert.notEqual(await card.locator(".ended-destination .btn").evaluate((button) => getComputedStyle(button).color), "rgb(255, 255, 255)");
       await shot(page, "box-office-end-card");
+
+      const place = (x, z) => page.evaluate(([x, z]) => window.__ew.game.placeOnFoot(x, z, Math.PI, true), [x, z]);
+      const task = page.locator(".objective-card");
+      const summary = task.locator(".collapse-btn");
+      const folded = task.locator('[aria-expanded="false"]');
+      const expanded = task.locator('[aria-expanded="true"]');
+      const titleOnly = page.locator(".objective-card.collapsed[data-title-only]");
+      const promptIs = kind => page.waitForFunction(kind => window.__ew.store.getState().hud.prompt?.kind === kind, kind);
+      await page.evaluate(() => window.__ew.game.activeSession.close());
+      await place(-2, 5.4);
+      await summary.waitFor();
+      if (await folded.count()) await press(summary);
+      await expanded.waitFor();
+
+      await place(-5.55, 4.6);
+      await promptIs("movie-tickets");
+      await titleOnly.waitFor();
+      await shot(page, "box-office-placard");
+      await press(summary);
+      await expanded.waitFor();
+      await press(summary);
+      await titleOnly.waitFor();
+      await place(-2, 5.4);
+      await expanded.waitFor();
+
+      await place(4.23, -3);
+      await promptIs("cinema");
+      await titleOnly.waitFor();
+      await shot(page, "cinema-seat");
+      await page.evaluate(() => window.__ew.game.interact());
+      await page.locator(".cinema-view").waitFor();
+      assert.equal(await task.count(), 0, "The cartoon has the screen to itself");
+      await shot(page, "cinema-seated");
+      await press(page.locator(".cinema-controls [data-pad-back]"));
+      await promptIs("cinema");
+      await expanded.waitFor();
+      await place(4.23, 0);
+      await page.waitForFunction(() => window.__ew.store.getState().hud.prompt?.kind !== "cinema");
+      await place(4.23, -3);
+      await promptIs("cinema");
+      await titleOnly.waitFor();
     }
     assert.deepEqual(errors, [], `${label}: no page errors`);
     await ctx.close();

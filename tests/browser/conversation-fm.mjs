@@ -52,7 +52,7 @@ try {
       await strip.locator('.spoken > p[lang="es"]').waitFor();
       const toggle = strip.getByRole("button");
       assert.equal(await toggle.getAttribute("aria-expanded"), "false");
-      assert.equal(await strip.locator(".scene-speaker-row > .translate").count(), phone ? 1 : 0);
+      assert.equal(await strip.locator(".scene-speaker-row > .translate").count(), 1);
       if (width === 390) await page.waitForFunction(() => {
         const { game } = window.__ew;
         const p = game.player.root.position.clone().project(game.rig.cam);

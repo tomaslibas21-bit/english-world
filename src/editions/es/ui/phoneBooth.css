@@ -27,6 +27,11 @@
 }
 .booth-book :is(button, a):focus-visible { outline: 3px solid #de871e; outline-offset: -3px; }
 .booth-book .booth-close { margin-left: auto; min-width: 44px; border-color: transparent; color: inherit; }
+.booth-book .booth-hang-up {
+  flex: none; margin-left: auto; padding-inline: 10px; white-space: nowrap;
+  border-color: #d6a698; background: #563c3e; color: #fff1e8; font-size: .84em;
+}
+.booth-book .booth-hang-up:hover { background: #684648; }
 .booth-pages { display: grid; grid-template-columns: 35% minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; flex: 1; }
 .booth-index {
   overflow-y: auto; padding: 14px 12px; border-right: 1px solid var(--rule);
@@ -81,6 +86,8 @@
 #root:has(.booth-book[data-page="practice"]) .hud :is(.objective-card, .prompt, .joy, .jump-btn, .act-btn, .ride-keys) { display: none; }
 
 @media (max-width: 620px) {
+  .booth-book[data-page="practice"] .booth-heading { gap: 8px; padding-inline: 8px; }
+  .booth-book[data-page="practice"] .booth-heading h2 { font-size: 1.4em; }
   .booth-pages { grid-template-columns: 1fr; }
   .booth-book[data-page="index"] .booth-leaf, .booth-book:not([data-page="index"]) .booth-index { display: none; }
   .booth-index { border: 0; background: #f8eed8; }

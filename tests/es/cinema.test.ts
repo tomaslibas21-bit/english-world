@@ -46,8 +46,18 @@ vi.mock("@/state/store", async (load) => {
   return { ...store, useStore: Object.assign((select: (state: State) => unknown) => select(store.useStore.getState()), store.useStore) };
 });
 
+vi.mock("@/game/cinema/state", async (load) => {
+  const store = await load<typeof import("@/game/cinema/state")>();
+  type State = ReturnType<typeof store.useCinema.getState>;
+  return { ...store, useCinema: Object.assign((select?: (state: State) => unknown) => {
+    const state = store.useCinema.getState();
+    return select ? select(state) : state;
+  }, store.useCinema) };
+});
+
 afterEach(() => {
   useStore.setState(initial);
+  useCinema.setState(useCinema.getInitialState());
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -71,6 +81,34 @@ describe("Iván's box office", () => {
       expect(html).toContain(`Boletos de cine<small lang="${lt ? "lt" : "en"}">${label}</small>`);
       expect(html).not.toContain('class="act-btn"');
     }
+  });
+
+  it.each([[390, 844], [844, 390], [1280, 800]])("folds the museum task to its title at %i×%i", async (width, height) => {
+    vi.stubGlobal("location", { search: "" });
+    vi.stubGlobal("window", { innerWidth: width, innerHeight: height, matchMedia: (query: string) => ({
+      matches: (width < height && query.includes("portrait")) || (height <= 520 && query.includes("landscape")),
+    }) });
+    const { Hud } = await import("@/ui/Hud");
+    const st = useStore.getState();
+    const render = () => renderToStaticMarkup(createElement(Hud));
+    st.setHud({
+      minimap: { ...st.hud.minimap, zone: "museum" },
+      objective: { sitId: "s65a-passport", title: "Task title", goal: "Task details", where: "Airport", dist: null, angle: null, inside: false },
+    });
+    for (const [kind, npc] of [["movie-tickets"], ["talk", "ben"], ["cinema"]] as const) {
+      st.setHud({ prompt: { kind, npc, label: kind } });
+      expect(render()).toContain('data-title-only="true"');
+      expect(render()).not.toContain("Task details");
+    }
+    st.setHud({ prompt: null, modeScreen: { id: "cinema", kind: "menu" } });
+    const film = render();
+    expect(film).toContain('class="cinema-view"');
+    expect(film).not.toContain("objective-card");
+    st.setHud({ prompt: { kind: "cinema", label: "cinema" }, modeScreen: null });
+    useCinema.setState({ justWatched: true });
+    expect(render().includes('data-title-only="true"')).toBe(false);
+    st.setHud({ prompt: { kind: "talk", npc: "harold", label: "talk" } });
+    expect(render().includes('data-title-only="true"')).toBe(false);
   });
 
   it("loads the correct helper lazily for every authored line and label", async () => {
@@ -258,9 +296,9 @@ function theater() {
   let museum = false;
   const page = { hidden: false };
   vi.stubGlobal("document", page);
-  const player = { setAnim: vi.fn(), seatY: 0.5 };
+  const player = { root: { position: new THREE.Vector3() }, setAnim: vi.fn(), seatY: 0.5 };
   const host = { player: () => player, canStart: () => !useStore.getState().conv.active, entered: vi.fn(), left: vi.fn(),
-    place: vi.fn(), prepare: vi.fn(), rides: {} };
+    place: vi.fn((x: number, z: number) => player.root.position.set(x, 0, z)), prepare: vi.fn(), rides: {} };
   const mode = new CinemaMode(host as unknown as ModeHost, () => museum);
   expect(mode.start()).toBe(false);
   museum = true;
@@ -360,6 +398,11 @@ describe("the museum cinema", () => {
       expect(player.seatY).toBe(0.5);
       expect(player.setAnim).toHaveBeenLastCalledWith("idle");
       expect(host.place).toHaveBeenLastCalledWith(CINEMA_SEAT.approachX, CINEMA_SEAT.z, CINEMA_SEAT.heading);
+      mode.tick();
+      expect(useCinema.getState().justWatched).toBe(true);
+      player.root.position.x += 2;
+      mode.tick();
+      expect(useCinema.getState().justWatched).toBe(false);
       expect(release).toHaveBeenLastCalledWith("cinema");
       expect(hush).toHaveBeenLastCalledWith("cinema", false);
       expect(geometries.size).toBe(0);
@@ -586,6 +629,7 @@ describe("the museum floor", () => {
     for (const completed of [false, true]) {
       if (completed) for (const sit of ["s70-museum", id]) progress.sits[sit] = { ...sitProgress(progress, sit), completions: 1 };
       press(-7, 4.6, "s70-museum", "talk");
+      expect(useStore.getState().hud.prompt?.npc).toBe("ben");
       press(CINEMA_TICKETS.x, CINEMA_TICKETS.z, id, "movie-tickets");
       expect(useStore.getState().hud.prompt?.lt).toBe(lt ? "Kino bilietai" : "Movie tickets");
     }

@@ -215,7 +215,9 @@ export class Game implements GameApi {
   rig: CameraRig;
   town!: Town;
   private libraryDoor?: Door;
-  private libraryChairGlow?: THREE.Object3D;
+  private libraryChairGlow?: THREE.Mesh<THREE.CircleGeometry, THREE.ShaderMaterial>;
+  private libraryGlowFade = 0;
+  private libraryGlowMotion?: MediaQueryList;
   readonly noticeboard = EDITION.id === "es" ? new DailyBoard(phrase => this.town.noticeboard?.paint(phrase)) : undefined;
   zone!: ZoneState;
   private zones = new Map<string, ZoneState>();
@@ -1316,8 +1318,13 @@ export class Game implements GameApi {
       this.fx?.zone(indoor, !!z.interior?.warm);
       this.rig.interiorView = z.interior?.camera;
       this.rig.libraryChairFocus = undefined;
-      this.libraryChairGlow = id === "library" ? z.group.getObjectByName("library-chair-glow") : undefined;
-      if (this.libraryChairGlow) this.libraryChairGlow.visible = false;
+      this.libraryChairGlow = id === "library"
+        ? z.group.getObjectByName("library-chair-glow") as typeof this.libraryChairGlow : undefined;
+      this.libraryGlowFade = 0;
+      if (this.libraryChairGlow) {
+        this.libraryChairGlow.visible = false;
+        this.libraryGlowMotion ??= window.matchMedia?.("(prefers-reduced-motion: reduce)");
+      }
       this.rig.libraryEntrance = id === "town" ? this.libraryDoor : undefined;
       this.rig.mode = indoor && !wild ? "interior" : "follow";
       if (indoor && !wild) this.rig.interiorBounds = { w: z.interior!.w, d: z.interior!.d, counter: passportRoom, frontMark: THEME.roomExtras.terminalMx && id === "station" ? STATION_PHONE : undefined, cabinetCorner: !!this.arcade && id === BILLIARDS_PLACE };
@@ -3589,8 +3596,16 @@ export class Game implements GameApi {
       const index = st.hud.prompt?.librarySeat;
       const chair = index !== undefined && !blocked && !mode ? LIBRARY_CHAIRS[index] : undefined;
       this.rig.libraryChairFocus = chair;
-      this.libraryChairGlow.visible = !!chair;
-      if (chair) this.libraryChairGlow.position.set(chair.x, 0.025, chair.z);
+      const glow = this.libraryChairGlow;
+      this.libraryGlowFade = THREE.MathUtils.clamp(this.libraryGlowFade + (chair ? 1 : -1) * dt / 0.24, 0, 1);
+      const pulse = this.libraryGlowMotion?.matches ? 1 : 1 + 0.14 * Math.sin(this.t * 2 * Math.PI / 2.4);
+      glow.material.uniforms.strength.value = this.libraryGlowFade * pulse;
+      glow.visible = this.libraryGlowFade > 0;
+      if (chair) glow.position.set(
+        THREE.MathUtils.lerp(chair.x, chair.approach.x, 0.34),
+        0.025,
+        THREE.MathUtils.lerp(chair.z, chair.approach.z, 0.34),
+      );
     }
     // (at a wheel the camera stays behind the car, backing up too; on an upright phone heading out over the desert
     // road's crest it swings a little toward the bend beyond, so the crest frame has sand on both sides: road/entry.ts)
@@ -4788,7 +4803,8 @@ export class Game implements GameApi {
         : best.kind === "phonebooth" ? { label: best.label, kind: "phonebooth" }
         : best.prompt ? best.prompt
         : best.kind === "staff" ? { label: best.label, kind: "talk" }
-        : { label: best.kind === "npc" ? L("Kalbėtis: {name}", { name: best.label }) : best.kind === "door" ? L("Įeiti: {place}", { place: best.label }) : L("Išeiti į lauką"), lt: best.kind === "door" ? placeLt(best.id) : undefined, kind: best.kind === "npc" ? "talk" : best.kind === "door" ? "enter" : "exit" } });
+        : best.kind === "npc" ? { label: L("Kalbėtis: {name}", { name: best.label }), kind: "talk", npc: best.id }
+        : { label: best.kind === "door" ? L("Įeiti: {place}", { place: best.label }) : L("Išeiti į lauką"), lt: best.kind === "door" ? placeLt(best.id) : undefined, kind: best.kind === "door" ? "enter" : "exit" } });
     }
     // what the player does instead of walking, for the buttons and the hints
     const ride = riding ? riding.kind : this.swimming ? (this.diveK > 0.5 ? "dive" : "swim") : null;

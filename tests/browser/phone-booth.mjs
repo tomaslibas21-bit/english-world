@@ -177,14 +177,17 @@ try {
   await click(button(label("Rodyti reikšmę", "Show meaning")));
   assert.equal(await line.innerText(), "¿Como a qué hora llega?");
   const replay = button(label("Dar kartą klausytis eilutės", "Replay line"));
-  const [dialogueBox, meaningBox, replayBox, hangBox] = await Promise.all([
+  const hangUp = book.locator(".booth-heading button[data-pad-back]", { hasText: label("Padėti ragelį", "Hang up") });
+  const [dialogueBox, meaningBox, replayBox, hangBox, nextBox] = await Promise.all([
     book.locator(".booth-body").boundingBox(), button(label("Slėpti reikšmę", "Hide meaning")).boundingBox(),
-    replay.boundingBox(), button(label("Padėti ragelį", "Hang up")).boundingBox(),
+    replay.boundingBox(), hangUp.boundingBox(), button(label("Kita replika", "Next line")).boundingBox(),
   ]);
   assert(meaningBox.height >= 44);
   assert(replayBox.height >= 44);
   assert.equal(meaningBox.y, replayBox.y);
-  assert(dialogueBox.y + dialogueBox.height <= replayBox.y && replayBox.y + replayBox.height <= hangBox.y);
+  assert(hangBox.height >= 44 && hangBox.y + hangBox.height <= dialogueBox.y);
+  assert(dialogueBox.y + dialogueBox.height <= replayBox.y && replayBox.y + replayBox.height <= nextBox.y);
+  assert(nextBox.width >= meaningBox.width + replayBox.width);
   // A visible bounding box can still be covered. Hit-test each corner and activate Replay with the meaning open.
   for (const control of [button(label("Slėpti reikšmę", "Hide meaning")), replay]) {
     assert(await control.evaluate(el => {

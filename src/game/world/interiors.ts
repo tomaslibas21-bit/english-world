@@ -601,7 +601,7 @@ function desk(c: Ctx, x: number, z: number, rot = 0) {
   c.col.addCircle(x + Math.sin(rot) * 0.75, z + Math.cos(rot) * 0.75, 0.3);
 }
 function sign(c: Ctx, text: string, x: number, y: number, z: number, w: number, bg: string, fg: string, rotY = 0) {
-  wallPanel(c, textTexture(text, { bg, fg, w: 512, h: 128 }), x, y, z, w, w / 4, rotY);
+  return wallPanel(c, textTexture(text, { bg, fg, w: 512, h: 128 }), x, y, z, w, w / 4, rotY);
 }
 /** The eye chart in the exam room. */
 function eyeChart() {
@@ -1727,7 +1727,8 @@ const B: Record<string, () => Interior> = {
 
   museum: () => room("museum", 26, 20, "#d7d0c4", "#f7f4ee", (c) => {
     counter(c, -7, 3.5, 4, 1, "#9c8f7a", "#f7f4ee");
-    sign(c, "Tickets · Audio Guides", -7, 2.3, 2.96, 3, "#2b2d6e", "#ffffff");
+    // On the customer-facing counter front, below the countertop and the clerk's sightline.
+    sign(c, "Tickets · Audio Guides", -8.15, 0.55, 4.045, 1.55, "#2b2d6e", "#ffffff").name = "museum-ticket-sign";
     // (the permanent collection's Maya pieces in this edition, theme.ts roomExtras.museumMaya, where the back wall's
     // paintings are)
     const maya = THEME.roomExtras.museumMaya;

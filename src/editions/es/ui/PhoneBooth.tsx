@@ -61,6 +61,7 @@ export default function PhoneBooth({ close }: { close: () => void }) {
     className="booth-book" data-page={page}>
     <header className="booth-heading"><Icon name="phoneCall" size={24} /><h2 id="booth-title">{L("Miesto telefonų knyga")}</h2>
       {page === "index" && <button className="booth-close" data-pad-back aria-label={L("Uždaryti")} onClick={close}><Icon name="close" size={20} /></button>}
+      {page === "practice" && <button className="booth-hang-up" data-pad-back data-entry-focus onClick={back}>{L("Padėti ragelį")}</button>}
     </header>
     <div className="booth-pages">
       <nav className="booth-index" aria-labelledby="booth-title">
@@ -203,7 +204,6 @@ function Practice({ id, contact, hangUp }: { id: PracticeId; contact: Contact; h
           {failed ? L("Bandyti dar kartą") : line.learner ? L("Klausytis pavyzdžio") : L("Dar kartą klausytis eilutės")}</button>}
     </div>}
     <footer className="booth-actions">
-      <button data-pad-back data-entry-focus onClick={hangUp}>{L("Padėti ragelį")}</button>
       {line && <button ref={paused ? undefined : firstAction} className="booth-primary" disabled={paused} onClick={() => move(index + 1)}>{L("Kita replika")}</button>}
       {complete && <button ref={firstAction} className="booth-primary" onClick={() => move(0)}>{L("Kartoti skambutį")}</button>}
     </footer>

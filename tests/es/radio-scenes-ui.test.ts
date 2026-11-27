@@ -154,7 +154,7 @@ describe("Conversaciones FM in the radio set", () => {
     expect(strip()).toContain(`class="scene-speaker" lang="es">${NPCS[npc.speaker].name}`);
     expect(strip()).toContain(renderToStaticMarkup(createElement("p", { lang: "es" }, npc.text)));
     expect(strip()).toContain('aria-expanded="false"');
-    expect(strip()).not.toContain("scene-speaker-row");
+    expect(strip()).toMatch(/class="scene-speaker-row"><b.*?<button class="translate".*?<\/button><\/div><p lang="es">/);
     expect(strip(true)).toMatch(/class="scene-speaker-row"><b.*?<button class="translate".*?<\/button><\/div><p lang="es">/);
     radio.toggleSceneTranslation();
     expect(strip()).toContain('aria-expanded="true"');

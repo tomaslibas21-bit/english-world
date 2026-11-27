@@ -131,12 +131,14 @@ try {
       ctx.fillText = fillText;
       town.noticeboard.paint(noticeboard.snapshot().row.f);
     }
-    return layouts;
+    return { layouts, width: ctx.canvas.width / ctx.getTransform().a };
   }, [1, 6, 5, 129, 9, 2, 18, 12, 21, 14, 16, 24, 25, 40].map(n => items.find(row => Number(row.id.slice(-3)) === n).f));
-  for (const { phrase, lines } of ink) {
+  for (const { phrase, lines } of ink.layouts) {
     assert.equal(lines.map(line => line.text).join(" "), phrase);
+    assert(lines.length <= 2, phrase);
+    if (phrase === "¿Quiere un vaso de agua?") assert.deepEqual(lines.map(line => line.text), ["¿Quiere un vaso", "de agua?"]);
     for (const [i, line] of lines.entries()) {
-      assert.ok(line.left >= 12 && line.right <= 244 && line.top >= 47 && line.bottom <= 237);
+      assert.ok(line.left >= 12 && line.right <= ink.width - 12 && line.top >= 47 && line.bottom <= 237);
       if (i) assert.ok(lines[i - 1].bottom < line.top);
     }
   }

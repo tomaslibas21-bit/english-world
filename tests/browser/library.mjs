@@ -164,7 +164,7 @@ try {
         const g = window.__ew.game, info = g.renderer.info;
         return { calls: info.render.calls, triangles: info.render.triangles, ...info.memory, ...window.__libraryResources() };
       });
-      const capture = async (state) => {
+      const capture = async (state, chairIndex) => {
         await settle();
         const { townGeometryNames, ...reading } = await sample();
         try {
@@ -193,16 +193,22 @@ try {
             }), "The side view contains the visible avatar and its one headphone mesh");
             assert.equal(reading.library.geometries.filter((name) => name === "library-headphones").length, 1);
           }
-          if (phone && ["display", "chair", "seated"].includes(state)) {
+          if (phone && (chairIndex !== undefined || ["display", "seated"].includes(state))) {
             const prompt = page.locator(".prompt.touch.library-prompt");
             assert.equal(await prompt.count(), 1);
             assert.equal(await prompt.locator(`small[lang=${learner}]`).count(), 1);
             assert.equal(await page.locator(".act-btn").count(), 0, "One bilingual touch action");
           }
-          if (state === "chair") assert(await page.evaluate(() => {
-            const { game } = window.__ew;
-            return game.rig.libraryChairFocus && game.zone.group.getObjectByName("library-chair-glow")?.visible;
-          }));
+          if (chairIndex !== undefined) assert(await page.evaluate(index => {
+            const { game, store } = window.__ew;
+            const chair = game.rig.libraryChairFocus, glow = game.zone.group.getObjectByName("library-chair-glow");
+            if (!chair || !glow?.visible || store.getState().hud.prompt?.librarySeat !== index) return false;
+            const strength = glow.material.uniforms.strength.value;
+            const x = chair.x + (chair.approach.x - chair.x) * 0.34;
+            const z = chair.z + (chair.approach.z - chair.z) * 0.34;
+            return Math.hypot(glow.position.x - x, glow.position.z - z) < 1e-6
+              && strength >= 0.86 && strength <= 1.14;
+          }, chairIndex), "The glow sits toward the prompted chair's approach at full strength");
         } catch (error) {
           viewportChecks.push(new Error(`${label} ${state} visual check failed`, { cause: error }));
         }
@@ -270,7 +276,7 @@ try {
       await press(shelf.locator("[data-pad-back]"));
       await capture("display");
       await walk(spots["chair-0"].x, spots["chair-0"].z);
-      await capture("chair");
+      await capture("chair", 0);
       await activate(phone ? "Leer" : "Sentarse a leer");
       await seated(0);
       await press(shelf.locator('[data-book="BK01"]'));
@@ -304,6 +310,7 @@ try {
       await page.waitForFunction(() => document.activeElement?.matches(".stage canvas"));
       await capture("stood-up");
       await walk(spots["chair-1"].x, spots["chair-1"].z);
+      await capture("chair-1", 1);
       await activate(phone ? "Leer" : "Sentarse a leer");
       await seated(1);
       await reader.waitFor();

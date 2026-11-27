@@ -403,9 +403,9 @@
 }
 .hud .scene-walking[data-compact] { padding: 6px 12px; }
 .scene-walking[data-compact] .walk-meta { margin-bottom: 0; line-height: 1.2; }
-.scene-walking[data-compact] .scene-speaker-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
-.scene-walking[data-compact] .scene-speaker { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.scene-walking[data-compact] .translate { flex-shrink: 0; min-height: 44px; margin: -4px 0; white-space: nowrap; }
+.scene-speaker-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.scene-speaker-row .scene-speaker { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scene-walking .scene-speaker-row .translate { flex-shrink: 0; min-height: 44px; margin: -4px 0; white-space: nowrap; }
 .scene-walking[data-compact] .spoken > p:not(.walk-translation) {
   pointer-events: auto; overflow: auto; overscroll-behavior: contain; height: 2.44em;
   font-size: calc(19px * var(--scale)); line-height: 1.22;
