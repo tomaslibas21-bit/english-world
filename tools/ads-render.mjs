@@ -2,19 +2,12 @@
 // node tools/ads-render.mjs [--views=/path/to/additional-views.json]
 import { execFileSync } from "node:child_process";
 import { mkdir, readFile } from "node:fs/promises";
-import { resolve } from "node:path";
-import { adsPage, launchAdsBrowser } from "./ads-browser.mjs";
+import { fileURLToPath } from "node:url";
+import { adsPage, enterAdsZone, launchAdsBrowser } from "./ads-browser.mjs";
+import { adRenderViews } from "./ads-render-views.mjs";
 
 const ads = JSON.parse(await readFile(new URL("../src/content/ads/ads-mh.json", import.meta.url), "utf8"));
-const views = {
-  "harbor-surf": { eye: [-94.5, 3.0, -72], look: [-99.5, 1.4, -66.3] },
-  airport: { eye: [118.5, 9, 12.5], look: [151, 5.2, -7] },
-  hotel: { zone: "hotel", eye: [4.4, 2.25, 1.1], look: [0.1, 1.15, -4.6] },
-  museum: { film: true },
-  lighthouse: { eye: [74, 5.8, -72], look: [103, 3.2, -87] },
-  library: { zone: "library", eye: [-1.6, 2.3, 1.6], look: [3.25, 1.2, -0.85] },
-  pier: { eye: [3.6, 3.8, -69.7], look: [-6.6, 0.6, -74.2] },
-};
+const views = { ...adRenderViews };
 const viewsFile = process.argv.find((arg) => arg.startsWith("--views="))?.slice("--views=".length);
 if (viewsFile) Object.assign(views, JSON.parse(await readFile(viewsFile, "utf8")));
 const out = new URL("../public/ads/pictures/", import.meta.url);
@@ -22,69 +15,128 @@ await mkdir(out, { recursive: true });
 const sharp = await import("sharp").then((module) => module.default).catch(() => undefined);
 const browser = await launchAdsBrowser();
 let missing = false;
+
+async function capturePlace(page, view) {
+  const { eye, look, zone = "town" } = view;
+  // Enter from the room's ordinary spawn. The capture camera may be above stairs, furniture or the water.
+  const spawn = view.spawn ?? await page.evaluate((zone) => {
+    const room = window.__ew.game.getZone(zone)?.interior;
+    return room ? [room.spawn.x, room.spawn.z] : [130, -8];
+  }, zone);
+  if (!await enterAdsZone(page, zone, spawn, Math.atan2(look[0] - eye[0], look[2] - eye[2]))) {
+    if (!view.fallback) throw new Error(`Room “${zone}” is unavailable`);
+    return capturePlace(page, view.fallback);
+  }
+  await page.evaluate(async ({ eye, look, fov, island }) => {
+    const { game } = window.__ew;
+    if (island) await game.loadIsland();
+    const { renderer, rig } = game;
+    game.captureHidden = [game.player.root];
+    game.scene.traverseVisible((object) => {
+      if (object.name.startsWith("ad:") || object.name === "desert-road-sign") game.captureHidden.push(object);
+    });
+    game.captureHidden.forEach((object) => { object.visible = false; });
+    rig.cam.clearViewOffset();
+    rig.cam.position.set(...eye);
+    rig.cam.fov = fov ?? 42;
+    rig.cam.updateProjectionMatrix();
+    rig.cam.lookAt(...look);
+    game.updateViewLights();
+    game.drawTown();
+    renderer.setAnimationLoop(() => game.drawTown());
+  }, view);
+  if (view.card) {
+    await page.evaluate(async (card) => {
+      const image = new Image();
+      image.src = new URL(`gofish/${card}.webp`, document.baseURI).href;
+      Object.assign(image.style, { position: "fixed", left: "42%", top: "56%", width: "17%", transform: "rotate(-8deg)",
+        border: "8px solid #ffedcd", borderRadius: "12px", boxShadow: "0 7px 14px #30251f66", zIndex: "1" });
+      image.dataset.adsCapture = "card";
+      await image.decode();
+      document.body.append(image);
+    }, view.card);
+    return page.screenshot();
+  }
+  return page.locator(".stage canvas").screenshot();
+}
+
+async function captureFilm(page) {
+  await page.evaluate(async () => {
+    const { game } = window.__ew;
+    const cinema = new URL("src/game/cinema/", document.baseURI);
+    const [{ HarborFilm }, { exposure }] = await Promise.all([
+      import(new URL("film.ts", cinema).href), import(new URL("program.ts", cinema).href),
+    ]);
+    const film = new HarborFilm();
+    const { time, shot } = exposure(19, false);
+    film.pose(time, shot, 0);
+    film.frame(1, false);
+    const draw = () => game.renderer.render(film.scene, film.camera);
+    draw();
+    game.renderer.setAnimationLoop(draw);
+    game.captureFilm = film;
+  });
+  return page.locator(".stage canvas").screenshot();
+}
+
+async function captureRadio(page, ad) {
+  const ready = await page.evaluate(() => {
+    const { radio } = window.__ew;
+    if (!radio.store.getState().available) return false;
+    radio.setOpen(true);
+    return true;
+  });
+  if (ready) return page.locator(".radio-set").screenshot({ animations: "disabled" });
+  // A standalone build can omit the tabletop player. Render the same sponsor artwork used by the boards.
+  const image = await page.evaluate(async (ad) => {
+    const { drawAdIllustration } = await import(new URL("src/game/ads/illustration.ts", document.baseURI).href);
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1024;
+    const context = canvas.getContext("2d");
+    drawAdIllustration(context, ad, 1024, 1024);
+    return canvas.toDataURL().split(",")[1];
+  }, ad);
+  return Buffer.from(image, "base64");
+}
+
+async function capture(page, view, ad) {
+  if (view.film) return captureFilm(page);
+  if (view.radio) return captureRadio(page, ad);
+  return capturePlace(page, view);
+}
+
 try {
   const { page } = await adsPage(browser, 1024, 1024);
-  await page.addStyleTag({ content: "#root > :not(.stage), #app > :not(.stage), .hud, .tag-layer, .convo, .overlay, .ad-overlay, .toasts { visibility: hidden !important } .stage { visibility: visible !important }" });
+  await page.addStyleTag({ content: `
+    .hud, .tag-layer, .convo, .overlay, .ad-overlay, .toasts, .road-mode, .sea-mode { visibility: hidden !important }
+    .radio-set, .radio-set * { visibility: visible !important }
+  ` });
   for (const ad of ads.filter(({ picture }) => picture.kind === "render")) {
-    const ref = ad.picture.ref;
-    const rendered = await page.evaluate(async ({ view, ref }) => {
-      const { game } = window.__ew;
-      const { renderer, rig } = game;
-      if (view?.film) {
-        const cinema = new URL("src/game/cinema/", document.baseURI);
-        const [{ HarborFilm }, { exposure }] = await Promise.all([
-          import(new URL("film.ts", cinema).href), import(new URL("program.ts", cinema).href),
-        ]);
-        const film = new HarborFilm();
-        renderer.setAnimationLoop(null);
-        const { time, shot } = exposure(19, false);
-        film.pose(time, shot, 0);
-        film.frame(1, false);
-        renderer.render(film.scene, film.camera);
-        window.__adsFilm = film;
-        return true;
-      }
-      const viewOfPlace = () => {
-        const door = game.doors.find((door) => door.loc === ref);
-        if (!door) return undefined;
-        const nx = door.outX - door.x, nz = door.outZ - door.z;
-        const length = Math.hypot(nx, nz) || 1;
-        return { eye: [door.outX + nx / length * 12, 5.4, door.outZ + nz / length * 12], look: [door.x, 2.4, door.z] };
-      };
-      const shot = view ?? viewOfPlace();
-      if (!shot) return false;
-      const { zone = "town", eye, look } = shot;
-      game.enterZone(zone, { x: eye[0], z: eye[2], rot: Math.atan2(look[0] - eye[0], look[2] - eye[2]) }, true);
-      if (game.zoneId !== zone) return false;
-      if (ref === "lighthouse") await game.loadIsland();
-      renderer.setAnimationLoop(null);
-      game.player.root.visible = false;
-      rig.cam.clearViewOffset();
-      rig.cam.position.set(...eye);
-      rig.cam.fov = 42;
-      rig.cam.updateProjectionMatrix();
-      rig.cam.lookAt(...look);
-      game.updateViewLights();
-      game.drawTown();
-      return true;
-    }, { view: views[ref], ref });
-    if (!rendered) {
-      console.error(`${ad.id}: could not frame “${ref}”. Check that the location is enabled or add a view with --views.`);
+    const ref = ad.picture.ref, view = views[ref];
+    try {
+      if (!view) throw new Error("missing view");
+      const png = await capture(page, view, ad);
+      const file = fileURLToPath(new URL(`${ad.id}.webp`, out));
+      if (sharp) await sharp(png).resize(1024, 1024, { fit: "contain", background: "#24384d" }).webp({ quality: 86 }).toFile(file);
+      else execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", "pipe:0", "-vf",
+        "scale=1024:1024:force_original_aspect_ratio=decrease,pad=1024:1024:(ow-iw)/2:(oh-ih)/2:color=0x24384d",
+        "-c:v", "libwebp", "-quality", "86", file], { input: png });
+      console.log(`${ad.id} → ${file}`);
+    } catch (error) {
+      console.error(`${ad.id}: could not frame “${ref}”. ${error.message}`);
       missing = true;
-      continue;
+    } finally {
+      await page.evaluate(() => {
+        const { game, radio } = window.__ew;
+        game.captureFilm?.dispose();
+        game.captureFilm = undefined;
+        game.captureHidden?.forEach((object) => { object.visible = true; });
+        game.captureHidden = undefined;
+        document.querySelector("[data-ads-capture]")?.remove();
+        radio.setOpen(false);
+        game.renderer.setAnimationLoop(game.loop);
+      });
     }
-    const png = await page.locator(".stage canvas").screenshot();
-    const file = new URL(`${ad.id}.webp`, out);
-    if (sharp) await sharp(png).resize(1024, 1024).webp({ quality: 86 }).toFile(resolve(decodeURIComponent(file.pathname)));
-    else execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", "pipe:0", "-vf", "scale=1024:1024", "-c:v", "libwebp", "-quality", "86", decodeURIComponent(file.pathname)], { input: png });
-    console.log(`${ad.id} → ${file.pathname}`);
-    await page.evaluate(() => {
-      const { game } = window.__ew;
-      window.__adsFilm?.dispose();
-      delete window.__adsFilm;
-      game.player.root.visible = true;
-      game.renderer.setAnimationLoop(game.loop);
-    });
   }
 } finally {
   await browser.close();

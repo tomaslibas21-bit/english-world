@@ -16,10 +16,10 @@ export function sponsorArt(ad: Ad) {
 export async function adPictureUrl(ad: Ad): Promise<string | undefined> {
   if (ad.picture.kind !== "cover") return import.meta.env.BASE_URL + "ads/pictures/" + ad.id + ".webp";
   const { ref } = ad.picture;
+  if (ad.open?.kind === "atlas") return "/atlasas/images/zodynas/" + ref + ".webp";
   if (SONG_COVERS.has(ref)) {
     return songCoverUrl(radioConfig() ?? { index: "/songs/index.json", files: null, recordings: null }, ref, 640) ?? undefined;
   }
-  if (ad.open?.kind === "atlas") return "/atlasas/images/zodynas/" + ref + ".webp";
   const kind = ad.open?.kind === "story" || !ref.startsWith("BOOK-") ? "stories" : "books";
   const { default: table } = await (kind === "books" ? import("../book-covers/books.json") : import("../book-covers/stories.json"));
   const urls = coverUrls(table, kind, ref);

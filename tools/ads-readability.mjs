@@ -2,7 +2,7 @@
 // node tools/ads-readability.mjs /path/to/screenshots
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { adsPage, launchAdsBrowser } from "./ads-browser.mjs";
+import { adsPage, enterAdsZone, launchAdsBrowser } from "./ads-browser.mjs";
 
 const out = resolve(process.argv[2] || "ads-readability");
 const ads = JSON.parse(await readFile(new URL("../src/content/ads/ads-mh.json", import.meta.url), "utf8"));
@@ -10,87 +10,181 @@ const adsById = new Map(ads.map((ad) => [ad.id, ad]));
 const targetPx = 14;
 await mkdir(out, { recursive: true });
 const browser = await launchAdsBrowser();
-const results = [];
-const reports = [];
+const results = [], cards = [], reports = [];
+const references = {
+  "main-street-billboard": "mh-ad-002", "station-bus-back": "mh-ad-004",
+  "karaoke-booth": "mh-ad-005", "cinema-entrance": "mh-ad-004",
+  "hotel-lobby": "mh-ad-012", "beach-plane": "mh-ad-001",
+};
 
 async function approach(page, spot) {
-  const isPlane = spot.kind === "plane";
-  const distance = spot.distance ?? 5;
-  const [x, , z] = spot.position;
-  const dx = Math.sin(spot.facing), dz = Math.cos(spot.facing);
-  const walkDistance = spot.id === "oak-stop" ? 1.65 : distance * 0.75;
-  const stand = isPlane ? { x: -35, z: -66 } : { x: x + dx * walkDistance, z: z + dz * walkDistance };
-  await page.evaluate(({ zone, stand, dx, dz, heading }) => {
-    const { game, store } = window.__ew;
-    store.getState().setHud({ panel: null });
-    game.enterZone(zone, { x: stand.x + dx, z: stand.z + dz, rot: heading }, true);
-    game.walkTo(stand.x, stand.z, { kind: "point" });
-  }, { zone: spot.zone ?? "town", stand, dx, dz, heading: spot.view.heading });
+  const [from, to] = spot.approach;
+  if (!await enterAdsZone(page, spot.zone ?? "town", from, spot.view.heading)) return false;
+  await page.evaluate(([x, z]) => window.__ew.game.walkTo(x, z, { kind: "point" }), to);
   try {
-    await page.waitForFunction(({ x, z }) => {
-      const p = window.__ew.game.player.root.position;
+    await page.waitForFunction(([x, z]) => {
+      const { game } = window.__ew;
+      const p = game.player.root.position;
       return Math.hypot(p.x - x, p.z - z) < 0.6;
-    }, stand, { timeout: 4500 });
+    }, to, { timeout: 12000 });
     return true;
   } catch { return false; }
 }
 
-async function photograph(page, spot, ad, name) {
+async function photograph(page, spot, ad, name, openToolbar) {
+  const shown = await page.evaluate(({ id, ad, plane }) =>
+    window.__ads.show(id, ad) && (!plane || window.__ads.planeNow()),
+  { id: spot.id, ad, plane: spot.kind === "plane" });
+  if (!shown) throw new Error(`Could not show ${ad} at ${spot.id}`);
+
   if (spot.kind === "plane") {
-    const ready = await page.evaluate(([spotId, adId]) => window.__ads.show(spotId, adId) && window.__ads.planeNow(), [spot.id, ad]);
-    if (!ready) throw new Error("The plane cannot take off in the current scene");
-    await page.waitForFunction(() => window.__ads.state().plane);
-  } else if (!await page.evaluate(([spotId, adId]) => window.__ads.show(spotId, adId), [spot.id, ad])) {
-    throw new Error(`Could not show ${ad} at ${spot.id}`);
+    const captureX = spot.approach[1][0] - 3;
+    await page.waitForFunction(({ id, adId, x }) => {
+      const state = window.__ads.state();
+      const board = state.boards.find((entry) => entry.id === id);
+      return state.plane && board?.ad === adId && Math.abs(board.center[0] - x) < 0.65;
+    }, { id: spot.id, adId: ad, x: captureX }, { timeout: 24000 });
+  } else {
+    // Finish the local art request, including a clean fallback when it returns 404.
+    await page.waitForFunction((id) => window.__ads.state().boards.find((board) => board.id === id)?.pictureSettled,
+      spot.id, { timeout: 12000 });
   }
 
-  const result = await page.evaluate(({ id, facing, kind, distance }) => {
-    const { game } = window.__ew;
+  const curtain = page.locator(".toolbar .ride-menu");
+  if (openToolbar) {
+    if (await curtain.getAttribute("aria-expanded") !== "true") await curtain.click();
+    await page.waitForFunction(() => document.querySelector(".toolbar .ride-menu")?.getAttribute("aria-expanded") === "true");
+  }
+  const result = await page.evaluate(({ id, kind, view, distance, approach }) => {
+    const { game, store } = window.__ew;
     const { renderer, rig } = game;
     const { cam } = rig;
     renderer.setAnimationLoop(null);
-    const { center } = window.__ads.state().boards.find((board) => board.id === id);
+    store.getState().setHud({ zoneBanner: null, coach: null });
+    const live = window.__ads.state();
+    const { center } = live.boards.find((board) => board.id === id);
     cam.clearViewOffset();
-    cam.position.set(center[0] + Math.sin(facing) * distance, kind === "plane" ? 3.5 : Math.max(2.4, center[1] + 0.45),
-      center[2] + Math.cos(facing) * distance);
-    cam.lookAt(...center);
+    if (kind === "plane") {
+      const [x] = approach[1], y = view.y;
+      const z = center[2] + Math.sqrt(distance ** 2 - (x - center[0]) ** 2 - (y - center[1]) ** 2);
+      cam.position.set(x, y, z);
+      // Center the tow as a whole, between the leading aircraft and trailing end of the cloth.
+      cam.lookAt(center[0] + 2.9, center[1] + 0.23, center[2]);
+    } else {
+      cam.position.set(view.x, view.y, view.z);
+      cam.lookAt(...center);
+    }
     cam.updateMatrixWorld(true);
     game.updateViewLights();
-    const { boards, calls } = window.__ads.state(true);
-    return { ...boards.find((board) => board.id === id), calls, distance };
+    game.updateTags();
+    const { boards, calls, townCalls, aircraftView } = window.__ads.state(id);
+    const row = boards.find((board) => board.id === id);
+    const blockers = [...document.querySelectorAll(".toolbar .icon-btn,.objective-card,.tag-layer .nametag")].flatMap((element) => {
+      if (element.closest("[inert], [hidden]") || getComputedStyle(element).visibility === "hidden" ||
+          Number(getComputedStyle(element).opacity) <= 0.1) return [];
+      const r = element.getBoundingClientRect();
+      if (!r.width || !r.height) return [];
+      return [{ r, label: element.getAttribute("aria-label") || element.textContent.trim() || element.className }];
+    });
+    const canvas = renderer.domElement.getBoundingClientRect();
+    for (const line of row.lines) {
+      line.hudOverlap = blockers.filter(({ r }) => r.left < line.right + canvas.left && r.right > line.left + canvas.left
+        && r.top < line.bottom + canvas.top && r.bottom > line.top + canvas.top).map(({ label }) => label);
+    }
+    const toolbarOpen = document.querySelector(".toolbar .ride-menu")?.getAttribute("aria-expanded") === "true";
+    return { ...row, calls, townCalls, toolbarOpen, eye: cam.position.toArray(), distance,
+      cameraDistance: Math.hypot(...center.map((coordinate, i) => coordinate - cam.position.toArray()[i])),
+      aircraft: live.aircraft, aircraftView };
   }, { ...spot, distance: spot.distance ?? 5 });
 
   try {
-    await page.screenshot({ path: resolve(out, name) });
+    await page.screenshot({ path: resolve(out, name), animations: "disabled" });
     return result;
   } finally {
     await page.evaluate(() => {
       const { game } = window.__ew;
       game.renderer.setAnimationLoop(game.loop);
     });
+    if (openToolbar && await curtain.getAttribute("aria-expanded") === "true") await curtain.click();
   }
 }
 
+async function captureCards(page, width, height, dpr) {
+  // Exercise the longest three-line and one-line bodies in this batch.
+  const featured = [3, 1].map((count) => ads.filter((ad) => ad.lines.length === count && ad.subject !== "tomas")
+    .sort((a, b) => cardLength(b) - cardLength(a))[0]);
+  const sheet = page.locator(".ad-card");
+  for (const ad of featured.filter(Boolean)) {
+    if (!await page.evaluate((id) => window.__ads.open(id), ad.id)) throw new Error(`Could not open reading card for ${ad.id}`);
+    await sheet.waitFor({ state: "visible" });
+    const metrics = await sheet.evaluate((card) => {
+      const rect = card.getBoundingClientRect(), reading = card.querySelector(".ad-card-reading");
+      const { width, height } = window.visualViewport ?? { width: innerWidth, height: innerHeight };
+      const outside = (r) => r.left < -1 || r.right > width + 1 || r.top < -1 || r.bottom > height + 1;
+      const controls = [...card.querySelectorAll("button, a[href]")].filter((control) =>
+        !reading.contains(control) && control.getClientRects().length);
+      return {
+        viewport: { width, height }, card: rect.toJSON(),
+        clips: {
+          cardOutsideViewport: outside(rect),
+          cardHorizontalOverflow: card.scrollWidth > card.clientWidth + 1,
+          cardVerticalOverflow: card.scrollHeight > card.clientHeight + 1,
+          readingHorizontalOverflow: reading.scrollWidth > reading.clientWidth + 1,
+          readingCollapsed: reading.clientHeight < 44,
+          controlsOutsideViewport: controls.filter((control) => outside(control.getBoundingClientRect()))
+            .map((control) => control.getAttribute("aria-label") || control.textContent),
+        },
+        readingScroll: { viewport: reading.clientHeight, content: reading.scrollHeight },
+      };
+    });
+    const screenshot = `${width}x${height}-card-${ad.lines.length}-lines-${ad.id}.png`;
+    await page.screenshot({ path: resolve(out, screenshot), animations: "disabled" });
+    const passes = !Object.values(metrics.clips).some((value) => Array.isArray(value) ? value.length > 0 : value);
+    cards.push({ frame: [width, height], dpr, ad: ad.id, bodyLines: ad.lines.length, screenshot, passes, ...metrics });
+    const { viewport, content } = metrics.readingScroll;
+    reports.push(`${width}×${height} card ${ad.id}: ${passes ? "fits" : "overflow or clipping"}${content > viewport + 1 ? ` · reading scroll ${viewport}/${content} px` : ""}`);
+    // The closing path is part of the card check.
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "hidden" });
+  }
+}
+
+function cardLength(ad) {
+  return ad.lines.reduce((length, line) => length + line.en.length + line.lt.length, ad.headline.en.length);
+}
+
 try {
-  for (const [width, height, phone] of [[390, 844, true], [1440, 900, false]]) {
+  for (const [width, height, phone] of [[390, 844, true], [1440, 900, false], [844, 390, true]]) {
     const { page, context } = await adsPage(browser, width, height, phone);
     try {
-      const spots = await page.evaluate(() => window.__ads.spots().filter((spot) => spot.kind !== "radio"));
-      for (const spot of spots) {
-        const candidates = spot.eligible.map((id) => adsById.get(id));
-        candidates.sort((a, b) => b.headline.en.length - a.headline.en.length);
-        const ad = candidates.find((candidate) => candidate.subject !== "tomas") ?? candidates[0];
-        if (!ad) {
-          reports.push(`${width}×${height} ${spot.id}: no eligible ad`);
-          continue;
+      if (height > 390) {
+        const spots = await page.evaluate(() => window.__ads.spots().filter((spot) => spot.kind !== "radio"));
+        for (const spot of spots) {
+          const candidates = spot.eligible.map((id) => adsById.get(id));
+          candidates.sort((a, b) => b.headline.en.length - a.headline.en.length);
+          const ad = candidates.find((entry) => entry.id === references[spot.id])
+            ?? candidates.find((entry) => entry.sponsor === spot.near && entry.subject !== "tomas")
+            ?? candidates.find((entry) => entry.subject !== "tomas") ?? candidates[0];
+          if (!ad) {
+            reports.push(`${width}×${height} ${spot.id}: no eligible ad`);
+            continue;
+          }
+          const walked = await approach(page, spot);
+          const name = `${width}x${height}-${spot.id}.png`;
+          const openToolbar = phone && spot.kind === "billboard";
+          const row = await photograph(page, spot, ad.id, name, openToolbar);
+          const planeClear = spot.kind !== "plane" || row.aircraftView?.every((point) => point.inFrame && !point.blocked);
+          const clear = Boolean(planeClear && row.lines.length > 0
+            && row.lines.every((line) => line.inFrame && !line.blocked.length && !line.hudOverlap.length));
+          const drawBudget = spot.kind === "plane" ? 2 : 1;
+          const passes = walked && row.onScreen && clear && (!phone || row.headlineCapPx >= targetPx)
+            && (!openToolbar || row.toolbarOpen) && row.calls.after - row.calls.before === drawBudget
+            && (!["billboard", "bus-back"].includes(spot.kind) || row.lines.length === 2);
+          results.push({ frame: [width, height], dpr: phone ? 3 : 1, spot: spot.id, screenshot: name, walked, clear, passes, ...row });
+          reports.push(`${width}×${height} ${spot.id}: ${row.headlineCapPx.toFixed(1)} CSS px at ${row.distance} m · draw calls ${row.calls.before} → ${row.calls.after}${walked ? "" : " · approach obstructed"}${clear ? "" : " · headline obstructed or clipped"}`);
         }
-        const walked = await approach(page, spot);
-        const name = `${width}x${height}-${spot.id}.png`;
-        const row = await photograph(page, spot, ad.id, name);
-        const passes = row.onScreen && (!phone || row.headlineCapPx >= targetPx);
-        results.push({ frame: [width, height], dpr: phone ? 3 : 1, spot: spot.id, screenshot: name, walked, passes, ...row });
-        reports.push(`${width}×${height} ${spot.id}: ${row.headlineCapPx.toFixed(1)} CSS px at ${row.distance} m · draw calls ${row.calls.before} → ${row.calls.after}${walked ? "" : " · approach obstructed"}`);
       }
+      await captureCards(page, width, height, phone ? 3 : 1);
     } finally {
       await context.close();
     }
@@ -99,5 +193,5 @@ try {
   await browser.close();
 }
 console.log(reports.join("\n"));
-await writeFile(resolve(out, "report.json"), JSON.stringify({ targetPx, results }, null, 2) + "\n");
-if (results.some((row) => !row.passes)) process.exitCode = 1;
+await writeFile(resolve(out, "report.json"), JSON.stringify({ targetPx, results, cards }, null, 2) + "\n");
+if ([...results, ...cards].some((row) => !row.passes)) process.exitCode = 1;

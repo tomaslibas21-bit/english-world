@@ -5,6 +5,7 @@ import { bindAdRadio } from "../../content/ads/radio";
 import type { Ad, AdKind } from "../../content/ads/types";
 import { useStore } from "../../state/store";
 import { AdBoard, BoardAtlas } from "./board";
+import { adAircraftView, adHeadlineView, opaqueAdScenery } from "./audit";
 import { BannerPlane } from "./plane";
 import { AD_SPOTS, PLANE_SPOT, RADIO_SPOT, adView } from "./spots";
 import { AdRotation } from "./rotation";
@@ -54,8 +55,9 @@ export class TownAds {
     this.boards = AD_SPOTS.filter((spot) => spot.kind !== "radio").map((spot) => {
       let atlas = this.atlases.get(spot.kind);
       if (!atlas) {
-        const wide = spot.kind === "billboard" || spot.kind === "plane" || spot.kind === "bus-back";
-        atlas = new BoardAtlas(wide ? 1024 : 512, wide ? 384 : 512, AD_SPOTS.filter((s) => s.kind === spot.kind).length);
+        const wide = spot.kind === "billboard" || spot.kind === "plane";
+        const height = spot.kind === "bus-back" ? 704 : spot.kind === "billboard" ? 608 : wide ? 384 : 512;
+        atlas = new BoardAtlas(wide ? 1024 : 512, height, AD_SPOTS.filter((s) => s.kind === spot.kind).length);
         this.atlases.set(spot.kind, atlas);
       }
       const index = counts.get(spot.kind) ?? 0;
@@ -201,11 +203,6 @@ export class TownAds {
   }
 
   dev(camera: THREE.PerspectiveCamera, renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
-    const screen = (p: THREE.Vector3) => {
-      p.project(camera);
-      const { clientWidth: w, clientHeight: h } = renderer.domElement;
-      return { x: (p.x + 1) * w / 2, y: (1 - p.y) * h / 2 };
-    };
     return {
       spots: () => AD_SPOTS.map((spot) => ({
         ...spot, view: adView(spot), eligible: [...this.byId.values()].filter((ad) => ad.spots.includes(spot.kind)).map((ad) => ad.id),
@@ -230,31 +227,48 @@ export class TownAds {
         this.plane.start(this.time, true);
         return true;
       },
-      state: (measure = false) => {
+      state: (measure: boolean | string = false) => {
         camera.updateMatrixWorld();
         this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+        const { clientWidth: width, clientHeight: height } = renderer.domElement;
         const meshes = [...this.boards.map((board) => board.mesh), this.plane.craft].filter((mesh) => mesh.visible);
+        const selected = typeof measure === "string" ? this.boards.find((board) => board.spot.id === measure) : undefined;
         let calls: { before: number; after: number } | undefined;
+        let townCalls: typeof calls;
         if (measure) {
           try {
             meshes.forEach((mesh) => { mesh.visible = false; });
             renderer.render(scene, camera);
-            const before = renderer.info.render.calls;
+            const townBefore = renderer.info.render.calls;
             meshes.forEach((mesh) => { mesh.visible = true; });
+            let before = townBefore;
+            if (selected) {
+              selected.mesh.visible = false;
+              if (selected === this.banner) this.plane.craft.visible = false;
+              renderer.render(scene, camera);
+              before = renderer.info.render.calls;
+              if (meshes.includes(selected.mesh)) selected.mesh.visible = true;
+              if (meshes.includes(this.plane.craft)) this.plane.craft.visible = true;
+            }
             renderer.render(scene, camera);
-            calls = { before, after: renderer.info.render.calls };
+            const after = renderer.info.render.calls;
+            calls = { before, after };
+            townCalls = { before: townBefore, after };
           } finally {
             meshes.forEach((mesh) => { mesh.visible = true; });
           }
         }
+        const opaque = selected && opaqueAdScenery(scene, camera);
         return {
-          time: this.time, zone: this.zone, plane: this.plane.craft.visible, calls,
-          boards: this.boards.map(({ spot, ad, cap, baseline, center, mesh }) => {
-            const bottom = center.clone().add(new THREE.Vector3(0, spot.size[1] * (0.5 - baseline), 0));
-            const top = bottom.clone().add(new THREE.Vector3(0, cap * spot.size[1], 0));
-            return { id: spot.id, ad: ad?.id, visible: mesh.visible, center: center.toArray(),
-              onScreen: mesh.visible && this.frustum.intersectsSphere(new THREE.Sphere(center, Math.hypot(...spot.size) / 2)),
-              headlineCapPx: Math.abs(screen(top).y - screen(bottom).y), screen: screen(center.clone()) };
+          time: this.time, zone: this.zone, plane: this.plane.craft.visible, calls, townCalls,
+          aircraft: this.plane.craft.visible ? this.plane.craft.position.toArray() : undefined,
+          aircraftView: selected === this.banner && opaque && this.plane.craft.visible
+            ? adAircraftView(this.plane.craft, camera, width, height, opaque) : undefined,
+          boards: this.boards.map((board) => {
+            const { spot, ad, center, mesh, pictureReady, pictureSettled } = board;
+            return { id: spot.id, ad: ad?.id, visible: mesh.visible, center: center.toArray(), pictureReady, pictureSettled,
+              onScreen: mesh.visible && this.frustum.intersectsSphere(board.bounds),
+              ...adHeadlineView(board, camera, width, height, selected === board ? opaque : undefined) };
           }),
         };
       },

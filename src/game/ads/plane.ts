@@ -5,6 +5,12 @@ import type { AdBoard } from "./board";
 const firstPass = 180;
 const passSeconds = 36;
 const startX = -155, endX = 165;
+const bannerGap = 3.4;
+
+function aircraftHeight(base: number, bannerX: number) {
+  // Climb above the pier's gable, while keeping the banner in the beach's usual horizon view elsewhere.
+  return base + 7.5 * Math.max(0, 1 - Math.abs(bannerX + 30) / 35);
+}
 
 function airframe() {
   const parts: THREE.BufferGeometry[] = [];
@@ -22,8 +28,8 @@ function airframe() {
   add(new THREE.BoxGeometry(0.60, 0.66, 0.10).rotateZ(-0.24).translate(-1.62, 0.42, 0), red);
   add(new THREE.BoxGeometry(0.72, 0.32, 0.79).translate(0.55, 0.23, 0), glass);
   add(new THREE.BoxGeometry(0.08, 1.44, 0.14).translate(2.37, 0, 0), "#303940");
-  add(new THREE.BoxGeometry(4.6, 0.035, 0.035).rotateZ(0.18).translate(-4.1, -0.38, 0), "#6e6755");
-  const geometry = mergeGeometries(parts)!;
+  add(new THREE.BoxGeometry(2.8, 0.045, 0.045).rotateZ(0.28).translate(-3.05, -0.43, 0), "#6e6755");
+  const geometry = mergeGeometries(parts)!.scale(0.76, 0.76, 0.76);
   parts.forEach((part) => part.dispose());
   return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true }));
 }
@@ -40,7 +46,7 @@ export class BannerPlane {
 
   due(now: number) { return this.began === undefined && now >= this.next; }
 
-  start(now: number, preview = false) { this.began = preview ? now - 15 : now; }
+  start(now: number, preview = false) { this.began = preview ? now - 8 : now; }
 
   update(now: number, allowed: boolean, shown: boolean) {
     if (this.began === undefined) return false;
@@ -54,9 +60,10 @@ export class BannerPlane {
     this.craft.visible = shown;
     const [_, y, z] = this.board.spot.position;
     const x = THREE.MathUtils.lerp(startX, endX, age / passSeconds);
-    const flyY = y + Math.sin(age * 0.85) * 0.34;
+    const bannerX = x - bannerGap - this.board.spot.size[0] / 2;
+    const flyY = aircraftHeight(y, bannerX) + Math.sin(age * 0.85) * 0.22;
     this.craft.position.set(x, flyY, z);
-    this.board.center.set(x - 6.4 - this.board.spot.size[0] / 2, flyY - 0.95, z);
+    this.board.center.set(bannerX, flyY - 0.62, z);
     this.board.mesh.position.copy(this.board.center);
     this.board.mesh.rotation.z = Math.sin(age * 1.5) * 0.028;
     const vertices = this.board.mesh.geometry.getAttribute("position");

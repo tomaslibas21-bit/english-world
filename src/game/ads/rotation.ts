@@ -8,6 +8,7 @@ interface Mount {
   id: string;
   kind: AdKind;
   near?: string;
+  preferSong?: boolean;
 }
 
 interface Placement {
@@ -68,6 +69,7 @@ export class AdRotation {
     else if (pool[0] === previous && unseen.length) return previous;
     if (!unseen.length) this.cycle(mount.kind, []);
     const weights = pool.map((ad) => (ad.subject === "tomas" ? 0.04 : 1)
+      * (mount.preferSong && ad.open?.kind === "song" && ad.picture.kind === "cover" ? 8 : 1)
       * (ad.sponsor === mount.near ? 4 : 1) * (ad.open && this.opened && !this.opened(ad.open) ? 1.3 : 1));
     let point = this.random() * weights.reduce((sum, weight) => sum + weight, 0);
     const chosen = pool.find((_ad, index) => (point -= weights[index]) < 0) ?? pool[pool.length - 1];

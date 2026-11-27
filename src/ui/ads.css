@@ -55,3 +55,15 @@
 }
 .ad-card-toggles { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 14px 10px; }
 .ad-card-toggles .btn[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); }
+/* Keep the fixed controls outside the scrollport in both phone orientations. */
+.ad-overlay { grid-template-rows: minmax(0, 1fr); }
+.ad-card-head, .ad-card-actions, .ad-card-toggles { flex-shrink: 0; }
+.ad-card-reading { flex: 1 1 auto; overflow-x: hidden; overflow-wrap: anywhere; }
+.ad-card-reading .u, .ad-card-reading .u > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+@media (max-height: 460px) {
+  .ad-card-head, .ad-card-actions { padding-block: 5px; }
+  .ad-card-toggles { padding-bottom: 6px; }
+  .ad-card-picture { flex-basis: 42px; height: 42px; }
+  .ad-card-reading { padding-block: 8px; }
+  .ad-card-reading > div + div { margin-top: 7px; }
+}
