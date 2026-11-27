@@ -1347,8 +1347,8 @@ export class AudioSystem {
    *  sounded like hiss; the loops are recordings.
    *  `sea` 0–1: how near the sea is, for the gulls; `surf` 0–1: the surf's loudness; `market`, `harbor`, `plaza` 0–1:
    *  how near those are; `tropical`: Puerto Colibrí's birds and its bit of far-off music instead of Maple Harbor's. */
-  ambience(on: boolean, { sea = 0, surf = 0, gulls = false, birds = 0, cafe = false, market = 0, harbor = 0, plaza = 0, tropical = false }:
-    { sea?: number; surf?: number; gulls?: boolean; birds?: number; cafe?: boolean; market?: number; harbor?: number; plaza?: number; tropical?: boolean } = {}) {
+  ambience(on: boolean, { sea = 0, surf = 0, gulls = false, birds = 0, cafe = false, market = 0, harbor = 0, plaza = 0, tropical = false, cave = false }:
+    { sea?: number; surf?: number; gulls?: boolean; birds?: number; cafe?: boolean; market?: number; harbor?: number; plaza?: number; tropical?: boolean; cave?: boolean } = {}) {
     const ctx = this.ctx;
     this.surfTarget = on ? surf : 0;
     const live = on && !this.privateCaptures && !globalThis.document?.hidden && this.volume > 0 && this.soundsLevel > 0 && !!ctx && ctx.state === "running";
@@ -1361,6 +1361,7 @@ export class AudioSystem {
     this.amb ??= { nextGull: now + 4, nextBird: now + 2, nextClink: now + 3, nextBell: now + 5, nextHorn: now + 40 + Math.random() * 40, nextTune: now + 12 + Math.random() * 15 };
     this.loop("sea", surf);
     this.loop("market", market);
+    this.loop("cave", cave ? 0.65 : 0);
     if (gulls && now > this.amb.nextGull) {
       this.amb.nextGull = now + 6 + Math.random() * 9;
       const calls = 1 + Math.floor(Math.random() * 3);
@@ -2132,10 +2133,14 @@ export class AudioSystem {
   }
   /** A stone lit, a gate opened: a few bright notes going up, ringing on (an effect: heard over everything). */
   chime(kind: "stone" | "gate" | "heart" = "stone", ordinal = 1) {
+    const level = Math.min(3, Math.max(1, ordinal));
+    const clip = kind === "gate" ? "caveChord" : kind === "stone"
+      ? (["caveNoteOne", "caveNoteTwo", "caveNoteThree"] as const)[level - 1] : undefined;
+    if (clip && this.sample(clip)) return;
     const ctx = this.ac();
     if (!ctx || !this.volume) return;
     const now = ctx.currentTime, out = this.fx(ctx), v = this.volume * 0.16;
-    const notes = kind === "stone" ? [[523.3, 784, 1046.5], [659.3, 880, 1318.5], [784, 1046.5, 1568]][Math.min(3, Math.max(1, ordinal)) - 1] : kind === "gate" ? [392, 523.3, 659.3, 784, 1046.5] : [392, 523.3, 659.3, 784, 1046.5, 1318.5, 1568, 2093];
+    const notes = kind === "stone" ? [[523.3, 784, 1046.5], [659.3, 880, 1318.5], [784, 1046.5, 1568]][level - 1] : kind === "gate" ? [392, 523.3, 659.3, 784, 1046.5] : [392, 523.3, 659.3, 784, 1046.5, 1318.5, 1568, 2093];
     notes.forEach((f, i) => {
       const at = now + i * (kind === "stone" ? 0.09 : 0.12);
       this.note(f, at, kind === "stone" ? 1.4 : 2.4, "sine", v, out, 0.01);

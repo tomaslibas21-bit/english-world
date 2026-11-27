@@ -1,3 +1,5 @@
+import { useCallback } from "react";
+import { game } from "../game/gameRef";
 import { isPhoneDevice } from "../game/quality";
 import { FeedbackBadge } from "./kit/FeedbackBadge";
 import type { GlyphQuiz } from "../game/cave/quest";
@@ -17,6 +19,7 @@ export default function CaveGlyphReader({ g, cave, reader, exitLabel, onExit }: 
 }) {
   const { targetLang, helperLang, Icon, labels } = reader;
   const listening = g.mic === "listening";
+  const layout = useCallback((panel: DOMRectReadOnly) => game?.frameCaveQuiz?.(g.opening, panel), [g.opening]);
   const pick = (index: number) => cave.pick(index, g.opening);
   return <StonePhraseCard reader={reader} title={L("Kalbantis akmuo")} labels={labels} classNames={classes}
     {...{ targetLang, helperLang }} source={g.source} phrase={g.s ? { sentence: g.s } : { targetText: g.text, helperText: g.lt }}
@@ -24,6 +27,7 @@ export default function CaveGlyphReader({ g, cave, reader, exitLabel, onExit }: 
     expedition={{ label: exitLabel, exit: onExit, text: g.text, phone: isPhoneDevice(),
       docked: g.solved && !g.expanded, toggle: () => cave.toggleStudy(g.opening) }}
     returnFocus={document.querySelector<HTMLElement>(".stage canvas")}
+    onQuizLayout={layout}
     quizKeys={{ count: g.options.length, pick }}
     heading={<>
       <span className="glyph-rune" aria-hidden><i /><i /><i /></span>

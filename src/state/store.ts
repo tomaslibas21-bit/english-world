@@ -155,6 +155,7 @@ export interface Toast {
   sitId?: string;
   source?: string;
   ms?: number;
+  caveApproach?: true;
   rideHint?: "waiting" | "stuck" | "other";
   /** The resolved spoken pair, before the title gets its display punctuation. */
   phrase?: { en: string; lt: string };
@@ -216,6 +217,7 @@ interface Store {
   setHud(p: Partial<HudState>): void;
   toast(t: Omit<Toast, "id">): void;
   dismissToast(id: number): void;
+  dismissCaveApproachToasts(): void;
   dismissRideToasts(only?: Toast["rideHint"]): void;
   updateProgress(f: (p: Progress) => void): void;
   setProfile(p: { name: string; surname: string; gender: "m" | "f"; look: Look; lookId: string }): void;
@@ -307,18 +309,9 @@ export const useStore = create<Store>((set, get) => ({
     stopStackTimer(id);
     set((st) => ({ toasts: st.toasts.filter((x) => x.id !== id), townToasts: st.townToasts.filter((x) => x.toast.id !== id) }));
   },
-  dismissRideToasts: (only) => {
-    const { toasts, townToasts } = get();
-    const matches = (toast: Toast) => !!toast.rideHint && (only === undefined || toast.rideHint === only);
-    const visible = toasts.some(matches);
-    const queued = townToasts.some(({ toast }) => matches(toast));
-    if (!visible && !queued) return;
-    for (const toast of toasts) if (matches(toast)) stopStackTimer(toast.id);
-    set({
-      toasts: visible ? toasts.filter((toast) => !matches(toast)) : toasts,
-      townToasts: queued ? townToasts.filter(({ toast }) => !matches(toast)) : townToasts,
-    });
-  },
+  dismissCaveApproachToasts: () => dismissMatchingToasts((toast) => toast.caveApproach === true),
+  dismissRideToasts: (only) => dismissMatchingToasts((toast) =>
+    !!toast.rideHint && (only === undefined || toast.rideHint === only)),
   updateProgress: (f) => {
     const p = structuredClone(get().progress);
     f(p);
@@ -334,6 +327,18 @@ let townToastDeadline: number | null = null;
 function stopStackTimer(id: number) {
   clearTimeout(stackTimers.get(id)?.timer);
   stackTimers.delete(id);
+}
+
+function dismissMatchingToasts(matches: (toast: Toast) => boolean) {
+  const { toasts, townToasts } = useStore.getState();
+  const visible = toasts.some(matches);
+  const queued = townToasts.some(({ toast }) => matches(toast));
+  if (!visible && !queued) return;
+  for (const toast of toasts) if (matches(toast)) stopStackTimer(toast.id);
+  useStore.setState({
+    toasts: visible ? toasts.filter((toast) => !matches(toast)) : toasts,
+    townToasts: queued ? townToasts.filter(({ toast }) => !matches(toast)) : townToasts,
+  });
 }
 
 function timeStackToast(toast: Toast, ms: number, resumesTown = false) {

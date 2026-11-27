@@ -1,9 +1,9 @@
 // Puerto Colibrí's grotto under Cenote Ka'an (src/game/cave): its plan holds together and its rules are the owner's:
 // the first chamber for everyone, one more per ten conversations finished; the stones speak what the learner knows.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { Group, Mesh, OctahedronGeometry, Vector3 } from "three";
+import { Group, Mesh, OctahedronGeometry, PerspectiveCamera, Vector3 } from "three";
 import * as P from "@/game/cave/plan";
-import type { CaveView } from "@/game/cave/Cave";
+import { aimStone, type CaveView } from "@/game/cave/Cave";
 import { CaveQuest } from "@/game/cave/quest";
 import { GLYPH_BEACON_HEIGHT, Guidance } from "@/game/guidance";
 import { audio } from "@/game/audio";
@@ -38,6 +38,27 @@ it("keeps the glyph beacon above the stone through its whole bob or with reduced
     expect(gem.rotation.y).toBe(turn);
   } finally {
     vi.unstubAllGlobals();
+  }
+});
+
+it("contains every glyph corner against the measured portrait quiz and the desktop side panel", () => {
+  const stone = P.CHAMBERS[0].stones[0];
+  const space = { inside: () => false, free: () => 1, overSolid: () => false };
+  for (const [width, height, top, left] of [[390, 844, 355, 16], [1280, 800, 220, 875]]) {
+    const camera = new PerspectiveCamera(50, width / height);
+    const portrait = width < height;
+    const shot = aimStone(space, stone, camera, { width, height }, { top, left }, portrait);
+    expect(shot).toBeDefined();
+    camera.position.copy(shot!.pos);
+    camera.lookAt(shot!.look);
+    camera.updateMatrixWorld();
+    for (const dy of [-0.37, 0.37]) for (const dz of [-0.37, 0.37]) {
+      const corner = new Vector3(stone.x + 0.235, 1.45 + dy, stone.z + dz).project(camera);
+      const x = (corner.x + 1) * width / 2, y = (1 - corner.y) * height / 2;
+      expect(x).toBeGreaterThanOrEqual(16);
+      expect(x).toBeLessThanOrEqual((portrait ? width : left) - 16);
+      if (portrait) expect(y).toBeLessThanOrEqual(top - 16);
+    }
   }
 });
 
@@ -107,6 +128,28 @@ describe("live glyph openings with local media fixtures", () => {
     expect(glyph()).toMatchObject({ opening: opening.opening, solved: true });
     cave.close();
     expect(glyph()).toBeNull();
+  });
+
+  it("leaves an active docked replay running through a second press and expansion", async () => {
+    const { cave } = create();
+    await tick();
+    cave.open(first);
+    const { opening, answer } = glyph();
+    cave.pick(answer);
+    await tick();
+    let finish!: (played: boolean) => void;
+    vi.mocked(audio.play).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    cave.say(opening);
+    const replay = vi.mocked(audio.play).mock.lastCall?.[3]?.signal;
+    cave.toggleStudy(opening);
+    cave.say(opening);
+    expect(audio.play).toHaveBeenCalledTimes(2);
+    expect(replay?.aborted).toBe(false);
+    expect(progress().phrases[bookKey].count).toBe(1);
+    finish(true);
+    await tick();
+    cave.say(opening);
+    expect(audio.play).toHaveBeenCalledTimes(3);
   });
 
   it("borrows a recorded book entry with its source when the first asset is absent from the manifest", async () => {

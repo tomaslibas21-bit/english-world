@@ -14,6 +14,7 @@ import { stoneReading } from "./kit/stoneReading";
 /** Which chamber one is in and what comes next. */
 export function CaveCard({ arrow: Arrow, phoneToast }: { arrow: ComponentType<{ angle: number }>; phoneToast: boolean }) {
   const cave = useStore((s) => s.hud.cave);
+  const quiz = useStore((s) => !!s.hud.glyph && !s.hud.glyph.solved);
   const talking = useStore((s) => s.conv.active);
   const panel = useStore((s) => s.hud.panel);
   const map = useStore((s) => s.hud.minimap);
@@ -23,7 +24,7 @@ export function CaveCard({ arrow: Arrow, phoneToast }: { arrow: ComponentType<{ 
   const expanded = card.expanded && (!phoneToast || card.openedDuringToast);
   const toggle = () => setCard({ expanded: !expanded, openedDuringToast: phoneToast && !expanded });
   if (!cave || talking || panel) return null;
-  const name = <b lang={TL}>{cave.name}</b>;
+  const name = !quiz && <b lang={TL}>{cave.name}</b>;
   const count = <span className="cave-n">{cave.n} / {cave.of}</span>;
   const stonesLabel = L("Uždegta akmenų: {lit} iš {n}", { lit: cave.lit, n: cave.stones });
   const stones = Array.from({ length: cave.stones }, (_, i) => <i key={i} className={i < cave.lit ? "on" : ""} />);
@@ -41,7 +42,7 @@ export function CaveCard({ arrow: Arrow, phoneToast }: { arrow: ComponentType<{ 
         <Icon name={expanded ? "chevronUp" : "chevronDown"} size={16} strokeWidth={2} />
       </button>
       <div id="cave-details">
-        <small lang={EDITION.helper}>{cave.lt}</small>
+        {!quiz && <small lang={EDITION.helper}>{cave.lt}</small>}
         <div className="cave-stones" aria-label={stonesLabel}>
           {stones}
           <span className="cave-rooms" aria-label={L("Atvirų salių: {open} iš {n}", { open: cave.open, n: cave.of })}>

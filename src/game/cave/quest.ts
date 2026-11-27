@@ -10,6 +10,7 @@
 // nextLine). The first time through nothing changes.
 import type * as THREE from "three";
 import { audio } from "../audio";
+import { MODE_SAMPLES } from "../soundscape";
 import { richFx } from "../quality";
 import { useStore } from "../../state/store";
 import { GLOBAL } from "../../content/global";
@@ -69,6 +70,7 @@ interface GlyphOpening {
   wrongReplay?: ReturnType<typeof setTimeout>;
   number: number;
   playback?: AbortController;
+  studyPlayback?: boolean;
 }
 
 let openingNumber = 0;
@@ -102,6 +104,7 @@ export class CaveQuest {
   private petalT = 0;
 
   constructor(private view: CaveView, private hooks: { tree?: () => void; gates?: (save: P.CaveSave, all: boolean) => void } = {}) {
+    audio.preload(MODE_SAMPLES.cave);
     const st = useStore.getState();
     let s = save();
     // Older saves may have the final stone but still be waiting for its card to close.
@@ -343,7 +346,7 @@ export class CaveQuest {
   /** The stone says it again. */
   say(openingId = this.glyphOpening?.number) {
     const opening = this.glyphOpening;
-    if (!opening || opening.number !== openingId || this.attempt?.running) return;
+    if (!opening || opening.number !== openingId || this.attempt?.running || (opening.playback && opening.studyPlayback)) return;
     clearTimeout(opening.wrongReplay);
     this.playGlyph(opening);
   }
@@ -353,6 +356,7 @@ export class CaveQuest {
     this.nextCall = 1.6;
     opening.playback?.abort();
     const playback = opening.playback = new AbortController();
+    opening.studyPlayback = !!useStore.getState().hud.glyph?.solved;
     void audio.play(this.voice, 1, opening.phrase.en, {
       male: this.voice.endsWith("_m"), optional: true, recordingOnly: true, signal: playback.signal,
     }).then(() => {
@@ -448,6 +452,7 @@ export class CaveQuest {
     this.view.burst(stone.x, 1.5, stone.z, "#ffd76a");
     const unlocked = gate && !gateWasOpen && P.gateState(gate, save(), SEE_ALL).open ? gate : undefined;
     const ordinal = replay ? P.CHAMBERS[ci].stones.filter(({ id }) => this.relit.has(id)).length : P.stonesLit(save(), ci);
+    if (!unlocked && richFx()) audio.sfx("caveGlyph");
     if (replay) {
       if (!this.afterAgain()) audio.chime("stone", ordinal);
     } else {
@@ -488,6 +493,7 @@ export class CaveQuest {
     this.hooks.gates?.(save(), SEE_ALL);
     this.view.celebrateGate?.(gate.id, stone);
     audio.chime("gate");
+    if (richFx()) audio.sfx("caveGate");
     st.toast({ kind: "success", title: L("Visi trys akmenys dega!"), body: L("Kelias atviras: „{name}“.", { name: next.name }), ms: 5200 });
   }
 

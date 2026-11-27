@@ -9,8 +9,7 @@
 //   points moved by the graphics card (nothing per frame on the processor but the clock);
 // - fog closes the view after a few dozen metres, so little is ever drawn.
 import * as THREE from "three";
-import { reducedMotion, richFx } from "../quality";
-import { useStore } from "../../state/store";
+import { reducedMotion } from "../quality";
 import { EDITION } from "../../edition";
 import { Colliders, rand } from "../world/util";
 import { groundFace } from "../world/shapes";
@@ -126,54 +125,66 @@ const GLSL_FOG = `float fogF(float d) { return exp(-uFog * uFog * d * d); }`;
 
 type CaveSpace = CaveView["space"];
 
-/** Find a clear view from the engraved side and leave space for the reading card. */
-export function aimStone(space: CaveSpace, stone: P.Stone, at: THREE.Vector3, camera: THREE.PerspectiveCamera, phone: boolean, gate?: P.Gate) {
-  const portrait = phone && camera.aspect < 1;
+/** Select a shot in CSS pixels so the engraving clears the live quiz, including its microphone. */
+export function aimStone(space: CaveSpace, stone: P.Stone, camera: THREE.PerspectiveCamera,
+  screen: { width: number; height: number }, panel: { left: number; top: number }, portrait: boolean, gate?: P.Gate) {
+  const { width, height } = screen;
+  const top = portrait ? 92 : 68;
+  const bottom = portrait ? panel.top - 16 : height - 110;
+  const rightEdge = portrait ? width - 16 : panel.left - 16;
+  if (bottom <= top || rightEdge <= 16) return null;
   const normal = new THREE.Vector3(Math.sin(stone.rot), 0, Math.cos(stone.rot));
   const side = new THREE.Vector3(normal.z, 0, -normal.x);
   const face = new THREE.Vector3(stone.x, 1.45, stone.z).addScaledVector(normal, 0.235);
-  const corners = [-0.36, 0.36].flatMap((x) => [-0.36, 0.36].map((y) =>
+  const corners = [-0.37, 0.37].flatMap((x) => [-0.37, 0.37].map((y) =>
     face.clone().addScaledVector(side, x).add(new THREE.Vector3(0, y, 0))));
   const path = P.SACBE.filter(([x, z]) => Math.hypot(x - stone.x, z - stone.z) < 16)
     .map(([x, z]) => new THREE.Vector3(x, 0.2, z));
-  const passage = gate && new THREE.Vector3(gate.x, 2, gate.z);
+  const accent = gate && nearGateAccent(stone, gate);
+  const passage = gate && new THREE.Vector3(gate.x, 1.7, gate.z);
   const lens = new THREE.PerspectiveCamera(camera.fov, camera.aspect, 0.1, camera.far);
-  const projected = new THREE.Vector3(), ray = new THREE.Vector3(), player = new THREE.Vector3();
+  const projected = new THREE.Vector3(), right = new THREE.Vector3();
   const tangent = Math.tan(camera.fov * Math.PI / 360);
   let best: { pos: THREE.Vector3; look: THREE.Vector3 } | undefined, bestScore = -Infinity;
-  for (const distance of [3.5, 4.3, 5.4, 6.4, 2.8]) {
-    for (const offset of [-0.48, 0.48, 0]) {
+  for (const distance of [3.5, 4.3, 5.4, 6.4, 2.8, 7.5]) {
+    for (const offset of [-0.48, 0.48, 0, -0.75, 0.75]) {
       const pos = face.clone().addScaledVector(normal, distance).addScaledVector(side, offset * distance);
       pos.y += distance * 0.27;
       if (space.inside(pos) || space.free(pos, face) < 0.999 || corners.some((edge) => space.free(pos, edge) < 0.999)) continue;
-      const look = face.clone();
-      if (!portrait) {
-        const right = new THREE.Vector3(pos.z - face.z, 0, face.x - pos.x).normalize();
-        look.addScaledVector(right, distance * tangent * camera.aspect * (phone ? 0.32 : 0.48));
+      right.set(pos.z - face.z, 0, face.x - pos.x).normalize();
+      for (const anchor of [0.5, 0.36, 0.64]) {
+        const px = 16 + (rightEdge - 16) * anchor;
+        const py = top + (bottom - top) * 0.46;
+        const depth = pos.distanceTo(face);
+        const look = face.clone().addScaledVector(right, (1 - 2 * px / width) * depth * tangent * camera.aspect);
+        look.y += (2 * py / height - 1) * depth * tangent;
+        lens.position.copy(pos);
+        lens.lookAt(look);
+        lens.updateMatrixWorld();
+        const visible = (point: THREE.Vector3, lower = bottom, edge = rightEdge) => {
+          projected.copy(point).project(lens);
+          const x = (1 + projected.x) * width / 2, y = (1 - projected.y) * height / 2;
+          return projected.z < 1 && projected.z > -1 && x >= 16 && x <= edge && y >= top && y <= lower;
+        };
+        if (!corners.every((corner) => visible(corner))) continue;
+        const seenPath = path.some((point) => visible(point) && space.free(pos, point) >= 0.999);
+        const seenAccent = accent && visible(accent, portrait ? height - 242 : height - 96, width - 16)
+          && space.free(pos, accent) >= 0.999;
+        const seenPassage = passage && visible(passage, portrait ? height - 242 : height - 96, width - 16)
+          && space.free(pos, passage) >= 0.999;
+        const score = Number(seenPath) * 5 + Number(!!seenAccent) * 7 + Number(!!seenPassage) * 3 - Math.abs(distance - 3.5)
+          - Math.abs(anchor - 0.5) - pos.distanceTo(camera.position) * 0.05;
+        if (score > bestScore) { best = { pos, look }; bestScore = score; }
       }
-      look.y -= distance * tangent * (portrait ? 0.40 : 0.22);
-      lens.position.copy(pos);
-      lens.lookAt(look);
-      lens.updateMatrixWorld();
-      const visible = (point: THREE.Vector3) => {
-        projected.copy(point).project(lens);
-        return Math.abs(projected.x) < 0.94 && projected.y < 0.94 && projected.z < 1 &&
-          (portrait ? projected.y > 0.13 : projected.x < (phone ? 0.24 : 0.32) && projected.y > -0.82);
-      };
-      if (!visible(face) || !corners.every(visible)) continue;
-      ray.subVectors(face, pos);
-      const along = player.copy(at).setY(at.y + 1.1).sub(pos).dot(ray) / ray.lengthSq();
-      player.copy(pos).addScaledVector(ray, along);
-      const covered = along > 0 && along < 1 && player.y < at.y + 1.95
-        && Math.hypot(player.x - at.x, player.z - at.z) < 0.70;
-      const pathVisible = path.some((point) => visible(point) && space.free(pos, point) >= 0.999);
-      const gateVisible = !phone && passage && visible(passage) && space.free(pos, passage) >= 0.999;
-      const score = Number(pathVisible) * 4 + Number(!!gateVisible) * 3 - Number(covered) * 14
-        - Math.abs(distance - 4.3) - pos.distanceTo(camera.position) * 0.05;
-      if (score > bestScore) { best = { pos, look }; bestScore = score; }
     }
   }
   return best;
+}
+
+function nearGateAccent(stone: P.Stone, gate: P.Gate) {
+  const turn = new THREE.Vector3(gate.x - stone.x, 0, gate.z - stone.z).normalize();
+  return new THREE.Vector3(stone.x, 0.62, stone.z).addScaledVector(turn, 1.55)
+    .addScaledVector(new THREE.Vector3(Math.sin(stone.rot), 0, Math.cos(stone.rot)), 0.7);
 }
 
 export interface CaveView {
@@ -901,7 +912,7 @@ export function buildCave(): CaveView {
           a = (1.0 - f) * step(0.001, f); size *= 1.0 + f;
         } else {
           float age = uTime - uReward - reach;
-          a = smoothstep(0.0, 0.09, age) * (1.0 - smoothstep(0.19, 0.66, age));
+          a = smoothstep(0.0, 0.09, age) * (1.0 - smoothstep(0.19, 1.02, age));
           size *= 0.8 + 0.4 * a;
         }
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -980,10 +991,11 @@ export function buildCave(): CaveView {
       const { g } = entry;
       const index = P.SACBE.findIndex(([x, z]) => Math.hypot(x - g.x, z - g.z) < 1);
       if (index < 2) return;
-      const desktop = richFx() && useStore.getState().settings.quality === "high";
-      for (let i = 0; i < 3; i++) {
-        const [x, z] = i === 0 && desktop ? [stone.x, stone.z] : P.SACBE[index - 2 + i];
-        sPos.setXYZ(accentAt + i, x, i === 0 && desktop ? 1.1 : 0.48, z);
+      const first = nearGateAccent(stone, g);
+      sPos.setXYZ(accentAt, first.x, first.y, first.z);
+      for (let i = 1; i < 3; i++) {
+        const [x, z] = P.SACBE[index - 2 + i];
+        sPos.setXYZ(accentAt + i, x, 0.48, z);
       }
       sPos.needsUpdate = true;
       pointsU.uReward.value = pointsU.uTime.value;

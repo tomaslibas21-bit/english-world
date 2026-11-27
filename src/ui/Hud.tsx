@@ -188,7 +188,7 @@ export function Hud() {
       </div>
     );
   }
-  const banner = note === "banner" && hud.zoneBanner ? splitLead(hud.zoneBanner.title) : null;
+  const banner = (!hud.glyph || hud.glyph.solved) && note === "banner" && hud.zoneBanner ? splitLead(hud.zoneBanner.title) : null;
   const subtitle = hud.zoneBanner?.sub?.trim();
   const zone = hud.minimap.zone;
   const kind = hud.prompt?.kind;
@@ -610,7 +610,7 @@ function Minimap({ w, h }: Screen) {
   const card = useRef<HTMLSpanElement>(null);
   const mm = useStore((s) => s.hud.minimap);
   const bearing = useStore((s) => s.hud.caveBearing);
-  const zoneName = useStore((s) => s.hud.zoneName);
+  const zoneName = useStore((s) => s.hud.glyph && !s.hud.glyph.solved ? "" : s.hud.zoneName);
   // Indoors there is no map to show: the round map folds into a small card with the place's name (all of it, on as
   // many lines as it needs) and unfolds again at the door. The frame glides between the two shapes, so indoors it
   // takes the card's own size, measured here (styles.css ".minimap").
