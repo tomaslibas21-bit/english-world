@@ -83,10 +83,11 @@ describe("car models", () => {
       const painted = (kit.createInstance(color).getObjectByName("body") as THREE.Mesh).geometry;
       const weights = masked.getAttribute("carPaint"), base = masked.getAttribute("color"), output = painted.getAttribute("color");
       const paint = new THREE.Color(color);
-      for (const wanted of [0, 0.56, 0.9]) {
-        const index = Array.from(weights.array).findIndex((weight) => Math.abs(weight - wanted) < 0.025);
-        expect(index, `${model} has a swatch for paint weight ${wanted}`).toBeGreaterThanOrEqual(0);
-        const weight = weights.getX(index);
+      const weightValues = Array.from(weights.array);
+      const expectedWeights = [0, Math.fround(0.56), 1];
+      expect(new Set(weightValues)).toEqual(new Set(expectedWeights));
+      for (const weight of expectedWeights) {
+        const index = weightValues.indexOf(weight);
         expect(output.getX(index)).toBeCloseTo(base.getX(index) + weight * paint.r, 6);
         expect(output.getY(index)).toBeCloseTo(base.getY(index) + weight * paint.g, 6);
         expect(output.getZ(index)).toBeCloseTo(base.getZ(index) + weight * paint.b, 6);

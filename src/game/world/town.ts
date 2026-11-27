@@ -77,10 +77,6 @@ const MAIN_CROSSINGS = [-50, 22, 100];
 const MAIN_CROSSING_HALF = 1.6;
 const BASIN_RADIUS = 3.6;
 const APRON_RADIUS = BASIN_RADIUS + 0.55;
-const ROAD_CROWN = [
-  [0, "#565b62"], [0.16, "#595e65"], [0.38, "#5d6269"], [0.5, "#5f646b"],
-  [0.62, "#5d6269"], [0.84, "#595e65"], [1, "#565b62"],
-] as const;
 /** Open grass between the town's west edge and the foot of the hills beyond it (m). */
 const WEST_MEADOW = 40;
 /** The letters' colour on a building's printed sign: its trim, or a dark one when the trim is too pale to read on the
@@ -724,15 +720,12 @@ function drawGround(): HTMLCanvasElement {
   for (const rd of ROADS) roadRect(x, rd, rd.w / 2 + SIDEWALK, P.sidewalk);
   for (const rd of ROADS) roadRect(x, rd, rd.w / 2 + SIDEWALK - 0.25, P.sidewalkInner);
   // roads
+  for (const rd of ROADS) roadRect(x, rd, rd.w / 2, P.road);
   const vs = ROADS.filter((d) => d.x1 === d.x2), hs = ROADS.filter((d) => d.z1 === d.z2);
   const junctions: { v: Road; h: Road }[] = [];
   for (const v of vs) for (const h of hs) {
     if (v.x1 < h.x1 - 1 || v.x1 > h.x2 + 1 || h.z1 < v.z1 - 1 || h.z1 > v.z2 + 1) continue;
     junctions.push({ v, h });
-  }
-  for (const rd of ROADS) {
-    if (MAPLE_BLOCKS) paintRoad(rd);
-    else roadRect(x, rd, rd.w / 2, P.road);
   }
   // markings (blocks style: drawn as geometry by addMarkings, sharp up close)
   for (const rd of STYLED ? ROADS : []) {
@@ -813,61 +806,14 @@ function drawGround(): HTMLCanvasElement {
   if (STYLED) groundExtras(x, toC, PPM);
   return c;
 
-  function paintRoad(rd: Road) {
-    const horiz = rd.z1 === rd.z2, half = rd.w / 2;
-    const crown = horiz
-      ? x.createLinearGradient(...toC(rd.x1, rd.z1 - half), ...toC(rd.x1, rd.z1 + half))
-      : x.createLinearGradient(...toC(rd.x1 - half, rd.z1), ...toC(rd.x1 + half, rd.z1));
-    for (const [offset, color] of ROAD_CROWN) crown.addColorStop(offset, color);
-    roadRect(x, rd, half, crown);
-
-    const start = horiz ? Math.min(rd.x1, rd.x2) : Math.min(rd.z1, rd.z2);
-    const end = horiz ? Math.max(rd.x1, rd.x2) : Math.max(rd.z1, rd.z2);
-    const openings: [number, number][] = [];
-    for (const { v, h } of junctions) {
-      if (rd !== v && rd !== h) continue;
-      const center = horiz ? v.x1 : h.z1;
-      const extent = (horiz ? v.w : h.w) / 2 + CROSSING_APPROACH;
-      openings.push([center - extent, center + extent]);
-    }
-    if (rd.name === ROAD_EDITION.edge.street) {
-      for (const center of MAIN_CROSSINGS) openings.push([center - MAIN_CROSSING_HALF, center + MAIN_CROSSING_HALF]);
-      if (ROAD_EDITION.enabled) openings.push([start, ROAD_EDITION.edge.x]);
-    }
-    openings.sort(([a], [b]) => a - b);
-    openings.push([end, end]);
-
-    // Lay base asphalt over the crown at openings and the road ends, fading over the last two metres of each span.
-    const base = horiz
-      ? x.createLinearGradient(...toC(start, rd.z1), ...toC(end, rd.z1))
-      : x.createLinearGradient(...toC(rd.x1, start), ...toC(rd.x1, end));
-    const stop = (at: number, color: string) => base.addColorStop((at - start) / (end - start), color);
-    const clear = P.road + "00";
-    let from = start;
-    stop(start, P.road);
-    for (const [openStart, openEnd] of openings) {
-      const to = Math.min(end, openStart);
-      if (to > from) {
-        const feather = Math.min(2, (to - from) / 2);
-        stop(from, P.road);
-        stop(from + feather, clear);
-        stop(to - feather, clear);
-        stop(to, P.road);
-      }
-      from = Math.max(from, openEnd);
-    }
-    stop(end, P.road);
-    roadRect(x, rd, half, base);
-  }
-
-  function rectW(x: CanvasRenderingContext2D, ax: number, az: number, bx: number, bz: number, col: string | CanvasGradient) {
+  function rectW(x: CanvasRenderingContext2D, ax: number, az: number, bx: number, bz: number, col: string) {
     const [x0, z0] = toC(Math.min(ax, bx), Math.min(az, bz)), [x1, z1] = toC(Math.max(ax, bx), Math.max(az, bz));
     x.fillStyle = col; x.fillRect(x0, z0, x1 - x0, z1 - z0);
   }
   function rectFill(x: CanvasRenderingContext2D, cx: number, cz: number, w: number, d: number) {
     const [x0, z0] = toC(cx, cz); x.fillRect(x0, z0, w * PPM, d * PPM);
   }
-  function roadRect(x: CanvasRenderingContext2D, rd: Road, half: number, col: string | CanvasGradient) {
+  function roadRect(x: CanvasRenderingContext2D, rd: Road, half: number, col: string) {
     rectW(x, Math.min(rd.x1, rd.x2) - (rd.x1 === rd.x2 ? half : 0), Math.min(rd.z1, rd.z2) - (rd.z1 === rd.z2 ? half : 0),
       Math.max(rd.x1, rd.x2) + (rd.x1 === rd.x2 ? half : 0), Math.max(rd.z1, rd.z2) + (rd.z1 === rd.z2 ? half : 0), col);
   }
@@ -2279,11 +2225,7 @@ function addTrees(group: THREE.Group, col: Colliders, r: () => number, photo: Ad
       // the one in Maggie's drive moves to the west of it, out of the conversation camera's view (it frames from the east)
       add(inDrive(tx, tz, 1.6) ? CEDAR_DRIVE.x1 - 3.2 : tx, tz, 0.9);
     }
-    if (!nearIntersection(x, -61.5)) {
-      const tx = x + 5 + r() * 2;
-      // Open the pier sightline. Both instances and the footprint are built from this position.
-      add(tx - (MAPLE_BLOCKS && x === -40 ? 3 : 0), -61.8, 0.85);
-    }
+    if (!nearIntersection(x, -61.5)) add(x + 5 + r() * 2, -61.8, 0.85);
   }
   // park
   for (let i = 0; i < 26; i++) {
@@ -2341,26 +2283,11 @@ function addTrees(group: THREE.Group, col: Colliders, r: () => number, photo: Ad
     new THREE.IcosahedronGeometry(0.9, 0).scale(0.76, 1.04, 0.86).translate(0.92, 4.34, 0.02),
     lowLobe(),
   ], false)!;
-  if (!STYLED) {
-    // Vertex shade multiplies each instance's fall colour. The lower facets stay warm orange.
-    const copper = new THREE.Color("#d67d41"), shade = new THREE.Color("#b0663a");
-    shade.r /= copper.r; shade.g /= copper.g; shade.b /= copper.b;
-    leafGeo.computeVertexNormals();
-    const normal = leafGeo.getAttribute("normal"), colors = new Float32Array(normal.count * 3);
-    for (let i = 0; i < normal.count; i++) {
-      const sun = THREE.MathUtils.clamp(normal.getY(i) * 1.5 + 0.1, 0, 1);
-      colors[i * 3] = THREE.MathUtils.lerp(shade.r, 1, sun);
-      colors[i * 3 + 1] = THREE.MathUtils.lerp(shade.g, 1, sun);
-      colors[i * 3 + 2] = THREE.MathUtils.lerp(shade.b, 1, sun);
-    }
-    leafGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-  }
   const trunks = new THREE.InstancedMesh(trunkGeo, mat(STYLED ? "#7a5236" : "#70543e"), n);
-  const leaves = new THREE.InstancedMesh(leafGeo, STYLED ? canopyMaterial() : swaying(new THREE.MeshLambertMaterial({ flatShading: true, vertexColors: true })), n);
+  const leaves = new THREE.InstancedMesh(leafGeo, STYLED ? canopyMaterial() : swaying(new THREE.MeshLambertMaterial({ flatShading: true })), n);
   trunks.name = "maple-trunks"; leaves.name = "maple-crowns";
   // maples in their fall colours (one in eight has not turned yet)
   const palette = STYLED ? ["#d9542b", "#e8833a", "#f2b440", "#c8402f", "#7fae4a", "#5f9e46", "#e0692c", "#b8d05a"] : FALL;
-  const fallTint = ["#e07740", "#e9a34b", "#efb951", "#d44e36", "#e4a747", "#c54636", "#d67d41", "#9bb04a"];
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3();
   spots.forEach(([x, z, sc], i) => {
     const own = i >= town, rr = own ? ring : r;
@@ -2370,7 +2297,7 @@ function addTrees(group: THREE.Group, col: Colliders, r: () => number, photo: Ad
     leaves.setMatrixAt(i, m4);
     // (the ring's maples have all turned: they stand against the slate, not among the street's greens)
     const leafCol = own ? FALL[Math.floor(rr() * 7)] : palette[Math.floor(r() * palette.length)];
-    leaves.setColorAt(i, STYLED ? grade(leafCol) : new THREE.Color(fallTint[FALL.indexOf(leafCol)]));
+    leaves.setColorAt(i, STYLED ? grade(leafCol) : new THREE.Color(leafCol));
     if (own) { col.addCircle(x, z, 0.35 * sc); return; }
     treeSpots.push({ x, z, s: sc, color: leafCol });
     if (["#d9542b", "#c8402f", "#b5382c", "#e0692c"].includes(leafCol)) photo("maple", x, 3.2 * s.y, z);

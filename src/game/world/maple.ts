@@ -278,10 +278,8 @@ export function addMapleDecor(c: MapleCtx): (t: number, dt: number) => void {
     const S = 256, cv = document.createElement("canvas");
     cv.width = cv.height = S;
     const g2 = cv.getContext("2d")!, br = rand(88);
-    g2.fillStyle = MAPLE_BLOCKS ? "#a58b76" : "#a89684"; g2.fillRect(0, 0, S, S);
-    const tones = MAPLE_BLOCKS
-      ? ["#a66350", "#af705a", "#b87b63", "#aa6956", "#9e614f", "#b57761"]
-      : ["#b9664c", "#ad5c45", "#c27458", "#b56a52", "#a65843", "#c07a5f"];
+    g2.fillStyle = "#a89684"; g2.fillRect(0, 0, S, S);
+    const tones = ["#b9664c", "#ad5c45", "#c27458", "#b56a52", "#a65843", "#c07a5f"];
     const inset = MAPLE_BLOCKS ? 1 : 1.5;
     for (let row = 0; row < 8; row++) for (let i = -1; i < 4; i++) {
       g2.fillStyle = tones[Math.floor(br() * tones.length)];
@@ -371,39 +369,28 @@ export function addMapleDecor(c: MapleCtx): (t: number, dt: number) => void {
     };
     let n = 0;
     for (const [a, b] of strings) {
-      // Keep the hotel arrival open between its two banner poles. Even short flags conceal the low valance.
+      // Keep the hotel strand high over the valance and dip the civic strands under the raised plaques.
       const civic = a[0] >= 20 && a[0] < 39 && b[0] > 35 && b[0] < 52;
-      const acrossPost = civic && a[1] < b[1];
-      const H = 4.42, sag = civic ? 1.07 : 0.7, len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const H = 4.42, sag = a[0] < -80 ? 0.22 : civic ? 1.07 : 0.7;
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const count = Math.floor((len - 1.6) / 0.66);
-      if (a[0] < -80) { n += count; continue; }
       const dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len, nx = -dz, nz = dx;
       const pt = (u: number) => [a[0] + (b[0] - a[0]) * u, H - 4 * sag * u * (1 - u), a[1] + (b[1] - a[1]) * u];
-      const SEG = 22, none = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+      // A parabola needs only 14 segments here. Use the saved triangles for the flags.
+      const SEG = 14, none = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
       for (let s = 0; s < SEG; s++) {
         const p0 = pt(s / SEG), p1 = pt((s + 1) / SEG);
         tri(p0, p1, [p1[0], p1[1] - 0.035, p1[2]], "#3a3d42", none);
         tri(p0, [p1[0], p1[1] - 0.035, p1[2]], [p0[0], p0[1] - 0.035, p0[2]], "#3a3d42", none);
       }
       for (let j = 0; j < count; j++) {
-        const west = j < 6, rank = west ? 5 - j : j - (count - 6);
-        // On the strand across the post office, place the inner flags beside the plaque in the view from the square.
-        // The other civic strand continues east beyond the plaque.
-        const inner = west ? 0.519 : 0.749;
-        const u = acrossPost ? inner + (west ? -1 : 1) * rank * 0.36 / len : (0.8 + j * 0.66 + 0.33) / len;
-        const avenueColor = PENNANTS[n++ % PENNANTS.length];
-        if (civic && j >= 6 && j < count - 6) continue;
-        const p = pt(u);
-        const x = p[0], nearThreads = a[0] > -36 && b[0] < 0;
-        if (nearThreads && (Math.abs(x + 24) < 1.45 || Math.abs(x + 26) < 1.65 || Math.abs(x + 10) < 1.45)) continue;
-        if (a[0] > -49 && b[0] < -32 && Math.abs(x + 41) < 1.55) continue;
-        const drop = civic ? 0.32 : nearThreads ? 0.30 : 0.62;
-        const color = civic ? PENNANTS[[0, 1, 3][j % 3]] : avenueColor;
-        const halfWidth = civic ? 0.15 : 0.24;
-        const left = pt(u - halfWidth / len), right = pt(u + halfWidth / len);
-        tri([left[0], (civic ? left[1] : p[1]) - 0.02, left[2]],
-          [right[0], (civic ? right[1] : p[1]) - 0.02, right[2]], [p[0], p[1] - drop, p[2]],
-          color, [[0, 0, 0], [0, 0, 0], [nx, 0, nz]]);
+        const u = (0.8 + j * 0.66 + 0.33) / len, p = pt(u), x = p[0];
+        const shopWindow = a[0] > -36 && b[0] < 0 && (Math.abs(x + 24) < 1.45 || Math.abs(x + 26) < 1.65 || Math.abs(x + 10) < 1.45);
+        const cornerSign = a[0] > -49 && b[0] < -32 && Math.abs(x + 41) < 1.55;
+        const drop = shopWindow || cornerSign ? 0.30 : 0.62;
+        const left = pt(u - 0.24 / len), right = pt(u + 0.24 / len);
+        tri([left[0], left[1] - 0.02, left[2]], [right[0], right[1] - 0.02, right[2]], [x, p[1] - drop, p[2]],
+          PENNANTS[n++ % PENNANTS.length], [[0, 0, 0], [0, 0, 0], [nx, 0, nz]]);
       }
     }
     if (pos.length) {
