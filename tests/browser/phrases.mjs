@@ -485,7 +485,7 @@ async function testGame(browser, game, size, budget) {
         await run.answer(true);
         earned.set(next.f, `${next.f} · ${next.p}`);
         if (retried) {
-          assert.ok(gap >= 3, `the missed phrase came back after ${gap} gate`);
+          assert.ok(gap >= 2 && gap <= 4, `the missed phrase came back after ${gap} gates`);
           comeback = next;
           return;
         }
