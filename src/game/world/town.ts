@@ -30,6 +30,7 @@ import { previewCones } from "../road/props";
 import { FIRST_GATE } from "../road/run";
 import { PIECE_LENGTH, ribbon, Track, type RoadOpening } from "../road/track";
 import { GROUND_BLOCKS, groundPalette, groundExtras, groundMaterial, seaMaterial, trunkGeometry, canopyGeometry, canopyMaterial, bushGeometry, bushMaterial, outlineInstanced, cloudMaterial, cloudPuff } from "./styled";
+import { ceibaLeaflet, CEIBA_LEAFLETS, CEIBA_SLATE, CEIBA_CHALK, CEIBA_TERRACOTTA } from "./shapes";
 
 export interface Door { loc: string; bid: string; x: number; z: number; face: "n" | "s" | "e" | "w"; name: string; outX: number; outZ: number; rot: number }
 
@@ -1436,7 +1437,7 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
     for (const s of [-1, 1]) cafeTable(M, col, dx + t[0] * s * 3.4 + n[0] * 3.2, dz + t[1] * s * 3.4 + n[1] * 3.2, "#e8743b");
     const boardX = dx + t[0] * 1.8 + n[0] * 1.6, boardZ = dz + t[1] * 1.8 + n[1] * 1.6;
     const ceiba = THEME.roomExtras.cafeMx;
-    M.add("board", mat(ceiba ? "#a96949" : "#2f3a33"), boxGeo(0.8, 1, 0.1, 0, 0.55, 0).rotateX(0.2).rotateY(rotY).translate(boardX, 0, boardZ));
+    M.add("board", mat(ceiba ? CEIBA_TERRACOTTA : "#2f3a33"), boxGeo(0.8, 1, 0.1, 0, 0.55, 0).rotateX(0.2).rotateY(rotY).translate(boardX, 0, boardZ));
     if (ceiba) ceibaChalkFace(M, boardX, boardZ, rotY);
     col.addBox(boardX, boardZ, Math.abs(t[0]) * 0.9 + Math.abs(n[0]) * 0.45, Math.abs(t[1]) * 0.9 + Math.abs(n[1]) * 0.45);
   }
@@ -1527,19 +1528,21 @@ function displayGlassMaterial() {
 /** The outdoor A-frame is unlettered. Bake the slate and chalk strokes into the street geometry. */
 function ceibaChalkFace(M: Merger, x: number, z: number, rotY: number) {
   const place = (geo: THREE.BufferGeometry) => geo.translate(0, 0.55, 0).rotateX(0.2).rotateY(rotY).translate(x, 0, z);
-  M.add("ceiba-a-frame-slate", mat("#234942"), place(new THREE.PlaneGeometry(0.70, 0.87).translate(0, 0, 0.051)), false);
-  const cup = new THREE.Shape().moveTo(-0.18, 0.04).lineTo(0.12, 0.04)
-    .quadraticCurveTo(0.11, -0.17, -0.03, -0.17).quadraticCurveTo(-0.17, -0.17, -0.18, 0.04);
-  const handle = new THREE.Shape().moveTo(0.12, 0.025).quadraticCurveTo(0.31, 0.045, 0.22, -0.088)
-    .quadraticCurveTo(0.18, -0.125, 0.099, -0.114).lineTo(0.108, -0.092)
-    .quadraticCurveTo(0.17, -0.097, 0.195, -0.067).quadraticCurveTo(0.242, 0.018, 0.117, 0.002).closePath();
-  const saucer = new THREE.Shape().moveTo(-0.23, -0.20).quadraticCurveTo(-0.04, -0.235, 0.22, -0.20)
-    .quadraticCurveTo(-0.04, -0.28, -0.23, -0.20);
-  const steam = [-0.08, 0.037].map((offset) => new THREE.Shape().moveTo(offset, 0.105)
-    .bezierCurveTo(offset + 0.085, 0.185, offset - 0.075, 0.207, offset + 0.014, 0.30)
-    .bezierCurveTo(offset - 0.035, 0.196, offset + 0.117, 0.175, offset, 0.105));
-  const chalk = new THREE.ShapeGeometry([cup, handle, saucer, ...steam], 5).translate(0, 0, 0.052);
-  M.add("ceiba-a-frame-chalk", mat("#fff3d7"), place(chalk), false);
+  const slateWidth = 0.70;
+  M.add("ceiba-a-frame-slate", mat(CEIBA_SLATE), place(new THREE.PlaneGeometry(slateWidth, 0.87).translate(0, 0, 0.051)), false);
+  const leaflets = CEIBA_LEAFLETS.map(([tipX, tipY]) => {
+    const leaflet = new THREE.Shape();
+    ceibaLeaflet(leaflet, tipX, tipY);
+    return leaflet;
+  });
+  const stem = new THREE.Shape().moveTo(-1.5, 0).quadraticCurveTo(-0.5, -5, -4.5, -8)
+    .quadraticCurveTo(-4, -11, -1.5, -10).quadraticCurveTo(2.5, -6, 1.5, 0).closePath();
+  const chalk = new THREE.ShapeGeometry([...leaflets, stem], 5);
+  chalk.computeBoundingBox();
+  const { min, max } = chalk.boundingBox!;
+  const scale = slateWidth / (2 * (max.x - min.x));
+  chalk.translate(-(min.x + max.x) / 2, -(min.y + max.y) / 2, 0).scale(scale, scale, 1).translate(0, 0, 0.052);
+  M.add("ceiba-a-frame-chalk", mat(CEIBA_CHALK), place(chalk), false);
 }
 
 /** A shop window that stands out half a metre from the wall: a riser under it, the shop's colour round it, a lit back

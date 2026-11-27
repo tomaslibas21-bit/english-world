@@ -64,20 +64,22 @@ it("keeps Café La Ceiba daylight and the counter within the blocks render budge
       const [title, ...rows] = THEME.boards[key];
       const map = canvases.find((canvas) => canvas.text[0]?.value === title)!;
       expect([map.width, map.height]).toEqual([1024, height]);
-      expect(map.text[0].color).toBe("#F2CA78");
+      expect(map.text[0]).toMatchObject({ color: "#FFD277", left: 56, y: 90 });
       expect(map.text.slice(1).map((run) => run.value)).toEqual(rows.flatMap((row) => row.split("|").filter(Boolean)));
-      expect(map.text.at(-1)!.y).toBeCloseTo(height * 0.90);
+      expect(map.text.at(-1)!.y).toBeCloseTo(height - 14 - 28);
       for (const [item, price] of rows.map((row) => row.split("|"))) {
         const name = map.text.find((run) => run.value === item);
         const cost = map.text.find((run) => run.value === price && (!name || run.y === name.y))!;
-        expect(cost.color).toBe("#FFF3D7");
-        expect(cost.size).toBeGreaterThan(38);
-        expect(cost.right).toBeLessThanOrEqual(map.width - 52);
-        expect(cost.y + 8).toBeLessThan(height * 0.92);
+        expect(cost.color).toBe("#FFF3DC");
+        expect(cost.right).toBe(968);
+        expect(cost.y + 8).toBeLessThan(height - 14);
         if (item) {
+          expect(cost.size).toBeGreaterThan(38);
           expect(name!.color).toBe(cost.color);
-          expect(name!.left).toBeGreaterThanOrEqual(52);
-          expect(name!.right + 30).toBeLessThanOrEqual(cost.left);
+          expect(name!.left).toBe(56);
+          expect(name!.right + 28).toBeLessThanOrEqual(cost.left);
+        } else {
+          expect(cost).toMatchObject({ size: 22, y: 115 });
         }
       }
       const heading = map.text[0], lastItem = map.text.at(-2)!, lastPrice = map.text.at(-1)!;

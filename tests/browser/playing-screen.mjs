@@ -62,18 +62,21 @@ async function openMenu(page) {
   await page.locator('.toolbar .ride-menu[aria-expanded="true"]').waitFor();
 }
 
-async function checkPhoneToolbar(page, label, { width, columns, radio, course, prompt = false }) {
+async function checkPhoneToolbar(page, label, { width, columns, radio, course, prompt = false, ride = false }) {
   await openMenu(page);
   const drawerButtons = ".toolbar-drawer .icon-btn";
   const menu = ".toolbar .ride-menu";
   const obstacles = [".objective-card", ".minimap", ".zone-banner", ".town-toasts .toast", ".coach", ".joy", ".jump-btn", ".act-btn", ".drive-horn", ".prompt.touch"];
-  const { boxes, overlaps } = await layout(page, [drawerButtons, menu, ...obstacles]);
+  const stackedRadio = ".toolbar-extra .radio-btn";
+  const { boxes, overlaps } = await layout(page, [drawerButtons, menu, stackedRadio, ...obstacles]);
   const drawer = boxes.filter((b) => b.selector === drawerButtons), all = boxes.filter((b) => b.selector.startsWith(".toolbar"));
   const lefts = [...new Set(drawer.map((b) => b.left))].sort((a, b) => b - a);
-  assert.equal(drawer.filter((b) => b.radio).length, Number(radio), `${label}: radio counted in the drawer`);
+  const radioInDrawer = radio && !ride;
+  assert.equal(drawer.filter((b) => b.radio).length, Number(radioInDrawer), `${label}: radio counted in the drawer`);
+  assert.equal(boxes.filter((b) => b.selector === stackedRadio).length, Number(radio && ride), `${label}: radio counted in the stack`);
   assert.equal(drawer.filter((b) => b.lr).length, 1, `${label}: LR is in the drawer`);
   assert.equal(drawer.filter((b) => b.course).length, Number(course), `${label}: optional course link counted in the drawer`);
-  const { single } = portraitToolbarRows({ hasHelp: true, hasRadio: radio, hasCourse: course });
+  const { single } = portraitToolbarRows({ hasHelp: true, hasRadio: radioInDrawer, hasCourse: course });
   assert.equal(drawer.length, single, `${label}: every drawer button is visible`);
   assert.equal(lefts.length, columns, `${label}: ${JSON.stringify(drawer)}`);
   assert(all.every((b) => lefts.includes(b.left)), `${label}: every button is in a right-edge column`);
@@ -240,11 +243,18 @@ try {
     await menu.waitFor();
     await firstAction.waitFor({ state: "hidden" });
     const menuCount = await menu.count();
-    assert.equal(await visibleTools.count(), menuCount + (phone ? 0 : radioCount), `${label}: only Meniu${phone ? "" : " and the available radio"}`);
+    const radioShown = await toolbar.locator(".radio-btn:visible").count(); // the radio stands above Meniu in rides (owner, 27 Nov)
+    assert(radioShown <= radioCount, `${label}: at most the available radio`);
+    assert.equal(await visibleTools.count(), menuCount + radioShown, `${label}: only Meniu and the stacked radio`);
     assert.equal(await menu.locator(".due-badge").innerText(), "1", `${label}: Meniu shows the due card`);
     const [menuBox] = await settledBoxes(page, [".ride-menu"]);
     assert.equal(menuBox.left, firstTool.left, `${label}: menu in the first tool's column`);
-    assert.equal(menuBox.top, firstTool.top, `${label}: menu in the first tool's row`);
+    if (radioShown) {
+      const [radioBox] = await settledBoxes(page, [".toolbar .radio-btn"]);
+      assert(Math.abs(radioBox.right - menuBox.right) <= 1, `${label}: radio right-aligned with the menu`);
+      assert(radioBox.bottom <= menuBox.top, `${label}: radio above the menu`);
+      assert.equal(radioBox.top, firstTool.top, `${label}: the stack starts in the first tool's row`);
+    } else assert.equal(menuBox.top, firstTool.top, `${label}: menu in the first tool's row`);
     await checkFolded(page, label, phone ? 44 : 48);
     if (!phone) assert(await page.locator(".ride-strip").isVisible(), "the first ride starts with the full key strip");
 
@@ -261,20 +271,20 @@ try {
     assert.deepEqual(anchored(expanded.boxes), anchored(parked.boxes), `${label}: the minimap and controls stayed in place`);
     assert.deepEqual(expanded.overlaps, [], `${label}: open ride toolbar ${JSON.stringify(expanded)}`);
     if (phone) {
-      await checkPhoneToolbar(page, `${label} open ride toolbar`, phoneLayout);
+      await checkPhoneToolbar(page, `${label} open ride toolbar`, { ...phoneLayout, ride: true });
       await setRadioAvailable(page, false);
-      await checkPhoneToolbar(page, `${label} open ride toolbar without radio`, { ...phoneLayout, radio: false });
+      await checkPhoneToolbar(page, `${label} open ride toolbar without radio`, { ...phoneLayout, radio: false, ride: true });
       await setRadioAvailable(page, true);
       await checkMovingNotes(page, `${label} open ride toolbar`, height);
     }
     await page.waitForTimeout(6000);
-    assert.equal(await visibleTools.count(), menuCount + (phone ? 0 : radioCount), `${label}: Meniu folded after five idle seconds`);
+    assert.equal(await visibleTools.count(), menuCount + (await toolbar.locator(".radio-btn:visible").count()), `${label}: Meniu folded after five idle seconds`);
     if (phone) {
       // A new task opens the card briefly without taking the learner out of the car.
       await press(".ride-menu");
       await page.evaluate((id) => window.__ew.game.setObjective(id), nextTask);
       await page.locator(".objective-card.fresh").waitFor();
-      await checkPhoneToolbar(page, `${label} open ride toolbar and open task`, phoneLayout);
+      await checkPhoneToolbar(page, `${label} open ride toolbar and open task`, { ...phoneLayout, ride: true });
       await press(".ride-menu");
       await page.locator(".objective-card.collapsed").waitFor();
     }

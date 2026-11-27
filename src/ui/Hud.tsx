@@ -388,9 +388,9 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = fal
   const listHint = useStore((s) => s.hud.coach?.step === "list" && !s.hud.coach.ok && !s.hud.walking && !s.hud.ride) && hint;
   const phone = portraitPhone || sidewaysPhone;
   const folds = phone || riding;
-  // On a computer the radio sits above the menu button during a ride; on a phone or in the surf lesson it is one of
-  // the drawer's buttons.
-  const radioInDrawer = phone || surf;
+  // The surf header reserves one toolbar slot. In rides and mini-games the radio sits above Menu.
+  const radioStack = riding && !surf && hasRadio;
+  const radioInDrawer = (phone || surf) && !radioStack;
   const toolbar = useRef<HTMLDivElement>(null);
   const fitLimit = useRef<HTMLDivElement>(null);
   const hornInMenu = canHonk && !touch && hornReady;
@@ -421,7 +421,7 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = fal
     update();
     return () => observer?.disconnect();
   }, [folds, portraitPhone, w, h, touch, prompt, panel, riding, single, radioInDrawer]);
-  const columns = toolbarColumns(single, portraitPhone ? Math.max(maxRows, split) : maxRows);
+  const columns = toolbarColumns(single, portraitPhone && !radioStack ? Math.max(maxRows, split) : maxRows);
   const toolPositions = columns.flatMap((count, column) => Array.from({ length: count }, (_, row) => ({
     "--tool-column": column + 1, "--tool-row": row,
   })));
@@ -509,7 +509,7 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = fal
   const radioSlots = radioInDrawer && hasRadio ? 1 : 0;
   return (
     <div ref={toolbar} onKeyDown={activateHudButton}
-      className={className + " in-ride folds" + (phone ? " phone-menu" : "") + (portraitPhone ? " portrait-toolbar" : "") + (open ? " menu-open" : "") + (columns.length === 2 ? " two-columns" : "") + (!surf && sidewaysPhone && columns.length > 1 ? " drawer-label-below" : "")}>
+      className={className + " in-ride folds" + (radioStack ? " ride-radio-stack" : "") + (phone ? " phone-menu" : "") + (portraitPhone ? " portrait-toolbar" : "") + (open ? " menu-open" : "") + (columns.length === 2 ? " two-columns" : "") + (!surf && sidewaysPhone && columns.length > 1 ? " drawer-label-below" : "")}>
       <button className="icon-btn ride-menu" title={menuLabel} aria-label={menuUnread ? `${menuLabel}, ${unread} ${L("neperskaitytos žinutės")}` : menuLabel} aria-expanded={open} aria-controls="town-tools"
         onClick={() => {
           if (open) closeMenu();
@@ -521,7 +521,7 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = fal
         <Icon name="menu" size={25} />
         {menuUnread && <span className="text-unread menu-unread" aria-hidden><Icon name="mail" size={12} /></span>}
         {!!due && !open && <span className="due-badge" aria-hidden>{due}</span>}
-        {phone && !open && !radioOpen && <RadioMenuLamp />}
+        {phone && radioInDrawer && !open && !radioOpen && <RadioMenuLamp />}
       </button>
       <div className="toolbar-fit-limit" ref={fitLimit} aria-hidden />
       <div className="toolbar-drawer" id="town-tools" data-pad-scope="drawer" inert={!open} style={{ "--drawer-rows": columns[0] } as CSSProperties} onPointerDown={menuOpen ? keepOpen : undefined} onClick={menuOpen ? keepOpen : undefined}>
@@ -534,7 +534,7 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = fal
           {course && slot(course, actions.length + radioSlots + 1)}
         </div>
       </div>
-      {!radioInDrawer && <div className="toolbar-extra"><RadioTool shortcut={EDITION.id !== "es" || shortcuts} /></div>}
+      {!radioInDrawer && <div className="toolbar-extra"><RadioTool phone={phone} shortcut={EDITION.id !== "es" || shortcuts} /></div>}
     </div>
   );
 }

@@ -272,17 +272,17 @@ a.icon-btn, a.lh-tool { text-decoration: none; }
 /* Folded (any phone; a ride or a mini-game on a computer): the round menu button, the drawer under it in the fewest
    even columns that fit above the controls (Hud.tsx Toolbar). */
 .toolbar.folds { --tool-bottom: max(8px, env(safe-area-inset-bottom)); flex-direction: row-reverse; align-items: flex-start; }
-.toolbar.folds:not(.phone-menu, .surf-toolbar):has(> .toolbar-extra .radio-btn) {
+.toolbar.folds.ride-radio-stack {
   flex-direction: column-reverse; align-items: flex-end;
 }
 .toolbar.folds.phone-menu { --tool-size: 44px; --tool-gap: 4px; }
 .hud.has-touch .toolbar.folds { --tool-bottom: calc(108px + env(safe-area-inset-bottom)); }
 .toolbar .ride-menu { border-radius: 50%; }
 .toolbar.folds .icon-btn { width: var(--tool-size); height: var(--tool-size); }
-.toolbar.folds:not(.phone-menu, .surf-toolbar):has(> .toolbar-extra .radio-btn) > .ride-menu,
-.toolbar.folds > .toolbar-extra .radio-btn { width: 44px; height: 44px; }
-.toolbar.folds:not(.phone-menu, .surf-toolbar):has(> .toolbar-extra .radio-btn) > .ride-menu::before,
-.toolbar.folds:not(.phone-menu, .surf-toolbar) > .toolbar-extra .radio-btn::before {
+.toolbar.folds.ride-radio-stack > .ride-menu,
+.toolbar.folds.ride-radio-stack > .toolbar-extra .radio-btn { width: 44px; height: 44px; }
+.toolbar.folds.ride-radio-stack:not(.phone-menu) > .ride-menu::before,
+.toolbar.folds.ride-radio-stack:not(.phone-menu) > .toolbar-extra .radio-btn::before {
   content: ""; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
   width: var(--tool-size); height: var(--tool-size);
 }
@@ -292,7 +292,7 @@ a.icon-btn, a.lh-tool { text-decoration: none; }
   display: grid; grid-auto-flow: row dense; gap: var(--tool-gap); direction: rtl;
   grid-template-rows: repeat(var(--drawer-rows), var(--tool-size)); grid-auto-columns: var(--tool-size);
 }
-.toolbar.folds:not(.phone-menu, .surf-toolbar):has(> .toolbar-extra .radio-btn) > .toolbar-drawer {
+.toolbar.folds.ride-radio-stack > .toolbar-drawer {
   top: calc(100% + var(--tool-gap));
 }
 .toolbar.folds :is(.toolbar-tools, .toolbar-actions, .toolbar-shortcuts, .drawer-tool) { display: contents; }
