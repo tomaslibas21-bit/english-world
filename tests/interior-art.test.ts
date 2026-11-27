@@ -1,4 +1,4 @@
-import { Box2, Box3, Color, Mesh, MeshLambertMaterial, Raycaster, Vector2, Vector3, type Object3D, type Vector3Tuple } from "three";
+import { Box2, Box3, Color, Frustum, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, Raycaster, Vector2, Vector3, type Object3D, type Vector3Tuple } from "three";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { CameraRig } from "../src/game/camera";
 import { DINNER_PROPS } from "../src/game/gofish/framing";
@@ -56,9 +56,9 @@ it.each([
   ["market",      16, 1, 2, 10370, 124, "#406b65"],
   ["threads",      8, 2, 1, 4580, 212, "#e8ddc8"],
   ["hotel",        9, 1, 1, 1742,  72, "#936e50"],
-  ["sunny-cup",   11, 2, 2, 1970,  88, "#b6c9c1"],
+  ["sunny-cup",   11, 2, 2, 1970, 104, "#b6c9c1"],
   ["car-rental",  10, 2, 1, 1810, 112, "#326457"],
-  ["apartments",   9, 2, 1, 1274, 124, "#74523e"],
+  ["apartments",   9, 2, 1, 1274, 140, "#74523e"],
   ["trattoria",    9, 1, 1, 2742,  64, "#684634"],
   ["gas-station",  9, 3, 2, 2446, 112, "#637782"],
   ["museum",      34, 2, 1, 2822,  64, "#978e7b"],
@@ -89,17 +89,57 @@ it.each([
   expect(batch[0].material).toMatchObject({ vertexColors: true, transparent: false });
 });
 
-it("keeps the station bus profile inside its bay, with air under the skirt between the wheels", () => {
+it("keeps the forward hub ahead of the station bus entry, within the original triangle count", () => {
   const { group } = interior("station");
   const bounds = new Box3(new Vector3(9.845, 0, -6.001), new Vector3(12.951, 3.101, -0.999));
-  expect(bakedTriangles(group, bounds)).toBeLessThanOrEqual(36 + 144);
-  for (const z of [-5.25, -2.96]) {
+  expect(bakedTriangles(group, bounds)).toBe(152);
+  for (const z of [-5.25, -1.58]) {
     expect(surface(group, [9.75, 0.402, z], [1, 0, 0])).toBe("#a6afb5");
     expect(surface(group, [9.75, 0.402, z + 0.24], [1, 0, 0])).toBe("#293039");
   }
   expect(hit(group, [9.75, 0.24, -4.2], [1, 0, 0])).toBeUndefined();
+  expect(surface(group, [9.75, 0.4, -2.85], [1, 0, 0])).toBe("#a6afb5");
+  expect(surface(group, [9.75, 1.6, -2.85], [1, 0, 0])).toBe("#293039");
+  for (const z of [-5.53, -4.71, -3.89]) expect(surface(group, [9.75, 2.2, z], [1, 0, 0])).toBe("#9ccbe6");
   expect(surface(group, [11.4, 2.2, -0.8], [0, 0, -1])).toBe("#9ccbe6");
 });
+
+it("keeps Walter's ticket-window opening 0.65 m wide in the single glass batch", () => {
+  const { group } = interior("station");
+  const glass = group.getObjectByName("ticket-glass") as Mesh;
+  expect(triangles(glass)).toBe(24);
+  const bounds = new Box3().setFromObject(glass);
+  expect(bounds.min.x).toBeCloseTo(-8.9);
+  expect(bounds.max.x).toBeCloseTo(-3.1);
+  for (const x of [-6.324, -6, -5.676]) expect(hit(glass, [x, 1.72, -4.85], [0, 0, -1])).toBeUndefined();
+  for (const x of [-6.326, -5.674]) expect(hit(glass, [x, 1.72, -4.85], [0, 0, -1])).toBeDefined();
+});
+
+it.each([
+  ["airport", [-14, 1.7, -1.8], [-14, 1.8, -8.3], 390, 844, 7],
+  ["airport", [-14, 1.7, -1.8], [-14, 1.8, -8.3], 1280, 800, 8],
+  ["station", [0, 2.7, 8.1], [0, 1.15, -4.5], 1280, 800, 9],
+] satisfies [string, Vector3Tuple, Vector3Tuple, number, number, number][])(
+  "culls the street behind the fixed %s camera at %j toward %j (%i × %i)", (id, eye, look, w, h, roomDraws) => {
+    const room = interior(id);
+    const camera = new PerspectiveCamera(50, w / h, 0.1, 900);
+    const frustum = new Frustum();
+    const aim = (position: Vector3Tuple, target: Vector3Tuple) => {
+      camera.position.set(...position);
+      camera.lookAt(new Vector3(...target));
+      camera.updateMatrixWorld(true);
+      frustum.setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    };
+    aim(eye, look);
+    const outside = room.group.getObjectByName("outside") as Mesh;
+    outside.geometry.computeBoundingSphere();
+    expect(frustum.intersectsSphere(outside.geometry.boundingSphere!)).toBe(true);
+    expect(outside.intersectsFrustum(frustum)).toBe(false);
+    expect(meshes(room.group).filter(mesh => mesh.visible && mesh.intersectsFrustum(frustum))).toHaveLength(roomDraws);
+    aim([0, 2, room.d / 2 - 1], [0, 0, room.d / 2 + 3]);
+    expect(outside.intersectsFrustum(frustum)).toBe(true);
+  },
+);
 
 it("opens the airport divider above the dado while keeping both desk sightlines and the full collider", () => {
   const { group, colliders, spawn } = interior("airport");
@@ -146,8 +186,15 @@ it.each([[390, 844], [1280, 800]])("separates the three market aisle panels at t
   rig.cam.fov = rig.fovFor(width, height, false);
   rig.cam.updateProjectionMatrix();
   rig.cam.updateMatrixWorld();
-  const panels = [-1.79, -4.59, -7.07].map(z => {
-    const mesh = meshes(room.group).find(m => Math.abs(m.position.z - z) < 0.001)!;
+  const panels = ["Aisle 3 · Rice · Pasta", "Aisle 4 · Coffee · Tea", "Aisle 7 · Dairy · Eggs"].map((label, index) => {
+    const mesh = meshes(room.group).find(m => m.material instanceof MeshBasicMaterial && m.material.map?.name === label)!;
+    if (index === 1) {
+      const map = (mesh.material as MeshBasicMaterial).map!;
+      expect(mesh.position.toArray()).toEqual([-0.35, 2.4, -4.59]);
+      expect(map.repeat.y).toBeCloseTo(2 / 3);
+      expect(map.offset.y).toBeCloseTo(1 / 6);
+      expect(new Box3().setFromObject(mesh).getSize(new Vector3()).y / map.repeat.y).toBeCloseTo(0.75);
+    }
     const position = mesh.geometry.attributes.position;
     const bounds = new Box2();
     for (let i = 0; i < position.count; i++) {
@@ -158,14 +205,47 @@ it.each([[390, 844], [1280, 800]])("separates the three market aisle panels at t
     return bounds;
   });
   expect(panels[0].intersectsBox(panels[1])).toBe(false);
-  expect(panels[1].intersectsBox(panels[2])).toBe(false);
+  expect(panels[2].min.x - panels[1].max.x).toBeGreaterThan(panels[2].getSize(new Vector2()).x / 20);
 });
 
-it("keeps the 2B panel visible from Rita's original approach", () => {
+it("joins the 2B return and oak base to the casing, with the panel visible from Rita's approach", () => {
   const { group, npcs } = interior("apartments");
   expect(npcs.find(n => n.npc === "rita")).toMatchObject({ x: -4.4, z: 0.9, ax: -4.2, az: 3.1 });
   expect(npcs.find(n => n.npc === "patel")).toMatchObject({ x: -1.2, z: 2.4 });
+  expect(surface(group, [-4, 1.55, 1.75], [1, 0, 0])).toBe("#e6dccd");
+  expect(surface(group, [-4, 0.06, 1.75], [1, 0, 0])).toBe("#937052");
+  const plaster = hit(group, [-4, 1.55, 1.99], [1, 0, 0])!;
+  const jamb = hit(group, [-4, 1.55, 2.01], [1, 0, 0])!;
+  expect(plaster.point.x).toBeCloseTo(jamb.point.x, 4);
   expect(surface(group, [-4.2, 1.45, 3.1], [1.074, -0.19, -0.5], 1.3)).toBe("#74523e");
+});
+
+it("bakes the recut Brightline display and the three bars into the opaque batch", () => {
+  const { group } = interior("office");
+  const screen = new Box3(new Vector3(-8.026, 2.059, -7.941), new Vector3(-5.974, 2.821, -7.854));
+  expect(bakedTriangles(group, screen)).toBe(20);
+  for (const [x, y] of [[-7.41, 2.34], [-7, 2.42], [-6.59, 2.5]]) {
+    expect(surface(group, [x, y, -7.1], [0, 0, -1])).toBe("#a8c1c4");
+  }
+  expect(surface(group, [-7, 2.15, -7.1], [0, 0, -1])).toBe("#607789");
+  expect(surface(group, [-7, 2.81, -7.1], [0, 0, -1])).toBe("#34495e");
+});
+
+it("puts the Sunny Cup head, outlet and tray cup into a single brewing silhouette", () => {
+  const counter = interior("sunny-cup").group.getObjectByName("sunny-cup-counter-props")!;
+  for (const [y, color] of [[1.68, "#b6c9c1"], [1.6, "#26564e"], [1.21, "#fff3d6"]] as const) {
+    expect(surface(counter, [-4.4, y, -2.95], [0, 0, -1])).toBe(color);
+  }
+  expect(hit(counter, [-4.4, 1.39, -2.95], [0, 0, -1], 0.4)).toBeUndefined();
+});
+
+it("opens alternating jacket and skirt profiles toward the entrance on both west racks", () => {
+  const { group } = interior("threads");
+  for (const z of [-1, 2.5]) for (const [x, yaw] of [[-5, -0.43], [-4.67, -0.27]]) {
+    const result = hit(group, [x, 1.35, z + 0.2], [0, 0, -1], 0.3)!;
+    expect(result.face?.normal.x).toBeCloseTo(Math.sin(yaw));
+    expect(result.face?.normal.z).toBeCloseTo(Math.cos(yaw));
+  }
 });
 
 it("puts the lasagna and all five cheese patches in the one dinner mesh", () => {
@@ -189,4 +269,19 @@ it("splits the one gym mat at the midpoint of the two poses along x", () => {
   expect(surface(group, [GYM_STAGE.player.x, y, GYM_STAGE.player.z], down)).toBe("#348a8a");
   expect(surface(group, [GYM_STAGE.trainer.x, y, GYM_STAGE.trainer.z], down)).toBe("#287c83");
   expect(hit(group, [GYM_MAT.x + GYM_MAT.width / 2 + 0.01, y, z], down, 0.11)).toBeUndefined();
+});
+
+it("moves the gym bell row and its collider together and leaves an opening in every taller handle", () => {
+  const { group, colliders } = interior("gym");
+  const z = -6.05;
+  const row = colliders.boxes.find(box => Math.abs(box.minZ - (z - 0.25)) < 0.001)!;
+  expect((row.minX + row.maxX) / 2).toBeCloseTo(1.65);
+  expect(row.maxX - row.minX).toBeCloseTo(2.4);
+  expect(row.maxZ - row.minZ).toBeCloseTo(0.5);
+  for (let k = 0; k < 4; k++) {
+    const x = 0.75 + k * 0.6, radius = 0.12 + k * 0.025;
+    const peak = hit(group, [x, 0.8, z], [0, -1, 0])!;
+    expect(peak.point.y).toBeCloseTo(2 * radius + 0.03 + 1.5 * (radius * 0.6 + 0.025));
+    expect(hit(group, [x, 2 * radius + 0.08, z + 0.3], [0, 0, -1], 0.6)).toBeUndefined();
+  }
 });

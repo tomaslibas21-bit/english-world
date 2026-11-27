@@ -75,7 +75,7 @@ const WALL_H = 4.2;
 
 /** What lies in front of a room's open front wall, where the camera looks past the floor: a doorstep, a pavement with
  *  its kerb, and a strip of street with a dashed line (one mesh). */
-function outside(w: number, d: number) {
+function outside(w: number, d: number, tightBounds: boolean) {
   const z0 = d / 2 + 0.3, W = w + 24;
   const parts: [THREE.BufferGeometry, THREE.ColorRepresentation][] = [
     [new THREE.BoxGeometry(2.6, 0.08, 0.9).translate(0, 0.0, z0 + 0.45), "#a59f95"], // the doorstep
@@ -89,6 +89,12 @@ function outside(w: number, d: number) {
   const m = new THREE.Mesh(colourMerge(parts), new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.receiveShadow = true;
   m.name = "outside";
+  if (tightBounds) {
+    // A sphere around the wide, flat street reaches well inside the room.
+    m.geometry.computeBoundingBox();
+    const local = m.geometry.boundingBox!, world = new THREE.Box3();
+    m.intersectsFrustum = (frustum) => frustum.intersectsBox(world.copy(local).applyMatrix4(m.matrixWorld));
+  }
   return m;
 }
 
@@ -182,7 +188,7 @@ function room(id: string, w: number, d: number, floor: string, wall: string, bui
   col.addBox(0, d / 2 + 1.4, gap + 2, 0.6, "edge"); // beyond the exit mat
   // exit mat
   M.add("exit-mat", mat("#b5452f"), boxGeo(2.2, 0.03, 1.2, 0, 0.015, d / 2 - 0.4), false);
-  g.add(outside(w, d));
+  g.add(outside(w, d, id === "airport" || id === "station"));
   if (opts.floorKind !== "planks") g.add(wallShade(w, d));
   const anim: Ctx["anim"] = [];
   build({ M, col, g, w, d, r, anim });
@@ -1153,14 +1159,16 @@ const B: Record<string, () => Interior> = {
     M.add("espresso-trim", trim, new THREE.PlaneGeometry(1.12, 0.048).translate(-4.2, 1.736, -3.089));
     M.add("espresso-tray", steel, boxFaces(0.83, 0.07, 0.50, [0, 1, 2, 4]).translate(-4.2, 1.12, -3.33));
     M.add("espresso-drain", trim, new THREE.PlaneGeometry(0.72, 0.37).rotateX(-Math.PI / 2).translate(-4.2, 1.156, -3.33));
+    const headZ = -3.18;
     for (const x of [-4.4, -4]) {
-      M.add("espresso-head", trim, new THREE.CylinderGeometry(0.087, 0.061, 0.108, 4, 1, true).translate(x, 1.665, -3.31));
-      M.add("espresso-head", trim, new THREE.CircleGeometry(0.061, 4).rotateX(Math.PI / 2).translate(x, 1.611, -3.31));
+      M.add("espresso-head", steel, boxGeo(0.18, 0.072, 0.16, x, 1.68, headZ));
+      M.add("espresso-outlet", trim, new THREE.CylinderGeometry(0.044, 0.032, 0.083, 4, 1, true)
+        .translate(x, 1.603, headZ));
     }
-    for (const y of [1.944, 1.99]) M.add("espresso-cup", mat("#fff3d6"),
-      new THREE.CylinderGeometry(0.066, 0.046, 0.078, 6, 1, true).translate(-4.57, y, -3.36));
+    for (const [x, y, z, height] of [[-4.57, 1.944, -3.36, 0.078], [-4.4, 1.207, headZ, 0.102]]) M.add("espresso-cup", mat("#fff3d6"),
+      new THREE.CylinderGeometry(0.066, 0.046, height, 6, 1, true).translate(x, y, z));
     M.add("espresso-cup", mat("#fff3d6"),
-      new THREE.RingGeometry(0.052, 0.066, 6).rotateX(-Math.PI / 2).translate(-4.57, 2.029, -3.36));
+      new THREE.RingGeometry(0.052, 0.066, 6).rotateX(-Math.PI / 2).translate(-4.4, 1.258, headZ));
     M.add("register", mat("#34495e"), boxGeo(0.5, 0.35, 0.4, 0.6, 1.25, -3.1));
     // pastry case
     M.add("pastry-glass", mat("#dff3fb", { transparent: 0.35 }), boxGeo(2.2, 0.55, 0.9, -1.6, 1.36, -3.1), false);
@@ -1233,7 +1241,7 @@ const B: Record<string, () => Interior> = {
       c.M.add("rack", mat("#9aa5ad"), boxGeo(2.4, 0.05, 0.05, rx, 1.6, rz));
       for (const s of [-1.1, 1.1]) c.M.add("rack", mat("#9aa5ad"), cylGeo(0.03, 0.03, 1.6, rx + s, 0.8, rz, 6));
       for (let i = 0; i < 7; i++) {
-        const px = rx - 1 + i * 0.33, turn = -1.02;
+        const px = rx - 1 + i * 0.33, turn = rx === -4 ? -0.35 + (i % 2 ? 0.08 : -0.08) : -1.02;
         const index = ((Math.floor(i / 2) + Math.round(rx)) % clothes.length + clothes.length) % clothes.length;
         const color = clothes[index];
         for (const side of [-1, 1]) {
@@ -1757,7 +1765,9 @@ const B: Record<string, () => Interior> = {
 
   station: () => room("station", 26, 18, "#c8b8a0", "#efe3d0", (c) => {
     counter(c, -6, -6, 6, 1.1, "#8a6249", "#7a2e2e");
-    for (const gx of [-7.5, -4.5]) c.M.add("ticket-glass", mat("#dff3fb", { transparent: 0.3 }), boxGeo(2.8, 1.3, 0.05, gx, 1.75, -5.5), false);
+    const paneWidth = 2.575;
+    for (const side of [-1, 1]) c.M.add("ticket-glass", mat("#dff3fb", { transparent: 0.3 }),
+      boxGeo(paneWidth, 1.3, 0.05, -6 + side * (0.325 + paneWidth / 2), 1.75, -5.5), false);
     sign(c, "TICKETS", -6, 3.4, -c.d / 2 + 0.2, 3, "#7a2e2e", "#fff8e8");
     const board = document.createElement("canvas"); board.width = 1024; board.height = 512;
     const x = board.getContext("2d")!;
@@ -1786,7 +1796,7 @@ const B: Record<string, () => Interior> = {
     c.M.add("bus", busPaint, boxGeo(3, 2.28, 4.96, 11.4, 1.96, -3.52));
     // Along the flank, each cutout rises into the skirt over its wheel.
     const skirt: [number, number][] = [[-6, 0.84], [-6, 0.43]];
-    for (const wz of [-5.25, -2.96]) {
+    for (const wz of [-5.25, -1.58]) {
       skirt.push([wz - 0.46, 0.43], [wz - 0.35, 0.72], [wz - 0.15, 0.825],
         [wz + 0.15, 0.825], [wz + 0.35, 0.72], [wz + 0.46, 0.43]);
       c.M.addVisual("bus-tread", mat("#293039"), new THREE.CylinderGeometry(0.4, 0.4, 0.23, 10, 1, true)
@@ -1798,13 +1808,14 @@ const B: Record<string, () => Interior> = {
     c.M.addVisual("bus-skirt", busPaint, profile(skirt).rotateY(west).translate(9.9, 0, 0));
     c.M.addVisual("bus-valance", busPaint, boxFaces(3, 0.41, 4.96, [0, 4, 5]).translate(11.4, 0.635, -3.52));
     const glazing = mat("#9ccbe6", { emissive: "#1b3a4c" });
-    for (const wz of [-5.19, -4.01, -2.83]) c.M.addVisual("bus-win", glazing,
-      new THREE.PlaneGeometry(1.07, 0.87).rotateY(west).translate(9.896, 2.2, wz), false);
+    for (const wz of [-5.53, -4.71, -3.89]) c.M.addVisual("bus-win", glazing,
+      new THREE.PlaneGeometry(0.72, 0.87).rotateY(west).translate(9.896, 2.2, wz), false);
     c.M.addVisual("bus-win", glazing, profile([[-1.31, -0.46], [1.31, -0.46], [1.23, 0.48], [-1.23, 0.48]]).translate(11.4, 2.22, -1.037), false);
-    c.M.addVisual("bus-door", mat("#293039"), new THREE.PlaneGeometry(1.2, 2.13).rotateY(west).translate(9.883, 1.5, -1.65), false);
-    c.M.addVisual("bus-win", glazing, new THREE.PlaneGeometry(0.84, 0.83).rotateY(west).translate(9.878, 2.08, -1.65), false);
+    const doorZ = -2.85;
+    c.M.addVisual("bus-door", mat("#293039"), new THREE.PlaneGeometry(1.2, 2.13).rotateY(west).translate(9.883, 1.5, doorZ), false);
+    c.M.addVisual("bus-win", glazing, new THREE.PlaneGeometry(0.84, 0.83).rotateY(west).translate(9.878, 2.08, doorZ), false);
     for (const x of [10.52, 12.28]) c.M.addVisual("bus-bumper", mat("#ede4cf"), boxGeo(1.2, 0.17, 0.11, x, 0.51, -1.055));
-    c.M.addVisual("bus-step", mat("#a6afb5"), boxFaces(0.25, 0.08, 1.15, [1, 2, 4, 5]).translate(9.995, 0.4, -1.65));
+    c.M.addVisual("bus-step", mat("#a6afb5"), boxFaces(0.25, 0.08, 1.15, [1, 2, 4, 5]).translate(9.995, 0.4, doorZ));
     c.col.addBox(11.4, -3.5, 3.2, 5.2);
     sign(c, "BUS 12 · DOWNTOWN", 11.4, 3.4, -0.95, 3, "#3d6fb5", "#ffffff");
     for (const lx of [-8, -3, 0, 7]) lamp(c, lx, 0, 3.3);
@@ -2128,6 +2139,8 @@ const B: Record<string, () => Interior> = {
         .translate(-3 + side * 0.128, (WALL_H + 0.12) / 2, 1.455));
     }
     c.M.addVisual("divider-base", oak, boxFaces(0.32, 0.12, 0.153, [0, 1, 2, 4]).translate(-3, 0.06, 1.457));
+    c.M.addVisual("divider-return", mat("#e6dccd"), boxFaces(0.12, 2.28, 0.5, [0, 1, 2, 5]).translate(-3.105, 1.26, 1.75));
+    c.M.addVisual("divider-return-base", oak, boxFaces(0.12, 0.12, 0.5, [0, 1, 5]).translate(-3.105, 0.06, 1.75));
     c.M.add("door-rita", mat("#866b59"), boxGeo(1.2, 2.4, 0.08, -7, 1.2, -c.d / 2 + 0.06), false);
     wallPanel(c, textTexture("2C", { bg: "#c9a227", fg: "#3b2a20", w: 128, h: 96 }), -7, 2.7, -c.d / 2 + 0.2, 0.5, 0.36);
     const leaf = mat("#8a5a44"), brass = mat("#c3a05a");
@@ -2281,7 +2294,11 @@ const B: Record<string, () => Interior> = {
     table(c, -7, -5.2, { cloth: "#e9e4da", chairs: 0, w: 2.4, d: 1.2 });
     seat(c, -7, -6.4, 0, "#2d3a4a"); // Ms. Brooks's chair
     seat(c, -6.1, -3.95, Math.PI, "#2d3a4a"); // Greg's (advanced song P27: Vanessa presents at the table's west end)
-    c.M.add("tv", mat("#1d1d1d"), boxGeo(2.4, 1.3, 0.08, -7, 2.2, -c.d / 2 + 0.1), false);
+    const tvZ = -c.d / 2 + 0.1;
+    c.M.add("interview-display", mat("#34495e"), boxGeo(2.05, 0.76, 0.08, -7, 2.44, tvZ), false);
+    c.M.addVisual("interview-screen", mat("#607789"), new THREE.PlaneGeometry(1.985, 0.695).translate(-7, 2.44, tvZ + 0.042), false);
+    for (const [x, h] of [[-7.41, 0.14], [-7, 0.23], [-6.59, 0.32]]) c.M.addVisual("interview-bars", mat("#a8c1c4"),
+      new THREE.PlaneGeometry(0.27, h).translate(x, 2.27 + h / 2, tvZ + 0.044), false);
     // desks (open space)
     for (const [dx, dz] of [[1, -4.5], [4, -4.5], [1, -1], [4, -1], [7, -1]]) desk(c, dx, dz);
     // team room with glass walls (north-east corner): Kate and Paul at the table, Sara on the screen
@@ -2523,7 +2540,7 @@ const B: Record<string, () => Interior> = {
     sign(c, "Fresh Produce · Bakery", -9, 2.9, 2.6, 2.8, "#23704a", "#ffffff");
     // two aisles (shelves back to back)
     const goodsA = ["#d6b77b", "#b96044"], goodsB = ["#406b65", "#eee3c9"];
-    for (const [rz, name, sx, palette] of [[-4.6, "Aisle 4 · Coffee · Tea", 0.15, goodsB], [-1.8, "Aisle 3 · Rice · Pasta", -2.89, goodsA]] as const) {
+    for (const [rz, name, sx, palette] of [[-4.6, "Aisle 4 · Coffee · Tea", -0.35, goodsB], [-1.8, "Aisle 3 · Rice · Pasta", -2.89, goodsA]] as const) {
       for (const side of [1, -1]) shelf(c, -1.2, rz + side * 0.25, 11.8, 1.9, "#f4f4f4", palette, side > 0 ? 0 : Math.PI, 0.5, {
         stock: (row, k, h) => {
           const bag = side > 0 ? k < 18 : k >= 18;
@@ -2535,7 +2552,13 @@ const B: Record<string, () => Interior> = {
           return [foldedPack(0.218, 0.19 + row * 0.04, 1, 0.022), palette[1]];
         },
       });
-      sign(c, name, sx, 2.75, rz, 3, "#ffffff", "#23704a");
+      if (palette === goodsB) {
+        const label = textTexture(name, { bg: "#ffffff", fg: "#23704a", w: 512, h: 128 });
+        // Crop the white margin at both ends of the vertical axis while keeping the text at its original scale.
+        label.offset.y = 1 / 6;
+        label.repeat.y = 2 / 3;
+        wallPanel(c, label, sx, 2.4, rz, 3, 0.5);
+      } else sign(c, name, sx, 2.75, rz, 3, "#ffffff", "#23704a");
     }
     // dairy fridges along the back wall (open boxes behind glass doors, three shelves of milk, eggs, cheese…)
     for (let i = 0; i < 4; i++) {
@@ -2553,7 +2576,7 @@ const B: Record<string, () => Interior> = {
       c.M.add("fridge-glass", mat("#dff3fb", { transparent: 0.35 }), boxGeo(2.34, 1.7, 0.04, fx, 1.15, -7.14), false);
     }
     c.col.addBox(3.1, -7.55, 10.4, 0.8);
-    sign(c, "Aisle 7 · Dairy · Eggs", 3.1, 2.45, -7.08, 3.2, "#9fd3ec", "#1f4f8a");
+    sign(c, "Aisle 7 · Dairy · Eggs", 3.95, 2.45, -7.08, 3.2, "#9fd3ec", "#1f4f8a");
     sign(c, "HARBOR MARKET", 3.1, 3.5, -c.d / 2 + 0.2, 4, "#23704a", "#ffffff");
     wallPanel(c, textTexture("Orange Juice · 2 for $5", { bg: "#ffd23f", fg: "#b3261e", w: 512, h: 128 }), -4.2, 2.3, -c.d / 2 + 0.2, 2.8, 0.7);
     // checkout lanes: a belt, the register, a card reader, a candy rack
@@ -2641,16 +2664,17 @@ const B: Record<string, () => Interior> = {
     c.col.addBox(8.9, -1, 0.8, 3.7);
     c.M.add("mirror-frame", mat("#1f7f8c"), boxGeo(0.05, 2.1, 5.6, c.w / 2 - 0.04, 2.1, -1), false);
     c.M.add("mirror", mat("#dfeef6", { emissive: "#6f8a99" }), boxGeo(0.06, 1.9, 5.4, c.w / 2 - 0.08, 2.1, -1), false);
-    // kettlebells along the back wall
+    // kettlebells on the open floor in front of the back wall
+    const rowX = 1.65, rowZ = -6.05;
     for (let k = 0; k < 4; k++) {
-      const kx = 1.4 + k * 0.6, r = 0.12 + k * 0.025;
+      const kx = rowX + (k - 1.5) * 0.6, r = 0.12 + k * 0.025;
       const iron = mat("#343d40", { flat: true });
-      const body = new THREE.SphereGeometry(r, 10, 8).translate(kx, r, -6.5);
+      const body = new THREE.SphereGeometry(r, 10, 8).translate(kx, r, rowZ);
       const positions = body.attributes.position;
       for (let i = 0; i < positions.count; i++) {
         if (positions.getY(i) < r * 0.30) positions.setY(i, 0.002);
       }
-      // Color the two shoulder rings edge to edge. The original upper profile still supplies the jump surface.
+      // Color the two shoulder rings edge to edge.
       const indices = Array.from(body.index!.array);
       const shoulder = new THREE.BufferGeometry();
       shoulder.setAttribute("position", positions);
@@ -2670,9 +2694,10 @@ const B: Record<string, () => Interior> = {
           grip.setY(i, y * scale);
         }
       }
-      c.M.add("kettlebell-handle", iron, handle.translate(kx, r * 2 + 0.03, -6.5));
+      const gripLift = 0.25 * (r * 0.6 + 0.025);
+      c.M.add("kettlebell-handle", iron, handle.scale(1, 1.25, 1).translate(kx, r * 2 + 0.03 + gripLift, rowZ));
     }
-    c.col.addBox(2.3, -6.5, 2.4, 0.5);
+    c.col.addBox(rowX, rowZ, 2.4, 0.5);
     // locker-room door and a water fountain at the back
     c.M.add("door-locker", mat("#1f7f8c"), boxGeo(1.3, 2.4, 0.08, 7.6, 1.2, -c.d / 2 + 0.06), false);
     c.M.add("door-handle", mat("#c3cbd2"), boxGeo(0.06, 0.3, 0.06, 7.1, 1.1, -c.d / 2 + 0.13), false);
