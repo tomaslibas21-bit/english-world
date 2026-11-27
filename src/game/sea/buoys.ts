@@ -59,7 +59,7 @@ export class SeaGate {
   private readonly heights = new Float32Array(BUOYS.length);
   readonly id = boardId();
   private readonly floatPose = new THREE.Object3D();
-  private pass?: { lane: number; correct: boolean; age: number; material: THREE.MeshLambertMaterial };
+  private pass?: { lane: number; correct: boolean; age: number; material: THREE.MeshLambertMaterial; green: boolean };
 
   constructor(readonly distance: number, readonly prompt: Prompt, x: number, z: number) {
     this.mesh.position.set(x, SEA_LEVEL, z);
@@ -73,13 +73,20 @@ export class SeaGate {
 
   cross(lane: number, correct: boolean) {
     const material = this.material.clone();
-    material.color.set(correct ? "#a2ff9b" : "#787479");
-    if (correct) {
-      material.emissive.set("#45ec63");
-      material.emissiveIntensity = 0.55;
-    }
+    if (!correct) material.color.set("#787479");
     this.boards[lane].material = material;
-    this.pass = { lane, correct, age: 0, material };
+    this.pass = { lane, correct, age: 0, material, green: false };
+  }
+
+  presentAnswer(labels: { isWordInFrame(id: number, lane: number): boolean }) {
+    const pass = this.pass;
+    if (!pass?.correct) return;
+    const readable = labels.isWordInFrame(this.id, pass.lane);
+    if (pass.green === readable) return;
+    pass.green = readable;
+    pass.material.color.set(readable ? "#a2ff9b" : "#ffffff");
+    pass.material.emissive.set("#45ec63");
+    pass.material.emissiveIntensity = readable ? 0.55 : 0;
   }
 
   pose(time: number, ahead: number, visibility = 1, dt = 0) {

@@ -16,6 +16,7 @@ export type RoadResult = {
 export type GateFeedback = {
   correct: boolean; entry: PhraseReviewEntry; saveWord: boolean;
   correcting?: boolean;
+  comparison?: { chosen: string; expected: string; lang: string };
   options?: readonly PhraseReviewEntry[]; gapEntry?: PhraseReviewEntry;
 };
 

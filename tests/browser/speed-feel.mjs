@@ -1412,7 +1412,8 @@ async function suite(browser, options, reduced, edition, taxiFirst = false) {
           }
           if (road.gates === 0 && road.elapsed >= 2) {
             cruiseWidth ??= road.width;
-            assert.ok(Math.abs(road.width / cruiseWidth - 1) <= 0.1, "fixed chase scale on approach");
+            assert.ok(Math.abs(road.width / cruiseWidth - 1) <= 0.1,
+              `fixed chase scale on approach at ${road.elapsed.toFixed(2)}s (${road.width} vs ${cruiseWidth})`);
           }
           if (!nearGate && road.gates === 0 && road.archDistance > 34 && road.archDistance < 55 && road.elapsed > 0.5) {
             const registration = await sampleBoardRegistration(page, "road", true);

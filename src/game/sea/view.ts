@@ -59,6 +59,8 @@ export class SeaView {
   private readonly backdrop: SeaBackdrop;
   /** The run's timer as the time of day: 0 as it starts, 1 as it ends. */
   day = 0;
+  get birdLevel() { return this.birds.soundLevel; }
+  get birdPan() { return this.birds.soundPan; }
   private readonly buoys: THREE.Mesh;
   private readonly shoreSea: SeaEnvironment["sea"];
   private readonly bayPosition: THREE.Vector3;
@@ -77,7 +79,7 @@ export class SeaView {
   private load = 0;
   private readonly birds: SeaBirds;
   private departure = true;
-  private readonly spray = new Splashes();
+  private readonly spray = new Splashes(true);
   private readonly wake = new SeaWake();
   private readonly sparks = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.095),
     new THREE.MeshBasicMaterial({ color: "#ffd269", transparent: true, depthWrite: false, toneMapped: false }), 16);
@@ -139,6 +141,8 @@ export class SeaView {
     this.giveBoatBack = borrow(ride.mesh, this.scene);
     this.givePlayerBack = borrow(rider, this.scene);
   }
+
+  loadPaintedSky() { this.backdrop.loadPaintedSky(); }
 
   begin(boat: SeaBoat, departure = true) {
     const mesh = this.ride.mesh;
@@ -477,8 +481,9 @@ export class SeaView {
     this.backdrop.sky.mesh.scale.setScalar(Math.min(1, this.camera.far / 2350));
     this.birds.present(this.camera, this.ride.mesh.position, this.age, this.backdrop.shown,
       this.reduced, gate?.mesh.visible ? gate.mesh.position : undefined, faces, gate?.id, w, h);
-    renderer.render(this.scene, this.camera);
     boardFaces.sea.draw(this.camera, w, h, gate?.id, faces, !!gate && !gate.crossed, this.reduced);
+    gate?.presentAnswer(boardFaces.sea);
+    renderer.render(this.scene, this.camera);
   }
 
   debug(time: number) {

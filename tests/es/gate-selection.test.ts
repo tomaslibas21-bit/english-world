@@ -1,3 +1,4 @@
+import "../gate-selection.test";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { audioKey } from "../../src/audio-key";

@@ -79,11 +79,13 @@ function gateLayouts(prompt: Prompt, width: number, height: number, maxSize: num
 type Layout = ReturnType<typeof gateLayouts>[number];
 const probes = ["tl", "tr", "bl", "br", "center", "em"];
 
-function GateLabel({ mode, id, lane, text, layout, width, height, steer, card = false, reaction }: {
+function GateLabel({ mode, id, lane, text, layout, width, height, steer, card = false, reaction, locked = false }: {
   mode: FaceMode; id: number; lane: number; text: string; layout: Layout;
-  width: number; height: number; steer?: (lane: number) => void; card?: boolean; reaction?: "right" | "missed" | "reveal";
+  width: number; height: number; steer?: (lane: number) => void; card?: boolean; reaction?: "right" | "missed" | "reveal"; locked?: boolean;
 }) {
-  const ref = useCallback((node: HTMLElement | null) => boardFaces[mode].register(id, lane, node, card ? "card" : "board"), [mode, id, lane, card]);
+  const kind = card ? "card" : "board";
+  const ref = useCallback((node: HTMLElement | null) => boardFaces[mode].register(id, lane, node, kind), [mode, id, lane, kind]);
+  useLayoutEffect(() => boardFaces[mode].setFontSize(id, lane, kind, layout.size), [mode, id, lane, kind, layout.size]);
   const paint = (mode === "road" ? LANE_PAINT : SEA_LANE_PAINT)[lane];
   const style = { width, height, fontSize: layout.size, fontFamily, lineHeight: layout.lineHeight, "--gate-paint": paint };
   const props = { ref, className: card ? "road-gate-card" : "road-gate", "data-lane": lane, "aria-label": text, "data-reaction": reaction, style };
@@ -92,14 +94,15 @@ function GateLabel({ mode, id, lane, text, layout, width, height, steer, card = 
     {(reaction === "right" || reaction === "reveal") && <i className="road-board-tick" aria-hidden="true" />}
     {probes.map((probe) => <i key={probe} aria-hidden data-face-probe={probe} />)}
   </>;
-  return steer ? <button type="button" data-pad-aux data-pad-answer={mode === "sea" ? lane : undefined} {...props} onClick={() => steer(lane)}>{content}</button> : <div {...props}>{content}</div>;
+  return steer ? <button type="button" disabled={locked} data-pad-aux data-pad-answer={mode === "sea" && !locked ? lane : undefined}
+    {...props} onClick={() => steer(lane)}>{content}</button> : <div {...props}>{content}</div>;
 }
 
 export function GateLabels({ mode, prompt, gateId, steer, answeredLane, choosing, roadAnswer }: {
   mode: FaceMode; prompt: Prompt; gateId: number; steer?: (lane: number) => void; answeredLane?: number; choosing?: boolean; roadAnswer?: { lane: number; correct: boolean };
 }) {
   const band = useRef<HTMLDivElement>(null);
-  const [cardSize, setCardSize] = useState({ width: 0, height: 0, wide: false });
+  const [cardSize, setCardSize] = useState({ width: 0, height: 0, wide: false, portrait: false });
   const tall = !!prompt.phrase && prompt.options.some((text) => text.length > 34);
   useLayoutEffect(() => {
     const row = band.current;
@@ -111,11 +114,12 @@ export function GateLabels({ mode, prompt, gateId, steer, answeredLane, choosing
       const gap = mode === "road" ? Number.parseFloat(getComputedStyle(row).getPropertyValue("--road-card-gap")) || 5 : 5;
       row.style.top = `${dash.bottom - root.top + gap}px`;
       const wide = window.innerWidth >= WIDE_BOARD_VIEW && window.innerHeight > 520;
+      const portrait = mode === "road" && window.innerHeight > window.innerWidth;
       for (const [lane, element] of Array.from(row.children).entries()) {
         const rect = element.getBoundingClientRect();
         boardFaces[mode].setCardRect(gateId, lane, { left: rect.left - root.left, top: rect.top - root.top, width: rect.width, height: rect.height });
-        if (lane === 0) setCardSize((old) => old.width === rect.width && old.height === rect.height && old.wide === wide
-          ? old : { width: rect.width, height: rect.height, wide });
+        if (lane === 0) setCardSize((old) => old.width === rect.width && old.height === rect.height && old.wide === wide && old.portrait === portrait
+          ? old : { width: rect.width, height: rect.height, wide, portrait });
       }
     };
     measure();
@@ -125,13 +129,14 @@ export function GateLabels({ mode, prompt, gateId, steer, answeredLane, choosing
     window.addEventListener("resize", measure);
     return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
   }, [gateId, mode, tall]);
-  const board = useMemo(() => gateLayouts(prompt, FACE_WIDTH - 5, faceHeight(mode) - 3, 32, 22), [prompt, mode]);
-  const cards = useMemo(() => cardSize.width > 0 && gateLayouts(prompt, cardSize.width - 8, cardSize.height - 12, cardSize.wide ? 34 : 25, cardSize.wide ? 20 : 16, mode !== "road"),
+  const board = useMemo(() => gateLayouts(prompt, FACE_WIDTH - 5, faceHeight(mode) - 3, cardSize.portrait ? 36 : 32, 22), [prompt, mode, cardSize.portrait]);
+  const cards = useMemo(() => cardSize.width > 0 && gateLayouts(prompt, cardSize.width - 8, cardSize.height - 12, cardSize.wide ? 34 : cardSize.portrait ? 22 : 25, cardSize.wide ? 20 : 16, mode !== "road"),
     [prompt, cardSize, mode]);
   return <div className="road-gates" data-choosing={choosing || undefined} data-gate-id={gateId} lang={prompt.gap || prompt.phrase ? TL : HL}>
     <div ref={band} className={`gate-card-band${tall ? " three-lines" : ""}`} aria-hidden="true"><i /><i /><i /></div>
     {prompt.options.map((text, lane) => (answeredLane === undefined || lane === answeredLane) && <GateLabel
       key={lane} mode={mode} id={gateId} lane={lane} text={text} layout={board[lane]} width={FACE_WIDTH} height={faceHeight(mode)} steer={steer}
+      locked={answeredLane !== undefined || !!roadAnswer}
       reaction={roadAnswer && (lane === roadAnswer.lane ? (roadAnswer.correct ? "right" : "missed")
         : lane === prompt.right ? "reveal" : undefined)} />)}
     {cards && !roadAnswer && answeredLane === undefined && prompt.options.map((text, lane) => <GateLabel key={`card-${lane}`}
@@ -195,13 +200,15 @@ export function WordGateHeader({ game, sayIt, words, prompt, feedback, remaining
         <KaraokeSave mode={game} title={title} />
         {extraButton}
       </div>
-      {questionSlot ?? (feedback?.correcting ? null : feedback ? <div className={`road-feedback ${feedback.correct ? "correct" : "wrong"}`} aria-live="polite">
-        <FeedbackBadge correct={feedback.correct}>{L(feedback.correct ? words.right : words.wrong)}</FeedbackBadge>
-        {(feedback.saveWord || !feedback.correct) && <span className="road-feedback-word">
+      {questionSlot ?? (feedback?.correcting && !feedback.comparison ? null : feedback ? <div className={`road-feedback ${feedback.correct ? "correct" : "wrong"}`} aria-live="polite">
+        {!feedback.correcting && <FeedbackBadge correct={feedback.correct}>{L(feedback.correct ? words.right : words.wrong)}</FeedbackBadge>}
+        {feedback.comparison ? <span className="road-miss-comparison" lang={feedback.comparison.lang}>
+          <b aria-hidden="true">×</b> {feedback.comparison.chosen} · <b aria-hidden="true">✓</b> {feedback.comparison.expected}
+        </span> : (feedback.saveWord || !feedback.correct) && <span className="road-feedback-word">
           <span lang={TL}>{feedback.entry.sentence.en}</span> · {phraseHelper(feedback.entry.sentence)}
         </span>}
-        {feedback.saveWord && <PhraseSave {...feedback.entry} />}
-        {feedback.gapEntry && <div className="road-gap-review phrase-save-row">
+        {!feedback.correcting && feedback.saveWord && <PhraseSave {...feedback.entry} />}
+        {!feedback.correcting && feedback.gapEntry && <div className="road-gap-review phrase-save-row">
           <div><strong lang={TL}>{feedback.gapEntry.sentence.en}</strong><small lang={HL}>{phraseHelper(feedback.gapEntry.sentence)}</small></div>
           <PhraseSave {...feedback.gapEntry} />
         </div>}

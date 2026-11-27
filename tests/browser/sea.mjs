@@ -753,7 +753,18 @@ Gate layout at 19–32 m: ${JSON.stringify(layoutChecks)}`);
   const bumps = await evaluate(() => window.__seaBumps);
   const wrongLane = (await read()).right === 0 ? 2 : 0;
   await steerLane(wrongLane);
-  await waitFor(state => state.totalGates === correct.totalGates + 1, "sails through the wrong gate", 180);
+  const levels = await evaluate(() => {
+    const { audio } = window.__ew;
+    const levels = { volume: audio.volume, sounds: audio.sounds };
+    audio.volume = 1;
+    audio.sounds = 0.8;
+    return levels;
+  });
+  try {
+    await waitFor(state => state.totalGates === correct.totalGates + 1, "sails through the wrong gate", 180);
+  } finally {
+    await evaluate((old) => { Object.assign(window.__ew.audio, old); }, levels);
+  }
   const wrong = await read();
   assert.equal(wrong.lane, wrongLane);
   assert.equal(wrong.rightGates, correct.rightGates);

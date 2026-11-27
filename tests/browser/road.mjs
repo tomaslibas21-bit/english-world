@@ -454,7 +454,7 @@ try {
       });
     };
     const fitAtApproach = phone ? { minFont: 16, minWidth: 88 } : { minFont: 20, minWidth: 110 };
-    const labels = page.locator(".road-gate-card:not(:disabled):visible");
+    const labels = page.locator(".road-gate-card");
     const waitForOptions = (samples) => page.waitForFunction((samples) => {
       const labels = [...document.querySelectorAll(".road-gate-card")];
       return labels.length === samples.length && labels.every((node, lane) => node.getAttribute("aria-label") === samples[lane]);
@@ -476,7 +476,7 @@ try {
       }
     };
     await shot("departure");
-    let last = await read(), first;
+    let last = await read(), first, firstChoice;
     let layout, lastLayout;
     const stillFeatures = new Map();
     const sampleHazards = (state) => {
@@ -532,9 +532,17 @@ try {
             }
           }
         }
+        // Finish the straight-ahead verge samples first, then tap with time left to cross a lane.
+        if (layout && firstChoice === undefined && state.elapsed >= 1.45) {
+          assert.ok(state.gateIn >= 1.25, `the first card gets a real steering window (${state.gateIn}s left)`);
+          firstChoice = state.right;
+          const card = page.locator(`.road-gate-card[data-lane="${firstChoice}"]`);
+          assert.equal(await card.getAttribute("aria-label"), state.gates[firstChoice]);
+          await press(card);
+        }
       } else assert.ok(state.exitDistance > last.exitDistance, "the warm approach advances on every town frame");
       last = state;
-      if (first && state.elapsed >= 3 && layout) break;
+      if (first && state.elapsed >= 3 && firstChoice !== undefined) break;
     }
     assert.ok(first && last.elapsed >= 3, "samples the warm crest through its first three seconds");
     assert.deepEqual(layout, [true, true, true],
@@ -597,11 +605,11 @@ try {
       assert.equal(await replay.count(), 0);
       assert.ok(state.drawCalls <= maxRoadCalls);
     };
-    const rightLane = (await read()).right;
-    assert.deepEqual(await labels.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label"))), (await read()).gates);
-    const card = page.locator(`.road-gate-card[data-lane="${rightLane}"]:enabled:visible`);
-    await press(await card.count() ? card : page.locator(`.road-gate[data-lane="${rightLane}"]:enabled:visible`));
-    await waitFor(async () => (await read()).choosing, "pulses the cards when the cue ends", 180, 1);
+    const rightLane = road.right;
+    assert.deepEqual(await labels.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label"))), road.gates);
+    assert.equal(firstChoice, rightLane, "the early card tap selects the current correct option");
+    assert.equal(road.lane, firstChoice, "the car reaches the tapped lane before scoring");
+    if (!road.choosing) await waitFor(async () => (await read()).choosing, "pulses the cards when the cue ends", 180, 1);
     assert.equal(await page.locator('.road-gates[data-choosing="true"] .road-gate-card').count(), 3);
     await waitFor(async () => (await read()).gateDistance < 38, "approaches the physical boards", 180, 1);
     const world = await sampleBoardRegistration(page, "road", true);
@@ -630,7 +638,7 @@ try {
     await waitForGatePass(1, "passes the correct gate");
     const hit = await read();
     assert.equal(hit.lane, rightLane);
-    assert.equal(hit.rightGates, 1);
+    assert.equal(hit.rightGates, 1, `first gate wanted lane ${firstChoice}, reached ${hit.lane}`);
     assert.equal(hit.streak, 1);
     assert.equal(await page.getByText(ui("Teisingai!", "Right!"), { exact: true }).count(), 1);
     const rightBadge = page.locator('.road-feedback .kit-feedback[data-feedback="right"]');
@@ -663,7 +671,9 @@ try {
     const retryBadge = page.locator('.road-feedback .kit-feedback[data-feedback="retry"]');
     assert.equal(await retryBadge.locator('svg[width="16"]').count(), 1);
     assert.equal(await retryBadge.evaluate((el) => getComputedStyle(el).color), "rgb(121, 71, 17)");
-    assert.equal(await page.locator(".road-feedback.wrong span[lang]").count(), 1);
+    const expectedWord = await page.locator('.road-gate[data-reaction="reveal"]').getAttribute("aria-label");
+    assert.equal(await page.locator(".road-miss-comparison").textContent(), `× ${wrongWord} · ✓ ${expectedWord}`);
+    assert.equal(await page.locator(".road-miss-comparison").getAttribute("lang"), helper);
     assert.ok(miss.wobble > 0);
     assert.ok((await page.locator(".road-feedback.wrong").innerText()).trim().length > wrongCopy.length);
     assert.equal(await page.locator('.road-gate[data-reaction="missed"]').getAttribute("aria-label"), wrongWord);
@@ -681,6 +691,9 @@ try {
     assert.ok(await mark.isHidden());
     registration.verify();
     registration = undefined;
+    assert.equal(await page.locator(".road-miss-comparison").count(), 1);
+    await step(52);
+    assert.equal(await page.locator(".road-miss-comparison").count(), 0);
     milliseconds = 50;
 
     await waitFor(async () => (await read()).speed > 12, "recovers from the missed gate");
@@ -788,7 +801,10 @@ try {
         assert.equal(await page.locator(".road-progress-tick[data-reached]").count(), index);
         const count = page.locator(".road-checkpoint-count");
         assert.equal(await count.textContent(), `${index}/2`);
-        assert.equal(await count.evaluate((node) => getComputedStyle(node).animationDuration), "0.8s");
+        assert.deepEqual(await count.evaluate((node) => {
+          const style = getComputedStyle(node);
+          return [style.animationDuration, style.fontSize === getComputedStyle(node.closest(".road-timer-value")).fontSize];
+        }), ["1.2s", true]);
         await waitFor(async () => (await read()).landmark === undefined, "leaves the checkpoint behind");
         await shot(index === 1 ? "canyon" : "sunset-mesa");
       }

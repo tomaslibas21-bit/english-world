@@ -80,6 +80,8 @@ function caribbeanGeometry() {
 export class SeaBirds {
   readonly count: number;
   readonly mesh: THREE.InstancedMesh;
+  soundLevel = 0;
+  soundPan = 0;
   private readonly wings: THREE.InstancedBufferAttribute;
   private readonly bird = new THREE.Object3D();
   private readonly screen = new THREE.Vector3();
@@ -118,6 +120,7 @@ export class SeaBirds {
     this.x = x;
     this.z = z;
     this.mesh.visible = false;
+    this.soundLevel = 0;
   }
 
   private boardBounds(camera: THREE.Camera, faces: readonly BoardFace[], id?: number, width = 0, height = 0) {
@@ -150,9 +153,12 @@ export class SeaBirds {
   present(camera: THREE.Camera, boat: THREE.Vector3, age: number, cover: number, reduced: boolean,
     gate?: THREE.Vector3, faces: readonly BoardFace[] = [], gateId?: number, width = 0, height = 0) {
     this.mesh.visible = cover >= 0.94;
+    this.soundLevel = 0;
     if (!this.mesh.visible) return;
     const travel = this.z - boat.z, time = reduced ? 0 : age;
     const bird = this.bird;
+    const ear = camera.position, right = camera.matrixWorld.elements;
+    let closest = 108 * 108;
     let island = 0, rock = 0;
     while (island < SEA_ISLANDS.length - 2 && SEA_ISLANDS[island][0] < travel - 30) island++;
     while (rock < SEA_STACKS.length - 2 && SEA_STACKS[rock][0] < travel - 18) rock++;
@@ -202,6 +208,15 @@ export class SeaBirds {
         for (let n = 0; visible && n < this.boxesUsed; n += 4) {
           visible = screen.x + xMargin < this.boxes[n] || screen.x - xMargin > this.boxes[n + 1]
             || screen.y + yMargin < this.boxes[n + 2] || screen.y - yMargin > this.boxes[n + 3];
+        }
+      }
+      if (visible && (!caribbean || !perched)) {
+        const x = bird.position.x - ear.x, y = bird.position.y - ear.y, z = bird.position.z - ear.z;
+        const distance = x * x + y * y + z * z;
+        if (distance < closest) {
+          closest = distance;
+          this.soundLevel = 1 - THREE.MathUtils.smoothstep(Math.sqrt(distance), 15, 108);
+          this.soundPan = THREE.MathUtils.clamp((right[0] * x + right[2] * z) / 52, -0.67, 0.67);
         }
       }
       const flapGroup = (time + i * 0.81) % (caribbean ? (frigatebird ? 9 : 6.2) : 4.8);

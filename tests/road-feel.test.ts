@@ -1,15 +1,18 @@
-import { BoxGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, Raycaster, Vector3, Color } from "three";
-import { describe, expect, it } from "vitest";
-import { projectedCar, RoadChase, type ChaseMotion } from "../src/game/road/chase";
+import { BoxGeometry, Euler, Group, Matrix4, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, Raycaster, Vector3, Color, Texture, TextureLoader } from "three";
+import { describe, expect, it, vi } from "vitest";
+import { projectedCar, roadBendYaw, RoadChase, roadSlingshot, type ChaseMotion } from "../src/game/road/chase";
 import { CHOOSE_WINDOW, CueClock, GatePacer, roadCruise } from "../src/game/road/pacer";
 import { RoadCar, roadStick } from "../src/game/road/steering";
-import { Track, course, point, roadSceneryPerKm, PIECE_LENGTH, ROAD_HALF } from "../src/game/road/track";
+import { Track, course, laneAt, laneOffset, point, roadSceneryPerKm, PIECE_LENGTH, ROAD_HALF } from "../src/game/road/track";
 import { roadTier, type RoadTier } from "../src/game/road/tier";
 import { roadLandmarkDistance } from "../src/game/road/route";
 import { RoadView } from "../src/game/road/view";
-import { roadCardDock, ROAD_CARD_CLEARANCE } from "../src/game/kit/boardFaces";
+import { boardFaces, boardId, roadCardDock, ROAD_CARD_CLEARANCE } from "../src/game/kit/boardFaces";
+import { OpenSky } from "../src/game/kit/openSky";
+import { ROAD_LOOK } from "../src/game/road/look";
 import { RoadWind, ROAD_TRAIL_MAX, ROAD_WIND_MAX, roadWindCount } from "../src/game/road/wind";
 import { CAR_MODELS } from "../src/game/world/carModels";
+import { convertibleGeometry } from "../src/game/rides/shapes";
 
 const { width, height, length } = CAR_MODELS.sedan.collisionBox;
 const motion: ChaseMotion = { pace: 0, boost: 0, lift: 0, steer: 0, punch: 0, hit: 0, reduced: false };
@@ -27,6 +30,48 @@ function framing(chase: RoadChase, cam: PerspectiveCamera, w: number, h: number,
 }
 
 describe("desert chase", () => {
+  it.each([[390, 844], [390, 664], [844, 390], [1280, 800]])("holds ±10%% for the steered convertible on %i×%i", (w, h) => {
+    const geometry = convertibleGeometry("#f4c23a");
+    geometry.computeBoundingBox();
+    const { min, max } = geometry.boundingBox!;
+    const local = [min.x, max.x].flatMap((x) => [min.y, max.y].flatMap((y) => [min.z, max.z].map((z) => new Vector3(x, y, z))));
+    const world = local.map((p) => p.clone()), origin = new Vector3(), attitude = new Euler(0, 0, 0, "YXZ");
+    const durations = [0, 1, 2], dt = 1 / 60;
+    let worst = 0, uncorrected = 0;
+    for (const lane of durations) {
+      const fitted = new RoadChase(), original = new RoadChase();
+      const camera = new PerspectiveCamera(), oldCamera = new PerspectiveCamera(), track = new Track(), car = new RoadCar();
+      const approach = new GatePacer(2.2, 21, new CueClock(0.6));
+      car.speed = 15.5;
+      let baseline = 0, oldBaseline = 0;
+      for (let frame = 1; frame <= 295; frame++) {
+        const t = frame * dt, atArch = car.s + 2.2 >= approach.distance;
+        if (atArch && car.boost === 0) car.boost = 1.3;
+        approach.step(dt, car.s + 2.2);
+        car.drive({ dt, time: t, x: 0, y: 1, brake: false, blocked: false }, atArch ? 149 : t, track,
+          t > 0.35 ? laneOffset(lane) : undefined, atArch ? undefined : approach);
+        const boost = car.boost > 0 ? Math.min(1, (1.3 - car.boost) / 0.18) : 0;
+        point(car.s, car.x, car.height, origin);
+        attitude.set(0, course(car.s) + car.yaw, car.yaw * 0.29);
+        world.forEach((p, i) => p.copy(local[i]).applyEuler(attitude).add(origin));
+        const moving = { ...motion, pace: atArch ? 1 : 0.1, boost, steer: -car.yaw / 0.30, slingshot: roadSlingshot(1.3 - car.boost) };
+        fitted.update(camera, origin, car.s, moving, t, dt, w, h, (max.x - min.x) / 2, -min.z, max.y, world);
+        original.update(oldCamera, origin, car.s, moving, t, dt, w, h, (max.x - min.x) / 2, -min.z, max.y);
+        const span = projectedCar(camera, origin, world).width;
+        const oldSpan = projectedCar(oldCamera, origin, world).width;
+        if (frame === 120) { baseline = span; oldBaseline = oldSpan; }
+        if (baseline) {
+          worst = Math.max(worst, Math.abs(span / baseline - 1));
+          uncorrected = Math.max(uncorrected, Math.abs(oldSpan / oldBaseline - 1));
+        }
+      }
+      track.dispose();
+    }
+    geometry.dispose();
+    process.stdout.write(`${w}×${h} steered convertible width change: ${(uncorrected * 100).toFixed(1)}% → ${(worst * 100).toFixed(1)}% max\n`);
+    expect(worst).toBeLessThanOrEqual(0.10);
+  });
+
   // Both tiers use the same chase solver.
   it.each([
     [390, 844, "lite"], [390, 664, "lite"], [844, 390, "lite"],
@@ -64,6 +109,32 @@ describe("desert chase", () => {
     expect(new Vector3().setFromMatrixColumn(camera.matrixWorld, 0).y).toBeCloseTo(0);
   });
 
+  it.each([[390, 844], [844, 390], [1280, 800]])("keeps boost and bend framing within 10%% at %i×%i", (w, h) => {
+    const chase = new RoadChase(), camera = new PerspectiveCamera();
+    const baseline = framing(chase, camera, w, h, 0)[1];
+    const boost = { ...motion, pace: 1, boost: 1, slingshot: 1, landingRoll: 1 };
+    const spans = Array.from({ length: 160 }, (_, i) => framing(chase, camera, w, h, 195 + i * 2.5, boost)[1] / baseline);
+    const near = point(280);
+    const update = (movement: ChaseMotion) => chase.update(camera, near, 280, movement, 0, 0, w, h, width / 2, length / 2, height);
+    update({ ...boost, slingshot: 0 });
+    const before = camera.position.clone();
+    update(boost);
+    expect(camera.position.y - before.y).toBeCloseTo(-0.30);
+    expect(Math.hypot(camera.position.x - before.x, camera.position.z - before.z)).toBeCloseTo(0.50);
+    update({ ...boost, reduced: true, slingshot: 0, landingRoll: 0 });
+    const reduced = camera.matrixWorld.clone();
+    update({ ...boost, reduced: true });
+    expect(camera.matrixWorld.elements).toEqual(reduced.elements);
+    expect(roadSlingshot(0)).toBe(0);
+    expect(roadSlingshot(0.60)).toBe(1);
+    expect(roadSlingshot(0.74)).toBeGreaterThan(0);
+    expect(roadSlingshot(1)).toBe(0);
+    expect(Math.abs(roadBendYaw(280, 1, 1))).toBeLessThanOrEqual(Math.PI / 30);
+    process.stdout.write(`${w}×${h} boost/bend width: ${(Math.min(...spans) * 100).toFixed(1)}–${(Math.max(...spans) * 100).toFixed(1)}% of start\n`);
+    expect(Math.min(...spans)).toBeGreaterThanOrEqual(0.90);
+    expect(Math.max(...spans)).toBeLessThanOrEqual(1.10);
+  });
+
   it("shows the full chase on the first driving draw after the briefing", () => {
     const mesh = new Mesh(new BoxGeometry(width, height, length).translate(0, height / 2, 0), new MeshBasicMaterial());
     const inherited = new PerspectiveCamera(54, 390 / 844, 0.18, 960);
@@ -97,6 +168,29 @@ describe("desert chase", () => {
     expect(cue.elapsed - cue.end!).toBeGreaterThanOrEqual(CHOOSE_WINDOW - 1e-9);
     expect(Math.abs(car.s + front - pacer.distance)).toBeLessThan(0.001);
     track.dispose();
+  });
+
+  it("leaves time to steer during a fast first cue, even when the browser audio stub ends at once", () => {
+    const track = new Track(), dt = 1 / 60;
+    const pass = (tapAt: number) => {
+      const car = new RoadCar();
+      car.speed = 15.5;
+      const cue = new CueClock(0.36, { status: "ended", currentTime: 0, stop() {} });
+      const pacer = new GatePacer(2.2, 21, cue);
+      for (let t = dt; t < 5; t += dt) {
+        pacer.step(dt, car.s + 2.2);
+        car.drive({ dt, time: t, x: 0, y: 0, brake: false, blocked: false }, t, track, t >= tapAt ? laneOffset(2) : undefined, pacer);
+        if (pacer.crossed(car.s + 2.2)) return { lane: laneAt(car.x), window: cue.elapsed - cue.end! };
+      }
+      throw new Error("First gate never reached");
+    };
+    const early = pass(1.45), late = pass(3.03);
+    track.dispose();
+    expect(early.lane).toBe(2);
+    expect(late.lane).toBe(1);
+    expect(early.window).toBeGreaterThanOrEqual(CHOOSE_WINDOW);
+    expect(late.window).toBe(early.window);
+    process.stdout.write(`Fast first gate: ${early.window.toFixed(3)} s window, tap at 1.45 s reaches lane ${early.lane}, tap at 3.03 s reaches lane ${late.lane}\n`);
   });
 
   it("responds to the stick and crosses a lane in at most 0.6 seconds", () => {
@@ -133,6 +227,37 @@ describe("desert chase", () => {
 });
 
 describe("desert presentation tiers", () => {
+  it("requests the painted skies on opt-in and keeps a missing image procedural on the same dome", () => {
+    vi.stubGlobal("document", { createElementNS: vi.fn() });
+    const texture = new Texture<HTMLImageElement>();
+    const loaders: ((data: Texture<HTMLImageElement>) => void)[] = [];
+    const load = vi.spyOn(TextureLoader.prototype, "load").mockImplementation((_url, complete) => {
+      loaders.push(complete!);
+      return texture;
+    });
+    const sky = new OpenSky(700, ROAD_LOOK.sky, ROAD_LOOK.sunAzimuth), dome = sky.mesh;
+    try {
+      sky.blend(0.5);
+      expect(load).not.toHaveBeenCalled();
+      sky.loadPainted(false);
+      expect(load.mock.calls.map(([url]) => url.split("/").at(-1))).toEqual(["sky-noon.webp", "sky-sunset.webp"]);
+      const uniforms = dome.material.uniforms;
+      expect(uniforms.paintedReady.value.toArray()).toEqual([0, 0]);
+      loaders[0](texture);
+      sky.update(0.4, new Vector3());
+      expect(uniforms.paintedReady.value.toArray()).toEqual([1, 0]);
+      expect(uniforms.paintedNoon.value).toBe(texture);
+      expect(uniforms.paintedDay.value).toBe(0.5);
+      expect(uniforms.paintedSunset.value).toBeNull();
+      expect(sky.mesh).toBe(dome);
+      expect(dome.children).toHaveLength(0);
+    } finally {
+      sky.dispose();
+      load.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it.each([
     ["390×844 phone", false, false, "high", 6, false, "lite"],
     ["844×390 phone", false, false, "high", 6, false, "lite"],
@@ -164,6 +289,43 @@ describe("desert presentation tiers", () => {
     expect(roadCardDock(ROAD_CARD_CLEARANCE + 8, false)).toBe(1);
     expect(roadCardDock(28, true)).toBe(0);
     expect(roadCardDock(ROAD_CARD_CLEARANCE + 8, true)).toBe(1);
+  });
+
+  it("fades portrait cards after all three words stay readable and restores them on clipping", () => {
+    vi.stubGlobal("HTMLButtonElement", class {});
+    const camera = new PerspectiveCamera(60, 390 / 844), labels = boardFaces.road, id = boardId();
+    camera.updateMatrixWorld(true);
+    const faces = [-4, 0, 4].map((x, lane) => ({ lane, world: new Matrix4().makeTranslation(x, 0, -24), opacity: 1 }));
+    const nodes = faces.map(({ lane }) => {
+      const board = { style: {} } as HTMLElement, card = { style: {} } as HTMLElement;
+      labels.register(id, lane, board);
+      labels.register(id, lane, card, "card");
+      labels.setFontSize(id, lane, "board", 36);
+      labels.setFontSize(id, lane, "card", 22);
+      labels.setCardRect(id, lane, { left: lane * 130, top: 80, width: 120, height: 50 });
+      return { board, card };
+    });
+    const draw = (t: number) => labels.draw(camera, 390, 844, id, faces, true, false, t);
+    try {
+      for (let i = 0; i <= 25; i++) draw(i / 100);
+      expect(nodes.map(({ card }) => card.style.opacity)).toEqual(["1", "1", "1"]);
+      for (let i = 26; i <= 34; i++) draw(i / 100);
+      for (const { card } of nodes) expect(Number(card.style.opacity)).toBeCloseTo(0.5);
+      for (let i = 35; i <= 44; i++) draw(i / 100);
+      expect(nodes.map(({ card }) => card.style.opacity)).toEqual(["0", "0", "0"]);
+      expect(nodes.every(({ board }) => board.style.pointerEvents === "auto")).toBe(true);
+      faces[2].world.makeTranslation(5.3, 0, -24);
+      draw(0.45);
+      expect(nodes.map(({ card }) => card.style.opacity)).toEqual(["1", "1", "1"]);
+      faces[2].world.makeTranslation(4, 0, -24);
+      labels.setFontSize(id, 2, "board", 12);
+      for (let i = 46; i <= 100; i++) draw(i / 100);
+      expect(labels.debug().boards[2].card).toEqual({ left: 260, top: 80, width: 120, height: 50 });
+      expect(nodes.map(({ card }) => card.style.opacity)).toEqual(["1", "1", "1"]);
+    } finally {
+      faces.forEach(({ lane }) => { labels.register(id, lane, null); labels.register(id, lane, null, "card"); });
+      vi.unstubAllGlobals();
+    }
   });
 
   it("uses the richer batch population without changing the game's envelopes", () => {
