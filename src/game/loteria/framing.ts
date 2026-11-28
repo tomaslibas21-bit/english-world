@@ -24,7 +24,7 @@ export function frameLoteria(camera: PerspectiveCamera, width: number, height: n
     ...loteriaHeadBounds(beto), ...loteriaHeadBounds(tona),
     new Vector3(x, beto.y, z - (score ? 2.58 : 0.94)),
     HOLDER_AT.clone().add(new Vector3(0, -0.26, 0.22)),
-    HOLDER_AT.clone().add(new Vector3(0, 0.26, -0.22)),
+    HOLDER_AT.clone().add(new Vector3(0, 0.30, -0.22)),
   ];
   if (score) {
     // The lower edge of the caller's table and the string of bulbs above it.

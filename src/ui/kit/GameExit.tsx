@@ -1,6 +1,9 @@
 import type { ButtonHTMLAttributes, Ref } from "react";
+import { HL } from "../i18n";
 import { Icon } from "../icons";
 import "./gameExit.css";
+
+export const activityExitLabel = HL === "es" ? "Salir" : HL === "en" ? "Exit" : "Baigti";
 
 type GameExitProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "type"> & {
   label: string;

@@ -25,7 +25,7 @@ const names = {
   declined: local("Conversation over", "Pokalbis baigtas"),
   completed: local("Task completed!", "Užduotis įvykdyta!"),
   again: local("Try again.", "Pabandyk dar kartą."),
-  leave: local("Leave the outing and return to the hut", "Baigti išvyką ir grįžti prie trobelės"),
+  leave: local("Exit", "Baigti"),
   backpack: local("Backpack", "Kuprinė"),
 };
 const real = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -138,7 +138,7 @@ function readPage({ id, mode, prefix }) {
   const tour = window.__cenoteTour?.snapshot();
   const curtain = document.querySelector(".cenote-tour-curtain");
   return {
-    now: performance.now(), screen, zone: game.zoneId, scene: game.presentedWorld?.scene, light: game.light, pictures: settings.scenes,
+    now: performance.now(), screen, zone: game.zoneId, scene: window.__cenoteTownFrame, light: game.light, pictures: settings.scenes,
     pose: pose && { x: pose.x, y: pose.y, z: pose.z, heading: game.heading, visible: game.player.root.visible },
     prompt: hud.prompt, panel: hud.panel, hudMode: hud.modeScreen?.id ?? null, hudRide: hud.ride, hudFade: hud.fade,
     curtain: curtain ? Number(getComputedStyle(curtain).opacity) : null,
@@ -180,7 +180,10 @@ function installObservers({ id, meshNames }) {
   window.__cenoteDraws = [];
   const render = renderer.render;
   renderer.render = function (...args) {
-    window.__cenoteDraws = [];
+    if (args[1] === game.rig.cam) {
+      window.__cenoteDraws = [];
+      window.__cenoteTownFrame = args[0] === game.scene ? "town" : "other";
+    }
     return render.apply(this, args);
   };
   const draw = renderer.renderBufferDirect;
@@ -793,7 +796,7 @@ async function projectedAnimals(h, expected, stop) {
     return rect;
   });
   if (stop === 2) assert(!intersects(...shapes), "both full turtle silhouettes are distinct");
-  for (const control of [mic(h.page), ...s.choices.map((key) => choice(h.page, key))]) {
+  for (const control of s.choices.length ? [mic(h.page), ...s.choices.map((key) => choice(h.page, key))] : []) {
     const box = await target(control);
     assert(shapes.every((shape) => !intersects(shape, box)), `${control} clears the animals`);
   }
@@ -912,9 +915,12 @@ async function completeTour(h, branch, aboard) {
   const sample = (s) => samples.sample(s);
   sample(aboard);
 
-  setPhase("freshwater deck at eight seconds");
-  const deck = await wait("8s freshwater deck shot", (s) => s.tour?.elapsed >= 8, { frames: 24, maxFrames: 540, ms: 120000, sample });
-  assert(deck.tour.elapsed < 8.5 && deck.tour.stopIndex === 0 && deck.tour.state === "deck");
+  assert.equal(aboard.tour.plan, branch.plan);
+  setPhase("visible deck and Inés’s first line");
+  await shot("04-visible-deck");
+  const deck = await wait("first freshwater deck line", (s) => s.tour?.lineKey === "ct_fresh",
+    { frames: 3, maxFrames: 540, ms: 120000, sample });
+  assert(deck.tour.elapsed >= 2.3 && deck.tour.elapsed < 2.55 && deck.tour.stopIndex === 0 && deck.tour.state === "deck");
   assert(distance(deck.pose, outing.deck) < 0.05 && Math.abs(deck.pose.y - 0.86) <= 0.1
     && Math.abs(deck.pose.y - deck.tour.floorY) <= 0.1 && !deck.tour.viewer.submerged);
   assert.equal(deck.tour.animalCount, 0);
@@ -927,6 +933,15 @@ async function completeTour(h, branch, aboard) {
   assert(walk.tour.state === "transit" && walk.tour.stopIndex === -1 && distance(walk.pose, outing.deck) < 0.05 && walk.tour.animalCount === 0);
   await naturalText(tourLine(page, "ct_walk"), "ct_walk", false, { glossLine: true });
 
+  const splash = await wait("one waterline crossing", (s) => s.tour?.crossed && s.tour.viewer?.submerged,
+    { frames: 3, sample });
+  assert(splash.tour.elapsed > 20 && splash.tour.elapsed < 22);
+  await shot("04-waterline");
+  if (branch.plan === "fish_plan") {
+    await wait("a closer approach to the fish", (s) => s.tour?.focus >= 0.98, { frames: 6, sample });
+    await shot("05-fish-pass");
+  }
+
   setPhase("stop 1, fish school and a real choice");
   const fish = await awaitChoices(h, sample, 1);
   await checkTurn(h, fish);
@@ -937,6 +952,10 @@ async function completeTour(h, branch, aboard) {
   await checkReply(h, fish.cue, branch.fish, branch.fishReply, sample);
 
   setPhase("stop 2, turtle pair and speech retry");
+  if (branch.plan === "turtle_plan") {
+    await wait("a closer approach to the turtles", (s) => s.tour?.focus >= 0.98, { frames: 6, sample });
+    await shot("06-turtle-pass");
+  }
   const turtles = await awaitChoices(h, sample, 2);
   await checkTurn(h, turtles);
   await watchMotion(h, 2, 2, "06-pair", sample);
@@ -964,6 +983,12 @@ async function completeTour(h, branch, aboard) {
   await wait("the speech stub is listening again", (s) => s.listening, { frames: 6, sample });
   await say(h, branch.speech);
   await checkReply(h, turtles.cue, branch.turtle, branch.turtleReply, sample);
+  if (branch.turtle === "see_one") {
+    const held = await wait("the second turtle swims closer during the acknowledgment",
+      (s) => s.tour?.secondPass && s.tour.stopIndex === 2, { frames: 3, sample });
+    assert.equal(held.tour.animalCount, 2);
+    await watchMotion(h, 2, 2, "06-second-turtle", sample);
+  }
 
   setPhase("dry return after ct_home");
   const homeLine = await wait("ct_home at the hut before completion", (s) => s.tour?.lineKey === "ct_home",

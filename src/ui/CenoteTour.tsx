@@ -14,6 +14,7 @@ export default function CenoteTour({ touch }: { touch: boolean }) {
   const [natural, setNatural] = useState(false);
   const listening = mic.status === "starting" || mic.status === "listening";
   return <>
+    <div className="cenote-tour-wash" aria-hidden="true" />
     <div className="cenote-tour-curtain" />
     {line && <section className="cenote-tour-card" onKeyDown={(event) => {
       if (event.key === "Enter" || event.key === " ") event.stopPropagation();

@@ -1,5 +1,6 @@
 import { Vector3 } from "three";
 import { floorY, SEA_LEVEL, waterY } from "../water";
+import type { WildlifePlan } from "./entry";
 import type { CenoteRoute } from "../world/cenoteTour";
 
 const PI2 = 2 * Math.PI;
@@ -10,7 +11,14 @@ const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const ease = (x: number) => { const u = clamp01(x); return u * u * (3 - 2 * u); };
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-export function swimAt(route: CenoteRoute, elapsed: number, worldTime: number, eye: Vector3) {
+export function approachFocus(elapsed: number, plan: WildlifePlan | undefined, calm = false) {
+  const start = plan === "fish_plan" ? 28.2 : plan === "turtle_plan" ? 48.2 : Infinity;
+  const age = elapsed - start;
+  return calm ? Number(age >= 0 && age < 3.6) : ease(age / 0.8) * (1 - ease((age - 2.8) / 0.8));
+}
+
+export function swimAt(route: CenoteRoute, elapsed: number, worldTime: number, eye: Vector3,
+  plan?: WildlifePlan, focus = 0) {
   let x: number, z: number, relativeY = -0.68;
   if (elapsed < 22) {
     const walk = ease((elapsed - 18.9) / 3.1);
@@ -31,6 +39,11 @@ export function swimAt(route: CenoteRoute, elapsed: number, worldTime: number, e
     z = curve(route.turtleStop[1], route.returnBend[1], route.returnEnd[1], swim);
     relativeY = lerp(-0.68, 1.45, ease((elapsed - 68) / 3.5));
   }
+  if (focus > 0) {
+    const [cx, cz] = plan === "fish_plan" ? route.fish.center : route.turtles.center;
+    x = lerp(x, cx, focus * 0.11);
+    z = lerp(z, cz, focus * 0.11);
+  }
   const surface = waterY(x, z, worldTime) ?? SEA_LEVEL;
   eye.set(x, Math.max(surface + relativeY, floorY(x, z) + 0.45), z);
   return surface;
@@ -49,17 +62,18 @@ export function fishSchoolAt(route: CenoteRoute, time: number, out: Vector3) {
   return Math.atan2(-rx * s, rz * c);
 }
 
-export function turtleAt(route: CenoteRoute, time: number, worldTime: number, i: number, out: Vector3) {
+export function turtleAt(route: CenoteRoute, time: number, worldTime: number, i: number, out: Vector3, secondPass = 0) {
   const { center, paths } = route.turtles;
   const { radii: [rx, rz], offset, period, depth } = paths[i];
   const a = time * PI2 / period + 0.43 + i * 0.57;
-  const x = center[0] + offset[0] + rx * Math.cos(a);
-  const z = center[1] + offset[1] + rz * Math.sin(a);
-  out.set(x, waterY(x, z, worldTime)! - depth, z);
+  const pass = i === 1 ? secondPass : 0;
+  const x = center[0] + offset[0] + rx * Math.cos(a) - 0.62 * pass;
+  const z = center[1] + offset[1] + rz * Math.sin(a) + 0.08 * pass;
+  out.set(x, waterY(x, z, worldTime)! - depth + 0.14 * pass, z);
   return Math.atan2(-rx * Math.sin(a), rz * Math.cos(a));
 }
 
-export function aimSwim(route: CenoteRoute, elapsed: number, time: number, worldTime: number, eye: Vector3, look: Vector3, target: Vector3) {
+export function aimSwim(route: CenoteRoute, elapsed: number, time: number, worldTime: number, eye: Vector3, look: Vector3, target: Vector3, secondPass = 0) {
   fishSchoolAt(route, time, target);
   const fishX = elapsed <= 42 ? eye.x : route.fishStop[0];
   const fishZ = elapsed <= 42 ? eye.z : route.fishStop[1];
@@ -67,12 +81,13 @@ export function aimSwim(route: CenoteRoute, elapsed: number, time: number, world
   turtleAt(route, time, worldTime, 0, target);
   const first = Math.atan2(target.x - eye.x, target.z - eye.z);
   const firstHalf = Math.asin(Math.min(1, route.turtles.paths[0].length * 0.68 / Math.hypot(target.x - eye.x, target.z - eye.z)));
-  turtleAt(route, time, worldTime, 1, target);
+  turtleAt(route, time, worldTime, 1, target, secondPass);
   const second = angle(Math.atan2(target.x - eye.x, target.z - eye.z) - first);
   const secondHalf = Math.asin(Math.min(1, route.turtles.paths[1].length * 0.68 / Math.hypot(target.x - eye.x, target.z - eye.z)));
   const turtle = first + (Math.min(-firstHalf, second - secondHalf) + Math.max(firstHalf, second + secondHalf)) * 0.5;
   const approach = elapsed < 42 ? elapsed : 42;
-  const ahead = blendHeading(1.78, fish, ease((approach - 19.1) / 3.0));
+  const bay = Math.atan2(route.swimStart[0] - route.shore[0], route.swimStart[1] - route.shore[1]);
+  const ahead = blendHeading(bay, fish, ease((approach - 19.1) / 3.0));
   const next = blendHeading(ahead, turtle, ease((elapsed - 42) / 10));
   const shore = Math.atan2(route.shore[0] - eye.x, route.shore[1] - eye.z);
   const heading = blendHeading(next, shore, ease((elapsed - 62) / 7));

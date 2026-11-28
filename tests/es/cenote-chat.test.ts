@@ -38,7 +38,7 @@ describe("Inés's invitation", () => {
     expect(convo.support().hints).toEqual(["invite", "spot", "count"]);
 
     const end = convo.input("Sí, quiero ir.");
-    expect(end).toMatchObject({ completed: true, ended: true, events: [{ name: "cenote-tour", at: 1 }] });
+    expect(end).toMatchObject({ completed: true, ended: true, events: [{ name: "cenote-tour", at: 1, data: { plan: line } }] });
     expect(end.lines.map((l) => l.lineId)).toEqual(["meet_deck"]);
     expect(convo.input("Sí, quiero ir.")).toMatchObject({ lines: [], events: [] });
   });
@@ -144,7 +144,7 @@ describe("the text-only conversation handoff", () => {
     await waitForText(final);
     await session.submit("Sí.");
     if (closeEarly) expect(onEvent).not.toHaveBeenCalled();
-    else expect(onEvent.mock.calls).toEqual([["cenote-tour", undefined]]);
+    else expect(onEvent.mock.calls).toEqual([["cenote-tour", { plan: "fish_plan" }]]);
     session.close();
     expect(onEnd).toHaveBeenCalledTimes(1);
     expect(audio.play).not.toHaveBeenCalled();

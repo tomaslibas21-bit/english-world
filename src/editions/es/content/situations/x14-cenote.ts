@@ -16,6 +16,7 @@ function accept(c: Ctx) {
 function leave(c: Ctx) {
   if (c.s.closed) return;
   c.s.closed = true;
+  delete c.s.plan;
   c.say("later");
   c.end();
   c.hold();
@@ -116,7 +117,7 @@ const cenote: SituationDef = {
     if (!c.s.ready || c.s.closed) return;
     c.s.closed = true;
     c.say("meet_deck");
-    c.event("cenote-tour");
+    c.event("cenote-tour", { plan: c.s.plan });
     c.complete();
     c.end();
   },

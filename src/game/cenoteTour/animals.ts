@@ -232,7 +232,7 @@ export class CenoteAnimals {
     }
   }
 
-  update(visible: boolean, time: number, worldTime: number, eye: Vector3, elapsed: number) {
+  update(visible: boolean, time: number, worldTime: number, eye: Vector3, elapsed: number, secondPass = 0) {
     const { fish, turtles } = this.route;
     const showFish = visible && elapsed < 46 && near(fish.center[0], fish.center[1], eye);
     const showTurtles = visible && elapsed > 43 && near(turtles.center[0], turtles.center[1], eye);
@@ -255,7 +255,7 @@ export class CenoteAnimals {
     }
     if (showTurtles) {
       for (let i = 0; i < turtles.paths.length; i++) {
-        const yaw = turtleAt(this.route, time, worldTime, i, this.at);
+        const yaw = turtleAt(this.route, time, worldTime, i, this.at, secondPass);
         this.rotation.setFromAxisAngle(up, yaw);
         this.body.compose(this.at, this.rotation, this.size.setScalar(turtles.paths[i].length));
         this.turtles.setMatrixAt(i, this.body);

@@ -6,8 +6,8 @@ import { loadSituation } from "../../src/content/situations/catalog";
 import { CameraRig } from "../../src/game/camera";
 import { CenoteAnimals } from "../../src/game/cenoteTour/animals";
 import { CenoteTourEntry, type CenoteTourHost } from "../../src/game/cenoteTour/entry";
-import { CenoteTourMode, SNORKEL_FOV } from "../../src/game/cenoteTour/mode";
-import { aimSwim, swimAt } from "../../src/game/cenoteTour/route";
+import { CenoteTourMode, FIRST_DECK_LINE, SNORKEL_FOV } from "../../src/game/cenoteTour/mode";
+import { aimSwim, approachFocus, swimAt, turtleAt } from "../../src/game/cenoteTour/route";
 import { useCenoteTour } from "../../src/game/cenoteTour/store";
 import type { GameCharacter } from "../../src/game/characters";
 import { Character } from "../../src/game/characters/Character";
@@ -24,7 +24,7 @@ import { useCards } from "../../src/state/cards";
 import { readPlayStats } from "../../src/state/playStats";
 import { useStore } from "../../src/state/store";
 
-const audio = vi.hoisted(() => ({ play: vi.fn(), stop: vi.fn(), clipDuration: vi.fn<() => number | null>(() => null) }));
+const audio = vi.hoisted(() => ({ play: vi.fn(), cenoteEntry: vi.fn(), stop: vi.fn(), clipDuration: vi.fn<() => number | null>(() => null) }));
 vi.mock("../../src/game/audio", () => ({ audio }));
 const id = "x14-cenote";
 const lt = EDITION.helper === "lt";
@@ -107,7 +107,7 @@ it("keeps Inés's crown and waving hand inside the wide deck shots", async () =>
     const rig = f.host.rig;
     const [x, z] = route.deck;
     expect(rig.stage?.pos.toArray()).toEqual([x, 2.39, z]);
-    expect(rig.stage?.look.toArray()).toEqual(route.deckLook);
+    expect(rig.stage?.look.toArray()).toEqual([route.deckLook[0], 0.85, route.deckLook[2]]);
     const skin = guide["skin"]!;
     const vertex = new Vector3();
     for (let frame = 0; frame <= 48; frame += 6) {
@@ -134,7 +134,7 @@ it("keeps Inés's crown and waving hand inside the wide deck shots", async () =>
     }
     rig.resize(390, 664, false);
     entry.frameStage(390, 664);
-    expect(rig.stage?.look.toArray()).toEqual(route.deckLook);
+    expect(rig.stage?.look.toArray()).toEqual([route.deckLook[0], 0.85, route.deckLook[2]]);
     expect(rig.stage?.shiftY).toBe(0.04);
   } finally {
     f.modes.exit();
@@ -161,12 +161,15 @@ describe("cenote tour ownership", () => {
     f.modes.register(entry);
     expect(entry.snapshot()).toMatchObject({ state: "idle", animalCount: 0, run: 0 });
     expect(f.modes.offer(id)).toBeNull();
-    f.modes.event("declined", {});
+    f.modes.event("declined", { plan: "turtle_plan" });
     f.modes.launchQueued();
     expect(load).not.toHaveBeenCalled();
     expect(f.modes.start(entry.id)).toBe(false);
-    const start = () => { f.modes.event("cenote-tour", undefined); f.modes.launchQueued(); };
-    start(); start(); f.modes.launchQueued();
+    const start = (plan?: string) => { f.modes.event("cenote-tour", { plan }); f.modes.launchQueued(); };
+    expect(entry.event("cenote-tour", { plan: "fish_plan" })).toBe("fish_plan");
+    expect(entry.event("cenote-tour", { plan: "turtle_plan" })).toBe("turtle_plan");
+    expect(entry.event("cenote-tour", { plan: "invalid" })).toBe("board");
+    start("turtle_plan"); start(); f.modes.launchQueued();
     expect(entry.snapshot()).toMatchObject({ state: "loading", animalCount: 0, run: 1 });
     expect(f.screen()).toMatchObject({ id: "cenote-tour" });
     expect(load).toHaveBeenCalledTimes(1);
@@ -220,7 +223,13 @@ describe("cenote tour ownership", () => {
     try {
       start();
       await tick();
-      await f.frames(6 * 60);
+      const onset = Math.round(FIRST_DECK_LINE * 60);
+      await f.frames(onset - 1);
+      expect(entry.snapshot().lineKey).toBeNull();
+      await f.frames(1);
+      expect(entry.snapshot().lineKey).toBe("ct_fresh");
+      expect(FIRST_DECK_LINE - 0.3).toBeCloseTo(2);
+      await f.frames(6 * 60 - onset);
       expect(audio.play).toHaveBeenCalledWith(expect.any(String), 1, expect.any(String),
         expect.objectContaining({ optional: true, recordingOnly: true }));
       f.modes.dispose();
@@ -244,16 +253,31 @@ describe("cenote tour ownership", () => {
       const count = playCount();
       useStore.setState({ settings: { ...useStore.getState().settings, volume: 1 } });
       f.modes.register(entry);
-      f.modes.event("cenote-tour", undefined);
+      const plan = turtleAnswer === "see_one" ? "turtle_plan" : "fish_plan";
+      f.modes.event("cenote-tour", { plan });
       f.modes.launchQueued();
       await tick();
+      expect(entry.snapshot().plan).toBe(plan);
       expect(playCount()).toBe(count + 1);
       expect(entry.snapshot()).toMatchObject({ state: "deck", animalCount: 0 });
-      await f.frames(6 * 60);
+      const onset = Math.round(FIRST_DECK_LINE * 60);
+      await f.frames(onset - 1);
+      expect(entry.snapshot().lineKey).toBeNull();
+      await f.frames(1);
+      expect(entry.snapshot().lineKey).toBe("ct_fresh");
+      expect(FIRST_DECK_LINE - 0.3).toBeCloseTo(2);
+      await f.frames(6 * 60 - onset);
       expect(entry.snapshot()).toMatchObject({ state: "deck", stopIndex: 0, lineKey: "ct_fresh", animalCount: 0 });
       await f.frames(8 * 60);
       expect(entry.snapshot().lineKey).toBe("ct_walk");
-      await f.frames(10 * 60);
+      await f.frames(7 * 60);
+      expect(audio.cenoteEntry).not.toHaveBeenCalled();
+      f.pause(true);
+      await f.frames(60);
+      expect(audio.cenoteEntry).not.toHaveBeenCalled();
+      f.pause(false);
+      await f.frames(3 * 60);
+      expect(audio.cenoteEntry).toHaveBeenCalledOnce();
       expect(entry.snapshot()).toMatchObject({ state: "swim", lineKey: "ct_fish", viewer: { submerged: true } });
       await f.frames(18 * 60);
       const fish = entry.snapshot();
@@ -304,6 +328,9 @@ describe("cenote tour ownership", () => {
       entry.action("choose", turtleAnswer);
       await f.frames(75);
       expect(entry.snapshot().lineKey).toBe(turtleAck);
+      expect(entry.snapshot().secondPass).toBe(turtleAnswer === "see_one");
+      expect(entry.snapshot().animals).toHaveLength(2);
+      expect(audio.cenoteEntry).toHaveBeenCalledOnce();
       const countAnswer = useCenoteTour.getState().answer;
       expect(countAnswer?.key).toBe(turtleAnswer);
       await f.frames(17 * 60);
@@ -326,6 +353,7 @@ describe("cenote tour ownership", () => {
       f.modes.event("cenote-tour", undefined);
       f.modes.launchQueued();
       await tick();
+      expect(entry.snapshot().plan).toBeNull();
       await f.frames(36 * 60);
       expect(useCenoteTour.getState().choices).toHaveLength(2);
       f.modes.exit(true);
@@ -546,4 +574,63 @@ it("seeds independent fish motion and eases occasional turns", () => {
     replay.dispose();
     calm.dispose();
   }
+});
+
+it("brings only the chosen species closer and preserves the observation poses", () => {
+  for (const [plan, at, stop, center] of [
+    ["fish_plan", 30, 32, route.fish.center],
+    ["turtle_plan", 50, 52, route.turtles.center],
+  ] as const) {
+    const plain = new Vector3(), close = new Vector3();
+    const subject = new Vector3(center[0], 0, center[1]);
+    swimAt(route, at, 0, plain);
+    swimAt(route, at, 0, close, plan, approachFocus(at, plan));
+    const distance = (p: Vector3) => Math.hypot(p.x - subject.x, p.z - subject.z);
+    expect(distance(plain) / distance(close)).toBeCloseTo(1.124, 2);
+    expect(approachFocus(stop, plan)).toBe(0);
+  }
+});
+
+it("uses the second turtle's path for the closer acknowledgment while keeping both animals apart", () => {
+  const first = new Vector3(), base = new Vector3(), closer = new Vector3();
+  for (let time = 0; time < 60; time += 0.25) {
+    turtleAt(route, time, time, 0, first, 1);
+    turtleAt(route, time, time, 1, base);
+    turtleAt(route, time, time, 1, closer, 1);
+    expect(closer.x).toBeCloseTo(base.x - 0.62);
+    expect(Math.abs(closer.z - first.z)).toBeGreaterThan(1.3);
+    expect(closer.y).toBeGreaterThan(base.y - 0.02);
+  }
+});
+
+it("keeps both full turtles in portrait and wide shots throughout the count and the closer pass", () => {
+  const fauna = new CenoteAnimals(route), scene = new Group();
+  scene.add(fauna.group);
+  const eye = new Vector3(), look = new Vector3(), target = new Vector3();
+  try {
+    for (const [w, h] of [[390, 844], [1280, 800]]) {
+      const fov = w < h ? SNORKEL_FOV.portrait : SNORKEL_FOV.wide;
+      const camera = new PerspectiveCamera(fov, w / h, 0.1, 260);
+      camera.setViewOffset(w, h, 0, h * 0.15, w, h);
+      for (let t = 35; t <= 105; t += 0.5) {
+        swimAt(route, 62, t, eye);
+        for (const reaction of [0, 0.5, 1]) {
+          aimSwim(route, 62, t, t, eye, look, target, reaction);
+          camera.position.copy(eye);
+          camera.lookAt(look);
+          camera.updateMatrixWorld();
+          fauna.update(true, t, t, eye, 62, reaction);
+          const [a, b] = fauna.inspect(camera, t).map(({ screen }) => screen);
+          const label = `${w}×${h}, t=${t}, pass=${reaction}`;
+          for (const bounds of [a, b]) {
+            expect(bounds.left, label).toBeGreaterThan(4 / w);
+            expect(bounds.right, label).toBeLessThan(1 - 4 / w);
+            expect(bounds.top, label).toBeGreaterThan(4 / h);
+            expect(bounds.bottom, label).toBeLessThan((reaction ? 0.54 : 0.64) - 12 / h);
+          }
+          expect(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top, label).toBe(true);
+        }
+      }
+    }
+  } finally { fauna.dispose(); }
 });

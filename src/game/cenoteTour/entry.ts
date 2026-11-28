@@ -5,11 +5,14 @@ import type { CenoteTourMode } from "./mode";
 
 export const CENOTE_MODE = "cenote-tour";
 const BOARD = "board";
+export type WildlifePlan = "fish_plan" | "turtle_plan";
+const isPlan = (plan: unknown): plan is WildlifePlan => plan === "fish_plan" || plan === "turtle_plan";
 
 export interface CenoteTourHost extends Pick<ModeHost, "player" | "rig" | "add" | "time" | "canStart" | "entered" | "left" | "place"> {
   dry(): void;
   guide(): GameCharacter | undefined;
   curtain(opacity: number): void;
+  wash?(opacity: number): void;
   paused(): boolean;
   failed(): void;
 }
@@ -38,10 +41,14 @@ export class CenoteTourEntry implements GameMode {
   get surface() { return this.mode?.surface ?? null; }
   controlsNpc(id: string) { return this.mode?.controlsNpc(id) ?? false; }
   chat(sitId: string) { return this.situation === sitId; }
-  event(name: string) { return name === this.id && !this.active && !this.disposed ? BOARD : undefined; }
+  event(name: string, data: unknown) {
+    if (name !== this.id || this.active || this.disposed) return;
+    const plan = (data as { plan?: unknown } | undefined)?.plan;
+    return isPlan(plan) ? plan : BOARD;
+  }
 
   start(option?: string) {
-    if (option !== BOARD || this.disposed || this.active || !this.host.canStart()) return false;
+    if ((option !== BOARD && !isPlan(option)) || this.disposed || this.active || !this.host.canStart()) return false;
     const run = ++this.generation;
     this.elapsed = 0;
     this.lastExit = null;
@@ -50,7 +57,7 @@ export class CenoteTourEntry implements GameMode {
     this.host.dry();
     void this.load().then(({ CenoteTourMode }) => {
       if (run !== this.generation || !this.loading) return;
-      const mode = this.mode = new CenoteTourMode(this.host, this.situation, () => this.end("finished"));
+      const mode = this.mode = new CenoteTourMode(this.host, this.situation, () => this.end("finished"), isPlan(option) ? option : undefined);
       mode.start();
       this.loading = false;
     }).catch(() => {

@@ -51,3 +51,9 @@
 @media (max-width: 600px) {
   .cenote-tour-choices { grid-template-columns: 1fr; }
 }
+
+.hud > .cenote-tour-wash {
+  position: absolute; inset: 0; z-index: 29; pointer-events: none;
+  background: linear-gradient(178deg, #b9efe1 0%, #5bbbb0 54%, #137378 100%);
+  opacity: var(--cenote-tour-wash, 0);
+}

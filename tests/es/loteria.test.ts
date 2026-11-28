@@ -24,6 +24,7 @@ import { Colliders } from "../../src/game/world/util";
 import { createLoteriaMode } from "../../src/game/loteria/mode";
 import { useLoteria } from "../../src/game/loteria/store";
 import { OUTDOOR_NPCS } from "../../src/game/world/layout";
+import { useCards } from "../../src/state/cards";
 import { useStore } from "../../src/state/store";
 import { L } from "../../src/ui/i18n";
 import { playSim } from "../../tools/sim-play";
@@ -246,7 +247,7 @@ describe("lotería scene", () => {
   });
 });
 
-it("launches from the queued chat event, reads a winning line, restarts at corners and restores the scene", async () => {
+it.each([true, false])("awards a winning line just once with optional practice=%s, then rematches and restores daylight", async (openPractice) => {
   expect(getSituation(sit.id)).toBe(sit);
   const player = new Character(NPCS.tona.look);
   const tona = new Character(NPCS.tona.look);
@@ -280,6 +281,7 @@ it("launches from the queued chat event, reads a winning line, restarts at corne
     throw new Error(`Mode stalled at ${useLoteria.getState().phase}`);
   };
   const sfx = vi.spyOn(audio, "sfx").mockImplementation(() => {});
+  const grant = vi.spyOn(useCards.getState(), "add");
   const settings = useStore.getState().settings;
   useStore.setState({ settings: { ...settings, volume: 0 } });
   try {
@@ -307,7 +309,13 @@ it("launches from the queued chat event, reads a winning line, restarts at corne
     mode.action("next-card");
     expect(useLoteria.getState().called).toHaveLength(0);
     await tick(() => useLoteria.getState().phase === "waiting");
+    expect(useLoteria.getState().canAdvance).toBe(true);
     const firstCall = useLoteria.getState().current;
+    mode.action("replay");
+    expect(useLoteria.getState().canAdvance).toBe(false);
+    mode.action("next-card");
+    expect(useLoteria.getState().called).toHaveLength(1);
+    await tick(() => useLoteria.getState().canAdvance);
     const firstCell = useLoteria.getState().board.findIndex((card) => card.id === firstCall?.id);
     if (firstCell >= 0) mode.action("cover", String(firstCell));
     mode.action("next-card"); mode.action("next-card");
@@ -322,14 +330,28 @@ it("launches from the queued chat event, reads a winning line, restarts at corne
       }
       return ready;
     });
+    const winning = useLoteria.getState().winningCells;
+    expect(winning).toHaveLength(4);
     mode.action("shout");
-    await tick(() => useLoteria.getState().choices.length === 4);
-    const first = useLoteria.getState().read.map(({ id }) => id);
-    for (const card of first) {
-      await tick(() => useLoteria.getState().choices.some(({ key }) => key === `lt_c_${card}`));
-      mode.action("read", `lt_c_${card}`);
+    await tick(() => useLoteria.getState().phase === "finishing");
+    expect(useLoteria.getState().winningCells).toEqual(winning);
+    await tick(() => useLoteria.getState().phase === "score");
+    expect(useLoteria.getState().choices).toHaveLength(0);
+    const awarded = useLoteria.getState().result;
+    expect(grant).toHaveBeenCalledTimes(8);
+    if (openPractice) {
+      mode.action("practice"); mode.action("practice");
+      await tick(() => useLoteria.getState().choices.length === 4);
+      const first = useLoteria.getState().read.map(({ id }) => id);
+      for (const card of first) {
+        await tick(() => useLoteria.getState().choices.some(({ key }) => key === `lt_c_${card}`));
+        mode.action("read", `lt_c_${card}`);
+      }
+      await tick(() => useLoteria.getState().phase === "score");
+      expect(grant).toHaveBeenCalledTimes(8);
     }
-    await tick(() => !!useLoteria.getState().result);
+    expect(useLoteria.getState().result?.phrases).toBe(awarded?.phrases);
+    expect(sfx.mock.calls.filter(([name]) => name === "loteriaDing")).toHaveLength(1);
     const result = useLoteria.getState().result!;
     expect(result).toMatchObject({ winner: "learner", phrases: 8 });
     const shoutEntries = result.review.filter(({ sentence }) => sentence.en === shoutSentence?.en);
@@ -352,6 +374,7 @@ it("launches from the queued chat event, reads a winning line, restarts at corne
   } finally {
     registry.dispose();
     sfx.mockRestore();
+    grant.mockRestore();
     player.dispose();
     tona.dispose();
     useStore.setState({ settings });

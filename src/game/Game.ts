@@ -3839,11 +3839,12 @@ export class Game implements GameApi {
         this.rig.applyViewShift(w, h, sideways ? w * 0.375 : wide ? Math.min(w * 0.22, 380) : 0,
           wide || sideways ? 0 : (h - pictureHeight) / 2);
       } else if (mode === this.billiards) {
-        const pad = document.querySelector(".bl-table-pad");
+        const overlay = document.querySelector(".billiards");
+        const pad = overlay?.querySelector(".bl-table-pad");
         const fitted = this.billiards.frameView(w, h, pad?.getBoundingClientRect());
         // React can mount the controls after the camera moves. Keep the cabinet up until the
         // question is visible and the rail box has been projected into the actual input area.
-        cabinetRackReady = waitingForRack && fitted && !!document.querySelector(".bl-panel > *");
+        cabinetRackReady = waitingForRack && fitted && !!overlay?.querySelector(".bl-panel > :is(.bl-speech, .bl-choices)");
       } else if (this.barista && mode === this.barista) {
         const bottom = document.querySelector(".barista-bottom, .barista-result .mode-score-card")?.getBoundingClientRect().top;
         this.barista.frameView(w, h, bottom ?? h, document.querySelector<HTMLElement>(".barista-cue"),

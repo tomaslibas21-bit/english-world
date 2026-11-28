@@ -10,6 +10,8 @@ import {
 import { LOTERIA_ACCEPT, LOTERIA_LINES } from "../../editions/es/content/loteria-lines";
 import { countPlay } from "../../state/playStats";
 import { L } from "../../ui/i18n";
+import { activityExitLabel } from "../../ui/kit/GameExit";
+import { isPhoneDevice, reducedMotion, richFx } from "../quality";
 import { audio } from "../audio";
 import { createCharacter, type GameCharacter } from "../characters";
 import { ModeDialogue } from "../kit/dialogue";
@@ -50,6 +52,13 @@ interface Run {
   namedAt: number;
   coveredAt: number;
   readyAt: number;
+  winning: readonly number[];
+  motionTime: number;
+  dealAt: number;
+  flipAt: number;
+  landAt: number;
+  guestUntil: number;
+  rewarded: boolean;
   lastCoach: number;
   coaches: Map<string, number>;
   markTip: boolean;
@@ -71,6 +80,8 @@ interface Stage {
   guests: GameCharacter[];
   restore(): void;
   holder?: Object3D;
+  holderHome?: Vector3;
+  heads: [Vector3, Vector3];
 }
 
 export function createLoteriaMode(host: LoteriaHost, scene: LoteriaSceneHost) {
@@ -80,7 +91,7 @@ export function createLoteriaMode(host: LoteriaHost, scene: LoteriaSceneHost) {
 export class LoteriaMode implements GameMode {
   readonly id = "loteria";
   readonly cleanScreen = "menu";
-  readonly exitLabel = L(LOTERIA_UI.exit);
+  readonly exitLabel = activityExitLabel;
   readonly conversation = { situation: SIT, label: L(LOTERIA_UI.start) };
   private starting = false;
   private attempt = 0;
@@ -162,25 +173,32 @@ export class LoteriaMode implements GameMode {
       const unlit = this.scene.prop("loteria-bulbs-unlit");
       const holder = this.scene.prop(LOTERIA_HOLDER);
       const holderAngle = holder?.rotation.y;
+      const holderHome = holder?.position.clone();
       if (holder) holder.rotation.y = BETO_STAGE_YAW;
       if (bulbs) bulbs.visible = true;
       if (unlit) unlit.visible = false;
       const daylight = this.scene.dusk();
-      this.stage = { beto, tona, guests, holder, restore: () => {
-        daylight();
-        if (bulbs) bulbs.visible = false;
-        if (unlit) unlit.visible = true;
-        if (holder && holderAngle !== undefined) holder.rotation.y = holderAngle;
-        beto.root.removeFromParent();
-        beto.dispose?.();
-        for (const person of guests) { person.root.removeFromParent(); person.dispose?.(); }
-        tona.root.rotation.y = oldRotation;
-        tona.watch = oldWatch;
-        tona.steady = oldSteady;
-        player.seatY = oldSeat;
-        player.setAnim("idle");
-        player.root.visible = oldVisible;
-      } };
+      this.stage = { beto, tona, guests, holder, holderHome,
+        heads: [this.head(beto), this.head(tona)],
+        restore: () => {
+          daylight();
+          if (bulbs) bulbs.visible = false;
+          if (unlit) unlit.visible = true;
+          if (holder && holderHome && holderAngle !== undefined) {
+            holder.position.copy(holderHome);
+            holder.rotation.y = holderAngle;
+          }
+          beto.root.removeFromParent();
+          beto.dispose?.();
+          for (const person of guests) { person.root.removeFromParent(); person.dispose?.(); }
+          tona.root.rotation.y = oldRotation;
+          tona.watch = oldWatch;
+          tona.steady = oldSteady;
+          player.seatY = oldSeat;
+          player.setAnim("idle");
+          player.root.visible = oldVisible;
+        },
+      };
 
       this.labels = Object.fromEntries(LOTERIA_DECK.map((card) => {
         const line = conversationLine(SIT, BETO, cardKey(card), LOTERIA_LINES, false);
@@ -219,6 +237,7 @@ export class LoteriaMode implements GameMode {
     const shoutSentence = conversationLine(SIT, BETO, shoutKey, LOTERIA_LINES, true)!;
     const run: Run = this.run = {
       round, phase: "opening", busy: true, time: 0, namedAt: 0, coveredAt: Infinity, readyAt: Infinity,
+      winning: [], motionTime: 0, dealAt: -Infinity, flipAt: -Infinity, landAt: Infinity, guestUntil: 0, rewarded: false,
       lastCoach: -Infinity, coaches: new Map(), markTip: false, lateTip: false, uncalled: false, wrongShout: false, shout: false, shoutAt: 0, speech: new SayItRound(), spotlight: -1,
       shoutSentence, review: new PhraseRun(SIT),
     };
@@ -247,7 +266,7 @@ export class LoteriaMode implements GameMode {
   private setPhase(run: Run, phase: Phase) {
     run.phase = phase;
     const ready = phase === "waiting" && !run.busy;
-    loteriaUi({ phase, replay: ready && !!run.round.current, sayIt: ready ? run.cue : undefined });
+    loteriaUi({ phase, replay: ready && !!run.round.current, canAdvance: this.canAdvance(run), sayIt: ready ? run.cue : undefined });
   }
 
   private sync(run: Run) {
@@ -257,14 +276,14 @@ export class LoteriaMode implements GameMode {
       const sentence = this.labels[card.id]?.sentence;
       if (sentence) run.review.add(sentence);
     }
-    const winningCells = round.winner ? [] : round.pattern ?? [];
+    const winningCells = round.winner === "neighbor" ? [] : run.winning;
     run.spotlight = round.board.findIndex((cell) => cell.id === card?.id);
     loteriaUi({
-      current: card, faceDown: round.faceDown, covered: [...round.covered], ready: winningCells.length > 0, winningCells,
+      current: card, faceDown: round.faceDown, covered: [...round.covered], ready: !round.winner && winningCells.length > 0, winningCells,
       called: round.called.slice(0, round.faceDown ? -1 : undefined).reverse(),
       glow: listenStage(round.index, round.called.length) === "glow" && !round.covered.has(run.spotlight) ? run.spotlight : -1,
     });
-    if (this.stage?.holder) this.stage.holder.rotation.y = BETO_STAGE_YAW + (round.faceDown ? Math.PI : 0);
+    this.poseDeal(run);
   }
 
   private async call(run: Run) {
@@ -282,7 +301,9 @@ export class LoteriaMode implements GameMode {
     const card = round.draw();
     if (!card) { this.wait(run); return; }
     run.coveredAt = Infinity;
-    audio.sfx("cardSlap"); // the caller slaps the card down (recorded; the synthesized flip stands in)
+    run.dealAt = run.motionTime;
+    run.flipAt = -Infinity;
+    run.landAt = round.faceDown ? Infinity : run.motionTime + 0.32;
     this.sync(run);
     if (useLoteria.getState().glow >= 0 && !run.markTip && !late) {
       run.markTip = true;
@@ -292,16 +313,41 @@ export class LoteriaMode implements GameMode {
     const wasHidden = round.faceDown;
     if (run.shout) round.shout();
     round.reveal();
+    if (wasHidden) {
+      run.flipAt = run.motionTime;
+      run.landAt = run.motionTime + 0.16;
+    }
     this.sync(run);
-    if (wasHidden) audio.sfx("cardFlip");
     if (round.winner) { void this.finish(run); return; }
     run.cue = run.speech.open({ ...this.spokenTarget(cardKey(card)), onAward: () => this.dialogue.feedback("understood") }, {
       ...this.spokenTarget(shoutKey, run.shoutSentence),
       available: () => !!round.pattern && !run.shout,
       onAward: () => this.requestShout(run, true),
     });
+    run.cue.subscribe(() => { if (this.run === run) loteriaUi({ canAdvance: this.canAdvance(run) }); });
     this.wait(run);
     this.dialogue.glance(HOLDER_AT);
+  }
+
+  private poseDeal(run: Run) {
+    const { holder, holderHome } = this.stage ?? {};
+    if (!holder || !holderHome) return;
+    const ease = (t: number) => { const p = Math.max(0, Math.min(1, t)); return p * p * (3 - 2 * p); };
+    const still = reducedMotion();
+    const reveal = still ? 1 : ease((run.motionTime - run.flipAt) / 0.16);
+    const rise = still ? 0 : ease((run.motionTime - run.dealAt) / 0.16);
+    const lift = run.round.faceDown ? rise : Number.isFinite(run.flipAt) ? 1 - reveal : rise * (1 - ease((run.motionTime - run.dealAt - 0.16) / 0.16));
+    holder.position.y = holderHome.y + lift * 0.04;
+    holder.rotation.y = BETO_STAGE_YAW + (run.round.faceDown ? Math.PI : (1 - reveal) * Math.PI - 0.20 * lift);
+  }
+
+  private canAdvance(run: Run) {
+    return run.phase === "waiting" && !run.busy && !run.shout && !run.wrongShout
+      && run.round.canDraw && run.cue?.getSnapshot() !== "listening";
+  }
+
+  private advance(run: Run) {
+    if (this.canAdvance(run)) void this.call(run);
   }
 
   private async sing(run: Run, card: LoteriaCard, replay = false) {
@@ -352,7 +398,16 @@ export class LoteriaMode implements GameMode {
       run.coveredAt = Math.max(run.namedAt, run.time);
       this.dialogue.feedback("understood");
     }
-    if (run.round.pattern && run.readyAt === Infinity) run.readyAt = run.time;
+    const pattern = run.round.pattern;
+    if (pattern && !run.winning.length) {
+      run.winning = [...pattern];
+      run.readyAt = run.time;
+      audio.sfx("loteriaDing", 0.26);
+      if (richFx()) {
+        this.stage?.guests[0]?.react?.("nod");
+        run.guestUntil = run.motionTime + 0.44;
+      }
+    }
     this.sync(run);
   }
 
@@ -362,6 +417,7 @@ export class LoteriaMode implements GameMode {
       run.shout = true;
       run.shoutAt = run.time + (spoken ? 0.55 : 0);
     } else run.wrongShout = true;
+    loteriaUi({ canAdvance: false });
   }
 
   private async repeat(run: Run) {
@@ -369,7 +425,7 @@ export class LoteriaMode implements GameMode {
     if (!card || run.phase !== "waiting" || run.busy) return;
     run.busy = true;
     run.cue?.cancel();
-    loteriaUi({ replay: false, sayIt: undefined, neighbor: null, caller: null, verse: null });
+    loteriaUi({ replay: false, canAdvance: false, sayIt: undefined, neighbor: null, caller: null, verse: null });
     this.dialogue.cancelTurn();
     if (await this.sing(run, card, true)) this.wait(run);
   }
@@ -396,7 +452,7 @@ export class LoteriaMode implements GameMode {
   private async aside(run: Run, key: string) {
     run.busy = true;
     run.cue?.cancel();
-    loteriaUi({ replay: false, sayIt: undefined });
+    loteriaUi({ replay: false, canAdvance: false, sayIt: undefined });
     this.dialogue.cancelTurn();
     if (key.startsWith("lt_t_")) {
       run.lastCoach = run.round.called.length;
@@ -415,43 +471,50 @@ export class LoteriaMode implements GameMode {
     this.dialogue.cancelTurn();
     run.busy = true;
     this.setPhase(run, "finishing");
-    loteriaUi({ tip: null, glow: -1, ready: false, winningCells: [] });
-    const pattern = round.winner === "learner" ? round.pattern ?? [] : [];
-    const winning = pattern.map((index) => round.board[index]);
-    audio.sfx("crowdCheer"); // the plaza cheers "¡Lotería!"
+    loteriaUi({ tip: null, glow: -1, ready: false });
+    const winning = round.winner === "learner" ? run.winning.map((index) => round.board[index]) : [];
+    audio.sfx("crowdCheer");
     if (round.winner === "learner") {
-      if (!await this.say(run, "lt_b_check")) return;
-      if (round.kind !== "llena") {
-        this.setPhase(run, "reading");
-        run.review.lines(loteriaNames(winning, this.labels));
-        loteriaUi({ read: winning });
-        const pending = [...winning];
-        while (pending.length) {
-          const choice = await this.dialogue.expect(SIT, BETO, pending.map(cardKey), LOTERIA_LINES, LOTERIA_ACCEPT);
-          if (!choice || this.run !== run) return;
-          pending.splice(pending.findIndex((card) => cardKey(card) === choice.key), 1);
-          loteriaUi({ read: [...pending] });
-        }
-        this.setPhase(run, "finishing");
-      }
-      if (!await this.say(run, "lt_b_buena") || !await this.say(run, "lt_t_felicidades")) return;
+      if (!await this.say(run, "lt_b_buena")) return;
     } else {
-      for (const key of ["lt_t_gane", "lt_b_tona", "lt_t_otra"]) if (!await this.say(run, key)) return;
+      for (const key of ["lt_t_gane", "lt_b_tona", "lt_t_otra", "lt_b_end"]) if (!await this.say(run, key)) return;
     }
-    if (!await this.say(run, "lt_b_end")) return;
-    const rewardKeys = [...phraseKeys, ...winning.slice(0, 3).map(cardKey)];
-    const phrases = [run.shoutSentence, ...rewardKeys.flatMap((key) =>
-      conversationLine(SIT, key.startsWith("lt_t_") ? TONA : BETO, key, LOTERIA_LINES, false) ?? [])];
-    keepPhrases(SIT, phrases);
-    run.review.add(run.shoutSentence);
+    this.score(run, winning);
+  }
+
+  private score(run: Run, winning = run.winning.map((index) => run.round.board[index])) {
+    const { round } = run;
+    if (!run.rewarded) {
+      run.rewarded = true;
+      const rewardKeys = [...phraseKeys, ...winning.slice(0, 3).map(cardKey)];
+      const phrases = [run.shoutSentence, ...rewardKeys.flatMap((key) =>
+        conversationLine(SIT, key.startsWith("lt_t_") ? TONA : BETO, key, LOTERIA_LINES, false) ?? [])];
+      keepPhrases(SIT, phrases);
+      run.review.add(run.shoutSentence);
+      loteriaUi({ result: {
+        winner: round.winner!, calls: round.called.length, covered: round.covered.size, heard: round.byEar.size,
+        phrases: phrases.length, review: run.review.finish(), ...run.speech.result,
+      } });
+    }
     this.host.rig.stage = loteriaShot(true);
     this.setPhase(run, "score");
-    loteriaUi({
-      caller: null, neighbor: null, result: {
-        winner: round.winner!, calls: round.called.length, covered: round.covered.size, heard: round.byEar.size, phrases: phrases.length,
-        review: run.review.finish(), ...run.speech.result,
-      },
-    });
+    loteriaUi({ caller: null, neighbor: null, read: [] });
+  }
+
+  private async practice(run: Run) {
+    if (run.phase !== "score" || run.round.winner !== "learner" || run.winning.length !== SIDE) return;
+    this.host.rig.stage = loteriaShot();
+    const pending = run.winning.map((index) => run.round.board[index]);
+    this.setPhase(run, "reading");
+    loteriaUi({ read: [...pending] });
+    if (!await this.say(run, "lt_b_check")) return;
+    while (pending.length) {
+      const choice = await this.dialogue.expect(SIT, BETO, pending.map(cardKey), LOTERIA_LINES, LOTERIA_ACCEPT);
+      if (!choice || this.run !== run) return;
+      pending.splice(pending.findIndex((card) => cardKey(card) === choice.key), 1);
+      loteriaUi({ read: [...pending] });
+    }
+    this.score(run);
   }
 
   private head(person: GameCharacter) {
@@ -462,8 +525,8 @@ export class LoteriaMode implements GameMode {
     if (!this.stage || !this.run) return;
     const area = document.querySelector(".loteria-scene, .loteria-score-scene")?.getBoundingClientRect();
     if (!area?.height || !area.width) return;
-    const { beto, tona } = this.stage;
-    frameLoteria(this.host.rig.cam, width, height, area, this.head(beto), this.head(tona), this.run.phase === "score");
+    const [beto, tona] = this.stage.heads;
+    frameLoteria(this.host.rig.cam, width, height, area, beto, tona, this.run.phase === "score");
   }
 
   update({ dt, blocked }: ModeFrame) {
@@ -478,6 +541,16 @@ export class LoteriaMode implements GameMode {
     for (let i = 0; i < stage.guests.length; i++) stage.guests[i].update(dt);
     if (paused) { run.cue?.cancel(); return; }
     run.time += step;
+    run.motionTime += dt;
+    this.poseDeal(run);
+    if (run.motionTime >= run.landAt) {
+      run.landAt = Infinity;
+      if (run.phase !== "leaving") audio.sfx(Number.isFinite(run.flipAt) ? "cardFlip" : "loteriaDeal");
+    }
+    if (run.guestUntil > 0 && run.motionTime >= run.guestUntil) {
+      run.guestUntil = 0;
+      stage.guests[0]?.react?.(null);
+    }
     if (run.phase !== "waiting" || run.busy) return;
 
     if (run.shout) {
@@ -491,7 +564,7 @@ export class LoteriaMode implements GameMode {
     const call = run.round.called.length;
     if (call >= run.round.deck.length) return;
     const due = run.spotlight < 0 ? run.namedAt + 4 : Math.min(run.coveredAt + 1.2, run.namedAt + (call <= 6 ? 10 : 7));
-    if (run.time >= due) void this.call(run);
+    if (run.time >= due) this.advance(run);
   }
 
   input(input: ModeInput) {
@@ -504,6 +577,10 @@ export class LoteriaMode implements GameMode {
       return true;
     }
     if (run.phase !== "waiting" && run.phase !== "calling") return false;
+    if (key === "n" && !isPhoneDevice()) {
+      if (!repeat) this.advance(run);
+      return true;
+    }
     const dir = directions[key];
     if (dir) {
       const index = useLoteria.getState().focus;
@@ -536,8 +613,8 @@ export class LoteriaMode implements GameMode {
       if (run.round.board[focus] && useLoteria.getState().focus !== focus) loteriaUi({ focus });
     }
     if (name === "replay") void this.repeat(run);
-    if (name === "next-card" && run.phase === "waiting" && !run.busy && !run.shout && !run.wrongShout
-      && run.round.canDraw && run.cue?.getSnapshot() !== "listening") void this.call(run);
+    if (name === "next-card") this.advance(run);
+    if (name === "practice") void this.practice(run);
     if (name === "shout") this.requestShout(run);
     if (name === "read" && run.phase === "reading" && typeof value === "string") this.dialogue.choose(value);
     if (name === "mic" && run.phase === "reading") {
@@ -594,7 +671,7 @@ export class LoteriaMode implements GameMode {
     if (!import.meta.env.DEV || !run || !stage) return null;
     const { phase, round } = run;
     return { phase, kind: round.kind, board: round.board.map(({ id }) => id), current: round.current?.id, faceDown: round.faceDown, covered: [...round.covered],
-      said: run.speech.count, calls: round.called.map(({ id }) => id), ready: !!round.pattern, heads: [this.head(stage.beto), this.head(stage.tona)] };
+      said: run.speech.count, winningCells: run.winning, rewarded: run.rewarded, calls: round.called.map(({ id }) => id), ready: !!round.pattern, heads: [this.head(stage.beto), this.head(stage.tona)] };
   }
 
   dispose() { this.exit(true); }

@@ -1,4 +1,4 @@
-import { GameExit } from "./kit/GameExit";
+import { activityExitLabel, GameExit } from "./kit/GameExit";
 import { useRoad } from "../game/road/store";
 import { RETURN_TO_ARCADE, useArcade } from "../game/arcade/mode";
 import { useReviewDay } from "./useReviewDay";
@@ -188,8 +188,8 @@ export function Hud() {
             ? <GameExit corner label={hud.modeScreen.exitLabel} data-gym-action="exit" aria-keyshortcuts="Escape" onClick={() => game?.modeExit()} /> : null}>
           <Overlay touch={touch} />
         </Suspense>}
-        {cenote && <GameExit corner className="cenote-tour-leave" data-action="leave" label={L("Išeiti")}
-          aria-label={L("Baigti išvyką ir grįžti prie trobelės")} onClick={() => game?.modeExit()} lang={HL} />}
+        {cenote && <GameExit corner className="cenote-tour-leave" data-action="leave" label={activityExitLabel}
+          aria-keyshortcuts="Escape" onClick={() => game?.modeExit()} lang={HL} />}
         {tools && <><Toolbar key={"tools-" + layout} {...screen} riding touch={touch} /><RadioSetLayer /></>}
         {!gym && touch && hud.ride && <TouchControls road={road} stickOnly={sea} />}
         <Fade />

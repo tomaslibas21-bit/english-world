@@ -167,7 +167,7 @@ export function BilliardsOverlay({ touch }: { touch: boolean }) {
   [picking, phase, pockets, phase === "call" ? call : null, choices]);
   const shotOk = phase === "feedback" && correct;
   const scoreTitle = result?.winner === "learner" ? L("Laimėjai!") : result?.winner === "tina" ? opponentLabels.won : L("Lygiosios");
-  return <div className="billiards" data-arcade-handoff={handoff ?? undefined}
+  return <div className="billiards" data-cabinet={cabinet || undefined} data-arcade-handoff={handoff ?? undefined}
     data-phase={phase} data-pad-scope={handoff || picking || answering ? "choice" : undefined}
     data-pad-tools={aiming || undefined} lang={HL}>
     <header className="bl-header">

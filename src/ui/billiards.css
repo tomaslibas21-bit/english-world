@@ -231,3 +231,9 @@
   grid-column: 1 / -1;
   justify-self: center;
 }
+
+/* The first cabinet frame already uses the rack area it will have when the choices appear. */
+@media (max-aspect-ratio: 119/100) {
+  .billiards[data-cabinet] { grid-template-rows: 66px minmax(54px, 1fr) clamp(195px, 35dvh, 310px); }
+  .billiards[data-cabinet] .bl-panel { align-self: start; max-height: 100%; }
+}

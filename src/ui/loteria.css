@@ -346,5 +346,48 @@
   .loteria-score .mode-score-card { width: min(50%, 440px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .loteria-bounce { animation: loteria-bounce 180ms linear both; }
+  .loteria-bounce { display: none; }
+}
+
+.loteria-stack { position: relative; margin-inline-start: auto; }
+.loteria-deal-arrow {
+  position: absolute; inset: auto 2px 3px auto; border-radius: 4px; padding-inline: 2px;
+  color: #603028; background: #fff2cb; font: 900 15px/1 system-ui;
+}
+.loteria-stack:enabled { border-color: #933744; box-shadow: inset 0 0 0 1px #933744; }
+.loteria-score-winning { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px 12px; margin: 8px 0; }
+.loteria-score-winning > div { display: flex; flex: 1 1 100%; justify-content: center; gap: 6px; font-size: 20px; }
+.loteria-score-winning > div > span { display: grid; justify-items: center; line-height: 1.16; }
+.loteria-score-winning .btn, .loteria-read-chip { min-height: 44px; }
+.loteria-board { position: relative; }
+.loteria-board[data-perimeter=true]::after {
+  content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit;
+  box-shadow: inset 0 0 0 3px var(--lot-gold); pointer-events: none;
+}
+.loteria-board[data-perimeter=true] .loteria-cell[data-winning=true]::after { content: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .loteria-settle { animation: loteria-settle 150ms ease-out both; }
+  .loteria-cell[data-winning=true]::after { animation: loteria-trace 250ms ease-out both; animation-delay: calc(var(--lot-win-order) * 75ms); }
+  .loteria-board[data-perimeter=true]::after { animation: loteria-trace 480ms ease-out both; }
+}
+@keyframes loteria-settle {
+  from { transform: translate(-50%, -95%) rotate(-38deg) scale(1.16); }
+  to { transform: translate(-50%, -50%) rotate(-26deg) scale(1); }
+}
+@keyframes loteria-trace {
+  from { opacity: 0; clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; clip-path: inset(0); }
+}
+@media (min-width: 741px) {
+  .loteria-draw { justify-self: end; width: min(100%, 680px); }
+  .loteria-play .loteria-scene { inset-block-end: 12px; }
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  .loteria-play { grid-template-rows: minmax(96px, 1fr) auto minmax(0, 53%); }
+  .loteria-play .loteria-scene { inset-block-start: 44px; }
+}
+
+@media (min-width: 1000px) and (min-height: 561px) {
+  .loteria-play { grid-template-rows: minmax(0, 1fr) min(218px, 33dvh); }
+  .loteria-draw { align-self: end; max-height: 100%; overflow-y: auto; align-items: safe center; }
 }

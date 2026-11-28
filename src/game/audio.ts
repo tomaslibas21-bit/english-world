@@ -1991,6 +1991,16 @@ export class AudioSystem {
     src.stop(end);
   }
 
+  cenoteEntry(wide: boolean) {
+    if (!this.sample("cenoteSplash", 0.32)) {
+      this.surfNoise([680, 1850, 530], [0.022, 0.33, 0.06]);
+    }
+    if (wide) {
+      this.surfNoise([520, 1100, 390], [0.08, 0.36, 0.019], -0.22);
+      this.surfNoise([600, 1250, 420], [0.065, 0.34, 0.017], 0.22, 0.04);
+    }
+  }
+
   /** A hand pulling water beside the board. */
   surfStroke(hand: -1 | 1) {
     this.surfNoise([820, hand < 0 ? 1700 : 1950, 520], [0.038, 0.25, 0.048], hand * 0.24);
@@ -2347,6 +2357,7 @@ export class AudioSystem {
       case "chirp": tone(920, 0.12, 0.08, "triangle", vol * 0.18); tone(735, 0.24, 0.13, "triangle", vol * 0.14); break;
       case "glass": tone(2410, 0.025, 0.17, "sine", vol * 0.18); tone(3130, 0.075, 0.11, "sine", vol * 0.13); break;
       case "hazardTick": tone(960, 0, 0.036, "triangle", vol * 0.10); break;
+      case "loteriaDing":
       case "ding": tone(1047, 0, 0.38, "sine", vol * 0.42); tone(2094, 0, 0.19, "sine", vol * 0.14); break;
     }
   }

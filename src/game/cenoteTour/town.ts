@@ -66,6 +66,9 @@ export function registerCenoteTown<Actor extends { ch: GameCharacter; tag: HTMLD
       town.save();
     },
     guide: () => { updateGuide(); return guide?.ch; },
+    wash: (opacity) => {
+      town.container.parentElement?.style.setProperty("--cenote-tour-wash", opacity > 0 ? opacity.toFixed(3) : "");
+    },
     curtain: (opacity) => {
       const index = Math.floor(opacity * FADE_STEPS);
       if (index === curtainIndex) return;
