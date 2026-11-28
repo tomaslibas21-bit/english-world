@@ -1,6 +1,6 @@
 import { GameExit } from "./kit/GameExit";
 import { RETURN_TO_ARCADE, useArcade } from "../game/arcade/mode";
-import { memo, useMemo, useRef, type CSSProperties, type PointerEvent } from "react";
+import { memo, useLayoutEffect, useMemo, useRef, type CSSProperties, type PointerEvent } from "react";
 import { game } from "../game/gameRef";
 import { useBilliards, type RackBall } from "../game/billiards/store";
 import { ballColor } from "../game/billiards/table";
@@ -148,6 +148,11 @@ function PowerBar({ power }: { power: number }) {
 
 export function BilliardsOverlay({ touch }: { touch: boolean }) {
   const cabinet = useArcade((s) => s.playing === "billiards");
+  const handoff = useArcade((s) => s.handoff);
+  const returnButton = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (handoff === "waiting") returnButton.current?.focus({ preventScroll: true });
+  }, [handoff]);
   const state = useBilliards();
   const { phase, side, line, choices, selection, pockets, available, call, sayIt, reveal, correct, result } = state;
   const aiming = phase === "aim" || phase === "break";
@@ -162,7 +167,8 @@ export function BilliardsOverlay({ touch }: { touch: boolean }) {
   [picking, phase, pockets, phase === "call" ? call : null, choices]);
   const shotOk = phase === "feedback" && correct;
   const scoreTitle = result?.winner === "learner" ? L("Laimėjai!") : result?.winner === "tina" ? opponentLabels.won : L("Lygiosios");
-  return <div className="billiards" data-phase={phase} data-pad-scope={picking || answering ? "choice" : undefined}
+  return <div className="billiards" data-arcade-handoff={handoff ?? undefined}
+    data-phase={phase} data-pad-scope={handoff || picking || answering ? "choice" : undefined}
     data-pad-tools={aiming || undefined} lang={HL}>
     <header className="bl-header">
       <section className="bl-status">
@@ -173,18 +179,18 @@ export function BilliardsOverlay({ touch }: { touch: boolean }) {
         </div>
       </section>
       <div className="bl-header-actions">
-        {mic && <button className={`bl-mic mic${state.mic.status === "listening" ? " listening" : ""}`} type="button" data-pad-only
+        {mic && <button inert={!!handoff} className={`bl-mic mic${state.mic.status === "listening" ? " listening" : ""}`} type="button" data-pad-only
           aria-pressed={state.micOn} aria-label={state.micOn ? L("Išjungti mikrofoną") : L("Įjungti mikrofoną")} onClick={() => act("mic")}>
           <Icon name="mic" size={20} />
         </button>}
-        {phase !== "result" && <GameExit data-pad-aux label={cabinet ? RETURN_TO_ARCADE : L("Baigti partiją")} onClick={() => game?.modeExit()} />}
+        {phase !== "result" && <GameExit ref={returnButton} data-pad-aux label={cabinet ? RETURN_TO_ARCADE : L("Baigti partiją")} onClick={() => game?.modeExit()} />}
       </div>
     </header>
-    <div className="bl-stage">
+    <div className="bl-stage" inert={!!handoff}>
       <TablePad aiming={aiming} usable={picking || aiming} />
       {aiming && <PowerBar power={state.power} />}
     </div>
-    <section className="bl-panel" aria-live={picking ? "off" : "polite"}>
+    <section className="bl-panel" inert={!!handoff} aria-live={picking ? "off" : "polite"}>
       {phase === "group" && <>
         <div className="bl-instruction"><h2>{L("Vienspalviai ar dryžuoti?")}</h2><PhraseChooser entries={entries} targetOnly={false} /></div>
         <div className="bl-choices">{choices.map((choice) => <Choice key={choice.key} line={choice} />)}</div>

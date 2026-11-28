@@ -638,6 +638,11 @@ export class GamepadView {
       const previous = this.edit.target instanceof HTMLSelectElement ? "up" : "down";
       setWidget(this.edit.target, direction === "left" || direction === previous ? -1 : 1);
       this.notice.layout();
+    } else if (kind(root) === "arcade" && (direction === "up" || direction === "down")) {
+      root.dispatchEvent(new KeyboardEvent("keydown", {
+        key: direction === "up" ? "ArrowUp" : "ArrowDown", bubbles: true, cancelable: true,
+      }));
+      this.debug.lastAction = "focus";
     } else if (kind(root) === "tooltip") {
       this.closePortal(root, direction);
     } else if (this.scroll(direction)) {

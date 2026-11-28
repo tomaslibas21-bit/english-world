@@ -182,8 +182,10 @@ export function Hud() {
         {road && loadingCabinet && <div className="arcade-loading" data-pad-scope="choice">
           <strong role="status">{L("Įkeliama…")}</strong><GameExit corner label={RETURN_TO_ARCADE} autoFocus onClick={() => game?.modeExit()} />
         </div>}
-        {(!hud.panel || sea) && Overlay && <Suspense fallback={gym && hud.modeScreen.exitLabel
-          ? <GameExit corner label={hud.modeScreen.exitLabel} data-gym-action="exit" aria-keyshortcuts="Escape" onClick={() => game?.modeExit()} /> : null}>
+        {(!hud.panel || sea) && Overlay && <Suspense fallback={id === "billiards" && arcadeHandoff
+          ? <div className="arcade-return-loading" data-pad-scope="choice"><GameExit corner autoFocus label={RETURN_TO_ARCADE} onClick={() => game?.modeExit()} /></div>
+          : gym && hud.modeScreen.exitLabel
+            ? <GameExit corner label={hud.modeScreen.exitLabel} data-gym-action="exit" aria-keyshortcuts="Escape" onClick={() => game?.modeExit()} /> : null}>
           <Overlay touch={touch} />
         </Suspense>}
         {cenote && <GameExit corner className="cenote-tour-leave" data-action="leave" label={L("Išeiti")}

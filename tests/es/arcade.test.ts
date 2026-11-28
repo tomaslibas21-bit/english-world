@@ -3,6 +3,7 @@ import { HL } from "../../src/ui/i18n";
 import { PHOTO_THINGS } from "../../src/content/photo-walk-lines";
 import { CABINETS, cabinetNear, cabinetPoint, cabinetPose, TOWN_GAMES, type Cabinet } from "../../src/game/arcade/cabinets";
 import { ArcadeMode, useArcade } from "../../src/game/arcade/mode";
+import { audio } from "../../src/game/audio";
 import { arcadeRecord, formatArcadeMetric, prerequisite, TOWN_DETAILS } from "../../src/game/arcade/records";
 import type { ModeHost } from "../../src/game/kit/host";
 import { ModeRegistry, type ModeScreen } from "../../src/game/kit/modes";
@@ -194,7 +195,33 @@ describe("cabinet handoff", () => {
     expect(room.holdRadio).not.toHaveBeenCalled();
   });
 
-  it("does not switch to the hotel ride when Billar launches from its expanded row", () => {
+  it("ticks once per adjacent notch or direct hotel selection without visiting", () => {
+    const { modes, arcade, room, starts } = session("billiards");
+    const sample = vi.spyOn(audio, "sample").mockReturnValue(true);
+    const press = (key: string, repeat = false) => modes.input({ kind: "key", key, repeat, keys: new Set() });
+    try {
+      modes.start("arcade");
+      expect(press("arrowdown")).toBe(true);
+      expect(useArcade.getState()).toMatchObject({ page: "detail", selected: "loteria", selection: 1 });
+      press("arrowdown", true);
+      press("arrowup");
+      expect(useArcade.getState().selection).toBe(1);
+      press("arrowdown");
+      expect(useArcade.getState()).toMatchObject({ selected: "barista", selection: 2 });
+      press("arrowup");
+      arcade.action("select", "pool");
+      press("arrowdown");
+      expect(useArcade.getState()).toMatchObject({ selected: "pool", selection: 4 });
+      expect(sample.mock.calls).toEqual(Array.from({ length: 4 }, () => ["arcadeSelect", .30]));
+      expect(room.visit).not.toHaveBeenCalled();
+      expect(starts()).toBe(0);
+      modes.exit();
+    } finally {
+      sample.mockRestore();
+    }
+  });
+
+  it("freezes the outgoing Billar count and highlights its own increment after a hotel preview", () => {
     const { modes, arcade, room, screen } = session("billiards");
     const saved = useStore.getState().progress;
     const plays = { ...emptyPlayStats(), games: { pool: 7, billiards: 0 } };
@@ -208,7 +235,9 @@ describe("cabinet handoff", () => {
       expect(room.visit).not.toHaveBeenCalled();
       useStore.setState({ progress: { ...saved, play: { ...plays, games: { pool: 7, billiards: 1 } },
         pool: { best: 11, rounds: 6, rulesHeard: true } } });
+      expect(useArcade.getState()).toMatchObject({ handoff: "waiting", launchValue: 0, change: null });
       modes.exit();
+      expect(useArcade.getState()).toMatchObject({ handoff: null, launchValue: null });
       expect(useArcade.getState().change).toEqual({ id: "billiards", previous: 0, value: 1, best: false });
       expect(arcadeRecord("pool", useStore.getState().progress).value).toBe(11);
       modes.exit();

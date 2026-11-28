@@ -28,6 +28,9 @@
   box-shadow: 0 5px 25px #101c1980;
 }
 .bl-header .game-exit { flex-shrink: 1; text-align: start; }
+.billiards[data-arcade-handoff] { position: absolute; }
+.billiards[data-arcade-handoff] .bl-header .game-exit { position: relative; z-index: 5; }
+.billiards[data-arcade-handoff=waiting] :is(.bl-status, .bl-stage, .bl-panel, .bl-mic) { visibility: hidden; }
 .bl-status { border-radius: 15px; padding: 6px 11px 7px; min-width: 158px; }
 .bl-turn { display: flex; align-items: center; gap: 7px; color: var(--bl-gold); font-size: 0.86rem; font-weight: 800; white-space: nowrap; }
 .bl-turn i { width: 8px; height: 8px; border-radius: 50%; background: #dfae60; box-shadow: 0 0 10px #ebb46082; }

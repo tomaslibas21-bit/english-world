@@ -14,10 +14,11 @@ type Menu = {
   selected: TownGame | null;
   selection: number;
   handoff: "waiting" | "fitted" | null;
+  launchValue: string | number | null;
   change: ArcadeRecordChange | null;
 };
 export const useArcade = create<Menu>(() => ({
-  cabinet: null, playing: null, page: "featured", selected: null, selection: 0, handoff: null, change: null,
+  cabinet: null, playing: null, page: "featured", selected: null, selection: 0, handoff: null, launchValue: null, change: null,
 }));
 export const RETURN_TO_ARCADE = L("Grįžti prie automatų");
 
@@ -70,6 +71,16 @@ export class ArcadeMode implements GameMode {
       if (!input.repeat) this.exit();
       return true;
     }
+    if (input.kind === "key" && (input.key === "arrowup" || input.key === "arrowdown")) {
+      if (!input.repeat && this.cabinet) {
+        const games = TOWN_GAMES[this.cabinet];
+        const { page, selected } = useArcade.getState();
+        const step = input.key === "arrowdown" ? 1 : -1;
+        const current = selected && page !== "featured" ? games.indexOf(selected) : step === 1 ? -1 : games.length;
+        this.action("select", games[current + step]);
+      }
+      return true;
+    }
     if (input.kind === "key" && input.repeat && ["enter", " "].includes(input.key)) return true;
     return input.kind !== "key";
   }
@@ -108,9 +119,11 @@ export class ArcadeMode implements GameMode {
       return;
     }
     if (name !== "play" || this.launchLocked) return;
-    this.returnTo = { id, value: arcadeRecord(id, useStore.getState().progress).value };
+    const valueBefore = arcadeRecord(id, useStore.getState().progress).value;
+    this.returnTo = { id, value: valueBefore };
     this.room.holdRadio(true);
-    useArcade.setState({ playing: id, handoff: id === "billiards" ? "waiting" : null });
+    useArcade.setState({ playing: id, handoff: id === "billiards" ? "waiting" : null,
+      launchValue: id === "billiards" ? valueBefore : null });
     this.close();
     if (this.room.start(id, "cabinet")) {
       if (!audio.sample("arcadeLaunch", 0.45)) audio.sfx("coin", 0.45);
@@ -140,7 +153,7 @@ export class ArcadeMode implements GameMode {
     if (!this.returnTo) return;
     this.returnTo = null;
     this.room.holdRadio(false);
-    useArcade.setState({ playing: null, handoff: null });
+    useArcade.setState({ playing: null, handoff: null, launchValue: null });
   }
 
   private close() {
