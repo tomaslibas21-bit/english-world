@@ -943,7 +943,9 @@ export const party: SituationDef = {
     sophie_bye: [
       t("¿Ya | te vas? | ¡Gracias | por | venir!", "Already | you're-leaving? | Thanks | for | coming!", "Leaving already? Thanks for coming!"),
       t("¿Ya | te vas? | ¡Llévate | unos | taquitos | para | el | camino!", "Already | you're-leaving? | Take | some | little tacos | for | the | road!",
-        "Leaving already? Take some tacos for the road!", { flags: { 4: "taquitos: a diminutive, warm and friendly (little tacos)." } }),
+        "Leaving already? Take some tacos for the road!", { flags: { 4: "taquitos: a diminutive, warm and friendly (little tacos)." },
+          neutral: t("¿Ya | te vas? | ¡Ay, | llévate | unos | taquitos | para | el | camino!", "Already | you're-leaving? | Oh, | take | some | little tacos | for | the | road!", "Leaving already? Oh, take some tacos for the road!", { flags: { 5: "taquitos: a diminutive, warm and friendly (little tacos)." } }),
+          spain: t("¿Ya | te vas? | ¡Llévate | unos | taquitos | para | el | camino!", "Already | you're-leaving? | Take | some | little tacos | for | the | road!", "Leaving already? Take some tacos for the road!", { flags: { 4: "taquitos: a diminutive, warm and friendly (little tacos)." } }) }),
     ],
 
     // --- Marcos: hello ---------------------------------------------------------------------------------
@@ -1134,12 +1136,12 @@ export const party: SituationDef = {
     mark_reading: [t("Una | novela | de | misterio. | ¡Está | buenísima!", "A | novel | of | mystery. | It-is | really good!", "A mystery novel. It's really good!")],
     mark_live: [t("Cerca | del | mercado, | a | dos | cuadras | del | zócalo.", "Near | of-the | market, | at | two | blocks | from-the | zócalo.", "Near the market, two blocks from the zócalo.",
       { flags: { 7: "zócalo: the main square." }, spain: t("Cerca | del | mercado, | a | dos | calles | del | zócalo.", "Near | of-the | market, | at | two | streets | from-the | zócalo.", "Near the market, two blocks from the zócalo.", { flags: { 7: "zócalo: the main square." } }) })],
-    mark_dance: [t("¡Para nada! | Por eso | me quedo | aquí, | junto | al | asador.", "Not at all! | That's why | I'm-staying | here, | next | to-the | grill.", "Not at all! That's why I'm staying here by the grill.")],
+    mark_dance: [t("¡Para nada! | Por eso | me quedo | aquí, | junto | al | asador.", "Not at all! | That's why | I'm-staying | here, | next | to-the | grill.", "Not at all! That's why I'm staying here by the grill.", { neutral: t("¡Ja, ja! | ¡Para nada! | Por eso | me quedo | aquí, | junto | al | asador.", "Ha, ha! | Not at all! | That's why | I'm-staying | here, | next | to-the | grill.", "Ha, ha! Not at all! That's why I'm staying here by the grill."), spain: t("¡Para nada! | Por eso | me quedo | aquí, | junto | al | asador.", "Not at all! | That's why | I'm-staying | here, | next | to-the | grill.", "Not at all! That's why I'm staying here by the grill.") })],
     mark_lithuania: [t("¿Yo? | No, | nunca. | Pero | me encantaría | ir | algún | día.", "Me? | No, | never. | But | I'd love | to-go | some | day.", "Me? No, never. But I'd love to go someday.")],
     // family, age, a partner: a friendly dodge
     mark_personal: [t("¡Ja! | Eso | te lo | cuento | otro | día.", "Ha! | That | it to you | I-tell | another | day.", "Ha! I'll tell you that some other time.")],
     // "¿Y tú?" with the drinks, "¿Qué tomas?"
-    mark_drink: [t("Yo | ya | tengo | mi | cerveza. | ¡Salud!", "I | already | have | my | beer. | Cheers!", "I've already got my beer. Cheers!")],
+    mark_drink: [t("Yo | ya | tengo | mi | cerveza. | ¡Salud!", "I | already | have | my | beer. | Cheers!", "I've already got my beer. Cheers!", { neutral: t("Yo | ya | tengo | mi | cerveza, | ¿eh? | ¡Salud!", "I | already | have | my | beer, | eh? | Cheers!", "I've already got my beer, see? Cheers!"), spain: t("Yo | ya | tengo | mi | cerveza. | ¡Salud!", "I | already | have | my | beer. | Cheers!", "I've already got my beer. Cheers!") })],
     // a compliment on the food from the grill
     food_thanks: [t("¡Gracias! | Me alegra | que | te guste.", "Thanks! | I'm glad | that | you-like-it.", "Thanks! Glad you like it.",
       { flags: { 3: "te guste: the subjunctive of gustar, after “me alegra que”." } })],

@@ -966,7 +966,7 @@ export const clothes: SituationDef = {
     // "¿Usted qué opina?" before it's tried on, and "¿Tienen bolsas?" before paying (ack_item's own words, the same clips)
     good_choice: [t("¡Buena | elección!", "Good | choice!", "Great choice!")],
     sure: [t("¡Claro!", "Sure!", "Sure!")],
-    beach: [t("¡A | mí | también! | Y | aquí | hay | mucha | ropa | para | la | playa.", "To | me | too! | And | here | there-is | lots of | clothing | for | the | beach.", "Me too! And we have lots of beachwear here.")],
+    beach: [t("¡Ay, | a | mí | también! | Y | aquí | hay | mucha | ropa | para | la | playa.", "Oh, | to | me | too! | And | here | there-is | lots of | clothing | for | the | beach.", "Oh, me too! And we have lots of beachwear here.", { neutral: t("¡A | mí | también! | Y | aquí | hay | mucha | ropa | para | la | playa.", "To | me | too! | And | here | there-is | lots of | clothing | for | the | beach.", "Me too! And we have lots of beachwear here.") })],
     beach_q: [t("Ah, | ¿para | la | playa? | Tenemos | trajes | de | baño, | sombreros | y | sandalias.", "Ah, | for | the | beach? | We-have | suits | for | bathing, | hats | and | sandals.",
       "Oh, for the beach? We have swimsuits, hats and sandals.",
         { spain: t("Ah, | ¿para | la | playa? | Tenemos | bañadores, | sombreros | y | sandalias.", "Oh, | for | the | beach? | We have | swimsuits, | hats | and | sandals.", "Oh, for the beach? We have swimsuits, hats and sandals.") })],

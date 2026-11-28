@@ -1338,8 +1338,8 @@ export const smallTalk: SituationDef = {
     ],
     early_bye: [t("¡Ah, | bueno! | ¡Que | le | vaya | bien!", "Oh, | okay! | (I hope) | (for) you | it-goes | well!", "Oh, okay! Take care!")],
     bus_here: [
-      t("¡Mire, | ahí | viene | su | camión!", "Look, | there | comes | your | bus!", "Look, here comes your bus!",
-        { flags: { 4: F_CAMION }, neutral: t("¡Mire, | ahí | viene | su | autobús!", "Look, | there | comes | your | bus!", "Look, here comes your bus!"),
+      t("¡Ah, | mire, | ahí | viene | su | camión!", "Oh, | look, | there | comes | your | bus!", "Oh, look, here comes your bus!",
+        { flags: { 5: F_CAMION }, neutral: t("¡Mire, | ahí | viene | su | autobús!", "Look, | there | comes | your | bus!", "Look, here comes your bus!"),
         spain: t("¡Mire, | ahí | viene | su | autobús!", "Look, | there | comes | your | bus!", "Look, here comes your bus!", { flags: {} }) }),
       t("¡Uy, | ya | llegó | su | camión!", "Oh, | already | arrived | your | bus!", "Oh, here's your bus!",
         { flags: { 4: F_CAMION }, neutral: t("¡Uy, | ya | llegó | su | autobús!", "Oh, | already | arrived | your | bus!", "Oh, here's your bus!"),

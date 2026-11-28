@@ -1010,7 +1010,8 @@ export const inviteCall: SituationDef = {
       t("¡Ay, | no! | El | sábado | no puedo. | ¿Y | otro | día?", "Oh, | no! | On | Saturday | I can't. | And | another | day?", "Oh no! I can't on Saturday. What about another day?", { flags: { 2: ON } }),
     ],
     sat_busy_after: [
-      t("¿El | sábado? | Perdón, | no puedo, | ya | tengo | planes.", "On | Saturday? | Sorry, | I can't, | already | I-have | plans.", "Saturday? Sorry, I can't. I already have plans.", { flags: { 0: ON } }),
+      t("¿El | sábado? | Ay, | perdón, | no puedo, | ya | tengo | planes.", "On | Saturday? | Oh, | sorry, | I can't, | already | I-have | plans.", "Saturday? Oh, sorry, I can't. I already have plans.", { flags: { 0: ON },
+        neutral: t("¿El | sábado? | Perdón, | no puedo, | ya | tengo | planes.", "On | Saturday? | Sorry, | I can't, | already | I-have | plans.", "Saturday? Sorry, I can't. I already have plans.", { flags: { 0: ON } }) }),
     ],
     another_time: [t("¿Otro | día, | tal vez?", "Another | day, | maybe?", "Maybe another time?")],
     which_day: [
@@ -1068,7 +1069,9 @@ export const inviteCall: SituationDef = {
       t("¡Ay, | qué | divertido!", "Oh, | how | fun!", "Ooh, fun!"),
       t("¡Qué | bien!", "How | nice!", "Nice!"),
     ],
-    never_heard: [t("Nunca | los | he oído, | ¡pero | voy!", "Never | them | I've heard, | but | I'm-going!", "Never heard of them, but I'm in!", { flags: { 1: "los: them (an object pronoun here, not the article)." } })],
+    never_heard: [t("Nunca | los | he oído, | ¡pero | voy!", "Never | them | I've heard, | but | I'm-going!", "Never heard of them, but I'm in!", { flags: { 1: "los: them (an object pronoun here, not the article)." },
+      neutral: t("¡Ay! | Nunca | los | he oído, | ¡pero | voy!", "Oh! | Never | them | I've heard, | but | I'm-going!", "Oh! Never heard of them, but I'm in!", { flags: { 2: "los: them (an object pronoun here, not the article)." } }),
+      spain: t("Nunca | los | he oído, | ¡pero | voy!", "Never | them | I've heard, | but | I'm-going!", "Never heard of them, but I'm in!", { flags: { 1: "los: them (an object pronoun here, not the article)." } }) })],
     mystery: [t("¡Ja, | un | grupo | misterioso! | Igual | voy.", "Ha, | a | band | mysterious! | Anyway | I'm-going.", "Ha, a mystery band! I'm in anyway.",
       { spain: t("¡Ja, | un | grupo | misterioso! | Yo | voy | de todas formas.", "Ha, | a | band | mysterious! | I | I'm-going | anyway.", "Ha, a mystery band! I'm in anyway.") })],
     ask_start: [
@@ -1168,7 +1171,7 @@ export const inviteCall: SituationDef = {
     ],
     sister_no: [
       t("¡Ah, | no te preocupes! | Entonces | nada más | tú | y | yo.", "Oh, | don't worry! | Then | only | you | and | me.", "Oh, that's okay! Just us, then.", { spain: t("¡Ah, | no te preocupes! | Entonces | solo | tú | y | yo.", "Oh, | don't worry! | Then | only | you | and | me.", "Oh, that's okay! Just us, then.") }),
-      t("¡No pasa nada! | Otro | día.", "No problem! | Another | day.", "No worries! Next time."),
+      t("¡No pasa nada! | Otro | día.", "No problem! | Another | day.", "No worries! Next time.", { neutral: t("¡Ay, | no pasa nada! | Otro | día.", "Oh, | no problem! | Another | day.", "Oh, no worries! Next time."), spain: t("¡No pasa nada! | Otro | día.", "No problem! | Another | day.", "No worries! Next time.") }),
     ],
     ask_pay: [
       t("Oye, | ¿y | cuánto | te | debo | del | boleto?", "Hey, | and | how much | (to) you | do I owe | for the | ticket?", "Oh, and what do I owe you for the ticket?",
