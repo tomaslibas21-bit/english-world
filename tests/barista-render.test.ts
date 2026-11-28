@@ -3,10 +3,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { Box3, Mesh, MeshStandardMaterial, PerspectiveCamera, Raycaster, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { BARISTA_ORDERS } from "../src/content/barista";
+import { EDITION } from "../src/edition";
 import { cafe } from "../src/content/situations/s72-cafe";
 import { COUNTER_SEAT, counterDetails, counterShot, fitCounterView } from "../src/game/barista/framing";
 import { baristaPieceLine } from "../src/game/barista/menu";
-import { BaristaServing, CUP_AT, CUP_SERVED, disposeBaristaProps, makeServing } from "../src/game/barista/props";
+import { BaristaServing, CEIBA_PASTRY_TRAY, CUP_AT, CUP_SERVED, disposeBaristaProps, makeServing } from "../src/game/barista/props";
 import { resetBaristaUi, useBarista } from "../src/game/barista/store";
 import { BaristaOverlay } from "../src/ui/Barista";
 
@@ -166,7 +167,7 @@ it("blends oat into the coffee for 220 ms while the ice settles on its own 160 m
   disposeBaristaProps(serving);
 });
 
-it.each([[390, 664, 62, 388], [844, 390, 38, 237]])(
+it.each([[390, 664, 62, 388], [844, 390, 38, 280]])(
   "keeps the guest and a 30-pixel rim in the %i × %i reveal and handoff",
   (width, height, fov, freeBottom) => {
     const viewer = new PerspectiveCamera(fov, width / height);
@@ -206,3 +207,33 @@ it.each([[390, 664, 62, 388], [844, 390, 38, 237]])(
       disposeBaristaProps(serving);
     }
   });
+
+it("keeps the serving edge and La Ceiba pastries above the measured desktop tray", () => {
+  const width = 1280, height = 800, trayTop = 460.86;
+  const camera = new PerspectiveCamera(55, width / height);
+  const shot = counterShot(new Vector3(-1.2, 0, -4.2), 1.7);
+  camera.position.copy(shot.pos);
+  camera.lookAt(shot.look);
+  fitCounterView(camera, width, height, trayTop, counterDetails(1.75, 1.7, false, false));
+  const pixels = (point: Vector3) => {
+    const projected = point.project(camera);
+    return { x: (1 + projected.x) * width / 2, y: (1 - projected.y) * height / 2 };
+  };
+  const serving = makeServing({ ...latte, size: "large", milk: "oat", extras: ["iced"] });
+  for (const slide of [0, 0.38, 1]) {
+    serving.position.lerpVectors(CUP_AT, CUP_SERVED, slide);
+    const edge = pixels(serving.dragEdge(camera.position, new Vector3()));
+    expect(edge.y).toBeLessThanOrEqual(trayTop - 12);
+  }
+  if (EDITION.id === "es") {
+    const { x, y, z } = CEIBA_PASTRY_TRAY;
+    for (const offset of [-0.31, 0, 0.31]) {
+      const pastry = pixels(new Vector3(x + offset, y + 0.07, z));
+      expect(pastry.x).toBeGreaterThan(0);
+      expect(pastry.x).toBeLessThan(width);
+      expect(pastry.y).toBeGreaterThan(0);
+      expect(pastry.y).toBeLessThanOrEqual(trayTop - 12);
+    }
+  }
+  disposeBaristaProps(serving);
+});

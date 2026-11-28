@@ -271,7 +271,7 @@ export class BaristaServing extends THREE.Group {
       this.drinkId = built.drink;
       this.pourTime = 0;
     }
-    const size = built.size === "large" ? 1.23 : built.size === "small" ? 0.76 : 1;
+    const size = built.size === "large" ? 1.23 : built.size === "small" ? 0.80 : 1;
     const width = iced && !toGo ? size * 1.08 : size;
     this.cup.scale.set(width, size, width);
     const vessel = `${iced}:${toGo}`;
@@ -304,7 +304,8 @@ export class BaristaServing extends THREE.Group {
     this.base = base + 0.025;
     this.surface = rim - (iced ? 0.082 : 0.016);
     this.lidY = rim - 0.01;
-    if (!toGo) cylinder(this.shell, CREAM, 0.19, 0.155, 0.045, 0, 0.0225, 0).name = "barista-saucer";
+    if (!toGo) cylinder(this.shell, EDITION.id === "es" ? "#284859" : TRIM,
+      0.19, 0.155, 0.045, 0, 0.0225, 0).name = "barista-saucer";
     const wall = cupWall(this.shell, iced ? "#beede9" : toGo ? "#efc689" : EDITION.id === "es" ? "#416d86" : TEAL, base, rim, toGo || iced ? 0.093 : 0.105, 0.145, iced ? 0.36 : 1);
     wall.material.roughness = iced ? 0.32 : 0.47;
     if (!toGo && !iced) {
@@ -328,6 +329,12 @@ export class BaristaServing extends THREE.Group {
       food.length > 1 ? Math.sin(i * 1.6) * 0.09 : 0, food.length > 1 ? 0.61 : 1.1, -0.26)),
       "barista-served-pastry", this.rich ? 0.53 : 0.82);
     this.food.add(pastry);
+  }
+
+  dragEdge(eye: THREE.Vector3, point: THREE.Vector3) {
+    return point.set(eye.x - this.position.x, 0, eye.z - this.position.z).normalize()
+      .multiplyScalar((this.toGo ? 0.094 : 0.17) * this.cup.scale.x)
+      .setY((this.toGo ? 0.01 : 0.036) * this.cup.scale.y).add(this.position);
   }
 
   pack(snap: boolean) {

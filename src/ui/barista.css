@@ -18,10 +18,10 @@
 }
 .barista-drag {
   position: absolute;
-  width: 68px;
-  height: 62px;
+  width: 52px;
+  height: 48px;
   visibility: hidden;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -100%);
   cursor: grab;
   touch-action: none;
   pointer-events: auto;
@@ -30,19 +30,25 @@
 .barista-drag:active { cursor: grabbing; }
 .barista-drag i {
   position: absolute;
-  inset: 0;
+  inset: auto auto 0 50%;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  border: 1px solid #fff4d9;
+  border-radius: 50%;
+  background: #183347;
+  box-shadow: 0 2px 4px #182e2580;
   transform: rotate(var(--serve-angle, 0rad));
   pointer-events: none;
 }
 .barista-drag i::after {
   content: "";
   position: absolute;
-  inset: 50% 1px auto auto;
-  width: 9px;
-  height: 9px;
+  inset: 50% 8px auto auto;
+  width: 8px;
+  height: 8px;
   border-top: 3px solid #fffaf0;
   border-right: 3px solid #fffaf0;
-  filter: drop-shadow(0 1px 2px #182e25);
   transform: translateY(-50%) rotate(45deg);
 }
 .barista-bottom, .barista-cue { z-index: 2; }
@@ -296,7 +302,7 @@
   border-top: 1px solid #e8dbca;
 }
 .barista-tray-actions .phrase-chooser-panel {
-  inset: auto -54px calc(100% + 7px) auto;
+  inset: auto calc(100% + 6px) 0 auto;
   max-height: min(220px, 36dvh);
   overflow: auto;
   overscroll-behavior: contain;
@@ -335,6 +341,14 @@
     grid-auto-flow: column;
   }
   .barista-row[data-row="drink"] .barista-chip { min-width: 44px; }
+}
+
+@media (min-width: 860px) and (min-height: 521px) {
+  .barista-bottom:has(.barista-tray) .barista-listen {
+    position: absolute;
+    inset: auto auto calc(100% + 6px) 0;
+    width: min(32vw, 400px);
+  }
 }
 
 @media (max-width: 600px) and (orientation: portrait), (max-height: 520px) and (orientation: landscape) {
@@ -389,6 +403,10 @@
 }
 
 @media (max-width: 600px) and (orientation: portrait) {
+  .barista-tray-actions .phrase-chooser-panel {
+    width: min(220px, calc(100vw - 164px));
+    max-height: 100px;
+  }
   .barista-cue-text { padding: 6px 8px; border-radius: 12px; }
   .barista-cue .il { font-size: 18px; line-height: 1.12; }
   .barista-cue .u .lt { font-size: 11px; }
@@ -415,6 +433,16 @@
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
+  .barista-tray { grid-template-columns: repeat(5, minmax(0, 1fr)) auto; }
+  .barista-tray:has([data-with-milk="false"]) { grid-template-columns: repeat(4, minmax(0, 1fr)) auto; }
+  .barista-ingredients { display: contents; }
+  .barista-tray-actions {
+    grid-area: 1 / -2 / 2 / -1;
+    align-self: center;
+    padding-top: 0;
+    border: 0;
+  }
+  .barista-tray-actions .phrase-chooser-panel { bottom: -44px; }
   .barista-row-active[data-row="drink"] .barista-chips {
     grid-auto-flow: column;
     grid-template-columns: none;

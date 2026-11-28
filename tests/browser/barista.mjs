@@ -43,7 +43,7 @@ const progress = {
   },
   settings: { v: 6, play: "town", quality: "low", scenes: false, volume: 0, sounds: 0, cameraFollow: true },
   sits: {}, phrases: {}, seenIntro: {}, started: 1, place: { zone: "sunny-cup", x: -2.55, z: -2.03, rot: Math.PI },
-  coach: { done: true, run: true, view: true },
+  coach: { done: true, run: true, view: true, seen: { list: true } },
 };
 
 const orders = [
@@ -150,11 +150,23 @@ function installSoundCapture() {
     const playing = play.call(this);
     void playing.then(() => {
       if (!mixer || !this.captureStream || !this.currentSrc) return;
+      const existing = mediaSources.get(this);
+      if (existing?.stream.getAudioTracks().some((track) => track.readyState === "live")) {
+        clips++;
+        return;
+      }
+      existing?.source?.disconnect();
       const stream = this.captureStream();
-      if (!stream.getAudioTracks().length) return;
-      mediaSources.get(this)?.disconnect();
-      mediaSources.set(this, feed(stream));
-      clips++;
+      const media = { stream, source: null };
+      mediaSources.set(this, media);
+      const connectTrack = () => {
+        if (mediaSources.get(this) !== media || media.source || !stream.getAudioTracks().length) return;
+        media.source = feed(stream);
+        clips++;
+      };
+      // Chromium can resolve play() before the captured audio track is exposed.
+      stream.addEventListener("addtrack", connectTrack);
+      connectTrack();
     }).catch(() => {});
     return playing;
   };
@@ -181,7 +193,7 @@ function installSoundCapture() {
   }, { capture: true, once: true });
 }
 
-// Both phases use a real clock and one fresh context per run. Save the round-one JSON using this same fixture.
+// Both phases use a real clock and one fresh context per run. Save the baseline JSON using this same fixture.
 async function comparePhoneTiming(browser) {
   assert(["baseline", "compare"].includes(timing));
   const baselineFile = process.env.WORLD_BARISTA_BASELINE || join(shots, "barista-baseline.json");
@@ -200,7 +212,7 @@ async function comparePhoneTiming(browser) {
         await page.addInitScript(() => {
           const marks = window.__baristaTiming = {};
           document.addEventListener("click", (event) => {
-            if (event.target.closest(".barista-offer .btn")) marks.start = performance.now();
+            if (event.target.closest(".barista-offer > .btn")) marks.start = performance.now();
           }, true);
           new MutationObserver(() => {
             if (marks.offer === undefined && document.querySelector('.barista-offer [data-line="bs_offer"]')) marks.offer = performance.now();
@@ -208,8 +220,8 @@ async function comparePhoneTiming(browser) {
           }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-disabled"] });
         });
         await page.goto(base, { waitUntil: "domcontentloaded" });
-        await page.locator(".prompt").getByText(words.start).tap();
-        await page.locator(".barista-offer .btn").tap();
+        await page.locator(es ? ".act-btn" : ".prompt").filter({ hasText: words.start }).tap();
+        await page.locator(".barista-offer").getByRole("button", { name: words.start }).tap();
         await page.locator('.barista-choice[data-line="bs_a_hi"]').tap();
         await page.waitForFunction(() => window.__baristaTiming.playable !== undefined);
         runs.push(await page.evaluate(() => {
@@ -229,46 +241,55 @@ async function comparePhoneTiming(browser) {
     for (const metric of ["coldEntry", "firstPlayable"]) {
       const before = median(baseline[label].map((run) => run[metric]));
       const after = median(runs.map((run) => run[metric]));
-      assert(before > 0 && after / before <= 1.03, `${label} ${metric}: baseline ${before}ms, round two ${after}ms`);
+      assert(before > 0 && after / before <= 1.03, `${label} ${metric}: baseline ${before}ms, current ${after}ms`);
     }
   }
 }
 
-async function dragServing(page, phone, step) {
+async function dragServing(page, phone, step, capture) {
   await step(2);
-  const grip = await page.locator(".barista-drag").evaluate((el) => {
+  const grip = () => page.locator(".barista-drag").evaluate((el) => {
     const bounds = el.getBoundingClientRect();
     const x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
     return { x, y, angle: parseFloat(el.style.getPropertyValue("--serve-angle")),
       hit: el.contains(document.elementFromPoint(x, y)) };
   });
-  assert(grip.hit && Number.isFinite(grip.angle), JSON.stringify(grip));
-  const point = (distance) => ({
-    x: grip.x + Math.cos(grip.angle) * distance, y: grip.y + Math.sin(grip.angle) * distance,
-  });
   const cdp = phone ? await page.context().newCDPSession(page) : null;
   const touch = (type, ...touchPoints) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
-  if (phone) await touch("touchStart", point(0));
-  else {
-    await page.mouse.move(grip.x, grip.y);
-    await page.mouse.down();
-  }
-  const move = (distance) => {
-    const { x, y } = point(distance);
-    return phone ? touch("touchMove", { x, y }) : page.mouse.move(x, y);
+  const begin = async () => {
+    const { x, y, hit, angle } = await grip();
+    assert(hit && Number.isFinite(angle), JSON.stringify({ x, y, hit, angle }));
+    if (phone) await touch("touchStart", { x, y });
+    else {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+    }
+    return (distance) => {
+      const to = { x: x + Math.cos(angle) * distance, y: y + Math.sin(angle) * distance };
+      return phone ? touch("touchMove", to) : page.mouse.move(to.x, to.y);
+    };
   };
+  const release = () => phone ? touch("touchEnd") : page.mouse.up();
   const servingMoved = () => page.evaluate(() => {
     const { step } = window.__ew.barista.state();
     const { drag, serving } = window.__ew.game.modes.get("barista").run;
     return { step, drag, same: serving === window.__workingServing };
   });
-  await move(18);
+  const shortPass = await begin();
+  await shortPass(18);
   const partial = await servingMoved();
   assert(partial.same && partial.step === "build" && partial.drag > 0, JSON.stringify(partial));
   await step(2);
-  await move(54);
-  if (phone) await touch("touchEnd");
-  else await page.mouse.up();
+  await capture("partial-pass", 0);
+  await release();
+  for (let frame = 0; frame < 20 && (await servingMoved()).drag > 0; frame++) await step(1);
+  const returned = await servingMoved();
+  assert(returned.same && returned.step === "build" && returned.drag === 0, JSON.stringify(returned));
+  await capture("returned-to-counter", 0);
+  const pass = await begin();
+  await pass(54);
+  await step(2);
+  await release();
   await cdp?.detach();
 }
 
@@ -281,7 +302,7 @@ const browser = await chromium.launch({
 try {
   if (timing) await comparePhoneTiming(browser);
   const views = sizes.map(([width, height]) => [width, height, reducedSetting === "1"]);
-  if (process.env.B22_TAG && reducedSetting === undefined) views.push([390, 664, true]);
+  if ((process.env.B22_TAG || !process.env.WORLD_SIZES) && reducedSetting === undefined) views.push([390, 664, true]);
   for (const [width, height, reducedMotion] of timing ? [] : views) {
     const landscapePhone = width > height && height <= 520;
     const audible = audibleSetting === "1" || (audibleSetting !== "0" && !reducedMotion && height >= 800);
@@ -344,7 +365,26 @@ try {
       const y = serving.getObjectByName("barista-ice")?.parent.visible ? 0.346
         : serving.getObjectByName("barista-cup-lid").visible ? 0.31 : 0.284;
       const at = (x) => pixel(cup.localToWorld(serving.position.clone().set(x, y, 0))).x;
+      const bottom = document.querySelector(innerWidth > innerHeight && innerHeight <= 520
+        && document.querySelector(".barista-tray") ? ".barista-tray" : ".barista-bottom").getBoundingClientRect().top;
+      const drag = document.querySelector(".barista-drag")?.getBoundingClientRect();
+      const lowest = (part) => {
+        let y = -Infinity;
+        part?.traverseVisible((mesh) => {
+          const points = mesh.geometry?.attributes.position;
+          if (!points) return;
+          const point = serving.position.clone();
+          for (let i = 0; i < points.count; i++) {
+            point.fromBufferAttribute(points, i);
+            y = Math.max(y, pixel(mesh.localToWorld(point)).y);
+          }
+        });
+        return y;
+      };
+      const saucer = lowest(serving.getObjectByName("barista-saucer"));
+      const food = lowest(serving.getObjectByName("barista-pastry-box") ?? serving.getObjectByName("barista-plate"));
       return {
+        clearance: bottom - Math.max(saucer, food, drag?.bottom ?? -Infinity, pixel(serving.position.clone()).y),
         pose: cam.matrixWorld.toArray(), lens: cam.projectionMatrix.toArray(), rim: Math.abs(at(0.145) - at(-0.145)),
         face: pixel(customer.ch.root.position.clone().setY(customer.ch.height * 0.91)),
         cup: pixel(serving.position.clone()),
@@ -570,21 +610,31 @@ try {
           assert(await enabledGive.isVisible(), "saving expanded order text leaves Give available");
         }
         for (const [row, id] of order) await selectChip(row, id);
-        if (phone && height <= 664 && i === 4) {
+        if (phone && height <= 664) {
           const book = tray.locator(".phrase-chooser summary");
           await press(book);
           const panel = tray.locator(".phrase-chooser-panel");
-          assert(await give.isEnabled() && await panel.isVisible());
-          assert(await panel.evaluate((node) => {
+          await panel.waitFor({ state: "visible" });
+          await step(1);
+          assert(await give.isEnabled());
+          const targets = await panel.evaluate((node) => {
             const hit = (element) => {
               const r = element.getBoundingClientRect();
-              return r.width >= 44 && r.height > 0
-                && element.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+              const target = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+              return { hit: r.width >= 44 && r.height > 0 && element.contains(target),
+                bounds: r.toJSON(), target: target?.className };
             };
-            return hit(node.querySelector("select")) && hit(document.querySelector(".barista-give button"))
-              && hit(node.closest("details").querySelector("summary"));
-          }), "the longest reveal leaves the chooser and enabled Give hittable");
-          await shot("reveal-and-chooser", 0);
+            const handle = document.querySelector(".barista-drag");
+            const cue = handle.querySelector("i").getBoundingClientRect();
+            return {
+              chooser: hit(node.querySelector("select")), footer: hit(document.querySelector(".barista-give button")),
+              drag: hit(handle), summary: hit(node.closest("details").querySelector("summary")),
+              chevron: { hit: handle.contains(document.elementFromPoint(cue.x + cue.width / 2, cue.y + cue.height / 2)),
+                bounds: cue.toJSON() },
+            };
+          });
+          await shot(i === 5 ? "walter-glass-and-chooser" : "reveal-and-chooser", 0);
+          assert(Object.values(targets).every(({ hit }) => hit), JSON.stringify(targets));
           await press(book);
         }
         assert.deepEqual(await chipProblems(), [], "every chip remains on the tray with the transcript open");
@@ -671,7 +721,8 @@ try {
           const box = element.getBoundingClientRect();
           const button = document.querySelector(".barista-give button");
           const r = button.getBoundingClientRect();
-          return box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= r.top
+          const separates = box.right <= r.left || box.bottom <= r.top;
+          return separates && box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight
             && button.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
         });
         assert(await give.isEnabled() && await fitsChooser());
@@ -767,25 +818,29 @@ try {
         await shot("walter-iced-oat");
       }
       if (i === 0 || i === 2 || i >= 4) await shot(`order-${i + 1}-ready`, 1);
+      await step(1);
       const beforeHandover = await cameraState();
+      assert(beforeHandover.clearance >= 12, JSON.stringify(beforeHandover));
       await page.evaluate(() => {
         window.__workingServing = window.__ew.game.modes.get("barista").run.serving;
       });
-      if (i === 5) {
-        await dragServing(page, phone, step);
-        await shot("player-pass", 0);
+      if (i === 2 || i === 5) {
+        await dragServing(page, phone, step, (name, frames) => shot(`order-${i + 1}-${name}`, frames));
+        await shot(i === 5 ? "walter-glass-pass" : "player-pass", 0);
       } else if (i === 1 && !phone) {
         await page.keyboard.press("Enter");
       } else await press(give);
       await wait(() => page.evaluate(() => window.__ew.game.modes.get("barista").run.contact),
         `order ${i + 1} reaches the customer's hand`);
-      assert(await page.evaluate(() => {
+      assert(await page.evaluate((pastry) => {
         const { serving, customer } = window.__ew.game.modes.get("barista").run;
         const offset = serving.position.clone().set(-0.135, 0.18, 0.018);
         const hand = customer.ch.rightHand.getWorldPosition(offset.clone());
         return serving === window.__workingServing && customer.serving === serving
-          && serving.position.clone().add(offset).distanceTo(hand) < 0.001;
-      }), "the customer collects the exact serving that was built");
+          && serving.position.clone().add(offset).distanceTo(hand) < 0.001
+          && (!pastry || (serving.getObjectByName("barista-pastry-box")?.visible
+            && serving.getObjectByName("barista-served-pastry")?.visible));
+      }, i === 2 || i === 4), "the customer collects the exact serving that was built");
       await shot(`order-${i + 1}-collection`, 0);
       const landing = await cameraState();
       assert.deepEqual(landing.pose, beforeHandover.pose, "the camera stays on the order axis");
@@ -797,7 +852,7 @@ try {
       await wait(() => priceLine.isVisible(), "the till presents the price");
       assert.equal(await page.locator(".barista-price span").innerText(), words.price);
       assert.equal(await page.locator(".barista-price strong").innerText(), prices[i]);
-      if (i >= 4) await shot(`order-${i + 1}-payment`, 0);
+      await shot(`order-${i + 1}-payment`, 0);
       assert.deepEqual((await cameraState()).lens, beforeHandover.lens, "the order framing holds at payment");
       await press(priceLine);
       await wait(() => choice("bs_a_welcome").isVisible(), "customer says thanks and learner can reply");

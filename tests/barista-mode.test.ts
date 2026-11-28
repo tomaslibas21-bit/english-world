@@ -95,7 +95,7 @@ it.each([false, true])("runs the counter shift and cleanup (reduced motion: %s)"
     mode.action("choose", key);
   };
   const pick = (row: Row, id: string) => mode.action(row, id);
-  const views = [[390, 664, 419], [390, 844, 606], [1280, 800, 478], [844, 390, 240]];
+  const views = [[390, 664, 419], [390, 844, 606], [1280, 800, 461], [844, 390, 240]];
   const aimAtStage = (width: number, height: number) => {
     const { cam, stage } = host.rig;
     cam.fov = width / height < 0.87 ? 62 : 55;
@@ -224,11 +224,14 @@ it.each([false, true])("runs the counter shift and cleanup (reduced motion: %s)"
         const cup = room.getObjectByName("barista-serving")!.position;
         const customerFace = rosa.position.clone().setY(1.75 * (NPCS.rosa.look.height ?? 1) * 0.91);
         expect(stage!.pos.z).toBeLessThan(staff.z);
-        for (const [width, height, freeBottom] of [[1280, 800, 478], [390, 664, 419], [390, 844, 606], [844, 390, 240]]) {
+        for (const [width, height, freeBottom] of [[1280, 800, 461], [390, 664, 419], [390, 844, 606], [844, 390, 240]]) {
           cam.fov = width < height ? 62 : 55;
           cam.position.copy(stage!.pos);
           cam.lookAt(stage!.look);
-          mode.frameView(width, height, freeBottom);
+          mode.frameView(width, height, height);
+          const estimated = cam.projectionMatrix.toArray();
+          mode.frameView(width, height, freeBottom, undefined, undefined, undefined, freeBottom);
+          if (width === 1280) expect(cam.projectionMatrix.toArray()).not.toEqual(estimated);
           const project = (point: Vector3) => {
             const p = point.clone().project(cam);
             return [(1 + p.x) * width / 2, (1 - p.y) * height / 2];
@@ -241,7 +244,7 @@ it.each([false, true])("runs the counter shift and cleanup (reduced motion: %s)"
           expect(faceX).toBeLessThan(width);
           expect(faceY).toBeGreaterThan(56);
           expect(cupY).toBeGreaterThan(faceY);
-          expect(cupY).toBeLessThan(freeBottom - 10);
+          expect(cupY).toBeLessThan(freeBottom - 12);
           expect(cupX).toBeGreaterThan(20);
           expect(cupX).toBeLessThan(width - 20);
           expect(rim, `${width}×${height}`).toBeGreaterThanOrEqual(30);
@@ -287,14 +290,17 @@ it.each([false, true])("runs the counter shift and cleanup (reduced motion: %s)"
       expect(drink).toBeDefined();
       const [width, height, trayTop] = views[i % views.length];
       const cam = aimAtStage(width, height);
-      mode.frameView(width, height, trayTop);
+      mode.frameView(width, height, trayTop, undefined, undefined, undefined, trayTop);
       const orderLens = cam.projectionMatrix.toArray();
       if (i === 5) {
+        const recipient = (mode as unknown as { run: { customer: { ch: GameCharacter } } }).run.customer.ch;
+        await until(() => recipient.root.position.equals(COUNTER_SEAT));
+        const restHand = recipient.rightHand.getWorldPosition(new Vector3());
         let angle = 0;
         const handle = { style: { setProperty(name: string, value: string) {
           if (name === "--serve-angle") angle = parseFloat(value);
         } } } as unknown as HTMLElement;
-        mode.frameView(width, height, trayTop, undefined, undefined, handle);
+        mode.frameView(width, height, trayTop, undefined, undefined, handle, trayTop);
         const drag = (phase: Parameters<typeof mode.dragServing>[0], pixels: number) =>
           mode.dragServing(phase, Math.cos(angle) * pixels, Math.sin(angle) * pixels);
         const start = drink!.position.clone();
@@ -302,12 +308,25 @@ it.each([false, true])("runs the counter shift and cleanup (reduced motion: %s)"
         expect(drink!.position).toEqual(start);
         drag("move", 12);
         expect(drink!.position.distanceTo(CUP_SERVED)).toBeLessThan(start.distanceTo(CUP_SERVED));
+        const partial = drink!.position.clone();
+        await frame();
+        expect(recipient.rightHand.getWorldPosition(new Vector3()).equals(restHand)).toBe(reduced);
         drag("release", 12);
+        if (!reduced) {
+          expect(drink!.position).toEqual(partial);
+          await frame();
+          expect(drink!.position.distanceTo(start)).toBeGreaterThan(0);
+          expect(drink!.position.distanceTo(start)).toBeLessThan(partial.distanceTo(start));
+          await frame();
+          expect(drink!.position.equals(start)).toBe(false);
+          await frame();
+        }
         expect(drink!.position).toEqual(start);
         drag("move", 50);
         const pushed = drink!.position.clone();
         drag("cancel", 50);
-        expect(drink!.position).toEqual(start);
+        if (!reduced) expect(drink!.position).toEqual(pushed);
+        await until(() => drink!.position.equals(start));
         drag("release", 50);
         expect(drink!.position).toEqual(pushed);
         await frame();
@@ -330,7 +349,8 @@ it.each([false, true])("runs the counter shift and cleanup (reduced motion: %s)"
       mode.frameView(width, height, height);
       const slideLens = cam.projectionMatrix.toArray();
       expect(slideLens).toEqual(orderLens);
-      const run = (mode as unknown as { run: { serving: Group; customer: { serving: Group; ch: GameCharacter; leaving?: boolean } } }).run;
+      const run = (mode as unknown as { run: { serving: Group; customer: { serving: Group; ch: GameCharacter; leaving?: boolean };
+        queued?: { path: Vector3[]; ch: GameCharacter }; mia: { path: Vector3[]; ch: GameCharacter } } }).run;
       expect(run.customer.serving).toBe(drink);
       expect(run.serving).toBe(drink);
       const hand = run.customer.ch.rightHand.getWorldPosition(new Vector3());
@@ -343,7 +363,28 @@ it.each([false, true])("runs the counter shift and cleanup (reduced motion: %s)"
       await choose(order.priceLine);
       await until(() => ui().choices.some(({ key }) => key === "bs_a_welcome"));
       expect(run.customer.leaving ?? false).toBe(i > 0);
-      if (i === 0 || i === 1) await choose("bs_a_welcome");
+      if (i === 0) {
+        expect(run.queued?.path.at(-1)).not.toEqual(COUNTER_SEAT);
+        await choose("bs_a_welcome");
+      } else {
+        const next = run.queued ?? run.mia;
+        const approaching = next.ch.root.position.clone();
+        expect(next.path.at(-1)).toEqual(COUNTER_SEAT);
+        await frame();
+        expect(next.ch.root.position.distanceTo(COUNTER_SEAT)).toBeLessThan(approaching.distanceTo(COUNTER_SEAT));
+        expect(ui().step).toBe("reply");
+        if (i === 1) {
+          let finishReply: ((ok: boolean) => void) | undefined;
+          playback.mockImplementationOnce(() => new Promise((resolve) => { finishReply = resolve; }));
+          await choose("bs_a_welcome");
+          for (let elapsed = 0; elapsed < 40; elapsed++) await frame();
+          expect(ui().step).toBe("reply");
+          expect(run.queued).toBe(next);
+          expect(next.ch.root.position).toEqual(COUNTER_SEAT);
+          expect(finishReply).toBeDefined();
+          finishReply?.(true);
+        }
+      }
       if (i > 1) {
         const paidCustomer = run.customer;
         expect(ui().price).toBeNull();

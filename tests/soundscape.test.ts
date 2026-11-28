@@ -60,8 +60,8 @@ describe("the world's sounds", () => {
 
 it("uses distinct local café recordings with synth fallbacks", () => {
   const clips = MODE_SAMPLES.barista.flatMap((name) => SAMPLES[name].files);
-  expect(clips).toHaveLength(6);
-  expect(new Set(clips).size).toBe(6);
+  expect(clips).toHaveLength(11);
+  expect(new Set(clips).size).toBe(clips.length);
   for (const clip of clips) {
     const file = new URL(`../public/sfx/${clip}`, import.meta.url);
     expect(statSync(file).size).toBeLessThan(100_000);
