@@ -12,6 +12,7 @@ import { useGoFish } from "../game/gofish/store";
 import { useStore } from "../state/store";
 import { Icon } from "./icons";
 import { GlossLine } from "./kit/GlossLine";
+import { FeedbackBadge } from "./kit/FeedbackBadge";
 import { PhraseChooser } from "./kit/PhraseChooser";
 import { PhraseSave } from "./kit/PhraseSave";
 import { SayIt } from "./kit/SayIt";
@@ -45,8 +46,21 @@ export function PictureCard({ word, picture }: { word: GoFishWord; picture?: str
 const BACK_ART = { "--card-back-art": `url("${import.meta.env.BASE_URL}gofish/back.webp")` } as CSSProperties;
 function CardBack() { return <span className="gofish-back" aria-hidden="true" style={BACK_ART} />; }
 
+function CardPicture({ word }: { word: string }) {
+  return <img className="gofish-face" alt="" draggable={false} src={pictureFor(word)} />;
+}
+
+function PairPictures({ slot, word }: { slot: string; word: string }) {
+  return <div className="gofish-pair-pictures" data-slot={slot} data-word={word} style={{
+    left: `var(--gf-${slot}-x, 50%)`, top: `var(--gf-${slot}-y, 50%)`,
+  }}>
+    <CardPicture word={word} /><CardPicture word={word} />
+  </div>;
+}
+
 export default function GoFishOverlay({ touch }: { touch: boolean }) {
-  const { round, step, line, choices, gloss, busy, target, picked, hintCard, hintReply, tip, mic, micOn, drawn, drawSayIt, result, review } = useGoFish();
+  const { round, step, line, choices, gloss, busy, target, picked, hintCard, hintReply, tip, phone,
+    mic, micOn, drawn, drawSayIt, result, review, retry, incoming, landing, turnPulse } = useGoFish();
   const learner = useStore((s) => s.progress.profile?.name);
   if (result && round) {
     const { winner, right, replies, cards } = result;
@@ -81,15 +95,16 @@ export default function GoFishOverlay({ touch }: { touch: boolean }) {
       <span className="gofish-deck gofish-paper"><CardBack />{deck.lt}</span>
       <div className="gofish-header-actions">
         <PhraseChooser key={`${step}:${drawn ?? ""}`} entries={chooser} />
-        <GameExit label={words.exit} aria-keyshortcuts="Escape" showEscape={!touch} onClick={exit} />
+        <GameExit label={words.done} aria-keyshortcuts="Escape" showEscape={!touch} onClick={exit} />
       </div>
     </header>
     {line && <div className="gofish-top gofish-cue gofish-paper" data-line={line.key} data-speaker={line.speaker}>
       <div className="gofish-sentence" aria-live="polite">
-        {cueName && <b className="gofish-speaker" lang={line.speaker === "learner" ? undefined : "en"}>{cueName}
+        {(cueName || retry) && <b className="gofish-speaker" lang={line.speaker === "learner" ? undefined : "en"}>{cueName}
           {step === "reply" && speaker === "learner" && <span className="gofish-turn-icon" data-turn-cue="speaker" aria-hidden="true">
             <Icon name="speaker" size={16} />
           </span>}
+          {retry && <FeedbackBadge correct={false} />}
         </b>}
         <GlossLine sentence={line.sentence} gloss={gloss} source={source} />
       </div>
@@ -100,6 +115,14 @@ export default function GoFishOverlay({ touch }: { touch: boolean }) {
         {!gloss && <button type="button" onClick={() => act("show")}>{BARISTA_UI.show}</button>}
         <PhraseSave sentence={line.sentence} {...source} iconOnly />
       </div>
+    </div>}
+    {round && phone && <div className="gofish-table-pictures" aria-hidden="true">
+      {(["learner", ...GOFISH_SPEAKER_NAMES] as const).map((owner) => {
+        const word = round.pairs[owner].at(-1);
+        return word && <PairPictures key={owner} slot={owner} word={word} />;
+      })}
+      {incoming && <div className="gofish-incoming" data-word={incoming}><CardPicture word={incoming} /></div>}
+      {landing && <PairPictures slot="landing" word={landing.word} />}
     </div>}
     {drawn && <div className="gofish-drawn" data-word={drawn} data-say-it={!!drawSayIt} aria-hidden={drawSayIt ? undefined : true}>
       <PictureCard word={GOFISH_WORDS[drawn]} picture={pictureFor(drawn)} />
@@ -112,8 +135,8 @@ export default function GoFishOverlay({ touch }: { touch: boolean }) {
         const speaking = speaker === id;
         return <button type="button" key={id} data-target={id} className="gofish-person gofish-paper"
           disabled={!asking || count === 0} aria-pressed={step === "ask" ? selected : undefined}
-          onClick={() => act("target", id)}>
-          <strong lang="en">{NPCS[id].name}</strong>
+          onClick={() => act("host", id)}>
+          <strong lang="en" data-next={turnPulse?.host === id || undefined}>{NPCS[id].name}</strong>
           <span className="gofish-turn-icon" data-turn-cue={speaking ? "speaker" : selected ? "target" : undefined} aria-hidden="true">
             {speaking ? <Icon name="speaker" size={16} /> : selected && <Icon name="check" size={16} strokeWidth={2.4} />}
           </span>
@@ -130,7 +153,8 @@ export default function GoFishOverlay({ touch }: { touch: boolean }) {
       <div className="gofish-console gofish-paper">
         <div className="gofish-hand-caption">
           <span>{words.hand}</span>
-          <span className="gofish-count"><i className="gofish-pair-icon" aria-hidden="true" />{words.yourPairs} <strong>{round.pairs.learner.length}</strong></span>
+          <span className="gofish-count" aria-live="polite"><i className="gofish-pair-icon" aria-hidden="true" />
+            {words.yourPairs} <strong className="gofish-tally">{round.pairs.learner.length}</strong></span>
         </div>
         {hand.length > 0 && <div className="gofish-hand" data-count={hand.length} role="group" aria-label={words.hand}>
           {hand.map((id, index) => <button type="button" key={`${id}-${index}`} data-word={id} disabled={!asking}
@@ -152,6 +176,7 @@ export default function GoFishOverlay({ touch }: { touch: boolean }) {
                 className={`gofish-choice${hintReply === key || tip && (step === "ask" || step === "pair") ? " gofish-glow" : ""}`}
                 onClick={() => act("choose", key)}>
                 {!touch && <kbd>{key === "gf_yes" ? "Y" : key === "gf_nope" ? "N" : "Enter"}</kbd>}
+                {step === "ask" && picked && <CardPicture word={picked} />}
                 <span lang="en">{sentence.en}</span>{gloss && <small lang="lt">{sentence.nat}</small>}
               </button>;
               return visibleChoices.length === 1 ? <div className="phrase-save-row" key={key}>

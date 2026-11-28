@@ -3871,10 +3871,7 @@ export class Game implements GameApi {
         const bottom = document.querySelector(".barista-bottom, .barista-result .mode-score-card")?.getBoundingClientRect().top;
         this.barista.frameView(w, h, bottom ?? h, document.querySelector<HTMLElement>(".barista-cue"));
       } else if (this.gofish && mode === this.gofish) {
-        const top = document.querySelector(".gofish-top")?.getBoundingClientRect().bottom;
-        const tags = document.querySelector(".gofish-opponents")?.getBoundingClientRect();
-        const panel = document.querySelector(".gofish-bottom, .gofish-result .mode-score-card")?.getBoundingClientRect();
-        this.gofish.frameView(w, h, top ?? 0, tags, panel);
+        this.gofish.frameView(w, h, dt, st.settings.textSize, document.querySelector<HTMLElement>(".gofish-overlay"));
       } else if (this.karaoke?.performing && mode === this.karaoke) {
         this.karaoke.frameView(w, h, document.querySelector(".karaoke-stage-head")?.getBoundingClientRect().bottom);
       } else this.applyWalkingViewShift(w, h, talking);

@@ -15,10 +15,15 @@ const TILE_W = 96;
 const TILE_H = 128;
 const POND = new THREE.Vector3(DINING.x, Y, DINING.z);
 const HANDS = {
-  learner: new THREE.Vector3(1.5, Y, -1.03),
-  dan: new THREE.Vector3(0.84, Y, -1.99),
-  nora: new THREE.Vector3(2.16, Y, -1.99),
+  learner: new THREE.Vector3(1.5, Y, -1.07),
+  dan: new THREE.Vector3(0.84, Y, -1.94),
+  nora: new THREE.Vector3(2.16, Y, -1.94),
 };
+export const PAIR_SHOW = 0.22;
+export const PAIR_LAND = 0.13;
+const PAIR_SPACING = CARD_WIDTH * 0.53;
+
+export function pairPile(owner: Player) { return HANDS[owner]; }
 
 function cardAtlas(deck: number) {
   if (typeof document === "undefined") return null;
@@ -72,10 +77,16 @@ export class TableCards {
   private readonly moving: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly pulse: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   private readonly tiles: Map<Word, number>;
-  private travel?: { from: THREE.Vector3; to: THREE.Vector3; elapsed: number; duration: number };
+  private travel?: { from: THREE.Vector3; to: THREE.Vector3; elapsed: number; duration: number; held: boolean };
+  private landing?: { owner: Player; elapsed: number; height: number };
+  private readonly phone: boolean;
+  private arrival = 0;
   private pulseTime = 0;
+  private pondCount = -1;
+  private pairs?: Round["pairs"];
 
-  constructor(deck: number) {
+  constructor(deck: number, phone = false) {
+    this.phone = phone;
     this.tiles = new Map(GOFISH_DECKS[deck].words.map(({ id }, i) => [id, i + 1]));
     const material = new THREE.MeshBasicMaterial({ map: cardAtlas(deck), alphaTest: 0.45, side: THREE.DoubleSide });
     this.still = new THREE.Mesh(new THREE.BufferGeometry(), material);
@@ -104,18 +115,27 @@ export class TableCards {
     return POND.clone().add(new THREE.Vector3(Math.sin(i * 1.6) * 0.095, i * 0.004, Math.cos(i * 1.3) * 0.055));
   }
 
+  private pairCards(word: Word) {
+    return [this.card(word).translate(-PAIR_SPACING, 0, 0),
+      this.card(word).translate(PAIR_SPACING, 0.001, 0.012)];
+  }
+
   sync(round: Round) {
+    if (this.pondCount === round.pond.length && (this.phone || this.pairs === round.pairs)) return;
+    this.pondCount = round.pond.length;
+    this.pairs = round.pairs;
     const cards = round.pond.map((_, i) => {
       const at = this.pondAt(i);
       return this.card().rotateY(i * 0.64).translate(at.x, at.y, at.z);
     });
-    for (const player of PLAYERS) {
+    if (!this.phone) for (const player of PLAYERS) {
       const at = HANDS[player];
       round.pairs[player].forEach((word, i) => {
-        const x = at.x + ((i % 5) - 2) * 0.155;
-        const z = at.z + (player === "learner" ? -1 : 1) * Math.floor(i / 5) * 0.19;
-        cards.push(this.card(word).rotateY(-0.17).translate(x - 0.036, Y + i * 0.001, z));
-        cards.push(this.card(word).rotateY(0.13).translate(x + 0.03, Y + i * 0.001 + 0.004, z + 0.022));
+        const behind = round.pairs[player].length - 1 - i;
+        for (const card of this.pairCards(word)) {
+          const z = at.z + behind * (player === "learner" ? -0.022 : 0.022);
+          cards.push(card.translate(at.x - behind * 0.012, Y + i * 0.003, z));
+        }
       });
     }
     this.still.geometry.dispose();
@@ -125,29 +145,78 @@ export class TableCards {
   }
 
   slide(from: Player | "pond", to: Player, pondLeft: number, word: Word, duration: number) {
-    const start = from === "pond" ? this.pondAt(pondLeft) : HANDS[from];
-    this.travel = { from: start, to: HANDS[to], elapsed: 0, duration };
+    const held = from !== "pond";
+    const start = held ? HANDS[from] : this.pondAt(pondLeft);
+    const end = HANDS[to].clone();
+    if (held) {
+      this.stagePair(end, to, 1);
+      if (!this.phone) { end.x += PAIR_SPACING * 1.51; end.z += 0.012 * 1.51; }
+    }
+    this.travel = { from: start, to: end, elapsed: 0, duration, held };
+    this.arrival = 0;
+    this.moving.scale.setScalar(1);
+    this.moving.rotation.y = 0;
+    this.moving.position.copy(start);
+    if (this.phone && from !== "pond") return;
     this.moving.geometry.dispose();
     this.moving.geometry = this.card(from !== "pond" || to === "learner" ? word : undefined);
-    this.moving.position.copy(start);
     this.moving.visible = true;
   }
 
-  update(dt: number, fishing: boolean) {
+  showPair(owner: Player, word: Word, count: number) {
+    this.landing = { owner, elapsed: 0, height: this.phone ? 0 : count * 0.003 };
+    this.posePair();
+    if (this.phone) return;
+    const cards = this.pairCards(word);
+    this.moving.geometry.dispose();
+    this.moving.geometry = mergeGeometries(cards)!;
+    cards.forEach((card) => card.dispose());
+    this.moving.visible = true;
+  }
+
+  private stagePair(at: THREE.Vector3, owner: Player, lift: number) {
+    at.y += 0.07 * lift;
+    at.z += (owner === "learner" ? -0.19 : 0.23) * lift;
+  }
+
+  private posePair() {
+    const { owner, elapsed, height } = this.landing!;
+    const t = 1 - (1 - THREE.MathUtils.clamp((elapsed - PAIR_SHOW) / PAIR_LAND, 0, 1)) ** 3;
+    this.moving.position.copy(HANDS[owner]);
+    this.moving.position.y += height;
+    this.stagePair(this.moving.position, owner, 1 - t);
+    this.moving.rotation.y = 0;
+    this.moving.scale.setScalar(1 + 0.51 * (1 - t));
+  }
+
+  endPair() { this.landing = undefined; this.moving.visible = false; }
+  get movingAt() { return this.moving.position; }
+  get faceSpacing() { return 50 + 18 * (this.moving.scale.x - 1) / 0.51; }
+  get incomingOffset() { return 34 * this.arrival; }
+
+  update(dt: number, fishing: boolean, still = false) {
     this.pulse.visible = fishing;
     this.pulseTime = fishing ? this.pulseTime + dt : 0;
     if (fishing) {
-      const swell = (1 - Math.cos(this.pulseTime * Math.PI * 1.7)) / 2;
+      const swell = still ? 0 : (1 - Math.cos(this.pulseTime * Math.PI * 1.7)) / 2;
       this.pulse.scale.setScalar(1 + swell * 0.2);
       this.pulse.material.opacity = 0.65 - 0.36 * swell;
     }
+    if (this.landing) {
+      this.landing.elapsed += dt;
+      this.posePair();
+    }
     if (!this.travel) return;
-    const { from, to, duration } = this.travel;
-    const t = THREE.MathUtils.smoothstep(this.travel.elapsed += dt, 0, duration);
+    const { from, to, duration, held } = this.travel;
+    const t = this.arrival = THREE.MathUtils.smoothstep(this.travel.elapsed += dt, 0, duration);
     this.moving.position.lerpVectors(from, to, t);
-    this.moving.position.y += 0.015 + Math.sin(Math.PI * t) * 0.07;
+    this.moving.position.y += (held ? 0 : 0.015) + Math.sin(Math.PI * t) * 0.07;
+    if (held) this.moving.scale.setScalar(1 + 0.51 * t);
     this.moving.rotation.y = (1 - t) * 0.45;
-    if (t === 1) { this.moving.visible = false; this.travel = undefined; }
+    if (t === 1) {
+      if (!held) this.moving.visible = false;
+      this.travel = undefined;
+    }
   }
 
   dispose() {

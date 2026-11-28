@@ -1,4 +1,6 @@
-// Run against the dev server. WORLD_PHONE_HEIGHT can select one of the two phone sizes.
+// Run against the dev server. WORLD_PHONE_HEIGHT can select one of the phone sizes.
+// WORLD_GOFISH_REALTIME=1 uses the browser clock and audible playback.
+// WORLD_GOFISH_FRAMES=1 saves each 60 Hz step of the transfer and pair payoffs to SHOTS_DIR.
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -7,6 +9,8 @@ const { chromium } = await import(process.env.WORLD_PLAYWRIGHT_MODULE || "playwr
 const base = process.env.WORLD_TEST_URL || "http://127.0.0.1:8310";
 const storage = process.env.WORLD_STORAGE || "english-world";
 const shots = process.env.SHOTS_DIR || "/tmp";
+const realtime = process.env.WORLD_GOFISH_REALTIME === "1";
+const denseFrames = process.env.WORLD_GOFISH_FRAMES === "1";
 const dinner = "s85-dinner";
 const start = "Pažaisti „Go Fish“";
 const sizes = process.env.WORLD_SIZES ? process.env.WORLD_SIZES.split(",").map((s) => s.split("x").map(Number)) : [
@@ -19,27 +23,29 @@ const progress = {
     name: "Test", surname: "Tester", gender: "f", lookId: "f1",
     look: { skin: "#f2d3bd", hair: { style: "short", color: "#5a3a25" }, top: "#2a9d8f", bottom: "#264653" },
   },
-  settings: { v: 6, play: "town", quality: "low", scenes: false, volume: 0, sounds: 0, cameraFollow: true },
+  settings: { v: 6, play: "town", quality: "low", scenes: false,
+    volume: realtime ? 0.7 : 0, sounds: realtime ? 0.7 : 0, cameraFollow: true },
   sits: { [dinner]: { visits: 1, completions: 1, used: [], twists: [], memory: {} } },
   phrases: {}, seenIntro: {}, started: 1,
   place: { zone: "dans-house", x: 1.5, z: 0.25, rot: Math.PI },
   coach: { done: true, run: true, view: true },
 };
 
-function installControls([key, save]) {
+function installControls([key, save, realtime]) {
   localStorage.setItem(key, save);
   sessionStorage.setItem("ew-play-now", "1");
   window.SpeechRecognition = undefined;
   window.webkitSpeechRecognition = undefined;
+  if (realtime) return;
   let now = 1000;
   const frames = [];
   performance.now = () => now;
   requestAnimationFrame = (fn) => { frames.push(fn); return frames.length; };
   cancelAnimationFrame = () => {};
   speechSynthesis.speak = (utterance) => requestAnimationFrame(() => utterance.onend?.());
-  window.__stepGoFish = (count) => {
+  window.__step = (count, frameMs = 50) => {
     for (let i = 0; i < count; i++) {
-      now += 50;
+      now += frameMs;
       for (const fn of frames.splice(0)) fn(now);
     }
   };
@@ -48,6 +54,7 @@ function installControls([key, save]) {
 const browser = await chromium.launch({
   channel: process.env.WORLD_BROWSER_CHANNEL || "chromium",
   headless: true,
+  ignoreDefaultArgs: realtime ? ["--mute-audio"] : undefined,
   args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"],
 });
 try {
@@ -61,21 +68,23 @@ try {
     });
     // the lines are voiced now (23 Nov 2026); this test follows them through the device voice it fakes, so the
     // clip list is served empty and every line takes that path (the clips themselves: tests/browser/media.mjs)
-    await context.route(/audio-(?:v2|es)\/manifest\.json(?:\?|$)/, (route) => route.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
-    await context.route(/\.mp3(?:\?|$)/, (route) =>
-      route.fulfill({ status: 204, body: "", headers: { "access-control-allow-origin": "*" } }));
-    await context.addInitScript(installControls, [`${storage}-progress-v1`, JSON.stringify(progress)]);
+    if (!realtime) {
+      await context.route(/audio-(?:v2|es)\/manifest\.json(?:\?|$)/, (route) => route.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+      await context.route(/\.mp3(?:\?|$)/, (route) =>
+        route.fulfill({ status: 204, body: "", headers: { "access-control-allow-origin": "*" } }));
+    }
+    await context.addInitScript(installControls, [`${storage}-progress-v1`, JSON.stringify(progress), realtime]);
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(base, { waitUntil: "domcontentloaded" });
 
-    const step = (n = 5) => page.evaluate((count) => window.__stepGoFish(count), n);
+    const step = (n = 5) => realtime ? page.waitForTimeout(n * 50) : page.evaluate((count) => window.__step(count), n);
     const state = () => page.evaluate(() => window.__ew?.gofish?.state());
-    const wait = async (predicate, description, attempts = 160) => {
+    const wait = async (predicate, description, attempts = 160, batch = 5) => {
       for (let i = 0; i < attempts; i++) {
-        await step();
         if (await predicate()) return;
+        await step(batch);
       }
       assert.fail(`${label}: ${description}: ${JSON.stringify(await state())}; ${errors.join(", ")}`);
     };
@@ -88,6 +97,24 @@ try {
     const prompt = page.locator(".prompt").getByText(start);
     const score = page.locator(".gofish-result .mode-score-card");
     const shot = (name) => page.screenshot({ path: join(dir, `gofish-${name}.png`) });
+    const motion = () => page.evaluate(() => {
+      const { game } = window.__ew;
+      const { props } = game.modes.get("gofish").run;
+      const moving = props.root.children[1];
+      return {
+        sliding: !!props.travel, landing: !!props.landing, elapsed: props.landing?.elapsed,
+        position: moving.position.toArray(), meshVisible: moving.visible,
+        vertices: moving.geometry.getAttribute("position")?.count ?? 0,
+        tally: +document.querySelector(".gofish-tally").textContent,
+      };
+    });
+    const motionFrames = async (name, active) => {
+      if (!denseFrames || realtime) return;
+      for (let i = 0; i < 26 && (await motion())[active]; i++) {
+        await shot(`${name}-${String(i).padStart(2, "0")}`);
+        await page.evaluate(([count, ms]) => window.__step(count, ms), [1, 1000 / 60]);
+      }
+    };
     const opponents = page.locator(".gofish-person");
     const speaking = opponents.filter({ has: page.locator('[data-turn-cue="speaker"] svg[width="16"]') });
     const replay = page.getByRole("button", { name: "Klausyti dar kartą" });
@@ -149,7 +176,7 @@ try {
         const run = game.modes.get("gofish").run;
         const cam = game.rig.cam;
         const covers = [...document.querySelectorAll(".gofish-top, .gofish-bottom, .gofish-drawn, .gofish-result .mode-score-card")]
-          .filter(visible).map(box);
+          .filter(visible).map((el) => ({ key: el.className, rect: box(el) }));
         const faces = run && ["dan", "nora"].map((id) => {
           const { ch, face } = run.actors[id];
           const projected = [];
@@ -186,7 +213,7 @@ try {
           Object.assign(ray, { near, far });
           return {
             ...r, onScreen: inside(r) && projected.every((p) => Math.abs(p.depth) < 1),
-            covered: covers.some((overlay) => overlaps(overlay, r)),
+            covered: covers.find(({ rect }) => overlaps(rect, r))?.key ?? null,
             blockedBy: hit ? hit.name || hit.type : null,
           };
         });
@@ -197,7 +224,7 @@ try {
       if (!(check.pageFits && check.handFits && check.controlsApart && !check.overflow.length && !check.labelProblems.length && (check.faces ?? []).every((f) => f.onScreen && !f.covered && !f.blockedBy))) await shot(`fail-${stage}`);
       assert(check.pageFits && check.handFits && check.controlsApart && !check.overflow.length && !check.labelProblems.length,
         `${label} ${stage} ${JSON.stringify(check)}`);
-      if (phone && (check.handCount === 7 || check.handCount === 8)) {
+      if (phone && (check.handCount === 7 || check.handCount === 8 || width < height && stage === "opening")) {
         assert.equal(check.handRows, 2, `${label} ${stage} wraps the hand to two rows`);
       }
       if (stage !== "offer") {
@@ -213,15 +240,17 @@ try {
     await wait(() => prompt.isVisible(), "table prompt appears");
     await press(prompt);
     await wait(() => offer.locator('[data-line="gf_offer"]').isVisible(), "Dan offers a round");
-    assert.equal(await offer.locator(":scope > b").innerText(), "Dan");
+    assert.equal(await offer.locator("header > b").innerText(), "Dan");
     await checkLayout("offer");
     await shot("offer");
-    await page.evaluate(() => window.__ew.gofish.seed(124));
+    await page.evaluate(() => window.__ew.gofish.seed(229));
     await press(offer.getByRole("button", { name: start }));
-    await wait(() => handCard("hot_dog").isVisible(), "the seeded hand is dealt");
+    await wait(() => handCard("strawberry").isVisible(), "the seeded hand is dealt");
     assert.equal(await page.locator(".minimap, .objective-card").count(), 0);
     assert.deepEqual(await page.locator(".gofish-person strong").allTextContents(), ["Dan", "Nora"]);
     await checkTarget("dan");
+    await checkLayout("opening");
+    await shot("opening");
     const initialCounts = await countPositions();
     if (!phone) {
       await page.keyboard.press("ArrowRight");
@@ -232,17 +261,29 @@ try {
     assert.deepEqual(await countPositions(), initialCounts, "opponent counts stay put when the target changes");
     if (!phone) {
       await page.keyboard.press("d");
-      await page.keyboard.press("1");
+      await page.keyboard.press("2");
     } else {
       await press(target("dan"));
-      await press(handCard("hot_dog"));
+      await press(handCard("strawberry"));
     }
-    await wait(() => choice("gf_ask_hot_dog").isVisible(), "the ask chip appears after selecting the card");
-    assert.match(await choice("gf_ask_hot_dog").innerText(), /Do you have any hot dogs/);
+    const strawberry = choice("gf_ask_strawberry");
+    await wait(() => strawberry.isVisible(), "the ask chip appears after selecting the card");
+    assert.match(await strawberry.innerText(), /Do you have any strawberries/);
     await checkLayout("ask");
     await shot("ask");
+    const tableProjection = () => page.evaluate(() => window.__ew.game.rig.cam.projectionMatrix.elements.slice());
+    const beforeAsk = await tableProjection();
+    await press(target("nora"));
+    await wait(() => page.locator('.gofish-cue[data-line="gf_ask_strawberry"]').isVisible(), "tapping Nora asks for strawberries", 250, 1);
+    assert.deepEqual(await tableProjection(), beforeAsk, "the long question keeps the same projection");
+    await wait(async () => (await motion()).sliding, "Nora hands over a strawberry card", 350, 1);
+    const departure = await motion();
+    assert(departure.position[0] > 1.8 && departure.tally === 0);
+    if (phone) assert(await page.locator('.gofish-incoming[data-word="strawberry"] img').isVisible());
+    await shot("strawberry-transfer");
+    await motionFrames("strawberry-transfer", "sliding");
 
-    let widestAsk = 0, widestPair = 0, wrong = false, revealed = false;
+    let widestAsk = 5, widestPair = 0, wrong = false, revealed = false, hostThanks = false;
     const captures = new Set();
     const capture = async (name) => {
       if (captures.has(name)) return;
@@ -254,6 +295,7 @@ try {
         || await choice("gf_pair").isVisible() || await page.locator(".gofish-card:enabled").first().isVisible(), "next learner action");
       const { step: action, round, asks } = await state();
       if (action === "score") break;
+      if (hostThanks) await capture("return");
       if (action === "ask") {
         widestAsk = Math.max(widestAsk, round.hands.learner.length);
         const options = round.hands.learner.flatMap((word) => ["dan", "nora"].filter((id) => round.hands[id].length)
@@ -272,7 +314,7 @@ try {
           assert.equal(await chip.locator('small[lang="lt"]').count(), 1);
         }
         await checkLayout("ask");
-        if (!phone && asks === 0) await page.keyboard.press("Enter"); else await press(chip);
+        if (!phone && asks === 1) await page.keyboard.press("Enter"); else await press(chip);
       } else if (action === "reply") {
         const cue = page.locator(".gofish-cue");
         const question = await cue.getAttribute("data-line");
@@ -295,6 +337,8 @@ try {
           const wrongKey = correct === "gf_yes" ? "gf_nope" : "gf_yes";
           if (phone) await press(choice(wrongKey)); else await page.keyboard.press(wrongKey === "gf_yes" ? "y" : "n");
           await wait(() => page.locator('.gofish-cue[data-line="gf_sure"]').isVisible(), "wrong reply prompts another look");
+          assert(await page.locator('.gofish-cue [data-feedback="retry"]').isVisible());
+          await capture("retry");
           await wait(() => choice(correct).isVisible(), "corrected reply is ready");
           assert(await page.locator(correct === "gf_yes"
             ? `.gofish-card[data-word="${word}"].gofish-glow` : '.gofish-choice[data-line="gf_nope"].gofish-glow').isVisible());
@@ -302,30 +346,65 @@ try {
         await press(choice(correct));
       } else if (action === "fish") {
         await checkLayout("fish");
+        assert.equal(await page.locator('.gofish-cue [data-feedback="retry"]').count(), 0, "an ordinary draw has no retry");
         await capture("fish");
         if (phone) await press(fish); else await page.keyboard.press("f");
         await wait(() => page.locator(".gofish-drawn").isVisible(), "drawn card is revealed");
         assert.equal(await page.locator(".gofish-pond").innerText(), `Krūvelėje: ${round.pond.length - 1}`);
         await checkLayout("draw");
+        if (wrong && !hostThanks) {
+          await wait(async () => await page.locator('.gofish-cue[data-line="gf_thanks"]').isVisible() && (await motion()).sliding,
+            "the next host thanks the other during the slide", 500, 1);
+          hostThanks = true;
+          await capture("host-exchange");
+        }
       } else if (action === "pair") {
         widestPair = Math.max(widestPair, round.hands.learner.length);
         await checkLayout("pair");
         await capture("pair");
         if (!phone) await page.keyboard.press("Enter"); else await press(choice("gf_pair"));
+        const first = round.pairs.learner.length === 0;
+        const final = round.pairs.learner.length === 6;
+        if (first || final) {
+          const name = first ? "strawberry-pair" : "final-learner-pair";
+          await wait(async () => (await motion()).landing, "two faces appear after the pair line", 250, 1);
+          const shown = await motion();
+          assert.equal(shown.tally, round.pairs.learner.length);
+          if (phone) {
+            assert.equal(shown.meshVisible, false, "phone pair pictures use the DOM");
+            const widths = await page.locator('.gofish-pair-pictures[data-slot="landing"] img')
+              .evaluateAll((faces) => faces.map((face) => face.getBoundingClientRect().width));
+            assert.equal(widths.length, 2);
+            assert(widths.every((width) => width >= 48));
+          } else assert(shown.meshVisible && shown.vertices === 8, "two atlas faces share the moving mesh");
+          await shot(name);
+          await motionFrames(name, "landing");
+          await wait(async () => (await motion()).tally === shown.tally + 1, "the pair counts at contact", 30, 1);
+          if (phone) assert(await page.locator('.gofish-pair-pictures[data-slot="learner"] img').first().isVisible());
+          await shot(`${name}-landed`);
+          if (final) {
+            const pairTotal = async () => Object.values((await state()).round.pairs).reduce((sum, pile) => sum + pile.length, 0);
+            await wait(async () => await pairTotal() === 9 && (await motion()).landing, "the final pair on the table", 700, 1);
+            await shot("final-table-pair");
+            await motionFrames("final-table-pair", "landing");
+            await wait(async () => await pairTotal() === 10, "all ten pairs have landed", 30, 1);
+            await shot("final-table-pair-landed");
+          }
+        }
       } else assert.fail(`Unexpected action ${action}`);
     }
 
     await wait(() => score.isVisible(), "score card opens");
-    assert.deepEqual([...captures].sort(), ["fish", "pair", "reply"]);
-    assert.equal(widestAsk, 7);
-    assert.equal(widestPair, 8);
+    assert.deepEqual([...captures].sort(), ["fish", "host-exchange", "pair", "reply", "retry", "return"]);
+    assert.equal(widestAsk, 6);
+    assert.equal(widestPair, 7);
     assert(revealed && wrong);
     assert.equal(await score.locator("h2").innerText(), "Partija baigta");
     assert.equal(await score.locator(".mode-score-line").innerText(), "Laimėjai!");
-    assert.deepEqual(await score.locator("dd").allTextContents(), ["7", "2", "1", "1 iš 2", "6"]);
+    assert.deepEqual(await score.locator("dd").allTextContents(), ["7", "2", "1", "2 iš 3", "5"]);
     assert(await page.evaluate((key) => {
       const cards = JSON.parse(localStorage.getItem(key) ?? "null")?.cards ?? [];
-      return ["Do you have any pancakes?", "Yes, here you go.", "Nope. Go fish!", "I got a pair!", "Your turn!", "Lucky me!"].every((en) =>
+      return ["Do you have any hot dogs?", "Yes, here you go.", "Nope. Go fish!", "I got a pair!", "Your turn!"].every((en) =>
         cards.some((card) => card.situationId === "s85-dinner" && card.sentence.en === en));
     }, `${storage}-cards-v1`), "last ask and game phrases become phrase cards");
     assert.deepEqual(await score.locator(".mode-score-number").evaluateAll((totals) =>
@@ -336,6 +415,7 @@ try {
     await shot("score");
     await press(score.getByRole("button", { name: "Baigti", exact: true }));
     await wait(() => page.evaluate(() => !window.__ew.game.transitioning && !window.__ew.gofish.state()), "exit fade completes");
+    await shot("exit");
     assert(await page.locator(".minimap").isVisible());
     const restored = await page.evaluate(() => {
       const { game } = window.__ew;

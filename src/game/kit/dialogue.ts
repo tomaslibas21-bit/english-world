@@ -16,7 +16,7 @@ export interface KitMic {
 
 type SpeechMatch = { key: string; sentence: { en: string }; line?: KitLine; name?: string };
 type SpeechMatcher = ReturnType<typeof learnerTurn<SpeechMatch>>;
-type SpokenNames = { names: readonly string[]; select(name: string): void };
+type SpokenNames = { names: readonly string[]; select(name: string): void; submit?(line: KitLine, name?: string): boolean };
 
 export class ModeDialogue {
   private playback: { left: number; clip: boolean; completed: boolean; finish(ok: boolean): void } | null = null;
@@ -204,7 +204,8 @@ export class ModeDialogue {
 
   choose(key: string, spoken = false) {
     const turn = this.turn, line = turn?.options.find((option) => option.key === key);
-    if (!turn || !line || turn.choosing || this.paused || this.playback) return;
+    if (!turn || !line || turn.choosing || this.paused || this.playback) return false;
+    turn.choosing = true;
     this.stopListening();
     this.showChoices([]);
     this.feedback("understood");
@@ -212,9 +213,8 @@ export class ModeDialogue {
     if (spoken) {
       this.turn = null;
       turn.finish(line);
-      return;
+      return true;
     }
-    turn.choosing = true;
     const gender = useStore.getState().progress.profile?.gender;
     const voice = coachVoice(gender);
     const played = line.pieces ? this.playPieces(line, voice, 1, gender === "m", true) : this.play(line, voice, 1, gender === "m", true);
@@ -223,6 +223,7 @@ export class ModeDialogue {
       this.turn = null;
       turn.finish(ok ? line : null);
     });
+    return true;
   }
 
   skipTurn() {
@@ -269,9 +270,14 @@ export class ModeDialogue {
         this.stopListening();
         const answer = [text, ...alternatives].map((heard) => read(heard).answer).find(Boolean);
         if (answer) {
-          if (answer.name) turn.spokenNames?.select(answer.name);
-          if (answer.line) this.choose(answer.line.key, true);
-          else { turn.retries = 0; this.retryIn = 0.15; }
+          if (answer.line && turn.spokenNames?.submit) {
+            if (turn.spokenNames.submit(answer.line, answer.name)) return;
+          } else {
+            if (answer.name) turn.spokenNames?.select(answer.name);
+            if (answer.line && this.choose(answer.line.key, true)) return;
+          }
+          turn.retries = 0;
+          this.retryIn = 0.15;
         } else {
           this.feedback("puzzled");
           this.ui.mic({ status: "unclear", heard: text });

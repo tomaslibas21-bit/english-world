@@ -29,6 +29,7 @@
 }
 .gofish-bottom {
   width: 100%;
+  margin-top: auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
@@ -89,6 +90,7 @@
   letter-spacing: 0.035em;
   color: #4b6374;
 }
+.gofish-speaker .kit-feedback { margin-inline-start: 6px; vertical-align: middle; }
 .gofish-cue .il, .gofish-offer .il { gap: 2px 7px; }
 /* Reserve the notes button's hit area at the end of the final unit. */
 .gofish-cue .u:has(.nat-pin) { margin-inline-end: 44px; }
@@ -110,13 +112,16 @@
 .gofish-replay button:disabled { opacity: 0.58; }
 .gofish-replay button .ui-icon { display: block; margin: auto; }
 .gofish-opponents {
-  margin-top: auto;
-  display: flex;
-  justify-content: space-between;
-  width: min(100%, 550px);
-  gap: 6px;
+  position: absolute;
+  top: var(--gf-tags-y, 48%);
+  left: var(--gf-table-left, 0px);
+  width: calc(var(--gf-table-right, 100vw) - var(--gf-table-left, 0px));
+  height: 44px;
 }
 .gofish-person {
+  position: absolute;
+  left: clamp(78px, var(--gf-dan-name, 25%), calc(50% - 77px));
+  translate: -50% 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -124,6 +129,13 @@
   padding: 3px 9px;
   border-radius: 12px;
   font-size: 0.84rem;
+}
+.gofish-person[data-target="nora"] {
+  left: clamp(calc(50% + 77px), var(--gf-nora-name, 75%), calc(100% - 78px));
+}
+.gofish-person strong[data-next] { animation: gofish-next 180ms ease-out; }
+@keyframes gofish-next {
+  35% { color: #145c52; text-shadow: 0 0 9px #47c2aa; scale: 1.12; }
 }
 .gofish-person[aria-pressed="true"] {
   outline: 2px solid #25796b;
@@ -257,6 +269,7 @@
   font-weight: 800;
 }
 .gofish-choice small, .gofish-fish small { display: block; flex: 0 0 100%; font-weight: 650; line-height: 1.1; }
+.gofish-choice .gofish-face { width: 22px; height: 22px; object-fit: contain; }
 .gofish-fish { gap: 8px; padding-inline: 12px; border-color: #89b1bb; background: #e0edf0; }
 .gofish-status, .gofish-pond { align-self: center; color: #3f5969; font-size: 0.77rem; }
 .gofish-status:empty { display: none; }
@@ -269,6 +282,27 @@
   box-shadow: 0 0 9px #ffca69a8;
 }
 .gofish-fish:enabled { animation: gofish-pulse 1.2s ease-in-out infinite; }
+.gofish-table-pictures { position: absolute; inset: 0; pointer-events: none; }
+.gofish-pair-pictures, .gofish-incoming { position: absolute; }
+.gofish-incoming { left: var(--gf-incoming-x, 50%); top: var(--gf-incoming-y, 50%); }
+.gofish-pair-pictures .gofish-face, .gofish-incoming .gofish-face {
+  position: absolute;
+  width: 52px;
+  height: 58px;
+  padding: 1px;
+  box-sizing: border-box;
+  translate: -50% -50%;
+  border: 1px solid var(--deck-ink);
+  border-radius: 7px;
+  background: #fffbef;
+  object-fit: contain;
+  box-shadow: 0 3px 5px #24190955;
+}
+.gofish-pair-pictures { --gf-gap: 50px; }
+.gofish-pair-pictures[data-slot="landing"] { --gf-gap: var(--gf-landing-gap, 68px); z-index: 1; }
+.gofish-pair-pictures .gofish-face:first-child { left: calc(var(--gf-gap) / -2); }
+.gofish-pair-pictures .gofish-face:last-child { left: calc(var(--gf-gap) / 2); }
+.gofish-incoming { z-index: 1; }
 .gofish-drawn {
   --card-width: 102px;
   --card-art: 58px;
@@ -283,7 +317,7 @@
 .gofish-drawn[data-say-it="true"] { animation: gofish-reveal 0.22s ease-out both; }
 .gofish-drawn .say-it { position: absolute; top: 0; left: calc(100% + 5px); }
 .gofish-drawn .say-it .say-it-message:not(:empty) { right: auto; left: 0; }
-@media (max-width: 520px) and (orientation: portrait) {
+@media (max-width: 599px) and (orientation: portrait) {
   .gofish-drawn .say-it {
     top: auto;
     bottom: calc(100% + 5px);
@@ -325,23 +359,24 @@
 .has-touch .gofish-offer { bottom: calc(142px + env(safe-area-inset-bottom)); }
 .gofish-result .mode-score { place-items: end center; background: #15283342; }
 .gofish-result .mode-score-line { font-size: 1.75em; }
+.gofish-result .mode-score-card { max-height: min(100%, 370px); padding-block: 14px; }
 .gofish-result .mode-score-card dl { margin-block: 9px 12px; }
 .gofish-result .mode-score-card dl > div { padding-block: 5px; }
 .gofish-result .mode-score-actions .btn { display: block; }
 
-@media (max-width: 520px) {
+@media (max-width: 599px) {
   .gofish-overlay { --card-width: clamp(60px, 17vw, 78px); --card-art: 29px; }
   .gofish-actions:has(.gofish-choice) .gofish-pond .gofish-back { display: none; }
   .gofish-actions:has(.gofish-choice) .gofish-pond { white-space: normal; max-width: 64px; }
   .gofish-choice { padding-inline: 5px; font-size: 0.82rem; }
-  .gofish-hand[data-count="6"] {
+  .gofish-hand:is([data-count="5"], [data-count="6"]) {
     max-width: calc(3 * var(--card-width) + 2 * var(--card-gap));
   }
   .gofish-hand:is([data-count="7"], [data-count="8"]) {
     max-width: calc(4 * var(--card-width) + 3 * var(--card-gap));
   }
 }
-@media (max-width: 520px), (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
+@media (max-width: 599px), (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
   .gofish-card {
     height: auto;
     min-height: calc(var(--card-art) + 41px);
@@ -352,13 +387,14 @@
     overflow-wrap: anywhere;
   }
 }
-@media (max-width: 520px) and (max-height: 700px) {
+@media (max-width: 599px) and (max-height: 700px) {
   .gofish-hand { --card-art: 25px; }
 }
 @media (max-height: 700px) {
   .gofish-overlay { --layout-gap: 4px; }
   .gofish-console { gap: 3px; padding-block: 4px; }
   .gofish-result .mode-score { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .gofish-result .mode-score-card { max-height: min(100%, 300px); }
 }
 @media (orientation: landscape) and (max-height: 560px) {
   .gofish-overlay {
@@ -367,17 +403,16 @@
     display: grid;
     grid-template:
       "speech header" auto
-      "speech panel" minmax(0, 1fr)
-      "hosts  panel" auto / minmax(0, 1fr) minmax(0, 1.05fr);
+      "speech panel" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.05fr);
     align-items: start;
     gap: 6px 10px;
   }
   .gofish-header { grid-area: header; }
   .gofish-cue { grid-area: speech; justify-self: center; }
-  .gofish-opponents { grid-area: hosts; width: 100%; }
   .gofish-bottom {
     grid-area: panel;
     align-self: stretch;
+    margin-top: 0;
     align-content: safe center;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -410,7 +445,9 @@
   .gofish-word small { font-size: 12px; }
   .gofish-choice, .gofish-fish { font-size: 16px; }
   .gofish-person, .gofish-tip, .gofish-status, .gofish-hand-caption, .gofish-pond { font-size: 14px; }
+  .gofish-person { left: var(--gf-dan-name, 35%); }
+  .gofish-person[data-target="nora"] { left: var(--gf-nora-name, 65%); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gofish-fish:enabled, .gofish-drawn, .gofish-drawn[data-say-it="true"] { animation: none; }
+  .gofish-fish:enabled, .gofish-drawn, .gofish-drawn[data-say-it="true"], .gofish-person strong[data-next] { animation: none; }
 }

@@ -4,10 +4,11 @@ import { GOFISH_UI } from "../src/content/gofish";
 import { GOFISH_SPEAKER_NAMES } from "../src/content/gofish-lines";
 import { NPCS } from "../src/content/npcs";
 import { loadSituation } from "../src/content/situations/catalog";
+import { audio } from "../src/game/audio";
 import { createCharacter } from "../src/game/characters";
-import { DINING, DINING_SEATS, DINNER_PROPS, GOFISH_PROMPT, TABLETOP_CORNERS, hostBounds } from "../src/game/gofish/framing";
+import { DINING, DINING_SEATS, DINNER_PROPS, GOFISH_PROMPT, TABLETOP_CORNERS, diningArea, hostBounds } from "../src/game/gofish/framing";
 import { createGoFishMode } from "../src/game/gofish/mode";
-import { targets } from "../src/game/gofish/logic";
+import { PLAYERS, targets, type Round } from "../src/game/gofish/logic";
 import { useGoFish } from "../src/game/gofish/store";
 import { FrameFade } from "../src/game/kit/frameFade";
 import type { CameraRig } from "../src/game/camera";
@@ -23,6 +24,23 @@ vi.mock("../src/game/audio", () => ({
   audio: { sfx: vi.fn(), clipDuration: () => 1, play: async () => true, stop() {}, getState: () => "playing",
     level: () => null, vowel: () => null },
 }));
+const voice = vi.hoisted(() => ({
+  enabled: false,
+  commit: undefined as ((text: string, alternatives: string[]) => void) | undefined,
+}));
+vi.mock("../src/convo/speech", async (original) => ({
+  ...await original<typeof import("../src/convo/speech")>(),
+  speechSupported: () => voice.enabled,
+  createSpeechAttempt: ({ onCommit }: { onCommit: typeof voice.commit }) => ({
+    start() { voice.commit = onCommit; },
+    dispose() { voice.commit = undefined; },
+  }),
+}));
+
+function cardsOf(round: Round) {
+  return [...round.pond, ...PLAYERS.flatMap((player) =>
+    [...round.hands[player], ...round.pairs[player].flatMap((word) => [word, word])])].sort();
+}
 
 it("offers from the completed dinner and table, plays a seeded round and restores the house", async () => {
   const dinner = "s85-dinner";
@@ -55,7 +73,7 @@ it("offers from the completed dinner and table, plays a seeded round and restore
       const center = new Vector3().fromBufferAttribute(pos, i).lerp(new Vector3().fromBufferAttribute(pos, i + 3), 0.5);
       pile.localToWorld(center);
       const hit = tableAt(center.x, center.z);
-      expect(surfaceColor(hit)).toBe("d6c4a3");
+      expect(surfaceColor(hit), center.toArray().join(",")).toBe("d6c4a3");
       expect(hit.point.y).toBeCloseTo(DINING.surface, 4);
       expect(center.y - hit.point.y).toBeGreaterThan(0.003);
     }
@@ -89,8 +107,7 @@ it("offers from the completed dinner and table, plays a seeded round and restore
   const cues: string[] = [];
   const unsubscribe = useGoFish.subscribe((s, old) => { if (s.line && s.line !== old.line) cues.push(s.line.key); });
   let time = 0;
-  const frame = async () => {
-    const dt = 0.05;
+  const frame = async (dt = 0.05) => {
     time += dt;
     fade.update(dt);
     registry.tick(dt, false);
@@ -165,24 +182,31 @@ it("offers from the completed dinner and table, plays a seeded round and restore
       return [min.x, max.x].flatMap((x) => [min.y, max.y].flatMap((y) =>
         [min.z, max.z].map((z) => new Vector3(x, y, z).applyMatrix4(head.matrixWorld))));
     });
-    for (const [width, height, top, bottom, panelLeft] of [
-      [390, 664, 180, 345, 0], [390, 844, 180, 525, 0], [1280, 800, 180, 554, 0],
-      [740, 360, 105, 308, 376], [844, 390, 90, 338, 428], [932, 430, 120, 378, 472],
+    for (const [width, height] of [
+      [390, 664], [390, 844], [1280, 800],
+      [740, 360], [844, 390], [932, 430],
     ]) {
-      const tags = { left: 10, right: (panelLeft || width) - 10, top: bottom };
-      mode.frameView(width, height, top, tags, { left: panelLeft, top: panelLeft ? 58 : bottom + 48 });
+      const { left, right, top, bottom, side } = diningArea(width, height, 1);
+      mode.frameView(width, height, 0.22, 1);
       const [dan, nora] = faces.map((face) => hostBounds(face).map((point) => point.project(rig.cam)));
-      const detail = panelLeft ? [...heads, ...TABLETOP_CORNERS] : heads;
+      const detail = side ? [...heads, ...TABLETOP_CORNERS] : heads;
       for (const { x, y } of [...dan, ...nora, ...detail.map((point) => point.clone().project(rig.cam))]) {
-        if (panelLeft) {
-          expect((1 + x) * width / 2).toBeGreaterThan(tags.left);
-          expect((1 + x) * width / 2).toBeLessThan(tags.right);
+        if (side) {
+          expect((1 + x) * width / 2).toBeGreaterThan(left);
+          expect((1 + x) * width / 2).toBeLessThan(right);
         } else expect(Math.abs(x)).toBeLessThanOrEqual(0.81);
         expect((1 - y) * height / 2).toBeGreaterThan(top);
         expect((1 - y) * height / 2).toBeLessThan(bottom);
       }
       expect(Math.max(...dan.map(({ x }) => x))).toBeLessThan(Math.min(...nora.map(({ x }) => x)));
     }
+    mode.frameView(390, 844, 0.22, 1);
+    const startOffset = rig.cam.view!.offsetY;
+    mode.frameView(390, 844, 0.11, 1.35);
+    const halfOffset = rig.cam.view!.offsetY;
+    mode.frameView(390, 844, 0.11, 1.35);
+    expect(rig.cam.view!.offsetY).not.toBeCloseTo(startOffset);
+    expect(halfOffset).toBeCloseTo((startOffset + rig.cam.view!.offsetY) / 2);
     expect(key("arrowright")).toBe(true);
     expect(ui().target).toBe("nora");
     expect(key("d")).toBe(true);
@@ -216,7 +240,9 @@ it("offers from the completed dinner and table, plays a seeded round and restore
           wrong = true;
           key(correct === "y" ? "n" : "y");
           await until(() => ui().line?.key === "gf_sure");
+          expect(ui().retry).toBe(true);
           await until(() => ui().step === "reply" && !!ui().choices.length);
+          expect(ui().retry).toBe(false);
           expect(ui().hintCard ?? ui().hintReply).toBe(correct === "y" ? word : "gf_nope");
         }
         key(correct);
@@ -262,7 +288,100 @@ it("offers from the completed dinner and table, plays a seeded round and restore
     expect(mode.state()).toEqual({ step: "starting" });
     await until(() => ui().step === "ask" && !!ui().choices.length);
     expect(ui().round?.deck).toBe(2);
+    mode.exit(true);
+
+    for (const source of ["pointer", "voice", "enter", "exit", "reduced"] as const) {
+      useStore.getState().updateProgress((p) => { if (p.play) p.play.games.gofish = 0; });
+      if (source === "voice") {
+        voice.enabled = true;
+        vi.stubGlobal("document", { ...townCanvasDocument(), hidden: false });
+      }
+      if (source === "reduced") {
+        vi.stubGlobal("window", { navigator: { maxTouchPoints: 0 }, matchMedia: () => ({ matches: true }) });
+      }
+      if (source === "pointer") {
+        vi.stubGlobal("window", { navigator: { maxTouchPoints: 1 }, screen: { width: 390, height: 844 } });
+      }
+      mode.seed(13);
+      expect(registry.start("gofish", "debug")).toBe(true);
+      await until(() => ui().step === "ask" && !!ui().choices.length);
+      const initial = ui().round!;
+      expect(initial.hands.nora).toContain("strawberry");
+      const deck = cardsOf(initial);
+      const conserved = () => expect(cardsOf((mode.state() as { round: Round }).round)).toEqual(deck);
+      const chimes = () => vi.mocked(audio.sfx).mock.calls.filter(([sound]) => sound === "pairChime").length;
+      const before = chimes();
+      mode.frameView(390, 844, 0.22, 1);
+      const pile = new Vector3(DINING.x, DINING.surface, DINING.z);
+      const projection = pile.clone().project(rig.cam).toArray();
+
+      mode.action("host", "nora");
+      expect(ui()).toMatchObject({ step: "ask", target: "nora", picked: null });
+      expect((mode.state() as { asks: number }).asks).toBe(0);
+      mode.action("host", "dan");
+      if (source === "voice") {
+        const commit = voice.commit!;
+        commit("Nora do you have any strawberries?", []);
+        commit("Dan do you have any cupcakes?", []);
+      } else {
+        key("3");
+        expect(ui().picked).toBe("strawberry");
+        key("arrowright");
+        expect(ui().target).toBe("nora");
+        expect((mode.state() as { asks: number }).asks).toBe(0);
+        if (source === "enter") key("enter");
+        else mode.action("host", "nora");
+      }
+      mode.action("host", "dan");
+      key("enter");
+      await until(() => ui().line?.key === "gf_ask_strawberry");
+      mode.frameView(390, 844, 0.22, 1);
+      expect(pile.clone().project(rig.cam).toArray()).toEqual(projection);
+      conserved();
+      await until(() => ui().step === "pair" && !!ui().choices.length);
+      expect((mode.state() as { asks: number }).asks).toBe(1);
+      expect(ui().round!.hands.nora).not.toContain("strawberry");
+      expect(ui().round!.pairs.learner).toHaveLength(0);
+      expect(ui().incoming).toBe(source === "pointer" ? "strawberry" : null);
+      expect(chimes()).toBe(before);
+      conserved();
+      if (source === "voice") voice.enabled = false;
+      key("enter");
+      if (source === "reduced") {
+        await until(() => ui().round?.pairs.learner.length === 1);
+        expect(ui().landing).toBeNull();
+      } else {
+        await until(() => !!ui().landing);
+        const moving = room.getObjectByName("gofish-table-cards")!.children[1] as Mesh<BufferGeometry>;
+        expect(moving.visible).toBe(source !== "pointer");
+        if (moving.visible) expect(moving.geometry.getAttribute("position").count).toBe(8);
+        await frame(0.22);
+        expect(ui().round!.pairs.learner).toHaveLength(0);
+        expect(chimes()).toBe(before);
+        conserved();
+        if (source === "exit") {
+          key("escape");
+          const count = cues.length;
+          await until(() => !fade.active);
+          await frame(0.4);
+          expect(cues).toHaveLength(count);
+          expect(ui()).toMatchObject({ round: null, landing: null, line: null });
+          expect(chimes()).toBe(before);
+          continue;
+        }
+        await frame(0.129);
+        expect(ui().round!.pairs.learner).toHaveLength(0);
+        await frame(0.002);
+      }
+      expect(ui().round!.pairs.learner).toEqual(["strawberry"]);
+      expect(chimes()).toBe(before + 1);
+      conserved();
+      mode.exit(true);
+      vi.unstubAllGlobals();
+    }
   } finally {
+    voice.enabled = false;
+    vi.unstubAllGlobals();
     unsubscribe();
     registry.dispose();
     player.dispose?.();

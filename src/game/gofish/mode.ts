@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { Vector3, type Group, type Object3D } from "three";
 import { GOFISH_CONVERSATION, GOFISH_DECKS, GOFISH_NAMES, GOFISH_UI, GOFISH_WORDS, goFishWordSentence } from "../../content/gofish";
 import { GOFISH_ACCEPT, GOFISH_LINES, GOFISH_SPEAKER_NAMES } from "../../content/gofish-lines";
@@ -17,11 +18,13 @@ import { conversationLine } from "../kit/lines";
 import type { GameMode, ModeFrame, ModeInput } from "../kit/modes";
 import { keepPhrases, PhraseRun } from "../kit/phrases";
 import { SayItRound } from "../kit/sayIt";
+import { isPhoneDevice, reducedMotion, richFx } from "../quality";
 import { STYLED } from "../style";
-import { DINING, DINING_SEATS, DINNER_PROPS, GOFISH_PROMPT, SEAT_HEIGHT, TABLETOP_CORNERS, diningShot, fitDiningView, hostBounds } from "./framing";
+import { DINING, DINING_SEATS, DINNER_PROPS, GOFISH_PROMPT, SEAT_HEIGHT, TABLETOP_CORNERS,
+  DiningFrame, diningShot, hostBounds } from "./framing";
 import { deal, defaultTarget, finished, finishTurn, npcAsk, prepareTurn, resolveAsk, seededRandom, targets,
-  type Ask, type Npc, type Player, type Round, type TurnResult, type Word, winner } from "./logic";
-import { TableCards } from "./props";
+  validAsk, type Ask, type Npc, type Player, type Round, type TurnResult, type Word, winner } from "./logic";
+import { PAIR_LAND, PAIR_SHOW, TableCards, pairPile } from "./props";
 import { sayItCard } from "./sayIt";
 import { resetGoFishUi, useGoFish, type Step } from "./store";
 
@@ -57,16 +60,18 @@ type Run = {
   handovers: number;
   npcStarted: boolean;
   tipListen: boolean;
+  hostExchange: boolean;
   lucky: boolean;
+  phone: boolean;
+  replyKey?: string;
+  tracking?: { host: Npc; previous: GameCharacter["watch"]; point: Vector3 };
   lastAsk?: KitLine;
   review: PhraseRun;
   began: boolean;
   closing: boolean;
   wait?: { left: number; finish(ok: boolean): void };
   takeFish?: () => void;
-  hostsFrame: Vector3[];
-  tableFrame: Vector3[];
-  landscapeFrame: Vector3[];
+  frame: DiningFrame;
 };
 
 function seatedFace(ch: GameCharacter, standingHeight: number, build = 1) {
@@ -95,7 +100,7 @@ class GoFishMode implements GameMode {
   readonly cleanScreen = "menu";
   readonly camera = "stage";
   readonly indoorPrompt = true;
-  readonly exitLabel = GOFISH_UI.exit;
+  readonly exitLabel = GOFISH_UI.done;
   readonly conversation = { situation, label: GOFISH_UI.start, option: "conversation" };
   private run: Run | null = null;
   private starting = false;
@@ -103,6 +108,7 @@ class GoFishMode implements GameMode {
   private speaker: Player = "dan";
   private listener: Npc = "dan";
   private addressee: Player = "learner";
+  private projection = new Vector3();
   private playback = new ModeDialogue({
     allowBrowserVoice: true,
     framePlayback: true,
@@ -118,7 +124,8 @@ class GoFishMode implements GameMode {
     answer: (line) => {
       this.run?.review.add(line.sentence);
       this.speaker = "learner";
-      ui({ line: { ...line, speaker: "learner" }, busy: true });
+      ui({ line: { ...line, speaker: "learner" }, busy: true,
+        retry: view().step === "reply" && this.run?.replyKey !== line.key });
     },
     acting: () => this.host.acting?.(),
     actor: (listening) => {
@@ -128,7 +135,7 @@ class GoFishMode implements GameMode {
       if (!actor) return;
       const to = listening ? "learner" : this.addressee;
       return { actor, id, player: to === "learner" && this.run ? this.host.player() : undefined,
-        partner: to === "learner" ? undefined : this.run?.actors[to].ch };
+        partner: to === "learner" || to === this.run?.tracking?.host ? undefined : this.run?.actors[to].ch };
     },
   });
 
@@ -153,7 +160,7 @@ class GoFishMode implements GameMode {
     if (!view().offered) {
       ui({ offered: true });
       this.speaker = "dan";
-    this.addressee = "learner";
+      this.addressee = "learner";
       void this.playback.say(situation, "dan", "gf_offer", GOFISH_LINES);
     }
     return true;
@@ -199,17 +206,21 @@ class GoFishMode implements GameMode {
     const dinnerProps = room.getObjectByName(DINNER_PROPS);
     const dinnerWasVisible = dinnerProps?.visible;
     if (dinnerProps) dinnerProps.visible = false;
-    const props = new TableCards(round.deck);
+    const phone = isPhoneDevice();
+    ui({ phone });
+    const props = new TableCards(round.deck, phone);
     room.add(props.root);
-    this.host.rig.stage = { ...diningShot(), rate: 3, fov: 50 };
+    this.host.rig.stage = { ...diningShot(phone), rate: 3, fov: 50 };
     this.host.rig.mode = "stage";
     this.host.rig.stageSnap();
     this.run = {
       round, actors, props, playerSeatY, playerVisible, playerFace, dinnerProps, dinnerWasVisible, random, firstRound: played === 0,
-      asks: 0, replies: 0, right: 0, sayIt: new SayItRound(), drawTime: 0, handovers: 0, npcStarted: false, tipListen: false, lucky: false,
-      began: false, closing: false, hostsFrame, review: new PhraseRun(situation),
-      tableFrame: [...hostsFrame, new Vector3(DINING.x, DINING.surface, DINING.z + 0.45)],
-      landscapeFrame: [...hostsFrame, ...TABLETOP_CORNERS],
+      asks: 0, replies: 0, right: 0, sayIt: new SayItRound(), drawTime: 0, handovers: 0, npcStarted: false,
+      tipListen: false, hostExchange: false, lucky: false, phone, began: false, closing: false, review: new PhraseRun(situation),
+      frame: new DiningFrame(
+        [...hostsFrame, new Vector3(DINING.x, DINING.surface, DINING.z + 0.59)],
+        [...hostsFrame, ...TABLETOP_CORNERS],
+      ),
     };
     if (offer) this.run.review.add(offer.sentence);
     this.playback.setMic(true);
@@ -233,7 +244,10 @@ class GoFishMode implements GameMode {
   private async expect(run: Run, npc: Npc, keys: string[], names?: Npc[]) {
     this.listener = npc;
     const line = await this.playback.expect(situation, npc, keys, GOFISH_LINES, GOFISH_ACCEPT,
-      names && { names, select: (name) => this.selectTarget(run, name as Npc) });
+      names && {
+        names, select: (name) => this.selectTarget(run, name as Npc),
+        submit: (line, name) => this.submitAsk(run, line.key.slice("gf_ask_".length), (name ?? view().target) as Npc | null, true),
+      });
     if (!this.live(run)) return null;
     ui({ busy: false });
     return line;
@@ -243,7 +257,7 @@ class GoFishMode implements GameMode {
     if (this.run && (step === "ask" || step === "reply" || step === "fish" || step === "move")) {
       this.closeDraw(this.run);
     }
-    ui({ step, target: null, picked: null, hintCard: null, hintReply: null, tip: null, ...patch });
+    ui({ step, target: null, picked: null, hintCard: null, hintReply: null, tip: null, retry: false, ...patch });
   }
 
   private closeDraw(run: Run) {
@@ -253,8 +267,10 @@ class GoFishMode implements GameMode {
     ui({ drawn: null, drawSayIt: null });
   }
 
-  private delay(run: Run, seconds: number) {
-    return new Promise<boolean>((finish) => { run.wait = { left: seconds, finish }; });
+  private delay(run: Run, seconds: number, contact?: () => void) {
+    return new Promise<boolean>((resolve) => {
+      run.wait = { left: seconds, finish(ok) { if (ok) contact?.(); resolve(ok); } };
+    });
   }
 
   private help(run: Run, count: number): HelpLevel {
@@ -327,7 +343,8 @@ class GoFishMode implements GameMode {
       run.npcStarted = true;
       if (!await this.say(run, npc, "gf_my_turn")) return null;
     }
-    if (run.random() < 0.3 && !await this.say(run, npc, "gf_hmm", ask.target)) return null;
+    const hesitates = run.random() < 0.3;
+    if (!run.hostExchange && hesitates && !await this.say(run, npc, "gf_hmm", ask.target)) return null;
     return await this.say(run, npc, askKey(ask.word), ask.target) ? ask : null;
   }
 
@@ -335,6 +352,7 @@ class GoFishMode implements GameMode {
     const question = view().line;
     const guided = actionHelp(this.help(run, run.replies), 0).action;
     const right = has ? YES : NO;
+    run.replyKey = right;
     let first = true;
     for (;;) {
       this.phase("reply", {
@@ -350,7 +368,7 @@ class GoFishMode implements GameMode {
         return true;
       }
       first = false;
-      this.phase("listen");
+      this.phase("listen", { retry: true });
       if (!await this.say(run, npc, "gf_sure")) return false;
     }
   }
@@ -373,6 +391,7 @@ class GoFishMode implements GameMode {
 
   private async fish(run: Run, tip: string | null) {
     if (!run.round.pond.length) {
+      if (run.round.turn !== "learner") return true;
       this.phase("listen", { tip: GOFISH_UI.pondEmpty });
       return this.delay(run, 0.65);
     }
@@ -385,12 +404,15 @@ class GoFishMode implements GameMode {
 
   private async resolve(run: Run, outcome: TurnResult, guided: boolean, ask?: Ask) {
     const { round, move, pair, again } = outcome;
-    const { turn } = round;
+    const { turn: owner } = round;
+    const hostExchange = !!ask && owner !== "learner" && ask.target !== "learner";
     if (move) {
-      const revealed = move.from === "pond" && turn === "learner";
+      const revealed = move.from === "pond" && owner === "learner";
       if (revealed) run.review.add(goFishWordSentence(GOFISH_WORDS[move.word]));
-      const duration = revealed ? 0.95 : 0.38;
-      this.phase("move", { drawn: revealed ? move.word : null });
+      const still = reducedMotion();
+      const duration = revealed ? 0.95 : still ? 0 : 0.38;
+      const incoming = move.from !== "pond";
+      this.phase("move", { drawn: revealed ? move.word : null, incoming: run.phone && incoming && !still ? move.word : null });
       if (revealed && speechSupported()) {
         run.drawTime = 5;
         const cue = run.sayIt.open(sayItCard(GOFISH_WORDS[move.word]));
@@ -402,28 +424,52 @@ class GoFishMode implements GameMode {
         ui({ round: { ...run.round, pond: round.pond } });
         run.props.sync({ ...run.round, pond: round.pond });
       }
-      // a card drawn from the pond turns over; one handed across slides on the table (recorded, with a synth stand-in)
       audio.sfx(revealed ? "cardFlip" : "cardSlide");
-      run.props.slide(move.from, turn, round.pond.length, move.word, duration);
-      if (!await this.delay(run, duration)) return false;
-      this.sync(run, round);
-      if (!run.drawTime) ui({ drawn: null });
-      if (move.from !== "pond" && turn !== "learner" && !await this.say(run, turn, "gf_thanks", move.from)) return false;
-      if (move.from === "pond" && pair && again && ask && turn !== "learner") {
+      if (duration && !still) run.props.slide(move.from, owner, round.pond.length, move.word, duration);
+      if (incoming && duration && hostExchange && !run.phone && richFx()) {
+        const host = move.from as Npc;
+        run.tracking = { host, previous: run.actors[host].ch.watch, point: new Vector3() };
+      }
+      const reachedHand = () => {
+        this.stopTracking(run);
+        this.sync(run, round);
+        ui({ drawn: run.drawTime ? move.word : null });
+      };
+      const slide = duration ? this.delay(run, duration, reachedHand) : Promise.resolve(true);
+      if (!duration) reachedHand();
+      const thanks = move.from !== "pond" && owner !== "learner" ? this.say(run, owner, "gf_thanks", move.from) : true;
+      if (!(await Promise.all([slide, thanks])).every(Boolean) || !this.live(run)) return false;
+      if (move.from === "pond" && pair && again && ask && owner !== "learner") {
         run.lucky = true;
-        if (!await this.say(run, turn, "gf_lucky")) return false;
+        if (!await this.say(run, owner, "gf_lucky")) return false;
       }
     }
+    const next = finishTurn(outcome);
+    if (hostExchange) run.hostExchange = true;
     if (pair) {
-      if (turn === "learner") {
+      if (owner === "learner") {
         this.phase("pair", { tip: guided ? GOFISH_UI.tipPair : null, hintCard: guided ? pair : null });
         if (!await this.expect(run, ask?.target === "nora" ? "nora" : "dan", ["gf_pair"])) return false;
-      } else if (!await this.say(run, turn, "gf_pair")) return false;
-      audio.sfx("pairChime");
+      } else if (!await this.say(run, owner, "gf_pair")) return false;
+      if (!this.live(run)) return false;
+      this.closeDraw(run);
+      const laid = next.turn === owner ? next : { ...next, turn: owner };
+      const contact = () => {
+        run.props.endPair();
+        flushSync(() => {
+          this.sync(run, laid);
+          ui({ incoming: null, landing: null });
+        });
+        audio.sfx("pairChime");
+      };
+      if (reducedMotion()) contact();
+      else {
+        run.props.showPair(owner, pair, round.pairs[owner].length);
+        this.phase("move", { incoming: null, landing: { owner, word: pair } });
+        if (!await this.delay(run, PAIR_SHOW + PAIR_LAND, contact) || !this.live(run)) return false;
+      }
     }
-    const next = finishTurn(outcome);
-    if (pair && again && turn === "learner" && !finished(next)) {
-      this.sync(run, next);
+    if (pair && again && owner === "learner" && !finished(next)) {
       this.phase("listen");
       return this.say(run, ask?.target === "dan" ? "nora" : "dan", "gf_again");
     }
@@ -432,8 +478,9 @@ class GoFishMode implements GameMode {
 
   private async advance(run: Run, next: Round) {
     const last = run.round.turn;
-    this.sync(run, next);
-    this.phase("listen");
+    if (run.round !== next) this.sync(run, next);
+    this.phase("listen", { turnPulse: run.phone && next.turn !== "learner" && last !== next.turn && !finished(next)
+      ? { host: next.turn } : null });
     if (last !== "learner" && next.turn === "learner" && !finished(next) && run.handovers < 3) {
       run.handovers++;
       this.showHelp(this.help(run, run.asks));
@@ -467,6 +514,26 @@ class GoFishMode implements GameMode {
     this.listener = target;
     this.playback.attend(true);
     ui({ target });
+  }
+
+  private pickTarget(run: Run, target: Npc) {
+    if (view().target !== target && targets(run.round).includes(target)) audio.sfx("tick", 0.25);
+    this.selectTarget(run, target);
+  }
+
+  private submitAsk(run: Run, word: Word, target: Npc | null, spoken = false) {
+    const { step, busy, choices } = view();
+    if (!this.live(run) || busy || step !== "ask" || run.round.turn !== "learner" || !target
+      || !validAsk(run.round, { target, word }) || !choices.some(({ key }) => key === askKey(word))) return false;
+    this.selectTarget(run, target);
+    return this.playback.choose(askKey(word), spoken);
+  }
+
+  private stopTracking(run: Run) {
+    if (!run.tracking) return;
+    const { host, point, previous } = run.tracking;
+    if (run.actors[host].ch.watch === point) run.actors[host].ch.watch = previous;
+    run.tracking = undefined;
   }
 
   private async replay(run: Run) {
@@ -509,8 +576,12 @@ class GoFishMode implements GameMode {
     const partner = target ?? (speaker && speaker !== "learner" ? speaker : "dan");
     player.watch = run.actors[partner].face;
     this.host.updatePose(dt, DINING_SEATS.learner.rot);
+    run.props.update(dt, step === "fish", reducedMotion());
+    if (run.tracking) {
+      const { host, point } = run.tracking;
+      run.actors[host].ch.watch = point.copy(run.props.movingAt);
+    }
     for (const actor of Object.values(run.actors)) actor.ch.update(dt);
-    run.props.update(dt, step === "fish");
     if (run.wait && (run.wait.left -= dt) <= 0) {
       const { finish } = run.wait;
       run.wait = undefined;
@@ -518,23 +589,38 @@ class GoFishMode implements GameMode {
     }
   }
 
-  frameView(width: number, height: number, cueBottom: number,
-    tags?: Pick<DOMRect, "left" | "right" | "top">, panel?: Pick<DOMRect, "left" | "top">) {
+  frameView(width: number, height: number, dt: number, textSize: number, overlay?: HTMLElement | null) {
     const run = this.run;
     if (!run || width <= 0 || height <= 0) return;
-    const scoring = view().step === "score";
-    const besidePanel = width > height && height <= 560 && panel !== undefined;
-    const bottom = tags?.top ?? panel?.top ?? height;
-    const free = besidePanel ? {
-      left: tags?.left ?? 0, right: Math.min(tags?.right ?? width, panel.left),
-      top: cueBottom, bottom: tags?.top ?? height,
-    } : {
-      left: 0, right: width,
-      top: scoring ? 12 : Math.max(cueBottom, Math.min(140, height * 0.21)),
-      bottom: scoring ? bottom : Math.min(bottom, height - Math.min(228, height * 0.4)),
+    const camera = this.host.rig.cam;
+    const area = run.frame.update(camera, width, height, textSize, dt, reducedMotion());
+    if (!overlay) return;
+    const px = (name: string, n: number) => {
+      const value = `${Math.round(n * 10) / 10}px`;
+      if (overlay.style.getPropertyValue(name) !== value) overlay.style.setProperty(name, value);
     };
-    const points = besidePanel ? run.landscapeFrame : scoring ? run.hostsFrame : run.tableFrame;
-    fitDiningView(this.host.rig.cam, width, height, free, points);
+    const project = (point: Vector3) => this.projection.copy(point).project(camera);
+    const screenX = (point: Vector3) => (1 + point.x) * width / 2;
+    const projectCard = (slot: string, point: Vector3, halfWidth: number, offsetX = 0) => {
+      const p = project(point);
+      px(`--gf-${slot}-x`, Math.max(area.left + halfWidth, Math.min(area.right - halfWidth, screenX(p) + offsetX)));
+      px(`--gf-${slot}-y`, Math.max(area.top + 31, Math.min(area.bottom - 29, (1 - p.y) * height / 2)));
+    };
+    px("--gf-table-left", area.left);
+    px("--gf-table-right", area.right);
+    const hostPile = project(pairPile("dan"));
+    const belowHosts = (1 - hostPile.y) * height / 2 + 34;
+    px("--gf-tags-y", Math.min(area.bottom - 12, belowHosts));
+    for (const id of GOFISH_SPEAKER_NAMES) px(`--gf-${id}-name`, screenX(project(run.actors[id].face)) - area.left);
+    if (run.phone) {
+      for (const id of ["learner", ...GOFISH_SPEAKER_NAMES] as const) projectCard(id, pairPile(id), 51);
+      const { incoming, landing } = view();
+      if (landing) {
+        px("--gf-landing-gap", run.props.faceSpacing);
+        projectCard("landing", run.props.movingAt, (run.props.faceSpacing + 52) / 2);
+      }
+      if (incoming) projectCard("incoming", run.props.movingAt, 26, run.props.incomingOffset);
+    }
   }
 
   input(input: ModeInput) {
@@ -570,16 +656,22 @@ class GoFishMode implements GameMode {
     if (name === "hear") void this.replay(run);
     if (name === "fish" && step === "fish") run.takeFish?.();
     if (step === "ask" && choices.length) {
-      if (name === "target" && (value === "dan" || value === "nora")) this.selectTarget(run, value);
+      if ((name === "host" || name === "target") && (value === "dan" || value === "nora")) {
+        if (name === "host" && picked) this.submitAsk(run, picked, value);
+        else this.pickTarget(run, value);
+      }
       if (name === "card" && typeof value === "string" && run.round.hands.learner.includes(value)) {
         const selected = choices.find(({ key }) => key === askKey(value));
-        if (selected) run.review.add(selected.sentence);
+        if (!selected || picked === value) return;
+        run.review.add(selected.sentence);
+        audio.sfx("tick", 0.25);
         ui({ picked: value, tip: view().tip ? GOFISH_UI.tipWhom : null });
       }
     }
-    if (name === "choose" && typeof value === "string" && (step !== "ask" || picked && value === askKey(picked))) {
-      this.playback.choose(value);
-      if (step === "pair") this.closeDraw(run);
+    if (name === "choose" && typeof value === "string") {
+      if (step === "ask") {
+        if (picked && value === askKey(picked)) this.submitAsk(run, picked, view().target);
+      } else if (this.playback.choose(value) && step === "pair") this.closeDraw(run);
     }
   }
 
@@ -629,6 +721,8 @@ class GoFishMode implements GameMode {
     if (run) {
       run.closing = true;
       this.closeDraw(run);
+      run.props.endPair();
+      ui({ incoming: null, landing: null, retry: false, turnPulse: null });
     }
     const close = () => {
       if (run && this.run === run) {

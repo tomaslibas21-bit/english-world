@@ -109,9 +109,9 @@ export const SAMPLES = {
   chalk: { files: ["chalk.mp3"], gain: 0.3, synth: null },
   winSting: { files: ["win-sting.mp3"], gain: 0.4, synth: "cheer" },
   // the cards: Go Fish (Maple Harbor) and Lotería (Puerto Colibrí)
-  cardShuffle: { files: ["card-shuffle.mp3"], gain: 0.4, synth: null },
-  cardSlide: { files: takes("card-slide", 3), gain: 0.35, synth: "tick" },
-  cardFlip: { files: takes("card-flip", 2), gain: 0.35, synth: "pop" },
+  cardShuffle: { files: ["card-shuffle-1.mp3"], gain: 0.32, synth: "soft" },
+  cardSlide: { files: takes("card-deal", 3), gain: 0.30, synth: "tick" },
+  cardFlip: { files: takes("card-flip", 3), gain: 0.32, synth: "pop" },
   pairChime: { files: ["pair-chime.mp3"], gain: 0.38, synth: "success" },
   bloop: { files: ["bloop.mp3"], gain: 0.38, synth: null },
   winJingle: { files: ["win-jingle.mp3"], gain: 0.38, synth: "listen" },

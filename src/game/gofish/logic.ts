@@ -101,7 +101,7 @@ export function prepareTurn(round: Round) {
   return { kind: "refill", outcome: { ...outcome, again: targets(outcome.round).length > 0 } } as const;
 }
 
-/** A matching pair stays in the hand until its owner says the pair line. */
+/** The mode uses this result when the matching cards land in the owner's pile. */
 export function finishTurn({ round, pair, again }: TurnResult): Round {
   const { turn, hands, pairs } = round;
   const laid = pair ? {

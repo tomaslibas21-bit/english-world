@@ -4,6 +4,7 @@
 //   WORLD_TEST_URL=http://127.0.0.1:PORT WORLD_STORAGE=english-world|puerto-colibri node tests/browser/media.mjs
 // Music beds live on R2 in the courses: put bed_<mode>.mp3 into the dev clip folder (public/audio-v2 or audio-es,
 // git-ignored) to hear them here; without them the room loop alone plays and the test says so.
+// WORLD_MEDIA_MODE=gofish isolates the Go Fish bed on a dev server without the separate radio recordings.
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -13,6 +14,9 @@ const base = process.env.WORLD_TEST_URL || "http://127.0.0.1:8631";
 const storage = process.env.WORLD_STORAGE || "english-world";
 const root = join(import.meta.dirname, "../..");
 const spanish = existsSync(join(root, "src/editions/es/game/townSounds.ts"));
+const modes = spanish ? ["billiards"] : ["billiards", "gofish"];
+const modeOnly = process.env.WORLD_MEDIA_MODE;
+if (modeOnly) assert(modes.includes(modeOnly), `Unknown media mode ${modeOnly}`);
 
 const soundscape = readFileSync(join(root, "src/game/soundscape.ts"), "utf8");
 const block = soundscape.slice(soundscape.indexOf("export const SAMPLES"), soundscape.indexOf("} as const satisfies Record<string, SampleDef>"));
@@ -79,7 +83,7 @@ try {
 
   // 3a. the town radio's spots (batch 5): every spot has its mixed recording in the clip list, and it decodes at the
   //     length listed (Maple Harbor; Puerto Colibrí's spots come later)
-  if (!spanish) {
+  if (!spanish && !modeOnly) {
     const spots = await page.evaluate(async () => {
       const { RADIO_SPOTS, RADIO_SPOT_VOICE } = await import("/src/content/radioSpots.ts");
       const { audioKey } = await import("/src/audio-key.ts");
@@ -104,15 +108,16 @@ try {
   }
 
   // 3. a mini-game's bed starts when the game is entered and stops when it is left
-  for (const mode of spanish ? ["billiards"] : ["billiards", "gofish"]) {
+  for (const mode of modeOnly ? [modeOnly] : modes) {
     const p = await context.newPage();
     const asked = [];
-    p.on("request", (r) => { if (/sfx\/(room-|open-sea|plaza)|bed_/.test(r.url())) asked.push(r.url().split("/").pop().split("?")[0]); });
+    p.on("request", (r) => { if (/sfx\/(room-|open-sea|plaza|dinner-ambience)|bed_/.test(r.url())) asked.push(r.url().split("/").pop().split("?")[0]); });
     await p.goto(`${base}/?${mode}=1`, { waitUntil: "domcontentloaded" });
     let bed = null;
     for (let i = 0; i < 80 && bed !== mode; i++) { await p.waitForTimeout(250); bed = await p.evaluate(() => window.__ew?.audio?.playingBed ?? null); }
     assert.equal(bed, mode, `${mode}: the bed did not start`);
     assert.ok(asked.some((u) => u.startsWith(`bed_${mode}`)), `${mode}: the music was not asked for (${asked.join(", ")})`);
+    if (mode === "gofish") assert.ok(asked.includes("dinner-ambience-loop.mp3"), "Go Fish requests the dinner ambience");
     await p.evaluate(() => window.__ew.game.modeExit());
     let left = mode;
     for (let i = 0; i < 40 && left; i++) { await p.waitForTimeout(250); left = await p.evaluate(() => window.__ew.audio.playingBed); }

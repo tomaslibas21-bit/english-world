@@ -10,6 +10,7 @@ type Cue = KitLine & { speaker: Player };
 
 interface GoFishUi {
   offered: boolean;
+  phone: boolean;
   round: Round | null;
   step: Step;
   line: Cue | null;
@@ -23,6 +24,10 @@ interface GoFishUi {
   tip: string | null;
   gloss: boolean;
   busy: boolean;
+  retry: boolean;
+  incoming: Word | null;
+  landing: { owner: Player; word: Word } | null;
+  turnPulse: { host: Npc } | null;
   drawn: Word | null;
   drawSayIt: SayItCue | null;
   result: Result | null;
@@ -30,8 +35,9 @@ interface GoFishUi {
 }
 
 const empty: GoFishUi = {
-  offered: false, round: null, step: "intro", line: null, choices: [], mic: { status: "off", heard: "" }, micOn: true,
-  target: null, picked: null, hintCard: null, hintReply: null, tip: null, gloss: true, busy: false, drawn: null, drawSayIt: null, result: null, review: undefined,
+  offered: false, phone: false, round: null, step: "intro", line: null, choices: [], mic: { status: "off", heard: "" }, micOn: true,
+  target: null, picked: null, hintCard: null, hintReply: null, tip: null, gloss: true, busy: false,
+  retry: false, incoming: null, landing: null, turnPulse: null, drawn: null, drawSayIt: null, result: null, review: undefined,
 };
 
 export const useGoFish = create<GoFishUi>(() => empty);
