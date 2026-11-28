@@ -265,6 +265,96 @@ export function interjectionLost(said: string, cuts: [number, number][], msBefor
   return undefined;
 }
 
+// ---------------------------------------------------------------- words the voice added
+/** Interjections and fillers a voice adds to a line now and then (b31, 28 Nov 2026): „¡Órale! Bienvenido a La Ola.“
+ *  for „¡Hola! Bienvenido a La Ola.“, "Oh, no problem." for "No problem!". Such a clip stays as like its line as ever
+ *  (one short word in a long line keeps it above 0.85), and the spoken forms leave most of these words out on purpose
+ *  (a recognizer writes a line's own "¡Ay!" as it likes), so they have a rule of their own (`addedWords`). Each word
+ *  is written one way (`canon`: okay is ok, ooh is oh). `sounds`: the ones that are a sound rather than a word, which
+ *  two recognizers may write differently ("¡Ay!" / "Ah"). */
+export const ADDED_WORDS: Record<"en" | "es", { words: string[]; canon: Record<string, string>; sounds: string[] }> = {
+  es: {
+    words: ["ay", "ah", "oh", "uy", "eh", "uh", "um", "mmm", "ey", "ja", "uf", "bah", "aja", "ok", "va", "pues", "bueno", "oye", "oiga", "mira", "vale", "orale", "andale", "hijole", "este", "sale", "vaya", "guau", "ups", "epa", "ea", "brr"],
+    canon: { ayy: "ay", ahh: "ah", ohh: "oh", huy: "uy", hey: "ey", jaja: "ja", jajaja: "ja", uff: "uf", mm: "mmm", hmm: "mmm", okey: "ok", okay: "ok" },
+    sounds: ["ay", "ah", "oh", "uy", "eh", "uh", "um", "mmm", "ey", "ja", "uf", "bah", "aja", "ea"],
+  },
+  en: {
+    words: ["oh", "ah", "uh", "um", "mm", "er", "erm", "huh", "hey", "ok", "well", "so", "wow", "whoa", "yeah", "yep", "yay", "oops", "oof", "aw", "gee", "ha", "ugh", "eh", "phew", "brr", "ouch", "alright"],
+    canon: { okay: "ok", ooh: "oh", ohh: "oh", ahh: "ah", whew: "phew", mmm: "mm", hmm: "mm", hmmm: "mm", hm: "mm", haha: "ha", yup: "yep" },
+    sounds: ["oh", "ah", "uh", "um", "mm", "er", "erm", "huh", "aw", "ha", "ugh", "eh", "phew"],
+  },
+};
+
+/** A text's words for the added-word rule: lower case, no accents or apostrophes, "all right" as alright, each
+ *  interjection written one way. */
+export function addedWordsOf(s: string, lang: "en" | "es"): string[] {
+  const { canon } = ADDED_WORDS[lang];
+  return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/['’]/g, "").replace(/\ball right\b/g, "alright")
+    .split(/[^a-z0-9]+/).filter(Boolean).map((w) => canon[w] ?? w);
+}
+
+/** Two words a recognizer may write for the same sound: one begins the other ("a" / "ah", "buen" / "bueno", "sorry" /
+ *  "so"), or they are a letter apart once a silent h, b/v, y/i, ll/y and z/s don't count ("hoy" / "uy", "mire" /
+ *  "mira", "ya" / "ja", "hoy" / "oye"). */
+export function soundAlike(a: string, b: string): boolean {
+  const k = (w: string) => w.replace(/^h/, "").replace(/v/g, "b").replace(/y/g, "i").replace(/z/g, "s").replace(/ll/g, "i");
+  const x = k(a), y = k(b);
+  if (a.startsWith(b) || b.startsWith(a) || (x && y && (x.startsWith(y) || y.startsWith(x)))) return true;
+  if (Math.abs(x.length - y.length) > 1) return false;
+  const row = Array.from({ length: y.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= x.length; i++) {
+    let prev = row[0];
+    row[0] = i;
+    for (let j = 1; j <= y.length; j++) { const t = row[j]; row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (x[i - 1] === y[j - 1] ? 0 : 1)); prev = t; }
+  }
+  return row[y.length] <= 1;
+}
+
+/** The English article said as a schwa, which a recognizer writes as a sound ("A green tea, please." heard "Uh, green
+ *  tea, please."). */
+const SCHWA = new Set(["uh", "ah", "eh", "er", "um"]);
+
+/** The interjections and fillers one recognizer heard that the line doesn't say (`ADDED_WORDS`), each as often as it
+ *  is heard beyond the line. Not counted: a word written for one of the line's own words that the hearing lacks and
+ *  that sounds like it ("¿A cómo está…?" heard "Ah, ¿cómo está…?", "Buen intento" heard "Bueno, intento", "A green
+ *  tea" heard "Uh, green tea"), and an
+ *  interjection written for another of the line's ("¡Ah, Croacia!" heard "Oh, Croacia": recognizers write sounds as
+ *  they like). A word put in place of one of the line's words that sounds nothing like it is counted ("¡Órale!" for
+ *  "¡Hola!"). */
+export function addedWords(said: string, heard: string, lang: "en" | "es"): string[] {
+  const { words } = ADDED_WORDS[lang];
+  const list = new Set(words);
+  const count = (ws: string[]) => ws.reduce((m, w) => m.set(w, (m.get(w) ?? 0) + 1), new Map<string, number>());
+  const s = count(addedWordsOf(said, lang)), h = count(addedWordsOf(heard, lang));
+  const missing: string[] = [];
+  for (const [w, n] of s) for (let i = h.get(w) ?? 0; i < n; i++) missing.push(w);
+  const added: string[] = [];
+  for (const [w, n] of h) {
+    if (!list.has(w)) continue;
+    for (let i = s.get(w) ?? 0; i < n; i++) {
+      const j = missing.findIndex((m) => soundAlike(m, w) || (lang === "en" && m === "a" && SCHWA.has(w)) || list.has(m) || INTERJECTION.test(m) || /^a{2,}$/.test(m) || LAUGH.test(m));
+      if (j >= 0) missing.splice(j, 1); else added.push(w);
+    }
+  }
+  return added;
+}
+
+/** An added word both recognizers heard: Whisper (`whisper`, the whole clip) and Parakeet (`parakeet`: its whole
+ *  clip and/or its pieces). Either hearing alone is no proof (Whisper writes "Okay. Okay." for one "Okay", Parakeet
+ *  writes a breath as "Yeah"). The same word, or a sound both wrote as some sound ("¡Ay!" / "Ah"), counts. Each of
+ *  Parakeet's hearings is a whole one: its pieces joined, not a piece alone (a piece lacks most of the line's words, and
+ *  those would pass for sound-alikes). Returns Whisper's words, or [] when the clip says its line. */
+export function addedByBoth(said: string, whisper: string, parakeet: string[], lang: "en" | "es"): string[] {
+  const sounds = new Set(ADDED_WORDS[lang].sounds);
+  const w = addedWords(said, whisper, lang);
+  if (!w.length) return [];
+  const p = new Set(parakeet.flatMap((t) => addedWords(said, t, lang)));
+  const both = w.filter((x) => p.has(x));
+  if (both.length) return [...new Set(both)];
+  const ws = w.filter((x) => sounds.has(x));
+  return ws.length && [...p].some((x) => sounds.has(x)) ? [...new Set(ws)] : [];
+}
+
 /** A stripe this long (moving ms) is a phrase said twice: clean clips whose line repeats nothing stay under it but
  *  for 1 or 2 in 100 (measured on Maple Harbor's 39,325 clips, 15 Nov 2026). Spanish, with its open syllables, sounds
  *  more like itself: Puerto Colibrí's 141,331 clips reach 450 one time in 20, so its edition sets 560 (1 in 100). */
