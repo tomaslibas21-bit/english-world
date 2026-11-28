@@ -71,13 +71,20 @@ export class KaraokeSession {
   get curtainSeconds() { return this.curtainElapsed; }
 
   cues() {
-    return this.state.status === "playing" && !this.state.held && !this.reading && !this.state.curtain
+    return this.canClap()
       ? this.practice?.cues(this.position(), this.state.rate ?? 1) : undefined;
   }
 
   clap() {
-    if (this.state.status !== "playing" || this.state.held || this.reading || this.state.curtain) return false;
-    return this.practice?.clap(this.position()) ?? false;
+    return this.canClap() && (this.practice?.clap(this.position()) ?? false);
+  }
+
+  takeClapSound() {
+    return this.canClap() && (this.practice?.takeClapSound(this.position(), this.state.rate ?? 1) ?? false);
+  }
+
+  private canClap() {
+    return this.state.status === "playing" && !this.state.held && !this.reading && !this.state.curtain && !this.state.practice?.turn;
   }
 
   updateVolume() {
@@ -325,6 +332,7 @@ export class KaraokeSession {
   }
 
   private cancel(at?: number) {
+    this.practice?.cancelClap();
     const out = this.deps.output;
     clearTimeout(this.resumeTimer);
     this.resumePending = false;

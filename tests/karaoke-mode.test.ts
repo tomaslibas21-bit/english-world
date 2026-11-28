@@ -131,7 +131,11 @@ describe("the café karaoke mode", () => {
     expect(sfx).not.toHaveBeenCalled();
     f.at(0.7);
     f.mode.action("clap"); f.mode.action("clap");
-    expect(sfx).toHaveBeenCalledExactlyOnceWith("handClap", 0.7);
+    expect(sfx).not.toHaveBeenCalled();
+    const frame = { dt: 0.05, time: 1, x: 0, y: 0, blocked: true, brake: false };
+    f.mode.update(frame); f.mode.update(frame);
+    expect(sfx).toHaveBeenCalledExactlyOnceWith("karaokeClap", 0.7);
+    expect(f.player.joint("foreL").rotation.x).toBeLessThan(-1);
     const take = f.radio.store.getState().karaoke!;
     expect(take.store.getState().practice?.completed).toBe(0);
     take.setHeld(true);
@@ -152,6 +156,22 @@ describe("the café karaoke mode", () => {
     f.mode.action("reveal"); f.mode.action("rate", "0.8");
     expect(reveal).toHaveBeenCalledOnce(); expect(rate).toHaveBeenCalledExactlyOnceWith(0.8);
     f.registry.exit(true);
+  });
+
+  it("returns directly to the catalogue from a running song or its result and preserves the selection", async () => {
+    const f = await fixture();
+    f.registry.start("karaoke"); await flush();
+    f.mode.action("select", "G01");
+    for (const finished of [false, true]) {
+      f.mode.action("start"); await flush();
+      if (finished) f.out.onEnded?.();
+      f.mode.action("another");
+      expect(f.mode.performing).toBe(false);
+      expect(useKaraoke.getState()).toMatchObject({ phase: "picker", detail: null, selected: "G01", take: null });
+      expect(f.radio.store.getState().karaoke).toBeNull();
+      f.mode.action("select", "G01");
+    }
+    f.mode.exit(true);
   });
 
   it("celebrates a natural finish once, waits for a hold to clear and uses still feedback with reduced motion", async () => {

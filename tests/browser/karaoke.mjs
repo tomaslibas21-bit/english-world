@@ -70,11 +70,14 @@ const browser = await chromium.launch({
 try {
   for (const [width, height] of sizes) {
     const label = `${width}x${height}`, phone = width < 900;
-    const context = await browser.newContext({ viewport: { width, height }, hasTouch: phone, deviceScaleFactor: 1, reducedMotion: "no-preference" });
+    const video = process.env.WORLD_KARAOKE_VIDEO;
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: phone, deviceScaleFactor: 1, reducedMotion: "no-preference",
+      recordVideo: video ? { dir: video, size: { width, height } } : undefined });
     const microphone = height === 664 || width === 1280;
     await context.addInitScript(install, { token, short: height === 664, microphone, phone });
     const page = await context.newPage(), errors = [];
-    let breakJacket = false;
+    const breakJacket = height === 664 || height === 390;
+    let failedJackets = 0;
     page.on("pageerror", (error) => errors.push(error.message));
     await page.route("**/songs/index.json", (route) => route.fulfill({ json: index }));
     await page.route(/\/songs\/data\/[^/]+\.json(?:\?.*)?$/, (route) => {
@@ -93,7 +96,10 @@ try {
     await page.route("**/art/s/songs/**", async (route) => {
       const path = new URL(route.request().url()).pathname;
       const name = path.split("/").at(-1);
-      if (breakJacket && /^G01\..+\.320\.webp$/.test(name)) return route.fulfill({ status: 404, body: "" });
+      if (breakJacket && /^G01\..+\.320\.webp$/.test(name)) {
+        failedJackets++;
+        return route.fulfill({ status: 404, body: "" });
+      }
       if (!/^[A-Z]+\d+\.[a-f0-9]+\.(160|320|640)\.webp$/.test(name)) return route.fulfill({ status: 404, body: "" });
       try { await route.fulfill({ contentType: "image/webp", body: await readFile(join(course, "art/s/songs", name)) }); }
       catch { await route.fulfill({ status: 404, body: "" }); }
@@ -170,7 +176,8 @@ try {
       await press(page.locator(phone ? ".act-btn" : ".prompt"));
       const picker = page.locator(".karaoke-picker");
       await picker.waitFor();
-      await picker.locator('[data-song="G01"] img').evaluate((image) => image.decode());
+      const songRow = picker.locator('[data-song="G01"]');
+      await decodeCover(songRow.locator("img"));
       if (!phone) {
         const first = picker.locator('[data-song="G01"]');
         const other = picker.locator("[data-song]").nth(1);
@@ -208,7 +215,13 @@ try {
       assert(await picker.locator(".karaoke-list").evaluate((list) => list.scrollTop > 0));
       await picker.locator('[data-song="G01"]').scrollIntoViewIfNeeded();
       await press(picker.locator('[data-song="G01"]'));
-      await picker.locator('[data-song-detail="G01"] img').evaluate((image) => image.decode());
+      const jacket = picker.locator('[data-song-detail="G01"] .karaoke-jacket');
+      if (breakJacket) {
+        await jacket.locator("img[hidden]").waitFor({ state: "attached" });
+        assert(failedJackets > 0, "the fixture deliberately failed G01's jacket");
+        assert.match(await jacket.locator(".karaoke-sleeve").innerText(), /G01\s+The Long Way Home/);
+        assert(await jacket.locator(".karaoke-sleeve").isVisible());
+      } else await decodeCover(jacket.locator("img"));
       await shot("details");
       const start = picker.getByRole("button", { name: "Pradėti dainą", exact: true });
       const bounds = await start.boundingBox();
@@ -223,17 +236,22 @@ try {
       await page.evaluate(() => {
         const audio = window.__ew.audio, sfx = audio.sfx.bind(audio);
         window.__karaokeClaps = 0;
-        audio.sfx = (name, ...args) => { if (name === "handClap") window.__karaokeClaps++; return sfx(name, ...args); };
+        audio.sfx = (name, ...args) => { if (name === "karaokeClap") window.__karaokeClaps++; return sfx(name, ...args); };
       });
       if (width === 390 && height === 844 || width === 1280) {
         const clap = page.getByRole("button", { name: "Suploti", exact: true });
         await clap.focus();
         const target = await clap.boundingBox();
         assert(target.width >= 44 && target.height >= 44);
+        await clap.locator('xpath=self::*[@data-clap="ready"]').waitFor();
+        if (phone) await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height / 2);
+        else await page.keyboard.press("Space");
+        assert.equal(await clap.getAttribute("data-pressed"), "true");
+        assert.equal(await page.evaluate(() => window.__karaokeClaps), 0);
         await page.waitForFunction(() => document.querySelector(".karaoke-clap")?.dataset.clap === "now");
         if (phone) await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height / 2);
         else await page.keyboard.press("Space");
-        assert.equal(await page.evaluate(() => window.__karaokeClaps), 1);
+        await until(() => window.__karaokeClaps === 1);
         await page.locator('.karaoke-current-line[data-line="0"] .karaoke-word.now').first().waitFor();
         await shot("audible-first-line");
       }
@@ -281,6 +299,9 @@ try {
       assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("karaoke-transport-more")), true, "Back closes More and restores its focus");
       await anotherSong();
       await picker.waitFor();
+      assert.equal(await picker.locator(".karaoke-detail").count(), 0);
+      assert.equal(await page.evaluate(() => document.activeElement?.dataset.song), "G01");
+      await press(songRow);
       await picker.getByRole("combobox", { name: "Praktikos būdas", exact: true }).selectOption("word");
       await press(picker.getByRole("button", { name: "Pradėti dainą", exact: true }));
       await until(() => window.__ew.radio.store.getState().karaoke?.store.getState().status === "playing");
@@ -336,6 +357,7 @@ try {
       await shot("slow");
       await anotherSong();
       await picker.waitFor();
+      await press(songRow);
       await picker.getByRole("combobox", { name: "Praktikos būdas", exact: true }).selectOption("echo");
       await press(picker.getByRole("button", { name: "Pradėti dainą", exact: true }));
       await page.locator(".karaoke-turn").waitFor();
@@ -355,6 +377,10 @@ try {
         await mic.waitFor(); await mic.focus(); // the opt-in stays available while a keyboard/controller learner reads
         await page.locator("#karaoke-mic-privacy").scrollIntoViewIfNeeded();
         assert(await mic.isVisible());
+        if (height === 664) {
+          assert((await page.locator(".karaoke-reader").boundingBox()).y >= height * 0.35 - 1);
+          assert(await page.locator(".karaoke-reader-body").evaluate((body) => body.clientHeight <= body.scrollHeight));
+        }
         await shot("mic-optin");
         await press(mic);
         await until(() => window.__ew.radio.store.getState().karaoke.store.getState().microphone.phase === "listening");
@@ -392,6 +418,8 @@ try {
       await page.evaluate(async (seconds) => { await window.__ew.radio.store.getState().karaoke.seek(seconds); }, lastLine.s);
       await page.waitForFunction((last) => window.__ew.radio.store.getState().karaoke?.store.getState().practice.turn?.rows.includes(last), lyric.L.length - 1);
       assert.equal(await page.evaluate(() => window.__ew.radio.store.getState().karaoke.store.getState().status), "paused", "the last sung line gets its turn");
+      await shot("final-echo");
+      await page.waitForTimeout(550);
       await press(page.getByRole("button", { name: "Tęsti", exact: true }));
       await page.locator(".karaoke-finish").waitFor({ timeout: 2500 });
       const result = await page.evaluate(() => window.__ew.radio.store.getState().karaoke.store.getState().practice);
@@ -401,12 +429,17 @@ try {
       await page.locator(".confetti").waitFor({ state: "attached" });
       await page.waitForFunction(freezeConfettiBurst); // zero-size origin is never Playwright-visible; the pieces are
       await shot("finish");
+      await page.waitForTimeout(850);
       if (!phone) {
         await page.emulateMedia({ reducedMotion: "reduce" });
         await page.locator(".confetti").waitFor({ state: "detached" });
         await shot("finish-reduced");
       }
-      await press(stageExit);
+      await press(page.locator(".karaoke-finish").getByRole("button", { name: "Pasirinkti kitą dainą", exact: true }));
+      await picker.waitFor();
+      assert.equal(await picker.locator(".karaoke-detail").count(), 0);
+      assert.equal(await page.evaluate(() => document.activeElement?.dataset.song), "G01");
+      await press(picker.locator(".game-exit"));
       await picker.waitFor({ state: "detached" });
       await until(() => window.__ew.store.getState().hud.prompt?.kind === "karaoke");
       if (!phone) await until(() => document.activeElement?.classList.contains("prompt"));
@@ -453,6 +486,9 @@ try {
     } catch (error) {
       await page.screenshot({ path: join(shots, `${label}-failure.png`) }).catch(() => {});
       throw error;
-    } finally { await context.close(); }
+    } finally {
+      await context.close();
+      if (video) await page.video()?.saveAs(join(video, `${label}.webm`));
+    }
   }
 } finally { await browser.close(); }
