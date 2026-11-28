@@ -93,7 +93,7 @@ export class Session {
     document.addEventListener("visibilitychange", this.onVisibility);
   }
 
-  async begin() {
+  async begin(firstChoice = false) {
     if (isRuinsChat(this.sit.id)) audio.preload(["ruinsRight", "ruinsRetry"]);
     const st = useStore.getState();
     const prof = st.progress.profile;
@@ -104,11 +104,11 @@ export class Session {
       suggest: [], hints: [], chosen: {}, openHint: null, mic: { status: speechSupported() ? "off" : "unsupported", heard: "" },
       failures: 0, misses: 0, slowMode: this.conv.slow, lastHeard: "", prefix: false, completed: false, speaking: null, reveal: {}, note: null, typing: !speechSupported(), newExpressions: [],
       checklist: [], focus: 0, stepId: null, stepProgress: this.stepProgress(null), lineKey: null, guess: null, practice: null, speechChoices:undefined, run: st.conv.run + 1, guideHidden: false,
-      introOpen: true, introOverride: this.introOverride,
+      introOpen: !firstChoice, introOverride: this.introOverride,
     });
     if (!(await this.introRead()) || !this.alive) return;
     // Recorded-only turns check the clip list before playback. The scene card can open while it loads.
-    if (this.recordedOnly) {
+    if (this.recordedOnly && !firstChoice) {
       await audio.init();
       if (!this.alive) return;
     }
@@ -117,7 +117,12 @@ export class Session {
     if (this.sit.id === "s34-meeting" && started.progress.phone?.office) {
       started.updateProgress((p) => { delete p.phone!.office; });
     }
-    await this.play(out);
+    if (firstChoice) {
+      // The review link opens at the learner's turn. Keep the question available to read or replay.
+      const prompt = out.lines.at(-1);
+      if (prompt) this.pushLine({ who: "npc", npc: prompt.npc, sentence: prompt.sentence, slow: prompt.slow });
+      await this.play({ ...out, lines: [] });
+    } else await this.play(out);
   }
 
   /** Wait for the learner to dismiss the scene card before starting the dialogue engine. */

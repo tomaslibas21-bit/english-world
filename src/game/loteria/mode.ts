@@ -138,21 +138,22 @@ export class LoteriaMode implements GameMode {
   controlsNpc(id: string) { return id === TONA && this.stage !== null; }
   event(name: string) { if (name === this.id) return this.id; }
 
-  start() {
+  start(option?: string) {
     if (this.active || !this.host.canStart() || !this.scene.npc(TONA)) return false;
+    const firstHand = import.meta.env.VITE_BOOK_REVIEW === "1" && option === "review";
     this.starting = true;
     const attempt = ++this.attempt;
     const load = getSituation(SIT);
-    if (load) return this.enter(attempt);
+    if (load) return this.enter(attempt, firstHand);
     void loadSituation(SIT).then((sit) => {
       if (this.attempt !== attempt || !this.starting || !this.host.owns(this.id)) return;
       if (!sit || !this.host.canStart()) this.exit(true);
-      else this.enter(attempt);
+      else this.enter(attempt, firstHand);
     }, () => { if (this.attempt === attempt) this.exit(true); });
     return true;
   }
 
-  private enter(attempt: number) {
+  private enter(attempt: number, firstHand: boolean) {
     const tona = this.scene.npc(TONA);
     if (!tona) { this.exit(true); return false; }
     // Prepare the cast while the plaza is still visible. Placement and lighting wait for the fade.
@@ -226,7 +227,7 @@ export class LoteriaMode implements GameMode {
       this.host.rig.stage = loteriaShot();
       this.host.rig.mode = "stage";
       this.host.rig.stageSnap();
-      this.begin();
+      this.begin(firstHand);
     });
     if (!fading) this.exit(true);
     return fading;
@@ -242,7 +243,7 @@ export class LoteriaMode implements GameMode {
     return ch;
   }
 
-  private begin() {
+  private begin(firstHand = false) {
     this.dialogue.cancel();
     this.dialogue.setMic(this.micOn);
     resetLoteriaUi();
@@ -259,7 +260,8 @@ export class LoteriaMode implements GameMode {
     run.review.lines(loteriaNames(round.board, this.labels));
     loteriaUi({ board: round.board, labels: this.labels, kind: round.kind, next: roundKind(this.roundIndex + 1), micOn: this.micOn, shoutSentence });
     countPlay("games", this.id);
-    void this.opening(run);
+    if (firstHand) void this.call(run);
+    else void this.opening(run);
   }
 
   private async opening(run: Run) {
