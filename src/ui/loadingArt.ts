@@ -13,14 +13,21 @@ export const LOADING_ART = `<style>
    what stands in them are cut to a circle: .mh-disc is that circle, .mh-scene the whole drawing behind it. */
 .mh-disc { position: absolute; left: 23.636%; top: 16.471%; width: 52.727%; height: 68.235%; border-radius: 50%; overflow: hidden; isolation: isolate; transform: translateZ(0); }
 .mh-scene { position: absolute; left: -44.828%; top: -24.138%; width: 189.655%; height: 146.552%; }
-.mh-beam { transform-origin: 50% 32.353%; animation: mh-beam 4.8s ease-in-out infinite; animation-delay: var(--ew-t, 0s); }
+.mh-beam { transform-origin: 50% 32.353%; animation: mh-beam 4.8s ease-in-out infinite; animation-delay: calc(var(--ew-t, 0s) + 0s); }
 .mh-beam-r { animation-delay: calc(var(--ew-t, 0s) - 2.4s); }
 @keyframes mh-beam { 0%, 100% { transform: scale(1); opacity: 0.85; } 50% { transform: scale(0.55, 0.3); opacity: 0.1; } }
-.mh-lamp { opacity: 0.55; transform-origin: 50% 32.353%; animation: mh-lamp 2.2s ease-in-out infinite alternate; animation-delay: var(--ew-t, 0s); }
+.mh-lamp { opacity: 0.55; transform-origin: 50% 32.353%; animation: mh-lamp 2.2s ease-in-out infinite alternate; animation-delay: calc(var(--ew-t, 0s) + 0s); }
 @keyframes mh-lamp { from { transform: scale(0.8); opacity: 0.35; } to { transform: scale(1.25); opacity: 0.7; } }
-.mh-wave-1 { animation: mh-wave 3.6s linear infinite; animation-delay: var(--ew-t, 0s); }
-.mh-wave-2 { animation: mh-wave 2.6s linear infinite reverse; animation-delay: var(--ew-t, 0s); }
-@keyframes mh-wave { from { transform: translateX(0); } to { transform: translateX(9.091%); } }
+/* Each pair of quadratic segments is one wavelength: 44 units behind the rock and 33 in front. */
+.mh-wave-back { animation: mh-wave-back 8s linear infinite; animation-delay: calc(var(--ew-t, 0s) + 0s); }
+.mh-wave-front { animation: mh-wave-front 6s linear infinite reverse; animation-delay: calc(var(--ew-t, 0s) - 1.1s); }
+@keyframes mh-wave-back { from { transform: translateX(0); } to { transform: translateX(20%); } }
+@keyframes mh-wave-front { from { transform: translateX(0); } to { transform: translateX(15%); } }
+.mh-swell { animation: mh-swell 9s ease-in-out infinite; animation-delay: calc(var(--ew-t, 0s) - 2.25s); }
+@keyframes mh-swell {
+  0%, 100% { transform: translateY(0.47%); }
+  50% { transform: translateY(-0.47%); }
+}
 .mh-gull { animation: mh-gull 4.6s ease-in-out infinite alternate; animation-delay: calc(var(--ew-t, 0s) - 2s); }
 .mh-gull-2 { animation-duration: 5.8s; animation-direction: alternate-reverse; }
 @keyframes mh-gull { from { transform: translate(-1.818%, 1.176%); } to { transform: translate(2.273%, -1.176%); } }
@@ -46,11 +53,13 @@ export const LOADING_ART = `<style>
     <svg class="ew-layer mh-gull" viewBox="0 0 220 170"><path d="M70 60q5.5-6.5 10 0q4.5-6.5 10 0" fill="none" stroke="#33414b" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"/></svg>
     <svg class="ew-layer mh-gull mh-gull-2" viewBox="0 0 220 170"><path d="M86 45q3.5-4 6.5 0q3-4 6.5 0" fill="none" stroke="#33414b" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" opacity=".7"/></svg>
     <svg class="ew-layer mh-fall" viewBox="0 0 220 170"><path transform="scale(.22)" d="M0,-25 3,-18.5 7,-20.5 5.5,-8.5 13.5,-14.5 15,-11 23,-12.5 20,-6.5 24,-4 13.5,3 15.5,8 2,6 1.3,16 -1.3,16 -2,6 -15.5,8 -13.5,3 -24,-4 -20,-6.5 -23,-12.5 -15,-11 -13.5,-14.5 -5.5,-8.5 -7,-20.5 -3,-18.5Z" fill="#f2a22c"/></svg>
-    <svg class="ew-layer mh-wave mh-wave-1" viewBox="0 0 220 170"><defs><linearGradient id="mhSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b9aa6"/><stop offset="1" stop-color="#1f6f78"/></linearGradient></defs><path d="M10 113q10-6 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0v40h-200Z" fill="url(#mhSea)"/></svg>
+    <svg class="ew-layer mh-wave-back" viewBox="0 0 220 170"><defs><linearGradient id="mhSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b9aa6"/><stop offset="1" stop-color="#1f6f78"/></linearGradient></defs><path d="M4 113q11-5 22 0t22 0 22 0 22 0 22 0 22 0 22 0 22 0V153H4Z" fill="url(#mhSea)"/></svg>
     <svg class="ew-layer" viewBox="0 0 220 170"><path d="M82 126c6-11 17-14 28-14s22 3 28 14Z" fill="#5b4a3f"/><path d="M100.5 113 104 66h12l3.5 47Z" fill="#fffaf0"/><path d="M102.4 88h15.2l.75 10h-16.7ZM103.85 68h12.3l.6 8h-13.5Z" fill="#d9463e"/><rect x="99" y="62" width="22" height="4.6" rx="1.6" fill="#33414b"/><rect x="104" y="48.5" width="12" height="13.5" rx="1.5" fill="#ffd45e"/></svg>
     <svg class="ew-layer mh-lamp" viewBox="0 0 220 170"><circle cx="110" cy="55" r="7.5" fill="#fff3b8"/></svg>
     <svg class="ew-layer" viewBox="0 0 220 170"><path d="M101.5 49 110 39l8.5 10Z" fill="#d9463e"/></svg>
-    <svg class="ew-layer mh-wave mh-wave-2" viewBox="0 0 220 170"><path d="M10 127q10-5 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0v30h-200Z" fill="#185a62"/></svg>
+    <div class="ew-layer mh-swell">
+      <svg class="ew-layer mh-wave-front" viewBox="0 0 220 170"><path d="M9 124.6q8.25-3.5 16.5 0t16.5 0 16.5 0 16.5 0 16.5 0 16.5 0 16.5 0 16.5 0 16.5 0 16.5 0 16.5 0V153H9Z" fill="#185a62"/></svg>
+    </div>
   </div></div></div>
   <div class="ew-layer mh-leafin"><svg class="ew-layer mh-leaf" viewBox="0 0 220 170"><g transform="translate(161 119) rotate(22) scale(1.12)"><path d="M0,-25 3,-18.5 7,-20.5 5.5,-8.5 13.5,-14.5 15,-11 23,-12.5 20,-6.5 24,-4 13.5,3 15.5,8 2,6 1.3,16 -1.3,16 -2,6 -15.5,8 -13.5,3 -24,-4 -20,-6.5 -23,-12.5 -15,-11 -13.5,-14.5 -5.5,-8.5 -7,-20.5 -3,-18.5Z" fill="#e4572e"/><path d="M0-21V16M0 2-11-7M0 2 11-7M0 6-8 5M0 6 8 5" stroke="#b93c1c" stroke-width="1" stroke-linecap="round" fill="none" opacity=".7"/></g></svg></div>
 </div>

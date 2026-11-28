@@ -12,8 +12,8 @@ export function speakTownLine(target: ActingTarget | undefined, voice: string, f
   if (voiced) {
     const selected = variety();
     const fallbackLang = spanishLine ? (selected === "spain" ? "es-ES" : selected === "neutral" ? "es-419" : EDITION.target) : undefined;
-    void audio.play(voice, 1, text, { male: !female, visual: line?.owner,
-      ...(signal ? { optional: true, recordingOnly: !spanishLine, fallbackLang, signal } : {}) })
-      .then(() => talk?.finish(line));
+    return audio.play(voice, 1, text, { male: !female, visual: line?.owner,
+      ...(signal ? { optional: true, recordingOnly: !spanishLine, fallbackLang, signal } : target ? { optional: true } : {}) })
+      .finally(() => talk?.finish(line));
   }
 }

@@ -22,7 +22,6 @@ import { radio } from "../radio";
 import { bindLibraryBookFM } from "./libraryBookFM";
 import { AudioDiagnostics } from "./AudioDiagnostics";
 import { Loading } from "./Loading";
-import { EDITION } from "../edition";
 import { startPlayStats } from "../state/playStats";
 import type { PlayWay } from "../game/road/save";
 import { useSurf } from "../game/surf/store";
@@ -44,8 +43,8 @@ export function App() {
     if (!mode) state.setScreen("title");
     if (state.settings.onDevice) void refreshLocalState();
   }, []);
-  if (!mode) return <><Title onPlay={() => setMode(useStore.getState().settings.play)} /><Toasts />{EDITION.id === "en" && <AudioDiagnostics />}</>;
-  return <>{mode === "light" ? <LightPlay /> : <Play onBack={() => { useStore.getState().setScreen("title"); setMode(null); }} />}{EDITION.id === "en" && <AudioDiagnostics />}</>;
+  if (!mode) return <><Title onPlay={() => setMode(useStore.getState().settings.play)} /><Toasts /><AudioDiagnostics /></>;
+  return <>{mode === "light" ? <LightPlay /> : <Play onBack={() => { useStore.getState().setScreen("title"); setMode(null); }} />}<AudioDiagnostics /></>;
   void screen;
 }
 

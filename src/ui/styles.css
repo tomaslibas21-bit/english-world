@@ -420,6 +420,8 @@ a.icon-btn, a.lh-tool { text-decoration: none; }
 .toast.success { --toast-rule: var(--g-good-fg); }
 .toast.stamp { --toast-rule: var(--g-warn-fg); }
 .toast .t-text { flex: 1; min-width: 0; padding-top: 2px; }
+.toast .passing-toast-text { position: relative; }
+.passing-toast-tap { position: absolute; inset: 0; width: 100%; background: transparent; border: 0; border-radius: inherit; }
 .toast:has(> [data-phrase-save]) { column-gap: 6px; }
 .toast b { display: block; font-size: 1em; line-height: 1.3; }
 .town-toasts .toast:has(> [data-phrase-save]) .t-text > b { font-family: var(--en); font-weight: 600; }

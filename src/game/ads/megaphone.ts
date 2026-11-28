@@ -1,6 +1,8 @@
 import { AD_VOICE, adSentences } from "../../content/ads";
+import type { Sentence } from "../../convo/compose";
 import type { Ad } from "../../content/ads/types";
 import { audio } from "../audio";
+import { estimatedSpeech } from "../life/passingLine";
 
 function wait(ms: number, signal: AbortSignal) {
   if (signal.aborted) return Promise.resolve();
@@ -19,7 +21,7 @@ const drive = new Float32Array(257);
 for (let i = 0; i < drive.length; i++) drive[i] = Math.tanh(1.65 * (2 * i / (drive.length - 1) - 1));
 
 /** Dry town recordings through a small speaker, plus a single quiet reflection. */
-export async function announce(ad: Ad, signal: AbortSignal, subtitle: (line: number) => void) {
+export async function announce(ad: Ad, signal: AbortSignal, subtitle: (line: number, sentence: Sentence, playback?: Promise<boolean>) => void) {
   const lines = adSentences(ad);
   const ctx = audio.context();
   const output = ctx?.createGain();
@@ -53,7 +55,6 @@ export async function announce(ad: Ad, signal: AbortSignal, subtitle: (line: num
       if (signal.aborted) return;
       const buffer = await pending;
       if (signal.aborted) return;
-      subtitle(i);
       const next = lines[i + 1];
       pending = next && clip(next.say);
       if (ctx?.state === "running" && output && buffer) {
@@ -69,13 +70,29 @@ export async function announce(ad: Ad, signal: AbortSignal, subtitle: (line: num
         source.buffer = buffer;
         source.connect(filter).connect(distortion).connect(gain).connect(output);
         gain.connect(delay).connect(echo).connect(output);
-        source.start();
-        try { await wait((buffer.duration + 0.12) * 1000, signal); }
-        finally {
-          source.stop();
-          for (const node of [source, filter, distortion, gain, delay, echo]) node.disconnect();
-        }
-      } else await wait(Math.max(1350, line.en.length * 58), signal);
+        const playback = new Promise<boolean>((resolve) => {
+          let tail: ReturnType<typeof setTimeout> | undefined;
+          const end = (completed: boolean) => {
+            clearTimeout(tail);
+            signal.removeEventListener("abort", abort);
+            source.onended = null;
+            for (const node of [source, filter, distortion, gain, delay, echo]) node.disconnect();
+            resolve(completed);
+          };
+          const abort = () => {
+            if (tail === undefined) source.stop();
+            end(false);
+          };
+          signal.addEventListener("abort", abort, { once: true });
+          source.onended = () => { tail = setTimeout(() => end(true), 120); };
+          try { source.start(); } catch { end(false); }
+        });
+        subtitle(i, line, playback);
+        await playback;
+      } else {
+        subtitle(i, line);
+        await wait(estimatedSpeech(line.en) * 1000, signal);
+      }
     }
   } finally {
     output?.disconnect();

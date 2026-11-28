@@ -3,6 +3,8 @@
 // edition's Lithuanian, and those that addressed the learner with Jūs (here with tu). Replaces
 // src/editions/es/ui/strings.ts (English) in this layer.
 export const STRINGS: Record<string, string> = {
+  "Garso patikra įjungta": "Garso patikra įjungta",
+  "Garso patikra išjungta": "Garso patikra išjungta",
   "{name}: „Hi there!“": "{name}: „¡Hola!“",
   "Meipl Harboro viešoji biblioteka": "Kolibrių uosto biblioteka",
   "karaoke:Klausau…": "Klausau…",

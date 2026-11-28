@@ -1,13 +1,13 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { game } from "../game/gameRef";
-import type { ReactionLine } from "../game/life/reacts";
+import type { ActiveReactionLine } from "../game/life/townReactions";
 import { STREET_WORDS } from "../game/street/words";
-import { HL, L, TL } from "./i18n";
+import { HL, TL } from "./i18n";
 import { resolvePhrase } from "./kit/phraseLine";
 import { PhraseSave } from "./kit/PhraseSave";
 import "./reactBubble.css";
+import { PassingLineClose, PassingLinePin, PassingLineTap, usePassingLine } from "./PassingLineTap";
 
-const TRANSLATION = L("Vertimas");
 const INSET = 12;
 const TAIL_HEIGHT = 7;
 const TOP_HUD = ".objective-card, .minimap, .toolbar .ride-menu, .toolbar.menu-open .toolbar-drawer, .text-arrival";
@@ -27,11 +27,14 @@ function bubblePlacement(anchor: { x: number; y: number }, w: number, h: number,
   const under = anchor.y + TAIL_HEIGHT + 1;
   let fallback: { x: number; y: number; below: boolean } | undefined;
   for (const x of lanes) {
-    let top = INSET;
-    for (const rect of hud) if (x < rect.right && x + w > rect.left) top = Math.max(top, rect.bottom + INSET);
+    let hudBottom = 0;
+    for (const rect of hud) if (x < rect.right && x + w > rect.left) hudBottom = Math.max(hudBottom, rect.bottom);
     const lowerEdge = prompt && x < prompt.right && x + w > prompt.left ? Math.min(bottom, prompt.top) : bottom;
     const maxY = lowerEdge - h - INSET - TAIL_HEIGHT;
-    if (top > maxY) continue;
+    // The pinned action rail is taller. Use a smaller HUD gap when the box still fits in this column,
+    // before moving it sideways; the viewport/control inset and HUD exclusion remain intact.
+    if (Math.max(INSET, hudBottom) > maxY) continue;
+    const top = Math.min(Math.max(INSET, hudBottom + INSET), maxY);
     if (over >= top) return { x, y: Math.min(over, maxY), below: false };
     const y = Math.max(top + TAIL_HEIGHT, under);
     if (y <= maxY + TAIL_HEIGHT) return { x, y, below: true };
@@ -40,48 +43,63 @@ function bubblePlacement(anchor: { x: number; y: number }, w: number, h: number,
   return fallback;
 }
 
-export function ReactBubble({ line }: { line: ReactionLine }) {
-  const [translation, showTranslation] = useState(false);
+export function watchReactionBubble(el: HTMLDivElement, getPosition: () => { x: number; y: number; opacity: number } | null | undefined) {
+  const hud = el.closest(".hud");
+  let frame: number;
+  const position = () => {
+    const p = getPosition();
+    if (p && p.opacity > 0) {
+      const { clientWidth: width, clientHeight: height } = document.documentElement;
+      let bottom = height;
+      const touch = hud?.classList.contains("has-touch");
+      if (touch) {
+        for (const rect of visibleRects(hud, TOUCH_CONTROLS)) bottom = Math.min(bottom, rect.top);
+      }
+      const prompt = touch ? undefined : hud?.querySelector(".prompt")?.getBoundingClientRect();
+      const { width: w, height: h } = el.getBoundingClientRect();
+      const placement = bubblePlacement(p, w, h, width, bottom, visibleRects(hud, TOP_HUD), prompt);
+      if (placement) {
+        const { x, y, below } = placement;
+        el.style.transform = `translate(${x}px, ${y}px)`;
+        el.style.setProperty("--tail", `${Math.max(INSET, Math.min(w - INSET, p.x - x))}px`);
+        el.toggleAttribute("data-below", below);
+        // Reactions stay readable after a speaker leaves the view. A clamped tail would point at
+        // an unrelated spot on-screen, so restore it only when the speaker's anchor returns.
+        el.toggleAttribute("data-tail-hidden", p.x < 0 || p.x >= width || p.y < 0 || p.y >= height);
+        el.style.opacity = String(p.opacity);
+        el.style.visibility = "visible";
+      } else el.style.visibility = "hidden";
+    } else el.style.visibility = "hidden";
+  };
+  const update = () => {
+    position();
+    frame = requestAnimationFrame(update);
+  };
+  // Font/content changes may finish after RAF. Resize delivery re-measures the final border box before
+  // paint, without creating a second frame loop (also works with the browser test's virtual RAF).
+  const resized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(position);
+  resized?.observe(el, { box: "border-box" });
+  update();
+  return () => {
+    cancelAnimationFrame(frame);
+    resized?.disconnect();
+  };
+}
+
+export function ReactBubble({ line }: { line: ActiveReactionLine }) {
+  const translation = usePassingLine(line.passing).translated;
   const sentence = useMemo(() => resolvePhrase({ targetText: line.text, helperText: line.lt }), [line]);
   const bubble = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = bubble.current!;
-    const hud = el.closest(".hud");
-    let frame: number;
-    const update = () => {
-      const p = game?.reactPosition?.(line.id);
-      if (p && p.opacity > 0) {
-        const { clientWidth: width, clientHeight: height } = document.documentElement;
-        let bottom = height;
-        const touch = hud?.classList.contains("has-touch");
-        if (touch) {
-          for (const rect of visibleRects(hud, TOUCH_CONTROLS)) bottom = Math.min(bottom, rect.top);
-        }
-        const prompt = touch ? undefined : hud?.querySelector(".prompt")?.getBoundingClientRect();
-        const { width: w, height: h } = el.getBoundingClientRect();
-        const placement = bubblePlacement(p, w, h, width, bottom, visibleRects(hud, TOP_HUD), prompt);
-        if (placement) {
-          const { x, y, below } = placement;
-          el.style.transform = `translate(${x}px, ${y}px)`;
-          el.style.setProperty("--tail", `${Math.max(INSET, Math.min(w - INSET, p.x - x))}px`);
-          el.toggleAttribute("data-below", below);
-          el.style.opacity = String(p.opacity);
-          el.style.visibility = "visible";
-        } else el.style.visibility = "hidden";
-      } else el.style.visibility = "hidden";
-      frame = requestAnimationFrame(update);
-    };
-    update();
-    return () => cancelAnimationFrame(frame);
-  }, [line.id]);
-  return <div className="reaction-bubble" ref={bubble} role="status" aria-live="polite" data-reaction={line.kind}>
-    <div className="reaction-copy">
-      <span lang={TL}>{line.text}</span>
+  // Place after the translation, pin and close rail have committed, even before the next game frame.
+  useLayoutEffect(() => watchReactionBubble(bubble.current!, () => game?.reactPosition?.(line.id)), [line.id, translation]);
+  return <div className="reaction-bubble" ref={bubble} role="status" aria-live="polite" data-reaction={line.kind} data-passing-line>
+    <div className="reaction-copy" data-passing-copy>
+      <span lang={TL} className="passing-line-first-row"><PassingLinePin line={line.passing} />{line.text}</span>
       {(translation || line.id === 1) && <small lang={HL}>{translation ? line.lt : STREET_WORDS.translation}</small>}
     </div>
-    <button type="button" className="reaction-translation" aria-label={TRANSLATION} aria-expanded={translation} onMouseDown={(e) => e.preventDefault()} onClick={() => {
-      if (!translation) { showTranslation(true); game?.extendReaction?.(line.id); }
-    }} />
+    <PassingLineTap line={line.passing} className="reaction-translation"
+      onTap={(action) => { if (action === "dismiss") game?.dismissReaction?.(line.id); }} />
     {sentence && <PhraseSave sentence={sentence} situationId="street" sourceLabel={STREET_WORDS.overheard} />}
+    <PassingLineClose line={line.passing} onDismiss={() => game?.dismissReaction?.(line.id)} />
   </div>;
 }

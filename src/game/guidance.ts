@@ -7,16 +7,20 @@
 // the player and out with distance: only the next stretch of the way is marked.
 import * as THREE from "three";
 import type { Destination } from "./photowalk/store";
-import type { WalkPlace } from "./gameRef";
 
 /** A requested door uses the endpoint of its live walk, including any navigation snap. */
 export function directionsTarget(
   path: [number, number][] | null,
-  target: { kind: string; id?: string; directions?: Destination | null; onward?: WalkPlace } | null,
+  target: { kind: string; id?: string; directions?: Destination | null } | null,
   current: Destination | null,
 ) {
   const end = current && target?.directions === current ? path?.at(-1) : undefined;
   return end ? { kind: "point" as const, x: end[0], z: end[1] } : null;
+}
+
+/** These objective legs cross a zone boundary before the objective can be resolved again. */
+export function objectiveWalkContinues(kind: string) {
+  return kind === "door" || kind === "exit" || kind === "cave-entry";
 }
 
 /** One mark of the way: where it lies, which way it points (a heading: 0 towards +z) and how strongly it shows (0–1). */

@@ -8,6 +8,7 @@ import { Game } from "../src/game/Game";
 import { useSurf } from "../src/game/surf/store";
 import { emptyProgress } from "../src/state/progress";
 import { useStore } from "../src/state/store";
+import { estimatedSpeech, PassingLine, readingHold } from "../src/game/life/passingLine";
 import { townNote } from "../src/state/townNotes";
 import { L } from "../src/ui/i18n";
 import { TownToast } from "../src/ui/Toasts";
@@ -32,6 +33,8 @@ beforeEach(() => {
   state().setScreen("play");
 });
 
+const hello = { en: "Hello there!", lt: "Labas!" };
+
 afterEach(() => {
   useSurf.getState().reset();
   useStore.setState(useStore.getInitialState());
@@ -39,6 +42,65 @@ afterEach(() => {
 });
 
 describe("town toasts", () => {
+  it.each(["town", "panel"] as const)("keeps a passing phrase through actual playback and the five-second hold in %s", async (context) => {
+    if (context === "panel") state().setHud({ panel: "map" });
+    let finish!: (completed: boolean) => void;
+    const voice = new Promise<boolean>((resolve) => { finish = resolve; });
+    state().toast({ kind: "info", title: hello.en, body: hello.lt, phrase: hello, voice, ms: 1 });
+    const current = () => context === "town" ? state().townToasts[0]?.toast : state().toasts[0];
+    vi.advanceTimersByTime(20000);
+    expect(current()?.phrase).toEqual(hello);
+    finish(true);
+    await voice;
+    vi.advanceTimersByTime(4999);
+    expect(current()?.phrase).toEqual(hello);
+    vi.advanceTimersByTime(1);
+    expect(current()).toBeUndefined();
+  });
+
+  it.each(["town", "panel"] as const)("pins a tapped phrase until the second tap and preserves its save in %s", (context) => {
+    if (context === "panel") state().setHud({ panel: "map" });
+    state().toast({ kind: "info", title: hello.en, phrase: hello });
+    const current = () => context === "town" ? state().townToasts[0]?.toast : state().toasts[0];
+    const passing = current()!.passing!;
+    passing.tap();
+    vi.advanceTimersByTime(120000);
+    expect(current()?.passing).toBe(passing);
+    expect(passing.translated).toBe(true);
+    const markup = renderToStaticMarkup(createElement(TownToast, { toast: current()! }));
+    expect(markup).toContain("data-phrase-save");
+    expect(markup).toContain(hello.lt);
+    expect(passing.pinned).toBe(true);
+    passing.tap();
+    expect(current()).toBeUndefined();
+  });
+
+  it("uses the same speech estimate for an unvoiced greeting and gives queued phrases time to read", () => {
+    state().setHud({ zoneBanner: banner });
+    state().toast({ kind: "info", title: hello.en, phrase: hello });
+    const passing = state().townToasts[0].toast.passing!;
+    expect(passing.end - passing.start).toBeCloseTo(estimatedSpeech(hello.en) + readingHold(hello.en));
+    vi.advanceTimersByTime(30000);
+    state().setHud({ zoneBanner: null });
+    expect(shown()).toBe(hello.en);
+    vi.advanceTimersByTime(4999);
+    expect(shown()).toBe(hello.en);
+    vi.advanceTimersByTime(1);
+    expect(shown()).toBeUndefined();
+  });
+
+  it("keeps passing lines through stack traffic and allows closing a pinned line", () => {
+    state().setHud({ panel: "map" });
+    state().toast({ kind: "info", title: hello.en, phrase: hello });
+    const first = state().toasts[0];
+    for (let index = 0; index < 6; index++) state().toast({ kind: "info", title: String(index) });
+    expect(state().toasts.some((toast) => toast.id === first.id)).toBe(true);
+    first.passing!.tap();
+    state().dismissToast(first.id);
+    vi.advanceTimersByTime(60000);
+    expect(state().toasts.some((toast) => toast.id === first.id)).toBe(false);
+  });
+
   it("retires visible and queued exterior cave notices while keeping the chamber reward", () => {
     state().toast({ title: "swim", kind: "tip", caveApproach: true });
     state().toast({ title: "mouth", kind: "tip", caveApproach: true });
@@ -181,28 +243,28 @@ describe("town toasts", () => {
     expect(shown()).toBe("second");
   });
 
-  it("carries spoken pairs and their original durations through the town queue and the stack", () => {
+  it("carries spoken pairs and their reading time through the town queue and the stack", () => {
     const owner = { en: "¡Que le vaya bien!", lt: "Have a good day!" };
     const walker = { en: "¡Buenas!", lt: "Hi!" };
     state().setHud({ zoneBanner: banner });
     state().toast({ kind: "info", title: `“${owner.en}”`, body: owner.lt, phrase: owner, ms: 3200 });
     state().toast({ kind: "info", title: `“${walker.en}”`, body: walker.lt, phrase: walker });
     state().toast({ kind: "success", title: "notice" });
-    expect(state().townToasts.map(({ toast, remaining }) => [toast.phrase, remaining]))
-      .toEqual([[owner, 3200], [walker, 4500], [undefined, 4500]]);
+    expect(state().townToasts.map(({ toast }) => toast.phrase)).toEqual([owner, walker, undefined]);
+    const duration = (phrase: typeof owner) => Math.round((estimatedSpeech(phrase.en) + readingHold(phrase.en, phrase.lt)) * 1000);
     state().setHud({ zoneBanner: null });
     vi.advanceTimersByTime(1000);
     state().setHud({ panel: "map" });
     expect(state().toasts[0].phrase).toBe(owner);
-    vi.advanceTimersByTime(2199);
+    vi.advanceTimersByTime(duration(owner) - 1001);
     expect(state().toasts[0].phrase).toBe(owner);
-    vi.advanceTimersByTime(1);
+    vi.advanceTimersByTime(2);
     expect(state().toasts).toEqual([]);
     state().setHud({ panel: null });
     expect(state().townToasts[0].toast.phrase).toBe(walker);
-    vi.advanceTimersByTime(4499);
+    vi.advanceTimersByTime(Math.round(readingHold(walker.en, walker.lt) * 1000) - 1);
     expect(shown()).toBe(`“${walker.en}”`);
-    vi.advanceTimersByTime(1);
+    vi.advanceTimersByTime(2);
     expect(shown()).toBe("notice");
   });
 

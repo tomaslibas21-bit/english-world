@@ -444,6 +444,8 @@ export const STRINGS: Record<string, string> = {
   "Frazės": "Phrases",
   "Užduotys": "Tasks",
   "Nustatymai": "Settings",
+  "Garso patikra įjungta": "Audio check on",
+  "Garso patikra išjungta": "Audio check off",
   "Labas, {name}!": "Hi, {name}!",
   "Labas!": "Hi!",
   "Pasirink situaciją – pokalbis prasidės iš karto.": "Pick a situation – the conversation starts right away.",

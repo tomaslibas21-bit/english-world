@@ -2,11 +2,13 @@ import { isRuinsChat } from "../content/ruinsChats";
 import { GameExit } from "./kit/GameExit";
 import { isTownQuest } from "../content/townQuests";
 import { PHOTO_WALK_SITUATION } from "../content/photo-walk-lines";
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { chipLabel } from "./chip-label";
 import { SceneIntro, sceneText } from "./SceneIntro";
-import { picturesOn, useStore, type TranscriptLine } from "../state/store";
+import { picturesOn, useStore, type Settings, type TranscriptLine } from "../state/store";
+import { cardKey, useCards } from "../state/cards";
 import { Interlinear } from "./Interlinear";
+import { phraseFitsInline } from "./phraseFit";
 import { PhraseSave } from "./kit/PhraseSave";
 import { NPCS } from "../content/npcs";
 import { PHONE_CALLS } from "../content/phoneCalls";
@@ -710,20 +712,7 @@ function Guide({ sit, formal, gender, turn }: { sit: SituationDef; formal: boole
       )}
       {examples.length > 0 && (
         <div className="guide-examples">
-          {examples.map((ex, i) => (
-            <div className="gx" key={i}>
-              {/* listen, and under it listen-and-repeat: one narrow column, so the phrase has the rest of the row */}
-              <div className="gx-btns">
-                <button className="play" onClick={() => { game?.activeSession?.stopListening(); playVoice(coachVoice(useStore.getState().progress.profile?.gender), 1, ex.say); }} title={L("Klausyti")} aria-label={L("Klausyti")}><Icon name="speaker" size={19} /></button>
-                <RepeatButton ex={ex} />
-              </div>
-              <div className="gx-text" tabIndex={0} role="region" aria-label={L("Atsakymo pavyzdys {n}", { n: i + 1 })}>
-                {/* Keep the glosses; differing natural wording is available on tap or hover. */}
-                <Interlinear s={ex} lt={settings.sayLt} ipa={settings.sayIpa} compactNat />
-                <RepeatResult en={ex.en} />
-              </div>
-            </div>
-          ))}
+          {examples.map((ex, i) => <GuideExample key={i} ex={ex} index={i} settings={settings} />)}
         </div>
       )}
       {turn.frames.length > 0 && (
@@ -745,6 +734,77 @@ function Guide({ sit, formal, gender, turn }: { sit: SituationDef; formal: boole
           {conv.suggest.map((x, i) => i === focus ? null : <button key={i} onClick={() => setConv({ focus: i })}>{toImperative(x.lt)}</button>)}
         </div>
       )}
+    </div>
+  );
+}
+
+function GuideExample({ ex, index, settings }: {
+  ex: Sentence; index: number; settings: Pick<Settings, "sayLt" | "sayIpa" | "textSize">;
+}) {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const buttonsRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
+  const [inline, setInline] = useState(false);
+  const { sayLt, sayIpa, textSize } = settings;
+  const lastWord = ex.units.at(-1)?.en;
+  const lastSaved = useCards((s) => !!lastWord && s.keys.has(cardKey(lastWord)));
+
+  const measure = useCallback(() => {
+    const row = rowRef.current;
+    const buttons = buttonsRef.current;
+    const phrase = textRef.current?.querySelector<HTMLElement>(".il");
+    if (!row || !buttons || !phrase) return;
+    const [speaker, mic] = buttons.children;
+    if (!speaker || !mic) return;
+
+    const rowGap = parseFloat(getComputedStyle(row).columnGap);
+    const buttonGap = parseFloat(getComputedStyle(buttons).columnGap);
+    const controlsWidth = speaker.getBoundingClientRect().width + mic.getBoundingClientRect().width + buttonGap;
+    const availableWidth = row.getBoundingClientRect().width - controlsWidth;
+
+    // Measure the actual units at their intrinsic width before either layout constrains them.
+    phrase.style.inlineSize = "max-content";
+    const { width, left } = phrase.getBoundingClientRect();
+    const savedDot = phrase.querySelector(".u:last-child .u-dot");
+    const savedDotEnd = savedDot ? savedDot.getBoundingClientRect().right - left : 0;
+    const star = phrase.querySelector(".nat-star");
+    let starEnd = 0;
+    if (star) {
+      // The star's tap area extends past the glyph and takes no space in max-content.
+      const hitArea = getComputedStyle(star, "::before");
+      starEnd = star.getBoundingClientRect().left - left + parseFloat(hitArea.left) + parseFloat(hitArea.width);
+    }
+    phrase.style.removeProperty("inline-size");
+    setInline(phraseFitsInline(availableWidth, width, rowGap, starEnd, savedDotEnd));
+  }, []);
+
+  useLayoutEffect(measure, [measure, ex, sayLt, sayIpa, textSize, lastSaved]);
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    const buttons = buttonsRef.current;
+    if (!row || !buttons) return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    observer.observe(buttons);
+    document.fonts?.addEventListener("loadingdone", measure);
+    window.addEventListener("orientationchange", measure);
+    return () => {
+      observer.disconnect();
+      document.fonts?.removeEventListener("loadingdone", measure);
+      window.removeEventListener("orientationchange", measure);
+    };
+  }, [measure]);
+
+  return (
+    <div ref={rowRef} className={inline ? "gx gx-inline" : "gx"} style={{ "--scale": textSize } as CSSProperties}>
+      <div ref={buttonsRef} className="gx-btns">
+        <button className="play" onClick={() => { game?.activeSession?.stopListening(); playVoice(coachVoice(useStore.getState().progress.profile?.gender), 1, ex.say); }} title={L("Klausyti")} aria-label={L("Klausyti")}><Icon name="speaker" size={19} /></button>
+        <RepeatButton ex={ex} />
+      </div>
+      <div ref={textRef} className="gx-text" tabIndex={0} role="region" aria-label={L("Atsakymo pavyzdys {n}", { n: index + 1 })}>
+        <Interlinear s={ex} lt={sayLt} ipa={sayIpa} compactNat />
+        <RepeatResult en={ex.en} />
+      </div>
     </div>
   );
 }
@@ -981,8 +1041,7 @@ function DidYouMean({ guess, lt }: { guess: Guess; lt: boolean }) {
   );
 }
 
-/** "Pakartok": plays the example, then listens once (practice only). While busy it stops or cancels. A round button
- *  under the speaker's, the microphone alone: its name is for the screen reader and the tooltip. */
+/** "Pakartok": plays the example, then listens once (practice only). While busy it stops or cancels. */
 function RepeatButton({ ex }: { ex: Sentence }) {
   const p = useStore((s) => s.conv.practice);
   if (!speechSupported()) return null;

@@ -11,6 +11,7 @@ import { ModeDialogue, type KitLine, type KitMic } from "../kit/dialogue";
 import { freeToWalk } from "../phone/schedule";
 import { learnerTurn } from "../kit/lines";
 import { keepPhrases } from "../kit/phrases";
+import { estimatedSpeech, PassingLine } from "../life/passingLine";
 import { byCast, resolveStreetLine, streetSpeechTexts, streetText, streetVoice, type Gender } from "./lines";
 import { emptyStreet, localStreetDay, recordHelp, recordStart } from "./memory";
 import {
@@ -83,12 +84,14 @@ interface BubbleView {
   line: DisplayLine;
   anchor: StreetAnchor | null;
   translated: boolean;
+  passing: PassingLine;
   translate(): void;
 }
 
 interface LightChatter {
   key: number;
   lines: DisplayLine[];
+  passing: PassingLine[];
   play(): void;
   dismiss(): void;
 }
@@ -122,7 +125,6 @@ interface Overheard {
   pair?: StreetPair;
   speaker?: StreetCharacter;
   ms?: number;
-  extended: boolean;
 }
 
 const memory = () => useStore.getState().progress.street ?? emptyStreet();
@@ -133,7 +135,7 @@ export class StreetLife {
   private overheard: Overheard | null = null;
   private speaking: StreetCharacter | undefined;
   private beat: { left: number; finish(ok: boolean): void } | null = null;
-  private bubbleLeft = 0;
+  private activityTime = 0;
   private chatterClock = 0;
   private chatterDue: number;
   private phoneWait = 0;
@@ -179,7 +181,12 @@ export class StreetLife {
     this.chatterDue = this.world ? randomWait(STREET_WAIT.chatter, Math.random) : STREET_WAIT.lightChatter;
   }
 
-  get blocksPhone() { return !!this.active || this.streetWait > 0; }
+  private get pinnedChatter() {
+    const { bubble, lightChatter } = useStreet.getState();
+    return bubble?.passing.pinned || lightChatter?.passing.some((line) => line.pinned);
+  }
+
+  get blocksPhone() { return !!this.active || this.streetWait > 0 || !!this.pinnedChatter; }
 
   private patchMoment(patch: Partial<MomentView>) {
     if (!this.active) return;
@@ -257,6 +264,7 @@ export class StreetLife {
   }
 
   private updateActivity(dt: number) {
+    this.activityTime += dt;
     const active = this.active;
     if (active) {
       active.age += dt;
@@ -275,8 +283,7 @@ export class StreetLife {
     }
     const bubble = useStreet.getState().bubble;
     if (bubble && this.overheard?.speaker) {
-      this.bubbleLeft -= dt;
-      const anchor = this.world?.anchor(this.overheard.speaker, true) ?? null;
+      const anchor = this.world?.anchor(this.overheard.speaker, true) ?? bubble.anchor;
       if (anchor?.x !== bubble.anchor?.x || anchor?.y !== bubble.anchor?.y) useStreet.setState({ bubble: { ...bubble, anchor } });
     }
   }
@@ -292,7 +299,7 @@ export class StreetLife {
   }
 
   private startMoment(dev?: { id?: string; cast?: string }) {
-    if (this.active || !this.canStart()) return false;
+    if (this.active || this.overheard || this.pinnedChatter || !this.canStart()) return false;
     let place: (() => StreetActor) | undefined;
     const day = today();
     const next = drawMoment(STREET_MOMENTS, memory(), day, Math.random, (draw) => {
@@ -439,7 +446,7 @@ export class StreetLife {
   }
 
   private startChatter(id?: string, forced = false) {
-    if (this.active || !this.canStart() || this.overheard) return false;
+    if (this.active || !this.canStart() || this.overheard || this.pinnedChatter) return false;
     const saved = memory().chatterBag;
     const candidates = this.world ? this.world.pairs(forced ? 25 : 5) : [undefined];
     for (const pair of candidates) {
@@ -448,7 +455,7 @@ export class StreetLife {
       useStore.getState().updateProgress((p) => { (p.street ??= emptyStreet()).chatterBag = next.bag; });
       this.chatterDue = this.chatterClock + (pair ? randomWait(STREET_WAIT.chatter, Math.random) : STREET_WAIT.lightChatter);
       const lines = next.chatter.lines.map((line, i) => this.displayLine(line, pair?.members[i].gender ?? (i ? "f" : "m"), String(i)));
-      if (pair) void this.runBubbles({ id: next.chatter.id, pair, lines, extended: false });
+      if (pair) void this.runBubbles({ id: next.chatter.id, pair, lines });
       else this.showLightChatter(next.chatter.id, lines);
       return true;
     }
@@ -461,38 +468,43 @@ export class StreetLife {
       const speaker = snippet.pair?.members[i].person ?? snippet.speaker;
       if (!speaker) break;
       snippet.speaker = this.speaking = speaker;
-      snippet.extended = false;
-      const duration = (snippet.ms ?? 3500) / 1000;
-      this.bubbleLeft = duration;
-      snippet.pair?.hold(duration + 12);
+      const { en, nat } = line.sentence;
+      const estimate = estimatedSpeech(en);
+      const passing = new PassingLine(en, nat ?? "", this.activityTime, false, (snippet.ms ?? 0) / 1000);
+      passing.waitForVoice();
+      snippet.pair?.hold(estimate + passing.hold + 12);
+      const key = ++viewKey;
       useStreet.setState({ bubble: {
-        key: ++viewKey, id: snippet.id, line, anchor: this.world?.anchor(speaker, true) ?? null, translated: false,
-        translate: () => this.translateBubble(snippet),
+        key, id: snippet.id, line, passing, anchor: this.world?.anchor(speaker, true) ?? null, translated: false,
+        translate: () => this.tapBubble(snippet, key),
       } });
-      if (!await this.dialogue.sayLine(line, line.voice, 1, line.gender === "m") || this.overheard !== snippet) return;
-      while (this.bubbleLeft > 0 && this.overheard === snippet) {
-        if (!await this.wait(this.bubbleLeft)) return;
+      if (!await this.dialogue.sayLine(line, line.voice, 1, line.gender === "m", false, estimate) || this.overheard !== snippet) return;
+      passing.finishVoice(true, this.activityTime);
+      snippet.pair?.hold(passing.remaining(this.activityTime) + 12);
+      while (!passing.expired(this.activityTime) && this.overheard === snippet) {
+        if (!await this.wait(passing.remaining(this.activityTime))) return;
       }
     }
     if (this.overheard === snippet) this.clearChatter();
   }
 
-  private translateBubble(snippet: Overheard) {
+  private tapBubble(snippet: Overheard, key: number) {
     const bubble = useStreet.getState().bubble;
-    if (!bubble || this.overheard !== snippet || snippet.extended) return;
-    snippet.extended = true;
-    this.bubbleLeft = Math.max(0, this.bubbleLeft) + 4;
-    snippet.pair?.hold(this.bubbleLeft + 12);
+    if (bubble?.key !== key || this.overheard !== snippet) return;
+    if (bubble.passing.dismissed) { this.clearChatter(); return; }
+    snippet.pair?.hold(Infinity);
     useStreet.setState({ bubble: { ...bubble, translated: true } });
   }
 
   private showLightChatter(id: string, lines: DisplayLine[]) {
     const card: LightChatter = {
       key: ++viewKey, lines,
+      // This reading card already waits for an explicit close, even before a tap.
+      passing: lines.map(({ sentence }) => new PassingLine(sentence.en, sentence.nat ?? "", this.activityTime, false, Infinity)),
       dismiss: () => { if (useStreet.getState().lightChatter === card) this.clearChatter(); },
       play: async () => {
         if (!this.canStart() || this.active || this.overheard || useStreet.getState().lightChatter !== card) return;
-        const snippet = this.overheard = { id, lines, extended: false };
+        const snippet = this.overheard = { id, lines };
         for (const line of lines) {
           if (!await this.dialogue.sayLine(line, line.voice, 1, line.gender === "m") || this.overheard !== snippet) return;
         }
@@ -515,7 +527,7 @@ export class StreetLife {
   say(character: StreetCharacter, line: StreetLine, opts?: { ms?: number }) {
     if (!this.world || this.active || !this.canStart() || this.overheard) return;
     const gender = character.gender ?? this.world.gender(character) ?? "f";
-    void this.runBubbles({ id: "", lines: [this.displayLine(line, gender, "say")], speaker: character, ms: opts?.ms, extended: false });
+    void this.runBubbles({ id: "", lines: [this.displayLine(line, gender, "say")], speaker: character, ms: opts?.ms });
   }
 
   startLight(snapshot: () => StreetSnapshot, inputTick?: (dt: number) => void) {

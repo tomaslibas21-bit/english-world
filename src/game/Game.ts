@@ -41,7 +41,7 @@ import type { ReviewGo } from "./arcade/reviewGo";
 import { ArcadeMode, useArcade } from "./arcade/mode";
 import { isPhoneDevice, reducedMotion, richFx } from "./quality";
 import { RUINS, ruinsGround } from "./world/mexican";
-import { compose, variety } from "../convo/compose";
+import { compose, variety, type Sentence } from "../convo/compose";
 import { PepeDiscovery } from "./ruinsDiscovery";
 import { covers } from "./talkShot";
 import { npcVoice } from "../content/voices";
@@ -70,6 +70,7 @@ import { FLOOD_INCOMING_INTRO, invitationLocation, invitationTitle, OFFICE_TASK 
 import { TownPhone } from "./phone/Phone";
 import { inTownRuins, reactionTestSpot, TownReactions } from "./life/townReactions";
 import { speakTownLine } from "./life/townVoice";
+import { estimatedSpeech, PassingLine } from "./life/passingLine";
 import { ActorTalk, talkVoice } from "./talkNatural/binding";
 import type { ReactKind } from "../content/reacts";
 import { freeToWalk, type PhoneSnapshot } from "./phone/schedule";
@@ -102,7 +103,7 @@ import { boardBlocksView, CUT, withCutout } from "./cutout";
 import type { TalkPresentation } from "./talkFraming";
 import type { bindTownTalk } from "./talkNatural/view";
 import { FLIGHT_SECONDS, flightAt } from "./flyover";
-import { directionsTarget, GLYPH_BEACON_HEIGHT, Guidance } from "./guidance";
+import { directionsTarget, GLYPH_BEACON_HEIGHT, Guidance, objectiveWalkContinues } from "./guidance";
 import { NavGrid } from "./nav";
 import { Session } from "./session";
 import { Ambient, Chatter, walkerLook } from "./ambient";
@@ -146,7 +147,7 @@ export type { GameApi } from "./gameRef";
 
 const CAVE_TREE_AT = TREES[1];
 
-type WalkTarget = { kind: "library" | "library-seat" | "npc" | "door" | "exit" | "point" | "cave-entry" | "glyph" | "tree"; id?: string; bookId?: string; onward?: WalkPlace; directions?: Destination | null };
+type WalkTarget = { kind: "library" | "library-seat" | "npc" | "door" | "exit" | "point" | "cave-entry" | "glyph" | "tree"; id?: string; bookId?: string; guided?: boolean; onward?: boolean; place?: { id: WalkPlace; enterBuilding: boolean }; directions?: Destination | null };
 type GuideTarget = WalkTarget & { x: number; z: number; person?: { x: number; z: number } };
 type GuideMode = "objective" | "cave";
 
@@ -276,6 +277,8 @@ export class Game implements GameApi {
   private autoPath: [number, number][] | null = null;
   private autoTarget: WalkTarget | null = null;
   private guidedWalk: GuideMode | null = null;
+  private walkRevision = 0;
+  private zoneRevision = 0;
   private caveGuideMode: GuideMode = "objective";
   private walkCheck = { time: 0, remaining: Infinity, wait: 0 };
   private lastBlockedTap = -Infinity;
@@ -304,7 +307,7 @@ export class Game implements GameApi {
   private talkCamera?: TalkPresentation;
   private pepeDiscovery?: PepeDiscovery;
   private pepeVoice?: AbortController;
-  private pepeQuote?: string;
+  private pepeQuote?: Sentence;
   private readonly pepeSight = new THREE.Vector3();
   private naturalView?: ReturnType<typeof bindTownTalk>;
   private get talkLayout() { return this.talkCamera?.layout ?? null; }
@@ -778,7 +781,7 @@ export class Game implements GameApi {
         if (!door || this.zone.id !== "town") return;
         this.walkTo(door.outX, door.outZ, { kind: "point" });
         if (this.autoPath?.length) {
-          this.autoTarget = { kind: "point", directions: useTownQuests.getState().directions };
+          this.autoTarget = { kind: "point", directions: useTownQuests.getState().directions, guided: true };
           this.pathT = 0;
         }
       },
@@ -1003,6 +1006,10 @@ export class Game implements GameApi {
     }
     this.phoneWatch.push(useStore.subscribe((state, previous) => {
       const h = state.hud, before = previous.hud;
+      const openedGlyph = h.glyph && (!h.glyph.solved || h.glyph.expanded) && h.glyph !== before.glyph;
+      if ((h.panel && h.panel !== before.panel) || openedGlyph ||
+          (h.modeScreen && h.modeScreen !== before.modeScreen) || (h.phoneCard && h.phoneCard !== before.phoneCard) ||
+          (state.conv.active && !previous.conv.active) || (state.screen !== "play" && previous.screen === "play")) this.cancelGuidedWalk();
       if (before.panel === "noticeboard" && h.panel !== before.panel) this.noticeboard?.close();
       if (h.panel === "noticeboard" && state.conv.active) state.setHud({ panel: null });
       if (this.pad?.input) {
@@ -1022,6 +1029,7 @@ export class Game implements GameApi {
       }
     }), radio.store.subscribe((state, previous) => {
       if (state.open !== previous.open) {
+        if (state.open) this.cancelGuidedWalk();
         this.pad?.cancel();
         this.observeStreetAndPhone();
       }
@@ -1301,6 +1309,7 @@ export class Game implements GameApi {
       this.releaseRoomArt?.();
       this.releaseRoomArt = z.interior?.onEnter?.(z.group);
       this.zone = z;
+      this.zoneRevision++;
       this.streetLife?.observe(this.streetSnapshot());
       this.scene.add(z.group);
       const indoor = !!z.interior, wild = z.interior?.wild;
@@ -1391,7 +1400,7 @@ export class Game implements GameApi {
       st.setHud({ zoneName: name, zoneBanner: { title: name, sub: id === "town" ? EDITION.town : loc?.lt }, prompt: null });
       this.afterZoneDelay(() => { if (useStore.getState().hud.zoneBanner?.title === name) useStore.getState().setHud({ zoneBanner: null }); }, 2600);
       this.refreshObjective();
-      if (this.guidedWalk) this.walkObjective(this.guidedWalk);
+      this.guidedWalk = null;
       if (this.initialDrawn && !this.enteringFirstExterior) this.savePlace();
     };
     const enter = () => { doIt(); onEntered?.(); };
@@ -1441,8 +1450,8 @@ export class Game implements GameApi {
     if (delay) audio.sfx("door");
     const finish = () => {
       if (!this.disposed) this.afterZoneDelay(() => {
-        useStore.getState().setHud({ fade: 0 });
         this.transitioning = false;
+        useStore.getState().setHud({ fade: 0 });
       }, hold);
     };
     const failed = (error: unknown) => {
@@ -1610,7 +1619,11 @@ export class Game implements GameApi {
         return ride ? this.rides.phase === "on" ? ride.kind : null : "foot";
       },
       canLook: () => this.rig.mode === "follow" && !this.pointer.down && !this.road?.active && !this.sea?.active,
-      orbit: (dx, dy) => this.rig.drag(dx, dy),
+      orbit: (dx, dy) => {
+        this.cancelGuidedWalk();
+        this.rig.drag(dx, dy);
+      },
+      pausedStick: () => { if (this.transitioning || this.caveLoading) this.cancelGuidedWalk(); },
       avatarBounds: () => {
         if (!this.player?.root.visible || this.flight) return;
         const q = this.tmpV.copy(this.player.root.position);
@@ -1651,6 +1664,7 @@ export class Game implements GameApi {
         }
       },
     });
+    window.addEventListener("pointerdown", this.onWalkPointer, true);
     window.addEventListener("keydown", this.onKeyDown);
     if (EDITION.id === "es") {
       window.addEventListener("pointerdown", this.onInputPointer, true);
@@ -1726,6 +1740,8 @@ export class Game implements GameApi {
   }
 
   private onKeyDown = (e: KeyboardEvent) => {
+    if (e.repeat && e.key.toLowerCase() === "g") return;
+    this.cancelGuidedWalk();
     if (this.karaoke?.active) {
       if (e.key === "Escape" && !e.repeat) { e.preventDefault(); this.karaoke.action("back"); }
       return;
@@ -1806,6 +1822,7 @@ export class Game implements GameApi {
     if (this.billiards.release(key)) e.preventDefault();
   };
   private onBlur = () => {
+    this.cancelGuidedWalk();
     this.cancelCabinetDrive();
     this.keys.clear(); this.gymHeldKeys.clear(); this.waterActionHeld = false;
     this.releaseWaterInput(); this.billiards.release(" ", true); this.modes.blur();
@@ -1971,6 +1988,7 @@ export class Game implements GameApi {
   /** A jump (Space, or the phone's button): not in a conversation, over a panel or through a door. A second press in
    *  the air is a flip, a third the high jump (much higher, two somersaults in all). */
   jump() {
+    this.cancelGuidedWalk();
     const st = useStore.getState();
     if (this.session?.active || st.conv.active || st.hud.panel || this.cave?.readerBlocking || this.transitioning || !this.player) return;
     this.leaveBench();
@@ -2040,9 +2058,9 @@ export class Game implements GameApi {
   private saysAloud(line: { en: string; lt: string }, female: boolean, ch: GameCharacter, own: string | null = null) {
     // (their own voice, if they have one and it has this line; else a passer-by's)
     const voice = own && audio.hasClip(own, 1, line.en) ? own : ambientVoice(female ? "f" : "m");
-    speakTownLine({ actor: ch, id: own ?? voice, scope: "town" }, voice, female, line.en,
-      1.1 + line.en.length * 0.045, undefined, this.greeting ??= new ActorTalk());
-    useStore.getState().toast({ kind: "info", title: L("„{line}“", { line: line.en }), body: line.lt, ms: 3200, phrase: line });
+    const playback = speakTownLine({ actor: ch, id: own ?? voice, scope: "town" }, voice, female, line.en,
+      estimatedSpeech(line.en), undefined, this.greeting ??= new ActorTalk());
+    useStore.getState().toast({ kind: "info", title: L("„{line}“", { line: line.en }), body: line.lt, voice: playback, phrase: line });
   }
 
   /** A member of the room's staff with no conversation here says their one line (roomPeople.ts `says`), turned to the
@@ -2365,10 +2383,10 @@ export class Game implements GameApi {
         this.ambient.greet(w, p.x, p.z, () => {
           const state = useStore.getState();
           if (document.hidden || this.transitioning || state.screen !== "play" || state.hud.panel) return;
-          speakTownLine({ actor: w.ch, id: `walker:${w.id}`, scope: "greeting" }, voice, female, line.en,
-            1.2, undefined, this.greeting ??= new ActorTalk(), true);
+          const playback = speakTownLine({ actor: w.ch, id: `walker:${w.id}`, scope: "greeting" }, voice, female, line.en,
+            estimatedSpeech(line.en), undefined, this.greeting ??= new ActorTalk(), true);
+          state.toast({ kind: "info", title: L("„{line}“", { line: line.en }), body: line.lt, voice: playback, phrase: line });
         });
-        st.toast({ kind: "info", title: L("„{line}“", { line: line.en }), body: line.lt, phrase: line });
         return;
       }
     }
@@ -2414,7 +2432,19 @@ export class Game implements GameApi {
     tick();
   }
 
+  private onWalkPointer = () => this.cancelGuidedWalk();
+
+  private cancelGuidedWalk() {
+    if (this.guidedWalk || this.autoTarget?.guided) this.stopAutoWalk();
+    else this.walkRevision++;
+  }
+
   private stopAutoWalk() {
+    this.walkRevision++;
+    if (this.guidedWalk || this.autoTarget?.guided) {
+      this.vel.set(0, 0, 0);
+      this.pushDoorT = this.cavePushT = 0;
+    }
     this.autoPath = null;
     this.autoTarget = null;
     this.guidedWalk = null;
@@ -2422,11 +2452,12 @@ export class Game implements GameApi {
 
   walkTo(x: number, z: number, target: WalkTarget | null) {
     if (this.rides.water?.returning) return;
-    if (this.guidedWalk) this.stopAutoWalk();
+    if (this.guidedWalk || this.autoTarget?.guided) this.stopAutoWalk();
     this.startWalk(x, z, target);
   }
 
   private startWalk(x: number, z: number, target: WalkTarget | null) {
+    this.walkRevision++;
     this.leaveBench();
     const p = this.player.root.position;
     if (this.readingSeat && target?.kind !== "library-seat" && this.modes.owns(READING_SEAT)) this.modes.exit(true);
@@ -2468,7 +2499,7 @@ export class Game implements GameApi {
     if (!path) {
       if (this.guidedWalk) this.stopAutoWalk();
       const now = performance.now();
-      if (now - this.lastBlockedTap >= 6000) {
+      if (!target?.guided && now - this.lastBlockedTap >= 6000) {
         this.lastBlockedTap = now;
         useStore.getState().toast({ kind: "info", title: L("Ten nueiti negalima") });
       }
@@ -2478,6 +2509,7 @@ export class Game implements GameApi {
     this.autoPath = [...down, ...path.slice(1)];
     const npc = target?.kind === "npc" ? this.npcs.find((n) => n.id === target.id) : undefined;
     if ((endX === x && endZ === z) || (npc && talkDist(npc, { x: endX, z: endZ }) < TALK_RANGE - 0.35)) this.autoTarget = target;
+    else if (target?.guided) this.autoTarget = { kind: "point", guided: true };
     this.walkCheck = { time: 0, remaining: Infinity, wait: 0 };
     this.stepOut = 0;
   }
@@ -2485,13 +2517,8 @@ export class Game implements GameApi {
   autoWalkToObjective(mode: GuideMode = this.phoneTask() ? "objective" : this.caveGuideMode) {
     // (at a wheel one drives there oneself: the marks on the ground lead the way)
     if (this.rides.riding) { useStore.getState().toast({ kind: "info", title: L("Pirmiausia išlipk"), body: L("Arba važiuok pats – rodyklės ant žemės rodo kelią.") }); return; }
-    const followUp = mode === "objective" && this.phoneTask();
-    const throughGrotto = mode === "cave" || this.cave || (!followUp && this.currentObjective()?.location === CAVE_ZONE);
-    if (this.caveLoading || (this.transitioning && throughGrotto)) return;
-    if (throughGrotto || followUp || (this.zone.interior && this.currentObjective() === CENOTE_TOUR)) {
-      this.stopAutoWalk();
-      this.guidedWalk = mode;
-    }
+    if (this.caveLoading || this.transitioning) return;
+    this.stopAutoWalk();
     if (this.caveGuideMode !== mode) {
       this.caveGuideMode = mode;
       this.refreshObjective();
@@ -2499,15 +2526,33 @@ export class Game implements GameApi {
     this.walkObjective(mode);
   }
 
-  private walkObjective(mode: GuideMode) {
+  private continueWalk(walk: () => void) {
+    // A later input or zone change takes ownership away from this leg.
+    const revision = this.walkRevision, nextZone = this.zoneRevision + 1;
+    return () => {
+      const { screen, hud, conv } = useStore.getState();
+      const stick = this.inputStick();
+      if (this.disposed || this.walkRevision !== revision || this.zoneRevision !== nextZone ||
+          screen !== "play" || hud.panel || hud.phoneCard || this.cave?.readerBlocking || conv.active || this.session?.active ||
+          this.conversationLoads || this.modes.engaged || this.rides.riding || this.keys.size || stick.x || stick.y) return;
+      walk();
+    };
+  }
+
+  private resumeObjectiveWalk(target: WalkTarget | null) {
+    const mode = this.guidedWalk;
+    return target?.onward && mode ? this.continueWalk(() => this.walkObjective(mode, true)) : undefined;
+  }
+
+  private walkObjective(mode: GuideMode, resuming = false) {
     const tgt = this.objectiveTarget(mode);
     if (tgt) {
       if (this.modes.owns("surf")) this.modes.exit(true);
-      this.startWalk(tgt.x, tgt.z, tgt);
-    }
-    else {
+      this.guidedWalk = mode;
+      this.startWalk(tgt.x, tgt.z, { ...tgt, guided: true, onward: objectiveWalkContinues(tgt.kind) });
+    } else {
       if (this.guidedWalk) this.stopAutoWalk();
-      if (mode === "objective") useStore.getState().toast({ kind: "info", title: L("Ši užduotis atliekama telefonu"), body: L("Atidaryk telefoną (P) ir paskambink.") });
+      if (!resuming && mode === "objective") useStore.getState().toast({ kind: "info", title: L("Ši užduotis atliekama telefonu"), body: L("Atidaryk telefoną (P) ir paskambink.") });
     }
   }
 
@@ -2522,6 +2567,7 @@ export class Game implements GameApi {
   }
 
   interact(repeat = false) {
+    this.cancelGuidedWalk();
     if (this.barista?.offering) return;
     if (this.rides.water?.returning || this.rides.water?.owns(this.rides.riding)) {
       const st = useStore.getState();
@@ -2634,21 +2680,21 @@ export class Game implements GameApi {
     if (this.zone.id === "library" && stop) this.onLibraryAction?.(stop.action, stop.chairIndex, bookId);
   }
 
-  private enterDoor(loc: string) {
-    if (loc === CAVE_ZONE) { this.enterCave(this.nearWay ?? "boca"); return; }
+  private enterDoor(loc: string, onEntered?: () => void) {
+    if (loc === CAVE_ZONE) { this.enterCave(this.nearWay ?? "boca", onEntered); return; }
     if (!getInterior(loc)) return;
-    this.enterZone(loc, undefined, false, "in");
+    this.enterZone(loc, undefined, false, "in", onEntered);
   }
 
   /** Into the grotto by one of its ways (cave/grounds.ts): where that way comes out inside, dropped from above if it is
    *  the sinkhole. */
-  private enterCave(wayId: string) {
+  private enterCave(wayId: string, onEntered?: () => void) {
     if (this.transitioning || this.caveLoading || !caveWays().some((w) => w.id === wayId)) return;
     const sp = SPAWNS[wayId];
     this.caveVia = wayId;
     this.dropIn = sp.drop ?? 0;
     useStore.getState().dismissCaveApproachToasts();
-    this.enterZone(CAVE_ZONE, { x: sp.x, z: sp.z, rot: sp.rot }, false, "in");
+    this.enterZone(CAVE_ZONE, { x: sp.x, z: sp.z, rot: sp.rot }, false, "in", onEntered);
   }
 
   exitCaveExpedition() {
@@ -2658,9 +2704,15 @@ export class Game implements GameApi {
     this.exitInterior(exit);
   }
 
-  exitInterior(exitId?: string, onward = this.autoTarget?.onward) {
+  private exitWalk(target: WalkTarget | null, exitId = target?.id) {
+    const place = target?.place;
+    const onEntered = place ? this.continueWalk(() => this.guideToPlace(place.id, place.enterBuilding, true))
+      : this.resumeObjectiveWalk(target);
+    this.exitInterior(exitId, onEntered);
+  }
+
+  exitInterior(exitId?: string, onEntered?: () => void) {
     if (!this.zone.interior) return;
-    const onEntered = onward ? () => this.guideToPlace(onward) : undefined;
     const loc = this.zone.id;
     // (the grotto is left where one went in: its water comes up at the cave's mouth, its cleft at La Grieta; gone in
     // by the sinkhole, the water brings one up beside it, in the cenote)
@@ -2718,7 +2770,8 @@ export class Game implements GameApi {
       if (def) { const a = this.npcs.find((n) => n.id === npc); a?.ch.setAnim("wave"); setTimeout(() => { if (a?.ch.anim === "wave") a.ch.setAnim(a.sit ? "sit" : "idle"); }, 1400); }
       useStore.getState().toast({ kind: "info", title: def ? L("{name}: „Hi there!“", { name: def.name }) : "Hi!",
         body: mainNpc ? L("Pirmiausia pasikalbėk su {main} – {name} prisijungs prie pokalbio.", { main: mainNpc.name, name: def?.name ?? L("šis žmogus") }) : L("Šis žmogus kol kas tik pasisveikina."),
-        phrase: def ? { en: EDITION.id === "es" ? "¡Hola!" : AMBIENT_LINES[0].en, lt: L("Labas!") } : undefined });
+        phrase: def ? { en: EDITION.id === "es" ? "¡Hola!" : AMBIENT_LINES[0].en, lt: L("Labas!") } : undefined,
+        passing: def ? undefined : new PassingLine("Hi!", "", Date.now() / 1000) });
       return;
     }
     const actor = this.npcs.find((n) => n.id === npc) ?? null;
@@ -2907,6 +2960,7 @@ export class Game implements GameApi {
   }
 
   private requestConversation(sitId: string, actor: NpcActor | null, fromCard = false) {
+    this.cancelGuidedWalk();
     const zone = this.zone;
     if (actor) void loadTalkFraming();
     this.quests.stopReplay();
@@ -2997,7 +3051,7 @@ export class Game implements GameApi {
   }
   reactState() { return this.reactions.schedule.state(); }
   reactPosition(id: number) { return this.reactions.position(id, this.rig.cam, this.container.clientWidth, this.container.clientHeight); }
-  extendReaction(id: number) { this.reactions.extend(id); }
+  dismissReaction(id: number) { this.reactions.dismiss(id); }
 
   placeForReaction(kind: "honk" | "bump", excludeCar?: number) {
     if (!import.meta.env.DEV || this.reactionsBlocked() || !this.player || this.rides.riding) return false;
@@ -3172,10 +3226,13 @@ export class Game implements GameApi {
     this.pepeVoice = voice;
     const npc = this.npcs.find(({ id }) => id === "rosario");
     const speaker = npcVoice(rosario), speed = rosario.speed ?? 1;
-    npc?.ch.talk(audio.clipDuration(speaker, speed, say) ?? 1.5, () => audio.level(false));
-    void audio.play(speaker, speed, say, { optional: true, signal: voice.signal }).finally(() => {
+    npc?.ch.talk(audio.clipDuration(speaker, speed, say.say) ?? estimatedSpeech(say.en), () => audio.level(false));
+    const playback = audio.play(speaker, speed, say.say, { optional: true, signal: voice.signal }).finally(() => {
       if (this.pepeVoice === voice) this.pepeVoice = undefined;
     });
+    const translation = say.nat ?? say.units.map((word) => word.lt).join(" ");
+    useStore.getState().toast({ kind: "info", title: L("„{line}“", { line: say.en }), body: translation,
+      phrase: { en: say.en, lt: translation }, voice: playback });
   }
 
   private stopTalkCamera(release = false) {
@@ -3211,7 +3268,7 @@ export class Game implements GameApi {
       const look = useStore.getState().progress.profile;
       if (pepe && line) {
         this.pepeQuote = compose(line, {}, { speaker: "f", addressee: look?.gender ?? "f", look: () => undefined,
-          formal: true, variety: variety() }).say;
+          formal: true, variety: variety() });
         this.pepeDiscovery ??= new PepeDiscovery(pepe.point);
         this.pepeDiscovery.arm();
       }
@@ -3464,31 +3521,31 @@ export class Game implements GameApi {
     return pickerSituations();
   }
 
-  guideToPoolHall() { this.guideToPlace(BILLIARDS_PLACE); }
+  guideToPoolHall() { this.guideToPlace(BILLIARDS_PLACE, true); }
 
-  guideToPlace(place: WalkPlace) {
-    if (this.rides.riding || this.modes.active) return;
+  guideToPlace(place: WalkPlace, enterBuilding = false, resuming = false) {
+    if (this.rides.riding || this.modes.active || (this.transitioning && !resuming)) return;
     if (this.zone.id === place) {
-      if (place === GYM_ENTRY.location) this.walkTo(GYM_MAT.x, GYM_MAT.z, { kind: "point" });
-      if (place === "town-hall") this.walkTo(0, 0.1, { kind: "point" });
+      if (place === GYM_ENTRY.location) this.walkTo(GYM_MAT.x, GYM_MAT.z, { kind: "point", guided: true });
+      if (place === "town-hall") this.walkTo(0, 0.1, { kind: "point", guided: true });
       return;
     }
     const door = this.town.doors.find((d) => d.loc === place);
     if (!door) return;
     if (!this.zone.interior) {
-      this.walkTo(door.outX, door.outZ, { kind: "point" });
+      this.walkTo(door.outX, door.outZ, { kind: enterBuilding && INTERIOR_IDS.includes(place) ? "door" : "point", id: place, guided: true });
     } else if (this.wild) {
       const saved = useStore.getState().progress.cave ?? emptyCave();
       const exit = this.caveExitTarget(saved);
-      this.walkTo(exit.x, exit.z, exit.kind === "exit" ? { ...exit, onward: place } : { kind: "point" });
+      this.walkTo(exit.x, exit.z, exit.kind === "exit" ? { ...exit, place: { id: place, enterBuilding }, guided: true } : { kind: "point", guided: true });
     } else {
       const { x, z } = this.zone.interior.exit;
-      this.walkTo(x, z - 0.6, { kind: "exit", onward: place });
+      this.walkTo(x, z - 0.6, { kind: "exit", place: { id: place, enterBuilding }, guided: true });
     }
   }
 
   setObjective(sitId: string | null) {
-    if (this.guidedWalk) this.stopAutoWalk();
+    if (this.guidedWalk && !this.transitioning) this.stopAutoWalk();
     this.caveGuideMode = "objective";
     const st = useStore.getState();
     if (st.hud.ruinsFoldedObjective !== sitId) st.setHud({ ruinsFoldedObjective: undefined });
@@ -4337,6 +4394,7 @@ export class Game implements GameApi {
   }
 
   private placeOnFoot(x: number, z: number, rot: number, stayInside = false) {
+    this.cancelGuidedWalk();
     if (this.readingSeat?.active) this.readingSeat.exit(true);
     this.leaveBench();
     this.pad?.cancel();
@@ -4611,11 +4669,18 @@ export class Game implements GameApi {
       this.stepOut = dd < 1e-3 && this.gait.speed > 1 ? 0 : Math.max(0, this.stepOut - dd);
     }
     // interior bounds / door push
-    if (wild) {
-      // (walking on into the water one came through, or out through the cleft's slit of daylight: back up to the town)
-      for (const ex of wild.exits) if (Math.hypot(p.x - ex.x, p.z - ex.z) < ex.push && this.vel.x * ex.dir[0] + this.vel.z * ex.dir[1] > 0.5 && !blocked && !this.hop.air) { this.exitInterior(ex.id); break; }
+    const exit = this.autoTarget?.kind === "exit" ? this.autoTarget : null;
+    if (blocked || this.transitioning) this.pushDoorT = this.cavePushT = 0;
+    else if (wild) {
+      // Walking on into the water or out through the cleft leads back up to town.
+      for (const ex of wild.exits) {
+        if (Math.hypot(p.x - ex.x, p.z - ex.z) < ex.push && this.vel.x * ex.dir[0] + this.vel.z * ex.dir[1] > 0.5 && !this.hop.air) {
+          this.exitWalk(exit, ex.id);
+          break;
+        }
+      }
     } else if (interior) {
-      if (p.z > interior.d / 2 - 0.2 && Math.abs(p.x) < 1.2 && this.vel.z > 0.5 && !this.aloft) { this.exitInterior(); }
+      if (p.z > interior.d / 2 - 0.2 && Math.abs(p.x) < 1.2 && this.vel.z > 0.5 && !this.aloft) this.exitWalk(exit);
     } else {
       this.checkDoorPush(dt);
       this.checkCavePush(dt);
@@ -4783,7 +4848,9 @@ export class Game implements GameApi {
     const W = caveWays(), p = this.player.root.position;
     if (!W.length) return;
     let pushing = false;
-    const guidedEntry = this.autoTarget?.kind === "cave-entry" ? this.autoTarget.id : undefined;
+    const aim = this.autoTarget;
+    const guidedEntry = aim?.kind === "cave-entry" ? aim.id : undefined;
+    const enter = (id: string) => this.enterCave(id, guidedEntry === id ? this.resumeObjectiveWalk(aim) : undefined);
     for (const w of W) {
       const d = Math.hypot(w.x - p.x, w.z - p.z);
       if (d < (w.swim ? 9 : 7) && (w.swim ? this.swimming : !this.swimming) && !this.caveHinted.has(w.id)) {
@@ -4798,20 +4865,25 @@ export class Game implements GameApi {
       if (guidedEntry && w.id !== guidedEntry) continue;
       if (w.swim && this.swimming && this.diveK < 0.3 && d < 1.1 && this.vel.x < -0.8) pushing = true;
       // (the sinkhole: over its edge and down)
-      if (w.drop && d < 1.05 && !this.transitioning) { this.enterCave(w.id); return; }
+      if (w.drop && d < 1.05 && !this.transitioning) { enter(w.id); return; }
     }
     if (pushing) {
       this.cavePushT += dt;
-      if (this.cavePushT > 0.35) { this.cavePushT = 0; this.enterCave("boca"); }
+      if (this.cavePushT > 0.35) { this.cavePushT = 0; enter("boca"); }
     } else this.cavePushT = 0;
   }
 
   private checkDoorPush(dt: number) {
     const p = this.player.root.position;
     const d = this.town.doors.find((dd) => Math.hypot(dd.x - p.x, dd.z - p.z) < 1.3);
-    if (d && this.vel.lengthSq() > 1 && !this.aloft) {
+    const aim = this.autoTarget;
+    const aimedDoor = aim?.kind === "door" && aim.id === d?.loc;
+    if (d && (!aim?.guided || aimedDoor) && this.vel.lengthSq() > 1 && !this.aloft) {
       this.pushDoorT += dt;
-      if (this.pushDoorT > 0.25) { this.pushDoorT = 0; this.enterDoor(d.loc); }
+      if (this.pushDoorT > 0.25) {
+        this.pushDoorT = 0;
+        this.enterDoor(d.loc, aimedDoor ? this.resumeObjectiveWalk(aim) : undefined);
+      }
     } else this.pushDoorT = 0;
   }
 
@@ -4819,17 +4891,11 @@ export class Game implements GameApi {
     const t = this.autoTarget;
     this.autoTarget = null;
     this.autoPath = null;
-    if (!t) return;
-    if (t.kind === "cave-entry" && t.id) { this.enterCave(t.id); return; }
-    if (t.kind === "exit") {
-      this.exitInterior(t.id, t.onward);
-      return;
-    }
-    if (t.kind === "door" && t.id) {
-      this.enterDoor(t.id);
-      return;
-    }
+    if (t?.kind === "cave-entry" && t.id) { this.enterCave(t.id, this.resumeObjectiveWalk(t)); return; }
+    if (t?.kind === "exit") { this.exitWalk(t); return; }
+    if (t?.kind === "door" && t.id) { this.enterDoor(t.id, this.resumeObjectiveWalk(t)); return; }
     this.guidedWalk = null;
+    if (!t) return;
     // The walk to Inés ends at her hut prompt so the learner opens the invitation.
     if (t.kind === "npc" && t.id && t.id !== cenoteGuide?.npc) this.talkTo(t.id);
     else if (t.kind === "library" && t.id) this.libraryAction(t.id, t.bookId);
@@ -5331,6 +5397,7 @@ export class Game implements GameApi {
     useStore.getState().setHud({ coach: null });
     this.renderer.setAnimationLoop(null);
     window.removeEventListener("keydown", this.onKeyDown);
+    window.removeEventListener("pointerdown", this.onWalkPointer, true);
     window.removeEventListener("pointerdown", this.onInputPointer, true);
     window.removeEventListener("keydown", this.onInputKey, true);
     window.removeEventListener("keyup", this.onKeyUp);

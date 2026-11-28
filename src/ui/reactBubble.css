@@ -31,6 +31,7 @@
   border-top: 0;
   border-bottom: 7px solid var(--panel-solid);
 }
+.reaction-bubble[data-tail-hidden]::after { display: none; }
 .reaction-copy {
   grid-area: 1 / 1;
   align-self: center;

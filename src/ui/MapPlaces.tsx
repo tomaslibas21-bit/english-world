@@ -340,11 +340,11 @@ export default function MapPlaces({ close, town, townName, data, groundBounds, d
                 </button>
               )}
               {chosen.id === "library" && zone !== "library" && <div className="sit-actions">
-                <button className="btn soft small" onClick={() => { close(); town?.guideToPlace?.("library"); }}><Icon name="walk" size={17} /> {L("Nuvesk mane")}</button>
+                <button className="btn soft small" onClick={() => { close(); town?.guideToPlace?.("library", true); }}><Icon name="walk" size={17} /> {L("Nuvesk mane")}</button>
                 <button className="btn ghost small" onClick={() => { close(); town?.teleportTo("library"); }}><Icon name="taxi" size={17} /> {L("Nuvykti taksi")}</button>
               </div>}
               {chosen.id === "town-hall" && town && (
-                <button className="btn soft small" onClick={() => { close(); town.guideToPlace?.("town-hall"); }}>
+                <button className="btn soft small" onClick={() => { close(); town.guideToPlace?.("town-hall", true); }}>
                   <Icon name="walk" size={17} /> {L("Nuvesk mane")}
                 </button>
               )}

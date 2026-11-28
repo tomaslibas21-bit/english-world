@@ -1,6 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { PerspectiveCamera } from "three";
 import { REACT_LINES } from "../src/content/reacts";
-import { ReactionSchedule, reactionDuration } from "../src/game/life/reacts";
+import { useStore } from "../src/state/store";
+import type { TrafficCar } from "../src/game/ambient";
+import { audio } from "../src/game/audio";
+import { readingHold } from "../src/game/life/passingLine";
+import { TownReactions } from "../src/game/life/townReactions";
+import { ReactionSchedule } from "../src/game/life/reacts";
 
 describe("town reaction schedule", () => {
   it("enforces the global, kind, and speaker cooldowns", () => {
@@ -43,8 +49,76 @@ describe("town reaction schedule", () => {
     expect(schedule.say("bump", "walker", 500, false, true)).toBeNull();
   });
 
-  it("uses character count with a minimum reading time", () => {
-    expect(reactionDuration("X")).toBe(2.6);
-    expect(reactionDuration("X".repeat(60))).toBeCloseTo(4.9);
+});
+
+describe("reaction bubble lifetime", () => {
+  const car = { hidden: 0, front: 1, index: 0, x: 0, lane: 0, dir: 1 } as TrafficCar;
+
+  it("keeps the reaction through actual playback plus its reading hold", async () => {
+    vi.useFakeTimers({ toFake: ["performance"] });
+    let finish!: (played: boolean) => void;
+    const clip = vi.spyOn(audio, "hasClip").mockReturnValue(true);
+    const play = vi.spyOn(audio, "play").mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    const horn = vi.spyOn(audio, "sfx").mockImplementation(() => {});
+    const reactions = new TownReactions(() => false);
+    try {
+      const moving = { ...car };
+      reactions.honk(moving);
+      vi.advanceTimersByTime(350);
+      reactions.observe(false);
+      const line = useStore.getState().hud.reaction!;
+      vi.advanceTimersByTime(10000);
+      reactions.observe(false);
+      expect(useStore.getState().hud.reaction).toBe(line);
+      const camera = new PerspectiveCamera(60, 1, 0.1, 100);
+      camera.position.set(0, 3, 8);
+      camera.updateMatrixWorld();
+      const anchored = reactions.position(line.id, camera, 400, 400);
+      expect(anchored).not.toBeNull();
+      moving.x = 50;
+      expect(reactions.position(line.id, camera, 400, 400)).toEqual(anchored);
+      finish(true);
+      await vi.advanceTimersByTimeAsync(0);
+      const hold = Math.round(readingHold(line.text) * 1000);
+      vi.advanceTimersByTime(hold - 1);
+      reactions.observe(false);
+      expect(useStore.getState().hud.reaction).toBe(line);
+      vi.advanceTimersByTime(2);
+      reactions.observe(false);
+      expect(useStore.getState().hud.reaction).toBeNull();
+    } finally {
+      reactions.clear();
+      clip.mockRestore();
+      play.mockRestore();
+      horn.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps a pinned reaction after playback fails until the second tap", async () => {
+    vi.useFakeTimers({ toFake: ["performance"] });
+    const clip = vi.spyOn(audio, "hasClip").mockReturnValue(true);
+    const play = vi.spyOn(audio, "play").mockResolvedValue(false);
+    const horn = vi.spyOn(audio, "sfx").mockImplementation(() => {});
+    const reactions = new TownReactions(() => false);
+    try {
+      reactions.honk(car);
+      vi.advanceTimersByTime(350);
+      reactions.observe(false);
+      const line = useStore.getState().hud.reaction!;
+      expect(line.passing.tap()).toBe("pin");
+      await vi.advanceTimersByTimeAsync(60000);
+      reactions.observe(false);
+      expect(useStore.getState().hud.reaction).toBe(line);
+      expect(line.passing.tap()).toBe("dismiss");
+      reactions.dismiss(line.id);
+      expect(useStore.getState().hud.reaction).toBeNull();
+    } finally {
+      reactions.clear();
+      clip.mockRestore();
+      play.mockRestore();
+      horn.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });

@@ -1,6 +1,7 @@
 import { isPhoneDevice } from "../game/quality";
 // UI state shared between the React overlay and the game.
 import { create } from "zustand";
+import { PassingLine } from "../game/life/passingLine";
 import type { Sentence } from "../convo/compose";
 import type { BestPhrase } from "../convo/bestPhrase";
 import type { Suggestion, Tip } from "../content/types";
@@ -161,6 +162,8 @@ export interface Toast {
   rideHint?: "waiting" | "stuck" | "other";
   /** The resolved spoken pair, before the title gets its display punctuation. */
   phrase?: { en: string; lt: string };
+  passing?: PassingLine;
+  voice?: Promise<boolean>;
 }
 
 export interface HudState {
@@ -192,10 +195,10 @@ export interface HudState {
   textArrival?: string | null;
   textThread?: string | null;
   phoneMissedFocus?: string;
-  reaction?: import("../game/life/reacts").ReactionLine | null;
+  reaction?: import("../game/life/townReactions").ActiveReactionLine | null;
   ad?: import("../content/ads/types").Ad;
   mapPlace?: string;
-  truckAd?: { ad: import("../content/ads/types").Ad; line: number; open: () => void };
+  truckAd?: { ad: import("../content/ads/types").Ad; line: number; passing: PassingLine; open: () => void };
   panel: null | "ad" | "noticeboard" | "map" | "journal" | "phone" | "settings" | "phrasebook" | "help" | "scenarios" | "phonebooth" | "passport";
   showTouch: boolean;
   input?: "touch" | "keyboard" | "gamepad";
@@ -232,7 +235,7 @@ interface Store {
 }
 
 let toastId = 1;
-const stackTimers = new Map<number, { timer: ReturnType<typeof setTimeout>; resumesTown: boolean; deadline: number }>();
+const stackTimers = new Map<number, { timer?: ReturnType<typeof setTimeout>; resumesTown: boolean; deadline: number }>();
 const initial = loadProgress();
 
 export function townRide(ride: HudState["ride"]) {
@@ -308,15 +311,25 @@ export const useStore = create<Store>((set, get) => ({
   }),
   toast: (t) => {
     const toast = { ...t, id: toastId++ };
+    if (t.phrase) {
+      toast.passing = new PassingLine(t.phrase.en, t.phrase.lt, Date.now() / 1000, t.body === t.phrase.lt);
+    }
+    if (toast.passing) {
+      toast.passing.trackVoice(t.voice, () => Date.now() / 1000);
+      passingToastWatches.set(toast.id, toast.passing.subscribe(() => refreshPassingToast(toast.id)));
+    }
     if (usesTownNotes(get())) {
       set((st) => ({ townToasts: enqueueTownToasts(st.townToasts, [toast], Date.now()) }));
     } else {
+      toast.passing?.show(Date.now() / 1000);
       timeStackToast(toast, toastDuration(toast));
-      set((st) => ({ toasts: [...st.toasts.slice(-3), toast] }));
+      set((st) => ({ toasts: appendStackToast(st.toasts, toast) }));
     }
   },
   dismissToast: (id) => {
     stopStackTimer(id);
+    passingToastWatches.get(id)?.();
+    passingToastWatches.delete(id);
     set((st) => ({ toasts: st.toasts.filter((x) => x.id !== id), townToasts: st.townToasts.filter((x) => x.toast.id !== id) }));
   },
   dismissCaveApproachToasts: () => dismissMatchingToasts((toast) => toast.caveApproach === true),
@@ -335,6 +348,25 @@ export const useStore = create<Store>((set, get) => ({
 let townToastTimer: ReturnType<typeof setTimeout> | undefined;
 let townToastDeadline: number | null = null;
 let townToastsHeld = false;
+const passingToastWatches = new Map<number, () => void>();
+
+function appendStackToast(toasts: Toast[], toast: Toast) {
+  const recent = toasts.filter((item) => !item.passing).slice(-3);
+  return [...toasts.filter((item) => item.passing || recent.includes(item)), toast];
+}
+
+function refreshPassingToast(id: number) {
+  const st = useStore.getState();
+  const toast = st.toasts.find((item) => item.id === id) ?? st.townToasts.find((item) => item.toast.id === id)?.toast;
+  if (!toast) { passingToastWatches.get(id)?.(); passingToastWatches.delete(id); return; }
+  if (toast.passing?.dismissed) { st.dismissToast(id); return; }
+  const timer = stackTimers.get(id);
+  if (st.toasts.includes(toast)) timeStackToast(toast, 0, timer?.resumesTown);
+  useStore.setState({
+    toasts: st.toasts.map((item) => item.id === id ? { ...item } : item),
+    townToasts: st.townToasts.map((item) => item.toast.id === id ? { ...item, toast: { ...toast } } : item),
+  });
+}
 
 export function holdTownToasts(held: boolean) {
   if (townToastsHeld === held) return;
@@ -360,8 +392,11 @@ function dismissMatchingToasts(matches: (toast: Toast) => boolean) {
 }
 
 function timeStackToast(toast: Toast, ms: number, resumesTown = false) {
-  const timer = setTimeout(() => useStore.getState().dismissToast(toast.id), ms);
-  stackTimers.set(toast.id, { timer, resumesTown, deadline: Date.now() + ms });
+  stopStackTimer(toast.id);
+  const now = Date.now();
+  const deadline = toast.passing ? toast.passing.end * 1000 : now + ms;
+  const timer = Number.isFinite(deadline) ? setTimeout(() => useStore.getState().dismissToast(toast.id), Math.max(0, deadline - now)) : undefined;
+  stackTimers.set(toast.id, { timer, resumesTown, deadline });
 }
 
 function syncTownToasts() {
@@ -384,10 +419,10 @@ function syncTownToasts() {
   // A toast already on screen can stay up as a panel or conversation opens or closes.
   const active = st.townToasts[0];
   if (!inTown && active?.startedAt != null && !deferStamp(active.toast)) {
-    const remaining = active.startedAt + active.remaining - now;
+    const remaining = active.toast.passing ? active.toast.passing.remaining(now / 1000) * 1000 : active.startedAt + active.remaining - now;
     if (remaining > 0) {
       timeStackToast(active.toast, remaining, true);
-      useStore.setState({ toasts: [...st.toasts.slice(-3), active.toast], townToasts: st.townToasts.slice(1) });
+      useStore.setState({ toasts: appendStackToast(st.toasts, active.toast), townToasts: st.townToasts.slice(1) });
       return;
     }
   }
@@ -409,7 +444,8 @@ function syncTownToasts() {
   }
 
   const first = next[0];
-  const deadline = first?.startedAt != null ? first.startedAt + first.remaining : null;
+  const end = first?.startedAt != null ? (first.toast.passing?.end ?? (first.startedAt + first.remaining) / 1000) : Infinity;
+  const deadline = Number.isFinite(end) ? end * 1000 : null;
   if (deadline === townToastDeadline) return;
   clearTimeout(townToastTimer);
   townToastDeadline = deadline;
@@ -420,6 +456,10 @@ function syncTownToasts() {
 }
 
 useStore.subscribe((s, prev) => {
+  if (s.townToasts !== prev.townToasts || s.toasts !== prev.toasts) {
+    const present = new Set([...s.toasts.map((toast) => toast.id), ...s.townToasts.map(({ toast }) => toast.id)]);
+    for (const [id, stop] of passingToastWatches) if (!present.has(id)) { stop(); passingToastWatches.delete(id); }
+  }
   if (s.townToasts !== prev.townToasts || s.toasts !== prev.toasts || usesTownNotes(s) !== usesTownNotes(prev) || townNote(s.hud) !== townNote(prev.hud)
     || (s.conv.active && isRuinsChat(s.conv.sitId) && s.conv.sitId !== prev.conv.sitId)) syncTownToasts();
 });

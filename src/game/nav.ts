@@ -1,12 +1,17 @@
 // Grid navigation (A*) for click-to-walk, auto-walk and the guidance trail.
 import type { Colliders } from "./world/util";
 
+interface NavObstacle { x: number; z: number; heading: number; hl: number; hw: number }
+
 export class NavGrid {
   cols: number; rows: number;
   blocked: Uint8Array;
   /** Walking cost multiplier per cell (roads cost more, so paths use sidewalks and crosswalks). */
   cost: Float32Array;
-  constructor(public minX: number, public minZ: number, maxX: number, maxZ: number, public cell: number, col: Colliders, radius = 0.45) {
+  /** Movable props have no static collider. Read their current footprints for each new route. */
+  dynamicObstacles?: () => Iterable<NavObstacle>;
+  private dynamicBlocked?: Uint8Array;
+  constructor(public minX: number, public minZ: number, maxX: number, maxZ: number, public cell: number, col: Colliders, private readonly radius = 0.45) {
     this.cols = Math.ceil((maxX - minX) / cell);
     this.rows = Math.ceil((maxZ - minZ) / cell);
     this.blocked = new Uint8Array(this.cols * this.rows);
@@ -34,7 +39,22 @@ export class NavGrid {
     const c = i % this.cols, r = Math.floor(i / this.cols);
     return [this.minX + (c + 0.5) * this.cell, this.minZ + (r + 0.5) * this.cell];
   }
-  free(i: number) { return i >= 0 && !this.blocked[i]; }
+  free(i: number) { return i >= 0 && !this.blocked[i] && !this.dynamicBlocked?.[i]; }
+
+  private refreshObstacles() {
+    if (!this.dynamicObstacles) return;
+    const blocked = this.dynamicBlocked ??= new Uint8Array(this.blocked.length);
+    blocked.fill(0);
+    for (const { x, z, heading, hl, hw } of this.dynamicObstacles()) {
+      const sin = Math.abs(Math.sin(heading)), cos = Math.abs(Math.cos(heading));
+      const hx = hl * sin + hw * cos + this.radius, hz = hl * cos + hw * sin + this.radius;
+      const c0 = Math.max(0, Math.floor((x - hx - this.minX) / this.cell));
+      const c1 = Math.min(this.cols - 1, Math.floor((x + hx - this.minX) / this.cell));
+      const r0 = Math.max(0, Math.floor((z - hz - this.minZ) / this.cell));
+      const r1 = Math.min(this.rows - 1, Math.floor((z + hz - this.minZ) / this.cell));
+      for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) blocked[r * this.cols + c] = 1;
+    }
+  }
   /** Nearest free cell to (x,z) within a few rings. */
   nearestFree(x: number, z: number): number {
     const i = this.idx(x, z);
@@ -47,7 +67,7 @@ export class NavGrid {
         const c = c0 + dc, r = r0 + dr;
         if (c < 0 || r < 0 || c >= this.cols || r >= this.rows) continue;
         const k = r * this.cols + c;
-        if (!this.blocked[k]) { const d = dr * dr + dc * dc; if (d < bd) { bd = d; best = k; } }
+        if (this.free(k)) { const d = dr * dr + dc * dc; if (d < bd) { bd = d; best = k; } }
       }
       if (best >= 0) return best;
     }
@@ -71,6 +91,7 @@ export class NavGrid {
 
   /** A* path as world points, optionally ending at the closest reachable cell. */
   path(ax: number, az: number, bx: number, bz: number, toward = false): [number, number][] | null {
+    this.refreshObstacles();
     const start = this.nearestFree(ax, az), at = this.idx(bx, bz);
     const goal = toward ? (this.free(at) ? at : -1) : this.nearestFree(bx, bz);
     if (start < 0 || (goal < 0 && !toward)) return null;
@@ -132,8 +153,8 @@ export class NavGrid {
         const nc = c + dc, nr = r + dr;
         if (nc < 0 || nr < 0 || nc >= cols || nr >= this.rows) continue;
         const k = nr * cols + nc;
-        if (this.blocked[k] || closedAt[k] === gen) continue;
-        if (dc && dr && (this.blocked[r * cols + nc] || this.blocked[nr * cols + c])) continue; // no corner cutting
+        if (!this.free(k) || closedAt[k] === gen) continue;
+        if (dc && dr && (!this.free(r * cols + nc) || !this.free(nr * cols + c))) continue; // no corner cutting
         const ng = g[cur] + DK[d] * cell * this.cost[k];
         if (stamp[k] !== gen || ng < g[k]) { stamp[k] = gen; g[k] = ng; came[k] = cur; push(k, ng + h(k)); }
       }

@@ -32,7 +32,7 @@ import { DRIVE_SECONDS, FIRST_GATE, gateSayItTarget, gateWord, RunScore, keepRun
 import { isPlayWay, playWay, setPlayWay, type PlayWay } from "./save";
 import { FINISH_COAST, ROAD_CHECKPOINTS, RoadLandmark, roadLandmarkDistance } from "./route";
 import { outdoorTier } from "./tier";
-import { RoadCar, roadStick } from "./steering";
+import { RoadCar } from "./steering";
 import { resetRoadUi, useRoad } from "./store";
 import { course, laneAt, laneOffset, point, Track } from "./track";
 import { RoadView } from "./view";
@@ -423,7 +423,7 @@ export class RoadMode {
 
   private updateRun(frame: ModeFrame, run: Run) {
     const { car, score, view, track } = run;
-    const { dt, x } = frame;
+    const { dt } = frame;
     const ended = score.advance(dt);
     const approach = run.approach;
     const wasChoosing = approach?.cue.end !== undefined;
@@ -433,9 +433,10 @@ export class RoadMode {
       run.replay = false;
       if (run.gate) startCue(run.gate.prompt);
     }
-    if (roadStick(x)) run.target = undefined;
     const coast = run.coast;
     const motion = car.drive(frame, score.elapsed, track, run.target, approach, coast !== undefined);
+    // The car retains the chosen lane after the card tap is consumed.
+    run.target = undefined;
     run.distance += motion.groundDistance;
     run.sampledTime += dt;
     if (run.missUntil !== undefined && run.sampledTime >= run.missUntil) {
@@ -479,7 +480,6 @@ export class RoadMode {
         view.markMiss(frame.time, lane);
       }
       run.gate.cross(lane, correct);
-      run.target = undefined;
       const options = useRoad.getState().prompt?.options ?? prompt.options;
       const feedback = gateFeedback(prompt, reviewTitle, correct);
       if (!correct) feedback.comparison = {

@@ -1,9 +1,10 @@
 // The way to the objective, marked on the ground (src/game/guidance.ts): small arrowheads that lie still, fewer than
 // the discs there were, fading in before the player and out with distance, a brightening travelling along them.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ASK_WAY_PLACES } from "../src/content/ask-way-lines";
+import { useStore } from "../src/state/store";
 import { Game } from "../src/game/Game";
-import { directionsTarget, Guidance, wayMarks, WAY } from "../src/game/guidance";
+import { directionsTarget, Guidance, objectiveWalkContinues, wayMarks, WAY } from "../src/game/guidance";
 
 /** A way of 60 m: 30 m east, then 30 m north (towards -z). */
 const way = (from = 0): [number, number][] => [[from, 0], [30, 0], [30, -30]];
@@ -131,4 +132,44 @@ describe("the way's marks", () => {
     expect(wayMarks([], 0)).toEqual([]);
     expect(wayMarks([[1, 1]], 0)).toEqual([]);
   });
+});
+
+
+describe("objective walk continuation", () => {
+  it("resolves a new leg after a door, exit or cave entry", () => {
+    for (const kind of ["door", "exit", "cave-entry"]) expect(objectiveWalkContinues(kind)).toBe(true);
+  });
+
+  it("ends at the person, a phone follow-up approach or a cave interaction", () => {
+    for (const kind of ["npc", "point", "glyph", "tree"]) expect(objectiveWalkContinues(kind)).toBe(false);
+  });
+});
+
+it("only resumes a leg if the same walk owns the expected zone change", () => {
+  const before = useStore.getState();
+  const walk = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), {
+    walkRevision: 1, zoneRevision: 1, inputStick: () => ({ x: 0, y: 0 }),
+    modes: {}, rides: {}, keys: new Set<string>(),
+  });
+  try {
+    useStore.getState().setScreen("play");
+    const resume = game.continueWalk(walk);
+    game.zoneRevision++;
+    resume();
+    expect(walk).toHaveBeenCalledOnce();
+
+    const interrupted = game.continueWalk(walk);
+    game.cancelGuidedWalk();
+    game.zoneRevision++;
+    interrupted();
+    expect(walk).toHaveBeenCalledOnce();
+
+    const replaced = game.continueWalk(walk);
+    game.zoneRevision += 2;
+    replaced();
+    expect(walk).toHaveBeenCalledOnce();
+  } finally {
+    useStore.setState(before);
+  }
 });

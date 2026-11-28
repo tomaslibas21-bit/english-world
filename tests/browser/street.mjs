@@ -182,8 +182,9 @@ function streetSnapshot(page) {
     const { game, store } = window.__ew;
     const { hud, conv, progress } = store.getState();
     const chatter = game.streetLife?.overheard;
+    const passing = document.querySelector(".street-bubble");
     return { street: game.streetState(), panel: hud.panel, talking: conv.active, memory: progress.street,
-      chatter: chatter && [chatter.id, chatter.extended, game.streetLife.bubbleLeft, document.querySelector(".street-bubble")?.style.transform],
+      chatter: chatter && [chatter.id, passing?.getAttribute("aria-expanded"), passing?.style.transform],
       player: game.player?.root.position.toArray(), pointer: game.pointer, air: game.hop?.air, keys: game.keys && [...game.keys] };
   });
 }
@@ -693,13 +694,11 @@ try {
           await assertChatterClear(`${viewport.join("x")} chatter with menu ${open ? "open" : "closed"}`);
         }
       }
-      await wait(async () => await bubble.isVisible() && await bubble.getAttribute("aria-expanded") === "false"
-        && await lineText(bubble).textContent() !== first,
-        "the second speaker's bubble appears");
+      await step(200);
+      assert.equal(await lineText(bubble).textContent(), first, "the same speaker stays pinned past the reading hold");
       assert.equal(await bubble.getAttribute("data-chatter"), id);
-      await checkSpeaker("second");
-      await saveChatter(1);
-      await wait(async () => !(await bubble.count()), "the snippet ends");
+      await press(bubble.locator(".street-bubble-text"));
+      await wait(async () => !(await bubble.count()), "the second tap dismisses the pinned snippet");
       if (await taskFolded() !== initiallyFolded) await press(toggleTask);
 
       const returnToSpawn = async () => {

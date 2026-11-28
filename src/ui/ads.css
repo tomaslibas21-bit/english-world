@@ -91,12 +91,20 @@
   pointer-events: auto;
   color: inherit;
   text-align: center;
-  cursor: pointer;
   font: inherit;
   min-height: 44px;
   max-width: 100%;
 }
 .truck-ad-caption .radio-words { min-width: 0; }
+.truck-ad-caption button:is(.truck-ad-text, .truck-ad-open) {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.truck-ad-text { text-align: inherit; }
+.truck-ad-open { display: grid; place-content: center; min-width: 44px; min-height: 44px; }
 @media (pointer: coarse) and (orientation: portrait) {
   .radio-strip.truck-ad-strip { bottom: calc(190px + env(safe-area-inset-bottom)); }
 }

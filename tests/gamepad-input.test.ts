@@ -364,3 +364,18 @@ describe("pad samples", () => {
     expect(nav.step(0, -1, PadButton.Left, PadButton.Left, 0.05)).toBe(PadButton.Left);
   });
 });
+
+it("notifies the walk of deliberate stick input while a transition blocks world controls", async () => {
+  const pad = controller();
+  const b = browser([pad]);
+  const pausedStick = vi.fn();
+  const link = b.attach({ scope: () => "foot", blocked: () => true, pausedStick });
+  await Promise.resolve();
+  pad.axes[0] = 0.15;
+  link.tick(0.016);
+  expect(pausedStick).not.toHaveBeenCalled();
+  pad.axes[0] = 0.6;
+  link.tick(0.016);
+  expect(pausedStick).toHaveBeenCalledOnce();
+  expect(link.input?.x).toBe(0);
+});

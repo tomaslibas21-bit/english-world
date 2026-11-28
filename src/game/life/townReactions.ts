@@ -12,7 +12,8 @@ import { ruinsBounds } from "../world/mexican";
 import { THEME } from "../world/theme";
 import type { Colliders } from "../world/util";
 import { BAY, SHORE, floorY, waterY } from "../water";
-import { ReactionSchedule, reactionDuration } from "./reacts";
+import { ReactionSchedule, type ReactionLine } from "./reacts";
+import { estimatedSpeech, PassingLine } from "./passingLine";
 import { speakTownLine } from "./townVoice";
 import { ActorTalk } from "../talkNatural/binding";
 
@@ -64,10 +65,21 @@ export function inTownRuins(p: Vector3) {
   return !!ruins && p.x >= ruins.minX && p.x <= ruins.maxX && p.z >= ruins.minZ && p.z <= ruins.maxZ;
 }
 
+export type ActiveReactionLine = ReactionLine & { passing: PassingLine };
+
+interface ActiveReaction {
+  speaker: Speaker;
+  id: number;
+  start: number;
+  passing: PassingLine;
+  kind: ReactKind;
+  lastAnchor?: { x: number; y: number };
+}
+
 export class TownReactions {
   readonly schedule = new ReactionSchedule();
   private pending?: { speaker: Speaker; at: number; force: boolean };
-  private active?: { speaker: Speaker; id: number; start: number; end: number; kind: ReactKind };
+  private active?: ActiveReaction;
   private voice?: AbortController;
   private acting?: ActorTalk;
   private farSwim = false;
@@ -76,6 +88,7 @@ export class TownReactions {
   constructor(private blocked: () => boolean) {}
 
   private request(kind: ReactKind, speaker: Speaker | undefined, force = false) {
+    if (this.active?.passing.pinned && !this.active.passing.dismissed) return false;
     if (!speaker || this.pending && !force) return false;
     if (kind !== "honk") return this.deliver(kind, speaker, force);
     const t = now();
@@ -86,20 +99,23 @@ export class TownReactions {
   }
 
   private deliver(kind: ReactKind, speaker: Speaker, force: boolean) {
+    if (this.active?.passing.pinned) return false;
     const start = now();
     if (!speaker.anchor(this.point)) return false;
     const line = this.schedule.say(kind, speaker.id, start, this.blocked(), force);
     if (!line) return false;
-    const duration = reactionDuration(line.text);
+    const passing = new PassingLine(line.text, line.lt, start);
     this.clearVoice();
-    this.active = { speaker, id: line.id, start, end: start + duration, kind };
-    useStore.getState().setHud({ reaction: line });
+    this.active = { speaker, id: line.id, start, passing, kind };
     const { ch, voice, female } = speaker;
     if (voice) {
       this.voice = new AbortController();
       const target = ch && { actor: ch, id: speaker.id, scope: "town" as const };
-      speakTownLine(target, voice, !!female, line.text, duration, this.voice.signal, target && (this.acting ??= new ActorTalk()));
+      const playback = speakTownLine(target, voice, !!female, line.text, estimatedSpeech(line.text), this.voice.signal,
+        target && (this.acting ??= new ActorTalk()));
+      passing.trackVoice(playback, now);
     }
+    useStore.getState().setHud({ reaction: { ...line, passing } });
     return true;
   }
 
@@ -122,11 +138,10 @@ export class TownReactions {
     this.schedule.conversation(conversation, t);
     if (!this.pending && !this.active && !this.voice) return;
     if (this.blocked()) { this.clear(); return; }
-    if (this.active && t >= this.active.end) {
-      if (audio.getState() !== "playing") this.clearVoice();
+    if (this.active?.passing.expired(t)) {
+      this.clearVoice();
       this.clearBubble();
     }
-    if (!this.active && this.voice && audio.getState() === "idle") this.clearVoice();
     if (this.pending && t >= this.pending.at) {
       const { speaker, force } = this.pending;
       this.pending = undefined;
@@ -137,21 +152,28 @@ export class TownReactions {
   position(id: number, camera: PerspectiveCamera, width: number, height: number) {
     const reaction = this.active;
     if (reaction?.id !== id || this.blocked()) return null;
-    const p = reaction.speaker.anchor(this.point);
-    if (!p || p.distanceToSquared(camera.position) > 35 ** 2) return null;
     const t = now();
-    const opacity = Math.max(0, Math.min(1, (t - reaction.start) / 0.15, (reaction.end - t) / 0.25));
-    p.applyMatrix4(camera.matrixWorldInverse);
-    if (p.z >= 0 && (reaction.kind === "swim" || reaction.kind === "boat")) {
-      // When heading out to sea, the person calling from the shore can be behind the camera.
-      return { x: width / 2 + Math.sign(p.x) * width, y: height, opacity };
+    const opacity = Math.max(0, Math.min(1, (t - reaction.start) / 0.15, reaction.passing.remaining(t) / 0.25));
+    const p = reaction.speaker.anchor(this.point);
+    if (p && p.distanceToSquared(camera.position) <= 35 ** 2) {
+      p.applyMatrix4(camera.matrixWorldInverse);
+      if (p.z >= 0 && (reaction.kind === "swim" || reaction.kind === "boat")) {
+        // When heading out to sea, the person calling from the shore can be behind the camera.
+        reaction.lastAnchor = { x: width / 2 + Math.sign(p.x) * width, y: height };
+      } else {
+        p.applyMatrix4(camera.projectionMatrix);
+        if (p.z >= -1 && p.z <= 1) reaction.lastAnchor = { x: (1 + p.x) * width / 2, y: (1 - p.y) * height / 2 };
+      }
     }
-    p.applyMatrix4(camera.projectionMatrix);
-    if (p.z < -1 || p.z > 1) return null;
-    return { x: (1 + p.x) * width / 2, y: (1 - p.y) * height / 2, opacity };
+    // Keep the text readable if the moving speaker leaves view before the hold ends.
+    return reaction.lastAnchor ? { ...reaction.lastAnchor, opacity } : null;
   }
 
-  extend(id: number) { if (this.active?.id === id) this.active.end += 3; }
+  dismiss(id: number) {
+    if (this.active?.id !== id) return;
+    this.clearVoice();
+    this.clearBubble();
+  }
 
   honk(car: TrafficCar) { this.request("honk", driver(car)); }
 

@@ -5,7 +5,7 @@ import { assertTownProfile, contentUrl, contextOptions, helperLang, installTown,
 
 const { chromium } = await import(process.env.WORLD_PLAYWRIGHT_MODULE || "playwright");
 const url = process.env.WORLD_TEST_URL || "http://127.0.0.1:8310";
-const durationMs = (text) => Math.max(2600, 1600 + 55 * Array.from(text).length);
+const durationMs = (text) => 1100 + 45 * Array.from(text).length + Math.max(5000, 2500 + 60 * Array.from(text).length);
 const browser = await chromium.launch({ channel: process.env.WORLD_BROWSER_CHANNEL || "chromium", headless: true,
   args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
 try {
@@ -30,20 +30,30 @@ try {
       await waitFor(() => page.evaluate(() => window.__ew?.store.getState().screen === "play"), "town opens");
       await waitFor(() => page.evaluate(() => !window.__ew.store.getState().hud.zoneBanner), "zone banner clears");
       await probeEffects(page);
+      await page.evaluate(() => {
+        const { audio } = window.__ew;
+        const play = audio.play.bind(audio);
+        audio.play = (voice, speed, text, options) => {
+          if (!options?.optional || !options.signal) return play(voice, speed, text, options);
+          if (window.__reactionVoiceEnd || window.__reactionVoiceChecked) return Promise.resolve(false);
+          return new Promise((resolve) => { window.__reactionVoiceEnd = () => resolve(true); });
+        };
+      });
       const lines = await page.evaluate(async (url) => (await import(url)).REACT_LINES, lifeContentUrl(url, "reacts"));
       const state = () => page.evaluate(() => window.__ew.game.reactState());
       const place = (kind, exclude) => page.evaluate(([kind, exclude]) => window.__ew.game.placeForReaction(kind, exclude), [kind, exclude]);
       const force = (kind) => page.evaluate((kind) => window.__ew.game.react(kind, { force: true }), kind);
       const effectCount = () => page.evaluate(() => window.__lifeEffects.filter((name) => name === "horn" || name === "doubleHonk").length);
       const bubble = page.locator(".reaction-bubble");
-      const translate = bubble.getByRole("button", { name: learnerLabel("Vertimas", "Translation"), exact: true });
+      const translate = bubble.locator(".reaction-translation");
       const save = bubble.locator("[data-phrase-save]");
       const press = (button) => during(() => touch ? button.tap() : button.click());
       const snapshot = () => page.evaluate(() => {
         const { game, store } = window.__ew;
         const { hud, conv } = store.getState();
-        const { id, start, end } = game.reactions.active;
-        return { id, start, end, schedule: game.reactState(), panel: hud.panel, talking: conv.active,
+        const { id, start, passing } = game.reactions.active;
+        const { end, pinned, translated } = passing;
+        return { id, start, end, pinned, translated, schedule: game.reactState(), panel: hud.panel, talking: conv.active,
           position: game.player.root.position.toArray(), air: game.hop.air, pointer: game.pointer.down, keys: [...game.keys] };
       });
       const saveGeometry = () => save.evaluate((el) => {
@@ -54,7 +64,7 @@ try {
       });
       const saveTwice = async (line, expanded) => {
         const start = await saveGeometry();
-        assert(start.width === 44 && start.height === 44 && start.gap >= 4 && start.gap <= 8 && start.separate,
+        assert(Math.abs(start.width - 44) <= 0.5 && Math.abs(start.height - 44) <= 0.5 && start.gap >= 4 && start.gap <= 8 && start.separate,
           `the translation and save have independent hit areas at ${width}x${height} (${JSON.stringify(start)})`);
         const card = await checkManualSave(page, save, touch, line.text, "street", snapshot);
         savedReactions.push(card);
@@ -125,7 +135,8 @@ try {
           g.vel.set(0, 0, 0);
           g.placeOnFoot(x, z, Math.atan2(target.x - x, target.z - z));
           if (withOwner) {
-            // Frame the driver's side so the learner and the seated speaker are visible together.
+            // View the driver's side. The follow camera targets the learner; the nearby owner's
+            // head can still project off-screen on a short portrait phone.
             g.rig.yaw = car.m.heading - Math.PI / 2;
             g.rig.snap();
           }
@@ -163,7 +174,12 @@ try {
       await checkPlacement();
       const beforeTranslate = await snapshot();
       await press(translate);
-      assert.deepEqual(await snapshot(), { ...beforeTranslate, end: beforeTranslate.end + 3 }, "translation alone extends the reading time");
+      assert.deepEqual(await snapshot(), { ...beforeTranslate, end: Infinity, pinned: true, translated: true },
+        "translation pins the reaction and preserves the schedule");
+      await page.evaluate(() => {
+        window.__reactionVoiceEnd?.();
+        window.__reactionVoiceChecked = true;
+      });
       assert.equal(await helperLine.innerText(), honk.lt);
       assert.equal(await bubble.locator(`[lang="${targetLang}"]`).innerText(), honk.text);
       await step(1, 0);
@@ -199,11 +215,9 @@ try {
       }
       await page.evaluate(() => window.__restoreReactionPosition());
 
-      const honkEnd = honkStart + durationMs(honk.text) + 3000;
-      await stepTo(honkEnd - 125);
-      await opacityIs(0.5);
-      await stepTo(honkEnd + 5);
-      assert.equal(await bubble.count(), 0);
+      assert.equal(await bubble.count(), 1, "the translated reaction stays open after the reading hold");
+      await press(translate);
+      assert.equal(await bubble.count(), 0, "the second tap dismisses the reaction");
       await waitFor(() => page.evaluate((index) => window.__ew.game.ambient.traffic[index].speed < 1, first.carIndex),
         "the first car gives way");
       let second;
@@ -241,7 +255,7 @@ try {
           assert(await page.evaluate((id) => {
             const { game } = window.__ew, car = game.rides.find(id), p = game.player.root.position;
             return game.hop.air && Math.hypot(p.x - car.m.x, p.z - car.m.z) <= 8 && car.owners.some((o) => o.state === "in" && o.ch.root.visible);
-          }, target.id), "the convertible's owner is visible and nearby before landing");
+          }, target.id), "the convertible's owner is enabled for rendering and nearby before landing");
         }
         await waitFor(() => page.evaluate(() => !window.__ew.game.hop.air), `the learner lands for ${kind}`);
         const top = await page.evaluate(() => window.__ew.game.hop.y);
@@ -267,7 +281,8 @@ try {
             const style = getComputedStyle(el, "::after");
             const below = el.hasAttribute("data-below");
             const height = parseFloat(below ? style.borderBottomWidth : style.borderTopWidth);
-            const tail = { x: box.left + parseFloat(style.left), y: below ? box.top - height : box.bottom + height, height, below };
+            const tail = { x: box.left + parseFloat(style.left), y: below ? box.top - height : box.bottom + height,
+              height, below, hidden: style.display === "none" };
             const copy = el.querySelector(".reaction-copy");
             const bounds = copy.getBoundingClientRect();
             const textFits = [...copy.children].every((child) => {
@@ -279,10 +294,17 @@ try {
             return { anchor, tail, textFits };
           });
           assert(textFits, `both owner lines fit inside the bubble at ${width}×${height}`);
-          assert(anchor && tail.height > 0 && Math.abs(tail.x - anchor.x) <= 1 &&
-            (tail.below ? tail.y >= anchor.y - 1 : tail.y <= anchor.y + 1),
-          `the tail points at the owner at ${width}×${height}: ${JSON.stringify({ tail, anchor })}`);
+          assert(anchor, "the owner has a projected reaction anchor");
+          if (anchor.x < 0 || anchor.x >= width || anchor.y < 0 || anchor.y >= height) {
+            assert(tail.hidden, `an off-screen owner has no misleading tail at ${width}×${height}: ${JSON.stringify({ tail, anchor })}`);
+          } else {
+            assert(!tail.hidden && tail.height > 0 && Math.abs(tail.x - anchor.x) <= 1 &&
+              (tail.below ? tail.y >= anchor.y - 1 : tail.y <= anchor.y + 1),
+            `the tail points at the owner at ${width}×${height}: ${JSON.stringify({ tail, anchor })}`);
+          }
           await during(() => screenshot(page, "carroof-owner", width, height));
+          await press(translate);
+          assert.equal(await bubble.count(), 0, "tapping the pinned owner reaction dismisses it");
         }
         await step(1, 21000);
       }

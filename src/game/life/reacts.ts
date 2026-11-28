@@ -14,10 +14,6 @@ export interface ReactionLine {
   speaker: string;
 }
 
-export function reactionDuration(text: string) {
-  return Math.max(2.6, 1.6 + 0.055 * Array.from(text).length);
-}
-
 export class ReactionSchedule {
   private kinds = new Map<ReactKind, number>();
   private people = new Map<string, number>();
