@@ -323,7 +323,7 @@ export function createChatterLayout(group: HTMLElement, hud: HTMLElement, layer:
 
   function findPlacement(boxes: readonly PlacedNametag[]) {
     const anchor = getAnchor();
-    if (!anchor) return;
+    group.toggleAttribute("data-caption-unanchored", !anchor);
     prepare();
     if (!screen || !width || !height) return;
     if (blockersDirty) {
@@ -380,7 +380,7 @@ export function createChatterLayout(group: HTMLElement, hud: HTMLElement, layer:
         if (cached.topHud) controlsBottom = Math.max(controlsBottom, cached.bottom);
       }
     }
-    const headX = anchor.x * screenWidth / 100, headY = anchor.y * screenHeight / 100;
+    const headX = anchor ? anchor.x * screenWidth / 100 : screenWidth / 2, headY = anchor ? anchor.y * screenHeight / 100 : 4;
     const full = height + overflow;
     if (taskBottom > 0) {
       // With the task card open the bubble may shrink and scroll its text rather than cover the card.

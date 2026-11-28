@@ -1,3 +1,4 @@
+import { plainCaptionSentence, showNpcCaption } from "../kit/npcCaption";
 // The grotto's listening quest while someone is down there (plan.ts has its rules, Cave.ts its picture): the glyph
 // stones call out, one at a time, a phrase the learner already knows, heard from where the stone stands (louder as one
 // gets near, to the left or the right as it lies); at a stone, the learner picks what the phrase means or says it back,
@@ -301,7 +302,11 @@ export class CaveQuest {
       const h = P.heard(this.ear.x, this.ear.z, this.ear.yaw, stone.x, stone.z);
       return { gain: first ? Math.max(h.gain, 0.24) : h.gain, pan: h.pan };
     };
+    const phrase = this.phrases.get(stone.id);
+    const finishCaption = showNpcCaption({ key: phrase?.id ?? stone.id, situationId: phrase?.id ? P.TREE_SIT : phrase?.sitId ?? "",
+      sentence: phrase?.s ?? plainCaptionSentence(text, phrase?.lt ?? "") });
     void audio.callFrom(this.voice, 1, text, at, owner.signal).then((said) => {
+      if (said) finishCaption?.();
       if (this.calling !== owner) return;
       if (said && richFx() && useStore.getState().settings.quality === "high") this.callFlash = 0.5;
       else this.stopCalling();
@@ -379,9 +384,13 @@ export class CaveQuest {
     opening.playback?.abort();
     const playback = opening.playback = new AbortController();
     opening.studyPlayback = !!useStore.getState().hud.glyph?.solved;
+    const phrase = opening.phrase;
+    const finishCaption = showNpcCaption({ key: phrase.id ?? opening.id, situationId: phrase.id ? P.TREE_SIT : phrase.sitId ?? "",
+      sentence: phrase.s ?? plainCaptionSentence(phrase.en, phrase.lt) });
     void audio.play(this.voice, 1, opening.phrase.en, {
       male: this.voice.endsWith("_m"), optional: true, recordingOnly: true, signal: playback.signal,
-    }).then(() => {
+    }).then((played) => {
+      if (played) finishCaption?.();
       if (this.glyphOpening === opening && opening.playback === playback) opening.playback = undefined;
     });
   }

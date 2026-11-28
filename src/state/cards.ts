@@ -4,7 +4,7 @@
 // blocked storage keep the cards for this session). The logic is pure functions with an explicit
 // `now`, so it is unit-tested (tests/cards.test.ts); `useCards` is the small store the UI uses.
 import { create } from "zustand";
-import type { Sentence } from "../convo/compose";
+import type { Sentence, Unit } from "../convo/compose";
 import { ipaForSentence } from "../convo/ipa";
 import { EDITION } from "../edition";
 
@@ -19,7 +19,7 @@ export interface Card {
   ipa?: string;
   /** Where the learner met it: the whole sentence and its natural Lithuanian (`say`: the spoken
    *  form, only when it differs from `en`, e.g. prices, so the voice clip can be found). */
-  sentence: { en: string; lt: string; say?: string };
+  sentence: { en: string; lt: string; say?: string; lineId?: string; units?: Unit[] };
   situationId: string;
   /** A resolved source label for cards earned outside the situation catalog. */
   sourceLabel?: string;
@@ -110,6 +110,13 @@ function sourceOf(s: Sentence): CardInput["sentence"] {
 export function sentenceInput(s: Sentence, situationId: string): CardInput {
   const sentence = sourceOf(s);
   return { en: sentence.en, lt: sentence.lt, ipa: ipaFor(sentence.en, s.say), sentence, situationId };
+}
+
+/** The composed NPC line retained with a caption card. */
+export function savedCaptionSentence(card?: Card): Sentence | undefined {
+  const stored = card?.sentence;
+  if (!stored?.lineId) return;
+  return { en: stored.en, nat: stored.lt, say: stored.say ?? stored.en, units: stored.units ?? [] };
 }
 
 /** The card for one tapped unit of a sentence, or null when it has no Lithuanian of its own
@@ -231,6 +238,12 @@ export function parseCards(raw: unknown, now = Date.now()): Card[] {
       due: num(x.due, startOfDay(createdAt)),
     };
     if (str(s.say).trim()) c.sentence.say = str(s.say).trim();
+    if (str(s.lineId).trim()) c.sentence.lineId = str(s.lineId).trim();
+    if (Array.isArray(s.units)) c.sentence.units = s.units.flatMap((unit: unknown) => {
+      if (!unit || typeof unit !== "object" || !("en" in unit) || !("lt" in unit)) return [];
+      if (typeof unit.en !== "string" || typeof unit.lt !== "string") return [];
+      return [{ en: unit.en, lt: unit.lt, ...("flag" in unit && typeof unit.flag === "string" ? { flag: unit.flag } : {}) }];
+    });
     if (str(x.ipa).trim()) c.ipa = str(x.ipa).trim();
     if (str(x.speakerId).trim()) c.speakerId = str(x.speakerId).trim();
     if (str(x.sourceLabel).trim()) c.sourceLabel = str(x.sourceLabel).trim();
@@ -395,7 +408,12 @@ export const useCards = create<CardsState>((set, get) => {
         if (TO_FLUENT) mirrorToFluentSteps(added);
         onAdded?.(persisted);
       }
-      return added[0] ?? get().cards.find((c) => cardKey(c.en) === cardKey(input.en)) ?? null;
+      if (added.length) return added[0];
+      const existing = cards.find((c) => cardKey(c.en) === cardKey(input.en));
+      if (!existing || existing.sentence.lineId || !input.sentence.lineId || !input.lt.trim()) return existing ?? null;
+      const enriched = { ...existing, ...input, id: existing.id };
+      commit(cards.map((card) => card === existing ? enriched : card));
+      return enriched;
     },
     addMany: (inputs) => {
       const { cards, added } = addCards(get().cards, inputs, Date.now());

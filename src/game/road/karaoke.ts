@@ -1,6 +1,7 @@
 import { audio, type FilePlayback } from "../audio";
 import { boardFaces, type FaceMode } from "../kit/boardFaces";
 import type { Phrase } from "./words";
+import { captionGatePhrase } from "./gateCaption";
 
 const STALL_MS = 1500, FADE_MS = 600;
 export const WRONG_PHRASE_DELAY = 0.7;
@@ -77,6 +78,7 @@ class Karaoke {
   show(phrase: Phrase, correction = false) {
     this.stop();
     const line: Line = this.line = { phrase, correction, clip: audio.playFile(phrase.fClip), time: 0, lastMove: performance.now() };
+    captionGatePhrase(phrase);
     this.mountLine();
     this.listeners.forEach((listener) => listener());
     const tick = (now: number) => {

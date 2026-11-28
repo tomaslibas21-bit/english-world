@@ -4,6 +4,7 @@ import { useCenoteTour } from "../game/cenoteTour/store";
 import { game } from "../game/gameRef";
 import { HL, L, TL } from "./i18n";
 import { Icon } from "./icons";
+import { InlineNpcCaption } from "./kit/InlineNpcCaption";
 import { GlossLine } from "./kit/GlossLine";
 import "./cenoteTour.css";
 
@@ -53,7 +54,7 @@ export default function CenoteTour({ touch }: { touch: boolean }) {
         {L("Pabandykite dar kartą.")} {mic.heard && <span lang={TL}>{mic.heard}</span>}
       </small>}
       <div data-line={line.key} data-speaker="ines" className="cenote-tour-line" aria-live="polite">
-        <GlossLine sentence={line.sentence} compact={natural} gloss interactive={false} />
+        <InlineNpcCaption key={line.key} line={{ ...line, situationId: line.source?.situationId ?? "x14-cenote" }} />
       </div>
       {answer && <div data-line={answer.key} data-speaker="learner" className="cenote-tour-answer">
         <GlossLine sentence={answer.sentence} compact={natural} gloss interactive={false} />

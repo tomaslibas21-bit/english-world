@@ -223,7 +223,9 @@ describe("passing-line controls", () => {
     expect(markup).toContain("data-phrase-save");
     expect(markup).toContain("data-passing-close");
     expect(markup).toMatch(/passing-line-first-row[^>]*><svg[^>]*passing-line-pin/);
-    expect(markup.match(/<button /g)).toHaveLength(3);
+    expect(markup.match(/<button /g)).toHaveLength(5);
+    expect(markup).toContain(`>${L("LT")}</button>`);
+    expect(markup).toContain(">IPA</button>");
     expect(markup).not.toMatch(/<button\b[^>]*>(?:(?!<\/button>).)*<button\b/s);
     expect(passing.pinned).toBe(true);
     expect(passing.dismissed).toBe(false);

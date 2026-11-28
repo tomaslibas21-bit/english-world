@@ -2,19 +2,21 @@ import { GameExit } from "./kit/GameExit";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ASK_WAY_LINES, ASK_WAY_NPC, ASK_WAY_SITUATION, ASK_WAY_UI as directions } from "../content/ask-way-lines";
 import { LOCATIONS } from "../content/locations";
-import { PHOTO_THINGS, PHOTO_WALK_SITUATION, PHOTO_WALK_UI as words } from "../content/photo-walk-lines";
+import { PHOTO_THINGS, PHOTO_WALK_NPC, PHOTO_WALK_SITUATION, PHOTO_WALK_UI as words } from "../content/photo-walk-lines";
 import { HL, L, TL } from "./i18n";
 import { STRINGS } from "./strings";
 import type { PhotoThingId } from "../content/townQuests";
 import type { Sentence } from "../convo/compose";
 import { speechSupported } from "../convo/speech";
 import { game } from "../game/gameRef";
+import { useStore } from "../state/store";
 import { conversationLine } from "../game/kit/lines";
 import { phraseEntries } from "../game/kit/phrases";
 import { richFx } from "../game/quality";
 import { readPhoto } from "../game/photowalk/photos";
 import { useTownQuests, type Destination } from "../game/photowalk/store";
 import { Icon } from "./icons";
+import { InlineNpcCaption } from "./kit/InlineNpcCaption";
 import { GlossLine } from "./kit/GlossLine";
 import { PhraseChooser } from "./kit/PhraseChooser";
 import { PhraseSave } from "./kit/PhraseSave";
@@ -65,7 +67,7 @@ function PhotoPage({ thing, found }: { thing: typeof PHOTO_THINGS[number]; found
             onClick={() => act("replay-clue")}><Icon name="speaker" size={16} /></button>}
         </div>
         {expanded && <div ref={note} className="photo-clue-phrase">
-          <PhotoPhrase sentence={photoLine(`pw_w_${thing.id}`)} />
+          <InlineNpcCaption line={{ ...photoSource, key: `pw_w_${thing.id}`, sentence: photoLine(`pw_w_${thing.id}`), speakerId: PHOTO_WALK_NPC }} />
         </div>}
       </>}
   </li>;
@@ -187,6 +189,7 @@ export function PhotoWalkOverlay() {
 
 function DirectionLines({ place }: { place: Destination }) {
   const [revealed, setRevealed] = useState<string[]>([]);
+  const lt = useStore((state) => state.settings.lt);
   return <div className="direction-lines">
     {place.lines.map((key) => {
       const sentence = conversationLine(ASK_WAY_SITUATION, ASK_WAY_NPC, key, ASK_WAY_LINES, false);
@@ -195,7 +198,7 @@ function DirectionLines({ place }: { place: Destination }) {
         <button type="button" data-line={key} aria-expanded={gloss}
           onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") event.stopPropagation(); }}
           onClick={() => setRevealed((ids) => gloss ? ids.filter((id) => id !== key) : [...ids, key])}>
-          <GlossLine sentence={sentence} gloss={gloss} compact />
+          <GlossLine sentence={sentence} gloss={lt || gloss} compact />
         </button>
         <PhraseSave sentence={sentence} {...directionSource} />
       </div>;

@@ -10,6 +10,7 @@ import { TownToast } from "./Toasts";
 import { Icon } from "./icons";
 import { HL, L } from "./i18n";
 import { GameExit } from "./kit/GameExit";
+import { InlineNpcCaption } from "./kit/InlineNpcCaption";
 import { GlossLine } from "./kit/GlossLine";
 import type { PhotoThingId } from "../content/townQuests";
 import { conversationLine } from "../game/kit/lines";
@@ -40,6 +41,7 @@ export function PhotoChip() {
   const { found } = useWalk();
   const row = useRef<HTMLDivElement>(null);
   const [openClue, setOpenClue] = useState<PhotoThingId | null>(null);
+  const lt = useStore((state) => state.settings.lt);
   const phone = isPhoneDevice();
   const rich = richFx();
   useLayoutEffect(() => {
@@ -93,8 +95,8 @@ export function PhotoChip() {
     } as CSSProperties} data-rich={rich}>
       {rich && <span className="photo-placeholder" aria-hidden>{PHOTO_THINGS.find(({ id }) => id === pinned)!.icon}</span>}
       <div>
-        <GlossLine sentence={photoLine(`pw_n_${pinned}`)} gloss compact />
-        <GlossLine sentence={photoLine(`pw_w_${pinned}`)} gloss compact />
+        <GlossLine sentence={photoLine(`pw_n_${pinned}`)} gloss={lt} compact />
+        <InlineNpcCaption key={pinned} line={{ key: `pw_w_${pinned}`, sentence: photoLine(`pw_w_${pinned}`), situationId: PHOTO_WALK_SITUATION, speakerId: PHOTO_WALK_NPC }} />
       </div>
       {rich && <button type="button" className="photo-replay" data-pad-tool="photo-clue-replay" aria-label={L(directions.replay)} title={L(directions.replay)}
         onClick={() => game?.modeAction("photowalk", "replay-clue")}><Icon name="speaker" size={18} /></button>}

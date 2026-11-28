@@ -1,6 +1,6 @@
 import { BALL_WORDS } from "@/content/billiards-lines";
 import { foldAccents } from "@/convo/normalize";
-import { sayItWords, type SayItTarget } from "@/game/kit/sayIt";
+import { sayItWords, type SayItTarget } from "@/game/kit/sayItWords";
 import type { Call } from "@/game/billiards/calls";
 import type { Pocket } from "@/game/billiards/physics";
 

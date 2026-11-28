@@ -14,7 +14,7 @@
   align-items: start;
   gap: 12px;
 }
-.taxi-line, .taxi-choices {
+.taxi-choices {
   padding: 12px 16px;
   background: var(--panel-solid);
   color: var(--ink);

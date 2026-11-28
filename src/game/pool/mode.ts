@@ -1,3 +1,5 @@
+import type { Sentence } from "../../convo/compose";
+import { captionPoolVoice } from "./caption";
 import * as THREE from "three";
 import { NPCS } from "../../content/npcs";
 import { POOL_LINES } from "../../content/pool-lines";
@@ -27,7 +29,7 @@ import { poolSave, resetPoolUi, usePool } from "./store";
 type Phase = "entering" | "opening" | "play" | "closing" | "result";
 type CueSlot = "cue" | "aside";
 type Cue = { key: string; speaker: PoolKid; at: number; hold: number; slot: CueSlot };
-type Voice = { count: boolean; expires: number; key: string; speaker: PoolKid; voice: string; speed: number; say: string; seconds: number; male: boolean };
+type Voice = { sentence?: Sentence; count: boolean; expires: number; key: string; speaker: PoolKid; voice: string; speed: number; say: string; seconds: number; male: boolean };
 const handY: Record<PoolKid, number> = { vale: 0.58, diego: 0.70, santi: 0.64 };
 const paddlePhase: Record<Receiver, number> = { learner: 1.5, vale: 0, diego: 2.6, santi: 4.3 };
 const moveKeys = new Set(["w", "a", "s", "d", "arrowup", "arrowleft", "arrowdown", "arrowright"]);
@@ -282,7 +284,7 @@ class PoolMode implements GameMode {
       if (seconds && volume > 0) {
         const count = slot === "aside" && /^pl_n\d+$/.test(key);
         if (slot === "cue" && this.phase === "play") this.voices = this.voices.filter((line) => !line.count);
-        const next = { key, speaker, voice, speed, say: sentence.say, seconds: seconds / (slowVoice ? 0.82 : 1),
+        const next = { key, speaker, voice, speed, sentence, say: sentence.say, seconds: seconds / (slowVoice ? 0.82 : 1),
           male: npc.gender === "m", count, expires: this.clock + hold };
         if (this.quietForDirection(next.seconds)) continue;
         if (slot === "cue" && this.phase === "play") this.speak(next);
@@ -307,6 +309,7 @@ class PoolMode implements GameMode {
   }
 
   private speak(next: Voice, call?: PoolCall) {
+    const finishCaption = captionPoolVoice(next.key, next.speaker, next.seconds, call, next.sentence);
     const run = ++this.voiceRun;
     this.voiceUntil = this.clock + next.seconds + 0.08;
     this.playingVoice = true;
@@ -328,6 +331,7 @@ class PoolMode implements GameMode {
       : fallback();
     void playback.then(async (played) => {
       if (!played && call && exact && current()) played = await fallback();
+      if (played) finishCaption?.();
       acting?.finish(line);
       if (!played && call && current()) audio.sfx("poolCall", call === "no" ? 0.58 : 0.8);
       if (this.voiceRun === run) {

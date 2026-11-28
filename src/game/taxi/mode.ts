@@ -88,7 +88,7 @@ class TaxiMode implements GameMode {
   private dialogue = new ModeDialogue({
     say: (line) => {
       this.padCancel();
-      if (line && useTaxi.getState().gloss) this.run?.review?.add(line.sentence);
+      if (line) this.run?.review?.add(line.sentence);
       useTaxi.setState({ line, revealed: null });
     },
     choices: (choices) => {

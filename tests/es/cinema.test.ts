@@ -566,8 +566,10 @@ describe("the museum cinema", () => {
       useCinema.setState({ paused: false, target: { id: "catch", x: 195, y: 100,
         catch: { side, aim: side, ready: true, travel: 87 } } });
       const receiving = renderToStaticMarkup(createElement(Cinema));
-      expect(receiving).toContain(`<strong lang="es">${call.text}</strong>`);
-      expect(receiving).toContain(`<small lang="${lt ? "lt" : "en"}">${lt ? call.lt : call.en}</small>`);
+      expect(receiving).toContain('data-npc-caption="true"');
+      expect(receiving).toContain('class="npc-caption-target" lang="es"');
+      expect(receiving.replace(/<[^>]*>/g, "")).toContain(call.text);
+      expect(receiving).toContain(`<small class="street-tr" lang="${lt ? "lt" : "en"}">${lt ? call.lt : call.en}</small>`);
       expect(receiving).toContain('data-aligned="true"');
     }
   });

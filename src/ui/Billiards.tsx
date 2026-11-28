@@ -10,6 +10,7 @@ import { speechSupported } from "../convo/speech";
 import { HL, L } from "./i18n";
 import { Icon } from "./icons";
 import { FeedbackBadge } from "./kit/FeedbackBadge";
+import { InlineNpcCaption } from "./kit/InlineNpcCaption";
 import { GlossLine } from "./kit/GlossLine";
 import { PhraseChooser } from "./kit/PhraseChooser";
 import { PhraseSave } from "./kit/PhraseSave";
@@ -51,9 +52,8 @@ function BallRow({ name, balls, active }: { name: string; balls: RackBall[]; act
 }
 
 function Speech({ line }: { line: KitLine }) {
-  return <div className="bl-speech phrase-save-row" data-line={line.key}>
-    <GlossLine sentence={line.sentence} gloss compact />
-    <PhraseSave sentence={line.sentence} {...source} />
+  return <div className="bl-speech" data-line={line.key}>
+    <InlineNpcCaption key={line.key} line={{ ...line, ...source, speakerId: BILLIARDS_NPC }} />
   </div>;
 }
 

@@ -1,0 +1,59 @@
+import { useLayoutEffect, useRef } from "react";
+import { useNpcCaption, type CaptionLine } from "../../game/kit/npcCaption";
+import { useTaxi } from "../../game/taxi/store";
+import { useStore } from "../../state/store";
+import { NpcCaption } from "./NpcCaption";
+import { createBubblePlacement } from "../street/bubblePlacement";
+
+const BLOCKERS = [
+  ".joy", ".jump-btn", ".act-btn", ".drive-horn", ".brake-btn", ".prompt", ".game-exit", ".toolbar",
+  ".toolbar-drawer", ".objective-card", ".minimap", ".photo-controls", ".street-card",
+  ".directions-card", ".phone-ring", ".taxi-action", ".taxi-route", ".taxi-choices", ".mode-score-card",
+  ".surf-top", ".surf-say", ".surf-choices", ".road-header", ".road-gate-card", ".road-karaoke",
+  ".gym-header-bar", ".gym-bottom", ".bl-header", ".bl-panel",
+  ".cenote-tour-card", ".pool-call", ".pool-top", ".pool-help-stack", ".loteria-caption-scroll", ".loteria-board",
+  ".barista-cue", ".barista-bottom", ".photo-sheet button", ".photo-clue", ".cinema-steer", ".toast",
+].join(", ");
+
+export function NpcCaptionLayer() {
+  const active = useNpcCaption((s) => s.caption);
+  const blocked = useStore((s) => s.screen !== "play" || s.hud.panel || s.conv.active || s.hud.flight);
+  const mode = useStore((s) => s.hud.modeScreen?.id);
+  const taxiResult = useTaxi((s) => !!s.result);
+  if (!active || blocked || (mode === "taxi" && !taxiResult) || (mode && active.mode !== mode)) return null;
+  return <PositionedCaption key={active.id} id={active.id} line={active.line} />;
+}
+
+function PositionedCaption({ id, line }: { id: number; line: CaptionLine }) {
+  const layer = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = layer.current!;
+    const position = () => {
+      const inline = document.querySelector(`[data-inline-caption="${id}"]`);
+      element.hidden = !!inline?.getClientRects().length;
+      if (element.hidden) return;
+      const { clientWidth: width, clientHeight: height } = document.documentElement;
+      const bounds = Array.from(document.querySelectorAll(BLOCKERS)).flatMap((el) => {
+        if (element.contains(el) || !(el.checkVisibility?.({ visibilityProperty: true }) ?? getComputedStyle(el).visibility !== "hidden")) return [];
+        const rect = el.getBoundingClientRect();
+        return rect.width && rect.height && rect.bottom > 0 && rect.top < height ? [rect] : [];
+      });
+      const { place, blockers } = createBubblePlacement(bounds.length);
+      bounds.forEach(({ left, top, right, bottom }, index) => Object.assign(blockers[index], { left, top, right, bottom }));
+      const fallback = { x: Math.max(8, (width - element.offsetWidth) / 2), y: 8 };
+      const placement = place(width / 2, 4, element.offsetWidth, element.offsetHeight, width, height, bounds.length);
+      element.toggleAttribute("data-caption-fallback", !placement);
+      const placed = placement ?? fallback;
+      const transform = `translate(${placed.x}px, ${placed.y}px)`;
+      if (element.style.transform !== transform) element.style.transform = transform;
+    };
+    position();
+    const resize = new ResizeObserver(position);
+    resize.observe(element);
+    window.addEventListener("resize", position);
+    // Controls mount and move as modes advance independently of the spoken line.
+    const layout = setInterval(position, 180);
+    return () => { resize.disconnect(); window.removeEventListener("resize", position); clearInterval(layout); };
+  }, [id]);
+  return <div className="npc-caption-layer" ref={layer}><NpcCaption line={line} /></div>;
+}

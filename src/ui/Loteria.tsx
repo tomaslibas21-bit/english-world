@@ -10,6 +10,7 @@ import { loteriaPicture } from "../game/loteria/location";
 import { loteriaNames, useLoteria, type CardLabel } from "../game/loteria/store";
 import { Icon } from "./icons";
 import { HL, L, TL } from "./i18n";
+import { InlineNpcCaption } from "./kit/InlineNpcCaption";
 import { GlossLine } from "./kit/GlossLine";
 import { PhraseChooser } from "./kit/PhraseChooser";
 import { PhraseSave } from "./kit/PhraseSave";
@@ -56,8 +57,7 @@ function Line({ line, kind }: { line: KitLine | null; kind: "caller" | "verse" |
     data-card-name={kind === "caller" && line.key.startsWith("lt_c_") || undefined}>
     {kind === "neighbor" && <b className="loteria-speaker">{TONA_LT.nom}</b>}
     <div className="phrase-save-row">
-      <GlossLine sentence={line.sentence} gloss source={source} />
-      <PhraseSave sentence={line.sentence} {...source} />
+      <InlineNpcCaption key={line.key} line={{ ...line, ...source }} />
     </div>
   </div>;
 }

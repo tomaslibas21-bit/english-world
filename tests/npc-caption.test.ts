@@ -1,0 +1,141 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { createElement } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TAXI_CONVERSATION } from "../src/content/taxi";
+import { TAXI_LINES } from "../src/content/taxi-lines";
+import { loadSituation } from "../src/content/situations/catalog";
+import { setVariety, type Sentence } from "../src/convo/compose";
+import { EDITION } from "../src/edition";
+import { audio } from "../src/game/audio";
+import { ModeDialogue } from "../src/game/kit/dialogue";
+import { conversationLine } from "../src/game/kit/lines";
+import { captionDetails, captionHold, extendNpcCaption, saveNpcCaption, showNpcCaption, useNpcCaption } from "../src/game/kit/npcCaption";
+import { poolCallCaption } from "../src/game/pool/caption";
+import { cardKey, parseCards, savedCaptionSentence, sentenceInput, useCards } from "../src/state/cards";
+import { useStore } from "../src/state/store";
+import { CaptionText, NpcCaption } from "../src/ui/kit/NpcCaption";
+import { L } from "../src/ui/i18n";
+
+const source = { situationId: TAXI_CONVERSATION.situation, speakerId: TAXI_CONVERSATION.npc };
+const line = (key: string) => ({ ...source, key,
+  sentence: conversationLine(source.situationId, source.speakerId, key, TAXI_LINES, false)!,
+});
+
+beforeEach(async () => {
+  await loadSituation(source.situationId);
+  vi.useFakeTimers();
+  setVariety("default");
+  useStore.getState().setSettings({ lt: false, ipa: false });
+  useCards.setState({ cards: [], keys: new Set() });
+});
+afterEach(() => {
+  vi.runOnlyPendingTimers();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe.skipIf(EDITION.id !== "es")("NPC captions", () => {
+  it("holds at least five seconds after playback, with longer reading time for long sentences", () => {
+    const direction = line("tx_r1_c1");
+    const hold = captionHold(direction.sentence, false);
+    expect(hold).toBeGreaterThanOrEqual(5000);
+    expect(captionHold({ ...direction.sentence, en: direction.sentence.en.repeat(4) }, false)).toBeGreaterThan(hold);
+    const finish = showNpcCaption(direction, 1);
+    vi.advanceTimersByTime(1100);
+    finish?.();
+    vi.advanceTimersByTime(hold - 1);
+    expect(useNpcCaption.getState().caption?.line).toBe(direction);
+    vi.advanceTimersByTime(1);
+    expect(useNpcCaption.getState().caption).toBeNull();
+  });
+
+  it("replaces the old line immediately and ignores its delayed completion", () => {
+    const finish = showNpcCaption(line("tx_r1_c1"), 1);
+    vi.advanceTimersByTime(4500);
+    const tip = line("tx_r1_tip_great");
+    showNpcCaption(tip, 1);
+    const deadline = useNpcCaption.getState().caption?.endsAt;
+    vi.advanceTimersByTime(3000);
+    finish?.();
+    expect(useNpcCaption.getState().caption?.line).toBe(tip);
+    expect(useNpcCaption.getState().caption?.endsAt).toBe(deadline);
+  });
+
+  it("uses conversation translation and IPA settings, independently of learner-answer settings", () => {
+    expect(captionDetails(useStore.getState().settings)).toEqual({ translation: false, ipa: false });
+    useStore.getState().setSettings({ ipa: true, sayLt: true, sayIpa: false });
+    expect(captionDetails(useStore.getState().settings)).toEqual({ translation: false, ipa: true });
+    expect(captionDetails(useStore.getState().settings, true)).toEqual({ translation: true, ipa: true });
+    const direction = line("tx_r1_c1");
+    showNpcCaption(direction, 0);
+    vi.advanceTimersByTime(4900);
+    extendNpcCaption(direction, true);
+    vi.advanceTimersByTime(1100);
+    expect(useNpcCaption.getState().caption?.line).toBe(direction);
+  });
+
+  it("saves source ID, speaker, gloss units and spoken form through storage reload", () => {
+    const tip = line("tx_r1_tip_great");
+    const saved = saveNpcCaption(tip);
+    expect(saved).toMatchObject({ ...source, sentence: { lineId: tip.key, units: tip.sentence.units } });
+    expect(saved?.ipa).toBeTruthy();
+    expect(useCards.getState().keys.has(cardKey(tip.sentence.en))).toBe(true);
+    expect(saveNpcCaption(tip)?.id).toBe(saved?.id);
+    expect(useCards.getState().cards).toHaveLength(1);
+    const [reloaded] = parseCards(JSON.parse(JSON.stringify(useCards.getState().cards)));
+    expect(savedCaptionSentence(reloaded)).toEqual(tip.sentence);
+  });
+
+  it("enriches an earlier card without resetting its review schedule", () => {
+    const direction = line("tx_r1_c1");
+    const legacy = useCards.getState().add(sentenceInput(direction.sentence, direction.situationId))!;
+    useCards.getState().answer(legacy.id, true);
+    expect(saveNpcCaption(direction)).toMatchObject({ id: legacy.id, box: 2, reviews: 1, sentence: { lineId: direction.key } });
+    expect(useCards.getState().cards).toHaveLength(1);
+  });
+
+  it("renders the active target/helper languages, labels and Spanish IPA in either learner layer", () => {
+    const direction = line("tx_r1_c1");
+    const markup = () => renderToStaticMarkup(createElement(NpcCaption, { line: direction }));
+    expect(markup()).toContain(`lang="${EDITION.target.split("-")[0]}"`);
+    expect(markup()).toContain(`>${L("LT")}</button>`);
+    const text = () => renderToStaticMarkup(createElement(CaptionText, {
+      sentence: direction.sentence, ...captionDetails(useStore.getState().settings),
+    }));
+    expect(text()).not.toContain('class="street-tr"');
+    useStore.getState().setSettings({ lt: true, ipa: true });
+    const details = captionDetails(useStore.getState().settings);
+    const shown = renderToStaticMarkup(createElement(CaptionText, {
+      sentence: direction.sentence, translation: details.translation, ipa: details.ipa,
+    }));
+    expect(shown).toContain(`class="street-tr" lang="${EDITION.helper}"`);
+    expect(shown).toContain(direction.sentence.nat);
+    expect(shown).toContain('class="ipa"');
+    if (EDITION.id === "es") {
+      expect(direction.sentence.en).toMatch(/vuelta.*izquierda/i);
+      expect(direction.sentence.nat).toMatch(EDITION.helper === "lt" ? /kair/i : /left/i);
+      expect(poolCallCaption("left").sentence.nat).toBe(EDITION.helper === "lt" ? "Kairėn!" : "Left!");
+    }
+  });
+
+  it("publishes the exact kit sentence used by the recording, including replays and composed calls", async () => {
+    vi.stubGlobal("document", { hidden: false });
+    vi.spyOn(audio, "clipDuration").mockReturnValue(1);
+    const play = vi.spyOn(audio, "play").mockResolvedValue(true);
+    vi.spyOn(audio, "stop").mockImplementation(() => {});
+    const dialogue = new ModeDialogue({ say() {}, choices() {}, mic() {} });
+    const result = await dialogue.say(source.situationId, source.speakerId, "tx_r1_c1", TAXI_LINES);
+    expect(useNpcCaption.getState().caption?.line.sentence).toBe(result?.sentence);
+    expect(play.mock.calls[0][2]).toBe(result?.sentence.say);
+    const pieces = [result!.sentence, line("tx_r1_c2").sentence];
+    const sentence: Sentence = {
+      en: pieces.map((part) => part.en).join(" "), say: pieces.map((part) => part.say).join(" "),
+      nat: pieces.map((part) => part.nat).join(" "), units: pieces.flatMap((part) => part.units),
+    };
+    await dialogue.sayPieces({ key: "composed", sentence, pieces, source }, "voice", 1, true);
+    expect(useNpcCaption.getState().caption?.line.sentence).toBe(sentence);
+    await dialogue.replayLine(result!, "voice", 1, true);
+    expect(useNpcCaption.getState().caption?.line.key).toBe("tx_r1_c1");
+  });
+});

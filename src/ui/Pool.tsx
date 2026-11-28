@@ -10,8 +10,8 @@ import { Icon } from "./icons";
 import { HL, L, TL } from "./i18n";
 import { FeedbackBadge } from "./kit/FeedbackBadge";
 import { GameExit } from "./kit/GameExit";
-import { GlossLine } from "./kit/GlossLine";
-import { PhraseSave } from "./kit/PhraseSave";
+import { poolCallCaption } from "../game/pool/caption";
+import { InlineNpcCaption } from "./kit/InlineNpcCaption";
 import { ScoreCard, ScoreNumber } from "./kit/ScoreCard";
 import "./pool.css";
 
@@ -22,7 +22,7 @@ const helpText = {
 const source = { situationId: POOL_SITUATION };
 
 function CallBubble({ name }: { name: PoolCall }) {
-  const { speaker, text, en, lt } = poolCalls[name];
+  const { speaker } = poolCalls[name];
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = ref.current!;
@@ -65,7 +65,7 @@ function CallBubble({ name }: { name: PoolCall }) {
     return () => cancelAnimationFrame(frame);
   }, [name, speaker]);
   return <div className="pool-call" ref={ref} data-call={name} data-speaker={speaker} role="status">
-    <strong lang={TL}>{text}</strong><small lang={HL}>{HL === "lt" ? lt : en}</small>
+    <InlineNpcCaption line={poolCallCaption(name)} />
   </div>;
 }
 
@@ -96,8 +96,8 @@ export function PoolOverlay({ touch }: { touch: boolean }) {
           {personal && <FeedbackBadge correct />}
         </div>
         <div className="pool-cues">
-          {cue && <div className="pool-cue phrase-save-row" data-line={cue.key} lang={TL}><GlossLine sentence={cue.sentence} gloss source={source} /><PhraseSave sentence={cue.sentence} {...source} /></div>}
-          {aside && <div className="pool-aside phrase-save-row" data-line={aside.key} lang={TL}><GlossLine sentence={aside.sentence} gloss source={source} /><PhraseSave sentence={aside.sentence} {...source} /></div>}
+          {cue && <div className="pool-cue phrase-save-row" data-line={cue.key} lang={TL}><InlineNpcCaption key={cue.key} line={{ ...cue, ...source }} /></div>}
+          {aside && <div className="pool-aside phrase-save-row" data-line={aside.key} lang={TL}><InlineNpcCaption key={aside.key} line={{ ...aside, ...source }} /></div>}
         </div>
       </div>
       {call && <CallBubble name={call} />}

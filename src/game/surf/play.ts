@@ -1,3 +1,4 @@
+import { showNpcCaption } from "../kit/npcCaption";
 // The surf lesson as the game runs it: started at the school's boards or by its conversation ("¿Probamos una ola?"),
 // the instructor's lines said in her voice and shown on the card (src/ui/Surf.tsx), the learner's turn after each of
 // them: their answer heard by the microphone as in every conversation (or tapped, and then said for them), or their
@@ -15,7 +16,8 @@ import { getSituation, loadSituation, prefetchSituations } from "../../content/s
 import { coachVoice, npcVoice } from "../../content/voices";
 import { compose, type Sentence } from "../../convo/compose";
 import { createSpeechAttempt, speechSupported, type Verdict } from "../../convo/speech";
-import { compareRepeat, repeatProgress } from "../../convo/suggest";
+import { surfAnswer } from "../kit/lines";
+import { repeatProgress } from "../../convo/suggest";
 import { useStore } from "../../state/store";
 import { countPlay } from "../../state/playStats";
 import { sentenceInput, useCards } from "../../state/cards";
@@ -65,7 +67,6 @@ const supportFor = (heard: number): 0 | 1 | 2 => (heard < 3 ? 0 : heard < 7 ? 1 
 const KNOWN = 7, HESITATE = 2;
 const RIDE_DOES = new Set<Do>(["left", "right", "down", "fwd", "steady", "jump"]);
 /** How much of an answer must be heard for it to count (the share of its words), and with a single answer to give. */
-const HEARD_ENOUGH = 0.75, HEARD_ONLY = 0.6;
 const ARROW_KEYS = new Map<string, SurfArrow>([
   ["arrowup", "up"], ["arrowdown", "down"], ["arrowleft", "left"], ["arrowright", "right"],
   ["w", "up"], ["s", "down"], ["a", "left"], ["d", "right"],
@@ -414,14 +415,18 @@ export class SurfPlay {
   private voiceCoach(key: string, text: string, slow: boolean, duration?: number, after?: () => void) {
     const npc = this.npc, voice = npcVoice(npc), speed = npc?.speed ?? 1;
     const options = { slow, male: npc?.gender === "m", ...this.rideVoiceOptions() };
+    const sentence = this.line(key);
+    const finishCaption = sentence && showNpcCaption({ key: `sg_${key}`, sentence, situationId: this.content.situation, speakerId: this.content.npc },
+      duration ?? (audio.clipDuration(voice, speed, text) ?? 2) / (slow ? 0.82 : 1));
+    const completed = () => { finishCaption?.(); after?.(); };
     const target = this.coachActor();
     const acting = target && (this.acting ??= this.game.acting?.());
     if (acting && target) {
       acting.play(target, key, duration ?? audio.clipDuration(voice, speed, text) ?? 2,
-        voice, speed, text, options, duration === undefined, after);
+        voice, speed, text, options, duration === undefined, completed);
     } else {
       const played = audio.play(voice, speed, text, options);
-      if (after) void played.then(after);
+      void played.then(completed);
     }
   }
 
@@ -441,11 +446,6 @@ export class SurfPlay {
       return;
     }
     const turn = L.choice, options = ui.choice.options;
-    const best = (text: string) => {
-      let top: { cue: string; score: number } | null = null;
-      for (const o of options) { const score = compareRepeat(o.s.en, text).score; if (!top || score > top.score) top = { cue: o.cue, score }; }
-      return top;
-    };
     if (voice !== "idle") audio.stop(); // release a stalled playback request before opening the mic
     const attempt = createSpeechAttempt({
       source: "surf",
@@ -467,9 +467,8 @@ export class SurfPlay {
         if (this.speech !== attempt || this.logic?.choice !== turn) return;
         this.speech = null;
         attempt.dispose();
-        let top: { cue: string; score: number } | null = null;
-        for (const t of [text, ...alts]) { const b = best(t); if (b && (!top || b.score > top.score)) top = b; }
-        if (top && top.score >= (options.length === 1 ? HEARD_ONLY : HEARD_ENOUGH)) { this.unclear = 0; this.logic?.choose(top.cue, true); return; }
+        const answer = surfAnswer(options, (option) => option.s.en, [text, ...alts]);
+        if (answer) { this.unclear = 0; this.logic?.choose(answer.cue, true); return; }
         // something else was heard: it is shown, and the microphone listens again (a few times, then it rests)
         this.unclear++;
         useSurf.getState().set({ mic: { status: this.unclear < 3 ? "unclear" : "off", heard: text.trim() } });

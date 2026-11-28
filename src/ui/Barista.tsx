@@ -11,6 +11,7 @@ import { phraseEntries } from "../game/kit/phrases";
 import { HL, L, TL } from "./i18n";
 import { Icon } from "./icons";
 import { FeedbackBadge } from "./kit/FeedbackBadge";
+import { InlineNpcCaption } from "./kit/InlineNpcCaption";
 import { GlossLine } from "./kit/GlossLine";
 import { PhraseChooser } from "./kit/PhraseChooser";
 import { PhraseSave } from "./kit/PhraseSave";
@@ -150,7 +151,7 @@ export function BaristaOverlay(_props: { touch: boolean }) {
       {handed && <div className="barista-landing" role="status"><FeedbackBadge correct label={L("Teisingai!")} /></div>}
       {!concealed && line && (
         <div className="barista-cue" data-line={line.key} aria-live="polite">
-          <div className="barista-cue-text barista-panel phrase-save-row"><GlossLine sentence={line.sentence} gloss source={source} /><PhraseSave sentence={line.sentence} {...source} /></div>
+          <div className="barista-cue-text barista-panel"><InlineNpcCaption key={line.key} line={{ ...line, ...source }} /></div>
         </div>
       )}
       <div className="barista-bottom">

@@ -8,7 +8,8 @@ import { speechSupported } from "../convo/speech";
 import { game } from "../game/gameRef";
 import { useTaxi } from "../game/taxi/store";
 import { phraseEntries } from "../game/kit/phrases";
-import { GlossLine } from "./kit/GlossLine";
+import { useNpcCaption } from "../game/kit/npcCaption";
+import { NpcCaption } from "./kit/NpcCaption";
 import { PhraseChooser } from "./kit/PhraseChooser";
 import { PhraseSave } from "./kit/PhraseSave";
 import { ScoreCard, ScoreNumber } from "./kit/ScoreCard";
@@ -28,7 +29,9 @@ const assistKey = (key: string) => key === " " ? "assist-space" : key === "Enter
 const exitLabel = HL === "es" ? "Salir" : HL === "en" ? L("taxi:Baigti") : L("Baigti");
 
 export function TaxiOverlay({ touch }: { touch: boolean }) {
-  const { line, action, gloss, revealed, choices, mic, micOn, result, progress, total, feedback, retry, replay } = useTaxi();
+  const { line, action, choices, mic, micOn, result, progress, total, feedback, retry, replay } = useTaxi();
+  const activeCaption = useNpcCaption((state) => state.caption?.mode === "taxi" ? state.caption.line : undefined);
+  const caption = activeCaption ?? (line ? { ...source, ...line.source, key: line.key, sentence: line.sentence } : undefined);
   const entries = useMemo(() => phraseEntries(source.situationId, choices), [choices]);
   const pointer = useRef<{ button: HTMLButtonElement; id: number } | null>(null);
   const release = (event: PointerEvent<HTMLButtonElement>) => {
@@ -55,14 +58,10 @@ export function TaxiOverlay({ touch }: { touch: boolean }) {
   return (
     <div className="taxi-overlay" data-pad-tools={choices.length ? "" : undefined} data-pad-phase={line?.key}>
       <GameExit corner label={exitLabel} onClick={() => game?.modeExit()} lang={HL} />
-      {line && (
+      {(caption || action) && (
         <div className="taxi-cue">
           <div className="taxi-instruction">
-            {gloss || revealed === line
-              ? <div className="taxi-line phrase-save-row" data-line={line.key} lang={TL}><GlossLine sentence={line.sentence} gloss={gloss || revealed === line} source={source} /><PhraseSave sentence={line.sentence} {...source} /></div>
-              : <button className="taxi-line taxi-reveal" data-pad-aux data-line={line.key} onClick={() => act("reveal", line.key)} lang={HL}>
-                  <Icon name="speaker" size={20} /><span>{L("Klausyk")}<small>{L("Rodyti tekstą")}</small></span>
-                </button>}
+            {caption && <div className="taxi-line"><NpcCaption key={caption.key} line={caption} /></div>}
             <div className="taxi-route">
               <div className="taxi-pips" aria-hidden="true">
                 {Array.from({ length: total }, (_, i) => <span key={i}
@@ -81,7 +80,7 @@ export function TaxiOverlay({ touch }: { touch: boolean }) {
                   </button>}
             </div>
           </div>
-          {action && <button key={action} type="button" lang={HL} className="taxi-action" data-action={action}
+          {action && <button key={action} type="button" lang={TL} className="taxi-action" aria-label={caption?.sentence.en ?? actions[action].label()} data-action={action}
             onPointerDown={(e) => {
               e.preventDefault();
               if (pointer.current?.button === e.currentTarget && e.currentTarget.hasPointerCapture(pointer.current.id)) return;
@@ -101,7 +100,6 @@ export function TaxiOverlay({ touch }: { touch: boolean }) {
             onBlur={() => { pointer.current = null; act("assist-blur"); }}
           >
             <Icon name={actionIcons[action]} className="taxi-action-icon" size={48} strokeWidth={2.5} />
-            <span className="taxi-action-label">{actions[action].label().replace(/[←→↑]/g, "").trim()}</span>
             {!touch && <kbd>{actions[action].key}</kbd>}
           </button>}
         </div>

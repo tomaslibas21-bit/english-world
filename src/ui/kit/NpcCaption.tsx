@@ -1,0 +1,95 @@
+import { Fragment, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { PHRASE_CARD_UI } from "../../content/phrase-card-ui";
+import { ipaForSentence } from "../../convo/ipa";
+import type { Sentence } from "../../convo/compose";
+import { captionDetails, extendNpcCaption, saveNpcCaption, type CaptionLine } from "../../game/kit/npcCaption";
+import type { PassingLine } from "../../game/life/passingLine";
+import { cardKey, useCards } from "../../state/cards";
+import { useStore } from "../../state/store";
+import { HL, L, TL } from "../i18n";
+import { Icon } from "../icons";
+import { PassingLineClose, PassingLinePin, PassingLineTap, usePassingLine } from "../PassingLineTap";
+import "../street/street.css";
+import "./npcCaption.css";
+
+function keepKey(event: KeyboardEvent) {
+  if (event.key === " " || event.key === "Enter") event.stopPropagation();
+}
+
+export function CaptionText({ sentence, translation, ipa, prefix }: {
+  sentence: Sentence; translation: boolean; ipa: boolean; prefix?: ReactNode;
+}) {
+  const units = sentence.units.length ? sentence.units : sentence.en.split(/\s+/).map((en) => ({ en, lt: "" }));
+  const sounds = ipa ? ipaForSentence(units.map((unit) => unit.en), sentence.say) : [];
+  return <>
+    <span className={"npc-caption-target" + (prefix ? " passing-line-first-row" : "")} lang={TL}>
+      {prefix}
+      {!translation && !ipa ? sentence.en : units.map((unit, index) =>
+        <Fragment key={index}>{index > 0 && " "}<span className="npc-caption-unit">
+          <span>{unit.en}</span>
+          {sounds[index] && <span className="ipa">{sounds[index]}</span>}
+          {translation && unit.lt && <span className="lt" lang={HL}>{unit.lt}</span>}
+        </span></Fragment>)}
+    </span>
+    {translation && sentence.nat && <small className="street-tr" lang={HL}>{sentence.nat}</small>}
+  </>;
+}
+
+type Passing = { line: PassingLine; onTap?(action: "pin" | "dismiss"): void; onDismiss(): void; tool?: string };
+type Props = {
+  line: CaptionLine;
+  className?: string;
+  bodyClass?: string;
+  passing?: Passing;
+  bubbleRef?: Ref<HTMLDivElement>;
+  chatter?: string;
+  reaction?: string;
+  hint?: string;
+};
+
+export function NpcCaption(props: Props) {
+  return props.passing ? <PassingCaption {...props} passing={props.passing} /> : <CaptionBubble {...props} />;
+}
+
+function PassingCaption(props: Props & { passing: Passing }) {
+  usePassingLine(props.passing.line);
+  return <CaptionBubble {...props} />;
+}
+
+function CaptionBubble({ line, className, bodyClass, passing, bubbleRef, chatter, reaction, hint }: Props) {
+  const [revealed, setRevealed] = useState(false);
+  const lt = useStore((state) => state.settings.lt);
+  const ipa = useStore((state) => state.settings.ipa);
+  const saved = useCards((state) => state.keys.has(cardKey(line.sentence.en)));
+  const { translation } = captionDetails({ lt, ipa }, passing?.line.translated || revealed);
+  const copy = <span className="street-bubble-copy">
+    <CaptionText sentence={line.sentence} translation={translation} ipa={ipa}
+      prefix={passing && <PassingLinePin line={passing.line} />} />
+    {!translation && hint && <small className="street-hint" lang={HL}>{hint}</small>}
+  </span>;
+  const save = () => saveNpcCaption(line);
+  const label = saved ? PHRASE_CARD_UI.inCards : PHRASE_CARD_UI.add;
+  const textClass = "npc-caption-text street-bubble-text" + (bodyClass ? " " + bodyClass : "");
+  return <div className={`npc-caption phrase-save-row${className ? " " + className : ""}`} ref={bubbleRef}
+    role="group" aria-expanded={translation} data-npc-caption data-line={line.key}
+    data-chatter={chatter} data-reaction={reaction} data-passing-line={passing ? "" : undefined}
+    data-caption-details={translation || ipa || undefined} aria-live="polite" onKeyDown={keepKey} onKeyUp={keepKey}>
+    {passing ? <PassingLineTap line={passing.line} className={textClass} tool={passing.tool}
+      onTap={(action) => { if (action === "pin") save(); passing.onTap?.(action); }}>{copy}</PassingLineTap>
+      : <button className={textClass} type="button" data-pad-aux aria-expanded={translation}
+          onClick={() => { save(); setRevealed((value) => !value); extendNpcCaption(line, !revealed); }}>{copy}</button>}
+    <div className="npc-caption-tools">
+      <button type="button" className="toggle" aria-pressed={lt} aria-label={L("Vertimas")}
+        title={L("Lietuviškas vertimas (L) · visas sakinys lietuviškai (N)")} data-pad-aux onClick={() => {
+          useStore.getState().setSettings({ lt: !lt });
+          setRevealed(false);
+          if (!lt) extendNpcCaption(line);
+        }}>{L("LT")}</button>
+      <button type="button" className="toggle" aria-pressed={ipa} title={L("Tarimas IPA (I)")} data-pad-aux
+        onClick={() => { useStore.getState().setSettings({ ipa: !ipa }); if (!ipa) extendNpcCaption(line); }}>IPA</button>
+    </div>
+    <button type="button" className="btn soft npc-caption-save" data-phrase-save data-icon-only data-pad-aux
+      aria-label={label} title={label} onClick={save}><Icon name={saved ? "check" : "plus"} size={16} /></button>
+    {passing && <PassingLineClose line={passing.line} onDismiss={passing.onDismiss} />}
+  </div>;
+}

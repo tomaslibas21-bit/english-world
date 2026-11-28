@@ -12,7 +12,7 @@ import { useSurf, type SurfLine, type SurfUi } from "../game/surf/store";
 import { arrowFor, type Do, type RideMark, type SurfArrow } from "../game/surf/logic";
 import { speechSupported } from "../convo/speech";
 import { game } from "../game/gameRef";
-import { Interlinear } from "./Interlinear";
+import { InlineNpcCaption } from "./kit/InlineNpcCaption";
 import { Icon } from "./icons";
 import { FeedbackBadge } from "./kit/FeedbackBadge";
 import { PhraseChooser } from "./kit/PhraseChooser";
@@ -285,10 +285,8 @@ export function SurfOverlay({ toolbar }: { toolbar: ReactNode }) {
                   {s.mark === "ok" && <FeedbackBadge correct label={L("Teisingai!")} />}
                   {s.mark === "no" && <FeedbackBadge correct={false} label={L("Pabandyk dar kartą")} />}
                 </div>
-                {!riding && <PhraseSave sentence={line.s} {...surfSource} />}
-                <Interlinear s={line.s} lt={lt} ipa={false} nat={false} source={surfSource} />
+                <InlineNpcCaption key={line.cue} line={{ key: `sg_${line.cue}`, sentence: line.s, ...surfSource }} />
               </div>
-              {nat && <div className="nat" lang={EDITION.helper}>{nat}</div>}
               {riding && <div className="surf-balance" role="meter" aria-label={L("Pusiausvyra")} aria-valuemin={0} aria-valuemax={1} aria-valuenow={s.balance}><i style={{ width: `${Math.round(s.balance * 100)}%` }} /></div>}
             </div>
             <div className="surf-cue-actions">

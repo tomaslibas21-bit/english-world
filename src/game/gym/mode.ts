@@ -1,3 +1,4 @@
+import { showNpcCaption } from "../kit/npcCaption";
 import { PerspectiveCamera, Vector3, type Group } from "three";
 import { flushSync } from "react-dom";
 import { targetLang } from "../../content/gym";
@@ -302,10 +303,11 @@ export class GymMode {
       if (!current()) return;
       request.startedAt = run.elapsed;
       request.deadline += run.elapsed;
+      const finishCaption = showNpcCaption({ ...line, situationId: GYM_ENTRY.situation, speakerId: GYM_ENTRY.npc }, duration);
       try {
         void audio.play(voice, speed, say, {
           optional: true, recordingOnly: true, signal: request.controller.signal, slow, male: npc.gender === "m",
-        }).then(settle, () => settle(false));
+        }).then((ok) => { if (ok) finishCaption?.(); settle(ok); }, () => settle(false));
       } catch { settle(false); }
     };
     // Commit the closed dock before playback can start, including on the frame that ends recovery.

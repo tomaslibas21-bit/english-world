@@ -3,6 +3,8 @@ import { useEffect, useRef, type PointerEvent } from "react";
 import { game } from "../game/gameRef";
 import { CINEMA_TITLE } from "../game/cinema/program";
 import { useCinema } from "../game/cinema/state";
+import { InlineNpcCaption } from "./kit/InlineNpcCaption";
+import { poolCallCaption } from "../game/pool/caption";
 import { poolCalls } from "../game/pool/calls";
 import { HL, L, TL } from "./i18n";
 import { isPhoneDevice } from "../game/quality";
@@ -93,7 +95,7 @@ export function Cinema() {
         <div className="cinema-fade" style={{ opacity: fade }} aria-hidden="true" />
         {call && receiving && <>
           <div className="cinema-call" id="cinema-audience-call" role="status">
-            <strong lang="es">{call.text}</strong><small lang={HL}>{HL === "lt" ? call.lt : call.en}</small>
+            <InlineNpcCaption line={poolCallCaption(receiving.side < 0 ? "left" : "right")} />
           </div>
           <div className="cinema-steer" aria-hidden="true">
             <span>←</span>

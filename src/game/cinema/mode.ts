@@ -1,3 +1,5 @@
+import { poolCallCaption } from "../pool/caption";
+import { showNpcCaption } from "../kit/npcCaption";
 import type { WebGLRenderer } from "three";
 import { radio } from "../../radio";
 import { useStore } from "../../state/store";
@@ -101,9 +103,10 @@ export class CinemaMode implements GameMode {
     if (newHold) {
       this.silence();
       if (this.hold?.id === "catch") {
+        const finishCaption = showNpcCaption(poolCallCaption(this.handoff.side < 0 ? "left" : "right"));
         const call = audio.playPoolCall(this.directionSample, useStore.getState().settings.slowVoice);
         this.call = call;
-        void call.finally(() => { if (this.call === call) this.call = undefined; });
+        void call.then((played) => { if (played) finishCaption?.(); }).finally(() => { if (this.call === call) this.call = undefined; });
       }
     } else if (!this.hold && !state.paused) this.score(before, shot, state.playAlong);
     const size = width + "/" + height + "/" + renderer.getPixelRatio();

@@ -2,11 +2,10 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { game } from "../game/gameRef";
 import type { ActiveReactionLine } from "../game/life/townReactions";
 import { STREET_WORDS } from "../game/street/words";
-import { HL, TL } from "./i18n";
 import { resolvePhrase } from "./kit/phraseLine";
-import { PhraseSave } from "./kit/PhraseSave";
+import { NpcCaption } from "./kit/NpcCaption";
 import "./reactBubble.css";
-import { PassingLineClose, PassingLinePin, PassingLineTap, usePassingLine } from "./PassingLineTap";
+import { usePassingLine } from "./PassingLineTap";
 
 const INSET = 12;
 const TAIL_HEIGHT = 7;
@@ -92,14 +91,9 @@ export function ReactBubble({ line }: { line: ActiveReactionLine }) {
   const bubble = useRef<HTMLDivElement>(null);
   // Place after the translation, pin and close rail have committed, even before the next game frame.
   useLayoutEffect(() => watchReactionBubble(bubble.current!, () => game?.reactPosition?.(line.id)), [line.id, translation]);
-  return <div className="reaction-bubble" ref={bubble} role="status" aria-live="polite" data-reaction={line.kind} data-passing-line>
-    <div className="reaction-copy" data-passing-copy>
-      <span lang={TL} className="passing-line-first-row"><PassingLinePin line={line.passing} />{line.text}</span>
-      {(translation || line.id === 1) && <small lang={HL}>{translation ? line.lt : STREET_WORDS.translation}</small>}
-    </div>
-    <PassingLineTap line={line.passing} className="reaction-translation"
-      onTap={(action) => { if (action === "dismiss") game?.dismissReaction?.(line.id); }} />
-    {sentence && <PhraseSave sentence={sentence} situationId="street" sourceLabel={STREET_WORDS.overheard} />}
-    <PassingLineClose line={line.passing} onDismiss={() => game?.dismissReaction?.(line.id)} />
-  </div>;
+  const dismiss = () => game?.dismissReaction?.(line.id);
+  return sentence && <NpcCaption className="reaction-bubble" bodyClass="reaction-copy reaction-translation" bubbleRef={bubble}
+    reaction={line.kind} line={{ key: line.text, sentence, situationId: "street", sourceLabel: STREET_WORDS.overheard }}
+    hint={line.id === 1 ? STREET_WORDS.translation : undefined}
+    passing={{ line: line.passing, onTap: (action) => { if (action === "dismiss") dismiss(); }, onDismiss: dismiss }} />;
 }

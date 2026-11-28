@@ -1,3 +1,4 @@
+import { showNpcCaption } from "../kit/npcCaption";
 import * as THREE from "three";
 import { loadAds } from "../../content/ads";
 import { courseAdOpened } from "../../content/ads/course";
@@ -171,6 +172,8 @@ export class TownAds {
   }
 
   private showTruckCaption(ad: Ad, line: number, sentence: Sentence, playback?: Promise<boolean>) {
+    const finishCaption = showNpcCaption({ key: `${ad.id}:${line}`, sentence, situationId: "street", sourceLabel: ad.sponsor });
+    void playback?.then((played) => { if (played) finishCaption?.(); });
     const gloss = sentence.units.map((unit) => unit.lt).join(" ");
     const natural = useStore.getState().settings.ltNatural ? sentence.nat : undefined;
     const translation = natural ? `${gloss} ${natural}` : gloss;

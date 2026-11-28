@@ -70,6 +70,8 @@ import { FLOOD_INCOMING_INTRO, invitationLocation, invitationTitle, OFFICE_TASK 
 import { TownPhone } from "./phone/Phone";
 import { inTownRuins, reactionTestSpot, TownReactions } from "./life/townReactions";
 import { speakTownLine } from "./life/townVoice";
+import { showTownCaption } from "./kit/townCaption";
+import { showNpcCaption } from "./kit/npcCaption";
 import { estimatedSpeech, PassingLine } from "./life/passingLine";
 import { ActorTalk, talkVoice } from "./talkNatural/binding";
 import type { ReactKind } from "../content/reacts";
@@ -2060,7 +2062,8 @@ export class Game implements GameApi {
     const voice = own && audio.hasClip(own, 1, line.en) ? own : ambientVoice(female ? "f" : "m");
     const playback = speakTownLine({ actor: ch, id: own ?? voice, scope: "town" }, voice, female, line.en,
       estimatedSpeech(line.en), undefined, this.greeting ??= new ActorTalk());
-    useStore.getState().toast({ kind: "info", title: L("„{line}“", { line: line.en }), body: line.lt, voice: playback, phrase: line });
+    if (playback) showTownCaption(line, playback);
+    else useStore.getState().toast({ kind: "info", title: L("„{line}“", { line: line.en }), body: line.lt, phrase: line });
   }
 
   /** A member of the room's staff with no conversation here says their one line (roomPeople.ts `says`), turned to the
@@ -2385,7 +2388,8 @@ export class Game implements GameApi {
           if (document.hidden || this.transitioning || state.screen !== "play" || state.hud.panel) return;
           const playback = speakTownLine({ actor: w.ch, id: `walker:${w.id}`, scope: "greeting" }, voice, female, line.en,
             estimatedSpeech(line.en), undefined, this.greeting ??= new ActorTalk(), true);
-          state.toast({ kind: "info", title: L("„{line}“", { line: line.en }), body: line.lt, voice: playback, phrase: line });
+          if (playback) showTownCaption(line, playback);
+          else state.toast({ kind: "info", title: L("„{line}“", { line: line.en }), body: line.lt, phrase: line });
         });
         return;
       }
@@ -3230,9 +3234,8 @@ export class Game implements GameApi {
     const playback = audio.play(speaker, speed, say.say, { optional: true, signal: voice.signal }).finally(() => {
       if (this.pepeVoice === voice) this.pepeVoice = undefined;
     });
-    const translation = say.nat ?? say.units.map((word) => word.lt).join(" ");
-    useStore.getState().toast({ kind: "info", title: L("„{line}“", { line: say.en }), body: translation,
-      phrase: { en: say.en, lt: translation }, voice: playback });
+    const finishCaption = showNpcCaption({ key: "sun", sentence: say, situationId: "x08-rosario", speakerId: "rosario" });
+    void playback.then((played) => { if (played) finishCaption?.(); });
   }
 
   private stopTalkCamera(release = false) {

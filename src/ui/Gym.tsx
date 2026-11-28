@@ -7,6 +7,8 @@ import { useGym, type GymView } from "../game/gym/store";
 import { Icon } from "./icons";
 import { Interlinear } from "./Interlinear";
 import { FeedbackBadge } from "./kit/FeedbackBadge";
+import { InlineNpcCaption } from "./kit/InlineNpcCaption";
+import { useNpcCaption } from "../game/kit/npcCaption";
 import { GlossLine } from "./kit/GlossLine";
 import { SayIt } from "./kit/SayIt";
 import { ScoreCard } from "./kit/ScoreCard";
@@ -56,6 +58,7 @@ function GymRoundView({ view, touch }: { view: GymView; touch: boolean }) {
   const dock = useRef<HTMLDivElement>(null);
   const { portraitPhone, sidewaysPhone } = useScreen();
   const compact = portraitPhone || sidewaysPhone;
+  const spoken = useNpcCaption((s) => s.caption?.mode === "gym" ? s.caption.line : undefined);
   const { phase, caption, line, feedback, picked, highlight, index, total, options, observeFrame,
     retryTarget, keyAccent, repeat, repeatQueued, marks, contact } = view;
   useLayoutEffect(() => {
@@ -78,12 +81,15 @@ function GymRoundView({ view, touch }: { view: GymView; touch: boolean }) {
             onClick={() => marks.length === total ? act("done") : game?.modeExit()} />
         </div>
         <div className="gym-cue-lane" data-call={call || undefined} aria-live="polite" aria-atomic="true">
-          {caption && !feedback && <div className="gym-cue gym-paper" data-line={caption.line.key} data-gym-target={caption.line.sentence.en}
+          {spoken && <div className="gym-cue gym-paper" data-gym-target={spoken.sentence.en}>
+            <InlineNpcCaption key={spoken.key} line={spoken} />
+          </div>}
+          {!spoken && caption && !feedback && <div className="gym-cue gym-paper" data-line={caption.line.key} data-gym-target={caption.line.sentence.en}
             data-gym-gloss={caption.detail === "full" ? caption.line.sentence.nat : undefined}>
             {view.revealed ? <Interlinear s={caption.line.sentence} lt ipa={false} nat />
               : <GlossLine sentence={caption.line.sentence} gloss={caption.detail === "full"} />}
           </div>}
-          {line && <div className="gym-cue" data-line={line.key}>
+          {!spoken && line && <div className="gym-cue" data-line={line.key}>
             {feedback ? <div className="gym-feedback-copy gym-paper" data-feedback={feedback}><GlossLine sentence={line.sentence} compact gloss /></div>
               : <div className="gym-paper gym-opening-line"><GlossLine sentence={line.sentence} gloss /></div>}
           </div>}

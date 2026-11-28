@@ -8,6 +8,7 @@ import { DRIVE_SECONDS } from "../game/road/pacer";
 import { roadMissAnchor, roadPointsAnchor, useRoad } from "../game/road/store";
 import { Icon } from "./icons";
 import { HL, L, TL } from "./i18n";
+import { InlineNpcCaption } from "./kit/InlineNpcCaption";
 import { GlossLine } from "./kit/GlossLine";
 import { PhraseChooser } from "./kit/PhraseChooser";
 import { PhraseSave } from "./kit/PhraseSave";
@@ -29,7 +30,7 @@ const liftSource = { situationId: ROAD_EDITION.driver.situation };
 function LiftLine() {
   const line = useRoad((s) => s.line);
   if (!line) return null;
-  return <div className="road-lift-line phrase-save-row" data-line={line.key}><GlossLine sentence={line.sentence} gloss source={liftSource} /><PhraseSave sentence={line.sentence} {...liftSource} /></div>;
+  return <div className="road-lift-line phrase-save-row" data-line={line.key}><InlineNpcCaption key={line.key} line={{ ...line, ...liftSource }} /></div>;
 }
 
 function LiftOffer({ touch }: { touch: boolean }) {

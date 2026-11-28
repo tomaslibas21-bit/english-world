@@ -1,6 +1,6 @@
 import { BALL_WORDS } from "../../content/billiards-lines";
 import { tokenizeInput, tokenSimilarity } from "../../convo/normalize";
-import { sayItWords, type SayItTarget } from "../kit/sayIt";
+import { sayItWords, type SayItTarget } from "../kit/sayItWords";
 import type { Pocket } from "./physics";
 
 export interface Call { ball: number; pocket: Pocket }

@@ -125,6 +125,7 @@ export class BilliardsMode implements GameMode {
   private frameBox = new Box3(new Vector3(-TABLE_X - 0.01, FELT_Y - 0.03, -TABLE_Z - 0.01),
     new Vector3(TABLE_X + 0.01, FELT_Y + 0.075, TABLE_Z + 0.01));
   private dialogue = new ModeDialogue({
+    caption: () => ({ situationId: BILLIARDS_SITUATION, speakerId: BILLIARDS_NPC }),
     allowBrowserVoice: true, framePlayback: true,
     say: (line) => {
       if (line && (this.phase === "intro" || this.phase === "reply" || this.phase === "result"

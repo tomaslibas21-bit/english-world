@@ -3,13 +3,15 @@ import type { SentSrc } from "../../content/types";
 import { coachVoice, npcVoice } from "../../content/voices";
 import type { Sentence } from "../../convo/compose";
 import { createSpeechAttempt, speechSupported } from "../../convo/speech";
+import { readLearnerTurn } from "./learnerTurn";
 import { conversationLine, learnerTurn } from "./lines";
 import { useStore } from "../../state/store";
 import { audio } from "../audio";
+import { showNpcCaption, type CaptionLine } from "./npcCaption";
 import type { ActingFeedback, ActingTarget, ActorTalk } from "../talkNatural/binding";
 import type { Vector3 } from "three";
 
-export interface KitLine { key: string; sentence: Sentence; pieces?: Sentence[] }
+export interface KitLine { key: string; sentence: Sentence; pieces?: Sentence[]; source?: Omit<CaptionLine, "key" | "sentence"> }
 type SpeechMatcher = ReturnType<typeof learnerTurn<KitLine>>;
 export interface KitMic {
   status: "off" | "starting" | "listening" | "unclear";
@@ -44,6 +46,7 @@ export class ModeDialogue {
     framePlayback?: boolean;
     /** Advance on the frame clock when there is no installed recording. */
     recordingOnly?: boolean;
+    caption?: () => KitLine["source"] | false;
   }) {}
 
   private presentation() {
@@ -63,7 +66,7 @@ export class ModeDialogue {
 
   private resolve(situation: string, npcId: string, key: string, fallback: Record<string, SentSrc[]> | undefined, learner: boolean): KitLine | null {
     const sentence = conversationLine(situation, npcId, key, fallback, learner);
-    return sentence ? { key, sentence } : null;
+    return sentence ? { key, sentence, source: { situationId: situation, speakerId: learner ? undefined : npcId } } : null;
   }
 
   get speaking() { return this.playback !== null; }
@@ -82,7 +85,13 @@ export class ModeDialogue {
     return { clip, est };
   }
 
-  private play(line: KitLine, voice: string, speed: number, male: boolean, learner = false, onVoiced?: (ok: boolean) => void, replay = false, passingSeconds?: number) {
+  private caption(line: KitLine, seconds: number) {
+    const source = this.ui.caption?.();
+    if (source === false) return;
+    return showNpcCaption({ ...source, ...line.source, situationId: line.source?.situationId ?? source?.situationId ?? "", key: line.key, sentence: line.sentence }, seconds);
+  }
+
+  private play(line: KitLine, voice: string, speed: number, male: boolean, learner = false, onVoiced?: (ok: boolean) => void, replay = false, passingSeconds?: number, captionLine = line) {
     const { slowVoice: slow, volume } = useStore.getState().settings;
     const text = line.sentence.say;
     const { clip, est: estimate } = this.estimatePlayback(text, voice, speed, slow, learner);
@@ -96,10 +105,14 @@ export class ModeDialogue {
       const duration = passingSeconds ?? (audible ? frameEstimate + 2 : frameEstimate);
       let heard = false;
       let playbackId = 0;
+      let finishCaption: ReturnType<typeof showNpcCaption>;
       const playing = {
         key: line.key, left: duration, audible, waiting: false, completed: false,
         restart: (again = replay) => {
           const id = ++playbackId;
+          const captionSeconds = captionLine.pieces?.reduce((total, sentence) =>
+            total + this.estimatePlayback(sentence.say, voice, speed, slow, false).est, 0) ?? est;
+          if (!learner) finishCaption = this.caption(captionLine, captionSeconds);
           playing.left = duration;
           playing.completed = false;
           playing.waiting = audible && passingSeconds !== undefined;
@@ -121,6 +134,7 @@ export class ModeDialogue {
         },
         finish: (ok: boolean) => {
           presentation?.finish();
+          if (ok) finishCaption?.();
           onVoiced?.(heard);
           finish(ok);
         },
@@ -138,10 +152,10 @@ export class ModeDialogue {
     return this.sayLine(line, npcVoice(npc), npc.speed ?? 1, npc.gender === "m", replay);
   }
 
-  async sayLine(line: KitLine, voice: string, speed: number, male: boolean, replay = false, passingSeconds?: number) {
+  async sayLine(line: KitLine, voice: string, speed: number, male: boolean, replay = false, passingSeconds?: number, learner = false) {
     if (this.turn || this.playback) return null;
     this.ui.say(line);
-    return await this.play(line, voice, speed, male, false, undefined, replay, passingSeconds) ? line : null;
+    return await this.play(line, voice, speed, male, learner, undefined, replay, passingSeconds) ? line : null;
   }
 
   /** Replay the visible line without advancing the dialogue or accepting mic input over the clip. */
@@ -168,7 +182,7 @@ export class ModeDialogue {
   private async playPieces(line: KitLine, voice: string, speed: number, male: boolean, learner: boolean, onVoiced?: (ok: boolean) => void, replay = false) {
     const generation = this.generation;
     for (const sentence of line.pieces ?? [line.sentence]) {
-      if (generation !== this.generation || !await this.play({ key: line.key, sentence }, voice, speed, male, learner, onVoiced, replay)) return false;
+      if (generation !== this.generation || !await this.play({ key: line.key, sentence }, voice, speed, male, learner, onVoiced, replay, undefined, line)) return false;
     }
     return true;
   }
@@ -267,7 +281,7 @@ export class ModeDialogue {
       onCommit: (text, alternatives) => {
         if (this.attempt !== attempt || this.turn !== turn) return;
         this.stopListening();
-        const answer = [text, ...alternatives].map((heard) => read(heard).answer).find(Boolean);
+        const answer = readLearnerTurn(read, [text, ...alternatives]);
         if (answer) this.choose(answer.key, true);
         else {
           this.feedback("puzzled");
