@@ -273,7 +273,13 @@ try {
       const expanded = task.locator('[aria-expanded="true"]');
       const titleOnly = page.locator(".objective-card.collapsed[data-title-only]");
       const promptIs = kind => page.waitForFunction(kind => window.__ew.store.getState().hud.prompt?.kind === kind, kind);
-      await page.evaluate(() => window.__ew.game.activeSession.close());
+      const cinema = page.getByRole("dialog", { name: "Almuerzo al vuelo" });
+      const leaveCinema = cinema.getByRole("button", { name: HL === "lt" ? "Baigti" : "Exit", exact: true });
+      await press(card.locator(".cinema-cta"));
+      await cinema.locator(".cinema-picture").waitFor();
+      assert.equal(await cinema.getByRole("button", { name: HL === "lt" ? "Žaisti kartu" : "Play along" }).getAttribute("aria-pressed"), "false");
+      await press(leaveCinema);
+      await cinema.waitFor({ state: "hidden" });
       await walk(-2, 5.4);
       await page.waitForFunction(() => {
         const { hud, townToasts } = window.__ew.store.getState();
@@ -302,11 +308,13 @@ try {
       await titleOnly.waitFor();
       await shot(page, "cinema-seat");
       await page.evaluate(() => window.__ew.game.interact());
-      await page.locator(".cinema-view").waitFor();
+      await cinema.locator(".cinema-picture").waitFor();
+      await page.waitForFunction(() => document.activeElement?.hasAttribute("data-pad-default"));
       assert.equal(await task.count(), 0, "The cartoon has the screen to itself");
       await shot(page, "cinema-seated");
       step("cinema-return-and-reapproach");
-      await press(page.locator(".cinema-view .game-exit"));
+      await press(leaveCinema);
+      await cinema.waitFor({ state: "hidden" });
       await promptIs("cinema");
       await expanded.waitFor();
       await walk(4.23, 0);

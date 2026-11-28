@@ -3,6 +3,8 @@ import type { Look } from "../../content/npcs";
 import { Character } from "../characters/Character";
 import { addGull } from "../world/gull";
 import { addIslandTower, addLighthouse } from "../world/lighthouseTower";
+import { isPhoneDevice, richFx } from "../quality";
+import { BEATS, filmRect, type FilmRect } from "./program";
 import { boxGeo, colourMerge } from "../world/util";
 
 type Parts = [THREE.BufferGeometry, THREE.ColorRepresentation][];
@@ -11,8 +13,10 @@ const mix = THREE.MathUtils.lerp;
 const ramp = (t: number, from: number, to: number) => THREE.MathUtils.smoothstep(t, from, to);
 const arc = (u: number) => 4 * u * (1 - u);
 const watchHeight = (t: number) => 2.17 + 0.10 * Math.cos(t * 2.1);
-const crateXs = [-2.4, 0.4, 3.2];
 const TOWER_X = 2.4;
+const RUN_FROM = -4.5, RUN_TO = 5, JUMP_WIDTH = 1.65;
+const crateXs = BEATS.hurdleLandings.map(t =>
+  mix(RUN_FROM, RUN_TO, (t - BEATS.crates) / (BEATS.turn - BEATS.crates)) - JUMP_WIDTH / 2);
 const keeperLook: Look = {
   skin: "#d3a07f", hair: { style: "short", color: "#bfc1be" },
   acc: ["beard"], top: "#145350", bottom: "#71604e", shoes: "#374548",
@@ -40,8 +44,9 @@ function wharf(): Parts {
       .translate(x + j * 0.63, 0.26, -27), "#4e7970"]);
   }
   for (let i = -3; i <= 3; i++) {
-    box(0.16, 0.58, 0.18, i * 3.5, 0.18, -1.23, "#895e44");
-    box(0.19, 0.09, 0.21, i * 3.5, 0.43, -1.23, "#ecd8b2");
+    const x = i ? i * 3.5 : 0.45, z = i ? -1.23 : -0.62;
+    box(0.16, 0.58, 0.18, x, 0.18, z, "#895e44");
+    box(0.19, 0.09, 0.21, x, 0.43, z, "#ecd8b2");
   }
   // A fishing panga with a raised bow, a pale gunwale and an outboard at the stern.
   const panga = new THREE.SphereGeometry(1, 8, 4);
@@ -95,6 +100,11 @@ export class HarborFilm {
   private camera = new THREE.OrthographicCamera(-4, 4, 2.25, -2.25, 0.1, 120);
   private shotX = 0.3;
   private shotWidth = 6.6;
+  private shotRise = 0;
+  private chasePhoneX = 0;
+  private shot = 0;
+  private phone = isPhoneDevice();
+  private rich = richFx();
   private keeper = Character.far(keeperLook, 0.54);
   private material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   private geometry: THREE.BufferGeometry[] = [];
@@ -114,6 +124,9 @@ export class HarborFilm {
   private hand = new THREE.Vector3();
   private bill = new THREE.Vector3();
   private billOffset = new THREE.Vector3();
+  private gaze = new THREE.Vector3();
+  private launch = new THREE.Vector3(-0.1, 1.95, 0.31);
+  private projected = new THREE.Vector3();
   private clear = new THREE.Color();
   private viewport = new THREE.Vector4();
   private scissor = new THREE.Vector4();
@@ -134,6 +147,8 @@ export class HarborFilm {
     this.bird.add(this.flying, this.perched);
     this.otherHalf.rotation.y = Math.PI;
     this.lunch.add(this.half, this.otherHalf);
+    this.lunch.scale.setScalar(1.12);
+    this.keeper.steady = true;
     this.keeper.fidgets = false;
     this.scene.background = new THREE.Color("#6BAAC6");
     this.scene.fog = new THREE.FogExp2("#6BAAC6", 0.024);
@@ -150,109 +165,161 @@ export class HarborFilm {
   }
 
   pose(t: number, shot: number, dt: number) {
-    // The camera cuts on action. Keep the original wide staging for landscape playback.
     const k = this.keeper;
-    let kx = -1.0, ky = 0, yaw = 1.1, lean = 0, run = false;
-    let bx = 2.0, by = 1.6, bz = 0.04, heading = -1.2, roll = 0, flight = true;
-    let cameraX = 0.3, width = 6.6, toss = 0;
-    const stolen = t >= 17.6, caught = t >= 55.3;
+    let kx = -1.0, ky = 0, yaw = 0.62, lean = 0, run = false;
+    let bx = 1.6, by = 2.1, bz = 0.04, heading = -1.2, roll = 0, flight = true;
+    let cameraX = 0.35, width = 6.6, rise = 0.55;
+    let lift = 0, reach = 0, reaction = 0, toss = 0, settle = 1, squash = 0;
+    const stolen = t >= BEATS.theft, caught = t >= BEATS.catch;
     this.crates.visible = shot === 3;
     if (shot <= 1) {
-      const peek = ramp(t, 7, 13);
-      bx = 0.95 - peek * 0.50; by = watchHeight(t);
-      yaw = 0.3 + 0.45 * peek;
+      lift = ramp(t, BEATS.title + 0.15, BEATS.title + 1.15);
+      const peek = ramp(t, BEATS.spot - 0.65, BEATS.theftShot);
+      bx = mix(1.6, 0.62, peek);
+      by = watchHeight(t);
+      yaw = mix(0.29, 0.62, peek);
     } else if (shot === 2) {
-      const dive = ramp(t, 14.5, 17.6), flee = ramp(t, 17.6, 23);
-      bx = mix(0.45, 0.04, dive) + 4.48 * flee;
-      by = mix(watchHeight(14), 1.01, dive) + 1.1 * arc(flee) + 0.59 * flee;
-      bz -= 0.12 * dive * (1 - flee);
-      heading = mix(-1.2, 1.35, ramp(t, 17.6, 18.2));
-      kx += 3.4 * ramp(t, 19, 23); run = t > 19;
-      lean = -0.32 * arc(ramp(t, 17.6, 19));
-      cameraX = (bx + kx) / 2;
+      const dive = ramp(t, BEATS.theftShot + 0.3, BEATS.theft);
+      const flee = ramp(t, BEATS.theft, BEATS.emptyHandEnd + 0.25);
+      const chase = ramp(t, BEATS.emptyHandEnd, BEATS.crates);
+      reaction = ramp(t, BEATS.theft + 0.06, BEATS.emptyHand) * (1 - chase);
+      lift = 1;
+      bx = mix(0.62, 0.14, dive) + 1.38 * flee + 2.1 * chase;
+      by = mix(watchHeight(BEATS.theftShot), 1.26, dive) + 1.04 * flee;
+      heading = mix(-1.2, 1.38, ramp(t, BEATS.theft, BEATS.emptyHand + 0.18));
+      roll = -0.4 * arc(flee);
+      kx += 2.1 * chase;
+      run = t > BEATS.emptyHandEnd;
+      yaw += 0.65 * chase;
+      lean = -0.25 * arc(ramp(t, BEATS.theft, BEATS.emptyHand + 0.02)) - 0.14 * chase;
+      const close = ramp(t, BEATS.theftShot, BEATS.theftShot + 0.2);
+      cameraX = mix(0.35, -0.28, close) + 2.2 * chase;
+      width = mix(6.6, 4.45, close) + 1.5 * chase;
+      rise = mix(0.55, 0.13, close);
     } else if (shot === 3) {
-      const u = clamp((t - 23) / 13, 0, 1);
-      kx = mix(-5.2, 6, u); bx = kx + 1.85; heading = 1.35;
-      by = 1.45 + 0.3 * Math.sin(u * Math.PI * 6);
-      for (const x of crateXs) ky += arc(clamp((kx - x + 0.98) / 1.96, 0, 1)) * 1.2;
-      run = true; cameraX = kx + 0.8; width = 7;
+      const u = clamp((t - BEATS.crates) / (BEATS.turn - BEATS.crates), 0, 1);
+      kx = mix(RUN_FROM, RUN_TO, u);
+      bx = kx + 1.43; heading = 1.33;
+      by = 1.65 + 0.25 * Math.sin(u * Math.PI * 6);
+      for (const x of crateXs) {
+        const jump = clamp((kx - x + JUMP_WIDTH / 2) / JUMP_WIDTH, 0, 1);
+        ky += arc(jump) * 1.05;
+        lean -= 0.21 * arc(jump);
+      }
+      for (const landing of BEATS.hurdleLandings) {
+        const impact = ramp(t, landing - 0.04, landing + 0.05) * (1 - ramp(t, landing + 0.05, landing + 0.34));
+        squash += 0.16 * impact;
+      }
+      run = true; yaw = 1.21; width = 13.35; cameraX = 0.65;
+      this.chasePhoneX = kx + 0.58;
+      rise = 0.08;
     } else if (shot === 4) {
-      const out = ramp(t, 36, 40), back = ramp(t, 40, 47);
-      bx = -0.5 + 3.8 * out - 6.4 * back;
-      by = 1.4 + 1.25 * arc(back); heading = mix(1.3, -1.3, ramp(t, 39, 40));
-      kx = -2.0 + 5.8 * ramp(t, 36, 43) - 1.9 * ramp(t, 44, 47);
-      lean = -0.8 * arc(ramp(t, 39.5, 45)); run = t < 40 || t > 44;
-      yaw = mix(1.28, -1.28, ramp(t, 43, 45));
-      cameraX = (bx + kx) / 2; width = 8.1;
+      const out = ramp(t, BEATS.turn, BEATS.skid - 0.55);
+      const back = ramp(t, BEATS.skid - 0.55, BEATS.catchShot);
+      bx = 0.25 + 3.6 * out - 5.35 * back;
+      by = 1.69 + 0.86 * arc(back);
+      heading = mix(1.3, -1.3, ramp(t, BEATS.skid - 0.85, BEATS.skid - 0.35));
+      const stop = ramp(t, BEATS.skid - 0.15, BEATS.skid + 0.65);
+      const skid = ramp(t, BEATS.skid - 0.18, BEATS.skid + 0.15) * (1 - ramp(t, BEATS.skid + 0.15, BEATS.skid + 0.85));
+      kx = -1.8 + 4.2 * out + 0.8 * stop - 1.2 * ramp(t, BEATS.skid + 1.2, BEATS.catchShot);
+      lean = 0.68 * skid; run = t < BEATS.skid || t > BEATS.skid + 1.2;
+      yaw = mix(1.28, -1.28, ramp(t, BEATS.skid + 0.35, BEATS.skid + 1.3));
+      cameraX = (bx + kx) / 2; width = 6.9; rise = 0.06;
     } else if (shot === 5) {
-      const rush = ramp(t, 47, 52), dive = ramp(t, 52, 55.3);
-      bx = 1.5 - 2.4 * rush + 3.3 * ramp(t, 52, 58);
-      by = 1.9 + 0.45 * Math.sin((t - 47) * 1.6);
-      heading = mix(-1.3, 1, ramp(t, 51, 52.5));
-      kx = 3 - 2.1 * rush - 1.15 * dive;
-      yaw = -1.13; lean = 0.9 * arc(dive); ky = 0.48 * arc(dive);
-      run = t < 55.3; toss = dive; cameraX = 0.7;
+      const rush = ramp(t, BEATS.catchShot, BEATS.toss);
+      const dive = ramp(t, BEATS.toss, BEATS.catch);
+      const recover = ramp(t, BEATS.catch + 0.12, BEATS.catch + 0.7);
+      const away = ramp(t, BEATS.toss, BEATS.catch + 0.7);
+      bx = mix(1.7, 0.25, rush) - 1.52 * away;
+      by = mix(2.12, 1.74, rush) + 0.44 * away;
+      heading = -1.2;
+      kx = mix(2.0, 0.96, rush) - 0.34 * dive;
+      yaw = -0.85; reach = dive * (1 - recover);
+      lean = 0.48 * reach; ky = 0.26 * arc(dive);
+      run = t < BEATS.toss; lift = 1; toss = dive;
+      const close = ramp(t, BEATS.catchShot, BEATS.catchShot + 0.2);
+      cameraX = mix(0.25, 0.32, close); width = mix(6.9, 4.35, close); rise = mix(0.06, 0.25, close);
     } else {
-      const landing = ramp(t, 59, 63), hop = ramp(t, 64, 66.5);
-      kx = -0.5; yaw = mix(0.05, 1.03, hop);
-      bx = mix(2.2, kx, landing) + 1.15 * hop;
-      by = mix(2.6, k.height, landing) - k.height * hop + 0.45 * arc(hop);
-      heading = -0.95; flight = t < 62.5 || (t > 64 && t < 66.4);
-      roll = 0.17 * arc(landing); width = 4.8; cameraX = 0.1;
+      const land = ramp(t, BEATS.perchShot + 0.45, BEATS.perch);
+      const hop = ramp(t, BEATS.perch + 1.7, BEATS.shareShot);
+      const offer = ramp(t, BEATS.shareShot + 0.25, BEATS.shareReady);
+      kx = -0.85; yaw = mix(0.02, 0.78, hop); lift = 1;
+      bx = mix(1.64, kx, land) + 1.3 * hop;
+      by = mix(2.52, k.height, land) + (0.48 - k.height) * hop + 0.55 * arc(hop);
+      bz = mix(0.04, -0.62, hop);
+      heading = mix(-1.22, -0.78, hop); flight = t < BEATS.perch || (hop > 0 && hop < 1);
+      roll = 0.17 * arc(land); settle = 1 - ramp(t, BEATS.perch - 0.32, BEATS.perch);
+      ky = -0.22 * offer; lean = -0.15 * offer; reach = 0.62 * offer;
+      const close = ramp(t, BEATS.shareShot, BEATS.shareShot + 0.2);
+      cameraX = mix(0.17, -0.22, close); width = mix(4.85, 3.65, close); rise = mix(0.24, -0.36, close);
     }
     k.setAnim(run ? "run" : "idle");
-    k.moveSpeed = run ? 5.8 : 0;
+    k.moveSpeed = run ? 3.2 : 0;
     k.root.position.set(kx, ky, 0.19);
+    k.root.scale.set(1 + 0.5 * squash, 1 - squash, 1 + 0.5 * squash);
     k.root.rotation.set(0, yaw, lean, "ZXY");
-    k.update(Math.min(0.12, dt));
-    if (shot === 2) k.headJoint.rotation.y += 0.72 * arc(ramp(t, 17.6, 19));
-    if (shot === 6) k.headJoint.rotation.x -= 0.30 * arc(ramp(t, 61, 66));
-    if (!run || !stolen) {
-      k.joint("armR").rotation.x = -0.86;
-      k.joint("foreR").rotation.x = -0.8;
+    k.mood = reaction > 0.5 ? "surprised" : "friendly";
+    k.watch = this.rich && shot === 2 && t <= BEATS.emptyHandEnd
+      ? this.gaze.set(bx, by, bz).lerp(this.hand, reaction * 0.94)
+      : null;
+    k.update(t >= BEATS.tableau ? 0 : Math.min(0.12, dt));
+    if (shot === 2) {
+      k.headJoint.rotation.y += 0.27 * arc(ramp(t, BEATS.theft, BEATS.emptyHand + 0.08));
+      k.headJoint.rotation.x += 0.45 * reaction;
+    }
+    if (shot === 6) k.headJoint.rotation.x -= 0.26 * arc(ramp(t, BEATS.perch - 1, BEATS.perch + 1.25));
+    if (shot === 7) k.headJoint.rotation.x += 0.26 * reach + 0.12 * arc(ramp(t, BEATS.split, BEATS.tableau));
+    if (!run) {
+      k.joint("armR").rotation.x = mix(-0.18, -0.86 - reach * 0.5, lift);
+      k.joint("foreR").rotation.x = mix(-0.25, -0.8 + reach * 0.54, lift);
+      k.joint("foreR").rotation.y += 0.39 * reaction;
     }
     k.rightHand.getWorldPosition(this.hand);
     this.bird.position.set(bx, by, bz);
-    this.bird.rotation.set(flight ? -0.09 : 0, heading, roll + (flight ? Math.sin(t * 9) * 0.16 : 0), "YXZ");
+    this.bird.rotation.set(flight ? -0.09 : 0, heading, roll + (flight ? Math.sin(t * 9) * 0.11 : 0), "YXZ");
     this.flying.visible = flight; this.perched.visible = !flight;
-    const flap = Math.sin(t * (shot === 3 ? 12 : 7)) * 0.51;
+    const phase = shot === 3 ? (t - BEATS.crates) * 12 : (t - BEATS.spot) * 7 + 1.1;
+    const flap = Math.sin(phase) * 0.51 * (this.rich ? settle : 1);
     this.wings[0].rotation.z = -flap; this.wings[1].rotation.z = flap;
-    this.bird.localToWorld(this.bill.set(0, 0.08, 0.46));
+    this.bird.localToWorld(this.bill.set(0, 0.231, 0.475));
     if (shot === 2) {
-      // The sandwich stays in the same spot as the hand releases it to the beak.
-      const meet = ramp(t, 17.35, 17.6) * (1 - ramp(t, 17.6, 18.05));
-      const offset = this.billOffset.subVectors(this.hand, this.bill).multiplyScalar(meet);
-      this.bird.position.add(offset);
-      this.bill.add(offset);
+      const meet = ramp(t, BEATS.takeReady - 0.06, BEATS.theft) * (1 - ramp(t, BEATS.theft, BEATS.theft + 0.4));
+      this.alignBill(this.hand, meet);
+    } else if (shot === 5) {
+      const meet = ramp(t, BEATS.toss - 0.28, BEATS.toss) * (1 - ramp(t, BEATS.toss, BEATS.toss + 0.34));
+      this.alignBill(this.launch, meet);
     }
     this.lunch.position.copy(stolen && !caught ? this.bill : this.hand);
-    if (shot === 5 && t >= 52 && !caught) {
-      this.lunch.position.lerpVectors(this.bill.set(-0.48, 1.98, 0.12), this.hand, toss);
-      this.lunch.position.y += 1.15 * arc(toss);
+    if (shot === 5 && t >= BEATS.toss && !caught) {
+      this.lunch.position.lerpVectors(this.launch, this.hand, toss);
+      this.lunch.position.y += 0.92 * arc(toss);
     }
-    this.lunch.rotation.z = toss * Math.PI * 2;
-    const split = ramp(t, 67, 69);
-    this.otherHalf.position.copy(this.bill).sub(this.lunch.position).multiplyScalar(split);
+    this.lunch.rotation.z = 0.13 + toss * Math.PI * 2;
+    const split = ramp(t, BEATS.split, BEATS.share);
+    if (split > 0) {
+      this.otherHalf.position.copy(this.lunch.worldToLocal(this.projected.copy(this.bill))).multiplyScalar(split);
+    } else {
+      this.otherHalf.position.set(0, 0, 0);
+    }
+    this.shot = shot;
     this.shotX = cameraX;
     this.shotWidth = width;
+    this.shotRise = rise;
   }
 
-  private frame(aspect: number, portrait: boolean) {
-    let cameraX = this.shotX, width = this.shotWidth, rise = 0;
-    if (portrait) {
-      const keeper = this.keeper.root.position, gull = this.bird.position, sandwich = this.lunch.position;
-      const otherX = sandwich.x + this.otherHalf.position.x;
-      const left = Math.min(keeper.x - 0.76, gull.x - 1.35, sandwich.x - 0.35, otherX - 0.35);
-      const right = Math.max(keeper.x + 0.76, gull.x + 1.35, sandwich.x + 0.35, otherX + 0.35);
-      // Leave room for a full wingbeat without shifting the camera with each flap.
-      const bottom = Math.min(keeper.y, gull.y - 0.95, sandwich.y - 0.36) - 0.23;
-      // Keep the lighthouse's stripes in view when the gull lands on the low wharf.
-      const top = Math.max(2.39, Math.max(keeper.y + this.keeper.height, gull.y + 0.95, sandwich.y + 0.36) + 0.23);
-      width = Math.max(4.65, (right - left + 0.3) / 0.84, (top - bottom) * aspect);
-      cameraX = (left + right) / 2 + width * 0.075;
-      rise = (bottom + top) / 2 - 1.35;
-    }
-    const towerOffset = portrait ? cameraX + width * 0.41 - TOWER_X : 0;
+  private alignBill(target: THREE.Vector3, amount: number) {
+    const offset = this.billOffset.subVectors(target, this.bill).multiplyScalar(amount);
+    this.bird.position.add(offset);
+    this.bill.add(offset);
+  }
+
+  private frame(aspect: number) {
+    const following = this.phone && this.shot === 3;
+    const cameraX = following ? this.chasePhoneX : this.shotX;
+    const width = following ? 5.3 : this.shotWidth;
+    const rise = this.shotRise;
+    // The establishing tower frames the bay. During close shots it stays beyond the set edge.
+    const towerOffset = this.shot === 2 || this.shot >= 5 ? 3.5 : 0.62;
     if (towerOffset !== this.towerOffset) {
       const { array } = this.wharfPositions;
       const start = array.length - this.towerPositions.length;
@@ -265,16 +332,19 @@ export class HarborFilm {
     this.camera.left = -width / 2; this.camera.right = width / 2;
     this.camera.top = rise + width / (2 * aspect); this.camera.bottom = rise - width / (2 * aspect);
     this.camera.position.set(cameraX, 1.99, 10);
-    this.camera.lookAt(cameraX, 1.35, 0); this.camera.updateProjectionMatrix();
+    this.camera.lookAt(cameraX, 1.35, 0);
+    this.camera.updateProjectionMatrix();
+    this.camera.updateMatrixWorld();
   }
 
-  draw(renderer: THREE.WebGLRenderer, w: number, h: number) {
-    const portrait = w <= 640 && w < h;
-    const aspect = portrait ? 4 / 3 : 16 / 9;
-    const width = Math.max(1, Math.floor(Math.min(w, (h - 92) * aspect)));
-    const height = Math.max(1, Math.round(width / aspect));
-    const x = Math.floor((w - width) / 2), y = Math.floor((h - height + 52) / 2);
-    this.frame(aspect, portrait);
+  target(rect: FilmRect) {
+    const point = this.lunch.localToWorld(this.projected.set(0, 0.12, 0)).project(this.camera);
+    return { x: rect.width * (1 + point.x) / 2, y: rect.height * (1 - point.y) / 2 };
+  }
+
+  draw(renderer: THREE.WebGLRenderer, w: number, h: number, rect = filmRect(w, h)) {
+    const { aspect, width, height, left: x, bottom: y } = rect;
+    this.frame(aspect);
     renderer.getClearColor(this.clear);
     const alpha = renderer.getClearAlpha();
     renderer.getViewport(this.viewport);

@@ -114,6 +114,11 @@ const poolVoices = {
 export type PoolVoiceSample = keyof typeof poolVoices;
 
 export const SAMPLES = {
+  cinemaGull: { files: ["seagull-squawk-1.mp3"], gain: 0.085, synth: null },
+  cinemaLaugh: { files: ["cinema-crowd-laugh-1.mp3"], gain: 0.045, synth: null },
+  cinemaLand: { files: ["gag-boing-1.mp3"], gain: 0.080, synth: null },
+  cinemaSkid: { files: ["gag-slide-whistle-1.mp3"], gain: 0.092, synth: null },
+  cinemaToss: { files: ["gag-swoosh-1.mp3"], gain: 0.105, synth: null },
   caveNoteOne: { files: ["stone-chime-1.mp3"], gain: 0.36, synth: null },
   caveNoteTwo: { files: ["stone-chime-2.mp3"], gain: 0.36, synth: null },
   caveNoteThree: { files: ["stone-chime-3.mp3"], gain: 0.36, synth: null },
@@ -174,6 +179,7 @@ export const isSample = (name: string): name is SampleName => Object.prototype.h
 
 /** The takes a mini-game loads as it starts (audio.preload), so its first move already sounds recorded. */
 export const MODE_SAMPLES: Record<string, readonly SampleName[]> = {
+  cinema: ["cinemaGull", "cinemaLaugh", "cinemaLand", "cinemaSkid", "cinemaToss"],
   cave: ["caveNoteOne", "caveNoteTwo", "caveNoteThree", "caveChord", "caveGlyph", "caveGate"],
   taxi: ["taxiTurn"],
   photowalk: ["shutter", "photoFile"],
