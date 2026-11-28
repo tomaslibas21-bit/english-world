@@ -17,14 +17,20 @@ interface Bot {
   honest?: boolean; again?: boolean;
 }
 
-function play(level: Level, bot: Bot, seed = 1, maxS = 300, rides = 0) {
+function play(level: Level, bot: Bot, seed = 1, maxS = 300, rides = 0, rideTest?: { hz: number; clip: number; busy: boolean }) {
   const said: string[] = [], fx: string[] = [], mine: string[] = [];
   let run = 0, longest = 0;
   const at: number[] = [];
   let now = 0;
-  const host: SurfHost = { say: (cue) => { said.push(cue); at.push(now); run++; longest = Math.max(longest, run); return 1.1; }, answer: (cue) => { mine.push(cue); return 0; }, fx: (n) => { fx.push(n); }, rnd: rng(seed) };
+  let discarded = 0;
+  const host: SurfHost = {
+    say: (cue) => { said.push(cue); at.push(now); run++; longest = Math.max(longest, run); return L.phase === "ride" ? rideTest?.clip ?? 1.1 : 1.1; },
+    answer: (cue) => { mine.push(cue); return 0; }, fx: (name) => { fx.push(name); }, rnd: rng(seed),
+    busy: () => !!rideTest?.busy && L.phase === "ride",
+    endRideCue: () => { discarded++; },
+  };
   const L = new SurfLogic(host, { level, rides });
-  const dt = 1 / 30;
+  const dt = 1 / (rideTest?.hz ?? 30);
   let strokeT = 0, upAt = -1, todoAt = 0, lastTodo: unknown = null, catchT = 0, turnT = 0;
   const reasons: (Reason | null)[] = [];
   for (let t = 0; t < maxS && L.phase !== "over"; t += dt) {
@@ -69,8 +75,9 @@ function play(level: Level, bot: Bot, seed = 1, maxS = 300, rides = 0) {
       }
     }
     L.step(dt, inp);
+    if (rideTest && L.phase === "ride") break;
   }
-  return { L, said, fx, mine, reasons, longest, at };
+  return { L, said, fx, mine, reasons, longest, at, get discarded() { return discarded; } };
 }
 
 describe("the surf lesson", () => {
@@ -91,12 +98,13 @@ describe("the surf lesson", () => {
       const { L, said, mine, reasons } = play(level, { strokes: 3, up: 0.4, follow: true }, seed);
       expect(L.phase, `${level} seed ${seed}`).toBe("over");
       expect(L.score.waves).toBe(1);
-      expect(L.score.seconds).toBeGreaterThanOrEqual(CFG[level].ride - 1);
+      expect(L.score.seconds).toBeGreaterThanOrEqual(2);
+      expect(L.score.seconds).toBeLessThan(L.rideT);
       expect(L.score.falls).toBe(0);
       expect(reasons).toEqual([]);
       expect(L.score.followed, `${level} seed ${seed}: ${L.score.followed}/${L.score.asked}`).toBe(L.score.asked);
-      expect(L.score.asked).toBeGreaterThanOrEqual(CFG[level].cmds);
-      for (const cue of ["board_ask", "leash", "go_in", "paddle", "wave_duck", "duck_ok", "arrive", "paddle_now", "coming", "not_yet", "now_up", "up_ok", "ride_q", "shore", "first_wave", "again_q", "bye"]) expect(said, `${level} seed ${seed}: ${cue}`).toContain(cue);
+      expect(L.score.asked).toBe(CFG[level].cmds);
+      for (const cue of ["board_ask", "leash", "go_in", "paddle", "wave_duck", "duck_ok", "arrive", "paddle_now", "coming", "not_yet", "now_up", "lean_left", "ride_q", "shore", "first_wave", "again_q", "bye"]) expect(said, `${level} seed ${seed}: ${cue}`).toContain(cue);
       expect(said).not.toContain("wipeout");
       // the wave is called theirs: "¡Esta sí!", or in the line-up "¡Dale! Es tuya."
       expect(said.includes("this_one") || said.includes("et_go_ok"), `${level} seed ${seed}`).toBe(true);
@@ -117,6 +125,98 @@ describe("the surf lesson", () => {
         expect(longest, `${level} seed ${seed} ${JSON.stringify(bot)}`).toBeLessThanOrEqual(3);
       }
     }
+  });
+
+  it.each([30, 60])("at %i Hz an opening ignores a stale hold and scores a physical crossing once", (hz) => {
+    const run = play("beginner", { strokes: 3, up: 0.4 }, 1, 180, 0, { hz, clip: 1, busy: true });
+    const { L, said, fx } = run;
+    const dt = 1 / hz, left = { x: -1, y: 0, stroke: false, up: false };
+    expect(L.phase).toBe("ride");
+    while (!L.opening && L.rideT < 0.8) L.step(dt, left);
+    const gate = L.opening!;
+    expect(gate?.center).toBeCloseTo(L.x - 1.3, 0);
+    expect(gate.half * 2).toBe(1.5);
+    expect(said.at(-1)).toBe("lean_left");
+    expect(L.rideT).toBeLessThan(0.8);
+    for (let n = 0; n < hz; n++) L.step(dt, left);
+    expect(L.score.followed).toBe(0);
+    expect(L.x).toBeGreaterThan(gate.center + gate.half);
+    L.step(dt);
+    L.step(dt, left);
+    expect(L.lean).toBeLessThan(-0.1);
+    L.step(dt);
+    expect(L.score.followed).toBe(0);
+    const framesBeforeCrossing = Math.ceil(0.35 * hz) - 1;
+    for (let n = 0; n < framesBeforeCrossing; n++) L.step(dt, left);
+    expect(L.score.followed).toBe(0);
+    for (let n = 0; n < 3 && L.opening === gate; n++) L.step(dt, left);
+    expect(L.x).toBeLessThanOrEqual(gate.center + gate.half);
+    expect(L.score.followed).toBe(1);
+    expect(L.marks).toEqual(["first", "pending", "pending", "pending"]);
+    expect(L.boostT).toBeCloseTo(0.6);
+    expect(fx.filter((name) => name === "carve")).toHaveLength(1);
+    expect(run.discarded).toBe(1);
+    const resolvedAt = L.rideT;
+    while (!L.opening && L.rideT - resolvedAt < 0.8) L.step(dt);
+    expect(L.rideT - resolvedAt).toBeLessThan(0.8);
+    expect(L.opening?.side).toBe(1);
+    expect(said.at(-1)).toBe("lean_right");
+  });
+
+  it.each([30, 60])("at %i Hz idle audio adds no active seconds and a missed opening stays available", (hz) => {
+    const { L, fx, said } = play("beginner", { strokes: 3, up: 0.4 }, 1, 180, 1, { hz, clip: 0, busy: true });
+    const dt = 1 / hz;
+    while (!L.opening && L.rideT < 0.8) L.step(dt);
+    const gate = L.opening!;
+    expect(gate.side).toBe(1);
+    expect(said.at(-1)).toBe("lean_right");
+    const from = L.foamTravel;
+    for (let n = 0; n < 20 * hz; n++) L.step(dt);
+    expect(L.score.seconds).toBe(0);
+    expect(L.opening).toBe(gate);
+    expect(L.foamTravel - from).toBeCloseTo(20);
+    const wrong = { x: -1, y: 0, stroke: false, up: false };
+    L.step(dt, wrong);
+    expect(L.skidT).toBe(0.25);
+    for (let n = 0; n < hz / 2; n++) L.step(dt, wrong);
+    expect(L.balance).toBeCloseTo(1 - CFG.beginner.miss);
+    expect(said.at(-1)).toBe("right_short");
+    expect(L.opening).toBe(gate);
+    expect(fx.filter((name) => name === "skid")).toHaveLength(1);
+    L.step(dt);
+    expect(L.assistMove("right")).toBe(true);
+    for (let n = 0; n < hz || (L.opening === gate && n < hz * 1.6); n++) L.step(dt);
+    expect(L.marks[0]).toBe("recovered");
+    expect(L.score.followed).toBe(0);
+    expect(L.score.asked).toBeLessThanOrEqual(2);
+    expect(L.score.seconds).toBeGreaterThan(0);
+    expect(fx.filter((name) => name === "carve")).toHaveLength(1);
+  });
+
+  it("puts the check-in in the shallows within 1.2 seconds of the final maneuver", () => {
+    const hz = 60, dt = 1 / hz;
+    const { L, said } = play("beginner", { strokes: 3, up: 0.4 }, 2, 180, 0, { hz, clip: 0, busy: true });
+    const directions: number[] = [];
+    for (let n = 0; n < 6 * hz && L.marks[3] === "pending"; n++) {
+      if (L.opening) {
+        if (!directions.length || directions.at(-1) !== L.opening.side || L.marks[2] === "first") {
+          if (directions.length < 3) directions.push(L.opening.side);
+        }
+        L.step(dt, { x: L.opening.side, y: 0, stroke: false, up: false });
+      } else L.step(dt, { x: 0, y: L.todo?.do === "down" ? -1 : 0, stroke: false, up: false });
+    }
+    expect(directions).toEqual([-1, 1, -1]);
+    expect(L.marks).toEqual(["first", "first", "first", "first"]);
+    expect(said).not.toContain("ride_q");
+    for (let n = 0; n < 1.2 * hz; n++) L.step(dt);
+    expect(L.phase).toBe("again");
+    expect(L.d).toBe(2.5);
+    for (let n = 0; n < 4 * hz && !L.choice; n++) L.step(dt);
+    expect(L.choice?.id).toBe("check");
+    const score = { ...L.score };
+    for (let n = 0; n < 20 * hz; n++) L.step(dt);
+    expect(L.choice?.id).toBe("check");
+    expect(L.score).toEqual(score);
   });
 
   it("she waits: with a learner who says nothing, nothing goes on", () => {
@@ -290,13 +390,14 @@ describe("the surf lesson", () => {
 
 describe("the shared surf mode lifecycle", () => {
   it("supersedes a delayed launch, clears staged inputs and saves an interrupted replay once", async () => {
-    const { Group } = await import("three");
+    const { Group, Mesh, ShaderMaterial } = await import("three");
     const { Character } = await import("../src/game/characters/Character");
     const { NPCS } = await import("../src/content/npcs");
     const { CameraRig } = await import("../src/game/camera");
     const { ModeRegistry } = await import("../src/game/kit/modes");
     const { SurfMode } = await import("../src/game/surf/mode");
     const { useSurf } = await import("../src/game/surf/store");
+    const { audio } = await import("../src/game/audio");
     const { useStore } = await import("../src/state/store");
     const state = useStore.getState();
     const original = new Character({ ...NPCS.maren.look, backpack: "#eed098" });
@@ -410,6 +511,42 @@ describe("the shared surf mode lifecycle", () => {
       expect(player.root.rotation.order).toBe("XYZ");
       expect(npcVisible).toBe(true);
       expect(useStore.getState().progress.surf).toMatchObject({ lessons: 1, waves: 1 });
+
+      expect(modes.start("surf", "beginner")).toBe(true);
+      await vi.dynamicImportSettled();
+      modes.tick(0, true);
+      fade();
+      const rider = surf.logic!;
+      const wave = { d: 14, h: 0.8, c: 4, white: true, yes: true, past: false };
+      const startRide = rider as unknown as { toRide(value: typeof wave): void };
+      Object.assign(rider, { d: 12.8, board: "long", live: wave, waves: [wave, { ...wave, d: 19 }] });
+      startRide.toRide(wave);
+      for (let i = 0; i < 25 && !rider.opening; i++) frame();
+      const highlighted = surf.scene!.group.children.filter((object) => object instanceof Mesh && object.visible
+        && object.material instanceof ShaderMaterial && object.material.uniforms.uGate?.value.y > 0);
+      expect(highlighted).toHaveLength(1);
+      const crest = highlighted[0] as InstanceType<typeof Mesh>;
+      expect(crest.geometry.groups).toHaveLength(0);
+      expect((crest.material as InstanceType<typeof ShaderMaterial>).forceSinglePass).toBe(true);
+      expect(rider.assistMove(rider.cmd!.c.act)).toBe(true);
+      for (let i = 0; i < 48 && rider.boostT === 0; i++) frame();
+      expect(rider.boostT).toBeCloseTo(0.6);
+      const stopBoard = vi.spyOn(audio, "stopSurfBoard");
+      try {
+        const rideTime = rider.rideT, shot = { ...rider.score };
+        for (let n = 0; n < 30; n++) frame(true);
+        expect(rider.rideT).toBe(rideTime);
+        expect(rider.boostT).toBeCloseTo(0.6);
+        expect(rider.score).toEqual(shot);
+        stopBoard.mockClear();
+        modes.exit(true);
+        modes.exit(true);
+        expect(stopBoard).toHaveBeenCalledTimes(1);
+        expect(rider.boostT).toBe(0);
+        expect(useStore.getState().progress.surf).toMatchObject({ lessons: 2, waves: 2, followed: 1 });
+      } finally {
+        stopBoard.mockRestore();
+      }
     } finally {
       modes.dispose();
       original.dispose();

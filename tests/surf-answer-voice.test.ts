@@ -9,6 +9,7 @@ import { coachVoice, npcVoice } from "../src/content/voices";
 import { audio } from "../src/game/audio";
 import { SURF_SPOT } from "../src/game/world/surf";
 import { SurfPlay } from "../src/game/surf/play";
+import { useSurf } from "../src/game/surf/store";
 import { useStore } from "../src/state/store";
 import { roleFor } from "../tools/casting";
 
@@ -32,6 +33,30 @@ describe("the surf lesson's answer voice", () => {
     expect(played.mock.calls[0][0]).toBe(coachVoice(gender));
     expect(played.mock.calls[0][0]).not.toBe(npcVoice(NPCS[SURF.npc]));
     play.stopListening();
+  });
+
+  it("invalidates a direction that is still loading when the rider completes it", async () => {
+    const ui = useSurf.getState();
+    await loadSituation(SURF!.situation);
+    const voice = vi.spyOn(audio, "play").mockResolvedValue(false);
+    vi.spyOn(audio, "clipDuration").mockReturnValue(null);
+    vi.spyOn(audio, "getState").mockReturnValue("loading");
+    const game = { add: () => {}, player: () => ({}), splash: () => {}, rig: { cam: { aspect: 1 } } };
+    const play = new SurfPlay(SURF_SPOT, SURF, game as unknown as ConstructorParameters<typeof SurfPlay>[2], () => {});
+    Object.assign(play, { logic: { phase: "ride" } });
+    const speech = play as unknown as { say(cue: string): number; endRideCue(): void };
+    try {
+      speech.say("lean_left");
+      expect(useSurf.getState().line?.cue).toBe("lean_left");
+      expect(voice).toHaveBeenCalledTimes(1);
+      const opts = voice.mock.calls[0][3];
+      expect(opts).toMatchObject({ optional: true, recordingOnly: true });
+      expect(opts?.signal?.aborted).toBe(false);
+      speech.endRideCue();
+      expect(opts?.signal?.aborted).toBe(true);
+    } finally {
+      useSurf.setState(ui);
+    }
   });
 
   it("records the coach voices with voices other than Maren's", () => {

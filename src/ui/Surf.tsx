@@ -1,12 +1,12 @@
 import { GameExit } from "./kit/GameExit";
-import { memo, useEffect, useRef, type PointerEvent, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { SURF } from "../content/surf";
 import { SURF_UI as S } from "../content/surf-ui";
 import { speechSupported } from "../convo/speech";
 import { MIC_FEEDBACK } from "../content/microphone";
 import { game } from "../game/gameRef";
 import { ARROW_BITS, DIRECTIONS, arrowFor, type SurfArrow } from "../game/surf/controls";
-import type { Level } from "../game/surf/logic";
+import type { Level, RideMark } from "../game/surf/logic";
 import { useSurf, type SurfLine, type SurfUi } from "../game/surf/store";
 import { useStore } from "../state/store";
 import { Interlinear } from "./Interlinear";
@@ -21,6 +21,7 @@ import "./surf.css";
 const GLYPHS: Record<SurfArrow, string> = { up: "↑", left: "←", down: "↓", right: "→" };
 const SurfSave = memo(PhraseSave);
 const situationId = SURF?.situation;
+const EXIT = "Baigti";
 
 function Answer({ s, lt }: { s: SurfLine["s"]; lt: boolean }) {
   return <>
@@ -61,10 +62,10 @@ function SurfPad({ todo, pressed }: { todo: SurfUi["todo"]; pressed: number }) {
     game?.modeAction("surf", "arrow:" + dir, true);
   }
 
-  function up(dir: SurfArrow, pointer: number) {
+  function up(dir: SurfArrow, pointer: number, cancelled = false) {
     if (held.current.get(dir) !== pointer) return;
     held.current.delete(dir);
-    game?.modeAction("surf", "arrow:" + dir, false);
+    game?.modeAction("surf", "arrow:" + dir, cancelled ? "cancel" : false);
   }
 
   return <div className={"surf-pad" + (todo?.show && todo.do === "steady" ? " still" : "")}
@@ -72,8 +73,8 @@ function SurfPad({ todo, pressed }: { todo: SurfUi["todo"]; pressed: number }) {
     {DIRECTIONS.map((dir) => <button type="button" key={dir} data-dir={dir} aria-label={S.control[dir].lt}
       aria-pressed={!!(pressed & ARROW_BITS[dir])} className={asked?.includes(dir) ? "ask" : undefined}
       onPointerDown={(e) => down(dir, e)}
-      onPointerUp={(e) => up(dir, e.pointerId)} onPointerCancel={(e) => up(dir, e.pointerId)}
-      onPointerLeave={(e) => up(dir, e.pointerId)}
+      onPointerUp={(e) => up(dir, e.pointerId)} onPointerCancel={(e) => up(dir, e.pointerId, true)}
+      onPointerLeave={(e) => up(dir, e.pointerId, true)}
       onClick={(e) => {
         if (e.detail !== 0) return;
         game?.modeAction("surf", "arrow:" + dir, true);
@@ -86,12 +87,12 @@ function Strokes({ of, left }: { of: number; left: number }) {
   return <span className="surf-strokes" aria-hidden>{Array.from({ length: of }, (_, i) => <i key={i} className={i < of - left ? "done" : ""} />)}</span>;
 }
 
-function Move({ todo, touch, flash }: { todo: SurfUi["todo"]; touch: boolean; flash: SurfArrow | null }) {
+function Move({ todo, touch, flash, riding }: { todo: SurfUi["todo"]; touch: boolean; flash: SurfArrow | null; riding: boolean }) {
   if (!todo?.show) return null;
   const still = todo.do === "steady", name = S.move[todo.do].lt;
   const control = still ? (touch ? S.control.steadyTouch : S.control.steadyKeys)
     : touch ? S.control.touch : S.control.keys;
-  const [prefix, suffix] = control.lt.replace("{what}", name).split("{key}");
+  const [prefix, suffix] = riding && !still ? [name, ""] : control.lt.replace("{what}", name).split("{key}");
   const idle = still || touch;
   const body = <>
     <span className="surf-move-text">{prefix}
@@ -156,13 +157,19 @@ export function SurfPicker() {
     <div className="surf-pick-card" data-pad-scope="surf-picker">
       <header className="game-exit-header">
         <h2>{S.lesson.lt}</h2>
-        <GameExit label={S.picker.later.lt} onClick={() => game?.modeExit()} />
+        <GameExit label={EXIT} onClick={() => game?.modeExit()} />
       </header>
       <p>{S.picker.intro.lt}</p>
       <div className="surf-levels"><Levels onLevel={(level) => game?.modeStart("surf", level)} /></div>
       {best.waves > 0 && <p className="surf-best">{total(best.waves, best.seconds)}</p>}
     </div>
   </div>;
+}
+
+function RideMarks({ marks }: { marks: readonly RideMark[] }) {
+  return <span className="surf-ride-marks" aria-hidden>{marks.map((mark, index) =>
+    <i key={index} data-ride-mark={mark} />
+  )}</span>;
 }
 
 export function SurfOverlay({ toolbar }: { toolbar: ReactNode }) {
@@ -173,6 +180,12 @@ export function SurfOverlay({ toolbar }: { toolbar: ReactNode }) {
   const lt = useStore((st) => st.settings.lt !== false);
   const sayLt = useStore((st) => st.settings.lt !== false && st.settings.sayLt !== false);
   const score = s.score, R = S.results, C = S.control;
+  const riding = s.phase === "ride";
+  const marks = s.level === "beginner" ? s.marks.filter((_, index) => index !== 2) : s.marks;
+  const [help, setHelp] = useState<SurfLine | null>(null);
+  const pic = s.line?.pic;
+  const inlinePic = pic && !riding;
+  const showRidePic = riding && pic && (!touch || help === s.line);
   const tally = R.tally.lt.replace("{followed}", String(score.followed)).replace("{asked}", String(score.asked));
 
   return <div className={"surf" + (touch ? " touch" : "")} data-phase={s.phase} lang="lt" onKeyDown={(e) => {
@@ -184,13 +197,13 @@ export function SurfOverlay({ toolbar }: { toolbar: ReactNode }) {
       <div className="surf-score" aria-label={R.score.lt}>
         <span title={R.waves.lt}><i aria-hidden>🌊</i>{score.waves}</span>
         <span title={R.seconds.lt}><i aria-hidden>⏱</i>{score.seconds}</span>
-        <span title={R.commands.lt}><i aria-hidden>✓</i>{tally}</span>
+        <span title={R.commands.lt}><i aria-hidden>✓</i>{tally}{marks.length > 0 && <RideMarks marks={marks} />}</span>
       </div>
-      {!s.over && <>{toolbar}<GameExit iconOnly data-pad-aux label={C.exit.lt} onClick={() => game?.modeExit()} /></>}
+      {!s.over && <>{toolbar}<GameExit iconOnly data-pad-aux label={EXIT} onClick={() => game?.modeExit()} /></>}
     </div>
     {s.line && !s.over && <div className="surf-say">
-      <div className={"surf-card" + (s.line.pic ? " has-pic" : "") + (s.mark ? " " + s.mark : "") + (s.asked ? " asked" : "")}>
-        {s.line.pic && <div className="surf-pic" aria-hidden><img key={s.line.pic} className="new" src={s.line.pic} alt="" draggable={false} /></div>}
+      <div className={"surf-card" + (inlinePic ? " has-pic" : "") + (s.mark ? " " + s.mark : "") + (s.asked ? " asked" : "")}>
+        {inlinePic && <div className="surf-pic" aria-hidden><img key={pic} className="new" src={pic} alt="" draggable={false} /></div>}
         <div className="surf-words">
           <div className="surf-cue-line">
             <div className="surf-feedback" aria-live="polite">
@@ -198,16 +211,23 @@ export function SurfOverlay({ toolbar }: { toolbar: ReactNode }) {
             </div>
             <div className="phrase-save-row">
               <Interlinear s={s.line.s} lt={lt} ipa={false} nat={lt && !natMatchesGloss(s.line.s)} />
-              {situationId && <SurfSave sentence={s.line.s} situationId={situationId} iconOnly />}
+              {!riding && situationId && <SurfSave sentence={s.line.s} situationId={situationId} iconOnly />}
             </div>
           </div>
           {s.phase === "ride" && <div className="surf-balance" role="meter" aria-label={C.balance.lt}
             aria-valuemin={0} aria-valuemax={1} aria-valuenow={s.balance}><i style={{ width: `${s.balance * 100}%` }} /></div>}
         </div>
-        <button type="button" className="surf-again" data-pad-aux onClick={() => game?.modeAction("surf", "repeat")}
-          title={C.replay.lt} aria-label={C.replay.lt}><Icon name="speaker" size={19} /></button>
+        <div className="surf-cue-actions">
+          {riding && touch && pic && <button type="button" className="surf-help" data-pad-aux aria-label="Kaip žaisti?"
+            aria-expanded={help === s.line} onClick={() => setHelp(help === s.line ? null : s.line)}><Icon name="help" size={20} /></button>}
+          <button type="button" className="surf-again" data-pad-aux onClick={() => game?.modeAction("surf", "repeat")}
+            title={C.replay.lt} aria-label={C.replay.lt}><Icon name="speaker" size={19} /></button>
+        </div>
       </div>
-      <Move todo={s.todo} touch={touch} flash={s.keyFlash} />
+      <Move todo={s.todo} touch={touch} flash={s.keyFlash} riding={riding} />
+      {showRidePic && <div className="surf-pic surf-ride-picture" aria-hidden>
+        <img key={pic} className="new" src={pic} alt="" draggable={false} />
+      </div>}
       {s.finishedStrokes > 0 && <div className="surf-finished"><Strokes of={s.finishedStrokes} left={0} /></div>}
     </div>}
     {s.choice && !s.over && <div className="surf-choices" data-pad-scope="surf-choices" data-pad-phase={s.choice.id}>
@@ -228,11 +248,11 @@ export function SurfOverlay({ toolbar }: { toolbar: ReactNode }) {
       {situationId && <SurfSave sentence={s.said.s} situationId={situationId} iconOnly />}
     </div>}
     {touch && !s.over && !panel && <SurfPad todo={s.todo} pressed={s.pressed} />}
-    {s.over && <ScoreCard title={R.done.lt} rows={[
+    {s.over && <ScoreCard title={R.done.lt} ratio={score.asked > 0 ? score.followed / score.asked : undefined} rows={[
       { label: R.waves.lt, value: <ScoreNumber value={score.waves} /> },
       { label: R.seconds.lt, value: <ScoreNumber value={score.seconds} /> },
-      { label: R.commands.lt, value: <><ScoreNumber value={score.followed} />/{score.asked}</> },
-    ]} cornerExit={{ label: R.shore.lt, run: () => game?.modeExit() }} actions={<>
+      { label: R.commands.lt, value: <><ScoreNumber value={score.followed} />/{score.asked}{marks.length > 0 && <RideMarks marks={marks} />}</> },
+    ]} cornerExit={{ label: EXIT, run: () => game?.modeExit() }} actions={<>
       <Levels replay onLevel={(level) => game?.surfAgain?.(level)} />
     </>}>
       <p className="surf-best">{total(s.best.waves + score.waves, s.best.seconds + score.seconds)}</p>

@@ -46,6 +46,17 @@ export interface Wave {
   hold?: number;
 }
 
+export type RideMark = "pending" | "first" | "recovered" | "missed";
+export interface Opening { center: number; half: number; side: -1 | 1 }
+interface Maneuver {
+  c: Command;
+  t: number;
+  stale: Set<Act>;
+  tries: number;
+  fresh: number;
+  opening: Opening | null;
+}
+
 export interface Score { waves: number; seconds: number; followed: number; asked: number; falls: number }
 
 export interface SurfHost {
@@ -62,6 +73,8 @@ export interface SurfHost {
   /** A voice is still being heard (hers may start late on a phone that was listening a moment ago): the next line
    *  waits for it, a little. */
   busy?(): boolean;
+  /** Invalidate any loading instruction or replay when its maneuver ends. */
+  endRideCue?(): void;
 }
 
 export interface SurfOpts {
@@ -78,15 +91,14 @@ interface Cfg {
   strokes: number; need: number;
   /** How long the wave gives to stand up after "¡Ahora!" (s), and to follow a command in a ride (0: she waits). */
   upWin: number; react: number;
-  /** The pause before her next command (s), how long a ride lasts unhindered (s), how many commands it has. */
-  gap: number; ride: number; cmds: number;
+  cmds: number;
   miss: number; waveH: number; ducks: number;
 }
 export const CFG: Record<Level, Cfg> = {
   // whitewater and a soft board: she waits for every move, three wrong ones to a fall
-  beginner: { lineup: 16, strokes: 4, need: 4, upWin: 6, react: 0, gap: 0.8, ride: 14, cmds: 4, miss: 0.37, waveH: 0.8, ducks: 1 },
+  beginner: { lineup: 16, strokes: 4, need: 4, upWin: 6, react: 0, cmds: 4, miss: 0.37, waveH: 0.8, ducks: 1 },
   // green waves beyond the break: further out, the wave won't wait long, two wrong moves
-  advanced: { lineup: 24, strokes: 4, need: 6, upWin: 3, react: 5, gap: 0.7, ride: 18, cmds: 6, miss: 0.5, waveH: 1.4, ducks: 2 },
+  advanced: { lineup: 24, strokes: 4, need: 6, upWin: 3, react: 5, cmds: 6, miss: 0.5, waveH: 1.4, ducks: 2 },
 };
 
 /** The corrections in a ride: the cue, what it asks for, and what a miss is blamed on. */
@@ -135,6 +147,10 @@ const CREEP = 0.12;
 const PATIENCE = 8;
 /** The ride's last stretch, after her last command, at the most (s). */
 const LAST_GLIDE = 1.2;
+const FIRST_CUE = 0.58, NEXT_CUE = 0.46;
+const CARVE_HOLD = 0.35, OPENING_HALF = 0.75;
+const BOOST = 0.6, SKID = 0.25;
+const LANE_EDGE = 8;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 export class SurfLogic {
@@ -156,6 +172,13 @@ export class SurfLogic {
   wobble = 0;
   balance = 1;
   rideT = 0;
+  marks: readonly RideMark[] = [];
+  boostT = 0;
+  skidT = 0;
+  rail = 0;
+  foamTravel = 0;
+  get opening() { return this.cmd?.opening ?? null; }
+  get ridingWave() { return this.phase === "ride" ? this.live : null; }
   /** A duck under a wave under way (s left), a trick's turn (0–1, 0: none), a tumble (s since it began; −1: none). */
   duckT = 0;
   flipT = 0;
@@ -168,7 +191,7 @@ export class SurfLogic {
   choice: Choice | null = null;
   todo: Todo | null = null;
   /** In a ride: the command that waits for its move. */
-  cmd: { c: Command; t: number; stale: Set<Act>; tries: number } | null = null;
+  cmd: Maneuver | null = null;
   /** The stand-up window is open ("¡Ahora!"). */
   upOpen = false;
   score: Score = { waves: 0, seconds: 0, followed: 0, asked: 0, falls: 0 };
@@ -206,10 +229,15 @@ export class SurfLogic {
   private d0 = 16;
   private rideV = 1;
   private cmdN = 0;
-  private checked = false;
-  private lastCue = "";
-  private steadyRun = 0;
-  private praise = 0;
+  private nextCue = 0;
+  private route: Command[] = [];
+  private lateral = 0;
+  private recoveryT = 0;
+  private activeSeconds = 0;
+  private glideT = 0;
+  private glideFrom = 2.5;
+  private shoreV = 0;
+  private assist: { cmd: Maneuver; left: number } | null = null;
   private slang = 0;
   private wasFall = false;
   private held = new Set<Act>();
@@ -219,7 +247,8 @@ export class SurfLogic {
   releaseInput() {
     this.prevX = this.prevY = 0;
     this.held.clear();
-    this.cmd?.stale.clear();
+    this.assist = null;
+    if (this.cmd) { this.cmd.stale.clear(); this.cmd.fresh = 0; }
   }
 
   constructor(private host: SurfHost, opts: SurfOpts) {
@@ -259,14 +288,14 @@ export class SurfLogic {
     if (this.hush > 0) { this.hush -= dt; return; }
     this.speakT -= dt;
     if (this.speakT > 0) return;
+    // Ride directions and the foam clock do not depend on the voice host.
+    if (this.phase === "ride") { this.saying = null; return; }
     // (the line is over by its length, but still being heard: it is not cut off, within reason)
     if (this.host.busy?.() && this.lateT < 2.5) { this.lateT += dt; return; }
     this.lateT = 0;
     const cue = this.q.shift();
     if (cue) {
-      this.saying = cue;
-      if (!this.heard.includes(cue)) this.heard.push(cue);
-      this.speakT = Math.max(0.35, this.host.say(cue)) * (this.slow > 1 ? 1.2 : 1) + 0.3;
+      this.speakCue(cue);
       this.onSaid(cue);
       return;
     }
@@ -459,8 +488,7 @@ export class SurfLogic {
     this.say(mine ? "prev_mine" : "prev_yours", "q_go");
     this.ask("turn", ["a_go", "a_yours"], (option) => {
       const go = option === "a_go", right = mine === go;
-      this.score.asked++;
-      if (right) { this.score.followed++; this.host.fx("right"); } else this.host.fx("wrong");
+      this.host.fx(right ? "right" : "wrong");
       this.say(go ? (right ? "et_go_ok" : "et_go_wrong") : (right ? "et_wait_ok" : "et_wait_wrong"));
       if (right && go) { this.take(w); return; }
       // her wave goes by first; the next one is theirs
@@ -537,7 +565,7 @@ export class SurfLogic {
       const u = this.todo;
       // the wave picks the board up and carries it for as long as the window is open
       this.d = Math.max(4, this.d - w.c * 0.1 * dt);
-      if (up) { this.done(); return; }
+      if (up) { this.acts(inp); this.done(); return; }
       u.t = (u.t ?? 0) - dt;
       if (u.t <= 0) this.toMiss("late", w);
       return;
@@ -552,13 +580,21 @@ export class SurfLogic {
     this.phase = "ride";
     this.pose = "stand"; this.upOpen = false; this.todo = null;
     this.rideT = 0; this.balance = 1; this.wobble = 0; this.cmd = null; this.cmdN = 0;
+    this.boostT = this.skidT = this.recoveryT = this.rail = this.lateral = this.foamTravel = this.glideT = 0;
+    this.marks = Array<RideMark>(this.cfg.cmds).fill("pending");
     this.d0 = this.d;
-    this.rideV = Math.max(0.3, (this.d - 2.5) / this.cfg.ride);
+    this.rideV = Math.max(1.2, (this.d - 2.5) / (0.96 * this.cfg.cmds));
+    const left = (this.rides + this.score.waves) % 2 === 0;
+    const first = left ? "lean_left" : "lean_right", second = left ? "lean_right" : "lean_left";
+    const cues = this.level === "beginner"
+      ? [first, second, "knees", left ? "left_short" : "right_short"]
+      : [first, second, "down_face", left ? "turn_left" : "turn_right", this.pick(["up_face", "trick"]), left ? "turn_right" : "turn_left"];
+    this.route = cues.map((cue) => COMMANDS.find((move) => move.cue === cue)!);
     this.score.waves++;
+    this.nextCue = FIRST_CUE;
     w.white = this.level === "beginner";
+    this.q = []; this.whenQuiet = [];
     this.host.fx("pop");
-    this.say("up_ok");
-    this.then(() => this.after(0.5 * this.slow, () => this.command()));
   }
 
   private acts(inp: SurfInput): Set<Act> {
@@ -572,124 +608,189 @@ export class SurfLogic {
     return s;
   }
 
-  /** Her next command, or (once in a lesson, between two of them) how it is going. */
-  private command() {
-    if (this.phase !== "ride" || this.cmd || this.choice) return;
-    if (this.cmdN >= this.cfg.cmds) return;
-    if (this.cmdN === 2 && !this.checked) {
-      this.checked = true;
-      this.say("ride_q");
-      this.ask("check", ["a_allgood", "a_soso"], (option) => {
-        this.say(option === "a_allgood" ? "good2" : "easy");
-        this.then(() => this.command());
-      });
-      return;
+  /** A click or keyboard activation of the move hint holds one maneuver, through the same input rules. */
+  assistMove(what: Do) {
+    if (this.cmd?.c.act !== what || this.assist) return false;
+    if (this.cmd.opening) {
+      if (this.cmd.stale.has(what)) return false;
+      this.assist = { cmd: this.cmd, left: 1.6 };
+      return true;
     }
-    const held = this.held;
-    const pool = COMMANDS.filter((c) => (this.level === "advanced" || !c.adv) && c.cue !== this.lastCue && AGAIN[c.cue] !== this.lastCue && !(c.act === "steady" && this.steadyRun >= 1)
-      // (asking for what is already being done teaches nothing)
-      && !(held.has(c.act)));
-    const c = this.pick(pool.length ? pool : COMMANDS.filter((x) => !x.adv));
-    this.steadyRun = c.act === "steady" ? this.steadyRun + 1 : 0;
-    this.lastCue = c.cue;
+    return false;
+  }
+
+  private speakCue(cue: string) {
+    this.saying = cue;
+    if (!this.heard.includes(cue)) this.heard.push(cue);
+    this.speakT = Math.max(0.35, this.host.say(cue)) * (this.slow > 1 ? 1.2 : 1) + 0.3;
+    return this.speakT;
+  }
+
+  private command() {
+    const c = this.route[this.cmdN];
+    const side = c.act === "left" ? -1 : c.act === "right" ? 1 : 0;
+    const opening: Opening | null = side ? { center: this.x + side * 1.3, half: OPENING_HALF, side } : null;
     this.score.asked++;
-    this.cmd = { c, t: 0, stale: new Set(held), tries: 0 };
-    this.need(c.cue, { do: c.act, ...(this.cfg.react ? { win: this.cfg.react * this.slow } : {}) }, () => {});
+    this.cmd = { c, t: 0, stale: new Set(this.held), tries: 0, fresh: 0, opening };
+    this.todo = { do: c.act, cue: c.cue, waited: 0 };
+    const spoken = this.speakCue(c.cue);
+    if (this.cfg.react) this.todo.t = this.todo.win = this.cfg.react * this.slow + spoken;
+  }
+
+  private addActiveTime(dt: number) {
+    this.activeSeconds += dt;
+    this.score.seconds = Math.round(this.activeSeconds);
   }
 
   private stepRide(dt: number, inp: SurfInput) {
-    const cfg = this.cfg, w = this.live!;
+    const w = this.live!;
     this.rideT += dt;
-    // carried in a stretch per command: while she waits for a move, so does the wave; the lean steers along it
-    const goal = Math.max(2.5, this.d0 - (this.d0 - 2.5) * Math.min(1, (this.cmdN + 1) / (cfg.cmds + 1)));
-    // (after her last command the beach comes in a moment, not after a long glide with nothing to do or hear; owner,
-    // 27 Nov 2026)
-    const v = this.cmdN >= cfg.cmds && !this.cmd ? Math.max(this.rideV, (this.d0 - 2.5) / (cfg.cmds + 1) / LAST_GLIDE) : this.rideV;
-    if (this.d > goal) this.d = Math.max(goal, this.d - v * dt);
-    w.d = this.d + 1.2;
-    const k = Math.min(1, dt * 7);
-    this.lean += (clamp(inp.x, -1, 1) - this.lean) * k;
+    const assist = this.assist;
+    if (assist && assist.cmd === this.cmd) {
+      if (Math.abs(inp.x) <= DEAD && Math.abs(inp.y) <= DEAD) inp = { ...inp, x: assist.cmd.opening!.side };
+      if ((assist.left -= dt) <= 0) this.assist = null;
+    }
+    const now = this.acts(inp);
+    const coasting = this.cmdN >= this.cfg.cmds;
+    if (!coasting && !this.cmd && (this.nextCue -= dt) <= 0) this.command();
+    const c = this.cmd, todo = this.todo, gate = c?.opening;
+    let fresh = false, wrong = false;
+    if (c) {
+      c.t += dt;
+      for (const a of c.stale) if (!now.has(a)) c.stale.delete(a);
+      fresh = now.has(c.c.act) && !c.stale.has(c.c.act);
+      for (const a of now) if (a !== c.c.act && !c.stale.has(a)) wrong = true;
+      c.fresh = fresh || (c.c.act === "steady" && now.size === 0) ? c.fresh + dt : 0;
+    }
+
+    const bank = clamp(inp.x, -1, 1);
+    const k = 1 - Math.exp(-dt * 12);
+    this.lean += (bank - this.lean) * k;
     this.crouch += (clamp(-inp.y, 0, 1) - this.crouch) * k;
     this.pitch += (clamp(inp.y, 0, 1) - this.pitch) * k;
-    this.x = clamp(this.x + this.lean * 3.4 * dt, -9, 9);
-    this.wobble = Math.max(0, this.wobble - dt * 0.9);
+    const boosted = this.boostT > 0, skidding = this.skidT > 0;
+    const speed = skidding ? 0.75 : boosted ? 1.2 : 1;
+    if (c && Math.abs(bank) > DEAD) this.rail = Math.sign(bank);
+    this.lateral += (bank * 3.5 * (skidding ? 0.55 : speed) - this.lateral) * (1 - Math.exp(-dt * 8));
+    const x0 = this.x;
+    let crossed = false;
+    if (gate && c) {
+      // Keep the opening fixed through a mistake. A held-over rail can bank the board but must be released before entry.
+      const before = (x0 - gate.center) * gate.side;
+      const canCross = fresh && c.fresh + 1e-6 >= CARVE_HOLD;
+      const edge = -gate.half;
+      const next = clamp(before + this.lateral * dt * gate.side, -2.85, canCross ? gate.half : edge - 0.001);
+      this.x = gate.center + gate.side * next;
+      crossed = canCross && before < edge && next >= edge;
+    } else {
+      // Reserve room for the next opening, including when a rider keeps steering between cues.
+      this.x = clamp(x0 + this.lateral * dt, -LANE_EDGE + 2, LANE_EDGE - 2);
+    }
+    this.wobble = Math.max(0, this.wobble - dt * 2.2);
     if (this.flipT > 0) this.flipT = Math.max(0, this.flipT - dt / 0.8);
-    const now = this.acts(inp);
-    const c = this.cmd, t = this.todo;
-    if (c && t) {
-      c.t += dt;
-      // what was already held as she spoke is not an answer until it has been let go
-      for (const a of c.stale) if (!now.has(a)) c.stale.delete(a);
+
+    // Keep the waiting crest at a reachable distance while its whitewater keeps moving shoreward.
+    const goal = Math.max(3.7, this.d0 - (this.d0 - 3.7) * (this.cmdN + 1) / this.cfg.cmds);
+    if (coasting) {
+      this.glideT += dt * (boosted ? 1.2 : 1);
+      this.d = this.glideT + 1e-6 >= LAST_GLIDE ? 2.5 : this.glideFrom - this.shoreV * this.glideT;
+    } else if (this.d > goal) this.d = Math.max(goal, this.d - this.rideV * speed * dt);
+    w.d = this.d + 1.2;
+    this.foamTravel += dt * speed;
+    // Count steering, a controlled hold, and the physical skid/recovery and glide. Waiting for a line or input adds nothing.
+    if (coasting || boosted || this.recoveryT > 0 || (!c && Math.abs(bank) > DEAD)
+      || (c && (fresh || wrong || (c.c.act === "steady" && !wrong && c.t > 0.6 && !this.talking)))) this.addActiveTime(dt);
+    this.boostT = Math.max(0, this.boostT - dt);
+    this.skidT = Math.max(0, this.skidT - dt);
+    this.recoveryT = Math.max(0, this.recoveryT - dt);
+
+    if (c && todo) {
       const act = c.c.act;
-      if (act === "steady") {
-        if (c.t > 0.6 && (Math.abs(inp.x) > DEAD || Math.abs(inp.y) > DEAD)) this.wrong(c, now);
-        else if (c.t >= 2.2 * this.slow) this.followed(c);
-      } else if (now.has(act) && !c.stale.has(act)) {
+      if (crossed || (!gate && (act === "steady" ? c.fresh >= 2.2 * this.slow : fresh && (act === "jump" || c.fresh >= 0.2)))) {
         if (act === "jump") { this.flipT = 1; this.host.fx("flip"); }
         this.followed(c);
-      } else if (c.t > 0.25 && now.size > c.stale.size) {
-        // the other way, or something else altogether
-        const opp = (act === "left" && now.has("right") && !c.stale.has("right")) || (act === "right" && now.has("left") && !c.stale.has("left"));
-        this.wrong(c, now, opp ? "side" : undefined);
-      } else if (t.win != null) {
-        // (advanced: a green wave won't wait for long)
-        t.t = (t.t ?? 0) - dt;
-        if (t.t <= 0) this.wrong(c, now, undefined, true);
+      } else if (wrong && !fresh) {
+        this.wrong(c, now, gate && Math.sign(bank) === -gate.side ? "side" : undefined);
+      } else if (todo.win != null) {
+        todo.t = (todo.t ?? 0) - dt;
+        if (todo.t <= 0) this.wrong(c, now, undefined, true);
       } else {
-        // she waits; after a good while she says it again
-        t.waited += dt;
-        if (t.waited > PATIENCE * this.slow && !this.talking) { t.waited = 0; this.say(AGAIN[c.c.cue] ?? c.c.cue); }
+        todo.waited += dt;
+        if (todo.waited > PATIENCE * this.slow) {
+          todo.waited = 0;
+          this.speakCue(AGAIN[c.c.cue] ?? c.c.cue);
+        }
       }
     }
-    if (this.phase !== "ride") return;
-    // every command followed, and the beach is here
-    if (this.cmdN >= cfg.cmds && !this.cmd && !this.choice && this.d <= 2.6) {
-      this.score.seconds += Math.min(40, Math.round(this.rideT));
-      this.phase = "again";
-      this.pose = "walk";
-      this.host.fx("cheer");
-      this.q = [];
-      this.say("shore", ...(this.rides + this.score.waves === 1 ? ["first_wave"] : []), "slang" + (1 + (this.slang++ % 4)));
-      this.ask("ack", ["a_thanks", "a_fun"], () => this.toAgain());
+    if (coasting && this.d <= 2.5) this.toShallows();
+  }
+
+  private setMark(mark: RideMark) {
+    this.marks = this.marks.map((old, index) => index === this.cmdN ? mark : old);
+  }
+
+  private resolveCommand() {
+    this.host.endRideCue?.();
+    this.cmd = null; this.todo = null; this.assist = null;
+    this.cmdN++;
+    this.nextCue = NEXT_CUE;
+    if (this.cmdN === this.cfg.cmds) {
+      this.glideFrom = this.d;
+      this.shoreV = (this.d - 2.5) / LAST_GLIDE;
+      this.live!.white = true;
     }
   }
 
-  private followed(c: NonNullable<SurfLogic["cmd"]>) {
-    this.cmd = null; this.todo = null; this.onDone = null;
+  private followed(c: Maneuver) {
+    this.setMark(c.tries ? "recovered" : "first");
     if (!c.tries) this.score.followed++;
     this.balance = Math.min(1, this.balance + 0.12);
-    this.host.fx("right");
-    this.cmdN++;
-    if (this.praise++ % 2 === 0) this.say(this.pick(["good1", "good2", "good3", "hold"]));
-    this.then(() => this.after(this.cfg.gap * this.slow, () => this.command()));
+    this.boostT = c.opening ? BOOST : 0;
+    this.host.fx(c.opening ? "carve" : "right");
+    this.resolveCommand();
   }
 
-  /** A wrong move (or, on a green wave, none in time): it costs balance. A beginner's command stays theirs to follow,
-   *  said again in other words; an advanced rider gets the next one. */
-  private wrong(c: NonNullable<SurfLogic["cmd"]>, held: Set<Act>, reason?: Reason, late = false) {
+  private wrong(c: Maneuver, held: Set<Act>, reason?: Reason, late = false) {
     c.tries++;
     this.balance -= this.cfg.miss;
     this.wobble = 1;
+    this.skidT = this.recoveryT = SKID;
     this.reason = reason ?? c.c.reason;
-    this.host.fx("wrong");
-    if (this.balance <= 0.02) { this.toFall(this.reason); return; }
-    if (this.level === "beginner" && !late) {
-      c.t = 0; c.stale.clear();
-      for (const act of held) c.stale.add(act);
+    this.host.fx("skid");
+    if (this.balance <= 0.02) {
+      this.setMark("missed");
+      this.toFall(this.reason);
+    } else if (this.level === "beginner" && !late) {
+      c.t = c.fresh = 0;
+      c.stale = new Set(held);
       if (this.todo) this.todo.waited = 0;
-      this.q = [];
-      this.say(AGAIN[c.c.cue] ?? c.c.cue);
-      return;
+      this.speakCue(AGAIN[c.c.cue] ?? c.c.cue);
+    } else {
+      this.setMark("missed");
+      this.resolveCommand();
     }
-    this.cmd = null; this.todo = null; this.onDone = null;
-    this.cmdN++;
-    this.then(() => this.after(this.cfg.gap * this.slow, () => this.command()));
+  }
+
+  private toShallows() {
+    this.phase = "again";
+    this.pose = "walk";
+    this.boostT = this.skidT = 0;
+    this.host.fx("cheer");
+    this.speakCue("shore");
+    this.say("ride_q");
+    this.ask("check", ["a_allgood", "a_soso"], (option) => {
+      this.say(option === "a_allgood" ? "good2" : "easy");
+      this.say(...(this.rides + this.score.waves === 1 ? ["first_wave"] : []), "slang" + (1 + (this.slang++ % 4)));
+      this.ask("ack", ["a_thanks", "a_fun"], () => this.toAgain());
+    });
   }
 
   // --- a fall, a missed wave: "¿Estás bien?", "¿Qué pasó?" ------------------------------------------------------
 
   private toFall(reason: Reason) {
-    if (this.phase === "ride") this.score.seconds += Math.min(40, Math.round(this.rideT));
+    if (this.phase === "ride") this.host.endRideCue?.();
+    this.boostT = this.skidT = 0;
+    this.assist = null;
     this.phase = "fall";
     this.reason = reason; this.named = null; this.wasFall = true;
     this.cmd = null; this.todo = null; this.onDone = null; this.armed = null; this.choice = null; this.onChoice = null; this.upOpen = false;
@@ -774,7 +875,13 @@ export class SurfLogic {
       if (w.d > -3) this.waves[waves++] = w;
     }
     this.waves.length = waves;
-    if (this.fallT >= 0) this.fallT += dt;
+    if (this.fallT >= 0) {
+      if (this.recoveryT > 0 && this.phase === "fall") {
+        this.addActiveTime(Math.min(dt, this.recoveryT));
+        this.recoveryT -= dt;
+      }
+      this.fallT += dt;
+    }
     switch (this.phase) {
       case "out": this.stepOut(dt, inp); break;
       case "wait": this.stepWait(dt, inp); break;
