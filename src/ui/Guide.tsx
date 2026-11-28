@@ -37,7 +37,7 @@ export function Guide({ visible, portrait, walking, namedTalk, photoDock = false
   const { step } = c;
   const compact = photoDock || portrait && ((namedTalk && (walking || (step !== "walk" && step !== "list")))
     || (walking && (step === "run" || step === "jump" || step === "radio")));
-  return <GuideCard key={step} c={c} visible={visible} touch={touch} compact={compact} photoDock={photoDock} />;
+  return <GuideCard key={`${step}-${photoDock}`} c={c} visible={visible} touch={touch} compact={compact} photoDock={photoDock} />;
 }
 
 function GuideCard({ c, visible, touch, compact, photoDock }: { c: NonNullable<HudState["coach"]>; visible: boolean; touch: boolean; compact: boolean; photoDock: boolean }) {

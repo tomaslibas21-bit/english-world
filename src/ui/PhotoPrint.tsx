@@ -5,11 +5,12 @@ import type { FiledPhoto } from "../game/photowalk/store";
 
 export function PhotoPrint({ photo }: { photo: FiledPhoto }) {
   const ref = useRef<HTMLImageElement>(null);
+  const { crop, at } = photo;
   useLayoutEffect(() => {
     const image = ref.current;
-    if (!image || !photo.crop) return;
+    if (!image || !crop) return;
     const target = image.getBoundingClientRect();
-    const source = photoPixels(photo.crop, window.innerWidth, window.innerHeight);
+    const source = photoPixels(crop, window.innerWidth, window.innerHeight);
     const x = source.x + (source.width - target.width) / 2 - target.left;
     const y = source.y + (source.height - target.height) / 2 - target.top;
     const scale = source.width / target.width;
@@ -17,10 +18,10 @@ export function PhotoPrint({ photo }: { photo: FiledPhoto }) {
       { transform: `translate(${x}px, ${y}px) scale(${scale})` },
       ...(richFx() ? [{ offset: 0.6, transform: `translate(${x * 0.3}px, ${y * 0.3}px) scale(${1 + (scale - 1) * 0.24}) rotate(-4deg)` }] : []),
       { transform: "none" },
-    ], { duration: PHOTO_FILE_MS, easing: "cubic-bezier(.33333, 0, .66667, 1)" });
+    ], { duration: PHOTO_FILE_MS, delay: Math.min(0, at - performance.now()), easing: "linear" });
     return () => slide.cancel();
-  }, [photo.crop]);
-  return photo.jpeg ? <img ref={ref} className="photo-album-print" src={photo.jpeg} alt="" width={160} height={120} /> : null;
+  }, [crop, at]);
+  return photo.jpeg ? <img ref={ref} className="photo-album-print" data-photo-id={photo.id} src={photo.jpeg} alt="" width={160} height={120} /> : null;
 }
 
 /** Keep expansion local to the album scroller, including when its footer is fixed in view. */

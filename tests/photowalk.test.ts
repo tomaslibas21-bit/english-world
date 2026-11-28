@@ -111,7 +111,7 @@ it("files a pinned composition once across rapid shutters and later speech pract
   const canvas = { width: 800, height: 600 } as HTMLCanvasElement;
   mode.capture(canvas);
   mode.capture(canvas);
-  expect(useTownQuests.getState()).toMatchObject({ pinned: null, screen: null, quiz: null, feedback: null, filed: { jpeg, crop: null } });
+  expect(useTownQuests.getState()).toMatchObject({ pinned: "food_truck", screen: null, quiz: null, feedback: null, filed: { id: "mailbox", jpeg, crop: null } });
   expect(mode.active).toBe(false);
   expect(mode.start("book")).toBe(true);
   mode.action("practice", "mailbox");
@@ -155,7 +155,7 @@ it("lands the animated print after 400 ms with one quiet tick", () => {
     expect(host.entered).not.toHaveBeenCalled();
     mode.capture({ width: 800, height: 600 } as HTMLCanvasElement);
     const crop = photoFrame(800, 600);
-    expect(useTownQuests.getState()).toMatchObject({ screen: null, filed: { jpeg, crop }, feedback: { kind: "exposure", crop } });
+    expect(useTownQuests.getState()).toMatchObject({ pinned: "mailbox", screen: null, filed: { id: "mailbox", jpeg, crop }, feedback: { kind: "exposure", crop } });
     expect(audio.sfx).toHaveBeenCalledWith("photoFile", 0.55);
     now.mockReturnValue(1099);
     mode.tick(0.016);
@@ -169,7 +169,7 @@ it("lands the animated print after 400 ms with one quiet tick", () => {
     now.mockReturnValue(1400);
     mode.tick(0.016);
     mode.tick(0.016);
-    expect(useTownQuests.getState()).toMatchObject({ screen: null, filed: { jpeg, crop: null } });
+    expect(useTownQuests.getState()).toMatchObject({ pinned: "food_truck", screen: null, filed: { jpeg, crop: null } });
     expect(audio.play).toHaveBeenCalledTimes(1);
     expect(vi.mocked(audio.play).mock.calls[0][2]).toBe(voiced("pw_n_mailbox"));
     mode.start("book");
@@ -180,6 +180,47 @@ it("lands the animated print after 400 ms with one quiet tick", () => {
 });
 
 const voiced = (key: string) => conversationLine(PHOTO_WALK_SITUATION, PHOTO_WALK_NPC, key, PHOTO_WALK_LINES, false)!.say;
+
+it("queues the next unfinished page without interrupting the filed name or requiring a sheet", async () => {
+  const foodTruck: PhotoSpot = { id: "food_truck", x: 6, y: 0, z: 0 };
+  const { mode, camera, host } = fixture([mailbox, foodTruck]);
+  useTownQuests.setState({ pinned: "mailbox" });
+  const canvas = { width: 800, height: 600 } as HTMLCanvasElement;
+  mode.observe(camera, 800, 600);
+  expect(mode.start("camera")).toBe(true);
+  mode.capture(canvas);
+  expect(useTownQuests.getState()).toMatchObject({ pinned: "food_truck", screen: null });
+  mode.replayClue();
+  expect(vi.mocked(audio.play).mock.calls.map((call) => call[2])).toEqual([voiced("pw_n_mailbox")]);
+  await Promise.resolve();
+  mode.tick(0.016);
+  await vi.waitFor(() => expect(vi.mocked(audio.play).mock.calls.at(-1)?.[2]).toBe(voiced("pw_w_food_truck")));
+  camera.rotation.y = -Math.PI / 2;
+  mode.observe(camera, 800, 600);
+  expect(mode.start("camera")).toBe(true);
+  mode.capture(canvas);
+  expect(useStore.getState().progress.photoWalk?.found).toEqual(["mailbox", "food_truck"]);
+  expect(useTownQuests.getState()).toMatchObject({ pinned: "fountain", screen: null, filed: { id: "food_truck", jpeg, crop: null } });
+  expect(host.entered).not.toHaveBeenCalled();
+  expect(readPhoto("mailbox")).toBe(jpeg);
+  expect(readPhoto("food_truck")).toBe(jpeg);
+});
+
+it("skips completed pages and lets an album choice replace the follow-up", () => {
+  const { mode, camera } = fixture();
+  useStore.setState({ progress: { ...original, photoWalk: { status: "on", found: ["food_truck", "fountain"] } } });
+  useTownQuests.setState({ pinned: "mailbox" });
+  mode.observe(camera, 800, 600);
+  expect(mode.start("camera")).toBe(true);
+  mode.capture({ width: 800, height: 600 } as HTMLCanvasElement);
+  expect(useTownQuests.getState().pinned).toBe("hydrant");
+  mode.start("book");
+  mode.action("pin", "lighthouse");
+  mode.exit();
+  mode.replayClue();
+  expect(useTownQuests.getState().pinned).toBe("lighthouse");
+  expect(vi.mocked(audio.play).mock.calls.at(-1)?.[2]).toBe(voiced("pw_w_lighthouse"));
+});
 
 it("pins the first mailbox clue and waits for the conversation to release the street", async () => {
   useStore.setState({ progress: { ...original, photoWalk: undefined } });

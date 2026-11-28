@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { SceneIntro, sceneText } from "./SceneIntro";
 import { isTownQuest } from "../content/townQuests";
+import { PHOTO_WALK_SITUATION } from "../content/photo-walk-lines";
 import { picturesOn, useStore, type TranscriptLine } from "../state/store";
 import { Interlinear } from "./Interlinear";
 import { PhraseSave } from "./kit/PhraseSave";
@@ -286,6 +287,7 @@ function EndCard({ sit }: { sit: SituationDef }) {
   const showAll = () => { close(); useStore.getState().setHud({ panel: "scenarios" }); };
   const restart = () => game?.restartScenario();
   const baristaOffer = modeOffer && modeOffer.id === "barista";
+  const photoAccepted = completed && !light && sit.id === PHOTO_WALK_SITUATION;
   const modeAction = modeOffer && (
     <button className={`btn ${modeOffer.id}-cta ended-offer${baristaOffer ? " soft" : ""}`} onClick={() => game?.modeFromConversation(modeOffer.id)}>
       <Icon name="star" size={19} />
@@ -317,7 +319,7 @@ function EndCard({ sit }: { sit: SituationDef }) {
         {newExpressions.length > 0 && <div className="ended-sub">Naujų frazių užrašinėje: {newExpressions.length}</div>}
       </div>}
       {completed && Ending && <Suspense fallback={null}><Ending /></Suspense>}
-      {!baristaOffer && modeAction}
+      {!baristaOffer && !photoAccepted && modeAction}
       {light ? (
         <div className="sit-actions">
           <button className="btn" onClick={startNext}><Icon name="arrowRight" size={18} /> Kita situacija</button>
@@ -326,10 +328,12 @@ function EndCard({ sit }: { sit: SituationDef }) {
         </div>
       ) : completed ? (
         <>
-          {next && !Ending && <EndDestination sit={next} close={close} />}
+          {photoAccepted ? <div className="ended-main">
+            <button className="btn" onClick={close}><Icon name="walk" size={18} /> Tęsti</button>
+          </div> : next && !Ending && <EndDestination sit={next} close={close} />}
           <div className="sit-actions ended-secondary">
             <div>
-              <button className="btn soft small" onClick={close}><Icon name="walk" size={17} /> Tęsti</button>
+              {!photoAccepted && <button className="btn soft small" onClick={close}><Icon name="walk" size={17} /> Tęsti</button>}
               <button className="btn ghost small" onClick={startNext}><Icon name="arrowRight" size={17} /> Kita situacija</button>
             </div>
             <div>

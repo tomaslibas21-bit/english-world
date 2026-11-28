@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { answer, checkGlossStack, checkHud, closeChat, openPhone, openQuestTown, questBrowser, questSizes, talkTo } from "./quests-harness.mjs";
-import { checkLandscapeFinder, checkStreetFiling, photoTakeTitle, startMailboxApproach, startPhotoTake, stopPhotoTake, walkToMailbox, watchPhotoStreet } from "./quests-harness.mjs";
+import { checkLandscapeFinder, checkStreetFiling, photoTakeTitle, shootAndStep, shootNextPhoto, startMailboxApproach, startPhotoTake, stopPhotoTake, walkToMailbox, watchPhotoStreet } from "./quests-harness.mjs";
 import { shot } from "./screen-harness.mjs";
 
 const takeDir = process.env.WORLD_PHOTO_TAKE_DIR || process.env.B22_OUT;
@@ -11,7 +11,9 @@ const browser = await questBrowser({ sound, tabTitle: takeDir && photoTakeTitle 
 try {
   for (const [width, height] of questSizes) {
     for (const speech of [false, true]) {
-      const { context, page, press } = await openQuestTown(browser, width, height, speech, { sound });
+      const { context, page, press } = await openQuestTown(browser, width, height, speech, {
+        sound, reducedMotion: speech ? "reduce" : "no-preference",
+      });
       const label = `photowalk-${width}x${height}-${speech ? "speech" : "choices"}`;
       try {
         const { npc, words, accept, later } = await page.evaluate(async () => {
@@ -28,11 +30,16 @@ try {
         await closeChat(page);
         assert.equal(await chip.count(), 0);
         await talkTo(page, npc, press);
-        await watchPhotoStreet(page);
+        await watchPhotoStreet(page, sound);
         await answer(page, "help", accept);
         await page.waitForFunction(() => window.__ew.store.getState().conv.phase === "ended");
         assert.equal(await page.evaluate(() => window.__photoStreet.voices.length), 0);
+        const result = page.locator(".ended-box");
+        assert.equal(await result.locator(".ended-destination").count(), 0);
+        const primary = result.locator(".ended-main > .btn:not(.soft):not(.ghost)");
+        assert.equal(await primary.textContent().then((text) => text.trim()), "Tęsti");
         const taking = !!takeDir && !speech && height !== 664 && await startPhotoTake(page);
+        await press(primary);
         const corner = await startMailboxApproach(page);
         await chip.waitFor();
         await page.waitForFunction(() => window.__photoStreet.voices.some(({ voice }) => voice === "clue"));
@@ -47,12 +54,18 @@ try {
         }
         await shot(page, `${label}-mailbox-clue`);
         if (width === 844) await press(page.locator('.coach-photo-dock .coach-toggle[aria-expanded="false"]'));
+        if (width === 390) {
+          const coach = page.locator('.coach-photo-dock .coach-toggle[aria-expanded="false"]');
+          await press(coach);
+          await page.locator(".coach-photo-dock .coach-body").waitFor();
+          await press(page.locator('.coach-photo-dock .coach-toggle[aria-expanded="true"]'));
+        }
         await walkToMailbox(page, corner);
         const mailboxPage = book.locator('[data-thing="mailbox"]');
         await page.locator('.photo-chip[data-near="mailbox"]').waitFor();
         await page.locator(".coach").waitFor();
         assert.equal(await album.textContent(), "0/12");
-        const taskSummary = page.locator(".objective-card.collapsed .objective-summary");
+        const taskSummary = page.locator(".objective-card.collapsed[data-photo-task] .objective-summary");
         await taskSummary.waitFor();
         await checkHud(page, ".photo-chip");
         await checkHud(page, ".photo-album");
@@ -107,19 +120,22 @@ try {
         });
         assert(Math.abs(offset) > 0.05, "the shutter composition keeps the mailbox off center");
         await shot(page, `${label}-composition`);
-        await page.evaluate(() => { window.__photoStreet.depart = true; });
-        if (width >= 901) await page.keyboard.press("c");
-        else await press(chip);
+        const shutter = () => width >= 901 ? page.keyboard.press("c") : press(chip);
+        await shootAndStep(page, shutter);
         const metrics = await checkStreetFiling(page);
+        assert.equal(metrics.exposure.reduced, speech);
         assert.equal(await album.textContent(), "1/12");
         const filed = await album.locator(".photo-album-print").getAttribute("src");
         assert(filed?.startsWith("data:image/jpeg;base64,"));
         assert.equal(await page.locator(".photo-backdrop").count(), 0);
-        if (taking) {
-          for (const { voice, played } of metrics.voices) if (!played) console.warn(`${label}: mailbox ${voice} audio did not finish`);
-          await stopPhotoTake(page, join(takeDir, `${label}-street`), metrics);
-        }
+        if (taking) await stopPhotoTake(page, join(takeDir, `${label}-street`), metrics);
         await shot(page, `${label}-filed-on-street`);
+        const found = ["mailbox"];
+        if (!speech) {
+          found.push(await shootNextPhoto(page, press, shutter));
+          assert.equal(await album.textContent(), "2/12");
+          await shot(page, `${label}-second-print`);
+        }
         const quiz = page.locator('.photo-quiz[data-thing="mailbox"]');
         await press(album);
         await press(mailboxPage.getByRole("button", { name: words.sayOrPick }));
@@ -157,7 +173,7 @@ try {
 
         await book.waitFor();
         assert.equal(await book.locator(".photo-page").count(), 12);
-        assert.match(await book.locator("header p").textContent(), /1.*12/);
+        assert.match(await book.locator("header p").textContent(), new RegExp(`${found.length}.*12`));
         const foundPage = book.locator('.photo-page[data-thing="mailbox"][data-found="true"]');
         await checkGlossStack(foundPage);
         const picture = foundPage.locator("img");
@@ -192,7 +208,7 @@ try {
         await chip.waitFor({ state: "detached" });
         await openPhone(page, press);
         const contact = page.locator(".photo-contact", { hasText: words.phone });
-        assert.match(await contact.textContent(), /1\/12/);
+        assert.match(await contact.textContent(), new RegExp(`${found.length}/12`));
         await press(contact);
         assert.equal(await book.locator('[data-thing="mailbox"] img').getAttribute("src"), filed);
         await press(book.getByRole("button", { name: words.resume }));
@@ -216,7 +232,7 @@ try {
         await press(book.getByRole("button", { name: words.quitYes, exact: true }));
         await book.waitFor({ state: "detached" });
         assert.equal(await chip.count(), 0);
-        assert.deepEqual(await page.evaluate(() => window.__ew.store.getState().progress.photoWalk), { status: "off", found: ["mailbox"] });
+        assert.deepEqual(await page.evaluate(() => window.__ew.store.getState().progress.photoWalk), { status: "off", found });
         await openPhone(page, press);
         assert.equal(await page.locator(".photo-contact").count(), 0);
         console.log(`${label} passed`);

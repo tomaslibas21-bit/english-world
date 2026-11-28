@@ -181,12 +181,12 @@ export function Hud() {
         <div className={"objective-notes" + (inCave ? " cave-notes task-folded" : "") + (collapsed ? " task-folded" : "") + (hud.roadApproach ? " road-approach" : "")}>
           {inCave ? <Suspense><CaveHud phoneToast={phoneToast} /></Suspense>
             : <Objective key={taskId ?? "complete"} collapsed={collapsed} fresh={task.fresh && !hud.panel && !libraryContext}
-              titleOnly={phoneDrawerOpen || taskContext !== null} libraryContext={libraryContext && !phoneDrawerOpen} setCollapsed={task.setManual} />}
+              titleOnly={phoneDrawerOpen || taskContext !== null} libraryContext={libraryContext && !phoneDrawerOpen} photoTask={photoReady} setCollapsed={task.setManual} />}
           {streetCard && portrait && <StreetCard compactChoices={screen.h <= 720} />}
           {banner && <div className="zone-banner"><h2>{banner.icon && <Icon name={banner.icon} size="0.8em" className="zb-ico" />}{banner.rest}</h2>{subtitle && splitLead(subtitle).rest.trim() !== banner.rest.trim() && <p>{subtitle}</p>}</div>}
           {!hud.panel && hud.phoneCard && <PhoneRing id={hud.phoneCard} />}
           {!hud.panel && hud.textArrival && <TextArrival id={hud.textArrival} />}
-          <Guide visible={guideVisible} portrait={portrait} walking={hud.walking} namedTalk={namedTalk} photoDock={photoReady && screen.sidewaysPhone} />
+          <Guide visible={guideVisible} portrait={portrait} walking={hud.walking} namedTalk={namedTalk} photoDock={photoReady && (portrait || screen.sidewaysPhone)} />
           <TownToast toast={toast} />
           {directions && <DirectionsCard />}
         </div>
@@ -481,8 +481,8 @@ function Fade() {
   return <div className="fade" style={{ opacity: fade, transition: fadeOnFrames ? "none" : undefined }} />;
 }
 
-function Objective({ collapsed, fresh, titleOnly, libraryContext = false, setCollapsed }: {
-  collapsed: boolean; fresh: boolean; titleOnly: boolean; libraryContext?: boolean; setCollapsed: (collapsed: boolean) => void;
+function Objective({ collapsed, fresh, titleOnly, libraryContext = false, photoTask, setCollapsed }: {
+  collapsed: boolean; fresh: boolean; titleOnly: boolean; libraryContext?: boolean; photoTask: boolean; setCollapsed: (collapsed: boolean) => void;
 }) {
   const o = useStore((s) => s.hud.objective);
   const progress = useStore((s) => s.progress);
@@ -519,11 +519,11 @@ function Objective({ collapsed, fresh, titleOnly, libraryContext = false, setCol
   </span>;
   if (collapsed) {
     return (
-      <div className={"objective-card collapsed" + (libraryContext ? " library-task" : "")} data-pad-aux data-target-location={o?.targetLoc}>
+      <div className={"objective-card collapsed" + (libraryContext ? " library-task" : "")} data-pad-aux data-target-location={o?.targetLoc} data-photo-task={photoTask || undefined}>
         <button className="collapse-btn objective-summary" aria-expanded={false}
           aria-label={titleOnly ? title : [title, place, meters].filter(Boolean).join(", ")} title={libraryContext ? title : undefined} ref={focusToggle} onClick={toggle}>
           {situation ? <SitIcon id={situation} size={libraryContext ? 24 : 18} className="objective-ico" /> : <Icon name="target" size={libraryContext ? 22 : 16} strokeWidth={2} />}
-          {!libraryContext && <><span className="objective-title">{title}</span>{!titleOnly && details}<Icon name="chevronDown" size={16} strokeWidth={2} /></>}
+          {!libraryContext && !photoTask && <><span className="objective-title">{title}</span>{!titleOnly && details}<Icon name="chevronDown" size={16} strokeWidth={2} /></>}
         </button>
       </div>
     );

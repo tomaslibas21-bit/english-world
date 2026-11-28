@@ -100,6 +100,9 @@
 }
 .hud.has-touch:has(.photo-controls) .minimap { --mm: 44px; --mm-edge: 2px; }
 .hud.has-touch:has(.photo-controls) .minimap .label { display: none; }
+.hud .objective-card.collapsed[data-photo-task] { width: 44px; min-width: 44px; height: 44px; }
+.hud .objective-card.collapsed[data-photo-task] .objective-summary { display: grid; grid-template: 1fr / 1fr; place-items: center; min-height: 44px; padding: 0; }
+.hud .objective-card.collapsed[data-photo-task] .objective-summary > svg { grid-area: auto; }
 .hud:has(.photo-controls) > .prompt:not(.touch) {
   left: auto; right: max(14px, env(safe-area-inset-right)); transform: none;
   max-width: calc(50% - 150px);
@@ -120,6 +123,12 @@
     max-height: calc(100dvh - var(--card-top) - var(--photo-chip-clearance));
   }
   .hud.has-touch:has(.photo-controls) .objective-notes > .objective-card:not(.collapsed) { flex-shrink: 1; }
+  .hud.has-touch:has(.photo-controls) .objective-notes > .coach-photo-dock {
+    width: fit-content;
+    max-width: min(100%, calc(100vw - var(--card-left) - max(10px, env(safe-area-inset-right)) - 106px));
+    padding: 2px 8px;
+  }
+  .hud.has-touch:has(.photo-controls) .objective-notes > .coach-photo-dock:has(.coach-body) { padding: 8px; }
 }
 @media (orientation: landscape) {
   .hud.has-touch:has(.photo-controls) {
