@@ -161,6 +161,35 @@ try {
     const press = (locator) => phone ? locator.tap() : locator.click();
     const button = (name) => page.getByRole("button", { name, exact: true });
     const until = (predicate, timeout = 30000) => page.waitForFunction(predicate, null, { timeout });
+    const beats = async (schedule) => {
+      const played = await page.waitForFunction((schedule) => {
+        const take = window.__ew.radio.store.getState().karaoke;
+        const target = document.querySelector(".karaoke-clap");
+        const heard = window.__karaokeBeats;
+        const [beat, expected, tap] = schedule[heard.length];
+        if (take.position() < beat) return;
+        const cue = take.cues();
+        const { game } = window.__ew;
+        heard.push({ expected, at: take.position(), state: cue?.clap, ring: target.dataset.clap,
+          hand: game.player.joint("foreL").rotation.x, lamp: game.karaoke.lampStrength,
+          ringFill: expected === "ready" ? getComputedStyle(target, "::before").backgroundImage : undefined });
+        if (tap) {
+          window.__karaokeTap = performance.now();
+          target.click();
+        }
+        return heard.length === schedule.length ? heard.splice(0) : undefined;
+      }, schedule, { polling: 12, timeout: 35_000 });
+      const frames = await played.jsonValue();
+      for (const { at, expected, state, ring, hand, lamp } of frames) {
+        assert.equal(state, expected, `cue at ${at}`);
+        assert.equal(ring, expected, `ring at ${at}`);
+        if (expected === "call") {
+          assert(reduced ? hand > -0.45 && lamp === 0.55 : hand < -0.5 && lamp > 0, `singer lamp and pose at ${at}`);
+        }
+      }
+      const fills = frames.filter(({ expected }) => expected === "ready").map(({ ringFill }) => ringFill);
+      if (reduced && fills.length) assert(fills.every((fill) => fill === fills[0] && fill.startsWith("conic-gradient")), "reduced motion uses one steady lead ring");
+    };
     const choose = async (id) => {
       const row = page.locator(`.karaoke-picker [data-song="${id}"]`);
       await row.scrollIntoViewIfNeeded();
@@ -290,41 +319,61 @@ try {
       const checkedAudio = (file) => routes.some((request) => request.path.endsWith("/songs/v1/" + file)
         && (request.origin === base.origin ? request.signed : !request.signed));
       assert(checkedAudio("SG01.mp3"));
-      if (height !== 664) {
-        const clap = button(words.clap);
-        const target = await clap.boundingBox();
-        assert(target.width >= 48 && target.height >= 48);
-        if (!phone) await clap.focus();
-        await page.evaluate(() => {
-          const { audio, radio } = window.__ew, sfx = audio.sfx.bind(audio);
-          window.__karaokeClapClocks = [];
-          window.__karaokeAccents = new Set();
-          const target = document.querySelector(".karaoke-clap");
-          new MutationObserver(() => {
-            const accent = target.querySelector(".karaoke-pickup[style]");
-            if (accent) window.__karaokeAccents.add(accent.dataset.accent);
-          }).observe(target, { subtree: true, childList: true, attributes: true, attributeFilter: ["style"] });
-          audio.sfx = (name, ...args) => {
-            if (name === "karaokeClap") window.__karaokeClapClocks.push(radio.store.getState().karaoke.position());
-            return sfx(name, ...args);
-          };
-        });
-        // Leave the half-second accents and tap window free of screenshot readbacks.
-        await page.waitForFunction(() => window.__ew.radio.store.getState().karaoke.position() >= 6.72);
-        if (phone) await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height / 2);
-        else await page.keyboard.press("Enter");
-        await clap.locator('xpath=self::*[@data-clap="hit"]').waitFor();
-        assert.deepEqual(await page.evaluate(() => window.__karaokeClapClocks), []);
-        assert.deepEqual(await page.evaluate(() => [...window.__karaokeAccents]), ["1", "2"]);
-        const firstWord = page.locator('.karaoke-current-line[data-line="0"][data-word="0"] .karaoke-word.now');
-        await firstWord.waitFor();
-        assert.equal((await firstWord.textContent()).trim(), texts.get("SG01").L[0].wt[0]);
-        await shot("audible-first-line");
-        await until(() => window.__karaokeClapClocks.length === 1);
-        const [clapTime] = await page.evaluate(() => window.__karaokeClapClocks);
-        const [first, second] = texts.get("SG01").L[0].w;
-        assert(clapTime >= first[1] && clapTime + 0.11 < second[0], `the clap sounds between words at ${clapTime}`);
+      const clap = button(words.clap);
+      const target = await clap.boundingBox();
+      assert(target.width >= 48 && target.height >= 48);
+      if (!phone) await clap.focus();
+      await page.evaluate(() => {
+        const { audio, radio } = window.__ew, sample = audio.sample.bind(audio);
+        window.__karaokeClapClocks = []; window.__karaokeBeats = [];
+        window.__karaokeAccents = new Set();
+        const target = document.querySelector(".karaoke-clap");
+        new MutationObserver(() => {
+          const accent = target.querySelector(".karaoke-pickup[style]");
+          if (accent) window.__karaokeAccents.add(accent.dataset.accent);
+        }).observe(target, { subtree: true, childList: true, attributes: true, attributeFilter: ["style"] });
+        audio.sample = (name, ...args) => {
+          const played = sample(name, ...args);
+          if (name === "karaokeClap") {
+            window.__karaokeClapClocks.push({ played, at: radio.store.getState().karaoke.position(), delay: performance.now() - window.__karaokeTap });
+          }
+          return played;
+        };
+      });
+      await beats([[6.51, "now", true]]);
+      await clap.locator('xpath=self::*[@data-clap="hit"]').waitFor();
+      assert.deepEqual(await page.evaluate(() => [...window.__karaokeAccents]), ["1", "2"]);
+      const firstWord = page.locator('.karaoke-current-line[data-line="0"][data-word="0"] .karaoke-word.now');
+      await firstWord.waitFor();
+      assert.equal((await firstWord.textContent()).trim(), texts.get("SG01").L[0].wt[0]);
+      await shot("audible-first-line");
+      await beats([
+        [15.55, "call"], [16.19, "call"], [16.48, "ready"], [16.83, "now", true], [17.48, "now", true],
+        [25.46, "call"], [26.10, "call"], [26.41, "ready"], [26.73, "now", true], [27.37, "now", true],
+      ]);
+      const claps = await page.evaluate(() => window.__karaokeClapClocks);
+      assert.equal(claps.length, 5);
+      assert(claps.every(({ played, delay }) => played && delay < 100), JSON.stringify(claps));
+      assert(claps[0].at + 0.11 < texts.get("SG01").L[0].w[0][0], "the pickup sample finishes before ¡Wepa!");
+      const entry = await page.waitForFunction(() => {
+        const word = document.querySelector('.karaoke-current-line[data-line="2"][data-word="0"] .karaoke-word.now');
+        const count = document.querySelector(".karaoke-section-tally");
+        const card = document.querySelector(".karaoke-reader");
+        if (!word || !count || !card) return;
+        const tally = count.getBoundingClientRect(), reader = card.getBoundingClientRect();
+        return { word: word.textContent.trim(), count: count.textContent.trim(), gap: reader.top - tally.bottom,
+          rightOffset: reader.right - tally.right };
+      }, null, { polling: 12 });
+      const tally = await entry.jsonValue();
+      assert.equal(tally.word, texts.get("SG01").L[2].wt[0]);
+      assert.deepEqual(tally.count.match(/\d+/g), ["2", "58"], "the two continuously sung lines count toward the tally");
+      if (height === 844 || width === 1280) {
+        if (width === 1280) {
+          assert(tally.gap >= 8 && tally.gap <= 12, `desktop tally is ${tally.gap}px above the lyric`);
+          assert(Math.abs(tally.rightOffset) <= 1, "desktop tally aligns with the lyric's right edge");
+        } else assert(Math.abs(tally.gap) <= 8, `the portrait tally is ${tally.gap}px above the lyric`);
       }
+      await shot("section-tally");
       assert(Math.abs(await pauseAt(7.1) - 7.1) < 0.15);
       await page.locator('.karaoke-current-line[data-line="0"] .karaoke-word.now').waitFor();
       await until(() => {
@@ -359,19 +408,6 @@ try {
       await press(button(words.hide));
       assert.equal(await page.evaluate(() => window.__ew.radio.store.getState().karaoke.store.getState().status), "paused");
 
-      if (height === 844 || width === 1280) {
-        const third = texts.get("SG01").L[2];
-        await page.evaluate(() => window.__ew.radio.store.getState().karaoke.resume());
-        await until(() => window.__ew.radio.store.getState().karaoke?.store.getState().practice?.completed >= 1);
-        await page.evaluate((at) => window.__ew.radio.store.getState().karaoke.seek(at), third.s - 1.6);
-        await page.locator(".karaoke-section-tally").waitFor();
-        if (height === 844) {
-          const tally = await page.locator(".karaoke-section-tally").boundingBox();
-          const reader = await page.locator(".karaoke-reader").boundingBox();
-          assert(Math.abs(tally.y + tally.height - reader.y) <= 8, "the portrait tally hugs the lyric card");
-        }
-        await shot("section-tally");
-      }
       await press(button(words.more));
       await page.keyboard.press("Escape");
       await page.locator(".karaoke-more").waitFor({ state: "detached" });

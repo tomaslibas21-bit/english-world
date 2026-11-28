@@ -173,21 +173,61 @@ describe("silent Echo turns", () => {
     expect(practice.cues(0, 1).pickup).toBe(0);
     expect(practice.cues(0.65, 1).pickup).toBeGreaterThan(practice.cues(0.325, 1).pickup + 0.5);
     expect(practice.cues(1.3, 0.8).pickup).toBeCloseTo(practice.cues(0.65, 1).pickup);
-    expect(practice.cues(5.8, 1)).toMatchObject({ dots: 2, lit: 1 });
+    expect(practice.cues(5.85, 1)).toMatchObject({ dots: 2, lit: 1, openingAccent: 1 });
     expect(practice.cues(6.3, 1)).toMatchObject({ dots: 2, lit: 2 });
-    expect(practice.cues(6.79, 1)).toMatchObject({ dots: 0, pickup: 0, clap: "now" });
+    expect(practice.cues(6.51, 1)).toMatchObject({ dots: 2, lit: 2, clap: "now", phrase: undefined });
+    expect(practice.cues(6.79, 1)).toMatchObject({ dots: 0, pickup: 0, clap: "rest", phrase: { start: 6.79 } });
   });
 
   it("responds visually at once, then fits only one sound between both languages' voiced words", () => {
     const helper = { ...row(0, 1, 2), part: "translation" as const, w: [[1, 1.45], [1.9, 2]] as SongLine["w"] };
     const target = row(0, 1.3, 1.6);
     const practice = new KaraokePractice([helper, target], "along");
-    expect(practice.clap(1.02)).toBe(true);
-    expect(practice.cues(1.02, 1).clap).toBe("hit");
-    expect(practice.takeClapSound(1.5, 1)).toBe(false);
-    expect(practice.takeClapSound(1.63, 1)).toBe(true);
-    expect(practice.takeClapSound(1.65, 1)).toBe(false);
+    expect(practice.clap(1.29, 100)).toBe(true);
+    expect(practice.cues(1.29, 1).clap).toBe("hit");
+    expect(practice.takeClapSound(1.33, 1, 140)).toBe(false);
+    expect(practice.takeClapSound(1.63, 1, 440)).toBe(false);
     expect(practice.clap(1.2)).toBe(false);
+  });
+
+  it("emits a queued sound only once and expires it in 150 ms even at slower speed", () => {
+    const lines = [row(0, 1, 1.1), { ...row(1, 1.6, 2), sec: 0 }];
+    const catchable = new KaraokePractice(lines, "along");
+    expect(catchable.clap(1.01, 0)).toBe(true);
+    expect(catchable.takeClapSound(1.12, 0.8, 137.5)).toBe(false);
+    expect(catchable.takeClapSound(1.128, 0.8, 147.5)).toBe(true);
+    expect(catchable.takeClapSound(1.129, 0.8, 148.75)).toBe(false);
+    const expired = new KaraokePractice(lines, "along");
+    expect(expired.clap(1.01, 0)).toBe(true);
+    expect(expired.takeClapSound(1.13, 0.8, 150)).toBe(false);
+  });
+
+  it("scores SG01's pickup and two independent two-beat answers without changing lyric progress", () => {
+    const song = [row(0, 6.79, 10.41), { ...row(1, 11.27, 13), sec: 0 }, row(2, 33.45, 36.03)];
+    const practice = new KaraokePractice(song, "along", "SG01");
+    expect(practice.clap(6.51, 0)).toBe(true);
+    expect(practice.takeClapSound(6.51, 1, 0)).toBe(true);
+    for (const [first, second, ...answers] of [[15.55, 16.19, 16.83, 17.48], [25.46, 26.10, 26.73, 27.37]]) {
+      for (const mark of [first, second]) {
+        expect(practice.cues(mark, 0.8)).toMatchObject({ clap: "call", mark: 1 });
+        expect(practice.clap(mark)).toBe(false);
+      }
+      expect(practice.cues(answers[0] - 0.25, 1).clap).toBe("ready");
+      for (const beat of answers) {
+        expect(practice.cues(beat, 1).clap).toBe("now");
+        expect(practice.clap(beat)).toBe(true);
+        expect(practice.clap(beat + 0.01)).toBe(false);
+        expect(practice.takeClapSound(beat, 1)).toBe(true);
+      }
+    }
+    expect(practice.cues(19.39, 1).pickup).toBeGreaterThan(practice.cues(19.71, 1).pickup + 0.2);
+    expect(practice.cues(32.5, 1).pickup).toBe(0);
+    expect(practice.cues(33.45, 1).phrase?.start).toBe(33.45);
+    expect(practice.snapshot().completed).toBe(0);
+    const listener = new KaraokePractice(song, "along", "SG01");
+    expect(listener.clap(17.48)).toBe(true); // The second answer stays available if the first one passes.
+    expect(listener.advance(0, 36.03)).toBeNull();
+    expect(listener.snapshot().completed).toBe(3);
   });
 
   it("drops a pending sound at an Echo boundary, private hold or seek", async () => {

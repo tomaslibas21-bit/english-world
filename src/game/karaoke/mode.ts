@@ -265,15 +265,15 @@ export class KaraokeMode implements GameMode {
     player.steady = true;
     if (!cues) this.lampUntil = 0;
     const clap = this.lampUntil > now ? 1 : 0;
+    const mark = cues?.mark ?? 0;
     if (this.mic) poseKaraokeSinger(player, this.mic, {
-      clap, lead: this.lead, pickup: clap || reduced ? 0 : cues?.pickup ?? 0,
+      clap, lead: this.lead, pickup: clap || reduced ? 0 : cues?.pickup ?? 0, mark: reduced ? 0 : mark,
       hand: this.hand, listening: this.listening, bow,
       lift: reduced ? 0 : voice.lift, breath: reduced ? 0 : voice.breath, accent: reduced ? 0 : voice.accent,
     });
-    const untilEntry = cues?.next ? (cues.next.start - seconds) / (state.rate ?? 1) : Infinity;
     this.openingAccents = cues?.dots === 2;
-    const accent = this.openingAccents && (cues?.lit === 1 ? untilEntry > 0.85 : untilEntry > 0.35);
-    const glow = clap || (accent ? 0.65 : 0);
+    const accent = cues?.openingAccent;
+    const glow = clap || (accent ? 0.65 : mark > 0 ? reduced ? 0.55 : 0.55 * mark : 0);
     if (glow !== this.lampStrength) { this.lampStrength = glow; this.lamp?.(glow); }
     const rig = this.host.rig, shot = rig.stage!;
     const previousX = shot.pos.x, previousZ = shot.pos.z;
@@ -364,6 +364,7 @@ export class KaraokeMode implements GameMode {
       this.lampUntil = performance.now() + 250;
       this.lampStrength = 1;
       this.lamp?.(1);
+      if (this.take.takeClapSound()) audio.sfx("karaokeClap", 0.7);
       if (richMiniGame()) {
         const guest = this.cafe.audience()[1];
         if (guest?.react) { guest.react(null); guest.react("clap"); this.reacting = true; }

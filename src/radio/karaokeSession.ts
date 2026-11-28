@@ -76,11 +76,11 @@ export class KaraokeSession {
   }
 
   clap() {
-    return this.canClap() && (this.practice?.clap(this.position()) ?? false);
+    return this.canClap() && (this.practice?.clap(this.position(), performance.now()) ?? false);
   }
 
   takeClapSound() {
-    return this.canClap() && (this.practice?.takeClapSound(this.position(), this.state.rate ?? 1) ?? false);
+    return this.canClap() && (this.practice?.takeClapSound(this.position(), this.state.rate ?? 1, performance.now()) ?? false);
   }
 
   private canClap() {

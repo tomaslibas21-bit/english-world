@@ -160,7 +160,7 @@ describe("the café karaoke mode", () => {
     expect(sfx).not.toHaveBeenCalled();
     f.at(0.7);
     f.mode.action("clap"); f.mode.action("clap");
-    expect(sfx).not.toHaveBeenCalled();
+    expect(sfx).toHaveBeenCalledExactlyOnceWith("karaokeClap", 0.7);
     const frame = { dt: 0.05, time: 1, x: 0, y: 0, blocked: true, brake: false };
     f.mode.update(frame); f.mode.update(frame);
     expect(sfx).toHaveBeenCalledExactlyOnceWith("karaokeClap", 0.7);

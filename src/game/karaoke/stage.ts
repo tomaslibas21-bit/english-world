@@ -33,18 +33,19 @@ const restingMicRotation = new THREE.Quaternion();
 
 /** Both rigs' hand sockets are biased forward for cups. Seat the shaft inside the palm and raise it to sing. */
 export function poseKaraokeSinger(player: GameCharacter, mic: THREE.Group,
-  { hand = 1, lift = 0, breath = 0, listening = 0, bow = 0, accent = 0, lead = 0, pickup = 0, clap = 0 } = {}) {
+  { hand = 1, lift = 0, breath = 0, listening = 0, bow = 0, accent = 0, lead = 0, pickup = 0, mark = 0, clap = 0 } = {}) {
   const arm = player.joint("armR"), fore = player.joint("foreR");
   // The styled rigs' shoulders sit higher relative to their heads. Use a lower elbow there.
   const highShoulder = THREE.MathUtils.clamp((arm.position.y / player.height - 0.69) / 0.1, 0, 1);
   arm.rotation.set(hand * THREE.MathUtils.lerp(-1.05, -0.45, highShoulder) - lift * 0.13, -0.32 * hand, 0.08);
   fore.rotation.set(THREE.MathUtils.lerp(-0.52, THREE.MathUtils.lerp(-1.85, -1.45, highShoulder), hand), 0, 0);
   const palm = Math.max(lead, clap);
-  player.joint("head").rotation.set(0.14 * bow - 0.1 * breath + 0.035 * accent + 0.1 * pickup, 0.32 * listening, -0.07 * listening);
-  player.joint("body").rotation.x = 0.23 * bow - 0.063 * breath + 0.035 * clap;
-  player.joint("armL").rotation.set(-0.1 - 0.15 * listening - 0.12 * accent - 0.58 * palm - 0.32 * pickup,
-    0.14 * listening - 0.22 * clap, -0.08 - 0.16 * listening - 0.42 * palm - 0.16 * pickup);
-  player.joint("foreL").rotation.set(-0.18 - 1.12 * palm - 0.68 * pickup, 0.65 * palm + 0.3 * clap, 0.16 * palm);
+  player.joint("head").rotation.set(0.14 * bow - 0.1 * breath + 0.035 * accent + 0.1 * pickup + 0.13 * mark,
+    0.32 * listening, -0.07 * listening);
+  player.joint("body").rotation.x = 0.23 * bow - 0.063 * breath + 0.035 * clap + 0.055 * mark;
+  player.joint("armL").rotation.set(-0.1 - 0.15 * listening - 0.12 * accent - 0.58 * palm - 0.32 * pickup - 0.34 * mark,
+    0.14 * listening - 0.22 * clap, -0.08 - 0.16 * listening - 0.42 * palm - 0.16 * pickup - 0.24 * mark);
+  player.joint("foreL").rotation.set(-0.18 - 1.12 * palm - 0.68 * pickup - 0.92 * mark, 0.65 * palm + 0.3 * clap, 0.16 * palm);
   const socket = player.rightHand;
   mic.position.set(-socket.position.x, 0, -socket.position.z * 0.55)
     .applyQuaternion(handRotation.copy(socket.quaternion).invert());

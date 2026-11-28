@@ -298,15 +298,20 @@ export function KaraokeStage({ session, take, sectionTally }: { session: Karaoke
     const measure = () => {
       if (header.current) root.style.setProperty("--kk-header-bottom", `${header.current.getBoundingClientRect().bottom + 12}px`);
       if (footer.current) root.style.setProperty("--kk-controls-bottom", `${footer.current.getBoundingClientRect().height + 24}px`);
-      if (reader.current) root.style.setProperty("--kk-reader-top", `${reader.current.getBoundingClientRect().top}px`);
+      if (reader.current) {
+        const card = reader.current.getBoundingClientRect(), stage = root.getBoundingClientRect();
+        root.style.setProperty("--kk-reader-top", `${card.top - stage.top}px`);
+        root.style.setProperty("--kk-reader-right", `${stage.right - card.right}px`);
+      }
     };
     const observer = new ResizeObserver(measure);
+    observer.observe(root);
     if (header.current) observer.observe(header.current);
     if (footer.current) observer.observe(footer.current);
     if (reader.current) observer.observe(reader.current);
     measure();
     return () => observer.disconnect();
-  }, [take.status === "ended", showReader]);
+  }, [take.status === "ended", showReader, sectionTally]);
   useEffect(() => {
     void session.setReading(meaning);
     return () => { void session.setReading(false); };
