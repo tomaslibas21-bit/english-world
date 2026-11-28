@@ -3,6 +3,7 @@ import type { SentSrc } from "../../content/types";
 import { coachVoice, npcVoice } from "../../content/voices";
 import type { Sentence } from "../../convo/compose";
 import { createSpeechAttempt, speechSupported } from "../../convo/speech";
+import { readLearnerTurn } from "./learnerTurn";
 import { conversationLine, learnerTurn } from "./lines";
 import { useStore } from "../../state/store";
 import { audio } from "../audio";
@@ -101,6 +102,7 @@ export class ModeDialogue {
     const { clip, est: estimate } = this.estimatePlayback(text, voice, speed, slow, learner);
     const voiced = clip != null || !!this.ui.allowBrowserVoice || !!this.ui.speechFallback;
     const est = !voiced ? unvoicedSeconds ?? estimate : estimate;
+    // Publish the written line now, before any recording can load or fail.
     const finishCaption = !learner && !composed ? this.caption(line, est) : undefined;
     const actor = !learner ? this.ui.actor?.(false) : undefined;
     const acting = actor && this.presentation()?.speak(actor, line.key, text, est, voiced, replay);
@@ -118,12 +120,19 @@ export class ModeDialogue {
       let audible = false;
       this.playback = playing;
       const optional = unvoicedSeconds !== undefined || this.ui.optionalVoice;
+      const unavailable = () => {
+        if (this.playback !== playing) return;
+        finishCaption?.();
+        playing.clip = false;
+        if (!Number.isFinite(playing.left)) playing.left = unvoicedSeconds ?? estimate;
+      };
       if (voiced) void audio.play(voice, speed, text, { slow, male, localVoiceOnly: this.ui.speechFallback, optional, visual: acting?.owner }).then((ok) => {
-        if (this.playback !== playing || (!ok && !optional)) return;
+        if (this.playback !== playing) return;
+        if (!ok) { unavailable(); if (!optional) return; }
         audible = ok && useStore.getState().settings.volume > 0;
         if (this.ui.framePlayback) playing.completed = true;
         else this.endPlayback(true);
-      });
+      }, unavailable);
     });
   }
 
@@ -287,7 +296,7 @@ export class ModeDialogue {
       onCommit: (text, alternatives) => {
         if (this.attempt !== attempt || this.turn !== turn) return;
         this.stopListening();
-        const answer = [text, ...alternatives].map((heard) => read(heard).answer).find(Boolean);
+        const answer = readLearnerTurn(read, [text, ...alternatives]);
         if (answer) {
           if (answer.line && turn.spokenNames?.submit) {
             if (turn.spokenNames.submit(answer.line, answer.name)) return;

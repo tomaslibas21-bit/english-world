@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TAXI_LINES } from "../src/content/taxi-lines";
 import { compose } from "../src/convo/compose";
+import { audio } from "../src/game/audio";
+import { ModeDialogue } from "../src/game/kit/dialogue";
 import { captionDetails, captionHold, extendNpcCaption, saveNpcCaption, showNpcCaption, useNpcCaption } from "../src/game/kit/npcCaption";
 import { cardKey, parseCards, savedCaptionSentence, sentenceInput, useCards } from "../src/state/cards";
 import { useStore } from "../src/state/store";
@@ -22,9 +24,34 @@ beforeEach(() => {
 afterEach(() => {
   vi.runOnlyPendingTimers();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe("NPC captions", () => {
+  it.each([false, true])("shows the NPC line immediately and retains reading time when its clip fails (rejected=%s)", async (rejected) => {
+    let fail!: () => void;
+    vi.spyOn(audio, "clipDuration").mockReturnValue(1);
+    vi.spyOn(audio, "play").mockImplementation(() => new Promise((resolve, reject) => {
+      fail = () => rejected ? reject(new Error("missing clip")) : resolve(false);
+    }));
+    vi.spyOn(audio, "stop").mockImplementation(() => {});
+    const say = vi.fn();
+    const dialogue = new ModeDialogue({ say, choices() {}, mic() {} });
+    const spoken = dialogue.sayLine(direction, "voice", 1, true);
+    expect(say).toHaveBeenCalledWith(direction);
+    expect(useNpcCaption.getState().caption?.line.sentence).toBe(direction.sentence);
+    vi.advanceTimersByTime(4000);
+    fail();
+    await Promise.resolve();
+    const hold = captionHold(direction.sentence, false);
+    expect(useNpcCaption.getState().caption?.endsAt).toBeGreaterThanOrEqual(Date.now() + hold);
+    vi.advanceTimersByTime(hold - 1);
+    expect(useNpcCaption.getState().caption?.line.key).toBe(direction.key);
+    dialogue.update(10, false);
+    expect(await spoken).toBe(direction);
+    dialogue.cancel();
+  });
+
   it("holds for at least five seconds after speech and gives longer lines more reading time", () => {
     expect(captionHold(direction.sentence, false)).toBe(5200);
     const long = { ...direction.sentence, en: direction.sentence.en.repeat(4) };
