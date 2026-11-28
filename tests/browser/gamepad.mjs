@@ -2303,7 +2303,10 @@ async function photoContract(h) {
   await connect(h);
   const located = await page.evaluate(async () => {
     const { PHOTO_THINGS, PHOTO_WALK_NPC, PHOTO_WALK_SITUATION } = await import("/src/content/photo-walk-lines.ts");
+    const { photoFrame } = await import("/src/game/photowalk/finder.ts");
     const { game: g, store } = window.__ew;
+    const { width, height } = photoFrame(innerWidth, innerHeight);
+    const inside = ([x, y, z]) => Math.abs(x) <= width && Math.abs(y) <= height && Math.abs(z) < 1;
     const things = new Map(PHOTO_THINGS.map((thing) => [thing.id, thing]));
     const cars = [...g.rides.list, ...g.rides.modeCars.keys()].filter((r) => r.kind === "car" && !g.rides.roofed(r));
     const nav = g.zone.nav;
@@ -2355,7 +2358,7 @@ async function photoContract(h) {
         window.__step(2);
         g.rig.cam.updateMatrixWorld();
         const q = g.player.root.position.clone().set(spot.x, spot.y, spot.z).project(g.rig.cam);
-        if (Math.abs(q.x) < 0.85 && Math.abs(q.y) < 0.85 && Math.abs(q.z) < 1) break;
+        if (inside(q.toArray())) break;
       }
       const projections = g.town.photoSpots.map((s) => ({
         id: s.id, distance: Math.hypot(s.x - side.x, s.z - side.z), radius: things.get(s.id)?.near, spot: s === spot,
@@ -2364,7 +2367,7 @@ async function photoContract(h) {
       // (a kind of subject can stand in several places, the palms: this is the one beside this car)
       const subject = projections.find((p) => p.spot);
       tested.push({ car, d, side, pose, subject });
-      if (!subject.visible || Math.max(...subject.ndc.slice(0, 2).map(Math.abs)) > 0.85 || Math.abs(subject.ndc[2]) >= 1) continue;
+      if (!subject.visible || !inside(subject.ndc)) continue;
       // Restrict this fixture to one remaining album subject, which isolates the
       // competition between the shutter and the real drive prompt.
       // A second subject far from here stays unfound too: with only this one left, its photo would complete the album
@@ -2391,7 +2394,10 @@ async function photoContract(h) {
     const s = g.town.photoSpots.filter((s) => s.id === id).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
     return p.clone().set(s.x, s.y, s.z).project(g.rig.cam).toArray();
   }, id);
-  assert(Math.abs(live[0]) <= 0.98 && Math.abs(live[1]) <= 0.98 && Math.abs(live[2]) < 1, JSON.stringify(live));
+  const crop = await page.locator(".photo-finder").boundingBox();
+  const size = page.viewportSize();
+  assert(Math.abs(live[0]) <= crop.width / size.width && Math.abs(live[1]) <= crop.height / size.height
+    && Math.abs(live[2]) < 1, JSON.stringify(live));
   await tap("Menu");
   await h.focusWith(chip, "Down", 22);
   await checkFocusRing(h, chip, "photo-chip", null);
@@ -2612,28 +2618,48 @@ async function poolContract(h) {
     const pool = window.__ew.game.pool;
     return { ...pool.debug(), liveWindow: pool.round?.canHit ?? false };
   });
-  const hitWindow = () => until("a live ball return opens the real hit window", async () => {
-    const s = await read();
-    return s.phase === "play" && s.liveWindow && s;
-  }, { timeout: 25000, frames: 1 });
-  const first = await hitWindow();
+  const chase = async (held = {}) => {
+    const call = await until("a directional call leads the next pass", async () => {
+      const s = await read();
+      return s.phase === "play" && s.receiver === "learner" && s.directions === s.directionCalls - 1 && s;
+    }, { timeout: 65000, frames: 10 });
+    const axes = { left: [-1, 0], right: [1, 0], forward: [0, -1], back: [0, 1] };
+    assert(axes[call.direction]);
+    await sample([...axes[call.direction], 0, 0], held);
+    try {
+      await until("the pad wades into the called landing ring", async () => {
+        const moved = await read();
+        return moved.inRange && moved.directions === call.directions + 1;
+      }, { timeout: 22000, frames: 2 });
+    } finally { await sample(undefined, held); }
+    return until("the real hit window opens in range", async () => {
+      const s = await read();
+      return s.liveWindow && s.inRange && s;
+    }, { timeout: 22000, frames: 2 });
+  };
+
+  const first = await chase();
   await press("A");
-  await step();
-  const hit = await read();
-  check("one A edge increments actual hits and closes the open window", hit.hits === first.hits + 1 && !hit.liveWindow, { first, hit });
+  const hit = await until("the ball reaches the learner's palm", async () => {
+    const s = await read();
+    return s.hits === first.hits + 1 && s;
+  }, { frames: 1 });
+  check("one A edge closes the hit window at contact", !hit.liveWindow, { first, hit });
   if (h.mobile) assert.equal(await page.locator(".pool-hit").getAttribute("data-can-hit"), "false");
   await h.shot("pool-hit");
-  const next = await hitWindow(); // A remains physically held into another actionable window.
-  assert.equal(next.hits, hit.hits);
+  const next = await chase({ [button.A]: 1 });
+  assert.equal(next.hits, hit.hits, "continued hold never hits the next ball");
   await step(4);
   assert.equal((await read()).hits, hit.hits);
   await sample();
   await step(2);
   assert((await read()).liveWindow, "there is still time for a deliberate second edge");
   await tap("A");
-  assert.equal((await read()).hits, hit.hits + 1);
-  const third = await hitWindow();
-  await until("the third window expires into the falling ball", async () => (await read()).flightPhase === "fall", { frames: 1 });
+  await until("a second deliberate edge reaches contact", async () => (await read()).hits === hit.hits + 1, { frames: 1 });
+  const third = await until("a new learner pass reaches its drop", async () => {
+    const s = await read();
+    return s.flightPhase === "fall" && s;
+  }, { timeout: 55000, frames: 4 });
   await tap("A");
   await until("the missed pass drops in the water", async () => (await read()).drops === third.drops + 1, { frames: 1 });
   assert.equal((await read()).hits, third.hits, "a fresh press outside the window never scores");

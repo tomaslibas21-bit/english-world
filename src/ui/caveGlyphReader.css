@@ -19,3 +19,9 @@
 .glyph-heard { font-family: var(--en, inherit); font-size: 0.95em; color: var(--ink-soft); }
 .glyph-heard.miss { color: #a8552c; }
 @media (max-width: 900px) { .glyph-opt kbd { display: none; } }
+
+.glyph-retry { margin-inline-start: auto; flex: none; animation: glyph-retry 500ms step-end forwards; }
+.glyph-opt.wrong:has(.glyph-retry) { opacity: 1; }
+.glyph-opt.wrong > :is(kbd, span:not(.glyph-retry)) { opacity: .45; }
+@keyframes glyph-retry { to { visibility: hidden; } }
+.stone-phrase-docked .glyph-card.solved { box-shadow: var(--shadow); }

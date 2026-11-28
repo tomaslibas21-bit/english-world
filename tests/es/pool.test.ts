@@ -6,10 +6,13 @@ import { GLOBAL } from "@/content/global";
 import { ROUTE } from "@/content/route";
 import { SITUATION_BY_ID } from "@/content/situations";
 import { buildNlu, type TurnOut } from "@/convo/dialogue";
+import { audio } from "@/game/audio";
 import { CameraRig } from "@/game/camera";
 import { withBackpack } from "@/game/characters";
 import { Character } from "@/game/characters/Character";
 import type { ModeHost } from "@/game/kit/host";
+import { usePool } from "@/game/pool/store";
+import { useStore } from "@/state/store";
 import { createPoolMode } from "@/game/pool/mode";
 import { NavGrid } from "@/game/nav";
 import { floorY, POOLS, SWIM, waterY } from "@/game/water";
@@ -212,6 +215,144 @@ describe("Hotel Mar Azul's pool", () => {
     } finally {
       mode.dispose();
       player.dispose();
+    }
+  });
+
+  it.each([[false, false], [false, true], [true, false], [true, true]])("sequences a buffered return (touch=%s, slow=%s)", async (touch, slowVoice) => {
+    const player = new Character(withBackpack(NPCS.vale.look));
+    const rig = new CameraRig(1.6);
+    const scene = new THREE.Scene();
+    const splash = vi.fn();
+    const left = vi.fn();
+    const palm = vi.spyOn(audio, "poolPalm").mockImplementation(() => {});
+    function deferredVoice() {
+      let finish!: (played: boolean) => void;
+      const promise = new Promise<boolean>((resolve) => { finish = resolve; });
+      return { promise, finish };
+    }
+    let catchVoice = deferredVoice();
+    const goodVoice = deferredVoice();
+    const call = vi.spyOn(audio, "playPoolCall").mockImplementation((name) => {
+      if (name === "poolCallCatch") return catchVoice.promise;
+      if (name === "poolCallGood") return goodVoice.promise;
+      return Promise.resolve(true);
+    });
+    const playback = vi.spyOn(audio, "play").mockResolvedValue(true);
+    const teammate = /^¡(Vale|Diego|Santi)!$/;
+    const duration = vi.spyOn(audio, "clipDuration").mockImplementation((_voice, _speed, line) => line === "¡Tuya!" || teammate.test(line) ? 0.8 : null);
+    const { hud, settings } = useStore.getState();
+    useStore.setState({ hud: { ...hud, showTouch: touch }, settings: { ...settings, slowVoice, volume: 0.8 } });
+    const progress = structuredClone(useStore.getState().progress);
+    const mode = createPoolMode({
+      player: () => player, rig, splash, left, prepare() {}, entered() {},
+      place: (x: number, z: number, rot: number) => {
+        player.root.position.set(x, x === POOL_ENTRY.x && z === POOL_ENTRY.z ? 0 : -1.16, z);
+        player.root.rotation.y = rot;
+      },
+      add: (...objects: THREE.Object3D[]) => scene.add(...objects),
+      updatePose: (dt: number) => player.update(dt),
+      canStart: () => true, owns: () => true, portrait: () => false, time: () => 0,
+      fade: (enter: () => void) => { enter(); return true; },
+    } as unknown as ModeHost)!;
+    let time = 0;
+    const tick = (dt = 1 / 60, x = 0, y = 0) => {
+      time += dt;
+      mode.update({ dt, time, x, y, brake: false, blocked: false });
+    };
+    function driftToCall() {
+      for (let i = 0; mode.debug().phase !== "play" && i < 810; i++) tick();
+      expect(mode.debug()).toMatchObject({ phase: "play", receiver: "learner", height: "normal", seconds: 2.55, directionCalls: 0 });
+      expect(usePool.getState()).toMatchObject({ rally: true, help: "first-pass", directionCredit: false });
+      expect(mode.debug().opensAt).toBeCloseTo(touch ? 1.8 : 1.95);
+      const { direction, directionAt, bufferOpensAt } = mode.debug();
+      const x = direction === "left" ? -1 : direction === "right" ? 1 : 0;
+      const y = direction === "back" ? -1 : direction === "forward" ? 1 : 0;
+      const origin = player.root.position.clone();
+      while (mode.debug().phaseTime! < directionAt! - 0.23) tick();
+      while (mode.debug().phaseTime! < directionAt! - 0.035) tick(1 / 60, x, y);
+      expect(mode.debug().directionCalls).toBe(0);
+      expect(player.root.position.distanceTo(origin)).toBeGreaterThan(0.25);
+      expect(mode.debug().directions).toBe(0);
+      for (let i = 0; (!mode.debug().inRange || !mode.debug().directionCalls) && i < 42; i++) tick(1 / 60, x, y);
+      expect(mode.debug()).toMatchObject({ inRange: true, directions: 1, directionCalls: 1, hits: 0 });
+      const { material } = scene.getObjectByName("hotel-pool-rings") as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+      const credit = material.uniforms.credit;
+      expect(credit.value).toBeGreaterThan(0);
+      expect(usePool.getState().directionCredit).toBe(true);
+      for (let i = 0; i < 16; i++) tick();
+      expect(credit.value).toBe(0);
+      expect(usePool.getState().directionCredit).toBe(true);
+      expect(mode.debug().directions).toBe(1);
+      for (let i = 0; usePool.getState().call !== "catch" && i < 90; i++) tick();
+      expect(usePool.getState().call).toBe("catch");
+      expect(mode.debug().phaseTime!).toBeGreaterThanOrEqual(bufferOpensAt!);
+      expect(mode.debug().phaseTime! - bufferOpensAt!).toBeLessThanOrEqual(1 / 60 + 1e-8);
+      expect(mode.debug().canHit).toBe(false);
+      expect(playback.mock.calls.some(([, , line]) => line === "¡Tuya!")).toBe(false);
+      mode.input(touch ? { kind: "jump" } : { kind: "key", key: " ", repeat: false, keys: new Set() });
+      const ready = player.root.position.clone();
+      for (let i = 0; mode.debug().flightPhase !== "contact" && i < 8; i++) tick(1 / 60, -x, -y);
+      expect(player.root.position.distanceTo(ready)).toBe(0);
+      expect(mode.debug()).toMatchObject({ flightPhase: "contact", hits: 0 });
+    }
+    try {
+      expect(mode.start()).toBe(true);
+      driftToCall();
+      expect(call).toHaveBeenCalledWith("poolCallCatch", slowVoice, undefined);
+      expect(player.poolPose?.reach).toBe(1);
+      expect(palm).not.toHaveBeenCalled();
+      for (let i = 0; i < 5; i++) tick();
+      expect(palm).toHaveBeenCalledExactlyOnceWith(1, 0, 0);
+      expect(mode.debug()).toMatchObject({ flightPhase: "rally", hits: 1, streak: 1 });
+      const ball = scene.getObjectByName("hotel-pool-ball")!;
+      const hand = player.rightHand.getWorldPosition(new THREE.Vector3());
+      expect(ball.position.distanceTo(hand)).toBeLessThan(0.3);
+      expect(usePool.getState()).toMatchObject({ personal: true, pulse: true, call: "catch" });
+      const namesSpoken = () => playback.mock.calls.filter(([, , line]) => teammate.test(line));
+      const praiseSpoken = () => call.mock.calls.filter(([name]) => name === "poolCallGood");
+      for (let i = 0; i < 42; i++) tick();
+      expect(praiseSpoken()).toHaveLength(0);
+      expect(namesSpoken()).toHaveLength(0);
+      expect(usePool.getState().cue).toBeNull();
+      catchVoice.finish(true);
+      await catchVoice.promise;
+      tick();
+      expect(praiseSpoken()).toEqual([["poolCallGood", slowVoice, undefined]]);
+      expect(usePool.getState().call).toBe("good");
+      for (let i = 0; i < 42; i++) tick();
+      expect(namesSpoken()).toHaveLength(0);
+      expect(usePool.getState().cue).toBeNull();
+      goodVoice.finish(true);
+      await goodVoice.promise;
+      tick();
+      expect(namesSpoken()).toHaveLength(1);
+      expect(usePool.getState().cue?.key).toBe(`pl_${mode.debug().receiver}`);
+      mode.exit(false);
+      catchVoice = deferredVoice();
+      expect(mode.start()).toBe(true);
+      driftToCall();
+      mode.exit(false);
+      mode.exit(false);
+      expect(palm).toHaveBeenCalledTimes(1);
+      expect(left).toHaveBeenCalledTimes(2);
+      expect(rig.mode).toBe("follow");
+      expect(player.poolPose).toBeUndefined();
+      expect(player.backpackVisible).toBe(true);
+      expect(player.root.position.toArray()).toEqual([POOL_ENTRY.x, 0, POOL_ENTRY.z]);
+      expect(usePool.getState().call).toBeNull();
+      expect(usePool.getState()).toMatchObject({ rally: false, directionCredit: false });
+      catchVoice.finish(true);
+      await catchVoice.promise;
+      tick();
+      expect(praiseSpoken()).toHaveLength(1);
+    } finally {
+      mode.dispose();
+      player.dispose();
+      palm.mockRestore();
+      call.mockRestore();
+      playback.mockRestore();
+      duration.mockRestore();
+      useStore.setState({ progress, hud, settings });
     }
   });
 });

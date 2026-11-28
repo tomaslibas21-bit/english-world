@@ -16,11 +16,12 @@ import { EDITION } from "@/edition";
 import { audio } from "@/game/audio";
 import { HarborFilm } from "@/game/cinema/film";
 import { CinemaMode } from "@/game/cinema/mode";
-import { CINEMA_SEAT, CINEMA_TICKETS, FILM_SECONDS, SHOTS } from "@/game/cinema/program";
+import { ACCENTS, BEATS, CINEMA_SEAT, CINEMA_TICKETS, FILM_FPS, FILM_SECONDS, HANDOFFS, PICKUP, SHOTS, filmRect } from "@/game/cinema/program";
 import { useCinema } from "@/game/cinema/state";
 import { Game } from "@/game/Game";
 import type { ModeHost } from "@/game/kit/host";
 import { ModeRegistry } from "@/game/kit/modes";
+import { poolCalls } from "@/game/pool/calls";
 import { NavGrid } from "@/game/nav";
 import { Session } from "@/game/session";
 import { getInterior } from "@/game/world/interiors";
@@ -66,7 +67,7 @@ afterEach(() => {
 describe("Iván's box office", () => {
   it("shows one movie-tickets action on touch and the bilingual placard with keys or a gamepad", async () => {
     vi.stubGlobal("location", { search: "" });
-    vi.stubGlobal("window", { innerWidth: 390, innerHeight: 844, matchMedia: (query: string) => ({ matches: query.includes("portrait") }) });
+    vi.stubGlobal("window", { navigator: { maxTouchPoints: 0 }, innerWidth: 390, innerHeight: 844, matchMedia: (query: string) => ({ matches: query.includes("portrait") }) });
     const { Hud } = await import("@/ui/Hud");
     const label = lt ? "Kino bilietai" : "Movie tickets";
     useStore.getState().setHud({ showTouch: true, objective: null, input: "touch",
@@ -85,7 +86,7 @@ describe("Iván's box office", () => {
 
   it.each([[390, 844], [844, 390], [1280, 800]])("folds the museum task to its title at %i×%i", async (width, height) => {
     vi.stubGlobal("location", { search: "" });
-    vi.stubGlobal("window", { innerWidth: width, innerHeight: height, matchMedia: (query: string) => ({
+    vi.stubGlobal("window", { navigator: { maxTouchPoints: 0 }, innerWidth: width, innerHeight: height, matchMedia: (query: string) => ({
       matches: (width < height && query.includes("portrait")) || (height <= 520 && query.includes("landscape")),
     }) });
     const { Hud } = await import("@/ui/Hud");
@@ -311,7 +312,7 @@ function theater() {
 function projector() {
   const render = vi.fn(), setViewport = vi.fn();
   const renderer = {
-    getClearColor: (color: THREE.Color) => color, getClearAlpha: () => 1,
+    getPixelRatio: () => 1, getClearColor: (color: THREE.Color) => color, getClearAlpha: () => 1,
     getViewport() {}, getScissor() {}, getScissorTest: () => false,
     setClearColor() {}, clear() {}, setViewport, setScissorTest() {}, setScissor() {}, render,
   } as unknown as THREE.WebGLRenderer;
@@ -351,7 +352,7 @@ describe("the museum cinema", () => {
     vi.spyOn(audio, "pluck").mockReturnValue(cut);
     const dispose = vi.spyOn(HarborFilm.prototype, "dispose");
     const draw = vi.spyOn(HarborFilm.prototype, "draw");
-    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    vi.stubGlobal("window", { navigator: { maxTouchPoints: 0 }, matchMedia: () => ({ matches: true }) });
     const geometries = new Set<THREE.BufferGeometry>();
     const viewport = new THREE.Vector4(2, 3, 390, 844);
     const scissor = new THREE.Vector4(3, 4, 90, 90);
@@ -417,29 +418,175 @@ describe("the museum cinema", () => {
     expect(useStore.getState().progress.sits[id].completions).toBe(1);
   });
 
+  it("exits during a held handoff and plays the next screening normally", () => {
+    const { mode, host } = theater();
+    const { renderer } = projector();
+    const frame = (dt: number) => mode.project(renderer, 390, 844, dt);
+    const pluck = vi.spyOn(audio, "pluck").mockReturnValue(vi.fn());
+    vi.spyOn(audio, "sampleShot").mockReturnValue(undefined);
+    expect(mode.start()).toBe(true);
+    frame(0);
+    mode.action("play-along");
+    frame(BEATS.takeReady + 1);
+    expect(useCinema.getState().target?.id).toBe("take");
+    const calls = pluck.mock.calls.length;
+    frame(300);
+    expect(pluck).toHaveBeenCalledTimes(calls);
+    mode.input({ kind: "key", key: "escape", keys: new Set(), repeat: false });
+    expect(useCinema.getState()).toMatchObject({ justWatched: true, target: null });
+    expect(host.place).toHaveBeenLastCalledWith(CINEMA_SEAT.approachX, CINEMA_SEAT.z, CINEMA_SEAT.heading);
+    expect(mode.start()).toBe(true);
+    expect(useCinema.getState()).toMatchObject({ title: true, playAlong: false, paused: false, target: null });
+    frame(0);
+    frame(BEATS.theft - 0.1);
+    pluck.mockClear();
+    frame(0.27); frame(0.06);
+    const cue = ACCENTS.find(cue => cue.at === BEATS.theft)!;
+    expect(pluck.mock.calls).toEqual(cue.notes.map(n => [n.hz, n.length, n.level, n.delay]));
+    expect(useCinema.getState()).toMatchObject({ title: false, playAlong: false, target: null });
+    mode.dispose();
+  });
+
+  it("plays one matching Spanish call and waits for an aligned hand or a direct tap on either side", () => {
+    const { mode } = theater();
+    const { renderer } = projector();
+    const frame = (dt: number) => mode.project(renderer, 844, 390, dt);
+    const voice = vi.spyOn(audio, "playPoolCall").mockResolvedValue(true);
+    const preload = vi.spyOn(audio, "preload").mockImplementation(() => {});
+    const pluck = vi.spyOn(audio, "pluck").mockReturnValue(vi.fn());
+    vi.spyOn(audio, "sampleShot").mockReturnValue(undefined);
+    const sides = new Set();
+    for (const shortcut of [false, true]) {
+      mode.start(); frame(0); frame(BEATS.takeReady + 1);
+      mode.action("play-along"); frame(BEATS.catchReady);
+      const { side } = useCinema.getState().target!.catch!;
+      const call = poolCalls[side === -1 ? "left" : "right"];
+      sides.add(side);
+      expect(preload).toHaveBeenLastCalledWith([call.sample]);
+      expect(voice).toHaveBeenLastCalledWith(call.sample, useStore.getState().settings.slowVoice);
+
+      const film = mode["film"]!;
+      const frozen = film["lunch"].position.clone();
+      const initialPalm = film["hand"].x;
+      pluck.mockClear(); voice.mockClear();
+      mode.action("aim", String(-side)); frame(3);
+      mode.action("sandwich", "catch"); frame(120);
+      expect(useCinema.getState().target?.catch).toMatchObject({ aim: -side, ready: false });
+      expect(mode["elapsed"]).toBe(BEATS.catchReady);
+      expect(voice).not.toHaveBeenCalled();
+      expect(pluck).not.toHaveBeenCalled();
+      expect(film["lunch"].position.distanceTo(frozen)).toBeLessThan(0.01);
+      expect(Math.sign(film["hand"].x - initialPalm)).toBe(-side);
+      if (shortcut) mode.action("tap-sandwich", "catch");
+      else {
+        mode.action("aim", side < 0 ? "left" : "right"); frame(0);
+        expect(useCinema.getState().target?.catch).toMatchObject({ aim: -0.75 * side, ready: false });
+        mode.action("sandwich", "catch"); frame(0);
+        expect(mode["elapsed"]).toBe(BEATS.catchReady);
+        mode.action("aim", String(side)); frame(0);
+        expect(useCinema.getState().target?.catch?.ready).toBe(true);
+        expect(mode["handoff"].weight).toBe(-side);
+        frame(1 / FILM_FPS);
+        expect(mode["handoff"].weight).not.toBe(-side);
+        frame(2 / FILM_FPS);
+        expect(mode["handoff"].weight).toBe(side);
+        expect(film["hand"].x).toBeCloseTo(frozen.x, 2);
+        mode.action("sandwich", "catch");
+      }
+      frame(0);
+      expect(mode["elapsed"]).toBe(BEATS.catchReady + 1 / FILM_FPS);
+      expect(mode["handoff"].acknowledged).toBe("catch");
+      expect(pluck.mock.calls).toEqual([[PICKUP.hz, PICKUP.length, PICKUP.level]]);
+      frame(BEATS.catch - mode["elapsed"]);
+      expect(film["hand"].distanceTo(film["lunch"].position)).toBeLessThan(0.001);
+      expect(pluck).toHaveBeenCalledTimes(2);
+      mode.exit();
+    }
+    expect(sides).toEqual(new Set([-1, 1]));
+  });
+
+  it("frames the planted stance while the hand leads the body into either catch", () => {
+    vi.stubGlobal("window", { navigator: { maxTouchPoints: 1 }, screen: { width: 844, height: 390 } });
+    const film = new HarborFilm();
+    const { renderer } = projector();
+    const keeper = film["keeper"];
+    const ankles = () => (["shinL", "shinR"] as const).map(joint => {
+      const shin = keeper.joint(joint);
+      return shin.localToWorld(new THREE.Vector3(0, shin.position.y, 0));
+    });
+    try {
+      for (const side of [-1, 1] as const) {
+        const hold = (aim: number, weight: number) => film.pose(BEATS.catchReady, 5, 0, { side, aim, weight });
+        hold(0, 0);
+        const feet = ankles(), hanging = film["lunch"].position.clone();
+        const initialHandX = film["hand"].x, initialHipX = keeper.root.position.x;
+        hold(side, 0);
+        expect((film["hand"].x - initialHandX) * side).toBeGreaterThan(0.17);
+        expect(keeper.root.position.x).toBe(initialHipX);
+        hold(side, side);
+        expect((keeper.root.position.x - initialHipX) * side).toBeGreaterThan(0.1);
+        expect(film["lunch"].position.distanceTo(hanging)).toBeLessThan(0.001);
+        expect(Math.abs(film["hand"].x - hanging.x)).toBeLessThan(0.03);
+        film.draw(renderer, 844, 390);
+        for (const [i, foot] of ankles().entries()) {
+          expect(foot.distanceTo(feet[i])).toBeLessThan(0.01);
+          expect(foot.clone().project(film["camera"]).y).toBeGreaterThan(-0.96);
+        }
+        const handoff = { side, aim: side, weight: side, acknowledged: "catch" } as const;
+        film.pose(BEATS.catch, 5, 0, handoff);
+        const contactY = film["hand"].y;
+        const wrist = keeper.joint("foreR").quaternion.clone();
+        film.pose(BEATS.catch, 5, 0, { ...handoff, acknowledged: undefined });
+        expect(keeper.joint("foreR").quaternion.angleTo(wrist)).toBeCloseTo(0.144, 2);
+        film.pose(BEATS.catch + 2 / FILM_FPS, 5, 0, handoff);
+        expect(film["hand"].y).toBeLessThan(contactY - 0.025);
+      }
+    } finally { film.dispose(); }
+  });
+
   it("renders the title, accessible dialog name and helper-language controls", () => {
-    useCinema.setState({ title: true, paused: false });
+    useCinema.setState({ title: true, paused: false, rect: filmRect(844, 390) });
     const opening = renderToStaticMarkup(createElement(Cinema));
     expect(opening).toContain('aria-label="Almuerzo al vuelo" lang="es"');
     expect(opening).toContain(lt ? "Nuskridę pietūs" : "Lunch on the Fly");
     expect(opening).toContain(lt ? "Pristabdyti" : "Pause");
-    expect(opening).toContain(lt ? "Praleisti filmuką" : "Skip cartoon");
+    expect(opening).toContain(lt ? "Baigti" : "Exit");
+    expect(opening).toContain(lt ? "Žaisti kartu" : "Play along");
+    expect(opening).toContain('aria-pressed="false"');
+    for (const [id, label] of [["take", "Take the sandwich"], ["catch", "Catch the sandwich"], ["share", "Share the sandwich"]] as const) {
+      useCinema.setState({ title: false, playAlong: true, target: { id, x: 195, y: 195 } });
+      const target = renderToStaticMarkup(createElement(Cinema));
+      expect(target).toContain('aria-pressed="true"');
+      expect(target).toContain(`aria-label="${lt ? ({ take: "Paimti sumuštinį", catch: "Pagauti sumuštinį", share: "Pasidalyti sumuštiniu" })[id] : label}"`);
+    }
     useCinema.setState({ title: false, paused: true });
     expect(L("karaoke:Tęsti")).toBe(lt ? "Tęsti" : "Resume");
-  });
-
-  it("preserves the eight reduced-motion exposures and the normal 24 fps clock", async () => {
-    const { exposure } = await import("@/game/cinema/program");
-    for (const [shot, cut] of SHOTS.entries()) {
-      expect(exposure(cut.start + 0.08, true)).toEqual({ shot, time: cut.still });
-      expect(exposure(cut.start + 0.08, false)).toEqual({ shot, time: cut.start + 1 / 24 });
+    for (const side of [-1, 1] as const) {
+      const call = poolCalls[side === -1 ? "left" : "right"];
+      useCinema.setState({ paused: false, target: { id: "catch", x: 195, y: 100,
+        catch: { side, aim: side, ready: true, travel: 87 } } });
+      const receiving = renderToStaticMarkup(createElement(Cinema));
+      expect(receiving).toContain(`<strong lang="es">${call.text}</strong>`);
+      expect(receiving).toContain(`<small lang="${lt ? "lt" : "en"}">${lt ? call.lt : call.en}</small>`);
+      expect(receiving).toContain('data-aligned="true"');
     }
   });
 
-  it("keeps the gull's wingtips against the sky at 10 seconds", () => {
+  it("uses the authored reduced-motion stills and a normal 24 fps clock", async () => {
+    const { exposure } = await import("@/game/cinema/program");
+    for (const [shot, cut] of SHOTS.entries()) {
+      expect(exposure(cut.start + 0.08, true)).toEqual({ shot, time: cut.still });
+      expect(exposure(cut.start + 0.08, false)).toEqual({ shot, time: cut.start + 1 / FILM_FPS });
+    }
+    for (const beat of HANDOFFS) {
+      expect(exposure(beat.action, true).time).toBe(beat.after);
+    }
+  });
+
+  it("keeps the gull's wingtips against the blue sky when it spots lunch", () => {
     const film = new HarborFilm();
     try {
-      film.pose(10, 1, 1 / 24);
+      film.pose(BEATS.spot, 1, 1 / FILM_FPS);
       film.draw(projector().renderer, 1280, 800);
       const camera = film["camera"], scene = film["scene"], wings = film["wings"];
       camera.updateMatrixWorld();
@@ -453,7 +600,8 @@ describe("the museum cinema", () => {
         expect(Math.max(Math.abs(projected.x), Math.abs(projected.y))).toBeLessThan(0.9);
         for (const [dx, dy] of [[0, 0], [-0.035, 0], [0.035, 0], [0, -0.035], [0, 0.035]]) {
           ray.setFromCamera(new THREE.Vector2(projected.x + dx, projected.y + dy), camera);
-          expect(ray.intersectObjects(actorsAndSet, false)).toHaveLength(0);
+          const hits = ray.intersectObjects(actorsAndSet, false);
+          expect(hits, JSON.stringify({ index, dx, dy, hits: hits.map(hit => hit.point.toArray()) })).toHaveLength(0);
         }
       }
     } finally {
@@ -461,75 +609,133 @@ describe("the museum cinema", () => {
     }
   });
 
-  it("keeps the lunch continuous from the raised hand through the theft, catch and split", () => {
+  it("keeps projected hand and beak contact continuous across adjacent exposures", () => {
     const film = new HarborFilm();
+    const { renderer } = projector();
+    const rect = filmRect(390, 844);
     try {
       const hand = film["hand"], bill = film["bill"], lunch = film["lunch"];
-      film.pose(17.58, 2, 1 / 24);
-      expect(lunch.position.distanceTo(hand)).toBe(0);
-      const beforeTheft = lunch.position.clone();
-      film.pose(17.6, 2, 1 / 24);
-      expect(bill.distanceTo(hand)).toBeLessThan(0.001);
-      expect(lunch.position.distanceTo(beforeTheft)).toBeLessThan(0.03);
-      expect(Math.sin(film["bird"].rotation.y)).toBeLessThan(0);
-      film.pose(19, 2, 1 / 24);
+      for (const [beat, shot] of [[BEATS.theft, 2], [BEATS.catch, 5]]) {
+        film.pose(beat - 1 / FILM_FPS, shot, 1 / FILM_FPS);
+        film.draw(renderer, 390, 844);
+        const before = film.target(rect);
+        film.pose(beat, shot, 1 / FILM_FPS);
+        film.draw(renderer, 390, 844);
+        const current = film.target(rect);
+        expect(lunch.position.distanceTo(hand)).toBeLessThan(0.001);
+        expect(Math.hypot(before.x - current.x, before.y - current.y)).toBeLessThan(6);
+        if (shot === 2) {
+          expect(bill.distanceTo(hand)).toBeLessThan(0.001);
+          expect(Math.sin(film["bird"].rotation.y)).toBeLessThan(0);
+        }
+      }
+      film.pose(BEATS.emptyHandEnd, 2, 1 / FILM_FPS);
       expect(Math.sin(film["bird"].rotation.y)).toBeGreaterThan(0);
       expect(lunch.position.distanceTo(bill)).toBe(0);
-      film.pose(55.3, 5, 1 / 24);
-      expect(lunch.position.distanceTo(hand)).toBe(0);
-      film.pose(70, 7, 1 / 24);
+      film.pose(BEATS.share, 7, 1 / FILM_FPS);
       expect(lunch.position.distanceTo(hand)).toBe(0);
       expect(film["otherHalf"].getWorldPosition(new THREE.Vector3()).distanceTo(bill)).toBeLessThan(0.001);
-    } finally {
-      film.dispose();
-    }
+      expect(hand.distanceTo(bill)).toBeGreaterThan(0.45);
+    } finally { film.dispose(); }
   });
 
-  it("frames the cast and lighthouse throughout the portrait film, including the reduced-motion stills", () => {
+  it.each([[390, 844], [844, 390], [1280, 800]])("leaves headroom for each wingbeat and keeps the face clear at %ix%i", (width, height) => {
+    const touch = Math.min(width, height) < 500;
+    vi.stubGlobal("window", { navigator: { maxTouchPoints: +touch }, screen: { width, height } });
+    const film = new HarborFilm();
+    const { renderer } = projector();
+    const camera = film["camera"], point = new THREE.Vector3();
+    const bounds = (subject: THREE.Object3D) => {
+      const projected = new THREE.Box3();
+      subject.updateWorldMatrix(true, true);
+      subject.traverseVisible(node => {
+        if (!(node instanceof THREE.Mesh)) return;
+        const vertices = node.geometry.getAttribute("position");
+        for (let i = 0; i < vertices.count; i++) {
+          projected.expandByPoint(point.fromBufferAttribute(vertices, i).applyMatrix4(node.matrixWorld).project(camera));
+        }
+      });
+      return projected;
+    };
+    try {
+      for (const side of [-1, 1] as const) {
+        for (let exposure = BEATS.title * FILM_FPS; exposure < FILM_SECONDS * FILM_FPS; exposure++) {
+          const t = exposure / FILM_FPS;
+          const shot = SHOTS.findLastIndex(cut => cut.start <= t);
+          film.pose(t, shot, 1 / FILM_FPS, { side, aim: t >= BEATS.catchReady ? side : 0,
+            acknowledged: shot === 2 ? "take" : "catch" });
+          film.draw(renderer, width, height);
+          const gull = bounds(film["bird"]), lunch = bounds(film["lunch"]);
+          const at = `${t}, side ${side}`;
+          expect(gull.max.y, `wingtip headroom at ${at}`).toBeLessThanOrEqual(0.9);
+          expect(Math.max(-gull.min.x, gull.max.x, -gull.min.y), `gull silhouette at ${at}`).toBeLessThan(1);
+          expect(Math.max(-lunch.min.x, lunch.max.x, -lunch.min.y, lunch.max.y), `lunch silhouette at ${at}`).toBeLessThan(1);
+          if (width < height) expect((lunch.max.x - lunch.min.x) * width / 2, `lunch width at ${at}`).toBeGreaterThanOrEqual(28);
+          if (t === BEATS.toss) expect(film["lunch"].position.distanceTo(film["bill"])).toBeLessThan(0.001);
+          if (t === BEATS.catchReady) {
+            const rect = filmRect(width, height);
+            const hit = film.target(rect);
+            expect(Math.min(hit.x, hit.y, rect.width - hit.x, rect.height - hit.y)).toBeGreaterThanOrEqual(30);
+          }
+          if (shot !== 5) continue;
+          for (const [dx, dy] of [[-0.1, 0.05], [0.1, 0.05], [0, 0.13], [0, -0.12]]) {
+            const face = film["keeper"].headJoint.localToWorld(point.set(dx, dy, 0.2)).project(camera);
+            for (const { min, max } of [gull, lunch]) {
+              expect(face.x >= min.x && face.x <= max.x && face.y >= min.y && face.y <= max.y, `face clear at ${at}`).toBe(false);
+            }
+          }
+        }
+      }
+    } finally { film.dispose(); }
+  });
+
+  it("frames the cast in portrait and holds the tower fixed during close shots", () => {
+    vi.stubGlobal("window", { navigator: { maxTouchPoints: 1 }, screen: { width: 390, height: 844 } });
     const film = new HarborFilm();
     const { renderer, render, setViewport } = projector();
     const camera = film["camera"];
+    const rect = filmRect(390, 844);
     const inside = (point: THREE.Vector3) => {
       const { x, y } = point.clone().project(camera);
       return Math.abs(x) < 1 && Math.abs(y) < 1;
     };
+    const times = [BEATS.spot, BEATS.takeReady, BEATS.theft, BEATS.emptyHand, BEATS.emptyHandEnd,
+      ...BEATS.hurdleLandings, BEATS.skid, BEATS.catchReady, BEATS.catch, BEATS.perch, BEATS.share];
+    const theftOffsets = new Set<number>();
     try {
-      for (let frame = 0; frame < FILM_SECONDS * 4; frame++) {
-        const time = frame / 4;
-        const shot = SHOTS.findLastIndex((cut) => cut.start <= time);
-        film.pose(time, shot, 1 / 24);
+      for (const time of times) {
+        const shot = SHOTS.findLastIndex(cut => time >= cut.start);
+        film.pose(time, shot, 1 / FILM_FPS);
         film.draw(renderer, 390, 844);
-        camera.updateMatrixWorld();
-        if (time === SHOTS[shot].still) expect(camera.right * 2).toBeLessThan(film["shotWidth"]);
         const keeper = film["keeper"];
-        const bounds = new THREE.Box3().setFromObject(film["lunch"], true)
-          .union(new THREE.Box3().setFromObject(film["flying"].visible ? film["flying"] : film["perched"], true));
-        for (const x of [bounds.min.x, bounds.max.x]) for (const y of [bounds.min.y, bounds.max.y])
-          for (const z of [bounds.min.z, bounds.max.z]) {
-            const point = new THREE.Vector3(x, y, z);
-            expect(inside(point), `gull and sandwich at ${time}s: ${point.project(camera).toArray()}`).toBe(true);
-          }
-        expect(inside(keeper.root.position)).toBe(true);
-        expect(inside(film["hand"])).toBe(true);
-        const tower = new THREE.Vector3(2.4 + film["towerOffset"], 1.25, -15);
-        expect(inside(tower)).toBe(true);
-        expect(tower.project(camera).x).toBeCloseTo(0.82);
-        expect(setViewport.mock.calls.at(-2)).toEqual([0, 301, 390, 293]);
+        expect(inside(keeper.headJoint.getWorldPosition(new THREE.Vector3())), `keeper at ${time}`).toBe(true);
+        expect(inside(film["lunch"].position), `lunch at ${time}`).toBe(true);
+        expect(inside(film["bill"]), `gull at ${time}`).toBe(true);
+        if (shot === 2) theftOffsets.add(film["towerOffset"]);
+        if (time === BEATS.spot) {
+          for (const y of [-0.82, 3.34]) expect(inside(new THREE.Vector3(2.4 + film["towerOffset"], y, -15))).toBe(true);
+        }
+        if (time === BEATS.theft || time === BEATS.share) {
+          const box = new THREE.Box3().setFromObject(film["half"], true);
+          expect((box.max.project(camera).x - box.min.project(camera).x) * rect.width / 2).toBeGreaterThanOrEqual(28);
+        }
+        expect(setViewport.mock.calls.at(-2)).toEqual([rect.left, rect.bottom, rect.width, rect.height]);
       }
-      expect(render).toHaveBeenCalledTimes(FILM_SECONDS * 4);
-      film.draw(renderer, 844, 390);
-      expect(setViewport.mock.calls.at(-2)).toEqual([157, 72, 529, 298]);
-      expect(film["towerOffset"]).toBe(0);
-      expect(camera.top / camera.right).toBeCloseTo(9 / 16);
-      film.draw(renderer, 1280, 800);
-      expect(setViewport.mock.calls.at(-2)).toEqual([11, 72, 1258, 708]);
-      expect(camera.position.x).toBe(0.1);
-    } finally {
-      film.dispose();
-    }
+      expect(theftOffsets.size).toBe(1);
+      expect(render).toHaveBeenCalledTimes(times.length);
+      for (const [w, h] of [[844, 390], [1280, 800]]) {
+        film.draw(renderer, w, h);
+        const frame = filmRect(w, h);
+        expect(setViewport.mock.calls.at(-2)).toEqual([frame.left, frame.bottom, frame.width, frame.height]);
+        expect(frame.top + frame.height + frame.bottom).toBe(h);
+        expect(frame.bottom - 10).toBeGreaterThanOrEqual(44);
+      }
+    } finally { film.dispose(); }
   });
 
-  it.each([[10, 1, 1280, 800], [28, 3, 1280, 800], [10, 1, 390, 844], [28, 3, 390, 844]])(
+  it.each([[BEATS.spot, 1, 1280, 800], [SHOTS[3].still, 3, 1280, 800],
+    [BEATS.spot, 1, 390, 844], [SHOTS[3].still, 3, 390, 844], [BEATS.theft, 2, 390, 844],
+    [BEATS.catchReady, 5, 390, 844], [BEATS.share, 7, 390, 844]])(
     "stays in the film draw budget at %i seconds, shot %i, %i × %i", (time, shot, width, height) => {
     const film = new HarborFilm();
     try {
@@ -596,7 +802,7 @@ describe("the museum floor", () => {
 
     const seen: boolean[] = [];
     const game = {
-      rides: {}, rig: { mode: "talk" }, talkSpeaker: { id: "ben" }, screenW: 1280,
+      rides: {}, quests: {}, rig: { mode: "talk" }, talkSpeaker: { id: "ben" }, screenW: 1280,
       zone: { id: room.id, interior: room, group: room.group },
       renderer: { render: () => seen.push(plaque.visible) }, presentWorld: vi.fn(),
     };

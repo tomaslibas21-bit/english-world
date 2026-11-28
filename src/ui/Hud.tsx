@@ -1,3 +1,4 @@
+import { isPhoneDevice } from "../game/quality";
 import { activityExitLabel, GameExit } from "./kit/GameExit";
 import { useRoad } from "../game/road/store";
 import { RETURN_TO_ARCADE, useArcade } from "../game/arcade/mode";
@@ -25,14 +26,14 @@ import { sitProgress, stars } from "../state/progress";
 import { Icon, InlineIcon, Stars, splitLead, type IconName } from "./icons";
 import { isPhone } from "./objective";
 import { drawRideMarks } from "./mapMarks";
-import { caveBounds, drawCaveMap, drawTownMap, mapPoint, mapWindow } from "./worldMap";
+import { caveBounds, drawCaveBearing, drawCaveMap, drawTownMap, mapPoint, mapWindow } from "./worldMap";
 import { switchPlayMode } from "./playMode";
 import { useCards, dueCards } from "../state/cards";
 import { LyricStrip, RadioMenuLamp, RadioSetLayer, RadioTool } from "./Radio";
 import { radio, useRadio } from "../radio";
 import { HL, L, Lx, TL } from "./i18n";
 import { EDITION } from "../edition";
-import { CaveCard } from "./Cave";
+import { CaveCard, CaveExit } from "./Cave";
 import { Guide } from "./Guide";
 import { useTownToast } from "./Toasts";
 import { useStreet } from "../game/street/StreetLife";
@@ -111,7 +112,7 @@ function StreetBubbleLayer() {
 
 export function Hud() {
   const hud = useStore((s) => s.hud);
-  const touch = hud.input ? hud.input === "touch" : hud.showTouch;
+  const activeTouch = hud.input ? hud.input === "touch" : hud.showTouch;
   const inConversation = useStore((s) => s.conv.active);
   const screen = useScreen();
   const layout = screen.sidewaysPhone ? "sideways" : screen.portraitPhone ? "portrait" : "full";
@@ -132,7 +133,9 @@ export function Hud() {
   const taskId = hud.objective?.followUp ? hud.objective.title : hud.objective?.sitId ?? null;
   const toast = useTownToast(note === "toast");
   const questHud = hud.minimap.zone === "town" && !hud.ride && !hud.panel && !picking;
-  const photoReady = useTownQuests((s) => s.camera && s.near !== null) && questHud;
+  const photoReady = useTownQuests((s) => s.camera) && questHud;
+  const surfTouch = (surfPrompt || surfing) && (hud.showTouch || isPhoneDevice());
+  const touch = activeTouch || surfTouch || (!hud.modeScreen && photoReady && isPhoneDevice());
   const requested = useTownQuests((s) => s.directions?.id);
   const directions = useStore((s) => questHud && notesVisible && requested && !s.hud.cave
     && !s.townToasts.some(({ toast }) => toast.sitId === ASK_WAY_SITUATION && toast.kind === "stamp") ? requested : undefined);
@@ -141,7 +144,6 @@ export function Hud() {
   const anchoredChatter = useStreet((s) => !!s.bubble?.anchor);
   const portrait = screen.portraitPhone;
   const baristaOffer = useBarista((s) => s.offered);
-  const compactForPhoto = useTownQuests((s) => questHud && portrait && s.camera && (!!s.near || screen.h <= 720));
   const phoneToast = narrow && toast !== null;
   const autoCollapse = (phoneToast || photoReady) && !hud.cave;
   const shortChatter = portrait && screen.h <= 720 && anchoredChatter && taskId !== null && !hud.panel && !hud.cave;
@@ -174,10 +176,12 @@ export function Hud() {
     const sea = id === "sea";
     const Overlay = road && loadingCabinet ? undefined : road ? getRoadOverlay() : sea ? getSeaOverlay() : modeOverlays[id];
     const gym = id === "gym";
+    const pool = id === "pool";
+    const modeTouch = touch || (pool && isPhoneDevice());
     const cenote = id === "cenote-tour";
     const tools = id !== "arcade" && !road && !sea && !gym && !cenote && id !== "barista" && id !== "loteria" && id !== "billiards" && id !== "photowalk" && id !== "karaoke";
     return (
-      <div className={"hud mode-hud" + (road ? " road-mode" : sea ? " sea-mode" : "") + (touch ? " has-touch" : "")} onKeyDown={keepKeysOnHudButtons}>
+      <div className={"hud mode-hud" + (road ? " road-mode" : sea ? " sea-mode" : "") + (modeTouch ? " has-touch" : "")} onKeyDown={keepKeysOnHudButtons}>
         {(id === "arcade" || id === "billiards" && arcadeHandoff) && <Suspense><ArcadeOverlay /></Suspense>}
         {road && loadingCabinet && <div className="arcade-loading" data-pad-scope="choice">
           <strong role="status">{L("Įkeliama…")}</strong><GameExit corner label={RETURN_TO_ARCADE} autoFocus onClick={() => game?.modeExit()} />
@@ -186,17 +190,18 @@ export function Hud() {
           ? <div className="arcade-return-loading" data-pad-scope="choice"><GameExit corner autoFocus label={RETURN_TO_ARCADE} onClick={() => game?.modeExit()} /></div>
           : gym && hud.modeScreen.exitLabel
             ? <GameExit corner label={hud.modeScreen.exitLabel} data-gym-action="exit" aria-keyshortcuts="Escape" onClick={() => game?.modeExit()} /> : null}>
-          <Overlay touch={touch} />
+          <Overlay touch={modeTouch} />
         </Suspense>}
         {cenote && <GameExit corner className="cenote-tour-leave" data-action="leave" label={activityExitLabel}
           aria-keyshortcuts="Escape" onClick={() => game?.modeExit()} lang={HL} />}
         {tools && <><Toolbar key={"tools-" + layout} {...screen} riding touch={touch} /><RadioSetLayer /></>}
         {!gym && touch && hud.ride && <TouchControls road={road} stickOnly={sea} />}
+        {pool && modeTouch && !hud.panel && <div className="pool-stick"><TouchControls stickOnly /></div>}
         <Fade />
       </div>
     );
   }
-  const banner = note === "banner" && hud.zoneBanner ? splitLead(hud.zoneBanner.title) : null;
+  const banner = !hud.caveStonePortrait && (!hud.glyph || hud.glyph.solved) && note === "banner" && hud.zoneBanner ? splitLead(hud.zoneBanner.title) : null;
   const subtitle = hud.zoneBanner?.sub?.trim();
   const zone = hud.minimap.zone;
   const kind = hud.prompt?.kind;
@@ -205,7 +210,7 @@ export function Hud() {
   const singleLine = touchPrompt && (touchSeat || kind === "bench" || kind === "read" || kind === "karaoke" || kind === "passport" || kind === "phonebooth");
   const libraryAction = kind === "library" || kind === "library-stand" || hud.prompt?.libraryDoor;
   // Boarding clears the prompt before the next HUD update publishes the ride kind.
-  const rideControls = !hud.modeScreen && (ride === "car" || ride === "boat" || (game as Game | null)?.rides?.riding)
+  const rideControls = !surfPrompt && !hud.modeScreen && (ride === "car" || ride === "boat" || (game as Game | null)?.rides?.riding)
     ? kind === "out" && !hud.panel && !hud.glyph && !picking : undefined;
   const prompt = hud.prompt;
   const actionText = touchPrompt && prompt && rideControls !== false ? touchActionText(prompt) : undefined;
@@ -221,7 +226,7 @@ export function Hud() {
     && ((zone === "pool-hall" && EDITION.id === "es") || (zone !== "town" && localOffer) || (talk && note === "guide" && !hud.roadApproach));
   const moving = hud.walking || riding;
   const step = hud.coach?.step;
-  const compactGuide = portrait && (compactForPhoto || ((moving || talk) && step !== "walk" && step !== "list"));
+  const compactGuide = portrait && (moving || talk) && step !== "walk" && step !== "list";
   // A sideways phone keeps the task to one row unless it is opened by hand.
   const movingFollowUp = moving && !!hud.objective?.followUp;
   const ruinsFolded = !!taskId && hud.ruinsFoldedObjective === taskId;
@@ -230,10 +235,11 @@ export function Hud() {
     ((!directions && streetCard) || (task.note ? !task.openedDuringNote
       : movingFollowUp || (task.manual ?? (libraryContext || screen.sidewaysPhone || foldForContext || (!task.fresh && moving)))))));
   return (
-    <div className={"hud" + (touch ? " has-touch" : "")} hidden={hud.panel === "noticeboard"} onKeyDown={keepKeysOnHudButtons}>
+    <div className={"hud" + (touch ? " has-touch" : "") + (zone === CAVE_ZONE ? " in-cave" : "")} hidden={hud.panel === "noticeboard"} onKeyDown={keepKeysOnHudButtons}>
+      {zone === CAVE_ZONE && !hud.panel && <CaveExit />}
       <div className="hud-top">
         <div className={"objective-notes" + (collapsed ? " task-folded" : "") + (hud.roadApproach ? " road-approach" : "")} onKeyDown={hud.cave ? activateHudButton : undefined}>
-          {hud.cave ? <CaveCard arrow={Arrow} phoneToast={phoneToast} /> : <Objective key={taskId ?? "complete"} collapsed={collapsed} titleOnly={titleOnly} fresh={task.fresh && notesVisible && !libraryContext} hideDistance={EDITION.id !== "es" && libraryContext && zone === "library" && collapsed} setCollapsed={(fold) => {
+          {hud.cave ? <CaveCard arrow={Arrow} phoneToast={phoneToast} /> : <Objective key={taskId ?? "complete"} collapsed={collapsed} titleOnly={titleOnly} fresh={task.fresh && notesVisible && !libraryContext} photoChip={photoReady} hideDistance={EDITION.id !== "es" && libraryContext && zone === "library" && collapsed} setCollapsed={(fold) => {
             if (ruinsFolded && !fold) useStore.getState().setHud({ ruinsFoldedObjective: undefined });
             task.setManual(fold);
           }} />}
@@ -241,7 +247,7 @@ export function Hud() {
           {banner && <div className="zone-banner"><h2>{banner.icon && <Icon name={banner.icon} size="0.8em" className="zb-ico" />}{banner.rest}</h2>{subtitle && subtitle !== banner.rest.trim() && <p>{subtitle}</p>}</div>}
           {note === "phone" && hud.phoneCard && <PhoneRing id={hud.phoneCard} />}
           {note === "text" && hud.textArrival && <TextArrival id={hud.textArrival} />}
-          <Guide visible={note === "guide"} compact={compactGuide} />
+          <Guide visible={note === "guide"} compact={compactGuide} photoDock={photoReady && (portrait || screen.sidewaysPhone)} />
           {hud.panel !== "phone" && <QuestArrival toast={toast} />}
           {directions && <Suspense><DirectionsCard /></Suspense>}
         </div>
@@ -327,7 +333,7 @@ function activateHudButton(e: KeyboardEvent<HTMLElement>) {
 
 // The same for the town's tools and the radio set, which opens over the town at the HUD's level.
 function keepKeysOnHudButtons(e: KeyboardEvent<HTMLElement>) {
-  if ((e.key === "Enter" || e.key === " ") && (e.target as HTMLElement).matches(":is(.toolbar, .radio-set, .scene-walking, .street-card, .coach, .objective-card, .directions-card, .street-bubble, .reaction-bubble, .town-toasts) :focus-visible, .street-bubble:focus-visible, [data-library-stand], [data-library-door]")) e.stopPropagation();
+  if ((e.key === "Enter" || e.key === " ") && (e.target as HTMLElement).matches(":is(.toolbar, .radio-set, .scene-walking, .street-card, .coach, .objective-card, .directions-card, .street-bubble, .reaction-bubble, .town-toasts) :focus-visible, .street-bubble:focus-visible, [data-library-stand], [data-library-door], :is(.photo-controls, .photo-sheet, .photo-clue) button, .photo-finder-exit")) e.stopPropagation();
 }
 
 /** The town's tools. On a phone (upright or sideways) they always fold behind one round menu button; on a computer
@@ -546,8 +552,8 @@ function Fade() {
   return <div className="fade" style={{ opacity: fade, transition: fadeOnFrames ? "none" : undefined }} />;
 }
 
-function Objective({ collapsed, fresh, titleOnly, hideDistance, setCollapsed }: {
-  collapsed: boolean; fresh: boolean; titleOnly: boolean; hideDistance: boolean; setCollapsed: (collapsed: boolean) => void;
+function Objective({ collapsed, fresh, titleOnly, hideDistance, photoChip, setCollapsed }: {
+  collapsed: boolean; fresh: boolean; titleOnly: boolean; hideDistance: boolean; photoChip: boolean; setCollapsed: (collapsed: boolean) => void;
 }) {
   const o = useStore((s) => s.hud.objective);
   const progress = useStore((s) => s.progress);
@@ -568,17 +574,16 @@ function Objective({ collapsed, fresh, titleOnly, hideDistance, setCollapsed }: 
   </span>;
   const st = !collapsed && situation ? stars(sitProgress(progress, situation)) : 0;
   return (
-    <div className={"objective-card" + (collapsed ? " collapsed" : fresh ? " fresh" : "")} data-target-location={o?.targetLoc} data-title-only={titleOnly || undefined}>
+    <div className={"objective-card" + (collapsed ? " collapsed" : fresh ? " fresh" : "")} data-target-location={o?.targetLoc} data-title-only={titleOnly || undefined} data-photo-task={photoChip || undefined}>
       {/* The same native button keeps focus across both layouts. */}
       <button className={collapsed ? "collapse-btn objective-summary" : "collapse-btn"} aria-expanded={!collapsed}
         aria-label={collapsed ? titleOnly ? title : [title, place, meters].filter(Boolean).join(", ") : L("Suskleisti")}
-        onClick={() => setCollapsed(!collapsed)}>
+        title={collapsed && photoChip ? title : undefined} onClick={() => setCollapsed(!collapsed)}>
         {collapsed && <>
           {situation ? <SitIcon id={situation} size={18} className="objective-ico" /> : <Icon name="target" size={16} strokeWidth={2} />}
-          <span className="objective-title">{title}</span>
-          {!titleOnly && details}
+          {!photoChip && <><span className="objective-title">{title}</span>{!titleOnly && details}</>}
         </>}
-        <Icon name={collapsed ? "chevronDown" : "chevronUp"} size={collapsed ? 16 : 18} strokeWidth={2} />
+        {!(collapsed && photoChip) && <Icon name={collapsed ? "chevronDown" : "chevronUp"} size={collapsed ? 16 : 18} strokeWidth={2} />}
       </button>
       {!collapsed && (o ? <>
         <div className={situation ? "objective-head" : undefined}>
@@ -620,7 +625,8 @@ function Minimap({ w, h }: Screen) {
   const ref = useRef<HTMLCanvasElement>(null);
   const card = useRef<HTMLSpanElement>(null);
   const mm = useStore((s) => s.hud.minimap);
-  const zoneName = useStore((s) => s.hud.zoneName);
+  const bearing = useStore((s) => s.hud.caveBearing);
+  const zoneName = useStore((s) => s.hud.glyph && !s.hud.glyph.solved ? "" : s.hud.zoneName);
   // Indoors there is no map to show: the round map folds into a small card with the place's name (all of it, on as
   // many lines as it needs) and unfolds again at the door. The frame glides between the two shapes, so indoors it
   // takes the card's own size, measured here (styles.css ".minimap").
@@ -689,13 +695,14 @@ function Minimap({ w, h }: Screen) {
     x.fillStyle = "#e63946"; x.strokeStyle = "#fff"; x.lineWidth = 3;
     x.beginPath(); x.moveTo(0, -12); x.lineTo(9, 10); x.lineTo(0, 5); x.lineTo(-9, 10); x.closePath(); x.stroke(); x.fill();
     x.restore();
-  }, [mm, cave, inside]);
+    if (cave && bearing) drawCaveBearing(c, bearing);
+  }, [mm, cave, inside, bearing]);
   return (
     <button type="button" className={"minimap" + (inside ? " inside" : "") + (live ? " live" : "")}
       style={inside && box ? { width: box.w + 2, height: box.h + 2 } : undefined}
       onClick={(e) => openMap(e.currentTarget)} onKeyDown={activateHudButton}
       title={L("Žemėlapis (M)")} aria-label={L("Miesto žemėlapis")} aria-describedby={inside ? "minimap-place" : undefined}>
-      <canvas ref={ref} aria-hidden />
+      <canvas ref={ref} data-cave-bearing={cave && bearing ? "" : undefined} aria-hidden />
       <span className="label">{inside ? "" : zoneName}</span>
       <span className="mm-card" id="minimap-place" ref={card} aria-hidden={!inside}>
         <span className="mm-ico"><Icon name="home" size={21} strokeWidth={2} /></span>
@@ -793,7 +800,7 @@ function TouchControls({ road = false, stickOnly = false, rideControls }: { road
       {(ride === "car" || ride === "taxi") && <HornButton touch />}
       {/* the jump stays under the right thumb; with someone to talk to or a door to go through it moves over for that button
           (a second tap while in the air is a flip: every press goes to the game, which knows where the player is) */}
-      {prompt && (actionText !== undefined || prompt.kind === "passport" || prompt.kind === "phonebooth") && <button className="act-btn" aria-label={prompt.kind === "cinema" || prompt.kind === "movie-tickets" ? prompt.lt : prompt.kind === "read" ? prompt.label : prompt.kind === "phonebooth" ? L("Skambinti") : pc && prompt.kind === "passport" ? prompt.lt : undefined} style={prompt.kind === "gym" || prompt.kind === "movie-tickets" ? { fontSize: "min(0.95em, 16px)" } : undefined} onClick={() => game?.interact()} onTouchEnd={prompt.kind === "out" ? (e) => {
+      {prompt && (actionText !== undefined || prompt.kind === "passport" || prompt.kind === "phonebooth") && <button className="act-btn" aria-label={prompt.kind === "cinema" || prompt.kind === "movie-tickets" ? prompt.lt : prompt.kind === "read" ? prompt.label : prompt.kind === "phonebooth" ? L("Skambinti") : pc && prompt.kind === "passport" ? prompt.lt : undefined} style={prompt.kind === "gym" || prompt.kind === "movie-tickets" ? { fontSize: "min(0.95em, 16px)" } : undefined} onClick={() => game?.interact()} onTouchEnd={prompt.kind === "out" || prompt.kind === "surf" ? (e) => {
         // Ending a second touch while holding the brake or stick may produce no click.
         e.preventDefault();
         const touch = e.changedTouches[0];

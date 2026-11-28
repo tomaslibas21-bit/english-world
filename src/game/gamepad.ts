@@ -47,6 +47,7 @@ export interface PadHost {
   horn?(): void;
   avatarBounds?(): DOMRect | undefined;
   back?(surface: string): boolean;
+  footBack?(): boolean;
 }
 
 function axis(pad: Gamepad, index: number) {
@@ -92,7 +93,7 @@ export class PadDirection {
   }
 }
 
-const CAPTURE = '[role="dialog"], dialog[open], .nat-tipbox, .toolbar .ride-menu[aria-expanded="true"]';
+const CAPTURE = '[role="dialog"], dialog[open]:not(.stone-phrase-docked), .nat-tipbox, .toolbar .ride-menu[aria-expanded="true"]';
 const INACTIVE = '[hidden], [inert], [aria-hidden="true"]';
 
 export class GamepadInput implements PadScalars {
@@ -281,6 +282,10 @@ export class GamepadInput implements PadScalars {
       }
     }
     if (!scope) return;
+    if (scope === "foot" && (pressed & PadButton.B) && this.host?.footBack?.()) {
+      this.debug.lastAction = "back";
+      return;
+    }
     if ((pressed & PadButton.B) && mode?.padBack?.()) {
       if (this.connected) this.debug.lastAction = "back";
       this.stillIn(scope, revision);

@@ -1463,18 +1463,18 @@ body.scene-on .tag-layer { display: none; }
   .coach-compact .coach-text p { margin: 0; font-size: inherit; line-height: 1.35; }
   .coach-compact .coach-row { justify-content: flex-end; flex-wrap: wrap; margin: 0; }
   .coach-compact :is(.coach-skip, .coach-next) { min-width: 44px; min-height: 44px; font-size: inherit; }
-  /* The shutter can grow with the text size. Leave room for it, its bottom inset, and the gap above it. */
-  .hud:has(> .photo-chip) { --photo-reserve: 160px; }
-  .hud.has-touch:has(> .photo-chip) { --photo-reserve: calc(258px + env(safe-area-inset-bottom)); }
-  .hud:has(> .photo-chip) .objective-notes {
+  /* Reserve both camera controls, their bottom inset, and the gap above them. */
+  .hud:has(> .photo-controls) { --photo-reserve: 160px; }
+  .hud.has-touch:has(> .photo-controls) { --photo-reserve: calc(258px + env(safe-area-inset-bottom)); }
+  .hud:has(> .photo-controls) .objective-notes {
     --photo-stack-top: max(var(--card-top), env(safe-area-inset-top));
     top: var(--photo-stack-top);
-    max-height: calc(100dvh - var(--photo-stack-top) - var(--photo-reserve));
+    max-height: calc(100dvh - var(--photo-stack-top) - max(var(--photo-reserve), var(--photo-chip-clearance)));
   }
-  .hud:has(> .photo-chip) .objective-notes:not(:has(.directions-card)) .objective-card:not(.collapsed) {
+  .hud:has(> .photo-controls) .objective-notes:not(:has(.directions-card)) .objective-card:not(.collapsed) {
     max-height: max(44px, min(var(--chatter-task-height, 100dvh), 50dvh - var(--card-top) - 16px, 100dvh - var(--photo-stack-top) - var(--photo-reserve) - 120px));
   }
-  .hud:has(> .photo-chip) .objective-notes > :is(.coach, .phone-ring, .directions-card) {
+  .hud:has(> .photo-controls) .objective-notes > :is(.coach, .phone-ring, .directions-card) {
     flex: 0 1 auto; min-height: 0; max-width: 100%; overflow-y: auto; overscroll-behavior: contain;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -1541,10 +1541,6 @@ body.scene-on .tag-layer { display: none; }
   .coach, .hud.has-touch .coach { --coach-bottom: calc(8px + env(safe-area-inset-bottom)); top: auto; left: calc(50% - 60px); transform: translateX(-50%); width: min(370px, max(144px, calc(100vw - 470px))); animation-name: coach-in; }
   .coach .coach-text p { font-size: 0.84em; line-height: 1.32; }
   .hud:has(.coach) .prompt.touch { max-width: calc(50vw - min(185px, 50vw - 235px) - 90px); }
-  .hud.has-touch:has(> .photo-chip) .objective-notes .coach { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px); }
-}
-@media (width > 600px) or (orientation: landscape) {
-  .hud:not(.has-touch):has(> .photo-chip) .objective-notes .coach { bottom: 160px; }
 }
 /* the song's line gives way to the guide while it is up */
 .hud:has(.coach) .radio-strip { display: none; }
@@ -1561,7 +1557,7 @@ body.scene-on .tag-layer { display: none; }
 .cave-n { font-weight: 800; font-size: 0.82em; color: #9fe9e2; white-space: nowrap; }
 .cave-card small { display: block; font-size: 0.78em; color: #a9d8d4; font-weight: 700; margin-top: 1px; }
 .cave-stones { display: flex; align-items: center; gap: 7px; margin: 7px 0 5px; }
-.cave-stones i { width: 15px; height: 19px; border-radius: 6px 6px 3px 3px; background: rgba(95, 230, 255, 0.22); border: 1.5px solid rgba(95, 230, 255, 0.6); }
+.cave-stones i { width: 10px; height: 10px; border-radius: 50%; background: rgba(95, 230, 255, 0.22); border: 1.5px solid rgba(95, 230, 255, 0.6); }
 .cave-stones i.on { background: #ffd15c; border-color: #ffe7a3; box-shadow: 0 0 10px 1px rgba(255, 209, 92, 0.75); }
 .cave-rooms { margin-left: auto; display: flex; gap: 4px; align-items: center; }
 .cave-rooms u { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); text-decoration: none; }
@@ -1582,14 +1578,14 @@ body.scene-on .tag-layer { display: none; }
   }
   /* The three stones wrap out of the single-line summary when the chamber name needs the space. */
   .cave-summary-name {
-    flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-content: start; align-items: center;
-    column-gap: 6px; height: 1.4em; overflow: hidden;
+    flex: 1; min-width: 0; display: flex; align-items: center;
+    gap: 6px; overflow: hidden;
   }
   .cave-summary-name b {
-    flex: none; max-width: 100%; line-height: 1.4em; font-size: 1em; overflow: hidden; text-overflow: ellipsis;
+    max-width: 100%; line-height: 1.4em; font-size: 1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .cave-summary-name .cave-stones { margin: 0; gap: 3px; }
-  .cave-summary-name i { width: 7px; height: 10px; border-radius: 3px 3px 2px 2px; }
+  .cave-summary-name .cave-stones { margin: 0; gap: 3px; flex: none; }
+  .cave-summary-name i { width: 10px; height: 10px; border-radius: 50%; }
   .cave-toggle[aria-expanded="true"] .cave-summary-name { height: auto; white-space: normal; }
   .cave-toggle[aria-expanded="false"] + #cave-details { display: none; }
   #cave-details { padding: 0 10px 10px; max-height: 32dvh; overflow-y: auto; }
@@ -1680,3 +1676,11 @@ body.scene-on .tag-layer { display: none; }
 .hud.has-touch .prompt.touch:is([data-library-seat], [data-passport-prompt]) .prompt-text { flex-direction: row; align-items: baseline; gap: 5px; }
 .hud.has-touch .prompt.touch:is([data-library-seat], [data-passport-prompt]) small { margin-top: 0; }
 .hud:has([data-library-seat]) .jump-btn.beside { right: calc(168px + env(safe-area-inset-right)); }
+
+.in-cave .cave-exit { position: fixed; z-index: 9; }
+.in-cave .minimap { top: calc(max(10px, env(safe-area-inset-top)) + 52px); }
+.in-cave .toolbar:not(.folds) { top: 242px; }
+.in-cave .toolbar.portrait-toolbar.portrait-toolbar { top: calc(max(10px, env(safe-area-inset-top)) + 146px); }
+body:has(.stone-phrase-docked.stone-phrase-phone) .in-cave .prompt.touch {
+  bottom: calc(238px + env(safe-area-inset-bottom));
+}

@@ -1,4 +1,5 @@
 import { GameExit } from "./kit/GameExit";
+import { FeedbackBadge } from "./kit/FeedbackBadge";
 import { useMemo, useRef, type PointerEvent } from "react";
 import { TAXI_CONVERSATION } from "../content/taxi";
 import { priceEn } from "../convo/target";
@@ -24,9 +25,10 @@ const actions = {
 };
 const actionIcons = { left: "arrowLeft", right: "arrowRight", straight: "arrowUp", stop: "stop" } as const;
 const assistKey = (key: string) => key === " " ? "assist-space" : key === "Enter" ? "assist-enter" : null;
+const exitLabel = HL === "es" ? "Salir" : HL === "en" ? L("taxi:Baigti") : L("Baigti");
 
 export function TaxiOverlay({ touch }: { touch: boolean }) {
-  const { line, action, gloss, revealed, choices, mic, micOn, result } = useTaxi();
+  const { line, action, gloss, revealed, choices, mic, micOn, result, progress, total, feedback, retry, replay } = useTaxi();
   const entries = useMemo(() => phraseEntries(source.situationId, choices), [choices]);
   const pointer = useRef<{ button: HTMLButtonElement; id: number } | null>(null);
   const release = (event: PointerEvent<HTMLButtonElement>) => {
@@ -46,20 +48,39 @@ export function TaxiOverlay({ touch }: { touch: boolean }) {
     ]}
     phrases={{ label: L("Frazių kortelės"), count: result.cards }}
     again={{ label: L("Dar kartą"), run: () => act("again") }}
-    done={{ label: L("Baigti"), run: () => game?.modeExit() }}
+    done={{ label: exitLabel, run: () => game?.modeExit() }}
   />;
 
   const listening = mic.status === "starting" || mic.status === "listening";
   return (
     <div className="taxi-overlay" data-pad-tools={choices.length ? "" : undefined} data-pad-phase={line?.key}>
-      <GameExit corner label={L("Išlipti")} onClick={() => game?.modeExit()} lang={HL} />
+      <GameExit corner label={exitLabel} onClick={() => game?.modeExit()} lang={HL} />
       {line && (
         <div className="taxi-cue">
-          {gloss || revealed === line
-            ? <div className="taxi-line phrase-save-row" data-line={line.key} lang={TL}><GlossLine sentence={line.sentence} gloss={gloss} source={source} /><PhraseSave sentence={line.sentence} {...source} /></div>
-            : <button className="taxi-line taxi-reveal" data-pad-aux data-line={line.key} onClick={() => act("reveal", line.key)} lang={HL}>
-                <Icon name="speaker" size={20} /><span>{L("Klausyk")}<small>{L("Rodyti tekstą")}</small></span>
-              </button>}
+          <div className="taxi-instruction">
+            {gloss || revealed === line
+              ? <div className="taxi-line phrase-save-row" data-line={line.key} lang={TL}><GlossLine sentence={line.sentence} gloss={gloss || revealed === line} source={source} /><PhraseSave sentence={line.sentence} {...source} /></div>
+              : <button className="taxi-line taxi-reveal" data-pad-aux data-line={line.key} onClick={() => act("reveal", line.key)} lang={HL}>
+                  <Icon name="speaker" size={20} /><span>{L("Klausyk")}<small>{L("Rodyti tekstą")}</small></span>
+                </button>}
+            <div className="taxi-route">
+              <div className="taxi-pips" aria-hidden="true">
+                {Array.from({ length: total }, (_, i) => <span key={i}
+                  className={i === total - 1 ? "taxi-stop-pip" : undefined}
+                  data-pip={i >= progress.length ? "open" : progress[i] ? "clean" : "recovered"}>
+                  {progress[i] && <Icon name="check" size={11} strokeWidth={3} />}
+                </span>)}
+              </div>
+              {feedback && <FeedbackBadge correct />}
+              {retry
+                ? <button className="taxi-cue-tool" data-pad-aux type="button" aria-label={L("Pabandyk dar kartą")} title={L("Pabandyk dar kartą")} onClick={() => act("retry")}>
+                    <Icon name="restart" size={20} />{!touch && <kbd aria-hidden="true">R</kbd>}
+                  </button>
+                : replay && <button className="taxi-cue-tool" data-pad-aux type="button" aria-label={L("Klausyk")} title={L("Klausyk")} onClick={() => act("replay")}>
+                    <Icon name="speaker" size={20} />
+                  </button>}
+            </div>
+          </div>
           {action && <button key={action} type="button" lang={HL} className="taxi-action" data-action={action}
             onPointerDown={(e) => {
               e.preventDefault();

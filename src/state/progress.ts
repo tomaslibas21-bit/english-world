@@ -43,6 +43,7 @@ export interface Progress {
   objective: string | null;
   place: {
     zone: string; x: number; z: number; rot: number;
+    caveVia?: string;
     boat?: { id: string; x: number; z: number; rot: number; mooring?: { x: number; z: number; rot: number } };
   } | null;
   /** Beach lanchas stay afloat after being launched. */
@@ -62,7 +63,7 @@ export interface Progress {
   /** Saved cue support and route rotation for kit games. */
   miniGameHelp?: Record<string, import("../game/kit/help").HelpProgress>;
   wordGames?: Record<string, import("../game/road/save").WordGameProgress>;
-  taxi?: { nextRoute: number };
+  taxi?: { nextRoute: number; lastFare?: { routeId: string; fare: number; tip: number } };
   pool?: import("../game/pool/store").PoolSave;
   phone?: PhoneProgress;
   texts?: TextProgress;

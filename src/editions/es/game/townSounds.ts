@@ -14,6 +14,7 @@ export const TOWN_SOUNDS = {
     arcade: { room: { file: "arcade-ambience-loop.mp3", start: 0, end: 20, gain: 0.10 } },
     barista: { room: { file: "cafe-ambience-loop.mp3", start: 0, end: 30, gain: 0.085 } },
     gym: { music: { file: "gym-music-loop.mp3", start: 0, end: 24, gain: 0.15, local: true } },
+    pool: { room: { file: "pool-ambience-loop.mp3", start: 0, end: 30, gain: 0.13 } },
     loteria: {
       room: { file: "plaza-night.mp3", start: 0.15, end: 10.098, gain: 0.16 },
       music: { file: "bed_loteria", start: 0.15, end: 34.95, gain: 0.13 },

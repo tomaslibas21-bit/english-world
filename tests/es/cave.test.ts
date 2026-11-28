@@ -1,10 +1,11 @@
 // Puerto Colibrí's grotto under Cenote Ka'an (src/game/cave): its plan holds together and its rules are the owner's:
 // the first chamber for everyone, one more per ten conversations finished; the stones speak what the learner knows.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { Group, Mesh, OctahedronGeometry, Vector3 } from "three";
+import { Group, Mesh, OctahedronGeometry, PerspectiveCamera, Vector3 } from "three";
 import * as P from "@/game/cave/plan";
-import type { CaveView } from "@/game/cave/Cave";
+import { aimGatePassage, aimKinDirection, aimStone, buildCave, type CaveView } from "@/game/cave/Cave";
 import { CaveQuest } from "@/game/cave/quest";
+import { CameraRig } from "@/game/camera";
 import { GLYPH_BEACON_HEIGHT, Guidance } from "@/game/guidance";
 import { audio } from "@/game/audio";
 import * as catalog from "@/content/situations/catalog";
@@ -41,6 +42,70 @@ it("keeps the glyph beacon above the stone through its whole bob or with reduced
   }
 });
 
+it("contains every glyph corner against the measured portrait quiz and the desktop side panel", () => {
+  const space = { inside: () => false, free: () => 1, overSolid: () => false };
+  for (const stone of [P.CHAMBERS[0].stones[0], P.CHAMBERS[0].stones[2]]) {
+    for (const [width, height, top, left] of [[390, 844, 355, 16], [1280, 800, 220, 875]]) {
+      const camera = new PerspectiveCamera(50, width / height);
+      const portrait = width < height;
+      const shot = aimStone(space, stone, camera, { width, height }, { top, left }, portrait);
+      expect(shot).toBeDefined();
+      camera.position.copy(shot!.pos);
+      camera.lookAt(shot!.look);
+      camera.updateMatrixWorld();
+      for (const dy of [-0.37, 0.37]) for (const dx of [-0.37, 0.37]) {
+        const corner = new Vector3(stone.x + 0.235 * Math.sin(stone.rot) + dx * Math.cos(stone.rot),
+          1.45 + dy, stone.z + 0.235 * Math.cos(stone.rot) - dx * Math.sin(stone.rot)).project(camera);
+        const x = (corner.x + 1) * width / 2, y = (1 - corner.y) * height / 2;
+        expect(x).toBeGreaterThanOrEqual(16);
+        expect(x).toBeLessThanOrEqual((portrait ? width : left) - 16);
+        if (portrait) expect(y).toBeLessThanOrEqual(top - 16);
+      }
+    }
+  }
+});
+
+it("reports a settled shot at the camera's actual arrival time", () => {
+  const rig = new CameraRig(390 / 844);
+  rig.frameStone({ pos: new Vector3(1, 2, 3), look: new Vector3(0, 1, 0) });
+  rig.update(0.24, 0, false, false, false);
+  expect(rig.stoneShotSettled).toBe(false);
+  rig.update(0.01, 0, false, false, false);
+  expect(rig.stoneShotSettled).toBe(true);
+  expect(rig.cam.position.toArray()).toEqual([1, 2, 3]);
+  rig.clearStoneShot();
+  expect(rig.stoneShotSettled).toBe(false);
+});
+
+it("frames the left turn and the final arch against the real grotto walls", () => {
+  const context = new Proxy({}, { get: () => () => undefined });
+  vi.stubGlobal("document", { createElement: () => ({ getContext: () => context }) });
+  try {
+    const { space } = buildCave();
+    const turn = aimKinDirection(space, new Vector3(0.3, 0, -2.5));
+    expect(space.inside(turn.pos)).toBe(false);
+    const stone = P.CHAMBERS[0].stones[2], gate = P.GATES.find(({ id }) => id === "g2")!;
+    const at = new Vector3(2.05, 0, -37.6);
+    for (const [w, h, fov, dockTop] of [[390, 844, 50, 614], [1280, 800, 55, 752]]) {
+      const lens = new PerspectiveCamera(fov, w / h);
+      const gateShot = aimGatePassage(space, at, 1.75, stone, gate, lens, { width: w, height: h }, dockTop);
+      expect(gateShot).toBeDefined();
+      lens.fov = gateShot!.fov;
+      lens.updateProjectionMatrix();
+      lens.position.copy(gateShot!.pos);
+      lens.lookAt(gateShot!.look);
+      lens.updateMatrixWorld();
+      for (const point of [new Vector3(0.57, 0.62, -39.58), new Vector3(-6, 0.48, -40),
+        new Vector3(gate.x, 0.48, gate.z), new Vector3(gate.x, 1.8, gate.z)]) {
+        expect(space.free(lens.position, point)).toBe(1);
+        point.project(lens);
+        expect(Math.abs(point.x)).toBeLessThan(1 - 32 / w);
+        expect((1 - point.y) * h / 2).toBeLessThan(dockTop - 16);
+      }
+    }
+  } finally { vi.unstubAllGlobals(); }
+});
+
 describe("live glyph openings with local media fixtures", () => {
   const first = "agua-1", canonical = "El agua guarda la memoria.";
   const starter = "¡Muchas gracias!", starter2 = "¡Adiós!";
@@ -53,11 +118,12 @@ describe("live glyph openings with local media fixtures", () => {
   const glyph = () => useStore.getState().hud.glyph!;
   const progress = () => useStore.getState().progress;
   const tick = () => vi.advanceTimersByTimeAsync(0);
-  const create = () => {
-    const view = { setGate: vi.fn(), setStone: vi.fn(), setCalling: vi.fn(), setHeart: vi.fn(), burst: vi.fn() };
+  const create = (kinDirection?: () => number) => {
+    const view = { setGate: vi.fn(), setStone: vi.fn(), setCalling: vi.fn(), setHeart: vi.fn(), burst: vi.fn(), celebrateGate: vi.fn() };
     const gates = vi.fn();
-    quest = new CaveQuest(view as unknown as CaveView, { gates });
+    quest = new CaveQuest(view as unknown as CaveView, { gates, kinDirection });
     gates.mockClear();
+    view.setGate.mockClear();
     return { cave: quest, view, gates };
   };
 
@@ -106,6 +172,28 @@ describe("live glyph openings with local media fixtures", () => {
     expect(glyph()).toMatchObject({ opening: opening.opening, solved: true });
     cave.close();
     expect(glyph()).toBeNull();
+  });
+
+  it("leaves an active docked replay running through a second press and expansion", async () => {
+    const { cave } = create();
+    await tick();
+    cave.open(first);
+    const { opening, answer } = glyph();
+    cave.pick(answer);
+    await tick();
+    let finish!: (played: boolean) => void;
+    vi.mocked(audio.play).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    cave.say(opening);
+    const replay = vi.mocked(audio.play).mock.lastCall?.[3]?.signal;
+    cave.toggleStudy(opening);
+    cave.say(opening);
+    expect(audio.play).toHaveBeenCalledTimes(2);
+    expect(replay?.aborted).toBe(false);
+    expect(progress().phrases[bookKey].count).toBe(1);
+    finish(true);
+    await tick();
+    cave.say(opening);
+    expect(audio.play).toHaveBeenCalledTimes(3);
   });
 
   it("borrows a recorded book entry with its source when the first asset is absent from the manifest", async () => {
@@ -158,18 +246,18 @@ describe("live glyph openings with local media fixtures", () => {
       p.cave!.heard = P.CHAMBERS.flatMap(({ id }) => tree.hints[P.stoneGroup(id)].items.map((line) => line.id)).filter((id) => id !== "agua_01");
     });
     expect(progress().cave?.heard).toHaveLength(214);
-    const { cave } = create();
+    const { cave, gates } = create();
     await tick();
     cave.open(first);
     const opening = glyph();
     expect(opening.text).toBe(canonical);
     cave.pick(opening.answer);
-    expect(progress().cave?.heard).toHaveLength(215);
+    expect(progress().cave).toMatchObject({ rounds: 1, heard: [] });
     const at = new Vector3(-8.2, 0, -24.5);
     cave.update(41, at, 0, true);
     expect(glyph()).toMatchObject({ opening: opening.opening, text: canonical, solved: true });
     expect(cave.near(at)).toBeNull();
-    expect(progress().cave?.rounds).toBeUndefined();
+    expect(progress().cave?.rounds).toBe(1);
     cave.close();
     expect(progress().cave).toMatchObject({ rounds: 1, heard: [] });
     cave.update(.1, at, 0, true);
@@ -177,6 +265,7 @@ describe("live glyph openings with local media fixtures", () => {
     cave.open(first);
     expect(glyph()?.text).not.toBe(canonical);
     expect(progress().cave?.lit).toHaveLength(15);
+    expect(gates).not.toHaveBeenCalled();
   });
 
   it("keeps an open borrowing and its choices across late x04 loading", async () => {
@@ -220,9 +309,9 @@ describe("live glyph openings with local media fixtures", () => {
     expect(progress().phrases[bookKey]).toMatchObject({ en: opening.text, lt: opening.lt, count: 1 });
   });
 
-  it("cancels the 500 ms replay and consumes completion once, even when reopening before old playback settles", async () => {
+  it("cancels the 500 ms replay and unlocks once on solve, even when old playback settles after reopening", async () => {
     useStore.getState().updateProgress((p) => { p.cave!.lit = ["agua-1", "agua-2"]; });
-    const { cave, gates } = create();
+    const { cave, view, gates } = create();
     await tick();
     cave.open("agua-3");
     cave.pick((glyph().answer + 1) % 3);
@@ -239,11 +328,18 @@ describe("live glyph openings with local media fixtures", () => {
     expect(audio.play).toHaveBeenCalledTimes(3);
     cave.pick(glyph().answer);
     expect(progress().cave?.lit).toHaveLength(3);
-    expect(gates).not.toHaveBeenCalled();
+    expect(gates).toHaveBeenCalledTimes(1);
+    expect(view.setGate).toHaveBeenCalledExactlyOnceWith("g2", true);
+    expect(view.celebrateGate).toHaveBeenCalledTimes(1);
+    expect(audio.chime).toHaveBeenCalledExactlyOnceWith("gate");
+    expect(useStore.getState().hud.cave).toMatchObject({ lit: 3, open: 2 });
+    expect(cave.readerBlocking).toBe(false);
     let finishClip!: (ok: boolean) => void;
     vi.mocked(audio.play).mockReturnValueOnce(new Promise((resolve) => { finishClip = resolve; }));
     cave.say();
+    const signal = vi.mocked(audio.play).mock.lastCall?.[3]?.signal;
     cave.close();
+    expect(signal?.aborted).toBe(true);
     cave.close();
     expect(gates).toHaveBeenCalledTimes(1);
     cave.open("raices-1");
@@ -254,9 +350,9 @@ describe("live glyph openings with local media fixtures", () => {
     expect(gates).toHaveBeenCalledTimes(1);
   });
 
-  it("disposes a solved glyph without firing its pending gate callback", async () => {
+  it("restores the unlocked gate without a second transition after disposal", async () => {
     useStore.getState().updateProgress((p) => { p.cave!.lit = ["agua-1", "agua-2"]; });
-    const { cave, gates } = create();
+    const { cave, view, gates } = create();
     await tick();
     cave.open("agua-3");
     cave.pick(glyph().answer);
@@ -264,9 +360,106 @@ describe("live glyph openings with local media fixtures", () => {
     cave.close();
     await vi.advanceTimersByTimeAsync(5000);
     expect(glyph()).toBeNull();
-    expect(gates).not.toHaveBeenCalled();
+    expect(gates).toHaveBeenCalledTimes(1);
+    expect(view.celebrateGate).toHaveBeenCalledTimes(1);
     expect(progress().cave?.lit).toHaveLength(3);
+    const restored = create();
+    await tick();
+    expect(restored.cave.open("agua-3")).toBe(false);
+    expect(restored.gates).not.toHaveBeenCalled();
+    expect(restored.view.celebrateGate).not.toHaveBeenCalled();
+    expect(audio.chime).toHaveBeenCalledTimes(1);
   });
+
+  it("lets the solved reader walk and owns the call channel only during play or full study", async () => {
+    const { cave } = create();
+    const call = vi.spyOn(audio, "callFrom").mockResolvedValue(true);
+    await tick();
+    cave.open(first);
+    expect(cave.readerBlocking).toBe(true);
+    const { opening, answer } = glyph();
+    cave.pick(answer);
+    expect(cave.readerBlocking).toBe(false);
+    const at = new Vector3(-7, 0, -25);
+    cave.update(3, at, 0, false);
+    expect(call).not.toHaveBeenCalled();
+    await tick();
+    cave.toggleStudy(opening);
+    cave.update(3, at, 0, false);
+    expect(cave.readerBlocking).toBe(true);
+    expect(call).not.toHaveBeenCalled();
+    cave.toggleStudy(opening);
+    cave.update(3, at, 0, false);
+    expect(call).toHaveBeenCalledTimes(1);
+    expect(glyph().opening).toBe(opening);
+    expect(progress().phrases[bookKey].count).toBe(1);
+  });
+
+  it("shows one muted bearing for 1.2 seconds", async () => {
+    const { cave, view } = create();
+    await tick();
+    const volume = audio.volume;
+    audio.volume = 0;
+    try {
+      const at = new Vector3(0, 0, -12);
+      cave.update(2.5, at, 0, false);
+      expect(useStore.getState().hud.caveBearing).toEqual({ x: -8.2, z: -12.5 });
+      expect(view.setCalling).toHaveBeenLastCalledWith(first);
+      cave.update(1.199, at, 0, false);
+      expect(useStore.getState().hud.caveBearing).toBeDefined();
+      cave.update(0.002, at, 0, false);
+      expect(useStore.getState().hud.caveBearing).toBeUndefined();
+      expect(view.setCalling).toHaveBeenLastCalledWith(null);
+    } finally { audio.volume = volume; }
+  });
+
+  it("retires Kin's discovery in both lists and calls the left stone on the first free frame", async () => {
+    useStore.setState({ toast: initial.toast, progress: { ...progress(), cave: { passed: [], lit: [] } } });
+    const prefetch = vi.spyOn(audio, "prefetch").mockResolvedValue();
+    const speak = vi.spyOn(audio, "callFrom").mockResolvedValue(true);
+    const direction = vi.fn(() => Math.PI);
+    const { cave, view } = create(direction);
+    await vi.advanceTimersByTimeAsync(1800);
+    expect(useStore.getState().toasts).toContainEqual(expect.objectContaining({ caveKeeper: "kin" }));
+    useStore.setState({ townToasts: [{ toast: { id: -1, title: "queued", kind: "tip", caveKeeper: "kin" },
+      remaining: 1000, queuedAt: null, startedAt: null }] });
+    const at = new Vector3(0.3, 0, -2.5);
+    cave.pass("kin");
+    expect(progress().cave?.passed).toEqual(["kin"]);
+    expect(useStore.getState().toasts.some(({ caveKeeper }) => caveKeeper === "kin")).toBe(false);
+    expect(useStore.getState().townToasts).toEqual([]);
+    expect(prefetch).toHaveBeenCalled();
+    cave.update(10, at, 0, true);
+    expect(direction).not.toHaveBeenCalled();
+    expect(speak).not.toHaveBeenCalled();
+    cave.update(0.016, at, 0, false);
+    expect(direction).toHaveBeenCalledTimes(1);
+    expect(view.setCalling).toHaveBeenLastCalledWith(first);
+    const [, , text, bearing] = speak.mock.calls[0];
+    expect(text).toBe(canonical);
+    expect(bearing().pan).toBeLessThan(0);
+  });
+
+  it("immediately points along Kin's left turn for 1.2 seconds with voices muted", async () => {
+    useStore.setState({ progress: { ...progress(), cave: { passed: [], lit: [] } } });
+    const volume = audio.volume;
+    audio.volume = 0;
+    try {
+      const { cave, view } = create();
+      cave.pass("kin");
+      const at = new Vector3(0.3, 0, -2.5);
+      cave.update(0.016, at, Math.PI, false);
+      expect(useStore.getState().hud.caveBearing).toEqual({ x: -8.5, z: -22 });
+      expect(view.setCalling).toHaveBeenLastCalledWith(first);
+      cave.update(1.199, at, Math.PI, false);
+      expect(useStore.getState().hud.caveBearing).toBeDefined();
+      cave.update(0.002, at, Math.PI, false);
+      expect(useStore.getState().hud.caveBearing).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(1800);
+      expect(useStore.getState().toast).not.toHaveBeenCalled();
+    } finally { audio.volume = volume; }
+  });
+
 });
 
 describe("the grotto's plan", () => {

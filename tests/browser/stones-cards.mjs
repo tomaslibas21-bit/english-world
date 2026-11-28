@@ -396,7 +396,7 @@ async function checkGlyph(run, mode) {
       && cave.lit === 0 && prompt?.kind === "listen" && game.nearest?.id === "agua-1";
   }, replayRound), "agua-1's actual listen prompt");
 
-  // Observe the real owners of playback and of the deferred quest completion.
+  // Observe the real owners of playback and of the quest completion on solve.
   await page.evaluate((title) => {
     const { audio, store, game } = window.__ew;
     const observations = window.__stoneObservations = { plays: [], completion: [], toasts: [], clicks: 0 };
@@ -454,7 +454,7 @@ async function checkGlyph(run, mode) {
   assert.equal(await translation.getAttribute("aria-pressed"), "true");
   assert.equal(await ipa.getAttribute("aria-pressed"), String(primary));
   assert.equal(await options.count(), 3);
-  assert.equal(new Set(await options.locator("span").allTextContents()).size, 3);
+  assert.equal(new Set(await options.locator(":scope > span:not(.glyph-retry)").allTextContents()).size, 3);
   assert.equal(await options.nth(first.answer).locator("span").textContent(), expected.lt);
   assert.equal(await options.nth(first.answer).getAttribute("lang"), learner);
   for (const button of [play, cross, ipa, translation, ...await options.all()]) await cardCentre(button, 44);
@@ -496,7 +496,7 @@ async function checkGlyph(run, mode) {
       assert.equal(await read.locator(".stone-phrase-target").textContent(), expected.en);
       assert.equal(await read.getAttribute("lang"), "es");
       assert.equal(await read.locator(".lt, .nat").count(), 0, "revealed text leaves the meaning to the quiz");
-      assert.deepEqual(await options.locator("span").allTextContents(), first.options);
+      assert.deepEqual(await options.locator(":scope > span:not(.glyph-retry)").allTextContents(), first.options);
       assert.equal(await options.nth(first.answer).getAttribute("aria-pressed"), null);
       assert.equal(await options.nth(first.answer).getAttribute("class"), "glyph-opt");
       assert.equal((await glyph()).solved, false);
@@ -541,6 +541,10 @@ async function checkGlyph(run, mode) {
   } else assert.deepEqual(learned.phrases, beforeSolve.phrases);
   if (replayRound) assert.deepEqual(learned.relit, ["agua-1"]);
   assert.deepEqual(await matching(run, expected.en), [], "learning and saving use separate stores");
+  const expand = card.locator(".stone-phrase-expand");
+  await visible(expand, "the solved line docks");
+  assert.equal(await card.evaluate((node) => node.closest("dialog").matches(":modal")), false);
+  await press(expand, 44);
   await visible(read, "solved reading");
   const original = await card.elementHandle();
   const originalReading = await read.elementHandle();
@@ -561,8 +565,8 @@ async function checkGlyph(run, mode) {
       assert.equal(await natural.textContent(), expected.lt);
       assert.equal(await natural.getAttribute("lang"), learner);
     } else assert.equal(await natural.count(), 0);
-    assert.deepEqual((await observe()).completion, [], "reading never resolves the pending follow-up");
-    assert.deepEqual((await observe()).toasts, []);
+    assert.deepEqual((await observe()).completion, [replayRound ? "afterAgain" : "after"]);
+    assert.equal((await observe()).toasts.length, 1);
     await noHorizontalClip(card);
     assert(await read.evaluate((el) => {
       const reading = el.getBoundingClientRect();

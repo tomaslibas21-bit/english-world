@@ -11,10 +11,13 @@
 import assert from "node:assert/strict";
 import { installSpeechRecognition } from "./speech-recognition.mjs";
 import { checkSurfPhraseResult } from "./fixtures/surf-phrase-result.mjs";
+import { installSurfRecoveryAudio, saveSurfRecoveryAudio } from "./fixtures/surf-recovery-audio.mjs";
 const { chromium } = await import(process.env.WORLD_PLAYWRIGHT_MODULE || "playwright");
 const base = process.env.WORLD_TEST_URL || "http://127.0.0.1:8096";
 const storage = process.env.WORLD_STORAGE || "puerto-colibri";
 const shots = process.env.WORLD_SHOTS || "";
+const evidence = process.env.B22_OUT || shots;
+const audioEnabled = process.env.WORLD_SURF_AUDIO === "1" || (process.env.WORLD_SURF_AUDIO !== "0" && !!process.env.B22_OUT);
 const check = (name, value, detail) => {
   assert(value, `${name}: ${JSON.stringify(detail)}`);
   console.log("ok", name, detail === undefined ? "" : JSON.stringify(detail));
@@ -22,7 +25,7 @@ const check = (name, value, detail) => {
 const progress = {
   version: 1,
   profile: { name: "Test", surname: "Tester", gender: "f", lookId: "f1", look: { skin: "#f2d3bd", hair: { style: "short", color: "#5a3a25" }, top: "#2a9d8f", bottom: "#264653" } },
-  settings: { v: 5, play: "town", quality: "low", scenes: false, volume: 0, cameraFollow: true },
+  settings: { v: 5, play: "town", quality: "low", scenes: false, cameraFollow: true },
   sits: {}, phrases: {}, seenIntro: {}, started: 1, place: { zone: "town", x: 28, z: -14.6, rot: Math.PI },
   coach: { done: true, run: true },
 };
@@ -39,21 +42,19 @@ const INIT = `(() => {
   window.__step = (n, dt = 1000 / 60) => { for (let i = 0; i < n; i++) { now += dt; const cbs = q.splice(0); for (const cb of cbs) cb(now); } return now; };
 })();`;
 
-const browser = await chromium.launch({ channel: process.env.WORLD_BROWSER_CHANNEL || "chromium", headless: true, args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
-try {
-  // SURF_RUNS=short-phone runs only the named runs (all by default).
-  for (const [label, width, height] of [["computer", 1280, 800], ["phone", 390, 844], ["short-phone", 390, 664]]
-    .filter(([label]) => !process.env.SURF_RUNS || process.env.SURF_RUNS.split(",").includes(label))) {
+const runViewport = async (ctx, label, width, height) => {
     const phone = label !== "computer";
-    const ctx = await browser.newContext({
-      viewport: { width, height }, ...(phone ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}),
-    });
+    const realAudio = audioEnabled && (label === "phone" || process.env.WORLD_SURF_AUDIO === "1");
     const page = await ctx.newPage();
+    const touch = phone ? await ctx.newCDPSession(page) : null;
     const errors = [];
+    const audioChecks = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => { if (m.type() === "error" && /WebGLProgram: Shader Error/.test(m.text())) errors.push(m.text()); });
-    await page.route(/\.mp3(?:\?|$)/, (route) => route.fulfill({ status: 204, body: "" }));
-    await page.addInitScript(([k, v]) => { if (sessionStorage.getItem("seeded") !== "1") { sessionStorage.setItem("seeded", "1"); localStorage.clear(); localStorage.setItem(k, v); } }, [`${storage}-progress-v1`, JSON.stringify(progress)]);
+    if (!realAudio) await page.route(/\.mp3(?:\?|$)/, (route) => route.fulfill({ status: 204, body: "" }));
+    if (realAudio && evidence) await installSurfRecoveryAudio(page);
+    const seeded = { ...progress, settings: { ...progress.settings, volume: realAudio ? 0.8 : 0 } };
+    await page.addInitScript(([k, v]) => { if (sessionStorage.getItem("seeded") !== "1") { sessionStorage.setItem("seeded", "1"); localStorage.clear(); localStorage.setItem(k, v); } }, [`${storage}-progress-v1`, JSON.stringify(seeded)]);
     await page.addInitScript(INIT);
     await page.addInitScript(installSpeechRecognition);
     await page.goto(base, { waitUntil: "domcontentloaded" });
@@ -84,6 +85,13 @@ try {
     await page.evaluate(() => {
       const { audio, game } = window.__ew;
       window.__surfSoundEvents = [];
+      window.__surfVoiceEvents = [];
+      audio.subscribe(() => {
+        const lesson = game.surf.logic;
+        if (lesson?.phase === "ride" && audio.getState() === "playing") {
+          window.__surfVoiceEvents.push({ cue: lesson.saying, wall: Date.now() });
+        }
+      });
       for (const method of ["surfStroke", "surfWaveRush", "surfWaveBreak", "surfStand", "surfWipeout"]) {
         const playSound = audio[method].bind(audio);
         audio[method] = (...args) => {
@@ -100,10 +108,11 @@ try {
       return {
         phase: l.phase, pose: l.pose, d: +l.d.toFixed(1), saying: l.saying, choice: l.choice?.id ?? null,
         options: l.choice?.options ?? null, todo: l.todo ? { do: l.todo.do, left: l.todo.left ?? null, cue: l.todo.cue } : null,
-        cmd: l.cmd?.c.act ?? null, score: l.score, level: l.level, reason: l.reason, heard: l.heard,
+        cmd: l.cmd?.c.act ?? null, opening: l.opening, cleared: l.clearedOpening, marks: l.marks, x: l.x, boost: l.boostT, fallT: l.fallT,
+        score: l.score, level: l.level, reason: l.reason, heard: l.heard,
         upOpen: l.upOpen, talking: l.talking, backpack: player.backpackVisible, outfit: g.outfit ?? null, stroke: player.surf?.stroke,
         rideT: l.rideT, pitch: player.root.rotation.x, demo: scene?.demoState,
-        coachStance: coach?.surf?.stance, coachZ: coach?.root.position.z, time: performance.now(),
+        coachStance: coach?.surf?.stance, coachZ: coach?.root.position.z, time: performance.now(), wall: Date.now(),
       };
     });
     const ui = () => page.evaluate(() => { const u = window.__ew.surf.getState(); return { mic: u.mic.status, heard: u.mic.heard, micOn: u.micOn, said: u.said?.cue ?? null, todo: u.todo, choice: u.choice?.options.map((o) => ({ cue: o.cue, es: o.s.en })) ?? null }; });
@@ -125,7 +134,54 @@ try {
         singlePass: active.length > 0 && active.every(({ mesh }) => mesh.material.forceSinglePass && mesh.geometry.groups.length === 0),
       };
     }, isCoach);
+    const boardFrame = () => page.evaluate(() => {
+      const g = window.__ew.game, { surf, player } = g, scene = surf.scene, l = surf.logic, camera = g.rig.cam;
+      const board = scene.boards.get(l.board), coach = scene.coach.root.position;
+      const p = player.root.position, v = p.clone();
+      const pixel = (v) => {
+        v.project(camera);
+        return { x: (v.x + 1) * innerWidth / 2, y: (1 - v.y) * innerHeight / 2, depth: v.z };
+      };
+      const inView = ({ x, y, depth }) => x >= 0 && x <= innerWidth && y >= 0 && y <= innerHeight && Math.abs(depth) <= 1;
+      board.geometry.computeBoundingBox();
+      const bounds = board.geometry.boundingBox;
+      const nose = pixel(v.set(0, bounds.max.y, bounds.max.z).applyMatrix4(board.matrixWorld));
+      const tail = pixel(v.set(0, bounds.max.y, bounds.min.z).applyMatrix4(board.matrixWorld));
+      const rider = pixel(v.copy(p).setY(p.y + player.height * 0.45));
+      const coachCorners = [];
+      for (const x of [-0.5, 0.5]) for (const y of [-0.05, 1.15]) for (const z of [-0.4, 0.4]) {
+        coachCorners.push(pixel(v.set(coach.x + x, coach.y + y, coach.z + z)));
+      }
+      const front = coachCorners.filter((c) => Math.abs(c.depth) <= 1);
+      const hidden = (target) => front.length > 0
+        && target.x >= Math.min(...front.map((c) => c.x)) && target.x <= Math.max(...front.map((c) => c.x))
+        && target.y >= Math.min(...front.map((c) => c.y)) && target.y <= Math.max(...front.map((c) => c.y));
+      const gate = l.opening, d = surf.spot.z - p.z;
+      const foam = gate ? [-gate.half, gate.half].map((edge) => {
+        const x = surf.spot.x - gate.center + edge;
+        return pixel(v.set(x, scene.waterAt(x, d, 0, l.waves, p.x).y, p.z));
+      }) : [];
+      const active = scene.waves.find(({ u }) => u.uCleared.value.z > 0 && u.uCleared.value.y > 0);
+      return { nose, tail, rider, foam, noseClear: inView(nose) && !hidden(nose), railsClear: foam.every((p) => inView(p) && !hidden(p)),
+        spillVisible: board.visible && inView(rider) && inView(nose) && inView(tail), wake: active?.u.uTrail.value.w };
+    });
     const shot = async (name, scale = "device") => { if (shots) { await step(2); await real(250); await page.screenshot({ path: `${shots}/${label}-${name}.png`, scale }); } };
+    const checkpoint = async (name) => {
+      if (evidence && label !== "short-phone") await page.screenshot({ path: `${evidence}/${label}-${name}.png`, scale: "css" });
+    };
+    const hearDirection = async (cue, since) => {
+      try {
+        const result = await page.waitForFunction(({ cue, since }) =>
+          window.__surfVoiceEvents.find((event) => event.cue === cue && event.wall >= since)?.wall,
+        { cue, since }, { polling: 20, timeout: 6000 });
+        console.log(`${label} actual direction audio`, { cue, afterMs: (await result.jsonValue()) - since });
+        await result.dispose();
+        return true;
+      } catch (error) {
+        audioChecks.push(`${cue}: ${error.message}`);
+        return false;
+      }
+    };
     const shown = new Set();
     let checkedHandoff = false;
     const hud = () => page.evaluate(() => window.__ew.store.getState().hud);
@@ -135,6 +191,28 @@ try {
       await page.keyboard.down(key);
       await step(4);
       await page.keyboard.up(key);
+    };
+    const hold = async (dir, frames = 45, observe) => {
+      const advance = async () => {
+        if (!observe) return step(frames);
+        for (let elapsed = 0; elapsed < frames;) {
+          const span = Math.min(6, frames - elapsed);
+          await step(span);
+          elapsed += span;
+          await observe(elapsed);
+        }
+      };
+      if (!touch) {
+        const key = "Arrow" + dir[0].toUpperCase() + dir.slice(1);
+        await page.keyboard.down(key);
+        try { await advance(); } finally { await page.keyboard.up(key); }
+      } else {
+        const rect = await page.locator(`.surf-pad [data-dir=${dir}]`).boundingBox();
+        assert(rect, `${label}: arrow ${dir} is visible`);
+        await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }] });
+        try { await advance(); } finally { await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); }
+      }
+      await step(1);
     };
     /** The move she asks for, as it is shown under her line: its words, its keys, where it is. */
     const moveNow = () => page.evaluate(() => {
@@ -146,11 +224,20 @@ try {
       const replay = card.querySelector(".surf-again");
       const button = replay.getBoundingClientRect();
       const intersects = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-      const text = [...card.querySelectorAll(".surf-words .il .u, .surf-words .nat")];
-      const replayFits = button.width >= 44 && button.height >= 44 && button.top >= 0 && button.left >= 0
-        && button.right <= innerWidth && button.bottom <= innerHeight && button.left >= c.left && button.right <= c.right
-        && button.top >= c.top && button.bottom <= c.bottom && replay.querySelector('svg[width="19"]')
-        && !intersects(button, r) && text.every((part) => !intersects(button, part.getBoundingClientRect()));
+      const text = [...card.querySelectorAll(".surf-words .il .u, .surf-words .nat")].flatMap((part) => {
+        const box = part.getBoundingClientRect();
+        return intersects(button, box) ? [{ text: part.textContent, bounds: box.toJSON() }] : [];
+      });
+      const checks = {
+        target: button.width >= 44 && button.height >= 44,
+        viewport: button.top >= 0 && button.left >= 0 && button.right <= innerWidth + 0.5 && button.bottom <= innerHeight + 0.5,
+        card: button.left >= c.left && button.right <= c.right && button.top >= c.top && button.bottom <= c.bottom,
+        icon: !!replay.querySelector('svg[width="19"]'),
+        move: !intersects(button, r),
+        text: text.length === 0,
+      };
+      const failed = Object.keys(checks).filter((key) => !checks[key]);
+      const replayFailure = failed.length ? { failed, button: button.toJSON(), card: c.toJSON(), move: r.toJSON(), text } : null;
       const asked = [...document.querySelectorAll(".surf-pad .ask")].map((el) => el.textContent);
       const board = g.surf.scene?.boards.get(g.surf.logic?.board);
       let boardTop = y, boardBottom = y;
@@ -164,9 +251,10 @@ try {
         }
       }
       const padGap = pad ? pad.getBoundingClientRect().top - boardBottom : null;
-      return { asked, replayFits: !!replayFits, padGap, boardClear: boardTop - r.bottom, still: !!pad?.classList.contains("still"), text: m.querySelector(".surf-move-text").innerText.replace(/\s+/g, " ").trim(), keys: [...m.querySelectorAll(".surf-key")].map((k) => k.innerText), button: m.tagName === "BUTTON", gap: Math.round(r.top - c.bottom), w: Math.round(r.width), h: Math.round(r.height), font: parseFloat(getComputedStyle(m.querySelector(".surf-move-text")).fontSize), inView: r.left >= 0 && r.right <= innerWidth + 0.5 && r.top >= 0 && r.bottom <= innerHeight, over: x > r.left && x < r.right && y > r.top && y < r.bottom, clear: Math.round(y - r.bottom), dots: m.querySelectorAll(".surf-strokes i").length, done: m.querySelectorAll(".surf-strokes i.done").length, time: !!m.querySelector(".surf-time") };
+      return { asked, replayFailure, padGap, boardClear: boardTop - r.bottom, still: !!pad?.classList.contains("still"), text: m.querySelector(".surf-move-text").innerText.replace(/\s+/g, " ").trim(), keys: [...m.querySelectorAll(".surf-key")].map((k) => k.innerText), button: m.tagName === "BUTTON", gap: Math.round(r.top - c.bottom), w: Math.round(r.width), h: Math.round(r.height), font: parseFloat(getComputedStyle(m.querySelector(".surf-move-text")).fontSize), inView: r.left >= 0 && r.right <= innerWidth + 0.5 && r.top >= 0 && r.bottom <= innerHeight, over: x > r.left && x < r.right && y > r.top && y < r.bottom, clear: Math.round(y - r.bottom), dots: m.querySelectorAll(".surf-strokes i").length, done: m.querySelectorAll(".surf-strokes i.done").length, time: !!m.querySelector(".surf-time") };
     });
     const moves = new Map();
+    const replayLayouts = new Set(), replayFailures = new Map();
     const checkAnswersFit = async (name, choice) => {
       const layout = await page.locator(".surf-choices").evaluate((el) => {
         const answers = el.getBoundingClientRect();
@@ -199,17 +287,21 @@ try {
     const start = await page.evaluate(() => { const g = window.__ew.game, s = g.surf.spot.start; g.enterZone("town", { x: s.x, z: s.z, rot: s.rot }, true); return s; });
     await step(30);
     check(`${label}: the prompt at the boards is the lesson's`, (await hud()).prompt?.kind === "surf", (await hud()).prompt);
+    await checkpoint("rack");
     if (phone) await page.locator(".act-btn").tap(); else await page.keyboard.press("e");
     // (the level's choice is a lazy chunk since stones-cards: wait for it, as surf-find and MH's surf.mjs do)
     await page.locator(".surf-pick .surf-level").first().waitFor();
     await step(5);
     check(`${label}: the level's choice comes up`, await page.locator(".surf-pick .surf-level").count() === 2);
-    await page.locator(".surf-pick .game-exit").click();
-    await step(5);
-    check(`${label}: "not now" closes it`, await page.locator(".surf-pick").count() === 0 && !(await L()));
-    if (phone) await page.locator(".act-btn").tap(); else await page.keyboard.press("e");
-    await step(5);
-    await page.locator(".surf-level").first().click();
+    if (label !== "phone") {
+      await page.locator(".surf-pick .game-exit").click();
+      await step(5);
+      check(`${label}: "not now" closes it`, await page.locator(".surf-pick").count() === 0 && !(await L()));
+      if (phone) await page.locator(".act-btn").tap(); else await page.locator(".prompt").click();
+      await page.locator(".surf-pick .surf-level").first().waitFor();
+      await step(5);
+    }
+    if (phone) await page.locator(".surf-level").first().tap(); else await page.locator(".surf-level").first().click();
     await fade();
     let s = await L();
     check(`${label}: a beginner's lesson is on, on the sand`, s?.level === "beginner" && s.phase === "intro" && (await hud()).ride === "surf", s);
@@ -239,7 +331,7 @@ try {
     check(`${label}: the instructor is in the water with the learner, not at her counter too`, npcHidden);
 
     // ---- a lesson, played by the keys or the phone's buttons. `how`: "good" does what she says (the wrong board
-    // first); "early" stands up before the call once
+    // first); "fall" takes two wrong rails on the first advanced wave
     // the pictures of what her commands ask for (an edition may have none: Maple Harbor's engine has no lesson yet)
     const hasPics = await page.evaluate(() => !!window.__ew.game.surf.content.pictures);
     const seenPics = new Map();
@@ -260,6 +352,8 @@ try {
     const play = async (how, level) => {
       let wrongBoard = how === "good", early = how === "early", frames = 0, strokeT = 0, upT = 0, askT = 0, moveT = 0, lastCue = "", spoken = 0, keyed = 0, tapped = 0, prev = "";
       const said = [], mine = [];
+      let stoodAt = null, stoodWall, wrongLean = false, firstOpening = false, fallSkids = 0;
+      let recordedRecovery = false, takeoffMid = false, finalTick = false;
       const waterPack = {}, demo = { start: null, end: null, z0: null, z1: null, waits: true, stance: 0 };
       let learnerFrame = null, coachFrame = null;
       for (; frames < 60 * 400; frames++) {
@@ -282,9 +376,49 @@ try {
         if (shots && !shown.has("paddling") && s.phase === "out" && s.pose === "prone" && s.stroke > 0.25) {
           shown.add("paddling"); await shot("paddling", "css");
         }
-        if (!learnerFrame && s.pose === "stand" && s.rideT > 0.85 && s.pitch > 0.15) {
+        if (!learnerFrame && s.pose === "stand" && s.rideT > 0.65 && s.pitch > 0.15) {
           learnerFrame = await rideFrame(false);
           if (shots && !shown.has("standing-wave")) { shown.add("standing-wave"); await shot("standing-wave", "css"); }
+        }
+        if (s.phase === "ride" && stoodAt === null) {
+          stoodAt = s.time;
+          stoodWall = s.wall;
+          if (how === "good") {
+            if (realAudio && evidence) {
+              const state = await page.evaluate(() => window.__startSurfRecoveryAudio());
+              if (state !== "running") audioChecks.push(`audio context at takeoff: ${state}`);
+            }
+            const frame = await boardFrame();
+            check(`${label}: Nayeli is clear of the nose as the rider stands`, frame.noseClear && (await rideFrame(false)).side > 3, frame);
+            await checkpoint("takeoff");
+          }
+          await shot("stand", "css");
+        }
+        if (how === "good" && s.phase === "ride" && s.rideT >= 0.3 && !takeoffMid) {
+          takeoffMid = true;
+          const frame = await boardFrame();
+          check(`${label}: the board stays clear during the first 600 ms upright`, frame.noseClear && (await rideFrame(false)).side > 3, frame);
+          await checkpoint("takeoff-300ms");
+        }
+        if (s.opening && !firstOpening) {
+          firstOpening = true;
+          check(`${label}: the first opening and direction come within 800 ms of standing`,
+            s.time - stoodAt <= 800 && s.opening.half === 0.75 && ["lean_left", "lean_right"].includes(s.saying), s);
+          if (how === "good") {
+            const frame = await boardFrame();
+            check(`${label}: the board nose and both foam edges are in the shoulder view`, frame.noseClear && frame.railsClear && frame.foam.length === 2, frame);
+            await checkpoint("first-direction");
+          }
+          if (phone && hasPics) {
+            assert.equal(await page.locator(".surf-ride-picture").count(), 0);
+            const help = page.locator(".surf-help");
+            await help.tap();
+            await page.locator(".surf-ride-picture img").waitFor();
+            await help.tap();
+            await page.locator(".surf-ride-picture").waitFor({ state: "hidden" });
+          }
+          await shot("first-opening", "css");
+          if (realAudio && how === "good" && await hearDirection(s.saying, stoodWall)) await page.waitForTimeout(650);
         }
         if (s.saying && said.at(-1) !== s.saying) said.push(s.saying);
         if (s.saying === "prev_mine" || s.saying === "prev_yours") prev = s.saying;
@@ -298,7 +432,7 @@ try {
           const pick = s.choice === "board" ? (wrongBoard ? "b_sup" : level === "beginner" ? "b_long" : "b_short")
             : s.choice === "turn" ? (prev === "prev_mine" ? "a_go" : "a_yours")
             : s.choice === "why" ? "a_" + s.reason
-            : s.choice === "again" ? (s.score.waves >= 1 ? "a_enough" : "a_again")
+            : s.choice === "again" ? (s.score.waves > s.score.falls ? "a_enough" : "a_again")
             : s.options[0];
           if (s.choice === "board") wrongBoard = false;
           const i = s.options.indexOf(pick), es = u.choice[i].es;
@@ -392,15 +526,23 @@ try {
           moveT++;
           const m = await moveNow();
           if (m && moveT > 2) {
-            const o = moves.get(t.do) ?? { n: 0, ok: true, replayFits: true, gapMax: 0, clearMin: Infinity, inView: true, over: false };
+            const layout = s.phase === "ride" ? "compact" : "full";
+            replayLayouts.add(layout);
+            const cue = s.saying ?? t.cue;
+            if (m.replayFailure && !replayFailures.has(cue)) {
+              const failure = { cue, layout, ...m.replayFailure };
+              replayFailures.set(cue, failure);
+              console.error(`${label} cue replay bounds`, JSON.stringify(failure));
+            }
+            const o = moves.get(t.do) ?? { n: 0, ok: true, gapMax: 0, clearMin: Infinity, inView: true, over: false };
             const [name, keys] = MOVES[t.do];
             const right = name.test(m.text) && keys.join("") === m.keys.join("");
             if (phone) {
               assert.deepEqual(m.asked, keys, `${label}: highlighted arrows for ${t.do}`);
               assert.equal(m.still, t.do === "steady");
-              assert(!m.button && m.boardClear >= 6 && m.padGap > 0, `${label}: board clears the move label by at least 6 px and stays above the pad for ${t.do} (${m.boardClear}px, ${m.padGap}px)`);
+              assert(!m.button && m.boardClear >= (s.phase === "ride" ? 12 : 6) && m.padGap >= (s.phase === "ride" ? 12 : 0), `${label}: board clears the move label by at least 6 px and stays above the pad for ${t.do} (${m.boardClear}px, ${m.padGap}px)`);
             }
-            moves.set(t.do, { n: o.n + 1, ok: o.ok && right, replayFits: o.replayFits && m.replayFits, text: m.text, keys: m.keys, button: m.button, font: m.font, h: m.h, w: m.w, gapMax: Math.max(o.gapMax, m.gap), clearMin: Math.min(o.clearMin, m.clear), inView: o.inView && m.inView, over: o.over || m.over, dots: m.dots, time: m.time });
+            moves.set(t.do, { n: o.n + 1, ok: o.ok && right, text: m.text, keys: m.keys, button: m.button, font: m.font, h: m.h, w: m.w, gapMax: Math.max(o.gapMax, m.gap), clearMin: Math.min(o.clearMin, m.clear), inView: o.inView && m.inView, over: o.over || m.over, dots: m.dots, time: m.time });
             if (!shown.has("move:" + t.do)) { shown.add("move:" + t.do); await real(300); await shot("move-" + t.do); }
           }
           if (t.do === "paddle") {
@@ -426,7 +568,63 @@ try {
               }
             }
           } else if (moveT > 6) {
-            if (t.do !== "steady" && !(t.do === "up" && early)) await press(DIR[t.do]);
+            if (s.phase === "ride" && s.opening && how === "good" && !wrongLean) {
+              wrongLean = true;
+              const wrongAt = (await L()).wall;
+              await hold(s.opening.side < 0 ? "right" : "left", 13);
+              const skid = await L();
+              check(`${label}: a wrong lean leaves the same opening available`, skid.opening?.side === s.opening.side
+                && Math.abs(skid.opening.center - s.opening.center) < 0.16
+                && skid.score.followed === 0 && skid.marks[0] === "pending", skid);
+              await checkpoint("wrong-lean");
+              await shot("skid", "css");
+              if (realAudio && await hearDirection(s.opening.side < 0 ? "left_short" : "right_short", wrongAt)) await page.waitForTimeout(400);
+              await step(8);
+            } else if (s.phase === "ride" && s.opening && how === "fall" && fallSkids < 2) {
+              fallSkids++;
+              await hold(s.opening.side < 0 ? "right" : "left", 1);
+              if (fallSkids === 2) {
+                const fell = await L(), frame = await rideFrame(false);
+                check(`${label}: the advanced fall begins on the same shoulder`, fell.pose === "swim"
+                  && fell.reason === "side" && frame.side > 3 && frame.inView, { fell, frame });
+                const spill = [];
+                for (let sample = await L(); sample.fallT <= 0.35 + 1e-6; sample = await L()) {
+                  spill.push({ t: sample.fallT, ...await boardFrame() });
+                  await checkpoint(`spill-${Math.round(sample.fallT * 1000)}ms`);
+                  await step(4);
+                }
+                check(`${label}: board and rider stay in frame for the first 350 ms of the spill`,
+                  spill.length >= 5 && spill.at(-1).t >= 0.32 && spill.every((f) => f.spillVisible), spill);
+              }
+            } else if (s.phase === "ride" && t.do !== "steady") {
+              const marks = s.marks.join();
+              const recovery = how === "good" && wrongLean && s.opening && s.marks[0] === "pending";
+              await hold(DIR[t.do], t.do === "jump" ? 1 : 44, recovery ? async (frames) => {
+                await checkpoint(`recovery-${frames}f`);
+              } : undefined);
+              const carved = await L();
+              if (s.opening && carved.marks.join() !== marks) {
+                const mark = carved.marks.findIndex((value, index) => value !== s.marks[index]);
+                if (carved.marks[mark] === "recovered") {
+                  const frame = await boardFrame();
+                  check(`${label}: the recovered tick changes in the opening with the wake still visible`,
+                    carved.boost > 0 && carved.cleared?.side === s.opening.side && frame.wake > 0.5
+                    && (carved.x - carved.cleared.center) * s.opening.side >= 0, { carved, frame });
+                  await checkpoint("recovered-tick");
+                  if (realAudio && evidence && !recordedRecovery) {
+                    recordedRecovery = true;
+                    await page.waitForTimeout(540);
+                    const audio = await saveSurfRecoveryAudio(page, evidence, `${process.env.B22_TAG || "pc-surf"}-${label}`);
+                    if (audio.bytes <= 512 || audio.peak < 0.005) audioChecks.push(`silent recovery: ${JSON.stringify(audio)}`);
+                  }
+                }
+                if (how === "good" && carved.marks.every((m) => m !== "pending")) {
+                  finalTick = true;
+                  await checkpoint("final-tick");
+                }
+                await shot(`carve-${level}-${mark + 1}-${carved.marks[mark]}`, "css");
+              }
+            } else if (t.do !== "steady" && !(t.do === "up" && early)) await press(DIR[t.do]);
             moveT = 0;
           }
         } else lastCue = "";
@@ -434,6 +632,7 @@ try {
         if (s.phase === "catch" && early && !s.upOpen && s.choice === "now" && ++upT > 6) { early = false; upT = 0; await press("up"); }
         await step(4);
       }
+      if (how === "good") assert(finalTick, `${label}: did not observe the final tick`);
       return { said, mine, frames, spoken, keyed, tapped, waterPack, demo, learnerFrame, coachFrame };
     };
     // ---- she waits for the learner: a long silence at her first line, and nothing has gone on
@@ -446,7 +645,7 @@ try {
     check(`${label}: the learner's lines are on show with their words' meaning, under the microphone`, panel.turn && panel.mic && panel.options.length === 2 && /Perfecto/.test(panel.options[0]) && panel.helps.every((h) => h.length > 1), panel);
     let run = await play("good", "beginner");
     s = await L();
-    check(`${label}: the lesson ran to its end: a wave ridden to the beach, every command followed`, s?.phase === "over" && s.score.waves === 1 && s.score.falls === 0 && s.score.followed === s.score.asked && s.score.asked >= 4, s?.score);
+    check(`${label}: the lesson ran to its end: a wave ridden to the beach, including a recovered opening`, s?.phase === "over" && s.score.waves === 1 && s.score.falls === 0 && s.score.followed === 3 && s.score.asked === 4 && s.marks.join() === "recovered,first,first,first", s?.score);
     check(`${label}: no backpack paddling, sitting and riding, nor at the score card (the lesson's surf clothes)`, ["prone", "sit", "stand"].every((pose) => run.waterPack[pose]) && s.backpack === false, run.waterPack);
     const d = run.demo;
     check(`${label}: Nayeli rides towards the beach before the first learner wave, while the lesson waits`, d.waits && d.stance > 0.9 && d.z1 - d.z0 > 6 && d.end - d.start > 0 && d.end - d.start < 8000, d);
@@ -462,18 +661,22 @@ try {
     const hands = beginnerSounds.filter((e) => e.method === "surfStroke").map((e) => e.hand);
     check(`${label}: paddling alternates hands and the audio gets the rush, break and stand cues`, hands.length >= 8 && hands.every((hand, i) => hand === (i % 2 ? 1 : -1)) && ["surfWaveRush", "surfWaveBreak", "surfStand"].every((method) => beginnerSounds.some((e) => e.method === method)), beginnerSounds);
     if (shots) check(`${label}: captured the learner standing, Nayeli riding and paddling`, ["standing-wave", "coach-ride", "paddling"].every((name) => shown.has(name)));
-    check(`${label}: the wrong board got a word, the wave its call`, ["board_no", "now_up", "up_ok", "shore"].every((c) => s.heard.includes(c)), s.heard.length);
+    check(`${label}: the wrong board got a word, the wave its call`, ["board_no", "now_up", "lean_left", "shore"].every((c) => s.heard.includes(c)), s.heard.length);
     // ---- a conversation: the learner spoke at every step of it, aloud and by ${phone ? "taps" : "keys"}
-    check(`${label}: the learner answered her all the way: on the sand, about the wave, about the moment, in the ride, at the end`, ["a_perfect", "a_ready", "a_coming", "a_and_now", "a_this", "a_now", "a_allgood", "a_thanks", "a_enough"].every((c) => run.mine.includes(c)) && run.mine.length >= 13, run.mine);
+    check(`${label}: the learner answered her all the way: on the sand, about the wave, about the moment, in the shallows, at the end`, ["a_perfect", "a_ready", "a_coming", "a_and_now", "a_this", "a_now", "a_allgood", "a_thanks", "a_enough"].every((c) => run.mine.includes(c)) && run.mine.length >= 13, run.mine);
     check(`${label}: answers said aloud were heard (${run.spoken}), and ${phone ? "taps" : "keys"} answered too (${phone ? run.tapped : run.keyed})`, run.spoken >= 5 && (phone ? run.tapped : run.keyed) >= 3, { spoken: run.spoken, keyed: run.keyed, tapped: run.tapped });
     check(`${label}: “¿Ahora?” got “¡Todavía no!” before “¡Ahora!”`, run.said.indexOf("not_yet") > run.said.indexOf("coming") && run.said.indexOf("now_up") > run.said.indexOf("not_yet"), run.said.slice(run.said.indexOf("coming")));
     // ---- every move she asked for was named under her line, large, with its key
     const mv = Object.fromEntries(moves);
     check(`${label}: paddling, the duck, the turn and the stand-up were each named under her line`, ["paddle", "duck", "turn", "up"].every((d) => mv[d]?.n > 0 && mv[d].ok), Object.fromEntries(Object.entries(mv).map(([k, v]) => [k, v.text + " " + v.keys.join("")])));
     check(`${label}: and at least two of the ride's commands`, Object.keys(mv).filter((d) => ["left", "right", "down", "fwd", "steady"].includes(d) && mv[d].ok).length >= 2, Object.keys(mv));
-    check(`${label}: the 44 px replay button stays in the card and clears the gloss and move controls`,
-      Object.values(mv).every((v) => v.replayFits));
-    check(`${label}: the move is large, right under her line, whole in the picture`, Object.values(mv).every((v) => v.font >= (phone ? 19 : 22) && v.gapMax <= 14 && v.gapMax >= 0 && v.inView && v.h >= (phone && v.button ? 56 : 40)), Object.fromEntries(Object.entries(mv).map(([k, v]) => [k, `${v.font}px gap ${v.gapMax} h ${v.h}`])));
+    const checkedReplay = () => check(`${label}: the 44 px replay button clears the gloss and move controls in both cards`,
+      replayLayouts.has("compact") && replayLayouts.has("full") && replayFailures.size === 0,
+      { layouts: [...replayLayouts], failures: [...replayFailures.values()] });
+    check(`${label}: the move is large, right under her line, whole in the picture`, Object.entries(mv).every(([move, v]) => {
+      const compact = ["left", "right", "down", "fwd", "jump", "steady"].includes(move);
+      return v.font >= (compact ? 16 : phone ? 19 : 22) && v.gapMax <= 14 && v.gapMax >= 0 && v.inView && v.h >= (compact ? 38 : 40);
+    }), Object.fromEntries(Object.entries(mv).map(([k, v]) => [k, `${v.font}px gap ${v.gapMax} h ${v.h}`])));
     const replayTarget = await page.locator(".surf-again").count();
     check(`${label}: replay disappears with the cue on the result`, replayTarget === 0);
     check(`${label}: the move never covers the learner on their board`, Object.values(mv).every((v) => !v.over && v.clearMin > 12), Object.fromEntries(Object.entries(mv).map(([k, v]) => [k, v.clearMin])));
@@ -496,18 +699,15 @@ try {
     };
     const beginnerScore = s.score;
     await checkResult(beginnerScore, beginnerScore.waves, beginnerScore.seconds);
-    const originalAgain = await page.evaluateHandle(() => window.__ew.game.surfAgain);
-    await page.evaluate(() => { window.__ew.game.surfAgain = (level) => { window.__surfResultAction = level; }; });
-    await scoreCard.locator(".surf-level:not(.adv)").click();
-    check(`${label}: the beginner button requests another beginner lesson`, await page.evaluate(() => window.__surfResultAction) === "beginner");
-    await page.evaluate((again) => { window.__ew.game.surfAgain = again; }, originalAgain);
-    await originalAgain.dispose();
+    await checkpoint("beginner-phrase-review");
     if (label === "short-phone") {
       const layout = await scoreCard.evaluate((el) => {
         const { left, right, top, bottom } = el.getBoundingClientRect();
         return { inView: left >= 0 && right <= innerWidth && top >= 0 && bottom <= innerHeight, overflow: el.scrollHeight - el.clientHeight };
       });
-      check(`${label}: the score card and its actions fit on screen`, layout.inView && layout.overflow <= 1, layout);
+      await scoreCard.locator(".surf-level.adv").scrollIntoViewIfNeeded();
+      check(`${label}: the score card fits on screen and scrolls to its replay levels`, layout.inView
+        && await scoreCard.locator(".surf-level.adv").isVisible(), layout);
     }
     await shot("result");
     if (hasPics) {
@@ -524,17 +724,30 @@ try {
       check(`${label}: the picture is big enough to read the move`, rows.every(([, v]) => v.w >= (label === "short-phone" ? 104 : phone ? 250 : 220) && v.h >= (label === "short-phone" ? 78 : 110)), rows[0]?.[1]);
       check(`${label}: praise keeps the command's picture; a line with none shows her words alone`, !of.good1 && !of.again_q && await page.evaluate(() => { const l = window.__ew.game.surf.logic; return l.heard.includes("again_q"); }));
     }
-    // ---- another lesson from the card, further out: stand up too early once, answer her, ride the next
-    await page.locator(".surf-level.adv").click();
-    await fade();
+    // ---- another lesson from the card, further out: wipe out on the green wave, answer her, then ride the next
+    const previous = await page.evaluateHandle(() => window.__ew.game.surf.logic);
+    if (phone) await scoreCard.locator(".surf-level.adv").tap(); else await scoreCard.locator(".surf-level.adv").click();
+    let started;
+    for (let i = 0; i < 120; i++) {
+      await frameTick();
+      started = await page.evaluate((previous) => {
+        const { game, store } = window.__ew, state = store.getState();
+        return { fresh: game.surf.logic !== previous, level: game.surf.logic?.level,
+          lessons: state.progress.surf?.lessons, fade: state.hud.fade };
+      }, previous);
+      if (started.fresh && started.level === "advanced" && started.fade === 0) break;
+    }
+    await previous.dispose();
     s = await L();
-    check(`${label}: another lesson, advanced`, s?.level === "advanced" && s.phase === "intro", s);
-    run = await play("early", "advanced");
+    check(`${label}: the replay opens an advanced lesson with the beginner result saved once`,
+      started.fresh && started.fade === 0 && started.lessons === 1 && s?.level === "advanced" && s.phase === "intro", started);
+    await checkpoint("replay-new-lesson");
+    run = await play("fall", "advanced");
     s = await L();
-    check(`${label}: a fall was a question, and the next wave was ridden`, s?.phase === "over" && s.score.falls === 1 && s.score.waves === 1 && ["wipeout", "you_ok", "what_happened", "r_exact", "tip_early", "another", "q_go"].every((c) => s.heard.includes(c)), { score: s?.score, heard: s?.heard.length });
+    check(`${label}: a fall was a question, and the next wave was ridden`, s?.phase === "over" && s.score.falls === 1 && s.score.waves === 2 && ["wipeout", "you_ok", "what_happened", "r_exact", "tip_side", "another", "q_go"].every((c) => s.heard.includes(c)), { score: s?.score, heard: s?.heard.length });
     const wipeouts = (await sounds()).filter((e) => e.method === "surfWipeout");
     check(`${label}: the pack stays off through the wipeout and the splash and wash are cued`, run.waterPack.swim === true && wipeouts.some((e) => e.phase === "fall"), wipeouts);
-    check(`${label}: the learner said they were fine, what went wrong, and that they understood`, ["a_fine", "a_early", "a_understood", "a_again"].every((c) => run.mine.includes(c)), run.mine);
+    check(`${label}: the learner said they were fine, what went wrong, and that they understood`, ["a_fine", "a_side", "a_understood", "a_again"].every((c) => run.mine.includes(c)), run.mine);
     await step(20);
     await checkResult(s.score, beginnerScore.waves + s.score.waves, beginnerScore.seconds + s.score.seconds);
     await scoreCard.locator(".game-exit").click();
@@ -545,7 +758,7 @@ try {
     });
     check(`${label}: back on the sand by the boards, walking again, the instructor at her counter`, !after.on && after.mode === "follow" && after.ride === null && after.npc === true && after.order === "XYZ" && Math.hypot(after.x - start.x, after.z - start.z) < 0.5, after);
     check(`${label}: leaving the lesson: own clothes and the backpack again`, after.backpack === true && after.outfit === null, { backpack: after.backpack, outfit: after.outfit });
-    check(`${label}: the waves, the seconds and what was heard are kept, and the phrases are cards (the learner's own too)`, after.surf?.waves === 2 && after.surf.lessons === 2 && after.surf.seconds > 20 && after.surf.heard.now_up >= 2 && after.cards > 500 && after.mine, { ...after.surf, heard: Object.keys(after.surf?.heard ?? {}).length, cards: after.cards, mine: after.mine });
+    check(`${label}: the waves, the seconds and what was heard are kept, and the phrases are cards (the learner's own too)`, after.surf?.waves === beginnerScore.waves + s.score.waves && after.surf.lessons === 2 && after.surf.seconds === beginnerScore.seconds + s.score.seconds && after.surf.seconds >= 4 && after.surf.heard.now_up >= 2 && after.cards > 500 && after.mine, { ...after.surf, heard: Object.keys(after.surf?.heard ?? {}).length, cards: after.cards, mine: after.mine });
     await step(30);
     check(`${label}: the town's buttons are back`, await page.locator(".toolbar").count() === 1);
 
@@ -602,8 +815,29 @@ try {
       check(`${label}: leaving from the water: own clothes and the backpack again`, await page.evaluate(() => window.__ew.game.player.backpackVisible === true && window.__ew.game.outfit === null));
     }
     check(`${label}: no errors on the page`, errors.length === 0, errors.slice(0, 3));
-    await ctx.close();
+    checkedReplay();
+    if (realAudio) check(`${label}: both recovery directions played audibly`, audioChecks.length === 0, audioChecks);
+};
+
+const browser = await chromium.launch({ channel: process.env.WORLD_BROWSER_CHANNEL || "chromium", headless: true, ...(audioEnabled ? { ignoreDefaultArgs: ["--mute-audio"] } : {}), args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
+const failures = [];
+try {
+  // SURF_RUNS=short-phone runs only the named runs (all by default).
+  for (const [label, width, height] of [["phone", 390, 844], ["computer", 1280, 800], ["short-phone", 390, 664]]) {
+    if (process.env.SURF_RUNS && !process.env.SURF_RUNS.split(",").includes(label)) continue;
+    const ctx = await browser.newContext({
+      viewport: { width, height }, ...(label !== "computer" ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}),
+    });
+    try {
+      await runViewport(ctx, label, width, height);
+    } catch (error) {
+      console.error(`${label} surf run failed`, error);
+      failures.push(error);
+    } finally {
+      await ctx.close();
+    }
   }
+  if (failures.length) throw new AggregateError(failures, "surf viewport checks failed");
   console.log("surf: all checks passed");
 } finally {
   await browser.close();

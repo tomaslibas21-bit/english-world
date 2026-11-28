@@ -156,12 +156,15 @@ export interface Toast {
   sitId?: string;
   source?: string;
   ms?: number;
-  rideHint?: "waiting" | "other";
+  caveApproach?: true;
+  caveKeeper?: string;
+  rideHint?: "waiting" | "stuck" | "other";
   /** The resolved spoken pair, before the title gets its display punctuation. */
   phrase?: { en: string; lt: string };
 }
 
 export interface HudState {
+  caveStonePortrait?: boolean;
   zoneName: string;
   zoneBanner: { title: string; sub?: string } | null;
   /** What E / the tap does here; `lt` is a second line (a door's place in Lithuanian and what its name means). */
@@ -195,6 +198,7 @@ export interface HudState {
   input?: "touch" | "keyboard" | "gamepad";
   /** Puerto Colibrí's chamber and quest card, and the card of the glyph stone the learner is at. */
   cave: import("../game/cave/quest").CaveCard | null;
+  caveBearing?: { x: number; z: number };
   glyph: import("../game/cave/quest").GlyphQuiz | null;
   /** The town guide's hint on show (game/coach.ts): which, and `ok` for the moment it was just done. */
   coach: { step: "walk" | "run" | "jump" | "talk" | "list" | "car" | "boat" | "water" | "surf" | "radio"; ok: boolean } | null;
@@ -217,6 +221,8 @@ interface Store {
   setHud(p: Partial<HudState>): void;
   toast(t: Omit<Toast, "id">): void;
   dismissToast(id: number): void;
+  dismissCaveApproachToasts(): void;
+  dismissCaveKeeperToasts(keeper: string): void;
   dismissRideToasts(only?: Toast["rideHint"]): void;
   updateProgress(f: (p: Progress) => void): void;
   setProfile(p: { name: string; surname: string; gender: "m" | "f"; look: Look; lookId: string }): void;
@@ -232,7 +238,9 @@ export function townRide(ride: HudState["ride"]) {
 
 export function usesTownNotes(s: Pick<Store, "screen" | "settings" | "conv" | "hud">) {
   const surf = useSurf.getState();
-  return s.screen === "play" && s.settings.play === "town" && !s.conv.active && !s.hud.panel && !s.hud.glyph && !s.hud.flight && s.hud.modeScreen?.kind !== "menu" && !surf.active && !surf.picking;
+  const { glyph } = s.hud;
+  const reading = glyph && (!glyph.solved || glyph.expanded);
+  return s.screen === "play" && s.settings.play === "town" && !s.conv.active && !s.hud.panel && !reading && !s.hud.flight && s.hud.modeScreen?.kind !== "menu" && !surf.active && !surf.picking;
 }
 
 /** Saved settings plus new defaults. v2 (owner feedback: a calmer conversation panel): the natural
@@ -306,18 +314,10 @@ export const useStore = create<Store>((set, get) => ({
     stopStackTimer(id);
     set((st) => ({ toasts: st.toasts.filter((x) => x.id !== id), townToasts: st.townToasts.filter((x) => x.toast.id !== id) }));
   },
-  dismissRideToasts: (only) => {
-    const { toasts, townToasts } = get();
-    const matches = (toast: Toast) => !!toast.rideHint && (only === undefined || toast.rideHint === only);
-    const visible = toasts.some(matches);
-    const queued = townToasts.some(({ toast }) => matches(toast));
-    if (!visible && !queued) return;
-    for (const toast of toasts) if (matches(toast)) stopStackTimer(toast.id);
-    set({
-      toasts: visible ? toasts.filter((toast) => !matches(toast)) : toasts,
-      townToasts: queued ? townToasts.filter(({ toast }) => !matches(toast)) : townToasts,
-    });
-  },
+  dismissCaveApproachToasts: () => dismissMatchingToasts((toast) => toast.caveApproach === true),
+  dismissCaveKeeperToasts: (keeper) => dismissMatchingToasts((toast) => toast.caveKeeper === keeper),
+  dismissRideToasts: (only) => dismissMatchingToasts((toast) =>
+    !!toast.rideHint && (only === undefined || toast.rideHint === only)),
   updateProgress: (f) => {
     const p = structuredClone(get().progress);
     f(p);
@@ -333,6 +333,18 @@ let townToastDeadline: number | null = null;
 function stopStackTimer(id: number) {
   clearTimeout(stackTimers.get(id)?.timer);
   stackTimers.delete(id);
+}
+
+function dismissMatchingToasts(matches: (toast: Toast) => boolean) {
+  const { toasts, townToasts } = useStore.getState();
+  const visible = toasts.some(matches);
+  const queued = townToasts.some(({ toast }) => matches(toast));
+  if (!visible && !queued) return;
+  for (const toast of toasts) if (matches(toast)) stopStackTimer(toast.id);
+  useStore.setState({
+    toasts: visible ? toasts.filter((toast) => !matches(toast)) : toasts,
+    townToasts: queued ? townToasts.filter(({ toast }) => !matches(toast)) : townToasts,
+  });
 }
 
 function timeStackToast(toast: Toast, ms: number, resumesTown = false) {

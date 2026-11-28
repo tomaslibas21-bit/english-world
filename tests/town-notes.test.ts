@@ -39,6 +39,23 @@ afterEach(() => {
 });
 
 describe("town toasts", () => {
+  it("retires visible and queued exterior cave notices while keeping the chamber reward", () => {
+    state().toast({ title: "swim", kind: "tip", caveApproach: true });
+    state().toast({ title: "mouth", kind: "tip", caveApproach: true });
+    state().toast({ title: "chamber", kind: "success" });
+    expect(shown()).toBe("swim");
+    state().dismissCaveApproachToasts();
+    expect(state().townToasts.map(({ toast }) => toast.title)).toEqual(["chamber"]);
+    expect(shown()).toBe("chamber");
+
+    state().setScreen("title");
+    state().toast({ title: "swim", kind: "tip", caveApproach: true });
+    expect(state().toasts.some(({ title }) => title === "swim")).toBe(true);
+    state().dismissCaveApproachToasts();
+    expect(state().toasts.some(({ title }) => title === "swim")).toBe(false);
+    expect([...state().toasts, ...state().townToasts.map(({ toast }) => toast)].some(({ title }) => title === "chamber")).toBe(true);
+  });
+
   it("waits for the banner and guide, gives each toast at least three seconds, and advances on close", () => {
     state().setHud({ zoneBanner: banner, coach: guide });
     state().toast({ kind: "info", title: "first", ms: 500 });

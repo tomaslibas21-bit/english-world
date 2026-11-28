@@ -38,7 +38,7 @@ import { ROAD_EDITION, ROAD_UI } from "../content/road";
 import { cabinetNear, cabinetPose, type TownGame } from "./arcade/cabinets";
 import type { ReviewGo } from "./arcade/reviewGo";
 import { ArcadeMode, useArcade } from "./arcade/mode";
-import { richFx, reducedMotion } from "./quality";
+import { isPhoneDevice, reducedMotion, richFx } from "./quality";
 import { RUINS, ruinsGround } from "./world/mexican";
 import { compose, variety } from "../convo/compose";
 import { PepeDiscovery } from "./ruinsDiscovery";
@@ -75,6 +75,7 @@ import { freeToWalk, type PhoneSnapshot } from "./phone/schedule";
 import type { FriendMeeting } from "./phone/meeting";
 import { createSurfMode } from "./surf/mode";
 import { createTaxiMode, TAXI_APPROACH } from "./taxi/mode";
+import { taxiSightline } from "./taxi/sightline";
 import { richMiniGame } from "./kit/miniGameFeel";
 import { BARISTA_PROMPT, createBaristaMode, type ServingDrag } from "./barista/mode";
 import { BARISTA_CONVERSATION } from "../content/barista";
@@ -135,7 +136,7 @@ import { STATION_PHONE } from "./world/stationPhone";
 import { THEME } from "./world/theme";
 import { caveLure } from "./cave";
 import { CAVE_ZONE, caveWays, groundsBounds, preferredCaveEntry } from "./cave/groundsPlan";
-import { emptyCave, gateState, GATES, SPAWNS, TREE_SIT as CAVE_TREE, TREES, type CaveSave } from "./cave/plan";
+import { emptyCave, gateState, CHAMBERS, GATES, SPAWNS, TREE_SIT as CAVE_TREE, TREES, type CaveSave } from "./cave/plan";
 import type { caveGateGrid } from "./cave/routing";
 import type { CaveQuest } from "./cave/quest";
 import type { CaveView } from "./cave/Cave";
@@ -327,9 +328,11 @@ export class Game implements GameApi {
    *  gone in by (coming out of the grotto's water or its cleft comes up there). */
   private caveHinted = new Set<string>();
   private nearWay: string | null = null;
+  private stoneFraming?: number;
+  private stoneExit?: { stone: import("./cave/plan").Stone; gate: import("./cave/plan").Gate };
+  private caveWalkShotUntil = 0;
   private caveVia: string | null = null;
   /** The titles of the tips about the ways in that were shown (taken down on going in: the grotto has its own card). */
-  private caveHints: string[] = [];
   private dropIn = 0;
   private townCam: { pitch: number; dist: number } | null = null;
   private pushDoorT = 0;
@@ -387,7 +390,7 @@ export class Game implements GameApi {
   private unbindAmbience: (() => void) | null = null;
   private ambienceAllowed = () => {
     const st = useStore.getState();
-    return !this.disposed && !document.hidden && !st.conv.active && !st.hud.panel && !st.hud.glyph;
+    return !this.disposed && !document.hidden && !st.conv.active && !st.hud.panel && !this.cave?.readerBlocking;
   };
   /** A room (the fixed camera, a floor at 0), as against the town and a place like the grotto (Interior.wild). */
   private get room() { return !!this.zone?.interior && !this.zone.interior.wild; }
@@ -579,31 +582,6 @@ export class Game implements GameApi {
     }
     if (this.disposed) return;
     const st = useStore.getState();
-    const taxiScenery: THREE.Mesh[] = [];
-    const taxiRay = new THREE.Raycaster();
-    const taxiHits: THREE.Intersection[] = [];
-    const taxiSightline = (from: THREE.Vector3, to: THREE.Vector3) => {
-      if (!taxiScenery.length) {
-        // Include the opaque canopy and posts ignored by the walking camera.
-        this.town.group.traverse((o) => {
-          const mesh = o as THREE.Mesh;
-          if (!mesh.isMesh || (mesh as THREE.InstancedMesh).isInstancedMesh || Array.isArray(mesh.material)
-            || !mesh.material.visible || (mesh.material.transparent && mesh.material.opacity < 0.6)) return;
-          for (let parent: THREE.Object3D | null = mesh; parent && parent !== this.town.group; parent = parent.parent) {
-            if (parent === this.town.parkedCars.group || parent === this.pigeons.group || parent.userData.boat
-              || parent.userData.gull || parent.userData.v !== undefined || parent.name.startsWith("town-thin-")) return;
-          }
-          taxiScenery.push(mesh);
-        });
-      }
-      taxiRay.ray.origin.copy(from);
-      taxiRay.ray.direction.subVectors(to, from);
-      taxiRay.far = taxiRay.ray.direction.length();
-      taxiRay.ray.direction.divideScalar(taxiRay.far);
-      taxiHits.length = 0;
-      taxiRay.intersectObjects(taxiScenery, false, taxiHits);
-      return taxiHits.length === 0;
-    };
     const { field, ledges, fader } = initTownCollision(this.town, collisionBytes, (next) => {
       this.ledgeTimer = setTimeout(() => {
         this.ledgeTimer = undefined;
@@ -659,7 +637,7 @@ export class Game implements GameApi {
         if (this.modes.active?.id !== "taxi") this.saysAloud(line, female, ch, voice);
       },
       thud: (k) => { if (this.bumpT <= 0) { audio.bump(Math.min(1, 0.35 + k * 0.65)); this.bumpT = 0.12; } },
-      crashSound: (sound, k) => { audio.carCrash(sound, k); if (sound === "crunch") this.rig.jolt(k); },
+      crashSound: (sound, k) => { audio.carCrash(sound, k); if (sound === "crunch" && !this.modes.owns("taxi")) this.rig.jolt(k); },
       carImpact: (target) => this.reactions.crash(this.ambient, target),
       allowsCrashes: () => this.zone.id === "town" && !this.modes.owns("road"),
       allowsHints: () => this.allowsRideHints(),
@@ -670,6 +648,7 @@ export class Game implements GameApi {
         const cancel = this.afterZoneDelay(() => {
           if (this.rides.riding === ride && this.speedFeel?.release()) this.dust.clearRolling();
           put();
+          useStore.getState().dismissRideToasts("stuck");
           const car = this.rides.riding;
           if (car) { this.rig.yaw = car.m.heading; this.rig.target.set(car.m.x, 0, car.m.z); this.rig.snap(); }
           useStore.getState().setHud({ fade: 0 });
@@ -680,9 +659,12 @@ export class Game implements GameApi {
           if (!this.transitioning) useStore.getState().setHud({ fade: 0 });
         };
       },
-      freed: () => this.showRideToast({ kind: "info", title: L("Mašina išlaisvinta"), body: L("Ji pati pasitraukė ten, kur laisva."), ms: 2600 }),
+      freed: () => {
+        useStore.getState().dismissRideToasts("stuck");
+        this.showRideToast({ kind: "info", title: L("Mašina išlaisvinta"), body: L("Ji pati pasitraukė ten, kur laisva."), ms: 2600 });
+      },
       waiting: () => this.showRideToast({ kind: "tip", title: L("Kelias užimtas"), body: L("Mašina sustoja pati. Pasuk į šoną ir apvažiuok arba pavažiuok atbulas."), ms: 5000 }, "waiting"),
-      stuck: () => this.showRideToast({ kind: "tip", title: L("Užstrigai?"), body: useStore.getState().hud.showTouch ? L("Patrauk vairalazdę žemyn – važiuosi atbulas.") : L("Rodyklė žemyn – važiuosi atbulas."), ms: 5000 }),
+      stuck: () => this.showRideToast({ kind: "tip", title: L("Užstrigai?"), body: useStore.getState().hud.showTouch ? L("Patrauk vairalazdę žemyn – važiuosi atbulas.") : L("Rodyklė žemyn – važiuosi atbulas."), ms: 5000 }, "stuck"),
       aground: () => this.showRideToast({ kind: "tip", title: L("Čia per sekli vieta"), body: useStore.getState().hud.showTouch ? L("Patrauk vairalazdę žemyn – valtis atsitrauks nuo kranto.") : L("Rodyklė žemyn – valtis atsitrauks nuo kranto."), ms: 5000 }),
       splash: (x, y, z, dx, dz, k) => this.splashes.burst(x, y, z, dx, dz, k),
       launchSound: () => audio.splash(0.9),
@@ -704,14 +686,22 @@ export class Game implements GameApi {
     this.rides.onLeft = (x, y, z, rot) => this.leftRide(x, y, z, rot);
     this.rides.onStuck = () => this.showRideToast({ kind: "info", title: L("Čia išlipti nėra kur"), body: L("Pavažiuok truputį toliau.") });
     this.undersea = new Undersea(RIDES.deep, RIDES.rocks);
+    const clearTaxiSightline = taxiSightline(this.town.group, this.town.parkedCars.group, this.pigeons.group);
     const host: ModeHost = this.modeHost = {
       acting: () => new ActorTalk(),
       npc: (id) => this.npcs.find((n) => n.id === id)?.ch,
       player: () => this.player, rig: this.rig, rides: this.rides, standTaxi: this.town.parkedCars.taxi, doors: this.town.doors, time: () => this.t,
       add: (...objects) => this.scene.add(...objects),
       canStart: (indoors) => !this.disposed && !this.session?.active && !useStore.getState().hud.panel
-        && !useStore.getState().hud.glyph && !this.transitioning && !this.flight && this.rideTimer === undefined && (indoors || !this.zone.interior),
+        && !this.cave?.readerBlocking && !this.transitioning && !this.flight && this.rideTimer === undefined && (indoors || !this.zone.interior),
       fade: (fn) => { if (this.transitioning || this.disposed) return false; this.fadeThen(() => { if (!this.disposed) fn(); }); return true; },
+      taxiReset: (fn) => {
+        if (this.transitioning || this.disposed) return false;
+        this.transitioning = true;
+        this.frameFade.start(fn, 0.02, 0.18);
+        return true;
+      },
+      exitMode: () => this.modeExit(),
       splash: (x, y, z, dx, dz, k) => this.splashes.burst(x, y, z, dx, dz, k),
       hideNpc: (id, hidden) => { const n = this.npcs.find((q) => q.id === id); if (n) n.ch.root.visible = !hidden; },
       // a mini-game's recorded effects load as it starts, and its room and music play while it runs (audio.bed)
@@ -740,11 +730,13 @@ export class Game implements GameApi {
         const p = point ?? this.player.root.position;
         this.placeOnFoot(x ?? p.x, z ?? p.z, rot ?? this.heading);
       },
-      snapTaxi: ({ m, mesh }, dimensions) => {
+      snapTaxi: ({ m, mesh }, dimensions, pickup, bankRetry) => {
         this.releaseTownSpeedFeel();
         this.rideCourse = m.heading;
         this.rig.target.set(m.x, 0, m.z);
-        this.rig.snapTaxi({ position: mesh.position, heading: () => m.heading, ...dimensions }, taxiSightline);
+        if (!this.rig.snapTaxi({ position: mesh.position, heading: () => m.heading, ...dimensions }, clearTaxiSightline, pickup, bankRetry)) return false;
+        this.applyWalkingViewShift(this.screenW, this.screenH, false);
+        return true;
       },
       scoreShot: (beside) => {
         const { root: { position: p }, height } = this.player;
@@ -982,6 +974,7 @@ export class Game implements GameApi {
       }
       this.enterZone(jump.zone, jump.spawn, true);
     } else if (place && saved) {
+      if (place.zone === CAVE_ZONE && caveWays().some(({ id }) => id === place.caveVia)) this.caveVia = place.caveVia!;
       const entering = this.enterZone(place.zone, { x: place.x, z: place.z, rot: place.rot }, true);
       if (entering) await entering;
       if (this.disposed) return;
@@ -1304,8 +1297,10 @@ export class Game implements GameApi {
       this.scene.add(z.group);
       const indoor = !!z.interior, wild = z.interior?.wild;
       this.jogT = 0;
+      this.releaseStoneFraming();
       this.cave?.dispose();
       this.cave = null;
+      if (!wild) this.caveVia = null;
       // (out of whatever was driven, and out of the water: on foot wherever this puts them)
       this.endRide();
       this.rides.group.visible = !indoor;
@@ -1371,6 +1366,7 @@ export class Game implements GameApi {
         const { view, syncGates } = z.cave;
         this.cave = new this.caveCode.CaveQuest(view, {
           tree: () => this.talkToTree(),
+          kinDirection: () => this.frameKinDirection(),
           gates: (save, all) => {
             syncGates(save, all);
             this.caveGates = GATES.reduce((mask, gate, i) => mask | (gateState(gate, save, all).open ? 1 << i : 0), 0);
@@ -1598,7 +1594,7 @@ export class Game implements GameApi {
       scope: () => {
         const { screen, conv, hud } = useStore.getState();
         if (screen !== "play" || conv.active || this.session?.active || this.conversationLoads || this.sceneDelays.size ||
-            hud.panel || hud.glyph || hud.phoneCard || this.caveLoading || this.flight || (this.modes.modal && !this.modes.world) ||
+            hud.panel || this.cave?.readerBlocking || hud.phoneCard || this.caveLoading || this.flight || (this.modes.modal && !this.modes.world) ||
             radio.store.getState().open || useStreet.getState().moment || useSurf.getState().picking) return null;
         const mode = this.modes.active ?? (this.modes.owns(READING_SEAT) ? this.readingSeat : null);
         if (this.modes.engaged || hud.modeScreen) return mode?.padDriving || mode?.padAction ? mode : null;
@@ -1629,6 +1625,7 @@ export class Game implements GameApi {
         }
         return this.modes.padBackFrom(surface);
       },
+      footBack: () => this.modes.start(this.quests.id, "pause-finder"),
       jump: () => this.jump(),
       interact: () => {
         // (the HUD looks for what is near only every 0.12 s: just after a mode closes, look now)
@@ -1713,7 +1710,7 @@ export class Game implements GameApi {
     if (st.conv.active) return; // the conversation panel handles its own keys
     if (st.hud.panel) { if (k === "escape" && st.hud.panel !== "phonebooth" && st.hud.panel !== "passport") st.setHud({ panel: null }); return; }
     // (at a glyph stone: its card has the keys; Esc puts it away)
-    if (st.hud.glyph) { if (k === "escape" && !e.defaultPrevented) { e.preventDefault(); if (!e.repeat) this.cave?.close(); } return; }
+    if (this.cave?.readerBlocking) { if (k === "escape" && !e.defaultPrevented) { e.preventDefault(); if (!e.repeat) this.cave?.close(); } return; }
     if (this.modes.owns("gym")) {
       this.gymHeldKeys.add(k);
       const handled = (!this.transitioning || k === "escape")
@@ -1761,7 +1758,13 @@ export class Game implements GameApi {
     if (k === "j") st.setHud({ panel: "journal" });
     if (k === "p") st.setHud({ panel: "phone" });
     if (k === "g") this.autoWalkToObjective();
-    if (k === "r" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) radio.power();
+    if ((k === "r" || e.code === "KeyR") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (st.hud.glyph?.solved && !st.hud.glyph.expanded && this.cave) {
+        e.preventDefault();
+        if (!e.repeat) this.cave.say(st.hud.glyph.opening);
+      } else if (k === "r" && !e.repeat) radio.power();
+    }
+    if (k === "escape" && !e.repeat && this.modes.start(this.quests.id, "pause-finder")) { e.preventDefault(); return; }
     if (k === "escape" && !e.repeat) st.setHud({ panel: "settings" });
   };
   private onKeyUp = (e: KeyboardEvent) => {
@@ -1934,7 +1937,7 @@ export class Game implements GameApi {
    *  the air is a flip, a third the high jump (much higher, two somersaults in all). */
   jump() {
     const st = useStore.getState();
-    if (this.session?.active || st.conv.active || st.hud.panel || st.hud.glyph || this.transitioning || !this.player) return;
+    if (this.session?.active || st.conv.active || st.hud.panel || this.cave?.readerBlocking || this.transitioning || !this.player) return;
     this.leaveBench();
     if (this.modes.active && this.modes.input({ kind: "jump" })) return;
     // (at a wheel the button is the brake: hold(); in the water it is a dive, and the way back up)
@@ -2272,7 +2275,7 @@ export class Game implements GameApi {
       const world = this.modes.world;
       if (this.modes.input({ kind: "tap" }) || !world) return;
     }
-    if (st.conv.active || st.hud.panel || st.hud.glyph || this.transitioning || this.flight) return;
+    if (st.conv.active || st.hud.panel || this.cave?.readerBlocking || this.transitioning || this.flight) return;
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.rig.cam);
@@ -2547,7 +2550,7 @@ export class Game implements GameApi {
     else if (n.kind === "movie-tickets") this.talkTo("ben", CINEMA_TICKETS.situation);
     else if (n.kind === "npc") this.talkTo(n.id);
     else if (n.kind === "staff") this.staffSays(+n.id);
-    else if (n.kind === "glyph") this.cave?.open(n.id);
+    else if (n.kind === "glyph") this.openGlyph(n.id);
     else if (n.kind === "tree") this.talkToTree();
     else if (n.kind === "library" && !repeat) this.libraryAction(n.id);
     else if (n.kind === "passport" && !repeat) useStore.getState().setHud({ panel: "passport" });
@@ -2587,10 +2590,15 @@ export class Game implements GameApi {
     const sp = SPAWNS[wayId];
     this.caveVia = wayId;
     this.dropIn = sp.drop ?? 0;
-    const st = useStore.getState();
-    for (const t of st.toasts) if (this.caveHints.includes(t.title)) st.dismissToast(t.id);
-    this.caveHints = [];
+    useStore.getState().dismissCaveApproachToasts();
     this.enterZone(CAVE_ZONE, { x: sp.x, z: sp.z, rot: sp.rot }, false, "in");
+  }
+
+  exitCaveExpedition() {
+    if (!this.wild || this.transitioning) return;
+    const exit = caveWays().find((way) => way.id === this.caveVia)?.exit;
+    this.stopAutoWalk();
+    this.exitInterior(exit);
   }
 
   exitInterior(exitId?: string, onward = this.autoTarget?.onward) {
@@ -2602,7 +2610,12 @@ export class Game implements GameApi {
     if (this.wild) {
       const id = exitId ?? this.wild.exits[0].id, W = caveWays();
       const way = W.find((w) => w.id === this.caveVia && w.exit === id) ?? W.find((w) => w.exit === id) ?? W[0];
-      this.enterZone("town", way.out, false, undefined, onEntered);
+      this.cave?.close();
+      this.releaseStoneFraming();
+      this.enterZone("town", way.out, false, undefined, () => {
+        this.renderer.domElement.focus({ preventScroll: true });
+        onEntered?.();
+      });
       return;
     }
     const door = this.town.doors.find((d) => d.loc === loc);
@@ -2737,8 +2750,73 @@ export class Game implements GameApi {
   /** The grotto's great tree speaks (x04-yaxche; cave/quest.ts says when: the heart found, the learner on its
    *  island). Nobody stands for the tree: its conversation has no figure, and the camera is put on the tree itself. */
   private talkToTree() {
-    if (this.session?.active || this.transitioning || !this.cave || !this.wild || useStore.getState().hud.glyph) return;
+    if (this.session?.active || this.transitioning || !this.cave || !this.wild || this.cave?.readerBlocking) return;
     whenLoaded(CAVE_TREE, (def) => { this.startSession(def, null); this.aimTree(); }, () => !this.session?.active && !!this.cave && !this.transitioning);
+  }
+
+  private openGlyph(id: string) {
+    const cave = this.cave, at = this.player.root.position;
+    if (!this.wild || this.transitioning || this.session?.active || useStore.getState().hud.panel
+      || this.hop.air || cave?.near(at)?.id !== id || !cave.open(id)) return;
+    this.stopAutoWalk();
+    this.resetFootInput();
+    this.vel.set(0, 0, 0);
+    this.moveVel.set(0, 0, 0);
+    this.releaseStoneFraming();
+    this.guidance.group.visible = false;
+  }
+
+  frameCaveQuiz(opening: number, panel: DOMRectReadOnly) {
+    const wild = this.wild, { glyph, cave: card } = useStore.getState().hud;
+    if (!wild || glyph?.opening !== opening || glyph.solved) return;
+    const chamber = CHAMBERS.findIndex((room) => room.stones.some((stone) => stone.id === glyph.id));
+    const stone = CHAMBERS[chamber]?.stones.find((candidate) => candidate.id === glyph.id);
+    if (!stone) return;
+    const canvas = this.renderer.domElement.getBoundingClientRect();
+    const gate = card && card.n === chamber + 1 && card.lit === card.stones - 1 && card.open === card.n
+      ? GATES.find((candidate) => candidate.stones === chamber) : undefined;
+    const shot = this.caveCode?.aimStone(wild.space, stone, this.rig.cam, canvas,
+      { left: panel.left - canvas.left, top: panel.top - canvas.top }, isPhoneDevice() && canvas.width < canvas.height,
+      gate);
+    if (!shot) return;
+    this.stoneFraming = opening;
+    this.stoneExit = gate ? { stone, gate } : undefined;
+    this.player.root.visible = false;
+    this.rig.frameStone({ ...shot, fov: this.rig.cam.fov });
+    if (!useStore.getState().hud.caveStonePortrait) useStore.getState().setHud({ caveStonePortrait: true });
+  }
+
+  private releaseStoneFraming(walking = false) {
+    if (this.stoneFraming === undefined && (!this.caveWalkShotUntil || walking)) return;
+    const { hud, setHud } = useStore.getState();
+    const exit = this.stoneExit;
+    this.stoneFraming = undefined;
+    this.stoneExit = undefined;
+    this.caveWalkShotUntil = 0;
+    this.player.root.visible = true;
+    if (walking && hud.glyph?.solved && exit && this.wild && this.caveCode) {
+      const dock = document.querySelector(".stone-phrase-docked .glyph-card");
+      const canvas = this.renderer.domElement.getBoundingClientRect(), at = this.player.root.position;
+      const dockTop = canvas.width < canvas.height ? (dock?.getBoundingClientRect().top ?? canvas.bottom - 230) - canvas.top : canvas.height - 48;
+      const shot = this.caveCode.aimGatePassage(this.wild.space, at, this.player.height, exit.stone, exit.gate, this.rig.cam, canvas, dockTop);
+      if (shot) {
+        this.rig.yaw = Math.atan2(exit.gate.x - at.x, exit.gate.z - at.z);
+        this.rig.frameStone(shot, true);
+        this.caveWalkShotUntil = this.t + 1.4;
+        return;
+      }
+    }
+    this.rig.clearStoneShot();
+    if (hud.caveStonePortrait) setHud({ caveStonePortrait: false });
+  }
+
+  private frameKinDirection() {
+    if (!this.caveCode || !this.wild) return;
+    const shot = this.caveCode.aimKinDirection(this.wild.space, this.player.root.position);
+    this.rig.yaw = Math.PI;
+    this.rig.frameStone(shot, true);
+    this.caveWalkShotUntil = this.t + 1.2;
+    return this.rig.yaw;
   }
 
   /** The camera for the tree's conversation: from behind the learner and to one side, out over the lake, looking up
@@ -2911,6 +2989,8 @@ export class Game implements GameApi {
   };
 
   private startSession(sit: SituationDef, actor: NpcActor | null, introOverride?: string) {
+    this.cave?.close();
+    this.releaseStoneFraming();
     this.leaveBench();
     this.pad?.cancel();
     this.greeting?.release(0);
@@ -3149,6 +3229,7 @@ export class Game implements GameApi {
   modeAction(id: string, name: string, value?: string | boolean) {
     if (this.transitioning || useStore.getState().hud.panel) return;
     if (id === "directions") { this.quests.directionAction(name); return; }
+    if (id === "photowalk" && name === "replay-clue") { this.quests.replayClue(); return; }
     const mode = this.modes.active ?? (id === "barista" && this.modes.owns(id) ? this.modes.get(id) : null);
     if (mode?.id === id) {
       if (id === "road" && name === "guide") this.arcade?.forgetReturn();
@@ -3578,24 +3659,21 @@ export class Game implements GameApi {
     else p.easy = 0;
   }
 
-  /** How short an upright phone is for the taxi's greeting shot (0 at 844 px and taller, 1 at 664 px and shorter): Don
-   *  Rigo's words with their glosses fill the top, the stick and the brake the bottom, so the shot widens and sits
-   *  lower to keep the whole taxi between them. */
-  private shortGreeting(w: number, h: number) {
-    return this.sidewaysPhone || h <= w ? 0 : THREE.MathUtils.clamp((844 - h) / 180, 0, 1);
-  }
-
-  private applyWalkingViewShift(w: number, h: number, talking: boolean, greetingLift = 0) {
+  private applyWalkingViewShift(w: number, h: number, talking: boolean) {
+    if (this.stoneFraming !== undefined || this.caveWalkShotUntil) {
+      this.rig.applyViewShift(w, h, 0, 0);
+      return;
+    }
     const stageShift = this.rig.mode === "stage" ? this.rig.stage?.shiftY : undefined;
     const walkingLens = this.rig.mode === "follow" || this.rig.mode === "interior";
     const uprightShift = this.rig.mode !== "talk" && h > w * 1.15 ? (this.rig.mode === "follow" ? 0.12 : 0.1) : 0;
     const corner = this.rig.mode === "interior" ? this.rig.cabinetCornerFrame() : 0;
     const shift = this.sidewaysPhone && walkingLens && !talking ? 0.1 : uprightShift - 0.13 * corner;
-    // (the taxi's greeting lift eases toward a higher shot; 0 keeps the plain walking shift)
-    // (sideways the stick and the brake keep to the sides: the taxi goes lower, under Don Rigo's words)
-    const lifted = this.sidewaysPhone ? -0.05 : 0.14 - 0.075 * this.shortGreeting(w, h);
-    const viewShift = greetingLift ? THREE.MathUtils.lerp(-shift, lifted, greetingLift) : -shift;
-    const y = this.zone?.id === "library" && walkingLens ? 0 : h * (stageShift ?? viewShift);
+    let y = this.zone?.id === "library" && walkingLens ? 0 : h * (stageShift ?? -shift);
+    if (this.rig.hasTaxiShot && isPhoneDevice()) {
+      const stick = this.container.parentElement?.querySelector(".joy");
+      y = this.rig.taxiTouchShift(w, h, stick?.getBoundingClientRect().top ?? h - 158);
+    }
     this.rig.applyViewShift(w, h, 0, y);
     if (walkingLens && !talking && this.sceneStripTop !== undefined && this.player.root.visible && !this.flight) {
       this.rig.cam.updateMatrixWorld();
@@ -3621,7 +3699,7 @@ export class Game implements GameApi {
       ? this.zone.group.getObjectByName("museum-ticket-sign") : undefined;
     const hidePlaque = plaque?.visible;
     if (hidePlaque) plaque.visible = false;
-    try { this.renderer.render(this.scene, this.rig.cam); }
+    try { this.renderer.render(this.scene, this.quests.captureCamera ?? this.rig.cam); }
     finally { if (hidePlaque) plaque.visible = true; }
     if (!this.wasHidden) this.rides.water?.presented();
     this.presentWorld("town");
@@ -3677,10 +3755,10 @@ export class Game implements GameApi {
       flightAt(THEME.flyover, this.flight.t / FLIGHT_SECONDS, this.rig.stage.pos, this.rig.stage.look);
       if (this.flight.t >= FLIGHT_SECONDS) this.endFlight();
     }
-    const blocked = talking || !!st.hud.panel || !!st.hud.glyph || this.transitioning || !!this.caveLoading || !!this.flight
+    const blocked = talking || !!st.hud.panel || !!this.cave?.readerBlocking || this.transitioning || !!this.caveLoading || !!this.flight
       || (this.modes.world ? radio.store.getState().open : this.modes.modal);
     this.greeting?.pause(blocked || document.hidden);
-    const support = this.updatePlayer(dt, blocked, this.transitioning && !this.frameFade.active && !talking && !st.hud.panel && !st.hud.glyph && !mode);
+    const support = this.updatePlayer(dt, blocked, this.transitioning && !this.frameFade.active && !talking && !st.hud.panel && !this.cave?.readerBlocking && !mode);
     this.rides.water?.learnerFace(this.player, this.t);
     if (!blocked) this.checkRoadEntry();
 
@@ -3718,7 +3796,8 @@ export class Game implements GameApi {
     this.updateNpcs(dt, talking, mode ?? undefined);
     if (!this.zone.interior) {
       const driver = riding?.kind === "car" && this.rides.phase === "on" ? riding.m : undefined;
-      this.ambient.update(dt, this.player.root.position, this.rig.cam.position, this.hop.y, this.hop.air, driver, !riding && !this.swimming && !this.aloft);
+      const taxiHalfWidth = riding && riding === this.taxi?.car ? riding.m.spec.wide : undefined;
+      this.ambient.update(dt, this.player.root.position, this.rig.cam.position, this.hop.y, this.hop.air, driver, !riding && !this.swimming && !this.aloft, taxiHalfWidth);
       if (this.trafficReplyAt !== undefined && this.t >= this.trafficReplyAt) {
         this.trafficReplyAt = undefined;
         if (driver && !blocked && this.ambient.nearbyTraffic(driver.x, driver.z, 20)) audio.sfx("hornReply");
@@ -3730,10 +3809,15 @@ export class Game implements GameApi {
     this.zone.interior?.update?.(this.t, dt);
     // (the grotto: its water, lights and sparks, and its stones calling)
     this.wild?.frame?.(this.t, dt, this.rig.cam, this.player.root.position, h * this.renderer.getPixelRatio());
-    this.cave?.update(dt, this.player.root.position, this.rig.yaw, !this.ambienceAllowed() || this.transitioning);
+    const caveAt = this.player.root.position;
+    if (this.stoneFraming !== undefined && this.stoneFraming !== st.hud.glyph?.opening) this.releaseStoneFraming();
+    if (this.caveWalkShotUntil && (this.t >= this.caveWalkShotUntil || blocked ||
+      st.hud.caveStonePortrait && !st.hud.glyph || this.pointer.down && this.pointer.moved > 6)) this.releaseStoneFraming();
+    this.cave?.update(dt, caveAt, this.rig.yaw, !this.ambienceAllowed() || this.transitioning);
     if (this.caveLure && !this.zone.interior) this.caveLure.userData.tick(this.t, this.player.root.position.x, this.player.root.position.z);
     this.modes.tick(dt, !this.zone.interior && !talking && !this.wild && !this.flight);
-    this.guidance.visible = !talking && !mode && !this.flight;
+    this.guidance.visible = !talking && !mode && !this.flight && !this.cave?.readerBlocking
+      && this.stoneFraming === undefined && !this.caveWalkShotUntil;
     this.guidance.group.visible = this.guidance.visible;
     this.guidance.update(dt, this.wild?.floor ?? (this.zone.interior ? undefined : floorY));
     // guidance path (throttled)
@@ -3785,8 +3869,6 @@ export class Game implements GameApi {
     const roadAtCrest = !blocked && !mode && riding?.kind === "car" && this.rides.phase === "on" && this.road?.shouldStart(riding);
     // The live camera still has the last draw if the lazy feedback controller missed that frame.
     if (roadAtCrest && !this.speedFeel?.hasTownPose(w, h)) this.roadTownView = this.rig.cam.clone();
-    // The rig can finish blending during update and still draw the final frame of the taxi shot.
-    const taxiShot = this.rig.hasTaxiShot;
     const actorTalk = talking && !!this.talkNpc && this.rig.mode === "talk";
     const readingCabinet = mode?.id === "arcade";
     const walker = this.player.root.position;
@@ -3816,18 +3898,21 @@ export class Game implements GameApi {
     }
     this.underWater(this.undersea.on);
     const sideways = this.sidewaysPhone;
-    const greetingLift = mode === this.taxi && st.hud.showTouch && (sideways || w <= 600) ? this.taxi?.greetingLift ?? 0 : 0;
     // Walking, tree and mode lenses ease through the rig. Actor talk owns its validated lens. At a car's wheel in town
     // the speed feel (rides/speedFeel.ts) presents the eased lens.
     let followFov = this.rig.cam.fov;
     if (!actorTalk && !readingCabinet) {
       const { cam } = this.rig, follow = this.rig.mode === "follow", car = riding?.kind === "car";
-      const fov = this.rig.fovFor(w, h, follow && !car && this.vel.lengthSq() > 30)
-        + (follow ? (car ? 0 : this.rideFov) + greetingLift * (sideways ? 12 : 10 + 16 * this.shortGreeting(w, h)) : 0);
+      const shotFov = this.rig.stoneFov;
+      const fov = shotFov ?? (this.rig.fovFor(w, h, follow && !car && this.vel.lengthSq() > 30)
+        + (follow && !car ? this.rideFov : 0));
       followFov = fov;
       const base = this.speedFeel?.baseFov ?? cam.fov, d = fov - base;
-      const lens = Math.abs(d) < 0.05 ? fov : base + d * Math.min(1, dt * (this.rig.mode === "talk" ? 4.5 : 3));
-      const presented = townFeedback ? this.speedFeel?.presentTown(lens, dt, this.t, follow, taxiShot) ?? lens : lens;
+      const lens = shotFov !== undefined || this.rig.hasTaxiShot || Math.abs(d) < 0.05
+        ? fov : base + d * Math.min(1, dt * (this.rig.mode === "talk" ? 4.5 : 3));
+      const presented = (townFeedback && (taxiDriver
+        ? this.speedFeel?.presentTaxi(lens, dt, follow && st.settings.quality === "high" && richFx())
+        : this.speedFeel?.presentTown(lens, dt, this.t, follow))) || lens;
       if (presented !== cam.fov) {
         cam.fov = presented;
         cam.updateProjectionMatrix();
@@ -3864,7 +3949,7 @@ export class Game implements GameApi {
         mode.frameStage(w, h);
       } else {
         // Place the wider greeting shot between the dialogue and the touch controls.
-        this.applyWalkingViewShift(w, h, talking, greetingLift);
+        this.applyWalkingViewShift(w, h, talking);
       }
     }
     this.rig.presentFollowHandoff(dt, walker, w, h, followFov);
@@ -3879,7 +3964,7 @@ export class Game implements GameApi {
     CUT.b.value.copy(this.chest);
     CUT.r.value = this.rig.mode === "follow" && !this.zone.interior ? 0.55 : 0;
     this.applySeaReturnView(dt, w, h);
-    this.quests.observe(this.rig.cam);
+    this.quests.observe(this.rig.cam, w, h);
     // Street subjects use the camera and lens that will draw this frame.
     this.streetLife.tick(dt, this.streetSnapshot(), visibleElapsed);
     this.updateViewLights();
@@ -3965,7 +4050,7 @@ export class Game implements GameApi {
         sea, surf: out ? surfLevel(pz - SHORE.top) : 0,
         surfLift: this.ruinsUnderfoot(px, pz) === "landing" && this.player.root.position.y >= RUINS.stairs.rise - 0.05 && richFx(),
         gulls: out && sea > 0.4, birds: out ? (inPark ? 1 : 0.35 * (1 - sea)) : 0, cafe,
-        market, harbor: out ? near("the-pier", 34) * sea : 0, plaza: out && onSquare ? 1 : 0, tropical,
+        market, harbor: out ? near("the-pier", 34) * sea : 0, plaza: out && onSquare ? 1 : 0, tropical, cave: !!this.wild,
       });
       // the edition's own town sounds (theme.ts: Puerto Colibrí's church bell, street vendors and trucks; none in
       // Maple Harbor): how near the church, the square and the streets of houses are
@@ -4071,7 +4156,9 @@ export class Game implements GameApi {
     const on = this.rides.phase === "on", v = on ? m.speed : 0, pace = on ? m.pace : 0, car = r.kind === "car";
     const wet = car && !!this.rides.water?.owns(r);
     // (in the water the speed feel winds down)
-    if (car && on && townDriver && controls) this.speedFeel?.stepTown(dt, wet ? 0 : pace, CAR.max);
+    if (car && on && townDriver && controls) {
+      this.speedFeel?.stepTown(dt, wet ? 0 : pace, this.modes.owns("taxi") ? m.spec.max : CAR.max);
+    }
     const portraitHelm = on && !car && useStore.getState().hud.showTouch && this.container.clientHeight > this.container.clientWidth * 1.15;
     this.rig.portraitHelm = portraitHelm;
     this.heading = on ? m.heading : this.player.root.rotation.y;
@@ -4147,7 +4234,7 @@ export class Game implements GameApi {
     this.player.update(dt);
     const { x, z } = this.player.root.position;
     const at = this.modes.active?.id === "pool" ? { x, y: HOTEL_POOL.water, z } : null;
-    this.splashes.update(dt, this.t, at, 0);
+    this.splashes.update(dt, this.t, at, at ? Math.min(1, (this.player.moveSpeed ?? 0) / WALK) : 0);
     this.dust.update(dt);
   }
 
@@ -4216,7 +4303,7 @@ export class Game implements GameApi {
     camera.updateMatrixWorld();
     this.scene.traverseVisible((object) => {
       const mesh = object as THREE.Mesh;
-      if (mesh.isMesh && !allowed.has(mesh) && mesh.name !== "hotel-pool-water") solids.push(mesh);
+      if (mesh.isMesh && !allowed.has(mesh) && mesh.name !== "hotel-pool-water" && mesh.name !== "hotel-pool-rings") solids.push(mesh);
     });
     const points = players.map(({ id, ch }) => ({
       id, point: ch.headPosition?.(new THREE.Vector3()) ?? ch.root.position.clone().add(new THREE.Vector3(0, ch.height * 0.9, 0)),
@@ -4277,8 +4364,8 @@ export class Game implements GameApi {
   surfChoose(cue: string) { if (!this.transitioning) this.surf?.choose(cue); }
   /** The move the instructor asked for, by a tap on its button; her line again; the microphone on or off, or done. */
   surfAct(what: Do) { if (!this.transitioning && !useStore.getState().hud.panel) this.surf?.act(what); }
-  surfArrow(dir: SurfArrow, down: boolean) {
-    if (!down || (!this.transitioning && !useStore.getState().hud.panel)) this.surf?.arrow(dir, down);
+  surfArrow(dir: SurfArrow, down: boolean, cancelled = false) {
+    if (!down || (!this.transitioning && !useStore.getState().hud.panel)) this.surf?.arrow(dir, down, cancelled);
   }
   surfRepeat() { this.surf?.repeat(); }
   surfMic(on: boolean | "finish") { if (on === "finish") this.surf?.finishListening(); else this.surf?.setMic(on); }
@@ -4329,6 +4416,7 @@ export class Game implements GameApi {
     // camera's own swing behind the player doesn't turn it, the player's drag does); the stick pushed far: a run
     const source = this.inputStick();
     const stick = (!blocked || through) && (source.x !== 0 || source.y !== 0);
+    if (!blocked && this.stoneFraming !== undefined && (ix || iz || stick || this.autoPath?.length)) this.releaseStoneFraming(true);
     if (this.benchReturn) {
       if (!blocked && (ix || iz || stick)) this.leaveBench();
       else { this.updateModePose(dt, this.heading); return; }
@@ -4524,7 +4612,7 @@ export class Game implements GameApi {
         this.swimTip = true;
         this.undersea.build();
         const touch = useStore.getState().hud.showTouch;
-        useStore.getState().toast({ kind: "tip", title: L("Plauki!"), body: touch ? L("Mygtukas su rodykle žemyn – panerti.") : L("Tarpas – panerti, Shift – plaukti greičiau."), ms: 5000 });
+        useStore.getState().toast({ kind: "tip", caveApproach: true, title: L("Plauki!"), body: touch ? L("Mygtukas su rodykle žemyn – panerti.") : L("Tarpas – panerti, Shift – plaukti greičiau."), ms: 5000 });
       }
     } else {
       this.diveT = 0; this.diveK = Math.max(0, this.diveK - dt * 3);
@@ -4630,8 +4718,7 @@ export class Game implements GameApi {
           const hint = w.id === "boca" ? { title: L("Olos angoje kažkas švyti…"), body: L("Nuplauk prie jos, kitame cenotės krašte.") }
             : w.id === "grieta" ? { title: L("Uolos plyšyje kažkas švyti…"), body: L("Prieik arčiau – pro jį galima įlįsti.") }
             : { title: L("Iš duobės tarp šaknų kyla šviesa…"), body: L("Tai El Ojo – „akis“. Įšok, jei drįsti: apačioje vanduo.") };
-          this.caveHints.push(hint.title);
-          useStore.getState().toast({ kind: "tip", ms: 8000, ...hint });
+          useStore.getState().toast({ kind: "tip", caveApproach: true, ms: 8000, ...hint });
         }
       }
       if (guidedEntry && w.id !== guidedEntry) continue;
@@ -4673,7 +4760,7 @@ export class Game implements GameApi {
     if (t.kind === "npc" && t.id && t.id !== cenoteGuide?.npc) this.talkTo(t.id);
     else if (t.kind === "library" && t.id) this.libraryAction(t.id, t.bookId);
     else if (t.kind === "library-seat") this.readingSeat?.arrive(Number(t.id));
-    else if (t.kind === "glyph" && t.id && this.cave?.near(this.player.root.position)?.id === t.id) this.cave.open(t.id);
+    else if (t.kind === "glyph" && t.id) this.openGlyph(t.id);
     else if (t.kind === "tree") this.talkToTree();
   }
 
@@ -5053,6 +5140,7 @@ export class Game implements GameApi {
     useStore.getState().updateProgress((pr) => {
       pr.place = this.cenoteTour?.savedPlace()
         ?? { zone: this.zone.id, x: +p.x.toFixed(2), z: +p.z.toFixed(2), rot: +(safe?.rot ?? this.heading).toFixed(2) };
+      if (this.zone.id === CAVE_ZONE && this.caveVia) pr.place.caveVia = this.caveVia;
       const boat = this.rides.riding;
       const atSea = this.modes.owns("sea");
       if (this.zone.id === "town" && boat?.kind === "boat" && this.rides.phase !== "out") {

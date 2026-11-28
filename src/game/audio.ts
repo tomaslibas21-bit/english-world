@@ -10,7 +10,7 @@ const VOICE_LANG = new RegExp(`^${EDITION.target.replace("-", "[-_]")}`, "i");
 import { holdPlaybackRoute, microphoneHandoffState, playbackRoute, waitForMicrophone, watchMicrophone } from "../convo/audioFocus";
 import { audioDiagnostic, audioDiagnosticsEnabled, audioSessionSnapshot, diagnosticError } from "../convo/audioDiagnostics";
 import { stretchSpeech } from "./timeStretch";
-import { RUINS_SURF_GAIN, RUINS_SURF_EASE, BED_DUCK, BIRDSONG, LOOPS, MAT_CONTACTS, SAMPLES, STEPS, isSample, type Bed, type BedLoop, type LoopName, type MatContact, type SampleDef, type SampleName, type Surface, type SynthName } from "./soundscape";
+import { RUINS_SURF_GAIN, RUINS_SURF_EASE, BED_DUCK, BIRDSONG, LOOPS, MAT_CONTACTS, SAMPLES, STEPS, isSample, type Bed, type BedLoop, type LoopName, type MatContact, type PoolVoiceSample, type SampleDef, type SampleName, type Surface, type SynthName } from "./soundscape";
 import { TOWN_SOUNDS } from "./townSounds";
 import type { VoiceVisualOwner } from "./talkNatural/contract";
 
@@ -1116,6 +1116,7 @@ export class AudioSystem {
   // something must be heard or listened to: a conversation or an open panel, a voice, the microphone, a hidden page.
   private worldBus: GainNode | null = null;
   private fxBus: GainNode | null = null;
+  private surfBus: GainNode | null = null;
   private busCtx: AudioContext | null = null;
   private hushed = new Set<string>();
   /** Under the radio's music the places' loops play lower, and the town's own bit of music not at all. */
@@ -1123,6 +1124,7 @@ export class AudioSystem {
   private buses(ctx: AudioContext) {
     if (this.busCtx !== ctx || !this.worldBus || !this.fxBus) {
       this.busCtx = ctx;
+      this.surfBus = null;
       this.worldBus = ctx.createGain(); this.worldBus.gain.value = this.hushed.size || this.privateCaptures ? 0 : this.soundsLevel / 0.8; this.worldBus.connect(ctx.destination);
       this.fxBus = ctx.createGain(); this.fxBus.gain.value = this.privateCaptures ? 0 : this.soundsLevel / 0.8; this.fxBus.connect(ctx.destination);
       // a new context: the recordings stay, what played them in the old one does not
@@ -1133,20 +1135,35 @@ export class AudioSystem {
   private out(ctx: AudioContext): AudioNode { this.buses(ctx); return this.worldBus!; }
   /** Where an effect goes. */
   private fx(ctx: AudioContext): AudioNode { this.buses(ctx); return this.fxBus!; }
+  private surfGain() {
+    const voice = this.hushed.has("voice");
+    return this.hushed.size > Number(voice) ? 0 : voice ? 0.355 : 1;
+  }
+  private surfOut(ctx: AudioContext) {
+    const fx = this.fx(ctx);
+    if (!this.surfBus) {
+      this.surfBus = ctx.createGain();
+      this.surfBus.gain.value = this.surfGain();
+      this.surfBus.connect(fx);
+    }
+    return this.surfBus;
+  }
   /** A short plucked note on the existing effects bus. Return a cut-off for a film cut or a hidden tab. */
-  pluck(hz: number, length: number, level: number) {
+  pluck(hz: number, length: number, level: number, delay = 0) {
     const ctx = this.context();
     if (!ctx || ctx.state !== "running" || !this.volume || !this.soundsLevel) return;
-    const at = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
+    const at = ctx.currentTime + delay, osc = ctx.createOscillator(), gain = ctx.createGain();
     osc.type = "triangle";
     osc.frequency.value = hz;
     gain.gain.setValueAtTime(0.0001, at);
     gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, this.volume * level), at + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
     osc.connect(gain); gain.connect(this.fx(ctx));
-    osc.onended = () => { osc.disconnect(); gain.disconnect(); };
+    osc.onended = () => { osc.onended = null; osc.disconnect(); gain.disconnect(); };
     osc.start(at); osc.stop(at + length);
-    return () => { gain.disconnect(); };
+    return () => {
+      if (osc.onended) { osc.stop(); osc.onended = null; osc.disconnect(); gain.disconnect(); }
+    };
   }
   private levelBuses(seconds: number) {
     const ctx = this.busCtx;
@@ -1166,6 +1183,7 @@ export class AudioSystem {
     if (on) this.hushed.add(reason); else this.hushed.delete(reason);
     if (was !== this.hushed.size > 0) this.levelBuses(on ? (now ? 0.03 : 0.25) : 0.5);
     // a mini-game's bed only steps back for a voice or the microphone (bed, below)
+    this.surfBus?.gain.setTargetAtTime(this.surfGain(), this.busCtx!.currentTime, 0.05);
     const duck = this.hushed.has("voice") || this.hushed.has("microphone");
     if (duck !== this.bedDucked) { this.bedDucked = duck; this.levelBed(duck ? 0.2 : 0.9); }
   }
@@ -1351,8 +1369,8 @@ export class AudioSystem {
    *  sounded like hiss; the loops are recordings.
    *  `sea` 0–1: how near the sea is, for the gulls; `surf` 0–1: the surf's loudness; `market`, `harbor`, `plaza` 0–1:
    *  how near those are; `tropical`: Puerto Colibrí's birds and its bit of far-off music instead of Maple Harbor's. */
-  ambience(on: boolean, { sea = 0, surf = 0, surfLift = false, gulls = false, birds = 0, cafe = false, market = 0, harbor = 0, plaza = 0, tropical = false }:
-    { sea?: number; surf?: number; surfLift?: boolean; gulls?: boolean; birds?: number; cafe?: boolean; market?: number; harbor?: number; plaza?: number; tropical?: boolean } = {}) {
+  ambience(on: boolean, { sea = 0, surf = 0, surfLift = false, gulls = false, birds = 0, cafe = false, market = 0, harbor = 0, plaza = 0, tropical = false, cave = false }:
+    { sea?: number; surf?: number; surfLift?: boolean; gulls?: boolean; birds?: number; cafe?: boolean; market?: number; harbor?: number; plaza?: number; tropical?: boolean; cave?: boolean } = {}) {
     const ctx = this.ctx;
     surf *= surfLift ? RUINS_SURF_GAIN : 1;
     this.surfTarget = on ? surf : 0;
@@ -1366,6 +1384,7 @@ export class AudioSystem {
     this.amb ??= { nextGull: now + 4, nextBird: now + 2, nextClink: now + 3, nextBell: now + 5, nextHorn: now + 40 + Math.random() * 40, nextTune: now + 12 + Math.random() * 15 };
     this.loop("sea", surf, surfLift ? RUINS_SURF_EASE : undefined);
     this.loop("market", market);
+    this.loop("cave", cave ? 0.65 : 0);
     if (gulls && now > this.amb.nextGull) {
       this.amb.nextGull = now + 6 + Math.random() * 9;
       const calls = 1 + Math.floor(Math.random() * 3);
@@ -1854,8 +1873,8 @@ export class AudioSystem {
 
   /** A held sound made of noise, for as long as it is given a level: a sliding car's tires ("squeal": a high, narrow
    *  screech), the air at speed ("wind": low and wide). `level` 0–1 (0: it fades out and stops), `tone` 0–1: higher. */
-  private held = new Map<string, { ctx: AudioContext; src: AudioBufferSourceNode; f: BiquadFilterNode; gain: GainNode }>();
-  rush(name: "squeal" | "wind", level: number, tone = 0.5) {
+  private held = new Map<string, { ctx: AudioContext; src: AudioBufferSourceNode; f: BiquadFilterNode; gain: GainNode; pan?: StereoPannerNode; recorded?: boolean }>();
+  rush(name: "squeal" | "wind" | "surfRail", level: number, tone = 0.5, pan = 0, stereo = false) {
     if (name === "wind") { this.windTarget = level; this.windGain = 0; }
     let h = this.held.get(name);
     const ctx = this.ctx;
@@ -1864,27 +1883,34 @@ export class AudioSystem {
       this.held.delete(name); h = undefined;
       try {
         old.gain.gain.cancelScheduledValues(at); old.gain.gain.setTargetAtTime(0, at, 0.06);
-        old.src.stop(at + 0.35);
-        old.src.onended = () => { for (const n of [old.src, old.f, old.gain]) n.disconnect(); };
+        old.src.stop(at + (name === "surfRail" ? 0.18 : 0.35));
+        old.src.onended = () => { for (const n of [old.src, old.f, old.gain, old.pan]) n?.disconnect(); };
       } catch { /* the context is gone */ }
     }
     if (level <= 0.01 || this.volume <= 0 || !ctx || ctx.state !== "running") return;
-    const squeal = name === "squeal";
+    const squeal = name === "squeal", rail = name === "surfRail";
     if (!h) {
       const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), gain = ctx.createGain();
-      src.buffer = this.hiss(ctx); src.loop = true;
-      f.type = squeal ? "bandpass" : "lowpass"; f.Q.value = squeal ? 7 : 0.5;
+      const recording = rail ? this.takesOf(ctx, "surfRail").bufs[0] : undefined;
+      src.buffer = recording ?? this.hiss(ctx); src.loop = true;
+      f.type = squeal || rail ? "bandpass" : "lowpass"; f.Q.value = squeal ? 7 : rail ? 0.8 : 0.5;
+      const panner = rail && stereo && ctx.createStereoPanner ? ctx.createStereoPanner() : undefined;
       gain.gain.value = 0;
-      src.connect(f); f.connect(gain); gain.connect(this.out(ctx));
+      src.connect(f); f.connect(gain);
+      const out = rail ? this.surfOut(ctx) : this.out(ctx);
+      if (panner) { gain.connect(panner); panner.connect(out); }
+      else gain.connect(out);
       src.start(0, Math.random());
-      this.held.set(name, (h = { ctx, src, f, gain }));
+      this.held.set(name, (h = { ctx, src, f, gain, pan: panner, recorded: !!recording }));
     }
     const at = ctx.currentTime, k = Math.max(0, Math.min(1, level)), tn = Math.max(0, Math.min(1, tone));
-    h.f.frequency.setTargetAtTime(squeal ? 1250 + 900 * tn : 260 + 900 * tn, at, 0.07);
+    h.f.frequency.setTargetAtTime(squeal ? 1250 + 900 * tn : rail ? 900 + 1700 * tn : 260 + 900 * tn, at, 0.07);
     h.src.playbackRate.setTargetAtTime(squeal ? 0.9 + 0.3 * tn : 1, at, 0.1);
-    const gain = this.volume * (squeal ? 0.05 : 0.035) * k * (0.55 + 0.45 * this.underMusic);
+    const strength = squeal ? 0.05 : rail && h.recorded ? SAMPLES.surfRail.gain : 0.035;
+    const gain = this.volume * strength * k * (0.55 + 0.45 * this.underMusic);
     h.gain.gain.setTargetAtTime(gain, at, 0.06);
-    if (!squeal) this.windGain = gain;
+    h.pan?.pan.setTargetAtTime(pan, at, 0.07);
+    if (name === "wind") this.windGain = gain;
   }
 
   /** A short rush of air: the kick out of a slide. */
@@ -1962,7 +1988,7 @@ export class AudioSystem {
 
   /** One quiet layer of filtered water or air, with the same world bus as splashes. */
   private surfNoise(sweep: [number, number, number], envelope: [number, number, number], pan = 0, delay = 0) {
-    if (this.volume <= 0 || this.soundsLevel <= 0 || this.hushed.size) return;
+    if (this.volume <= 0 || this.soundsLevel <= 0 || !this.surfGain()) return;
     const ctx = this.ac();
     if (!ctx) return;
     const [startHz, peakHz, endHz] = sweep;
@@ -1985,7 +2011,7 @@ export class AudioSystem {
     band.connect(gain);
     const stereo = pan !== 0 && typeof ctx.createStereoPanner === "function" ? ctx.createStereoPanner() : null;
     if (stereo) { stereo.pan.value = pan; gain.connect(stereo); }
-    (stereo ?? gain).connect(this.out(ctx));
+    (stereo ?? gain).connect(this.surfOut(ctx));
     src.onended = () => { src.disconnect(); band.disconnect(); gain.disconnect(); stereo?.disconnect(); };
     src.start(start, Math.random());
     src.stop(end);
@@ -2006,13 +2032,29 @@ export class AudioSystem {
     this.surfNoise([820, hand < 0 ? 1700 : 1950, 520], [0.038, 0.25, 0.048], hand * 0.24);
   }
 
-  surfWaveRush() { this.surfNoise([360, 1550, 920], [0.65, 1.03, 0.077]); }
+  surfWaveRush() { if (!this.sample("surfRush")) this.surfNoise([360, 1550, 920], [0.65, 1.03, 0.077]); }
   surfWaveBreak() { this.surfNoise([630, 2100, 420], [0.085, 0.88, 0.082]); }
-  surfStand() { this.surfNoise([520, 2280, 780], [0.038, 0.18, 0.057]); }
+  surfStand() { if (!this.sample("surfPopUp")) this.surfNoise([520, 2280, 780], [0.038, 0.18, 0.057]); }
 
   surfWipeout() {
+    if (this.sample("surfFall")) return;
     this.surfNoise([900, 2600, 620], [0.026, 0.34, 0.082]);
     this.surfNoise([540, 1050, 330], [0.12, 0.72, 0.064], 0, 0.11);
+  }
+
+  private surfCarveStop?: () => void;
+  surfCarve() {
+    this.surfCarveStop?.();
+    this.surfCarveStop = this.sampleShot("surfCarve");
+  }
+  surfBoard(lean: number, boost: boolean, skid: boolean, stereo: boolean) {
+    this.rush("surfRail", skid ? 0.75 : boost ? 1 : 0.25 + 0.57 * Math.abs(lean),
+      skid ? 1 : boost ? 0.82 : Math.abs(lean), stereo ? lean * 0.55 : 0, stereo);
+  }
+  stopSurfBoard() {
+    this.rush("surfRail", 0);
+    this.surfCarveStop?.();
+    this.surfCarveStop = undefined;
   }
 
   // ---- A recorded line heard from somewhere in the world (a glyph stone in the grotto calling, src/game/cave): on
@@ -2020,16 +2062,17 @@ export class AudioSystem {
   // as long as it plays, with a little of a cave's echo behind it. One at a time.
   private calling: (() => void) | null = null;
   /** Resolves when the line has been said (false: no recording of it, or it could not be played now). */
-  async callFrom(voice: string, speed: number, text: string, at: () => { gain: number; pan: number }): Promise<boolean> {
+  async callFrom(voice: string, speed: number, text: string, at: () => { gain: number; pan: number }, signal?: AbortSignal): Promise<boolean> {
+    if (signal?.aborted) return false;
     this.stopCall();
     await this.init();
-    if (!this.ready) return false;
+    if (signal?.aborted || !this.ready) return false;
     const key = this.recordingKey(voice, speed, text);
     if (!this.manifest[key]) return false;
     let buffer: AudioBuffer;
     try { buffer = await this.recordingBuffer(key, false); } catch { return false; }
     const ctx = this.ctx;
-    if (!ctx || ctx.state !== "running" || document.hidden || this.volume <= 0) return false;
+    if (signal?.aborted || !ctx || ctx.state !== "running" || document.hidden || this.volume <= 0) return false;
     this.stopCall();
     return new Promise((done) => {
       const src = ctx.createBufferSource(), gain = ctx.createGain(), out = this.out(ctx);
@@ -2053,6 +2096,7 @@ export class AudioSystem {
         if (over) return;
         over = true;
         clearInterval(timer);
+        signal?.removeEventListener("abort", stop);
         src.onended = null;
         try { src.stop(); } catch { /* not started or already over */ }
         // (the echo's tail rings out, then everything lets go)
@@ -2062,6 +2106,7 @@ export class AudioSystem {
       };
       const stop = () => end(false);
       this.calling = stop;
+      signal?.addEventListener("abort", stop, { once: true });
       src.onended = () => end(true);
       src.start();
     });
@@ -2143,11 +2188,15 @@ export class AudioSystem {
     }, 900);
   }
   /** A stone lit, a gate opened: a few bright notes going up, ringing on (an effect: heard over everything). */
-  chime(kind: "stone" | "gate" | "heart" = "stone") {
+  chime(kind: "stone" | "gate" | "heart" = "stone", ordinal = 1) {
+    const level = Math.min(3, Math.max(1, ordinal));
+    const clip = kind === "gate" ? "caveChord" : kind === "stone"
+      ? (["caveNoteOne", "caveNoteTwo", "caveNoteThree"] as const)[level - 1] : undefined;
+    if (clip && this.sample(clip)) return;
     const ctx = this.ac();
-    if (!ctx) return;
+    if (!ctx || !this.volume) return;
     const now = ctx.currentTime, out = this.fx(ctx), v = this.volume * 0.16;
-    const notes = kind === "stone" ? [659.3, 880, 1318.5] : kind === "gate" ? [392, 523.3, 659.3, 784, 1046.5] : [392, 523.3, 659.3, 784, 1046.5, 1318.5, 1568, 2093];
+    const notes = kind === "stone" ? [[523.3, 784, 1046.5], [659.3, 880, 1318.5], [784, 1046.5, 1568]][level - 1] : kind === "gate" ? [392, 523.3, 659.3, 784, 1046.5] : [392, 523.3, 659.3, 784, 1046.5, 1318.5, 1568, 2093];
     notes.forEach((f, i) => {
       const at = now + i * (kind === "stone" ? 0.09 : 0.12);
       this.note(f, at, kind === "stone" ? 1.4 : 2.4, "sine", v, out, 0.01);
@@ -2214,23 +2263,125 @@ export class AudioSystem {
     const ctx = this.context();
     if (ctx) for (const name of names) this.takesOf(ctx, name);
   }
-  /** Play one of a recorded effect's takes on the effects bus; false (and nothing played) while none is loaded. */
-  sample(name: SampleName, intensity = 1): boolean {
-    if (this.privateCaptures) return false;
-    if (this.volume <= 0) return false;
+
+  /** Start a predecoded pool cue on the voice channel, with the same interrupt and lip-sync ownership as a line. */
+  playPoolCall(name: PoolVoiceSample, slow: boolean, visual?: VoiceVisualOwner): Promise<boolean> {
+    this.stop();
+    if (this.privateCaptures || this.volume <= 0 || globalThis.document?.hidden) return Promise.resolve(false);
     const ctx = this.ac();
-    if (!ctx) return false;
+    if (!ctx || ctx.state !== "running") return Promise.resolve(false);
+    const [buffer] = this.takesOf(ctx, name).bufs;
+    if (!buffer || !playbackRoute(true)) return Promise.resolve(false);
+    const source = ctx.createBufferSource(), gain = ctx.createGain();
+    const rate = slow ? 0.82 : 1;
+    const start = ctx.currentTime;
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
+    gain.gain.value = this.volume * SAMPLES[name].gain;
+    const clip = { key: name, done: false, position: () => Math.min(buffer.duration, (ctx.currentTime - start) * rate) };
+    if (visual) this.envelope(name, buffer);
+    this.clip = clip;
+    return new Promise((resolve) => {
+      const release = holdPlaybackRoute();
+      const hidden = () => { if (document.hidden) request.finish(false); };
+      const interrupted = () => { if (ctx.state !== "running") request.finish(false); };
+      const request: PlaybackRequest = {
+        done: false, optional: true, visual, visualStartedAt: 0, visualVolume: gain.gain.value,
+        fail: () => request.finish(false),
+        cleanup: () => {
+          document.removeEventListener("visibilitychange", hidden);
+          ctx.removeEventListener("statechange", interrupted);
+          source.onended = null;
+          source.disconnect();
+          gain.disconnect();
+          release();
+        },
+        finish: (completed) => {
+          if (request.done) return;
+          request.done = clip.done = true;
+          request.cleanup();
+          if (!completed) {
+            try { source.stop(); } catch { /* The source may have failed to start. */ }
+          }
+          if (completed && visual) (this.visualEnds ??= new WeakSet()).add(visual);
+          if (this.request === request) { this.request = null; this.setState("idle"); }
+          resolve(completed);
+        },
+      };
+      document.addEventListener("visibilitychange", hidden);
+      ctx.addEventListener("statechange", interrupted);
+      this.request = request;
+      source.connect(gain);
+      gain.connect(ctx.destination);
+      source.onended = () => request.finish(true);
+      try { source.start(); }
+      catch { request.finish(false); return; }
+      this.setState("playing");
+      audioDiagnostic("buffer.playing", { clipId: name, pipeline: "buffer", duration: buffer.duration, playbackRate: rate });
+    });
+  }
+
+  /** Play one of a recorded effect's takes on the effects bus; false (and nothing played) while none is loaded. */
+  sample(name: SampleName, intensity = 1, pan = 0, semitones = 0): boolean {
+    return !!this.sampleShot(name, intensity, pan, semitones);
+  }
+
+  /** A recording with a cut-off for a projector pause or exit. */
+  sampleShot(name: SampleName, intensity = 1, pan = 0, semitones = 0) {
+    if (this.privateCaptures) return;
+    if (this.volume <= 0) return;
+    const ctx = this.ac();
+    if (!ctx) return;
     const { bufs } = this.takesOf(ctx, name);
-    if (!bufs.length) return false;
+    if (!bufs.length) return;
     audioDiagnostic("context.effect", { reason: name, recorded: true });
+    const out = name.startsWith("surf") ? this.surfOut(ctx) : this.fx(ctx);
     const src = ctx.createBufferSource(), gain = ctx.createGain();
     src.buffer = bufs[Math.floor(Math.random() * bufs.length)];
-    src.playbackRate.value = 0.96 + Math.random() * 0.08;
+    src.playbackRate.value = (0.96 + Math.random() * 0.08) * 2 ** (semitones / 12);
     gain.gain.value = this.volume * SAMPLES[name].gain * Math.min(1, Math.max(0, intensity));
-    src.connect(gain); gain.connect(this.fx(ctx));
-    src.onended = () => { src.disconnect(); gain.disconnect(); };
+    const stereo = pan && typeof ctx.createStereoPanner === "function" ? ctx.createStereoPanner() : null;
+    if (stereo) {
+      stereo.pan.value = Math.max(-0.65, Math.min(0.65, pan));
+      gain.connect(stereo); stereo.connect(out);
+    } else gain.connect(out);
+    src.connect(gain);
+    const release = () => { src.onended = null; src.disconnect(); gain.disconnect(); stereo?.disconnect(); };
+    src.onended = release;
     src.start();
-    return true;
+    return () => { if (src.onended) { src.stop(); release(); } };
+  }
+
+  poolWater(name: "poolWade" | "poolBallSplash", intensity: number) {
+    if (!this.privateCaptures && !this.sample(name, intensity)) this.splash(intensity);
+  }
+
+  poolPalm(intensity: number, pan: number, semitones = 0) {
+    if (this.privateCaptures || this.volume <= 0 || this.sample("poolPalm", intensity, pan, semitones)) return;
+    const ctx = this.ac();
+    if (!ctx) return;
+    audioDiagnostic("context.effect", { reason: "poolPalm", recorded: false });
+    const now = ctx.currentTime;
+    const out = pan && typeof ctx.createStereoPanner === "function" ? ctx.createStereoPanner() : ctx.createGain();
+    if ("pan" in out) out.pan.value = Math.max(-0.65, Math.min(0.65, pan));
+    out.connect(this.fx(ctx));
+    const tap = ctx.createOscillator(), body = ctx.createGain();
+    tap.type = "triangle";
+    tap.frequency.setValueAtTime(286 * 2 ** (semitones / 12), now);
+    tap.frequency.exponentialRampToValueAtTime(174 * 2 ** (semitones / 12), now + 0.09);
+    const volume = Math.max(0.0001, this.volume * intensity * 0.23);
+    body.gain.setValueAtTime(volume, now);
+    body.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+    tap.connect(body); body.connect(out);
+    const attack = ctx.createBufferSource(), edge = ctx.createBiquadFilter(), click = ctx.createGain();
+    attack.buffer = this.noiseBurst(ctx);
+    edge.type = "bandpass"; edge.frequency.value = 1150;
+    click.gain.setValueAtTime(volume * 0.62, now);
+    click.gain.exponentialRampToValueAtTime(0.0001, now + 0.024);
+    attack.connect(edge); edge.connect(click); click.connect(out);
+    attack.start(now); attack.stop(now + 0.025);
+    tap.start(now); tap.stop(now + 0.09);
+    tap.onended = () => { tap.disconnect(); body.disconnect(); attack.disconnect(); edge.disconnect(); click.disconnect(); out.disconnect(); };
   }
 
   matContact(contact: MatContact, light: boolean) {
@@ -2273,6 +2424,7 @@ export class AudioSystem {
         break;
       case "shutter": tone(1650, 0, 0.032, "square", vol * 0.28); tone(440, 0.032, 0.063, "triangle", vol * 0.45); break;
       case "cueStrike": tone(1140, 0, 0.05, "triangle", vol * 0.8); tone(276, 0, 0.07, "sine", vol * 0.27); break;
+      case "poolCall": tone(665, 0, 0.071, "sine", vol * 0.85); tone(950, 0.047, 0.086, "triangle", vol * 0.56); break;
       case "poolClick": tone(1740, 0, 0.043, "triangle", vol * 0.64); tone(840, 0, 0.047, "sine", vol * 0.3); break;
       case "poolCushion": tone(142, 0, 0.077, "triangle", vol * 0.58); break;
       case "poolDrop": tone(305, 0, 0.09, "triangle", vol * 0.48); tone(103, 0.055, 0.13, "triangle", vol * 0.41); break;

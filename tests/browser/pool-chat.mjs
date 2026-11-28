@@ -4,9 +4,10 @@ import assert from "node:assert/strict";
 import { launchPoolBrowser, poolPage, poolViewports } from "./pool-browser.mjs";
 
 const sit = "x09-alberca";
+const sizes = process.env.WORLD_SIZES?.split(",").map((size) => size.split("x").map(Number)) ?? poolViewports;
 const browser = await launchPoolBrowser();
 try {
-  for (const viewport of poolViewports) {
+  for (const viewport of sizes) {
     const { page, context, phone, label, errors, open, shot } = await poolPage(browser, viewport);
     await open({ sit });
     await page.waitForFunction(() => !!window.__ew?.store);
@@ -24,7 +25,10 @@ try {
     }, sit);
 
     const turn = (step) => page.waitForFunction(([sitId, stepId]) => {
-      const { conv } = window.__ew.store.getState();
+      const { audio, store } = window.__ew;
+      // This mute fixture still exercises the real transcript and turn flow. Local dev may lack the MP3s.
+      if (audio.getState() === "unavailable") audio.continueReading();
+      const { conv } = store.getState();
       return conv.active && conv.sitId === sitId && conv.hostId === "vale" && conv.phase === "you" && conv.stepId === stepId;
     }, [sit, step], { timeout: 30000 });
     const submit = (text) => page.evaluate((answer) => {
@@ -46,7 +50,8 @@ try {
     await submit("¿Cuántos años tienes?");
 
     await page.waitForFunction(() => {
-      const { game, store } = window.__ew;
+      const { audio, game, store } = window.__ew;
+      if (audio.getState() === "unavailable") audio.continueReading();
       const { conv, hud } = store.getState();
       return conv.completed && !conv.active && game.modes.active?.id === "pool"
         && game.pool.debug().phase === "opening" && game.rig.mode === "stage" && hud.fade === 0;

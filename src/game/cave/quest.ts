@@ -10,6 +10,8 @@
 // nextLine). The first time through nothing changes.
 import type * as THREE from "three";
 import { audio } from "../audio";
+import { MODE_SAMPLES } from "../soundscape";
+import { richFx } from "../quality";
 import { useStore } from "../../state/store";
 import { GLOBAL } from "../../content/global";
 import { NPCS } from "../../content/npcs";
@@ -35,7 +37,7 @@ export interface GlyphQuiz {
   text: string; lt: string; s?: Sentence;
   options: string[]; answer: number;
   /** The meanings already tried and wrong; the words shown (after a miss, or asked for); solved. */
-  wrong: number[]; shown: boolean; solved: boolean;
+  wrong: number[]; shown: boolean; solved: boolean; expanded?: boolean;
   /** Saying it back: the microphone's state and what it heard. */
   mic: "off" | "listening" | "missed" | "unsupported"; heard: string;
 }
@@ -46,6 +48,7 @@ export interface CaveCard { n: number; of: number; name: string; lt: string; lit
 const REARM = 40;
 /** From how near the tree is spoken with (m from its middle: on its island), and where the first time starts by itself. */
 const TREE_REACH = 4.7, TREE_AUTO = 3.6;
+const FIRST_STONE = P.CHAMBERS[0].stones[0];
 
 /** Everything open, whatever has been done in the town (to look round: `?gruta=all` in the page's address). */
 const SEE_ALL = (() => { try { return /[?&#]gruta=all\b/.test(location.search + location.hash); } catch { return false; } })();
@@ -66,7 +69,9 @@ interface GlyphOpening {
   id: string;
   phrase: P.Phrase;
   wrongReplay?: ReturnType<typeof setTimeout>;
-  complete?: () => void;
+  number: number;
+  playback?: AbortController;
+  studyPlayback?: boolean;
 }
 
 let openingNumber = 0;
@@ -79,8 +84,10 @@ export class CaveQuest {
   private readonly starters = starters();
   private voice = "";
   private nextCall = 2.5;
+  private firstKinCall = false;
   private turn = 0;
-  private callingId: string | null = null;
+  private calling?: AbortController;
+  private callFlash = 0;
   private warned = new Map<string, number>();
   private cardT = 0;
   private attempt: ReturnType<typeof createSpeechAttempt> | null = null;
@@ -98,7 +105,8 @@ export class CaveQuest {
   private treeAsked = false;
   private petalT = 0;
 
-  constructor(private view: CaveView, private hooks: { tree?: () => void; gates?: (save: P.CaveSave, all: boolean) => void } = {}) {
+  constructor(private view: CaveView, private hooks: { tree?: () => void; gates?: (save: P.CaveSave, all: boolean) => void; kinDirection?: () => number | undefined } = {}) {
+    audio.preload(MODE_SAMPLES.cave);
     const st = useStore.getState();
     let s = save();
     // Older saves may have the final stone but still be waiting for its card to close.
@@ -117,8 +125,18 @@ export class CaveQuest {
     this.card(0);
     if (!s.seen) {
       useStore.getState().updateProgress((p) => { p.cave = { ...(p.cave ?? P.emptyCave()), seen: true }; });
-      setTimeout(() => { if (this.alive) useStore.getState().toast({ kind: "tip", title: L("Radai Aluksų grotą!"), body: L("Čia gyvena aluksai – mažos majų miško dvasios. Pasikalbėk su Kinu: jis saugo kelią."), ms: 9000 }); }, 1800);
+      if (!s.passed.includes("kin")) setTimeout(() => {
+        if (this.alive && !save().passed.includes("kin")) useStore.getState().toast({
+          kind: "tip", caveKeeper: "kin", title: L("Radai Aluksų grotą!"),
+          body: L("Čia gyvena aluksai – mažos majų miško dvasios. Pasikalbėk su Kinu: jis saugo kelią."), ms: 9000,
+        });
+      }, 1800);
     }
+  }
+
+  get readerBlocking() {
+    const glyph = useStore.getState().hud.glyph;
+    return !!glyph && glyph.opening === this.glyphOpening?.number && (!glyph.solved || !!glyph.expanded);
   }
 
   /** Lit, as the learner sees it: saved for good the first time through; for this visit once the stones speak again. */
@@ -183,14 +201,8 @@ export class CaveQuest {
   dispose() {
     if (!this.alive) return;
     this.alive = false;
-    if (this.glyphOpening) {
-      clearTimeout(this.glyphOpening.wrongReplay);
-      this.glyphOpening = null;
-      audio.stop();
-    }
-    this.attempt?.dispose();
-    this.attempt = null;
-    audio.stopCall();
+    this.close();
+    this.stopCalling();
     audio.stopCave();
     useStore.getState().setHud({ cave: null, glyph: null });
   }
@@ -220,8 +232,20 @@ export class CaveQuest {
     let falls = 0;
     for (const f of P.FALLS) falls = Math.max(falls, 1 - Math.hypot(f.x - p.x, f.z - p.z) / 26);
     audio.cave(!quiet && !document.hidden, { falls, deep: here / 4 });
-    if (quiet) { if (this.callingId) { audio.stopCall(); this.callingId = null; this.view.setCalling(null); } this.nextCall = Math.max(this.nextCall, 1.2); }
-    else if (!this.callingId && (this.nextCall -= dt) <= 0) this.call(s, here);
+    if (quiet || this.readerBlocking || this.glyphOpening?.playback) {
+      this.stopCalling();
+      this.nextCall = Math.max(this.nextCall, 1.2);
+    } else if (this.firstKinCall) {
+      const phrase = this.pool.get(P.firstLine(FIRST_STONE.id));
+      if (this.isLit(FIRST_STONE.id, s)) this.firstKinCall = false;
+      else if (!audio.volume || phrase) {
+        this.firstKinCall = false;
+        this.ear.yaw = this.hooks.kinDirection?.() ?? yaw;
+        this.sayFromStone(FIRST_STONE, phrase?.en, true);
+      }
+    } else if (this.callFlash > 0 && (this.callFlash -= dt) <= 0) {
+      this.stopCalling();
+    } else if (!this.calling && (this.nextCall -= dt) <= 0) this.call(s, here);
     // a shut gate one walks up to says why
     for (const g of P.GATES) {
       const d = Math.hypot(g.x - p.x, g.z - p.z), state = P.gateState(g, s, SEE_ALL);
@@ -230,7 +254,7 @@ export class CaveQuest {
       if (now - last < 10) continue;
       this.warned.set(g.id, now);
       const st = useStore.getState();
-      if (state.why === "alux") st.toast({ kind: "info", title: L("Kelias uždarytas"), body: L("Pirmiausia pasikalbėk su {name}.", { name: NPCS["alux_" + g.alux]?.name ?? "" }) });
+      if (state.why === "alux") st.toast({ kind: "info", caveKeeper: g.alux, title: L("Kelias uždarytas"), body: L("Pirmiausia pasikalbėk su {name}.", { name: NPCS["alux_" + g.alux]?.name ?? "" }) });
       else st.toast({ kind: "info", title: L("Vartai dar uždaryti"), body: L("Jie atsivers, kai užsidegs visi trys šios salės akmenys. Klausyk, kur jie kalba.") });
     }
     // once the stones speak again: a stone that was understood rests a while, then wakes with its next line
@@ -245,7 +269,7 @@ export class CaveQuest {
     // the tree: the first time the learner comes up to it after the heart is found, it speaks by itself; and while it
     // speaks, petals of light come down round it
     const tree = P.TREES[1], td = Math.hypot(p.x - tree.x, p.z - tree.z);
-    if (s.heart && !s.tree && !this.treeAsked && !quiet && td < TREE_AUTO && !useStore.getState().hud.glyph) { this.treeAsked = true; this.hooks.tree?.(); }
+    if (s.heart && !s.tree && !this.treeAsked && !quiet && td < TREE_AUTO && !this.readerBlocking && !this.glyphOpening?.playback) { this.treeAsked = true; this.hooks.tree?.(); }
     const conv = useStore.getState().conv;
     if (conv.active && conv.sitId === P.TREE_SIT && conv.speaking !== null && (this.petalT -= dt) <= 0) {
       this.petalT = 1.1 + Math.random() * 0.8;
@@ -260,17 +284,40 @@ export class CaveQuest {
     // (nothing calls before Kin has said what the stones are)
     const waiting = s.passed.includes("kin") || SEE_ALL ? P.CHAMBERS[here].stones.filter((q) => !this.isLit(q.id, s) && this.phrases.has(q.id)) : [];
     if (here + 1 > P.chambersOpen(s, SEE_ALL) || !waiting.length) { this.nextCall = 1.5; return; }
-    const stone = waiting[this.turn++ % waiting.length], phrase = this.phrases.get(stone.id)!;
-    this.callingId = stone.id;
+    const stone = waiting[this.turn++ % waiting.length];
+    this.sayFromStone(stone, this.phrases.get(stone.id)!.en);
+  }
+
+  private sayFromStone(stone: P.Stone, text: string | undefined, first = false) {
+    const owner = this.calling = new AbortController();
     this.view.setCalling(stone.id);
-    const at = () => { const h = P.heard(this.ear.x, this.ear.z, this.ear.yaw, stone.x, stone.z); return { gain: h.gain, pan: h.pan }; };
-    void audio.callFrom(this.voice, 1, phrase.en, at).then((said) => {
-      if (this.callingId !== stone.id) return;
-      this.callingId = null;
-      this.view.setCalling(null);
+    if (!audio.volume || !text) {
+      this.callFlash = 1.2;
+      this.nextCall = 2.5;
+      useStore.getState().setHud({ caveBearing: { x: stone.x - this.ear.x, z: stone.z - this.ear.z } });
+      return;
+    }
+    const at = () => {
+      const h = P.heard(this.ear.x, this.ear.z, this.ear.yaw, stone.x, stone.z);
+      return { gain: first ? Math.max(h.gain, 0.24) : h.gain, pan: h.pan };
+    };
+    void audio.callFrom(this.voice, 1, text, at, owner.signal).then((said) => {
+      if (this.calling !== owner) return;
+      if (said && richFx() && useStore.getState().settings.quality === "high") this.callFlash = 0.5;
+      else this.stopCalling();
       // (a breath between them; longer when nothing could be played: no clip, the sound off)
       this.nextCall = said ? 2.1 + Math.random() * 1.2 : 3.5;
     });
+  }
+
+  private stopCalling() {
+    if (!this.calling) return;
+    this.calling.abort();
+    this.calling = undefined;
+    this.callFlash = 0;
+    this.view.setCalling(null);
+    const st = useStore.getState();
+    if (st.hud.caveBearing) st.setHud({ caveBearing: undefined });
   }
 
   private card(here: number) {
@@ -295,33 +342,57 @@ export class CaveQuest {
   /** The stone's card opens: it says its phrase, the learner picks its meaning or says it back. */
   open(id: string) {
     const phrase = this.phrases.get(id);
-    if (!this.alive || !phrase || useStore.getState().hud.glyph) return;
-    audio.stopCall(); this.callingId = null; this.view.setCalling(null);
+    if (!this.alive || !phrase || this.readerBlocking || this.isLit(id)) return false;
+    this.close();
+    this.stopCalling();
     const line = { ...phrase }, situationId = line.id ? P.TREE_SIT : line.sitId ?? "";
     const { options, answer } = stoneMeaningChoices(id, line, save().lit.length, this.meanings);
     const source = situationId ? { situationId } : { situationId, sourceLabel: L("Kalbantis akmuo") };
-    this.glyphOpening = { id, phrase: line };
-    useStore.getState().setHud({ prompt: null, glyph: { id, opening: ++openingNumber, source, text: line.en, lt: line.lt, s: line.s, options, answer, wrong: [], shown: false, solved: false, mic: speechSupported() ? "off" : "unsupported", heard: "" } });
-    void this.playGlyph(line.en);
+    const opening = this.glyphOpening = { id, phrase: line, number: ++openingNumber };
+    useStore.getState().setHud({ prompt: null, glyph: { id, opening: opening.number, source, text: line.en, lt: line.lt, s: line.s, options, answer, wrong: [], shown: false, solved: false, mic: speechSupported() ? "off" : "unsupported", heard: "" } });
+    this.playGlyph(opening);
+    return true;
   }
-  private patch(p: Partial<GlyphQuiz>) { const g = useStore.getState().hud.glyph; if (g) useStore.getState().setHud({ glyph: { ...g, ...p } }); }
+  private patch(p: Partial<GlyphQuiz>) {
+    const st = useStore.getState(), g = st.hud.glyph;
+    if (g && g.opening === this.glyphOpening?.number) st.setHud({ glyph: { ...g, ...p } });
+  }
+
+  toggleStudy(openingId: number) {
+    const g = useStore.getState().hud.glyph;
+    if (!g?.solved || g.opening !== openingId || this.glyphOpening?.number !== openingId) return;
+    this.patch({ expanded: !g.expanded });
+    if (!g.expanded) this.stopCalling();
+  }
+
   /** The stone says it again. */
-  say() {
+  say(openingId = this.glyphOpening?.number) {
     const opening = this.glyphOpening;
-    if (!opening || this.attempt?.running) return;
+    if (!opening || opening.number !== openingId || this.attempt?.running || (opening.playback && opening.studyPlayback)) return;
     clearTimeout(opening.wrongReplay);
-    void this.playGlyph(opening.phrase.en);
+    this.playGlyph(opening);
   }
 
-  private playGlyph(text: string) {
-    return audio.play(this.voice, 1, text, { male: this.voice.endsWith("_m"), optional: true, recordingOnly: true });
+  private playGlyph(opening: GlyphOpening) {
+    this.stopCalling();
+    this.nextCall = 1.6;
+    opening.playback?.abort();
+    const playback = opening.playback = new AbortController();
+    opening.studyPlayback = !!useStore.getState().hud.glyph?.solved;
+    void audio.play(this.voice, 1, opening.phrase.en, {
+      male: this.voice.endsWith("_m"), optional: true, recordingOnly: true, signal: playback.signal,
+    }).then(() => {
+      if (this.glyphOpening === opening && opening.playback === playback) opening.playback = undefined;
+    });
   }
 
-  showWords() { this.patch({ shown: true }); }
+  showWords(openingId = this.glyphOpening?.number) {
+    if (this.glyphOpening?.number === openingId) this.patch({ shown: true });
+  }
   /** A meaning picked. */
-  pick(i: number) {
+  pick(i: number, openingId = this.glyphOpening?.number) {
     const g = useStore.getState().hud.glyph, opening = this.glyphOpening;
-    if (!g || g.solved || !opening || !g.options[i] || g.wrong.includes(i)) return;
+    if (!g || g.solved || !opening || opening.number !== openingId || !g.options[i] || g.wrong.includes(i)) return;
     if (i === g.answer) { this.solve(); return; }
     audio.sfx("error");
     this.patch({ wrong: [...g.wrong, i], shown: true });
@@ -331,13 +402,14 @@ export class CaveQuest {
     }, 500);
   }
   /** Saying it back: the microphone listens for the stone's phrase. */
-  listen() {
-    if (!this.glyphOpening) return;
+  listen(openingId = this.glyphOpening?.number) {
+    if (!this.glyphOpening || this.glyphOpening.number !== openingId) return;
     const g = useStore.getState().hud.glyph;
     if (!g || g.solved || !speechSupported()) return;
     clearTimeout(this.glyphOpening.wrongReplay);
     if (this.attempt?.running) { this.attempt.finish(); return; }
-    audio.stop();
+    this.glyphOpening.playback?.abort();
+    this.glyphOpening.playback = undefined;
     this.attempt?.dispose();
     const attempt = createSpeechAttempt({
       source: "cave glyph",
@@ -359,26 +431,27 @@ export class CaveQuest {
     attempt.start();
   }
   /** The card is put away (Esc, the cross, a tap beside it). */
-  close() {
+  close(openingId = this.glyphOpening?.number) {
     const opening = this.glyphOpening;
-    if (!opening) return;
+    if (!opening || opening.number !== openingId) return;
     this.glyphOpening = null;
     clearTimeout(opening.wrongReplay);
     this.attempt?.dispose(); this.attempt = null;
-    audio.stop();
+    opening.playback?.abort();
     useStore.getState().setHud({ glyph: null });
     this.nextCall = 1.6;
-    opening.complete?.();
   }
 
   /** The phrase was understood: the glyph lights, and whatever that opens, opens. */
   private solve() {
     const g = useStore.getState().hud.glyph, opening = this.glyphOpening;
-    if (!g || g.solved || !opening) return;
+    if (!g || g.solved || !opening || this.isLit(g.id)) return;
     clearTimeout(opening.wrongReplay);
     this.attempt?.dispose(); this.attempt = null;
     const stone = P.CHAMBERS.flatMap((c) => c.stones).find((q) => q.id === g.id)!, ci = P.CHAMBERS.findIndex((c) => c.stones.includes(stone));
     const line = opening.phrase, replay = this.replay;
+    const gate = !replay ? P.GATES.find((q) => q.stones === ci) : undefined;
+    const gateWasOpen = gate && P.gateState(gate, save(), SEE_ALL).open;
     let foundHeart = false;
     if (replay) { this.relit.add(g.id); this.rearm.set(g.id, REARM); }
     useStore.getState().updateProgress((p) => {
@@ -399,11 +472,16 @@ export class CaveQuest {
     this.patch({ solved: true, shown: true, mic: speechSupported() ? "off" : "unsupported" });
     this.view.setStone(g.id, true);
     this.view.burst(stone.x, 1.5, stone.z, "#ffd76a");
-    audio.chime("stone");
-    opening.complete = () => {
-      if (replay) this.afterAgain(); else this.after(ci, foundHeart);
-    };
-    this.patch({ solved: true, shown: true, mic: speechSupported() ? "off" : "unsupported" });
+    const unlocked = gate && !gateWasOpen && P.gateState(gate, save(), SEE_ALL).open ? gate : undefined;
+    const ordinal = replay ? P.CHAMBERS[ci].stones.filter(({ id }) => this.relit.has(id)).length : P.stonesLit(save(), ci);
+    if (!unlocked && richFx()) audio.sfx("caveGlyph");
+    if (replay) {
+      if (!this.afterAgain()) audio.chime("stone", ordinal);
+    } else {
+      if (!unlocked && !foundHeart) audio.chime("stone", ordinal);
+      this.after(ci, foundHeart, unlocked, stone);
+    }
+    this.card(P.chamberAt(this.ear.x, this.ear.z));
   }
 
   /** After a stone was understood once the stones speak again: how many lines are heard; and when every one is, the
@@ -414,13 +492,14 @@ export class CaveQuest {
       st.updateProgress((p) => { const c = p.cave ?? P.emptyCave(); c.heard = []; c.rounds = (c.rounds ?? 0) + 1; p.cave = c; });
       audio.chime("heart");
       st.toast({ kind: "stamp", title: L("Išgirdai visas akmenų frazes!"), body: L("Jų buvo {of}. Akmenys pradeda iš naujo – ir tu jau daug ką supranti.", { of: g.of }), ms: 9000 });
-      return;
+      return true;
     }
     st.toast({ kind: "success", title: L("Akmuo užsidegė!"), body: L("Išgirsta frazių: {n} iš {of}.", g), ms: 3200 });
+    return false;
   }
 
   /** After a stone lit in chamber `ci`: its gate, or the heart. */
-  private after(ci: number, foundHeart: boolean) {
+  private after(ci: number, foundHeart: boolean, gate: P.Gate | undefined, stone: P.Stone) {
     const s = save(), st = useStore.getState(), left = P.CHAMBERS[ci].stones.length - P.stonesLit(s, ci);
     if (left > 0) { st.toast({ kind: "success", title: L("Akmuo užsidegė!"), body: L("Šioje salėje liko: {n}.", { n: left }), ms: 3200 }); return; }
     if (foundHeart) {
@@ -430,13 +509,13 @@ export class CaveQuest {
       audio.chime("heart");
       st.toast({ kind: "stamp", title: L("Radai Ka'an širdį!"), body: L("Yaxché – medis, laikantis pasaulį – pražydo tau. Prieik prie jo: jis nori tau kai ką pasakyti."), ms: 9000 });
     }
-    const gate = P.GATES.find((g) => g.stones === ci);
     if (!gate) return;
     const next = P.CHAMBERS[gate.to!];
     this.view.setGate(gate.id, true);
     this.hooks.gates?.(save(), SEE_ALL);
-    this.view.burst(gate.x, 2.2, gate.z, "#7ff5ea");
+    this.view.celebrateGate?.(gate.id, stone);
     audio.chime("gate");
+    if (richFx()) audio.sfx("caveGate");
     st.toast({ kind: "success", title: L("Visi trys akmenys dega!"), body: L("Kelias atviras: „{name}“.", { name: next.name }), ms: 5200 });
   }
 
@@ -444,12 +523,22 @@ export class CaveQuest {
   pass(gate: string) {
     const g = P.GATES.find((q) => q.alux === gate);
     if (!g) return;
-    const was = save().passed.includes(gate);
-    useStore.getState().updateProgress((p) => { const c = p.cave ?? P.emptyCave(); if (!c.passed.includes(gate)) c.passed.push(gate); p.cave = c; });
+    const s = save();
+    if (s.passed.includes(gate)) return;
+    const st = useStore.getState();
+    st.updateProgress((p) => { p.cave = { ...s, passed: [...s.passed, gate] }; });
+    st.dismissCaveKeeperToasts(gate);
+    this.card(P.chamberAt(this.ear.x, this.ear.z));
     this.view.setGate(g.id, true);
     this.hooks.gates?.(save(), SEE_ALL);
-    if (!was) { this.view.burst(g.x, 2, g.z, "#7ff5ea"); audio.chime("gate"); }
-    this.nextCall = 4;
+    this.view.burst(g.x, 2, g.z, "#7ff5ea");
+    audio.chime("gate");
+    this.nextCall = 2.5;
+    if (gate === "kin" && !this.isLit(FIRST_STONE.id)) {
+      this.firstKinCall = true;
+      const phrase = this.pool.get(P.firstLine(FIRST_STONE.id));
+      if (audio.volume && phrase) void audio.prefetch([{ voice: this.voice, speed: 1, text: phrase.en }]);
+    }
   }
   get seeAll() { return SEE_ALL; }
 }

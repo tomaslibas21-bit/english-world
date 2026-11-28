@@ -9,7 +9,7 @@ import { GameExit } from "./kit/GameExit";
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { useStore } from "../state/store";
 import { useSurf, type SurfLine, type SurfUi } from "../game/surf/store";
-import { arrowFor, type Do, type SurfArrow } from "../game/surf/logic";
+import { arrowFor, type Do, type RideMark, type SurfArrow } from "../game/surf/logic";
 import { speechSupported } from "../convo/speech";
 import { game } from "../game/gameRef";
 import { Interlinear } from "./Interlinear";
@@ -20,12 +20,14 @@ import { PhraseSave } from "./kit/PhraseSave";
 import { ScoreCard, ScoreNumber } from "./kit/ScoreCard";
 import { SitIcon } from "./SitIcon";
 import { SURF } from "../content/surf";
-import { L, Lx, TL } from "./i18n";
+import { HL, L, Lx, TL } from "./i18n";
 import { ltCount } from "./lt";
 import { EDITION } from "../edition";
+import { isPhoneDevice } from "../game/quality";
 import "./surf.css";
 
 /** A line of Spanish with nothing under it but the same words: no second translation for it. */
+const EXIT = HL === "es" ? "Salir" : HL === "en" ? L("taxi:Baigti") : L("Baigti");
 const surfSource = { situationId: SURF?.situation ?? "" };
 const bare = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const sameAsGloss = (s: SurfLine["s"]) => bare(s.units.map((u) => u.lt).join(" ")) === bare(s.nat ?? "");
@@ -51,7 +53,7 @@ function Answer({ s, lt }: { s: SurfLine["s"]; lt: boolean }) {
 /** The picture of what her line asks for, in a small frame: the new one slides in over the one before it (no blank
  *  between two commands); still, with reduced motion (surf.css). Her words say the same, so it is hidden from a
  *  screen reader. */
-function Picture({ src }: { src: string }) {
+function Picture({ src, riding = false }: { src: string; riding?: boolean }) {
   const last = useRef(src);
   const [under, setUnder] = useState<string | null>(null);
   useEffect(() => {
@@ -62,7 +64,7 @@ function Picture({ src }: { src: string }) {
     return () => clearTimeout(t);
   }, [src]);
   return (
-    <div className="surf-pic" aria-hidden>
+    <div className={"surf-pic" + (riding ? " surf-ride-picture" : "")} aria-hidden>
       {under && under !== src && <img src={under} alt="" draggable={false} />}
       <img key={src} className="new" src={src} alt="" draggable={false} />
     </div>
@@ -90,7 +92,7 @@ function SurfPad({ todo }: { todo: SurfUi["todo"] }) {
   const asked = todo?.show ? arrowFor(todo.do) : [];
   useEffect(() => {
     const clear = () => {
-      for (const dir of held.current.keys()) game?.surfArrow(dir, false);
+      for (const dir of held.current.keys()) game?.surfArrow(dir, false, true);
       held.current.clear();
       setPressed([]);
     };
@@ -106,18 +108,17 @@ function SurfPad({ todo }: { todo: SurfUi["todo"] }) {
   function down(dir: SurfArrow, e: PointerEvent<HTMLButtonElement>) {
     if (e.button !== 0 || held.current.has(dir)) return;
     e.preventDefault();
-    // Touch takes pointer capture by default. Let sliding off a key release it like a mouse would.
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
     held.current.set(dir, e.pointerId);
     setPressed([...held.current.keys()]);
     game?.surfArrow(dir, true);
     navigator.vibrate?.(8);
   }
-  function up(dir: SurfArrow, id: number) {
+  function up(dir: SurfArrow, id: number, cancelled = false) {
     if (held.current.get(dir) !== id) return;
     held.current.delete(dir);
     setPressed([...held.current.keys()]);
-    game?.surfArrow(dir, false);
+    game?.surfArrow(dir, false, cancelled);
   }
   return (
     <div className={"surf-pad" + (todo?.show && todo.do === "steady" ? " still" : "")} onContextMenu={(e) => e.preventDefault()}>
@@ -125,7 +126,7 @@ function SurfPad({ todo }: { todo: SurfUi["todo"] }) {
         <button type="button" key={dir} data-dir={dir} aria-label={ARROW_NAMES[dir]} aria-pressed={pressed.includes(dir)}
           className={asked.includes(dir) ? "ask" : undefined}
           onPointerDown={(e) => down(dir, e)} onPointerUp={(e) => up(dir, e.pointerId)}
-          onPointerCancel={(e) => up(dir, e.pointerId)} onPointerLeave={(e) => up(dir, e.pointerId)}
+          onPointerCancel={(e) => up(dir, e.pointerId, true)} onPointerLeave={(e) => up(dir, e.pointerId, true)}
           onClick={(e) => {
             // Assistive controls can activate a button without a pointer.
             if (e.detail === 0) { game?.surfArrow(dir, true); game?.surfArrow(dir, false); }
@@ -140,7 +141,7 @@ function Strokes({ of, left }: { of: number; left: number }) {
 }
 
 /** Her move and its arrows, with a dot per stroke and a bar when the wave won't wait. */
-function Move({ todo, touch }: { todo: SurfUi["todo"]; touch: boolean }) {
+function Move({ todo, touch, riding }: { todo: SurfUi["todo"]; touch: boolean; riding: boolean }) {
   // The last stroke clears the move in the same frame. Give its filled dot a moment on screen too.
   const [lastStroke, setLastStroke] = useState(0);
   useEffect(() => {
@@ -159,14 +160,14 @@ function Move({ todo, touch }: { todo: SurfUi["todo"]; touch: boolean }) {
     <>
       <span className="surf-move-text">
         {still ? Lx("{what} – nieko nespausk", { what })
-          : touch ? Lx("{what} – bakstelėk {key}", { what, key }) : Lx("{what} – spausk {key}", { what, key })}
+          : riding ? <>{what} {key}</> : touch ? Lx("{what} – bakstelėk {key}", { what, key }) : Lx("{what} – spausk {key}", { what, key })}
       </span>
       {todo.of != null && todo.left != null && <Strokes of={todo.of} left={todo.left} />}
       {todo.time != null && <span className="surf-time" aria-hidden><i style={{ width: `${Math.round(todo.time * 100)}%` }} /></span>}
     </>
   );
   if (touch || still) return <div className={"surf-move" + (still ? " still" : "")} lang={EDITION.helper} role="status">{body}</div>;
-  return <button className="surf-move" lang={EDITION.helper} onPointerDown={(e) => { e.preventDefault(); game?.surfAct(todo.do); }}>{body}</button>;
+  return <button className="surf-move" lang={EDITION.helper} type="button" onClick={() => game?.surfAct(todo.do)}>{body}</button>;
 }
 
 /** The learner's turn to speak: what the microphone is doing, and its button (answering aloud on or off). */
@@ -219,7 +220,7 @@ export function SurfPicker() {
       <div className="surf-pick-card" data-pad-scope="modal">
         <header className="game-exit-header">
           <h2>{SURF && <SitIcon id={SURF.situation} size="1em" />} {L("Banglenčių pamoka")}</h2>
-          <GameExit lang={EDITION.helper} label={L("Ne dabar")} onClick={() => game?.surfStop()} />
+          <GameExit lang={EDITION.helper} label={EXIT} onClick={() => game?.surfStop()} />
         </header>
         <p>{L("Pokalbis ant bangų: instruktorė sako, tu atsakai balsu ir darai, ko ji prašo.")}</p>
         <div className="surf-levels">
@@ -238,9 +239,17 @@ export function SurfPicker() {
   );
 }
 
+function RideMarks({ marks }: { marks: readonly RideMark[] }) {
+  return <span className="surf-ride-marks" aria-hidden>{marks.map((mark, index) =>
+    <i key={index} data-ride-mark={mark} />
+  )}</span>;
+}
+
 export function SurfOverlay({ toolbar }: { toolbar: ReactNode }) {
   const s = useSurf();
-  const touch = useStore((st) => st.hud.showTouch);
+  const touch = useStore((st) => st.hud.showTouch) || isPhoneDevice();
+  const panel = useStore((st) => st.hud.panel);
+  const [help, setHelp] = useState<SurfLine | null>(null);
   const slow = useStore((st) => !!st.settings.slowVoice);
   // the translations follow the game's settings, as in every conversation: her lines (lt), the learner's (sayLt)
   const lt = useStore((st) => st.settings.lt !== false);
@@ -253,42 +262,43 @@ export function SurfOverlay({ toolbar }: { toolbar: ReactNode }) {
   const pic = line?.pic;
   const nat = line && lt && !sameAsGloss(line.s) ? line.s.nat : null;
   return (
-    <div className={"surf" + (touch ? " touch" : "")} data-phase={s.phase} data-pad-tools>
+    <div className={"surf" + (touch ? " touch" : "")} data-phase={s.phase} data-pad-tools onKeyDown={(e) => {
+      if ((e.key === "Enter" || e.key === " ") && (e.target as HTMLElement).matches("button:focus-visible")) e.stopPropagation();
+    }}>
       <div className="surf-top">
         <button className={"surf-slow" + (slow ? " on" : "")} data-pad-aux aria-pressed={slow} onClick={() => useStore.getState().setSettings({ slowVoice: !slow })}>{L("Lėčiau")}</button>
         <div className="surf-score" aria-label={L("Rezultatas")}>
           <span title={L("Bangos")}><i aria-hidden>🌊</i>{sc.waves}</span>
           <span title={L("Sekundės ant bangos")}><i aria-hidden>⏱</i>{sc.seconds}</span>
-          <span title={L("Komandos laiku")}><i aria-hidden>✓</i>{sc.followed}/{sc.asked}</span>
+          <span title={L("Komandos laiku")}><i aria-hidden>✓</i>{sc.followed}/{sc.asked}{s.marks.length > 0 && <RideMarks marks={s.marks} />}</span>
         </div>
-        {!s.over && <>{toolbar}<GameExit iconOnly data-pad-aux lang={EDITION.helper} label={L("Baigti pamoką")} onClick={() => game?.surfStop()} /></>}
+        {!s.over && <>{toolbar}<GameExit iconOnly={touch} data-pad-aux lang={EDITION.helper} label={EXIT} onClick={() => game?.surfStop()} /></>}
       </div>
       {line && !s.over && (
         <div className="surf-say">
-          <div className={"surf-card" + (pic ? " has-pic" : "") + (s.mark ? " " + s.mark : "") + (s.asked ? " asked" : "")} lang={TL}>
-            {pic && <Picture src={pic} />}
+          <div className={"surf-card" + (pic && !riding ? " has-pic" : "") + (s.mark ? " " + s.mark : "") + (s.asked ? " asked" : "")} lang={TL}>
+            {pic && !riding && <Picture src={pic} />}
             <div className="surf-words">
               <div className="surf-cue-line" data-pad-aux>
                 <div className="surf-feedback" aria-live="polite" lang={EDITION.helper}>
                   {s.mark === "ok" && <FeedbackBadge correct label={L("Teisingai!")} />}
                   {s.mark === "no" && <FeedbackBadge correct={false} label={L("Pabandyk dar kartą")} />}
                 </div>
-                <PhraseSave sentence={line.s} {...surfSource} />
+                {!riding && <PhraseSave sentence={line.s} {...surfSource} />}
                 <Interlinear s={line.s} lt={lt} ipa={false} nat={false} source={surfSource} />
               </div>
-              <div className="surf-cue-footer">
-                {(nat || riding) && (
-                  <div className="surf-cue-details">
-                    {nat && <div className="nat" lang={EDITION.helper}>{nat}</div>}
-                    {riding && <div className="surf-balance" role="meter" aria-label={L("Pusiausvyra")} aria-valuemin={0} aria-valuemax={1} aria-valuenow={s.balance}><i style={{ width: `${Math.round(s.balance * 100)}%` }} /></div>}
-                  </div>
-                )}
-                <button className="surf-again" data-pad-aux onClick={() => game?.surfRepeat()} title={L("Pakartoti")} aria-label={L("Pakartoti")} lang={EDITION.helper}><Icon name="speaker" size={19} /></button>
-              </div>
+              {nat && <div className="nat" lang={EDITION.helper}>{nat}</div>}
+              {riding && <div className="surf-balance" role="meter" aria-label={L("Pusiausvyra")} aria-valuemin={0} aria-valuemax={1} aria-valuenow={s.balance}><i style={{ width: `${Math.round(s.balance * 100)}%` }} /></div>}
+            </div>
+            <div className="surf-cue-actions">
+              {riding && touch && pic && <button type="button" className="surf-help" data-pad-aux aria-label={L("Kaip žaisti?")}
+                aria-expanded={help === line} onClick={() => setHelp(help === line ? null : line)}><Icon name="help" size={20} /></button>}
+              <button type="button" className="surf-again" data-pad-aux onClick={() => game?.surfRepeat()} title={L("Pakartoti")} aria-label={L("Pakartoti")} lang={EDITION.helper}><Icon name="speaker" size={19} /></button>
             </div>
           </div>
           {/* her line asks for a move: the move and its key, large, right under it */}
-          <Move todo={s.todo} touch={touch} />
+          <Move todo={s.todo} touch={touch} riding={riding} />
+          {riding && pic && (!touch || help === line) && <Picture src={pic} riding />}
         </div>
       )}
       {/* the learner's turn to speak: the microphone listens for one of these lines; a tap answers too */}
@@ -305,13 +315,13 @@ export function SurfOverlay({ toolbar }: { toolbar: ReactNode }) {
       )}
       {/* what the learner has just said, until she answers */}
       {s.said && !s.choice && !s.over && <div className="surf-said" lang={TL}><Icon name="check" size={18} strokeWidth={2.6} /> <span className="surf-said-words"><span>{s.said.s.en}</span>{sayLt && s.said.s.nat && <small lang={EDITION.helper}>{s.said.s.nat}</small>}</span><PhraseSave sentence={s.said.s} {...surfSource} /></div>}
-      {touch && !s.over && <SurfPad todo={s.todo} />}
+      {touch && !s.over && !panel && <SurfPad todo={s.todo} />}
       {s.over && (
-        <ScoreCard title={L("Pamoka baigta")} review={s.review} rows={[
+        <ScoreCard title={L("Pamoka baigta")} ratio={sc.asked > 0 ? sc.followed / sc.asked : undefined} review={s.review} rows={[
           { label: L("Bangos"), value: <ScoreNumber value={sc.waves} /> },
           { label: L("Sekundės ant bangos"), value: <ScoreNumber value={sc.seconds} /> },
-          { label: L("Komandos laiku"), value: <><ScoreNumber value={sc.followed} />/{sc.asked}</> },
-        ]} cornerExit={{ label: L("Į krantą"), run: () => game?.surfStop() }} actions={<>
+          { label: L("Komandos laiku"), value: <><ScoreNumber value={sc.followed} />/{sc.asked}{s.marks.length > 0 && <RideMarks marks={s.marks} />}</> },
+        ]} cornerExit={{ label: EXIT, run: () => game?.surfStop() }} actions={<>
           <button className="btn surf-level" onClick={() => game?.surfAgain("beginner")}><b>{L("Dar viena pamoka")}</b><span>{L("Pradedantiems")}</span></button>
           <button className="btn surf-level adv" onClick={() => game?.surfAgain("advanced")}><b>{L("Dar viena pamoka")}</b><span>{L("Pažengusiems")}</span></button>
         </>}>

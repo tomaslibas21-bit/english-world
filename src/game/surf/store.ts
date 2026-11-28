@@ -1,7 +1,7 @@
 // What the surf lesson shows on the screen (src/ui/Surf.tsx), kept by Game.ts as the lesson goes.
 import { create } from "zustand";
 import type { Sentence } from "../../convo/compose";
-import type { Do, Level, Phase, Score, SurfArrow } from "./logic";
+import type { Do, Level, Phase, RideMark, Score, SurfArrow } from "./logic";
 import type { PhraseReviewEntry } from "../../ui/kit/phraseLine";
 
 /** One of her lines (or an answer), and the picture of what it asks for where the edition has one (its URL). */
@@ -37,6 +37,7 @@ export interface SurfUi {
   /** The last command: followed in time, or not (for a moment). */
   mark: "ok" | "no" | null;
   score: Score;
+  marks: readonly RideMark[];
   /** The lesson is over: its score card is on show. */
   over: boolean;
   review?: readonly PhraseReviewEntry[];
@@ -46,7 +47,7 @@ export interface SurfUi {
 
 export const EMPTY_SCORE: Score = { waves: 0, seconds: 0, followed: 0, asked: 0, falls: 0 };
 export const NO_MIC: SurfUi["mic"] = { status: "off", heard: "" };
-const EMPTY: SurfUi = { active: false, keyFlash: null, picking: false, level: null, phase: null, line: null, support: 0, choice: null, todo: null, said: null, mic: NO_MIC, micOn: true, balance: 1, asked: false, mark: null, score: EMPTY_SCORE, over: false, best: { waves: 0, seconds: 0 } };
+const EMPTY: SurfUi = { active: false, keyFlash: null, picking: false, level: null, phase: null, line: null, support: 0, choice: null, todo: null, said: null, mic: NO_MIC, micOn: true, balance: 1, asked: false, mark: null, score: EMPTY_SCORE, marks: [], over: false, best: { waves: 0, seconds: 0 } };
 
 type PhraseEvents = (patch: Partial<SurfUi>, current: SurfUi) => readonly PhraseReviewEntry[] | undefined;
 let phraseEvents: PhraseEvents | undefined;

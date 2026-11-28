@@ -74,7 +74,7 @@ export interface GameApi {
   /** In the lesson: the move she asked for done by a tap (its name), her line once more, the microphone on or off
    *  ("finish": what was heard so far is the answer). */
   surfAct(what: Do): void;
-  surfArrow(dir: SurfArrow, down: boolean): void;
+  surfArrow(dir: SurfArrow, down: boolean, cancelled?: boolean): void;
   surfRepeat(): void;
   surfMic(on: boolean | "finish"): void;
   surfAgain(level?: "beginner" | "advanced"): void;
@@ -93,7 +93,9 @@ export interface GameApi {
   rideMarks?(): import("../ui/mapMarks").RideMark[];
   readonly doors: Door[];
   /** Puerto Colibrí's grotto while the player is down there (src/game/cave/quest.ts): the glyph stone's card. */
-  readonly cave?: { say(): void; showWords(): void; pick(i: number): void; listen(): void; close(): void } | null;
+  frameCaveQuiz?(opening: number, panel: DOMRectReadOnly): void;
+  readonly cave?: import("./cave/quest").CaveQuest | null;
+  exitCaveExpedition?(): void;
   /** The conversations of the people near the player and of the room they are in (src/game/prefetch.ts fetches their
    *  files before they are needed); none in the light mode. */
   nearSituations?(): string[];

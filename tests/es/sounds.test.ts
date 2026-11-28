@@ -9,7 +9,7 @@ describe("Puerto Colibrí's sounds", () => {
   it("is the tropical town with a market hall", () => {
     const { beds, ...town } = TOWN_SOUNDS as typeof TOWN_SOUNDS & { beds?: Record<string, Bed> };
     expect(town).toEqual({ tropical: true, marketOutdoors: true });
-    expect(Object.keys(beds ?? {}).sort()).toEqual(["barista", "billiards", "gym", "loteria", "sea"]);
+    expect(Object.keys(beds ?? {}).sort()).toEqual(["arcade", "barista", "billiards", "gym", "loteria", "pool", "sea"]);
     expect(beds?.barista.room).toMatchObject({ file: "cafe-ambience-loop.mp3", gain: 0.085 });
   });
   it("the Sounds setting is in English", () => {

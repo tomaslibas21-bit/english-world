@@ -9,8 +9,9 @@ export class FrameFade {
 
   get active() { return this.fade !== null; }
 
-  start(swap: () => void, hold = 0.12, profile = DEFAULT_FADE) {
-    this.fade = { time: 0, end: 2 * profile.ramp + hold, profile, swap };
+  start(swap: () => void, hold = 0.12, profile: FadeProfile | number = DEFAULT_FADE) {
+    const fade = typeof profile === "number" ? { ramp: profile, peak: DEFAULT_FADE.peak } : profile;
+    this.fade = { time: 0, end: 2 * fade.ramp + hold, profile: fade, swap };
     this.opacity(0);
   }
 

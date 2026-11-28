@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { TAXI_CAR, TAXI_CONVERSATION, TAXI_ROUTES } from "../../content/taxi";
 import { TAXI_ACCEPT, TAXI_LINES } from "../../content/taxi-lines";
 import { NPCS } from "../../content/npcs";
+import { npcVoice } from "../../content/voices";
 import { prefetchSituations } from "../../content/situations/catalog";
 import { useStore } from "../../state/store";
 import { countPlay } from "../../state/playStats";
@@ -15,12 +16,16 @@ import type { GameMode, ModeFrame, ModeInput } from "../kit/modes";
 import { PadButton } from "../padButtons";
 import { keepPhrases, PhraseRun } from "../kit/phrases";
 import { controlsFrom } from "../rides/drive";
+import { isPhoneDevice, reducedMotion, richFx } from "../quality";
 import type { Ride } from "../rides/Rides";
 import type { Door, StandTaxi } from "../world/town";
 import { carFootprint, carHasRoof, carModelEntry } from "../world/carModels";
 import { L } from "../../ui/i18n";
 import { CAR_SEATS } from "../rides/shapes";
-import { approach, approachDistance, checkDecision, inStopZone, resetPose, taxiScore, type TaxiRoute } from "./route";
+import {
+  approach, approachDistance, approachSpeed, checkDecision, cueDue, decisionHeading, listeningSpeed, parkingBayInRange, resetPose,
+  TAXI_LISTEN_MARGIN, taxiScore, type TaxiRoute,
+} from "./route";
 import { createStopBay } from "./stopBay";
 import { resetTaxiUi, useTaxi } from "./store";
 
@@ -29,6 +34,8 @@ type Run = {
   route: TaxiRoute; door: Door; phase: Phase; index: number; first: number; missed: boolean; stopMiss: boolean; hardStop: boolean;
   crashes: number; collision: boolean; nearTime: number; spoken: boolean; pending: boolean;
   passTime: number; help: HelpLevel; kept: Map<string, KitLine>; cue: KitLine | null;
+  listenTime?: number; estimate?: number; resetting?: boolean; wrongReady?: boolean;
+  feedback?: { index: number; clean: boolean; time: number };
   review: PhraseRun;
 };
 
@@ -38,6 +45,20 @@ const Assist = { pointer: 1, space: 2, enter: 4, pad: 8 } as const;
 export const TAXI_APPROACH = { x: TAXI_CAR.x, z: TAXI_CAR.z + 1.85, rot: Math.PI };
 const taxiModel = carModelEntry(TAXI_CAR.model);
 const wheelRadius = 0.3 * taxiModel.scale[2];
+const FEEDBACK_SECONDS = 0.7;
+const DECISION_BUFFER = 5;
+
+function laneArrow() {
+  const arrow = new THREE.Shape();
+  arrow.moveTo(-0.27, 0.5);
+  arrow.lineTo(0.27, 0.5);
+  arrow.lineTo(0.27, -0.25);
+  arrow.lineTo(0.5, -0.25);
+  arrow.lineTo(0, -0.5);
+  arrow.lineTo(-0.5, -0.25);
+  arrow.lineTo(-0.27, -0.25);
+  return new THREE.ShapeGeometry(arrow).rotateX(-Math.PI / 2);
+}
 
 export function createTaxiMode(host: ModeHost) {
   const stand = host.standTaxi;
@@ -50,7 +71,6 @@ class TaxiMode implements GameMode {
   readonly exitLabel = L("Išlipti");
   readonly conversation = { situation, label: L("Vairuoti taksi") };
   private run: Run | null = null;
-  private greetingBlend = 0;
   private scoreAspect = 0;
   private passenger: GameCharacter | null = null;
   readonly car: Ride;
@@ -60,9 +80,10 @@ class TaxiMode implements GameMode {
   private ring = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.84, 36).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: "#ffd166", transparent: true, opacity: 0.85, depthWrite: false }));
   private halo = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 36).rotateX(-Math.PI / 2), this.ring.material.clone());
-  private highlight = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+  private highlight = new THREE.Mesh(laneArrow(),
     new THREE.MeshBasicMaterial({ color: "#ffd166", transparent: true, opacity: 0.23, depthWrite: false }));
   private stopBay?: ReturnType<typeof createStopBay>;
+  private bodySettle = 0;
   private markerTime = 0;
   private dialogue = new ModeDialogue({
     say: (line) => {
@@ -84,12 +105,10 @@ class TaxiMode implements GameMode {
     this.marker.position.set(TAXI_APPROACH.x, 0.04, TAXI_APPROACH.z);
     this.marker.add(this.ring, this.halo);
     this.highlight.visible = false;
-    this.highlight.scale.set(2.15, 1, 8);
     host.add(this.marker, this.highlight);
   }
 
   get active() { return this.run !== null; }
-  get greetingLift() { return THREE.MathUtils.smoothstep(this.greetingBlend, 0, 1); }
   get camera() { return this.run?.phase === "result" && this.host.rig.stage ? "stage" : "follow"; }
   get route() { return this.run?.route; }
   get townDrive() { return this.run && this.isDriving(this.run) ? this.car : undefined; }
@@ -104,11 +123,11 @@ class TaxiMode implements GameMode {
   get padAction() { return this.active && this.run?.phase !== "result" && !useTaxi.getState().choices.length; }
   get padPhase() { return this.run?.phase; }
 
-  padBack() { this.exit(false); return true; }
+  padBack() { this.host.exitMode(); return true; }
   /** B on the Taxi's answers: the same exit as the physical Escape. */
   padBackFrom(surface: string) {
     if (surface !== "choice" || !this.run || this.run.phase === "result") return false;
-    this.exit(false);
+    this.host.exitMode();
     return true;
   }
 
@@ -134,12 +153,16 @@ class TaxiMode implements GameMode {
   blur() { this.assist = 0; }
 
   allowsRideHints() {
-    return this.run?.phase === "drive" && !inStopZone(this.run.route, this.car.m);
+    const run = this.run;
+    return run?.phase === "drive" && !useTaxi.getState().line
+      && !parkingBayInRange(run.route, run.index, this.car.m);
   }
 
   tick(dt: number, outdoors: boolean) {
     this.marker.visible = outdoors && !this.active;
     if (!this.marker.visible) return;
+    this.halo.visible = !isPhoneDevice() && this.rich;
+    if (!this.halo.visible) return;
     this.markerTime = (this.markerTime + dt * 0.7) % 1;
     this.halo.scale.setScalar(1 + this.markerTime * 0.6);
     this.halo.material.opacity = 0.45 * (1 - this.markerTime);
@@ -180,8 +203,13 @@ class TaxiMode implements GameMode {
       else { this.host.rides.resetPosition(this.car, this.car.home); this.host.left(this.id); }
       return;
     }
+    if (!this.host.snapTaxi(this.car, taxiModel.collisionBox, true)) {
+      this.host.dismount(x, z + 2.5, Math.PI);
+      this.host.rides.resetPosition(this.car, this.car.home);
+      if (this.run) this.exit(true); else this.host.left(this.id);
+      return;
+    }
     if (this.run?.phase === "result") this.clearScoreShot();
-    this.host.snapTaxi(this.car, taxiModel.collisionBox);
     this.stopBay?.dispose();
     this.stopBay = createStopBay(route);
     this.host.add(this.stopBay.root);
@@ -199,16 +227,15 @@ class TaxiMode implements GameMode {
     this.assist = 0;
     const help = progress.miniGameHelp?.[this.id]?.level ?? 0;
     resetTaxiUi();
-    useTaxi.setState({ micOn: this.dialogue.micOn, gloss: help === 0 });
+    useTaxi.setState({ micOn: this.dialogue.micOn, gloss: help === 0, total: route.decisions.length });
     const run: Run = {
       route, door, phase: "opening", index: 0, first: 0, missed: false, stopMiss: false, hardStop: false, crashes: 0, collision: false,
       nearTime: 0, spoken: false, pending: false, passTime: 0, help, kept: new Map(), cue: null, review: new PhraseRun(situation),
     };
     this.run = run;
-    this.greetingBlend = 1;
     this.host.entered(this.id);
     useStore.getState().setHud({ ride: "taxi" });
-    useStore.getState().updateProgress((p) => { p.taxi = { nextRoute: (index + 1) % TAXI_ROUTES.length }; });
+    useStore.getState().updateProgress((p) => { p.taxi = { ...p.taxi, nextRoute: (index + 1) % TAXI_ROUTES.length }; });
     void this.opening(run);
   }
 
@@ -231,16 +258,24 @@ class TaxiMode implements GameMode {
     run.spoken = true;
     run.pending = true;
     run.nearTime = 0;
-    run.cue = await this.say(run.route.decisions[run.index].key);
+    run.listenTime = (run.estimate ?? 0) + TAXI_LISTEN_MARGIN;
+    const index = run.index;
+    const line = await this.say(run.route.decisions[index].key);
+    if (this.run !== run || run.index !== index || run.phase !== "drive") return;
+    run.cue = line;
+    run.listenTime = TAXI_LISTEN_MARGIN;
     run.pending = false;
+    useTaxi.setState({ replay: !!line });
   }
 
   private async wrong(run: Run) {
     this.miss(run);
     if (run.route.decisions[run.index].action === "stop") run.stopMiss = true;
     run.phase = "wrong";
-    useTaxi.setState({ gloss: run.help === 0 });
-    if (await this.say("tx_wrong") && this.run === run) this.resetDecision(run);
+    if (this.dialogue.speaking) this.dialogue.cancel();
+    useTaxi.setState({ gloss: run.help === 0, replay: false });
+    await this.say("tx_wrong");
+    if (this.run === run) run.wrongReady = true;
   }
 
   private async passed(run: Run) {
@@ -249,8 +284,10 @@ class TaxiMode implements GameMode {
     run.phase = "passed";
     run.passTime = 0;
     run.pending = true;
+    if (this.dialogue.speaking) this.dialogue.cancel();
+    useTaxi.setState({ retry: true, replay: false });
     await this.say("tx_passed");
-    run.pending = false;
+    if (this.run === run && run.phase === "passed") run.pending = false;
   }
 
   private miss(run: Run) {
@@ -267,15 +304,40 @@ class TaxiMode implements GameMode {
   }
 
   private resetDecision(run: Run) {
-    this.host.fade(() => {
+    if (run.resetting) return;
+    run.resetting = true;
+    if (!this.host.taxiReset(() => {
       if (this.run !== run) return;
+      this.dialogue.cancel();
       this.host.rides.resetPosition(this.car, resetPose(approach(run.route, run.index)));
-      this.host.snapTaxi(this.car, taxiModel.collisionBox);
+      if (!this.host.snapTaxi(this.car, taxiModel.collisionBox, false, run.route.id === "r1" && run.index === 0)) {
+        this.exit(true);
+        return;
+      }
       this.assist = 0;
       this.startDriving(run);
-      run.spoken = false;
+      run.spoken = run.pending = run.resetting = run.wrongReady = false;
       run.cue = null;
-    });
+      run.listenTime = 0;
+      run.nearTime = 0;
+      run.hardStop = false;
+      useTaxi.setState({ retry: false, replay: false, gloss: run.help === 0 });
+    })) run.resetting = false;
+  }
+
+  private credit(run: Run, clean: boolean) {
+    run.feedback = { index: run.index, clean, time: 0 };
+    useTaxi.setState(({ progress }) => ({ progress: [...progress, clean], feedback: true, retry: false, replay: false }));
+  }
+
+  private get rich() {
+    return richFx() && useStore.getState().settings.quality === "high";
+  }
+
+  private settleBody(offset: number) {
+    const visual = this.stand.instance;
+    if (visual && offset !== this.bodySettle) visual.position.y += offset - this.bodySettle;
+    this.bodySettle = visual ? offset : 0;
   }
 
   private async closing(run: Run) {
@@ -299,7 +361,9 @@ class TaxiMode implements GameMode {
       run.phase = "result";
       this.dialogue.clearLine();
       keepPhrases(situation, [...run.kept.values()].map((line) => line.sentence));
-      useTaxi.setState({ result: { ...score, fare: route.fare, tip: route.tips[score.tier], onTarget: !run.stopMiss, cards: run.kept.size, review: run.review.finish() } });
+      const tip = route.tips[score.tier];
+      useStore.getState().updateProgress((p) => { if (p.taxi) p.taxi.lastFare = { routeId: route.id, fare: route.fare, tip }; });
+      useTaxi.setState({ result: { ...score, fare: route.fare, tip, onTarget: !run.stopMiss, cards: run.kept.size, review: run.review.finish() } });
       countPlay("games", this.id);
       sendStat("taxi", { section: route.id, n: score.points });
     });
@@ -337,7 +401,6 @@ class TaxiMode implements GameMode {
   update({ dt, x, y, brake, blocked }: ModeFrame) {
     const run = this.run;
     if (!run) return;
-    if (this.greetingBlend > 0 && run.phase !== "opening") this.greetingBlend = Math.max(0, this.greetingBlend - dt / 0.45);
     if (run.phase === "result") {
       if (this.scoreAspect !== this.host.rig.cam.aspect) this.frameScore();
       this.host.updatePose(dt, run.door.rot);
@@ -345,9 +408,27 @@ class TaxiMode implements GameMode {
     }
     if (this.host.rides.riding !== this.car) { this.exit(true); return; }
     this.dialogue.update(dt, blocked);
+    if (run.feedback && (run.feedback.time += dt) >= FEEDBACK_SECONDS) {
+      run.feedback = undefined;
+      this.settleBody(0);
+      useTaxi.setState({ feedback: false });
+    }
+    if (run.phase === "wrong" && run.wrongReady && !blocked) this.resetDecision(run);
     const drive = this.isDriving(run);
     const m = this.car.m, previousPace = m.pace;
     const step = run.route.decisions[run.index];
+    const path = approach(run.route, run.index);
+    const before = approachDistance(path, m);
+    if (run.phase === "drive" && !blocked) {
+      run.estimate ??= this.dialogue.estimateNpc(situation, npc, step.key, TAXI_LINES);
+      const due = cueDue(step, before.remaining, DECISION_BUFFER, run.estimate);
+      if (!run.spoken && due && !this.dialogue.speaking) void this.cue(run);
+      const waiting = !run.spoken && due ? TAXI_LISTEN_MARGIN : run.listenTime ?? 0;
+      m.forwardLimit = Math.min(approachSpeed(before.bend), listeningSpeed(before.remaining, DECISION_BUFFER, waiting, dt));
+      run.listenTime = Math.max(run.pending ? TAXI_LISTEN_MARGIN : 0, (run.listenTime ?? 0) - dt);
+    } else {
+      m.forwardLimit = approachSpeed(before.remaining);
+    }
     if (drive && this.assist && useTaxi.getState().action) {
       x = step.action === "left" ? -1 : step.action === "right" ? 1 : 0;
       y = step.action === "stop" ? 0 : 1;
@@ -365,11 +446,10 @@ class TaxiMode implements GameMode {
     if (bumped && !run.collision) { run.crashes++; this.train(run, false); }
     run.collision = bumped;
 
-    const path = approach(run.route, run.index);
     const { remaining, nearest } = approachDistance(path, m);
     const result = checkDecision(run.route, run.index, m);
-    if (!run.spoken && (remaining <= (step.lead ?? 50) || result === "wrong")) void this.cue(run);
-    if (!run.spoken) return;
+    if (!run.spoken && result === "wrong") { void this.wrong(run); return; }
+    if (!run.spoken) { this.showHelp(run, false); return; }
 
     const near = remaining <= (step.action === "stop" ? 25 : 18) && nearest < 18;
     run.nearTime = near ? run.nearTime + dt : 0;
@@ -381,6 +461,9 @@ class TaxiMode implements GameMode {
     if (result === "stopped") {
       if (run.cue) run.kept.set(run.cue.key, run.cue);
       if (!run.missed) this.train(run, !run.hardStop);
+      const clean = !run.stopMiss && !run.hardStop;
+      this.credit(run, clean);
+      if (clean) audio.sfx("soft", 0.64);
       run.phase = "closing";
       this.showHelp(run, false);
       void this.closing(run);
@@ -394,8 +477,15 @@ class TaxiMode implements GameMode {
     } else if (result === "followed") {
       if (run.cue) run.kept.set(run.cue.key, run.cue);
       if (!run.missed) { run.first++; this.train(run, true); }
+      this.credit(run, !run.missed);
+      this.markLane(run, run.index, "feedback");
+      audio.sfx("taxiTurn", 0.43);
       run.index++;
       run.missed = run.spoken = false;
+      run.cue = null;
+      run.estimate = undefined;
+      run.listenTime = 0;
+      run.nearTime = 0;
       this.assist = 0;
       this.showHelp(run, false);
     }
@@ -406,24 +496,47 @@ class TaxiMode implements GameMode {
     const step = run.route.decisions[run.index];
     const action = near && help.action ? step.action : null;
     const ui = useTaxi.getState();
-    if (help.gloss && !ui.gloss && ui.line) run.review.add(ui.line.sentence);
+    if (help.gloss && !ui.gloss && ui.line) run.review?.add(ui.line.sentence);
     if (ui.action !== action) this.padCancel();
     if (ui.action !== action || ui.gloss !== help.gloss) useTaxi.setState({ action, gloss: help.gloss });
-    const stop = action === "stop";
-    if (this.stopBay) {
-      this.stopBay.root.visible = stop;
-      if (stop) this.stopBay.pulse(run.nearTime);
+    this.highlight.visible = false;
+    if (this.stopBay) this.stopBay.root.visible = false;
+    if (run.phase === "closing" || (run.phase === "drive" && parkingBayInRange(run.route, run.index, this.car.m))) {
+      this.markLane(run, run.route.decisions.length - 1, "paint");
     }
-    this.highlight.visible = !!action && !stop;
-    if (!action || stop) return;
-    const path = approach(run.route, run.index);
-    const prev = path[path.length - 2], next = run.route.decisions[run.index + 1];
-    const goal = action === "straight" ? step.at : next.via?.[0] ?? next.at;
-    const origin = action === "straight" ? prev : step.at;
-    const z = goal.z - origin.z, x = goal.x - origin.x, yaw = Math.atan2(x, z);
-    const ahead = 7;
+    if (run.phase === "wrong") this.markLane(run, run.index, "wrong");
+    else if (run.feedback) this.markLane(run, run.feedback.index, "feedback");
+    else if (action) this.markLane(run, run.index, "help");
+  }
+
+  private markLane(run: Run, index: number, kind: "help" | "feedback" | "wrong" | "paint") {
+    const step = run.route.decisions[index];
+    const rich = this.rich;
+    if (step.action === "stop") {
+      if (!this.stopBay) return;
+      this.stopBay.root.visible = true;
+      if (kind === "feedback" && run.feedback) {
+        const { time, clean } = run.feedback;
+        const reduced = reducedMotion();
+        this.stopBay.settle(time, clean, rich, reduced);
+        const t = !reduced && rich && clean ? Math.min(1, time / 0.25) : 1;
+        this.settleBody(-0.02 * Math.sin(Math.PI * t));
+      } else if (kind === "paint") {
+        this.stopBay.paint();
+      } else {
+        this.stopBay.pulse(run.nearTime, rich);
+      }
+      return;
+    }
+    const yaw = decisionHeading(run.route, index);
+    const length = rich && kind !== "help" ? 15 : 8;
+    const ahead = 3 + length / 2;
+    this.highlight.visible = true;
     this.highlight.position.set(step.at.x + Math.sin(yaw) * ahead, 0.045, step.at.z + Math.cos(yaw) * ahead);
     this.highlight.rotation.y = yaw;
+    this.highlight.scale.set(2.15, 1, length);
+    this.highlight.material.color.set(kind === "feedback" ? "#9ff4cf" : "#ffd166");
+    this.highlight.material.opacity = kind === "help" ? 0.29 : kind === "wrong" ? 0.67 : 0.78;
   }
 
   input(input: ModeInput) {
@@ -432,7 +545,8 @@ class TaxiMode implements GameMode {
     const { key, keys, repeat } = input;
     const driving = this.isDriving(this.run);
     if (driving && drivingKeys.has(key)) { keys.add(key); return true; }
-    if (key === "escape" && !repeat) this.exit(false);
+    if (key === "escape" && !repeat) this.host.exitMode();
+    else if (key === "r" && !repeat && this.run.phase === "passed") this.resetDecision(this.run);
     else if (!repeat && this.dialogue.key(key)) useTaxi.setState({ micOn: this.dialogue.micOn });
     else return false;
     return true;
@@ -450,6 +564,10 @@ class TaxiMode implements GameMode {
     else if (name === "mic") {
       this.dialogue.setMic(!!value);
       useTaxi.setState({ micOn: this.dialogue.micOn });
+    } else if (name === "retry" && this.run?.phase === "passed") this.resetDecision(this.run);
+    else if (name === "replay" && this.run?.phase === "drive" && this.run.cue) {
+      const rider = NPCS[npc];
+      void this.dialogue.replayLine(this.run.cue, npcVoice(rider), rider.speed ?? 1, rider.gender === "m");
     } else if (name === "assist") this.setAssist(Assist.pointer, !!value);
     else if (name === "assist-space") this.setAssist(Assist.space, !!value);
     else if (name === "assist-enter") this.setAssist(Assist.enter, !!value);
@@ -466,6 +584,7 @@ class TaxiMode implements GameMode {
     const leave = () => {
       if (this.run !== run) return;
       this.dialogue.cancel();
+      this.settleBody(0);
       this.clearPassenger();
       if (run.phase === "result") {
         this.host.rides.resetPosition(this.car, this.car.home);

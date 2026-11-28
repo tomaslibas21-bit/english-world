@@ -13,10 +13,11 @@ import { CameraRig } from "../../src/game/camera";
 import { Game } from "../../src/game/Game";
 import { audio } from "../../src/game/audio";
 import { SURF_SPOT } from "../../src/game/world/surf";
-import { arrowFor, NO_INPUT, type Do, type Phase, type SurfArrow, type SurfInput } from "../../src/game/surf/logic";
+import { arrowFor, NO_INPUT, SurfLogic, type Do, type Phase, type SurfArrow, type SurfInput } from "../../src/game/surf/logic";
 import { SurfPlay } from "../../src/game/surf/play";
 import { Surf } from "../../src/game/surf/Surf";
 import { EMPTY_SCORE, useSurf, type SurfUi } from "../../src/game/surf/store";
+import { useStore } from "../../src/state/store";
 import { SurfOverlay, SurfPicker } from "../../src/ui/Surf";
 
 vi.mock("../../src/game/surf/store", async (load) => {
@@ -181,6 +182,115 @@ describe("surf clothes", () => {
     expect(play.active).toBe(false);
     expect(game.player).toBe(normal);
   });
+
+  it("freezes an active carve under a panel and clears it when the lesson exits", async () => {
+    const spot = SURF_SPOT!, content = SURF!;
+    await loadSituation(content.situation);
+    const before = useStore.getState().progress;
+    const player = new Character(withBackpack(LOOKS[0].look));
+    const splash = vi.fn(), left = vi.fn();
+    const play = new SurfPlay(spot, content, {
+      player: () => player, splash, left, rig: new CameraRig(390 / 844), time: () => 0, hideNpc: vi.fn(),
+      dressPlayer: vi.fn(), entered: vi.fn(), fade: (run) => { run(); return true; },
+    });
+    const scene = play.scene = new Surf(spot, { player, aspect: 390 / 844, splash }, play.group);
+    const stopBoard = vi.spyOn(audio, "stopSurfBoard");
+    try {
+      play.start("beginner");
+      const logic = scene.logic!;
+      const wave = { d: 14, h: 0.8, c: 4, white: true, yes: true, past: false };
+      Object.assign(logic, { d: 12.8, board: "long", live: wave, waves: [wave] });
+      (logic as unknown as { toRide(value: typeof wave): void }).toRide(wave);
+      const frame = (paused = false) => play.update(1 / 60, 1, 0, 0, paused);
+      for (let i = 0; i < 50 && !logic.opening; i++) frame();
+      const opening = scene.group.children.filter((object) => object instanceof THREE.Mesh
+        && object.visible && object.material instanceof THREE.ShaderMaterial && object.material.uniforms.uGate?.value.y > 0);
+      expect(opening).toHaveLength(1);
+      expect((opening[0] as THREE.Mesh).geometry.groups).toHaveLength(0);
+      expect(((opening[0] as THREE.Mesh).material as THREE.ShaderMaterial).forceSinglePass).toBe(true);
+
+      play.act(logic.cmd!.c.act);
+      for (let i = 0; i < 48 && logic.boostT === 0; i++) frame();
+      expect(logic.marks[0]).toBe("first");
+      expect(logic.boostT).toBeCloseTo(0.6);
+      const { uniforms } = (opening[0] as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>).material;
+      expect(uniforms.uGate.value.y).toBe(0);
+      expect(uniforms.uCleared.value.toArray()).toEqual([-logic.clearedOpening!.center, 0.75, 1]);
+      expect(uniforms.uTrail.value.w).toBeGreaterThanOrEqual(1);
+      const rideT = logic.rideT;
+      for (let i = 0; i < 60; i++) frame(true);
+      expect(logic.rideT).toBe(rideT);
+      expect(logic.boostT).toBeCloseTo(0.6);
+      stopBoard.mockClear();
+      play.stop(true);
+      play.stop(true);
+      expect(logic.boostT).toBe(0);
+      expect(stopBoard).toHaveBeenCalledTimes(1);
+      expect(left).toHaveBeenCalledTimes(1);
+      expect(useStore.getState().progress.surf?.lessons).toBe((before.surf?.lessons ?? 0) + 1);
+    } finally {
+      stopBoard.mockRestore();
+      useStore.setState({ progress: before });
+      useSurf.getState().reset();
+    }
+  });
+});
+
+it.each([[390, 844], [1280, 800]])("clears Nayeli and holds the shoulder through a spill at %i×%i", (width, height) => {
+  const spot = SURF_SPOT!;
+  const look = LOOKS[0].look, player = new Character(look);
+  const scene = new Surf(spot, { player, aspect: width / height, splash: () => {} }, new THREE.Group());
+  const logic = new SurfLogic({ say: () => 0, answer: () => 0, fx: (name) => scene.fx(name, 0), rnd: () => 0.5 }, { level: "beginner" });
+  const wave = { d: 17.3, h: 0.8, c: 4, white: true, yes: true, past: false };
+  scene.begin(logic, look);
+  Object.assign(logic, { phase: "catch", pose: "prone", facing: "in", d: 15.1, board: "long", live: wave, waves: [wave] });
+  const dt = 1 / 60, rig = new CameraRig(width / height), camera = rig.cam;
+  rig.mode = "stage";
+  rig.stage = scene.cam;
+  const projectScene = () => {
+    rig.update(dt, scene.heading, false, true, true);
+    rig.applyViewShift(width, height, 0, (scene.cam.shiftY ?? 0) * height);
+    camera.updateMatrixWorld();
+  };
+  const checkShoulder = () => {
+    expect(camera.position.x - player.root.position.x).toBeGreaterThan(6);
+    expect(scene.coach!.root.position.z).toBeLessThan(spot.z - logic.cfg.lineup - 5);
+    const coach = scene.coach!.root.position.clone().project(camera);
+    expect(Math.abs(coach.x) > 1 || Math.abs(coach.z) > 1).toBe(true);
+  };
+  try {
+    logic.todo = { do: "paddle", cue: "paddle_now", left: 2, of: 4, waited: 0 };
+    for (let i = 0; i < 30; i++) scene.update(dt, 0, NO_INPUT);
+    rig.stageSnap();
+    projectScene();
+    checkShoulder();
+    const takeoffX = camera.position.x - player.root.position.x;
+    (logic as unknown as { toRide(value: typeof wave): void }).toRide(wave);
+    for (let i = 0; i < 36; i++) {
+      scene.update(dt, 0, NO_INPUT);
+      projectScene();
+      expect(camera.position.x - player.root.position.x).toBeCloseTo(takeoffX, 1);
+    }
+    checkShoulder();
+    expect(logic.opening?.half).toBe(0.75);
+    const board = (scene as unknown as { boards: Map<string, THREE.Mesh> }).boards.get("long")!;
+    (logic as unknown as { toFall(reason: "side"): void }).toFall("side");
+    for (let i = 1; i <= 21; i++) {
+      scene.update(dt, 0, NO_INPUT);
+      projectScene();
+      expect(camera.position.x - player.root.position.x).toBeGreaterThan(6);
+      expect(board.visible).toBe(true);
+      board.updateMatrixWorld();
+      const tip = new THREE.Vector3(0, 0, 1.35).applyMatrix4(board.matrixWorld);
+      const tail = new THREE.Vector3(0, 0, -1.35).applyMatrix4(board.matrixWorld);
+      const projected = [tip, tail, player.root.position.clone().add(new THREE.Vector3(0, 0.7, 0))].map((p) => p.project(camera));
+      expect(projected.every((v) => Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && Math.abs(v.z) < 1),
+        `spill frame ${i}: ${JSON.stringify(projected)}`).toBe(true);
+    }
+  } finally {
+    scene.end();
+    player.dispose();
+  }
 });
 
 describe("surf replay", () => {
@@ -190,7 +300,7 @@ describe("surf replay", () => {
     const play = new SurfPlay(SURF_SPOT!, SURF!, game);
     const listen = vi.spyOn(play, "listen").mockImplementation(() => {});
     const choice = { id: "ack", options: ["a_ok"] };
-    const logic = { talking: false, choice: choice as typeof choice | null };
+    const logic = { talking: false, releaseInput: vi.fn(), choice: choice as typeof choice | null };
     Object.assign(play, { logic, listenT: setTimeout(listen, 200) });
     const line = { en: "¿Lista?", nat: "Ready?", say: "¿Lista?", units: [] };
     useSurf.setState({ line: { cue: "ready", s: line } });
@@ -225,7 +335,7 @@ describe("surf arrows", () => {
   function controls(todo: Do | null, phase: Phase) {
     const play = new SurfPlay(SURF_SPOT!, SURF!, {} as ConstructorParameters<typeof SurfPlay>[2]);
     const keys = new Set<string>();
-    const logic = { todo: todo && { do: todo }, phase, setSlow: vi.fn() };
+    const logic = { todo: todo && { do: todo }, phase, setSlow: vi.fn(), releaseInput: vi.fn(), assistMove: () => false };
     let input = NO_INPUT;
     Object.assign(play, {
       logic, sync: () => {},
@@ -276,6 +386,13 @@ describe("surf arrows", () => {
     play.arrow("down", true);
     play.arrow("down", false);
     expect(step()).toEqual({ ...NO_INPUT, y: -1 });
+    expect(step()).toEqual(NO_INPUT);
+  });
+
+  it("drops a cancelled turn before it reaches the board", () => {
+    const { play, step } = controls("left", "ride");
+    play.arrow("left", true);
+    play.arrow("left", false, true);
     expect(step()).toEqual(NO_INPUT);
   });
 

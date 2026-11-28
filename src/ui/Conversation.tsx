@@ -1,6 +1,7 @@
 import { isRuinsChat } from "../content/ruinsChats";
 import { GameExit } from "./kit/GameExit";
 import { isTownQuest } from "../content/townQuests";
+import { PHOTO_WALK_SITUATION } from "../content/photo-walk-lines";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { chipLabel } from "./chip-label";
 import { SceneIntro, sceneText } from "./SceneIntro";
@@ -396,6 +397,7 @@ function EndCard({ sit }: { sit: SituationDef }) {
   const showAll = () => { close(); useStore.getState().setHud({ panel: "scenarios" }); };
   const restart = () => game?.restartScenario();
   const baristaOffer = modeOffer && modeOffer.id === "barista";
+  const photoAccepted = completed && !light && sit.id === PHOTO_WALK_SITUATION;
   const modeAction = modeOffer && (
     <button className={`btn ${baristaOffer ? "soft " : ""}${modeOffer.id}-cta ended-offer`} onClick={() => game?.modeFromConversation(modeOffer.id)}>
       {modeOffer.id === "surf" || modeOffer.id === "cinema" ? <SitIcon id={sit.id} size={19} /> : <Icon name="star" size={19} />} {modeOffer.label}
@@ -427,7 +429,7 @@ function EndCard({ sit }: { sit: SituationDef }) {
         {newExpressions.length > 0 && <div className="ended-sub">{L("Naujų frazių užrašinėje: {n}", { n: newExpressions.length })}</div>}
       </div>}
       {stayOnLawn && <button className="btn ended-continue" onClick={close}><Icon name="walk" size={18} /> {L("Tęsti")}</button>}
-      {!baristaOffer && modeAction}
+      {!baristaOffer && !photoAccepted && modeAction}
       {light ? (
         <div className="sit-actions">
           <button className="btn" onClick={startNext}><Icon name="arrowRight" size={18} /> {L("Kita situacija")}</button>
@@ -436,10 +438,12 @@ function EndCard({ sit }: { sit: SituationDef }) {
         </div>
       ) : completed || stayOnLawn ? (
         <>
-          {!stayOnLawn && next && <EndDestination sit={next} close={close} />}
+          {photoAccepted ? <div className="ended-main">
+            <button className="btn" onClick={close}><Icon name="walk" size={18} /> {L("Tęsti")}</button>
+          </div> : !stayOnLawn && next && <EndDestination sit={next} close={close} />}
           <div className="sit-actions ended-secondary">
             {!stayOnLawn && <div>
-              <button className="btn soft small" onClick={close}><Icon name="walk" size={17} /> {L("Tęsti")}</button>
+              {!photoAccepted && <button className="btn soft small" onClick={close}><Icon name="walk" size={17} /> {L("Tęsti")}</button>}
               {nextId && <button className="btn ghost small" onClick={startNext}><Icon name="arrowRight" size={17} /> {L("Kita situacija")}</button>}
             </div>}
             <div>
