@@ -4,11 +4,19 @@
   "start": "greet",
   "phases": {
     "greet_late": "greet", "greet_early": "greet", "greet_meet": "greet",
+    "first_impression": "talk", "first_lou": "talk",
     "drinks": "drinks",
+    "food_order": "talk", "share_starter": "talk",
     "job": "talk", "like_job": "talk", "hobby": "talk", "travel": "talk", "music": "talk", "qf": "talk",
-    "check": "check", "check_offer": "check",
-    "cold": "cold",
-    "nice": "again", "again": "again", "day": "again", "closing": "again"
+    "topic_job": "talk", "topic_hobby": "talk", "topic_travel": "talk", "topic_music": "talk",
+    "qf2": "talk", "lightning_contact": "talk", "lightning_sound": "talk", "lightning_length": "talk",
+    "mishap_spill": "talk", "spill_retry": "talk", "mishap_wrong": "talk", "wrong_taste": "talk", "mishap_phone": "talk", "phone_resume": "talk",
+    "awkward_pause": "talk", "spicy_red_flag": "talk", "spicy_first_move": "talk", "spicy_tomorrow_text": "talk", "spicy_romantic_gesture": "talk",
+    "looking_for": "talk", "looking_vulnerable": "talk", "looking_reply": "talk", "dessert": "talk",
+    "check": "check", "check_negotiation": "check", "check_counter": "check",
+    "check_throw": "check", "check_tie": "check", "check_result": "check",
+    "cold": "cold", "outside": "cold",
+    "nice": "again", "again": "again", "again_wait": "again", "again_coffee": "again", "day": "again", "closing": "again"
   },
   "focus": [35, 28],
   "jobs": {

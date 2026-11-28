@@ -163,12 +163,12 @@ describe("s83 to s86: polite noes and refusals", () => {
     expect(play("s83-invite-call", [...B, "That's okay, thanks."], { opening: "whatsup", askBand: false, askSister: false, askPay: false, badLine: false, meetChange: false, bbq: true }).s.bbqDone).toBe("no");
   });
   it("s84: a no to the date itself ends it kindly (not “How about Sunday?”); no drink is no drink", () => {
-    const st = { opening: "meet", topics: [], askDrinks: false, askCheck: false, quick: false, busySat: false, coldTwist: false };
+    const st = { opening: "meet", wrapUp: true, ending: "lots", topics: [], askDrinks: false, askCheck: false, quick: false, busySat: false, coldTwist: false };
     const r = play("s84-date", ["Hi! It's so nice to meet you!", "I had a really nice time too", "I'd love that!", "I don't want to see you again."], st);
     expect(r.s.declined).toBe(true);
     expect(r.last).not.toMatch(/Sunday/);
     expect(play("s84-date", ["Hi! It's so nice to meet you!", "I had a really nice time too", "Let's just be friends."], st).s.declined).toBe(true);
-    expect(play("s84-date", ["Hi! It's so nice to meet you!", "No, thanks."], { ...st, askDrinks: true }).s.noAlcohol).toBe(true);
+    expect(play("s84-date", ["Hi! It's so nice to meet you!", "Wait, I'm normal?", "What does Lou like?", "No, thanks."], { ...st, wrapUp: false, askDrinks: true }).s.noAlcohol).toBe(true);
   });
   it("s85: “That's okay, thanks” to a drink, seconds or dessert is a no", () => {
     const st = { askSeconds: true, askDessert: true, saladTask: false, catTwist: false, passTwist: false, burntTwist: false, stayTwist: false, dietTwist: false };

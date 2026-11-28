@@ -98,8 +98,8 @@ export interface Ctx {
   rng(): number;
   chance(p: number): boolean;
   pick<T>(arr: readonly T[]): T;
-  /** Queue an NPC line (random variant) with placeholder bindings. */
-  say(lineId: string, vars?: Record<string, any>): void;
+  /** Queue an NPC line with placeholder bindings and an optional fixed variant. */
+  say(lineId: string, vars?: Record<string, any>, variant?: number): void;
   /** Switch the speaking NPC (multi-NPC scenes). */
   speaker(npcId: string): void;
   /** Ask a specific step now (instead of the automatic next step). */
@@ -180,6 +180,8 @@ export interface StepDef {
   hints?: string[];
   yes?: (ctx: Ctx) => void;
   no?: (ctx: Ctx) => void;
+  /** Optional partner response after a listening attempt with no speech. */
+  onSilence?: (ctx: Ctx) => void;
   /** When the learner says "I don't know"/"What do you have?" etc. */
   help?: (ctx: Ctx) => void;
 }

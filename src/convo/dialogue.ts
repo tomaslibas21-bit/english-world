@@ -180,7 +180,7 @@ export class Conversation {
       rng: () => self.rng(),
       chance: (p) => self.rng() < p,
       pick: <T,>(arr: readonly T[]) => arr[Math.floor(self.rng() * arr.length)],
-      say: (lineId, vars) => self.say(lineId, vars || {}),
+      say: (lineId, vars, variant) => self.say(lineId, vars || {}, variant),
       speaker: (id) => { self.speakerId = id; },
       ask: (stepId) => {
         const st = self.sit.steps.find((x) => x.id === stepId);
@@ -200,13 +200,13 @@ export class Conversation {
     return c;
   }
 
-  say(lineId: string, vars: Vars = {}) {
+  say(lineId: string, vars: Vars = {}, variant?: number) {
     const variants = this.sit.lines[lineId] ?? this.opt.global.lines[lineId];
     if (!variants || !variants.length) throw new Error(`Unknown line "${lineId}" in ${this.sit.id}`);
     if (this.quietRepeats && this.out.lines.some((l) => l.lineId === lineId && sameValue(l.vars, vars))) return;
-    let idx = Math.floor(this.rng() * variants.length);
+    let idx = variant ?? Math.floor(this.rng() * variants.length);
     const last = this.lastVariant.get(lineId);
-    if (variants.length > 1 && idx === last) idx = (idx + 1) % variants.length;
+    if (variant === undefined && variants.length > 1 && idx === last) idx = (idx + 1) % variants.length;
     this.lastVariant.set(lineId, idx);
     this.pushLine(lineId, idx, vars);
   }
@@ -371,6 +371,20 @@ export class Conversation {
       if (this.pending?.ask) { this.pending.ask(c); this.held = true; }
       if (!this.out.lines.length) this.say("g_ack");
     }
+    return this.finishTurn();
+  }
+
+  silence(): TurnOut | undefined {
+    const reply = !this.ended && !this.pending && this.effectiveStep()?.onSilence;
+    if (!reply) return undefined;
+    this.out = this.newOut();
+    this.held = false;
+    this.replayed = false;
+    this.quietRepeats = false;
+    this.failures = 0;
+    const c = this.ctx();
+    reply(c);
+    if (!this.held && !this.ended) this.advance(c);
     return this.finishTurn();
   }
 

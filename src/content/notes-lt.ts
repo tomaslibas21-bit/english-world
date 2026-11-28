@@ -9,6 +9,17 @@ import { GOFISH_NOTES_LT } from "./gofish-lines";
 
 export const NOTES_LT: Record<string, string> = {
   ...GOFISH_NOTES_LT,
+  // s84: first date at The Pier
+  "“Go through” means Lou has to approve the second date.": "„Go through“ čia reiškia, kad antram pasimatymui reikia Lu pritarimo.",
+  "Question “does” has no Lithuanian word (linked to “like”).": "Klausiamasis „does“ lietuviškai atskiro žodžio neturi (susieta su „like“).",
+  "“I'm good” politely declines an offer here.": "„I'm good“ čia tinka mandagiai atsisakyti pasiūlymo.",
+  "“Take forever” means take a very long time.": "„Take forever“ – užtrukti labai ilgai.",
+  "“Now we're talking” shows that you really like the suggestion.": "„Now we're talking“ sakoma, kai pasiūlymas labai patinka. Čia tinka „Štai čia tai suprantu!“",
+  "“Play it cool” means act relaxed even when you feel nervous or excited.": "„Play it cool“ – elgtis ramiai, nors iš tiesų jaudiniesi arba labai džiaugiesi.",
+  "“Where I stand” means how the other person feels about me or the situation.": "„Where I stand“ čia – ką kitas žmogus jaučia ir galvoja apie mane.",
+  "“Out of practice” means you haven't done something for a while and feel a little rusty.": "„Out of practice“ – atprasti nuo veiklos, kuria kurį laiką neužsiėmei.",
+  "“A move” here is a small gesture meant to show romantic interest.": "„A move“ čia – nedidelis žestas, kuriuo parodai, kad žmogus tau patinka.",
+  "“Talk you up” means say good things about you so someone else will think well of you.": "„Talk you up“ – gerai atsiliepti apie tave, kad kitam žmogui susidarytų geras įspūdis.",
   "Prices are said as two numbers, dollars then cents: four seventy-five = $4.75.": "Kainą amerikiečiai sako dviem skaičiais – doleriai, paskui centai: four seventy-five = 4,75 dolerio.",
   // the ride-along taxi (src/content/taxi-lines.ts)
   "“Let's”: no separate word; the ending -kime of pabandykime carries it.": "„Let's“: atskiro žodžio nėra; tai pasako veiksmažodžio pabandykime galūnė -kime.",

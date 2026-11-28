@@ -3,15 +3,15 @@
 // Sam otherwise). English lines are gender-neutral; Lithuanian uses {sm:…|sf:…} for the
 // partner's own gender and {m:…|f:…} for the player's. Informal "tu".
 //
-// Flow: hello (someone is late / compliments) → drinks (some visits) → two small-talk topics
-// from job, hobbies, travel and music, each with "And you?" both ways → quick questions
-// (twist) → the check (pay / split) → "I had a really nice time" → "Can I see you again?" and a
-// day (twist: busy on Saturday) → "Text me when you get home". Warm, light and respectful:
-// a "no" to a second date is accepted kindly.
+// Flow: hello → first impressions and Lou → drinks and food → three topics and lightning
+// questions → one mishap → awkward pause → two spicy questions → intentions → dessert →
+// the check → outside → a second-date invitation or a kind goodbye.
 
-import type { Ctx, EntityDef, Handler, Segment, SituationDef } from "../types";
+import type { Ctx, EntityDef, Handler, IntentDef, NluTest, Segment, SituationDef, StepDef, Suggestion } from "../types";
 import { ent, t } from "../dsl";
 import { GLOBAL_HANDLERS, LEAVING_PATTERNS } from "../global";
+import { eveningHints, eveningLines, eveningMerges, eveningMission } from "./date-words";
+import { normalizedVariants } from "../../convo/normalize";
 
 // ---------------------------------------------------------------------------
 // Entities
@@ -123,7 +123,6 @@ const FIELDS = ["it", "sales", "marketing", "finance", "a hospital", "a restaura
 // ---------------------------------------------------------------------------
 // Helpers
 
-type Topic = "job" | "hobby" | "travel" | "music";
 const toArr = (x: any) => (x == null ? [] : Array.isArray(x) ? x : [x]);
 const turnId = (c: Ctx) => ((c as any).conv?.history?.length ?? 0) + "|" + c.heard;
 function once(c: Ctx, key: string): boolean {
@@ -142,19 +141,23 @@ const partnerOf = (c: Ctx) => (c.player.datePartner === "sam" || c.player.datePa
 const askedBack = (seg: Segment) => seg.tags.includes("askback");
 /** "…and you?" anywhere in the utterance (a job answer may come in two pieces). */
 const backAll = (c: Ctx) => /\b(and you|what about you|how about you|and yourself|what about yourself|how about yourself)\b/i.test(c.heard || "");
-const neg = (c: Ctx) => /\b(not|n't|never|no)\b/i.test(c.heard || "");
+const topicAt = (c: Ctx) => TOPICS.find((tp) => c.step === tp || c.step === "topic_" + tp);
+const sparkMoment = (c: Ctx) => {
+  const topic = topicAt(c);
+  return topic ? "topic_" + topic : c.step ?? "greeting";
+};
 
 const asked = (c: Ctx, id: string) => (c.s.asks?.[id] ?? 0) as number;
 const bump = (c: Ctx, id: string) => { c.s.asks ||= {}; c.s.asks[id] = asked(c, id) + 1; };
 
-/** Both small-talk topics of this visit answered (or dropped because the evening is ending). */
-const topicsDone = (c: Ctx) => !!c.s.wrapUp || ((c.s.topics || []) as string[]).every((tp) => !!c.s.ans?.[tp] || asked(c, tp) >= 2);
+/** The selected small-talk topics are answered or the pair has started saying goodbye. */
+const topicsDone = (c: Ctx) => !!c.s.declined || !!c.s.wrapUp || ((c.s.topics || []) as string[]).every((tp) => !!c.s.ans?.[tp] || asked(c, tp) >= 2);
 
 /** Any learner turn counts as having said hello. */
 const hi = (c: Ctx) => { c.s.greeted = true; };
 
-/** The learner has ordered a drink: talk about the check is no longer "too early". */
-const ordered = (c: Ctx) => !!c.s.drink;
+/** The learner has ordered something: talk about the check is no longer "too early". */
+const ordered = (c: Ctx) => !!c.s.drink || c.s.replies.food_order !== undefined;
 /** Who pays, agreed before the check came ("Let's split it" after the drinks): settled at the check. */
 function settlePlan(c: Ctx) {
   c.s.checkDone = c.s.checkPlan;
@@ -187,6 +190,7 @@ function askedAbout(c: Ctx, topic: Topic) {
   hi(c);
   if (topic === "travel") travelYnFirst(c);
   c.s.lastTopic = topic;
+  if (topicAt(c) === topic) spark(c, "topic_" + topic);
   const already = c.s.told[topic];
   if (already && c.s.toldTurn !== turnId(c)) c.say("told_you");
   tell(c, topic);
@@ -198,10 +202,499 @@ function answered(c: Ctx, topic: Topic) {
   hi(c);
   c.s.ans[topic] = true;
   c.s.lastTopic = topic;
+  if (topicAt(c) === topic && (backAll(c) || topic === "travel" && /\b(have|did) you\b/i.test(c.heard))) spark(c, "topic_" + topic);
 }
 function afterReaction(c: Ctx, topic: Topic, seg: Segment | null) {
   if (seg && askedBack(seg)) tell(c, topic);
 }
+
+// New exchanges. Each reply has its own contextual intent, reaction and hint credit.
+
+const PASS = ["Pass", "I'd rather skip", "Can we skip it", "I'd rather not answer"];
+const TOPICS = ["job", "hobby", "travel", "music"] as const;
+type Topic = typeof TOPICS[number];
+const MISHAPS = ["spill", "wrong", "phone"] as const;
+const SPICY = ["spicy_red_flag", "spicy_first_move", "spicy_tomorrow_text", "spicy_romantic_gesture"] as const;
+const LIGHTNING = ["lightning_contact", "lightning_sound", "lightning_length"] as const;
+
+const suggestHint = (hint: string): Suggestion => ({ hint, lt: eveningHints[hint].lt });
+
+function spark(c: Ctx, moment: string) {
+  if (c.s.ending || c.s.wrapUp) return;
+  const earned: string[] = c.s.sparkMoments;
+  if (!earned.includes(moment)) {
+    earned.push(moment);
+    c.s.spark++;
+  }
+}
+
+function draw<T>(c: Ctx, pool: readonly T[], count: number): T[] {
+  const left = [...pool];
+  return Array.from({ length: count }, () => left.splice(Math.floor(c.rng() * left.length), 1)[0]);
+}
+
+function activeEvening(c: Ctx) {
+  return !c.s.wrapUp && !c.s.declined;
+}
+
+const eveningIntents: Record<string, IntentDef> = {};
+const eveningHandlers: Record<string, Handler> = {};
+const eveningTests: NluTest[] = [];
+const eveningAuto: Record<string, string> = {};
+
+type Reply = {
+  id: string;
+  phrases: string[];
+  line?: string;
+  hintItem?: string;
+  spark?: boolean;
+};
+
+interface Exchange {
+  id: string;
+  prompt: string | ((c: Ctx) => void);
+  hint?: string;
+  suggestions?: Suggestion[];
+  replies: Reply[];
+  auto?: string;
+  sparkMoment?: string;
+  askBack?: boolean;
+  when?: (c: Ctx) => boolean;
+  yes?: string;
+  no?: string;
+  silence?: string;
+  after?: (c: Ctx, reply: string) => void;
+}
+
+const questionBack = ["And you", "What about you", "How about you", "And yourself"];
+const noReply = ["No thanks", "I'm good", "That's okay, thanks", "I'd rather not"];
+
+function patterns(phrases: string[]) {
+  return [...new Set(phrases.flatMap((phrase) => normalizedVariants(phrase, true).map((v) => v.join(" "))))];
+}
+
+function exchange({ id, prompt, hint, suggestions, replies, auto, sparkMoment = id,
+  askBack = sparkMoment.startsWith("topic_") || id.startsWith("lightning_"), when = activeEvening, yes, no, silence, after }: Exchange): StepDef {
+  const answer = (c: Ctx, reply: Reply) => {
+    if (c.step !== id || c.s.replies[id] !== undefined) return;
+    c.s.replies[id] = reply.id;
+    if (reply.spark || askBack && backAll(c)) spark(c, sparkMoment);
+    if (reply.line) c.say(reply.line);
+    after?.(c, reply.id);
+  };
+  const expects = replies.map((reply) => {
+    const intent = `${id}_${reply.id}_ctx`;
+    const item = hint && eveningHints[hint].items.find((i) => i.id === reply.hintItem);
+    const examples = [...new Set(item ? [item.s.en.replaceAll(" | ", " "), ...reply.phrases] : reply.phrases)];
+    const tag = item ? ` #h:${item.id}` : "";
+    eveningIntents[intent] = {
+      patterns: patterns(examples).map((p) =>
+        askBack && reply.id !== "back" ? `${p} [@ab]${tag}` : p + tag),
+    };
+    eveningHandlers[intent] = (c) => answer(c, reply);
+    eveningTests.push(...examples.map((say) => ({ say, intent, step: id })));
+    return intent;
+  });
+  if (auto) eveningAuto[id] = auto;
+  else {
+    const first = replies[0];
+    eveningAuto[id] = first.hintItem && hint
+      ? eveningHints[hint].items.find((i) => i.id === first.hintItem)!.s.en.replaceAll(" | ", " ")
+      : first.phrases[0];
+  }
+  const noAnswer = replies.find((r) => r.id === no);
+  const yesAnswer = replies.find((r) => r.id === yes);
+  const silenceAnswer = replies.find((r) => r.id === silence);
+  return {
+    id, when, expects,
+    done: (c) => c.s.replies[id] !== undefined,
+    ask: (c) => typeof prompt === "string" ? c.say(prompt) : prompt(c),
+    suggest: suggestions ?? (hint ? [suggestHint(hint)] : []),
+    yes: yesAnswer && ((c) => answer(c, yesAnswer)),
+    no: noAnswer && ((c) => answer(c, noAnswer)),
+    onSilence: silenceAnswer && ((c) => answer(c, silenceAnswer)),
+  };
+}
+
+function contextReply(intent: string, steps: string[], phrases: string[], hints: [string, string][]) {
+  const tagged = hints.map(([group, id]) => [eveningHints[group].items.find((item) => item.id === id)!.s.en.replaceAll(" | ", " "), id]);
+  eveningIntents[intent] = {
+    patterns: [...tagged.flatMap(([text, id]) => patterns([text]).map((pattern) => pattern + " #h:" + id)), ...patterns(phrases)],
+  };
+  for (const step of steps) for (const say of [...phrases, ...tagged.map(([text]) => text)]) eveningTests.push({ step, say, intent });
+}
+
+const reply = (id: string, hintItem: string | undefined, line: string | undefined, phrases: string[], earnsSpark = false): Reply => ({
+  id, hintItem, line, phrases, spark: earnsSpark,
+});
+
+const firstImpression = [
+  exchange({
+    id: "first_impression", prompt: "mh_first_online", hint: "first_reply",
+    replies: [
+      reply("normal", "fi_normal", "mh_first_normal", ["Am I normal", "Do I look normal to you", "You think I'm normal"]),
+      reply("tease", "fi_tease", "mh_first_tease", ["So are you", "You're suspicious too", "You seem a little suspicious yourself"]),
+      reply("glad", "fi_glad", "mh_first_glad", ["I'm glad I'm here", "Glad to finally meet you", "I'm happy we met"]),
+    ],
+  }),
+  exchange({
+    id: "first_lou", prompt: (c) => {
+      if (!c.s.louBeats.includes("seed")) louBeat(c, "mh_first_lou", "seed");
+      else c.say("mh_first_lou");
+    }, hint: "lou_reply",
+    replies: [
+      reply("likes", "fi_likes", "mh_lou_likes", ["Does Lou like treats", "What does your cat like", "What is Lou's favorite thing"]),
+      reply("treats", "fi_treats", "mh_lou_treats", ["Can I bribe Lou", "I'll bring treats", "What if I bring tuna"]),
+      reply("chances", "fi_chances", "mh_lou_chances", ["I think I have a chance", "I've got a chance", "I think Lou will like me"]),
+    ],
+  }),
+];
+
+const dishes: [string, string | undefined, string, string[]][] = [
+  ["chowder", "fd_chowder", "mh_food_chowder", ["Chowder please", "Can I get the chowder", "Could I get the chowder", "Clam chowder for me"]],
+  ["lobster", "fd_lobster", "mh_food_lobster", ["I'll get the lobster roll", "The lobster roll sounds good", "I'd like a lobster roll"]],
+  ["fish", "fd_fish", "mh_food_fries", ["Fish and chips", "I'll have fish and chips", "The fish and chips for me"]],
+  ["cod", undefined, "mh_food_decisive", ["Baked cod", "I'll have the cod", "I'd like baked cod"]],
+  ["scallops", undefined, "mh_food_decisive", ["I'll have the scallops", "Seared scallops please", "The scallops for me"]],
+  ["crab", undefined, "mh_food_decisive", ["Crab cakes please", "I'll take the crab cakes", "The crab cakes sound good"]],
+  ["squash", undefined, "mh_food_decisive", ["I'd like the roasted squash", "Roasted squash for me", "Can I get the squash"]],
+];
+
+const food = [
+  exchange({
+    id: "food_order", prompt: "mh_food_ask", hint: "food",
+    replies: dishes.map(([id, item, line, phrases]) => reply(id, item, line, phrases)),
+  }),
+  exchange({
+    id: "share_starter", prompt: (c) => {
+      c.say("mh_food_cod");
+      if (!c.s.topics.includes("hobby")) louBeat(c, "mh_lou_kitchen");
+      c.say("mh_food_share");
+    }, hint: "share_starter",
+    replies: [
+      reply("yes", "fd_share", "mh_food_yes", ["Let's share", "Yes, please", "I'd love to split the clams"]),
+      reply("no", "fd_skip", "mh_food_no", [...noReply, "Just the main", "No starter for me", "I don't want a starter", "Let's not split them"]),
+    ],
+    yes: "yes", no: "no",
+  }),
+];
+
+const topicReplies: Record<Topic, Reply[]> = {
+  job: [
+    reply("breakup", "bt_bad_song", "mh_topic_job_breakup", ["A sad song", "A song about breaking up", "Something really sad"]),
+    reply("birthday", "bt_birthday", "mh_topic_job_birthday", ["Happy Birthday", "We Wish You a Merry Christmas", "The birthday song"]),
+    reply("back", "bt_your_song", "mh_topic_job_back", [...questionBack, "What song would you pick", "What would you play"], true),
+  ],
+  hobby: [
+    reply("home", "bt_take_home", "mh_topic_hobby_home", ["I'd take the leftovers", "I'll take some home", "I'd save them for lunch"]),
+    reply("seconds", "bt_seconds", "mh_topic_hobby_seconds", ["I'd eat more", "I'd go back for seconds", "I'd have another plate"]),
+    reply("back", "bt_what_cook", "mh_topic_hobby_back", [...questionBack, "What are you cooking", "What would you make"], true),
+  ],
+  travel: [
+    reply("snacks", "bt_snacks", "mh_topic_travel_snacks", ["Snacks", "I'd bring home snacks", "More snacks"]),
+    reply("photos", "bt_photos", "mh_topic_travel_photos", ["Photos", "I'd take pictures", "Lots of pictures"]),
+    reply("souvenir", "bt_souvenir", "mh_topic_travel_souvenir", ["A bad souvenir", "A silly souvenir", "A tacky magnet"]),
+    reply("back", undefined, "mh_topic_travel_snacks", [...questionBack, "What would you take home", "What else would you bring"], true),
+  ],
+  music: [
+    reply("disco", "bt_disco", "mh_topic_music_disco", ["Disco", "I vote for disco", "Let's put on disco"]),
+    reply("jazz", "bt_jazz", "mh_topic_music_jazz", ["Jazz", "I'd pick jazz", "I'd rather listen to jazz"]),
+    reply("back", undefined, "own_music", [...questionBack, "What would you put on", "What do you pick"], true),
+  ],
+};
+
+const topicFollowups = Object.fromEntries(TOPICS.map((topic) => [topic, exchange({
+  id: `topic_${topic}`, hint: `mh_topic_${topic}_reply`,
+  prompt: (c) => c.say(`mh_topic_${topic}`, topic === "travel" ? { C: c.s.country } : undefined),
+  when: (c) => activeEvening(c) && c.s.topics.includes(topic),
+  replies: topicReplies[topic],
+  after: topic === "hobby" ? (c) => louBeat(c, "mh_lou_kitchen") : undefined,
+})])) as Record<Topic, StepDef>;
+
+const lightning = [
+  exchange({
+    id: "lightning_contact", prompt: "mh_light_contact", hint: "mh_light_contact_reply",
+    replies: [
+      reply("text", "bl_text", "mh_light_text", ["Text", "A goodnight text", "I'd rather get a text", "Text me"]),
+      reply("call", "bl_call", "mh_light_call", ["Call", "A phone call", "I'd rather call", "Call me"]),
+      reply("both", undefined, "mh_light_contact_both", ["Both", "I like both", "Text and call", "Both are good"]),
+      reply("back", undefined, "mh_light_contact_both", questionBack, true),
+      reply("pass", undefined, "mh_red_pass", ["I don't want to call", "I don't want a call", "I'd rather not call", "I don't want to text", ...PASS]),
+    ],
+    when: (c) => activeEvening(c) && c.s.quick && c.s.lightning.includes("lightning_contact"),
+  }),
+  exchange({
+    id: "lightning_sound", prompt: "mh_light_sound", hint: "mh_light_sound_reply",
+    replies: [
+      reply("rain", "bl_rain", "mh_light_rain", ["Rain", "The sound of rain", "I'd choose rain"]),
+      reply("waves", "bl_waves", "mh_light_waves", ["Waves", "I'd pick the waves", "The ocean waves"]),
+      reply("both", undefined, "mh_light_sound_both", ["Both", "I like both", "Rain and waves", "I'd take both"]),
+      reply("back", undefined, "mh_light_sound_both", questionBack, true),
+    ],
+    when: (c) => activeEvening(c) && c.s.quick && c.s.lightning.includes("lightning_sound"),
+  }),
+  exchange({
+    id: "lightning_length", prompt: "mh_light_length", hint: "mh_light_length_reply",
+    replies: [
+      reply("long", "bl_long", "mh_light_long", ["A long date", "One long one", "I'd choose one long date"]),
+      reply("short", "bl_short", "mh_light_short", ["Two short dates", "I'd pick two dates", "Two shorter dates"]),
+      reply("both", undefined, "mh_light_length_both", ["Both", "I like both", "Both sound good", "I'll take both"]),
+      reply("back", undefined, "mh_light_length_both", questionBack, true),
+    ],
+    when: (c) => activeEvening(c) && c.s.quick && c.s.lightning.includes("lightning_length"),
+  }),
+];
+
+const mishaps = [
+  exchange({
+    id: "mishap_spill", prompt: "mh_spill_open", hint: "spill_help", sparkMoment: "mishap",
+    when: (c) => activeEvening(c) && c.s.mishap === "spill",
+    replies: [
+      reply("kind", "sf_napkin", "mh_spill_kind", ["Need a napkin", "It's only water", "Here, use my napkin"], true),
+      reply("funny", "sf_water", "mh_spill_funny", ["At least it wasn't wine", "Good thing it was water", "So much for looking cool"]),
+      reply("practical", "sf_plates", "mh_spill_practical", ["Let me move the plates", "I'll grab a napkin", "I'll help clean it up"], true),
+    ],
+  }),
+  exchange({
+    id: "spill_retry", prompt: "mh_spill_retry", hint: "spill_retry", sparkMoment: "mishap",
+    when: (c) => activeEvening(c) && c.s.mishap === "spill",
+    replies: [
+      reply("hands", "sf_hands", "mh_spill_both", ["Two hands", "Try both hands", "Hold it with two hands"]),
+      reply("hold", "sf_hold", "mh_spill_hold", ["Let me hold it", "I can hold the glass", "I can hold the glass for you", "I'll hold it for you"], true),
+    ],
+    yes: "hands",
+  }),
+  exchange({
+    id: "mishap_wrong", prompt: "mh_wrong_salad", hint: "mh_wrong_reply", sparkMoment: "mishap",
+    when: (c) => activeEvening(c) && c.s.mishap === "wrong",
+    replies: [
+      reply("kind", "bw_offer", "mh_wrong_kind", ["Try some of mine", "You can have some of my food", "We can share my plate"], true),
+      reply("funny", "bw_swim", "mh_wrong_swim", ["It got away", "Maybe the fish escaped", "The cod must have swum away", "The cod must've swum away"]),
+      reply("server", "bw_server", "mh_wrong_server", ["Ask the waiter", "I'll call the server", "Let's tell the waiter"], true),
+    ],
+  }),
+  exchange({
+    id: "wrong_taste", prompt: "mh_wrong_fixed", hint: "mh_wrong_taste",
+    when: (c) => activeEvening(c) && c.s.mishap === "wrong",
+    replies: [
+      reply("yes", "bw_taste", "mh_wrong_share", ["Sure, I'll try it", "I'd love a bite", "I'll try some"]),
+      reply("no", "bw_no", "mh_wrong_no", [...noReply, "I'll pass on the fish", "I don't want a bite"]),
+    ],
+    yes: "yes", no: "no",
+  }),
+  exchange({
+    id: "mishap_phone", prompt: (c) => {
+      if (!c.s.louBeats.includes("camera")) {
+        c.event("phone-buzz", { afterMs: 800 });
+        louBeat(c, "mh_phone_buzz", "camera");
+      } else c.say("mh_phone_buzz");
+    }, hint: "mh_phone_reply", sparkMoment: "mishap",
+    when: (c) => activeEvening(c) && c.s.mishap === "phone",
+    replies: [
+      reply("kind", "bp_ok", "mh_phone_kind", ["Is everything okay", "Is your cat all right", "Is Lou doing okay"], true),
+      reply("joke", "bp_trouble", "mh_phone_trouble", ["Is Lou mad", "Am I in Lou's bad books", "Is Lou watching us"]),
+      reply("check", "bp_check", "mh_phone_check", ["Check your phone", "Go ahead and look", "Take a look, it's fine"], true),
+    ],
+  }),
+  exchange({
+    id: "phone_resume", prompt: "mh_phone_resume", hint: "mh_phone_resume_reply", sparkMoment: "mishap",
+    when: (c) => activeEvening(c) && c.s.mishap === "phone",
+    replies: [
+      reply("mutual", "bp_mutual", "mh_phone_mutual", ["Me too", "I enjoy talking to you", "I like chatting with you too"], true),
+      reply("lou", "bp_final", "mh_phone_final", ["What does Lou think", "Does Lou get the final say", "What did Lou decide"]),
+    ],
+  }),
+];
+
+const pause = exchange({
+  id: "awkward_pause", prompt: (c) => {
+    if (!c.s.pauseShown) {
+      c.s.pauseShown = true;
+      c.event("dialogue-pause", { ms: 950 });
+    }
+    c.say("mh_pause_open");
+  }, hint: "pause_rescue",
+  replies: [
+    reply("cook", "pa_ask", "mh_pause_cook", ["What's your best dish", "What do you like to cook", "What's your favorite thing to cook"], true),
+    reply("compliment", "pa_laugh", "mh_pause_compliment", ["You have a great laugh", "Your laugh is really cute", "I love your laugh"], true),
+    reply("secret", "pa_secret", "mh_pause_secret", ["I practiced my hello", "I rehearsed my greeting", "I practiced what I'd say"], true),
+    reply("pass", undefined, "mh_pause_self", [...PASS, "I don't know what to say", "You go first", "I don't know", "I'm not sure what to say"]),
+  ],
+  no: "pass", silence: "pass",
+});
+
+const spicyQuestion = (id: typeof SPICY[number], ask: string, own: string, hint: string, replies: Reply[]) =>
+  exchange({
+    id, prompt: (c) => { c.say(ask); c.say(own); }, hint, replies, no: "pass",
+    when: (c) => activeEvening(c) && c.s.spicy.includes(id),
+  });
+
+const spicy = [
+  spicyQuestion("spicy_red_flag", "mh_red_ask", "mh_red_own", "red_reply", [
+    reply("jealous", "rf_jealous", "mh_red_jealous", ["I can be jealous", "Sometimes I get jealous", "I get jealous easily"], true),
+    reply("text", "rf_text", "mh_red_text", ["I reply slowly", "I'm bad at texting back", "I take a long time to reply"], true),
+    reply("other", undefined, "mh_red_jealous", ["I don't get jealous", "I'm always late", "I talk too much", "I work too much"], true),
+    reply("pass", "rf_pass", "mh_red_pass", [...PASS, "I don't have an ex", "I've never dated anyone", "I don't know"]),
+  ]),
+  spicyQuestion("spicy_first_move", "mh_sp_move_ask", "mh_sp_move_own", "mh_sp_move_reply", [
+    reply("first", "bm_first", "mh_sp_move_yes", ["I do", "I make the first move", "I usually ask first"], true),
+    reply("sign", "bm_sign", "mh_sp_move_sign", ["I usually wait", "They do", "I let them ask first", "I don't make the first move"], true),
+    reply("depends", "bm_depends", "mh_sp_move_depends", ["It depends", "Depends on the person", "Sometimes me, sometimes them"]),
+    reply("pass", undefined, "mh_red_pass", [...PASS, "I'd like to skip that", "Skip this question"]),
+  ]),
+  spicyQuestion("spicy_tomorrow_text", "mh_sp_text_ask", "mh_sp_text_own", "mh_sp_text_reply", [
+    reply("think", "bx_think", "mh_sp_text_think", ["Thinking of you", "I'm thinking about you", "Can't stop thinking about you"], true),
+    reply("jokes", "bx_jokes", "mh_sp_text_jokes", ["I miss you", "You made me laugh", "I miss your laugh"], true),
+    reply("other", undefined, "mh_sp_text_think", ["I had a great time", "I want to see you again", "Can we do this again", "I wish you were here"], true),
+    reply("pass", "bx_secret", "mh_sp_text_pass", [...PASS, "That's a secret", "I'm keeping that to myself"]),
+  ]),
+  spicyQuestion("spicy_romantic_gesture", "mh_sp_romance_ask", "mh_sp_romance_own", "mh_sp_romance_reply", [
+    reply("letter", "br_letter", "mh_sp_romance_letter", ["A love letter", "I sent them a love letter", "I wrote a letter to someone I loved"], true),
+    reply("plans", "br_plans", "mh_sp_romance_plans", ["I changed my plans for someone", "I cleared my evening for them", "I took a day off to see someone"], true),
+    reply("pass", "br_pass", "mh_sp_romance_pass", [...PASS, "I can't think of one", "I'll pass", "I don't know"]),
+  ]),
+];
+
+const lookingFor = exchange({
+  id: "looking_for", prompt: "mh_intent_ask", hint: "mh_intent_reply", askBack: true,
+  suggestions: [suggestHint("mh_intent_reply"), { lt: "Paklausti to paties", hint: "ask_back" }],
+  replies: [
+    reply("serious", "il_serious", "mh_intent_serious", ["Something serious", "I want a relationship", "I'm looking for a serious relationship", "I want something real", "A long-term relationship"]),
+    reply("open", "il_see", "mh_intent_see", ["See what happens", "I'm open to seeing what happens", "I'm taking it one day at a time"]),
+    reply("casual", "il_fun", "mh_intent_casual", ["Nothing serious", "I'm not looking for anything serious", "I don't really want anything serious", "Just something fun", "I'd just want something fun", "I'm not looking for something serious", "I want to keep it casual", "I just want something casual", "Just for fun"]),
+    reply("unsure", "il_unsure", "mh_intent_unsure", ["I'm not sure", "I'm not sure yet", "I haven't decided"]),
+  ],
+  auto: "Let's see where it goes",
+  after: (c, id) => { c.s.lookingFor = id; },
+});
+
+const dessert = exchange({
+  id: "dessert", hint: "mh_dessert_reply",
+  prompt: (c) => {
+    c.s.dessertOffer ??= c.pick([0, 1, 2]);
+    c.say("mh_dessert_offer", {}, c.s.dessertOffer);
+  },
+  replies: [
+    reply("share", "jd_spoons", "mh_dessert_spoons", ["Two spoons", "Let's share", "Yes, let's split it", "Let's share a dessert", "I want to share", "We can split dessert", "Let's split dessert"], true),
+    reply("own", "jd_own", "mh_dessert_own", ["I'd like my own", "I'll have my own", "I'll have my own dessert", "Just one for me", "Separate desserts", "I don't want to share"]),
+    reply("no", "jd_full", "mh_dessert_full", [...noReply, "I'm full", "I don't want dessert", "No dessert for me"]),
+  ],
+  yes: "share", no: "no", auto: "Two spoons",
+  after: (c, id) => { c.s.dessert = id; },
+});
+
+const MOVES = ["rock", "paper", "scissors"] as const;
+type Move = typeof MOVES[number];
+const BEATS: Record<Move, Move> = { rock: "scissors", paper: "rock", scissors: "paper" };
+const REVEAL: Record<Move, string> = { rock: "mh_check_pick_rock", paper: "mh_check_pick_paper", scissors: "mh_check_pick_scissors" };
+const checkGame = exchange({
+  id: "check_throw", hint: "mh_check_throw",
+  prompt: (c) => {
+    if (!c.s.checkGamePrompted) { c.s.checkGamePrompted = true; c.say("mh_check_game"); }
+  },
+  when: (c) => !!c.s.checkGame && !c.s.checkTied && !c.s.checkDone && !c.s.declined,
+  replies: MOVES.map((move) => reply(move, `kc_${move}`, undefined, [`I pick ${move}`, `I'll go with ${move}`, `${move} for me`])),
+  after: (c, id) => {
+    const move = id as Move;
+    const partner = (c.s.checkMove ?? c.pick(MOVES)) as Move;
+    c.s.checkMove = undefined;
+    c.s.checkThrow = { learner: move, partner };
+    spark(c, "check");
+    c.say(REVEAL[partner]);
+    if (move === partner) {
+      c.s.checkTied = true;
+      c.s.checkDraws = (c.s.checkDraws ?? 0) + 1;
+      return;
+    }
+    const won = BEATS[move] === partner;
+    c.say(won ? "mh_check_win" : "mh_check_lose");
+    c.s.checkResult = won ? "partner" : "learner";
+    c.s.checkDone = c.s.checkResult;
+  },
+});
+
+const checkTie = exchange({
+  id: "check_tie", prompt: "mh_check_tie", hint: "mh_check_tie_reply",
+  when: (c) => !!c.s.checkTied && !c.s.checkDone && !c.s.declined,
+  replies: [
+    reply("again", "kc_again", "mh_check_again", ["Again", "One more round", "Let's try again"]),
+    reply("split", "kc_tie_split", undefined, ["Let's split it", "Let's split the check", "Half each", "We can split"]),
+  ],
+  yes: "again", no: "split",
+  after: (c, id) => {
+    c.s.checkTied = false;
+    if (id === "split") settleNegotiation(c, "split");
+  },
+});
+
+const PLAY_CHECK = ["Rock paper scissors", "Let's play rock paper scissors", "Rock paper scissors for the check", "How about rock paper scissors"];
+contextReply("check_pay_ctx", ["check_negotiation", "check_counter"], ["No, let me pay", "I'm paying this time", "No, I've got this"], [
+  ["mh_check_open_reply", "kc_insist"], ["mh_check_counter_reply", "kc_pay"],
+]);
+contextReply("check_split_ctx", ["check_negotiation", "check_counter"], ["Let's split", "We can go half and half", "I'll pay my half"], [
+  ["mh_check_open_reply", "kc_split"], ["mh_check_counter_reply", "kc_half"],
+]);
+contextReply("check_accept_ctx", ["check_negotiation", "check_counter"], ["Thanks, that's really sweet", "If you want to pay", "If you want to pay, go ahead", "Go ahead, it's your treat"], [
+  ["mh_check_open_reply", "kc_accept"], ["mh_check_counter_reply", "kc_let"],
+]);
+contextReply("outside_jacket_ctx", ["outside"], ["Want my jacket", "Would you like my jacket", "Here, you can wear my jacket"], [["mh_out_reply", "ol_jacket"]]);
+contextReply("outside_walk_ctx", ["outside"], ["I'll walk you home", "Want me to walk you home", "I'll walk with you"], [["mh_out_reply", "ol_walk_home"]]);
+contextReply("end_wait_ask_ctx", ["again_wait"], ["Want to go out again", "I'd like to see you again", "Can we do this again"], [["mh_end_wait_reply", "me_ask"]]);
+contextReply("check_game_ctx", ["check_negotiation", "check_counter"], PLAY_CHECK, [
+  ["mh_check_open_reply", "kc_game"], ["mh_check_counter_reply", "kc_throw"],
+]);
+contextReply("lou_fun_ctx", ["check_negotiation"], ["Say hi to Lou", "Put in a good word", "Tell Lou I'm nice", "Does Lou approve", "Ask Lou for me"], [
+  ["mh_lou_play", "rl_lou_word"], ["mh_lou_play", "rl_lou_vote"],
+]);
+contextReply("end_jazz_yes_ctx", ["again"], ["I'd love to", "Save me a seat", "Jazz sounds good", "Yes, when is it", "What night is the jazz"], [
+  ["mh_end_jazz_reply", "me_seat"], ["mh_end_jazz_reply", "me_when"],
+]);
+contextReply("end_wait_thanks_ctx", ["again_wait"], ["Thanks", "Thank you", "Thanks for a great evening", "Thanks for the evening"], [["mh_end_wait_reply", "me_thanks"]]);
+contextReply("end_coffee_yes_ctx", ["again_coffee"], ["Yes to coffee", "I'd love coffee", "Let's get coffee", "I'd love that", "Yes, I'd like that"], [
+  ["mh_end_coffee_reply", "me_coffee"],
+]);
+contextReply("end_coffee_later_ctx", ["again_coffee", "day"], ["I'd like to think about it", "I need some time to think", "Can I let you know"], [
+  ["mh_end_coffee_reply", "me_think"],
+]);
+contextReply("end_decline_ctx", ["again", "again_wait", "again_coffee", "day"], ["No thanks", "No, but thanks", "I'd rather pass", "Let's just leave it here", "I don't want another date"], [
+  ["mh_end_jazz_reply", "me_jazz_no"], ["mh_end_wait_reply", "me_wait_no"], ["mh_end_coffee_reply", "me_coffee_no"],
+  ["mh_end_decline_reply", "me_no"], ["mh_end_decline_reply", "me_leave"],
+]);
+
+contextReply("end_coffee_no_ctx", ["again_coffee"], ["I don't want coffee", "No coffee for me", "I'd rather not get coffee"], []);
+
+const outside = exchange({
+  id: "outside", prompt: "mh_out_wind", hint: "mh_out_reply",
+  replies: [
+    reply("linger", "ol_short_walk", "mh_out_linger", ["Walk with me", "Want to walk a little", "Let's take a short walk"]),
+    reply("fine", "ol_fine", "mh_out_fine", [...noReply, "I'm okay here", "I'm fine"]),
+    reply("leave", undefined, undefined, ["I'm heading home", "I'm going home now", "I'd better head home"]),
+  ],
+  auto: "Let's walk a little", no: "fine",
+  after: (c, id) => { if (id === "leave") closeWithoutBooking(c); },
+});
+
+for (const [step, say, positive] of [
+  ["food_order", "I don't want the lobster roll", "food_order_lobster_ctx"],
+  ["lightning_sound", "Not rain", "lightning_sound_rain_ctx"],
+  ["lightning_length", "I don't want two short dates", "lightning_length_short_ctx"],
+  ["awkward_pause", "I don't like your laugh", "awkward_pause_compliment_ctx"],
+  ["spicy_tomorrow_text", "I don't miss your jokes", "spicy_tomorrow_text_jokes_ctx"],
+  ["spicy_romantic_gesture", "I didn't write a love letter", "spicy_romantic_gesture_letter_ctx"],
+  ["check_negotiation", "I don't want to play rock paper scissors", "check_game_ctx"],
+  ["check_throw", "Not scissors", "check_throw_scissors_ctx"],
+]) eveningTests.push({ step, say, intent: "none", not: [positive] });
+
+eveningTests.push(
+  { step: "lightning_contact", say: "I don't want a call", intent: "lightning_contact_pass_ctx", not: ["lightning_contact_call_ctx"] },
+  { step: "lightning_contact", say: "I don't want to call", intent: "lightning_contact_pass_ctx", not: ["lightning_contact_call_ctx", "decline_again"] },
+  { step: "spicy_red_flag", say: "I don't get jealous", intent: "spicy_red_flag_other_ctx", not: ["spicy_red_flag_jealous_ctx"] },
+  { step: "share_starter", say: "Let's not split them", intent: "share_starter_no_ctx", not: ["share_starter_yes_ctx"] },
+  { step: "wrong_taste", say: "I don't want a bite", intent: "wrong_taste_no_ctx", not: ["wrong_taste_yes_ctx"] },
+  { step: "looking_for", say: "I'm not looking for anything serious", intent: "looking_for_casual_ctx", not: ["looking_for_serious_ctx", "no_date_ctx"] },
+  { step: "dessert", say: "I don't want to share", intent: "dessert_own_ctx", not: ["dessert_share_ctx"] },
+  { step: "dessert", say: "I don't want dessert", intent: "dessert_no_ctx", not: ["dessert_share_ctx"] },
+);
 
 // Automatic answers the simulation uses for the partner's optional questions.
 /** "I don't want to see you again" (decline_again): a no to the date, not to the day offered. */
@@ -210,16 +703,42 @@ const NO_DATE = /\b(see you again|meet again|go out again|(a )?good idea|(a )?(g
 const POLITE_NO = /\b(that'?s|that is|it'?s|it is)\s+(ok|okay|fine|all right|alright)\b|\bi'?m\s+(fine|good|ok|okay)\b|\bi am\s+(fine|good|ok|okay)\b|\bno need\b/i;
 
 const AUTO: Record<string, string> = {
+  ...eveningAuto,
   drinks: "A glass of white wine, please", job: "I'm a nurse. And you?", hobby: "I love cooking. What about you?",
   travel: "No, never. But I'd love to go!", music: "Mostly jazz. And you?",
-  check: "Let me get this", like_job: "Yes, I love it", cold: "Here, take my jacket", closing: "I will! Good night!", qf: "Both!", qf2: "Both!",
+  check: "Let's split it", check_negotiation: "No, I insist.", check_counter: "Rock, paper, scissors?",
+  check_tie: "Let's just split it.", check_result: "Okay",
+  looking_reply: "Let's see where it goes", looking_vulnerable: "I'm a little nervous too.",
+  again: "Yes, save me a seat.", again_wait: "Can I see you again?", again_coffee: "Coffee sounds good.",
+  nice: "I had a really nice time too.",
+  like_job: "Yes, I love it", cold: "Here, take my jacket", closing: "I will! Good night!", qf: "Both!", qf2: "Both!",
   day: "Sure, Sunday works!",
+};
+
+const FRIENDLY_AUTO = {
+  ...AUTO,
+  greet_late: "No worries. You look great!", greet_early: "You look great too!", greet_meet: "Nice to meet you. You look great!",
+  drinks: "A glass of water for me. And you?", awkward_pause: "I like your laugh",
+  looking_for: "I'm looking for something serious.",
+};
+const PASSIVE_AUTO = {
+  ...AUTO,
+  greet_late: "No worries.", greet_early: "Nice to meet you.", greet_meet: "Nice to meet you.",
+  drinks: "I'm fine, thanks.", job: "I'm a nurse", hobby: "I love cooking", music: "Mostly jazz",
+  mishap_spill: "And that's just the water", spill_retry: "Use both hands",
+  mishap_wrong: "Maybe it swam away", wrong_taste: "No, but thanks.",
+  mishap_phone: "Am I in trouble?", phone_resume: "What does Lou think?",
+  awkward_pause: "I don't know what to say",
+  spicy_red_flag: "I'd rather skip", spicy_first_move: "I'd rather skip", spicy_tomorrow_text: "I'd rather skip", spicy_romantic_gesture: "I'd rather skip",
+  dessert: "I'm full, thanks.", check_negotiation: "Okay, you can pay.",
+  cold: "No, thanks.", outside: "I'm fine, thanks.",
 };
 
 // ---------------------------------------------------------------------------
 // Handlers
 
 const H: Record<string, Handler> = {
+  ...eveningHandlers,
   intro_ctx(c) { hi(c); },
   voc(c) { hi(c); },
   g_hello(c) { if (!c.s.greeted) { hi(c); return; } GLOBAL_HANDLERS.g_hello(c as any, {}); },
@@ -241,6 +760,9 @@ const H: Record<string, Handler> = {
   compliment(c) {
     hi(c);
     if (!once(c, "compliment")) return;
+    spark(c, sparkMoment(c));
+    if (c.step === "awkward_pause") c.s.replies.awkward_pause ??= "compliment";
+    if (c.step === "first_impression") c.s.replies.first_impression ??= "compliment";
     if (c.s.complimented && !c.s.complimentBack) { c.s.complimentBack = true; c.say("aw"); return; }
     c.s.gotCompliment = true;
     c.say("thanks_compliment");
@@ -248,7 +770,7 @@ const H: Record<string, Handler> = {
   you_too(c) {
     hi(c);
     if (c.s.__finished) { c.s.textOk = true; return; }
-    if (c.s.complimented && !c.s.complimentBack) { c.s.complimentBack = true; c.say("aw"); }
+    if (c.s.complimented && !c.s.complimentBack) { spark(c, "greeting"); c.s.complimentBack = true; c.say("aw"); }
   },
   view(c) { hi(c); if (once(c, "view")) c.say("view"); },
   come_here_often(c) { hi(c); c.say("not_often"); },
@@ -257,6 +779,10 @@ const H: Record<string, Handler> = {
     hi(c);
     const d = toArr(slots.drink)[0] ?? (c.s.sameDrink ? "white_wine" : undefined);
     c.s.drink = d || "white_wine";
+    if (c.step === "drinks" && backAll(c)) {
+      spark(c, "drinks");
+      if (!c.s.toldDrink) { c.s.toldDrink = true; c.say("own_drink"); }
+    }
     if (!once(c, "drink")) return;
     c.say(c.s.drink === "white_wine" && c.s.toldDrink ? "same_drink" : "good_choice");
   },
@@ -269,15 +795,12 @@ const H: Record<string, Handler> = {
   no_alcohol(c) { hi(c); c.s.noAlcohol = true; if (once(c, "drink")) c.say("no_alcohol_ok"); },
   no_drink_ctx(c, sl, sg) { H.no_alcohol(c, sl, sg); },
   // "I'd rather not." / "Let's just be friends." at "Can I see you again?" or the day (they weren't understood)
-  no_date_ctx(c) {
-    hi(c);
-    c.s.againOk = false; c.s.declined = true;
-    if (once(c, "decline")) c.say("no_pressure");
-  },
+  no_date_ctx(c) { declineDate(c); },
   ask_drink(c) {
     hi(c);
+    if (c.step === "drinks") spark(c, "drinks");
     if (!c.s.toldDrink) { c.s.toldDrink = true; c.say("own_drink"); }
-    if (!c.s.drink) { c.s.drinkBack = true; c.ask("drinks"); }
+    if (c.step === "drinks" && !c.s.drink && !c.s.noAlcohol) { c.s.drinkBack = true; c.ask("drinks"); }
   },
   // topics
   job_ans(c, _slots, seg) {
@@ -340,7 +863,30 @@ const H: Record<string, Handler> = {
   ask_music(c) { askedAbout(c, "music"); },
   and_you(c) {
     hi(c);
+    if (c.step === "looking_for") {
+      spark(c, "looking_for");
+      admitIntentions(c);
+      if (!c.s.lookingFor) {
+        c.say("ask_back");
+        const choices = [...lookingFor.expects!, "and_you"];
+        c.expect({
+          id: "looking_reply", expects: choices,
+          on: Object.fromEntries(choices.map((intent) => [intent, H[intent]])),
+          suggest: [suggestHint("mh_intent_reply")],
+          ask: (cc) => cc.say("ask_back"),
+        });
+      }
+      return;
+    }
+    if (c.step === "looking_vulnerable") return;
+    if (c.step === "drinks") {
+      spark(c, "drinks");
+      if (!c.s.toldDrink || !c.s.drink && !c.s.noAlcohol) H.ask_drink(c, {}, { intent: "and_you", slots: {}, tags: [] });
+      return;
+    }
     travelYnFirst(c);
+    const topic = topicAt(c);
+    if (topic) spark(c, "topic_" + topic);
     const tp = c.s.lastTopic as Topic | undefined;
     if (tp && !c.s.told[tp]) { tell(c, tp); return; }
     if (c.s.toldTurn === turnId(c)) return; // a "me too" already answered it
@@ -356,10 +902,19 @@ const H: Record<string, Handler> = {
   // the partner agrees for later, and the check then comes without an offer to pay (bug fix 27 Sep).
   pay_all(c) {
     hi(c);
+    if (c.step === "check_throw" || c.step === "check_tie") return;
     if (c.s.checkDone) { if (once(c, "pay")) c.say("already_paid"); return; }
     if (!c.s.checkShown && !c.s.wrapUp) {
       if (ordered(c)) { c.s.checkPlan = "learner"; if (once(c, "pay")) c.say("if_you_insist"); }
       else if (once(c, "pay")) c.say("not_ordered_yet");
+      return;
+    }
+    if (c.step === "check_negotiation" || c.step === "check_counter") {
+      if (c.step === "check_negotiation" && /\binsist\b/i.test(c.heard)) {
+        c.s.checkCounter = true;
+      } else {
+        settleNegotiation(c, "learner");
+      }
       return;
     }
     c.s.checkDone = "learner";
@@ -367,21 +922,55 @@ const H: Record<string, Handler> = {
   },
   split(c) {
     hi(c);
-    if (c.s.checkDone === "split") return;
+    if (c.s.checkDone) return;
     if (!c.s.checkShown && !c.s.wrapUp) {
       if (ordered(c)) { c.s.checkPlan = "split"; if (once(c, "pay")) c.say("when_it_comes"); }
       else if (once(c, "pay")) c.say("not_ordered_yet");
       return;
     }
+    if (isCheckNegotiation(c.step)) { settleNegotiation(c, "split"); return; }
     c.s.checkDone = "split";
     if (once(c, "pay")) c.say("deal");
   },
   accept_offer(c, slots, seg) {
     hi(c);
+    if (c.step === "check_throw" || c.step === "check_tie") return;
+    if (c.step === "again_wait" && !c.s.againOk && /^\W*(thanks|thank you)\b/i.test(c.heard)) {
+      H.end_wait_thanks_ctx(c, slots, seg); return;
+    }
+    if ((c.step === "check_negotiation" || c.step === "check_counter") && c.s.partnerOffered && !c.s.checkDone) { settleNegotiation(c, "partner"); return; }
     if (c.s.partnerOffered && !c.s.checkDone) { c.s.checkDone = "partner"; if (once(c, "pay")) c.say("my_pleasure"); return; }
     if (/^\W*(thank|thanks)\b/i.test(c.heard || "")) H.g_thanks(c, slots, seg);
   },
   ask_check(c) { hi(c); if (!c.s.checkShown) { c.s.checkShown = true; c.say("check_here"); } },
+  check_pay_ctx(c, slots, seg) { H.pay_all(c, slots, seg); },
+  check_split_ctx(c, slots, seg) { H.split(c, slots, seg); },
+  check_accept_ctx(c, slots, seg) { H.accept_offer(c, slots, seg); },
+  check_game_ctx(c) {
+    if (c.s.checkDone || c.s.checkPlan || c.s.declined || c.s.checkGame) return;
+    c.s.checkGame = true;
+  },
+  lou_fun_ctx(c) {
+    if (!canJokeAboutLou(c)) return;
+    louBeat(c, "mh_lou_word");
+  },
+  end_jazz_yes_ctx(c) { acceptInvitation(c, {}); },
+  end_wait_ask_ctx(c, slots, seg) { H.see_again(c, slots, seg); },
+  end_wait_thanks_ctx(c) {
+    // A thanks can introduce the learner's invitation in the same utterance.
+    if (!c.s.againOk && !/\b(see you again|go out again|meet again|do this again|are you free)\b/i.test(c.heard)) {
+      closeWithoutBooking(c, "mh_end_thanks");
+    }
+  },
+  end_coffee_yes_ctx(c) { acceptInvitation(c, {}); },
+  end_coffee_later_ctx(c, slots, seg) {
+    if (c.s.ending === "different") closeWithoutBooking(c, "mh_end_coffee_later");
+    else H.hesitate(c, slots, seg);
+  },
+  end_decline_ctx(c) { declineDate(c); },
+  end_coffee_no_ctx(c) { declineDate(c); },
+  outside_jacket_ctx(c, slots, seg) { H.offer_jacket(c, slots, seg); },
+  outside_walk_ctx(c, slots, seg) { H.walk_home(c, slots, seg); },
   // the end of the evening
   nice_time(c) {
     hi(c);
@@ -392,6 +981,12 @@ const H: Record<string, Handler> = {
   },
   see_again(c, slots) {
     hi(c);
+    if (c.s.declined || c.s.endingClosed || !c.s.againOk && c.s.lookingFor === "casual") return;
+    if (c.step === "again" || c.step === "again_wait") {
+      c.s.learnerAsked = !c.s.partnerAsked;
+      acceptInvitation(c, slots);
+      return;
+    }
     c.s.learnerAsked = true; c.s.wrapUp = true;
     if (!c.s.againOk) { c.s.againOk = true; c.say("id_like_that"); }
     proposeDay(c, slots);
@@ -400,11 +995,8 @@ const H: Record<string, Handler> = {
     hi(c);
     // The yes to "Can I see you again?". Once that is agreed, a yes ("Sure, that works", "Yes, I'm free") answers
     // "How about Saturday? Are you free?" (owner, 15 Nov 2026: it only got the day question again).
-    if (!c.s.againOk && (c.step === "again" || c.s.partnerAsked)) {
-      c.s.againOk = true; if (once(c, "agree")) c.say("yay_great");
-      proposeDay(c, slots);
-      return;
-    }
+    if (c.s.declined || c.s.endingClosed) return;
+    if (!c.s.againOk && c.step === "again") { acceptInvitation(c, slots); return; }
     // "Sunday works for me": the day said wins over the one offered
     if (c.step === "day" || c.s.dayOffered) { if (toArr(slots?.day).length) { proposeDay(c, slots); return; } dayYes(c); return; }
     if (c.s.againOk) proposeDay(c, slots);
@@ -413,29 +1005,49 @@ const H: Record<string, Handler> = {
     hi(c);
     // "I don't want to see you again" / "I don't think that's a good idea" after a first yes is a no to the date,
     // not to that day (it got "How about Sunday, then?")
-    if (c.s.againOk && NO_DATE.test(c.heard)) { c.s.againOk = false; c.s.declined = true; if (once(c, "decline")) c.say("no_pressure"); return; }
+    if (c.s.againOk && NO_DATE.test(c.heard)) { declineDate(c); return; }
     if (c.s.againOk) { // a day that doesn't work
       if (once(c, "dayno")) { c.say("how_about_sunday"); c.s.offerDay = "sunday"; }
       return;
     }
-    c.s.declined = true;
-    if (once(c, "decline")) c.say("no_pressure");
+    declineDate(c);
   },
   propose_day(c, slots) {
     hi(c);
+    if (c.s.declined || c.s.endingClosed || !c.s.againOk && c.s.lookingFor === "casual") return;
+    if (!c.s.againOk && (c.step === "again" || c.step === "again_wait")) {
+      c.s.learnerAsked = !c.s.partnerAsked;
+      acceptInvitation(c, slots);
+      return;
+    }
     c.s.wrapUp = true;
     const concrete = toArr(slots.day).length || toArr(slots.activity).length;
-    if (!c.s.againOk) { c.s.againOk = true; c.s.learnerAsked = true; if (!concrete) c.say("id_like_that"); }
+    if (!c.s.againOk) {
+      c.s.againOk = true; c.s.learnerAsked = true;
+      if (!concrete) c.say("id_like_that");
+    }
     proposeDay(c, slots);
   },
   walk_home(c) {
     hi(c);
-    c.s.wrapUp = true;
+    const atExit = c.step === "cold" || c.step === "outside";
+    if (!atExit) c.s.wrapUp = true;
+    if (c.step === "outside") c.s.replies.outside = "walk";
     if (!once(c, "walk")) return;
     c.s.walk = true;
     c.say(c.s.livesClose ? "live_close" : "id_like_walk");
+    if (atExit && !c.s.livesClose) { c.say("mh_out_walk"); maybeLouWalk(c); }
   },
-  offer_jacket(c) { hi(c); if (once(c, "jacket")) c.say("so_sweet"); c.s.coldDone = true; },
+  offer_jacket(c) {
+    hi(c);
+    if (c.step === "outside") c.s.replies.outside = "jacket";
+    if (once(c, "jacket")) c.say("so_sweet");
+    if ((c.step === "cold" || c.step === "outside") && !c.s.coldDone) {
+      c.say("mh_out_jacket");
+      maybeLouWalk(c);
+    }
+    c.s.coldDone = true;
+  },
   day_ctx(c, slots, seg) { H.propose_day(c, slots, seg); },
   thanks_compliment(c) { hi(c); c.s.thankedCompliment = true; },
   text_reply(c) { hi(c); c.s.textOk = true; },
@@ -443,6 +1055,8 @@ const H: Record<string, Handler> = {
   g_thanks(c) {
     // "Thank you!" after a compliment or a treat needs no "You're welcome".
     hi(c);
+    if (c.step === "again_wait" && !c.s.againOk) { closeWithoutBooking(c, "mh_end_thanks"); return; }
+    if (c.step === "check_throw" || c.step === "check_tie") return;
     if (c.s.gotCompliment && !c.s.thankedCompliment) { c.s.thankedCompliment = true; return; }
     if (c.s.partnerOffered && !c.s.checkDone) { c.s.checkDone = "partner"; if (once(c, "pay")) c.say("my_pleasure"); return; }
     // otherwise a smile is enough
@@ -450,6 +1064,9 @@ const H: Record<string, Handler> = {
   g_ok(c) { hi(c); stepYes(c); },
   hesitate(c) {
     hi(c);
+    if (c.s.ending === "different" && (c.step === "again_coffee" || c.step === "day")) {
+      closeWithoutBooking(c, "mh_end_coffee_later"); return;
+    }
     if ((c.step === "again" || c.s.partnerAsked) && !c.s.againOk) { if (once(c, "hes")) c.say("think_about_it"); c.hold(); return; }
     if (c.step === "day") { c.say("when_free"); c.hold(); }
   },
@@ -464,7 +1081,12 @@ const H: Record<string, Handler> = {
   g_bye(c) {
     hi(c);
     // The date may end once the next one is agreed after the chat, or after the learner said no.
-    const goal = !!c.s.dayAgreed && topicsDone(c);
+    if (c.s.endingClosed) return;
+    const goal = !!c.s.dayAgreed && !c.s.declined;
+    if (!goal && !c.s.declined && (c.step === "again_wait" || c.step === "cold" || c.step === "outside")) {
+      closeWithoutBooking(c, c.step === "again_wait" ? "mh_end_thanks" : undefined);
+      return;
+    }
     if (!goal && !c.s.declined && !c.s.byeWarned) {
       c.s.byeWarned = true;
       c.say("leaving_already");
@@ -489,17 +1111,29 @@ const QF: { line: string; hint: string; pair: [string, string]; react: Record<st
   { line: "qf_cats", hint: "quick_pets", pair: ["cats", "dogs"], react: { cats: "qf_cats_yes", dogs: "qf_dogs" } },
   { line: "qf_owl", hint: "quick_owl", pair: ["early_bird", "night_owl"], react: { early_bird: "qf_early", night_owl: "qf_owl_yes" } },
 ];
-function quick(c: Ctx, n: number) {
+function quick(c: Ctx, n: number, repeat = false) {
   const q = QF[(c.s.qfOrder as number[])[n]];
-  if (n > 0) c.say(q.line);
+  if (n > 0 || repeat) c.say(q.line);
   const answer = (cc: Ctx, pick?: string) => {
-    cc.say(pick && q.react[pick] ? q.react[pick] : "qf_both");
+    const reaction = pick && q.react[pick] ? q.react[pick] : "qf_both";
+    if (reaction === "qf_cats_yes" || reaction === "qf_dogs") louBeat(cc, reaction, "cats");
+    else cc.say(reaction);
     if (n === 0) quick(cc, 1); else cc.s.qfDone = true;
   };
   c.expect({
     id: n === 0 ? "qf" : "qf2", expects: ["qf_ctx"], hints: [q.hint],
     suggest: [{ lt: "Greitai atsakyti", hint: q.hint }],
-    on: { qf_ctx: (cc, sl) => answer(cc, toArr(sl.qf)[0]), me_too_ctx: (cc) => answer(cc) },
+    on: {
+      qf_ctx: (cc, sl, sg) => {
+        const pick = toArr(sl.qf)[0];
+        if (pick !== "both" && !q.pair.includes(pick)) { quick(cc, n, true); return; }
+        if (askedBack(sg)) spark(cc, "qf" + n);
+        answer(cc, pick);
+      },
+      me_too_ctx: (cc) => answer(cc),
+      and_you: (cc) => { spark(cc, "qf" + n); answer(cc); },
+      compliment: (cc) => { spark(cc, "qf" + n); cc.say("thanks_compliment"); quick(cc, n, true); },
+    },
     ask: (cc) => cc.say(q.line),
   });
 }
@@ -522,7 +1156,7 @@ function likeJob(c: Ctx) {
 /** A day in the learner's words ("How about Saturday?", "Would you like to see a movie on Sunday?"). */
 function proposeDay(c: Ctx, slots: any) {
   const act = toArr(slots?.activity)[0];
-  if (act) c.s.activity = act;
+  if (act && c.s.ending !== "different") c.s.activity = act;
   let day = toArr(slots?.day)[0] as string | undefined;
   if (day === "today" || day === "tonight") day = undefined;
   if (!day) return;
@@ -546,6 +1180,104 @@ function agreeDay(c: Ctx, byLearner = true) {
 }
 function dayYes(c: Ctx) {
   if (c.s.offerDay) { c.s.day = c.s.offerDay; agreeDay(c, false); }
+}
+
+function admitIntentions(c: Ctx) {
+  if (c.s.intentAdmitted) return;
+  c.s.intentAdmitted = true;
+  c.say("mh_intent_admit");
+}
+
+const CHECK_CHOICES = ["check_pay_ctx", "check_split_ctx", "check_accept_ctx", "pay_all", "split", "accept_offer", "check_game_ctx"];
+
+function checkStillOpen(c: Ctx) {
+  return c.s.askCheck && !c.s.checkPlan && !c.s.checkDone && !c.s.checkGame && !c.s.declined
+    && !(c.s.againOk && !c.s.dayAgreed);
+}
+
+function showCheck(c: Ctx) {
+  if (!c.s.checkShown) { c.s.checkShown = true; c.say("check_here"); }
+}
+
+function isCheckNegotiation(step: Ctx["step"]) {
+  return step === "check_negotiation" || step === "check_counter" || step === "check_tie" || step === "check_throw";
+}
+
+function settleNegotiation(c: Ctx, payer: "learner" | "partner" | "split") {
+  if (c.s.checkDone) return;
+  c.s.checkDone = payer;
+  if (payer === "learner") {
+    if (c.step === "check_counter") c.say("mh_check_learner_pays");
+    c.say(c.step === "check_counter" ? "if_you_insist" : "thanks_pay");
+  } else if (payer === "partner") {
+    c.say("mh_check_partner_pays");
+  } else {
+    c.say("mh_check_split");
+    c.say("deal");
+  }
+}
+
+function louBeat(c: Ctx, line: string, beat = line) {
+  const seen: string[] = c.s.louBeats;
+  if (seen.includes(beat)) return;
+  seen.push(beat);
+  c.say(line);
+}
+
+function canJokeAboutLou(c: Ctx) {
+  return c.step === "check_negotiation" && !c.s.louBeats.includes("mh_lou_word") && c.s.louBeats.length < 5;
+}
+
+function maybeLouWalk(c: Ctx) {
+  // Leave room for the payoff. The camera takes the outside callback's slot.
+  if (c.s.mishap !== "phone" && c.s.louBeats.length < 5) louBeat(c, "mh_lou_walk");
+}
+
+function endingOf(c: Ctx): "lots" | "some" | "different" {
+  if (c.s.lookingFor === "casual") return "different";
+  return c.s.ending ?? (c.s.spark >= 5 ? "lots" : "some");
+}
+
+function startEnding(c: Ctx, branch: "lots" | "some" | "different") {
+  c.s.ending = branch;
+  c.s.sparkAtEnding ??= c.s.spark;
+  c.s.partnerAsked = branch !== "some";
+  if (branch !== "some") c.s.secondDatePlan = branch === "lots" ? "jazz" : "coffee";
+}
+
+function acceptInvitation(c: Ctx, slots: any) {
+  if (c.s.againOk || c.s.declined || c.s.endingClosed) return;
+  c.s.againOk = true;
+  c.s.wrapUp = true;
+  const branch = endingOf(c);
+  if (branch === "different") {
+    c.s.activity = "coffee";
+    c.say("mh_end_coffee_yes");
+  } else {
+    if (branch === "lots") c.s.activity = "jazz";
+    c.say(branch === "lots" ? "mh_end_jazz_yes" : "mh_end_asked");
+    if (c.s.louBeats.includes("seed")) louBeat(c, "mh_lou_payoff");
+  }
+  proposeDay(c, slots);
+}
+
+function declineDate(c: Ctx) {
+  if (c.s.endingClosed || c.s.declined) return;
+  hi(c);
+  c.s.againOk = false;
+  c.s.dayAgreed = undefined;
+  c.s.declined = true;
+  c.s.wrapUp = true;
+  c.say("no_pressure");
+  c.say("mh_end_decline");
+}
+
+function closeWithoutBooking(c: Ctx, reaction?: string) {
+  if (c.s.endingClosed || c.s.declined) return;
+  c.s.endingClosed = true;
+  if (reaction) c.say(reaction);
+  c.say("good_night");
+  c.end();
 }
 
 function stepYes(c: Ctx) {
@@ -590,6 +1322,8 @@ export const date: SituationDef = {
     slots: {
       job: { lexicon: [...JOBS.map((j) => ({ id: j, forms: [j, j + "s"] })), ...JOB_PHRASES.map((j) => ({ id: j.replace(/ /g, "_"), forms: [j] }))] },
       field: { lexicon: FIELDS.map((f) => ({ id: f.replace(/^(a|an) /, "").replace(/ /g, "_"), forms: [f] })) },
+      checkedWater: { lexicon: [{ id: "water", forms: ["water"] }] },
+      checkedWhite: { lexicon: [{ id: "white_wine", forms: ["white wine"] }] },
       qf: { lexicon: [
         { id: "coffee", forms: ["coffee", "coffee person", "a coffee person"] }, { id: "tea", forms: ["tea", "tea person", "a tea person"] },
         { id: "cats", forms: ["cats", "cat", "a cat person", "cat person"] }, { id: "dogs", forms: ["dogs", "dog", "a dog person", "dog person"] },
@@ -601,6 +1335,7 @@ export const date: SituationDef = {
   },
 
   intents: {
+    ...eveningIntents,
     voc: { patterns: ["(emma | em | sam | sammy)"] },
     intro_ctx: { patterns: ["[hi | hey | hello] (i am | my name is) {name} [nice to meet you [too]]", "(hi | hey | hello) {name} here", "[hi | hey | hello] it is me [{name}]"] },
     greet_back: { patterns: [
@@ -637,13 +1372,15 @@ export const date: SituationDef = {
     // drinks
     drink_ans: { patterns: [
       "@have @drink_np [for me] [please] #h:dr_have", "@drink_np [for me] [please] #h:dr_short", "[i will have | i would like] a glass of {drink} #h:dr_glass",
+      "a glass of {drink:checkedWater} for me @ab #h:bd_water", "{drink:checkedWater} for me @ab #h:bd_water",
+      "{drink:checkedWhite} [please] #h:bd_wine",
       "(just | only) @drink_np [for me]", "i think @drink_np", "[a] {drink} sounds (good | great | nice)",
       "(i am driving | i have to drive) [so] [just | only] @drink_np", "let us (order | get | have) @drink_np",
     ] },
     same_drink_ans: { patterns: ["[the] same (for me | as you) #h:dr_same", "the same", "i will (take | get | have) the same [as you | thing]", "i will have the same [please]", "make that two", "i will have (that | the same) too",
       "i will have what you are having", "whatever you are having", "(the | a) same thing [for me]"] },
     me_too_ctx: { patterns: ["me too #h:nt_me_too", "same here", "same", "so did i", "me too i had a (great | nice | lovely | wonderful) time", "[yes] same for me"] },
-    no_alcohol: { patterns: ["i do not drink [alcohol]", "no alcohol for me", "i am not drinking [tonight]", "nothing [alcoholic] for me", "(i am driving | i have to drive) [tonight]",
+    no_alcohol: { patterns: ["i do not drink [alcohol]", "no alcohol for me [thanks] #h:bd_no_alcohol", "something without alcohol", "nothing with alcohol", "no booze for me", "i am not drinking [tonight]", "nothing [alcoholic] for me", "(i am driving | i have to drive) [tonight]",
       "no (alcohol | wine | beer | {drink}) for me [tonight | thanks]", "i do not want [any] (alcohol | wine | beer | {drink}) [tonight]"] },
     ask_drink: { patterns: [
       "what (are you | will you be) (having | drinking) #h:dr_ask", "what (would you like | do you want) to drink", "what can i get you [to drink]",
@@ -663,7 +1400,7 @@ export const date: SituationDef = {
     job_ctx: { patterns: ["i (am | work as) (a | an) {w:any} [@ab]", "i work (in | at | for) {w:any} [@ab]"] },
     // "I'm a little nervous." (the partner is too)
     nervous: { patterns: [
-      "[sorry] (i am | i feel) [a (little | bit) | a little bit | so | really | very | kind of | super | pretty] (nervous | shy) [tonight | right now | now | today] [@ab]",
+      "[sorry] (i am | i feel) [a (little | bit) | a little bit | so | really | very | kind of | super | pretty] (nervous | shy) [tonight | right now | now | today | too] [@ab]",
       "[sorry] (it is | this is) my first date [in (a long time | years | a while)] [@ab]",
       "i have not been on a date in (a long time | years | a while)",
     ] },
@@ -744,7 +1481,7 @@ export const date: SituationDef = {
       "(it is | it can be) (hard | difficult | tiring | stressful) but i (like | love | enjoy) it", "[yes] it is (great | fun | good | interesting | nice | a good job)", "it is okay #h:lj_okay", "[yes] very much"] },
     dislike_it_ctx: { patterns: ["[no] i do not (like | love | really like) it [much | very much]", "[no] (it is | it can be) (boring | hard | tiring | stressful | too much)", "i hate it", "[no] not (really | much | very much) #h:lj_not"] },
     // quick questions
-    qf_ctx: { patterns: ["[definitely | probably | oh] {qf} [definitely | for sure | of course | obviously] #h:qf_pick", "i am [a | an] {qf} #h:qf_pick", "i prefer {qf}", "{qf} i think"] },
+    qf_ctx: { patterns: ["[definitely | probably | oh] {qf} [definitely | for sure | of course | obviously] [@ab] #h:qf_pick", "i am [a | an] {qf} #h:qf_pick", "i prefer {qf}", "{qf} i think"] },
     // the check
     pay_all: { patterns: [
       "let me (get | pay for | take care of) (this | it | the check | dinner) #h:ck_let_me", "(it is | this is | dinner is | tonight is) on me #h:ck_on_me",
@@ -793,14 +1530,14 @@ export const date: SituationDef = {
     // "I'm fine, thanks" at "What would you like to drink?": no drink (it was a how-are-you answer and the question came again)
     no_drink_ctx: { patterns: ["[no] i am (fine | good | okay) [for now] [thanks | thank you]", "[no] nothing for me [thanks | thank you]", "[no] i am good with water"] },
     no_date_ctx: { patterns: [
-      "[no] [sorry] i would rather not", "[no] [sorry] i am not interested", "[no] [sorry] (let us | let's) just be friends", "[no] [sorry] i am not looking for anything serious",
+      "[no] [sorry] i would rather not", "[no] [sorry] i do not want to", "[no] [sorry] i am not interested", "[no] [sorry] (let us | let's) just be friends", "[no] [sorry] i am not looking for anything serious",
       "[no] [sorry] i do not think (it will | this will | it would) work", "[no] [sorry] i do not think we are compatible", "[no] [sorry] i (do not | don't) feel (it | the chemistry | a connection)",
       "[no] [sorry] i (changed my mind | have changed my mind)", "[no] [sorry] i do not think (it is | this is | that is) a good idea",
     ] },
     decline_again: { patterns: [
       "@sorry i do not think (so | that is a good idea) #h:ag_no", "@sorry i can not [on {day}]", "@sorry i am busy [(on {day} | that day)] #h:dy_busy", "@sorry not on {day}",
       "@sorry i (have | have got) plans [on {day}]", "maybe not", "i do not think we are a [good] match",
-      "@sorry i (work | am working | have to work) [on {day}]", "@sorry i am not free [(on {day} | that day)]", "[no] {day} i (can not | am busy | work)", "[no] i do not want to [see you again | meet again | go out again]", "[sorry] {day} (is not | does not) (good | work | okay | ok) [for me]",
+      "@sorry i (work | am working | have to work) [on {day}]", "@sorry i am not free [(on {day} | that day)]", "[no] {day} i (can not | am busy | work)", "[no] i do not want to (see you again | meet again | go out again)", "[sorry] {day} (is not | does not) (good | work | okay | ok) [for me]",
     ] },
     walk_home: { patterns: [
       "(can | may | could) i walk you home #h:wk_walk", "(do you want | would you like) me to walk you home", "let me walk you home",
@@ -834,6 +1571,7 @@ export const date: SituationDef = {
   },
 
   lines: {
+    ...eveningLines,
     // hello
     open_late: [
       t("Hi! | Sorry | I'm | late! | I | turned | left | instead of | right!", "Labas! | Atsiprašau, | aš | vėluoju! | Aš | pasukau | į kairę | o ne | į dešinę!",
@@ -1177,6 +1915,7 @@ export const date: SituationDef = {
   },
 
   hints: {
+    ...eveningHints,
     hello_late: {
       lt: "Pasakyti, kad nieko tokio",
       items: [
@@ -1382,6 +2121,7 @@ export const date: SituationDef = {
   },
 
   merges: {
+    ...eveningMerges,
     "a little": { reason: "lexical_expression", split: "a → — + little → mažas gives “small”; the quantifier “a little” = truputį.", minimal: "Two words." },
     "instead of": { reason: "lexical_expression", split: "instead → vietoj + of → — leaves “of” without a word; contrast = o ne / vietoj.", minimal: "Two words." },
     "there you are": { reason: "lexical_expression", split: "there → ten, you → tu, are → esi is a literal location; greeting someone who arrives = štai ir tu.", minimal: "The whole greeting." },
@@ -1408,8 +2148,12 @@ export const date: SituationDef = {
   mission: [
     { lt: "Pasisveikink", done: (c) => !!c.s.greeted },
     { lt: "Užsisakyk gėrimą", optional: true, when: (c) => asked(c, "drinks") > 0 && !c.s.goalMet, done: (c) => asked(c, "drinks") > 0 && (!!c.s.drink || !!c.s.noAlcohol || asked(c, "drinks") >= 2 || !!c.s.wrapUp) },
+    { ...eveningMission.food, when: (c) => c.step === "food_order" && c.s.replies.food_order === undefined },
     { lt: "Papasakok apie save", done: (c) => topicsDone(c) },
     { lt: "Atsakyk į greitus klausimus", optional: true, when: (c) => !!c.s.qfStarted && !c.s.goalMet, done: (c) => !!c.s.qfStarted && !!c.s.qfDone },
+    { ...eveningMission.mishap, when: (c) => mishaps.some((st) => st.id === c.step && !st.done(c)) },
+    { ...eveningMission.pause, when: (c) => c.step === pause.id && !pause.done(c) },
+    { ...eveningMission.spicy, when: (c) => spicy.some((st) => st.id === c.step && !st.done(c)) },
     { lt: "Susitark dėl sąskaitos", optional: true, when: (c) => !!c.s.checkShown && !c.s.goalMet, done: (c) => !!c.s.checkShown && (!!c.s.checkDone || asked(c, "check") >= 2 || !!c.s.checkPlan) },
     { lt: "Susitark vėl susitikti", done: (c) => !!c.s.dayAgreed },
   ],
@@ -1425,13 +2169,25 @@ export const date: SituationDef = {
       suggest: sug,
       yes: (c: Ctx) => { hi(c); }, no: (c: Ctx) => { hi(c); },
     })),
+    ...firstImpression,
     { id: "drinks", when: (c) => c.s.askDrinks && !c.s.wrapUp, done: (c) => !!c.s.drink || !!c.s.noAlcohol || asked(c, "drinks") >= 2,
       ask: (c) => { bump(c, "drinks"); if (c.s.drinkBack) { c.s.drinkBack = false; c.say("ask_drinks_back"); } else c.say("ask_drinks"); },
-      expects: ["drink_ans", "same_drink_ans", "no_alcohol", "ask_drink", "me_too_ctx", "no_drink_ctx"],
-      suggest: [{ lt: "Pasirinkti gėrimą", hint: "drinks", options: "drink" }],
+      expects: ["drink_ans", "same_drink_ans", "no_alcohol", "ask_drink", "me_too_ctx", "no_drink_ctx", "and_you"],
+      suggest: [suggestHint("mh_drinks_reply"), { lt: "Pasirinkti gėrimą", hint: "drinks", options: "drink" }],
       no: (c) => { H.no_alcohol(c, {}, { intent: "no_alcohol", slots: {}, tags: [] }); },
       yes: (c) => { if (POLITE_NO.test(c.heard)) H.no_alcohol(c, {}, { intent: "no_alcohol", slots: {}, tags: [] }); } },
-    ...(["job", "hobby", "travel", "music"] as Topic[]).map((tp) => ({
+    ...food.map((st) => st.id !== "food_order" ? st : {
+      ...st,
+      ask: (c: Ctx) => {
+        if (!c.s.drinksBanter) {
+          if (c.s.noAlcohol || c.s.drink) c.say(c.s.noAlcohol ? "mh_drinks_company" : "mh_drinks_glance");
+          if (asked(c, "drinks") > 0) louBeat(c, "mh_lou_drink_beat");
+          c.s.drinksBanter = true;
+        }
+        st.ask(c);
+      },
+    }),
+    ...TOPICS.flatMap((tp): StepDef[] => [{
       id: tp,
       when: (c: Ctx) => !c.s.wrapUp && ((c.s.topics as Topic[]).includes(tp) || c.s.askBackShort === tp),
       done: (c: Ctx) => !!c.s.ans[tp] || (asked(c, tp) >= 2 && c.s.askBackShort !== tp),
@@ -1452,80 +2208,160 @@ export const date: SituationDef = {
         : [{ lt: "Papasakoti, kokią muziką mėgsti", hint: "music", options: "genre" }, { lt: "Paklausti to paties", hint: "ask_back" }],
       yes: tp === "travel" ? (c: Ctx) => { answered(c, "travel"); c.s.told.travel = true; c.say("travel_yes_react"); } : undefined,
       no: tp === "travel" ? (c: Ctx) => { answered(c, "travel"); c.say("travel_no_react", { C: c.s.country }); } : undefined,
-    })),
+    }, topicFollowups[tp]]),
     { id: "qf", when: (c) => !!c.s.quick && !c.s.wrapUp, done: (c) => !!c.s.qfDone,
-      ask: (c) => { c.s.qfStarted = true; c.twist("quick_questions"); c.say("qf_intro"); c.say(QF[(c.s.qfOrder as number[])[0]].line); quick(c, 0); }, expects: ["qf_ctx"],
-      suggest: [{ lt: "Greitai atsakyti", hint: "quick_coffee" }] },
-    // With a plan agreed before (checkPlan), the check just comes: no offer, no second ask.
-    { id: "check", when: (c) => c.s.askCheck && !(c.s.againOk && !c.s.dayAgreed),
-      done: (c) => !!c.s.checkDone || asked(c, "check") >= 2 || (!!c.s.checkPlan && !!c.s.checkShown),
       ask: (c) => {
-        bump(c, "check");
-        const first = !c.s.checkShown;
-        if (first) { c.s.checkShown = true; c.say("check_here"); }
-        if (c.s.checkPlan) return;
-        // Offers to pay at once on some visits, or when the learner says nothing about the check.
-        if ((c.s.partnerPays || !first) && !c.s.partnerOffered) { c.ask("check_offer"); return; }
-        if (!first) c.say("so_check");
+        if (!c.s.qfStarted) {
+          c.s.qfStarted = true;
+          // The camera is Lou's lightning-round alternative on these visits.
+          if (c.s.mishap === "phone" && c.s.qfOrder.includes(1)) {
+            c.s.qfOrder = c.s.qfOrder.map((n: number) => n === 1 ? [0, 2].find((id) => !c.s.qfOrder.includes(id)) : n);
+          }
+          c.twist("quick_questions");
+          c.say("qf_intro");
+        }
+        c.say(QF[(c.s.qfOrder as number[])[0]].line);
+        quick(c, 0);
+      }, expects: ["qf_ctx"],
+      suggest: [{ lt: "Greitai atsakyti", hint: "quick_coffee" }] },
+    ...lightning,
+    ...mishaps,
+    pause,
+    ...spicy,
+    { ...lookingFor, expects: [...lookingFor.expects!, "and_you"] },
+    { id: "looking_vulnerable", when: (c) => activeEvening(c) && !!c.s.lookingFor && !c.s.intentAdmitted,
+      done: (c) => !!c.s.intentAdmitted,
+      ask: admitIntentions,
+      expects: ["nervous", "react_nice", "and_you"], suggest: [{ lt: "Paklausti to paties", hint: "ask_back" }],
+      yes: () => {}, no: () => {},
+    },
+    dessert,
+    // An early agreement still skips the payment offer and the game.
+    { id: "check", when: (c) => c.s.askCheck && !!c.s.checkPlan && !c.s.declined,
+      done: (c) => !!c.s.checkDone,
+      ask: (c) => {
+        showCheck(c);
+        c.say("mh_check_reach");
+        louBeat(c, "mh_lou_check");
+        settlePlan(c);
       },
       expects: ["pay_all", "split", "accept_offer"],
       suggest: [{ lt: "Pasiūlyti sumokėti arba pasidalinti", hint: "check" }],
-      yes: (c) => {
-        if (c.s.partnerOffered) { c.s.checkDone = "partner"; c.say("my_pleasure"); }
-        else if (c.s.checkPlan && !c.s.checkDone) settlePlan(c);
-      } },
-    { id: "check_offer", when: (c) => !!c.s.checkShown && !c.s.checkDone && !c.s.checkPlan && (!!c.s.partnerOffered || c.step === "check"), done: (c) => !!c.s.checkDone,
+      yes: () => {}, no: () => {},
+    },
+    { id: "check_negotiation", when: checkStillOpen,
+      done: (c) => !!c.s.checkCounter,
       ask: (c) => {
-        bump(c, "check_offer");
-        if (!c.s.partnerOffered) { c.s.partnerOffered = true; c.say("partner_offers"); return; }
-        c.s.checkDone = "partner"; c.say("my_pleasure"); // the offer was ignored: the partner pays
+        showCheck(c);
+        if (!c.s.partnerOffered) {
+          c.s.partnerOffered = true;
+          c.say("mh_check_reach");
+          c.say("partner_offers");
+          louBeat(c, "mh_lou_check");
+        } else c.say("so_check");
       },
-      expects: ["accept_offer", "split", "pay_all"],
-      suggest: [{ lt: "Padėkoti arba pasiūlyti pasidalinti", hint: "check_offer" }],
-      yes: (c) => { c.s.checkDone = "partner"; c.say("my_pleasure"); },
-      no: (c) => { c.s.checkDone = "split"; c.say("deal"); } },
-    { id: "cold", when: (c) => !!c.s.coldTwist, done: (c) => !!c.s.coldAsked,
-      ask: (c) => { c.s.coldAsked = true; c.twist("cold"); c.say("cold"); },
-      expects: ["offer_jacket"], suggest: [{ lt: "Pasiūlyti savo švarką", hint: "jacket" }] },
-    { id: "nice", done: (c) => !!c.s.niceTime || !!c.s.niceSaid,
+      expects: [...CHECK_CHOICES, "lou_fun_ctx"],
+      suggest: (c) => [suggestHint("mh_check_open_reply"), ...(canJokeAboutLou(c) ? [suggestHint("mh_lou_play")] : [])],
+      yes: (c) => settleNegotiation(c, "partner"), no: (c) => settleNegotiation(c, "split"),
+    },
+    { id: "check_counter", when: (c) => checkStillOpen(c) && !!c.s.checkCounter,
+      done: (c) => !!c.s.checkDone,
+      ask: (c) => c.say("mh_check_insist"),
+      expects: CHECK_CHOICES,
+      suggest: [suggestHint("mh_check_counter_reply")],
+      yes: (c) => settleNegotiation(c, "partner"), no: (c) => settleNegotiation(c, "split"),
+    },
+    {
+      ...checkGame,
+      done: (c) => !!c.s.checkDone,
+      ask: (c) => { delete c.s.replies.check_throw; checkGame.ask(c); },
+    },
+    {
+      ...checkTie,
+      done: (c) => !!c.s.checkDone,
+      ask: (c) => { delete c.s.replies.check_tie; checkTie.ask(c); },
+    },
+    { id: "check_result", when: (c) => !c.s.declined && !!c.s.checkResult,
+      done: (c) => asked(c, "check_result") > 0,
+      ask: (c) => { bump(c, "check_result"); c.say(c.s.checkResult === "partner" ? "my_pleasure" : "thanks_pay"); },
+      expects: ["g_ok", "g_thanks"], suggest: [{ lt: "Atsakyti: taip arba ne", hint: "g_yesno" }],
+      yes: () => {}, no: () => {},
+    },
+    { id: "cold", when: (c) => activeEvening(c) || !!c.s.coldTwist && !c.s.declined, done: (c) => !!c.s.coldAsked,
+      ask: (c) => { c.s.coldAsked = true; if (c.s.coldTwist) c.twist("cold"); c.say("cold"); },
+      expects: ["offer_jacket"], suggest: [{ lt: "Pasiūlyti savo švarką", hint: "jacket" }],
+      yes: () => {}, no: () => {},
+    },
+    { ...outside, expects: [...outside.expects!, "outside_jacket_ctx", "outside_walk_ctx", "offer_jacket", "walk_home", "compliment"] },
+    { id: "nice", when: (c) => !c.s.declined, done: (c) => !!c.s.niceTime || !!c.s.niceSaid,
       ask: (c) => { c.s.niceSaid = true; c.say("nice_time"); },
       expects: ["nice_time", "thanks_evening", "me_too_ctx"],
       suggest: [{ lt: "Pasakyti, kad ir tau buvo smagu", hint: "nice_time" }, { lt: "Paklausti, ar galite vėl susitikti", hint: "again", options: "activity" }],
       yes: (c) => { c.s.niceTime = true; } },
-    { id: "again", when: (c) => !c.s.declined, done: (c) => !!c.s.againOk || !!c.s.declined,
-      ask: (c) => { c.s.partnerAsked = true; c.say("can_i_see_you"); },
-      expects: ["agree_again", "decline_again", "see_again", "propose_day", "me_too_ctx", "hesitate", "no_date_ctx"],
-      suggest: [{ lt: "Sutikti susitikti vėl", hint: "again_answer" }, { lt: "Pasiūlyti, ką veiksite", hint: "again", options: "activity" }],
-      yes: (c) => { c.s.againOk = true; c.say("yay_great"); },
-      no: (c) => { c.s.declined = true; c.say("no_pressure"); },
+    { id: "again", when: (c) => !c.s.declined && endingOf(c) === "lots", done: (c) => !!c.s.againOk,
+      ask: (c) => {
+        startEnding(c, "lots");
+        c.say("can_i_see_you");
+        c.say("mh_end_plan");
+      },
+      expects: ["end_jazz_yes_ctx", "end_decline_ctx", "agree_again", "decline_again", "see_again", "propose_day", "me_too_ctx", "hesitate", "no_date_ctx"],
+      suggest: [suggestHint("mh_end_jazz_reply"), suggestHint("mh_end_decline_reply")],
+      yes: (c) => { if (POLITE_NO.test(c.heard)) declineDate(c); else acceptInvitation(c, {}); },
+      no: declineDate,
       help: (c) => { c.say("think_about_it"); } },
+    { id: "again_wait", when: (c) => !c.s.declined && endingOf(c) === "some", done: (c) => !!c.s.againOk,
+      ask: (c) => {
+        startEnding(c, "some");
+        if (!c.s.niceSaid) { c.s.niceSaid = true; c.say("nice_time"); }
+        c.say("mh_end_wait");
+      },
+      expects: ["end_wait_ask_ctx", "end_wait_thanks_ctx", "end_decline_ctx", "see_again", "propose_day", "no_date_ctx", "decline_again"],
+      suggest: [suggestHint("mh_end_wait_reply"), suggestHint("mh_end_decline_reply")],
+      no: declineDate,
+    },
+    { id: "again_coffee", when: (c) => !c.s.declined && endingOf(c) === "different", done: (c) => !!c.s.againOk,
+      ask: (c) => {
+        startEnding(c, "different");
+        c.say("mh_end_different");
+        c.say("mh_end_coffee");
+      },
+      expects: ["end_coffee_yes_ctx", "end_coffee_later_ctx", "end_decline_ctx", "end_coffee_no_ctx", "no_date_ctx", "decline_again", "hesitate"],
+      suggest: [suggestHint("mh_end_coffee_reply"), suggestHint("mh_end_decline_reply")],
+      yes: (c) => {
+        if (POLITE_NO.test(c.heard)) declineDate(c);
+        else if (/^\W*(yes|yeah|yep|yup|sure|absolutely|of course)\b/i.test(c.heard)) acceptInvitation(c, {});
+      },
+      no: declineDate,
+    },
     { id: "day", when: (c) => !!c.s.againOk && !c.s.declined, done: (c) => !!c.s.dayAgreed,
       ask: (c) => {
         if (c.s.offerDay) { c.say("are_you_free_on", { D: c.s.offerDay }); return; }
         c.s.offerDay = c.s.busySat ? "sunday" : "saturday"; c.s.dayOffered = true;
         c.say("are_you_free_on", { D: c.s.offerDay });
       },
-      expects: ["propose_day", "agree_again", "decline_again", "day_ctx", "no_date_ctx"],
-      suggest: [{ lt: "Sutikti dėl dienos", hint: "day_answer" }, { lt: "Pasiūlyti kitą dieną ar veiklą", hint: "again", options: "activity" }],
+      expects: ["propose_day", "agree_again", "decline_again", "day_ctx", "no_date_ctx", "end_decline_ctx", "end_coffee_later_ctx"],
+      suggest: (c) => [{ lt: "Sutikti dėl dienos", hint: "day_answer" },
+        ...(c.s.ending === "different" ? [suggestHint("mh_end_decline_reply")] : [{ lt: "Pasiūlyti kitą dieną ar veiklą", hint: "again", options: "activity" }]),
+      ],
       yes: (c) => dayYes(c),
       no: (c) => { if (c.s.offerDay === "saturday") { c.s.offerDay = "sunday"; c.say("how_about_sunday"); c.hold(); } else { c.s.offerDay = "friday"; c.say("when_free"); c.hold(); } } },
   ],
 
   init: (c) => {
-    c.s.ans = {}; c.s.told = {};
+    c.s.ans = {}; c.s.told = {}; c.s.replies = {};
+    c.s.spark = 0; c.s.sparkMoments = []; c.s.louBeats = [];
     const r = c.rng();
     c.s.opening = r < 0.35 ? "late" : r < 0.7 ? "early" : "meet";
-    const all: Topic[] = ["job", "hobby", "travel", "music"];
-    const first = c.pick(all);
-    const second = c.pick(all.filter((x) => x !== first));
-    c.s.topics = all.filter((x) => x === first || x === second);
+    c.s.topics = draw(c, TOPICS, 3);
     c.s.country = c.pick(TRIP);
-    c.s.askDrinks = c.chance(0.6);
+    c.s.askDrinks = true;
     c.s.likeJobQ = c.chance(0.35);
-    c.s.askCheck = c.chance(0.85);
-    c.s.partnerPays = c.chance(0.4);
-    c.s.quick = c.visits >= 2 && c.chance(0.5);
-    c.s.qfOrder = c.pick([[0, 1], [1, 2], [0, 2], [2, 1]]);
+    c.s.askCheck = true;
+    c.s.quick = true;
+    c.s.qfOrder = draw(c, [0, 1, 2], 2);
+    c.s.lightning = draw(c, LIGHTNING, 2);
+    c.s.mishap = c.pick(MISHAPS);
+    c.s.spicy = draw(c, SPICY, 2);
     c.s.busySat = c.visits >= 1 && c.chance(0.4);
     c.s.coldTwist = c.visits >= 1 && c.chance(0.3);
     c.s.livesClose = c.chance(0.35);
@@ -1544,6 +2380,7 @@ export const date: SituationDef = {
 
   finish: (c) => {
     if (c.s.declined) { c.say("good_night"); c.end(); return; }
+    if (!c.s.dayAgreed) { closeWithoutBooking(c); return; }
     win(c);
     c.say("text_me");
     const bye = (cc: Ctx) => {
@@ -1561,6 +2398,12 @@ export const date: SituationDef = {
   },
 
   tests: [
+    ...eveningTests,
+    { say: "A glass of water for me. And you?", intent: "drink_ans", step: "drinks", slots: { drink: "water" } },
+    { say: "White wine, please.", intent: "drink_ans", step: "drinks", slots: { drink: "white_wine" } },
+    { say: "No alcohol for me, thanks.", intent: "no_alcohol", step: "drinks", not: ["drink_ans"] },
+    { say: "Something without alcohol", intent: "no_alcohol", step: "drinks", not: ["drink_ans"] },
+    { say: "No booze for me", intent: "no_alcohol", step: "drinks", not: ["drink_ans"] },
     // logic audit (5 Nov 2026): a no to the date itself; no drink
     { say: "I'd rather not.", intent: "no_date_ctx", step: "again" },
     { say: "Let's just be friends.", intent: "no_date_ctx", step: "again" },
@@ -1669,6 +2512,71 @@ export const date: SituationDef = {
   ],
 
   sims: [
+    // Auto overrides answer their matching context while the earlier phases play normally.
+    { name: "water spill: two offers of help count once",
+      setup: (s) => { s.mishap = "spill"; }, turns: ["Nice to meet you too."],
+      auto: { ...AUTO, mishap_spill: "I'll move the plates", spill_retry: "I'll hold the glass" },
+      expect: { complete: true, state: { replies: { mishap_spill: "practical", spill_retry: "hold" } } } },
+    { name: "wrong order: offer your meal and decline the cod",
+      setup: (s) => { s.mishap = "wrong"; }, turns: ["Nice to meet you too."],
+      auto: { ...AUTO, mishap_wrong: "Want some of mine?", wrong_taste: "No, but thanks." },
+      expect: { complete: true, state: { replies: { mishap_wrong: "kind", wrong_taste: "no" } } } },
+    { name: "Lou's camera: the phone goes down and the compliment is returned",
+      setup: (s) => { s.mishap = "phone"; }, turns: ["Nice to meet you too."],
+      auto: { ...AUTO, mishap_phone: "Go ahead, check it", phone_resume: "I like talking to you too" },
+      expect: { complete: true, state: { replies: { mishap_phone: "check", phone_resume: "mutual" } } } },
+    { name: "friendly date: the partner asks first with a jazz plan", turns: [], auto: FRIENDLY_AUTO,
+      expect: { complete: true, state: { replies: { awkward_pause: "compliment" }, lookingFor: "serious", dessert: "share",
+        ending: "lots", partnerAsked: true, secondDatePlan: "jazz", dayAgreed: true } } },
+    { name: "quiet date: the partner rescues the pause and the learner asks", turns: [], auto: PASSIVE_AUTO,
+      expect: { complete: true, state: { replies: { awkward_pause: "pass" }, dessert: "no", ending: "some",
+        partnerAsked: false, learnerAsked: true, dayAgreed: true } } },
+    { name: "different things: a casual answer leads to coffee despite spark", turns: [],
+      auto: { ...FRIENDLY_AUTO, looking_for: "I'm not looking for anything serious", dessert: "I want my own." },
+      expect: { complete: true, state: { lookingFor: "casual", dessert: "own", ending: "different", partnerAsked: true,
+        secondDatePlan: "coffee", activity: "coffee", dayAgreed: true } } },
+    { name: "ask back first at the intentions question, then answer",
+      turns: [], auto: { ...FRIENDLY_AUTO, looking_for: "And you?", looking_reply: "Let's see where it goes." },
+      expect: { complete: true, state: { lookingFor: "open", intentAdmitted: true, dayAgreed: true } } },
+    { name: "unsure about intentions: still agree on another day",
+      turns: ["Nice to meet you too."], auto: { ...AUTO, looking_for: "I don't know yet" },
+      expect: { complete: true, state: { lookingFor: "unsure", dayAgreed: true } } },
+    { name: "the first insist gets a friendly counter and the second settles for the learner",
+      turns: [], auto: { ...FRIENDLY_AUTO, check_counter: "Seriously, let me get it." },
+      expect: { complete: true, state: { checkCounter: true, checkDone: "learner", checkGame: undefined } } },
+    { name: "rock beats scissors: the partner pays",
+      setup: (s) => { s.checkMove = "scissors"; }, turns: [], auto: FRIENDLY_AUTO,
+      expect: { complete: true, state: { checkThrow: { learner: "rock", partner: "scissors" }, checkResult: "partner", checkDone: "partner" } } },
+    { name: "paper beats rock: the learner pays",
+      setup: (s) => { s.checkMove = "paper"; }, turns: [], auto: FRIENDLY_AUTO,
+      expect: { complete: true, state: { checkThrow: { learner: "rock", partner: "paper" }, checkResult: "learner", checkDone: "learner" } } },
+    { name: "rock-paper-scissors draw: split the check",
+      setup: (s) => { s.checkMove = "rock"; }, turns: [], auto: FRIENDLY_AUTO,
+      expect: { complete: true, state: { checkDraws: 1, checkDone: "split", checkResult: undefined, dayAgreed: true } } },
+    { name: "a graceful no to jazz",
+      turns: [], auto: { ...FRIENDLY_AUTO, again: "Thanks, but I'll pass." },
+      expect: { complete: false, state: { ending: "lots", declined: true, dayAgreed: undefined } } },
+    { name: "a graceful no at the hopeful pause",
+      turns: [], auto: { ...PASSIVE_AUTO, again_wait: "I don't think we should." },
+      expect: { complete: false, state: { ending: "some", declined: true, dayAgreed: undefined } } },
+    { name: "a graceful no to coffee",
+      turns: [], auto: { ...FRIENDLY_AUTO, looking_for: "Nothing serious", again_coffee: "No, but thank you." },
+      expect: { complete: false, state: { ending: "different", declined: true, dayAgreed: undefined } } },
+    { name: "a graceful no to meeting at the scheduling prompt",
+      turns: [], auto: { ...FRIENDLY_AUTO, day: "I'd rather not meet again." },
+      expect: { complete: false, state: { declined: true, dayAgreed: undefined } } },
+    { name: "coffee: the learner asks to think about it",
+      turns: [], auto: { ...FRIENDLY_AUTO, looking_for: "Just something fun", again_coffee: "Can I think about it?" },
+      expect: { complete: false, state: { ending: "different", endingClosed: true, dayAgreed: undefined } } },
+    { name: "the hopeful pause: thanks alone is a warm close",
+      turns: [], auto: { ...PASSIVE_AUTO, again_wait: "Thanks for tonight" },
+      expect: { complete: false, state: { ending: "some", endingClosed: true, dayAgreed: undefined } } },
+    { name: "alcohol declined even when water is ordered",
+      turns: ["Nice to meet you too."], auto: { ...AUTO, drinks: "No alcohol for me, thanks. A glass of water for me. And you?" },
+      expect: { complete: true, state: { noAlcohol: true, drink: "water" } } },
+    { name: "short walk: the learner says they are heading home",
+      turns: [], auto: { ...FRIENDLY_AUTO, outside: "I'm heading home" },
+      expect: { complete: false, state: { replies: { outside: "leave" }, endingClosed: true, dayAgreed: undefined } } },
     { name: "warm first date", turns: [
       "Hi! It's so nice to meet you!", "Let's split it", "I had a really nice time too", "I'd love that!", "Saturday works for me!", "I will! Good night!",
     ], expect: { complete: true }, auto: AUTO },
@@ -1682,8 +2590,8 @@ export const date: SituationDef = {
       "How about Friday?", "Good night!",
     ], expect: { complete: true }, auto: AUTO,
       setup: (s) => {
-        s.opening = "early"; s.topics = ["job", "travel"]; s.askDrinks = true; s.likeJobQ = false; s.askCheck = true; s.partnerPays = false;
-        s.quick = false; s.busySat = false; s.coldTwist = false;
+        s.opening = "early"; s.topics = ["job", "travel"]; s.askDrinks = true; s.likeJobQ = false; s.askCheck = true;
+        s.quick = false; s.busySat = false; s.coldTwist = false; s.ending = "lots";
       } },
     { name: "nervous, then almost leaving", turns: [
       "Hi! Sorry, I'm a little nervous.", "Sorry, I have to go.", "No, no, sorry!", "Let's split it", "I had a really nice time too", "I'd love that!", "Saturday works for me!", "I will! Good night!",
@@ -1692,9 +2600,10 @@ export const date: SituationDef = {
       "Hi, nice to meet you too!", "What are you having?", "I'll have a lemonade", "Let's split the check", "Me too!", "Absolutely!", "Sure!", "Bye!",
     ], expect: { complete: true }, auto: { ...AUTO, job: "I work at a hotel. What do you do?", hobby: "I love yoga. What about you?", travel: "Yes, I have! Have you?", music: "A bit of everything. And you?" } },
     // "Yes! Have you?": the yes answers the travel question before the question back
-    { name: "travel: yes, then a question back", setup: (s) => { s.topics = ["job", "travel"]; s.askDrinks = false; }, turns: [
-      "Hi! Nice to meet you!", "I'm a teacher. And you?", "Yes! Have you?", "Let's split it", "I had a really nice time too", "I'd love that!", "Saturday works for me!", "I will! Good night!",
-    ], expect: { complete: true }, auto: AUTO },
+    { name: "travel: yes, then a question back", setup: (s) => { s.topics = ["job", "travel"]; s.askDrinks = false; },
+      turns: ["Hi! Nice to meet you!"],
+      auto: { ...AUTO, job: "I'm a teacher. And you?", travel: "Yes! Have you?", check_negotiation: "Let's split it" },
+      expect: { complete: true, state: { ans: { travel: true }, told: { travel: true } } } },
     // Splitting the check after the drinks, before it comes: "Sure, when it comes!", and when it comes the partner
     // doesn't offer to pay (bug fix 27 Sep: "Ha! We haven't even ordered yet!" after ordering). The partner would
     // offer on this visit (partnerPays).
@@ -1703,7 +2612,7 @@ export const date: SituationDef = {
       "Let's split it", "I had a really nice time too", "I'd love that!", "Saturday works for me!", "I will! Good night!",
     ], expect: { complete: true, state: { checkPlan: "split", checkDone: "split", partnerOffered: undefined } }, auto: AUTO,
       setup: (s) => {
-        s.topics = ["job", "travel"]; s.askDrinks = true; s.likeJobQ = false; s.askCheck = true; s.partnerPays = true;
+        s.topics = ["job", "travel"]; s.askDrinks = true; s.likeJobQ = false; s.askCheck = true;
         s.quick = false; s.busySat = false; s.coldTwist = false;
       } },
   ],

@@ -4,7 +4,7 @@
 // The key is GEMINI_API_KEY in .env.local (git-ignored). It only ever goes into a request header; nothing prints it.
 //   npx tsx tools/voice-batch.ts plan                         what would be recorded: clips, minutes, price (no key)
 //   npx tsx tools/voice-batch.ts try "Hello!" --who=maggie    one clip right away, into voicing/try/ (--voice=, --style=)
-//   npx tsx tools/voice-batch.ts prepare [--sample] [--size=4000]   request files in voicing/requests/ (no key)
+//   npx tsx tools/voice-batch.ts prepare [--sample] [--size=4000] [--where=<prefix>] [--missing]   request files in voicing/requests/ (no key)
 //   npx tsx tools/voice-batch.ts send                         uploads the prepared files and starts a batch for each
 //   npx tsx tools/voice-batch.ts status                       each batch's state
 //   npx tsx tools/voice-batch.ts fetch                        downloads finished batches and makes the clips
@@ -38,11 +38,13 @@ import { promisify } from "node:util";
 import { createHash } from "node:crypto";
 import { audioKey } from "../src/audio-key";
 import { NPCS, COACH_VOICE } from "../src/content/npcs";
+import { npcVoice } from "../src/content/voices";
 import { AMBIENT_VOICES } from "../src/content/ambient";
 import { levenshtein } from "../src/convo/normalize";
 import { enumerateAll, reachReport, type Utt } from "./enumerate";
 import { adUtterances } from "./ad-utterances";
 import { roleFor, STREET, where } from "./casting";
+import { SITUATIONS } from "../src/content/situations";
 import { decodeAudio, encodeClip, geminiText, trimAndNormalize } from "./audio-util";
 import { cutRepeats, findRepeats, hearPieces, judgePieces, type Clip, type Edition, type Heard } from "./voice-pieces";
 import { NARRATORS, sceneUtts } from "./scene-voices";
@@ -137,16 +139,46 @@ function utterances(): Utt[] {
   writeJson(cache, utts);
   return utts;
 }
+/** A shared clip may have another situation's provenance in the full, deduplicated cache. */
+function utterancesAt(prefix: string): Utt[] {
+  const situation = SITUATIONS.find(({ id }) => prefix === id || prefix.startsWith(id + ":"));
+  const matches = new Map<string, Utt>();
+  const collect = (u: Utt) => {
+    if (!u.where.startsWith(prefix)) return;
+    const key = audioKey(u.voice, u.speed, u.say);
+    if (!matches.has(key)) matches.set(key, u);
+  };
+  const { utts, errors } = enumerateAll({ v2: true, only: situation ? [situation.id] : undefined, onUtterance: collect });
+  for (const u of utts) collect(u);
+  if (errors.length) throw new Error(`${errors.length} handler errors while listing lines:
+${errors.slice(0, 10).join("\n")}`);
+  // Sam and Emma play the same role throughout s84. A rare reply may only have been
+  // observed with one of them during enumeration, but either partner can say it.
+  const date = SITUATIONS.find(({ id }) => id === "s84-date");
+  if (date && (date.id.startsWith(prefix) || prefix.startsWith(date.id + ":"))) {
+    const cast = [date.npc, ...(date.npcs ?? [])].map((id) => {
+      const npc = NPCS[id];
+      return { voice: npcVoice(npc, true), speed: npc.speed ?? 1 };
+    });
+    const voices = new Set(cast.map(({ voice }) => voice));
+    for (const utterance of [...matches.values()]) {
+      if (!utterance.where.startsWith(date.id + ":") || !voices.has(utterance.voice)) continue;
+      for (const actor of cast) collect({ ...utterance, ...actor });
+    }
+  }
+  return [...matches.values()];
+}
+
 /** Lines Gemini refuses as written ("PROHIBITED_CONTENT", a false alarm on a name), sent with the name in quotes,
  *  which it doesn't read out. The clip keeps the line's own key. */
 const SAY_AS: Record<string, string> = { "I'm looking for Threads.": "I'm looking for \"Threads\"." };
 
-function allLines(): Line[] {
-  if (SCENES) return sceneUtts().map((u) => ({ key: u.key, voice: u.voice, speed: u.speed, say: u.say, text: geminiText(u.say), gv: NARRATORS[u.who].voice, style: NARRATORS[u.who].style, who: u.who, where: u.where, lang: u.lang }));
+function allLines(prefix?: string): Line[] {
+  if (SCENES) return sceneUtts().filter((u) => !prefix || u.where.startsWith(prefix)).map((u) => ({ key: u.key, voice: u.voice, speed: u.speed, say: u.say, text: geminiText(u.say), gv: NARRATORS[u.who].voice, style: NARRATORS[u.who].style, who: u.who, where: u.where, lang: u.lang }));
   const out: Line[] = [];
   const nobody = new Set<string>();
-  const dialog = utterances().filter((line) => !line.where.startsWith("ads/"));
-  for (const u of [...dialog, ...adUtterances()]) {
+  const dialog = (prefix ? utterancesAt(prefix) : utterances()).filter((line) => !line.where.startsWith("ads/"));
+  for (const u of [...dialog, ...adUtterances().filter((line) => !prefix || line.where.startsWith(prefix))]) {
     if (!/[a-z0-9]/i.test(u.say)) continue; // nothing to say: the game plays nothing (src/game/audio.ts)
     const r = roleFor(u.voice);
     if (!r) { nobody.add(u.voice); continue; }
@@ -205,7 +237,9 @@ function sampleOf(lines: Line[]): Line[] {
 
 function prepare() {
   const size = Number(flag("size") ?? 4000);
-  const lines = allLines();
+  const prefix = flag("where");
+  const missing = has("missing");
+  const lines = allLines(prefix);
   const manifest: Record<string, number> = readJson(MANIFEST, {});
   const recorded: Record<string, Recorded> = readJson(RECORDED, {});
   const jobs = jobsList();
@@ -213,12 +247,22 @@ function prepare() {
   fs.mkdirSync(reqDir, { recursive: true });
   // request files that were never sent are replaced; lines in batches still running are not asked for again
   const sent = new Set(jobs.map((j) => j.file));
-  for (const f of fs.readdirSync(reqDir)) if (!sent.has(path.join("requests", f.replace(/\.lines\.json$/, ".jsonl")))) fs.rmSync(path.join(reqDir, f));
+  for (const f of fs.readdirSync(reqDir).filter((name) => name.endsWith(".jsonl"))) {
+    if (sent.has(path.join("requests", f))) continue;
+    const metadata = path.join(reqDir, f.replace(/\.jsonl$/, ".lines.json"));
+    if (prefix) {
+      const existing = readJson<Line[]>(metadata, []);
+      if (!existing.length || !existing.every((l) => l.where.startsWith(prefix))) continue;
+    }
+    fs.rmSync(path.join(reqDir, f));
+    fs.rmSync(metadata, { force: true });
+  }
   const waiting = new Set<string>();
   for (const j of jobs) if (!j.fetched && !/FAILED|CANCELLED|EXPIRED/.test(j.state ?? "")) for (const l of readJson<Line[]>(path.join(WORK, linesFile(j.file)), [])) waiting.add(l.key);
   const same = (r: Recorded | undefined, l: Line) => !!r && r.gv === l.gv && r.style === l.style && r.text === l.text;
   // --ads: only the in-town reading ads' clips (b24), for a worktree without the recorded clips on disk
-  const pool = (has("sample") ? sampleOf(lines) : lines).filter((l) => !has("ads") || String(l.where ?? "").startsWith("ads/"));
+  const scoped = lines.filter((l) => (!has("ads") || l.where.startsWith("ads/")) && (!missing || !Object.hasOwn(manifest, l.key)));
+  const pool = has("sample") ? sampleOf(scoped) : scoped;
   const tired: Line[] = [];
   const need = pool.filter((l) => {
     if (waiting.has(l.key)) return false;
