@@ -405,6 +405,12 @@
     flex-shrink: 1;
   }
   .hud:has(> .photo-controls) .objective-notes > .coach { overflow-y: auto; }
+  .hud.has-touch:has(> .photo-controls) .objective-notes > .coach-photo-dock {
+    width: fit-content;
+    max-width: min(100%, calc(100vw - var(--card-left) - max(10px, env(safe-area-inset-right)) - 106px));
+    padding: 2px 8px;
+  }
+  .hud.has-touch:has(> .photo-controls) .objective-notes > .coach-photo-dock:has(.coach-text) { padding: 8px; }
   .hud:has(> .photo-controls) .objective-notes:has(> .directions-card) { --directions-reserve: var(--photo-note-reserve); }
   .hud:has(> .photo-controls) .objective-notes:has(> .directions-card) > .directions-card {
     flex-shrink: var(--directions-shrink, 0);

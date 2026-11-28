@@ -111,7 +111,7 @@ function StreetBubbleLayer() {
 
 export function Hud() {
   const hud = useStore((s) => s.hud);
-  const touch = hud.input ? hud.input === "touch" : hud.showTouch;
+  const activeTouch = hud.input ? hud.input === "touch" : hud.showTouch;
   const inConversation = useStore((s) => s.conv.active);
   const screen = useScreen();
   const layout = screen.sidewaysPhone ? "sideways" : screen.portraitPhone ? "portrait" : "full";
@@ -132,6 +132,7 @@ export function Hud() {
   const toast = useTownToast(note === "toast");
   const questHud = hud.minimap.zone === "town" && !hud.ride && !hud.panel && !picking;
   const photoReady = useTownQuests((s) => s.camera) && questHud;
+  const touch = activeTouch || (!hud.modeScreen && photoReady && isPhoneDevice());
   const requested = useTownQuests((s) => s.directions?.id);
   const directions = useStore((s) => questHud && notesVisible && requested && !s.hud.cave
     && !s.townToasts.some(({ toast }) => toast.sitId === ASK_WAY_SITUATION && toast.kind === "stamp") ? requested : undefined);
@@ -140,7 +141,6 @@ export function Hud() {
   const anchoredChatter = useStreet((s) => !!s.bubble?.anchor);
   const portrait = screen.portraitPhone;
   const baristaOffer = useBarista((s) => s.offered);
-  const compactForPhoto = useTownQuests((s) => questHud && portrait && s.camera && (!!s.near || screen.h <= 720));
   const phoneToast = narrow && toast !== null;
   const autoCollapse = (phoneToast || photoReady) && !hud.cave;
   const shortChatter = portrait && screen.h <= 720 && anchoredChatter && taskId !== null && !hud.panel && !hud.cave;
@@ -217,7 +217,7 @@ export function Hud() {
     && ((zone === "pool-hall" && EDITION.id === "es") || (zone !== "town" && localOffer) || (talk && note === "guide" && !hud.roadApproach));
   const moving = hud.walking || riding;
   const step = hud.coach?.step;
-  const compactGuide = portrait && (compactForPhoto || ((moving || talk) && step !== "walk" && step !== "list"));
+  const compactGuide = portrait && (moving || talk) && step !== "walk" && step !== "list";
   // A sideways phone keeps the task to one row unless it is opened by hand.
   const movingFollowUp = moving && !!hud.objective?.followUp;
   const titleOnly = drawerTitleOnly || (museumContext !== null && task.museumCollapsed);
@@ -234,7 +234,7 @@ export function Hud() {
           {banner && <div className="zone-banner"><h2>{banner.icon && <Icon name={banner.icon} size="0.8em" className="zb-ico" />}{banner.rest}</h2>{subtitle && subtitle !== banner.rest.trim() && <p>{subtitle}</p>}</div>}
           {note === "phone" && hud.phoneCard && <PhoneRing id={hud.phoneCard} />}
           {note === "text" && hud.textArrival && <TextArrival id={hud.textArrival} />}
-          <Guide visible={note === "guide"} compact={compactGuide} photoDock={photoReady && screen.sidewaysPhone} />
+          <Guide visible={note === "guide"} compact={compactGuide} photoDock={photoReady && (portrait || screen.sidewaysPhone)} />
           {hud.panel !== "phone" && <QuestArrival toast={toast} />}
           {directions && <Suspense><DirectionsCard /></Suspense>}
         </div>

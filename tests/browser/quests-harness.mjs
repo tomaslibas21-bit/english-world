@@ -50,13 +50,14 @@ export function silenceClips(context, allowLocal = false) {
   }));
 }
 
-export async function openQuestTown(browser, width, height, speech = false, { sound = false } = {}) {
+export async function openQuestTown(browser, width, height, speech = false, { sound = false, reducedMotion } = {}) {
   const phone = width < 500 || height < 500;
   const context = await browser.newContext({
-    viewport: { width, height }, ...(phone ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}),
+    viewport: { width, height }, reducedMotion, ...(phone ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}),
   });
   try {
-    await silenceClips(context, sound);
+    await silenceClips(context);
+    if (sound) await context.route(/\/sfx\/[^/]+\.mp3(?:\?|$)/, (route) => route.continue());
     await context.addInitScript(({ key, speech, sound }) => {
       localStorage.setItem(key, JSON.stringify({
         version: 1,
@@ -182,7 +183,8 @@ export async function startPhotoTake(page) {
     await page.evaluate((title) => { document.title = title; }, photoTakeTitle);
     await page.evaluate(() => {
       window.__photoTake = {};
-      const constraints = { video: { displaySurface: "browser", frameRate: { ideal: 60, max: 60 } }, audio: true,
+      const constraints = { video: { displaySurface: "browser", width: { ideal: innerWidth }, height: { ideal: innerHeight },
+        frameRate: { ideal: 60, max: 60 } }, audio: true,
         preferCurrentTab: true, selfBrowserSurface: "include", surfaceSwitching: "exclude", systemAudio: "exclude" };
       navigator.mediaDevices.getDisplayMedia(constraints).then((stream) => {
         const take = window.__photoTake;
@@ -192,6 +194,16 @@ export async function startPhotoTake(page) {
           take.error ||= "Expected the game tab and its audio track";
           return;
         }
+
+        const audioContext = new AudioContext();
+        const meter = audioContext.createAnalyser();
+        audioContext.createMediaStreamSource(stream).connect(meter);
+        void audioContext.resume().catch(() => {});
+        const samples = new Float32Array(meter.fftSize);
+        take.level = () => {
+          meter.getFloatTimeDomainData(samples);
+          return Math.sqrt(samples.reduce((sum, value) => sum + value * value, 0) / samples.length);
+        };
         const recorder = new MediaRecorder(stream, { mimeType: "video/webm;codecs=vp8,opus", videoBitsPerSecond: 5_000_000 });
         const chunks = [];
         recorder.ondataavailable = ({ data }) => chunks.push(data);
@@ -199,6 +211,7 @@ export async function startPhotoTake(page) {
         take.stop = () => new Promise((resolve, reject) => {
           recorder.onstop = () => {
             stream.getTracks().forEach((track) => track.stop());
+            void audioContext.close();
             const reader = new FileReader();
             reader.onerror = () => reject(reader.error);
             reader.onload = () => resolve({ settings, data: String(reader.result).split(",")[1] });
@@ -234,44 +247,57 @@ export async function stopPhotoTake(page, path, metrics) {
     await mkdir(dirname(path), { recursive: true });
     await writeFile(`${path}.webm`, Buffer.from(data, "base64"));
     await writeFile(`${path}.json`, JSON.stringify({ capture: settings, ...metrics }, null, 2));
-    console.log(`Saved ${path}.webm with tab audio (track rate ${settings.frameRate} fps)`);
+    console.log(`Saved ${path}.webm with tab audio (${settings.width}×${settings.height}, track rate ${settings.frameRate} fps)`);
+    const viewport = page.viewportSize();
+    if (settings.width !== viewport.width || settings.height !== viewport.height || settings.frameRate !== 60)
+      console.warn(`${path}: capture track differs from the requested viewport or frame rate`);
+    for (const voice of metrics.voices) {
+      if (!voice.played || voice.signalFrames < 3) console.warn(`${path}: ${voice.id} ${voice.voice} speech unverified in the captured mix`);
+    }
   } catch (error) {
     console.warn(`Could not save ${path}.webm: ${error.message.split("\n")[0]}`);
   }
 }
 
-export async function watchPhotoStreet(page) {
-  await page.evaluate(async () => {
-    const { useTownQuests } = await import("/src/game/photowalk/store.ts");
-    const { PHOTO_WALK_NPC, PHOTO_WALK_LINES, PHOTO_WALK_SITUATION } = await import("/src/content/photo-walk-lines.ts");
+export async function watchPhotoStreet(page, sound) {
+  const keys = await page.evaluate(async () => {
+    const { PHOTO_THINGS, PHOTO_WALK_NPC, PHOTO_WALK_LINES, PHOTO_WALK_SITUATION } = await import("/src/content/photo-walk-lines.ts");
     const { conversationLine } = await import("/src/game/kit/lines.ts");
-    const { audio, game, store } = window.__ew;
-    // Keep the voice path active even when Chromium itself is muted for the assertions.
+    const { audioKey } = await import("/src/audio-key.ts");
+    const { npcVoice } = await import("/src/content/voices.ts");
+    const { NPCS } = await import("/src/content/npcs.ts");
+    const { audio, game, store, townQuests } = window.__ew;
     if (!store.getState().settings.volume) store.getState().setSettings({ volume: 0.65 });
-    const line = (key) => conversationLine(PHOTO_WALK_SITUATION, PHOTO_WALK_NPC, key, PHOTO_WALK_LINES, false).say;
-    const clue = line("pw_w_mailbox"), name = line("pw_n_mailbox");
-    const watch = window.__photoStreet = { voices: [], flashes: [], frames: [], empty: 0 };
+    const npc = NPCS[PHOTO_WALK_NPC];
+    const lines = new Map(PHOTO_THINGS.flatMap(({ id }) => [["w", "clue"], ["n", "name"]].map(([prefix, voice]) => {
+      const text = conversationLine(PHOTO_WALK_SITUATION, PHOTO_WALK_NPC, `pw_${prefix}_${id}`, PHOTO_WALK_LINES, false).say;
+      return [text, { id, voice }];
+    })));
+    const watch = window.__photoStreet = { voices: [], flashes: [], frames: [], filings: [], dialogs: [], empty: 0,
+      next: PHOTO_THINGS[PHOTO_THINGS.findIndex(({ id }) => id === "mailbox") + 1].id };
     const play = audio.play.bind(audio);
     audio.play = async (...args) => {
-      const text = args[2];
-      const voice = text === clue ? "clue" : text === name ? "name" : null;
-      const point = game.player.root.position;
-      const call = voice && { voice, at: performance.now(), x: point.x, z: point.z,
+      const voice = lines.get(args[2]);
+      const call = voice && args[3]?.optional && { ...voice, at: performance.now(), signalFrames: 0,
         conversation: store.getState().conv.active, modal: game.quests.active, played: null };
       if (call) watch.voices.push(call);
       const ok = await play(...args);
       if (call) call.played = ok;
       return ok;
     };
-    useTownQuests.subscribe(({ feedback, filed }, before) => {
+    townQuests.subscribe(({ feedback, filed, screen }, before) => {
+      if (screen && screen !== before.screen) watch.dialogs.push(screen);
       if (feedback?.kind === "empty" && feedback !== before.feedback) watch.empty++;
-      if (!watch.depart || !filed?.crop || filed === before.filed) return;
-      watch.depart = false;
+      if (!filed || filed === before.filed) return;
+      if (filed.id === before.filed?.id) {
+        watch.filings.at(-1).settled = performance.now();
+        return;
+      }
       const { x, z } = game.player.root.position;
-      watch.exposure = { x, z, at: performance.now(), modal: game.quests.active };
-      // Release the shutter and walk away while the same render loop files the print.
-      game.setJoystick(0, -0.65);
-      setTimeout(() => game.setJoystick(0, 0), 840);
+      const { at } = filed;
+      watch.filings.push({ id: filed.id, x, z, at, jpeg: !!filed.jpeg, animated: !!filed.crop, settled: filed.crop ? null : at,
+        reduced: matchMedia("(prefers-reduced-motion: reduce)").matches, modal: game.quests.active,
+        stick: !!document.querySelector(".hud .joy") });
     });
     const flashNodes = new WeakSet();
     const rect = (node) => node.getBoundingClientRect().toJSON();
@@ -284,24 +310,36 @@ export async function watchPhotoStreet(page) {
         watch.flashes.push({ area: rect(flash), finder: finder && rect(finder),
           duration: style.animationDuration, opacity: Number(style.opacity) });
       }
-      const print = document.querySelector(".photo-album-print");
-      const animation = print?.getAnimations()[0];
-      if (animation && watch.printDuration === undefined) watch.printDuration = animation.effect.getTiming().duration;
+      const print = document.querySelector(".photo-album-print"), filing = watch.filings.at(-1);
+      if (print && filing && print.dataset.photoId === filing.id && filing.duration === undefined) {
+        const animation = print.getAnimations()[0];
+        filing.duration = animation?.effect.getTiming().duration ?? 0;
+        filing.thumbnail = rect(print);
+      }
     });
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["src", "data-photo-id"] });
     const sample = (at) => {
       const { calls, frame } = game.renderer.info.render;
-      if (watch.sampling && watch.frames.at(-1)?.frame !== frame) watch.frames.push({ at, frame, calls });
-      if (!watch.finished) requestAnimationFrame(sample);
+      if (watch.sampling) {
+        const voice = watch.voices.at(-1);
+        if (voice?.played === null && audio.getState() === "playing" && at - voice.at > 140 && window.__photoTake?.level?.() > 0.004) voice.signalFrames++;
+        const { x, z } = game.player.root.position;
+        const print = document.querySelector(".photo-album-print");
+        if (watch.frames.at(-1)?.frame !== frame) watch.frames.push({ at, frame, calls, x, z,
+          printWidth: print?.getBoundingClientRect().width, stick: !!document.querySelector(".hud .joy") });
+      }
+      requestAnimationFrame(sample);
     };
     requestAnimationFrame(sample);
+    return [...lines.keys()].map((text) => audioKey(npcVoice(npc), npc.speed ?? 1, text));
   });
+  if (sound) await page.route(new RegExp(`/(?:${keys.join("|")})\\.mp3(?:\\?|$)`), (route) =>
+    new URL(route.request().url()).origin === new URL(questTestUrl).origin ? route.continue() : route.abort());
 }
 
 export async function startMailboxApproach(page) {
   return page.evaluate(() => {
     const { game, store } = window.__ew;
-    game.closeConversation();
     game.setObjective("s65a-passport");
     const { x, z } = game.town.photoSpots.find(({ id }) => id === "mailbox");
     const door = game.doors.find(({ loc }) => loc === "post-office");
@@ -316,25 +354,90 @@ export async function startMailboxApproach(page) {
 
 export async function walkToMailbox(page, { x, z, turn }) {
   const legs = [
-    { axis: "z", target: z - 6.6, sign: 1, stick: [0, 0.65] },
-    { axis: "x", target: x + turn * 0.28, sign: -turn, stick: [turn * 0.62, 0] },
-    { axis: "z", target: z - 4.75, sign: 1, stick: [0, 0.62] },
+    { axis: "z", target: z - 6.6, sign: 1, direction: [0, 0.65] },
+    { axis: "x", target: x + turn * 0.28, sign: -turn, direction: [turn * 0.62, 0] },
+    { axis: "z", target: z - 4.75, sign: 1, direction: [0, 0.62] },
   ];
-  await page.evaluate(async (legs) => {
+  for (const leg of legs) await withStreetInput(page, leg.direction, async (start) => {
+    await start();
+    await page.waitForFunction(({ axis, target, sign }) => (window.__ew.game.player.root.position[axis] - target) * sign >= 0,
+      leg, { timeout: 12000 });
+  });
+}
+
+async function withStreetInput(page, [dx, dy], run) {
+  const phone = await page.evaluate(() => navigator.maxTouchPoints > 0);
+  if (!phone) {
+    const key = dy > 0 ? "w" : dy < 0 ? "s" : dx > 0 ? "d" : "a";
+    try { return await run(() => page.keyboard.down(key)); }
+    finally { await page.keyboard.up(key); }
+  }
+  const center = await page.locator(".hud .joy").evaluate((stick) => {
+    const { x, y, width, height } = stick.getBoundingClientRect();
+    const center = { x: x + width / 2, y: y + height / 2 };
+    if (!stick.contains(document.elementFromPoint(center.x, center.y))) throw new Error("The player's thumb cannot reach the stick");
+    return center;
+  });
+  const touch = await page.context().newCDPSession(page);
+  let down = false;
+  try {
+    return await run(async () => {
+      await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [center] });
+      down = true;
+      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: center.x + 60 * dx, y: center.y - 60 * dy }] });
+    });
+  } finally {
+    if (down) await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await touch.detach();
+  }
+}
+
+export async function shootAndStep(page, shutter) {
+  await withStreetInput(page, [0, -0.65], async (start) => {
+    await shutter();
+    await start();
+    await page.waitForFunction(() => {
+      const { filings, frames } = window.__photoStreet;
+      const exposure = filings[0], footstep = frames.at(-1);
+      return exposure?.settled != null && footstep?.at >= exposure.settled + 80
+        && Math.hypot(footstep.x - exposure.x, footstep.z - exposure.z) > 0.22;
+    }, null, { timeout: 6000 });
+  });
+}
+
+export async function shootNextPhoto(page, press, shutter) {
+  const next = await page.evaluate(() => window.__photoStreet.next);
+  await page.waitForFunction((id) => window.__ew.townQuests.getState().pinned === id, next);
+  await press(page.locator(".hud .photo-replay"));
+  await page.waitForFunction((id) => window.__photoStreet.voices.some((call) => call.id === id && call.voice === "clue"), next);
+  // Seed the next approach independently of the town's pathfinding. Finish the approach with the normal controls.
+  await page.evaluate((id) => {
     const { game } = window.__ew;
-    for (const { axis, target, sign, stick } of legs) {
-      const deadline = performance.now() + 12000;
-      game.setJoystick(...stick);
-      await new Promise((resolve, reject) => {
-        const next = () => {
-          if ((game.player.root.position[axis] - target) * sign >= 0) resolve();
-          else if (performance.now() > deadline) reject(new Error(`Could not walk to ${axis}=${target}`));
-          else requestAnimationFrame(next);
-        };
-        requestAnimationFrame(next);
-      }).finally(() => game.setJoystick(0, 0));
-    }
-  }, legs);
+    const { x, z } = game.town.photoSpots.find((spot) => spot.id === id);
+    const pose = id === "pinata" ? { x: x + 0.4, z: z + 7, rot: Math.PI }
+      : { x: x + 7, z: z + 0.4, rot: -Math.PI / 2 };
+    game.enterZone("town", pose, true);
+  }, next);
+  await withStreetInput(page, [0, 0.65], async (start) => {
+    await start();
+    await page.waitForFunction((id) => {
+      const { game } = window.__ew;
+      const axis = id === "pinata" ? "z" : "x";
+      const spot = game.town.photoSpots.find((spot) => spot.id === id);
+      return game.player.root.position[axis] < spot[axis] + 6;
+    }, next, { timeout: 12000 });
+  });
+  await page.locator(`.photo-chip[data-near="${next}"]`).waitFor();
+  await page.locator('.photo-finder[data-pinned="true"]').waitFor();
+  await shutter();
+  await page.waitForFunction((id) => window.__photoStreet.filings.some((filing) => filing.id === id && filing.settled !== null), next);
+  const outcome = await page.evaluate(() => {
+    const { dialogs, filings } = window.__photoStreet;
+    return { dialogs, shots: filings.map(({ id, jpeg, modal }) => ({ id, jpeg, modal })) };
+  });
+  assert.deepEqual(outcome, { dialogs: [], shots: ["mailbox", next].map((id) => ({ id, jpeg: true, modal: false })) });
+  await page.locator(".photo-album-print").evaluate((img) => img.decode());
+  return next;
 }
 
 export async function checkLandscapeFinder(page) {
@@ -366,29 +469,58 @@ export async function checkLandscapeFinder(page) {
 }
 
 export async function checkStreetFiling(page) {
-  await page.waitForFunction(() => window.__photoStreet.voices.some(({ voice, played }) => voice === "name" && played !== null));
+  await page.waitForFunction(() => {
+    const { filings, voices } = window.__photoStreet;
+    return filings[0]?.settled != null && voices.some(({ voice, played }) => voice === "name" && played !== null);
+  });
+  assert(await page.evaluate(() => window.__photoStreet.filings[0].jpeg), "the shutter filed a JPEG");
+  const thumbnail = await page.locator(".photo-album-print").evaluate(async (img) => {
+    await img.decode();
+    return { width: img.naturalWidth, height: img.naturalHeight, animations: img.getAnimations().length,
+      box: img.getBoundingClientRect().toJSON() };
+  });
   const result = await page.evaluate(() => {
     const { game, store } = window.__ew;
     const watch = window.__photoStreet;
-    watch.finished = true;
+    watch.sampling = false;
     const name = watch.voices.find(({ voice }) => voice === "name");
-    const { x, z, at } = watch.exposure;
+    const exposure = watch.filings[0];
+    const { x, z, at, settled } = exposure;
     const frames = watch.frames;
-    const filing = frames.filter((sample) => sample.at >= at && sample.at < at + 400);
+    const filing = frames.filter((frame) => frame.at >= at && frame.at <= settled);
+    const distance = (frame) => Math.hypot(frame.x - x, frame.z - z);
+    const printWidths = filing.map((frame) => frame.printWidth).filter(Number.isFinite);
     const deltas = frames.slice(1).map((sample, index) => sample.at - frames[index].at).sort((a, b) => a - b);
-    return { exposure: watch.exposure, voices: watch.voices, name, moved: Math.hypot(name.x - x, name.z - z),
-      found: store.getState().progress.photoWalk.found, flashes: watch.flashes, duration: watch.printDuration,
-      mode: game.quests.active, performance: { renderedDuringFiling: filing.length,
+    return { exposure, voices: watch.voices, name, moved: Math.max(0, ...filing.map(distance)),
+      movedAfterShutter: Math.max(0, ...frames.filter((frame) => frame.at >= at).map(distance)),
+      flightWidthChange: printWidths.length ? Math.max(...printWidths) - Math.min(...printWidths) : 0,
+      found: store.getState().progress.photoWalk.found, flashes: watch.flashes,
+      mode: game.quests.active, thumb: navigator.maxTouchPoints > 0,
+      stickThroughFiling: frames.filter((frame) => frame.at >= at).every((frame) => frame.stick),
+      performance: { renderedDuringFiling: filing.length,
         medianFrameMs: deltas[Math.floor(deltas.length / 2)], slowestFrameMs: deltas.at(-1),
         peakDrawCalls: Math.max(...frames.map(({ calls }) => calls)) } };
   });
   assert.deepEqual(result.found, ["mailbox"]);
   assert.equal(result.mode, false);
   assert.equal(result.exposure.modal, false);
+  assert.deepEqual([thumbnail.width, thumbnail.height, thumbnail.animations], [160, 120, 0]);
   assert.equal(result.name.modal, false);
+  assert(result.movedAfterShutter > 0.22, "the player can take a step as the print files");
+  if (result.thumb) assert(result.exposure.stick && result.stickThroughFiling, "the stick stays mounted through shutter-down and departure");
+  if (result.exposure.reduced) {
+    assert.equal(result.exposure.animated, false);
+    assert.equal(result.exposure.duration, 0);
+    assert.equal(result.flashes.length, 0);
+    for (const edge of ["left", "top", "right", "bottom"])
+      assert(Math.abs(thumbnail.box[edge] - result.exposure.thumbnail[edge]) < 1, "the reduced-motion thumbnail stays in place");
+    return result;
+  }
+  assert.equal(result.exposure.animated, true);
   assert(result.moved > 0.15, `walked ${result.moved} m during the filing`);
+  assert(result.flightWidthChange > 20, `print changed width by ${result.flightWidthChange} px during the flight`);
   assert(result.name.at - result.exposure.at >= 398, "the name follows the filing");
-  assert.equal(result.duration, 400);
+  assert.equal(result.exposure.duration, 400);
   assert.equal(result.flashes.length, 1);
   const [{ area, finder, duration, opacity }] = result.flashes;
   assert.equal(duration, "0.1s");

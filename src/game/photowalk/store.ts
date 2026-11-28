@@ -15,7 +15,7 @@ export type Quiz = {
   got: boolean;
   practice: boolean;
 };
-export type FiledPhoto = { jpeg: string | null; crop: PhotoFrame | null };
+export type FiledPhoto = { id: PhotoThingId; jpeg: string | null; crop: PhotoFrame | null; at: number };
 export type FinderFeedback = { kind: "exposure" | "empty"; crop: PhotoFrame; at: number };
 
 export type QuestUI = {

@@ -110,7 +110,7 @@ it("files one pinned page across shutter, choices and speech practice", () => {
   expect(walk.start("camera")).toBe(false);
   walk.capture(canvas);
   walk.capture(canvas);
-  expect(useTownQuests.getState()).toMatchObject({ pinned: null, screen: null, quiz: null, feedback: null, filed: { jpeg, crop: null } });
+  expect(useTownQuests.getState()).toMatchObject({ pinned: PHOTO_THINGS[2].id, screen: null, quiz: null, feedback: null, filed: { id: "mailbox", jpeg, crop: null } });
   expect(walk.active).toBe(false);
   expect(walk.start("book")).toBe(true);
   walk.action("practice", "mailbox");
@@ -154,7 +154,7 @@ it("lets the filing animation land before sounding one tick", () => {
     expect(host.entered).not.toHaveBeenCalled();
     walk.capture(canvas);
     const crop = photoFrame(800, 600);
-    expect(useTownQuests.getState()).toMatchObject({ screen: null, filed: { jpeg, crop }, feedback: { kind: "exposure", crop } });
+    expect(useTownQuests.getState()).toMatchObject({ pinned: "mailbox", screen: null, filed: { id: "mailbox", jpeg, crop }, feedback: { kind: "exposure", crop } });
     expect(audio.sfx).toHaveBeenCalledWith("photoFile", 0.55);
     clock.mockReturnValue(5099);
     walk.tick(0.016);
@@ -168,7 +168,7 @@ it("lets the filing animation land before sounding one tick", () => {
     clock.mockReturnValue(5400);
     walk.tick(0.016);
     walk.tick(0.016);
-    expect(useTownQuests.getState()).toMatchObject({ screen: null, filed: { jpeg, crop: null } });
+    expect(useTownQuests.getState()).toMatchObject({ pinned: PHOTO_THINGS[2].id, screen: null, filed: { jpeg, crop: null } });
     expect(audio.play).toHaveBeenCalledTimes(1);
     expect(vi.mocked(audio.play).mock.calls[0][2]).toBe(voiced("pw_n_mailbox"));
     walk.start("book");
@@ -179,6 +179,44 @@ it("lets the filing animation land before sounding one tick", () => {
 });
 
 const voiced = (key: string) => conversationLine(PHOTO_WALK_SITUATION, PHOTO_WALK_NPC, key, PHOTO_WALK_LINES, false)!.say;
+
+it("files two street compositions and replays the requested clue after the noun", async () => {
+  const next = PHOTO_THINGS[2].id;
+  const { walk, camera, canvas, host } = setup([mailbox, { id: next, x: 6, y: 0, z: 0 }]);
+  useTownQuests.setState({ pinned: "mailbox" });
+  walk.observe(camera, 800, 600);
+  expect(walk.start("camera")).toBe(true);
+  walk.capture(canvas);
+  expect(useTownQuests.getState()).toMatchObject({ pinned: next, screen: null });
+  walk.replayClue();
+  expect(vi.mocked(audio.play).mock.calls.map((call) => call[2])).toEqual([voiced("pw_n_mailbox")]);
+  await Promise.resolve();
+  walk.tick(0.016);
+  await vi.waitFor(() => expect(vi.mocked(audio.play).mock.calls.at(-1)?.[2]).toBe(voiced(`pw_w_${next}`)));
+  camera.rotation.y = -Math.PI / 2;
+  walk.observe(camera, 800, 600);
+  expect(walk.start("camera")).toBe(true);
+  walk.capture(canvas);
+  expect(useStore.getState().progress.photoWalk?.found).toEqual(["mailbox", next]);
+  expect(useTownQuests.getState()).toMatchObject({ pinned: PHOTO_THINGS[3].id, screen: null, filed: { id: next, jpeg, crop: null } });
+  expect(host.entered).not.toHaveBeenCalled();
+  expect(readPhoto("mailbox")).toBe(jpeg);
+  expect(readPhoto(next)).toBe(jpeg);
+});
+
+it("skips completed subjects and keeps a replacement pin chosen in the album", () => {
+  const { walk, camera, canvas } = setup();
+  useStore.setState({ progress: { ...progress, photoWalk: { status: "on", found: [PHOTO_THINGS[2].id, PHOTO_THINGS[3].id] } } });
+  useTownQuests.setState({ pinned: "mailbox" });
+  walk.observe(camera, 800, 600);
+  expect(walk.start("camera")).toBe(true);
+  walk.capture(canvas);
+  expect(useTownQuests.getState().pinned).toBe(PHOTO_THINGS[4].id);
+  walk.start("book");
+  walk.action("pin", "lighthouse");
+  walk.exit();
+  expect(useTownQuests.getState().pinned).toBe("lighthouse");
+});
 
 it("pins and plays the first mailbox clue only once after the street is released", async () => {
   useStore.setState({ progress: { ...progress, photoWalk: undefined } });

@@ -56,6 +56,8 @@ export class TownQuests implements GameMode {
   private frameSize = { width: 0, height: 0 };
   private filing: { id: PhotoThingId; at: number } | null = null;
   private firstClue = false;
+  private printName: ReturnType<ModeDialogue["say"]> | null = null;
+  private queuedClue: PhotoThingId | null = null;
   private samplesReady = false;
   private albumPractice = false;
   private launcher: HTMLElement | null = null;
@@ -134,10 +136,10 @@ export class TownQuests implements GameMode {
     const status = walk().status;
     if (this.active || this.shutter || status === "off" || !this.host.canStart(true)) return false;
     if (option === "visit" && !this.world.walking()) return false;
-    if (option === "camera" && (status !== "on" || !this.world.walking())) return false;
+    if (option === "camera" && (status !== "on" || this.filing || !this.world.walking())) return false;
     if (option === "pause-finder") {
       if (!this.world.walking() || !change({ type: "pause" })) return false;
-      this.clue.cancel();
+      this.stopClue();
       this.settlePrint(false);
       ui({ camera: false, near: null, frame: null, feedback: null });
       this.host.left(this.id);
@@ -156,7 +158,7 @@ export class TownQuests implements GameMode {
       }
       this.shutter = { id, crop: frame, camera: camera.clone(), pinned: pinned === id };
       this.stopReplay();
-      this.clue.cancel();
+      this.stopClue();
       if (!this.shutter.pinned) {
         this.settlePrint(false);
         this.rememberLauncher();
@@ -167,7 +169,7 @@ export class TownQuests implements GameMode {
       return true;
     }
     this.stopReplay();
-    this.clue.cancel();
+    this.stopClue();
     this.settlePrint(false);
     ui({ feedback: null });
     this.rememberLauncher();
@@ -280,10 +282,11 @@ export class TownQuests implements GameMode {
     if (!change({ type: "find", id })) return false;
     if (jpeg) savePhoto(id, jpeg);
     const moving = !!(jpeg && crop) && !reducedMotion();
-    this.filing = moving ? { id, at: performance.now() + PHOTO_FILE_MS } : null;
+    const at = performance.now();
+    this.filing = moving ? { id, at: at + PHOTO_FILE_MS } : null;
     ui({
-      filed: { jpeg, crop: moving ? crop : null },
-      ...(useTownQuests.getState().pinned === id && { pinned: null }),
+      filed: { id, jpeg, crop: moving ? crop : null, at },
+      ...(!moving && crop && { pinned: this.nextPin(id) }),
     });
     if (moving) audio.sfx("photoFile", 0.55);
     else if (crop) this.announcePrint(id);
@@ -291,9 +294,24 @@ export class TownQuests implements GameMode {
     return true;
   }
 
+  private stopClue() {
+    this.printName = null;
+    this.queuedClue = null;
+    this.clue.cancel();
+  }
+
   private announcePrint(id: PhotoThingId) {
     audio.sfx("tick", 0.55);
-    if (this.world.walking()) void this.clue.say(PHOTO_WALK_SITUATION, PHOTO_WALK_NPC, `pw_n_${id}`, PHOTO_WALK_LINES);
+    if (!this.world.walking()) return;
+    const name = this.clue.say(PHOTO_WALK_SITUATION, PHOTO_WALK_NPC, `pw_n_${id}`, PHOTO_WALK_LINES);
+    this.printName = name;
+    void name.then((line) => {
+      if (this.printName !== name) return;
+      this.printName = null;
+      const queued = this.queuedClue;
+      this.queuedClue = null;
+      if (line && queued && useTownQuests.getState().pinned === queued) this.replayClue();
+    });
   }
 
   private settlePrint(announce: boolean) {
@@ -301,13 +319,24 @@ export class TownQuests implements GameMode {
     const { id } = this.filing;
     this.filing = null;
     const { filed } = useTownQuests.getState();
-    if (filed) ui({ filed: { ...filed, crop: null } });
+    if (filed) ui({ filed: { ...filed, crop: null }, pinned: this.nextPin(id) });
     if (announce) this.announcePrint(id);
+  }
+
+  private nextPin(id: PhotoThingId) {
+    const { found } = walk();
+    const next = PHOTO_THINGS.findIndex((thing) => thing.id === id) + 1;
+    return (PHOTO_THINGS.slice(next).find((thing) => !found.includes(thing.id))
+      ?? PHOTO_THINGS.find((thing) => !found.includes(thing.id)))?.id ?? null;
   }
 
   replayClue() {
     const { pinned, screen, camera } = useTownQuests.getState();
-    if (!pinned || (screen !== "book" && (!camera || !this.world.walking()))) return;
+    if (!pinned || this.filing || (screen !== "book" && (!camera || !this.world.walking()))) return;
+    if (this.printName) {
+      this.queuedClue = pinned;
+      return;
+    }
     this.stopReplay();
     if (!this.clue.speaking) void this.clue.say(PHOTO_WALK_SITUATION, PHOTO_WALK_NPC, `pw_w_${pinned}`, PHOTO_WALK_LINES);
   }
@@ -393,13 +422,13 @@ export class TownQuests implements GameMode {
       if (name === "pin" && thing && !walk().found.includes(thing.id)) {
         this.visit = undefined;
         this.dialogue.cancel();
-        this.clue.cancel();
+        this.stopClue();
         this.firstClue = false;
         ui({ pinned: thing.id });
       }
       if (name === "practice" && thing && walk().found.includes(thing.id)) {
         this.visit = undefined;
-        this.clue.cancel();
+        this.stopClue();
         this.dialogue.cancel();
         this.albumPractice = true;
         ui({ screen: "quiz", quiz: this.makeQuiz(thing.id, readPhoto(thing.id), true), visit: false, feedback: null });
@@ -474,7 +503,7 @@ export class TownQuests implements GameMode {
       void this.clue.say(PHOTO_WALK_SITUATION, PHOTO_WALK_NPC, "pw_w_mailbox", PHOTO_WALK_LINES);
     }
     if (available || screen === "book") this.clue.update(dt, hidden);
-    else if (this.clue.speaking) this.clue.cancel();
+    else if (this.clue.speaking) this.stopClue();
     if (available) {
       this.replay.update(dt, hidden);
       this.checkArrival();
@@ -495,7 +524,7 @@ export class TownQuests implements GameMode {
     this.shutter = null;
     this.albumPractice = false;
     this.settlePrint(false);
-    this.clue.cancel();
+    this.stopClue();
     this.stopMic();
     this.dialogue.cancel();
     ui({ screen: null, quiz: null, visit: false, feedback: null });

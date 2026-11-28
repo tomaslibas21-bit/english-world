@@ -26,6 +26,7 @@ import { EDITION } from "../edition";
 import { startPlayStats } from "../state/playStats";
 import type { PlayWay } from "../game/road/save";
 import { useSurf } from "../game/surf/store";
+import { useTownQuests } from "../game/photowalk/store";
 
 export function App() {
   const screen = useStore((s) => s.screen);
@@ -101,6 +102,7 @@ function Play({ onBack }: { onBack: () => void }) {
         const debug = {
           game: instance, store: useStore, radio, voice: audio.getState, audio, coach, surf: useSurf, carStats: () => instance.carStats(),
           ...(import.meta.env.DEV ? {
+            townQuests: useTownQuests,
             sea: () => instance.seaDebug(), seaSteer: (lane: number) => instance.seaSteer(lane),
             seaTimer: (seconds?: number) => instance.seaTimer(seconds),
             seaPlaceBoat: (x: number, z: number, heading?: number) => instance.seaPlaceBoat(x, z, heading),

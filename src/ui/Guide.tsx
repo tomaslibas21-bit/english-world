@@ -33,7 +33,7 @@ export function Guide({ visible, compact, photoDock = false }: { visible: boolea
   const radioOn = useRadio((s) => s.on);
   // the radio's hint is done when the radio is switched on (by its button or R)
   useEffect(() => { if (radioOn) coach.did("radio"); }, [radioOn, c?.step]);
-  return c && <GuideCard key={c.step} {...c} visible={visible} touch={touch} compact={compact || photoDock} photoDock={photoDock} />;
+  return c && <GuideCard key={`${c.step}-${photoDock}`} {...c} visible={visible} touch={touch} compact={compact || photoDock} photoDock={photoDock} />;
 }
 
 function GuideCard({ step, ok, visible, touch, compact, photoDock }: { step: CoachStep; ok: boolean; visible: boolean; touch: boolean; compact: boolean; photoDock: boolean }) {
