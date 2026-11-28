@@ -9,7 +9,7 @@ const overlaps = (first: BubbleRect, second: BubbleRect) =>
   first.x < second.x + second.width && first.x + first.width > second.x
   && first.y < second.y + second.height && first.y + first.height > second.y;
 
-export function placePoolBubble(head: Point, size: Size, viewport: Size, obstacles: readonly BubbleRect[]) {
+export function placePoolBubble(head: Point, size: Size, viewport: Size, obstacles: readonly BubbleRect[], preferSide = false) {
   const { width, height } = size;
   const x = clamp(head.x - width / 2, margin, viewport.width - width - margin);
   const y = clamp(head.y - height / 2, margin, viewport.height - height - margin);
@@ -18,7 +18,7 @@ export function placePoolBubble(head: Point, size: Size, viewport: Size, obstacl
   const left = { x: head.x - width - 23, y, side: "left" } as const;
   const below = { x, y: head.y + 34, side: "below" } as const;
   const sides = head.x < viewport.width / 2 ? [left, right] : [right, left];
-  const candidates = [above, ...sides, below];
+  const candidates = preferSide ? [...sides, above, below] : [above, ...sides, below];
   const fits = (point: Point) => point.x >= margin && point.y >= margin
     && point.x + width <= viewport.width - margin && point.y + height <= viewport.height - margin
     && !obstacles.some((obstacle) => overlaps({ ...point, width, height }, obstacle));

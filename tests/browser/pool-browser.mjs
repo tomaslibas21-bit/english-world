@@ -17,7 +17,7 @@ export async function launchPoolBrowser() {
   });
 }
 
-export async function poolPage(browser, [width, height], { completed = false, sound = false, reducedMotion } = {}) {
+export async function poolPage(browser, [width, height], { completed = false, sound = false, slowVoice = false, reducedMotion } = {}) {
   const phone = Math.min(width, height) === 390;
   const label = `${width}x${height}`;
   const context = await browser.newContext({
@@ -32,7 +32,7 @@ export async function poolPage(browser, [width, height], { completed = false, so
     profile: { name: "Ana", surname: "Tester", gender: "f", lookId: "f1", look: {
       skin: "#f2d3bd", hair: { style: "short", color: "#5a3a25" }, top: "#2a9d6f", bottom: "#264653",
     } },
-    settings: { v: 6, play: "town", quality: "low", scenes: false, volume: sound ? 0.8 : 0, sounds: sound ? 0.75 : 0, cameraFollow: true },
+    settings: { v: 6, play: "town", quality: "low", scenes: false, volume: sound ? 0.8 : 0, sounds: sound ? 0.75 : 0, slowVoice, cameraFollow: true },
     sits: completed ? { "x09-alberca": { visits: 1, completions: 1, used: [], twists: [], memory: {} } } : {},
     phrases: {}, seenIntro: {}, started: 1, place: { zone: "town", x: -88, z: -16, rot: Math.PI },
     coach: { done: true, run: true, view: true, seen: { list: true } },

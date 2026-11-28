@@ -45,10 +45,13 @@ function CallBubble({ name }: { name: PoolCall }) {
         const projectedRadius = pool.projectBall(ballPoint);
         if (projectedRadius > 0) {
           const ball = screen(ballPoint);
-          const radius = projectedRadius * view.height / 2 + 4;
+          // Allow room for the tail as well as eight pixels of clear water around the ball.
+          const radius = projectedRadius * view.height / 2 + 18;
           obstacles.push({ x: ball.x - radius, y: ball.y - radius, width: radius * 2, height: radius * 2 });
         }
-        const bubble = placePoolBubble(head, size, view, obstacles);
+        const sideways = view.height <= 490 && view.width > view.height
+          && overlay.parentElement!.classList.contains("has-touch");
+        const bubble = placePoolBubble(head, size, view, obstacles, sideways);
         const tail = poolBubbleTail(bubble, head, size);
         el.style.transform = `translate(${bubble.x}px, ${bubble.y}px)`;
         el.style.setProperty("--pool-tail-x", `${tail.x}px`);
@@ -67,7 +70,7 @@ function CallBubble({ name }: { name: PoolCall }) {
 }
 
 export function PoolOverlay({ touch }: { touch: boolean }) {
-  const { cue, aside, call, help, notice, canHit, pulse, personal, streak, result } = usePool();
+  const { cue, aside, rally, call, help, directionCredit, notice, canHit, pulse, personal, streak, result } = usePool();
   if (result) return (
     <ScoreCard title={L("Kamuolys ore")} review={result.review}
       ratio={(result.learnerHits + result.directions) / Math.max(1, result.directionCalls * 2)}
@@ -83,7 +86,7 @@ export function PoolOverlay({ touch }: { touch: boolean }) {
   );
 
   return (
-    <div className="pool-overlay" onKeyDown={(e) => {
+    <div className="pool-overlay" data-rally={rally} onKeyDown={(e) => {
       if (e.key === " " && (e.target as HTMLElement).closest(".game-exit")) e.stopPropagation();
     }}>
       <GameExit corner label={POOL_EXIT} onClick={() => game?.modeExit()} lang={HL} />
@@ -99,7 +102,7 @@ export function PoolOverlay({ touch }: { touch: boolean }) {
       </div>
       {call && <CallBubble name={call} />}
       <div className="pool-help-stack" lang={HL}>
-        {help && <div className="pool-help pool-instruction" data-help={help}>
+        {help && <div className="pool-help pool-instruction" data-help={help} data-direction-credit={directionCredit}>
           {!touch && <span className="pool-keys"><kbd>← ↑ ↓ →</kbd><kbd>W A S D</kbd></span>}
           <span className="pool-help-target">
             {touch ? <Icon name="chevronUp" size={19} /> : <kbd>{L("Tarpas")}</kbd>}

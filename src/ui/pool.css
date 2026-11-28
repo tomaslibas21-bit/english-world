@@ -110,6 +110,19 @@
   .has-touch .pool-help { max-width: min(100%, 375px); }
 }
 
+@media (orientation: landscape) and (max-height: 490px) {
+  .has-touch .pool-overlay[data-rally="true"] .pool-cues {
+    justify-self: start;
+    justify-items: start;
+    margin-inline-start: clamp(24px, 10vw, 84px);
+    max-width: min(36vw, 320px);
+  }
+}
+
+@media (orientation: portrait) and (max-height: 700px) {
+  .has-touch .pool-instruction[data-help="first-pass"][data-direction-credit="true"] { display: none; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .pool-counter[data-pulse="true"] { animation: pool-pulse 300ms ease-out; }
   @keyframes pool-pulse {

@@ -117,6 +117,8 @@ class PoolMode implements GameMode {
   private directionVoiceUntil = 0;
   private voiceRun = 0;
   private playingVoice = false;
+  private returnVoice: "catch" | "good" | null = null;
+  private praisePending = false;
   private movementKeys: Set<string> | null = null;
   private move = new THREE.Vector2();
   private ripple = new THREE.Vector2();
@@ -245,6 +247,8 @@ class PoolMode implements GameMode {
     this.voices = [];
     this.voiceUntil = 0;
     this.directionVoiceUntil = 0;
+    this.returnVoice = null;
+    this.praisePending = false;
     this.voiceRun++;
     if (this.playingVoice) audio.stop();
     this.playingVoice = false;
@@ -252,11 +256,17 @@ class PoolMode implements GameMode {
   }
 
   private tickCues() {
+    if (this.praisePending && this.returnVoice !== "catch") {
+      this.praisePending = false;
+      this.showCall("good", 0.58);
+    }
+    // A clean return reserves the voice channel for Vale's catch call and Diego's praise.
+    const returning = this.praisePending || this.returnVoice === "good";
     const ui = usePool.getState();
     for (const slot of ["cue", "aside"] as const) {
       if (ui[slot] && this.clock >= this.cueUntil[slot]) usePool.setState({ [slot]: null });
     }
-    const due = this.cues.filter((cue) => cue.at <= this.clock).sort((a, b) => a.at - b.at);
+    const due = returning ? [] : this.cues.filter((cue) => cue.at <= this.clock).sort((a, b) => a.at - b.at);
     if (due.length) this.cues = this.cues.filter((cue) => cue.at > this.clock);
     for (const { key, speaker, hold, slot } of due) {
       const sentence = conversationLine(POOL_SITUATION, speaker, key, POOL_LINES, false);
@@ -279,11 +289,11 @@ class PoolMode implements GameMode {
         else this.voices.push(next);
       }
     }
-    if (ui.call && (this.clock >= this.callUntil
+    if (ui.call && !returning && (this.clock >= this.callUntil
       || (ui.call === "catch" && !this.round?.catchCallable(this.inRange) && this.round?.phase !== "contact"))) {
       usePool.setState({ call: null });
     }
-    if (this.clock >= this.voiceUntil) {
+    if (!returning && this.clock >= this.voiceUntil) {
       const next = this.voices.shift();
       if (next && this.clock < next.expires && !this.quietForDirection(next.seconds)) this.speak(next);
     }
@@ -300,6 +310,7 @@ class PoolMode implements GameMode {
     const run = ++this.voiceRun;
     this.voiceUntil = this.clock + next.seconds + 0.08;
     this.playingVoice = true;
+    this.returnVoice = call === "catch" || call === "good" ? call : null;
     const actor = this.host.npc?.(next.speaker);
     const target: ActingTarget | undefined = actor && this.host.owns(this.id) ? {
       actor, id: next.speaker, motion: "head", action: () => this.phase === "play"
@@ -319,6 +330,10 @@ class PoolMode implements GameMode {
     void playback.then((played) => {
       acting?.finish(line);
       if (!played && call && current()) audio.sfx("poolCall", call === "no" ? 0.58 : 0.8);
+      if (this.voiceRun === run) {
+        this.playingVoice = false;
+        this.returnVoice = null;
+      }
     });
   }
 
@@ -331,7 +346,7 @@ class PoolMode implements GameMode {
     this.callUntil = this.clock + Math.max(hold, seconds + 0.08);
     usePool.setState({ call: key });
     if (direction) this.directionVoiceUntil = this.clock + seconds + 0.08;
-    if (volume > 0 && (direction || key === "catch" || this.clock >= this.directionVoiceUntil)) {
+    if (volume > 0 && (direction || key === "catch" || key === "good" || this.clock >= this.directionVoiceUntil)) {
       this.speak({ key, speaker, voice, speed, say: text, seconds,
         male: npc.gender === "m", count: false, expires: this.callUntil }, key);
     }
@@ -413,7 +428,7 @@ class PoolMode implements GameMode {
     if (learner) {
       this.firstPass = false;
       this.personalUntil = this.clock + 0.5;
-      this.showCall("good", 0.58);
+      this.praisePending = true;
       audio.poolPalm(1, pan, rich ? Math.min(2, Math.max(0, round.streak - 1) * 0.5) : 0);
     } else audio.poolPalm(0.53, pan);
     this.pulseUntil = this.clock + 0.3;
@@ -475,6 +490,7 @@ class PoolMode implements GameMode {
     this.phase = "closing";
     round.clearBuffer();
     this.notice = null;
+    usePool.setState({ rally: false });
     this.cues = this.cues.filter(({ key }) => key === "pl_record");
     const record = this.cues[0];
     this.sequence([round.best >= 10 ? "pl_end_great" : "pl_end", "pl_otra_q"],
@@ -541,6 +557,7 @@ class PoolMode implements GameMode {
       this.directionRead = true;
       round.directions++;
       this.directionPulseUntil = this.clock + DIRECTION_PULSE;
+      if (round.directions === 1) usePool.setState({ directionCredit: true });
     }
     if (!this.catchCalled && round.catchCallable(this.inRange)) {
       this.catchCalled = true;
@@ -604,6 +621,7 @@ class PoolMode implements GameMode {
           const st = useStore.getState();
           this.round = new PoolRound(isPhoneDevice() || st.hud.showTouch, poolSave(st.progress).best);
           this.phase = "play";
+          usePool.setState({ rally: true });
           this.acting?.listen(undefined, false);
           this.serve(this.round);
           this.placeBall(this.round.flight, 0, this.origin);

@@ -179,4 +179,9 @@ describe("pool call placement", () => {
     const paddedBall = { x: 477, y: 121, width: 32, height: 32 };
     expect(placePoolBubble(head, size, view, [cue, paddedBall])).toMatchObject({ side: "left" });
   });
+
+  it("prefers the side on a sideways phone even with the receiver card docked out of the way", () => {
+    const dockedCue = { ...cue, x: 176 };
+    expect(placePoolBubble(head, size, view, [dockedCue], true)).toMatchObject({ side: "right" });
+  });
 });

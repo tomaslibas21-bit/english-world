@@ -10,8 +10,11 @@ const reduced = process.env.WORLD_REDUCED_MOTION === "1";
 const browser = await launchPoolBrowser();
 try {
   for (const viewport of sizes) {
+    const sideways = viewport[0] === 844 && viewport[1] === 390;
+    const shortPortrait = viewport[0] === 390 && viewport[1] === 664;
+    const slowVoice = shortPortrait;
     const { page, context, phone, label, errors, open, shot, timeline, audio } =
-      await poolPage(browser, viewport, { completed: true, sound: true, reducedMotion: reduced ? "reduce" : "no-preference" });
+      await poolPage(browser, viewport, { completed: true, sound: true, slowVoice, reducedMotion: reduced ? "reduce" : "no-preference" });
     await page.addInitScript(() => {
       let seed = 20261128;
       Math.random = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 2 ** 32);
@@ -45,26 +48,51 @@ try {
       window.__poolPalm = [];
       window.__poolVoice = [];
       window.__poolRecorded = [];
+      window.__poolSpeech = [];
+      window.__poolNames = [];
+      let previousCue;
+      const cueObserver = new MutationObserver(() => {
+        const key = document.querySelector(".pool-cue")?.dataset.line;
+        if (key === previousCue) return;
+        previousCue = key;
+        if (/^pl_(vale|diego|santi)$/.test(key)) window.__poolNames.push({ key, wall: Date.now() });
+      });
+      cueObserver.observe(document.body, { childList: true, subtree: true, attributeFilter: ["data-line"] });
+      const track = (log, event, playback) => {
+        log.push(event);
+        void playback.then((completed) => {
+          event.completed = completed;
+          event.endedWall = Date.now();
+        });
+        return playback;
+      };
       audio.poolPalm = (intensity, ...options) => {
         window.__poolPalm.push({ t: performance.now(), wall: Date.now(), intensity });
         palm(intensity, ...options);
       };
-      audio.playPoolCall = (name, ...options) => {
-        const played = poolCall(name, ...options);
-        window.__poolVoice.push({ name, started: audio.getState() === "playing", t: performance.now() });
-        return played;
+      audio.playPoolCall = (name, slow, visual) => {
+        const wall = Date.now();
+        const played = poolCall(name, slow, visual);
+        return track(window.__poolVoice, { name, slow, wall, started: audio.getState() === "playing", t: performance.now() }, played);
       };
       audio.play = (voice, speed, text, options) => {
         if (options?.recordingOnly) window.__poolRecorded.push(text);
-        return play(voice, speed, text, options);
+        const event = { name: text, slow: options?.slow, wall: Date.now(), t: performance.now() };
+        return track(window.__poolSpeech, event, play(voice, speed, text, options));
       };
     });
     const learner = process.env.WORLD_LEARNER || "en";
     assert.equal(await page.locator("html").getAttribute("lang"), learner);
     const state = () => page.evaluate(() => window.__ew.game.pool.debug());
     let peakCalls = 0;
+    let checkFlightFrame;
     const step = async (n = 1, ms = 50) => {
-      peakCalls = Math.max(peakCalls, await page.evaluate(([frames, duration]) => window.__step(frames, duration), [n, ms]));
+      const batch = checkFlightFrame ? 1 : n;
+      for (let frame = 0; frame < n; frame += batch) {
+        peakCalls = Math.max(peakCalls, await page.evaluate(([frames, duration]) => window.__step(frames, duration),
+          [batch, checkFlightFrame ? 1000 / 60 : ms]));
+        await checkFlightFrame?.();
+      }
     };
     const waitFor = async (predicate, description, batch = 5, limit = 180, ms = 50) => {
       for (let i = 0; i < limit; i++) {
@@ -98,7 +126,7 @@ try {
         ] });
       } else await page.keyboard.down(key);
       try {
-        await waitFor((s) => s.inRange && s.directions > before, "wade in the called direction", 1, 18);
+        await waitFor((s) => s.inRange && s.directions > before, "wade in the called direction", 1, 54, 1000 / 60);
       } finally {
         if (cdp) await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
         else await page.keyboard.up(key);
@@ -152,10 +180,18 @@ try {
     assert.equal(deck.view, "follow");
     assert.equal(deck.backpack, true);
     assert(Math.hypot(deck.p[0] + 104.8, deck.p[2] + 26) < 0.01);
-    const directionFixture = viewport[0] === 844 ? "forward" : !phone ? "left" : viewport[1] === 664 ? "back" : "right";
-    await page.evaluate((roll) => {
-      // Cover all four lines across the recording viewports, with Diego calling on sideways phone.
+    const directionFixture = sideways ? "forward" : !phone ? "left" : shortPortrait ? "back" : "right";
+    await page.evaluate(({ roll, sideways }) => {
+      // Cover all four calls across the recording viewports, including a sideways release from Diego.
       const pool = window.__ew.game.pool;
+      if (sideways) {
+        const serve = pool.serve;
+        pool.serve = function (round) {
+          pool.serve = serve;
+          round.flight.from = "diego";
+          serve.call(this, round);
+        };
+      }
       const original = pool.call;
       pool.call = function (flight, delay) {
         pool.call = original;
@@ -165,12 +201,59 @@ try {
           original.call(this, flight, delay);
         } finally { Math.random = random; }
       };
-    }, { left: 0.1, right: 0.35, forward: 0.6, back: 0.85 }[directionFixture]);
+    }, { sideways, roll: { left: 0.1, right: 0.35, forward: 0.6, back: 0.85 }[directionFixture] });
     await start();
 
-    const opener = await waitFor((s) => s.phase === "play", "normal opener", 3);
+    const opener = await waitFor((s) => s.phase === "play", "normal opener", 1);
     assert.deepEqual([opener.receiver, opener.height, opener.seconds], ["learner", "normal", 2.55]);
+    assert.equal(opener.phaseTime, 0, "the opener is sampled from release");
+    if (sideways) assert.equal(await page.evaluate(() => window.__ew.game.pool.round.flight.from), "diego");
     assert(Math.abs(opener.opensAt - (2.55 - (phone ? 0.75 : 0.6))) < 1e-8);
+    let dock, minimumHudGap = Infinity, flightFrames = 0, clearedInstructionFrames = 0;
+    if (sideways || shortPortrait) {
+      checkFlightFrame = async () => {
+        const frame = await page.evaluate((sideways) => {
+          const { game } = window.__ew;
+          const { hits, directions, contactTime, phaseTime } = game.pool.debug();
+          const instruction = document.querySelector('.pool-instruction[data-help="first-pass"]');
+          const data = { hits, directions, contactTime, phaseTime, helpVisible: !!instruction?.getClientRects().length };
+          if (!sideways) return data;
+          const overlay = document.querySelector(".pool-overlay").getBoundingClientRect();
+          const point = game.rig.cam.position.clone();
+          const radius = game.pool.projectBall(point) * overlay.height / 2;
+          const x = overlay.x + (1 + point.x) * overlay.width / 2, y = overlay.y + (1 - point.y) * overlay.height / 2;
+          let gap = Infinity, panel;
+          for (const el of document.querySelectorAll(".pool-cue, .pool-aside, .pool-counter, .pool-counter .kit-feedback, .pool-call, .pool-help, .pool-ready, .game-exit, .mode-hud .toolbar button, .pool-stick .joy, .pool-hit")) {
+            if (!el.getClientRects().length || getComputedStyle(el).visibility === "hidden") continue;
+            const rect = el.getBoundingClientRect();
+            const dx = Math.max(rect.left - x, x - rect.right, 0), dy = Math.max(rect.top - y, y - rect.bottom, 0);
+            const distance = Math.hypot(dx, dy) - radius - (el.matches(".pool-call") ? 9 : 0);
+            if (distance < gap) { gap = distance; panel = el.className; }
+          }
+          const card = document.querySelector('[data-line="pl_tuya"]')?.getBoundingClientRect();
+          return { ...data, radius, gap, panel, dock: card && [card.x, card.y] };
+        }, sideways);
+        flightFrames++;
+        if (sideways) {
+          const { radius, gap, panel, phaseTime, contactTime } = frame;
+          assert(radius > 0 && gap >= 8, `${label}: ball clearance from ${panel} is ${gap}px at flight ${phaseTime}s / contact ${contactTime}s`);
+          minimumHudGap = Math.min(minimumHudGap, gap);
+          if (!frame.hits) {
+            assert(frame.dock && frame.dock[0] < viewport[0] / 3 && frame.dock[1] < viewport[1] / 3,
+              `${label}: the receiver card is docked on the upper left`);
+            dock ??= frame.dock;
+            assert.deepEqual(frame.dock, dock, `${label}: the receiver card stays in place until contact`);
+          }
+        } else if (frame.directions > 0) {
+          assert(!frame.helpVisible, `${label}: first-pass instructions clear the learner from direction credit through contact`);
+          clearedInstructionFrames++;
+        } else {
+          assert(frame.helpVisible, `${label}: first-pass instructions are visible before direction credit`);
+        }
+        if (frame.hits > 0) checkFlightFrame = undefined;
+      };
+      await checkFlightFrame();
+    }
     const readRing = () => page.evaluate(() => {
       const { game } = window.__ew;
       const { visible, material: { uniforms } } = game.scene.getObjectByName("hotel-pool-rings");
@@ -212,7 +295,7 @@ try {
       return overlap;
     };
     const placement = await assertClearBubble();
-    if (viewport[0] === 844) {
+    if (sideways) {
       assert(["left", "right"].includes(placement.side), `${label}: Diego's call belongs beside his head`);
     }
     const directionWords = await bubble.locator("strong").textContent();
@@ -237,7 +320,7 @@ try {
     assert(reduced ? later.spread === before.spread : later.spread < before.spread);
     assert.equal(later.credit, 0);
     assert.equal(later.ready, 0);
-    assert(await page.locator('.pool-instruction[data-help="first-pass"]').isVisible());
+    assert.equal(await page.locator('.pool-instruction[data-help="first-pass"]').isVisible(), !shortPortrait);
 
     const framing = await page.evaluate(() => window.__ew.game.poolFraming());
     assert.deepEqual(framing.subjects.map(({ id }) => id).sort(), ["ball", "diego", "learner", "santi", "vale"]);
@@ -255,6 +338,8 @@ try {
     assert.equal((await state()).hits, 1);
     const learnerPalms = await page.evaluate(() => window.__poolPalm.filter((event) => event.intensity === 1));
     assert.equal(learnerPalms.length, 1);
+    if (sideways || shortPortrait) assert(flightFrames >= 100, `${label}: the opener was sampled at 60 fps through contact`);
+    if (shortPortrait) assert(clearedInstructionFrames > 0);
     if (!phone) {
       const ballPixels = await page.evaluate(() => {
         const { game } = window.__ew;
@@ -268,8 +353,29 @@ try {
     assert.equal(await page.locator(".pool-instruction").count(), 0);
     assert(await page.locator('.pool-counter [data-feedback="right"]').isVisible());
     assert.equal((await world()).backpack, false);
+    const completedCall = async (sample, text) => {
+      const handle = await page.waitForFunction(([sample, text]) =>
+        [...window.__poolVoice, ...window.__poolSpeech].find((event) =>
+          event.completed && (event.name === sample || event.name === text)),
+      [sample, text], { polling: 50, timeout: 5000 });
+      try { return await handle.jsonValue(); }
+      finally { await handle.dispose(); }
+    };
+    // Web Audio runs at wall-clock speed even while the fixture advances the rally a frame at a time.
+    const catchVoice = await completedCall("poolCallCatch", "¡Atrápala!");
+    await step(1, 1000 / 60);
+    const goodVoice = await completedCall("poolCallGood", "¡Bien!");
+    assert.equal(catchVoice.slow, slowVoice);
+    assert.equal(goodVoice.slow, slowVoice);
+    assert(goodVoice.wall >= catchVoice.endedWall, `${label}: Vale finishes before Diego begins`);
+    const contactDelay = learnerPalms[0].t - catchVoice.t;
+    assert(contactDelay > 0 && contactDelay <= 200, `${label}: the palm sound plays on the buffered contact`);
+    assert(learnerPalms[0].wall <= goodVoice.wall, `${label}: contact feedback is immediate`);
     const named = await waitFor((s) => s.receiver !== "learner" && s.phaseTime >= 0.65, "named teammate call", 1);
     assert(await page.locator(`[data-line="pl_${named.receiver}"]`).isVisible());
+    const teammateNames = await page.evaluate(() => window.__poolNames);
+    assert.deepEqual(teammateNames.map(({ key }) => key), [`pl_${named.receiver}`]);
+    assert(teammateNames[0].wall >= goodVoice.endedWall, `${label}: Diego finishes before the teammate is named`);
     await shot("teammate");
     // Make the next learner pass reproducible. The extra-short-phone fixture covers the fast window
     // only after the guaranteed normal opener has been checked and returned.
@@ -329,9 +435,12 @@ try {
     assert.equal((await state()).phase, null);
     assert((await world()).backpack);
     assert.deepEqual(errors, []);
-    await timeline({ townReadyMs, audioStartedAt, peakCalls, events, learnerPalms, voices: await page.evaluate(() => window.__poolVoice) });
+    await timeline({ townReadyMs, audioStartedAt, peakCalls, events, learnerPalms, flightFrames, minimumHudGap: sideways ? minimumHudGap : undefined,
+      catchVoice, goodVoice, teammateNames, voices: await page.evaluate(() => window.__poolVoice) });
     await audio();
     console.log(`${label}: directed movement, buffer, palm, teammate, miss, score, and exits. Peak draws: ${peakCalls}.`);
+    if (sideways) console.log(`${label}: ${flightFrames} flight frames checked, minimum HUD clearance ${minimumHudGap.toFixed(1)} CSS px.`);
+    if (shortPortrait) console.log(`${label}: instruction clear on ${clearedInstructionFrames} frames from direction credit through contact.`);
     await context.close();
   }
 } finally {

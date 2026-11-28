@@ -218,18 +218,30 @@ describe("Hotel Mar Azul's pool", () => {
     }
   });
 
-  it.each([false, true])("keeps the first spoken catch actionable and credits a move started before the call (touch=%s)", (touch) => {
+  it.each([[false, false], [false, true], [true, false], [true, true]])("sequences a buffered return (touch=%s, slow=%s)", async (touch, slowVoice) => {
     const player = new Character(withBackpack(NPCS.vale.look));
     const rig = new CameraRig(1.6);
     const scene = new THREE.Scene();
     const splash = vi.fn();
     const left = vi.fn();
     const palm = vi.spyOn(audio, "poolPalm").mockImplementation(() => {});
-    const call = vi.spyOn(audio, "playPoolCall").mockResolvedValue(true);
+    function deferredVoice() {
+      let finish!: (played: boolean) => void;
+      const promise = new Promise<boolean>((resolve) => { finish = resolve; });
+      return { promise, finish };
+    }
+    let catchVoice = deferredVoice();
+    const goodVoice = deferredVoice();
+    const call = vi.spyOn(audio, "playPoolCall").mockImplementation((name) => {
+      if (name === "poolCallCatch") return catchVoice.promise;
+      if (name === "poolCallGood") return goodVoice.promise;
+      return Promise.resolve(true);
+    });
     const playback = vi.spyOn(audio, "play").mockResolvedValue(true);
-    const duration = vi.spyOn(audio, "clipDuration").mockImplementation((_voice, _speed, line) => line === "¡Tuya!" ? 0.8 : null);
-    const hud = useStore.getState().hud;
-    useStore.setState({ hud: { ...hud, showTouch: touch } });
+    const teammate = /^¡(Vale|Diego|Santi)!$/;
+    const duration = vi.spyOn(audio, "clipDuration").mockImplementation((_voice, _speed, line) => line === "¡Tuya!" || teammate.test(line) ? 0.8 : null);
+    const { hud, settings } = useStore.getState();
+    useStore.setState({ hud: { ...hud, showTouch: touch }, settings: { ...settings, slowVoice, volume: 0.8 } });
     const progress = structuredClone(useStore.getState().progress);
     const mode = createPoolMode({
       player: () => player, rig, splash, left, prepare() {}, entered() {},
@@ -250,6 +262,7 @@ describe("Hotel Mar Azul's pool", () => {
     function driftToCall() {
       for (let i = 0; mode.debug().phase !== "play" && i < 810; i++) tick();
       expect(mode.debug()).toMatchObject({ phase: "play", receiver: "learner", height: "normal", seconds: 2.55, directionCalls: 0 });
+      expect(usePool.getState()).toMatchObject({ rally: true, help: "first-pass", directionCredit: false });
       expect(mode.debug().opensAt).toBeCloseTo(touch ? 1.8 : 1.95);
       const { direction, directionAt, bufferOpensAt } = mode.debug();
       const x = direction === "left" ? -1 : direction === "right" ? 1 : 0;
@@ -265,8 +278,10 @@ describe("Hotel Mar Azul's pool", () => {
       const { material } = scene.getObjectByName("hotel-pool-rings") as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
       const credit = material.uniforms.credit;
       expect(credit.value).toBeGreaterThan(0);
+      expect(usePool.getState().directionCredit).toBe(true);
       for (let i = 0; i < 16; i++) tick();
       expect(credit.value).toBe(0);
+      expect(usePool.getState().directionCredit).toBe(true);
       expect(mode.debug().directions).toBe(1);
       for (let i = 0; usePool.getState().call !== "catch" && i < 90; i++) tick();
       expect(usePool.getState().call).toBe("catch");
@@ -283,7 +298,7 @@ describe("Hotel Mar Azul's pool", () => {
     try {
       expect(mode.start()).toBe(true);
       driftToCall();
-      expect(call).toHaveBeenCalledWith("poolCallCatch", expect.any(Boolean), undefined);
+      expect(call).toHaveBeenCalledWith("poolCallCatch", slowVoice, undefined);
       expect(player.poolPose?.reach).toBe(1);
       expect(palm).not.toHaveBeenCalled();
       for (let i = 0; i < 5; i++) tick();
@@ -292,8 +307,28 @@ describe("Hotel Mar Azul's pool", () => {
       const ball = scene.getObjectByName("hotel-pool-ball")!;
       const hand = player.rightHand.getWorldPosition(new THREE.Vector3());
       expect(ball.position.distanceTo(hand)).toBeLessThan(0.3);
-      expect(usePool.getState().personal).toBe(true);
+      expect(usePool.getState()).toMatchObject({ personal: true, pulse: true, call: "catch" });
+      const namesSpoken = () => playback.mock.calls.filter(([, , line]) => teammate.test(line));
+      const praiseSpoken = () => call.mock.calls.filter(([name]) => name === "poolCallGood");
+      for (let i = 0; i < 42; i++) tick();
+      expect(praiseSpoken()).toHaveLength(0);
+      expect(namesSpoken()).toHaveLength(0);
+      expect(usePool.getState().cue).toBeNull();
+      catchVoice.finish(true);
+      await catchVoice.promise;
+      tick();
+      expect(praiseSpoken()).toEqual([["poolCallGood", slowVoice, undefined]]);
+      expect(usePool.getState().call).toBe("good");
+      for (let i = 0; i < 42; i++) tick();
+      expect(namesSpoken()).toHaveLength(0);
+      expect(usePool.getState().cue).toBeNull();
+      goodVoice.finish(true);
+      await goodVoice.promise;
+      tick();
+      expect(namesSpoken()).toHaveLength(1);
+      expect(usePool.getState().cue?.key).toBe(`pl_${mode.debug().receiver}`);
       mode.exit(false);
+      catchVoice = deferredVoice();
       expect(mode.start()).toBe(true);
       driftToCall();
       mode.exit(false);
@@ -305,6 +340,11 @@ describe("Hotel Mar Azul's pool", () => {
       expect(player.backpackVisible).toBe(true);
       expect(player.root.position.toArray()).toEqual([POOL_ENTRY.x, 0, POOL_ENTRY.z]);
       expect(usePool.getState().call).toBeNull();
+      expect(usePool.getState()).toMatchObject({ rally: false, directionCredit: false });
+      catchVoice.finish(true);
+      await catchVoice.promise;
+      tick();
+      expect(praiseSpoken()).toHaveLength(1);
     } finally {
       mode.dispose();
       player.dispose();
@@ -312,7 +352,7 @@ describe("Hotel Mar Azul's pool", () => {
       call.mockRestore();
       playback.mockRestore();
       duration.mockRestore();
-      useStore.setState({ progress, hud });
+      useStore.setState({ progress, hud, settings });
     }
   });
 });
