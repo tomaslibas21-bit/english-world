@@ -1,5 +1,7 @@
 // One conversation between the learner and an NPC: plays NPC lines, opens the learner's
 // turn (speech or typing), sends answers to the dialogue engine and records progress.
+import { EDITION } from "../edition";
+import { sameNegation } from "../convo/offeredAnswer";
 import { Conversation, type TurnOut } from "../convo/dialogue";
 import { createSpeechAttempt, hasNegation, speechSupported } from "../convo/speech";
 import { audioDiagnosticsPaused } from "../convo/audioDiagnostics";
@@ -321,7 +323,8 @@ export class Session {
     const candidates = this.answerCandidates([clean, ...alts.slice(0, 3)]);
     st.setConv({ phase: "thinking", lastHeard: clean, guess: null, practice: null });
     let chosen = clean;
-    let out = this.conv.input(clean);
+    const offered = via === "voice" && (confirmed || sameNegation([clean, ...alts])) ? candidates : undefined;
+    let out = this.conv.input(clean, offered, EDITION.id === "es");
     if (!out.understood) {
       for (const a of alts) {
         if (hasNegation(clean) && !hasNegation(a)) continue;

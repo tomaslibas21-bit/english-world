@@ -15,6 +15,7 @@ import { L } from "../ui/i18n";
 import { compose, type EntityLookup, type Sentence } from "./compose";
 import { hintBinding } from "./target";
 import { LANG } from "./lang";
+import type { OfferedAnswer } from "./offeredAnswer";
 import { entityForms } from "./dialogue";
 import type { EntityDef, HintGroup, SituationDef } from "../content/types";
 import { isConfirmation, levenshtein, NEGATION_TOKENS, normalizedVariants, SOFT_FILLERS, surfaceTokens, tokenizeInput, tokenSimilarity, type Tokens } from "./normalize";
@@ -150,10 +151,10 @@ function namedItems(ents: EntityDef[], heard: Tokens): string[] {
 
 /** Every model answer of the groups the learner could have meant: each item with the chosen item, or
  *  with the group's example and any item the learner named. */
-export function answerCandidates(sit: SituationDef, groups: { g: HintGroup; chosen?: string }[], o: AnswerOpts, heard: string[]): Sentence[] {
+export function answerCandidates(sit: SituationDef, groups: { g: HintGroup; chosen?: string }[], o: AnswerOpts, heard: string[]): OfferedAnswer[] {
   const look = entityLookup(sit);
   const heardToks = heard.flatMap((h) => tokenizeInput(h).variants[0] ?? []);
-  const out: Sentence[] = [];
+  const out: OfferedAnswer[] = [];
   const seen = new Set<string>();
   for (const { g, chosen } of groups) {
     const ents = g.slot ? sit.entities?.[g.slot] ?? [] : [];
@@ -165,7 +166,11 @@ export function answerCandidates(sit: SituationDef, groups: { g: HintGroup; chos
       const xs = chosen ? [chosen] : [...new Set([...named.filter((id) => pool.some((e) => e.id === id)), exampleFor(i, pool, exIds)])];
       for (const X of xs) {
         const s = composeFull(g, i, X, o, groupLookup(sit, g, look));
-        if (s && !seen.has(s.en)) { seen.add(s.en); out.push(s); }
+        if (s && !seen.has(s.en)) {
+          seen.add(s.en);
+          const repairable = (!g.slot || !!chosen) && !/\{\$/.test(JSON.stringify(it.s));
+          out.push({ ...s, repairable });
+        }
       }
     });
   }

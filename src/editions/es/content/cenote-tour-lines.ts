@@ -23,9 +23,9 @@ export const CENOTE_HINTS = {
 
 /** Extra readings for the two response gates. ModeDialogue also accepts the composed example for each key. */
 export const CENOTE_TOUR_ACCEPT = {
-  see_yes: ["sí", "sí, claro", "sí los veo", "los veo", "ya los veo", "sí, veo los peces"],
+  see_yes: ["sí", "sí, claro", "sí los veo", "sí los beo", "los veo", "ya los veo", "sí, veo los peces"],
   see_where: ["¿dónde?", "¿en dónde?", "¿en dónde están?", "¿dónde están los peces?", "¿por dónde?", "no", "no los veo", "no, ¿dónde?"],
-  see_one: ["una", "uno", "solo una", "nomás una", "veo una tortuga", "solo veo una", "nada más veo una"],
+  see_one: ["una", "uno", "beo una", "solo una", "nomás una", "veo una tortuga", "solo veo una", "nada más veo una"],
   see_two: ["dos", "las dos", "veo las dos", "veo dos tortugas", "hay dos", "sí, las dos"],
 } satisfies Record<string, readonly string[]>;
 

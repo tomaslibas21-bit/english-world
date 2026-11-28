@@ -405,6 +405,7 @@ export const startOver: SituationDef = {
       "[pero] (yo)? no se (nada)? de (lanchas | barcos | botes | carpinteria) #boat", "[pero] (yo)? no se (arreglar | reparar) (lanchas | barcos | botes) #boat",
     ] },
     promise: { patterns: [
+      "no ba a volver a pasar #h:wont_happen",
       "no (va a volver a pasar | se va a repetir | volvera a pasar) [te lo prometo] #h:wont_happen", "(nunca | jamas | nunca mas) (va a volver a pasar | se va a repetir | volvera a pasar | va a pasar | pasara)",
       "te (lo)? prometo que (no (va a volver a pasar | se va a repetir | vuelve a pasar) | voy a (llamarte | estar ahi | cambiar) | va a ser diferente)", "te prometo que te voy a (llamar | buscar | visitar) [mas | mas seguido | mas a menudo]",
       "hechos no palabras [ya veras] #h:words_cheap", "ya (veras | lo veras)",

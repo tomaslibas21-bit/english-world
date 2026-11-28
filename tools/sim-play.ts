@@ -22,7 +22,7 @@
 // A sim can force a twist or a choice on every seed with `setup(s)`, which runs right after `init`.
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { Conversation, type TurnOut } from "../src/convo/dialogue";
+import { Conversation, type ConvOptions, type TurnOut } from "../src/convo/dialogue";
 import { GLOBAL } from "../src/content/global";
 import { NPCS } from "../src/content/npcs";
 import type { SimTest, SituationDef } from "../src/content/types";
@@ -116,11 +116,14 @@ export interface SimRun {
 }
 
 export interface PlayOptions {
+  sharedNlu?: ConvOptions["sharedNlu"];
   gender?: "m" | "f";
   /** Default: seed % 3 (0 = first visit). */
   visits?: number;
   datePartner?: string;
   variety?: import("../src/convo/compose").Variety;
+  /** Observe the exact moment before a scripted or automatic answer is played. */
+  beforeTurn?: (conv: Conversation, turn: { say: string; auto: boolean; index: number; waiting: string }) => void;
   /** Called after the opening (turn null) and after every turn. */
   onTurn?: (conv: Conversation, turn: SimTurn | null, out: TurnOut) => void;
 }
@@ -130,7 +133,7 @@ export function playSim(sit: SituationDef, sim: SimTest, seed: number, opt: Play
   const def: SituationDef = setup ? { ...sit, init: (c) => { sit.init?.(c); setup(c.s); } } : sit;
   const conv = new Conversation(def, {
     global: GLOBAL, npcs: NPCS, player: { name: EDITION.simPlayer.name, surname: EDITION.simPlayer.surname, gender: opt.gender ?? "m", datePartner: opt.datePartner },
-    visits: opt.visits ?? seed % 3, seed, variety: opt.variety, memory: {},
+    visits: opt.visits ?? seed % 3, seed, variety: opt.variety, sharedNlu: opt.sharedNlu, memory: {},
   });
   const defaults: Record<string, string> = { ...DEFAULT_AUTO, ...(sim.auto ?? {}) };
   const start = conv.start();
@@ -152,6 +155,7 @@ export function playSim(sit: SituationDef, sim: SimTest, seed: number, opt: Play
       say = next; i++;
     }
     else break;
+    opt.beforeTurn?.(conv, { say, auto, index: i - Number(!auto), waiting });
     const wasCompleted = conv.completed;
     const before = snapshot(conv);
     const out = conv.input(say);

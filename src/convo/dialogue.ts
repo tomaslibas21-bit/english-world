@@ -7,6 +7,7 @@
 //   4. unless a handler held the turn, the NPC asks the next unfinished step.
 // Nothing here is generative: every NPC sentence is an authored line.
 
+import { offeredAnswer, type OfferedAnswer } from "./offeredAnswer";
 import { learnerLabel } from "../content/learner";
 import type { Ctx, EntityDef, Handler, HintGroup, Pending, SentSrc, SituationDef, StepDef, Suggestion, Tip } from "../content/types";
 import { addressInformal, compose, variety, type Sentence, type Vars, type Variety } from "./compose";
@@ -242,8 +243,30 @@ export class Conversation {
     return this.finishTurn();
   }
 
+  /** Read a transcript at this moment without moving the conversation. */
+  matchInput(text: string, offered?: readonly OfferedAnswer[], spanish = false) {
+    const expected = this.expectedIntents();
+    const primary = this.pending ? [...(this.pending.expects || []), ...Object.keys(this.pending.on || {})] : [];
+    let res: NluResult = this.nlu.parse(text, expected, primary);
+    if (!res.ok && offered?.length && !this.soundCheck) {
+      const target = offeredAnswer(text, offered, (en) => this.nlu.parse(en, expected).ok, spanish);
+      if (target) {
+        const repaired = this.nlu.parse(target.en, expected, primary);
+        if (repaired.best?.segments.some((segment) => expected.includes(segment.intent) && !this.nlu.isCatchAll(segment.intent))) {
+          text = target.en;
+          res = repaired;
+        }
+      }
+    }
+    const onlyCatchAll = res.best?.segments.length && res.best.segments.every((sg) => this.nlu.isCatchAll(sg.intent));
+    const fix = !res.ok || !res.best || onlyCatchAll ? soundRepair(this.nlu, this.sit.entities, expected, text) : null;
+    return { res, text, fix };
+  }
+
+  get awaitingSoundConfirmation() { return this.soundCheck !== null; }
+
   /** The learner said/typed something. */
-  input(text: string): TurnOut {
+  input(text: string, offered?: readonly OfferedAnswer[], spanish = false): TurnOut {
     this.out = this.newOut();
     this.held = false;
     this.replayed = false;
@@ -264,21 +287,16 @@ export class Conversation {
       } else if (reply) { this.soundCheck = null; text = reply.rest; }
       else checkOpen = true;
     }
-    const expected = this.expectedIntents();
-    const primary = this.pending ? [...(this.pending.expects || []), ...Object.keys(this.pending.on || {})] : [];
-    const res: NluResult = this.nlu.parse(text, expected, primary);
     this.out.heard = text;
-    // a name heard only by its sound ("I'd like a lot of" for "a latte"): check it instead of "Sorry?" or "We
-    // don't have that". Never accepted silently, and never a failure.
-    if (!res.ok || !res.best || (res.best.segments.length && res.best.segments.every((sg) => this.nlu.isCatchAll(sg.intent)))) {
-      const fix = soundRepair(this.nlu, this.sit.entities, expected, text);
-      if (fix) {
-        this.soundCheck = { fixed: fix.fixed };
-        this.out.checking = true;
-        this.say("g_soundcheck", { X: fix.entity });
-        this.held = true;
-        return this.finishTurn();
-      }
+    const { res, text: matched, fix } = this.matchInput(text, offered, spanish);
+    text = matched;
+    // Entity names heard only by sound still require confirmation.
+    if (fix) {
+      this.soundCheck = { fixed: fix.fixed };
+      this.out.checking = true;
+      this.say("g_soundcheck", { X: fix.entity });
+      this.held = true;
+      return this.finishTurn();
     }
     if (!res.ok || !res.best) {
       this.failures++;
