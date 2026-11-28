@@ -6,11 +6,12 @@ import { SayItRound, sayItWords } from "../kit/sayIt";
 import { pickPrompt, updateRecentMisses, type GateAnswer } from "./review";
 import { gateAnswerEntry, gateGapEntry, gateOptions } from "./phraseEntries";
 import { recentMisses, type PlayWay } from "./save";
+import { DRIVE_SECONDS } from "./pacer";
 import { loadPool, wordPrompts, type Prompt, type PromptPool } from "./words";
 
-export const DRIVE_SECONDS = 150;
+export { DRIVE_SECONDS } from "./pacer";
+// The town preview and the prepared crest frame share this silhouette.
 export const FIRST_GATE = 75;
-export const nextGate = (distance: number, total: number) => distance + 172 - Math.min(20, total * 1.15);
 export const gateWord = (prompt: Prompt) => prompt.gap ? prompt.options[prompt.right] : prompt.word.en;
 export const gateSayItTarget = (prompt: Prompt) => sayItWords([gateWord(prompt)],
   prompt.gap || prompt.phrase ? prompt.options.filter((_, i) => i !== prompt.right) : []);
@@ -19,7 +20,7 @@ export async function loadWordPrompts(): Promise<PromptPool> {
   const { progress } = useStore.getState(), { cards } = useCards.getState();
   try {
     await audio.init();
-    return wordPrompts(await loadPool(progress, cards, (...clip) => audio.hasClip(...clip)));
+    return wordPrompts(await loadPool(progress, cards, (...clip) => audio.hasClip(...clip), true));
   } catch {
     return { listen: [], gaps: [] };
   }

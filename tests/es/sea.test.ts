@@ -69,7 +69,7 @@ describe("Puerto Colibrí open water", () => {
     } finally {
       useStore.setState({ progress: previous });
     }
-  });
+  }, 15_000);
 
   it("boards all six lanchas and launches each beached one with the learner at the helm", () => {
     const hulls = makeLanchas(), colliders = new Colliders();

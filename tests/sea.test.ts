@@ -11,11 +11,13 @@ import { readBest, saveBest } from "../src/game/road/ghost";
 import { RunScore } from "../src/game/road/run";
 import { SeaBoat } from "../src/game/sea/boat";
 import { SeaGate } from "../src/game/sea/buoys";
-import { CRUISE_SPEED, FIRST_GATE, GATE_SPACING, nextGate, SEA_SECONDS } from "../src/game/sea/course";
+import { CRUISE_SPEED, SEA_SECONDS } from "../src/game/sea/course";
 import { leavingBySea, seaReturn } from "../src/game/sea/entry";
 import { SeaView } from "../src/game/sea/view";
 import { BAY } from "../src/game/water";
 import { RIDES } from "../src/game/world/rides";
+
+const FIRST_GATE = 72;
 import { makeBoats } from "../src/game/world/town";
 import { Colliders } from "../src/game/world/util";
 
@@ -54,12 +56,6 @@ describe("the route out through the bay's buoys", () => {
 });
 
 describe("open-water runs", () => {
-  it("places the first gate at six cruise seconds and the next gates eight seconds apart", () => {
-    expect(FIRST_GATE / CRUISE_SPEED).toBe(6);
-    expect(GATE_SPACING / CRUISE_SPEED).toBe(8);
-    expect(nextGate(nextGate(FIRST_GATE))).toBe(264);
-  });
-
   it("keeps the road at 150 seconds and times the sea at 120", () => {
     for (const [score, duration] of [[new RunScore(), 150], [new RunScore(SEA_SECONDS), 120]] as const) {
       expect(score.duration).toBe(duration);

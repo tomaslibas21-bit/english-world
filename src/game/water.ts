@@ -166,7 +166,7 @@ export class Splashes {
   private static readonly N = 420;
   private static readonly CAR_MAX = 96;
 
-  constructor() {
+  constructor(roundDrops = false) {
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: this.ringU,
       vertexShader: "varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
@@ -196,10 +196,15 @@ export class Splashes {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(this.pos, 3));
     g.setDrawRange(0, 0);
-    // A rounded bead with a sunlit shoulder. Writing its depth lets the clear pool
-    // surface tint submerged drops while airborne spray stays bright.
-    const beads = new THREE.PointsMaterial({ color: "#f4fbff", size: 0.11, sizeAttenuation: true });
-    beads.onBeforeCompile = (shader) => {
+    // Keep the pool's depth-writing beads and use soft, round droplets in the sea run.
+    const beads = new THREE.PointsMaterial({ color: "#f4fbff", size: roundDrops ? 0.095 : 0.11, sizeAttenuation: true,
+      transparent: roundDrops, opacity: roundDrops ? 0.9 : 1, depthWrite: !roundDrops });
+    if (roundDrops) beads.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace("#include <alphatest_fragment>", `
+        diffuseColor.a *= 1.0 - smoothstep(0.16, 0.5, length(gl_PointCoord - vec2(0.5)));
+        #include <alphatest_fragment>`);
+    };
+    else beads.onBeforeCompile = (shader) => {
       shader.fragmentShader = shader.fragmentShader.replace("#include <color_fragment>", `
         #include <color_fragment>
         vec2 bead = (gl_PointCoord - 0.5) * vec2(2.24, 2.0);

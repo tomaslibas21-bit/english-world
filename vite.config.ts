@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
-import { rmSync } from "node:fs";
+import { existsSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { editionFromEnv, editionOverlay, learnerFromEnv } from "./tools/edition-overlay.mjs";
 import { loadingScreen } from "./tools/loading-screen.ts";
@@ -36,9 +36,8 @@ const PAGES: Record<string, { lang: string; title: string; description: string; 
   },
 };
 
-// Vite copies all of public/ into a build; each edition ships only its own scene pictures (docs/es/PICTURES.md
-// "The wiring plan"): the English build leaves out scenes-es/, the Spanish one scenes/, and neither ships the
-// references the pictures were made from (scenes-es/ref/).
+// Keep each edition's scene pictures and the shared skies in scenes/road.
+// Leave the Spanish source references out of both builds.
 function editionPictures(edition: string) {
   let out = "";
   return {
@@ -46,7 +45,13 @@ function editionPictures(edition: string) {
     apply: "build" as const,
     configResolved(c: { root: string; build: { outDir: string } }) { out = path.resolve(c.root, c.build.outDir); },
     closeBundle() {
-      for (const d of edition === "es" ? ["scenes", "scenes-es/ref"] : ["scenes-es"]) rmSync(path.join(out, d), { recursive: true, force: true });
+      const remove = (file: string) => rmSync(file, { recursive: true, force: true });
+      remove(path.join(out, edition === "es" ? "scenes-es/ref" : "scenes-es"));
+      if (edition !== "es") return;
+      const scenes = path.join(out, "scenes");
+      if (existsSync(scenes)) for (const entry of readdirSync(scenes)) {
+        if (entry !== "road") remove(path.join(scenes, entry));
+      }
     },
   };
 }

@@ -1,8 +1,7 @@
 import * as THREE from "three";
 
-// The sky of the games outside town (the desert road, the open water): one dome, one draw call, no textures.
-// It paints the gradient, the sun with its halo, thin high cloud, and two far ranges on the horizon that the sun can
-// sink behind. A look is one moment of the day; two looks blend, so a run can travel from afternoon into sunset.
+// One dome draws the gradient, sun, clouds and distant ranges. Runs can blend painted skies into the same draw.
+// Blending looks as the run advances takes the sky from afternoon into sunset.
 
 export type SkyLook = {
   /** The dome from the top down to the horizon. Everything far fades into `horizon` (use it as the fog colour). */
@@ -99,6 +98,8 @@ export class OpenSky {
   fill = 1;
   private looks: Compiled[];
   private flash = 0;
+  private day = 0;
+  private painted?: { ready: THREE.Vector2; loaded: number; day: { value: number }; textures: THREE.Texture[] };
 
   /** `azimuth`: where the sun stands, in radians from straight ahead (-z), positive to the right.
    *  `ridges`: the height of the far ranges on the horizon; 0 for a clean horizon. */
@@ -142,6 +143,8 @@ ${fragment.replace("#include <colorspace_fragment>", `#include <colorspace_fragm
 
   /** `day`: 0 at the first look, 1 at the last. */
   blend(day: number) {
+    this.day = day;
+    if (this.painted) this.painted.day.value = day;
     const span = this.looks.length - 1;
     const at = THREE.MathUtils.clamp(day, 0, 1) * span;
     const i = Math.min(Math.max(0, span - 1), Math.floor(at)), t = span ? at - i : 0;
@@ -162,6 +165,64 @@ ${fragment.replace("#include <colorspace_fragment>", `#include <colorspace_fragm
     this.sunDir.set(Math.sin(this.azimuth) * Math.cos(up), Math.sin(up), -Math.cos(this.azimuth) * Math.cos(up));
   }
 
+  /** Opt in when an outdoor run starts. The town and the warm-up never ask for these images. */
+  loadPainted(lite: boolean, sea = false) {
+    if (this.painted || !globalThis.document?.createElementNS) return;
+    const painted = this.painted = { ready: new THREE.Vector2(), loaded: 0, day: { value: this.day }, textures: [] as THREE.Texture[] };
+    const material = this.mesh.material;
+    const uniforms = material.uniforms;
+    Object.assign(uniforms, {
+      paintedNoon: { value: null }, paintedSunset: { value: null },
+      paintedReady: { value: painted.ready }, paintedDay: painted.day,
+    });
+    const anchor = "col = mix(col, horizon, smoothstep(0.004, -0.004, e));";
+    // The sea uses the sky above the painted silhouettes, blending to its own haze at the waterline.
+    const aboveHorizon = sea ? "smoothstep(0.008, 0.10, e)" : "smoothstep(-0.11, -0.025, e)";
+    material.fragmentShader = `uniform sampler2D paintedNoon, paintedSunset;
+uniform vec2 paintedReady; uniform float paintedDay;
+${material.fragmentShader.replace(anchor, `${anchor}
+  float evening = smoothstep(0.28, 0.94, paintedDay);
+  vec2 amount = paintedReady * vec2(1.0 - evening, evening) * ${aboveHorizon} * (1.0 - smoothstep(0.47, 0.74, e));
+  if (amount.x + amount.y > 0.001) {
+    float u = turn * 2.0 + 0.31;
+    vec2 height = vec2(${sea ? "0.39, 0.44" : "0.23, 0.15"}) + vec2(e * ${sea ? "1.12" : "1.52"});
+    vec3 art = vec3(0.0);
+    if (amount.x > 0.001) art += amount.x * texture2D(paintedNoon, vec2(u, clamp(height.x, 0.0, 1.0))).rgb;
+    if (amount.y > 0.001) art += amount.y * texture2D(paintedSunset, vec2(u, clamp(height.y, 0.0, 1.0))).rgb;
+    float strength = amount.x + amount.y;
+    art += strength * haloColor * (wide * 0.10 + tight * 0.42) * (1.0 + flash);
+    art = mix(art, strength * sunColor * 3.2, disc);
+    col = col * (1.0 - strength) + art;
+  }`)}`;
+    material.needsUpdate = true;
+
+    const loader = new THREE.TextureLoader();
+    for (const [i, light] of ["noon", "sunset"].entries()) {
+      loader.load(`${import.meta.env.BASE_URL}scenes/road/sky-${light}.webp`, (texture) => {
+        if (this.painted !== painted) { texture.dispose(); return; }
+        let skyTexture: THREE.Texture = texture;
+        if (lite) {
+          const image = texture.image as HTMLImageElement;
+          const canvas = document.createElement("canvas");
+          canvas.width = image.width / 2;
+          canvas.height = image.height / 2;
+          const ctx = canvas.getContext("2d");
+          if (ctx) {
+            ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+            skyTexture = new THREE.CanvasTexture(canvas);
+            texture.dispose();
+          }
+        }
+        skyTexture.colorSpace = THREE.SRGBColorSpace;
+        skyTexture.wrapS = THREE.RepeatWrapping;
+        skyTexture.needsUpdate = true;
+        uniforms[i === 0 ? "paintedNoon" : "paintedSunset"].value = skyTexture;
+        painted.textures.push(skyTexture);
+        painted.loaded |= 1 << i;
+      }, undefined, () => { /* keep the procedural sky for a missing image */ });
+    }
+  }
+
   /** Lay this sky over another one (a town's, drawn before it): 0 shows the other, 1 this one. */
   set cover(alpha: number) {
     const material = this.mesh.material;
@@ -178,10 +239,17 @@ ${fragment.replace("#include <colorspace_fragment>", `#include <colorspace_fragm
     const u = this.mesh.material.uniforms;
     u.flash.value = this.flash * this.flash;
     u.drift.value += dt * 0.012;
+    const painted = this.painted;
+    if (painted?.loaded) {
+      if (painted.loaded & 1) painted.ready.x = Math.min(1, painted.ready.x + dt * 2.5);
+      if (painted.loaded & 2) painted.ready.y = Math.min(1, painted.ready.y + dt * 2.5);
+    }
     this.mesh.position.copy(centre);
   }
 
   dispose() {
+    this.painted?.textures.forEach((texture) => texture.dispose());
+    this.painted = undefined;
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();
   }

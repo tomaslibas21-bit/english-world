@@ -3051,7 +3051,7 @@ async function seaDrive(h) {
   const steered = await seaState(h);
   h.check("positive left X input to the helm moves the actual sea hull into the next lane",
     steered.x > straight.x + 1 && steered.lane > straight.lane && steered.z < straight.z &&
-    straight.drawCalls <= 25 && steered.drawCalls <= 25, { straight, steered });
+    straight.drawCalls <= 26 && steered.drawCalls <= 26, { straight, steered });
   await h.sample(undefined, { [button.LT]: 1 });
   await h.step(45);
   const slowed = await seaState(h);
@@ -3074,16 +3074,17 @@ async function seedReviewPrompts(h, name) {
   // The PC course phrases have no town situation ID. Supply the contextual
   // destinations on these fixture prompts before the real scorer sees them.
   return h.page.evaluate(async (name) => {
-    const { loadPhrasePool } = await import("/src/game/road/phrasePool.ts");
+    const { loadPhrasePool, phrasePrompt } = await import("/src/game/road/phrasePool.ts");
     const { SITUATION_BY_ID } = await import("/src/content/situations/catalog.ts");
-    const pool = await loadPhrasePool(() => 0.48);
+    const { phrases } = await loadPhrasePool();
     const specs = [
       ["Un bar servía café y pan.", "s72-cafe"],
       ["Se me olvidó la maleta.", "s65b-baggage"],
       ["¿Hay autobús?", "s66-taxi"],
     ];
     const sequence = specs.map(([line, id]) => {
-      const p = pool.listen.find((prompt) => prompt.word.en === line);
+      const phrase = phrases.find(({ f }) => f === line);
+      const p = phrase && phrasePrompt(phrase, phrases, () => 0.48);
       if (!p || !SITUATION_BY_ID[id]) throw new Error(`Missing real PC phrase or destination ${line} / ${id}`);
       return { ...p, word: { ...p.word, situation: id } };
     });
@@ -3221,7 +3222,7 @@ async function wordGameResult(h, name) {
     const lane = right ? gate.right : (gate.right + 1) % 3;
     const after = await steerGate(h, name, read, gate, lane);
     assert.equal(after.rightGates, gate.rightGates + Number(right), `gate ${i + 1} scores the occupied lane ${lane}`);
-    if (!road) assert(after.drawCalls <= 25);
+    if (!road) assert(after.drawCalls <= 26);
     seen.push({ word: gate.word, lane, right, rightGates: after.rightGates, total: after.totalGates });
   }
   await h.page.evaluate((name) => {

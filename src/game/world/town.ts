@@ -27,7 +27,6 @@ import { STYLED, IS_REAL, grade } from "../style";
 import { SHORE, DECKS, POOLS, FLOORS, sandY, SAND_GLSL, SHORE_GLSL, SWELL_GLSL } from "../water";
 import { EXIT_HAZE, exitBackdropCutout, exitSightline, exitToTown, makeExitSign } from "./roadExit";
 import { makeGateSilhouette } from "../road/gates";
-import { previewCones } from "../road/props";
 import { FIRST_GATE } from "../road/run";
 import { PIECE_LENGTH, ribbon, Track, type RoadOpening } from "../road/track";
 import { GROUND_BLOCKS, groundPalette, groundExtras, groundMaterial, seaMaterial, trunkGeometry, canopyGeometry, canopyMaterial, bushGeometry, bushMaterial, outlineInstanced, cloudMaterial, cloudPuff } from "./styled";
@@ -312,7 +311,7 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
   const roadOpening = Track.opening();
   // A continuation beyond the preview is already fully in the exchange haze.
   const hazeFloor = colourMerge([[ribbon(3 * PIECE_LENGTH, 2 * PIECE_LENGTH, -320, 320, -0.09, 1), "#ffffff"]]);
-  const extras = [previewCones(roadOpening), makeGateSilhouette(FIRST_GATE), hazeFloor];
+  const extras = [makeGateSilhouette(FIRST_GATE), hazeFloor];
   const geometry = mergeGeometries([...roadOpening.map((piece) => piece.geometry), ...extras], false)!;
   extras.forEach((part) => part.dispose());
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });

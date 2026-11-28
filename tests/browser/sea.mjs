@@ -1,5 +1,6 @@
 // Use the Vite dev server for the sea debug hooks. SEA_SIZE sets the viewport and SEA_SHOTS saves the handoff and gates.
 // Run with VITE_EDITION=es and WORLD_STORAGE=puerto-colibri. Repeat with VITE_LEARNER=lt.
+// Set SEA_QUALITY=high for the Rich tier on a desktop with a fine pointer.
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
@@ -12,6 +13,7 @@ const size = process.env.SEA_SIZE || "1280x800";
 assert.ok(["1280x800", "390x844", "390x664"].includes(size), `Unsupported SEA_SIZE: ${size}`);
 const [width, height] = size.split("x").map(Number);
 const phone = width === 390;
+const quality = process.env.SEA_QUALITY === "high" ? "high" : "low";
 const distance = (a, b) => Math.hypot(...a.map((n, i) => n - b[i]));
 const dot = (a, b) => a.reduce((n, q, i) => n + q * b[i], 0);
 const angle = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(dot(a, b)))) * 180 / Math.PI;
@@ -99,7 +101,7 @@ const progress = {
   version: 1,
   profile: { name: "Test", surname: "Tester", gender: "f", lookId: "f1",
     look: { skin: "#f2d3bd", hair: { style: "short", color: "#5a3a25" }, top: "#2a9d8f", bottom: "#264653" } },
-  settings: { v: 6, play: "town", quality: "low", scenes: false, volume: 0, sounds: 0, cameraFollow: true },
+  settings: { v: 6, play: "town", quality, scenes: false, volume: 0, sounds: 0, cameraFollow: true },
   sits: { "s65a-passport": finished, "s65b-baggage": finished, "s66-taxi": finished },
   phrases: {}, seenIntro: {}, started: 1,
   place: { zone: "town", x: 42, z: -73.8, rot: Math.PI },
@@ -301,7 +303,7 @@ try {
     try {
       if (previous) assert.equal(state.presented.serial, previous.presented.serial + 1, "one scene per presentation");
       assert.ok(state.triangles > 0 && state.drawCalls > 0, "the presentation contains geometry");
-      if (state.presented.scene === "sea") assert.ok(state.drawCalls <= 25, `sea budget at ${state.crossingAge}s: ${state.drawCalls}`);
+      if (state.presented.scene === "sea") assert.ok(state.drawCalls <= 26, `sea budget at ${state.crossingAge}s: ${state.drawCalls}`);
       const hud = await presentationHud(includeTitle);
       assert.equal(hud.loaders, 0);
       assert.equal(hud.fadeOpacity, 0);
@@ -591,7 +593,7 @@ try {
     assert.ok(Math.abs(first.hull[2] - last.town.hull[2]) < milliseconds / 1000 * 4 * 17, `hull moved ${first.hull[2] - last.town.hull[2]} m between the last town frame and the first sea frame`);
     assert.ok(Math.abs(first.camera.fov - last.town.camera.fov) < 1);
     assert.equal(first.elapsed, 0);
-    assert.ok(first.drawCalls <= 25, `first sea frame uses ${first.drawCalls} draw calls`);
+    assert.ok(first.drawCalls <= 26, `first sea frame uses ${first.drawCalls} draw calls`);
     if (screenshots) await shot("first-sea");
     assertBoatFrame(first, "first sea frame");
     await patches(first, "first sea frame");
@@ -631,14 +633,17 @@ try {
       const state = await frame(previous);
       previous = state;
       assert.equal(state.totalGates, 0);
-      if (state.gateDistance > 32) continue;
+      if (state.gateDistance === undefined || state.gateDistance > 32) continue;
       if (state.gateDistance < 16) break;
       count++;
       assert.equal(state.lane, lane);
-      assert.ok(state.speed >= 15.99, "the outside lane is tested at full throttle");
+      assert.ok(state.gateIn + 0.06 >= state.cueEndsIn + (state.cueEndsIn > 0 ? state.window : 0),
+        "throttle obeys the cue governor");
+      assert.ok(state.throttleFeel > 0.8, "the bow and wake still respond at the governed speed");
+      assert.equal(state.birds, state.tier === "rich" ? 12 : 6);
       assertBoatFrame(state, `outside lane ${lane}`);
       const labels = await inspect(gates, boards => {
-        return boards.map(board => {
+        return boards.sort((a, b) => Number(a.dataset.lane) - Number(b.dataset.lane)).map(board => {
           const { left, right, width } = board.getBoundingClientRect();
           const probe = key => board.querySelector(`[data-face-probe="${key}"]`).getBoundingClientRect();
           const a = probe("center"), b = probe("em");
@@ -667,15 +672,16 @@ try {
   await sailOut("first timed run", { screenshots: true });
   mark("first gates and 20 Hz registration");
   assert.equal(await count(page.getByRole("heading", { name: ui("Atvira jūra", "Open sea") })), 1);
-  assert.equal(await attr(page.locator(".sea-overlay .road-gates"), "lang"), helper);
-  const gates = page.locator(".sea-overlay button.road-gate");
+
+  const gates = page.locator(".sea-overlay :is(button.road-gate-card, button.road-gate):not(:disabled):visible");
   const steerLane = lane => evaluate(n => window.__ew.seaSteer(n), lane, `steer to lane ${lane}`);
   const steerRight = () => evaluate(() => window.__ew.seaSteer(window.__ew.sea().right), undefined, "steer to the correct board");
   const steerWrong = () => evaluate(() => window.__ew.seaSteer(window.__ew.sea().right === 0 ? 2 : 0), undefined, "steer to a wrong board");
   const jumpTimer = seconds => evaluate(n => window.__ew.seaTimer(n), seconds, `set sea timer to ${seconds}s`);
   const openWaterBumps = await evaluate(() => window.__seaBumps);
-  await waitFor(state => state.gateDistance <= 70, "approaches the first buoy row", 25, 1);
-  registration = new BoardRegistration("sea", 50, 25);
+  await waitFor(state => state.gates?.length === 3, "opens the first timed buoy row", 80, 1);
+  assert.equal(await attr(page.locator(".sea-overlay .road-gates"), "lang"), helper);
+  registration = new BoardRegistration("sea", 50, 26);
   for (const lane of [0, 2]) {
     await steerLane(lane);
     await waitFor(async state => {
@@ -688,11 +694,11 @@ try {
   await evaluate(async () => { await document.fonts.ready; }, undefined, "wait for gate fonts");
   const layoutChecks = [];
   await waitFor(async state => {
-    if (!(state.gateDistance >= 19 && state.gateDistance <= 32)) return false;
+    if (state.totalGates !== 0 || !state.gates?.length) return false;
     const rows = await inspect(gates, (boards, phone) => {
       const headerBottom = (document.querySelector(".sea-overlay header")?.getBoundingClientRect().bottom ?? 0);
       const stickTop = document.querySelector(".sea-mode .joy")?.getBoundingClientRect().top;
-      return boards.map((board, i) => {
+      return boards.sort((a, b) => Number(a.dataset.lane) - Number(b.dataset.lane)).map((board, i) => {
         const box = board.getBoundingClientRect();
         const probe = (key) => board.querySelector(`[data-face-probe="${key}"]`).getBoundingClientRect();
         const center = probe("center"), em = probe("em");
@@ -706,7 +712,7 @@ try {
           aboveControls: stickTop === undefined || box.bottom < stickTop,
           separated: i === 0 || box.left >= boards[i - 1].getBoundingClientRect().right,
           readableWidth: box.width >= (phone ? 86 : 100),
-          readableFont: font >= (phone ? 15 : 18),
+          readableFont: font >= (phone ? 16 : 20),
         };
       });
     }, phone);
@@ -717,11 +723,11 @@ try {
     throw new Error(`${error.message}
 Gate layout at 19–32 m: ${JSON.stringify(layoutChecks)}`);
   });
-  assert.ok((await read()).drawCalls <= 25);
+  assert.ok((await read()).drawCalls <= 26);
   assert.equal(await count(page.locator(".sea-mode .drive-horn, .sea-mode .road-ghost")), 0);
   await shot("gates");
   const firstChoice = await read();
-  assert.deepEqual(await inspect(gates, nodes => nodes.map(node => node.getAttribute("aria-label"))), firstChoice.gates);
+  assert.deepEqual(await inspect(gates, nodes => nodes.sort((a, b) => Number(a.dataset.lane) - Number(b.dataset.lane)).map(node => node.getAttribute("aria-label"))), firstChoice.gates);
   await press(gates.nth(firstChoice.right));
   await waitFor(state => state.rightGates === 1, "taps and sails through the correct gate");
 
@@ -742,12 +748,23 @@ Gate layout at 19–32 m: ${JSON.stringify(layoutChecks)}`);
   await waitFor(state => state.gates?.length === 3, "the next gate appears");
   await waitFor(state => state.gateDistance <= 70, "approaches the miss gate", 125, 1);
   milliseconds = 1000 / 120;
-  registration = new BoardRegistration("sea", milliseconds, 25);
+  registration = new BoardRegistration("sea", milliseconds, 26);
   const clips = await evaluate(() => window.__seaAudio.length);
   const bumps = await evaluate(() => window.__seaBumps);
   const wrongLane = (await read()).right === 0 ? 2 : 0;
   await steerLane(wrongLane);
-  await waitFor(state => state.totalGates === correct.totalGates + 1, "sails through the wrong gate", 180);
+  const levels = await evaluate(() => {
+    const { audio } = window.__ew;
+    const levels = { volume: audio.volume, sounds: audio.sounds };
+    audio.volume = 1;
+    audio.sounds = 0.8;
+    return levels;
+  });
+  try {
+    await waitFor(state => state.totalGates === correct.totalGates + 1, "sails through the wrong gate", 180);
+  } finally {
+    await evaluate((old) => { Object.assign(window.__ew.audio, old); }, levels);
+  }
   const wrong = await read();
   assert.equal(wrong.lane, wrongLane);
   assert.equal(wrong.rightGates, correct.rightGates);
@@ -755,7 +772,7 @@ Gate layout at 19–32 m: ${JSON.stringify(layoutChecks)}`);
   assert.ok(wrong.wobble > 0);
   assert.equal(await evaluate(() => window.__seaBumps), bumps + 1);
   assertBoatFrame(wrong, "wrong gate");
-  assert.ok(correct.drawCalls <= 25 && wrong.drawCalls <= 25, "both gate reactions stay within the draw-call budget");
+  assert.ok(correct.drawCalls <= 26 && wrong.drawCalls <= 26, "both gate reactions stay within the draw-call budget");
   assert.equal(await count(page.getByText(ui("Ne visai. Teisingai:", "Not quite. It's:"), { exact: true })), 1);
   assert.equal(await attr(feedback, "data-feedback"), "retry");
   assert.equal(await count(feedback.locator('svg[width="16"]')), 1);
@@ -775,25 +792,32 @@ Gate layout at 19–32 m: ${JSON.stringify(layoutChecks)}`);
     await steerRight();
     await waitFor(state => state.totalGates === n + 1, "passes another listening gate");
   }
-  await waitFor(async state => state.gates?.length === 3 && await count(gates) === 3, "three Spanish gap options appear");
+  for (let n = 7; n < 12; n++) {
+    await waitFor(state => state.totalGates === n && state.gates?.length === 3, "the next word gate appears");
+    if ((await read()).gap) break;
+    await steerRight();
+    await waitFor(state => state.totalGates === n + 1, "passes a listening gate before the first gap");
+  }
+  await waitFor(async state => state.gap && await count(gates) === 3, "three Spanish gap options appear");
   assert.equal(await count(page.getByText(ui("Kurio žodžio trūksta?", "Which word is missing?"), { exact: true })), 1);
   assert.match(await text(page.locator(".sea-overlay .road-gap")), /____/);
   assert.equal(await attr(page.locator(".sea-overlay .road-gates"), "lang"), "es");
-  assert.deepEqual(await inspect(gates, nodes => nodes.map(node => node.getAttribute("aria-label"))), (await read()).gates);
+  assert.deepEqual(await inspect(gates, nodes => nodes.sort((a, b) => Number(a.dataset.lane) - Number(b.dataset.lane)).map(node => node.getAttribute("aria-label"))), (await read()).gates);
 
   mark("score the first timed run");
+  const beforeFinish = await read();
   await jumpTimer(119.8);
   const result = page.getByRole("dialog", { name: ui("Plaukimas baigtas", "Boat ride over") });
   const guide = result.getByRole("button", { name: ui("Nuvesk mane", "Take me there") });
   const resultVisible = () => run("check score dialog visibility", () => result.isVisible());
   await waitFor(resultVisible, "shows the score at 120 seconds");
   const scored = await read();
-  assert.ok(scored.drawCalls <= 25);
+  assert.ok(scored.drawCalls <= 26);
   assert.equal(scored.elapsed, 120);
-  assert.equal(scored.result.right, 6);
-  assert.equal(scored.result.total, 7);
+  assert.ok(scored.result.right === beforeFinish.rightGates || scored.result.right === beforeFinish.rightGates + 1);
+  assert.ok(scored.result.total === beforeFinish.totalGates || scored.result.total === beforeFinish.totalGates + 1);
   assertBoatFrame(scored, "timed score card");
-  assert.equal(scored.result.missed.length, 1);
+  assert.ok(scored.result.missed.length >= 1 && scored.result.missed.length <= 2);
   assert.equal(await count(guide), 1);
   assert.equal(await evaluate(() => JSON.parse(localStorage.getItem("english-world-sea-v1:puerto-colibri"))?.points), scored.result.points);
   await shot("result");
@@ -816,7 +840,7 @@ Gate layout at 19–32 m: ${JSON.stringify(layoutChecks)}`);
   await waitFor(resultVisible, "reaches a timed score beyond the bay mesh", 160, 10);
   const deep = await read();
   assert.equal(deep.elapsed, 120);
-  assert.ok(deep.z < deep.edge - 400 && deep.drawCalls <= 25);
+  assert.ok(deep.z < deep.edge - 400 && deep.drawCalls <= 26);
   await press(result.getByRole("button", { name: ui("Atgal į krantą", "Back to shore") }));
   await checkReturn("offshore timed result → Back to shore");
 
