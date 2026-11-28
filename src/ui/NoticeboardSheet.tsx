@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { DailyBoard } from "../game/noticeboard/posting";
 import { audio, type FilePlayback } from "../game/audio";
+import { phraseSentence } from "../game/road/words";
 import { useStore } from "../state/store";
 import { PhraseSave } from "./kit/PhraseSave";
 import { HL, L } from "./i18n";
@@ -80,7 +81,7 @@ export function NoticeboardSheet({ board, close }: { board: DailyBoard; close: (
       <div role="status" className="posting-error">{failed && L("Nepavyko paleisti garso įrašo")}</div>
     </div>
     {row && <footer aria-live="polite" aria-atomic="true">
-      <PhraseSave showLabel labels={labels} sentence={{ en: row.f, nat: row.p, say: row.f, units: [{ en: row.f, lt: row.p }] }}
+      <PhraseSave showLabel labels={labels} sentence={phraseSentence(row)}
         situationId="" sourceLabel={L("Dienos frazė") + " · " + row.src} onSaved={persisted => setSessionOnly(!persisted)} />
       {sessionOnly && <small>{L("Kortelė išsaugota tik šiam kartui.")}</small>}
     </footer>}

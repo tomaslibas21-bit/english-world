@@ -21,7 +21,7 @@ export function adGloss(line: AdText) {
 export function adSentence(line: AdText | AdLine): Sentence {
   const target = splitUnits(line.es), gloss = splitUnits(adGloss(line));
   const text = target.join(" ");
-  const nat = "natEn" in line ? (EDITION.helper === "lt" ? line.natLt : line.natEn) : gloss.join(" ");
+  const nat = (EDITION.helper === "lt" ? line.natLt : line.natEn) ?? gloss.join(" ");
   return { en: text, say: text, units: target.map((unit, i) => ({ en: unit, lt: gloss[i] ?? "" })), nat };
 }
 

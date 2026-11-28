@@ -23,15 +23,15 @@ export const CENOTE_HINTS = {
 
 /** Extra readings for the two response gates. ModeDialogue also accepts the composed example for each key. */
 export const CENOTE_TOUR_ACCEPT = {
-  see_yes: ["sí", "sí, claro", "sí los veo", "sí los beo", "los veo", "ya los veo", "sí, veo los peces"],
+  see_yes: ["sí", "sí, claro", "sí los veo", "los veo", "ya los veo", "sí, veo los peces"],
   see_where: ["¿dónde?", "¿en dónde?", "¿en dónde están?", "¿dónde están los peces?", "¿por dónde?", "no", "no los veo", "no, ¿dónde?"],
-  see_one: ["una", "uno", "beo una", "solo una", "nomás una", "veo una tortuga", "solo veo una", "nada más veo una"],
-  see_two: ["dos", "las dos", "veo las dos", "veo dos tortugas", "hay dos", "sí, las dos"],
+  see_one: ["una", "uno", "solo una", "nomás una", "veo una tortuga", "solo veo una", "nada más veo una"],
+  see_two: ["deo dos", "dos", "las dos", "veo las dos", "veo dos tortugas", "hay dos", "sí, las dos"],
 } satisfies Record<string, readonly string[]>;
 
 export const CENOTE_TOUR_LINES = {
   ct_fresh: [t("Mire, | bajo | la | plataforma | hay | agua | dulce | y | clara.", "Look, | under | the | deck | there's | water | fresh | and | clear.", "Look, there's clear fresh water under the deck.")],
-  ct_walk: [t("Ahora | vamos | a | pie | hasta | la | bahía.", "Now | let's-go | on | foot | to | the | bay.", "Now let's walk to the bay.")],
+  ct_walk: [t("Ahora | vamos | a pie | hasta | la | bahía.", "Now | let's-go | on foot | to | the | bay.", "Now let's walk to the bay.")],
   ct_fish: [t("Mire, | ahí | van | los | peces | juntos.", "Look, | there | they-go | the | fish | together.", "Look, the fish are swimming together.")],
   ct_see: [t("¿Ve | los | peces?", "Do-you-see | the | fish?", "Can you see the fish?")],
   ct_together: [t("Mire | cómo | giran | todos | juntos.", "Look-at | how | they-turn | all | together.", "Look how they all turn together.")],

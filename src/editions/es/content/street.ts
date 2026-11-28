@@ -639,7 +639,7 @@ export const STREET_MOMENTS: StreetMoment[] = [
       open: { byCast: {
         a: [L("Disculpe, ¿me ayuda? Busco el cenote.", "Excuse me, can you help? I'm looking for the cenote.", { spain: "Perdone, ¿me ayuda? Busco el cenote." })],
         b: [L("Disculpe, a mi celular casi no le queda batería.", "Excuse me, my phone's about to die.", { spain: "Perdona, a mi móvil casi no le queda batería." }),
-          L("¿Sabe dónde está el Hotel Mar Azul?", "Do you know where the Mar Azul Hotel is?", { spain: "¿Sabes dónde está el Hotel Mar Azul?" })],
+          L("¿Sabe dónde está el Hotel Mar Azul?", "Do you know where the Blue Sea Hotel is?", { spain: "¿Sabes dónde está el Hotel Mar Azul?" })],
         c: [L("Mi guía habla del Museo de la Costa Maya.", "My guidebook mentions the Maya Coast Museum."),
           L("¿Sabe dónde queda?", "Do you know where it is?", { spain: "¿Sabe dónde está?" })],
       } },

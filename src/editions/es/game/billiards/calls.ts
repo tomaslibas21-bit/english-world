@@ -16,7 +16,9 @@ type PocketKind = "corner" | "side";
 const looseCorner = new RegExp(`^${address}(?:de la )?esquina$`);
 const looseSide = new RegExp(`^${address}(?:de en medio|del medio|del centro)$`);
 
-function readCall(text: string, listen = false): { ball: number; pocket: Pocket | PocketKind } | null {
+function readCall(text: string, listen = false, forms = true): { ball: number; pocket: Pocket | PocketKind } | null {
+  // Observed Whisper /s/ insertion before the five ball.
+  if (forms) text = text.replace(/^\s*las cinco\b/i, "la cinco").replace(/^\s*la a6\b/i, "la seis");
   const words = foldAccents(text.toLowerCase()).match(/[a-z]+|\d+/g)?.join(" ") ?? "";
   const match = /^(?:la )?(?:bola )?([a-z]+|\d+) (.+)$/.exec(words);
   if (!match) return null;
@@ -37,8 +39,8 @@ function readCall(text: string, listen = false): { ball: number; pocket: Pocket 
   return { ball, pocket: `${row}${edge === "izquierda" ? "l" : "r"}` as Pocket };
 }
 
-export function parseCall(text: string): Call | null {
-  const call = readCall(text);
+export function parseCall(text: string, forms = true): Call | null {
+  const call = readCall(text, false, forms);
   return call && call.pocket !== "corner" && call.pocket !== "side" ? { ball: call.ball, pocket: call.pocket } : null;
 }
 

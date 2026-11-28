@@ -212,6 +212,7 @@ export const cafe: SituationDef = {
 
   // Spain twins' multiword units (docs/es/STYLE.md "Spain Spanish")
   merges: {
+    "que tenga buen día": {"reason": "lexical_expression", "split": "A farewell wishing the other person a good day.", "minimal": "The complete expression or fused form."},
     ...BARISTA_MERGES,
     "te apetece": { reason: "grammatical_fusion", split: "te → (to) you + apetece → appeals; one English verb = you'd like.", minimal: "Two words." },
     "sin lactosa": { reason: "lexical_expression", split: "sin → without + lactosa → lactose; one milk = lactose-free.", minimal: "Two words." },

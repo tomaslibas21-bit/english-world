@@ -22,7 +22,14 @@ export type GateWord = Pick<Word, "en" | "lt" | "situation">;
 export type Phrase = {
   id: string; f: string; p: string; topic: string; words: readonly string[];
   t: readonly (readonly [number, number])[]; fClip: string; pClip: string; src: string;
+  u?: readonly (readonly [string, string])[];
+  flags?: Readonly<Record<string, string>>;
 };
+export function phraseSentence(phrase: Pick<Phrase, "f" | "p" | "u" | "flags">): Sentence {
+  const pairs = phrase.u ?? [[phrase.f, phrase.p]];
+  return { en: phrase.f, say: phrase.f, nat: phrase.p,
+    units: pairs.map(([en, lt], i) => ({ en, lt, ...(phrase.flags?.[i] ? { flag: phrase.flags[i] } : {}) })) };
+}
 type GateOptions = { options: readonly string[]; alternatives?: readonly string[]; right: number; practice?: "review" | "firstRetry" | "lastRetry" | "repeat";
   optionWords?: ReadonlyMap<string, Choice> };
 type WordPrompt = GateOptions & { word: Word; gap?: Gap; phrase?: undefined };

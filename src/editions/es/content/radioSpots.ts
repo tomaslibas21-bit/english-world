@@ -67,7 +67,7 @@ export const RADIO_SPOTS: RadioSpot[] = [
   ] },
   { id: "spot:ad-mercado", kind: "ad", place: "market", lines: [
     { en: "¿A cómo el kilo de aguacate?", lt: "How much are the avocados per kilo?" },
-    { en: "Soy Doña Licha, del Mercado Municipal. ¿Para hoy o para mañana?", lt: "I'm Doña Licha from the municipal market. Are they for today or tomorrow?" },
+    { en: "Soy Doña Licha, del Mercado Municipal. ¿Para hoy o para mañana?", lt: "I'm Doña Licha from the Municipal Market. Are they for today or tomorrow?" },
     { en: "Para hoy. Mis invitados ya llegaron.", lt: "For today. My guests have already arrived." },
     { en: "Entonces lleve estos. ¡El guacamole va un poquito atrasado!", lt: "Then take these. The guacamole's running a little late!" },
   ] },

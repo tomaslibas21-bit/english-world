@@ -2,8 +2,8 @@ import { t } from "@/content/dsl";
 import type { SentSrc } from "@/content/types";
 
 export const POOL_LINES: Record<string, SentSrc[]> = {
-  pl_rules: [t("Hay | que | tener | la | pelota | en | el | aire.", "One-has | to | keep | the | ball | in | the | air.", "We have to keep the ball in the air.")],
-  pl_rules2: [t("Cuando | te | toque, | te | gritamos: | ¡Tuya!", "When | (to) you | it-touches, | (to) you | we-shout: | Yours!", "When it's your turn, we shout: Yours!", { flags: { 2: "te toque: “it's your turn” (tocar = to be someone's turn)." } })],
+  pl_rules: [t("Hay que | tener | la | pelota | en | el | aire.", "One has to | keep | the | ball | in | the | air.", "We have to keep the ball in the air.", { flags: { 0: "Hay que plus an infinitive means “one has to”." } })],
+  pl_rules2: [t("Cuando | te | toque, | te | gritamos: | ¡Tuya!", "When | (to)-you | it-touches, | (to)-you | we-shout: | Yours!", "When it's your turn, we shout: Yours!", { flags: { 2: "te toque: “it's your turn” (tocar = to be someone's turn)." } })],
   pl_start: [t("¿Listos? | ¡Ya!", "Ready? | Now!", "Ready? Go!")],
   pl_tuya: [t("¡Tuya!", "Yours!", "Yours!")],
   pl_mia: [t("¡Mía!", "Mine!", "Mine!")],
@@ -12,12 +12,12 @@ export const POOL_LINES: Record<string, SentSrc[]> = {
   pl_santi: [t("¡Santi!", "Santi!", "Santi!")],
   pl_arriba: [t("¡Arriba, | arriba!", "Up, | up!", "Up, up!")],
   pl_cuidado: [t("¡Cuidado, | va | fuerte!", "Careful, | it-goes | strong!", "Careful, it's a hard one!")],
-  pl_eso: [t("¡Eso!", "That!", "Yes! Nice!", { flags: { 0: "¡Eso!: “that's it!”, praise." } })],
+  pl_eso: [t("¡Eso!", "That-is-it!", "Yes! Nice!", { flags: { 0: "¡Eso!: “that's it!”, praise." } })],
   pl_bien: [t("¡Muy | bien!", "Very | well!", "Very good!")],
   pl_casi: [t("¡Casi!", "Almost!", "Almost!")],
-  pl_cayo: [t("¡Ay, | se | cayó!", "Oh, | itself | it-fell!", "Oh no, it dropped!")],
-  pl_otra: [t("¡Otra | vez!", "Another | time!", "Again!")],
-  pl_notuya: [t("¡Esa | no | era | tuya!", "That-one | not | it-was | yours!", "That one wasn't yours!")],
+  pl_cayo: [t("¡Ay, | se cayó!", "Oh, | it fell!", "Oh no, it dropped!")],
+  pl_otra: [t("¡Otra vez!", "Again!", "Again!")],
+  pl_notuya: [t("¡Esa | no era | tuya!", "That-one | was not | yours!", "That one wasn't yours!")],
   pl_record: [t("¡Nuevo | récord!", "New | record!", "New record!")],
   pl_end: [t("¡Gracias | por | jugar!", "Thanks | for | playing!", "Thanks for playing!")],
   pl_end_great: [t("¡Jugaste | súper | bien!", "You-played | super | well!", "You played really well!")],

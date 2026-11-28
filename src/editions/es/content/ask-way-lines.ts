@@ -36,35 +36,35 @@ export const ASK_WAY_PLACES = [
 
 export const ASK_WAY_LINES: Record<string, SentSrc[]> = {
   aw_greet: [t("¡Buenas! | ¿Busca | algo?", "Hi! | Are-you-looking-for | something?", "Hi! Are you looking for something?")],
-  aw_offer: [t("Yo | le | digo | por | dónde.", "I | to-you | tell | by | where.", "I'll tell you the way.")],
+  aw_offer: [t("Yo | le | digo | por dónde.", "I | to-you | tell | which way.", "I'll tell you the way.")],
   aw_again: [t("¿Otra vez | por aquí? | ¿Adónde | va | ahora?", "Again | around-here? | Where-to | you-go | now?", "Back again? Where to now?")],
 
-  aw_post_1: [t("Cruce | la | avenida Juárez | y | dé vuelta | a la izquierda.", "Cross | the | avenue Juárez | and | turn | to the left.", "Cross Avenida Juárez and turn left.",
-    { flags: { 4: F_DE_VUELTA }, spain: t("Cruce | la | avenida Juárez | y | gire | a la izquierda.", "Cross | the | avenue Juárez | and | turn | to the left.", "Cross Avenida Juárez and turn left.") })],
+  aw_post_1: [t("Cruce | la | avenida Juárez | y | dé vuelta | a la izquierda.", "Cross | the | Juárez Avenue | and | turn | to the left.", "Cross Avenida Juárez and turn left.",
+    { flags: { 4: F_DE_VUELTA }, spain: t("Cruce | la | avenida Juárez | y | gire | a la izquierda.", "Cross | the | Juárez Avenue | and | turn | to the left.", "Cross Avenida Juárez and turn left.") })],
   aw_post_2: [t("El | correo | está | junto al | banco.", "The | post-office | is | next to the | bank.", "The post office is next to the bank.",
     { spain: t("Correos | está | junto al | banco.", "Post-Office | is | next to the | bank.", "The post office is next to the bank.", { flags: { 0: "Correos: the post office (Spain), without an article." } }) })],
-  aw_cafe_1: [t("Cruce | la | avenida Juárez | y | dé vuelta | a la derecha. | Siga | derecho.", "Cross | the | avenue Juárez | and | turn | to the right. | Keep-going | straight.", "Cross Avenida Juárez and turn right. Go straight.",
-    { flags: { 4: F_DE_VUELTA, 7: F_DERECHO }, spain: t("Cruce | la | avenida Juárez | y | gire | a la derecha. | Siga | recto.", "Cross | the | avenue Juárez | and | turn | to the right. | Keep-going | straight.", "Cross Avenida Juárez and turn right. Go straight.") })],
-  aw_cafe_2: [t("El | café | La Ceiba | está | a | su | izquierda, | junto a | La Cocina de Lucía.", "The | café | La Ceiba | is | on | your | left, | next to | La Cocina de Lucía.", "Café La Ceiba is on your left, next to La Cocina de Lucía.")],
-  aw_pier_1: [t("Baje | por | la | calle Ceiba | hacia | el | mar.", "Go-down | along | the | street Ceiba | toward | the | sea.", "Go down Calle Ceiba toward the sea.")],
-  aw_pier_2: [t("En | la | avenida del Puerto, | dé vuelta | a la izquierda. | El Muelle | está | a | su | derecha.", "At | the | avenue of-the Harbor, | turn | to the left. | El Muelle | is | on | your | right.", "At Avenida del Puerto, turn left. El Muelle is on your right.",
-    { flags: { 3: F_DE_VUELTA }, spain: t("En | la | avenida del Puerto, | gire | a la izquierda. | El Muelle | está | a | su | derecha.", "At | the | avenue of-the Harbor, | turn | to the left. | El Muelle | is | on | your | right.", "At Avenida del Puerto, turn left. El Muelle is on your right.") })],
+  aw_cafe_1: [t("Cruce | la | avenida Juárez | y | dé vuelta | a la derecha. | Siga | derecho.", "Cross | the | Juárez Avenue | and | turn | to the right. | Keep-going | straight.", "Cross Avenida Juárez and turn right. Go straight.",
+    { flags: { 4: F_DE_VUELTA, 7: F_DERECHO }, spain: t("Cruce | la | avenida Juárez | y | gire | a la derecha. | Siga | recto.", "Cross | the | Juárez Avenue | and | turn | to the right. | Keep-going | straight.", "Cross Avenida Juárez and turn right. Go straight.") })],
+  aw_cafe_2: [t("El | café La Ceiba | está | a | su | izquierda, | junto a | La Cocina de Lucía.", "The | La Ceiba Café | is | on | your | left, | next to | Lucía's Kitchen.", "Café La Ceiba is on your left, next to La Cocina de Lucía.")],
+  aw_pier_1: [t("Baje | por | la | calle Ceiba | hacia | el | mar.", "Go-down | along | the | Ceiba Street | toward | the | sea.", "Go down Calle Ceiba toward the sea.")],
+  aw_pier_2: [t("En | la | avenida del Puerto, | dé vuelta | a la izquierda. | El Muelle | está | a | su | derecha.", "At | the | Harbor Avenue, | turn | to the left. | El Muelle | is | on | your | right.", "At Avenida del Puerto, turn left. El Muelle is on your right.",
+    { flags: { 3: F_DE_VUELTA }, spain: t("En | la | avenida del Puerto, | gire | a la izquierda. | El Muelle | está | a | su | derecha.", "At | the | Harbor Avenue, | turn | to the left. | El Muelle | is | on | your | right.", "At Avenida del Puerto, turn left. El Muelle is on your right.") })],
 
-  aw_easy: [t("¡No | tiene | pierde!", "Not | it-has | loss!", "You can't miss it!",
-    { flags: { 2: "no tiene pierde: you can't go wrong, you can't miss it (Mexico)." },
+  aw_easy: [t("¡No tiene pierde!", "You can't miss it!", "You can't miss it!",
+    { flags: { 0: "no tiene pierde: you can't go wrong, you can't miss it (Mexico)." },
       neutral: t("¡Es | muy | fácil!", "It's | very | easy!", "It's very easy!"),
-      spain: t("¡No | tiene | pérdida!", "Not | it-has | loss!", "You can't miss it!", { flags: { 2: "no tiene pérdida: you can't miss it (Spain)." } }) })],
-  aw_bye: [t("¡De nada! | Que | le | vaya | bien.", "Of-nothing! | That | to-you | it-goes | well.", "You're welcome! Take care.")],
+      spain: t("¡No tiene pérdida!", "You can't miss it!", "You can't miss it!", { flags: { 0: "no tiene pérdida: you can't miss it (Spain)." } }) })],
+  aw_bye: [t("¡De nada! | Que le vaya bien.", "You're welcome! | Have a good day.", "You're welcome! Take care.", { flags: { 0: "De nada is a reply to thanks.", 1: "Literally “may it go well for you”, a farewell." } })],
 };
 
 export const ASK_WAY_HINTS = {
   where: { lt: "Ask the way", items: [
     { id: "h_post", s: t("Disculpe, | ¿cómo | llego | al | correo?", "Excuse-me, | how | I-get | to-the | post-office?", "Excuse me, how do I get to the post office?",
       { spain: t("Perdone, | ¿cómo | llego | a | Correos?", "Excuse-me, | how | I-get | to | Post-Office?", "Excuse me, how do I get to the post office?") }) },
-    { id: "h_cafe", s: t("Disculpe, | ¿cómo | llego | al | café | La Ceiba?", "Excuse-me, | how | I-get | to-the | café | La Ceiba?", "Excuse me, how do I get to Café La Ceiba?",
-      { spain: t("Perdone, | ¿cómo | llego | al | café | La Ceiba?", "Excuse-me, | how | I-get | to-the | café | La Ceiba?", "Excuse me, how do I get to Café La Ceiba?") }) },
-    { id: "h_pier", s: t("Disculpe, | ¿cómo | llego | al | restaurante | El Muelle?", "Excuse-me, | how | I-get | to-the | restaurant | El Muelle?", "Excuse me, how do I get to El Muelle restaurant?",
-      { spain: t("Perdone, | ¿cómo | llego | al | restaurante | El Muelle?", "Excuse-me, | how | I-get | to-the | restaurant | El Muelle?", "Excuse me, how do I get to El Muelle restaurant?") }) },
+    { id: "h_cafe", s: t("Disculpe, | ¿cómo | llego | al | café La Ceiba?", "Excuse-me, | how | I-get | to-the | La Ceiba Café?", "Excuse me, how do I get to Café La Ceiba?",
+      { spain: t("Perdone, | ¿cómo | llego | al | café La Ceiba?", "Excuse-me, | how | I-get | to-the | La Ceiba Café?", "Excuse me, how do I get to Café La Ceiba?") }) },
+    { id: "h_pier", s: t("Disculpe, | ¿cómo | llego | al | restaurante El Muelle?", "Excuse-me, | how | I-get | to-the | El Muelle Restaurant?", "Excuse me, how do I get to El Muelle restaurant?",
+      { spain: t("Perdone, | ¿cómo | llego | al | restaurante El Muelle?", "Excuse-me, | how | I-get | to-the | El Muelle Restaurant?", "Excuse me, how do I get to El Muelle restaurant?") }) },
   ] },
   thanks: { lt: "Say thank you", items: [
     { id: "h_thanks", s: t("¡Muchas | gracias!", "Many | thanks!", "Thank you so much!") },

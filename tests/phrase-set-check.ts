@@ -28,6 +28,13 @@ export function checkPhraseSet(url: URL, foreign: string, prompt: string) {
         }
         expect(item.fClip, item.id).toMatch(/^ph-[0-9a-f]{10}\.mp3$/);
         expect(item.pClip, item.id).toMatch(/^ph-[0-9a-f]{10}\.mp3$/);
+        if (item.u) {
+          expect(item.u.map(([target]: [string, string]) => target).join(" "), item.id).toBe(item.f);
+          for (const pair of item.u) {
+            expect(pair, item.id).toHaveLength(2);
+            expect(pair.every((text: string) => typeof text === "string" && text.trim().length > 0), item.id).toBe(true);
+          }
+        }
       }
     });
   });

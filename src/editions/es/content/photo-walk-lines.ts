@@ -26,7 +26,7 @@ export const PHOTO_WALK_META = {
 export const PHOTO_WALK_LINES: Record<string, SentSrc[]> = {
   // ---- the chat (x12-album)
   pw_greet: [t("¡Hola! | ¿Me | ayudas | con | algo?", "Hi! | Me | you-help | with | something?", "Hi! Can you help me with something?")],
-  pw_again: [t("¡Hola | otra vez! | ¿Ya | tienes | tiempo | para | mi | álbum?", "Hi | again! | Now | you-have | time | for | my | album?", "Hi again! Do you have time for my album now?")],
+  pw_again: [t("¡Hola | otra vez! | ¿Ya | tienes | tiempo | para | mi | álbum?", "Hi | again! | Already | you-have | time | for | my | album?", "Hi again! Do you have time for my album now?")],
   pw_book: [t("Estoy | haciendo | un | álbum | de | fotos | de | Puerto Colibrí | para | mi | abuela.", "I-am | making | an | album | of | photos | of | Puerto Colibrí | for | my | grandma.", "I'm making a photo album of Puerto Colibrí for my grandma.")],
   pw_list: [t("Tengo | una | lista | de | doce | cosas, | ¡pero | ya | me | duelen | los | pies!", "I-have | a | list | of | twelve | things, | but | already | to-me | they-hurt | the | feet!", "I have a list of twelve things, but my feet already hurt!",
     { flags: { 9: "doler works like gustar: los pies me duelen, my feet hurt (to me)." } })],
@@ -36,22 +36,25 @@ export const PHOTO_WALK_LINES: Record<string, SentSrc[]> = {
   pw_how: [t("Busca | cada | cosa, | tómale | una | foto | y | dime | qué | es.", "Look-for | each | thing, | take-of-it | a | photo | and | tell-me | what | it-is.", "Find each thing, take a photo of it and tell me what it is.",
     { flags: { 3: "tómale = toma + le: take (a photo) of it." },
       spain: t("Busca | cada | cosa, | hazle | una | foto | y | dime | qué | es.", "Look-for | each | thing, | make-of-it | a | photo | and | tell-me | what | it-is.", "Find each thing, take a photo of it and tell me what it is.", { flags: { 3: "hazle = haz + le: take (a photo) of it; Spain says hacer una foto." } }) })],
-  pw_fun: [t("¡Que | te | diviertas!", "That | yourself | you-enjoy!", "Have fun!", { flags: { 2: "diviertas: subjunctive of divertirse; que + subjunctive makes a wish." } })],
-  pw_later: [t("¡No | hay | problema! | Aquí | te | espero.", "No | there-is | problem! | Here | you | I-wait-for.", "No problem! I'll wait for you here.")],
+  pw_fun: [t("¡Que te diviertas!", "Have fun!", "Have fun!", { flags: { 0: "diviertas: subjunctive of divertirse; que + subjunctive makes a wish." } })],
+  pw_later: [t("¡No hay problema! | Aquí | te | espero.", "No problem! | Here | you | I-wait-for.", "No problem! I'll wait for you here.",
+    { flags: { 0: "No hay problema literally means “there is no problem.”" } })],
   pw_bye: [t("¡Nos vemos!", "We-see-each-other!", "See you!")],
 
   // ---- while the walk is on (a tap on Renata opens the album) and after it
-  pw_going: [t("¿Cómo | vas? | ¡Sin | prisa!", "How | you-go? | Without | hurry!", "How's it going? Take your time!", { flags: { 1: "¿Cómo vas?: how's it going (for you)?" } })],
+  pw_going: [t("¿Cómo vas? | ¡Sin | prisa!", "How's it going? | Without | hurry!", "How's it going? Take your time!", { flags: { 0: "¿Cómo vas?: how's it going (for you)?" } })],
   pw_thanks_again: [t("¡Gracias | otra vez | por | las | fotos!", "Thanks | again | for | the | photos!", "Thanks again for the photos!")],
 
   // ---- the finale: all twelve found, back at Renata
   pw_fin_1: [t("¿Ya | las | encontraste | todas? | ¿A ver?", "Already | them | you-found | all? | Let's see?", "Did you find them all? Let me see!",
-    { spain: t("¿Ya | las | has encontrado | todas? | ¿A ver?", "Already | them | you-have-found | all? | Let's see?", "Did you find them all? Let me see!") })],
-  pw_a_here: [t("¡Claro! | Aquí | tienes.", "Sure! | Here | you-have.", "Sure! Here you go.")],
-  pw_fin_2: [t("¡Qué | bonitas! | A | mi | abuela | le | van a | encantar.", "How | pretty! | To | my | grandma | to-her | they're-going-to | delight.", "They're so pretty! My grandma is going to love them.",
-    { flags: { 5: "le repeats a mi abuela: to her.", 7: "encantar works like gustar: they will delight her." } })],
+    { spain: t("¿Ya | las | has encontrado | todas? | ¿A ver?", "Already | them | you have found | all? | Let's see?", "Did you find them all? Let me see!") })],
+  pw_a_here: [t("¡Claro! | Aquí tienes.", "Sure! | Here you go.", "Sure! Here you go.",
+    { flags: { 1: "Aquí tienes is what you say when handing something over." } })],
+  pw_fin_2: [t("¡Qué | bonitas! | A | mi | abuela | le | van a encantar.", "How | pretty! | To | my | grandma | to-her | they're going to delight.", "They're so pretty! My grandma is going to love them.",
+    { flags: { 5: "le repeats a mi abuela: to her.", 6: "encantar works like gustar: they will delight her." } })],
   pw_fin_3: [t("¡Mil | gracias | por | tu | ayuda!", "Thousand | thanks | for | your | help!", "Thanks a million for your help!")],
-  pw_a_welcome: [t("¡De nada! | Fue | muy | divertido.", "Of nothing! | It-was | very | fun.", "You're welcome! It was a lot of fun.")],
+  pw_a_welcome: [t("¡De nada! | Fue | muy | divertido.", "You're welcome! | It-was | very | fun.", "You're welcome! It was a lot of fun.",
+    { flags: { 0: "De nada is a reply to thanks." } })],
   pw_fin_bye: [t("¡Cuídate!", "Take-care-of-yourself!", "Take care!")],
 
   // ---- the twelve things: the name (said by Renata when the photo is in) ...
@@ -64,17 +67,17 @@ export const PHOTO_WALK_LINES: Record<string, SentSrc[]> = {
   pw_n_palapa: [t("una | palapa", "a | palm-roof-shelter", "a palapa (a shelter with a palm-leaf roof)")],
   pw_n_elotes: [t("un | carrito | de | elotes", "a | cart | of | corn-cobs", "an elote cart (corn on the cob)", { flags: { 3: "elote: corn on the cob (Mexico)." } })],
   pw_n_lancha: [t("una | lancha", "a | motorboat", "a motorboat")],
-  pw_n_palm: [t("una | palmera", "a | palm tree", "a palm tree")],
+  pw_n_palm: [t("una | palmera", "a | palm-tree", "a palm tree")],
   pw_n_papel: [t("el | papel picado", "the | cut-paper-banners", "papel picado (cut-paper banners)")],
   pw_n_temple: [t("el | templo", "the | temple", "the temple")],
 
   // ---- ... and Renata's note on where to look (shown when the learner taps the thing's page)
-  pw_w_lighthouse: [t("Está | en | las | rocas, | al final | del | malecón.", "It-is | on | the | rocks, | at-the-end | of-the | seafront.", "It's on the rocks at the end of the malecón.", { flags: { 6: "malecón: the seafront promenade." } })],
+  pw_w_lighthouse: [t("Está | en | las | rocas, | al | final | del | malecón.", "It-is | on | the | rocks, | at-the | end | of-the | seafront.", "It's on the rocks at the end of the malecón.", { flags: { 7: "malecón: the seafront promenade." } })],
   pw_w_mailbox: [t("Búscalo | frente al | correo.", "Look-for-it | in-front-of-the | post-office.", "Look in front of the post office.",
     { spain: t("Búscalo | frente a | Correos.", "Look-for-it | in-front-of | Post-Office.", "Look in front of the post office.") })],
   pw_w_pinata: [t("Búscala | en | el | tianguis | del | zócalo.", "Look-for-it | at | the | street-market | of-the | main-square.", "Look at the tianguis in the zócalo.", { flags: { 3: F_TIANGUIS, 5: F_ZOCALO } })],
   pw_w_kiosco: [t("Está | en | medio | del | zócalo.", "It-is | in | middle | of-the | main-square.", "It's in the middle of the zócalo.", { flags: { 4: F_ZOCALO } })],
-  pw_w_colectivo: [t("Búscalo | en | la | avenida Juárez.", "Look-for-it | on | the | avenue Juárez.", "Look on Avenida Juárez.")],
+  pw_w_colectivo: [t("Búscalo | en | la | avenida Juárez.", "Look-for-it | on | the | Juárez Avenue.", "Look on Avenida Juárez.")],
   pw_w_hammock: [t("Búscala | en | la | playa, | entre | dos | palmeras.", "Look-for-it | on | the | beach, | between | two | palm-trees.", "Look on the beach, between two palm trees.")],
   pw_w_palapa: [t("Hay | muchas | en | la | playa.", "There-are | many | on | the | beach.", "There are lots on the beach.")],
   pw_w_elotes: [t("Búscalo | en | el | zócalo.", "Look-for-it | in | the | main-square.", "Look in the zócalo.", { flags: { 3: F_ZOCALO } })],

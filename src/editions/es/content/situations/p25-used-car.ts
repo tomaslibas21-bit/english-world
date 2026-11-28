@@ -1292,7 +1292,6 @@ export const usedCar: SituationDef = {
     ] },
     too_high: { patterns: [
       "[{mxn}] (es | eso es | son) [@poco | mucho] mas de lo que (queria | pensaba | esperaba | tenia pensado | puedo) (gastar | pagar) #h:more_than_hoping",
-      "es un poco ma de lo que queria gastar #h:more_than_hoping",
       "[{mxn}] se me (hace | hizo) [@poco | muy] (caro | alto | elevado) #h:bit_much", "(es | esta | me parece) [@poco] (caro | alto | elevado)",
       "se (me | nos) sale [@poco] del presupuesto", "(esta | es) fuera de mi presupuesto", "no (esta | entra) en mi presupuesto",
       "no (tengo | traigo) tanto [dinero]", "no (tengo | traigo) {mxn}", "no me alcanza [para eso]", "(sigue | todavia es | todavia esta) [@poco | muy] (caro | alto)",

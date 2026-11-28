@@ -9,37 +9,41 @@
       "truck"
     ],
     "headline": {
-      "es": "¡Ya llegó el aguacate!",
-      "en": "The avocados are here!",
-      "lt": "Avokadai jau čia!"
+      "es": "¡Ya | llegó | el | aguacate!",
+      "en": "Already | arrived | the | avocado!",
+      "lt": "Jau | atkeliavo | — | avokadas!",
+      "natEn": "The avocados are here!",
+      "natLt": "Avokadai jau čia!"
     },
     "lines": [
       {
-        "es": "¡Llegó el aguacate, | llegó el jitomate!",
-        "en": "The avocados are here! | The tomatoes are here!",
-        "lt": "Atkeliavo avokadai, | atkeliavo pomidorai!",
+        "es": "¡Llegó | el | aguacate, | llegó | el | jitomate!",
+        "en": "Arrived | the | avocado, | arrived | the | tomato!",
+        "lt": "Atkeliavo | — | avokadas, | atkeliavo | — | pomidoras!",
         "natEn": "The avocados are here, and so are the tomatoes!",
         "natLt": "Atkeliavo avokadai, atkeliavo pomidorai!"
       },
       {
-        "es": "¡Hasta tu bolsa | se va a alegrar!",
-        "en": "Even your bag | will be happy!",
-        "lt": "Net tavo krepšys | tuoj apsidžiaugs!",
+        "es": "¡Hasta | tu | bolsa | se va a alegrar!",
+        "en": "Even | your | bag | is going to be happy!",
+        "lt": "Net | tavo | krepšys | apsidžiaugs!",
         "natEn": "Even your bag will be happy!",
         "natLt": "Net tavo krepšys apsidžiaugs!"
       },
       {
-        "es": "Te espera Doña Licha | en el Mercado Municipal.",
-        "en": "Doña Licha is waiting | at the town market.",
-        "lt": "Tavęs laukia Doña Licha | dengtame turguje.",
+        "es": "Te | espera | Doña | Licha | en | el | Mercado Municipal.",
+        "en": "You | awaits | Ms. | Licha | at | the | Municipal Market.",
+        "lt": "Tavęs | laukia | ponia | Licha | — | — | „Mercado Municipal“ turguje.",
         "natEn": "Come see Doña Licha at the town market!",
         "natLt": "Turguje tavęs laukia Doña Licha!"
       }
     ],
     "signature": {
       "es": "Mercado Municipal",
-      "en": "Town Market",
-      "lt": "Dengtas turgus"
+      "en": "Municipal Market",
+      "lt": "„Mercado Municipal“ turgus",
+      "natEn": "Town Market",
+      "natLt": "Dengtas turgus"
     },
     "find": "market",
     "open": null,
@@ -65,22 +69,24 @@
       "bus-back"
     ],
     "headline": {
-      "es": "¿Boleto sencillo?",
-      "en": "A one-way ticket?",
-      "lt": "Bilietas į vieną pusę?"
+      "es": "¿Boleto | sencillo?",
+      "en": "Ticket | one-way?",
+      "lt": "Bilietas | į vieną pusę?",
+      "natEn": "A one-way ticket?",
+      "natLt": "Bilietas į vieną pusę?"
     },
     "lines": [
       {
-        "es": "¿O te quedas | aquí para siempre?",
-        "en": "Or are you staying | here forever?",
-        "lt": "O gal liksi | čia visam laikui?",
+        "es": "¿O | te quedas | aquí | para siempre?",
+        "en": "Or | you stay | here | forever?",
+        "lt": "O | liksi | čia | visam laikui?",
         "natEn": "Or are you staying here forever?",
         "natLt": "O gal liksi čia visam laikui?"
       },
       {
-        "es": "Ya sale el camión.",
-        "en": "The bus is leaving.",
-        "lt": "Autobusas jau išvažiuoja.",
+        "es": "Ya | sale | el | camión.",
+        "en": "Already | leaves | the | bus.",
+        "lt": "Jau | išvažiuoja | — | autobusas.",
         "natEn": "The bus is about to leave.",
         "natLt": "Autobusas tuoj išvažiuos!"
       }
@@ -113,30 +119,34 @@
       "wall"
     ],
     "headline": {
-      "es": "¿Y las tortillas?",
-      "en": "What about the tortillas?",
-      "lt": "O tortilijos?"
+      "es": "¿Y | las | tortillas?",
+      "en": "And | the | tortillas?",
+      "lt": "O | — | tortilijos?",
+      "natEn": "What about the tortillas?",
+      "natLt": "O tortilijos?"
     },
     "lines": [
       {
-        "es": "La cochinita pibil | viene con tortillas.",
-        "en": "The pit-roasted pork | comes with tortillas.",
-        "lt": "Lėtai kepta kiauliena | patiekiama su tortilijomis.",
+        "es": "La | cochinita pibil | viene | con | tortillas.",
+        "en": "The | pit-roasted pork | comes | with | tortillas.",
+        "lt": "— | Lėtai kepta kiauliena | patiekiama | su | tortilijomis.",
         "natEn": "The cochinita pibil comes with tortillas.",
         "natLt": "Prie lėtai keptos kiaulienos duodam tortilijų."
       },
       {
-        "es": "La última tortilla | siempre desaparece.",
-        "en": "The last tortilla | always disappears.",
-        "lt": "Paskutinė tortilija | visada dingsta.",
+        "es": "La | última | tortilla | siempre | desaparece.",
+        "en": "The | last | tortilla | always | disappears.",
+        "lt": "— | Paskutinė | tortilija | visada | dingsta.",
         "natEn": "The last tortilla always disappears.",
         "natLt": "Paskutinė tortilija visada kažkur dingsta."
       }
     ],
     "signature": {
       "es": "La Cocina de Lucía",
-      "en": "Lucía’s Yucatecan restaurant",
-      "lt": "Lucíos jukatanietiškas restoranas"
+      "en": "Lucía's Kitchen",
+      "lt": "„La Cocina de Lucía“ restoranas",
+      "natEn": "Lucía’s Yucatecan restaurant",
+      "natLt": "Lucíos jukatanietiškas restoranas"
     },
     "find": "trattoria",
     "open": null,
@@ -162,22 +172,24 @@
       "window"
     ],
     "headline": {
-      "es": "¿Mesa para dos?",
-      "en": "Table for two?",
-      "lt": "Staliukas dviem?"
+      "es": "¿Mesa | para | dos?",
+      "en": "Table | for | two?",
+      "lt": "Staliukas | — | dviem?",
+      "natEn": "Table for two?",
+      "natLt": "Staliukas dviem?"
     },
     "lines": [
       {
-        "es": "Tú y tu bola.",
-        "en": "You and your ball.",
-        "lt": "Tu ir tavo rutulys.",
+        "es": "Tú | y | tu | bola.",
+        "en": "You | and | your | ball.",
+        "lt": "Tu | ir | tavo | rutulys.",
         "natEn": "You and your ball.",
         "natLt": "Tau ir tavo rutuliui."
       },
       {
-        "es": "La buchaca está lista.",
-        "en": "The pocket is ready.",
-        "lt": "Kišenė jau laukia.",
+        "es": "La | buchaca | está | lista.",
+        "en": "The | pocket | is | ready.",
+        "lt": "— | Kišenė | yra | pasiruošusi.",
         "natEn": "Your pocket’s ready.",
         "natLt": "Kišenė jau laukia."
       }
@@ -185,7 +197,9 @@
     "signature": {
       "es": "Cantina La Buchaca",
       "en": "La Buchaca Cantina",
-      "lt": "Biliardo baras „La Buchaca“"
+      "lt": "„La Buchaca“ baras",
+      "natEn": "La Buchaca Cantina",
+      "natLt": "Biliardo baras „La Buchaca“"
     },
     "find": "pool-hall",
     "open": null,
@@ -211,30 +225,34 @@
       "window"
     ],
     "headline": {
-      "es": "Pan con ritmo",
-      "en": "Bread with a beat",
-      "lt": "Duona su ritmu"
+      "es": "Pan | con | ritmo",
+      "en": "Bread | with | a-beat",
+      "lt": "Duona | su | ritmu",
+      "natEn": "Bread with a beat",
+      "natLt": "Duona su ritmu"
     },
     "lines": [
       {
-        "es": "Hasta el pan | quiere bailar.",
-        "en": "Even the bread | wants to dance.",
-        "lt": "Net duona | nori šokti.",
+        "es": "Hasta | el | pan | quiere | bailar.",
+        "en": "Even | the | bread | wants | to-dance.",
+        "lt": "Net | — | duona | nori | šokti.",
         "natEn": "Even the bread wants to dance.",
         "natLt": "Net duona nori šokti."
       },
       {
-        "es": "Ya suena | en el karaoke | «La cumbia del panadero».",
-        "en": "Now playing | at karaoke | “The Baker’s Cumbia.”",
-        "lt": "Jau skamba | mūsų karaokėje | „Kepėjo kumbija“.",
+        "es": "Ya | suena | en | el | karaoke | «La cumbia del panadero».",
+        "en": "Already | plays | at | the | karaoke | “The Baker’s Cumbia”.",
+        "lt": "Jau | skamba | — | — | karaokėje | „Kepėjo kumbija“.",
         "natEn": "“The Baker’s Cumbia” is on at karaoke.",
         "natLt": "Karaokėje jau skamba „Kepėjo kumbija“."
       }
     ],
     "signature": {
       "es": "Karaoke del Café La Ceiba",
-      "en": "Karaoke at Café La Ceiba",
-      "lt": "Karaokė kavinėje „La Ceiba“"
+      "en": "Karaoke at La Ceiba Café",
+      "lt": "Karaokė kavinėje „La Ceiba“",
+      "natEn": "Karaoke at Café La Ceiba",
+      "natLt": "Karaokė kavinėje „La Ceiba“"
     },
     "find": "sunny-cup",
     "open": {
@@ -270,16 +288,16 @@
     },
     "lines": [
       {
-        "es": "Una tortuga gigante | y un loro | que habla.",
-        "en": "A giant turtle | and a parrot | that talks.",
-        "lt": "Milžiniškas vėžlys | ir papūga, | kuri kalba.",
+        "es": "Una | tortuga | gigante | y | un | loro | que | habla.",
+        "en": "A | turtle | giant | and | a | parrot | that | talks.",
+        "lt": "— | Vėžlys | milžiniškas | ir | — | papūga | kuri | kalba.",
         "natEn": "A giant turtle and a talking parrot.",
         "natLt": "Milžiniškas vėžlys ir kalbanti papūga."
       },
       {
-        "es": "¿Quién cuenta | el próximo cuento?",
-        "en": "Who’ll tell | the next story?",
-        "lt": "Kas pasakos | kitą pasaką?",
+        "es": "¿Quién | cuenta | el | próximo | cuento?",
+        "en": "Who | tells | the | next | story?",
+        "lt": "Kas | pasakoja | — | kitą | pasaką?",
         "natEn": "Who’ll tell the next story?",
         "natLt": "O kas paseks kitą pasaką?"
       }
@@ -317,29 +335,31 @@
       "bus-stop"
     ],
     "headline": {
-      "es": "¡Hasta la nariz baila!",
-      "en": "Even your nose dances!",
-      "lt": "Net nosis šoka!"
+      "es": "¡Hasta | la | nariz | baila!",
+      "en": "Even | the | nose | dances!",
+      "lt": "Net | — | nosis | šoka!",
+      "natEn": "Even your nose dances!",
+      "natLt": "Net nosis šoka!"
     },
     "lines": [
       {
-        "es": "Un brazo arriba.",
-        "en": "One arm up.",
-        "lt": "Vieną ranką aukštyn.",
+        "es": "Un | brazo | arriba.",
+        "en": "One | arm | up.",
+        "lt": "Vieną | ranką | aukštyn.",
         "natEn": "One arm up!",
         "natLt": "Vieną ranką aukštyn!"
       },
       {
-        "es": "El otro también.",
-        "en": "The other one too.",
-        "lt": "Kitą irgi.",
+        "es": "El | otro | también.",
+        "en": "The | other-one | too.",
+        "lt": "— | Kitą | irgi.",
         "natEn": "The other one too!",
         "natLt": "Ir kitą!"
       },
       {
-        "es": "En el vocabulario | hay más palabras.",
-        "en": "In the vocabulary section | you’ll find more words.",
-        "lt": "Skiltyje „Žodynas“ | rasi daugiau žodžių.",
+        "es": "En | el | vocabulario | hay | más | palabras.",
+        "en": "In | the | vocabulary | there-are | more | words.",
+        "lt": "— | — | Žodyne | yra | daugiau | žodžių.",
         "natEn": "There are more words in the Vocabulary section.",
         "natLt": "Daugiau žodžių rasi skiltyje „Žodynas“."
       }
@@ -377,30 +397,34 @@
       "poster"
     ],
     "headline": {
-      "es": "¡Hola, pececitos!",
-      "en": "Hello, little fish!",
-      "lt": "Sveikos, žuvelės!"
+      "es": "¡Hola, | pececitos!",
+      "en": "Hello, | little-fish!",
+      "lt": "Sveikos, | žuvelės!",
+      "natEn": "Hello, little fish!",
+      "natLt": "Sveikos, žuvelės!"
     },
     "lines": [
       {
-        "es": "Inés te espera | junto al cenote.",
-        "en": "Inés is waiting | by the cenote.",
-        "lt": "Inés tavęs laukia | prie cenotės.",
+        "es": "Inés | te | espera | junto al | cenote.",
+        "en": "Inés | you | awaits | by the | cenote.",
+        "lt": "Inés | tavęs | laukia | prie | cenotės.",
         "natEn": "Inés is waiting for you by the cenote.",
         "natLt": "Prie cenotės tavęs laukia Inés."
       },
       {
-        "es": "¡Hasta los peces | quieren saludarte!",
-        "en": "Even the fish | want to say hi!",
-        "lt": "Net žuvys | nori su tavim pasisveikinti!",
+        "es": "¡Hasta | los | peces | quieren | saludarte!",
+        "en": "Even | the | fish | want | to-greet-you!",
+        "lt": "Net | — | žuvys | nori | pasisveikinti su tavimi!",
         "natEn": "Even the fish want to say hi!",
         "natLt": "Net žuvys nori su tavim pasisveikinti!"
       }
     ],
     "signature": {
-      "es": "Snorkel en la bahía",
-      "en": "Snorkeling in the Bay",
-      "lt": "Paviršinis nardymas įlankoje"
+      "es": "Snorkel | en | la | bahía",
+      "en": "Snorkeling | in | the | bay",
+      "lt": "Paviršinis nardymas | — | — | įlankoje",
+      "natEn": "Snorkeling in the Bay",
+      "natLt": "Paviršinis nardymas įlankoje"
     },
     "find": "cenote-tour",
     "open": null,
@@ -425,22 +449,24 @@
       "poster"
     ],
     "headline": {
-      "es": "¿Una pausa?",
-      "en": "A little break?",
-      "lt": "Gal trumpa pertrauka?"
+      "es": "¿Una | pausa?",
+      "en": "A | break?",
+      "lt": "— | Pertrauka?",
+      "natEn": "A little break?",
+      "natLt": "Gal trumpa pertrauka?"
     },
     "lines": [
       {
-        "es": "Tus palabras descansan.",
-        "en": "Your words take breaks.",
-        "lt": "Tavo žodžiai ilsisi.",
+        "es": "Tus | palabras | descansan.",
+        "en": "Your | words | rest.",
+        "lt": "Tavo | žodžiai | ilsisi.",
         "natEn": "Your words can take a break too.",
         "natLt": "Tavo žodžiai irgi gali pailsėti."
       },
       {
-        "es": "Si dejas pausas | entre repasos, | puedes recordar las palabras | por más tiempo.",
-        "en": "If you leave gaps | between reviews, | you can remember words | for longer.",
-        "lt": "Jei darai pertraukas | tarp kartojimų, | žodžius gali atsiminti | ilgesnį laiką.",
+        "es": "Si | dejas | pausas | entre | repasos, | puedes | recordar | las | palabras | por | más | tiempo.",
+        "en": "If | you-leave | gaps | between | reviews, | you-can | remember | the | words | for | more | time.",
+        "lt": "Jei | palieki | pertraukas | tarp | kartojimų, | gali | atsiminti | — | žodžius | — | daugiau | laiko.",
         "natEn": "Spacing out your reviews can help you remember words longer.",
         "natLt": "Kartok su pertraukomis, kad žodžiai ilgiau išliktų atmintyje."
       }
@@ -477,37 +503,41 @@
       "radio"
     ],
     "headline": {
-      "es": "¡Tomas al micrófono!",
-      "en": "Tomas on the mic!",
-      "lt": "Tomas prie mikrofono!"
+      "es": "¡Tomas | al | micrófono!",
+      "en": "Tomas | at-the | mic!",
+      "lt": "Tomas | prie | mikrofono!",
+      "natEn": "Tomas on the mic!",
+      "natLt": "Tomas prie mikrofono!"
     },
     "lines": [
       {
-        "es": "Soy Tomas.",
-        "en": "I’m Tomas.",
-        "lt": "Čia Tomas.",
+        "es": "Soy | Tomas.",
+        "en": "I-am | Tomas.",
+        "lt": "Esu | Tomas.",
         "natEn": "Hi, I’m Tomas.",
         "natLt": "Labas, čia Tomas."
       },
       {
-        "es": "Tú pon el ritmo.",
-        "en": "You set the beat.",
-        "lt": "Tu pasirūpink ritmu.",
+        "es": "Tú | pon | el | ritmo.",
+        "en": "You | set | the | beat.",
+        "lt": "Tu | nustatyk | — | ritmą.",
         "natEn": "You set the beat.",
         "natLt": "Tu pasirūpink ritmu."
       },
       {
-        "es": "Yo pongo el café.",
-        "en": "I’ll bring the coffee.",
-        "lt": "Aš parūpinsiu kavos.",
+        "es": "Yo | pongo | el | café.",
+        "en": "I | provide | the | coffee.",
+        "lt": "Aš | parūpinu | — | kavos.",
         "natEn": "I’ll bring the coffee.",
         "natLt": "O aš parūpinsiu kavos."
       }
     ],
     "signature": {
       "es": "Café La Ceiba",
-      "en": "Café La Ceiba",
-      "lt": "Kavinė „La Ceiba“"
+      "en": "La Ceiba Café",
+      "lt": "Kavinė „La Ceiba“",
+      "natEn": "Café La Ceiba",
+      "natLt": "Kavinė „La Ceiba“"
     },
     "find": "sunny-cup",
     "open": null,
@@ -533,37 +563,41 @@
       "window"
     ],
     "headline": {
-      "es": "¡Concha a la vista!",
-      "en": "Sweet roll spotted!",
-      "lt": "Bandelė jau čia!"
+      "es": "¡Concha | a la vista!",
+      "en": "Sweet-roll | in sight!",
+      "lt": "Bandelė | akiratyje!",
+      "natEn": "Sweet roll spotted!",
+      "natLt": "Bandelė jau čia!"
     },
     "lines": [
       {
-        "es": "¡Café de olla | y una concha!",
-        "en": "Café de olla | and a sweet roll!",
-        "lt": "Puode virta kava | ir saldi bandelė!",
+        "es": "¡Café de olla | y | una | concha!",
+        "en": "Café de olla | and | a | sweet-roll!",
+        "lt": "Puode virta kava | ir | — | saldi bandelė!",
         "natEn": "Café de olla and a concha!",
         "natLt": "Puode virta kava ir saldi bandelė!"
       },
       {
-        "es": "El café va | en el vaso.",
-        "en": "The coffee goes | in the cup.",
-        "lt": "Kava keliauja | į puodelį.",
+        "es": "El | café | va | en | el | vaso.",
+        "en": "The | coffee | goes | in | the | glass.",
+        "lt": "— | Kava | keliauja | į | — | stiklinę.",
         "natEn": "The coffee goes in the cup.",
         "natLt": "Kava keliauja į puodelį."
       },
       {
-        "es": "La concha va | en la panza.",
-        "en": "The sweet roll goes | in your belly.",
-        "lt": "Bandelė keliauja | į tavo pilvą.",
+        "es": "La | concha | va | en | la | panza.",
+        "en": "The | sweet-roll | goes | in | the | belly.",
+        "lt": "— | Bandelė | keliauja | į | — | pilvą.",
         "natEn": "The concha goes straight to your belly.",
         "natLt": "O bandelė – tiesiai į pilvą."
       }
     ],
     "signature": {
       "es": "Café La Ceiba",
-      "en": "Café “La Ceiba”",
-      "lt": "Kavinė „La Ceiba“"
+      "en": "La Ceiba Café",
+      "lt": "Kavinė „La Ceiba“",
+      "natEn": "Café “La Ceiba”",
+      "natLt": "Kavinė „La Ceiba“"
     },
     "find": "sunny-cup",
     "open": null,
@@ -589,37 +623,41 @@
       "poster"
     ],
     "headline": {
-      "es": "Llegó toda la familia",
-      "en": "The whole family’s here",
-      "lt": "Atvažiavo visa šeima"
+      "es": "Llegó | toda | la | familia",
+      "en": "Arrived | all | the | family",
+      "lt": "Atvažiavo | visa | — | šeima",
+      "natEn": "The whole family’s here",
+      "natLt": "Atvažiavo visa šeima"
     },
     "lines": [
       {
-        "es": "Suena el timbre.",
-        "en": "The doorbell rings.",
-        "lt": "Suskamba durų skambutis.",
+        "es": "Suena | el | timbre.",
+        "en": "Rings | the | doorbell.",
+        "lt": "Suskamba | — | durų skambutis.",
         "natEn": "The doorbell rings.",
         "natLt": "Suskamba durų skambutis."
       },
       {
-        "es": "Todos hablan | al mismo tiempo.",
-        "en": "They all talk | at the same time.",
-        "lt": "Visi kalba | vienu metu.",
+        "es": "Todos | hablan | al mismo tiempo.",
+        "en": "Everyone | talks | at the same time.",
+        "lt": "Visi | kalba | vienu metu.",
         "natEn": "They all talk at the same time.",
         "natLt": "Visi kalba vienu metu."
       },
       {
-        "es": "Ya suena | «La cumbia de la familia».",
-        "en": "Now playing | “Family Cumbia.”",
-        "lt": "Jau skamba | „Šeimos kumbija“.",
+        "es": "Ya | suena | «La cumbia de la familia».",
+        "en": "Already | plays | “Family Cumbia”.",
+        "lt": "Jau | skamba | „Šeimos kumbija“.",
         "natEn": "“Family Cumbia” is playing now.",
         "natLt": "Jau skamba „Šeimos kumbija“."
       }
     ],
     "signature": {
       "es": "Karaoke del Café La Ceiba",
-      "en": "Karaoke at Café La Ceiba",
-      "lt": "Karaokė kavinėje „La Ceiba“"
+      "en": "Karaoke at La Ceiba Café",
+      "lt": "Karaokė kavinėje „La Ceiba“",
+      "natEn": "Karaoke at Café La Ceiba",
+      "natLt": "Karaokė kavinėje „La Ceiba“"
     },
     "find": "sunny-cup",
     "open": {
@@ -649,22 +687,24 @@
       "poster"
     ],
     "headline": {
-      "es": "¿Mapa o manos?",
-      "en": "Map or hand gestures?",
-      "lt": "Žemėlapis ar gestai?"
+      "es": "¿Mapa | o | manos?",
+      "en": "Map | or | hands?",
+      "lt": "Žemėlapis | ar | rankos?",
+      "natEn": "Map or hand gestures?",
+      "natLt": "Žemėlapis ar gestai?"
     },
     "lines": [
       {
-        "es": "«¿Me lo repite | más despacio?»",
-        "en": "“Could you repeat that | more slowly?”",
-        "lt": "„Gal pakartotumėte | truputį lėčiau?“",
+        "es": "«¿Me | lo | repite | más despacio?»",
+        "en": "“To-me | it | you-repeat | more slowly?”",
+        "lt": "„Man | tai | pakartotumėte | lėčiau?“",
         "natEn": "“Could you repeat that more slowly?”",
         "natLt": "„Gal pakartotumėte truputį lėčiau?“"
       },
       {
-        "es": "Tengo las manos | listas para explicar.",
-        "en": "My hands are | ready to explain.",
-        "lt": "Mano rankos | pasiruošusios paaiškinti.",
+        "es": "Tengo | las | manos | listas | para | explicar.",
+        "en": "I-have | the | hands | ready | to | explain.",
+        "lt": "Turiu | — | rankas | pasiruošusias | — | paaiškinti.",
         "natEn": "I can explain with my hands, too.",
         "natLt": "Galiu paaiškinti ir rankom."
       }
@@ -698,22 +738,24 @@
       "bus-stop"
     ],
     "headline": {
-      "es": "Pan en dos idiomas",
-      "en": "Bread in two languages",
-      "lt": "Duona dviem kalbomis"
+      "es": "Pan | en | dos | idiomas",
+      "en": "Bread | in | two | languages",
+      "lt": "Duona | — | dviem | kalbomis",
+      "natEn": "Bread in two languages",
+      "natLt": "Duona dviem kalbomis"
     },
     "lines": [
       {
-        "es": "Primero dice «pan».",
-        "en": "First he says “pan.”",
-        "lt": "Pirmiausia jis sako „pan“.",
+        "es": "Primero | dice | «pan».",
+        "en": "First | he-says | “pan”.",
+        "lt": "Pirmiausia | sako | „pan“.",
         "natEn": "First he says “pan.”",
         "natLt": "Pirmiausia jis sako „pan“."
       },
       {
-        "es": "Luego alguien dice «chleb».",
-        "en": "Then someone says “chleb.”",
-        "lt": "Paskui kažkas sako „chleb“.",
+        "es": "Luego | alguien | dice | «chleb».",
+        "en": "Then | someone | says | “chleb”.",
+        "lt": "Paskui | kažkas | sako | „chleb“.",
         "natEn": "Then someone says “chleb.”",
         "natLt": "Paskui kažkas sako „chleb“."
       },
@@ -758,30 +800,34 @@
       "poster"
     ],
     "headline": {
-      "es": "¡Va la pelota!",
-      "en": "Here comes the ball!",
-      "lt": "Atskrenda kamuolys!"
+      "es": "¡Va | la | pelota!",
+      "en": "Goes | the | ball!",
+      "lt": "Skrenda | — | kamuolys!",
+      "natEn": "Here comes the ball!",
+      "natLt": "Atskrenda kamuolys!"
     },
     "lines": [
       {
-        "es": "Vine a nadar.",
-        "en": "I came to swim.",
-        "lt": "Atėjau paplaukioti.",
+        "es": "Vine | a | nadar.",
+        "en": "I-came | to | swim.",
+        "lt": "Atėjau | — | paplaukioti.",
         "natEn": "I came to swim.",
         "natLt": "Atėjau paplaukioti."
       },
       {
-        "es": "¡Ahora me toca | cachar la pelota!",
-        "en": "Now it’s my turn | to catch the ball!",
-        "lt": "Dabar mano eilė | gaudyti kamuolį!",
+        "es": "¡Ahora | me | toca | cachar | la | pelota!",
+        "en": "Now | to-me | it-falls | to-catch | the | ball!",
+        "lt": "Dabar | man | tenka | gaudyti | — | kamuolį!",
         "natEn": "Now it’s my turn to catch the ball!",
         "natLt": "Dabar mano eilė gaudyti kamuolį!"
       }
     ],
     "signature": {
       "es": "Hotel Mar Azul",
-      "en": "The hotel",
-      "lt": "Viešbutis"
+      "en": "Blue Sea Hotel",
+      "lt": "„Hotel Mar Azul“ viešbutis",
+      "natEn": "The hotel",
+      "natLt": "Viešbutis"
     },
     "find": "hotel",
     "open": null,
@@ -806,15 +852,17 @@
       "poster"
     ],
     "headline": {
-      "es": "Una página conocida",
-      "en": "A familiar page",
-      "lt": "Pažįstamas puslapis"
+      "es": "Una | página | conocida",
+      "en": "A | page | familiar",
+      "lt": "— | Puslapis | pažįstamas",
+      "natEn": "A familiar page",
+      "natLt": "Pažįstamas puslapis"
     },
     "lines": [
       {
-        "es": "Si conoces más palabras, | leer es más fácil.",
-        "en": "If you know more words, | reading is easier.",
-        "lt": "Kai pažįsti daugiau žodžių, | skaityti lengviau.",
+        "es": "Si | conoces | más | palabras, | leer | es | más fácil.",
+        "en": "If | you-know | more | words, | reading | is | easier.",
+        "lt": "Jei | pažįsti | daugiau | žodžių, | skaityti | yra | lengviau.",
         "natEn": "Reading is easier when you know more of the words.",
         "natLt": "Kai tekste pažįsti daugiau žodžių, skaityti lengviau."
       }
@@ -851,30 +899,34 @@
       "billboard"
     ],
     "headline": {
-      "es": "¡Olas, olitas!",
-      "en": "Waves, little waves!",
-      "lt": "Bangos, bangelės!"
+      "es": "¡Olas, | olitas!",
+      "en": "Waves, | little-waves!",
+      "lt": "Bangos, | bangelės!",
+      "natEn": "Waves, little waves!",
+      "natLt": "Bangos, bangelės!"
     },
     "lines": [
       {
-        "es": "¡Tabla para ti, | olita para empezar!",
-        "en": "A board for you, | a small starter wave!",
-        "lt": "Tau – banglentė, | pradžiai – maža banga!",
+        "es": "¡Tabla | para | ti, | olita | para | empezar!",
+        "en": "Board | for | you, | little-wave | to | start!",
+        "lt": "Banglentė | — | tau, | bangelė | — | pradėti!",
         "natEn": "A board for you and a little wave to start!",
         "natLt": "Tau – banglentė, o pradžiai – maža banga!"
       },
       {
-        "es": "Tu peinado | se queda en tierra.",
-        "en": "Your hairdo | stays on land.",
-        "lt": "Tavo šukuosena | liks ant kranto.",
+        "es": "Tu | peinado | se queda | en | tierra.",
+        "en": "Your | hairdo | stays | on | land.",
+        "lt": "Tavo | šukuosena | lieka | ant | kranto.",
         "natEn": "Your hairdo stays on land.",
         "natLt": "Tavo šukuosena liks ant kranto."
       }
     ],
     "signature": {
       "es": "Escuela de Surf La Ola",
-      "en": "Surf school and gear rental",
-      "lt": "Banglenčių mokykla ir įrangos nuoma"
+      "en": "La Ola Surf School",
+      "lt": "„La Ola“ banglenčių mokykla",
+      "natEn": "Surf school and gear rental",
+      "natLt": "Banglenčių mokykla ir įrangos nuoma"
     },
     "find": "surf-palapa",
     "open": null,
@@ -900,15 +952,17 @@
       "window"
     ],
     "headline": {
-      "es": "Tres picos, un sombrero",
-      "en": "Three corners, one hat",
-      "lt": "Trys kampai, viena skrybėlė"
+      "es": "Tres | picos, | un | sombrero",
+      "en": "Three | corners, | one | hat",
+      "lt": "Trys | kampai, | viena | skrybėlė",
+      "natEn": "Three corners, one hat",
+      "natLt": "Trys kampai, viena skrybėlė"
     },
     "lines": [
       {
-        "es": "Un molinero, | su esposa | y un sombrero.",
-        "en": "A miller, | his wife, | and a hat.",
-        "lt": "Vienas malūnininkas, | jo žmona | ir skrybėlė.",
+        "es": "Un | molinero, | su | esposa | y | un | sombrero.",
+        "en": "A | miller, | his | wife | and | a | hat.",
+        "lt": "— | Malūnininkas, | jo | žmona | ir | — | skrybėlė.",
         "natEn": "A miller, his wife, and a hat.",
         "natLt": "Malūnininkas, jo žmona ir skrybėlė."
       },
@@ -953,30 +1007,34 @@
       "bus-stop"
     ],
     "headline": {
-      "es": "¿Maleta de paseo?",
-      "en": "Suitcase out sightseeing?",
-      "lt": "Lagaminas išėjo pasidairyti?"
+      "es": "¿Maleta | de paseo?",
+      "en": "Suitcase | on an outing?",
+      "lt": "Lagaminas | išėjęs pasivaikščioti?",
+      "natEn": "Suitcase out sightseeing?",
+      "natLt": "Lagaminas išėjo pasidairyti?"
     },
     "lines": [
       {
-        "es": "¿Has visto | mi maleta?",
-        "en": "Have you seen | my suitcase?",
-        "lt": "Ar matei | mano lagaminą?",
+        "es": "¿Has visto | mi | maleta?",
+        "en": "Have you seen | my | suitcase?",
+        "lt": "Ar matei | mano | lagaminą?",
         "natEn": "Have you seen my suitcase?",
         "natLt": "Ar matei mano lagaminą?"
       },
       {
-        "es": "Espero que vuelva | con fotos.",
-        "en": "I hope it returns | with pictures.",
-        "lt": "Tikiuosi, sugrįš | su nuotraukomis.",
+        "es": "Espero | que | vuelva | con | fotos.",
+        "en": "I-hope | that | it-returns | with | pictures.",
+        "lt": "Tikiuosi | kad | sugrįš | su | nuotraukomis.",
         "natEn": "I hope it comes back with pictures.",
         "natLt": "Tikiuosi, bent grįš su nuotraukom."
       }
     ],
     "signature": {
       "es": "Aeropuerto de Puerto Colibrí",
-      "en": "The airport",
-      "lt": "Oro uostas"
+      "en": "Puerto Colibrí Airport",
+      "lt": "Puerto Colibrí oro uostas",
+      "natEn": "The airport",
+      "natLt": "Oro uostas"
     },
     "find": "airport",
     "open": null,
@@ -1001,22 +1059,24 @@
       "radio"
     ],
     "headline": {
-      "es": "Capítulo para llevar",
-      "en": "A chapter to go",
-      "lt": "Skyrius išsinešti"
+      "es": "Capítulo | para llevar",
+      "en": "Chapter | to go",
+      "lt": "Skyrius | išsinešti",
+      "natEn": "A chapter to go",
+      "natLt": "Skyrius išsinešti"
     },
     "lines": [
       {
-        "es": "Tu libro | va contigo.",
-        "en": "Your book | comes with you.",
-        "lt": "Tavo knyga | keliauja kartu.",
+        "es": "Tu | libro | va | contigo.",
+        "en": "Your | book | goes | with-you.",
+        "lt": "Tavo | knyga | keliauja | su tavimi.",
         "natEn": "Your book can come along.",
         "natLt": "Knyga keliauja kartu su tavim."
       },
       {
-        "es": "Busca la estación | Libros FM.",
-        "en": "Look for the station | Libros FM.",
-        "lt": "Rinkis stotį | „Libros FM“.",
+        "es": "Busca | la | estación | Libros FM.",
+        "en": "Look-for | the | station | Libros FM.",
+        "lt": "Rask | — | stotį | „Libros FM“.",
         "natEn": "Tune in to Libros FM.",
         "natLt": "Įsijunk „Libros FM“."
       }
@@ -1050,22 +1110,24 @@
       "window"
     ],
     "headline": {
-      "es": "Solo estoy viendo",
-      "en": "Just looking around",
-      "lt": "Tik dairausi"
+      "es": "Solo | estoy | viendo",
+      "en": "Only | I-am | looking",
+      "lt": "Tik | — | dairausi",
+      "natEn": "Just looking around",
+      "natLt": "Tik dairausi"
     },
     "lines": [
       {
-        "es": "Dije «solo estoy viendo».",
-        "en": "I said “just looking.”",
-        "lt": "„Tik dairausi“, – sakiau.",
+        "es": "Dije | «solo | estoy | viendo».",
+        "en": "I-said | “only | I-am | looking”.",
+        "lt": "Sakiau | „tik | — | dairausi“.",
         "natEn": "I said I was just looking.",
         "natLt": "Sakiau, kad tik dairausi."
       },
       {
-        "es": "Y acabé | en el probador.",
-        "en": "I wound up | in the fitting room.",
-        "lt": "O atsidūriau | matavimosi kabinoje.",
+        "es": "Y | acabé | en | el | probador.",
+        "en": "And | I-ended-up | in | the | fitting-room.",
+        "lt": "O | atsidūriau | — | — | matavimosi kabinoje.",
         "natEn": "And here I am in the fitting room.",
         "natLt": "O štai jau matuojuosi."
       }
@@ -1099,37 +1161,41 @@
       "window"
     ],
     "headline": {
-      "es": "Cinco minutos más",
-      "en": "Five more minutes",
-      "lt": "Dar penkios minutės"
+      "es": "Cinco | minutos | más",
+      "en": "Five | minutes | more",
+      "lt": "Penkios | minutės | daugiau",
+      "natEn": "Five more minutes",
+      "natLt": "Dar penkios minutės"
     },
     "lines": [
       {
-        "es": "Salí de prisa.",
-        "en": "I rushed out.",
-        "lt": "Išlėkiau paskubom.",
+        "es": "Salí | de prisa.",
+        "en": "I-went-out | in a hurry.",
+        "lt": "Išėjau | paskubom.",
         "natEn": "I rushed out.",
         "natLt": "Išlėkiau paskubom."
       },
       {
-        "es": "Traigo la camisa | al revés.",
-        "en": "My shirt is | on backward.",
-        "lt": "Marškinius apsivilkau | atbulai.",
+        "es": "Traigo | la | camisa | al revés.",
+        "en": "I-am-wearing | the | shirt | backward.",
+        "lt": "Vilkiu | — | marškinius | atbulai.",
         "natEn": "I’ve got my shirt on backward.",
         "natLt": "Marškinius apsivilkau atbulai."
       },
       {
-        "es": "Suena «Merengue del despertador».",
-        "en": "Here’s “Alarm Clock Merengue.”",
-        "lt": "Skamba „Žadintuvo merengė“.",
+        "es": "Suena | «Merengue del despertador».",
+        "en": "Plays | “Alarm Clock Merengue”.",
+        "lt": "Skamba | „Žadintuvo merengė“.",
         "natEn": "Here’s “Alarm Clock Merengue.”",
         "natLt": "Skamba „Žadintuvo merengė“."
       }
     ],
     "signature": {
       "es": "Karaoke del Café La Ceiba",
-      "en": "Karaoke at Café La Ceiba",
-      "lt": "Karaokė kavinėje „La Ceiba“"
+      "en": "Karaoke at La Ceiba Café",
+      "lt": "Karaokė kavinėje „La Ceiba“",
+      "natEn": "Karaoke at Café La Ceiba",
+      "natLt": "Karaokė kavinėje „La Ceiba“"
     },
     "find": "sunny-cup",
     "open": {
@@ -1159,37 +1225,41 @@
       "poster"
     ],
     "headline": {
-      "es": "¡La rana, la rana!",
-      "en": "The frog, the frog!",
-      "lt": "Varlė, varlė!"
+      "es": "¡La | rana, | la | rana!",
+      "en": "The | frog, | the | frog!",
+      "lt": "— | Varlė, | — | varlė!",
+      "natEn": "The frog, the frog!",
+      "natLt": "Varlė, varlė!"
     },
     "lines": [
       {
-        "es": "¡Salta la rana!",
-        "en": "The frog jumps!",
-        "lt": "Varlė pašoko!",
+        "es": "¡Salta | la | rana!",
+        "en": "Jumps | the | frog!",
+        "lt": "Šoka | — | varlė!",
         "natEn": "The frog jumps!",
         "natLt": "Varlė pašoko!"
       },
       {
-        "es": "¡Del charco | a tu tabla!",
-        "en": "From the puddle | onto your board!",
-        "lt": "Iš balos | ant tavo lentelės!",
+        "es": "¡Del | charco | a | tu | tabla!",
+        "en": "From-the | puddle | onto | your | board!",
+        "lt": "Iš | balos | ant | tavo | lentelės!",
         "natEn": "From the puddle onto your board!",
         "natLt": "Iš balos ant tavo lentelės!"
       },
       {
-        "es": "Juega lotería | en el zócalo.",
-        "en": "Play lotería | in the square.",
-        "lt": "Pažaisk loteriją | centrinėje aikštėje.",
+        "es": "Juega | lotería | en | el | zócalo.",
+        "en": "Play | lotería | in | the | main-square.",
+        "lt": "Žaisk | loteriją | — | — | centrinėje aikštėje.",
         "natEn": "Play lotería in the square.",
         "natLt": "Pažaisk loteriją centrinėje aikštėje."
       }
     ],
     "signature": {
-      "es": "Zócalo · Tianguis",
-      "en": "The main square and its market stalls",
-      "lt": "Centrinė aikštė ir jos turgaus prekystaliai"
+      "es": "Zócalo | · | Tianguis",
+      "en": "Main-square | · | Street-market",
+      "lt": "Centrinė aikštė | · | Lauko turgus",
+      "natEn": "The main square and its market stalls",
+      "natLt": "Centrinė aikštė ir jos turgaus prekystaliai"
     },
     "find": "town-square",
     "open": null,
@@ -1215,15 +1285,17 @@
       "bus-stop"
     ],
     "headline": {
-      "es": "Un paquete viajero",
-      "en": "One well-traveled package",
-      "lt": "Siuntinys keliauninkas"
+      "es": "Un | paquete | viajero",
+      "en": "A | package | traveling",
+      "lt": "— | Siuntinys | keliauninkas",
+      "natEn": "One well-traveled package",
+      "natLt": "Siuntinys keliauninkas"
     },
     "lines": [
       {
-        "es": "Mi paquete | tiene más sellos | que mi pasaporte.",
-        "en": "My package | has more stamps | than my passport.",
-        "lt": "Ant mano siuntinio | daugiau pašto ženklų | nei mano pase antspaudų.",
+        "es": "Mi | paquete | tiene | más | sellos | que | mi | pasaporte.",
+        "en": "My | package | has | more | stamps | than | my | passport.",
+        "lt": "Mano | siuntinys | turi | daugiau | pašto ženklų | nei | mano | pasas.",
         "natEn": "My package has more stamps than my passport.",
         "natLt": "Ant mano siuntinio daugiau pašto ženklų nei antspaudų pase."
       }
@@ -1256,15 +1328,17 @@
       "poster"
     ],
     "headline": {
-      "es": "Palabras con pista",
-      "en": "Words with clues",
-      "lt": "Žodžiai su užuomina"
+      "es": "Palabras | con | pista",
+      "en": "Words | with | a-clue",
+      "lt": "Žodžiai | su | užuomina",
+      "natEn": "Words with clues",
+      "natLt": "Žodžiai su užuomina"
     },
     "lines": [
       {
-        "es": "Las traducciones breves | pueden ayudarte | a aprender palabras | mientras lees.",
-        "en": "Short translations | can help you | learn words | as you read.",
-        "lt": "Trumpi vertimai | gali padėti | išmokti žodžių | skaitant tekstą.",
+        "es": "Las | traducciones | breves | pueden | ayudarte | a | aprender | palabras | mientras | lees.",
+        "en": "The | translations | short | can | help-you | to | learn | words | while | you-read.",
+        "lt": "— | Vertimai | trumpi | gali | padėti tau | — | išmokti | žodžių | kol | skaitai.",
         "natEn": "Short translations can help you learn words while you read.",
         "natLt": "Trumpi vertimai padeda įsidėmėti žodžius skaitant."
       }
@@ -1301,22 +1375,24 @@
       "bus-stop"
     ],
     "headline": {
-      "es": "¿Motor con diploma?",
-      "en": "Engine with a degree?",
-      "lt": "Variklis su diplomu?"
+      "es": "¿Motor | con | diploma?",
+      "en": "Engine | with | a-degree?",
+      "lt": "Variklis | su | diplomu?",
+      "natEn": "Engine with a degree?",
+      "natLt": "Variklis su diplomu?"
     },
     "lines": [
       {
-        "es": "El carro hace ruido.",
-        "en": "The car makes noise.",
-        "lt": "Automobilis kelia triukšmą.",
+        "es": "El | carro | hace | ruido.",
+        "en": "The | car | makes | noise.",
+        "lt": "— | Automobilis | kelia | triukšmą.",
         "natEn": "The car makes noise.",
         "natLt": "Automobilis kelia triukšmą."
       },
       {
-        "es": "Ernesto lo escucha.",
-        "en": "Ernesto listens to it.",
-        "lt": "Ernesto klausosi variklio.",
+        "es": "Ernesto | lo | escucha.",
+        "en": "Ernesto | it | listens-to.",
+        "lt": "Ernesto | jo | klausosi.",
         "natEn": "Ernesto listens to the engine.",
         "natLt": "Ernesto klausosi variklio."
       },
@@ -1361,30 +1437,34 @@
       "billboard"
     ],
     "headline": {
-      "es": "Mi plan de vacaciones",
-      "en": "My vacation plan",
-      "lt": "Mano atostogų planas"
+      "es": "Mi | plan | de | vacaciones",
+      "en": "My | plan | for | vacation",
+      "lt": "Mano | planas | — | atostogų",
+      "natEn": "My vacation plan",
+      "natLt": "Mano atostogų planas"
     },
     "lines": [
       {
-        "es": "Ya abrí | una cuenta de ahorro.",
-        "en": "I opened | a savings account.",
-        "lt": "Jau atidariau | taupomąją sąskaitą.",
+        "es": "Ya | abrí | una | cuenta de ahorro.",
+        "en": "Already | I-opened | a | savings account.",
+        "lt": "Jau | atidariau | — | taupomąją sąskaitą.",
         "natEn": "I’ve opened a savings account.",
         "natLt": "Jau atsidariau taupomąją sąskaitą."
       },
       {
-        "es": "La playa | ya tiene fecha.",
-        "en": "My beach trip | has a date now.",
-        "lt": "Kelionė prie jūros | jau turi datą.",
+        "es": "La | playa | ya | tiene | fecha.",
+        "en": "The | beach | already | has | a-date.",
+        "lt": "— | Paplūdimys | jau | turi | datą.",
         "natEn": "Now I’ve got a date for my beach trip.",
         "natLt": "Jau žinau, kada važiuosiu prie jūros."
       }
     ],
     "signature": {
       "es": "Banco del Puerto",
-      "en": "The bank",
-      "lt": "Bankas"
+      "en": "Harbor Bank",
+      "lt": "„Banco del Puerto“ bankas",
+      "natEn": "The bank",
+      "natLt": "Bankas"
     },
     "find": "bank",
     "open": null,
@@ -1410,30 +1490,34 @@
       "poster"
     ],
     "headline": {
-      "es": "¡Directo al charco!",
-      "en": "Right into the puddle!",
-      "lt": "Tiesiai į balą!"
+      "es": "¡Directo | al | charco!",
+      "en": "Straight | into-the | puddle!",
+      "lt": "Tiesiai | į | balą!",
+      "natEn": "Right into the puddle!",
+      "natLt": "Tiesiai į balą!"
     },
     "lines": [
       {
-        "es": "Botas puestas.",
-        "en": "Boots on.",
-        "lt": "Batai jau apauti.",
+        "es": "Botas | puestas.",
+        "en": "Boots | on.",
+        "lt": "Batai | apauti.",
         "natEn": "Boots are on.",
         "natLt": "Batus jau apsiaviau."
       },
       {
-        "es": "Que suene | «Reggae del paraguas».",
-        "en": "Let’s hear | “Umbrella Reggae.”",
-        "lt": "Tegul skamba | „Skėčio regis“.",
+        "es": "Que | suene | «Reggae del paraguas».",
+        "en": "May | it-play | “Umbrella Reggae”.",
+        "lt": "Tegul | skamba | „Skėčio regis“.",
         "natEn": "Let’s hear “Umbrella Reggae.”",
         "natLt": "Tegul skamba „Skėčio regis“."
       }
     ],
     "signature": {
       "es": "Karaoke del Café La Ceiba",
-      "en": "Karaoke at Café La Ceiba",
-      "lt": "Karaokė kavinėje „La Ceiba“"
+      "en": "Karaoke at La Ceiba Café",
+      "lt": "Karaokė kavinėje „La Ceiba“",
+      "natEn": "Karaoke at Café La Ceiba",
+      "natLt": "Karaokė kavinėje „La Ceiba“"
     },
     "find": "sunny-cup",
     "open": {
@@ -1463,22 +1547,24 @@
       "bus-stop"
     ],
     "headline": {
-      "es": "Palomitas en silencio",
-      "en": "Popcorn in silence",
-      "lt": "Tylūs spragėsiai"
+      "es": "Palomitas | en | silencio",
+      "en": "Popcorn | in | silence",
+      "lt": "Spragėsiai | — | tyloje",
+      "natEn": "Popcorn in silence",
+      "natLt": "Tylūs spragėsiai"
     },
     "lines": [
       {
-        "es": "Dos boletos, por favor.",
-        "en": "Two tickets, please.",
-        "lt": "Du bilietus, prašau.",
+        "es": "Dos | boletos, | por favor.",
+        "en": "Two | tickets, | please.",
+        "lt": "Du | bilietus, | prašau.",
         "natEn": "Two tickets, please.",
         "natLt": "Du bilietus, prašau."
       },
       {
-        "es": "Y que las palomitas | suenen bajito.",
-        "en": "And let the popcorn | crunch quietly.",
-        "lt": "Ir kad spragėsiai | tyliai traškėtų.",
+        "es": "Y | que | las | palomitas | suenen | bajito.",
+        "en": "And | may | the | popcorn | sound | quiet.",
+        "lt": "Ir | tegul | — | spragėsiai | skamba | tyliai.",
         "natEn": "Can I get the quiet kind of popcorn?",
         "natLt": "Ir tokių spragėsių, kur tyliai traška."
       }
@@ -1512,22 +1598,24 @@
       "bus-stop"
     ],
     "headline": {
-      "es": "Por el atajo",
-      "en": "Take the shortcut",
-      "lt": "Suk trumpesniu keliu"
+      "es": "Por | el | atajo",
+      "en": "Via | the | shortcut",
+      "lt": "— | — | Trumpesniu keliu",
+      "natEn": "Take the shortcut",
+      "natLt": "Suk trumpesniu keliu"
     },
     "lines": [
       {
-        "es": "Tu pasajero dice | a dónde va.",
-        "en": "Your passenger says | where they’re headed.",
-        "lt": "Tavo keleivis pasako, | kur važiuoja.",
+        "es": "Tu | pasajero | dice | a dónde | va.",
+        "en": "Your | passenger | says | where to | they-go.",
+        "lt": "Tavo | keleivis | pasako | kur | važiuoja.",
         "natEn": "Your passenger says where they’re headed.",
         "natLt": "Tavo keleivis pasako, kur važiuoja."
       },
       {
-        "es": "¿Conoces un atajo?",
-        "en": "Know a shortcut?",
-        "lt": "Žinai trumpesnį kelią?",
+        "es": "¿Conoces | un | atajo?",
+        "en": "You-know | a | shortcut?",
+        "lt": "Žinai | — | trumpesnį kelią?",
         "natEn": "Do you know a shortcut?",
         "natLt": "O gal žinai trumpesnį kelią?"
       }
@@ -1561,22 +1649,24 @@
       "bus-stop"
     ],
     "headline": {
-      "es": "¿Quién llora aquí?",
-      "en": "Who’s crying in here?",
-      "lt": "Kas čia verkia?"
+      "es": "¿Quién | llora | aquí?",
+      "en": "Who | cries | here?",
+      "lt": "Kas | verkia | čia?",
+      "natEn": "Who’s crying in here?",
+      "natLt": "Kas čia verkia?"
     },
     "lines": [
       {
-        "es": "Fue la cebolla.",
-        "en": "It was the onion.",
-        "lt": "Čia kaltas svogūnas.",
+        "es": "Fue | la | cebolla.",
+        "en": "It-was | the | onion.",
+        "lt": "Tai buvo | — | svogūnas.",
         "natEn": "It was the onion.",
         "natLt": "Čia kaltas svogūnas."
       },
       {
-        "es": "Más palabras de cocina | en el vocabulario.",
-        "en": "More cooking words | in the vocabulary section.",
-        "lt": "Daugiau virtuvės žodžių | – skiltyje „Žodynas“.",
+        "es": "Más | palabras | de | cocina | en | el | vocabulario.",
+        "en": "More | words | of | cooking | in | the | vocabulary.",
+        "lt": "Daugiau | žodžių | — | virtuvės | — | — | žodyne.",
         "natEn": "There are more cooking words in the vocabulary section.",
         "natLt": "Daugiau virtuvės žodžių rasi skiltyje „Žodynas“."
       }
@@ -1614,22 +1704,24 @@
       "window"
     ],
     "headline": {
-      "es": "Mis ojos, por fin",
-      "en": "My eyes, at last",
-      "lt": "Pagaliau matyti akys"
+      "es": "Mis | ojos, | por fin",
+      "en": "My | eyes, | at last",
+      "lt": "Mano | akys, | pagaliau",
+      "natEn": "My eyes, at last",
+      "natLt": "Pagaliau matyti akys"
     },
     "lines": [
       {
-        "es": "Solo el fleco, porfa.",
-        "en": "Just the bangs, please.",
-        "lt": "Tik kirpčiukus, prašau.",
+        "es": "Solo | el | fleco, | porfa.",
+        "en": "Just | the | bangs, | please.",
+        "lt": "Tik | — | kirpčiukus, | prašau.",
         "natEn": "Just the bangs, please.",
         "natLt": "Tik kirpčiukus, prašau."
       },
       {
-        "es": "Ya quiero | volver a ver.",
-        "en": "I’m ready | to see again.",
-        "lt": "Jau noriu | vėl matyti.",
+        "es": "Ya | quiero | volver a ver.",
+        "en": "Already | I-want | to see again.",
+        "lt": "Jau | noriu | vėl matyti.",
         "natEn": "I’m ready to see again.",
         "natLt": "Jau noriu vėl matyti."
       }
@@ -1662,15 +1754,17 @@
       "poster"
     ],
     "headline": {
-      "es": "¿Y si la cantas?",
-      "en": "What if you sing?",
-      "lt": "O jei padainuotum?"
+      "es": "¿Y | si | la | cantas?",
+      "en": "And | if | it | you-sing?",
+      "lt": "O | jei | ją | padainuosi?",
+      "natEn": "What if you sing?",
+      "natLt": "O jei padainuotum?"
     },
     "lines": [
       {
-        "es": "Una frase cantada | puede ser más fácil | de recordar.",
-        "en": "A phrase you sing | may be easier | to remember.",
-        "lt": "Padainuotą frazę | gali būti lengviau | vėliau prisiminti.",
+        "es": "Una | frase | cantada | puede | ser | más fácil | de | recordar.",
+        "en": "A | phrase | sung | can | be | easier | to | remember.",
+        "lt": "— | Frazė | padainuota | gali | būti | lengvesnė | — | prisiminti.",
         "natEn": "A phrase can be easier to remember if you sing it.",
         "natLt": "Frazę gali būti lengviau prisiminti, jei ją padainuoji."
       }
@@ -1707,29 +1801,31 @@
       "billboard"
     ],
     "headline": {
-      "es": "¿Molinos o gigantes?",
-      "en": "Windmills or giants?",
-      "lt": "Malūnai ar milžinai?"
+      "es": "¿Molinos | o | gigantes?",
+      "en": "Windmills | or | giants?",
+      "lt": "Malūnai | ar | milžinai?",
+      "natEn": "Windmills or giants?",
+      "natLt": "Malūnai ar milžinai?"
     },
     "lines": [
       {
-        "es": "Él ve gigantes.",
-        "en": "He sees giants.",
-        "lt": "Jis mato milžinus.",
+        "es": "Él | ve | gigantes.",
+        "en": "He | sees | giants.",
+        "lt": "Jis | mato | milžinus.",
         "natEn": "He sees giants.",
         "natLt": "Jis mato milžinus."
       },
       {
-        "es": "Sancho ve molinos.",
-        "en": "Sancho sees windmills.",
-        "lt": "Sančas mato malūnus.",
+        "es": "Sancho | ve | molinos.",
+        "en": "Sancho | sees | windmills.",
+        "lt": "Sančas | mato | malūnus.",
         "natEn": "Sancho sees windmills.",
         "natLt": "O Sančas mato malūnus."
       },
       {
-        "es": "«Don Quijote | de la Mancha».",
-        "en": "“Don Quixote | of La Mancha.”",
-        "lt": "„Don Kichotas | iš La Mančos“.",
+        "es": "«Don Quijote de la Mancha».",
+        "en": "“Don Quixote of La Mancha”.",
+        "lt": "„Don Kichotas iš La Mančos“.",
         "natEn": "“Don Quixote of La Mancha.”",
         "natLt": "„Don Kichotas iš La Mančos“."
       }
@@ -1767,30 +1863,34 @@
       "poster"
     ],
     "headline": {
-      "es": "¿Una llave o dos?",
-      "en": "One key or two?",
-      "lt": "Vieno rakto ar dviejų?"
+      "es": "¿Una | llave | o | dos?",
+      "en": "One | key | or | two?",
+      "lt": "Vieno | rakto | ar | dviejų?",
+      "natEn": "One key or two?",
+      "natLt": "Vieno rakto ar dviejų?"
     },
     "lines": [
       {
-        "es": "Una para mí.",
-        "en": "One for me.",
-        "lt": "Vieną – man.",
+        "es": "Una | para | mí.",
+        "en": "One | for | me.",
+        "lt": "Vieną | — | man.",
         "natEn": "One for me.",
         "natLt": "Vieną – man."
       },
       {
-        "es": "Otra para cuando | pierda la primera.",
-        "en": "Another for when | I lose the first.",
-        "lt": "Kitą tam atvejui, | jei pirmą pamesiu.",
+        "es": "Otra | para | cuando | pierda | la | primera.",
+        "en": "Another | for | when | I-lose | the | first.",
+        "lt": "Kitą | — | kai | pamesiu | — | pirmą.",
         "natEn": "And another in case I lose the first one.",
         "natLt": "O kitą – jei pirmą pamesiu."
       }
     ],
     "signature": {
       "es": "Hotel Mar Azul",
-      "en": "The hotel",
-      "lt": "Viešbutis"
+      "en": "Blue Sea Hotel",
+      "lt": "„Hotel Mar Azul“ viešbutis",
+      "natEn": "The hotel",
+      "natLt": "Viešbutis"
     },
     "find": "hotel",
     "open": null,
@@ -1815,29 +1915,31 @@
       "radio"
     ],
     "headline": {
-      "es": "Cerca, cerquita",
-      "en": "Close by, really close",
-      "lt": "Arti, visai arti"
+      "es": "Cerca, | cerquita",
+      "en": "Close, | very-close",
+      "lt": "Arti, | visai arti",
+      "natEn": "Close by, really close",
+      "natLt": "Arti, visai arti"
     },
     "lines": [
       {
-        "es": "«¿Qué me recomienda?»",
-        "en": "“What do you recommend?”",
-        "lt": "„Ką man patartumėte?“",
+        "es": "«¿Qué | me | recomienda?»",
+        "en": "“What | to-me | you-recommend?”",
+        "lt": "„Ką | man | rekomenduojate?“",
         "natEn": "“What do you recommend?”",
         "natLt": "„Ką man patartumėte?“"
       },
       {
-        "es": "Algo bien cerquita.",
-        "en": "Something really close.",
-        "lt": "Ką nors visai arti.",
+        "es": "Algo | bien | cerquita.",
+        "en": "Something | really | close-by.",
+        "lt": "Ką nors | labai | arti.",
         "natEn": "Something really close.",
         "natLt": "Ką nors visai arti."
       },
       {
-        "es": "Escúchalo en | Conversaciones FM.",
-        "en": "Hear it on | Conversaciones FM.",
-        "lt": "Išgirsi per | „Conversaciones FM“.",
+        "es": "Escúchalo | en | Conversaciones FM.",
+        "en": "Listen-to-it | on | Conversaciones FM.",
+        "lt": "Išgirsk tai | per | „Conversaciones FM“.",
         "natEn": "Hear it on Conversaciones FM.",
         "natLt": "Išgirsi per „Conversaciones FM“."
       }
@@ -1871,23 +1973,27 @@
       "poster"
     ],
     "headline": {
-      "es": "¿Cuántos años tiene?",
-      "en": "How old is it?",
-      "lt": "Kiek jam metų?"
+      "es": "¿Cuántos | años | tiene?",
+      "en": "How-many | years | it-has?",
+      "lt": "Kiek | metų | turi?",
+      "natEn": "How old is it?",
+      "natLt": "Kiek jam metų?"
     },
     "lines": [
       {
-        "es": "Don Efraín te cuenta | la historia del templo.",
-        "en": "Don Efraín tells you | the temple’s story.",
-        "lt": "Don Efraín tau papasakos | šventyklos istoriją.",
+        "es": "Don | Efraín | te | cuenta | la | historia | del | templo.",
+        "en": "Mr. | Efraín | to-you | tells | the | story | of-the | temple.",
+        "lt": "Ponas | Efraín | tau | pasakoja | — | istoriją | — | šventyklos.",
         "natEn": "Don Efraín tells you the temple’s story.",
         "natLt": "Don Efraín tau papasakos šventyklos istoriją."
       }
     ],
     "signature": {
-      "es": "Zona Arqueológica · Templo del Mar",
-      "en": "The Maya ruins",
-      "lt": "Majų griuvėsiai"
+      "es": "Zona Arqueológica | · | Templo del Mar",
+      "en": "Archaeological Zone | · | Temple of the Sea",
+      "lt": "Archeologinė zona | · | „Templo del Mar“ šventykla",
+      "natEn": "The Maya ruins",
+      "natLt": "Majų griuvėsiai"
     },
     "find": "ruinas",
     "open": null,
@@ -1913,37 +2019,41 @@
       "window"
     ],
     "headline": {
-      "es": "¿Qué dice el camino?",
-      "en": "What’s the road saying?",
-      "lt": "Ką sako kelias?"
+      "es": "¿Qué | dice | el | camino?",
+      "en": "What | says | the | road?",
+      "lt": "Ką | sako | — | kelias?",
+      "natEn": "What’s the road saying?",
+      "natLt": "Ką sako kelias?"
     },
     "lines": [
       {
-        "es": "Enciende el carro.",
-        "en": "Start the car.",
-        "lt": "Užvesk automobilį.",
+        "es": "Enciende | el | carro.",
+        "en": "Start | the | car.",
+        "lt": "Užvesk | — | automobilį.",
         "natEn": "Start the car.",
         "natLt": "Užvesk automobilį."
       },
       {
-        "es": "La primera curva | trae palabras.",
-        "en": "The first turn | comes with words.",
-        "lt": "Už pirmo posūkio | laukia žodžiai.",
+        "es": "La | primera | curva | trae | palabras.",
+        "en": "The | first | turn | brings | words.",
+        "lt": "— | Pirmas | posūkis | atneša | žodžių.",
         "natEn": "Words are waiting around the bend.",
         "natLt": "Už posūkio laukia žodžiai."
       },
       {
-        "es": "En la maquinita | «Carretera del Desierto».",
-        "en": "At the arcade cabinet | “Desert Road.”",
-        "lt": "Žaidimų automate – | „Kelias per dykumą“.",
+        "es": "En | la | maquinita | «Carretera del Desierto».",
+        "en": "At | the | arcade-cabinet | “Desert Road”.",
+        "lt": "— | — | Žaidimų automate | „Kelias per dykumą“.",
         "natEn": "At the arcade cabinet “Desert Road.”",
         "natLt": "Žaidimų automate – „Kelias per dykumą“."
       }
     ],
     "signature": {
       "es": "Cantina La Buchaca",
-      "en": "The cantina “La Buchaca” (with a pool table)",
-      "lt": "Biliardo baras „La Buchaca“"
+      "en": "La Buchaca Cantina",
+      "lt": "„La Buchaca“ baras",
+      "natEn": "The cantina “La Buchaca” (with a pool table)",
+      "natLt": "Biliardo baras „La Buchaca“"
     },
     "find": "pool-hall",
     "open": null,
@@ -1968,15 +2078,17 @@
       "poster"
     ],
     "headline": {
-      "es": "Dibujo al rescate",
-      "en": "Picture to the rescue",
-      "lt": "Piešinys skuba į pagalbą"
+      "es": "Dibujo | al rescate",
+      "en": "Picture | to the rescue",
+      "lt": "Piešinys | į pagalbą",
+      "natEn": "Picture to the rescue",
+      "natLt": "Piešinys skuba į pagalbą"
     },
     "lines": [
       {
-        "es": "Con palabras e imágenes, | puedes entender mejor | lo que lees.",
-        "en": "With words and pictures, | you can better understand | what you read.",
-        "lt": "Žodžiai ir vaizdai | padeda geriau suprasti | tai, ką skaitai.",
+        "es": "Con | palabras | e | imágenes, | puedes | entender | mejor | lo que | lees.",
+        "en": "With | words | and | pictures, | you-can | understand | better | what | you-read.",
+        "lt": "Su | žodžiais | ir | vaizdais, | gali | suprasti | geriau | tai, ką | skaitai.",
         "natEn": "Pictures can help you understand what you read.",
         "natLt": "Su paveikslėliais lengviau suprasti, ką skaitai."
       }
@@ -2013,37 +2125,41 @@
       "window"
     ],
     "headline": {
-      "es": "Llaves y acordeón",
-      "en": "Keys and an accordion",
-      "lt": "Rakteliai ir akordeonas"
+      "es": "Llaves | y | acordeón",
+      "en": "Keys | and | accordion",
+      "lt": "Rakteliai | ir | akordeonas",
+      "natEn": "Keys and an accordion",
+      "natLt": "Rakteliai ir akordeonas"
     },
     "lines": [
       {
-        "es": "Llaves en mano.",
-        "en": "Keys in hand.",
-        "lt": "Rakteliai jau rankoje.",
+        "es": "Llaves | en | mano.",
+        "en": "Keys | in | hand.",
+        "lt": "Rakteliai | — | rankoje.",
         "natEn": "Keys in hand.",
         "natLt": "Rakteliai jau rankoje."
       },
       {
-        "es": "Y el acordeón | de copiloto.",
-        "en": "And the accordion | rides up front.",
-        "lt": "O akordeonui | vieta šalia vairuotojo.",
+        "es": "Y | el | acordeón | de | copiloto.",
+        "en": "And | the | accordion | as | co-driver.",
+        "lt": "O | — | akordeonas | kaip | antrasis vairuotojas.",
         "natEn": "And the accordion gets the front seat.",
         "natLt": "O akordeonas važiuoja šalia vairuotojo."
       },
       {
-        "es": "Suena «Carretera y acordeón».",
-        "en": "Here’s “Highway and Accordion.”",
-        "lt": "Skamba „Kelias ir akordeonas“.",
+        "es": "Suena | «Carretera y acordeón».",
+        "en": "Plays | “Highway and Accordion”.",
+        "lt": "Skamba | „Kelias ir akordeonas“.",
         "natEn": "Here’s “Highway and Accordion.”",
         "natLt": "Skamba „Kelias ir akordeonas“."
       }
     ],
     "signature": {
       "es": "Karaoke del Café La Ceiba",
-      "en": "Karaoke at Café La Ceiba",
-      "lt": "Karaokė kavinėje „La Ceiba“"
+      "en": "Karaoke at La Ceiba Café",
+      "lt": "Karaokė kavinėje „La Ceiba“",
+      "natEn": "Karaoke at Café La Ceiba",
+      "natLt": "Karaokė kavinėje „La Ceiba“"
     },
     "find": "sunny-cup",
     "open": {
@@ -2073,22 +2189,24 @@
       "poster"
     ],
     "headline": {
-      "es": "¿Dónde te duele?",
-      "en": "Where does it hurt?",
-      "lt": "Kur tau skauda?"
+      "es": "¿Dónde | te | duele?",
+      "en": "Where | to-you | it-hurts?",
+      "lt": "Kur | tau | skauda?",
+      "natEn": "Where does it hurt?",
+      "natLt": "Kur tau skauda?"
     },
     "lines": [
       {
-        "es": "Me duele la panza.",
-        "en": "My stomach hurts.",
-        "lt": "Man skauda pilvą.",
+        "es": "Me | duele | la | panza.",
+        "en": "To-me | it-hurts | the | stomach.",
+        "lt": "Man | skauda | — | pilvą.",
         "natEn": "My stomach hurts.",
         "natLt": "Man skauda pilvą."
       },
       {
-        "es": "Mi cara | ya lo dijo.",
-        "en": "My face | already said it.",
-        "lt": "Mano veidas | jau viską pasakė.",
+        "es": "Mi | cara | ya | lo | dijo.",
+        "en": "My | face | already | it | said.",
+        "lt": "Mano | veidas | jau | tai | pasakė.",
         "natEn": "My face already said it.",
         "natLt": "Mano veidas jau viską pasakė."
       }
@@ -2122,37 +2240,41 @@
       "window"
     ],
     "headline": {
-      "es": "¡Una vuelta más!",
-      "en": "One more spin!",
-      "lt": "Dar vienas apsisukimas!"
+      "es": "¡Una | vuelta | más!",
+      "en": "One | spin | more!",
+      "lt": "Vienas | apsisukimas | daugiau!",
+      "natEn": "One more spin!",
+      "natLt": "Dar vienas apsisukimas!"
     },
     "lines": [
       {
-        "es": "Ya di la vuelta.",
-        "en": "I spun around.",
-        "lt": "Aš jau apsisukau.",
+        "es": "Ya | di la vuelta.",
+        "en": "Already | I spun around.",
+        "lt": "Jau | apsisukau.",
         "natEn": "I spun around.",
         "natLt": "Aš jau apsisukau."
       },
       {
-        "es": "Y el resto… | como salga.",
-        "en": "And the rest… | I’ll wing it.",
-        "lt": "O visa kita… | kaip jau išeis.",
+        "es": "Y | el | resto… | como | salga.",
+        "en": "And | the | rest… | however | it-turns-out.",
+        "lt": "O | — | visa kita… | kaip | išeis.",
         "natEn": "I’ll wing the rest!",
         "natLt": "O toliau – kaip išeis."
       },
       {
-        "es": "Ahora suena | «Mambo del salón de baile».",
-        "en": "Now playing | “Ballroom Mambo.”",
-        "lt": "Dabar skamba | „Šokių salės mambo“.",
+        "es": "Ahora | suena | «Mambo del salón de baile».",
+        "en": "Now | plays | “Ballroom Mambo”.",
+        "lt": "Dabar | skamba | „Šokių salės mambo“.",
         "natEn": "Now playing “Ballroom Mambo.”",
         "natLt": "Dabar skamba „Šokių salės mambo“."
       }
     ],
     "signature": {
       "es": "Karaoke del Café La Ceiba",
-      "en": "Karaoke at Café La Ceiba",
-      "lt": "Karaokė kavinėje „La Ceiba“"
+      "en": "Karaoke at La Ceiba Café",
+      "lt": "Karaokė kavinėje „La Ceiba“",
+      "natEn": "Karaoke at Café La Ceiba",
+      "natLt": "Karaokė kavinėje „La Ceiba“"
     },
     "find": "sunny-cup",
     "open": {
@@ -2182,30 +2304,34 @@
       "bus-stop"
     ],
     "headline": {
-      "es": "¿Cuánto pesa tu maleta?",
-      "en": "How heavy’s your bag?",
-      "lt": "Kiek sveria tavo lagaminas?"
+      "es": "¿Cuánto | pesa | tu | maleta?",
+      "en": "How-much | weighs | your | suitcase?",
+      "lt": "Kiek | sveria | tavo | lagaminas?",
+      "natEn": "How heavy’s your bag?",
+      "natLt": "Kiek sveria tavo lagaminas?"
     },
     "lines": [
       {
-        "es": "Mi maleta | va en la báscula.",
-        "en": "My suitcase | goes on the scale.",
-        "lt": "Mano lagaminas | keliauja ant svarstyklių.",
+        "es": "Mi | maleta | va | en | la | báscula.",
+        "en": "My | suitcase | goes | on | the | scale.",
+        "lt": "Mano | lagaminas | keliauja | ant | — | svarstyklių.",
         "natEn": "My suitcase goes on the scale.",
         "natLt": "Mano lagaminas keliauja ant svarstyklių."
       },
       {
-        "es": "Los recuerdos pesan bastante.",
-        "en": "Souvenirs weigh a lot.",
-        "lt": "Suvenyrai nemažai sveria.",
+        "es": "Los | recuerdos | pesan | bastante.",
+        "en": "The | souvenirs | weigh | a-lot.",
+        "lt": "— | Suvenyrai | sveria | nemažai.",
         "natEn": "Souvenirs weigh a lot.",
         "natLt": "Suvenyrai nemažai sveria."
       }
     ],
     "signature": {
       "es": "Aeropuerto de Puerto Colibrí",
-      "en": "The airport",
-      "lt": "Oro uostas"
+      "en": "Puerto Colibrí Airport",
+      "lt": "Puerto Colibrí oro uostas",
+      "natEn": "The airport",
+      "natLt": "Oro uostas"
     },
     "find": "airport",
     "open": null,
@@ -2231,22 +2357,24 @@
       "bus-stop"
     ],
     "headline": {
-      "es": "¿Café con mucho ruido?",
-      "en": "Coffee with extra noise?",
-      "lt": "Kavos su triukšmu?"
+      "es": "¿Café | con | mucho | ruido?",
+      "en": "Coffee | with | much | noise?",
+      "lt": "Kavos | su | daug | triukšmo?",
+      "natEn": "Coffee with extra noise?",
+      "natLt": "Kavos su triukšmu?"
     },
     "lines": [
       {
-        "es": "La cafetera suena | más que el camión.",
-        "en": "The coffee maker | drowns out the bus.",
-        "lt": "Kavos aparatas burzgia | garsiau už autobusą.",
+        "es": "La | cafetera | suena | más | que | el | camión.",
+        "en": "The | coffee-maker | sounds | louder | than | the | bus.",
+        "lt": "— | Kavos aparatas | skamba | garsiau | nei | — | autobusas.",
         "natEn": "The coffee maker is louder than the bus.",
         "natLt": "Kavos aparatas burzgia garsiau už autobusą."
       },
       {
-        "es": "El letrero dice | «Se busca familia».",
-        "en": "The sign reads | “Family Wanted.”",
-        "lt": "Užrašas skelbia | „Ieškoma šeimos“.",
+        "es": "El | letrero | dice | «Se busca familia».",
+        "en": "The | sign | reads | “Family Wanted”.",
+        "lt": "— | Užrašas | skelbia | „Ieškoma šeimos“.",
         "natEn": "The sign reads “Family Wanted.”",
         "natLt": "Užrašas skelbia „Ieškoma šeimos“."
       }
@@ -2284,37 +2412,41 @@
       "billboard"
     ],
     "headline": {
-      "es": "¡Ya viene la ola!",
-      "en": "Here comes the wave!",
-      "lt": "Banga jau čia!"
+      "es": "¡Ya | viene | la | ola!",
+      "en": "Already | comes | the | wave!",
+      "lt": "Jau | ateina | — | banga!",
+      "natEn": "Here comes the wave!",
+      "natLt": "Banga jau čia!"
     },
     "lines": [
       {
-        "es": "¡Arriba la tabla!",
-        "en": "Board in the air!",
-        "lt": "Banglentė kyla aukštyn!",
+        "es": "¡Arriba | la | tabla!",
+        "en": "Up | the | board!",
+        "lt": "Aukštyn | — | banglentę!",
         "natEn": "Board in the air!",
         "natLt": "Banglentė kyla aukštyn!"
       },
       {
-        "es": "¡Y tú también!",
-        "en": "And up you go!",
-        "lt": "Ir tu kartu!",
+        "es": "¡Y | tú | también!",
+        "en": "And | you | too!",
+        "lt": "Ir | tu | irgi!",
         "natEn": "And up you go!",
         "natLt": "Ir tu kartu!"
       },
       {
-        "es": "¡Una vuelta | sobre el agua!",
-        "en": "One spin | above the water!",
-        "lt": "Vienas apsisukimas | virš vandens!",
+        "es": "¡Una | vuelta | sobre | el | agua!",
+        "en": "One | spin | above | the | water!",
+        "lt": "Vienas | apsisukimas | virš | — | vandens!",
         "natEn": "One spin above the water!",
         "natLt": "Vienas apsisukimas virš vandens!"
       }
     ],
     "signature": {
       "es": "Escuela de Surf La Ola",
-      "en": "Surf school and gear rental",
-      "lt": "Banglenčių mokykla ir įrangos nuoma"
+      "en": "La Ola Surf School",
+      "lt": "„La Ola“ banglenčių mokykla",
+      "natEn": "Surf school and gear rental",
+      "natLt": "Banglenčių mokykla ir įrangos nuoma"
     },
     "find": "surf-palapa",
     "open": null,
@@ -2339,15 +2471,17 @@
       "poster"
     ],
     "headline": {
-      "es": "¿Lees con audífonos?",
-      "en": "Reading with headphones?",
-      "lt": "Skaitai su ausinėmis?"
+      "es": "¿Lees | con | audífonos?",
+      "en": "You-read | with | headphones?",
+      "lt": "Skaitai | su | ausinėmis?",
+      "natEn": "Reading with headphones?",
+      "natLt": "Skaitai su ausinėmis?"
     },
     "lines": [
       {
-        "es": "Leer mientras escuchas | puede ayudarte | a aprender más palabras.",
-        "en": "Reading while you listen | can help you | learn more words.",
-        "lt": "Skaitymas klausantis | gali padėti tau | išmokti daugiau žodžių.",
+        "es": "Leer | mientras | escuchas | puede | ayudarte | a | aprender | más | palabras.",
+        "en": "Reading | while | you-listen | can | help-you | to | learn | more | words.",
+        "lt": "Skaitymas | kol | klausaisi | gali | padėti tau | — | išmokti | daugiau | žodžių.",
         "natEn": "Reading and listening together can help you learn more words.",
         "natLt": "Kai skaitai ir kartu klausaisi, gali išmokti daugiau žodžių."
       }
@@ -2384,22 +2518,24 @@
       "window"
     ],
     "headline": {
-      "es": "¿A la sombra, porfa?",
-      "en": "To the shade, please?",
-      "lt": "Į pavėsį, prašau?"
+      "es": "¿A | la | sombra, | porfa?",
+      "en": "To | the | shade, | please?",
+      "lt": "Į | — | pavėsį, | prašau?",
+      "natEn": "To the shade, please?",
+      "natLt": "Į pavėsį, prašau?"
     },
     "lines": [
       {
-        "es": "¿Cuánto me cobra | hasta el centro?",
-        "en": "How much | to go downtown?",
-        "lt": "Kiek kainuoja | nuvažiuoti į centrą?",
+        "es": "¿Cuánto | me | cobra | hasta | el | centro?",
+        "en": "How-much | me | you-charge | to | the | center?",
+        "lt": "Kiek | iš manęs | imate | iki | — | centro?",
         "natEn": "How much to go downtown?",
         "natLt": "Kiek kainuoja nuvažiuoti į centrą?"
       },
       {
-        "es": "Ahí me bajo | donde haya sombra.",
-        "en": "I’ll get out | where there’s some shade.",
-        "lt": "Išlipsiu ten, | kur bus pavėsis.",
+        "es": "Ahí | me bajo | donde | haya | sombra.",
+        "en": "There | I get out | where | there-is | shade.",
+        "lt": "Ten | išlipsiu | kur | bus | pavėsis.",
         "natEn": "I’ll get out where there’s some shade.",
         "natLt": "Išlipsiu ten, kur bus pavėsis."
       }
@@ -2433,22 +2569,24 @@
       "billboard"
     ],
     "headline": {
-      "es": "¿Una uva cada uno?",
-      "en": "One grape each?",
-      "lt": "Po vieną vynuogę?"
+      "es": "¿Una | uva | cada uno?",
+      "en": "One | grape | each?",
+      "lt": "Viena | vynuogė | kiekvienam?",
+      "natEn": "One grape each?",
+      "natLt": "Po vieną vynuogę?"
     },
     "lines": [
       {
-        "es": "Lázaro y su amo | comparten las uvas.",
-        "en": "Lázaro and his master | share the grapes.",
-        "lt": "Lazaras ir jo šeimininkas | dalijasi vynuogėmis.",
+        "es": "Lázaro | y | su | amo | comparten | las | uvas.",
+        "en": "Lázaro | and | his | master | share | the | grapes.",
+        "lt": "Lazaras | ir | jo | šeimininkas | dalijasi | — | vynuogėmis.",
         "natEn": "Lázaro and his master share the grapes.",
         "natLt": "Lazaras ir jo šeimininkas dalijasi vynuogėmis."
       },
       {
-        "es": "El trato dura poco.",
-        "en": "The deal ends fast.",
-        "lt": "Susitarimas greitai baigiasi.",
+        "es": "El | trato | dura | poco.",
+        "en": "The | deal | lasts | a-short-time.",
+        "lt": "— | Susitarimas | trunka | trumpai.",
         "natEn": "The deal ends fast.",
         "natLt": "Susitarimas greitai baigiasi."
       },
@@ -2493,30 +2631,34 @@
       "billboard"
     ],
     "headline": {
-      "es": "¿Manual o automático?",
-      "en": "Stick shift or automatic?",
-      "lt": "Mechaninė ar automatinė?"
+      "es": "¿Manual | o | automático?",
+      "en": "Manual | or | automatic?",
+      "lt": "Mechaninė | ar | automatinė?",
+      "natEn": "Stick shift or automatic?",
+      "natLt": "Mechaninė ar automatinė?"
     },
     "lines": [
       {
-        "es": "Automático, por favor.",
-        "en": "Automatic, please.",
-        "lt": "Automatinės, prašau.",
+        "es": "Automático, | por favor.",
+        "en": "Automatic, | please.",
+        "lt": "Automatinės, | prašau.",
         "natEn": "Automatic, please.",
         "natLt": "Automatinės, prašau."
       },
       {
-        "es": "Mi pie izquierdo | también está de vacaciones.",
-        "en": "My left foot | gets a vacation too.",
-        "lt": "Mano kairė koja | irgi atostogauja.",
+        "es": "Mi | pie | izquierdo | también | está | de vacaciones.",
+        "en": "My | foot | left | too | is | on vacation.",
+        "lt": "Mano | pėda | kairė | irgi | yra | atostogose.",
         "natEn": "My left foot gets a vacation too.",
         "natLt": "Mano kairė koja irgi atostogauja."
       }
     ],
     "signature": {
       "es": "Renta de Autos Colibrí",
-      "en": "Car rental",
-      "lt": "Automobilių nuoma"
+      "en": "Colibrí Car Rental",
+      "lt": "„Renta de Autos Colibrí“ automobilių nuoma",
+      "natEn": "Car rental",
+      "natLt": "Automobilių nuoma"
     },
     "find": "car-rental",
     "open": null,
@@ -2542,30 +2684,34 @@
       "poster"
     ],
     "headline": {
-      "es": "Baile con escoba",
-      "en": "Dance with a broom",
-      "lt": "Šokis su šluota"
+      "es": "Baile | con | escoba",
+      "en": "Dance | with | a-broom",
+      "lt": "Šokis | su | šluota",
+      "natEn": "Dance with a broom",
+      "natLt": "Šokis su šluota"
     },
     "lines": [
       {
-        "es": "Mi pareja de baile | es la escoba.",
-        "en": "My dance partner | is the broom.",
-        "lt": "Mano šokių partnerė – | štai ta šluota.",
+        "es": "Mi | pareja | de | baile | es | la | escoba.",
+        "en": "My | partner | for | dance | is | the | broom.",
+        "lt": "Mano | partnerė | — | šokių | yra | — | šluota.",
         "natEn": "My dance partner is a broom.",
         "natLt": "Mano šokių partnerė – šluota."
       },
       {
-        "es": "Ya suena | «El boogaloo de la escoba».",
-        "en": "Now playing | “Broom Boogaloo.”",
-        "lt": "Jau skamba | „Šluotos bugalu“.",
+        "es": "Ya | suena | «El boogaloo de la escoba».",
+        "en": "Already | plays | “Broom Boogaloo”.",
+        "lt": "Jau | skamba | „Šluotos bugalu“.",
         "natEn": "Now playing “Broom Boogaloo.”",
         "natLt": "Jau skamba „Šluotos bugalu“."
       }
     ],
     "signature": {
       "es": "Karaoke del Café La Ceiba",
-      "en": "Karaoke at Café La Ceiba",
-      "lt": "Karaokė kavinėje „La Ceiba“"
+      "en": "Karaoke at La Ceiba Café",
+      "lt": "Karaokė kavinėje „La Ceiba“",
+      "natEn": "Karaoke at Café La Ceiba",
+      "natLt": "Karaokė kavinėje „La Ceiba“"
     },
     "find": "sunny-cup",
     "open": {
@@ -2595,30 +2741,34 @@
       "billboard"
     ],
     "headline": {
-      "es": "Parabrisas limpio",
-      "en": "A clean windshield",
-      "lt": "Švarus priekinis stiklas"
+      "es": "Parabrisas | limpio",
+      "en": "Windshield | clean",
+      "lt": "Priekinis stiklas | švarus",
+      "natEn": "A clean windshield",
+      "natLt": "Švarus priekinis stiklas"
     },
     "lines": [
       {
-        "es": "¿Me limpia | el parabrisas?",
-        "en": "Could you clean | my windshield?",
-        "lt": "Gal nuvalytumėte | priekinį stiklą?",
+        "es": "¿Me | limpia | el | parabrisas?",
+        "en": "For-me | you-clean | the | windshield?",
+        "lt": "Man | nuvalytumėte | — | priekinį stiklą?",
         "natEn": "Could you clean my windshield?",
         "natLt": "Gal nuvalytumėte priekinį stiklą?"
       },
       {
-        "es": "Traigo pegada | media playa.",
-        "en": "I’m driving around with | half the beach.",
-        "lt": "Ant stiklo prilipo | pusė paplūdimio.",
+        "es": "Traigo | pegada | media | playa.",
+        "en": "I-carry | stuck | half | the-beach.",
+        "lt": "Turiu su savimi | prilipusią | pusę | paplūdimio.",
         "natEn": "Half the beach is stuck to it.",
         "natLt": "Ant jo prilipo pusė paplūdimio."
       }
     ],
     "signature": {
       "es": "Gasolinera El Faro",
-      "en": "Gas station",
-      "lt": "Degalinė"
+      "en": "El Faro Gas Station",
+      "lt": "„El Faro“ degalinė",
+      "natEn": "Gas station",
+      "natLt": "Degalinė"
     },
     "find": "gas-station",
     "open": null,
@@ -2644,22 +2794,24 @@
       "bus-stop"
     ],
     "headline": {
-      "es": "¿Alegre o triste?",
-      "en": "Happy or sad?",
-      "lt": "Linksma ar liūdna?"
+      "es": "¿Alegre | o | triste?",
+      "en": "Happy | or | sad?",
+      "lt": "Linksma | ar | liūdna?",
+      "natEn": "Happy or sad?",
+      "natLt": "Linksma ar liūdna?"
     },
     "lines": [
       {
-        "es": "Él pide | una canción alegre.",
-        "en": "He asks for | a happy song.",
-        "lt": "Jis prašo | linksmos dainos.",
+        "es": "Él | pide | una | canción | alegre.",
+        "en": "He | asks-for | a | song | happy.",
+        "lt": "Jis | prašo | — | dainos | linksmos.",
         "natEn": "He asks for a happy song.",
         "natLt": "Jis prašo linksmos dainos."
       },
       {
-        "es": "Ella quiere | una triste.",
-        "en": "She wants | a sad one.",
-        "lt": "Ji nori | liūdnos dainos.",
+        "es": "Ella | quiere | una | triste.",
+        "en": "She | wants | a | sad-one.",
+        "lt": "Ji | nori | vienos | liūdnos.",
         "natEn": "She wants a sad one.",
         "natLt": "Ji nori liūdnos dainos."
       },
@@ -2704,30 +2856,34 @@
       "poster"
     ],
     "headline": {
-      "es": "Ropa en la azotea",
-      "en": "Laundry on the roof",
-      "lt": "Skalbiniai ant stogo"
+      "es": "Ropa | en | la | azotea",
+      "en": "Laundry | on | the | roof",
+      "lt": "Skalbiniai | ant | — | stogo",
+      "natEn": "Laundry on the roof",
+      "natLt": "Skalbiniai ant stogo"
     },
     "lines": [
       {
-        "es": "La lavadora | está en la azotea.",
-        "en": "The washer | is on the roof.",
-        "lt": "Skalbyklė stovi | ant namo stogo.",
+        "es": "La | lavadora | está | en | la | azotea.",
+        "en": "The | washer | is | on | the | roof.",
+        "lt": "— | Skalbyklė | yra | ant | — | stogo.",
         "natEn": "The washer’s on the roof.",
         "natLt": "Skalbyklė stovi ant stogo."
       },
       {
-        "es": "Tu ropa | sale a tomar aire.",
-        "en": "Your clothes | get some fresh air.",
-        "lt": "Tavo skalbiniai | pakvėpuos grynu oru.",
+        "es": "Tu | ropa | sale | a | tomar aire.",
+        "en": "Your | clothes | go-out | to | get some air.",
+        "lt": "Tavo | skalbiniai | išeina | — | pakvėpuoti grynu oru.",
         "natEn": "Your clothes get some fresh air.",
         "natLt": "Tavo skalbiniai pakvėpuos grynu oru."
       }
     ],
     "signature": {
       "es": "Departamentos Las Palmas",
-      "en": "Apartment building “Las Palmas”",
-      "lt": "Daugiabutis „Las Palmas“"
+      "en": "Las Palmas Apartments",
+      "lt": "„Departamentos Las Palmas“ daugiabutis",
+      "natEn": "Apartment building “Las Palmas”",
+      "natLt": "Daugiabutis „Las Palmas“"
     },
     "find": "apartments",
     "open": null,
@@ -2752,15 +2908,17 @@
       "poster"
     ],
     "headline": {
-      "es": "Nos vemos de nuevo",
-      "en": "See you again",
-      "lt": "Vėl susitiksim"
+      "es": "Nos vemos | de nuevo",
+      "en": "See you | again",
+      "lt": "Pasimatysime | vėl",
+      "natEn": "See you again",
+      "natLt": "Vėl susitiksim"
     },
     "lines": [
       {
-        "es": "Ver una palabra | en distintas frases | ayuda a recordarla.",
-        "en": "Seeing a word | in different sentences | helps you remember it.",
-        "lt": "Kai sutinki žodį | skirtinguose sakiniuose, | jį lengviau įsiminti.",
+        "es": "Ver | una | palabra | en | distintas | frases | ayuda | a | recordarla.",
+        "en": "Seeing | a | word | in | different | sentences | helps | to | remember-it.",
+        "lt": "Matyti | — | žodį | — | skirtinguose | sakiniuose | padeda | — | jį prisiminti.",
         "natEn": "Seeing a word in different sentences helps you remember it.",
         "natLt": "Kai sutinki žodį skirtinguose sakiniuose, jį lengviau įsiminti."
       }
@@ -2797,22 +2955,24 @@
       "window"
     ],
     "headline": {
-      "es": "Hielo para llevar",
-      "en": "Ice to go",
-      "lt": "Ledukai išsinešti"
+      "es": "Hielo | para llevar",
+      "en": "Ice | to go",
+      "lt": "Ledukai | išsinešti",
+      "natEn": "Ice to go",
+      "natLt": "Ledukai išsinešti"
     },
     "lines": [
       {
-        "es": "Directo del congelador.",
-        "en": "Straight from the freezer.",
-        "lt": "Tiesiai iš šaldiklio.",
+        "es": "Directo | del | congelador.",
+        "en": "Straight | from-the | freezer.",
+        "lt": "Tiesiai | iš | šaldiklio.",
         "natEn": "Straight from the freezer.",
         "natLt": "Tiesiai iš šaldiklio."
       },
       {
-        "es": "Próxima parada | tu hielera.",
-        "en": "Next stop | your cooler.",
-        "lt": "Kita stotelė – | tavo šaltkrepšis.",
+        "es": "Próxima | parada | tu | hielera.",
+        "en": "Next | stop | your | cooler.",
+        "lt": "Kita | stotelė | tavo | šaltkrepšis.",
         "natEn": "Next stop your cooler.",
         "natLt": "Kita stotelė – tavo šaltkrepšis."
       }
@@ -2845,29 +3005,31 @@
       "radio"
     ],
     "headline": {
-      "es": "¿Salsa o reggaetón?",
-      "en": "Salsa or reggaeton?",
-      "lt": "Salsa ar regetonas?"
+      "es": "¿Salsa | o | reggaetón?",
+      "en": "Salsa | or | reggaeton?",
+      "lt": "Salsa | ar | regetonas?",
+      "natEn": "Salsa or reggaeton?",
+      "natLt": "Salsa ar regetonas?"
     },
     "lines": [
       {
-        "es": "Salsa del mercado.",
-        "en": "A market salsa.",
-        "lt": "Turgaus salsa.",
+        "es": "Salsa | del | mercado.",
+        "en": "Salsa | of-the | market.",
+        "lt": "Salsa | — | turgaus.",
         "natEn": "A market salsa.",
         "natLt": "Turgaus salsa."
       },
       {
-        "es": "Reggaetón sobre ropa.",
-        "en": "A reggaeton about clothes.",
-        "lt": "Regetonas apie drabužius.",
+        "es": "Reggaetón | sobre | ropa.",
+        "en": "Reggaeton | about | clothes.",
+        "lt": "Regetonas | apie | drabužius.",
         "natEn": "A reggaeton about clothes.",
         "natLt": "Regetonas apie drabužius."
       },
       {
-        "es": "En la radio | Vocabulario FM.",
-        "en": "On the radio | Vocabulario FM.",
-        "lt": "Per radiją – | „Vocabulario FM“.",
+        "es": "En | la | radio | Vocabulario FM.",
+        "en": "On | the | radio | Vocabulario FM.",
+        "lt": "Per | — | radiją | „Vocabulario FM“.",
         "natEn": "On the radio Vocabulario FM.",
         "natLt": "Per radiją – „Vocabulario FM“."
       }
@@ -2901,22 +3063,24 @@
       "poster"
     ],
     "headline": {
-      "es": "Foto para la abuela",
-      "en": "A photo for Grandma",
-      "lt": "Nuotrauka močiutei"
+      "es": "Foto | para | la | abuela",
+      "en": "Photo | for | the | grandma",
+      "lt": "Nuotrauka | — | — | močiutei",
+      "natEn": "A photo for Grandma",
+      "natLt": "Nuotrauka močiutei"
     },
     "lines": [
       {
-        "es": "Abuela, te guardé | una piñata.",
-        "en": "Grandma, I saved you | a piñata.",
-        "lt": "Močiute, tau palikau | vieną pinjatą.",
+        "es": "Abuela, | te | guardé | una | piñata.",
+        "en": "Grandma, | for-you | I-saved | a | piñata.",
+        "lt": "Močiute, | tau | palikau | — | pinjatą.",
         "natEn": "Grandma, I saved you a piñata.",
         "natLt": "Močiute, tau palikau vieną pinjatą."
       },
       {
-        "es": "¡En una foto!",
-        "en": "In a photo!",
-        "lt": "Tik nuotraukoje!",
+        "es": "¡En | una | foto!",
+        "en": "In | a | photo!",
+        "lt": "— | — | Nuotraukoje!",
         "natEn": "In a photo!",
         "natLt": "Tik nuotraukoje!"
       }
@@ -2950,37 +3114,41 @@
       "window"
     ],
     "headline": {
-      "es": "¿Ya es mi turno?",
-      "en": "Is it my turn?",
-      "lt": "Jau mano eilė?"
+      "es": "¿Ya | es | mi | turno?",
+      "en": "Already | is | my | turn?",
+      "lt": "Jau | yra | mano | eilė?",
+      "natEn": "Is it my turn?",
+      "natLt": "Jau mano eilė?"
     },
     "lines": [
       {
-        "es": "El cajero | tiene mi tarjeta.",
-        "en": "The ATM | has my card.",
-        "lt": "Bankomatas | pasiliko mano kortelę.",
+        "es": "El | cajero | tiene | mi | tarjeta.",
+        "en": "The | ATM | has | my | card.",
+        "lt": "— | Bankomatas | turi | mano | kortelę.",
         "natEn": "The ATM has my card.",
         "natLt": "Bankomatas pasiliko mano kortelę."
       },
       {
-        "es": "Y yo traigo | el numerito de turno.",
-        "en": "I have | a paper ticket.",
-        "lt": "O aš turiu | popierinį eilės numerėlį.",
+        "es": "Y | yo | traigo | el | numerito | de | turno.",
+        "en": "And | I | have-with-me | the | little-number | for | the-turn.",
+        "lt": "O | aš | turiu su savimi | — | numerėlį | — | eilės.",
         "natEn": "I’ve got a number for the line.",
         "natLt": "O man atiteko eilės numerėlis."
       },
       {
-        "es": "Ahora suena | «Guaracha del cajero».",
-        "en": "Now playing | “ATM Guaracha.”",
-        "lt": "Dabar skamba | „Bankomato gvaracha“.",
+        "es": "Ahora | suena | «Guaracha del cajero».",
+        "en": "Now | plays | “ATM Guaracha”.",
+        "lt": "Dabar | skamba | „Bankomato gvaracha“.",
         "natEn": "Now playing “ATM Guaracha.”",
         "natLt": "Dabar skamba „Bankomato gvaracha“."
       }
     ],
     "signature": {
       "es": "Karaoke del Café La Ceiba",
-      "en": "Karaoke at Café La Ceiba",
-      "lt": "Karaokė kavinėje „La Ceiba“"
+      "en": "Karaoke at La Ceiba Café",
+      "lt": "Karaokė kavinėje „La Ceiba“",
+      "natEn": "Karaoke at Café La Ceiba",
+      "natLt": "Karaokė kavinėje „La Ceiba“"
     },
     "find": "sunny-cup",
     "open": {
@@ -3010,30 +3178,34 @@
       "poster"
     ],
     "headline": {
-      "es": "El templo cabe aquí",
-      "en": "The temple fits here",
-      "lt": "Čia telpa visa šventykla"
+      "es": "El | templo | cabe | aquí",
+      "en": "The | temple | fits | here",
+      "lt": "— | Šventykla | telpa | čia",
+      "natEn": "The temple fits here",
+      "natLt": "Čia telpa visa šventykla"
     },
     "lines": [
       {
-        "es": "En el lienzo | de Citlali.",
-        "en": "On a canvas | painted by Citlali.",
-        "lt": "Ant drobės, | kurią tapo Citlali.",
+        "es": "En | el | lienzo | de | Citlali.",
+        "en": "On | the | canvas | of | Citlali.",
+        "lt": "Ant | — | drobės | — | Citlali.",
         "natEn": "On a canvas painted by Citlali.",
         "natLt": "Ant drobės, kurią tapo Citlali."
       },
       {
-        "es": "Y también el mar.",
-        "en": "And the sea too.",
-        "lt": "Ir jūra taip pat.",
+        "es": "Y | también | el | mar.",
+        "en": "And | too | the | sea.",
+        "lt": "Ir | taip pat | — | jūra.",
         "natEn": "The sea fits too.",
         "natLt": "Ir jūra telpa."
       }
     ],
     "signature": {
-      "es": "Zona Arqueológica · Templo del Mar",
-      "en": "The Maya ruins",
-      "lt": "Majų griuvėsiai"
+      "es": "Zona Arqueológica | · | Templo del Mar",
+      "en": "Archaeological Zone | · | Temple of the Sea",
+      "lt": "Archeologinė zona | · | „Templo del Mar“ šventykla",
+      "natEn": "The Maya ruins",
+      "natLt": "Majų griuvėsiai"
     },
     "find": "ruinas",
     "open": null,
@@ -3059,29 +3231,31 @@
       "billboard"
     ],
     "headline": {
-      "es": "¿Quién toca?",
-      "en": "Who’s playing?",
-      "lt": "Kas groja?"
+      "es": "¿Quién | toca?",
+      "en": "Who | plays?",
+      "lt": "Kas | groja?",
+      "natEn": "Who’s playing?",
+      "natLt": "Kas groja?"
     },
     "lines": [
       {
-        "es": "El órgano suena.",
-        "en": "The organ plays.",
-        "lt": "Vargonai groja.",
+        "es": "El | órgano | suena.",
+        "en": "The | organ | sounds.",
+        "lt": "— | Vargonai | skamba.",
         "natEn": "The organ plays.",
         "natLt": "Vargonai groja."
       },
       {
-        "es": "Nadie toca las teclas.",
-        "en": "Nobody touches the keys.",
-        "lt": "Niekas neliečia klavišų.",
+        "es": "Nadie | toca | las | teclas.",
+        "en": "Nobody | touches | the | keys.",
+        "lt": "Niekas | neliečia | — | klavišų.",
         "natEn": "Nobody touches the keys.",
         "natLt": "Niekas neliečia klavišų."
       },
       {
-        "es": "El libro «Leyendas».",
-        "en": "The book “Legends.”",
-        "lt": "Knyga „Legendos“.",
+        "es": "El | libro | «Leyendas».",
+        "en": "The | book | “Legends”.",
+        "lt": "— | Knyga | „Legendos“.",
         "natEn": "The book “Legends.”",
         "natLt": "Knyga „Legendos“."
       }
@@ -3119,30 +3293,34 @@
       "window"
     ],
     "headline": {
-      "es": "¿Te picaron los moscos?",
-      "en": "Got mosquito bites?",
-      "lt": "Sukandžiojo uodai?"
+      "es": "¿Te | picaron | los | moscos?",
+      "en": "You | bit | the | mosquitoes?",
+      "lt": "Tave | sukandžiojo | — | uodai?",
+      "natEn": "Got mosquito bites?",
+      "natLt": "Sukandžiojo uodai?"
     },
     "lines": [
       {
-        "es": "Solo salí tantito.",
-        "en": "I stepped out briefly.",
-        "lt": "Išėjau tik trumpam.",
+        "es": "Solo | salí | tantito.",
+        "en": "Only | I-went-out | a-little-while.",
+        "lt": "Tik | išėjau | trumpam.",
         "natEn": "I stepped out briefly.",
         "natLt": "Išėjau tik trumpam."
       },
       {
-        "es": "Para ellos | fui la cena.",
-        "en": "To them, | I was dinner.",
-        "lt": "Aš jiems | buvau vakarienė.",
+        "es": "Para | ellos | fui | la | cena.",
+        "en": "For | them | I-was | the | dinner.",
+        "lt": "— | Jiems | buvau | — | vakarienė.",
         "natEn": "To them, I was dinner.",
         "natLt": "Aš jiems buvau vakarienė."
       }
     ],
     "signature": {
       "es": "Farmacia del Puerto",
-      "en": "The pharmacy",
-      "lt": "Vaistinė"
+      "en": "Harbor Pharmacy",
+      "lt": "„Farmacia del Puerto“ vaistinė",
+      "natEn": "The pharmacy",
+      "natLt": "Vaistinė"
     },
     "find": "pharmacy",
     "open": null,
@@ -3168,22 +3346,24 @@
       "bus-stop"
     ],
     "headline": {
-      "es": "¿Chef o aprendiz?",
-      "en": "Chef or beginner?",
-      "lt": "Virėjas ar mokinys?"
+      "es": "¿Chef | o | aprendiz?",
+      "en": "Chef | or | apprentice?",
+      "lt": "Virėjas | ar | mokinys?",
+      "natEn": "Chef or beginner?",
+      "natLt": "Virėjas ar mokinys?"
     },
     "lines": [
       {
-        "es": "Mateo corta la cebolla.",
-        "en": "Mateo chops the onion.",
-        "lt": "Mateo pjausto svogūną.",
+        "es": "Mateo | corta | la | cebolla.",
+        "en": "Mateo | chops | the | onion.",
+        "lt": "Mateo | pjausto | — | svogūną.",
         "natEn": "Mateo chops the onion.",
         "natLt": "Mateo pjausto svogūną."
       },
       {
-        "es": "En la mesa | queda casi toda.",
-        "en": "On the table | sits most of it.",
-        "lt": "Ant stalo | lieka beveik visas svogūnas.",
+        "es": "En | la | mesa | queda | casi | toda.",
+        "en": "On | the | table | remains | almost | all.",
+        "lt": "Ant | — | stalo | lieka | beveik | visa.",
         "natEn": "Most of it ends up on the table.",
         "natLt": "Beveik visas svogūnas lieka ant stalo."
       },
@@ -3227,15 +3407,17 @@
       "poster"
     ],
     "headline": {
-      "es": "Primero, de memoria",
-      "en": "From memory first",
-      "lt": "Pirma – iš atminties"
+      "es": "Primero, | de memoria",
+      "en": "First, | from memory",
+      "lt": "Pirma, | iš atminties",
+      "natEn": "From memory first",
+      "natLt": "Pirma – iš atminties"
     },
     "lines": [
       {
-        "es": "Intentar recordar | qué significa una palabra | ayuda a retenerla.",
-        "en": "Trying to recall | what a word means | helps it stick.",
-        "lt": "Bandymas prisiminti | žodžio reikšmę | padeda ją įsiminti.",
+        "es": "Intentar | recordar | qué | significa | una | palabra | ayuda | a | retenerla.",
+        "en": "Trying | to-recall | what | means | a | word | helps | to | retain-it.",
+        "lt": "Bandyti | prisiminti | ką | reiškia | — | žodis | padeda | — | jį įsiminti.",
         "natEn": "Trying to recall what a word means helps you remember it.",
         "natLt": "Kai bandai prisiminti žodžio reikšmę, lengviau ją įsimeni."
       }
@@ -3272,37 +3454,41 @@
       "billboard"
     ],
     "headline": {
-      "es": "¡Por fin es viernes!",
-      "en": "It’s finally Friday!",
-      "lt": "Pagaliau penktadienis!"
+      "es": "¡Por fin | es | viernes!",
+      "en": "Finally | it-is | Friday!",
+      "lt": "Pagaliau | yra | penktadienis!",
+      "natEn": "It’s finally Friday!",
+      "natLt": "Pagaliau penktadienis!"
     },
     "lines": [
       {
-        "es": "Mi mamá pregunta | adónde voy.",
-        "en": "My mom asks | where I’m going.",
-        "lt": "Mama klausia, | kur aš einu.",
+        "es": "Mi | mamá | pregunta | adónde | voy.",
+        "en": "My | mom | asks | where-to | I-go.",
+        "lt": "Mano | mama | klausia | kur | einu.",
         "natEn": "My mom asks where I’m going.",
         "natLt": "Mama klausia, kur aš einu."
       },
       {
-        "es": "Tengo treinta años.",
-        "en": "I’m thirty years old.",
-        "lt": "Man trisdešimt metų.",
+        "es": "Tengo | treinta | años.",
+        "en": "I-have | thirty | years.",
+        "lt": "Turiu | trisdešimt | metų.",
         "natEn": "I’m thirty years old.",
         "natLt": "Man trisdešimt metų."
       },
       {
-        "es": "Ya suena | «Viernes de reggaetón».",
-        "en": "Now playing | “Reggaeton Friday.”",
-        "lt": "Jau skamba | „Regetono penktadienis“.",
+        "es": "Ya | suena | «Viernes de reggaetón».",
+        "en": "Already | plays | “Reggaeton Friday”.",
+        "lt": "Jau | skamba | „Regetono penktadienis“.",
         "natEn": "Now playing “Reggaeton Friday.”",
         "natLt": "Jau skamba „Regetono penktadienis“."
       }
     ],
     "signature": {
       "es": "Karaoke del Café La Ceiba",
-      "en": "Karaoke at Café La Ceiba",
-      "lt": "Karaokė kavinėje „La Ceiba“"
+      "en": "Karaoke at La Ceiba Café",
+      "lt": "Karaokė kavinėje „La Ceiba“",
+      "natEn": "Karaoke at Café La Ceiba",
+      "natLt": "Karaokė kavinėje „La Ceiba“"
     },
     "find": "sunny-cup",
     "open": {
@@ -3332,23 +3518,27 @@
       "bus-back"
     ],
     "headline": {
-      "es": "Antes de las pesas",
-      "en": "Before the weights",
-      "lt": "Prieš kilnojant svarmenis"
+      "es": "Antes de | las | pesas",
+      "en": "Before | the | weights",
+      "lt": "Prieš | — | svarmenis",
+      "natEn": "Before the weights",
+      "natLt": "Prieš kilnojant svarmenis"
     },
     "lines": [
       {
-        "es": "Mi primer reto | es abrir el candado.",
-        "en": "My first challenge | is opening the lock.",
-        "lt": "Pirma užduotis – | atidaryti spynelę.",
+        "es": "Mi | primer | reto | es | abrir | el | candado.",
+        "en": "My | first | challenge | is | opening | the | lock.",
+        "lt": "Mano | pirma | užduotis | yra | atidaryti | — | spynelę.",
         "natEn": "My first challenge is opening the lock.",
         "natLt": "Pirma užduotis – atidaryti spynelę."
       }
     ],
     "signature": {
       "es": "Gimnasio Colibrí",
-      "en": "The gym",
-      "lt": "Sporto klubas"
+      "en": "Colibrí Gym",
+      "lt": "„Gimnasio Colibrí“ sporto klubas",
+      "natEn": "The gym",
+      "natLt": "Sporto klubas"
     },
     "find": "gym",
     "open": null,
@@ -3374,22 +3564,24 @@
       "bus-stop"
     ],
     "headline": {
-      "es": "De canción a tarjeta",
-      "en": "From song to flashcard",
-      "lt": "Iš dainos į kortelę"
+      "es": "De | canción | a | tarjeta",
+      "en": "From | song | to | flashcard",
+      "lt": "Iš | dainos | į | kortelę",
+      "natEn": "From song to flashcard",
+      "natLt": "Iš dainos į kortelę"
     },
     "lines": [
       {
-        "es": "Esa frase que cantaste | cabe en una tarjeta.",
-        "en": "That line you sang | fits on a flashcard.",
-        "lt": "Tavo dainuota eilutė | telpa kortelėje.",
+        "es": "Esa | frase | que | cantaste | cabe | en | una | tarjeta.",
+        "en": "That | line | that | you-sang | fits | on | a | flashcard.",
+        "lt": "Ta | eilutė | kurią | dainavai | telpa | — | — | kortelėje.",
         "natEn": "That line you sang fits on a flashcard.",
         "natLt": "Tavo dainuota eilutė telpa kortelėje."
       },
       {
-        "es": "Encuéntrala en | tus tarjetas.",
-        "en": "Find it in | your flashcards.",
-        "lt": "Ją rasi | skiltyje „Kortelės“.",
+        "es": "Encuéntrala | en | tus | tarjetas.",
+        "en": "Find-it | in | your | flashcards.",
+        "lt": "Rask ją | — | savo | kortelėse.",
         "natEn": "Find it in your flashcards.",
         "natLt": "Ją rasi skiltyje „Kortelės“."
       }
@@ -3427,30 +3619,34 @@
       "poster"
     ],
     "headline": {
-      "es": "Rumbo al mar",
-      "en": "Head for the sea",
-      "lt": "Jūros link"
+      "es": "Rumbo al | mar",
+      "en": "Heading for the | sea",
+      "lt": "Link | jūros",
+      "natEn": "Head for the sea",
+      "natLt": "Jūros link"
     },
     "lines": [
       {
-        "es": "Baja por | la calle Ceiba.",
-        "en": "Head down | Calle Ceiba.",
-        "lt": "Leiskis žemyn | per calle Ceiba.",
+        "es": "Baja | por | la | calle Ceiba.",
+        "en": "Head-down | along | the | Ceiba Street.",
+        "lt": "Leiskis | — | — | Ceiba gatve.",
         "natEn": "Head down Calle Ceiba.",
         "natLt": "Leiskis calle Ceiba žemyn."
       },
       {
-        "es": "El mar | te sirve de guía.",
-        "en": "The sea | is your guide.",
-        "lt": "Jūra tau | parodys kelią.",
+        "es": "El | mar | te | sirve | de | guía.",
+        "en": "The | sea | for-you | serves | as | a-guide.",
+        "lt": "— | Jūra | tau | tarnauja | kaip | vedlė.",
         "natEn": "The sea is your guide.",
         "natLt": "Jūra tau parodys kelią."
       }
     ],
     "signature": {
-      "es": "Zócalo · Tianguis",
-      "en": "The main square and its market stalls",
-      "lt": "Centrinė aikštė ir jos turgaus prekystaliai"
+      "es": "Zócalo | · | Tianguis",
+      "en": "Main-square | · | Street-market",
+      "lt": "Centrinė aikštė | · | Lauko turgus",
+      "natEn": "The main square and its market stalls",
+      "natLt": "Centrinė aikštė ir jos turgaus prekystaliai"
     },
     "find": "town-square",
     "open": null,
@@ -3476,37 +3672,41 @@
       "poster"
     ],
     "headline": {
-      "es": "¿Nervios? Yo también.",
-      "en": "Nervous? Me too.",
-      "lt": "Jaudiniesi? Aš irgi."
+      "es": "¿Nervios? | Yo | también.",
+      "en": "Nerves? | I | too.",
+      "lt": "Jaudulys? | Aš | irgi.",
+      "natEn": "Nervous? Me too.",
+      "natLt": "Jaudiniesi? Aš irgi."
     },
     "lines": [
       {
-        "es": "Una bola lisa.",
-        "en": "A solid ball.",
-        "lt": "Vienspalvis rutulys.",
+        "es": "Una | bola | lisa.",
+        "en": "A | ball | solid.",
+        "lt": "— | Rutulys | vienspalvis.",
         "natEn": "A solid ball.",
         "natLt": "Vienspalvis rutulys."
       },
       {
-        "es": "Una buchaca libre.",
-        "en": "An open pocket.",
-        "lt": "Laisva kišenė.",
+        "es": "Una | buchaca | libre.",
+        "en": "A | pocket | open.",
+        "lt": "— | Kišenė | laisva.",
         "natEn": "An open pocket.",
         "natLt": "Laisva kišenė."
       },
       {
-        "es": "Y yo con nervios.",
-        "en": "And I’ve got jitters.",
-        "lt": "O man dreba rankos.",
+        "es": "Y | yo | con | nervios.",
+        "en": "And | I | with | nerves.",
+        "lt": "O | aš | su | jauduliu.",
         "natEn": "And I’ve got jitters.",
         "natLt": "O man dreba rankos."
       }
     ],
     "signature": {
       "es": "Cantina La Buchaca",
-      "en": "The cantina “La Buchaca” (with a pool table)",
-      "lt": "Biliardo baras „La Buchaca“"
+      "en": "La Buchaca Cantina",
+      "lt": "„La Buchaca“ baras",
+      "natEn": "The cantina “La Buchaca” (with a pool table)",
+      "natLt": "Biliardo baras „La Buchaca“"
     },
     "find": "pool-hall",
     "open": null,
@@ -3531,15 +3731,17 @@
       "poster"
     ],
     "headline": {
-      "es": "Un cuento más",
-      "en": "One more story",
-      "lt": "Dar viena istorija"
+      "es": "Un | cuento | más",
+      "en": "A | story | more",
+      "lt": "— | Istorija | dar viena",
+      "natEn": "One more story",
+      "natLt": "Dar viena istorija"
     },
     "lines": [
       {
-        "es": "Leer muchas historias | que puedes entender | puede ayudarte | a leer mejor.",
-        "en": "Reading lots of stories | you can follow | can help you | become a better reader.",
-        "lt": "Kai skaitai daug istorijų, | kurias supranti, | gali išmokti | skaityti geriau.",
+        "es": "Leer | muchas | historias | que | puedes | entender | puede | ayudarte | a | leer | mejor.",
+        "en": "Reading | many | stories | that | you-can | understand | can | help-you | to | read | better.",
+        "lt": "Skaityti | daug | istorijų | kurias | gali | suprasti | gali | padėti tau | — | skaityti | geriau.",
         "natEn": "Reading lots of stories you can follow can help you become a better reader.",
         "natLt": "Jei daug skaitai tau suprantamų istorijų, gali išmokti skaityti geriau."
       }
@@ -3576,29 +3778,31 @@
       "truck"
     ],
     "headline": {
-      "es": "¿Oyes esas piedras?",
-      "en": "Hear those stones?",
-      "lt": "Girdi tuos akmenis?"
+      "es": "¿Oyes | esas | piedras?",
+      "en": "You-hear | those | stones?",
+      "lt": "Girdi | tuos | akmenis?",
+      "natEn": "Hear those stones?",
+      "natLt": "Girdi tuos akmenis?"
     },
     "lines": [
       {
-        "es": "Por el camino blanco.",
-        "en": "Along the white path.",
-        "lt": "Baltuoju taku.",
+        "es": "Por | el | camino | blanco.",
+        "en": "Along | the | path | white.",
+        "lt": "— | — | Taku | baltuoju.",
         "natEn": "Along the white path.",
         "natLt": "Baltuoju taku."
       },
       {
-        "es": "Kin te dice | por dónde ir.",
-        "en": "Kin tells you | which way to go.",
-        "lt": "Kin tau pasakys, | kuriuo keliu eiti.",
+        "es": "Kin | te | dice | por dónde | ir.",
+        "en": "Kin | to-you | tells | which way | to-go.",
+        "lt": "Kin | tau | sako | kuriuo keliu | eiti.",
         "natEn": "Kin tells you which way to go.",
         "natLt": "Kin tau pasakys, kuriuo keliu eiti."
       },
       {
-        "es": "¡Las piedras hablan | en la gruta!",
-        "en": "The stones talk | in the grotto!",
-        "lt": "Akmenys kalba | toje grotoje!",
+        "es": "¡Las | piedras | hablan | en | la | gruta!",
+        "en": "The | stones | talk | in | the | grotto!",
+        "lt": "— | Akmenys | kalba | — | — | grotoje!",
         "natEn": "The stones talk in the grotto!",
         "natLt": "Grotoje akmenys kalba!"
       }
@@ -3632,30 +3836,34 @@
       "bus-stop"
     ],
     "headline": {
-      "es": "¡Sale la laptop!",
-      "en": "Laptop out!",
-      "lt": "Kompiuterį lauk!"
+      "es": "¡Sale | la | laptop!",
+      "en": "Comes-out | the | laptop!",
+      "lt": "Iškeliauja | — | nešiojamasis kompiuteris!",
+      "natEn": "Laptop out!",
+      "natLt": "Kompiuterį lauk!"
     },
     "lines": [
       {
-        "es": "La laptop va | en la charola.",
-        "en": "The laptop goes | in the tray.",
-        "lt": "Kompiuteris keliauja | į dėžę.",
+        "es": "La | laptop | va | en | la | charola.",
+        "en": "The | laptop | goes | in | the | tray.",
+        "lt": "— | Nešiojamasis kompiuteris | keliauja | į | — | dėklą.",
         "natEn": "The laptop goes in the tray.",
         "natLt": "Kompiuteris keliauja į dėžę."
       },
       {
-        "es": "Hoy también viaja.",
-        "en": "It’s traveling today, too.",
-        "lt": "Šiandien ir jis keliauja.",
+        "es": "Hoy | también | viaja.",
+        "en": "Today | too | it-travels.",
+        "lt": "Šiandien | irgi | keliauja.",
         "natEn": "It’s traveling today, too.",
         "natLt": "Šiandien ir jis keliauja."
       }
     ],
     "signature": {
       "es": "Aeropuerto de Puerto Colibrí",
-      "en": "The airport",
-      "lt": "Oro uostas"
+      "en": "Puerto Colibrí Airport",
+      "lt": "Puerto Colibrí oro uostas",
+      "natEn": "The airport",
+      "natLt": "Oro uostas"
     },
     "find": "airport",
     "open": null,
@@ -3681,22 +3889,24 @@
       "billboard"
     ],
     "headline": {
-      "es": "Cierra los ojos",
-      "en": "Close your eyes",
-      "lt": "Užsimerk trumpam"
+      "es": "Cierra | los | ojos",
+      "en": "Close | the | eyes",
+      "lt": "Užmerk | — | akis",
+      "natEn": "Close your eyes",
+      "natLt": "Užsimerk trumpam"
     },
     "lines": [
       {
-        "es": "Nela le da flores | a Pablo.",
-        "en": "Nela gives flowers | to Pablo.",
-        "lt": "Nela paduoda gėlių | Pablui į ranką.",
+        "es": "Nela | le | da | flores | a | Pablo.",
+        "en": "Nela | to-him | gives | flowers | to | Pablo.",
+        "lt": "Nela | jam | duoda | gėlių | — | Pablui.",
         "natEn": "Nela gives flowers to Pablo.",
         "natLt": "Nela paduoda gėlių Pablui į ranką."
       },
       {
-        "es": "¿De qué color son?",
-        "en": "What color are they?",
-        "lt": "Kokios jos spalvos?",
+        "es": "¿De qué | color | son?",
+        "en": "Of what | color | they-are?",
+        "lt": "Kokios | spalvos | yra?",
         "natEn": "What color are they?",
         "natLt": "Kokios jos spalvos?"
       },
@@ -3741,30 +3951,34 @@
       "bus-stop"
     ],
     "headline": {
-      "es": "¡Cambio de sala!",
-      "en": "Gate change!",
-      "lt": "Vartai pasikeitė!"
+      "es": "¡Cambio | de | sala!",
+      "en": "Change | of | gate!",
+      "lt": "Pasikeitimas | — | vartų!",
+      "natEn": "Gate change!",
+      "natLt": "Vartai pasikeitė!"
     },
     "lines": [
       {
-        "es": "¿Sala cuatro? | Ahora es la siete.",
-        "en": "Gate four? | It’s seven now.",
-        "lt": "Ketvirti vartai? | Dabar septinti.",
+        "es": "¿Sala | cuatro? | Ahora | es | la | siete.",
+        "en": "Gate | four? | Now | it-is | the | seven.",
+        "lt": "Vartai | ketvirti? | Dabar | yra | — | septinti.",
         "natEn": "Gate four? It’s seven now.",
         "natLt": "Ketvirti vartai? Dabar septinti."
       },
       {
-        "es": "Tu vuelo también | cambia de planes.",
-        "en": "Your flight changes | its plans, too.",
-        "lt": "Ir tavo lėktuvas | keičia planus.",
+        "es": "Tu | vuelo | también | cambia | de | planes.",
+        "en": "Your | flight | too | changes | — | plans.",
+        "lt": "Tavo | skrydis | irgi | keičia | — | planus.",
         "natEn": "Your flight changes its plans, too.",
         "natLt": "Pasirodo, ir lėktuvas kartais keičia planus."
       }
     ],
     "signature": {
       "es": "Aeropuerto de Puerto Colibrí",
-      "en": "The airport",
-      "lt": "Oro uostas"
+      "en": "Puerto Colibrí Airport",
+      "lt": "Puerto Colibrí oro uostas",
+      "natEn": "The airport",
+      "natLt": "Oro uostas"
     },
     "find": "airport",
     "open": null,
@@ -3790,37 +4004,41 @@
       "window"
     ],
     "headline": {
-      "es": "¡Pablo sí baila!",
-      "en": "Pablo can dance!",
-      "lt": "Pablo dar ir šoka!"
+      "es": "¡Pablo | sí | baila!",
+      "en": "Pablo | indeed | dances!",
+      "lt": "Pablo | tikrai | šoka!",
+      "natEn": "Pablo can dance!",
+      "natLt": "Pablo dar ir šoka!"
     },
     "lines": [
       {
-        "es": "Pablo, tan serio.",
-        "en": "Pablo, so serious.",
-        "lt": "Pablo toks rimtas.",
+        "es": "Pablo, | tan | serio.",
+        "en": "Pablo, | so | serious.",
+        "lt": "Pablo, | toks | rimtas.",
         "natEn": "Pablo, so serious.",
         "natLt": "Pablo toks rimtas."
       },
       {
-        "es": "¡Y mira cómo baila!",
-        "en": "And watch him dance!",
-        "lt": "O kaip jis šoka!",
+        "es": "¡Y | mira | cómo | baila!",
+        "en": "And | look | how | he-dances!",
+        "lt": "O | pažiūrėk | kaip | šoka!",
         "natEn": "And watch him dance!",
         "natLt": "O kaip jis šoka!"
       },
       {
-        "es": "Ahora suena | «El merengue de la pandilla».",
-        "en": "Now playing | “The Gang’s Merengue.”",
-        "lt": "Dabar skamba | „Draugų kompanijos merengė“.",
+        "es": "Ahora | suena | «El merengue de la pandilla».",
+        "en": "Now | plays | “The Gang’s Merengue”.",
+        "lt": "Dabar | skamba | „Draugų kompanijos merengė“.",
         "natEn": "Now playing “The Gang’s Merengue.”",
         "natLt": "Dabar skamba „Draugų kompanijos merengė“."
       }
     ],
     "signature": {
       "es": "Karaoke del Café La Ceiba",
-      "en": "Karaoke at Café La Ceiba",
-      "lt": "Karaokė kavinėje „La Ceiba“"
+      "en": "Karaoke at La Ceiba Café",
+      "lt": "Karaokė kavinėje „La Ceiba“",
+      "natEn": "Karaoke at Café La Ceiba",
+      "natLt": "Karaokė kavinėje „La Ceiba“"
     },
     "find": "sunny-cup",
     "open": {
@@ -3850,30 +4068,34 @@
       "bus-back"
     ],
     "headline": {
-      "es": "Nomás una vuelta",
-      "en": "Just one lap",
-      "lt": "Tik vienas ratas"
+      "es": "Nomás | una | vuelta",
+      "en": "Just | one | lap",
+      "lt": "Tik | vienas | ratas",
+      "natEn": "Just one lap",
+      "natLt": "Tik vienas ratas"
     },
     "lines": [
       {
-        "es": "Doy una vuelta.",
-        "en": "I’ll go around once.",
-        "lt": "Apsuksiu vieną ratą.",
+        "es": "Doy | una | vuelta.",
+        "en": "I-make | one | round.",
+        "lt": "Suku | vieną | ratą.",
         "natEn": "I’ll go around once.",
         "natLt": "Apsuksiu vieną ratą."
       },
       {
-        "es": "Y otra. | Y otra más.",
-        "en": "And again. | And one more.",
-        "lt": "Ir dar vieną. | Ir dar vieną.",
+        "es": "Y | otra. | Y | otra | más.",
+        "en": "And | another. | And | another | more.",
+        "lt": "Ir | kitą. | Ir | kitą | dar.",
         "natEn": "And again. And one more.",
         "natLt": "Ir dar vieną. Ir dar vieną."
       }
     ],
     "signature": {
       "es": "Renta de Autos Colibrí",
-      "en": "Car rental",
-      "lt": "Automobilių nuoma"
+      "en": "Colibrí Car Rental",
+      "lt": "„Renta de Autos Colibrí“ automobilių nuoma",
+      "natEn": "Car rental",
+      "natLt": "Automobilių nuoma"
     },
     "find": "car-rental",
     "open": null,
@@ -3898,15 +4120,17 @@
       "poster"
     ],
     "headline": {
-      "es": "Ahora te toca hablar",
-      "en": "It’s your turn to talk",
-      "lt": "Dabar tavo eilė"
+      "es": "Ahora | te | toca | hablar",
+      "en": "Now | to-you | it-falls | to-talk",
+      "lt": "Dabar | tau | tenka | kalbėti",
+      "natEn": "It’s your turn to talk",
+      "natLt": "Dabar tavo eilė"
     },
     "lines": [
       {
-        "es": "Hablar con | un personaje virtual | puede ayudarte | a practicar un idioma.",
-        "en": "Talking with | a virtual character | can help you | practice a language.",
-        "lt": "Pokalbis su | virtualiu veikėju | gali padėti | mokytis kalbos.",
+        "es": "Hablar | con | un | personaje | virtual | puede | ayudarte | a | practicar | un | idioma.",
+        "en": "Talking | with | a | character | virtual | can | help-you | to | practice | a | language.",
+        "lt": "Kalbėti | su | — | veikėju | virtualiu | gali | padėti tau | — | praktikuoti | — | kalbą.",
         "natEn": "Talking with a virtual character can help you practice a language.",
         "natLt": "Pokalbis su virtualiu veikėju gali padėti mokytis kalbos."
       }
@@ -3943,22 +4167,24 @@
       "bus-stop"
     ],
     "headline": {
-      "es": "Una torre en el agua",
-      "en": "A tower in the water",
-      "lt": "Bokštas vandenyje"
+      "es": "Una | torre | en | el | agua",
+      "en": "A | tower | in | the | water",
+      "lt": "— | Bokštas | — | — | vandenyje",
+      "natEn": "A tower in the water",
+      "natLt": "Bokštas vandenyje"
     },
     "lines": [
       {
-        "es": "El campanario | sale del agua.",
-        "en": "The bell tower | rises from the water.",
-        "lt": "Bažnyčios bokštas | kyšo iš vandens.",
+        "es": "El | campanario | sale | del | agua.",
+        "en": "The | bell-tower | emerges | from-the | water.",
+        "lt": "— | Varpinė | kyšo | iš | vandens.",
         "natEn": "The bell tower rises from the water.",
         "natLt": "Bažnyčios bokštas kyšo iš vandens."
       },
       {
-        "es": "¿Y las casas?",
-        "en": "And the houses?",
-        "lt": "O kur namai?",
+        "es": "¿Y | las | casas?",
+        "en": "And | the | houses?",
+        "lt": "O | — | namai?",
         "natEn": "And the houses?",
         "natLt": "O kur namai?"
       },
@@ -4003,30 +4229,34 @@
       "poster"
     ],
     "headline": {
-      "es": "De vacaciones, claro",
-      "en": "Vacation, of course",
-      "lt": "Aišku, atostogų"
+      "es": "De vacaciones, | claro",
+      "en": "On vacation, | of course",
+      "lt": "Atostogų, | aišku",
+      "natEn": "Vacation, of course",
+      "natLt": "Aišku, atostogų"
     },
     "lines": [
       {
-        "es": "«¿A qué viene?»",
-        "en": "“What brings you here?”",
-        "lt": "„Ko atvykote?“",
+        "es": "«¿A qué | viene?»",
+        "en": "“For what | you-come?”",
+        "lt": "„Ko | atvykote?“",
         "natEn": "“What brings you here?”",
         "natLt": "„Ko atvykote?“"
       },
       {
-        "es": "«Vengo de vacaciones. | Mi traje de baño | ya está listo».",
-        "en": "“I’m on vacation. | My swimsuit | is all set.”",
-        "lt": "„Aš atostogauju. | Mano maudymosi kostiumėlis | jau paruoštas.“",
+        "es": "«Vengo | de vacaciones. | Mi | traje de baño | ya | está | listo».",
+        "en": "“I-come | on vacation. | My | swimsuit | already | is | ready”.",
+        "lt": "„Atvykstu | atostogų. | Mano | maudymosi kostiumėlis | jau | yra | paruoštas“.",
         "natEn": "“I’m on vacation. My swimsuit is all set.”",
         "natLt": "„Atostogauju. Maudymosi kostiumėlį jau turiu.“"
       }
     ],
     "signature": {
       "es": "Aeropuerto de Puerto Colibrí",
-      "en": "The airport",
-      "lt": "Oro uostas"
+      "en": "Puerto Colibrí Airport",
+      "lt": "Puerto Colibrí oro uostas",
+      "natEn": "The airport",
+      "natLt": "Oro uostas"
     },
     "find": "airport",
     "open": null,
@@ -4052,23 +4282,27 @@
       "poster"
     ],
     "headline": {
-      "es": "El arte te habla",
-      "en": "Art speaks to you",
-      "lt": "Menas tau kalba"
+      "es": "El | arte | te | habla",
+      "en": "The | art | to-you | speaks",
+      "lt": "— | Menas | tau | kalba",
+      "natEn": "Art speaks to you",
+      "natLt": "Menas tau kalba"
     },
     "lines": [
       {
-        "es": "Con la audioguía, | cada cuadro | cuenta una historia.",
-        "en": "With the audio guide, | every painting | tells a story.",
-        "lt": "Su audiogidu | kiekvienas paveikslas | pasakoja istoriją.",
+        "es": "Con | la | audioguía, | cada | cuadro | cuenta | una | historia.",
+        "en": "With | the | audio-guide, | every | painting | tells | a | story.",
+        "lt": "Su | — | audiogidu, | kiekvienas | paveikslas | pasakoja | — | istoriją.",
         "natEn": "With the audio guide, every painting tells a story.",
         "natLt": "Su audiogidu kiekvienas paveikslas pasakoja savo istoriją."
       }
     ],
     "signature": {
       "es": "Museo de la Costa Maya",
-      "en": "The museum",
-      "lt": "Majų pakrantės muziejus"
+      "en": "Museum of the Maya Coast",
+      "lt": "Majų pakrantės muziejus",
+      "natEn": "The museum",
+      "natLt": "Majų pakrantės muziejus"
     },
     "find": "museum",
     "open": null,
@@ -4094,22 +4328,24 @@
       "bus-stop"
     ],
     "headline": {
-      "es": "En mula a Sevilla",
-      "en": "To Seville by mule",
-      "lt": "Į Seviliją ant mulo"
+      "es": "En | mula | a | Sevilla",
+      "en": "By | mule | to | Seville",
+      "lt": "Ant | mulo | į | Seviliją",
+      "natEn": "To Seville by mule",
+      "natLt": "Į Seviliją ant mulo"
     },
     "lines": [
       {
-        "es": "Los dos van | rumbo a Sevilla.",
-        "en": "The boys are headed | for Seville.",
-        "lt": "Abu vaikinai traukia | į Seviliją.",
+        "es": "Los | dos | van | rumbo a | Sevilla.",
+        "en": "The | two | go | heading for | Seville.",
+        "lt": "— | Abu | traukia | link | Sevilijos.",
         "natEn": "The boys are headed for Seville.",
         "natLt": "Abu vaikinai traukia į Seviliją."
       },
       {
-        "es": "El dinero ajeno | queda muy cerca.",
-        "en": "Other people’s money | is very close.",
-        "lt": "Svetimi pinigai | visai čia pat.",
+        "es": "El | dinero | ajeno | queda | muy | cerca.",
+        "en": "The | money | of-others | is | very | close.",
+        "lt": "— | Pinigai | svetimi | yra | visai | arti.",
         "natEn": "Other people’s money is very close.",
         "natLt": "Svetimi pinigai visai čia pat."
       },
@@ -4154,22 +4390,24 @@
       "bus-back"
     ],
     "headline": {
-      "es": "¡Aquí me bajo!",
-      "en": "This is my stop!",
-      "lt": "Čia išlipu!"
+      "es": "¡Aquí | me bajo!",
+      "en": "Here | I get off!",
+      "lt": "Čia | išlipu!",
+      "natEn": "This is my stop!",
+      "natLt": "Čia išlipu!"
     },
     "lines": [
       {
-        "es": "¿Me avisa dónde | me tengo que bajar?",
-        "en": "Can you tell me | where to get off?",
-        "lt": "Ar pasakysite, | kur man išlipti?",
+        "es": "¿Me | avisa | dónde | me tengo que bajar?",
+        "en": "To-me | you-tell | where | I have to get off?",
+        "lt": "Man | pranešite | kur | turiu išlipti?",
         "natEn": "Can you tell me where to get off?",
         "natLt": "Ar pasakysite, kur man išlipti?"
       },
       {
-        "es": "Ya me puse | muy cómodo.",
-        "en": "I’ve gotten | a little too comfy.",
-        "lt": "Jau spėjau | patogiai įsitaisyti.",
+        "es": "Ya | me puse | muy | cómodo.",
+        "en": "Already | I got | very | comfortable.",
+        "lt": "Jau | įsitaisiau | labai | patogiai.",
         "natEn": "I’ve gotten a little too comfy.",
         "natLt": "Jau taip patogiai įsitaisiau."
       }
@@ -4203,37 +4441,41 @@
       "window"
     ],
     "headline": {
-      "es": "¡Solo las puntas!",
-      "en": "Just the ends!",
-      "lt": "Tik galiukus!"
+      "es": "¡Solo | las | puntas!",
+      "en": "Just | the | ends!",
+      "lt": "Tik | — | galiukus!",
+      "natEn": "Just the ends!",
+      "natLt": "Tik galiukus!"
     },
     "lines": [
       {
-        "es": "Las tijeras bailan.",
-        "en": "The scissors dance.",
-        "lt": "Žirklės šoka.",
+        "es": "Las | tijeras | bailan.",
+        "en": "The | scissors | dance.",
+        "lt": "— | Žirklės | šoka.",
         "natEn": "The scissors dance.",
         "natLt": "Žirklės šoka."
       },
       {
-        "es": "¡Y el pelo vuela!",
-        "en": "And the hair flies!",
-        "lt": "O plaukai lekia!",
+        "es": "¡Y | el | pelo | vuela!",
+        "en": "And | the | hair | flies!",
+        "lt": "O | — | plaukai | lekia!",
         "natEn": "And the hair flies!",
         "natLt": "O plaukai lekia!"
       },
       {
-        "es": "Ahora suena | «Salsa choke de las tijeras».",
-        "en": "Now playing | “Scissors Salsa Choke.”",
-        "lt": "Dabar skamba | „Žirklių salsa choke“.",
+        "es": "Ahora | suena | «Salsa choke de las tijeras».",
+        "en": "Now | plays | “Scissors Salsa Choke”.",
+        "lt": "Dabar | skamba | „Žirklių salsa choke“.",
         "natEn": "Now playing “Scissors Salsa Choke.”",
         "natLt": "Dabar skamba „Žirklių salsa choke“."
       }
     ],
     "signature": {
       "es": "Karaoke del Café La Ceiba",
-      "en": "Karaoke at Café La Ceiba",
-      "lt": "Karaokė kavinėje „La Ceiba“"
+      "en": "Karaoke at La Ceiba Café",
+      "lt": "Karaokė kavinėje „La Ceiba“",
+      "natEn": "Karaoke at Café La Ceiba",
+      "natLt": "Karaokė kavinėje „La Ceiba“"
     },
     "find": "sunny-cup",
     "open": {
@@ -4263,9 +4505,11 @@
       "bus-stop"
     ],
     "headline": {
-      "es": "¿Paola? ¿Eres tú?",
-      "en": "Paola? Is that you?",
-      "lt": "Paola? Čia tu?"
+      "es": "¿Paola? | ¿Eres | tú?",
+      "en": "Paola? | Are | you?",
+      "lt": "Paola? | Esi | tu?",
+      "natEn": "Paola? Is that you?",
+      "natLt": "Paola? Čia tu?"
     },
     "lines": [
       {
@@ -4276,17 +4520,19 @@
         "natLt": "„Visai nepasikeitei!“"
       },
       {
-        "es": "Bueno, a lo mejor | sí cambió el peinado.",
-        "en": "Well, maybe | the hair has changed.",
-        "lt": "Na, gal tik | šukuosena pasikeitė.",
+        "es": "Bueno, | a lo mejor | sí | cambió | el | peinado.",
+        "en": "Well, | maybe | indeed | changed | the | hairstyle.",
+        "lt": "Na, | gal | tikrai | pasikeitė | — | šukuosena.",
         "natEn": "Well, maybe the hair has changed.",
         "natLt": "Na, gal tik šukuosena pasikeitė."
       }
     ],
     "signature": {
-      "es": "Zócalo · Tianguis",
-      "en": "The main square and its market stalls",
-      "lt": "Centrinė aikštė ir jos turgaus prekystaliai"
+      "es": "Zócalo | · | Tianguis",
+      "en": "Main-square | · | Street-market",
+      "lt": "Centrinė aikštė | · | Lauko turgus",
+      "natEn": "The main square and its market stalls",
+      "natLt": "Centrinė aikštė ir jos turgaus prekystaliai"
     },
     "find": "town-square",
     "open": null,
@@ -4312,37 +4558,41 @@
       "truck"
     ],
     "headline": {
-      "es": "¡Vámonos en lancha!",
-      "en": "Let’s take the boat!",
-      "lt": "Plaukiam kateriu!"
+      "es": "¡Vámonos | en | lancha!",
+      "en": "Let-us-go | by | motorboat!",
+      "lt": "Plaukiam | — | kateriu!",
+      "natEn": "Let’s take the boat!",
+      "natLt": "Plaukiam kateriu!"
     },
     "lines": [
       {
-        "es": "¡Vámonos, vámonos!",
-        "en": "Let’s go, let’s go!",
-        "lt": "Plaukiam, plaukiam!",
+        "es": "¡Vámonos, | vámonos!",
+        "en": "Let-us-go, | let-us-go!",
+        "lt": "Plaukiam, | plaukiam!",
         "natEn": "Let’s go, let’s go!",
         "natLt": "Plaukiam, plaukiam!"
       },
       {
-        "es": "¡Por entre las boyas!",
-        "en": "Right between the buoys!",
-        "lt": "Tiesiai tarp plūdurų!",
+        "es": "¡Por | entre | las | boyas!",
+        "en": "Through | between | the | buoys!",
+        "lt": "— | Tarp | — | plūdurų!",
         "natEn": "Right between the buoys!",
         "natLt": "Tiesiai tarp plūdurų!"
       },
       {
-        "es": "¡Que la camioneta | se queda en tierra!",
-        "en": "The truck’s | staying on land!",
-        "lt": "O sunkvežimis | lieka ant kranto!",
+        "es": "¡Que | la | camioneta | se queda | en | tierra!",
+        "en": "For | the | pickup | stays | on | land!",
+        "lt": "Juk | — | pikapas | lieka | ant | kranto!",
         "natEn": "The truck’s staying on land!",
         "natLt": "O sunkvežimis tegu lieka krante!"
       }
     ],
     "signature": {
       "es": "Escuela de Surf La Ola",
-      "en": "Surf school and gear rental",
-      "lt": "Banglenčių mokykla ir įrangos nuoma"
+      "en": "La Ola Surf School",
+      "lt": "„La Ola“ banglenčių mokykla",
+      "natEn": "Surf school and gear rental",
+      "natLt": "Banglenčių mokykla ir įrangos nuoma"
     },
     "find": "surf-palapa",
     "open": null,
@@ -4367,15 +4617,17 @@
       "poster"
     ],
     "headline": {
-      "es": "Juega y aprende",
-      "en": "Play and learn",
-      "lt": "Žaisk ir mokykis"
+      "es": "Juega | y | aprende",
+      "en": "Play | and | learn",
+      "lt": "Žaisk | ir | mokykis",
+      "natEn": "Play and learn",
+      "natLt": "Žaisk ir mokykis"
     },
     "lines": [
       {
-        "es": "Los juegos con palabras | pueden ayudarte a aprender | y darte ganas | de seguir.",
-        "en": "Word games | can help you learn | and make you want | to keep going.",
-        "lt": "Žodžių žaidimai | gali padėti mokytis | ir paskatinti | mokytis toliau.",
+        "es": "Los | juegos | con | palabras | pueden | ayudarte | a | aprender | y | darte | ganas | de | seguir.",
+        "en": "The | games | with | words | can | help-you | to | learn | and | give-you | desire | to | continue.",
+        "lt": "— | Žaidimai | su | žodžiais | gali | padėti tau | — | mokytis | ir | suteikti tau | noro | — | tęsti.",
         "natEn": "Word games can help you learn and make you want to keep going.",
         "natLt": "Žodžių žaidimai gali padėti mokytis ir paskatinti tęsti."
       }
@@ -4412,22 +4664,24 @@
       "poster"
     ],
     "headline": {
-      "es": "¿Ya conoces a Marcos?",
-      "en": "Have you met Marcos?",
-      "lt": "Pažįsti Marcosą?"
+      "es": "¿Ya | conoces | a | Marcos?",
+      "en": "Already | you-know | — | Marcos?",
+      "lt": "Jau | pažįsti | — | Marcosą?",
+      "natEn": "Have you met Marcos?",
+      "natLt": "Pažįsti Marcosą?"
     },
     "lines": [
       {
-        "es": "«Él es Marcos».",
-        "en": "“This is Marcos.”",
-        "lt": "„Čia Marcosas.“",
+        "es": "«Él | es | Marcos».",
+        "en": "“He | is | Marcos”.",
+        "lt": "„Jis | yra | Marcosas“.",
         "natEn": "“This is Marcos.”",
         "natLt": "„Čia Marcosas.“"
       },
       {
-        "es": "Primero, un hola. | Luego, la carne asada.",
-        "en": "First, say hello. | Then, the carne asada.",
-        "lt": "Pirma pasisveikink. | Paskui – prie kepsnių.",
+        "es": "Primero, | un | hola. | Luego, | la | carne asada.",
+        "en": "First, | a | hello. | Then, | the | cookout.",
+        "lt": "Pirma, | — | pasisveikinimas. | Paskui, | — | kepsniai.",
         "natEn": "Say hello first. Then dig into the carne asada.",
         "natLt": "Pirma pasisveikink, o paskui – prie kepsnių!"
       }
@@ -4461,22 +4715,24 @@
       "bus-stop"
     ],
     "headline": {
-      "es": "Humo en el maizal",
-      "en": "Smoke in the cornfield",
-      "lt": "Dūmai kukurūzų lauke"
+      "es": "Humo | en | el | maizal",
+      "en": "Smoke | in | the | cornfield",
+      "lt": "Dūmai | — | — | kukurūzų lauke",
+      "natEn": "Smoke in the cornfield",
+      "natLt": "Dūmai kukurūzų lauke"
     },
     "lines": [
       {
-        "es": "Primero, un ruido | bajo la tierra.",
-        "en": "First, a sound | under the ground.",
-        "lt": "Pirma – garsas | po žeme.",
+        "es": "Primero, | un | ruido | bajo | la | tierra.",
+        "en": "First, | a | sound | under | the | ground.",
+        "lt": "Pirma, | — | garsas | po | — | žeme.",
         "natEn": "First, a sound under the ground.",
         "natLt": "Pirma – garsas po žeme."
       },
       {
-        "es": "Luego, sale humo | del maizal.",
-        "en": "Then smoke rises | from the cornfield.",
-        "lt": "Tada pakyla dūmai | iš kukurūzų lauko.",
+        "es": "Luego, | sale | humo | del | maizal.",
+        "en": "Then, | rises | smoke | from-the | cornfield.",
+        "lt": "Paskui, | kyla | dūmai | iš | kukurūzų lauko.",
         "natEn": "Then smoke rises from the cornfield.",
         "natLt": "Tada iš kukurūzų lauko pakyla dūmai."
       },
@@ -4521,30 +4777,34 @@
       "poster"
     ],
     "headline": {
-      "es": "¿Oíste la campana?",
-      "en": "Hear that bell?",
-      "lt": "Girdi varpelį?"
+      "es": "¿Oíste | la | campana?",
+      "en": "You-heard | the | bell?",
+      "lt": "Girdėjai | — | varpelį?",
+      "natEn": "Hear that bell?",
+      "natLt": "Girdi varpelį?"
     },
     "lines": [
       {
-        "es": "La basura ya pasa.",
-        "en": "The garbage truck’s here.",
-        "lt": "Šiukšliavežė jau čia.",
+        "es": "La | basura | ya | pasa.",
+        "en": "The | garbage | already | passes.",
+        "lt": "— | Šiukšlės | jau | pravažiuoja.",
         "natEn": "The garbage truck’s here.",
         "natLt": "Šiukšliavežė jau čia."
       },
       {
-        "es": "¡Y tú en pantuflas!",
-        "en": "And you’re in slippers!",
-        "lt": "O tu su šlepetėmis!",
+        "es": "¡Y | tú | en | pantuflas!",
+        "en": "And | you | in | slippers!",
+        "lt": "O | tu | su | šlepetėmis!",
         "natEn": "And you’re in slippers!",
         "natLt": "O tu su šlepetėmis!"
       }
     ],
     "signature": {
       "es": "Departamentos Las Palmas",
-      "en": "Apartment building “Las Palmas”",
-      "lt": "Daugiabutis „Las Palmas“"
+      "en": "Las Palmas Apartments",
+      "lt": "„Departamentos Las Palmas“ daugiabutis",
+      "natEn": "Apartment building “Las Palmas”",
+      "natLt": "Daugiabutis „Las Palmas“"
     },
     "find": "apartments",
     "open": null,
@@ -4570,29 +4830,31 @@
       "truck"
     ],
     "headline": {
-      "es": "¿Otra vez mañana?",
-      "en": "Again tomorrow?",
-      "lt": "Rytoj dar kartą?"
+      "es": "¿Otra vez | mañana?",
+      "en": "Again | tomorrow?",
+      "lt": "Dar kartą | rytoj?",
+      "natEn": "Again tomorrow?",
+      "natLt": "Rytoj dar kartą?"
     },
     "lines": [
       {
-        "es": "¡Una cita, una cita | frente al mar!",
-        "en": "A date, a date | by the sea!",
-        "lt": "Pasimatymas, pasimatymas | prie jūros!",
+        "es": "¡Una | cita, | una | cita | frente al | mar!",
+        "en": "A | date, | a | date | facing the | sea!",
+        "lt": "— | Pasimatymas, | — | pasimatymas | priešais | jūrą!",
         "natEn": "A date, a date by the sea!",
         "natLt": "Pasimatymas, pasimatymas prie jūros!"
       },
       {
-        "es": "«¿Te puedo | volver a ver?»",
-        "en": "“Can I | see you again?”",
-        "lt": "„Ar galim | vėl pasimatyti?“",
+        "es": "«¿Te | puedo | volver a ver?»",
+        "en": "“You | I-can | see again?”",
+        "lt": "„Tave | galiu | vėl pamatyti?“",
         "natEn": "“Can I see you again?”",
         "natLt": "„Ar galim vėl pasimatyti?“"
       },
       {
-        "es": "¡Si todavía es temprano!",
-        "en": "But it’s still early!",
-        "lt": "Juk dar anksti!",
+        "es": "¡Si | todavía | es | temprano!",
+        "en": "But | still | it-is | early!",
+        "lt": "Juk | dar | yra | anksti!",
         "natEn": "But it’s still early!",
         "natLt": "Juk dar anksti!"
       }
@@ -4626,9 +4888,11 @@
       "wall"
     ],
     "headline": {
-      "es": "Que siga la lluvia",
-      "en": "Let it keep raining",
-      "lt": "Tegul dar palyja"
+      "es": "Que | siga | la | lluvia",
+      "en": "May | continue | the | rain",
+      "lt": "Tegul | tęsiasi | — | lietus",
+      "natEn": "Let it keep raining",
+      "natLt": "Tegul dar palyja"
     },
     "lines": [
       {
@@ -4639,24 +4903,26 @@
         "natLt": "Gal išsinešti?"
       },
       {
-        "es": "Aquí, con mi libro.",
-        "en": "Here, with my book.",
-        "lt": "Čia, su savo knyga.",
+        "es": "Aquí, | con | mi | libro.",
+        "en": "Here, | with | my | book.",
+        "lt": "Čia, | su | savo | knyga.",
         "natEn": "Here, with my book.",
         "natLt": "Čia, su savo knyga."
       },
       {
-        "es": "Pide la canción | «Bossa del café con leche».",
-        "en": "Ask for the song | “Café con Leche Bossa.”",
-        "lt": "Paprašyk dainos | „Kavos su pienu bosanova“.",
+        "es": "Pide | la | canción | «Bossa del café con leche».",
+        "en": "Ask-for | the | song | “Café con Leche Bossa”.",
+        "lt": "Paprašyk | — | dainos | „Kavos su pienu bosanova“.",
         "natEn": "Ask for the song “Café con Leche Bossa.”",
         "natLt": "Paprašyk dainos „Kavos su pienu bosanova“."
       }
     ],
     "signature": {
       "es": "Karaoke del Café La Ceiba",
-      "en": "Karaoke at Café La Ceiba",
-      "lt": "Karaokė kavinėje „La Ceiba“"
+      "en": "Karaoke at La Ceiba Café",
+      "lt": "Karaokė kavinėje „La Ceiba“",
+      "natEn": "Karaoke at Café La Ceiba",
+      "natLt": "Karaokė kavinėje „La Ceiba“"
     },
     "find": "sunny-cup",
     "open": {
@@ -4686,22 +4952,24 @@
       "window"
     ],
     "headline": {
-      "es": "¿Quién anda afuera?",
-      "en": "Who’s out there?",
-      "lt": "Kas ten lauke?"
+      "es": "¿Quién | anda | afuera?",
+      "en": "Who | walks | outside?",
+      "lt": "Kas | vaikšto | lauke?",
+      "natEn": "Who’s out there?",
+      "natLt": "Kas ten lauke?"
     },
     "lines": [
       {
-        "es": "En la sierra, | un perro ladra.",
-        "en": "In the mountains, | a dog is barking.",
-        "lt": "Ten, kalnuose, | loja šuo.",
+        "es": "En | la | sierra, | un | perro | ladra.",
+        "en": "In | the | mountains, | a | dog | barks.",
+        "lt": "— | — | Kalnuose, | — | šuo | loja.",
         "natEn": "In the mountains, a dog is barking.",
         "natLt": "Ten, kalnuose, loja šuo."
       },
       {
-        "es": "La mujer mira | hacia la oscuridad.",
-        "en": "The woman looks | into the dark.",
-        "lt": "Moteris žvelgia | į tamsą.",
+        "es": "La | mujer | mira | hacia | la | oscuridad.",
+        "en": "The | woman | looks | toward | the | dark.",
+        "lt": "— | Moteris | žvelgia | į | — | tamsą.",
         "natEn": "The woman looks into the dark.",
         "natLt": "Moteris žvelgia į tamsą."
       },
@@ -4746,30 +5014,34 @@
       "poster"
     ],
     "headline": {
-      "es": "Un café, marchando",
-      "en": "Coffee, coming right up",
-      "lt": "Kava jau ruošiama"
+      "es": "Un | café, | marchando",
+      "en": "A | coffee, | coming-right-up",
+      "lt": "— | Kava, | jau ruošiama",
+      "natEn": "Coffee, coming right up",
+      "natLt": "Kava jau ruošiama"
     },
     "lines": [
       {
-        "es": "Una dona para llevar.",
-        "en": "One donut to go.",
-        "lt": "Viena spurga išsinešti.",
+        "es": "Una | dona | para llevar.",
+        "en": "One | donut | to go.",
+        "lt": "Viena | spurga | išsinešti.",
         "natEn": "One donut to go.",
         "natLt": "Viena spurga išsinešti."
       },
       {
-        "es": "¡No es para ti!",
-        "en": "It isn’t for you!",
-        "lt": "Ji ne tau!",
+        "es": "¡No es | para | ti!",
+        "en": "It is not | for | you!",
+        "lt": "Nėra | — | tau!",
         "natEn": "It isn’t for you!",
         "natLt": "Ji ne tau!"
       }
     ],
     "signature": {
       "es": "Café La Ceiba",
-      "en": "Café “La Ceiba”",
-      "lt": "Kavinė „La Ceiba“"
+      "en": "La Ceiba Café",
+      "lt": "Kavinė „La Ceiba“",
+      "natEn": "Café “La Ceiba”",
+      "natLt": "Kavinė „La Ceiba“"
     },
     "find": "sunny-cup",
     "open": null,
@@ -4795,22 +5067,24 @@
       "bus-stop"
     ],
     "headline": {
-      "es": "¿Me pasas la sal?",
-      "en": "Can you pass the salt?",
-      "lt": "Paduosi druską?"
+      "es": "¿Me | pasas | la | sal?",
+      "en": "To-me | you-pass | the | salt?",
+      "lt": "Man | paduosi | — | druską?",
+      "natEn": "Can you pass the salt?",
+      "natLt": "Paduosi druską?"
     },
     "lines": [
       {
-        "es": "¿Me puedes | pasar la sal?",
-        "en": "Can you | pass the salt?",
-        "lt": "Ar gali | paduoti druską?",
+        "es": "¿Me | puedes | pasar | la | sal?",
+        "en": "To-me | you-can | pass | the | salt?",
+        "lt": "Man | gali | paduoti | — | druską?",
         "natEn": "Can you pass the salt?",
         "natLt": "Ar gali paduoti druską?"
       },
       {
-        "es": "Junto a tu plato. | No la alcanzo.",
-        "en": "By your plate. | I can’t reach it.",
-        "lt": "Prie tavo lėkštės. | Aš nepasiekiu.",
+        "es": "Junto a | tu | plato. | No la alcanzo.",
+        "en": "Next to | your | plate. | I do not reach it.",
+        "lt": "Prie | tavo | lėkštės. | Jos nepasiekiu.",
         "natEn": "By your plate. I can’t reach it.",
         "natLt": "Prie tavo lėkštės. Aš nepasiekiu."
       }
@@ -4843,15 +5117,17 @@
       "poster"
     ],
     "headline": {
-      "es": "Tú eliges qué sigue",
-      "en": "You choose what’s next",
-      "lt": "Pats spręsk, kas toliau"
+      "es": "Tú | eliges | qué | sigue",
+      "en": "You | choose | what | follows",
+      "lt": "Tu | renkiesi | kas | seka",
+      "natEn": "You choose what’s next",
+      "natLt": "Pats spręsk, kas toliau"
     },
     "lines": [
       {
-        "es": "Si puedes elegir | qué hacer después, | quizá te den ganas | de seguir un rato.",
-        "en": "If you can choose | what to do next, | you may feel like | going a little longer.",
-        "lt": "Jei gali rinktis, | ką veikti toliau, | gal norėsi | dar truputį tęsti.",
+        "es": "Si | puedes | elegir | qué | hacer | después, | quizá | te | den | ganas | de | seguir | un rato.",
+        "en": "If | you-can | choose | what | to-do | next, | maybe | to-you | they-give | desire | to | continue | a while.",
+        "lt": "Jei | gali | rinktis | ką | veikti | paskui, | gal | tau | suteiks | noro | — | tęsti | truputį.",
         "natEn": "If you can choose what to do next, you may feel like going a little longer.",
         "natLt": "Kai pats renkiesi, ką veikti toliau, gali norėtis dar truputį tęsti."
       }
@@ -4888,22 +5164,24 @@
       "bus-stop"
     ],
     "headline": {
-      "es": "¿Ya es domingo?",
-      "en": "Is it Sunday yet?",
-      "lt": "Jau sekmadienis?"
+      "es": "¿Ya | es | domingo?",
+      "en": "Already | it-is | Sunday?",
+      "lt": "Jau | yra | sekmadienis?",
+      "natEn": "Is it Sunday yet?",
+      "natLt": "Jau sekmadienis?"
     },
     "lines": [
       {
-        "es": "Los días pasan lento | hasta el domingo.",
-        "en": "The days go slowly | until Sunday.",
-        "lt": "Dienos slenka lėtai | iki sekmadienio.",
+        "es": "Los | días | pasan | lento | hasta | el | domingo.",
+        "en": "The | days | pass | slowly | until | the | Sunday.",
+        "lt": "— | Dienos | slenka | lėtai | iki | — | sekmadienio.",
         "natEn": "The days go slowly until Sunday.",
         "natLt": "Dienos slenka lėtai iki sekmadienio."
       },
       {
-        "es": "«Bossa del domingo» | en el vocabulario.",
-        "en": "“Sunday Bossa” | in Vocabulary.",
-        "lt": "„Sekmadienio bosanova“ | skiltyje „Žodynas“.",
+        "es": "«Bossa del domingo» | en | el | vocabulario.",
+        "en": "“Sunday Bossa” | in | the | vocabulary.",
+        "lt": "„Sekmadienio bosanova“ | — | — | žodyne.",
         "natEn": "“Sunday Bossa” in Vocabulary.",
         "natLt": "„Sekmadienio bosanova“ skiltyje „Žodynas“."
       }
@@ -4941,22 +5219,24 @@
       "window"
     ],
     "headline": {
-      "es": "¿Y la cafetera?",
-      "en": "Where’s the coffee maker?",
-      "lt": "O kur kavos aparatas?"
+      "es": "¿Y | la | cafetera?",
+      "en": "And | the | coffee-maker?",
+      "lt": "O | — | kavos aparatas?",
+      "natEn": "Where’s the coffee maker?",
+      "natLt": "O kur kavos aparatas?"
     },
     "lines": [
       {
-        "es": "Ya encontré mi escritorio.",
-        "en": "I found my desk.",
-        "lt": "Savo stalą jau radau.",
+        "es": "Ya | encontré | mi | escritorio.",
+        "en": "Already | I-found | my | desk.",
+        "lt": "Jau | radau | savo | stalą.",
         "natEn": "I found my desk.",
         "natLt": "Savo stalą jau radau."
       },
       {
-        "es": "Ahora sí, | ¿dónde está mi café?",
-        "en": "Now, where’s | my coffee?",
-        "lt": "O dabar – | kur mano kava?",
+        "es": "Ahora sí, | ¿dónde | está | mi | café?",
+        "en": "Now then, | where | is | my | coffee?",
+        "lt": "O dabar, | kur | yra | mano | kava?",
         "natEn": "Now, where’s my coffee?",
         "natLt": "O dabar – kur mano kava?"
       }
@@ -4990,22 +5270,24 @@
       "bus-stop"
     ],
     "headline": {
-      "es": "La salsa no es tarea",
-      "en": "Salsa isn’t homework",
-      "lt": "Salsa – ne namų darbai"
+      "es": "La | salsa | no es | tarea",
+      "en": "The | salsa | is not | homework",
+      "lt": "— | Salsa | nėra | namų darbai",
+      "natEn": "Salsa isn’t homework",
+      "natLt": "Salsa – ne namų darbai"
     },
     "lines": [
       {
-        "es": "Erik trae un plan.",
-        "en": "Erik has a plan.",
-        "lt": "Erikas atsineša planą.",
+        "es": "Erik | trae | un | plan.",
+        "en": "Erik | brings | a | plan.",
+        "lt": "Erikas | atsineša | — | planą.",
         "natEn": "Erik has a plan.",
         "natLt": "Erikas atsineša planą."
       },
       {
-        "es": "Sus rodillas tienen otro.",
-        "en": "His knees have another.",
-        "lt": "Jo keliai turi kitą.",
+        "es": "Sus | rodillas | tienen | otro.",
+        "en": "His | knees | have | another.",
+        "lt": "Jo | keliai | turi | kitą.",
         "natEn": "His knees have another.",
         "natLt": "Jo keliai turi kitą."
       },
@@ -5050,30 +5332,34 @@
       "poster"
     ],
     "headline": {
-      "es": "¿Quién es Pepe?",
-      "en": "Who’s Pepe?",
-      "lt": "Kas toks Pepė?"
+      "es": "¿Quién | es | Pepe?",
+      "en": "Who | is | Pepe?",
+      "lt": "Kas | yra | Pepė?",
+      "natEn": "Who’s Pepe?",
+      "natLt": "Kas toks Pepė?"
     },
     "lines": [
       {
-        "es": "A la sombra | está Doña Rosario.",
-        "en": "In the shade | sits Doña Rosario.",
-        "lt": "Vėsiame pavėsyje | sėdi Doña Rosario.",
+        "es": "A | la | sombra | está | Doña | Rosario.",
+        "en": "In | the | shade | is | Ms. | Rosario.",
+        "lt": "— | — | Pavėsyje | yra | ponia | Rosario.",
         "natEn": "In the shade sits Doña Rosario.",
         "natLt": "Vėsiame pavėsyje sėdi Doña Rosario."
       },
       {
-        "es": "Pepe toma el sol | sobre una piedra.",
-        "en": "Pepe is sunning himself | on a rock.",
-        "lt": "Pepė šildosi saulėje | ant akmens.",
+        "es": "Pepe | toma el sol | sobre | una | piedra.",
+        "en": "Pepe | is sunbathing | on | a | rock.",
+        "lt": "Pepė | kaitinasi saulėje | ant | — | akmens.",
         "natEn": "Pepe is sunning himself on a rock.",
         "natLt": "Pepė šildosi saulėje ant akmens."
       }
     ],
     "signature": {
-      "es": "Zona Arqueológica · Templo del Mar",
-      "en": "The Maya ruins",
-      "lt": "Majų griuvėsiai"
+      "es": "Zona Arqueológica | · | Templo del Mar",
+      "en": "Archaeological Zone | · | Temple of the Sea",
+      "lt": "Archeologinė zona | · | „Templo del Mar“ šventykla",
+      "natEn": "The Maya ruins",
+      "natLt": "Majų griuvėsiai"
     },
     "find": "ruinas",
     "open": null,
@@ -5099,30 +5385,34 @@
       "window"
     ],
     "headline": {
-      "es": "¡Brazos arriba!",
-      "en": "Arms up high!",
-      "lt": "Rankas aukštyn!"
+      "es": "¡Brazos | arriba!",
+      "en": "Arms | up!",
+      "lt": "Rankas | aukštyn!",
+      "natEn": "Arms up high!",
+      "natLt": "Rankas aukštyn!"
     },
     "lines": [
       {
-        "es": "No es un saludo.",
-        "en": "It’s not a wave.",
-        "lt": "Čia ne pasisveikinimas.",
+        "es": "No es | un | saludo.",
+        "en": "It is not | a | greeting.",
+        "lt": "Nėra | — | pasisveikinimas.",
         "natEn": "It’s not a wave.",
         "natLt": "Čia ne pasisveikinimas."
       },
       {
-        "es": "¡Mónica ya | empezó la clase!",
-        "en": "Mónica already | started the workout!",
-        "lt": "Mónica jau | pradėjo treniruotę!",
+        "es": "¡Mónica | ya | empezó | la | clase!",
+        "en": "Mónica | already | started | the | class!",
+        "lt": "Mónica | jau | pradėjo | — | pamoką!",
         "natEn": "Mónica already started the workout!",
         "natLt": "Mónica jau pradėjo treniruotę!"
       }
     ],
     "signature": {
       "es": "Gimnasio Colibrí",
-      "en": "The gym",
-      "lt": "Sporto klubas"
+      "en": "Colibrí Gym",
+      "lt": "„Gimnasio Colibrí“ sporto klubas",
+      "natEn": "The gym",
+      "natLt": "Sporto klubas"
     },
     "find": "gym",
     "open": null,
@@ -5148,22 +5438,24 @@
       "poster"
     ],
     "headline": {
-      "es": "Dos antes de cruzar",
-      "en": "Two before you cross",
-      "lt": "Dvi mįslės ant tilto"
+      "es": "Dos | antes de | cruzar",
+      "en": "Two | before | crossing",
+      "lt": "Dvi | prieš | pereinant",
+      "natEn": "Two before you cross",
+      "natLt": "Dvi mįslės ant tilto"
     },
     "lines": [
       {
-        "es": "En el puente | está Nikté.",
-        "en": "On the bridge | sits Nikté.",
-        "lt": "Ant tilto | sėdi Nikté.",
+        "es": "En | el | puente | está | Nikté.",
+        "en": "On | the | bridge | is | Nikté.",
+        "lt": "Ant | — | tilto | yra | Nikté.",
         "natEn": "On the bridge sits Nikté.",
         "natLt": "Ant tilto sėdi Nikté."
       },
       {
-        "es": "Para pasar, | dos adivinanzas.",
-        "en": "To get across, | two riddles.",
-        "lt": "Kad pereitum – | dvi mįslės.",
+        "es": "Para | pasar, | dos | adivinanzas.",
+        "en": "To | pass, | two | riddles.",
+        "lt": "— | Pereiti, | dvi | mįslės.",
         "natEn": "Two riddles stand between you and the other side.",
         "natLt": "Kad pereitum tiltą, įmink dvi mįsles."
       }

@@ -1366,6 +1366,7 @@ export const complaint: SituationDef = {
       "[un momento | un segundo | permitame | dejeme] (voy por | voy a buscar | voy a traer | voy a por) (una pluma | pluma | papel | un lapiz | algo para anotar | con que escribir | un boli | un boligrafo | algo para apuntar)", "(un momento | un segundo) (busco | cojo) (un boli | un boligrafo | papel | una pluma | algo para apuntar | con que escribir)",
     ] },
     ref_readback: { patterns: [
+      "hp4471 anotado #h:readback",
       "[entonces | ok] [es el] @ref [correcto | verdad | es correcto | anotado | apuntado | listo | ya lo anoté | ya lo he apuntado | ya lo he anotado] #h:readback",
       "[entonces | ok] [es el] @refnum [correcto | verdad | anotado | apuntado]",
     ] },

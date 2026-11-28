@@ -1,83 +1,83 @@
 {
 "p18-startup": [
 {
-"en": "Es miércoles | y es | tu primera semana | en Brotecito.",
-"lt": "Trečiadienis, | ir tai | tavo pirmoji savaitė | „Brotecito“.",
+"en": "Es | miércoles | y | es | tu | primera | semana | en | Brotecito.",
+"lt": "Yra | trečiadienis | ir | yra | tavo | pirmoji | savaitė | — | „Brotecito“ įmonėje.",
 "nat": "Trečiadienis, tavo pirmoji savaitė „Brotecito“."
 },
 {
-"en": "Es | una startup | que crea | una aplicación | para cuidar plantas.",
-"lt": "Tai | startuolis, | kuris kuria | programėlę | augalams prižiūrėti.",
+"en": "Es | una | startup | que | crea | una | aplicación | para | cuidar | plantas.",
+"lt": "Tai yra | — | startuolis | kuris | kuria | — | programėlę | — | prižiūrėti | augalus.",
 "nat": "Tai startuolis, kuris kuria augalų priežiūros programėlę."
 },
 {
-"en": "La oficina | está | en una bodega vieja | junto al malecón.",
-"lt": "Biuras | yra | sename sandėlyje | prie krantinės.",
+"en": "La | oficina | está | en | una | bodega | vieja | junto al | malecón.",
+"lt": "— | Biuras | yra | — | — | sandėlyje | sename | prie | krantinės.",
 "nat": "Biuras – sename sandėlyje prie krantinės."
 },
 {
-"en": "Hay | una resbaladilla, | pufs, | una pared | llena de | notas adhesivas | y un perro | llamado Wifi.",
-"lt": "Yra | čiuožykla, | sėdmaišiai, | siena | pilna | lipnių lapelių | ir šuo | vardu Wifi.",
+"en": "Hay | una | resbaladilla, | pufs, | una | pared | llena | de | notas | adhesivas | y | un | perro | llamado | Wifi.",
+"lt": "Yra | — | čiuožykla, | sėdmaišiai, | — | siena | pilna | — | lapelių | lipnių | ir | — | šuo | vardu | Wifi.",
 "nat": "Čia yra čiuožykla, sėdmaišiai, lipniais lapeliais nuklijuota siena ir šuo, vardu Wifi."
 },
 {
-"en": "Ya | tienes que atender | reportes de errores | y correos | de clientes.",
-"lt": "Jau | turi pasirūpinti | klaidų ataskaitomis | ir laiškais | iš klientų.",
+"en": "Ya | tienes que | atender | reportes | de | errores | y | correos | de | clientes.",
+"lt": "Jau | turi | pasirūpinti | ataskaitomis | — | klaidų | ir | laiškais | — | klientų.",
 "nat": "Tavęs jau laukia klaidų ataskaitos ir klientų laiškai."
 },
 {
-"en": "Ahí viene | Toño, | el fundador, | que es | amable y caótico | y usa | muchas expresiones mexicanas.",
-"lt": "Ateina | Toño, | įkūrėjas, | kuris yra | malonus ir chaotiškas | ir vartoja | daug meksikietiškų posakių.",
+"en": "Ahí | viene | Toño, | el | fundador, | que | es | amable | y | caótico | y | usa | muchas | expresiones | mexicanas.",
+"lt": "Štai | ateina | Toño, | — | įkūrėjas, | kuris | yra | malonus | ir | chaotiškas | ir | vartoja | daug | posakių | meksikietiškų.",
 "nat": "Ateina įkūrėjas Toño – malonus, chaotiškas, o jo kalba pilna meksikietiškų posakių."
 },
 {
-"en": "Aquí | los compañeros | se hablan | de tú.",
-"lt": "Čia | kolegos | vieni kitiems sako | „tu“.",
+"en": "Aquí | los | compañeros | se | hablan | de tú.",
+"lt": "Čia | — | kolegos | vieni kitiems | kalba | kreipdamiesi „tu“.",
 "nat": "Kolegos čia vieni kitiems sako „tu“."
 }
 ],
 "p24-flood": [
 {
-"en": "Es sábado, | son las 8:30 | de la mañana | y estás | en Departamentos Las Palmas.",
-"lt": "Šeštadienis, | pusė devynių | ryto, | ir tu esi | „Departamentos Las Palmas“ pastate.",
+"en": "Es | sábado, | son | las | 8:30 | de | la | mañana | y | estás | en | Departamentos Las Palmas.",
+"lt": "Yra | šeštadienis, | yra | — | pusė devynių | — | — | ryto | ir | esi | — | „Departamentos Las Palmas“ pastate.",
 "nat": "Šeštadienis, pusė devynių ryto, tu esi „Departamentos Las Palmas“ pastate.",
 "say": "Es sábado, son las ocho y media de la mañana y estás en Departamentos Las Palmas."
 },
 {
-"en": "Tienes | los pies | mojados | y hay | un río | en el piso.",
-"lt": "Tavo | kojos | šlapios, | ir yra | upė | ant grindų.",
+"en": "Tienes | los | pies | mojados | y | hay | un | río | en | el | piso.",
+"lt": "Turi | — | pėdas | šlapias | ir | yra | — | upė | ant | — | grindų.",
 "nat": "Tavo kojos šlapios, o ant grindų – upė."
 },
 {
-"en": "Anoche | se reventó | un tubo | en el departamento 2B | de arriba.",
-"lt": "Naktį | trūko | vamzdis | 2B bute | viršuje.",
+"en": "Anoche | se reventó | un | tubo | en | el | departamento | 2B | de arriba.",
+"lt": "Praėjusią naktį | trūko | — | vamzdis | — | — | bute | 2B | viršuje.",
 "nat": "Naktį viršuje esančiame 2B bute trūko vamzdis.",
 "natSay": "Naktį viršuje esančiame du B bute trūko vamzdis.",
 "say": "Anoche se reventó un tubo en el departamento dos B de arriba."
 },
 {
-"en": "El agua | entró | por el techo | de tu cocina.",
-"lt": "Vanduo | prasisunkė | pro lubas | tavo virtuvės.",
+"en": "El | agua | entró | por | el | techo | de | tu | cocina.",
+"lt": "— | Vanduo | pateko | pro | — | lubas | — | tavo | virtuvės.",
 "nat": "Vanduo prasisunkė pro tavo virtuvės lubas."
 },
 {
-"en": "El gato | te mira | enojado | desde arriba del refri.",
-"lt": "Katinas | į tave žiūri | piktai | nuo šaldytuvo viršaus.",
+"en": "El | gato | te | mira | enojado | desde | arriba | del | refri.",
+"lt": "— | Katinas | į tave | žiūri | piktas | nuo | viršaus | — | šaldytuvo.",
 "nat": "Katinas piktai spokso į tave nuo šaldytuvo viršaus."
 },
 {
-"en": "Primero | llama | a tu amiga Andrea, | con quien | ibas a desayunar | a las nueve.",
-"lt": "Pirmiausia | paskambink | draugei Andreai, | su kuria | turėjai pusryčiauti | devintą.",
+"en": "Primero | llama | a | tu | amiga | Andrea, | con | quien | ibas a desayunar | a | las | nueve.",
+"lt": "Pirmiausia | paskambink | — | savo | draugei | Andreai, | su | kuria | ketinai pusryčiauti | — | — | devintą.",
 "nat": "Pirmiausia paskambink draugei Andreai, su kuria turėjai pusryčiauti devintą."
 },
 {
-"en": "Luego | llama | a Don Gilberto, | el encargado | del edificio | y de sus tuberías.",
-"lt": "Paskui | paskambink | Don Gilbertui, | atsakingam | už pastatą | ir už jo vamzdžius.",
+"en": "Luego | llama | a | Don | Gilberto, | el | encargado | del | edificio | y | de | sus | tuberías.",
+"lt": "Paskui | paskambink | — | ponui | Gilbertui, | — | prižiūrėtojui | — | pastato | ir | — | jo | vamzdynų.",
 "nat": "Paskui paskambink Don Gilbertui, pastato administratoriui, kuris atsako už vamzdžius."
 },
 {
-"en": "Cuenta | lo mismo | con un tono distinto | en cada llamada.",
-"lt": "Pasakyk | tą patį | skirtingu tonu | per kiekvieną skambutį.",
+"en": "Cuenta | lo mismo | con | un | tono | distinto | en | cada | llamada.",
+"lt": "Pasakyk | tą patį | — | — | tonu | skirtingu | per | kiekvieną | skambutį.",
 "nat": "Per abu skambučius pasakyk tą patį, tik skirtingu tonu."
 }
 ],
@@ -364,254 +364,254 @@
 ],
 "s31-doctor": [
 {
-"en": "Estás | en la Clínica Familiar, | en el centro.",
-"lt": "Esi | klinikoje „Clínica Familiar“, | miesto centre.",
+"en": "Estás | en | la | Clínica Familiar, | en | el | centro.",
+"lt": "Esi | — | — | klinikoje „Clínica Familiar“, | — | — | miesto centre.",
 "nat": "Esi klinikoje „Clínica Familiar“ miesto centre."
 },
 {
-"en": "Ya te registraste | en recepción.",
-"lt": "Jau užsiregistravai | registratūroje.",
+"en": "Ya | te registraste | en | recepción.",
+"lt": "Jau | užsiregistravai | — | registratūroje.",
 "nat": "Registratūroje jau užsiregistravai."
 },
 {
-"en": "Ahora | la doctora Herrera | te atiende | en su consultorio.",
-"lt": "Dabar | gydytoja Herrera | tave priima | savo kabinete.",
+"en": "Ahora | la | doctora | Herrera | te | atiende | en | su | consultorio.",
+"lt": "Dabar | — | gydytoja | Herrera | tave | priima | — | savo | kabinete.",
 "nat": "Dabar gydytoja Herrera priima tave savo kabinete."
 },
 {
-"en": "Di | qué te pasa, | contesta sus preguntas | y | sigue sus indicaciones | durante la revisión.",
-"lt": "Pasakyk, | kas tau negerai, | atsakyk į jos klausimus | ir | vykdyk jos nurodymus | per apžiūrą.",
+"en": "Di | qué | te | pasa, | contesta | sus | preguntas | y | sigue | sus | indicaciones | durante | la | revisión.",
+"lt": "Pasakyk | kas | tau | darosi, | atsakyk į | jos | klausimus | ir | vykdyk | jos | nurodymus | per | — | apžiūrą.",
 "nat": "Pasakyk, kas negerai, atsakyk į jos klausimus ir per apžiūrą vykdyk jos nurodymus."
 },
 {
-"en": "Es | una clínica privada | y | pagas la consulta | al final, | en pesos.",
-"lt": "Tai | privati klinika | ir | už vizitą moki | pabaigoje, | pesais.",
+"en": "Es | una | clínica | privada | y | pagas | la | consulta | al | final, | en | pesos.",
+"lt": "Tai yra | — | klinika | privati | ir | moki už | — | vizitą | — | pabaigoje, | — | pesais.",
 "nat": "Tai privati klinika, tad už vizitą sumoki pabaigoje, pesais."
 },
 {
-"en": "Aquí | se mide | la temperatura | en grados Celsius.",
-"lt": "Čia | matuojama | temperatūra | Celsijaus laipsniais.",
+"en": "Aquí | se mide | la | temperatura | en | grados | Celsius.",
+"lt": "Čia | matuojama | — | temperatūra | — | laipsniais | Celsijaus.",
 "nat": "Temperatūra čia matuojama Celsijaus laipsniais."
 }
 ],
 "s32-mercado": [
 {
-"en": "Haces tus compras | en el Mercado Municipal.",
-"lt": "Apsiperki | turguje „Mercado Municipal“.",
+"en": "Haces tus compras | en | el | Mercado Municipal.",
+"lt": "Apsiperki | — | — | turguje „Mercado Municipal“.",
 "nat": "Apsiperki turguje „Mercado Municipal“."
 },
 {
-"en": "Es | un mercado techado | cerca del | zócalo.",
-"lt": "Tai | dengtas turgus | netoli | centrinės aikštės.",
+"en": "Es | un | mercado | techado | cerca del | zócalo.",
+"lt": "Tai yra | — | turgus | dengtas | netoli | centrinės aikštės.",
 "nat": "Tai dengtas turgus netoli centrinės aikštės."
 },
 {
-"en": "Doña Licha | vende | frutas y verduras | aquí | desde hace | treinta años.",
-"lt": "Doña Licha | prekiauja | vaisiais ir daržovėmis | čia | jau | trisdešimt metų.",
+"en": "Doña | Licha | vende | frutas | y | verduras | aquí | desde hace | treinta | años.",
+"lt": "Ponia | Licha | parduoda | vaisius | ir | daržoves | čia | jau | trisdešimt | metų.",
 "nat": "Doña Licha čia jau trisdešimt metų prekiauja vaisiais ir daržovėmis."
 },
 {
-"en": "Los precios | son | por kilo | o | por pieza.",
-"lt": "Kainos | yra | už kilogramą | arba | už vienetą.",
+"en": "Los | precios | son | por | kilo | o | por | pieza.",
+"lt": "— | Kainos | yra | už | kilogramą | arba | už | vienetą.",
 "nat": "Kainos – už kilogramą arba už vienetą."
 },
 {
-"en": "La mayoría | paga | en efectivo.",
-"lt": "Dauguma | moka | grynaisiais.",
+"en": "La | mayoría | paga | en efectivo.",
+"lt": "— | Dauguma | moka | grynaisiais.",
 "nat": "Dauguma moka grynaisiais."
 }
 ],
 "s33-small-talk": [
 {
-"en": "Es de mañana | y | esperas | el camión | en la parada | de la calle Ceiba.",
-"lt": "Rytas, | ir | tu lauki | autobuso | stotelėje | calle Ceiba.",
+"en": "Es | de mañana | y | esperas | el | camión | en | la | parada | de | la | calle Ceiba.",
+"lt": "Yra | rytas | ir | lauki | — | autobuso | — | — | stotelėje | — | — | Ceiba gatvės.",
 "nat": "Rytas, lauki autobuso calle Ceiba stotelėje."
 },
 {
-"en": "Don Pancho, | un vecino jubilado, | ya | está esperando | ahí.",
-"lt": "Don Panchas, | į pensiją išėjęs kaimynas, | jau | laukia | ten.",
+"en": "Don | Pancho, | un | vecino | jubilado, | ya | está | esperando | ahí.",
+"lt": "Ponas | Panchas, | — | kaimynas | į pensiją išėjęs, | jau | — | laukia | ten.",
 "nat": "Čia jau laukia ir Don Panchas, į pensiją išėjęs kaimynas."
 },
 {
-"en": "Le encanta | platicar | del clima.",
-"lt": "Jam labai patinka | kalbėti | apie orą.",
+"en": "Le | encanta | platicar | del | clima.",
+"lt": "Jam | labai patinka | kalbėti | apie | orą.",
 "nat": "Jis labai mėgsta kalbėti apie orą."
 },
 {
-"en": "Habla | del calor, | la lluvia | y la temporada | de huracanes.",
-"lt": "Jis kalba | apie karštį, | lietų | ir sezoną | uraganų.",
+"en": "Habla | del | calor, | la | lluvia | y | la | temporada | de | huracanes.",
+"lt": "Jis kalba | apie | karštį, | — | lietų | ir | — | sezoną | — | uraganų.",
 "nat": "Jis kalba apie karštį, lietų ir uraganų sezoną."
 },
 {
-"en": "Sigue con | la plática | y | muestra interés.",
-"lt": "Palaikyk | pokalbį | ir | rodyk susidomėjimą.",
+"en": "Sigue | con | la | plática | y | muestra | interés.",
+"lt": "Tęsk | — | — | pokalbį | ir | rodyk | susidomėjimą.",
 "nat": "Palaikyk pokalbį ir rodyk susidomėjimą."
 },
 {
-"en": "Contesta | y | pregúntale | “¿Y usted?”.",
-"lt": "Atsakyk | ir | paklausk jo | „O Jūs?“",
+"en": "Contesta | y | pregúntale | “¿Y | usted?”.",
+"lt": "Atsakyk | ir | paklausk jo | „O | Jūs?“",
 "nat": "Atsakyk ir paklausk jo „O Jūs?“"
 }
 ],
 "s34-meeting": [
 {
-"en": "Trabajas | en el equipo | de Sofía | en Línea Clara.",
-"lt": "Dirbi | komandoje | Sofíos | „Línea Clara“ įmonėje.",
+"en": "Trabajas | en | el | equipo | de | Sofía | en | Línea Clara.",
+"lt": "Dirbi | — | — | komandoje | — | Sofíos | — | „Línea Clara“ įmonėje.",
 "nat": "Dirbi „Línea Clara“ įmonėje, Sofíos komandoje."
 },
 {
-"en": "Es lunes | por la mañana | y estás | en la sala de juntas.",
-"lt": "Pirmadienis | ryte | ir tu esi | posėdžių kambaryje.",
+"en": "Es | lunes | por la mañana | y | estás | en | la | sala | de | juntas.",
+"lt": "Yra | pirmadienis | ryte | ir | esi | — | — | kambaryje | — | posėdžių.",
 "nat": "Pirmadienio rytas, esi posėdžių kambaryje."
 },
 {
-"en": "Sofía | dirige | la junta | del equipo.",
-"lt": "Sofía | vadovauja | susirinkimui | komandos.",
+"en": "Sofía | dirige | la | junta | del | equipo.",
+"lt": "Sofía | vadovauja | — | susirinkimui | — | komandos.",
 "nat": "Komandos susirinkimui vadovauja Sofía."
 },
 {
-"en": "Pablo | está sentado | al otro lado | de la mesa.",
-"lt": "Pablo | sėdi | kitoje pusėje | stalo.",
+"en": "Pablo | está | sentado | al otro lado | de | la | mesa.",
+"lt": "Pablo | yra | atsisėdęs | kitoje pusėje | — | — | stalo.",
 "nat": "Kitoje stalo pusėje sėdi Pablo."
 },
 {
-"en": "Sara | aparece en pantalla | desde casa.",
-"lt": "Sara | pasirodo ekrane | iš namų.",
+"en": "Sara | aparece | en | pantalla | desde | casa.",
+"lt": "Sara | pasirodo | — | ekrane | iš | namų.",
 "nat": "Sara jungiasi iš namų ir matyti ekrane."
 },
 {
-"en": "Di | cómo vas, | pregunta | si tienes dudas | y da | tu opinión.",
-"lt": "Pasakyk, | kaip sekasi, | paklausk, | jei kas nors neaišku, | ir išsakyk | savo nuomonę.",
+"en": "Di | cómo vas, | pregunta | si | tienes | dudas | y | da | tu | opinión.",
+"lt": "Pasakyk | kaip tau sekasi, | paklausk | jei | turi | abejonių | ir | išsakyk | savo | nuomonę.",
 "nat": "Papasakok, kaip sekasi, paklausk, jei kas nors neaišku, ir pasakyk, ką manai."
 },
 {
-"en": "Aquí | los compañeros | se hablan | de tú.",
-"lt": "Čia | kolegos | vieni kitiems sako | „tu“.",
+"en": "Aquí | los | compañeros | se | hablan | de tú.",
+"lt": "Čia | — | kolegos | vieni kitiems | kalba | kreipdamiesi „tu“.",
 "nat": "Kolegos čia vieni kitiems sako „tu“."
 }
 ],
 "s35-gym": [
 {
-"en": "Gimnasio Colibrí | es | un gimnasio pequeño | de barrio | en Puerto Colibrí.",
-"lt": "„Gimnasio Colibrí“ | yra | mažas sporto klubas | kvartalo | Puerto Colibrí miestelyje.",
+"en": "Gimnasio Colibrí | es | un | gimnasio | pequeño | de | barrio | en | Puerto Colibrí.",
+"lt": "„Gimnasio Colibrí“ sporto klubas | yra | — | sporto klubas | mažas | — | kvartalo | — | Puerto Colibrí miestelyje.",
 "nat": "„Gimnasio Colibrí“ – nedidelis kvartalo sporto klubas Puerto Colibrí miestelyje."
 },
 {
-"en": "Es | tu primera vez | aquí.",
-"lt": "Tai | tavo pirmas kartas | čia.",
+"en": "Es | tu | primera | vez | aquí.",
+"lt": "Tai yra | tavo | pirmas | kartas | čia.",
 "nat": "Čia esi pirmą kartą."
 },
 {
-"en": "Mónica, | una entrenadora personal, | te saluda | en la sala de entrenamiento.",
-"lt": "Mónica, | asmeninė trenerė, | pasitinka tave | treniruočių salėje.",
+"en": "Mónica, | una | entrenadora | personal, | te | saluda | en | la | sala | de | entrenamiento.",
+"lt": "Mónica, | — | trenerė | asmeninė, | tave | pasveikina | — | — | salėje | — | treniruočių.",
 "nat": "Asmeninė trenerė Mónica pasitinka tave treniruoklių salėje."
 },
 {
-"en": "Está | junto al | banco de pesas.",
-"lt": "Ji yra | prie | štangos spaudimo suolo.",
+"en": "Está | junto al | banco | de | pesas.",
+"lt": "Yra | prie | suolo | — | svorių.",
 "nat": "Ji stovi prie štangos spaudimo suolo."
 },
 {
-"en": "Los precios | están | en pesos mexicanos.",
-"lt": "Kainos | yra | Meksikos pesais.",
+"en": "Los | precios | están | en | pesos | mexicanos.",
+"lt": "— | Kainos | yra | — | pesais | Meksikos.",
 "nat": "Kainos – Meksikos pesais."
 },
 {
-"en": "El peso | se mide | en kilos.",
-"lt": "Svoris | matuojamas | kilogramais.",
+"en": "El | peso | se mide | en | kilos.",
+"lt": "— | Svoris | matuojamas | — | kilogramais.",
 "nat": "Svoriai – kilogramais."
 }
 ],
 "s62-visitor-center": [
 {
-"en": "Estás | en la oficina | de turismo | de Puerto Colibrí.",
-"lt": "Esi | centre | turizmo informacijos | Puerto Colibrí.",
+"en": "Estás | en | la | oficina | de | turismo | de | Puerto Colibrí.",
+"lt": "Esi | — | — | biure | — | turizmo | — | Puerto Colibrí miestelio.",
 "nat": "Esi Puerto Colibrí turizmo informacijos centre."
 },
 {
-"en": "Dentro | hay | estantes con folletos | y | un mapa grande | del pueblo | en la pared.",
-"lt": "Viduje | yra | stelažai su lankstinukais | ir | didelis žemėlapis | miestelio | ant sienos.",
+"en": "Dentro | hay | estantes | con | folletos | y | un | mapa | grande | del | pueblo | en | la | pared.",
+"lt": "Viduje | yra | stelažai | su | lankstinukais | ir | — | žemėlapis | didelis | — | miestelio | ant | — | sienos.",
 "nat": "Viduje – stelažai su lankstinukais, o ant sienos – didelis miestelio žemėlapis."
 },
 {
-"en": "Don Chuy, | el voluntario, | es muy amable, | pero | habla muy rápido.",
-"lt": "Don Chuy, | savanoris, | labai draugiškas, | bet | kalba labai greitai.",
+"en": "Don | Chuy, | el | voluntario, | es | muy | amable, | pero | habla | muy | rápido.",
+"lt": "Ponas | Chuy, | — | savanoris, | yra | labai | draugiškas, | bet | kalba | labai | greitai.",
 "nat": "Savanoris Don Chuy labai draugiškas, bet kalba labai greitai."
 },
 {
-"en": "Interrúmpelo | si hace falta.",
-"lt": "Sustabdyk jį, | kai reikia.",
+"en": "Interrúmpelo | si | hace falta.",
+"lt": "Sustabdyk jį | jei | reikia.",
 "nat": "Sustabdyk jį, kai tik reikia."
 },
 {
-"en": "Es | muy normal | hacer preguntas.",
-"lt": "Tai | visiškai normalu | klausti.",
+"en": "Es | muy | normal | hacer | preguntas.",
+"lt": "Yra | labai | normalu | užduoti | klausimus.",
 "nat": "Klausti visiškai normalu."
 }
 ],
 "s63-party": [
 {
-"en": "Es sábado | por la tarde.",
-"lt": "Šeštadienis | po pietų.",
+"en": "Es | sábado | por la tarde.",
+"lt": "Yra | šeštadienis | po pietų.",
 "nat": "Šeštadienio popietė."
 },
 {
-"en": "Hay | una carne asada | en el patio | de Ximena.",
-"lt": "Vyksta | kepsnių vakarėlis | kieme | Ximenos.",
+"en": "Hay | una | carne asada | en | el | patio | de | Ximena.",
+"lt": "Vyksta | — | kepsnių vakarėlis | — | — | kieme | — | Ximenos.",
 "nat": "Ximenos kieme vyksta kepsnių vakarėlis."
 },
 {
-"en": "Ximena | quiere presentarte | a su amigo | Marcos.",
-"lt": "Ximena | nori tave supažindinti | su savo draugu | Marcosu.",
+"en": "Ximena | quiere | presentarte | a | su | amigo | Marcos.",
+"lt": "Ximena | nori | supažindinti tave | su | savo | draugu | Marcosu.",
 "nat": "Ximena nori tave supažindinti su savo draugu Marcosu."
 },
 {
-"en": "En la fiesta | todos | se hablan | de tú.",
-"lt": "Vakarėlyje | visi | vieni kitiems sako | „tu“.",
+"en": "En | la | fiesta | todos | se | hablan | de tú.",
+"lt": "— | — | Vakarėlyje | visi | vieni kitiems | kalba | kreipdamiesi „tu“.",
 "nat": "Vakarėlyje visi vieni kitiems sako „tu“."
 },
 {
-"en": "Platícale | de ti.",
-"lt": "Papasakok jam | apie save.",
+"en": "Platícale | de | ti.",
+"lt": "Papasakok jam | apie | save.",
 "nat": "Papasakok jam apie save."
 },
 {
-"en": "No olvides | preguntarle también | “¿Y tú?”.",
-"lt": "Nepamiršk | paklausti ir jo | „O tu?“",
+"en": "No olvides | preguntarle | también | “¿Y | tú?”.",
+"lt": "Nepamiršk | paklausti jo | taip pat | „O | tu?“",
 "nat": "Nepamiršk paklausti ir jo „O tu?“"
 }
 ],
 "s64a-checkin": [
 {
-"en": "Estás | en el pequeño aeropuerto | de Puerto Colibrí.",
-"lt": "Esi | mažame oro uoste | Puerto Colibrí.",
+"en": "Estás | en | el | pequeño | aeropuerto | de | Puerto Colibrí.",
+"lt": "Esi | — | — | mažame | oro uoste | — | Puerto Colibrí miestelio.",
 "nat": "Esi mažame Puerto Colibrí oro uoste."
 },
 {
-"en": "Hoy | vuelas | a la Ciudad de México | en el vuelo 223.",
-"lt": "Šiandien | skrendi | į Meksiko miestą | 223-iuoju reisu.",
+"en": "Hoy | vuelas | a | la | Ciudad de México | en | el | vuelo | 223.",
+"lt": "Šiandien | skrendi | į | — | Meksiko miestą | — | — | reisu | 223.",
 "nat": "Šiandien skrendi į Meksiko miestą 223-iuoju reisu.",
 "natSay": "Šiandien skrendi į Meksiko miestą du šimtai dvidešimt trečiuoju reisu.",
 "say": "Hoy vuelas a la Ciudad de México en el vuelo doscientos veintitrés."
 },
 {
-"en": "Llevas | una maleta | y | una mochila.",
-"lt": "Turi | vieną lagaminą | ir | kuprinę.",
+"en": "Llevas | una | maleta | y | una | mochila.",
+"lt": "Turi su savimi | — | lagaminą | ir | — | kuprinę.",
 "nat": "Turi vieną lagaminą ir kuprinę."
 },
 {
-"en": "Emilio | está | en el mostrador de documentación | de la aerolínea.",
-"lt": "Emilio | yra | prie registracijos stalo | oro linijų.",
+"en": "Emilio | está | en | el | mostrador | de | documentación | de | la | aerolínea.",
+"lt": "Emilio | yra | prie | — | stalo | — | registracijos | — | — | oro linijų.",
 "nat": "Prie oro linijų registracijos stalo – Emilio."
 },
 {
-"en": "En México, | el equipaje | se pesa | en kilos.",
-"lt": "Meksikoje | bagažas | sveriamas | kilogramais.",
+"en": "En | México, | el | equipaje | se pesa | en | kilos.",
+"lt": "— | Meksikoje, | — | bagažas | sveriamas | — | kilogramais.",
 "nat": "Meksikoje bagažas sveriamas kilogramais."
 },
 {
-"en": "25 kilos | son | unas 55 libras.",
-"lt": "25 kilogramai | yra | maždaug 55 svarai.",
+"en": "25 | kilos | son | unas | 55 | libras.",
+"lt": "25 | kilogramai | yra | maždaug | 55 | svarai.",
 "nat": "25 kilogramai – maždaug 55 svarai.",
 "natSay": "Dvidešimt penki kilogramai – maždaug penkiasdešimt penki svarai.",
 "say": "Veinticinco kilos son unas cincuenta y cinco libras."
@@ -619,237 +619,237 @@
 ],
 "s64b-security": [
 {
-"en": "Estás | en el filtro | del aeropuerto | de Puerto Colibrí.",
-"lt": "Esi | saugumo patikroje | oro uoste | Puerto Colibrí.",
+"en": "Estás | en | el | filtro | del | aeropuerto | de | Puerto Colibrí.",
+"lt": "Esi | — | — | patikroje | — | oro uosto | — | Puerto Colibrí miestelio.",
 "nat": "Esi Puerto Colibrí oro uosto saugumo patikroje."
 },
 {
-"en": "En México | este control | se llama | “el filtro”.",
-"lt": "Meksikoje | ši patikra | vadinama | „el filtro“.",
+"en": "En | México | este | control | se llama | “el | filtro”.",
+"lt": "— | Meksikoje | ši | patikra | vadinama | „— | filtru“.",
 "nat": "Meksikoje ši patikra vadinama „el filtro“."
 },
 {
-"en": "El oficial Torres | revisa | tu pase de abordar | y | tu identificación.",
-"lt": "Pareigūnas Torres | tikrina | tavo įlaipinimo taloną | ir | asmens dokumentą.",
+"en": "El | oficial | Torres | revisa | tu | pase de abordar | y | tu | identificación.",
+"lt": "— | Pareigūnas | Torres | tikrina | tavo | įlaipinimo taloną | ir | tavo | asmens dokumentą.",
 "nat": "Pareigūnas Torres tikrina tavo įlaipinimo taloną ir asmens dokumentą."
 },
 {
-"en": "Saca | la laptop | y | los líquidos | de tu bolsa.",
-"lt": "Išimk | nešiojamąjį kompiuterį | ir | skysčius | iš krepšio.",
+"en": "Saca | la | laptop | y | los | líquidos | de | tu | bolsa.",
+"lt": "Išimk | — | nešiojamąjį kompiuterį | ir | — | skysčius | iš | savo | krepšio.",
 "nat": "Išimk iš krepšio nešiojamąjį kompiuterį ir skysčius."
 },
 {
-"en": "Los líquidos | van | en envases | de hasta 100 ml, | en una bolsa transparente.",
-"lt": "Skysčiai | dedami | į indus | iki 100 ml, | permatomame maišelyje.",
+"en": "Los | líquidos | van | en | envases | de | hasta | 100 | ml, | en | una | bolsa | transparente.",
+"lt": "— | Skysčiai | dedami | į | indus | — | iki | 100 | ml, | — | — | maišelyje | permatomame.",
 "nat": "Skysčiai turi būti ne didesnės kaip 100 ml talpos induose, permatomame maišelyje.",
 "natSay": "Skysčiai turi būti ne didesnės kaip šimto mililitrų talpos induose, permatomame maišelyje.",
 "say": "Los líquidos van en envases de hasta cien mililitros, en una bolsa transparente."
 },
 {
-"en": "Pon | el cinturón | y | la chamarra | en “la charola”.",
-"lt": "Padėk | diržą | ir | striukę | į dėklą.",
+"en": "Pon | el | cinturón | y | la | chamarra | en | “la | charola”.",
+"lt": "Padėk | — | diržą | ir | — | striukę | į | „— | dėklą“.",
 "nat": "Diržą ir striukę padėk į dėklą, vadinamą „la charola“."
 },
 {
-"en": "Normalmente | no tienes que | quitarte | los zapatos.",
-"lt": "Paprastai | tau nereikia | nusiauti | batų.",
+"en": "Normalmente | no tienes que | quitarte | los | zapatos.",
+"lt": "Paprastai | tau nereikia | nusiauti | — | batų.",
 "nat": "Batų paprastai nusiauti nereikia."
 }
 ],
 "s64c-gate": [
 {
-"en": "Estás | en el pequeño aeropuerto | de Puerto Colibrí.",
-"lt": "Esi | mažame oro uoste | Puerto Colibrí.",
+"en": "Estás | en | el | pequeño | aeropuerto | de | Puerto Colibrí.",
+"lt": "Esi | — | — | mažame | oro uoste | — | Puerto Colibrí miestelio.",
 "nat": "Esi mažame Puerto Colibrí oro uoste."
 },
 {
-"en": "En la zona de salidas, | estás | junto a | la sala 4.",
-"lt": "Išvykimo zonoje | esi | prie | 4-ųjų vartų.",
+"en": "En | la | zona | de | salidas, | estás | junto a | la | sala | 4.",
+"lt": "— | — | Zonoje | — | išvykimo, | esi | prie | — | vartų | 4.",
 "nat": "Išvykimo zonoje esi prie 4-ųjų vartų.",
 "natSay": "Išvykimo zonoje esi prie ketvirtųjų vartų.",
 "say": "En la zona de salidas, estás junto a la sala cuatro."
 },
 {
-"en": "En México | la puerta de embarque | se llama | “la sala”.",
-"lt": "Meksikoje | įlaipinimo vartai | vadinami | „la sala“.",
+"en": "En | México | la | puerta de embarque | se llama | “la | sala”.",
+"lt": "— | Meksikoje | — | įlaipinimo vartai | vadinami | „— | sale“.",
 "nat": "Meksikoje įlaipinimo vartai vadinami „la sala“."
 },
 {
-"en": "Vas | a la Ciudad de México | en el vuelo 223.",
-"lt": "Skrendi | į Meksiko miestą | 223-iuoju reisu.",
+"en": "Vas | a | la | Ciudad de México | en | el | vuelo | 223.",
+"lt": "Vyksti | į | — | Meksiko miestą | — | — | reisu | 223.",
 "nat": "Skrendi į Meksiko miestą 223-iuoju reisu.",
 "natSay": "Skrendi į Meksiko miestą du šimtai dvidešimt trečiuoju reisu.",
 "say": "Vas a la Ciudad de México en el vuelo doscientos veintitrés."
 },
 {
-"en": "En tu pase de abordar | aparece | la zona de embarque 3.",
-"lt": "Tavo įlaipinimo talone | nurodyta | 3-ioji įlaipinimo zona.",
+"en": "En | tu | pase de abordar | aparece | la | zona | de | embarque | 3.",
+"lt": "— | Tavo | įlaipinimo talone | nurodyta | — | zona | — | įlaipinimo | 3.",
 "nat": "Tavo įlaipinimo talone nurodyta 3-ioji įlaipinimo zona.",
 "natSay": "Tavo įlaipinimo talone nurodyta trečioji įlaipinimo zona.",
 "say": "En tu pase de abordar aparece la zona de embarque tres."
 },
 {
-"en": "Daniela | está | en el mostrador | de la sala.",
-"lt": "Daniela | yra | prie stalelio | prie vartų.",
+"en": "Daniela | está | en | el | mostrador | de | la | sala.",
+"lt": "Daniela | yra | prie | — | stalelio | — | — | vartų.",
 "nat": "Prie vartų stalelio – Daniela."
 }
 ],
 "s65a-passport": [
 {
-"en": "Acabas de aterrizar | en el pequeño | aeropuerto | de Puerto Colibrí.",
-"lt": "Ką tik nusileidai | mažame | oro uoste | Puerto Colibrí.",
+"en": "Acabas de aterrizar | en | el | pequeño | aeropuerto | de | Puerto Colibrí.",
+"lt": "Ką tik nusileidai | — | — | mažame | oro uoste | — | Puerto Colibrí miestelio.",
 "nat": "Ką tik nusileidai mažame Puerto Colibrí oro uoste."
 },
 {
-"en": "Estás | en la fila | de migración.",
-"lt": "Stovi | eilėje | prie pasų kontrolės.",
+"en": "Estás | en | la | fila | de | migración.",
+"lt": "Esi | — | — | eilėje | — | migracijos tarnybos.",
 "nat": "Stovi eilėje prie pasų kontrolės."
 },
 {
-"en": "La oficial Ramírez | te pregunta | por qué | estás aquí.",
-"lt": "Pareigūnė Ramírez | tavęs klausia, | kodėl | čia atvykai.",
+"en": "La | oficial | Ramírez | te | pregunta | por qué | estás | aquí.",
+"lt": "— | Pareigūnė | Ramírez | tavęs | klausia | kodėl | esi | čia.",
 "nat": "Pareigūnė Ramírez klausia, kodėl atvykai."
 },
 {
-"en": "También | pregunta | cuánto tiempo | te quedas | y | dónde.",
-"lt": "Taip pat | ji klausia, | kiek laiko | čia liksi | ir | kur apsistosi.",
+"en": "También | pregunta | cuánto | tiempo | te quedas | y | dónde.",
+"lt": "Taip pat | klausia | kiek | laiko | pasilieki | ir | kur.",
 "nat": "Ji taip pat klausia, kiek laiko čia būsi ir kur apsistosi."
 },
 {
-"en": "Ella | pone un sello | en tu pasaporte.",
-"lt": "Ji | įspaudžia spaudą | į tavo pasą.",
+"en": "Ella | pone | un | sello | en | tu | pasaporte.",
+"lt": "Ji | įspaudžia | — | spaudą | į | tavo | pasą.",
 "nat": "Ji įspaudžia spaudą į tavo pasą."
 },
 {
-"en": "El sello | dice | cuántos días | puedes quedarte.",
-"lt": "Spaudas | nurodo, | kiek dienų | gali likti.",
+"en": "El | sello | dice | cuántos | días | puedes | quedarte.",
+"lt": "— | Spaudas | nurodo | kiek | dienų | gali | pasilikti.",
 "nat": "Spaude nurodyta, kiek dienų gali čia likti."
 }
 ],
 "s65b-baggage": [
 {
-"en": "Estás | en la sala | de equipaje | del pequeño aeropuerto | de Puerto Colibrí.",
-"lt": "Esi | salėje | bagažo atsiėmimo | mažame oro uoste | Puerto Colibrí.",
+"en": "Estás | en | la | sala | de | equipaje | del | pequeño | aeropuerto | de | Puerto Colibrí.",
+"lt": "Esi | — | — | salėje | — | bagažo | — | mažo | oro uosto | — | Puerto Colibrí miestelio.",
 "nat": "Esi mažo Puerto Colibrí oro uosto bagažo atsiėmimo salėje."
 },
 {
-"en": "La banda | ya se paró | y | todos se fueron.",
-"lt": "Juosta | jau sustojo, | ir | visi išsiskirstė.",
+"en": "La | banda | ya | se paró | y | todos | se fueron.",
+"lt": "— | Juosta | jau | sustojo | ir | visi | išėjo.",
 "nat": "Juosta jau sustojo, visi išsiskirstė."
 },
 {
-"en": "Tu maleta | no está.",
-"lt": "Tavo lagamino | nėra.",
+"en": "Tu | maleta | no está.",
+"lt": "Tavo | lagamino | nėra.",
 "nat": "Tavo lagamino nėra."
 },
 {
-"en": "Vas | al mostrador de equipaje, | donde | Itzel | te puede ayudar.",
-"lt": "Eini | prie bagažo tarnybos langelio, | kur | Itzel | gali tau padėti.",
+"en": "Vas | al | mostrador | de | equipaje, | donde | Itzel | te | puede | ayudar.",
+"lt": "Eini | prie | langelio | — | bagažo, | kur | Itzel | tau | gali | padėti.",
 "nat": "Eini prie bagažo tarnybos langelio, kur tau gali padėti Itzel."
 },
 {
-"en": "Tu maleta | es grande | y azul, | con una raya roja | en un lado.",
-"lt": "Tavo lagaminas | didelis | ir mėlynas, | su raudona juostele | šone.",
+"en": "Tu | maleta | es | grande | y | azul, | con | una | raya | roja | en | un | lado.",
+"lt": "Tavo | lagaminas | yra | didelis | ir | mėlynas, | su | — | juostele | raudona | — | — | šone.",
 "nat": "Tavo lagaminas – didelis mėlynas, su raudona juostele šone."
 },
 {
-"en": "Luego | pasas | por la aduana | con tu mochila | al salir.",
-"lt": "Paskui | eini | per muitinę | su kuprine | pakeliui į išėjimą.",
+"en": "Luego | pasas | por | la | aduana | con | tu | mochila | al salir.",
+"lt": "Paskui | eini | per | — | muitinę | su | savo | kuprine | išeidamas.",
 "nat": "Paskui, pakeliui į išėjimą, su kuprine eini per muitinę."
 }
 ],
 "s66-taxi": [
 {
-"en": "Estás | en el sitio de taxis | junto al aeropuerto.",
-"lt": "Esi | taksi stovėjimo vietoje | prie oro uosto.",
+"en": "Estás | en | el | sitio | de | taxis | junto al | aeropuerto.",
+"lt": "Esi | — | — | stovėjimo vietoje | — | taksi | prie | oro uosto.",
 "nat": "Esi taksi stovėjimo vietoje prie oro uosto."
 },
 {
-"en": "Está | en el extremo este | de la calle principal.",
-"lt": "Ji yra | rytiniame gale | pagrindinės gatvės.",
+"en": "Está | en | el | extremo | este | de | la | calle | principal.",
+"lt": "Yra | — | — | gale | rytiniame | — | — | gatvės | pagrindinės.",
 "nat": "Ji – pagrindinės gatvės rytiniame gale."
 },
 {
-"en": "Los taxis | de aquí | no tienen | taxímetro.",
-"lt": "Taksi | čia | neturi | skaitiklių.",
+"en": "Los | taxis | de aquí | no tienen | taxímetro.",
+"lt": "— | Taksi | čia | neturi | skaitiklių.",
 "nat": "Taksi čia neturi skaitiklių."
 },
 {
-"en": "Di | adónde vas | y | acuerda el precio | antes de salir.",
-"lt": "Pasakyk, | kur važiuoji, | ir | susitark dėl kainos | prieš išvažiuojant.",
+"en": "Di | adónde | vas | y | acuerda | el | precio | antes de | salir.",
+"lt": "Pasakyk | kur | važiuoji | ir | susitark dėl | — | kainos | prieš | išvažiuojant.",
 "nat": "Pasakyk, kur važiuoji, ir iš anksto susitark dėl kainos."
 },
 {
-"en": "Don Rigo | conoce | cada rincón | del pueblo.",
-"lt": "Don Rigas | žino | kiekvieną kampelį | miestelio.",
+"en": "Don | Rigo | conoce | cada | rincón | del | pueblo.",
+"lt": "Ponas | Rigas | žino | kiekvieną | kampelį | — | miestelio.",
 "nat": "Don Rigas žino kiekvieną miestelio kampelį."
 }
 ],
 "s67a-tickets": [
 {
-"en": "Estás | en la taquilla | de la terminal | de autobuses | de Puerto Colibrí.",
-"lt": "Esi | prie kasos | stoties | autobusų | Puerto Colibrí.",
+"en": "Estás | en | la | taquilla | de | la | terminal | de | autobuses | de | Puerto Colibrí.",
+"lt": "Esi | prie | — | kasos | — | — | stoties | — | autobusų | — | Puerto Colibrí miestelio.",
 "nat": "Esi prie Puerto Colibrí autobusų stoties kasos."
 },
 {
-"en": "Don Raúl | vende boletos | a Tulum, | Playa del Carmen, | Cancún | y Mérida.",
-"lt": "Don Raúlis | parduoda bilietus | į Tulumą, | Playa del Carmen, | Kankūną | ir Meridą.",
+"en": "Don | Raúl | vende | boletos | a | Tulum, | Playa del Carmen, | Cancún | y | Mérida.",
+"lt": "Ponas | Raúlis | parduoda | bilietus | į | Tulumą, | Playa del Carmen, | Kankūną | ir | Meridą.",
 "nat": "Don Raúlis parduoda bilietus į Tulumą, Playa del Carmen, Kankūną ir Meridą."
 },
 {
-"en": "Un boleto | solo de ida | es | “sencillo”.",
-"lt": "Bilietas | tik į vieną pusę | yra | „sencillo“.",
+"en": "Un | boleto | solo | de ida | es | “sencillo”.",
+"lt": "— | Bilietas | tik | į vieną pusę | yra | „vienpusis“.",
 "nat": "Bilietas į vieną pusę – „sencillo“."
 },
 {
-"en": "Un boleto | de ida y vuelta | es | “redondo”.",
-"lt": "Bilietas | pirmyn ir atgal | yra | „redondo“.",
+"en": "Un | boleto | de ida y vuelta | es | “redondo”.",
+"lt": "— | Bilietas | pirmyn ir atgal | yra | „grįžtamasis“.",
 "nat": "Bilietas į abi puses – „redondo“."
 },
 {
-"en": "Los autobuses | salen | desde un “andén”.",
-"lt": "Autobusai | išvyksta | nuo platformos.",
+"en": "Los | autobuses | salen | desde | un | “andén”.",
+"lt": "— | Autobusai | išvyksta | nuo | — | „platformos“.",
 "nat": "Autobusai išvyksta nuo platformos, vadinamos „andén“."
 },
 {
-"en": "Los precios | están | en pesos mexicanos.",
-"lt": "Kainos | yra | Meksikos pesais.",
+"en": "Los | precios | están | en | pesos | mexicanos.",
+"lt": "— | Kainos | yra | — | pesais | Meksikos.",
 "nat": "Kainos – Meksikos pesais."
 }
 ],
 "s67b-bus": [
 {
-"en": "El camión urbano | de la ruta 7 | espera | en su andén | dentro de la terminal.",
-"lt": "Miesto autobusas | 7-ojo maršruto | laukia | savo aikštelėje | autobusų stotyje.",
+"en": "El | camión | urbano | de | la | ruta | 7 | espera | en | su | andén | dentro de | la | terminal.",
+"lt": "— | Autobusas | miesto | — | — | maršruto | 7 | laukia | — | savo | aikštelėje | viduje | — | stoties.",
 "nat": "7-ojo maršruto miesto autobusas laukia savo aikštelėje autobusų stotyje.",
 "natSay": "Septintojo maršruto miesto autobusas laukia savo aikštelėje autobusų stotyje.",
 "say": "El camión urbano de la ruta siete espera en su andén dentro de la terminal."
 },
 {
-"en": "Su chofer, | Ana, | está | en la puerta abierta.",
-"lt": "Jo vairuotoja, | Ana, | yra | prie atvirų durų.",
+"en": "Su | chofer, | Ana, | está | en | la | puerta | abierta.",
+"lt": "Jo | vairuotoja, | Ana, | yra | prie | — | durų | atvirų.",
 "nat": "Prie atvirų durų – vairuotoja Ana."
 },
 {
-"en": "Le pagas | al subir.",
-"lt": "Sumoki jai, | kai įlipi.",
+"en": "Le | pagas | al subir.",
+"lt": "Jai | sumoki | įlipdamas.",
 "nat": "Kai įlipi, sumoki jai."
 },
 {
-"en": "El viaje | cuesta | $12 | y | solo aceptan | efectivo.",
-"lt": "Kelionė | kainuoja | 12 pesų | ir | priima tik | grynuosius.",
+"en": "El | viaje | cuesta | $12 | y | solo | aceptan | efectivo.",
+"lt": "— | Kelionė | kainuoja | 12 pesų | ir | tik | priima | grynuosius.",
 "nat": "Kelionė kainuoja 12 pesų, mokėti galima tik grynaisiais.",
 "natSay": "Kelionė kainuoja dvylika pesų, mokėti galima tik grynaisiais.",
 "say": "El viaje cuesta doce pesos y solo aceptan efectivo."
 },
 {
-"en": "Los choferes | dan cambio | si pagas | con monedas | o billetes chicos.",
-"lt": "Vairuotojai | duoda grąžos, | jei moki | monetomis | ar smulkiais banknotais.",
+"en": "Los | choferes | dan | cambio | si | pagas | con | monedas | o | billetes | chicos.",
+"lt": "— | Vairuotojai | duoda | grąžos | jei | moki | — | monetomis | ar | banknotais | smulkiais.",
 "nat": "Vairuotojai duoda grąžos, kai moki monetomis ar smulkiais banknotais."
 },
 {
-"en": "No dan cambio | de billetes | de 200 o 500 pesos.",
-"lt": "Jie neduoda grąžos | iš banknotų | 200 ar 500 pesų.",
+"en": "No dan | cambio | de | billetes | de | 200 | o | 500 | pesos.",
+"lt": "Neduoda | grąžos | iš | banknotų | — | 200 | ar | 500 | pesų.",
 "nat": "Iš 200 ar 500 pesų banknotų grąžos neduoda.",
 "natSay": "Iš dviejų šimtų ar penkių šimtų pesų banknotų grąžos neduoda.",
 "say": "No dan cambio de billetes de doscientos o quinientos pesos."
@@ -857,141 +857,141 @@
 ],
 "s68-hotel": [
 {
-"en": "Estás | en la recepción | del Hotel Mar Azul.",
-"lt": "Esi | registratūroje | viešbučio „Mar Azul“.",
+"en": "Estás | en | la | recepción | del | Hotel Mar Azul.",
+"lt": "Esi | — | — | registratūroje | — | „Hotel Mar Azul“ viešbučio.",
 "nat": "Esi viešbučio „Mar Azul“ registratūroje."
 },
 {
-"en": "El hotel | está | cerca de | la playa | en Puerto Colibrí.",
-"lt": "Viešbutis | yra | netoli | paplūdimio | Puerto Colibrí miestelyje.",
+"en": "El | hotel | está | cerca de | la | playa | en | Puerto Colibrí.",
+"lt": "— | Viešbutis | yra | netoli | — | paplūdimio | — | Puerto Colibrí miestelyje.",
 "nat": "Viešbutis yra netoli Puerto Colibrí paplūdimio."
 },
 {
-"en": "Fernanda | te puede ayudar | con tu reservación.",
-"lt": "Fernanda | gali tau padėti | dėl rezervacijos.",
+"en": "Fernanda | te | puede | ayudar | con | tu | reservación.",
+"lt": "Fernanda | tau | gali | padėti | dėl | tavo | rezervacijos.",
 "nat": "Fernanda gali padėti dėl rezervacijos."
 },
 {
-"en": "Si no reservaste, | te puede ofrecer | un cuarto.",
-"lt": "Jei neužsisakei, | ji gali tau pasiūlyti | kambarį.",
+"en": "Si | no reservaste, | te | puede | ofrecer | un | cuarto.",
+"lt": "Jei | neužsisakei, | tau | gali | pasiūlyti | — | kambarį.",
 "nat": "Jei kambario neužsisakei, ji gali tau jį pasiūlyti."
 },
 {
-"en": "Todos los precios | y depósitos | están | en pesos mexicanos.",
-"lt": "Visos kainos | ir užstatai | yra | Meksikos pesais.",
+"en": "Todos | los | precios | y | depósitos | están | en | pesos | mexicanos.",
+"lt": "Visos | — | kainos | ir | užstatai | yra | — | pesais | Meksikos.",
 "nat": "Visos kainos ir užstatai – Meksikos pesais."
 }
 ],
 "s69-local": [
 {
-"en": "Llevas | poco tiempo | en el pueblo.",
-"lt": "Esi | neilgai | miestelyje.",
+"en": "Llevas | poco | tiempo | en | el | pueblo.",
+"lt": "Praleidai | nedaug | laiko | — | — | miestelyje.",
 "nat": "Miestelyje esi neseniai."
 },
 {
-"en": "Buscas | dónde comer bien | y | qué ver.",
-"lt": "Ieškai, | kur gerai pavalgyti | ir | ką pamatyti.",
+"en": "Buscas | dónde | comer | bien | y | qué | ver.",
+"lt": "Ieškai | kur | pavalgyti | gerai | ir | ką | pamatyti.",
 "nat": "Ieškai, kur gerai pavalgyti ir ką pamatyti."
 },
 {
-"en": "En el zócalo, | Doña Carmen | está en su banca | junto al kiosco.",
-"lt": "Centrinėje aikštėje | Doña Carmen | sėdi ant savo suoliuko | prie pavėsinės.",
+"en": "En | el | zócalo, | Doña | Carmen | está | en | su | banca | junto al | kiosco.",
+"lt": "— | — | Centrinėje aikštėje, | ponia | Carmen | yra | ant | savo | suoliuko | prie | pavėsinės.",
 "nat": "Centrinėje aikštėje ant savo suoliuko prie pavėsinės sėdi Doña Carmen."
 },
 {
-"en": "Doña Carmen | se abanica.",
-"lt": "Doña Carmen | vėduojasi.",
+"en": "Doña | Carmen | se abanica.",
+"lt": "Ponia | Carmen | vėduojasi.",
 "nat": "Doña Carmen vėduojasi."
 },
 {
-"en": "Nació | y creció | en Puerto Colibrí.",
-"lt": "Ji gimė | ir užaugo | Puerto Colibrí miestelyje.",
+"en": "Nació | y | creció | en | Puerto Colibrí.",
+"lt": "Gimė | ir | užaugo | — | Puerto Colibrí miestelyje.",
 "nat": "Ji gimė ir užaugo Puerto Colibrí miestelyje."
 },
 {
-"en": "Conoce | cada rincón | del pueblo, | desde la mejor cochinita | hasta el cenote | más tranquilo.",
-"lt": "Ji žino | kiekvieną kampelį | miestelio, | nuo geriausios cochinita | iki cenotės | ramiausios.",
+"en": "Conoce | cada | rincón | del | pueblo, | desde | la | mejor | cochinita | hasta | el | cenote | más | tranquilo.",
+"lt": "Žino | kiekvieną | kampelį | — | miestelio, | nuo | — | geriausios | cochinita | iki | — | cenotės | labiausiai | ramios.",
 "nat": "Ji žino kiekvieną miestelio kampelį – nuo geriausios cochinita iki ramiausios cenotės."
 }
 ],
 "s70-museum": [
 {
-"en": "Vienes a ver | el Museo de la Costa Maya.",
-"lt": "Atėjai apžiūrėti | muziejaus „Museo de la Costa Maya“.",
+"en": "Vienes | a | ver | el | Museo de la Costa Maya.",
+"lt": "Ateini | — | apžiūrėti | — | „Museo de la Costa Maya“ muziejaus.",
 "nat": "Atėjai apžiūrėti muziejaus „Museo de la Costa Maya“."
 },
 {
 "en": "Está | enfrente del | zócalo.",
-"lt": "Jis yra | priešais | centrinę aikštę.",
+"lt": "Yra | priešais | centrinę aikštę.",
 "nat": "Jis – priešais centrinę aikštę."
 },
 {
-"en": "Hay | salas frescas y blancas.",
-"lt": "Yra | vėsios ir baltos salės.",
+"en": "Hay | salas | frescas | y | blancas.",
+"lt": "Yra | salės | vėsios | ir | baltos.",
 "nat": "Jame – vėsios baltos salės."
 },
 {
-"en": "Las galerías | son silenciosas.",
-"lt": "Galerijos | tylios.",
+"en": "Las | galerías | son | silenciosas.",
+"lt": "— | Galerijos | yra | tylios.",
 "nat": "Galerijos tylios."
 },
 {
-"en": "Iván | vende | los boletos.",
-"lt": "Iván | parduoda | bilietus.",
+"en": "Iván | vende | los | boletos.",
+"lt": "Iván | parduoda | — | bilietus.",
 "nat": "Bilietus parduoda Iván."
 },
 {
-"en": "Don Arturo, | el guardia, | cuida | las obras de arte.",
-"lt": "Don Arturas, | prižiūrėtojas, | saugo | meno kūrinius.",
+"en": "Don | Arturo, | el | guardia, | cuida | las | obras de arte.",
+"lt": "Ponas | Arturas, | — | prižiūrėtojas, | saugo | — | meno kūrinius.",
 "nat": "Meno kūrinius saugo prižiūrėtojas Don Arturas."
 },
 {
-"en": "Los precios | están | en pesos mexicanos.",
-"lt": "Kainos | yra | Meksikos pesais.",
+"en": "Los | precios | están | en | pesos | mexicanos.",
+"lt": "— | Kainos | yra | — | pesais | Meksikos.",
 "nat": "Kainos – Meksikos pesais."
 }
 ],
 "s71a-rental": [
 {
-"en": "Estás | en el mostrador | de Renta de Autos Colibrí, | en Puerto Colibrí.",
-"lt": "Esi | prie prekystalio | „Renta de Autos Colibrí“, | Puerto Colibrí miestelyje.",
+"en": "Estás | en | el | mostrador | de | Renta de Autos Colibrí, | en | Puerto Colibrí.",
+"lt": "Esi | prie | — | prekystalio | — | „Renta de Autos Colibrí“ nuomos įmonės, | — | Puerto Colibrí miestelyje.",
 "nat": "Stovi prie „Renta de Autos Colibrí“ prekystalio Puerto Colibrí miestelyje."
 },
 {
-"en": "Andrés | te pide | tu licencia de conducir | y | una tarjeta de crédito.",
-"lt": "Andrés | tavęs prašo | vairuotojo pažymėjimo | ir | kredito kortelės.",
+"en": "Andrés | te | pide | tu | licencia de conducir | y | una | tarjeta de crédito.",
+"lt": "Andrés | tavęs | prašo | tavo | vairuotojo pažymėjimo | ir | — | kredito kortelės.",
 "nat": "Andrés paprašo tavo vairuotojo pažymėjimo ir kredito kortelės."
 },
 {
-"en": "En México | necesitas | un seguro | de responsabilidad civil.",
-"lt": "Meksikoje | tau reikia | draudimo | civilinės atsakomybės.",
+"en": "En | México | necesitas | un | seguro | de | responsabilidad | civil.",
+"lt": "— | Meksikoje | tau reikia | — | draudimo | — | atsakomybės | civilinės.",
 "nat": "Meksikoje civilinės atsakomybės draudimas privalomas."
 },
 {
-"en": "La agencia | retiene | un depósito | en tu tarjeta.",
-"lt": "Nuomos įmonė | rezervuoja | užstatą | tavo kortelėje.",
+"en": "La | agencia | retiene | un | depósito | en | tu | tarjeta.",
+"lt": "— | Nuomos įmonė | rezervuoja | — | užstatą | — | tavo | kortelėje.",
 "nat": "Nuomos įmonė tavo kortelėje rezervuoja užstatą."
 },
 {
-"en": "Los precios | están | en pesos mexicanos.",
-"lt": "Kainos | yra | Meksikos pesais.",
+"en": "Los | precios | están | en | pesos | mexicanos.",
+"lt": "— | Kainos | yra | — | pesais | Meksikos.",
 "nat": "Kainos – Meksikos pesais."
 }
 ],
 "s71b-gas": [
 {
-"en": "Entras | a Gasolinera El Faro | para llenar | el tanque | de tu carro.",
-"lt": "Užsuki | į degalinę „El Faro“ | pripilti | bako | savo automobilio.",
+"en": "Entras | a | Gasolinera El Faro | para | llenar | el | tanque | de | tu | carro.",
+"lt": "Užsuki | į | „El Faro“ degalinę | — | pripildyti | — | baką | — | savo | automobilio.",
 "nat": "Užsuki į degalinę „El Faro“ pripilti automobilio bako."
 },
 {
-"en": "En México, | un empleado | te pone | la gasolina.",
-"lt": "Meksikoje | darbuotojas | tau įpila | degalų.",
+"en": "En | México, | un | empleado | te | pone | la | gasolina.",
+"lt": "— | Meksikoje, | — | darbuotojas | tau | įpila | — | degalų.",
 "nat": "Meksikoje degalus už tave įpila darbuotojas."
 },
 {
-"en": "Di | “Lleno” | o | cuánto quieres | en pesos.",
-"lt": "Sakyk | „Pilną“ | arba | kiek nori | pesais.",
+"en": "Di | “Lleno” | o | cuánto | quieres | en | pesos.",
+"lt": "Sakyk | „Pilną“ | arba | kiek | nori | — | pesais.",
 "nat": "Sakyk „Lleno“, jei nori pilno bako, arba nurodyk sumą pesais."
 },
 {
@@ -1000,50 +1000,50 @@
 "nat": "Paprašyk paprastų magna arba premium degalų."
 },
 {
-"en": "Revisa | que la bomba | marque cero | al empezar.",
-"lt": "Patikrink, | ar kolonėlė | rodo nulį | pradžioje.",
+"en": "Revisa | que | la | bomba | marque | cero | al empezar.",
+"lt": "Patikrink | ar | — | kolonėlė | rodo | nulį | pradžioje.",
 "nat": "Patikrink, ar pradžioje kolonėlė rodo nulį."
 },
 {
-"en": "Es normal | dejar | una propina pequeña.",
-"lt": "Įprasta | palikti | šiek tiek arbatpinigių.",
+"en": "Es | normal | dejar | una | propina | pequeña.",
+"lt": "Yra | įprasta | palikti | — | arbatpinigių | nedidelių.",
 "nat": "Įprasta palikti šiek tiek arbatpinigių."
 }
 ],
 "s72-cafe": [
 {
-"en": "Pasas | al Café La Ceiba | a tomar | un café.",
-"lt": "Užsuki | į „Café La Ceiba“ | išgerti | kavos.",
+"en": "Pasas | al | Café La Ceiba | a | tomar | un | café.",
+"lt": "Užsuki | į | „Café La Ceiba“ kavinę | — | išgerti | — | kavos.",
 "nat": "Užsuki išgerti kavos į kavinę „La Ceiba“."
 },
 {
-"en": "Está | en la avenida Juárez, | enfrente del | centro de visitantes.",
-"lt": "Ji yra | Juárez prospekte, | priešais | turizmo informacijos centrą.",
+"en": "Está | en | la | avenida Juárez, | enfrente del | centro | de | visitantes.",
+"lt": "Yra | — | — | Juárez prospekte, | priešais | centrą | — | lankytojų.",
 "nat": "Kavinė – Juárez prospekte, priešais turizmo informacijos centrą."
 },
 {
-"en": "Tiene | un toldo | verde y blanco.",
-"lt": "Ji turi | markizę, | žalią ir baltą.",
+"en": "Tiene | un | toldo | verde | y | blanco.",
+"lt": "Turi | — | markizę | žalią | ir | baltą.",
 "nat": "Kavinė turi žaliai baltą markizę."
 },
 {
-"en": "Mariana | está | detrás de | la barra.",
-"lt": "Mariana | yra | už | prekystalio.",
+"en": "Mariana | está | detrás de | la | barra.",
+"lt": "Mariana | yra | už | — | prekystalio.",
 "nat": "Už prekystalio – Mariana."
 },
 {
-"en": "El menú | está | en el pizarrón | detrás de ella.",
-"lt": "Meniu | yra | ant lentos | už jos.",
+"en": "El | menú | está | en | el | pizarrón | detrás de | ella.",
+"lt": "— | Meniu | yra | ant | — | lentos | už | jos.",
 "nat": "Meniu – ant lentos už jos."
 },
 {
-"en": "Los precios | están | en pesos.",
-"lt": "Kainos | yra | pesais.",
+"en": "Los | precios | están | en | pesos.",
+"lt": "— | Kainos | yra | — | pesais.",
 "nat": "Kainos – pesais."
 },
 {
-"en": "Aquí, | $45 | quiere decir | 45 pesos.",
-"lt": "Čia | $45 | reiškia | 45 pesus.",
+"en": "Aquí, | $45 | quiere decir | 45 | pesos.",
+"lt": "Čia | $45 | reiškia | 45 | pesus.",
 "nat": "Čia $45 reiškia 45 pesus.",
 "natSay": "Jei čia matai skaičių keturiasdešimt penki su dolerio ženklu, tai keturiasdešimt penki pesai.",
 "say": "Aquí, si ves cuarenta y cinco con el signo de dólar, son cuarenta y cinco pesos."
@@ -1051,89 +1051,89 @@
 ],
 "s73-restaurant": [
 {
-"en": "La Cocina de Lucía | es | un restaurante yucateco | en el centro.",
-"lt": "„La Cocina de Lucía“ | yra | jukatanietiškos virtuvės restoranas | miesto centre.",
+"en": "La Cocina de Lucía | es | un | restaurante | yucateco | en | el | centro.",
+"lt": "„La Cocina de Lucía“ restoranas | yra | — | restoranas | jukatanietiškas | — | — | miesto centre.",
 "nat": "„La Cocina de Lucía“ – jukatanietiškos virtuvės restoranas miesto centre."
 },
 {
-"en": "Es el que tiene | el toldo rojo.",
-"lt": "Tai tas | su raudona markize.",
+"en": "Es | el | que | tiene | el | toldo | rojo.",
+"lt": "Tai yra | tas | kuris | turi | — | markizę | raudoną.",
 "nat": "Tai tas restoranas su raudona markize."
 },
 {
-"en": "Lucía | recibe | a los clientes | en la puerta.",
-"lt": "Lucía | pasitinka | svečius | prie durų.",
+"en": "Lucía | recibe | a | los | clientes | en | la | puerta.",
+"lt": "Lucía | pasitinka | — | — | klientus | prie | — | durų.",
 "nat": "Prie durų svečius pasitinka Lucía."
 },
 {
-"en": "Luis | es | el mesero.",
-"lt": "Luis | yra | padavėjas.",
+"en": "Luis | es | el | mesero.",
+"lt": "Luis | yra | — | padavėjas.",
 "nat": "Luis – padavėjas."
 },
 {
-"en": "En México, | el mesero | trae la cuenta | solo | cuando la pides.",
-"lt": "Meksikoje | padavėjas | atneša sąskaitą | tik | kai jos paprašai.",
+"en": "En | México, | el | mesero | trae | la | cuenta | solo | cuando | la | pides.",
+"lt": "— | Meksikoje, | — | padavėjas | atneša | — | sąskaitą | tik | kai | jos | paprašai.",
 "nat": "Meksikoje padavėjas atneša sąskaitą tik tada, kai jos paprašai."
 },
 {
-"en": "La propina, | del 10 al 15 %, | normalmente | no viene | en la cuenta.",
-"lt": "Arbatpinigiai, | nuo 10 iki 15 %, | paprastai | neįskaičiuojami | į sąskaitą.",
+"en": "La | propina, | del | 10 | al | 15 | %, | normalmente | no viene | en | la | cuenta.",
+"lt": "— | Arbatpinigiai, | nuo | 10 | iki | 15 | %, | paprastai | neįtraukti | į | — | sąskaitą.",
 "nat": "Arbatpinigiai (10–15 %) paprastai į sąskaitą neįskaičiuoti.",
 "natSay": "Arbatpinigiai – nuo dešimties iki penkiolikos procentų – paprastai į sąskaitą neįskaičiuoti.",
 "say": "La propina, del diez al quince por ciento, normalmente no viene en la cuenta."
 },
 {
-"en": "Los precios | están | en pesos.",
-"lt": "Kainos | yra | pesais.",
+"en": "Los | precios | están | en | pesos.",
+"lt": "— | Kainos | yra | — | pesais.",
 "nat": "Kainos – pesais."
 }
 ],
 "s74-clothes": [
 {
-"en": "Compras ropa | en la Boutique Hilos.",
-"lt": "Perki drabužius | butike „Hilos“.",
+"en": "Compras | ropa | en | la | Boutique Hilos.",
+"lt": "Perki | drabužius | — | — | „Hilos“ butike.",
 "nat": "Perki drabužius butike „Hilos“."
 },
 {
-"en": "Es | una tienda pequeña | en el centro.",
-"lt": "Tai | nedidelė parduotuvė | miesto centre.",
+"en": "Es | una | tienda | pequeña | en | el | centro.",
+"lt": "Tai yra | — | parduotuvė | nedidelė | — | — | miesto centre.",
 "nat": "Tai nedidelė parduotuvė miesto centre."
 },
 {
-"en": "En el maniquí | junto a la puerta | cuelga | una guayabera blanca | de lino.",
-"lt": "Ant manekeno | prie durų | kabo | balta guayabera | iš lino.",
+"en": "En | el | maniquí | junto a | la | puerta | cuelga | una | guayabera | blanca | de | lino.",
+"lt": "Ant | — | manekeno | prie | — | durų | kabo | — | guayabera | balta | iš | lino.",
 "nat": "Ant manekeno prie durų kabo balta lininė guayabera."
 },
 {
-"en": "Valeria, | la vendedora, | dobla | camisas.",
-"lt": "Valeria, | pardavėja, | lanksto | marškinius.",
+"en": "Valeria, | la | vendedora, | dobla | camisas.",
+"lt": "Valeria, | — | pardavėja, | lanksto | marškinius.",
 "nat": "Pardavėja Valeria lanksto marškinius."
 },
 {
-"en": "Los precios | están | en pesos.",
-"lt": "Kainos | yra | pesais.",
+"en": "Los | precios | están | en | pesos.",
+"lt": "— | Kainos | yra | — | pesais.",
 "nat": "Kainos – pesais."
 },
 {
-"en": "Ya incluyen | los impuestos.",
-"lt": "Jau įskaičiuoti | mokesčiai.",
+"en": "Ya | incluyen | los | impuestos.",
+"lt": "Jau | apima | — | mokesčius.",
 "nat": "Mokesčiai jau įskaičiuoti."
 }
 ],
 "s75-pharmacy": [
 {
-"en": "Estás | en la Farmacia del Puerto, | en México, | donde | los precios | están | en pesos.",
-"lt": "Esi | vaistinėje „Farmacia del Puerto“, | Meksikoje, | kur | kainos | yra | pesais.",
+"en": "Estás | en | la | Farmacia del Puerto, | en | México, | donde | los | precios | están | en | pesos.",
+"lt": "Esi | — | — | „Farmacia del Puerto“ vaistinėje, | — | Meksikoje, | kur | — | kainos | yra | — | pesais.",
 "nat": "Esi Meksikoje, vaistinėje „Farmacia del Puerto“, kur kainos – pesais."
 },
 {
-"en": "El farmacéutico | te da | la mayoría | de las medicinas | sin receta | en el mostrador.",
-"lt": "Vaistininkas | tau paduoda | daugumą | vaistų | be recepto | per prekystalį.",
+"en": "El | farmacéutico | te | da | la | mayoría | de | las | medicinas | sin | receta | en | el | mostrador.",
+"lt": "— | Vaistininkas | tau | paduoda | — | daugumą | — | — | vaistų | be | recepto | prie | — | prekystalio.",
 "nat": "Daugumą vaistų vaistininkas paduoda per prekystalį be recepto."
 },
 {
-"en": "Di | qué te duele | (“Me duele la cabeza”) | y | te recomienda | algo.",
-"lt": "Pasakyk, | kas tau skauda | („Man skauda galvą“), | ir | jis tau rekomenduos | ką nors.",
+"en": "Di | qué | te | duele | (“Me | duele | la | cabeza”) | y | te | recomienda | algo.",
+"lt": "Pasakyk | kas | tau | skauda | („Man | skauda | — | galvą“) | ir | tau | rekomenduoja | ką nors.",
 "nat": "Pasakyk, kas tau skauda („Man skauda galvą“), ir vaistininkas ką nors rekomenduos."
 },
 {
@@ -1142,153 +1142,153 @@
 "nat": "Originalus ar generinis vaistas?"
 },
 {
-"en": "Para los antibióticos | necesitas | una receta | del doctor.",
-"lt": "Antibiotikams | tau reikia | recepto | iš gydytojo.",
+"en": "Para | los | antibióticos | necesitas | una | receta | del | doctor.",
+"lt": "— | — | Antibiotikams | tau reikia | — | recepto | iš | gydytojo.",
 "nat": "Antibiotikams reikia gydytojo recepto."
 },
 {
-"en": "La consulta | con el doctor | de al lado | cuesta poco.",
-"lt": "Apsilankymas | pas gydytoją | gretimame kabinete | mažai kainuoja.",
+"en": "La | consulta | con | el | doctor | de al lado | cuesta | poco.",
+"lt": "— | Apsilankymas | pas | — | gydytoją | iš gretimo kabineto | kainuoja | mažai.",
 "nat": "Gretimame kabinete apsilankymas pas gydytoją nebrangus."
 }
 ],
 "s76-dentist-call": [
 {
-"en": "Llamas | a la Clínica Dental Coral | en Puerto Colibrí.",
-"lt": "Skambini | į odontologijos kliniką „Coral“ | Puerto Colibrí mieste.",
+"en": "Llamas | a | la | Clínica Dental Coral | en | Puerto Colibrí.",
+"lt": "Skambini | į | — | „Coral“ odontologijos kliniką | — | Puerto Colibrí mieste.",
 "nat": "Skambini į odontologijos kliniką „Coral“ Puerto Colibrí mieste."
 },
 {
-"en": "Te molesta | un diente | o | ya te toca | una revisión.",
-"lt": "Tave kamuoja | dantis | arba | tau jau laikas | pasitikrinti.",
+"en": "Te | molesta | un | diente | o | ya | te | toca | una | revisión.",
+"lt": "Tave | kamuoja | — | dantis | arba | jau | tau | tenka | — | apžiūra.",
 "nat": "Tave kamuoja dantis, o gal tiesiog laikas pasitikrinti."
 },
 {
-"en": "Lorena | contesta | el teléfono.",
-"lt": "Lorena | atsiliepia | telefonu.",
+"en": "Lorena | contesta | el | teléfono.",
+"lt": "Lorena | atsiliepia | — | telefonu.",
 "nat": "Atsiliepia Lorena."
 },
 {
-"en": "Por teléfono | no ves nada, | así que pídele | que repita.",
-"lt": "Telefonu | nieko nematai, | tad paprašyk jos | pakartoti.",
+"en": "Por | teléfono | no ves | nada, | así que | pídele | que | repita.",
+"lt": "— | Telefonu | nematai | nieko, | tad | paprašyk jos | kad | pakartotų.",
 "nat": "Telefonu nieko nematai, tad paprašyk jos pakartoti."
 },
 {
-"en": "Deletrea tu apellido | y | di | si no se oye bien.",
-"lt": "Pasakyk pavardę paraidžiui | ir | pasakyk, | jei blogai girdėti.",
+"en": "Deletrea | tu | apellido | y | di | si | no se oye | bien.",
+"lt": "Ištark paraidžiui | savo | pavardę | ir | pasakyk | jei | nesigirdi | gerai.",
 "nat": "Pasakyk pavardę paraidžiui ir pasakyk, jei blogai girdėti."
 },
 {
-"en": "Los precios | están | en pesos.",
-"lt": "Kainos | yra | pesais.",
+"en": "Los | precios | están | en | pesos.",
+"lt": "— | Kainos | yra | — | pesais.",
 "nat": "Kainos – pesais."
 }
 ],
 "s77-salon": [
 {
-"en": "Estética Tijeras | es | una peluquería pequeña | en el centro.",
-"lt": "„Estética Tijeras“ | yra | nedidelė kirpykla | miesto centre.",
+"en": "Estética Tijeras | es | una | peluquería | pequeña | en | el | centro.",
+"lt": "„Estética Tijeras“ kirpykla | yra | — | kirpykla | nedidelė | — | — | miesto centre.",
 "nat": "„Estética Tijeras“ – nedidelė kirpykla miesto centre."
 },
 {
-"en": "Está | en la esquina | de la avenida Juárez | y la calle Ceiba.",
-"lt": "Ji yra | kampe | avenida Juárez | ir calle Ceiba.",
+"en": "Está | en | la | esquina | de | la | avenida Juárez | y | la | calle Ceiba.",
+"lt": "Yra | — | — | kampe | — | — | Juárez prospekto | ir | — | Ceiba gatvės.",
 "nat": "Ji – avenida Juárez ir calle Ceiba kampe."
 },
 {
-"en": "Tu cita | es | a las tres | de la tarde.",
-"lt": "Tavo vizitas | yra | trečią | po pietų.",
+"en": "Tu | cita | es | a | las | tres | de la tarde.",
+"lt": "Tavo | vizitas | yra | — | — | trečią | po pietų.",
 "nat": "Tavo vizitas – trečią po pietų."
 },
 {
-"en": "A Paty, | la estilista, | le encanta | platicar, | sobre todo | de su gata Canela.",
-"lt": "Paty, | kirpėjai, | labai patinka | paplepėti, | ypač | apie savo katę Canelą.",
+"en": "A | Paty, | la | estilista, | le | encanta | platicar, | sobre todo | de | su | gata | Canela.",
+"lt": "— | Paty, | — | kirpėjai, | jai | labai patinka | paplepėti, | ypač | apie | savo | katę | Canelą.",
 "nat": "Kirpėja Paty mėgsta paplepėti, ypač apie savo katę Canelą."
 },
 {
-"en": "Los precios | están | en pesos.",
-"lt": "Kainos | yra | pesais.",
+"en": "Los | precios | están | en | pesos.",
+"lt": "— | Kainos | yra | — | pesais.",
 "nat": "Kainos – pesais."
 }
 ],
 "s78-bank": [
 {
-"en": "Banco del Puerto | es | un banco pequeño | en el centro.",
-"lt": "„Banco del Puerto“ | yra | nedidelis bankas | miesto centre.",
+"en": "Banco del Puerto | es | un | banco | pequeño | en | el | centro.",
+"lt": "„Banco del Puerto“ bankas | yra | — | bankas | nedidelis | — | — | miesto centre.",
 "nat": "„Banco del Puerto“ – nedidelis bankas miesto centre."
 },
 {
-"en": "Ricardo | está | en la ventanilla.",
-"lt": "Ricardo | yra | prie langelio.",
+"en": "Ricardo | está | en | la | ventanilla.",
+"lt": "Ricardo | yra | prie | — | langelio.",
 "nat": "Prie langelio – Ricardo."
 },
 {
-"en": "Necesitas | una cuenta | para tu sueldo | y la renta.",
-"lt": "Tau reikia | sąskaitos | atlyginimui | ir nuomai.",
+"en": "Necesitas | una | cuenta | para | tu | sueldo | y | la | renta.",
+"lt": "Tau reikia | — | sąskaitos | — | savo | atlyginimui | ir | — | nuomai.",
 "nat": "Tau reikia sąskaitos atlyginimui ir nuomai."
 },
 {
-"en": "Tal vez | quieras | cambiar dólares | o mandar | dinero a casa.",
-"lt": "Gal | norėsi | išsikeisti dolerių | ar išsiųsti | pinigų namo.",
+"en": "Tal vez | quieras | cambiar | dólares | o | mandar | dinero | a casa.",
+"lt": "Gal | norėsi | išsikeisti | dolerių | ar | išsiųsti | pinigų | namo.",
 "nat": "Gal norėsi išsikeisti dolerių ar išsiųsti pinigų namo."
 },
 {
-"en": "Los precios | están | en pesos mexicanos.",
-"lt": "Kainos | yra | Meksikos pesais.",
+"en": "Los | precios | están | en | pesos | mexicanos.",
+"lt": "— | Kainos | yra | — | pesais | Meksikos.",
 "nat": "Kainos – Meksikos pesais."
 }
 ],
 "s79-post": [
 {
-"en": "El correo | está | en la avenida Juárez, | junto al banco | y | enfrente del zócalo.",
-"lt": "Paštas | yra | avenida Juárez, | šalia banko | ir | priešais centrinę aikštę.",
+"en": "El | correo | está | en | la | avenida Juárez, | junto al | banco | y | enfrente del | zócalo.",
+"lt": "— | Paštas | yra | — | — | Juárez prospekte, | šalia | banko | ir | priešais | centrinę aikštę.",
 "nat": "Paštas – avenida Juárez, šalia banko, priešais centrinę aikštę."
 },
 {
-"en": "Estás | en la fila | con una caja | de regalos | para tu familia | en tu país.",
-"lt": "Stovi | eilėje | su dėže | dovanų | savo šeimai | gimtojoje šalyje.",
+"en": "Estás | en | la | fila | con | una | caja | de | regalos | para | tu | familia | en | tu | país.",
+"lt": "Esi | — | — | eilėje | su | — | dėže | — | dovanų | — | savo | šeimai | — | savo | šalyje.",
 "nat": "Stovi eilėje su dovanų dėže savo šeimai gimtojoje šalyje."
 },
 {
-"en": "En la caja | hay | un rebozo | (un chal mexicano), | chocolate mexicano | y café.",
-"lt": "Dėžėje | yra | rebozo | (meksikietiška skara), | meksikietiškas šokoladas | ir kava.",
+"en": "En | la | caja | hay | un | rebozo | (un | chal | mexicano), | chocolate | mexicano | y | café.",
+"lt": "— | — | Dėžėje | yra | — | rebozo | (— | skara | meksikietiška), | šokoladas | meksikietiškas | ir | kava.",
 "nat": "Dėžėje – rebozo (meksikietiška skara), meksikietiškas šokoladas ir kava."
 },
 {
-"en": "Gloria | está | en la ventanilla.",
-"lt": "Gloria | yra | prie langelio.",
+"en": "Gloria | está | en | la | ventanilla.",
+"lt": "Gloria | yra | prie | — | langelio.",
 "nat": "Prie langelio – Gloria."
 },
 {
-"en": "Los precios | están | en pesos.",
-"lt": "Kainos | yra | pesais.",
+"en": "Los | precios | están | en | pesos.",
+"lt": "— | Kainos | yra | — | pesais.",
 "nat": "Kainos – pesais."
 }
 ],
 "s80-support-call": [
 {
-"en": "Tu internet | no funciona | desde ayer.",
-"lt": "Tavo internetas | neveikia | nuo vakar.",
+"en": "Tu | internet | no funciona | desde | ayer.",
+"lt": "Tavo | internetas | neveikia | nuo | vakar.",
 "nat": "Internetas neveikia nuo vakar."
 },
 {
-"en": "La luz | del módem | parpadea | en rojo.",
-"lt": "Lemputė | ant modemo | mirksi | raudonai.",
+"en": "La | luz | del | módem | parpadea | en | rojo.",
+"lt": "— | Lemputė | — | modemo | mirksi | — | raudonai.",
 "nat": "Modemo lemputė mirksi raudonai."
 },
 {
-"en": "Llamas | al servicio al cliente | de NetWave.",
-"lt": "Skambini | į klientų aptarnavimo skyrių | įmonės „NetWave“.",
+"en": "Llamas | al | servicio | al | cliente | de | NetWave.",
+"lt": "Skambini | į | tarnybą | — | klientų | — | „NetWave“ įmonės.",
 "nat": "Skambini į „NetWave“ klientų aptarnavimo skyrių."
 },
 {
-"en": "Primero | te contesta | un menú grabado.",
-"lt": "Pirmiausia | tau atsiliepia | įrašytas meniu.",
+"en": "Primero | te | contesta | un | menú | grabado.",
+"lt": "Pirmiausia | tau | atsiliepia | — | meniu | įrašytas.",
 "nat": "Pirmiausia atsiliepia įrašytas meniu."
 },
 {
-"en": "Tu número de cuenta | es | 742-9133.",
-"lt": "Tavo sąskaitos numeris | yra | 742-9133.",
+"en": "Tu | número | de | cuenta | es | 742-9133.",
+"lt": "Tavo | numeris | — | sąskaitos | yra | 742-9133.",
 "nat": "Tavo sąskaitos numeris – 742-9133.",
 "natSay": "Tavo sąskaitos numeris – septyni, keturi, du, devyni, vienas, trys, trys.",
 "say": "Tu número de cuenta es siete, cuatro, dos, nueve, uno, tres, tres."
@@ -1296,281 +1296,281 @@
 ],
 "s81-apartment": [
 {
-"en": "Buscas | un departamento | para rentar.",
-"lt": "Ieškai | buto | nuomai.",
+"en": "Buscas | un | departamento | para | rentar.",
+"lt": "Ieškai | — | buto | — | išsinuomoti.",
 "nat": "Ieškai buto nuomai."
 },
 {
-"en": "Departamentos Las Palmas | es | un edificio pequeño | en Puerto Colibrí.",
-"lt": "„Departamentos Las Palmas“ | yra | nedidelis namas | Puerto Colibrí mieste.",
+"en": "Departamentos Las Palmas | es | un | edificio | pequeño | en | Puerto Colibrí.",
+"lt": "„Departamentos Las Palmas“ daugiabutis | yra | — | namas | nedidelis | — | Puerto Colibrí mieste.",
 "nat": "„Departamentos Las Palmas“ – nedidelis namas Puerto Colibrí mieste."
 },
 {
-"en": "Don Ernesto, | el dueño, | te muestra | un departamento | de una recámara.",
-"lt": "Don Ernestas, | savininkas, | tau rodo | butą | su vienu miegamuoju.",
+"en": "Don | Ernesto, | el | dueño, | te | muestra | un | departamento | de | una | recámara.",
+"lt": "Ponas | Ernestas, | — | savininkas, | tau | rodo | — | butą | su | vienu | miegamuoju.",
 "nat": "Savininkas Don Ernestas rodo tau vieno miegamojo butą."
 },
 {
-"en": "Está | en el primer piso.",
-"lt": "Jis yra | antrame aukšte.",
+"en": "Está | en | el | primer | piso.",
+"lt": "Yra | — | — | antrame | aukšte.",
 "nat": "Butas yra antrame aukšte."
 },
 {
-"en": "Los precios | están | en pesos mexicanos.",
-"lt": "Kainos | yra | Meksikos pesais.",
+"en": "Los | precios | están | en | pesos | mexicanos.",
+"lt": "— | Kainos | yra | — | pesais | Meksikos.",
 "nat": "Kainos – Meksikos pesais."
 }
 ],
 "s82-neighbor": [
 {
-"en": "Estás | en el primer piso | de Departamentos Las Palmas.",
-"lt": "Esi | antrame aukšte | „Departamentos Las Palmas“ pastato.",
+"en": "Estás | en | el | primer | piso | de | Departamentos Las Palmas.",
+"lt": "Esi | — | — | antrame | aukšte | — | „Departamentos Las Palmas“ pastato.",
 "nat": "Esi „Departamentos Las Palmas“ pastato antrame aukšte."
 },
 {
-"en": "Acabas de mudarte | y | Doña Lupita | vive | justo al lado.",
-"lt": "Ką tik įsikraustei, | ir | Doña Lupita | gyvena | visai greta.",
+"en": "Acabas de mudarte | y | Doña | Lupita | vive | justo al lado.",
+"lt": "Ką tik įsikraustei | ir | ponia | Lupita | gyvena | visai greta.",
 "nat": "Ką tik įsikraustei, o visai greta gyvena Doña Lupita."
 },
 {
-"en": "Ella vive | aquí | desde hace años | y | sabe | cómo funciona todo.",
-"lt": "Ji gyvena | čia | jau daug metų | ir | žino, | kaip viskas veikia.",
+"en": "Ella | vive | aquí | desde hace | años | y | sabe | cómo | funciona | todo.",
+"lt": "Ji | gyvena | čia | jau | metų metus | ir | žino | kaip | veikia | viskas.",
 "nat": "Ji čia gyvena jau daug metų ir žino, kaip viskas veikia."
 },
 {
-"en": "Conoce | la campana | del camión de basura | y la música | del camión del gas.",
-"lt": "Ji atpažįsta | varpelį | šiukšliavežės | ir melodiją | dujų sunkvežimio.",
+"en": "Conoce | la | campana | del | camión | de | basura | y | la | música | del | camión | del | gas.",
+"lt": "Atpažįsta | — | varpelį | — | sunkvežimio | — | šiukšlių | ir | — | melodiją | — | sunkvežimio | — | dujų.",
 "nat": "Ji atpažįsta šiukšliavežės varpelį ir dujų sunkvežimio melodiją."
 },
 {
-"en": "También sabe | a quién llamar | cuando | algo se descompone.",
-"lt": "Ji taip pat žino, | kam skambinti, | kai | kas nors sugenda.",
+"en": "También | sabe | a | quién | llamar | cuando | algo | se descompone.",
+"lt": "Taip pat | žino | — | kam | skambinti | kai | kas nors | sugenda.",
 "nat": "Ji taip pat žino, kam skambinti, kai kas nors sugenda."
 }
 ],
 "s83-invite-call": [
 {
-"en": "Tienes | dos boletos | para un concierto | el viernes | por la noche.",
-"lt": "Turi | du bilietus | į koncertą | penktadienį | vakare.",
+"en": "Tienes | dos | boletos | para | un | concierto | el | viernes | por la noche.",
+"lt": "Turi | du | bilietus | į | — | koncertą | — | penktadienį | vakare.",
 "nat": "Turi du bilietus į koncertą penktadienio vakarą."
 },
 {
-"en": "El concierto | empieza | a las nueve.",
-"lt": "Koncertas | prasideda | devintą.",
+"en": "El | concierto | empieza | a | las | nueve.",
+"lt": "— | Koncertas | prasideda | — | — | devintą.",
 "nat": "Koncertas prasideda devintą."
 },
 {
-"en": "Le hablas por teléfono | a tu amiga Andrea.",
-"lt": "Skambini | savo draugei Andreai.",
+"en": "Le | hablas | por | teléfono | a | tu | amiga | Andrea.",
+"lt": "Jai | kalbi | — | telefonu | — | savo | draugei | Andreai.",
 "nat": "Skambini draugei Andreai."
 },
 {
-"en": "Los amigos | se hablan | de tú, | así que | tú también puedes.",
-"lt": "Draugai | vieni kitiems sako | „tu“, | tad | ir tu gali.",
+"en": "Los | amigos | se | hablan | de tú, | así que | tú | también | puedes.",
+"lt": "— | Draugai | vieni kitiems | kalba | kreipdamiesi „tu“, | tad | tu | taip pat | gali.",
 "nat": "Draugai vieni kitiems sako „tu“, tad ir tu gali."
 },
 {
-"en": "Los precios | están | en pesos.",
-"lt": "Kainos | yra | pesais.",
+"en": "Los | precios | están | en | pesos.",
+"lt": "— | Kainos | yra | — | pesais.",
 "nat": "Kainos – pesais."
 }
 ],
 "s84-date": [
 {
-"en": "Estás | en el Restaurante El Muelle, | en el malecón.",
-"lt": "Esi | restorane „El Muelle“, | ant krantinės.",
+"en": "Estás | en | el | Restaurante El Muelle, | en | el | malecón.",
+"lt": "Esi | — | — | „El Muelle“ restorane, | ant | — | krantinės.",
 "nat": "Esi restorane „El Muelle“ ant krantinės."
 },
 {
-"en": "El sol | se está poniendo.",
-"lt": "Saulė | leidžiasi.",
+"en": "El | sol | se está poniendo.",
+"lt": "— | Saulė | leidžiasi.",
 "nat": "Saulė leidžiasi."
 },
 {
-"en": "Es | tu primera cita.",
-"lt": "Tai | tavo pirmasis pasimatymas.",
+"en": "Es | tu | primera | cita.",
+"lt": "Tai yra | tavo | pirmasis | pasimatymas.",
 "nat": "Tai tavo pirmasis pasimatymas."
 },
 {
-"en": "Se conocieron | por internet.",
-"lt": "Susipažinote | internete.",
+"en": "Se conocieron | por | internet.",
+"lt": "Susipažinote | — | internete.",
 "nat": "Susipažinote internete."
 },
 {
-"en": "Aquí | la gente | suele saludarse | con un beso | en la mejilla.",
-"lt": "Čia | žmonės | dažnai sveikinasi | vienu bučiniu | į skruostą.",
+"en": "Aquí | la | gente | suele | saludarse | con | un | beso | en | la | mejilla.",
+"lt": "Čia | — | žmonės | įpratę | sveikintis | — | vienu | bučiniu | į | — | skruostą.",
 "nat": "Čia dažnai sveikinamasi vienu bučiniu į skruostą."
 },
 {
-"en": "Se hablan | de tú.",
-"lt": "Tarpusavyje kreipiatės | „tu“.",
+"en": "Se | hablan | de tú.",
+"lt": "Tarpusavyje | kalbatės | kreipdamiesi „tu“.",
 "nat": "Tarpusavyje kreipiatės „tu“."
 }
 ],
 "s85-dinner": [
 {
-"en": "Tus amigos | Diego y Natalia | te invitaron | a cenar.",
-"lt": "Tavo draugai | Diego ir Natalia | pakvietė tave | vakarienės.",
+"en": "Tus | amigos | Diego | y | Natalia | te | invitaron | a | cenar.",
+"lt": "Tavo | draugai | Diego | ir | Natalia | tave | pakvietė | — | vakarieniauti.",
 "nat": "Draugai Diego ir Natalia pakvietė tave vakarienės."
 },
 {
-"en": "Son | las ocho.",
-"lt": "Dabar | aštunta valanda.",
+"en": "Son | las | ocho.",
+"lt": "Yra | — | aštunta.",
 "nat": "Aštunta valanda."
 },
 {
-"en": "Estás | en su puerta | con un regalito.",
-"lt": "Stovi | prie jų durų | su dovanėle.",
+"en": "Estás | en | su | puerta | con | un | regalito.",
+"lt": "Esi | prie | jų | durų | su | — | dovanėle.",
 "nat": "Stovi prie jų durų su dovanėle."
 },
 {
-"en": "Los amigos | se hablan | de tú.",
-"lt": "Draugai | vieni kitiems sako | „tu“.",
+"en": "Los | amigos | se | hablan | de tú.",
+"lt": "— | Draugai | vieni kitiems | kalba | kreipdamiesi „tu“.",
 "nat": "Draugai vieni kitiems sako „tu“."
 },
 {
-"en": "Cuando hables | con los dos, | usa | ustedes.",
-"lt": "Kai kalbi | su abiem, | vartok | „jūs“.",
+"en": "Cuando | hables | con | los | dos, | usa | ustedes.",
+"lt": "Kai | kalbi | su | — | abiem, | vartok | „jūs“.",
 "nat": "Kai kalbi su abiem, sakyk „jūs“."
 }
 ],
 "s86-old-friend": [
 {
-"en": "En el zócalo, | alguien | te llama | por tu nombre.",
-"lt": "Centrinėje aikštėje | kažkas | šaukia tave | vardu.",
+"en": "En | el | zócalo, | alguien | te | llama | por | tu | nombre.",
+"lt": "— | — | Centrinėje aikštėje, | kažkas | tave | šaukia | — | tavo | vardu.",
 "nat": "Centrinėje aikštėje kažkas šaukia tavo vardą."
 },
 {
-"en": "Es Paola, | la estudiante mexicana | de intercambio.",
-"lt": "Tai Paola, | mokinė iš Meksikos, | atvykusi pagal mainų programą.",
+"en": "Es | Paola, | la | estudiante | mexicana | de | intercambio.",
+"lt": "Tai yra | Paola, | — | mokinė | meksikietė | — | mainų programos.",
 "nat": "Tai Paola, pagal mainų programą atvykusi mokinė iš Meksikos."
 },
 {
-"en": "Estudió | un año | en tu prepa, | en tu ciudad natal.",
-"lt": "Ji mokėsi | metus | tavo vidurinėje mokykloje | tavo gimtajame mieste.",
+"en": "Estudió | un | año | en | tu | prepa, | en | tu | ciudad | natal.",
+"lt": "Mokėsi | vienus | metus | — | tavo | vidurinėje mokykloje, | — | tavo | mieste | gimtajame.",
 "nat": "Ji metus mokėsi tavo gimtojo miesto vidurinėje mokykloje."
 },
 {
-"en": "Paola | vive | otra vez | en Puerto Colibrí.",
-"lt": "Paola | gyvena | vėl | Puerto Colibrí miestelyje.",
+"en": "Paola | vive | otra vez | en | Puerto Colibrí.",
+"lt": "Paola | gyvena | vėl | — | Puerto Colibrí miestelyje.",
 "nat": "Paola vėl gyvena Puerto Colibrí miestelyje."
 },
 {
-"en": "¡Hace años | que no se ven!",
-"lt": "Jau daug metų | nesimatėte!",
+"en": "¡Hace | años | que | no se ven!",
+"lt": "Jau praėjo | metai | kai | nesimatėte!",
 "nat": "Nesimatėte jau daug metų!"
 }
 ],
 "s87-interview": [
 {
-"en": "Son | las nueve y media | de la mañana | en la oficina | de Línea Clara.",
-"lt": "Dabar | pusė dešimtos | ryto | biure | įmonės „Línea Clara“.",
+"en": "Son | las | nueve | y media | de | la | mañana | en | la | oficina | de | Línea Clara.",
+"lt": "Yra | — | devynios | trisdešimt | — | — | ryto | — | — | biure | — | „Línea Clara“ įmonės.",
 "nat": "„Línea Clara“ biure dabar pusė dešimtos ryto."
 },
 {
-"en": "La licenciada Salinas, | jefa de Recursos Humanos, | te invitó | a una entrevista | de trabajo.",
-"lt": "Ponia Salinas, | personalo vadovė, | pakvietė tave | į pokalbį | dėl darbo.",
+"en": "La | licenciada | Salinas, | jefa | de | Recursos Humanos, | te | invitó | a | una | entrevista | de | trabajo.",
+"lt": "— | Ponia | Salinas, | vadovė | — | personalo skyriaus, | tave | pakvietė | į | — | pokalbį | dėl | darbo.",
 "nat": "Personalo vadovė ponia Salinas pakvietė tave į darbo pokalbį."
 },
 {
-"en": "Ya | te espera.",
-"lt": "Jau | tavęs laukia.",
+"en": "Ya | te | espera.",
+"lt": "Jau | tavęs | laukia.",
 "nat": "Ji jau tavęs laukia."
 },
 {
-"en": "Háblale | de ti | y de tu experiencia.",
-"lt": "Papasakok jai | apie save | ir apie savo patirtį.",
+"en": "Háblale | de | ti | y | de | tu | experiencia.",
+"lt": "Papasakok jai | apie | save | ir | apie | savo | patirtį.",
 "nat": "Papasakok jai apie save ir savo patirtį."
 },
 {
-"en": "Dile | por qué | quieres trabajar | aquí.",
-"lt": "Pasakyk jai, | kodėl | nori dirbti | čia.",
+"en": "Dile | por qué | quieres | trabajar | aquí.",
+"lt": "Pasakyk jai | kodėl | nori | dirbti | čia.",
 "nat": "Pasakyk jai, kodėl nori čia dirbti."
 },
 {
-"en": "No olvides | preguntar | por el puesto.",
-"lt": "Nepamiršk | paklausti | apie darbo vietą.",
+"en": "No olvides | preguntar | por | el | puesto.",
+"lt": "Nepamiršk | paklausti | apie | — | darbo vietą.",
 "nat": "Nepamiršk paklausti apie darbą."
 },
 {
-"en": "Los sueldos | se indican | en pesos | al mes.",
-"lt": "Atlyginimai | nurodomi | pesais | per mėnesį.",
+"en": "Los | sueldos | se indican | en | pesos | al | mes.",
+"lt": "— | Atlyginimai | nurodomi | — | pesais | per | mėnesį.",
 "nat": "Atlyginimai nurodomi pesais per mėnesį."
 }
 ],
 "s88-first-day": [
 {
-"en": "Es | tu primer día | de trabajo | en Línea Clara.",
-"lt": "Tai | tavo pirmoji diena | darbe | „Línea Clara“ įmonėje.",
+"en": "Es | tu | primer | día | de | trabajo | en | Línea Clara.",
+"lt": "Tai yra | tavo | pirmoji | diena | — | darbo | — | „Línea Clara“ įmonėje.",
 "nat": "Tavo pirmoji darbo diena „Línea Clara“ įmonėje."
 },
 {
-"en": "Tu compañera | María | te recibe | en la oficina de planta abierta.",
-"lt": "Tavo kolegė | María | tave pasitinka | atvirame biure.",
+"en": "Tu | compañera | María | te | recibe | en | la | oficina | de | planta | abierta.",
+"lt": "Tavo | kolegė | María | tave | pasitinka | — | — | biure | — | plano | atviro.",
 "nat": "Atvirame biure tave pasitinka kolegė María."
 },
 {
-"en": "Te va a mostrar | todo | y te va a ayudar | a instalarte.",
-"lt": "Ji tau aprodys | viską | ir tau padės | įsikurti.",
+"en": "Te | va a mostrar | todo | y | te | va a ayudar | a | instalarte.",
+"lt": "Tau | aprodys | viską | ir | tau | padės | — | įsikurti.",
 "nat": "Ji viską aprodys ir padės įsikurti."
 },
 {
-"en": "En México, | los compañeros | se hablan | de tú.",
-"lt": "Meksikoje | kolegos | vieni kitiems sako | „tu“.",
+"en": "En | México, | los | compañeros | se | hablan | de tú.",
+"lt": "— | Meksikoje, | — | kolegos | vieni kitiems | kalba | kreipdamiesi „tu“.",
 "nat": "Meksikoje kolegos vieni kitiems sako „tu“."
 },
 {
-"en": "Pregunta con confianza | dónde están | las cosas | y cómo funcionan.",
-"lt": "Drąsiai klausk, | kur yra | daiktai | ir kaip jie veikia.",
+"en": "Pregunta | con | confianza | dónde | están | las | cosas | y | cómo | funcionan.",
+"lt": "Klausk | su | pasitikėjimu | kur | yra | — | daiktai | ir | kaip | veikia.",
 "nat": "Drąsiai klausk, kur kas yra ir kaip veikia."
 },
 {
-"en": "Y, claro, | pregunta | dónde está | la cafetera.",
-"lt": "Ir, žinoma, | paklausk, | kur yra | kavos aparatas.",
+"en": "Y, | claro, | pregunta | dónde | está | la | cafetera.",
+"lt": "Ir, | žinoma, | paklausk | kur | yra | — | kavos aparatas.",
 "nat": "Ir, žinoma, paklausk, kur kavos aparatas!"
 }
 ],
 "s89-video-call": [
 {
-"en": "Es lunes | y | son las diez | de la mañana.",
-"lt": "Pirmadienis, | ir | dabar dešimta | ryto.",
+"en": "Es | lunes | y | son | las | diez | de | la | mañana.",
+"lt": "Yra | pirmadienis | ir | yra | — | dešimta | — | — | ryto.",
 "nat": "Pirmadienis, dešimta ryto."
 },
 {
-"en": "Desde casa, | te conectas | a la videollamada | del equipo de Línea Clara.",
-"lt": "Iš namų | jungiesi | prie vaizdo skambučio | „Línea Clara“ komandos.",
+"en": "Desde | casa, | te conectas | a | la | videollamada | del | equipo | de | Línea Clara.",
+"lt": "Iš | namų | jungiesi | prie | — | vaizdo skambučio | — | komandos | — | „Línea Clara“ įmonės.",
 "nat": "Iš namų jungiesi prie „Línea Clara“ komandos vaizdo skambučio."
 },
 {
-"en": "Sofía | dirige | la reunión, | y Pablo y Sara | también | están en la llamada.",
-"lt": "Sofía | vadovauja | susitikimui, | ir Pablo ir Sara | taip pat | dalyvauja skambutyje.",
+"en": "Sofía | dirige | la | reunión, | y | Pablo | y | Sara | también | están | en | la | llamada.",
+"lt": "Sofía | vadovauja | — | susitikimui, | ir | Pablo | ir | Sara | taip pat | yra | — | — | skambutyje.",
 "nat": "Susitikimui vadovauja Sofía, o skambutyje taip pat dalyvauja Pablo ir Sara."
 },
 {
-"en": "Ayuda | con los micrófonos | y las cámaras.",
-"lt": "Padėk | su mikrofonais | ir kameromis.",
+"en": "Ayuda | con | los | micrófonos | y | las | cámaras.",
+"lt": "Padėk | su | — | mikrofonais | ir | — | kameromis.",
 "nat": "Padėk susitvarkyti su mikrofonais ir kameromis."
 },
 {
-"en": "Cuenta | cómo va tu trabajo | y pregunta | lo que necesites.",
-"lt": "Papasakok, | kaip sekasi tavo darbas, | ir paklausk, | ko tau reikia.",
+"en": "Cuenta | cómo | va | tu | trabajo | y | pregunta | lo que | necesites.",
+"lt": "Papasakok | kaip | sekasi | tavo | darbas | ir | paklausk | ko | tau reikia.",
 "nat": "Papasakok, kaip sekasi darbas, ir paklausk, ko tau reikia."
 },
 {
-"en": "Tus compañeros | te hablan | de tú, | y tú también | les hablas | de tú.",
-"lt": "Kolegos | tau sako | „tu“, | ir tu taip pat | jiems sakai | „tu“.",
+"en": "Tus | compañeros | te | hablan | de tú, | y | tú | también | les | hablas | de tú.",
+"lt": "Tavo | kolegos | tau | kalba | kreipdamiesi „tu“, | ir | tu | taip pat | jiems | kalbi | {m:kreipdamasis „tu“|f:kreipdamasi „tu“}.",
 "nat": "Kolegos tau sako „tu“, ir tu jiems sakai „tu“."
 }
 ],
 "s90-running-late": [
 {
-"en": "Son | las ocho y cincuenta | de la mañana.",
-"lt": "Dabar | aštuonios penkiasdešimt | ryto.",
+"en": "Son | las | ocho | y | cincuenta | de | la | mañana.",
+"lt": "Yra | — | aštuonios | ir | penkiasdešimt | — | — | ryto.",
 "nat": "Dabar aštuonios penkiasdešimt ryto."
 },
 {
-"en": "La reunión | del equipo de Línea Clara | empieza | a las nueve.",
-"lt": "Susirinkimas | „Línea Clara“ komandos | prasideda | devintą.",
+"en": "La | reunión | del | equipo | de | Línea Clara | empieza | a | las | nueve.",
+"lt": "— | Susirinkimas | — | komandos | — | „Línea Clara“ įmonės | prasideda | — | — | devintą.",
 "nat": "„Línea Clara“ komandos susirinkimas prasideda devintą."
 },
 {
@@ -1579,45 +1579,45 @@
 "nat": "Dar esi pakeliui."
 },
 {
-"en": "Llámale | a tu jefe, | el ingeniero Montes.",
-"lt": "Paskambink | savo vadovui | ponui Montesui.",
+"en": "Llámale | a | tu | jefe, | el | ingeniero | Montes.",
+"lt": "Paskambink jam | — | savo | vadovui, | — | inžinieriui | Montesui.",
 "nat": "Paskambink vadovui ponui Montesui."
 },
 {
-"en": "Dile | quién habla | y que vas tarde.",
-"lt": "Pasakyk jam, | kas skambina | ir kad vėluoji.",
+"en": "Dile | quién | habla | y | que | vas tarde.",
+"lt": "Pasakyk jam | kas | kalba | ir | kad | vėluoji.",
 "nat": "Pasakyk jam, kas skambina ir kad vėluoji."
 },
 {
-"en": "Dile | por qué | vas tarde | y cuándo | vas a llegar.",
-"lt": "Pasakyk jam, | kodėl | vėluoji | ir kada | atvyksi.",
+"en": "Dile | por qué | vas tarde | y | cuándo | vas a llegar.",
+"lt": "Pasakyk jam | kodėl | vėluoji | ir | kada | atvyksi.",
 "nat": "Pasakyk jam, kodėl vėluoji ir kada atvyksi."
 }
 ],
 "s91a-lost-wallet": [
 {
-"en": "Es sábado | por la mañana.",
-"lt": "Šeštadienis | iš ryto.",
+"en": "Es | sábado | por la mañana.",
+"lt": "Yra | šeštadienis | iš ryto.",
 "nat": "Šeštadienio rytas."
 },
 {
-"en": "Hay | un tianguis | en el zócalo.",
-"lt": "Vyksta | lauko turgus | centrinėje aikštėje.",
+"en": "Hay | un | tianguis | en | el | zócalo.",
+"lt": "Vyksta | — | lauko turgus | — | — | centrinėje aikštėje.",
 "nat": "Centrinėje aikštėje vyksta lauko turgus."
 },
 {
-"en": "Vas a pagar | unos mangos.",
-"lt": "Jau ruošiesi sumokėti už | mangus.",
+"en": "Vas a pagar | unos | mangos.",
+"lt": "Ruošiesi sumokėti už | — | mangus.",
 "nat": "Jau ruošiesi sumokėti už mangus."
 },
 {
-"en": "Metes la mano | en el bolsillo, | ¡pero tu cartera | no está ahí!",
-"lt": "Kiši ranką | į kišenę, | bet piniginės | ten nėra!",
+"en": "Metes | la | mano | en | el | bolsillo, | ¡pero | tu | cartera | no está | ahí!",
+"lt": "Kiši | — | ranką | į | — | kišenę, | bet | tavo | piniginės | nėra | ten!",
 "nat": "Kiši ranką į kišenę – o piniginės nėra!"
 },
 {
-"en": "Doña Mari | está de pie | junto al puesto | de flores | y | parece amable.",
-"lt": "Doña Mari | stovi | prie prekystalio | su gėlėmis | ir | atrodo maloni.",
+"en": "Doña | Mari | está de pie | junto al | puesto | de | flores | y | parece | amable.",
+"lt": "Ponia | Mari | stovi | prie | prekystalio | — | gėlių | ir | atrodo | maloni.",
 "nat": "Prie gėlių prekystalio stovinti Doña Mari atrodo maloni."
 },
 {
@@ -1628,263 +1628,263 @@
 ],
 "s91b-police": [
 {
-"en": "La Policía Municipal | está | en el zócalo, | junto a la iglesia.",
-"lt": "„Policía Municipal“ nuovada | yra | centrinėje aikštėje, | šalia bažnyčios.",
+"en": "La | Policía Municipal | está | en | el | zócalo, | junto a | la | iglesia.",
+"lt": "— | „Policía Municipal“ nuovada | yra | — | — | centrinėje aikštėje, | šalia | — | bažnyčios.",
 "nat": "„Policía Municipal“ nuovada – centrinėje aikštėje, šalia bažnyčios."
 },
 {
-"en": "En la recepción, | el oficial Reyes | toma | las denuncias.",
-"lt": "Prie priėmimo stalo | pareigūnas Reyes | priima | pranešimus.",
+"en": "En | la | recepción, | el | oficial | Reyes | toma | las | denuncias.",
+"lt": "— | — | Priimamajame, | — | pareigūnas | Reyes | priima | — | pranešimus.",
 "nat": "Prie priėmimo stalo pranešimus priima pareigūnas Reyes."
 },
 {
-"en": "Dile | qué le pasó | a tu cartera, | dónde | y cuándo.",
-"lt": "Papasakok jam, | kas nutiko | tavo piniginei, | kur | ir kada.",
+"en": "Dile | qué | le | pasó | a | tu | cartera, | dónde | y | cuándo.",
+"lt": "Papasakok jam | kas | jai | nutiko | — | tavo | piniginei, | kur | ir | kada.",
 "nat": "Papasakok jam, kas nutiko tavo piniginei, kur ir kada."
 },
 {
-"en": "Dile | cómo es | y qué tenía | adentro.",
-"lt": "Pasakyk jam, | kaip ji atrodo | ir kas buvo | viduje.",
+"en": "Dile | cómo | es | y | qué | tenía | adentro.",
+"lt": "Pasakyk jam | kokia | yra | ir | ką | turėjo | viduje.",
 "nat": "Pasakyk jam, kaip ji atrodo ir kas joje buvo."
 },
 {
-"en": "Las cantidades | están | en pesos.",
-"lt": "Sumos | yra | pesais.",
+"en": "Las | cantidades | están | en | pesos.",
+"lt": "— | Sumos | yra | — | pesais.",
 "nat": "Sumos – pesais."
 }
 ],
 "x01-surf": [
 {
-"en": "La Ola | es | una palapa | con techo | de palma | en la playa.",
-"lt": "„La Ola“ | yra | pavėsinė | su stogu | iš palmių lapų | paplūdimyje.",
+"en": "La Ola | es | una | palapa | con | techo | de | palma | en | la | playa.",
+"lt": "„La Ola“ pavėsinė | yra | — | pavėsinė | su | stogu | iš | palmių lapų | — | — | paplūdimyje.",
 "nat": "„La Ola“ – palmių lapais dengta pavėsinė paplūdimyje."
 },
 {
-"en": "Está | justo al oeste | del muelle de El Muelle.",
-"lt": "Ji yra | visai netoli, į vakarus | nuo El Muelle prieplaukos.",
+"en": "Está | justo | al | oeste | del | muelle | de | El Muelle.",
+"lt": "Yra | visai | į | vakarus | nuo | prieplaukos | — | „El Muelle“.",
 "nat": "Ji visai netoli El Muelle prieplaukos, į vakarus nuo jos."
 },
 {
-"en": "Hay | tablas de surf, | tablas de remo, | un kayak | y | equipo de snorkel.",
-"lt": "Čia yra | banglentės, | irklentės, | baidarė | ir | nardymo su vamzdeliu įranga.",
+"en": "Hay | tablas de surf, | tablas de remo, | un | kayak | y | equipo | de | snorkel.",
+"lt": "Yra | banglentės, | irklentės, | — | baidarė | ir | įranga | — | nardymo su vamzdeliu.",
 "nat": "Čia rasi banglentes, irklentes, baidarę ir nardymo su vamzdeliu įrangą."
 },
 {
-"en": "El pizarrón de gis | dice | “Olas: 1 m · | Marea baja · | Viento suave”.",
-"lt": "Ant lentos kreida | parašyta | „Bangos – 1 m · | Atoslūgis · | Silpnas vėjas“.",
+"en": "El | pizarrón | de | gis | dice | “Olas: | 1 | m · | Marea | baja · | Viento | suave”.",
+"lt": "— | Lenta | — | kreidos | sako | „Bangos: | 1 | m · | Potvynis | žemas · | Vėjas | silpnas“.",
 "nat": "Ant lentos kreida parašyta „Bangos – 1 m, atoslūgis, silpnas vėjas“.",
 "natSay": "Ant lentos kreida parašyta „Bangos – vieno metro, atoslūgis, silpnas vėjas“.",
 "say": "El pizarrón de gis dice “Olas de un metro, marea baja y viento suave”."
 },
 {
-"en": "Nayeli, | la instructora de surf, | creció | surfeando | en la costa | del Pacífico mexicano.",
-"lt": "Nayeli, | banglenčių instruktorė, | užaugo | čiuoždama banglente | pakrantėje | Meksikos Ramiojo vandenyno.",
+"en": "Nayeli, | la | instructora | de | surf, | creció | surfeando | en | la | costa | del | Pacífico | mexicano.",
+"lt": "Nayeli, | — | instruktorė | — | banglenčių, | užaugo | čiuoždama banglente | — | — | pakrantėje | — | Ramiojo vandenyno | Meksikos.",
 "nat": "Banglenčių instruktorė Nayeli užaugo čiuoždama banglente Meksikos Ramiojo vandenyno pakrantėje."
 },
 {
-"en": "Nayeli | te habla | de tú.",
-"lt": "Nayeli | tau sako | „tu“.",
+"en": "Nayeli | te | habla | de tú.",
+"lt": "Nayeli | tau | kalba | kreipdamasi „tu“.",
 "nat": "Nayeli tau sako „tu“."
 },
 {
-"en": "Los precios | están | en pesos.",
-"lt": "Kainos | yra | pesais.",
+"en": "Los | precios | están | en | pesos.",
+"lt": "— | Kainos | yra | — | pesais.",
 "nat": "Kainos – pesais."
 }
 ],
 "x02-alux-kin": [
 {
-"en": "Pasaste nadando | por la entrada | de la cueva | en el Cenote Ka'an.",
-"lt": "Perplaukei | pro angą | olos | Ka'an cenotėje.",
+"en": "Pasaste nadando | por | la | entrada | de | la | cueva | en | el | Cenote Ka'an.",
+"lt": "Perplaukei | pro | — | angą | — | — | olos | — | — | Ka'an cenotėje.",
 "nat": "Ka'an cenotėje perplaukei pro olos angą."
 },
 {
-"en": "Saliste a la superficie | en una gruta | escondida.",
-"lt": "Išnirai | grotoje | paslėptoje.",
+"en": "Saliste a la superficie | en | una | gruta | escondida.",
+"lt": "Išnirai | — | — | grotoje | paslėptoje.",
 "nat": "Išnirai paslėptoje grotoje."
 },
 {
-"en": "Una figura pequeña | está de pie | en el camino blanco.",
-"lt": "Maža figūrėlė | stovi | ant balto tako.",
+"en": "Una | figura | pequeña | está de pie | en | el | camino | blanco.",
+"lt": "— | Figūrėlė | maža | stovi | ant | — | tako | balto.",
 "nat": "Ant balto tako stovi maža figūrėlė."
 },
 {
-"en": "Lleva | un sombrero de paja | y tiene | las manos | en la cintura.",
-"lt": "Jis dėvi | šiaudinę skrybėlę | ir laiko | rankas | ant klubų.",
+"en": "Lleva | un | sombrero | de | paja | y | tiene | las | manos | en | la | cintura.",
+"lt": "Dėvi | — | skrybėlę | iš | šiaudų | ir | laiko | — | rankas | ant | — | juosmens.",
 "nat": "Jis su šiaudine skrybėle, įsisprendęs rankomis į šonus."
 },
 {
-"en": "Es | un alux, | un pequeño espíritu maya | del bosque.",
-"lt": "Tai | aluksas, | maža majų dvasia | iš miško.",
+"en": "Es | un | alux, | un | pequeño | espíritu | maya | del | bosque.",
+"lt": "Tai yra | — | aluksas, | — | maža | dvasia | majų | — | miško.",
 "nat": "Tai aluksas – maža majų miško dvasia."
 },
 {
-"en": "Parece que | no te va a dejar | pasar | así nomás.",
-"lt": "Panašu, kad | jis tau neleis | praeiti | taip lengvai.",
+"en": "Parece | que | no te va a dejar | pasar | así nomás.",
+"lt": "Panašu | kad | tau neleis | praeiti | taip paprastai.",
 "nat": "Panašu, kad jis taip lengvai tavęs nepraleis."
 }
 ],
 "x03-alux-nikte": [
 {
-"en": "Más adentro | de la gruta, | un puente de raíces | cruza | el agua oscura.",
-"lt": "Giliau | grotoje | tiltas iš šaknų | driekiasi per | tamsų vandenį.",
+"en": "Más | adentro | de | la | gruta, | un | puente | de | raíces | cruza | el | agua | oscura.",
+"lt": "Labiau | viduje | — | — | grotos, | — | tiltas | iš | šaknų | kerta | — | vandenį | tamsų.",
 "nat": "Giliau grotoje per tamsų vandenį driekiasi tiltas iš šaknų."
 },
 {
-"en": "En medio del puente | ves | a una figura pequeña | sentada.",
-"lt": "Tilto viduryje | matai | mažą figūrėlę | sėdinčią.",
+"en": "En | medio | del | puente | ves | a | una | figura | pequeña | sentada.",
+"lt": "— | Viduryje | — | tilto | matai | — | — | figūrėlę | mažą | sėdinčią.",
 "nat": "Tilto viduryje matai sėdinčią mažą figūrėlę."
 },
 {
-"en": "Tiene | una flor | en la trenza.",
-"lt": "Ji turi | gėlę | kasoje.",
+"en": "Tiene | una | flor | en | la | trenza.",
+"lt": "Turi | — | gėlę | — | — | kasoje.",
 "nat": "Jos kasoje – gėlė."
 },
 {
-"en": "Es Nikté, | una alux, | un pequeño espíritu maya | del bosque.",
-"lt": "Tai Nikté, | aluksė, | maža majų dvasia | iš miško.",
+"en": "Es | Nikté, | una | alux, | un | pequeño | espíritu | maya | del | bosque.",
+"lt": "Tai yra | Nikté, | — | aluksė, | — | maža | dvasia | majų | — | miško.",
 "nat": "Tai Nikté, aluksė – maža majų miško dvasia."
 },
 {
-"en": "No se mueve | hasta que | juegues | su juego.",
-"lt": "Ji nepasitrauks, | kol | nesužaisi | jos žaidimo.",
+"en": "No se mueve | hasta que | juegues | su | juego.",
+"lt": "Nepasitrauks | kol | sužaisi | jos | žaidimą.",
 "nat": "Ji nepasitrauks, kol nesužaisi jos žaidimo."
 }
 ],
 "x04-yaxche": [
 {
-"en": "Las quince piedras | están encendidas.",
-"lt": "Penkiolika akmenų | dega.",
+"en": "Las | quince | piedras | están | encendidas.",
+"lt": "— | Penkiolika | akmenų | yra | įžiebti.",
 "nat": "Visi penkiolika akmenų dega."
 },
 {
-"en": "El gran árbol | de la isla | floreció | para ti.",
-"lt": "Didysis medis | saloje | pražydo | tau.",
+"en": "El | gran | árbol | de | la | isla | floreció | para | ti.",
+"lt": "— | Didysis | medis | — | — | salos | pražydo | — | tau.",
 "nat": "Didysis medis saloje pražydo tau."
 },
 {
-"en": "Al acercarte, | algo | se mueve | entre sus hojas.",
-"lt": "Tau priartėjus | kažkas | sujuda | tarp jo lapų.",
+"en": "Al acercarte, | algo | se mueve | entre | sus | hojas.",
+"lt": "Tau priartėjus, | kažkas | sujuda | tarp | jo | lapų.",
 "nat": "Tau priartėjus, tarp jo lapų kažkas sujuda."
 },
 {
-"en": "El propio Yaxché | empieza a hablar.",
-"lt": "Pats Yaxché | prabyla.",
+"en": "El | propio | Yaxché | empieza | a | hablar.",
+"lt": "— | Pats | Yaxché | pradeda | — | kalbėti.",
 "nat": "Pats Yaxché prabyla."
 },
 {
-"en": "Habla | despacio, | con una voz | tan antigua | como el agua.",
-"lt": "Jis kalba | lėtai, | balsu | tokiu senu | kaip vanduo.",
+"en": "Habla | despacio, | con | una | voz | tan | antigua | como | el | agua.",
+"lt": "Kalba | lėtai, | — | — | balsu | tokiu | senu | kaip | — | vanduo.",
 "nat": "Jis kalba lėtai, balsu, senu kaip vanduo."
 }
 ],
 "x05-tienda": [
 {
-"en": "En la Gasolinera El Faro | hay | una tienda pequeña, | Tienda El Faro.",
-"lt": "Degalinėje „El Faro“ | yra | nedidelė parduotuvėlė | „Tienda El Faro“.",
+"en": "En | la | Gasolinera El Faro | hay | una | tienda | pequeña, | Tienda El Faro.",
+"lt": "— | — | „El Faro“ degalinėje | yra | — | parduotuvėlė | nedidelė, | „Tienda El Faro“ parduotuvė.",
 "nat": "Degalinėje „El Faro“ yra nedidelė parduotuvėlė „Tienda El Faro“."
 },
 {
-"en": "Hay | café recién hecho, | hielo, | botanas | y bebidas frías.",
-"lt": "Yra | šviežiai paruošta kava, | ledas, | užkandžiai | ir šalti gėrimai.",
+"en": "Hay | café | recién | hecho, | hielo, | botanas | y | bebidas | frías.",
+"lt": "Yra | kava | ką tik | paruošta, | ledas, | užkandžiai | ir | gėrimai | šalti.",
 "nat": "Čia yra šviežios kavos, ledo, užkandžių ir šaltų gėrimų."
 },
 {
-"en": "Paco | te cobra | en la caja.",
-"lt": "Paco | tave aptarnauja | prie kasos.",
+"en": "Paco | te | cobra | en | la | caja.",
+"lt": "Paco | iš tavęs | ima mokestį | prie | — | kasos.",
 "nat": "Prie kasos tave aptarnaus Paco."
 },
 {
-"en": "La gasolina | se la pagas | afuera | a la despachadora, | junto a las bombas.",
-"lt": "Už degalus | susimoki | lauke | darbuotojai | prie kolonėlių.",
+"en": "La | gasolina | se | la | pagas | afuera | a | la | despachadora, | junto a | las | bombas.",
+"lt": "— | Degalus | jai | juos | apmoki | lauke | — | — | darbuotojai, | prie | — | kolonėlių.",
 "nat": "Už degalus sumoki lauke, darbuotojai prie kolonėlių."
 }
 ],
 "x06-custodio": [
 {
-"en": "Caminaste | hasta el final | de la playa.",
-"lt": "Atėjai | iki galo | paplūdimio.",
+"en": "Caminaste | hasta | el | final | de | la | playa.",
+"lt": "Atėjai | iki | — | galo | — | — | paplūdimio.",
 "nat": "Atėjai iki paplūdimio galo."
 },
 {
-"en": "Aquí | hay | una entrada | a las antiguas ruinas mayas.",
-"lt": "Čia | yra | vartai | į senus majų griuvėsius.",
+"en": "Aquí | hay | una | entrada | a | las | antiguas | ruinas | mayas.",
+"lt": "Čia | yra | — | įėjimas | į | — | senus | griuvėsius | majų.",
 "nat": "Čia pro vartus patenki į senus majų griuvėsius."
 },
 {
-"en": "Don Efraín | cuida | las ruinas.",
-"lt": "Don Efraínas | prižiūri | griuvėsius.",
+"en": "Don | Efraín | cuida | las | ruinas.",
+"lt": "Ponas | Efraínas | prižiūri | — | griuvėsius.",
 "nat": "Griuvėsius prižiūri Don Efraínas."
 },
 {
-"en": "Conoce | cada piedra | y le gusta | platicar | con quien entra.",
-"lt": "Jis pažįsta | kiekvieną akmenį | ir jam patinka | pasišnekėti | su kiekvienu, kas užsuka.",
+"en": "Conoce | cada | piedra | y | le | gusta | platicar | con | quien | entra.",
+"lt": "Pažįsta | kiekvieną | akmenį | ir | jam | patinka | pasišnekėti | su | tuo, kas | užsuka.",
 "nat": "Jis pažįsta kiekvieną akmenį ir mielai pasišneka su kiekvienu, kas užsuka."
 }
 ],
 "x07-pintora": [
 {
-"en": "En el pasto | de las ruinas | ves | a una pintora joven.",
-"lt": "Pievelėje | prie griuvėsių | matai | jauną tapytoją.",
+"en": "En | el | pasto | de | las | ruinas | ves | a | una | pintora | joven.",
+"lt": "— | — | Pievelėje | — | — | griuvėsių | matai | — | — | tapytoją | jauną.",
 "nat": "Griuvėsių pievelėje matai jauną tapytoją."
 },
 {
-"en": "Está | junto a | su caballete.",
-"lt": "Ji yra | prie | savo molberto.",
+"en": "Está | junto a | su | caballete.",
+"lt": "Yra | prie | savo | molberto.",
 "nat": "Ji stovi prie savo molberto."
 },
 {
-"en": "En su lienzo | se ven | el templo | y el mar.",
-"lt": "Jos drobėje | matyti | šventykla | ir jūra.",
+"en": "En | su | lienzo | se ven | el | templo | y | el | mar.",
+"lt": "— | Jos | drobėje | matyti | — | šventykla | ir | — | jūra.",
 "nat": "Jos drobėje matyti šventykla ir jūra."
 },
 {
-"en": "Citlali | viene aquí | todas las tardes.",
-"lt": "Citlali | ateina čia | kiekvieną popietę.",
+"en": "Citlali | viene | aquí | todas | las | tardes.",
+"lt": "Citlali | ateina | čia | kiekvieną | — | popietę.",
 "nat": "Citlali čia ateina kiekvieną popietę."
 },
 {
-"en": "No le molesta | que la miren | pintar.",
-"lt": "Jai netrukdo, | kai ją stebi | tapančią.",
+"en": "No le molesta | que | la | miren | pintar.",
+"lt": "Jai netrukdo | kad | ją | stebi | tapančią.",
 "nat": "Jai netrukdo, kai kas nors stebi, kaip ji tapo."
 }
 ],
 "x08-rosario": [
 {
-"en": "Ves | a Doña Rosario | a la sombra, | junto al muro | de las ruinas.",
-"lt": "Matai | Doña Rosario | pavėsyje, | prie sienos | griuvėsių.",
+"en": "Ves | a | Doña | Rosario | a | la | sombra, | junto al | muro | de | las | ruinas.",
+"lt": "Matai | — | ponią | Rosario | — | — | pavėsyje, | prie | sienos | — | — | griuvėsių.",
 "nat": "Prie griuvėsių sienos, pavėsyje, pamatai Doña Rosario."
 },
 {
-"en": "Está tejiendo | una hamaca.",
-"lt": "Ji pina | hamaką.",
+"en": "Está | tejiendo | una | hamaca.",
+"lt": "— | Pina | — | hamaką.",
 "nat": "Ji pina hamaką."
 },
 {
-"en": "A su lado | hay | una canasta | con hilo.",
-"lt": "Šalia jos | yra | pintinė | su siūlais.",
+"en": "A | su | lado | hay | una | canasta | con | hilo.",
+"lt": "— | Jos | šone | yra | — | pintinė | su | siūlais.",
 "nat": "Šalia jos – pintinė su siūlais."
 },
 {
-"en": "Algo | está echado | al sol, | sin moverse, | en la piedra grande | a su lado.",
-"lt": "Kažkas | guli | saulėje | visai nejudėdamas | ant didelio akmens | greta jos.",
+"en": "Algo | está | echado | al | sol, | sin | moverse, | en | la | piedra | grande | a | su | lado.",
+"lt": "Kažkas | yra | atsigulęs | — | saulėje, | be | judėjimo, | ant | — | akmens | didelio | — | jos | šone.",
 "nat": "Ant didelio akmens greta jos kažkas visai nejudėdamas guli saulėje."
 }
 ],
 "x09-alberca": [
 {
-"en": "Estás | junto a la alberca | del Hotel Mar Azul.",
-"lt": "Esi | prie baseino | viešbučio „Mar Azul“.",
+"en": "Estás | junto a | la | alberca | del | Hotel Mar Azul.",
+"lt": "Esi | prie | — | baseino | — | „Hotel Mar Azul“ viešbučio.",
 "nat": "Esi prie viešbučio „Mar Azul“ baseino."
 },
 {
-"en": "Tres niños | mantienen | una pelota de playa | en el aire.",
-"lt": "Trys vaikai | laiko | paplūdimio kamuolį | ore.",
+"en": "Tres | niños | mantienen | una | pelota | de | playa | en | el | aire.",
+"lt": "Trys | vaikai | laiko | — | kamuolį | — | paplūdimio | — | — | ore.",
 "nat": "Trys vaikai mėto paplūdimio kamuolį, kad šis nenukristų."
 },
 {
-"en": "Vale | (de Valeria), | la mayor, | te hace señas | para que te acerques.",
-"lt": "Vale | (Valerijos trumpinys), | vyriausioji, | pamoja tau, | kad prieitum.",
+"en": "Vale | (de | Valeria), | la | mayor, | te | hace | señas | para que | te acerques.",
+"lt": "Vale | (iš | Valeria), | — | vyriausioji, | tau | daro | ženklus | kad | prieitum.",
 "nat": "Vyriausioji, Vale (Valerijos trumpinys), pamoja tau prieiti.",
 "natSay": "Vyriausioji, Vale, Valerijos trumpinys, pamoja tau prieiti.",
 "say": "Vale, de Valeria, la mayor, te hace señas para que te acerques."
@@ -1892,118 +1892,118 @@
 ],
 "x10-loteria": [
 {
-"en": "Es viernes | por la noche | en el zócalo.",
-"lt": "Penktadienis | vakare | centrinėje aikštėje.",
+"en": "Es | viernes | por la noche | en | el | zócalo.",
+"lt": "Yra | penktadienis | vakare | — | — | centrinėje aikštėje.",
 "nat": "Penktadienio vakaras centrinėje aikštėje."
 },
 {
-"en": "Hay | guirnaldas de luces | y música.",
-"lt": "Yra | šviesų girliandų | ir muzikos.",
+"en": "Hay | guirnaldas | de | luces | y | música.",
+"lt": "Yra | girliandų | — | šviesų | ir | muzikos.",
 "nat": "Čia šviečia girliandos ir skamba muzika."
 },
 {
-"en": "Junto al kiosco | hay | mesas largas.",
-"lt": "Prie estrados | yra | ilgi stalai.",
+"en": "Junto al | kiosco | hay | mesas | largas.",
+"lt": "Prie | pavėsinės | yra | stalai | ilgi.",
 "nat": "Prie estrados stovi ilgi stalai."
 },
 {
-"en": "Doña Toña | es una vecina | que nunca se pierde | una noche de lotería.",
-"lt": "Doña Toña | yra kaimynė, | kuri niekada nepraleidžia | loterijos vakaro.",
+"en": "Doña | Toña | es | una | vecina | que | nunca | se pierde | una | noche | de | lotería.",
+"lt": "Ponia | Toña | yra | — | kaimynė | kuri | niekada | nepraleidžia | — | vakaro | — | loterijos.",
 "nat": "Kaimynė Doña Toña nepraleidžia nė vieno loterijos vakaro."
 },
 {
-"en": "Tiene | una tabla de sobra | y una silla libre | a su lado.",
-"lt": "Ji turi | atliekamą lentelę | ir laisvą kėdę | šalia savęs.",
+"en": "Tiene | una | tabla | de sobra | y | una | silla | libre | a | su | lado.",
+"lt": "Turi | — | lentelę | atliekamą | ir | — | kėdę | laisvą | — | savo | šone.",
 "nat": "Ji turi atliekamą lentelę, o šalia jos yra laisva kėdė."
 }
 ],
 "x11-billar": [
 {
-"en": "La Buchaca | es | una cantina pequeña.",
-"lt": "„La Buchaca“ | yra | nedidelis baras.",
+"en": "La Buchaca | es | una | cantina | pequeña.",
+"lt": "„La Buchaca“ baras | yra | — | baras | nedidelis.",
 "nat": "„La Buchaca“ – nedidelis baras."
 },
 {
-"en": "Está | en la esquina | de la calle Hidalgo | y la calle Ceiba.",
-"lt": "Jis yra | kampe | calle Hidalgo | ir calle Ceiba.",
+"en": "Está | en | la | esquina | de | la | calle Hidalgo | y | la | calle Ceiba.",
+"lt": "Yra | — | — | kampe | — | — | Hidalgo gatvės | ir | — | Ceiba gatvės.",
 "nat": "Jis – calle Hidalgo ir calle Ceiba kampe."
 },
 {
-"en": "Al fondo | hay | una mesa de billar.",
-"lt": "Gale | yra | biliardo stalas.",
+"en": "Al fondo | hay | una | mesa | de | billar.",
+"lt": "Gale | yra | — | stalas | — | biliardo.",
 "nat": "Gale stovi biliardo stalas."
 },
 {
-"en": "El dueño, | Don Memo, | le pone gis | a su taco.",
-"lt": "Savininkas | Don Memas | tepa kreida | savo biliardo lazdą.",
+"en": "El | dueño, | Don | Memo, | le | pone | gis | a | su | taco.",
+"lt": "— | Savininkas, | ponas | Memas, | jai | deda | kreidos | ant | savo | biliardo lazdos.",
 "nat": "Savininkas Don Memas kreiduoja biliardo lazdą."
 },
 {
-"en": "Te hace señas | para que te acerques.",
-"lt": "Jis pamoja tau, | kad prieitum.",
+"en": "Te | hace | señas | para que | te acerques.",
+"lt": "Tau | daro | ženklus | kad | prieitum.",
 "nat": "Jis pamoja tau prieiti."
 }
 ],
 "x12-album": [
 {
-"en": "Renata | es | una turista | de la Ciudad de México.",
-"lt": "Renata | yra | turistė | iš Meksiko miesto.",
+"en": "Renata | es | una | turista | de | la | Ciudad de México.",
+"lt": "Renata | yra | — | turistė | iš | — | Meksiko miesto.",
 "nat": "Renata – turistė iš Meksiko miesto."
 },
 {
-"en": "Está | junto a Información Turística | con una cámara grande.",
-"lt": "Ji stovi | prie turizmo informacijos centro „Información Turística“ | su dideliu fotoaparatu.",
+"en": "Está | junto a | Información Turística | con | una | cámara | grande.",
+"lt": "Yra | prie | „Información Turística“ turizmo informacijos centro | su | — | fotoaparatu | dideliu.",
 "nat": "Ji su dideliu fotoaparatu stovi prie turizmo informacijos centro „Información Turística“."
 },
 {
-"en": "Mira | a su alrededor | y parece que | perdió algo.",
-"lt": "Ji žiūri | aplinkui, | ir atrodo, kad | kažką pametė.",
+"en": "Mira | a su alrededor | y | parece | que | perdió | algo.",
+"lt": "Žiūri | aplink save | ir | atrodo | kad | pametė | ką nors.",
 "nat": "Ji dairosi, lyg būtų ką pametusi."
 }
 ],
 "x13-por-donde": [
 {
-"en": "Doña Queta | vive | en Puerto Colibrí | desde siempre.",
-"lt": "Doña Queta | gyvena | Puerto Colibrí miestelyje | visą gyvenimą.",
+"en": "Doña | Queta | vive | en | Puerto Colibrí | desde siempre.",
+"lt": "Ponia | Queta | gyvena | — | Puerto Colibrí miestelyje | visą gyvenimą.",
 "nat": "Doña Queta visą gyvenimą gyvena Puerto Colibrí miestelyje."
 },
 {
-"en": "Está | en la esquina | del zócalo.",
-"lt": "Ji stovi | kampe | centrinės aikštės.",
+"en": "Está | en | la | esquina | del | zócalo.",
+"lt": "Yra | — | — | kampe | — | centrinės aikštės.",
 "nat": "Ji stovi centrinės aikštės kampe."
 },
 {
-"en": "Ayuda | con gusto | a quien | parece perdido.",
-"lt": "Ji padeda | mielai | tiems, kurie | atrodo pasiklydę.",
+"en": "Ayuda | con gusto | a | quien | parece | perdido.",
+"lt": "Padeda | mielai | — | tam, kas | atrodo | pasiklydęs.",
 "nat": "Ji mielai padeda tiems, kurie atrodo pasiklydę."
 }
 ],
 "x14-cenote": [
 {
-"en": "Te encuentras | con Inés | junto a la cabaña | del Cenote Ka'an.",
-"lt": "Susitinki | su Inés | prie trobelės | šalia Ka'an cenotės.",
+"en": "Te encuentras | con | Inés | junto a | la | cabaña | del | Cenote Ka'an.",
+"lt": "Susitinki | su | Inés | prie | — | trobelės | — | Ka'an cenotės.",
 "nat": "Prie trobelės šalia Ka'an cenotės sutinki Inés."
 },
 {
-"en": "Inés | trae | una máscara de snorkel | para ti.",
-"lt": "Inés | atnešė | nardymo kaukę | tau.",
+"en": "Inés | trae | una | máscara | de | snorkel | para | ti.",
+"lt": "Inés | atneša | — | kaukę | — | nardymo su vamzdeliu | — | tau.",
 "nat": "Inés atnešė tau nardymo kaukę."
 },
 {
-"en": "Conoce | el camino | a la bahía.",
-"lt": "Ji žino | taką | iki įlankos.",
+"en": "Conoce | el | camino | a | la | bahía.",
+"lt": "Žino | — | taką | iki | — | įlankos.",
 "nat": "Ji žino taką iki įlankos."
 }
 ],
 "x15-taquilla": [
 {
-"en": "Estás | con un amigo | en el cine | del museo.",
-"lt": "Esi | su draugu | kino salėje | muziejaus.",
+"en": "Estás | con | un | amigo | en | el | cine | del | museo.",
+"lt": "Esi | su | — | draugu | — | — | kino salėje | — | muziejaus.",
 "nat": "Su draugu esi muziejaus kino salėje."
 },
 {
-"en": "El corto | de esta noche | empieza | a las siete.",
-"lt": "Filmukas | šio vakaro | prasideda | septintą.",
+"en": "El | corto | de | esta | noche | empieza | a | las | siete.",
+"lt": "— | Filmukas | — | šio | vakaro | prasideda | — | — | septintą.",
 "nat": "Šio vakaro filmukas prasideda septintą."
 }
 ]

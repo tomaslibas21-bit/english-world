@@ -52,6 +52,7 @@ import T_s90_running_late from "./s90-running-late.json";
 import T_s91a_lost_wallet from "./s91a-lost-wallet.json";
 import T_s91b_police from "./s91b-police.json";
 import T_town_life from "./town-life.json";
+import T_ui_gamepad from "./ui-gamepad.json";
 import T_x01_surf from "./x01-surf.json";
 import T_x02_alux_kin from "./x02-alux-kin.json";
 import T_x03_alux_nikte from "./x03-alux-nikte.json";
@@ -121,6 +122,7 @@ export const TABLES: Record<string, LearnerTable> = {
   "s91a-lost-wallet": T_s91a_lost_wallet as LearnerTable,
   "s91b-police": T_s91b_police as LearnerTable,
   "town-life": T_town_life as LearnerTable,
+  "ui-gamepad": T_ui_gamepad as LearnerTable,
   "x01-surf": T_x01_surf as LearnerTable,
   "x02-alux-kin": T_x02_alux_kin as LearnerTable,
   "x03-alux-nikte": T_x03_alux_nikte as LearnerTable,

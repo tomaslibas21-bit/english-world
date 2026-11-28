@@ -22,9 +22,9 @@ export const BARISTA_MERGES: Record<string, MergeRecord> = {
 };
 
 export const BARISTA_LINES: Record<string, SentSrc[]> = {
-  bs_offer: [t("¿Quiere | probar | de | este | lado | de la | barra?", "Want | to-try | from | this | side | of the | counter?", "Want to try my side of the counter?")],
-  bs_intro: [t("¡Qué bien! | Los clientes | piden | y | usted | prepara. | Escuche | con atención; | al principio | le ayudo.", "Great! | The customers | order | and | you | make-it. | Listen | carefully; | at first | I-help-you.", "Great! Customers order, and you make it. Listen carefully; I'll help at first.")],
-  bs_done: [t("¡Qué buen | turno! | Gracias | por la ayuda.", "What a good | shift! | Thanks | for the help.", "Great shift! Thanks for the help.")],
+  bs_offer: [t("¿Quiere | probar | de | este | lado | de | la | barra?", "Want | to-try | from | this | side | of | the | counter?", "Want to try my side of the counter?")],
+  bs_intro: [t("¡Qué bien! | Los | clientes | piden | y | usted | prepara. | Escuche | con atención; | al principio | le | ayudo.", "Great! | The | customers | order | and | you | make-it. | Listen | carefully; | at first | to-you | I-help.", "Great! Customers order, and you make it. Listen carefully; I'll help at first.")],
+  bs_done: [t("¡Qué | buen | turno! | Gracias | por | la | ayuda.", "What | good | shift! | Thanks | for | the | help.", "Great shift! Thanks for the help.")],
   bs_c_sorry: [t("Ay, | perdón, | eso | no es | lo que | pedí.", "Oh, | sorry, | that | isn't | what | I-ordered.", "Oh, sorry, that's not what I ordered.")],
   bs_a_hi: [t("¡Buenas! | ¿Qué | le | preparo?", "Hi! | What | for-you | I-make?", "Hi! What can I get you?",
     { spain: t("¡Buenas! | ¿Qué | le | pongo?", "Hi! | What | for-you | I-put?", "Hi! What can I get you?") })],
@@ -34,11 +34,11 @@ export const BARISTA_LINES: Record<string, SentSrc[]> = {
   bs_a_price_4: [t("Son | cuarenta | pesos.", "They-are | forty | pesos.", "That's 40 pesos.", { flags: { 2: F_PESOS } })],
   bs_a_price_5: [t("Son | noventa y cinco | pesos.", "They-are | ninety-five | pesos.", "That's 95 pesos.", { flags: { 2: F_PESOS } })],
   bs_a_price_6: [t("Son | sesenta y cinco | pesos.", "They-are | sixty-five | pesos.", "That's 65 pesos.", { flags: { 2: F_PESOS } })],
-  bs_a_welcome: [t("¡De nada! | Que tenga | buen día.", "You're welcome! | May-you-have | good day.", "You're welcome! Have a nice day.")],
+  bs_a_welcome: [t("¡De nada! | Que tenga buen día.", "You're welcome! | Have a good day.", "You're welcome! Have a nice day.")],
 };
 
 const price = (words: string, digits: number) => [
-  `son ${words} pesos`, `${words} pesos`, `son ${words}`, words, `${digits} pesos`, String(digits), `$${digits}`,
+  `son ${words} pesos`, `${words} pesos`, `son ${words}`, words, `${digits} pesos`, String(digits), `$${digits}`, `son ${digits} pesos`, `son $${digits} pesos`, `son ${digits}`,
 ];
 
 export const BARISTA_ACCEPT: Record<string, string[]> = {

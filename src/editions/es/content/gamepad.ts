@@ -10,5 +10,5 @@ export const PAD_LINES: Record<keyof typeof DefaultPadLines, SentSrc> = {
   jump: t("Saltar", "Jump", "Jump"),
   interact: t("Usar", "Use", "Use"),
   choose: t("Elegir", "Choose", "Choose"),
-  back: t("Volver", "Go back", "Go back"),
+  back: t("Volver", "Go-back", "Go back"),
 };

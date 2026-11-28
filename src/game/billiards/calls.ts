@@ -7,7 +7,8 @@ export interface Call { ball: number; pocket: Pocket }
 
 type PocketKind = "corner" | "side";
 
-function readCall(text: string, listen = false): { ball: number; pocket: Pocket | PocketKind } | null {
+function readCall(text: string, listen = false, forms = true): { ball: number; pocket: Pocket | PocketKind } | null {
+  if (forms) text = text.replace(/^\s*nineball\b/i, "nine ball");
   const words = text.toLowerCase().match(/[a-z]+|\d+/g)?.join(" ") ?? "";
   const match = /^(?:(?:the|ball) )*(\w+)(?: (?:the|ball))*(?: (?:in|into|to)(?: the)?)? (.+)$/.exec(words);
   if (!match) return null;
@@ -24,8 +25,8 @@ function readCall(text: string, listen = false): { ball: number; pocket: Pocket 
   return { ball, pocket: `${end[0]}${edge[0]}` as Pocket };
 }
 
-export function parseCall(text: string): Call | null {
-  const call = readCall(text);
+export function parseCall(text: string, forms = true): Call | null {
+  const call = readCall(text, false, forms);
   return call && call.pocket !== "corner" && call.pocket !== "side" ? { ball: call.ball, pocket: call.pocket } : null;
 }
 

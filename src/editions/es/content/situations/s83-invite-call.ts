@@ -1402,6 +1402,7 @@ export const inviteCall: SituationDef = {
   },
 
   merges: {
+    "a tiempo": {"reason": "lexical_expression", "split": "A tiempo means on time, Lithuanian laiku.", "minimal": "The complete expression or fused form."},
     // Spain pass 3 (14 Nov 2026)
     "de todas formas": { reason: "lexical_expression", split: "de → of + todas → all + formas → ways: = anyway.", minimal: "Three words." },
     // Spain's twins (12 Nov 2026)

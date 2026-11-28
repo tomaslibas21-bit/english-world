@@ -32,6 +32,11 @@ describe("Puerto Colibrí phrase mode", () => {
     expect(phrases.size).toBe(200);
     expect(bus?.id).toBe(`pc-${EDITION.helper}-001`);
     expect(bus?.p).toBe(lt ? "Ar čia važinėja autobusas?" : "Is there a bus?");
+    const busPrompt = listen.find(({ phrase }) => phrase === bus)!;
+    expect(gateFeedback(busPrompt, "Road", true).entry.sentence.units).toEqual([
+      { en: "¿Hay", lt: lt ? "Ar yra" : "Is-there" },
+      { en: "autobús?", lt: lt ? "autobusas?" : "a-bus?" },
+    ]);
     for (const prompt of listen) {
       const { phrase, options, right } = prompt;
       expect(options[right]).toBe(phrase!.f);

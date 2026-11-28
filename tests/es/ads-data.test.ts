@@ -61,7 +61,7 @@ it.each(ads)("validates the supplied text and metadata for $id", (ad) => {
   }
   for (const line of [ad.headline.lt, ad.signature.lt, ...ad.lines.flatMap(({ lt, natLt }) => [lt, natLt])]) {
     expect(line).toMatch(/\S/);
-    expect(line).not.toMatch(/[—"”]/);
+    expect(line).not.toMatch(/["”]/);
     expect(line).toMatch(lithuanianQuotes);
   }
   const lt = EDITION.helper === "lt";

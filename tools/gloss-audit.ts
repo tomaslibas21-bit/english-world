@@ -72,13 +72,14 @@ function words(text: string) {
 }
 
 const stopEn = new Set("a an the do does did to of on in at for".split(" "));
-const stopEs = new Set("a de del al el la los las un una unos unas que se lo en por para".split(" "));
+const stopEs = new Set("a de del al el la los las un una unos unas que se lo en por para con".split(" "));
 const be = new Set(["is", "are", "was", "were", "am", "be", "been", "being"]);
 const ingNouns = new Set(["anything", "everything", "nothing", "something", "thing", "morning", "evening", "ring", "king", "spring", "ceiling"]);
 const weatherOrTime = /^(?:rain(?:ing|s|ed)?|snow(?:ing|s|ed)?|sunny|cloudy|hot|cold|warm|late|early|dark|night|noon|midnight|time|\d+)$/;
 
 function permitsDash(word: string, previous: string | undefined, next: string | undefined, after: string | undefined, town: Town) {
-  if (town === "PC") return stopEs.has(word);
+  if (town === "PC") return stopEs.has(word) ||
+    /^(?:estoy|está|estás|estamos|están|estáis)$/.test(word) && /(?:ando|iendo|yendo)$/.test(next ?? "");
   if (stopEn.has(word)) return true;
   if (be.has(word)) return !!next?.endsWith("ing") && !ingNouns.has(next);
   if (word === "that") return !!previous && /^(?:say|says|said|think|thinks|thought|know|knows|knew|hope|believe|heard|told|see|saw)$/.test(previous);
@@ -346,8 +347,9 @@ function jsonRows(repo: string, town: Town, entities: Map<string, RecordValue>) 
         } else if (hasText(en) && hasText(lt) && (hasText(nat) || isAd)) {
           rows.push(makeRow(l, rel, id, en, lt, hasText(nat) ? nat : chunks(lt).join(" "), isAd ? "ad" : "sentence"));
         } else if (isDeck && hasText(f) && hasText(p)) {
-          // The road/cards adapter uses a single paired column. The deck's words and timings are for karaoke.
-          rows.push(makeRow(l, rel, id, [f], [p], p, "phrase"));
+          // Gloss pairs are independent of the recorded natural prompt and karaoke word timings.
+          const pairs = Array.isArray(u) ? u as [string, string][] : [[f, p]];
+          rows.push(makeRow(l, rel, id, pairs.map(([es]) => es), pairs.map(([, gloss]) => gloss), p, "phrase"));
         } else if ((hasText(target) && hasText(helper) && Array.isArray(units)) || Array.isArray(u)) {
           const pairs = (Array.isArray(u) ? u : units) as unknown[];
           if (pairs.length && pairs.every((pair) => Array.isArray(pair) && hasText(pair[0]) && hasText(pair[1]))) {

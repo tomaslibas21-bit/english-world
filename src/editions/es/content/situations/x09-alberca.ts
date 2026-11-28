@@ -85,13 +85,17 @@ const alberca: SituationDef = {
     ] },
   },
 
+  merges: {
+    "hay que": {"reason": "grammatical_fusion", "split": "Hay que with an infinitive expresses necessity, Lithuanian reikia.", "minimal": "The complete expression or fused form."},
+  },
+
   lines: {
     greet: [t("¡Hola! | ¿Quieres | jugar | con | nosotros?", "Hi! | Do-you-want | to-play | with | us?", "Hi! Do you want to play with us?")],
-    again: [t("¡Hola | otra | vez! | ¿Jugamos?", "Hi | another | time! | Shall-we-play?", "Hi again! Shall we play?")],
+    again: [t("¡Hola | otra vez! | ¿Jugamos?", "Hi | again! | Shall-we-play?", "Hi again! Shall we play?")],
     yes_play: [t("¡Sí! | ¡Qué | padre!", "Yes! | How | cool!", "Yay! Cool!", { flags: { 2: "padre: in Mexico, ¡qué padre! means “how cool!”." } })],
     no_play: [t("Ándale, | nomás | un | ratito.", "Come-on, | just | a | little-while.", "Come on, just for a little while.", { flags: { 0: "ándale: “come on”, said to coax someone (Mexico).", 1: "nomás: “just, only” (Mexico)." } })],
-    name_me: [t("Yo | me | llamo | Vale. | ¿Y | tú, | cómo | te | llamas?", "I | myself | call | Vale. | And | you, | how | yourself | you-call?", "I'm Vale. What's your name?")],
-    nice: [t("¡Mucho | gusto!", "Much | pleasure!", "Nice to meet you!")],
+    name_me: [t("Yo | me llamo | Vale. | ¿Y | tú, | cómo | te llamas?", "I | call myself | Vale. | And | you, | how | you call yourself?", "I'm Vale. What's your name?")],
+    nice: [t("¡Mucho gusto!", "Nice to meet you!", "Nice to meet you!", { flags: { 0: "Mucho gusto is a greeting when meeting someone, literally “much pleasure”." } })],
     family: [t("Él | es | mi | hermano | Diego. | Tiene | once | años.", "He | is | my | brother | Diego. | He-has | eleven | years.", "That's my brother Diego. He's eleven.")],
     family2: [t("Y | el | chiquito | es | Santi. | Tiene | seis.", "And | the | little-one | is | Santi. | He-has | six.", "And the little one is Santi. He's six.")],
     ask_where: [t("¿De | dónde | eres?", "From | where | you-are?", "Where are you from?")],

@@ -1127,6 +1127,8 @@ export const meeting: SituationDef = {
     ] },
     // the concern (the tag says which)
     give_reason: { patterns: [
+      // Individual Whisper: probada → aprobada; retain the complete offered wording.
+      "con todo respeto no lo tengo tan claro todavia no esta aprobada #c_test #h:not_clear",
       "[@soft] no (lo tengo | esta | es) (tan | muy) claro @reason_core #h:not_clear",
       "[@soft] [@why] @reason_core",
       "[@soft] no (lo tengo | esta | es) (tan | muy | del todo) claro #c_vague",

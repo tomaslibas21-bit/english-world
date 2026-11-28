@@ -3,7 +3,7 @@ import { loadPcPhraseDeck } from "../../editions/es/content/phrases/deck";
 import { localDay } from "../../state/playStats";
 
 type Deck = Awaited<ReturnType<typeof loadPcPhraseDeck>>;
-export type BoardRow = Pick<Deck[number], "id" | "f" | "p" | "fClip" | "pClip" | "src">;
+export type BoardRow = Pick<Deck[number], "id" | "f" | "p" | "fClip" | "pClip" | "src"> & Partial<Pick<Deck[number], "u" | "flags">>;
 const strip = ["001", "006", "005", "129", "009", "002", "018", "012", "021", "014", "016", "024", "025", "040"];
 
 export function postedId(day: string) {
