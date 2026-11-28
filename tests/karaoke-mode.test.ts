@@ -6,7 +6,7 @@ import type { GameCharacter, CharacterJoint } from "../src/game/characters";
 import { Character } from "../src/game/characters/Character";
 import { StyledCharacter } from "../src/game/characters/StyledCharacter";
 import { KaraokeMode } from "../src/game/karaoke/mode";
-import { KARAOKE_MARK, KARAOKE_PROMPT, addKaraokeBooth, makeKaraokeMic, karaokeLamp, karaokeShot } from "../src/game/karaoke/stage";
+import { KARAOKE_MARK, KARAOKE_PROMPT, addKaraokeBooth, aimKaraokeShot, makeKaraokeMic, karaokeLamp, karaokeShot } from "../src/game/karaoke/stage";
 import { resetKaraokeUi, useKaraoke } from "../src/game/karaoke/store";
 import type { ModeHost } from "../src/game/kit/host";
 import { ModeRegistry, type ModeScreen } from "../src/game/kit/modes";
@@ -131,7 +131,7 @@ describe("the café karaoke mode", () => {
     expect(sfx).not.toHaveBeenCalled();
     f.at(0.7);
     f.mode.action("clap"); f.mode.action("clap");
-    expect(sfx).not.toHaveBeenCalled();
+    expect(sfx).toHaveBeenCalledExactlyOnceWith("karaokeClap", 0.7);
     const frame = { dt: 0.05, time: 1, x: 0, y: 0, blocked: true, brake: false };
     f.mode.update(frame); f.mode.update(frame);
     expect(sfx).toHaveBeenCalledExactlyOnceWith("karaokeClap", 0.7);
@@ -402,6 +402,27 @@ describe("the café karaoke mode", () => {
     const toCamera = f.rig.stage.pos.clone().sub(f.player.root.position).setY(0).normalize();
     expect(front.angleTo(toCamera)).toBeGreaterThan(Math.PI / 7);
     expect(front.angleTo(toCamera)).toBeLessThan(Math.PI / 3);
+  });
+
+  it("enlarges the steady desktop singer by about 20% and keeps the left guest in frame", async () => {
+    const { rig } = await fixture();
+    rig.cam.aspect = 1280 / 800;
+    rig.stage = karaokeShot(rig.cam.aspect, false, true);
+    const projectShot = () => {
+      rig.stageSnap();
+      rig.applyPose();
+      rig.cam.updateMatrixWorld(true);
+      const forehead = new Vector3(KARAOKE_MARK.x, 1.75, KARAOKE_MARK.z).project(rig.cam);
+      const waist = new Vector3(KARAOKE_MARK.x, 0.9, KARAOKE_MARK.z).project(rig.cam);
+      const leftGuest = new Vector3(3, 1.35, -0.45).project(rig.cam);
+      return { singer: forehead.y - waist.y, guestX: (leftGuest.x + 1) / 2 };
+    };
+    const steady = projectShot();
+    aimKaraokeShot(rig.stage, rig.cam.aspect, false, true, undefined, true);
+    const wide = projectShot();
+    expect(steady.singer / wide.singer).toBeCloseTo(1.2, 1);
+    expect(steady.guestX).toBeGreaterThan(0.04);
+    expect(steady.guestX).toBeLessThan(0.15);
   });
 
   it("keeps the booth and its approach within the small prop budget", () => {

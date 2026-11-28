@@ -30,17 +30,19 @@ const restingMicRotation = new THREE.Quaternion();
 
 /** Both rigs' hand sockets are biased forward for cups. Seat the shaft inside the palm and raise it to sing. */
 export function poseKaraokeSinger(player: GameCharacter, mic: THREE.Group,
-  { hand = 1, lift = 0, breath = 0, listening = 0, bow = 0, accent = 0, lead = 0, clap = 0 } = {}) {
+  { hand = 1, lift = 0, breath = 0, listening = 0, bow = 0, accent = 0, lead = 0, mark = 0, timekeeping = 0, clap = 0 } = {}) {
   const arm = player.joint("armR"), fore = player.joint("foreR");
   // The styled rigs' shoulders sit higher relative to their heads. Use a lower elbow there.
   const highShoulder = THREE.MathUtils.clamp((arm.position.y / player.height - 0.69) / 0.1, 0, 1);
   arm.rotation.set(hand * THREE.MathUtils.lerp(-1.05, -0.45, highShoulder) - lift * 0.13, -0.32 * hand, 0.08);
   fore.rotation.set(THREE.MathUtils.lerp(-0.52, THREE.MathUtils.lerp(-1.85, -1.45, highShoulder), hand), 0, 0);
   const palm = Math.max(lead, clap);
-  player.joint("head").rotation.set(0.14 * bow - 0.1 * breath + 0.035 * accent, 0.32 * listening, -0.07 * listening);
-  player.joint("body").rotation.x = 0.23 * bow - 0.063 * breath + 0.035 * clap;
-  player.joint("armL").rotation.set(-0.1 - 0.15 * listening - 0.12 * accent - 0.58 * palm, 0.14 * listening - 0.22 * clap, -0.08 - 0.16 * listening - 0.42 * palm);
-  player.joint("foreL").rotation.set(-0.18 - 1.12 * palm, 0.65 * palm + 0.3 * clap, 0.16 * palm);
+  player.joint("head").rotation.set(0.14 * bow - 0.1 * breath + 0.035 * accent + 0.13 * mark + 0.10 * timekeeping,
+    0.32 * listening, -0.07 * listening);
+  player.joint("body").rotation.x = 0.23 * bow - 0.063 * breath + 0.035 * clap + 0.055 * mark + 0.06 * timekeeping;
+  player.joint("armL").rotation.set(-0.1 - 0.15 * listening - 0.12 * accent - 0.58 * palm - 0.34 * mark - 0.14 * timekeeping,
+    0.14 * listening - 0.22 * clap, -0.08 - 0.16 * listening - 0.42 * palm - 0.24 * mark);
+  player.joint("foreL").rotation.set(-0.18 - 1.12 * palm - 0.92 * mark - 0.34 * timekeeping, 0.65 * palm + 0.3 * clap, 0.16 * palm);
   const socket = player.rightHand;
   mic.position.set(-socket.position.x, 0, -socket.position.z * 0.55)
     .applyQuaternion(handRotation.copy(socket.quaternion).invert());
@@ -151,16 +153,23 @@ export function karaokeShot(aspect: number, sideways = false, audience = false):
   return shot;
 }
 
-export function aimKaraokeShot(shot: StageShot, aspect: number, sideways: boolean, audience: boolean, finish?: GameCharacter) {
+export function aimKaraokeShot(shot: StageShot, aspect: number, sideways: boolean, audience: boolean, finish?: GameCharacter, applause = false) {
   const portrait = aspect < 0.9;
-  if (finish) {
+  if (audience && aspect >= 1.15) {
+    if (applause) {
+      shot.pos.set(0.05, 1.63, 2.9);
+      shot.look.set(5.15, 0.91, 1.3);
+      shot.fov = 46;
+    } else {
+      // A longer lens from farther back gives the singer more room without enlarging the foreground table.
+      shot.pos.set(-1.3, 1.7, 3.14);
+      shot.look.set(5.15, 0.99, 0.92);
+      shot.fov = 31.9;
+    }
+  } else if (finish) {
     shot.pos.set(0.15, 1.72, 3.48);
     shot.look.set((KARAOKE_MARK.x + finish.root.position.x) / 2, 0.95, (KARAOKE_MARK.z + finish.root.position.z) / 2);
     shot.fov = 48;
-  } else if (audience && aspect >= 1.15) {
-    shot.pos.set(0.05, 1.63, 2.9);
-    shot.look.set(5.15, 0.91, 1.3);
-    shot.fov = 46;
   } else {
     shot.pos.set(portrait ? 0.65 : sideways ? 2.45 : 1.5, sideways ? 1.38 : 1.5, portrait ? 2.3 : 3);
     shot.look.set(KARAOKE_MARK.x, sideways ? 0.9 : 0.6, KARAOKE_MARK.z);

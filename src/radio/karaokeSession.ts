@@ -76,11 +76,11 @@ export class KaraokeSession {
   }
 
   clap() {
-    return this.canClap() && (this.practice?.clap(this.position()) ?? false);
+    return this.canClap() && (this.practice?.clap(this.position(), performance.now()) ?? false);
   }
 
   takeClapSound() {
-    return this.canClap() && (this.practice?.takeClapSound(this.position(), this.state.rate ?? 1) ?? false);
+    return this.canClap() && (this.practice?.takeClapSound(this.position(), this.state.rate ?? 1, performance.now()) ?? false);
   }
 
   private canClap() {
@@ -380,7 +380,7 @@ export class KaraokeSession {
         if (!lines.length) { this.fail("timing"); return; }
         timeline = buildTimeline(withSungTranslations(lines));
         this.finalRow = karaokeLastRow(timeline.lines);
-        this.practice = new KaraokePractice(timeline.lines, this.mode);
+        this.practice = new KaraokePractice(timeline.lines, this.mode, song.id);
         this.practice.seek(this.at);
         this.store.setState({ timeline, practice: this.practice.snapshot() });
       } catch {

@@ -103,13 +103,29 @@ const CLAP_WINDOW = 0.3;
 const GAP_COUNT_IN = 1.2;
 const CLAP_TAIL = 0.12;
 const VOCAL_MARGIN = 0.025;
+const CLAP_SOUND_TTL_MS = 150;
+const BEAT_EPSILON = 1e-6;
+const MARK_BEFORE = 0.09;
+const MARK_AFTER = 0.18;
+
+// Transients in the G01 recording. The singer takes the first beat of each pair.
+const HOME_PICKUP = 6.05;
+const HOME_BREAK_START = 14.73;
+const HOME_EXCHANGES = [[17.31, 17.72], [23.83, 24.23]] as const;
+
+interface ClapBeat {
+  key: number | string;
+  beat: number;
+  opens: number;
+  closes: number;
+  leadAt?: number;
+}
 
 interface Phrase {
   row: number;
   start: number;
   end: number;
   section: number;
-  beat: number;
   sectionEntry: boolean;
   words: SongLine["w"];
 }
@@ -118,8 +134,10 @@ export interface KaraokeCues {
   phrase?: Phrase;
   next?: Phrase;
   previous?: Phrase;
-  clap: "rest" | "ready" | "now" | "hit";
+  clap: "rest" | "call" | "ready" | "now" | "hit";
   clapLead: number;
+  mark: number;
+  timekeeping: number;
   dots: number;
   lit: number;
 }
@@ -135,7 +153,7 @@ function singingPhrases(lines: readonly SongLine[]): Phrase[] {
     const previousSection = section;
     section = authored ?? (index > 0 && phrase.start - end > KARAOKE_LONG_GAP ? section + 1 : section);
     end = Math.max(end, phrase.end);
-    return { ...phrase, section, beat: phrase.start, sectionEntry: index === 0 || section !== previousSection };
+    return { ...phrase, section, sectionEntry: index === 0 || section !== previousSection };
   });
 }
 
@@ -151,16 +169,33 @@ export class KaraokePractice {
   private previous?: PracticeSnapshot;
   private revealed: readonly number[] = [];
   private phrases: Phrase[];
-  private sectionEntries: Phrase[];
+  private clapBeats: ClapBeat[];
+  private marks: number[] = [];
+  private instrumentalEnd = 0;
   private vocals: [start: number, end: number][] = [];
-  private clapped = new Set<number>();
+  private clapped = new Set<number | string>();
   private clapAt = -Infinity;
   private clapSoundUntil = -Infinity;
 
-  constructor(private lines: readonly SongLine[], readonly mode: KaraokePracticeMode) {
+  constructor(private lines: readonly SongLine[], readonly mode: KaraokePracticeMode, songId?: string) {
     this.calls = echoCalls(lines);
     this.phrases = singingPhrases(lines);
-    this.sectionEntries = this.phrases.filter((phrase) => phrase.sectionEntry);
+    const first = this.phrases[0];
+    const home = songId === "G01" && Math.abs((first?.start ?? 0) - 6.27) < 0.05;
+    const reentry = home ? this.phrases.find(({ start }) => Math.abs(start - 27.87) < 0.05) : undefined;
+    const exchanges = reentry && !this.phrases.some(({ start, end }) => start < reentry.start && end > HOME_BREAK_START + 0.05);
+    this.clapBeats = this.phrases.filter((phrase) => phrase.sectionEntry && (!exchanges || phrase !== reentry))
+      .map((phrase) => home && phrase === first
+        ? { key: phrase.section, beat: HOME_PICKUP, opens: HOME_PICKUP - 0.22, closes: phrase.start - CLAP_TAIL - VOCAL_MARGIN }
+        : { key: phrase.section, beat: phrase.start, opens: phrase.start - CLAP_WINDOW, closes: phrase.start + CLAP_WINDOW });
+    if (exchanges) {
+      this.instrumentalEnd = reentry.start - GAP_COUNT_IN;
+      for (const [mark, beat] of HOME_EXCHANGES) {
+        this.marks.push(mark);
+        this.clapBeats.push({ key: String(beat), beat, opens: beat - 0.16, closes: beat + 0.16, leadAt: mark + MARK_AFTER });
+      }
+      this.clapBeats.sort((a, b) => a.beat - b.beat);
+    }
     const words = this.phrases.flatMap(({ start, end, words }) => words.length ? [...words] : [[start, end]])
       .sort((a, b) => a[0] - b[0]);
     for (const [start, end] of words) {
@@ -192,30 +227,38 @@ export class KaraokePractice {
     const lit = dots === 2 ? (until > 0.5 ? 1 : 2)
       : dots === 3 && until <= GAP_COUNT_IN ? Math.max(1, Math.min(3, Math.ceil((GAP_COUNT_IN - until) / 0.4))) : 0;
     const entry = this.clapEntry(seconds);
+    const leadAt = entry ? entry.leadAt ?? entry.beat - GAP_COUNT_IN * rate : Infinity;
+    const markAt = this.marks.find((beat) => seconds > beat - MARK_BEFORE && seconds < beat + MARK_AFTER);
+    const mark = markAt === undefined ? 0 : 1 - Math.abs(seconds - markAt) / (seconds < markAt ? MARK_BEFORE : MARK_AFTER);
     const clap = seconds >= this.clapAt && seconds - this.clapAt <= 0.25 * rate ? "hit"
-      : entry && Math.abs(seconds - entry.beat) <= CLAP_WINDOW + 1e-6 ? "now"
-      : entry && entry.beat - seconds <= GAP_COUNT_IN * rate ? "ready" : "rest";
+      : mark > 0 ? "call"
+      : entry && seconds >= entry.opens - BEAT_EPSILON ? "now"
+      : seconds >= leadAt ? "ready" : "rest";
     const clapLead = clap === "now" || clap === "hit" ? 1 : clap === "ready" && entry
-      ? Math.max(0, 1 - (entry.beat - CLAP_WINDOW - seconds) / (GAP_COUNT_IN * rate - CLAP_WINDOW)) : 0;
-    return { phrase, next, previous, clap, clapLead, dots, lit };
+      ? (seconds - leadAt) / (entry.opens - leadAt) : 0;
+    const anchor = seconds < 21.17 ? HOME_EXCHANGES[0][0] : HOME_EXCHANGES[1][0];
+    const timekeeping = seconds >= HOME_BREAK_START && seconds < this.instrumentalEnd
+      ? Math.cos(Math.PI * (seconds - anchor) / 0.41) ** 2 : 0;
+    return { phrase, next, previous, clap, clapLead, mark, timekeeping, dots, lit };
   }
 
   private clapEntry(seconds: number) {
-    return this.sectionEntries.find(({ section, beat }) => !this.clapped.has(section) && seconds <= beat + CLAP_WINDOW + 1e-6);
+    return this.clapBeats.find(({ key, closes }) => !this.clapped.has(key) && seconds <= closes + BEAT_EPSILON);
   }
 
-  clap(seconds: number) {
+  clap(seconds: number, now = performance.now()) {
     const entry = this.clapEntry(seconds);
-    if (!entry || Math.abs(seconds - entry.beat) > CLAP_WINDOW + 1e-6) return false;
-    this.clapped.add(entry.section);
+    if (!entry || seconds < entry.opens - BEAT_EPSILON) return false;
+    this.clapped.add(entry.key);
     this.clapAt = seconds;
-    this.clapSoundUntil = seconds + 4;
+    this.clapSoundUntil = now + CLAP_SOUND_TTL_MS;
     return true;
   }
 
   /** Emit once, only when the whole short clap fits before the next voiced word. */
-  takeClapSound(seconds: number, rate: number) {
-    if (seconds < this.clapAt || seconds > this.clapSoundUntil) return false;
+  takeClapSound(seconds: number, rate: number, now = performance.now()) {
+    if (now >= this.clapSoundUntil) { this.clapSoundUntil = -Infinity; return false; }
+    if (seconds < this.clapAt) return false;
     const next = this.vocals.find(([, end]) => end + VOCAL_MARGIN > seconds);
     if (next && seconds + CLAP_TAIL * rate > next[0] - VOCAL_MARGIN) return false;
     this.clapSoundUntil = -Infinity;

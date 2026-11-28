@@ -161,12 +161,49 @@ describe("silent Echo turns", () => {
     const helper = { ...row(0, 1, 2), part: "translation" as const, w: [[1, 1.45], [1.9, 2]] as SongLine["w"] };
     const target = row(0, 1.3, 1.6);
     const practice = new KaraokePractice([helper, target], "along");
-    expect(practice.clap(1.02)).toBe(true);
-    expect(practice.cues(1.02, 1).clap).toBe("hit");
-    expect(practice.takeClapSound(1.5, 1)).toBe(false);
-    expect(practice.takeClapSound(1.63, 1)).toBe(true);
-    expect(practice.takeClapSound(1.65, 1)).toBe(false);
+    expect(practice.clap(1.29, 100)).toBe(true);
+    expect(practice.cues(1.29, 1).clap).toBe("hit");
+    expect(practice.takeClapSound(1.33, 1, 140)).toBe(false);
+    expect(practice.takeClapSound(1.63, 1, 440)).toBe(false);
     expect(practice.clap(1.2)).toBe(false);
+  });
+
+  it("allows up to 150 ms of wall time for a short gap, including at reduced speed", () => {
+    const early = [row(0, 1, 1.1), { ...row(1, 1.6, 2), sec: 0 }];
+    const catchable = new KaraokePractice(early, "along");
+    expect(catchable.clap(1.01, 0)).toBe(true);
+    expect(catchable.takeClapSound(1.12, 0.8, 137.5)).toBe(false);
+    expect(catchable.takeClapSound(1.128, 0.8, 147.5)).toBe(true);
+    expect(catchable.takeClapSound(1.129, 0.8, 148.75)).toBe(false);
+    const expired = new KaraokePractice(early, "along");
+    expect(expired.clap(1.01, 0)).toBe(true);
+    expect(expired.takeClapSound(1.13, 0.8, 150)).toBe(false);
+    expect(expired.takeClapSound(1.34, 0.8, 420)).toBe(false);
+  });
+
+  it("scores G01's pickup and two optional answers while reserving the sung re-entry", () => {
+    const home = [row(0, 6.27, 9.15), { ...row(1, 11.16, 14.73), sec: 0 }, row(2, 27.87, 29.77)];
+    const practice = new KaraokePractice(home, "along", "G01");
+    expect(practice.cues(6.05, 1)).toMatchObject({ clap: "now", phrase: undefined });
+    expect(practice.clap(6.05, 0)).toBe(true);
+    expect(practice.takeClapSound(6.05, 1, 0)).toBe(true);
+    expect(practice.cues(6.27, 1).phrase?.start).toBe(6.27);
+    for (const [mark, answer] of [[17.31, 17.72], [23.83, 24.23]]) {
+      expect(practice.cues(mark, 0.8)).toMatchObject({ clap: "call", mark: 1 });
+      expect(practice.clap(mark)).toBe(false);
+      expect(practice.cues(answer - 0.21, 1).clap).toBe("ready");
+      expect(practice.cues(answer, 1).clap).toBe("now");
+      expect(practice.clap(answer)).toBe(true);
+      expect(practice.clap(answer + 0.01)).toBe(false);
+      expect(practice.takeClapSound(answer, 1)).toBe(true);
+    }
+    expect(practice.cues(18.95, 1).timekeeping).toBeGreaterThan(practice.cues(19.155, 1).timekeeping + 0.8);
+    expect(practice.cues(26.71, 1)).toMatchObject({ clap: "rest", dots: 3, lit: 1, timekeeping: 0 });
+    expect(practice.cues(27.87, 1)).toMatchObject({ clap: "rest", phrase: { start: 27.87 } });
+    expect(practice.snapshot().completed).toBe(0);
+    const listener = new KaraokePractice(home, "along", "G01");
+    expect(listener.advance(0, 29.77)).toBeNull();
+    expect(listener.snapshot().completed).toBe(3);
   });
 
   it("drops a pending sound at an Echo boundary, private hold or seek", async () => {
