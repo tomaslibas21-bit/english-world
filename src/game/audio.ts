@@ -1116,6 +1116,7 @@ export class AudioSystem {
   // something must be heard or listened to: a conversation or an open panel, a voice, the microphone, a hidden page.
   private worldBus: GainNode | null = null;
   private fxBus: GainNode | null = null;
+  private surfBus: GainNode | null = null;
   private busCtx: AudioContext | null = null;
   private hushed = new Set<string>();
   /** Under the radio's music the places' loops play lower, and the town's own bit of music not at all. */
@@ -1123,6 +1124,7 @@ export class AudioSystem {
   private buses(ctx: AudioContext) {
     if (this.busCtx !== ctx || !this.worldBus || !this.fxBus) {
       this.busCtx = ctx;
+      this.surfBus = null;
       this.worldBus = ctx.createGain(); this.worldBus.gain.value = this.hushed.size || this.privateCaptures ? 0 : this.soundsLevel / 0.8; this.worldBus.connect(ctx.destination);
       this.fxBus = ctx.createGain(); this.fxBus.gain.value = this.privateCaptures ? 0 : this.soundsLevel / 0.8; this.fxBus.connect(ctx.destination);
       // a new context: the recordings stay, what played them in the old one does not
@@ -1133,6 +1135,19 @@ export class AudioSystem {
   private out(ctx: AudioContext): AudioNode { this.buses(ctx); return this.worldBus!; }
   /** Where an effect goes. */
   private fx(ctx: AudioContext): AudioNode { this.buses(ctx); return this.fxBus!; }
+  private surfGain() {
+    const voice = this.hushed.has("voice");
+    return this.hushed.size > Number(voice) ? 0 : voice ? 0.355 : 1;
+  }
+  private surfOut(ctx: AudioContext) {
+    const fx = this.fx(ctx);
+    if (!this.surfBus) {
+      this.surfBus = ctx.createGain();
+      this.surfBus.gain.value = this.surfGain();
+      this.surfBus.connect(fx);
+    }
+    return this.surfBus;
+  }
   /** A short plucked note on the existing effects bus. Return a cut-off for a film cut or a hidden tab. */
   pluck(hz: number, length: number, level: number, delay = 0) {
     const ctx = this.context();
@@ -1168,6 +1183,7 @@ export class AudioSystem {
     if (on) this.hushed.add(reason); else this.hushed.delete(reason);
     if (was !== this.hushed.size > 0) this.levelBuses(on ? (now ? 0.03 : 0.25) : 0.5);
     // a mini-game's bed only steps back for a voice or the microphone (bed, below)
+    this.surfBus?.gain.setTargetAtTime(this.surfGain(), this.busCtx!.currentTime, 0.05);
     const duck = this.hushed.has("voice") || this.hushed.has("microphone");
     if (duck !== this.bedDucked) { this.bedDucked = duck; this.levelBed(duck ? 0.2 : 0.9); }
   }
@@ -1852,8 +1868,8 @@ export class AudioSystem {
 
   /** A held sound made of noise, for as long as it is given a level: a sliding car's tires ("squeal": a high, narrow
    *  screech), the air at speed ("wind": low and wide). `level` 0–1 (0: it fades out and stops), `tone` 0–1: higher. */
-  private held = new Map<string, { ctx: AudioContext; src: AudioBufferSourceNode; f: BiquadFilterNode; gain: GainNode }>();
-  rush(name: "squeal" | "wind", level: number, tone = 0.5) {
+  private held = new Map<string, { ctx: AudioContext; src: AudioBufferSourceNode; f: BiquadFilterNode; gain: GainNode; pan?: StereoPannerNode; recorded?: boolean }>();
+  rush(name: "squeal" | "wind" | "surfRail", level: number, tone = 0.5, pan = 0, stereo = false) {
     if (name === "wind") { this.windTarget = level; this.windGain = 0; }
     let h = this.held.get(name);
     const ctx = this.ctx;
@@ -1862,27 +1878,34 @@ export class AudioSystem {
       this.held.delete(name); h = undefined;
       try {
         old.gain.gain.cancelScheduledValues(at); old.gain.gain.setTargetAtTime(0, at, 0.06);
-        old.src.stop(at + 0.35);
-        old.src.onended = () => { for (const n of [old.src, old.f, old.gain]) n.disconnect(); };
+        old.src.stop(at + (name === "surfRail" ? 0.18 : 0.35));
+        old.src.onended = () => { for (const n of [old.src, old.f, old.gain, old.pan]) n?.disconnect(); };
       } catch { /* the context is gone */ }
     }
     if (level <= 0.01 || this.volume <= 0 || !ctx || ctx.state !== "running") return;
-    const squeal = name === "squeal";
+    const squeal = name === "squeal", rail = name === "surfRail";
     if (!h) {
       const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), gain = ctx.createGain();
-      src.buffer = this.hiss(ctx); src.loop = true;
-      f.type = squeal ? "bandpass" : "lowpass"; f.Q.value = squeal ? 7 : 0.5;
+      const recording = rail ? this.takesOf(ctx, "surfRail").bufs[0] : undefined;
+      src.buffer = recording ?? this.hiss(ctx); src.loop = true;
+      f.type = squeal || rail ? "bandpass" : "lowpass"; f.Q.value = squeal ? 7 : rail ? 0.8 : 0.5;
+      const panner = rail && stereo && ctx.createStereoPanner ? ctx.createStereoPanner() : undefined;
       gain.gain.value = 0;
-      src.connect(f); f.connect(gain); gain.connect(this.out(ctx));
+      src.connect(f); f.connect(gain);
+      const out = rail ? this.surfOut(ctx) : this.out(ctx);
+      if (panner) { gain.connect(panner); panner.connect(out); }
+      else gain.connect(out);
       src.start(0, Math.random());
-      this.held.set(name, (h = { ctx, src, f, gain }));
+      this.held.set(name, (h = { ctx, src, f, gain, pan: panner, recorded: !!recording }));
     }
     const at = ctx.currentTime, k = Math.max(0, Math.min(1, level)), tn = Math.max(0, Math.min(1, tone));
-    h.f.frequency.setTargetAtTime(squeal ? 1250 + 900 * tn : 260 + 900 * tn, at, 0.07);
+    h.f.frequency.setTargetAtTime(squeal ? 1250 + 900 * tn : rail ? 900 + 1700 * tn : 260 + 900 * tn, at, 0.07);
     h.src.playbackRate.setTargetAtTime(squeal ? 0.9 + 0.3 * tn : 1, at, 0.1);
-    const gain = this.volume * (squeal ? 0.05 : 0.035) * k * (0.55 + 0.45 * this.underMusic);
+    const strength = squeal ? 0.05 : rail && h.recorded ? SAMPLES.surfRail.gain : 0.035;
+    const gain = this.volume * strength * k * (0.55 + 0.45 * this.underMusic);
     h.gain.gain.setTargetAtTime(gain, at, 0.06);
-    if (!squeal) this.windGain = gain;
+    h.pan?.pan.setTargetAtTime(pan, at, 0.07);
+    if (name === "wind") this.windGain = gain;
   }
 
   /** A short rush of air: the kick out of a slide. */
@@ -1960,7 +1983,7 @@ export class AudioSystem {
 
   /** One quiet layer of filtered water or air, with the same world bus as splashes. */
   private surfNoise(sweep: [number, number, number], envelope: [number, number, number], pan = 0, delay = 0) {
-    if (this.volume <= 0 || this.soundsLevel <= 0 || this.hushed.size) return;
+    if (this.volume <= 0 || this.soundsLevel <= 0 || !this.surfGain()) return;
     const ctx = this.ac();
     if (!ctx) return;
     const [startHz, peakHz, endHz] = sweep;
@@ -1983,7 +2006,7 @@ export class AudioSystem {
     band.connect(gain);
     const stereo = pan !== 0 && typeof ctx.createStereoPanner === "function" ? ctx.createStereoPanner() : null;
     if (stereo) { stereo.pan.value = pan; gain.connect(stereo); }
-    (stereo ?? gain).connect(this.out(ctx));
+    (stereo ?? gain).connect(this.surfOut(ctx));
     src.onended = () => { src.disconnect(); band.disconnect(); gain.disconnect(); stereo?.disconnect(); };
     src.start(start, Math.random());
     src.stop(end);
@@ -1994,13 +2017,29 @@ export class AudioSystem {
     this.surfNoise([820, hand < 0 ? 1700 : 1950, 520], [0.038, 0.25, 0.048], hand * 0.24);
   }
 
-  surfWaveRush() { this.surfNoise([360, 1550, 920], [0.65, 1.03, 0.077]); }
+  surfWaveRush() { if (!this.sample("surfRush")) this.surfNoise([360, 1550, 920], [0.65, 1.03, 0.077]); }
   surfWaveBreak() { this.surfNoise([630, 2100, 420], [0.085, 0.88, 0.082]); }
-  surfStand() { this.surfNoise([520, 2280, 780], [0.038, 0.18, 0.057]); }
+  surfStand() { if (!this.sample("surfPopUp")) this.surfNoise([520, 2280, 780], [0.038, 0.18, 0.057]); }
 
   surfWipeout() {
+    if (this.sample("surfFall")) return;
     this.surfNoise([900, 2600, 620], [0.026, 0.34, 0.082]);
     this.surfNoise([540, 1050, 330], [0.12, 0.72, 0.064], 0, 0.11);
+  }
+
+  private surfCarveStop?: () => void;
+  surfCarve() {
+    this.surfCarveStop?.();
+    this.surfCarveStop = this.sampleShot("surfCarve");
+  }
+  surfBoard(lean: number, boost: boolean, skid: boolean, stereo: boolean) {
+    this.rush("surfRail", skid ? 0.75 : boost ? 1 : 0.25 + 0.57 * Math.abs(lean),
+      skid ? 1 : boost ? 0.82 : Math.abs(lean), stereo ? lean * 0.55 : 0, stereo);
+  }
+  stopSurfBoard() {
+    this.rush("surfRail", 0);
+    this.surfCarveStop?.();
+    this.surfCarveStop = undefined;
   }
 
   // ---- A recorded line heard from somewhere in the world (a glyph stone in the grotto calling, src/game/cave): on
@@ -2281,6 +2320,7 @@ export class AudioSystem {
     const { bufs } = this.takesOf(ctx, name);
     if (!bufs.length) return;
     audioDiagnostic("context.effect", { reason: name, recorded: true });
+    const out = name.startsWith("surf") ? this.surfOut(ctx) : this.fx(ctx);
     const src = ctx.createBufferSource(), gain = ctx.createGain();
     src.buffer = bufs[Math.floor(Math.random() * bufs.length)];
     src.playbackRate.value = (0.96 + Math.random() * 0.08) * 2 ** (semitones / 12);
@@ -2288,8 +2328,8 @@ export class AudioSystem {
     const stereo = pan && typeof ctx.createStereoPanner === "function" ? ctx.createStereoPanner() : null;
     if (stereo) {
       stereo.pan.value = Math.max(-0.65, Math.min(0.65, pan));
-      gain.connect(stereo); stereo.connect(this.fx(ctx));
-    } else gain.connect(this.fx(ctx));
+      gain.connect(stereo); stereo.connect(out);
+    } else gain.connect(out);
     src.connect(gain);
     const release = () => { src.onended = null; src.disconnect(); gain.disconnect(); stereo?.disconnect(); };
     src.onended = release;

@@ -90,6 +90,15 @@ try {
       h = await hud();
       check(`${label}: ${name}, the lesson's prompt`, h.prompt?.kind === "surf", { name, prompt: h.prompt });
       if (name === "on the yellow kayak") await shot("kayak-prompt");
+      if (phone) {
+        const action = page.locator(".act-btn");
+        assert(await action.isVisible());
+        await action.tap();
+        await page.locator(".surf-pick .surf-level").first().waitFor();
+        assert.equal(await page.locator(".surf-pick .surf-level").count(), 2);
+        await page.locator(".surf-pick .game-exit").tap();
+        await page.locator(".surf-pick").waitFor({ state: "hidden" });
+      }
     }
     if (phone) check(`${label}: its round button says "Surf"`, /Surf|Banglent/.test(await page.locator(".act-btn").innerText()));
     // at her counter it is still her talk prompt

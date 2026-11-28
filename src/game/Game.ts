@@ -4239,8 +4239,8 @@ export class Game implements GameApi {
   surfChoose(cue: string) { if (!this.transitioning) this.surf?.choose(cue); }
   /** The move the instructor asked for, by a tap on its button; her line again; the microphone on or off, or done. */
   surfAct(what: Do) { if (!this.transitioning && !useStore.getState().hud.panel) this.surf?.act(what); }
-  surfArrow(dir: SurfArrow, down: boolean) {
-    if (!down || (!this.transitioning && !useStore.getState().hud.panel)) this.surf?.arrow(dir, down);
+  surfArrow(dir: SurfArrow, down: boolean, cancelled = false) {
+    if (!down || (!this.transitioning && !useStore.getState().hud.panel)) this.surf?.arrow(dir, down, cancelled);
   }
   surfRepeat() { this.surf?.repeat(); }
   surfMic(on: boolean | "finish") { if (on === "finish") this.surf?.finishListening(); else this.surf?.setMic(on); }

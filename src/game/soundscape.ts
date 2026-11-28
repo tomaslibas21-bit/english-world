@@ -114,6 +114,11 @@ const poolVoices = {
 export type PoolVoiceSample = keyof typeof poolVoices;
 
 export const SAMPLES = {
+  surfCarve: { files: takes("surf-carve-spray", 3), gain: 0.20, synth: null },
+  surfRail: { files: ["surf-rail-hiss-loop.mp3"], gain: 0.14, synth: null },
+  surfRush: { files: ["wave-rush-loop.mp3"], gain: 0.12, synth: null },
+  surfPopUp: { files: ["surf-popup-1.mp3"], gain: 0.20, synth: null },
+  surfFall: { files: ["surf-wipeout-1.mp3"], gain: 0.24, synth: null },
   cinemaGull: { files: ["seagull-squawk-1.mp3"], gain: 0.085, synth: null },
   cinemaLaugh: { files: ["cinema-crowd-laugh-1.mp3"], gain: 0.045, synth: null },
   cinemaLand: { files: ["gag-boing-1.mp3"], gain: 0.080, synth: null },

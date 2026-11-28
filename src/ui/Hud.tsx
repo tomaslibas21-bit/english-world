@@ -132,7 +132,8 @@ export function Hud() {
   const toast = useTownToast(note === "toast");
   const questHud = hud.minimap.zone === "town" && !hud.ride && !hud.panel && !picking;
   const photoReady = useTownQuests((s) => s.camera) && questHud;
-  const touch = activeTouch || (!hud.modeScreen && photoReady && isPhoneDevice());
+  const surfTouch = (surfPrompt || surfing) && (hud.showTouch || isPhoneDevice());
+  const touch = activeTouch || surfTouch || (!hud.modeScreen && photoReady && isPhoneDevice());
   const requested = useTownQuests((s) => s.directions?.id);
   const directions = useStore((s) => questHud && notesVisible && requested && !s.hud.cave
     && !s.townToasts.some(({ toast }) => toast.sitId === ASK_WAY_SITUATION && toast.kind === "stamp") ? requested : undefined);
@@ -201,7 +202,7 @@ export function Hud() {
   const singleLine = touchPrompt && (touchSeat || kind === "bench" || kind === "read" || kind === "karaoke" || kind === "passport" || kind === "phonebooth");
   const libraryAction = kind === "library" || kind === "library-stand" || hud.prompt?.libraryDoor;
   // Boarding clears the prompt before the next HUD update publishes the ride kind.
-  const rideControls = !hud.modeScreen && (ride === "car" || ride === "boat" || (game as Game | null)?.rides?.riding)
+  const rideControls = !surfPrompt && !hud.modeScreen && (ride === "car" || ride === "boat" || (game as Game | null)?.rides?.riding)
     ? kind === "out" && !hud.panel && !hud.glyph && !picking : undefined;
   const prompt = hud.prompt;
   const actionText = touchPrompt && prompt && rideControls !== false ? touchActionText(prompt) : undefined;
@@ -787,7 +788,7 @@ function TouchControls({ road = false, stickOnly = false, rideControls }: { road
       {(ride === "car" || ride === "taxi") && <HornButton touch />}
       {/* the jump stays under the right thumb; with someone to talk to or a door to go through it moves over for that button
           (a second tap while in the air is a flip: every press goes to the game, which knows where the player is) */}
-      {prompt && (actionText !== undefined || prompt.kind === "passport" || prompt.kind === "phonebooth") && <button className="act-btn" aria-label={prompt.kind === "cinema" || prompt.kind === "movie-tickets" ? prompt.lt : prompt.kind === "read" ? prompt.label : prompt.kind === "phonebooth" ? L("Skambinti") : pc && prompt.kind === "passport" ? prompt.lt : undefined} style={prompt.kind === "gym" || prompt.kind === "movie-tickets" ? { fontSize: "min(0.95em, 16px)" } : undefined} onClick={() => game?.interact()} onTouchEnd={prompt.kind === "out" ? (e) => {
+      {prompt && (actionText !== undefined || prompt.kind === "passport" || prompt.kind === "phonebooth") && <button className="act-btn" aria-label={prompt.kind === "cinema" || prompt.kind === "movie-tickets" ? prompt.lt : prompt.kind === "read" ? prompt.label : prompt.kind === "phonebooth" ? L("Skambinti") : pc && prompt.kind === "passport" ? prompt.lt : undefined} style={prompt.kind === "gym" || prompt.kind === "movie-tickets" ? { fontSize: "min(0.95em, 16px)" } : undefined} onClick={() => game?.interact()} onTouchEnd={prompt.kind === "out" || prompt.kind === "surf" ? (e) => {
         // Ending a second touch while holding the brake or stick may produce no click.
         e.preventDefault();
         const touch = e.changedTouches[0];
