@@ -74,8 +74,19 @@ export function Cinema() {
             drag.current = { id: e.pointerId, x: e.clientX, aim: receiving.aim, moved: false };
           }
         }} onPointerMove={steer} onPointerUp={e => {
-          if (drag.current?.id === e.pointerId) drag.current.id = -1;
-        }} onPointerCancel={() => { drag.current = null; }}>
+          const gesture = drag.current;
+          if (gesture?.id !== e.pointerId) return;
+          // Capture sends the ensuing click to the picture. An ordinary sandwich tap still clicks the button.
+          if (gesture.moved && !paused && receiving) {
+            steer(e);
+            release();
+          }
+          drag.current = null;
+        }} onLostPointerCapture={e => {
+          if (drag.current?.id === e.pointerId) drag.current = null;
+        }} onPointerCancel={e => {
+          if (drag.current?.id === e.pointerId) drag.current = null;
+        }}>
         {title && <header className="cinema-card">
           <h1>{CINEMA_TITLE.es}</h1><small lang={HL}>{L(CINEMA_TITLE.lt)}</small>
         </header>}

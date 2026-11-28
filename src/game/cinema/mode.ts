@@ -8,7 +8,7 @@ import type { GameMode, ModeInput } from "../kit/modes";
 import { poolCalls } from "../pool/calls";
 import { HarborFilm } from "./film";
 import { reducedMotion } from "../quality";
-import { ACCENTS, BEATS, CATCH_TOLERANCE, CINEMA_SEAT, CINEMA_SEAT_PROMPT, CINEMA_TICKETS, FILM_FPS, FILM_SECONDS, HANDOFFS, PICKUP, SCORE_PULSE,
+import { ACCENTS, BEATS, CATCH_TOLERANCE, CINEMA_SEAT, CINEMA_SEAT_PROMPT, CINEMA_TICKETS, FILM_FPS, FILM_SECONDS, HANDOFFS, PICKUP, REACH_SETTLE, SCORE_PULSE,
   exposure, filmRect, scoreNote, type CatchSide, type HandoffPose } from "./program";
 import { cinemaOpening, useCinema } from "./state";
 
@@ -23,6 +23,8 @@ export class CinemaMode implements GameMode {
   private elapsed = 0;
   private lastExposure = -1;
   private lastAim = 0;
+  private weightFrom = 0;
+  private reachElapsed = REACH_SETTLE;
   private lastBeat = -1;
   private lastSize = "";
   private hold?: typeof HANDOFFS[number];
@@ -51,9 +53,10 @@ export class CinemaMode implements GameMode {
     this.film = new HarborFilm();
     this.elapsed = 0; this.lastExposure = this.lastBeat = -1; this.lastSize = "";
     this.hold = undefined; this.release = undefined; this.duckUntil = 0;
-    this.handoff = { side: this.nextSide, aim: 0 };
+    this.handoff = { side: this.nextSide, aim: 0, weight: 0 };
     this.nextSide = this.nextSide === -1 ? 1 : -1;
     this.lastAim = 0;
+    this.weightFrom = 0; this.reachElapsed = REACH_SETTLE;
     document.addEventListener?.("visibilitychange", this.onVisibility);
     this.host.prepare();
     this.host.place(CINEMA_SEAT.x, CINEMA_SEAT.z, CINEMA_SEAT.heading);
@@ -111,12 +114,13 @@ export class CinemaMode implements GameMode {
     }
     const resized = this.lastSize !== size;
     const steered = this.lastAim !== this.handoff.aim;
+    const weighted = !state.paused && this.advanceReach(dt, storyboard);
     const exposed = this.lastExposure !== time;
-    if (exposed || steered) {
+    if (exposed || steered || weighted) {
       this.film.pose(time, shot, Math.max(0, time - this.lastExposure), this.handoff);
       this.lastAim = this.handoff.aim;
     }
-    if (exposed || steered || resized) {
+    if (exposed || steered || weighted || resized) {
       this.film.draw(renderer, width, height, rect);
       this.lastSize = size; this.lastExposure = time;
     }
@@ -165,6 +169,17 @@ export class CinemaMode implements GameMode {
   private get aligned() { return Math.abs(this.handoff.aim - this.handoff.side) <= CATCH_TOLERANCE; }
   private get directionSample() { return poolCalls[this.handoff.side < 0 ? "left" : "right"].sample; }
 
+  private advanceReach(dt: number, storyboard: boolean) {
+    if (this.reachElapsed >= REACH_SETTLE) return false;
+    this.reachElapsed = storyboard ? REACH_SETTLE : Math.min(REACH_SETTLE, this.reachElapsed + dt);
+    // Three 24 fps exposures settle the stance while the film clock is held.
+    const u = Math.min(1, Math.floor((this.reachElapsed + 1e-9) * FILM_FPS) / (REACH_SETTLE * FILM_FPS));
+    const weight = this.weightFrom + (this.handoff.aim - this.weightFrom) * u * u * (3 - 2 * u);
+    if (weight === this.handoff.weight) return false;
+    this.handoff.weight = weight;
+    return true;
+  }
+
   action(name: string, value?: string | boolean) {
     if (!this.active) return;
     const { paused, playAlong } = useCinema.getState();
@@ -179,8 +194,14 @@ export class CinemaMode implements GameMode {
       }
       useCinema.setState({ playAlong: !playAlong, target: null });
     } else if (!paused && this.hold?.id === "catch" && name === "aim" && typeof value === "string") {
-      const aim = value === "left" ? this.handoff.aim - 0.5 : value === "right" ? this.handoff.aim + 0.5 : Number(value);
-      if (Number.isFinite(aim)) this.handoff.aim = Math.max(-1, Math.min(1, aim));
+      const aim = value === "left" ? this.handoff.aim - 0.25 : value === "right" ? this.handoff.aim + 0.25 : Number(value);
+      if (!Number.isFinite(aim)) return;
+      const next = Math.max(-1, Math.min(1, aim));
+      if (next !== this.handoff.aim) {
+        this.weightFrom = this.handoff.weight ?? 0;
+        this.reachElapsed = 0;
+        this.handoff.aim = next;
+      }
     } else if (!paused && this.hold && (name === "sandwich" || name === "tap-sandwich") && this.hold.id === value) {
       if (this.hold.id === "catch" && name === "sandwich" && !this.aligned) return;
       this.release = this.hold;

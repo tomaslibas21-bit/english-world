@@ -52,9 +52,10 @@ export const HANDOFFS = [
 ] as const;
 export type HandoffId = typeof HANDOFFS[number]["id"];
 export type CatchSide = -1 | 1;
-export const CATCH_TRAVEL = 0.82;
+export const CATCH_TRAVEL = 0.4;
 export const CATCH_TOLERANCE = 0.2;
-export type HandoffPose = { side: CatchSide | 0; aim: number; acknowledged?: HandoffId };
+export const REACH_SETTLE = 0.125;
+export type HandoffPose = { side: CatchSide | 0; aim: number; weight?: number; acknowledged?: HandoffId };
 
 // The reduced-motion storyboard uses the same cuts, with an additional exposure for each change of ownership.
 export function exposure(seconds: number, reduced: boolean, acknowledged?: HandoffId) {

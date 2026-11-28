@@ -479,15 +479,23 @@ describe("the museum cinema", () => {
       expect(Math.sign(film["hand"].x - initialPalm)).toBe(-side);
       if (shortcut) mode.action("tap-sandwich", "catch");
       else {
+        mode.action("aim", side < 0 ? "left" : "right"); frame(0);
+        expect(useCinema.getState().target?.catch).toMatchObject({ aim: -0.75 * side, ready: false });
+        mode.action("sandwich", "catch"); frame(0);
+        expect(mode["elapsed"]).toBe(BEATS.catchReady);
         mode.action("aim", String(side)); frame(0);
         expect(useCinema.getState().target?.catch?.ready).toBe(true);
+        expect(mode["handoff"].weight).toBe(-side);
+        frame(1 / FILM_FPS);
+        expect(mode["handoff"].weight).not.toBe(-side);
+        frame(2 / FILM_FPS);
+        expect(mode["handoff"].weight).toBe(side);
         expect(film["hand"].x).toBeCloseTo(frozen.x, 2);
         mode.action("sandwich", "catch");
       }
-      const forearm = film["keeper"].joint("foreR").rotation.clone();
       frame(0);
       expect(mode["elapsed"]).toBe(BEATS.catchReady + 1 / FILM_FPS);
-      expect(film["keeper"].joint("foreR").rotation.y).toBeLessThan(forearm.y - 0.2);
+      expect(mode["handoff"].acknowledged).toBe("catch");
       expect(pluck.mock.calls).toEqual([[PICKUP.hz, PICKUP.length, PICKUP.level]]);
       frame(BEATS.catch - mode["elapsed"]);
       expect(film["hand"].distanceTo(film["lunch"].position)).toBeLessThan(0.001);
@@ -495,6 +503,45 @@ describe("the museum cinema", () => {
       mode.exit();
     }
     expect(sides).toEqual(new Set([-1, 1]));
+  });
+
+  it("frames the planted stance while the hand leads the body into either catch", () => {
+    vi.stubGlobal("window", { navigator: { maxTouchPoints: 1 }, screen: { width: 844, height: 390 } });
+    const film = new HarborFilm();
+    const { renderer } = projector();
+    const keeper = film["keeper"];
+    const ankles = () => (["shinL", "shinR"] as const).map(joint => {
+      const shin = keeper.joint(joint);
+      return shin.localToWorld(new THREE.Vector3(0, shin.position.y, 0));
+    });
+    try {
+      for (const side of [-1, 1] as const) {
+        const hold = (aim: number, weight: number) => film.pose(BEATS.catchReady, 5, 0, { side, aim, weight });
+        hold(0, 0);
+        const feet = ankles(), hanging = film["lunch"].position.clone();
+        const initialHandX = film["hand"].x, initialHipX = keeper.root.position.x;
+        hold(side, 0);
+        expect((film["hand"].x - initialHandX) * side).toBeGreaterThan(0.17);
+        expect(keeper.root.position.x).toBe(initialHipX);
+        hold(side, side);
+        expect((keeper.root.position.x - initialHipX) * side).toBeGreaterThan(0.1);
+        expect(film["lunch"].position.distanceTo(hanging)).toBeLessThan(0.001);
+        expect(Math.abs(film["hand"].x - hanging.x)).toBeLessThan(0.03);
+        film.draw(renderer, 844, 390);
+        for (const [i, foot] of ankles().entries()) {
+          expect(foot.distanceTo(feet[i])).toBeLessThan(0.01);
+          expect(foot.clone().project(film["camera"]).y).toBeGreaterThan(-0.96);
+        }
+        const handoff = { side, aim: side, weight: side, acknowledged: "catch" } as const;
+        film.pose(BEATS.catch, 5, 0, handoff);
+        const contactY = film["hand"].y;
+        const wrist = keeper.joint("foreR").quaternion.clone();
+        film.pose(BEATS.catch, 5, 0, { ...handoff, acknowledged: undefined });
+        expect(keeper.joint("foreR").quaternion.angleTo(wrist)).toBeCloseTo(0.144, 2);
+        film.pose(BEATS.catch + 2 / FILM_FPS, 5, 0, handoff);
+        expect(film["hand"].y).toBeLessThan(contactY - 0.025);
+      }
+    } finally { film.dispose(); }
   });
 
   it("renders the title, accessible dialog name and helper-language controls", () => {
@@ -625,8 +672,13 @@ describe("the museum cinema", () => {
           expect(Math.max(-lunch.min.x, lunch.max.x, -lunch.min.y, lunch.max.y), `lunch silhouette at ${at}`).toBeLessThan(1);
           if (width < height) expect((lunch.max.x - lunch.min.x) * width / 2, `lunch width at ${at}`).toBeGreaterThanOrEqual(28);
           if (t === BEATS.toss) expect(film["lunch"].position.distanceTo(film["bill"])).toBeLessThan(0.001);
-          if (t < BEATS.catchReady || shot !== 5) continue;
-          for (const [dx, dy] of [[-0.1, 0.05], [0.1, 0.05], [0, -0.12]]) {
+          if (t === BEATS.catchReady) {
+            const rect = filmRect(width, height);
+            const hit = film.target(rect);
+            expect(Math.min(hit.x, hit.y, rect.width - hit.x, rect.height - hit.y)).toBeGreaterThanOrEqual(30);
+          }
+          if (shot !== 5) continue;
+          for (const [dx, dy] of [[-0.1, 0.05], [0.1, 0.05], [0, 0.13], [0, -0.12]]) {
             const face = film["keeper"].headJoint.localToWorld(point.set(dx, dy, 0.2)).project(camera);
             for (const { min, max } of [gull, lunch]) {
               expect(face.x >= min.x && face.x <= max.x && face.y >= min.y && face.y <= max.y, `face clear at ${at}`).toBe(false);
