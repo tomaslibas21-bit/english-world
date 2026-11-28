@@ -6,6 +6,13 @@ export const CAPTURE_RELEASE_TIMEOUT = 1200;
 /** A private (strict) capture waits this much longer for the recogniser's real end. iPhones can omit onend
  *  entirely, and a lease that never ends would keep every voice in the game silent (owner, 28 Nov 2026). */
 export const STRICT_CAPTURE_RELEASE_TIMEOUT = 2500;
+/** iPhone: after the microphone is released the native session is still leaving its call (voice-processing)
+ *  mode for a moment; a sentence started inside that window comes out loud, then drops (owner's report, 28 Nov
+ *  2026: 21.020 s play vs 20.994 s release). Recorded voices start at least this long after a release. */
+export const CAPTURE_SETTLE_MS = 500;
+let lastCaptureRelease = Number.NEGATIVE_INFINITY;
+/** Milliseconds since the last microphone release (Infinity before the first one). */
+export function msSinceCaptureRelease(): number { return Date.now() - lastCaptureRelease; }
 let recoveryPending = false;
 let playbacks = 0;
 let leaseId = 0, unconfirmed = 0;
@@ -106,6 +113,7 @@ export function captureAudio(recognizerId?: number, options: { requireEnd?: bool
     clearTimeout(timer);
     clearTimeout(strictTimer);
     captures.delete(done);
+    lastCaptureRelease = Date.now();
     if (!captures.size) tellMicrophoneWatchers(false);
     if (reason !== "recognition-end") { timedOut = true; unconfirmed++; }
     settleConfirmed();
