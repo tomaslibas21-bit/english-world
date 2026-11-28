@@ -1,3 +1,5 @@
+import { isRuinsChat } from "../content/ruinsChats";
+import { GameExit } from "./kit/GameExit";
 import { isTownQuest } from "../content/townQuests";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { chipLabel } from "./chip-label";
@@ -200,7 +202,11 @@ export function Conversation() {
       const t = e.target;
       if (!(t instanceof Element)) return;
       if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) {
-        if (e.key === "Escape") t.blur();
+        if (e.key === "Escape") {
+          const { conv, hud } = useStore.getState();
+          if (conv.active && isRuinsChat(conv.sitId) && !hud.panel && !e.defaultPrevented) game?.closeConversation();
+          else t.blur();
+        }
         return;
       }
       const k = e.key.toLowerCase();
@@ -236,6 +242,7 @@ export function Conversation() {
   }, []);
 
   if (!conv.active || !sit) return null;
+  const ruins = isRuinsChat(sit.id);
   const formal = !addressInformal(npc);
   const gender = useStore.getState().progress.profile?.gender ?? "m";
 
@@ -261,7 +268,7 @@ export function Conversation() {
   const retryWithMic = supported && !conv.typing;
   return (
     <>
-    <div className="convo" ref={panelRef} data-pad-scope="convo" data-phase={conv.phase} data-box-office={boxOffice || undefined} data-call-opening={openingCall || undefined} role="dialog" aria-label={L("Pokalbis: {name}", { name: npc?.name ?? "" })}>
+    <div className="convo" ref={panelRef} data-pad-scope="convo" data-phase={conv.phase} data-ruins={ruins || undefined} data-box-office={boxOffice || undefined} data-call-opening={openingCall || undefined} role="dialog" aria-label={L("Pokalbis: {name}", { name: npc?.name ?? "" })}>
       <div className="convo-tools">
       {townPhone && <PhoneCallHeader key={conv.run} />}
       <div className="convo-head">
@@ -277,7 +284,9 @@ export function Conversation() {
         <div className="head-actions">
           <button className="close-x" onClick={() => game?.restartScenario()} title={L("Pradėti šį pokalbį iš naujo")} aria-label={L("Pradėti iš naujo")}><Icon name="restart" /></button>
           <button className="close-x" onClick={() => { game?.closeConversation(); useStore.getState().setHud({ panel: "scenarios" }); }} title={L("Visos situacijos")} aria-label={L("Visos situacijos")}><Icon name="list" /></button>
-          <button className={"close-x" + (livePhone ? " hang-up" : "")} data-pad-back onClick={() => game?.closeConversation()} title={keyboardHints ? L("Baigti pokalbį (Esc)") : L("Baigti pokalbį")} aria-label={L("Baigti pokalbį")}><Icon name={livePhone ? "phoneCall" : "close"} /></button>
+          {ruins ? <GameExit iconOnly lang={HL} label={HL === "lt" ? "Baigti" : HL === "es" ? "Salir" : L("Išeiti")}
+            aria-keyshortcuts="Escape" onClick={() => game?.closeConversation()} /> :
+          <button className={"close-x" + (livePhone ? " hang-up" : "")} data-pad-back onClick={() => game?.closeConversation()} title={keyboardHints ? L("Baigti pokalbį (Esc)") : L("Baigti pokalbį")} aria-label={L("Baigti pokalbį")}><Icon name={livePhone ? "phoneCall" : "close"} /></button>}
         </div>
       </div>
 
@@ -377,6 +386,7 @@ function EndCard({ sit }: { sit: SituationDef }) {
   const earned = stars(sitProgress(progress, sit.id));
   const kind = keepsakeFor(sit.id);
   const light = game?.light;
+  const stayOnLawn = !light && isRuinsChat(sit.id);
   const modeOffer = !light && game?.modeOffer(sit.id);
   const nextId = game?.nextScenarioId(sit.id);
   const next = nextId ? SITUATION_BY_ID[nextId] : undefined;
@@ -414,6 +424,7 @@ function EndCard({ sit }: { sit: SituationDef }) {
         {completed && kind && <div className="ended-keepsake"><KeepsakeIcon kind={kind} /> {L("Gavai {item}", { item: L(KIND[kind].accusative) })}</div>}
         {newExpressions.length > 0 && <div className="ended-sub">{L("Naujų frazių užrašinėje: {n}", { n: newExpressions.length })}</div>}
       </div>}
+      {stayOnLawn && <button className="btn ended-continue" onClick={close}><Icon name="walk" size={18} /> {L("Tęsti")}</button>}
       {!baristaOffer && modeAction}
       {light ? (
         <div className="sit-actions">
@@ -421,19 +432,20 @@ function EndCard({ sit }: { sit: SituationDef }) {
           <button className="btn soft" onClick={restart}><Icon name="restart" size={18} /> {L("Dar kartą")}</button>
           <button className="btn ghost" onClick={showAll}><Icon name="list" size={18} /> {L("Visos situacijos")}</button>
         </div>
-      ) : completed ? (
+      ) : completed || stayOnLawn ? (
         <>
-          {next && <EndDestination sit={next} close={close} />}
+          {!stayOnLawn && next && <EndDestination sit={next} close={close} />}
           <div className="sit-actions ended-secondary">
-            <div>
+            {!stayOnLawn && <div>
               <button className="btn soft small" onClick={close}><Icon name="walk" size={17} /> {L("Tęsti")}</button>
               {nextId && <button className="btn ghost small" onClick={startNext}><Icon name="arrowRight" size={17} /> {L("Kita situacija")}</button>}
-            </div>
+            </div>}
             <div>
               <button className="btn ghost small" onClick={showAll}><Icon name="list" size={17} /> {L("Visos situacijos")}</button>
               <button className="btn ghost small" onClick={restart}><Icon name="restart" size={17} /> {L("Dar kartą")}</button>
             </div>
           </div>
+          {stayOnLawn && next && <EndDestination sit={next} close={close} />}
         </>
       ) : (
         <>

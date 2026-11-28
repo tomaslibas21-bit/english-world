@@ -2,8 +2,8 @@
 // together (the gateway has a cell of the way-finding grid to walk through, the stairs rise evenly to the landing, the
 // people stand on the lawn with a way to each from the beach's end), and the people's chats are short and off the route.
 import { describe, expect, it } from "vitest";
-import { Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
-import { RUINS, ruins, ruinsBounds, ruinsStairY, ruinsWalk, type Part } from "@/game/world/mexican";
+import { Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Scene, Vector3 } from "three";
+import { RUINS, ruins, ruinsBounds, ruinsGround, ruinsStairY, ruinsWalk, type Part } from "@/game/world/mexican";
 import { Colliders } from "@/game/world/util";
 import { NavGrid } from "@/game/nav";
 import { WORLD } from "@/game/world/layout";
@@ -13,6 +13,12 @@ import { SITUATION_BY_ID } from "@/content/situations";
 import { ROUTE } from "@/content/route";
 import { NPCS } from "@/content/npcs";
 import { LOCATIONS } from "@/content/locations";
+
+import { isRuinsChat } from "@/content/ruinsChats";
+import { ruinsTalkReferent } from "@/game/world/talkNatural";
+import { createCharacter } from "@/game/characters";
+import { TalkFraming } from "@/game/talkFraming";
+import type { TalkLayout } from "@/game/talkLayout";
 
 const CHATS = ["x06-custodio", "x07-pintora", "x08-rosario"];
 const R = THEME.ruins!;
@@ -139,6 +145,16 @@ describe("the ruins' plan", () => {
     expect(floorY(R.x + 5, R.z + 10)).toBe(0);
   });
 
+  it("distinguishes the actual treads, landing and lawn from nearby shore", () => {
+    const { stairs, landing } = RUINS;
+    expect(ruinsGround(0, stairs.foot)).toBe("stairs");
+    expect(ruinsGround(stairs.half, stairs.top + 0.5)).toBe("stairs");
+    expect(ruinsGround(landing.half, landing.back)).toBe("landing");
+    expect(ruinsGround(4, stairs.foot + 1)).toBe("lawn");
+    expect(ruinsGround(stairs.half + 1, stairs.top + 1)).toBeUndefined();
+    expect(ruinsGround(0, landing.back - 0.1)).toBeUndefined();
+  });
+
   it("from the beach's end there is a way in through the gateway to each of the people, to the foot of the stairs and up to the landing", () => {
     const { nav } = plan();
     const from: [number, number] = [WORLD.minX + 5, R.z + RUINS.gate];
@@ -191,6 +207,26 @@ describe("the people of the ruins", () => {
     }
   });
 
+  it("uses the three authored line keys and their props only at the ruins", () => {
+    const [stairs, brush, pepe] = CHATS.map(ruinsTalkReferent);
+    expect([stairs, brush, pepe].map((ref) => [ref?.lines, ref?.kind, ref?.prop])).toEqual([
+      [["climb", "up"], "point", "stairs"], [["greet"], "brush", "canvas"], [["is_iguana"], "look", "stone"],
+    ]);
+    for (const [i, id] of CHATS.entries()) {
+      expect(isRuinsChat(id)).toBe(true);
+      const ref = [stairs, brush, pepe][i]!;
+      for (const line of ref.lines) expect(SITUATION_BY_ID[id].lines[line]).toBeDefined();
+    }
+    expect(stairs!.point.x).toBe(R.x);
+    expect(stairs!.point.z - R.z).toBeCloseTo(RUINS.stairs.foot + 0.18);
+    expect(brush!.point.x - R.x).toBeCloseTo(RUINS.easel.x);
+    expect(brush!.point.z - R.z).toBeCloseTo(RUINS.easel.z + 0.38);
+    expect(pepe!.point.x - R.x).toBeCloseTo(RUINS.rock.x + 0.05);
+    expect(pepe!.point.z - R.z).toBeCloseTo(RUINS.rock.z);
+    expect(isRuinsChat("s72-cafe")).toBe(false);
+    expect(ruinsTalkReferent("s72-cafe")).toBeUndefined();
+  });
+
   it("the keeper and the weaver say usted, the young painter tú", () => {
     expect(NPCS.custodio.informal).toBeFalsy();
     expect(NPCS.rosario.informal).toBeFalsy();
@@ -198,5 +234,64 @@ describe("the people of the ruins", () => {
     expect(NPCS.pintora.gender).toBe("f");
     expect(NPCS.rosario.gender).toBe("f");
     expect(NPCS.custodio.gender).toBe("m");
+  });
+});
+
+
+describe("the ruins conversations' camera", () => {
+  const widths = [375, 1280];
+  it.each(widths)("fits each speaker and physical referent at %ipx", (width) => {
+    const height = width === 375 ? 667 : 800;
+    const picture = { x0: 10, x1: width === 375 ? 365 : 755, y0: 10, y1: width === 375 ? 177 : 790 };
+    const screen: TalkLayout = { width, height, viewportHeight: height, picture,
+      shiftX: width / 2 - (picture.x0 + picture.x1) / 2,
+      shiftY: height / 2 - (picture.y0 + (picture.y1 - picture.y0) * 0.46),
+      obstacles: width === 375 ? [{ x0: 290, x1: 375, y0: 114, y1: 167 }] : [] };
+    const parts: Part[] = [];
+    ruins(parts, R.x, R.z, undefined, true);
+    const material = new MeshBasicMaterial(), scene = new Scene();
+    for (const [geometry] of parts) scene.add(new Mesh(geometry, material));
+    const learner = createCharacter(NPCS.custodio.look);
+    scene.add(learner.root);
+    const actors = CHATS.map((id) => {
+      const npc = SITUATION_BY_ID[id].npc;
+      const { x, z, rot, ax, az } = THEME.outdoorNpcs.find((a) => a.npc === npc)!;
+      const ch = createCharacter(NPCS[npc].look);
+      ch.root.position.set(x, 0, z);
+      ch.root.rotation.y = rot;
+      ch.update(0);
+      scene.add(ch.root);
+      return { id, ch, ax: ax!, az: az!, rot };
+    });
+    const lens = new PerspectiveCamera(50, width / height, 0.1, 900);
+    try {
+      for (const { id, ch, ax, az, rot } of actors) {
+        learner.root.position.set(ax, 0, az);
+        learner.root.rotation.y = rot + Math.PI;
+        learner.update(0);
+        const referent = ruinsTalkReferent(id)!;
+        const shot = new TalkFraming().fit({ speaker: { ch, rot }, learner, people: actors.map((a) => a.ch),
+          scene, screen, lens, max: 30, referent, allowNear: false });
+        expect(shot, id).not.toBeNull();
+        lens.position.copy(shot!.pos);
+        lens.lookAt(shot!.look);
+        lens.fov = shot!.fov;
+        lens.setViewOffset(width, height, screen.shiftX + shot!.dx, screen.shiftY + shot!.dy, width, height);
+        lens.updateMatrixWorld();
+        for (const p of [ch.headJoint.getWorldPosition(new Vector3()), referent.point, ...referent.frame]) {
+          const ndc = p.clone().project(lens);
+          const x = (ndc.x + 1) * width / 2, y = (1 - ndc.y) * height / 2;
+          expect(x, `${id} x = ${x}, y = ${y}, pose = ${shot!.pos.toArray()}`).toBeGreaterThanOrEqual(picture.x0);
+          expect(x, id).toBeLessThanOrEqual(picture.x1);
+          expect(y, id).toBeGreaterThanOrEqual(picture.y0);
+          expect(y, id).toBeLessThanOrEqual(picture.y1);
+        }
+      }
+    } finally {
+      learner.dispose?.();
+      for (const { ch } of actors) ch.dispose?.();
+      for (const [geometry] of parts) geometry.dispose();
+      material.dispose();
+    }
   });
 });

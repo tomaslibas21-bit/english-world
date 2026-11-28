@@ -48,7 +48,7 @@ const POLICIES: Record<string, Policy> = {
   "photo-confirm": { rank: 105 },
   "word-setup": { rank: 90, first: DEFAULT, back: CLOSE },
   "native-modal": { rank: 120, first: "summary", back: CLOSE },
-  ended: { rank: 75, first: ".ended-destination button, .ended-main .btn, button[class$='-cta']", back: ".convo-head [data-pad-back]" },
+  ended: { rank: 75, first: ".ended-continue, .ended-destination button, .ended-main .btn, button[class$='-cta']", back: ".convo-head [data-pad-back]" },
   meeting: { rank: 74, first: ANSWER },
   convo: { rank: 70, first: `${ANSWER}, .guide .chip` },
   score: { rank: 65, flow: ".mode-score-card" },
@@ -437,6 +437,9 @@ export class GamepadView {
       const restore = this.pending;
       this.pending = undefined;
       this.restore(restore);
+    } else if (this.connected && active !== previous && active?.matches(".convo[data-ruins] .ended-box")
+      && useStore.getState().hud.input === "gamepad") {
+      this.focusFirst(active);
     } else if (this.connected && this.opening && active?.dataset.padScope === "drawer") {
       this.opening = false;
       const key = this.toolbarReturn;
@@ -704,14 +707,15 @@ export class GamepadView {
       this.debug.lastAction = "back";
       return;
     }
-    if (this.lastField && kind(root) === "convo") {
+    const ruins = this.lastField && root.closest(".convo[data-ruins]");
+    if (!ruins && this.lastField && kind(root) === "convo") {
       const items = this.controls(root);
       const target = items.find((item) => item.matches(`${ANSWER}, .guide .chip`)) ??
         items.find((item) => item.matches(".guide-toggle, .audio-recovery .link-btn, .type-toggle"));
       if (target && this.focus(root, target)) this.debug.lastAction = "back";
       return;
     }
-    if (this.lastField && kind(root) !== "info" && kind(root) !== "native-modal") return;
+    if (!ruins && this.lastField && kind(root) !== "info" && kind(root) !== "native-modal") return;
     if (this.auxiliary?.root === root) {
       this.leaveAuxiliary();
       this.debug.lastAction = "back";

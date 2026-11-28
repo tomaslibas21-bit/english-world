@@ -4,6 +4,8 @@ import * as THREE from "three";
 import { EDITION } from "../edition";
 import type { CameraRig } from "./camera";
 import type { GameCharacter } from "./characters";
+import type { TalkReferent } from "./world/talkNatural";
+import { richFx } from "./quality";
 import type { OcclusionField } from "./occlusion";
 import { watchTalkLayout, type TalkLayout } from "./talkLayout";
 import { COUNTER_PHONE_SHOTS, covers, type Body, type CounterPhoneLens, type Shot } from "./talkShot";
@@ -25,6 +27,7 @@ interface FitInput {
   wild?: Pick<NonNullable<CameraRig["space"]>, "inside" | "free">;
   field?: OcclusionField;
   max: number;
+  referent?: TalkReferent;
   previous?: Framing;
   presented?: { pos: THREE.Vector3; look: THREE.Vector3 };
   allowNear?: boolean;
@@ -272,6 +275,7 @@ interface Candidate extends Framing {
   facing: number;
   quality: number;
   prior: boolean;
+  paired: boolean;
 }
 
 function cylinder(character: GameCharacter, radius: number): Body {
@@ -331,7 +335,7 @@ export class TalkFraming {
 
   fit(input: FitInput): Framing | null {
     const started = performance.now();
-    const { speaker, learner, screen, lens, room, wild, field, previous, presented, scene } = input;
+    const { speaker, learner, screen, lens, room, wild, field, previous, presented, scene, referent } = input;
     const { width: w, height: h, picture, obstacles } = screen;
     scene.updateMatrixWorld(true);
     const head = posedHead(speaker.ch, lens.layers);
@@ -364,6 +368,9 @@ export class TalkFraming {
     const counterApproach = room && !wild && turnsToLearner && front.dot(authored) > 0.85;
     const focus = head.middle.clone().addScaledVector(front, Math.min(0.18, apart * 0.05));
     focus.y -= 0.12;
+    const pairFocus = referent && focus.clone().lerp(referent.point, referent.kind === "point" ? 0.43 : 0.5);
+    const pairPoints = referent && [referent.point, ...referent.frame,
+      ...(referent.kind === "point" ? [feet.clone().add(new THREE.Vector3(0, 1.18, 0))] : [])];
 
     const camera = new THREE.PerspectiveCamera(50, w / h, TALK_NEAR, lens.far);
     camera.layers.mask = lens.layers.mask;
@@ -416,7 +423,7 @@ export class TalkFraming {
       placeLens(f);
       if (recenter) {
         shift(0, 0);
-        project(head.landmarks[0]);
+        project(f.paired ? f.look : head.landmarks[0]);
         f.dx = projected.x - aimX;
         f.dy = projected.y - aimY;
       }
@@ -438,7 +445,7 @@ export class TalkFraming {
       const pad = MOTION_MARGIN * camera.projectionMatrix.elements[5] * h / 2 / Math.max(0.01, depth - MOTION_MARGIN);
       x0 -= pad * (1 + spreadX); x1 += pad * (1 + spreadX);
       y0 -= pad * (1 + spreadY); y1 += pad * (1 + spreadY);
-      if (recenter) {
+      if (recenter && !f.paired) {
         // In the cave the opening must also contain the original chest point.
         let bottom = y1;
         if (wild && project(chest)) bottom = Math.max(bottom, projected.y);
@@ -447,6 +454,20 @@ export class TalkFraming {
         dx += THREE.MathUtils.clamp(insideShift(x0 - dx, x1 - dx, picture.x0, picture.x1), -8, 8);
         const vertical = insideShift(y0 - dy, bottom - dy, picture.y0, picture.y1);
         dy += wild ? vertical : THREE.MathUtils.clamp(vertical, -8, 8);
+        f.dx += dx; f.dy += dy;
+        x0 -= dx; x1 -= dx; y0 -= dy; y1 -= dy;
+        shift(f.dx, f.dy);
+      }
+      if (recenter && f.paired && pairPoints) {
+        let left = x0, right = x1, top = y0, bottom = y1;
+        for (const point of pairPoints) {
+          if (!project(point)) return false;
+          left = Math.min(left, projected.x); right = Math.max(right, projected.x);
+          top = Math.min(top, projected.y); bottom = Math.max(bottom, projected.y);
+        }
+        if (right - left > picture.x1 - picture.x0 || bottom - top > picture.y1 - picture.y0) return false;
+        const dx = (left + right - picture.x0 - picture.x1) / 2;
+        const dy = insideShift(top, bottom, picture.y0 + 3, picture.y1 - 3);
         f.dx += dx; f.dy += dy;
         x0 -= dx; x1 -= dx; y0 -= dy; y1 -= dy;
         shift(f.dx, f.dy);
@@ -460,6 +481,7 @@ export class TalkFraming {
           required.y0 = Math.min(required.y0, projected.y); required.y1 = Math.max(required.y1, projected.y);
         };
         include(legacyFace);
+        if (f.paired) pairPoints?.forEach(include);
         if (wild) include(chest);
         const move = clearShift(bounds, required, picture, obstacles);
         if (move) {
@@ -471,17 +493,19 @@ export class TalkFraming {
       }
       const margin = Math.min(bounds.x0 - picture.x0, picture.x1 - bounds.x1, bounds.y0 - picture.y0, picture.y1 - bounds.y1);
       f.clearance = obstacles.reduce((gap, box) => Math.min(gap, boxGap(bounds, box)), margin);
+      if (f.paired && !pairPoints?.every((p) => inPicture(p) && !obstacles.some((box) =>
+        projected.x > box.x0 && projected.x < box.x1 && projected.y > box.y0 && projected.y < box.y1))) return false;
       if (f.clearance < -0.0001 || !head.landmarks.every(inPicture) || !inPicture(legacyFace) || (wild && !inPicture(chest))) return false;
       project(head.crown);
       const crown = projected.y;
       project(head.chin);
       f.size = Math.abs(crown - projected.y) * 100 / screen.viewportHeight;
-      if (distanceToBand(f.size, minSize, maxSize) > 0) return false;
+      if (distanceToBand(f.size, f.paired ? (portrait ? 4.3 : 5.2) : minSize, maxSize) > 0) return false;
       project(legacyTop);
       const top = projected.y;
       project(feet);
       f.tall = projected.y - top;
-      if (desktop && f.tall < 120) return false;
+      if (desktop && f.tall < (f.paired ? 88 : 120)) return false;
 
       offset.subVectors(f.pos, feet).setY(0).normalize();
       f.angle = offset.dot(front);
@@ -490,6 +514,7 @@ export class TalkFraming {
       f.facing = offset.dot(head.forward);
       if (turnsToLearner) f.facing = Math.min(f.facing, offset.dot(front));
       if (f.facing < FRONT_LIMIT) return false;
+      if (f.paired && referent && crossesBody(f.pos, referent.point, me, edge)) return false;
       const showShoulder = project(shoulder) && projected.y > picture.y0 && projected.y < picture.y1 + 48;
       const shoulderAtEdge = showShoulder && (Math.abs(projected.x - picture.x0) < 55 || Math.abs(projected.x - picture.x1) < 55);
       // Eye-level views leave more of the expression visible under brows, glasses and hat brims.
@@ -509,7 +534,7 @@ export class TalkFraming {
       return head.landmarks.some((p) => crossesBody(f.pos, p, me, edge) || crowd.some((body) => crossesBody(f.pos, p, body, edge)));
     };
 
-    const add = (pos: THREE.Vector3, look: THREE.Vector3, kind: Candidate["kind"], yaw: number, old?: Framing, phoneLens?: CounterPhoneLens) => {
+    const add = (pos: THREE.Vector3, look: THREE.Vector3, kind: Candidate["kind"], yaw: number, old?: Framing, phoneLens?: CounterPhoneLens, paired = false) => {
       if (pos.distanceToSquared(head.middle) > input.max ** 2) return;
       const target = phoneLens ? preferred * (phoneLens.sizeScale ?? 1)
         : kind === "cave" ? caveSize : short && kind === "counter" ? 10.1 : preferred;
@@ -518,15 +543,20 @@ export class TalkFraming {
       const maxFov = phoneLens ? phoneLens.maxFov ?? 150
         : portrait && (kind === "front" || kind === "level" || kind === "close" || kind === "near" || kind === "cave") ? 114 : short ? 94 : 80;
       const adaptive = short || kind !== "shoulder";
-      const fov = old?.fov ?? (adaptive ? THREE.MathUtils.clamp(2 * Math.atan(h * camera.zoom / (2 * focal)) / RAD, 50, maxFov) : 50);
+      const fov = old?.fov ?? (paired ? (portrait ? 64 : 50) : adaptive ? THREE.MathUtils.clamp(2 * Math.atan(h * camera.zoom / (2 * focal)) / RAD, 50, maxFov) : 50);
       const f: Candidate = { pos, look, fov, nearPlane: old?.nearPlane ?? phoneLens?.nearPlane ?? TALK_NEAR, dx: 0, dy: 0, kind, yaw,
-        prior: !!old, clearance: 0, size: 0, tall: 0, angle: 0, facing: 0, quality: 0, clear: false, blend: false };
+        paired, prior: !!old, clearance: 0, size: 0, tall: 0, angle: 0, facing: 0, quality: 0, clear: false, blend: false };
       stats.poses++;
       if (!measure(f, true)) {
-        // Try the widest authored field when a compact opening clips the close shot.
-        if (!short || !phoneLens?.maxFov || f.fov >= maxFov) return;
-        f.fov = maxFov;
-        if (!measure(f, true)) return;
+        if (paired) {
+          f.fov += 14;
+          if (!measure(f, true)) return;
+        } else {
+          // Try the widest authored field when a compact opening clips the close shot.
+          if (!short || !phoneLens?.maxFov || f.fov >= maxFov) return;
+          f.fov = maxFov;
+          if (!measure(f, true)) return;
+        }
       }
       if (blockedByBody(f)) return;
       const zoom = sidewaysPhone ? phoneLens?.sidewaysZoom : undefined;
@@ -555,6 +585,22 @@ export class TalkFraming {
         focus.y + Math.tan(down * RAD) * distance, head.middle.z + axis.z * f + axis.x * s);
       add(pos, focus, kind, yaw);
     };
+
+    if (referent && pairFocus) {
+      // Look from the front quarter, using the depth between the speaker and the object to fit the narrow strip.
+      const spread = focus.distanceTo(referent.point);
+      const distant = referent.kind === "point";
+      const distances = distant ? [4.5, 6.2, 8.2, 10.1] : [2.8 + spread * 0.48, 3.8 + spread * 0.62];
+      const lifts = distant ? [1.2, 2.6, 3.35] : [0.45, 0.85];
+      for (const turn of [-74, -57, -32, 32, 47, 61, 76]) for (const distance of distances) {
+        const f = Math.cos(turn * RAD) * distance, s = Math.sin(turn * RAD) * distance;
+        for (const lift of lifts) {
+          const pos = new THREE.Vector3(head.middle.x + basis.x * f - basis.z * s,
+            head.middle.y + lift, head.middle.z + basis.z * f + basis.x * s);
+          add(pos, pairFocus, "front", turn, undefined, undefined, true);
+        }
+      }
+    }
 
     const estimate = THREE.MathUtils.clamp((head.crown.y - head.chin.y) * defaultFocal / (screen.viewportHeight * preferred / 100), 1.2, input.max * 0.9);
     if (counterShot) {
@@ -622,6 +668,7 @@ export class TalkFraming {
     const region = head.bounds.clone();
     for (const f of candidates) region.expandByPoint(f.pos);
     if (wild) region.expandByPoint(chest);
+    if (referent) region.expandByPoint(referent.point);
     if (presented && region.distanceToPoint(presented.pos) < 0.4) region.expandByPoint(presented.pos);
     region.expandByScalar(0.23);
     stats.meshes = this.meshes.prepare(scene, speaker.ch.root, camera, region);
@@ -643,11 +690,16 @@ export class TalkFraming {
         const hit = this.meshes.blocker(f.pos, p, stats);
         if (hit) return hit;
       }
+      if (f.paired && referent) {
+        const hit = this.meshes.blocker(f.pos, referent.point, stats, 0.93);
+        if (hit) return hit;
+      }
       // The cave's analytic rock check and drawn rock both guard the head and chest.
       return wild ? this.meshes.blocker(f.pos, legacyFace, stats) ?? this.meshes.blocker(f.pos, chest, stats) : null;
     };
     const compare = (a: Candidate, b: Candidate) =>
-      (counterShot?.fallback ? Number(b.kind === "counter-phone") - Number(a.kind === "counter-phone") : 0)
+      Number(b.paired) - Number(a.paired)
+      || (counterShot?.fallback ? Number(b.kind === "counter-phone") - Number(a.kind === "counter-phone") : 0)
       || Number(b.facing >= FACE_PREFERENCE) - Number(a.facing >= FACE_PREFERENCE)
       || (a.facing < FACE_PREFERENCE && b.facing < FACE_PREFERENCE ? b.facing - a.facing : 0)
       || Number(b.kind === "counter-phone") - Number(a.kind === "counter-phone")
@@ -663,6 +715,13 @@ export class TalkFraming {
       return f;
     };
     const best = pick(() => true);
+    if (best?.paired) {
+      pick((f) => f.paired && f.pos.y > best.pos.y + 0.6);
+      pick((f) => f.paired && f.yaw * best.yaw < 0);
+      pick((f) => f.paired && Math.abs(f.yaw - best.yaw) >= 14);
+      pick((f) => f.paired);
+      pick((f) => !f.paired);
+    }
     if (best?.kind === "counter-phone") pick((f) => f.kind !== "counter-phone");
     const first = pick((f) => f.kind === "shoulder" && !f.prior);
     if (first) pick((f) => f.kind === "shoulder" && f.yaw * first.yaw < 0);
@@ -772,8 +831,9 @@ export class TalkPresentation {
     const animate = !this.covered() && !this.reducedMotion;
     const opening = !this.shot;
     const presented = animate ? { pos: cam.position, look: rig.presentedLook } : undefined;
-    const shot = this.framing.fit({ ...this.inputs(), speaker, lens: cam, screen: layout,
-      previous: wasMoving ? undefined : this.views.get(speaker), presented, allowNear: opening && animate });
+    const inputs = this.inputs();
+    const shot = this.framing.fit({ ...inputs, speaker, lens: cam, screen: layout,
+      previous: wasMoving ? undefined : this.views.get(speaker), presented, allowNear: opening && animate && (!inputs.referent || richFx()) });
     if (!shot?.clear || !this.valid(speaker)) return;
     this.shot = shot;
     this.views.set(speaker, shot);

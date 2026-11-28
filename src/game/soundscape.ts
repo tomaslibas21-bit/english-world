@@ -17,6 +17,7 @@ export interface Footing {
   warm?: boolean;
   /** on something raised: a pier's or a terrace's boards, a bench (ledges.ts) */
   raised: boolean;
+  ruins?: "stairs" | "landing" | "lawn";
   x: number;
   z: number;
   /** the beach starts seaward of this line (layout.ts BEACH_Z; the sea is at smaller z) */
@@ -27,7 +28,9 @@ export interface Footing {
 
 export function surfaceAt(f: Footing): Surface {
   if (f.indoor) return f.warm ? "wood" : "tile";
+  if (f.ruins === "stairs" || f.ruins === "landing") return "stone";
   if (f.raised) return "wood";
+  if (f.ruins === "lawn") return "grass";
   if (f.z < f.beachZ) return "sand";
   if (f.x > f.park.x1 && f.x < f.park.x2 && f.z > f.park.z1 && f.z < f.park.z2) return "grass";
   return "stone";
@@ -69,6 +72,10 @@ const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 export function surfLevel(metres: number): number {
   return Math.pow(clamp01(1 - metres / 38), 1.5);
 }
+
+/** Gain above the ordinary shore bed on the castillo landing, where it opens to the sea. */
+export const RUINS_SURF_GAIN = 10 ** (2 / 20);
+export const RUINS_SURF_EASE = 0.8 / 4; // The existing loop reaches 98% of the lift in 800 ms.
 
 /** How loud a place's murmur is `metres` from its door: full at the door, gone by `reach`. */
 export function nearLevel(metres: number, reach = 26): number {

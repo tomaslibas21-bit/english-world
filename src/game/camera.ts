@@ -63,6 +63,25 @@ type TaxiSubject = {
 };
 type Sightline = (from: THREE.Vector3, to: THREE.Vector3) => boolean;
 
+const FOLLOW_RETURN_SECONDS = 0.4;
+
+/** Move round the learner's shoulder, retaining clearance even when the shots are on opposite sides. */
+function followReturnPosition(from: THREE.Vector3, to: THREE.Vector3, actor: THREE.Vector3, t: number, out: THREE.Vector3) {
+  const ax = from.x - actor.x, az = from.z - actor.z;
+  const bx = to.x - actor.x, bz = to.z - actor.z;
+  const start = Math.atan2(ax, az), end = Math.atan2(bx, bz);
+  const turn = angleDiff(end, start), yaw = start + turn * t;
+  const radius = THREE.MathUtils.lerp(Math.hypot(ax, az), Math.hypot(bx, bz), t);
+  return out.set(actor.x + Math.sin(yaw) * radius,
+    THREE.MathUtils.lerp(from.y, to.y, t) + Math.sin(t * Math.PI) * (0.2 + 0.42 * Math.abs(turn) / Math.PI),
+    actor.z + Math.cos(yaw) * radius);
+}
+
+type FollowHandoff = {
+  pos: THREE.Vector3; look: THREE.Vector3; actor: THREE.Vector3;
+  fov: number; near: number; x: number; y: number; age: number;
+};
+
 export class CameraRig {
   cam: THREE.PerspectiveCamera;
   mode: CamMode = "follow";
@@ -142,6 +161,12 @@ export class CameraRig {
   private standYaw: number | null = null;
   /** After a change of mode (the end of a conversation) or a door: how long the camera still glides to its place (s). */
   private blendT = 0;
+  private followHandoff?: FollowHandoff;
+  private readonly handoffFrom = new THREE.Vector3();
+  private readonly handoffPos = new THREE.Vector3();
+  private readonly handoffLook = new THREE.Vector3();
+  ruinsLook = 0;
+  get manualFollow() { return this.dragging || this.manualT > 0; }
   private lastMode: CamMode = "follow";
   followScale = 1;
   private chest = new THREE.Vector3();
@@ -201,6 +226,16 @@ export class CameraRig {
     this.yaw -= dx * 0.005;
     this.manualTurn -= dx * 0.005;
     this.pitch = THREE.MathUtils.clamp(this.pitch + dy * 0.003, 0.12, 1.2);
+    if (this.followHandoff) {
+      const { pos, look, actor } = this.followHandoff;
+      const yaw = -dx * 0.005, cos = Math.cos(yaw), sin = Math.sin(yaw);
+      for (const point of [pos, look]) {
+        const x = point.x - actor.x, z = point.z - actor.z;
+        point.x = actor.x + x * cos + z * sin;
+        point.z = actor.z + z * cos - x * sin;
+      }
+      pos.y += dy * 0.009;
+    }
     this.manualT = 1.4;
     this.yawVel = 0;
   }
@@ -209,6 +244,7 @@ export class CameraRig {
     this.dist = THREE.MathUtils.clamp(this.dist * (1 + delta * 0.001), 5, 22);
   }
   snap() {
+    this.followHandoff = undefined;
     if (this.mode === "follow") {
       this.entranceBlend = this.entranceWeight();
       if (this.entranceBlend) this.yaw += angleDiff(this.libraryEntrance!.rot + Math.PI, this.yaw) * this.entranceBlend;
@@ -342,6 +378,65 @@ export class CameraRig {
   seedFollow() {
     this.curPos.copy(this.cam.position);
     this.curLook.set(0, 0, -1).applyQuaternion(this.cam.quaternion).add(this.curPos);
+  }
+
+  /** Save the last rendered pose and asymmetric lens before the conversation releases them. */
+  captureFollowHandoff(actor: THREE.Vector3) {
+    this.seedFollow();
+    const { cam } = this;
+    const view = cam.view?.enabled ? cam.view : null;
+    const look = this.curLook.clone().sub(this.curPos).multiplyScalar(Math.max(1, cam.position.distanceTo(actor))).add(this.curPos);
+    this.followHandoff = {
+      pos: cam.position.clone(), look, actor: actor.clone(), fov: cam.fov, near: cam.near,
+      x: view ? view.offsetX / view.fullWidth : 0, y: view ? view.offsetY / view.fullHeight : 0, age: 0,
+    };
+  }
+
+  restoreFollowHandoff(w: number, h: number) {
+    const from = this.followHandoff;
+    if (!from) return;
+    this.blendT = 0;
+    this.lastMode = "follow";
+    this.cam.fov = from.fov;
+    this.cam.near = from.near;
+    this.cam.setViewOffset(w, h, from.x * w, from.y * h, w, h);
+  }
+
+  /** Apply after the walking rig has resolved its follow arm and lens for this frame. */
+  presentFollowHandoff(dt: number, actor: THREE.Vector3, w: number, h: number, followFov: number) {
+    const from = this.followHandoff;
+    if (!from) return;
+    if (this.mode !== "follow" || this.taxiShot) {
+      this.followHandoff = undefined;
+      return;
+    }
+    from.age = Math.min(FOLLOW_RETURN_SECONDS, from.age + dt);
+    const k = smoothstep(0, FOLLOW_RETURN_SECONDS, from.age);
+    const { cam, space } = this;
+    const view = cam.view?.enabled ? cam.view : null;
+    const lerp = THREE.MathUtils.lerp;
+    cam.fov = lerp(from.fov, followFov, k);
+    if (k === 1) {
+      this.followHandoff = undefined;
+      cam.updateProjectionMatrix();
+      return;
+    }
+    const pos = followReturnPosition(this.handoffFrom.subVectors(actor, from.actor).add(from.pos), cam.position, actor, k, this.handoffPos);
+    const look = this.handoffLook.subVectors(actor, from.actor).add(from.look).lerp(this.curLook, k);
+    // When the orbit meets masonry, keep the raised path if it clears, otherwise shorten the arm along the sightline.
+    if (space && (space.inside(pos) || space.free(this.chest, pos) < 0.999)) {
+      pos.y += 0.55 * Math.sin(k * Math.PI);
+      if (space.inside(pos) || space.free(this.chest, pos) < 0.999) {
+        const fraction = space.free(this.chest, pos);
+        if (pos.distanceTo(this.chest) * fraction >= 0.95) pos.lerp(this.chest, 1 - fraction);
+        else pos.copy(cam.position);
+      }
+    }
+    cam.position.copy(pos);
+    cam.lookAt(look);
+    cam.near = lerp(from.near, cam.near, k);
+    cam.setViewOffset(w, h, lerp(from.x * w, view?.offsetX ?? 0, k), lerp(from.y * h, view?.offsetY ?? 0, k), w, h);
+    cam.updateMatrixWorld();
   }
 
   /** In "stage" mode: there at once (the first frame, after a fade). */
@@ -511,7 +606,7 @@ export class CameraRig {
   private placeFollow(dt: number, snap: boolean, recover = false) {
     const t = this.target, a = this.ahead;
     this.chest.set(t.x, t.y + 1.35, t.z);
-    this.look.set(t.x + a.x, t.y + 1.45, t.z + a.z);
+    this.look.set(t.x + a.x + 3.3 * this.ruinsLook, t.y + 1.45, t.z + a.z - 1.1 * this.ruinsLook);
     if (this.entranceBlend && this.libraryEntrance) {
       const door = this.libraryEntrance;
       this.look.lerp(this.v1.set(door.outX, 0.5, door.outZ), this.entranceBlend);

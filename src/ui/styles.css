@@ -1380,6 +1380,16 @@ body.scene-on .tag-layer { display: none; }
   .convo-head > .head-actions { grid-column: 1 / -1; }
 }
 
+.convo[data-ruins] .ended-continue { width: min(100%, 450px); }
+.convo[data-ruins] .ended-destination { width: min(100%, 450px); background: var(--accent-soft); text-align: start; }
+.convo[data-ruins] .ended-destination .btn {
+  border: 1px solid var(--line); background: var(--panel-solid); color: var(--accent-strong);
+}
+.convo[data-ruins] .ended-destination .btn:hover { background: var(--accent-soft-2); }
+@media (max-width: 600px) and (orientation: portrait) {
+  .convo[data-ruins] { --conversation-image-height: 28dvh; }
+}
+
 /* ---------- the first-time guide (Guide.tsx): a small card low in the picture, never in the way ---------- */
 /* It is painted with the game's own variables (--panel-solid, --ink, --accent…; --g-*: a course's theme, its
    fs-theme.css), as the task card and the toasts are, so it follows every theme of every course (the solid panel

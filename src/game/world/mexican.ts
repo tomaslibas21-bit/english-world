@@ -1280,6 +1280,14 @@ export const ruinsBounds = (x: number, z: number, edge: number) => ({ minX: x + 
 /** The height underfoot on the castillo's stairs (0 at their foot, the landing's at their top). */
 export const ruinsStairY = (dz: number) => { const S = RUINS.stairs; return Math.min(S.rise, Math.max(0, ((S.foot - dz) * S.rise) / (S.foot - S.top))); };
 
+/** The walkable surfaces under the actual treads, landing and enclosed lawn. */
+export function ruinsGround(dx: number, dz: number): "stairs" | "landing" | "lawn" | undefined {
+  const { stairs, landing, w, e, n, s } = RUINS;
+  if (dz >= landing.back && dz <= stairs.top && Math.abs(dx) <= landing.half) return "landing";
+  if (dz >= stairs.top && dz <= stairs.foot && Math.abs(dx) <= stairs.half + 0.05) return "stairs";
+  if (dx >= w && dx <= e && dz >= n && dz <= s) return "lawn";
+}
+
 /** An iguana lying on a stone: body, head, tail, a crest (about 60 triangles), its head towards `rot` (0: +x). */
 function iguana(parts: Part[], x: number, y: number, z: number, rot: number, s = 1, colour = "#7f8f5c", headLift = 0) {
   const put = (g: THREE.BufferGeometry, c: string) => parts.push([g.scale(s, s, s).rotateY(-rot).translate(x, y, z), c]);

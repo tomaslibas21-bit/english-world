@@ -10,7 +10,7 @@ const VOICE_LANG = new RegExp(`^${EDITION.target.replace("-", "[-_]")}`, "i");
 import { holdPlaybackRoute, microphoneHandoffState, playbackRoute, waitForMicrophone, watchMicrophone } from "../convo/audioFocus";
 import { audioDiagnostic, audioDiagnosticsEnabled, audioSessionSnapshot, diagnosticError } from "../convo/audioDiagnostics";
 import { stretchSpeech } from "./timeStretch";
-import { BED_DUCK, BIRDSONG, LOOPS, MAT_CONTACTS, SAMPLES, STEPS, isSample, type Bed, type BedLoop, type LoopName, type MatContact, type SampleDef, type SampleName, type Surface, type SynthName } from "./soundscape";
+import { RUINS_SURF_GAIN, RUINS_SURF_EASE, BED_DUCK, BIRDSONG, LOOPS, MAT_CONTACTS, SAMPLES, STEPS, isSample, type Bed, type BedLoop, type LoopName, type MatContact, type SampleDef, type SampleName, type Surface, type SynthName } from "./soundscape";
 import { TOWN_SOUNDS } from "./townSounds";
 import type { VoiceVisualOwner } from "./talkNatural/contract";
 
@@ -1250,7 +1250,7 @@ export class AudioSystem {
       // the callbacks answer; the promise some browsers also return must not reject unhandled (an empty or broken file)
       .then((bytes) => new Promise<AudioBuffer>((done, fail) => { void (ctx.decodeAudioData(bytes, done, fail) as Promise<AudioBuffer> | undefined)?.catch?.(() => {}); }));
   }
-  private loop(name: LoopName, level: number) {
+  private loop(name: LoopName, level: number, ease = 0.7) {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== "running") return;
     let l = this.loops.get(name);
@@ -1272,7 +1272,7 @@ export class AudioSystem {
       l.src = src; l.gain = gain;
     }
     if (!l.src || !l.gain) return;
-    l.gain.gain.setTargetAtTime(target, now, 0.7);
+    l.gain.gain.setTargetAtTime(target, now, ease);
     if (target > 0.0008) l.quietSince = undefined;
     else if (l.quietSince === undefined) l.quietSince = now;
     else if (now - l.quietSince > 4) this.endLoop(l, 0);
@@ -1351,9 +1351,10 @@ export class AudioSystem {
    *  sounded like hiss; the loops are recordings.
    *  `sea` 0–1: how near the sea is, for the gulls; `surf` 0–1: the surf's loudness; `market`, `harbor`, `plaza` 0–1:
    *  how near those are; `tropical`: Puerto Colibrí's birds and its bit of far-off music instead of Maple Harbor's. */
-  ambience(on: boolean, { sea = 0, surf = 0, gulls = false, birds = 0, cafe = false, market = 0, harbor = 0, plaza = 0, tropical = false }:
-    { sea?: number; surf?: number; gulls?: boolean; birds?: number; cafe?: boolean; market?: number; harbor?: number; plaza?: number; tropical?: boolean } = {}) {
+  ambience(on: boolean, { sea = 0, surf = 0, surfLift = false, gulls = false, birds = 0, cafe = false, market = 0, harbor = 0, plaza = 0, tropical = false }:
+    { sea?: number; surf?: number; surfLift?: boolean; gulls?: boolean; birds?: number; cafe?: boolean; market?: number; harbor?: number; plaza?: number; tropical?: boolean } = {}) {
     const ctx = this.ctx;
+    surf *= surfLift ? RUINS_SURF_GAIN : 1;
     this.surfTarget = on ? surf : 0;
     const live = on && !this.privateCaptures && !globalThis.document?.hidden && this.volume > 0 && this.soundsLevel > 0 && !!ctx && ctx.state === "running";
     this.hush("away", !live);
@@ -1363,7 +1364,7 @@ export class AudioSystem {
     }
     const now = ctx.currentTime, v = this.volume;
     this.amb ??= { nextGull: now + 4, nextBird: now + 2, nextClink: now + 3, nextBell: now + 5, nextHorn: now + 40 + Math.random() * 40, nextTune: now + 12 + Math.random() * 15 };
-    this.loop("sea", surf);
+    this.loop("sea", surf, surfLift ? RUINS_SURF_EASE : undefined);
     this.loop("market", market);
     if (gulls && now > this.amb.nextGull) {
       this.amb.nextGull = now + 6 + Math.random() * 9;

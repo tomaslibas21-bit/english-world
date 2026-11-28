@@ -125,6 +125,8 @@ try {
 
     step("next-destination");
     const destination = card.locator(".ended-destination");
+    assert.equal(await card.locator(".ended-continue").count(), 0);
+    assert.equal(await destination.locator("button").evaluate((button) => getComputedStyle(button).color), "rgb(255, 255, 255)");
     const next = await page.evaluate(async (id) =>
       (await import("/tests/browser/fixtures/quest-content.mjs")).nextDestination(id), cafe);
     assert.equal(await destination.getAttribute("data-sit"), next.id);

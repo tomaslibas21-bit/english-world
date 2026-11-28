@@ -64,3 +64,16 @@ export function talkRoomAnchors(zone: string, room: Object3D): TalkRoomAnchors {
   if (zone === "station") return bindTalkRoom(room, { machine: [-1.55, 1.3, -8.37] }, [-6, 1.08, -6, 6.12, 1.22]);
   return bindTalkRoom(room, {}, undefined, zone === "visitor-center");
 }
+
+export interface TalkReferent {
+  lines: readonly string[];
+  kind: "point" | "brush" | "look";
+  prop: string;
+  point: Vector3;
+  /** Visible ends of the object, in addition to the gesture's aim point. */
+  frame: readonly Vector3[];
+}
+
+export function ruinsTalkReferent(_sit: string | null): TalkReferent | undefined {
+  return undefined;
+}

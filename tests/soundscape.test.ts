@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, statSync } from "node:fs";
-import { BIRDSONG, LOOPS, MODE_SAMPLES, SAMPLES, STEPS, nearLevel, surfLevel, surfaceAt, type Surface } from "../src/game/soundscape";
+import { BIRDSONG, LOOPS, MODE_SAMPLES, RUINS_SURF_EASE, RUINS_SURF_GAIN, SAMPLES, STEPS, nearLevel, surfLevel, surfaceAt, type Surface } from "../src/game/soundscape";
 
 // The world's sounds (src/game/soundscape.ts, audio.ts): what is underfoot, how loud a place's loop is where the
 // player stands, and the recordings they need.
@@ -16,6 +16,16 @@ describe("the world's sounds", () => {
     expect(at({ x: 100, z: -30, raised: true })).toBe("wood"); // a bench in the park
     expect(at({ indoor: true })).toBe("tile");
     expect(at({ indoor: true, warm: true, z: -66 })).toBe("wood");
+  });
+
+  it("sounds the limestone before the raised and shore rules, with grass on the lawn", () => {
+    expect(at({ ruins: "stairs", raised: true, z: -67 })).toBe("stone");
+    expect(at({ ruins: "landing", raised: true, z: -75 })).toBe("stone");
+    expect(at({ ruins: "lawn", z: -67 })).toBe("grass");
+    expect(at({ z: -67 })).toBe("sand");
+    const db = (gain: number) => 20 * Math.log10(gain);
+    expect(db(RUINS_SURF_GAIN)).toBeCloseTo(2, 6);
+    expect(db(1 + (RUINS_SURF_GAIN - 1) * (1 - Math.exp(-0.8 / RUINS_SURF_EASE)))).toBeCloseTo(2, 1);
   });
 
   it("every surface has its own quiet step", () => {

@@ -3,7 +3,7 @@ import { classifyTalk, talkPersonality } from "../../content/talkNatural";
 import type { ConvUI, TranscriptLine } from "../../state/store";
 import type { AudioSystem } from "../audio";
 import type { GameCharacter } from "../characters";
-import { talkRoomAnchors } from "../world/talkNatural";
+import { talkRoomAnchors, type TalkReferent } from "../world/talkNatural";
 import type { ClassifiedCue, VoiceVisualOwner } from "./contract";
 import type { SessionReaction } from "./feedback";
 import { inspectTalkNatural, inspectedRequest } from "./inspection";
@@ -23,6 +23,7 @@ export interface NaturalOptions {
   people: readonly TalkActor[];
   extras: readonly GameCharacter[];
   authoredCast?: readonly string[];
+  referent?: TalkReferent;
   player: GameCharacter;
   audio: Voice;
   free(actor: TalkActor): boolean;
@@ -67,7 +68,7 @@ export class NaturalSession {
   private cueLine: number | null = null;
   private readonly openings = new Map<string, number>();
   private serial = 0;
-  private pending?: { line: number; peer: Peer; cue: ClassifiedCue; at: number; entry: TranscriptLine };
+  private pending?: { line: number; peer: Peer; cue?: ClassifiedCue; referent?: TalkReferent; at: number; entry: TranscriptLine };
   private time = 0;
   private armAt = -Infinity;
   private bystanderAt = Infinity;
@@ -269,7 +270,13 @@ export class NaturalSession {
     this.serial++;
     const id = speaker.actor.id;
     if (!this.openings.has(id)) this.openings.set(id, line);
-    if (line === this.skipLine || speaker.pose?.reduced || repeated) return;
+    if (line === this.skipLine || repeated) return;
+    const { referent, host } = this.options;
+    if (referent && speaker.actor === host && conv.lineKey && referent.lines.includes(conv.lineKey)) {
+      this.pending = { line, peer: speaker, referent, at: this.time, entry };
+      return;
+    }
+    if (speaker.pose?.reduced) return;
     const cue = classifyTalk(entry.sentence.say, this.options.zone.id, this.openings.get(id) === line,
       conv.stepId === "closing");
     this.pending = { line, peer: speaker, cue, at: this.time, entry };
@@ -308,9 +315,13 @@ export class NaturalSession {
     const pending = this.pending;
     if (!pending) return;
     this.pending = undefined;
-    const { peer, cue, line } = pending, pose = peer.pose;
-    if (!pose?.active || pose.reduced || peer !== this.current || !mountedTalkActor(peer.actor.ch) ||
-      this.voice?.replay || cue.family === "repeat") return;
+    const { peer, cue, referent, line } = pending, pose = peer.pose;
+    if (!pose?.active || peer !== this.current || !mountedTalkActor(peer.actor.ch) || this.voice?.replay) return;
+    if (referent) {
+      pose.referTo(line, referent, Math.max(0, 0.22 - elapsed));
+      return;
+    }
+    if (!cue || pose.reduced || cue.family === "repeat") return;
     const { ch, id } = peer.actor;
     const run = this.options.run;
     const glanceAt = 0.25 + 0.30 * lineSeed(id, run, line, 1);

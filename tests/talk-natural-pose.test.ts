@@ -59,6 +59,38 @@ function budget(actor: { root: Group }) {
 const smooth = (t: number) => { const u = Math.min(1, t); return u * u * (3 - 2 * u); };
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
+describe("the ruins' targeted poses", () => {
+  it.each([false, true])("shows one brush stroke on the existing joints (reduced motion %s)", (reduced) => {
+    vi.stubGlobal("matchMedia", () => new MotionPreference(reduced));
+    const actor = blocks("pintora");
+    const initial = budget(actor);
+    const pose = bindConversationPose(actor)!;
+    const point = new Vector3(0.68, 1.27, 0.22);
+    pose.speak(4, null);
+    pose.referTo(4, { lines: ["greet"], kind: "brush", prop: "canvas", point, frame: [] }, 0.22);
+    actor.update(0);
+    expect(pose.applied.referentWeight).toBe(reduced ? 1 : 0);
+    step(actor, 0.18, 60);
+    if (!reduced) {
+      expect(pose.applied.referentWeight).toBe(0);
+      step(actor, 0.22, 60);
+    }
+    expect(pose.applied.referentWeight).toBeCloseTo(1);
+    expect(pose.applied.referent).toBe("canvas");
+    expect(Math.abs(pose.applied.gazeYaw)).toBeGreaterThan(0.4);
+    const hand = actor.rightHand.getWorldPosition(new Vector3());
+    step(actor, 0.16, 60);
+    if (!reduced) expect(actor.rightHand.getWorldPosition(new Vector3()).distanceTo(hand)).toBeGreaterThan(0.015);
+    step(actor, 0.65, 60);
+    expect(pose.applied.referentWeight).toBe(0);
+    pose.referTo(4, { lines: ["greet"], kind: "brush", prop: "canvas", point, frame: [] }, 0.22);
+    step(actor, 0.4, 60);
+    expect(pose.applied.referentWeight).toBe(0);
+    expect(budget(actor)).toEqual(initial);
+    actor.dispose();
+  });
+});
+
 describe.each([30, 60])("PC conversation rig at %i Hz", (hz) => {
   const dt = 1 / hz;
 

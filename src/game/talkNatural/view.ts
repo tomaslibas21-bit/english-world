@@ -58,7 +58,7 @@ export function bindNaturalTalk(options: NaturalOptions, visibility: Visibility,
       if (!unsubscribe || version !== generation || !shown || !visibility.valid() ||
         covered(state) || visibility.blocked() || !visibility.ready()) return;
       natural = new NaturalSession(options);
-      natural.present(state.conv, !suppressCurrent && !motion?.matches);
+      natural.present(state.conv, !suppressCurrent && (!motion?.matches || !!options.referent));
       if (pending && !motion?.matches && performance.now() - pending.at < 500) natural.feedback(pending.id, pending.kind);
       pending = undefined;
     }).catch(() => { if (version === generation) pending = undefined; });
@@ -77,7 +77,7 @@ export function bindNaturalTalk(options: NaturalOptions, visibility: Visibility,
       pending = undefined;
       natural?.suspend();
     } else if (natural) {
-      natural.present(state.conv, !suppressCurrent && !motion?.matches);
+      natural.present(state.conv, !suppressCurrent && (!motion?.matches || !!options.referent));
     } else present(version);
   }
 

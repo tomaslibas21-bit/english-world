@@ -1,5 +1,6 @@
 // Load when a visible exchange starts. The character adapters import only the contract types.
 import { Euler, Matrix4, Quaternion, Vector3, type Object3D } from "three";
+import type { TalkReferent } from "../world/talkNatural";
 import type { GameCharacter } from "../characters";
 import type { NaturalPoseDriver, NaturalRig, TalkLineId, VoiceVisualOwner } from "./contract";
 import { blockedHands, ENTRY_SECONDS } from "./contract";
@@ -52,6 +53,8 @@ const HANDOFF_SECONDS = 0.16;
 const RELEASE_SECONDS = 0.30;
 const READABLE_POINT_HOLD = 0.24;
 const SUPPORTED_REACH = 0.65;
+const REFERENT_RISE = 0.12, REFERENT_HOLD = 0.53, REFERENT_SETTLE = 0.18;
+const ARM_DOWN = new Vector3(0, -1, 0);
 
 export function oneShot(t: number, rise: number, hold: number, release: number) {
   return ease(t / rise) * ease((rise + hold + release - t) / release);
@@ -184,6 +187,7 @@ function observation() {
     gestureLine: null as TalkLineId | null, pointLine: null as TalkLineId | null,
     pointSide: 0, pointDirection: 0, pointStraight: false, pointWeight: 0,
     sample: "text-only" as VoiceMouth["sample"], level: 0 as number | null, mouth: 0, mouthScaleY: 0, blink: 0,
+    referent: null as string | null, referentWeight: 0,
     gazeTarget: null as string | null, gazeYaw: 0, gazePitch: 0, gazeEyeX: 0, gazeEyeY: 0,
   };
 }
@@ -219,6 +223,9 @@ class ConversationPose implements NaturalPoseDriver {
   private voice?: VoiceVisualOwner;
   private line?: TalkLineId;
   private readonly gestured = new Set<TalkLineId>();
+  private referentLine?: TalkLineId;
+  private referent?: { target: TalkReferent; start: number; side: -1 | 1 };
+  private readonly armAim = new Quaternion();
   private readonly cue = emptyCue();
   private readonly fading = emptyCue();
   private readonly response = emptyCue();
@@ -407,6 +414,17 @@ class ConversationPose implements NaturalPoseDriver {
     this.cue.line = line;
     this.cue.readable = gesture.readable;
     return true;
+  }
+
+  referTo(line: TalkLineId, target: TalkReferent, delay: number) {
+    if (!this.active || this.releasing || this.referentLine === line) return;
+    this.referentLine = line;
+    this.cue.kind = this.fading.kind = this.recovery.kind = null;
+    this.gazeAge = Infinity;
+    const { upperL, upperR } = this.rig;
+    const left = upperL.getWorldPosition(this.ray).distanceToSquared(target.point);
+    const right = upperR.getWorldPosition(this.ray).distanceToSquared(target.point);
+    this.referent = { target, start: this.time + (this.reduced ? 0 : delay), side: left < right ? -1 : 1 };
   }
 
   discardReadablePoint() {
@@ -723,6 +741,49 @@ class ConversationPose implements NaturalPoseDriver {
     return true;
   }
 
+  private applyReferent(blocked: number) {
+    const beat = this.referent;
+    if (!beat) return;
+    const age = this.time - beat.start;
+    const length = this.reduced ? REFERENT_HOLD : REFERENT_RISE + REFERENT_HOLD + REFERENT_SETTLE;
+    if (age >= length) { this.referent = undefined; return; }
+    if (age < 0) return;
+    const weight = this.reduced ? 1 : oneShot(age, REFERENT_RISE, REFERENT_HOLD, REFERENT_SETTLE);
+    const { target, side } = beat;
+    const { head, upperL, upperR, foreL, foreR } = this.rig;
+    this.gazeAngles(target.point, true);
+    const yaw = clamp(this.gazeYaw, -1.05, 1.05) * weight;
+    const pitch = clamp(this.gazePitch, -0.37, 0.49) * weight;
+    head.rotation.y += yaw;
+    head.rotation.x += pitch;
+
+    if (target.kind !== "look" && !(blocked & (side < 0 ? 1 : 2))) {
+      const upper = side < 0 ? upperL : upperR, fore = side < 0 ? foreL : foreR;
+      const point = this.hand.copy(target.point);
+      if (target.kind === "brush") {
+        const stroke = this.reduced ? 1 : ease((age - REFERENT_RISE) / REFERENT_HOLD);
+        point.x += mix(-0.12, 0.14, stroke);
+        point.y += mix(-0.08, 0.07, stroke);
+      }
+      const direction = upper.parent!.worldToLocal(this.ray.copy(point)).sub(upper.position);
+      if (target.kind === "brush") direction.y -= 0.12;
+      if (direction.lengthSq() > 1e-5) upper.quaternion.slerp(this.armAim.setFromUnitVectors(ARM_DOWN, direction.normalize()), weight);
+      fore.rotation.x = mix(fore.rotation.x, -0.1, weight);
+      if (target.kind === "brush") {
+        fore.rotation.y *= 1 - weight;
+        fore.rotation.z *= 1 - weight;
+        const local = upper.worldToLocal(this.ray.copy(point)).sub(fore.position);
+        if (local.lengthSq() > 1e-5) fore.quaternion.slerp(this.armAim.setFromUnitVectors(ARM_DOWN, local.normalize()), weight);
+      }
+    }
+    if (import.meta.env.DEV) {
+      const a = this.values;
+      a.referent = a.gazeTarget = target.prop;
+      a.referentWeight = weight;
+      a.gazeYaw = yaw; a.gazePitch = pitch;
+    }
+  }
+
   private handFits(upper: Object3D, fore: Object3D, forward: number, out: number, bend: number, twist: number, swing: number) {
     this.hand.set(0, -this.rig.handLength, 0.02).applyEuler(this.foreAngle.set(bend, twist, swing, fore.rotation.order));
     this.hand.add(fore.position).applyEuler(this.armAngle.set(forward, upper.rotation.y, out, upper.rotation.order));
@@ -840,7 +901,8 @@ class ConversationPose implements NaturalPoseDriver {
     if (import.meta.env.DEV) {
       const a = this.values;
       readJoints(r, a.deltas);
-      a.gazeTarget = null;
+      a.referent = a.gazeTarget = null;
+      a.referentWeight = 0;
       a.gazeYaw = a.gazePitch = a.gazeEyeX = a.gazeEyeY = 0;
       a.gestureLine = a.pointLine = null;
       a.pointSide = a.pointDirection = a.pointWeight = 0;
@@ -972,6 +1034,7 @@ class ConversationPose implements NaturalPoseDriver {
         this.origin.mix(originWeight, blocked);
       }
     }
+    if (!this.releasing && !moving && !headOnly && this.referent) this.applyReferent(occupied);
     if (import.meta.env.DEV) {
       const a = this.values;
       a.role = this.role; a.reduced = this.reduced; a.weight = this.weight;

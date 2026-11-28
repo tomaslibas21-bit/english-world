@@ -146,8 +146,8 @@ export const THEME: TownTheme = {
     // x06–x08, on the lawn of the ruins (mexican.ts RUINS, from the temple at −124, −74): Don Efraín by his table just
     // inside the gateway, Citlali beside her easel between the stairs and the west wall, Doña Rosario before her bench
     // at the west wall, the iguana's stone to her left
-    { npc: "custodio", x: -116.8, z: -63.7, rot: Math.PI, ax: -116.8, az: -65.5 },
-    { npc: "pintora", x: -129.9, z: -66.0, rot: Math.PI / 2, ax: -128.1, az: -66.0 },
+    { npc: "custodio", x: -121.0, z: -65.7, rot: 2.34, ax: -119.71, az: -66.95 },
+    { npc: "pintora", x: -129.9, z: -66.27, rot: Math.PI / 2, ax: -128.1, az: -66.27 },
     { npc: "rosario", x: -135.7, z: -64.8, rot: Math.PI / 2, ax: -133.9, az: -64.8 },
     cenoteGuide],
   // x05-tienda: the store's own cashier, Paco, behind its counter where Maple Harbor's Dot stands (she is outdoors here)

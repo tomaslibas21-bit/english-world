@@ -38,7 +38,10 @@ import { ROAD_EDITION, ROAD_UI } from "../content/road";
 import { cabinetNear, cabinetPose, type TownGame } from "./arcade/cabinets";
 import type { ReviewGo } from "./arcade/reviewGo";
 import { ArcadeMode, useArcade } from "./arcade/mode";
-import { richFx } from "./quality";
+import { richFx, reducedMotion } from "./quality";
+import { RUINS, ruinsGround } from "./world/mexican";
+import { isRuinsChat } from "../content/ruinsChats";
+import { ruinsTalkReferent } from "./world/talkNatural";
 import { PHOTO_WALK_SITUATION } from "../content/photo-walk-lines";
 import { SURF_SPOT } from "./world/surf";
 import { RoadEntry, walkEdge } from "./road/entry";
@@ -1893,11 +1896,16 @@ export class Game implements GameApi {
   private inputStick(driving = false) { return effectiveStick(this.joy, this.pad?.input, driving); }
   private get braking() { return this.keys.has(" ") || this.brake || !!this.pad?.input?.brake; }
 
+  private ruinsUnderfoot(x: number, z: number) {
+    const ruins = THEME.ruins;
+    if (ruins?.walk && this.zone.id === "town") return ruinsGround(x - ruins.x, z - ruins.z);
+  }
+
   /** What the player stands on, for the sound of their steps (soundscape.ts): `raised` on a pier's or a terrace's
    *  boards or a bench (ledges.ts). */
   private underfoot(raised: boolean): Surface {
     const p = this.player.root.position;
-    return surfaceAt({ indoor: !!this.zone.interior, warm: !!this.zone.interior?.warm, raised, x: p.x, z: p.z, beachZ: BEACH_Z, park: PARK });
+    return surfaceAt({ indoor: !!this.zone.interior, warm: !!this.zone.interior?.warm, raised, ruins: this.ruinsUnderfoot(p.x, p.z), x: p.x, z: p.z, beachZ: BEACH_Z, park: PARK });
   }
 
   /** A jump (Space, or the phone's button): not in a conversation, over a panel or through a door. A second press in
@@ -2965,14 +2973,15 @@ export class Game implements GameApi {
     void loadTalkFraming().then((module) => {
       const speaker = this.talkSpeaker;
       if (!module || !speaker || !valid(speaker)) return;
+      const referent = zone.id === "town" ? ruinsTalkReferent(sitId) : undefined;
       this.talkCamera = new module.TalkPresentation(this.renderer.domElement, this.rig, speaker,
         (to) => to === this.talkSpeaker && valid(this.talkSpeaker), hasArt, () => ({
           learner: this.player, people: [...this.npcs.map((n) => n.ch), ...this.extras], cast: this.talkCast,
-          scene: this.scene, room: zone.interior, wild: zone.interior?.wild?.space,
+          scene: this.scene, room: zone.interior, wild: zone.interior?.wild?.space, referent,
           field: zone.interior ? undefined : this.field, max: THEME.talkCamera?.max ?? 30,
         }), () => this.transitioning || (hasArt && picturesOn(useStore.getState().settings)));
       if (!isCall(session.sit)) this.naturalView = module.bindTownTalk({
-        run, zone, host, cast: this.talkCast, people, player: this.player, audio,
+        run, zone, host, cast: this.talkCast, people, player: this.player, audio, referent,
         authoredCast: session.sit.npcs, extras: this.extras, layer: this.npcLayer, work: AT_WORK,
         speaker: () => this.npcs === people && live() ? this.talkSpeaker : null,
         mode: () => this.modes.active,
@@ -3024,7 +3033,12 @@ export class Game implements GameApi {
   private pendingRide: { to: string; by: "taxi" | "bus" | "plane" } | null = null;
 
   private endSession(sit: SituationDef, completed: boolean) {
-    const reducedMotion = this.talkCamera?.reducedMotion;
+    const wasReduced = this.talkCamera?.reducedMotion;
+    const reduce = reducedMotion();
+    const returnToRuins = this.zone.id === "town" && isRuinsChat(sit.id);
+    if (returnToRuins && this.rig.mode === "talk" && !this.covered && !reduce) {
+      this.rig.captureFollowHandoff(this.player.root.position);
+    }
     this.session = null;
     this.stopTalkCamera(true);
     useStore.getState().setConv({ active: false });
@@ -3034,7 +3048,8 @@ export class Game implements GameApi {
     this.player.root.visible = true;
     this.rig.mode = this.room ? "interior" : "follow";
     this.rig.cam.clearViewOffset();
-    if (reducedMotion) this.rig.snap();
+    if (wasReduced || reduce && returnToRuins) this.rig.snap();
+    else if (returnToRuins) this.rig.restoreFollowHandoff(this.screenW, this.screenH);
     // the person stays turned to the player and turns back home in their own time (updateNpcs)
     this.talkNpc = null;
     if (completed && !this.swimming && !this.rides.riding && !this.modes.active && !this.modes.hasQueued) {
@@ -3705,6 +3720,13 @@ export class Game implements GameApi {
     const taxiShot = this.rig.hasTaxiShot;
     const actorTalk = talking && !!this.talkNpc && this.rig.mode === "talk";
     const readingCabinet = mode?.id === "arcade";
+    const walker = this.player.root.position;
+    const ruinsGround = !blocked && !mode && !riding && this.ruinsUnderfoot(walker.x, walker.z);
+    const reveal = (ruinsGround === "stairs" || ruinsGround === "landing") && !this.rig.manualFollow && richFx()
+      ? THREE.MathUtils.smoothstep(walker.y, RUINS.stairs.rise - 0.55, RUINS.stairs.rise) : 0;
+    if (reveal || this.rig.ruinsLook > 0.001) {
+      this.rig.ruinsLook = this.rig.manualFollow || reducedMotion() ? 0 : THREE.MathUtils.damp(this.rig.ruinsLook, reveal, 8, dt);
+    } else this.rig.ruinsLook = 0;
     if (actorTalk) this.talkCamera?.update(dt);
     else if (!readingCabinet) this.rig.update(dt, this.heading, speed > 0.7, true, (st.settings.cameraFollow || !!riding) && !this.pointer.down,
       w <= 600 && w < h && !blocked && !riding && !this.swimming && !this.zone.interior && !this.cave && !this.aloft && !this.modes.engaged);
@@ -3722,10 +3744,12 @@ export class Game implements GameApi {
     const greetingLift = mode === this.taxi && st.hud.showTouch && (sideways || w <= 600) ? this.taxi?.greetingLift ?? 0 : 0;
     // Walking, tree and mode lenses ease through the rig. Actor talk owns its validated lens. At a car's wheel in town
     // the speed feel (rides/speedFeel.ts) presents the eased lens.
+    let followFov = this.rig.cam.fov;
     if (!actorTalk && !readingCabinet) {
       const { cam } = this.rig, follow = this.rig.mode === "follow", car = riding?.kind === "car";
       const fov = this.rig.fovFor(w, h, follow && !car && this.vel.lengthSq() > 30)
         + (follow ? (car ? 0 : this.rideFov) + greetingLift * (sideways ? 12 : 10 + 16 * this.shortGreeting(w, h)) : 0);
+      followFov = fov;
       const base = this.speedFeel?.baseFov ?? cam.fov, d = fov - base;
       const lens = Math.abs(d) < 0.05 ? fov : base + d * Math.min(1, dt * (this.rig.mode === "talk" ? 4.5 : 3));
       const presented = townFeedback ? this.speedFeel?.presentTown(lens, dt, this.t, follow, taxiShot) ?? lens : lens;
@@ -3737,15 +3761,6 @@ export class Game implements GameApi {
     // people and cars far down the street, a few pixels tall in the haze, are left out of the walking view (it is wider
     // than it was: this keeps its draw calls as they were)
     this.farCull();
-    // Walking clears the player's sightline. The pool stage also clears the nearby selva from the edge of the frame.
-    const pp0 = this.player.root.position;
-    this.chest.set(pp0.x, 1.35, pp0.z);
-    const stageClearance = this.rig.mode === "stage" && this.modes.owns("pool") ? 5.5 : 0;
-    this.fader.update(dt, this.rig.cam.position, this.chest, this.rig.mode === "follow" && !this.zone.interior, stageClearance);
-    // and what is too thin for either (a lamp post right in the way) is see-through along the line to the player
-    CUT.a.value.copy(this.rig.cam.position);
-    CUT.b.value.copy(this.chest);
-    CUT.r.value = this.rig.mode === "follow" && !this.zone.interior ? 0.55 : 0;
     // Preserve the tree and mode offsets, and the lower walking composition on phones.
     const waitingForRack = mode === this.billiards && useArcade.getState().handoff === "waiting";
     let cabinetRackReady = false;
@@ -3776,6 +3791,16 @@ export class Game implements GameApi {
         this.applyWalkingViewShift(w, h, talking, greetingLift);
       }
     }
+    this.rig.presentFollowHandoff(dt, walker, w, h, followFov);
+    // Walking clears the player's sightline. The pool stage also clears the nearby selva from the edge of the frame.
+    const pp0 = this.player.root.position;
+    this.chest.set(pp0.x, (ruinsGround ? pp0.y : 0) + 1.35, pp0.z);
+    const stageClearance = this.rig.mode === "stage" && this.modes.owns("pool") ? 5.5 : 0;
+    this.fader.update(dt, this.rig.cam.position, this.chest, this.rig.mode === "follow" && !this.zone.interior, stageClearance);
+    // and what is too thin for either (a lamp post right in the way) is see-through along the line to the player
+    CUT.a.value.copy(this.rig.cam.position);
+    CUT.b.value.copy(this.chest);
+    CUT.r.value = this.rig.mode === "follow" && !this.zone.interior ? 0.55 : 0;
     this.applySeaReturnView(dt, w, h);
     this.quests.observe(this.rig.cam);
     // Street subjects use the camera and lens that will draw this frame.
@@ -3860,7 +3885,9 @@ export class Game implements GameApi {
       // people's murmur: in the market and the cafés; outdoors on the square, and around a market hall's door
       const market = !out ? (this.zone.id === "market" ? 0.75 : cafe ? 0.45 : 0) : Math.max(onSquare ? 0.3 : 0, marketOutdoors ? near("market") : 0);
       audio.ambience(this.ambienceAllowed(), {
-        sea, surf: out ? surfLevel(pz - SHORE.top) : 0, gulls: out && sea > 0.4, birds: out ? (inPark ? 1 : 0.35 * (1 - sea)) : 0, cafe,
+        sea, surf: out ? surfLevel(pz - SHORE.top) : 0,
+        surfLift: this.ruinsUnderfoot(px, pz) === "landing" && this.player.root.position.y >= RUINS.stairs.rise - 0.05 && richFx(),
+        gulls: out && sea > 0.4, birds: out ? (inPark ? 1 : 0.35 * (1 - sea)) : 0, cafe,
         market, harbor: out ? near("the-pier", 34) * sea : 0, plaza: out && onSquare ? 1 : 0, tropical,
       });
       // the edition's own town sounds (theme.ts: Puerto Colibrí's church bell, street vendors and trucks; none in
