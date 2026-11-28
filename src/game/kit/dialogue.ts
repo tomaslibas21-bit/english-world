@@ -112,25 +112,33 @@ export class ModeDialogue {
           const id = ++playbackId;
           const captionSeconds = captionLine.pieces?.reduce((total, sentence) =>
             total + this.estimatePlayback(sentence.say, voice, speed, slow, false).est, 0) ?? est;
+          // Publish at line start, including muted, missing and rejected clips.
           if (!learner) finishCaption = this.caption(captionLine, captionSeconds);
+          playing.audible = audible;
           playing.left = duration;
           playing.completed = false;
           playing.waiting = audible && passingSeconds !== undefined;
           const visual = presentation?.restart(again);
           if (!learner && !visual) this.ui.animate?.(est);
           const { optionalVoice, recordingOnly, speechFallback } = this.ui;
+          const unavailable = () => {
+            if (this.playback !== playing || id !== playbackId) return;
+            finishCaption?.();
+            playing.audible = false;
+            playing.waiting = false;
+          };
           if (audible) void audio.play(voice, speed, text, {
             slow, male, localVoiceOnly: speechFallback, visual, optional: playing.waiting || optionalVoice || recordingOnly, recordingOnly,
           }).then((ok) => {
             if (this.playback !== playing || id !== playbackId) return;
             if (playing.waiting) {
               playing.waiting = false;
-              if (!ok) return;
-            } else if (!ok && !optionalVoice) return;
+              if (!ok) { unavailable(); return; }
+            } else if (!ok) { unavailable(); if (!optionalVoice) return; }
             heard = ok;
             if (this.ui.framePlayback) playing.completed = true;
             else this.endPlayback(true);
-          }, () => { if (id === playbackId) playing.waiting = false; });
+          }, unavailable);
         },
         finish: (ok: boolean) => {
           presentation?.finish();

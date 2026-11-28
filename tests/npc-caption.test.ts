@@ -36,6 +36,33 @@ afterEach(() => {
 });
 
 describe.skipIf(EDITION.id !== "es")("NPC captions", () => {
+  it.each([false, true])("shows the NPC line immediately and retains reading time when its clip fails (rejected=%s)", async (rejected) => {
+    let fail!: () => void;
+    vi.spyOn(audio, "clipDuration").mockReturnValue(1);
+    vi.spyOn(audio, "play").mockImplementation(() => new Promise((resolve, reject) => {
+      fail = () => rejected ? reject(new Error("missing clip")) : resolve(false);
+    }));
+    vi.spyOn(audio, "stop").mockImplementation(() => {});
+    const say = vi.fn();
+    const dialogue = new ModeDialogue({ say, choices() {}, mic() {} });
+    const greeting = line("tx_hello");
+    const spoken = dialogue.sayLine(greeting, "voice", 1, true);
+    expect(say).toHaveBeenCalledWith(greeting);
+    expect(useNpcCaption.getState().caption?.line.sentence).toBe(greeting.sentence);
+    expect(renderToStaticMarkup(createElement(NpcCaption, { line: useNpcCaption.getState().caption!.line })))
+      .toContain('data-line="tx_hello"');
+    vi.advanceTimersByTime(4000);
+    fail();
+    await Promise.resolve();
+    const hold = captionHold(greeting.sentence, false);
+    expect(useNpcCaption.getState().caption?.endsAt).toBeGreaterThanOrEqual(Date.now() + hold);
+    vi.advanceTimersByTime(hold - 1);
+    expect(useNpcCaption.getState().caption?.line.key).toBe(greeting.key);
+    dialogue.update(10, false);
+    expect(await spoken).toBe(greeting);
+    dialogue.cancel();
+  });
+
   it("holds at least five seconds after playback, with longer reading time for long sentences", () => {
     const direction = line("tx_r1_c1");
     const hold = captionHold(direction.sentence, false);
