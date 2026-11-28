@@ -1,0 +1,338 @@
+{
+  "_about": "b24 in-town reading ads, MH: illustrated posters replacing weak in-game renders on place boards. Square 1K, no text.",
+  "scenes": {},
+  "defaults": {
+    "model": "gemini-nano-banana-2.1",
+    "kind": "ad",
+    "web_size": [
+      1024,
+      1024
+    ]
+  },
+  "items": [
+    {
+      "id": "ads-mh/mh-ad-002",
+      "kind": "ad",
+      "prompt": "A traveler in a red sweater holds a single flower up to an oval airplane window, smiling at a fluffy heart-shaped cloud outside.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-002.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-004",
+      "kind": "ad",
+      "prompt": "On a cinema screen, a gull swoops down and snatches a thick sandwich from an outstretched hand. The tops of a few red theater seats sit below the picture.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-004.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-011",
+      "kind": "ad",
+      "prompt": "A young adult in a pale shirt holds up one blueberry muffin while looking down at a big purple stain on their chest. A café pastry case sits behind them.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-011.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-013",
+      "kind": "ad",
+      "prompt": "A hoarse shopper in a light jacket slides a scrap of paper with a drawing of a wrapped cough drop across a pharmacy counter. A pharmacist in a white coat holds up a matching drop.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-013.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-017",
+      "kind": "ad",
+      "prompt": "A tired walker in a fall jacket sinks into the first seat of a city bus and stretches out both feet in relief. The brick station is visible through the open bus doors.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-017.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-021",
+      "kind": "ad",
+      "prompt": "At a wooden post office counter, a hand draws two thick wool socks in the corner of a sunny harbor postcard. The round top of a brass mail scale peeks in behind it.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-021.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-024",
+      "kind": "ad",
+      "prompt": "A young woman twirls in a rust-colored skirt in front of a full-length mirror, the skirt flaring out in one wide circle. A fitting-room curtain frames her reflection.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-024.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-027",
+      "kind": "ad",
+      "prompt": "An ATM grips a bright bank card halfway in its slot while a hand tugs the other end. A curl of receipt paper hangs untouched against the bank's brick wall.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-027.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-029",
+      "kind": "ad",
+      "prompt": "A visitor in a denim jacket holds a folded town map upside down by a fountain in the square. A little drawing of that same fountain on the map is standing on its head.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-029.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-032",
+      "kind": "ad",
+      "prompt": "A customer in a salon cape grins as a comb lifts a short lock of hair and a newly uncovered ear catches a stripe of sunlight. A pair of shears rests beside the salon mirror.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-032.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-035",
+      "kind": "ad",
+      "prompt": "A runner in a bright sweatshirt sprints on a treadmill with a finish ribbon tied to its rails right in front of them. A gym weight rack sits beyond the machine.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-035.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-037",
+      "kind": "ad",
+      "prompt": "A commuter in a light jacket holds a single orange maple leaf over their head at a bus shelter as fat raindrops splash around them.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-037.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-041",
+      "kind": "ad",
+      "prompt": "A young adult in a striped sweater opens wide with one hand on their chest like a singer at an audition. A clinician in scrubs pauses beside the exam chair with a tongue depressor in hand.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-041.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-043",
+      "kind": "ad",
+      "prompt": "A traveler in jeans holds up their waistband with one hand as their belt rolls away in a plastic tray at the airport security scanner.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-043.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-047",
+      "kind": "ad",
+      "prompt": "A middle-aged driver in a plaid shirt belts out a tune and taps time on the wheel of his parked taxi. A passenger pauses at the open cab door.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-047.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-049",
+      "kind": "ad",
+      "prompt": "Two forks reach into one shared bowl of spaghetti at a small trattoria table. Two separate check folders sit on opposite sides of the bowl.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-049.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-051",
+      "kind": "ad",
+      "prompt": "At the top of a museum staircase, a large painting on the right shows a bright orange moon and yellow stars against a deep blue sky. A visitor on the landing turns toward it.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-051.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-053",
+      "kind": "ad",
+      "prompt": "A car tire squashes against the ground as a hand clips an air hose onto its valve. The gas station's air pump stands beside the wheel.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-053.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-055",
+      "kind": "ad",
+      "prompt": "A young renter in a fall jacket lifts an open moving carton to show a cat curled up in its bed inside. The apartment manager looks on from the doorway of the empty apartment.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-055.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-058",
+      "kind": "ad",
+      "prompt": "At the visitor center desk, a volunteer in a knit vest is already pointing down the road while a baffled visitor is still opening the first fold of a big accordion map.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-058.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-060",
+      "kind": "ad",
+      "prompt": "At a home dinner table, a guest holds out a scraped-clean plate as the host lifts a generous second slice of lasagna from the pan. The guest points toward a small card with drawings of tomatoes and pasta.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-060.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-062",
+      "kind": "ad",
+      "prompt": "A big blue suitcase with a red stripe is just disappearing through the rubber flap at the end of an airport baggage carousel. A sweater sleeve sticks out of the zipper as a hand reaches for the case a beat too late.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-062.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-067",
+      "kind": "ad",
+      "prompt": "A player in a striped shirt lines up a striped ball on a green billiard table. The matching stripes are right next to each other, with a row of pool cues on the wall behind them.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-067.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-070",
+      "kind": "ad",
+      "prompt": "A young woman in a denim jacket slips a glossy lighthouse photo into a big open album on the steps of a clapboard visitor center. Her camera rests on the step beside her.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-070.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-071",
+      "kind": "ad",
+      "prompt": "A traveler in a light coat frowns into an empty coffee cup at an airport boarding gate. The jet's nose fills the terminal window behind them.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-071.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-073",
+      "kind": "ad",
+      "prompt": "A traveler in a neat tan jacket stands proudly in bright flip-flops at passport control. From behind the counter, an officer in a navy uniform peers down at the traveler's feet.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-073.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-078",
+      "kind": "ad",
+      "prompt": "Two young guests shake hands while their host, a woman in a plaid shirt, beams behind them. A strand of lights hangs above the backyard fence.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-078.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-079",
+      "kind": "ad",
+      "prompt": "At a train station ticket window, a traveler holds one ticket and hesitates over a second one offered by the clerk. A waiting train is visible through the window beside the counter.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-079.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-081",
+      "kind": "ad",
+      "prompt": "An older woman in a cardigan sits on a bench beside the town fountain and points a visitor toward a little restaurant with a striped awning.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-081.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-083",
+      "kind": "ad",
+      "prompt": "A young tenant in a hoodie holds a big hand drum and gives an apologetic wave. Their neighbor in a cardigan points back at the washing machine in the apartment laundry room.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-083.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-086",
+      "kind": "ad",
+      "prompt": "At a harbor restaurant, a smiling diner taps their wristwatch as if to ask how soon they can meet again. Their date is still in the chair across from them.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-086.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-088",
+      "kind": "ad",
+      "prompt": "Two old friends in light fall jackets recognize each other and raise their steaming coffee cups over a crate of apples at the farmers' market.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-088.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-089",
+      "kind": "ad",
+      "prompt": "A new employee in a button-down shirt beams as the office coffee machine fills their mug. Their untouched laptop sits open on a desk behind them.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-089.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-093",
+      "kind": "ad",
+      "prompt": "A cherry-red convertible fills the middle of a maple-lined driveway. A gray-haired woman in a cardigan leans on the door and raises an eyebrow at a buyer making an offer with an open hand.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-093.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-096",
+      "kind": "ad",
+      "prompt": "A chef in a white jacket raises a first spoonful of bright pink beet soup from a big bowl at the center of a kitchen counter. The harbor is visible through a small window behind the chef.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-096.webp",
+      "setting": "maple-harbor"
+    },
+    {
+      "id": "ads-mh/mh-ad-100",
+      "kind": "ad",
+      "prompt": "A squat stone on a gray path opens a little rocky mouth. An older man in a wool cap points to it from the edge of the cave path.",
+      "aspect": "1:1",
+      "image_size": "1K",
+      "out": "public/ads/pictures/mh-ad-100.webp",
+      "setting": "maple-harbor"
+    }
+  ]
+}

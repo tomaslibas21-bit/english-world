@@ -3,7 +3,7 @@
 import { useStore as useZustand } from "zustand";
 import { audio, clipUrl, filesToken, usesBufferRecordings } from "../game/audio";
 import { audioKey } from "../audio-key";
-import { RADIO_SPOT_VOICE } from "../content/radioSpots";
+import { RADIO_SPOT_VOICE, type RadioSpot } from "../content/radioSpots";
 import { holdPlaybackRoute, microphoneHandoffState, playbackRoute, watchMicrophone } from "../convo/audioFocus";
 import { useStore } from "../state/store";
 // (the route: the town's conversations; the ones off it, SituationDef.bonus, are not listed or counted)
@@ -89,6 +89,10 @@ const clips = bufferRecordings ? new BufferOutput(() => audio.context()) : new H
 const hasScenes = typeof window !== "undefined" && EDITION.id === "es" && playableScenes.length > 0;
 const profile = shelf?.profile ?? (EDITION.helper === "lt" ? "sm-lt" : "sme-en");
 const talk = shelf || hasScenes ? createTalkChannel(profile, shelf, createBookOutput(bufferRecordings), hasScenes ? new SceneOutput(clips) : undefined) : null;
+let extraSpots: RadioSpot[] = [];
+let adRadio: typeof import("../content/ads/radio") | undefined;
+let preparingAds = false;
+
 export const radio = new Radio({
   books: shelf && talk ? { station: BOOK_STATION, channel: { ...talk, source: shelf } } : undefined,
   scenes: hasScenes && talk ? { station: SCENE_STATION, channel: talk } : undefined,
@@ -102,11 +106,29 @@ export const radio = new Radio({
   storageBefore: RADIO_STORAGE_BEFORE,
   favorites: typeof window === "undefined" ? undefined : courseFavorites(),
   tune,
+  extraSpots: () => extraSpots,
   spotRecording: (spot) => {
-    if (!audio.hasClip(RADIO_SPOT_VOICE, 1, spot.id)) return null;
-    const key = audioKey(RADIO_SPOT_VOICE, 1, spot.id);
-    return { spot, url: clipUrl(audio.base, key, audio.repairVersions[key], filesToken()), duration: audio.clipDuration(RADIO_SPOT_VOICE, 1, spot.id) ?? 0 };
+    if (spot.recording && !adRadio?.radioAdAvailable(spot.id)) return null;
+    const { voice, text } = spot.recording ?? { voice: RADIO_SPOT_VOICE, text: spot.id };
+    const duration = audio.clipDuration(voice, 1, text);
+    if (!duration) return null;
+    const key = audioKey(voice, 1, text);
+    return { spot, url: clipUrl(audio.base, key, audio.repairVersions[key], filesToken()), duration };
   },
+});
+
+radio.store.subscribe((state, previous) => {
+  if (EDITION.id !== "es" || !state.available) return;
+  if (state.on && state.ready && useStore.getState().screen === "play" && !adRadio && !preparingAds) {
+    preparingAds = true;
+    void import("../content/ads/radio").then(async (module) => {
+      extraSpots = await module.loadRadioAds();
+      adRadio = module;
+    }).catch(() => {}).finally(() => { preparingAds = false; });
+  }
+  if (state.spot !== previous.spot && (state.spot?.spot.recording || previous.spot?.spot.recording)) {
+    adRadio?.broadcastAd(state.spot?.spot.recording ? state.spot.spot.id : undefined);
+  }
 });
 
 export function useRadio<T>(pick: (s: RadioState) => T): T { return useZustand(radio.store, pick); }

@@ -6,7 +6,7 @@ import type { isTownQuest } from "../content/townQuests";
 import type { SituationMeta } from "../content/types";
 import type { preferredCaveEntry } from "../game/cave/groundsPlan";
 import type { GameApi } from "../game/gameRef";
-import type { AIRPORT_EXIT, OUTDOOR_NPCS } from "../game/world/layout";
+import { BUILDINGS, DROPOFF, SQUARE, type AIRPORT_EXIT, type OUTDOOR_NPCS } from "../game/world/layout";
 import type { Door } from "../game/world/town";
 import { GYM_ENTRY } from "../content/gym-entry";
 import { useStore } from "../state/store";
@@ -46,16 +46,22 @@ function position({ x, y }: MapPoint) {
 }
 
 function locationPoint(loc: string, doors: readonly Pick<Door, "loc" | "x" | "z">[] | undefined,
-  { caveZone, caveEntry, airport, route, outdoor }: MapContent): WorldPoint | null {
+  { caveZone, caveEntry, airport, route, catalog, outdoor }: MapContent, fromAd = false): WorldPoint | null {
   if (loc === caveZone) return caveEntry() ?? null;
   if (loc === "airport") return { x: airport.x + 12, z: airport.z };
   const door = doors?.find((d) => d.loc === loc);
   if (door) return door;
   const sit = route.find((s) => s.location === loc);
-  return outdoor.find((n) => n.npc === sit?.npc) ?? null;
+  const npc = outdoor.find((n) => n.npc === sit?.npc);
+  if (npc || !fromAd) return npc ?? null;
+  const extra = outdoor.find((n) => catalog.some((s) => s.location === loc && s.npc === n.npc));
+  if (extra) return extra;
+  if (loc === "library") return BUILDINGS.find(({ id }) => id === "house3") ?? null;
+  if (loc === "town-square") return { x: (SQUARE.x1 + SQUARE.x2) / 2, z: (SQUARE.z1 + SQUARE.z2) / 2 };
+  return DROPOFF[loc] ?? null;
 }
 
-export function resolveMapPlaces(doors: Parameters<typeof locationPoint>[1], light: boolean, data: MapContent) {
+export function resolveMapPlaces(doors: Parameters<typeof locationPoint>[1], light: boolean, data: MapContent, selected?: string) {
   const { locations, route, catalog, caveZone, cenoteTour, isPhone, isTownQuest } = data;
   return Object.values(locations).flatMap((loc) => {
     if (loc.kind === "phone") return [];
@@ -65,7 +71,7 @@ export function resolveMapPlaces(doors: Parameters<typeof locationPoint>[1], lig
       id === caveZone ? s.npc === "alux_kin" || s.npc === "alux_nikte" : !light || !isTownQuest(s.id)
     ));
     const townHall = id === "town-hall";
-    const point = (sits.length || townHall || (id === "library" && !light)) && locationPoint(id, doors, data);
+    const point = (sits.length || id === selected || townHall || (id === "library" && !light)) && locationPoint(id, doors, data, id === selected);
     if (!point) return [];
     const tour = id === cenoteTour?.location ? cenoteTour : undefined;
     const reserved = id === "airport" || id === caveZone || id === "pool-hall" || id === "library" || townHall || !!tour;
@@ -162,7 +168,8 @@ export default function MapPlaces({ close, town, townName, data, groundBounds, d
   const canvas = useRef<HTMLCanvasElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const [bounds, setBounds] = useState<Bounds | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  const adPlace = useStore((s) => s.hud.mapPlace);
+  const [selected, setSelected] = useState<string | null>(adPlace ?? null);
   const [openPlace, setOpenPlace] = useState<string | null>(null);
   const prefix = useId();
   const pendingFocus = useRef<"members" | "details" | null>(null);
@@ -204,7 +211,7 @@ export default function MapPlaces({ close, town, townName, data, groundBounds, d
     return () => { observer.disconnect(); media.removeEventListener("change", onMedia); };
   }, [touch]);
 
-  const places = useMemo(() => resolveMapPlaces(doors, light, data), [doors, light, data]);
+  const places = useMemo(() => resolveMapPlaces(doors, light, data, adPlace), [doors, light, data, adPlace]);
   const completed = useMemo(() => new Set(places.filter(({ sits: atPlace }) => {
     const required = atPlace.filter((s) => !isTownQuest(s.id));
     return required.length > 0 && required.every((s) => (sits[s.id]?.completions ?? 0) > 0);

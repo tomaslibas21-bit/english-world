@@ -2,15 +2,8 @@
 // station's jingles, played between two songs once their recordings exist. Easy Spanish, a little funny; usted to the
 // listener, and said the same everywhere (the spots are voiced once, in Mexican voices). With the English meaning (the Lithuanian layer:
 // src/editions/es-lt/content/radioSpots.ts). Scripts, voices and music: RADIO-SCRIPTS.md in the batch's notes.
-export interface SpotLine { en: string; lt: string; neutral?: string }
-export interface RadioSpot {
-  /** Also the recording's text in the voice manifest: audioKey(RADIO_SPOT_VOICE, 1, id). */
-  id: string;
-  kind: "jingle" | "ad";
-  /** The business an ad is for (content/locations.ts id). */
-  place?: string;
-  lines: SpotLine[];
-}
+import type { RadioSpot } from "@/content/radioSpots";
+export type { RadioSpot, SpotLine } from "@/content/radioSpots";
 
 /** The voice the spots' finished recordings (voices mixed over their music) are filed under in the manifest. */
 export const RADIO_SPOT_VOICE = "g_radio_spot";

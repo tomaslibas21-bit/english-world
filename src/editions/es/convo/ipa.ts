@@ -199,8 +199,8 @@ const ipaOf = (words: string[], spain: boolean) => words
 
 /** IPA for each unit of a sentence; a number as the line's spoken form (`say`, the clip's text) says it (owner, 16 Nov
  *  2026: "742-9133" said "siete cuatro dos, noventa y uno, treinta y tres" reads so, not as one big number). */
-export function ipaForSentence(units: string[], say?: string): string[] {
-  const spain = variety() === "spain";
+export function ipaForSentence(units: string[], say?: string, mexican?: boolean): string[] {
+  const spain = !mexican && variety() === "spain";
   const toks = units.map((u) => u.split(/\s+/).filter(Boolean));
   const flat = toks.flat();
   const said = spokenNumbers(flat, say);

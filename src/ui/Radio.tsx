@@ -14,6 +14,7 @@ import { LYRIC_SIZES, type Station, type TalkStation } from "../radio/playlist";
 import { bindRadio, radio, useRadio } from "../radio";
 import { lineAt, shortGloss, unitAt, type Timeline } from "../radio/lyrics";
 import { spotLineAt, type ReadySpot } from "../radio/spots";
+import { Interlinear } from "./Interlinear";
 import { Icon } from "./icons";
 import { HL, L, Lx, TL } from "./i18n";
 import { EDITION } from "../edition";
@@ -388,11 +389,22 @@ function SpotStrip({ recording }: { recording: ReadySpot }) {
   const station = useRadio((s) => s.station);
   const size = useRadio((s) => s.lyricSize);
   const nat = useRadio((s) => s.nat);
+
+  const { lt, ipa } = useStore((s) => s.settings);
   const [index, setIndex] = useState(0);
   useEffect(() => {
-    let frame: number;
+    let frame: number, exposure = 0, last = 0, marked = false;
     const tick = () => {
-      setIndex(spotLineAt(spot, radio.spotDuration(), radio.spotPosition()));
+      const pos = radio.spotPosition();
+      setIndex(spotLineAt(spot, radio.spotDuration(), pos));
+      if (spot.recording && !marked && !document.hidden) {
+        exposure += Math.max(0, Math.min(0.15, pos - last));
+        if (exposure >= 2) {
+          marked = true;
+          void import("../content/ads/radio").then(({ seeRadioAd }) => seeRadioAd(spot.id)).catch(() => {});
+        }
+      }
+      last = pos;
       frame = requestAnimationFrame(tick);
     };
     tick();
@@ -402,12 +414,15 @@ function SpotStrip({ recording }: { recording: ReadySpot }) {
   useLayoutEffect(() => { if (line) rememberPhrase(line.en, line.lt); }, [line]);
   if (!line) return null;
   const label = spot.kind === "ad" ? SPOT_AD : STATIONS.find((s) => s.id === station)?.name ?? RADIO_NAME;
-  return <div className={"radio-strip " + SKIN} data-spot={spot.id} style={{ "--rl": LYRIC_SIZES[size] ?? 1 } as React.CSSProperties} aria-hidden>
+  return <div className={"radio-strip " + SKIN} data-spot={spot.id} style={{ "--rl": LYRIC_SIZES[size] ?? 1 } as React.CSSProperties} aria-hidden={line.sentence ? undefined : true}>
     <div className="radio-card">
       <div className="radio-words">
         <div className="radio-spot-label">{label}</div>
-        <div className="radio-line" key={index}><span className="ru"><span className="rt" lang={TL}>{line.en}</span></span></div>
-        {nat && <div className="radio-nat" lang={HL} key={`n${index}`}>{line.lt}</div>}
+        {line.sentence ? <Interlinear key={index} s={line.sentence} lt={lt} ipa={ipa} nat={nat} mexican interactive={false} />
+          : <>
+            <div className="radio-line" key={index}><span className="ru"><span className="rt" lang={TL}>{line.en}</span></span></div>
+            {nat && <div className="radio-nat" lang={HL} key={`n${index}`}>{line.lt}</div>}
+          </>}
       </div>
     </div>
   </div>;

@@ -42,6 +42,8 @@ import { NoticeboardSheet } from "./NoticeboardSheet";
 import { SURF } from "../content/surf";
 
 const PhoneBooth = lazy(() => import("../editions/es/ui/PhoneBooth"));
+const AdCard = lazy(() => import("./AdCard"));
+const TruckSubtitle = lazy(() => import("./TruckSubtitle"));
 const Passport = lazy(() => import("./Passport"));
 
 export const CHAPTERS: Record<number, string> = { 1: L("Atvykimas"), 2: L("Pirmosios dienos mieste"), 3: L("Įsikūrimas"), 4: L("Darbas"), 5: L("Žmonės"), 6: L("Kelionės"), 7: L("Pagalba"), 8: L("Pažengusiems"), 9: L("Gyva kalba") };
@@ -85,8 +87,9 @@ export function Panels() {
       document.querySelector<HTMLButtonElement>(".hud .prompt")?.focus({ preventScroll: true });
     }
   }, [panel]);
-  if (!panel) return null;
+  if (!panel) return <TruckAdStrip />;
   const close = () => useStore.getState().setHud({ panel: null });
+  if (panel === "ad") return <Suspense fallback={null}><AdCard close={close} /></Suspense>;
   if (panel === "noticeboard" && game?.noticeboard) return <NoticeboardSheet board={game.noticeboard} close={close} />;
   if (panel === "passport") return <div className="overlay passport-layer" data-pad-scope="panel" data-pad-phase="passport">
     <Suspense fallback={<button data-pad-back onClick={close} onKeyDown={e => { if (e.key === "Escape") close(); }} autoFocus>{L("Uždaryti")}</button>}><Passport close={close} /></Suspense>
@@ -348,6 +351,11 @@ function Journal({ close }: { close: () => void }) {
 const MapPlaces = lazy(() => import("./MapPlaces"));
 
 const mapSituations = CENOTE_TOUR ? [...SITUATIONS, CENOTE_TOUR] : SITUATIONS;
+
+function TruckAdStrip() {
+  const subtitle = useStore((state) => state.hud.truckAd);
+  return subtitle ? <Suspense fallback={null}><TruckSubtitle {...subtitle} /></Suspense> : null;
+}
 
 function MapPanel({ close }: { close: () => void }) {
   const sheet = useRef<HTMLDivElement>(null);

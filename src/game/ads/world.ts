@@ -1,0 +1,352 @@
+import * as THREE from "three";
+import { loadAds } from "../../content/ads";
+import { courseAdOpened } from "../../content/ads/course";
+import { bindAdRadio } from "../../content/ads/radio";
+import type { Ad, AdKind } from "../../content/ads/types";
+import { useStore } from "../../state/store";
+import { AdBoard, BoardAtlas } from "./board";
+import { adFaceRect, adHeadlineView, opaqueAdScenery } from "./audit";
+import { announce } from "./megaphone";
+import { AdRotation } from "./rotation";
+import { AD_SPOTS, adView } from "./spots";
+import { PerifoneoTruck } from "./truck";
+
+const BOARD_FAR = 34;
+const READ_DISTANCE = 3.2;
+const TRUCK_NEAR = 29;
+const TRUCK_AWAY = 48;
+
+interface AdFrame {
+  dt: number;
+  zone: string;
+  camera: THREE.PerspectiveCamera;
+  position: THREE.Vector3;
+  observable: boolean;
+  truckAllowed: boolean;
+  inSight: (camera: THREE.Vector3, point: THREE.Vector3) => boolean;
+}
+
+export async function loadTownAds(scene: THREE.Scene, halt: () => void, active: () => boolean) {
+  const ads = await loadAds();
+  if (ads.length && active()) return new TownAds(ads, scene, halt);
+}
+
+export class TownAds {
+  private readonly atlases = new Map<AdKind, BoardAtlas>();
+  private readonly boards: AdBoard[];
+  private readonly truck = new PerifoneoTruck();
+  private readonly truckSpot = AD_SPOTS.find(({ kind }) => kind === "truck")!;
+  private readonly rotation: AdRotation;
+  private readonly disposeRadio: () => void;
+  private readonly frustum = new THREE.Frustum();
+  private readonly matrix = new THREE.Matrix4();
+  private readonly offset = new THREE.Vector3();
+  private readonly sight = new THREE.Vector3();
+  private readonly byId: Map<string, Ad>;
+  private time = 0;
+  private playTime = 0;
+  private zone = "";
+  private nextObserve = 0;
+  private truckAllowed = false;
+  private truckAd?: Ad;
+  private devTruckAd?: Ad;
+  private truckCall?: AbortController;
+  private truckCalled = false;
+  private player?: THREE.Vector3;
+  private origin?: { zone: string; x: number; z: number };
+
+  constructor(ads: readonly Ad[], scene: THREE.Scene, private halt: () => void) {
+    this.byId = new Map(ads.map((ad) => [ad.id, ad]));
+    this.rotation = new AdRotation(ads, useStore.getState().progress.adsSeen, (value) => {
+      useStore.getState().updateProgress((progress) => { progress.adsSeen = value; });
+    }, Math.random, courseAdOpened);
+    const mounts = AD_SPOTS.filter(({ kind }) => kind !== "radio" && kind !== "truck");
+    const counts = new Map<AdKind, number>();
+    this.boards = mounts.map((spot) => {
+      let atlas = this.atlases.get(spot.kind);
+      if (!atlas) {
+        const wide = spot.kind === "billboard" || spot.kind === "wall";
+        atlas = new BoardAtlas(wide ? 1024 : 512, wide ? 552 : 480,
+          mounts.filter(({ kind }) => kind === spot.kind).length, spot.kind === "wall");
+        this.atlases.set(spot.kind, atlas);
+      }
+      const index = counts.get(spot.kind) ?? 0;
+      counts.set(spot.kind, index + 1);
+      const board = new AdBoard(spot, atlas, index);
+      scene.add(board.mesh);
+      return board;
+    });
+    scene.add(this.truck.mesh);
+    const radioSpot = AD_SPOTS.find(({ kind }) => kind === "radio")!;
+    this.disposeRadio = bindAdRadio({
+      available: (ad) => this.rotation.available(ad, radioSpot.id),
+      broadcast: (ad) => {
+        this.rotation.release(radioSpot.id);
+        if (ad) this.rotation.place(radioSpot, ad, this.time);
+      },
+      mark: (ad) => this.rotation.mark(ad),
+    });
+    document.addEventListener("visibilitychange", this.stopWhenHidden);
+  }
+
+  update({ camera, dt, position, observable, truckAllowed, zone, inSight }: AdFrame) {
+    this.time += dt;
+    this.player = position;
+    this.truckAllowed = truckAllowed;
+    const { hud, conv } = useStore.getState();
+    if (hud.panel === "ad" && (conv.active || (this.origin &&
+        (zone !== this.origin.zone || Math.hypot(position.x - this.origin.x, position.z - this.origin.z) > READ_DISTANCE)))) {
+      useStore.getState().setHud({ panel: null });
+    }
+    if (zone !== this.zone) {
+      this.zone = zone;
+      this.nextObserve = 0;
+      for (const board of this.boards) board.mesh.visible = !!board.ad && this.inZone(board);
+    }
+
+    if (truckAllowed) {
+      this.playTime += dt;
+      if (this.devTruckAd) {
+        this.startTruck(this.devTruckAd);
+        this.devTruckAd = undefined;
+      } else if (this.truck.due(this.playTime)) this.startTruck();
+    } else if (zone !== "town") this.devTruckAd = undefined;
+    const moving = this.truck.update(this.playTime, truckAllowed);
+    const truckDistance = this.truck.mesh.position.distanceTo(position);
+    if (!moving) this.suspendTruck();
+    else if (truckDistance > TRUCK_AWAY) this.endCall();
+    else if (!this.truckCalled && this.truckAd && truckDistance <= TRUCK_NEAR &&
+        inSight(camera.position, this.sight.copy(this.truck.mesh.position).setY(this.truck.mesh.position.y + 1.6))) this.call(this.truckAd);
+
+    if (this.time < this.nextObserve) return;
+    this.nextObserve = this.time + 0.12;
+    camera.updateMatrixWorld();
+    this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const visible: { board: AdBoard; distance: number }[] = [];
+    for (const board of this.boards) {
+      if (!this.inZone(board)) { this.away(board); continue; }
+      const distance = Math.hypot(position.x - board.center.x, position.z - board.center.z);
+      const range = board.spot.kind === "billboard" && board.spot.size[0] >= 5 ? 72 : BOARD_FAR;
+      const onScreen = observable && distance <= range && this.frustum.intersectsSphere(board.bounds)
+        && this.front(board, camera.position)
+        && inSight(camera.position, this.sight.copy(board.center).addScaledVector(board.normal, 0.16));
+      if (onScreen) visible.push({ board, distance });
+      else this.away(board);
+    }
+
+    visible.sort((a, b) => a.distance - b.distance);
+    for (const { board, distance } of visible) {
+      if (!board.ad || this.rotation.expired(board.spot.id, this.time)) {
+        board.set(this.rotation.choose(board.spot, this.time));
+      }
+      this.rotation.observe(board.spot.id, true, distance <= (board.spot.distance ?? 5) + 2, this.time);
+    }
+    if (this.truckAd) {
+      const visible = moving && truckDistance < TRUCK_NEAR && this.frustum.intersectsObject(this.truck.mesh) &&
+        inSight(camera.position, this.sight.copy(this.truck.mesh.position).setY(this.truck.mesh.position.y + 1.6));
+      this.rotation.observe(this.truckSpot.id, visible, visible, this.time);
+    }
+  }
+
+  private startTruck(ad?: Ad) {
+    const selected = ad ?? this.rotation.choose(this.truckSpot, this.time);
+    if (!selected || !this.rotation.place(this.truckSpot, selected, this.time)) return false;
+    this.endCall();
+    this.truckAd = selected;
+    this.truckCalled = false;
+    this.truck.start(this.playTime, this.player);
+    return true;
+  }
+
+  private call(ad: Ad) {
+    this.truckCalled = true;
+    const call = this.truckCall = new AbortController();
+    const open = () => {
+      if (this.truckCall === call && this.truckAllowed) this.open(ad, this.player);
+    };
+    void announce(ad, call.signal, (line) => {
+      useStore.getState().setHud({ truckAd: { ad, line, open } });
+    }).catch(() => {}).finally(() => {
+      if (this.truckCall === call) this.endCall();
+    });
+  }
+
+  private endCall() {
+    if (!this.truckCall) return;
+    this.truckCall.abort();
+    this.truckCall = undefined;
+    useStore.getState().setHud({ truckAd: undefined });
+  }
+
+  private stopWhenHidden = () => { if (document.hidden) this.suspendTruck(); };
+
+  suspendTruck() {
+    if (!this.truckAd) return;
+    this.truckAllowed = false;
+    this.truck.update(this.playTime, false);
+    this.truckAd = undefined;
+    this.rotation.release(this.truckSpot.id);
+    this.endCall();
+  }
+
+  /** Keep nearby names readable beside the print instead of over it. */
+  tagObstacles(camera: THREE.PerspectiveCamera, width: number, height: number,
+    boxes: { x0: number; x1: number; y0: number; y1: number }[]) {
+    for (const board of this.boards) {
+      if (!board.mesh.visible || !this.front(board, camera.position) || board.center.distanceToSquared(camera.position) > 34 ** 2) continue;
+      const rect = adFaceRect(board, camera, width, height);
+      if (!rect.inDepth || rect.left >= width || rect.top >= height || rect.right <= 0 || rect.bottom <= 0) continue;
+      boxes.push({ x0: rect.left - 4, x1: rect.right + 4, y0: rect.top - 4, y1: rect.bottom + 4 });
+    }
+  }
+
+  prompt(position: THREE.Vector3, heading: number, limit: number) {
+    let best: { id: string; distance: number } | undefined;
+    for (const board of this.boards) {
+      const distance = this.readDistance(board, position);
+      if (distance >= Math.min(READ_DISTANCE, best?.distance ?? limit)) continue;
+      const dx = board.center.x - position.x, dz = board.center.z - position.z;
+      if (dx * Math.sin(heading) + dz * Math.cos(heading) < distance * 0.32) continue;
+      best = { id: board.spot.id, distance };
+    }
+    return best;
+  }
+
+  private readDistance(board: AdBoard, position: THREE.Vector3) {
+    if (!board.ad || !board.mesh.visible || !this.inZone(board) || !this.front(board, position) ||
+        Math.abs(position.y + 1.4 - board.center.y) > 2.8) return Infinity;
+    return Math.hypot(board.center.x - position.x, board.center.z - position.z);
+  }
+
+  read(id: string, position: THREE.Vector3) {
+    const board = this.boards.find((candidate) => candidate.spot.id === id);
+    return !!board && this.readDistance(board, position) < READ_DISTANCE && this.open(board.ad, position);
+  }
+
+  click(ray: THREE.Raycaster, position: THREE.Vector3, inSight: AdFrame["inSight"]) {
+    const targets = this.boards.filter((board) => board.mesh.visible && !!board.ad && this.front(board, ray.ray.origin));
+    for (const board of targets) board.mesh.updateMatrixWorld();
+    this.truck.mesh.updateMatrixWorld();
+    const meshes = targets.map((board) => board.mesh as THREE.Mesh);
+    if (this.truck.mesh.visible) meshes.push(this.truck.mesh);
+    const hit = ray.intersectObjects(meshes, false)[0];
+    if (!hit) return false;
+    if (hit.object === this.truck.mesh) {
+      return position.distanceTo(this.truck.mesh.position) <= TRUCK_NEAR &&
+        inSight(ray.ray.origin, hit.point) && this.open(this.truckAd, position);
+    }
+    const board = targets.find((target) => target.mesh === hit.object);
+    if (!board || Math.hypot(position.x - board.center.x, position.z - board.center.z) > BOARD_FAR
+        || !inSight(ray.ray.origin, this.sight.copy(hit.point).addScaledVector(board.normal, 0.14))) return false;
+    return this.open(board.ad, position);
+  }
+
+  private inZone(board: AdBoard) { return (board.spot.zone ?? "town") === this.zone; }
+
+  private front(board: AdBoard, p: THREE.Vector3) {
+    return this.offset.subVectors(p, board.center).dot(board.normal) > 0.08;
+  }
+
+  private open(ad: Ad | undefined, p?: THREE.Vector3) {
+    const state = useStore.getState();
+    if (!ad || state.conv.active || (state.hud.panel && state.hud.panel !== "ad")) return false;
+    this.halt();
+    this.origin = p && { zone: this.zone, x: p.x, z: p.z };
+    this.rotation.mark(ad);
+    this.suspendTruck();
+    state.setHud({ panel: "ad", ad, prompt: null });
+    return true;
+  }
+
+  private away(board: AdBoard) {
+    const { id } = board.spot;
+    this.rotation.observe(id, false, false, this.time);
+    if (this.rotation.expired(id, this.time)) this.clear(board);
+  }
+
+  private clear(board: AdBoard) {
+    this.rotation.release(board.spot.id);
+    board.set(undefined);
+  }
+
+  dispose() {
+    document.removeEventListener("visibilitychange", this.stopWhenHidden);
+    this.suspendTruck();
+    this.disposeRadio();
+    for (const board of this.boards) board.dispose();
+    for (const atlas of this.atlases.values()) atlas.dispose();
+    this.truck.dispose();
+    if (useStore.getState().hud.panel === "ad") useStore.getState().setHud({ panel: null });
+  }
+
+  dev(camera: THREE.PerspectiveCamera, renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
+    // The truck-only ad in each learner's deck remains available even when all street boards are occupied.
+    const truckAd = [...this.byId.values()].find(({ spots }) => spots.length === 1 && spots[0] === "truck");
+    return {
+      spots: () => AD_SPOTS.map((spot) => ({
+        ...spot, view: adView(spot), eligible: [...this.byId.values()].filter((ad) => ad.spots.includes(spot.kind)).map((ad) => ad.id),
+      })),
+      show: (spotId: string, adId: string) => {
+        const board = this.boards.find((item) => item.spot.id === spotId), ad = this.byId.get(adId);
+        if (!board || !ad?.spots.includes(board.spot.kind)) return false;
+        const existing = this.boards.find((item) => item !== board && item.ad === ad);
+        if (existing && ad.subject !== "tomas") this.clear(existing);
+        if (!this.rotation.place(board.spot, ad, this.time)) return false;
+        board.set(ad);
+        board.mesh.visible = this.inZone(board);
+        return true;
+      },
+      open: (adId: string) => this.open(this.byId.get(adId)),
+      seen: () => this.rotation.seen(),
+      truckNow: () => {
+        if (this.zone !== "town" || !truckAd) return false;
+        // Wait for the next eligible frame after a room transition or the reading card closes.
+        this.endCall();
+        this.devTruckAd = truckAd;
+        return true;
+      },
+      state: (measure: boolean | string = false) => {
+        camera.updateMatrixWorld();
+        this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+        const { clientWidth: width, clientHeight: height } = renderer.domElement;
+        const meshes = [...this.boards.map((board) => board.mesh as THREE.Mesh), this.truck.mesh].filter((mesh) => mesh.visible);
+        const selected = typeof measure === "string" ? this.boards.find((board) => board.spot.id === measure) : undefined;
+        const chosen = selected?.mesh ?? (measure === this.truckSpot.id ? this.truck.mesh : undefined);
+        let calls: { before: number; after: number } | undefined;
+        let townCalls: typeof calls;
+        if (measure) {
+          try {
+            meshes.forEach((mesh) => { mesh.visible = false; });
+            renderer.render(scene, camera);
+            const townBefore = renderer.info.render.calls;
+            meshes.forEach((mesh) => { mesh.visible = true; });
+            let before = townBefore;
+            if (chosen && meshes.includes(chosen)) {
+              chosen.visible = false;
+              renderer.render(scene, camera);
+              before = renderer.info.render.calls;
+              chosen.visible = true;
+            }
+            renderer.render(scene, camera);
+            const after = renderer.info.render.calls;
+            calls = { before, after };
+            townCalls = { before: townBefore, after };
+          } finally {
+            meshes.forEach((mesh) => { mesh.visible = true; });
+          }
+        }
+        const opaque = selected && opaqueAdScenery(scene, camera);
+        return {
+          time: this.time, zone: this.zone, calls, townCalls,
+          truck: this.truck.mesh.visible ? { position: this.truck.mesh.position.toArray(), ad: this.truckAd?.id } : undefined,
+          boards: this.boards.map((board) => {
+            const { spot, ad, center, mesh, pictureReady, pictureSettled } = board;
+            return { id: spot.id, ad: ad?.id, visible: mesh.visible, center: center.toArray(), pictureReady, pictureSettled,
+              onScreen: mesh.visible && this.frustum.intersectsSphere(board.bounds),
+              ...adHeadlineView(board, camera, width, height, selected === board ? opaque : undefined) };
+          }),
+        };
+      },
+    };
+  }
+}

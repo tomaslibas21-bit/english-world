@@ -139,7 +139,7 @@ function unquote(w: string): string {
 const ipaOf = (words: string[]) => words.flatMap((w) => w.split(/-(?=\p{L})/u)).map(wordIpa).filter(Boolean).join(" ");
 
 /** IPA for each unit of a sentence; numbers as the line's spoken form (`say`) says them. */
-export function ipaForSentence(units: string[], say?: string): string[] {
+export function ipaForSentence(units: string[], say?: string, mexican?: boolean): string[] {
   const toks = units.map((u) => u.split(/\s+/).filter(Boolean));
   const flat = toks.flat();
   const spoken = spokenNumbers(flat, say);
