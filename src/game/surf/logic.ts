@@ -145,12 +145,15 @@ const DEAD = 0.5;
 const CREEP = 0.12;
 /** How long she lets a silence be before she says her command again (s). */
 const PATIENCE = 8;
-/** The ride's last stretch, after her last command, at the most (s). */
 const LAST_GLIDE = 1.2;
+const DISMOUNT = 0.5;
+export const STEP_OFF = 0.55;
 const FIRST_CUE = 0.58, NEXT_CUE = 0.46;
 const CARVE_HOLD = 0.35, OPENING_HALF = 0.75;
 const BOOST = 0.6, SKID = 0.25;
+const BOOST_RUNOUT = 0.42;
 const LANE_EDGE = 8;
+const CREST_DRIFT = 0.4, CREST_TURN = 4.5;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 export class SurfLogic {
@@ -177,7 +180,9 @@ export class SurfLogic {
   skidT = 0;
   rail = 0;
   foamTravel = 0;
+  clearedOpening: Opening | null = null;
   get opening() { return this.cmd?.opening ?? null; }
+  get landing() { return clamp((this.glideT - (LAST_GLIDE - DISMOUNT)) / DISMOUNT, 0, 1); }
   get ridingWave() { return this.phase === "ride" ? this.live : null; }
   /** A duck under a wave under way (s left), a trick's turn (0–1, 0: none), a tumble (s since it began; −1: none). */
   duckT = 0;
@@ -236,7 +241,7 @@ export class SurfLogic {
   private activeSeconds = 0;
   private glideT = 0;
   private glideFrom = 2.5;
-  private shoreV = 0;
+  private crestDir = 1;
   private assist: { cmd: Maneuver; left: number } | null = null;
   private slang = 0;
   private wasFall = false;
@@ -581,6 +586,8 @@ export class SurfLogic {
     this.pose = "stand"; this.upOpen = false; this.todo = null;
     this.rideT = 0; this.balance = 1; this.wobble = 0; this.cmd = null; this.cmdN = 0;
     this.boostT = this.skidT = this.recoveryT = this.rail = this.lateral = this.foamTravel = this.glideT = 0;
+    this.clearedOpening = null;
+    this.crestDir = this.x > 0 ? -1 : 1;
     this.marks = Array<RideMark>(this.cfg.cmds).fill("pending");
     this.d0 = this.d;
     this.rideV = Math.max(1.2, (this.d - 2.5) / (0.96 * this.cfg.cmds));
@@ -663,50 +670,62 @@ export class SurfLogic {
       c.fresh = fresh || (c.c.act === "steady" && now.size === 0) ? c.fresh + dt : 0;
     }
 
-    const bank = clamp(inp.x, -1, 1);
+    const bank = coasting ? this.rail * this.boostT : clamp(inp.x, -1, 1);
     const k = 1 - Math.exp(-dt * 12);
     this.lean += (bank - this.lean) * k;
-    this.crouch += (clamp(-inp.y, 0, 1) - this.crouch) * k;
-    this.pitch += (clamp(inp.y, 0, 1) - this.pitch) * k;
+    this.crouch += ((coasting ? 0 : clamp(-inp.y, 0, 1)) - this.crouch) * k;
+    this.pitch += ((coasting ? 0 : clamp(inp.y, 0, 1)) - this.pitch) * k;
     const boosted = this.boostT > 0, skidding = this.skidT > 0;
     const speed = skidding ? 0.75 : boosted ? 1.2 : 1;
     if (c && Math.abs(bank) > DEAD) this.rail = Math.sign(bank);
     this.lateral += (bank * 3.5 * (skidding ? 0.55 : speed) - this.lateral) * (1 - Math.exp(-dt * 8));
     const x0 = this.x;
-    let crossed = false;
+    let centered = false;
     if (gate && c) {
-      // Keep the opening fixed through a mistake. A held-over rail can bank the board but must be released before entry.
+      // Leave room to recover from a mistake. Momentum can take the board over the first edge.
       const before = (x0 - gate.center) * gate.side;
-      const canCross = fresh && c.fresh + 1e-6 >= CARVE_HOLD;
-      const edge = -gate.half;
-      const next = clamp(before + this.lateral * dt * gate.side, -2.85, canCross ? gate.half : edge - 0.001);
+      const limit = fresh ? gate.half : Math.max(before, -0.12);
+      const next = clamp(before + this.lateral * dt * gate.side, -2.85, limit);
       this.x = gate.center + gate.side * next;
-      crossed = canCross && before < edge && next >= edge;
+      centered = fresh && c.fresh + 1e-6 >= CARVE_HOLD && next >= 0;
     } else {
       // Reserve room for the next opening, including when a rider keeps steering between cues.
-      this.x = clamp(x0 + this.lateral * dt, -LANE_EDGE + 2, LANE_EDGE - 2);
+      // If the last gate carried the board outside this range, steer back without snapping to the boundary.
+      this.x = clamp(x0 + this.lateral * dt * (1 - this.landing), Math.min(x0, -LANE_EDGE + 2), Math.max(x0, LANE_EDGE - 2));
     }
     this.wobble = Math.max(0, this.wobble - dt * 2.2);
     if (this.flipT > 0) this.flipT = Math.max(0, this.flipT - dt / 0.8);
 
-    // Keep the waiting crest at a reachable distance while its whitewater keeps moving shoreward.
-    const goal = Math.max(3.7, this.d0 - (this.d0 - 3.7) * (this.cmdN + 1) / this.cfg.cmds);
     if (coasting) {
-      this.glideT += dt * (boosted ? 1.2 : 1);
-      this.d = this.glideT + 1e-6 >= LAST_GLIDE ? 2.5 : this.glideFrom - this.shoreV * this.glideT;
-    } else if (this.d > goal) this.d = Math.max(goal, this.d - this.rideV * speed * dt);
+      const elapsed = this.glideT + dt;
+      this.glideT = elapsed + 1e-6 >= LAST_GLIDE ? LAST_GLIDE : elapsed;
+      const progress = this.glideT / LAST_GLIDE;
+      this.d = this.glideFrom + (2.5 - this.glideFrom) * (progress + 0.25 * progress * (1 - progress));
+    } else {
+      const goal = Math.max(3.7, this.d0 - (this.d0 - 3.7) * (this.cmdN + 1) / this.cfg.cmds);
+      const limit = goal - (boosted ? BOOST_RUNOUT : 0);
+      if (this.d > limit) this.d = Math.max(limit, this.d - this.rideV * speed * dt);
+      if (this.d <= limit) {
+        const anchor = gate?.center ?? this.x;
+        if (anchor * this.crestDir >= CREST_TURN) this.crestDir *= -1;
+        const drift = this.crestDir * CREST_DRIFT * dt;
+        this.x += drift;
+        if (gate) gate.center += drift;
+      }
+    }
     w.d = this.d + 1.2;
     this.foamTravel += dt * speed;
     // Count steering, a controlled hold, and the physical skid/recovery and glide. Waiting for a line or input adds nothing.
     if (coasting || boosted || this.recoveryT > 0 || (!c && Math.abs(bank) > DEAD)
       || (c && (fresh || wrong || (c.c.act === "steady" && !wrong && c.t > 0.6 && !this.talking)))) this.addActiveTime(dt);
     this.boostT = Math.max(0, this.boostT - dt);
+    if (this.boostT <= 1e-6) this.clearedOpening = null;
     this.skidT = Math.max(0, this.skidT - dt);
     this.recoveryT = Math.max(0, this.recoveryT - dt);
 
     if (c && todo) {
       const act = c.c.act;
-      if (crossed || (!gate && (act === "steady" ? c.fresh >= 2.2 * this.slow : fresh && (act === "jump" || c.fresh >= 0.2)))) {
+      if (centered || (!gate && (act === "steady" ? c.fresh >= 2.2 * this.slow : fresh && (act === "jump" || c.fresh >= 0.2)))) {
         if (act === "jump") { this.flipT = 1; this.host.fx("flip"); }
         this.followed(c);
       } else if (wrong && !fresh) {
@@ -722,7 +741,7 @@ export class SurfLogic {
         }
       }
     }
-    if (coasting && this.d <= 2.5) this.toShallows();
+    if (coasting && this.glideT >= LAST_GLIDE) this.toShallows();
   }
 
   private setMark(mark: RideMark) {
@@ -736,7 +755,6 @@ export class SurfLogic {
     this.nextCue = NEXT_CUE;
     if (this.cmdN === this.cfg.cmds) {
       this.glideFrom = this.d;
-      this.shoreV = (this.d - 2.5) / LAST_GLIDE;
       this.live!.white = true;
     }
   }
@@ -745,7 +763,10 @@ export class SurfLogic {
     this.setMark(c.tries ? "recovered" : "first");
     if (!c.tries) this.score.followed++;
     this.balance = Math.min(1, this.balance + 0.12);
-    this.boostT = c.opening ? BOOST : 0;
+    if (c.opening) {
+      this.clearedOpening = c.opening;
+      this.boostT = BOOST;
+    }
     this.host.fx(c.opening ? "carve" : "right");
     this.resolveCommand();
   }
@@ -774,7 +795,9 @@ export class SurfLogic {
   private toShallows() {
     this.phase = "again";
     this.pose = "walk";
+    this.x += STEP_OFF;
     this.boostT = this.skidT = 0;
+    this.clearedOpening = null;
     this.host.fx("cheer");
     this.speakCue("shore");
     this.say("ride_q");
@@ -790,6 +813,7 @@ export class SurfLogic {
   private toFall(reason: Reason) {
     if (this.phase === "ride") this.host.endRideCue?.();
     this.boostT = this.skidT = 0;
+    this.clearedOpening = null;
     this.assist = null;
     this.phase = "fall";
     this.reason = reason; this.named = null; this.wasFall = true;

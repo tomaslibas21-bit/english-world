@@ -1,7 +1,7 @@
 // The surf lesson's rules (src/game/surf/logic.ts): a conversation on the water. Played by a learner who answers her
 // and does what she says, and by ones who don't: she waits for their turn, and a fall is a question, never the end.
 import { describe, expect, it, vi } from "vitest";
-import { ANSWERS, CFG, COMMANDS, CUES, SurfLogic, type Act, type Level, type Reason, type SurfHost, type SurfInput } from "../src/game/surf/logic";
+import { ANSWERS, CFG, COMMANDS, CUES, NO_INPUT, SurfLogic, type Act, type Level, type Reason, type SurfHost, type SurfInput } from "../src/game/surf/logic";
 
 function rng(seed: number) {
   let a = seed >>> 0;
@@ -127,7 +127,7 @@ describe("the surf lesson", () => {
     }
   });
 
-  it.each([30, 60])("at %i Hz an opening ignores a stale hold and scores a physical crossing once", (hz) => {
+  it.each([30, 60])("at %i Hz a fresh carve travels through the near edge and scores once at the center", (hz) => {
     const run = play("beginner", { strokes: 3, up: 0.4 }, 1, 180, 0, { hz, clip: 1, busy: true });
     const { L, said, fx } = run;
     const dt = 1 / hz, left = { x: -1, y: 0, stroke: false, up: false };
@@ -140,7 +140,7 @@ describe("the surf lesson", () => {
     expect(L.rideT).toBeLessThan(0.8);
     for (let n = 0; n < hz; n++) L.step(dt, left);
     expect(L.score.followed).toBe(0);
-    expect(L.x).toBeGreaterThan(gate.center + gate.half);
+    expect(L.x).toBeGreaterThan(gate.center);
     L.step(dt);
     L.step(dt, left);
     expect(L.lean).toBeLessThan(-0.1);
@@ -149,18 +149,23 @@ describe("the surf lesson", () => {
     const framesBeforeCrossing = Math.ceil(0.35 * hz) - 1;
     for (let n = 0; n < framesBeforeCrossing; n++) L.step(dt, left);
     expect(L.score.followed).toBe(0);
-    for (let n = 0; n < 3 && L.opening === gate; n++) L.step(dt, left);
-    expect(L.x).toBeLessThanOrEqual(gate.center + gate.half);
+    for (let n = 0; n < hz && L.opening === gate; n++) L.step(dt, left);
+    expect(L.x).toBeLessThanOrEqual(gate.center);
     expect(L.score.followed).toBe(1);
     expect(L.marks).toEqual(["first", "pending", "pending", "pending"]);
     expect(L.boostT).toBeCloseTo(0.6);
+    expect(L.clearedOpening).toBe(gate);
     expect(fx.filter((name) => name === "carve")).toHaveLength(1);
     expect(run.discarded).toBe(1);
     const resolvedAt = L.rideT;
     while (!L.opening && L.rideT - resolvedAt < 0.8) L.step(dt);
     expect(L.rideT - resolvedAt).toBeLessThan(0.8);
     expect(L.opening?.side).toBe(1);
+    expect(L.clearedOpening).toBe(gate);
     expect(said.at(-1)).toBe("lean_right");
+    while (L.rideT - resolvedAt < 0.61) L.step(dt);
+    expect(L.clearedOpening).toBeNull();
+    expect(fx.filter((name) => name === "carve")).toHaveLength(1);
   });
 
   it.each([30, 60])("at %i Hz idle audio adds no active seconds and a missed opening stays available", (hz) => {
@@ -175,6 +180,12 @@ describe("the surf lesson", () => {
     expect(L.score.seconds).toBe(0);
     expect(L.opening).toBe(gate);
     expect(L.foamTravel - from).toBeCloseTo(20);
+    const { x, d } = L, center = gate.center;
+    for (let n = 0; n < 2 * hz; n++) L.step(dt);
+    expect(Math.abs(L.x - x)).toBeCloseTo(0.8);
+    expect(gate.center - center).toBeCloseTo(L.x - x);
+    expect(L.d).toBe(d);
+    expect(L.score.seconds).toBe(0);
     const wrong = { x: -1, y: 0, stroke: false, up: false };
     L.step(dt, wrong);
     expect(L.skidT).toBe(0.25);
@@ -193,6 +204,22 @@ describe("the surf lesson", () => {
     expect(fx.filter((name) => name === "carve")).toHaveLength(1);
   });
 
+  it("lets a fresh rail pass the near foam edge before the hold can score", () => {
+    const hz = 60, dt = 1 / hz;
+    const { L } = play("beginner", { strokes: 3, up: 0.4 }, 1, 180, 0, { hz, clip: 0, busy: false });
+    while (!L.opening && L.rideT < 0.8) L.step(dt);
+    const gate = L.opening!;
+    const lean = { x: gate.side, y: 0, stroke: false, up: false };
+    for (let i = 0; i < 20; i++) L.step(dt, lean);
+    const through = (L.x - gate.center) * gate.side;
+    expect(through).toBeGreaterThan(-gate.half + 0.1);
+    expect(through).toBeLessThan(0);
+    expect(L.score.followed).toBe(0);
+    while (L.opening === gate && L.rideT < 2) L.step(dt, lean);
+    expect((L.x - gate.center) * gate.side).toBeGreaterThanOrEqual(0);
+    expect(L.score.followed).toBe(1);
+  });
+
   it("puts the check-in in the shallows within 1.2 seconds of the final maneuver", () => {
     const hz = 60, dt = 1 / hz;
     const { L, said } = play("beginner", { strokes: 3, up: 0.4 }, 2, 180, 0, { hz, clip: 0, busy: true });
@@ -208,7 +235,13 @@ describe("the surf lesson", () => {
     expect(directions).toEqual([-1, 1, -1]);
     expect(L.marks).toEqual(["first", "first", "first", "first"]);
     expect(said).not.toContain("ride_q");
-    for (let n = 0; n < 1.2 * hz; n++) L.step(dt);
+    for (let n = 0; n < 0.7 * hz; n++) L.step(dt);
+    expect(L.landing).toBeCloseTo(0);
+    for (let n = 0; n < 0.25 * hz; n++) L.step(dt);
+    expect(L.landing).toBeCloseTo(0.5);
+    expect(L.pose).toBe("stand");
+    expect(said).not.toContain("shore");
+    for (let n = 0; n < 0.25 * hz; n++) L.step(dt);
     expect(L.phase).toBe("again");
     expect(L.d).toBe(2.5);
     for (let n = 0; n < 4 * hz && !L.choice; n++) L.step(dt);
@@ -554,4 +587,56 @@ describe("the shared surf mode lifecycle", () => {
       useSurf.getState().reset();
     }
   });
+});
+
+it.each([[390, 844], [1280, 800]])("keeps the beach marker and landing in the shoulder view at %i×%i", async (width, height) => {
+  const { Group, Mesh, PerspectiveCamera, Vector3 } = await import("three");
+  const { Character } = await import("../src/game/characters/Character");
+  const { NPCS } = await import("../src/content/npcs");
+  const { Surf } = await import("../src/game/surf/Surf");
+  const { SURF_SPOT: spot } = await import("../src/game/world/surf");
+  const player = new Character(NPCS.maren.look);
+  const scene = new Surf(spot, { player, aspect: width / height, splash: () => {} }, new Group());
+  const L = new SurfLogic({ say: () => 0, answer: () => 0, fx: (name) => scene.fx(name, 0), rnd: rng(1) }, { level: "beginner" });
+  const wave = { d: 16.7, h: 0.8, c: 4, white: true, yes: true, past: false };
+  scene.begin(L, NPCS.maren.look, 0);
+  const camera = new PerspectiveCamera(62, width / height, 0.1, 400);
+  const marker = () => {
+    camera.position.copy(scene.cam.pos);
+    camera.lookAt(scene.cam.look);
+    camera.fov = scene.cam.fov!;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    const { x, y, z } = spot.crestMarker;
+    const mark = new Vector3(x, y, z).project(camera);
+    const rider = player.root.position.clone().project(camera);
+    expect(Math.abs(mark.x)).toBeLessThan(1);
+    expect(Math.abs(mark.y)).toBeLessThan(1);
+    return (mark.x - rider.x) * width / 2;
+  };
+  try {
+    Object.assign(L, { d: 15.5, board: "long", facing: "in", live: wave, waves: [wave] });
+    (L as unknown as { toRide(value: typeof wave): void }).toRide(wave);
+    const dt = 1 / 60;
+    for (let i = 0; i < 100; i++) scene.update(dt, 0, NO_INPUT);
+    const start = marker();
+    for (let i = 0; i < 2 * 60; i++) scene.update(dt, 0, NO_INPUT);
+    expect(Math.abs(marker() - start)).toBeGreaterThan(2);
+    for (let i = 0; i < 600 && L.landing < 0.95; i++) {
+      scene.update(dt, 0, { x: L.opening?.side ?? 0, y: L.todo?.do === "down" ? -1 : 0, stroke: false, up: false });
+    }
+    const riderBoard = (scene as unknown as { riderBoard: InstanceType<typeof Mesh> }).riderBoard;
+    expect(L.pose).toBe("stand");
+    expect(L.landing).toBeGreaterThanOrEqual(0.95);
+    expect(player.surf.stance).toBe(0);
+    expect(riderBoard.rotation.z).toBeCloseTo(0);
+    const boardBefore = riderBoard.position.clone();
+    for (let i = 0; i < 4 && L.phase === "ride"; i++) scene.update(dt, 0, NO_INPUT);
+    expect(L.pose).toBe("walk");
+    expect(riderBoard.position.distanceTo(boardBefore)).toBeLessThan(0.2);
+    expect(scene.cam.pos.x - player.root.position.x).toBeGreaterThan(3);
+  } finally {
+    scene.dispose();
+    player.dispose();
+  }
 });

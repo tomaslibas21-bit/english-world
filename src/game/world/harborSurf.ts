@@ -37,6 +37,12 @@ export function addHarborSurf({ col, group, M }: MapleCtx, add: (g: THREE.Buffer
     col.addBox(x, z, w, d);
   };
 
+  // A fixed mark at the end of the beach gives the rider a reference as the crest moves past it.
+  const marker = SURF_SPOT.crestMarker, foot = sandY(marker.x, marker.z);
+  box(0.11, marker.y - foot, 0.11, marker.x, (marker.y + foot) / 2, marker.z, CEDAR);
+  box(0.09, 0.42, 0.86, marker.x, marker.y, marker.z, ORANGE);
+  box(0.10, 0.12, 0.86, marker.x, marker.y, marker.z, CREAM);
+
   const post = 0.16;
   for (const side of [-1, 1]) {
     const px = x + side * (w - post) / 2;

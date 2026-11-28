@@ -542,6 +542,8 @@ export class SurfPlay {
       if (ui.line) (patch ??= {}).line = null;
       if (ui.said) (patch ??= {}).said = null;
     }
+    // Clear the riding cue for the step off. The illustrated shore cue starts when the rider is on the sand.
+    if (L.phase === "ride" && L.landing > 0 && ui.line) (patch ??= {}).line = null;
     const turn = L.choice !== this.lastChoice;
     if (turn) {
       this.lastChoice = L.choice;

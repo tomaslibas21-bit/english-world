@@ -253,7 +253,7 @@ export function SurfOverlay({ toolbar }: { toolbar: ReactNode }) {
       { label: R.seconds.lt, value: <ScoreNumber value={score.seconds} /> },
       { label: R.commands.lt, value: <><ScoreNumber value={score.followed} />/{score.asked}{marks.length > 0 && <RideMarks marks={marks} />}</> },
     ]} cornerExit={{ label: EXIT, run: () => game?.modeExit() }} actions={<>
-      <Levels replay onLevel={(level) => game?.surfAgain?.(level)} />
+      <Levels replay onLevel={(level) => game?.modeAction("surf", "again", level)} />
     </>}>
       <p className="surf-best">{total(s.best.waves + score.waves, s.best.seconds + score.seconds)}</p>
       <p>{R.saved.lt}</p>
