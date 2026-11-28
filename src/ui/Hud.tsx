@@ -111,7 +111,7 @@ export function Hud() {
   const portrait = screen.portraitPhone;
   const [phoneDrawerOpen, setPhoneDrawerOpen] = useState(false);
   const phoneToast = narrow && toast !== null;
-  const photoReady = useTownQuests((s) => s.camera && s.near !== null) && questHud;
+  const photoReady = useTownQuests((s) => s.camera) && questHud;
   const scenePlayback = useScenePlayback();
   const readingBoard = layout !== "full" && questHud && hud.prompt?.kind === "read";
   const cinemaPlaying = hud.modeScreen?.id === "cinema";
@@ -272,7 +272,7 @@ function activateHudButton(e: KeyboardEvent<HTMLElement>) {
 
 // The same for the town's tools and the radio set, which opens over the town at the HUD's level.
 function keepKeysOnHudButtons(e: KeyboardEvent<HTMLElement>) {
-  if ((e.key === "Enter" || e.key === " ") && (e.target as HTMLElement).matches(":is(.toolbar, .radio-set, .street-card, .coach, .directions-card, .objective-card, .street-bubble) :focus-visible, .street-bubble:focus-visible")) e.stopPropagation();
+  if ((e.key === "Enter" || e.key === " ") && (e.target as HTMLElement).matches(":is(.toolbar, .radio-set, .street-card, .coach, .directions-card, .objective-card, .street-bubble) :focus-visible, .street-bubble:focus-visible, :is(.photo-controls, .photo-sheet, .photo-clue) button, .photo-finder-exit")) e.stopPropagation();
 }
 
 /** The town's tools. On a phone (upright or sideways) they always fold behind one round menu button; on a computer

@@ -3,6 +3,8 @@ import type { ASK_WAY_PLACES } from "../../content/ask-way-lines";
 import type { PhotoThingId } from "../../content/townQuests";
 import type { KitLine, KitMic } from "../kit/dialogue";
 
+import type { PhotoFrame } from "./finder";
+
 export type Destination = typeof ASK_WAY_PLACES[number];
 export type Quiz = {
   id: PhotoThingId;
@@ -11,9 +13,14 @@ export type Quiz = {
   misses: PhotoThingId[];
   wrong: boolean;
   got: boolean;
+  practice: boolean;
+  filing: boolean;
+  crop?: PhotoFrame;
 };
 export type QuestUI = {
   near: PhotoThingId | null;
+  pinned: PhotoThingId | null;
+  frame: PhotoFrame | null;
   camera: boolean;
   screen: "book" | "quiz" | "finale" | null;
   quiz: Quiz | null;
@@ -28,7 +35,7 @@ export type QuestUI = {
 
 export const MIC_OFF: KitMic = { status: "off", heard: "" };
 export const EMPTY_QUEST_UI: QuestUI = {
-  near: null, camera: false, screen: null, quiz: null, line: null, choices: [],
+  near: null, pinned: null, frame: null, camera: false, screen: null, quiz: null, line: null, choices: [],
   mic: MIC_OFF, visit: false, directions: null, replaying: false, arrival: 0,
 };
 export const useTownQuests = create<QuestUI>(() => EMPTY_QUEST_UI);

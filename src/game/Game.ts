@@ -1508,6 +1508,7 @@ export class Game implements GameApi {
       },
       horn: () => { if (!this.modes.owns("road")) this.horn(); },
       back: () => this.modes.exit(),
+      footBack: () => this.modes.start(this.quests.id, "pause-finder"),
       manual: (brake) => {
         if (brake) this.rideGoal = null;
         if (this.inputStick(true) === this.pad?.input) this.cancelManualPath();
@@ -1610,7 +1611,8 @@ export class Game implements GameApi {
         if (!e.repeat) this.cave.say(st.hud.glyph.opening);
       } else if (k === "r" && !e.repeat) radio.power();
     }
-    if (k === "escape") st.setHud({ panel: "settings" });
+    if (k === "escape" && !e.repeat && this.modes.start(this.quests.id, "pause-finder")) { e.preventDefault(); return; }
+    if (k === "escape" && !e.repeat) st.setHud({ panel: "settings" });
   };
   private onKeyUp = (e: KeyboardEvent) => {
     const key = e.key.toLowerCase();
@@ -3182,6 +3184,7 @@ export class Game implements GameApi {
     const release = id === "surf" && (name === "clear" || name === "key-up" || (name.startsWith("arrow:") && value === false));
     if (!release && (this.transitioning || useStore.getState().hud.panel)) return;
     if (id === "directions") this.quests.directionAction(name);
+    else if (id === "photowalk" && name === "replay-clue") this.quests.replayClue();
     else if (this.modes.owns(id)) {
       // The native result can explicitly send the learner to a lesson in town.
       if (id === "road" && name === "guide") this.arcade?.forgetReturn();
@@ -3663,7 +3666,7 @@ export class Game implements GameApi {
     if (scenery) for (const mesh of scenery) mesh.frustumCulled = false;
     if (plaque) plaque.visible = false;
     surfColor?.multiplyScalar(0.6);
-    try { this.renderer.render(this.scene, this.rig.cam); }
+    try { this.renderer.render(this.scene, this.quests.captureCamera ?? this.rig.cam); }
     finally {
       if (scenery) for (const mesh of scenery) mesh.frustumCulled = true;
       if (plaque && plaqueWasVisible) plaque.visible = true;
@@ -3845,7 +3848,6 @@ export class Game implements GameApi {
         cam.updateProjectionMatrix();
       }
     }
-    this.quests.observe(this.rig.cam);
     // people and cars far down the street, a few pixels tall in the haze, are left out of the walking view (it is wider
     // than it was: this keeps its draw calls as they were)
     this.farCull();
@@ -3878,6 +3880,7 @@ export class Game implements GameApi {
     }
     this.applySeaReturnView(dt, w, h);
     if (this.rides.water?.cameraFloor(this.rig.cam.position, this.t)) this.rig.cam.updateMatrixWorld(true);
+    this.quests.observe(this.rig.cam, w, h);
     // Street subjects use the camera and lens that will draw this frame.
     this.streetLife.tick(dt, this.streetSnapshot(), visibleElapsed);
     this.updateViewLights();

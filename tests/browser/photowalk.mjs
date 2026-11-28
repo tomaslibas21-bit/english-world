@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { answer, checkGlossStack, checkHud, closeChat, openPhone, openQuestTown, questBrowser, questSizes, talkTo } from "./quests-harness.mjs";
 import { shot } from "./screen-harness.mjs";
 
-const browser = await questBrowser();
+const sound = !!process.env.B22_OUT || process.env.WORLD_PHOTO_SOUND === "1";
+const browser = await questBrowser({ sound });
 try {
   for (const [width, height] of questSizes) {
     for (const speech of [false, true]) {
-      const { context, page, press } = await openQuestTown(browser, width, height, speech);
+      const { context, page, press } = await openQuestTown(browser, width, height, speech, { sound });
       const label = `photowalk-${width}x${height}-${speech ? "speech" : "choices"}`;
       try {
         const { npc, words, accept, later } = await page.evaluate(async () => {
@@ -16,6 +17,8 @@ try {
           return { npc: PHOTO_WALK_NPC, words: PHOTO_WALK_UI, accept: items[0].s.en.replaceAll(" | ", " "), later: items[2].s.en.replaceAll(" | ", " ") };
         });
         const chip = page.locator(".photo-chip");
+        const album = page.locator(".photo-album");
+        const book = page.locator(".photo-book");
         assert.equal(await chip.count(), 0);
         await talkTo(page, npc, press);
         await answer(page, "help", later);
@@ -26,25 +29,84 @@ try {
         await closeChat(page);
         await chip.waitFor();
 
-        await page.evaluate(() => {
-          const { game } = window.__ew;
+        await press(album);
+        const mailboxPage = book.locator('[data-thing="mailbox"]');
+        await press(mailboxPage.getByRole("button", { name: words.where }));
+        await mailboxPage.locator(".photo-clue-phrase").waitFor();
+        await press(mailboxPage.locator(".photo-replay"));
+        await shot(page, `${label}-mailbox-clue`);
+        await page.waitForFunction(() => !window.__ew.game.quests.clue.speaking);
+        await press(book.getByRole("button", { name: words.close, exact: true }));
+
+        const start = await page.evaluate(() => {
+          const { game, store } = window.__ew;
           game.setObjective("s65a-passport");
           const { x, z } = game.town.photoSpots.find(({ id }) => id === "mailbox");
-          game.enterZone("town", { x, z: z - 4, rot: 0 }, true);
+          game.enterZone("town", { x, z: z - 5.9, rot: 0 }, true);
+          store.getState().setHud({ coach: { step: "walk", ok: false }, zoneBanner: null });
+          store.getState().setSettings({ textSize: 1.35 });
+          game.setJoystick(0, 0.65);
+          return z;
         });
+        try {
+          await page.waitForFunction((z) => window.__ew.game.player.root.position.z >= z - 4.6, start);
+        } finally { await page.evaluate(() => window.__ew.game.setJoystick(0, 0)); }
         await page.locator('.photo-chip[data-near="mailbox"]').waitFor();
-        assert.equal(await chip.textContent(), `0/12${words.shoot}`);
+        await page.locator(".coach").waitFor();
+        assert.equal(await album.textContent(), "0/12");
         const taskSummary = page.locator(".objective-card.collapsed .objective-summary");
         await taskSummary.waitFor();
         await checkHud(page, ".photo-chip");
+        await checkHud(page, ".photo-album");
         await shot(page, `${label}-chip`);
         await press(taskSummary);
         await page.locator('.objective-card .row button[title="G"]').waitFor();
+        await checkHud(page, ".photo-album");
         await press(page.locator('.objective-card .collapse-btn[aria-expanded="true"]'));
+        // Stay in the same finder and choose a composition with the mailbox off center.
+        const finder = page.locator(".photo-finder");
+        const box = await finder.boundingBox();
+        assert(Math.abs(box.width / box.height - 4 / 3) < 0.001);
+        const firstX = await page.evaluate(() => {
+          const { game } = window.__ew;
+          const { x, y, z } = game.town.photoSpots.find(({ id }) => id === "mailbox");
+          return game.player.root.position.clone().set(x, y, z).project(game.rig.cam).x;
+        });
+        const origin = { x: box.x + box.width / 2, y: box.y + box.height * 0.40 };
+        const drag = { x: 48, y: 0 };
+        if (width < 500 || height < 500) {
+          const cdp = await context.newCDPSession(page);
+          try {
+            await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [origin] });
+            for (let i = 1; i <= 8; i++) {
+              const point = { x: origin.x + drag.x * i / 8, y: origin.y + drag.y * i / 8 };
+              await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [point] });
+            }
+            await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+          } finally { await cdp.detach(); }
+        } else {
+          await page.mouse.move(origin.x, origin.y);
+          await page.mouse.down();
+          await page.mouse.move(origin.x + drag.x, origin.y + drag.y, { steps: 8 });
+          await page.mouse.up();
+        }
+        await page.waitForFunction((before) => {
+          const { game } = window.__ew;
+          const { x, y, z } = game.town.photoSpots.find(({ id }) => id === "mailbox");
+          return Math.abs(game.player.root.position.clone().set(x, y, z).project(game.rig.cam).x - before) > 0.025;
+        }, firstX);
+        await page.locator('.photo-finder[data-pinned="true"]').waitFor();
+        await shot(page, `${label}-composition`);
         if (width >= 901) await page.keyboard.press("c");
         else await press(chip);
         const quiz = page.locator('.photo-quiz[data-thing="mailbox"]');
         await quiz.waitFor();
+        assert.deepEqual(await page.evaluate(() => window.__ew.store.getState().progress.photoWalk.found), ["mailbox"]);
+        await shot(page, `${label}-filing`);
+        await quiz.getByText("1/12", { exact: true }).waitFor();
+        const filed = await quiz.locator(".photo-quiz-preview").getAttribute("src");
+        await press(quiz.getByRole("button", { name: words.open }));
+        await press(mailboxPage.getByRole("button", { name: words.sayOrPick }));
         assert.equal(await quiz.locator(".mic").count(), Number(speech));
         assert.equal(await quiz.locator("[data-choice]").count(), 3);
         const preview = await quiz.locator(".photo-quiz-preview").evaluate(async (img) => {
@@ -61,6 +123,7 @@ try {
           return { src: img.src, fits };
         });
         assert(preview.fits, "the photo and all three answers are visible together");
+        assert.equal(preview.src, filed, "practice opens the filed print");
         if (process.env.WORLD_SHOTS) {
           await page.locator(".photo-flash").evaluate((flash) => Promise.allSettled(flash.getAnimations().map((animation) => animation.finished)));
           await shot(page, `${label}-sheet`);
@@ -78,7 +141,6 @@ try {
         await shot(page, `${label}-got`);
         await press(quiz.getByRole("button", { name: words.open }));
 
-        const book = page.locator(".photo-book");
         await book.waitFor();
         assert.equal(await book.locator(".photo-page").count(), 12);
         assert.match(await book.locator("header p").textContent(), /1.*12/);
@@ -127,6 +189,9 @@ try {
         });
         await page.locator(".photo-chip:not([data-near])").waitFor();
         await press(chip);
+        assert.equal(await book.count(), 0);
+        assert.equal(await page.locator(".photo-finder").count(), 1);
+        await press(album);
         await press(book.getByRole("button", { name: words.quit, exact: true }));
         await book.getByText(words.quitAsk, { exact: true }).waitFor();
         await press(book.getByRole("button", { name: words.quitNo, exact: true }));

@@ -138,7 +138,8 @@ export const SAMPLES = {
   // (the hazard relay stays synthesized: two generations came out as a steady rattle, not a tick and a tock)
   ding: { files: ["repair-ding.mp3"], gain: 0.35 },
   // batch 5's quests: Hana's photo walk, asking Earl the way, the "say it" bonus
-  shutter: { files: ["shutter.mp3"], gain: 0.35 },
+  shutter: { files: takes("shutter", 2), gain: 0.32 },
+  photoFile: { files: ["photo-file-1.mp3"], gain: 0.20, synth: "tick" },
   bookPage: { files: ["book-page.mp3"], gain: 0.3, synth: null },
   sparkle: { files: ["sparkle.mp3"], gain: 0.3, synth: null },
   arrive: { files: ["arrive.mp3"], gain: 0.35, synth: "success" },
@@ -151,6 +152,7 @@ export const isSample = (name: string): name is SampleName => Object.prototype.h
 export const MODE_SAMPLES: Record<string, readonly SampleName[]> = {
   cave: ["tideFirst", "tideSecond", "tideThird", "tideGate", "caveGlyph", "caveGate"],
   taxi: ["taxiTurn"],
+  photowalk: ["shutter", "photoFile"],
   billiards: ["cueStrike", "poolClick", "poolCushion", "poolDrop", "breakShot", "chalk", "winSting"],
   gofish: ["cardShuffle", "cardSlide", "cardFlip", "pairChime", "bloop", "winJingle"],
   loteria: ["cardShuffle", "cardFlip", "cardSlap", "beanDrop", "crowdCheer"],

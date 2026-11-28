@@ -44,6 +44,7 @@ export interface PadHost {
   interact?(): void | boolean;
   horn?(): void;
   back?: () => void;
+  footBack?: () => boolean;
   connection?(connected: boolean | null): void;
 }
 
@@ -244,6 +245,10 @@ export class GamepadInput implements PadScalars {
         if (revision === this.revision) this.cancel(false);
         return;
       }
+    }
+    if (scope === "foot" && (pressed & PadButton.B) && this.host?.footBack?.()) {
+      this.debug.lastAction = "back";
+      return;
     }
     if ((custom || scope === "menu") && (pressed & PadButton.B) && this.host?.back) {
       if (!this.stillIn(scope, revision)) return;

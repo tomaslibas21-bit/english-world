@@ -1,4 +1,4 @@
-import { Vector3, type Camera } from "three";
+import { Vector3, type PerspectiveCamera } from "three";
 import { ASK_WAY_LINES, ASK_WAY_NPC, ASK_WAY_PLACES, ASK_WAY_SITUATION, ASK_WAY_UI } from "../../content/ask-way-lines";
 import { LOCATIONS } from "../../content/locations";
 import { PHOTO_THINGS, PHOTO_WALK_ACCEPT, PHOTO_WALK_LINES, PHOTO_WALK_NPC, PHOTO_WALK_SITUATION, PHOTO_WALK_UI } from "../../content/photo-walk-lines";
@@ -11,11 +11,13 @@ import { ModeDialogue } from "../kit/dialogue";
 import type { GameCharacter } from "../characters";
 import type { ModeHost } from "../kit/host";
 import type { GameMode, ModeInput } from "../kit/modes";
-import { takePhoto, savePhoto } from "./photos";
+import { reducedMotion } from "../quality";
+import { framedSubject, photoFrame, PHOTO_FILE_MS, type PhotoFrame } from "./finder";
+import { readPhoto, takePhoto, savePhoto } from "./photos";
 import { EMPTY_WALK, photoNameMatcher, photoWalkTransition } from "./state";
-import { EMPTY_QUEST_UI, MIC_OFF, useTownQuests, type Destination } from "./store";
+import { EMPTY_QUEST_UI, MIC_OFF, useTownQuests, type Destination, type Quiz } from "./store";
 
-type View = { id: PhotoThingId; x: number; y: number };
+type View = { id: PhotoThingId; crop: PhotoFrame; camera: PerspectiveCamera; pinned: boolean };
 type World = {
   spots: PhotoSpot[];
   walking(): boolean;
@@ -46,7 +48,11 @@ export class TownQuests implements GameMode {
   readonly id = "photowalk";
   readonly cleanScreen = "menu";
   get active() { return useTownQuests.getState().screen !== null || this.shutter !== null; }
-  private aim: View | null = null;
+  private viewCamera: PerspectiveCamera | null = null;
+  private frameSize = { width: 0, height: 0 };
+  private filingAt = 0;
+  private albumPractice = false;
+  private launcher: HTMLElement | null = null;
   private shutter: View | null = null;
   private reader: ReturnType<typeof createSpeechAttempt> | null = null;
   private arrived = 0;
@@ -63,6 +69,10 @@ export class TownQuests implements GameMode {
     allowBrowserVoice: true, framePlayback: true,
   });
   private readonly replay = new ModeDialogue({
+    say() {}, choices() {}, mic() {}, allowBrowserVoice: true, framePlayback: true,
+  });
+
+  private readonly clue = new ModeDialogue({
     say() {}, choices() {}, mic() {}, allowBrowserVoice: true, framePlayback: true,
   });
 
@@ -93,14 +103,31 @@ export class TownQuests implements GameMode {
     if (this.active || status === "off" || !this.host.canStart(true)) return false;
     if (option === "visit" && !this.world.walking()) return false;
     if (option === "camera" && (status !== "on" || !this.world.walking())) return false;
-    this.stopReplay();
-    this.dialogue.micOn = false;
-    if (option === "camera" && this.aim) {
-      this.shutter = this.aim;
+    if (option === "pause-finder") {
+      if (!this.world.walking() || !change({ type: "pause" })) return false;
+      this.clue.cancel();
+      ui({ camera: false, near: null, frame: null });
+      this.host.left(this.id);
+      useStore.getState().toast({ kind: "info", title: PHOTO_WALK_UI.paused });
+      return true;
+    }
+    const { frame, pinned } = useTownQuests.getState();
+    if (option === "camera") {
+      const camera = this.viewCamera;
+      const id = camera && frame && this.see(camera, frame);
+      if (!camera || !frame || !id) return false;
+      this.shutter = { id, crop: frame, camera: camera.clone(), pinned: pinned === id };
+      this.stopReplay();
+      this.clue.cancel();
+      this.rememberLauncher();
       this.host.entered(this.id);
       audio.sfx("shutter");
       return true;
     }
+    this.stopReplay();
+    this.clue.cancel();
+    this.rememberLauncher();
+    this.dialogue.micOn = false;
     if (option === "visit" && status === "paused") change({ type: "resume" });
     const finale = option === "visit" && status === "found";
     ui({ screen: finale ? "finale" : "book", visit: option === "visit" && !finale });
@@ -130,36 +157,93 @@ export class TownQuests implements GameMode {
     ui({ screen: "book" });
   }
 
-  private see(camera: Camera): View | null {
-    const p = this.host.player().root.position, found = walk().found;
-    let best: View | null = null, closest = Infinity;
-    for (const spot of this.world.spots) {
-      if (found.includes(spot.id)) continue;
-      const d = Math.hypot(spot.x - p.x, spot.z - p.z);
-      if (d > things.get(spot.id)!.near || d >= closest) continue;
-      const point = this.projected.set(spot.x, spot.y, spot.z).project(camera);
-      if (point.z <= -1 || point.z >= 1 || Math.abs(point.x) > 0.98 || Math.abs(point.y) > 0.98) continue;
-      closest = d;
-      best = { id: spot.id, x: point.x, y: point.y };
-    }
-    return best;
+  private rememberLauncher() {
+    const target = document.activeElement;
+    this.launcher = target instanceof HTMLElement && target !== document.body ? target : null;
   }
 
-  observe(camera: Camera) {
+  private restoreFocus(target: HTMLElement | null, fallback?: string) {
+    if (!target && !fallback) return;
+    const restore = (retry: boolean) => {
+      if (document.activeElement !== document.body) return;
+      const key = target?.dataset.photoLaunch;
+      const next = target?.isConnected ? target
+        : (key && document.querySelector<HTMLElement>(`[data-photo-launch="${key}"]`))
+          || document.querySelector<HTMLElement>(fallback ?? "[data-photo-launch=album], [data-pad-tool=phone]");
+      if (next) next.focus({ preventScroll: !fallback });
+      else if (retry) requestAnimationFrame(() => restore(false));
+    };
+    requestAnimationFrame(() => restore(true));
+  }
+
+  private see(camera: PerspectiveCamera, crop: PhotoFrame) {
+    const found = walk().found;
+    return framedSubject(camera, crop, this.host.player().root.position, this.world.spots,
+      ({ id }) => found.includes(id) ? -1 : things.get(id)?.near ?? -1, this.projected);
+  }
+
+  observe(camera: PerspectiveCamera, width: number, height: number) {
+    const resized = width !== this.frameSize.width || height !== this.frameSize.height;
+    if (resized) {
+      this.frameSize = { width, height };
+      // A different viewport cannot render the composition latched before the resize.
+      if (this.shutter) this.exit();
+    }
     const cameraOn = walk().status === "on" && this.world.walking();
-    if (cameraOn) camera.updateMatrixWorld();
-    this.aim = cameraOn ? this.see(camera) : null;
-    const near = this.aim?.id ?? null, state = useTownQuests.getState();
-    if (state.camera !== cameraOn || state.near !== near) ui({ camera: cameraOn, near });
+    const state = useTownQuests.getState();
+    this.viewCamera = cameraOn ? camera : null;
+    const frame = cameraOn && width > 0 && height > 0
+      ? (!resized && state.frame) || photoFrame(width, height) : null;
+    const near = frame ? this.see(camera, frame) : null;
+    if (state.camera !== cameraOn || state.near !== near || state.frame !== frame) ui({ camera: cameraOn, near, frame });
+  }
+
+  get captureCamera() { return this.shutter?.camera; }
+
+  private makeQuiz(id: PhotoThingId, jpeg: string | null, practice = false): Quiz {
+    const others = shuffle(PHOTO_THINGS.map((thing) => thing.id).filter((other) => other !== id)).slice(0, 2);
+    return { id, jpeg, choices: shuffle([...others, id]), misses: [], wrong: false, got: false, practice, filing: false };
   }
 
   capture(canvas: HTMLCanvasElement) {
     const view = this.shutter;
     if (!view) return;
     this.shutter = null;
-    const jpeg = takePhoto(canvas, view.x, view.y);
-    const others = shuffle(PHOTO_THINGS.map(({ id }) => id).filter((id) => id !== view.id)).slice(0, 2);
-    ui({ screen: "quiz", quiz: { id: view.id, jpeg, choices: shuffle([...others, view.id]), misses: [], wrong: false, got: false } });
+    const jpeg = takePhoto(canvas, view.crop);
+    const quiz = this.makeQuiz(view.id, jpeg);
+    if (view.pinned && this.award({ ...quiz, crop: view.crop })) return;
+    ui({ screen: "quiz", quiz });
+  }
+
+  private award(quiz: Quiz) {
+    if (!change({ type: "find", id: quiz.id })) return false;
+    if (quiz.jpeg) savePhoto(quiz.id, quiz.jpeg);
+    const filing = !!quiz.jpeg && !reducedMotion();
+    this.filingAt = filing ? performance.now() + PHOTO_FILE_MS : 0;
+    ui({
+      screen: "quiz", quiz: { ...quiz, got: true, practice: true, filing, wrong: false },
+      ...(useTownQuests.getState().pinned === quiz.id && { pinned: null }),
+    });
+    if (filing) audio.sample("photoFile", 0.55);
+    else this.filed();
+    if (walk().status === "found") useStore.getState().toast({ kind: "success", title: PHOTO_WALK_UI.allFound });
+    return true;
+  }
+
+  private filed() {
+    const { quiz } = useTownQuests.getState();
+    if (!quiz?.got) return;
+    this.filingAt = 0;
+    if (quiz.filing) ui({ quiz: { ...quiz, filing: false } });
+    audio.sfx("tick", 0.55);
+    void this.say(`pw_n_${quiz.id}`);
+  }
+
+  replayClue() {
+    const { pinned, screen, camera } = useTownQuests.getState();
+    if (!pinned || (screen !== "book" && (!camera || !this.world.walking()))) return;
+    this.stopReplay();
+    if (!this.clue.speaking) void this.clue.say(PHOTO_WALK_SITUATION, PHOTO_WALK_NPC, `pw_w_${pinned}`, PHOTO_WALK_LINES);
   }
 
   private stopMic() {
@@ -186,7 +270,7 @@ export class TownQuests implements GameMode {
         if (this.reader !== reader) return;
         this.stopMic();
         if ([text, ...alternatives].some((heard) => !!read(heard).answer)) this.pick(quiz.id);
-        else ui({ quiz: { ...quiz, wrong: true } });
+        else if (useTownQuests.getState().quiz === quiz) ui({ quiz: { ...quiz, wrong: true } });
       },
     });
     this.reader = reader;
@@ -201,19 +285,35 @@ export class TownQuests implements GameMode {
       ui({ quiz: { ...quiz, misses: [...new Set([...quiz.misses, id as PhotoThingId])], wrong: true } });
       return;
     }
-    if (!change({ type: "find", id: quiz.id })) return;
-    if (quiz.jpeg) savePhoto(quiz.id, quiz.jpeg);
-    ui({ quiz: { ...quiz, got: true, wrong: false } });
-    if (walk().status === "found") useStore.getState().toast({ kind: "success", title: PHOTO_WALK_UI.allFound });
-    void this.say(`pw_n_${quiz.id}`);
+    if (quiz.practice) {
+      ui({ quiz: { ...quiz, got: true, wrong: false } });
+      void this.say(`pw_n_${quiz.id}`);
+    } else this.award(quiz);
+  }
+
+  private closeSheet() {
+    if (this.albumPractice) {
+      const id = useTownQuests.getState().quiz?.id;
+      this.albumPractice = false;
+      this.stopMic();
+      this.dialogue.cancel();
+      ui({ screen: "book", quiz: null });
+      this.restoreFocus(null, `[data-thing="${id}"] .photo-practice`);
+    } else this.exit();
   }
 
   action(name: string, value?: string | boolean) {
     const { screen, quiz } = useTownQuests.getState();
+    if (name === "close" && screen) { this.closeSheet(); return; }
     if (screen === "quiz") {
       if (name === "pick" && typeof value === "string") this.pick(value);
       if (name === "mic") this.listen();
-      if (name === "book" && quiz?.got) {
+      if (name === "practice" && quiz?.got && !quiz.filing) {
+        this.dialogue.cancel();
+        ui({ quiz: this.makeQuiz(quiz.id, quiz.jpeg, true) });
+      }
+      if (name === "book" && quiz?.got && !quiz.filing) {
+        this.albumPractice = false;
         // Keep the name's voice playing as the book opens.
         ui({ screen: "book", quiz: null });
       }
@@ -223,12 +323,27 @@ export class TownQuests implements GameMode {
       if (name === "mic") this.dialogue.setMic(!!value);
     }
     if (screen === "book") {
+      const thing = typeof value === "string" ? PHOTO_THINGS.find(({ id }) => id === value) : undefined;
+      if (name === "pin" && thing && !walk().found.includes(thing.id)) {
+        this.dialogue.cancel();
+        this.clue.cancel();
+        ui({ pinned: thing.id });
+      }
+      if (name === "practice" && thing && walk().found.includes(thing.id)) {
+        this.clue.cancel();
+        this.dialogue.cancel();
+        this.albumPractice = true;
+        ui({ screen: "quiz", quiz: this.makeQuiz(thing.id, readPhoto(thing.id), true), visit: false });
+      }
       if (name === "pause" && change({ type: "pause" })) {
         this.exit();
         useStore.getState().toast({ kind: "info", title: PHOTO_WALK_UI.paused });
       }
       if (name === "resume" && change({ type: "resume" })) this.exit();
-      if (name === "quit" && change({ type: "quit" })) this.exit();
+      if (name === "quit" && change({ type: "quit" })) {
+        ui({ pinned: null });
+        this.exit();
+      }
     }
   }
 
@@ -279,6 +394,9 @@ export class TownQuests implements GameMode {
     const hidden = document.hidden, available = this.world.available();
     if (hidden && this.reader) this.stopMic();
     this.dialogue.update(dt, hidden);
+    if (!hidden && this.filingAt && performance.now() >= this.filingAt) this.filed();
+    if (available || useTownQuests.getState().screen === "book") this.clue.update(dt, hidden);
+    else if (this.clue.speaking) this.clue.cancel();
     if (available) {
       this.replay.update(dt, hidden);
       this.checkArrival();
@@ -290,21 +408,27 @@ export class TownQuests implements GameMode {
   update() {}
   input(input: ModeInput) {
     if (input.kind !== "key") return false;
-    if (input.key === "escape") { this.exit(); return true; }
+    if (input.key === "escape") { this.closeSheet(); return true; }
     return useTownQuests.getState().screen === "finale" && this.dialogue.key(input.key);
   }
 
   exit() {
     this.shutter = null;
+    this.albumPractice = false;
+    this.filingAt = 0;
+    this.clue.cancel();
     this.stopMic();
     this.dialogue.cancel();
     ui({ screen: null, quiz: null, visit: false });
     this.host.left(this.id);
+    this.restoreFocus(this.launcher);
+    this.launcher = null;
   }
 
   dispose() {
     this.exit();
     this.stopReplay();
+    this.clue.cancel();
     ui(EMPTY_QUEST_UI);
   }
 }
