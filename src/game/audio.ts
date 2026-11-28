@@ -1812,6 +1812,7 @@ export class AudioSystem {
   surfWaveBreak() { this.splash(0.72); }
   surfStand() { if (!this.sample("surfPopUp")) this.jump(0.85); }
   surfWipeout() { if (!this.sample("surfFall")) this.splash(1); }
+  surfStep() { if (!this.sample("surfStep")) this.splash(0.16); }
   private surfCarveStop?: () => void;
   surfCarve() {
     this.surfCarveStop?.();

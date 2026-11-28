@@ -9,6 +9,7 @@
 // of Maple Harbor; WORLD_SHOTS=<folder> keeps pictures of its moments:
 // WORLD_TEST_URL=http://127.0.0.1:5188 WORLD_STORAGE=english-world WORLD_PLAYWRIGHT_MODULE=/path/to/playwright-core/index.mjs node tests/browser/surf.mjs
 import assert from "node:assert/strict";
+import { replaySurfResult, sampleSurfLanding, sampleSurfWake } from "./fixtures/surf-round3.mjs";
 import { installSpeechRecognition } from "./speech-recognition.mjs";
 import { installSurfRecoveryAudio, saveSurfRecoveryAudio } from "./fixtures/surf-recovery-audio.mjs";
 import { HARBOR_START, checkSurfTownView, readSurfIntro, readSurfPlayer, sampleSurfRender, waitForSurfLesson, waitForSurfPad } from "./fixtures/surf-town.mjs";
@@ -132,7 +133,7 @@ const runViewport = async (ctx, label, width, height) => {
         phase: l.phase, pose: l.pose, d: +l.d.toFixed(1), saying: l.saying, choice: l.choice?.id ?? null,
         options: l.choice?.options ?? null, todo: l.todo ? { do: l.todo.do, left: l.todo.left ?? null, cue: l.todo.cue } : null,
         cmd: l.cmd?.c.act ?? null, opening: l.opening, cleared: l.clearedOpening, marks: l.marks, x: l.x, boost: l.boostT,
-        landing: l.landing, boardRoll: scene?.riderBoard?.rotation.z, stance: player.surf?.stance,
+        landing: l.landing, landingHold: l.landingHold,
         score: l.score, level: l.level, reason: l.reason, heard: l.heard,
         upOpen: l.upOpen, talking: l.talking, backpack: player.backpackVisible, outfit: g.outfit ?? null, stroke: player.surf?.stroke,
         rideT: l.rideT, pitch: player.root.rotation.x, demo: scene?.demoState,
@@ -344,7 +345,7 @@ const runViewport = async (ctx, label, width, height) => {
       const said = [], mine = [];
       const looks = {};
       let stoodAt = null, stoodWall, wrongLean = false, firstOpening = false;
-      let recordedRecovery = false, landingFrame = null, openingSide = null;
+      let recordedRecovery = false, landingFrame = null, openingSide = null, mirroredCarve = false;
       const waterPack = {}, demo = { start: null, end: null, z0: null, z1: null, waits: true, stance: 0 };
       let learnerFrame = null, coachFrame = null;
       for (; frames < 60 * 400; frames++) {
@@ -396,20 +397,25 @@ const runViewport = async (ctx, label, width, height) => {
             await help.tap();
             await page.locator(".surf-ride-picture").waitFor({ state: "hidden" });
           }
+          if (how === "good") await checkpoint("first-direction");
           await shot("first-opening", "css");
           if (realAudio && how === "good" && await hearDirection(s.saying, stoodWall)) await page.waitForTimeout(650);
           if (how === "replay") await checkpoint("replay-mirrored-opening");
         }
-        if (how === "good" && !landingFrame && s.phase === "ride" && s.landing > 0.55) {
-          landingFrame = await rideFrame(false);
-          check(`${label}: the rider straightens during the step off on the same shoulder`, s.stance < 0.4 && landingFrame.side > 3, { stance: s.stance, landingFrame });
-          assert.equal(await page.locator(".surf-card.has-pic").count(), 0);
+        if (how === "good" && !landingFrame && s.phase === "ride" && s.landing >= 0.73 && s.landing < 0.79) {
+          landingFrame = await sampleSurfLanding(page);
+          check(`${label}: the lead foot reaches the shallows with the rear foot still on the deck`,
+            landingFrame.rearOnDeck && landingFrame.feetInView && landingFrame.boardInView
+            && landingFrame.footError.every((gap) => gap < 0.15) && landingFrame.shoulder > 3
+            && landingFrame.wash >= 0.95 && landingFrame.crest < 0.04 && !landingFrame.card, landingFrame);
           await checkpoint("step-off");
         }
-        if (how === "good" && landingFrame && s.phase === "again" && !shown.has("board-settled")) {
+        if (how === "good" && s.phase === "ride" && s.landingHold >= 0.18 && !shown.has("board-settled")) {
           shown.add("board-settled");
-          check(`${label}: both feet down with a flat board and the shoulder camera still held`,
-            s.pose === "walk" && Math.abs(s.boardRoll) < 0.01 && (await rideFrame(false)).side > 3, s);
+          const frame = await sampleSurfLanding(page);
+          check(`${label}: the planted feet and whole floating board hold before the shore card`,
+            landingFrame && frame.feetInView && frame.headInView && frame.boardInView && Math.abs(frame.roll) < 0.01
+            && frame.footError.every((gap) => gap < 0.15) && frame.shoulder > 3 && !frame.card, frame);
           await checkpoint("board-settled");
         }
         if (shots && s.saying === "wipeout" && !shown.has("wipeout")) {
@@ -584,10 +590,15 @@ const runViewport = async (ctx, label, width, height) => {
               const carved = await L();
               if (s.opening && carved.marks.join() !== marks) {
                 const mark = carved.marks.findIndex((value, index) => value !== s.marks[index]);
+                if (how === "replay" && mark === 0 && carved.marks[mark] === "first") {
+                  mirroredCarve = true;
+                  await checkpoint("replay-mirrored-crossing");
+                }
                 if (carved.marks[mark] === "recovered") {
-                  check(`${label}: the recovered tick changes inside the opening during the wake`,
-                    carved.boost > 0 && carved.cleared?.side === s.opening.side
-                    && (carved.x - carved.cleared.center) * s.opening.side >= 0, carved);
+                  const wake = await sampleSurfWake(page);
+                  check(`${label}: the recovered tick leaves a wake pinned to the crossing`,
+                    carved.boost > 0 && carved.cleared?.side === s.opening.side && wake?.anchored && wake.alpha > 0.5
+                    && (carved.x - carved.cleared.center) * s.opening.side >= 0, { carved, wake });
                   await checkpoint("recovered-opening");
                   if (realAudio && audioFolder && !recordedRecovery) {
                     recordedRecovery = true;
@@ -604,10 +615,10 @@ const runViewport = async (ctx, label, width, height) => {
         } else lastCue = "";
         // (a learner who can't wait for her "Now!")
         if (s.phase === "catch" && early && !s.upOpen && s.choice === "now" && ++upT > 6) { early = false; upT = 0; await press("up", "Space"); }
-        await step(4);
+        await step(how === "good" && s.landing > 0.45 && !landingFrame ? 1 : 4);
       }
       if (how === "good") assert(shown.has("board-settled"), `${label}: did not observe the step off and settled board`);
-      return { said, mine, frames, spoken, keyed, tapped, waterPack, looks, demo, learnerFrame, coachFrame, openingSide };
+      return { said, mine, frames, spoken, keyed, tapped, waterPack, looks, demo, learnerFrame, coachFrame, openingSide, mirroredCarve };
     };
     // ---- she waits for the learner: a long silence at her first line, and nothing has gone on
     for (let i = 0; i < 400 && !(await L())?.choice; i++) await step(4);
@@ -722,23 +733,15 @@ const runViewport = async (ctx, label, width, height) => {
     const completed = [beginnerScore];
     if (phone) {
       const firstSide = run.openingSide;
-      const previous = await page.evaluateHandle(() => window.__ew.game.surf.logic);
-      await scoreCard.locator(".surf-level:not(.adv)").tap();
-      await untilLesson("beginner");
-      const next = await page.evaluate((previous) => {
-        const { game, store } = window.__ew;
-        return { fresh: game.surf.logic !== previous, progress: store.getState().progress.surf,
-          saved: JSON.parse(localStorage.getItem("english-world-progress-v1") || "{}").surf };
-      }, previous);
+      const next = await replaySurfResult(page, scoreCard.locator(".surf-level:not(.adv)"), true, label, "beginner", storage);
       check(`${label}: one real tap starts a new beginner lesson and saves exactly one result`,
-        next.fresh && next.progress?.lessons === 1 && next.progress.waves === 1 && next.saved?.lessons === 1
+        next.progress?.lessons === 1 && next.progress.waves === 1 && next.saved?.lessons === 1
         && ["waves", "seconds", "followed", "asked"].every((key) => next.saved[key] === beginnerScore[key]), next.saved);
-      await previous.dispose();
       await checkpoint("beginner-replay");
       const replay = await play("replay", "beginner");
       s = await L();
       check(`${label}: the replay mirrors the first turn without saving the previous ride again`,
-        replay.openingSide === -firstSide && s.phase === "over"
+        replay.openingSide === -firstSide && replay.mirroredCarve && s.phase === "over"
         && await page.evaluate(() => window.__ew.store.getState().progress.surf.lessons) === 1, { firstSide, replay: replay.openingSide });
       completed.push(s.score);
       await checkResult(s.score, 2, beginnerScore.seconds + s.score.seconds);
