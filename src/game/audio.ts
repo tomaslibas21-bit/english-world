@@ -1070,19 +1070,21 @@ export class AudioSystem {
   /** Where an effect goes. */
   private fx(ctx: AudioContext): AudioNode { this.buses(ctx); return this.fxBus!; }
   /** A short plucked note on the existing effects bus. Return a cut-off for a film cut or a hidden tab. */
-  pluck(hz: number, length: number, level: number) {
+  pluck(hz: number, length: number, level: number, delay = 0) {
     const ctx = this.context();
     if (!ctx || ctx.state !== "running" || !this.volume || !this.soundsLevel) return;
-    const at = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
+    const at = ctx.currentTime + delay, osc = ctx.createOscillator(), gain = ctx.createGain();
     osc.type = "triangle";
     osc.frequency.value = hz;
     gain.gain.setValueAtTime(0.0001, at);
     gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, this.volume * level), at + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
     osc.connect(gain); gain.connect(this.fx(ctx));
-    osc.onended = () => { osc.disconnect(); gain.disconnect(); };
+    osc.onended = () => { osc.onended = null; osc.disconnect(); gain.disconnect(); };
     osc.start(at); osc.stop(at + length);
-    return () => { gain.disconnect(); };
+    return () => {
+      if (osc.onended) { osc.stop(); osc.onended = null; osc.disconnect(); gain.disconnect(); }
+    };
   }
   private levelBuses(seconds: number) {
     const ctx = this.busCtx;
@@ -1849,21 +1851,28 @@ export class AudioSystem {
   }
   /** Play one of a recorded effect's takes on the effects bus; false (and nothing played) while none is loaded. */
   sample(name: SampleName, intensity = 1): boolean {
-    if (this.privateCaptures) return false;
-    if (this.volume <= 0) return false;
+    return !!this.sampleShot(name, intensity);
+  }
+
+  /** A recording with a cut-off for a projector pause or exit. */
+  sampleShot(name: SampleName, intensity = 1) {
+    if (this.privateCaptures) return;
+    if (this.volume <= 0) return;
     const ctx = this.ac();
-    if (!ctx) return false;
+    if (!ctx) return;
     const { bufs } = this.takesOf(ctx, name);
-    if (!bufs.length) return false;
+    if (!bufs.length) return;
     audioDiagnostic("context.effect", { reason: name, recorded: true });
     const src = ctx.createBufferSource(), gain = ctx.createGain();
     src.buffer = bufs[Math.floor(Math.random() * bufs.length)];
     src.playbackRate.value = 0.96 + Math.random() * 0.08;
     gain.gain.value = this.volume * SAMPLES[name].gain * Math.min(1, Math.max(0, intensity));
     src.connect(gain); gain.connect(this.fx(ctx));
-    src.onended = () => { src.disconnect(); gain.disconnect(); };
+    src.onended = () => { src.onended = null; src.disconnect(); gain.disconnect(); };
     src.start();
-    return true;
+    return () => {
+      if (src.onended) { src.stop(); src.onended = null; src.disconnect(); gain.disconnect(); }
+    };
   }
 
   private synth(name: SynthName, intensity = 1) {

@@ -94,6 +94,11 @@ export interface SampleDef { files: readonly string[]; gain: number; synth?: Syn
 const takes = (stem: string, n: number) => Array.from({ length: n }, (_, i) => `${stem}-${i + 1}.mp3`);
 
 export const SAMPLES = {
+  cinemaGull: { files: ["seagull-squawk-1.mp3"], gain: 0.085, synth: null },
+  cinemaLaugh: { files: ["cinema-crowd-laugh-1.mp3"], gain: 0.045, synth: null },
+  cinemaLand: { files: ["gag-boing-1.mp3"], gain: 0.080, synth: null },
+  cinemaSkid: { files: ["gag-slide-whistle-1.mp3"], gain: 0.092, synth: null },
+  cinemaToss: { files: ["gag-swoosh-1.mp3"], gain: 0.105, synth: null },
   tideFirst: { files: ["stone-chime-1.mp3"], gain: 0.36 },
   tideSecond: { files: ["stone-chime-2.mp3"], gain: 0.36 },
   tideThird: { files: ["stone-chime-3.mp3"], gain: 0.36 },
@@ -150,6 +155,7 @@ export const isSample = (name: string): name is SampleName => Object.prototype.h
 
 /** The takes a mini-game loads as it starts (audio.preload), so its first move already sounds recorded. */
 export const MODE_SAMPLES: Record<string, readonly SampleName[]> = {
+  cinema: ["cinemaGull", "cinemaLaugh", "cinemaLand", "cinemaSkid", "cinemaToss"],
   cave: ["tideFirst", "tideSecond", "tideThird", "tideGate", "caveGlyph", "caveGate"],
   taxi: ["taxiTurn"],
   photowalk: ["shutter", "photoFile"],
