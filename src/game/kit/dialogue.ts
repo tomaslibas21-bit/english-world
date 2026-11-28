@@ -17,7 +17,7 @@ export interface KitMic {
 }
 
 export class ModeDialogue {
-  private playback: { key: string; left: number; audible: boolean; completed: boolean; restart(replay?: boolean): void; finish(ok: boolean): void } | null = null;
+  private playback: { key: string; left: number; audible: boolean; waiting: boolean; completed: boolean; restart(replay?: boolean): void; finish(ok: boolean): void } | null = null;
   private turn: { options: KitLine[]; speech: SpeechMatcher; finish(line: KitLine | null): void; retries: number; choosing?: boolean } | null = null;
   private attempt: ReturnType<typeof createSpeechAttempt> | null = null;
   private retryIn = 0;
@@ -82,36 +82,42 @@ export class ModeDialogue {
     return { clip, est };
   }
 
-  private play(line: KitLine, voice: string, speed: number, male: boolean, learner = false, onVoiced?: (ok: boolean) => void, replay = false) {
+  private play(line: KitLine, voice: string, speed: number, male: boolean, learner = false, onVoiced?: (ok: boolean) => void, replay = false, passingSeconds?: number) {
     const { slowVoice: slow, volume } = useStore.getState().settings;
     const text = line.sentence.say;
-    const { clip, est } = this.estimatePlayback(text, voice, speed, slow, learner);
+    const { clip, est: estimate } = this.estimatePlayback(text, voice, speed, slow, learner);
     // Muted dialogue uses its reading time and never waits for browser audio.
     const audible = volume !== 0 && (clip != null || (!this.ui.recordingOnly && text !== `[${line.key}]`));
+    const est = clip == null ? passingSeconds ?? estimate : estimate;
     const actor = learner ? undefined : this.ui.actor?.(false, line);
     const presentation = (actor ? this.presentation() : this.acting)?.kitPlayback(actor, line.key, text, est, learner, audible, replay);
     return new Promise<boolean>((finish) => {
-      const estimate = this.ui.framePlayback && clip == null ? Math.max(est, text.length * (slow ? 0.09 : 0.07)) : est;
-      const duration = audible ? estimate + 2 : estimate;
+      const frameEstimate = this.ui.framePlayback && clip == null ? Math.max(est, text.length * (slow ? 0.09 : 0.07)) : est;
+      const duration = passingSeconds ?? (audible ? frameEstimate + 2 : frameEstimate);
       let heard = false;
       let playbackId = 0;
       const playing = {
-        key: line.key, left: duration, audible, completed: false,
+        key: line.key, left: duration, audible, waiting: false, completed: false,
         restart: (again = replay) => {
           const id = ++playbackId;
           playing.left = duration;
           playing.completed = false;
+          playing.waiting = audible && passingSeconds !== undefined;
           const visual = presentation?.restart(again);
           if (!learner && !visual) this.ui.animate?.(est);
           const { optionalVoice, recordingOnly, speechFallback } = this.ui;
           if (audible) void audio.play(voice, speed, text, {
-            slow, male, localVoiceOnly: speechFallback, visual, optional: optionalVoice || recordingOnly, recordingOnly,
+            slow, male, localVoiceOnly: speechFallback, visual, optional: playing.waiting || optionalVoice || recordingOnly, recordingOnly,
           }).then((ok) => {
-            if (this.playback !== playing || id !== playbackId || (!ok && !optionalVoice)) return;
+            if (this.playback !== playing || id !== playbackId) return;
+            if (playing.waiting) {
+              playing.waiting = false;
+              if (!ok) return;
+            } else if (!ok && !optionalVoice) return;
             heard = ok;
             if (this.ui.framePlayback) playing.completed = true;
             else this.endPlayback(true);
-          });
+          }, () => { if (id === playbackId) playing.waiting = false; });
         },
         finish: (ok: boolean) => {
           presentation?.finish();
@@ -132,10 +138,10 @@ export class ModeDialogue {
     return this.sayLine(line, npcVoice(npc), npc.speed ?? 1, npc.gender === "m", replay);
   }
 
-  async sayLine(line: KitLine, voice: string, speed: number, male: boolean, replay = false) {
+  async sayLine(line: KitLine, voice: string, speed: number, male: boolean, replay = false, passingSeconds?: number) {
     if (this.turn || this.playback) return null;
     this.ui.say(line);
-    return await this.play(line, voice, speed, male, false, undefined, replay) ? line : null;
+    return await this.play(line, voice, speed, male, false, undefined, replay, passingSeconds) ? line : null;
   }
 
   /** Replay the visible line without advancing the dialogue or accepting mic input over the clip. */
@@ -300,7 +306,7 @@ export class ModeDialogue {
     // A mode clock can bound stalled audio and apply completions on its next frame.
     if (playing) {
       if (this.ui.framePlayback || !playing.audible || audio.getState() !== "playing") playing.left -= dt;
-      if (playing.completed || playing.left <= 0) this.endPlayback(true);
+      if (playing.completed || (!playing.waiting && playing.left <= 0)) this.endPlayback(true);
     }
     if (this.retryIn > 0 && (this.retryIn -= dt) <= 0) this.listen();
   }

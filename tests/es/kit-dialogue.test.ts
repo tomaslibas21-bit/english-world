@@ -109,6 +109,33 @@ describe("mini-game dialogue", () => {
     expect(mocks.play).toHaveBeenCalledOnce();
   });
 
+  it("uses playback completion and the speech estimate for incidental lines", async () => {
+    let finish!: (ok: boolean) => void;
+    mocks.play.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    const dialogue = new ModeDialogue({ say: vi.fn(), choices: vi.fn(), mic: vi.fn(), framePlayback: true });
+    const line = { key: "street", sentence: { en: "¡Hola!", say: "¡Hola!", nat: "Hi!", units: [] } };
+    const completed = vi.fn();
+    const spoken = dialogue.sayLine(line, "voice", 1, false, false, 1.37).then(completed);
+    dialogue.update(20, false);
+    await Promise.resolve();
+    expect(completed).not.toHaveBeenCalled();
+    finish(true);
+    await Promise.resolve();
+    dialogue.update(0, false);
+    await spoken;
+    expect(completed).toHaveBeenCalledWith(line);
+
+    mocks.play.mockResolvedValue(false);
+    const estimated = dialogue.sayLine(line, "voice", 1, false, false, 1.37).then(completed);
+    await Promise.resolve();
+    dialogue.update(1.36, false);
+    await Promise.resolve();
+    expect(completed).toHaveBeenCalledTimes(1);
+    dialogue.update(0.02, false);
+    await estimated;
+    expect(completed).toHaveBeenCalledTimes(2);
+  });
+
   it.each<Variety>(["default", "neutral", "spain"])("accepts each learner line and all alternatives in %s Spanish", async (variety) => {
     setVariety(variety);
     const { dialogue } = setup();

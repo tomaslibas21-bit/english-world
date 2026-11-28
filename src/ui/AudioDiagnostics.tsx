@@ -15,7 +15,7 @@ import { game } from "../game/gameRef";
 import { useStore } from "../state/store";
 import "./audio-diagnostics.css";
 
-/** Visible only through an explicit support link. It never submits a learner answer or advances a turn. */
+/** Opted in through a support link or the hidden Settings gesture. */
 export function AudioDiagnostics() {
   return audioDiagnosticsEnabled() ? <DeviceAudioDiagnostics /> : null;
 }

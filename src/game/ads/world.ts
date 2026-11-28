@@ -3,7 +3,9 @@ import { loadAds } from "../../content/ads";
 import { courseAdOpened } from "../../content/ads/course";
 import { bindAdRadio } from "../../content/ads/radio";
 import type { Ad, AdKind } from "../../content/ads/types";
-import { useStore } from "../../state/store";
+import type { Sentence } from "../../convo/compose";
+import { useStore, type HudState } from "../../state/store";
+import { PassingLine } from "../life/passingLine";
 import { AdBoard, BoardAtlas } from "./board";
 import { adFaceRect, adHeadlineView, opaqueAdScenery } from "./audit";
 import { announce } from "./megaphone";
@@ -15,6 +17,7 @@ const BOARD_FAR = 34;
 const READ_DISTANCE = 3.2;
 const TRUCK_NEAR = 29;
 const TRUCK_AWAY = 48;
+const captionTime = () => performance.now() / 1000;
 
 interface AdFrame {
   dt: number;
@@ -51,6 +54,8 @@ export class TownAds {
   private truckAd?: Ad;
   private devTruckAd?: Ad;
   private truckCall?: AbortController;
+  private clearTruckCaption?: () => void;
+  private readonly truckCaptions: NonNullable<HudState["truckAd"]>[] = [];
   private truckCalled = false;
   private player?: THREE.Vector3;
   private origin?: { zone: string; x: number; z: number };
@@ -115,7 +120,7 @@ export class TownAds {
     const truckDistance = this.truck.mesh.position.distanceTo(position);
     if (!moving) this.suspendTruck();
     else if (truckDistance > TRUCK_AWAY) this.endCall();
-    else if (!this.truckCalled && this.truckAd && truckDistance <= TRUCK_NEAR &&
+    else if (!this.truckCalled && !this.clearTruckCaption && this.truckAd && truckDistance <= TRUCK_NEAR &&
         inSight(camera.position, this.sight.copy(this.truck.mesh.position).setY(this.truck.mesh.position.y + 1.6))) this.call(this.truckAd);
 
     if (this.time < this.nextObserve) return;
@@ -161,21 +166,48 @@ export class TownAds {
   private call(ad: Ad) {
     this.truckCalled = true;
     const call = this.truckCall = new AbortController();
-    const open = () => {
-      if (this.truckCall === call && this.truckAllowed) this.open(ad, this.player);
+    void announce(ad, call.signal, (line, sentence, playback) => this.showTruckCaption(ad, line, sentence, playback))
+      .catch(() => {}).finally(() => { if (this.truckCall === call) this.endCall(); });
+  }
+
+  private showTruckCaption(ad: Ad, line: number, sentence: Sentence, playback?: Promise<boolean>) {
+    const gloss = sentence.units.map((unit) => unit.lt).join(" ");
+    const natural = useStore.getState().settings.ltNatural ? sentence.nat : undefined;
+    const translation = natural ? `${gloss} ${natural}` : gloss;
+    const passing = new PassingLine(sentence.en, translation, captionTime(), true);
+    passing.trackVoice(playback, captionTime);
+    this.truckCaptions.push({ ad, line, passing, open: () => this.open(ad, this.player) });
+    if (!this.clearTruckCaption) this.nextTruckCaption();
+  }
+
+  private nextTruckCaption() {
+    // The truck keeps speaking as it passes. Readers get the full hold for each line.
+    const caption = this.truckCaptions.shift();
+    useStore.getState().setHud({ truckAd: caption });
+    if (!caption) return;
+    const { passing } = caption;
+    passing.show(captionTime());
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const clear = () => {
+      clearTimeout(timer);
+      unsubscribe();
+      this.clearTruckCaption = undefined;
+      this.nextTruckCaption();
     };
-    void announce(ad, call.signal, (line) => {
-      useStore.getState().setHud({ truckAd: { ad, line, open } });
-    }).catch(() => {}).finally(() => {
-      if (this.truckCall === call) this.endCall();
-    });
+    const refresh = () => {
+      clearTimeout(timer);
+      const remaining = passing.remaining(captionTime());
+      if (remaining <= 0) clear();
+      else if (Number.isFinite(remaining)) timer = setTimeout(refresh, remaining * 1000);
+    };
+    const unsubscribe = passing.subscribe(refresh);
+    this.clearTruckCaption = clear;
+    refresh();
   }
 
   private endCall() {
-    if (!this.truckCall) return;
-    this.truckCall.abort();
+    this.truckCall?.abort();
     this.truckCall = undefined;
-    useStore.getState().setHud({ truckAd: undefined });
   }
 
   private stopWhenHidden = () => { if (document.hidden) this.suspendTruck(); };
@@ -272,6 +304,8 @@ export class TownAds {
   dispose() {
     document.removeEventListener("visibilitychange", this.stopWhenHidden);
     this.suspendTruck();
+    this.truckCaptions.length = 0;
+    this.clearTruckCaption?.();
     this.disposeRadio();
     for (const board of this.boards) board.dispose();
     for (const atlas of this.atlases.values()) atlas.dispose();

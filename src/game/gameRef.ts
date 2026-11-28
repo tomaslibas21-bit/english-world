@@ -40,7 +40,7 @@ export interface GameApi {
   call(sitId: string): void;
   handlePhoneCard?(id: string, answer: boolean): void;
   reactPosition?(id: number): { x: number; y: number; opacity: number } | null;
-  extendReaction?(id: number): void;
+  dismissReaction?(id: number): void;
   watchNametagLayout?(create: (layer: HTMLElement) => NametagLayout): () => void;
   /** Top of the compact walking transcript, excluding its optional translation. */
   sceneStripTop?: number;
@@ -59,7 +59,7 @@ export interface GameApi {
   autoWalkToObjective(mode?: "objective" | "cave"): void;
   objectiveTarget?(mode: "objective", townMap: true): { x: number; z: number } | null;
   guideToPoolHall?(): void;
-  guideToPlace?(place: WalkPlace): void;
+  guideToPlace?(place: WalkPlace, enterBuilding?: boolean): void;
   teleportTo(loc: string): void;
   setJoystick(x: number, y: number): void;
   /** A jump (Space, the phone's button); again in the air: a flip; a third time: the high jump, twice head over heels. */

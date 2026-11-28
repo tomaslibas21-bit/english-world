@@ -19,7 +19,7 @@ import { LOCATIONS } from "../../src/content/locations";
 import { CENOTE_TOUR, ROUTE } from "../../src/content/route";
 import { SITUATIONS } from "../../src/content/situations/catalog";
 import { isTownQuest } from "../../src/content/townQuests";
-import { loadAds } from "../../src/content/ads";
+import { adSentences, loadAds } from "../../src/content/ads";
 import { resolveMapPlaces } from "../../src/ui/MapPlaces";
 import { isPhone } from "../../src/ui/objective";
 import { townBounds, mapPoint } from "../../src/ui/worldMap";
@@ -189,4 +189,41 @@ it("runs the truck on the existing streets, with a delayed first pass and a guar
     expect(truck.due(809)).toBe(false);
     expect(truck.due(810)).toBe(true);
   } finally { truck.dispose(); }
+});
+
+it("keeps each heard truck line readable after its voice and queues it behind a pinned caption", async () => {
+  const ad = (await loadAds()).find(({ spots }) => spots.includes("truck"))!;
+  const [headline, second] = adSentences(ad);
+  const ads = Object.assign(Object.create(TownAds.prototype), { truckCaptions: [] });
+  vi.useFakeTimers();
+  try {
+    let finish!: (completed: boolean) => void;
+    const playback = new Promise<boolean>((resolve) => { finish = resolve; });
+    ads.showTruckCaption(ad, 0, headline, playback);
+    const caption = () => useStore.getState().hud.truckAd;
+    const first = caption()!;
+    vi.advanceTimersByTime(20000);
+    expect(caption()).toBe(first);
+    finish(true);
+    await vi.advanceTimersByTimeAsync(0);
+    const hold = Math.round(first.passing.hold * 1000);
+    vi.advanceTimersByTime(hold - 1);
+    expect(caption()).toBe(first);
+    expect(first.passing.tap()).toBe("pin");
+
+    ads.showTruckCaption(ad, 1, second, Promise.resolve(true));
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(caption()).toBe(first);
+    expect(first.passing.tap()).toBe("dismiss");
+    expect(caption()?.line).toBe(1);
+    const secondHold = Math.round(caption()!.passing.hold * 1000);
+    vi.advanceTimersByTime(secondHold - 1);
+    expect(caption()?.line).toBe(1);
+    vi.advanceTimersByTime(2);
+    expect(caption()).toBeUndefined();
+  } finally {
+    ads.truckCaptions.length = 0;
+    ads.clearTruckCaption?.();
+    vi.useRealTimers();
+  }
 });

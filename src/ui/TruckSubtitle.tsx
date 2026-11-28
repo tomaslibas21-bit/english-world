@@ -1,20 +1,26 @@
 import { adSentence } from "../content/ads";
-import type { Ad } from "../content/ads/types";
-import { useStore } from "../state/store";
+import { useStore, type HudState } from "../state/store";
 import { Interlinear } from "./Interlinear";
-import { HL, L } from "./i18n";
+import { L } from "./i18n";
+import { Icon } from "./icons";
+import { PhraseSave } from "./kit/PhraseSave";
+import { PassingLineTap, usePassingLine } from "./PassingLineTap";
 import "./radio.css";
 import "./ads.css";
 
-export default function TruckSubtitle({ ad, line, open }: { ad: Ad; line: number; open: () => void }) {
+export default function TruckSubtitle({ ad, line, passing, open }: NonNullable<HudState["truckAd"]>) {
   const { ipa, ltNatural } = useStore((state) => state.settings);
+  usePassingLine(passing);
   const text = [ad.headline, ...ad.lines][line];
   if (!text) return null;
+  const sentence = adSentence(text);
   return <div className="radio-strip truck-ad-strip">
-    <button type="button" onClick={open} className="radio-card truck-ad-caption" aria-label={L("Skaityti")} lang={HL}>
-      <span className="radio-words">
-        <Interlinear s={adSentence(text)} lt ipa={ipa} nat={ltNatural} mexican interactive={false} />
-      </span>
-    </button>
+    <div className="radio-card truck-ad-caption">
+      <PassingLineTap line={passing} className="radio-words truck-ad-text">
+        <Interlinear s={sentence} lt ipa={ipa} nat={ltNatural || passing.pinned} mexican interactive={false} />
+      </PassingLineTap>
+      <PhraseSave sentence={sentence} situationId="street" sourceLabel={ad.sponsor} />
+      <button type="button" className="truck-ad-open" onClick={open} aria-label={L("Skaityti")} title={L("Skaityti")}><Icon name="bookOpen" size={19} /></button>
+    </div>
   </div>;
 }

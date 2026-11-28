@@ -1,0 +1,48 @@
+/* Pinned bubbles share a vertical action rail. Close sits above save, clear of the text target. */
+[data-passing-line]:has(> [data-passing-close]) {
+  grid-template-columns: minmax(0, 1fr) 44px;
+  grid-template-rows: minmax(44px, auto) minmax(44px, auto);
+}
+[data-passing-line]:has(> [data-passing-close]), .toast:has([data-passing-pinned="true"]) {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+  box-shadow: 0 4px 16px #17232b38;
+}
+[data-passing-line]:has(> [data-passing-close]) > :is([data-passing-body], [data-passing-copy]) { grid-area: 1 / 1 / -1 / 2; }
+[data-passing-line]:has(> [data-passing-close]) > [data-phrase-save] { grid-area: 2 / 2; align-self: end; }
+[data-passing-line] > .passing-line-close { grid-area: 1 / 2; align-self: start; }
+.passing-line-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.passing-line-close:hover { color: var(--accent-strong); }
+.passing-line-close:focus-visible { outline: 2px solid var(--focus); outline-offset: -4px; }
+.street-light-chatter [data-passing-line] { border-radius: 8px; }
+.passing-line-first-row, .reaction-copy > .passing-line-first-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+}
+.passing-line-first-row > .kit-gloss-compact { min-width: 0; }
+.passing-line-pin {
+  flex: none;
+  margin-top: .12em;
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .passing-line-pin { animation: passing-line-pin-in .16s ease-out both; }
+}
+@keyframes passing-line-pin-in {
+  from { opacity: 0; transform: scale(.7); }
+  to { opacity: 1; transform: scale(1); }
+}

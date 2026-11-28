@@ -2,8 +2,30 @@ import { MathUtils, PerspectiveCamera, Vector3 } from "three";
 import { center, height as roadHeight } from "./track";
 
 const { clamp, smoothstep, degToRad } = MathUtils;
+const FOLLOW_RATE = 80;
+const SCALE_RATE = 20;
+const ROLL_RATE = 8;
+const WIDTH_BAND = 0.015;
 
 type ProjectedCar = { roof: Vector3; width: number; horizonY: number };
+
+class ChaseSpring {
+  private value = NaN;
+  private speed = 0;
+
+  update(target: number, dt: number, rate: number) {
+    if (!Number.isFinite(this.value) || dt === 0) {
+      this.value = target;
+      this.speed = 0;
+    } else {
+      const displacement = this.value - target;
+      const change = this.speed + rate * displacement, decay = Math.exp(-rate * dt);
+      this.value = target + (displacement + change * dt) * decay;
+      this.speed = (this.speed - rate * change * dt) * decay;
+    }
+    return this.value;
+  }
+}
 
 export type ChaseMotion = {
   pace: number; boost: number; lift: number; steer: number;
@@ -41,8 +63,9 @@ export function projectedCar(camera: PerspectiveCamera, roof: Vector3, corners: 
 }
 
 export class RoadChase {
-  private followX = NaN;
-  private followSpeed = 0;
+  private readonly lateral = new ChaseSpring();
+  private readonly bank = new ChaseSpring();
+  private readonly scale = new ChaseSpring();
   private target = new Vector3();
   private readonly sight = new Float64Array(16);
   private readonly eyeAxis = new Vector3();
@@ -50,7 +73,7 @@ export class RoadChase {
   shakeAmplitude = 0;
   shakeY = 0;
 
-  update(cam: PerspectiveCamera, car: Vector3, distance: number, motion: ChaseMotion, time: number,
+  update(cam: PerspectiveCamera, car: Vector3, distance: number, motion: ChaseMotion, _time: number,
     dt: number, width: number, height: number, halfWidth: number, rear: number, roof: number, corners?: readonly Vector3[]) {
     const portrait = height > width * 1.15;
     const aspect = width / Math.max(1, height);
@@ -62,16 +85,10 @@ export class RoadChase {
     cam.fov = fovBase + this.speedFovDelta;
     const vertical = Math.tan(degToRad(cam.fov / 2));
 
-    // A critically damped spring following the lateral position without a lane snap.
-    if (!Number.isFinite(this.followX) || dt === 0) this.followX = car.x - center(distance);
-    else {
-      const target = car.x - center(distance), displacement = this.followX - target;
-      const change = this.followSpeed + 9.1 * displacement, decay = Math.exp(-9.1 * dt);
-      this.followX = target + (displacement + change * dt) * decay;
-      this.followSpeed = (this.followSpeed - 9.1 * change * dt) * decay;
-    }
+    // Keep the car near its screen position as the lane glide accelerates.
+    const followX = this.lateral.update(car.x - center(distance), dt, FOLLOW_RATE);
     const roadX = center(distance);
-    const yaw = Math.atan2(center(distance + 22) - center(distance - 3) - this.followX * 0.30, 25);
+    const yaw = Math.atan2(center(distance + 22) - center(distance - 3), 25);
     const dx = Math.sin(yaw), dz = -Math.cos(yaw);
     const bend = motion.reduced ? 0 : roadBendYaw(distance, pace, motion.boost);
     const slingshot = motion.reduced ? 0 : motion.slingshot ?? 0;
@@ -91,20 +108,20 @@ export class RoadChase {
     const roadY = roadHeight(distance);
     const eyeY = roadY + eye + motion.lift * 0.58 - 0.30 * slingshot;
     const setback = rear + back - 0.50 * slingshot;
-    cam.position.set(roadX + this.followX - dx * setback, eyeY, car.z - dz * setback);
+    cam.position.set(roadX + followX - dx * setback, eyeY, car.z - dz * setback);
     cam.lookAt(this.target.set(cam.position.x + Math.sin(lookYaw) * cos, eyeY - sin, cam.position.z - Math.cos(lookYaw) * cos));
     const shift = 1 - 2 * horizon - Math.tan(pitch) / vertical;
     const shiftX = -Math.tan(bend) / (aspect * vertical) * 0.62;
     cam.setViewOffset(width, height, width * shiftX / 2, height * shift / 2, width, height);
-    if (!motion.reduced) cam.rotateZ(degToRad(2 * clamp(motion.steer, -1, 1) + 1.5 * (motion.landingRoll ?? 0)));
+    const bank = this.bank.update(clamp(motion.steer, -1, 1), dt, ROLL_RATE);
+    if (!motion.reduced) cam.rotateZ(degToRad(0.8 * bank + 1.5 * (motion.landingRoll ?? 0)));
     cam.updateMatrixWorld(true);
-    if (corners) this.keepScale(cam, corners, span);
+    if (corners) this.keepScale(cam, corners, span, dt);
 
-    const buzz = 0.035 * pace * pace;
     const punch = 0.073 * Math.sin(motion.punch * Math.PI * 2) * motion.punch;
     const thud = -0.091 * Math.sin(motion.hit * Math.PI) * motion.hit;
-    this.shakeAmplitude = motion.reduced ? 0 : buzz + Math.abs(punch) + Math.abs(thud);
-    this.shakeY = motion.reduced ? 0 : buzz * Math.sin(2 * Math.PI * 7 * time) + punch + thud;
+    this.shakeAmplitude = motion.reduced ? 0 : Math.abs(punch) + Math.abs(thud);
+    this.shakeY = motion.reduced ? 0 : punch + thud;
   }
 
   private frameWidth(focal: number, shift: number) {
@@ -117,7 +134,7 @@ export class RoadChase {
     return (max - min) * focal * 0.5;
   }
 
-  private keepScale(camera: PerspectiveCamera, corners: readonly Vector3[], span: number) {
+  private keepScale(camera: PerspectiveCamera, corners: readonly Vector3[], span: number, dt: number) {
     const view = camera.matrixWorldInverse.elements;
     for (let i = 0; i < corners.length; i++) {
       const { x, y, z } = corners[i];
@@ -126,16 +143,20 @@ export class RoadChase {
     }
     const focal = camera.projectionMatrix.elements[0];
     const actual = this.frameWidth(focal, 0);
-    const target = clamp(actual, span * 0.965, span * 1.035);
-    if (actual === target) return;
-    // Judge the yawed hull, then nudge the eye along its view axis. The lens, horizon and lateral spring stay put.
+    // Let the hull turn while the camera eases towards its normal width band.
+    const band = span * WIDTH_BAND;
+    const target = span + band * Math.tanh((actual - span) / band);
     let offset = 0;
     for (let i = 0; i < 3; i++) {
       const width = this.frameWidth(focal, offset);
       const slope = (this.frameWidth(focal, offset + 0.1) - width) / 0.1;
       offset = clamp(offset + (target - width) / slope, -2, 2);
     }
-    camera.position.addScaledVector(this.eyeAxis.setFromMatrixColumn(camera.matrixWorld, 2), offset);
+    const dolly = this.scale.update(offset, dt, SCALE_RATE);
+    // Adjust depth horizontally so the yawed hull cannot pump the camera up and down.
+    this.eyeAxis.setFromMatrixColumn(camera.matrixWorld, 2).setY(0);
+    this.eyeAxis.multiplyScalar(1 / this.eyeAxis.lengthSq());
+    camera.position.addScaledVector(this.eyeAxis, dolly);
     camera.updateMatrixWorld(true);
   }
 }

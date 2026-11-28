@@ -245,7 +245,7 @@ it("walks from the saved station start to the library using Game's own navigatio
     game["player"].root.position.set(45, 0, 46.8);
     game["vel"].set(0, 0, 0);
     walk(door.outX, door.outZ, "door");
-    expect(enter).toHaveBeenCalledExactlyOnceWith("library");
+    expect(enter).toHaveBeenCalledExactlyOnceWith("library", undefined);
   }
 });
 

@@ -32,6 +32,7 @@ import { Notebook } from "./Notebook";
 import { Toasts } from "./Toasts";
 import { HL, L, Lx, TL } from "./i18n";
 import { EDITION } from "../edition";
+import { audioCheckTap, toggleAudioCheck } from "../convo/audioCheck";
 import { chooseVariety, loadVariety } from "../state/variety";
 import { courseGuideUrl, setSectionHelp, useSectionHelp } from "./sectionHelp";
 import { COACH_STEPS, coach } from "../game/coach";
@@ -143,11 +144,11 @@ function Help({ close }: { close: () => void }) {
   </div>;
 }
 
-function SheetHead({ icon, title, close, tools }: { icon: IconName; title: ReactNode; close: () => void; tools?: ReactNode }) {
+function SheetHead({ icon, title, close, tools, onTitleClick }: { icon: IconName; title: ReactNode; close: () => void; tools?: ReactNode; onTitleClick?: () => void }) {
   return (
     <div className="sheet-head">
       <span className="sheet-ico" aria-hidden><Icon name={icon} size={24} /></span>
-      <h2>{title}</h2>
+      <h2 onClick={onTitleClick}>{title}</h2>
       {tools}
       <button className="close-x" data-pad-back onClick={close} aria-label={L("Uždaryti")}><Icon name="close" /></button>
     </div>
@@ -273,7 +274,7 @@ function Scenarios({ close }: { close: () => void }) {
         ))}
         <div className="scn-foot" style={{ flexWrap: "wrap", gap: 8 }}>
           <button className="btn ghost" onClick={close}><Icon name="walk" size={19} /> {L("Vaikščioti po miestą")}</button>
-          {!light && <button type="button" className="btn soft small" style={{ minHeight: 44 }} onClick={() => { close(); game?.guideToPlace?.(GYM_ENTRY.location); }}>
+          {!light && <button type="button" className="btn soft small" style={{ minHeight: 44 }} onClick={() => { close(); game?.guideToPlace?.(GYM_ENTRY.location, true); }}>
             <Icon name="walk" size={19} /> {GYM_ENTRY.listAction}
           </button>}
         </div>
@@ -503,10 +504,23 @@ function Settings({ close }: { close: () => void }) {
   const set = useStore((st) => st.setSettings);
   const profile = useStore((st) => st.progress.profile);
   const [local, setLocal] = useState<LocalAvailability | "…">("…");
+  const audioCheckTaps = useRef<number[]>([]);
+  const reloading = useRef(false);
+  const tapTitle = () => {
+    if (reloading.current) return;
+    const gesture = audioCheckTap(audioCheckTaps.current, performance.now());
+    audioCheckTaps.current = gesture.taps;
+    if (!gesture.toggle) return;
+    const enabled = toggleAudioCheck(() => localStorage);
+    if (enabled === null) return;
+    reloading.current = true;
+    useStore.getState().toast({ kind: "info", title: enabled ? L("Garso patikra įjungta") : L("Garso patikra išjungta"), ms: 1000 });
+    setTimeout(() => location.reload(), 1000);
+  };
   useEffect(() => { void refreshLocalState().then(setLocal); }, []);
   return (
     <div className="sheet narrow">
-      <SheetHead icon="settings" title={L("Nustatymai")} close={close} />
+      <SheetHead icon="settings" title={L("Nustatymai")} close={close} onTitleClick={tapTitle} />
       <div className="sheet-body settings-grid">
         <Toggle on={showHelp} onChange={setSectionHelp} label={L("Rodyti pagalbos klaustukus")} sub={L("Trumpa pagalba prie žaidimo ir pokalbių. Išsamų gidą gali atidaryti bet kada.")} />
         {courseGuideUrl() && <a className="btn soft" href={courseGuideUrl()} target="_blank" rel="noopener noreferrer">{L("Naudojimo gidas")} <Icon name="arrowRight" size={18} /></a>}

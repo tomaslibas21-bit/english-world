@@ -7,31 +7,91 @@
 // of its own, moved only by transform and opacity), so the browser animates it off the main thread and the wings
 // keep beating while the game's script builds the town. The wordmark is an outline of EB Garamond 600 / 500 italic
 // (SIL Open Font License), shaped with HarfBuzz, so the logo never waits for a font.
+const BIRD_TRANSFORM = "translate(101 97) rotate(-27) scale(1.12)";
+
 export const LOADING_ART = `<style>
 /* Lengths are percentages of the 220 x 170 drawing; every moving part is a layer of its own. */
 .pc-fly { transform-origin: 0 0; animation: pc-fly 1.1s cubic-bezier(0.2, 0.75, 0.25, 1) both; animation-delay: calc(var(--ew-t, 0s) + 0.1s); }
 @keyframes pc-fly { from { opacity: 0; transform: translate(-20.909%, 17.647%) rotate(-10deg); } 30% { opacity: 1; } to { opacity: 1; transform: none; } }
 .pc-drift { animation: pc-drift 7.8s ease-in-out infinite alternate; animation-delay: calc(var(--ew-t, 0s) - 3.9s); }
 @keyframes pc-drift { from { transform: translateX(-1.591%); } to { transform: translateX(1.591%); } }
-.pc-hover { transform-origin: 45.909% 57.059%; animation: pc-hover 2.6s ease-in-out infinite alternate; animation-delay: calc(var(--ew-t, 0s) - 1.3s); }
-@keyframes pc-hover { from { transform: translateY(-1.765%) rotate(-1.5deg); } to { transform: translateY(2.059%) rotate(1.5deg); } }
-.pc-wing { transform-origin: 48.308% 50.195%; animation: pc-flap 0.1s ease-in-out infinite alternate; animation-delay: var(--ew-t, 0s); }
-.pc-wing-far { animation-delay: calc(var(--ew-t, 0s) - 0.035s); }
-@keyframes pc-flap { from { transform: rotate(-16deg); } to { transform: rotate(58deg); } }
-.pc-blur { animation: pc-blur 0.2s ease-in-out infinite alternate; animation-delay: var(--ew-t, 0s); }
-@keyframes pc-blur { from { opacity: 0.7; } to { opacity: 1; } }
-.pc-tail { transform-origin: 33.759% 65.07%; animation: pc-tail 1.3s ease-in-out infinite alternate; animation-delay: var(--ew-t, 0s); }
+.pc-hover { animation: pc-hover 2.6s ease-in-out infinite alternate; animation-delay: calc(var(--ew-t, 0s) - 1.3s); }
+@keyframes pc-hover { from { transform: translateY(-1.47%); } to { transform: translateY(1.47%); } }
+/* The pivots land on the wing roots and rump after the bird's SVG transform. */
+.pc-wing { animation: pc-flap 0.48s ease-in-out infinite; animation-delay: calc(var(--ew-t, 0s) + 0s); }
+.pc-wing-near { transform-origin: 47.466% 50.856%; }
+.pc-wing-far { transform-origin: 48.588% 47.899%; animation-delay: calc(var(--ew-t, 0s) - 0.07s); }
+@keyframes pc-flap {
+  0%, 100% { transform: rotate(-10deg); }
+  50% { transform: rotate(36deg); }
+}
+/* At the primary feather's hinge, cancel the base turn, then repeat it 25 ms later for a small flex. */
+.pc-wing-counter { transform-origin: 25.778% 40.757%; animation: pc-unflap 0.48s ease-in-out infinite; animation-delay: calc(var(--ew-t, 0s) + 0s); }
+.pc-wing-tip { transform-origin: 25.778% 40.757%; animation: pc-flap 0.48s ease-in-out infinite both; animation-delay: calc(var(--ew-t, 0s) + 0.025s); }
+@keyframes pc-unflap {
+  0%, 100% { transform: rotate(10deg); }
+  50% { transform: rotate(-36deg); }
+}
+.pc-tail { transform-origin: 31.394% 66.630%; animation: pc-tail 1.3s ease-in-out infinite alternate; animation-delay: calc(var(--ew-t, 0s) + 0s); }
 @keyframes pc-tail { from { transform: rotate(-3deg); } to { transform: rotate(4deg); } }
 @media (prefers-reduced-motion: reduce) { .pc-wing-near { transform: rotate(8deg); } .pc-wing-far { transform: rotate(34deg); } }
 </style>
 <div class="ew-logo-art" aria-hidden="true">
   <svg class="ew-layer ew-logo-pop" viewBox="0 0 220 170"><defs><linearGradient id="pcSun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd447"/><stop offset="1" stop-color="#ffa72b"/></linearGradient></defs><circle cx="114" cy="88" r="56" fill="url(#pcSun)"/></svg>
   <div class="ew-layer pc-fly"><div class="ew-layer pc-drift"><div class="ew-layer pc-hover">
-    <svg class="ew-layer pc-blur" viewBox="0 0 220 170"><g transform="translate(101 97) rotate(-27)" fill="#2fc4a4"><path d="M10-8C5-30-9-56-38-74c4 22 16 46 36 68Z" transform="rotate(-10 10 -8)" opacity=".13"/><path d="M10-8C5-30-9-56-38-74c4 22 16 46 36 68Z" transform="rotate(20 10 -8)" opacity=".16"/><path d="M10-8C5-30-9-56-38-74c4 22 16 46 36 68Z" transform="rotate(50 10 -8)" opacity=".13"/></g></svg>
-    <svg class="ew-layer pc-wing pc-wing-far" viewBox="0 0 220 170"><path transform="translate(101 97) rotate(-27)" d="M10-8C8-30-2-56-26-72c2 20 12 46 30 68Z" fill="#8ce6d2"/></svg>
-    <svg class="ew-layer pc-tail" viewBox="0 0 220 170"><g transform="translate(101 97) rotate(-27)"><path d="M-28-8-70-15q-3 5 3 8l39 9Z" fill="#0b6f74"/><path d="M-29-5-71-4q-2 6 4 8l38-3Z" fill="#108890"/><path d="M-29-1-66 7q-1 6 5 7l33-8Z" fill="#0b6f74"/></g></svg>
-    <svg class="ew-layer" viewBox="0 0 220 170"><defs><linearGradient id="pcBack" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#33c9a8"/><stop offset="1" stop-color="#0e878b"/></linearGradient></defs><g transform="translate(101 97) rotate(-27)"><path d="M28-17C12-21-14-17-34-7l3 14c14 7 35 10 49 6 10-3 17-10 18-18Z" fill="url(#pcBack)"/><path d="M35-2c-2 9-9 15-18 16-15 2-31-1-48-7 16 2 35 0 49-5Z" fill="#fff3dc"/><circle cx="30" cy="-9.5" r="12" fill="#12958f"/><path d="M41.8-7c-1 9-8.5 16-20 17 4-5 7-12 8-18Z" fill="#ff6b5c"/><path d="M40.8-14 90-18.5 41.4-8Z" fill="#0b4f55"/><circle cx="33.4" cy="-12" r="2.5" fill="#10272b"/><circle cx="34.2" cy="-12.8" r=".85" fill="#fff"/></g></svg>
-    <svg class="ew-layer pc-wing pc-wing-near" viewBox="0 0 220 170"><defs><linearGradient id="pcWing" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#0e8a8c"/><stop offset="1" stop-color="#66dfc4"/></linearGradient></defs><path transform="translate(101 97) rotate(-27)" d="M10-8C5-30-9-56-38-74c1 8 4 14 7 19l-5-1c3 10 9 18 13 23l-5 0c6 11 16 23 26 31Z" fill="url(#pcWing)"/></svg>
+    <svg class="ew-layer pc-wing pc-wing-far" viewBox="0 0 220 170">
+      <g transform="${BIRD_TRANSFORM}" stroke-linecap="round" stroke-linejoin="round">
+        <g transform="translate(11 -10) scale(.9) translate(-11 10)">
+          <path d="M11-10C12-30 1-53-19.1-65.1q-1.9-1.2-1.7 1.1C-20-55-16.4-45.1-12-37l-5-2c3 10 9 19 15 24l-5-1c6 8 12 10 18 6Z" fill="#35a798" stroke="#2b7c7b" stroke-width=".95"/>
+          <path d="M-12-37q7 10 17 17m-7 5 8 3" fill="none" stroke="#2b7c7b" stroke-width=".85" opacity=".7"/>
+          <path d="M-16-58C-5-48 2-37 5-27 0-39-7-50-16-58Z" fill="#a0e5c8" opacity=".45"/>
+        </g>
+      </g>
+    </svg>
+    <svg class="ew-layer pc-tail" viewBox="0 0 220 170">
+      <g transform="${BIRD_TRANSFORM}" stroke="#104f59" stroke-width="1.1" stroke-linejoin="round">
+        <path d="M-29-7C-43-8-59-12-73-15c3 8 13 12 25 15l19 2Z" fill="#126874"/>
+        <path d="M-31-2C-44 2-56 9-71 15c7 3 15 0 23-4l21-9Z" fill="#126874"/>
+        <path d="M-29-6C-43-4-54-1-62 2c8 4 21 4 33 0Z" fill="#239893"/>
+      </g>
+    </svg>
+    <svg class="ew-layer" viewBox="0 0 220 170">
+      <defs>
+        <linearGradient id="pcBack" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2eb99d"/><stop offset="1" stop-color="#08767c"/></linearGradient>
+        <path id="pcBody" d="M-34-6C-19-15-4-20 14-19c4-5 9-7 15-7 9 0 15 6 15 14 0 7-4 13-10 17C16 18-11 19-33 8Z"/>
+      </defs>
+      <g transform="${BIRD_TRANSFORM}" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M40-14 90-19 42-8Z" fill="#104550"/>
+        <use href="#pcBody" fill="url(#pcBack)"/>
+        <path d="M-33 8C-16 10 7 4 21-4c6-4 11-8 14-12l9 4c0 7-4 13-10 17C16 18-11 19-33 8Z" fill="#fffbef"/>
+        <path d="M43.9-13.2C44.4-5 40 1 34 5c-3.6 1.8-7.7 2.9-12.4 3.3 4.7-4.7 8.9-11 10.1-19.2Z" fill="#fa6b58"/>
+        <path d="M41-11.5c-1 6-5 11-11 14 3-4 4.5-8 5-12.8Z" fill="#ff9a75"/>
+        <path d="M-30-5q8-5 16-6m-11 9q6-3 12-4m32-13q6-5 12-4" fill="none" stroke="#67d2b2" stroke-width="1.15" opacity=".82"/>
+        <use href="#pcBody" fill="none" stroke="#12525b" stroke-width="1.2"/>
+        <circle cx="34.4" cy="-17.1" r="2.9" fill="#102c37" stroke="#70ceb5" stroke-width=".65"/>
+        <circle cx="35.25" cy="-18" r="1" fill="#fff"/>
+      </g>
+    </svg>
+    <div class="ew-layer pc-wing pc-wing-near">
+      <svg class="ew-layer" viewBox="0 0 220 170">
+        <defs><linearGradient id="pcWing" gradientUnits="userSpaceOnUse" x1="-3" y1="-13" x2="-32" y2="-54"><stop offset="0" stop-color="#08777e"/><stop offset="1" stop-color="#4fd0b0"/></linearGradient></defs>
+        <g transform="${BIRD_TRANSFORM}" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7-7C4-23-6-37-21-44.5L-31-40q1.5 2.5 3 5l-8-3c3 8 11 15 18 20l-7-1C-17-9-5-3 7-7Z" fill="url(#pcWing)"/>
+          <path d="M-21-44.5C-6-37 4-23 7-7C-5-3-17-9-25-19l7 1c-7-5-15-12-18-20l8 3" fill="none" stroke="#1c7478" stroke-width="1"/>
+          <path d="M-28-35c8 7 17 14 26 20m-16-3q6 5 13 7" fill="none" stroke="#217b7d" stroke-width=".95" opacity=".75"/>
+          <path d="M-17-38C-10-32-5-28-2-25c-5-9-10-14-15-16Z" fill="#b1f0d3" opacity=".35"/>
+        </g>
+      </svg>
+      <div class="ew-layer pc-wing-counter">
+        <svg class="ew-layer pc-wing-tip" viewBox="0 0 220 170">
+          <g transform="${BIRD_TRANSFORM}" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M-16-41C-25-50-34-57-43-60c2 9 8 18 15 25l8-5Z" fill="url(#pcWing)"/>
+            <path d="M-23-47C-30-53-37-58-43-60c2 9 8 18 15 25" fill="none" stroke="#1c7478" stroke-width="1"/>
+            <path d="M-38-56c7 3 12 7 17 12-6-3-11-6-16-8Z" fill="#b1f0d3" opacity=".45"/>
+          </g>
+        </svg>
+      </div>
+    </div>
   </div></div></div>
 </div>
 <svg class="ew-logo-word" viewBox="0 -47 362 64" aria-hidden="true">

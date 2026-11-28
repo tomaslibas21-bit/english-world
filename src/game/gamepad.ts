@@ -42,6 +42,7 @@ export interface PadHost {
   canLook?(): boolean;
   orbit?(dx: number, dy: number): void;
   manual?(brake: boolean): void;
+  pausedStick?(): void;
   jump?(): void;
   interact?(): boolean;
   horn?(): void;
@@ -235,6 +236,7 @@ export class GamepadInput implements PadScalars {
       } else this.watchSurface();
     }
     if (this.host?.blocked?.()) {
+      if (Math.hypot(axis(pad, 0), axis(pad, 1)) > 0.18 || Math.hypot(axis(pad, 2), axis(pad, 3)) > 0.20) this.host.pausedStick?.();
       if (this.buttonsReady) this.cancel();
       return;
     }

@@ -42,8 +42,9 @@ it.each(["road", "sea"] as const)("%s: reaches each lane on 300 varied gates fro
       for (let elapsed = 0; elapsed < length + CHOOSE_WINDOW + 2; elapsed += DT) {
         const steer = elapsed >= length + REACTION && arrived === undefined ? direction : 0;
         approach.step(DT, position());
-        if (road) car.drive({ dt: DT, time: elapsed, x: steer, y: 1, brake: index % 3 === 0, blocked: false },
-          DRIVE_SECONDS, track, undefined, approach);
+        // Pick a gate lane explicitly. Holding road steering now commits consecutive lanes.
+        if (road) car.drive({ dt: DT, time: elapsed, x: 0, y: 1, brake: index % 3 === 0, blocked: false },
+          DRIVE_SECONDS, track, elapsed >= length + REACTION ? target : undefined, approach);
         else boat.drive(DT, steer, 1, approach);
         if (Math.abs(lateral() - target) <= CENTRE_TOLERANCE) arrived ??= elapsed + DT;
         expect(Math.abs(lateral())).toBeLessThanOrEqual(road ? ROAD_HALF - 0.55 : LANE_WIDTH);
