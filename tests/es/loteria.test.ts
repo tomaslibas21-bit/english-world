@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { DirectionalLight, Fog, Group, HemisphereLight, Mesh, Raycaster, Scene, ShaderMaterial, Color, Vector3 } from "three";
+import { DirectionalLight, Fog, Group, HemisphereLight, ImageLoader, Mesh, MeshBasicMaterial, Raycaster, Scene, ShaderMaterial, Color, Vector3 } from "three";
 import { KEEPSAKES } from "../../src/content/keepsakes";
 import { GLOBAL } from "../../src/content/global";
 import { ROUTE } from "../../src/content/route";
@@ -13,14 +13,15 @@ import { LOTERIA_ACCEPT, LOTERIA_LINES, LOTERIA_MERGES } from "../../src/edition
 import { learnerItems } from "../../src/editions/es/learner/walk";
 import { CameraRig } from "../../src/game/camera";
 import { Character } from "../../src/game/characters/Character";
+import { FrameFade } from "../../src/game/kit/frameFade";
 import type { ModeHost } from "../../src/game/kit/host";
 import { conversationLine, learnerTurn } from "../../src/game/kit/lines";
 import { ModeRegistry, type ModeScreen } from "../../src/game/kit/modes";
-import { DealArm, dealPoseAt } from "../../src/game/loteria/dealPose";
+import { callerGrip, DealArm, dealPoseAt, poseCallerCard } from "../../src/game/loteria/dealPose";
 import { BETOS_STAND, LOTERIA_APPROACH, LOTERIA_BULBS, LOTERIA_HOLDER, TONAS_SEAT, TABLES, TABLE_Z } from "../../src/game/loteria/location";
 import { BETO_DEAL_Z, BETO_STAGE_YAW, frameLoteria, HOLDER_AT, loteriaHeadBounds, loteriaShot } from "../../src/game/loteria/framing";
 import { cardsNeeded, listenStage, LoteriaRoundState, roundKind, winningPattern } from "../../src/game/loteria/logic";
-import { loteriaDusk, loteriaTables } from "../../src/game/loteria/scene";
+import { CallerCardFace, loteriaDusk, loteriaTables } from "../../src/game/loteria/scene";
 import { Colliders } from "../../src/game/world/util";
 import { createLoteriaMode } from "../../src/game/loteria/mode";
 import { useLoteria } from "../../src/game/loteria/store";
@@ -181,6 +182,41 @@ describe("Lotería content", () => {
 });
 
 describe("lotería scene", () => {
+  it("shows only the latest illustration, with a front-only print that frees its texture", () => {
+    const callbacks: (() => void)[] = [];
+    const load = vi.spyOn(ImageLoader.prototype, "load").mockImplementation((url, loaded) => {
+      const image = { src: url } as HTMLImageElement;
+      callbacks.push(() => loaded?.(image));
+      return image;
+    });
+    const holder = new Group();
+    const face = new CallerCardFace(holder);
+    const print = holder.children[0] as Mesh<never, MeshBasicMaterial>;
+    try {
+      face.show("venado");
+      face.show("gorrito");
+      callbacks.shift()?.();
+      expect(print.visible).toBe(false);
+      callbacks.shift()?.();
+      expect(print.visible).toBe(true);
+      expect(face.art).toBe("/loteria/gorrito.webp");
+      const centre = print.position.clone();
+      const front = new Raycaster(centre.clone().add(new Vector3(0, 0, 1)), new Vector3(0, 0, -1));
+      const back = new Raycaster(centre.clone().add(new Vector3(0, 0, -1)), new Vector3(0, 0, 1));
+      holder.updateMatrixWorld(true);
+      expect(front.intersectObject(print).length).toBeGreaterThan(0);
+      expect(back.intersectObject(print)).toHaveLength(0);
+      const drop = vi.spyOn(print.material.map!, "dispose");
+      face.show("catrin");
+      expect(drop).toHaveBeenCalledOnce();
+      expect(print.visible).toBe(false);
+      face.dispose();
+      callbacks.shift()?.();
+      expect(print.material.map).toBeNull();
+      expect(holder.children).toHaveLength(0);
+    } finally { load.mockRestore(); }
+  });
+
   it("merges the set, leaves the talk approach free and restores the daylight exactly", () => {
     const colliders = new Colliders();
     const group = loteriaTables(colliders);
@@ -260,10 +296,12 @@ it.each([true, false])("awards a winning line just once with optional practice=%
   bulbs.visible = false;
   const daylight = vi.fn();
   let screen: ModeScreen | null = null;
+  const opacity: number[] = [];
+  const fade = new FrameFade((value) => opacity.push(value));
   const registry = new ModeRegistry({ read: () => screen, set: (next) => { screen = next; } });
   const host = {
     player: () => player, rig: new CameraRig(1), add: (...objects) => scene.add(...objects),
-    canStart: () => true, owns: (id) => registry.owns(id), fade: (go) => { go(); return true; },
+    canStart: () => true, owns: (id) => registry.owns(id), fade: (go) => { fade.start(go, 0, { ramp: 0.12, peak: 0.88 }); return true; },
     place: (x, z, rot) => { player.root.position.set(x, 0, z); player.root.rotation.y = rot; },
     entered: (id) => registry.entered(id), left: (id) => registry.left(id), prepare() {}, updatePose() {},
   } satisfies Partial<ModeHost>;
@@ -281,6 +319,7 @@ it.each([true, false])("awards a winning line just once with optional practice=%
     }
     throw new Error(`Mode stalled at ${useLoteria.getState().phase}`);
   };
+  const motion = (dt: number) => registry.update({ dt, time: 0, x: 0, y: 0, brake: false, blocked: false });
   const sfx = vi.spyOn(audio, "sfx").mockImplementation(() => {});
   const grant = vi.spyOn(useCards.getState(), "add");
   const settings = useStore.getState().settings;
@@ -292,7 +331,14 @@ it.each([true, false])("awards a winning line just once with optional practice=%
     registry.event("loteria", null);
     expect(registry.hasQueued).toBe(true);
     registry.launchQueued();
+    fade.update(0.1);
+    expect(scene.children).toHaveLength(0);
+    expect(player.root.visible).toBe(true);
+    fade.update(0.03);
     expect(screen).toMatchObject({ id: "loteria" });
+    fade.update(0.11);
+    expect(Math.max(...opacity)).toBe(0.88);
+    expect(opacity.at(-1)).toBe(0);
     expect(bulbs.visible).toBe(true);
     expect(player.anim).toBe("sit");
     expect(player.root.visible).toBe(false);
@@ -309,9 +355,17 @@ it.each([true, false])("awards a winning line just once with optional practice=%
     }
     mode.action("next-card");
     expect(useLoteria.getState().called).toHaveLength(0);
-    await tick(() => useLoteria.getState().canAdvance);
+    await tick(() => useLoteria.getState().phase === "waiting");
     expect(useLoteria.getState().phase).toBe("waiting");
     const firstCall = useLoteria.getState().current;
+    expect(useLoteria.getState()).toMatchObject({ canAdvance: false, landedCall: 0 });
+    mode.action("next-card");
+    motion(0.15);
+    expect(useLoteria.getState()).toMatchObject({ current: firstCall, canAdvance: false, landedCall: 0 });
+    expect(sfx.mock.calls.filter(([name]) => name === "loteriaDeal")).toHaveLength(0);
+    motion(0.02);
+    expect(useLoteria.getState()).toMatchObject({ current: firstCall, canAdvance: true, landedCall: 1 });
+    expect(sfx.mock.calls.filter(([name]) => name === "loteriaDeal")).toHaveLength(1);
     mode.action("replay");
     expect(useLoteria.getState().canAdvance).toBe(false);
     mode.action("next-card");
@@ -387,28 +441,33 @@ it("keeps Beto's own hand at the card through the name and lowers it with the ho
   const holder = new Group(), arm = new DealArm();
   beto.root.position.set(BETOS_STAND.x, 0, BETO_DEAL_Z);
   beto.root.rotation.y = BETO_STAGE_YAW;
-  const hand = new Vector3();
+  const hand = new Vector3(), contact = new Vector3();
+  const eye = loteriaShot().pos;
+  let showing = 0;
   try {
     const pose = (at: number, hidden: boolean, still = false) => {
       const value = dealPoseAt(at, 1, 3, still);
-      const turn = hidden ? Math.PI * (1 - value.turn) : 0;
       beto.update(0);
-      holder.position.copy(HOLDER_AT).add(new Vector3(0, 0.09 * value.lift, 0));
-      holder.rotation.set(-0.14, BETO_STAGE_YAW + turn - 0.20 * value.lift, 0);
-      arm.pose(beto, holder, value.reach, -Math.cos(turn));
-      beto.rightHand.getWorldPosition(hand);
+      showing = poseCallerCard(holder, HOLDER_AT, BETO_STAGE_YAW, hidden, value);
+      arm.pose(beto, holder, value.reach, showing);
+      beto.joint("foreR").localToWorld(hand.set(0, beto.rightHand.position.y, 0));
       return value;
     };
     expect(pose(1, true).reach).toBe(0);
     const restingY = hand.y;
     expect(pose(1.08, true).reach).toBeCloseTo(0.5);
     expect(pose(1.16, true)).toMatchObject({ turn: 0 });
-    expect(hand.y - restingY).toBeGreaterThan(0.13);
+    expect(hand.y - restingY).toBeGreaterThan(0.07);
     for (const hidden of [false, true]) for (const at of [1.16, 2.9, 3.04, 3.08, 3.12, 3.16]) {
       expect(pose(at, hidden).reach).toBeCloseTo(1);
-      const grip = holder.localToWorld(new Vector3(-0.18 * Math.cos(hidden ? Math.PI * (1 - dealPoseAt(at, 1, 3, false).turn) : 0), -0.12, 0));
-      expect(hand.distanceTo(grip), `t=${at}, face-down=${hidden}`).toBeLessThan(0.12);
+      const grip = holder.localToWorld(callerGrip(contact, showing));
+      expect(hand.distanceTo(grip), `t=${at}, face-down=${hidden}`).toBeLessThan(0.05);
+      expect(holder.position.y - hand.y).toBeGreaterThan(0.18);
     }
+    pose(2, true);
+    expect(holder.getWorldDirection(new Vector3()).dot(eye.clone().sub(holder.position))).toBeLessThan(0);
+    pose(3.16, true);
+    expect(holder.getWorldDirection(new Vector3()).dot(eye.clone().sub(holder.position))).toBeGreaterThan(0);
     expect(pose(3.08, false).lift).toBeCloseTo(0.5);
     expect(pose(3.16, false).lift).toBeCloseTo(0);
     expect(pose(3.32, false).reach).toBeCloseTo(0);

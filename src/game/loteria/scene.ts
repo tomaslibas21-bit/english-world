@@ -2,7 +2,48 @@ import * as THREE from "three";
 import { boxGeo, colourMerge, cylGeo, type Colliders } from "../world/util";
 import { groundFace } from "../world/shapes";
 import { mergedVertexCount } from "../rides/crashGeometry";
-import { BETOS_STAND, CALLER_CARD, LOTERIA_BULBS, LOTERIA_HOLDER, TABLE_SEAT, TABLE_Z, TABLES } from "./location";
+import { BETOS_STAND, CALLER_CARD, LOTERIA_BULBS, LOTERIA_HOLDER, loteriaPicture, TABLE_SEAT, TABLE_Z, TABLES } from "./location";
+
+/** The card front is a single-sided print. Turning the holder hides it behind the patterned back. */
+export class CallerCardFace {
+  private mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.304, 0.456), new THREE.MeshBasicMaterial({ toneMapped: false }));
+  private loader = new THREE.ImageLoader();
+  private revision = 0;
+
+  constructor(holder: THREE.Object3D) {
+    this.mesh.name = "loteria-card-face";
+    this.mesh.position.z = 0.029;
+    this.mesh.visible = false;
+    holder.add(this.mesh);
+  }
+
+  get art() { return (this.mesh.material.map?.image as HTMLImageElement | undefined)?.src; }
+
+  show(id?: string) {
+    const revision = ++this.revision;
+    const { material } = this.mesh;
+    material.map?.dispose();
+    material.map = null;
+    this.mesh.visible = false;
+    if (!id) return;
+    this.loader.load(loteriaPicture(id), (image) => {
+      if (revision !== this.revision) return;
+      const texture = new THREE.Texture(image);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.needsUpdate = true;
+      material.map = texture;
+      material.needsUpdate = true;
+      this.mesh.visible = true;
+    });
+  }
+
+  dispose() {
+    this.show();
+    this.mesh.removeFromParent();
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
+  }
+}
 
 export function loteriaTables(col: Colliders) {
   const group = new THREE.Group();
@@ -137,18 +178,18 @@ export function loteriaTables(col: Colliders) {
   const cardRays: typeof parts = [];
   for (let i = 0; i < 6; i++) {
     const ray = new THREE.Shape([new THREE.Vector2(-0.014, 0.094), new THREE.Vector2(0.014, 0.094), new THREE.Vector2(0, 0.139)]);
-    cardRays.push([new THREE.ShapeGeometry(ray).rotateZ(i * Math.PI / 3).translate(0, 0.01, 0.037), red]);
+    cardRays.push([new THREE.ShapeGeometry(ray).rotateZ(i * Math.PI / 3).rotateY(Math.PI).translate(0, 0.01, -0.037), red]);
   }
   const holder = new THREE.Mesh(colourMerge([
     [boxGeo(0.39, 0.5, 0.035, 0, 0, 0), red],
-    [boxGeo(0.345, 0.45, 0.016, 0, 0, 0.02), paper],
-    [new THREE.CylinderGeometry(0.09, 0.09, 0.01, 16).rotateX(Math.PI / 2).translate(0, 0.01, 0.032), red],
-    [boxGeo(0.31, 0.41, 0.012, 0, 0, -0.021), "#d68165"],
+    [boxGeo(0.345, 0.474, 0.016, 0, 0, 0.02), paper],
+    [new THREE.CylinderGeometry(0.09, 0.09, 0.01, 16).rotateX(Math.PI / 2).translate(0, 0.01, -0.032), red],
+    [boxGeo(0.345, 0.45, 0.016, 0, 0, -0.02), paper],
     ...cardRays,
   ]), new THREE.MeshLambertMaterial({ vertexColors: true }));
   holder.name = LOTERIA_HOLDER;
   holder.position.set(CALLER_CARD.x, CALLER_CARD.y, CALLER_CARD.z);
-  holder.rotation.set(-0.14, -0.28, 0);
+  holder.rotation.set(-0.14, Math.PI - 0.28, 0);
   group.add(holder);
   return group;
 }

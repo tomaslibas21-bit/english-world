@@ -20,12 +20,13 @@ import { conversationLine, learnerTurn } from "../kit/lines";
 import type { GameMode, ModeFrame, ModeInput } from "../kit/modes";
 import { SayItRound, type SayItCue, type SayItTarget } from "../kit/sayIt";
 import { keepPhrases, PhraseRun } from "../kit/phrases";
-import { DealArm, DEAL_LIFT, dealPoseAt } from "./dealPose";
+import { DealArm, DEAL_LIFT, dealPoseAt, poseCallerCard } from "./dealPose";
 import { BETO_DEAL_Z, BETO_STAGE_YAW, frameLoteria, HOLDER_AT, loteriaShot, TONA_STAGE_YAW } from "./framing";
 import {
   BETOS_STAND, LEARNER_SEAT, LOTERIA_APPROACH, LOTERIA_BULBS, LOTERIA_HOLDER, TABLE_SEAT, TONAS_SEAT,
 } from "./location";
 import { cardsNeeded, listenStage, LoteriaRoundState, roundKind, SIDE } from "./logic";
+import { CallerCardFace } from "./scene";
 import { loteriaNames, loteriaUi, resetLoteriaUi, useLoteria, type CardLabel, type Phase } from "./store";
 
 const shoutKey = "lt_a_loteria";
@@ -83,6 +84,7 @@ interface Stage {
   restore(): void;
   holder?: Object3D;
   holderHome?: Vector3;
+  face?: CallerCardFace;
   heads: [Vector3, Vector3];
 }
 
@@ -96,6 +98,7 @@ export class LoteriaMode implements GameMode {
   readonly exitLabel = activityExitLabel;
   readonly conversation = { situation: SIT, label: L(LOTERIA_UI.start) };
   private readonly dealArm = new DealArm();
+  private discardSeat?: () => void;
   private starting = false;
   private attempt = 0;
   private run: Run | null = null;
@@ -150,10 +153,24 @@ export class LoteriaMode implements GameMode {
   }
 
   private enter(attempt: number) {
+    const tona = this.scene.npc(TONA);
+    if (!tona) { this.exit(true); return false; }
+    // Prepare the cast while the plaza is still visible. Placement and lighting wait for the fade.
+    const beto = this.person(BETO, BETOS_STAND.x, BETO_DEAL_Z, BETO_STAGE_YAW);
+    const guests = [
+      this.person("chloe", 25.1, -26.02, Math.PI - 0.3, true),
+      this.person("sam", 26.2, -26.02, Math.PI - 0.25, true),
+      this.person("sara", 27.15, -26.02, Math.PI + 0.1, true),
+    ];
+    const cast = [beto, ...guests];
+    const discard = () => {
+      for (const person of cast) { person.root.removeFromParent(); person.dispose?.(); }
+    };
+    this.discardSeat = discard;
     const fading = this.host.fade(() => {
       if (this.attempt !== attempt || !this.starting || !this.host.owns(this.id)) return;
-      const tona = this.scene.npc(TONA);
-      if (!tona) { this.exit(true); return; }
+      if (this.scene.npc(TONA) !== tona) { this.exit(true); return; }
+      this.discardSeat = undefined;
       this.host.prepare();
       const player = this.host.player();
       const oldSeat = player.seatY, oldVisible = player.root.visible;
@@ -166,34 +183,28 @@ export class LoteriaMode implements GameMode {
       tona.root.rotation.y = TONA_STAGE_YAW;
       tona.watch = null;
       tona.steady = true;
-      const beto = this.person(BETO, BETOS_STAND.x, BETO_DEAL_Z, BETO_STAGE_YAW);
-      const guests = [
-        this.person("chloe", 25.1, -26.02, Math.PI - 0.3, true),
-        this.person("sam", 26.2, -26.02, Math.PI - 0.25, true),
-        this.person("sara", 27.15, -26.02, Math.PI + 0.1, true),
-      ];
+      this.host.add(...cast.map((person) => person.root));
       const bulbs = this.scene.prop(LOTERIA_BULBS);
       const unlit = this.scene.prop("loteria-bulbs-unlit");
       const holder = this.scene.prop(LOTERIA_HOLDER);
-      const holderAngle = holder?.rotation.y;
+      const holderAngle = holder?.rotation.clone();
       const holderHome = holder?.position.clone();
-      if (holder) holder.rotation.y = BETO_STAGE_YAW;
+      const face = holder && new CallerCardFace(holder);
       if (bulbs) bulbs.visible = true;
       if (unlit) unlit.visible = false;
       const daylight = this.scene.dusk();
-      this.stage = { beto, tona, guests, holder, holderHome,
+      this.stage = { beto, tona, guests, holder, holderHome, face,
         heads: [this.head(beto), this.head(tona)],
         restore: () => {
           daylight();
           if (bulbs) bulbs.visible = false;
           if (unlit) unlit.visible = true;
-          if (holder && holderHome && holderAngle !== undefined) {
+          if (holder && holderHome && holderAngle) {
+            face?.dispose();
             holder.position.copy(holderHome);
-            holder.rotation.y = holderAngle;
+            holder.rotation.copy(holderAngle);
           }
-          beto.root.removeFromParent();
-          beto.dispose?.();
-          for (const person of guests) { person.root.removeFromParent(); person.dispose?.(); }
+          discard();
           tona.root.rotation.y = oldRotation;
           tona.watch = oldWatch;
           tona.steady = oldSteady;
@@ -228,7 +239,6 @@ export class LoteriaMode implements GameMode {
     ch.root.position.set(x, 0, z);
     ch.root.rotation.y = rot;
     if (sit) { ch.seatY = TABLE_SEAT; ch.setAnim("sit"); }
-    this.host.add(ch.root);
     return ch;
   }
 
@@ -244,6 +254,8 @@ export class LoteriaMode implements GameMode {
       lastCoach: -Infinity, coaches: new Map(), markTip: false, lateTip: false, uncalled: false, wrongShout: false, shout: false, shoutAt: 0, speech: new SayItRound(), spotlight: -1,
       shoutSentence, review: new PhraseRun(SIT),
     };
+    this.stage?.face?.show();
+    this.poseDeal(run);
     run.review.lines(loteriaNames(round.board, this.labels));
     loteriaUi({ board: round.board, labels: this.labels, kind: round.kind, next: roundKind(this.roundIndex + 1), micOn: this.micOn, shoutSentence });
     countPlay("games", this.id);
@@ -298,7 +310,7 @@ export class LoteriaMode implements GameMode {
     const skipped = run.spotlight >= 0 && !round.covered.has(run.spotlight);
     const late = skipped && !run.lateTip;
     run.lateTip ||= late;
-    loteriaUi({ tip: late ? "tipLate" : null, caller: null, neighbor: null, verse: null, glow: -1 });
+    loteriaUi({ tip: late ? "tipLate" : null, caller: null, neighbor: null, verse: null, glow: -1, landedCall: 0 });
     if (round.called.length && this.random() < 0.25 && !await this.say(run, callExtras[Math.floor(this.random() * 2)])) return;
     const card = round.draw();
     if (!card) { this.wait(run); return; }
@@ -306,6 +318,8 @@ export class LoteriaMode implements GameMode {
     run.dealAt = run.motionTime;
     run.namedMotionAt = run.landAt = Infinity;
     run.hiddenDeal = round.faceDown;
+    this.poseDeal(run);
+    this.stage?.face?.show(card.id);
     this.sync(run);
     if (useLoteria.getState().glow >= 0 && !run.markTip && !late) {
       run.markTip = true;
@@ -332,11 +346,9 @@ export class LoteriaMode implements GameMode {
     if (!this.stage) return;
     const { beto, holder, holderHome } = this.stage;
     if (!holder || !holderHome) return;
-    const { lift, reach, turn } = dealPoseAt(run.motionTime, run.dealAt, run.namedMotionAt, reducedMotion());
-    const flip = run.hiddenDeal ? Math.PI * (1 - turn) : 0;
-    holder.position.y = holderHome.y + lift * 0.09;
-    holder.rotation.y = BETO_STAGE_YAW + flip - 0.20 * lift;
-    this.dealArm.pose(beto, holder, reach, -Math.cos(flip));
+    const pose = dealPoseAt(run.motionTime, run.dealAt, run.namedMotionAt, reducedMotion());
+    const showing = poseCallerCard(holder, holderHome, BETO_STAGE_YAW, run.hiddenDeal, pose);
+    this.dealArm.pose(beto, holder, pose.reach, showing);
   }
 
   private canAdvance(run: Run) {
@@ -521,10 +533,15 @@ export class LoteriaMode implements GameMode {
 
   frameStage(width: number, height: number) {
     if (!this.stage || !this.run) return;
-    const area = document.querySelector(".loteria-scene, .loteria-score-scene")?.getBoundingClientRect();
+    const score = this.run.phase === "score";
+    const area = document.querySelector(score ? ".loteria-score-scene" : ".loteria-scene")?.getBoundingClientRect();
     if (!area?.height || !area.width) return;
+    const panel = score && width <= 740 && width < height
+      ? document.querySelector(".loteria-score .mode-score-card")?.getBoundingClientRect() : null;
+    const visible = panel ? { left: area.left, top: area.top, width: area.width,
+      height: Math.min(area.height, Math.max(1, panel.top - area.top - 6)) } : area;
     const [beto, tona] = this.stage.heads;
-    frameLoteria(this.host.rig.cam, width, height, area, beto, tona, this.run.phase === "score");
+    frameLoteria(this.host.rig.cam, width, height, visible, beto, tona, score);
   }
 
   update({ dt, blocked }: ModeFrame) {
@@ -543,8 +560,10 @@ export class LoteriaMode implements GameMode {
     this.poseDeal(run);
     if (run.motionTime >= run.landAt) {
       run.landAt = Infinity;
-      if (run.phase !== "leaving") audio.sfx("loteriaDeal");
-      loteriaUi({ canAdvance: this.canAdvance(run) });
+      if (run.phase !== "leaving") {
+        audio.sfx("loteriaDeal");
+        loteriaUi({ landedCall: run.round.called.length, canAdvance: this.canAdvance(run) });
+      }
     }
     if (run.guestUntil > 0 && run.motionTime >= run.guestUntil) {
       run.guestUntil = 0;
@@ -641,6 +660,8 @@ export class LoteriaMode implements GameMode {
 
     this.starting = false;
     this.attempt++;
+    this.discardSeat?.();
+    this.discardSeat = undefined;
     this.run = null;
     this.labels = {};
     this.dialogue.cancel();
@@ -669,8 +690,11 @@ export class LoteriaMode implements GameMode {
     const { run, stage } = this;
     if (!import.meta.env.DEV || !run || !stage) return null;
     const { phase, round } = run;
+    const holder = stage.holder;
     return { phase, kind: round.kind, board: round.board.map(({ id }) => id), current: round.current?.id, faceDown: round.faceDown, covered: [...round.covered],
-      deal: stage.holder && { holder: stage.holder.getWorldPosition(new Vector3()), hand: stage.beto.rightHand.getWorldPosition(new Vector3()) },
+      deal: holder && { holder: holder.getWorldPosition(new Vector3()), front: holder.getWorldDirection(new Vector3()),
+        hand: stage.beto.joint("foreR").localToWorld(new Vector3(0, stage.beto.rightHand.position.y, 0)),
+        art: stage.face?.art, landed: useLoteria.getState().landedCall },
       said: run.speech.count, winningCells: run.winning, rewarded: run.rewarded, calls: round.called.map(({ id }) => id), ready: !!round.pattern, heads: [this.head(stage.beto), this.head(stage.tona)] };
   }
 

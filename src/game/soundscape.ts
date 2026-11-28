@@ -156,7 +156,7 @@ export const SAMPLES = {
   beanDrop: { files: takes("loteria-bean", 3), gain: 0.32, synth: "loteriaBean" },
   karaokeApplause: { files: ["applause-small-2.mp3"], gain: 0.42, synth: "cheer" },
   karaokeClap: { files: ["karaoke-clap.mp3"], gain: 0.46, synth: "handClap" },
-  crowdCheer: { files: ["crowd-cheer.mp3"], gain: 0.4, synth: "cheer" },
+  crowdCheer: { files: takes("crowd-whoo", 3), gain: 0.4, synth: "cheer" },
   cenoteSplash: { files: ["underwater-swish-1.mp3"], gain: 0.22, synth: null },
   // the open water (both towns)
   seaBell: { files: ["buoy-bell.mp3"], gain: 0.45 },

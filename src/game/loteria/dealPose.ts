@@ -13,7 +13,20 @@ export function dealPoseAt(time: number, dealt: number, named: number, still: bo
   return { lift: still ? 0 : rise * (1 - lower), reach: rise * (1 - release), turn: lower };
 }
 
-/** Reach for the lower edge, allowing the card to pivot into the palm. */
+export function poseCallerCard(holder: Object3D, home: Vector3, yaw: number, hidden: boolean,
+  { lift, turn }: Pick<ReturnType<typeof dealPoseAt>, "lift" | "turn">) {
+  const flip = hidden ? Math.PI * (1 - turn) : 0;
+  const showing = Math.cos(flip);
+  holder.position.set(home.x - 0.06 * lift, home.y + 0.08 * lift, home.z + 0.02 * lift);
+  holder.rotation.set(-0.14, yaw + flip - 0.14 * lift, 0.11 * lift * showing);
+  return showing;
+}
+
+/** The near lower corner, including the thickness of the card, sits against the palm. */
+export function callerGrip(out: Vector3, showing: number) {
+  return out.set(-0.184 * showing, -0.25, 0.048 * showing);
+}
+
 export class DealArm {
   private grip = new Vector3();
   private direction = new Vector3();
@@ -21,10 +34,10 @@ export class DealArm {
   private pole = new Vector3();
   private aim = new Quaternion();
 
-  pose(beto: GameCharacter, holder: Object3D, weight: number, side: number) {
+  pose(beto: GameCharacter, holder: Object3D, weight: number, showing: number) {
     if (weight <= 0) return;
     const arm = beto.joint("armR"), fore = beto.joint("foreR");
-    const grip = holder.localToWorld(this.grip.set(0.18 * side, -0.12, 0));
+    const grip = holder.localToWorld(callerGrip(this.grip, showing));
     arm.parent!.worldToLocal(grip).sub(arm.position);
     const upper = fore.position.length(), lower = Math.abs(beto.rightHand.position.y);
     const distance = Math.min(grip.length(), upper + lower - 0.001);

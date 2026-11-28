@@ -47,6 +47,8 @@ function installControls([prefix, save]) {
 
   let now = 1000;
   const frames = [];
+  const nativeNow = performance.now.bind(performance);
+  const nativeFrame = requestAnimationFrame.bind(window);
   performance.now = () => now;
   requestAnimationFrame = (callback) => { frames.push(callback); return frames.length; };
   cancelAnimationFrame = () => {};
@@ -55,6 +57,29 @@ function installControls([prefix, save]) {
       now += 50;
       for (const frame of frames.splice(0)) frame(now);
     }
+  };
+  // Use normal browser frames for the handoff. The rest of the test keeps its deterministic clock.
+  window.__loteriaMeasureEntry = () => {
+    const realStart = nativeNow(), fakeStart = now;
+    let darkSince, darkestMs = 0, peak = 0;
+    const sample = () => {
+      const time = nativeNow();
+      now = fakeStart + time - realStart;
+      for (const frame of frames.splice(0)) frame(now);
+      const fade = document.querySelector(".fade");
+      const opacity = fade ? Number(getComputedStyle(fade).opacity) : 0;
+      peak = Math.max(peak, opacity);
+      if (opacity >= 0.99) darkSince ??= time;
+      if (darkSince !== undefined) {
+        darkestMs = Math.max(darkestMs, time - darkSince);
+        if (opacity < 0.99) darkSince = undefined;
+      }
+      if (peak > 0 && opacity === 0 && document.querySelector(".loteria-play")) {
+        window.__loteriaEntry = { darkestMs, peak };
+      } else if (time - realStart < 10000) nativeFrame(sample);
+      else window.__loteriaEntry = { timeout: true, darkestMs, peak };
+    };
+    nativeFrame(sample);
   };
 }
 
@@ -89,6 +114,10 @@ try {
         frame += n;
       };
       const state = () => page.evaluate(() => window.__ew?.loteria?.state());
+      const roundState = async () => {
+        const { deal, ...round } = await state();
+        return round;
+      };
       const wait = async (predicate, description, frames = 1, attempts = 700) => {
         for (let i = 0; i < attempts; i++) {
           if (await predicate()) return;
@@ -128,6 +157,8 @@ try {
           && shadow.includes("rgb(82, 51, 32) 0px 0px 0px 4px inset");
         const edge = page.locator(".loteria-winning-edge");
         assert.equal(await edge.count(), 1);
+        await shot(`winning-bean-${s.kind}`);
+        await step(6); // Advance the recorder across the fourth bean and the edge trace.
         await edge.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)));
         const outline = await edge.evaluate((el) => {
           const paths = el.querySelectorAll("path");
@@ -190,7 +221,12 @@ try {
             if (replay) for (const selector of [".loteria-small-button", ".loteria-stack"]) {
               const action = rect(selector);
               if (!contained(action) || action.width < 44 || action.height < 44 || action.top < draw.top || action.bottom > draw.bottom
+                || action.left < draw.left || action.right > draw.right
                 || action.top < replay.top - 0.5 || action.bottom > replay.bottom + 0.5) errors.push(`clipped ${selector}`);
+            }
+            if ((height >= 800 || width >= 1000) && !document.querySelector('.loteria-play[data-phase="reading"]')) {
+              const stack = rect(".loteria-stack"), label = rect(".loteria-stack-label");
+              if (!contained(label) || label.left < stack?.left || label.right > stack?.right) errors.push("Next card label clipped");
             }
             const board = rect(".loteria-board");
             const cells = [...document.querySelectorAll(".loteria-cell")];
@@ -225,12 +261,13 @@ try {
           const live = loteria.state();
           const [beto, tona] = live.heads;
           if (live.faceDown && live.current === "gorrito") {
-            const { holder, hand } = live.deal;
+            const { holder, hand, front } = live.deal;
             for (const point of [holder, hand]) {
               const p = project(point);
               if (!inside(p, scene) || [panel, draw, exit].some((r) => inside(p, r))) errors.push(`deal contact covered at ${p.x}, ${p.y}`);
             }
-            if (holder.distanceTo(hand) > 0.29) errors.push("Beto's hand is away from the holder");
+            if (holder.distanceTo(hand) > 0.34 || project(hand).y - project(holder).y < 9) errors.push("Beto's hand is away from the lower card corner");
+            if (front.dot(game.rig.cam.position.clone().sub(holder)) >= 0) errors.push("gorrito art faces the listener before the reveal");
           }
           for (const head of [beto, tona]) {
             const p = project(head);
@@ -285,7 +322,12 @@ try {
       await answer("¿Juega seguido?");
       await wait(() => shown(".loteria-cta"), "x10 end card offers lotería");
       assert.equal(await page.locator(".loteria-cta").innerText(), lt ? "Sužaisti loteriją" : "Play lotería");
+      await page.evaluate(() => window.__loteriaMeasureEntry());
       await press(page.locator(".loteria-cta"));
+      await page.waitForFunction(() => window.__loteriaEntry, null, { polling: 50, timeout: 11000 });
+      const entry = await page.evaluate(() => window.__loteriaEntry);
+      assert(!entry.timeout && entry.peak > 0 && entry.darkestMs <= 300, `${label}: plaza handoff ${JSON.stringify(entry)}`);
+      console.log(`${label}: plaza handoff fully dark for ${Math.round(entry.darkestMs)} ms (peak ${entry.peak.toFixed(2)}) at normal frame speed`);
       await wait(async () => (await state())?.phase === "waiting", "first call");
       assert.notDeepEqual(await daylight(), before, "dusk takes effect");
       await noPattern();
@@ -294,6 +336,18 @@ try {
         const s = await state();
         return s?.phase === "waiting" && s.calls.length === 3 && await shown('.loteria-cell[data-glow="true"]');
       }, "the first matching card glows");
+      const third = (await state()).current;
+      assert(await stack.isDisabled(), "the third card's glow starts before its landing");
+      await wait(async () => {
+        const landing = await state();
+        assert.equal(landing.current, third, "land on the same third call");
+        if (landing.deal.landed === 3) return true;
+        assert(await stack.isDisabled(), "the stack stays closed until the third card lands");
+        return false;
+      }, "step through the third card landing", 1, 8);
+      assert(await stack.isEnabled(), "the third card can be advanced after landing");
+      assert.equal(await stack.locator(".loteria-stack-landing").count(), 1);
+      await shot("third-card-landing");
       await fits();
       const calledName = page.locator(".loteria-caller[data-card-name] .il");
       assert(await calledName.evaluate((line) => parseFloat(getComputedStyle(line).fontSize)) >= 26);
@@ -308,7 +362,7 @@ try {
       await shot("first-glow");
       let s = await state();
       const saveState = async () => ({
-        round: await state(),
+        round: await roundState(),
         input: await page.evaluate(() => {
           const { game, store } = window.__ew;
           const { round, wrongShout, shout } = game.modes.get("loteria").run;
@@ -349,6 +403,11 @@ try {
       const beanRatio = await cell(s.current).evaluate((tile) =>
         tile.querySelector(".loteria-bean").offsetWidth / tile.clientWidth);
       assert(beanRatio >= 0.31 && beanRatio <= 0.38, "bean is about a third of the card");
+      await press(stack);
+      assert(await stack.isDisabled(), "one deal locks the stack during the new call");
+      await wait(async () => (await state()).calls.length === 4, "one press on the third card advances exactly once");
+      await wait(() => stack.isEnabled(), "the fourth card lands");
+      assert.equal((await state()).calls.length, 4);
 
       await wait(async () => {
         const call = await state();
@@ -382,7 +441,7 @@ try {
       const alternative = boardNames[s.board.findIndex((id) => id !== s.current && !s.calls.includes(id))];
       assert.ok(alternative, "a printed name that has not been called");
       await names.selectOption({ label: alternative });
-      const nameCard = await checkManualSave(page, book.locator("[data-phrase-save]"), phone, alternative, sit, state);
+      const nameCard = await checkManualSave(page, book.locator("[data-phrase-save]"), phone, alternative, sit, roundState);
       await activatePhraseControl(page, opener, phone);
       assert.equal(await page.locator(".loteria-caller[data-card-name]").count(), 0);
       const verseRow = page.locator(".loteria-verse");
@@ -398,6 +457,11 @@ try {
       await press(cell(s.current));
       await wait(async () => (await state())?.phase === "waiting" && !(await state()).faceDown, "the name finishes and the card turns over");
       await wait(() => stack.isEnabled(), "the gorrito settles and Next card is hittable");
+      await wait(() => page.evaluate(() => {
+        const { game, loteria } = window.__ew;
+        const { holder, front, art } = loteria.state().deal;
+        return art?.endsWith("/gorrito.webp") && front.dot(game.rig.cam.position.clone().sub(holder)) > 0;
+      }), "the actual gorrito illustration faces the plaza seat after the landing");
       await cardCentre(stack, 44);
       await cardCentre(page.locator(".loteria-small-button"), 44);
       await shot("listen-first-action-row");
@@ -443,11 +507,16 @@ try {
       if (phone) await press(page.locator(".loteria-shout"));
       else await page.keyboard.press("l");
       await wait(async () => (await state()).phase === "finishing", "claim acknowledgment");
+      await wait(() => shown('.loteria-caller[data-line="lt_b_buena"]'), "Beto's acknowledgment is visible");
       assert.deepEqual((await state()).winningCells, winningLine);
       assert.equal(await winningTiles.count(), 4);
       assert.equal(await page.locator(".loteria-winning-edge").evaluate((edge) => getComputedStyle(edge).opacity), "1");
       await shot("shout-acknowledgment");
-      await wait(() => shown(".mode-score-card"), "the score appears before optional practice", 2);
+      await wait(async () => {
+        if (await shown(".mode-score-card")) return true;
+        assert.equal(await page.locator(".loteria-winning-edge").evaluate((edge) => getComputedStyle(edge).opacity), "1");
+        return false;
+      }, "the score appears after the complete acknowledgment");
       const scoreRows = page.locator(".mode-score-card dd");
       const awardCount = async () => Number((await scoreRows.last().innerText()).trim());
       const beforePractice = await awardCount();
@@ -455,7 +524,10 @@ try {
       const pictures = page.locator(".loteria-score-winning .loteria-art img");
       assert.deepEqual(await pictures.evaluateAll((images) => images.map((image) => new URL(image.src).pathname.split("/").at(-1))),
         winningLine.map((i) => `${lineState.board[i]}.webp`));
-      await page.waitForFunction(() => [...document.querySelectorAll(".loteria-score-winning img")].every((img) => img.complete && img.naturalWidth > 0));
+      await page.waitForFunction(() => {
+        const images = [...document.querySelectorAll(".loteria-score-winning img")];
+        return images.length === 4 && images.every((img) => img.complete && img.naturalWidth > 0);
+      }, null, { polling: 50 });
       const cardsKey = process.env.WORLD_CARDS_KEY || `${storage}-cards-v1`;
       const persistedAward = await readCardFile(page, cardsKey);
       const awardedLines = ["lt_b_check", "lt_b_buena", "lt_t_tiene", "lt_t_casi", ...winningLine.slice(0, 3).map((i) => `lt_c_${lineState.board[i]}`)];
@@ -569,8 +641,10 @@ try {
       frame = 0;
       await wait(() => page.evaluate(() => {
         const { game, store } = window.__ew ?? {};
-        return game && store.getState().screen === "play" && !store.getState().hud.zoneBanner;
+        return game && store.getState().screen === "play";
       }), "town reloads", 2);
+      // The town title uses a wall-clock timer, independent of the stepped game frames above.
+      await page.waitForFunction(() => !window.__ew.store.getState().hud.zoneBanner, null, { polling: 50 });
       await checkCardList(page, { learner: lt ? "lt" : "en", target: "es", cards: [shoutCard], press });
       assert.deepEqual(await cardsFor(page, shoutLine.en), [shoutCard], "the original shout card survives reload");
       await shot("phrase-shout-reloaded");

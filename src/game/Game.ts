@@ -887,7 +887,15 @@ export class Game implements GameApi {
       });
       this.modes.register(this.sea);
     }
-    this.modes.register(createLoteriaMode(host, {
+    this.modes.register(createLoteriaMode({
+      ...host,
+      fade: (swap) => {
+        if (this.transitioning || this.disposed) return false;
+        this.transitioning = true;
+        this.frameFade.start(swap, 0, { ramp: 0.12, peak: 0.88 });
+        return true;
+      },
+    }, {
       npc: (id) => this.npcs.find((n) => n.id === id)?.ch,
       prop: (id) => this.town.group.getObjectByName(id),
       dusk: () => loteriaDusk(this.sky, this.sun, this.hemi, this.scene.fog),

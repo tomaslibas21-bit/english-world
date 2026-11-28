@@ -5,6 +5,7 @@ export const TONAS_SEAT = { x: 22.75, z: -26.02, rot: -0.78 };
 export const LEARNER_SEAT = { x: 21.55, z: -26.02, rot: Math.PI - 0.4 };
 export const LOTERIA_APPROACH = { x: 21.28, z: -24.38, rot: 2.41 };
 export const BETOS_STAND = { x: 24.25, z: -30.55 };
-export const CALLER_CARD = { x: BETOS_STAND.x + 0.07, y: 1.27, z: BETOS_STAND.z + 0.75 };
+export const CALLER_CARD = { x: BETOS_STAND.x - 0.08, y: 1.27, z: BETOS_STAND.z + 0.75 };
 export const LOTERIA_BULBS = "loteria-bulbs-lit";
 export const LOTERIA_HOLDER = "loteria-card-holder";
+export const loteriaPicture = (id: string) => `${import.meta.env.BASE_URL}loteria/${id}.webp`;

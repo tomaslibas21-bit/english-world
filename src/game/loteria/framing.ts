@@ -1,11 +1,26 @@
-import { Vector3, type PerspectiveCamera } from "three";
+import { Object3D, Vector3, type PerspectiveCamera } from "three";
 import { fitStageArea, stageHeadBounds } from "../kit/stageArea";
+import { callerGrip, poseCallerCard } from "./dealPose";
 import { BETOS_STAND, CALLER_CARD } from "./location";
 
 export const BETO_STAGE_YAW = -2.1;
 export const BETO_DEAL_Z = BETOS_STAND.z + 0.18;
 export const TONA_STAGE_YAW = -2.9;
 export const HOLDER_AT = new Vector3(CALLER_CARD.x, CALLER_CARD.y, CALLER_CARD.z);
+
+const holderBounds = (() => {
+  const holder = new Object3D();
+  const poses = [
+    { lift: 0, turn: 1, hidden: false }, { lift: 1, turn: 0, hidden: false },
+    { lift: 1, turn: 0, hidden: true }, { lift: 0.5, turn: 0.5, hidden: true },
+  ];
+  return poses.flatMap((pose) => {
+    const facing = poseCallerCard(holder, HOLDER_AT, BETO_STAGE_YAW, pose.hidden, pose);
+    const corners = [-0.195, 0.195].flatMap((x) => [-0.25, 0.25].map((y) => holder.localToWorld(new Vector3(x, y, 0))));
+    const fingers = holder.localToWorld(callerGrip(new Vector3(), facing));
+    return [...corners, fingers.setY(fingers.y - 0.055)];
+  });
+})();
 
 export function loteriaShot(score = false) {
   if (score) return { pos: new Vector3(18.65, 2.13, -30.7), look: new Vector3(23.6, 1.76, -28.95), rate: 3, fov: 47 };
@@ -24,8 +39,7 @@ export function frameLoteria(camera: PerspectiveCamera, width: number, height: n
   const points = [
     ...loteriaHeadBounds(beto), ...loteriaHeadBounds(tona),
     new Vector3(x, beto.y, z - (score ? 2.58 : 0.94)),
-    ...[-0.24, 0.24].flatMap((x) => [-0.29, 0.36].flatMap((y) =>
-      [-0.24, 0.24].map((z) => HOLDER_AT.clone().add(new Vector3(x, y, z))))),
+    ...holderBounds,
   ];
   if (score) {
     // The lower edge of the caller's table and the string of bulbs above it.

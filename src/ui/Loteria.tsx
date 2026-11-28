@@ -6,6 +6,7 @@ import { game } from "../game/gameRef";
 import type { KitLine } from "../game/kit/dialogue";
 import { phraseEntries } from "../game/kit/phrases";
 import { BOARD_SIZE, CORNERS, SIDE } from "../game/loteria/logic";
+import { loteriaPicture } from "../game/loteria/location";
 import { loteriaNames, useLoteria, type CardLabel } from "../game/loteria/store";
 import { Icon } from "./icons";
 import { HL, L, TL } from "./i18n";
@@ -22,11 +23,10 @@ const source = { situationId: LOTERIA_SITUATION };
 const nextCard = L("Kita korta");
 const palette = ["#f2d3ac", "#e2bbbd", "#c8dcbd", "#c3d8df", "#e5ccdd", "#ecdba0"];
 const isCorner = (index: number) => CORNERS.some((corner) => corner === index);
-const picture = (card: LoteriaCard) => `${import.meta.env.BASE_URL}loteria/${card.id}.webp`;
 
 const missingPictures = new Set<string>();
 /** The deck's own back (public/loteria/back.webp) over the drawn pattern, which shows if the picture is missing. */
-const BACK_ART = { "--card-back-art": `url("${import.meta.env.BASE_URL}loteria/back.webp")` } as CSSProperties;
+const BACK_ART = { "--card-back-art": `url("${loteriaPicture("back")}")` } as CSSProperties;
 
 export function LoteriaTile({ card, label, pictureUrl, bean, compact }: {
   card: LoteriaCard;
@@ -87,7 +87,7 @@ function Shortcut({ children, touch }: { children: ReactNode; touch: boolean }) 
 export function LoteriaOverlay({ touch }: { touch: boolean }) {
   const {
     phase, kind, next, labels, board, covered, current, called, faceDown, caller, verse, neighbor,
-    focus, glow, bounce, tip, ready, shoutSentence, winningCells, replay, canAdvance, sayIt, choices, read, mic, micOn, result,
+    focus, glow, bounce, tip, ready, shoutSentence, winningCells, replay, canAdvance, landedCall, sayIt, choices, read, mic, micOn, result,
   } = useLoteria();
   const names = useMemo(() => phraseEntries(source.situationId, loteriaNames([...board, ...called], labels)), [board, called, labels]);
   const grid = useRef<HTMLDivElement>(null);
@@ -125,7 +125,7 @@ export function LoteriaOverlay({ touch }: { touch: boolean }) {
         done={{ label: activityExitLabel, run: () => act("exit") }}>
         {winningCells.length === 4 && <div className="loteria-score-winning">
           <div>{winningCells.map((i) => <LoteriaTile key={i} card={board[i]} label={labels[board[i].id]}
-            pictureUrl={picture(board[i])} compact />)}</div>
+            pictureUrl={loteriaPicture(board[i].id)} compact />)}</div>
           <button type="button" className="btn" onClick={() => act("practice")}>{L(words.readOut)}</button>
         </div>}
         <p className="loteria-next">{L(words.next, { round: L(words.round[next]).toLowerCase() })}</p>
@@ -151,7 +151,7 @@ export function LoteriaOverlay({ touch }: { touch: boolean }) {
       <section className="loteria-draw" aria-live="polite">
         {showCard && <div className="loteria-current" data-face-down={faceDown}>
           {faceDown ? <span className="loteria-card-back" role="img" aria-label={L(words.listenFirst)} style={BACK_ART} />
-            : <LoteriaTile key={current.id} card={current} label={labels[current.id]} pictureUrl={picture(current)} />}
+            : <LoteriaTile key={current.id} card={current} label={labels[current.id]} pictureUrl={loteriaPicture(current.id)} />}
         </div>}
         <div className="loteria-spoken">
           {reading ? <>
@@ -191,7 +191,11 @@ export function LoteriaOverlay({ touch }: { touch: boolean }) {
                   event.stopPropagation();
                   if (event.repeat) event.preventDefault();
                 }}>
-                <span className="loteria-card-back" style={BACK_ART} aria-hidden="true" /><span className="loteria-deal-arrow" aria-hidden="true">↦</span>
+                <span className="loteria-stack-icon" aria-hidden="true">
+                  <span className="loteria-card-back" style={BACK_ART} /><span className="loteria-deal-arrow">↦</span>
+                </span>
+                <span className="loteria-stack-label">{nextCard}</span>
+                {!!landedCall && <span className="loteria-stack-landing" key={landedCall} aria-hidden="true" />}
               </button>
             </div>
           </>}
@@ -213,7 +217,7 @@ export function LoteriaOverlay({ touch }: { touch: boolean }) {
               data-focus={!touch && focus === index} data-glow={glow === index} data-winning={winningCells.includes(index)}
               style={{ "--lot-win-order": winningCells.indexOf(index) } as CSSProperties} data-corner={kind === "esquinas" && isCorner(index)}
               aria-pressed={marked} disabled={!playable} onClick={() => act("cover", String(index))}>
-              <LoteriaTile card={card} label={labels[card.id]} pictureUrl={picture(card)} bean={marked
+              <LoteriaTile card={card} label={labels[card.id]} pictureUrl={loteriaPicture(card.id)} bean={marked
                 ? <span className="loteria-bean loteria-settle" aria-hidden="true" />
                 : bounce?.index === index && <span key={bounce.count} className="loteria-bean loteria-bounce" aria-hidden="true" />} />
             </button>;

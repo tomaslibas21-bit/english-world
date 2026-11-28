@@ -37,6 +37,7 @@ export interface LoteriaUi {
   winningCells: readonly number[];
   replay: boolean;
   canAdvance: boolean;
+  landedCall: number;
   sayIt?: SayItCue;
   choices: KitLine[];
   read: readonly LoteriaCard[];
@@ -48,7 +49,7 @@ export interface LoteriaUi {
 const empty: LoteriaUi = {
   kind: "linea", next: "esquinas", phase: "opening", board: [], labels: {}, covered: [], called: [], faceDown: false,
   verse: null, caller: null, neighbor: null, focus: 0, glow: -1, bounce: null, tip: null,
-  ready: false, shoutSentence: null, winningCells: [], replay: false, canAdvance: false, sayIt: undefined,
+  ready: false, shoutSentence: null, winningCells: [], replay: false, canAdvance: false, landedCall: 0, sayIt: undefined,
   choices: [], read: [], mic: { status: "off", heard: "" }, micOn: false, result: null,
 };
 
