@@ -40,6 +40,12 @@ export const EM_BOOK_PROFILE: BookProfile = {
   },
   timingRevision: (section, kind, fileId) => revisions[`${section}/${kind}/${fileId}`],
   covers,
+  motion: new Set([
+    "BOOK-AWAKE", "BOOK-CANT", "BOOK-CAROL", "BOOK-DORIAN", "BOOK-DRAC",
+    "BOOK-EARNEST", "BOOK-FRANK", "BOOK-FROME", "BOOK-GATSBY", "BOOK-HEIGHTS",
+    "BOOK-HOLMES", "BOOK-HOUND", "BOOK-JEKYLL", "BOOK-NOTE", "BOOK-OZ",
+    "BOOK-PRIDE", "BOOK-SCREW", "BOOK-TIME", "BOOK-WILD", "BOOK-WORLD",
+  ]),
   storyCovers: () => import("./book-covers/stories.json").then((data) => data.default),
 };
 

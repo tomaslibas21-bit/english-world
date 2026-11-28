@@ -32,6 +32,7 @@ export interface RadioState {
   musicAvailable: boolean;
   /** Library dialogs sit over the room, with no radio cabinet behind them. */
   libraryOpen: boolean;
+  library?: { bookId?: string };
   shelfOpen: boolean;
   readerOpen: boolean;
   settingsOpen: boolean;
@@ -329,14 +330,14 @@ export class Radio {
     if (this.state.karaoke) return;
     this.foldOnPlayback = false;
     const clearChildren = !open || this.state.libraryOpen;
-    this.set({ open, libraryOpen: false, ...(clearChildren ? { shelfOpen: false, readerOpen: false, settingsOpen: false } : {}) });
+    this.set({ open, libraryOpen: false, library: undefined, ...(clearChildren ? { shelfOpen: false, readerOpen: false, settingsOpen: false } : {}) });
   }
 
   /** Browsing the room does not tune away from music/scenes or change play intent. */
-  openLibraryShelf() {
+  openLibraryShelf(bookId?: string) {
     if (!this.books || this.state.karaoke) return false;
     this.foldOnPlayback = false;
-    this.set({ open: true, libraryOpen: true, shelfOpen: true, readerOpen: false, settingsOpen: false });
+    this.set({ open: true, libraryOpen: true, library: { bookId }, shelfOpen: true, readerOpen: false, settingsOpen: false });
     return true;
   }
 
@@ -355,7 +356,7 @@ export class Radio {
       void this.books.player.select(saved, false);
       this.save();
     }
-    this.set({ open: true, libraryOpen: true, shelfOpen: false, readerOpen: true, settingsOpen: false });
+    this.set({ open: true, libraryOpen: true, library: {}, shelfOpen: false, readerOpen: true, settingsOpen: false });
     return true;
   }
 
