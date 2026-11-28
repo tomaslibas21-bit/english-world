@@ -147,12 +147,12 @@ describe("Café La Ceiba performance", () => {
     expect(revealed).not.toContain("Missing word");
     expect(wordGap(lines[0])).toBeNull();
     const sung = renderToStaticMarkup(createElement(KaraokeStage, {
-      take, session: { position: () => 5.29 } as KaraokeSession,
+      take, session: { position: () => 5.29, cues: () => undefined, curtainRow: -1 } as KaraokeSession,
     }));
     expect(sung).toContain('lang="en">Hello, how are you?');
     expect(sung).not.toContain("karaoke-blank");
     const target = renderToStaticMarkup(createElement(KaraokeStage, {
-      take, session: { position: () => 8.09 } as KaraokeSession,
+      take, session: { position: () => 8.09, cues: () => undefined, curtainRow: -1 } as KaraokeSession,
     }));
     expect(target).toContain("karaoke-blank");
     expect(target).not.toContain(gap.answer);

@@ -107,6 +107,8 @@ export const STRINGS: Record<string, string> = {
   "Kartoti po eilutę": "Echo each line",
   "Išklausyk eilutę ir per pauzę ją pakartok.": "Listen to a line, then try it during the pause.",
   "Pradėti dainą": "Start song",
+  "karaoke:Baigti": "Exit",
+  "Suploti": "Clap",
   "karaoke:Tęsti": "Resume",
   "Nuskridę pietūs": "Lunch on the Fly",
   "Atsisėsti ir žiūrėti filmuką": "Sit down and watch the cartoon",

@@ -21,7 +21,7 @@ const take = (lines: SongLine[] = [line, next]): KaraokeState => ({
   practice: new KaraokePractice(lines, "word").snapshot(),
 });
 const renderStage = (state: KaraokeState, seconds = 2.5) => renderToStaticMarkup(createElement(KaraokeStage, {
-  take: state, session: { position: () => seconds } as KaraokeSession,
+  take: state, session: { position: () => seconds, cues: () => undefined, curtainRow: -1 } as KaraokeSession,
 }));
 
 describe("Fill in a word", () => {

@@ -3,7 +3,7 @@
 // VITE_RADIO_RECORDINGS=https://audio.dvikalbesdainos.lt/spanish-master.
 // WORLD_TEST_URL and WORLD_SHOTS select the review origin and output directory.
 // WORLD_VIEWPORT optionally selects one matrix size (e.g. 1280x800) for a repeat capture.
-// Course lyrics and artwork are read locally. Silent WAVs exercise the media clock.
+// Course lyrics, artwork and recordings are read locally. A WAV fallback exercises the media clock when a recording is unavailable.
 import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -22,39 +22,53 @@ const index = await readJson("songs/index.json");
 assert.equal(index.songs.length, lt ? 130 : 186);
 const ids = lt ? ["SG01", "SV64"] : ["SG01", "SV64", "SB01"];
 const texts = new Map(await Promise.all(ids.map(async (id) => [id, await readJson(`songs/data/${id}.json`)])));
-const tracks = new Map(ids.map((id) => {
+const recordings = process.env.WORLD_KARAOKE_AUDIO || join(homedir(), "claude-work/lan/b7-song-cache-pc");
+const tracks = new Map(await Promise.all(ids.map(async (id) => {
   const { a, d } = index.songs.find((song) => song.id === id);
-  return [new URL(a).pathname.split("/").at(-1), silence(d)];
-}));
+  const file = new URL(a).pathname.split("/").at(-1);
+  try { return [file, { bytes: await readFile(join(recordings, file)), type: "audio/mpeg" }]; }
+  catch (error) {
+    if (process.env.WORLD_KARAOKE_AUDIO && id === "SG01") throw error;
+    return [file, { bytes: silence(d), type: "audio/wav" }];
+  }
+})));
 const token = "karaoke-pc+fixture &";
 const words = lt ? {
   enter: "Dainuoti karaokę", start: "Pradėti dainą", show: "Rodyti reikšmę", hide: "Slėpti reikšmę",
   back: "Grįžti", mode: "Praktikos būdas", repeat: "Klausytis dar kartą",
   more: "Daugiau", another: "Pasirinkti kitą dainą",
-  next: "Tęsti", leave: "Nulipti nuo scenos", missing: "Praleistas žodis", reveal: "Parodyti žodį", speed: "Greitis",
+  next: "Tęsti", resume: "Tęsti", leave: "Baigti", clap: "Suploti", missing: "Praleistas žodis", reveal: "Parodyti žodį", speed: "Greitis",
 } : {
   enter: "Sing karaoke", start: "Start song", show: "Show meaning", hide: "Hide meaning",
   back: "Go back", mode: "Practice mode", repeat: "Replay line",
   more: "More", another: "Choose another song",
-  next: "Continue", leave: "Leave stage", missing: "Missing word", reveal: "Reveal word", speed: "Speed",
+  next: "Continue", resume: "Resume", leave: "Exit", clap: "Clap", missing: "Missing word", reveal: "Reveal word", speed: "Speed",
 };
 const sizes = [[390, 844], [390, 664], [844, 390], [1280, 800]];
 const reviewSizes = sizes.filter((size) => !process.env.WORLD_VIEWPORT || size.join("x") === process.env.WORLD_VIEWPORT);
 assert(reviewSizes.length, "WORLD_VIEWPORT must be one of the four review sizes");
 await mkdir(shots, { recursive: true });
 
-function install({ token, short, microphone }) {
+function install({ token, short, microphone, phone }) {
   localStorage.setItem("puerto-colibri-progress-v1", JSON.stringify({
     version: 1,
     profile: { name: "Test", surname: "Singer", gender: "f", lookId: "f1",
       look: { skin: "#f2d3bd", hair: { style: "short", color: "#5a3a25" }, top: "#2a9d8f", bottom: "#264653" } },
-    settings: { v: 6, play: "town", quality: "low", scenes: false, volume: 0.5, sounds: 0, textSize: short ? 1.3 : 1, cameraFollow: false, phoneCalls: false },
+    settings: { v: 6, play: "town", quality: phone ? "low" : "high", scenes: false, volume: 0.5, sounds: 1, textSize: short ? 1.3 : 1, cameraFollow: false, phoneCalls: false },
     sits: {}, phrases: {}, seenIntro: {}, started: 1,
     place: { zone: "town", x: -58, z: -6, rot: 0 }, coach: { done: true, run: true, view: true },
   }));
   localStorage.setItem("fs-files-token", JSON.stringify({ token, exp: Math.floor(Date.now() / 1000) + 3600 }));
   localStorage.setItem("fluentsteps.songs.favorites.v1", JSON.stringify({ SG01: { liked: true, at: 1 } }));
   sessionStorage.setItem("ew-play-now", "1");
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    if (window.__karaokeRejectSong && /SG01\.mp3(?:\?|$)/.test(this.src)) {
+      window.__karaokeRejectSong = false;
+      return Promise.reject(new DOMException("Fixture gesture rejection", "NotAllowedError"));
+    }
+    return play.call(this);
+  };
   window.SpeechRecognition = undefined;
   window.webkitSpeechRecognition = undefined;
   if (microphone) {
@@ -84,9 +98,9 @@ function install({ token, short, microphone }) {
   }
 }
 
-async function serveTrack(route, recording) {
+async function serveTrack(route, { bytes: recording, type }) {
   const headers = {
-    "content-type": "audio/wav", "accept-ranges": "bytes", "content-length": String(recording.length),
+    "content-type": type, "access-control-allow-origin": "*", "accept-ranges": "bytes", "content-length": String(recording.length),
   };
   const range = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range ?? "");
   if (!range) return route.fulfill({ headers, body: recording });
@@ -98,34 +112,39 @@ async function serveTrack(route, recording) {
   }
   // The recording is requested at its indexed MP3 URL. Chromium seeks with Range and needs a partial response.
   return route.fulfill({ status: 206, headers: {
-    ...headers, "content-range": `bytes ${start}-${end}/${recording.length}`, "content-length": String(end - start + 1),
+    ...headers, "content-range": `bytes ${start}-${end}/${recording.length}`, "content-length": String(end - start + 1), "content-length": String(end - start + 1),
   }, body: recording.subarray(start, end + 1) });
 }
 
 const browser = await chromium.launch({
-  headless: true, executablePath: process.env.WORLD_CHROMIUM_PATH, channel: process.env.WORLD_BROWSER_CHANNEL || undefined,
+  headless: true, ignoreDefaultArgs: ["--mute-audio"], executablePath: process.env.WORLD_CHROMIUM_PATH, channel: process.env.WORLD_BROWSER_CHANNEL || undefined,
   args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--autoplay-policy=document-user-activation-required"],
 });
 try {
   for (const [width, height] of reviewSizes) {
-    const label = `${width}x${height}`, phone = width < 900, reduced = width === 1280;
+    const label = `${width}x${height}`, phone = width < 900, reduced = process.env.WORLD_REDUCED_MOTION === "1";
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: phone, deviceScaleFactor: 1,
       reducedMotion: reduced ? "reduce" : "no-preference" });
     const microphone = height === 664 || width === 1280;
-    await context.addInitScript(install, { token, short: height === 664, microphone });
+    await context.addInitScript(install, { token, short: height === 664, microphone, phone });
     const page = await context.newPage(), errors = [], routes = [];
+    let releaseTiming;
+    const startGate = new Promise((resolve) => { releaseTiming = resolve; });
+    const directRecordings = new Set(index.songs.filter(({ id }) => ids.includes(id)).map(({ a }) => new URL(a).href));
     page.on("pageerror", (error) => errors.push(error.message));
     await keepRadioLocal(page, base.href);
     await page.route((url) => url.origin === base.origin && url.pathname === "/songs/index.json", (route) => route.fulfill({ json: index }));
-    await page.route((url) => url.origin === base.origin && /\/songs\/data\/[^/]+\.json$/.test(url.pathname), (route) => {
+    await page.route((url) => url.origin === base.origin && /\/songs\/data\/[^/]+\.json$/.test(url.pathname), async (route) => {
       const url = new URL(route.request().url());
       const lyric = texts.get(url.pathname.split("/").at(-1).replace(".json", ""));
-      routes.push({ path: url.pathname, signed: url.searchParams.get("t") === token });
+      routes.push({ origin: url.origin, path: url.pathname, signed: url.searchParams.get("t") === token });
+      if (url.pathname.endsWith("/SG01.json")) await startGate;
       return lyric ? route.fulfill({ json: lyric }) : route.fulfill({ status: 404, body: "" });
     });
-    await page.route((url) => url.origin === base.origin && /^\/karaoke-files\/songs\/v1\/[^/]+\.mp3$/.test(url.pathname), (route) => {
+    await page.route((url) => directRecordings.has(url.origin + url.pathname) ||
+      (url.origin === base.origin && /^\/karaoke-files\/songs\/v1\/[^/]+\.mp3$/.test(url.pathname)), (route) => {
       const url = new URL(route.request().url()), track = tracks.get(url.pathname.split("/").at(-1));
-      routes.push({ path: url.pathname, signed: url.searchParams.get("t") === token });
+      routes.push({ origin: url.origin, path: url.pathname, signed: url.searchParams.get("t") === token });
       return track ? serveTrack(route, track) : route.fulfill({ status: 404, body: "" });
     });
     await page.route((url) => url.origin === base.origin && url.pathname.startsWith("/art/s/songs/"), async (route) => {
@@ -188,7 +207,7 @@ try {
       await until(() => window.__ew.store.getState().hud.minimap.zone === "sunny-cup" && !window.__ew.game.transitioning, 90000);
       await shot("cafe");
       await page.evaluate(() => window.__ew.game.walkTo(4.2, 2.8, { kind: "point" }));
-      await until(() => window.__ew.store.getState().hud.prompt?.kind === "karaoke" && !window.__ew.game.autoPath);
+      await until(() => window.__ew.store.getState().hud.prompt?.kind === "karaoke" && !window.__ew.game.autoPath, 90000);
       assert.equal(await page.locator(".prompt-text").textContent(), words.enter);
 
       const snapshot = () => page.evaluate(() => {
@@ -214,7 +233,7 @@ try {
       assert.equal(await picker.locator("[data-song]").count(), 1);
       await picker.locator("select").selectOption("all");
       await choose(index.songs.at(-1).id);
-      await press(picker.locator("[data-pad-back]"));
+      await press(picker.locator(".karaoke-picker-back"));
       assert.equal(await page.evaluate(() => document.activeElement?.dataset.song), index.songs.at(-1).id);
 
       if (!lt) {
@@ -223,7 +242,7 @@ try {
         assert.match(await sleeve.textContent(), /SB01/);
         assert.equal(await picker.locator(".karaoke-jacket img").count(), 0);
         await shot("sb01-sleeve");
-        await press(picker.locator("[data-pad-back]"));
+        await press(picker.locator(".karaoke-picker-back"));
       }
 
       await choose("SG01");
@@ -231,12 +250,53 @@ try {
       await shot("sg01-details");
       const size = await button(words.start).boundingBox();
       assert(size && size.height >= 44 && size.y >= 0 && size.y + size.height <= height);
+      await page.evaluate((reject) => { window.__karaokeRejectSong = reject; }, width !== 844);
       await press(button(words.start));
-      await page.locator(".karaoke-performance").waitFor();
+      const performance = page.locator(".karaoke-performance");
+      await performance.waitFor();
+      const stageExit = performance.locator(".game-exit");
+      assert.equal(await stageExit.getAttribute("aria-label"), words.leave);
+      assert(await performance.locator(".karaoke-status").textContent());
+      assert(await page.evaluate(() => window.__ew.radio.store.getState().karaoke?.store.getState().status === "loading"));
       assert(await page.evaluate(() => window.__ew.game.rig.cam.position.distanceTo(window.__ew.game.rig.stage.pos) < 0.001));
+      await page.evaluate(() => {
+        const { radio, game } = window.__ew;
+        const take = radio.store.getState().karaoke;
+        game.modeAction("karaoke", "start");
+        if (radio.store.getState().karaoke !== take || take.store.getState().status !== "loading") throw new Error("Duplicate Start changed the take");
+      });
+      await shot("preparing");
+      releaseTiming();
+      if (width !== 844) {
+        await until(() => window.__ew.radio.store.getState().karaoke?.store.getState().status === "blocked");
+        await shot("blocked");
+        assert(await stageExit.isVisible());
+        await press(button(words.resume));
+      }
+      await until(() => window.__ew.radio.store.getState().karaoke?.position() > 0.1);
+      const files = await page.evaluate(async () => (await import("/src/radio/songs.ts")).radioConfig()?.files);
+      const signedTiming = lt && !!files;
+      assert(routes.some((request) => request.origin === base.origin
+        && request.path === `${signedTiming ? files : ""}/songs/data/SG01.json` && request.signed === signedTiming));
+      const checkedAudio = (file) => routes.some((request) => request.path.endsWith("/songs/v1/" + file)
+        && (request.origin === base.origin ? request.signed : !request.signed));
+      assert(checkedAudio("SG01.mp3"));
+      if (height !== 664) {
+        const clap = button(words.clap);
+        const target = await clap.boundingBox();
+        assert(target.width >= 44 && target.height >= 44);
+        if (!phone) await clap.focus();
+        await page.waitForFunction(() => document.querySelector(".karaoke-count-in")?.dataset.lit === "1");
+        await shot("entry-cue");
+        await page.waitForFunction(() => document.querySelector(".karaoke-clap")?.dataset.clap === "now");
+        if (phone) await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height / 2);
+        else await page.keyboard.press("Enter");
+        const firstWord = page.locator('.karaoke-current-line[data-line="0"][data-word="0"] .karaoke-word.now');
+        await firstWord.waitFor();
+        assert.equal((await firstWord.textContent()).trim(), texts.get("SG01").L[0].wt[0]);
+        await shot("audible-first-line");
+      }
       assert(Math.abs(await pauseAt(7.1) - 7.1) < 0.15);
-      assert(routes.some((request) => request.path === `${lt ? "/karaoke-files" : ""}/songs/data/SG01.json` && request.signed === lt));
-      assert(routes.some((request) => request.path.endsWith("/songs/v1/SG01.mp3") && request.signed));
       await page.locator('.karaoke-current-line[data-line="0"] .karaoke-word.now').waitFor();
       await until(() => {
         const { rig } = window.__ew.game;
@@ -270,6 +330,14 @@ try {
       await press(button(words.hide));
       assert.equal(await page.evaluate(() => window.__ew.radio.store.getState().karaoke.store.getState().status), "paused");
 
+      if (height === 844 || width === 1280) {
+        const third = texts.get("SG01").L[2];
+        await page.evaluate(() => window.__ew.radio.store.getState().karaoke.resume());
+        await until(() => window.__ew.radio.store.getState().karaoke?.store.getState().practice?.completed >= 1);
+        await page.evaluate((at) => window.__ew.radio.store.getState().karaoke.seek(at), third.s - 1.6);
+        await page.locator(".karaoke-section-tally").waitFor();
+        await shot("section-tally");
+      }
       await press(button(words.more));
       await page.keyboard.press("Escape");
       await page.locator(".karaoke-more").waitFor({ state: "detached" });
@@ -335,9 +403,10 @@ try {
       await practiceMode.selectOption("along");
       await press(button(words.start));
       await page.locator(".karaoke-performance").waitFor();
+      await until(() => window.__ew.radio.store.getState().karaoke?.store.getState().status === "playing");
       assert.equal(await page.evaluate(() => window.__ew.radio.store.getState().karaoke.store.getState().rate), 1);
       const alternate = lt ? "SV64.mp3" : "SV64-en.mp3";
-      assert(routes.some((request) => request.path.endsWith("/songs/v1/" + alternate) && request.signed));
+      assert(checkedAudio(alternate));
       const sv64 = texts.get("SV64").L[0];
       await pauseAt(sv64.s + 0.25);
       assert.equal(await page.locator(".karaoke-current-line .karaoke-accessible").first().textContent(), sv64.src);
@@ -381,6 +450,7 @@ try {
         await until(() => window.__ew.radio.store.getState().karaoke.store.getState().microphone.phase === "listening");
         assert.equal(await page.evaluate(() => window.__ew.radio.store.getState().karaoke.store.getState().held), true);
         assert.equal(await page.evaluate(() => window.__karaokeMicStarts), 1);
+        assert.equal(await page.locator(".karaoke-count-in, .karaoke-clap[data-clap=now]").count(), 0);
         assert.equal(await page.evaluate(() => window.__karaokeRemoteStarts), 0);
         assert.equal(await page.evaluate(() => window.__karaokeMicInstalls), 0);
         await page.evaluate((sentence) => {
@@ -405,7 +475,7 @@ try {
       await page.evaluate(() => {
         const audio = window.__ew.audio, sfx = audio.sfx.bind(audio);
         window.__karaokeCheers = 0;
-        audio.sfx = (name, ...args) => { if (name === "crowdCheer") window.__karaokeCheers++; return sfx(name, ...args); };
+        audio.sfx = (name, ...args) => { if (name === "karaokeApplause") window.__karaokeCheers++; return sfx(name, ...args); };
       });
       await press(button(words.next));
       const last = lyric.L.at(-1);
@@ -415,7 +485,7 @@ try {
         return state?.practice?.turn?.rows.some((row) => state.timeline.lines[row].i === index);
       }, lyric.L.length - 1);
       await press(button(words.next));
-      await page.locator(".karaoke-finish").waitFor({ timeout: 40000 });
+      await page.locator(".karaoke-finish").waitFor({ timeout: 2500 });
       const result = await progress();
       assert.equal(result.total, lyric.L.length);
       assert(result.completed >= 2 && result.completed < result.total);
@@ -425,8 +495,14 @@ try {
         await page.waitForFunction(freezeConfettiBurst);
       } else assert.equal(await page.locator(".confetti").count(), 0);
       await shot("finish");
+      if (!phone && !reduced) {
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await page.locator(".confetti").waitFor({ state: "detached" });
+        await shot("finish-reduced");
+      }
       await press(button(words.leave));
       await until(() => window.__ew.store.getState().hud.prompt?.kind === "karaoke");
+      if (!phone) await until(() => document.activeElement?.classList.contains("prompt"));
       { // The guests come back exactly; the learner may be nudged a few centimetres by the stand's collider (as in MH).
         const after = await snapshot(), near = (a, b, e) => a.every((v, i) => Math.abs(v - b[i]) < e);
         assert(near(after.position, before.position, 0.25) && after.guests.every((g, i) => near(g, before.guests[i], 1e-3)),
@@ -434,7 +510,7 @@ try {
       }
       assert.equal(await page.evaluate(() => window.__ew.radio.store.getState().karaoke), null);
       await page.evaluate(() => window.__ew.game.walkTo(-1.2, -2.05, { kind: "point" }));
-      await until(() => window.__ew.store.getState().hud.prompt?.kind === "talk" && !window.__ew.game.autoPath);
+      await until(() => window.__ew.store.getState().hud.prompt?.kind === "talk" && !window.__ew.game.autoPath, 90000);
       await shot("walk");
       await page.keyboard.press("e");
       await until(() => window.__ew.store.getState().conv.active && window.__ew.store.getState().conv.sitId === "s72-cafe");

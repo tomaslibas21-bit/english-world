@@ -2276,6 +2276,26 @@ export class AudioSystem {
       case "soft": tone(440, 0, 0.12, "sine", vol * 0.5); break;
       case "listen": tone(880, 0, 0.09, "sine", vol * 0.6); tone(1320, 0.07, 0.12, "sine", vol * 0.5); break;
       case "message": tone(660, 0, 0.14, "sine", vol * 0.27); tone(880, 0.11, 0.23, "sine", vol * 0.23); break;
+      case "handClap": {
+        if (vol <= 0) { g.disconnect(); break; }
+        const duration = 0.075;
+        const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate);
+        const samples = buffer.getChannelData(0);
+        for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+        const source = ctx.createBufferSource(), band = ctx.createBiquadFilter();
+        source.buffer = buffer;
+        band.type = "bandpass";
+        band.frequency.value = 1450;
+        band.Q.value = 0.65;
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(Math.max(0.0001, vol * 0.12), now + 0.012);
+        g.gain.setValueAtTime(vol * 0.66, now + 0.016);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        source.connect(band).connect(g);
+        source.onended = () => { source.disconnect(); band.disconnect(); g.disconnect(); };
+        source.start(now);
+        break;
+      }
       case "coffeePour":
       case "baristaMilkPour": {
         const milk = name === "baristaMilkPour";

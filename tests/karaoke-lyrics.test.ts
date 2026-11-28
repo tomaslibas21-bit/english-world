@@ -118,7 +118,7 @@ describe("the booth's lyric card", () => {
     expect(html).toContain(KARAOKE_UI.applause);
     expect(html).toContain("Pakartotos eilutės · 2 iš 3");
     expect(html).toContain(KARAOKE_UI.another);
-    expect(html).toContain(`aria-label="${KARAOKE_UI.leave}"`);
-    expect(html).toContain('class="game-exit"');
+    expect(html).toContain(`aria-label="${KARAOKE_UI.exit}"`);
+    expect(html).toContain('class="game-exit game-exit-corner"');
   });
 });

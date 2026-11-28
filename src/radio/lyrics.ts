@@ -8,7 +8,8 @@ const PRE = 0.46, D = 0.62;
 /** A word lights up this much before its start. */
 const LEAD = 0.05;
 /** A silence between lines longer than this is a break: the line leaves soon after its last word. */
-const GAP_T = 5.0, GAP_OUT = 1.9;
+export const KARAOKE_LONG_GAP = 5;
+const GAP_OUT = 1.9;
 /** The last line stays this long after its last word. */
 const LAST_OUT = 2.1;
 
@@ -30,7 +31,7 @@ export function withSungTranslations(lines: SongLine[]): SongLine[] {
     const words = typeof line.lt === "string" ? line.lt.split(/\s+/).filter(Boolean) : [];
     if (en && Number.isFinite(en.s) && Number.isFinite(en.e) && en.s >= 0 && en.e > en.s && words.length) {
       const timed = Array.isArray(en.w) && en.w.length === words.length;
-      rows.push({ s: en.s, e: en.e, src: line.lt, lt: "", u: words.map((w): [string, string, number] => [w, "", 1]), w: timed ? en.w! : [], wt: words, part: "translation", i: line.i });
+      rows.push({ s: en.s, e: en.e, src: line.lt, lt: "", u: words.map((w): [string, string, number] => [w, "", 1]), w: timed ? en.w! : [], wt: words, part: "translation", i: line.i, sec: line.sec });
     }
     rows.push(line);
   }
@@ -42,7 +43,7 @@ export function buildTimeline(lines: SongLine[]): Timeline {
   for (let i = 0; i < n; i++) from[i] = i === 0 ? lines[0].s - 1.05 : Math.max(lines[i].s - PRE, from[i - 1] + D);
   for (let i = 0; i < n; i++) {
     if (i === n - 1) to[i] = lines[i].e + LAST_OUT;
-    else to[i] = lines[i + 1].s - lines[i].e > GAP_T ? Math.min(lines[i].e + GAP_OUT, from[i + 1]) : from[i + 1];
+    else to[i] = lines[i + 1].s - lines[i].e > KARAOKE_LONG_GAP ? Math.min(lines[i].e + GAP_OUT, from[i + 1]) : from[i + 1];
   }
   return { lines, from, to };
 }
@@ -109,4 +110,9 @@ export function karaokeReading(timeline: Timeline, seconds: number) {
   const singing = timeline.lines.findLastIndex((line) => seconds >= line.s && seconds < line.e);
   const current = singing >= 0 ? singing : lineAt(timeline, seconds);
   return { current, next: current >= 0 && current + 1 < timeline.lines.length ? current + 1 : -1 };
+}
+
+/** Media order can differ from display order in a bilingual or overlapping call. */
+export function karaokeLastRow(lines: readonly SongLine[]) {
+  return lines.reduce((last, line, row) => last < 0 || line.e >= lines[last].e ? row : last, -1);
 }

@@ -3,11 +3,14 @@ import { KARAOKE_SIGN } from "../../content/karaokeCopy";
 import { ceibaBackdrop } from "./ceibaBackdrop";
 import { THEME } from "../world/theme";
 import type { CameraRig } from "../camera";
+import type { KaraokeCues } from "./practice";
 import type { GameCharacter } from "../characters";
 import { Merger, mat, boxGeo, cylGeo, colourMerge, textTexture, type Colliders } from "../world/util";
 
 export const KARAOKE_PLACE = "sunny-cup";
 export const KARAOKE_PROMPT = { x: 4.2, z: 2.8 };
+const LAMP_GLOW = "#9c571f";
+
 export const KARAOKE_MARK = { x: 5.7, z: 2.6, y: 0.08, rot: -2.35 };
 
 export function makeKaraokeMic() {
@@ -25,25 +28,54 @@ export function makeKaraokeMic() {
 const grip = new THREE.Vector3(), mouth = new THREE.Vector3(), direction = new THREE.Vector3();
 const handRotation = new THREE.Quaternion(), shaftRotation = new THREE.Quaternion();
 const shaftUp = new THREE.Vector3(0, 1, 0);
+const restingMicRotation = new THREE.Quaternion();
 
 /** Both rigs' hand sockets are biased forward for cups. Seat the shaft inside the palm and raise it to sing. */
-export function poseKaraokeSinger(player: GameCharacter, mic: THREE.Group) {
+export function poseKaraokeSinger(player: GameCharacter, mic: THREE.Group,
+  { hand = 1, lift = 0, breath = 0, listening = 0, bow = 0, accent = 0, clap = 0 } = {}) {
   const arm = player.joint("armR"), fore = player.joint("foreR");
   // The styled rigs' shoulders sit higher relative to their heads. Use a lower elbow there.
   const highShoulder = THREE.MathUtils.clamp((arm.position.y / player.height - 0.69) / 0.1, 0, 1);
-  arm.rotation.set(THREE.MathUtils.lerp(-1.05, -0.45, highShoulder), -0.32, 0.08);
-  fore.rotation.set(THREE.MathUtils.lerp(-1.85, -1.45, highShoulder), 0, 0);
-  const hand = player.rightHand;
-  mic.position.set(-hand.position.x, 0, -hand.position.z * 0.55)
-    .applyQuaternion(handRotation.copy(hand.quaternion).invert());
+  arm.rotation.set(hand * THREE.MathUtils.lerp(-1.05, -0.45, highShoulder) - lift * 0.052, -0.32 * hand, 0.08);
+  fore.rotation.set(THREE.MathUtils.lerp(-0.52, THREE.MathUtils.lerp(-1.85, -1.45, highShoulder), hand), 0, 0);
+  player.joint("head").rotation.set(0.14 * bow - 0.055 * breath - 0.022 * accent, 0.19 * listening, -0.03 * listening);
+  player.joint("body").rotation.x = 0.23 * bow - 0.025 * breath;
+  player.joint("armL").rotation.set(-0.1 - 0.15 * listening - 0.08 * accent - 0.35 * clap, 0.12 * listening, -0.08 - 0.16 * listening);
+  const socket = player.rightHand;
+  mic.position.set(-socket.position.x, 0, -socket.position.z * 0.55)
+    .applyQuaternion(handRotation.copy(socket.quaternion).invert());
   player.root.updateMatrixWorld(true);
   mic.getWorldPosition(grip);
   mouth.set(0.04, player.height * 0.83, 0.18);
   player.root.localToWorld(mouth);
   direction.subVectors(mouth, grip).normalize();
   shaftRotation.setFromUnitVectors(shaftUp, direction);
-  hand.getWorldQuaternion(handRotation).invert();
+  socket.getWorldQuaternion(handRotation).invert();
+  shaftRotation.slerp(restingMicRotation, 1 - hand);
   mic.quaternion.copy(handRotation.multiply(shaftRotation));
+}
+
+export function karaokeVoice(cues: KaraokeCues | undefined, seconds: number, rate: number) {
+  const { phrase, next } = cues ?? {};
+  const until = next ? (next.start - seconds) / rate : Infinity;
+  const breath = THREE.MathUtils.smoothstep(0.22 - until, 0, 0.22);
+  const since = phrase ? (seconds - phrase.start) / rate : Infinity;
+  const lift = Math.max(breath * 0.55, 1 - THREE.MathUtils.smoothstep(since, 0, 0.24));
+  const word = phrase?.words.find(([start, end]) => seconds >= start && seconds < end);
+  const accent = word ? Math.sin(Math.PI * (seconds - word[0]) / (word[1] - word[0])) : 0;
+  return { breath, lift, accent, raised: !!phrase || until <= 0.22 };
+}
+
+/** Both clay globes already share one mesh in the booth. */
+export function karaokeLamp(room: THREE.Group) {
+  const lamp = room.getObjectByName("karaoke-booth")?.getObjectByName("booth-lamps");
+  if (!(lamp instanceof THREE.Mesh) || !lamp.material.emissive) return;
+  const original = lamp.material;
+  const material = lamp.material = original.clone();
+  return (strength: number) => {
+    if (strength < 0) { lamp.material = original; material.dispose(); }
+    else material.emissiveIntensity = original.emissiveIntensity * (1 + 3 * strength);
+  };
 }
 
 /** The café owns these static meshes for the lifetime of its cached interior. */
@@ -89,7 +121,7 @@ export function addKaraokeBooth(room: THREE.Group, colliders: Colliders) {
       continue;
     }
     box("#223b52", 0.14, 0.32, 0.24, 6.9, 2.07, z);
-    merger.add("booth-lamps", mat("#ffcf7a", { emissive: "#9c571f" }), boxGeo(0.02, 0.23, 0.17, 6.81, 2.07, z), false);
+    merger.add("booth-lamps", mat("#ffcf7a", { emissive: LAMP_GLOW }), boxGeo(0.02, 0.23, 0.17, 6.81, 2.07, z), false);
   }
   const set = new THREE.Mesh(colourMerge(parts), new THREE.MeshLambertMaterial({ vertexColors: true }));
   set.name = "karaoke-static";

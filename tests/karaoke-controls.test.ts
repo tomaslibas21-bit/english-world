@@ -34,10 +34,11 @@ describe("the stable stage controls", () => {
   });
 
 
-  it("keeps the same three buttons and one native speed selector in the same order for singing and Echo", () => {
+  it("keeps the same four buttons and one native speed selector in the same order for singing and Echo", () => {
     for (const state of [take, echo]) {
       const html = renderToStaticMarkup(createElement(KaraokeTransport, { take: state, hasLine: true, act() {} }));
-      expect(html.match(/<button/g)).toHaveLength(3);
+      expect(html.match(/<button/g)).toHaveLength(4);
+      expect(html).toContain(KARAOKE_UI.clap);
       expect(html.match(/<select/g)).toHaveLength(1);
       expect(html).not.toContain(KARAOKE_UI.another);
       expect(html.indexOf("karaoke-transport-replay")).toBeLessThan(html.indexOf("karaoke-transport-primary"));

@@ -35,6 +35,8 @@ export const KARAOKE_UI = {
   pause: L("Pristabdyti"),
   resume: L("karaoke:Tęsti"),
   leave: L("Nulipti nuo scenos"),
+  exit: L("karaoke:Baigti"),
+  clap: L("Suploti"),
   another: L("Pasirinkti kitą dainą"),
   held: L("Laukiama, kol bus galima tęsti."),
   lyrics: L("Dainos tekstas"),

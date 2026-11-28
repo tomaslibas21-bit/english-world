@@ -8,7 +8,7 @@ import { Character } from "../src/game/characters/Character";
 import { StyledCharacter } from "../src/game/characters/StyledCharacter";
 import { KaraokeMicrophone } from "../src/game/karaoke/microphone";
 import { KaraokeMode } from "../src/game/karaoke/mode";
-import { KARAOKE_MARK, KARAOKE_PROMPT, addKaraokeBooth, makeKaraokeMic, karaokeShot } from "../src/game/karaoke/stage";
+import { KARAOKE_MARK, KARAOKE_PROMPT, addKaraokeBooth, makeKaraokeMic, karaokeLamp, karaokeShot } from "../src/game/karaoke/stage";
 import { resetKaraokeUi, useKaraoke } from "../src/game/karaoke/store";
 import type { ModeHost } from "../src/game/kit/host";
 import { ModeRegistry, type ModeScreen } from "../src/game/kit/modes";
@@ -31,8 +31,9 @@ function actor() {
 }
 
 async function fixture({ configured = true, ready = true, player = actor() } = {}) {
+  let seconds = 3.25;
   const out: RadioOutput = {
-    play: vi.fn(async () => true), pause: vi.fn(), position: () => 7.25,
+    play: vi.fn(async () => true), pause: vi.fn(), position: () => seconds,
     setVolume() {}, unlock() {}, onEnded: null, onStopped: null,
   };
   const radio = new Radio({
@@ -74,7 +75,7 @@ async function fixture({ configured = true, ready = true, player = actor() } = {
   } as unknown as ModeHost;
   const mode = new KaraokeMode(host, { room: () => inside ? room : null, audience: () => guests, place }, radio);
   registry.register(mode);
-  return { mode, registry, player, guests, dock, out, radio, rig, place,
+  return { mode, registry, player, guests, dock, out, radio, rig, place, room, at: (value: number) => { seconds = value; },
     screen: () => screen, setInside: (value: boolean) => { inside = value; }, setCanStart: (value: boolean) => { canStart = value; } };
 }
 const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
@@ -106,6 +107,70 @@ describe("the café karaoke mode", () => {
   });
 
 
+  it("stages while media is deferred, consumes duplicate starts and supports a live motion preference", async () => {
+    let reduce = false;
+    vi.stubGlobal("window", { navigator: { maxTouchPoints: 0 }, matchMedia: (query: string) => ({ matches: query.includes("reduced-motion") && reduce }) });
+    const f = await fixture();
+    f.registry.start("karaoke"); await flush();
+    f.mode.action("select", "G01");
+    let resolve!: (playing: boolean) => void;
+    f.out.play = vi.fn(() => new Promise<boolean>((done) => { resolve = done; }));
+    const acquire = vi.spyOn(f.radio, "openKaraoke");
+    f.mode.action("start"); f.mode.action("start");
+    expect(f.mode.performing).toBe(true);
+    const take = useKaraoke.getState().take!;
+    expect(take.store.getState().status).toBe("loading");
+    expect(acquire).toHaveBeenCalledOnce();
+    await flush();
+    resolve(true); await flush();
+    const frame = { dt: 0.05, time: 1, x: 0, y: 0, blocked: true, brake: false };
+    f.at(0.9); f.mode.update(frame);
+    expect(f.player.joint("head").rotation.x).toBeLessThan(0);
+    reduce = true;
+    f.mode.update(frame);
+    expect(f.player.joint("head").rotation.x).toBe(0);
+    f.mode.action("leave");
+    expect(f.rig.mode).toBe("interior");
+  });
+
+  it("reports a null take, then retries on the same selected recording", async () => {
+    const f = await fixture();
+    f.registry.start("karaoke"); await flush();
+    f.mode.action("select", "G01");
+    vi.spyOn(f.radio, "openKaraoke").mockReturnValueOnce(null);
+    f.mode.action("start");
+    expect(useKaraoke.getState()).toMatchObject({ phase: "picker", startFailed: true, detail: "G01" });
+    f.mode.action("start"); await flush();
+    expect(useKaraoke.getState()).toMatchObject({ phase: "stage", startFailed: false });
+    f.mode.action("leave");
+  });
+
+  it("answers a timed clap once with the existing lamp and suppresses it during a hold", async () => {
+    vi.stubGlobal("document", townCanvasDocument());
+    const sfx = vi.spyOn(audio, "sfx").mockImplementation(() => {});
+    const f = await fixture();
+    const booth = addKaraokeBooth(f.room, new Colliders());
+    const meshes = booth.children.length;
+    const pulse = karaokeLamp(f.room)!;
+    pulse(1); pulse(-1);
+    f.registry.start("karaoke"); await flush();
+    f.mode.action("select", "G01"); f.mode.action("start"); await flush();
+    f.at(0.69);
+    f.mode.action("clap");
+    expect(sfx).not.toHaveBeenCalled();
+    f.at(0.7);
+    f.mode.action("clap"); f.mode.action("clap");
+    expect(sfx).toHaveBeenCalledExactlyOnceWith("handClap", 0.7);
+    const take = f.radio.store.getState().karaoke!;
+    expect(take.store.getState().practice?.completed).toBe(0);
+    take.setHeld(true);
+    f.mode.action("clap");
+    expect(sfx).toHaveBeenCalledTimes(1);
+    expect(take.cues()).toBeUndefined();
+    expect(booth.children).toHaveLength(meshes);
+    f.mode.action("leave");
+  });
+
   it("starts the word mode and routes its Reveal and native speed actions to the borrowed take", async () => {
     const f = await fixture();
     f.registry.start("karaoke"); await flush();
@@ -136,6 +201,8 @@ describe("the café karaoke mode", () => {
   });
 
   it("celebrates a natural finish once, waits for a hold to clear and uses still feedback with reduced motion", async () => {
+    let reduce = false;
+    vi.stubGlobal("window", { navigator: { maxTouchPoints: 0 }, matchMedia: (query: string) => ({ matches: query.includes("reduced-motion") && reduce }) });
     const cheer = vi.spyOn(audio, "sfx").mockImplementation(() => {});
     const f = await fixture();
     f.guests.forEach((guest) => { guest.react = vi.fn(); });
@@ -145,17 +212,17 @@ describe("the café karaoke mode", () => {
     take.store.setState({ held: true });
     const ended = f.out.onEnded!;
     ended();
-    expect(cheer).not.toHaveBeenCalledWith("crowdCheer", 0.5);
+    expect(cheer).not.toHaveBeenCalled();
     take.store.setState({ held: false });
-    expect(cheer).toHaveBeenCalledExactlyOnceWith("crowdCheer", 0.5);
-    expect(f.guests[0].react).toHaveBeenCalledExactlyOnceWith("clap");
+    expect(cheer).toHaveBeenCalledExactlyOnceWith("karaokeApplause", 0.75);
+    expect(f.guests[0].react).toHaveBeenLastCalledWith("clap");
     ended(); take.store.setState({ held: false });
     expect(cheer).toHaveBeenCalledTimes(1);
     f.mode.action("another");
     expect(useKaraoke.getState()).toMatchObject({ phase: "picker", detail: null, selected: "G01", take: null });
     expect(f.radio.store.getState().karaoke).toBeNull();
     expect(f.guests[0].react).toHaveBeenLastCalledWith(null);
-    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    reduce = true;
     f.mode.action("select", "G01");
     f.mode.action("start"); await flush();
     f.out.onEnded!();
@@ -252,7 +319,7 @@ describe("the café karaoke mode", () => {
       const f = await fixture({ player });
       f.registry.start("karaoke"); await flush();
       f.mode.action("select", "G01"); f.mode.action("start"); await flush();
-      f.mode.update({ dt: 0.05, time: 1, x: 0, y: 0, blocked: true, brake: false });
+      for (let i = 0; i < 6; i++) f.mode.update({ dt: 0.05, time: 1, x: 0, y: 0, blocked: true, brake: false });
       player.root.updateMatrixWorld(true);
       const mic = player.rightHand.getObjectByName("karaoke-hand-mic")!;
       expect(mic).toBeTruthy();
@@ -279,7 +346,7 @@ describe("the café karaoke mode", () => {
     const f = await fixture();
     f.registry.start("karaoke"); await flush();
     f.mode.action("select", "G01"); f.mode.action("start"); await flush();
-    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    vi.stubGlobal("window", { navigator: { maxTouchPoints: 0 }, matchMedia: () => ({ matches: true }) });
     for (const aspect of [390 / 844, 0.9, 844 / 390, 390 / 664]) {
       f.rig.cam.aspect = aspect;
       f.mode.update({ dt: 0.05, time: 1, x: 0, y: 0, blocked: true, brake: false });
