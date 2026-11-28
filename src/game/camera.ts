@@ -12,6 +12,7 @@
 // starts close and settles out, so stepping out shows the street ahead.
 import * as THREE from "three";
 import { angleDiff, smoothstep, springStep } from "./movement";
+import { GatewayView, type Gateway } from "./gatewayView";
 
 export interface InteriorView {
   look: readonly [number, number, number];
@@ -63,6 +64,8 @@ type Sightline = (from: THREE.Vector3, to: THREE.Vector3) => boolean;
 type StandFrame = { eye: readonly [number, number, number]; look: readonly [number, number, number]; fov?: number; shiftY?: number };
 
 export class CameraRig {
+  gateway?: Gateway;
+  private readonly gatewayView = new GatewayView();
   cam: THREE.PerspectiveCamera;
   mode: CamMode = "follow";
   yaw = Math.PI;            // camera behind the player looking north by default
@@ -201,6 +204,7 @@ export class CameraRig {
 
   /** Snap to the target. An authored yaw cancels any unfinished turn from the previous view. */
   snap(yaw?: number) {
+    this.gatewayView.update(0, this.target, undefined, false);
     if (this.standFrameActive || this.standFrameDismissed) this.slideYaw = this.standYaw = null;
     this.standFrameActive = undefined;
     this.standFrameDismissed = false;
@@ -584,6 +588,9 @@ export class CameraRig {
     if (this.mode !== this.lastMode) { this.blendT = this.mode === "follow" ? 0.8 : 0; this.lastMode = this.mode; }
     this.blendT = Math.max(0, this.blendT - dt);
     const m = this.motion;
+    this.gatewayView.update(dt, this.target, this.mode === "follow" && follow && !this.manuallyAiming && !this.reducedMotion?.matches
+      ? this.gateway : undefined, Math.sin(m.dir) < -0.35 && m.speed > 0.35);
+    const gatewayWeight = this.gatewayView.weight;
     if (this.taxiShot && (this.mode !== "follow" || this.dragging)) this.clearTaxiShot(true);
     const taxiShot = this.taxiShot;
     const atStand = !!standFrame && this.mode === "follow" && !taxiShot;
@@ -618,7 +625,8 @@ export class CameraRig {
       // about the usual lean) and keeps that aim until it gets there, rather than stopping as soon as it has 2.5 m.
       this.slideT -= dt;
       if (on || this.dragging || this.manualT > 0) this.standYaw = null;
-      if (this.slideT <= 0 && !this.dragging && this.manualT <= 0 && this.space && !this.standFrameDismissed) {
+      if (gatewayWeight) this.slideYaw = this.standYaw = null;
+      if (!gatewayWeight && this.slideT <= 0 && !this.dragging && this.manualT <= 0 && this.space && !this.standFrameDismissed) {
         this.slideT = 0.2;
         const t = this.target, base = swinging ? m.dir : this.yaw;
         this.chest.set(t.x, t.y + 1.35, t.z);
@@ -666,6 +674,10 @@ export class CameraRig {
     if (framingStand) this.frameStand(standFrame, dt);
     else if (!taxiShot && this.mode === "follow") {
       const pos = this.placeFollow(dt, false);
+      if (gatewayWeight) {
+        pos.lerp(this.gatewayView.position, gatewayWeight);
+        this.look.lerp(this.gatewayView.look, gatewayWeight);
+      }
       if (this.blendT > 0) {
         // gliding over from a conversation's shot: eased, never through anything
         const k = 1 - Math.exp(-6 * dt);

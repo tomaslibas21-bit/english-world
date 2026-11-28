@@ -13,7 +13,7 @@ import { walkingSceneStripTop } from "../ui/SceneRadio";
 import { DailyBoard } from "./noticeboard/posting";
 import { BOARD } from "./noticeboard/prop";
 import { buildTown, type Town, type Door } from "./world/town";
-import { CAVE_ZONE, COVE_DOORS, PREFERRED_COVE_DOOR, RING_TARGET, SLATE_COVE, filterSlateCoveNav, inSlateCove, type CoveDoor } from "./world/slateCovePlan";
+import { CAVE_ZONE, COVE_DOORS, PREFERRED_COVE_DOOR, RING_TARGET, SLATE_COVE, STONE_RING, filterSlateCoveNav, inSlateCove, type CoveDoor } from "./world/slateCovePlan";
 import { SlateCoveArt } from "./world/slateCoveArt";
 import { CaveLoader, caveExitNear, caveExitSpawn, coveDoorClick, coveDoorNear, coveDoorPush } from "./cave/travel";
 import { CaveGuide, caveMapRegion, drawCoveMap } from "./cave/guide";
@@ -141,6 +141,11 @@ const JOG_AFTER = 1.5, JOG_EASE = 0.9;
 
 /** Where the learner stands in the airport on the very first visit, just off the plane. */
 const ARRIVAL = { x: -14, z: -1, rot: Math.PI };
+const RING_GATEWAY = {
+  x: STONE_RING.x + Math.sqrt(STONE_RING.radius ** 2 - (STONE_RING.gateZ - STONE_RING.z) ** 2),
+  z: STONE_RING.gateZ,
+  halfWidth: STONE_RING.gateWidth / 2,
+};
 const isCall = (s: SituationMeta) => s.mode === "phone" || s.mode === "video" || s.location === "phone";
 /** A point `d` metres in front of someone facing `rot` (0 = +Z), turned towards them. */
 function inFrontOf(x: number, z: number, rot: number, d: number) {
@@ -3736,6 +3741,7 @@ export class Game implements GameApi {
     // Keep the visible view while the talk chunk or measured panel is pending.
     const awaitingShot = actorTalk && !this.rig.talk;
     const readingCabinet = mode?.id === "arcade";
+    this.rig.gateway = this.zone.id === "town" && !blocked && !mode && !riding && !this.swimming ? RING_GATEWAY : undefined;
     if (!awaitingShot && !readingCabinet) {
       const standFrame = this.taxiStandFrame();
       this.rig.update(dt, this.heading, speed > 0.7, true, (st.settings.cameraFollow || !!riding) && !this.pointer.down, standFrame);
