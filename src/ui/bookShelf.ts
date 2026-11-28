@@ -2,7 +2,7 @@ import type { BookCatalog, BookChapter, ShelfBook } from "../radio/books";
 import type { BookSource } from "../radio/bookChannel";
 import type { TalkProgressData } from "../radio/talkProgress";
 
-export interface ShelfEntry extends Pick<ShelfBook, "id" | "title" | "helperTitle" | "cover" | "author" | "level" | "chapters"> {
+export interface ShelfEntry extends Pick<ShelfBook, "id" | "title" | "helperTitle" | "cover" | "author" | "level" | "chapters" | "motion"> {
   kind: "books" | "stories";
 }
 
@@ -11,7 +11,7 @@ export function shelfEntries(catalog: BookCatalog): ShelfEntry[] {
     ...catalog.books.map((book): ShelfEntry => ({ ...book, kind: "books" })),
     ...catalog.stories.map((story): ShelfEntry => ({
       ...story, kind: "stories", chapters: [story], author: "", cover: {},
-      level: catalog.modules.find((module) => module.number === story.module)?.name ?? "",
+      level: catalog.modules.find((module) => module.number === story.module)?.name || story.level || "",
     })),
   ];
 }

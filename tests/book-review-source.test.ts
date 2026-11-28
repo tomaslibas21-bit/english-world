@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createBookReviewSource } from "../src/content/bookReviewSource";
+import { createBookReviewSource, spanishReviewProfile } from "../src/content/bookReviewSource";
 import { bookSource, EM_BOOK_PROFILE } from "../src/content/bookSource";
+import { normalizeBookCatalog } from "../src/radio/books";
 import type { TalkProfile } from "../src/radio/talkProgress";
+import { shelfEntries } from "../src/ui/bookShelf";
 
 const site = "http://review.test:8720";
 const emRoot = "/__files/em-lt";
@@ -126,6 +128,9 @@ describe("local review source", () => {
     ]);
     expect(catalog.books[0].chapters[0].selection.nextChapterId).toBe("BOOK-CANT-02");
     expect(catalog.stories.map((story) => story.id)).toEqual(["TOM-001"]);
+    expect(catalog.books.map((book) => book.motion)).toEqual([
+      "/art/higgsfield/motion/BOOK-CANT.mp4", "/art/higgsfield/motion/BOOK-OZ.mp4",
+    ]);
     expect(catalog.books[0].cover).toEqual({
       160: "/art/s/books/BOOK-CANT.9fa4a49e.160.webp", 320: "/art/s/books/BOOK-CANT.9fa4a49e.320.webp",
     });
@@ -159,6 +164,7 @@ describe("local review source", () => {
     const { source } = setup(spanishRoutes(profile), profile);
     const { books } = await source.catalog();
     expect(books[0].cover[320]).toBe("/art/s/books/BK01.65adb81f.320.webp");
+    expect(books[0].motion).toBe("/art/higgsfield/motion/BK01.mp4");
     const item = await source.load(books[0].chapters[0].selection);
     expect(item.issues).toEqual({});
     expect(item.tracks.paired?.cues[0]).toMatchObject({
@@ -168,6 +174,24 @@ describe("local review source", () => {
     expect(item.tracks.target?.cues[1].sentenceId).toBe("BK01-01-intro-01");
     expect(item.tracks.helper?.recording()).toContain(profile === "sme-en" ? "/audio/v1/EN/" : "/audio/v1/LT/");
     expect(source.links(item.chapter).audio("target")).toBe(`${profile === "sme-en" ? "/books" : "/knygos"}/audio/BK01-01?mode=english`);
+  });
+
+  it("exposes motion for all 20 English and 10 Spanish book IDs and keeps stories still", () => {
+    const english = ["AWAKE", "CANT", "CAROL", "DORIAN", "DRAC", "EARNEST", "FRANK", "FROME", "GATSBY",
+      "HEIGHTS", "HOLMES", "HOUND", "JEKYLL", "NOTE", "OZ", "PRIDE", "SCREW", "TIME", "WILD", "WORLD"].map((id) => `BOOK-${id}`);
+    const spanish = Array.from({ length: 10 }, (_, i) => `BK${String(i + 1).padStart(2, "0")}`);
+    const books = [...english, ...spanish, "BK11", "BOOK-OTHER"].map((id) => ({ id, title: id, chapters: [] }));
+    const stories = [{ id: "BOOK-CANT", n: 1, title: "A story" }, { id: "BK01", n: 2, title: "Una historia" }];
+    for (const profile of [EM_BOOK_PROFILE, spanishReviewProfile("sme-en"), spanishReviewProfile("sm-lt")]) {
+      const eligible = profile.id === "em-lt" ? english : spanish;
+      expect([...profile.motion!]).toEqual(eligible);
+      const entries = shelfEntries(normalizeBookCatalog(profile, { books }, { stories, modules: [] }));
+      for (const entry of entries) {
+        if (entry.kind === "books" && eligible.includes(entry.id)) {
+          expect(entry.motion).toBe(`/art/higgsfield/motion/${entry.id}.mp4`);
+        } else expect(entry).not.toHaveProperty("motion");
+      }
+    }
   });
 
   it("keeps paired narration and text when a review-only mono sidecar is missing", async () => {

@@ -82,7 +82,7 @@ try {
           });
         };
         // Track resources actually submitted to WebGL and remove them on disposal. Retain duplicate names
-        // so an orphaned atlas, jacket or page block from a previous visit fails the ownership check.
+        // so an orphaned atlas or jacket from a previous visit fails the ownership check.
         const live = new Map();
         const track = (kind, resource, name) => {
           if (!resource || live.has(resource.uuid)) return;
@@ -156,9 +156,11 @@ try {
           g.rig.snap();
         }, facing);
       };
-      const artReady = () => page.waitForFunction(() =>
-        window.__ew.game.zone.group.getObjectByName("library-jackets")?.userData.bookIds.length > 0,
-      null, { timeout: 15_000 });
+      const artReady = () => page.waitForFunction(() => {
+        const { group } = window.__ew.game.zone;
+        const jackets = group.getObjectByName("library-jackets");
+        return jackets?.userData.bookIds.length === 2 && !group.getObjectByName("library-pages");
+      }, null, { timeout: 15_000 });
       const settle = () => page.waitForTimeout(1200);
       const sample = () => page.evaluate(() => {
         const g = window.__ew.game, info = g.renderer.info;
@@ -199,6 +201,27 @@ try {
             assert.equal(await prompt.locator(`small[lang=${learner}]`).count(), 1);
             assert.equal(await page.locator(".act-btn").count(), 0, "One bilingual touch action");
           }
+          if (["doorstep", "display"].includes(state) && width < height) assert(await page.evaluate(({ atDisplay, width, height }) => {
+            const g = window.__ew.game, { cam, presentedLook, interiorView } = g.rig;
+            const { portrait, approach } = interiorView.display;
+            if (atDisplay) {
+              const arm = cam.position.clone().sub(presentedLook);
+              if (Math.abs(Math.atan2(arm.y, arm.z) - portrait.pitch) > 0.02) return false;
+            }
+            const position = g.zone.group.getObjectByName("library-jackets").geometry.attributes.position;
+            const vertex = g.player.root.position.clone();
+            for (let i = 0; i < position.count; i += 4) {
+              const corners = [0, 1, 2, 3].map(j => vertex.clone().fromBufferAttribute(position, i + j).project(cam));
+              if (corners.some(p => Math.abs(p.x) >= 1 || Math.abs(p.y) >= 1) || corners[0].x >= corners[1].x) return false;
+              const xs = corners.map(p => p.x);
+              const pixels = (Math.max(...xs) - Math.min(...xs)) * width / 2;
+              if (!atDisplay && pixels < 12 || atDisplay && height === 844 && (pixels < 65 || pixels > 87)) return false;
+            }
+            if (!atDisplay) return true;
+            const wallBase = vertex.set(approach.x, 0, -g.zone.interior.d / 2).project(cam).y;
+            const head = g.player.headJoint.getWorldPosition(vertex).project(cam).y;
+            return (height !== 844 || wallBase >= 0.6) && head < -0.55 && head > -1;
+          }, { atDisplay: state === "display", width, height }), "Portrait framing keeps both raised jackets upright and the head low in the arrival shot");
           if (chairIndex !== undefined) assert(await page.evaluate(index => {
             const { game, store } = window.__ew;
             const chair = game.rig.libraryChairFocus, glow = game.zone.group.getObjectByName("library-chair-glow");
@@ -270,7 +293,7 @@ try {
         await page.waitForFunction(() => document.activeElement?.hasAttribute("data-library-stand"));
       };
       await activate("Explorar libros");
-      await shelf.locator('[data-book="BK01"]').waitFor();
+      await shelf.locator("#cover-BK01").waitFor();
       assert.equal(await page.locator(".radio-set").count(), 0);
       assert.equal(await page.evaluate(() => window.__libraryBookPlayer.getSnapshot().selection), null);
       await press(shelf.locator("[data-pad-back]"));
@@ -279,7 +302,7 @@ try {
       await capture("chair", 0);
       await activate(phone ? "Leer" : "Sentarse a leer");
       await seated(0);
-      await press(shelf.locator('[data-book="BK01"]'));
+      await press(shelf.locator("#cover-BK01"));
       await page.evaluate(() => window.__ew.store.getState().setSettings({ volume: 0.65 }));
       await press(shelf.locator("#chapter-BK01-01"));
       const playing = () => page.waitForFunction(() => window.__ew.radio.books.player.getSnapshot().status === "playing");

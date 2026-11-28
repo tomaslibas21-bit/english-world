@@ -75,7 +75,8 @@ export function RadioTool({ phone = false, shortcut = true }: { phone?: boolean;
 function BookDialogs() {
   const s = useRadio((state) => state);
   return <>
-    {s.shelfOpen && radio.books && <BookPicker key={s.library?.bookId} channel={radio.books} bookId={s.library?.bookId} covered={s.readerOpen || s.settingsOpen} />}
+    {s.shelfOpen && radio.books && <BookPicker key={s.library?.bookId} channel={radio.books} bookId={s.library?.bookId}
+      cabinet={!s.library} covered={s.readerOpen || s.settingsOpen} />}
     {s.readerOpen && radio.books && <BookReader channel={radio.books} covered={s.settingsOpen} restoreFocus={!s.library} />}
     {s.settingsOpen && radio.books && <TalkSettings channel={radio.books} />}
   </>;

@@ -1,4 +1,4 @@
-import { Box3, Group, Matrix4, Mesh, Light, Raycaster, Vector3, type MeshBasicMaterial, type MeshLambertMaterial, type BufferGeometry } from "three";
+import { Box3, Group, Matrix4, Mesh, Light, Raycaster, SkinnedMesh, Vector3, type MeshBasicMaterial, type MeshLambertMaterial, type BufferGeometry } from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -7,6 +7,7 @@ import { hasLibraryShelf, LIBRARY_PROFILE, LIBRARY_COPY } from "../../src/conten
 import { LOCATIONS } from "../../src/content/locations";
 import { iconForEmoji } from "../../src/ui/icons";
 import { Game } from "../../src/game/Game";
+import { buildCaseBooks, buildDisplayPiles, buildDisplayShelf, buildDisplayStands, DISPLAY_JACKETS } from "../../src/game/library/bookPiles";
 import { readingHeadphones, readingSeatShot } from "../../src/game/library/readingSeat";
 import { Gait, Hop, Steer } from "../../src/game/movement";
 import { audio } from "../../src/game/audio";
@@ -20,7 +21,8 @@ import { buildTownField, buildTownLedges, TOWN_WEST } from "../../src/game/townC
 import { THEME } from "../../src/game/world/theme";
 import { buildTown } from "../../src/game/world/town";
 import { getInterior } from "../../src/game/world/interiors";
-import { LIBRARY_CHAIRS, LIBRARY_STOPS, LIBRARY_VIEW } from "../../src/game/world/libraryRoom";
+import { furnishLibrary, LIBRARY_CHAIRS, LIBRARY_DISPLAY, LIBRARY_STOPS, LIBRARY_VIEW } from "../../src/game/world/libraryRoom";
+import { Colliders } from "../../src/game/world/util";
 import { townCanvasDocument } from "../../tools/town-canvas-stub";
 
 vi.mock("../../src/content/library", async (original) => ({
@@ -33,7 +35,7 @@ vi.mock("../../src/state/store", async (load) => {
 });
 
 beforeEach(() => vi.stubGlobal("document", townCanvasDocument()));
-afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 export function checkLibraryLayer(profile: "sme-en" | "sm-lt", name: string, browse: string) {
   it("renders one bilingual touch action on each side of the library door", async () => {
@@ -298,9 +300,9 @@ it("keeps the center aisle, exit and all three approaches free at avatar width",
 });
 
 
-it("shows the shelves, jackets and both reading lamps in the doorway composition at every review size", () => {
+it("retains the full doorway composition in landscape and on desktop", () => {
   const room = getInterior("library")!;
-  for (const [width, height] of [[390, 844], [390, 664], [844, 390], [1280, 800]]) {
+  for (const [width, height] of [[844, 390], [1280, 800]]) {
     const rig = new CameraRig(width / height);
     rig.mode = "interior"; rig.interiorBounds = { w: room.w, d: room.d }; rig.interiorView = room.camera;
     rig.target.set(room.spawn.x, 0, room.spawn.z);
@@ -347,6 +349,128 @@ it("frames the tiled bird on the back wall above the first chair and lamp", () =
   }
 });
 
+const triangles = (g: BufferGeometry) => (g.index?.count ?? g.attributes.position.count) / 3;
+const cloth = { bindings: ["navy", "sienna", "olive"], pages: "ivory", warmPages: "linen", ribbon: "red" };
+
+it("builds eight hand-sized piles with a face-coloured box per buried book and angled top copies", () => {
+  const parts: BufferGeometry[] = [];
+  buildDisplayPiles((g) => parts.push(g), (g) => parts.push(g), cloth, false);
+  expect(parts).toHaveLength(30 + 8 * 4);
+  let part = 0;
+  for (const { x, z, count } of [
+    { x: -2.20, z: -0.12, count: 4 }, { x: -1.81, z: 0.12, count: 6 },
+    { x: -1.05, z: -0.12, count: 3 }, { x: -0.32, z: 0.16, count: 6 },
+    { x: 0.30, z: 0.16, count: 4 }, { x: 0.96, z: -0.12, count: 5 },
+    { x: 1.77, z: 0.12, count: 6 }, { x: 2.18, z: -0.12, count: 4 },
+  ]) {
+    let bottom = 1.06;
+    for (let layer = 0; layer < count; layer++) {
+      const isTop = layer === count - 1;
+      const base = parts[part], lid = isTop ? parts[part + 1] : base;
+      part += isTop ? 4 : 1;
+      base.computeBoundingBox(); lid.computeBoundingBox();
+      const top = lid.boundingBox!.max.y;
+      const center = lid.boundingBox!.getCenter(new Vector3());
+      const size = lid.boundingBox!.getSize(new Vector3());
+      expect(center.x).toBeCloseTo(x, 1);
+      expect(center.z).toBeCloseTo(z, 1);
+      expect(base.boundingBox!.min.y).toBeCloseTo(bottom);
+      expect(top - bottom).toBeGreaterThanOrEqual(0.035);
+      expect(top - bottom).toBeLessThanOrEqual(0.045);
+      bottom = top;
+      if (isTop) {
+        const vertices = lid.attributes.position;
+        const edge = new Vector3().fromBufferAttribute(vertices, 9).sub(new Vector3().fromBufferAttribute(vertices, 8));
+        size.x = edge.length();
+        size.z = new Vector3().fromBufferAttribute(vertices, 10).distanceTo(new Vector3().fromBufferAttribute(vertices, 8));
+        const angle = Math.abs(Math.atan2(edge.z, Math.abs(edge.x))) * 180 / Math.PI;
+        expect(angle).toBeGreaterThanOrEqual(3);
+        expect(angle).toBeLessThanOrEqual(6);
+      } else {
+        expect(triangles(base)).toBe(12);
+        expect(new Set(base.attributes.color.array).size).toBeGreaterThan(3);
+      }
+      expect(size.x).toBeGreaterThanOrEqual(0.20);
+      expect(size.x).toBeLessThanOrEqual(0.22);
+      expect(size.z).toBeGreaterThanOrEqual(0.28);
+      expect(size.z).toBeLessThanOrEqual(0.30);
+    }
+  }
+  for (const part of parts) part.dispose();
+});
+
+it("supports each raised display copy with two wooden parts and a baked cloth-and-page block", () => {
+  const stands: BufferGeometry[] = [], copies: BufferGeometry[] = [];
+  buildDisplayStands((g) => stands.push(g), (g) => copies.push(g), cloth, THEME.library.endGrain);
+  expect(stands).toHaveLength(4);
+  expect(copies).toHaveLength(2);
+  for (const [i, book] of DISPLAY_JACKETS.entries()) {
+    expect(book).toMatchObject({ x: [-0.32, 0.30][i], width: 0.30, height: 0.44 });
+    stands[2 * i].computeBoundingBox();
+    copies[i].computeBoundingBox();
+    const foot = stands[2 * i].boundingBox!, copy = copies[i].boundingBox!;
+    expect(foot.min.y).toBeCloseTo(book.pileTop);
+    expect(foot.max.y).toBeGreaterThan(copy.min.y);
+    expect(copy.getSize(new Vector3()).x).toBeCloseTo(0.30);
+    expect(new Set(copies[i].attributes.color.array).size).toBeGreaterThan(3);
+  }
+  for (const geometry of [...stands, ...copies]) geometry.dispose();
+});
+
+it("fills case shelves with three breathing runs of 8 + 7 + 5 and the display shelf with three runs of 12", () => {
+  const boxes: BufferGeometry[] = [];
+  const add = (g: BufferGeometry) => { g.computeBoundingBox(); boxes.push(g); };
+  buildCaseBooks(add, cloth.bindings, 2.94, 0, 0.24, 2, false);
+  expect(boxes).toHaveLength(20);
+  const span = (first: number, last: number) => boxes[last].boundingBox!.max.x - boxes[first].boundingBox!.min.x;
+  const gap = (last: number) => boxes[last + 1].boundingBox!.min.x - boxes[last].boundingBox!.max.x;
+  const fill = (span(0, 7) + span(8, 14) + span(15, 19)) / 2.94;
+  expect(fill).toBeGreaterThanOrEqual(0.65);
+  expect(fill).toBeLessThanOrEqual(0.70);
+  const bindings = boxes.reduce((sum, box) => sum + box.boundingBox!.max.x - box.boundingBox!.min.x, 0) / 2.94;
+  expect(bindings).toBeGreaterThanOrEqual(0.65);
+  expect(gap(7)).toBeGreaterThan(0.2);
+  expect(gap(14)).toBeGreaterThan(0.2);
+  for (const box of boxes.splice(0)) box.dispose();
+  buildDisplayShelf(add, cloth.bindings, 0.28);
+  expect(boxes).toHaveLength(36);
+  expect(gap(11)).toBeGreaterThan(0.2);
+  expect(gap(23)).toBeGreaterThan(0.2);
+  for (const box of boxes) box.dispose();
+});
+
+it("merges phone and computer books into the same furniture material within budget", () => {
+  const saved = useStore.getState().settings;
+  const build = (width: number, fine: boolean, quality: "high" | "low") => {
+    useStore.setState({ settings: { ...saved, quality } });
+    vi.stubGlobal("innerWidth", width);
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(pointer: fine)" && fine }));
+    const g = new Group();
+    furnishLibrary({ g, col: new Colliders() });
+    const furniture = g.getObjectByName("library-furniture") as Mesh<BufferGeometry, MeshLambertMaterial>;
+    const count = triangles(furniture.geometry);
+    expect(furniture.geometry.groups).toHaveLength(0);
+    expect(furniture.material.vertexColors).toBe(true);
+    expect(g.children.map(({ name }) => name)).toEqual(["library-furniture", "library-lamps", "library-chair-glow"]);
+    for (const mesh of g.children as Mesh[]) {
+      mesh.geometry.dispose();
+      if (!Array.isArray(mesh.material)) mesh.material.dispose();
+    }
+    return count;
+  };
+  try {
+    const phone = build(390, false, "high");
+    expect(phone - 5063).toBe(72);
+    expect(build(1280, false, "high")).toBe(phone);
+    expect(build(1280, true, "low")).toBe(phone);
+    expect(build(990, true, "high")).toBe(phone);
+    const computer = build(1280, true, "high");
+    expect(computer - 5195).toBe(72);
+    expect(computer - phone).toBe(132);
+    expect(computer - phone).toBeLessThanOrEqual(300);
+  } finally { useStore.setState({ settings: saved }); }
+});
+
 const ids = ["BK01", "BK02", "BK03", "BK04"];
 function shelfRequests(books = ids) {
   const fetch = vi.fn(async (url: string) => url === "/knygos/index.json"
@@ -356,7 +480,7 @@ function shelfRequests(books = ids) {
   return fetch;
 }
 
-it("batches the four uncropped jackets, fits the phone budgets and releases every visit's art", async () => {
+it("batches two raised jackets, fits the phone budgets and releases every visit's art", async () => {
   const room = getInterior("library")!, fetch = shelfRequests();
   const close = vi.fn();
   vi.stubGlobal("createImageBitmap", async () => ({ width: 160, height: 241, close }));
@@ -367,16 +491,25 @@ it("batches the four uncropped jackets, fits the phone budgets and releases ever
     const leave = room.onEnter!(room.group);
     await vi.waitFor(() => expect(room.group.getObjectByName("library-jackets")).toBeDefined());
     const jackets = room.group.getObjectByName("library-jackets") as Mesh<BufferGeometry, MeshBasicMaterial>;
-    expect(fetch.mock.calls.filter(([url]) => url.endsWith(".160.webp"))).toHaveLength(4 * (visit + 1));
-    expect(close).toHaveBeenCalledTimes(4 * (visit + 1));
-    expect(jackets.userData.bookIds).toEqual(ids);
+    expect(fetch.mock.calls.filter(([url]) => url.endsWith(".160.webp"))).toHaveLength(2 * (visit + 1));
+    expect(close).toHaveBeenCalledTimes(2 * (visit + 1));
+    expect(jackets.userData.bookIds).toEqual(ids.slice(0, 2));
     expect(fetch).toHaveBeenCalledWith("/art/s/books/BK01.65adb81f.160.webp", expect.anything());
-    const pages = room.group.getObjectByName("library-pages") as Mesh<BufferGeometry, MeshLambertMaterial>;
-    expect(pages).toBeDefined();
-    expect(pages.geometry.index!.count / 3).toBe(48);
-    const cover = jackets.geometry.attributes.position;
-    const bottom = new Vector3().fromBufferAttribute(cover, 2), top = new Vector3().fromBufferAttribute(cover, 0);
-    expect(top.distanceTo(bottom)).toBeCloseTo(1.30);
+    expect(room.group.getObjectByName("library-pages")).toBeUndefined();
+    expect(jackets.geometry.index!.count / 3).toBe(4);
+    for (const [i, book] of DISPLAY_JACKETS.entries()) {
+      const cover = jackets.geometry.attributes.position;
+      const bottom = new Vector3().fromBufferAttribute(cover, i * 4 + 2);
+      const top = new Vector3().fromBufferAttribute(cover, i * 4);
+      const edge = top.clone().sub(bottom);
+      expect(bottom.y).toBeGreaterThan(book.pileTop);
+      expect(edge.length()).toBeCloseTo(0.436);
+      expect(Math.atan2(edge.y, -edge.z) * 180 / Math.PI).toBeCloseTo(55);
+      const center = bottom.clone().lerp(new Vector3().fromBufferAttribute(cover, i * 4 + 1), 0.5);
+      const ray = new Raycaster(center.clone().add(new Vector3(0, 0, 1)), new Vector3(0, 0, -1));
+      const hit = ray.intersectObject(jackets)[0];
+      expect(jackets.userData.bookIds[Math.floor(hit.faceIndex! / 2)]).toBe(ids[i]);
+    }
     const map = jackets.material.map!, canvas = map.image as HTMLCanvasElement;
     expect(map.image).toMatchObject({ width: 512, height: 512 });
     expect(map.generateMipmaps).toBe(false);
@@ -412,15 +545,15 @@ it("batches the four uncropped jackets, fits the phone budgets and releases ever
     if (visit === 0) console.info("Library geometry budget", { meshes: library.length, materials: materials.size, triangles, bytes, fullRoomMeshes: meshes().length });
     headphones.geometry.dispose();
     const disposed = vi.fn();
-    for (const resource of [map, jackets.material, jackets.geometry, pages.material, pages.geometry]) resource.addEventListener("dispose", disposed);
+    for (const resource of [map, jackets.material, jackets.geometry]) resource.addEventListener("dispose", disposed);
     leave();
-    expect(disposed).toHaveBeenCalledTimes(5);
+    expect(disposed).toHaveBeenCalledTimes(3);
     expect(meshes()).toHaveLength(baseCount);
     expect(canvas.width).toBe(0);
   }
 });
 
-it("selects each face-out jacket from the doorway and opens that book at the display", async () => {
+it("routes raised cover taps to the book and a clear tabletop tap to Browse", async () => {
   const room = getInterior("library")!, width = 390, height = 844;
   shelfRequests();
   vi.stubGlobal("createImageBitmap", async () => ({ width: 160, height: 241, close() {} }));
@@ -440,53 +573,146 @@ it("selects each face-out jacket from the doorway and opens that book at the dis
       zone: { id: "library", group: room.group }, rig, raycaster: new Raycaster(), rides: {}, modes: {}, walkTo,
       renderer: { domElement: { getBoundingClientRect: () => ({ width, height, left: 0, top: 0 }) } }, onLibraryShelf: shelf,
     });
-    for (const [i, bookId] of ids.entries()) {
-      const vertices = jackets.geometry.attributes.position;
-      const center = new Vector3().fromBufferAttribute(vertices, i * 4)
-        .lerp(new Vector3().fromBufferAttribute(vertices, i * 4 + 3), 0.5).project(rig.cam);
-      game["onClick"]((center.x + 1) * width / 2, (1 - center.y) * height / 2);
-      const { x, z } = LIBRARY_STOPS[0].approach;
-      expect(walkTo).toHaveBeenLastCalledWith(x, z, { kind: "library", id: "display", bookId });
-      game["autoTarget"] = walkTo.mock.lastCall![2];
-      game["arrived"]();
-      expect(shelf).toHaveBeenLastCalledWith(bookId);
+    const { x, z, approach } = LIBRARY_DISPLAY;
+    for (const [px, pz] of [[0, 3.4], [approach.x, approach.z + 0.35]]) {
+      rig.target.set(px, 0, pz); rig.snap(); rig.applyPose(); rig.cam.updateMatrixWorld(true);
+      for (const [i, bookId] of ids.slice(0, 2).entries()) {
+        const vertices = jackets.geometry.attributes.position;
+        const center = new Vector3().fromBufferAttribute(vertices, i * 4)
+          .lerp(new Vector3().fromBufferAttribute(vertices, i * 4 + 3), 0.5).project(rig.cam);
+        game["onClick"]((center.x + 1) * width / 2, (1 - center.y) * height / 2);
+        expect(walkTo).toHaveBeenLastCalledWith(approach.x, approach.z, { kind: "library", id: "display", bookId });
+        game["autoTarget"] = walkTo.mock.lastCall![2];
+        game["arrived"]();
+        expect(shelf).toHaveBeenLastCalledWith(bookId);
+      }
     }
+    const table = new Vector3(x, 1.06, z + 0.4).project(rig.cam);
+    game["onClick"]((table.x + 1) * width / 2, (1 - table.y) * height / 2);
+    expect(walkTo).toHaveBeenLastCalledWith(approach.x, approach.z, { kind: "library", id: "display", bookId: undefined });
+    game["autoTarget"] = walkTo.mock.lastCall![2];
+    game["arrived"]();
+    expect(shelf).toHaveBeenLastCalledWith(undefined);
   } finally { leave(); }
 });
 
-it("enlarges every jacket over the last two metres and returns to the doorway view on retreat", async () => {
+it("shows readable portrait jackets from the door and keeps the arrival face in frame", async () => {
   const room = getInterior("library")!, stop = LIBRARY_STOPS[0].approach;
   shelfRequests();
-  vi.stubGlobal("createImageBitmap", async () => ({ width: 160, height: 250, close() {} }));
+  vi.stubGlobal("createImageBitmap", async () => ({ width: 160, height: 241, close() {} }));
   const leave = room.onEnter!(room.group);
+  const player = new Character({
+    skin: "#f2d3bd", hair: { style: "long", color: "#7b4a2a" }, top: "#3b8ea5", bottom: "#2d3142", female: true,
+  });
   try {
     await vi.waitFor(() => expect(room.group.getObjectByName("library-jackets")).toBeDefined());
     const vertices = (room.group.getObjectByName("library-jackets") as Mesh).geometry.attributes.position;
+    const skin = player.root.children.find((child): child is SkinnedMesh => child instanceof SkinnedMesh)!;
+    const headBones = new Set<number>();
+    player.headJoint.traverse((joint) => {
+      const index = skin.skeleton.bones.findIndex((bone) => bone === joint);
+      if (index !== -1) headBones.add(index);
+    });
+    const { skinIndex } = skin.geometry.attributes;
+    const head = Array.from({ length: skinIndex.count }, (_, i) => i).filter((i) => headBones.has(skinIndex.getX(i)));
+    expect(head.length).toBeGreaterThan(0);
+    player.update(0);
+    player.root.rotation.y = Math.PI;
     for (const [w, h] of [[390, 844], [390, 664], [844, 390], [1280, 800]]) {
       const rig = new CameraRig(w / h);
       rig.mode = "interior"; rig.interiorView = room.camera;
       rig.cam.fov = rig.fovFor(w, h, false); rig.cam.updateProjectionMatrix();
       rig.target.set(room.spawn.x, 0, room.spawn.z); rig.snap();
-      const widths = (z: number) => {
-        rig.target.set(stop.x, 0, z);
-        for (let i = 0; i < 120; i++) rig.update(1 / 60, 0, false, false, true);
-        rig.cam.updateMatrixWorld();
-        return ids.map((_, i) => {
+      const jacketWidths = () => {
+        return DISPLAY_JACKETS.map((_, i) => {
           const corners = [0, 1, 2, 3].map((j) => new Vector3().fromBufferAttribute(vertices, i * 4 + j).project(rig.cam));
           expect(corners.every((p) => Math.abs(p.x) < 1 && Math.abs(p.y) < 1 && Math.abs(p.z) < 1)).toBe(true);
-          return Math.min(corners[1].x - corners[0].x, corners[3].x - corners[2].x) * w / 2;
+          expect(corners[0].x).toBeLessThan(corners[1].x);
+          expect(corners[0].y).toBeGreaterThan(corners[2].y);
+          const xs = corners.map((p) => p.x);
+          return (Math.max(...xs) - Math.min(...xs)) * w / 2;
         });
       };
-      const wide = widths(stop.z + 2), halfway = widths(stop.z + 1), near = widths(stop.z + 0.3);
-      const retreat = widths(stop.z + 2);
-      for (const i of ids.keys()) {
+      rig.applyPose(); rig.cam.updateMatrixWorld(true);
+      const doorway = jacketWidths();
+      if (w < h) {
+        for (const width of doorway) expect(width).toBeGreaterThanOrEqual(12);
+        for (let offset = 2; offset >= 0.35; offset -= 0.025) {
+          rig.target.set(stop.x, 0, stop.z + offset);
+          rig.snap(); rig.applyPose(); rig.cam.updateMatrixWorld(true);
+          jacketWidths();
+        }
+      }
+      const frameAt = (distance: number) => {
+        rig.target.set(stop.x, 0, stop.z + distance);
+        for (let i = 0; i < 120; i++) rig.update(1 / 60, 0, false, false, true);
+        rig.cam.updateMatrixWorld();
+        return jacketWidths();
+      };
+      const wide = frameAt(2), wideAim = rig.presentedLook.clone();
+      const halfway = frameAt(1.175), halfwayAim = rig.presentedLook.clone();
+      const near = frameAt(0.35), nearAim = rig.presentedLook.clone();
+      const display = LIBRARY_VIEW.display!;
+      const frame = w < h ? display.portrait : display;
+      expect(nearAim.distanceTo(new Vector3(...frame.look))).toBeCloseTo(0);
+      expect(halfwayAim.distanceTo(wideAim.lerp(nearAim, 0.5))).toBeCloseTo(0);
+      const arm = rig.cam.position.clone().sub(nearAim);
+      expect(Math.atan2(arm.y, arm.z)).toBeCloseTo(frame.pitch);
+      const table = LIBRARY_DISPLAY;
+      const tabletop = [-1, 1].flatMap((x) => [-1, 1].map((z) =>
+        new Vector3(table.x + x * table.w / 2, 1.06, table.z + z * table.d / 2).project(rig.cam)));
+      if (w < h) {
+        const bareWall = (1 - new Vector3(table.x, 0, -room.d / 2).project(rig.cam).y) / 2;
+        if (h === 844) {
+          expect(bareWall).toBeLessThanOrEqual(0.45); // b21: an upright front view keeps some wall above the table
+          for (const pixels of near) {
+            expect(pixels).toBeGreaterThanOrEqual(45);
+            expect(pixels).toBeLessThanOrEqual(85);
+          }
+        }
+        for (const offset of [0, 0.35]) {
+          player.root.position.set(stop.x, 0, stop.z + offset);
+          player.root.updateMatrixWorld(true);
+          skin.skeleton.update();
+          const ys = head.map((i) => skin.getVertexPosition(i, new Vector3()).applyMatrix4(skin.matrixWorld).project(rig.cam).y);
+          // The normal route stops short of the mark. At either position, keep the entire head in frame.
+          expect(Math.min(...ys)).toBeGreaterThan(-1);
+          if (offset === 0.35) expect(Math.max(...ys)).toBeLessThan(-0.2);
+        }
+      } else if (w === 1280) {
+        const xs = tabletop.map((p) => p.x);
+        expect((Math.max(...xs) - Math.min(...xs)) / 2).toBeCloseTo(0.75, 2);
+      }
+      const retreat = frameAt(2);
+      for (const i of DISPLAY_JACKETS.keys()) {
         expect(halfway[i]).toBeGreaterThan(wide[i]);
         expect(near[i]).toBeGreaterThan(halfway[i]);
-        expect(near[i]).toBeGreaterThanOrEqual(w >= 1000 ? 70 : 44);
         expect(retreat[i]).toBeCloseTo(wide[i], 3);
       }
     }
-  } finally { leave(); }
+  } finally { player.dispose(); leave(); }
+});
+
+it("uses a near-frame hysteresis under reduced motion and gives chair framing priority", () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(prefers-reduced-motion: reduce)" }));
+  const rig = new CameraRig(390 / 844);
+  rig.mode = "interior";
+  rig.interiorView = LIBRARY_VIEW;
+  const display = LIBRARY_VIEW.display!;
+  const { x, z } = display.approach;
+  rig.target.set(x, 0, z + 2);
+  rig.snap();
+  const aim = (offset: number) => {
+    rig.target.set(x, 0, z + offset);
+    rig.update(1 / 60, 0, false, false, true);
+    return rig.presentedLook.toArray();
+  };
+  expect(aim(0.4)).toEqual([...LIBRARY_VIEW.portrait!.look]);
+  expect(aim(0.34)).toEqual([...display.portrait.look]);
+  expect(aim(0.45)).toEqual([...display.portrait.look]);
+  expect(aim(0.53)).toEqual([...LIBRARY_VIEW.portrait!.look]);
+  rig.libraryChairFocus = LIBRARY_CHAIRS[0];
+  expect(aim(0)).not.toEqual([...display.portrait.look]);
 });
 
 it("closes a late bitmap after departure without attaching it to the next visit", async () => {
@@ -507,7 +733,7 @@ it("closes a late bitmap after departure without attaching it to the next visit"
   leave();
 });
 
-it("features an unfinished book from the current catalog while requesting at most four thumbnails", async () => {
+it("features an unfinished book from the current catalog while requesting at most two thumbnails", async () => {
   const room = getInterior("library")!;
   const fetch = shelfRequests([...ids, "BK05"]);
   vi.stubGlobal("localStorage", { getItem: (key: string) => key !== "ew-talk-v1:" + LIBRARY_PROFILE ? null : JSON.stringify({
@@ -522,12 +748,12 @@ it("features an unfinished book from the current catalog while requesting at mos
   const leave = room.onEnter!(room.group);
   try {
     await vi.waitFor(() => expect(room.group.getObjectByName("library-jackets")?.userData.bookIds)
-      .toEqual(["BK05", "BK01", "BK02", "BK03"]));
-    expect(fetch.mock.calls.filter(([url]) => url.endsWith(".160.webp"))).toHaveLength(4);
+      .toEqual(["BK05", "BK01"]));
+    expect(fetch.mock.calls.filter(([url]) => url.endsWith(".160.webp"))).toHaveLength(2);
   } finally { leave(); }
 });
 
-it("leaves cloth spines in the empty stands when a thumbnail is missing", async () => {
+it("keeps finished cloth piles and maps the surviving cover when another thumbnail is missing", async () => {
   const room = getInterior("library")!;
   vi.stubGlobal("fetch", async (url: string) => url === "/knygos/index.json"
     ? Response.json({ books: [{ id: "BK01" }, { id: "BK03" }] })
@@ -539,6 +765,20 @@ it("leaves cloth spines in the empty stands when a thumbnail is missing", async 
     await vi.waitFor(() => expect(room.group.getObjectByName("library-jackets")?.userData.bookIds).toEqual(["BK03"]));
     expect(room.group.getObjectByName("library-furniture")).toBeDefined();
     expect(close).toHaveBeenCalledOnce();
+  } finally { leave(); }
+});
+
+it("uses the Spanish review atlas catalog for the active helper profile", async () => {
+  vi.stubEnv("VITE_BOOK_REVIEW", "1");
+  vi.stubEnv("VITE_BOOK_PROFILE", LIBRARY_PROFILE);
+  const room = getInterior("library")!, fetch = shelfRequests(["BK02", "BK01", "BK04", "BK01"]);
+  vi.stubGlobal("createImageBitmap", async () => ({ width: 160, height: 241, close() {} }));
+  const leave = room.onEnter!(room.group);
+  try {
+    await vi.waitFor(() => expect(room.group.getObjectByName("library-jackets")?.userData.bookIds).toEqual(["BK01", "BK04"]));
+    expect(fetch.mock.calls.filter(([url]) => url.endsWith(".webp")).map(([url]) => url)).toEqual([
+      "/art/s/books/BK01.65adb81f.160.webp", "/art/s/books/BK04.ed68dbd8.160.webp",
+    ]);
   } finally { leave(); }
 });
 

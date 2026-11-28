@@ -119,10 +119,10 @@ try {
         await page.screenshot({ path: join(directory, `${learner}-${width}x${height}-${state}.png`) });
       };
       const detail = async () => {
-        const cover = picker.locator('[data-book="BK01"]');
-        await cover.click();
-        const rail = picker.locator(".rail-action");
-        if (await rail.isVisible()) await rail.click();
+        const caption = picker.locator("#cover-BK01");
+        const side = picker.locator('[data-book="BK01"]:not([aria-current]) .carousel-art');
+        if (await side.isVisible()) await side.click();
+        await caption.click();
         await picker.locator("#chapter-BK01-01").waitFor();
       };
       await openSet();
@@ -133,11 +133,41 @@ try {
       await picker.locator('[data-book="BK01"] img').waitFor();
       assert.equal(await picker.getByRole("heading", { name: copy.library, exact: true }).count(), 1);
       assert.equal(await picker.locator(".resume").count(), 0);
-      assert.equal(await picker.locator("[data-cover-expected]").count(), 2);
+      assert.equal(await picker.locator(".carousel-slot img").count(), 2);
+      const shelfLayout = () => picker.locator(".carousel-shelf").evaluate(shelf => {
+        const origin = shelf.getBoundingClientRect();
+        return [".carousel-strip", ".carousel-copy", ".shelf-action", ".carousel-position"].map(selector => {
+          const { x, y, width, height } = shelf.querySelector(selector).getBoundingClientRect();
+          return [x - origin.x, y - origin.y, width, height];
+        });
+      });
+      const stableLayout = await shelfLayout();
+      assert.ok(stableLayout[2][3] >= 44, "The Chapters action is at least 44 px tall");
+      if (width === 390 && height === 844) {
+        const slot = await picker.locator('.carousel-slot[aria-current="true"] .carousel-cover').boundingBox();
+        assert.equal(slot.width, 224);
+        assert.equal(slot.height, 336);
+      }
+      const track = await picker.locator(".carousel-strip").boundingBox();
+      const neighbor = await picker.locator('[data-book="BK04"] .carousel-art').boundingBox();
+      const exposed = Math.min(neighbor.x + neighbor.width, track.x + track.width) - neighbor.x;
+      assert.ok(exposed > 0);
+      await page.mouse.click(neighbor.x + exposed / 2, neighbor.y + neighbor.height / 2);
+      await picker.locator("#cover-BK04").waitFor();
+      assert.equal(await picker.locator(".carousel-position").textContent(), "2 / 2");
+      assert.deepEqual(await shelfLayout(), stableLayout, "Changing jackets keeps the caption, action and counter in place");
+      assert.ok(await picker.locator(".carousel-strip").evaluate(track => {
+        const slot = track.querySelector('[aria-current="true"]').getBoundingClientRect();
+        const { left, width } = track.getBoundingClientRect();
+        return Math.abs(slot.left + slot.width / 2 - (left + width / 2)) <= 2;
+      }));
+      await picker.locator("#cover-BK04").press("ArrowLeft");
+      await picker.locator("#cover-BK01").waitFor();
+      assert.equal(await picker.locator(".carousel-position").textContent(), "1 / 2");
       if (width >= 1000) {
-        assert.equal(await picker.locator(".rail").count(), 0);
+        assert.equal(await picker.getAttribute("data-two-book-shelf"), "true");
         const bounds = await picker.locator(".book-sheet").boundingBox();
-        assert.ok(bounds && bounds.width <= 720 && bounds.height <= 560);
+        assert.ok(bounds && bounds.width <= 880 && bounds.height <= 700);
         await openSet();
         await capture("set-talk-new");
         await set.locator(".book-actions").getByRole("button", { name: copy.browse, exact: true }).click();
@@ -299,9 +329,9 @@ try {
       assert.ok(resume.includes("Cuentos de la selva"));
       assert.ok(resume.includes(targetTitle));
       if (width >= 1000) {
-        assert.equal(await picker.locator(".catalog-card").count(), 2);
-        assert.equal(await picker.locator(".rail").count(), 0);
-        assert.equal((await picker.locator(".book-sheet").boundingBox()).height, 680);
+        assert.equal(await picker.locator(".carousel-slot").count(), 2);
+        assert.equal(await picker.getAttribute("data-two-book-shelf"), "true");
+        assert.equal((await picker.locator(".book-sheet").boundingBox()).height, 750);
       }
       await capture("shelf-continue");
       await page.evaluate(() => window.__ew.store.getState().setSettings({ textSize: 1.3 }));
