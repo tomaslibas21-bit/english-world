@@ -1,9 +1,10 @@
-import { Group } from "three";
+import { Group, Plane, Raycaster, Vector2, Vector3 } from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { audio } from "../src/game/audio";
 import { BilliardsMode } from "../src/game/billiards/mode";
 import { useBilliards, type Phase } from "../src/game/billiards/store";
-import type { TableView } from "../src/game/billiards/table";
+import { FELT_Y, TABLE_X, type TableView } from "../src/game/billiards/table";
+import { POCKETS, RADIUS } from "../src/game/billiards/physics";
 import { CameraRig } from "../src/game/camera";
 import type { GameCharacter } from "../src/game/characters";
 import type { ModeHost } from "../src/game/kit/host";
@@ -14,11 +15,12 @@ function game() {
   const player = { root: new Group(), height: 1.7 } as GameCharacter;
   const tina = { root: new Group(), height: 1.65, rightHand: new Group(), talk: noop, update: noop } as unknown as GameCharacter;
   const rig = new CameraRig(1280 / 800);
+  const drawCue = vi.fn<TableView["drawCue"]>();
   const mode = new BilliardsMode({
     player: () => player, rig, canStart: () => true, prepare: noop, entered: noop, left: noop,
     scoreShot: () => null, updatePose: noop, time: () => 1,
   } as unknown as ModeHost, {
-    table: () => ({ setRack: noop, hideAim: noop, indicate: noop, markCall: noop, sync: noop, drawAim: noop, drawCue: noop }) as unknown as TableView,
+    table: () => ({ setRack: noop, hideAim: noop, indicate: noop, markCall: noop, sync: noop, drawAim: noop, drawCue }) as unknown as TableView,
     tina: () => tina, place: (x, z, rot) => { player.root.position.set(x, 0, z); player.root.rotation.y = rot; }, save: noop,
   });
   const debug = mode.debug()!;
@@ -30,7 +32,7 @@ function game() {
     expect(phases).toContain(useBilliards.getState().phase);
     return debug.state()!;
   }
-  return { mode, debug, clockUntil, rig, player, tina };
+  return { mode, debug, clockUntil, rig, player, tina, drawCue };
 }
 
 beforeEach(() => {
@@ -187,7 +189,7 @@ it.each([
 ] as const)("corrects %s on the felt and strikes once at %ss", async (kind, contact) => {
   const { mode, debug, clockUntil, rig } = game();
   const advance = (dt: number) => mode.update({ dt, time: 1, x: 0, y: 0, brake: false, blocked: false });
-  const rect = { left: 240, top: 20, width: 620, height: 760 } as DOMRect;
+  const rect = { left: 240, right: 860, top: 20, bottom: 780, width: 620, height: 760 } as DOMRect;
   const pockets = () => {
     expect(mode.frameView(1280, 800, rect)).toBe(true);
     return rig.cam.projectionMatrix.toArray();
@@ -246,4 +248,68 @@ it("charges from zero and cancels a pointer pull without releasing a shot", asyn
   } finally {
     mode.exit();
   }
+});
+
+it("selects the nearest 22px felt target even when the tap is outside the rail", async () => {
+  const { mode, debug, clockUntil, rig } = game();
+  const pixel = ({ x, z }: { x: number; z: number }, y: number) => {
+    const p = new Vector3(x, y, z).project(rig.cam);
+    return [(p.x + 1) * 640, (1 - p.y) * 400];
+  };
+  const tap = (x: number, y: number) => mode.action("tap", `${x},${y}`);
+  try {
+    mode.start("solids");
+    await clockUntil("break");
+    debug.shoot(0.08);
+    debug.settle();
+    const { available } = await clockUntil("listen");
+    const ball = { id: available[0], x: -0.45, z: 0 };
+    debug.layout([ball]);
+    const area = { left: 220, top: 22, right: 845, bottom: 252, width: 625, height: 230 } as DOMRect;
+    rig.update(0.05, 0, false, true, true);
+    mode.frameView(1280, 800, area);
+    const [x, y] = pixel(POCKETS.ls, FELT_Y);
+    const ray = new Raycaster();
+    ray.setFromCamera(new Vector2((x - 21) / 640 - 1, 1 - y / 400), rig.cam);
+    const felt = new Plane(new Vector3(0, 1, 0), -FELT_Y);
+    expect(ray.ray.intersectPlane(felt, new Vector3())!.x).toBeLessThan(-TABLE_X - 0.055);
+    tap(x - 23, y);
+    expect(debug.state()?.selection).toEqual({});
+    tap(x - 21, y);
+    expect(debug.state()?.selection).toEqual({ pocket: "ls" });
+    const p = pixel(ball, FELT_Y + RADIUS);
+    expect(Math.hypot(p[0] - x, p[1] - y)).toBeLessThan(19);
+    tap(p[0], p[1]);
+    expect(debug.state()?.correction?.answer).toEqual({ ball: ball.id, pocket: "ls" });
+  } finally { mode.exit(); }
+});
+
+it("sets the phone cue on Tina's announced line and limits withdrawal at the far rail", async () => {
+  vi.stubGlobal("window", { innerWidth: 390, innerHeight: 844, screen: { width: 390, height: 844 }, navigator: { maxTouchPoints: 1 } });
+  const { mode, debug, clockUntil, rig, drawCue } = game();
+  const area = { left: 10, right: 330, top: 86, bottom: 535, width: 320, height: 449 } as DOMRect;
+  try {
+    mode.start("solids");
+    await clockUntil("break");
+    debug.shoot(0.08);
+    debug.settle();
+    await clockUntil("tina");
+    debug.layout([
+      { id: 0, x: 0.2, z: -0.91 }, { id: 10, x: -0.22, z: -0.36 },
+      ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15].map((id, i) =>
+        ({ id, x: -0.40 + i % 5 * 0.19, z: 0.65 + Math.floor(i / 5) * 0.13 })),
+    ]);
+    expect((await clockUntil("listen")).ai).toEqual({ ball: 10, pocket: "ls" });
+    rig.resize(390, 844, false);
+    rig.update(0.05, 0, false, true, true);
+    mode.frameView(390, 844, area);
+    mode.action("ball", "10");
+    mode.action("pocket", "rs");
+    expect(useBilliards.getState()).toMatchObject({ correct: false, phase: "feedback" });
+    const [cue, angle, pull] = drawCue.mock.lastCall!;
+    expect(angle).toBe(debug.state()?.angle);
+    expect(pull).toBeLessThan(RADIUS + 0.16);
+    const tip = new Vector3(cue.x - Math.sin(angle) * pull, FELT_Y + RADIUS, cue.z - Math.cos(angle) * pull).project(rig.cam);
+    expect((1 - tip.y) * 422).toBeGreaterThan(area.top + 5);
+  } finally { mode.exit(); }
 });

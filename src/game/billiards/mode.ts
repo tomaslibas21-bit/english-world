@@ -18,7 +18,7 @@ import { rand } from "../world/util";
 import { chooseShot } from "./ai";
 import { parseCall, sayItCall, type Call } from "./calls";
 import { SayItRound, type SayItCue } from "../kit/sayIt";
-import { ballAt, distance, FOOT, ghostBall, HEAD, headingTo, moving, POCKET_IDS, POCKETS, RADIUS, shoot, STEP, stepBalls, type Ball, type Impact, type Point, type Pocket } from "./physics";
+import { ballAt, distance, FOOT, ghostBall, HALF_LENGTH, HALF_WIDTH, HEAD, headingTo, moving, POCKET_IDS, POCKETS, RADIUS, shoot, STEP, stepBalls, type Ball, type Impact, type Point, type Pocket } from "./physics";
 import { callable, isGroup, judgeShot, otherGroup, ownerGroup, rack, remaining, respot, type Group, type Side, type Winner } from "./rules";
 import { resetBilliards, useBilliards, type Phase } from "./store";
 import { FELT_Y, TABLE_X, TABLE_Z, TABLE_PROMPT, TINA_HOME, type TableView } from "./table";
@@ -118,6 +118,7 @@ export class BilliardsMode implements GameMode {
   private viewport = new Vector2();
   private hit = new Vector3();
   private cueTarget = new Vector3();
+  private tableArea?: DOMRect;
   private lastImpact: Record<Impact, number> = { click: 0, cushion: 0, drop: 0 };
   private actorBox = new Box3();
   private frameBox = new Box3(new Vector3(-TABLE_X - 0.01, FELT_Y - 0.03, -TABLE_Z - 0.01),
@@ -405,6 +406,14 @@ export class BilliardsMode implements GameMode {
     audio.sfx(correct ? "success" : "soft");
     this.correctionLeft = 0.6;
     this.feedbackLength = this.answerDelay = (correct ? 0.8 : 1.4) - WINDUP;
+    this.prepareCue();
+  }
+
+  private prepareCue() {
+    if (!this.ai || !this.round) return;
+    const approach = richFx() ? (this.answerDelay / this.feedbackLength) ** 2 : 0;
+    const withdrawal = reducedMotion() ? 0 : 0.04 + 0.21 * this.ai.power + 0.19 * approach;
+    this.showCue(this.round.balls[0], this.angle - 0.16 * approach, withdrawal);
   }
 
   private setPower(value: number) {
@@ -498,6 +507,36 @@ export class BilliardsMode implements GameMode {
     await this.say("bl_rematch");
   }
 
+  private showCue(cue: Point, angle: number, withdrawal: number) {
+    const dx = Math.sin(angle), dz = Math.cos(angle);
+    const rail = Math.min(
+      dx ? (HALF_WIDTH + cue.x * Math.sign(dx)) / Math.abs(dx) : Infinity,
+      dz ? (HALF_LENGTH + cue.z * Math.sign(dz)) / Math.abs(dz) : Infinity,
+    );
+    withdrawal = clamp(withdrawal, 0, Math.max(0, rail - RADIUS - 0.015));
+    const area = this.tableArea;
+    if (area && withdrawal > 0) {
+      const { innerWidth: width, innerHeight: height } = window;
+      const staysInFrame = (pull: number) => {
+        const tip = this.cueTarget.set(cue.x - dx * pull, FELT_Y + RADIUS, cue.z - dz * pull)
+          .project(this.host.rig.cam);
+        const x = (tip.x + 1) * width / 2, y = (1 - tip.y) * height / 2;
+        // Leave room for the tip and the first part of the shaft by the rail.
+        return x >= area.left + 20 && x <= area.right - 20 && y >= area.top + 20 && y <= area.bottom - 20;
+      };
+      if (!staysInFrame(RADIUS + withdrawal)) {
+        let near = 0, far = withdrawal;
+        for (let i = 0; i < 8; i++) {
+          const mid = (near + far) / 2;
+          if (staysInFrame(RADIUS + mid)) near = mid;
+          else far = mid;
+        }
+        withdrawal = near;
+      }
+    }
+    this.table!.drawCue(cue, angle, RADIUS + withdrawal);
+  }
+
   private advanceShot(dt: number, withSound: boolean) {
     const round = this.round!, shot = this.shot!, balls = round.balls;
     if (shot.windup > 0) {
@@ -505,7 +544,7 @@ export class BilliardsMode implements GameMode {
       shot.windup = Math.max(0, toContact - dt);
       if (shot.windup > 0) {
         const t = reducedMotion() ? 0 : shot.windup / WINDUP;
-        this.table!.drawCue(balls[0], this.angle, RADIUS + (0.04 + 0.21 * shot.power) * t);
+        this.showCue(balls[0], this.angle, (0.04 + 0.21 * shot.power) * t);
         return;
       }
       this.table!.hideAim();
@@ -580,10 +619,8 @@ export class BilliardsMode implements GameMode {
       if (this.answerDelay <= 0) {
         shotDt = -this.answerDelay;
         this.fire(this.ai.power, this.ai.call);
-      } else if (richFx()) {
-        const remaining = this.answerDelay / this.feedbackLength;
-        this.table!.drawCue(round.balls[0], this.angle - 0.16 * remaining ** 2,
-          RADIUS + 0.04 + 0.21 * this.ai.power + 0.19 * remaining ** 2);
+      } else {
+        this.prepareCue();
       }
     }
     if (this.phase === "reply" && (this.replyDelay -= dt) <= 0) this.dialogue.skipTurn();
@@ -652,21 +689,27 @@ export class BilliardsMode implements GameMode {
     const round = this.round!;
     const camera = this.host.rig.cam;
     this.viewport.set(2 * x / window.innerWidth - 1, 1 - 2 * y / window.innerHeight);
-    this.raycaster.setFromCamera(this.viewport, camera);
-    if (!this.raycaster.ray.intersectPlane(this.felt, this.hit)) return;
-    if (Math.abs(this.hit.x) > TABLE_X + 0.055 || Math.abs(this.hit.z) > TABLE_Z + 0.055) return;
     if (this.aiming) {
+      this.raycaster.setFromCamera(this.viewport, camera);
+      if (!this.raycaster.ray.intersectPlane(this.felt, this.hit)) return;
+      if (Math.abs(this.hit.x) > TABLE_X + 0.055 || Math.abs(this.hit.z) > TABLE_Z + 0.055) return;
       if (distance(round.balls[0], this.hit) > 0.025) this.angle = headingTo(round.balls[0], this.hit);
       return;
     }
     if (this.phase !== "listen" && this.phase !== "call") return;
-    const point = (p: Point, height: number) => this.cueTarget.set(p.x, height, p.z).project(camera);
-    const pixels = (p: Vector3) => Math.hypot((p.x - this.viewport.x) * window.innerWidth / 2, (p.y - this.viewport.y) * window.innerHeight / 2);
-    const pocket = POCKET_IDS.find((id) => pixels(point(POCKETS[id], FELT_Y)) < 19);
-    if (pocket) { this.select({ pocket }); return; }
-    const balls = this.validBalls().map((ball) => ({ ball, px: pixels(point(ball, FELT_Y + RADIUS)) }));
-    balls.sort((a, b) => a.px - b.px);
-    if (balls[0]?.px < 20) this.select({ ball: balls[0].ball.id });
+    let nearest: Partial<Call> | undefined;
+    let limit = 22;
+    const consider = (point: Point, height: number, target: Partial<Call>) => {
+      const p = this.cueTarget.set(point.x, height, point.z).project(camera);
+      const pixels = Math.hypot((p.x - this.viewport.x) * window.innerWidth / 2, (p.y - this.viewport.y) * window.innerHeight / 2);
+      if (pixels <= limit) {
+        nearest = target;
+        limit = pixels;
+      }
+    };
+    for (const id of POCKET_IDS) consider(POCKETS[id], FELT_Y, { pocket: id });
+    for (const ball of this.validBalls()) consider(ball, FELT_Y + RADIUS, { ball: ball.id });
+    if (nearest) this.select(nearest);
   }
 
   action(name: string, value?: string | boolean) {
@@ -705,6 +748,7 @@ export class BilliardsMode implements GameMode {
       return false;
     }
     if (!free || !width || !height || free.width <= 12 || free.height <= 12) return false;
+    this.tableArea = free;
     const camera = this.host.rig.cam;
     camera.zoom = 1;
     camera.clearViewOffset();
@@ -779,6 +823,7 @@ export class BilliardsMode implements GameMode {
     this.table!.hideAim();
     this.table!.indicate(null, null, false);
     this.table = null;
+    this.tableArea = undefined;
     const tina = this.world.tina();
     this.host.player().root.visible = true;
     tina?.root.position.set(TINA_HOME.x, 0, TINA_HOME.z);

@@ -129,6 +129,7 @@ export class TableView {
 
   constructor() {
     this.root.name = TABLE_NAME;
+    this.cue.name = "billiards-playing-cue";
     this.root.userData.table = this;
     const wood = solid("#3f251e"), edge = solid("#6a4535", 0.53), brass = solid("#b18a53", 0.48);
     const walnut = new T.MeshStandardMaterial({ map: tableMaps().walnut, roughness: 0.56 });
@@ -300,7 +301,7 @@ export class TableView {
     const dx = Math.sin(angle), dz = Math.cos(angle);
     this.cue.visible = true;
     this.cue.position.set(cue.x - dx * pull, FELT_Y + RADIUS, cue.z - dz * pull);
-    this.cue.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), this.axis.set(dx, 0.05, dz).normalize());
+    this.cue.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), this.axis.set(dx, -0.24, dz).normalize());
   }
 
   drawAim(balls: Ball[], angle: number, power: number) {

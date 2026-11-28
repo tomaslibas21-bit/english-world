@@ -35,7 +35,7 @@ function installControls([key, save]) {
     window.__spokenBilliards.push(utterance.text);
     requestAnimationFrame(() => utterance.onend?.());
   };
-  window.__stepBilliards = (n) => {
+  window.__step = (n) => {
     for (let i = 0; i < n; i++) {
       now += 50;
       for (const fn of frames.splice(0)) fn(now);
@@ -64,7 +64,7 @@ try {
       const errors = [];
       page.on("pageerror", (err) => { errors.push(err.message); console.log("PAGEERROR", err.stack?.slice(0, 900)); });
       await page.goto(base, { waitUntil: "domcontentloaded" });
-      const step = (frames = 4) => page.evaluate((n) => window.__stepBilliards(n), frames);
+      const step = (frames = 4) => page.evaluate((n) => window.__step(n), frames);
       const state = () => page.evaluate(() => window.__ew?.billiards?.state());
       const wait = async (predicate, description, attempts = 220) => {
         for (let i = 0; i < attempts; i++) {
@@ -79,8 +79,8 @@ try {
       };
       const phase = (...phases) => wait(async () => phases.includes((await state())?.phase), phases.join(" or "));
       const press = (locator) => phone ? locator.tap() : locator.click();
-      const screenshot = async (name) => {
-        await step();
+      const screenshot = async (name, frames = 4) => {
+        if (frames) await step(frames);
         await page.screenshot({ path: join(dir, `${name}.png`) });
       };
       const ballChip = (id) => page.locator(`.bl-ball-chips [data-ball="${id}"]`);
@@ -93,6 +93,29 @@ try {
         }));
         assert(targets.length === count && targets.every(({ width, height }) => width >= 44 && height >= 44),
           `${label}: ${selector} has 44×44 CSS px targets ${JSON.stringify(targets)}`);
+      };
+      const meterGesture = async (track, run) => {
+        const cdp = phone ? await context.newCDPSession(page) : null;
+        const x = track.x + track.width / 2;
+        const point = (y) => [{ x, y }];
+        try {
+          await run({
+            start: async (y) => {
+              if (cdp) await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: point(y) });
+              else { await page.mouse.move(x, y); await page.mouse.down(); }
+            },
+            move: (y) => cdp ? cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: point(y) })
+              : page.mouse.move(x, y, { steps: 5 }),
+            end: () => cdp ? cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }) : page.mouse.up(),
+            cancel: async () => {
+              if (cdp) await cdp.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+              else {
+                await page.locator(".bl-power-track").dispatchEvent("pointercancel", { pointerId: 1 });
+                await page.mouse.up();
+              }
+            },
+          });
+        } finally { await cdp?.detach(); }
       };
       const shoot = (power) => page.evaluate((p) => {
         const debug = window.__ew.billiards;
@@ -144,8 +167,8 @@ try {
           return { x: (p.x + 1) * innerWidth / 2, y: (1 - p.y) * innerHeight / 2 };
         }));
       });
-      const checkStablePockets = async (before) => {
-        await checkLayout(false);
+      const checkStablePockets = async (before, checkArea = true) => {
+        if (checkArea) await checkLayout(false);
         const after = await pocketCenters();
         assert(after.every((p, i) => Math.hypot(p.x - before[i].x, p.y - before[i].y) <= 2),
           `${label}: all six pocket centers move at most 2 CSS px across picks`);
@@ -155,6 +178,30 @@ try {
         const tray = page.locator(".bl-tray-toggle");
         if (await tray.isVisible() && await tray.getAttribute("aria-expanded") === "false") await press(tray);
       };
+      const tapFelt = ({ x, y }) => phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
+      const projected = (x, y, z) => page.evaluate(([x, y, z]) => {
+        const { cam } = window.__ew.game.rig;
+        const p = cam.position.clone().set(x, y, z).project(cam);
+        return { x: (p.x + 1) * innerWidth / 2, y: (1 - p.y) * innerHeight / 2 };
+      }, [x, y, z]);
+
+      const checkCue = async () => {
+        const result = await page.evaluate(() => {
+          const { game } = window.__ew;
+          const cue = game.zone.group.getObjectByName("billiards-playing-cue");
+          const project = (along) => {
+            const p = cue.localToWorld(cue.position.clone().set(0, along, 0)).project(game.rig.cam);
+            return { x: (p.x + 1) * innerWidth / 2, y: (1 - p.y) * innerHeight / 2 };
+          };
+          const area = document.querySelector(".bl-table-pad").getBoundingClientRect().toJSON();
+          return { visible: cue.visible, tip: project(0), shaft: project(-0.12), area };
+        });
+        assert(result.visible && [result.tip, result.shaft].every(({ x, y }) =>
+          x >= result.area.left && x <= result.area.right && y >= result.area.top && y <= result.area.bottom)
+          && Math.hypot(result.tip.x - result.shaft.x, result.tip.y - result.shaft.y) >= 7,
+          `${label}: the cue tip and shaft are readable before contact: ${JSON.stringify(result)}`);
+      };
+
       async function listen(correct, capture, beforeShot) {
         await phase("listen");
         await checkLayout(false);
@@ -163,22 +210,69 @@ try {
         await checkBallPicker();
         await checkTapTargets(".bl-replay", 1);
         await checkTapTargets(".bl-pocket-chips .bl-choice", 6);
-        const { ai, available } = await state();
-        const pocket = correct ? ai.pocket : ai.pocket === "fl" ? "nr" : "fl";
-        await press(ballChip(available.includes(ai.ball) ? ai.ball : available[0]));
+        await checkStablePockets(before);
+        const tray = page.locator(".bl-tray-toggle");
+        if (phone) {
+          await press(tray);
+          assert.equal(await tray.getAttribute("aria-expanded"), "false");
+          await checkStablePockets(before);
+          if (capture) await screenshot("04-listen-felt");
+          await openTray();
+          await checkStablePockets(before);
+        }
+        const { ai, layout, available } = await state();
+        assert(available.includes(ai.ball));
+        const opposite = { fl: "fr", fr: "fl", ls: "rs", rs: "ls", nl: "nr", nr: "nl" };
+        const pocket = correct ? ai.pocket : opposite[ai.pocket];
+        if (capture && !correct) {
+          const ball = layout.find(({ id }) => id === ai.ball);
+          await tapFelt(await projected(ball.x, 0.84 + 0.0286, ball.z));
+          assert.equal((await state()).selection.ball, ai.ball);
+        } else await press(ballChip(ai.ball));
+        const answeredAt = await page.evaluate(() => performance.now());
         await press(pocketChip(pocket));
         assert.equal((await state()).correct, correct);
         assert.deepEqual((await state()).correction, { answer: { ball: ai.ball, pocket }, actual: ai });
-        await checkStablePockets(before);
+        await checkStablePockets(before, false);
+        const comparison = page.locator(".bl-correction");
         if (capture) {
+          await step(1);
+          await checkCue();
           assert.equal(await page.getByText(correct ? "Teisingai!" : "Tina paskelbė:", { exact: true }).count(), 1);
           assert.equal(await page.locator(`.bl-panel .kit-feedback[data-feedback="${correct ? "right" : "retry"}"] svg[width="16"]`).count(), 1);
           assert.equal(await page.locator(".bl-panel .bl-speech").count(), 1);
-          await screenshot(correct ? "04-listening-right" : "05-listening-wrong");
+          assert.equal(await comparison.locator("[data-ring]").count(), correct ? 2 : 3);
+          if (!correct) {
+            assert.equal(await comparison.locator('[data-ring="wrong-pocket"]').count(), 1);
+            assert.equal(await comparison.locator('[data-ring="wrong-ball"]').count(), 0);
+          }
+          await screenshot(correct ? "04-listening-right" : "05-listening-wrong", 0);
         }
         if (beforeShot) await beforeShot();
-        await phase("rolling");
-        await checkStablePockets(before);
+        if (capture) {
+          await step(10); // age 550 ms
+          assert.equal(await comparison.count(), 1);
+          await step(2); // age 650 ms
+          assert.equal(await comparison.count(), 0);
+          const cue = (await state()).layout[0];
+          let contact;
+          for (let i = 0; i < 20; i++) {
+            await step(1);
+            const current = (await state()).layout[0];
+            if (Math.hypot(current.x - cue.x, current.z - cue.z) > 0.001) {
+              contact = await page.evaluate(() => performance.now());
+              break;
+            }
+          }
+          assert(Math.abs(contact - answeredAt - (correct ? 800 : 1400)) <= 52, `${label}: contact at ${contact - answeredAt} ms`);
+          assert.equal(await page.locator(".bl-panel .bl-speech").count(), 1, "Tina's call remains during the roll");
+          await checkStablePockets(before, false);
+          await screenshot(correct ? "04-right-contact" : "05-corrected-contact", 0);
+          await step(10);
+        } else {
+          await phase("rolling");
+          await checkStablePockets(before);
+        }
         await page.evaluate(() => window.__ew.billiards.settle());
       }
 
@@ -284,13 +378,9 @@ try {
       await press(ballChip(own));
       await checkStablePockets(beforePicks);
       assert.equal(await row.getByRole("button").count(), 0);
-      const sidePocket = await page.evaluate(() => {
-        const camera = window.__ew.game.rig.cam;
-        const p = camera.position.clone().set(-0.495, 0.84, 0).project(camera);
-        return { x: (p.x + 1) * innerWidth / 2, y: (1 - p.y) * innerHeight / 2 };
-      });
-      if (phone) await page.touchscreen.tap(sidePocket.x, sidePocket.y);
-      else await page.mouse.click(sidePocket.x, sidePocket.y);
+      const sidePocket = await projected(-0.495, 0.84, 0);
+      assert(await page.locator(".bl-table-pad").evaluate((pad, p) => pad.contains(document.elementFromPoint(p.x - 21, p.y)), sidePocket));
+      await tapFelt({ x: sidePocket.x - 21, y: sidePocket.y });
       assert.equal((await state()).selection.ball, own);
       assert.equal((await state()).selection.pocket, "ls");
       await checkStablePockets(beforePicks);
@@ -341,22 +431,21 @@ try {
       await page.evaluate(() => window.__ew.billiards.aimAt({ x: 0.495, z: 0 }));
       const track = await page.locator(".bl-power-track").boundingBox();
       assert(track);
-      const x = track.x + track.width / 2;
-      assert(track.width >= 44);
-      await page.mouse.move(x, track.y + track.height / 2);
-      await page.mouse.down();
-      assert.equal((await state()).power, 0);
-      await page.mouse.move(x, track.y + track.height * 0.7);
-      await page.locator(".bl-power-track").dispatchEvent("pointercancel", { pointerId: 1 });
-      await page.mouse.up();
-      assert.equal((await state()).power, 0);
-      assert.equal((await state()).phase, "aim");
-      await page.mouse.move(x, track.y + track.height * 0.3);
-      await page.mouse.down();
-      await page.mouse.move(x, track.y + track.height * 0.55, { steps: 5 });
-      assert(Math.abs((await state()).power - track.height * 0.25 / (track.height - 18)) < 0.025);
-      await screenshot("04-soft-shot");
-      await page.mouse.up();
+      assert(track.width >= 44 && track.height >= 44);
+      await meterGesture(track, async ({ start, move, cancel, end }) => {
+        await start(track.y + track.height / 2);
+        assert.equal((await state()).power, 0);
+        await move(track.y + track.height * 0.7);
+        assert((await state()).power > 0);
+        await cancel();
+        assert.equal((await state()).power, 0);
+        assert.equal((await state()).phase, "aim");
+        await start(track.y + track.height * 0.3);
+        await move(track.y + track.height * 0.55);
+        assert(Math.abs((await state()).power - track.height * 0.25 / (track.height - 18)) < 0.025);
+        await screenshot("04-soft-shot");
+        await end();
+      });
       await phase("rolling");
       await page.evaluate(() => window.__ew.billiards.settle());
       await phase("listen");
@@ -389,7 +478,20 @@ try {
       await press(page.locator(".bl-confirm"));
       await phase("aim");
       await page.evaluate(() => window.__ew.billiards.aimAtGhost());
-      await shoot(0.45);
+      const meter = await page.locator(".bl-power-track").boundingBox();
+      assert(meter.width >= 44 && meter.height >= 44);
+      await meterGesture(meter, async ({ start, move, end }) => {
+        const startY = meter.y + meter.height / 2;
+        await start(startY);
+        assert.equal((await state()).power, 0);
+        await move(startY + 0.26 * (meter.height - 18));
+        assert(Math.abs((await state()).power - 0.26) < 0.025);
+        await screenshot("05-soft-eight", 0);
+        await end();
+      });
+      await phase("rolling");
+      await step(12);
+      await page.evaluate(() => window.__ew.billiards.settle());
       await phase("reply");
       await press(page.locator('.bl-choice[data-line="h_gg"]'));
       await phase("result");
