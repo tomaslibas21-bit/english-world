@@ -44,7 +44,7 @@ import { enumerateAll, reachReport, type Utt } from "./enumerate";
 import { adUtterances } from "./ad-utterances";
 import { roleFor, STREET, where } from "./casting";
 import { decodeAudio, encodeClip, geminiText, trimAndNormalize } from "./audio-util";
-import { cutRepeats, findRepeats, hearPieces, judgePieces, type Clip, type Edition, type Heard } from "./voice-pieces";
+import { addedByBoth, cutRepeats, findRepeats, hearPieces, judgePieces, type Clip, type Edition, type Heard } from "./voice-pieces";
 import { NARRATORS, sceneUtts } from "./scene-voices";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -555,7 +555,31 @@ const madeFrom = (r: Recorded) => r.text + "|" + r.sec + (r.tries > 1 ? "|" + r.
 /** One clip's check: what Whisper heard and how alike it is to the line; `pieces`: what was heard piece by piece
  *  (tools/voice-pieces.ts) and, when a piece of the line comes again, `again` says which words (or that the sound
  *  comes twice). `odd`: why `redo` sends it back. */
-interface Checked { heard: string; score: number; text: string; full?: boolean; odd?: "long" | "again"; pieces?: string; again?: string }
+interface Checked { heard: string; score: number; text: string; full?: boolean; odd?: "long" | "again" | "added"; pieces?: string; again?: string; added?: string }
+/** The added-word rule (b31, 28 Nov 2026): an interjection or filler the line doesn't have ("Oh, no problem." for "No
+ *  problem!", "Um, what do you need from me?"), heard by Whisper (`whisper`) and by Parakeet (`parakeet`: its whole
+ *  clip and/or its pieces). The likeness score lets such a clip through (one short word in a line), so this rule looks
+ *  at the plain words (tools/voice-pieces.ts addedWords). Returns the words, or "". */
+export function addedInto(said: string, whisper: string, parakeet: string[]): string {
+  return addedByBoth(said, whisper, parakeet, "en").join(" ");
+}
+/** The Whisper model the checks use. */
+const whisperModel = () => process.env.WHISPER_MODEL ?? [WORK, path.join(ROOT, "voicing"), path.join(process.env.HOME ?? "", "english-world/voicing")]
+  .map((d) => path.join(d, "models/ggml-large-v3-turbo-q5_0.bin")).find((f) => fs.existsSync(f)) ?? path.join(WORK, "models/ggml-large-v3-turbo-q5_0.bin");
+/** Whisper (English, a 10-second window, niced) on WAV files: each one's transcript. */
+async function whisperHear(files: string[]): Promise<Map<string, string>> {
+  const model = whisperModel(), run = promisify(execFile), heard = new Map<string, string>();
+  if (!fs.existsSync(model)) { console.error(`no Whisper model at ${model} (set WHISPER_MODEL)`); process.exit(1); }
+  for (let i = 0; i < files.length; i += 200) {
+    const part = files.slice(i, i + 200);
+    await run("nice", ["-n", "10", "whisper-cli", "-m", model, "-l", "en", "-nt", "-np", "-otxt", "-t", "8", "-ac", "512", ...part], { maxBuffer: 64 << 20 });
+    for (const f of part) {
+      heard.set(f, fs.existsSync(f + ".txt") ? fs.readFileSync(f + ".txt", "utf8").replace(/\s+/g, " ").trim() : "");
+      fs.rmSync(f + ".txt", { force: true });
+    }
+  }
+  return heard;
+}
 /** The recognizer of the piece-by-piece check: Parakeet (VOICE_PIECES=whisper where it isn't installed). */
 const PIECES_ENGINE = (process.env.VOICE_PIECES as "parakeet" | "whisper" | undefined) ?? "parakeet";
 /** What goes into check.json from the piece-by-piece hearing. */
@@ -566,8 +590,7 @@ function piecesOf(said: string, h: Heard): { pieces: string; again?: string } {
 }
 
 async function check() {
-  const model = process.env.WHISPER_MODEL ?? [WORK, path.join(ROOT, "voicing"), path.join(process.env.HOME ?? "", "english-world/voicing")]
-    .map((d) => path.join(d, "models/ggml-large-v3-turbo-q5_0.bin")).find((f) => fs.existsSync(f)) ?? path.join(WORK, "models/ggml-large-v3-turbo-q5_0.bin");
+  const model = whisperModel();
   if (!fs.existsSync(model)) { console.error(`no Whisper model at ${model} (set WHISPER_MODEL)`); process.exit(1); }
   const manifest: Record<string, number> = readJson(MANIFEST, {});
   const recorded: Record<string, Recorded> = readJson(RECORDED, {});
@@ -625,7 +648,11 @@ async function check() {
   // A line said twice scores well (a repeated sentence counts once), so the clip's length decides (see saysMore).
   const pace = paces(Object.keys(results), manifest, said, whose);
   for (const [k, r] of Object.entries(results)) {
+    // the added-word rule needs both hearings: Whisper's (r.heard) and Parakeet's pieces (English lines only)
+    const added = manifest[k] && said.has(k) && r.pieces !== undefined && (langOf.get(k) ?? "en") === "en" ? addedInto(said.get(k)!, r.heard, [r.pieces.replace(/ \| /g, " ")]) : "";
+    if (added) r.added = added; else delete r.added;
     if (manifest[k] && r.again) r.odd = "again";
+    else if (r.added) r.odd = "added";
     else if (manifest[k] && said.has(k) && tooLong(said.get(k)!, r.heard, manifest[k], pace.get(whose.get(k) ?? "?") ?? 0.2)) r.odd = "long";
     else delete r.odd;
   }
@@ -633,9 +660,11 @@ async function check() {
   process.stdout.write("\n");
   const low = Object.entries(results).filter(([k, r]) => manifest[k] && r.score < 0.85).sort((a, b) => a[1].score - b[1].score);
   const odd = Object.entries(results).filter(([k, r]) => manifest[k] && r.odd);
-  const again = odd.filter(([, r]) => r.odd === "again");
-  console.log(`${odd.length} clips that say more than the line (twice, or a piece of it again) or are far too long; ${again.length} of them heard piece by piece:`);
+  const again = odd.filter(([, r]) => r.odd === "again"), added = odd.filter(([, r]) => r.odd === "added");
+  console.log(`${odd.length} clips that say more than the line (twice, a piece of it again, or a word added) or are far too long; ${again.length} of them heard piece by piece:`);
   for (const [k, r] of again.slice(0, 40)) console.log(`  ${k} ${r.again}\n       said:  ${said.get(k) ?? recorded[k]?.text}\n       heard: ${r.pieces}`);
+  if (added.length) console.log(`${added.length} clips where the voice added a word to the line (both recognizers heard it):`);
+  for (const [k, r] of added.slice(0, 40)) console.log(`  ${k} +${r.added}\n       said:  ${said.get(k) ?? recorded[k]?.text}\n       heard: ${r.heard}`);
   console.log(`${low.length} clips where Whisper heard something different (below 0.85):`);
   for (const [k, r] of low.slice(0, 40)) console.log(`  ${r.score.toFixed(2)} ${k}\n       said:  ${said.get(k) ?? recorded[k]?.text}\n       heard: ${r.heard}`);
 }
@@ -743,7 +772,7 @@ async function retake() {
   const manifest: Record<string, number> = readJson(MANIFEST, {});
   const pace = paces(Object.keys(manifest), manifest, new Map(every.map((l) => [l.key, l.say])), new Map(every.map((l) => [l.key, l.who])));
   for (const d of ["wav16", "rejected"]) fs.mkdirSync(path.join(dir, d), { recursive: true });
-  const report: Record<string, { ok: boolean; tries: number; sec?: number; heard?: string; why?: string }> = readJson(path.join(dir, "retake-report.json"), {});
+  const report: Record<string, { ok: boolean; tries: number; sec?: number; heard?: string; whisper?: string; why?: string }> = readJson(path.join(dir, "retake-report.json"), {});
   const delta: Record<string, number> = readJson(path.join(dir, "delta-manifest.json"), {});
   let left = lines.filter((l) => !report[l.key]?.ok), audioTokens = 0, textTokens = 0, requests = 0;
   console.log(`${left.length} lines to record again (${lines.length - left.length} already have a good new take in ${dir})`);
@@ -766,13 +795,18 @@ async function retake() {
         made.set(l.key, +(clip.length / chunks[0].rate).toFixed(2));
       } catch (e: any) { report[l.key] = { ok: false, tries: round, why: String(e.message).slice(0, 200) }; }
     });
-    const { all } = await findRepeats(left.filter((l) => made.has(l.key)).map((l) => ({ key: l.key, path: path.join(dir, "wav16", l.key + ".wav"), said: l.say })), EDITION_EN, { engine: PIECES_ENGINE });
+    const takes = left.filter((l) => made.has(l.key));
+    const { all } = await findRepeats(takes.map((l) => ({ key: l.key, path: path.join(dir, "wav16", l.key + ".wav"), said: l.say })), EDITION_EN, { engine: PIECES_ENGINE });
+    // each take is heard by Whisper too, for the added-word rule (both recognizers must hear the word)
+    const whisperHeard = await whisperHear(takes.map((l) => path.join(dir, "wav16", l.key + ".wav")));
     const again: Line[] = [];
     for (const l of left) {
       const f = all.get(l.key), sec = made.get(l.key);
       if (!f || sec === undefined) { again.push(l); continue; }
-      const why = f.again ? `heard again: ${f.again}` : f.twice ? "the sound comes twice" : f.alike < 0.85 ? `heard "${f.whole}" (${f.alike})` : sec < 0.25 ? "silent" : tooLong(l.say, f.whole, sec, pace.get(l.who) ?? 0.2) ? `too long (${sec} s)` : undefined;
-      report[l.key] = { ok: !why, tries: round, sec, heard: f.heard, ...(why ? { why } : {}) };
+      const heardW = whisperHeard.get(path.join(dir, "wav16", l.key + ".wav")) ?? "";
+      const added = addedInto(l.say, heardW, [f.whole, f.heard]);
+      const why = f.again ? `heard again: ${f.again}` : f.twice ? "the sound comes twice" : added ? `added "${added}": "${heardW}"` : f.alike < 0.85 ? `heard "${f.whole}" (${f.alike})` : sec < 0.25 ? "silent" : tooLong(l.say, f.whole, sec, pace.get(l.who) ?? 0.2) ? `too long (${sec} s)` : undefined;
+      report[l.key] = { ok: !why, tries: round, sec, heard: f.heard, whisper: heardW, ...(why ? { why } : {}) };
       if (why) { fs.renameSync(path.join(dir, l.key + ".mp3"), path.join(dir, "rejected", `${l.key}.${round}.mp3`)); again.push(l); } else delta[l.key] = sec;
     }
     writeJson(path.join(dir, "retake-report.json"), report);

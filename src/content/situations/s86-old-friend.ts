@@ -562,8 +562,8 @@ export const oldFriend: SituationDef = {
       t("Great! | Let's sit | over here.", "Puiku! | Sėskime | čia.", "Puiku! Sėskime čia."),
     ],
     rain_check: [
-      t("I'd love to, | but | I'm meeting | my | husband | at one. | Rain check?", "Mielai, | bet | susitinku su | savo | vyru | pirmą. | Kitą kartą?",
-        "Mielai, bet pirmą susitinku su vyru. Gal kitą kartą?"),
+      t("Oh, | I'd love to, | but | I'm meeting | my | husband | at one. | Rain check?", "O, | mielai, | bet | susitinku su | savo | vyru | pirmą. | Kitą kartą?",
+        "O, mielai, bet pirmą susitinku su vyru. Gal kitą kartą?"),
     ],
     next_time: [
       t("No | worries! | Next | time.", "Jokių | rūpesčių! | Kitą | kartą.", "Nieko tokio! Kitą kartą."),
