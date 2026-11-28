@@ -81,6 +81,7 @@ type Run = {
   lastAsk?: KitLine;
   review: PhraseRun;
   began: boolean;
+  skipIntro: boolean;
   closing: boolean;
   wait?: { left: number; finish(ok: boolean): void };
   takeFish?: () => void;
@@ -169,8 +170,9 @@ class GoFishMode implements GameMode {
 
   start(option?: string) {
     const debug = import.meta.env.DEV && option === "debug";
-    if (this.active || this.starting || !this.room.room() || !this.host.canStart(true) || (!debug && !this.available())) return false;
-    if (debug || option === "conversation") return this.begin();
+    const review = import.meta.env.VITE_BOOK_REVIEW === "1" && option === "review";
+    if (this.active || this.starting || !this.room.room() || !this.host.canStart(true) || (!debug && !review && !this.available())) return false;
+    if (debug || review || option === "conversation") return this.begin(undefined, review);
     if (!view().offered) {
       ui({ offered: true });
       this.speaker = "dan";
@@ -180,14 +182,14 @@ class GoFishMode implements GameMode {
     return true;
   }
 
-  private begin(previous?: Run) {
+  private begin(previous?: Run, skipIntro = false) {
     if (this.starting || !this.host.canStart(true)) return false;
     const offer = view().offered ? view().line : null;
     if (!this.host.fade(() => {
       if (!this.starting || !this.host.owns(this.id)) return;
       this.starting = false;
       if (previous) this.clearRun(previous);
-      this.launch(offer);
+      this.launch(offer, skipIntro);
     })) return false;
     this.starting = true;
     this.playback.cancel();
@@ -196,7 +198,7 @@ class GoFishMode implements GameMode {
     return true;
   }
 
-  private launch(offer: KitLine | null) {
+  private launch(offer: KitLine | null, skipIntro: boolean) {
     const room = this.room.room(), dan = this.room.npc("dan"), nora = this.room.npc("nora");
     if (!room || !dan || !nora) { resetGoFishUi(); this.host.left(this.id); return; }
     resetGoFishUi();
@@ -231,7 +233,7 @@ class GoFishMode implements GameMode {
       round, actors, props, playerSeatY, playerVisible, playerFace, dinnerProps, dinnerWasVisible, random, firstRound: played === 0,
       asks: 0, replies: 0, right: 0, sayIt: new SayItRound(), drawTime: 0, pairPracticed: false, tallyTime: 0,
       handovers: 0, npcStarted: false,
-      tipListen: false, hostExchange: false, lucky: false, phone, began: false, closing: false, review: new PhraseRun(situation),
+      tipListen: false, hostExchange: false, lucky: false, phone, began: false, skipIntro, closing: false, review: new PhraseRun(situation),
       frame: new DiningFrame(
         [...hostsFrame, new Vector3(DINING.x, DINING.surface, DINING.z + 0.59)],
         [...hostsFrame, ...TABLETOP_CORNERS],
@@ -306,11 +308,11 @@ class GoFishMode implements GameMode {
   }
 
   private async playRound(run: Run) {
-    if (!await this.say(run, "nora", "gf_intro")) return;
+    if (!run.skipIntro && !await this.say(run, "nora", "gf_intro")) return;
     audio.sfx("cardShuffle");
-    if (!await this.say(run, "nora", "gf_shuffle")) return;
+    if (!run.skipIntro && !await this.say(run, "nora", "gf_shuffle")) return;
     this.sync(run, run.round);
-    if (!await this.say(run, "nora", "gf_first")) return;
+    if (!run.skipIntro && !await this.say(run, "nora", "gf_first")) return;
     while (this.live(run) && !finished(run.round)) {
       const { turn } = run.round;
       const preparation = prepareTurn(run.round);
