@@ -35,6 +35,7 @@ const progress = {
 // toward the check game and the requested exchanges. PC's check result has no example.
 const answers = pc ? {
   looking_for: "Vamos a ver qué pasa.",
+  check_reach: "Sí.",
   check_offer: "¿Un volado?",
   check_counter: "¿Un volado?",
   check_under: "Mejor la dividimos.",
