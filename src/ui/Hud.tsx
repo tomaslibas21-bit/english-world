@@ -229,12 +229,12 @@ export function Hud() {
       {zone === CAVE_ZONE && !hud.panel && <CaveExit />}
       <div className="hud-top">
         <div className={"objective-notes" + (collapsed ? " task-folded" : "") + (hud.roadApproach ? " road-approach" : "")} onKeyDown={hud.cave ? activateHudButton : undefined}>
-          {hud.cave ? <CaveCard arrow={Arrow} phoneToast={phoneToast} /> : <Objective key={taskId ?? "complete"} collapsed={collapsed} titleOnly={titleOnly} fresh={task.fresh && notesVisible && !libraryContext} hideDistance={EDITION.id !== "es" && libraryContext && zone === "library" && collapsed} setCollapsed={task.setManual} />}
+          {hud.cave ? <CaveCard arrow={Arrow} phoneToast={phoneToast} /> : <Objective key={taskId ?? "complete"} collapsed={collapsed} titleOnly={titleOnly} fresh={task.fresh && notesVisible && !libraryContext} photoChip={photoReady} hideDistance={EDITION.id !== "es" && libraryContext && zone === "library" && collapsed} setCollapsed={task.setManual} />}
           {streetCard && portrait && <StreetCard compact={screen.h <= 720} />}
           {banner && <div className="zone-banner"><h2>{banner.icon && <Icon name={banner.icon} size="0.8em" className="zb-ico" />}{banner.rest}</h2>{subtitle && subtitle !== banner.rest.trim() && <p>{subtitle}</p>}</div>}
           {note === "phone" && hud.phoneCard && <PhoneRing id={hud.phoneCard} />}
           {note === "text" && hud.textArrival && <TextArrival id={hud.textArrival} />}
-          <Guide visible={note === "guide"} compact={compactGuide} />
+          <Guide visible={note === "guide"} compact={compactGuide} photoDock={photoReady && screen.sidewaysPhone} />
           {hud.panel !== "phone" && <QuestArrival toast={toast} />}
           {directions && <Suspense><DirectionsCard /></Suspense>}
         </div>
@@ -539,8 +539,8 @@ function Fade() {
   return <div className="fade" style={{ opacity: fade, transition: fadeOnFrames ? "none" : undefined }} />;
 }
 
-function Objective({ collapsed, fresh, titleOnly, hideDistance, setCollapsed }: {
-  collapsed: boolean; fresh: boolean; titleOnly: boolean; hideDistance: boolean; setCollapsed: (collapsed: boolean) => void;
+function Objective({ collapsed, fresh, titleOnly, hideDistance, photoChip, setCollapsed }: {
+  collapsed: boolean; fresh: boolean; titleOnly: boolean; hideDistance: boolean; photoChip: boolean; setCollapsed: (collapsed: boolean) => void;
 }) {
   const o = useStore((s) => s.hud.objective);
   const progress = useStore((s) => s.progress);
@@ -561,17 +561,16 @@ function Objective({ collapsed, fresh, titleOnly, hideDistance, setCollapsed }: 
   </span>;
   const st = !collapsed && situation ? stars(sitProgress(progress, situation)) : 0;
   return (
-    <div className={"objective-card" + (collapsed ? " collapsed" : fresh ? " fresh" : "")} data-target-location={o?.targetLoc} data-title-only={titleOnly || undefined}>
+    <div className={"objective-card" + (collapsed ? " collapsed" : fresh ? " fresh" : "")} data-target-location={o?.targetLoc} data-title-only={titleOnly || undefined} data-photo-task={photoChip || undefined}>
       {/* The same native button keeps focus across both layouts. */}
       <button className={collapsed ? "collapse-btn objective-summary" : "collapse-btn"} aria-expanded={!collapsed}
         aria-label={collapsed ? titleOnly ? title : [title, place, meters].filter(Boolean).join(", ") : L("Suskleisti")}
-        onClick={() => setCollapsed(!collapsed)}>
+        title={collapsed && photoChip ? title : undefined} onClick={() => setCollapsed(!collapsed)}>
         {collapsed && <>
           {situation ? <SitIcon id={situation} size={18} className="objective-ico" /> : <Icon name="target" size={16} strokeWidth={2} />}
-          <span className="objective-title">{title}</span>
-          {!titleOnly && details}
+          {!photoChip && <><span className="objective-title">{title}</span>{!titleOnly && details}</>}
         </>}
-        <Icon name={collapsed ? "chevronDown" : "chevronUp"} size={collapsed ? 16 : 18} strokeWidth={2} />
+        {!(collapsed && photoChip) && <Icon name={collapsed ? "chevronDown" : "chevronUp"} size={collapsed ? 16 : 18} strokeWidth={2} />}
       </button>
       {!collapsed && (o ? <>
         <div className={situation ? "objective-head" : undefined}>

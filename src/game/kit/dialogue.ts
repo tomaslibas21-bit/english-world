@@ -40,6 +40,7 @@ export class ModeDialogue {
     speechFallback?: boolean;
     /** Give an unrecorded learner line time for browser speech. */
     allowBrowserVoice?: boolean;
+    optionalVoice?: boolean;
     framePlayback?: boolean;
     /** Advance on the frame clock when there is no installed recording. */
     recordingOnly?: boolean;
@@ -102,9 +103,12 @@ export class ModeDialogue {
           playing.completed = false;
           const visual = presentation?.restart(again);
           if (!learner && !visual) this.ui.animate?.(est);
-          if (audible) void audio.play(voice, speed, text, { slow, male, localVoiceOnly: this.ui.speechFallback, visual, ...(this.ui.recordingOnly && { optional: true, recordingOnly: true }) }).then((ok) => {
-            if (!ok || this.playback !== playing || id !== playbackId) return;
-            heard = true;
+          const { optionalVoice, recordingOnly, speechFallback } = this.ui;
+          if (audible) void audio.play(voice, speed, text, {
+            slow, male, localVoiceOnly: speechFallback, visual, optional: optionalVoice || recordingOnly, recordingOnly,
+          }).then((ok) => {
+            if (this.playback !== playing || id !== playbackId || (!ok && !optionalVoice)) return;
+            heard = ok;
             if (this.ui.framePlayback) playing.completed = true;
             else this.endPlayback(true);
           });

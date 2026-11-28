@@ -11,7 +11,7 @@ import { speechSupported } from "../convo/speech";
 import { game } from "../game/gameRef";
 import { conversationLine } from "../game/kit/lines";
 import { phraseEntries } from "../game/kit/phrases";
-import { reducedMotion, richFx } from "../game/quality";
+import { richFx } from "../game/quality";
 import { readPhoto } from "../game/photowalk/photos";
 import { useTownQuests, type Destination } from "../game/photowalk/store";
 import { Icon } from "./icons";
@@ -19,8 +19,8 @@ import { GlossLine } from "./kit/GlossLine";
 import { PhraseChooser } from "./kit/PhraseChooser";
 import { PhraseSave } from "./kit/PhraseSave";
 import { FeedbackBadge } from "./kit/FeedbackBadge";
-import { PhotoPrint, revealPhotoClue } from "./PhotoPrint";
-import { photoLine, useWalk } from "./PhotoWalkHud";
+import { revealPhotoClue } from "./PhotoPrint";
+import { FinderFlash, photoLine, useWalk } from "./PhotoWalkHud";
 
 const act = (name: string, value?: string | boolean) => game?.modeAction("photowalk", name, value);
 const photoSource = { situationId: PHOTO_WALK_SITUATION };
@@ -125,20 +125,20 @@ function PhotoQuiz() {
   const title = quiz.got ? L(words.got) : L(words.whatIsIt);
   const pick = (id: PhotoThingId) => act("pick", id);
   return <>
-    {!reducedMotion() && <div className="photo-flash" aria-hidden />}
-    <section className="photo-sheet photo-quiz" data-rich={richFx()} data-filing={quiz.filing} data-pad-scope="modal" data-pad-phase={quiz.got ? "found" : "quiz"} role="dialog" aria-modal="true" aria-label={title} data-thing={quiz.id}>
+    <FinderFlash />
+    <section className="photo-sheet photo-quiz" data-rich={richFx()} data-pad-scope="modal" data-pad-phase={quiz.got ? "found" : "quiz"} role="dialog" aria-modal="true" aria-label={title} data-thing={quiz.id}>
       <header>
-        <PhotoPrint quiz={quiz} />
+        {quiz.jpeg && <img className="photo-preview" src={quiz.jpeg} alt="" width={160} height={120} />}
         <div className="photo-result" aria-live="polite">
-          <h2 lang={quiz.filing ? TL : HL}>{quiz.filing ? photoLine(`pw_n_${quiz.id}`).en : title}</h2>
+          <h2 lang={HL}>{title}</h2>
           {quiz.got
-            ? <p>{found.length - Number(quiz.filing)}/{PHOTO_THINGS.length}</p>
+            ? <p>{found.length}/{PHOTO_THINGS.length}</p>
             : <p>{L(words.sayOrPick)}</p>}
-          {quiz.got && !quiz.filing && <div data-line={line?.key}><PhotoPhrase sentence={line?.sentence ?? photoLine(`pw_n_${quiz.id}`)} /></div>}
+          {quiz.got && <div data-line={line?.key}><PhotoPhrase sentence={line?.sentence ?? photoLine(`pw_n_${quiz.id}`)} /></div>}
         </div>
         <GameExit iconOnly label={L(words.close)} onClick={() => act("close")} />
       </header>
-      {quiz.got ? !quiz.filing && <>
+      {quiz.got ? <>
         <footer>
           <button type="button" className="btn soft small" onClick={() => act("practice")}>{L(words.sayOrPick)}</button>
           <button type="button" className="btn small" onClick={() => act("book")}>{L(words.open)}</button>

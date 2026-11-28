@@ -27,22 +27,22 @@ export function coachWords(step: CoachStep, touch: boolean): [string, string] {
   }
 }
 
-export function Guide({ visible, compact }: { visible: boolean; compact: boolean }) {
+export function Guide({ visible, compact, photoDock = false }: { visible: boolean; compact: boolean; photoDock?: boolean }) {
   const c = useStore((s) => s.hud.coach);
   const touch = useStore((s) => s.hud.showTouch);
   const radioOn = useRadio((s) => s.on);
   // the radio's hint is done when the radio is switched on (by its button or R)
   useEffect(() => { if (radioOn) coach.did("radio"); }, [radioOn, c?.step]);
-  return c && <GuideCard key={c.step} {...c} visible={visible} touch={touch} compact={compact} />;
+  return c && <GuideCard key={c.step} {...c} visible={visible} touch={touch} compact={compact || photoDock} photoDock={photoDock} />;
 }
 
-function GuideCard({ step, ok, visible, touch, compact }: { step: CoachStep; ok: boolean; visible: boolean; touch: boolean; compact: boolean }) {
+function GuideCard({ step, ok, visible, touch, compact, photoDock }: { step: CoachStep; ok: boolean; visible: boolean; touch: boolean; compact: boolean; photoDock: boolean }) {
   const [expanded, setExpanded] = useState(false);
   if (!visible) return null;
   const [title, body] = coachWords(step, touch);
   const icon = <span className="coach-icon" aria-hidden><Icon name={ok ? "check" : COACH_ICON[step]} size={24} strokeWidth={2} /></span>;
   return (
-    <div className={"coach" + (ok ? " ok" : "") + (compact ? " coach-compact" : "")} role="status" aria-live="polite">
+    <div className={"coach" + (ok ? " ok" : "") + (compact ? " coach-compact" : "") + (photoDock ? " coach-photo-dock" : "")} role="status" aria-live="polite">
       {compact ? <button className="coach-toggle" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
         {icon}<b>{title}</b><Icon name={expanded ? "chevronUp" : "chevronDown"} size={16} />
       </button> : icon}
