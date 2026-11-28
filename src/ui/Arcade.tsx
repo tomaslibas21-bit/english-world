@@ -1,8 +1,8 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { CABINETS, TOWN_GAMES, type Cabinet, type TownGame } from "../game/arcade/cabinets";
 import { useArcade } from "../game/arcade/mode";
 import { arcadeRecord, formatArcadeMetric, isArcadeBest, prerequisite, TOWN_DETAILS, type ArcadeRecordChange } from "../game/arcade/records";
-import { paintCabinetArt } from "../game/arcade/art";
+import { paintBilliardsPreview, paintCabinetArt, paintDestination } from "../game/arcade/art";
 import { game } from "../game/gameRef";
 import { richFx } from "../game/quality";
 import { useStore } from "../state/store";
@@ -13,6 +13,13 @@ import "./arcade.css";
 
 const action = (name: string, value?: string) => game?.modeAction("arcade", name, value);
 const exitLabel = HL === "lt" ? "Baigti" : HL === "es" ? "Salir" : L("Išeiti");
+const compactQuery = "(max-width: 614px), (max-height: 540px) and (pointer: coarse)";
+const readCompact = () => window.matchMedia(compactQuery).matches;
+function watchCompact(notify: () => void) {
+  const media = window.matchMedia(compactQuery);
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
+}
 
 function keepTabInMenu(event: KeyboardEvent<HTMLElement>) {
   if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault();
@@ -24,15 +31,37 @@ function keepTabInMenu(event: KeyboardEvent<HTMLElement>) {
   }
 }
 
-function CabinetPrint({ cabinet }: { cabinet: Cabinet }) {
+function CabinetPrint({ cabinet, scale }: { cabinet: Cabinet; scale: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const ctx = canvas.current?.getContext("2d");
     if (!ctx) return;
-    ctx.save(); ctx.scale(2, 2); paintCabinetArt(ctx, cabinet); ctx.restore();
-  }, [cabinet]);
+    ctx.save(); ctx.scale(scale, scale);
+    if (cabinet === "billiards") paintBilliardsPreview(ctx);
+    else paintCabinetArt(ctx, cabinet);
+    ctx.restore();
+  }, [cabinet, scale]);
   return <span className="arcade-print" aria-hidden="true">
-    <canvas ref={canvas} width={512} height={272} />
+    <canvas ref={canvas} width={256 * scale} height={136 * scale} />
+  </span>;
+}
+
+function DestinationPrint({ id, scale }: { id: TownGame; scale: number }) {
+  const scene = useRef<HTMLCanvasElement>(null);
+  const prop = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    const paint = (canvas: HTMLCanvasElement | null, layer: "scene" | "prop") => {
+      const ctx = canvas?.getContext("2d");
+      if (!ctx) return;
+      ctx.clearRect(0, 0, 128 * scale, 84 * scale);
+      ctx.save(); ctx.scale(scale, scale); paintDestination(ctx, id, layer); ctx.restore();
+    };
+    paint(scene.current, "scene");
+    paint(prop.current, "prop");
+  }, [id, scale]);
+  return <span className="arcade-preview" data-preview={id} aria-hidden="true">
+    <canvas ref={scene} width={128 * scale} height={84 * scale} />
+    <canvas ref={prop} className="arcade-prop" width={128 * scale} height={84 * scale} />
   </span>;
 }
 
@@ -85,6 +114,7 @@ function TownDetail({ id }: { id: TownGame }) {
 
 export default function Arcade() {
   const { cabinet, selected, page, selection, handoff, launchValue, change } = useArcade();
+  const compact = useSyncExternalStore(watchCompact, readCompact, () => false);
   const panel = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const directory = useRef<HTMLDivElement>(null);
@@ -112,7 +142,7 @@ export default function Arcade() {
     } else if (page === "detail") {
       button?.scrollIntoView({ block: "nearest" });
     }
-  }, [cabinet, selected, page, handoff]);
+  }, [cabinet, selected, page, handoff, compact]);
   const rich = richFx();
   const id = cabinet ?? (handoff ? "billiards" : null);
   if (!id) return null;
@@ -128,7 +158,7 @@ export default function Arcade() {
       aria-labelledby="arcade-title" inert={!!handoff} onKeyDown={keepTabInMenu}>
       <header className="arcade-bar game-exit-header">
         <div className="arcade-marquee">
-          <CabinetPrint cabinet={id} />
+          {compact && <CabinetPrint cabinet={id} scale={1} />}
           <div>
             <span className="arcade-overline"><b lang={TL}>Maquinitas</b> · {L("Žaidimų automatai")}</span>
             <h2 id="arcade-title"><span lang={TL}>{featured.title}</span><small>{featured.helper}</small></h2>
@@ -153,27 +183,35 @@ export default function Arcade() {
                 return <div className="arcade-row" key={row} data-selected={expanded || undefined}>
                   <button type="button" data-game={row} aria-expanded={expanded} data-pad-default={row === focusRow || undefined}
                     onClick={(event) => {
-                      const compact = !!body.current && getComputedStyle(body.current).display === "block";
-                      if (compact && !expanded && event.detail > 0)
+                      if (event.detail === 0) return action("confirm", row);
+                      if (compact && !expanded)
                         touchRow.current = { row, top: event.currentTarget.getBoundingClientRect().top };
                       action(expanded && compact ? "collapse" : "select", row);
                     }}>
-                    <span><b lang={TL}>{row === "pool" && <Icon name="poolBall" size={18} />}{details.title}</b><small>{details.helper}</small></span>
+                    <span className="arcade-row-title"><b lang={TL}>{details.title}</b><small>{details.helper}</small></span>
+                    {compact && expanded && <DestinationPrint id={row} scale={1} />}
                     <span className="arcade-select-indicator" aria-hidden="true">
                       <i className="arcade-lamp" key={expanded ? selection : 0} data-pulse={expanded && selection > 0 || undefined} />
                       <span className="arcade-chevron">›</span>
                     </span>
                   </button>
-                  {expanded && <div className="arcade-inline"><TownDetail id={row} /></div>}
+                  {compact && expanded && <div className="arcade-inline"><TownDetail id={row} /></div>}
                 </div>;
               })}
             </div>
           </div>
-          {activeRow && <section className="arcade-destination" aria-labelledby="arcade-destination-title">
-            <h3 id="arcade-destination-title" lang={TL}>{activeRow === "pool" && <Icon name="poolBall" size={22} />}{TOWN_DETAILS[activeRow].title}</h3>
-            <p className="arcade-subtitle">{TOWN_DETAILS[activeRow].helper}</p>
-            <TownDetail id={activeRow} />
-          </section>}
+          {!compact && (activeRow
+            ? <section className="arcade-destination" aria-labelledby="arcade-destination-title">
+              <div className="arcade-destination-heading">
+                <div>
+                  <h3 id="arcade-destination-title" lang={TL}>{TOWN_DETAILS[activeRow].title}</h3>
+                  <p className="arcade-subtitle">{TOWN_DETAILS[activeRow].helper}</p>
+                </div>
+                <DestinationPrint key={activeRow} id={activeRow} scale={rich ? 2 : 1} />
+              </div>
+              <TownDetail id={activeRow} />
+            </section>
+            : <div className="arcade-featured-print"><CabinetPrint cabinet={id} scale={rich ? 2 : 1} /></div>)}
         </div>
       </div>
     </section>

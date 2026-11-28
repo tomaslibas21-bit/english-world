@@ -3,6 +3,7 @@ import { HL } from "../../src/ui/i18n";
 import { PHOTO_THINGS } from "../../src/content/photo-walk-lines";
 import { CABINETS, cabinetNear, cabinetPoint, cabinetPose, TOWN_GAMES, type Cabinet } from "../../src/game/arcade/cabinets";
 import { ArcadeMode, useArcade } from "../../src/game/arcade/mode";
+import { paintBilliardsPreview, paintDestination } from "../../src/game/arcade/art";
 import { audio } from "../../src/game/audio";
 import { arcadeRecord, formatArcadeMetric, prerequisite, TOWN_DETAILS } from "../../src/game/arcade/records";
 import type { ModeHost } from "../../src/game/kit/host";
@@ -221,6 +222,27 @@ describe("cabinet handoff", () => {
     }
   });
 
+  it("browses Spanish rows one notch at a time and confirms Surf only once", () => {
+    const { modes, arcade, room, screen, starts } = session("road");
+    const sample = vi.spyOn(audio, "sample").mockReturnValue(true);
+    try {
+      modes.start("arcade");
+      for (const selected of ["taxi", "sea", "surf"]) {
+        expect(modes.input({ kind: "key", key: "arrowdown", repeat: false, keys: new Set() })).toBe(true);
+        expect(useArcade.getState()).toMatchObject({ page: "detail", selected });
+      }
+      expect(room.visit).not.toHaveBeenCalled();
+      arcade.action("confirm", "surf");
+      arcade.action("confirm", "surf");
+      expect(room.visit.mock.calls).toEqual([["surf"]]);
+      expect(sample.mock.calls).toEqual(Array.from({ length: 3 }, () => ["arcadeSelect", .30]));
+      expect(screen()).toBeUndefined();
+      expect(starts()).toBe(0);
+    } finally {
+      sample.mockRestore();
+    }
+  });
+
   it("freezes the outgoing Billar count and highlights its own increment after a hotel preview", () => {
     const { modes, arcade, room, screen } = session("billiards");
     const saved = useStore.getState().progress;
@@ -261,4 +283,19 @@ describe("cabinet handoff", () => {
     expect(useArcade.getState().change).toEqual({ id: "road", previous: 65, value: 76, best: true });
     modes.exit();
   });
+});
+
+it("paints Billar's cabinet rack and both layers of every town destination", () => {
+  const fill = vi.fn();
+  const ctx = townCanvasDocument().createElement().getContext() as unknown as CanvasRenderingContext2D;
+  ctx.fill = fill;
+  paintBilliardsPreview(ctx);
+  expect(fill.mock.calls.length).toBeGreaterThanOrEqual(21); // Six pockets and a fifteen-ball rack.
+  for (const id of Object.values(TOWN_GAMES).flat()) {
+    for (const layer of ["scene", "prop"] as const) {
+      fill.mockClear();
+      paintDestination(ctx, id, layer);
+      expect(fill, `${id} ${layer}`).toHaveBeenCalled();
+    }
+  }
 });
