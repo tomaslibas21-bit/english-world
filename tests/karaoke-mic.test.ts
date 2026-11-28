@@ -137,16 +137,16 @@ describe("the optional private Echo microphone", () => {
     expect(f.quiet()).toBe(false); expect(f.sounding()).toBe(false);
   });
 
-  it("keeps the street and further sounds blocked after leaving with a missing end, then restores once on real release", async () => {
+  it("after leaving with a missing end (iPhone), keeps sounds blocked only briefly, then restores once without it", async () => {
     const f = await fixture({ street: true }), rec = await f.start();
     await vi.advanceTimersByTimeAsync(11_200);
     expect(f.take.store.getState().microphone?.phase).toBe("waiting");
     f.mic.dispose(); f.take.close();
     const calls = vi.mocked(f.output.play).mock.calls.length;
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(500);
     expect(f.quiet()).toBe(true); expect(f.sounding()).toBe(false);
-    expect(f.output.play).toHaveBeenCalledTimes(calls);
-    rec.onend?.(); await flush();
+    // no onend ever arrives: the strict wait plus the one-second confirmation cap bring the sounds back
+    await vi.advanceTimersByTimeAsync(5_000); await flush();
     expect(f.quiet()).toBe(false);
     await vi.advanceTimersByTimeAsync(700);
     expect(f.sounding()).toBe(true); expect(f.output.play).toHaveBeenCalledTimes(calls + 1);

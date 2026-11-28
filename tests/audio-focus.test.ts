@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { captureAudio, holdPlaybackRoute, playbackRoute, waitForMicrophone, waitForConfirmedCaptureRelease, CAPTURE_RELEASE_TIMEOUT } from "../src/convo/audioFocus";
+import { captureAudio, holdPlaybackRoute, playbackRoute, waitForMicrophone, waitForConfirmedCaptureRelease, CAPTURE_RELEASE_TIMEOUT, STRICT_CAPTURE_RELEASE_TIMEOUT } from "../src/convo/audioFocus";
 import { createSpeechAttempt, type SpeechRecognizer } from "../src/convo/speech";
 
 let routes: string[];
@@ -31,6 +31,21 @@ describe("microphone to speaker handoff", () => {
     older.ended(); await released;
     expect(ready).toBe(true);
     expect(playbackRoute()).toBe(true);
+  });
+
+  it("releases a private capture whose recogniser never ends (iPhone), after the longer strict wait", async () => {
+    const uncertain = vi.fn();
+    const strict = captureAudio(undefined, { requireEnd: true, onUncertain: uncertain });
+    strict.stopping();
+    await vi.advanceTimersByTimeAsync(CAPTURE_RELEASE_TIMEOUT);
+    expect(uncertain).toHaveBeenCalledOnce(); expect(playbackRoute()).toBe(false);
+    await vi.advanceTimersByTimeAsync(STRICT_CAPTURE_RELEASE_TIMEOUT - 1);
+    expect(playbackRoute()).toBe(false);
+    await vi.advanceTimersByTimeAsync(1); await strict.released;
+    expect(playbackRoute()).toBe(true);
+    strict.ended(); // a late real end changes nothing and confirms the capture
+    let ready = false; await waitForConfirmedCaptureRelease().then(() => { ready = true; });
+    expect(ready).toBe(true); expect(playbackRoute()).toBe(true);
   });
 
   it("waits for recognition's actual onend after committing, with no late transcript callback", async () => {

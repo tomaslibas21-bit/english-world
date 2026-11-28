@@ -1,5 +1,8 @@
 import { createPrivateSpeechTurn, privateSpeechAvailable, type PrivateSpeechStatus } from "../../convo/speech";
 import { waitForConfirmedCaptureRelease } from "../../convo/audioFocus";
+
+/** The longest the game stays silent for unconfirmed earlier captures after the Echo microphone has released. */
+const CONFIRM_WAIT_MS = 1000;
 import type { KaraokeSession, KaraokeState } from "../../radio/karaokeSession";
 import { heardWordMatches, type EchoCall } from "./practice";
 
@@ -77,7 +80,8 @@ export class KaraokeMicrophone {
         if (matches.length !== this.state.matches.length || matches.some((match, i) => match.row !== this.state.matches[i].row || match.word !== this.state.matches[i].word)) this.publish({ matches });
       },
       onReleased: () => {
-        void waitForConfirmedCaptureRelease().then(() => {
+        // Earlier captures that an iPhone never confirmed must not keep the game silent: wait at most a second.
+        void Promise.race([waitForConfirmedCaptureRelease(), new Promise<void>((done) => setTimeout(done, CONFIRM_WAIT_MS))]).then(() => {
           if (current()) this.session.pause();
           releaseSilence(); releaseHold();
           if (this.attempt === attempt) { this.attempt = undefined; this.unlisten?.(); this.unlisten = undefined; }
