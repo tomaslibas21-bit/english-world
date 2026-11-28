@@ -333,7 +333,7 @@ it("packs the existing pastry before handover and disposes only that serving", (
   disposeBaristaProps(next);
 });
 
-it.each([[390, 664, 62, 388], [844, 390, 38, 237]])(
+it.each([[390, 664, 62, 388], [844, 390, 38, 280]])(
   "keeps the guest and a 30-pixel rim in the %i × %i reveal and handoff",
   (width, height, fov, freeBottom) => {
     const viewer = new PerspectiveCamera(fov, width / height);
@@ -373,3 +373,29 @@ it.each([[390, 664, 62, 388], [844, 390, 38, 237]])(
       disposeBaristaProps(serving);
     }
   });
+
+it("fits the projected saucer, drag edge and open croissant box above the desktop tray", () => {
+  const width = 1280, height = 800, trayTop = 395;
+  const camera = new PerspectiveCamera(55, width / height);
+  const shot = counterShot(new Vector3(-1.2, 0, -4.2), 1.7);
+  camera.position.copy(shot.pos);
+  camera.lookAt(shot.look);
+  fitCounterView(camera, width, height, trayTop, counterDetails(1.75, 1.7));
+  const screenY = (point: Vector3) => (1 - point.project(camera).y) * height / 2;
+  const mug = makeServing({ ...latte, size: "large" });
+  const order = makeServing({ drink: "americano", size: "large", milk: "none", dine: "togo", extras: ["croissant"] });
+  expect(order.previewBox(true)).toBe(true);
+  for (const serving of [mug, order]) {
+    for (const progress of [0, 0.38, 1]) {
+      serving.position.lerpVectors(CUP_AT, CUP_SERVED, progress);
+      const bounds = new Box3().setFromObject(serving);
+      for (const x of [bounds.min.x, bounds.max.x]) {
+        for (const z of [bounds.min.z, bounds.max.z]) {
+          expect(screenY(new Vector3(x, bounds.min.y, z))).toBeLessThanOrEqual(trayTop - 12);
+        }
+      }
+      expect(screenY(serving.dragEdge(camera.position, new Vector3()))).toBeLessThanOrEqual(trayTop - 12);
+    }
+    disposeBaristaProps(serving);
+  }
+});

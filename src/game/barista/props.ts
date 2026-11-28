@@ -305,6 +305,15 @@ export class BaristaServing extends THREE.Group {
     this.position.copy(CUP_AT);
     this.cup.name = "barista-drink";
     this.fill.name = "barista-cup-fill";
+    const vertices = this.fill.geometry.attributes.position;
+    const colors: number[] = [];
+    for (let i = 0; i < vertices.count; i++) {
+      const radius = Math.hypot(vertices.getX(i), vertices.getZ(i));
+      const edge = THREE.MathUtils.smoothstep(radius, 0.02, 0.129);
+      colors.push(1 - 0.16 * edge, 1 - 0.30 * edge, 1 - 0.39 * edge);
+    }
+    this.fill.geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+    this.fill.material.vertexColors = true;
     this.lid.name = "barista-cup-lid";
     this.food.name = "barista-food";
     this.add(this.cup, this.food);
@@ -336,7 +345,7 @@ export class BaristaServing extends THREE.Group {
       this.drinkId = built.drink;
       this.pourTime = 0;
     }
-    const size = built.size === "large" ? 1.23 : built.size === "small" ? 0.76 : 1;
+    const size = built.size === "large" ? 1.23 : built.size === "small" ? 0.80 : 1;
     const width = iced && !toGo ? size * 1.08 : size;
     this.cup.scale.set(width, size, width);
     const vessel = `${iced}:${toGo}`;
@@ -370,7 +379,7 @@ export class BaristaServing extends THREE.Group {
     this.base = base + 0.025;
     this.surface = rim - (iced ? 0.082 : 0.016);
     this.lidY = rim - 0.01;
-    if (!toGo) cylinder(this.shell, CREAM, 0.19, 0.155, 0.045, 0, 0.0225, 0).name = "barista-saucer";
+    if (!toGo) cylinder(this.shell, TRIM, 0.19, 0.155, 0.045, 0, 0.0225, 0).name = "barista-saucer";
     const wall = cupWall(this.shell, iced ? "#beede9" : toGo ? "#efc689" : TEAL, base, rim, toGo || iced ? 0.093 : 0.105, 0.145, iced ? 0.36 : 1);
     wall.material.roughness = iced ? 0.32 : 0.47;
     if (!toGo && !iced) {
@@ -397,14 +406,22 @@ export class BaristaServing extends THREE.Group {
   }
 
   previewBox(show: boolean) {
-    if (this.boxClosing) return;
+    if (this.boxClosing) return false;
     if (!show) {
       const box = this.food.getObjectByName("barista-pastry-box");
       if (box) box.visible = false;
       this.boxLid.visible = false;
-      return;
+      return false;
     }
-    if (this.toGo && this.foodKey) this.openBox();
+    if (!this.toGo || !this.foodKey) return false;
+    this.openBox();
+    return true;
+  }
+
+  dragEdge(eye: THREE.Vector3, point: THREE.Vector3) {
+    return point.set(eye.x - this.position.x, 0, eye.z - this.position.z).normalize()
+      .multiplyScalar((this.toGo ? 0.094 : 0.17) * this.cup.scale.x)
+      .setY((this.toGo ? 0.01 : 0.036) * this.cup.scale.y).add(this.position);
   }
 
   pack(snap: boolean) {

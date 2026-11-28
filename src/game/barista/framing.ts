@@ -4,6 +4,7 @@ import { CUP_AT, CUP_SERVED } from "./props";
 
 export const COUNTER_SEAT = new Vector3(-1.12, 0, -1.95);
 export const MIA_ASIDE = new Vector3(2.32, 0, -1.06);
+export const MIA_INTRO = new Vector3(-0.55, 0, -1.78);
 
 /** Just outside the learner's left shoulder, looking down the clear lane beside the machine. */
 export function counterShot(player: Vector3, playerHeight: number): Shot {
@@ -20,18 +21,23 @@ function headEdges(at: Vector3, height: number) {
   return [-0.24, 0.24].flatMap((x) => [0.82, 1.07].map((y) => new Vector3(at.x + x, height * y, at.z)));
 }
 
+function servingEdges(at: Vector3, pastry: boolean) {
+  // Fit the largest iced saucer and the front corners of the pastry tray at both ends of the pass.
+  return [
+    ...[-0.18, 0.18].flatMap((x) => [-0.18, 0.18].map((z) => new Vector3(x, 0, z).add(at))),
+    at.clone().add(new Vector3(0.21, 0.48, 0.13)),
+    ...(pastry ? [-0.21, 0.21].map((z) => at.clone().add(new Vector3(-0.61, 0, z))) : []),
+  ];
+}
+
 export function counterDetails(customerHeight: number, miaHeight: number, close = false, pastry = true): CounterFrame {
   return {
     face: COUNTER_SEAT.clone().setY(customerHeight * 0.91),
     edges: [
       ...headEdges(COUNTER_SEAT, customerHeight),
       ...(close ? [] : headEdges(MIA_ASIDE, miaHeight)),
-      CUP_AT.clone().add(new Vector3(pastry ? -0.57 : -0.19, 0.024, 0)),
-      CUP_AT.clone().add(new Vector3(0.19, 0.02, -0.13)),
-      CUP_AT.clone().add(new Vector3(0.19, 0.48, 0.13)),
-      CUP_SERVED.clone().add(new Vector3(-0.135, 0.16, 0.018)),
-      CUP_SERVED.clone().add(new Vector3(pastry ? -0.57 : -0.19, 0.03, 0)),
-      CUP_SERVED.clone().add(new Vector3(0.20, 0.44, 0.1)),
+      ...servingEdges(CUP_AT, pastry),
+      ...servingEdges(CUP_SERVED, pastry),
     ],
   };
 }
@@ -66,7 +72,7 @@ export function fitCounterView(camera: PerspectiveCamera, width: number, height:
   }
 
   // On a sideways phone, the header controls sit at opposite edges of the counter shot.
-  const header = trayCrop && width > height ? 16 : Math.min(57, freeBottom * 0.27);
+  const header = trayCrop && width > height ? 32 : Math.min(57, freeBottom * 0.27);
   const floor = Math.max(header + 2, freeBottom - 12);
   const margin = MathUtils.lerp(18, 10, trayCrop);
   const centeredGroup = margin + (width - 2 * margin) * left / (left + right);

@@ -3784,7 +3784,8 @@ export class Game implements GameApi {
       } else if (this.barista && mode === this.barista) {
         const bottom = document.querySelector(".barista-bottom, .barista-result .mode-score-card")?.getBoundingClientRect().top;
         this.barista.frameView(w, h, bottom ?? h, document.querySelector<HTMLElement>(".barista-cue"),
-          document.querySelector<HTMLElement>(".barista-landing"), document.querySelector<HTMLElement>(".barista-drag"));
+          document.querySelector<HTMLElement>(".barista-landing"), document.querySelector<HTMLElement>(".barista-drag"),
+          document.querySelector(".barista-tray")?.getBoundingClientRect().top);
       } else if (this.gofish && mode === this.gofish) {
         const top = document.querySelector(".gofish-top")?.getBoundingClientRect().bottom;
         const tags = document.querySelector(".gofish-opponents")?.getBoundingClientRect();

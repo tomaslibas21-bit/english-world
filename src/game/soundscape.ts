@@ -101,11 +101,11 @@ export interface SampleDef { files: readonly string[]; gain: number; synth?: Syn
 const takes = (stem: string, n: number) => Array.from({ length: n }, (_, i) => `${stem}-${i + 1}.mp3`);
 
 export const SAMPLES = {
-  coffeePour: { files: takes("espresso-pour", 1), gain: 0.085 },
-  cupTap: { files: takes("cup-set", 1), gain: 0.105 },
-  baristaMilk: { files: takes("milk-pour", 1), gain: 0.075, synth: "coffeePour" },
+  coffeePour: { files: takes("espresso-pour", 2), gain: 0.085 },
+  cupTap: { files: takes("cup-set", 3), gain: 0.105 },
+  baristaMilk: { files: takes("milk-pour", 2), gain: 0.075, synth: "coffeePour" },
   baristaBox: { files: takes("pastry-bag", 1), gain: 0.065, synth: "cupTap" },
-  baristaLid: { files: takes("lid-snap", 1), gain: 0.076, synth: "tick" },
+  baristaLid: { files: takes("lid-snap", 2), gain: 0.076, synth: "tick" },
   baristaRegister: { files: takes("register", 1), gain: 0.082, synth: "coin" },
   // the gym, mixed below the recorded coach
   matThump: { files: takes("mat-thump", 4), gain: 0.22, synth: null },

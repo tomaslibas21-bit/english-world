@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 import { Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Vector3 } from "three";
 import { BARISTA_ORDERS, type Row } from "../src/content/barista";
 import { loadSituation } from "../src/content/situations/catalog";
-import { COUNTER_SEAT, MIA_ASIDE } from "../src/game/barista/framing";
+import { COUNTER_SEAT, MIA_ASIDE, MIA_INTRO } from "../src/game/barista/framing";
 import { createBaristaMode, BARISTA_PROMPT } from "../src/game/barista/mode";
 import { CUP_AT, CUP_SERVED } from "../src/game/barista/props";
 import { useBarista } from "../src/game/barista/store";
@@ -128,6 +128,7 @@ it.each([false, true])("runs the counter shift and cleanup (reduced motion: %s)"
     cam.lookAt(stage!.look);
     mode.frameView(390, 664, 664);
     const introduction = cam.projectionMatrix.toArray();
+    expect(mia.root.position).toEqual(MIA_INTRO);
     await until(() => ui().step === "arrive");
     mode.frameView(390, 664, 664);
     if (reduced) expect(cam.projectionMatrix.toArray()).not.toEqual(introduction);
@@ -144,7 +145,7 @@ it.each([false, true])("runs the counter shift and cleanup (reduced motion: %s)"
     expect(screen).toMatchObject({ id: "barista", kind: "menu" });
     expect(oldProps.visible).toBe(false);
     expect(mia.root.visible && player.root.visible).toBe(true);
-    expect(mia.root.position).toEqual(MIA_ASIDE);
+    await until(() => mia.root.position.equals(MIA_ASIDE));
     expect(rosa.position).toEqual(COUNTER_SEAT);
     expect(Math.cos(rosa.rotation.y)).toBeLessThan(-0.99);
 
@@ -206,11 +207,14 @@ it.each([false, true])("runs the counter shift and cleanup (reduced motion: %s)"
         const cup = room.getObjectByName("barista-serving")!.position;
         const customerFace = rosa.position.clone().setY(1.6);
         expect(stage!.pos.z).toBeLessThan(staff.z);
-        for (const [width, height, freeBottom] of [[1280, 800, 478], [390, 664, 419], [390, 844, 606], [844, 390, 240]]) {
+        for (const [width, height, freeBottom] of [[1280, 800, 395], [390, 664, 419], [390, 844, 606], [844, 390, 240]]) {
           cam.fov = width < height ? 62 : 55;
           cam.position.copy(stage!.pos);
           cam.lookAt(stage!.look);
-          mode.frameView(width, height, freeBottom);
+          mode.frameView(width, height, height);
+          const estimated = cam.projectionMatrix.toArray();
+          mode.frameView(width, height, freeBottom, undefined, undefined, undefined, freeBottom);
+          if (width === 1280) expect(cam.projectionMatrix.toArray()).not.toEqual(estimated);
           const project = (point: Vector3) => {
             const p = point.clone().project(cam);
             return [(1 + p.x) * width / 2, (1 - p.y) * height / 2];
@@ -223,7 +227,7 @@ it.each([false, true])("runs the counter shift and cleanup (reduced motion: %s)"
           expect(faceX).toBeLessThan(width);
           expect(faceY).toBeGreaterThan(56);
           expect(cupY).toBeGreaterThan(faceY);
-          expect(cupY).toBeLessThan(freeBottom - 10);
+          expect(cupY).toBeLessThan(freeBottom - 12);
           expect(cupX).toBeGreaterThan(20);
           expect(cupX).toBeLessThan(width - 20);
           expect(rim, `${width}×${height}`).toBeGreaterThanOrEqual(30);
@@ -261,14 +265,17 @@ it.each([false, true])("runs the counter shift and cleanup (reduced motion: %s)"
       cam.fov = width <= 600 ? 62 : 55;
       cam.position.copy(stage!.pos);
       cam.lookAt(stage!.look);
-      mode.frameView(width, height, trayTop);
+      mode.frameView(width, height, trayTop, undefined, undefined, undefined, trayTop);
       const orderLens = cam.projectionMatrix.toArray();
       if (i === 2) {
+        const recipient = (mode as unknown as { run: { customer: { ch: GameCharacter } } }).run.customer.ch;
+        await until(() => recipient.root.position.equals(COUNTER_SEAT));
+        const restHand = recipient.rightHand.getWorldPosition(new Vector3());
         let angle = 0;
         const handle = { style: { setProperty(name: string, value: string) {
           if (name === "--serve-angle") angle = parseFloat(value);
         } } } as unknown as HTMLElement;
-        mode.frameView(width, height, trayTop, undefined, undefined, handle);
+        mode.frameView(width, height, trayTop, undefined, undefined, handle, trayTop);
         const drag = (phase: Parameters<typeof mode.dragServing>[0], pixels: number) =>
           mode.dragServing(phase, Math.cos(angle) * pixels, Math.sin(angle) * pixels);
         const start = drink!.position.clone();
@@ -278,19 +285,33 @@ it.each([false, true])("runs the counter shift and cleanup (reduced motion: %s)"
         const box = drink!.getObjectByName("barista-pastry-box");
         expect(box?.visible).toBe(true);
         expect(drink!.position.distanceTo(CUP_SERVED)).toBeLessThan(start.distanceTo(CUP_SERVED));
+        const partial = drink!.position.clone();
+        await frame();
+        expect(recipient.rightHand.getWorldPosition(new Vector3()).equals(restHand)).toBe(reduced);
         drag("release", 12);
+        if (!reduced) {
+          expect(drink!.position).toEqual(partial);
+          await frame();
+          expect(drink!.position.distanceTo(start)).toBeGreaterThan(0);
+          expect(drink!.position.distanceTo(start)).toBeLessThan(partial.distanceTo(start));
+          await frame();
+          expect(drink!.position.equals(start)).toBe(false);
+          await frame();
+        }
         expect(drink!.position).toEqual(start);
         expect(box?.visible).toBe(false);
         drag("move", 50);
         const pushed = drink!.position.clone();
         drag("cancel", 50);
-        expect(drink!.position).toEqual(start);
+        if (!reduced) expect(drink!.position).toEqual(pushed);
+        await until(() => drink!.position.equals(start));
         drag("release", 50);
         expect(drink!.getObjectByName("barista-pastry-box")).toBe(box);
         expect(box?.visible).toBe(true);
         expect(drink!.position).toEqual(pushed);
         await frame();
-        expect(drink!.position).toEqual(pushed);
+        expect(drink!.position.distanceTo(CUP_SERVED)).toBeLessThanOrEqual(pushed.distanceTo(CUP_SERVED));
+        expect(box?.visible).toBe(true);
       } else if (i === 1) {
         expect(mode.input({ kind: "key", key: "enter", keys: new Set(), repeat: false })).toBe(true);
       } else mode.action("give");
