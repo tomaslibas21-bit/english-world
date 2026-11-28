@@ -90,7 +90,7 @@ export function seaSoundLevels(from: SeaSoundLevels, speed: number, age: number,
 
 /** The synthesized effects (audio.ts sfx): what plays until a recording is loaded, or without one. */
 export type SynthName = "success" | "seaBell" | "pop" | "door" | "cheer" | "soft" | "listen" | "coin" | "car" | "error" | "ring" | "beep" | "knock" | "tick" | "horn" | "hornReply"
-  | "shutter" | "doubleHonk" | "chirp" | "glass" | "hazardTick" | "ding" | "message" | "loteriaFlip" | "loteriaBean" | "cueStrike" | "poolClick" | "poolCushion" | "poolDrop";
+  | "shutter" | "doubleHonk" | "chirp" | "glass" | "hazardTick" | "ding" | "message" | "loteriaFlip" | "loteriaBean" | "cueStrike" | "poolClick" | "poolCushion" | "poolDrop" | "poolCall";
 
 /** A recorded effect: its takes in public/sfx/ (mono MP3, peak −3 dB), one picked at random each time with its speed
  *  varied a little, so a run of them never sounds copied. `gain`: its level on the effects bus (the synthesized effects
@@ -108,6 +108,9 @@ export const SAMPLES = {
   caveChord: { files: ["stone-chord-1.mp3"], gain: 0.38, synth: null },
   caveGlyph: { files: ["glyph-glow-1.mp3"], gain: 0.13, synth: null },
   caveGate: { files: ["gate-rumble-1.mp3"], gain: 0.17, synth: null },
+  poolPalm: { files: takes("water-hit", 3), gain: 0.43, synth: null },
+  poolBallSplash: { files: takes("ball-splash", 3), gain: 0.54, synth: null },
+  poolWade: { files: takes("wade", 4), gain: 0.46, synth: null },
   // the pool hall (both towns)
   cueStrike: { files: takes("cue-strike", 4), gain: 0.42 },
   poolClick: { files: takes("pool-clack", 5), gain: 0.5 },
@@ -159,6 +162,7 @@ export const isSample = (name: string): name is SampleName => Object.prototype.h
 export const MODE_SAMPLES: Record<string, readonly SampleName[]> = {
   cave: ["caveNoteOne", "caveNoteTwo", "caveNoteThree", "caveChord", "caveGlyph", "caveGate"],
   taxi: ["taxiTurn"],
+  pool: ["poolPalm", "poolBallSplash", "poolWade"],
   billiards: ["cueStrike", "poolClick", "poolCushion", "poolDrop", "breakShot", "chalk", "winSting"],
   gofish: ["cardShuffle", "cardSlide", "cardFlip", "pairChime", "bloop", "winJingle"],
   loteria: ["cardShuffle", "cardFlip", "cardSlap", "beanDrop", "crowdCheer"],

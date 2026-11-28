@@ -1,3 +1,4 @@
+import { isPhoneDevice } from "../game/quality";
 import { GameExit } from "./kit/GameExit";
 import { useRoad } from "../game/road/store";
 import { RETURN_TO_ARCADE } from "../game/arcade/mode";
@@ -172,18 +173,21 @@ export function Hud() {
     const sea = id === "sea";
     const Overlay = road && loadingCabinet ? undefined : road ? getRoadOverlay() : sea ? getSeaOverlay() : modeOverlays[id];
     const gym = id === "gym";
+    const pool = id === "pool";
+    const modeTouch = touch || (pool && isPhoneDevice());
     const cenote = id === "cenote-tour";
     const tools = id !== "arcade" && !road && !sea && !gym && !cenote && id !== "barista" && id !== "loteria" && id !== "billiards" && id !== "photowalk" && id !== "karaoke";
     return (
-      <div className={"hud mode-hud" + (road ? " road-mode" : sea ? " sea-mode" : "") + (touch ? " has-touch" : "")} onKeyDown={keepKeysOnHudButtons}>
+      <div className={"hud mode-hud" + (road ? " road-mode" : sea ? " sea-mode" : "") + (modeTouch ? " has-touch" : "")} onKeyDown={keepKeysOnHudButtons}>
         {road && loadingCabinet && <div className="arcade-loading" data-pad-scope="choice">
           <strong role="status">{L("Įkeliama…")}</strong><button className="btn" autoFocus data-pad-back onClick={() => game?.modeExit()}>{RETURN_TO_ARCADE}</button>
         </div>}
-        {(!hud.panel || sea) && Overlay && <Suspense fallback={null}><Overlay touch={touch} /></Suspense>}
+        {(!hud.panel || sea) && Overlay && <Suspense fallback={null}><Overlay touch={modeTouch} /></Suspense>}
         {cenote && <GameExit corner className="cenote-tour-leave" data-action="leave" label={L("Išeiti")}
           aria-label={L("Baigti išvyką ir grįžti prie trobelės")} onClick={() => game?.modeExit()} lang={HL} />}
         {tools && <><Toolbar key={"tools-" + layout} {...screen} riding touch={touch} /><RadioSetLayer /></>}
         {!gym && touch && hud.ride && <TouchControls road={road} stickOnly={sea} />}
+        {pool && modeTouch && !hud.panel && <div className="pool-stick"><TouchControls stickOnly /></div>}
         <Fade />
       </div>
     );

@@ -11,6 +11,7 @@ export const TOWN_SOUNDS = {
    *  music from the clip folder (R2 spanish-master-en/game/audio-es/, which Spanish Master reads too), with the loop
    *  points inside each file (tools: ~/claude-work/batch4/media/tools/loop_music.py). */
   beds: {
+    pool: { room: { file: "pool-ambience-loop.mp3", start: 0, end: 30, gain: 0.13 } },
     loteria: {
       room: { file: "plaza-night.mp3", start: 0.15, end: 10.098, gain: 0.16 },
       music: { file: "bed_loteria", start: 0.15, end: 34.95, gain: 0.13 },

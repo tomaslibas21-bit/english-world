@@ -4106,7 +4106,7 @@ export class Game implements GameApi {
     this.player.update(dt);
     const { x, z } = this.player.root.position;
     const at = this.modes.active?.id === "pool" ? { x, y: HOTEL_POOL.water, z } : null;
-    this.splashes.update(dt, this.t, at, 0);
+    this.splashes.update(dt, this.t, at, at ? Math.min(1, (this.player.moveSpeed ?? 0) / WALK) : 0);
     this.dust.update(dt);
   }
 
@@ -4175,7 +4175,7 @@ export class Game implements GameApi {
     camera.updateMatrixWorld();
     this.scene.traverseVisible((object) => {
       const mesh = object as THREE.Mesh;
-      if (mesh.isMesh && !allowed.has(mesh) && mesh.name !== "hotel-pool-water") solids.push(mesh);
+      if (mesh.isMesh && !allowed.has(mesh) && mesh.name !== "hotel-pool-water" && mesh.name !== "hotel-pool-rings") solids.push(mesh);
     });
     const points = players.map(({ id, ch }) => ({
       id, point: ch.headPosition?.(new THREE.Vector3()) ?? ch.root.position.clone().add(new THREE.Vector3(0, ch.height * 0.9, 0)),

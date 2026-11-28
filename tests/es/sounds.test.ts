@@ -8,8 +8,8 @@ describe("Puerto Colibrí's sounds", () => {
   it("is the tropical town with a market hall", () => {
     const { beds, ...town } = TOWN_SOUNDS as typeof TOWN_SOUNDS & { beds?: Record<string, unknown> };
     expect(town).toEqual({ tropical: true, marketOutdoors: true });
-    // the mini-games' own beds (batch 1–4 media): the lotería night, the cantina's pool table, the open sea
-    expect(Object.keys(beds ?? {}).sort()).toEqual(["billiards", "loteria", "sea"]);
+    // The hotel pool has its own outdoor ambience alongside the existing mini-game beds.
+    expect(Object.keys(beds ?? {}).sort()).toEqual(["billiards", "loteria", "pool", "sea"]);
   });
   it("the Sounds setting is in English", () => {
     expect(STRINGS["Garsai"]).toBe("Sounds");

@@ -2612,28 +2612,48 @@ async function poolContract(h) {
     const pool = window.__ew.game.pool;
     return { ...pool.debug(), liveWindow: pool.round?.canHit ?? false };
   });
-  const hitWindow = () => until("a live ball return opens the real hit window", async () => {
-    const s = await read();
-    return s.phase === "play" && s.liveWindow && s;
-  }, { timeout: 25000, frames: 1 });
-  const first = await hitWindow();
+  const chase = async (held = {}) => {
+    const call = await until("a directional call leads the next pass", async () => {
+      const s = await read();
+      return s.phase === "play" && s.receiver === "learner" && s.directions === s.directionCalls - 1 && s;
+    }, { timeout: 65000, frames: 10 });
+    const axes = { left: [-1, 0], right: [1, 0], forward: [0, -1], back: [0, 1] };
+    assert(axes[call.direction]);
+    await sample([...axes[call.direction], 0, 0], held);
+    try {
+      await until("the pad wades into the called landing ring", async () => {
+        const moved = await read();
+        return moved.inRange && moved.directions === call.directions + 1;
+      }, { timeout: 22000, frames: 2 });
+    } finally { await sample(undefined, held); }
+    return until("the real hit window opens in range", async () => {
+      const s = await read();
+      return s.liveWindow && s.inRange && s;
+    }, { timeout: 22000, frames: 2 });
+  };
+
+  const first = await chase();
   await press("A");
-  await step();
-  const hit = await read();
-  check("one A edge increments actual hits and closes the open window", hit.hits === first.hits + 1 && !hit.liveWindow, { first, hit });
+  const hit = await until("the ball reaches the learner's palm", async () => {
+    const s = await read();
+    return s.hits === first.hits + 1 && s;
+  }, { frames: 1 });
+  check("one A edge closes the hit window at contact", !hit.liveWindow, { first, hit });
   if (h.mobile) assert.equal(await page.locator(".pool-hit").getAttribute("data-can-hit"), "false");
   await h.shot("pool-hit");
-  const next = await hitWindow(); // A remains physically held into another actionable window.
-  assert.equal(next.hits, hit.hits);
+  const next = await chase({ [button.A]: 1 });
+  assert.equal(next.hits, hit.hits, "continued hold never hits the next ball");
   await step(4);
   assert.equal((await read()).hits, hit.hits);
   await sample();
   await step(2);
   assert((await read()).liveWindow, "there is still time for a deliberate second edge");
   await tap("A");
-  assert.equal((await read()).hits, hit.hits + 1);
-  const third = await hitWindow();
-  await until("the third window expires into the falling ball", async () => (await read()).flightPhase === "fall", { frames: 1 });
+  await until("a second deliberate edge reaches contact", async () => (await read()).hits === hit.hits + 1, { frames: 1 });
+  const third = await until("a new learner pass reaches its drop", async () => {
+    const s = await read();
+    return s.flightPhase === "fall" && s;
+  }, { timeout: 55000, frames: 4 });
   await tap("A");
   await until("the missed pass drops in the water", async () => (await read()).drops === third.drops + 1, { frames: 1 });
   assert.equal((await read()).hits, third.hits, "a fresh press outside the window never scores");

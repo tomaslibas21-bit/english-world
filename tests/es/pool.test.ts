@@ -6,10 +6,13 @@ import { GLOBAL } from "@/content/global";
 import { ROUTE } from "@/content/route";
 import { SITUATION_BY_ID } from "@/content/situations";
 import { buildNlu, type TurnOut } from "@/convo/dialogue";
+import { audio } from "@/game/audio";
 import { CameraRig } from "@/game/camera";
 import { withBackpack } from "@/game/characters";
 import { Character } from "@/game/characters/Character";
 import type { ModeHost } from "@/game/kit/host";
+import { usePool } from "@/game/pool/store";
+import { useStore } from "@/state/store";
 import { createPoolMode } from "@/game/pool/mode";
 import { NavGrid } from "@/game/nav";
 import { floorY, POOLS, SWIM, waterY } from "@/game/water";
@@ -212,6 +215,80 @@ describe("Hotel Mar Azul's pool", () => {
     } finally {
       mode.dispose();
       player.dispose();
+    }
+  });
+
+  it("wades to the spoken direction, meets the ball once at the palm and can exit during a buffered return", () => {
+    const player = new Character(withBackpack(NPCS.vale.look));
+    const rig = new CameraRig(1.6);
+    const scene = new THREE.Scene();
+    const splash = vi.fn();
+    const left = vi.fn();
+    const palm = vi.spyOn(audio, "poolPalm").mockImplementation(() => {});
+    const call = vi.spyOn(audio, "sfx").mockImplementation(() => {});
+    const progress = structuredClone(useStore.getState().progress);
+    const mode = createPoolMode({
+      player: () => player, rig, splash, left, prepare() {}, entered() {},
+      place: (x: number, z: number, rot: number) => {
+        player.root.position.set(x, x === POOL_ENTRY.x && z === POOL_ENTRY.z ? 0 : -1.16, z);
+        player.root.rotation.y = rot;
+      },
+      add: (...objects: THREE.Object3D[]) => scene.add(...objects),
+      updatePose: (dt: number) => player.update(dt),
+      canStart: () => true, owns: () => true, portrait: () => false, time: () => 0,
+      fade: (enter: () => void) => { enter(); return true; },
+    } as unknown as ModeHost)!;
+    let time = 0;
+    const tick = (dt = 1 / 60, x = 0, y = 0) => {
+      time += dt;
+      mode.update({ dt, time, x, y, brake: false, blocked: false });
+    };
+    function driftToCall() {
+      for (let i = 0; !usePool.getState().call && i < 810; i++) tick();
+      expect(mode.debug()).toMatchObject({ phase: "play", receiver: "learner", height: "normal", seconds: 2.55, directionCalls: 1 });
+      const { direction, inRange } = mode.debug();
+      expect(inRange).toBe(false);
+      const x = direction === "left" ? -1 : direction === "right" ? 1 : 0;
+      const y = direction === "back" ? -1 : direction === "forward" ? 1 : 0;
+      for (let i = 0; !mode.debug().inRange && i < 42; i++) tick(1 / 60, x, y);
+      expect(mode.debug()).toMatchObject({ inRange: true, directions: 1, hits: 0 });
+      for (let i = 0; (mode.debug().opensAt ?? 0) - (mode.debug().phaseTime ?? 0) > 0.09 && i < 60; i++) tick();
+      expect(mode.debug().canHit).toBe(false);
+      mode.input({ kind: "jump" });
+      for (let i = 0; mode.debug().flightPhase !== "contact" && i < 8; i++) tick();
+      expect(mode.debug()).toMatchObject({ flightPhase: "contact", hits: 0 });
+    }
+    try {
+      expect(mode.start()).toBe(true);
+      driftToCall();
+      expect(call).toHaveBeenCalledWith("poolCall", 0.8);
+      expect(player.poolPose?.reach).toBe(1);
+      expect(palm).not.toHaveBeenCalled();
+      for (let i = 0; i < 5; i++) tick();
+      expect(palm).toHaveBeenCalledExactlyOnceWith(1, 0, 0);
+      expect(mode.debug()).toMatchObject({ flightPhase: "rally", hits: 1, streak: 1 });
+      const ball = scene.getObjectByName("hotel-pool-ball")!;
+      const hand = player.rightHand.getWorldPosition(new THREE.Vector3());
+      expect(ball.position.distanceTo(hand)).toBeLessThan(0.3);
+      expect(usePool.getState().personal).toBe(true);
+      mode.exit(false);
+      expect(mode.start()).toBe(true);
+      driftToCall();
+      mode.exit(false);
+      mode.exit(false);
+      expect(palm).toHaveBeenCalledTimes(1);
+      expect(left).toHaveBeenCalledTimes(2);
+      expect(rig.mode).toBe("follow");
+      expect(player.poolPose).toBeUndefined();
+      expect(player.backpackVisible).toBe(true);
+      expect(player.root.position.toArray()).toEqual([POOL_ENTRY.x, 0, POOL_ENTRY.z]);
+      expect(usePool.getState().call).toBeNull();
+    } finally {
+      mode.dispose();
+      player.dispose();
+      palm.mockRestore();
+      call.mockRestore();
+      useStore.setState({ progress });
     }
   });
 });

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { NPCS } from "../../content/npcs";
 import { POOL_LINES } from "../../content/pool-lines";
 import { prefetchSituations } from "../../content/situations/catalog";
-import { npcVoice } from "../../content/voices";
+import { coachVoice, npcVoice } from "../../content/voices";
 import { countPlay } from "../../state/playStats";
 import { sitProgress } from "../../state/progress";
 import { useStore } from "../../state/store";
@@ -16,17 +16,22 @@ import { conversationLine } from "../kit/lines";
 import type { GameMode, ModeFrame, ModeInput } from "../kit/modes";
 import { PadButton } from "../padButtons";
 import { keepPhrases, PhraseRun } from "../kit/phrases";
+import { isPhoneDevice, reducedMotion, richFx } from "../quality";
+import { Wading } from "../water";
 import { rand } from "../world/util";
-import { HOTEL_POOL, HOTEL_POOL_ENABLED, hotelPoolKidY, poolMotionPreference, POOL_CENTER, POOL_CIRCLE, POOL_ENTRY, POOL_KIDS, POOL_SITUATION, type PoolKid } from "../world/pool";
-import { flightPosition, nextFlight, PoolRound, SPLASH_SECONDS, type Flight, type PoolEvent, type Receiver } from "./logic";
+import { HOTEL_POOL, HOTEL_POOL_ENABLED, hotelPoolBed, hotelPoolKidY, POOL_CENTER, POOL_CIRCLE, POOL_ENTRY, POOL_KIDS, POOL_SITUATION, type PoolKid } from "../world/pool";
+import { catchPoint, CONTACT_SECONDS, courtPoint, flightPosition, followedDirection, nextFlight, PoolRound, SPLASH_SECONDS, type Direction, type Flight, type PoolEvent, type Receiver } from "./logic";
+import { poolCalls, POOL_EXIT, type PoolCall } from "./calls";
 import { poolSave, resetPoolUi, usePool } from "./store";
 
 type Phase = "entering" | "opening" | "play" | "closing" | "result";
 type CueSlot = "cue" | "aside";
 type Cue = { key: string; speaker: PoolKid; at: number; hold: number; slot: CueSlot };
-type Voice = { key: string; speaker: PoolKid; voice: string; speed: number; say: string; seconds: number; male: boolean };
-const handY: Record<Receiver, number> = { learner: 0.76, vale: 0.58, diego: 0.70, santi: 0.64 };
+type Voice = { count: boolean; expires: number; key: string; speaker: PoolKid; voice: string; speed: number; say: string; seconds: number; male: boolean };
+const handY: Record<PoolKid, number> = { vale: 0.58, diego: 0.70, santi: 0.64 };
 const paddlePhase: Record<Receiver, number> = { learner: 1.5, vale: 0, diego: 2.6, santi: 4.3 };
+const moveKeys = new Set(["w", "a", "s", "d", "arrowup", "arrowleft", "arrowdown", "arrowright"]);
+const catchReach = 0.54;
 const phraseKeys = new Set(["pl_tuya", "pl_mia", "pl_arriba", "pl_cuidado", "pl_otra", "pl_casi", "pl_cayo", "pl_record"]);
 
 function ballMesh() {
@@ -56,21 +61,35 @@ function splashRings() {
   const geometry = new THREE.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2);
   const material = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { spread: { value: 0 }, strength: { value: 0 } },
+    uniforms: { spread: { value: 0 }, strength: { value: 0 }, aim: { value: 0 }, ready: { value: 0 }, shadow: { value: 0 }, shadeAt: { value: new THREE.Vector2() } },
     vertexShader: `varying vec2 offset;
       void main() { offset = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `varying vec2 offset; uniform float spread, strength;
+    fragmentShader: `varying vec2 offset; uniform float spread, strength, aim, ready, shadow; uniform vec2 shadeAt;
       void main() {
         float r = length(offset) + 0.012 * sin(offset.x * 17.0) * cos(offset.y * 13.0);
         float edge = r - (0.22 + 0.96 * spread);
         float outer = 1.0 - smoothstep(0.015, 0.055, abs(edge));
         float inner = 1.0 - smoothstep(0.01, 0.045, abs(edge + 0.14 + 0.08 * spread));
-        gl_FragColor = vec4(0.77, 0.99, 0.96, (outer + inner * 0.58) * strength);
+        if (aim > 0.5) {
+          float radius = mix(0.25, 0.8, spread);
+          float ring = 1.0 - smoothstep(0.015, 0.042, abs(r - radius));
+          float outline = 1.0 - smoothstep(0.035, mix(0.075, 0.092, ready), abs(r - radius));
+          float center = 1.0 - smoothstep(0.032, 0.064, r);
+          float cardinal = 1.0 - smoothstep(0.075, 0.13, min(abs(offset.x), abs(offset.y)));
+          float marks = ready * cardinal * (1.0 - smoothstep(0.014, 0.045, abs(r - 0.47)));
+          float signal = max(max(ring, center), marks);
+          float shade = shadow * (1.0 - smoothstep(0.04, 0.29, length(offset - shadeAt)));
+          vec3 color = mix(vec3(0.008, 0.045, 0.055), mix(vec3(0.48, 1.0, 0.94), vec3(1.0, 0.71, 0.26), ready), signal);
+          gl_FragColor = vec4(color, max(max(outline * 0.7, signal), shade) * strength);
+        } else {
+          gl_FragColor = vec4(0.77, 0.99, 0.96, (outer + inner * 0.58) * strength);
+        }
         #include <colorspace_fragment>
       }`,
   });
   const rings = new THREE.Mesh(geometry, material);
   rings.renderOrder = 3;
+  rings.name = "hotel-pool-rings";
   rings.visible = false;
   return rings;
 }
@@ -78,7 +97,7 @@ function splashRings() {
 class PoolMode implements GameMode {
   readonly id = "pool";
   readonly cleanScreen = "menu";
-  readonly exitLabel = L("Baigti");
+  readonly exitLabel = POOL_EXIT;
   private phase: Phase | null = null;
   private round: PoolRound | null = null;
   private clock = 0;
@@ -93,8 +112,23 @@ class PoolMode implements GameMode {
   private voices: Voice[] = [];
   private voiceUntil = 0;
   private playingVoice = false;
+  private movementKeys: Set<string> | null = null;
+  private move = new THREE.Vector2();
+  private ripple = new THREE.Vector2();
+  private wadeStep = 0;
+  private speed = 0;
+  private aim: ReturnType<typeof catchPoint> | null = null;
+  private previousDirection?: Direction;
+  private directionAt = 0;
+  private directionOrigin: { x: number; z: number } | null = null;
+  private directionRead = false;
+  private catchCalled = false;
+  private callUntil = 0;
+  private pulseUntil = 0;
+  private personalUntil = 0;
+  private swingFrom = new THREE.Vector3();
   private acting?: ActorTalk;
-  private learnerPose?: Pick<GameCharacter, "poolPose" | "seatY" | "wading"> & { visible: boolean };
+  private learnerPose?: Pick<GameCharacter, "poolPose" | "seatY" | "wading" | "watch" | "steady" | "attentive" | "moveSpeed">;
   private kept = new Map<string, KitLine>();
   private hitAt = new Map<Receiver, number>();
   private dropAt = -Infinity;
@@ -135,7 +169,8 @@ class PoolMode implements GameMode {
       this.host.prepare();
       const learner = POOL_CIRCLE.learner;
       const player = this.host.player();
-      this.learnerPose = { poolPose: player.poolPose, seatY: player.seatY, wading: player.wading, visible: player.root.visible };
+      this.learnerPose = { poolPose: player.poolPose, seatY: player.seatY, wading: player.wading,
+        watch: player.watch, steady: player.steady, attentive: player.attentive, moveSpeed: player.moveSpeed };
       player.poolPose = undefined;
       this.host.place(learner.x, learner.z, Math.PI);
       player.setBackpack?.(false);
@@ -160,6 +195,12 @@ class PoolMode implements GameMode {
     this.noticeUntil = 0;
     this.taught = !saved.rulesHeard;
     this.firstPass = true;
+    this.previousDirection = undefined;
+    this.aim = null;
+    this.directionOrigin = null;
+    this.callUntil = this.pulseUntil = this.personalUntil = 0;
+    this.move.set(0, 0);
+    this.wadeStep = this.speed = 0;
     this.clearCues();
     this.kept.clear();
     this.review = new PhraseRun(POOL_SITUATION);
@@ -197,7 +238,7 @@ class PoolMode implements GameMode {
     this.voiceUntil = 0;
     if (this.playingVoice) audio.stop();
     this.playingVoice = false;
-    usePool.setState({ cue: null, aside: null });
+    usePool.setState({ cue: null, aside: null, call: null });
   }
 
   private tickCues() {
@@ -218,26 +259,66 @@ class PoolMode implements GameMode {
       const { slowVoice, volume } = useStore.getState().settings;
       const npc = NPCS[speaker], voice = npcVoice(npc), speed = npc.speed ?? 1;
       const seconds = audio.clipDuration(voice, speed, sentence.say);
-      if (seconds && volume > 0) this.voices.push({ key, speaker, voice, speed, say: sentence.say, seconds: seconds / (slowVoice ? 0.82 : 1), male: npc.gender === "m" });
-    }
-    if (this.clock >= this.voiceUntil) {
-      const next = this.voices.shift();
-      if (next) {
-        this.voiceUntil = this.clock + next.seconds + 0.08;
-        this.playingVoice = true;
-        const actor = this.host.npc?.(next.speaker);
-        let target: ActingTarget | undefined;
-        if (actor && this.host.owns(this.id) && useStore.getState().settings.volume > 0) {
-          target = { actor, id: next.speaker, motion: "head", action: () => this.phase === "play"
-            || (actor.poolPose?.reach ?? 0) > 0.14 || (actor.poolPose?.laugh ?? 0) > 0.1 || (actor.poolPose?.surprise ?? 0) > 0.1 };
-        }
-        const acting = target && (this.acting ??= this.host.acting?.());
-        const line = target && acting?.speak(target, next.key, next.say, next.seconds, true);
-        if (line) acting?.listen(target, this.phase === "opening" || this.phase === "closing");
-        void audio.play(next.voice, next.speed, next.say, { slow: useStore.getState().settings.slowVoice, male: next.male,
-          visual: line?.owner }).then(() => acting?.finish(line));
+      if (seconds && volume > 0) {
+        const count = slot === "aside" && /^pl_n\d+$/.test(key);
+        if (slot === "cue" && this.phase === "play") this.voices = this.voices.filter((line) => !line.count);
+        const next = { key, speaker, voice, speed, say: sentence.say, seconds: seconds / (slowVoice ? 0.82 : 1),
+          male: npc.gender === "m", count, expires: this.clock + hold };
+        if (slot === "cue" && this.phase === "play") this.speak(next);
+        else this.voices.push(next);
       }
     }
+    if (ui.call && this.clock >= this.callUntil) usePool.setState({ call: null });
+    if (this.clock >= this.voiceUntil) {
+      const next = this.voices.shift();
+      if (next && this.clock < next.expires) this.speak(next);
+    }
+  }
+
+  private speak(next: Voice) {
+    this.voiceUntil = this.clock + next.seconds + 0.08;
+    this.playingVoice = true;
+    const actor = this.host.npc?.(next.speaker);
+    const target: ActingTarget | undefined = actor && this.host.owns(this.id) ? {
+      actor, id: next.speaker, motion: "head", action: () => this.phase === "play"
+        || (actor.poolPose?.reach ?? 0) > 0.14 || (actor.poolPose?.laugh ?? 0) > 0.1 || (actor.poolPose?.surprise ?? 0) > 0.1,
+    } : undefined;
+    const acting = target && (this.acting ??= this.host.acting?.());
+    const line = target && acting?.speak(target, next.key, next.say, next.seconds, true);
+    if (line) acting?.listen(target, this.phase === "opening" || this.phase === "closing");
+    void audio.play(next.voice, next.speed, next.say, { slow: useStore.getState().settings.slowVoice, male: next.male,
+      optional: true, recordingOnly: Object.hasOwn(poolCalls, next.key), visual: line?.owner }).then((played) => {
+      acting?.finish(line);
+      if (!played && this.phase === "play" && this.callUntil === next.expires && usePool.getState().call === next.key) audio.sfx("poolCall");
+    });
+  }
+
+  private showCall(key: PoolCall, hold: number, priority = false) {
+    if (!priority && this.clock < this.callUntil) return;
+    const { speaker, text } = poolCalls[key];
+    this.callUntil = this.clock + hold;
+    usePool.setState({ call: key });
+    const npc = NPCS[speaker], speed = npc.speed ?? 1, male = npc.gender === "m";
+    let voice = npcVoice(npc);
+    let seconds = audio.clipDuration(voice, speed, text);
+    if (!seconds && key === "forward") {
+      voice = coachVoice("m");
+      seconds = audio.clipDuration(voice, speed, text);
+    }
+    const { slowVoice, volume } = useStore.getState().settings;
+    if (seconds && volume > 0 && (priority || this.clock >= this.voiceUntil)) {
+      this.speak({ key, speaker, voice, speed, say: text, seconds: seconds / (slowVoice ? 0.82 : 1),
+        male, count: false, expires: this.callUntil });
+    } else audio.sfx("poolCall", key === "no" ? 0.58 : 0.8);
+  }
+
+  cueAnchor(speaker: PoolKid, out: THREE.Vector3) {
+    const kid = this.host.npc?.(speaker);
+    if (!kid) return null;
+    if (kid.headPosition) kid.headPosition(out);
+    else out.copy(kid.root.position).y += kid.height * 0.9;
+    out.y += 0.17;
+    return out.project(this.host.rig.cam);
   }
 
   private frameCamera() {
@@ -249,68 +330,111 @@ class PoolMode implements GameMode {
 
   private placeBall(flight: Flight, seconds: number, from: THREE.Vector3) {
     const { travel, lift } = flightPosition(flight, seconds);
-    this.holdBall(flight.to, this.target);
+    if (flight.to === "learner" && this.aim) {
+      const { x, z } = this.aim.point;
+      this.target.set(x, hotelPoolBed(x, z) + this.host.player().height + 0.16, z);
+    } else if (flight.to !== "learner") this.holdBall(flight.to, this.target);
     this.ball.position.lerpVectors(from, this.target, travel);
     this.ball.position.y += lift;
   }
 
-  private holdBall(by: Receiver, at = this.ball.position) {
+  private holdBall(by: PoolKid, at = this.ball.position) {
     const { x, z } = POOL_CIRCLE[by];
     at.set(x, handY[by], z);
-    if (by === "learner") { at.x += 0.24; at.z -= 0.34; }
   }
 
   private call(flight: Flight, delay: number) {
-    const { from, to, height, mine } = flight;
+    const { from, to, mine } = flight;
+    if (to === "learner") {
+      const p = this.host.player().root.position;
+      this.aim = catchPoint(p, Math.floor(Math.random() * 4), this.previousDirection);
+      this.previousDirection = this.aim.direction;
+      this.directionAt = delay + 0.88;
+      this.directionOrigin = null;
+      this.directionRead = this.catchCalled = false;
+    } else this.aim = null;
     const by = from === "learner" ? POOL_KIDS.find((kid) => kid !== to)! : from;
-    this.schedule(to === "learner" ? "pl_tuya" : mine ? "pl_mia" : "pl_" + to, mine && to !== "learner" ? to : by, delay, flight.seconds - delay);
-    if (height === "fast") this.schedule("pl_cuidado", by, delay + 0.58, 0.95, "aside");
-    if (height === "high") this.schedule("pl_arriba", by, delay + 0.62, 0.95, "aside");
+    this.schedule(to === "learner" ? "pl_tuya" : mine ? "pl_mia" : "pl_" + to,
+      mine && to !== "learner" ? to : by, delay, flight.seconds - delay);
   }
 
   private serve(round: PoolRound) {
     const { flight } = round;
-    this.holdBall(flight.from, this.origin);
+    if (flight.from !== "learner") this.holdBall(flight.from, this.origin);
     this.hitAt.set(flight.from, this.time);
     this.call(flight, 0);
   }
 
   private hit(event: Extract<PoolEvent, { kind: "hit" }>, round: PoolRound) {
-    if (event.by === "learner") this.firstPass = false;
+    const learner = event.by === "learner";
     this.hitAt.set(event.by, this.time);
-    this.hitSpray(event.by, round.flight.to);
     this.origin.copy(this.ball.position);
-    usePool.setState({ streak: round.streak });
+    this.hitSpray(this.origin);
+    const rich = this.rich;
+    const pan = rich ? this.target.copy(this.origin).project(this.host.rig.cam).x : 0;
+    if (learner) {
+      this.firstPass = false;
+      this.personalUntil = this.clock + 0.5;
+      this.callUntil = this.clock;
+      this.showCall("good", 0.58);
+      audio.poolPalm(1, pan, rich ? Math.min(2, Math.max(0, round.streak - 1) * 0.5) : 0);
+    } else audio.poolPalm(0.53, pan);
+    this.pulseUntil = this.clock + 0.3;
+    usePool.setState({ streak: round.streak, cue: null, aside: null });
     const by = POOL_KIDS.find((kid) => kid !== event.by && kid !== round.flight.to) ?? "vale";
-    if (round.streak <= 30) this.schedule("pl_n" + round.streak, by, 0, 0.65, "aside");
-    else if (round.streak % 3 === 1) this.schedule(round.streak % 2 ? "pl_eso" : "pl_arriba", by, 0, 0.65, "aside");
-    this.call(round.flight, 0.46);
-    if (event.record) this.schedule("pl_record", by, 1.62, 0.95, "aside");
-    else if (event.by === "learner" && round.learnerHits % 3 === 0) {
-      this.schedule(round.learnerHits % 2 ? "pl_eso" : "pl_bien", by, 1.62, 0.9, "aside");
+    this.cues = [];
+    this.voices = [];
+    this.call(round.flight, round.flight.to === "learner" ? 0 : 0.6);
+    if (round.flight.to !== "learner" && !learner && round.streak <= 30) {
+      this.schedule("pl_n" + round.streak, by, 0, 0.58, "aside");
     }
+    if (event.record) this.schedule("pl_record", by, 1.57, 0.84, "aside");
     const st = useStore.getState();
     if (round.best > poolSave(st.progress).best) st.updateProgress((p) => { p.pool = { ...poolSave(p), best: round.best }; });
   }
 
-  private hitSpray(by: Receiver, to: Receiver) {
-    if (poolMotionPreference?.matches) return;
-    const from = POOL_CIRCLE[by], target = POOL_CIRCLE[to];
-    const angle = Math.atan2(target.x - from.x, target.z - from.z);
-    const dx = Math.sin(angle), dz = Math.cos(angle);
-    this.host.splash(from.x + 0.34 * dx - 0.31 * dz, HOTEL_POOL.water + 0.16,
-      from.z + 0.34 * dz + 0.31 * dx, dx * 0.4, dz * 0.4, 0.35);
+  private get rich() { return richFx() && useStore.getState().settings.quality === "high"; }
+
+  private hitSpray(p: THREE.Vector3) {
+    if (!reducedMotion()) this.host.splash(p.x, HOTEL_POOL.water + 0.08, p.z, 0, 0, 0.39);
   }
 
   private fallingBall(t: number) {
-    this.holdBall("learner");
-    this.ball.position.x += 0.62 * t;
-    this.ball.position.z -= 0.15 * t;
-    this.ball.position.y = THREE.MathUtils.lerp(handY.learner, HOTEL_POOL.water + 0.08, t * (0.55 + 0.45 * t));
+    if (!this.aim) return;
+    const { x, z } = this.aim.point;
+    const y = hotelPoolBed(x, z) + this.host.player().height + 0.16;
+    this.ball.position.set(x, THREE.MathUtils.lerp(y, HOTEL_POOL.water + 0.08, t * (0.55 + 0.45 * t)), z);
+  }
+
+  private get inRange() {
+    const point = this.aim?.point;
+    const p = this.host.player().root.position;
+    return !!point && Math.hypot(p.x - point.x, p.z - point.z) <= catchReach;
+  }
+
+  private wade(dt: number, x: number, y: number) {
+    const p = this.host.player().root.position;
+    const pace = 3.65 * Wading.pace(HOTEL_POOL.water - p.y);
+    const scale = pace / Math.max(1, Math.hypot(x, y));
+    this.move.lerp(this.ripple.set(x * scale, y * scale), 1 - Math.exp(-dt * 24));
+    if (this.move.lengthSq() < 0.0025) this.move.set(0, 0);
+    const next = courtPoint(p, this.move.x * dt, this.move.y * dt);
+    const distance = Math.hypot(next.x - p.x, next.z - p.z);
+    this.speed = distance / dt;
+    const dx = next.x - p.x, dz = next.z - p.z;
+    const shelf = hotelPoolBed(next.x, next.z);
+    p.set(next.x, THREE.MathUtils.lerp(p.y, shelf, 1 - Math.exp(-dt * 12)), next.z);
+    this.wadeStep += distance;
+    if (this.wadeStep >= 0.60) {
+      this.wadeStep -= 0.60;
+      audio.poolWater("poolWade", 0.38);
+      if (!reducedMotion()) this.host.splash(p.x, HOTEL_POOL.water, p.z, dx / distance, dz / distance, 0.23);
+    }
   }
 
   private closeRound(round: PoolRound, delay = 0) {
     this.phase = "closing";
+    round.clearBuffer();
     this.notice = null;
     this.cues = this.cues.filter(({ key }) => key === "pl_record");
     const record = this.cues[0];
@@ -322,21 +446,36 @@ class PoolMode implements GameMode {
     });
   }
 
+  private beginSwing(round: PoolRound) {
+    this.placeBall(round.flight, round.phaseTime, this.origin);
+    this.swingFrom.copy(this.ball.position);
+    this.move.set(0, 0);
+    this.speed = 0;
+  }
+
+  private palm(out: THREE.Vector3) {
+    this.host.player().rightHand.getWorldPosition(out);
+    out.y += 0.17;
+    return out;
+  }
+
   private play(dt: number, round: PoolRound) {
     const previous = round.flight;
-    const event = round.update(dt);
+    const event = round.update(dt, this.inRange);
     if (event?.kind === "hit") {
-      this.holdBall(previous.to);
+      if (event.by === "learner") this.palm(this.ball.position);
+      else if (previous.to !== "learner") this.holdBall(previous.to);
       this.hit(event, round);
-    } else if (event?.kind === "drop") {
+    } else if (event?.kind === "swing") this.beginSwing(round);
+    else if (event?.kind === "drop") {
       this.fallingBall(1);
       this.dropAt = this.time;
       this.rings.position.copy(this.ball.position);
-      this.rings.position.y = HOTEL_POOL.water + 0.014;
-      this.host.splash(this.ball.position.x, HOTEL_POOL.water, this.ball.position.z, 0, 0, 0.9);
-      audio.splash(0.6);
-      usePool.setState({ streak: 0, cue: null, aside: null });
-      if (round.phase === "ended") this.closeRound(round, 0.95);
+      this.rings.position.y = HOTEL_POOL.water + 0.018;
+      if (!reducedMotion()) this.host.splash(this.ball.position.x, HOTEL_POOL.water, this.ball.position.z, 0, 0, 0.9);
+      audio.poolWater("poolBallSplash", 0.9);
+      usePool.setState({ streak: 0, cue: null, aside: null, call: null });
+      if (round.phase === "ended") this.closeRound(round, 0.98);
       else this.schedule("pl_otra", "vale", 0.88, 0.87);
       this.schedule(event.late ? "pl_casi" : "pl_cayo", "vale", 0, 0.86);
     } else if (event?.kind === "serve") this.serve(round);
@@ -345,7 +484,55 @@ class PoolMode implements GameMode {
       this.firstPass = false;
       this.fallingBall(Math.min(1, round.phaseTime / SPLASH_SECONDS));
     }
-    if (round.phase === "rally") this.placeBall(round.flight, round.phaseTime, this.origin);
+    if (round.phase === "rally") {
+      this.placeBall(round.flight, round.phaseTime, this.origin);
+      this.listenForDirection(round);
+    }
+  }
+
+  private listenForDirection(round: PoolRound) {
+    if (!this.aim || round.phaseTime < this.directionAt) return;
+    const p = this.host.player().root.position;
+    if (!this.directionOrigin) {
+      this.directionOrigin = { x: p.x, z: p.z };
+      round.directionCalls++;
+      this.showCall(this.aim.direction, 0.93, true);
+    } else if (!this.directionRead && followedDirection(this.directionOrigin, p, this.aim.direction)) {
+      this.directionRead = true;
+      round.directions++;
+    }
+    if (!this.catchCalled && this.directionRead && this.inRange && round.phaseTime >= this.directionAt + 0.74) {
+      this.catchCalled = true;
+      this.callUntil = this.clock;
+      this.showCall("catch", 0.68);
+    }
+  }
+
+  private updateRing() {
+    const uniforms = this.rings.material.uniforms;
+    const round = this.round;
+    const aim = this.aim;
+    const aiming = this.phase === "play" && round?.phase === "rally" && aim && this.directionOrigin;
+    const sinceDrop = this.time - this.dropAt;
+    this.rings.visible = !!aiming || sinceDrop < 1.2;
+    if (aiming && round && aim) {
+      const { x, z } = aim.point;
+      this.rings.position.set(x, HOTEL_POOL.water + 0.018, z);
+      uniforms.aim.value = 1;
+      uniforms.ready.value = round.canHit ? 1 : 0;
+      uniforms.spread.value = reducedMotion() ? 0.45 : 1 - THREE.MathUtils.clamp((round.phaseTime - this.directionAt) / (round.window.start - this.directionAt), 0, 1);
+      uniforms.strength.value = this.inRange || round.canHit ? 1 : 0.84;
+      uniforms.shadow.value = this.rich ? 0.4 : 0;
+      uniforms.shadeAt.value.set(this.ball.position.x - x, this.ball.position.z - z);
+    } else if (this.rings.visible) {
+      const t = sinceDrop / 1.2;
+      uniforms.aim.value = 0;
+      uniforms.spread.value = reducedMotion() ? 0.3 : 1 - (1 - t) ** 2;
+      uniforms.strength.value = 0.95 * (1 - t) ** 1.4;
+      if (!reducedMotion() && round?.phase !== "rally") {
+        this.ball.position.y = HOTEL_POOL.water + 0.08 + 0.14 * Math.sin(sinceDrop * 11) * Math.exp(-sinceDrop * 3.8);
+      }
+    }
   }
 
   private showResult(round: PoolRound) {
@@ -354,12 +541,12 @@ class PoolMode implements GameMode {
     this.phase = "result";
     this.clearCues();
     usePool.setState({
-      result: { best: round.best, learnerHits: round.learnerHits, drops: round.drops, cards: kept.length, review: this.review?.finish() },
+      result: { best: round.best, learnerHits: round.learnerHits, directions: round.directions, directionCalls: round.directionCalls, drops: round.drops, cards: kept.length, review: this.review?.finish() },
       help: null,
     });
   }
 
-  update({ dt, time, blocked }: ModeFrame) {
+  update({ dt, time, x, y, blocked }: ModeFrame) {
     this.time = time;
     if (this.phase === "entering") return;
     this.acting?.pause(blocked || !!globalThis.document?.hidden);
@@ -370,53 +557,57 @@ class PoolMode implements GameMode {
         if (this.clock >= this.nextPhaseAt) {
           if (this.taught) useStore.getState().updateProgress((p) => { p.pool = { ...poolSave(p), rulesHeard: true }; });
           const st = useStore.getState();
-          this.round = new PoolRound(st.hud.showTouch, poolSave(st.progress).best);
+          this.round = new PoolRound(isPhoneDevice() || st.hud.showTouch, poolSave(st.progress).best);
           this.phase = "play";
           this.acting?.listen(undefined, false);
           this.serve(this.round);
           this.placeBall(this.round.flight, 0, this.origin);
         } else this.holdBall("vale");
-      } else if (this.phase === "play" && this.round) this.play(dt, this.round);
+      } else if (this.phase === "play" && this.round) {
+        if (dt > 0 && this.round.phase !== "contact") this.wade(dt, x, y);
+        this.play(dt, this.round);
+      }
       else if (this.phase === "closing" && this.round && this.clock >= this.nextPhaseAt) this.showResult(this.round);
       this.tickCues();
       this.updateHelp();
-      if (!poolMotionPreference?.matches) {
+      if (!reducedMotion()) {
         const spin = this.round?.phase === "reset" ? 0.22 : 1;
         this.ball.rotation.x += dt * spin * 1.25;
         this.ball.rotation.y += dt * spin * 1.8;
       }
     }
-    const sinceDrop = this.time - this.dropAt;
-    this.rings.visible = sinceDrop < 1.2;
-    if (this.rings.visible) {
-      const t = sinceDrop / 1.2;
-      this.rings.material.uniforms.spread.value = poolMotionPreference?.matches ? 0.3 : 1 - (1 - t) ** 2;
-      this.rings.material.uniforms.strength.value = 0.95 * (1 - t) ** 1.4;
-      if (!poolMotionPreference?.matches && this.round?.phase !== "rally") {
-        this.ball.position.y = HOTEL_POOL.water + 0.08 + 0.14 * Math.sin(sinceDrop * 11) * Math.exp(-sinceDrop * 3.8);
-      }
-    }
+    this.updateRing();
     this.ball.visible = this.phase === "opening" || this.phase === "play" || (this.phase === "closing" && this.rings.visible);
     const player = this.host.player();
-    const centerHeading = Math.atan2(POOL_CENTER.x - POOL_CIRCLE.learner.x, POOL_CENTER.z - POOL_CIRCLE.learner.z);
+    const p = player.root.position;
+    const centerHeading = Math.atan2(POOL_CENTER.x - p.x, POOL_CENTER.z - p.z);
     const heading = this.pose(player, "learner", centerHeading, dt);
     this.host.updatePose(dt, heading);
+    if (this.round?.phase === "contact") {
+      this.ball.position.lerpVectors(this.swingFrom, this.palm(this.target),
+        THREE.MathUtils.smoothstep(this.round.contactTime, 0, CONTACT_SECONDS));
+    }
   }
 
   private updateHelp() {
     const visible = this.phase === "opening" || this.phase === "play";
-    const canHit = this.helpLevel === 0 && this.phase === "play" && !!this.round?.canHit;
+    const canHit = this.phase === "play" && !!this.round?.canHit && this.inRange;
     const help = visible && this.helpLevel === 0 && this.firstPass ? (this.phase === "opening" ? "long" : "first-pass")
       : visible && this.helpLevel === 1 && (this.round?.elapsed ?? 0) < 5 ? "short" : null;
     const notice = visible && this.clock < this.noticeUntil ? this.notice : null;
     const current = usePool.getState();
-    if (canHit !== current.canHit || help !== current.help || notice !== current.notice) usePool.setState({ canHit, help, notice });
+    const pulse = this.clock < this.pulseUntil, personal = this.clock < this.personalUntil;
+    if (canHit !== current.canHit || help !== current.help || notice !== current.notice || pulse !== current.pulse || personal !== current.personal) {
+      usePool.setState({ canHit, help, notice, pulse, personal });
+    }
   }
 
   get padAction() { return this.active && this.phase !== "result"; }
   get padPhase() { return this.phase ?? undefined; }
 
-  padBack() { this.exit(false); return true; }
+  padBack() { this.host.exitMode(); return true; }
+
+  blur() { this.round?.clearBuffer(); }
 
   padTick(_input: unknown, pressed: number) {
     if (this.phase === "play" && (pressed & PadButton.A)) {
@@ -427,26 +618,28 @@ class PoolMode implements GameMode {
 
   input(input: ModeInput) {
     if (input.kind === "key") {
-      if (input.key === "escape" && !input.repeat) { this.exit(false); return true; }
+      if (input.key === "escape" && !input.repeat) { this.host.exitMode(); return true; }
+      if (moveKeys.has(input.key)) {
+        this.movementKeys = input.keys;
+        input.keys.add(input.key);
+        return true;
+      }
       if (input.key !== " ") return false;
       if (this.phase === "result") return false;
       if (input.repeat) return true;
-    } else if (input.kind === "interact") return true;
+    } else if (input.kind !== "jump") return true;
     const round = this.round;
     if (this.phase !== "play" || !round) return true;
-    const result = round.press();
-    if (result.kind === "hit") {
-      this.hit(result, round);
-      this.tickCues();
+    const result = round.press(this.inRange);
+    if (result.kind === "swing") this.beginSwing(round);
+    if ((result.kind === "wrong" || result.kind === "outside") && this.clock >= this.noticeUntil) {
+      if (result.kind === "outside") this.showCall("no", 0.58, true);
+      this.notice = result.kind === "wrong" ? "wrong" : null;
+      this.noticeUntil = this.clock + 0.8;
     }
-    if (result.kind === "wrong" && (this.notice !== "wrong" || this.clock >= this.noticeUntil)) {
-      this.schedule("pl_notuya", "vale", 0, 1.15, "aside");
-      this.notice = "wrong";
-      this.noticeUntil = this.clock + 1.25;
-    }
-    if (result.kind === "early" && this.helpLevel === 0) {
+    if (result.kind === "early") {
       this.notice = "timing";
-      this.noticeUntil = this.clock + 0.7;
+      this.noticeUntil = this.clock + 0.65;
     }
     this.updateHelp();
     return true;
@@ -464,12 +657,12 @@ class PoolMode implements GameMode {
       this.hitAt.set(this.idle.to, this.time);
       this.idle = nextFlight(this.idle.to, this.idleRandom, false);
       const p = this.host.player().root.position;
-      if (Math.hypot(p.x - POOL_CENTER.x, p.z - POOL_CENTER.z) < 12) this.hitSpray(this.idle.from, this.idle.to);
+      if (Math.hypot(p.x - POOL_CENTER.x, p.z - POOL_CENTER.z) < 12) this.hitSpray(this.ball.position);
       this.idleTime = 0;
     }
-    this.holdBall(this.idle.from, this.origin);
+    if (this.idle.from !== "learner") this.holdBall(this.idle.from, this.origin);
     this.placeBall(this.idle, this.idleTime, this.origin);
-    if (!poolMotionPreference?.matches) this.ball.rotation.set(this.time * 0.85, this.time * 1.3, 0.35);
+    if (!reducedMotion()) this.ball.rotation.set(this.time * 0.85, this.time * 1.3, 0.35);
   }
 
   poseKid(ch: GameCharacter, id: string, dt: number, talking: boolean) {
@@ -499,29 +692,41 @@ class PoolMode implements GameMode {
     ch.steady = true;
     ch.attentive = true;
     ch.wading = true;
-    ch.moveSpeed = 0;
+    const moving = who === "learner" && this.phase === "play" && this.speed > 0.12;
+    ch.moveSpeed = moving ? this.speed : 0;
     const pose = ch.poolPose ??= { paddle: 0, reach: 0, surprise: 0, laugh: 0 };
-    pose.paddle = poolMotionPreference?.matches ? 0 : Math.sin(this.time * 2.25 + paddlePhase[who]);
-    pose.reach = Math.max(reach, hit);
+    pose.paddle = reducedMotion() ? 0 : Math.sin(this.time * (moving ? 7.5 : 2.25) + paddlePhase[who]);
+    const contact = who === "learner" && this.round?.phase === "contact";
+    pose.reach = contact ? 1 : Math.max(who === "learner" && !this.inRange ? 0 : reach, hit);
     const after = this.time - this.dropAt - paddlePhase[who] * 0.027;
     const reaction = ease(after, 0, 0.16) * (1 - ease(after, 0.66, 1.15));
     pose.surprise = who === "learner" || who === "diego" ? reaction : 0;
     pose.laugh = who === "vale" || who === "santi" ? reaction : 0;
-    ch.setAnim("idle");
+    ch.setAnim(moving ? "walk" : "idle");
     return ch.root.rotation.y;
   }
 
   debug() {
     const round = this.round;
     return { phase: this.phase, receiver: round?.flight.to, canHit: round?.canHit ?? false,
-      flightPhase: round?.phase, hits: round?.learnerHits ?? 0, drops: round?.drops ?? 0, streak: round?.streak ?? 0 };
+      flightPhase: round?.phase, hits: round?.learnerHits ?? 0, drops: round?.drops ?? 0, streak: round?.streak ?? 0,
+      directions: round?.directions ?? 0, directionCalls: round?.directionCalls ?? 0, direction: this.aim?.direction,
+      target: this.aim?.point, inRange: this.inRange, contactTime: round?.contactTime, phaseTime: round?.phaseTime,
+      height: round?.flight.height, seconds: round?.flight.seconds, opensAt: round?.window.start };
+
   }
 
   exit(immediate: boolean) {
     if (!this.phase) return;
     const placed = this.phase !== "entering";
     this.phase = null;
+    this.round?.clearBuffer();
     this.round = null;
+    this.aim = null;
+    this.directionOrigin = null;
+    if (this.movementKeys) for (const key of moveKeys) this.movementKeys.delete(key);
+    this.movementKeys = null;
+    this.ball.visible = false;
     this.review = null;
     this.notice = null;
     this.clearCues();
@@ -531,13 +736,7 @@ class PoolMode implements GameMode {
     resetPoolUi();
     if (placed) {
       const player = this.host.player();
-      const previous = this.learnerPose;
-      if (previous) {
-        player.poolPose = previous.poolPose;
-        player.seatY = previous.seatY;
-        player.wading = previous.wading;
-        player.root.visible = previous.visible;
-      }
+      if (this.learnerPose) Object.assign(player, this.learnerPose);
       this.learnerPose = undefined;
       player.setBackpack?.(true);
       this.host.rig.stage = null;

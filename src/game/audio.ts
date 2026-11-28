@@ -2208,7 +2208,7 @@ export class AudioSystem {
     if (ctx) for (const name of names) this.takesOf(ctx, name);
   }
   /** Play one of a recorded effect's takes on the effects bus; false (and nothing played) while none is loaded. */
-  sample(name: SampleName, intensity = 1): boolean {
+  sample(name: SampleName, intensity = 1, pan = 0, semitones = 0): boolean {
     if (this.privateCaptures) return false;
     if (this.volume <= 0) return false;
     const ctx = this.ac();
@@ -2218,12 +2218,49 @@ export class AudioSystem {
     audioDiagnostic("context.effect", { reason: name, recorded: true });
     const src = ctx.createBufferSource(), gain = ctx.createGain();
     src.buffer = bufs[Math.floor(Math.random() * bufs.length)];
-    src.playbackRate.value = 0.96 + Math.random() * 0.08;
+    src.playbackRate.value = (0.96 + Math.random() * 0.08) * 2 ** (semitones / 12);
     gain.gain.value = this.volume * SAMPLES[name].gain * Math.min(1, Math.max(0, intensity));
-    src.connect(gain); gain.connect(this.fx(ctx));
-    src.onended = () => { src.disconnect(); gain.disconnect(); };
+    const stereo = pan && typeof ctx.createStereoPanner === "function" ? ctx.createStereoPanner() : null;
+    if (stereo) {
+      stereo.pan.value = Math.max(-0.65, Math.min(0.65, pan));
+      gain.connect(stereo); stereo.connect(this.fx(ctx));
+    } else gain.connect(this.fx(ctx));
+    src.connect(gain);
+    src.onended = () => { src.disconnect(); gain.disconnect(); stereo?.disconnect(); };
     src.start();
     return true;
+  }
+
+  poolWater(name: "poolWade" | "poolBallSplash", intensity: number) {
+    if (!this.privateCaptures && !this.sample(name, intensity)) this.splash(intensity);
+  }
+
+  poolPalm(intensity: number, pan: number, semitones = 0) {
+    if (this.privateCaptures || this.volume <= 0 || this.sample("poolPalm", intensity, pan, semitones)) return;
+    const ctx = this.ac();
+    if (!ctx) return;
+    audioDiagnostic("context.effect", { reason: "poolPalm", recorded: false });
+    const now = ctx.currentTime;
+    const out = pan && typeof ctx.createStereoPanner === "function" ? ctx.createStereoPanner() : ctx.createGain();
+    if ("pan" in out) out.pan.value = Math.max(-0.65, Math.min(0.65, pan));
+    out.connect(this.fx(ctx));
+    const tap = ctx.createOscillator(), body = ctx.createGain();
+    tap.type = "triangle";
+    tap.frequency.setValueAtTime(286 * 2 ** (semitones / 12), now);
+    tap.frequency.exponentialRampToValueAtTime(174 * 2 ** (semitones / 12), now + 0.09);
+    const volume = Math.max(0.0001, this.volume * intensity * 0.23);
+    body.gain.setValueAtTime(volume, now);
+    body.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+    tap.connect(body); body.connect(out);
+    const attack = ctx.createBufferSource(), edge = ctx.createBiquadFilter(), click = ctx.createGain();
+    attack.buffer = this.noiseBurst(ctx);
+    edge.type = "bandpass"; edge.frequency.value = 1150;
+    click.gain.setValueAtTime(volume * 0.62, now);
+    click.gain.exponentialRampToValueAtTime(0.0001, now + 0.024);
+    attack.connect(edge); edge.connect(click); click.connect(out);
+    attack.start(now); attack.stop(now + 0.025);
+    tap.start(now); tap.stop(now + 0.09);
+    tap.onended = () => { tap.disconnect(); body.disconnect(); attack.disconnect(); edge.disconnect(); click.disconnect(); out.disconnect(); };
   }
 
   private synth(name: SynthName, intensity = 1) {
@@ -2253,6 +2290,7 @@ export class AudioSystem {
         break;
       case "shutter": tone(1650, 0, 0.032, "square", vol * 0.28); tone(440, 0.032, 0.063, "triangle", vol * 0.45); break;
       case "cueStrike": tone(1140, 0, 0.05, "triangle", vol * 0.8); tone(276, 0, 0.07, "sine", vol * 0.27); break;
+      case "poolCall": tone(665, 0, 0.071, "sine", vol * 0.85); tone(950, 0.047, 0.086, "triangle", vol * 0.56); break;
       case "poolClick": tone(1740, 0, 0.043, "triangle", vol * 0.64); tone(840, 0, 0.047, "sine", vol * 0.3); break;
       case "poolCushion": tone(142, 0, 0.077, "triangle", vol * 0.58); break;
       case "poolDrop": tone(305, 0, 0.09, "triangle", vol * 0.48); tone(103, 0.055, 0.13, "triangle", vol * 0.41); break;
