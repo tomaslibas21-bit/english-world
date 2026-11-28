@@ -125,7 +125,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
+  height: 44px;
   padding: 3px 9px;
   border-radius: 12px;
   font-size: 0.84rem;
@@ -141,6 +141,11 @@
   outline: 2px solid #25796b;
   outline-offset: -2px;
 }
+.gofish-person[data-drag-over] {
+  outline: 3px solid #25796b;
+  outline-offset: -3px;
+  background: #dcefe7;
+}
 .gofish-person:disabled { cursor: default; }
 .gofish-person kbd[data-show="false"] { visibility: hidden; }
 .gofish-turn-icon {
@@ -153,6 +158,12 @@
 }
 .gofish-speaker .gofish-turn-icon { margin-inline-start: 5px; vertical-align: middle; }
 .gofish-count { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+.gofish-count[data-tally-pulse] {
+  border-radius: 4px;
+  background: #f7db94;
+  box-shadow: 0 0 0 3px #f7db94;
+  color: #482d12;
+}
 .gofish-tip {
   max-width: min(100%, 620px);
   padding: 3px 10px;
@@ -173,8 +184,8 @@
 .gofish-hand-caption {
   width: 100%;
   padding-inline: 3px;
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 4px;
   font-size: 0.75rem;
@@ -201,7 +212,8 @@
   color: var(--gofish-ink);
   box-shadow: 0 2px 4px #422b2440;
 }
-.gofish-card { flex: 0 0 var(--card-width); }
+.gofish-card { flex: 0 0 var(--card-width); touch-action: none; user-select: none; }
+.gofish-card img { pointer-events: none; }
 .gofish-card:not(:disabled):is(:hover, :focus-visible, [aria-pressed="true"]) {
   box-shadow: inset 0 0 0 1px var(--deck-ink), 0 4px 6px #422b2466;
 }
@@ -283,9 +295,17 @@
 }
 .gofish-fish:enabled { animation: gofish-pulse 1.2s ease-in-out infinite; }
 .gofish-table-pictures { position: absolute; inset: 0; pointer-events: none; }
-.gofish-pair-pictures, .gofish-incoming { position: absolute; }
+.gofish-pair-pictures, .gofish-incoming, .gofish-mate { position: absolute; }
 .gofish-incoming { left: var(--gf-incoming-x, 50%); top: var(--gf-incoming-y, 50%); }
-.gofish-pair-pictures .gofish-face, .gofish-incoming .gofish-face {
+.gofish-mate { left: var(--gf-mate-x, 50%); top: var(--gf-mate-y, 50%); }
+.gofish-drag {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+  left: clamp(26px, var(--gf-drag-x), calc(100% - 26px));
+  top: clamp(29px, var(--gf-drag-y), calc(var(--gf-tags-y, 48%) - 37px));
+}
+.gofish-pair-pictures .gofish-face, .gofish-incoming .gofish-face, .gofish-mate .gofish-face, .gofish-drag .gofish-face {
   position: absolute;
   width: 52px;
   height: 58px;
@@ -302,15 +322,15 @@
 .gofish-pair-pictures[data-slot="landing"] { --gf-gap: var(--gf-landing-gap, 68px); z-index: 1; }
 .gofish-pair-pictures .gofish-face:first-child { left: calc(var(--gf-gap) / -2); }
 .gofish-pair-pictures .gofish-face:last-child { left: calc(var(--gf-gap) / 2); }
-.gofish-incoming { z-index: 1; }
+.gofish-incoming, .gofish-mate { z-index: 1; }
 .gofish-drawn {
   --card-width: 102px;
   --card-art: 58px;
   position: absolute;
   z-index: 2;
   pointer-events: none;
-  top: 51%;
-  left: 50%;
+  top: var(--gf-drawn-y, 45%);
+  left: var(--gf-drawn-x, 50%);
   transform: translate(-50%, -50%);
   animation: gofish-draw 0.95s ease-in-out both;
 }
@@ -342,7 +362,7 @@
 @keyframes gofish-draw {
   from { opacity: 0; transform: translate(-50%, -50%) scale(0.35); }
   22%, 60% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  to { opacity: 0; transform: translate(-50%, clamp(50px, calc(49dvh - 110px), 380px)) scale(0.35); }
+  to { opacity: 0; transform: translate(-50%, -50%) scale(0.35); }
 }
 .gofish-offer {
   position: absolute;
@@ -428,8 +448,6 @@
   }
   .gofish-actions:has(.gofish-choice) .gofish-pond { max-width: 64px; white-space: normal; }
   .gofish-actions:has(.gofish-choice) .gofish-pond .gofish-back { display: none; }
-  .gofish-drawn { grid-area: panel; left: 50%; top: 45%; }
-  .gofish-drawn[data-say-it="true"] { grid-area: speech; top: auto; bottom: 7px; transform: translateX(-50%); }
   /* the note grows up and away from the card, never over its word */
   .gofish-drawn .say-it .say-it-message:not(:empty) { top: auto; bottom: calc(100% + 4px); right: auto; left: 0; }
   .gofish-result .mode-score {
@@ -440,6 +458,7 @@
 }
 @media (min-width: 1000px) and (height > 560px) {
   .gofish-overlay { --card-width: 90px; --card-art: 48px; }
+  .gofish-cue { margin-top: -18px; }
   .gofish-console { width: min(100%, 780px); padding: 8px 12px; gap: 6px; }
   .gofish-word strong { font-size: 15px; }
   .gofish-word small { font-size: 12px; }

@@ -99,10 +99,31 @@ try {
     const shot = (name) => page.screenshot({ path: join(dir, `gofish-${name}.png`) });
     const motion = () => page.evaluate(() => {
       const { game } = window.__ew;
-      const { props } = game.modes.get("gofish").run;
+      const { props, reach } = game.modes.get("gofish").run;
       const moving = props.root.children[1];
+      const plates = [...document.querySelectorAll(".gofish-person")].map((button) => button.getBoundingClientRect());
+      const faces = [...document.querySelectorAll(".gofish-table-pictures img, .gofish-drawn")].map((image) => image.getBoundingClientRect());
+      const revealWidths = [];
+      for (const mesh of [props.root.children[0], moving, props.mate].filter((mesh) => mesh?.visible)) {
+        const points = mesh.geometry.getAttribute("position");
+        const p = mesh.position.clone();
+        mesh.updateWorldMatrix(true, false);
+        for (let i = 0; i < points.count; i += 4) {
+          const xs = [], ys = [];
+          for (let j = i; j < i + 4; j++) {
+            p.fromBufferAttribute(points, j).applyMatrix4(mesh.matrixWorld).project(game.rig.cam);
+            xs.push((1 + p.x) * innerWidth / 2);
+            ys.push((1 - p.y) * innerHeight / 2);
+          }
+          const bounds = { left: Math.min(...xs), right: Math.max(...xs), bottom: Math.max(...ys) };
+          faces.push(bounds);
+          if (mesh !== props.root.children[0]) revealWidths.push(bounds.right - bounds.left);
+        }
+      }
       return {
-        sliding: !!props.travel, landing: !!props.landing, elapsed: props.landing?.elapsed,
+        sliding: !!props.travel, landing: !!props.landing?.collecting, owner: props.landing?.owner, elapsed: props.landing?.elapsed,
+        reach: reach?.host, revealWidths,
+        clearance: Math.min(...plates.flatMap((plate) => faces.map((face) => plate.top - face.bottom))),
         position: moving.position.toArray(), meshVisible: moving.visible,
         vertices: moving.geometry.getAttribute("position")?.count ?? 0,
         tally: +document.querySelector(".gofish-tally").textContent,
@@ -127,6 +148,28 @@ try {
       assert.equal(await selected.getAttribute("aria-pressed"), "true");
       assert.equal(await selected.evaluate((el) => getComputedStyle(el).outline), "rgb(37, 121, 107) solid 2px");
       assert.equal(await page.locator('[data-turn-cue="speaker"]').count(), 0);
+    };
+    const center = async (locator) => {
+      const { x, y, width, height } = await locator.boundingBox();
+      return { x: Math.round(x + width / 2), y: Math.round(y + height / 2) };
+    };
+    const touchSession = phone ? await context.newCDPSession(page) : null;
+    const dragTo = async (card, destination, check) => {
+      const from = await center(card);
+      if (touchSession) {
+        const touch = (type, point) => touchSession.send("Input.dispatchTouchEvent", { type, touchPoints: point ? [point] : [] });
+        await touch("touchStart", from);
+        await touch("touchMove", { x: (from.x + destination.x) / 2, y: (from.y + destination.y) / 2 });
+        await touch("touchMove", destination);
+        await check();
+        await touch("touchEnd");
+      } else {
+        await page.mouse.move(from.x, from.y);
+        await page.mouse.down();
+        await page.mouse.move(destination.x, destination.y, { steps: 4 });
+        await check();
+        await page.mouse.up();
+      }
     };
 
     async function checkLayout(stage) {
@@ -175,6 +218,9 @@ try {
         const { game } = window.__ew;
         const run = game.modes.get("gofish").run;
         const cam = game.rig.cam;
+        const hosts = [...document.querySelectorAll(".gofish-person")];
+        const console = document.querySelector(".gofish-console");
+        const hostRow = hosts.every((host) => box(host).height === 44 && (!console || !overlaps(box(host), box(console))));
         const covers = [...document.querySelectorAll(".gofish-top, .gofish-bottom, .gofish-drawn, .gofish-result .mode-score-card")]
           .filter(visible).map((el) => ({ key: el.className, rect: box(el) }));
         const faces = run && ["dan", "nora"].map((id) => {
@@ -217,12 +263,12 @@ try {
             blockedBy: hit ? hit.name || hit.type : null,
           };
         });
-        return { overflow, handFits, handRows, handCount: handCards.length, labelProblems, controlsApart, faces, playerVisible: game.player.root.visible,
+        return { overflow, handFits, handRows, handCount: handCards.length, labelProblems, controlsApart, hostRow, faces, playerVisible: game.player.root.visible,
           pageFits: document.documentElement.scrollWidth <= innerWidth + 1
           && document.documentElement.scrollHeight <= innerHeight + 1 };
       });
       if (!(check.pageFits && check.handFits && check.controlsApart && !check.overflow.length && !check.labelProblems.length && (check.faces ?? []).every((f) => f.onScreen && !f.covered && !f.blockedBy))) await shot(`fail-${stage}`);
-      assert(check.pageFits && check.handFits && check.controlsApart && !check.overflow.length && !check.labelProblems.length,
+      assert(check.pageFits && check.handFits && check.controlsApart && check.hostRow && !check.overflow.length && !check.labelProblems.length,
         `${label} ${stage} ${JSON.stringify(check)}`);
       if (phone && (check.handCount === 7 || check.handCount === 8 || width < height && stage === "opening")) {
         assert.equal(check.handRows, 2, `${label} ${stage} wraps the hand to two rows`);
@@ -270,29 +316,88 @@ try {
     await wait(() => strawberry.isVisible(), "the ask chip appears after selecting the card");
     assert.match(await strawberry.innerText(), /Do you have any strawberries/);
     await checkLayout("ask");
+    const tableDrop = await center(opponents.first());
+    await dragTo(handCard("strawberry"), { x: tableDrop.x, y: tableDrop.y - 60 }, async () => {
+      await page.locator(".gofish-drag img").waitFor({ state: "visible", timeout: 2000 });
+      assert.equal(await page.locator(".gofish-person[data-drag-over]").count(), 0);
+    });
+    assert(await strawberry.isVisible(), "dropping on the table keeps the choice");
+    assert.equal((await state()).asks, 0, "dropping on the table doesn't ask");
     await shot("ask");
     const tableProjection = () => page.evaluate(() => window.__ew.game.rig.cam.projectionMatrix.elements.slice());
     const beforeAsk = await tableProjection();
     await press(target("nora"));
     await wait(() => page.locator('.gofish-cue[data-line="gf_ask_strawberry"]').isVisible(), "tapping Nora asks for strawberries", 250, 1);
     assert.deepEqual(await tableProjection(), beforeAsk, "the long question keeps the same projection");
+    await wait(() => page.locator('.gofish-cue[data-line="gf_yes"][data-speaker="nora"]').isVisible(), "Nora says yes", 350, 1);
+    const waitingMate = await motion();
+    assert(!waitingMate.sliding && waitingMate.clearance >= 8, JSON.stringify(waitingMate));
+    if (phone) assert(await page.locator('.gofish-mate[data-word="strawberry"] img').isVisible());
+    else assert(waitingMate.revealWidths.length === 1 && waitingMate.revealWidths[0] >= 48, JSON.stringify(waitingMate));
     await wait(async () => (await motion()).sliding, "Nora hands over a strawberry card", 350, 1);
     const departure = await motion();
     assert(departure.position[0] > 1.8 && departure.tally === 0);
-    if (phone) assert(await page.locator('.gofish-incoming[data-word="strawberry"] img').isVisible());
+    assert.equal(departure.reach, "nora");
+    assert(departure.clearance >= 7.9, JSON.stringify(departure));
+    if (phone) {
+      for (const slot of ["incoming", "mate"]) {
+        assert(await page.locator(`.gofish-${slot}[data-word="strawberry"] img`).isVisible());
+      }
+    } else {
+      assert.equal(departure.revealWidths.length, 2);
+      assert(departure.revealWidths.every((width) => width >= 48), JSON.stringify(departure));
+    }
     await shot("strawberry-transfer");
     await motionFrames("strawberry-transfer", "sliding");
 
-    let widestAsk = 5, widestPair = 0, wrong = false, revealed = false, hostThanks = false;
+    let widestAsk = 5, manualPairs = 0, wrong = false, revealed = false, hostThanks = false, dragged = false;
     const captures = new Set();
     const capture = async (name) => {
       if (captures.has(name)) return;
       captures.add(name);
       await shot(name);
     };
+    const checkPair = async (name, shown) => {
+      assert(shown.clearance >= 7.9, JSON.stringify(shown));
+      if (phone) {
+        assert.equal(shown.meshVisible, false, "phone pair pictures use the DOM");
+        const widths = await page.locator('.gofish-pair-pictures[data-slot="landing"] img')
+          .evaluateAll((faces) => faces.map((face) => face.getBoundingClientRect().width));
+        assert.equal(widths.length, 2);
+        assert(widths.every((width) => width >= 48));
+      } else {
+        assert(shown.meshVisible && shown.vertices === 8, "two atlas faces share the moving mesh");
+        assert(shown.revealWidths.every((width) => width >= 48), JSON.stringify(shown));
+      }
+      await shot(name);
+      await motionFrames(name, "landing");
+      await wait(async () => (await motion()).tally === shown.tally + 1, "the pair counts at contact", 30, 1);
+      assert(await page.locator(".gofish-hand-caption [data-tally-pulse]").isVisible(), "contact emphasizes the tally");
+      if (phone) assert(await page.locator('.gofish-pair-pictures[data-slot="learner"] img').first().isVisible());
+      await shot(`${name}-landed`);
+    };
+    const pairTotal = async () => Object.values((await state()).round.pairs).reduce((sum, pile) => sum + pile.length, 0);
     for (let i = 0; i < 80; i++) {
-      await wait(async () => await score.isVisible() || await fish.isVisible() || await choice("gf_yes").isVisible()
-        || await choice("gf_pair").isVisible() || await page.locator(".gofish-card:enabled").first().isVisible(), "next learner action");
+      await wait(async () => {
+        if (await score.isVisible() || await fish.isVisible() || await choice("gf_yes").isVisible()
+          || await choice("gf_pair").isVisible() || await page.locator(".gofish-card:enabled").first().isVisible()) return true;
+        const shown = await motion();
+        assert(shown.clearance >= 7.9, JSON.stringify(shown));
+        if (shown.landing && shown.owner === "learner" && shown.tally === 6 && !captures.has("final-learner-pair")) {
+          assert(await page.locator('.gofish-cue[data-line="gf_pair"][data-speaker="learner"]').isVisible());
+          assert.equal(await choice("gf_pair").count(), 0);
+          captures.add("final-learner-pair");
+          await checkPair("final-learner-pair", shown);
+        } else if (shown.landing && shown.owner !== "learner" && await pairTotal() === 9 && !captures.has("final-table-pair")) {
+          captures.add("final-table-pair");
+          await shot("final-table-pair");
+          await motionFrames("final-table-pair", "landing");
+          await wait(async () => await pairTotal() === 10, "all ten pairs have landed", 30, 1);
+          assert(await page.locator(".gofish-opponents [data-tally-pulse]").isVisible());
+          await shot("final-table-pair-landed");
+        }
+        return false;
+      }, "next learner action", 800, 1);
       const { step: action, round, asks } = await state();
       if (action === "score") break;
       if (hostThanks) await capture("return");
@@ -314,7 +419,19 @@ try {
           assert.equal(await chip.locator('small[lang="lt"]').count(), 1);
         }
         await checkLayout("ask");
-        if (!phone && asks === 1) await page.keyboard.press("Enter"); else await press(chip);
+        if (asks === (phone ? 1 : 2)) {
+          await dragTo(handCard(ask.word), await center(target(ask.id)), async () => {
+            await page.locator(`.gofish-person[data-target="${ask.id}"][data-drag-over="true"]:enabled`)
+              .waitFor({ state: "visible", timeout: 2000 });
+            assert.equal((await state()).asks, asks, "hovering doesn't ask");
+            const [ghost, host] = await Promise.all([page.locator(".gofish-drag img").boundingBox(), target(ask.id).boundingBox()]);
+            assert(host.y - ghost.y - ghost.height >= 8, "the dragged picture leaves the host button clear");
+            await step(5);
+            await shot("drag-host");
+          });
+          await wait(() => page.locator(`.gofish-cue[data-line="gf_ask_${ask.word}"]`).isVisible(), "releasing asks the highlighted host");
+          dragged = true;
+        } else if (!phone && asks === 1) await page.keyboard.press("Enter"); else await press(chip);
       } else if (action === "reply") {
         const cue = page.locator(".gofish-cue");
         const question = await cue.getAttribute("data-line");
@@ -359,46 +476,23 @@ try {
           await capture("host-exchange");
         }
       } else if (action === "pair") {
-        widestPair = Math.max(widestPair, round.hands.learner.length);
+        manualPairs++;
+        assert.equal(round.pairs.learner.length, 0, "only the first pair asks the learner to speak");
         await checkLayout("pair");
         await capture("pair");
         if (!phone) await page.keyboard.press("Enter"); else await press(choice("gf_pair"));
-        const first = round.pairs.learner.length === 0;
-        const final = round.pairs.learner.length === 6;
-        if (first || final) {
-          const name = first ? "strawberry-pair" : "final-learner-pair";
-          await wait(async () => (await motion()).landing, "two faces appear after the pair line", 250, 1);
-          const shown = await motion();
-          assert.equal(shown.tally, round.pairs.learner.length);
-          if (phone) {
-            assert.equal(shown.meshVisible, false, "phone pair pictures use the DOM");
-            const widths = await page.locator('.gofish-pair-pictures[data-slot="landing"] img')
-              .evaluateAll((faces) => faces.map((face) => face.getBoundingClientRect().width));
-            assert.equal(widths.length, 2);
-            assert(widths.every((width) => width >= 48));
-          } else assert(shown.meshVisible && shown.vertices === 8, "two atlas faces share the moving mesh");
-          await shot(name);
-          await motionFrames(name, "landing");
-          await wait(async () => (await motion()).tally === shown.tally + 1, "the pair counts at contact", 30, 1);
-          if (phone) assert(await page.locator('.gofish-pair-pictures[data-slot="learner"] img').first().isVisible());
-          await shot(`${name}-landed`);
-          if (final) {
-            const pairTotal = async () => Object.values((await state()).round.pairs).reduce((sum, pile) => sum + pile.length, 0);
-            await wait(async () => await pairTotal() === 9 && (await motion()).landing, "the final pair on the table", 700, 1);
-            await shot("final-table-pair");
-            await motionFrames("final-table-pair", "landing");
-            await wait(async () => await pairTotal() === 10, "all ten pairs have landed", 30, 1);
-            await shot("final-table-pair-landed");
-          }
-        }
+        await wait(async () => (await motion()).landing, "the first pair settles after the pair line", 250, 1);
+        const shown = await motion();
+        assert.equal(shown.tally, 0);
+        await checkPair("strawberry-pair", shown);
       } else assert.fail(`Unexpected action ${action}`);
     }
 
     await wait(() => score.isVisible(), "score card opens");
-    assert.deepEqual([...captures].sort(), ["fish", "host-exchange", "pair", "reply", "retry", "return"]);
+    assert.deepEqual([...captures].sort(), ["final-learner-pair", "final-table-pair", "fish", "host-exchange", "pair", "reply", "retry", "return"]);
     assert.equal(widestAsk, 6);
-    assert.equal(widestPair, 7);
-    assert(revealed && wrong);
+    assert.equal(manualPairs, 1);
+    assert(revealed && wrong && dragged);
     assert.equal(await score.locator("h2").innerText(), "Partija baigta");
     assert.equal(await score.locator(".mode-score-line").innerText(), "Laimėjai!");
     assert.deepEqual(await score.locator("dd").allTextContents(), ["7", "2", "1", "2 iš 3", "5"]);

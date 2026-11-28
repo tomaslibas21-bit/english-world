@@ -24,7 +24,7 @@ import { DINING, DINING_SEATS, DINNER_PROPS, GOFISH_PROMPT, SEAT_HEIGHT, TABLETO
   DiningFrame, diningShot, hostBounds } from "./framing";
 import { deal, defaultTarget, finished, finishTurn, npcAsk, prepareTurn, resolveAsk, seededRandom, targets,
   validAsk, type Ask, type Npc, type Player, type Round, type TurnResult, type Word, winner } from "./logic";
-import { PAIR_LAND, PAIR_SHOW, TableCards, pairPile } from "./props";
+import { PAIR_LAND, PAIR_SHOW, PILE_GAP, REVEAL_GAP, TableCards, pairPile } from "./props";
 import { sayItCard } from "./sayIt";
 import { resetGoFishUi, useGoFish, type Step } from "./store";
 
@@ -33,6 +33,11 @@ const ui = useGoFish.setState;
 const view = useGoFish.getState;
 const askKey = (word: Word) => `gf_ask_${word}`;
 const YES = "gf_yes", NO = "gf_nope";
+const REACH_TIME = 0.12;
+const TALLY_TIME = 0.18;
+const FACE_HALF_WIDTH = 26;
+const FACE_HALF_HEIGHT = 29;
+const TABLE_GUTTER = 8;
 type RoomHost = {
   room(): Group | null;
   npc(id: Npc): GameCharacter | undefined;
@@ -57,6 +62,9 @@ type Run = {
   right: number;
   sayIt: SayItRound;
   drawTime: number;
+  pairPracticed: boolean;
+  tallyTime: number;
+  reach?: { host: Npc; elapsed: number };
   handovers: number;
   npcStarted: boolean;
   tipListen: boolean;
@@ -215,7 +223,8 @@ class GoFishMode implements GameMode {
     this.host.rig.stageSnap();
     this.run = {
       round, actors, props, playerSeatY, playerVisible, playerFace, dinnerProps, dinnerWasVisible, random, firstRound: played === 0,
-      asks: 0, replies: 0, right: 0, sayIt: new SayItRound(), drawTime: 0, handovers: 0, npcStarted: false,
+      asks: 0, replies: 0, right: 0, sayIt: new SayItRound(), drawTime: 0, pairPracticed: false, tallyTime: 0,
+      handovers: 0, npcStarted: false,
       tipListen: false, hostExchange: false, lucky: false, phone, began: false, closing: false, review: new PhraseRun(situation),
       frame: new DiningFrame(
         [...hostsFrame, new Vector3(DINING.x, DINING.surface, DINING.z + 0.59)],
@@ -380,6 +389,10 @@ class GoFishMode implements GameMode {
       if (!await this.learnerReply(run, turn as Npc, ask.word, has)) return false;
     } else {
       if (view().step !== "listen") this.phase("listen");
+      if (has && turn === "learner" && !reducedMotion()) {
+        run.props.showMate(turn, ask.word);
+        if (run.phone) ui({ mate: ask.word });
+      }
       if (!await this.say(run, ask.target, has ? YES : NO, turn)) return false;
     }
     const guided = turn === "learner" && actionHelp(this.help(run, run.asks - 1), 0).action;
@@ -406,13 +419,22 @@ class GoFishMode implements GameMode {
     const { round, move, pair, again } = outcome;
     const { turn: owner } = round;
     const hostExchange = !!ask && owner !== "learner" && ask.target !== "learner";
+    const still = reducedMotion();
+    const stagePair = () => {
+      if (!pair) return;
+      run.props.showPair(owner, pair, round.pairs[owner].length, still);
+      ui({ incoming: null, mate: null, landing: { owner, word: pair } });
+    };
     if (move) {
       const revealed = move.from === "pond" && owner === "learner";
       if (revealed) run.review.add(goFishWordSentence(GOFISH_WORDS[move.word]));
-      const still = reducedMotion();
       const duration = revealed ? 0.95 : still ? 0 : 0.38;
       const incoming = move.from !== "pond";
-      this.phase("move", { drawn: revealed ? move.word : null, incoming: run.phone && incoming && !still ? move.word : null });
+      this.phase("move", {
+        drawn: revealed ? move.word : null,
+        incoming: run.phone && incoming && !still ? move.word : null,
+        mate: run.phone && incoming && !still ? pair ?? null : null,
+      });
       if (revealed && speechSupported()) {
         run.drawTime = 5;
         const cue = run.sayIt.open(sayItCard(GOFISH_WORDS[move.word]));
@@ -425,7 +447,8 @@ class GoFishMode implements GameMode {
         run.props.sync({ ...run.round, pond: round.pond });
       }
       audio.sfx(revealed ? "cardFlip" : "cardSlide");
-      if (duration && !still) run.props.slide(move.from, owner, round.pond.length, move.word, duration);
+      if (duration && !still) run.props.slide(move.from, owner, round.pond.length, move.word, duration, !!pair);
+      if (move.from !== "pond" && move.from !== "learner" && !still) run.reach = { host: move.from, elapsed: 0 };
       if (incoming && duration && hostExchange && !run.phone && richFx()) {
         const host = move.from as Npc;
         run.tracking = { host, previous: run.actors[host].ch.watch, point: new Vector3() };
@@ -433,7 +456,8 @@ class GoFishMode implements GameMode {
       const reachedHand = () => {
         this.stopTracking(run);
         this.sync(run, round);
-        ui({ drawn: run.drawTime ? move.word : null });
+        ui({ drawn: run.drawTime ? move.word : null, incoming: null, mate: null });
+        if (incoming) stagePair();
       };
       const slide = duration ? this.delay(run, duration, reachedHand) : Promise.resolve(true);
       if (!duration) reachedHand();
@@ -447,33 +471,47 @@ class GoFishMode implements GameMode {
     const next = finishTurn(outcome);
     if (hostExchange) run.hostExchange = true;
     if (pair) {
-      if (owner === "learner") {
+      const firstLearnerPair = owner === "learner" && !run.pairPracticed;
+      const listener = ask?.target === "nora" ? "nora" : "dan";
+      if (!view().landing) stagePair();
+      if (firstLearnerPair) {
         this.phase("pair", { tip: guided ? GOFISH_UI.tipPair : null, hintCard: guided ? pair : null });
-        if (!await this.expect(run, ask?.target === "nora" ? "nora" : "dan", ["gf_pair"])) return false;
-      } else if (!await this.say(run, owner, "gf_pair")) return false;
+        if (!await this.expect(run, listener, ["gf_pair"])) return false;
+        run.pairPracticed = true;
+      } else if (owner !== "learner" && !await this.say(run, owner, "gf_pair")) return false;
       if (!this.live(run)) return false;
-      this.closeDraw(run);
       const laid = next.turn === owner ? next : { ...next, turn: owner };
       const contact = () => {
         run.props.endPair();
+        run.tallyTime = TALLY_TIME;
         flushSync(() => {
           this.sync(run, laid);
-          ui({ incoming: null, landing: null });
+          ui({ landing: null, tallyPulse: owner });
         });
         audio.sfx("pairChime");
       };
-      if (reducedMotion()) contact();
-      else {
-        run.props.showPair(owner, pair, round.pairs[owner].length);
-        this.phase("move", { incoming: null, landing: { owner, word: pair } });
-        if (!await this.delay(run, PAIR_SHOW + PAIR_LAND, contact) || !this.live(run)) return false;
+      this.phase("move");
+      run.props.collectPair();
+      const collecting = this.delay(run, PAIR_SHOW + PAIR_LAND, contact);
+      const speech = !firstLearnerPair && owner === "learner" ? this.announcePair(run, listener) : true;
+      if (!(await Promise.all([collecting, speech])).every(Boolean) || !this.live(run)) return false;
+      if (firstLearnerPair && again && !finished(next)) {
+        this.phase("listen");
+        return this.say(run, ask?.target === "dan" ? "nora" : "dan", "gf_again");
       }
     }
-    if (pair && again && owner === "learner" && !finished(next)) {
-      this.phase("listen");
-      return this.say(run, ask?.target === "dan" ? "nora" : "dan", "gf_again");
-    }
     return this.advance(run, next);
+  }
+
+  private async announcePair(run: Run, listener: Npc) {
+    const sentence = conversationLine(situation, listener, "gf_pair", GOFISH_LINES, true);
+    if (!sentence) return true;
+    this.speaker = "learner";
+    const gender = useStore.getState().progress.profile?.gender;
+    await this.playback.sayLine({ key: "gf_pair", sentence }, coachVoice(gender), 1, gender === "m");
+    if (!this.live(run)) return false;
+    ui({ busy: false });
+    return true;
   }
 
   private async advance(run: Run, next: Round) {
@@ -576,12 +614,27 @@ class GoFishMode implements GameMode {
     const partner = target ?? (speaker && speaker !== "learner" ? speaker : "dan");
     player.watch = run.actors[partner].face;
     this.host.updatePose(dt, DINING_SEATS.learner.rot);
-    run.props.update(dt, step === "fish", reducedMotion());
+    const still = reducedMotion();
+    run.props.update(dt, step === "fish", still);
     if (run.tracking) {
       const { host, point } = run.tracking;
       run.actors[host].ch.watch = point.copy(run.props.movingAt);
     }
     for (const actor of Object.values(run.actors)) actor.ch.update(dt);
+    if (run.reach) {
+      const { host } = run.reach;
+      run.reach.elapsed += dt;
+      if (still || run.reach.elapsed >= REACH_TIME) run.reach = undefined;
+      else {
+        const ch = run.actors[host].ch, left = host === "dan";
+        const arm = ch.joint(left ? "armL" : "armR"), forearm = ch.joint(left ? "foreL" : "foreR");
+        const reach = Math.sin(Math.PI * run.reach.elapsed / REACH_TIME);
+        arm.rotation.x -= 0.84 * reach;
+        arm.rotation.z += (left ? 0.26 : -0.26) * reach;
+        forearm.rotation.x += 0.5 * reach;
+      }
+    }
+    if (run.tallyTime > 0 && (run.tallyTime -= dt) <= 0) ui({ tallyPulse: null });
     if (run.wait && (run.wait.left -= dt) <= 0) {
       const { finish } = run.wait;
       run.wait = undefined;
@@ -594,6 +647,7 @@ class GoFishMode implements GameMode {
     if (!run || width <= 0 || height <= 0) return;
     const camera = this.host.rig.cam;
     const area = run.frame.update(camera, width, height, textSize, dt, reducedMotion());
+    run.props.fitReveal(camera, width);
     if (!overlay) return;
     const px = (name: string, n: number) => {
       const value = `${Math.round(n * 10) / 10}px`;
@@ -601,25 +655,28 @@ class GoFishMode implements GameMode {
     };
     const project = (point: Vector3) => this.projection.copy(point).project(camera);
     const screenX = (point: Vector3) => (1 + point.x) * width / 2;
-    const projectCard = (slot: string, point: Vector3, halfWidth: number, offsetX = 0) => {
+    const screenY = (point: Vector3) => (1 - point.y) * height / 2;
+    const tableEdge = Math.max(...TABLETOP_CORNERS.map((corner) => screenY(project(corner))));
+    const hostRow = Math.ceil(tableEdge) + TABLE_GUTTER;
+    const projectCard = (slot: string, point: Vector3, halfWidth: number, offsetX = 0, halfHeight = FACE_HALF_HEIGHT) => {
       const p = project(point);
-      px(`--gf-${slot}-x`, Math.max(area.left + halfWidth, Math.min(area.right - halfWidth, screenX(p) + offsetX)));
-      px(`--gf-${slot}-y`, Math.max(area.top + 31, Math.min(area.bottom - 29, (1 - p.y) * height / 2)));
+      px(`--gf-${slot}-x`, Math.max(area.left + halfWidth, Math.min(area.right - halfWidth, screenX(p))) + offsetX);
+      px(`--gf-${slot}-y`, Math.min(hostRow - TABLE_GUTTER - halfHeight, Math.max(area.top + halfHeight, screenY(p))));
     };
     px("--gf-table-left", area.left);
     px("--gf-table-right", area.right);
-    const hostPile = project(pairPile("dan"));
-    const belowHosts = (1 - hostPile.y) * height / 2 + 34;
-    px("--gf-tags-y", Math.min(area.bottom - 12, belowHosts));
+    px("--gf-tags-y", hostRow);
     for (const id of GOFISH_SPEAKER_NAMES) px(`--gf-${id}-name`, screenX(project(run.actors[id].face)) - area.left);
+    const { incoming, mate, landing, drawn } = view();
+    if (drawn) projectCard("drawn", pairPile("learner"), 51, 0, 50);
     if (run.phone) {
-      for (const id of ["learner", ...GOFISH_SPEAKER_NAMES] as const) projectCard(id, pairPile(id), 51);
-      const { incoming, landing } = view();
+      for (const id of ["learner", ...GOFISH_SPEAKER_NAMES] as const) projectCard(id, pairPile(id), PILE_GAP / 2 + FACE_HALF_WIDTH);
       if (landing) {
         px("--gf-landing-gap", run.props.faceSpacing);
-        projectCard("landing", run.props.movingAt, (run.props.faceSpacing + 52) / 2);
+        projectCard("landing", run.props.movingAt, run.props.faceSpacing / 2 + FACE_HALF_WIDTH);
       }
-      if (incoming) projectCard("incoming", run.props.movingAt, 26, run.props.incomingOffset);
+      if (incoming) projectCard("incoming", run.props.movingAt, FACE_HALF_WIDTH + run.props.incomingOffset, run.props.incomingOffset);
+      if (mate) projectCard("mate", run.props.receivingAt, FACE_HALF_WIDTH + REVEAL_GAP / 2, -REVEAL_GAP / 2);
     }
   }
 
@@ -660,11 +717,13 @@ class GoFishMode implements GameMode {
         if (name === "host" && picked) this.submitAsk(run, picked, value);
         else this.pickTarget(run, value);
       }
-      if (name === "card" && typeof value === "string" && run.round.hands.learner.includes(value)) {
+      if (name === "drag-hover" && picked && (value === "dan" || value === "nora") &&
+        validAsk(run.round, { target: value, word: picked })) audio.sfx("tick", 0.25);
+      if ((name === "card" || name === "drag-card") && typeof value === "string" && run.round.hands.learner.includes(value)) {
         const selected = choices.find(({ key }) => key === askKey(value));
         if (!selected || picked === value) return;
         run.review.add(selected.sentence);
-        audio.sfx("tick", 0.25);
+        if (name === "card") audio.sfx("tick", 0.25);
         ui({ picked: value, tip: view().tip ? GOFISH_UI.tipWhom : null });
       }
     }
@@ -722,7 +781,7 @@ class GoFishMode implements GameMode {
       run.closing = true;
       this.closeDraw(run);
       run.props.endPair();
-      ui({ incoming: null, landing: null, retry: false, turnPulse: null });
+      ui({ incoming: null, mate: null, landing: null, retry: false, turnPulse: null, tallyPulse: null });
     }
     const close = () => {
       if (run && this.run === run) {

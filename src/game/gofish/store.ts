@@ -26,7 +26,9 @@ interface GoFishUi {
   busy: boolean;
   retry: boolean;
   incoming: Word | null;
+  mate: Word | null;
   landing: { owner: Player; word: Word } | null;
+  tallyPulse: Player | null;
   turnPulse: { host: Npc } | null;
   drawn: Word | null;
   drawSayIt: SayItCue | null;
@@ -37,7 +39,8 @@ interface GoFishUi {
 const empty: GoFishUi = {
   offered: false, phone: false, round: null, step: "intro", line: null, choices: [], mic: { status: "off", heard: "" }, micOn: true,
   target: null, picked: null, hintCard: null, hintReply: null, tip: null, gloss: true, busy: false,
-  retry: false, incoming: null, landing: null, turnPulse: null, drawn: null, drawSayIt: null, result: null, review: undefined,
+  retry: false, incoming: null, mate: null, landing: null, tallyPulse: null,
+  turnPulse: null, drawn: null, drawSayIt: null, result: null, review: undefined,
 };
 
 export const useGoFish = create<GoFishUi>(() => empty);

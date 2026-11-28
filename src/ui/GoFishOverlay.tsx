@@ -1,5 +1,5 @@
 import { GameExit } from "./kit/GameExit";
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { BARISTA_UI } from "../content/barista";
 import { GOFISH_CONVERSATION, GOFISH_DECKS, GOFISH_NAMES, GOFISH_UI as words, GOFISH_WORDS, goFishWordSentence, type GoFishWord } from "../content/gofish";
 import { GOFISH_SPEAKER_NAMES } from "../content/gofish-lines";
@@ -7,7 +7,8 @@ import { NPCS } from "../content/npcs";
 import { ROAD_UI } from "../content/road";
 import { speechSupported } from "../convo/speech";
 import { game } from "../game/gameRef";
-import { nextDeck } from "../game/gofish/logic";
+import { nextDeck, type Npc, type Word } from "../game/gofish/logic";
+import { goFishPicture as pictureFor } from "../game/gofish/props";
 import { useGoFish } from "../game/gofish/store";
 import { useStore } from "../state/store";
 import { Icon } from "./icons";
@@ -20,7 +21,6 @@ import { ScoreCard, ScoreNumber } from "./kit/ScoreCard";
 
 const act = (name: string, value?: string | boolean) => game?.modeAction("gofish", name, value);
 const exit = () => game?.modeExit();
-const pictureFor = (id: string) => `${import.meta.env.BASE_URL}gofish/${id}.webp`;
 const labelUnits = (text: string) => Math.max(...text.split(/\s+/u).map((part) => part.length)) * 0.64;
 const { situation: situationId } = GOFISH_CONVERSATION;
 const source = { situationId };
@@ -58,10 +58,19 @@ function PairPictures({ slot, word }: { slot: string; word: string }) {
   </div>;
 }
 
+function hostAt(event: PointerEvent<HTMLButtonElement>): Npc | null {
+  const button = document.elementFromPoint(event.clientX, event.clientY)?.closest(".gofish-person:enabled");
+  const id = button?.getAttribute("data-target");
+  return id === "dan" || id === "nora" ? id : null;
+}
+
 export default function GoFishOverlay({ touch }: { touch: boolean }) {
   const { round, step, line, choices, gloss, busy, target, picked, hintCard, hintReply, tip, phone,
-    mic, micOn, drawn, drawSayIt, result, review, retry, incoming, landing, turnPulse } = useGoFish();
+    mic, micOn, drawn, drawSayIt, result, review, retry, incoming, mate, landing, tallyPulse, turnPulse } = useGoFish();
   const learner = useStore((s) => s.progress.profile?.name);
+  const pointer = useRef<{ id: number; word: Word; x: number; y: number; dragging: boolean; ticked: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  const [drag, setDrag] = useState<{ word: Word; host: Npc | null } | null>(null);
   if (result && round) {
     const { winner, right, replies, cards } = result;
     return <div className="gofish-result"><ScoreCard title={words.title} celebrate={winner === "learner"} said={result.said}
@@ -90,6 +99,39 @@ export default function GoFishOverlay({ touch }: { touch: boolean }) {
   const listening = mic.status === "starting" || mic.status === "listening";
   const coach = step === "ask" && busy ? null : mic.status === "unclear" ? BARISTA_UI.retry : tip;
   const cueName = line?.speaker === "learner" ? learner : line && NPCS[line.speaker].name;
+  const startDrag = (event: PointerEvent<HTMLButtonElement>, word: Word) => {
+    if (!asking || !event.isPrimary || event.button !== 0) return;
+    suppressClick.current = false;
+    pointer.current = { id: event.pointerId, word, x: event.clientX, y: event.clientY, dragging: false, ticked: false };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const moveDrag = (event: PointerEvent<HTMLButtonElement>) => {
+    const active = pointer.current;
+    if (!asking || !active || active.id !== event.pointerId) return;
+    if (!active.dragging) {
+      if (Math.hypot(event.clientX - active.x, event.clientY - active.y) < 8) return;
+      active.dragging = suppressClick.current = true;
+      act("drag-card", active.word);
+    }
+    const host = hostAt(event);
+    if (host && !active.ticked) {
+      active.ticked = true;
+      act("drag-hover", host);
+    }
+    const overlay = event.currentTarget.closest<HTMLElement>(".gofish-overlay");
+    overlay?.style.setProperty("--gf-drag-x", `${event.clientX}px`);
+    overlay?.style.setProperty("--gf-drag-y", `${event.clientY}px`);
+    if (drag?.word !== active.word || drag.host !== host) setDrag({ word: active.word, host });
+  };
+  const finishDrag = (event: PointerEvent<HTMLButtonElement>, released: boolean) => {
+    const active = pointer.current;
+    if (!active || active.id !== event.pointerId) return;
+    pointer.current = null;
+    if (!active.dragging) return;
+    setDrag(null);
+    const host = released && asking ? hostAt(event) : null;
+    if (host && useGoFish.getState().picked === active.word) act("host", host);
+  };
   return <div className="gofish-overlay" data-pad-scope="gofish" data-pad-phase={step} lang="lt" data-deck={deck.id}>
     <header className="gofish-header">
       <span className="gofish-deck gofish-paper"><CardBack />{deck.lt}</span>
@@ -122,8 +164,10 @@ export default function GoFishOverlay({ touch }: { touch: boolean }) {
         return word && <PairPictures key={owner} slot={owner} word={word} />;
       })}
       {incoming && <div className="gofish-incoming" data-word={incoming}><CardPicture word={incoming} /></div>}
+      {mate && <div className="gofish-mate" data-word={mate}><CardPicture word={mate} /></div>}
       {landing && <PairPictures slot="landing" word={landing.word} />}
     </div>}
+    {asking && drag && <div className="gofish-drag" aria-hidden="true"><CardPicture word={drag.word} /></div>}
     {drawn && <div className="gofish-drawn" data-word={drawn} data-say-it={!!drawSayIt} aria-hidden={drawSayIt ? undefined : true}>
       <PictureCard word={GOFISH_WORDS[drawn]} picture={pictureFor(drawn)} />
       <SayIt game="gofish" cue={drawSayIt} />
@@ -135,13 +179,14 @@ export default function GoFishOverlay({ touch }: { touch: boolean }) {
         const speaking = speaker === id;
         return <button type="button" key={id} data-target={id} className="gofish-person gofish-paper"
           disabled={!asking || count === 0} aria-pressed={step === "ask" ? selected : undefined}
+          data-drag-over={asking && drag?.host === id || undefined}
           onClick={() => act("host", id)}>
           <strong lang="en" data-next={turnPulse?.host === id || undefined}>{NPCS[id].name}</strong>
           <span className="gofish-turn-icon" data-turn-cue={speaking ? "speaker" : selected ? "target" : undefined} aria-hidden="true">
             {speaking ? <Icon name="speaker" size={16} /> : selected && <Icon name="check" size={16} strokeWidth={2.4} />}
           </span>
           <span className="gofish-count"><CardBack />{count}</span>
-          <span className="gofish-count" aria-label={`${words.pairsOf(GOFISH_NAMES[id].gen)} ${pairs}`}>
+          <span className="gofish-count" data-tally-pulse={tallyPulse === id || undefined} aria-label={`${words.pairsOf(GOFISH_NAMES[id].gen)} ${pairs}`}>
             <i className="gofish-pair-icon" aria-hidden="true" />{pairs}
           </span>
           {!touch && <kbd data-show={asking && count > 0} aria-hidden={!asking || count === 0}>{id === "dan" ? "← / D" : "→ / N"}</kbd>}
@@ -153,13 +198,19 @@ export default function GoFishOverlay({ touch }: { touch: boolean }) {
       <div className="gofish-console gofish-paper">
         <div className="gofish-hand-caption">
           <span>{words.hand}</span>
-          <span className="gofish-count" aria-live="polite"><i className="gofish-pair-icon" aria-hidden="true" />
+          <span className="gofish-count" data-tally-pulse={tallyPulse === "learner" || undefined} aria-live="polite"><i className="gofish-pair-icon" aria-hidden="true" />
             {words.yourPairs} <strong className="gofish-tally">{round.pairs.learner.length}</strong></span>
         </div>
         {hand.length > 0 && <div className="gofish-hand" data-count={hand.length} role="group" aria-label={words.hand}>
           {hand.map((id, index) => <button type="button" key={`${id}-${index}`} data-word={id} disabled={!asking}
             aria-pressed={asking ? picked === id : undefined} className={`gofish-card${hintCard === id ? " gofish-glow" : ""}`}
-            onClick={() => act("card", id)}>
+            onPointerDown={(event) => startDrag(event, id)} onPointerMove={moveDrag}
+            onPointerUp={(event) => finishDrag(event, true)} onPointerCancel={(event) => finishDrag(event, false)}
+            onLostPointerCapture={(event) => finishDrag(event, false)}
+            onClick={(event) => {
+              if (!suppressClick.current || event.detail === 0) act("card", id);
+              suppressClick.current = false;
+            }}>
             {!touch && asking && <kbd>{(index + 1) % 10}</kbd>}
             <PictureCard word={GOFISH_WORDS[id]} picture={pictureFor(id)} />
           </button>)}
