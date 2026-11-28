@@ -1,5 +1,5 @@
 import type { SongLine } from "../../radio/songs";
-import { karaokeWordTiming } from "../../radio/lyrics";
+import { KARAOKE_LONG_GAP, karaokeWordTiming } from "../../radio/lyrics";
 
 export type KaraokePracticeMode = "along" | "echo" | "word";
 export interface WordGap {
@@ -99,6 +99,43 @@ export function echoCalls(lines: readonly SongLine[]): EchoCall[] {
   return calls;
 }
 
+const CLAP_WINDOW = 0.3;
+const GAP_COUNT_IN = 1.2;
+
+interface Phrase {
+  row: number;
+  start: number;
+  end: number;
+  section: number;
+  beat: number;
+  sectionEntry: boolean;
+  words: SongLine["w"];
+}
+
+export interface KaraokeCues {
+  phrase?: Phrase;
+  next?: Phrase;
+  previous?: Phrase;
+  clap: "rest" | "ready" | "now" | "hit";
+  dots: number;
+  lit: number;
+}
+
+function singingPhrases(lines: readonly SongLine[]): Phrase[] {
+  const sorted = lines.map((line, row) => {
+    const words = karaokeWordTiming(line) ? line.w : [];
+    return { row, start: words[0]?.[0] ?? line.s, end: words.at(-1)?.[1] ?? line.e, words };
+  }).sort((a, b) => a.start - b.start);
+  let section = 0, end = -Infinity;
+  return sorted.map((phrase, index) => {
+    const authored = lines[phrase.row].sec;
+    const previousSection = section;
+    section = authored ?? (index > 0 && phrase.start - end > KARAOKE_LONG_GAP ? section + 1 : section);
+    end = Math.max(end, phrase.end);
+    return { ...phrase, section, beat: phrase.start, sectionEntry: index === 0 || section !== previousSection };
+  });
+}
+
 /** Media seconds decide sung ends. Only the quiet turn uses elapsed wall time. */
 export class KaraokePractice {
   readonly calls: EchoCall[];
@@ -110,10 +147,55 @@ export class KaraokePractice {
   private left = 0;
   private previous?: PracticeSnapshot;
   private revealed: readonly number[] = [];
+  private phrases: Phrase[];
+  private sectionEntries: Phrase[];
+  private clapped = new Set<number>();
+  private clapAt = -Infinity;
 
   constructor(private lines: readonly SongLine[], readonly mode: KaraokePracticeMode) {
     this.calls = echoCalls(lines);
+    this.phrases = singingPhrases(lines);
+    this.sectionEntries = this.phrases.filter((phrase) => phrase.sectionEntry);
     this.total = new Set(lines.flatMap((line, row) => line.part === "translation" ? [] : [line.i ?? row])).size;
+  }
+
+  cues(seconds: number, rate: number): KaraokeCues {
+    const nextIndex = this.phrases.findIndex((phrase) => phrase.start > seconds);
+    const next = this.phrases[nextIndex];
+    const started = nextIndex < 0 ? this.phrases.length : nextIndex;
+    let previous = this.phrases[started - 1];
+    let phrase: Phrase | undefined;
+    // Pick the same most recently started audible row even if the rows overlap.
+    if (previous?.end > seconds) phrase = previous;
+    else {
+      for (let i = started - 2; i >= 0; i--) {
+        const earlier = this.phrases[i];
+        if (earlier.end > seconds) { phrase = earlier; break; }
+        if (earlier.end > previous.end) previous = earlier;
+      }
+    }
+    const until = next ? (next.start - seconds) / rate : Infinity;
+    const dots = !next || phrase ? 0 : started === 0 ? (until <= 1 ? 2 : 0)
+      : next.start - previous.end > KARAOKE_LONG_GAP ? 3 : 0;
+    const lit = dots === 2 ? (until > 0.5 ? 1 : 2)
+      : dots === 3 && until <= GAP_COUNT_IN ? Math.max(1, Math.min(3, Math.ceil((GAP_COUNT_IN - until) / 0.4))) : 0;
+    const entry = this.clapEntry(seconds);
+    const clap = seconds >= this.clapAt && seconds - this.clapAt <= 0.18 * rate ? "hit"
+      : entry && Math.abs(seconds - entry.beat) <= CLAP_WINDOW + 1e-6 ? "now"
+      : entry && entry.beat - seconds <= GAP_COUNT_IN * rate ? "ready" : "rest";
+    return { phrase, next, previous, clap, dots, lit };
+  }
+
+  private clapEntry(seconds: number) {
+    return this.sectionEntries.find(({ section, beat }) => !this.clapped.has(section) && seconds <= beat + CLAP_WINDOW + 1e-6);
+  }
+
+  clap(seconds: number) {
+    const entry = this.clapEntry(seconds);
+    if (!entry || Math.abs(seconds - entry.beat) > CLAP_WINDOW + 1e-6) return false;
+    this.clapped.add(entry.section);
+    this.clapAt = seconds;
+    return true;
   }
 
   snapshot(): PracticeSnapshot {
@@ -165,6 +247,7 @@ export class KaraokePractice {
   /** A seek has no audible coverage and cannot complete the rows it jumps over. */
   seek(seconds: number) {
     this.continue();
+    this.clapAt = -Infinity;
     this.coverage.clear();
     this.revealed = [];
     const next = this.calls.findIndex((call) => call.end > seconds);

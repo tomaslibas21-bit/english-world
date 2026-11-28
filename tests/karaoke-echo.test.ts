@@ -86,22 +86,63 @@ describe("silent Echo turns", () => {
     f.output.onEnded!();
     expect(f.session.store.getState()).toMatchObject({ status: "paused", practice: { completed: 2, turn: { end: 4 } } });
     f.session.tick(2.3);
+    expect(f.session.store.getState().curtain).toBe("holding");
+    f.session.tick(1.4);
     expect(f.session.store.getState()).toMatchObject({ status: "ended", practice: { turn: null, completed: 2 } });
     f.session.close();
   });
 
-  it("finishes the last turn before playing the original outro and cancels a hidden turn's auto-resume", async () => {
+  it("keeps the final curtain quiet after a skipped Echo and cancels a hidden turn's auto-resume", async () => {
     const f = await fixture();
     f.step(2); await f.session.continueTurn();
     f.step(4);
     f.session.interrupt(); f.session.tick(30);
     expect(f.session.store.getState().practice?.remaining).toBe(2.2);
     await f.session.resume();
-    f.session.tick(2.3);
-    await Promise.resolve(); await Promise.resolve();
-    expect(vi.mocked(f.output.play).mock.lastCall?.[1]).toBe(4);
-    f.at(6); f.output.onEnded!();
+    const plays = vi.mocked(f.output.play).mock.calls.length;
+    await f.session.continueTurn();
+    expect(f.session.curtainRow).toBe(1);
+    f.session.setHeld(true); f.session.tick(10);
+    expect(f.session.curtainSeconds).toBe(0);
+    f.session.setHeld(false); f.session.tick(1.4);
     expect(f.session.store.getState().status).toBe("ended");
+    expect(f.output.play).toHaveBeenCalledTimes(plays);
+    f.session.close();
+  });
+
+  it("cues the actual helper words and leaves a long gap quiet until the visual count-in", () => {
+    const bilingual = withSungTranslations([{ ...row(0, 3, 4), lt: "Say it", en: { s: 1, e: 2, w: [[1, 1.5], [1.5, 2]] } }, row(1, 12, 13)]);
+    const practice = new KaraokePractice(bilingual, "echo");
+    expect(practice.cues(0.1, 1)).toMatchObject({ dots: 2, lit: 1, next: { row: 0 } });
+    expect(practice.cues(0.6, 1)).toMatchObject({ dots: 2, lit: 2 });
+    expect(practice.cues(1.1, 1)).toMatchObject({ dots: 0, phrase: { row: 0 } });
+    expect(practice.cues(4.1, 1)).toMatchObject({ dots: 3, lit: 0 });
+    expect(practice.cues(10.82, 1)).toMatchObject({ dots: 3, lit: 1 });
+    expect(practice.cues(11.86, 1)).toMatchObject({ dots: 3, lit: 3 });
+  });
+
+  it.each([-0.3, 0.3])("accepts a clap at %s seconds once per section and leaves the tally alone", (offset) => {
+    const practice = new KaraokePractice([row(0, 1, 2), { ...row(1, 3, 4), sec: 0 }, row(2, 9, 10)], "along");
+    expect(practice.clap(0.699)).toBe(false);
+    expect(practice.clap(1 + offset)).toBe(true);
+    expect(practice.cues(1 + offset + 0.15, 1).clap).toBe("hit");
+    expect(practice.clap(3)).toBe(false);
+    expect(practice.clap(9)).toBe(true);
+    expect(practice.snapshot().completed).toBe(0);
+  });
+
+  it("offers zero timing cues during a private hold, in an Echo turn or while reading", async () => {
+    const f = await fixture();
+    f.step(0.9);
+    expect(f.session.cues()?.clap).toBe("now");
+    f.session.setReading(true);
+    expect(f.session.cues()).toBeUndefined();
+    expect(f.session.clap()).toBe(false);
+    await f.session.setReading(false);
+    f.step(2);
+    f.session.setHeld(true);
+    expect(f.session.cues()).toBeUndefined();
+    expect(f.session.clap()).toBe(false);
     f.session.close();
   });
 

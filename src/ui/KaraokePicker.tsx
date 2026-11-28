@@ -39,7 +39,7 @@ export function KaraokePicker({ entries, favorites, view, take = idleTake, act }
   const songs = karaokeSongs(entries, view.filter, STATIONS, favorites);
   const preview = songs.find(({ song }) => song.id === view.selected) ?? songs[0];
   const selectedTake = take.song?.id === view.detail ? take : idleTake;
-  const waiting = selectedTake.status === "loading";
+  const waiting = !!view.starting || selectedTake.status === "loading";
   useLayoutEffect(() => {
     if (selected) start.current?.focus();
     else if (list.current) {
@@ -58,9 +58,11 @@ export function KaraokePicker({ entries, favorites, view, take = idleTake, act }
       <section className="karaoke-picker" role="dialog" aria-modal="true" aria-labelledby="karaoke-heading"
         lang="lt" data-pad-scope="karaoke" data-detail={!!selected} onKeyDown={(event) => karaokeDialogKeys(event, act)}>
         <header className="karaoke-mast">
-          <Icon name="mic" /><h1 id="karaoke-heading">{words.sign}</h1>
-          <GameExit iconOnly label={words.back} onClick={() => act("back")} />
+          {selected ? <button className="karaoke-picker-back" type="button" data-pad-back aria-label={words.back} onClick={() => act("back")}><Icon name="arrowLeft" /></button>
+            : <Icon name="mic" />}
+          <h1 id="karaoke-heading">{words.sign}</h1>
         </header>
+        <GameExit corner label={words.exit} onClick={() => act("leave")} />
         {selected ? <>
           <div className="karaoke-detail" data-song-detail={selected.song.id}>
             <div className="karaoke-jacket"><SongCover entry={selected} width={320} /></div>
@@ -77,13 +79,13 @@ export function KaraokePicker({ entries, favorites, view, take = idleTake, act }
                 </select>
                 <small id="karaoke-mode-note">{view.mode === "word" ? words.wordHelp : view.mode === "echo" ? words.echoHelp : words.alongHelp}</small>
               </fieldset>
-              <p className="karaoke-status" role="status">{karaokeStatus(selectedTake)}</p>
+              <p className="karaoke-status" role="status">{waiting ? words.preparing : view.startFailed ? words.audioError : karaokeStatus(selectedTake)}</p>
             </div>
           </div>
           <footer className="karaoke-picker-foot">
-            <button ref={start} type="button" className="karaoke-primary" data-pad-default disabled={waiting}
-              onClick={() => act(selectedTake.status === "blocked" && selectedTake.practice?.mode === view.mode ? "resume" : "start")}>
-              <Icon name="play" />{selectedTake.status === "error" ? words.retry : selectedTake.status === "blocked" ? words.resume : words.start}
+            <button ref={start} type="button" className="karaoke-primary" data-pad-default aria-disabled={waiting}
+              onClick={() => { if (!waiting) act("start"); }}>
+              <Icon name="play" />{view.startFailed || selectedTake.status === "error" ? words.retry : words.start}
             </button>
           </footer>
         </> : <>
@@ -123,7 +125,12 @@ export function KaraokeOverlay() {
   const take = useSyncExternalStore(view.take?.store.subscribe ?? noSubscription,
     view.take ? () => view.take!.store.getState() : () => idleTake, () => idleTake);
   useLayoutEffect(() => () => {
-    queueMicrotask(() => document.querySelector<HTMLElement>(".prompt")?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const hud = document.querySelector(".hud");
+      if (!hud?.querySelector(".karaoke-picker, .karaoke-performance")) {
+        hud?.querySelector<HTMLElement>(".prompt, .act-btn")?.focus({ preventScroll: true });
+      }
+    }));
   }, []);
   if (view.phase === "closed") return null;
   return view.phase === "stage" && view.take ? <KaraokeStage session={view.take} take={take} />

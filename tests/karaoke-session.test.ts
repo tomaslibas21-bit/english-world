@@ -149,6 +149,79 @@ describe("a single booth take on the street output", () => {
     expect(out.sounding).toBe(true);
   });
 
+  it("fades a long backing tail, freezes mid-fade and restores gain with one end notification", async () => {
+    const radio = fixture();
+    await radio.init();
+    const booth = radio.openKaraoke()!;
+    await booth.start("G02");
+    const initialLevel = out.setVolume.mock.lastCall![0];
+    const states: string[] = [];
+    booth.store.subscribe(({ status }, previous) => { if (status !== previous.status) states.push(status); });
+    const ended = out.onEnded!;
+    out.at = 9.15; booth.tick();
+    expect(booth.store.getState().curtain).toBe("holding");
+    out.at = 10.25; booth.tick();
+    expect(booth.store.getState().curtain).toBe("fading");
+    expect(out.setVolume.mock.lastCall![0]).toBeCloseTo(initialLevel / 2);
+    booth.pause();
+    booth.tick(30);
+    expect(booth.position()).toBe(10.25);
+    expect(booth.store.getState()).toMatchObject({ status: "paused", curtainPaused: true });
+    await booth.resume();
+    expect(out.setVolume.mock.lastCall![0]).toBeCloseTo(initialLevel / 2);
+    out.at = 10.56; booth.tick(); ended(); ended();
+    expect(states.filter((status) => status === "ended")).toEqual(["ended"]);
+    expect(out.setVolume).toHaveBeenLastCalledWith(initialLevel);
+    expect(out.sounding).toBe(false);
+    booth.close();
+  });
+
+  it("resets the curtain on replay from the tail and handles a shorter natural recording once", async () => {
+    const radio = fixture();
+    await radio.init();
+    const booth = radio.openKaraoke()!;
+    await booth.start("G02");
+    out.at = 10.25; booth.tick();
+    expect(booth.store.getState().curtain).toBe("fading");
+    await booth.replayLine();
+    expect(booth.position()).toBe(6.27);
+    expect(booth.store.getState().curtain).toBeUndefined();
+    vi.spyOn(out, "duration").mockReturnValue(9.45);
+    const ended = out.onEnded!;
+    out.at = 9.45; ended(); ended();
+    expect(booth.position()).toBe(9.45);
+    expect(booth.store.getState().status).toBe("ended");
+    booth.close();
+  });
+
+  it("bounds stalled timing and media requests and ignores their late success after a Retry", async () => {
+    let deliver!: (value: unknown) => void;
+    let fetches = 0;
+    const radio = fixture({ fetchJson: async (url) => {
+      if (url === config.index) return { songs };
+      if (fetches++ === 0) return new Promise((resolve) => { deliver = resolve; });
+      return timing;
+    } });
+    await radio.init();
+    const booth = radio.openKaraoke()!;
+    const first = booth.start("G02");
+    await settle(12001);
+    await first;
+    expect(booth.store.getState()).toMatchObject({ status: "error", issue: "audio" });
+    let finish!: (value: boolean) => void;
+    out.pending = new Promise((resolve) => { finish = resolve; });
+    const second = booth.retry();
+    deliver(timing);
+    await settle(12001);
+    await second;
+    expect(booth.store.getState().status).toBe("error");
+    out.pending = null;
+    await booth.retry();
+    finish(true);
+    expect(booth.store.getState().status).toBe("playing");
+    booth.close();
+  });
+
   it("restores a spot at its exact offset and continues the queued street program afterward", async () => {
     const radio = fixture({ spotRecording: (spot) => ({ spot, url: `/spot/${spot.id}.mp3`, duration: 4 }) });
     radio.setOn(true);

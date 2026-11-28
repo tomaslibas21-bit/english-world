@@ -12,12 +12,14 @@ interface KaraokeUi {
   scroll: number;
   loading: boolean;
   failed: boolean;
+  starting: boolean;
+  startFailed: boolean;
   take: KaraokeSession | null;
   mode: KaraokePracticeMode;
 }
 
 const empty: KaraokeUi = {
-  phase: "closed", detail: null, selected: null, filter: "all", scroll: 0, loading: false, failed: false, take: null, mode: "along",
+  phase: "closed", detail: null, selected: null, filter: "all", scroll: 0, loading: false, failed: false, starting: false, startFailed: false, take: null, mode: "along",
 };
 export const useKaraoke = create<KaraokeUi>(() => empty);
 export function resetKaraokeUi() { useKaraoke.setState(empty); }

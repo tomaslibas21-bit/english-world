@@ -79,7 +79,7 @@ export function nearLevel(metres: number, reach = 26): number {
 // ---- Recorded effects, the mini-games' rooms and music (batch 1–4 media, 23 Nov 2026; docs/SOUNDS.md).
 
 /** The synthesized effects (audio.ts sfx): what plays until a recording is loaded, or without one. */
-export type SynthName = "success" | "seaBell" | "pop" | "door" | "cheer" | "soft" | "listen" | "coin" | "car" | "error" | "ring" | "beep" | "knock" | "tick" | "horn" | "hornReply"
+export type SynthName = "handClap" | "success" | "seaBell" | "pop" | "door" | "cheer" | "soft" | "listen" | "coin" | "car" | "error" | "ring" | "beep" | "knock" | "tick" | "horn" | "hornReply"
   | "shutter" | "doubleHonk" | "chirp" | "glass" | "hazardTick" | "ding" | "message" | "cueStrike" | "poolClick" | "poolCushion" | "poolDrop" | "matContact" | "coffeePour" | "cupTap";
 
 export const MAT_CONTACTS = {
@@ -132,6 +132,7 @@ export const SAMPLES = {
   winJingle: { files: ["win-jingle.mp3"], gain: 0.38, synth: "listen" },
   cardSlap: { files: takes("card-slap", 2), gain: 0.4, synth: null },
   beanDrop: { files: ["bean.mp3"], gain: 0.32, synth: "pop" },
+  karaokeApplause: { files: ["applause-small-2.mp3"], gain: 0.42, synth: "cheer" },
   crowdCheer: { files: ["crowd-cheer.mp3"], gain: 0.4, synth: "cheer" },
   // the open water (both towns)
   seaBell: { files: ["buoy-bell.mp3"], gain: 0.45 },

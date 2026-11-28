@@ -1,18 +1,24 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
-import { buildTimeline, karaokeReading, withSungTranslations, type Timeline } from "./lyrics";
+import { buildTimeline, karaokeLastRow, karaokeReading, withSungTranslations, type Timeline } from "./lyrics";
 import { NeedsTap, type RadioOutput } from "./output";
 import { fetchSongJson, readSongLines, songAudioUrls, type RadioConfig, type SongMeta } from "./songs";
 import { KaraokePractice, type KaraokePracticeMode, type PracticeSnapshot } from "../game/karaoke/practice";
 import type { KaraokeMicState } from "../game/karaoke/microphone";
+
+const CURTAIN_HOLD = 0.8, CURTAIN_FADE = 0.6;
+const LOAD_LIMIT_MS = 12_000;
 
 export interface KaraokeState {
   status: "idle" | "loading" | "playing" | "paused" | "blocked" | "ended" | "error" | "closed";
   song: SongMeta | null;
   timeline: Timeline | null;
   held: boolean;
+  started?: boolean;
   issue: "audio" | "timing" | null;
   practice?: PracticeSnapshot;
   turnPaused?: boolean;
+  curtain?: "holding" | "fading";
+  curtainPaused?: boolean;
   rate?: 1 | 0.8;
   canSlow?: boolean;
   microphone?: KaraokeMicState;
@@ -39,11 +45,15 @@ export class KaraokeSession {
   private wantsPlay = false;
   private run = 0;
   private load?: AbortController;
+  private stopLoad?: () => void;
   private resumeTimer?: ReturnType<typeof setTimeout>;
   private practice?: KaraokePractice;
   private mode: KaraokePracticeMode = "along";
   private sampledAt = 0;
   private endedInTurn = false;
+  private finalRow = -1;
+  private curtainElapsed = 0;
+  private silentCurtain = false;
   private reading = false;
   private resumePending = false;
   private tickAt = performance.now();
@@ -57,6 +67,24 @@ export class KaraokeSession {
 
   private get state() { return this.store.getState(); }
   position() { return this.state.status === "playing" ? this.deps.output.position() : this.at; }
+  get curtainRow() { return this.state.curtain ? this.finalRow : -1; }
+  get curtainSeconds() { return this.curtainElapsed; }
+
+  cues() {
+    return this.state.status === "playing" && !this.state.held && !this.reading && !this.state.curtain
+      ? this.practice?.cues(this.position(), this.state.rate ?? 1) : undefined;
+  }
+
+  clap() {
+    if (this.state.status !== "playing" || this.state.held || this.reading || this.state.curtain) return false;
+    return this.practice?.clap(this.position()) ?? false;
+  }
+
+  updateVolume() {
+    const fade = Math.max(0, this.curtainElapsed - CURTAIN_HOLD) / CURTAIN_FADE;
+    this.deps.output.setVolume(this.deps.level() * Math.max(0, 1 - fade));
+  }
+
   duration() { return this.length || this.state.song?.d || 0; }
   private canSlow() { return !!this.deps.output.setPlaybackRate && !!this.deps.output.playbackRate && this.deps.output.canPreservePitch?.() === true; }
   private resetRate() { try { this.deps.output.setPlaybackRate?.(1); } catch { /* keep the normal-speed path usable */ } }
@@ -68,12 +96,15 @@ export class KaraokeSession {
     this.resetRate();
     this.at = this.length = this.address = 0;
     this.sampledAt = 0;
+    this.finalRow = -1;
+    this.curtainElapsed = 0;
+    this.silentCurtain = false;
     this.practice = undefined;
     this.mode = mode;
     this.microphoneFocused = false;
     this.endedInTurn = this.reading = false;
     this.wantsPlay = true;
-    this.store.setState({ song, timeline: null, practice: undefined, microphone: undefined, turnPaused: false, issue: null, status: "paused", rate: 1, canSlow: this.canSlow() });
+    this.store.setState({ song, timeline: null, practice: undefined, microphone: undefined, turnPaused: false, curtain: undefined, curtainPaused: false, issue: null, status: "paused", started: false, rate: 1, canSlow: this.canSlow() });
     return this.resume();
   }
 
@@ -94,8 +125,9 @@ export class KaraokeSession {
     this.tickAt = performance.now();
     this.wantsPlay = true;
     this.publishPractice();
-    if (held || this.reading || this.resumePending || this.practice?.snapshot().turn) return;
+    if (this.silentCurtain) return;
     this.deps.output.unlock();
+    if (held || this.reading || this.resumePending || this.practice?.snapshot().turn) return;
     return this.play(song);
   }
 
@@ -114,10 +146,12 @@ export class KaraokeSession {
     this.cancel();
     this.at = Math.max(0, this.length ? Math.min(seconds, this.length) : seconds);
     this.sampledAt = this.at;
-    this.endedInTurn = false;
+    this.endedInTurn = this.silentCurtain = false;
+    this.curtainElapsed = 0;
+    this.updateVolume();
     this.practice?.seek(this.at);
     this.microphoneFocused = false;
-    this.store.setState({ status: status === "blocked" ? "blocked" : "paused", practice: this.practice?.snapshot() });
+    this.store.setState({ status: status === "blocked" ? "blocked" : "paused", practice: this.practice?.snapshot(), curtain: undefined, curtainPaused: false });
     if (requested && !this.state.held && !this.reading) return this.play(song);
   }
 
@@ -128,6 +162,7 @@ export class KaraokeSession {
     this.tickAt = now;
     if (this.state.status === "playing") this.sample();
     else if (this.state.status === "paused" && this.wantsPlay && !this.state.held && !this.reading && !this.resumePending && !this.microphoneFocused) {
+      if (this.silentCurtain) { this.advanceCurtain(elapsed, this.at); return; }
       if (this.practice?.elapse(elapsed)) { this.continueTurn(); return; }
       this.publishPractice();
     }
@@ -138,7 +173,15 @@ export class KaraokeSession {
     this.microphoneFocused = false;
     this.practice.continue();
     this.publishPractice();
-    if (this.endedInTurn) { this.finish(); return; }
+    const last = this.state.timeline?.lines[this.finalRow];
+    if (this.endedInTurn || (last && this.at >= last.e - 1e-6)) {
+      // The final answer already brought the room to silence. Hold the line and bow from that silence.
+      this.silentCurtain = true;
+      this.wantsPlay = true;
+      this.tickAt = performance.now();
+      this.advanceCurtain(0, this.at);
+      return;
+    }
     return this.resume();
   }
 
@@ -181,33 +224,58 @@ export class KaraokeSession {
   setReading(reading: boolean) {
     if (this.reading === reading || this.state.status === "closed") return;
     this.tickAt = performance.now();
+    if (reading) this.sample();
     this.reading = reading;
     if (reading) {
-      this.sample();
       this.cancel(this.sampledAt);
       if (this.state.status === "playing" || this.state.status === "loading") this.store.setState({ status: "paused" });
-    } else if (this.wantsPlay && !this.state.held && !this.resumePending && !this.practice?.snapshot().turn && this.state.song) {
+    } else if (!this.silentCurtain && this.wantsPlay && !this.state.held && !this.resumePending && !this.practice?.snapshot().turn && this.state.song) {
       return this.play(this.state.song);
     }
+    this.publishPractice();
   }
 
   private publishPractice() {
     const practice = this.practice?.snapshot();
     const turnPaused = !!practice?.turn && !this.wantsPlay;
-    if (practice !== this.state.practice || turnPaused !== this.state.turnPaused) this.store.setState({ practice, turnPaused });
+    const curtainPaused = !!this.state.curtain && (!this.wantsPlay || this.reading || this.state.held);
+    if (practice !== this.state.practice || turnPaused !== this.state.turnPaused || curtainPaused !== this.state.curtainPaused) {
+      this.store.setState({ practice, turnPaused, curtainPaused });
+    }
   }
 
-  private sample(until = this.deps.output.position()) {
+  private sample(until = this.deps.output.position(), naturalEnd = false) {
     if (this.state.status !== "playing" || !this.practice) return;
-    const boundary = this.practice.advance(this.sampledAt, until, this.deps.output.playbackRate?.() ?? 1);
+    const from = this.sampledAt;
+    const rate = this.state.rate ?? 1;
+    const boundary = this.practice.advance(from, until, rate);
     this.sampledAt = boundary ?? until;
     this.publishPractice();
     if (boundary !== null) {
       this.cancel(boundary);
       this.at = boundary;
+      this.endedInTurn = this.length > 0 && boundary >= this.length - 0.001;
       this.store.setState({ status: "paused" });
+    } else {
+      const last = this.state.timeline?.lines[this.finalRow];
+      if (!naturalEnd && last && until >= last.e && !this.state.held && !this.reading) {
+        this.advanceCurtain(Math.max(0, until - Math.max(from, last.e)) / rate, until);
+      }
     }
     return boundary;
+  }
+
+  private advanceCurtain(elapsed: number, at: number) {
+    this.curtainElapsed += elapsed;
+    if (this.curtainElapsed >= CURTAIN_HOLD + CURTAIN_FADE - 1e-6) {
+      this.finish(at);
+      return;
+    }
+    const curtain = this.curtainElapsed >= CURTAIN_HOLD ? "fading" : "holding";
+    if (curtain === "fading" && !this.silentCurtain) this.updateVolume();
+    if (curtain !== this.state.curtain) {
+      this.store.setState({ curtain, curtainPaused: !this.wantsPlay || this.reading || this.state.held });
+    }
   }
 
   /** An OS interruption or a hidden page always needs a new play request. */
@@ -223,11 +291,13 @@ export class KaraokeSession {
       this.store.setState({ held });
       this.sample();
       this.cancel(this.sampledAt);
-      this.store.setState({ held, status: "paused" });
+      this.store.setState({ held, status: this.state.status === "ended" ? "ended" : "paused" });
+      this.publishPractice();
       return;
     }
     this.store.setState({ held });
-    if (!held && this.wantsPlay) {
+    this.publishPractice();
+    if (!held && this.wantsPlay && !this.silentCurtain) {
       this.resumePending = true;
       this.resumeTimer = setTimeout(() => {
         this.resumePending = false;
@@ -243,11 +313,14 @@ export class KaraokeSession {
     this.wantsPlay = false;
     this.cancel();
     this.resetRate();
+    this.curtainElapsed = 0;
+    this.silentCurtain = false;
+    this.updateVolume();
     this.at = this.length = 0;
     this.practice = undefined;
     this.reading = false;
     this.microphoneFocused = false;
-    this.store.setState({ status: "closed", song: null, timeline: null, practice: undefined, microphone: undefined, turnPaused: false, issue: null, held: false, rate: 1 });
+    this.store.setState({ status: "closed", started: false, song: null, timeline: null, practice: undefined, microphone: undefined, turnPaused: false, curtain: undefined, curtainPaused: false, issue: null, held: false, rate: 1 });
     this.deps.close(resumeStreet);
   }
 
@@ -258,23 +331,37 @@ export class KaraokeSession {
     this.run++;
     this.load?.abort();
     this.load = undefined;
+    this.stopLoad?.();
+    this.stopLoad = undefined;
     if (this.state.status === "playing") this.at = at ?? out.position();
-    out.pause();
     out.onEnded = null;
     out.onStopped = null;
+    out.pause();
   }
 
   private async play(song: SongMeta) {
     if (this.state.held || this.reading || !this.wantsPlay) return;
     this.cancel();
     const run = this.run;
-    const { config, output: out } = this.deps;
     if (this.length && this.at >= this.length) {
       this.wantsPlay = false;
       return;
     }
     this.store.setState({ status: "loading" });
     if (run !== this.run) return;
+    const cancelled = new Promise<void>((resolve) => {
+      const timeout = setTimeout(() => { if (run === this.run) this.fail("audio"); }, LOAD_LIMIT_MS);
+      this.stopLoad = () => { clearTimeout(timeout); resolve(); };
+    });
+    try {
+      await Promise.race([this.loadAndPlay(song, run), cancelled]);
+    } finally {
+      if (run === this.run) { this.stopLoad?.(); this.stopLoad = undefined; }
+    }
+  }
+
+  private async loadAndPlay(song: SongMeta, run: number) {
+    const { config, output: out } = this.deps;
     let timeline = this.state.timeline;
     if (!timeline) {
       const load = this.load = new AbortController();
@@ -284,6 +371,7 @@ export class KaraokeSession {
         const lines = readSongLines(data, true);
         if (!lines.length) { this.fail("timing"); return; }
         timeline = buildTimeline(withSungTranslations(lines));
+        this.finalRow = karaokeLastRow(timeline.lines);
         this.practice = new KaraokePractice(timeline.lines, this.mode);
         this.practice.seek(this.at);
         this.store.setState({ timeline, practice: this.practice.snapshot() });
@@ -296,15 +384,15 @@ export class KaraokeSession {
     }
     if (run !== this.run) return;
     const urls = songAudioUrls(config, song, this.deps.token());
-    out.setVolume(this.deps.level());
+    this.updateVolume();
     for (let index = this.address; index < urls.length; index++) {
       let current = true;
       out.onEnded = () => {
         if (run !== this.run || !current) return;
         this.length = out.duration?.() || this.duration();
-        const boundary = this.sample(this.length);
-        if (boundary != null) { this.endedInTurn = boundary >= this.length - 0.001; return; }
-        this.finish();
+        if (this.state.status !== "playing") return;
+        const boundary = this.sample(this.length, true);
+        if (boundary == null) this.finish(this.length);
       };
       out.onStopped = (reason) => {
         if (run !== this.run || !current) return;
@@ -318,7 +406,7 @@ export class KaraokeSession {
         this.address = index;
         this.length = out.duration?.() || 0;
         this.sampledAt = this.at;
-        this.store.setState({ status: "playing" });
+        this.store.setState({ status: "playing", started: true });
         return;
       } catch (error) {
         current = false;
@@ -335,16 +423,20 @@ export class KaraokeSession {
     this.fail("audio");
   }
 
-  private finish() {
+  private finish(at: number) {
     this.wantsPlay = false;
     this.cancel();
-    this.at = this.length;
-    this.store.setState({ status: "ended", practice: this.practice?.snapshot() });
+    this.at = at;
+    this.curtainElapsed = 0;
+    this.silentCurtain = false;
+    this.updateVolume();
+    this.store.setState({ status: "ended", curtain: undefined, curtainPaused: false, practice: this.practice?.snapshot() });
   }
 
   private fail(issue: NonNullable<KaraokeState["issue"]>) {
     this.wantsPlay = false;
     this.cancel();
+    this.updateVolume();
     this.store.setState({ status: "error", issue });
   }
 }

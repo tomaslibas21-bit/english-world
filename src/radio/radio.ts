@@ -658,7 +658,9 @@ export class Radio {
   volumeChanged() {
     this.talk?.output.setVolume?.(this.deps.volume());
     this.talk?.sceneOutput?.setVolume?.(this.deps.volume());
-    if ((!this.onTalk || this.state.karaoke) && !this.holds.size) this.deps.output.setVolume(this.level());
+    if (this.holds.size) return;
+    if (this.state.karaoke) this.state.karaoke.updateVolume();
+    else if (!this.onTalk) this.deps.output.setVolume(this.level());
   }
 
   /** A tap or a key anywhere in the game: what a browser may have been waiting for. */
