@@ -1348,6 +1348,7 @@ body.scene-on .tag-layer { display: none; }
 .convo-head .toggle { min-height: 44px; min-width: 44px; }
 .convo-head .close-x { width: 44px; height: 44px; }
 .transcript, .yt-scroll { overscroll-behavior: contain; overflow-x: hidden; scrollbar-gutter: stable; }
+.transcript { overflow-anchor: none; }
 .msg .meta button:disabled { opacity: 0.45; cursor: default; }
 @media (max-width: 900px) and (height > 620px) and (orientation: portrait) {
   .convo[data-phase="npc"]:not([data-call-opening], :has(.scene-intro)) .transcript { flex: 1 1 0; min-height: 0; }

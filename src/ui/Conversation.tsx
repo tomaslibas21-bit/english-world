@@ -5,6 +5,7 @@ import { PHOTO_WALK_SITUATION } from "../content/photo-walk-lines";
 import { picturesOn, useStore, type Settings, type TranscriptLine } from "../state/store";
 import { cardKey, useCards } from "../state/cards";
 import { Interlinear } from "./Interlinear";
+import { useTranscriptScroll } from "./conversationScroll";
 import { PhraseSave } from "./kit/PhraseSave";
 import { NPCS } from "../content/npcs";
 import { PHONE_CALLS } from "../content/phoneCalls";
@@ -89,11 +90,7 @@ export function Conversation() {
     return () => clearTimeout(timer);
   }, [matchKey, interruptMatch]);
 
-  const lastLineId = conv.transcript.at(-1)?.id;
-  useEffect(() => {
-    const transcript = scrollRef.current;
-    transcript?.scrollTo({ top: transcript.scrollHeight, behavior: conv.phase === "ended" ? "instant" : "auto" });
-  }, [lastLineId, conv.phase, conv.run, conv.introOpen]);
+  useTranscriptScroll(scrollRef, conv, settings);
   useEffect(() => { if (conv.typing && conv.phase === "you") inputRef.current?.focus(); }, [conv.typing, conv.phase]);
   // half-typed text doesn't carry over into the next conversation
   useEffect(() => { setTyped(""); }, [conv.sitId, conv.active]);

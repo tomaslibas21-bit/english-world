@@ -7,6 +7,7 @@ import { estimatedSpeech, readingHold } from "../life/passingLine";
 export type CaptionLine = Pick<CardInput, "situationId" | "sourceLabel" | "speakerId"> & {
   key: string;
   sentence: Sentence;
+  streetMoment?: boolean;
 };
 
 interface ActiveCaption {
@@ -47,6 +48,12 @@ export function showNpcCaption(line: CaptionLine, seconds = estimatedSpeech(line
   useNpcCaption.setState({ caption });
   schedule(caption);
   return () => extend(caption);
+}
+
+export function retireNpcCaption(id: number) {
+  if (useNpcCaption.getState().caption?.id !== id) return;
+  clearTimeout(timer);
+  useNpcCaption.setState({ caption: null });
 }
 
 export function extendNpcCaption(line: CaptionLine, reveal = false) {

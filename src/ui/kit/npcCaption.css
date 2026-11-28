@@ -56,6 +56,8 @@
   pointer-events: none;
 }
 .npc-caption-layer .npc-caption { max-height: 43dvh; overflow: auto; }
+/* Give the new card priority as soon as it mounts, before the positioning loop retires the old line. */
+body:has(.street-bubble[data-chatter], .coach, .toast.tip) .npc-caption-layer[data-street-moment-caption] { display: none; }
 .street-bubble.npc-caption { max-width: min(330px, calc(100% - 16px)); }
 .npc-caption[data-caption-unanchored]::after { display: none; }
 @media (orientation: landscape) and (max-height: 520px) {

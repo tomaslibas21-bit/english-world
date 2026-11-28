@@ -1,9 +1,11 @@
 import { useLayoutEffect, useRef } from "react";
-import { useNpcCaption, type CaptionLine } from "../../game/kit/npcCaption";
+import { retireNpcCaption, useNpcCaption, type CaptionLine } from "../../game/kit/npcCaption";
 import { useTaxi } from "../../game/taxi/store";
 import { useStore } from "../../state/store";
 import { NpcCaption } from "./NpcCaption";
 import { createBubblePlacement } from "../street/bubblePlacement";
+
+const STREET_CAPTION_SUCCESSORS = ".street-bubble[data-chatter], .coach, .toast.tip";
 
 const BLOCKERS = [
   ".joy", ".jump-btn", ".act-btn", ".drive-horn", ".brake-btn", ".prompt", ".game-exit", ".toolbar",
@@ -25,12 +27,17 @@ export function NpcCaptionLayer() {
 
 function PositionedCaption({ id, line }: { id: number; line: CaptionLine }) {
   const layer = useRef<HTMLDivElement>(null);
+  const streetMoment = line.streetMoment;
   useLayoutEffect(() => {
     const element = layer.current!;
     const position = () => {
       const inline = document.querySelector(`[data-inline-caption="${id}"]`);
       element.hidden = !!inline?.getClientRects().length;
       if (element.hidden) return;
+      if (streetMoment && document.querySelector(STREET_CAPTION_SUCCESSORS)) {
+        retireNpcCaption(id);
+        return;
+      }
       const { clientWidth: width, clientHeight: height } = document.documentElement;
       const bounds = Array.from(document.querySelectorAll(BLOCKERS)).flatMap((el) => {
         if (element.contains(el) || !(el.checkVisibility?.({ visibilityProperty: true }) ?? getComputedStyle(el).visibility !== "hidden")) return [];
@@ -53,6 +60,6 @@ function PositionedCaption({ id, line }: { id: number; line: CaptionLine }) {
     // Controls mount and move as modes advance independently of the spoken line.
     const layout = setInterval(position, 180);
     return () => { resize.disconnect(); window.removeEventListener("resize", position); clearInterval(layout); };
-  }, [id]);
-  return <div className="npc-caption-layer" ref={layer}><NpcCaption line={line} /></div>;
+  }, [id, streetMoment]);
+  return <div className="npc-caption-layer" data-street-moment-caption={streetMoment || undefined} ref={layer}><NpcCaption line={line} /></div>;
 }

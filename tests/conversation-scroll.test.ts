@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { transcriptScrollTop } from "../src/ui/conversationScroll";
+
+describe("conversation transcript scrolling", () => {
+  it("starts an overflowing partner turn at the top", () => {
+    expect(transcriptScrollTop(140, 600, { top: 380, height: 210 })).toBe(380);
+  });
+
+  it("keeps the entire partner turn and as much of the last 32px as fits", () => {
+    expect(transcriptScrollTop(160, 580, { top: 400, height: 140 })).toBe(380);
+    expect(transcriptScrollTop(180, 620, { top: 400, height: 140 })).toBe(368);
+    expect(transcriptScrollTop(140, 580, { top: 400, height: 140 })).toBe(400);
+  });
+
+  it("clamps short turns to the scrollable range", () => {
+    expect(transcriptScrollTop(200, 540, { top: 450, height: 80 })).toBe(340);
+    expect(transcriptScrollTop(200, 150, { top: 8, height: 120 })).toBe(0);
+    expect(transcriptScrollTop(160, 300, { top: 8, height: 100 })).toBe(0);
+  });
+
+  it("finds the new start when options shrink the panel or glosses increase turn height", () => {
+    expect(transcriptScrollTop(220, 560, { top: 380, height: 140 })).toBe(340);
+    expect(transcriptScrollTop(100, 560, { top: 380, height: 140 })).toBe(380);
+    expect(transcriptScrollTop(220, 710, { top: 450, height: 250 })).toBe(450);
+  });
+
+  it("rounds toward the beginning so fractional offsets leave the first pixel visible", () => {
+    expect(transcriptScrollTop(100, 520, { top: 220.7, height: 250 })).toBe(220);
+  });
+
+  it("continues scrolling to the bottom for learner lines", () => {
+    expect(transcriptScrollTop(200, 540)).toBe(340);
+    expect(transcriptScrollTop(200, 180)).toBe(0);
+  });
+});

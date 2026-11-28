@@ -3,7 +3,7 @@ import { TAXI_LINES } from "../src/content/taxi-lines";
 import { compose } from "../src/convo/compose";
 import { audio } from "../src/game/audio";
 import { ModeDialogue } from "../src/game/kit/dialogue";
-import { captionDetails, captionHold, extendNpcCaption, saveNpcCaption, showNpcCaption, useNpcCaption } from "../src/game/kit/npcCaption";
+import { captionDetails, captionHold, extendNpcCaption, retireNpcCaption, saveNpcCaption, showNpcCaption, useNpcCaption } from "../src/game/kit/npcCaption";
 import { cardKey, parseCards, savedCaptionSentence, sentenceInput, useCards } from "../src/state/cards";
 import { useStore } from "../src/state/store";
 
@@ -74,6 +74,19 @@ describe("NPC captions", () => {
     finish?.();
     expect(useNpcCaption.getState().caption?.line).toBe(tip);
     expect(useNpcCaption.getState().caption?.endsAt).toBe(deadline);
+  });
+
+  it("retires the current caption and ignores retirement and playback callbacks for older lines", () => {
+    const finish = showNpcCaption({ ...direction, situationId: "street", streetMoment: true }, 1);
+    const streetId = useNpcCaption.getState().caption!.id;
+    retireNpcCaption(streetId);
+    expect(useNpcCaption.getState().caption).toBeNull();
+    finish?.();
+    expect(useNpcCaption.getState().caption).toBeNull();
+
+    showNpcCaption(tip, 1);
+    retireNpcCaption(streetId);
+    expect(useNpcCaption.getState().caption?.line).toBe(tip);
   });
 
   it("follows the conversation's translation and IPA settings and extends a local reveal", () => {

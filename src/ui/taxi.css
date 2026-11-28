@@ -10,6 +10,7 @@
   .taxi-hotel-result .mode-score .mode-score-card { width: min(100%, 440px); max-height: 62dvh; }
 }
 .taxi-cue {
+  --taxi-caption-height: 25dvh;
   position: absolute;
   top: max(12px, env(safe-area-inset-top));
   inset-inline: 0;
@@ -52,7 +53,32 @@
   pointer-events: auto; touch-action: manipulation;
 }
 .taxi-route .kit-feedback { order: 2; }
-.taxi-cue:has(.taxi-action) .taxi-line { max-height: 25dvh; overflow: auto; }
+/* Scroll only the transcript, leaving the caption tools and replay row outside it.
+   The solid layers scroll out of view to reveal a shadow at each clipped edge. */
+.taxi-line .npc-caption-scroll {
+  --taxi-scroll-shadow: color-mix(in srgb, var(--ink) 26%, transparent);
+  flex: 1;
+  min-width: 0;
+  max-height: var(--taxi-caption-height);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-soft) transparent;
+  background:
+    linear-gradient(var(--panel-solid) 75%, transparent) top / 100% 18px local,
+    linear-gradient(transparent, var(--panel-solid) 25%) bottom / 100% 18px local,
+    linear-gradient(var(--taxi-scroll-shadow), transparent) top / 100% 12px scroll,
+    linear-gradient(transparent, var(--taxi-scroll-shadow)) bottom / 100% 12px scroll;
+  background-repeat: no-repeat;
+}
+.taxi-line .npc-caption-scroll .npc-caption-text { width: 100%; }
+@media (max-width: 600px) and (orientation: portrait) {
+  /* Reserve the cue tools, the next action and the driving controls below it. */
+  .taxi-cue {
+    --taxi-caption-height: clamp(44px, calc(100dvh - 300px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 45dvh);
+  }
+}
 .taxi-turn small { display: block; color: var(--ink-soft); }
 .taxi-action {
   display: flex;
@@ -86,8 +112,7 @@
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .has-touch .taxi-instruction { max-width: min(48%, calc(100% - 128px - env(safe-area-inset-right))); }
-  .has-touch .taxi-cue { grid-template-rows: auto; gap: 5px; }
-  .has-touch .taxi-cue:has(.taxi-action) .taxi-line { max-height: 23dvh; }
+  .has-touch .taxi-cue { --taxi-caption-height: 23dvh; grid-template-rows: auto; gap: 5px; }
   .has-touch .taxi-action {
     position: absolute;
     top: 24dvh;

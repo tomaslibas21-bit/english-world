@@ -44,7 +44,7 @@ export function TaxiOverlay({ touch }: { touch: boolean }) {
       {(caption || action) && (
         <div className="taxi-cue">
           <div className="taxi-instruction">
-            {caption && <div className="taxi-line"><NpcCaption key={caption.key} line={caption} /></div>}
+            {caption && <div className="taxi-line"><NpcCaption key={caption.key} line={caption} scrollableText={!!action} /></div>}
             <div className="taxi-route">
               <div className="taxi-pips" aria-hidden="true">
                 {Array.from({ length: total }, (_, i) => <span key={i}
