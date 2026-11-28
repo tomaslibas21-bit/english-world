@@ -173,11 +173,16 @@ export class Session {
     if (this.conv.slow !== useStore.getState().conv.slowMode) this.setSlowMode(this.conv.slow);
     // an event happens where it was raised among the lines: the phone rings before "Grant here", the plant falls
     // before "The plant is fine"
-    const fire = (i: number) => { for (const e of out.events) if ((e.at ?? Infinity) === i) this.hooks.onEvent(e.name, e.data); };
     void audio.prefetch(out.lines.slice(1).map((l) => ({ voice: npcVoice(NPCS[l.npc]), speed: NPCS[l.npc]?.speed ?? 1, text: l.sentence.say })));
     for (const [i, l] of out.lines.entries()) {
       if (!this.alive) return;
-      fire(i);
+      for (const e of out.events) {
+        if (e.at !== i) continue;
+        if (e.name === "dialogue-pause") {
+          await wait(e.data.ms);
+          if (!this.alive) return;
+        } else if (!e.data?.afterMs) this.hooks.onEvent(e.name, e.data);
+      }
       const npc = NPCS[l.npc];
       const id = this.pushLine({ who: "npc", npc: l.npc, sentence: l.sentence, slow: l.slow });
       const slow = !!l.slow || useStore.getState().settings.slowVoice;
@@ -188,12 +193,20 @@ export class Session {
       this.hooks.npcTalk(l.npc, dur / (slow ? 0.82 : 1), l.sentence.say);
       const skipped = !!this.recordedOnly && clip === null;
       const visual = trackNpcVoice(this.hooks, l.npc, id, repeat, skipped);
-      if (skipped) {
-        if (this.hooks.recordedOnly) await wait(Math.min(2000, dur * 600));
-      } else {
-        const played = await audio.play(voice, speed, l.sentence.say, { slow, male: npc?.gender === "m",
-          ...(optionalVoice ? { optional: true, recordingOnly: this.recordedOnly } : {}), ...visual });
-        if (!played && !optionalVoice) return;
+      const cues = out.events.filter((e) => e.at === i && e.data?.afterMs).map((e) => {
+        const delay = e.data.afterMs / (slow ? 0.82 : 1);
+        return setTimeout(() => { if (this.alive) this.hooks.onEvent(e.name, e.data); }, delay);
+      });
+      try {
+        if (skipped) {
+          if (this.hooks.recordedOnly) await wait(Math.min(2000, dur * 600));
+        } else {
+          const played = await audio.play(voice, speed, l.sentence.say, { slow, male: npc?.gender === "m",
+            ...(optionalVoice ? { optional: true, recordingOnly: this.recordedOnly } : {}), ...visual });
+          if (!played && !optionalVoice) return;
+        }
+      } finally {
+        cues.forEach(clearTimeout);
       }
       if (!skipped || this.hooks.recordedOnly) await wait(160);
     }
@@ -263,7 +276,12 @@ export class Session {
       onUpdate: (s) => {
         if (!this.alive || this.speech !== attempt) return;
         const map: Record<string, any> = { idle: "off", starting: "starting", listening: "listening", reconnecting: "reconnecting", denied: "denied", error: "error", nothing: "nothing" };
-        useStore.getState().setConv({ mic: { status: map[s.status], heard: s.heard, error: s.error } });
+        const state = useStore.getState();
+        state.setConv({ mic: { status: map[s.status], heard: s.heard, error: s.error } });
+        if (s.status === "nothing" && state.conv.phase === "you" && !state.hud.panel && !state.conv.typing && !this.busy) {
+          const out = this.conv.silence();
+          if (out) void this.play(out);
+        }
       },
       onCommit: (text, alts) => {
         if (this.alive && this.speech === attempt) void this.submit(text, alts, "voice");

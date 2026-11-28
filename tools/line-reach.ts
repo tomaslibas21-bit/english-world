@@ -23,7 +23,13 @@ function files(sit: SituationDef): { own: string; shared: string } {
   const hit = filesCache.get(sit.id);
   if (hit) return hit;
   const dirs = [path.join(ROOT, "src/content"), path.join(ROOT, "src/editions/es/content")];
-  const own = dirs.map((d) => read(path.join(d, "situations", sit.id + ".ts"))).join("\n");
+  const own = dirs.flatMap((d) => {
+    const file = path.join(d, "situations", sit.id + ".ts");
+    const source = read(file);
+    const dir = path.dirname(file);
+    const helpers = [...source.matchAll(/^import[\s\S]*?from "(\.\/[^"]+\/[^"]+)";/gm)];
+    return [source, ...helpers.map((m) => read(path.join(dir, m[1] + ".ts")))];
+  }).join("\n");
   const shared: string[] = [];
   // (and the game's own code: the surf lesson's cues, the grotto's stones say lines too)
   const walk = (d: string, deep: boolean) => {

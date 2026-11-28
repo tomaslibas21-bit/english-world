@@ -1,0 +1,235 @@
+{
+  "_about": "b29 (28 Nov 2026): Maple Harbor's longer first date (s84-date): six new moments per partner, edits of today's 'talk' picture at The Pier (Higgsfield-era art). Run from the date12/pc worktree with gemini_batch.py; the webps land in the date12/mh worktree. rules_keep_text keeps the existing THE PIER sign; frame mh-table keeps the edited picture's framing.",
+  "scenes": {
+    "mh/s84-date@emma": {
+      "npc": "Emma, your date"
+    },
+    "mh/s84-date@sam": {
+      "npc": "Sam, your date"
+    }
+  },
+  "defaults": {
+    "kind": "scene",
+    "model": "gpt-image-2.5-sunburst",
+    "size": "2048x1152",
+    "quality": "high"
+  },
+  "items": [
+    {
+      "id": "mh/s84-date@emma/spill",
+      "scene": "mh/s84-date@emma",
+      "situation": "s84-date",
+      "moment": "spill",
+      "phases": [
+        "mishap_spill"
+      ],
+      "refs": [
+        "edit:file:/Users/gabrieledirmontaite/claude-work/b29/wt-mh/public/scenes/s84-date-emma/talk.webp#Emma, the learner's date, at The Pier"
+      ],
+      "setting": "maple-harbor",
+      "frame": "mh-table",
+      "rules": "rules_keep_text",
+      "prompt": "Change only her pose, her expression and the table: her water glass lies tipped over on the table and a small puddle of water spreads across the wood toward the candle; she has frozen with both hands raised and open, eyes wide, biting her lip in an embarrassed laugh (\"Oh, no. I swear I can usually drink water.\").",
+      "out": "/Users/gabrieledirmontaite/claude-work/b29/wt-mh/public/scenes/s84-date-emma/spill.webp"
+    },
+    {
+      "id": "mh/s84-date@emma/wrong",
+      "scene": "mh/s84-date@emma",
+      "situation": "s84-date",
+      "moment": "wrong",
+      "phases": [
+        "mishap_wrong"
+      ],
+      "refs": [
+        "edit:file:/Users/gabrieledirmontaite/claude-work/b29/wt-mh/public/scenes/s84-date-emma/talk.webp#Emma, the learner's date, at The Pier"
+      ],
+      "setting": "maple-harbor",
+      "frame": "mh-table",
+      "rules": "rules_keep_text",
+      "prompt": "Change only her pose, her expression and the table: in front of her sits a small plain green salad on a white plate where a fish dish should be; she holds her fork just above the lettuce as if searching under it and looks at the learner with one eyebrow raised and a comic, deadpan expression (\"Is it hiding under the lettuce?\").",
+      "out": "/Users/gabrieledirmontaite/claude-work/b29/wt-mh/public/scenes/s84-date-emma/wrong.webp"
+    },
+    {
+      "id": "mh/s84-date@emma/phone",
+      "scene": "mh/s84-date@emma",
+      "situation": "s84-date",
+      "moment": "phone",
+      "phases": [
+        "mishap_phone"
+      ],
+      "refs": [
+        "edit:file:/Users/gabrieledirmontaite/claude-work/b29/wt-mh/public/scenes/s84-date-emma/talk.webp#Emma, the learner's date, at The Pier"
+      ],
+      "setting": "maple-harbor",
+      "frame": "mh-table",
+      "rules": "rules_keep_text",
+      "prompt": "Change only her pose and expression: she holds her phone up in one hand, its screen turned toward herself so the viewer sees only the plain back of the phone, and raises the other hand in a small 'one second' gesture, with a sheepish, apologetic grin (\"That's Lou's camera.\").",
+      "out": "/Users/gabrieledirmontaite/claude-work/b29/wt-mh/public/scenes/s84-date-emma/phone.webp"
+    },
+    {
+      "id": "mh/s84-date@emma/spicy",
+      "scene": "mh/s84-date@emma",
+      "situation": "s84-date",
+      "moment": "spicy",
+      "phases": [
+        "spicy_red_flag",
+        "spicy_first_move",
+        "spicy_tomorrow_text",
+        "spicy_romantic_gesture",
+        "awkward_pause"
+      ],
+      "refs": [
+        "edit:file:/Users/gabrieledirmontaite/claude-work/b29/wt-mh/public/scenes/s84-date-emma/talk.webp#Emma, the learner's date, at The Pier"
+      ],
+      "setting": "maple-harbor",
+      "frame": "mh-table",
+      "rules": "rules_keep_text",
+      "prompt": "The sun is lower: the sky outside is a deeper orange and pink. Change only that and her pose: she leans forward over the table, chin resting on both laced hands, with a mischievous smile and one eyebrow raised, the candlelight warm on her face (\"Be honest...\").",
+      "out": "/Users/gabrieledirmontaite/claude-work/b29/wt-mh/public/scenes/s84-date-emma/spicy.webp"
+    },
+    {
+      "id": "mh/s84-date@emma/dessert",
+      "scene": "mh/s84-date@emma",
+      "situation": "s84-date",
+      "moment": "dessert",
+      "phases": [
+        "dessert"
+      ],
+      "refs": [
+        "edit:file:/Users/gabrieledirmontaite/claude-work/b29/wt-mh/public/scenes/s84-date-emma/talk.webp#Emma, the learner's date, at The Pier"
+      ],
+      "setting": "maple-harbor",
+      "frame": "mh-table",
+      "rules": "rules_keep_text",
+      "prompt": "The sun has just set: the sky outside is deep pink and violet, and the lantern glows. Change only that, her pose and the table: a slice of warm apple pie with a scoop of vanilla ice cream sits on a small plate in the middle of the table with two spoons; she holds one spoon out toward the learner, offering it, with a warm, playful smile (\"Two spoons?\").",
+      "out": "/Users/gabrieledirmontaite/claude-work/b29/wt-mh/public/scenes/s84-date-emma/dessert.webp"
+    },
+    {
+      "id": "mh/s84-date@emma/rps",
+      "scene": "mh/s84-date@emma",
+      "situation": "s84-date",
+      "moment": "rps",
+      "phases": [
+        "check_negotiation",
+        "check",
+        "check_offer"
+      ],
+      "refs": [
+        "edit:file:/Users/gabrieledirmontaite/claude-work/b29/wt-mh/public/scenes/s84-date-emma/talk.webp#Emma, the learner's date, at The Pier"
+      ],
+      "setting": "maple-harbor",
+      "frame": "mh-table",
+      "rules": "rules_keep_text",
+      "prompt": "Dusk: the sky outside is deep violet with a last pink line over the water, and the lantern glows. Change only that, her pose and the table: the plates are cleared and a small plain dark check folder lies in the middle of the table; she holds one fist forward over it, ready to play rock-paper-scissors, with a competitive grin (\"Rock, paper, scissors?\").",
+      "out": "/Users/gabrieledirmontaite/claude-work/b29/wt-mh/public/scenes/s84-date-emma/rps.webp"
+    },
+    {
+      "id": "mh/s84-date@sam/spill",
+      "scene": "mh/s84-date@sam",
+      "situation": "s84-date",
+      "moment": "spill",
+      "phases": [
+        "mishap_spill"
+      ],
+      "refs": [
+        "edit:file:/Users/gabrieledirmontaite/claude-work/b29/wt-mh/public/scenes/s84-date-sam/talk.webp#Sam, the learner's date, at The Pier"
+      ],
+      "setting": "maple-harbor",
+      "frame": "mh-table",
+      "rules": "rules_keep_text",
+      "prompt": "Change only his pose, his expression and the table: his water glass lies tipped over on the table and a small puddle of water spreads across the wood toward the candle; he has frozen with both hands raised and open, eyes wide, biting his lip in an embarrassed laugh (\"Oh, no. I swear I can usually drink water.\").",
+      "out": "/Users/gabrieledirmontaite/claude-work/b29/wt-mh/public/scenes/s84-date-sam/spill.webp"
+    },
+    {
+      "id": "mh/s84-date@sam/wrong",
+      "scene": "mh/s84-date@sam",
+      "situation": "s84-date",
+      "moment": "wrong",
+      "phases": [
+        "mishap_wrong"
+      ],
+      "refs": [
+        "edit:file:/Users/gabrieledirmontaite/claude-work/b29/wt-mh/public/scenes/s84-date-sam/talk.webp#Sam, the learner's date, at The Pier"
+      ],
+      "setting": "maple-harbor",
+      "frame": "mh-table",
+      "rules": "rules_keep_text",
+      "prompt": "Change only his pose, his expression and the table: in front of his sits a small plain green salad on a white plate where a fish dish should be; he holds his fork just above the lettuce as if searching under it and looks at the learner with one eyebrow raised and a comic, deadpan expression (\"Is it hiding under the lettuce?\").",
+      "out": "/Users/gabrieledirmontaite/claude-work/b29/wt-mh/public/scenes/s84-date-sam/wrong.webp"
+    },
+    {
+      "id": "mh/s84-date@sam/phone",
+      "scene": "mh/s84-date@sam",
+      "situation": "s84-date",
+      "moment": "phone",
+      "phases": [
+        "mishap_phone"
+      ],
+      "refs": [
+        "edit:file:/Users/gabrieledirmontaite/claude-work/b29/wt-mh/public/scenes/s84-date-sam/talk.webp#Sam, the learner's date, at The Pier"
+      ],
+      "setting": "maple-harbor",
+      "frame": "mh-table",
+      "rules": "rules_keep_text",
+      "prompt": "Change only his pose and expression: he holds his phone up in one hand, its screen turned toward himself so the viewer sees only the plain back of the phone, and raises the other hand in a small 'one second' gesture, with a sheepish, apologetic grin (\"That's Lou's camera.\").",
+      "out": "/Users/gabrieledirmontaite/claude-work/b29/wt-mh/public/scenes/s84-date-sam/phone.webp"
+    },
+    {
+      "id": "mh/s84-date@sam/spicy",
+      "scene": "mh/s84-date@sam",
+      "situation": "s84-date",
+      "moment": "spicy",
+      "phases": [
+        "spicy_red_flag",
+        "spicy_first_move",
+        "spicy_tomorrow_text",
+        "spicy_romantic_gesture",
+        "awkward_pause"
+      ],
+      "refs": [
+        "edit:file:/Users/gabrieledirmontaite/claude-work/b29/wt-mh/public/scenes/s84-date-sam/talk.webp#Sam, the learner's date, at The Pier"
+      ],
+      "setting": "maple-harbor",
+      "frame": "mh-table",
+      "rules": "rules_keep_text",
+      "prompt": "The sun is lower: the sky outside is a deeper orange and pink. Change only that and his pose: he leans forward over the table, chin resting on both laced hands, with a mischievous smile and one eyebrow raised, the candlelight warm on his face (\"Be honest...\").",
+      "out": "/Users/gabrieledirmontaite/claude-work/b29/wt-mh/public/scenes/s84-date-sam/spicy.webp"
+    },
+    {
+      "id": "mh/s84-date@sam/dessert",
+      "scene": "mh/s84-date@sam",
+      "situation": "s84-date",
+      "moment": "dessert",
+      "phases": [
+        "dessert"
+      ],
+      "refs": [
+        "edit:file:/Users/gabrieledirmontaite/claude-work/b29/wt-mh/public/scenes/s84-date-sam/talk.webp#Sam, the learner's date, at The Pier"
+      ],
+      "setting": "maple-harbor",
+      "frame": "mh-table",
+      "rules": "rules_keep_text",
+      "prompt": "The sun has just set: the sky outside is deep pink and violet, and the lantern glows. Change only that, his pose and the table: a slice of warm apple pie with a scoop of vanilla ice cream sits on a small plate in the middle of the table with two spoons; he holds one spoon out toward the learner, offering it, with a warm, playful smile (\"Two spoons?\").",
+      "out": "/Users/gabrieledirmontaite/claude-work/b29/wt-mh/public/scenes/s84-date-sam/dessert.webp"
+    },
+    {
+      "id": "mh/s84-date@sam/rps",
+      "scene": "mh/s84-date@sam",
+      "situation": "s84-date",
+      "moment": "rps",
+      "phases": [
+        "check_negotiation",
+        "check",
+        "check_offer"
+      ],
+      "refs": [
+        "edit:file:/Users/gabrieledirmontaite/claude-work/b29/wt-mh/public/scenes/s84-date-sam/talk.webp#Sam, the learner's date, at The Pier"
+      ],
+      "setting": "maple-harbor",
+      "frame": "mh-table",
+      "rules": "rules_keep_text",
+      "prompt": "Dusk: the sky outside is deep violet with a last pink line over the water, and the lantern glows. Change only that, his pose and the table: the plates are cleared and a small plain dark check folder lies in the middle of the table; he holds one fist forward over it, ready to play rock-paper-scissors, with a competitive grin (\"Rock, paper, scissors?\").",
+      "out": "/Users/gabrieledirmontaite/claude-work/b29/wt-mh/public/scenes/s84-date-sam/rps.webp"
+    }
+  ]
+}

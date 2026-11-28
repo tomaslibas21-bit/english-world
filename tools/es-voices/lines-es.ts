@@ -25,6 +25,7 @@
 // Each line also records the conversations it is said in, for the setting's direction (casting-es.ts SCENES), and how
 // the list found it (`why`: "heard", or the kind of line and what was not heard: who? list? qty?), for the checks.
 // Run with the edition overlay: EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/es-voices/…
+import { eveningHints, eveningLines } from "../../src/editions/es/content/situations/s84/words";
 import { SITUATIONS } from "../../src/content/situations";
 import { GLOBAL } from "../../src/content/global";
 import { LOTERIA_SITUATION } from "../../src/editions/es/content/loteria";
@@ -103,7 +104,10 @@ export function enumerateEs(opts: { fuzzRuns?: number; only?: string[]; part?: [
     const k = `${voice}|${speed}|${say}`;
     let u = out.get(k);
     if (!u) out.set(k, (u = { voice, speed, say, shown, where, sits: [], ...(voice.startsWith("esn_") ? { neutral: true } : voice.startsWith("esp_") ? { spain: true } : {}), why }));
-    else u.why = betterWhy(u.why, why);
+    else {
+      u.why = betterWhy(u.why, why);
+      if (where.startsWith("s84-date:evening:") && !u.where.startsWith("s84-date:evening:")) u.where = where;
+    }
     if (sit && !u.sits.includes(sit)) u.sits.push(sit);
     return u;
   };
@@ -138,6 +142,9 @@ export function enumerateEs(opts: { fuzzRuns?: number; only?: string[]; part?: [
   const addTo = <T,>(m: Map<string, Set<T>>, k: string, v: T) => { let s = m.get(k); if (!s) m.set(k, (s = new Set())); s.add(v); };
 
   for (const sit of sits) {
+    const date = sit.id === "s84-date";
+    const lineWhere = (id: string, rest: string) =>
+      date && Object.hasOwn(eveningLines, id) ? `${sit.id}:evening:${id}${rest}` : `${sit.id}:${id}${rest}`;
     const look = lookFor(sit);
     const cast = [sit.npc, ...(sit.npcs || [])].filter((id) => NPCS[id]);
     const listOf = new Map<string, string>();
@@ -159,7 +166,8 @@ export function enumerateEs(opts: { fuzzRuns?: number; only?: string[]; part?: [
     };
     const say = (h: Heard, n: NpcDef) => {
       const src = (sit.lines[h.line.lineId] ?? GLOBAL.lines[h.line.lineId])?.[h.line.variant];
-      const where = `${sit.id}:${h.how === "run" ? "fuzz" : h.how}`;
+      const where = date && Object.hasOwn(eveningLines, h.line.lineId) ? lineWhere(h.line.lineId, `[${h.line.variant}]`)
+        : `${sit.id}:${h.how === "run" ? "fuzz" : h.how}`;
       const own = n.id === h.line.npc;
       // the sentence the conversation made, and (for the other date) the same line, vars and learner in their voice
       const opts = { look, addressee: h.gender, speaker: n.gender ?? "f", formal: !addressInformal(n) };
@@ -309,7 +317,7 @@ export function enumerateEs(opts: { fuzzRuns?: number; only?: string[]; part?: [
       for (const { lid, i, binds, speakers, who, tag } of plan) {
         const src = sit.lines[lid][i];
         for (const { b, why } of binds) for (const n of speakers) for (const g of GENDERS) {
-          try { add(npcVoice(n), n.speed ?? 1, compose(src, b, { look, addressee: g, speaker: n.gender, formal: !addressInformal(n) }), `${sit.id}:${lid}[${i}]`, sceneSit(sit.id, lid), [why, who, tag.get(n.id)].filter(Boolean).join(" ")); }
+          try { add(npcVoice(n), n.speed ?? 1, compose(src, b, { look, addressee: g, speaker: n.gender, formal: !addressInformal(n) }), lineWhere(lid, `[${i}]`), sceneSit(sit.id, lid), [why, who, tag.get(n.id)].filter(Boolean).join(" ")); }
           catch { /* this entity doesn't fit this line */ }
         }
       }
@@ -317,6 +325,7 @@ export function enumerateEs(opts: { fuzzRuns?: number; only?: string[]; part?: [
       const registers = [...new Set(people.map((n) => !addressInformal(n)))];
       const npcGenders = [...new Set(people.map((n) => n.gender))];
       for (const [gid, g] of Object.entries(sit.hints)) {
+        const hintWhere = date && Object.hasOwn(eveningHints, gid) ? `${sit.id}:evening:hint` : `${sit.id}:hint`;
         const ents = g.slot ? sit.entities?.[g.slot] ?? [] : [];
         // the group's own list first, as the game's hints look an item up (suggest.ts groupLookup: s84's „café“)
         const own = g.slot ? sit.entities?.[g.slot] : undefined;
@@ -326,7 +335,7 @@ export function enumerateEs(opts: { fuzzRuns?: number; only?: string[]; part?: [
           // as the game binds the item in a hint (target.ts hintBinding: an always-plural item with two)
           const binds = pool.length ? pool.map((e) => ({ X: hintBinding(e, e.id) })) : [{}];
           for (const b of binds) for (const formal of registers) for (const learner of GENDERS) for (const sp of npcGenders) {
-            try { add(coachVoice(learner), 1, compose(it.s, { ...b, name: NAMES[0], surname: NAMES[1], letters: NAMES[1] }, { look: glook, addressee: learner, speaker: sp, formal }), `${sit.id}:hint:${gid}.${it.id}`, sit.id, "hint", true); } catch { /* skip */ }
+            try { add(coachVoice(learner), 1, compose(it.s, { ...b, name: NAMES[0], surname: NAMES[1], letters: NAMES[1] }, { look: glook, addressee: learner, speaker: sp, formal }), `${hintWhere}:${gid}.${it.id}`, sit.id, "hint", true); } catch { /* skip */ }
           }
         }
       }
