@@ -1,5 +1,5 @@
 // The scene card the learner dismisses before the first line.
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useStore } from "../state/store";
 import type { SituationDef } from "../content/types";
 import { NPCS } from "../content/npcs";
@@ -15,17 +15,49 @@ export function SceneIntro({ sit }: { sit: SituationDef }) {
   const gender = useStore((s) => s.progress.profile?.gender) ?? "m";
   const intro = useStore((s) => s.conv.introOverride) ?? sit.intro;
   const start = useRef<HTMLButtonElement>(null);
+  const description = useRef<HTMLDivElement>(null);
   useEffect(() => { if (open) start.current?.focus({ preventScroll: true }); }, [open, run]);
+  useLayoutEffect(() => {
+    const prose = description.current;
+    if (!open || !prose?.parentElement) return;
+    const reading = prose.parentElement;
+    const lastParagraph = prose.lastElementChild;
+    const updateLowerEdge = () => {
+      const visibleBottom = prose.getBoundingClientRect().top + prose.clientTop + prose.clientHeight;
+      reading.toggleAttribute("data-more-below",
+        lastParagraph !== null && lastParagraph.getBoundingClientRect().bottom > visibleBottom + 1);
+    };
+    const measure = () => {
+      // Compare against the grid row so rounding down the scrollport does not keep overflow enabled after a resize.
+      const borders = prose.offsetHeight - prose.clientHeight;
+      reading.toggleAttribute("data-overflow", prose.scrollHeight + borders > reading.clientHeight);
+      updateLowerEdge();
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(reading);
+    observer.observe(prose);
+    for (const paragraph of prose.children) observer.observe(paragraph);
+    prose.addEventListener("scroll", updateLowerEdge, { passive: true });
+    return () => {
+      observer.disconnect();
+      prose.removeEventListener("scroll", updateLowerEdge);
+    };
+  }, [open, run, intro, npc, gender, sit.goal]);
   if (!open) return null;
   const close = () => useStore.getState().setConv({ introOpen: false });
   return <div className="scene-intro" data-pad-scope="intro" role="region" aria-label={L("Scena")}>
     <div className="scene-intro-head"><b>{intro ? L("Scena") : sit.title.lt || sit.title.en}</b>
       <button className="close-x" data-pad-back onClick={close} aria-label={L("Uždaryti sceną")}><Icon name="close" size={18} /></button>
     </div>
-    {intro ? <p lang={EDITION.helper}>{sceneText(intro, gender)}</p> : <>
-      {npc && <p>{npc.name}</p>}
-      {sit.goal && <p lang={EDITION.helper}>{sceneText(sit.goal, gender)}</p>}
-    </>}
+    <div className="scene-intro-reading">
+      <div ref={description} className="scene-intro-description" tabIndex={0}>
+        {intro ? <p lang={EDITION.helper}>{sceneText(intro, gender)}</p> : <>
+          {npc && <p>{npc.name}</p>}
+          {sit.goal && <p lang={EDITION.helper}>{sceneText(sit.goal, gender)}</p>}
+        </>}
+      </div>
+    </div>
     <button ref={start} className="btn scene-start" data-pad-default onClick={close}>{L("Pradėti")}</button>
   </div>;
 }

@@ -250,7 +250,7 @@ try {
   await press(card.getByRole("button", { name: ui("Atmesti", "Decline"), exact: true }));
   assert.equal((await state()).missed[flood]?.presentations, 1);
   await openPhoneMenu(page); // (batch 0: on a phone the town's tools fold behind the menu)
-  const toolbarPhone = page.locator(`.toolbar button[title="${ui("Telefonas (P)", "Phone (P)")}"]`);
+  const toolbarPhone = page.locator('.toolbar button[data-pad-tool="phone"]');
   assert.equal(await toolbarPhone.locator(".due-badge").innerText(), "1");
   await press(toolbarPhone);
   const missed = page.locator(".missed-calls");

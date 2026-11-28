@@ -4,7 +4,7 @@ import { useReviewDay } from "./useReviewDay";
 import { BackpackTool } from "./BackpackTool";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { ROAD_UI } from "../content/road";
-import { townRide, usesTownNotes, useStore, type HudState } from "../state/store";
+import { holdTownToasts, townRide, usesTownNotes, useStore, type HudState } from "../state/store";
 import { townNote } from "../state/townNotes";
 import { SectionHelpButton, useSectionHelp } from "./sectionHelp";
 import { useSurf } from "../game/surf/store";
@@ -59,6 +59,7 @@ function ToolButton({ icon, title, panel, hotkey, badge, unread, shortcuts = tru
     <button className="icon-btn" data-pad-tool={panel} data-map-tool={panel === "map" || undefined} onClick={(e) => panel === "map" ? openMap(e.currentTarget) : useStore.getState().setHud({ panel })} title={label} aria-label={(badge ? `${label} (${badge})` : label) + (unread ? `, ${unread} ${L("neperskaitytos žinutės")}` : "")}>
       <Icon name={icon} size={25} />{shortcuts && hotkey && <span className="key" aria-hidden>{hotkey}</span>}
       {!!badge && <span className="due-badge" aria-hidden>{badge}</span>}
+      {!!unread && <span className="text-unread tool-unread" aria-hidden><Icon name="mail" size={12} /></span>}
     </button>
   );
 }
@@ -98,6 +99,47 @@ const DirectionsCard = lazy(() => import("./PhotoWalk").then(({ DirectionsCard }
 const StreetBubbles = lazy(() => import("./street/StreetBubbles"));
 const modeOverlays: Record<string, ComponentType<{ touch: boolean }>> = { arcade: lazy(() => import("./Arcade")), photowalk: PhotoWalkOverlay, taxi: TaxiOverlay, barista: BaristaOverlay, pool: PoolOverlay, loteria: LoteriaOverlay, billiards: BilliardsOverlay, "cenote-tour": cenoteTourOverlay(), gym: GymOverlay, karaoke: KaraokeOverlay };
 
+function comparePlaceName(name: string) {
+  return name.replace(/["“”„‟«»‹›]/g, "").replace(/(^|\s)['‘’]|['‘’](?=\s|$)/g, "$1").replace(/\s+/g, " ").trim();
+}
+
+function ZoneBanner({ banner, subtitle, cafe }: { banner: ReturnType<typeof splitLead>; subtitle?: string; cafe: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const plate = ref.current;
+    const tags = plate?.closest(".hud")?.parentElement?.querySelector(".tag-layer");
+    if (!cafe || !plate || !tags) return;
+    const covered = new Set<Element>();
+    let frame = 0;
+    const check = () => {
+      const bounds = plate.getBoundingClientRect();
+      const visible = bounds.width > 0 && bounds.height > 0 && getComputedStyle(plate).opacity !== "0";
+      for (const tag of tags.querySelectorAll(".nametag")) {
+        const rect = tag.getBoundingClientRect();
+        const overlaps = visible && rect.width > 0 && rect.height > 0 &&
+          rect.left < bounds.right && rect.right > bounds.left && rect.top < bounds.bottom && rect.bottom > bounds.top;
+        if (overlaps && !covered.has(tag)) {
+          covered.add(tag);
+          tag.setAttribute("data-banner-covered", "");
+        } else if (!overlaps && covered.delete(tag)) {
+          tag.removeAttribute("data-banner-covered");
+        }
+      }
+      frame = requestAnimationFrame(check);
+    };
+    check();
+    return () => {
+      cancelAnimationFrame(frame);
+      for (const tag of covered) tag.removeAttribute("data-banner-covered");
+    };
+  }, [cafe]);
+  const subtitleName = subtitle && comparePlaceName(subtitle);
+  return <div ref={ref} className="zone-banner">
+    <h2>{banner.icon && <Icon name={banner.icon} size="0.8em" className="zb-ico" />}{banner.rest}</h2>
+    {subtitleName && subtitleName !== comparePlaceName(banner.rest) && <p>{subtitle}</p>}
+  </div>;
+}
+
 function StreetBubbleLayer() {
   const marker = useStreet((s) => s.marker);
   const speaking = useStreet((s) => s.bubble !== null);
@@ -128,6 +170,7 @@ export function Hud() {
   const riding = ride !== null;
   const taskId = hud.objective?.followUp ? hud.objective.title : hud.objective?.sitId ?? null;
   const toast = useTownToast(note === "toast");
+  const queuedToast = useStore((s) => s.townToasts.length > 0);
   const questHud = hud.minimap.zone === "town" && !hud.ride && !hud.panel && !picking;
   const photoReady = useTownQuests((s) => s.camera && s.near !== null) && questHud;
   const requested = useTownQuests((s) => s.directions?.id);
@@ -139,7 +182,8 @@ export function Hud() {
   const portrait = screen.portraitPhone;
   const baristaOffer = useBarista((s) => s.offered);
   const compactForPhoto = useTownQuests((s) => questHud && portrait && s.camera && (!!s.near || screen.h <= 720));
-  const phoneToast = narrow && toast !== null;
+  const phoneToast = (narrow || screen.sidewaysPhone) &&
+    (toast !== null || (screen.sidewaysPhone && note === "toast" && queuedToast));
   const autoCollapse = (phoneToast || photoReady) && !hud.cave;
   const shortChatter = portrait && screen.h <= 720 && anchoredChatter && taskId !== null && !hud.panel && !hud.cave;
   const readingBoard = layout !== "full" && questHud && hud.prompt?.kind === "read";
@@ -150,6 +194,13 @@ export function Hud() {
     : museumPrompt?.kind === "cinema" && !justWatched ? "cinema"
     : museumPrompt?.kind === "talk" && museumPrompt.npc === "ben" && hud.minimap.zone === "museum" ? "counter" : null;
   const task = useTaskCard(taskId, notesVisible && !hud.cave, readingBoard ? "noticeboard" : taskCardNote(directions, autoCollapse, shortChatter), layout, museumContext);
+  const deferToast = screen.sidewaysPhone && phoneToast && task.openedDuringNote === true &&
+    !inConversation && !hud.cave && !drawerTitleOnly && !streetCard && !museumContext;
+  useLayoutEffect(() => {
+    if (!deferToast) return;
+    holdTownToasts(true);
+    return () => holdTownToasts(false);
+  }, [deferToast]);
   if (inConversation) return <Fade />;
   // the first visit's flight over the town has the screen to itself too: where one is, and what to do first
   if (hud.flight) return <div className="hud" data-pad-scope="flight"><Flight /><Fade /></div>;
@@ -188,7 +239,7 @@ export function Hud() {
     );
   }
   const banner = note === "banner" && hud.zoneBanner ? splitLead(hud.zoneBanner.title) : null;
-  const subtitle = hud.zoneBanner?.sub?.trim();
+  const subtitle = hud.zoneBanner?.sub;
   const zone = hud.minimap.zone;
   const kind = hud.prompt?.kind;
   const touchPrompt = EDITION.id === "es" && touch;
@@ -220,16 +271,17 @@ export function Hud() {
     ((!directions && streetCard) || (task.note ? !task.openedDuringNote
       : movingFollowUp || (task.manual ?? (libraryContext || screen.sidewaysPhone || foldForContext || (!task.fresh && moving)))))));
   return (
-    <div className={"hud" + (touch ? " has-touch" : "")} hidden={hud.panel === "noticeboard"} onKeyDown={keepKeysOnHudButtons}>
+    <div className={"hud" + (touch ? " has-touch" : "")} data-opaque-nametags={zone === "sunny-cup" || zone === "pool-hall" || undefined}
+      hidden={hud.panel === "noticeboard"} onKeyDown={keepKeysOnHudButtons}>
       <div className="hud-top">
         <div className={"objective-notes" + (collapsed ? " task-folded" : "") + (hud.roadApproach ? " road-approach" : "")} onKeyDown={hud.cave ? activateHudButton : undefined}>
           {hud.cave ? <CaveCard arrow={Arrow} phoneToast={phoneToast} /> : <Objective key={taskId ?? "complete"} collapsed={collapsed} titleOnly={titleOnly} fresh={task.fresh && notesVisible && !libraryContext} hideDistance={EDITION.id !== "es" && libraryContext && zone === "library" && collapsed} setCollapsed={task.setManual} />}
           {streetCard && portrait && <StreetCard compact={screen.h <= 720} />}
-          {banner && <div className="zone-banner"><h2>{banner.icon && <Icon name={banner.icon} size="0.8em" className="zb-ico" />}{banner.rest}</h2>{subtitle && subtitle !== banner.rest.trim() && <p>{subtitle}</p>}</div>}
+          {banner && <ZoneBanner banner={banner} subtitle={subtitle} cafe={zone === "sunny-cup" && EDITION.id === "es"} />}
           {note === "phone" && hud.phoneCard && <PhoneRing id={hud.phoneCard} />}
           {note === "text" && hud.textArrival && <TextArrival id={hud.textArrival} />}
           <Guide visible={note === "guide"} compact={compactGuide} />
-          {hud.panel !== "phone" && <QuestArrival toast={toast} />}
+          {hud.panel !== "phone" && <QuestArrival toast={deferToast ? null : toast} />}
           {directions && <Suspense><DirectionsCard /></Suspense>}
         </div>
         <Minimap {...screen} />
@@ -336,9 +388,9 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = fal
   const listHint = useStore((s) => s.hud.coach?.step === "list" && !s.hud.coach.ok && !s.hud.walking && !s.hud.ride) && hint;
   const phone = portraitPhone || sidewaysPhone;
   const folds = phone || riding;
-  // On a computer the radio stays beside the menu button during a ride; on a phone or in the surf lesson it is one of
-  // the drawer's buttons.
-  const radioInDrawer = phone || surf;
+  // The surf header reserves one toolbar slot. In rides and mini-games the radio sits above Menu.
+  const radioStack = riding && !surf && hasRadio;
+  const radioInDrawer = (phone || surf) && !radioStack;
   const toolbar = useRef<HTMLDivElement>(null);
   const fitLimit = useRef<HTMLDivElement>(null);
   const hornInMenu = canHonk && !touch && hornReady;
@@ -355,7 +407,8 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = fal
       const style = getComputedStyle(bar);
       const size = parseFloat(style.getPropertyValue("--tool-size"));
       const gap = parseFloat(style.getPropertyValue("--tool-gap"));
-      const top = bar.getBoundingClientRect().top + size + gap;
+      const bounds = bar.getBoundingClientRect();
+      const top = (radioInDrawer ? bounds.top + size : bounds.bottom) + gap;
       let bottom = limit.getBoundingClientRect().bottom;
       for (const control of controls) bottom = Math.min(bottom, control.getBoundingClientRect().top);
       // Count the rows that end above the controls, with room to tap them.
@@ -363,12 +416,15 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = fal
     };
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
     observer?.observe(limit);
+    if (!radioInDrawer) observer?.observe(bar);
     for (const control of controls) observer?.observe(control);
     update();
     return () => observer?.disconnect();
-  }, [folds, portraitPhone, w, h, touch, prompt, panel, riding, single]);
-  const columns = toolbarColumns(single, portraitPhone ? Math.max(maxRows, split) : maxRows);
-  const toolColumns = columns.flatMap((count, column) => Array<number>(count).fill(column + 1));
+  }, [folds, portraitPhone, w, h, touch, prompt, panel, riding, single, radioInDrawer]);
+  const columns = toolbarColumns(single, portraitPhone && !radioStack ? Math.max(maxRows, split) : maxRows);
+  const toolPositions = columns.flatMap((count, column) => Array.from({ length: count }, (_, row) => ({
+    "--tool-column": column + 1, "--tool-row": row,
+  })));
 
   const [menuOpen, setMenuOpen] = useState(false);
   const open = folds && !panel && !(phone && radioOpen) && (menuOpen || listHint);
@@ -448,12 +504,12 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = fal
     </div>
   );
   const slot = (item: ReactNode, index: number) => (
-    <div className="drawer-tool" key={index} style={{ "--tool-column": toolColumns[index] } as CSSProperties}>{item}</div>
+    <div className="drawer-tool" key={index} style={toolPositions[index] as CSSProperties}>{item}</div>
   );
   const radioSlots = radioInDrawer && hasRadio ? 1 : 0;
   return (
     <div ref={toolbar} onKeyDown={activateHudButton}
-      className={className + " in-ride folds" + (phone ? " phone-menu" : "") + (portraitPhone ? " portrait-toolbar" : "") + (open ? " menu-open" : "") + (columns.length === 2 ? " two-columns" : "")}>
+      className={className + " in-ride folds" + (radioStack ? " ride-radio-stack" : "") + (phone ? " phone-menu" : "") + (portraitPhone ? " portrait-toolbar" : "") + (open ? " menu-open" : "") + (columns.length === 2 ? " two-columns" : "") + (!surf && sidewaysPhone && columns.length > 1 ? " drawer-label-below" : "")}>
       <button className="icon-btn ride-menu" title={menuLabel} aria-label={menuUnread ? `${menuLabel}, ${unread} ${L("neperskaitytos žinutės")}` : menuLabel} aria-expanded={open} aria-controls="town-tools"
         onClick={() => {
           if (open) closeMenu();
@@ -463,9 +519,9 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = fal
           }
         }}>
         <Icon name="menu" size={25} />
-        {menuUnread && <span className="text-unread menu-unread" aria-hidden />}
+        {menuUnread && <span className="text-unread menu-unread" aria-hidden><Icon name="mail" size={12} /></span>}
         {!!due && !open && <span className="due-badge" aria-hidden>{due}</span>}
-        {phone && !open && !radioOpen && <RadioMenuLamp />}
+        {phone && radioInDrawer && !open && !radioOpen && <RadioMenuLamp />}
       </button>
       <div className="toolbar-fit-limit" ref={fitLimit} aria-hidden />
       <div className="toolbar-drawer" id="town-tools" data-pad-scope="drawer" inert={!open} style={{ "--drawer-rows": columns[0] } as CSSProperties} onPointerDown={menuOpen ? keepOpen : undefined} onClick={menuOpen ? keepOpen : undefined}>
@@ -478,7 +534,7 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, surf = fal
           {course && slot(course, actions.length + radioSlots + 1)}
         </div>
       </div>
-      {!radioInDrawer && <div className="toolbar-extra"><RadioTool shortcut={EDITION.id !== "es" || shortcuts} /></div>}
+      {!radioInDrawer && <div className="toolbar-extra"><RadioTool phone={phone} shortcut={EDITION.id !== "es" || shortcuts} /></div>}
     </div>
   );
 }

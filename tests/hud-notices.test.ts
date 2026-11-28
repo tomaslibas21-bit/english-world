@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useStore } from "../src/state/store";
+import { holdTownToasts, useStore } from "../src/state/store";
 import { taskCardNote } from "../src/ui/Hud";
 import { Panels } from "../src/ui/Panels";
 import { Toasts } from "../src/ui/Toasts";
@@ -38,9 +38,29 @@ describe("phone notices", () => {
   });
 
   afterEach(() => {
+    holdTownToasts(false);
     for (const toast of state().toasts) state().dismissToast(toast.id);
     useStore.setState(useStore.getInitialState());
     vi.useRealTimers();
+  });
+
+  it("pauses the active notice while the reopened sideways task occupies its space", () => {
+    state().setSettings({ play: "town" });
+    state().toast({ kind: "tip", title: "Active", ms: 3000 });
+    state().toast({ kind: "stamp", title: "Waiting", ms: 3000 });
+    const [active, waiting] = state().townToasts;
+    vi.advanceTimersByTime(1000);
+
+    holdTownToasts(true);
+    vi.advanceTimersByTime(10000);
+    expect(state().townToasts[0]).toMatchObject({ toast: active.toast, startedAt: null, remaining: 2000 });
+    expect(state().townToasts[1]).toBe(waiting);
+
+    holdTownToasts(false);
+    vi.advanceTimersByTime(1999);
+    expect(state().townToasts[0].toast).toBe(active.toast);
+    vi.advanceTimersByTime(1);
+    expect(state().townToasts[0].toast).toBe(waiting.toast);
   });
 
   it.each(["town", "light"] as const)("presents the same stack once when the %s phone mounts", (play) => {

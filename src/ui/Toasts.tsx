@@ -46,13 +46,40 @@ function ToastList({ toasts, placement }: { toasts: Toast[]; placement: "root" |
   const endedSit = useStore((s) => inConversation && s.conv.phase === "ended" ? s.conv.sitId : null);
   const outletRef = useRef<HTMLDivElement>(null);
   const latestId = inConversation ? toasts.at(-1)?.id : undefined;
+  const previousLatest = useRef<number | undefined>(undefined);
   useLayoutEffect(() => {
     const outlet = outletRef.current;
-    const latest = outlet?.lastElementChild;
-    if (!outlet || !latest || outlet.contains(document.activeElement)) return;
-    // Keep new feedback, such as a copy confirmation after the stamp, in view.
-    outlet.scrollTop += latest.getBoundingClientRect().top - outlet.getBoundingClientRect().top;
-  }, [latestId]);
+    if (!outlet) return;
+    const notices = Array.from(outlet.children) as HTMLElement[];
+    const measure = (showLatest: boolean) => {
+      const visible = notices.filter((notice) => notice.offsetHeight > 0);
+      const top = outlet.getBoundingClientRect().top;
+      const active = document.activeElement;
+      const target = visible.find((notice) => notice.contains(active)) ??
+        (showLatest && !outlet.contains(active) ? visible.at(-1)
+          : visible.find((notice) => notice.getBoundingClientRect().bottom > top + 1));
+
+      // Measure the natural notices before giving each page the same height.
+      outlet.style.removeProperty("--toast-page-height");
+      outlet.removeAttribute("data-paged");
+      const heights = visible.map((notice) => notice.getBoundingClientRect().height);
+      const limit = parseFloat(getComputedStyle(outlet).maxHeight);
+      if (heights.reduce((height, notice) => height + notice, 0) <= limit || !heights.length) return;
+
+      outlet.style.setProperty("--toast-page-height", `${Math.ceil(Math.max(...heights))}px`);
+      outlet.setAttribute("data-paged", "");
+      if (target) outlet.scrollTop += target.getBoundingClientRect().top - top;
+    };
+    measure(previousLatest.current !== latestId);
+    previousLatest.current = latestId;
+    const observer = new ResizeObserver(() => measure(false));
+    observer.observe(outlet);
+    for (const notice of notices) {
+      const text = notice.querySelector(".t-text");
+      if (text) observer.observe(text);
+    }
+    return () => observer.disconnect();
+  }, [latestId, toasts]);
   return (
     <div className={"toasts" + (placement === "phone" || placement === "town" ? ` ${placement}-toasts` : "")} aria-live="polite"
       ref={inConversation ? outletRef : undefined} tabIndex={inConversation && toasts.length ? 0 : undefined}>

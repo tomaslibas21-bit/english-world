@@ -79,7 +79,7 @@ function reveal(el: HTMLElement | null | undefined) {
 }
 
 /** Let the map marks show through the cream face while keeping the whole square clickable. */
-export function pinFace(pin: MapPoint, bounds: Bounds, marks: (MapPoint | null | undefined)[]) {
+export function pinFace(pin: MapPoint, bounds: Bounds, marks: (MapPoint | null | undefined)[], count = 0, normalGlyph = 18) {
   const half = bounds.size / 2;
   const nearby = marks.flatMap((mark, i) => {
     if (!mark) return [];
@@ -90,16 +90,40 @@ export function pinFace(pin: MapPoint, bounds: Bounds, marks: (MapPoint | null |
     return [{ x: x + half, y: y + half, radius }];
   });
   if (!nearby.length) return;
-  // Move the icon or count away from the marks. The face and hit box keep their full size.
-  const inset = 8, far = bounds.size - inset;
-  let glyphX = inset, glyphY = inset, clearance = -Infinity;
-  for (const [x, y] of [[inset, inset], [inset, far], [far, far]]) {
-    const distance = Math.min(...nearby.map((mark) => Math.hypot(x - mark.x, y - mark.y) - mark.radius));
-    if (distance > clearance) { glyphX = x; glyphY = y; clearance = distance; }
-  }
+  // Reserve the icon, the gap, and the rendered tabular count cell together.
+  const countWidth = count ? String(count).length * 8 : 0;
+  const clearance = (x: number, y: number, halfWidth: number, halfHeight: number) => Math.min(...nearby.map((mark) => Math.hypot(
+    Math.max(0, Math.abs(x - mark.x) - halfWidth),
+    Math.max(0, Math.abs(y - mark.y) - halfHeight),
+  ) - mark.radius));
+  const place = (size: number) => {
+    const halfWidth = (size + (countWidth ? 2 + countWidth : 0)) / 2, halfHeight = size / 2;
+    let pad = Math.max(0, Math.floor(Math.min(6, half - Math.max(halfWidth, halfHeight))));
+    const centered = clearance(half, half, halfWidth, halfHeight) >= 0;
+    // Keep the centered glyph where it fits. Otherwise try positions with clearance around the glyph and count.
+    for (;;) {
+      const paddedHalfWidth = halfWidth + pad, paddedHalfHeight = halfHeight + pad;
+      let x = half, y = half, gap = clearance(x, y, paddedHalfWidth, paddedHalfHeight);
+      if (!centered && gap < 0) {
+        const edgeX = Math.min(half, paddedHalfWidth), edgeY = paddedHalfHeight;
+        for (const cx of [edgeX, half, bounds.size - edgeX]) {
+          for (const cy of [edgeY, half, bounds.size - edgeY]) {
+            const distance = clearance(cx, cy, paddedHalfWidth, paddedHalfHeight);
+            if (distance > gap) { x = cx; y = cy; gap = distance; }
+          }
+        }
+      }
+      if (gap >= (pad ? 0.5 : 0) || pad === 0) return { x, y, gap, size };
+      pad--;
+    }
+  };
+  const preferred = place(normalGlyph);
+  const { x: glyphX, y: glyphY, size } = preferred.gap >= 0 ? preferred : place(12);
   return {
     "--glyph-x": `${glyphX}px`,
     "--glyph-y": `${glyphY}px`,
+    "--glyph-size": `${size}px`,
+    "--pin-count-width": `${countWidth}px`,
     "--pin-mask": nearby.map(({ x, y, radius }) =>
       `radial-gradient(circle at ${x}px ${y}px, transparent ${radius}px, black ${radius + 0.5}px)`).join(", "),
   };
@@ -246,7 +270,8 @@ export default function MapPlaces({ close, town, townName, data, groundBounds, d
             const selected = chosenPin === pin;
             const expanded = active === pin;
             const tour = place.tour;
-            const face = pinFace(pin, { ...bounds, size: pin.size }, [player, objective, selectedPoint]);
+            const glyphSize = group && pin.size === 30 ? 13 : 18;
+            const face = pinFace(pin, { ...bounds, size: pin.size }, [player, objective, selectedPoint], group ? pin.members.length : 0, glyphSize);
             const dx = pin.x - place.x * bounds.width, dy = pin.y - place.y * bounds.height;
             return (
               <Fragment key={pin.key}>
@@ -272,7 +297,7 @@ export default function MapPlaces({ close, town, townName, data, groundBounds, d
                   }}>
                   <span className="map-pin-face" aria-hidden />
                   <span className={"map-pin-icon" + (face ? " offset" : "")} aria-hidden>
-                    {tour ? <SitIcon id={tour.id} size={18} /> : <Icon name={locIcon(place.id)} size={group && pin.size === 30 ? 13 : 18} />}
+                    {tour ? <SitIcon id={tour.id} size={18} /> : <Icon name={locIcon(place.id)} size={glyphSize} />}
                     {group && <span className="map-pin-count">{pin.members.length}</span>}
                   </span>
                   {done && <span className="pin-done">{check}</span>}

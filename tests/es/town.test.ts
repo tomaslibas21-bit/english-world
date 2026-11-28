@@ -56,7 +56,8 @@ it("keeps the model footprints clear of the generated town props", () => {
     }
     expect(meshes.filter(({ name }) => /^town-(cast|still|thin|thinCast)-/.test(name))).toHaveLength(77);
     expect(meshes).toHaveLength(274); // The bank's inset now shares an opaque town batch.
-    expect(meshes.reduce((sum, mesh) => sum + triangles(mesh), 0)).toBe(LIBRARY_ENABLED ? 272698 : 274344);
+    // The La Ceiba A-frame adds one slate face and 54 chalk triangles to the existing town batch.
+    expect(meshes.reduce((sum, mesh) => sum + triangles(mesh), 0)).toBe(LIBRARY_ENABLED ? 272754 : 274400);
   } finally {
     restore();
   }

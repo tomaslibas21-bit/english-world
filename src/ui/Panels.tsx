@@ -2,7 +2,7 @@ import { isTownQuest } from "../content/townQuests";
 import { clearPhotos } from "../game/photowalk/photos";
 import { PhotoBookContact } from "./PhotoWalkHud";
 import { useKeyboardHints } from "./keyboardHints";
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { picturesOn, useStore } from "../state/store";
 import { game } from "../game/gameRef";
 import { switchPlayMode } from "./playMode";
@@ -285,7 +285,7 @@ function ScenarioCard({ s, close }: { s: SituationMeta; close: () => void }) {
   const n = mainNpc(s);
   const st = stars(sitProgress(progress, s.id));
   return (
-    <button className={"scn-card" + (st ? " done" : "")} data-sit={s.id} onClick={() => { close(); game?.startScenario(s.id); }}>
+    <button className={"scn-card" + (st ? " done" : "") + (progress.objective === s.id ? " current" : "")} data-sit={s.id} onClick={() => { close(); game?.startScenario(s.id); }}>
       <span className="ico"><SitIcon id={s.id} size={24} /></span>
       <span className="txt">
         <b lang={HL}>{s.title.lt}</b>
@@ -460,13 +460,13 @@ function Phone({ close }: { close: () => void }) {
         ))}
       </section>}
       <h2><Icon name="smartphone" size={22} /> {L("Skambučiai")}</h2>
-      {calls.length === 0 && <div style={{ color: "#aab7c2", textAlign: "center" }}>{L("Kol kas nėra kam skambinti.")}</div>}
+      {calls.length === 0 && <div style={{ textAlign: "center" }}>{L("Kol kas nėra kam skambinti.")}</div>}
       {calls.map((s) => {
         const n = NPCS[s.npc];
         const st = stars(sitProgress(progress, s.id));
         return (
           <button key={s.id} className={"contact" + (progress.objective === s.id ? " current" : "")} data-sit={s.id} onClick={() => { close(); game?.call(s.id); }}>
-            <span className="avatar" style={{ background: avatarColor(s.npc) }}>
+            <span className="avatar" style={{ "--caller-color": avatarColor(s.npc) } as CSSProperties}>
               {s.mode === "video" ? <Icon name="video" size={20} /> : n?.name.replace(/^(Mr\.|Ms\.|Mrs\.) /, "").charAt(0)}
               <span className="contact-badge"><SitIcon id={s.id} size={13} /></span>
             </span>

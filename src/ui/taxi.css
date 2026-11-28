@@ -1,6 +1,6 @@
 .mode-hud .toolbar { top: max(12px, env(safe-area-inset-top)); z-index: 15; }
-.mode-hud .toolbar.in-ride:not(.menu-open) .radio-tool { visibility: hidden; }
-.mode-hud .toolbar.in-ride:not(.menu-open) .toolbar-extra { visibility: hidden; }
+.mode-hud .toolbar.in-ride:not(.menu-open) .toolbar-drawer .radio-tool { visibility: hidden; }
+.mode-hud .toolbar.in-ride:not(.menu-open, .ride-radio-stack) > .toolbar-extra { display: none; }
 .mode-hud > .taxi-overlay { position: fixed; inset: 0; pointer-events: none; }
 .taxi-cue {
   position: absolute;

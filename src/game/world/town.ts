@@ -11,7 +11,7 @@ import { TAXI_ROUTES } from "../../content/taxi";
 import { ROAD_EDITION } from "../../content/road";
 import * as GROUNDS from "../cave/grounds";
 import { BOARD, makeNoticeboard } from "../noticeboard/prop";
-import { boardPart, MergedBoards } from "../cutout";
+import { boardPart, MergedBoards, type MergedBoard } from "../cutout";
 import { markTownBoat } from "./boatRide";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { VISITOR_BENCH, BUILDINGS, ROADS, SIDEWALK, WORLD, STALLS, BUS_STOP, FOUNTAIN, LIGHTHOUSE, PARK, SQUARE, BEACH_Z, SEA_Z, PARKED_CARS, PARKING_LOTS, GAS_FORECOURT, TAXI, taxiBoardingInlay, CONVERTIBLE, CEDAR_DRIVE, SPROUTLY_LOT, type BuildingDef } from "./layout";
@@ -31,6 +31,7 @@ import { previewCones } from "../road/props";
 import { FIRST_GATE } from "../road/run";
 import { PIECE_LENGTH, ribbon, Track, type RoadOpening } from "../road/track";
 import { GROUND_BLOCKS, groundPalette, groundExtras, groundMaterial, seaMaterial, trunkGeometry, canopyGeometry, canopyMaterial, bushGeometry, bushMaterial, outlineInstanced, cloudMaterial, cloudPuff } from "./styled";
+import { ceibaLeaflet, CEIBA_LEAFLETS, CEIBA_SLATE, CEIBA_CHALK, CEIBA_TERRACOTTA } from "./shapes";
 
 export interface Door { loc: string; bid: string; x: number; z: number; face: "n" | "s" | "e" | "w"; name: string; outX: number; outZ: number; rot: number }
 
@@ -1440,10 +1441,14 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
   }
   if (b.id === "cafe") {
     for (const s of [-1, 1]) cafeTable(M, col, dx + t[0] * s * 3.4 + n[0] * 3.2, dz + t[1] * s * 3.4 + n[1] * 3.2, "#e8743b");
-    // A-frame chalkboard
-    const chalkboard = boxGeo(0.8, 1, 0.1, 0, 0.55, 0).rotateX(0.2).rotateY(rotY).translate(dx + t[0] * 1.8 + n[0] * 1.6, 0, dz + t[1] * 1.8 + n[1] * 1.6);
-    M.add("board", mat("#2f3a33"), boardPart(chalkboard, EDITION.id === "es" ? boards.add() : undefined));
-    col.addBox(dx + t[0] * 1.8 + n[0] * 1.6, dz + t[1] * 1.8 + n[1] * 1.6, Math.abs(t[0]) * 0.9 + Math.abs(n[0]) * 0.45, Math.abs(t[1]) * 0.9 + Math.abs(n[1]) * 0.45);
+    // A-frame chalkboard (life10: one hideable board, so it hides whole off the camera line; ui10: Ceiba terracotta + chalk face)
+    const boardX = dx + t[0] * 1.8 + n[0] * 1.6, boardZ = dz + t[1] * 1.8 + n[1] * 1.6;
+    const ceiba = THEME.roomExtras.cafeMx;
+    const board = EDITION.id === "es" ? boards.add() : undefined;
+    const chalkboard = boxGeo(0.8, 1, 0.1, 0, 0.55, 0).rotateX(0.2).rotateY(rotY).translate(boardX, 0, boardZ);
+    M.add("board", mat(ceiba ? CEIBA_TERRACOTTA : "#2f3a33"), boardPart(chalkboard, board));
+    if (ceiba) ceibaChalkFace(M, boardX, boardZ, rotY, board);
+    col.addBox(boardX, boardZ, Math.abs(t[0]) * 0.9 + Math.abs(n[0]) * 0.45, Math.abs(t[1]) * 0.9 + Math.abs(n[1]) * 0.45);
   }
   if (b.id === "bank") {
     // the columns either side of the door, outside the bank's name (at 2.2 m they stood in front of its first and last
@@ -1527,6 +1532,26 @@ function displayGlassMaterial() {
       diffuseColor.a = mix(0.13, 0.72, pow(slant, 1.6));`);
   };
   return m;
+}
+
+/** The outdoor A-frame is unlettered. Bake the slate and chalk strokes into the street geometry. */
+function ceibaChalkFace(M: Merger, x: number, z: number, rotY: number, board?: MergedBoard) {
+  const place = (geo: THREE.BufferGeometry) => boardPart(geo.translate(0, 0.55, 0).rotateX(0.2).rotateY(rotY).translate(x, 0, z), board);
+  const slateWidth = 0.70;
+  M.add("ceiba-a-frame-slate", mat(CEIBA_SLATE), place(new THREE.PlaneGeometry(slateWidth, 0.87).translate(0, 0, 0.051)), false);
+  const leaflets = CEIBA_LEAFLETS.map(([tipX, tipY]) => {
+    const leaflet = new THREE.Shape();
+    ceibaLeaflet(leaflet, tipX, tipY);
+    return leaflet;
+  });
+  const stem = new THREE.Shape().moveTo(-1.5, 0).quadraticCurveTo(-0.5, -5, -4.5, -8)
+    .quadraticCurveTo(-4, -11, -1.5, -10).quadraticCurveTo(2.5, -6, 1.5, 0).closePath();
+  const chalk = new THREE.ShapeGeometry([...leaflets, stem], 5);
+  chalk.computeBoundingBox();
+  const { min, max } = chalk.boundingBox!;
+  const scale = slateWidth / (2 * (max.x - min.x));
+  chalk.translate(-(min.x + max.x) / 2, -(min.y + max.y) / 2, 0).scale(scale, scale, 1).translate(0, 0, 0.052);
+  M.add("ceiba-a-frame-chalk", mat(CEIBA_CHALK), place(chalk), false);
 }
 
 /** A shop window that stands out half a metre from the wall: a riser under it, the shop's colour round it, a lit back

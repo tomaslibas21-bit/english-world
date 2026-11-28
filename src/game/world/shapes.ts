@@ -4,6 +4,18 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 type V3 = [number, number, number];
+
+export const CEIBA_SLATE = "#204640", CEIBA_CHALK = "#FFD277", CEIBA_TERRACOTTA = "#A96949";
+export const CEIBA_LEAFLETS = [[-26, 15], [-20, 34], [0, 43], [20, 34], [26, 15]] as const;
+
+/** A tapered leaflet from the shared junction. Canvas flips the upright shape's y axis. */
+export function ceibaLeaflet(path: Pick<CanvasRenderingContext2D, "moveTo" | "quadraticCurveTo" | "closePath">, x: number, y: number) {
+  path.moveTo(0, 0);
+  path.quadraticCurveTo(x * 0.63 - y * 0.14, y * 0.63 + x * 0.14, x, y);
+  path.quadraticCurveTo(x * 0.72 + y * 0.14, y * 0.72 - x * 0.14, 0, 0);
+  path.closePath();
+}
+
 /** A box with flush painted/planked bands replacing its top. No overlapping cap or change in height. */
 export function boxTopBands(w: number, h: number, d: number, body: THREE.ColorRepresentation,
   bands: [number, THREE.ColorRepresentation][], axis: "x" | "z" = "x"): [THREE.BufferGeometry, THREE.ColorRepresentation][] {
