@@ -186,7 +186,7 @@ export function Hud() {
           {banner && <div className="zone-banner"><h2>{banner.icon && <Icon name={banner.icon} size="0.8em" className="zb-ico" />}{banner.rest}</h2>{subtitle && splitLead(subtitle).rest.trim() !== banner.rest.trim() && <p>{subtitle}</p>}</div>}
           {!hud.panel && hud.phoneCard && <PhoneRing id={hud.phoneCard} />}
           {!hud.panel && hud.textArrival && <TextArrival id={hud.textArrival} />}
-          <Guide visible={guideVisible} portrait={portrait} walking={hud.walking} namedTalk={namedTalk} />
+          <Guide visible={guideVisible} portrait={portrait} walking={hud.walking} namedTalk={namedTalk} photoDock={photoReady && screen.sidewaysPhone} />
           <TownToast toast={toast} />
           {directions && <DirectionsCard />}
         </div>

@@ -11,8 +11,9 @@ import { ModeDialogue } from "../kit/dialogue";
 import type { GameCharacter } from "../characters";
 import type { ModeHost } from "../kit/host";
 import type { GameMode, ModeInput } from "../kit/modes";
+import { MODE_SAMPLES } from "../soundscape";
 import { reducedMotion } from "../quality";
-import { framedSubject, photoFrame, PHOTO_FILE_MS, type PhotoFrame } from "./finder";
+import { framedSubject, photoFrame, PHOTO_EMPTY_MS, PHOTO_FILE_MS, PHOTO_FLASH_MS, type PhotoFrame } from "./finder";
 import { readPhoto, takePhoto, savePhoto } from "./photos";
 import { EMPTY_WALK, photoNameMatcher, photoWalkTransition } from "./state";
 import { EMPTY_QUEST_UI, MIC_OFF, useTownQuests, type Destination, type Quiz } from "./store";
@@ -47,10 +48,12 @@ function shuffle<T>(items: T[]) {
 export class TownQuests implements GameMode {
   readonly id = "photowalk";
   readonly cleanScreen = "menu";
-  get active() { return useTownQuests.getState().screen !== null || this.shutter !== null; }
+  get active() { return useTownQuests.getState().screen !== null || this.shutter?.pinned === false; }
   private viewCamera: PerspectiveCamera | null = null;
   private frameSize = { width: 0, height: 0 };
-  private filingAt = 0;
+  private filing: { id: PhotoThingId; at: number } | null = null;
+  private firstClue = false;
+  private samplesReady = false;
   private albumPractice = false;
   private launcher: HTMLElement | null = null;
   private shutter: View | null = null;
@@ -74,6 +77,7 @@ export class TownQuests implements GameMode {
 
   private readonly clue = new ModeDialogue({
     say() {}, choices() {}, mic() {}, allowBrowserVoice: true, framePlayback: true,
+    optionalVoice: true, speechFallback: true,
   });
 
   constructor(private host: ModeHost, private world: World) {}
@@ -87,7 +91,16 @@ export class TownQuests implements GameMode {
   }
 
   event(name: string, data: unknown): undefined {
-    if (name === this.id && this.world.zone() === "town" && change({ type: "accept" })) countPlay("games", this.id);
+    if (name === this.id && this.world.zone() === "town") {
+      const first = !useStore.getState().progress.photoWalk;
+      if (change({ type: "accept" })) {
+        countPlay("games", this.id);
+        if (first) {
+          this.firstClue = true;
+          ui({ pinned: "mailbox" });
+        }
+      }
+    }
     if (name === "directions-asked") countPlay("games", "directions");
     if (name === "directions") {
       const dest = (data as { dest?: unknown } | null)?.dest;
@@ -100,13 +113,14 @@ export class TownQuests implements GameMode {
 
   start(option?: string) {
     const status = walk().status;
-    if (this.active || status === "off" || !this.host.canStart(true)) return false;
+    if (this.active || this.shutter || status === "off" || !this.host.canStart(true)) return false;
     if (option === "visit" && !this.world.walking()) return false;
     if (option === "camera" && (status !== "on" || !this.world.walking())) return false;
     if (option === "pause-finder") {
       if (!this.world.walking() || !change({ type: "pause" })) return false;
       this.clue.cancel();
-      ui({ camera: false, near: null, frame: null });
+      this.settlePrint(false);
+      ui({ camera: false, near: null, frame: null, feedback: null });
       this.host.left(this.id);
       useStore.getState().toast({ kind: "info", title: PHOTO_WALK_UI.paused });
       return true;
@@ -115,17 +129,27 @@ export class TownQuests implements GameMode {
     if (option === "camera") {
       const camera = this.viewCamera;
       const id = camera && frame && this.see(camera, frame);
-      if (!camera || !frame || !id) return false;
+      if (!camera || !frame) return false;
+      if (!id) {
+        ui({ feedback: { kind: "empty", crop: frame, at: performance.now() } });
+        this.host.left(this.id);
+        return true;
+      }
       this.shutter = { id, crop: frame, camera: camera.clone(), pinned: pinned === id };
       this.stopReplay();
       this.clue.cancel();
-      this.rememberLauncher();
-      this.host.entered(this.id);
+      if (!this.shutter.pinned) {
+        this.settlePrint(false);
+        this.rememberLauncher();
+        this.host.entered(this.id);
+      }
       audio.sfx("shutter");
       return true;
     }
     this.stopReplay();
     this.clue.cancel();
+    this.settlePrint(false);
+    ui({ feedback: null });
     this.rememberLauncher();
     this.dialogue.micOn = false;
     if (option === "visit" && status === "paused") change({ type: "resume" });
@@ -189,10 +213,15 @@ export class TownQuests implements GameMode {
       // A different viewport cannot render the composition latched before the resize.
       if (this.shutter) this.exit();
     }
-    const cameraOn = walk().status === "on" && this.world.walking();
+    const { status } = walk();
+    const cameraOn = (status === "on" || status === "found") && this.world.walking();
+    if (cameraOn && !this.samplesReady) {
+      this.samplesReady = true;
+      audio.preload(MODE_SAMPLES.photowalk ?? []);
+    }
     const state = useTownQuests.getState();
     this.viewCamera = cameraOn ? camera : null;
-    const frame = cameraOn && width > 0 && height > 0
+    const frame = cameraOn && status === "on" && width > 0 && height > 0
       ? (!resized && state.frame) || photoFrame(width, height) : null;
     const near = frame ? this.see(camera, frame) : null;
     if (state.camera !== cameraOn || state.near !== near || state.frame !== frame) ui({ camera: cameraOn, near, frame });
@@ -202,7 +231,7 @@ export class TownQuests implements GameMode {
 
   private makeQuiz(id: PhotoThingId, jpeg: string | null, practice = false): Quiz {
     const others = shuffle(PHOTO_THINGS.map((thing) => thing.id).filter((other) => other !== id)).slice(0, 2);
-    return { id, jpeg, choices: shuffle([...others, id]), misses: [], wrong: false, got: false, practice, filing: false };
+    return { id, jpeg, choices: shuffle([...others, id]), misses: [], wrong: false, got: false, practice };
   }
 
   capture(canvas: HTMLCanvasElement) {
@@ -210,33 +239,41 @@ export class TownQuests implements GameMode {
     if (!view) return;
     this.shutter = null;
     const jpeg = takePhoto(canvas, view.crop);
-    const quiz = this.makeQuiz(view.id, jpeg);
-    if (view.pinned && this.award({ ...quiz, crop: view.crop })) return;
-    ui({ screen: "quiz", quiz });
+    const feedback = reducedMotion() ? null : { kind: "exposure" as const, crop: view.crop, at: performance.now() };
+    if (view.pinned) {
+      this.host.left(this.id);
+      this.award(view.id, jpeg, view.crop);
+      ui({ feedback });
+    } else ui({ feedback, screen: "quiz", quiz: this.makeQuiz(view.id, jpeg) });
   }
 
-  private award(quiz: Quiz) {
-    if (!change({ type: "find", id: quiz.id })) return false;
-    if (quiz.jpeg) savePhoto(quiz.id, quiz.jpeg);
-    const filing = !!quiz.jpeg && !reducedMotion();
-    this.filingAt = filing ? performance.now() + PHOTO_FILE_MS : 0;
+  private award(id: PhotoThingId, jpeg: string | null, crop: PhotoFrame | null) {
+    if (!change({ type: "find", id })) return false;
+    if (jpeg) savePhoto(id, jpeg);
+    const moving = !!(jpeg && crop) && !reducedMotion();
+    this.filing = moving ? { id, at: performance.now() + PHOTO_FILE_MS } : null;
     ui({
-      screen: "quiz", quiz: { ...quiz, got: true, practice: true, filing, wrong: false },
-      ...(useTownQuests.getState().pinned === quiz.id && { pinned: null }),
+      filed: { jpeg, crop: moving ? crop : null },
+      ...(useTownQuests.getState().pinned === id && { pinned: null }),
     });
-    if (filing) audio.sample("photoFile", 0.55);
-    else this.filed();
+    if (moving) audio.sfx("photoFile", 0.55);
+    else if (crop) this.announcePrint(id);
     if (walk().status === "found") useStore.getState().toast({ kind: "success", title: PHOTO_WALK_UI.allFound });
     return true;
   }
 
-  private filed() {
-    const { quiz } = useTownQuests.getState();
-    if (!quiz?.got) return;
-    this.filingAt = 0;
-    if (quiz.filing) ui({ quiz: { ...quiz, filing: false } });
+  private announcePrint(id: PhotoThingId) {
     audio.sfx("tick", 0.55);
-    void this.say(`pw_n_${quiz.id}`);
+    if (this.world.walking()) void this.clue.say(PHOTO_WALK_SITUATION, PHOTO_WALK_NPC, `pw_n_${id}`, PHOTO_WALK_LINES);
+  }
+
+  private settlePrint(announce: boolean) {
+    if (!this.filing) return;
+    const { id } = this.filing;
+    this.filing = null;
+    const { filed } = useTownQuests.getState();
+    if (filed) ui({ filed: { ...filed, crop: null } });
+    if (announce) this.announcePrint(id);
   }
 
   replayClue() {
@@ -285,10 +322,10 @@ export class TownQuests implements GameMode {
       ui({ quiz: { ...quiz, misses: [...new Set([...quiz.misses, id as PhotoThingId])], wrong: true } });
       return;
     }
-    if (quiz.practice) {
+    if (quiz.practice || this.award(quiz.id, quiz.jpeg, null)) {
       ui({ quiz: { ...quiz, got: true, wrong: false } });
       void this.say(`pw_n_${quiz.id}`);
-    } else this.award(quiz);
+    }
   }
 
   private closeSheet() {
@@ -297,7 +334,7 @@ export class TownQuests implements GameMode {
       this.albumPractice = false;
       this.stopMic();
       this.dialogue.cancel();
-      ui({ screen: "book", quiz: null });
+      ui({ screen: "book", quiz: null, feedback: null });
       this.restoreFocus(null, `[data-thing="${id}"] .photo-practice`);
     } else this.exit();
   }
@@ -308,14 +345,14 @@ export class TownQuests implements GameMode {
     if (screen === "quiz") {
       if (name === "pick" && typeof value === "string") this.pick(value);
       if (name === "mic") this.listen();
-      if (name === "practice" && quiz?.got && !quiz.filing) {
+      if (name === "practice" && quiz?.got) {
         this.dialogue.cancel();
-        ui({ quiz: this.makeQuiz(quiz.id, quiz.jpeg, true) });
+        ui({ quiz: this.makeQuiz(quiz.id, quiz.jpeg, true), feedback: null });
       }
-      if (name === "book" && quiz?.got && !quiz.filing) {
+      if (name === "book" && quiz?.got) {
         this.albumPractice = false;
         // Keep the name's voice playing as the book opens.
-        ui({ screen: "book", quiz: null });
+        ui({ screen: "book", quiz: null, feedback: null });
       }
     }
     if (screen === "finale") {
@@ -327,13 +364,14 @@ export class TownQuests implements GameMode {
       if (name === "pin" && thing && !walk().found.includes(thing.id)) {
         this.dialogue.cancel();
         this.clue.cancel();
+        this.firstClue = false;
         ui({ pinned: thing.id });
       }
       if (name === "practice" && thing && walk().found.includes(thing.id)) {
         this.clue.cancel();
         this.dialogue.cancel();
         this.albumPractice = true;
-        ui({ screen: "quiz", quiz: this.makeQuiz(thing.id, readPhoto(thing.id), true), visit: false });
+        ui({ screen: "quiz", quiz: this.makeQuiz(thing.id, readPhoto(thing.id), true), visit: false, feedback: null });
       }
       if (name === "pause" && change({ type: "pause" })) {
         this.exit();
@@ -341,7 +379,8 @@ export class TownQuests implements GameMode {
       }
       if (name === "resume" && change({ type: "resume" })) this.exit();
       if (name === "quit" && change({ type: "quit" })) {
-        ui({ pinned: null });
+        this.firstClue = false;
+        ui({ pinned: null, filed: null });
         this.exit();
       }
     }
@@ -394,8 +433,16 @@ export class TownQuests implements GameMode {
     const hidden = document.hidden, available = this.world.available();
     if (hidden && this.reader) this.stopMic();
     this.dialogue.update(dt, hidden);
-    if (!hidden && this.filingAt && performance.now() >= this.filingAt) this.filed();
-    if (available || useTownQuests.getState().screen === "book") this.clue.update(dt, hidden);
+    const { feedback, pinned, screen } = useTownQuests.getState();
+    const now = performance.now();
+    if (feedback && now >= feedback.at + (feedback.kind === "empty" ? PHOTO_EMPTY_MS : PHOTO_FLASH_MS)) ui({ feedback: null });
+    if (!hidden && this.filing && now >= this.filing.at) this.settlePrint(available);
+    if (this.firstClue && pinned === "mailbox" && !hidden && this.world.walking()) {
+      this.firstClue = false;
+      this.stopReplay();
+      void this.clue.say(PHOTO_WALK_SITUATION, PHOTO_WALK_NPC, "pw_w_mailbox", PHOTO_WALK_LINES);
+    }
+    if (available || screen === "book") this.clue.update(dt, hidden);
     else if (this.clue.speaking) this.clue.cancel();
     if (available) {
       this.replay.update(dt, hidden);
@@ -415,11 +462,11 @@ export class TownQuests implements GameMode {
   exit() {
     this.shutter = null;
     this.albumPractice = false;
-    this.filingAt = 0;
+    this.settlePrint(false);
     this.clue.cancel();
     this.stopMic();
     this.dialogue.cancel();
-    ui({ screen: null, quiz: null, visit: false });
+    ui({ screen: null, quiz: null, visit: false, feedback: null });
     this.host.left(this.id);
     this.restoreFocus(this.launcher);
     this.launcher = null;

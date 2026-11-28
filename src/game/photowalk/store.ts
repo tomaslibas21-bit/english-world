@@ -14,14 +14,17 @@ export type Quiz = {
   wrong: boolean;
   got: boolean;
   practice: boolean;
-  filing: boolean;
-  crop?: PhotoFrame;
 };
+export type FiledPhoto = { jpeg: string | null; crop: PhotoFrame | null };
+export type FinderFeedback = { kind: "exposure" | "empty"; crop: PhotoFrame; at: number };
+
 export type QuestUI = {
   near: PhotoThingId | null;
   pinned: PhotoThingId | null;
   frame: PhotoFrame | null;
   camera: boolean;
+  filed: FiledPhoto | null;
+  feedback: FinderFeedback | null;
   screen: "book" | "quiz" | "finale" | null;
   quiz: Quiz | null;
   line: KitLine | null;
@@ -35,7 +38,7 @@ export type QuestUI = {
 
 export const MIC_OFF: KitMic = { status: "off", heard: "" };
 export const EMPTY_QUEST_UI: QuestUI = {
-  near: null, pinned: null, frame: null, camera: false, screen: null, quiz: null, line: null, choices: [],
+  near: null, pinned: null, frame: null, camera: false, filed: null, feedback: null, screen: null, quiz: null, line: null, choices: [],
   mic: MIC_OFF, visit: false, directions: null, replaying: false, arrival: 0,
 };
 export const useTownQuests = create<QuestUI>(() => EMPTY_QUEST_UI);

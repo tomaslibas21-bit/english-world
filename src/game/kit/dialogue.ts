@@ -39,6 +39,7 @@ export class ModeDialogue {
     acting?(): ActorTalk | undefined;
     actor?(listening: boolean): ActingTarget | undefined;
     allowBrowserVoice?: boolean;
+    optionalVoice?: boolean;
     framePlayback?: boolean;
     speechFallback?: boolean;
   }) {}
@@ -104,9 +105,10 @@ export class ModeDialogue {
       } };
       let audible = false;
       this.playback = playing;
-      if (voiced) void audio.play(voice, speed, text, { slow, male, localVoiceOnly: this.ui.speechFallback, visual: acting?.owner }).then((ok) => {
-        if (!ok || this.playback !== playing) return;
-        audible = useStore.getState().settings.volume > 0;
+      const optional = this.ui.optionalVoice;
+      if (voiced) void audio.play(voice, speed, text, { slow, male, localVoiceOnly: this.ui.speechFallback, optional, visual: acting?.owner }).then((ok) => {
+        if (this.playback !== playing || (!ok && !optional)) return;
+        audible = ok && useStore.getState().settings.volume > 0;
         if (this.ui.framePlayback) playing.completed = true;
         else this.endPlayback(true);
       });

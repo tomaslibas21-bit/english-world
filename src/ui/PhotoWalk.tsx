@@ -8,9 +8,10 @@ import type { PhotoThingId } from "../content/townQuests";
 import { speechSupported } from "../convo/speech";
 import { game } from "../game/gameRef";
 import { conversationLine } from "../game/kit/lines";
-import { isPhoneDevice, reducedMotion, richFx } from "../game/quality";
+import { isPhoneDevice, richFx } from "../game/quality";
 import { readPhoto } from "../game/photowalk/photos";
 import { EMPTY_WALK } from "../game/photowalk/state";
+import { PHOTO_FLASH_MS } from "../game/photowalk/finder";
 import { useTownQuests, type Destination } from "../game/photowalk/store";
 import { useStore } from "../state/store";
 import { Icon } from "./icons";
@@ -26,10 +27,22 @@ const photoSource = { situationId: PHOTO_WALK_SITUATION };
 const photoLine = (key: string) => conversationLine(PHOTO_WALK_SITUATION, PHOTO_WALK_NPC, key, PHOTO_WALK_LINES, false)!;
 const useWalk = () => useStore((s) => s.progress.photoWalk ?? EMPTY_WALK);
 
+function FinderFlash() {
+  const feedback = useTownQuests((s) => s.feedback);
+  if (feedback?.kind !== "exposure") return null;
+  const { x, y, width, height } = feedback.crop;
+  return <div key={feedback.at} className="photo-flash" aria-hidden style={{
+    left: `${x * 100}%`, top: `${y * 100}%`, width: `${width * 100}%`, height: `${height * 100}%`,
+    animationDuration: `${PHOTO_FLASH_MS}ms`,
+  }} />;
+}
+
 export function PhotoChip() {
   const camera = useTownQuests((s) => s.camera);
   const frame = useTownQuests((s) => s.frame);
   const near = useTownQuests((s) => s.near);
+  const filed = useTownQuests((s) => s.filed);
+  const empty = useTownQuests((s) => s.feedback?.kind === "empty");
   const pinned = useTownQuests((s) => s.pinned);
   const { found } = useWalk();
   const row = useRef<HTMLDivElement>(null);
@@ -45,17 +58,18 @@ export function PhotoChip() {
     observer.observe(el);
     return () => { observer.disconnect(); hud.style.removeProperty("--photo-controls-height"); };
   }, [camera]);
-  if (!camera || !frame) return null;
-  const style = {
+  if (!camera) return null;
+  const style = frame && {
     left: `${frame.x * 100}%`, top: `${frame.y * 100}%`, width: `${frame.width * 100}%`,
     height: `${frame.height * 100}%`,
   };
   return <>
-    <div className="photo-finder" style={style} data-ready={!!near} data-pinned={!!pinned && near === pinned} aria-hidden="true">
+    {style && <div className="photo-finder" style={style} data-ready={!!near} data-pinned={!!pinned && near === pinned} data-empty={empty || undefined} aria-hidden="true">
       <i /><i /><i /><i /><span className="photo-reticle" />
-    </div>
+    </div>}
+    <FinderFlash />
     <div className="photo-controls" ref={row} data-phone={phone} data-pad-aux>
-      <button type="button" className="photo-chip" data-photo-launch="shutter" data-pad-aux data-near={near ?? undefined}
+      {frame && <button type="button" className="photo-chip" data-photo-launch="shutter" data-pad-aux data-near={near ?? undefined}
         aria-label={words.shoot} title={words.shoot} aria-keyshortcuts="C"
         onPointerDown={(event) => {
           if (event.button === 0) {
@@ -65,17 +79,24 @@ export function PhotoChip() {
         }}
         onClick={(event) => { if (event.detail === 0) game?.modeStart("photowalk", "camera"); }}>
         <Icon name="camera" size={22} />{!phone && <kbd aria-hidden="true">C</kbd>}
-      </button>
+      </button>}
       <button type="button" className="photo-album" data-photo-launch="album" data-pad-aux aria-label={words.open}
         title={words.open} onClick={openBook}>
-        <Icon name="bookOpen" size={19} />{found.length}/{PHOTO_THINGS.length}
+        <span className="photo-album-cover">{filed?.jpeg ? <PhotoPrint photo={filed} /> : <Icon name="bookOpen" size={19} />}</span>
+        {found.length}/{PHOTO_THINGS.length}
       </button>
-      {pinned && !rich && <button type="button" className="photo-clue-toggle" data-pad-aux aria-expanded={openClue === pinned}
-        aria-label={words.where} title={words.where} onClick={() => setOpenClue(openClue === pinned ? null : pinned)}>
-        <Icon name="pin" size={19} />
-      </button>}
+      {!rich && frame && <div className="photo-clue-actions">
+        {pinned && <>
+          <button type="button" className="photo-clue-toggle" data-pad-aux aria-expanded={openClue === pinned}
+            aria-label={words.where} title={words.where} onClick={() => setOpenClue(openClue === pinned ? null : pinned)}>
+            <Icon name="pin" size={19} />
+          </button>
+          <button type="button" className="photo-replay" data-pad-aux aria-label={directions.replay} title={directions.replay}
+            onClick={() => act("replay-clue")}><Icon name="speaker" size={18} /></button>
+        </>}
+      </div>}
     </div>
-    {pinned && (rich || openClue === pinned) && <aside className="photo-clue" style={{
+    {style && pinned && (rich || openClue === pinned) && <aside className="photo-clue" style={{
       "--photo-frame-top": style.top, "--photo-frame-right": `${(frame.x + frame.width) * 100}%`,
     } as CSSProperties} data-rich={rich}>
       {rich && <Sticker key={pinned} id={pinned} icon={PHOTO_THINGS.find(({ id }) => id === pinned)!.icon} />}
@@ -83,11 +104,11 @@ export function PhotoChip() {
         <GlossLine sentence={photoLine(`pw_n_${pinned}`)} gloss compact />
         <GlossLine sentence={photoLine(`pw_w_${pinned}`)} gloss compact />
       </div>
-      <button type="button" className="photo-replay" data-pad-aux aria-label={directions.replay} title={directions.replay}
-        onClick={() => act("replay-clue")}><Icon name="speaker" size={18} /></button>
+      {rich && <button type="button" className="photo-replay" data-pad-aux aria-label={directions.replay} title={directions.replay}
+        onClick={() => act("replay-clue")}><Icon name="speaker" size={18} /></button>}
     </aside>}
-    <GameExit className="photo-finder-exit" corner iconOnly data-pad-aux label={words.quit} aria-keyshortcuts="Escape"
-      onClick={() => game?.modeStart("photowalk", "pause-finder")} />
+    {frame && <GameExit className="photo-finder-exit" corner iconOnly data-pad-aux label={words.quit} aria-keyshortcuts="Escape"
+      onClick={() => game?.modeStart("photowalk", "pause-finder")} />}
   </>;
 }
 
@@ -198,20 +219,20 @@ function PhotoQuiz() {
   const title = quiz.got ? words.got : words.whatIsIt;
   const pick = (id: PhotoThingId) => act("pick", id);
   return <>
-    {!reducedMotion() && <div className="photo-flash" aria-hidden />}
-    <section className="photo-sheet photo-quiz" data-rich={richFx()} data-filing={quiz.filing} data-pad-scope="photo" data-pad-phase={quiz.got ? "found" : "quiz"} role="dialog" aria-modal="true" aria-label={title} data-thing={quiz.id}>
+    <FinderFlash />
+    <section className="photo-sheet photo-quiz" data-rich={richFx()} data-pad-scope="photo" data-pad-phase={quiz.got ? "found" : "quiz"} role="dialog" aria-modal="true" aria-label={title} data-thing={quiz.id}>
       <header>
-        <PhotoPrint quiz={quiz} className="photo-quiz-preview" />
+        {quiz.jpeg && <img className="photo-quiz-preview" src={quiz.jpeg} alt="" width={160} height={120} />}
         <div className="photo-result" aria-live="polite">
-          <h2>{quiz.filing ? photoLine(`pw_n_${quiz.id}`).en : title}</h2>
+          <h2>{title}</h2>
           {quiz.got
-            ? <p>{found.length - Number(quiz.filing)}/{PHOTO_THINGS.length}</p>
+            ? <p>{found.length}/{PHOTO_THINGS.length}</p>
             : <p>{words.sayOrPick}</p>}
-          {quiz.got && !quiz.filing && <PhotoPhrase sentence={line?.sentence ?? photoLine(`pw_n_${quiz.id}`)} lineKey={line?.key} />}
+          {quiz.got && <PhotoPhrase sentence={line?.sentence ?? photoLine(`pw_n_${quiz.id}`)} lineKey={line?.key} />}
         </div>
         <GameExit iconOnly label={words.close} onClick={() => act("close")} />
       </header>
-      {quiz.got ? !quiz.filing && <>
+      {quiz.got ? <>
         <footer>
           <button type="button" className="btn soft small" onClick={() => act("practice")}>{words.sayOrPick}</button>
           <button type="button" className="btn small" onClick={() => act("book")}>{words.open}</button>

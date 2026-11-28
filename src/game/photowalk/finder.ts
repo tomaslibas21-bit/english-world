@@ -2,6 +2,8 @@ import { Vector3, type Camera } from "three";
 import type { PhotoSpot } from "../../content/townQuests";
 
 export const PHOTO_FILE_MS = 400;
+export const PHOTO_FLASH_MS = 100;
+export const PHOTO_EMPTY_MS = 150;
 
 /** Fractions of the canvas, measured from its upper-left corner. */
 export type PhotoFrame = { x: number; y: number; width: number; height: number };
