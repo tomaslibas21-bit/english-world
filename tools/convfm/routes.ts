@@ -14,6 +14,12 @@ import { cachedNlu, makeWalker, stateOf, type Context, type Cue, type Manifest, 
 
 const ROOT = resolve(import.meta.dirname, "../..");
 export const POOL_LIMIT = 40;
+/** b29 (28 Nov 2026): a chat whose routes average more than LONG_ROUTE turns (the 35-turn date: ~100 turns a route,
+ *  about 4 minutes) keeps LONG_POOL_LIMIT of them, so the generated JSON stays within its one-megabyte budget. Every
+ *  other chat's routes average under 60 turns, so their pools are unchanged. */
+export const LONG_ROUTE = 70;
+export const LONG_POOL_LIMIT = 20;
+const longPool = (turns: number[]) => turns.length >= LONG_POOL_LIMIT && turns.reduce((a, b) => a + b, 0) / turns.length > LONG_ROUTE;
 export const MIN_TURNS = 8;
 export const MIN_SECONDS = 20;
 const MAX_REPLIES = 48;
@@ -286,7 +292,7 @@ function spread(candidates: Candidate[], first: Story | undefined): Candidate[] 
   };
   const happy = candidates.find((candidate) => candidate.story === first);
   if (happy) choose(happy);
-  while (selected.length < POOL_LIMIT && remaining.size) {
+  while (selected.length < POOL_LIMIT && remaining.size && !longPool(selected.map((candidate) => candidate.turns.length))) {
     let best: Candidate | undefined;
     let score = -1;
     for (const candidate of remaining) {
@@ -380,7 +386,7 @@ export async function writeProgram(only: string[] = []) {
     const sit = (await loadSituation(meta.id))!;
     const discovery = discover(sit, manifest);
     let { scene, info } = compilePool(sit, discovery, manifest);
-    if (scene.routes.length < POOL_LIMIT) {
+    if (scene.routes.length < POOL_LIMIT && !longPool(scene.routes.map((route) => route.length))) {
       const extra = discover(sit, manifest, true);
       discovery.stories.push(...extra.stories);
       for (const [message, count] of extra.errors) discovery.errors.set(message, (discovery.errors.get(message) ?? 0) + count);
