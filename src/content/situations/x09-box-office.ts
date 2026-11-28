@@ -17,18 +17,18 @@ const label = {
 
 const lines = {
   hello: [t("Hi! | What | can | I | get | you?", "Sveiki! | Ką | galiu | aš | pasiūlyti | Jums?", "Sveiki! Ką galėčiau Jums pasiūlyti?")],
-  ask_show: [t("Which | show | would | you | like?", "Kurio | seanso | — | Jūs | norėtumėte?", "Į kurį seansą norėtumėte eiti?")],
+  ask_show: [t("Which | show | would you like?", "Kurio | seanso | Jūs norėtumėte?", "Į kurį seansą norėtumėte eiti?")],
   ask_seat: [t("In | the | middle | or | in | the | back?", "— | — | Viduryje | ar | — | — | gale?", "Viduryje ar gale?")],
   ask_fare: [t("Two | regular | tickets?", "Du | įprasti | bilietai?", "Du bilietai už visą kainą?")],
   ask_id: [t("Sure. | Do | you | have | your | student | ID?", "Žinoma. | Ar | Jūs | turite | savo | studento | pažymėjimą?", "Žinoma. Ar turite studento pažymėjimą?")],
-  no_id: [t("That's | okay. | Two | regular | tickets, | then.", "Tai | nieko. | Du | įprasti | bilietai | tuomet.", "Nieko tokio. Tuomet abu bilietai už visą kainą.")],
+  no_id: [t("That's | okay. | Two | regular | tickets, | then.", "Tai yra | gerai. | Du | įprasti | bilietai | tuomet.", "Nieko tokio. Tuomet abu bilietai už visą kainą.")],
   student_ok: [t("You | get | two | dollars | off | your | ticket.", "Jūs | gaunate | dviejų | dolerių | nuolaidą | savo | bilietui.", "Jūsų bilietas dviem doleriais pigesnis.")],
-  ask_snack: [t("Would | you | like | some | popcorn?", "— | Jūs | norėtumėte | šiek tiek | spragėsių?", "Gal norėtumėte spragėsių?")],
-  total_regular: [t("That'll be | sixteen | dollars.", "Bus | šešiolika | dolerių.", "Iš viso šešiolika dolerių.")],
-  total_regular_snack: [t("That'll be | nineteen | dollars.", "Bus | devyniolika | dolerių.", "Iš viso devyniolika dolerių.")],
-  total_student: [t("That'll be | fourteen | dollars.", "Bus | keturiolika | dolerių.", "Iš viso keturiolika dolerių.")],
-  total_student_snack: [t("That'll be | seventeen | dollars.", "Bus | septyniolika | dolerių.", "Iš viso septyniolika dolerių.")],
-  tickets: [t("Here | are | your | tickets. | Enjoy | the | show!", "Štai | — | Jūsų | bilietai. | Mėgaukitės | — | seansu!", "Štai Jūsų bilietai. Smagaus seanso!")],
+  ask_snack: [t("Would you like | some | popcorn?", "Ar Jūs norėtumėte | šiek tiek | spragėsių?", "Gal norėtumėte spragėsių?")],
+  total_regular: [t("That'll be | sixteen | dollars.", "Tai bus | šešiolika | dolerių.", "Iš viso šešiolika dolerių.")],
+  total_regular_snack: [t("That'll be | nineteen | dollars.", "Tai bus | devyniolika | dolerių.", "Iš viso devyniolika dolerių.")],
+  total_student: [t("That'll be | fourteen | dollars.", "Tai bus | keturiolika | dolerių.", "Iš viso keturiolika dolerių.")],
+  total_student_snack: [t("That'll be | seventeen | dollars.", "Tai bus | septyniolika | dolerių.", "Iš viso septyniolika dolerių.")],
+  tickets: [t("Here are | your | tickets. | Enjoy | the | show!", "Štai | Jūsų | bilietai. | Mėgaukitės | — | seansu!", "Štai Jūsų bilietai. Smagaus seanso!")],
 };
 
 const hints = {
@@ -56,7 +56,7 @@ const hints = {
     { id: "plain", s: t("Just | the | tickets, | thanks.", "Tik | — | bilietus, | ačiū.", "Tik bilietus, ačiū.") },
   ] },
   pay: { lt: label.pay, items: [
-    { id: "card", s: t("I'll | pay | by | card.", "Aš | sumokėsiu | — | kortele.", "Mokėsiu kortele.") },
+    { id: "card", s: t("I'll pay | by | card.", "Aš sumokėsiu | — | kortele.", "Mokėsiu kortele.") },
     { id: "cash", s: t("Cash, | please.", "Grynaisiais, | prašau.", "Grynaisiais, prašau.") },
   ] },
 };

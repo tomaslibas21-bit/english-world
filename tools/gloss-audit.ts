@@ -71,7 +71,7 @@ function words(text: string) {
     .match(/[\p{L}\p{N}]+(?:['-][\p{L}\p{N}]+)*/gu) ?? [];
 }
 
-const stopEn = new Set("a an the do does did to of on in at for".split(" "));
+const stopEn = new Set("a an the do does did to of on in at for with by inside over".split(" "));
 const stopEs = new Set("a de del al el la los las un una unos unas que se lo en por para".split(" "));
 const be = new Set(["is", "are", "was", "were", "am", "be", "been", "being"]);
 const ingNouns = new Set(["anything", "everything", "nothing", "something", "thing", "morning", "evening", "ring", "king", "spring", "ceiling"]);
@@ -80,7 +80,14 @@ const weatherOrTime = /^(?:rain(?:ing|s|ed)?|snow(?:ing|s|ed)?|sunny|cloudy|hot|
 function permitsDash(word: string, previous: string | undefined, next: string | undefined, after: string | undefined, town: Town) {
   if (town === "PC") return stopEs.has(word);
   if (stopEn.has(word)) return true;
-  if (be.has(word)) return !!next?.endsWith("ing") && !ingNouns.has(next);
+  if (be.has(word)) {
+    const participle = next && /^(?:already|i|you|we|they|he|she|it)$/.test(next) ? after : next;
+    return !!participle?.endsWith("ing") && !ingNouns.has(participle);
+  }
+  if (word === "have" || word === "has") {
+    const participle = next && /^(?:i|you|we|they|he|she|it)$/.test(next) ? after : next;
+    return !!participle && /(?:ed|en)$/.test(participle);
+  }
   if (word === "that") return !!previous && /^(?:say|says|said|think|thinks|thought|know|knows|knew|hope|believe|heard|told|see|saw)$/.test(previous);
   if (word === "there") return !!next && be.has(next);
   if (word === "it") return !!next && (be.has(next) ? weatherOrTime.test(after ?? "") : /^(?:rain|snow)(?:s|ed|ing)?$/.test(next));
@@ -89,6 +96,7 @@ function permitsDash(word: string, previous: string | undefined, next: string | 
 
 export function glossFlags(line: Row): Flag[] {
   if (line.format === "translation") return [];
+  if (line.town === "MH" && line.format === "ad" && line.id.endsWith(".signature")) return [];
   const flags = new Set<Flag>();
   if (line.targetChunks.length !== line.glossChunks.length) flags.add("count");
   const source = [...line.targetChunks, ...line.glossChunks].join(" ");
@@ -346,8 +354,10 @@ function jsonRows(repo: string, town: Town, entities: Map<string, RecordValue>) 
         } else if (hasText(en) && hasText(lt) && (hasText(nat) || isAd)) {
           rows.push(makeRow(l, rel, id, en, lt, hasText(nat) ? nat : chunks(lt).join(" "), isAd ? "ad" : "sentence"));
         } else if (isDeck && hasText(f) && hasText(p)) {
-          // The road/cards adapter uses a single paired column. The deck's words and timings are for karaoke.
-          rows.push(makeRow(l, rel, id, [f], [p], p, "phrase"));
+          // Interlinear units are independent of the deck's karaoke words, timings and clip keys.
+          const pairs = Array.isArray(units) ? units.map(asRecord) : [];
+          rows.push(makeRow(l, rel, id, pairs.length ? pairs.map((u) => String(u.en)) : [f],
+            pairs.length ? pairs.map((u) => String(u.lt)) : [p], p, "phrase"));
         } else if ((hasText(target) && hasText(helper) && Array.isArray(units)) || Array.isArray(u)) {
           const pairs = (Array.isArray(u) ? u : units) as unknown[];
           if (pairs.length && pairs.every((pair) => Array.isArray(pair) && hasText(pair[0]) && hasText(pair[1]))) {

@@ -22,28 +22,28 @@ export const PHOTO_WALK_META = {
 
 export const PHOTO_WALK_LINES: Record<string, SentSrc[]> = {
   // ---- the chat (x02-photo-walk)
-  pw_greet: [t("Hi! | Could you | help | me | with something?", "Labas! | Ar galėtumėte | padėti | man | vienu reikalu?", "Labas! Gal galėtumėte man padėti?")],
-  pw_again: [t("Hi again! | Do you | have | time | for | my | photo book | now?", "Sveiki dar kartą! | Ar Jūs | turite | laiko | — | mano | nuotraukų knygai | dabar?", "Sveiki dar kartą! Gal dabar turite laiko mano nuotraukų knygai?")],
+  pw_greet: [t("Hi! | Could | you | help | me | with | something?", "Labas! | Ar galėtumėte | Jūs | padėti | man | — | kuo nors?", "Labas! Gal galėtumėte man padėti?", { flags: { 5: "With “help”, Lithuanian uses the instrumental kuo nors for “with something”." } })],
+  pw_again: [t("Hi | again! | Do | you | have | time | for | my | photo book | now?", "Sveiki | dar kartą! | Ar | Jūs | turite | laiko | — | mano | nuotraukų knygai | dabar?", "Sveiki dar kartą! Gal dabar turite laiko mano nuotraukų knygai?")],
   pw_book: [t("I'm | making | a | photo book | of | Maple Harbor | for | my | grandma.", "Aš | darau | — | nuotraukų knygą | apie | Maple Harbor | — | savo | močiutei.", "Darau nuotraukų knygą apie Maple Harbor savo močiutei.")],
-  pw_list: [t("There are | twelve | things | on | my | list, | but | my | feet | are | so | tired!", "Yra | dvylika | dalykų | — | mano | sąraše, | bet | mano | kojos | — | taip | pavargo!", "Mano sąraše – dvylika dalykų, bet kojos jau taip pavargo!")],
-  pw_ask: [t("Could you | take | the | photos | for me?", "Ar galėtumėte | padaryti | — | nuotraukas | už mane?", "Gal galėtumėte nufotografuoti už mane?")],
+  pw_list: [t("There are | twelve | things | on | my | list, | but | my | feet | are | so | tired!", "Yra | dvylika | dalykų | — | mano | sąraše, | bet | mano | pėdos | yra | taip | pavargusios!", "Mano sąraše – dvylika dalykų, bet kojos jau taip pavargo!")],
+  pw_ask: [t("Could | you | take | the | photos | for | me?", "Ar galėtumėte | Jūs | padaryti | — | nuotraukas | už | mane?", "Gal galėtumėte nufotografuoti už mane?")],
   pw_thanks: [t("Oh, | thank you! | Here's | my | list.", "O, | ačiū! | Štai | mano | sąrašas.", "O, ačiū! Štai mano sąrašas.")],
-  pw_how: [t("Find | each | thing, | take a photo | and | tell | me | what | it is.", "Suraskite | kiekvieną | dalyką, | nufotografuokite | ir | pasakykite | man, | kas | tai yra.", "Suraskite kiekvieną dalyką, nufotografuokite ir pasakykite man, kas tai.")],
-  pw_fun: [t("Have fun!", "Smagaus pasivaikščiojimo!", "Smagaus pasivaikščiojimo!")],
-  pw_later: [t("No problem! | I'll be | right here.", "Nieko tokio! | Aš būsiu | čia pat.", "Nieko tokio! Aš būsiu čia pat.")],
+  pw_how: [t("Find | each | thing, | take a photo | and | tell | me | what | it | is.", "Suraskite | kiekvieną | dalyką, | nufotografuokite | ir | pasakykite | man, | kas | tai | yra.", "Suraskite kiekvieną dalyką, nufotografuokite ir pasakykite man, kas tai.")],
+  pw_fun: [t("Have fun!", "Smagiai praleiskite laiką!", "Smagaus pasivaikščiojimo!")],
+  pw_later: [t("No problem! | I'll be | right here.", "Nieko tokio! | Aš būsiu | čia pat.", "Nieko tokio! Aš būsiu čia pat.", { flags: { "2": "“Right” emphasizes the location in “right here” = čia pat." } })],
   pw_bye: [t("See you!", "Iki!", "Iki!")],
 
   // ---- while the walk is on (a tap on Hana opens the book) and after it
   pw_going: [t("How's it going? | Take your time!", "Kaip sekasi? | Neskubėkite!", "Kaip sekasi? Neskubėkite!")],
-  pw_thanks_again: [t("Thanks again | for | the | photos!", "Dar kartą ačiū | už | — | nuotraukas!", "Dar kartą ačiū už nuotraukas!")],
+  pw_thanks_again: [t("Thanks | again | for | the | photos!", "Ačiū | dar kartą | už | — | nuotraukas!", "Dar kartą ačiū už nuotraukas!")],
 
   // ---- the finale: all twelve found, back at Hana
-  pw_fin_1: [t("You found | them | all? | Can I | see?", "Jūs radote | juos | visus? | Ar galiu | pažiūrėti?", "Jūs radote viską? Galiu pažiūrėti?")],
+  pw_fin_1: [t("You | found | them | all? | Can | I | see?", "Jūs | radote | juos | visus? | Ar galiu | aš | pažiūrėti?", "Jūs radote viską? Galiu pažiūrėti?")],
   pw_a_here: [t("Sure! | Here you go.", "Žinoma! | Prašom.", "Žinoma! Prašom.")],
-  pw_fin_2: [t("Wow, | these | are | great! | My | grandma | is going to | love | them.", "Oho, | šios | yra | puikios! | Mano | močiutei | — | patiks | jos.", "Oho, kokios puikios! Močiutei labai patiks.")],
+  pw_fin_2: [t("Wow, | these | are | great! | My | grandma | is going to love | them.", "Oho, | šios | yra | puikios! | Mano | močiutė | pamils | jas.", "Oho, kokios puikios! Močiutei labai patiks.", { flags: { 6: "“Is going to” marks the future. When “love” is about photos, it means to like them very much." } })],
   pw_fin_3: [t("Thank you | so much | for | your | help!", "Ačiū | labai | už | Jūsų | pagalbą!", "Labai ačiū už pagalbą!")],
-  pw_a_welcome: [t("You're welcome! | It was | fun.", "Prašom! | Buvo | smagu.", "Prašom! Buvo smagu.")],
-  pw_fin_bye: [t("Take care!", "Laikykitės!", "Laikykitės!")],
+  pw_a_welcome: [t("You're welcome! | It | was | fun.", "Prašom! | Tai | buvo | smagu.", "Prašom! Buvo smagu.")],
+  pw_fin_bye: [t("Take care!", "Laikykitės!", "Laikykitės!", { flags: { 0: "“Take care!” is a friendly goodbye: Laikykitės!." } })],
 
   // ---- the twelve things: the name (said by Hana when the photo is in) ...
   pw_n_lighthouse: [t("the | lighthouse", "— | švyturys", "švyturys")],
@@ -62,15 +62,15 @@ export const PHOTO_WALK_LINES: Record<string, SentSrc[]> = {
   // ---- ... and Hana's note on where to look (shown when the learner taps the thing's page)
   pw_w_lighthouse: [t("It's | on | the | island, | across | the | bay.", "Jis yra | ant | — | salos, | už | — | įlankos.", "Jis ant salos, už įlankos.")],
   pw_w_mailbox: [t("Look | in front of | the | post office.", "Ieškokite | priešais | — | paštą.", "Ieškokite priešais paštą.")],
-  pw_w_food_truck: [t("Look | in | the | square. | They | sell | lobster rolls!", "Ieškokite | — | — | aikštėje. | Jie | parduoda | sumuštinius su omarais!", "Ieškokite aikštėje – ten parduoda sumuštinius su omarais!")],
+  pw_w_food_truck: [t("Look | in | the | square. | They | sell | lobster | rolls!", "Ieškokite | — | — | aikštėje. | Jie | parduoda | omarų | sumuštinius!", "Ieškokite aikštėje – ten parduoda sumuštinius su omarais!", { flags: { 7: "A “lobster roll” is lobster meat in a split bread roll." } })],
   pw_w_fountain: [t("Look | in | the | center | of | the | square.", "Ieškokite | — | — | centre | — | — | aikštės.", "Ieškokite aikštės centre.")],
-  pw_w_hydrant: [t("Look | along | Main Street, | by | the | curb.", "Ieškokite | palei | Main Street gatvę, | prie | — | šaligatvio krašto.", "Ieškokite palei Main Street gatvę, prie šaligatvio krašto.")],
-  pw_w_pumpkin: [t("Look | by | the | shop | doors.", "Ieškokite | prie | — | parduotuvių | durų.", "Ieškokite prie parduotuvių durų.")],
+  pw_w_hydrant: [t("Look | along | Main Street, | by | the | curb.", "Ieškokite | palei | Main Street gatvę, | prie | — | šaligatvio bortelio.", "Ieškokite palei Main Street gatvę, prie šaligatvio krašto.")],
+  pw_w_pumpkin: [t("Look | by | the | shop | doors.", "Ieškokite | prie | — | parduotuvės | durų.", "Ieškokite prie parduotuvės durų.")],
   pw_w_boat: [t("Look | by | the | pier.", "Ieškokite | prie | — | prieplaukos.", "Ieškokite prie prieplaukos.")],
   pw_w_bus_stop: [t("Look | on | Oak Avenue, | by | the | gym.", "Ieškokite | — | Oak Avenue alėjoje, | prie | — | sporto klubo.", "Ieškokite Oak Avenue alėjoje, prie sporto klubo.")],
   pw_w_gazebo: [t("Look | in | the | square.", "Ieškokite | — | — | aikštėje.", "Ieškokite aikštėje.")],
   pw_w_umbrella: [t("Look | on | the | beach.", "Ieškokite | — | — | paplūdimyje.", "Ieškokite paplūdimyje.")],
-  pw_w_maple: [t("Look | for | red | leaves. | There are | lots!", "Ieškokite | — | raudonų | lapų. | Jų yra | daug!", "Ieškokite raudonų lapų – jų daug!")],
+  pw_w_maple: [t("Look for | red | leaves. | There are | lots!", "Ieškokite | raudonų | lapų. | Yra | daug!", "Ieškokite raudonų lapų – jų daug!")],
   pw_w_trash_can: [t("Look | next to | a | bench.", "Ieškokite | šalia | — | suoliuko.", "Ieškokite šalia suoliuko.")],
 };
 
@@ -97,7 +97,7 @@ export const PHOTO_WALK_INTENTS = {
 
 /** The finale's learner lines: what else they may say (lower case, no punctuation), for the speech match. */
 export const PHOTO_WALK_ACCEPT: Record<string, string[]> = {
-  pw_a_here: ["sure here you go", "here you go", "here you are", "here it is", "here they are", "sure", "of course", "yes"],
+  pw_a_here: ["sure here you go", "sure hear you go", "here you go", "here you are", "here it is", "here they are", "sure", "of course", "yes"],
   pw_a_welcome: ["you're welcome it was fun", "you're welcome", "you are welcome", "it was fun", "no problem", "my pleasure", "anytime"],
 };
 

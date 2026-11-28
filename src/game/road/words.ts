@@ -20,6 +20,7 @@ export type GateWord = Pick<Word, "en" | "lt" | "situation"> & { sentence?: Sent
 export type Phrase = {
   id: string; f: string; p: string; topic: string; words: readonly string[];
   t: readonly (readonly [number, number])[]; fClip: string; pClip: string; src: string;
+  units?: readonly { en: string; lt: string }[];
 };
 type GateOptions = { options: readonly string[]; right: number; alternatives?: readonly string[]; practice?: "review" | "firstRetry" | "lastRetry" | "repeat" };
 type WordPrompt = GateOptions & { word: Word; gap?: Gap; phrase?: undefined };

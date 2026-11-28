@@ -33,18 +33,18 @@ export const ASK_WAY_PLACES = [
 ] as const;
 
 export const ASK_WAY_LINES: Record<string, SentSrc[]> = {
-  aw_greet: [t("Hi there! | Are you | looking for | something?", "Labas! | Ar Jūs | ieškote | kažko?", "Labas! Ar ko nors ieškote?")],
+  aw_greet: [t("Hi there! | Are | you | looking for | something?", "Labas! | Ar | Jūs | ieškote | kažko?", "Labas! Ar ko nors ieškote?")],
   aw_offer: [t("I | can | tell | you | the | way.", "Aš | galiu | pasakyti | Jums | — | kelią.", "Galiu pasakyti, kaip nueiti.")],
-  aw_again: [t("Hello again! | Where to | this time?", "Sveiki dar kartą! | Kur | šįkart?", "Sveiki dar kartą! Kur šįkart?")],
+  aw_again: [t("Hello | again! | Where to | this | time?", "Sveiki | dar kartą! | Kur | šį | kartą?", "Sveiki dar kartą! Kur šįkart?")],
 
   aw_post_1: [t("Cross | Main Street | and | turn | left.", "Pereikite | Main Street gatvę | ir | sukite | kairėn.", "Pereikite Main Street gatvę ir sukite kairėn.")],
   aw_post_2: [t("The | post office | is | next to | the | bank.", "— | Paštas | yra | šalia | — | banko.", "Paštas – šalia banko.")],
   aw_cafe_1: [t("Cross | Main Street | and | turn | right. | Go | straight.", "Pereikite | Main Street gatvę | ir | sukite | dešinėn. | Eikite | tiesiai.", "Pereikite Main Street gatvę ir sukite dešinėn. Eikite tiesiai.")],
-  aw_cafe_2: [t("Sunny Cup | is | on your left, | next to | Lucia's Trattoria.", "Kavinė „Sunny Cup“ | yra | kairėje, | šalia | restorano „Lucia's“.", "Kavinė „Sunny Cup“ bus kairėje, šalia restorano „Lucia's“.")],
-  aw_pier_1: [t("Walk down | Center Street | toward | the | water.", "Eikite | Center Street gatve | link | — | vandens.", "Eikite Center Street gatve link vandens.")],
-  aw_pier_2: [t("At | Harbor Road, | turn | left. | The Pier Restaurant | is | on your right.", "Prie | Harbor Road kelio | sukite | kairėn. | Restoranas „The Pier“ | yra | dešinėje.", "Prie Harbor Road kelio sukite kairėn. Restoranas „The Pier“ bus dešinėje.")],
+  aw_cafe_2: [t("Sunny Cup | is | on | your | left, | next to | Lucia's Trattoria.", "Kavinė „Sunny Cup“ | yra | — | Jūsų | kairėje, | šalia | restorano „Lucia's“.", "Kavinė „Sunny Cup“ bus kairėje, šalia restorano „Lucia's“.")],
+  aw_pier_1: [t("Walk | down | Center Street | toward | the | water.", "Eikite | tolyn | Center Street gatve | link | — | vandens.", "Eikite Center Street gatve link vandens.")],
+  aw_pier_2: [t("At | Harbor Road, | turn | left. | The Pier Restaurant | is | on | your | right.", "Prie | Harbor Road kelio, | sukite | kairėn. | Restoranas „The Pier“ | yra | — | Jūsų | dešinėje.", "Prie Harbor Road kelio sukite kairėn. Restoranas „The Pier“ bus dešinėje.")],
 
-  aw_easy: [t("You | can't | miss | it!", "Jūs | negalite | nepastebėti | jo!", "Tikrai nepražiūrėsite!")],
+  aw_easy: [t("You | can't miss | it!", "Jūs | negalite nepastebėti | jo!", "Tikrai nepražiūrėsite!")],
   aw_bye: [t("You're welcome. | Enjoy | your | walk!", "Prašom. | Mėgaukitės | savo | pasivaikščiojimu!", "Prašom. Gero pasivaikščiojimo!")],
 };
 
@@ -52,7 +52,7 @@ export const ASK_WAY_HINTS = {
   where: { lt: "Paklausti kelio", items: [
     { id: "h_post", s: t("Excuse me, | how | do I | get | to | the | post office?", "Atsiprašau, | kaip | man | nueiti | į | — | paštą?", "Atsiprašau, kaip nueiti į paštą?") },
     { id: "h_cafe", s: t("Excuse me, | how | do I | get | to | Sunny Cup?", "Atsiprašau, | kaip | man | nueiti | į | kavinę „Sunny Cup“?", "Atsiprašau, kaip nueiti į kavinę „Sunny Cup“?") },
-    { id: "h_pier", s: t("Excuse me, | how | do I | get | to | the Pier Restaurant?", "Atsiprašau, | kaip | man | nueiti | į | restoraną „The Pier“?", "Atsiprašau, kaip nueiti į restoraną „The Pier“?") },
+    { id: "h_pier", s: t("Excuse me, | how | do I | get | to | the | Pier Restaurant?", "Atsiprašau, | kaip | man | nueiti | į | — | restoraną „The Pier“?", "Atsiprašau, kaip nueiti į restoraną „The Pier“?") },
   ] },
   thanks: { lt: "Padėkoti", items: [
     { id: "h_thanks", s: t("Thank you | so much!", "Ačiū | labai!", "Labai ačiū!") },

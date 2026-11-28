@@ -8,7 +8,7 @@ export interface AdCourseTarget {
   id: string;
 }
 
-export interface AdText { en: string; lt: string }
+export interface AdText { en: string; lt: string; nat?: string; flags?: Record<number, string> }
 export interface AdLine extends AdText { nat: string }
 export type AdPicture =
   | { kind: "cover" | "render"; ref: string }

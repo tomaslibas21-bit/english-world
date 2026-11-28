@@ -13,6 +13,9 @@ import { PhraseSave, type PhraseSaveProps } from "../src/ui/kit/PhraseSave";
 import { ScoreCard } from "../src/ui/kit/ScoreCard";
 import StonePhraseCard, { type StonePhraseCardProps } from "../src/ui/kit/StonePhraseCard";
 import { resolvePhrase } from "../src/ui/kit/phraseLine";
+import phraseDeck from "../src/content/phrases/phrase-game.mh.json";
+import { gatePhraseEntry, resolvedGateWord } from "../src/game/road/phraseEntries";
+import type { Phrase } from "../src/game/road/words";
 
 // Read the live Zustand state in the node renderer while keeping real store methods.
 vi.mock("../src/state/store", async (load) => {
@@ -114,6 +117,31 @@ describe("stone phrase reading", () => {
     expect(gloss).toContain(pair.targetText);
     expect(gloss.split(pair.helperText)).toHaveLength(2);
     expect(gloss).not.toContain('class="il"');
+  });
+});
+
+describe("road phrase interlinear columns", () => {
+  it("uses the authored columns in review and saved cards while retaining the full text and natural prompt", () => {
+    for (const item of phraseDeck.items) {
+      const phrase: Phrase = { ...item, t: item.t.map(([start, end]) => [start, end]) };
+      const sentence = gatePhraseEntry(phrase, "Phrases").sentence!;
+      expect(sentence.units.map((unit) => unit.en).join(" "), phrase.id).toBe(phrase.f);
+      expect(sentence.say, phrase.id).toBe(phrase.f);
+      expect(sentence.nat, phrase.id).toBe(phrase.p);
+      expect(sentence.units.every((unit) => unit.en.trim() && unit.lt?.trim()), phrase.id).toBe(true);
+      expect(ipaForSentence(sentence.units.map((unit) => unit.en), sentence.say).filter(Boolean).join(" "), phrase.id)
+        .toBe(ipaForSentence([phrase.f], phrase.f)[0]);
+      const word = resolvedGateWord({
+        phrase, word: { en: phrase.f, lt: phrase.p, situation: "" }, options: [phrase.f], right: 0,
+      });
+      expect(word.sentence, phrase.id).toEqual(sentence);
+    }
+  });
+
+  it("reads older phrases through the paired-column fallback", () => {
+    const item = phraseDeck.items[0];
+    const phrase: Phrase = { ...item, t: item.t.map(([start, end]) => [start, end]), units: undefined };
+    expect(gatePhraseEntry(phrase, "Phrases").sentence?.units).toEqual([{ en: phrase.f, lt: phrase.p }]);
   });
 });
 

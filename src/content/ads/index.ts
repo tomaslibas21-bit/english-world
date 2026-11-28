@@ -1,5 +1,5 @@
 import { splitUnits, type Sentence } from "../../convo/compose";
-import type { Ad, AdText, AdLine } from "./types";
+import type { Ad, AdText } from "./types";
 
 export const AD_VOICE = "g_ad";
 
@@ -15,11 +15,11 @@ export function loadAds(): Promise<readonly Ad[]> {
     });
 }
 
-export function adSentence(line: AdText | AdLine): Sentence {
+export function adSentence(line: AdText): Sentence {
   const en = splitUnits(line.en), lt = splitUnits(line.lt);
   const text = en.join(" ");
-  return { en: text, say: text, units: en.map((unit, i) => ({ en: unit, lt: lt[i] })),
-    nat: "nat" in line ? line.nat : lt.join(" ") };
+  return { en: text, say: text, units: en.map((unit, i) => ({ en: unit, lt: lt[i], flag: line.flags?.[i] })),
+    nat: line.nat ?? lt.join(" ") };
 }
 
 export function adSentences(ad: Ad): Sentence[] {

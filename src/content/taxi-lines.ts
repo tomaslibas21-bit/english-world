@@ -16,10 +16,11 @@ const F_DO = "“do”: no separate word; a Lithuanian question needs no helper 
 const F_LETS = "“Let's”: no separate word; the ending -kime of pabandykime carries it.";
 const F_ORD = "“the second right” = the second street on the right; English leaves out “street”.";
 const F_FARE = "Prices are said as two numbers, dollars then cents: twenty-four fifty = $24.50.";
-const F_ITS = "“It's”: in Lithuanian the verb is often left out (Jis – šalia pašto).";
+const F_ITS = "“It's” = Jis yra; the natural translation may omit yra.";
 
 export const TAXI_MERGES: Record<string, MergeRecord> = {
   "hey there": LEX("hey → ei + there → ten would add a false place; one greeting = sveiki.", "Two words, one greeting."),
+  "let's try": { reason: "grammatical_fusion", split: "The first-person plural imperative pabandykime carries both words.", minimal: "The smallest unit containing “let's” and its verb." },
   "next to": LEX("next → kitas + to → į is false; = šalia."),
   "across from": LEX("across → skersai + from → nuo is false; = kitoje gatvės pusėje nuo (priešais)."),
   "on the right": { reason: "grammatical_fusion", split: "The locative dešinėje carries “on the”.", minimal: "No adjective inside." },
@@ -55,50 +56,50 @@ export const TAXI_MERGES: Record<string, MergeRecord> = {
 
 export const TAXI_LINES: Record<string, SentSrc[]> = {
   // ---- shared
-  tx_hello: [t("Hey there! | Today | you | drive, | and | I'm | the | passenger.", "Sveiki! | Šiandien | Jūs | vairuojate, | o | aš | — | keleivis.", "Sveiki! Šiandien vairuojate Jūs, o aš – keleivis.")],
+  tx_hello: [t("Hey there! | Today | you | drive, | and | I'm | the | passenger.", "Sveiki! | Šiandien | Jūs | vairuojate, | o | aš esu | — | keleivis.", "Sveiki! Šiandien vairuojate Jūs, o aš – keleivis.")],
   tx_a_where: [t("Where to?", "Kur važiuojame?", "Kur važiuojame?")],
-  tx_wrong: [t("Oops, | wrong | way! | Let's | try | that | again.", "Oi, | ne | ten! | — | Pabandykime | tai | dar kartą.", "Oi, ne ten! Pabandykime dar kartą.", { flags: { 3: F_LETS } })],
-  tx_passed: [t("Whoa, | we | passed | it! | Back up | a little.", "Oho, | — | pravažiavome | jį! | Pavažiuokite atgal | truputį.", "Oho, pravažiavome! Truputį pavažiuokite atgal.")],
+  tx_wrong: [t("Oops, | wrong | way! | Let's try | that | again.", "Oi, | ne tas | kelias! | Pabandykime | tai | dar kartą.", "Oi, ne ten! Pabandykime dar kartą.", { flags: { 3: F_LETS } })],
+  tx_passed: [t("Whoa, | we | passed | it! | Back up | a little.", "Oho, | mes | pravažiavome | jį! | Pavažiuokite atgal | truputį.", "Oho, pravažiavome! Truputį pavažiuokite atgal.")],
   tx_a_here: [t("Here we are.", "Štai ir atvažiavome.", "Štai ir atvažiavome.")],
-  tx_owe: [t("Thanks! | What | do | I | owe | you?", "Ačiū! | Kiek | — | aš | skolingas | Jums?", "Ačiū! Kiek Jums skolingas?", { flags: { 2: F_DO } })],
+  tx_owe: [t("Thanks! | What | do | I | owe | you?", "Ačiū! | Kiek | — | aš | esu skolingas | Jums?", "Ačiū! Kiek Jums skolingas?", { flags: { 1: "“What” asks for an amount here: kiek (how much).", 2: F_DO } })],
   tx_a_bye: [t("Thanks! | Have a nice day!", "Ačiū! | Geros dienos!", "Ačiū! Geros dienos!")],
-  tx_bye: [t("That | was | fun! | See you around!", "Buvo | — | smagu! | Iki pasimatymo!", "Buvo smagu! Iki pasimatymo!")],
+  tx_bye: [t("That | was | fun! | See you around!", "Tai | buvo | smagu! | Iki pasimatymo!", "Buvo smagu! Iki pasimatymo!")],
 
   // ---- route 1: Harborview Hotel, $24.50
-  tx_r1_dest: [t("The | Harborview | Hotel, | please. | I'll | tell | you | the | way.", "Į | „Harborview“ | viešbutį, | prašau. | Aš | pasakysiu | Jums | — | kelią.", "Į „Harborview“ viešbutį, prašau. Aš Jums pasakysiu kelią.")],
-  tx_r1_c1: [t("Turn | left | at | Harbor Bank, | onto | Center Street.", "Sukite | kairėn | prie | banko, | į | Center Street gatvę.", "Sukite kairėn prie banko, į Center Street gatvę.")],
-  tx_r1_c2: [t("Take | the | second | street | on the right. | That's | Station Road.", "Sukite | į | antrą | gatvę | dešinėje. | Tai | Station Road gatvė.", "Sukite į antrą gatvę dešinėje. Tai Station Road gatvė.")],
+  tx_r1_dest: [t("The | Harborview Hotel, | please. | I'll tell | you | the | way.", "— | „Harborview“ viešbutį, | prašau. | Aš pasakysiu | Jums | — | kelią.", "Į „Harborview“ viešbutį, prašau. Aš Jums pasakysiu kelią.")],
+  tx_r1_c1: [t("Turn | left | at | Harbor Bank, | onto | Center Street.", "Sukite | kairėn | prie | „Harbor Bank“ banko, | į | Center Street gatvę.", "Sukite kairėn prie banko, į Center Street gatvę.")],
+  tx_r1_c2: [t("Take | the | second | street | on the right. | That's | Station Road.", "Sukite į | — | antrą | gatvę | dešinėje. | Tai yra | Station Road kelias.", "Sukite į antrą gatvę dešinėje. Tai Station Road gatvė.")],
   tx_r1_c3: [t("Now | turn | right | onto | West Street.", "Dabar | sukite | dešinėn | į | West Street gatvę.", "Dabar sukite dešinėn į West Street gatvę.")],
-  tx_r1_c4: [t("Go | straight, | past | Maple Street Apartments.", "Važiuokite | tiesiai, | pro | Maple Street daugiabutį.", "Važiuokite tiesiai, pro daugiabutį Maple Street gatvėje.")],
+  tx_r1_c4: [t("Go | straight, | past | Maple Street Apartments.", "Važiuokite | tiesiai, | pro | Maple Street daugiabutį.", "Važiuokite tiesiai, pro daugiabutį Maple Street gatvėje.", { flags: { "3": "“Apartments” is part of the name of the whole apartment building." } })],
   tx_r1_c5: [t("Turn | left | at | the | hotel, | onto | Main Street.", "Sukite | kairėn | prie | — | viešbučio, | į | Main Street gatvę.", "Sukite kairėn prie viešbučio, į Main Street gatvę.")],
-  tx_r1_c6: [t("Stop | here, | in front of | the | hotel. | It's | across from | the | pharmacy.", "Sustokite | čia, | priešais | — | viešbutį. | Jis | kitoje gatvės pusėje nuo | — | vaistinės.", "Sustokite čia, priešais viešbutį. Jis kitoje gatvės pusėje nuo vaistinės.", { flags: { 5: F_ITS } })],
-  tx_r1_a_fare: [t("That's | twenty-four fifty.", "Tai | dvidešimt keturi penkiasdešimt.", "Iš viso 24 doleriai 50 centų.", { flags: { 1: F_FARE } })],
+  tx_r1_c6: [t("Stop | here, | in front of | the | hotel. | It's | across from | the | pharmacy.", "Sustokite | čia, | priešais | — | viešbutį. | Jis yra | priešais | — | vaistinę.", "Sustokite čia, priešais viešbutį. Jis kitoje gatvės pusėje nuo vaistinės.", { flags: { 5: F_ITS } })],
+  tx_r1_a_fare: [t("That's | twenty-four | fifty.", "Tai yra | dvidešimt keturi | penkiasdešimt.", "Iš viso 24 doleriai 50 centų.", { flags: { 1: F_FARE } })],
   tx_r1_tip_great: [t("Perfect | driving! | Here's | thirty. | Keep the change!", "Puikus | vairavimas! | Štai | trisdešimt. | Grąžos nereikia!", "Puikiai vairavote! Štai trisdešimt. Grąžos nereikia!")],
   tx_r1_tip_good: [t("Nice job! | Here's | twenty-eight. | Keep the change.", "Šaunu! | Štai | dvidešimt aštuoni. | Grąžos nereikia.", "Šaunu! Štai dvidešimt aštuoni. Grąžos nereikia.")],
   tx_r1_tip_ok: [t("We made it! | Here's | twenty-six. | Keep the change.", "Pavyko! | Štai | dvidešimt šeši. | Grąžos nereikia.", "Pavyko! Štai dvidešimt šeši. Grąžos nereikia.")],
 
   // ---- route 2: Sunny Cup Café, $21.00
-  tx_r2_dest: [t("Sunny Cup Café, | please. | I'll | tell | you | the | way.", "Į kavinę „Sunny Cup“, | prašau. | Aš | pasakysiu | Jums | — | kelią.", "Į kavinę „Sunny Cup“, prašau. Aš Jums pasakysiu kelią.")],
-  tx_r2_c1: [t("Turn | left | just | past | Harbor Car Rental, | onto | East Street.", "Sukite | kairėn | iškart | už | automobilių nuomos, | į | East Street gatvę.", "Sukite kairėn iškart už automobilių nuomos, į East Street gatvę.")],
-  tx_r2_c2: [t("Keep going | straight. | Union Station | is | on your right.", "Važiuokite toliau | tiesiai. | „Union“ stotis | yra | dešinėje.", "Važiuokite toliau tiesiai. „Union“ stotis – dešinėje.")],
-  tx_r2_c3: [t("Turn | right | onto | Station Road.", "Sukite | dešinėn | į | Station Road gatvę.", "Sukite dešinėn į Station Road gatvę.")],
+  tx_r2_dest: [t("Sunny Cup Café, | please. | I'll tell | you | the | way.", "Kavinę „Sunny Cup“, | prašau. | Aš pasakysiu | Jums | — | kelią.", "Į kavinę „Sunny Cup“, prašau. Aš Jums pasakysiu kelią.")],
+  tx_r2_c1: [t("Turn | left | just | past | Harbor Car Rental, | onto | East Street.", "Sukite | kairėn | iškart | už | „Harbor Car Rental“ automobilių nuomos, | į | East Street gatvę.", "Sukite kairėn iškart už automobilių nuomos, į East Street gatvę.")],
+  tx_r2_c2: [t("Keep going | straight. | Union Station | is | on | your | right.", "Važiuokite toliau | tiesiai. | „Union“ stotis | yra | — | Jūsų | dešinėje.", "Važiuokite toliau tiesiai. „Union“ stotis – dešinėje.")],
+  tx_r2_c3: [t("Turn | right | onto | Station Road.", "Sukite | dešinėn | į | Station Road kelią.", "Sukite dešinėn į Station Road gatvę.")],
   tx_r2_c4: [t("Turn | right | again, | onto | West Street.", "Sukite | dešinėn | vėl, | į | West Street gatvę.", "Vėl sukite dešinėn, į West Street gatvę.")],
-  tx_r2_c5: [t("Take | the | second | right. | That's | Main Street.", "Sukite | į | antrą | gatvę dešinėje. | Tai | Main Street gatvė.", "Sukite į antrą gatvę dešinėje. Tai Main Street gatvė.", { flags: { 3: F_ORD } })],
-  tx_r2_c6: [t("Stop | here, | in front of | the | café, | next to | Lucia's Trattoria.", "Sustokite | čia, | priešais | — | kavinę, | šalia | restorano „Lucia's“.", "Sustokite čia, priešais kavinę, šalia restorano „Lucia's“.")],
-  tx_r2_a_fare: [t("That's | twenty-one dollars.", "Tai | dvidešimt vienas doleris.", "Iš viso 21 doleris.")],
+  tx_r2_c5: [t("Take | the | second | right. | That's | Main Street.", "Sukite į | — | antrą | dešinę. | Tai yra | Main Street gatvė.", "Sukite į antrą gatvę dešinėje. Tai Main Street gatvė.", { flags: { "3": F_ORD } })],
+  tx_r2_c6: [t("Stop | here, | in front of | the | café, | next to | Lucia's Trattoria.", "Sustokite | čia, | priešais | — | kavinę, | šalia | „Lucia's“ restorano.", "Sustokite čia, priešais kavinę, šalia restorano „Lucia's“.")],
+  tx_r2_a_fare: [t("That's | twenty-one | dollars.", "Tai yra | dvidešimt vienas | doleris.", "Iš viso 21 doleris.")],
   tx_r2_tip_great: [t("Perfect | driving! | Here's | twenty-six. | Keep the change!", "Puikus | vairavimas! | Štai | dvidešimt šeši. | Grąžos nereikia!", "Puikiai vairavote! Štai dvidešimt šeši. Grąžos nereikia!")],
   tx_r2_tip_good: [t("Nice job! | Here's | twenty-four. | Keep the change.", "Šaunu! | Štai | dvidešimt keturi. | Grąžos nereikia.", "Šaunu! Štai dvidešimt keturi. Grąžos nereikia.")],
   tx_r2_tip_ok: [t("We made it! | Here's | twenty-two. | Keep the change.", "Pavyko! | Štai | dvidešimt du. | Grąžos nereikia.", "Pavyko! Štai dvidešimt du. Grąžos nereikia.")],
 
   // ---- route 3: Harbor Bank, $20.50
-  tx_r3_dest: [t("Harbor Bank, | please. | I'll | tell | you | the | way.", "Į banką „Harbor Bank“, | prašau. | Aš | pasakysiu | Jums | — | kelią.", "Į banką „Harbor Bank“, prašau. Aš Jums pasakysiu kelią.")],
-  tx_r3_c1: [t("Turn | right | at | the | police station, | onto | East Street.", "Sukite | dešinėn | prie | — | policijos nuovados, | į | East Street gatvę.", "Sukite dešinėn prie policijos nuovados, į East Street gatvę.")],
+  tx_r3_dest: [t("Harbor Bank, | please. | I'll tell | you | the | way.", "„Harbor Bank“ banką, | prašau. | Aš pasakysiu | Jums | — | kelią.", "Į banką „Harbor Bank“, prašau. Aš Jums pasakysiu kelią.")],
+  tx_r3_c1: [t("Turn | right | at | the | police | station, | onto | East Street.", "Sukite | dešinėn | prie | — | policijos | nuovados, | į | East Street gatvę.", "Sukite dešinėn prie policijos nuovados, į East Street gatvę.")],
   tx_r3_c2: [t("Go | past | the | park | and | turn | left | onto | Harbor Road.", "Važiuokite | pro | — | parką | ir | sukite | kairėn | į | Harbor Road kelią.", "Važiuokite pro parką ir sukite kairėn į Harbor Road kelią.")],
-  tx_r3_c3: [t("Turn | left | at | Harbor Market, | onto | West Street.", "Sukite | kairėn | prie | prekybos centro, | į | West Street gatvę.", "Sukite kairėn prie prekybos centro „Harbor Market“, į West Street gatvę.")],
+  tx_r3_c3: [t("Turn | left | at | Harbor Market, | onto | West Street.", "Sukite | kairėn | prie | „Harbor Market“ prekybos centro, | į | West Street gatvę.", "Sukite kairėn prie prekybos centro „Harbor Market“, į West Street gatvę.")],
   tx_r3_c4: [t("Turn | left | at | Sunny Cup, | onto | Main Street.", "Sukite | kairėn | prie | kavinės „Sunny Cup“, | į | Main Street gatvę.", "Sukite kairėn prie kavinės „Sunny Cup“, į Main Street gatvę.")],
   tx_r3_c5: [t("Keep going | straight, | past | the | museum.", "Važiuokite toliau | tiesiai, | pro | — | muziejų.", "Važiuokite toliau tiesiai, pro muziejų.")],
-  tx_r3_c6: [t("Stop | here, | in front of | the | bank. | It's | next to | the | post office.", "Sustokite | čia, | priešais | — | banką. | Jis | šalia | — | pašto.", "Sustokite čia, priešais banką. Jis šalia pašto.", { flags: { 5: F_ITS } })],
-  tx_r3_a_fare: [t("That's | twenty fifty.", "Tai | dvidešimt penkiasdešimt.", "Iš viso 20 dolerių 50 centų.", { flags: { 1: "Prices are said as two numbers, dollars then cents: twenty fifty = $20.50." } })],
+  tx_r3_c6: [t("Stop | here, | in front of | the | bank. | It's | next to | the | post office.", "Sustokite | čia, | priešais | — | banką. | Jis yra | šalia | — | pašto.", "Sustokite čia, priešais banką. Jis šalia pašto.", { flags: { 5: F_ITS } })],
+  tx_r3_a_fare: [t("That's | twenty | fifty.", "Tai yra | dvidešimt | penkiasdešimt.", "Iš viso 20 dolerių 50 centų.", { flags: { 1: "Prices are said as two numbers, dollars then cents: twenty fifty = $20.50." } })],
   tx_r3_tip_great: [t("Perfect | driving! | Here's | twenty-five. | Keep the change!", "Puikus | vairavimas! | Štai | dvidešimt penki. | Grąžos nereikia!", "Puikiai vairavote! Štai dvidešimt penki. Grąžos nereikia!")],
   tx_r3_tip_good: [t("Nice job! | Here's | twenty-four. | Keep the change.", "Šaunu! | Štai | dvidešimt keturi. | Grąžos nereikia.", "Šaunu! Štai dvidešimt keturi. Grąžos nereikia.")],
   tx_r3_tip_ok: [t("We made it! | Here's | twenty-two. | Keep the change.", "Pavyko! | Štai | dvidešimt du. | Grąžos nereikia.", "Pavyko! Štai dvidešimt du. Grąžos nereikia.")],
@@ -107,9 +108,9 @@ export const TAXI_LINES: Record<string, SentSrc[]> = {
 /** What else the learner may say for each of their own lines (lower case, no punctuation), for the speech match. */
 export const TAXI_ACCEPT: Record<string, string[]> = {
   tx_a_where: ["where to", "where are we going", "where are you going", "where are you headed", "where would you like to go", "where do you want to go"],
-  tx_a_here: ["here we are", "we are here", "we're here", "here you are", "this is it"],
+  tx_a_here: ["here we are", "hear we are", "we are here", "we're here", "here you are", "this is it"],
   tx_a_bye: ["thanks have a nice day", "thank you have a nice day", "have a nice day", "thanks", "thank you", "have a good day", "thanks have a good day", "bye"],
-  tx_r1_a_fare: ["that's twenty four fifty", "that is twenty four fifty", "twenty four fifty", "twenty four dollars fifty", "twenty four dollars and fifty cents", "24.50", "$24.50", "that's $24.50"],
+  tx_r1_a_fare: ["that's twenty four fifty", "that is twenty four fifty", "twenty four fifty", "twenty four dollars fifty", "twenty four dollars and fifty cents", "24.50", "$24.50", "that's $24.50", "that's 24.50", "that is 24.50"],
   tx_r2_a_fare: ["that's twenty one dollars", "that is twenty one dollars", "twenty one dollars", "twenty one", "that's twenty one", "21", "$21", "that's $21"],
-  tx_r3_a_fare: ["that's twenty fifty", "that is twenty fifty", "twenty fifty", "twenty dollars fifty", "twenty dollars and fifty cents", "20.50", "$20.50", "that's $20.50"],
+  tx_r3_a_fare: ["that's twenty fifty", "that is twenty fifty", "twenty fifty", "twenty dollars fifty", "twenty dollars and fifty cents", "20.50", "$20.50", "that's $20.50", "that's 20.50", "that is 20.50", "that's 2050", "that is 2050"],
 };

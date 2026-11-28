@@ -34,6 +34,8 @@ export const GOFISH_NOTES_LT: Record<string, string> = {
 const LEX = (split: string, minimal = "All words form the expression."): MergeRecord => ({ reason: "lexical_expression", split, minimal, code: "C-LEX" });
 
 export const GOFISH_MERGES: Record<string, MergeRecord> = {
+  "let's find": { reason: "grammatical_fusion", split: "The plural imperative ieškokime carries the proposal and the verb.", minimal: "The proposal and its verb." },
+  "lucky me": LEX("One exclamation, man pasisekė.", "The complete exclamation."),
   "hot dogs": LEX("hot → karšti + dogs → šunys is false; a hot dog = dešrainis.", "Two words, one food."),
   "go fish": LEX("The game's name; go → eik + fish → žuvis would translate a name.", "The name of the card game."),
 };
@@ -51,9 +53,9 @@ export const GOFISH_ASK_LINES: Record<string, SentSrc[]> = Object.fromEntries(
 export const GOFISH_LINES: Record<string, SentSrc[]> = {
   ...GOFISH_ASK_LINES,
   // the offer at the table (Dan) and the start (Nora)
-  gf_offer: [t("Hey, | want | to play | Go Fish?", "Ei, | nori | pažaisti | „Go Fish“?", "Ei, nori pažaisti „Go Fish“?", { flags: { 1: F_WANT, 3: F_GAME } })],
-  gf_intro: [t("Great! | Let's | find | pairs!", "Puiku! | — | Ieškokime | porų!", "Puiku! Ieškokime porų!", { flags: { 1: F_LETS_FIND } })],
-  gf_shuffle: [t("I'll shuffle!", "Sumaišysiu!", "Sumaišysiu kortas!")],
+  gf_offer: [t("Hey, | want | to | play | Go Fish?", "Ei, | nori | — | pažaisti | „Go Fish“?", "Ei, nori pažaisti „Go Fish“?", { flags: { "1": F_WANT, "4": F_GAME } })],
+  gf_intro: [t("Great! | Let's find | pairs!", "Puiku! | Ieškokime | porų!", "Puiku! Ieškokime porų!", { flags: { "1": F_LETS_FIND } })],
+  gf_shuffle: [t("I'll shuffle!", "Aš sumaišysiu!", "Sumaišysiu kortas!")],
   gf_first: [t("You | go | first!", "Tu | eini | {m:pirmas|f:pirma}!", "Tu pradedi!", { flags: { 1: F_GO_TURN } })],
   // the game's four phrases
   gf_yes: [t("Yes, | here you go.", "Taip, | še.", "Taip, še.")],
@@ -64,14 +66,14 @@ export const GOFISH_LINES: Record<string, SentSrc[]> = {
   gf_your_turn: [t("Your | turn!", "Tavo | eilė!", "Tavo eilė!")],
   gf_my_turn: [t("My | turn!", "Mano | eilė!", "Mano eilė!")],
   gf_again: [t("You | go | again!", "Tu | eini | vėl!", "Vėl tavo eilė!", { flags: { 1: F_GO_TURN } })],
-  gf_lucky: [t("Lucky | me!", "Pasisekė | man!", "Man pasisekė!")],
+  gf_lucky: [t("Lucky me!", "Man pasisekė!", "Man pasisekė!")],
   gf_hmm: [t("Hmm… | let | me | see.", "Hmm… | leisk | man | pažiūrėti.", "Hmm… Tuoj pažiūrėsiu.")],
   gf_sure: [t("Are | you | sure? | Look | again!", "Ar | tu | {m:tikras|f:tikra}? | Pažiūrėk | dar kartą!", "Tikrai? Pažiūrėk dar kartą!")],
   // the end
   gf_win_you: [t("You | win! | Good | game!", "Tu | laimėjai! | Geras | žaidimas!", "Laimėjai! Geras žaidimas!", { flags: { 1: F_WIN_YOU } })],
   gf_win_me: [t("I | win! | Good | game!", "Aš | laimėjau! | Geras | žaidimas!", "Laimėjau! Geras žaidimas!", { flags: { 1: F_WIN_ME } })],
-  gf_tie: [t("It's | a | tie! | Good | game!", "Tai | — | lygiosios! | Geras | žaidimas!", "Lygiosios! Geras žaidimas!")],
-  gf_bye: [t("Thanks | for playing!", "Ačiū, | kad pažaidei!", "Ačiū, kad pažaidei!")],
+  gf_tie: [t("It's | a | tie! | Good | game!", "Tai yra | — | lygiosios! | Geras | žaidimas!", "Lygiosios! Geras žaidimas!")],
+  gf_bye: [t("Thanks | for | playing!", "Ačiū | už | žaidimą!", "Ačiū, kad pažaidei!")],
 };
 
 const plain = (s: string) => s.toLowerCase();

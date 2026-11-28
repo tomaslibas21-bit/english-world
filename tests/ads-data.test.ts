@@ -89,8 +89,11 @@ describe("Maple Harbor ad data", () => {
       const en = splitUnits(line.en), lt = splitUnits(line.lt);
       expect(en.length).toBe(lt.length);
       expect([...en, ...lt].every((word) => word && !word.includes("|")), line.en).toBe(true);
-      checkLithuanian(line.lt);
+      checkLithuanian(lt.filter((unit) => unit !== "—").join(" "));
       american(line.en);
+      for (const [index, note] of Object.entries(line.flags ?? {})) {
+        expect(adSentences(ad)[[ad.headline, ...ad.lines].indexOf(line)].units[Number(index)]?.flag).toBe(note);
+      }
     }
     for (const { nat } of ad.lines) {
       expect(nat).toMatch(/\S/);
@@ -100,6 +103,10 @@ describe("Maple Harbor ad data", () => {
     american(ad.signature.en);
     for (const field of ["en", "lt"] as const) expect(ad.signature[field]).toMatch(/\S/);
     expect(adSentences(ad)[0].en).toBe(headline);
+    if (ad.headline.nat !== undefined) {
+      expect(adSentences(ad)[0].nat).toBe(ad.headline.nat);
+      checkLithuanian(ad.headline.nat);
+    }
     for (const line of adSentences(ad)) {
       expect(ipaForSentence(line.units.map((unit) => unit.en), line.say).every((unit) => !!unit.trim())).toBe(true);
     }

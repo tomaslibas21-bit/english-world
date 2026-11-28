@@ -9,11 +9,19 @@ import { GOFISH_NOTES_LT } from "./gofish-lines";
 
 export const NOTES_LT: Record<string, string> = {
   ...GOFISH_NOTES_LT,
+  // the photo walk (src/content/photo-walk-lines.ts)
+  "With “help”, Lithuanian uses the instrumental kuo nors for “with something”.": "Su veiksmažodžiu „padėti“ sakome „kuo nors“ (įnagininkas).",
+  "“Right” emphasizes the location in “right here” = čia pat.": "Žodis „right“ pabrėžia vietą: „right here“ reiškia „čia pat“.",
+  "“Is going to” marks the future. When “love” is about photos, it means to like them very much.": "„Is going to“ žymi būsimąjį laiką. Kalbant apie nuotraukas „love“ reiškia, kad jos labai patinka.",
+  "“Take care!” is a friendly goodbye: Laikykitės!.": "„Take care!“ – draugiškas atsisveikinimas: Laikykitės!",
+  "A “lobster roll” is lobster meat in a split bread roll.": "„Lobster roll“ – sumuštinis su omarų mėsa perpjautoje bandelėje.",
   "Prices are said as two numbers, dollars then cents: four seventy-five = $4.75.": "Kainą amerikiečiai sako dviem skaičiais – doleriai, paskui centai: four seventy-five = 4,75 dolerio.",
   // the ride-along taxi (src/content/taxi-lines.ts)
+  "“What” asks for an amount here: kiek (how much).": "Žodžiu „what“ čia klausiama sumos, todėl lietuviškai sakome „kiek“.",
+  "“Apartments” is part of the name of the whole apartment building.": "Žodis „Apartments“ yra viso daugiabučio pavadinimo dalis.",
   "“Let's”: no separate word; the ending -kime of pabandykime carries it.": "„Let's“: atskiro žodžio nėra; tai pasako veiksmažodžio pabandykime galūnė -kime.",
   "“do”: no separate word; a Lithuanian question needs no helper verb.": "„do“: atskiro žodžio nėra; lietuviškam klausimui pagalbinio veiksmažodžio nereikia.",
-  "“It's”: in Lithuanian the verb is often left out (Jis – šalia pašto).": "„It's“: lietuviškai veiksmažodis „yra“ dažnai praleidžiamas (Jis – šalia pašto).",
+  "“It's” = Jis yra; the natural translation may omit yra.": "„It's“ reiškia „Jis yra“; natūraliame vertime žodis „yra“ gali būti praleistas.",
   "Prices are said as two numbers, dollars then cents: twenty-four fifty = $24.50.": "Kainą amerikiečiai sako dviem skaičiais – doleriai, paskui centai: twenty-four fifty = 24,50 dolerio.",
   "Prices are said as two numbers, dollars then cents: twenty fifty = $20.50.": "Kainą amerikiečiai sako dviem skaičiais – doleriai, paskui centai: twenty fifty = 20,50 dolerio.",
   "“the second right” = the second street on the right; English leaves out “street”.": "„the second right“ = antra gatvė į dešinę; žodį „street“ anglai praleidžia.",
@@ -291,7 +299,6 @@ export const NOTES_LT: Record<string, string> = {
   "Anticipatory “It's” = tai; “is” needs no word.": "Įvadinis „It's“ = tai; „is“ žodžio nereikia.",
   "“Have” (a wish) = linkiu, followed by the genitive.": "„Have“ (linkint) = linkiu, po jo eina kilmininkas.",
   "Negative concord: after niekada the verb takes ne- (nebaigiu).": "Dvigubas neiginys: po niekada veiksmažodis gauna ne- (nebaigiu).",
-  "“didn't”: the ne- of nepaskambinai (under “call”) carries it (C-NEG-SPLIT).": "„didn't“ perteikia nepaskambinai dalis ne- (po „call“).",
   "“I (need)” = man: reikia takes the dative.": "„I (need)“ = man: reikia eina su naudininku.",
   "Elliptical “did” (= started over): Lithuanian repeats the verb, pradėjome.": "Sutrumpintas „did“ (= pradėjome iš naujo): lietuviškai kartojamas veiksmažodis – pradėjome.",
   "Progressive “are” has no Lithuanian word; jaučiatės carries the tense (linked to “feeling”).": "Tęstinio laiko „are“ lietuviškai atskiro žodžio neturi; laiką perteikia jaučiatės (susieta su „feeling“).",

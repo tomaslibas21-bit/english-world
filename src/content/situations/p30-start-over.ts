@@ -570,15 +570,14 @@ export const startOver: SituationDef = {
     ],
     that_hurt: [t("That | really | hurt.", "Tai | tikrai | įskaudino.", "Tai mane tikrai įskaudino.")],
     ask_why_silent: [
-      t("And | then | two | months | of | nothing. | Why | didn't | you | just | call?",
-        "O | paskui | du | mėnesiai | — | nieko. | Kodėl | — | tu | tiesiog | nepaskambinai?",
+      t("And | then | two | months | of | nothing. | Why | didn't you just call?",
+        "O | paskui | du | mėnesiai | — | nieko. | Kodėl | tu tiesiog nepaskambinai?",
         "O paskui – du mėnesiai tylos. Kodėl tiesiog nepaskambinai?",
-        { flags: { 4: "“of”: no Lithuanian word; nieko follows mėnesiai directly.", 7: "“didn't”: the ne- of nepaskambinai (under “call”) carries it (C-NEG-SPLIT)." } }),
+        { flags: { 4: "“of”: no Lithuanian word; nieko follows mėnesiai directly." } }),
       t("Two | months. | Why | the | silence?", "Du | mėnesiai. | Kodėl | — | tyla?", "Du mėnesiai. Kodėl tylėjai?"),
     ],
     why_again: [
-      t("Okay. | But | why | didn't | you | call?", "Gerai. | Bet | kodėl | — | tu | nepaskambinai?", "Gerai. Bet kodėl nepaskambinai?",
-        { flags: { 3: "“didn't”: the ne- of nepaskambinai (under “call”) carries it (C-NEG-SPLIT)." } }),
+      t("Okay. | But | why | didn't you call?", "Gerai. | Bet | kodėl | tu nepaskambinai?", "Gerai. Bet kodėl nepaskambinai?"),
       t("Mm. | And | the | silence?", "Mhm. | O | — | tyla?", "Mhm. O kodėl tylėjai?"),
     ],
     own_nudge: [
@@ -854,6 +853,8 @@ export const startOver: SituationDef = {
     "a little": { reason: "lexical_expression", split: "a → — + little → mažas gives “small”; the degree adverb “a little” = truputį (C-LEX).", minimal: "Two words." },
     "there it is": { reason: "lexical_expression", split: "there → ten, it → tai, is → yra gives “ten tai yra”; the remark = štai ir jis.", minimal: "The three words form the remark." },
     "in front of": { reason: "lexical_expression", split: "in → į, front → priekis, of → — is false; the compound preposition = prie (priešais) (C-LEX).", minimal: "Three words, one preposition." },
+    "didn't you call": { reason: "grammatical_fusion", split: "didn't → — + you → tu + call → nepaskambinai puts the negation under “call”; nepaskambinai carries did + not + call, so the question is one unit (owner, 28 Nov).", minimal: "The auxiliary, subject and verb." },
+    "didn't you just call": { reason: "grammatical_fusion", split: "As “didn't you call”: nepaskambinai carries did + not + call; “just” (tiesiog) sits inside the span.", minimal: "The smallest contiguous span containing the auxiliary and its verb." },
     "not even": { reason: "lexical_expression", split: "Not → ne + even → net gives the order “ne net”; with the verb left out, net and the genitive carry “not even”.", minimal: "Two words." },
     "was wrong": { reason: "lexical_expression", split: "was → buvau + wrong → neteisingas is a calque; being wrong = klysti (klydau).", minimal: "Copula and adjective." },
     "you know": { reason: "lexical_expression", split: "You → tu + know → žinai reads as a statement; the discourse marker = žinai (no object).", minimal: "Two words." },

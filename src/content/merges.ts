@@ -10,6 +10,35 @@ const R = (reason: MergeReason, split: string, minimal: string, code?: string): 
 const LEX = (split: string, minimal = "All words form the expression.") => R("lexical_expression", split, minimal, "C-LEX");
 
 export const MERGES: Record<string, MergeRecord> = {
+  // Literal-gloss revisions. These units retain fused morphology, fixed meanings or proper names.
+  "thank you": LEX("The thanks formula has one Lithuanian word, ačiū.", "The complete formula."),
+  "see you around": LEX("The farewell means iki pasimatymo.", "The complete farewell."),
+  "not yet": LEX("The time expression is dar ne.", "The negation and time particle."),
+  "welcome back": LEX("A greeting on returning, sveiki sugrįžę.", "The complete greeting."),
+  "a little": LEX("The degree adverb is truputį.", "The article belongs to the degree expression."),
+  "how many": LEX("The quantity question is kiek.", "Both question words."),
+  "how old": LEX("The age question is kokio amžiaus.", "Both question words."),
+  "low tide": LEX("The receding tide is atoslūgis.", "The complete tide term."),
+  "one more": LEX("one → vienas + more → daugiau gives “vienas daugiau”; = dar vienas.", "Two words."),
+  "that's how": LEX("that's → tai yra + how → kaip gives a calque; the summing-up formula = štai taip.", "The complete formula."),
+  "it's okay": LEX("it's → tai yra + okay → gerai misses the reassurance; = nieko tokio.", "The complete reassurance."),
+  "here are": LEX("here → čia + are → yra gives a statement of place; the presentative formula = štai.", "Two words."),
+  "many years ago": LEX("Lithuanian puts the time preposition first: prieš daug metų; “ago” alone has no word in that order.", "The complete time expression."),
+  "where were we": LEX("where → kur + were we → buvome asks about a place; picking up a conversation = kur buvome sustoję.", "The complete question."),
+  "far away": LEX("The distance adverb is toli.", "The complete distance expression."),
+  "turns back": LEX("The return action is grįžta; negative concord is required after never.", "The verb and particle."),
+  "do i do": R("grammatical_fusion", "The question about what to do uses man daryti.", "The auxiliary, subject and action."),
+  "would you like": R("grammatical_fusion", "The conditional ending of norėtumėte carries would with the subject Jūs.", "The auxiliary, subject and verb."),
+  "i'm not": R("grammatical_fusion", "The negated copula is aš nesu.", "The contraction and negation."),
+  "is it": R("grammatical_fusion", "In an impersonal question, ar yra carries the question and dummy subject.", "The auxiliary and dummy subject."),
+  "not say": R("grammatical_fusion", "Negation joins the verb in nesakyti.", "The negation and verb."),
+  "have no": R("grammatical_fusion", "Negation joins possession in neturiu.", "The verb and negation."),
+  "knows how": R("grammatical_fusion", "Knowing how to do something is moka.", "The ability verb and its complement."),
+  "gives its shade away": R("grammatical_fusion", "The separated phrasal verb give away means atiduoti; its object sits between the verb and particle.", "The smallest contiguous span containing the phrasal verb."),
+  "of its own": R("grammatical_fusion", "The possessive phrase is savo.", "The complete possessive expression."),
+  "harborview hotel": LEX("The hotel name is retained.", "One proper name."),
+  "pier restaurant": LEX("The restaurant name is retained.", "One proper name."),
+  "maren pike": LEX("The person's full name is retained.", "One proper name."),
   // Shared returning-visit examples (also used outside their original situation).
   "i'd love": R("grammatical_fusion", "I'd → aš loses would; Lithuanian norėčiau carries the conditional request.", "Subject/conditional and verb are both needed.", "C-FUT"),
   "a bit": LEX("a → — + bit → gabalėlis is false when qualifying a feeling; = šiek tiek."),
@@ -57,6 +86,16 @@ export const MERGES: Record<string, MergeRecord> = {
 
 /** Convention rules (CONVENTIONS.md) that cover whole families of merges. */
 const RULES: { re: RegExp; rec: MergeRecord }[] = [
+  { re: /^(this|first|second|hard|another|big) one$/,
+    rec: R("grammatical_fusion", "Prop-word one is carried by the Lithuanian pronoun or adjective ending.", "The determiner or adjective and its prop-word.", "C-ONE") },
+  { re: /^(have|has) (been [a-z]+ing|[a-z]+ed|seen|found|become)$/,
+    rec: R("grammatical_fusion", "The Lithuanian finite verb carries the perfect or perfect-progressive construction.", "The auxiliary and lexical verb.", "C-PERF") },
+  { re: /^i've (never )?[a-z]+$/,
+    rec: R("grammatical_fusion", "The subject and perfect auxiliary join the Lithuanian finite verb; never requires negative concord.", "The contraction and its verb.", "C-PERF") },
+  { re: /^will (still )?[a-z]+$/,
+    rec: R("grammatical_fusion", "The Lithuanian future ending carries will; still qualifies the same action.", "The auxiliary and lexical verb.", "C-FUT") },
+  { re: /^i'll keep [a-z]+ing$/,
+    rec: R("grammatical_fusion", "The future ending and continuation are carried by aš toliau with the finite verb.", "The contraction and complete verb construction.", "C-FUT") },
   { re: /^(don't|doesn't|didn't|won't|can't|isn't|aren't|wasn't|weren't|haven't|hasn't|hadn't|wouldn't|shouldn't|couldn't) [a-z]+$/,
     rec: R("grammatical_fusion", "Splitting gives a stray ne- and a bare verb; Lithuanian negation is the prefix ne- on the verb, auxiliary do/will has no word.", "Subject and object stay outside.", "C-NEG") },
   { re: /^(i|you|he|she|it|we|they|that|there)'ll [a-z]+$/,

@@ -5,9 +5,13 @@ function pair(en: string, lt: string, say = en) {
   return { en, nat: lt, say, units: [{ en, lt }] };
 }
 
+function phraseSentence(phrase: Phrase) {
+  return { ...pair(phrase.f, phrase.p), units: phrase.units ? [...phrase.units] : [{ en: phrase.f, lt: phrase.p }] };
+}
+
 export function resolvedGateWord(prompt: Prompt): GateWord {
   const { en, lt, situation } = prompt.word;
-  return { en, lt, situation, sentence: prompt.gap?.full ?? pair(en, lt, prompt.phrase ? prompt.phrase.f : prompt.word.clip.say) };
+  return { en, lt, situation, sentence: prompt.phrase ? phraseSentence(prompt.phrase) : prompt.gap?.full ?? pair(en, lt, prompt.word.clip.say) };
 }
 
 export function gateWordEntry(word: GateWord, title?: string): ResolvedPhrase {
@@ -15,7 +19,7 @@ export function gateWordEntry(word: GateWord, title?: string): ResolvedPhrase {
 }
 
 export function gatePhraseEntry(phrase: Phrase, title: string, situationId = ""): ResolvedPhrase {
-  return { sentence: pair(phrase.f, phrase.p), situationId, sourceLabel: situationId ? undefined : title };
+  return { sentence: phraseSentence(phrase), situationId, sourceLabel: situationId ? undefined : title };
 }
 
 export function gatePhraseOptions(prompt: Prompt, title: string) {

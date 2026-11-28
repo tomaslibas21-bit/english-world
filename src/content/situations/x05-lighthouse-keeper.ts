@@ -8,9 +8,9 @@ const routineNote = "The first ‘do’ forms the question. The second ‘do’ 
 
 const hints: Record<KeeperStep, HintGroup> = {
   life: { lt: "Paklausti apie gyvenimą saloje", items: [
-    { id: "k_home", s: t("Do | you | live | on the island?", "Ar | Jūs | gyvenate | saloje?", "Ar gyvenate saloje?") },
-    { id: "k_company", s: t("Is | it | quiet | here?", "Ar yra | — | tylu | čia?", "Ar čia tylu?",
-      { flags: { 1: "Here, ‘it’ has no Lithuanian equivalent." } }) },
+    { id: "k_home", s: t("Do | you | live | on | the | island?", "Ar | Jūs | gyvenate | — | — | saloje?", "Ar gyvenate saloje?") },
+    { id: "k_company", s: t("Is it | quiet | here?", "Ar yra | tylu | čia?", "Ar čia tylu?",
+      { flags: { "0": "Here, ‘it’ has no Lithuanian equivalent." } }) },
   ] },
   light: { lt: "Paklausti apie švyturio šviesą", items: [
     { id: "k_turn", s: t("Does | the | light | turn?", "Ar | — | šviesa | sukasi?", "Ar šviesa sukasi?") },
@@ -29,9 +29,9 @@ const hints: Record<KeeperStep, HintGroup> = {
     { id: "k_light_on", s: t("Did | the | light | stay on?", "Ar | — | šviesa | tebeveikė?", "Ar šviesa neužgeso?") },
   ] },
   gift: { lt: "Priimti raštelį", items: [
-    { id: "k_keep", s: t("I'll keep | it, | thanks.", "Pasiliksiu | jį, | ačiū.", "Pasiliksiu, ačiū.") },
+    { id: "k_keep", s: t("I'll keep | it, | thanks.", "Aš pasiliksiu | jį, | ačiū.", "Pasiliksiu, ačiū.") },
     { id: "k_draw", s: t("Did | you | draw | it | yourself? | I'll take | it, | thanks.",
-      "Ar | Jūs | nupiešėte | tai | pats? | Paimsiu | jį, | ačiū.", "Ar pats nupiešėte? Paimsiu, ačiū.") },
+      "Ar | Jūs | nupiešėte | tai | pats? | Aš paimsiu | jį, | ačiū.", "Ar pats nupiešėte? Paimsiu, ačiū.") },
   ] },
 };
 
@@ -89,11 +89,11 @@ const lighthouseKeeper: SituationDef = {
       "Yra | tylu, | kol | — | kirai | pažadina | mane. | Jie | niekada | nepraleidžia | — | ryto.",
       "Čia tylu, kol kirai mane pažadina. Nė vieno ryto nepraleidžia.")],
     k_light_ask: [t("See | that | tower? | Ask | me | about | the | light.", "Matote | tą | bokštą? | Paklauskite | manęs | apie | — | šviesą.", "Matote tą bokštą? Klauskite apie šviesą.")],
-    k_turn_reply: [t("The | light | turns | slowly, | so | people | on boats | see | a | flash.",
-      "— | šviesa | sukasi | lėtai, | todėl | žmonės | laivuose | mato | — | blyksnį.", "Šviesa sukasi lėtai, todėl žmonės laivuose mato blyksnį.")],
-    k_boats_reply: [t("People | on boats | see | the | flash. | It | shows | them | where | the | rocks | are.",
-      "Žmonės | laivuose | mato | — | blyksnį. | Jis | parodo | jiems, | kur | — | uolos | yra.", "Laivuose žmonės pamato blyksnį. Jis parodo, kur yra uolos.")],
-    k_routine_ask: [t("Want | to hear | about | my | work?", "Norite | išgirsti | apie | mano | darbą?", "Norite išgirsti apie mano darbą?")],
+    k_turn_reply: [t("The | light | turns | slowly, | so | people | on | boats | see | a | flash.",
+      "— | Šviesa | sukasi | lėtai, | todėl | žmonės | — | laivuose | mato | — | blyksnį.", "Šviesa sukasi lėtai, todėl žmonės laivuose mato blyksnį.")],
+    k_boats_reply: [t("People | on | boats | see | the | flash. | It | shows | them | where | the | rocks | are.",
+      "Žmonės | — | laivuose | mato | — | blyksnį. | Jis | parodo | jiems, | kur | — | uolos | yra.", "Laivuose žmonės pamato blyksnį. Jis parodo, kur yra uolos.")],
+    k_routine_ask: [t("Want | to | hear | about | my | work?", "Norite | — | išgirsti | apie | mano | darbą?", "Norite išgirsti apie mano darbą?")],
     k_morning_reply: [t("I | clean | the | glass | every | morning. | I | check | the | light | before | dark.",
       "Aš | valau | — | stiklą | kiekvieną | rytą. | Aš | patikrinu | — | šviesą | prieš | sutemstant.", "Kas rytą nuvalau stiklą. Prieš sutemstant patikrinu šviesą.")],
     k_night_reply: [t("I | check | the | light | before | dark. | I | clean | the | glass | every | morning.",
@@ -106,8 +106,8 @@ const lighthouseKeeper: SituationDef = {
       "Taip. | Aš | galėjau | vis dar | matyti | — | blyksnį | pro | — | lietų.", "Taip. Blyksnį mačiau net per lietų.")],
     k_note: [t("Look | at | this | little | yellow | note. | I | drew | the | lighthouse | on | it.",
       "Pažiūrėkite | į | šį | mažą | geltoną | raštelį. | Aš | nupiešiau | — | švyturį | ant | jo.", "Pažiūrėkite į šį mažą geltoną raštelį. Ant jo nupiešiau švyturį.")],
-    k_offer: [t("You | can | keep | it | to remember | your | visit.",
-      "Jūs | galite | pasilikti | jį | kad prisimintumėte | savo | viešnagę.", "Čia Jums – kad prisimintumėte viešnagę.")],
+    k_offer: [t("You | can | keep | it | to | remember | your | visit.",
+      "Jūs | galite | pasilikti | jį | — | prisiminti | savo | viešnagę.", "Čia Jums – kad prisimintumėte viešnagę.")],
     k_keep_reply: [t("Here you go. | I | hope | you | like | it.", "Prašom. | Aš | tikiuosi | Jums | patiks | jis.", "Prašom. Tikiuosi, Jums patiks.")],
     k_draw_reply: [t("I | did. | Here, | it's | yours.", "Aš | nupiešiau. | Štai, | tai yra | Jūsų.", "Taip, aš. Štai, čia Jums.")],
     k_bye: [t("Have | a | good | trip | back!", "Linkiu | — | geros | kelionės | atgal!", "Geros kelionės atgal!")],
