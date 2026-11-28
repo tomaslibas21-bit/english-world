@@ -151,7 +151,8 @@ export const SAMPLES = {
   bloop: { files: ["bloop.mp3"], gain: 0.38, synth: null },
   winJingle: { files: ["win-jingle.mp3"], gain: 0.38, synth: "listen" },
   cardSlap: { files: takes("card-slap", 2), gain: 0.4, synth: "loteriaFlip" },
-  loteriaDeal: { files: ["card-deal-1.mp3"], gain: 0.4, synth: "loteriaFlip" },
+  loteriaDeal: { files: takes("card-deal", 3), gain: 0.4, synth: "loteriaFlip" },
+  loteriaShuffle: { files: ["card-shuffle-1.mp3"], gain: 0.32, synth: "loteriaFlip" },
   beanDrop: { files: takes("loteria-bean", 3), gain: 0.32, synth: "loteriaBean" },
   karaokeApplause: { files: ["applause-small-2.mp3"], gain: 0.42, synth: "cheer" },
   karaokeClap: { files: ["karaoke-clap.mp3"], gain: 0.46, synth: "handClap" },
@@ -193,7 +194,7 @@ export const MODE_SAMPLES: Record<string, readonly SampleName[]> = {
   billiards: ["cueStrike", "poolClick", "poolCushion", "poolDrop", "breakShot", "chalk", "winSting"],
   gofish: ["cardShuffle", "cardSlide", "cardFlip", "pairChime", "bloop", "winJingle"],
   "cenote-tour": ["cenoteSplash"],
-  loteria: ["cardShuffle", "cardFlip", "loteriaDeal", "beanDrop", "crowdCheer"],
+  loteria: ["loteriaShuffle", "loteriaDeal", "beanDrop", "crowdCheer"],
   sea: ["seaBell", "buoyBonk", "bowSplash", "gull", "boatTurn", "gateWhoosh"],
   road: ["paperBurst", "carBump", "carCrunch"],
 };

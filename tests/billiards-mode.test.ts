@@ -1,9 +1,10 @@
-import { Group } from "three";
+import { Group, Vector3 } from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { audio } from "../src/game/audio";
 import { BilliardsMode } from "../src/game/billiards/mode";
 import { useBilliards, type Phase } from "../src/game/billiards/store";
-import type { TableView } from "../src/game/billiards/table";
+import { FELT_Y, type TableView } from "../src/game/billiards/table";
+import { POCKETS, RADIUS } from "../src/game/billiards/physics";
 import { CameraRig } from "../src/game/camera";
 import type { GameCharacter } from "../src/game/characters";
 import type { ModeHost } from "../src/game/kit/host";
@@ -35,7 +36,7 @@ function game() {
 
 beforeEach(() => {
   vi.stubGlobal("document", { hidden: false });
-  vi.stubGlobal("window", { innerWidth: 1280, innerHeight: 800 });
+  vi.stubGlobal("window", { innerWidth: 1280, innerHeight: 800, navigator: { maxTouchPoints: 0 } });
   vi.spyOn(audio, "play").mockResolvedValue(true);
   vi.spyOn(audio, "stop").mockImplementation(() => {});
   vi.spyOn(audio, "sfx").mockImplementation(() => {});
@@ -172,4 +173,35 @@ it("applies fine aim and releases or cancels only the source that owns the power
   } finally {
     mode.exit();
   }
+});
+
+it("selects the nearer of an eligible ball and pocket within a 22px screen radius", async () => {
+  const { mode, debug, clockUntil, rig } = game();
+  const pixel = ({ x, z }: { x: number; z: number }, height: number) => {
+    const p = new Vector3(x, height, z).project(rig.cam);
+    return [(p.x + 1) * 640, (1 - p.y) * 400];
+  };
+  const tap = (x: number, y: number) => mode.action("tap", `${x},${y}`);
+  try {
+    mode.start("solids");
+    await clockUntil("break");
+    debug.shoot(0.08);
+    debug.settle();
+    const { available } = await clockUntil("listen");
+    const ball = { id: available[0], x: -0.45, z: 0 };
+    debug.layout([ball]);
+    const area = { left: 220, top: 22, right: 845, bottom: 782, width: 625, height: 760 } as DOMRect;
+    rig.update(0.05, 0, false, true, true);
+    mode.frameView(1280, 800, area);
+    const [x, y] = pixel(POCKETS.ls, FELT_Y);
+    tap(x - 23, y);
+    expect(debug.state()?.selection).toEqual({});
+    tap(x - 21, y);
+    expect(debug.state()?.selection.pocket).toBe("ls");
+    const [bx, by] = pixel(ball, FELT_Y + RADIUS);
+    expect(Math.hypot(bx - x, by - y)).toBeLessThan(19);
+    tap(bx, by);
+    expect(debug.state()?.selection.ball).toBe(ball.id);
+    expect(debug.state()?.phase).toBe("feedback");
+  } finally { mode.exit(); }
 });

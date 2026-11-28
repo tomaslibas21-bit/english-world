@@ -1,11 +1,11 @@
 import { activityExitLabel, GameExit } from "./kit/GameExit";
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { LOTERIA_SITUATION, LOTERIA_UI as words, TONA_LT, type LoteriaCard } from "../editions/es/content/loteria";
+import { LOTERIA_SITUATION, LOTERIA_UI as words, TONA_LT, type LoteriaCard, type LoteriaRound } from "../editions/es/content/loteria";
 import { speechSupported } from "../convo/speech";
 import { game } from "../game/gameRef";
 import type { KitLine } from "../game/kit/dialogue";
 import { phraseEntries } from "../game/kit/phrases";
-import { BOARD_SIZE, CORNERS } from "../game/loteria/logic";
+import { BOARD_SIZE, CORNERS, SIDE } from "../game/loteria/logic";
 import { loteriaNames, useLoteria, type CardLabel } from "../game/loteria/store";
 import { Icon } from "./icons";
 import { HL, L, TL } from "./i18n";
@@ -28,24 +28,25 @@ const missingPictures = new Set<string>();
 /** The deck's own back (public/loteria/back.webp) over the drawn pattern, which shows if the picture is missing. */
 const BACK_ART = { "--card-back-art": `url("${import.meta.env.BASE_URL}loteria/back.webp")` } as CSSProperties;
 
-export function LoteriaTile({ card, label, pictureUrl, bean }: {
+export function LoteriaTile({ card, label, pictureUrl, bean, compact }: {
   card: LoteriaCard;
   label: CardLabel;
   pictureUrl?: string;
   bean?: ReactNode;
+  compact?: boolean;
 }) {
   const [missing, setMissing] = useState<string>();
   return (
     <span className="loteria-tile">
       <span className="loteria-art" style={{ backgroundColor: palette[(card.n - 1) % palette.length] }}>
-        <span className="loteria-number">{card.n}</span>
+        {!compact && <span className="loteria-number">{card.n}</span>}
         {pictureUrl && missing !== pictureUrl && !missingPictures.has(pictureUrl)
           ? <img src={pictureUrl} alt="" decoding="async" onError={() => { missingPictures.add(pictureUrl); setMissing(pictureUrl); }} />
           : <span className="loteria-icon" aria-hidden="true">{card.icon}</span>}
         {bean}
       </span>
       <strong lang={TL}>{label.name}</strong>
-      <small lang={HL}>{label.gloss}</small>
+      {!compact && <small lang={HL}>{label.gloss}</small>}
     </span>
   );
 }
@@ -59,6 +60,24 @@ function Line({ line, kind }: { line: KitLine | null; kind: "caller" | "verse" |
       <PhraseSave sentence={line.sentence} {...source} />
     </div>
   </div>;
+}
+
+function WinningEdge({ kind, cells }: { kind: LoteriaRound; cells: readonly number[] }) {
+  if (!cells.length) return null;
+  const first = cells[0], stride = cells[1] - first;
+  const diagonal = "M2 2H100V90L110 100H200V190L210 200H300V290L310 300H398V398H300V310L290 300H200V210L190 200H100V110L90 100H2Z";
+  const outline = kind === "esquinas"
+    ? "M2 29V2H29 M371 2H398V29 M398 371V398H371 M29 398H2V371"
+    : kind === "llena" ? "M2 2H398V398H2Z"
+    : stride === 1 ? `M2 ${first / SIDE * 100 + 2}h396v96H2Z`
+    : stride === SIDE ? `M${first * 100 + 2} 2h96v396h-96Z`
+    : diagonal;
+  return <svg className="loteria-winning-edge" viewBox="0 0 400 400" preserveAspectRatio="none" aria-hidden="true">
+    <g transform={kind === "linea" && stride === SIDE - 1 ? "translate(400 0) scale(-1 1)" : undefined}>
+      <path d={outline} vectorEffect="non-scaling-stroke" />
+      <path d={outline} vectorEffect="non-scaling-stroke" />
+    </g>
+  </svg>;
 }
 
 function Shortcut({ children, touch }: { children: ReactNode; touch: boolean }) {
@@ -105,9 +124,8 @@ export function LoteriaOverlay({ touch }: { touch: boolean }) {
         again={{ label: STRINGS[`loteria:${words.again}`] ?? words.again, run: () => act("again") }}
         done={{ label: activityExitLabel, run: () => act("exit") }}>
         {winningCells.length === 4 && <div className="loteria-score-winning">
-          <div>{winningCells.map((i) => <span key={i} title={labels[board[i].id].name}>
-            <span aria-hidden="true">{board[i].icon}</span><small lang={TL}>{labels[board[i].id].name}</small>
-          </span>)}</div>
+          <div>{winningCells.map((i) => <LoteriaTile key={i} card={board[i]} label={labels[board[i].id]}
+            pictureUrl={picture(board[i])} compact />)}</div>
           <button type="button" className="btn" onClick={() => act("practice")}>{L(words.readOut)}</button>
         </div>}
         <p className="loteria-next">{L(words.next, { round: L(words.round[next]).toLowerCase() })}</p>
@@ -149,16 +167,23 @@ export function LoteriaOverlay({ touch }: { touch: boolean }) {
               })}
             </div>
           </> : <>
-            {showCard && faceDown && <div className="loteria-listen-first">{L(words.listenFirst)}</div>}
-            {neighbor ? <Line line={neighbor} kind="neighbor" /> : <>
-              <Line line={verse} kind="verse" />
-              <Line line={visibleCaller} kind="caller" />
-            </>}
+            <div className="loteria-caption">
+              <div className="loteria-caption-scroll" key={verse?.key ?? neighbor?.key ?? current?.id}
+                tabIndex={verse || neighbor || visibleCaller ? 0 : undefined}
+                onKeyDown={(event) => {
+                  if (event.currentTarget === event.target && ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].includes(event.key)) event.stopPropagation();
+                }}>
+                {showCard && faceDown && <div className="loteria-listen-first">{L(words.listenFirst)}</div>}
+                {neighbor ? <Line line={neighbor} kind="neighbor" /> : <Line line={verse} kind="verse" />}
+                {!neighbor && !verse && <Line line={visibleCaller} kind="caller" />}
+              </div>
+              {!neighbor && verse && <Line line={visibleCaller} kind="caller" />}
+            </div>
             <div className="loteria-replay">
-              <SayIt game="loteria" cue={sayIt} />
               <button type="button" className="loteria-small-button" disabled={!replay} onClick={() => act("replay")}>
                 <Icon name="speaker" size={16} /> {L("Klausyti dar kartą")} <Shortcut touch={touch}>R</Shortcut>
               </button>
+              <SayIt game="loteria" cue={sayIt} />
               <button type="button" className="loteria-stack" aria-label={nextCard} title={nextCard}
                 disabled={!canAdvance} aria-keyshortcuts={touch ? undefined : "N"} onClick={() => act("next-card")}
                 onKeyDown={(event) => {
@@ -193,6 +218,7 @@ export function LoteriaOverlay({ touch }: { touch: boolean }) {
                 : bounce?.index === index && <span key={bounce.count} className="loteria-bean loteria-bounce" aria-hidden="true" />} />
             </button>;
           })}
+          <WinningEdge kind={kind} cells={winningCells} />
         </div>
         <footer className="loteria-footer">
           <div className="loteria-history">

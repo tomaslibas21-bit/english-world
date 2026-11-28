@@ -13,12 +13,13 @@ import { floorY, waterY } from "../water";
 import { CENOTE_ROUTE } from "../world/cenoteTour";
 import { CenoteAnimals } from "./animals";
 import { CENOTE_MODE, type CenoteTourHost, type WildlifePlan } from "./entry";
-import { aimSwim, approachFocus, CUT_SWAP, CUT_TO_BAY, CUT_TO_HUT, swimAt } from "./route";
+import { aimSwim, approachFocus, GAZE_LIMIT, viewHalfWidth, CUT_SWAP, CUT_TO_BAY, CUT_TO_HUT, swimAt } from "./route";
 import { resetCenoteTour, useCenoteTour } from "./store";
 
 export const FIRST_DECK_LINE = 2.3;
-const cues = [FIRST_DECK_LINE, 14, CUT_TO_BAY, 22, 24, 32, 42, 49, 52, 62, CUT_TO_HUT, 76] as const;
+const cues = [CUT_TO_BAY, 22, 24, 32, 42, 49, 52, 62, CUT_TO_HUT, 76] as const;
 export const SNORKEL_FOV = { portrait: 106, wide: 55 };
+const DECK_QUIET = 0.9;
 const WIDE_DECK_LOOK_Y = 1.45;
 const PORTRAIT_DECK_LOOK_Y = 0.85;
 const PORTRAIT_DECK_FOV = 94;
@@ -38,7 +39,10 @@ export class CenoteTourMode {
   private stopIndex = -1;
   private nextCue = 0;
   private wildlifeTime = 0;
-  private freshQuiet = 0;
+  private freshQuiet = Infinity;
+  private departureReady = false;
+  private gaze = 0;
+  private gazeTarget = 0;
   private secondAt = Infinity;
   private countHoldUntil = 0;
   private previousWet = false;
@@ -161,12 +165,12 @@ export class CenoteTourMode {
     this.line("ct_home");
   }
 
-  private line(key: string) {
+  private line(key: string, done?: () => void) {
     this.waiting = true;
     void this.dialogue.say(this.situation, this.definition.npc, key).then(() => {
       if (this.active) {
-        if (key === "ct_fresh") this.freshQuiet = 0.7;
         this.waiting = false;
+        done?.();
       }
     });
   }
@@ -180,6 +184,7 @@ export class CenoteTourMode {
     const answer = await this.dialogue.expect(this.situation, npc, keys, undefined, CENOTE_TOUR_ACCEPT);
     if (!this.active || !answer) return;
     keepPhrases(this.situation, [answer.sentence]);
+    if (answer.key === "see_where") this.gazeTarget = 0;
     if (answer.key === "see_one") {
       this.secondAt = this.wildlifeTime;
       this.countHoldUntil = this.secondAt + 3.1;
@@ -190,17 +195,6 @@ export class CenoteTourMode {
 
   private cue(at: typeof cues[number]) {
     switch (at) {
-      case FIRST_DECK_LINE:
-        this.stopIndex = 0;
-        if (!reducedMotion()) this.guide!.setAnim("wave");
-        this.line("ct_fresh");
-        break;
-      case 14:
-        this.state = "transit";
-        this.stopIndex = -1;
-        if (!reducedMotion()) this.guide!.setAnim("wave");
-        this.line("ct_walk");
-        break;
       case CUT_TO_BAY:
         this.fade.start(() => {
           this.restoreGuide();
@@ -211,10 +205,10 @@ export class CenoteTourMode {
         break;
       case 22: this.state = "swim"; break;
       case 24: this.line("ct_fish"); break;
-      case 32: this.state = "turn"; this.stopIndex = 1; void this.observation("ct_see", "spot"); break;
+      case 32: this.lookStop(1); void this.observation("ct_see", "spot"); break;
       case 42: this.resume("swim"); break;
       case 49: this.line("ct_turtle"); break;
-      case 52: this.state = "turn"; this.stopIndex = 2; void this.observation("ct_howmany", "count"); break;
+      case 52: this.lookStop(2); void this.observation("ct_howmany", "count"); break;
       case 62: this.resume("returning"); this.line("ct_back"); break;
       case CUT_TO_HUT:
         this.fade.start(() => this.atHut(), 0);
@@ -223,11 +217,48 @@ export class CenoteTourMode {
     }
   }
 
+  private lookStop(index: 1 | 2) {
+    this.state = "turn";
+    this.stopIndex = index;
+    useCenoteTour.setState({ looking: true });
+  }
+
   private resume(state: "swim" | "returning") {
     this.state = state;
     this.stopIndex = -1;
     this.dialogue.clearLine();
-    useCenoteTour.setState({ answer: null });
+    this.gazeTarget = 0;
+    useCenoteTour.setState({ answer: null, looking: false });
+  }
+
+  private updateDeck(dt: number) {
+    this.elapsed += dt;
+    this.fade.update(dt);
+    const guide = this.guide!;
+    if (this.state === "deck" && this.stopIndex < 0 && this.elapsed + 1e-8 >= FIRST_DECK_LINE) {
+      this.stopIndex = 0;
+      if (!reducedMotion()) guide.setAnim("wave");
+      this.line("ct_fresh", () => { this.freshQuiet = DECK_QUIET; });
+    }
+    if (this.state === "deck") {
+      if (this.elapsed >= FIRST_DECK_LINE + 0.65 && guide.anim === "wave") guide.setAnim("idle");
+      this.freshQuiet -= dt;
+      if (!this.waiting && this.freshQuiet <= 1e-8) {
+        this.state = "transit";
+        this.stopIndex = -1;
+        const [x, z] = this.route.shore;
+        this.target.set(x, 1.25, z);
+        guide.watch = this.target;
+        this.line("ct_walk", () => { this.departureReady = true; });
+      }
+    }
+    if (this.state === "transit") {
+      const { x, z } = guide.root.position;
+      const coast = Math.atan2(this.target.x - x, this.target.z - z);
+      const delta = Math.atan2(Math.sin(coast - guide.root.rotation.y), Math.cos(coast - guide.root.rotation.y));
+      guide.root.rotation.y += delta * (reducedMotion() ? 1 : Math.min(1, 3 * dt));
+    }
+    guide.update(dt);
   }
 
   update(frame: ModeFrame) {
@@ -235,7 +266,12 @@ export class CenoteTourMode {
     const dt = Math.min(0.05, Math.max(0, frame.dt));
     if (this.paused) { this.dialogue.update(0, true); return; }
     this.dialogue.update(dt, false);
-    this.freshQuiet = Math.max(0, this.freshQuiet - dt);
+    if (!this.departureReady) {
+      this.updateDeck(dt);
+      return;
+    }
+    // The deck follows the recording. The authored bay route keeps its own landmarks.
+    if (this.nextCue === 0) this.elapsed = CUT_TO_BAY;
     let left = dt;
     while (left > 1e-8 && this.active) {
       const next = cues[this.nextCue];
@@ -245,29 +281,14 @@ export class CenoteTourMode {
       left -= step;
       if (this.elapsed < next - 1e-8) break;
       this.elapsed = next;
-      if (next === 14 && (this.waiting || this.freshQuiet > 0)) break;
       if (next === 62 && this.wildlifeTime < this.countHoldUntil) break;
-      if (this.waiting && (next === CUT_TO_BAY || next === 32 || next === 42 || next === 52 || next === 62 || next === 76)) break;
+      if (this.waiting && (next === 32 || next === 42 || next === 52 || next === 62 || next === 76)) break;
       this.nextCue++;
       this.cue(next);
     }
     if (!this.active) return;
     if (this.inBay) this.swim(dt, frame.time);
-    else if (!this.home && this.guidePose && this.elapsed >= FIRST_DECK_LINE) {
-      const guide = this.guide!;
-      const { shore, deckGuide } = this.route;
-      const coast = Math.atan2(shore[0] - deckGuide[0], shore[1] - deckGuide[1]);
-      if (this.state === "deck" && this.elapsed >= FIRST_DECK_LINE + 0.65 && guide.anim === "wave") guide.setAnim("idle");
-      if (this.elapsed >= 13 && !this.waiting) {
-        this.target.set(shore[0], 1.25, shore[1]);
-        guide.watch = this.target;
-      }
-      if (this.state === "transit") {
-        const delta = Math.atan2(Math.sin(coast - guide.root.rotation.y), Math.cos(coast - guide.root.rotation.y));
-        guide.root.rotation.y += delta * (reducedMotion() ? 1 : Math.min(1, 3 * dt));
-      }
-      guide.update(dt);
-    } else this.guide?.update(dt);
+    else this.guide?.update(dt);
   }
 
   private swim(dt: number, time: number) {
@@ -290,10 +311,13 @@ export class CenoteTourMode {
     }
     this.surface = submerged ? surface : null;
     const secondPass = reducedMotion() ? Number(this.wildlifeTime >= this.secondAt) : ease((this.wildlifeTime - this.secondAt) / 1.05);
-    const heading = aimSwim(this.route, this.elapsed, this.wildlifeTime, time, eye, this.stage.look, this.target, secondPass);
+    const { aspect } = this.host.rig.cam;
+    this.stage.fov = aspect < 0.87 ? SNORKEL_FOV.portrait : SNORKEL_FOV.wide;
+    this.gaze += (this.gazeTarget - this.gaze) * (reducedMotion() ? 1 : Math.min(1, 12 * dt));
+    const heading = aimSwim(this.route, this.elapsed, this.wildlifeTime, time, eye, this.stage.look, this.target,
+      secondPass, this.gaze, viewHalfWidth(this.stage.fov, aspect));
     this.player!.root.position.set(eye.x, Math.max(floorY(eye.x, eye.z), eye.y - 1.2), eye.z);
     this.player!.root.rotation.y = heading;
-    if (this.inBay) this.stage.fov = this.host.rig.cam.aspect < 0.87 ? SNORKEL_FOV.portrait : SNORKEL_FOV.wide;
     this.snap();
     if (submerged && !this.fauna) {
       this.fauna = new CenoteAnimals(this.route);
@@ -303,21 +327,44 @@ export class CenoteTourMode {
   }
 
   input(input: Extract<ModeInput, { kind: "key" }>) {
-    return !input.repeat && !this.paused && this.dialogue.key(input.key);
+    if (this.paused) return false;
+    if (this.state === "turn" && (input.key === "arrowleft" || input.key === "arrowright")) {
+      this.look(input.key === "arrowleft" ? 2 : -2);
+      return true;
+    }
+    return !input.repeat && this.dialogue.key(input.key);
+  }
+
+  private look(degrees: number) {
+    if (!Number.isFinite(degrees)) return;
+    this.gazeTarget = Math.max(-GAZE_LIMIT, Math.min(GAZE_LIMIT, this.gazeTarget + degrees * Math.PI / 180));
   }
 
   action(name: string, value?: string | boolean) {
     if (this.paused) return;
+    if (name === "look" && this.state === "turn" && typeof value === "string") this.look(Number(value));
     if (name === "choose" && typeof value === "string") this.dialogue.choose(value);
     if (name === "mic") this.dialogue.setMic(value === true);
   }
 
-  snapshot() {
+  snapshot(comparePass = false) {
     const camera = this.host.rig.cam, time = this.host.time(), { x, y, z } = camera.position;
     const animals = this.fauna?.inspect(camera, time) ?? [];
+    // The recorder can measure the same silhouettes from the normal route pose.
+    let normalPass: typeof animals | undefined;
+    if (comparePass && this.fauna) {
+      const neutral = camera.clone();
+      const look = new Vector3();
+      swimAt(this.route, this.elapsed, time, neutral.position);
+      aimSwim(this.route, this.elapsed, this.wildlifeTime, time, neutral.position, look, new Vector3());
+      neutral.lookAt(look);
+      neutral.updateMatrixWorld();
+      normalPass = this.fauna.inspect(neutral, time);
+    }
     return {
-      state: this.state, stopIndex: this.stopIndex, elapsed: this.elapsed, plan: this.plan ?? null,
-      crossed: this.crossed, focus: this.focus, secondPass: Number.isFinite(this.secondAt),
+      normalPass, state: this.state, stopIndex: this.stopIndex, elapsed: this.elapsed, plan: this.plan ?? null,
+      crossed: this.crossed, focus: this.focus, gaze: this.gaze, secondPass: Number.isFinite(this.secondAt),
+      secondAge: Number.isFinite(this.secondAt) ? this.wildlifeTime - this.secondAt : null,
       lineKey: useCenoteTour.getState().line?.key ?? null, animalCount: animals.length, animals,
       design: this.fauna?.design ?? null,
       viewer: { x, y, z, time, surfaceY: waterY(x, z, time), floorY: floorY(x, z), submerged: this.surface !== null },

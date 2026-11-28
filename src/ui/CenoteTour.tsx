@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { speechSupported } from "../convo/speech";
 import { useCenoteTour } from "../game/cenoteTour/store";
 import { game } from "../game/gameRef";
@@ -10,12 +10,32 @@ import "./cenoteTour.css";
 const act = (name: string, value: string | boolean) => game?.modeAction("cenote-tour", name, value);
 
 export default function CenoteTour({ touch }: { touch: boolean }) {
-  const { line, choices, mic, micOn, answer } = useCenoteTour();
+  const { line, choices, mic, micOn, answer, looking } = useCenoteTour();
+  const drag = useRef<{ pointer: number; x: number } | null>(null);
+  const resetDrag = useCallback((node: HTMLDivElement | null) => { if (!node) drag.current = null; }, []);
   const [natural, setNatural] = useState(false);
   const listening = mic.status === "starting" || mic.status === "listening";
   return <>
     <div className="cenote-tour-wash" aria-hidden="true" />
     <div className="cenote-tour-curtain" />
+    {looking && <div className="cenote-tour-look" aria-hidden="true"
+      onPointerDown={(event) => {
+        if (event.button !== 0 || drag.current) return;
+        drag.current = { pointer: event.pointerId, x: event.clientX };
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={(event) => {
+        const pull = drag.current;
+        if (!pull || pull.pointer !== event.pointerId) return;
+        act("look", String((event.clientX - pull.x) * 0.12));
+        pull.x = event.clientX;
+      }}
+      ref={resetDrag}
+      onLostPointerCapture={() => { drag.current = null; }}>
+      <span className="cenote-tour-look-hint">
+        <Icon name="chevronRight" size={14} /><Icon name="chevronRight" size={14} />
+      </span>
+    </div>}
     {line && <section className="cenote-tour-card" onKeyDown={(event) => {
       if (event.key === "Enter" || event.key === " ") event.stopPropagation();
     }}>

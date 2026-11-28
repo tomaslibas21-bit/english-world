@@ -16,8 +16,9 @@ import { Character } from "../../src/game/characters/Character";
 import type { ModeHost } from "../../src/game/kit/host";
 import { conversationLine, learnerTurn } from "../../src/game/kit/lines";
 import { ModeRegistry, type ModeScreen } from "../../src/game/kit/modes";
+import { DealArm, dealPoseAt } from "../../src/game/loteria/dealPose";
 import { BETOS_STAND, LOTERIA_APPROACH, LOTERIA_BULBS, LOTERIA_HOLDER, TONAS_SEAT, TABLES, TABLE_Z } from "../../src/game/loteria/location";
-import { BETO_STAGE_YAW, frameLoteria, HOLDER_AT, loteriaHeadBounds, loteriaShot } from "../../src/game/loteria/framing";
+import { BETO_DEAL_Z, BETO_STAGE_YAW, frameLoteria, HOLDER_AT, loteriaHeadBounds, loteriaShot } from "../../src/game/loteria/framing";
 import { cardsNeeded, listenStage, LoteriaRoundState, roundKind, winningPattern } from "../../src/game/loteria/logic";
 import { loteriaDusk, loteriaTables } from "../../src/game/loteria/scene";
 import { Colliders } from "../../src/game/world/util";
@@ -202,10 +203,10 @@ describe("lotería scene", () => {
     expect(snapshot()).toEqual(before);
   });
 
-  it.each([[390, 664, 58], [390, 844, 166], [1280, 800, 530]])("frames Beto, his holder and Toña at %i×%i", (width, height, freeHeight) => {
+  it.each([[390, 664, 66], [390, 844, 158], [1280, 800, 500]])("frames Beto, his holder and Toña at %i×%i", (width, height, freeHeight) => {
     const { cam } = new CameraRig(width / height);
     const area = { left: 12, top: 42, width: width > 740 ? 642 : width - 24, height: freeHeight };
-    const beto = new Vector3(BETOS_STAND.x, 1.52, BETOS_STAND.z);
+    const beto = new Vector3(BETOS_STAND.x, 1.52, BETO_DEAL_Z);
     const tona = new Vector3(TONAS_SEAT.x, 1.42, TONAS_SEAT.z);
     const screen = (point: Vector3) => {
       const p = point.clone().project(cam);
@@ -308,8 +309,8 @@ it.each([true, false])("awards a winning line just once with optional practice=%
     }
     mode.action("next-card");
     expect(useLoteria.getState().called).toHaveLength(0);
-    await tick(() => useLoteria.getState().phase === "waiting");
-    expect(useLoteria.getState().canAdvance).toBe(true);
+    await tick(() => useLoteria.getState().canAdvance);
+    expect(useLoteria.getState().phase).toBe("waiting");
     const firstCall = useLoteria.getState().current;
     mode.action("replay");
     expect(useLoteria.getState().canAdvance).toBe(false);
@@ -379,4 +380,39 @@ it.each([true, false])("awards a winning line just once with optional practice=%
     tona.dispose();
     useStore.setState({ settings });
   }
+});
+
+it("keeps Beto's own hand at the card through the name and lowers it with the holder", () => {
+  const beto = new Character(NPCS.beto.look);
+  const holder = new Group(), arm = new DealArm();
+  beto.root.position.set(BETOS_STAND.x, 0, BETO_DEAL_Z);
+  beto.root.rotation.y = BETO_STAGE_YAW;
+  const hand = new Vector3();
+  try {
+    const pose = (at: number, hidden: boolean, still = false) => {
+      const value = dealPoseAt(at, 1, 3, still);
+      const turn = hidden ? Math.PI * (1 - value.turn) : 0;
+      beto.update(0);
+      holder.position.copy(HOLDER_AT).add(new Vector3(0, 0.09 * value.lift, 0));
+      holder.rotation.set(-0.14, BETO_STAGE_YAW + turn - 0.20 * value.lift, 0);
+      arm.pose(beto, holder, value.reach, -Math.cos(turn));
+      beto.rightHand.getWorldPosition(hand);
+      return value;
+    };
+    expect(pose(1, true).reach).toBe(0);
+    const restingY = hand.y;
+    expect(pose(1.08, true).reach).toBeCloseTo(0.5);
+    expect(pose(1.16, true)).toMatchObject({ turn: 0 });
+    expect(hand.y - restingY).toBeGreaterThan(0.13);
+    for (const hidden of [false, true]) for (const at of [1.16, 2.9, 3.04, 3.08, 3.12, 3.16]) {
+      expect(pose(at, hidden).reach).toBeCloseTo(1);
+      const grip = holder.localToWorld(new Vector3(-0.18 * Math.cos(hidden ? Math.PI * (1 - dealPoseAt(at, 1, 3, false).turn) : 0), -0.12, 0));
+      expect(hand.distanceTo(grip), `t=${at}, face-down=${hidden}`).toBeLessThan(0.12);
+    }
+    expect(pose(3.08, false).lift).toBeCloseTo(0.5);
+    expect(pose(3.16, false).lift).toBeCloseTo(0);
+    expect(pose(3.32, false).reach).toBeCloseTo(0);
+    expect(pose(2, true, true)).toMatchObject({ lift: 0, reach: 1, turn: 0 });
+    expect(pose(3, true, true)).toMatchObject({ lift: 0, reach: 0, turn: 1 });
+  } finally { beto.dispose(); }
 });

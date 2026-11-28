@@ -35,7 +35,11 @@ const gloss = (key) => units(lines[key][local(1, 3)]);
 const natural = (key) => lines[key][local(2, 4)];
 const distance = (pose, [x, z]) => Math.hypot(pose.x - x, pose.z - z);
 const intersects = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-const requestedStage = (url) => /\/CenoteTour(?:[-.]|$)|\/cenoteTour\/(?:mode|animals|route|store)\.ts/i.test(new URL(url).pathname);
+const requestedStage = (url) => {
+  const p = new URL(url).pathname;
+  return /^\/src\/(?:ui\/(?:CenoteTour\.tsx|cenoteTour\.css)|game\/cenoteTour\/(?:mode|animals|route|store)\.ts)$/.test(p)
+    || /^\/assets\/CenoteTour-[\w-]+\.(?:js|css)$/.test(p);
+};
 // (the scene file of Inés's pictures, scene-data/x14-cenote.json, is the eager scene list's like every other one: not the chat)
 const requestedChat = (url) => { const p = new URL(url).pathname; return !p.includes("/scene-data/") && /\/(?:x14-cenote|cenote-tour-lines)(?:-[^/]+)?\.(?:js|ts|json)$/i.test(p); };
 const pendingArt = (url) => /\/x14-cenote(?:[/.\-_]|$).*\.(?:webp|avif|png|jpe?g|svg)$/i.test(new URL(url).pathname);
@@ -909,6 +913,49 @@ async function say(h, text) {
   assert.equal(await h.page.evaluate((text) => window.__listening() && window.__speak(text), text), true, `recognizer must hear "${text}"`);
 }
 
+async function passFrame(h, branch, at, species, sample) {
+  const { page } = h;
+  const s = await h.wait(`${species} at the matched point of the pass`, (s) => s.tour?.elapsed >= at, { frames: 3, sample });
+  const chosen = branch.plan === `${species}_plan`;
+  assert.equal(s.tour.focus >= 0.98, chosen);
+  const measured = await page.evaluate((species) => {
+    const { animals, normalPass } = window.__cenoteTour.snapshot(true);
+    const length = ({ screen }) => Math.hypot((screen.right - screen.left) * innerWidth,
+      (screen.bottom - screen.top) * innerHeight);
+    return animals.filter((a) => a.species === species).map((a) => {
+      const baseline = normalPass.find(({ id }) => id === a.id);
+      return { id: a.id, actualPx: length(a), normalPx: length(baseline) };
+    });
+  }, species);
+  assert.equal(measured.length, species === "fish" ? 12 : 2);
+  const gain = measured.reduce((sum, a) => sum + a.actualPx / a.normalPx, 0) / measured.length;
+  if (!chosen) assert(Math.abs(gain - 1) <= 0.01, `${species} unchanged on the other outing: ${gain}`);
+  await h.shot(`pass-${species}-${chosen ? "close" : "normal"}`);
+  console.log(h.label, branch.plan, species, JSON.stringify({ elapsed: s.tour.elapsed, gain, measured }));
+  return gain;
+}
+
+async function lookAround(h, count, stop, sample) {
+  const { page, context, phone } = h;
+  const before = await projectedAnimals(h, count, stop);
+  if (phone) {
+    const cdp = await context.newCDPSession(page);
+    try {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 105, y: 206 }] });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 181, y: 206 }] });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    } finally { await cdp.detach(); }
+  } else {
+    for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowLeft");
+  }
+  await h.advance(22, sample);
+  const after = await projectedAnimals(h, count, stop);
+  assert(Math.abs(after.tour.gaze) >= 0.07 && Math.abs(after.tour.gaze) <= 8 * Math.PI / 180);
+  assert.equal(after.tour.elapsed, before.tour.elapsed);
+  assert.deepEqual([after.tour.viewer.x, after.tour.viewer.z], [before.tour.viewer.x, before.tour.viewer.z]);
+  await h.shot(`look-${stop}`);
+}
+
 async function completeTour(h, branch, aboard) {
   const { page, shot, read, wait, advance, setPhase } = h;
   const samples = survey();
@@ -931,35 +978,35 @@ async function completeTour(h, branch, aboard) {
   const walk = await wait("the walk-to-bay line while still at the cenote", (s) => s.tour?.lineKey === "ct_walk",
     { frames: 24, maxFrames: 500, ms: 120000, sample });
   assert(walk.tour.state === "transit" && walk.tour.stopIndex === -1 && distance(walk.pose, outing.deck) < 0.05 && walk.tour.animalCount === 0);
+  assert(walk.now - deck.now < 12000, "the spoken deck lines lead directly to the bay");
+  await shot("04-walk");
   await naturalText(tourLine(page, "ct_walk"), "ct_walk", false, { glossLine: true });
 
+  await wait("the finished walk line cuts to the bay", (s) => s.tour?.elapsed >= 18.4 && s.tour.lineKey === null, { frames: 3, sample });
+  await shot("04-bay-cut");
   const splash = await wait("one waterline crossing", (s) => s.tour?.crossed && s.tour.viewer?.submerged,
     { frames: 3, sample });
   assert(splash.tour.elapsed > 20 && splash.tour.elapsed < 22);
   await shot("04-waterline");
-  if (branch.plan === "fish_plan") {
-    await wait("a closer approach to the fish", (s) => s.tour?.focus >= 0.98, { frames: 6, sample });
-    await shot("05-fish-pass");
-  }
+  const fishGain = await passFrame(h, branch, 30, "fish", sample);
 
   setPhase("stop 1, fish school and a real choice");
   const fish = await awaitChoices(h, sample, 1);
   await checkTurn(h, fish);
   await watchMotion(h, 1, 12, "05-school", sample);
   await holdAt(h, 42, fish.cue, sample);
+  await lookAround(h, 12, 1, sample);
   if (h.phone) await choice(page, branch.fish).tap();
   else await page.keyboard.press(String(fish.keys.indexOf(branch.fish) + 1));
   await checkReply(h, fish.cue, branch.fish, branch.fishReply, sample);
 
   setPhase("stop 2, turtle pair and speech retry");
-  if (branch.plan === "turtle_plan") {
-    await wait("a closer approach to the turtles", (s) => s.tour?.focus >= 0.98, { frames: 6, sample });
-    await shot("06-turtle-pass");
-  }
+  const turtleGain = await passFrame(h, branch, 50, "turtle", sample);
   const turtles = await awaitChoices(h, sample, 2);
   await checkTurn(h, turtles);
   await watchMotion(h, 2, 2, "06-pair", sample);
   await holdAt(h, 62, turtles.cue, sample);
+  await lookAround(h, 2, 2, sample);
   if (!(await read()).listening) await h.press(mic(page));
   await wait("the turtle question is listening", (s) => s.listening);
   const wrong = "Mi ventana es cuadrada";
@@ -987,7 +1034,16 @@ async function completeTour(h, branch, aboard) {
     const held = await wait("the second turtle swims closer during the acknowledgment",
       (s) => s.tour?.secondPass && s.tour.stopIndex === 2, { frames: 3, sample });
     assert.equal(held.tour.animalCount, 2);
-    await watchMotion(h, 2, 2, "06-second-turtle", sample);
+    const first = await projectedAnimals(h, 2, 2);
+    await shot("06-second-turtle-start");
+    let last = first;
+    while (last.tour.secondAge < 3.05) {
+      await advance(Math.min(6, Math.max(1, Math.round((3.06 - last.tour.secondAge) * 60))), sample);
+      last = await projectedAnimals(h, 2, 2);
+    }
+    assert(last.tour.secondAge >= 1.05 + 2 && last.tour.secondAge < 3.1);
+    assert(moved(first.tour.animals, last.tour.animals) > 0.1);
+    await shot("06-second-turtle-together");
   }
 
   setPhase("dry return after ct_home");
@@ -1006,8 +1062,9 @@ async function completeTour(h, branch, aboard) {
   assert(travelSeconds >= 60 && travelSeconds <= 120, `frame-measured travel after the held turns: ${travelSeconds}s`);
   console.log(h.label, "normal run", JSON.stringify({ elapsed: home.tour.elapsed, travelSeconds, ...measured }));
   await advance(30);
-  await assertDry(h, await read(), "finished", 1);
+  await assertDry(h, await read(), "finished", aboard.starts);
   await shot("07-home");
+  return { fishGain, turtleGain };
 }
 
 function dryPose(p, ground) {
@@ -1087,19 +1144,23 @@ async function lookAtCards(h, branch) {
   await press(page.locator(".nb-head").getByRole("button", { name: names.close, exact: true }));
 }
 
-async function liveExit(h, branch) {
+async function returnToGuide(h) {
   h.setPhase("walk back to Inés through the map controls");
   await h.press(h.page.locator(".minimap"));
   await h.press(h.page.locator('.map-pin[data-location="cenote-tour"]'));
   await h.press(h.page.locator(".sheet .sit-list").getByRole("button", { name: names.walk, exact: true }));
   await h.wait("Inés's prompt still works after the walk", (s) => s.prompt?.kind === "talk" && s.prompt.label === names.talk
     && distance(s.pose, outing.hut) <= 0.35, { frames: 12, maxFrames: 600 });
-  await board(h, branch, 2);
+}
+
+async function liveExit(h, branch, count) {
+  await returnToGuide(h);
+  await board(h, branch, count);
   h.setPhase("leave the second outing while the mic is listening");
   const active = await awaitChoices(h, undefined, 1);
   const wet = await h.read();
-  assert(wet.tour.viewer.submerged && wet.tour.animalCount === 12 && wet.listening && wet.starts === 2);
-  assert.equal(wet.tour.run, 2);
+  assert(wet.tour.viewer.submerged && wet.tour.animalCount === 12 && wet.listening && wet.starts === count);
+  assert.equal(wet.tour.run, count);
   assert.equal(wet.tour.lastExit, null);
   assert.equal(active.cue, "ct_see");
   assert.equal(await leave(h.page).getAttribute("aria-label"), names.leave);
@@ -1109,17 +1170,17 @@ async function liveExit(h, branch) {
   await h.wait("early exit completes", (s) => s.tour?.lastExit === "left");
   await h.advance(30);
   const left = await h.read();
-  await assertDry(h, left, "left", 2);
+  await assertDry(h, left, "left", count);
   assert(left.tour.elapsed < 42 && left.tour.elapsed < outing.elapsed, JSON.stringify(left.tour));
   assert.equal(await h.page.evaluate(() => window.__speak("Sí, los veo")), false);
   await h.advance(300);
-  await assertDry(h, await h.read(), "left", 2);
+  await assertDry(h, await h.read(), "left", count);
   await h.shot("08-left");
 }
 
-async function reloadWet(h, branch) {
+async function reloadWet(h, branch, count) {
   const { page, wait, advance, read, setPhase } = h;
-  await board(h, branch, 3);
+  await board(h, branch, count);
   setPhase("five-second autosave and reload from a live wet stage");
   const wet = await wait("wet pose with wildlife", (s) => s.tour?.elapsed >= 25 && s.tour.viewer?.submerged && s.tour.animalCount > 0,
     { frames: 30, maxFrames: 1800, ms: 180000 });
@@ -1138,8 +1199,8 @@ async function reloadWet(h, branch) {
   assert.equal(reloaded.zone, "town");
   assert.equal(reloaded.tour.run, 0, "reload did not start another tour");
   assert.equal(reloaded.tour.lastExit, null);
-  assert.equal(reloaded.starts, 3);
-  assert.equal(reloaded.completions, 3);
+  assert.equal(reloaded.starts, count);
+  assert.equal(reloaded.completions, count);
   assert(distance(reloaded.pose, outing.hut) <= 0.35 && reloaded.camera === "follow" && !reloaded.swimming);
   assert(!reloaded.undersea && !reloaded.listening && !reloaded.chat.active && !reloaded.session && reloaded.mode === null);
   assert.deepEqual(reloaded.tour.animals, []);
@@ -1153,17 +1214,29 @@ async function reloadWet(h, branch) {
 }
 
 async function town(h) {
-  const branch = outing.paths[h.phone ? "phone" : "keyboard"];
+  const first = outing.paths[h.phone ? "phone" : "keyboard"];
+  const second = outing.paths[h.phone ? "keyboard" : "phone"];
   await discover(h);
   await decline(h);
-  const aboard = await board(h, branch, 1);
-  await completeTour(h, branch, aboard);
-  await lookAtCards(h, branch);
-  await liveExit(h, branch);
+  const play = async (branch, count) => {
+    const scenario = { ...h, shot: (name) => h.shot(`${branch.plan}-${name}`) };
+    return completeTour(scenario, branch, await board(scenario, branch, count));
+  };
+  const a = await play(first, 1);
+  await lookAtCards(h, first);
+  await returnToGuide(h);
+  const b = await play(second, 2);
+  const fish = first.plan === "fish_plan" ? a : b;
+  const turtle = first.plan === "turtle_plan" ? a : b;
+  for (const [gain, species] of [[fish.fishGain / turtle.fishGain, "fish"], [turtle.turtleGain / fish.turtleGain, "turtles"]]) {
+    const percent = Math.round((gain - 1) * 100);
+    assert(percent >= 10 && percent <= 15, `matched ${species} silhouettes grow by 10–15%: ${gain}`);
+  }
+  await liveExit(h, first, 3);
   await h.monitor.flush();
-  assert.deepEqual(h.monitor.errors, [], "no page, console or resource errors through both exits");
+  assert.deepEqual(h.monitor.errors, [], "no page, console or resource errors through the outings and exit");
   assert(h.monitor.requests.some(requestedStage) || h.monitor.runtime.size > 0, "a genuine start loads the stage lazily");
-  await reloadWet(h, branch);
+  await reloadWet(h, first, 4);
 }
 
 async function light(h) {

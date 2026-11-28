@@ -56,17 +56,18 @@
 .bl-stage { grid-area: stage; display: grid; grid-template-columns: minmax(0, 1fr) 48px; gap: 4px; min-height: 0; }
 .bl-table-pad { grid-column: 1; height: 100%; touch-action: none; pointer-events: auto; }
 .bl-table-pad.aiming { cursor: crosshair; }
-.bl-power { place-self: center end; width: 46px; height: min(91%, 215px); min-height: 75px; display: grid;
+.bl-power { place-self: center end; width: 46px; height: min(91%, 215px); min-height: 97px; display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px; padding: 7px 5px; border-radius: 12px; text-align: center; }
 .bl-power span, .bl-power-value { font: 750 0.76rem/1.1 system-ui; color: var(--bl-gold); }
 .bl-power-value { font-variant-numeric: tabular-nums; }
-.bl-power-track { border: 1px solid #778278; border-radius: 20px; background: #102019;
-  position: relative; width: 100%; min-height: 0; padding: 0; cursor: ns-resize;
+.bl-power-track { position: relative; width: 100%; min-width: 44px; min-height: 44px; justify-self: center;
+  border: 0; background: transparent; padding: 0; cursor: ns-resize;
   touch-action: none; pointer-events: auto; overflow: hidden; }
+.bl-power-track::before { content: ""; position: absolute; inset: 0 7px; border: 1px solid #778278; border-radius: 20px; background: #102019; }
 .bl-power-fill, .bl-power-knob { pointer-events: none; }
-.bl-power-fill { position: absolute; inset: 4px 4px auto; height: calc((100% - 8px) * var(--bl-power)); border-radius: 10px;
+.bl-power-fill { position: absolute; inset: 4px 10px auto; height: calc((100% - 8px) * var(--bl-power)); border-radius: 10px;
   background: linear-gradient(#e6ce7a, #ec964f 75%, #eb6c57); }
-.bl-power-knob { position: absolute; top: calc(3px + (100% - 14px) * var(--bl-power)); left: 3px; right: 3px;
+.bl-power-knob { position: absolute; top: calc(3px + (100% - 14px) * var(--bl-power)); left: 10px; right: 10px;
   height: 8px; border-radius: 8px; background: #fff3d5; box-shadow: 0 1px 4px #0008; }
 .bl-panel {
   grid-area: panel;

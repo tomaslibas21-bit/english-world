@@ -105,9 +105,9 @@ function TablePad({ aiming, usable }: { aiming: boolean; usable: boolean }) {
 
 function PowerBar({ power }: { power: number }) {
   const drag = useRef<{ id: number; start: number; pulled: boolean } | null>(null);
-  const pull = (e: PointerEvent<HTMLButtonElement>) => {
+  const pull = (e: PointerEvent<HTMLButtonElement>, start: number) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    act("power", String(Math.max(0, Math.min(1, (e.clientY - rect.top - 9) / Math.max(1, rect.height - 18)))));
+    act("power", String(Math.max(0, Math.min(1, (e.clientY - start) / Math.max(1, rect.height - 18)))));
   };
   const cancel = (e: PointerEvent<HTMLButtonElement>) => {
     if (drag.current?.id !== e.pointerId) return;
@@ -123,19 +123,18 @@ function PowerBar({ power }: { power: number }) {
         drag.current = { id: e.pointerId, start: e.clientY, pulled: false };
         e.currentTarget.setPointerCapture(e.pointerId);
         act("power-start");
-        pull(e);
       }}
       onPointerMove={(e) => {
         const current = drag.current;
         if (!current || current.id !== e.pointerId) return;
         current.pulled ||= e.clientY - current.start > 3;
-        pull(e);
+        pull(e, current.start);
       }}
       onPointerUp={(e) => {
         const current = drag.current;
         if (!current || current.id !== e.pointerId) return;
         drag.current = null;
-        if (current.pulled || e.clientY - current.start > 3) { pull(e); act("shoot"); }
+        if (current.pulled || e.clientY - current.start > 3) { pull(e, current.start); act("shoot"); }
         else act("power", "0");
         act("power-end");
       }}

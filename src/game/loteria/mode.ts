@@ -20,7 +20,8 @@ import { conversationLine, learnerTurn } from "../kit/lines";
 import type { GameMode, ModeFrame, ModeInput } from "../kit/modes";
 import { SayItRound, type SayItCue, type SayItTarget } from "../kit/sayIt";
 import { keepPhrases, PhraseRun } from "../kit/phrases";
-import { BETO_STAGE_YAW, frameLoteria, HOLDER_AT, loteriaShot, TONA_STAGE_YAW } from "./framing";
+import { DealArm, DEAL_LIFT, dealPoseAt } from "./dealPose";
+import { BETO_DEAL_Z, BETO_STAGE_YAW, frameLoteria, HOLDER_AT, loteriaShot, TONA_STAGE_YAW } from "./framing";
 import {
   BETOS_STAND, LEARNER_SEAT, LOTERIA_APPROACH, LOTERIA_BULBS, LOTERIA_HOLDER, TABLE_SEAT, TONAS_SEAT,
 } from "./location";
@@ -55,7 +56,8 @@ interface Run {
   winning: readonly number[];
   motionTime: number;
   dealAt: number;
-  flipAt: number;
+  namedMotionAt: number;
+  hiddenDeal: boolean;
   landAt: number;
   guestUntil: number;
   rewarded: boolean;
@@ -93,6 +95,7 @@ export class LoteriaMode implements GameMode {
   readonly cleanScreen = "menu";
   readonly exitLabel = activityExitLabel;
   readonly conversation = { situation: SIT, label: L(LOTERIA_UI.start) };
+  private readonly dealArm = new DealArm();
   private starting = false;
   private attempt = 0;
   private run: Run | null = null;
@@ -163,7 +166,7 @@ export class LoteriaMode implements GameMode {
       tona.root.rotation.y = TONA_STAGE_YAW;
       tona.watch = null;
       tona.steady = true;
-      const beto = this.person(BETO, BETOS_STAND.x, BETOS_STAND.z, BETO_STAGE_YAW);
+      const beto = this.person(BETO, BETOS_STAND.x, BETO_DEAL_Z, BETO_STAGE_YAW);
       const guests = [
         this.person("chloe", 25.1, -26.02, Math.PI - 0.3, true),
         this.person("sam", 26.2, -26.02, Math.PI - 0.25, true),
@@ -237,7 +240,7 @@ export class LoteriaMode implements GameMode {
     const shoutSentence = conversationLine(SIT, BETO, shoutKey, LOTERIA_LINES, true)!;
     const run: Run = this.run = {
       round, phase: "opening", busy: true, time: 0, namedAt: 0, coveredAt: Infinity, readyAt: Infinity,
-      winning: [], motionTime: 0, dealAt: -Infinity, flipAt: -Infinity, landAt: Infinity, guestUntil: 0, rewarded: false,
+      winning: [], motionTime: 0, dealAt: -Infinity, namedMotionAt: Infinity, hiddenDeal: false, landAt: Infinity, guestUntil: 0, rewarded: false,
       lastCoach: -Infinity, coaches: new Map(), markTip: false, lateTip: false, uncalled: false, wrongShout: false, shout: false, shoutAt: 0, speech: new SayItRound(), spotlight: -1,
       shoutSentence, review: new PhraseRun(SIT),
     };
@@ -250,7 +253,7 @@ export class LoteriaMode implements GameMode {
   private async opening(run: Run) {
     if (!await this.say(run, "lt_b_open")) return;
     if (!await this.say(run, `lt_b_${run.round.kind}`)) return;
-    audio.sfx("cardShuffle"); // Don Beto shuffles the deck
+    audio.sfx("loteriaShuffle"); // Don Beto shuffles the deck
     if (run.round.index > 0 && !await this.say(run, "lt_t_suerte")) return;
     if (await this.say(run, "lt_b_go")) void this.call(run);
   }
@@ -283,7 +286,6 @@ export class LoteriaMode implements GameMode {
       called: round.called.slice(0, round.faceDown ? -1 : undefined).reverse(),
       glow: listenStage(round.index, round.called.length) === "glow" && !round.covered.has(run.spotlight) ? run.spotlight : -1,
     });
-    this.poseDeal(run);
   }
 
   private async call(run: Run) {
@@ -302,21 +304,18 @@ export class LoteriaMode implements GameMode {
     if (!card) { this.wait(run); return; }
     run.coveredAt = Infinity;
     run.dealAt = run.motionTime;
-    run.flipAt = -Infinity;
-    run.landAt = round.faceDown ? Infinity : run.motionTime + 0.32;
+    run.namedMotionAt = run.landAt = Infinity;
+    run.hiddenDeal = round.faceDown;
     this.sync(run);
     if (useLoteria.getState().glow >= 0 && !run.markTip && !late) {
       run.markTip = true;
       loteriaUi({ tip: "tipMark" });
     }
     if (!await this.sing(run, card)) return;
-    const wasHidden = round.faceDown;
     if (run.shout) round.shout();
     round.reveal();
-    if (wasHidden) {
-      run.flipAt = run.motionTime;
-      run.landAt = run.motionTime + 0.16;
-    }
+    run.namedMotionAt = run.motionTime;
+    run.landAt = run.motionTime + (reducedMotion() ? 0 : DEAL_LIFT);
     this.sync(run);
     if (round.winner) { void this.finish(run); return; }
     run.cue = run.speech.open({ ...this.spokenTarget(cardKey(card)), onAward: () => this.dialogue.feedback("understood") }, {
@@ -330,20 +329,19 @@ export class LoteriaMode implements GameMode {
   }
 
   private poseDeal(run: Run) {
-    const { holder, holderHome } = this.stage ?? {};
+    if (!this.stage) return;
+    const { beto, holder, holderHome } = this.stage;
     if (!holder || !holderHome) return;
-    const ease = (t: number) => { const p = Math.max(0, Math.min(1, t)); return p * p * (3 - 2 * p); };
-    const still = reducedMotion();
-    const reveal = still ? 1 : ease((run.motionTime - run.flipAt) / 0.16);
-    const rise = still ? 0 : ease((run.motionTime - run.dealAt) / 0.16);
-    const lift = run.round.faceDown ? rise : Number.isFinite(run.flipAt) ? 1 - reveal : rise * (1 - ease((run.motionTime - run.dealAt - 0.16) / 0.16));
-    holder.position.y = holderHome.y + lift * 0.04;
-    holder.rotation.y = BETO_STAGE_YAW + (run.round.faceDown ? Math.PI : (1 - reveal) * Math.PI - 0.20 * lift);
+    const { lift, reach, turn } = dealPoseAt(run.motionTime, run.dealAt, run.namedMotionAt, reducedMotion());
+    const flip = run.hiddenDeal ? Math.PI * (1 - turn) : 0;
+    holder.position.y = holderHome.y + lift * 0.09;
+    holder.rotation.y = BETO_STAGE_YAW + flip - 0.20 * lift;
+    this.dealArm.pose(beto, holder, reach, -Math.cos(flip));
   }
 
   private canAdvance(run: Run) {
     return run.phase === "waiting" && !run.busy && !run.shout && !run.wrongShout
-      && run.round.canDraw && run.cue?.getSnapshot() !== "listening";
+      && !Number.isFinite(run.landAt) && run.round.canDraw && run.cue?.getSnapshot() !== "listening";
   }
 
   private advance(run: Run) {
@@ -545,7 +543,8 @@ export class LoteriaMode implements GameMode {
     this.poseDeal(run);
     if (run.motionTime >= run.landAt) {
       run.landAt = Infinity;
-      if (run.phase !== "leaving") audio.sfx(Number.isFinite(run.flipAt) ? "cardFlip" : "loteriaDeal");
+      if (run.phase !== "leaving") audio.sfx("loteriaDeal");
+      loteriaUi({ canAdvance: this.canAdvance(run) });
     }
     if (run.guestUntil > 0 && run.motionTime >= run.guestUntil) {
       run.guestUntil = 0;
@@ -671,6 +670,7 @@ export class LoteriaMode implements GameMode {
     if (!import.meta.env.DEV || !run || !stage) return null;
     const { phase, round } = run;
     return { phase, kind: round.kind, board: round.board.map(({ id }) => id), current: round.current?.id, faceDown: round.faceDown, covered: [...round.covered],
+      deal: stage.holder && { holder: stage.holder.getWorldPosition(new Vector3()), hand: stage.beto.rightHand.getWorldPosition(new Vector3()) },
       said: run.speech.count, winningCells: run.winning, rewarded: run.rewarded, calls: round.called.map(({ id }) => id), ready: !!round.pattern, heads: [this.head(stage.beto), this.head(stage.tona)] };
   }
 

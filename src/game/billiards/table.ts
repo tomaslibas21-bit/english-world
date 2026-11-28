@@ -300,7 +300,7 @@ export class TableView {
     const dx = Math.sin(angle), dz = Math.cos(angle);
     this.cue.visible = true;
     this.cue.position.set(cue.x - dx * pull, FELT_Y + RADIUS, cue.z - dz * pull);
-    this.cue.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), this.axis.set(dx, 0.05, dz).normalize());
+    this.cue.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), this.axis.set(dx, -0.24, dz).normalize());
   }
 
   drawAim(balls: Ball[], angle: number, power: number) {

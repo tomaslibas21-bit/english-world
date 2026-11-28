@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { activatePhraseControl, assertSavedSentence, cardCentre, cardsFor, checkCardList, checkManualSave, fixtureSentence } from "./fixtures/phrase-saves.mjs";
+import { activatePhraseControl, assertSavedSentence, cardCentre, cardsFor, checkCardList, checkManualSave, fixtureSentence, readCardFile } from "./fixtures/phrase-saves.mjs";
 
 const { chromium } = await import(process.env.WORLD_PLAYWRIGHT_MODULE || "playwright");
 const base = process.env.WORLD_TEST_URL || "http://127.0.0.1:8311";
@@ -50,7 +50,7 @@ function installControls([prefix, save]) {
   performance.now = () => now;
   requestAnimationFrame = (callback) => { frames.push(callback); return frames.length; };
   cancelAnimationFrame = () => {};
-  window.__stepLoteria = (count) => {
+  window.__step = (count) => {
     for (let i = 0; i < count; i++) {
       now += 50;
       for (const frame of frames.splice(0)) frame(now);
@@ -85,7 +85,7 @@ try {
 
       let frame = 0;
       const step = async (n = 1) => {
-        await page.evaluate((count) => window.__stepLoteria(count), n);
+        await page.evaluate((count) => window.__step(count), n);
         frame += n;
       };
       const state = () => page.evaluate(() => window.__ew?.loteria?.state());
@@ -126,11 +126,19 @@ try {
         assert.deepEqual(await winningTiles.evaluateAll((tiles) => tiles.map((tile) => tile.dataset.card)), indices.map((i) => s.board[i]));
         const inset = (shadow) => shadow.includes("rgb(244, 194, 112) 0px 0px 0px 3px inset")
           && shadow.includes("rgb(82, 51, 32) 0px 0px 0px 4px inset");
-        if (indices.length === 16) {
-          assert.equal(await page.locator(".loteria-board").getAttribute("data-perimeter"), "true");
-          assert.match(await page.locator(".loteria-board").evaluate((board) => getComputedStyle(board, "::after").boxShadow),
-            /rgb\(244, 194, 112\) 0px 0px 0px 3px inset/);
-        } else assert((await winningTiles.evaluateAll((tiles) => tiles.map((tile) => getComputedStyle(tile, "::after").boxShadow))).every(inset));
+        const edge = page.locator(".loteria-winning-edge");
+        assert.equal(await edge.count(), 1);
+        await edge.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)));
+        const outline = await edge.evaluate((el) => {
+          const paths = el.querySelectorAll("path");
+          return { opacity: Number(getComputedStyle(el).opacity), shape: paths[1].getAttribute("d"),
+            contrast: [...paths].map((p) => getComputedStyle(p).stroke) };
+        });
+        assert.equal(outline.opacity, 1);
+        assert.deepEqual(outline.contrast, ["rgb(77, 36, 31)", "rgb(255, 240, 149)"]);
+        assert.equal((outline.shape.match(/M/g) ?? []).length, s.kind === "esquinas" ? 4 : 1);
+        if (indices.length === 16) assert.equal(await page.locator(".loteria-board").getAttribute("data-perimeter"), "true");
+        await step(6); // The recorder sees the completed edge before the shout.
         assert(inset(await shout.evaluate((button) => getComputedStyle(button).boxShadow)));
       };
       const coverPattern = async (indices) => {
@@ -178,6 +186,12 @@ try {
             if (el.scrollHeight > el.clientHeight + 1) errors.push("score overflows");
           } else {
             if (!contained(draw)) errors.push("caller panel outside viewport");
+            const replay = rect(".loteria-replay");
+            if (replay) for (const selector of [".loteria-small-button", ".loteria-stack"]) {
+              const action = rect(selector);
+              if (!contained(action) || action.width < 44 || action.height < 44 || action.top < draw.top || action.bottom > draw.bottom
+                || action.top < replay.top - 0.5 || action.bottom > replay.bottom + 0.5) errors.push(`clipped ${selector}`);
+            }
             const board = rect(".loteria-board");
             const cells = [...document.querySelectorAll(".loteria-cell")];
             if (!contained(board) || cells.length !== 16) errors.push("tabla missing or outside viewport");
@@ -208,7 +222,16 @@ try {
             const { x, y } = point.clone().project(game.rig.cam);
             return { x: (x + 1) * width / 2, y: (1 - y) * height / 2 };
           };
-          const [beto, tona] = loteria.state().heads;
+          const live = loteria.state();
+          const [beto, tona] = live.heads;
+          if (live.faceDown && live.current === "gorrito") {
+            const { holder, hand } = live.deal;
+            for (const point of [holder, hand]) {
+              const p = project(point);
+              if (!inside(p, scene) || [panel, draw, exit].some((r) => inside(p, r))) errors.push(`deal contact covered at ${p.x}, ${p.y}`);
+            }
+            if (holder.distanceTo(hand) > 0.29) errors.push("Beto's hand is away from the holder");
+          }
           for (const head of [beto, tona]) {
             const p = project(head);
             if (!inside(p, scene) || [panel, draw, exit].some((r) => inside(p, r))) errors.push(`face covered at ${p.x}, ${p.y}`);
@@ -286,13 +309,12 @@ try {
       let s = await state();
       const saveState = async () => ({
         round: await state(),
-        input: await page.evaluate(async () => {
-          const { useLoteria } = await import("/src/game/loteria/store.ts");
-          const { mic, read, result } = useLoteria.getState();
+        input: await page.evaluate(() => {
           const { game, store } = window.__ew;
           const { round, wrongShout, shout } = game.modes.get("loteria").run;
-          return { byEar: [...round.byEar], mic, read, play: store.getState().progress.play,
-            wrongShout, shout, winner: round.winner, result };
+          const input = document.querySelector(".loteria-replay .say-it");
+          return { byEar: [...round.byEar], mic: input?.dataset.status, play: store.getState().progress.play,
+            wrongShout, shout, winner: round.winner };
         }),
         shown: await page.locator(".loteria-caller[data-card-name]").count(),
         glows: await page.locator('.loteria-cell[data-glow="true"]').count(),
@@ -307,8 +329,9 @@ try {
       assert.equal(await shoutSave.evaluate((button) => button.nextElementSibling?.matches("button.loteria-shout")), true);
       const claimBounds = await cardCentre(shout);
       assert(saveBounds.x + saveBounds.width / 2 <= claimBounds.x - claimBounds.width / 2, "separate save and claim hit areas");
-      const { input: { wrongShout, shout: queuedShout, winner, result } } = await saveState();
-      assert.deepEqual([wrongShout, queuedShout, winner, result], [false, false, null, null]);
+      const { input: { wrongShout, shout: queuedShout, winner } } = await saveState();
+      assert.deepEqual([wrongShout, queuedShout, winner], [false, false, null]);
+      assert.equal(await page.locator(".mode-score-card").count(), 0);
       const shoutCard = await checkManualSave(page, shoutSave, phone, shoutLine.en, sit, saveState);
       assertSavedSentence(shoutCard, shoutLine, sit);
       await shot("phrase-shout-kept");
@@ -339,9 +362,10 @@ try {
       assert.equal(await stack.isEnabled(), false, "the stack waits for the new name to finish");
 
       await wait(async () => (await state())?.calls.length === 15 && await shown('.loteria-current[data-face-down="true"]'), "listen-first cue");
-      await fits();
       assert(await page.locator(".loteria-verse .il").evaluate((line) =>
         parseFloat(getComputedStyle(line).fontSize)) >= 17);
+      await step(4);
+      await fits();
       await shot("listen-first");
       s = await state();
       assert.equal(s.current, "gorrito");
@@ -365,6 +389,7 @@ try {
       const verseKey = await verseRow.getAttribute("data-line");
       assert.match(verseKey, /^lt_v_/);
       const verse = await fixtureSentence(page, sit, verseKey);
+      await verseRow.locator("[data-phrase-save]").scrollIntoViewIfNeeded();
       const verseCard = await checkManualSave(page, verseRow.locator("[data-phrase-save]"), phone, verse.en, sit, saveState, "Space");
       assert.equal(verseCard.lt, verse.nat);
       assertSavedSentence(verseCard, verse, sit);
@@ -372,6 +397,23 @@ try {
       await shot("phrase-face-down-verse");
       await press(cell(s.current));
       await wait(async () => (await state())?.phase === "waiting" && !(await state()).faceDown, "the name finishes and the card turns over");
+      await wait(() => stack.isEnabled(), "the gorrito settles and Next card is hittable");
+      await cardCentre(stack, 44);
+      await cardCentre(page.locator(".loteria-small-button"), 44);
+      await shot("listen-first-action-row");
+
+      // Deal by hand after the catch and go past the next card missing from our tabla.
+      let passedAbsent = false;
+      for (let i = 0; i < 8 && !passedAbsent; i++) {
+        const hand = await state();
+        const absentNow = !hand.board.includes(hand.current);
+        if (absentNow) await shot("absent-after-catch");
+        await press(stack);
+        await wait(async () => (await state()).calls.length === hand.calls.length + 1, "one more deal after the catch");
+        await wait(() => stack.isEnabled(), "the following name and slap finish");
+        passedAbsent = absentNow;
+      }
+      assert(passedAbsent, "an absent call can be skipped immediately after the catch");
 
       for (let i = 0; i < 54; i++) {
         s = await state();
@@ -403,9 +445,27 @@ try {
       await wait(async () => (await state()).phase === "finishing", "claim acknowledgment");
       assert.deepEqual((await state()).winningCells, winningLine);
       assert.equal(await winningTiles.count(), 4);
+      assert.equal(await page.locator(".loteria-winning-edge").evaluate((edge) => getComputedStyle(edge).opacity), "1");
       await shot("shout-acknowledgment");
       await wait(() => shown(".mode-score-card"), "the score appears before optional practice", 2);
-      const beforePractice = (await saveState()).input.result;
+      const scoreRows = page.locator(".mode-score-card dd");
+      const awardCount = async () => Number((await scoreRows.last().innerText()).trim());
+      const beforePractice = await awardCount();
+      assert.equal(beforePractice, 8, "the five phrases and three winning names determine the displayed award");
+      const pictures = page.locator(".loteria-score-winning .loteria-art img");
+      assert.deepEqual(await pictures.evaluateAll((images) => images.map((image) => new URL(image.src).pathname.split("/").at(-1))),
+        winningLine.map((i) => `${lineState.board[i]}.webp`));
+      await page.waitForFunction(() => [...document.querySelectorAll(".loteria-score-winning img")].every((img) => img.complete && img.naturalWidth > 0));
+      const cardsKey = process.env.WORLD_CARDS_KEY || `${storage}-cards-v1`;
+      const persistedAward = await readCardFile(page, cardsKey);
+      const awardedLines = ["lt_b_check", "lt_b_buena", "lt_t_tiene", "lt_t_casi", ...winningLine.slice(0, 3).map((i) => `lt_c_${lineState.board[i]}`)];
+      for (const key of awardedLines) {
+        const expected = await fixtureSentence(page, sit, key);
+        assert.equal(persistedAward.filter(({ en, situationId }) => en === expected.en && situationId === sit).length, 1,
+          `${key} was persisted once`);
+      }
+      assert.equal(persistedAward.filter(({ en }) => en === shoutLine.en).length, 1);
+      await shot("score-before-readback");
       await press(practice);
       await wait(() => shown(".loteria-read-chip"), "Don Beto checks four cards", 2);
       assert.equal(await page.locator(".loteria-read-chip").count(), 4);
@@ -427,8 +487,8 @@ try {
       await wait(() => shown(".mode-score-card"), "score card", 2);
       assert.equal(await page.locator("#mode-score-title").innerText(), lt ? "Loterija baigta" : "Lotería's over");
       assert.equal(await page.locator(".mode-score-line").innerText(), lt ? "Laimėjai!" : "You won!");
-      assert.equal((await saveState()).input.result.phrases, beforePractice.phrases);
-      const scoreRows = page.locator(".mode-score-card dd");
+      assert.equal(await awardCount(), beforePractice);
+      assert.deepEqual(await readCardFile(page, cardsKey), persistedAward, "practice leaves the persisted award intact");
       assert.equal((await scoreRows.nth(2).innerText()).trim(), "1", "covered a card before it turned over");
       assert.equal((await scoreRows.last().innerText()).trim(), "8", "the original five phrases and three winning names determine the award");
       const review = page.locator(".mode-score-card .phrase-review-row");
@@ -462,6 +522,8 @@ try {
 
       await press(page.getByRole("button", { name: lt ? "Dar kartą" : "Again", exact: true }));
       await wait(async () => (await state())?.kind === "esquinas", "Again starts four corners");
+      await step(6);
+      await shot("again-after-practice");
       assert.equal(await page.locator('.loteria-cell[data-corner="true"]').count(), 4);
       await noPattern();
       await coverPattern(corners);
@@ -479,6 +541,8 @@ try {
       assert.deepEqual(await cardsFor(page, verseCard.en), [verseCard]);
       await press(page.getByRole("button", { name: lt ? "Dar kartą" : "Again", exact: true }));
       await wait(async () => (await state())?.kind === "llena", "Again starts a full board");
+      await step(6);
+      await shot("again-without-practice");
       await noPattern();
       await coverPattern(Array.from({ length: 16 }, (_, i) => i));
       if (phone) await press(page.locator(".loteria-play .game-exit"));

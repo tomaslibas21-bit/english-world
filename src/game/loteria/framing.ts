@@ -3,6 +3,7 @@ import { fitStageArea, stageHeadBounds } from "../kit/stageArea";
 import { BETOS_STAND, CALLER_CARD } from "./location";
 
 export const BETO_STAGE_YAW = -2.1;
+export const BETO_DEAL_Z = BETOS_STAND.z + 0.18;
 export const TONA_STAGE_YAW = -2.9;
 export const HOLDER_AT = new Vector3(CALLER_CARD.x, CALLER_CARD.y, CALLER_CARD.z);
 
@@ -23,8 +24,8 @@ export function frameLoteria(camera: PerspectiveCamera, width: number, height: n
   const points = [
     ...loteriaHeadBounds(beto), ...loteriaHeadBounds(tona),
     new Vector3(x, beto.y, z - (score ? 2.58 : 0.94)),
-    HOLDER_AT.clone().add(new Vector3(0, -0.26, 0.22)),
-    HOLDER_AT.clone().add(new Vector3(0, 0.30, -0.22)),
+    ...[-0.24, 0.24].flatMap((x) => [-0.29, 0.36].flatMap((y) =>
+      [-0.24, 0.24].map((z) => HOLDER_AT.clone().add(new Vector3(x, y, z))))),
   ];
   if (score) {
     // The lower edge of the caller's table and the string of bulbs above it.

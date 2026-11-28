@@ -1,5 +1,16 @@
 .hud > .cenote-tour-curtain { position: absolute; inset: 0; z-index: 41; pointer-events: none; background: #0e1419; opacity: var(--cenote-tour-fade, 0); }
 
+.hud > .cenote-tour-look {
+  position: absolute; inset: 0; z-index: 29; pointer-events: auto; touch-action: none; cursor: grab;
+}
+.hud > .cenote-tour-look:active { cursor: grabbing; }
+.cenote-tour-look-hint {
+  position: absolute; top: max(15px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left));
+  display: flex; gap: 2px; padding: 6px; border-radius: 16px;
+  color: #f1fff8; background: #163938a6; pointer-events: none;
+}
+.cenote-tour-look-hint > :first-child { transform: scaleX(-1); }
+
 .cenote-tour-card {
   position: absolute;
   z-index: 30;

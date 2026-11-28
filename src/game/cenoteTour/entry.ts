@@ -89,11 +89,11 @@ export class CenoteTourEntry implements GameMode {
 
   dispose() { this.disposed = true; this.exit(); }
 
-  snapshot() {
+  snapshot(comparePass = false) {
     return {
       state: this.loading ? "loading" : "idle", stopIndex: -1, elapsed: this.elapsed,
       animalCount: 0, animals: [], viewer: null, lineKey: null,
-      ...this.mode?.snapshot(), run: this.generation, lastExit: this.lastExit,
+      ...this.mode?.snapshot(comparePass), run: this.generation, lastExit: this.lastExit,
     };
   }
 }

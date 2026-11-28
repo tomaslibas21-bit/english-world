@@ -107,10 +107,10 @@ export function registerCenoteTown<Actor extends { ch: GameCharacter; tag: HTMLD
   }
 
   modes.register(tour);
-  const inspection = Object.freeze({ snapshot: () => {
+  const inspection = Object.freeze({ snapshot: (comparePass = false) => {
     const { calls, triangles } = town.drawStats();
     const { x, z } = host.player().root.position;
-    return { ...tour.snapshot(), drawCalls: calls, triangles, floorY: floorY(x, z), waterY: waterY(x, z, host.time()) };
+    return { ...tour.snapshot(comparePass), drawCalls: calls, triangles, floorY: floorY(x, z), waterY: waterY(x, z, host.time()) };
   } });
   Object.defineProperty(window, "__cenoteTour", { configurable: true, writable: false, value: inspection });
   return Object.assign(tour, {

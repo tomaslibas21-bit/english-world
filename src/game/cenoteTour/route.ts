@@ -7,6 +7,8 @@ const PI2 = 2 * Math.PI;
 export const CUT_TO_BAY = 18.1;
 export const CUT_TO_HUT = 72;
 export const CUT_SWAP = 0.3;
+export const GAZE_LIMIT = 8 * Math.PI / 180;
+export const viewHalfWidth = (fov: number, aspect: number) => Math.atan(Math.tan(fov * Math.PI / 360) * aspect * 0.86);
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const ease = (x: number) => { const u = clamp01(x); return u * u * (3 - 2 * u); };
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -41,8 +43,9 @@ export function swimAt(route: CenoteRoute, elapsed: number, worldTime: number, e
   }
   if (focus > 0) {
     const [cx, cz] = plan === "fish_plan" ? route.fish.center : route.turtles.center;
-    x = lerp(x, cx, focus * 0.11);
-    z = lerp(z, cz, focus * 0.11);
+    const closer = focus * (plan === "fish_plan" ? 0.142 : 0.112);
+    x = lerp(x, cx, closer);
+    z = lerp(z, cz, closer);
   }
   const surface = waterY(x, z, worldTime) ?? SEA_LEVEL;
   eye.set(x, Math.max(surface + relativeY, floorY(x, z) + 0.45), z);
@@ -73,7 +76,8 @@ export function turtleAt(route: CenoteRoute, time: number, worldTime: number, i:
   return Math.atan2(-rx * Math.sin(a), rz * Math.cos(a));
 }
 
-export function aimSwim(route: CenoteRoute, elapsed: number, time: number, worldTime: number, eye: Vector3, look: Vector3, target: Vector3, secondPass = 0) {
+export function aimSwim(route: CenoteRoute, elapsed: number, time: number, worldTime: number, eye: Vector3, look: Vector3, target: Vector3, secondPass = 0,
+  gaze = 0, halfWidth = Infinity) {
   fishSchoolAt(route, time, target);
   const fishX = elapsed <= 42 ? eye.x : route.fishStop[0];
   const fishZ = elapsed <= 42 ? eye.z : route.fishStop[1];
@@ -84,13 +88,17 @@ export function aimSwim(route: CenoteRoute, elapsed: number, time: number, world
   turtleAt(route, time, worldTime, 1, target, secondPass);
   const second = angle(Math.atan2(target.x - eye.x, target.z - eye.z) - first);
   const secondHalf = Math.asin(Math.min(1, route.turtles.paths[1].length * 0.68 / Math.hypot(target.x - eye.x, target.z - eye.z)));
-  const turtle = first + (Math.min(-firstHalf, second - secondHalf) + Math.max(firstHalf, second + secondHalf)) * 0.5;
+  const nearEdge = Math.min(-firstHalf, second - secondHalf);
+  const farEdge = Math.max(firstHalf, second + secondHalf);
+  const turtle = first + (nearEdge + farEdge) * 0.5;
   const approach = elapsed < 42 ? elapsed : 42;
   const bay = Math.atan2(route.swimStart[0] - route.shore[0], route.swimStart[1] - route.shore[1]);
   const ahead = blendHeading(bay, fish, ease((approach - 19.1) / 3.0));
   const next = blendHeading(ahead, turtle, ease((elapsed - 42) / 10));
   const shore = Math.atan2(route.shore[0] - eye.x, route.shore[1] - eye.z);
-  const heading = blendHeading(next, shore, ease((elapsed - 62) / 7));
+  const countLimit = Math.max(0, halfWidth - (farEdge - nearEdge) * 0.5);
+  const limit = elapsed >= 52 && elapsed <= 62 ? Math.min(GAZE_LIMIT, countLimit) : GAZE_LIMIT;
+  const heading = blendHeading(next, shore, ease((elapsed - 62) / 7)) + Math.max(-limit, Math.min(limit, gaze));
   const diveAngle = lerp(-0.32, -0.52, ease((elapsed - 43) / 9));
   const up = elapsed < 22 ? lerp(-0.57, diveAngle, ease((elapsed - 19) / 3))
     : lerp(diveAngle, 0.58, ease((elapsed - 66) / 5.5));
