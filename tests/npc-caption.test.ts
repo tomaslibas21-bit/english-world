@@ -9,7 +9,7 @@ import { EDITION } from "../src/edition";
 import { audio } from "../src/game/audio";
 import { ModeDialogue } from "../src/game/kit/dialogue";
 import { conversationLine } from "../src/game/kit/lines";
-import { captionDetails, captionHold, extendNpcCaption, saveNpcCaption, showNpcCaption, useNpcCaption } from "../src/game/kit/npcCaption";
+import { captionDetails, captionHold, extendNpcCaption, retireNpcCaption, saveNpcCaption, showNpcCaption, useNpcCaption } from "../src/game/kit/npcCaption";
 import { poolCallCaption } from "../src/game/pool/caption";
 import { cardKey, parseCards, savedCaptionSentence, sentenceInput, useCards } from "../src/state/cards";
 import { useStore } from "../src/state/store";
@@ -87,6 +87,20 @@ describe.skipIf(EDITION.id !== "es")("NPC captions", () => {
     finish?.();
     expect(useNpcCaption.getState().caption?.line).toBe(tip);
     expect(useNpcCaption.getState().caption?.endsAt).toBe(deadline);
+  });
+
+  it("retires the current caption and ignores retirement and playback callbacks for older lines", () => {
+    const finish = showNpcCaption({ ...line("tx_r1_c1"), situationId: "street", streetMoment: true }, 1);
+    const streetId = useNpcCaption.getState().caption!.id;
+    retireNpcCaption(streetId);
+    expect(useNpcCaption.getState().caption).toBeNull();
+    finish?.();
+    expect(useNpcCaption.getState().caption).toBeNull();
+
+    const next = line("tx_r1_tip_great");
+    showNpcCaption(next, 1);
+    retireNpcCaption(streetId);
+    expect(useNpcCaption.getState().caption?.line).toBe(next);
   });
 
   it("uses conversation translation and IPA settings, independently of learner-answer settings", () => {

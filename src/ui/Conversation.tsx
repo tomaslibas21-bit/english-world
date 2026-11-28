@@ -8,6 +8,7 @@ import { SceneIntro, sceneText } from "./SceneIntro";
 import { picturesOn, useStore, type Settings, type TranscriptLine } from "../state/store";
 import { cardKey, useCards } from "../state/cards";
 import { Interlinear } from "./Interlinear";
+import { useTranscriptScroll } from "./conversationScroll";
 import { phraseFitsInline } from "./phraseFit";
 import { PhraseSave } from "./kit/PhraseSave";
 import { NPCS } from "../content/npcs";
@@ -124,11 +125,6 @@ export function Conversation() {
 
   const lastLineId = conv.transcript.at(-1)?.id;
   const boxOffice = conv.sitId === CINEMA_TICKETS.situation;
-  useEffect(() => {
-    if (boxOffice) return;
-    const transcript = scrollRef.current;
-    transcript?.scrollTo({ top: transcript.scrollHeight, behavior: conv.phase === "ended" ? "instant" : "auto" });
-  }, [boxOffice, lastLineId, conv.run, conv.phase, conv.introOpen]);
   useLayoutEffect(() => {
     const transcript = scrollRef.current;
     if (!boxOffice || !transcript) return;
@@ -140,7 +136,6 @@ export function Conversation() {
         const height = Math.ceil(turnHeight + parseFloat(paddingTop) + parseFloat(paddingBottom));
         transcript.style.setProperty("--reply-height", `${height}px`);
       }
-      transcript.scrollTo({ top: transcript.scrollHeight, behavior: "instant" });
     };
     showLatest();
     // Glosses, font loading and viewport changes can rewrap the reply after the turn arrives.
@@ -153,6 +148,7 @@ export function Conversation() {
       transcript.style.removeProperty("--reply-height");
     };
   }, [boxOffice, lastLineId, conv.run, conv.phase, conv.introOpen, conv.note]);
+  useTranscriptScroll(scrollRef, conv, settings, boxOffice);
   useLayoutEffect(() => {
     if (typingFocusRun.current === null) return;
     if (!conv.active || !conv.typing || conv.phase === "ended" || typingFocusRun.current !== conv.run) {

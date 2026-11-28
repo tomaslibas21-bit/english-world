@@ -45,6 +45,7 @@ type Props = {
   chatter?: string;
   reaction?: string;
   hint?: string;
+  scrollableText?: boolean;
 };
 
 export function NpcCaption(props: Props) {
@@ -56,7 +57,7 @@ function PassingCaption(props: Props & { passing: Passing }) {
   return <CaptionBubble {...props} />;
 }
 
-function CaptionBubble({ line, className, bodyClass, passing, bubbleRef, chatter, reaction, hint }: Props) {
+function CaptionBubble({ line, className, bodyClass, passing, bubbleRef, chatter, reaction, hint, scrollableText }: Props) {
   const [revealed, setRevealed] = useState(false);
   const lt = useStore((state) => state.settings.lt);
   const ipa = useStore((state) => state.settings.ipa);
@@ -70,14 +71,15 @@ function CaptionBubble({ line, className, bodyClass, passing, bubbleRef, chatter
   const save = () => saveNpcCaption(line);
   const label = saved ? PHRASE_CARD_UI.inCards : PHRASE_CARD_UI.add;
   const textClass = "npc-caption-text street-bubble-text" + (bodyClass ? " " + bodyClass : "");
+  const textButton = <button className={textClass} type="button" data-pad-aux aria-expanded={translation}
+    onClick={() => { save(); setRevealed((value) => !value); extendNpcCaption(line, !revealed); }}>{copy}</button>;
   return <div className={`npc-caption phrase-save-row${className ? " " + className : ""}`} ref={bubbleRef}
     role="group" aria-expanded={translation} data-npc-caption data-line={line.key}
     data-chatter={chatter} data-reaction={reaction} data-passing-line={passing ? "" : undefined}
     data-caption-details={translation || ipa || undefined} aria-live="polite" onKeyDown={keepKey} onKeyUp={keepKey}>
     {passing ? <PassingLineTap line={passing.line} className={textClass} tool={passing.tool}
       onTap={(action) => { if (action === "pin") save(); passing.onTap?.(action); }}>{copy}</PassingLineTap>
-      : <button className={textClass} type="button" data-pad-aux aria-expanded={translation}
-          onClick={() => { save(); setRevealed((value) => !value); extendNpcCaption(line, !revealed); }}>{copy}</button>}
+      : scrollableText ? <div className="npc-caption-scroll">{textButton}</div> : textButton}
     <div className="npc-caption-tools">
       <button type="button" className="toggle" aria-pressed={lt} aria-label={L("Vertimas")}
         title={L("Lietuviškas vertimas (L) · visas sakinys lietuviškai (N)")} data-pad-aux onClick={() => {
