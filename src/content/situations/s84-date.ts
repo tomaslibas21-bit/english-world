@@ -1716,7 +1716,7 @@ export const date: SituationDef = {
         { flags: { 0: "“Have” in a yes/no question = the particle ar; the perfect sits on esi buvęs (linked to “been”)." } }),
     ],
     travel_yes_react: [
-      t("Lucky you! | I | went | there | last | summer.", "Tau pasisekė! | Aš | buvau | ten | praėjusią | vasarą.", "Tau pasisekė! Aš ten buvau praėjusią vasarą."),
+      t("Lucky you! | I | went | there | last | summer.", "Tau pasisekė! | Aš | nuvažiavau | ten | praėjusią | vasarą.", "Tau pasisekė! Aš ten buvau praėjusią vasarą."),
       t("Me | too! | Wasn't | it | amazing?", "Aš | irgi! | Argi nebuvo | tai | nuostabu?", "Aš irgi! Argi ne nuostabu?"),
     ],
     travel_no_react: [
@@ -1788,7 +1788,7 @@ export const date: SituationDef = {
     ],
     // the check
     not_ordered_yet: [
-      t("Ha! | We | haven't | even | ordered | yet!", "Cha! | Mes | — | net | neužsisakėme | dar!", "Cha! Mes dar net neužsisakėme!",
+      t("Ha! | We | haven't even ordered | yet!", "Cha! | Mes | net neužsisakėme | dar!", "Cha! Mes dar net neužsisakėme!",
         { flags: { 2: "“haven't … ordered” is split by “even”: the negated verb neužsisakėme stands under “ordered”." } }),
     ],
     // "Let's split the check." after ordering, before the check comes
@@ -2122,6 +2122,7 @@ export const date: SituationDef = {
 
   merges: {
     ...eveningMerges,
+    "haven't even ordered": { reason: "grammatical_fusion", split: "haven't → — + even → net + ordered → užsisakėme hides the negation in the verb; Lithuanian puts it on the verb: net neužsisakėme.", minimal: "Three words." },
     "a little": { reason: "lexical_expression", split: "a → — + little → mažas gives “small”; the quantifier “a little” = truputį.", minimal: "Two words." },
     "instead of": { reason: "lexical_expression", split: "instead → vietoj + of → — leaves “of” without a word; contrast = o ne / vietoj.", minimal: "Two words." },
     "there you are": { reason: "lexical_expression", split: "there → ten, you → tu, are → esi is a literal location; greeting someone who arrives = štai ir tu.", minimal: "The whole greeting." },
