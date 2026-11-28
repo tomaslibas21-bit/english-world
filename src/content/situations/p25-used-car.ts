@@ -967,6 +967,7 @@ export const usedCar: SituationDef = {
     // --- arriving -------------------------------------------------------------------------
     about_ad: { patterns: [
       "i saw your @ad [on saturday | online | yesterday | in the paper | on the internet | on facebook] #h:saw_ad",
+      "i saw your add on saturday #h:saw_ad",
       "i saw the @ad [on saturday | online | yesterday | in the paper | on the internet | on facebook]", "[yes] that is me",
       "i (read | found) (your | the) @ad", "i am the (person | one | guy | lady | woman | man) who called [you]",
       "(the | your) (car | convertible) is still (for sale | for sell | available)", "is the (car | convertible) still for sell",

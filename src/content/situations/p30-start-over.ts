@@ -290,6 +290,9 @@ export const startOver: SituationDef = {
     ] },
     why_silent: { patterns: [
       "pride is a heavy coat [and i wore it too long] #h:heavy_coat #pride",
+      // Chrome heard the contracted opening this way in the live lesson.
+      "rides at heavy coat [and i wore it too long] #h:heavy_coat #pride",
+      "brides a heavy coat [and i wore it too long] #h:heavy_coat #pride",
       "i wore (it | my pride) too long #pride",
       "i was @proud [to call [you] | to pick up the phone | to say sorry | to apologize] #h:proud_call #pride",
       "(pride | my pride | stupid pride | my stupid pride) #pride",

@@ -6,7 +6,7 @@ import { NPCS } from "../../content/npcs";
 import { coachVoice, npcVoice } from "../../content/voices";
 import type { Sentence } from "../../convo/compose";
 import { createSpeechAttempt, speechSupported } from "../../convo/speech";
-import { answerProgress, bestAnswer, conversationLine } from "../kit/lines";
+import { answerProgress, conversationLine, surfAnswer } from "../kit/lines";
 import { useStore } from "../../state/store";
 import { countPlay } from "../../state/playStats";
 import { keepPhrases } from "../kit/phrases";
@@ -36,7 +36,6 @@ const CARDS = new Set([
 const KEEPS_PICTURE = new Set(["good1", "good2", "good3", "r_exact", "not_yet", "ride_q", "easy"]);
 const KNOWN = 7, HESITATE = 2;
 const RIDE_DOES = new Set<Do>(["left", "right", "down", "fwd", "steady", "jump"]);
-const HEARD_ENOUGH = 0.75, HEARD_ONLY = 0.6;
 const UNSUPPORTED: SurfUi["mic"] = { status: "unsupported", heard: "" };
 const voiceLevel = () => audio.level();
 const voiceVowel = () => audio.vowel();
@@ -368,8 +367,8 @@ export class SurfPlay {
         if (this.speech !== attempt || this.logic?.choice !== turn || !this.acceptingInput || useStore.getState().hud.panel) return;
         this.speech = null;
         attempt.dispose();
-        const top = bestAnswer(options, (option) => option.s.en, [text, ...alts]);
-        if (top && top.score >= (options.length === 1 ? HEARD_ONLY : HEARD_ENOUGH)) { this.unclear = 0; this.logic?.choose(top.option.cue, true); return; }
+        const answer = surfAnswer(options, (option) => option.s.en, [text, ...alts]);
+        if (answer) { this.unclear = 0; this.logic?.choose(answer.cue, true); return; }
         // something else was heard: it is shown, and the microphone listens again (a few times, then it rests)
         this.unclear++;
         useSurf.getState().set({ mic: { status: this.unclear < 3 ? "unclear" : "off", heard: text.trim() } });

@@ -64,7 +64,7 @@ const F_GIVE_FB = "“give (feedback)” = pasakyti (pastabų).";
 
 const BACON = ent("bacon", "bacon", "šoninė/šoninės/šoninei/šoninę/šonine/šoninėje", "f", { art: "", chip: "šoninė", forms: ["smoked bacon", "bacon bits"] });
 const THYME = ent("thyme", "thyme", "čiobreliai/čiobrelių/čiobreliams/čiobrelius/čiobreliais/čiobreliuose", "m",
-  { art: "", chip: "čiobreliai", forms: ["fresh thyme"], attrs: { ltPl: true } });
+  { art: "", chip: "čiobreliai", forms: ["fresh thyme", "time"], attrs: { ltPl: true } });
 const CREAM = ent("cream", "cream", "grietinėlė/grietinėlės/grietinėlei/grietinėlę/grietinėle/grietinėlėje", "f",
   { art: "", chip: "grietinėlė", forms: ["heavy cream", "fresh cream", "whipping cream"] });
 
