@@ -1567,7 +1567,7 @@ export const usedCar: SituationDef = {
       t("¡Claro! | Aquí | están | las | llaves. | Dele | una | vuelta | a | la | manzana.", "Sure! | Here | are | the | keys. | Give it | a | spin | around | the | block.", "Sure! Here are the keys. Take her around the block."),
     ],
     drive_back: [
-      t("¡Qué | rápido | regresó! | ¿Y? | ¿Qué | le | pareció?", "How | fast | you came back! | So? | What | to you | did it seem?", "Back so soon! So? What do you think?", { spain: t("¡Qué | rápido | ha vuelto! | ¿Y? | ¿Qué | le | ha parecido?", "How | fast | you've come back! | So? | What | to you | has it seemed?", "Back so soon! So? What do you think?") }),
+      t("¡Qué | rápido | regresó! | ¿Y? | ¿Qué | le | pareció?", "How | fast | you came back! | So? | What | to you | did it seem?", "Back so soon! So? What do you think?", { spain: t("¡Uy! | ¡Qué | rápido | ha vuelto! | ¿Y? | ¿Qué | le | ha parecido?", "Whoa! | How | fast | you've come back! | So? | What | to you | has it seemed?", "Whoa! Back so soon! So? What do you think?") }),
       t("¿Ya | de regreso? | ¿Y? | ¿Le | robó | el | corazón?", "Already | back? | So? | (From) you | did it steal | the | heart?", "Back already? Well? Did she steal your heart?", { spain: t("¿Ya | de vuelta? | ¿Y? | ¿Le | ha robado | el | corazón?", "Already | back? | So? | (From) you | has it stolen | the | heart?", "Back already? Well? Did she steal your heart?") }),
     ],
     opinion_again: [t("Entonces, | ¿cómo | lo | sintió?", "So, | how | it | did you feel?", "So, how did she drive?", { spain: t("Entonces, | ¿qué tal | lo | ha notado?", "So, | how | it | have you found?", "So, how did she drive?") })],
@@ -1606,7 +1606,7 @@ export const usedCar: SituationDef = {
     confirm_full: [t("Entonces… | {$price}, | ¿sin | regatear?", "So… | {$price}, | without | haggling?", "So… {$price}, no haggling?")],
     lowball: [t("¡Ja! | Por | ese | precio | le | vendo | el | radio.", "Ha! | For | that | price | (to) you | I'll sell | the | radio.", "Ha! For that price, you can have the radio.", { spain: t("¡Ja! | Por | ese | precio | le | vendo | la | radio.", "Ha! | For | that | price | (to) you | I'll sell | the | radio.", "Ha! For that price, you can have the radio.") })],
     lowball2: [t("Probemos | con | un | número | que | no me haga | llorar.", "Let's try | with | a | number | that | doesn't make me | cry.", "Let's try a number that won't make me cry.")],
-    backwards: [t("¡Oiga, | eso | es | menos | que | antes!", "Hey, | that | is | less | than | before!", "Wait, that's less than before!")],
+    backwards: [t("¡Ay, | oiga, | eso | es | menos | que | antes!", "Oh, | hey, | that | is | less | than | before!", "Oh, wait, that's less than before!", { neutral: t("¡Oiga, | eso | es | menos | que | antes!", "Hey, | that | is | less | than | before!", "Wait, that's less than before!") })],
     counter: [
       t("Podría | dejárselo | en | {$price}.", "I could | let you have it | for | {$price}.", "I could do {$price}.", { flags: { 1: F_DEJAR } }),
       t("Le | puedo | bajar | a | {$price}. | Me duele, | pero | bueno.", "(For) you | I can | lower it | to | {$price}. | It hurts me, | but | okay.", "I can come down to {$price}. It hurts, but okay."),
@@ -1679,7 +1679,7 @@ export const usedCar: SituationDef = {
     pay_reask: [t("Bueno, | ¿cómo | le | hacemos?", "Okay, | how | — | should we do it?", "Okay, so how do you want to do it?",
       { flags: { 2: "Mexican: ¿cómo le hacemos? = how should we do it; this le stands for nothing in particular." },
         neutral: t("Bueno, | ¿cómo | lo | hacemos?", "Okay, | how | it | should we do?", "Okay, so how do you want to do it?", { flags: {} }) })],
-    pay_later: [t("Claro. | Pero | primero | pongámonos | de acuerdo | en | el | precio.", "Sure. | But | first | let's get | in agreement | on | the | price.", "Sure. But first, let's agree on a price.")],
+    pay_later: [t("¡Ay, | claro! | Pero | primero | pongámonos | de acuerdo | en | el | precio.", "Oh, | sure! | But | first | let's get | in agreement | on | the | price.", "Oh, sure! But first, let's agree on a price.", { neutral: t("Claro. | Pero | primero | pongámonos | de acuerdo | en | el | precio.", "Sure. | But | first | let's get | in agreement | on | the | price.", "Sure. But first, let's agree on a price.") })],
     pay_cash_r: [t("¿En efectivo? | Música | para | mis | oídos.", "In cash? | Music | to | my | ears.", "Cash? Music to my ears.")],
     pay_cash_ok: [t("¡Perfecto! | Música | para | mis | oídos.", "Perfect! | Music | to | my | ears.", "Perfect! Music to my ears.")],
     pay_transfer_r: [t("Una | transferencia | también | está bien. | Le | mando | mis | datos | por | mensaje.", "A | transfer | also | is fine. | (To) you | I'll send | my | details | by | message.", "A bank transfer works too. I'll text you my details.")],
@@ -1697,7 +1697,7 @@ export const usedCar: SituationDef = {
     title_keys: [t("Aquí | tiene | las | llaves, | la | factura | endosada | a | su | nombre | y | la | tarjeta | de | circulación. | Es | todo | suyo.",
       "Here | you have | the | keys, | the | invoice | signed over | in | your | name | and | the | card | of | circulation. | It's | all | yours.",
       "Here are the keys, the factura signed over to you and the registration card. She's all yours.", { flags: { 5: F_FACTURA, 6: "endosada: signed over on its back to the new owner.", 12: F_TARJETA } })],
-    be_good: [t("Trátelo | bien. | Le encanta | la | carretera | de | la | costa.", "Treat it | well. | It loves | the | road | of | the | coast.", "Be good to her. She loves the coast road.")],
+    be_good: [t("Trátelo | bien. | Le encanta | la | carretera | de | la | costa.", "Treat it | well. | It loves | the | road | of | the | coast.", "Be good to her. She loves the coast road.", { spain: t("Trátelo | bien, | ¿eh? | Le encanta | la | carretera | de | la | costa.", "Treat it | well, | eh? | It loves | the | road | of | the | coast.", "Be good to her, okay? She loves the coast road.") })],
     all_yours: [t("¡Ya | es | todo | suyo!", "Now | it's | all | yours!", "She's all yours now!")],
     bye_deal: [
       t("Fue | un | placer | hacer | negocios | con | usted.", "It was | a | pleasure | to do | business | with | you.", "It was a pleasure doing business with you.",

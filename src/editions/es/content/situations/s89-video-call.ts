@@ -1069,7 +1069,7 @@ export const videoCall: SituationDef = {
       t("Ah, | perdón. | Bueno, | sigamos.", "Oh, | sorry. | Okay, | let's go on.", "Oh, sorry. Okay, let's keep going."),
     ],
     first_ask: [
-      t("Ahora, | vamos | con | las | actualizaciones. | ¿Quién | empieza?", "Now, | let's go | with | the | updates. | Who | starts?", "Okay, quick updates. Who wants to go first?"),
+      t("Ahora, | vamos | con | las | actualizaciones. | ¿Quién | empieza?", "Now, | let's go | with | the | updates. | Who | starts?", "Okay, quick updates. Who wants to go first?", { spain: t("Vale, | pues | vamos | con | las | actualizaciones. | ¿Quién | empieza?", "Okay, | so | let's go | with | the | updates. | Who | starts?", "Okay, quick updates. Who wants to go first?") }),
       t("Muy | bien, | actualizaciones | rápidas. | ¿Quién | quiere | empezar?", "Very | good, | updates | quick. | Who | wants | to start?", "Okay, quick updates. Who wants to go first?"),
     ],
     // "¿Quién empieza?" again after a side question or "¡Felicidades!" (not the whole "vamos con las actualizaciones" again)

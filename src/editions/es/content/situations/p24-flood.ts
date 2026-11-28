@@ -1620,7 +1620,8 @@ export const flood: SituationDef = {
       t("Entonces, | ¿cómo | le | ayudo?", "So, | how | (to) you | I-help?", "So, how can I help?"),
     ],
     gr_send_q: [t("¿Quiere | que | le | mande | a | mi | plomero?", "Do you want | that | (to) you | I-send | — | my | plumber?", "Want me to send my plumber?",
-      { flags: { 4: F_PERSONAL_A }, spain: t("¿Quiere | que | le | mande | a | mi | fontanero?", "Do you want | that | (to) you | I-send | — | my | plumber?", "Want me to send my plumber?", { flags: { 4: F_PERSONAL_A } }) })],
+      { flags: { 4: F_PERSONAL_A }, neutral: t("Ah, | ¿quiere | que | le | mande | a | mi | plomero?", "Oh, | do you want | that | (to) you | I-send | — | my | plumber?", "Oh, want me to send my plumber?", { flags: { 5: F_PERSONAL_A } }),
+        spain: t("¿Quiere | que | le | mande | a | mi | fontanero?", "Do you want | that | (to) you | I-send | — | my | plumber?", "Want me to send my plumber?", { flags: { 4: F_PERSONAL_A } }) })],
     gr_offer_a: [
       t("Hoy... | mmm. | Mi | plomero | tiene | la | agenda | llena.", "Today... | hmm. | My | plumber | has | the | schedule | full.",
         "Today... hmm. My plumber is booked solid.", { spain: t("Hoy... | mmm. | Mi | fontanero | tiene | la | agenda | llena.", "Today... | hmm. | My | plumber | has | the | schedule | full.", "Today... hmm. My plumber is booked solid.") }),

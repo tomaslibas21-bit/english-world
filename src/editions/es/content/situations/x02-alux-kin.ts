@@ -187,7 +187,7 @@ export const aluxKin: SituationDef = {
       t("¡Qué | bonito | nombre! | Mucho gusto.", "What | pretty | name! | Nice to meet you.", "What a lovely name! Nice to meet you."),
     ],
     ask_from: [t("¿Y | de | dónde | vienes?", "And | from | where | you-come?", "And where are you from?")],
-    ask_from_again: [t("Entonces, | ¿de | dónde | eres?", "So, | from | where | are-you?", "So, where are you from?")],
+    ask_from_again: [t("Ah, | entonces, | ¿de | dónde | eres?", "Oh, | so, | from | where | are-you?", "Oh, so where are you from?", { neutral: t("Entonces, | ¿de | dónde | eres?", "So, | from | where | are-you?", "So, where are you from?") })],
     from_far: [t("¡Uy, | de | muy | lejos! | Bienvenid{m:o|f:a} | a | mi | gruta.", "Wow, | from | very | far! | Welcome | to | my | grotto.", "Wow, from far away! Welcome to my grotto.")],
     from_near: [t("Ah, | eso | no | está | tan | lejos. | Bienvenid{m:o|f:a}.", "Oh, | that | not | is | so | far. | Welcome.", "Oh, that's not so far. Welcome.")],
     from_mexico: [t("¡Ah, | de | México! | Entonces | ya | sabes | quiénes | somos | los | aluxes.", "Oh, | from | Mexico! | Then | already | you-know | who | we-are | the | aluxes.",

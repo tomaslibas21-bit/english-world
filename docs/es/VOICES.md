@@ -148,6 +148,14 @@ ledger and `--cap` in that folder, the work folder is only read) and `adopt --fr
 versions into `public/audio-es/`). A cut is refused when it would take out an interjection of the line ("¡Ja!",
 "Mmm,", "¡Ay,"): those are no words for the check, so only their place tells.
 
+**Added words (28 Nov 2026).** Gemini sometimes puts an interjection into a line („¡Órale! Bienvenido a La Ola." for
+„¡Hola! Bienvenido…", „Ay, perdón, son…" for „Perdón, son…"): the score stays above 0.85 and the spoken form leaves
+interjections out, so `check` now also compares the plain words. A word of the list (ay, ah, uy, eh, órale, pues,
+vale, ¿eh?…) that Whisper and Parakeet both hear and the line doesn't say makes the clip `odd: "added"`; a sound-alike
+of one of the line's words ("¿A cómo…?" heard "Ah, ¿cómo…?") or another interjection in place of the line's ("¡Ah!"
+heard "Oh") doesn't count. `retake` hears each new take with Whisper too. Details in docs/VOICING-PLAN.md ("Added
+words").
+
 ### Installing, the manifest and repair versions
 
 `install` copies the clips into `public/audio-es/` with `manifest.json` (`{ key: seconds }`) and

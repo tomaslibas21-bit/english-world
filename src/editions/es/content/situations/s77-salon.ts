@@ -838,7 +838,7 @@ export const salon: SituationDef = {
       "Sorry, pesos only. But we take cards or bank transfers.",
         { spain: t("Perdona, | solo | pesos. | Pero | aceptamos | tarjeta | o | transferencia.", "Sorry, | only | pesos. | But | we-accept | card | or | transfer.", "Sorry, pesos only. But we take cards or bank transfers.") })],
     atm_line: [t("En | el | banco, | aquí | cruzando | la | calle.", "At | the | bank, | here | crossing | the | street.", "At the bank, right across the street.")],
-    thanks_tip: [t("¡Ay, | muchas | gracias!", "Oh, | many | thanks!", "Aw, thank you so much!"), t("¡Qué | detalle, | muchas | gracias!", "What a | kind gesture, | many | thanks!", "That's so nice of you! Thank you!")],
+    thanks_tip: [t("¡Ay, | muchas | gracias!", "Oh, | many | thanks!", "Aw, thank you so much!"), t("¡Ay, | qué | detalle, | muchas | gracias!", "Oh, | what a | kind gesture, | many | thanks!", "Oh, that's so nice of you! Thank you!", { spain: t("¡Qué | detalle, | muchas | gracias!", "What a | kind gesture, | many | thanks!", "That's so nice of you! Thank you!") })],
     paid: [t("¡Gracias!", "Thanks!", "Thank you!"), t("Perfecto, | gracias.", "Perfect, | thanks.", "Perfect, thanks!")],
     no_problem: [t("No hay problema.", "No problem.", "No problem.")],
 
