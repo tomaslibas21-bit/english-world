@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { BEACH_Z, ROADS, SEA_Z, WORLD } from "../src/game/world/layout";
 import { BAY, floorY, sandY } from "../src/game/water";
-import { Color, Group, Mesh, Raycaster, Vector3 } from "three";
+import { Color, Group, Mesh, PerspectiveCamera, Raycaster, Vector3, type BufferGeometry, type ShaderMaterial } from "three";
 import { collisionRanges } from "../src/game/collisionGeometry";
 import { buildTown, HILL_MARGIN, type Town } from "../src/game/world/town";
 import { NavGrid } from "../src/game/nav";
@@ -358,6 +358,109 @@ describe("the shared cave", () => {
     const restored = caveRules.normalize({ ...quest.save, lit: [...quest.save.lit, "bad", "tide-1"], passed: [...quest.save.passed, "bram"] });
     expect(restored).toEqual(quest.save);
     expect(caveRules.gateMask(restored)).toBe(63);
+  });
+
+  it("fits the four engraving corners against the actual quiz on both screens", () => {
+    const { space } = zone.view, stone = CHAMBERS[0].stones[0];
+    const normal = new Vector3(Math.sin(stone.rot), 0, Math.cos(stone.rot));
+    const face = new Vector3(stone.x, 1.45, stone.z).addScaledVector(normal, 0.235);
+    for (const [width, height, left, top] of [[390, 844, 16, 350], [1280, 800, 878, 220], [844, 390, 205, 135]]) {
+      const portrait = width < height, lens = new PerspectiveCamera(50, width / height);
+      lens.position.set(-12, 2.2, -24.1);
+      const shot = caveCode.aimStone(space, stone, lens, { width, height }, { left, top }, portrait);
+      expect(shot).not.toBeNull();
+      expect(space.inside(shot!.pos)).toBe(false);
+      expect(shot!.pos.clone().sub(face).dot(normal)).toBeGreaterThan(0);
+      lens.position.copy(shot!.pos);
+      lens.lookAt(shot!.look);
+      lens.updateMatrixWorld();
+      for (const x of [-0.37, 0.37]) for (const y of [-0.37, 0.37]) {
+        const corner = face.clone().add(new Vector3(normal.z * x, y, -normal.x * x));
+        expect(space.free(lens.position, corner)).toBeCloseTo(1);
+        const image = corner.project(lens);
+        const px = (1 + image.x) * width / 2, py = (1 - image.y) * height / 2;
+        expect(px).toBeGreaterThanOrEqual(16);
+        expect(px).toBeLessThanOrEqual((portrait ? width : left) - 16);
+        if (portrait) expect(py).toBeLessThanOrEqual(top - 16);
+      }
+    }
+  });
+
+  it("adds three staggered accents to the existing batch and fades the gate over 1.4 seconds", () => {
+    const demo = buildCaveZone({ lit: ["tide-1", "tide-2"], passed: ["bram"] }, () => {});
+    try {
+      const stone = CHAMBERS[0].stones[2], camera = new PerspectiveCamera(50, 390 / 844);
+      const veil = demo.group.getObjectByName("gate-g2") as Mesh<BufferGeometry, ShaderMaterial>;
+      const sparks = demo.group.getObjectByName("cave-sparks") as Mesh<BufferGeometry, ShaderMaterial>;
+      const seeds = sparks.geometry.attributes.aSeed;
+      const positions = sparks.geometry.attributes.position;
+      const at = new Vector3(stone.x, 0, stone.z);
+      const before = demo.group.children.length;
+      demo.view.setGate("g2", true);
+      demo.view.celebrateGate!("g2", stone);
+      const pulses = [];
+      for (let i = 0; i < seeds.count; i++) if (seeds.getW(i) === 6 && positions.getY(i) > -90) {
+        pulses.push([seeds.getZ(i), positions.getX(i), positions.getZ(i)]);
+      }
+      expect(pulses.map(([delay]) => Math.round(delay * 1000))).toEqual([0, 180, 360]);
+      expect(Math.hypot(pulses[0][1] - stone.x, pulses[0][2] - stone.z)).toBeLessThan(2);
+      const gate = caveRules.config.gates.find(({ id }) => id === "g2");
+      camera.position.set(2.05, 2.2, -32);
+      const shot = caveCode.aimStone(demo.view.space, stone, camera, { width: 390, height: 844 },
+        { left: 16, top: 355 }, true, gate);
+      expect(shot).not.toBeNull();
+      camera.position.copy(shot!.pos);
+      camera.lookAt(shot!.look);
+      camera.updateMatrixWorld();
+      const first = new Vector3(pulses[0][1], 0.62, pulses[0][2]);
+      expect(demo.view.space.free(camera.position, first)).toBeCloseTo(1);
+      const visible = first.project(camera);
+      expect(Math.abs(visible.x)).toBeLessThan(0.92);
+      expect((1 - visible.y) * 844 / 2).toBeLessThan(602);
+      expect(demo.group.children).toHaveLength(before);
+      demo.view.update(0.7, 0.7, camera, at, 844);
+      expect(veil.material.uniforms.uOpen.value).toBeCloseTo(0.5);
+      expect(veil.visible).toBe(true);
+      demo.view.update(1.4, 0.7, camera, at, 844);
+      expect(veil.material.uniforms.uOpen.value).toBe(1);
+      expect(veil.visible).toBe(false);
+    } finally { demo.quest.dispose(); }
+  });
+
+  it("leads into the first hall on the tree's left when the slab is hidden", () => {
+    const { space } = zone.view;
+    const stone = CHAMBERS[0].stones[0];
+    const shot = caveCode.aimBramDirection(space, { x: 0.3, z: -2.5 }, stone);
+    expect(shot.cue).toBeDefined();
+    expect(shot.cue!.x).toBeLessThan(0);
+    expect(shot.cue!.z).toBeGreaterThan(stone.z);
+    expect(space.free(shot.pos, shot.cue!)).toBeCloseTo(1);
+  });
+
+  it("keeps the gate, first light and learner's pack clear in the first shoulder view", () => {
+    const { space } = zone.view;
+    const gate = caveRules.config.gates.find(({ id }) => id === "g2")!;
+    const stone = CHAMBERS[0].stones[2], at = new Vector3(2.05, 0, -37.6);
+    for (const [width, height, dockTop] of [[390, 844, 614], [1280, 800, 752]]) {
+      const lens = new PerspectiveCamera(50, width / height);
+      const shot = caveCode.aimGatePassage(space, at, 1.75, stone, gate, lens, { width, height }, dockTop);
+      expect(shot).toBeDefined();
+      lens.fov = shot!.fov;
+      lens.updateProjectionMatrix();
+      lens.position.copy(shot!.pos);
+      lens.lookAt(shot!.look);
+      lens.updateMatrixWorld();
+      expect(space.inside(lens.position)).toBe(false);
+      expect(lens.position.distanceTo(at)).toBeLessThan(8);
+      const pack = at.clone().addScaledVector(new Vector3(at.x - gate.x, 0, at.z - gate.z).normalize(), 0.42).setY(0.46 * 1.75);
+      for (const p of [pack, new Vector3(0.57, 0.62, -39.58), new Vector3(-6, 0.52, -40),
+        new Vector3(gate.x, 0.52, gate.z), new Vector3(gate.x, 1.8, gate.z)]) {
+        expect(space.free(lens.position, p)).toBe(1);
+        p.project(lens);
+        expect(Math.abs(p.x)).toBeLessThan(1 - 32 / width);
+        expect((1 - p.y) * height / 2).toBeLessThan(dockTop - 16);
+      }
+    }
   });
 
   it("restores a position beyond a closed gate and follows behind both dry spawns", () => {

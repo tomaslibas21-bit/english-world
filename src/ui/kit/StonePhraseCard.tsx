@@ -29,11 +29,20 @@ export type StonePhraseCardProps = {
   onReplay(): void;
   onDismiss(): void;
   returnFocus?: HTMLElement | null;
+  onQuizLayout?(panel: DOMRectReadOnly): void;
   quizKeys?: { count: number; pick(index: number): void };
   heading?: ReactNode;
   reveal?: ReactNode;
   quiz?: ReactNode;
   mic?: ReactNode;
+  expedition?: {
+    label: string;
+    exit(): void;
+    docked: boolean;
+    phone: boolean;
+    toggle(): void;
+    text: string;
+  };
 };
 
 const withClass = (base: string, extra?: string) => extra ? `${base} ${extra}` : base;
@@ -61,7 +70,8 @@ function ReadingText({ sentence, ipa, targetLang }: { sentence: Sentence; ipa: b
 
 /** Mount this dialog for one stone opening. The caller owns quiz and playback state. */
 export default function StonePhraseCard({ title, labels = PHRASE_CARD_UI, classNames = {}, targetLang = "en", helperLang = "lt",
-  source, phrase, shown, solved, onReplay, onDismiss, returnFocus, quizKeys, heading, reveal, quiz, mic }: StonePhraseCardProps) {
+  source, phrase, shown, solved, onReplay, onDismiss, returnFocus, onQuizLayout, quizKeys, heading, reveal, quiz, mic, expedition }: StonePhraseCardProps) {
+  const docked = expedition?.docked ?? false;
   const [veil, setVeil] = useState<HTMLDialogElement | null>(null);
   const panel = useRef<HTMLElement>(null);
   const invoker = useRef(returnFocus);
@@ -85,20 +95,52 @@ export default function StonePhraseCard({ title, labels = PHRASE_CARD_UI, classN
   useLayoutEffect(() => {
     if (!veil) return;
     const previous = invoker.current ?? document.activeElement;
-    veil.showModal();
-    panel.current?.focus({ preventScroll: true });
+    if (docked) {
+      veil.show();
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
+    }
+    else {
+      veil.showModal();
+      panel.current?.focus({ preventScroll: true });
+    }
     return () => {
       veil.close();
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
     };
-  }, [veil]);
+  }, [veil, docked]);
+
+  useLayoutEffect(() => {
+    const card = panel.current;
+    if (!veil || solved || !card || !onQuizLayout) return;
+    let measured = "";
+    const measure = () => {
+      const rect = card.getBoundingClientRect();
+      const layout = `${rect.left},${rect.top},${window.innerWidth},${window.innerHeight}`;
+      if (measured === layout) return;
+      measured = layout;
+      onQuizLayout(rect);
+    };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(card);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [veil, solved, onQuizLayout]);
 
   useLayoutEffect(() => {
     if (!veil) return;
     // WordPopover and NatTip handle Esc at window capture. The stone receives it at document capture next.
     const keyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return;
+      if (docked) {
+        const { conv, hud } = useStore.getState();
+        if (conv.active || hud.panel) return;
+      }
       const key = event.key.toLowerCase();
+      if (docked && key === "r") return; // The world owns R while the expedition dock is nonmodal.
       if (key === "escape") {
         event.preventDefault();
         event.stopPropagation();
@@ -106,7 +148,7 @@ export default function StonePhraseCard({ title, labels = PHRASE_CARD_UI, classN
         return;
       }
       const target = event.target instanceof Element ? event.target : null;
-      if (!veil.contains(target)) event.stopPropagation();
+      if (!docked && !veil.contains(target)) event.stopPropagation();
       if (event.altKey || event.ctrlKey || event.metaKey || target?.closest("input, select, textarea, [contenteditable]:not([contenteditable=false])")) return;
       if (key === " " && target?.closest("button, a, summary, [role=button]")) return;
       const digit = Number(key);
@@ -123,10 +165,18 @@ export default function StonePhraseCard({ title, labels = PHRASE_CARD_UI, classN
     };
     document.addEventListener("keydown", keyDown, true);
     return () => document.removeEventListener("keydown", keyDown, true);
-  }, [veil, solved, quizKeys, dismiss, onReplay]);
+  }, [veil, solved, quizKeys, dismiss, onReplay, docked]);
 
-  const dialog = <dialog ref={setVeil} className={withClass("stone-phrase-veil", classNames.veil)} aria-label={title}
-    onKeyDown={(event) => event.stopPropagation()}
+  const dialog = <dialog ref={setVeil} className={[
+    withClass("stone-phrase-veil", classNames.veil),
+    expedition && "stone-expedition",
+    expedition?.phone && "stone-phrase-phone",
+    expedition && solved && "stone-phrase-study",
+    docked && "stone-phrase-docked",
+  ].filter(Boolean).join(" ")} aria-label={title}
+    onKeyDown={(event) => {
+      if (!docked || event.key === "Enter" || event.key === " ") event.stopPropagation();
+    }}
     onCancel={(event) => { event.preventDefault(); event.stopPropagation(); dismiss(); }}
     onPointerDown={(event) => {
       event.stopPropagation();
@@ -152,18 +202,27 @@ export default function StonePhraseCard({ title, labels = PHRASE_CARD_UI, classN
       event.stopPropagation();
       const outside = backdropClick.current && event.target === event.currentTarget;
       backdropClick.current = false;
-      if (outside) { event.preventDefault(); dismiss(); }
+      if (outside && !docked) { event.preventDefault(); dismiss(); }
     }}>
-    <section ref={panel} tabIndex={-1} data-pad-scope="glyph" className={withClass("stone-phrase-card", classNames.card) + (solved ? " solved" : "")}>
+    <section ref={panel} tabIndex={-1} data-pad-scope={docked ? undefined : "glyph"} className={withClass("stone-phrase-card", classNames.card) + (solved ? " solved" : "")}>
       <header className="stone-phrase-header">
         <div className={withClass("stone-phrase-heading", classNames.heading)}>{heading ?? <h2>{title}</h2>}</div>
+        {expedition && solved && !docked && <button type="button" className="btn soft stone-phrase-fold"
+          aria-label={title} title={title} aria-expanded onClick={expedition.toggle}><Icon name="chevronDown" size={18} /></button>}
         <GameExit iconOnly className={classNames.close} label={labels.close} aria-keyshortcuts="Escape"
           onClick={(event) => { event.stopPropagation(); dismiss(); }} />
       </header>
       <div className={withClass("stone-phrase-reading", classNames.reading)}>
         <div className="stone-phrase-controls">
           <button type="button" className={withClass("stone-phrase-replay", classNames.replay)} aria-label={labels.replay} title={labels.replay}
-            onClick={onReplay}><Icon name="speaker" size={20} /></button>
+            onClick={onReplay} onTouchEnd={docked ? (event) => {
+              const touch = event.changedTouches[0];
+              if (!touch || !event.currentTarget.contains(document.elementFromPoint(touch.clientX, touch.clientY))) return;
+              event.preventDefault();
+              onReplay();
+            } : undefined}><Icon name="speaker" size={20} /></button>
+          {expedition && docked && <button type="button" className="stone-phrase-expand" aria-expanded={false}
+            onClick={expedition.toggle}><span lang={targetLang}>{expedition.text}</span><Icon name="chevronUp" size={16} /></button>}
           <div className="toggles">
             <button type="button" className={"toggle" + (lt ? " on" : "")} onClick={() => flip("lt")}
               title={labels.translationTitle} aria-pressed={lt}>{labels.translation}</button>
@@ -184,6 +243,7 @@ export default function StonePhraseCard({ title, labels = PHRASE_CARD_UI, classN
       {!solved && quiz}
       {!solved && mic}
     </section>
+    {expedition && !docked && <GameExit corner label={expedition.label} data-pad-back={undefined} onClick={expedition.exit} />}
   </dialog>;
   return typeof document === "undefined" ? dialog : createPortal(dialog, document.body);
 }

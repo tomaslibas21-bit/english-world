@@ -19,6 +19,7 @@ import { aheadOnArc, pushOutOfBox, startles } from "./rides/drive";
 
 const crossStreets = ROADS.filter((road) => road.x1 === road.x2);
 export type DrivenCar = { x: number; z: number; heading: number };
+type TaxiTraffic = { halfWidth: number; bay?: { x: number; z: number } };
 
 /** A townsperson: one who strolls between places ("walk"), sits at a café table or on a bench ("sit"), or stands
  *  chatting with someone ("stand"). */
@@ -106,6 +107,7 @@ export interface TrafficCar {
   damagedBody?: THREE.Mesh;
   byT?: number;
   brakingForPlayer?: boolean;
+  taxiYield?: "clearing" | "crossing" | "bay";
   /** Its hood, roof and trunk as pieces with a height (ledges.ts, from its model: carLedges) read at `at`, shifted to
    *  the car's current position in `now`. */
   decks?: { at: number; pieces: Piece[]; x: number; now: Piece[] };
@@ -352,7 +354,7 @@ export class Ambient {
     return { female: w.female };
   }
 
-  update(dt: number, player: THREE.Vector3, feet = player.y, air = false, driven?: DrivenCar, onFoot = !this.riding) {
+  update(dt: number, player: THREE.Vector3, feet = player.y, air = false, driven?: DrivenCar, onFoot = !this.riding, taxi?: TaxiTraffic) {
     this.learner.set(player.x, player.y + 1.5, player.z);
     // at most one path search every 0.3 s (a long search takes a few milliseconds)
     this.pathCooldown -= dt;
@@ -372,7 +374,7 @@ export class Ambient {
           dogStepClear);
       }
     }
-    for (const c of this.cars) this.updateCar(c, dt, player, feet, air, onFoot, driven);
+    for (const c of this.cars) this.updateCar(c, dt, player, feet, air, onFoot, driven, taxi);
   }
 
   nearbyWalker(x: number, z: number, range: number, accepts?: (point: THREE.Vector3) => boolean) {
@@ -503,7 +505,8 @@ export class Ambient {
     return ahead;
   }
 
-  private updateCar(c: Car, dt: number, player: THREE.Vector3, feet: number, air: boolean, onFoot: boolean, driven?: DrivenCar) {
+  private updateCar(c: Car, dt: number, player: THREE.Vector3, feet: number, air: boolean, onFoot: boolean, driven?: DrivenCar, taxi?: TaxiTraffic) {
+    c.taxiYield = undefined;
     if (c.hidden > 0) {
       c.brakingForPlayer = false;
       c.hidden -= dt;
@@ -568,7 +571,21 @@ export class Ambient {
       if (behind < 0 && behind > -21 && Math.abs(driven.z - c.lane) < 5.1 && Math.abs(alongLane) < 0.78
         && crossStreets.some((road) => Math.abs(driven.x - road.x1) < road.w * 0.5
           && c.lane >= road.z1 - 3 && c.lane <= road.z2 + 3)) {
-        want = Math.min(want, Math.max(0, (-behind - c.half.x - 4.1) * 1.1));
+        // A car already across the taxi's path clears it first. The physical ride-box gap still
+        // stops traffic for a cab whose body is in the lane.
+        const committed = taxi && -behind < h.x + taxi.halfWidth + 0.35;
+        if (taxi) c.taxiYield = committed ? "clearing" : "crossing";
+        if (!committed) want = Math.min(want, Math.max(0, (-behind - h.x - 4.1) * 1.1));
+      }
+    }
+    const bay = taxi?.bay;
+    if (bay && Math.abs(bay.z - c.lane) < 6) {
+      // Hold arriving traffic outside the parking approach. Cars already inside continue through.
+      const room = (bay.x - c.x) * c.dir - 23 - h.x;
+      if (room >= 0) {
+        const limit = room * 1.4;
+        if (limit < want) c.taxiYield = "bay";
+        want = Math.min(want, limit);
       }
     }
     // A car that was already standing still waits for the player to get off.

@@ -27,7 +27,7 @@ export function coachWords(step: CoachStep, touch: boolean): [string, string] {
   }
 }
 
-export function Guide({ visible, portrait, walking, namedTalk }: { visible: boolean; portrait: boolean; walking: boolean; namedTalk: boolean }) {
+export function Guide({ visible, portrait, walking, namedTalk, photoDock = false }: { visible: boolean; portrait: boolean; walking: boolean; namedTalk: boolean; photoDock?: boolean }) {
   const c = useStore((s) => s.hud.coach);
   const touch = useStore((s) => s.hud.showTouch);
   const radioOn = useRadio((s) => s.on);
@@ -35,28 +35,28 @@ export function Guide({ visible, portrait, walking, namedTalk }: { visible: bool
   useEffect(() => { if (radioOn) coach.did("radio"); }, [radioOn, c?.step]);
   if (!c) return null;
   const { step } = c;
-  const compact = portrait && ((namedTalk && (walking || (step !== "walk" && step !== "list")))
+  const compact = photoDock || portrait && ((namedTalk && (walking || (step !== "walk" && step !== "list")))
     || (walking && (step === "run" || step === "jump" || step === "radio")));
-  return <GuideCard key={step} c={c} visible={visible} touch={touch} compact={compact} />;
+  return <GuideCard key={`${step}-${photoDock}`} c={c} visible={visible} touch={touch} compact={compact} photoDock={photoDock} />;
 }
 
-function GuideCard({ c, visible, touch, compact }: { c: NonNullable<HudState["coach"]>; visible: boolean; touch: boolean; compact: boolean }) {
+function GuideCard({ c, visible, touch, compact, photoDock }: { c: NonNullable<HudState["coach"]>; visible: boolean; touch: boolean; compact: boolean; photoDock: boolean }) {
   const [expanded, setExpanded] = useState(false);
   if (!visible) return null;
   const [title, body] = coachWords(c.step, touch);
   const icon = <span className="coach-icon" aria-hidden><Icon name={c.ok ? "check" : COACH_ICON[c.step]} size={24} strokeWidth={2} /></span>;
   return (
-    <div className={"coach" + (c.ok ? " ok" : "") + (compact ? " coach-compact" : "")} role="status" aria-live="polite">
+    <div className={"coach" + (c.ok ? " ok" : "") + (compact ? " coach-compact" : "") + (photoDock ? " coach-photo-dock" : "")} role="status" aria-live="polite">
       {compact ? <>
         <button className="coach-toggle" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
           {icon}<b>{title}</b><Icon name={expanded ? "chevronUp" : "chevronDown"} size={14} />
         </button>
         {expanded && <p className="coach-body">{body}</p>}
       </> : <>{icon}<div className="coach-text"><b>{title}</b><p>{body}</p></div></>}
-      <div className="coach-row">
+      {(!photoDock || expanded) && <div className="coach-row">
         <button className="coach-skip" onClick={() => coach.finish()}>Daugiau nerodyti</button>
         <button className="btn small coach-next" onClick={() => coach.next()}>Gerai</button>
-      </div>
+      </div>}
     </div>
   );
 }

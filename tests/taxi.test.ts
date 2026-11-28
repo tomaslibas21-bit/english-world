@@ -4,6 +4,7 @@ import { TAXI_CAR, TAXI_ROUTES } from "../src/content/taxi";
 import { TAXI_LINES } from "../src/content/taxi-lines";
 import { NPCS } from "../src/content/npcs";
 import taxi from "../src/content/situations/s66-taxi";
+import { audio } from "../src/game/audio";
 import { Ambient } from "../src/game/ambient";
 import { CameraRig } from "../src/game/camera";
 import { createCharacter } from "../src/game/characters";
@@ -22,7 +23,7 @@ import { buildTown } from "../src/game/world/town";
 import { Colliders } from "../src/game/world/util";
 import { PadButton } from "../src/game/padButtons";
 import { createTaxiMode } from "../src/game/taxi/mode";
-import { approach, approachDistance, checkDecision, inStopZone, resetPose, taxiScore, type Point } from "../src/game/taxi/route";
+import { approach, approachDistance, checkDecision, inStopZone, parkingBayInRange, resetPose, taxiScore, type Point } from "../src/game/taxi/route";
 import { resetTaxiUi, useTaxi } from "../src/game/taxi/store";
 
 const taxiSize = carModelEntry(TAXI.model).collisionBox;
@@ -429,4 +430,43 @@ describe("taxi scoring", () => {
     expect(taxiScore(5, 5, true, 1)).toMatchObject({ tier: "good", points: 6 });
     expect(taxiScore(5, 4, false, 1)).toMatchObject({ tier: "ok", points: 4 });
   });
+});
+
+it("checks and sounds an accepted retry once while keeping its amber pip", () => {
+  const { rides } = makeRides();
+  const sting = vi.spyOn(audio, "sfx").mockImplementation(() => {});
+  const mode = createTaxiMode({
+    rides, add: () => {}, drive: () => {}, standTaxi: { root: new THREE.Group(), fallback: new THREE.Group() },
+  } as unknown as ModeHost)!;
+  const route = TAXI_ROUTES[0], turn = route.decisions[0];
+  const run = { route, phase: "drive", index: 0, first: 0, missed: true, nearTime: 0, spoken: true, pending: false, cue: null };
+  Object.assign(mode, { run });
+  rides.riding = mode.car;
+  rides.resetPosition(mode.car, { x: turn.at.x, z: turn.at.z + 8, rot: 0 });
+  const tick = (dt: number) => mode.update({ dt, time: 0, x: 0, y: 0, brake: false, blocked: false });
+  try {
+    useTaxi.setState({ retry: true });
+    tick(1 / 60);
+    expect(run).toMatchObject({ index: 1, first: 0 });
+    expect(useTaxi.getState()).toMatchObject({ progress: [false], feedback: true, retry: false });
+    expect(sting.mock.calls).toEqual([["taxiTurn", 0.43]]);
+    run.spoken = true;
+    for (let frame = 0; frame < 41; frame++) tick(1 / 60);
+    expect(useTaxi.getState().feedback).toBe(true);
+    tick(1 / 60);
+    expect(useTaxi.getState()).toMatchObject({ progress: [false], feedback: false, retry: false });
+    expect(sting).toHaveBeenCalledTimes(1);
+  } finally {
+    sting.mockRestore();
+    resetTaxiUi();
+  }
+});
+
+it("keeps both painted bay ends available when the last 25 m start before the final turn", () => {
+  const route = TAXI_ROUTES[0], last = route.decisions.length - 1;
+  const turn = route.decisions[last - 1].at, bay = route.decisions[last].at;
+  expect(parkingBayInRange(route, last - 1, turn)).toBe(true);
+  expect(parkingBayInRange(route, last, bay)).toBe(true);
+  expect(parkingBayInRange(route, last - 1, { x: turn.x, z: turn.z + 30 })).toBe(false);
+  expect(parkingBayInRange(route, last - 2, turn)).toBe(false);
 });

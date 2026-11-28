@@ -23,8 +23,8 @@
 .cave-toggle b { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cave-n { flex: none; font-size: .82em; }
 .cave-stones { display: inline-flex; gap: 4px; flex: none; }
-.cave-stones i { width: 8px; height: 8px; border: 1px solid var(--accent); border-radius: 100%; }
-.cave-stones i.on { background: var(--accent); }
+.cave-stones i { width: 10px; height: 10px; border: 1px solid var(--accent); border-radius: 100%; }
+.cave-stones i.on { background: #e4a72a; border-color: #9b6a0b; }
 #cave-details {
   padding: 0 10px 10px;
   overflow-y: auto;
@@ -80,3 +80,20 @@
   background: #249b9e;
 }
 .map-waypoint.town { background: #ffb703; }
+
+.in-cave .cave-exit { position: fixed; z-index: 3; }
+.in-cave .minimap { top: calc(max(10px, env(safe-area-inset-top)) + 52px); }
+.in-cave .toolbar:not(.folds) { top: 242px; }
+.in-cave .toolbar.portrait-toolbar.portrait-toolbar { top: calc(max(10px, env(safe-area-inset-top)) + 146px); }
+.in-cave .cave-card { margin-inline-end: 104px; }
+@media (max-width: 600px) {
+  .in-cave .cave-card { margin-inline-end: 0; }
+}
+.glyph-retry { margin-inline-start: auto; flex: none; opacity: 1; animation: glyph-retry 500ms step-end forwards; }
+.glyph-opt.wrong:has(.glyph-retry) { opacity: 1; }
+.glyph-opt.wrong > :is(kbd, span:not(.glyph-retry)) { opacity: .55; }
+@keyframes glyph-retry { to { visibility: hidden; } }
+.glyph-loading[open] { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; }
+body:has(.stone-phrase-docked.stone-phrase-phone) .in-cave .prompt.touch {
+  bottom: calc(238px + env(safe-area-inset-bottom));
+}

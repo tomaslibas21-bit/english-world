@@ -56,6 +56,7 @@ export const STEPS: Record<Surface, StepSound> = {
 export const LOOPS = {
   /** small waves on sand */
   sea: { file: "sea.mp3", start: 0.15, end: 7.75, gain: 0.5 },
+  cave: { file: "cave-drip-loop.mp3", start: 0.10, end: 29.90, gain: 0.24 },
   /** a market's far-off murmur, no words */
   market: { file: "market.mp3", start: 0.15, end: 7.95, gain: 0.26 },
 } as const;
@@ -80,7 +81,8 @@ export function nearLevel(metres: number, reach = 26): number {
 
 /** The synthesized effects (audio.ts sfx): what plays until a recording is loaded, or without one. */
 export type SynthName = "handClap" | "success" | "seaBell" | "pop" | "door" | "cheer" | "soft" | "listen" | "coin" | "car" | "error" | "ring" | "beep" | "knock" | "tick" | "horn" | "hornReply"
-  | "shutter" | "doubleHonk" | "chirp" | "glass" | "hazardTick" | "ding" | "message" | "cueStrike" | "poolClick" | "poolCushion" | "poolDrop" | "matContact" | "coffeePour" | "cupTap";
+  | "shutter" | "doubleHonk" | "chirp" | "glass" | "hazardTick" | "ding" | "message" | "cueStrike" | "poolClick" | "poolCushion" | "poolDrop" | "matContact" | "coffeePour" | "cupTap"
+  | "tideFirst" | "tideSecond" | "tideThird" | "tideGate";
 
 export const MAT_CONTACTS = {
   jack: { hz: 88, duration: 0.075, gain: 0.85 },
@@ -117,6 +119,22 @@ export const SAMPLES = {
   gymEffortF: { files: takes("effort-f", 4), gain: 0.09, synth: null },
   gymEffortM: { files: takes("effort-m", 4), gain: 0.09, synth: null },
   gymFinish: { files: ["score-fanfare-1.mp3"], gain: 0.17, synth: "cheer" },
+  surfCarve: { files: takes("surf-carve-spray", 3), gain: 0.20, synth: null },
+  surfRail: { files: ["surf-rail-hiss-loop.mp3"], gain: 0.14, synth: null },
+  surfRush: { files: ["wave-rush-loop.mp3"], gain: 0.12, synth: null },
+  surfPopUp: { files: ["surf-popup-1.mp3"], gain: 0.20, synth: null },
+  surfFall: { files: ["surf-wipeout-1.mp3"], gain: 0.24, synth: null },
+  cinemaGull: { files: ["seagull-squawk-1.mp3"], gain: 0.085, synth: null },
+  cinemaLaugh: { files: ["cinema-crowd-laugh-1.mp3"], gain: 0.045, synth: null },
+  cinemaLand: { files: ["gag-boing-1.mp3"], gain: 0.080, synth: null },
+  cinemaSkid: { files: ["gag-slide-whistle-1.mp3"], gain: 0.092, synth: null },
+  cinemaToss: { files: ["gag-swoosh-1.mp3"], gain: 0.105, synth: null },
+  tideFirst: { files: ["stone-chime-1.mp3"], gain: 0.36 },
+  tideSecond: { files: ["stone-chime-2.mp3"], gain: 0.36 },
+  tideThird: { files: ["stone-chime-3.mp3"], gain: 0.36 },
+  tideGate: { files: ["stone-chord-1.mp3"], gain: 0.38 },
+  caveGlyph: { files: ["glyph-glow-1.mp3"], gain: 0.13, synth: null },
+  caveGate: { files: ["gate-rumble-1.mp3"], gain: 0.17, synth: null },
   // the pool hall (both towns)
   cueStrike: { files: takes("cue-strike", 4), gain: 0.42 },
   poolClick: { files: takes("pool-clack", 5), gain: 0.5 },
@@ -126,9 +144,9 @@ export const SAMPLES = {
   chalk: { files: ["chalk.mp3"], gain: 0.3, synth: null },
   winSting: { files: ["win-sting.mp3"], gain: 0.4, synth: "cheer" },
   // the cards: Go Fish (Maple Harbor) and Lotería (Puerto Colibrí)
-  cardShuffle: { files: ["card-shuffle.mp3"], gain: 0.4, synth: null },
-  cardSlide: { files: takes("card-slide", 3), gain: 0.35, synth: "tick" },
-  cardFlip: { files: takes("card-flip", 2), gain: 0.35, synth: "pop" },
+  cardShuffle: { files: ["card-shuffle-1.mp3"], gain: 0.32, synth: "soft" },
+  cardSlide: { files: takes("card-deal", 3), gain: 0.30, synth: "tick" },
+  cardFlip: { files: takes("card-flip", 3), gain: 0.32, synth: "pop" },
   pairChime: { files: ["pair-chime.mp3"], gain: 0.38, synth: "success" },
   bloop: { files: ["bloop.mp3"], gain: 0.38, synth: null },
   winJingle: { files: ["win-jingle.mp3"], gain: 0.38, synth: "listen" },
@@ -157,10 +175,12 @@ export const SAMPLES = {
   // (the hazard relay stays synthesized: two generations came out as a steady rattle, not a tick and a tock)
   ding: { files: ["repair-ding.mp3"], gain: 0.35 },
   // batch 5's quests: Hana's photo walk, asking Earl the way, the "say it" bonus
-  shutter: { files: ["shutter.mp3"], gain: 0.35 },
+  shutter: { files: takes("shutter", 2), gain: 0.32 },
+  photoFile: { files: ["photo-file-1.mp3"], gain: 0.20, synth: "tick" },
   bookPage: { files: ["book-page.mp3"], gain: 0.3, synth: null },
   sparkle: { files: ["sparkle.mp3"], gain: 0.3, synth: null },
   arrive: { files: ["arrive.mp3"], gain: 0.35, synth: "success" },
+  taxiTurn: { files: ["right-sting-2.mp3"], gain: 0.32, synth: "success" },
 } as const satisfies Record<string, SampleDef>;
 export type SampleName = keyof typeof SAMPLES;
 export const isSample = (name: string): name is SampleName => Object.prototype.hasOwnProperty.call(SAMPLES, name);
@@ -170,6 +190,10 @@ export const MODE_SAMPLES: Record<string, readonly SampleName[]> = {
   arcade: ["arcadeSelect", "arcadeLaunch"],
   barista: ["coffeePour", "cupTap", "baristaMilk", "baristaBox", "baristaLid", "baristaRegister"],
   gym: ["matThump", "matPalm", "gymRight", "gymWrong", "gymFinish"],
+  cinema: ["cinemaGull", "cinemaLaugh", "cinemaLand", "cinemaSkid", "cinemaToss"],
+  cave: ["tideFirst", "tideSecond", "tideThird", "tideGate", "caveGlyph", "caveGate"],
+  taxi: ["taxiTurn"],
+  photowalk: ["shutter", "photoFile"],
   billiards: ["cueStrike", "poolClick", "poolCushion", "poolDrop", "breakShot", "chalk", "winSting"],
   gofish: ["cardShuffle", "cardSlide", "cardFlip", "pairChime", "bloop", "winJingle"],
   loteria: ["cardShuffle", "cardFlip", "cardSlap", "beanDrop", "crowdCheer"],

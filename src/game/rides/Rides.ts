@@ -362,7 +362,7 @@ export class Rides {
   readonly boxes: CarBox[] = [];
 
   /** Mode cars use the same physics and remain world obstacles, outside the public list of town rides. */
-  createModeCar(spot: CarPlacement & { id: string; speedLimit?: number }, root: THREE.Group, parked?: () => void): Ride {
+  createModeCar(spot: CarPlacement & { id: string; speedLimit?: number; reverseLimit?: number }, root: THREE.Group, parked?: () => void): Ride {
     const { width, length } = carModelEntry(spot.model).collisionBox;
     const car = this.makeCar({ ...spot, paint: spot.color }, parked ? "parked-car-" : "mode-car-", root, { half: length / 2, wide: width / 2 }, !parked);
     car.model = spot.model;
@@ -436,14 +436,16 @@ export class Rides {
     return { x: m.x, z: m.z, heading: m.heading, hl: m.spec.half, hw: m.spec.wide };
   }
 
-  private makeCar(spot: Omit<CarSpot, "people">, prefix: string, root?: THREE.Group, size = { half: CAR.half, wide: CAR.wide }, blockNav = true): Ride {
+  private makeCar(spot: Omit<CarSpot, "people"> & { reverseLimit?: number }, prefix: string, root?: THREE.Group, size = { half: CAR.half, wide: CAR.wide }, blockNav = true): Ride {
     const geometry = carModels.get(spot.model ?? "convertible") ?? convertibleGeometry;
     const mesh = root ?? new THREE.Mesh(geometry(spot.paint, spot.inside), this.vehicleMaterial);
     mesh.castShadow = true;
     mesh.rotation.order = "YXZ";
     mesh.name = prefix + spot.id;
     this.group.add(mesh);
-    const spec = spot.speedLimit ? { ...CAR, ...size, max: spot.speedLimit, town: spot.speedLimit, back: spot.speedLimit } : { ...CAR, ...size };
+    const spec = spot.speedLimit
+      ? { ...CAR, ...size, max: spot.speedLimit, town: spot.speedLimit, back: spot.reverseLimit ?? spot.speedLimit }
+      : { ...CAR, ...size };
     const m = new Motion(spec, "car");
     m.set(spot.x, spot.z, spot.rot);
     // Passers-by plan their walks around the parked car.

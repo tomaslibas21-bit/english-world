@@ -2,6 +2,7 @@
 // car physics and route checks. WORLD_SHOTS=<folder> writes the stand, cue, recovery, stop and score screenshots.
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
+import { audible, bankRetry, checkTaxiFraming, coldTaxiLoads, installTaxiEvidence, saveTaxiEvidence, taxiSegment } from "./taxi-evidence.mjs";
 
 const { chromium } = await import(process.env.WORLD_PLAYWRIGHT_MODULE || "playwright");
 const base = process.env.WORLD_TEST_URL || "http://127.0.0.1:8310";
@@ -12,7 +13,7 @@ if (shots) await mkdir(shots, { recursive: true });
 const progress = {
   version: 1,
   profile: { name: "Test", surname: "Tester", gender: "f", lookId: "f1", look: { skin: "#f2d3bd", hair: { style: "short", color: "#5a3a25" }, top: "#2a9d8f", bottom: "#264653" } },
-  settings: { v: 6, play: "town", quality: "low", scenes: false, volume: 0, sounds: 0, cameraFollow: true },
+  settings: { v: 6, play: "town", quality: "low", scenes: false, volume: audible ? 0.85 : 0, sounds: audible ? 0.75 : 0, cameraFollow: true },
   sits: {}, phrases: {}, seenIntro: {}, started: 1, place: { zone: "town", x: 121, z: -2.4, rot: Math.PI },
   coach: { done: true, run: true, view: true },
 };
@@ -32,11 +33,12 @@ function installTestControls() {
   const frames = [];
   window.requestAnimationFrame = (fn) => { frames.push(fn); return frames.length; };
   window.cancelAnimationFrame = () => {};
-  window.__step = (n, steer = false) => {
+  window.__step = (n, steer = false, frameMs = 50) => {
     for (let i = 0; i < n; i++) {
       if (steer) window.__taxiSteer();
-      now += 50;
+      now += frameMs;
       for (const fn of frames.splice(0)) fn(now);
+      window.__taxiEvidence.frame();
       const game = window.__ew?.game;
       if (game?.modes.engaged && (game.rig.standView || game.taxiStandFrame())) {
         throw new Error(`stand framing during ${game.modes.get("taxi")?.run?.phase ?? "pending launch"}`);
@@ -60,6 +62,9 @@ function installTestControls() {
     return true;
   };
 }
+
+const seed = (context) => context.addInitScript(([key, save]) => localStorage.setItem(key, save),
+  [`${storage}-progress-v1`, JSON.stringify(progress)]);
 
 function installSteering({ wrong = false, fromStand = false }) {
   const game = window.__ew.game, { car, route } = game.modes.get("taxi");
@@ -228,26 +233,31 @@ async function checkNoRideHints(page, where) {
 const browser = await chromium.launch({
   channel: process.env.WORLD_BROWSER_CHANNEL || "chromium",
   headless: true,
+  ignoreDefaultArgs: audible ? ["--mute-audio"] : [],
   args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"],
 });
 
-try {
-  for (const label of ["phone", "computer", "sideways-phone"]) {
-    const phone = label !== "computer", sideways = label === "sideways-phone";
-    const context = await browser.newContext(phone
-      ? { viewport: sideways ? { width: 844, height: 390 } : { width: 390, height: Number(process.env.WORLD_PHONE_HEIGHT || 844) },
-        deviceScaleFactor: 2, isMobile: true, hasTouch: true }
-      : { viewport: { width: 1280, height: 800 } });
-    const page = await context.newPage();
+async function playViewport(context, label, phone, coldLoad) {
+  const page = await context.newPage();
+  const timing = { viewport: page.viewportSize(), coldLoad, status: "failed" };
+  const segment = taxiSegment(page, label);
+  try {
     const errors = [];
     page.on("pageerror", (err) => errors.push(err.message));
-    await page.route(/\.mp3(?:\?|$)/, (request) => request.fulfill({ status: 204, body: "" }));
-    await page.addInitScript(([key, save]) => localStorage.setItem(key, save), [`${storage}-progress-v1`, JSON.stringify(progress)]);
-    await page.addInitScript(installTestControls);
+    if (!audible) await page.route(/\.mp3(?:\?|$)/, (request) => request.fulfill({ status: 204, body: "" }));
+    await seed(context);
+    await page.addInitScript({ content: `(${installTaxiEvidence})(${audible && !!evidence}); (${installTestControls})();` });
     await page.goto(base, { waitUntil: "domcontentloaded" });
 
-    const step = (n, steer = false) => page.evaluate(([frames, drive]) => window.__step(frames, drive), [n, steer]);
     const real = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const step = async (n, steer = false, frameMs = 50) => {
+      if (audible && await page.evaluate(() => {
+        const voice = window.__ew?.voice();
+        return voice === "loading" || voice === "playing";
+      })) await real(n * frameMs);
+      await page.evaluate(([frames, drive, ms]) => window.__step(frames, drive, ms), [n, steer, frameMs]);
+      await segment.frame();
+    };
     const waitFor = async (predicate, description, { steer = false, attempts = 150, frames = 5 } = {}) => {
       for (let i = 0; i < attempts; i++) {
         await step(frames, steer);
@@ -294,7 +304,6 @@ try {
     };
     const heard = (key) => page.locator(`.taxi-cue [data-line="${key}"]`).count();
     const choice = (key) => page.locator(`.taxi-choice[data-line="${key}"]`);
-    const phase = (value) => page.evaluate((p) => window.__ew.game.modes.get("taxi").run?.phase === p, value);
     const press = (locator) => phone ? locator.tap() : locator.click();
     const speak = async (key, text) => {
       await waitFor(() => page.evaluate(() => window.__listening()), "microphone is ready");
@@ -304,6 +313,7 @@ try {
       await choice(key).waitFor({ state: "hidden", timeout: 6000 });
     };
     await waitFor(() => page.evaluate(() => window.__ew?.store.getState().screen === "play"), "town loads", { attempts: 500 });
+    timing.townEntryMs = await page.evaluate(() => window.__taxiEvidence.now());
     const standPrompt = page.locator(".prompt").getByText("Vairuoti taksi");
     await waitFor(() => standPrompt.isVisible(), "taxi prompt appears");
     assert(await page.evaluate(() => !window.__ew.game.rides.list.some((ride) => ride.id === "taxi")), "the parked taxi is outside the town rides");
@@ -311,20 +321,14 @@ try {
       const game = window.__ew.game, stand = game.town.parkedCars.taxi;
       return stand && stand.instance?.parent === stand.root && !stand.fallback?.parent; // (no fallback when the model is ready first)
     }), "the Kenney model replaces the stand taxi's fallback");
+    timing.firstPlayableMs = await page.evaluate(() => window.__taxiEvidence.now());
     await checkStandView("at the prompt", 80);
     assert(await standPrompt.isVisible(), "taxi prompt remains visible after the camera settles");
     assert(await page.evaluate(atTaxiStand), "the Kenney taxi is parked at the layout's stand");
     await shot("start");
 
-    if (sideways) {
-      await checkMapDrop();
-      assert.deepEqual(errors, []);
-      console.log("ok", label);
-      await context.close();
-      continue;
-    }
-
     await page.evaluate(() => {
+      window.__taxiEvidence.observe();
       window.__taxiLines = [];
       new MutationObserver(() => {
         const key = document.querySelector(".taxi-cue [data-line]")?.dataset.line;
@@ -336,6 +340,8 @@ try {
     await waitFor(() => choice("tx_a_where").count(), "Vinnie gets in and asks for the learner's turn");
     assert(await page.evaluate(atTaxiStand, "r1"), "the first ride boards the parked taxi at the stand");
     await checkSightlines(page, "opening pickup");
+    await checkTaxiFraming(page, "opening pickup");
+    await shot("greeting", 0);
     assert(await page.evaluate(() => {
       const mode = window.__ew.game.modes.get("taxi");
       return mode.passenger.root.parent === mode.car.mesh && mode.passenger.root.position.z < 0 && !mode.passenger.root.visible;
@@ -352,6 +358,7 @@ try {
       return game.modes.get("taxi").run?.phase === "drive" && game.rides.phase === "on";
     }), "boarding finishes and the taxi is ready to drive");
     assert(await page.evaluate(() => !window.__ew.game.player.root.visible), "the learner at the taxi's wheel is out of sight under its roof");
+    assert(await page.locator('.taxi-cue [data-line="tx_r1_dest"] .il .lt').count(), "the helper stays open for the first throttle");
 
     const cdp = phone ? await context.newCDPSession(page) : null;
     if (cdp) {
@@ -359,7 +366,10 @@ try {
       assert(stick);
       const x = stick.x + stick.width / 2, y = stick.y + stick.height / 2;
       await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: y - 42 }] });
-      await step(16);
+      for (let frame = 0; frame < 20; frame += 4) {
+        await step(4);
+        await checkTaxiFraming(page, "first moving second");
+      }
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
       assert(await page.evaluate(() => window.__ew.game.rides.riding.m.pace > 1), "touch stick drives");
       const brake = await page.getByRole("button", { name: "Stabdyti" }).boundingBox();
@@ -370,7 +380,10 @@ try {
       assert(await page.evaluate(() => window.__ew.game.rides.riding.m.pace < 0.5), "touch brake stops the taxi");
     } else {
       await page.keyboard.down("ArrowUp");
-      await step(16);
+      for (let frame = 0; frame < 20; frame += 4) {
+        await step(4);
+        await checkTaxiFraming(page, "first moving second");
+      }
       await page.keyboard.up("ArrowUp");
       assert(await page.evaluate(() => window.__ew.game.rides.riding.m.pace > 1), "arrow key drives");
     }
@@ -443,25 +456,107 @@ try {
     await waitFor(() => heard("tx_wrong"), "Vinnie catches the wrong turn", { steer: true, attempts: 150 });
     await shot("wrong-turn");
     await page.evaluate(() => window.__ew.game.setJoystick(0, 0));
-    await waitFor(async () => {
-      if (!await phase("drive")) { await real(15); return false; }
-      return true;
-    }, "fade brings taxi back to the decision");
-    assert(await page.evaluate(() => {
-      const { m } = window.__ew.game.rides.riding;
-      return Math.abs(m.x - 14) < 0.5 && Math.abs(m.z + 9) < 0.5 && Math.abs(m.pace) < 0.5 && Math.abs(m.heading + Math.PI / 2) < 0.01;
-    }), "the taxi is reset on its approach, facing west");
-    await checkSightlines(page, "retry snap");
+    await bankRetry(page, step, label, async () => {
+      assert(await page.evaluate(() => {
+        const { m } = window.__ew.game.rides.riding;
+        return Math.abs(m.x - 14) < 0.5 && Math.abs(m.z + 9) < 0.5 && Math.abs(m.pace) < 0.5 && Math.abs(m.heading + Math.PI / 2) < 0.01;
+      }), "the taxi is reset on its approach, facing west");
+      await checkSightlines(page, "retry snap");
+    });
     await waitFor(() => heard("tx_r1_c1"), "the cue repeats");
 
     await page.evaluate(installSteering, { wrong: false });
+    const decision = (index) => page.evaluate((index) => window.__ew.game.modes.get("taxi").run.index === index, index);
+    const stings = () => page.evaluate(() => window.__taxiEvidence.result().events.filter(({ event, value }) => event === "sfx" && value === "taxiTurn").length);
+    const check = page.locator('.taxi-route [data-feedback="right"]');
+    await waitFor(() => decision(1), "the recovered bank turn counts", { steer: true, attempts: 250, frames: 2 });
+    assert.equal(await check.count(), 1);
+    assert.equal(await page.locator('.taxi-pips [data-pip="recovered"]').count(), 1);
+    assert.equal(await page.locator('.taxi-route [data-feedback="retry"]').count(), 0);
+    assert.equal(await stings(), 1);
+    await waitFor(() => decision(2), "the taxi takes Station Road", { steer: true, attempts: 450 });
     await waitFor(() => page.evaluate(() => {
       const game = window.__ew.game, mode = game.modes.get("taxi");
       const truck = game.town.parkedCars.placements.find(({ model }) => model === "garbage");
       return mode.run.index === 2 && mode.car.m.x < truck.x - 5;
-    }), "the taxi clears the Station Road garbage truck", { steer: true, attempts: 550, frames: 5 });
-    await waitFor(() => page.evaluate(() => window.__ew.game.modes.get("taxi").run.index === 4),
-      "approach the final left turn", { steer: true, attempts: 610, frames: 8 });
+    }), "the taxi clears the Station Road garbage truck", { steer: true, attempts: 380 });
+    await segment.start("west-street-to-maple-crossing");
+    await waitFor(() => heard("tx_r1_c3"), "Vinnie calls West Street", { steer: true, attempts: 400 });
+    await waitFor(() => decision(3), "West Street counts in one turn beside the fire truck", { steer: true, attempts: 420, frames: 2 });
+    assert.equal(await check.count(), 1);
+    assert.equal(await stings(), 3);
+    assert.equal(await page.locator('.taxi-pips [data-pip="clean"]').count(), 2);
+    await shot("west-street", 0);
+    await waitFor(() => page.evaluate(() => {
+      const mode = window.__ew.game.modes.get("taxi"), { m } = mode.car;
+      return mode.run.index === 3 && m.z <= 49 && Math.abs(m.x + 69.3) < 0.35 && Math.cos(m.heading - Math.PI) > 0.998;
+    }), "the cab straightens before Maple Street Apartments", { steer: true, frames: 2 });
+    await page.evaluate((phone) => window.__ew.game.setJoystick(0, phone ? 1 : 0), phone);
+    if (!phone) await page.keyboard.down("ArrowUp");
+    let clearSince, previous;
+    try {
+      await waitFor(async () => {
+        const crossing = await page.evaluate(() => {
+          const { game } = window.__ew, mode = game.modes.get("taxi"), { m } = mode.car;
+          const traffic = game.ambient.traffic.filter((car) => car.hidden <= 0 && Math.abs(car.x - m.x) < 20
+            && (car.lane === 39.2 || car.lane === 36.8));
+          const lead = game.ambient.carAhead(m.x, m.z, m.fx, m.fz, 22, m.spec.wide + 0.2, m.curve(1));
+          const pedestrian = game.ambient.personAhead(m.x, m.z, m.fx, m.fz, 12, 1.5, m.curve(1));
+          return { time: game.t, x: m.x, z: m.z, pace: m.pace, index: mode.run.index, speechCap: m.forwardLimit,
+            pending: mode.run.pending, listenTime: mode.run.listenTime,
+            taxiYield: lead.gap <= m.spec.half + 1.6 && m.pace < 0.5,
+            leadGap: Number.isFinite(lead.gap) ? lead.gap : null,
+            obstructed: lead.gap <= m.spec.half + 1.6 || pedestrian <= m.spec.half + 2.5,
+            traffic: traffic.map(({ index, x, lane, speed, taxiYield }) => ({ index, x, lane, speed, taxiYield })) };
+        });
+        const state = JSON.stringify([crossing.obstructed, crossing.taxiYield, crossing.speechCap === 0, crossing.pending,
+          crossing.traffic.map(({ index, taxiYield }) => [index, taxiYield])]);
+        if (state !== previous) {
+          await page.evaluate((sample) => window.__taxiEvidence.log("maple-crossing", sample), crossing);
+          previous = state;
+        }
+        if (crossing.index === 4) return true;
+        if (crossing.obstructed || crossing.pending || crossing.speechCap < 2) clearSince = undefined;
+        else if (crossing.z < 44) clearSince ??= crossing.time;
+        assert(clearSince === undefined || crossing.time - clearSince <= 3, `held throttle crosses within three seconds of clearance: ${JSON.stringify(crossing)}`);
+        return false;
+      }, "the cab crosses Maple Street Apartments under held throttle", { attempts: 190, frames: 2 });
+    } finally {
+      if (!phone) await page.keyboard.up("ArrowUp");
+      await page.evaluate(() => window.__ew.game.setJoystick(0, 0));
+    }
+    assert.equal(await stings(), 4);
+    assert.equal(await page.locator('.taxi-pips [data-pip="clean"]').count(), 3);
+    await checkNoRideHints(page, "at Maple Street Apartments");
+    await segment.end();
+    await waitFor(() => page.evaluate(() => window.__ew.game.modes.get("taxi").stopBay.root.visible),
+      "hotel bay paint appears within the approach", { steer: true, attempts: 400 });
+    await waitFor(() => page.evaluate(() => {
+      const { game } = window.__ew, { car, run } = game.modes.get("taxi");
+      return run.index === 5 && car.m.x < -79 && car.m.x > -81 && car.m.pace > 1;
+    }), "the taxi reaches the painted bay before coasting", { steer: true, frames: 2 });
+    const bayEnds = await page.evaluate(() => {
+      const { game } = window.__ew, { rig: { cam }, ambient } = game;
+      const { root } = game.modes.get("taxi").stopBay;
+      const trace = game.raycaster.ray.clone();
+      return [-3.81, 3.81].map((end) => [-0.75, 0.25, 1.25].some((side) => {
+        const target = root.localToWorld(root.position.clone().set(side, 0, end));
+        const projected = target.clone().project(cam);
+        if (Math.abs(projected.x) >= 1 || Math.abs(projected.y) >= 1) return false;
+        const direction = target.clone().sub(cam.position);
+        const depth = direction.length();
+        trace.set(cam.position, direction.normalize());
+        return ambient.traffic.every((car) => {
+          if (car.hidden > 0 || car.mesh.scale.x < 0.5) return true;
+          const box = { min: target.clone().set(car.x - car.half.x, 0, car.lane - car.half.z),
+            max: target.clone().set(car.x + car.half.x, 1.8, car.lane + car.half.z) };
+          const hit = trace.intersectBox(box, target.clone());
+          return !hit || hit.distanceTo(cam.position) >= depth;
+        });
+      }));
+    });
+    assert.deepEqual(bayEnds, [true, true], "both painted ends are visible before braking");
+    await checkNoRideHints(page, "on the final approach");
     await waitFor(() => page.locator('.taxi-action[data-action="stop"]').count(), "first stop chip",
       { steer: true, attempts: 600, frames: 1 });
     assert(await heard("tx_r1_c6"), "the stop cue is heard");
@@ -472,25 +567,6 @@ try {
       return Math.abs(m.x + 87) <= 4 && Math.abs(m.z + 11.6) <= 1.8 && m.pace < 0.5;
     }), "the real car has stopped in the curb zone");
     await checkNoRideHints(page, "at the curb");
-    if (shots) {
-      // Look across the stopped cab from the bay. The game clock and its driving lens stay at this tick.
-      await page.evaluate(() => {
-        const { rig, renderer, scene, doors, rides } = window.__ew.game;
-        const door = doors.find((d) => d.loc === "hotel"), { x, z } = rides.riding.m;
-        const camera = rig.cam.clone();
-        camera.clearViewOffset(); camera.fov = 58; camera.updateProjectionMatrix();
-        camera.position.set(x + 1.7, 2.08, z + 1.8);
-        camera.lookAt(door.x, 2.95, door.z);
-        renderer.render(scene, camera);
-      });
-      try { await shot("hotel-door", 0); }
-      finally {
-        await page.evaluate(() => {
-          const { renderer, scene, rig } = window.__ew.game;
-          renderer.render(scene, rig.cam);
-        });
-      }
-    }
     if (phone) await choice("tx_a_here").tap(); else await page.keyboard.press("1");
     await waitFor(() => choice("tx_r1_a_fare").count(), "Vinnie asks what he owes");
     if (phone) await press(choice("tx_r1_a_fare")); else await speak("tx_r1_a_fare", "$24.50");
@@ -498,6 +574,21 @@ try {
     await waitFor(() => choice("tx_a_bye").count(), "learner gets the last turn");
     await press(choice("tx_a_bye"));
     await waitFor(async () => { await real(10); return page.locator(".mode-score-card").count(); }, "score card opens", { attempts: 150 });
+    await waitFor(async () => {
+      await real(10);
+      return page.evaluate(() => window.__ew.store.getState().hud.fade === 0);
+    }, "the hotel fade reveals the prepared foot camera");
+    const arrival = await page.evaluate(() => {
+      const { game } = window.__ew, { cam } = game.rig;
+      const { door } = game.modes.get("taxi").run;
+      const at = game.player.root.position;
+      const doorPoint = at.clone().set(door.x, 1.6, door.z).project(cam);
+      const x = (1 + doorPoint.x) * innerWidth / 2, y = (1 - doorPoint.y) * innerHeight / 2;
+      const card = document.querySelector(".mode-score-card").getBoundingClientRect();
+      return { doorVisible: Math.abs(doorPoint.x) < 1 && Math.abs(doorPoint.y) < 1 && (x < card.left || y < card.top),
+        above: cam.position.y - at.y, behind: (cam.position.z - at.z) * Math.cos(door.rot) + (cam.position.x - at.x) * Math.sin(door.rot) };
+    });
+    assert(arrival.doorVisible && arrival.above > 3 && arrival.behind > 5, JSON.stringify(arrival));
     await checkNoRideHints(page, "on the score card");
     await shot("score");
 
@@ -524,6 +615,8 @@ try {
     }, `${storage}-cards-v1`), "on foot at the destination door, with route rotation and cards saved");
     await press(card.getByRole("button", { name: "Baigti" }));
     await waitFor(() => page.locator(".minimap").count(), "town HUD returns");
+    assert.deepEqual(await page.evaluate((key) => JSON.parse(localStorage.getItem(key))?.taxi?.lastFare, `${storage}-progress-v1`),
+      { routeId: "r1", fare: 2450, tip: 350 });
     await checkNoRideHints(page, "after leaving the score card");
 
     if (!phone) {
@@ -543,6 +636,7 @@ try {
       await waitFor(() => choice("tx_a_where").count(), "s66 end card starts a taxi mode");
       assert(await page.evaluate(atTaxiStand, "r2"), "the second route boards the same taxi at the stand");
       await checkSightlines(page, "second pickup");
+      await checkTaxiFraming(page, "second pickup");
       if (shots) {
         await page.keyboard.press("1");
         await waitFor(() => page.evaluate(() => {
@@ -555,8 +649,7 @@ try {
         await page.evaluate(() => window.__ew.game.setJoystick(0, 0));
         await shot("route2-cue");
       }
-      await page.getByRole("button", { name: "Meniu" }).click();
-      await page.getByRole("button", { name: "Išlipti", exact: true }).click();
+      await page.locator(".taxi-overlay .game-exit").click();
       await real(470);
       await waitFor(() => page.locator(".minimap").count(), "menu exits the ride and restores the HUD");
       assert(await page.evaluate(() => window.__ew.game.player.root.visible), "on foot again after the menu's way out, in sight");
@@ -569,9 +662,35 @@ try {
     }
     await checkMapDrop();
     assert.deepEqual(errors, []);
+    assert.equal(await page.evaluate(() => window.__taxiEvidence.result().cueOverlap), null, "the full cue stays clear of ride notices");
+    timing.status = "passed";
     console.log("ok", label);
-    await context.close();
+    assert(!coldLoad?.error, `cold load evidence: ${coldLoad?.error}`);
+  } finally {
+    if (await page.evaluate(() => Boolean(window.__taxiEvidence)).catch(() => false)) await saveTaxiEvidence(page, label, timing);
   }
+}
+
+const sizes = process.env.WORLD_SIZES?.split(",") ?? [`390x${Number(process.env.WORLD_PHONE_HEIGHT || 844)}`, "1280x800", "844x390"];
+const failures = [];
+try {
+  for (const size of sizes) {
+    const [width, height] = size.split("x").map(Number);
+    const phone = width === 390 || height === 390;
+    const label = phone ? width < height ? "phone" : "sideways-phone" : "computer";
+    const options = { viewport: { width, height }, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone };
+    const coldLoad = await coldTaxiLoads(browser, options, base, seed).catch((err) => ({ error: String(err) }));
+    const context = await browser.newContext(options);
+    try {
+      await playViewport(context, label, phone, coldLoad);
+    } catch (err) {
+      console.error(size, err);
+      failures.push(size);
+    } finally {
+      await context.close();
+    }
+  }
+  assert.deepEqual(failures, [], "all taxi viewports complete independently");
 } finally {
   await browser.close();
 }

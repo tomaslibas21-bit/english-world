@@ -16,7 +16,7 @@ export interface KitMic {
 
 type SpeechMatch = { key: string; sentence: { en: string }; line?: KitLine; name?: string };
 type SpeechMatcher = ReturnType<typeof learnerTurn<SpeechMatch>>;
-type SpokenNames = { names: readonly string[]; select(name: string): void };
+type SpokenNames = { names: readonly string[]; select(name: string): void; submit?(line: KitLine, name?: string): boolean };
 
 export class ModeDialogue {
   private playback: { left: number; clip: boolean; completed: boolean; finish(ok: boolean): void } | null = null;
@@ -39,6 +39,7 @@ export class ModeDialogue {
     acting?(): ActorTalk | undefined;
     actor?(listening: boolean): ActingTarget | undefined;
     allowBrowserVoice?: boolean;
+    optionalVoice?: boolean;
     framePlayback?: boolean;
     speechFallback?: boolean;
   }) {}
@@ -70,11 +71,26 @@ export class ModeDialogue {
     return sentence ? { key, sentence } : null;
   }
 
+  get speaking() { return this.playback !== null; }
+
+  estimateNpc(situation: string, npcId: string, key: string, fallback: Record<string, SentSrc[]>) {
+    const line = this.resolve(situation, npcId, key, fallback, false);
+    if (!line) return 0;
+    const npc = NPCS[npcId];
+    const slow = !!useStore.getState().settings.slowVoice;
+    return this.estimatePlayback(line.sentence.say, npcVoice(npc), npc.speed ?? 1, slow, false).est;
+  }
+
+  private estimatePlayback(text: string, voice: string, speed: number, slow: boolean, learner: boolean) {
+    const clip = audio.clipDuration(voice, speed, text);
+    const est = clip == null ? (learner && !this.ui.allowBrowserVoice ? 0.5 : Math.min(4, 0.5 + text.length * 0.06)) : clip / (slow ? 0.82 : 1);
+    return { clip, est };
+  }
+
   private play(line: KitLine, voice: string, speed: number, male: boolean, learner = false, onVoiced?: (ok: boolean) => void, replay = false) {
     const slow = !!useStore.getState().settings.slowVoice;
     const text = line.sentence.say;
-    const clip = audio.clipDuration(voice, speed, text);
-    const est = clip == null ? (learner && !this.ui.allowBrowserVoice ? 0.5 : Math.min(4, 0.5 + text.length * 0.06)) : clip / (slow ? 0.82 : 1);
+    const { clip, est } = this.estimatePlayback(text, voice, speed, slow, learner);
     const voiced = clip != null || !!this.ui.allowBrowserVoice || !!this.ui.speechFallback;
     const actor = !learner ? this.ui.actor?.(false) : undefined;
     const acting = actor && this.presentation()?.speak(actor, line.key, text, est, voiced, replay);
@@ -89,9 +105,10 @@ export class ModeDialogue {
       } };
       let audible = false;
       this.playback = playing;
-      if (voiced) void audio.play(voice, speed, text, { slow, male, localVoiceOnly: this.ui.speechFallback, visual: acting?.owner }).then((ok) => {
-        if (!ok || this.playback !== playing) return;
-        audible = useStore.getState().settings.volume > 0;
+      const optional = this.ui.optionalVoice;
+      if (voiced) void audio.play(voice, speed, text, { slow, male, localVoiceOnly: this.ui.speechFallback, optional, visual: acting?.owner }).then((ok) => {
+        if (this.playback !== playing || (!ok && !optional)) return;
+        audible = ok && useStore.getState().settings.volume > 0;
         if (this.ui.framePlayback) playing.completed = true;
         else this.endPlayback(true);
       });
@@ -189,7 +206,8 @@ export class ModeDialogue {
 
   choose(key: string, spoken = false) {
     const turn = this.turn, line = turn?.options.find((option) => option.key === key);
-    if (!turn || !line || turn.choosing || this.paused || this.playback) return;
+    if (!turn || !line || turn.choosing || this.paused || this.playback) return false;
+    turn.choosing = true;
     this.stopListening();
     this.showChoices([]);
     this.feedback("understood");
@@ -197,9 +215,8 @@ export class ModeDialogue {
     if (spoken) {
       this.turn = null;
       turn.finish(line);
-      return;
+      return true;
     }
-    turn.choosing = true;
     const gender = useStore.getState().progress.profile?.gender;
     const voice = coachVoice(gender);
     const played = line.pieces ? this.playPieces(line, voice, 1, gender === "m", true) : this.play(line, voice, 1, gender === "m", true);
@@ -208,6 +225,7 @@ export class ModeDialogue {
       this.turn = null;
       turn.finish(ok ? line : null);
     });
+    return true;
   }
 
   skipTurn() {
@@ -254,9 +272,14 @@ export class ModeDialogue {
         this.stopListening();
         const answer = [text, ...alternatives].map((heard) => read(heard).answer).find(Boolean);
         if (answer) {
-          if (answer.name) turn.spokenNames?.select(answer.name);
-          if (answer.line) this.choose(answer.line.key, true);
-          else { turn.retries = 0; this.retryIn = 0.15; }
+          if (answer.line && turn.spokenNames?.submit) {
+            if (turn.spokenNames.submit(answer.line, answer.name)) return;
+          } else {
+            if (answer.name) turn.spokenNames?.select(answer.name);
+            if (answer.line && this.choose(answer.line.key, true)) return;
+          }
+          turn.retries = 0;
+          this.retryIn = 0.15;
         } else {
           this.feedback("puzzled");
           this.ui.mic({ status: "unclear", heard: text });

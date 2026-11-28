@@ -4,6 +4,8 @@ import { surfaceTokens } from "../../convo/normalize";
 import { useStore } from "../../state/store";
 import type { PhraseSource } from "../../ui/kit/PhraseSave";
 import { audio } from "../audio";
+import { richFx } from "../quality";
+import { MODE_SAMPLES } from "../soundscape";
 import { chamberAt, TREES, type Stone } from "./plan";
 import type { CaveNotice } from "./config";
 import type { createCaveRouting } from "./routing";
@@ -31,6 +33,7 @@ export interface GlyphQuiz {
   wrong: number[];
   shown: boolean;
   solved: boolean;
+  expanded?: boolean;
   unavailable: boolean;
   mic: "off" | "listening" | "missed" | "unsupported";
   heard: string;
@@ -53,10 +56,11 @@ interface Opening {
   quiz: GlyphQuiz;
   phrase: StonePhrase;
   playback?: AbortController;
+  studyPlayback?: boolean;
 }
 
-function announce(copy: CaveNotice, kind: "info" | "success" | "tip" | "stamp" = "success") {
-  useStore.getState().toast({ kind, title: copy.title.lt, body: copy.body?.lt });
+function announce(copy: CaveNotice, kind: "info" | "success" | "tip" | "stamp" = "success", caveKeeper?: string) {
+  useStore.getState().toast({ kind, title: copy.title.lt, body: copy.body?.lt, caveKeeper });
 }
 
 function saidBack(text: string, phrase: string) {
@@ -92,6 +96,7 @@ export class CaveQuest {
   private lines: readonly StonePhrase[][] = [];
   private heard = new Set<string>();
   private taken = new Set<string>();
+  private failedCalls = new Set<string>();
   private failed = new Set<string>();
   private voice = "";
   private ear: Listener = { x: 0, z: 0, yaw: 0 };
@@ -104,11 +109,18 @@ export class CaveQuest {
   private calling?: Stone;
   private callTime = 2.5;
   private flashTime = 0;
+  private firstDirection = false;
   private turn = 0;
   private treeAsked = false;
   private warned?: string;
   private warningTime = 0;
   private cardRoom = -1;
+
+  get readerBlocking() {
+    return !!this.opening && (!this.opening.quiz.solved || !!this.opening.quiz.expanded);
+  }
+
+  primeFirstDirection() { this.firstDirection = true; }
 
   constructor(private view: CaveView, initial: CaveSave | undefined, private persist: (save: CaveSave, phrase?: StonePhrase) => void,
     readonly rules: CaveRules, private routing: ReturnType<typeof createCaveRouting>, private syncGates: (mask: number) => void,
@@ -124,10 +136,13 @@ export class CaveQuest {
   enter() {
     if (this.mounted) return;
     this.mounted = true;
+    audio.preload(MODE_SAMPLES.cave);
     this.voice = coachVoice(useStore.getState().progress.profile?.gender);
-    const returning = this.save.seen;
+    const firstKeeper = this.rules.config.keepers[0]?.gate;
+    const returning = this.save.seen || (firstKeeper !== undefined && this.save.passed.includes(firstKeeper));
     this.replace({ ...this.save, seen: true });
-    announce(returning ? this.rules.config.copy.toast.returning : this.rules.config.copy.toast.first, "tip");
+    if (returning) announce(this.rules.config.copy.toast.returning, "tip");
+    else announce(this.rules.config.copy.toast.first, "tip", firstKeeper);
     void this.loadLines();
   }
 
@@ -184,6 +199,7 @@ export class CaveQuest {
     const keeper = this.rules.keeperByGate.get(gate);
     if (!this.alive || !keeper || this.save.passed.includes(gate) || (this.mask & keeper.requires) !== keeper.requires) return false;
     this.replace({ ...this.save, passed: [...this.save.passed, gate] });
+    useStore.getState().dismissCaveKeeperToasts(gate);
     this.callTime = 2.5;
     if (this.mounted) {
       announce(keeper.passed);
@@ -265,13 +281,26 @@ export class CaveQuest {
     return best;
   }
 
-  update(dt: number, p: Point, yaw: number, quiet: boolean, offerOak?: () => boolean) {
+  update(dt: number, p: Point, yaw: number, quiet: boolean, offerOak?: () => boolean, frameDirection?: (stone: Stone) => { x: number; y: number; z: number } | undefined) {
     if (!this.alive) return;
     this.ear.x = p.x; this.ear.z = p.z; this.ear.yaw = yaw;
     const room = chamberAt(p.x, p.z);
     if (!this.treeNear(p, 3.6)) this.treeAsked = false;
-    if (!quiet && !this.opening) {
+    if (!quiet && !this.readerBlocking && !this.opening?.playback) {
       if (!this.treeAsked && !this.save.tree && this.treeNear(p, 3.6)) this.treeAsked = !!offerOak?.();
+      if (this.firstDirection) {
+        this.firstDirection = false;
+        const stone = this.rules.stones.get("tide-1")?.stone;
+        if (stone && this.eligible(stone.id) && !this.save.lit.includes(stone.id)) {
+          this.stopCall();
+          this.calling = stone;
+          const cue = frameDirection?.(stone);
+          if (cue) this.view.setCalling(stone.id, true, cue);
+          else this.view.setCalling(stone.id, true);
+          this.flashTime = 1.2 + dt;
+          this.callTime = 1.4;
+        }
+      }
       if (this.calling) {
         this.emitter.move(this.calling, this.ear);
         if (this.flashTime > 0 && (this.flashTime -= dt) <= 0) {
@@ -319,7 +348,7 @@ export class CaveQuest {
     }
     if (nearby?.id === this.warned) return;
     this.warned = nearby?.id;
-    if (nearby) announce(nearby.locked, "info");
+    if (nearby) announce(nearby.locked, "info", nearby.keeper);
   }
 
   private call(room: number) {
@@ -335,12 +364,12 @@ export class CaveQuest {
     if (!available) return;
     const stone = this.callCandidates[this.turn++ % available], phrase = this.phrases.get(stone.id)!;
     this.view.setCalling(stone.id);
-    this.view.burst(stone.x, 1.5, stone.z, "#a7eee4");
+    if (richFx() && useStore.getState().settings.quality === "high") this.view.burst(stone.x, 1.5, stone.z, "#a7eee4");
     this.calling = stone;
     this.flashTime = 1.2;
     this.callTime = 2.5;
-    if (!this.hasAudio(phrase) || !audio.volume) return;
-    const call = this.emitter.start(this.voice, phrase.en, stone, this.ear, () => this.failed.add(phrase.id));
+    if (this.failedCalls.has(phrase.id) || !this.hasAudio(phrase) || !audio.volume) return;
+    const call = this.emitter.start(this.voice, phrase.en, stone, this.ear, () => this.failedCalls.add(phrase.id));
     const owner = this.callOwner = call;
     void call.then((said) => {
       if (this.callOwner !== owner) return;
@@ -382,7 +411,8 @@ export class CaveQuest {
 
   open(id: string, at: Point = this.ear) {
     const phrase = this.phrases.get(id);
-    if (!this.alive || this.opening || !phrase || this.near(at)?.id !== id) return false;
+    if (!this.alive || this.readerBlocking || !phrase || this.near(at)?.id !== id) return false;
+    this.close();
     this.stopCall();
     const unavailable = !this.hasAudio(phrase);
     const quiz: GlyphQuiz = {
@@ -407,19 +437,31 @@ export class CaveQuest {
     useStore.getState().setHud({ glyph: opening.quiz });
   }
 
+  toggleStudy(openingId: number) {
+    const opening = this.opening;
+    if (opening?.quiz.opening !== openingId || !opening.quiz.solved) return;
+    this.patch(opening, { expanded: !opening.quiz.expanded });
+    if (opening.quiz.expanded) this.stopCall();
+  }
+
   showWords(openingId = this.opening?.quiz.opening) {
     if (this.opening && this.opening.quiz.opening === openingId) this.patch(this.opening, { shown: true });
   }
 
   say(openingId = this.opening?.quiz.opening) {
     const opening = this.opening;
-    if (!opening || opening.quiz.opening !== openingId || opening.playback) return;
+    if (!opening || opening.quiz.opening !== openingId) return;
+    if (opening.playback && (!opening.quiz.solved || opening.studyPlayback)) return;
+    this.stopPlayback(opening);
     this.stopMic();
     if (!this.hasAudio(opening.phrase)) {
       if (!opening.quiz.unavailable) this.patch(opening, { shown: true, unavailable: true });
       return;
     }
+    this.stopCall();
+    this.callTime = 2.5;
     const playback = opening.playback = new AbortController();
+    opening.studyPlayback = opening.quiz.solved;
     void audio.play(this.voice, 1, opening.phrase.en, {
       optional: true, recordingOnly: true, signal: playback.signal,
       onUnavailable: () => {
@@ -486,7 +528,7 @@ export class CaveQuest {
     this.opening = undefined;
     this.stopMic();
     this.stopPlayback(opening);
-    audio.hush("cave-reader", false);
+    if (!opening.quiz.solved) audio.hush("cave-reader", false);
     useStore.getState().setHud({ glyph: null });
     this.callTime = 2.5;
   }
@@ -501,8 +543,8 @@ export class CaveQuest {
     const { quiz, phrase } = opening;
     if (this.opening !== opening || quiz.solved || !this.waiting(quiz.id)) return;
     this.stopMic();
-    this.stopPlayback(opening);
     this.patch(opening, { shown: true, solved: true, mic: speechSupported() ? "off" : "unsupported" });
+    audio.hush("cave-reader", false);
     const { stone, chamber } = this.rules.stones.get(quiz.id)!;
     const before = this.save, mask = this.mask;
     this.heard.add(phrase.id);
@@ -515,16 +557,21 @@ export class CaveQuest {
     this.replace({ ...before, lit, heard: [...this.heard] }, phrase);
     if (this.replay) this.view.setStone(quiz.id, true);
     this.view.burst(stone.x, 1.5, stone.z, "#ffd76a");
-    audio.sfx("success");
+    const { gates, chambers } = this.rules.config;
+    const opened = gates.find((_, index) => (this.mask & ~mask & (1 << index)) !== 0);
+    const ordinal = this.replay ? chambers[chamber].stones.filter(({ id }) => this.relit.has(id)).length
+      : this.rules.stonesLit(this.save, chamber);
+    if (opened) this.view.celebrateGate?.(opened.id, stone);
+    if (audio.volume) {
+      audio.sfx(opened ? "tideGate" : ordinal === 1 ? "tideFirst" : ordinal === 2 ? "tideSecond" : "tideThird");
+      if (richFx()) audio.sfx(opened ? "caveGate" : "caveGlyph");
+    }
     const copy = this.rules.config.copy.toast;
     if (!before.heart && this.save.heart) announce(copy.treeAwoke, "stamp");
     else if (this.replay && !allHeard(this.lines, this.heard)) announce(copy.replayLit);
     else if (!this.replay) {
-      const { gates, chambers } = this.rules.config;
-      let opened: CaveNotice | undefined;
-      for (let i = 0; i < gates.length && !opened; i++) if ((mask ^ this.mask) & (1 << i)) opened = gates[i].opened;
       const left = chambers[chamber].stones.length - this.rules.stonesLit(this.save, chamber);
-      announce(opened ?? { title: copy.stoneLit.title, body: left ? copy.stoneLit.body(left) : undefined });
+      announce(opened?.opened ?? { title: copy.stoneLit.title, body: left ? copy.stoneLit.body(left) : undefined });
     }
     if (this.replay && allHeard(this.lines, this.heard)) this.finishRound();
     this.card(chamberAt(this.ear.x, this.ear.z));

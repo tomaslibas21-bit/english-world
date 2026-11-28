@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { audio } from "../audio";
+import { richFx } from "../quality";
 import { NPCS } from "../../content/npcs";
 import { coachVoice, npcVoice } from "../../content/voices";
 import type { Sentence } from "../../convo/compose";
@@ -58,7 +59,7 @@ export class SurfPlay {
   private touchHeld = 0;
   private touchSteer = 0;
   private keySteer = 0;
-  private keys = new Map<string, SurfArrow>();
+  private keys = new Map<string, { dir: SurfArrow; steers: boolean }>();
   private keyFlashT = 0;
   private lastChoice: SurfLogic["choice"] = null;
   private lastTodo: SurfLogic["todo"] = null;
@@ -73,12 +74,14 @@ export class SurfPlay {
   private listenT: ReturnType<typeof setTimeout> | null = null;
   private unclear = 0;
   private paused = false;
+  private rideVoice?: AbortController;
   private readonly rulesHost = {
     say: (cue: string) => this.say(cue),
     answer: (cue: string, spoken: boolean) => this.answer(cue, spoken),
     fx: (name: string) => this.fx(name),
     rnd: Math.random,
     busy: () => this.heardNow(),
+    endRideCue: () => this.endRideCue(),
   };
 
   constructor(private spot: SurfSpot, private content: SurfContent, private game: SurfGame, replacePlayer: (player: GameCharacter) => void) {
@@ -114,6 +117,7 @@ export class SurfPlay {
     this.unclear = this.markT = this.strokeT = this.todoT = 0;
     this.paused = this.closing = this.replaying = false;
     this.clearInput();
+    audio.preload(["surfCarve", "surfRail", "surfRush", "surfPopUp", "surfFall"]);
     const pictures = this.content.pictures;
     if (pictures && !this.loaded.length) {
       for (const name of new Set(Object.values(pictures.of))) {
@@ -140,7 +144,7 @@ export class SurfPlay {
     useSurf.getState().set({
       active: true, picking: false, level, phase: this.logic.phase, line: null, choice: null, todo: null, said: null,
       mic: speechSupported() ? NO_MIC : UNSUPPORTED, support: 0, balance: 1, asked: false, mark: null,
-      score: EMPTY_SCORE, over: false, best: { waves: best?.waves ?? 0, seconds: best?.seconds ?? 0 }, keyFlash: null,
+      score: EMPTY_SCORE, marks: [], over: false, best: { waves: best?.waves ?? 0, seconds: best?.seconds ?? 0 }, keyFlash: null,
       pressed: 0, finishedStrokes: 0,
     });
     st.setHud({ prompt: null, ride: "surf" });
@@ -157,6 +161,7 @@ export class SurfPlay {
     this.replaying = true;
     this.clearInput();
     audio.stop();
+    audio.stopSurfBoard();
     this.acting?.release();
     this.stopListening();
   }
@@ -202,10 +207,12 @@ export class SurfPlay {
       }
     };
     this.closing = true;
+    round.boostT = round.skidT = 0;
     this.clearInput();
     this.stopListening();
     this.clearReset();
     audio.stop();
+    audio.stopSurfBoard();
     if (immediate || !this.game.fade(out)) out();
   }
 
@@ -216,7 +223,7 @@ export class SurfPlay {
   }
 
   private get acceptingInput() {
-    return !!this.logic && !this.closing && !this.replaying && !this.scene.demonstrating && this.logic.phase !== "over";
+    return !!this.logic && !this.closing && !this.replaying && !this.paused && !useStore.getState().hud.panel && !this.scene.demonstrating && this.logic.phase !== "over";
   }
 
   stroke() { if (this.acceptingInput) this.strokes++; }
@@ -233,13 +240,14 @@ export class SurfPlay {
     return true;
   }
 
-  private arrow(dir: SurfArrow, down: boolean) {
+  private arrow(dir: SurfArrow, down: boolean, cancelled = false) {
     const bit = ARROW_BITS[dir];
     if (down) {
       if (!this.acceptingInput || (this.touchHeld & bit)) return;
       this.touchHeld |= bit;
       if (this.press(dir)) this.touchSteer |= bit;
     } else {
+      if (cancelled) this.pending &= ~bit;
       this.touchHeld &= ~bit;
       this.touchSteer &= ~bit;
     }
@@ -250,7 +258,7 @@ export class SurfPlay {
   private releaseKey(key: string) {
     if (!this.keys.delete(key)) return;
     this.keySteer = 0;
-    for (const dir of this.keys.values()) this.keySteer |= ARROW_BITS[dir];
+    for (const { dir, steers } of this.keys.values()) if (steers) this.keySteer |= ARROW_BITS[dir];
   }
 
   private clearInput() {
@@ -268,7 +276,7 @@ export class SurfPlay {
     if (name === "key-up") { this.releaseKey(String(value)); return; }
     if (name.startsWith("arrow:")) {
       const dir = name.slice(6) as SurfArrow;
-      if (Object.hasOwn(ARROW_BITS, dir)) this.arrow(dir, value === true);
+      if (Object.hasOwn(ARROW_BITS, dir)) this.arrow(dir, value === true, value === "cancel");
       return;
     }
     switch (name) {
@@ -276,6 +284,7 @@ export class SurfPlay {
       case "act": {
         const what = this.logic?.todo?.do;
         if (!this.acceptingInput || !what || what !== value) break;
+        if (this.logic?.assistMove(what)) break;
         const arrows = arrowFor(what), dir = arrows[arrows.length - 1];
         if (dir) this.press(dir);
         break;
@@ -288,7 +297,7 @@ export class SurfPlay {
 
   private repeat() {
     const L = this.logic, ui = useSurf.getState(), npc = this.npc;
-    if (!L || !ui.line || L.talking || !this.acceptingInput) return;
+    if (!L || !ui.line || L.talking || !this.acceptingInput || (L.phase === "ride" && !L.cmd)) return;
     const voice = npcVoice(npc), speed = npc?.speed ?? 1, { say } = ui.line.s;
     if (!audio.hasClip(voice, speed, say)) return;
     const turn = L.choice;
@@ -296,7 +305,7 @@ export class SurfPlay {
     this.stopListening("replay instructor");
     const slow = !!useStore.getState().settings.slowVoice;
     const visual = this.coachLine(ui.line.cue, say, audio.clipDuration(voice, speed, say) ?? 2, true);
-    void audio.play(voice, speed, say, { slow, male: npc?.gender === "m", visual }).then((played) => {
+    void audio.play(voice, speed, say, { slow, male: npc?.gender === "m", visual, ...this.rideVoiceOptions() }).then((played) => {
       if (played && resumeMic && turn && this.logic === L && L.choice === turn) this.listen();
     });
   }
@@ -400,10 +409,9 @@ export class SurfPlay {
     if (dir) {
       this.keyFlashT = 0.2;
       useSurf.getState().set({ keyFlash: dir });
-      if (this.press(dir)) {
-        this.keys.set(key, dir);
-        this.keySteer |= ARROW_BITS[dir];
-      }
+      const steers = this.press(dir);
+      this.keys.set(key, { dir, steers });
+      if (steers) this.keySteer |= ARROW_BITS[dir];
     } else if (key === " ") this.up();
     else if (key === "e" || key === "enter") this.stroke();
     else if (key === "m") this.setMic(!useSurf.getState().micOn);
@@ -414,6 +422,18 @@ export class SurfPlay {
     return true;
   }
 
+  private endRideCue() {
+    if (audio.getState() !== "playing") this.rideVoice?.abort();
+    this.rideVoice = undefined;
+  }
+
+  private rideVoiceOptions() {
+    if (this.logic?.phase !== "ride") return {};
+    this.rideVoice?.abort();
+    this.rideVoice = new AbortController();
+    return { signal: this.rideVoice.signal, recordingOnly: true, optional: true };
+  }
+
   private say(cue: string): number {
     const s = this.line(cue);
     if (!s) return 0.8;
@@ -421,10 +441,11 @@ export class SurfPlay {
     const slow = !!useStore.getState().settings.slowVoice;
     const duration = audio.clipDuration(voice, speed, s.say);
     const seconds = (duration ?? 0.45 + s.say.length * 0.058) / (slow ? 0.82 : 1);
-    if (duration !== null) {
+    const options = this.rideVoiceOptions();
+    if (duration !== null || options.recordingOnly) {
       // (her face and head act the line with the natural acting; without it, the mouth as before)
       const visual = this.coachLine(cue, s.say, seconds);
-      void audio.play(voice, speed, s.say, { slow, male: npc?.gender === "m", visual });
+      void audio.play(voice, speed, s.say, { slow, male: npc?.gender === "m", visual, ...options });
       if (!visual) this.scene.coach?.talk(seconds, voiceLevel, voiceVowel);
     }
     const n = this.heard[cue] ?? 0;
@@ -443,11 +464,14 @@ export class SurfPlay {
       case "missed": audio.wash(); break;
       case "flip": audio.jump(1.4); break;
       case "cheer": audio.sfx("cheer"); break;
-      case "right": case "wrong":
-        audio.sfx(name === "right" ? "pop" : "soft");
-        useSurf.getState().set({ mark: name === "right" ? "ok" : "no" });
-        this.markT = 0.9;
+      case "carve": case "skid": case "right": case "wrong": {
+        const correct = name === "right" || name === "carve";
+        audio.sfx(correct ? "pop" : "soft");
+        if (name === "carve") audio.surfCarve();
+        useSurf.getState().set({ mark: correct ? "ok" : "no" });
+        this.markT = this.logic?.phase === "ride" ? 0.56 : 0.9;
         break;
+      }
       case "reset":
         this.clearInput();
         useStore.getState().setHud({ fade: 1, fadeOnFrames: false });
@@ -469,10 +493,18 @@ export class SurfPlay {
     this.acting?.pause(paused);
     if (paused !== this.paused) {
       this.paused = paused;
-      if (paused) { this.clearInput(); this.stopListening("lesson paused"); }
+      if (paused) {
+        this.clearInput();
+        this.stopListening("lesson paused");
+        if (L.phase === "ride") audio.stop();
+      }
       else if (L.choice) this.listen();
     }
-    const keys = this.pending | this.touchSteer | this.keySteer;
+    let keys = this.pending | this.touchSteer | this.keySteer;
+    if (L.phase === "ride") {
+      keys |= this.touchHeld;
+      for (const { dir } of this.keys.values()) keys |= ARROW_BITS[dir];
+    }
     const inp = this.inp, demo = this.scene.demonstrating;
     inp.x = paused ? 0 : THREE.MathUtils.clamp(x + Number(!!(keys & ARROW_BITS.right)) - Number(!!(keys & ARROW_BITS.left)), -1, 1);
     inp.y = paused ? 0 : THREE.MathUtils.clamp(y + Number(!!(keys & ARROW_BITS.up)) - Number(!!(keys & ARROW_BITS.down)), -1, 1);
@@ -483,6 +515,8 @@ export class SurfPlay {
     this.pending = 0;
     const todo = L.todo, lastStroke = inp.stroke && todo?.do === "paddle" && todo.left === 1 ? todo.of ?? 0 : 0;
     this.scene.update(dt, t, inp, paused);
+    if (!paused && L.phase === "ride") audio.surfBoard(L.boostT > 0 || L.skidT > 0 ? L.rail : L.lean, L.boostT > 0, L.skidT > 0, richFx());
+    else audio.stopSurfBoard();
     if (!demo && this.scene.demonstrating) this.clearInput();
     if (this.resetT > 0 && !paused) {
       if (this.resetT <= dt) { this.game.rig.stageSnap(); this.clearReset(); }
@@ -494,11 +528,22 @@ export class SurfPlay {
   private sync(dt: number, finished: number) {
     const L = this.logic!, ui = useSurf.getState();
     let patch: Partial<SurfUi> | undefined;
-    if (ui.phase !== L.phase) (patch ??= {}).phase = L.phase;
+    if (ui.phase !== L.phase) {
+      (patch ??= {}).phase = L.phase;
+      if (L.phase === "catch") {
+        const npc = this.npc, voice = npcVoice(npc), speed = npc?.speed ?? 1;
+        void audio.prefetch(["now_up", "lean_left", "lean_right"].flatMap((cue) => {
+          const line = this.line(cue);
+          return line ? [{ voice, speed, text: line.say }] : [];
+        }));
+      }
+    }
     if (this.scene.demonstrating) {
       if (ui.line) (patch ??= {}).line = null;
       if (ui.said) (patch ??= {}).said = null;
     }
+    // Clear the riding cue for the step off. The illustrated shore cue starts when the rider is on the sand.
+    if (L.phase === "ride" && L.landing > 0 && ui.line) (patch ??= {}).line = null;
     const turn = L.choice !== this.lastChoice;
     if (turn) {
       this.lastChoice = L.choice;
@@ -523,6 +568,7 @@ export class SurfPlay {
     if (ui.balance !== balance) (patch ??= {}).balance = balance;
     const asked = !!L.cmd;
     if (ui.asked !== asked) (patch ??= {}).asked = asked;
+    if (ui.marks !== L.marks) (patch ??= {}).marks = L.marks;
     const sc = L.score, was = ui.score;
     if (was.waves !== sc.waves || was.seconds !== sc.seconds || was.followed !== sc.followed || was.asked !== sc.asked || was.falls !== sc.falls) (patch ??= {}).score = { ...sc };
     if (this.markT > 0 && (this.markT -= dt) <= 0) (patch ??= {}).mark = null;

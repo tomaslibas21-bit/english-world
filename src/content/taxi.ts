@@ -1,9 +1,10 @@
 import { TAXI } from "../game/world/layout";
 import type { Action, Decision, TaxiRoute } from "../game/taxi/route";
+import { TAXI_CRUISE, TAXI_REVERSE } from "../game/taxi/route";
 
 export const TAXI_CONVERSATION = { situation: "s66-taxi", npc: "vinnie" };
 export const TAXI_CAR = {
-  ...TAXI, id: "taxi", model: "taxi", speedLimit: 3.15,
+  ...TAXI, id: "taxi", model: "taxi", speedLimit: TAXI_CRUISE, reverseLimit: TAXI_REVERSE,
 } as const;
 
 type PointPair = [number, number];

@@ -1615,14 +1615,15 @@ async function townHudChoices(h) {
   await step(2);
 
   h.mark("camera with a competing car prompt");
-  const car = await page.evaluate(() => {
+  const car = await page.evaluate(async () => {
+    const { photoFrame } = await import("/src/game/photowalk/finder.ts");
     const { game } = window.__ew;
+    const crop = photoFrame(innerWidth, innerHeight);
     const index = game.town.parkedCars.fleet.cars.findIndex(({ spot }) => spot.x === 34 && spot.z === -4.2);
     const r = game.rides.find(`parked-${index}`);
     if (!r) return null;
-    const { x, z } = game.town.photoSpots.find(({ id }) => id === "mailbox");
-    // The camera aims at the nearest subject still to be photographed (photowalk/mode.ts see): the others near this
-    // car are already in the album, so the mailbox is the one the chip names.
+    const { x, y, z } = game.town.photoSpots.find(({ id }) => id === "mailbox");
+    // The other subjects are already in the album so the real drive prompt can compete with one shutter target.
     window.__ew.store.getState().updateProgress((p) => {
       p.photoWalk = { ...(p.photoWalk ?? { status: "on" }), status: "on",
         found: game.town.photoSpots.map(({ id }) => id).filter((id) => id !== "mailbox") };
@@ -1632,7 +1633,9 @@ async function townHudChoices(h) {
       if (!game.town.walkableAt(at.x, at.z) || game.rides.near(at.x, at.z) !== r ||
           Math.hypot(x - at.x, z - at.z) > 8.8) continue;
       game.enterZone("town", { ...at, rot: Math.atan2(x - at.x, z - at.z) }, true);
-      return r.id;
+      window.__step(3);
+      const q = game.player.root.position.clone().set(x, y, z).project(game.rig.cam);
+      if (Math.abs(q.x) <= crop.width && Math.abs(q.y) <= crop.height && Math.abs(q.z) < 1) return r.id;
     }
   });
   check("the curbside car has a reachable viewpoint of the mailbox", car);

@@ -8,6 +8,8 @@ export interface SurfSpot {
   /** Every place with the school's boards where the lesson's prompt shows too (x, z, how near one must be, m): the
    *  rack, the paddleboards, a kayak on the sand. The start's ring marks the first. */
   boards?: [number, number, number][];
+  /** Stationary beach marker beside the lesson lane. */
+  crestMarker?: { x: number; y: number; z: number };
   /** How near the school the first-time hint about the lesson comes up (m). */
   hintWithin?: number;
   /** The wave's colours: its face in the light, the water behind it. */
@@ -28,6 +30,7 @@ export const SURF_SPOT = {
   x: -94.5, z: -72.2,
   start: { x: -104.2, z: -69.9, rot: Math.PI, r: 2.6 },
   boards: [[-104.2, -68.6, 2.8], [-104.5, -65.8, 2.4], [-108, -68.9, 2.6]],
+  crestMarker: { x: -111, y: 1.52, z: -73.25 },
   hintWithin: 15,
   face: "#81c5d0", deep: "#2a93ad",
 } satisfies SurfSpot;

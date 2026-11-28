@@ -15,7 +15,10 @@ export const TOWN_SOUNDS = {
     arcade: { room: { file: "arcade-ambience-loop.mp3", start: 0, end: 20, gain: 0.10 } },
     barista: { room: { file: "cafe-ambience-loop.mp3", start: 0, end: 30, gain: 0.085 } },
     gym: { music: { file: "gym-music-loop.mp3", start: 0, end: 24, gain: 0.15, local: true } },
-    gofish: { music: { file: "bed_gofish", start: 0.15, end: 29.565, gain: 0.16 } },
+    gofish: {
+      room: { file: "dinner-ambience-loop.mp3", start: 0.10, end: 29.90, gain: 0.18 },
+      music: { file: "bed_gofish", start: 0.15, end: 29.565, gain: 0.16 },
+    },
     billiards: {
       room: { file: "room-poolhall-mh.mp3", start: 0.15, end: 9.876, gain: 0.16 },
       music: { file: "bed_billiards", start: 0.15, end: 27.769, gain: 0.13 },

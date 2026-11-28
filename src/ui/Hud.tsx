@@ -114,7 +114,7 @@ export function Hud() {
   const portrait = screen.portraitPhone;
   const [phoneDrawerOpen, setPhoneDrawerOpen] = useState(false);
   const phoneToast = narrow && toast !== null;
-  const photoReady = useTownQuests((s) => s.camera && s.near !== null) && questHud;
+  const photoReady = useTownQuests((s) => s.camera) && questHud;
   const scenePlayback = useScenePlayback();
   const readingBoard = layout !== "full" && questHud && hud.prompt?.kind === "read";
   const cinemaPlaying = hud.modeScreen?.id === "cinema";
@@ -161,7 +161,8 @@ export function Hud() {
   }
   const note = townNote(hud);
   const libraryArrival = hud.minimap.zone === "library" && note === "banner" ? hud.zoneBanner : null;
-  const banner = hud.zoneBanner && note === "banner" && !libraryArrival ? splitLead(hud.zoneBanner.title) : null;
+  const banner = (!inCave || (!hud.caveStonePortrait && (!hud.glyph || hud.glyph.solved)))
+    && hud.zoneBanner && note === "banner" && !libraryArrival ? splitLead(hud.zoneBanner.title) : null;
   const subtitle = hud.zoneBanner?.sub;
   const guideVisible = !hud.panel && note === "guide";
   const moving = hud.walking || riding;
@@ -184,17 +185,17 @@ export function Hud() {
   const collapsed = phoneDrawerOpen || streetCard || (task.contextCollapsed ?? task.sceneCollapsed ?? task.collapsedForNote
     ?? ((moving && !!hud.objective?.followUp) || (task.manual ?? (libraryContext || zone === "town-hall" || screen.sidewaysPhone || (portrait && zone === "pool-hall" && !!target && target !== zone) || (!task.fresh && (moving || foldForContext))))));
   return (
-    <div className={"hud" + (hud.showTouch ? " has-touch" : "")} hidden={hud.panel === "noticeboard"} onKeyDown={keepKeysOnHudButtons}>
+    <div className={"hud" + (hud.showTouch ? " has-touch" : "") + (inCave ? " in-cave" : "")} hidden={hud.panel === "noticeboard"} onKeyDown={keepKeysOnHudButtons}>
       <div className="hud-top">
         <div className={"objective-notes" + (inCave ? " cave-notes task-folded" : "") + (collapsed ? " task-folded" : "") + (hud.roadApproach ? " road-approach" : "")}>
           {inCave ? <Suspense><CaveHud phoneToast={phoneToast} /></Suspense>
             : <Objective key={taskId ?? "complete"} collapsed={collapsed} fresh={task.fresh && !hud.panel && !libraryContext}
-              titleOnly={phoneDrawerOpen || taskContext !== null} libraryContext={libraryContext && !phoneDrawerOpen} setCollapsed={task.setManual} />}
+              titleOnly={phoneDrawerOpen || taskContext !== null} libraryContext={libraryContext && !phoneDrawerOpen} photoTask={photoReady} setCollapsed={task.setManual} />}
           {streetCard && portrait && <StreetCard compactChoices={screen.h <= 720} />}
           {banner && <div className="zone-banner"><h2>{banner.icon && <Icon name={banner.icon} size="0.8em" className="zb-ico" />}{banner.rest}</h2>{subtitle && splitLead(subtitle).rest.trim() !== banner.rest.trim() && <p>{subtitle}</p>}</div>}
           {!hud.panel && hud.phoneCard && <PhoneRing id={hud.phoneCard} />}
           {!hud.panel && hud.textArrival && <TextArrival id={hud.textArrival} />}
-          <Guide visible={guideVisible} portrait={portrait} walking={hud.walking} namedTalk={namedTalk} />
+          <Guide visible={guideVisible} portrait={portrait} walking={hud.walking} namedTalk={namedTalk} photoDock={photoReady && (portrait || screen.sidewaysPhone)} />
           <TownToast toast={toast} />
           {directions && <DirectionsCard />}
         </div>
@@ -280,7 +281,7 @@ function activateHudButton(e: KeyboardEvent<HTMLElement>) {
 
 // The same for the town's tools and the radio set, which opens over the town at the HUD's level.
 function keepKeysOnHudButtons(e: KeyboardEvent<HTMLElement>) {
-  if ((e.key === "Enter" || e.key === " ") && (e.target as HTMLElement).matches(":is(.toolbar, .radio-set, .street-card, .coach, .directions-card, .objective-card, .street-bubble) :focus-visible, .street-bubble:focus-visible")) e.stopPropagation();
+  if ((e.key === "Enter" || e.key === " ") && (e.target as HTMLElement).matches(":is(.toolbar, .radio-set, .street-card, .coach, .directions-card, .objective-card, .street-bubble) :focus-visible, .street-bubble:focus-visible, :is(.photo-controls, .photo-sheet, .photo-clue) button, .photo-finder-exit")) e.stopPropagation();
 }
 
 /** The town's tools. On a phone (upright or sideways) they always fold behind one round menu button; on a computer
@@ -489,8 +490,8 @@ function Fade() {
   return <div className="fade" style={{ opacity: fade, transition: fadeOnFrames ? "none" : undefined }} />;
 }
 
-function Objective({ collapsed, fresh, titleOnly, libraryContext = false, setCollapsed }: {
-  collapsed: boolean; fresh: boolean; titleOnly: boolean; libraryContext?: boolean; setCollapsed: (collapsed: boolean) => void;
+function Objective({ collapsed, fresh, titleOnly, libraryContext = false, photoTask, setCollapsed }: {
+  collapsed: boolean; fresh: boolean; titleOnly: boolean; libraryContext?: boolean; photoTask: boolean; setCollapsed: (collapsed: boolean) => void;
 }) {
   const o = useStore((s) => s.hud.objective);
   const progress = useStore((s) => s.progress);
@@ -527,11 +528,11 @@ function Objective({ collapsed, fresh, titleOnly, libraryContext = false, setCol
   </span>;
   if (collapsed) {
     return (
-      <div className={"objective-card collapsed" + (libraryContext ? " library-task" : "")} data-pad-aux data-target-location={o?.targetLoc}>
+      <div className={"objective-card collapsed" + (libraryContext ? " library-task" : "")} data-pad-aux data-target-location={o?.targetLoc} data-photo-task={photoTask || undefined}>
         <button className="collapse-btn objective-summary" aria-expanded={false}
           aria-label={titleOnly ? title : [title, place, meters].filter(Boolean).join(", ")} title={libraryContext ? title : undefined} ref={focusToggle} onClick={toggle}>
           {situation ? <SitIcon id={situation} size={libraryContext ? 24 : 18} className="objective-ico" /> : <Icon name="target" size={libraryContext ? 22 : 16} strokeWidth={2} />}
-          {!libraryContext && <><span className="objective-title">{title}</span>{!titleOnly && details}<Icon name="chevronDown" size={16} strokeWidth={2} /></>}
+          {!libraryContext && !photoTask && <><span className="objective-title">{title}</span>{!titleOnly && details}<Icon name="chevronDown" size={16} strokeWidth={2} /></>}
         </button>
       </div>
     );
@@ -598,7 +599,7 @@ function Minimap({ w, h, arrival }: Screen & { arrival?: HudState["zoneBanner"] 
   const ref = useRef<HTMLCanvasElement>(null);
   const card = useRef<HTMLSpanElement>(null);
   const mm = useStore((s) => s.hud.minimap);
-  const zoneName = useStore((s) => s.hud.zoneName);
+  const zoneName = useStore((s) => s.hud.glyph && !s.hud.glyph.solved ? "" : s.hud.zoneName);
   // Town rooms fold the round map into a place label. The cave has its own ground plan.
   const region = mm.zone === "gruta" ? mm.zone : game?.mapRegion?.(mm.px, mm.pz);
   const inside = mm.zone !== "town" && region !== "gruta";

@@ -21,6 +21,35 @@ export interface TaxiRoute {
 export type TipTier = "great" | "good" | "ok";
 
 export const STOP_BOUNDS = { halfLength: 4, halfWidth: 1.8 } as const;
+export const TAXI_CRUISE = 6.5;
+export const TAXI_REVERSE = 3.15;
+export const TAXI_DECISION = 3.4;
+export const TAXI_LISTEN_MARGIN = 2;
+const SLOW_ZONE = 25;
+const DECISION_ZONE = 7;
+
+export function approachSpeed(remaining: number) {
+  const blend = Math.max(0, Math.min(1, (remaining - DECISION_ZONE) / (SLOW_ZONE - DECISION_ZONE)));
+  return TAXI_DECISION + (TAXI_CRUISE - TAXI_DECISION) * blend;
+}
+
+/** Minimum travel time at full throttle to the point where the driver starts steering or braking. */
+export function approachTime(remaining: number, holdAt: number) {
+  const rampStart = Math.max(holdAt, DECISION_ZONE);
+  const rampEnd = Math.min(remaining, SLOW_ZONE);
+  const ramp = rampEnd > rampStart
+    ? Math.log(approachSpeed(rampEnd) / approachSpeed(rampStart)) * (SLOW_ZONE - DECISION_ZONE) / (TAXI_CRUISE - TAXI_DECISION)
+    : 0;
+  return Math.max(0, Math.min(remaining, DECISION_ZONE) - holdAt) / TAXI_DECISION
+    + ramp + Math.max(0, remaining - SLOW_ZONE) / TAXI_CRUISE;
+}
+
+export function listeningSpeed(remaining: number, holdAt: number, seconds: number, dt: number) {
+  const cap = approachSpeed(remaining);
+  // Keep enough road for the entire listening window. The buffer also leaves room to initiate the maneuver.
+  return seconds <= 0 || approachTime(remaining, holdAt) >= seconds + dt
+    ? cap : Math.min(cap, Math.max(0, remaining - holdAt) / (seconds + dt));
+}
 
 export function taxiScore(total: number, first: number, cleanStop: boolean, crashes: number) {
   const points = first + Number(cleanStop) + Number(crashes === 0);
@@ -32,6 +61,15 @@ export function taxiScore(total: number, first: number, cleanStop: boolean, cras
 export function approach(route: TaxiRoute, index: number): Point[] {
   const step = route.decisions[index];
   return [route.decisions[index - 1]?.at ?? route.start, ...step.via ?? [], step.at];
+}
+
+/** Keep the bay painted even when the preceding junction is less than 25 m from it. */
+export function parkingBayInRange(route: TaxiRoute, index: number, p: Point, range = SLOW_ZONE) {
+  const last = route.decisions.length - 1;
+  if (index < last - 1 || route.decisions[last].action !== "stop") return false;
+  const { nearest, remaining } = approachDistance(approach(route, index), p);
+  const next = index === last ? 0 : approachDistance(approach(route, last), route.decisions[index].at).remaining;
+  return nearest < 18 && remaining + next <= range;
 }
 
 function axis(a: Point, b: Point) {
@@ -56,7 +94,8 @@ export function inStopZone(route: TaxiRoute, p: Point) {
 }
 
 export function approachDistance(path: Point[], p: Point) {
-  let nearest = Infinity, remaining = Infinity, after = 0;
+  let nearest = Infinity, remaining = Infinity, bend = Infinity, after = 0;
+  let next: ReturnType<typeof axis> | undefined;
   for (let i = path.length - 1; i > 0; i--) {
     const a = path[i - 1], dir = axis(a, path[i]);
     const off = measure(p, a, dir);
@@ -65,10 +104,21 @@ export function approachDistance(path: Point[], p: Point) {
     if (distance < nearest) {
       nearest = distance;
       remaining = after + dir.length - at;
+      bend = next && dir.x * next.x + dir.z * next.z < 0.85 ? dir.length - at : Infinity;
     }
     after += dir.length;
+    next = dir;
   }
-  return { nearest, remaining };
+  return { nearest, remaining, bend };
+}
+
+export function decisionHeading(route: TaxiRoute, index: number) {
+  const step = route.decisions[index], next = route.decisions[index + 1];
+  const turns = step.action === "left" || step.action === "right";
+  const path = approach(route, index);
+  const from = turns ? step.at : path[path.length - 2];
+  const to = turns ? next.via?.[0] ?? next.at : step.at;
+  return Math.atan2(to.x - from.x, to.z - from.z);
 }
 
 export function resetPose(path: Point[]): Pose {

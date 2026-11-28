@@ -253,3 +253,33 @@ button.surf-move { cursor: pointer; }
   .surf.touch:has(.surf-card.has-pic) .surf-choice-row { grid-template-columns: minmax(0, 1fr); }
   .surf.touch:has(.surf-card.has-pic) .surf-choice-row > [data-phrase-save] { display: none; }
 }
+
+.surf-ride-marks { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 5px; vertical-align: middle; }
+.surf .surf-ride-marks i { display: block; width: 12px; height: 7px; border: 1px solid #c5dce1; border-radius: 50% 50% 36% 36%; transform: skewX(-18deg); }
+.surf .surf-ride-marks [data-ride-mark="first"] { background: #e8fcff; border-color: #e8fcff; }
+.surf .surf-ride-marks [data-ride-mark="recovered"] { border: 2px solid #ffd166; }
+.surf .surf-ride-marks [data-ride-mark="missed"] { border-color: #bfa09a; }
+.surf .mode-score .surf-ride-marks i { border-color: #597c86; }
+.surf .mode-score .surf-ride-marks [data-ride-mark="first"] { background: #268b95; border-color: #268b95; }
+.surf .mode-score .surf-ride-marks [data-ride-mark="recovered"] { border-color: #986919; }
+.surf-top > .game-exit { flex: none; min-width: 44px; min-height: 44px; }
+.surf[data-phase="ride"] .surf-card { min-width: 205px; min-height: 56px; padding: 5px 9px; }
+.surf[data-phase="ride"] .surf-card .il { font-size: clamp(17px, 3.8vw, 24px); line-height: 1.12; }
+.surf[data-phase="ride"] .surf-card .nat { font-size: 0.83em; margin-top: 3px; padding-top: 2px; }
+.surf[data-phase="ride"] .surf-balance { margin-top: 4px; height: 4px; }
+.surf[data-phase="ride"] .surf-move { min-height: 38px; padding: 4px 12px; }
+.surf[data-phase="ride"] .surf-move-text { font-size: 16px; }
+.surf[data-phase="ride"] .surf-feedback { left: 100%; top: 50%; transform: translate(-4px, -50%); pointer-events: none; }
+.surf[data-phase="ride"] .surf-cue-actions { position: absolute; display: flex; align-items: center; inset-inline-end: 3px; top: 50%; transform: translateY(-50%); }
+.surf[data-phase="ride"] .surf-again, .surf-help { position: static; display: grid; place-items: center; width: 44px; height: 44px; }
+.surf-help { border: 0; background: transparent; color: var(--accent); cursor: pointer; }
+.surf.touch[data-phase="ride"] .surf-card:has(.surf-help) .surf-words { padding-inline-end: 91px; }
+.surf[data-phase="ride"] .surf-ride-picture { position: fixed; top: 64px; width: min(20vw, 245px); pointer-events: none; }
+.surf:not(.touch)[data-phase="ride"] .surf-ride-picture { left: calc(26px - (100vw - 100%) / 2); }
+.surf.touch[data-phase="ride"] .surf-ride-picture { position: relative; inset: auto; width: min(230px, 64vw); }
+@media (max-width: 520px) and (orientation: portrait) {
+  .surf.touch[data-phase="ride"] { --arrow-size: 60px; }
+  .surf.touch .surf-score { padding-inline: 7px; gap: 4px; }
+  .surf.touch .surf-ride-marks { gap: 3px; margin-inline-start: 3px; }
+  .surf.touch .surf-ride-marks i { width: 9px; }
+}

@@ -94,8 +94,8 @@ export function buildCaveZone(initial: CaveSave | undefined, persist = saveCaveP
 
 export type CaveZone = ReturnType<typeof buildCaveZone>;
 
-export { aimTree, fitTalkWild, wildPersonY } from "./framing";
-export { applyCaveEvent, startCaveEncounter } from "./interactions";
+export { aimBramDirection, aimGatePassage, aimStone, aimTree, fitTalkWild, wildPersonY } from "./framing";
+export { heardBramDirection, applyCaveEvent, startCaveEncounter } from "./interactions";
 export { applyCaveScene } from "./scene";
 export { updateKeeper } from "./keepers";
 export { BOUNDS } from "./plan";

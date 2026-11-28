@@ -49,18 +49,32 @@ const verticalFov = (halfHorizontal: number, aspect: number) => radToDeg(2 * Mat
 const wideFollowFov = (aspect: number) => aspect > 1.9 ? clamp(verticalFov(40, aspect), 38, 55) : 55;
 
 const JOLT_TIME = 0.42;
-const TAXI_YAWS = [0, 20, -20, 35, -35].map(degToRad);
+const STONE_SHOT_SECONDS = 0.26;
+type TaxiArm = { yaw: number; back: number; up: number };
+const TAXI_CHASE: TaxiArm = { yaw: 0, back: 12, up: 4.7 };
+const TAXI_RETRY: TaxiArm = { yaw: degToRad(20), back: 10.8, up: 3.7 };
+// Set the eye on the road side of the terminal's posts before the greeting appears.
+const TAXI_ROADSIDE: TaxiArm = { yaw: degToRad(20), back: 4.6, up: 3.3 };
+const TAXI_PICKUP_LOOK = 4.6;
+const TAXI_ALTERNATES: readonly TaxiArm[] = [
+  { yaw: degToRad(35), back: 9, up: 4.5 },
+  { yaw: degToRad(-45), back: 8, up: 4.5 },
+  { yaw: 0, back: 6, up: 8 },
+];
 const TAXI_HOLD_METRES = 6;
 const TAXI_BLEND_SECONDS = 0.4;
+const TAXI_PICKUP_BLEND_SECONDS = 1.15;
 
-type TaxiSubject = {
+export type TaxiSubject = {
   position: THREE.Vector3;
   heading(): number;
   width: number;
   length: number;
   height: number;
 };
-type Sightline = (from: THREE.Vector3, to: THREE.Vector3) => boolean;
+type Sightline = ((from: THREE.Vector3, to: THREE.Vector3) => boolean) & {
+  clearPickup?(camera: THREE.PerspectiveCamera, subject: TaxiSubject): boolean;
+};
 type StandFrame = { eye: readonly [number, number, number]; look: readonly [number, number, number]; fov?: number; shiftY?: number };
 
 export class CameraRig {
@@ -78,14 +92,34 @@ export class CameraRig {
   private taxiShot: {
     subject: TaxiSubject;
     clear: Sightline;
-    offset: number;
+    arm: TaxiArm;
+    heading: number;
     distance: number;
     elapsed: number;
     nextCheck: number;
     last: THREE.Vector3;
+    pickup: boolean;
   } | null = null;
   taxiSnapRays = 0;
+  private taxiFov = 55;
+  private taxiArm = { ...TAXI_CHASE };
+  private taxiRight = new THREE.Vector3();
+  private taxiForward = new THREE.Vector3();
   private manualT = 0;
+  private stoneShot?: {
+    pos: THREE.Vector3; look: THREE.Vector3; from: THREE.Vector3; fromLook: THREE.Vector3; elapsed: number; fov?: number;
+  };
+  get stoneFov() { return this.stoneShot?.fov; }
+
+  frameStone({ pos, look, fov }: { pos: THREE.Vector3; look: THREE.Vector3; fov?: number }, immediate = false) {
+    this.stoneShot = { pos, look, fov, from: this.curPos.clone(), fromLook: this.curLook.clone(), elapsed: immediate ? STONE_SHOT_SECONDS : 0 };
+  }
+
+  clearStoneShot() {
+    if (!this.stoneShot) return;
+    this.stoneShot = undefined;
+    this.blendT = this.reducedMotion?.matches ? 0 : 0.65;
+  }
   interiorBounds: { w: number; d: number; counter?: boolean; frontMark?: { x: number; markZ: number }; cabinetCorner?: boolean } = { w: 16, d: 12 };
   interiorView?: InteriorView;
   talk: { pos: THREE.Vector3; look: THREE.Vector3; fov?: number } | null = null;
@@ -201,6 +235,7 @@ export class CameraRig {
   get manuallyAiming() { return this.dragging || this.manualT > 0; }
   get presentedLook(): THREE.Vector3 { return this.curLook; }
   get standView() { return this.mode === "follow" && !this.taxiShot ? this.standFrameActive : undefined; }
+  get taxiView() { return this.mode === "follow" && !!this.taxiShot; }
 
   /** Snap to the target. An authored yaw cancels any unfinished turn from the previous view. */
   snap(yaw?: number) {
@@ -239,36 +274,46 @@ export class CameraRig {
   }
 
   /** Pick a view under the pickup/retry fade, with at most five positions and four rays each. */
-  snapTaxi(subject: TaxiSubject, clear: Sightline) {
+  snapTaxi(subject: TaxiSubject, clear: Sightline, pickup = false) {
+    const points = this.taxiSightPoints(subject);
+    const candidate = new THREE.Vector3();
+    const heading = subject.heading();
+    this.taxiSnapRays = 0;
+    const candidates = [pickup ? TAXI_ROADSIDE : TAXI_RETRY, TAXI_CHASE, ...TAXI_ALTERNATES];
+    const frame = pickup && clear.clearPickup ? new THREE.PerspectiveCamera(55, this.cam.aspect, this.cam.near, this.cam.far) : undefined;
+    const look = this.taxiLook(subject.position, heading, new THREE.Vector3(), pickup ? TAXI_PICKUP_LOOK : undefined);
+    const arm = candidates.find((arm) => {
+      this.taxiPosition(subject.position, heading, arm, candidate);
+      let visible = 0;
+      for (const point of points) {
+        this.taxiSnapRays++;
+        if (clear(candidate, point)) visible++;
+      }
+      if (visible !== points.length) return false;
+      if (!frame) return true;
+      frame.position.copy(candidate);
+      frame.lookAt(look);
+      frame.fov = this.taxiFrameFov(subject, heading, candidate, look);
+      frame.updateProjectionMatrix();
+      frame.updateMatrixWorld();
+      return clear.clearPickup!(frame, subject);
+    });
+    if (!arm) return false;
+
     this.standFrameActive = undefined;
     this.standFrameDismissed = false;
     this.mode = this.lastMode = "follow";
     this.blendT = this.manualT = this.yawVel = 0;
     this.slideYaw = this.standYaw = null;
-    this.taxiSnapRays = 0;
-    const points = this.taxiSightPoints(subject);
-    const candidate = new THREE.Vector3();
-    let offset = 0;
-    let best = -1;
-    for (const yaw of TAXI_YAWS) {
-      this.taxiPosition(subject, yaw, 0, candidate);
-      const clearPoints = points.filter((point) => {
-        this.taxiSnapRays++;
-        return clear(candidate, point);
-      }).length;
-      if (clearPoints > best) {
-        best = clearPoints;
-        offset = yaw;
-      }
-      if (clearPoints === points.length) break;
-    }
-    this.taxiShot = { subject, clear, offset, distance: 0, elapsed: 0, nextCheck: 0, last: subject.position.clone() };
-    this.placeTaxiShot(subject, offset, 0);
+    this.taxiShot = { subject, clear, arm, heading, distance: 0, elapsed: 0, nextCheck: 0, last: subject.position.clone(), pickup };
+    this.placeTaxiShot(this.taxiShot);
+    this.joltT = JOLT_TIME;
     this.cam.fov = this.fovFor(this.cam.aspect, 1, false);
     this.cam.updateProjectionMatrix();
     this.cam.position.copy(this.curPos);
     this.cam.lookAt(this.curLook);
     this.cam.updateMatrixWorld();
+    return true;
   }
 
   clearTaxiShot(blend = false) {
@@ -289,50 +334,102 @@ export class CameraRig {
     ];
   }
 
-  private taxiPosition({ position, heading }: TaxiSubject, offset: number, blend: number, out: THREE.Vector3) {
-    const yaw = heading() + offset * (1 - blend);
-    const arm = this.dist * this.followScale;
-    const back = THREE.MathUtils.lerp(7, Math.cos(this.pitch) * arm, blend);
-    const up = THREE.MathUtils.lerp(3.5, 1.35 + Math.sin(this.pitch) * arm, blend);
-    return out.set(position.x - Math.sin(yaw) * back, position.y + up, position.z - Math.cos(yaw) * back);
+  private taxiPosition(position: THREE.Vector3, heading: number, arm: TaxiArm, out: THREE.Vector3) {
+    const yaw = heading + arm.yaw;
+    // The short landscape frame needs a flatter sightline to fit the street above the thumbs.
+    const up = this.cam.aspect > 1.9 ? arm.up * 0.73 : arm.up;
+    return out.set(position.x - Math.sin(yaw) * arm.back, position.y + up, position.z - Math.cos(yaw) * arm.back);
   }
 
-  private placeTaxiShot(subject: TaxiSubject, offset: number, blend: number) {
-    const h = subject.heading();
+  private mixTaxiArm(arm: TaxiArm, blend: number) {
+    const mix = THREE.MathUtils.lerp;
+    this.taxiArm.yaw = mix(arm.yaw, TAXI_CHASE.yaw, blend);
+    this.taxiArm.back = mix(arm.back, TAXI_CHASE.back, blend);
+    this.taxiArm.up = mix(arm.up, TAXI_CHASE.up, blend);
+    return this.taxiArm;
+  }
+
+  private placeTaxiShot({ subject, heading, arm, elapsed, pickup }: NonNullable<CameraRig["taxiShot"]>) {
     const p = subject.position;
-    this.yaw = h + offset * (1 - blend);
-    this.taxiPosition(subject, offset, blend, this.curPos);
-    // An angled portrait shot spans from the far rear corner to the lane ahead.
-    const openingAim = offset && this.cam.aspect < 0.87 ? -0.8 : 2.4;
-    const ahead = THREE.MathUtils.lerp(openingAim, smoothstep(0.6, 7.4, this.motion.speed) * 2.4, blend);
-    this.ahead.set(Math.sin(h) * ahead, 0, Math.cos(h) * ahead);
-    this.curLook.set(p.x + this.ahead.x, p.y + THREE.MathUtils.lerp(1.15, 1.45, blend), p.z + this.ahead.z);
+    const blend = smoothstep(0, pickup ? TAXI_PICKUP_BLEND_SECONDS : TAXI_BLEND_SECONDS, elapsed);
+    const frame = this.mixTaxiArm(arm, blend);
+    this.yaw = heading + frame.yaw;
+    this.taxiPosition(p, heading, frame, this.curPos);
+    // Aim into the street as the cab turns, while its trailing camera arm eases around behind it.
+    const course = heading + 0.85 * angleDiff(subject.heading(), heading);
+    this.taxiLook(p, course, this.curLook, pickup ? THREE.MathUtils.lerp(TAXI_PICKUP_LOOK, 3.2, blend) : undefined);
     this.chest.copy(p).y += 1.35;
+    this.taxiFov = this.taxiFrameFov(subject, subject.heading(), this.curPos, this.curLook);
+  }
+
+  private taxiLook(p: THREE.Vector3, course: number, out: THREE.Vector3, ahead = 3.2) {
+    return out.set(p.x + Math.sin(course) * ahead, p.y + 1.45, p.z + Math.cos(course) * ahead);
+  }
+
+  private taxiFrameFov(subject: TaxiSubject, heading: number, pos: THREE.Vector3, look: THREE.Vector3) {
+    // Match the cab's screen width as the arm moves under the fade and out from the stand.
+    const p = subject.position;
+    const forward = this.taxiForward.subVectors(look, pos).normalize();
+    const right = this.taxiRight.set(-forward.z, 0, forward.x).normalize();
+    const fx = Math.sin(heading), fz = Math.cos(heading);
+    let left = Infinity, rightEdge = -Infinity;
+    for (const along of [-subject.length / 2, subject.length / 2]) {
+      for (const across of [-subject.width / 2, subject.width / 2]) {
+        for (const y of [0, subject.height]) {
+          const corner = this.v2.set(p.x + along * fx + across * fz, p.y + y, p.z + along * fz - across * fx)
+            .sub(pos);
+          const x = corner.dot(right) / corner.dot(forward);
+          left = Math.min(left, x);
+          rightEdge = Math.max(rightEdge, x);
+        }
+      }
+    }
+    const width = this.cam.aspect < 0.87 ? 0.25 : this.cam.aspect > 1.9 ? 0.115 : 0.125;
+    return radToDeg(2 * Math.atan((rightEdge - left) / (2 * this.cam.aspect * width)));
   }
 
   private updateTaxiShot(dt: number) {
     const shot = this.taxiShot!;
-    const { subject, clear, offset, last } = shot;
+    const { subject, clear, arm, last, pickup } = shot;
     shot.distance += Math.hypot(subject.position.x - last.x, subject.position.z - last.z);
     last.copy(subject.position);
     shot.nextCheck -= dt;
-    if (shot.distance >= TAXI_HOLD_METRES && (shot.elapsed > 0 || shot.nextCheck <= 0)) {
+    const blendSeconds = pickup ? TAXI_PICKUP_BLEND_SECONDS : TAXI_BLEND_SECONDS;
+    const holdMetres = pickup ? 10 : TAXI_HOLD_METRES;
+    // While departing, a small steering correction should not swing the eye back into the stand.
+    if (!pickup || shot.distance >= holdMetres) {
+      shot.heading += angleDiff(subject.heading(), shot.heading) * (1 - Math.exp(-dt / 0.2));
+    }
+    if (arm !== TAXI_CHASE && shot.elapsed < blendSeconds && shot.distance >= holdMetres && shot.nextCheck <= 0) {
       const points = this.taxiSightPoints(subject);
-      const clearAt = (blend: number) => {
-        const from = this.taxiPosition(subject, offset, blend, this.v1);
+      const clearAt = (frame: TaxiArm) => {
+        const from = this.taxiPosition(subject.position, shot.heading, frame, this.v1);
         return points.every((point) => clear(from, point));
       };
-      shot.nextCheck = 0.2;
-      const next = Math.min(TAXI_BLEND_SECONDS, shot.elapsed + dt);
-      if ((shot.elapsed > 0 || clearAt(1)) && clearAt(smoothstep(0, TAXI_BLEND_SECONDS, next))) shot.elapsed = next;
+      const next = this.reducedMotion?.matches ? blendSeconds : Math.min(blendSeconds, shot.elapsed + dt);
+      if ((shot.elapsed > 0 || clearAt(TAXI_CHASE)) && clearAt(this.mixTaxiArm(arm, smoothstep(0, blendSeconds, next)))) {
+        shot.elapsed = next;
+      } else {
+        shot.nextCheck = 0.2;
+      }
     }
-    this.placeTaxiShot(subject, offset, smoothstep(0, TAXI_BLEND_SECONDS, shot.elapsed));
-    if (shot.elapsed >= TAXI_BLEND_SECONDS) {
-      this.armP = this.wantP = this.pitch;
-      this.armL = this.wantL = this.dist * this.followScale;
-      this.armPv = this.armLv = 0;
-      this.clearTaxiShot(true);
+    this.placeTaxiShot(shot);
+  }
+
+  /** Reserve the touch control row using the lowest projected bumper corner. */
+  taxiTouchShift(w: number, h: number, controlTop: number) {
+    const { position, heading, length, width } = this.taxiShot!.subject;
+    const yaw = heading(), fx = Math.sin(yaw), fz = Math.cos(yaw);
+    const cam = this.cam, priorShift = cam.view?.enabled ? cam.view.offsetY : 0;
+    cam.updateMatrixWorld();
+    let bottom = 0;
+    for (const along of [-length / 2, length / 2]) for (const across of [-width / 2, width / 2]) {
+      const point = this.v2.set(position.x + along * fx + across * fz, position.y,
+        position.z + along * fz - across * fx).project(cam);
+      bottom = Math.max(bottom, (1 - point.y) * h / 2 + priorShift);
     }
+    const framing = w < h ? -h * 0.018 : h * 0.035;
+    return Math.max(framing, bottom - (controlTop - 16));
   }
 
   /** In "stage" mode: there at once (the first frame, after a fade). */
@@ -344,6 +441,21 @@ export class CameraRig {
       this.cam.fov = this.stage.fov;
       this.cam.updateProjectionMatrix();
     }
+  }
+
+  /** Look over the learner's shoulder toward the hotel entrance while the fare is on screen. */
+  taxiHotelArrival(door: { x: number; z: number; outX: number; outZ: number; rot: number }) {
+    const upright = this.cam.aspect < 0.87;
+    const outward = new THREE.Vector3(Math.sin(door.rot), 0, Math.cos(door.rot));
+    const right = new THREE.Vector3(outward.z, 0, -outward.x);
+    const pos = new THREE.Vector3(door.outX, 4.25, door.outZ)
+      .addScaledVector(outward, 7.2).addScaledVector(right, 2.35);
+    const look = new THREE.Vector3(door.x, 1.3, door.z).addScaledVector(right, upright ? 0.55 : 4.5);
+    this.stage = { pos, look, fov: stageFov(this.cam.aspect), rate: 4, shiftY: upright ? 0.22 : 0 };
+    this.mode = "stage";
+    this.stageSnap();
+    this.applyPose();
+    this.cam.updateMatrixWorld();
   }
 
   /** Coming through a door, after snap(): outdoors the camera starts up over the player's head (as far as is clear),
@@ -530,14 +642,6 @@ export class CameraRig {
     return pos;
   }
 
-  private portraitFollowFov(aspect: number, running: boolean) {
-    const fov = running ? 54 : 50;
-    const shot = this.taxiShot;
-    if (!shot?.offset) return fov;
-    const taxiFov = verticalFov(12 + radToDeg(Math.abs(shot.offset)) / 4, aspect);
-    return THREE.MathUtils.lerp(Math.max(fov, taxiFov), fov, smoothstep(0, TAXI_BLEND_SECONDS, shot.elapsed));
-  }
-
   /** A talk uses its fitted lens. In town, very wide screens keep roughly the desktop's horizontal view and
    *  upright phones keep the taller framing. */
   fovFor(w: number, h: number, running: boolean) {
@@ -549,7 +653,8 @@ export class CameraRig {
       return aspect < 0.87 ? clamp(verticalFov(15, aspect), 50, 66) : 50;
     }
     if (this.standView?.fov !== undefined) return this.standView.fov;
-    if (aspect < 0.87) return this.portraitFollowFov(aspect, running);
+    if (this.taxiShot) return this.taxiFov;
+    if (aspect < 0.87) return running ? 54 : 50;
     return wideFollowFov(aspect) + (running ? 3 : 0);
   }
 
@@ -671,7 +776,18 @@ export class CameraRig {
       this.yawVel = 0;
       this.ahead.set(0, 0, 0);
     }
-    if (framingStand) this.frameStand(standFrame, dt);
+    const stone = this.stoneShot;
+    if (stone) {
+      stone.elapsed = this.reducedMotion?.matches ? STONE_SHOT_SECONDS : Math.min(STONE_SHOT_SECONDS, stone.elapsed + dt);
+      const k = smoothstep(0, STONE_SHOT_SECONDS, stone.elapsed);
+      this.curPos.lerpVectors(stone.from, stone.pos, k);
+      this.curLook.lerpVectors(stone.fromLook, stone.look, k);
+      if (this.space?.inside(this.curPos)) {
+        stone.elapsed = STONE_SHOT_SECONDS;
+        this.curPos.copy(stone.pos);
+        this.curLook.copy(stone.look);
+      }
+    } else if (framingStand) this.frameStand(standFrame, dt);
     else if (!taxiShot && this.mode === "follow") {
       const pos = this.placeFollow(dt, false);
       if (gatewayWeight) {
@@ -704,7 +820,7 @@ export class CameraRig {
     }
     // the near plane: walking, things right in front of the lens (a lamp's globe, a sign) are left out (less when the
     // camera has come in close); the conversation's and the rooms' as always
-    const near = this.mode === "follow" ? THREE.MathUtils.clamp((this.curPos.distanceTo(this.chest) - 0.6) * 0.5, 0.1, 0.5) : 0.1;
+    const near = this.mode === "follow" && !stone ? THREE.MathUtils.clamp((this.curPos.distanceTo(this.chest) - 0.6) * 0.5, 0.1, 0.5) : 0.1;
     if (near === 0.1 ? this.cam.near !== 0.1 : Math.abs(this.cam.near - near) > 0.02) { this.cam.near = near; this.cam.updateProjectionMatrix(); }
     this.applyPose();
     if (this.joltT < JOLT_TIME) {

@@ -1,7 +1,10 @@
 // Cave chambers, baked rock lighting and pooled effects.
 import * as THREE from "three";
+import { reducedMotion, richFx } from "../quality";
+import { useStore } from "../../state/store";
 import { Colliders, rand } from "../world/util";
 import * as P from "./plan";
+import { nearGateAccent } from "./framing";
 
 import type { CaveArt, CaveQuestConfig } from "./config";
 import type { createCaveRouting } from "./routing";
@@ -134,9 +137,10 @@ export interface CaveView {
   update(t: number, dt: number, cam: THREE.PerspectiveCamera, at: THREE.Vector3, h: number): void;
   /** Opens or shuts a gate (its veil fades; its colliders come and go). */
   setGate(id: string, open: boolean, now?: boolean): void;
+  celebrateGate?(id: string, stone: P.Stone): void;
   /** A stone's glyph lit (gold) or waiting (pale blue); `calling`: the one speaking now beats brighter. */
   setStone(id: string, lit: boolean): void;
-  setCalling(id: string | null): void;
+  setCalling(id: string | null, guided?: boolean, cue?: { x: number; y: number; z: number }): void;
   /** A burst of sparks at a stone, a gate or the tree (something has just happened there). */
   burst(x: number, y: number, z: number, colour: string): void;
   /** The oak in flower (the heart found). */
@@ -673,13 +677,15 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
         gl_FragColor = vec4(vec3(0.2, 0.85, 0.8) * a * fogF(vD), 1.0);
       }`,
   });
-  const gates = new Map<string, { index: number; chamber: number; x: number; z: number; veil: THREE.Mesh; open: { value: number }; want: number }>();
+  const gateBlue = C("#2f9fb4"), gateGold = C("#ffe095");
+  const gates = new Map<string, { index: number; chamber: number; x: number; z: number; veil: THREE.Mesh;
+    open: { value: number }; want: number; marks: number[] }>();
   const veils: THREE.ShaderMaterial[] = [];
   /** The gates' pillars: the camera keeps clear of them too. */
   const posts: [number, number][] = [];
   for (const [index, g] of plan.gates.entries()) {
     const cx = Math.cos(g.rot), sx = Math.sin(g.rot), half = g.w / 2, H = 4.3;
-    const bridge = g.bridge;
+    const bridge = g.bridge, marks: number[] = [];
     if (!bridge) {
       for (const s of [-1, 1]) {
         const px = g.x + cx * s * (half + 0.2), pz = g.z - sx * s * (half + 0.2);
@@ -688,7 +694,7 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
         sink.geo(new THREE.BoxGeometry(1.2, 0.3, 1.2).rotateY(g.rot).translate(px, H - 0.5, pz), ROCK[3]);
         col.addCircle(px, pz, 0.7);
         posts.push([px, pz]);
-        quad(px + sx * 0.49, 2.2, pz + cx * 0.49, g.rot, 0.62, 0.62, (cell++ * 5) % 16, C("#2f9fb4"), r() * 6.28);
+        marks.push(quad(px + sx * 0.49, 2.2, pz + cx * 0.49, g.rot, 0.62, 0.62, (cell++ * 5) % 16, gateBlue, r() * 6.28));
       }
       // (no lintel: the follow camera goes through behind the player, under the rock's own roof)
     }
@@ -700,7 +706,7 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
     veil.name = "gate-" + g.id;
     veil.renderOrder = 4;
     group.add(veil);
-    gates.set(g.id, { index, chamber: P.chamberAt(g.x, g.z), x: g.x, z: g.z, veil, open, want: 0 });
+    gates.set(g.id, { index, chamber: P.chamberAt(g.x, g.z), x: g.x, z: g.z, veil, open, want: 0, marks });
   }
   const gateList = Array.from(gates.values());
   // the bridge of roots over the river: a deck of woven roots, low rails
@@ -895,6 +901,11 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
   const BURST = 40, burstAt = sparks.size.length;
   for (let i = 0; i < BURST; i++) sparks.add(5, 0, -99, 0, "#ffffff", 0.3, 0, r);
 
+  const accentAt = sparks.size.length;
+  for (let i = 0; i < 4; i++) sparks.add(6, 0, -99, 0, "#ffcb66", i === 3 ? 1.6 : 0.95, Math.min(i, 2) * 0.18, r);
+
+  const directionAt = sparks.add(2, 0, -99, 0, "#79eaff", 4.8, 0, r);
+
   // ---- put together
   const rockMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const rocks = sink.meshes(rockMat);
@@ -921,10 +932,10 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
   const sg = new THREE.BufferGeometry();
   const sPos = new THREE.Float32BufferAttribute(sparks.pos, 3), sCol = new THREE.Float32BufferAttribute(sparks.col, 3), sSize = new THREE.Float32BufferAttribute(sparks.size, 1), sSeed = new THREE.Float32BufferAttribute(sparks.seed, 4);
   sg.setAttribute("position", sPos); sg.setAttribute("aColor", sCol); sg.setAttribute("aSize", sSize); sg.setAttribute("aSeed", sSeed);
-  const pointsU = { uTime: { value: 0 }, uScale: { value: 600 }, uFog: { value: fog.density }, uBurst: { value: -99 } };
+  const pointsU = { uTime: { value: 0 }, uScale: { value: 600 }, uFog: { value: fog.density }, uBurst: { value: -99 }, uReward: { value: -99 } };
   const points = new THREE.Points(sg, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: pointsU,
-    vertexShader: `attribute vec3 aColor; attribute float aSize; attribute vec4 aSeed; uniform float uTime; uniform float uScale; uniform float uFog; uniform float uBurst;
+    vertexShader: `attribute vec3 aColor; attribute float aSize; attribute vec4 aSeed; uniform float uTime; uniform float uScale; uniform float uFog; uniform float uBurst; uniform float uReward;
       varying vec3 vC; varying float vA; ${GLSL_FOG}
       void main(){
         vec3 p = position; float ph = aSeed.x, sp = aSeed.y, reach = aSeed.z, kind = aSeed.w, t = uTime * sp + ph, a = 1.0, size = aSize;
@@ -943,11 +954,15 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
           float f = fract(uTime * 0.22 * sp + ph);
           p += vec3(sin(ph * 7.0) * f * 1.4, f * reach, cos(ph * 5.0) * f * 1.4);
           size *= 0.6 + f * 1.6; a = (1.0 - f) * 0.2;
-        } else {                     // a burst's spark: flies out from where it began and falls
+        } else if (kind < 5.5) {     // a burst's spark: flies out from where it began and falls
           float f = clamp((uTime - uBurst) / 1.5, 0.0, 1.0);
           vec3 dir = normalize(vec3(sin(ph * 3.0), 0.5 + 0.9 * fract(ph * 1.7), cos(ph * 5.0)));
           p += dir * f * 3.6 * sp - vec3(0.0, f * f * 2.2, 0.0);
           a = (1.0 - f) * step(0.001, f); size *= 1.0 + f;
+        } else {                    // the timed path accents share the cave's point batch
+          float age = uTime - uReward - reach;
+          a = smoothstep(0.0, 0.09, age) * (1.0 - smoothstep(0.18, 1.02, age));
+          size *= 0.8 + 0.4 * a;
         }
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         vC = aColor; vA = a * fogF(-mv.z);
@@ -971,7 +986,7 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
 
 
   // ---- what changes
-  const timeUniforms = [group.userData.water, group.userData.falls, group.userData.shafts, glyphs]
+  const timeUniforms = [group.userData.water, group.userData.falls, group.userData.shafts]
     .map((mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>) => mesh.material.uniforms.uTime);
   const nearTrunk = (x: number, y: number, z: number) => {
     for (let i = 0; i < P.TREES.length; i++) {
@@ -990,6 +1005,7 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
   const stoneById = new Map(stones.map((stone) => [stone.id, stone]));
   const litHalo = C("#ffb93a"), unlitHalo = C("#3fd9ff"), burstColor = new THREE.Color();
   let lastChamber = -1;
+  const motion = typeof window === "undefined" ? undefined : window.matchMedia?.("(prefers-reduced-motion: reduce)");
   const view: CaveView = {
     group, colliders: col, fog,
     dispose() {
@@ -1016,9 +1032,11 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
       overSolid: () => false,
     },
     update(t, dt, cam, at, h) {
-      for (let i = 0; i < timeUniforms.length; i++) timeUniforms[i].value = t;
-      for (let i = 0; i < veils.length; i++) veils[i].uniforms.uTime.value = t;
-      pointsU.uTime.value = t;
+      const time = motion?.matches ? 0 : t;
+      for (let i = 0; i < timeUniforms.length; i++) timeUniforms[i].value = time;
+      for (let i = 0; i < veils.length; i++) veils[i].uniforms.uTime.value = time;
+      pointsU.uTime.value = time;
+      (glyphs.material as THREE.ShaderMaterial).uniforms.uTime.value = time;
       pointsU.uScale.value = h / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));
       shade.position.set(at.x, 0.025, at.z);
       // the chambers out of sight in the fog are left out of the picture
@@ -1042,9 +1060,32 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
       const g = gates.get(id);
       if (!g) return;
       g.want = open ? 1 : 0;
-      if (now) g.open.value = g.want;
+      if (now || reducedMotion()) g.open.value = g.want;
+      const tint = gg.attributes.aTint as THREE.BufferAttribute;
+      const colour = open ? gateGold : gateBlue;
+      for (const mark of g.marks) {
+        for (let i = mark; i < mark + 6; i++) tint.setXYZ(i, colour.r, colour.g, colour.b);
+      }
+      if (g.marks.length) tint.needsUpdate = true;
       if (open) col.closed &= ~(1 << g.index);
       else col.closed |= 1 << g.index;
+    },
+    celebrateGate(id, stone) {
+      const g = gates.get(id);
+      if (!g || reducedMotion()) return;
+      const index = P.PATH.findIndex(([x, z]) => Math.hypot(x - g.x, z - g.z) < 1);
+      if (index < 2) return;
+      const first = nearGateAccent(stone, g);
+      sPos.setXYZ(accentAt, first.x, first.y, first.z);
+      for (let i = 1; i < 3; i++) {
+        const [x, z] = P.PATH[index - 2 + i];
+        sPos.setXYZ(accentAt + i, x, 0.52, z);
+      }
+      const reflect = richFx() && useStore.getState().settings.quality === "high";
+      const pool = reflect && P.POOLS.find((point) => Math.hypot(point.x - g.x, point.z - g.z) < 18);
+      sPos.setXYZ(accentAt + 3, pool ? pool.x : 0, pool ? 0.12 : -99, pool ? pool.z : 0);
+      sPos.needsUpdate = true;
+      pointsU.uReward.value = pointsU.uTime.value;
     },
     setStone(id, lit) {
       const s = stoneById.get(id);
@@ -1056,14 +1097,29 @@ export function buildCave(zoneId: string, art: CaveArt, plan: Pick<CaveQuestConf
       sCol.setXYZ(s.halo, h.r, h.g, h.b); sCol.needsUpdate = true;
       sSize.setX(s.halo, lit ? 5 : 3.4); sSize.needsUpdate = true;
     },
-    setCalling(id) {
+    setCalling(id, guided, cue) {
+      if (guided && cue) {
+        sPos.setXYZ(directionAt, cue.x, cue.y, cue.z);
+        sPos.needsUpdate = true;
+      } else if (sPos.getY(directionAt) > -99) {
+        sPos.setY(directionAt, -99);
+        sPos.needsUpdate = true;
+      }
+      if (guided && richFx() && useStore.getState().settings.quality === "high") {
+        const lagoon = P.POOLS[1];
+        for (let i = 0; i < 3; i++) sPos.setY(accentAt + i, -99);
+        sPos.setXYZ(accentAt + 3, lagoon.x - lagoon.rx * 0.72, 0.1, lagoon.z);
+        sPos.needsUpdate = true;
+        pointsU.uReward.value = pointsU.uTime.value;
+      }
       for (let i = 0; i < stones.length; i++) {
-        const s = stones[i], on = s.id === id;
+        const s = stones[i], on = s.id === id && !cue;
         // (the one speaking: its halo wider)
         if ((sSize.getX(s.halo) > 5.5) !== on && sSize.getX(s.halo) !== 5) { sSize.setX(s.halo, on ? 6.5 : 3.4); sSize.needsUpdate = true; }
       }
     },
     burst(x, y, z, colour) {
+      if (motion?.matches) return;
       const c = burstColor.set(colour);
       for (let i = 0; i < BURST; i++) { sPos.setXYZ(burstAt + i, x, y, z); sCol.setXYZ(burstAt + i, c.r, c.g, c.b); }
       sPos.needsUpdate = true; sCol.needsUpdate = true;

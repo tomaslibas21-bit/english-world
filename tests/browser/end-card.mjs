@@ -120,10 +120,17 @@ try {
     await expectTitleOnly();
     await shot(page, "cinema-seat");
     assert.equal(await page.evaluate(() => window.__ew.game.modes.start("cinema")), true);
-    await page.locator(".cinema-view").waitFor();
+    const cinema = page.getByRole("dialog", { name: "Lunch on the Fly" });
+    await cinema.locator(".cinema-picture").waitFor();
     assert.equal(await page.locator(".objective-card").count(), 0, "The film plays without a task card");
+    const pause = cinema.getByRole("button", { name: "Pristabdyti" });
+    await page.waitForFunction(() => document.activeElement?.hasAttribute("data-pad-default"));
+    const picture = await cinema.locator(".cinema-picture").boundingBox();
+    const controls = await pause.boundingBox();
+    assert(Math.abs(controls.y - picture.y - picture.height - 10) <= 1);
     await shot(page, "cinema-playing");
-    await press(page.getByRole("button", { name: "Praleisti filmuką" }));
+    await press(cinema.getByRole("button", { name: "Baigti", exact: true }));
+    await cinema.waitFor({ state: "hidden" });
     await page.waitForFunction(() => window.__ew.store.getState().hud.prompt?.kind === "cinema");
     await expandedTask.waitFor();
     await shot(page, "cinema-returned");
@@ -321,8 +328,14 @@ try {
       });
       assert.equal(await page.locator(".end-card-stamp").isVisible(), false);
       assert(await card.locator(".stars .on").count() > 0);
-      assert(await card.locator(".cinema-cta").isVisible());
+      const cartoon = card.locator(".cinema-cta");
+      assert(await cartoon.isVisible());
       await shot(page, "box-office");
+      await press(cartoon);
+      await cinema.locator(".cinema-picture").waitFor();
+      assert.equal(await cinema.getByRole("button", { name: "Žaisti kartu" }).getAttribute("aria-pressed"), "false");
+      await press(cinema.getByRole("button", { name: "Baigti", exact: true }));
+      await cinema.waitFor({ state: "hidden" });
     }
     assert.deepEqual(errors, [], `${label}: no page errors`);
     await ctx.close();

@@ -2,7 +2,7 @@
 import { create } from "zustand";
 import type { Sentence } from "../../convo/compose";
 import type { PhraseRun, ResolvedPhrase } from "../kit/phrases";
-import type { Do, Level, Phase, Score } from "./logic";
+import type { Do, Level, Phase, RideMark, Score } from "./logic";
 import type { SurfArrow } from "./controls";
 
 /** One of her lines (or an answer), and the picture of what it asks for where the edition has one (its URL). */
@@ -38,6 +38,7 @@ export interface SurfUi {
   /** The last command: followed in time, or not (for a moment). */
   mark: "ok" | "no" | null;
   score: Score;
+  marks: readonly RideMark[];
   /** The lesson is over: its score card is on show. */
   over: boolean;
   review?: ResolvedPhrase[];
@@ -47,7 +48,7 @@ export interface SurfUi {
 
 export const EMPTY_SCORE: Score = { waves: 0, seconds: 0, followed: 0, asked: 0, falls: 0 };
 export const NO_MIC: SurfUi["mic"] = { status: "off", heard: "" };
-const EMPTY: SurfUi = { active: false, picking: false, level: null, phase: null, line: null, support: 0, choice: null, todo: null, said: null, mic: NO_MIC, micOn: true, balance: 1, asked: false, keyFlash: null, pressed: 0, finishedStrokes: 0, mark: null, score: EMPTY_SCORE, over: false, review: undefined, best: { waves: 0, seconds: 0 } };
+const EMPTY: SurfUi = { active: false, picking: false, level: null, phase: null, line: null, support: 0, choice: null, todo: null, said: null, mic: NO_MIC, micOn: true, balance: 1, asked: false, keyFlash: null, pressed: 0, finishedStrokes: 0, mark: null, score: EMPTY_SCORE, marks: [], over: false, review: undefined, best: { waves: 0, seconds: 0 } };
 
 let createReview: (() => PhraseRun) | undefined;
 

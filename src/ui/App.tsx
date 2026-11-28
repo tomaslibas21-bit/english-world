@@ -22,6 +22,7 @@ import { AudioDiagnostics } from "./AudioDiagnostics";
 import { Loading } from "./Loading";
 import { startPlayStats } from "../state/playStats";
 import { useSurf } from "../game/surf/store";
+import { useTownQuests } from "../game/photowalk/store";
 import type { PlayWay } from "../game/road/save";
 
 export function App() {
@@ -89,6 +90,7 @@ function Play({ onBack }: { onBack: () => void }) {
           game: current, store: useStore, radio, voice: audio.getState, audio, coach, surf: useSurf,
           barista: current.debugBarista(), gofish: current.debugGoFish(), billiards: current.debugBilliards(), carStats: () => current.carStats(),
           ...(import.meta.env.DEV ? {
+            townQuests: useTownQuests,
             sea: () => current.seaDebug(), seaSteer: (lane: number) => current.seaSteer(lane),
             seaTimer: (seconds?: number) => current.seaTimer(seconds),
             seaPlaceBoat: (x: number, z: number, heading?: number) => current.seaPlaceBoat(x, z, heading),
