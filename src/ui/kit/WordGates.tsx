@@ -1,8 +1,10 @@
-import { useCallback, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { SITUATION_BY_ID } from "../../content/situations/catalog";
 import { boardFaces, BOARD_FONT, faceHeight, FACE_WIDTH, WIDE_BOARD_VIEW, type FaceMode } from "../../game/kit/boardFaces";
 import type { ResolvedPhrase } from "../../game/kit/phrases";
 import type { SayItCue } from "../../game/kit/sayIt";
+import { LANE_PAINT } from "../../game/road/gates";
+import { SEA_LANE_PAINT } from "../../game/sea/buoys";
 import { karaoke } from "../../game/road/karaoke";
 import { gatePhraseEntry, gatePhraseOptions, gateWordEntry } from "../../game/road/phraseEntries";
 import type { PlayWay } from "../../game/road/save";
@@ -28,87 +30,114 @@ type ScoreWords = Record<"finish" | "points" | "correct" | "bestStreak" | "dista
 
 let textMeasure: CanvasRenderingContext2D | null | undefined;
 
-const fallbackFont = "Arial, sans-serif";
-const boardMedia = () => window.matchMedia(`(min-width: ${WIDE_BOARD_VIEW}px)`);
-const wideBoard = () => typeof window !== "undefined" && boardMedia().matches;
-const subscribeWidth = (change: () => void) => {
-  const query = boardMedia();
-  query.addEventListener("change", change);
-  return () => query.removeEventListener("change", change);
-};
-
-function typeset(text: string, mode: FaceMode, phrase: boolean, preferSingleLine: boolean, minSize: number, maxSize: number) {
-  const height = faceHeight(mode);
-  const family = globalThis.document?.fonts?.check(`800 32px "${BOARD_FONT}"`, text) ? `"${BOARD_FONT}"` : fallbackFont;
+const fontFamily = `"${BOARD_FONT}", Arial, sans-serif`;
+function typeset(text: string, width: number, height: number, maxLines: number, maxSize: number) {
   textMeasure ??= globalThis.document?.createElement("canvas").getContext("2d");
-  if (textMeasure) textMeasure.font = `800 100px ${family}`;
+  if (textMeasure) textMeasure.font = `800 100px ${fontFamily}`;
   const words = text.split(/\s+/);
   const splits = [[text]];
   for (let first = 1; first < words.length; first++) {
     const start = words.slice(0, first).join(" ");
     splits.push([start, words.slice(first).join(" ")]);
-    if (!phrase) continue;
-    for (let second = first + 1; second < words.length; second++) {
+    if (maxLines < 3) continue;
+    for (let second = first + 1; second < words.length; second++)
       splits.push([start, words.slice(first, second).join(" "), words.slice(second).join(" ")]);
-    }
   }
-  let best = { lines: splits[0], size: 0, scale: 1, lineHeight: 1.06 };
-  const metrics = new Map<string, TextMetrics | undefined>();
-  for (const lines of splits) {
-    // On road boards, a three-line phrase can use tighter leading when the ink clears.
-    const compact = mode === "road" && lines.length === 3;
-    const minScale = compact ? 0.83 : 0.88;
-    let width = 0, halfInkHeight = 0, precedingDescent = 0, lineHeight = compact ? 75 : phrase ? 88 : 106;
-    for (const line of lines) {
-      if (!metrics.has(line)) metrics.set(line, textMeasure?.measureText(line));
-      const m = metrics.get(line);
-      const advance = m?.width ?? line.length * 58;
-      const ascent = m?.actualBoundingBoxAscent ?? 80, descent = m?.actualBoundingBoxDescent ?? 20;
-      width = Math.max(width, advance,
-        2 * ((m?.actualBoundingBoxLeft ?? 0) + advance / 2),
-        2 * ((m?.actualBoundingBoxRight ?? advance) - advance / 2));
-      const baseline = ((m?.fontBoundingBoxAscent ?? 80) - (m?.fontBoundingBoxDescent ?? 20)) / 2;
-      halfInkHeight = Math.max(halfInkHeight, ascent - baseline, descent + baseline);
-      if (phrase) lineHeight = Math.max(lineHeight, precedingDescent + ascent + 4);
-      precedingDescent = descent;
-    }
-    const fitWidth = (FACE_WIDTH - 4) * 100 / width;
-    const inkHeight = Math.max(lineHeight, 2 * halfInkHeight) + (lines.length - 1) * lineHeight;
-    const size = Math.min(maxSize, height * 100 / inkHeight, fitWidth / minScale);
-    if (size > best.size || (size === best.size && lines.length < best.lines.length)) {
-      best = { lines, size, scale: Math.max(minScale, Math.min(1, fitWidth / size)), lineHeight: lineHeight / 100 };
-    }
-    if (preferSingleLine && lines.length === 1 && size >= 20) break;
-  }
-  // A portrait sea label has a fixed local face. Preserve the em height on unusually long choices.
-  const size = Math.max(minSize, best.size);
-  return { ...best, size, scale: best.scale * best.size / size, family };
+  const widths = new Map<string, number>();
+  return splits.map((lines) => {
+    const ink = Math.max(...lines.map((line) => {
+      if (!widths.has(line)) {
+        const m = textMeasure?.measureText(line);
+        const advance = m?.width ?? line.length * 57;
+        widths.set(line, Math.max(advance,
+          2 * ((m?.actualBoundingBoxLeft ?? 0) + advance / 2),
+          2 * ((m?.actualBoundingBoxRight ?? advance) - advance / 2)));
+      }
+      return widths.get(line)!;
+    }));
+    const fit = width * 100 / ink, lineHeight = lines.length === 3 ? 1 : 1.08;
+    return { lines, fit, lineHeight, heightFit: Math.min(maxSize, height / (lines.length * lineHeight)) };
+  });
 }
 
-function GateLabel({ mode, id, lane, text, layout, steer }: {
-  mode: FaceMode; id: number; lane: number; text: string;
-  layout: ReturnType<typeof typeset>; steer?: (lane: number) => void;
+function gateLayouts(prompt: Prompt, width: number, height: number, maxSize: number, minSize: number, compress = true) {
+  const candidates = prompt.options.map((text) => {
+    const layouts = typeset(text, width, height, prompt.phrase && text.length > 34 ? 3 : 2, maxSize);
+    const minScale = !compress || layouts.some(({ fit, heightFit }) => Math.min(fit, heightFit) >= minSize) ? 1 : 0.85;
+    return layouts.map((layout) => ({ ...layout, size: Math.min(layout.fit / minScale, layout.heightFit) }));
+  });
+  const size = Math.min(...candidates.map((layouts) => Math.max(...layouts.map((layout) => layout.size))));
+  return candidates.map((layouts) => {
+    const fit = layouts.filter((layout) => layout.size >= size - 1e-6);
+    const layout = fit.sort((a, b) => b.lines.length === a.lines.length
+      ? b.fit - a.fit : a.lines.length - b.lines.length)[0];
+    return { ...layout, size, scale: compress ? Math.min(1, layout.fit / size) : 1 };
+  });
+}
+
+type Layout = ReturnType<typeof gateLayouts>[number];
+const probes = ["tl", "tr", "bl", "br", "center", "em"];
+
+function GateLabel({ mode, id, lane, text, layout, width, height, steer, card = false, reaction }: {
+  mode: FaceMode; id: number; lane: number; text: string; layout: Layout;
+  width: number; height: number; steer?: (lane: number) => void; card?: boolean; reaction?: "right" | "missed" | "reveal";
 }) {
-  const ref = useCallback((node: HTMLElement | null) => boardFaces[mode].register(id, lane, node), [mode, id, lane]);
-  const style = { width: FACE_WIDTH, height: faceHeight(mode), fontSize: layout.size, fontFamily: layout.family, lineHeight: layout.lineHeight };
+  const kind = card ? "card" : "board";
+  const ref = useCallback((node: HTMLElement | null) => boardFaces[mode].register(id, lane, node, kind), [mode, id, lane, kind]);
+  useLayoutEffect(() => boardFaces[mode].setFontSize(id, lane, kind, layout.size), [mode, id, lane, kind, layout.size]);
+  const paint = (mode === "road" ? LANE_PAINT : SEA_LANE_PAINT)[lane];
+  const style = { width, height, fontSize: layout.size, fontFamily, lineHeight: layout.lineHeight, "--gate-paint": paint };
+  const props = { ref, className: card ? "road-gate-card" : "road-gate", "data-lane": lane, "aria-label": text, "data-reaction": reaction, style };
   const content = <>
     {layout.lines.map((line, i) => <span key={i} style={{ transform: `scaleX(${layout.scale})` }}>{line}</span>)}
-    {["tl", "tr", "bl", "br", "center", "em"].map((probe) => <i key={probe} aria-hidden data-face-probe={probe} />)}
+    {(reaction === "right" || reaction === "reveal") && <i className="road-board-tick" aria-hidden="true" />}
+    {probes.map((probe) => <i key={probe} aria-hidden data-face-probe={probe} />)}
   </>;
-  const props = { ref, className: "road-gate", "data-lane": lane, "aria-label": text, style };
   return steer ? <button type="button" {...props} onClick={() => steer(lane)}>{content}</button> : <div {...props}>{content}</div>;
 }
 
-export function GateLabels({ mode, prompt, gateId, steer, answeredLane }: {
-  mode: FaceMode; prompt: Prompt; gateId: number; steer?: (lane: number) => void; answeredLane?: number;
+export function GateLabels({ mode, prompt, gateId, steer, answeredLane, choosing, roadAnswer }: {
+  mode: FaceMode; prompt: Prompt; gateId: number; steer?: (lane: number) => void; answeredLane?: number; choosing?: boolean; roadAnswer?: { lane: number; correct: boolean };
 }) {
-  const wide = useSyncExternalStore(subscribeWidth, wideBoard, wideBoard);
-  const layouts = useMemo(() => prompt.options.map((text) => typeset(text, mode, !!prompt.phrase, !prompt.phrase && mode === "sea" && wide,
-    !prompt.phrase && mode === "sea" && !wide ? 21 : 0, prompt.phrase ? (text.length > 24 ? 25 : 29) : 32)),
-    [prompt, mode, wide]);
-  return <div className="road-gates" data-gate-id={gateId} lang={prompt.gap || prompt.phrase ? "en" : "lt"}>
-    {prompt.options.map((text, lane) => (answeredLane === undefined || lane === answeredLane) &&
-      <GateLabel key={lane} mode={mode} id={gateId} lane={lane} text={text} layout={layouts[lane]} steer={steer} />)}
+  const band = useRef<HTMLDivElement>(null);
+  const [cardSize, setCardSize] = useState({ width: 0, height: 0, wide: false, portrait: false });
+  const tall = !!prompt.phrase && prompt.options.some((text) => text.length > 34);
+  useLayoutEffect(() => {
+    const row = band.current;
+    const header = row?.parentElement?.parentElement?.querySelector(".road-header");
+    if (!row || !header) return;
+    const measure = () => {
+      const root = row.parentElement!.getBoundingClientRect();
+      const dash = header.getBoundingClientRect();
+      const gap = mode === "road" ? Number.parseFloat(getComputedStyle(row).getPropertyValue("--road-card-gap")) || 5 : 5;
+      row.style.top = `${dash.bottom - root.top + gap}px`;
+      const wide = window.innerWidth >= WIDE_BOARD_VIEW && window.innerHeight > 520;
+      const portrait = mode === "road" && window.innerHeight > window.innerWidth;
+      for (const [lane, element] of Array.from(row.children).entries()) {
+        const rect = element.getBoundingClientRect();
+        boardFaces[mode].setCardRect(gateId, lane, { left: rect.left - root.left, top: rect.top - root.top, width: rect.width, height: rect.height });
+        if (lane === 0) setCardSize((old) => old.width === rect.width && old.height === rect.height && old.wide === wide && old.portrait === portrait
+          ? old : { width: rect.width, height: rect.height, wide, portrait });
+      }
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    observer.observe(row);
+    window.addEventListener("resize", measure);
+    return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
+  }, [gateId, mode, tall]);
+  const board = useMemo(() => gateLayouts(prompt, FACE_WIDTH - 5, faceHeight(mode) - 3, cardSize.portrait ? 36 : 32, 22), [prompt, mode, cardSize.portrait]);
+  const cards = useMemo(() => cardSize.width > 0 && gateLayouts(prompt, cardSize.width - 8, cardSize.height - 12, cardSize.wide ? 34 : cardSize.portrait ? 22 : 25, cardSize.wide ? 20 : 16, mode !== "road"),
+    [prompt, cardSize, mode]);
+  return <div className="road-gates" data-choosing={choosing || undefined} data-gate-id={gateId} lang={prompt.gap || prompt.phrase ? "en" : "lt"}>
+    <div ref={band} className={`gate-card-band${tall ? " three-lines" : ""}`} aria-hidden="true"><i /><i /><i /></div>
+    {prompt.options.map((text, lane) => (answeredLane === undefined || lane === answeredLane) && <GateLabel
+      key={lane} mode={mode} id={gateId} lane={lane} text={text} layout={board[lane]} width={FACE_WIDTH} height={faceHeight(mode)} steer={steer}
+      reaction={roadAnswer && (lane === roadAnswer.lane ? (roadAnswer.correct ? "right" : "missed")
+        : lane === prompt.right ? "reveal" : undefined)} />)}
+    {cards && !roadAnswer && answeredLane === undefined && prompt.options.map((text, lane) => <GateLabel key={`card-${lane}`}
+      mode={mode} id={gateId} lane={lane} text={text} layout={cards[lane]} width={cardSize.width} height={cardSize.height} steer={steer} card />)}
   </div>;
 }
 
@@ -153,19 +182,21 @@ function GateFeedbackLine({ feedback, words }: { feedback: GateFeedback; words: 
   return <div className={`road-feedback ${feedback.correct ? "correct" : "wrong"}`} aria-live="polite">
     <div className={showLine ? "phrase-save-row" : undefined}>
       <div>
-        <FeedbackBadge correct={feedback.correct}>{feedback.correct ? words.right : words.wrong}</FeedbackBadge>
-        {showLine && <div><span lang="en">{entry.sentence.en}</span> · {entry.sentence.nat}</div>}
+        {!feedback.correcting && <FeedbackBadge correct={feedback.correct}>{feedback.correct ? words.right : words.wrong}</FeedbackBadge>}
+        {showLine && (feedback.comparison ? <div className="road-miss-comparison" lang={feedback.comparison.lang}>
+          <b aria-hidden="true">×</b> {feedback.comparison.chosen} · <b aria-hidden="true">✓</b> {feedback.comparison.expected}
+        </div> : <div><span lang="en">{entry.sentence.en}</span> · {entry.sentence.nat}</div>)}
       </div>
       {showLine && <PhraseSave {...entry} iconOnly />}
     </div>
   </div>;
 }
 
-export function WordGateHeader({ game, sayIt, words, prompt, feedback, remaining, streak, showHint, home, replay, extraButton, extraMeter, questionSlot }: {
+export function WordGateHeader({ game, sayIt, words, prompt, feedback, remaining, streak, showHint, home, replay, extraButton, extraMeter, questionSlot, progressLine, timerMark }: {
   game: FaceMode; sayIt?: SayItCue;
   words: CueWords; prompt?: Prompt; feedback?: GateFeedback;
   remaining: number; streak: number; showHint: boolean; home(): void; replay(): void;
-  extraButton?: ReactNode; extraMeter?: ReactNode; questionSlot?: ReactNode;
+  extraButton?: ReactNode; extraMeter?: ReactNode; questionSlot?: ReactNode; progressLine?: ReactNode; timerMark?: ReactNode;
 }) {
   const options = useMemo(() => prompt?.phrase ? gatePhraseOptions(prompt, words.title) : [], [prompt, words.title]);
   return <header className="road-header" data-pad-aux>
@@ -173,15 +204,18 @@ export function WordGateHeader({ game, sayIt, words, prompt, feedback, remaining
         <button className="road-icon" data-pad-back aria-label={words.town} title={words.town} onClick={home}><Icon name="home" size={21} /></button>
         <h1>{words.title}</h1>
         <div className="road-meters">
-          <span>{words.time} <b>{clockText(remaining)}</b></span>
-          <span>{words.streak} <b>{streak}</b></span>
+          <span>{words.time} <b className={game === "road" ? "road-timer-value" : undefined}>
+            {clockText(remaining)}{game === "road" && <span className="road-timer-mark">{timerMark}</span>}
+          </b></span>
+          <span>{words.streak} <b key={game === "road" ? streak : undefined}
+            data-road-pop={game === "road" && (streak === 3 || streak === 5 || streak === 8) || undefined}>{streak}</b></span>
           {extraMeter}
         </div>
         {extraButton}
         {!questionSlot && !feedback && sayIt && !!options.length && <PhraseChooser key={prompt?.phrase?.id} entries={options} />}
         <KaraokeSave mode={game} title={words.title} />
       </div>
-      {questionSlot ?? (feedback?.correcting ? null : feedback ? <GateFeedbackLine feedback={feedback} words={words} /> : prompt && <div className={`road-cue${prompt.phrase ? " phrase-cue" : ""}`}>
+      {questionSlot ?? (feedback?.correcting && !feedback.comparison ? null : feedback ? <GateFeedbackLine feedback={feedback} words={words} /> : prompt && <div className={`road-cue${prompt.phrase ? " phrase-cue" : ""}`}>
         <div className="road-question">
           <strong>{prompt.phrase?.p ?? (prompt.gap ? words.gap : words.hear)}</strong>
           {!prompt.gap && <button className="road-icon road-replay" aria-label={words.replay} title={words.replay} onClick={replay}><Icon name="speaker" size={21} /></button>}
@@ -190,6 +224,7 @@ export function WordGateHeader({ game, sayIt, words, prompt, feedback, remaining
         {prompt.gap && <div className="road-gap"><GlossLine sentence={prompt.gap.sentence} gloss /></div>}
         {showHint && <p className="road-hint">{words.hint}</p>}
       </div>)}
+      {progressLine}
     </header>
 }
 

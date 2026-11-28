@@ -185,7 +185,7 @@ export class Splashes {
   private static readonly N = 420;
   private static readonly CAR_MAX = 96;
 
-  constructor() {
+  constructor(roundDrops = false) {
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: this.ringU,
       vertexShader: "varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
@@ -215,7 +215,14 @@ export class Splashes {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(this.pos, 3));
     g.setDrawRange(0, 0);
-    this.drops = new THREE.Points(g, new THREE.PointsMaterial({ color: "#f4fbff", size: 0.11, sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false }));
+    const dropsMaterial = new THREE.PointsMaterial({ color: "#f4fbff", size: roundDrops ? 0.095 : 0.11,
+      sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false });
+    if (roundDrops) dropsMaterial.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace("#include <alphatest_fragment>", `
+        diffuseColor.a *= 1.0 - smoothstep(0.16, 0.5, length(gl_PointCoord - vec2(0.5)));
+        #include <alphatest_fragment>`);
+    };
+    this.drops = new THREE.Points(g, dropsMaterial);
     this.drops.name = "water-drops";
     this.drops.visible = false;
     this.drops.frustumCulled = false;

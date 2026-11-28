@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
-export async function sampleBoardRegistration(page, mode) {
-  return page.evaluate((mode) => {
+export async function sampleBoardRegistration(page, mode, preferBoard = false) {
+  return page.evaluate(({ mode, preferBoard }) => {
     const state = mode === "road" ? window.__ew.road.state() : window.__ew.sea();
     const { registration: frame, drawCalls } = state;
     const samples = [];
@@ -13,28 +13,50 @@ export async function sampleBoardRegistration(page, mode) {
     if (!group) return { samples, drawCalls, renderSerial: frame.renderSerial };
     const points = [["tl", -w / 2, h / 2], ["tr", w / 2, h / 2], ["bl", -w / 2, -h / 2],
       ["br", w / 2, -h / 2], ["center", 0, 0]];
+    const reduced = state.reducedMotion || matchMedia("(prefers-reduced-motion: reduce)").matches;
     for (const board of frame.boards) {
-      if (!board.visible) continue;
-      const node = group.querySelector(`.road-gate[data-lane="${board.lane}"]`);
+      const lane = `[data-lane="${board.lane}"]`;
+      const card = group.querySelector(`.road-gate-card${lane}`);
+      const cardStyle = card && getComputedStyle(card);
+      const onCard = !preferBoard && cardStyle?.visibility === "visible" && Number(cardStyle.opacity) > 0 && !card.disabled;
+      const cardRect = board.cardDraw ?? board.card;
+      if (onCard && !cardRect) {
+        samples.push({ missing: `${frame.gateId}:${board.lane}:card rectangle` });
+        continue;
+      }
+      const node = onCard ? card : group.querySelector(`.road-gate${lane}`);
+      if (!onCard && !board.visible) continue;
       if (!node) {
         samples.push({ missing: `${frame.gateId}:${board.lane}` });
         continue;
       }
       const style = getComputedStyle(node);
       const lines = Array.from(node.querySelectorAll(":scope > span"), (line) => line.textContent);
-      for (const [name, x, y] of points) {
+      const corners = points.slice(0, 4).map(([, x, y], i) => {
         const world = project(board.world, [x, y, z, 1]);
         const [px, py, , pw] = project(frame.projection, project(frame.view, world));
-        const probe = node.querySelector(`[data-face-probe="${name}"]`).getBoundingClientRect();
-        const measured = [probe.left, probe.top];
         const projected = [rect.left + (px / pw + 1) * rect.width / 2, rect.top + (1 - py / pw) * rect.height / 2];
-        samples.push({ key: `${frame.gateId}:${board.lane}:${name}`, measured, projected, lines,
+        if (!onCard) return projected;
+        const { left, top, width, height } = cardRect;
+        const start = [rect.left + left + i % 2 * width, rect.top + top + Math.floor(i / 2) * height];
+        const dock = reduced || mode === "road" ? 0 : board.dock;
+        return start.map((value, axis) => value + (projected[axis] - value) * dock);
+      });
+      // The center of a projective rectangle lies at the intersection of its diagonals.
+      const [a, b, c, d] = corners;
+      const u = [d[0] - a[0], d[1] - a[1]], v = [c[0] - b[0], c[1] - b[1]];
+      const t = ((b[0] - a[0]) * v[1] - (b[1] - a[1]) * v[0]) / (u[0] * v[1] - u[1] * v[0]);
+      corners.push([a[0] + t * u[0], a[1] + t * u[1]]);
+      for (const [i, [name]] of points.entries()) {
+        const probe = node.querySelector(`[data-face-probe="${name}"]`).getBoundingClientRect();
+        samples.push({ key: `${frame.gateId}:${board.lane}:${onCard ? "card" : "board"}:${name}`,
+          measured: [probe.left, probe.top], projected: corners[i], lines,
           visible: style.visibility === "visible" && Number(style.opacity) > 0,
-          layout: [style.fontFamily, style.fontSize], name });
+          layout: [style.fontFamily, style.fontSize], name, onCard: !!onCard, lane: board.lane });
       }
     }
     return { samples, drawCalls, renderSerial: frame.renderSerial };
-  }, mode);
+  }, { mode, preferBoard });
 }
 
 export class BoardRegistration {

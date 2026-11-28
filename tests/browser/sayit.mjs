@@ -251,15 +251,16 @@ async function testGame(context, game, size, touch, supported) {
     await press(page.locator('[data-way="words"]'));
     await wait(async () => (await read()).phase === "drive" && await page.locator(".road-question").isVisible(), "first word gate");
     const prompt = await read();
-    const controls = ".road-gate, .road-replay, .road-dash button, .joy, .brake-btn, .drive-horn";
+    const controls = ".road-gate, .road-gate-card, .road-replay, .road-dash button, .joy, .brake-btn, .drive-horn";
     await checkBonus({
       hit: prompt.word, miss: "purple dinosaurs on the moon",
       untouched: (s) => [s.totalGates, s.rightGates, s.streak], keepMoving: true, controls,
       cueText: ".road-dash, .road-question strong, .road-gap, .road-hint, .road-controls",
     });
     if (supported) {
-      await wait(async () => (await read()).gateDistance <= (game === "road" ? 45 : 30), "approaches the pinned boards", 240, 1);
-      assert.equal(await page.locator(".road-gate:visible").count(), 3);
+      await wait(async () => (await read()).gateDistance <= (game === "road" ? 45 : 30), "approaches the choice row", 240, 1);
+      const labels = game === "road" ? "button.road-gate-card" : ":is(button.road-gate, button.road-gate-card)";
+      assert.equal(await page.locator(`${labels}:not(:disabled):visible`).count(), 3);
       await checkMicPosition(controls);
     }
     await page.evaluate((id) => {
