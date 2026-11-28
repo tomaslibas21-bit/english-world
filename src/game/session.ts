@@ -85,7 +85,7 @@ export class Session {
     document.addEventListener("visibilitychange", this.onVisibility);
   }
 
-  async begin() {
+  async begin(firstChoice = false) {
     const st = useStore.getState();
     const prof = st.progress.profile;
     const date = this.sit.npc === "sam" || this.sit.npc === "emma";
@@ -95,7 +95,7 @@ export class Session {
       suggest: [], hints: [], chosen: {}, openHint: null, mic: { status: speechSupported() ? "off" : "unsupported", heard: "" },
       failures: 0, misses: 0, slowMode: this.conv.slow, lastHeard: "", prefix: false, completed: false, speaking: null, reveal: {}, note: null, typing: !speechSupported(), newExpressions: [],
       checklist: [], focus: 0, stepId: null, stepProgress: null, guess: null, practice: null, speechChoices: undefined, run: st.conv.run + 1, guideHidden: false,
-      introOpen: true, introOverride: this.introOverride,
+      introOpen: !firstChoice, introOverride: this.introOverride,
     });
     if (!(await this.waitForStart()) || !this.alive) return;
     const out = this.conv.start();
@@ -103,7 +103,12 @@ export class Session {
     if (this.sit.id === "s34-meeting" && current.progress.phone?.office) {
       current.updateProgress((p) => { delete p.phone!.office; });
     }
-    await this.play(out);
+    if (firstChoice) {
+      // Review links keep the opening question available to read or replay at the learner's turn.
+      const prompt = out.lines.at(-1);
+      if (prompt) this.pushLine({ who: "npc", npc: prompt.npc, sentence: prompt.sentence, slow: prompt.slow });
+      await this.play({ ...out, lines: [] });
+    } else await this.play(out);
   }
 
   /** Wait for the learner to start the conversation from the scene card. */
