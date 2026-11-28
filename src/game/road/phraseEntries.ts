@@ -33,7 +33,8 @@ export function gateGapEntry(prompt: Prompt): PhraseReviewEntry | undefined {
 
 export function gateOptions(prompt: Prompt, title: string): PhraseReviewEntry[] {
   return prompt.options.flatMap((label, lane) => {
-    const word = lane === prompt.right ? prompt.word : prompt.optionWords?.get(label);
+    const phrase = prompt.phrase && prompt.optionPhrases?.get(label);
+    const word = lane === prompt.right ? prompt.word : phrase ? { en: phrase.f, lt: phrase.p } : prompt.optionWords?.get(label);
     return word ? [prompt.gap ? gapWordEntry(word, label, title) : gateWordEntry(word, title)] : [];
   });
 }

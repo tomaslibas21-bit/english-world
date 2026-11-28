@@ -168,7 +168,7 @@ export interface HudState {
   zoneName: string;
   zoneBanner: { title: string; sub?: string } | null;
   /** What E / the tap does here; `lt` is a second line (a door's place in Lithuanian and what its name means). */
-  prompt: { label: string; lt?: string; npc?: string; libraryDoor?: boolean; librarySeat?: number; anchor?: { x: number; y: number; z: number }; kind: "library" | "library-stand" | "bench" | "read" | "talk" | "enter" | "exit" | "taxi" | "drive" | "boat" | "out" | "climb" | "surf" | "paddle" | "listen" | "barista" | "pool" | "billiards" | "arcade" | "gym" | "cinema" | "movie-tickets" | "phonebooth" | "karaoke" | "passport" } | null;
+  prompt: { label: string; lt?: string; npc?: string; libraryDoor?: boolean; librarySeat?: number; adSpotId?: string; anchor?: { x: number; y: number; z: number }; kind: "library" | "library-stand" | "bench" | "read" | "talk" | "enter" | "exit" | "taxi" | "drive" | "boat" | "out" | "climb" | "surf" | "paddle" | "listen" | "barista" | "pool" | "billiards" | "arcade" | "gym" | "cinema" | "movie-tickets" | "phonebooth" | "karaoke" | "passport" } | null;
   /** What the player does instead of walking (game/rides, water.ts SWIM): at a car's wheel, at a boat's helm,
    *  swimming, under water on a dive, or on a surfboard in the surf lesson (game/surf). */
   ride: null | "car" | "boat" | "swim" | "dive" | "surf" | "taxi";
@@ -193,7 +193,10 @@ export interface HudState {
   textThread?: string | null;
   phoneMissedFocus?: string;
   reaction?: import("../game/life/reacts").ReactionLine | null;
-  panel: null | "noticeboard" | "map" | "journal" | "phone" | "settings" | "phrasebook" | "help" | "scenarios" | "phonebooth" | "passport";
+  ad?: import("../content/ads/types").Ad;
+  mapPlace?: string;
+  truckAd?: { ad: import("../content/ads/types").Ad; line: number; open: () => void };
+  panel: null | "ad" | "noticeboard" | "map" | "journal" | "phone" | "settings" | "phrasebook" | "help" | "scenarios" | "phonebooth" | "passport";
   showTouch: boolean;
   input?: "touch" | "keyboard" | "gamepad";
   /** Puerto Colibrí's chamber and quest card, and the card of the glyph stone the learner is at. */
@@ -291,6 +294,8 @@ export const useStore = create<Store>((set, get) => ({
   setConv: (p) => set((st) => ({ conv: { ...st.conv, ...(typeof p === "function" ? p(st.conv) : p) } })),
   setHud: (p) => set((st) => {
     const hud = { ...st.hud, ...p };
+    if (hud.panel !== "ad") hud.ad = undefined;
+    if (hud.panel !== "map") hud.mapPlace = undefined;
     if (hud.panel !== "phone") { hud.textThread = null; hud.phoneMissedFocus = undefined; }
     if (p.fade !== undefined) hud.fadeOnFrames = p.fadeOnFrames ?? false;
     const ride = townRide(hud.ride);
@@ -329,6 +334,13 @@ export const useStore = create<Store>((set, get) => ({
 
 let townToastTimer: ReturnType<typeof setTimeout> | undefined;
 let townToastDeadline: number | null = null;
+let townToastsHeld = false;
+
+export function holdTownToasts(held: boolean) {
+  if (townToastsHeld === held) return;
+  townToastsHeld = held;
+  syncTownToasts();
+}
 
 function stopStackTimer(id: number) {
   clearTimeout(stackTimers.get(id)?.timer);
@@ -389,7 +401,7 @@ function syncTownToasts() {
       if (remaining > 0) queue = [{ toast: resuming, queuedAt: null, startedAt: null, remaining }, ...queue];
     }
   }
-  const next = advanceTownToasts(queue, inTown && townNote(st.hud) === "toast", now);
+  const next = advanceTownToasts(queue, inTown && townNote(st.hud) === "toast" && !townToastsHeld, now);
   if (carry || next !== queue) {
     if (carry) for (const toast of st.toasts) stopStackTimer(toast.id);
     useStore.setState(carry ? { townToasts: next, toasts: [] } : { townToasts: next });

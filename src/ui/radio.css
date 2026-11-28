@@ -29,10 +29,8 @@
 /* the radio and the light-mode button: one under the other beside a single column of tools, side by side under two */
 .toolbar-extra { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
 .radio-tool { position: relative; display: flex; }
-.radio-lamp { position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: rgba(120, 130, 140, 0.32); transition: background-color 0.5s ease, box-shadow 0.5s ease; }
-.radio-btn.on { box-shadow: 0 0 0 2px var(--rs-edge), 0 6px 16px -6px rgba(20, 30, 40, 0.35); }
-.radio-btn.on .radio-lamp, .ride-menu .radio-lamp { background: var(--rs-lamp); box-shadow: 0 0 0 2px var(--rs-lamp-halo, rgba(255, 194, 77, 0.28)), 0 0 9px 2px var(--rs-lamp); }
-.toolbar.folds .radio-lamp { --rs-lamp-halo: color-mix(in srgb, var(--rs-lamp) 28%, transparent); }
+.radio-lamp { position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--panel-solid); transition: background-color 0.5s ease, box-shadow 0.5s ease; border: 1px solid var(--control-edge); }
+.radio-btn.on .radio-lamp, .ride-menu .radio-lamp { background: var(--rs-lamp); box-shadow: 0 0 0 1px var(--panel-solid); border-color: var(--due-ink); }
 .ride-menu .radio-lamp { top: auto; bottom: 6px; }
 
 .radio-plate {
@@ -52,6 +50,7 @@
 /* three small bars: they move while a song sounds and rest while it loads */
 .radio-eq { display: flex; align-items: flex-end; gap: 2.5px; height: 13px; flex: none; }
 .radio-eq i { width: 3px; height: 100%; border-radius: 2px; background: var(--rs-lamp); transform-origin: bottom; transform: scaleY(0.3); }
+.radio-btn .radio-eq i { background: var(--gold); }
 .radio-btn .radio-eq { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); height: 6px; gap: 2px; }
 :is(.radio-plate.playing, .menu-open .radio-btn) .radio-eq i { animation: radio-eq 0.9s ease-in-out infinite; }
 :is(.radio-plate.playing, .menu-open .radio-btn) .radio-eq i:nth-child(2) { animation-delay: -0.3s; }
@@ -417,3 +416,6 @@
   }
   .hud.has-touch .scene-walking[data-compact].book-walking { bottom: calc(180px + env(safe-area-inset-bottom)); }
 }
+.radio-strip[data-spot] .il .u .en { color: #fff6e3; }
+.radio-strip[data-spot] .il .u > :is(.lt, .ipa), .radio-strip[data-spot] .nat { color: #eee0cb; }
+.radio-strip[data-spot] .il { justify-content: center; text-wrap: balance; }

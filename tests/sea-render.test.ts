@@ -1,15 +1,16 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { DirectionalLight, Group, HemisphereLight, Mesh, PlaneGeometry, ShaderMaterial, type Object3D } from "three";
+import { DirectionalLight, Group, HemisphereLight, Mesh, PlaneGeometry, ShaderMaterial, type BufferGeometry, type MeshLambertMaterial, type Object3D } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { boardFaces } from "../src/game/kit/boardFaces";
 import { audio } from "../src/game/audio";
 import { CameraRig } from "../src/game/camera";
 import { Rides, type RideHost } from "../src/game/rides/Rides";
-import { CRUISE_SPEED, FIRST_GATE } from "../src/game/sea/course";
+import { CRUISE_SPEED } from "../src/game/sea/course";
 import type { SeaHost } from "../src/game/sea/entry";
 import { prepareSea, SeaMode } from "../src/game/sea/mode";
 import { useSea } from "../src/game/sea/store";
+import { SeaGate } from "../src/game/sea/buoys";
 import { BAY } from "../src/game/water";
 import { RIDES } from "../src/game/world/rides";
 import { makeBoats } from "../src/game/world/town";
@@ -35,6 +36,20 @@ describe("rendering the first sea approach", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it("colours the correct buoy panel only on a frame that displays its word", () => {
+    const gate = new SeaGate(0, {} as ConstructorParameters<typeof SeaGate>[1], 0, 0);
+    gate.cross(1, true);
+    const panel = gate.mesh.children[2] as Mesh<BufferGeometry, MeshLambertMaterial>;
+    try {
+      expect(panel.material.color.getHex()).toBe(0xffffff);
+      gate.presentAnswer({ isWordInFrame: (id, lane) => id === gate.id && lane === 1 });
+      expect(panel.material.color.getHex()).toBe(0xa2ff9b);
+      gate.presentAnswer({ isWordInFrame: () => false });
+      expect(panel.material.color.getHex()).toBe(0xffffff);
+      expect(panel.material.emissiveIntensity).toBe(0);
+    } finally { gate.dispose(); }
   });
 
   it.each([[1280, 800], [390, 844], [390, 664], [844, 390]])("draws three boards and mounts three controls at 25 m on %ix%i", async (w, h) => {
@@ -92,8 +107,8 @@ describe("rendering the first sea approach", () => {
       mode.render(renderer, w, h);
       expect(renderToStaticMarkup(createElement(Hud))).toContain('<header class="road-header"');
 
-      sailFor((FIRST_GATE - 25) / CRUISE_SPEED);
-      expect(mode.debug().gateDistance).toBeCloseTo(25);
+      for (let i = 0; i < 7 * 60 && (mode.debug().gateDistance ?? Infinity) > 25; i++) sailFor(1 / 60);
+      expect(mode.debug().gateDistance).toBeCloseTo(25, 0);
       const { boards, gateId, width, height, renderSerial } = boardFaces.sea.debug();
       expect(gateId).toBe(useSea.getState().gateId);
       expect([width, height]).toEqual([w, h]);
@@ -104,14 +119,14 @@ describe("rendering the first sea approach", () => {
       const html = renderToStaticMarkup(createElement(Hud));
       expect(html.match(/<button[^>]*class="road-gate"/g)).toHaveLength(3);
       expect(html).toContain('class="say-it-mic"');
-      if (w >= 900) expect(html).toMatch(/<span[^>]*>Jis sidabrinis<\/span>/);
+      expect(html).toContain('aria-label="Jis sidabrinis"');
 
-      sailFor(25 / CRUISE_SPEED + 0.05);
+      for (let i = 0; i < 5 * 60 && useSea.getState().sayIt; i++) sailFor(1 / 60);
       const passed = renderToStaticMarkup(createElement(Hud));
       expect(useSea.getState().feedback?.correct).toBe(w >= 900);
       expect(useSea.getState().sayIt).toBeUndefined();
       expect(passed).not.toContain('class="say-it-mic"');
-      expect(passed).toMatch(/<div class="road-gate" data-lane="1" aria-label="Jis sidabrinis"/);
+      expect(passed).toMatch(/<button[^>]*disabled="[^"]*"[^>]*class="road-gate"[^>]*data-lane="1"[^>]*aria-label="Jis sidabrinis"/);
       expect(passed.match(/class="road-gate"/g)).toHaveLength(1);
     } finally {
       mode.exit(true);

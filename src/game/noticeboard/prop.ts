@@ -1,8 +1,14 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-// Two metres west of the proposed mark to leave the elotes cart its approach.
-export const BOARD = { x: 30, z: -18.9, readZ: -17.3, width: 1.9, depth: 0.14, postSpacing: 1.36, postWidth: 0.11 } as const;
+// Beside the east banca, angled toward the square and the approaches from Juárez.
+const x = 44.2, z = -27.7, rot = -1.25, readDistance = 1.6;
+const frontX = Math.sin(rot), frontZ = Math.cos(rot);
+export const BOARD = {
+  x, z, rot, frontX, frontZ,
+  readX: x + frontX * readDistance, readZ: z + frontZ * readDistance,
+  width: 1.9, depth: 0.14, postSpacing: 1.36, postWidth: 0.11,
+} as const;
 
 const WIDTH = 336, HEIGHT = 256, CENTER = WIDTH / 2;
 
@@ -158,6 +164,9 @@ export function makeNoticeboard() {
   const material = new THREE.MeshLambertMaterial({ map: texture });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = "phrase-noticeboard";
+  mesh.userData.thin = mesh.userData.wholeBoard = true;
   mesh.position.set(BOARD.x, 0, BOARD.z);
-  return { mesh, paint, dispose() { geometry.dispose(); material.dispose(); texture.dispose(); } };
+  mesh.rotation.y = BOARD.rot;
+  const bounds = new THREE.Box3().setFromObject(mesh).expandByScalar(0.28);
+  return { mesh, bounds, paint, dispose() { geometry.dispose(); material.dispose(); texture.dispose(); } };
 }

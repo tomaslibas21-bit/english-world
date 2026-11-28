@@ -11,6 +11,7 @@ import { EDITION } from "../../src/edition";
 import { Ambient } from "../../src/game/ambient";
 import { createCharacter } from "../../src/game/characters";
 import { NavGrid } from "../../src/game/nav";
+import { BOARD } from "../../src/game/noticeboard/prop";
 import { Rides } from "../../src/game/rides/Rides";
 import { TOWN_WEST, townLedgeDynamics } from "../../src/game/townCollision";
 import {
@@ -25,10 +26,10 @@ import { buildTown, type Town } from "../../src/game/world/town";
 import { townCanvasDocument } from "../../tools/town-canvas-stub";
 import { bakeTownCollision } from "../../tools/town-collision-data";
 
-// The camera field includes the new frontage and landmark geometry in both library layouts.
-const fieldSHA = LIBRARY_ENABLED ? "924f85b9910a8284d79e316f77fdf74cdb157b3c67ca3cb0048ba3c281913978" : "976808c3400a560d06579ac90644698555d9663a90044912167931c1c4f9e54a";
-// The malecón letters and plinth contribute height-aware ledges.
-const ledgesSHA = LIBRARY_ENABLED ? "52d3e13f58833481b6aa8b0e01be5a07e9bacd5d25f3544e8977ff60a1c6c80a" : "00b3810d556e1caf703e14d4dac88b58de19dc7408f4b9253845f0a2cd1e83e6";
+// The camera field includes the revised noticeboard footprint and chalkboard angle in both library layouts.
+const fieldSHA = LIBRARY_ENABLED ? "0af85ab6e734cd2da1579cf156018bceeb0c9f30e86b4fe24a7655da4f62deae" : "37370cb40aacbf3af9ca048c12ead9dadd9cae5ed52f49be8a45c1616baad661";
+// The malecón monument and the review branch's relocated boards contribute to the ledge snapshot.
+const ledgesSHA = LIBRARY_ENABLED ? "2c0429f40ad0d1f058b51a739031fb8dc89300e51b7274073da041c3837ebe09" : "1149acd7b67af931c9bd60ea049028d8a3dfa36ba43d7e4590d3a58491d70417";
 const verifyBuild = process.env.VERIFY_TOWN_COLLISION_ARTIFACTS === "1";
 const newTown = () => buildTown({ movableParking: true });
 const flags = ({ boxes, circles }: Town["colliders"]) => [...boxes, ...circles].map(({ split }) => split);
@@ -187,14 +188,12 @@ it("restores the complete PC artifact and matches the live sliced builder", () =
     deepStrictEqual(hit.ledges.pieces, direct.ledges.pieces);
     deepStrictEqual(hit.ledges.things, direct.ledges.things);
     deepStrictEqual(hitTown.colliders, directTown.colliders);
-    // The zócalo board stops a walker. Its reading mark and a 1.5 m passage on either side stay open.
-    expect(hitTown.colliders.blocked(30, -18.9, 0.38)).toBe(true);
-    expect(hitTown.colliders.blocked(30, -17.3, 0.38)).toBe(false);
-    for (const x of [28.5, 31.5]) {
-      for (const z of [-17.3, -18.9, -20.5]) expect(hitTown.colliders.blocked(x, z, 0.75)).toBe(false);
-    }
+    // The zócalo board stops a walker, with an open reading spot and main approach.
+    expect(hitTown.colliders.blocked(BOARD.x, BOARD.z, 0.38)).toBe(true);
+    expect(hitTown.colliders.blocked(BOARD.readX, BOARD.readZ, 0.75)).toBe(false);
+    for (const z of [-17.3, -18.9, -20.5]) expect(hitTown.colliders.blocked(28, z, 0.75)).toBe(false);
     expect(hit.ledges.pieces[0]).toEqual(hull);
-    expect(hit.ledges.pieces).toHaveLength(LIBRARY_ENABLED ? 1827 : 1853);
+    expect(hit.ledges.pieces).toHaveLength(LIBRARY_ENABLED ? 1828 : 1854);
     expect(hit.ledges.things.some(({ x }) => x < WORLD.minX)).toBe(true);
     expect(hit.field.solidAt(120.75, 4.6, 4)).toBe(true);
     expect(createHash("sha256").update(JSON.stringify([hit.ledges.pieces.slice(1), hit.ledges.things, staticFlags], encodeTownCollisionNumber)).digest("hex")).toBe(ledgesSHA);

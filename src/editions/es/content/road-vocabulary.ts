@@ -1,3 +1,4 @@
+import { EDITION } from "@/edition";
 import type { WordKind } from "@/game/road/wordKinds";
 
 export const ROAD_FUNCTION_WORDS = new Set("a al de del el la las lo los un una unos unas y e o u en con sin por para que se me te le les nos su sus mi mis tu tus es soy son ser está están estoy hay he ha han era fue como muy más menos no sí yo tú él ella usted ustedes nosotros ellos este esta esto ese esa eso aquí ahí".split(" "));
@@ -21,3 +22,35 @@ export function classifyRoadWord(word: string, gap: boolean, previous: string): 
   if (/(?:ar|er|ir)$/u.test(word)) return { role: "infinitive" };
   if (/(?:ando|iendo)$/u.test(word)) return { role: "gerund" };
 }
+
+export const ROAD_SKIP = { words: new Set<string>(), phrases: new Set<string>() };
+
+export const ROAD_COURTESY = new Set("sí|no|hola|gracias|bien|muy bien|claro|perfecto|listo|de acuerdo|bueno|oye|vale|ok|adiós|buenas|por favor|perdón|ándale|órale|qué|ajá".split("|"));
+
+export const ROAD_NAMES = new Set("monterrey|cancún|londres|guadalajara|oaxaca|mérida|ciudad de méxico|puerto colibrí|houston|dallas|chicago|nueva york|los ángeles|miami|atlanta|toronto|montreal|vancouver|madrid|méxico|estados unidos|canadá|inglaterra|reino unido|irlanda|australia|texas|california|florida|tulum|playa del carmen|caribe|puerto morelos|cozumel|isla mujeres|holbox|bacalar|valladolid|yucatán|quintana roo".split("|"));
+
+// These bare replies in the baggage lesson omit the thing being described.
+export function needsRoadContext(word: string, topic: string | undefined) {
+  return topic === "size" && /^chic[oa]s?$/u.test(word) || topic === "color" && word === "café";
+}
+
+const englishGlossClusters = [
+  ["great", "perfect", "awesome", "wonderful", "excellent", "cool", "nice"],
+  ["okay", "all right", "fine", "sure", "of course", "yes"],
+  ["hi", "hello", "hey"],
+  ["thanks", "thank you"],
+  ["sorry", "excuse me", "pardon"],
+];
+
+export const ROAD_PHRASE_EQUIVALENTS: readonly (readonly string[])[] = [];
+const lithuanianGlossClusters = [
+  ["puiku", "šaunu", "nuostabu", "tobula", "puikiai", "gerai", "tinka"],
+  ["gerai", "žinoma", "aišku", "supratau", "sutarta"],
+  ["labas", "sveiki", "sveikas", "laba diena"],
+  ["ačiū", "dėkui", "labai ačiū"],
+  ["atsiprašau", "apgailestauju", "atleiskite"],
+  ["taip", "žinoma", "aišku"],
+  ["taip", "gerai"],
+];
+
+export const ROAD_GLOSS_CLUSTERS = EDITION.helper === "lt" ? lithuanianGlossClusters : englishGlossClusters;

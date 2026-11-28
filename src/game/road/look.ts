@@ -1,7 +1,7 @@
 import { ROAD_EDITION } from "../../content/road";
 import type { SkyLook } from "../kit/openSky";
 
-// How the desert looks in each town. A run starts in the late afternoon and ends as the sun reaches the far ranges:
+// How the desert looks in each town. A run starts in the heat of the day and ends as the sun reaches the far ranges:
 // the timer is the time of day.
 
 export type RoadLook = {
@@ -17,7 +17,7 @@ export type RoadLook = {
 
 const MAPLE_HARBOR: RoadLook = {
   sky: [
-    { zenith: "#1359c9", mid: "#55a4ee", horizon: "#ffdfa6", sun: "#fffbe9", halo: "#ffcd82", elevation: 9.5,
+    { zenith: "#145abd", mid: "#65afea", horizon: "#ffe7ba", sun: "#fffbee", halo: "#ffd693", elevation: 21,
       ridgeFar: "#b9a4c2", ridgeNear: "#c58d7c", streak: "#fff6e6", streaks: 0.55, cloud: "#ffffff",
       light: "#ffe9c4", lightPower: 2.1, fillSky: "#eaf0f3", fillGround: "#d0a678", fill: 1.3 },
     { zenith: "#1f50bd", mid: "#f3a877", horizon: "#ffb85c", sun: "#fff0bd", halo: "#ff9f4f", elevation: 6.5,

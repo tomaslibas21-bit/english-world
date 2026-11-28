@@ -253,22 +253,22 @@ export const THEME: TownTheme = {
   // s81, s82: "Hay una tiendita en la esquina": in the ground floor of Departamentos Las Palmas, at the corner
   tiendita: { building: "apartments", u: 7.8, w: 4.4, sign: "Abarrotes Las Palmas", side: "Refrescos · Botanas · Recargas" },
   parkedCars: [
-    { model: "sedan", x: -80, z: -4.2, rot: Math.PI / 2, color: "#3d9be9" }, // avenida Juárez by the shops
-    { model: "van", x: -88, z: -11.8, rot: -Math.PI / 2, color: "#e9c46a" }, // hotel curb
-    { model: "pickup", x: 89, z: -11.8, rot: -Math.PI / 2, color: "#c0392b" }, // park curb
-    { model: "suv", x: -42, z: 41.45, rot: Math.PI / 2, color: "#7ac143" }, // residential curb
-    { model: "suv", x: 30, z: 34.6, rot: -Math.PI / 2, color: "#e4572e" },
-    { model: "pickup", x: -67.2, z: 20, rot: 0, color: "#f2f2f2" }, // calle Flamboyán
-    { model: "van", x: 3.25, z: 60, rot: Math.PI, color: "#2a9d8f" }, // calle Ceiba
-    { model: "sedan", x: 88, z: 41.45, rot: Math.PI / 2, color: "#f6a800" }, // residential curb
+    { model: "sedan", x: -80, z: -4.09, rot: Math.PI / 2, color: "#477fe4" }, // avenida Juárez by the shops
+    { model: "van", x: -88, z: -11.8, rot: -Math.PI / 2, color: "#ffcc63" }, // hotel curb
+    { model: "pickup", x: 89, z: -11.8, rot: -Math.PI / 2, color: "#f66f5e" }, // park curb
+    { model: "hatchback", x: -42, z: 41.46, rot: Math.PI / 2, color: "#a8d746" }, // narrow residential curb
+    { model: "suv", x: 30, z: 34.6, rot: -Math.PI / 2, color: "#f473ad" },
+    { model: "pickup", x: -67.2, z: 20, rot: 0, color: "#fff1ce" }, // calle Flamboyán
+    { model: "van", x: 3.25, z: 60, rot: Math.PI, color: "#29c3b1" }, // calle Ceiba
+    { model: "hatchback", x: 88, z: 41.46, rot: Math.PI / 2, color: "#ffad35" }, // residential curb
     // the rental shop's stock, and the learner's rented car at the pump (s71b)
-    { model: "sedan", x: 78.5, z: 20, rot: 0, color: "#f4f4f4" },
-    { model: "suv", x: 82, z: 20, rot: 0, color: "#3d9be9" },
-    { model: "van", x: 86, z: 20, rot: 0, color: "#e4572e" },
-    { model: "pickup", x: 90, z: 20, rot: 0, color: "#5e548e" },
-    { model: "sedan", x: 113, z: 4.6, rot: Math.PI, color: "#c0c7cf" },
+    { model: "sedan", x: 78.5, z: 20, rot: 0, color: "#fff7df" },
+    { model: "suv", x: 82, z: 20, rot: 0, color: "#56d1cc" },
+    { model: "van", x: 86, z: 20, rot: 0, color: "#f98760" },
+    { model: "pickup", x: 90, z: 20, rot: 0, color: "#b78bea" },
+    { model: "sedan", x: 113, z: 4.6, rot: Math.PI, color: "#79b9f3" },
     { model: "police", x: 54.15, z: -17.6, rot: -Math.PI / 2, color: "#34495e" }, // Policía Municipal
-    { model: "ambulance", x: 102.5, z: 34.65, rot: -Math.PI / 2, color: "#f4f4f4" }, // Clínica Familiar
+    { model: "ambulance", x: 102.5, z: 34.59, rot: -Math.PI / 2, color: "#f4f4f4" }, // Clínica Familiar
     { model: "delivery", x: -38, z: -45.6, rot: Math.PI / 2, color: "#2a9d8f" }, // Mercado Municipal
     { model: "garbage", x: -54, z: 73.2, rot: -Math.PI / 2, color: "#7ac143" }, // behind the homes
   ],
@@ -301,7 +301,7 @@ export const THEME: TownTheme = {
   foodCart: { x: 33.5, z: -17.3, rot: Math.PI / 2, sign: "Elotes · Esquites" },
   // route 7's bus (s67b), a colectivo and two white-and-green taxis among the cars
   traffic: ["bus", "taxi", "colectivo", "car", "car", "taxi", "car", "car"],
-  trafficPaint: ["#e4572e", "#3d9be9", "#e9c46a", "#2a9d8f"],
+  trafficPaint: ["#25cbb4", "#f0529e", "#ffbc42", "#4278eb"],
   sounds: { bell: [52, -41], vendors: [30, -24], homesZ: 30 },
 
   // The last details (docs/es/TOWN.md "Done: the last details"): every speaker in the conversation's picture, the

@@ -67,17 +67,17 @@ function productionURL() {
 }
 
 it("emits the original exterior files and palette in one subpath asset", async () => {
-  expect(packed.byteLength).toBeLessThan(158_000);
+  expect(packed.byteLength).toBeLessThan(161_500); // Keep the hatchback within 3% of the previous transfer.
   const files = await decodeFleetPack(packed.buffer, FLEET_FILES);
-  expect(files.size).toBe(10);
-  expect([...files.keys()]).toEqual([
-    "Textures/colormap.png", "ambulance.glb", "delivery.glb", "garbage-truck.glb",
+  expect(files.size).toBe(11);
+  expect([...files.keys()].sort()).toEqual([
+    "Textures/colormap.png", "ambulance.glb", "delivery.glb", "garbage-truck.glb", "hatchback.glb",
     "police.glb", "sedan.glb", "suv.glb", "taxi.glb", "truck.glb", "van.glb",
   ]);
   for (const [name, bytes] of files) {
     expect(Buffer.from(bytes).equals(readFileSync(new URL(name, carAssets))), name).toBe(true);
   }
-  expect([...files.values()].reduce((sum, bytes) => sum + bytes.byteLength, 0)).toBe(650_075);
+  expect([...files.values()].reduce((sum, bytes) => sum + bytes.byteLength, 0)).toBe(709_687);
 });
 
 it("rejects a truncated stream, wrong version, and invalid member coverage before use", async () => {
@@ -131,7 +131,7 @@ it("starts transfer at 3D selection with the parser unresolved and shares the re
   expect(revokeURL).not.toHaveBeenCalled();
   image.resolve();
   const models = await prepared;
-  expect(models.size).toBe(9);
+  expect(models.size).toBe(10);
   expect(models.get("taxi")).toBe(await taxi);
   expect(models.get("sedan")).toBe(await loadCarModel("sedan"));
   const materials = new Set<MeshLambertMaterial>();
@@ -157,7 +157,7 @@ it("uses a host-decoded body even if browser gzip decoding is unavailable", asyn
     fleetResponse: () => new Response(Uint8Array.from(gunzipSync(packed)), { headers: { "content-encoding": "gzip" } }),
   });
   const { prepareExteriorCars } = await import("../../src/game/exteriorAssets");
-  expect((await prepareExteriorCars()).size).toBe(9);
+  expect((await prepareExteriorCars()).size).toBe(10);
   expect(fetchFile).toHaveBeenCalledTimes(1);
   expect(loadPalette).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^blob:/), expect.any(Function), undefined, expect.any(Function));
 });
@@ -169,8 +169,8 @@ it.each(["truncated", "unsupported gzip"])("recovers through the individual file
     fleetResponse: () => new Response(failure === "truncated" ? packed.slice(0, -10) : packed),
   });
   const { prepareExteriorCars } = await import("../../src/game/exteriorAssets");
-  expect((await prepareExteriorCars()).size).toBe(9);
-  expect(fetchFile).toHaveBeenCalledTimes(10);
+  expect((await prepareExteriorCars()).size).toBe(10);
+  expect(fetchFile).toHaveBeenCalledTimes(11);
   expect(loadPalette.mock.calls.map(([request]) => request)).toEqual([`/models/cars/${CAR_PALETTE_FILE}`]);
 });
 
@@ -183,7 +183,7 @@ it("revokes a failed packed palette and recovers with one shared individual pale
     beforePalette: async (url) => { if (url.startsWith("blob:")) throw new Error("Image load failed"); },
   });
   const { prepareExteriorCars } = await import("../../src/game/exteriorAssets");
-  expect((await prepareExteriorCars()).size).toBe(9);
+  expect((await prepareExteriorCars()).size).toBe(10);
   const [blobURL, rawURL] = loadPalette.mock.calls.map(([request]) => request);
   expect(loadPalette).toHaveBeenCalledTimes(2);
   expect(rawURL).toBe(`/models/cars/${CAR_PALETTE_FILE}`);
@@ -206,14 +206,14 @@ it("cancels a stalled pack body and can start a fresh transfer after failed fall
   await vi.advanceTimersByTimeAsync(3000);
   await failure;
   expect(cancel).toHaveBeenCalledTimes(1);
-  expect(fetchFile).toHaveBeenCalledTimes(19);
+  expect(fetchFile).toHaveBeenCalledTimes(21);
 
   offline = false;
   const retry = prepareExteriorCars();
   expect(retry).not.toBe(first);
   expect(prepareExteriorCars()).toBe(retry);
-  expect((await retry).size).toBe(9);
-  expect(fetchFile.mock.calls.slice(19).map(([request]) => request)).toEqual([url]);
+  expect((await retry).size).toBe(10);
+  expect(fetchFile.mock.calls.slice(21).map(([request]) => request)).toEqual([url]);
 });
 
 it("recovers a corrupt GLB via its original member URL", async () => {
@@ -261,5 +261,5 @@ it.each(["model", "palette"])("bounds a stalled original %s and permits a later 
   await vi.advanceTimersByTimeAsync(21_000);
   await failed;
   stalled = false;
-  expect((await prepareExteriorCars()).size).toBe(9);
+  expect((await prepareExteriorCars()).size).toBe(10);
 });

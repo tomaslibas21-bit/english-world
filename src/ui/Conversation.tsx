@@ -2,7 +2,7 @@ import { isRuinsChat } from "../content/ruinsChats";
 import { GameExit } from "./kit/GameExit";
 import { isTownQuest } from "../content/townQuests";
 import { PHOTO_WALK_SITUATION } from "../content/photo-walk-lines";
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { chipLabel } from "./chip-label";
 import { SceneIntro, sceneText } from "./SceneIntro";
 import { picturesOn, useStore, type TranscriptLine } from "../state/store";
@@ -215,7 +215,7 @@ export function Conversation() {
       const st = useStore.getState();
       if (!st.conv.active) return; // walking around: the world has its own keys (Game.onKeyDown)
       if (st.hud.panel || t.closest("select, [contenteditable]:not([contenteditable='false'])")
-        || ((k === " " || k === "enter") && t.closest("button, a, summary, .live-quote, .yt-scroll[tabindex], .transcript[tabindex], .convo-tools .toasts"))) return;
+        || ((k === " " || k === "enter") && t.closest("button, a, summary, .live-quote, .scene-intro-description, .yt-scroll[tabindex], .transcript[tabindex], .convo-tools .toasts"))) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (k === "escape") { game?.closeConversation(); return; }
       if (k === "h") { e.preventDefault(); st.setConv({ openHint: st.conv.openHint ? null : (st.conv.hints[0] ?? "g_clarify") }); return; }
@@ -383,6 +383,23 @@ export function Conversation() {
 
 function EndCard({ sit }: { sit: SituationDef }) {
   const { completed, bestPhrase, newExpressions } = useStore((s) => s.conv);
+  const endCard = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const card = endCard.current;
+    if (!card) return;
+    const measure = () => {
+      card.toggleAttribute("data-more-below", card.scrollHeight - card.clientHeight - card.scrollTop > 1);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(card);
+    for (const child of card.children) observer.observe(child);
+    card.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      observer.disconnect();
+      card.removeEventListener("scroll", measure);
+    };
+  }, [sit.id, completed, bestPhrase, newExpressions]);
   const progress = useStore((s) => s.progress);
   const earned = stars(sitProgress(progress, sit.id));
   const kind = keepsakeFor(sit.id);
@@ -405,7 +422,7 @@ function EndCard({ sit }: { sit: SituationDef }) {
   );
 
   return (
-    <div className="yourturn ended-box" data-pad-scope="ended">
+    <div className="yourturn ended-box" ref={endCard} data-pad-scope="ended">
       {!ruinsStamp && <div className="ended-heading">
         {completed && <span className="ended-badge"><Icon name="check" size={17} strokeWidth={2.5} /></span>}
         <h2 className="ended-title">{completed ? L("Užduotis įvykdyta!") : L("Pokalbis baigtas")}</h2>
@@ -753,7 +770,7 @@ function PhoneCallHeader() {
   return (
     <div className={ended ? "call-strip phone" : "phone-call-header"}>
       {ended ? <>{L("Skambutis baigtas")} · </> : <>
-        <span className="phone-call-face" aria-hidden="true" style={{ backgroundColor: portrait ? undefined : avatarColor(callerId) }}>
+        <span className="phone-call-face" aria-hidden="true" style={portrait ? undefined : { "--caller-color": avatarColor(callerId) } as CSSProperties}>
           {portrait ? <img src={portrait} alt="" /> : name.replace(/^(Mr\.|Ms\.|Mrs\.|Officer) /, "").charAt(0)}
         </span>
         <div className="phone-call-identity">

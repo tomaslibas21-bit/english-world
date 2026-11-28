@@ -40,6 +40,8 @@ export class RoadWordForms {
     }
   }
 
+  isName(en: string) { return this.proper.has(wordKey(en)); }
+
   hear(en: string, lt: string, kind: WordKind | undefined, contextual: boolean) {
     // The Spanish editions' situation loader has already applied the learner's glosses.
     if (EDITION.id === "es") return lt;

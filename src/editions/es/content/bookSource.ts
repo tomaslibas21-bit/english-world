@@ -1,5 +1,5 @@
 import { filesToken } from "../../../game/audio";
-import { createBookReviewSource } from "../../../content/bookReviewSource";
+import { createBookReviewSource, SPANISH_BOOK_MOTION } from "../../../content/bookReviewSource";
 import { createBookSource, type BookProfile } from "../../../radio/books";
 import covers from "./book-covers/books.json";
 import { bookSourceConfigured, SM_FILES, SME_FILES } from "../../../content/bookCapability";
@@ -12,6 +12,7 @@ export function spanishBookProfile(id: "sme-en" | "sm-lt", artwork: Pick<BookPro
   return {
     ...artwork,
     id,
+    motion: SPANISH_BOOK_MOTION,
     bookRoute: sme ? "/books" : "/knygos",
     targetField: "es",
     // Both courses use the same legacy keys for the helper text and clock.

@@ -46,6 +46,8 @@ export class SpeedFeel {
   private readonly lastTown;
   private roadCamera?: PerspectiveCamera;
   private roadDelta = 0;
+  private roadStreaks = 0;
+  private roadDriving = false;
   private roadAmplitude = 0;
 
   constructor(stage: HTMLElement, private readonly cam: PerspectiveCamera, private readonly motion?: MediaQueryList) {
@@ -69,7 +71,7 @@ export class SpeedFeel {
       get fovDelta() { return feel.roadCamera ? feel.roadDelta : feel.fovDelta; },
       get speed() { return feel.speed; },
       get shakeAmplitude() { return feel.roadCamera ? feel.roadAmplitude : feel.amplitude; },
-      get streakCount() { return feel.tier * 2; },
+      get streakCount() { return feel.reducedMotion ? 0 : feel.roadCamera ? feel.roadStreaks : feel.tier * 2; },
       get enginePitch() { return feel.active ? audio.carPitchTarget : 0; },
       get windGain() { return feel.active ? audio.windGainTarget : 0; },
       get reducedMotion() { return feel.reducedMotion; },
@@ -94,7 +96,12 @@ export class SpeedFeel {
 
   /** `max`: the town car's top speed (CAR.max, passed in so this lazy chunk does not pull rides/drive.ts out of Game). */
   stepTown(dt: number, pace: number, max: number) { this.step(dt, pace, max); }
-  stepRoad(dt: number, speed: number) { this.step(dt, speed, 28); }
+  stepRoad(dt: number, speed: number) {
+    this.roadDriving = true;
+    this.speed = speed;
+    this.active = true;
+    this.stepVisuals(dt, true);
+  }
 
   private step(dt: number, pace: number, max: number) {
     this.syncMotion();
@@ -147,7 +154,7 @@ export class SpeedFeel {
       this.setStripStrength(this.visualStrength);
     }
     const e = this.envelope;
-    if (!show) this.setTier(0);
+    if (!show || this.roadDriving) this.setTier(0);
     else if (e >= (this.tier === 2 ? 0.79 : 0.83)) this.setTier(2);
     else this.setTier(e >= (this.tier > 0 ? 0.55 : 0.59) ? 1 : 0);
   }
@@ -237,10 +244,11 @@ export class SpeedFeel {
 
   restoreTownPose() { if (this.holdingTown) this.clearPose(); }
 
-  presentRoad(camera: PerspectiveCamera, delta: number, amplitude: number) {
+  presentRoad(camera: PerspectiveCamera, delta: number, amplitude: number, streaks: number) {
     this.roadCamera = camera;
     this.roadDelta = delta;
     this.roadAmplitude = amplitude;
+    this.roadStreaks = streaks;
     // A motion preference can change while the briefing is frozen.
     this.syncMotion();
   }
@@ -248,6 +256,7 @@ export class SpeedFeel {
   clearRoadPose() { this.roadCamera = undefined; }
 
   release() {
+    this.roadDriving = false;
     if (!this.active) return false;
     this.active = false;
     this.speed = this.envelope = this.amplitude = 0;

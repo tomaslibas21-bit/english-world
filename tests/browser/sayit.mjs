@@ -1,5 +1,6 @@
 // Vite dev server. WORLD_SIZES and SAY_IT_GAMES can narrow the run. SAY_IT_SHOTS saves screenshots.
 import assert from "node:assert/strict";
+import { activeRoadLabels } from "./board-registration.mjs";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { checkEdition, questBrowser, silenceClips, worldStorage } from "./quests-harness.mjs";
@@ -261,9 +262,11 @@ async function testGame(context, game, size, touch, supported) {
         && await page.locator(".road-question").isVisible();
     }, "first word gate");
     const prompt = await read();
+    const labels = game === "road" ? activeRoadLabels : ":is(button.road-gate, button.road-gate-card):enabled:visible";
+    await wait(() => page.locator(labels).count().then((count) => count === 3), "shows three choices");
     await checkBonus({
       hit: prompt.word, miss: prompt.gap ? prompt.gates.find((_, i) => i !== prompt.right) : unrelatedSpeech,
-      untouched: (s) => [s.totalGates, s.rightGates, s.streak], keepMoving: true, controls: ".road-gate, .road-replay",
+      untouched: (s) => [s.totalGates, s.rightGates, s.streak], keepMoving: true, controls: ".road-gate, .road-gate-card, .road-replay",
       cueText: ".road-dash, .road-question strong, .road-gap, .road-hint, .road-controls",
     });
     await page.evaluate((id) => {

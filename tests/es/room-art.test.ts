@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import { GYM_STAGE } from "../../src/game/world/gym";
+import { GYM_SOUTH_MARKS, GYM_SOUTH_PORTRAIT } from "../../src/game/world/gymMat";
 import { getInterior, type Interior } from "../../src/game/world/interiors";
 import { THEME } from "../../src/game/world/theme";
 import { townCanvasDocument } from "../../tools/town-canvas-stub";
@@ -203,9 +203,12 @@ it("marks both Spanish gym stations with open centers", () => {
   const room = getInterior("gym")!;
   const { mesh, triangles } = faces(room, [0xa8d3be]);
   expect(triangles).toBe(16);
-  for (const { x, z } of [GYM_STAGE.player, GYM_STAGE.trainer]) {
-    for (const [dx, dz, hex] of [[0, 0, 0x1f7f8c], [0.38, 0.58, 0xa8d3be]]) {
-      const ray = new THREE.Raycaster(new THREE.Vector3(x + dx, 0.1, z + dz), new THREE.Vector3(0, -1, 0));
+  for (const role of ["player", "trainer"] as const) {
+    const { x, z } = GYM_SOUTH_MARKS[role];
+    const portraitX = GYM_SOUTH_PORTRAIT[role].x;
+    const markX = (x + portraitX) / 2;
+    for (const [rayX, rayZ, hex] of [[x, z, 0x1f7f8c], [portraitX, z, 0x1f7f8c], [markX + 0.38, z + 0.58, 0xa8d3be]]) {
+      const ray = new THREE.Raycaster(new THREE.Vector3(rayX, 0.1, rayZ), new THREE.Vector3(0, -1, 0));
       const [hit] = ray.intersectObject(mesh);
       expect(new THREE.Color().fromBufferAttribute(mesh.geometry.getAttribute("color"), hit.face!.a).getHex()).toBe(hex);
     }

@@ -27,6 +27,7 @@ import { papelPicadoWall } from "./papelPicado";
 import { radioConfig } from "../../radio/songs";
 import { addKaraokeBooth } from "../karaoke/stage";
 import { KARAOKE_DIRECTION } from "../../content/karaokeCopy";
+import { ceibaLeaflet, CEIBA_LEAFLETS, CEIBA_SLATE, CEIBA_CHALK, CEIBA_TERRACOTTA } from "./shapes";
 
 /** `ax/az`: where the player stands to talk (the walk to them, the guidance trail and the situation picker all end
  *  there), when that is not simply in front of the person: across a table, or across a counter, 0.6 m in front of it
@@ -467,6 +468,7 @@ function wallPanel(c: Ctx, tex: THREE.Texture, x: number, y: number, z: number, 
 
 /** The signs and posters of the room being built (theme.ts panelAtlas; null: a mesh each, wallPanel). */
 let roomPanels: { tex: THREE.Texture; w: number; h: number; o: THREE.Object3D }[] | null = null;
+const pendingMenuLettering = new WeakMap<THREE.Texture, Promise<void>>();
 /** A panel whose picture can go on the atlas: drawn on a canvas, shown whole, filtered as the atlas is. */
 function atlasable(t: THREE.Texture) {
   const im = t.image as { width?: number; height?: number } | undefined;
@@ -492,11 +494,11 @@ function panelAtlas(g: THREE.Group, panels: NonNullable<typeof roomPanels>) {
   }
   for (const list of kinds.values()) {
     // a cell for each picture (one shown twice is drawn once), tallest first, in rows on pages of the canvas's size
-    type Cell = { im: CanvasImageSource; w: number; h: number; x0: number; y0: number; page: number };
+    type Cell = { im: CanvasImageSource; w: number; h: number; x0: number; y0: number; page: number; lettering?: Promise<void> };
     const cells = new Map<THREE.Texture, Cell>();
     for (const p of list) if (!cells.has(p.tex)) {
       const im = p.tex.image as HTMLCanvasElement;
-      cells.set(p.tex, { im, w: im.width, h: im.height, x0: 0, y0: 0, page: 0 });
+      cells.set(p.tex, { im, w: im.width, h: im.height, x0: 0, y0: 0, page: 0, lettering: pendingMenuLettering.get(p.tex) });
     }
     const sorted = [...cells.values()].sort((a, b) => b.h - a.h);
     const heights: number[] = [];
@@ -512,14 +514,22 @@ function panelAtlas(g: THREE.Group, panels: NonNullable<typeof roomPanels>) {
       const cv = document.createElement("canvas");
       cv.width = ATLAS_W; cv.height = H;
       const ctx = cv.getContext("2d")!;
-      for (const c of sorted) if (c.page === pg) {
+      const tex = new THREE.CanvasTexture(cv);
+      const paintCell = (c: Cell) => {
         // the edges stretched into the gap first, then the picture itself over them
         const e = ATLAS_PAD / 2;
         ctx.drawImage(c.im, c.x0 - e, c.y0 - e, c.w + 2 * e, c.h + 2 * e);
         ctx.clearRect(c.x0, c.y0, c.w, c.h);
         ctx.drawImage(c.im, c.x0, c.y0);
+      };
+      for (const c of sorted) if (c.page === pg) {
+        paintCell(c);
+        void c.lettering?.then(() => {
+          ctx.clearRect(c.x0 - ATLAS_PAD / 2, c.y0 - ATLAS_PAD / 2, c.w + ATLAS_PAD, c.h + ATLAS_PAD);
+          paintCell(c);
+          tex.needsUpdate = true;
+        });
       }
-      const tex = new THREE.CanvasTexture(cv);
       tex.colorSpace = list[0].tex.colorSpace;
       tex.anisotropy = list[0].tex.anisotropy;
       const m4 = new THREE.Matrix4();
@@ -559,31 +569,158 @@ function lamp(c: Ctx, x: number, z: number, y = 3.6) {
 function rug(c: Ctx, x: number, z: number, w: number, d: number, color: string) {
   c.M.add("rug-" + color, mat(color), boxGeo(w, 0.02, d, x, 0.012, z), false, true);
 }
-function drawCeibaBoard(x: CanvasRenderingContext2D, title: string, lines: string[], H: number) {
-  const rail = H * 0.97, shadow = H * 0.99;
+const CHALK_LEFT = 56, CHALK_RIGHT = 968, CHALK_FIRST_ROW = 158, CHALK_FRAME = 14;
+const CHALK_INK = "#FFF3DC";
+
+function drawChalkMenuHeading(x: CanvasRenderingContext2D, title: string, cafe: boolean) {
+  const y = 90, sketchLeft = CHALK_RIGHT - 56;
   x.save();
-  roundRect(x, 0, 0, 1024, H, 30); x.clip();
-  x.fillStyle = "#a96949"; x.fillRect(0, 0, 1024, H);
-  x.fillStyle = "#234942"; x.fillRect(9, 9, 1006, rail - 9);
-  x.fillStyle = "#be8a64"; x.fillRect(0, rail, 1024, 3);
-  x.fillStyle = "#644d40"; x.fillRect(0, shadow, 1024, H - shadow);
+  x.fillStyle = x.strokeStyle = CEIBA_CHALK;
+  x.textAlign = "left";
+  x.letterSpacing = "0.5px";
+  let size = 76;
+  x.font = `italic 600 ${size}px "EB Garamond", Georgia, serif`;
+  let bounds = x.measureText(title);
+  const titleWidth = () => Math.max(bounds.width, bounds.actualBoundingBoxRight ?? 0);
+  const titleLimit = Math.min(900, sketchLeft - CHALK_LEFT - 14);
+  while (titleWidth() + 1 > titleLimit && size > 1) {
+    x.font = `italic 600 ${--size}px "EB Garamond", Georgia, serif`;
+    bounds = x.measureText(title);
+  }
+
+  // Mask the flecks from the outline only so the filled glyphs stay intact.
+  x.save();
+  const flecks = rand(91);
+  const top = y - (bounds.actualBoundingBoxAscent ?? size);
+  const bottom = y + (bounds.actualBoundingBoxDescent ?? 0);
+  x.beginPath();
+  x.rect(0, 0, 1024, CHALK_FIRST_ROW);
+  for (let i = 0; i < titleWidth(); i += 12) {
+    x.rect(Math.floor(CHALK_LEFT + i + 9 * flecks()), Math.floor(top + (bottom - top) * flecks()), 1, 1);
+  }
+  x.clip("evenodd");
+  x.lineWidth = 1.5; x.lineJoin = "round";
+  x.strokeText(title, CHALK_LEFT, y);
+  x.restore();
+  x.fillText(title, CHALK_LEFT, y);
   x.restore();
 
-  x.font = "800 62px Nunito, Arial"; x.textAlign = "center"; x.fillStyle = "#F2CA78";
-  x.fillText(title, 512, H * 0.12, 928);
-  const leading = H * 0.69 / Math.max(1, lines.length - 1);
-  const itemFont = `600 ${Math.min(54, Math.floor(leading * 0.81))}px Nunito, Arial`;
-  const priceFont = `800 ${Math.min(58, Math.floor(leading * 0.90))}px Nunito, Arial`;
-  x.fillStyle = "#FFF3D7";
-  lines.forEach((line, i) => {
-    const [item, price] = line.split("|"), y = H * 0.21 + i * leading;
-    x.font = priceFont;
-    const priceWidth = price ? x.measureText(price).width : 0;
-    if (item) {
-      x.font = itemFont;
-      x.textAlign = "left"; x.fillText(item, 52, y, 920 - priceWidth - (price ? 32 : 0));
+  x.save();
+  x.strokeStyle = CEIBA_CHALK; x.lineWidth = 4; x.lineCap = "round"; x.lineJoin = "round";
+  x.beginPath();
+  if (cafe) {
+    x.translate(sketchLeft + 28, 81);
+    x.scale(1, -1);
+    for (const [tipX, tipY] of CEIBA_LEAFLETS) ceibaLeaflet(x, tipX, tipY);
+    x.moveTo(0, 0); x.quadraticCurveTo(1, -5, -3, -9);
+  } else {
+    x.translate(sketchLeft, 38);
+    x.moveTo(2, 53); x.quadraticCurveTo(26, 36, 38, 12);
+    x.moveTo(25, 33); x.quadraticCurveTo(4, 32, 5, 15); x.quadraticCurveTo(22, 16, 25, 33);
+    x.moveTo(34, 19); x.quadraticCurveTo(33, 3, 53, 2); x.quadraticCurveTo(52, 16, 34, 19);
+    x.moveTo(15, 42); x.quadraticCurveTo(29, 28, 48, 36); x.quadraticCurveTo(33, 48, 15, 42);
+  }
+  x.stroke();
+  x.restore();
+  return Math.max(bottom + 0.75, y + 3); // Include the heading stroke and the sketch's lowest stroke.
+}
+
+function drawCeibaSlate(x: CanvasRenderingContext2D, H: number) {
+  const F = CHALK_FRAME, railTop = H - F;
+  x.save();
+  roundRect(x, 0, 0, 1024, H, 30); x.clip();
+  const wood = x.createLinearGradient(0, 0, 1024, H);
+  wood.addColorStop(0, "#BC8A60");
+  wood.addColorStop(0.48, CEIBA_TERRACOTTA);
+  wood.addColorStop(1, "#754735");
+  x.fillStyle = wood; x.fillRect(0, 0, 1024, H);
+  x.fillStyle = "#BF825F"; x.fillRect(F, railTop, 1024 - 2 * F, 8);
+
+  x.save();
+  roundRect(x, F, F, 1024 - 2 * F, H - 2 * F, 16); x.clip();
+  x.fillStyle = CEIBA_SLATE; x.fillRect(F, F, 1024 - 2 * F, H - 2 * F);
+  const dust = x.createRadialGradient(400, H * 0.42, 20, 400, H * 0.42, 650);
+  dust.addColorStop(0, "rgba(255, 243, 220, .05)");
+  dust.addColorStop(1, "rgba(255, 243, 220, 0)");
+  x.fillStyle = dust; x.fillRect(F, F, 1024 - 2 * F, H - 2 * F);
+  for (const [left, top] of [[24, H * 0.31], [941, H * 0.53]]) {
+    const bottom = top + H * 0.25;
+    const wipe = x.createLinearGradient(left, top, left + 57, bottom);
+    wipe.addColorStop(0, "rgba(255, 243, 220, 0)");
+    wipe.addColorStop(0.46, "rgba(255, 243, 220, .04)");
+    wipe.addColorStop(1, "rgba(255, 243, 220, 0)");
+    x.fillStyle = wipe;
+    x.beginPath();
+    x.moveTo(left + 12, top);
+    x.bezierCurveTo(left + 2, top + 38, left + 12, bottom - 26, left + 6, bottom);
+    x.quadraticCurveTo(left + 46, bottom + 14, left + 57, bottom - 11);
+    x.bezierCurveTo(left + 46, bottom - 48, left + 63, top + 29, left + 47, top + 6);
+    x.closePath();
+    x.fill();
+  }
+  const grain = rand(173);
+  x.fillStyle = CHALK_INK;
+  for (let i = 0; i < 420; i++) {
+    x.globalAlpha = 0.03 + grain() * 0.06;
+    x.fillRect(F + grain() * (1024 - 2 * F), F + grain() * (H - 2 * F), 1 + grain(), 1);
+  }
+  x.globalAlpha = 1;
+  roundRect(x, F, F, 1024 - 2 * F, H - 2 * F, 16);
+  x.strokeStyle = "rgba(11, 23, 20, .5)"; x.lineWidth = 4; x.stroke();
+  x.restore();
+  x.restore();
+}
+
+function drawCeibaBoard(x: CanvasRenderingContext2D, title: string, lines: string[], H: number, cafe: boolean) {
+  const headingBottom = drawChalkMenuHeading(x, title, cafe);
+  const [firstItem, firstPrice] = (lines[0] ?? "").split("|");
+  const sizes = cafe && !firstItem ? firstPrice : undefined;
+  const rows = sizes ? lines.slice(1) : lines;
+  const lastRow = H - CHALK_FRAME - 28, intervals = Math.max(1, rows.length - 1);
+  let firstRow = CHALK_FIRST_ROW;
+  if (sizes) {
+    // Measure the first price at its original size so the gap holds when the rows tighten.
+    const originalSize = Math.min(50, 0.8 * (lastRow - firstRow) / intervals);
+    x.textAlign = "right";
+    x.font = `800 ${originalSize}px Nunito, Arial`;
+    const priceAscent = x.measureText(rows[0]?.split("|")[1] ?? "").actualBoundingBoxAscent ?? originalSize;
+    const keySize = 42, gap = 8;
+    x.font = `700 ${keySize}px Nunito, Arial`;
+    const key = x.measureText(sizes);
+    const keyY = Math.ceil(headingBottom + gap + (key.actualBoundingBoxAscent ?? keySize));
+    firstRow = Math.max(firstRow, Math.ceil(keyY + (key.actualBoundingBoxDescent ?? keySize / 4) + gap + priceAscent));
+    x.fillStyle = CHALK_INK;
+    x.fillText(sizes, CHALK_RIGHT, keyY);
+  }
+  const leading = (lastRow - firstRow) / intervals;
+  const size = Math.min(50, 0.8 * leading);
+  const itemFont = `700 ${size}px Nunito, Arial`, priceFont = `800 ${size}px Nunito, Arial`;
+  rows.forEach((line, i) => {
+    const [item, price = ""] = line.split("|"), y = firstRow + i * leading;
+    x.font = priceFont; x.textAlign = "right";
+    const priceBounds = x.measureText(price);
+    const priceStart = CHALK_RIGHT - Math.max(priceBounds.width, priceBounds.actualBoundingBoxLeft ?? 0);
+    x.font = itemFont; x.textAlign = "left"; x.fillStyle = CHALK_INK;
+    const limit = priceStart - CHALK_LEFT - (price ? 28 : 0);
+    const itemBounds = x.measureText(item);
+    const itemWidth = Math.min(limit, Math.max(itemBounds.width, itemBounds.actualBoundingBoxRight ?? 0));
+    const firstDot = CHALK_LEFT + itemWidth + 15, lastDot = priceStart - 15;
+    if (item && price && lastDot - firstDot >= 3 * 13) {
+      x.save();
+      x.globalAlpha = 0.22;
+      x.beginPath();
+      for (let dot = firstDot; dot <= lastDot; dot += 13) {
+        x.moveTo(dot + 1, y - 6);
+        x.arc(dot, y - 6, 1, 0, 2 * Math.PI);
+      }
+      x.fill();
+      x.restore();
     }
-    if (price) { x.font = priceFont; x.textAlign = "right"; x.fillText(price, 972, y); }
+    if (item) x.fillText(item, CHALK_LEFT, y, limit);
+    if (price) {
+      x.font = priceFont; x.textAlign = "right"; x.fillStyle = cafe ? CHALK_INK : CEIBA_CHALK;
+      x.fillText(price, CHALK_RIGHT, y);
+    }
   });
 }
 
@@ -594,8 +731,22 @@ function menuBoard(lines: string[], title: string, colors = { bg: "#2f3a33", fg:
   const H = Math.max(640, 150 + rows * 50);
   const cv = document.createElement("canvas"); cv.width = 1024; cv.height = H;
   const x = cv.getContext("2d")!;
-  if (cafeHeight && THEME.roomExtras.cafeMx) {
-    drawCeibaBoard(x, title, lines, H);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  if (EDITION.id === "es") {
+    drawCeibaSlate(x, H);
+    const fonts = document.fonts;
+    const paint = () => {
+      drawCeibaBoard(x, title, lines, H, !!cafeHeight);
+      t.needsUpdate = true;
+    };
+    if (fonts) {
+      const menuText = lines.join(" ");
+      pendingMenuLettering.set(t, Promise.all([
+        fonts.load('italic 600 76px "EB Garamond"', title),
+        fonts.load("700 50px Nunito", menuText),
+        fonts.load("800 50px Nunito", menuText),
+      ].map((loading) => loading.catch(() => []))).then(() => fonts.ready).then(paint));
+    } else paint();
   } else {
     x.fillStyle = colors.bg; roundRect(x, 0, 0, 1024, H, 30); x.fill();
     x.strokeStyle = "#8a6a4a"; x.lineWidth = 18; x.stroke();
@@ -608,7 +759,6 @@ function menuBoard(lines: string[], title: string, colors = { bg: "#2f3a33", fg:
       if (price) { x.textAlign = "right"; x.fillStyle = colors.accent; x.fillText(price, 954, y); }
     });
   }
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
   (t as any).aspect = 1024 / H;
   return t;
 }

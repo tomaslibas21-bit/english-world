@@ -44,8 +44,12 @@ it("fits La Ceiba's static espresso fittings into its original prop draw and roo
     expect(p.y).toBeGreaterThanOrEqual(1.09999); expect(p.y).toBeLessThanOrEqual(1.91001);
     expect(p.z).toBeGreaterThanOrEqual(-3.71001); expect(p.z).toBeLessThanOrEqual(-3.08999);
   }
-  // Only the buried upper dough rings were removed; the sugar crust and visible dough collar remain.
-  expect(selected(props, [0xd9a35e]).triangles).toBe(600);
+  // The redesigned glass case has three compact conchas with separate dough and scored caps.
+  const dough = selected(props, [0xd79048]);
+  expect(dough.triangles).toBe(135);
+  expect(dough.meshes).toEqual(art.meshes);
+  const glass = props.getObjectByName("barista-case-glass") as THREE.Mesh;
+  expect(triangles(glass.geometry)).toBe(10);
   let draws = 0, count = 0;
   cafe.group.traverse(o => {
     if (o instanceof THREE.Mesh) { draws++; count += triangles(o.geometry) * (o instanceof THREE.InstancedMesh ? o.count : 1); }
@@ -61,7 +65,7 @@ it("fits La Ceiba's static espresso fittings into its original prop draw and roo
     .intersectObject(art.meshes[0])[0];
   expect(colorAt(front(-4.235, 1.675))).toBe(0xead9b3);
   expect(colorAt(front(-4.48, 1.395))).toBe(0x3e4e48);
-  const [crust] = new THREE.Raycaster(new THREE.Vector3(-2.04 + 0.045, 2, -3.21 + 0.045), new THREE.Vector3(0, -1, 0))
+  const [crust] = new THREE.Raycaster(new THREE.Vector3(-1.733, 2, -3.225), new THREE.Vector3(0, -1, 0))
     .intersectObject(art.meshes[0]);
   expect(colorAt(crust)).toBe(0xf6e7c1);
 });

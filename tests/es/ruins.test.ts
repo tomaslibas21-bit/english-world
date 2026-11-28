@@ -8,7 +8,7 @@ import { OcclusionField } from "@/game/occlusion";
 import { CameraRig } from "@/game/camera";
 import { Colliders } from "@/game/world/util";
 import { NavGrid } from "@/game/nav";
-import { WORLD } from "@/game/world/layout";
+import { OUTDOOR_NPCS, WORLD } from "@/game/world/layout";
 import { FLOORS, floorY } from "@/game/water";
 import { THEME } from "@/game/world/theme";
 import { Conversation } from "@/convo/dialogue";
@@ -155,9 +155,11 @@ describe("the ruins' scenery", () => {
     expect(sizes(parts, "#526940")).toHaveLength(3);
   }));
 
-  it("shows the easel doorway from the lawn ahead of its supports", () => check((parts) => {
+  it("shows the easel doorway from the lawn and the painter's arrival spot", () => check((parts) => {
     const [door] = sizes(parts, "#594636");
-    const target = door.getCenter(new Vector3()), eye = new Vector3(-124.2, 1.68, -60.8);
+    const target = door.getCenter(new Vector3());
+    const painter = OUTDOOR_NPCS.find(({ npc }) => npc === "pintora")!;
+    const eyes = [new Vector3(-124.2, 1.68, -60.8), new Vector3(painter.ax!, 1.68, painter.az!)];
     const material = new MeshBasicMaterial();
     const easel = parts.filter(([g]) => {
       g.computeBoundingBox();
@@ -166,8 +168,10 @@ describe("the ruins' scenery", () => {
         && Math.abs(g.boundingBox!.min.z - (R.z + RUINS.easel.z)) < 0.55;
     }).map(([g, color]) => Object.assign(new Mesh(g, material), { name: String(color) }));
     try {
-      const [hit] = new Raycaster(eye, target.sub(eye).normalize()).intersectObjects(easel);
-      expect(hit.object.name).toBe("#594636");
+      for (const eye of eyes) {
+        const [hit] = new Raycaster(eye, target.clone().sub(eye).normalize()).intersectObjects(easel);
+        expect(hit?.object.name).toBe("#594636");
+      }
     } finally { material.dispose(); }
   }));
 });

@@ -87,6 +87,15 @@ class Karaoke {
     this.frame = requestAnimationFrame(tick);
   }
 
+  playback(): FilePlayback {
+    const line = this.line;
+    return {
+      get status() { return !line || line.fadeAt !== undefined ? "ended" : "playing"; },
+      get currentTime() { return line?.time ?? 0; },
+      stop() { line?.clip.stop(); },
+    };
+  }
+
   prompt(file: string, replay = false) {
     if (this.line && !replay) {
       this.upcoming = true;
@@ -116,7 +125,7 @@ class Karaoke {
 
   /** Align against the board projection from the frame that was just drawn. */
   align() {
-    if (!this.upcoming || !this.node) return;
+    if (!this.line || !this.node) return;
     const top = Math.floor(boardFaces[this.mode].top);
     if (this.boardTop === top) return;
     this.boardTop = top;

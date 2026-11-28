@@ -62,7 +62,9 @@ describe("word gate practice", () => {
     expect(chosen[1].index).toBeLessThanOrEqual(4);
     expect(chosen[1].prompt.practice).toBe("firstRetry");
     if (!recover) {
-      expect(chosen[2].index).toBeGreaterThanOrEqual(11);
+      const gap = chosen[2].index - chosen[1].index;
+      expect(gap).toBeGreaterThanOrEqual(2);
+      expect(gap).toBeLessThanOrEqual(4);
       expect(chosen[2].prompt.practice).toBe("lastRetry");
     }
     expect(practiceResult(score, "words")).toMatchObject({

@@ -33,10 +33,13 @@ type Puff = { x: number; y: number; z: number; vx: number; vy: number; vz: numbe
 export class SoftPuffs {
   readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
   private live: Puff[] = [];
+  private spare?: Puff[];
   private spots: THREE.InstancedBufferAttribute;
   private fades: THREE.InstancedBufferAttribute;
 
-  constructor(private capacity: number, colour: THREE.ColorRepresentation, opacity = 0.5) {
+  constructor(private capacity: number, colour: THREE.ColorRepresentation, opacity = 0.5, recycle = false) {
+    if (recycle) this.spare = Array.from({ length: capacity }, () =>
+      ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, size: 0, grow: 0, age: 0, life: 0 }));
     const quad = new THREE.PlaneGeometry(1, 1);
     const geometry = new THREE.InstancedBufferGeometry();
     geometry.index = quad.index;
@@ -61,15 +64,24 @@ export class SoftPuffs {
 
   /** A puff at `p`, `size` metres across, living `life` seconds; it drifts by `v` (m/s) and swells by `grow` (×/life). */
   emit(p: THREE.Vector3, size: number, life: number, v?: { x: number; y: number; z: number }, grow = 1.6) {
-    if (this.live.length >= this.capacity) this.live.shift();
-    this.live.push({ x: p.x, y: p.y, z: p.z, vx: v?.x ?? 0, vy: v?.y ?? 0.5, vz: v?.z ?? 0, size, grow, age: 0, life });
+    const prior = this.live.length >= this.capacity ? this.live.shift() : this.spare?.pop();
+    const x = p.x, y = p.y, z = p.z, vx = v?.x ?? 0, vy = v?.y ?? 0.5, vz = v?.z ?? 0;
+    if (prior && this.spare) {
+      prior.x = x; prior.y = y; prior.z = z;
+      prior.vx = vx; prior.vy = vy; prior.vz = vz;
+      prior.size = size; prior.grow = grow; prior.age = 0; prior.life = life;
+      this.live.push(prior);
+    } else this.live.push({ x, y, z, vx, vy, vz, size, grow, age: 0, life });
   }
 
   update(dt: number) {
     let n = 0;
     for (const puff of this.live) {
       puff.age += dt;
-      if (puff.age >= puff.life) continue;
+      if (puff.age >= puff.life) {
+        this.spare?.push(puff);
+        continue;
+      }
       this.live[n] = puff;
       const t = puff.age / puff.life;
       puff.x += puff.vx * dt; puff.y += puff.vy * dt; puff.z += puff.vz * dt;

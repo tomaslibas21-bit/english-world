@@ -325,9 +325,9 @@ class PoolMode implements GameMode {
     const current = () => this.voiceRun === run && this.phase === "play" && usePool.getState().call === call;
     const playback = !call || exact
       ? audio.play(next.voice, next.speed, next.say, { slow, male: next.male, optional: true, recordingOnly: !!call, visual: line?.owner })
-        .then((played) => !played && call && current() ? fallback() : played)
       : fallback();
-    void playback.then((played) => {
+    void playback.then(async (played) => {
+      if (!played && call && exact && current()) played = await fallback();
       acting?.finish(line);
       if (!played && call && current()) audio.sfx("poolCall", call === "no" ? 0.58 : 0.8);
       if (this.voiceRun === run) {

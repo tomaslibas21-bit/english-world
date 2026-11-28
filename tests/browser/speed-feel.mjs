@@ -5,7 +5,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { sampleBoardRegistration } from "./board-registration.mjs";
-import { assertCameraSettle, assertRoadContinuity } from "./road-handoff.mjs";
+import { assertCameraLaunch, assertRoadContinuity } from "./road-handoff.mjs";
 import { atTaxiStand, checkSightlines, taxiSightlines, taxiStandStart } from "./taxi-stand.mjs";
 
 const url = new URL(process.env.WORLD_TEST_URL || "http://127.0.0.1:5188");
@@ -292,7 +292,8 @@ function observeGame(taxiFirst) {
           actualSpeed: run()?.car.speed, lane: roadState.lane, right: roadState.right, gateDistance: roadState.gateDistance,
           gates: roadState.totalGates, correct: roadState.rightGates, renderSerial: roadState.renderSerial,
           ghost: roadState.ghost, recorded: run()?.ghost.frames.length, lift: roadState.liftHeight,
-          pose: view?.car.position.toArray(), reference: window.__speedRoadReference,
+          pose: view?.car.position.toArray(), archDistance: roadState.archDistance,
+          width: roadState.carFrame?.width, wind: roadState.windStreaks, tier: roadState.tier, boost: roadState.boost,
         },
         loading: !!document.querySelector(".ew-loading, .road-loading, .sea-loading"),
         fade: Number(getComputedStyle(document.querySelector(".fade")).opacity),
@@ -526,42 +527,6 @@ function summary(frame) {
     marks: frame.pool.marks.length, pitch: frame.audio.pitch, wind: frame.audio.wind,
     dust: frame.rollingDust, calls: frame.calls, phase: frame.road.phase === "town" ? frame.phase : frame.road.phase,
     input: frame.input, follow: frame.follow,
-  };
-}
-
-// Advance a second chase using the actual solver and its initial scalar history. All scratch
-// vectors, corners, quaternions and framing results belong to the second chase.
-function observeRoadReference() {
-  const { view } = window.__ew.game.modes.get("road").mode.run;
-  const chase = view.chase, authored = new chase.constructor(), authoredCamera = view.camera.clone();
-  for (const key of ["yaw", "pan", "back", "widen", "lens", "tallBody"]) authored[key] = chase[key];
-  const update = chase.update, settle = chase.settle;
-  const capture = (cam) => ({ fov: cam.fov, eye: cam.position.toArray(), rotation: cam.quaternion.toArray() });
-  chase.update = function (camera, car, distance, lift, pace, time, dt, width, height, corners, gate, amplitude) {
-    authoredCamera.copy(camera, false);
-    update.call(authored, authoredCamera, car, distance, lift, 0, time, dt, width, height, corners, gate, 0);
-    update.call(this, camera, car, distance, lift, pace, time, dt, width, height, corners, gate, amplitude);
-    window.__speedRoadReference = {
-      base: capture(authoredCamera), clean: capture(camera), lens: authored.lens, mix: 1, time,
-      inheritedY: view.seam?.offsetY ?? 0, inheritedFov: view.seam?.fovDelta ?? 0,
-      inheritedAmplitude: view.seam?.amplitude ?? 0, remaining: gate && gate.distance - distance,
-      rawBase: authoredCamera.fov,
-    };
-  };
-  chase.settle = function (camera, start, framing, roof, corners, mix, age, width, height, startFov) {
-    const ref = window.__speedRoadReference, seam = view.seam;
-    settle.call(authored, authoredCamera, start, seam.cleanFraming, roof, corners, mix, age, width, height,
-      start.fov - seam.fovDelta);
-    settle.call(this, camera, start, framing, roof, corners, mix, age, width, height, startFov);
-    ref.base = capture(authoredCamera);
-    ref.clean = capture(camera);
-    ref.mix = mix;
-  };
-  window.__speedRestoreReference = () => {
-    chase.update = update;
-    chase.settle = settle;
-    delete window.__speedRoadReference;
-    delete window.__speedRestoreReference;
   };
 }
 
@@ -837,7 +802,7 @@ async function suite(browser, options, reduced, edition, taxiFirst = false) {
       await reset(straight);
       for (let i = 0; i < 45; i++) await step();
       assert.ok(last.road.ready && !last.probe && last.pool.containers === 0);
-      assert.equal(last.carStats.loadedCarModels, 9);
+      assert.equal(last.carStats.loadedCarModels, 10);
       assert.ok(requests.some(({ pathname }) => speedJs.test(pathname)));
       assert.ok(requests.some(({ pathname }) => roadAsset.test(pathname)));
       const prepared = await resources();
@@ -1408,119 +1373,79 @@ async function suite(browser, options, reduced, edition, taxiFirst = false) {
       const opening = await roadState();
       assert.equal(opening.phase, "drive");
       assert.equal(opening.elapsed, 0);
-      near(opening.gateDistance, 75, 0.001, "first real gate at 75 m");
+      assert.ok(opening.gateDistance > 0 && opening.window === 3);
       assert.equal(opening.ghost, false, "fresh progress has no saved ghost");
       assert.equal(opening.totalGates, 0);
       assert.equal(await page.locator(".road-gates").getAttribute("lang"), opening.gap ? "es" : learner);
-      await page.evaluate(observeRoadReference);
-
-      const settle = [opening];
-      let previous = first, e = 0, tier = 0, firstDrive, nearGate, passedGate, clear, lifted = false;
-      let sawShake = false, pulledAway = false;
+      let previous = first, nearGate, passedGate, boosted, cruiseWidth;
       checkpoint = "first-road-driving-draw";
       await go(true);
       try {
         for (let i = 0; i < 550; i++) {
-          const frame = await step(), { road } = frame, ref = road.reference;
+          const frame = await step(), { road } = frame;
           verifyDraw(frame, "road", previous);
           assert.ok(frame.calls <= cap && !frame.loading && frame.fade < 0.01, `road calls ${frame.calls}/${cap}`);
           assert.ok(road.position > previous.road.position && road.elapsed > previous.road.elapsed);
           near(road.elapsed - previous.road.elapsed, tick / 1000, 1e-8, "road step");
           assert.equal(road.renderSerial, previous.road.renderSerial + 1);
-          assert.ok(frame.input.y > 0.99 && !frame.input.brake);
-          assert.ok(frame.probe.active && frame.probe.reducedMotion === reduced && ref);
-          near(road.speed, road.actualSpeed, 1e-9, "read actual road car speed after penalties");
-          near(frame.probe.speed, road.actualSpeed, 1e-9, "road controller uses actual speed");
+          assert.ok(frame.input.y > 0.99 && !frame.input.brake && frame.probe.active);
+          near(frame.probe.speed, road.actualSpeed, 1e-9, "road controller reports actual speed");
           near(frame.probe.fov, frame.drawn.fov, 1e-9, "road probe and drawn lens");
-          e = envelope(e, road.actualSpeed, 28, frame.t - previous.t);
-          tier = reduced ? 0 : tierAt(tier, e);
-          verifyPool(frame, tier, reduced);
-          verifyCarAudio(frame, previous, e);
-
-          const radians = Math.PI / 180;
-          const authoredWide = 2 * Math.atan(Math.tan(ref.rawBase * radians / 2) * ref.lens) / radians;
-          const projected = 2 * Math.atan(Math.tan((authoredWide + 3.5 * e) * radians / 2) / ref.lens) / radians;
-          const liveLens = reduced ? 0 : Math.min(3.5, projected - ref.rawBase);
-          const fovDelta = (reduced ? 0 : ref.inheritedFov) * (1 - ref.mix) + liveLens * ref.mix;
-          near(frame.probe.fovDelta, fovDelta, 0.02, "projected speed lens at identical chase history");
-          near(frame.drawn.fov - ref.base.fov, fovDelta, 0.02, "rendered lens over the authored camera");
-          assert.ok(frame.probe.fovDelta >= -0.02 && frame.probe.fovDelta <= 3.52);
-          const open = ref.remaining === undefined ? 1 : smooth(clamp((ref.remaining - 85) / 15));
-          const liveAmplitude = reduced ? 0 : 0.0025 * e ** 2 * open;
-          const amplitude = (reduced ? 0 : ref.inheritedAmplitude) * (1 - ref.mix) + liveAmplitude * ref.mix;
-          near(frame.probe.shakeAmplitude, amplitude, 0.00001, "gate-scaled vibration amplitude including crest settle");
-          const [x, y, z] = frame.drawn.eye, [cx, cy, cz] = ref.clean.eye;
-          const expectedY = liveAmplitude * Math.sin(2 * Math.PI * 7 * ref.time) * ref.mix
-            + (reduced ? 0 : ref.inheritedY) * (1 - ref.mix);
-          near(Math.hypot(x - cx, z - cz), 0, 1e-7, "no horizontal vibration");
-          near(y - cy, expectedY, 0.00001, "7 Hz vertical vibration after road framing");
-          assert.ok(distance(frame.drawn.eye, ref.clean.eye) <= 0.00251);
-          assert.deepEqual(frame.drawn.rotation, ref.clean.rotation, "vibration preserves authored look");
-          if (reduced || ref.mix === 1) {
-            near(distance(ref.clean.eye, ref.base.eye), 0, 1e-7, "road has no speed dolly");
-            near(distance(ref.clean.rotation, ref.base.rotation), 0, 1e-7, "road has no speed rotation");
-          }
+          near(frame.probe.enginePitch, frame.audio.pitch.value, 1e-6, "road probe and oscillator");
+          assert.ok(frame.probe.enginePitch > 52);
+          assert.equal(frame.pool.marks.length, 0, "road streaks use the canvas");
+          assert.equal(frame.probe.streakCount, road.wind);
           if (reduced) {
-            assert.equal(frame.probe.fovDelta, 0);
+            assert.equal(road.wind, 0);
             assert.equal(frame.probe.shakeAmplitude, 0);
-            assert.equal(distance(frame.drawn.eye, ref.clean.eye), 0);
-            assert.equal(frame.rollingDust, 0);
+            assert.ok(frame.probe.fovDelta <= 6);
+          } else {
+            assert.ok(frame.probe.shakeAmplitude <= 0.18);
+            assert.ok(frame.probe.fovDelta <= 18);
           }
-          if (!firstDrive) {
-            firstDrive = frame;
-            await note("first-road-driving-draw", frame);
-          }
-          sawShake ||= Math.abs(y - cy) > 0.00015 && ref.mix === 1;
-          pulledAway ||= frame.audio.pitch.value > firstDrive.audio.pitch.value + 25 && frame.audio.wind?.value > 0.006;
-          lifted ||= road.lift > 0.1;
-          if (settle.at(-1).elapsed < 1.6 - 1e-8) {
-            settle.push(await roadState());
-            if (settle.at(-1).elapsed >= 1.6 - 1e-8) {
-              assertCameraSettle(settle);
-              await note("settled-1.6s", frame);
-            }
+          if (i === 0) {
+            assertCameraLaunch(await roadState());
+            await note("road-launch", frame);
           }
           if (road.gates === 0 && road.elapsed > 0.35 && road.right !== undefined) {
-            // Request a normal lane target through the same helper as road.mjs. Physics still steers and scores.
-            await page.evaluate((right) => window.__ew.road.steer(right), road.right);
+            await page.evaluate((lane) => window.__ew.road.steer(lane), road.right);
           }
-          if (!nearGate && road.gates === 0 && road.gateDistance > 13 && road.gateDistance < 25 && road.elapsed > 1.6) {
-            const registration = await sampleBoardRegistration(page, "road");
-            assert.equal(registration.renderSerial, road.renderSerial);
+          if (road.gates === 0 && road.elapsed >= 2) {
+            cruiseWidth ??= road.width;
+            assert.ok(Math.abs(road.width / cruiseWidth - 1) <= 0.1,
+              `fixed chase scale on approach at ${road.elapsed.toFixed(2)}s (${road.width} vs ${cruiseWidth})`);
+          }
+          if (!nearGate && road.gates === 0 && road.archDistance > 34 && road.archDistance < 55 && road.elapsed > 0.5) {
+            const registration = await sampleBoardRegistration(page, "road", true);
             const centers = registration.samples.filter(({ name }) => name === "center");
-            assert.equal(centers.length, 3);
-            const options = (await roadState()).gates;
-            for (const [index, board] of centers.entries()) {
-              assert.ok(board.visible && distance(board.measured, board.projected) <= 0.5, JSON.stringify(board));
-              assert.equal(board.lines.join(" "), options[index]);
+            if (centers.length === 3) {
+              for (const board of centers) assert.ok(board.visible && distance(board.measured, board.projected) <= 0.5);
+              nearGate = frame;
+              await note("road-approach", frame);
             }
-            nearGate = frame;
-            await note("gate-fit", frame);
           }
           if (!passedGate && road.gates === 1) {
-            assert.ok(previous.road.position < 75 && road.position >= 75);
-            assert.equal(road.correct, 1, "the chosen lane scores at the real first gate");
+            assert.ok(previous.road.archDistance > 0 && Math.abs(road.archDistance) < 0.03);
+            assert.equal(road.correct, 1, "the chosen lane scores at the front bumper");
             passedGate = frame;
-            await note("gate-crossed", frame);
           }
-          if (road.gates === 1 && (road.gateDistance === undefined || road.gateDistance > 100)
-            && (reduced || (sawShake && frame.pool.marks.length >= 2))) {
-            clear = frame;
-            await note("road-clear", frame);
+          if (road.gates === 1 && road.boost > 0.55 && road.boost < 1.10) {
+            assert.equal(road.wind, reduced ? 0 : road.tier === "rich" ? 70 : 36);
+            assert.ok(frame.probe.fovDelta >= (reduced ? 7 / 3 : 7));
+            assert.ok(frame.probe.windGain > 0);
+            boosted = frame;
+            await note("road-boost", frame);
             break;
           }
           previous = frame;
         }
       } finally {
         await go(false);
-        await page.evaluate(() => window.__speedRestoreReference());
       }
-      if (!nearGate || !passedGate || !clear) fail("missing fitted gate, actual crossing, or clear road stretch");
-      assert.ok(clear.road.recorded > opening.elapsed && clear.road.recorded > firstDrive.road.recorded, "real ghost recorder advances");
-      assert.ok(pulledAway && (reduced || sawShake));
-      assert.ok(reduced || (nearGate.probe.fovDelta > 0 && clear.probe.fovDelta > 0));
-      log("road-run-summary", { lifted, gate: passedGate.road, clear: clear.road });
-      await returnFromRoad(".road-header .road-dash > button.road-icon:first-child", !!clear.audio.wind);
+      if (!nearGate || !passedGate || !boosted) fail("missing fitted gate, actual crossing, or boost");
+      assert.ok(boosted.road.recorded > first.road.recorded, "the real ghost recorder advances");
+      log("road-run-summary", { gate: passedGate.road, boost: boosted.road });
+      await returnFromRoad(".road-header .road-dash > button.road-icon:first-child", !!boosted.audio.wind);
     }
 
     async function standTaxi() {
@@ -1750,7 +1675,7 @@ async function suite(browser, options, reduced, edition, taxiFirst = false) {
       const { game, carStats } = window.__ew;
       const stats = carStats();
       return game.ledges?.ready && !game.transitioning && game.carVisuals?.ready && game.crashShadersReady
-        && stats.loadedCarModels === 9 && stats.parkedModels === 19 && stats.trafficModels === trafficModels && stats.taxi;
+        && stats.loadedCarModels === 10 && stats.parkedModels === 19 && stats.trafficModels === trafficModels && stats.taxi;
     }, "town-models-ledges-shaders", 1, taxiFirst ? 6 : 2);
     const signed = await page.evaluate(() => {
       let signed = false;

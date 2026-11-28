@@ -8,7 +8,7 @@ import "./gamepad.css";
 const ADJUST = "input[type=range][data-pad-adjust], select[data-pad-adjust]:not([multiple])";
 /** A read-only region that scrolls (Barista's revealed order, the Lotería's called cards): focusable while it overflows. */
 const SCROLL = "[data-pad-scroll]";
-const CONTROL = `button, a[href], summary, ${ADJUST}, ${SCROLL}`;
+const CONTROL = `button, a[href], summary, .ad-card .u.tap[tabindex='0'], ${ADJUST}, ${SCROLL}`;
 const BLOCKED = "[hidden], [inert], [aria-hidden=true]";
 const DISABLED = ":disabled, [aria-disabled=true], [data-pad-skip], .taxi-action, .bl-power-track";
 const BACK = "[data-pad-back]";

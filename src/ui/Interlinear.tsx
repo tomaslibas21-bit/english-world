@@ -22,9 +22,9 @@ const unitOf = (t: EventTarget | null) => (t instanceof Element && !t.closest(".
 
 /** `natTip`: NPC lines with the natural sentence off. `compactNat`: player examples, with differing natural
  *  wording behind an asterisk on every screen size and no separate translation row. */
-export function Interlinear({ s, lt, ipa, nat, natTip, compactNat, highlight, partial, source, portalHost, interactive = true, targetLang = TL, helperLang = EDITION.helper }: {
+export function Interlinear({ s, lt, ipa, nat, natTip, compactNat, highlight, partial, source, portalHost, keyboard, mexican, interactive = true, targetLang = TL, helperLang = EDITION.helper }: {
   s: Sentence; lt: boolean; ipa: boolean; nat?: boolean; natTip?: boolean; compactNat?: boolean; highlight?: boolean;
-  partial?: boolean; source?: PhraseSource; portalHost?: HTMLElement; interactive?: boolean; targetLang?: string; helperLang?: string;
+  keyboard?: boolean; mexican?: boolean; partial?: boolean; source?: PhraseSource; portalHost?: HTMLElement; interactive?: boolean; targetLang?: string; helperLang?: string;
 }) {
   const plain = !lt && !ipa;
   const saved = useCards((c) => c.keys);
@@ -34,7 +34,7 @@ export function Interlinear({ s, lt, ipa, nat, natTip, compactNat, highlight, pa
   useEffect(() => { setOpen(null); }, [s.en]); // another sentence in the same place
   const saysMore = useMemo(() => natSaysMore(s), [s]);
   // numbers as the voice says them (the line's spoken form): a phone number digit by digit
-  const ipas = useMemo(() => (ipa ? ipaForSentence(s.units.map((u) => u.en), s.say) : []), [s, ipa]);
+  const ipas = useMemo(() => (ipa ? ipaForSentence(s.units.map((u) => u.en), s.say, mexican) : []), [s, ipa, mexican]);
   const matchesGloss = useMemo(() => natMatchesGloss(s), [s]);
   const natStar = lt && !!s.nat?.trim() && (compactNat ? !matchesGloss : !!natTip && nat === false && saysMore);
   /** the line's word notes, each once */
@@ -63,7 +63,14 @@ export function Interlinear({ s, lt, ipa, nat, natTip, compactNat, highlight, pa
           // it never wraps the word); a tap on it is not a tap on the word (unitOf)
           const pin = star && i === s.units.length - 1 && <span className="nat-pin"><NatTip key={s.en + "|" + s.nat} text={natStar ? s.nat ?? "" : ""} notes={notes} portalHost={portalHost} helperLang={helperLang} /></span>;
           return (
-            <span className={"u" + (tappable ? " tap" : "") + (isSaved ? " saved" : "") + (open?.i === i ? " open" : "")} key={i} data-i={tappable ? i : undefined}>
+            <span className={"u" + (tappable ? " tap" : "") + (isSaved ? " saved" : "") + (open?.i === i ? " open" : "")} key={i} data-i={tappable ? i : undefined}
+              tabIndex={keyboard && tappable ? 0 : undefined} role={keyboard && tappable && !pin ? "button" : undefined}
+              onKeyDown={keyboard && tappable ? (e) => {
+                if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+                e.preventDefault();
+                e.stopPropagation();
+                if (!e.repeat) setOpen((old) => old?.i === i ? null : { i, el: e.currentTarget });
+              } : undefined}>
               <span className="en">{u.en}{isSaved && <span className="u-dot" aria-hidden />}{pin}</span>
               {ipa && <span className="ipa">{ipas[i] || " "}</span>}
               {lt && <span className={"lt" + (dash ? " dash" : "") + (interactive && u.flag ? " flag" : "")} title={u.flag || undefined} lang={helperLang}>{u.lt}</span>}

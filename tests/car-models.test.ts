@@ -82,6 +82,13 @@ describe("car models", () => {
     const colors = Array.from(blue.geometry.getAttribute("color").array);
     expect(colors.some((value) => value < 1)).toBe(true);
     expect(colors.some((value) => value === 1)).toBe(true);
+    const instanced = sedan.createInstance(undefined, true).getObjectByName("body") as THREE.Mesh;
+    const paintWeights = Array.from(instanced.geometry.getAttribute("carPaint").array);
+    const shade = paintWeights.findIndex((weight) => weight === 1);
+    const trim = paintWeights.findIndex((weight) => Math.abs(weight - 0.56) < 1e-5);
+    const paint = new THREE.Color("#4a7bb7");
+    expect(colors[shade * 3 + 2]).toBeCloseTo(paint.b * paintWeights[shade]);
+    expect(colors[trim * 3 + 2]).toBeCloseTo(instanced.geometry.getAttribute("color").getZ(trim) + 0.56 * paint.b);
 
     if (THEME.taxi) {
       const { body, trim } = THEME.taxi;
@@ -145,6 +152,12 @@ describe("car models", () => {
       for (const car of ambient.traffic) expect(car.mesh.parent).toBe(car.model ? null : ambient.group);
       expect(batches.every((mesh) => mesh.isInstancedMesh && mesh.material === material)).toBe(true);
       expect(batches.every((mesh) => mesh.count > 0)).toBe(true);
+      const paintedCar = ambient.traffic.find((car) => car.kind === "car")!;
+      const instancePaint = new THREE.Color(), bodyBatch = paintedCar.batchBody as THREE.InstancedMesh;
+      bodyBatch.getColorAt(0, instancePaint);
+      expect(instancePaint.getHexString()).toBe(paintedCar.color.slice(1));
+      const taxiBatch = batches.find((mesh) => mesh.name === "traffic-taxi");
+      if (taxiBatch) expect(taxiBatch.instanceColor).toBeNull();
       const wheels = batches.find((mesh) => mesh.name === "traffic-wheels")!;
       const initial = wheels.instanceMatrix.array.slice(0, 16);
       visuals.update(0.05);
@@ -156,6 +169,32 @@ describe("car models", () => {
       parking.fleet.dispose();
     }
     if (stand) expect(stand.instance?.parent).toBeNull();
+
+    const sharedTraffic = new Ambient(nav, [[0, 0]], "high");
+    const [first, second] = sharedTraffic.traffic.filter(({ kind }) => kind === "car");
+    second.model = first.model;
+    const sharedParking = makeParkedCars();
+    const sharedVisuals = new CarVisuals(sharedParking, sharedTraffic);
+    try {
+      await sharedVisuals.initialize(Promise.resolve(new Map(names.map((name, index) => [name, models[index]]))));
+      const batch = first.batchBody as THREE.InstancedMesh;
+      const paintAt = (slot: number) => {
+        const color = new THREE.Color();
+        batch.getColorAt(slot, color);
+        return `#${color.getHexString()}`;
+      };
+      expect(second.batchBody).toBe(batch);
+      expect([paintAt(0), paintAt(1)]).toEqual([first.color, second.color]);
+      first.mesh.visible = false;
+      sharedVisuals.update(0);
+      expect(paintAt(0)).toBe(second.color);
+      first.mesh.visible = true;
+      sharedVisuals.update(0);
+      expect([paintAt(0), paintAt(1)]).toEqual([first.color, second.color]);
+    } finally {
+      sharedVisuals.dispose();
+      sharedParking.fleet.dispose();
+    }
   });
 
   it("uses the same footprint to stop a walker and lets a jump land at the rotated sedan's roof height", () => {
@@ -174,7 +213,7 @@ describe("car models", () => {
 describe("town parking", () => {
   it("keeps parked cars separated, with service vehicles by the places they serve", () => {
     const used = new Set([...PARKED_CARS, ...TRAFFIC_CARS].map(({ model }) => model));
-    expect(used).toEqual(new Set(names.filter((name) => !THEME.taxi || name !== "firetruck")));
+    expect(used).toEqual(new Set(names.filter((name) => name !== (THEME.taxi ? "firetruck" : "hatchback"))));
     const parked = PARKED_CARS.map(carFootprint);
     for (const [i, a] of parked.entries()) {
       for (const b of parked.slice(i + 1)) {

@@ -54,6 +54,7 @@ export const LOCATIONS: Record<string, LocationDef> = Object.fromEntries([
   // the Maya ruins on the point past the beach's west end, walked into through their gateway (x06–x08: the people
   // one chats with on their lawn; mexican.ts ruinsWalk)
   L("ruinas", "Zona Arqueológica · Templo del Mar", "The Maya ruins", "harbor", "outdoor", "🏛️"),
+  L("radio", "Radio Puerto Colibrí", "Radio Puerto Colibrí", "phone", "phone", "📻"),
   L("phone", "Llamada", "Phone call", "phone", "phone", "📱"),
   L("cenote-tour", "Cenote Ka'an", "The hut at Cenote Ka'an", "harbor", "outdoor", "🤿"),
 ].map((l) => [l.id, l]));

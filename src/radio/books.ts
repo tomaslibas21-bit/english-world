@@ -27,6 +27,7 @@ export interface BookProfile {
   recordingFolder: (path: string, section: Section, mode: TalkMode) => boolean;
   timingRevision?: (section: Section, kind: TimingKind, fileId: string) => string | undefined;
   covers: CoverTable;
+  motion?: ReadonlySet<string>;
   storyCovers: () => Promise<CoverTable>;
 }
 
@@ -66,11 +67,12 @@ export interface ShelfBook {
   edition: Edition;
   words?: number;
   cover: CoverUrls;
+  motion?: string;
   readHref: string;
   chapters: BookChapter[];
 }
 
-export interface ShelfStory extends BookChapter { module?: number }
+export interface ShelfStory extends BookChapter { module?: number; level?: string }
 
 export interface BookCatalog {
   books: ShelfBook[];
@@ -196,7 +198,9 @@ export function normalizeBookCatalog(profile: BookProfile, bookIndex: unknown, s
       id, edition, chapters, title: string(book.title), helperTitle: string(book.title_lt), author: string(book.author),
       level: string(easy ? book.level_easy : book.level) || string(book.level),
       words: integer(count) ? count : undefined,
-      cover: coverUrls(profile.covers, "books", id), readHref: `${profile.bookRoute}/book/${id}`,
+      cover: coverUrls(profile.covers, "books", id),
+      ...(profile.motion?.has(id) && { motion: `/art/higgsfield/motion/${id}.mp4` }),
+      readHref: `${profile.bookRoute}/book/${id}`,
     });
   }
   const seenStories = new Set<string>();
@@ -208,6 +212,7 @@ export function normalizeBookCatalog(profile: BookProfile, bookIndex: unknown, s
       selection: { itemKey: `story/${row.id}/standard`, chapterId: row.id },
       id: row.id, fileId: row.id, section: "stories", edition: "standard",
       title: string(row.title), helperTitle: string(row.title_lt), number: row.n, hasAudio: row.audio === true,
+      ...(string(row.level) && { level: string(row.level) }),
       words: integer(row.words) ? row.words : undefined, module: integer(row.module) ? row.module : undefined,
       readHref: courseReadingLinks(profile, "stories", row.id).read,
     });

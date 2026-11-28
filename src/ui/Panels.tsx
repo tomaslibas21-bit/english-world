@@ -2,7 +2,7 @@ import { isTownQuest } from "../content/townQuests";
 import { clearPhotos } from "../game/photowalk/photos";
 import { PhotoBookContact } from "./PhotoWalkHud";
 import { useKeyboardHints } from "./keyboardHints";
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { picturesOn, useStore } from "../state/store";
 import { game } from "../game/gameRef";
 import { switchPlayMode } from "./playMode";
@@ -42,6 +42,8 @@ import { NoticeboardSheet } from "./NoticeboardSheet";
 import { SURF } from "../content/surf";
 
 const PhoneBooth = lazy(() => import("../editions/es/ui/PhoneBooth"));
+const AdCard = lazy(() => import("./AdCard"));
+const TruckSubtitle = lazy(() => import("./TruckSubtitle"));
 const Passport = lazy(() => import("./Passport"));
 
 export const CHAPTERS: Record<number, string> = { 1: L("Atvykimas"), 2: L("Pirmosios dienos mieste"), 3: L("Įsikūrimas"), 4: L("Darbas"), 5: L("Žmonės"), 6: L("Kelionės"), 7: L("Pagalba"), 8: L("Pažengusiems"), 9: L("Gyva kalba") };
@@ -85,8 +87,9 @@ export function Panels() {
       document.querySelector<HTMLButtonElement>(".hud .prompt")?.focus({ preventScroll: true });
     }
   }, [panel]);
-  if (!panel) return null;
+  if (!panel) return <TruckAdStrip />;
   const close = () => useStore.getState().setHud({ panel: null });
+  if (panel === "ad") return <Suspense fallback={null}><AdCard close={close} /></Suspense>;
   if (panel === "noticeboard" && game?.noticeboard) return <NoticeboardSheet board={game.noticeboard} close={close} />;
   if (panel === "passport") return <div className="overlay passport-layer" data-pad-scope="panel" data-pad-phase="passport">
     <Suspense fallback={<button data-pad-back onClick={close} onKeyDown={e => { if (e.key === "Escape") close(); }} autoFocus>{L("Uždaryti")}</button>}><Passport close={close} /></Suspense>
@@ -285,7 +288,7 @@ function ScenarioCard({ s, close }: { s: SituationMeta; close: () => void }) {
   const n = mainNpc(s);
   const st = stars(sitProgress(progress, s.id));
   return (
-    <button className={"scn-card" + (st ? " done" : "")} data-sit={s.id} onClick={() => { close(); game?.startScenario(s.id); }}>
+    <button className={"scn-card" + (st ? " done" : "") + (progress.objective === s.id ? " current" : "")} data-sit={s.id} onClick={() => { close(); game?.startScenario(s.id); }}>
       <span className="ico"><SitIcon id={s.id} size={24} /></span>
       <span className="txt">
         <b lang={HL}>{s.title.lt}</b>
@@ -348,6 +351,11 @@ function Journal({ close }: { close: () => void }) {
 const MapPlaces = lazy(() => import("./MapPlaces"));
 
 const mapSituations = CENOTE_TOUR ? [...SITUATIONS, CENOTE_TOUR] : SITUATIONS;
+
+function TruckAdStrip() {
+  const subtitle = useStore((state) => state.hud.truckAd);
+  return subtitle ? <Suspense fallback={null}><TruckSubtitle {...subtitle} /></Suspense> : null;
+}
 
 function MapPanel({ close }: { close: () => void }) {
   const sheet = useRef<HTMLDivElement>(null);
@@ -460,13 +468,13 @@ function Phone({ close }: { close: () => void }) {
         ))}
       </section>}
       <h2><Icon name="smartphone" size={22} /> {L("Skambučiai")}</h2>
-      {calls.length === 0 && <div style={{ color: "#aab7c2", textAlign: "center" }}>{L("Kol kas nėra kam skambinti.")}</div>}
+      {calls.length === 0 && <div style={{ textAlign: "center" }}>{L("Kol kas nėra kam skambinti.")}</div>}
       {calls.map((s) => {
         const n = NPCS[s.npc];
         const st = stars(sitProgress(progress, s.id));
         return (
           <button key={s.id} className={"contact" + (progress.objective === s.id ? " current" : "")} data-sit={s.id} onClick={() => { close(); game?.call(s.id); }}>
-            <span className="avatar" style={{ background: avatarColor(s.npc) }}>
+            <span className="avatar" style={{ "--caller-color": avatarColor(s.npc) } as CSSProperties}>
               {s.mode === "video" ? <Icon name="video" size={20} /> : n?.name.replace(/^(Mr\.|Ms\.|Mrs\.) /, "").charAt(0)}
               <span className="contact-badge"><SitIcon id={s.id} size={13} /></span>
             </span>
