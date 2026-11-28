@@ -1209,7 +1209,7 @@ export const party: SituationDef = {
       lt: "Introduce yourself",
       items: [
         { id: "i_im", s: t("¡Hola! | Soy | {$name}. | ¡Mucho gusto!", "Hi! | I'm | {$name}. | Nice to meet you!", "Hi, I'm {$name}. Nice to meet you!") },
-        { id: "i_name", s: t("Me llamo | {$name}.", "My name is | {$name}.", "My name is {$name}.") },
+        { id: "i_name", s: t("Me llamo | {$name}.", "I call myself | {$name}.", "My name is {$name}.") },
         { id: "i_nice", s: t("¡Mucho gusto!", "Nice to meet you!", "Nice to meet you!") },
         { id: "i_nice", s: t("¡Igualmente!", "Likewise!", "Nice to meet you, too!") },
       ],

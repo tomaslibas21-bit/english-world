@@ -866,7 +866,7 @@ export const support: SituationDef = {
     },
     name: {
       lt: "Give your full name",
-      items: [{ id: "name_mine", s: t("Me llamo | {$name} | {$surname}.", "My name is | {$name} | {$surname}.", "My name is {$name} {$surname}."),
+      items: [{ id: "name_mine", s: t("Me llamo | {$name} | {$surname}.", "I call myself | {$name} | {$surname}.", "My name is {$name} {$surname}."),
         note: "On the phone Mexicans also say “Habla…” (this is…)." }],
     },
     account: {

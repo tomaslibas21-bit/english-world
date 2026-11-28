@@ -256,7 +256,7 @@ export const aluxKin: SituationDef = {
       "Say it back, and the stone lights up. When all three are lit, the way opens.")],
     // side questions
     i_am: [t("Soy | Kin, | un | alux. | Cuido | la | entrada | de | la | gruta.", "I-am | Kin, | an | alux. | I-guard | the | entrance | of | the | grotto.", "I'm Kin, an alux. I guard the way into the grotto.", { flags: { 3: ALUX } })],
-    my_name: [t("Me llamo | Kin. | Kin | es | “sol” | en | maya.", "My name is | Kin. | Kin | is | “sun” | in | Maya.", "My name's Kin. Kin means “sun” in Maya.")],
+    my_name: [t("Me llamo | Kin. | Kin | es | “sol” | en | maya.", "I call myself | Kin. | Kin | is | “sun” | in | Maya.", "My name's Kin. Kin means “sun” in Maya.")],
     q_alux: [t("Un | alux | es | un | pequeño | guardián | del | monte | y | de | la | milpa. | Somos | pequeños, | pero | muy | traviesos.",
       "An | alux | is | a | little | guardian | of-the | forest | and | of | the | cornfield. | We-are | small, | but | very | mischievous.",
       "An alux is a little guardian of the forest and the cornfields. We're small, but very mischievous.", { flags: { 1: ALUX, 7: MONTE, 11: MILPA } })],
@@ -284,7 +284,7 @@ export const aluxKin: SituationDef = {
       lt: "Say who you are",
       items: [
         { id: "n_soy", s: t("Soy | {$name}.", "I'm | {$name}.", "I'm {$name}.") },
-        { id: "n_llamo", s: t("Me llamo | {$name}.", "My name is | {$name}.", "My name is {$name}.") },
+        { id: "n_llamo", s: t("Me llamo | {$name}.", "I call myself | {$name}.", "My name is {$name}.") },
         { id: "n_nombre", s: t("Mi | nombre | es | {$name}.", "My | name | is | {$name}.", "My name is {$name}.") },
       ],
     },

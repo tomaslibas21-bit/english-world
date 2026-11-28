@@ -888,7 +888,7 @@ export const salon: SituationDef = {
       lt: "Say your name",
       items: [
         { id: "name_its", s: t("A nombre de | {$name}.", "Under the name of | {$name}.", "It's under {$name}.") },
-        { id: "name_mine", s: t("Me llamo | {$name}.", "My name is | {$name}.", "My name is {$name}.") },
+        { id: "name_mine", s: t("Me llamo | {$name}.", "I call myself | {$name}.", "My name is {$name}.") },
       ],
     },
     drink: {

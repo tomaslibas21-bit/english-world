@@ -1909,7 +1909,7 @@ export const complaint: SituationDef = {
     name: {
       lt: "Give your name or your order number",
       items: [
-        { id: "my_name", s: t("Me llamo | {$name} | {$surname}.", "My name is | {$name} | {$surname}.", "My name is {$name} {$surname}.") },
+        { id: "my_name", s: t("Me llamo | {$name} | {$surname}.", "I call myself | {$name} | {$surname}.", "My name is {$name} {$surname}.") },
         { id: "its_name", s: t("Está | a nombre de | {$name} | {$surname}.", "It's | under the name of | {$name} | {$surname}.", "It's under {$name} {$surname}."),
           note: "A nombre de: whose name an order, a booking or a bill is under." },
         { id: "order_is", s: t("Mi | número | de | pedido | es | el | 58213.", "My | number | of | order | is | — | 58213.", "My order number is 58213.",

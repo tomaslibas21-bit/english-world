@@ -1190,7 +1190,7 @@ export const police: SituationDef = {
       { id: "have_id", s: t("Sí, | traigo | mi | pasaporte.", "Yes, | I'm carrying | my | passport.", "Yes, I have my passport.", { spain: t("Sí, | llevo | el | pasaporte.", "Yes, | I'm carrying | the | passport.", "Yes, I have my passport on me.") }) },
     ] },
     name: { lt: "Give your full name", items: [
-      { id: "name_mine", s: t("Me llamo | {$name} | {$surname}.", "My name is | {$name} | {$surname}.", "My name is {$name} {$surname}.") },
+      { id: "name_mine", s: t("Me llamo | {$name} | {$surname}.", "I call myself | {$name} | {$surname}.", "My name is {$name} {$surname}.") },
       { id: "name_mine", s: t("{$name} | {$surname}.", "{$name} | {$surname}.", "{$name} {$surname}.") },
     ] },
     last_name: { lt: "Give your last name", items: [

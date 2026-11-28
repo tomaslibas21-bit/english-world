@@ -747,7 +747,7 @@ export const firstDay: SituationDef = {
         { id: "first_day", s: t("¡Hola! | Soy | {$name}. | Es | mi | primer | día.", "Hi! | I'm | {$name}. | It's | my | first | day.", "Hi! I'm {$name}. It's my first day.") },
         { id: "im_new", s: t("Sí, | soy | {m:nuevo|f:nueva} | aquí.", "Yes, | I'm | new | here.", "Yes, I'm new here.") },
         { id: "first_day", s: t("Sí, | hoy | es | mi | primer | día.", "Yes, | today | is | my | first | day.", "Yes, it's my first day today.") },
-        { id: "my_name", s: t("Me llamo | {$name}.", "My name is | {$name}.", "My name is {$name}.") },
+        { id: "my_name", s: t("Me llamo | {$name}.", "I call myself | {$name}.", "My name is {$name}.") },
       ],
     },
     meet: {
@@ -763,7 +763,7 @@ export const firstDay: SituationDef = {
       lt: "Say your name",
       items: [
         { id: "im_name", s: t("Soy | {$name}.", "I'm | {$name}.", "I'm {$name}.") },
-        { id: "my_name", s: t("Me llamo | {$name}.", "My name is | {$name}.", "My name is {$name}.") },
+        { id: "my_name", s: t("Me llamo | {$name}.", "I call myself | {$name}.", "My name is {$name}.") },
       ],
     },
     desk: {

@@ -1129,7 +1129,7 @@ export const dentist: SituationDef = {
     name: {
       lt: "Give your first and last name",
       items: [
-        { id: "name_mine", s: t("Me llamo | {$name} | {$surname}.", "My name is | {$name} | {$surname}.", "My name is {$name} {$surname}.") },
+        { id: "name_mine", s: t("Me llamo | {$name} | {$surname}.", "I call myself | {$name} | {$surname}.", "My name is {$name} {$surname}.") },
         { id: "name_last", s: t("Mi | apellido | es | {$surname}.", "My | last name | is | {$surname}.", "My last name is {$surname}.") },
       ],
     },

@@ -1264,14 +1264,14 @@ export const neighbor: SituationDef = {
         { id: "im_name", s: t("¡Hola! | Soy | {$name}.", "Hi! | I'm | {$name}.", "Hi! I'm {$name}.") },
         { id: "moved_in", s: t("Me mudé | aquí | al lado | la semana pasada.", "I moved in | here | next door | last week.", "I moved in next door last week.") },
         { id: "new_neighbor", s: t("Soy | {m:el|f:la} | {m:nuevo|f:nueva} | {m:vecino|f:vecina}.", "I'm | the | new | neighbor.", "I'm the new neighbor.") },
-        { id: "my_name", s: t("Me llamo | {$name}.", "My name is | {$name}.", "My name is {$name}.") },
+        { id: "my_name", s: t("Me llamo | {$name}.", "I call myself | {$name}.", "My name is {$name}.") },
         { id: "nice_meet", s: t("¡Mucho gusto!", "Nice to meet you!", "Nice to meet you!") },
       ],
     },
     name: {
       lt: "Say your name",
       items: [
-        { id: "my_name", s: t("Me llamo | {$name}.", "My name is | {$name}.", "My name is {$name}.") },
+        { id: "my_name", s: t("Me llamo | {$name}.", "I call myself | {$name}.", "My name is {$name}.") },
         { id: "im_name", s: t("Soy | {$name}.", "I'm | {$name}.", "I'm {$name}.") },
       ],
     },
