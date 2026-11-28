@@ -218,9 +218,15 @@ describe("the surf lesson", () => {
     while (L.opening === gate && L.rideT < 2) L.step(dt, lean);
     expect((L.x - gate.center) * gate.side).toBeGreaterThanOrEqual(0);
     expect(L.score.followed).toBe(1);
+    const cross = { opening: gate, x: L.x, d: L.d };
+    expect(L.crossing).toEqual(cross);
+    for (let i = 0; i < 35; i++) L.step(dt);
+    expect(L.crossing).toEqual(cross);
+    L.step(dt);
+    expect(L.crossing).toBeNull();
   });
 
-  it("puts the check-in in the shallows within 1.2 seconds of the final maneuver", () => {
+  it("holds the finished step for 250 ms before starting the shore conversation", () => {
     const hz = 60, dt = 1 / hz;
     const { L, said } = play("beginner", { strokes: 3, up: 0.4 }, 2, 180, 0, { hz, clip: 0, busy: true });
     const directions: number[] = [];
@@ -242,8 +248,21 @@ describe("the surf lesson", () => {
     expect(L.pose).toBe("stand");
     expect(said).not.toContain("shore");
     for (let n = 0; n < 0.25 * hz; n++) L.step(dt);
+    expect(L.phase).toBe("ride");
+    expect(L.landing).toBe(1);
+    expect(L.landingHold).toBeCloseTo(0);
+    expect(said).not.toContain("shore");
+    const landed = { d: L.d, x: L.x, score: { ...L.score } };
+    for (let n = 0; n < 14; n++) L.step(dt);
+    expect(L.phase).toBe("ride");
+    expect(L.d).toBeCloseTo(landed.d);
+    expect(L.x).toBeCloseTo(landed.x);
+    expect(L.score).toEqual(landed.score);
+    expect(said).not.toContain("shore");
+    L.step(dt);
     expect(L.phase).toBe("again");
-    expect(L.d).toBe(2.5);
+    expect(L.landingHold).toBeCloseTo(0.25);
+    expect(said).toContain("shore");
     for (let n = 0; n < 4 * hz && !L.choice; n++) L.step(dt);
     expect(L.choice?.id).toBe("check");
     const score = { ...L.score };
@@ -590,14 +609,17 @@ describe("the shared surf mode lifecycle", () => {
 });
 
 it.each([[390, 844], [1280, 800]])("keeps the beach marker and landing in the shoulder view at %i×%i", async (width, height) => {
-  const { Group, Mesh, PerspectiveCamera, Vector3 } = await import("three");
+  const { Group, Mesh, PerspectiveCamera, ShaderMaterial, Vector3 } = await import("three");
   const { Character } = await import("../src/game/characters/Character");
   const { NPCS } = await import("../src/content/npcs");
   const { Surf } = await import("../src/game/surf/Surf");
   const { SURF_SPOT: spot } = await import("../src/game/world/surf");
+  const { floorY, SEA_LEVEL, swell } = await import("../src/game/water");
   const player = new Character(NPCS.maren.look);
   const scene = new Surf(spot, { player, aspect: width / height, splash: () => {} }, new Group());
-  const L = new SurfLogic({ say: () => 0, answer: () => 0, fx: (name) => scene.fx(name, 0), rnd: rng(1) }, { level: "beginner" });
+  let time = 0;
+  const L = new SurfLogic({ say: () => 0, answer: () => 0, fx: (name) => scene.fx(name, time), rnd: rng(1),
+    shoreStop: (lane) => scene.shoreStop(lane, time) }, { level: "beginner" });
   const wave = { d: 16.7, h: 0.8, c: 4, white: true, yes: true, past: false };
   scene.begin(L, NPCS.maren.look, 0);
   const camera = new PerspectiveCamera(62, width / height, 0.1, 400);
@@ -618,22 +640,52 @@ it.each([[390, 844], [1280, 800]])("keeps the beach marker and landing in the sh
     Object.assign(L, { d: 15.5, board: "long", facing: "in", live: wave, waves: [wave] });
     (L as unknown as { toRide(value: typeof wave): void }).toRide(wave);
     const dt = 1 / 60;
-    for (let i = 0; i < 100; i++) scene.update(dt, 0, NO_INPUT);
+    for (let i = 0; i < 100; i++) scene.update(dt, time += dt, NO_INPUT);
     const start = marker();
-    for (let i = 0; i < 2 * 60; i++) scene.update(dt, 0, NO_INPUT);
+    for (let i = 0; i < 2 * 60; i++) scene.update(dt, time += dt, NO_INPUT);
     expect(Math.abs(marker() - start)).toBeGreaterThan(2);
-    for (let i = 0; i < 600 && L.landing < 0.95; i++) {
-      scene.update(dt, 0, { x: L.opening?.side ?? 0, y: L.todo?.do === "down" ? -1 : 0, stroke: false, up: false });
+    for (let i = 0; i < 600 && L.landing < 0.74; i++) {
+      scene.update(dt, time += dt, { x: L.opening?.side ?? 0, y: L.todo?.do === "down" ? -1 : 0, stroke: false, up: false });
     }
     const riderBoard = (scene as unknown as { riderBoard: InstanceType<typeof Mesh> }).riderBoard;
+    const projected = (point: InstanceType<typeof Vector3>) => {
+      const p = point.clone().project(camera);
+      return Math.max(Math.abs(p.x), Math.abs(p.y));
+    };
+    const foot = (side: "shinL" | "shinR") => {
+      const joint = player.joint(side);
+      const h = -player.joint("shinR").position.y;
+      return joint.localToWorld(new Vector3(0, -h - 0.05, 0.05));
+    };
+    const targets = player.surf.step!;
+    const rider = player.root.position.clone();
     expect(L.pose).toBe("stand");
-    expect(L.landing).toBeGreaterThanOrEqual(0.95);
-    expect(player.surf.stance).toBe(0);
+    expect(targets.blend).toBe(1);
+    expect(targets.right.y).toBeCloseTo(floorY(targets.right.x, targets.right.z), 3);
+    expect(targets.right.y).toBeGreaterThan(SEA_LEVEL + swell(targets.right.x, targets.right.z, time) - 0.035);
+    expect(riderBoard.worldToLocal(targets.left.clone()).y).toBeCloseTo(0.09, 2);
+    player.update(dt);
+    expect(foot("shinL").distanceTo(targets.left)).toBeLessThan(0.13);
+    expect(foot("shinR").distanceTo(targets.right)).toBeLessThan(0.13);
+    const wash = scene.group.children.find((mesh) => mesh instanceof Mesh && mesh.visible && mesh.material instanceof ShaderMaterial
+      && mesh.material.uniforms.uWash?.value > 0.8) as InstanceType<typeof Mesh>;
+    expect((wash.material as InstanceType<typeof ShaderMaterial>).uniforms.uH.value).toBeLessThan(0.04);
+    while (L.landingHold < 0.12) scene.update(dt, time += dt, NO_INPUT);
+    camera.position.copy(scene.cam.pos);
+    camera.lookAt(scene.cam.look);
+    camera.updateMatrixWorld();
+    player.update(dt);
+    expect(L.phase).toBe("ride");
     expect(riderBoard.rotation.z).toBeCloseTo(0);
+    expect(foot("shinR").distanceTo(player.surf.step!.right)).toBeLessThan(0.13);
+    expect(foot("shinL").distanceTo(player.surf.step!.left)).toBeLessThan(0.13);
+    expect([foot("shinL"), foot("shinR"), rider.clone().setY(player.root.position.y + player.height),
+      riderBoard.localToWorld(new Vector3(0, 0.09, 1.35)), riderBoard.localToWorld(new Vector3(0, 0.09, -1.35))]
+      .every((point) => projected(point) < 0.9)).toBe(true);
     const boardBefore = riderBoard.position.clone();
-    for (let i = 0; i < 4 && L.phase === "ride"; i++) scene.update(dt, 0, NO_INPUT);
+    for (let i = 0; i < 12 && L.phase === "ride"; i++) scene.update(dt, time += dt, NO_INPUT);
     expect(L.pose).toBe("walk");
-    expect(riderBoard.position.distanceTo(boardBefore)).toBeLessThan(0.2);
+    expect(riderBoard.position.distanceTo(boardBefore)).toBeLessThan(0.06);
     expect(scene.cam.pos.x - player.root.position.x).toBeGreaterThan(3);
   } finally {
     scene.dispose();

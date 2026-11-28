@@ -48,6 +48,7 @@ export interface Wave {
 
 export type RideMark = "pending" | "first" | "recovered" | "missed";
 export interface Opening { center: number; half: number; side: -1 | 1 }
+export interface Crossing { opening: Opening; x: number; d: number }
 interface Maneuver {
   c: Command;
   t: number;
@@ -70,6 +71,8 @@ export interface SurfHost {
   fx(name: string): void;
   /** A number in [0, 1). */
   rnd(): number;
+  /** Distance to the waterline where this ride will step off. */
+  shoreStop?(lane: number): number;
   /** A voice is still being heard (hers may start late on a phone that was listening a moment ago): the next line
    *  waits for it, a little. */
   busy?(): boolean;
@@ -146,7 +149,8 @@ const CREEP = 0.12;
 /** How long she lets a silence be before she says her command again (s). */
 const PATIENCE = 8;
 const LAST_GLIDE = 1.2;
-const DISMOUNT = 0.5;
+const DISMOUNT = 0.5, LANDING_HOLD = 0.25;
+const SHORE_STOP = 0.55;
 export const STEP_OFF = 0.55;
 const FIRST_CUE = 0.58, NEXT_CUE = 0.46;
 const CARVE_HOLD = 0.35, OPENING_HALF = 0.75;
@@ -180,9 +184,13 @@ export class SurfLogic {
   skidT = 0;
   rail = 0;
   foamTravel = 0;
-  clearedOpening: Opening | null = null;
+  crossing: Crossing | null = null;
+  get clearedOpening() { return this.crossing?.opening ?? null; }
   get opening() { return this.cmd?.opening ?? null; }
+  shoreStop = SHORE_STOP;
   get landing() { return clamp((this.glideT - (LAST_GLIDE - DISMOUNT)) / DISMOUNT, 0, 1); }
+  get landingHold() { return clamp(this.glideT - LAST_GLIDE, 0, LANDING_HOLD); }
+  get landingWave() { return this.landing === 1 && this.pose === "walk" ? this.live : null; }
   get ridingWave() { return this.phase === "ride" ? this.live : null; }
   /** A duck under a wave under way (s left), a trick's turn (0–1, 0: none), a tumble (s since it began; −1: none). */
   duckT = 0;
@@ -586,7 +594,7 @@ export class SurfLogic {
     this.pose = "stand"; this.upOpen = false; this.todo = null;
     this.rideT = 0; this.balance = 1; this.wobble = 0; this.cmd = null; this.cmdN = 0;
     this.boostT = this.skidT = this.recoveryT = this.rail = this.lateral = this.foamTravel = this.glideT = 0;
-    this.clearedOpening = null;
+    this.crossing = null;
     this.crestDir = this.x > 0 ? -1 : 1;
     this.marks = Array<RideMark>(this.cfg.cmds).fill("pending");
     this.d0 = this.d;
@@ -696,11 +704,15 @@ export class SurfLogic {
     this.wobble = Math.max(0, this.wobble - dt * 2.2);
     if (this.flipT > 0) this.flipT = Math.max(0, this.flipT - dt / 0.8);
 
+    const glideTime = coasting ? Math.min(dt, Math.max(0, LAST_GLIDE - this.glideT)) : 0;
     if (coasting) {
+      const end = LAST_GLIDE + LANDING_HOLD;
+      const wasLanding = this.landing;
       const elapsed = this.glideT + dt;
-      this.glideT = elapsed + 1e-6 >= LAST_GLIDE ? LAST_GLIDE : elapsed;
-      const progress = this.glideT / LAST_GLIDE;
-      this.d = this.glideFrom + (2.5 - this.glideFrom) * (progress + 0.25 * progress * (1 - progress));
+      this.glideT = elapsed + 1e-6 >= end ? end : Math.abs(elapsed - LAST_GLIDE) < 1e-6 ? LAST_GLIDE : elapsed;
+      const progress = Math.min(1, this.glideT / LAST_GLIDE);
+      this.d = this.glideFrom + (this.shoreStop - this.glideFrom) * (1 - (1 - progress) ** 1.6);
+      if (wasLanding < 1 - 1e-6 && this.landing >= 1 - 1e-6) this.host.fx("cheer");
     } else {
       const goal = Math.max(3.7, this.d0 - (this.d0 - 3.7) * (this.cmdN + 1) / this.cfg.cmds);
       const limit = goal - (boosted ? BOOST_RUNOUT : 0);
@@ -716,10 +728,11 @@ export class SurfLogic {
     w.d = this.d + 1.2;
     this.foamTravel += dt * speed;
     // Count steering, a controlled hold, and the physical skid/recovery and glide. Waiting for a line or input adds nothing.
-    if (coasting || boosted || this.recoveryT > 0 || (!c && Math.abs(bank) > DEAD)
+    if (coasting) this.addActiveTime(glideTime);
+    else if (boosted || this.recoveryT > 0 || (!c && Math.abs(bank) > DEAD)
       || (c && (fresh || wrong || (c.c.act === "steady" && !wrong && c.t > 0.6 && !this.talking)))) this.addActiveTime(dt);
     this.boostT = Math.max(0, this.boostT - dt);
-    if (this.boostT <= 1e-6) this.clearedOpening = null;
+    if (this.boostT <= 1e-6) this.crossing = null;
     this.skidT = Math.max(0, this.skidT - dt);
     this.recoveryT = Math.max(0, this.recoveryT - dt);
 
@@ -741,7 +754,7 @@ export class SurfLogic {
         }
       }
     }
-    if (coasting && this.glideT >= LAST_GLIDE) this.toShallows();
+    if (coasting && this.landingHold + 1e-6 >= LANDING_HOLD) this.toShallows();
   }
 
   private setMark(mark: RideMark) {
@@ -755,6 +768,7 @@ export class SurfLogic {
     this.nextCue = NEXT_CUE;
     if (this.cmdN === this.cfg.cmds) {
       this.glideFrom = this.d;
+      this.shoreStop = this.host.shoreStop?.(this.x) ?? SHORE_STOP;
       this.live!.white = true;
     }
   }
@@ -764,7 +778,7 @@ export class SurfLogic {
     if (!c.tries) this.score.followed++;
     this.balance = Math.min(1, this.balance + 0.12);
     if (c.opening) {
-      this.clearedOpening = c.opening;
+      this.crossing = { opening: c.opening, x: this.x, d: this.d };
       this.boostT = BOOST;
     }
     this.host.fx(c.opening ? "carve" : "right");
@@ -797,8 +811,7 @@ export class SurfLogic {
     this.pose = "walk";
     this.x += STEP_OFF;
     this.boostT = this.skidT = 0;
-    this.clearedOpening = null;
-    this.host.fx("cheer");
+    this.crossing = null;
     this.speakCue("shore");
     this.say("ride_q");
     this.ask("check", ["a_allgood", "a_soso"], (option) => {
@@ -813,7 +826,7 @@ export class SurfLogic {
   private toFall(reason: Reason) {
     if (this.phase === "ride") this.host.endRideCue?.();
     this.boostT = this.skidT = 0;
-    this.clearedOpening = null;
+    this.crossing = null;
     this.assist = null;
     this.phase = "fall";
     this.reason = reason; this.named = null; this.wasFall = true;

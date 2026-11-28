@@ -80,6 +80,7 @@ export class SurfPlay {
     answer: (cue: string, spoken: boolean) => this.answer(cue, spoken),
     fx: (name: string) => this.fx(name),
     rnd: Math.random,
+    shoreStop: (lane: number) => this.scene.shoreStop(lane, this.game.time()),
     busy: () => this.heardNow(),
     endRideCue: () => this.endRideCue(),
   };
@@ -117,7 +118,7 @@ export class SurfPlay {
     this.unclear = this.markT = this.strokeT = this.todoT = 0;
     this.paused = this.closing = this.replaying = false;
     this.clearInput();
-    audio.preload(["surfCarve", "surfRail", "surfRush", "surfPopUp", "surfFall"]);
+    audio.preload(["surfCarve", "surfRail", "surfRush", "surfPopUp", "surfFall", "surfStep"]);
     const pictures = this.content.pictures;
     if (pictures && !this.loaded.length) {
       for (const name of new Set(Object.values(pictures.of))) {
@@ -515,7 +516,7 @@ export class SurfPlay {
     this.pending = 0;
     const todo = L.todo, lastStroke = inp.stroke && todo?.do === "paddle" && todo.left === 1 ? todo.of ?? 0 : 0;
     this.scene.update(dt, t, inp, paused);
-    if (!paused && L.phase === "ride") audio.surfBoard(L.boostT > 0 || L.skidT > 0 ? L.rail : L.lean, L.boostT > 0, L.skidT > 0, richFx());
+    if (!paused && L.phase === "ride" && L.landing < 0.73) audio.surfBoard(L.boostT > 0 || L.skidT > 0 ? L.rail : L.lean, L.boostT > 0, L.skidT > 0, richFx());
     else audio.stopSurfBoard();
     if (!demo && this.scene.demonstrating) this.clearInput();
     if (this.resetT > 0 && !paused) {
