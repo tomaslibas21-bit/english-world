@@ -1453,18 +1453,18 @@ body.scene-on .tag-layer { display: none; }
   .coach-compact .coach-text p { margin: 0; font-size: inherit; line-height: 1.35; }
   .coach-compact .coach-row { justify-content: flex-end; flex-wrap: wrap; margin: 0; }
   .coach-compact :is(.coach-skip, .coach-next) { min-width: 44px; min-height: 44px; font-size: inherit; }
-  /* The shutter can grow with the text size. Leave room for it, its bottom inset, and the gap above it. */
-  .hud:has(> .photo-chip) { --photo-reserve: 160px; }
-  .hud.has-touch:has(> .photo-chip) { --photo-reserve: calc(258px + env(safe-area-inset-bottom)); }
-  .hud:has(> .photo-chip) .objective-notes {
+  /* Reserve both camera controls, their bottom inset, and the gap above them. */
+  .hud:has(> .photo-controls) { --photo-reserve: 160px; }
+  .hud.has-touch:has(> .photo-controls) { --photo-reserve: calc(258px + env(safe-area-inset-bottom)); }
+  .hud:has(> .photo-controls) .objective-notes {
     --photo-stack-top: max(var(--card-top), env(safe-area-inset-top));
     top: var(--photo-stack-top);
-    max-height: calc(100dvh - var(--photo-stack-top) - var(--photo-reserve));
+    max-height: calc(100dvh - var(--photo-stack-top) - max(var(--photo-reserve), var(--photo-chip-clearance)));
   }
-  .hud:has(> .photo-chip) .objective-notes:not(:has(.directions-card)) .objective-card:not(.collapsed) {
+  .hud:has(> .photo-controls) .objective-notes:not(:has(.directions-card)) .objective-card:not(.collapsed) {
     max-height: max(44px, min(var(--chatter-task-height, 100dvh), 50dvh - var(--card-top) - 16px, 100dvh - var(--photo-stack-top) - var(--photo-reserve) - 120px));
   }
-  .hud:has(> .photo-chip) .objective-notes > :is(.coach, .phone-ring, .directions-card) {
+  .hud:has(> .photo-controls) .objective-notes > :is(.coach, .phone-ring, .directions-card) {
     flex: 0 1 auto; min-height: 0; max-width: 100%; overflow-y: auto; overscroll-behavior: contain;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -1531,10 +1531,6 @@ body.scene-on .tag-layer { display: none; }
   .coach, .hud.has-touch .coach { --coach-bottom: calc(8px + env(safe-area-inset-bottom)); top: auto; left: calc(50% - 60px); transform: translateX(-50%); width: min(370px, max(144px, calc(100vw - 470px))); animation-name: coach-in; }
   .coach .coach-text p { font-size: 0.84em; line-height: 1.32; }
   .hud:has(.coach) .prompt.touch { max-width: calc(50vw - min(185px, 50vw - 235px) - 90px); }
-  .hud.has-touch:has(> .photo-chip) .objective-notes .coach { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px); }
-}
-@media (width > 600px) or (orientation: landscape) {
-  .hud:not(.has-touch):has(> .photo-chip) .objective-notes .coach { bottom: 160px; }
 }
 /* the song's line gives way to the guide while it is up */
 .hud:has(.coach) .radio-strip { display: none; }

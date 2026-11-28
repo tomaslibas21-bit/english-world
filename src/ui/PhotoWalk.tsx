@@ -1,8 +1,8 @@
 import { GameExit } from "./kit/GameExit";
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ASK_WAY_LINES, ASK_WAY_NPC, ASK_WAY_SITUATION, ASK_WAY_UI as directions } from "../content/ask-way-lines";
 import { LOCATIONS } from "../content/locations";
-import { PHOTO_THINGS, PHOTO_WALK_LINES, PHOTO_WALK_NPC, PHOTO_WALK_SITUATION, PHOTO_WALK_UI as words } from "../content/photo-walk-lines";
+import { PHOTO_THINGS, PHOTO_WALK_SITUATION, PHOTO_WALK_UI as words } from "../content/photo-walk-lines";
 import { HL, L, TL } from "./i18n";
 import { STRINGS } from "./strings";
 import type { PhotoThingId } from "../content/townQuests";
@@ -11,18 +11,20 @@ import { speechSupported } from "../convo/speech";
 import { game } from "../game/gameRef";
 import { conversationLine } from "../game/kit/lines";
 import { phraseEntries } from "../game/kit/phrases";
+import { reducedMotion, richFx } from "../game/quality";
 import { readPhoto } from "../game/photowalk/photos";
 import { useTownQuests, type Destination } from "../game/photowalk/store";
 import { Icon } from "./icons";
 import { GlossLine } from "./kit/GlossLine";
 import { PhraseChooser } from "./kit/PhraseChooser";
 import { PhraseSave } from "./kit/PhraseSave";
-import { useWalk } from "./PhotoWalkHud";
+import { FeedbackBadge } from "./kit/FeedbackBadge";
+import { PhotoPrint, revealPhotoClue } from "./PhotoPrint";
+import { photoLine, useWalk } from "./PhotoWalkHud";
 
 const act = (name: string, value?: string | boolean) => game?.modeAction("photowalk", name, value);
 const photoSource = { situationId: PHOTO_WALK_SITUATION };
 const directionSource = { situationId: ASK_WAY_SITUATION };
-const photoLine = (key: string) => conversationLine(PHOTO_WALK_SITUATION, PHOTO_WALK_NPC, key, PHOTO_WALK_LINES, false)!;
 const stopLabel = STRINGS[`photowalk:${words.quit}`] ?? L(words.quit);
 
 /** An empty page's sticker (public/photowalk/<id>.webp, batch 5 media); the icon until it loads, or if it is missing. */
@@ -36,17 +38,35 @@ function Sticker({ id, icon }: { id: string; icon: string }) {
 }
 
 function PhotoPage({ thing, found }: { thing: typeof PHOTO_THINGS[number]; found: boolean }) {
+  const pinned = useTownQuests((s) => s.pinned === thing.id);
   const [showNote, setShowNote] = useState(false);
+  const note = useRef<HTMLDivElement>(null);
+  const expanded = pinned && showNote && !found;
   const name = photoLine(`pw_n_${thing.id}`);
   const photo = found ? readPhoto(thing.id) : null;
-  return <li className="photo-page" data-thing={thing.id} data-found={found}>
+  useLayoutEffect(() => {
+    if (expanded && note.current) revealPhotoClue(note.current);
+  }, [expanded]);
+  return <li className="photo-page" data-thing={thing.id} data-found={found} data-pinned={pinned}>
     {photo ? <img src={photo} alt="" width={160} height={120} /> : <Sticker id={thing.id} icon={thing.icon} />}
     {found
-      ? <PhotoPhrase sentence={name} compact />
+      ? <>
+        <PhotoPhrase sentence={name} compact />
+        <button type="button" className="btn ghost small photo-practice" onClick={() => act("practice", thing.id)}>{L(words.sayOrPick)}</button>
+      </>
       : <>
         <span lang={HL}>{name.nat}</span>
-        <button type="button" className="btn ghost small" aria-expanded={showNote} onClick={() => setShowNote((value) => !value)}>{L(words.where)}</button>
-        {showNote && <PhotoPhrase sentence={photoLine(`pw_w_${thing.id}`)} />}
+        <div className="photo-page-actions">
+          <button type="button" className="btn ghost small" aria-expanded={expanded} onClick={() => {
+            act("pin", thing.id);
+            setShowNote(!expanded);
+          }}>{L(words.where)}</button>
+          {expanded && <button type="button" className="photo-replay" aria-label={L(directions.replay)} title={L(directions.replay)}
+            onClick={() => act("replay-clue")}><Icon name="speaker" size={16} /></button>}
+        </div>
+        {expanded && <div ref={note} className="photo-clue-phrase">
+          <PhotoPhrase sentence={photoLine(`pw_w_${thing.id}`)} />
+        </div>}
       </>}
   </li>;
 }
@@ -69,7 +89,7 @@ function PhotoBook() {
     <header>
       <Icon name="camera" size={23} />
       <div><h2>{title}</h2><p>{L(words.found, { n: found.length, of: PHOTO_THINGS.length })}</p></div>
-      <GameExit iconOnly label={L(words.close)} onClick={() => game?.modeExit()} />
+      <GameExit iconOnly label={L(words.close)} onClick={() => act("close")} />
     </header>
     {visit && line && <div className="photo-visit" data-line={line.key}><PhotoPhrase sentence={line.sentence} /></div>}
     <ol className="photo-pages">
@@ -98,27 +118,38 @@ function PhotoMic({ finale = false }: { finale?: boolean }) {
 
 function PhotoQuiz() {
   const { quiz, line, mic } = useTownQuests();
+  const { found } = useWalk();
   const options = useMemo(() => quiz?.choices.map((id) => ({ id, sentence: photoLine(`pw_n_${id}`) })) ?? [], [quiz?.choices]);
   const entries = useMemo(() => phraseEntries(photoSource.situationId, options), [options]);
   if (!quiz) return null;
   const title = quiz.got ? L(words.got) : L(words.whatIsIt);
   const pick = (id: PhotoThingId) => act("pick", id);
   return <>
-    <div className="photo-flash" aria-hidden />
-    <section className="photo-sheet photo-quiz" data-pad-scope="modal" data-pad-phase={quiz.got ? "found" : "quiz"} role="dialog" aria-modal="true" aria-label={title} data-thing={quiz.id}>
+    {!reducedMotion() && <div className="photo-flash" aria-hidden />}
+    <section className="photo-sheet photo-quiz" data-rich={richFx()} data-filing={quiz.filing} data-pad-scope="modal" data-pad-phase={quiz.got ? "found" : "quiz"} role="dialog" aria-modal="true" aria-label={title} data-thing={quiz.id}>
       <header>
-        {quiz.got && <Icon name="sparkles" className="quest-sparkle" size={23} />}
-        {!quiz.got && quiz.jpeg && <img className="photo-preview" src={quiz.jpeg} alt="" width={160} height={120} />}
-        <div aria-live="polite"><h2>{title}</h2>{!quiz.got && <p>{L(words.sayOrPick)}</p>}</div>
-        <GameExit iconOnly label={L(words.close)} onClick={() => game?.modeExit()} />
+        <PhotoPrint quiz={quiz} />
+        <div className="photo-result" aria-live="polite">
+          <h2 lang={quiz.filing ? TL : HL}>{quiz.filing ? photoLine(`pw_n_${quiz.id}`).en : title}</h2>
+          {quiz.got
+            ? <p>{found.length - Number(quiz.filing)}/{PHOTO_THINGS.length}</p>
+            : <p>{L(words.sayOrPick)}</p>}
+          {quiz.got && !quiz.filing && <div data-line={line?.key}><PhotoPhrase sentence={line?.sentence ?? photoLine(`pw_n_${quiz.id}`)} /></div>}
+        </div>
+        <GameExit iconOnly label={L(words.close)} onClick={() => act("close")} />
       </header>
-      {quiz.got ? <>
-        {line && <div data-line={line.key}><PhotoPhrase sentence={line.sentence} /></div>}
-        <button type="button" className="btn small" onClick={() => act("book")}>{L(words.open)}</button>
+      {quiz.got ? !quiz.filing && <>
+        <footer>
+          <button type="button" className="btn soft small" onClick={() => act("practice")}>{L(words.sayOrPick)}</button>
+          <button type="button" className="btn small" onClick={() => act("book")}>{L(words.open)}</button>
+        </footer>
       </> : <>
         <div className="photo-choices">
-          {options.map(({ id, sentence }) => <button type="button" className="btn soft" key={id} data-choice={id} lang={TL}
-            disabled={quiz.misses.includes(id)} onClick={() => pick(id)}>{sentence.en}</button>)}
+          {options.map(({ id, sentence }) => <div className="photo-choice" key={id}>
+            <button type="button" className="btn soft" data-choice={id} lang={TL}
+              disabled={quiz.misses.includes(id)} onClick={() => pick(id)}>{sentence.en}</button>
+            {quiz.misses.includes(id) && <FeedbackBadge correct={false} />}
+          </div>)}
         </div>
         <div className="photo-quiz-mic"><PhotoMic />{mic.heard && <span lang={TL}>{mic.heard}</span>}<PhraseChooser entries={entries} /></div>
         {quiz.wrong && <p role="status">{L(words.wrong)}</p>}
@@ -133,7 +164,7 @@ function PhotoFinale() {
   return <section className="photo-sheet photo-finale" data-pad-scope="modal" role="dialog" aria-modal="true" aria-label={L(words.book)}>
     <header>
       <h2>{L(words.book)}</h2>
-      <GameExit iconOnly label={L(words.close)} onClick={() => game?.modeExit()} />
+      <GameExit iconOnly label={L(words.close)} onClick={() => act("close")} />
     </header>
     {line && <div aria-live="polite" data-line={line.key}><PhotoPhrase sentence={line.sentence} /></div>}
     {choices.length > 0 && <div className="photo-choices">

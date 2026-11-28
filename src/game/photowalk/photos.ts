@@ -1,3 +1,4 @@
+import { photoPixels, type PhotoFrame } from "./finder";
 import type { PhotoThingId } from "../../content/townQuests";
 import { PROGRESS_KEY } from "../../state/progress";
 
@@ -22,7 +23,7 @@ export function clearPhotos() {
 }
 
 /** Called in the render frame, before the browser clears the WebGL drawing buffer. */
-export function takePhoto(canvas: HTMLCanvasElement, ndcX: number, ndcY: number) {
+export function takePhoto(canvas: HTMLCanvasElement, crop: PhotoFrame) {
   try {
     const frame = document.createElement("canvas");
     frame.width = 160;
@@ -30,9 +31,7 @@ export function takePhoto(canvas: HTMLCanvasElement, ndcX: number, ndcY: number)
     const context = frame.getContext("2d");
     if (!context || !canvas.width || !canvas.height) return null;
 
-    const width = Math.min(canvas.width, canvas.height * 4 / 3) * 0.72, height = width * 3 / 4;
-    const x = Math.max(0, Math.min(canvas.width - width, canvas.width * (1 + ndcX) / 2 - width / 2));
-    const y = Math.max(0, Math.min(canvas.height - height, canvas.height * (1 - ndcY) / 2 - height / 2));
+    const { x, y, width, height } = photoPixels(crop, canvas.width, canvas.height);
     context.drawImage(canvas, x, y, width, height, 0, 0, frame.width, frame.height);
     return frame.toDataURL("image/jpeg", 0.76);
   } catch { return null; }

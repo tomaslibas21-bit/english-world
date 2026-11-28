@@ -17,12 +17,13 @@ export async function checkEdition(page) {
   return { TL, HL };
 }
 
-export async function questBrowser() {
+export async function questBrowser({ sound = false } = {}) {
   const { chromium } = await import(process.env.WORLD_PLAYWRIGHT_MODULE || "playwright");
   return chromium.launch({
     headless: true,
+    ...(sound && { ignoreDefaultArgs: ["--mute-audio"] }),
     channel: process.env.WORLD_BROWSER_CHANNEL || "chromium",
-    args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--mute-audio"],
+    args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", ...(!sound ? ["--mute-audio"] : [])],
   });
 }
 
@@ -41,25 +42,26 @@ silentClip.writeUInt16LE(16, 34);
 silentClip.write("data", 36);
 silentClip.writeUInt32LE(silentClip.length - 44, 40);
 
-export function silenceClips(context) {
-  return context.route(/\.mp3(?:\?|$)/, (route) => route.fulfill({
+export function silenceClips(context, allowLocal = false) {
+  return context.route(/\.mp3(?:\?|$)/, (route) => allowLocal && new URL(route.request().url()).origin === new URL(questTestUrl).origin
+    ? route.continue() : route.fulfill({
     contentType: "audio/wav", body: silentClip, headers: { "access-control-allow-origin": "*" },
   }));
 }
 
-export async function openQuestTown(browser, width, height, speech = false) {
+export async function openQuestTown(browser, width, height, speech = false, { sound = false } = {}) {
   const phone = width < 500 || height < 500;
   const context = await browser.newContext({
     viewport: { width, height }, ...(phone ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}),
   });
   try {
-    await silenceClips(context);
-    await context.addInitScript(({ key, speech }) => {
+    await silenceClips(context, sound);
+    await context.addInitScript(({ key, speech, sound }) => {
       localStorage.setItem(key, JSON.stringify({
         version: 1,
         profile: { name: "Test", surname: "Tester", gender: "f", lookId: "f1",
           look: { skin: "#f2d3bd", hair: { style: "long", color: "#5a3a25" }, top: "#2a9d8f", bottom: "#264653" } },
-        settings: { v: 6, play: "town", quality: "low", scenes: false, volume: 0, sounds: 0, phoneCalls: false },
+        settings: { v: 6, play: "town", quality: "low", scenes: false, volume: sound ? 0.65 : 0, sounds: sound ? 0.55 : 0, phoneCalls: false },
         sits: {}, phrases: {}, seenIntro: {}, started: 1,
         place: { zone: "town", x: 0, z: 0, rot: 0 }, coach: { done: true, view: true },
       }));
@@ -85,7 +87,7 @@ export async function openQuestTown(browser, width, height, speech = false) {
           return true;
         };
       }
-    }, { key: progressKey, speech });
+    }, { key: progressKey, speech, sound });
     const page = await context.newPage();
     page.setDefaultTimeout(60000);
     await page.goto(questTestUrl, { waitUntil: "domcontentloaded" });

@@ -1599,6 +1599,7 @@ export class Game implements GameApi {
         }
         return this.modes.padBackFrom(surface);
       },
+      footBack: () => this.modes.start(this.quests.id, "pause-finder"),
       jump: () => this.jump(),
       interact: () => {
         // (the HUD looks for what is near only every 0.12 s: just after a mode closes, look now)
@@ -1736,7 +1737,8 @@ export class Game implements GameApi {
         if (!e.repeat) this.cave.say(st.hud.glyph.opening);
       } else if (k === "r" && !e.repeat) radio.power();
     }
-    if (k === "escape") st.setHud({ panel: "settings" });
+    if (k === "escape" && !e.repeat && this.modes.start(this.quests.id, "pause-finder")) { e.preventDefault(); return; }
+    if (k === "escape" && !e.repeat) st.setHud({ panel: "settings" });
   };
   private onKeyUp = (e: KeyboardEvent) => {
     const key = e.key.toLowerCase();
@@ -3142,6 +3144,7 @@ export class Game implements GameApi {
   modeAction(id: string, name: string, value?: string | boolean) {
     if (this.transitioning || useStore.getState().hud.panel) return;
     if (id === "directions") { this.quests.directionAction(name); return; }
+    if (id === "photowalk" && name === "replay-clue") { this.quests.replayClue(); return; }
     const mode = this.modes.active ?? (id === "barista" && this.modes.owns(id) ? this.modes.get(id) : null);
     if (mode?.id === id) {
       if (id === "road" && name === "guide") this.arcade?.forgetReturn();
@@ -3603,7 +3606,7 @@ export class Game implements GameApi {
       ? this.zone.group.getObjectByName("museum-ticket-sign") : undefined;
     const hidePlaque = plaque?.visible;
     if (hidePlaque) plaque.visible = false;
-    try { this.renderer.render(this.scene, this.rig.cam); }
+    try { this.renderer.render(this.scene, this.quests.captureCamera ?? this.rig.cam); }
     finally { if (hidePlaque) plaque.visible = true; }
     if (!this.wasHidden) this.rides.water?.presented();
     this.presentWorld("town");
@@ -3840,7 +3843,7 @@ export class Game implements GameApi {
       }
     }
     this.applySeaReturnView(dt, w, h);
-    this.quests.observe(this.rig.cam);
+    this.quests.observe(this.rig.cam, w, h);
     // Street subjects use the camera and lens that will draw this frame.
     this.streetLife.tick(dt, this.streetSnapshot(), visibleElapsed);
     this.updateViewLights();

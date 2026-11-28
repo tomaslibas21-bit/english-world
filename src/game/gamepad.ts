@@ -47,6 +47,7 @@ export interface PadHost {
   horn?(): void;
   avatarBounds?(): DOMRect | undefined;
   back?(surface: string): boolean;
+  footBack?(): boolean;
 }
 
 function axis(pad: Gamepad, index: number) {
@@ -281,6 +282,10 @@ export class GamepadInput implements PadScalars {
       }
     }
     if (!scope) return;
+    if (scope === "foot" && (pressed & PadButton.B) && this.host?.footBack?.()) {
+      this.debug.lastAction = "back";
+      return;
+    }
     if ((pressed & PadButton.B) && mode?.padBack?.()) {
       if (this.connected) this.debug.lastAction = "back";
       this.stillIn(scope, revision);

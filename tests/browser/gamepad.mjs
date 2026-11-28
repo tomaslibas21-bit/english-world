@@ -2303,7 +2303,10 @@ async function photoContract(h) {
   await connect(h);
   const located = await page.evaluate(async () => {
     const { PHOTO_THINGS, PHOTO_WALK_NPC, PHOTO_WALK_SITUATION } = await import("/src/content/photo-walk-lines.ts");
+    const { photoFrame } = await import("/src/game/photowalk/finder.ts");
     const { game: g, store } = window.__ew;
+    const { width, height } = photoFrame(innerWidth, innerHeight);
+    const inside = ([x, y, z]) => Math.abs(x) <= width && Math.abs(y) <= height && Math.abs(z) < 1;
     const things = new Map(PHOTO_THINGS.map((thing) => [thing.id, thing]));
     const cars = [...g.rides.list, ...g.rides.modeCars.keys()].filter((r) => r.kind === "car" && !g.rides.roofed(r));
     const nav = g.zone.nav;
@@ -2355,7 +2358,7 @@ async function photoContract(h) {
         window.__step(2);
         g.rig.cam.updateMatrixWorld();
         const q = g.player.root.position.clone().set(spot.x, spot.y, spot.z).project(g.rig.cam);
-        if (Math.abs(q.x) < 0.85 && Math.abs(q.y) < 0.85 && Math.abs(q.z) < 1) break;
+        if (inside(q.toArray())) break;
       }
       const projections = g.town.photoSpots.map((s) => ({
         id: s.id, distance: Math.hypot(s.x - side.x, s.z - side.z), radius: things.get(s.id)?.near, spot: s === spot,
@@ -2364,7 +2367,7 @@ async function photoContract(h) {
       // (a kind of subject can stand in several places, the palms: this is the one beside this car)
       const subject = projections.find((p) => p.spot);
       tested.push({ car, d, side, pose, subject });
-      if (!subject.visible || Math.max(...subject.ndc.slice(0, 2).map(Math.abs)) > 0.85 || Math.abs(subject.ndc[2]) >= 1) continue;
+      if (!subject.visible || !inside(subject.ndc)) continue;
       // Restrict this fixture to one remaining album subject, which isolates the
       // competition between the shutter and the real drive prompt.
       // A second subject far from here stays unfound too: with only this one left, its photo would complete the album
@@ -2391,7 +2394,10 @@ async function photoContract(h) {
     const s = g.town.photoSpots.filter((s) => s.id === id).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
     return p.clone().set(s.x, s.y, s.z).project(g.rig.cam).toArray();
   }, id);
-  assert(Math.abs(live[0]) <= 0.98 && Math.abs(live[1]) <= 0.98 && Math.abs(live[2]) < 1, JSON.stringify(live));
+  const crop = await page.locator(".photo-finder").boundingBox();
+  const size = page.viewportSize();
+  assert(Math.abs(live[0]) <= crop.width / size.width && Math.abs(live[1]) <= crop.height / size.height
+    && Math.abs(live[2]) < 1, JSON.stringify(live));
   await tap("Menu");
   await h.focusWith(chip, "Down", 22);
   await checkFocusRing(h, chip, "photo-chip", null);
