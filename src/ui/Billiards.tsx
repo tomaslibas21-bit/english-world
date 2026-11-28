@@ -175,7 +175,7 @@ export function BilliardsOverlay({ touch }: { touch: boolean }) {
       </>}
       {picking && <>
         <div className="bl-instruction">
-          <h2>{phase === "listen" ? "Ką paskelbė Tina? Pasirink kamuolį ir kišenę." : "Paskelbk smūgį: pasirink kamuolį ir kišenę."}</h2>
+          <h2>{phase === "listen" ? "Ką paskelbė Tina? Pasirink rutulį ir kišenę." : "Paskelbk smūgį: pasirink rutulį ir kišenę."}</h2>
           {phase === "listen" && <div className="bl-listen-actions"><button className="bl-replay" disabled={state.replaying} onClick={() => act("replay")}>
             <Icon name="speaker" size={15} />Klausyti dar kartą
           </button><SayIt game="billiards" cue={state.replaying ? null : sayIt} /></div>}
@@ -183,11 +183,11 @@ export function BilliardsOverlay({ touch }: { touch: boolean }) {
         {showCall && <Speech line={call} />}
         <button type="button" className="bl-choice bl-tray-toggle" aria-expanded={tray}
           aria-controls="bl-tray" onClick={() => setTray(!tray)}>
-          <span>Kamuolys</span><span aria-hidden="true">·</span><span>Kišenė</span><span aria-hidden="true">{tray ? "▴" : "▾"}</span>
+          <span>Rutulys</span><span aria-hidden="true">·</span><span>Kišenė</span><span aria-hidden="true">{tray ? "▴" : "▾"}</span>
         </button>
         <div className="bl-tray" id="bl-tray" data-open={tray}>
-          <div className="bl-chip-heading">Kamuolys</div>
-          <div className="bl-ball-chips" role="group" aria-label="Kamuolys">
+          <div className="bl-chip-heading">Rutulys</div>
+          <div className="bl-ball-chips" role="group" aria-label="Rutulys">
             {[...available].sort((a, b) => a - b).map((id) => <button key={id} className="bl-ball-option" data-ball={id} aria-pressed={id === selection.ball}
               disabled={state.replaying} onClick={() => act("ball", String(id))}><BallBadge id={id} down={false} /></button>)}
           </div>
@@ -242,7 +242,7 @@ export function BilliardsOverlay({ touch }: { touch: boolean }) {
       rows={[
         { label: "Pataikyti paskelbti smūgiai", value: <><ScoreNumber value={result.called} />/{result.shots}</> },
         { label: "Suprasti Tinos skelbimai", value: <><ScoreNumber value={result.understood} />/{result.listens}</> },
-        { label: "Įmušti tavo kamuoliai", value: <><ScoreNumber value={result.sunk} />/4</> },
+        { label: "Įmušti tavo rutuliai", value: <><ScoreNumber value={result.sunk} />/4</> },
       ]}
       again={{ label: "Dar vieną partiją", run: () => act("again") }}
       done={{ label: cabinet ? RETURN_TO_ARCADE : "Baigti", run: () => game?.modeExit() }}>
