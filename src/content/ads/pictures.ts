@@ -3,6 +3,8 @@ import { coverUrls } from "../../radio/books";
 import { radioConfig, songCoverUrl } from "../../radio/songs";
 import { SONG_COVERS } from "../songCovers";
 import type { Ad } from "./types";
+import { outdoorTier } from "../../game/road/tier";
+import { useStore } from "../../state/store";
 
 declare const __AD_PICTURE_VERSION__: string;
 
@@ -27,5 +29,8 @@ export async function adPictureUrl(ad: Ad): Promise<string | undefined> {
   const kind = ad.open?.kind === "story" || !ref.startsWith("BOOK-") ? "stories" : "books";
   const { default: table } = await (kind === "books" ? import("../book-covers/books.json") : import("../book-covers/stories.json"));
   const urls = coverUrls(table, kind, ref);
-  return urls[320] ?? urls[160];
+  // A fast computer (the road game's "rich" tier) gets the course's 640 px cover, which every course serves for books
+  // and stories, so a board stays sharp up close; phones keep the 320 px one.
+  const big = outdoorTier(useStore.getState().settings.quality) === "rich" ? urls[320]?.replace(/\.320\.webp$/, ".640.webp") : undefined;
+  return big ?? urls[320] ?? urls[160];
 }
