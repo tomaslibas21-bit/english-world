@@ -28,7 +28,8 @@
 .surf-words { min-width: 0; overflow-wrap: anywhere; }
 .surf-cue-line { display: flex; align-items: flex-start; gap: 6px; }
 .surf-cue-line > [data-phrase-save] { flex: none; }
-.surf-cue-line > .il { flex: 1 1 auto; overflow-wrap: anywhere; }
+.surf-cue-line > .il { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.surf-cue-line .il .u > :is(.en, .lt) { max-inline-size: 100%; overflow-wrap: anywhere; }
 .surf-cue-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 44px; gap: 4px; }
 .surf-feedback:not(:empty) { flex: none; width: 28px; height: 24px; }
 .surf-feedback:empty { display: none; }

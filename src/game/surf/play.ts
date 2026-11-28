@@ -255,9 +255,9 @@ export class SurfPlay {
     this.todoCue = "";
     this.paused = false;
     this.preload();
-    audio.preload(["surfCarve", "surfRail", "surfRush", "surfPopUp", "surfFall"]);
+    audio.preload(["surfCarve", "surfRail", "surfRush", "surfPopUp", "surfFall", "surfStep"]);
     countPlay("games", "surf");
-    this.logic = new SurfLogic({ say: (cue) => this.say(cue), answer: (cue, spoken) => this.answer(cue, spoken), fx: (name) => this.fx(name), rnd: Math.random, busy: () => this.heardNow(), endRideCue: () => this.endRideCue() }, { level, rides: s.waves, slow: !!st.settings.slowVoice });
+    this.logic = new SurfLogic({ say: (cue) => this.say(cue), answer: (cue, spoken) => this.answer(cue, spoken), fx: (name) => this.fx(name), rnd: Math.random, shoreStop: (lane) => scene.shoreStop(lane, this.game.time()), busy: () => this.heardNow(), endRideCue: () => this.endRideCue() }, { level, rides: s.waves, heardCues: this.heard, slow: !!st.settings.slowVoice });
     this.game.entered();
     this.game.dressPlayer("surf");
     this.game.hideNpc(this.content.npc, true);
@@ -272,7 +272,7 @@ export class SurfPlay {
   /** Another lesson, from the beach (the score card's "Otra vez"): the same level, or the other one. */
   again(level: Level = this.level) {
     const L = this.logic;
-    if (!L || this.leaving) return;
+    if (!L || this.leaving || L.phase !== "over") return;
     if (this.game.fade(() => {
       if (this.logic === L && !this.leaving) { this.finish(); this.launch(level); }
     })) {
@@ -379,6 +379,12 @@ export class SurfPlay {
     return true;
   }
   /** Her line once more (a tap on it): the microphone waits for her to finish. */
+  revealDirectionHelp() {
+    if (!this.logic?.opening || this.paused) return;
+    this.logic.revealDirectionHelp();
+    this.sync(0);
+  }
+
   repeat() {
     const L = this.logic, line = useSurf.getState().line;
     if (!L || !line || L.talking || this.leaving || this.paused || (L.phase === "ride" && !L.cmd)) return;
@@ -610,7 +616,7 @@ export class SurfPlay {
       if (paused) this.stopListening("lesson paused"); else if (L.choice) this.listen();
     }
     this.scene?.update(dt, t, inp, paused);
-    if (!paused && L.phase === "ride") audio.surfBoard(L.boostT > 0 || L.skidT > 0 ? L.rail : L.lean, L.boostT > 0, L.skidT > 0, richFx());
+    if (!paused && L.phase === "ride" && L.landing < 0.73) audio.surfBoard(L.boostT > 0 || L.skidT > 0 ? L.rail : L.lean, L.boostT > 0, L.skidT > 0, richFx());
     else audio.stopSurfBoard();
     this.sync(paused ? 0 : dt);
   }
@@ -646,13 +652,15 @@ export class SurfPlay {
     }
     // the move she asks for: shown beside her line at once, but a command of the ride the learner has heard often is
     // theirs to understand first (it shows when they hesitate)
-    const t = L.todo;
+    const retry = L.recoveryHelp;
+    const t = L.todo ?? retry;
     if (t) {
       if (t.cue !== this.todoCue) { this.todoCue = t.cue; this.todoT = 0; } else this.todoT += dt;
-      const show = !RIDE_DOES.has(t.do) || (this.heard[t.cue] ?? 0) <= KNOWN || this.todoT > HESITATE;
-      const left = t.win && t.t != null ? Math.max(0, Math.min(1, t.t / t.win)) : null;
+      const show = retry ? true : L.opening ? L.directionHelp
+        : !RIDE_DOES.has(t.do) || (this.heard[t.cue] ?? 0) <= KNOWN || this.todoT > HESITATE;
+      const left = !retry && t.win && t.t != null ? Math.max(0, Math.min(1, t.t / t.win)) : null;
       const was = ui.todo;
-      if (!was || was.do !== t.do || was.cue !== t.cue || was.left !== (t.left ?? null) || was.show !== show || (left != null && Math.abs((was.time ?? 1) - left) > 0.02)) patch.todo = { do: t.do, cue: t.cue, left: t.left ?? null, of: t.of ?? null, time: left, show };
+      if (!was || was.do !== t.do || was.cue !== t.cue || was.left !== (t.left ?? null) || was.show !== show || !!was.retry !== !!retry || (left != null && Math.abs((was.time ?? 1) - left) > 0.02)) patch.todo = { do: t.do, cue: t.cue, left: t.left ?? null, of: t.of ?? null, time: left, show, retry: !!retry };
     } else { this.todoCue = ""; if (ui.todo) patch.todo = null; }
     const bal = Math.round(Math.max(0, L.balance) * 20) / 20;
     if (ui.balance !== bal) patch.balance = bal;

@@ -72,7 +72,7 @@ export interface GameCharacter {
   wading?: boolean;
   dive?: number;
   /** On a surfboard (src/game/surf/; the original Character): lying on it and paddling, standing side-on, astride. */
-  surf?: { prone: number; stance: number; crouch: number; pitch: number; stroke: number; wobble: number; straddle: number };
+  surf?: { prone: number; stance: number; crouch: number; pitch: number; stroke: number; wobble: number; straddle: number; step?: { left: THREE.Vector3; right: THREE.Vector3; blend: number } };
   holdMoment?(kind: Moment): void;
   /** Drawn as its far version (the original Character, once one is attached: Character.far, attachFar). */
   setFar?(on: boolean): void;

@@ -174,6 +174,7 @@ export class LightGame implements GameApi {
   surfChoose() { /* the surf lesson is the town's */ }
   surfAct() { /* the surf lesson is the town's */ }
   surfArrow() { /* the surf lesson is the town's */ }
+  surfHelp() { /* the surf lesson is the town's */ }
   surfRepeat() { /* the surf lesson is the town's */ }
   surfMic() { /* the surf lesson is the town's */ }
   surfAgain() { /* the surf lesson is the town's */ }
