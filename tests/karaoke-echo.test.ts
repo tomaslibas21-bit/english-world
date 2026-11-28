@@ -157,6 +157,62 @@ describe("silent Echo turns", () => {
     f.session.close();
   });
 
+  it("fills the lead ring to the beat window and keeps the opportunity after an early tap", () => {
+    const practice = new KaraokePractice([row(0, 6.79, 8)], "along");
+    expect(practice.cues(5.58, 1)).toMatchObject({ clap: "rest", clapLead: 0 });
+    expect(practice.clap(5.8)).toBe(false);
+    expect(practice.cues(6.04, 1).clapLead).toBeCloseTo(0.5);
+    expect(practice.cues(6.49, 1)).toMatchObject({ clap: "now", clapLead: 1 });
+    expect(practice.clap(6.49)).toBe(true);
+    expect(practice.takeClapSound(6.49, 1)).toBe(true);
+    expect(practice.takeClapSound(6.5, 1)).toBe(false);
+  });
+
+  it("marks time only after the opening plays, then counts two pickups into 6.79 seconds", () => {
+    const practice = new KaraokePractice([row(0, 6.79, 8)], "along", "SG01");
+    expect(practice.cues(0, 1).pickup).toBe(0);
+    expect(practice.cues(0.65, 1).pickup).toBeGreaterThan(practice.cues(0.325, 1).pickup + 0.5);
+    expect(practice.cues(1.3, 0.8).pickup).toBeCloseTo(practice.cues(0.65, 1).pickup);
+    expect(practice.cues(5.8, 1)).toMatchObject({ dots: 2, lit: 1 });
+    expect(practice.cues(6.3, 1)).toMatchObject({ dots: 2, lit: 2 });
+    expect(practice.cues(6.79, 1)).toMatchObject({ dots: 0, pickup: 0, clap: "now" });
+  });
+
+  it("responds visually at once, then fits only one sound between both languages' voiced words", () => {
+    const helper = { ...row(0, 1, 2), part: "translation" as const, w: [[1, 1.45], [1.9, 2]] as SongLine["w"] };
+    const target = row(0, 1.3, 1.6);
+    const practice = new KaraokePractice([helper, target], "along");
+    expect(practice.clap(1.02)).toBe(true);
+    expect(practice.cues(1.02, 1).clap).toBe("hit");
+    expect(practice.takeClapSound(1.5, 1)).toBe(false);
+    expect(practice.takeClapSound(1.63, 1)).toBe(true);
+    expect(practice.takeClapSound(1.65, 1)).toBe(false);
+    expect(practice.clap(1.2)).toBe(false);
+  });
+
+  it("drops a pending sound at an Echo boundary, private hold or seek", async () => {
+    const echo = await fixture();
+    echo.step(1.02);
+    expect(echo.session.clap()).toBe(true);
+    echo.step(2.03);
+    expect(echo.session.takeClapSound()).toBe(false);
+    await echo.session.continueTurn();
+    echo.step(2.5);
+    expect(echo.session.takeClapSound()).toBe(false);
+    echo.session.close();
+
+    const along = await fixture("along");
+    along.step(1.02);
+    expect(along.session.clap()).toBe(true);
+    along.session.setHeld(true);
+    expect(along.session.takeClapSound()).toBe(false);
+    along.session.setHeld(false);
+    await along.session.seek(2.3);
+    await along.session.resume();
+    expect(along.session.takeClapSound()).toBe(false);
+    along.session.close();
+  });
+
   it("counts continuous target rows once and gives seeks and previews no credit", async () => {
     const f = await fixture("along");
     f.step(2);

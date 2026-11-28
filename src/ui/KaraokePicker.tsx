@@ -82,13 +82,13 @@ export function KaraokePicker({ entries, favorites, view, take = idleTake, act }
                 </select>
                 <small id="karaoke-mode-note">{view.mode === "word" ? words.wordHelp : view.mode === "echo" ? words.echoHelp : words.alongHelp}</small>
               </fieldset>
-              <p className="karaoke-status" role="status">{waiting ? words.preparing : view.startFailed ? words.audioError : karaokeStatus(selectedTake)}</p>
+              <p className="karaoke-status" role="status">{waiting ? "" : view.startFailed ? words.audioError : karaokeStatus(selectedTake)}</p>
             </div>
           </div>
           <footer className="karaoke-picker-foot">
             <button ref={start} type="button" className="karaoke-primary" data-pad-default aria-disabled={waiting}
               onClick={() => { if (!waiting) act("start"); }}>
-              <Icon name="play" />{view.startFailed || selectedTake.status === "error" ? words.retry : words.start}
+              <Icon name="play" />{waiting ? words.preparing : view.startFailed || selectedTake.status === "error" ? words.retry : words.start}
             </button>
           </footer>
         </> : <>

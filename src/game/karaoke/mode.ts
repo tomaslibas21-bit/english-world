@@ -7,7 +7,7 @@ import type { GameCharacter, CharacterJoint } from "../characters";
 import type { ModeHost } from "../kit/host";
 import type { GameMode, ModeFrame, ModeInput } from "../kit/modes";
 import { useKaraoke, resetKaraokeUi } from "./store";
-import { KARAOKE_MARK, KARAOKE_PROMPT, disposeKaraokeMic, karaokeLamp, karaokeShot, karaokeVoice, makeKaraokeMic, poseKaraokeSinger } from "./stage";
+import { KARAOKE_MARK, KARAOKE_PICKUP_LAMP, KARAOKE_PROMPT, aimKaraokeShot, disposeKaraokeMic, karaokeLamp, karaokeShot, karaokeVoice, makeKaraokeMic, poseKaraokeSinger } from "./stage";
 import { audio } from "../audio";
 import { loadKaraokeCovers } from "../../radio/songs";
 import { reducedMotion } from "../quality";
@@ -57,8 +57,10 @@ export class KaraokeMode implements GameMode {
   private origin?: { x: number; z: number; rot: number };
   private watched = new THREE.Vector3();
   private pictureHead = new THREE.Vector3();
+  private pictureLamp = new THREE.Vector3();
+  private openingAccents = false;
   private celebrated = false;
-  private applausePreloaded = false;
+  private effectsPreloaded = false;
   private reacting = false;
   private microphone?: KaraokeMicrophone;
   private captureId = 0;
@@ -70,6 +72,7 @@ export class KaraokeMode implements GameMode {
   private lampUntil = 0;
   private hand = 0.24;
   private listening = 0;
+  private lead = 0;
   private bowTime = 0;
   private finishGuest?: GameCharacter;
   private reactedSections = new Set<number>();
@@ -141,7 +144,7 @@ export class KaraokeMode implements GameMode {
     this.reactedSections.clear();
     this.section = this.guestDelay = undefined;
     this.tallyUntil = this.lampStrength = 0;
-    this.bowTime = this.lampUntil = this.listening = 0;
+    this.bowTime = this.lampUntil = this.listening = this.lead = 0;
     this.hand = 0.24;
     this.finishGuest = undefined;
     this.unsubscribe = this.take.store.subscribe((state) => {
@@ -180,7 +183,7 @@ export class KaraokeMode implements GameMode {
     this.lamp = karaokeLamp(room);
     this.docked = room.getObjectByName("karaoke-docked-mic");
     if (this.docked) { this.dockedVisible = this.docked.visible; this.docked.visible = false; }
-    this.host.rig.stage = karaokeShot(this.host.rig.cam.aspect);
+    this.host.rig.stage = karaokeShot(this.host.rig.cam.aspect, richMiniGame() && this.cafe.audience().length > 0);
     this.host.rig.cam.zoom = 1;
     this.host.rig.cam.updateProjectionMatrix();
     this.host.rig.mode = "stage";
@@ -204,10 +207,11 @@ export class KaraokeMode implements GameMode {
     const voice = karaokeVoice(cues, seconds, state.rate ?? 1);
     const reduced = reducedMotion(), rich = richMiniGame();
     const phrase = cues?.phrase, echo = !!state.practice?.turn;
-    if (phrase && !this.applausePreloaded) {
-      this.applausePreloaded = true;
-      audio.preload(["karaokeApplause"]);
+    if (seconds > 0 && cues && !this.effectsPreloaded) {
+      this.effectsPreloaded = true;
+      audio.preload(["karaokeClap", "karaokeApplause"]);
     }
+    if (take.takeClapSound()) audio.sfx("karaokeClap", 0.7);
     const ended = state.status === "ended";
     const now = performance.now();
     if (phrase && this.section !== phrase.section) {
@@ -244,6 +248,8 @@ export class KaraokeMode implements GameMode {
     const singing = !!phrase || (!reduced && voice.raised) || (state.curtain === "holding" && state.status === "playing");
     const settle = 1 - Math.exp(-frame.dt / 0.045);
     const frozen = state.status === "paused" && !echo && (!state.curtain || state.curtainPaused);
+    const lead = cues?.clap === "ready" || cues?.clap === "now" ? 0.62 + 0.38 * cues.clapLead : 0;
+    this.lead = reduced ? +!!lead : THREE.MathUtils.lerp(this.lead, lead, settle);
     if (!frozen || reduced) {
       const hand = singing ? 1 : echo || state.curtain === "holding" ? 0.11 : ended || state.curtain === "fading" ? 0 : 0.24;
       this.hand = reduced ? hand : THREE.MathUtils.lerp(this.hand, hand, settle);
@@ -258,27 +264,21 @@ export class KaraokeMode implements GameMode {
     player.watch = null;
     player.steady = true;
     if (!cues) this.lampUntil = 0;
-    const clap = THREE.MathUtils.clamp((this.lampUntil - now) / 180, 0, 1);
+    const clap = this.lampUntil > now ? 1 : 0;
     if (this.mic) poseKaraokeSinger(player, this.mic, {
-      clap: reduced ? 0 : clap,
+      clap, lead: this.lead, pickup: clap || reduced ? 0 : cues?.pickup ?? 0,
       hand: this.hand, listening: this.listening, bow,
       lift: reduced ? 0 : voice.lift, breath: reduced ? 0 : voice.breath, accent: reduced ? 0 : voice.accent,
     });
-    const glow = now < this.lampUntil ? 1 : rich && cues?.dots === 2 ? cues.lit * 0.22 : 0;
+    const untilEntry = cues?.next ? (cues.next.start - seconds) / (state.rate ?? 1) : Infinity;
+    this.openingAccents = cues?.dots === 2;
+    const accent = this.openingAccents && (cues?.lit === 1 ? untilEntry > 0.85 : untilEntry > 0.35);
+    const glow = clap || (accent ? 0.65 : 0);
     if (glow !== this.lampStrength) { this.lampStrength = glow; this.lamp?.(glow); }
-    const shot = this.host.rig.stage!, portrait = this.host.rig.cam.aspect < 0.9;
-    const guest = rich && ended ? this.finishGuest : undefined;
-    // Pull back into the aisle for the curtain call, keeping both the bow and the clapping guest in frame.
-    const x = guest ? 0.15 : portrait ? 0.65 : 1.5;
-    const y = guest ? 1.72 : 1.5;
-    const z = guest ? 3.48 : portrait ? 2.3 : 3;
-    const lookX = guest ? (KARAOKE_MARK.x + guest.root.position.x) / 2 : KARAOKE_MARK.x;
-    const lookZ = guest ? (KARAOKE_MARK.z + guest.root.position.z) / 2 : KARAOKE_MARK.z;
-    const moved = shot.pos.x !== x || shot.pos.z !== z || shot.look.z !== lookZ;
-    shot.pos.set(x, y, z);
-    shot.look.set(lookX, guest ? 0.95 : 0.6, lookZ);
-    shot.fov = portrait || guest ? 48 : 43;
-    if (moved && reduced) {
+    const rig = this.host.rig, shot = rig.stage!;
+    const previousX = shot.pos.x, previousZ = shot.pos.z;
+    aimKaraokeShot(shot, rig.cam.aspect, rich && guests.length > 0, rich && ended ? this.finishGuest : undefined);
+    if (reduced && (shot.pos.x !== previousX || shot.pos.z !== previousZ)) {
       this.host.rig.stageSnap(); this.host.rig.applyPose(); this.host.rig.cam.updateMatrixWorld(true);
     }
   }
@@ -291,12 +291,20 @@ export class KaraokeMode implements GameMode {
     const rig = this.host.rig;
     rig.applyViewShift(w, h, shiftX, shiftY);
     rig.cam.updateMatrixWorld(true);
-    if (sideways || !headerBottom) return;
-    const player = this.host.player();
-    this.pictureHead.set(KARAOKE_MARK.x, KARAOKE_MARK.y + player.height, KARAOKE_MARK.z);
-    this.pictureHead.project(rig.cam);
-    const headY = (0.5 - this.pictureHead.y * 0.5) * h;
-    if (headY < headerBottom + 12) rig.applyViewShift(w, h, shiftX, shiftY - (headerBottom + 12 - headY));
+    if (!sideways && headerBottom) {
+      const player = this.host.player();
+      this.pictureHead.set(KARAOKE_MARK.x, KARAOKE_MARK.y + player.height, KARAOKE_MARK.z).project(rig.cam);
+      const headY = (0.5 - this.pictureHead.y * 0.5) * h;
+      if (headY < headerBottom + 12) rig.applyViewShift(w, h, shiftX, shiftY - (headerBottom + 12 - headY));
+    }
+    const accent = this.openingAccents ? document.querySelector<HTMLElement>(".karaoke-pickup") : null;
+    if (accent && !accent.style.getPropertyValue("--kk-flight-x")) {
+      const { x, y, z } = KARAOKE_PICKUP_LAMP;
+      const lamp = this.pictureLamp.set(x, y, z).project(rig.cam);
+      const target = accent.parentElement!.getBoundingClientRect();
+      accent.style.setProperty("--kk-flight-x", `${(lamp.x + 1) * w / 2 - target.left - target.width / 2}px`);
+      accent.style.setProperty("--kk-flight-y", `${(1 - lamp.y) * h / 2 - target.top - target.height / 2}px`);
+    }
   }
 
   private leaveMark() {
@@ -353,9 +361,13 @@ export class KaraokeMode implements GameMode {
     if (name === "mode" && (value === "along" || value === "echo" || value === "word")) useKaraoke.setState({ mode: value });
     if (name === "catalog-retry") void this.loadCatalog();
     if (name === "clap" && this.take?.clap()) {
-      this.lampUntil = performance.now() + 180;
+      this.lampUntil = performance.now() + 250;
+      this.lampStrength = 1;
       this.lamp?.(1);
-      audio.sfx("handClap", 0.7);
+      if (richMiniGame()) {
+        const guest = this.cafe.audience()[1];
+        if (guest?.react) { guest.react(null); guest.react("clap"); this.reacting = true; }
+      }
     }
     if (name === "pause") this.take?.pause();
     if (name === "resume") void this.take?.resume();

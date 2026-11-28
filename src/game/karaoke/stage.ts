@@ -12,6 +12,7 @@ export const KARAOKE_PROMPT = { x: 4.2, z: 2.8 };
 const LAMP_GLOW = "#9c571f";
 
 export const KARAOKE_MARK = { x: 5.7, z: 2.6, y: 0.08, rot: -2.35 };
+export const KARAOKE_PICKUP_LAMP = { x: 6.88, y: 2.04, z: 3.29 };
 
 export function makeKaraokeMic() {
   const group = new THREE.Group();
@@ -32,15 +33,18 @@ const restingMicRotation = new THREE.Quaternion();
 
 /** Both rigs' hand sockets are biased forward for cups. Seat the shaft inside the palm and raise it to sing. */
 export function poseKaraokeSinger(player: GameCharacter, mic: THREE.Group,
-  { hand = 1, lift = 0, breath = 0, listening = 0, bow = 0, accent = 0, clap = 0 } = {}) {
+  { hand = 1, lift = 0, breath = 0, listening = 0, bow = 0, accent = 0, lead = 0, pickup = 0, clap = 0 } = {}) {
   const arm = player.joint("armR"), fore = player.joint("foreR");
   // The styled rigs' shoulders sit higher relative to their heads. Use a lower elbow there.
   const highShoulder = THREE.MathUtils.clamp((arm.position.y / player.height - 0.69) / 0.1, 0, 1);
-  arm.rotation.set(hand * THREE.MathUtils.lerp(-1.05, -0.45, highShoulder) - lift * 0.052, -0.32 * hand, 0.08);
+  arm.rotation.set(hand * THREE.MathUtils.lerp(-1.05, -0.45, highShoulder) - lift * 0.13, -0.32 * hand, 0.08);
   fore.rotation.set(THREE.MathUtils.lerp(-0.52, THREE.MathUtils.lerp(-1.85, -1.45, highShoulder), hand), 0, 0);
-  player.joint("head").rotation.set(0.14 * bow - 0.055 * breath - 0.022 * accent, 0.19 * listening, -0.03 * listening);
-  player.joint("body").rotation.x = 0.23 * bow - 0.025 * breath;
-  player.joint("armL").rotation.set(-0.1 - 0.15 * listening - 0.08 * accent - 0.35 * clap, 0.12 * listening, -0.08 - 0.16 * listening);
+  const palm = Math.max(lead, clap);
+  player.joint("head").rotation.set(0.14 * bow - 0.1 * breath + 0.035 * accent + 0.1 * pickup, 0.32 * listening, -0.07 * listening);
+  player.joint("body").rotation.x = 0.23 * bow - 0.063 * breath + 0.035 * clap;
+  player.joint("armL").rotation.set(-0.1 - 0.15 * listening - 0.12 * accent - 0.58 * palm - 0.32 * pickup,
+    0.14 * listening - 0.22 * clap, -0.08 - 0.16 * listening - 0.42 * palm - 0.16 * pickup);
+  player.joint("foreL").rotation.set(-0.18 - 1.12 * palm - 0.68 * pickup, 0.65 * palm + 0.3 * clap, 0.16 * palm);
   const socket = player.rightHand;
   mic.position.set(-socket.position.x, 0, -socket.position.z * 0.55)
     .applyQuaternion(handRotation.copy(socket.quaternion).invert());
@@ -58,7 +62,7 @@ export function poseKaraokeSinger(player: GameCharacter, mic: THREE.Group,
 export function karaokeVoice(cues: KaraokeCues | undefined, seconds: number, rate: number) {
   const { phrase, next } = cues ?? {};
   const until = next ? (next.start - seconds) / rate : Infinity;
-  const breath = THREE.MathUtils.smoothstep(0.22 - until, 0, 0.22);
+  const breath = THREE.MathUtils.smoothstep(0.34 - until, 0, 0.34);
   const since = phrase ? (seconds - phrase.start) / rate : Infinity;
   const lift = Math.max(breath * 0.55, 1 - THREE.MathUtils.smoothstep(since, 0, 0.24));
   const word = phrase?.words.find(([start, end]) => seconds >= start && seconds < end);
@@ -112,12 +116,12 @@ export function addKaraokeBooth(room: THREE.Group, colliders: Colliders) {
   parts.push([cylGeo(0.018, 0.024, 1.15, 5.7, 0.69, 2.5, 8), panel]);
   parts.push([new THREE.CircleGeometry(0.72, 24).rotateX(-Math.PI / 2).scale(1.3, 1, 1)
     .translate(5.65, KARAOKE_MARK.y + 0.002, 2.58), THEME.karaoke ? "#ce8961" : "#ca935d"]);
-  for (const z of [1.91, 3.29]) {
+  for (const z of [1.91, KARAOKE_PICKUP_LAMP.z]) {
     if (THEME.karaoke) {
       // Clay sconces with a warm glass globe. Both globes share the existing emissive draw.
       parts.push([cylGeo(0.072, 0.12, 0.08, 6.88, 2.12, z), trim]);
       merger.add("booth-lamps", mat("#ffe0a2", { emissive: "#a3672a" }),
-        new THREE.SphereGeometry(0.09, 10, 8).scale(1, 1.18, 1).translate(6.88, 2.04, z), false);
+        new THREE.SphereGeometry(0.09, 10, 8).scale(1, 1.18, 1).translate(KARAOKE_PICKUP_LAMP.x, KARAOKE_PICKUP_LAMP.y, z), false);
       continue;
     }
     box("#223b52", 0.14, 0.32, 0.24, 6.9, 2.07, z);
@@ -146,12 +150,29 @@ export function addKaraokeBooth(room: THREE.Group, colliders: Colliders) {
   return group;
 }
 
-export function karaokeShot(aspect: number): NonNullable<CameraRig["stage"]> {
-  return {
-    // Use the aisle beside the guest in portrait and clear their shoulder in the wide shot.
-    pos: aspect < 0.9 ? new THREE.Vector3(0.65, 1.5, 2.3) : new THREE.Vector3(1.5, 1.5, 3), look: new THREE.Vector3(5.7, 0.6, 2.6),
-    fov: aspect < 0.9 ? 48 : 43, rate: 18,
-  };
+type StageShot = NonNullable<CameraRig["stage"]>;
+
+export function karaokeShot(aspect: number, audience = false): StageShot {
+  const shot = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 43, rate: 18 };
+  aimKaraokeShot(shot, aspect, audience);
+  return shot;
+}
+
+export function aimKaraokeShot(shot: StageShot, aspect: number, audience: boolean, finish?: GameCharacter) {
+  const portrait = aspect < 0.9;
+  if (finish) {
+    shot.pos.set(0.15, 1.72, 3.48);
+    shot.look.set((KARAOKE_MARK.x + finish.root.position.x) / 2, 0.95, (KARAOKE_MARK.z + finish.root.position.z) / 2);
+    shot.fov = 48;
+  } else if (audience && aspect >= 1.15) {
+    shot.pos.set(0.05, 1.63, 2.9);
+    shot.look.set(5.15, 0.91, 1.3);
+    shot.fov = 46;
+  } else {
+    shot.pos.set(portrait ? 0.65 : 1.5, 1.5, portrait ? 2.3 : 3);
+    shot.look.set(KARAOKE_MARK.x, 0.6, KARAOKE_MARK.z);
+    shot.fov = portrait ? 48 : 43;
+  }
 }
 
 /** Only privately owned hand-prop geometries are disposed. The material cache stays shared. */

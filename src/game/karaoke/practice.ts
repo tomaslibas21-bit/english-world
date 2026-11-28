@@ -102,6 +102,9 @@ export function echoCalls(lines: readonly SongLine[]): EchoCall[] {
 
 const CLAP_WINDOW = 0.3;
 const GAP_COUNT_IN = 1.2;
+const CLAP_TAIL = 0.12;
+const VOCAL_MARGIN = 0.025;
+const CUMBIA_BEAT = 0.65; // SG01's recorded opening, about 92 BPM.
 
 interface Phrase {
   row: number;
@@ -118,6 +121,8 @@ export interface KaraokeCues {
   next?: Phrase;
   previous?: Phrase;
   clap: "rest" | "ready" | "now" | "hit";
+  clapLead: number;
+  pickup: number;
   dots: number;
   lit: number;
 }
@@ -150,13 +155,24 @@ export class KaraokePractice {
   private revealed: readonly number[] = [];
   private phrases: Phrase[];
   private sectionEntries: Phrase[];
+  private vocals: [start: number, end: number][] = [];
   private clapped = new Set<number>();
   private clapAt = -Infinity;
+  private clapSoundUntil = -Infinity;
+  private openingBeat?: number;
 
-  constructor(private lines: readonly SongLine[], readonly mode: KaraokePracticeMode) {
+  constructor(private lines: readonly SongLine[], readonly mode: KaraokePracticeMode, songId?: string) {
+    if (songId === "SG01") this.openingBeat = CUMBIA_BEAT;
     this.calls = echoCalls(lines);
     this.phrases = singingPhrases(lines);
     this.sectionEntries = this.phrases.filter((phrase) => phrase.sectionEntry);
+    const words = this.phrases.flatMap(({ start, end, words }) => words.length ? [...words] : [[start, end]])
+      .sort((a, b) => a[0] - b[0]);
+    for (const [start, end] of words) {
+      const last = this.vocals.at(-1);
+      if (last && start <= last[1]) last[1] = Math.max(last[1], end);
+      else this.vocals.push([start, end]);
+    }
     this.total = new Set(lines.flatMap((line, row) => line.part === "translation" ? [] : [line.i ?? row])).size;
   }
 
@@ -181,10 +197,18 @@ export class KaraokePractice {
     const lit = dots === 2 ? (until > 0.5 ? 1 : 2)
       : dots === 3 && until <= GAP_COUNT_IN ? Math.max(1, Math.min(3, Math.ceil((GAP_COUNT_IN - until) / 0.4))) : 0;
     const entry = this.clapEntry(seconds);
-    const clap = seconds >= this.clapAt && seconds - this.clapAt <= 0.18 * rate ? "hit"
+    const clap = seconds >= this.clapAt && seconds - this.clapAt <= 0.25 * rate ? "hit"
       : entry && Math.abs(seconds - entry.beat) <= CLAP_WINDOW + 1e-6 ? "now"
       : entry && entry.beat - seconds <= GAP_COUNT_IN * rate ? "ready" : "rest";
-    return { phrase, next, previous, clap, dots, lit };
+    const clapLead = clap === "now" || clap === "hit" ? 1 : clap === "ready" && entry
+      ? Math.max(0, 1 - (entry.beat - CLAP_WINDOW - seconds) / (GAP_COUNT_IN * rate - CLAP_WINDOW)) : 0;
+    let pickup = 0;
+    if (started === 0 && next && seconds > 0.045) {
+      // Stay on the recording's downbeats after a seek. Other songs use the first vocal as their visual cue.
+      const beat = this.openingBeat ? seconds / this.openingBeat : (next.start - seconds) / 0.5;
+      pickup = 0.22 + 0.66 * Math.cos(Math.PI * beat) ** 2;
+    }
+    return { phrase, next, previous, clap, clapLead, pickup, dots, lit };
   }
 
   private clapEntry(seconds: number) {
@@ -196,8 +220,20 @@ export class KaraokePractice {
     if (!entry || Math.abs(seconds - entry.beat) > CLAP_WINDOW + 1e-6) return false;
     this.clapped.add(entry.section);
     this.clapAt = seconds;
+    this.clapSoundUntil = seconds + 4;
     return true;
   }
+
+  /** Emit once, allowing for both languages' voiced words when their clocks overlap. */
+  takeClapSound(seconds: number, rate: number) {
+    if (seconds < this.clapAt || seconds > this.clapSoundUntil) return false;
+    const next = this.vocals.find(([, end]) => end + VOCAL_MARGIN > seconds);
+    if (next && seconds + CLAP_TAIL * rate > next[0] - VOCAL_MARGIN) return false;
+    this.clapSoundUntil = -Infinity;
+    return true;
+  }
+
+  cancelClap() { this.clapAt = this.clapSoundUntil = -Infinity; }
 
   snapshot(): PracticeSnapshot {
     const remaining = Math.ceil(Math.max(0, this.left - 1e-9) * 10) / 10;
@@ -248,7 +284,7 @@ export class KaraokePractice {
   /** A seek has no audible coverage and cannot complete the rows it jumps over. */
   seek(seconds: number) {
     this.continue();
-    this.clapAt = -Infinity;
+    this.cancelClap();
     this.coverage.clear();
     this.revealed = [];
     const next = this.calls.findIndex((call) => call.end > seconds);

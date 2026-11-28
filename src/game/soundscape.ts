@@ -142,6 +142,7 @@ export const SAMPLES = {
   cardSlap: { files: takes("card-slap", 2), gain: 0.4, synth: "loteriaFlip" },
   beanDrop: { files: ["bean.mp3"], gain: 0.32, synth: "loteriaBean" },
   karaokeApplause: { files: ["applause-small-2.mp3"], gain: 0.42, synth: "cheer" },
+  karaokeClap: { files: ["karaoke-clap.mp3"], gain: 0.46, synth: "handClap" },
   crowdCheer: { files: ["crowd-cheer.mp3"], gain: 0.4, synth: "cheer" },
   // the open water (both towns)
   seaBell: { files: ["buoy-bell.mp3"], gain: 0.45 },

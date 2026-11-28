@@ -14,6 +14,14 @@ const echo = { ...take, status: "paused" as const, practice: { mode: "echo" as c
 afterEach(() => vi.unstubAllGlobals());
 
 describe("the stable stage controls", () => {
+  it("uses the existing preparation label in the disabled bottom action before resume becomes available", () => {
+    const render = (status: KaraokeState["status"]) => renderToStaticMarkup(createElement(KaraokeTransport, {
+      take: { ...take, status }, hasLine: false, handoff: true, act() {},
+    }));
+    expect(render("loading")).toContain(`aria-disabled="true" aria-live="polite">${KARAOKE_UI.preparing}</button>`);
+    expect(render("blocked")).toContain(`aria-disabled="false" aria-live="polite">${KARAOKE_UI.resume}</button>`);
+    expect(render("error")).toContain(`aria-disabled="false" aria-live="polite">${KARAOKE_UI.retry}</button>`);
+  });
   it("routes controller Back through the stage's Escape behavior when no sub-surface owns it", () => {
     vi.stubGlobal("KeyboardEvent", class extends Event {
       key: string;

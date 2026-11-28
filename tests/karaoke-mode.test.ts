@@ -160,7 +160,11 @@ describe("the café karaoke mode", () => {
     expect(sfx).not.toHaveBeenCalled();
     f.at(0.7);
     f.mode.action("clap"); f.mode.action("clap");
-    expect(sfx).toHaveBeenCalledExactlyOnceWith("handClap", 0.7);
+    expect(sfx).not.toHaveBeenCalled();
+    const frame = { dt: 0.05, time: 1, x: 0, y: 0, blocked: true, brake: false };
+    f.mode.update(frame); f.mode.update(frame);
+    expect(sfx).toHaveBeenCalledExactlyOnceWith("karaokeClap", 0.7);
+    expect(f.player.joint("foreL").rotation.x).toBeLessThan(-1);
     const take = f.radio.store.getState().karaoke!;
     expect(take.store.getState().practice?.completed).toBe(0);
     take.setHeld(true);

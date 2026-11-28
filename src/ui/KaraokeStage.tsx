@@ -1,5 +1,5 @@
 import { GameExit } from "./kit/GameExit";
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent } from "react";
 import { KARAOKE_SIGN, KARAOKE_UI as words } from "../content/karaokeCopy";
 import { LOCATIONS } from "../content/locations";
 import { game } from "../game/gameRef";
@@ -36,8 +36,8 @@ export function karaokeDialogKeys(event: KeyboardEvent<HTMLElement>, act: Karaok
   else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
 }
 
-interface LyricFrame { current: number; next: number; word: number; atEnd: boolean; clap: KaraokeCues["clap"]; dots: number; lit: number }
-const emptyFrame: LyricFrame = { current: -1, next: -1, word: -1, atEnd: false, clap: "rest", dots: 0, lit: 0 };
+interface LyricFrame { current: number; next: number; word: number; atEnd: boolean; clap: KaraokeCues["clap"]; clapLead: number; clapActive: boolean; dots: number; lit: number }
+const emptyFrame: LyricFrame = { current: -1, next: -1, word: -1, atEnd: false, clap: "rest", clapLead: 0, clapActive: false, dots: 0, lit: 0 };
 function lyricFrame(session: KaraokeSession, timeline: Timeline | null, turn?: EchoCall | null): LyricFrame {
   if (!timeline) return emptyFrame;
   const time = session.position();
@@ -48,7 +48,8 @@ function lyricFrame(session: KaraokeSession, timeline: Timeline | null, turn?: E
   };
   const word = reading.current >= 0 && !turn ? karaokeWordAt(timeline.lines[reading.current], time) : -1;
   return { ...reading, word, atEnd: reading.current >= 0 && time >= timeline.lines[reading.current].e,
-    clap: cues?.clap ?? "rest", dots: cues?.dots ?? 0, lit: cues?.lit ?? 0 };
+    clap: cues?.clap ?? "rest", clapLead: Math.round((cues?.clapLead ?? 0) * 16) / 16, clapActive: !!cues,
+    dots: cues?.dots ?? 0, lit: cues?.lit ?? 0 };
 }
 
 function useLyricFrame(session: KaraokeSession, timeline: Timeline | null, turn: EchoCall | null | undefined, playing: boolean) {
@@ -61,7 +62,8 @@ function useLyricFrame(session: KaraokeSession, timeline: Timeline | null, turn:
     const read = () => {
       const next = lyricFrame(session, timeline, turn);
       setFrame((previous) => previous.current === next.current && previous.next === next.next && previous.word === next.word && previous.atEnd === next.atEnd
-        && previous.clap === next.clap && previous.dots === next.dots && previous.lit === next.lit
+        && previous.clap === next.clap && previous.clapLead === next.clapLead && previous.clapActive === next.clapActive
+        && previous.dots === next.dots && previous.lit === next.lit
         ? previous : next);
       request = requestAnimationFrame(read);
     };
@@ -184,10 +186,15 @@ export function KaraokeMore({ take, act, close }: { take: KaraokeState; act: Kar
 }
 
 /** The controls keep their positions as practice turns and repairs change the primary action. */
-export function KaraokeTransport({ take, hasLine, act, clap = "rest", focusPrimary, showTouch, handoff }: {
-  take: KaraokeState; hasLine: boolean; act: KaraokeAction; clap?: KaraokeCues["clap"]; focusPrimary?: boolean; showTouch?: boolean; handoff?: boolean;
+export function KaraokeTransport({ take, hasLine, act, clap = "rest", clapLead = 0, clapActive = take.status === "playing",
+  pickup = 0, focusPrimary, showTouch, handoff }: {
+  take: KaraokeState; hasLine: boolean; act: KaraokeAction; clap?: KaraokeCues["clap"]; clapLead?: number; clapActive?: boolean;
+  pickup?: number; focusPrimary?: boolean; showTouch?: boolean; handoff?: boolean;
 }) {
   const [more, setMore] = useState(false);
+  const [clapPressed, setClapPressed] = useState(false);
+  const clapRelease = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(clapRelease.current), []);
   const toggle = useRef<HTMLButtonElement>(null), root = useRef<HTMLDivElement>(null);
   const turn = take.practice?.turn;
   const running = takeIsRunning(take);
@@ -205,15 +212,24 @@ export function KaraokeTransport({ take, hasLine, act, clap = "rest", focusPrima
     <div className="karaoke-transport-grid">
       <button type="button" className="karaoke-transport-replay" disabled={!hasLine || take.status === "loading" || take.held} onClick={() => act("replay")}>{words.replay}</button>
       <button type="button" className="karaoke-clap" data-clap={clap} aria-label={words.clap} title={words.clap}
-        aria-disabled={clap !== "now"} onClick={() => act("clap")}>
+        aria-disabled={!clapActive} data-pressed={clapActive && clapPressed || undefined}
+        style={{ "--kk-clap-fill": `${clapLead}turn` } as CSSProperties}
+        onClick={() => {
+          if (!clapActive) return;
+          setClapPressed(true);
+          clearTimeout(clapRelease.current);
+          clapRelease.current = setTimeout(() => setClapPressed(false), 180);
+          act("clap");
+        }}>
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M4 13l3.7 4.5a5.6 5.6 0 0 0 8.6.6l2-2.3a1.25 1.25 0 0 0-1.9-1.6l-1 1-4-6.6a1.1 1.1 0 0 0-1.9 1.1l2.2 4.1-3-4.2a1.1 1.1 0 0 0-1.8 1.3l2.7 4.1-3.5-3.4A1.2 1.2 0 0 0 4 13Z M14 4.2l.8 2.2M18 4.4l-.9 2.1M21 7l-2.1 1.1" />
         </svg>
+        {pickup > 0 && <i key={pickup} className="karaoke-pickup" data-accent={pickup} aria-hidden />}
         {!showTouch && <kbd aria-hidden>␣</kbd>}
       </button>
-      <button ref={primary} type="button" className="karaoke-primary karaoke-transport-primary" data-pad-default aria-disabled={blocked}
+      <button ref={primary} type="button" className="karaoke-primary karaoke-transport-primary" data-pad-default aria-disabled={blocked} aria-live="polite"
         onClick={() => { if (!blocked) act(take.status === "error" ? "retry" : turn ? "continue" : running ? "pause" : "resume"); }}>
-        {take.status === "loading" ? words.start : take.status === "error" ? words.retry : turn ? words.continue : running ? words.pause : words.resume}
+        {take.status === "loading" ? words.preparing : take.status === "error" ? words.retry : turn ? words.continue : running ? words.pause : words.resume}
       </button>
       <KaraokeSpeed take={take} act={act} />
       <button ref={toggle} type="button" className="karaoke-transport-more" aria-expanded={more} aria-controls="karaoke-more"
@@ -254,6 +270,7 @@ export function KaraokeStage({ session, take, sectionTally }: { session: Karaoke
   const surface = useRef<HTMLElement>(null);
   const header = useRef<HTMLElement>(null);
   const footer = useRef<HTMLDivElement>(null);
+  const reader = useRef<HTMLElement>(null);
   const meaningButton = useRef<HTMLButtonElement>(null);
   const reading = useRef<HTMLDivElement>(null), revealFocus = useRef(false);
   const small = useSyncExternalStore(watchCompact, compact, () => false);
@@ -265,6 +282,7 @@ export function KaraokeStage({ session, take, sectionTally }: { session: Karaoke
   const [meaningFor, setMeaningFor] = useState<string | null>(null);
   useEffect(() => { setMeaningFor(null); }, [token]);
   const lines = indices.flatMap((index) => take.timeline?.lines[index] ? [take.timeline.lines[index]] : []);
+  const showReader = lines.length > 0 || frame.dots === 3;
   const seconds = session.position();
   const gaps = lines.map((line, index) => lineGap(line, indices[index], take.practice, seconds));
   const hidden = gaps.some((gap) => gap?.hidden);
@@ -280,13 +298,15 @@ export function KaraokeStage({ session, take, sectionTally }: { session: Karaoke
     const measure = () => {
       if (header.current) root.style.setProperty("--kk-header-bottom", `${header.current.getBoundingClientRect().bottom + 12}px`);
       if (footer.current) root.style.setProperty("--kk-controls-bottom", `${footer.current.getBoundingClientRect().height + 24}px`);
+      if (reader.current) root.style.setProperty("--kk-reader-top", `${reader.current.getBoundingClientRect().top}px`);
     };
     const observer = new ResizeObserver(measure);
     if (header.current) observer.observe(header.current);
     if (footer.current) observer.observe(footer.current);
+    if (reader.current) observer.observe(reader.current);
     measure();
     return () => observer.disconnect();
-  }, [take.status === "ended"]);
+  }, [take.status === "ended", showReader]);
   useEffect(() => {
     void session.setReading(meaning);
     return () => { void session.setReading(false); };
@@ -311,8 +331,8 @@ export function KaraokeStage({ session, take, sectionTally }: { session: Karaoke
       <div><span lang={EDITION.target}>{EDITION.id === "es" ? LOCATIONS["sunny-cup"].name : KARAOKE_SIGN}</span><h1 id="karaoke-song-title" lang={EDITION.target}>{take.song?.t}</h1></div>
     </header>
     {take.status === "ended" ? <KaraokeFinish take={take} act={action} /> : <>
-      {(lines.length > 0 || frame.dots > 0) && <section className={"karaoke-reader" + (meaning && small ? " karaoke-meaning-sheet" : "") + (!lines.length ? " karaoke-gap-card" : "")} aria-label={words.lyrics}>
-        {frame.dots > 0 && !meaning && !micBusy && <KaraokeCountIn dots={frame.dots} lit={frame.lit} />}
+      {showReader && <section ref={reader} className={"karaoke-reader" + (meaning && small ? " karaoke-meaning-sheet" : "") + (!lines.length ? " karaoke-gap-card" : "")} aria-label={words.lyrics}>
+        {frame.dots === 3 && !meaning && !micBusy && <KaraokeCountIn dots={frame.dots} lit={frame.lit} />}
         {turn && <div className="karaoke-turn"><span role="status">{words.yourTurn}</span><span aria-hidden>{karaokeCountdown(take.practice!.remaining)}</span></div>}
         {lines.length > 0 && <div className="karaoke-reader-body">
           <div ref={reading} className="karaoke-reading" tabIndex={-1} onClick={() => { if (canReadMeaning) toggleMeaning(); }}>
@@ -326,12 +346,14 @@ export function KaraokeStage({ session, take, sectionTally }: { session: Karaoke
         {canReadMeaning && <button ref={meaningButton} type="button" className="karaoke-meaning-toggle" aria-expanded={meaning}
           data-pad-back={meaning || undefined} onClick={toggleMeaning}>{meaning ? words.hideMeaning : words.showMeaning}</button>}
       </section>}
-      {sectionTally != null && <p className="karaoke-section-tally">
+      {showReader && sectionTally != null && <p className="karaoke-section-tally">
         {words.tally(numbers.format(sectionTally), numbers.format(take.practice?.total ?? 0))}
       </p>}
       <div ref={footer} className="karaoke-stage-bottom" data-handoff={!take.started || undefined}>
-        <p className="karaoke-status" role="status">{karaokeStatus(take)}</p>
-        <KaraokeTransport take={take} hasLine={lines.length > 0} act={action} clap={frame.clap} handoff={!take.started} focusPrimary showTouch={showTouch} />
+        <p className="karaoke-status" role="status">{take.status === "loading" ? "" : karaokeStatus(take)}</p>
+        <KaraokeTransport take={take} hasLine={lines.length > 0} act={action} clap={frame.clap} clapLead={frame.clapLead}
+          clapActive={frame.clapActive && !meaning} pickup={frame.dots === 2 && !meaning && !micBusy ? frame.lit : 0}
+          handoff={!take.started} focusPrimary showTouch={showTouch} />
       </div>
     </>}
     <GameExit corner label={words.exit} onClick={() => action("leave")} />
