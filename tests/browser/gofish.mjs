@@ -103,6 +103,19 @@ try {
       const moving = props.root.children[1];
       const plates = [...document.querySelectorAll(".gofish-person")].map((button) => button.getBoundingClientRect());
       const faces = [...document.querySelectorAll(".gofish-table-pictures img, .gofish-drawn")].map((image) => image.getBoundingClientRect());
+      const active = [...document.querySelectorAll(".gofish-incoming, .gofish-mate, [data-slot=landing]")];
+      const activeFaces = active.flatMap((slot) => [...slot.children].map((face) => face.getBoundingClientRect()));
+      const piles = [...document.querySelectorAll(".gofish-pair-pictures:not([data-slot=landing])")];
+      const pileFaces = piles.flatMap((pile) => [...pile.children].map((face) => face.getBoundingClientRect()));
+      const pileClearance = Math.min(...activeFaces.flatMap((face) => pileFaces.map((pile) =>
+        Math.max(face.left - pile.right, pile.left - face.right, face.top - pile.bottom, pile.top - face.bottom))));
+      const tally = document.querySelector(".gofish-tally");
+      const hand = document.querySelector(".gofish-hand");
+      const slot = hand?.querySelector("[data-reserved]");
+      const bounds = (el) => {
+        const rect = el?.getBoundingClientRect();
+        return rect ? [rect.left, rect.top, rect.width, rect.height] : null;
+      };
       const revealWidths = [];
       for (const mesh of [props.root.children[0], moving, props.mate].filter((mesh) => mesh?.visible)) {
         const points = mesh.geometry.getAttribute("position");
@@ -126,7 +139,13 @@ try {
         clearance: Math.min(...plates.flatMap((plate) => faces.map((face) => plate.top - face.bottom))),
         position: moving.position.toArray(), meshVisible: moving.visible,
         vertices: moving.geometry.getAttribute("position")?.count ?? 0,
-        tally: +document.querySelector(".gofish-tally").textContent,
+        tally: +tally.textContent, tallyPosition: bounds(tally.parentElement)?.slice(0, 2),
+        hand: bounds(hand), slot: bounds(slot), slotHidden: slot && getComputedStyle(slot).visibility === "hidden",
+        activeWord: active[0]?.dataset.word, activeClearance: pileClearance,
+        activeFaces: activeFaces.map(({ x, y, width, height }) => [x, y, width, height]),
+        pileFaces: pileFaces.map(({ x, y, width, height }) => [x, y, width, height]),
+        activeInHand: !!active[0] && !!hand?.querySelector(`[data-word="${active[0].dataset.word}"]`),
+        piles: piles.length, compact: piles.filter((pile) => pile.hasAttribute("data-compact")).length,
       };
     });
     const motionFrames = async (name, active) => {
@@ -154,18 +173,49 @@ try {
       return { x: Math.round(x + width / 2), y: Math.round(y + height / 2) };
     };
     const touchSession = phone ? await context.newCDPSession(page) : null;
-    const dragTo = async (card, destination, check) => {
+    const ghost = page.locator(".gofish-drag img");
+    const checkDock = async (host) => {
+      await page.locator(".gofish-drag[data-docked] img").waitFor({ state: "visible", timeout: 2000 });
+      assert.equal(await host.getAttribute("data-drag-over"), "true");
+      const [picture, button] = await Promise.all([ghost.boundingBox(), host.boundingBox()]);
+      assert(Math.abs(button.y - picture.y - picture.height - 8) < 0.05, "the picture docks 8 px above the host");
+      assert(Math.abs(picture.x + picture.width / 2 - button.x - button.width / 2) < 0.05, "the picture centers on the host");
+    };
+    const dragTo = async (card, destination, check, recordLift = false) => {
       const from = await center(card);
+      const art = await center(card.locator(".gofish-art"));
+      const distance = Math.hypot(destination.x - from.x, destination.y - from.y);
+      const lift = { x: from.x + 12 * (destination.x - from.x) / distance, y: from.y + 12 * (destination.y - from.y) / distance };
+      const checkFreeDrag = async (point) => {
+        await ghost.waitFor({ state: "visible", timeout: 2000 });
+        const picture = await center(ghost);
+        assert(Math.abs(picture.x - (art.x + point.x - from.x)) <= 1.5
+          && Math.abs(picture.y - (art.y + point.y - from.y)) <= 1.5, "the picture follows the pointer at the original grab offset");
+        assert.equal(await page.locator(".gofish-person[data-drag-over]").count(), 0);
+      };
       if (touchSession) {
         const touch = (type, point) => touchSession.send("Input.dispatchTouchEvent", { type, touchPoints: point ? [point] : [] });
         await touch("touchStart", from);
-        await touch("touchMove", { x: (from.x + destination.x) / 2, y: (from.y + destination.y) / 2 });
+        await touch("touchMove", lift);
+        await checkFreeDrag(lift);
+        if (recordLift) {
+          await step();
+          await shot("drag-lift");
+        }
+        const midpoint = { x: (from.x + destination.x) / 2, y: (from.y + destination.y) / 2 };
+        await touch("touchMove", midpoint);
+        if (recordLift) {
+          await checkFreeDrag(midpoint);
+          await step();
+        }
         await touch("touchMove", destination);
         await check();
         await touch("touchEnd");
       } else {
         await page.mouse.move(from.x, from.y);
         await page.mouse.down();
+        await page.mouse.move(lift.x, lift.y);
+        await checkFreeDrag(lift);
         await page.mouse.move(destination.x, destination.y, { steps: 4 });
         await check();
         await page.mouse.up();
@@ -326,8 +376,15 @@ try {
     await shot("ask");
     const tableProjection = () => page.evaluate(() => window.__ew.game.rig.cam.projectionMatrix.elements.slice());
     const beforeAsk = await tableProjection();
-    await press(target("nora"));
-    await wait(() => page.locator('.gofish-cue[data-line="gf_ask_strawberry"]').isVisible(), "tapping Nora asks for strawberries", 250, 1);
+    if (phone) {
+      const nora = target("nora");
+      await dragTo(handCard("strawberry"), await center(nora), async () => {
+        await checkDock(nora);
+        assert.equal((await state()).asks, 0, "docking waits for release");
+        await step();
+      }, true);
+    } else await press(target("nora"));
+    await wait(() => page.locator('.gofish-cue[data-line="gf_ask_strawberry"]').isVisible(), "asking Nora for strawberries", 250, 1);
     assert.deepEqual(await tableProjection(), beforeAsk, "the long question keeps the same projection");
     await wait(() => page.locator('.gofish-cue[data-line="gf_yes"][data-speaker="nora"]').isVisible(), "Nora says yes", 350, 1);
     const waitingMate = await motion();
@@ -371,18 +428,42 @@ try {
       }
       await shot(name);
       await motionFrames(name, "landing");
-      await wait(async () => (await motion()).tally === shown.tally + 1, "the pair counts at contact", 30, 1);
+      await wait(async () => {
+        const pending = await motion();
+        if (pending.tally === shown.tally + 1) return true;
+        if (phone) assert(pending.activeClearance >= 8, JSON.stringify(pending));
+        return false;
+      }, "the pair counts at contact", 30, 1);
       assert(await page.locator(".gofish-hand-caption [data-tally-pulse]").isVisible(), "contact emphasizes the tally");
-      if (phone) assert(await page.locator('.gofish-pair-pictures[data-slot="learner"] img').first().isVisible());
+      if (phone) {
+        const contact = await motion();
+        assert.deepEqual(contact.hand, shown.hand, "the hand keeps its height at contact");
+        assert.deepEqual(contact.slot, shown.slot, "contact retains the matching card's slot");
+        assert.deepEqual(contact.tallyPosition, shown.tallyPosition, "the tally stays in place at contact");
+        assert.equal(contact.compact, 0, "scored stacks open at contact");
+        assert(await page.locator('.gofish-pair-pictures[data-slot="learner"] img').first().isVisible());
+      }
       await shot(`${name}-landed`);
     };
     const pairTotal = async () => Object.values((await state()).round.pairs).reduce((sum, pile) => sum + pile.length, 0);
+    const laterPairs = new Set();
     for (let i = 0; i < 80; i++) {
       await wait(async () => {
         if (await score.isVisible() || await fish.isVisible() || await choice("gf_yes").isVisible()
           || await choice("gf_pair").isVisible() || await page.locator(".gofish-card:enabled").first().isVisible()) return true;
         const shown = await motion();
         assert(shown.clearance >= 7.9, JSON.stringify(shown));
+        if (phone && shown.activeWord) {
+          assert.equal(shown.piles, shown.compact, JSON.stringify(shown));
+          assert(shown.activeClearance >= 8, JSON.stringify(shown));
+          if (shown.landing && shown.owner === "learner" && ["sandwich", "apple"].includes(shown.activeWord)) {
+            assert(shown.slotHidden && !shown.activeInHand, "the matching faces are on the table and leave one empty hand slot");
+            if (!laterPairs.has(shown.activeWord)) {
+              laterPairs.add(shown.activeWord);
+              await checkPair(`${shown.activeWord}-pair`, shown);
+            }
+          }
+        }
         if (shown.landing && shown.owner === "learner" && shown.tally === 6 && !captures.has("final-learner-pair")) {
           assert(await page.locator('.gofish-cue[data-line="gf_pair"][data-speaker="learner"]').isVisible());
           assert.equal(await choice("gf_pair").count(), 0);
@@ -424,8 +505,7 @@ try {
             await page.locator(`.gofish-person[data-target="${ask.id}"][data-drag-over="true"]:enabled`)
               .waitFor({ state: "visible", timeout: 2000 });
             assert.equal((await state()).asks, asks, "hovering doesn't ask");
-            const [ghost, host] = await Promise.all([page.locator(".gofish-drag img").boundingBox(), target(ask.id).boundingBox()]);
-            assert(host.y - ghost.y - ghost.height >= 8, "the dragged picture leaves the host button clear");
+            await checkDock(target(ask.id));
             await step(5);
             await shot("drag-host");
           });
@@ -492,6 +572,7 @@ try {
     assert.deepEqual([...captures].sort(), ["final-learner-pair", "final-table-pair", "fish", "host-exchange", "pair", "reply", "retry", "return"]);
     assert.equal(widestAsk, 6);
     assert.equal(manualPairs, 1);
+    if (phone) assert.deepEqual([...laterPairs].sort(), ["apple", "sandwich"]);
     assert(revealed && wrong && dragged);
     assert.equal(await score.locator("h2").innerText(), "Partija baigta");
     assert.equal(await score.locator(".mode-score-line").innerText(), "Laimėjai!");

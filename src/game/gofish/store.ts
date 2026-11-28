@@ -28,6 +28,7 @@ interface GoFishUi {
   incoming: Word | null;
   mate: Word | null;
   landing: { owner: Player; word: Word } | null;
+  handSlot: { word: Word; index: number; scored?: true } | null;
   tallyPulse: Player | null;
   turnPulse: { host: Npc } | null;
   drawn: Word | null;
@@ -39,7 +40,7 @@ interface GoFishUi {
 const empty: GoFishUi = {
   offered: false, phone: false, round: null, step: "intro", line: null, choices: [], mic: { status: "off", heard: "" }, micOn: true,
   target: null, picked: null, hintCard: null, hintReply: null, tip: null, gloss: true, busy: false,
-  retry: false, incoming: null, mate: null, landing: null, tallyPulse: null,
+  retry: false, incoming: null, mate: null, landing: null, handSlot: null, tallyPulse: null,
   turnPulse: null, drawn: null, drawSayIt: null, result: null, review: undefined,
 };
 

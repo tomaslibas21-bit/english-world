@@ -158,6 +158,7 @@
 }
 .gofish-speaker .gofish-turn-icon { margin-inline-start: 5px; vertical-align: middle; }
 .gofish-count { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+.gofish-tally { min-width: 2ch; }
 .gofish-count[data-tally-pulse] {
   border-radius: 4px;
   background: #f7db94;
@@ -214,6 +215,7 @@
 }
 .gofish-card { flex: 0 0 var(--card-width); touch-action: none; user-select: none; }
 .gofish-card img { pointer-events: none; }
+.gofish-card[data-reserved], .gofish-card[data-drag-source] .gofish-art { visibility: hidden; }
 .gofish-card:not(:disabled):is(:hover, :focus-visible, [aria-pressed="true"]) {
   box-shadow: inset 0 0 0 1px var(--deck-ink), 0 4px 6px #422b2466;
 }
@@ -302,9 +304,10 @@
   position: absolute;
   pointer-events: none;
   z-index: 3;
-  left: clamp(26px, var(--gf-drag-x), calc(100% - 26px));
-  top: clamp(29px, var(--gf-drag-y), calc(var(--gf-tags-y, 48%) - 37px));
+  left: var(--gf-drag-x);
+  top: var(--gf-drag-y);
 }
+.gofish-drag[data-docked] { top: calc(var(--gf-drag-y) - 29px - 8px); }
 .gofish-pair-pictures .gofish-face, .gofish-incoming .gofish-face, .gofish-mate .gofish-face, .gofish-drag .gofish-face {
   position: absolute;
   width: 52px;
@@ -319,6 +322,13 @@
   box-shadow: 0 3px 5px #24190955;
 }
 .gofish-pair-pictures { --gf-gap: 50px; }
+.gofish-pair-pictures[data-compact] { --gf-gap: 6px; }
+.gofish-pair-pictures[data-compact] .gofish-face {
+  width: 20px;
+  height: 24px;
+  border-radius: 4px;
+}
+.gofish-pair-pictures[data-compact] .gofish-face:last-child { top: 1px; }
 .gofish-pair-pictures[data-slot="landing"] { --gf-gap: var(--gf-landing-gap, 68px); z-index: 1; }
 .gofish-pair-pictures .gofish-face:first-child { left: calc(var(--gf-gap) / -2); }
 .gofish-pair-pictures .gofish-face:last-child { left: calc(var(--gf-gap) / 2); }

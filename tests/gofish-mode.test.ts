@@ -114,8 +114,8 @@ it("offers from the completed dinner and table, plays a seeded round and restore
     registry.update({ dt, time, x: 0, y: 0, brake: false, blocked: fade.active });
     await Promise.resolve();
   };
-  const until = async (ready: () => boolean) => {
-    for (let i = 0; i < 500 && !ready(); i++) await frame();
+  const until = async (ready: () => boolean, dt = 0.05) => {
+    for (let i = 0; i < 500 && !ready(); i++) await frame(dt);
     expect(ready(), JSON.stringify(mode.state())).toBe(true);
   };
   const key = (key: string) => registry.input({ kind: "key", key, keys: new Set(), repeat: false });
@@ -307,6 +307,7 @@ it("offers from the completed dinner and table, plays a seeded round and restore
       expect(registry.start("gofish", "debug")).toBe(true);
       await until(() => ui().step === "ask" && !!ui().choices.length);
       const initial = ui().round!;
+      const strawberrySlot = { word: "strawberry", index: initial.hands.learner.indexOf("strawberry") };
       expect(initial.hands.nora).toContain("strawberry");
       const deck = cardsOf(initial);
       const conserved = () => expect(cardsOf((mode.state() as { round: Round }).round)).toEqual(deck);
@@ -352,6 +353,7 @@ it("offers from the completed dinner and table, plays a seeded round and restore
       if (source === "pointer") {
         await until(() => ui().incoming === "strawberry");
         expect(ui().mate).toBe("strawberry");
+        expect(ui().handSlot).toEqual(strawberrySlot);
         const reach = actors.nora.joint("armR");
         const rest = reach.rotation.x;
         await frame(0.06);
@@ -363,7 +365,8 @@ it("offers from the completed dinner and table, plays a seeded round and restore
       expect((mode.state() as { asks: number }).asks).toBe(1);
       expect(ui().round!.hands.nora).not.toContain("strawberry");
       expect(ui().round!.pairs.learner).toHaveLength(0);
-      expect(ui()).toMatchObject({ incoming: null, mate: null, landing: { owner: "learner", word: "strawberry" } });
+      expect(ui()).toMatchObject({ incoming: null, mate: null, landing: { owner: "learner", word: "strawberry" },
+        handSlot: strawberrySlot });
       await frame(0.45);
       expect(ui().step).toBe("pair");
       expect(ui().choices.map(({ key }) => key)).toEqual(["gf_pair"]);
@@ -390,7 +393,7 @@ it("offers from the completed dinner and table, plays a seeded round and restore
           await until(() => !fade.active);
           await frame(0.4);
           expect(cues).toHaveLength(count);
-          expect(ui()).toMatchObject({ round: null, landing: null, line: null });
+          expect(ui()).toMatchObject({ round: null, landing: null, handSlot: null, line: null });
           expect(chimes()).toBe(before);
           continue;
         }
@@ -400,12 +403,15 @@ it("offers from the completed dinner and table, plays a seeded round and restore
       }
       expect(ui().round!.pairs.learner).toEqual(["strawberry"]);
       expect(ui().tallyPulse).toBe("learner");
+      expect(ui().handSlot).toEqual({ ...strawberrySlot, scored: true });
       expect(chimes()).toBe(before + 1);
       conserved();
       await frame(0.179);
       expect(ui().tallyPulse).toBe("learner");
+      expect(ui().handSlot).toEqual({ ...strawberrySlot, scored: true });
       await frame(0.002);
       expect(ui().tallyPulse).toBeNull();
+      expect(ui().handSlot).toBeNull();
       if (source === "drag") {
         await until(() => ui().step === "ask" && !!ui().choices.length);
         const round = ui().round!;
@@ -422,9 +428,9 @@ it("offers from the completed dinner and table, plays a seeded round and restore
         expect(chimes()).toBe(before + 2);
         expect(ui()).toMatchObject({ busy: true, tallyPulse: "learner" });
         speechEnd(true);
-        const endedAt = time;
-        await until(() => ui().step === "ask" && !!ui().choices.length);
-        expect(time - endedAt).toBeLessThanOrEqual(0.25);
+        await until(() => ui().step === "ask" && !!ui().choices.length, 0.01);
+        expect(ui().tallyPulse).toBe("learner");
+        expect(ui().handSlot).toMatchObject({ word: hit.word, scored: true });
         expect(ui().line).toMatchObject({ key: "gf_pair", speaker: "learner" });
       }
       mode.exit(true);

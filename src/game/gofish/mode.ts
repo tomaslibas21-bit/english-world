@@ -22,7 +22,7 @@ import { isPhoneDevice, reducedMotion, richFx } from "../quality";
 import { STYLED } from "../style";
 import { DINING, DINING_SEATS, DINNER_PROPS, GOFISH_PROMPT, SEAT_HEIGHT, TABLETOP_CORNERS,
   DiningFrame, diningShot, hostBounds } from "./framing";
-import { deal, defaultTarget, finished, finishTurn, npcAsk, prepareTurn, resolveAsk, seededRandom, targets,
+import { deal, defaultTarget, finished, finishTurn, npcAsk, PLAYERS, prepareTurn, resolveAsk, seededRandom, targets,
   validAsk, type Ask, type Npc, type Player, type Round, type TurnResult, type Word, winner } from "./logic";
 import { PAIR_LAND, PAIR_SHOW, PILE_GAP, REVEAL_GAP, TableCards, pairPile } from "./props";
 import { sayItCard } from "./sayIt";
@@ -38,6 +38,11 @@ const TALLY_TIME = 0.18;
 const FACE_HALF_WIDTH = 26;
 const FACE_HALF_HEIGHT = 29;
 const TABLE_GUTTER = 8;
+const COMPACT_PILE_HALF = 13;
+const PILE_REVEAL_GUTTER = 9; // Keep the full 8px after positions are rounded for CSS.
+const PILE_CORNERS = {
+  dan: TABLETOP_CORNERS[0], nora: TABLETOP_CORNERS[2], learner: TABLETOP_CORNERS[1],
+};
 type RoomHost = {
   room(): Group | null;
   npc(id: Npc): GameCharacter | undefined;
@@ -117,6 +122,7 @@ class GoFishMode implements GameMode {
   private listener: Npc = "dan";
   private addressee: Player = "learner";
   private projection = new Vector3();
+  private projectPhoneCards?: () => void;
   private playback = new ModeDialogue({
     allowBrowserVoice: true,
     framePlayback: true,
@@ -391,7 +397,11 @@ class GoFishMode implements GameMode {
       if (view().step !== "listen") this.phase("listen");
       if (has && turn === "learner" && !reducedMotion()) {
         run.props.showMate(turn, ask.word);
-        if (run.phone) ui({ mate: ask.word });
+        ui({
+          mate: run.phone ? ask.word : null,
+          handSlot: { word: ask.word, index: hands.learner.indexOf(ask.word) },
+        });
+        this.projectPhoneCards?.();
       }
       if (!await this.say(run, ask.target, has ? YES : NO, turn)) return false;
     }
@@ -420,10 +430,12 @@ class GoFishMode implements GameMode {
     const { turn: owner } = round;
     const hostExchange = !!ask && owner !== "learner" && ask.target !== "learner";
     const still = reducedMotion();
+    const handSlot = owner === "learner" && pair ? { word: pair, index: run.round.hands.learner.indexOf(pair) } : null;
     const stagePair = () => {
       if (!pair) return;
       run.props.showPair(owner, pair, round.pairs[owner].length, still);
-      ui({ incoming: null, mate: null, landing: { owner, word: pair } });
+      ui({ incoming: null, mate: null, landing: { owner, word: pair }, ...(handSlot && { handSlot }) });
+      this.projectPhoneCards?.();
     };
     if (move) {
       const revealed = move.from === "pond" && owner === "learner";
@@ -434,6 +446,7 @@ class GoFishMode implements GameMode {
         drawn: revealed ? move.word : null,
         incoming: run.phone && incoming && !still ? move.word : null,
         mate: run.phone && incoming && !still ? pair ?? null : null,
+        ...(incoming && !still && handSlot && { handSlot }),
       });
       if (revealed && speechSupported()) {
         run.drawTime = 5;
@@ -448,6 +461,7 @@ class GoFishMode implements GameMode {
       }
       audio.sfx(revealed ? "cardFlip" : "cardSlide");
       if (duration && !still) run.props.slide(move.from, owner, round.pond.length, move.word, duration, !!pair);
+      if (incoming) this.projectPhoneCards?.();
       if (move.from !== "pond" && move.from !== "learner" && !still) run.reach = { host: move.from, elapsed: 0 };
       if (incoming && duration && hostExchange && !run.phone && richFx()) {
         const host = move.from as Npc;
@@ -455,9 +469,10 @@ class GoFishMode implements GameMode {
       }
       const reachedHand = () => {
         this.stopTracking(run);
+        if (pair && (incoming || handSlot)) stagePair();
+        else ui({ incoming: null, mate: null });
         this.sync(run, round);
-        ui({ drawn: run.drawTime ? move.word : null, incoming: null, mate: null });
-        if (incoming) stagePair();
+        ui({ drawn: run.drawTime ? move.word : null });
       };
       const slide = duration ? this.delay(run, duration, reachedHand) : Promise.resolve(true);
       if (!duration) reachedHand();
@@ -486,7 +501,7 @@ class GoFishMode implements GameMode {
         run.tallyTime = TALLY_TIME;
         flushSync(() => {
           this.sync(run, laid);
-          ui({ landing: null, tallyPulse: owner });
+          ui({ landing: null, tallyPulse: owner, ...(handSlot && { handSlot: { ...handSlot, scored: true } }) });
         });
         audio.sfx("pairChime");
       };
@@ -634,7 +649,9 @@ class GoFishMode implements GameMode {
         forearm.rotation.x += 0.5 * reach;
       }
     }
-    if (run.tallyTime > 0 && (run.tallyTime -= dt) <= 0) ui({ tallyPulse: null });
+    if (run.tallyTime > 0 && (run.tallyTime -= dt) <= 0) {
+      ui({ tallyPulse: null, ...(view().handSlot?.scored && { handSlot: null }) });
+    }
     if (run.wait && (run.wait.left -= dt) <= 0) {
       const { finish } = run.wait;
       run.wait = undefined;
@@ -648,7 +665,10 @@ class GoFishMode implements GameMode {
     const camera = this.host.rig.cam;
     const area = run.frame.update(camera, width, height, textSize, dt, reducedMotion());
     run.props.fitReveal(camera, width);
-    if (!overlay) return;
+    if (!overlay) {
+      this.projectPhoneCards = undefined;
+      return;
+    }
     const px = (name: string, n: number) => {
       const value = `${Math.round(n * 10) / 10}px`;
       if (overlay.style.getPropertyValue(name) !== value) overlay.style.setProperty(name, value);
@@ -658,25 +678,48 @@ class GoFishMode implements GameMode {
     const screenY = (point: Vector3) => (1 - point.y) * height / 2;
     const tableEdge = Math.max(...TABLETOP_CORNERS.map((corner) => screenY(project(corner))));
     const hostRow = Math.ceil(tableEdge) + TABLE_GUTTER;
-    const projectCard = (slot: string, point: Vector3, halfWidth: number, offsetX = 0, halfHeight = FACE_HALF_HEIGHT) => {
+    const projectCard = (slot: string, point: Vector3, halfWidth: number, offsetX = 0, halfHeight = FACE_HALF_HEIGHT,
+      left = area.left, right = area.right) => {
       const p = project(point);
-      px(`--gf-${slot}-x`, Math.max(area.left + halfWidth, Math.min(area.right - halfWidth, screenX(p))) + offsetX);
+      px(`--gf-${slot}-x`, Math.max(left + halfWidth, Math.min(right - halfWidth, screenX(p))) + offsetX);
       px(`--gf-${slot}-y`, Math.min(hostRow - TABLE_GUTTER - halfHeight, Math.max(area.top + halfHeight, screenY(p))));
     };
     px("--gf-table-left", area.left);
     px("--gf-table-right", area.right);
     px("--gf-tags-y", hostRow);
     for (const id of GOFISH_SPEAKER_NAMES) px(`--gf-${id}-name`, screenX(project(run.actors[id].face)) - area.left);
-    const { incoming, mate, landing, drawn } = view();
-    if (drawn) projectCard("drawn", pairPile("learner"), 51, 0, 50);
+    if (view().drawn) projectCard("drawn", pairPile("learner"), 51, 0, 50);
     if (run.phone) {
-      for (const id of ["learner", ...GOFISH_SPEAKER_NAMES] as const) projectCard(id, pairPile(id), PILE_GAP / 2 + FACE_HALF_WIDTH);
-      if (landing) {
-        px("--gf-landing-gap", run.props.faceSpacing);
-        projectCard("landing", run.props.movingAt, run.props.faceSpacing / 2 + FACE_HALF_WIDTH);
+      let left = area.left, right = area.right;
+      for (const id of PLAYERS) {
+        projectCard(id, pairPile(id), PILE_GAP / 2 + FACE_HALF_WIDTH);
+        const corner = project(PILE_CORNERS[id]);
+        const inset = TABLE_GUTTER + COMPACT_PILE_HALF;
+        const x = Math.max(area.left + inset, Math.min(area.right - inset,
+          screenX(corner) + (id === "nora" ? -inset : inset)));
+        px(`--gf-${id}-corner-x`, x);
+        const y = screenY(corner) + (id === "learner" ? -COMPACT_PILE_HALF : COMPACT_PILE_HALF);
+        px(`--gf-${id}-corner-y`, Math.min(tableEdge - COMPACT_PILE_HALF, Math.max(area.top + COMPACT_PILE_HALF, y)));
+        if (run.round.pairs[id].length) {
+          const clearance = COMPACT_PILE_HALF + PILE_REVEAL_GUTTER;
+          if (id === "nora") right = x - clearance;
+          else left = Math.max(left, x + clearance);
+        }
       }
-      if (incoming) projectCard("incoming", run.props.movingAt, FACE_HALF_WIDTH + run.props.incomingOffset, run.props.incomingOffset);
-      if (mate) projectCard("mate", run.props.receivingAt, FACE_HALF_WIDTH + REVEAL_GAP / 2, -REVEAL_GAP / 2);
+      // An async turn can stage new cards between frames. Project them before they are painted.
+      this.projectPhoneCards = () => {
+        const { incoming, mate, landing } = view();
+        const halfReveal = FACE_HALF_WIDTH + REVEAL_GAP / 2;
+        const projectFace = (slot: string, point: Vector3, halfWidth: number, offsetX = 0) =>
+          projectCard(slot, point, halfWidth, offsetX, FACE_HALF_HEIGHT, left, right);
+        if (landing) {
+          px("--gf-landing-gap", run.props.faceSpacing);
+          projectFace("landing", run.props.movingAt, run.props.faceSpacing / 2 + FACE_HALF_WIDTH);
+        }
+        if (incoming) projectFace("incoming", run.props.movingAt, FACE_HALF_WIDTH + run.props.incomingOffset, run.props.incomingOffset);
+        if (mate) projectFace("mate", run.props.receivingAt, halfReveal, -REVEAL_GAP / 2);
+      };
+      this.projectPhoneCards();
     }
   }
 
@@ -769,6 +812,7 @@ class GoFishMode implements GameMode {
     this.host.rig.stage = null;
     this.host.rig.cam.zoom = 1;
     this.host.rig.cam.clearViewOffset();
+    this.projectPhoneCards = undefined;
     this.run = null;
   }
 
@@ -781,7 +825,7 @@ class GoFishMode implements GameMode {
       run.closing = true;
       this.closeDraw(run);
       run.props.endPair();
-      ui({ incoming: null, mate: null, landing: null, retry: false, turnPulse: null, tallyPulse: null });
+      ui({ incoming: null, mate: null, landing: null, handSlot: null, retry: false, turnPulse: null, tallyPulse: null });
     }
     const close = () => {
       if (run && this.run === run) {
