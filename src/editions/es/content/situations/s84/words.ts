@@ -580,7 +580,7 @@ export const eveningHints: Record<string, HintGroup> = {
     { id: "kc_volado_again", s: t("¿Un | volado?", "A | coin-toss?", "A coin toss?", { spain: t("¿Lo echamos | a cara o cruz?", "Shall-we-decide-it | by-heads-or-tails?", "Shall we flip for it?"), neutral: t("¿Lanzamos | una | moneda?", "Shall-we-toss | a | coin?", "Shall we toss a coin?") }), note: "Un volado is a Mexican way to say a coin toss." },
   ] },
   pc_check_coin_reply: { lt: "Pick a side of the peso", items: [
-    { id: "kc_eagle", s: t("Elijo | águila.", "I-choose | eagle.", "I pick heads."), note: "Águila and sol mean heads and tails when you call a Mexican coin toss." },
+    { id: "kc_eagle", s: t("Elijo | águila.", "I-choose | eagle.", "I pick heads."), note: "Águila = heads, sol = tails (a Mexican coin)." },
     { id: "kc_sun", s: t("Elijo | sol.", "I-choose | sun.", "I pick tails.") },
   ] },
   pc_check_under_reply: { lt: "Toss again or split the check", items: [
