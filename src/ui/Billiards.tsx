@@ -24,14 +24,14 @@ const opponentLabels = mapleHarbor ? {
   name: "Tina",
   won: "Laimėjo Tina", // i18n-ok: Maple Harbor only.
   turn: "Tinos eilė", // i18n-ok: Maple Harbor only.
-  listen: "Ką paskelbė Tina? Pasirink kamuolį ir kišenę.", // i18n-ok: Maple Harbor only.
+  listen: "Ką paskelbė Tina? Pasirink rutulį ir kišenę.", // i18n-ok: Maple Harbor only.
   called: "Tina paskelbė:", // i18n-ok: Maple Harbor only.
   understood: "Suprasti Tinos skelbimai",
 } : {
   name: L("Don Memas"),
   won: L("Laimėjo Don Memas"),
   turn: L("Don Memo eilė"),
-  listen: L("Ką paskelbė Don Memas? Pasirink kamuolį ir kišenę."),
+  listen: L("Ką paskelbė Don Memas? Pasirink rutulį ir kišenę."),
   called: L("Don Memas paskelbė:"),
   understood: L("Suprasti Don Memo skelbimai"),
 };
@@ -196,15 +196,15 @@ export function BilliardsOverlay({ touch }: { touch: boolean }) {
       </>}
       {picking && <>
         <div className="bl-instruction">
-          <h2>{phase === "listen" ? opponentLabels.listen : L("Paskelbk smūgį: pasirink kamuolį ir kišenę.")}</h2>
+          <h2>{phase === "listen" ? opponentLabels.listen : L("Paskelbk smūgį: pasirink rutulį ir kišenę.")}</h2>
           {phase === "listen" && <div className="bl-listen-actions"><button className="bl-replay" disabled={state.replaying} onClick={() => act("replay")}>
             <Icon name="speaker" size={15} />{L("Klausyti dar kartą")}
           </button><SayIt game="billiards" cue={state.replaying ? null : sayIt} /><PhraseChooser entries={entries} targetOnly={false} /></div>}
           {phase === "call" && <PhraseChooser entries={entries} targetOnly={false} />}
         </div>
         {showCall && <Speech line={call} />}
-        <div className="bl-chip-heading">{L("Kamuolys")}</div>
-        <div className="bl-ball-chips" data-pad-grid role="group" aria-label={L("Kamuolys")}>
+        <div className="bl-chip-heading">{L("Rutulys")}</div>
+        <div className="bl-ball-chips" data-pad-grid role="group" aria-label={L("Rutulys")}>
           {[...available].sort((a, b) => a - b).map((id) => <button key={id} className="bl-ball-option" data-ball={id} data-pad-answer aria-pressed={id === selection.ball}
             disabled={state.replaying} onClick={() => act("ball", String(id))}><BallBadge id={id} down={false} /></button>)}
         </div>
@@ -251,7 +251,7 @@ export function BilliardsOverlay({ touch }: { touch: boolean }) {
       rows={[
         { label: L("Pataikyti paskelbti smūgiai"), value: <><ScoreNumber value={result.called} />/{result.shots}</> },
         { label: opponentLabels.understood, value: <><ScoreNumber value={result.understood} />/{result.listens}</> },
-        { label: L("Įmušti tavo kamuoliai"), value: <><ScoreNumber value={result.sunk} />/4</> },
+        { label: L("Įmušti tavo rutuliai"), value: <><ScoreNumber value={result.sunk} />/4</> },
       ]}
       again={{ label: L("Dar vieną partiją"), run: () => act("again") }}
       done={{ label: cabinet ? RETURN_TO_ARCADE : L("Baigti"), run: () => game?.modeExit() }}>
