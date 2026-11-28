@@ -258,7 +258,7 @@ const surf: SituationDef = {
     reef: [t("See | the | pier? | The | rocks | are | by | the | lighthouse.", "Matote | — | prieplauką? | — | uolos | yra | prie | — | švyturio.", "Matote prieplauką? Uolos – prie švyturio.")],
     late: [t("Ten | minutes | is | fine. | After | that, | it's | {$price} | for | the | extra | half | hour.", "Dešimt | minučių | yra | gerai. | Po | to | kainuos | {$price} | už | — | papildomą | pusę | valandos.", "Galite vėluoti dešimt minučių. Vėliau už papildomą pusvalandį mokėsite {$price}.")],
     waves_today: [t("Waves | are | about | two | feet. | Light | wind, | low | tide.", "Bangos | yra | maždaug | dviejų | pėdų. | Silpnas | vėjas, | atoslūgis | —.", "Bangos maždaug dviejų pėdų. Vėjas silpnas, dabar atoslūgis.")],
-    swim: [t("Tell | me | before | we | go | in. | Let's stay | near | shore.", "Pasakykite | man | prieš | mums | einant | į vandenį. | Likime | prie | kranto.", "Pasakykite man prieš lipdami į vandenį. Laikykimės prie kranto.")],
+    swim: [t("Well, | tell | me | before | we | go | in. | Let's stay | near | shore.", "Na, | pasakykite | man | prieš | mums | einant | į vandenį. | Likime | prie | kranto.", "Na, pasakykite man prieš lipdami į vandenį. Laikykimės prie kranto.")],
     nayeli_from: [t("I | grew up | in | Maple Harbor.", "Aš | užaugau | — | Maple Harbore.", "Užaugau Maple Harbore.")],
     nayeli_name: [t("I'm | Maren | Pike. | I | teach | surfing | here.", "Aš esu | Maren | Pike. | Aš | mokau | čiuožti banglente | čia.", "Aš – Maren Pike. Čia mokau čiuožti banglente.")],
     ok: [
