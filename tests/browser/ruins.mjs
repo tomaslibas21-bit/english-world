@@ -8,7 +8,7 @@
 // WORLD_TEST_URL=http://127.0.0.1:8186 WORLD_PLAYWRIGHT_MODULE=/path/to/playwright-core/index.mjs node tests/browser/ruins.mjs [--shots=<dir>]
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
-if (process.env.B22_TAG?.startsWith("pc-ruins")) process.env.B22_EVERY ??= "100";
+if (process.env.B22_TAG?.startsWith("pc-ruins")) process.env.B22_EVERY ??= "60";
 const { chromium } = await import(process.env.WORLD_PLAYWRIGHT_MODULE || "playwright");
 const base = process.env.WORLD_TEST_URL || "http://127.0.0.1:8186";
 const storage = process.env.WORLD_STORAGE || "puerto-colibri";
@@ -62,12 +62,23 @@ const CHATS = [
   { npc: "rosario", sit: "x08-rosario", line: "is_iguana", prop: "stone", phrase: /¿Muerde\?|¿Quién es Pepe\?/, says: ["Sí, mucho calor.", "No. ¿Quién es Pepe?", "¿Muerde?", "Muchas gracias."], heard: /iguana/ },
 ];
 
-const browser = await chromium.launch({ channel: process.env.WORLD_BROWSER_CHANNEL || "chromium", headless: true, ignoreDefaultArgs: ["--mute-audio"], args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
-try {
-  for (const [label, viewport, mobile] of [["computer", { width: 1280, height: 800 }, false], ["phone", { width: 375, height: 667 }, true]]) {
+const devices = [["computer", { width: 1280, height: 800 }, false], ["phone", { width: 375, height: 667 }, true]];
+const selected = process.env.WORLD_RUINS_DEVICE;
+assert(!selected || devices.some(([label]) => label === selected), "WORLD_RUINS_DEVICE must be computer or phone");
+const failures = [];
+for (const [label, viewport, mobile] of devices.filter(([label]) => !selected || selected === label)) {
+  let browser;
+  try {
+    browser = await chromium.launch({ channel: process.env.WORLD_BROWSER_CHANNEL || "chromium", headless: true, ignoreDefaultArgs: ["--mute-audio"], args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
+    const findings = [];
     const check = (name, value, detail) => {
       assert(value, `${label}: ${name}: ${JSON.stringify(detail)}`);
       console.log("ok", `${label}: ${name}`, detail === undefined ? "" : JSON.stringify(detail).slice(0, 300));
+    };
+    // Keep recording after a visual regression so the rest of this route can still be reviewed.
+    const inspect = (...args) => {
+      try { check(...args); }
+      catch (error) { findings.push(error); console.error(error.message); }
     };
     const ctx = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile });
     const page = await ctx.newPage();
@@ -88,6 +99,7 @@ try {
     for (;;) {
       const st = await page.evaluate(() => { window.__step?.(2); return window.__ew?.store?.getState().screen ?? "loading"; }).catch(() => "navigating");
       if (st === "play") break;
+      assert(!(await page.locator(".startup-error").isVisible()), "town startup failed before the replay could begin");
       assert(Date.now() - t0 < 240000, "the game did not start: " + st);
       await new Promise((r) => setTimeout(r, 300));
     }
@@ -125,9 +137,11 @@ try {
       const { covers } = await import("/src/game/talkShot.ts");
       const { game } = window.__ew;
       const toHex = (linear) => Math.round(255 * (linear < 0.0031308 ? 12.92 * linear : 1.055 * linear ** (1 / 2.4) - 0.055));
-      const pigment = ({ face, object }) => {
+      const pigment = (hit) => {
+        if (!hit?.face) return "";
+        const { face, object } = hit;
         const c = object.geometry.attributes.color;
-        if (!face || !c) return "";
+        if (!c) return "";
         return [c.getX(face.a), c.getY(face.a), c.getZ(face.a)].map((value) => toHex(value).toString(16).padStart(2, "0")).join("");
       };
       const groups = {
@@ -135,6 +149,47 @@ try {
         stone: ["526940", "6c7a4d", "788c52", "b8a652", "302c20"],
       };
       const ray = new game.raycaster.constructor();
+      const drawn = (root, camera) => {
+        const meshes = [];
+        root.traverseVisible((o) => {
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          if (o.isMesh && o.layers.test(camera.layers) && mats.some((m) => m?.visible && m.colorWrite && m.opacity > 0)) meshes.push(o);
+        });
+        return meshes;
+      };
+      const hits = (camera, point, meshes, depth = 0.08) => {
+        const direction = point.clone().sub(camera.position);
+        ray.set(camera.position, direction.clone().normalize());
+        ray.near = camera.near;
+        ray.far = direction.length() + depth;
+        return ray.intersectObjects(meshes, false).find(({ object, face }) => {
+          const mat = Array.isArray(object.material) ? object.material[face?.materialIndex] : object.material;
+          return mat?.visible && mat.colorWrite && mat.opacity > 0;
+        });
+      };
+      window.ruinsGatewayFrame = (gate) => {
+        const camera = game.rig.cam, walker = game.player.root.position;
+        const actor = game.npcs.find((n) => n.id === "custodio");
+        camera.updateMatrixWorld();
+        game.scene.updateMatrixWorld(true);
+        const scenery = drawn(game.town.group, camera);
+        const learner = drawn(game.player.root, camera);
+        const clear = (point) => {
+          const ndc = point.clone().project(camera);
+          return ndc.z > -1 && ndc.z < 1 && Math.abs(ndc.x) < 0.96 && Math.abs(ndc.y) < 0.96
+            && !hits(camera, point, learner, -0.03) && !hits(camera, point, scenery, -0.03);
+        };
+        const efra = clear(actor.ch.headJoint.getWorldPosition(walker.clone()));
+        const flagstones = Array.from({ length: 9 }, (_, i) => walker.clone().set(gate.x - 0.9 - i * 1.15, 0.075, gate.z - i * 0.0375));
+        const flag = flagstones.find((p) => p.x < walker.x - 0.65 && p.x > walker.x - 2.6 &&
+          [-0.2, 0, 0.2].filter((dx) => [0.2, 0.29, 0.38].some((dz) => {
+            const edge = p.clone().setX(p.x + dx).setZ(p.z + dz);
+            return clear(edge) && ["cfc6ad", "c2b89e"].includes(pigment(hits(camera, edge, scenery, 0.18)));
+          })).length >= 2);
+        const labels = game.npcs.filter((n) => ["custodio", "pintora", "rosario"].includes(n.id)
+          && n.tag.style.display !== "none" && Number(n.tag.style.opacity) === 1).map((n) => n.id);
+        return { efra, flag: flag?.x ?? null, labels, x: walker.x, z: walker.z, speed: game.rig.motion.speed };
+      };
       window.ruinsComposition = (id) => {
         const camera = game.rig.cam, layout = game.talkCamera?.layout;
         if (!layout) return null;
@@ -150,23 +205,25 @@ try {
         const inside = ([x, y, z]) => x >= layout.picture.x0 && x <= layout.picture.x1 && y >= layout.picture.y0 && y <= layout.picture.y1
           && z > -1 && z < 1 && !layout.obstacles.some((box) => x > box.x0 && x < box.x1 && y > box.y0 && y < box.y1);
         const head = actor.headJoint.getWorldPosition(ref.point.clone());
-        if (!ref.silhouette) return { pass: [head, ref.point, ...ref.frame].every((p) => inside(project(p))) };
-        const meshes = [];
-        game.scene.traverseVisible((o) => {
-          const mats = Array.isArray(o.material) ? o.material : [o.material];
-          if (o.isMesh && o.layers.test(camera.layers) && mats.some((m) => m?.visible && m.colorWrite && m.opacity > 0)) meshes.push(o);
-        });
+        if (ref.kind === "point") {
+          const rig = actor.naturalRig();
+          const arms = [[rig.upperL, rig.foreL], [rig.upperR, rig.foreR]].map(([upper, fore]) => {
+            const shoulder = upper.getWorldPosition(ref.point.clone());
+            const tip = fore.localToWorld(ref.point.clone().set(0, -rig.handLength, 0));
+            return { tip, aim: tip.clone().sub(shoulder).normalize().dot(ref.point.clone().sub(shoulder).normalize()) };
+          }).sort((a, b) => b.aim - a.aim);
+          const { tip, aim } = arms[0];
+          const learner = drawn(game.player.root, camera);
+          const line = Array.from({ length: 17 }, (_, i) => tip.clone().lerp(ref.point, i / 16));
+          const covered = line.map((p, i) => hits(camera, p, learner, -0.02) ? i : -1).filter((i) => i >= 0);
+          const inPicture = [head, ...ref.frame, ...line].every((p) => inside(project(p)));
+          return { pass: aim > 0.85 && inPicture && !covered.length, aim, inPicture, covered, tip: project(tip), tread: project(ref.point) };
+        }
+        const meshes = drawn(game.scene, camera);
         const samples = ref.silhouette.samples.map(project);
         const visible = ref.silhouette.samples.filter((point, i) => {
           if (!inside(samples[i])) return false;
-          const direction = point.clone().sub(camera.position);
-          ray.set(camera.position, direction.clone().normalize());
-          ray.near = camera.near;
-          ray.far = direction.length() + 0.08;
-          const hit = ray.intersectObjects(meshes, false).find(({ object, face }) => {
-            const mat = Array.isArray(object.material) ? object.material[face?.materialIndex] : object.material;
-            return mat?.visible && mat.colorWrite && mat.opacity > 0;
-          });
+          const hit = hits(camera, point, meshes);
           return !!hit && hit.point.distanceTo(point) < 0.23 && groups[ref.prop].includes(pigment(hit));
         }).map(project);
         const span = visible.length && Math.max(...visible.flatMap((a) => visible.map((b) => Math.hypot(a[0] - b[0], a[1] - b[1]))));
@@ -209,20 +266,37 @@ try {
         if (s.held) {
           if (s.line === chat.line && !chat.framed && !(s.pose === chat.prop && s.weight > 0.95)) continue;
           if (s.line === chat.line && !chat.framed) {
-            const inspect = (id) => window.ruinsComposition(id);
-            const composed = await ev(inspect, chat.sit);
-            check(`${chat.npc}: ${chat.line} shows the speaker and the unobstructed ${chat.prop}`, composed?.pass, composed);
-            if (chat.prop === "canvas" && !mobile) {
+            const composition = (id) => window.ruinsComposition(id);
+            const composed = await ev(composition, chat.sit);
+            inspect(`${chat.npc}: ${chat.line} shows the speaker and the unobstructed ${chat.prop}`, composed?.pass, composed);
+            await shot(`2-${chat.npc}-${chat.prop}`);
+            if (chat.prop === "stairs") {
+              const sightlines = [composed];
+              for (let i = 0; i < 3; i++) {
+                await step(7);
+                sightlines.push(await ev(composition, chat.sit));
+              }
+              inspect("Efraín's extended fingertip stays clear of the learner all the way to the first tread",
+                sightlines.every((line) => line?.pass), sightlines);
+            }
+            if (chat.prop === "canvas") {
               await step(9);
-              const early = await ev(inspect, chat.sit);
+              const early = await ev(composition, chat.sit);
               await step(14);
-              const late = await ev(inspect, chat.sit);
-              check("Citlali's hand crosses the colored canvas while the shot holds",
-                late?.pass && early.hand >= 0 && late.hand >= 0 && Math.abs(early.hand - late.hand) >= 7
+              const late = await ev(composition, chat.sit);
+              inspect("Citlali's hand crosses the colored canvas while the shot holds",
+                late?.pass && early.hand >= 0 && late.hand >= 0 && Math.abs(early.hand - late.hand) >= (mobile ? 5 : 7)
                 && JSON.stringify(early.camera) === JSON.stringify(late.camera), { early, late });
             }
+            if (chat.prop === "stone") {
+              await step(18);
+              const gaze = await ev(() => {
+                const speaker = window.__talkNatural?.sample()?.speaker;
+                return { prop: speaker?.gazeTarget, yaw: speaker?.gazeYaw, pitch: speaker?.gazePitch };
+              });
+              inspect("Rosario looks toward Pepe during the held shot", gaze.prop === "stone" && Math.hypot(gaze.yaw, gaze.pitch) > 0.1, gaze);
+            }
             chat.framed = true;
-            await shot(`2-${chat.npc}-${chat.prop}`);
           }
           await ev(() => { window.releaseRuinsLine(); window.releaseRuinsLine = null; });
         }
@@ -236,7 +310,26 @@ try {
       const walk = await ev((id) => { const g = window.__ew.game, a = g.npcs.find((n) => n.id === id), t = a.approach ?? a.home; g.walkTo(t.x, t.z, { kind: "npc", id }); return { to: [t.x, t.z], path: g.autoPath?.length ?? 0 }; }, c.npc);
       check(`${c.npc}: there is a way to them` + (k ? "" : " from the beach's end"), walk.path > 0, walk);
       let started = false;
-      for (let i = 0; i < 500 && !started; i++) { await step(15); await real(15); started = await ev(() => window.__ew.store.getState().conv.active); }
+      const passage = [];
+      for (let i = 0; i < 800 && !started; i++) {
+        await step(k === 0 ? 3 : 15);
+        if (k === 0) {
+          const { x } = await here();
+          if (x <= GATE.x + 0.2 && x >= GATE.x - 2.8) {
+            passage.push(await ev((gate) => window.ruinsGatewayFrame(gate), GATE));
+          }
+        }
+        await real(15);
+        started = await ev(() => window.__ew.store.getState().conv.active);
+      }
+      if (k === 0) {
+        const obscured = passage.filter(({ efra, flag }) => !efra || flag === null);
+        inspect("Efraín and the next flagstone stay visible together at walking speed through the arch",
+          passage.length >= 8 && passage.at(-1).x < GATE.x - 2.4 && passage.every(({ speed }) => speed > 2.5 && speed < 5.2)
+          && obscured.length === 0, { samples: passage.length, obscured });
+        inspect("Efraín has the only full-opacity resident label in the arch",
+          passage.some(({ labels }) => labels.includes("custodio")) && passage.every(({ labels }) => labels.every((id) => id === "custodio")), passage);
+      }
       const conv = await ev(() => { const s = window.__ew.store.getState().conv, g = window.__ew.game, p = g.player.root.position; return { sit: s.sitId, npc: s.npcId, at: [+p.x.toFixed(1), +p.z.toFixed(1)], mode: g.rig.mode }; });
       check(`${c.npc}: arriving starts their chat` + (k ? "" : ", inside the walls (in through the gateway)"), started && conv.sit === c.sit && conv.npc === c.npc && conv.at[0] < GATE.x - 0.8, conv);
       await page.locator(".scene-start").click();
@@ -258,8 +351,17 @@ try {
       check(`${c.npc}: talked through and completed`, done === 1 && heard.some((l) => c.heard.test(l)), { done, heard: heard.slice(-3) });
       check(`${c.npc}: the physical gesture played`, c.framed);
       const card = page.locator(".ended-box");
-      const phrase = await card.locator(".ended-phrase-en").textContent();
-      check(`${c.npc}: the card keeps the local reply`, c.phrase.test(phrase), phrase);
+      const phrase = await card.locator(".ended-phrase-target").textContent();
+      inspect(`${c.npc}: the card keeps the local reply`, c.phrase.test(phrase), phrase);
+      const stamp = await ev((id) => {
+        const { toasts, townToasts } = window.__ew.store.getState();
+        return [...toasts, ...townToasts.map(({ toast }) => toast)].some((toast) => toast.kind === "stamp" && toast.sitId === id);
+      }, c.sit);
+      inspect("the header stays at 2/2 and the visit stamp appears with the keepsake",
+        !stamp && await page.locator(".mission-count").textContent() === "2/2"
+        && await page.locator(".mission-now").textContent() === ""
+        && await card.locator(".ended-rewards .stars .on").count() > 0
+        && await card.locator(":scope > :first-child").evaluate((node) => node.classList.contains("ended-phrase")));
       const resume = card.getByRole("button", { name: "Continue", exact: true });
       const exit = page.locator(".convo-head").getByRole("button", { name: "Exit", exact: true });
       const geometry = await resume.evaluate((button) => {
@@ -273,11 +375,11 @@ try {
           secondary: style(destination.querySelector("button")), dest: destination.dataset.sit,
           localFirst: card.querySelector(".ended-secondary").getBoundingClientRect().bottom <= destination.getBoundingClientRect().top };
       });
-      check("Continue below the phrase, visible at 44 px, with the airport secondary", geometry.h >= 44
+      inspect("Continue below the phrase, visible at 44 px, with the airport secondary", geometry.h >= 44
         && geometry.top >= Math.max(geometry.rewards ?? 0, geometry.phrase) && geometry.bottom <= Math.min(geometry.viewport, geometry.cardBottom)
         && geometry.scroll === 0 && geometry.primary !== geometry.secondary && geometry.dest === airport && geometry.localFirst, geometry);
       const exitBox = await exit.boundingBox();
-      check("Exit is the last header action with a 44 px target", exitBox.height >= 44 && exitBox.width >= 44
+      inspect("Exit is the last header action with a 44 px target", exitBox && exitBox.height >= 44 && exitBox.width >= 44
         && await exit.evaluate((b) => b === b.parentElement.lastElementChild && b.hasAttribute("data-pad-back")), exitBox);
       await shot(`3-${c.npc}-continue`);
       const read = () => {
@@ -301,10 +403,10 @@ try {
       check("Continue stays on the lawn with the current objective", !start.active && before.objective
         && start.objective === before.objective && settled.objective === before.objective
         && JSON.stringify(start.at) === JSON.stringify(before.at) && JSON.stringify(settled.at) === JSON.stringify(before.at), { before: before.at, settled: settled.at, objective: start.objective });
-      check("the presented camera and projection are preserved at the handoff", JSON.stringify(start.pos) === JSON.stringify(before.pos)
+      inspect("the presented camera and projection are preserved at the handoff", JSON.stringify(start.pos) === JSON.stringify(before.pos)
         && JSON.stringify(start.rotation) === JSON.stringify(before.rotation)
         && start.lens.every((v, i) => Math.abs(v - before.lens[i]) < 1e-8));
-      check("at 100 and 400 ms the camera stays clear of the head and eases the lens", [start, early, settled].every((p) => p.distance > 0.95)
+      inspect("at 100 and 400 ms the camera stays clear of the head and eases the lens", [start, early, settled].every((p) => p.distance > 0.95)
         && early.lens.some((v, i) => Math.abs(v - start.lens[i]) > 1e-4)
         && early.lens.some((v, i) => Math.abs(v - settled.lens[i]) > 1e-4), { distance: [start, early, settled].map((p) => p.distance) });
       const chip = page.locator(".objective-card[data-title-only] .objective-summary");
@@ -321,7 +423,7 @@ try {
 
     // Walk from the chat spot along the clear side of the bench, then turn toward the stone.
     const toPepe = [-133.7, -67.05];
-    await ev(([x, z]) => window.__ew.game.walkTo(x, z), toPepe);
+    await ev(([x, z]) => window.__ew.game.walkTo(x, z, { kind: "point" }), toPepe);
     for (let i = 0; i < 60; i++) {
       await step(6);
       if (!(await ev(() => window.__ew.game.autoPath))) break;
@@ -379,7 +481,7 @@ try {
       if (p.z < T.z + 1.46) break;
     }
     const beforeTreads = await here();
-    await ev(() => {
+    await ev(({ mobile, stopZ }) => {
       const { game } = window.__ew;
       window.ruinsSummitFrame = () => {
         const cam = game.rig.cam, p = game.player.root.position;
@@ -394,16 +496,24 @@ try {
           camera: cam.position.toArray(), rotation: cam.quaternion.toArray(), t: performance.now() };
       };
       window.ruinsSummitFrames = [];
-      window.__watchRuinsFrame = () => window.ruinsSummitFrames.push(window.ruinsSummitFrame());
+      window.ruinsStoppedAt = null;
+      window.__watchRuinsFrame = () => {
+        const frame = window.ruinsSummitFrame();
+        window.ruinsSummitFrames.push(frame);
+        if (window.ruinsStoppedAt === null && frame.z <= stopZ) {
+          if (mobile) game.setJoystick(0, 0);
+          else game.keys.delete("w");
+          window.ruinsStoppedAt = frame.t;
+        }
+      };
       window.__realRuins(true);
-    });
+    }, { mobile, stopZ: T.z - 0.93 });
     const summitFrame = () => ev(() => window.ruinsSummitFrame());
-    for (let i = 0; i < 40; i++) {
-      await page.waitForTimeout(70);
-      if ((await here()).z < T.z - 0.93) break;
+    for (let i = 0; i < 120; i++) {
+      await page.waitForTimeout(50);
+      if (await ev(() => window.ruinsStoppedAt !== null && performance.now() - window.ruinsStoppedAt >= 1400)) break;
     }
     await steerUp(false);
-    for (let i = 0; i < 13; i++) await page.waitForTimeout(100);
     const frames = await ev(() => {
       window.__realRuins(false);
       window.__watchRuinsFrame = undefined;
@@ -414,12 +524,14 @@ try {
       && beforeTreads.y < 4.2 && top.y > LANDING.y - 0.12 && top.z < T.z - 0.3, { foot, half, beforeTreads, top });
     const final = frames.filter((f) => f.y >= 4.7);
     const stationary = final.filter((f) => Math.abs(f.z - top.z) < 0.025);
-    check("feet and doorway stay visible on the final treads and first stationary second",
-      final.some((f) => f.y < 5.28) && stationary.length >= 6 && stationary.at(-1).t - stationary[0].t >= 900
+    const treads = [1, 2].map((n) => ({ low: 5.3 * (24 - n) / 24, high: 5.3 * (25 - n) / 24 }));
+    inspect("feet and doorway stay visible on both final treads and for a stationary second",
+      treads.every(({ low, high }) => frames.some((f) => f.y >= low && f.y < high))
+      && stationary.length >= 6 && stationary.at(-1).t - stationary[0].t >= 1000
       && final.every((f) => f.feet.visible && f.door.visible), { frames: final.length, stationary: stationary.length,
         covered: final.filter((f) => !f.feet.visible || !f.door.visible).slice(0, 2) });
     const angularJump = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a.rotation.reduce((dot, v, j) => dot + v * b.rotation[j], 0))));
-    check("the landing has a continuous three-quarter camera move", final.slice(1).every((f, i) =>
+    inspect("the landing has a continuous three-quarter camera move", final.slice(1).every((f, i) =>
       angularJump(final[i], f) < 0.06 + (f.t - final[i].t) * 0.0016), final.length);
     await shot("6-landing");
     const sounds = await ev(() => ({ steps: window.ruinsFootfalls, surf: window.ruinsSurf }));
@@ -439,7 +551,7 @@ try {
     await page.keyboard.up("w");
     const held = await here();
     check("the temple's front holds: nobody walks into it or off the landing", held.z > T.z - 1.85 && Math.abs(held.y - LANDING.y) < 0.05, held);
-    await ev(([x, z]) => window.__ew.game.walkTo(x, z), [T.x, FOOT + 2]);
+    await ev(([x, z]) => window.__ew.game.walkTo(x, z, { kind: "point" }), [T.x, FOOT + 2]);
     for (let i = 0; i < 400; i++) { await step(10); await real(10); if (await ev(() => !window.__ew.game.autoPath)) break; }
     const down = await here();
     check("and down again onto the lawn", down.y === 0 && down.z > FOOT, down);
@@ -459,8 +571,14 @@ try {
       if (audit.error) console.log("skipped: the walk-out audit (no dev server):", audit.error.slice(0, 80));
       else check("no way out of the town, the cenote's grounds or the ruins", audit.outside === 0, audit);
     }
-    check("no page errors", errors.length === 0, errors);
-    await ctx.close();
+    inspect("no page errors", errors.length === 0, errors);
+    if (findings.length) throw new AggregateError(findings, `${label}: ${findings.length} replay checks failed`);
+  } catch (error) {
+    console.error(`ruins: ${label} failed`, error);
+    failures.push(error);
+  } finally {
+    await browser?.close().catch((error) => failures.push(error));
   }
-  console.log("ruins: all checks passed");
-} finally { await browser.close(); }
+}
+if (failures.length) throw new AggregateError(failures, "ruins replay failed");
+console.log("ruins: all checks passed");

@@ -159,6 +159,12 @@ const JOG_AFTER = 1.5, JOG_EASE = 0.9;
 
 /** Where the learner stands in the airport on the very first visit, just off the plane. */
 const ARRIVAL = { x: -14, z: -1, rot: Math.PI };
+const RUINS_GATEWAY = THEME.ruins?.walk ? {
+  x: THEME.ruins.x + RUINS.e + 0.7,
+  z: THEME.ruins.z + RUINS.gate,
+  halfWidth: RUINS.gateHalf,
+} : undefined;
+const RUINS_RESIDENTS = new Set(["custodio", "pintora", "rosario"]);
 const isCall = (s: SituationMeta) => s.mode === "phone" || s.mode === "video" || s.location === "phone";
 const cenoteGrounds = THEME.cenote?.open && groundsBounds(THEME.cenote.x, THEME.cenote.z, WORLD.minX);
 /** A point `d` metres in front of someone facing `rot` (0 = +Z), turned towards them. */
@@ -3776,6 +3782,8 @@ export class Game implements GameApi {
     const actorTalk = talking && !!this.talkNpc && this.rig.mode === "talk";
     const readingCabinet = mode?.id === "arcade";
     const walker = this.player.root.position;
+    this.rig.gateway = this.zone.id === "town" && !blocked && !mode && !riding && !this.swimming
+      ? RUINS_GATEWAY : undefined;
     const ruinsGround = !blocked && !mode && !riding && this.ruinsUnderfoot(walker.x, walker.z);
     const ruins = THEME.ruins;
     const topZ = (ruins?.z ?? 0) + RUINS.stairs.top;
@@ -4751,11 +4759,20 @@ export class Game implements GameApi {
       }
     }
     const obj = this.currentObjective();
+    const walker = this.player.root.position;
+    const gate = this.zone.id === "town" ? RUINS_GATEWAY : undefined;
+    const inRuinsPassage = gate && walker.x > gate.x - 6 && walker.x < gate.x + 4
+      && Math.abs(walker.z - gate.z) < gate.halfWidth + 0.5;
+    const approachedResident = inRuinsPassage && (this.autoTarget?.kind === "npc" && this.autoTarget.id
+      && RUINS_RESIDENTS.has(this.autoTarget.id) ? this.autoTarget.id : "custodio");
     // in a conversation the header names the person and every line its speaker: no tags over heads
     const talking = !!this.session?.active, modeMenu = useStore.getState().hud.modeScreen?.kind === "menu";
     const shown: { n: NpcActor; x: number; y: number; dist: number }[] = [];
     for (const n of this.npcs) {
-      if (this.poolCompanion(n.id)) { n.tag.style.display = "none"; continue; }
+      if (this.poolCompanion(n.id) || (approachedResident && n.id !== approachedResident && RUINS_RESIDENTS.has(n.id))) {
+        n.tag.style.display = "none";
+        continue;
+      }
       const p = n.ch.root.position;
       const floor = HOTEL_POOL_ENABLED && n.id === "vale" ? p.y : 0;
       v.set(p.x, floor + n.ch.height + (n.sit ? -0.1 : 0.45) + (n.alux ? n.ch.lift ?? 0 : 0), p.z);
@@ -4770,7 +4787,7 @@ export class Game implements GameApi {
       const isObj = !!obj && !isCall(obj) && (obj.npc === n.id || ((obj.npc === "sam" || obj.npc === "emma") && (n.id === "sam" || n.id === "emma")));
       n.tag.classList.toggle("objective", isObj && !talking);
       n.tag.classList.toggle("quest-available", this.quests.marker(n.id));
-      n.tag.style.opacity = String(Math.max(0.35, 1 - (dist - 12) / 22));
+      n.tag.style.opacity = n.id === approachedResident ? "1" : String(Math.max(0.35, 1 - (dist - 12) / 22));
     }
     // Each tag takes the free spot nearest its person, the nearer people first: where it is; beside or above a tag
     // already placed (Kate and Paul at their table; below one only when nothing else is free); beside, below or above

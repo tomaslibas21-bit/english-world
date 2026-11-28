@@ -387,6 +387,7 @@ function EndCard({ sit }: { sit: SituationDef }) {
   const kind = keepsakeFor(sit.id);
   const light = game?.light;
   const stayOnLawn = !light && isRuinsChat(sit.id);
+  const ruinsStamp = completed && isRuinsChat(sit.id);
   const modeOffer = !light && game?.modeOffer(sit.id);
   const nextId = game?.nextScenarioId(sit.id);
   const next = nextId ? SITUATION_BY_ID[nextId] : undefined;
@@ -403,11 +404,11 @@ function EndCard({ sit }: { sit: SituationDef }) {
 
   return (
     <div className="yourturn ended-box" data-pad-scope="ended">
-      <div className="ended-heading">
+      {!ruinsStamp && <div className="ended-heading">
         {completed && <span className="ended-badge"><Icon name="check" size={17} strokeWidth={2.5} /></span>}
         <h2 className="ended-title">{completed ? L("Užduotis įvykdyta!") : L("Pokalbis baigtas")}</h2>
         {earned > 0 && <Stars n={earned} size={17} />}
-      </div>
+      </div>}
       {bestPhrase && <div className="ended-phrase">
         <div>
           <div className="ended-phrase-label">{bestPhrase.spoken ? L("Geriausiai pasakei") : L("Tavo frazė")}</div>
@@ -422,6 +423,7 @@ function EndCard({ sit }: { sit: SituationDef }) {
       </div>}
       {(completed || newExpressions.length > 0) && <div className="ended-rewards">
         {completed && kind && <div className="ended-keepsake"><KeepsakeIcon kind={kind} /> {L("Gavai {item}", { item: L(KIND[kind].accusative) })}</div>}
+        {ruinsStamp && earned > 0 && <Stars n={earned} size={17} />}
         {newExpressions.length > 0 && <div className="ended-sub">{L("Naujų frazių užrašinėje: {n}", { n: newExpressions.length })}</div>}
       </div>}
       {stayOnLawn && <button className="btn ended-continue" onClick={close}><Icon name="walk" size={18} /> {L("Tęsti")}</button>}
@@ -613,12 +615,13 @@ function Mission() {
   if (!items.length) return null;
   const done = items.filter((i) => i.done).length;
   const cur = items.find((i) => i.current) ?? items.find((i) => !i.done);
+  const announceCompletion = conv.completed && !isRuinsChat(conv.sitId);
   return (
-    <div className={"mission" + (conv.completed ? " complete" : "")}>
+    <div className={"mission" + (announceCompletion ? " complete" : "")}>
       <button className="mission-bar" onClick={() => setOpen(!open)} aria-expanded={open}>
         <span className="mission-count">{done}/{items.length}</span>
         <span className="mission-dots" aria-hidden>{items.map((i) => <i key={i.id} className={i.done ? "d" : i.current ? "c" : ""} />)}</span>
-        <span className="mission-now">{conv.completed ? <><Icon name="check" size={17} strokeWidth={2.25} className="done-ico" /> {L("Užduotis įvykdyta!")}</> : cur ? toImperative(cur.lt) : ""}</span>
+        <span className="mission-now">{announceCompletion ? <><Icon name="check" size={17} strokeWidth={2.25} className="done-ico" /> {L("Užduotis įvykdyta!")}</> : !conv.completed && cur ? toImperative(cur.lt) : ""}</span>
         <Icon name="chevronDown" size={18} className="chev" />
       </button>
       {open && (

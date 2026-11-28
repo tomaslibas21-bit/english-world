@@ -1195,7 +1195,7 @@ export function ruins(parts: Part[], x: number, z: number, atlas?: SignAtlas, wa
   }
   // the stairs up from the land, between two balustrades
   if (walk) {
-    const N = 24, S = RUINS.stairs, run = (S.foot - S.top) / N, rise = S.rise / N;
+    const S = RUINS.stairs, N = S.treads, run = (S.foot - S.top) / N, rise = S.rise / N;
     for (let i = 0; i < N; i++) add(box(3.4, 0.3, run + 0.02, 0, (i + 1) * rise - 0.15, S.foot - (i + 0.5) * run), GREY[i % 2 ? 2 : 0]);
   } else for (let i = 0; i < 12; i++) add(box(3.4, 0.44, 0.52, 0, 0.22 + i * 0.44, 5.0 - i * 0.48), GREY[i % 2 ? 2 : 0]);
   for (const s of [-1, 1]) add(box(0.55, 0.9, 7.6, 0, 0, 0).rotateX(0.76).translate(s * 1.98, 2.95, 2.35), GREY[3]);
@@ -1267,7 +1267,7 @@ export function ruins(parts: Part[], x: number, z: number, atlas?: SignAtlas, wa
  *  landing before the temple's doorways (half its width, its back: the temple's front), and what stands on the lawn. */
 export const RUINS = {
   w: -13.0, e: 9.8, n: 5.2, s: 16.6, gate: 7.5, gateHalf: 1.0,
-  stairs: { half: 1.7, foot: 5.26, top: -0.54, rise: 5.3 },
+  stairs: { half: 1.7, foot: 5.26, top: -0.54, rise: 5.3, treads: 24 },
   landing: { half: 3.8, back: -1.8 },
   platform: { x: 3.8, z: 13.3, w: 4.4, h: 0.5 },
   stela: { x: -8.6, z: 13.6 }, table: { x: 8.75, z: 10.7 }, easel: { x: -5.9, z: 6.75 }, stool: { x: -6.9, z: 7.7 },

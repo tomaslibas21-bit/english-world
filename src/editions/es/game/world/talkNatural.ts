@@ -10,7 +10,8 @@ export function ruinsTalkReferent(sit: string | null): TalkReferent | undefined 
   const at = (x: number, y: number, z: number) => new Vector3(ruins.x + x, y, ruins.z + z);
   switch (sit) {
     case "x06-custodio":
-      return { lines: ["climb", "up"], kind: "point", prop: "stairs", point: at(0, 0.38, stairs.foot + 0.18),
+      return { lines: ["climb", "up"], kind: "point", prop: "stairs", point: at(0, stairs.rise / stairs.treads + 0.02,
+        stairs.foot - (stairs.foot - stairs.top) / stairs.treads / 2),
         frame: [at(-stairs.half, 0.15, stairs.foot + 0.18), at(stairs.half, 0.9, stairs.foot - 0.85)] };
     case "x07-pintora": {
       const paintAt = (u: number, v: number) => at(easel.x + u, v * Math.cos(0.12) - 0.028 * Math.sin(0.12),

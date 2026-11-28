@@ -17,7 +17,7 @@ afterEach(() => {
 
 describe("ruins visit phrases", () => {
   it.each([
-    ["x06-custodio", ["Sí, es mi primera vez.", "¿Puedo subir?", "Muchas gracias."], /¿Puedo subir\?/],
+    ["x06-custodio", ["Sí, es mi primera vez.", "¿Puedo subir?", "Muchas gracias."], /^¿Puedo subir\?$/],
     ["x07-pintora", ["Me gusta mucho.", "Sí, un poco.", "Muchas gracias."], /Me gusta mucho/],
     ["x08-rosario", ["Sí, mucho calor.", "No. ¿Quién es Pepe?", "¿Muerde?", "Muchas gracias."], /¿Muerde\?|¿Quién es Pepe\?/],
   ] as const)("%s keeps the local utterance through a typed goodbye", async (id, turns, local) => {
@@ -39,6 +39,11 @@ describe("ruins visit phrases", () => {
       }
       expect(useStore.getState().conv).toMatchObject({ phase: "ended", completed: true, bestPhrase: { aboutVisit: true } });
       expect(useStore.getState().conv.bestPhrase?.en).toMatch(local);
+      const { conv, progress, toasts, townToasts } = useStore.getState();
+      expect(conv.checklist).toHaveLength(2);
+      expect(conv.checklist.every((item) => item.done)).toBe(true);
+      expect(progress.sits[id].completions).toBe(1);
+      expect([...toasts, ...townToasts.map(({ toast }) => toast)].some((toast) => toast.kind === "stamp" && toast.sitId === id)).toBe(false);
     } finally { session.close(); }
   });
 });

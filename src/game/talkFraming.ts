@@ -368,9 +368,20 @@ export class TalkFraming {
     const focus = head.middle.clone().addScaledVector(front, Math.min(0.18, apart * 0.05));
     focus.y -= 0.12;
     const silhouette = referent?.silhouette;
+    const pointRig = referent?.kind === "point" ? speaker.ch.naturalRig?.() : undefined;
+    const pointingHand = pointRig && referent && (() => {
+      const left = pointRig.upperL.getWorldPosition(new THREE.Vector3());
+      const right = pointRig.upperR.getWorldPosition(new THREE.Vector3());
+      const useLeft = left.distanceToSquared(referent.point) < right.distanceToSquared(referent.point);
+      const arm = useLeft ? left : right;
+      const fore = useLeft ? pointRig.foreL : pointRig.foreR;
+      const reach = fore.getWorldPosition(new THREE.Vector3()).distanceTo(arm)
+        + pointRig.handLength * fore.getWorldScale(new THREE.Vector3()).y;
+      return arm.addScaledVector(referent.point.clone().sub(arm).normalize(), reach);
+    })();
     const pairFocus = referent && focus.clone().lerp(referent.point, referent.kind === "point" ? 0.43 : 0.5);
     const pairPoints = referent && [referent.point, ...referent.frame,
-      ...(referent.kind === "point" ? [feet.clone().add(new THREE.Vector3(0, 1.18, 0))] : [])];
+      ...(pointingHand ? [pointingHand] : [])];
 
     const camera = new THREE.PerspectiveCamera(50, w / h, TALK_NEAR, lens.far);
     camera.layers.mask = lens.layers.mask;
@@ -417,11 +428,15 @@ export class TalkFraming {
       }
       return points.length ? Math.hypot(maxX - minX, maxY - minY) : 0;
     };
+    const pointClearance = { ...me, r: me.r + 0.12, top: me.top + 0.1 };
     const shoulderClear = (from: THREE.Vector3) => {
-      if (!portrait || referent?.kind !== "look") return true;
-      for (const u of [0, 0.25, 0.5, 0.75, 1]) {
-        offset.lerpVectors(head.middle, referent.point, u);
-        if (crossesBody(from, offset, me, edge)) return false;
+      if (!referent) return true;
+      const start = pointingHand || (portrait && referent.kind === "look" ? head.middle : undefined);
+      if (!start) return true;
+      const body = pointingHand ? pointClearance : me;
+      for (let sample = 0; sample <= 8; sample++) {
+        offset.lerpVectors(start, referent.point, sample / 8);
+        if (crossesBody(from, offset, body, edge)) return false;
       }
       return true;
     };
@@ -512,10 +527,10 @@ export class TalkFraming {
       }
       const margin = Math.min(bounds.x0 - picture.x0, picture.x1 - bounds.x1, bounds.y0 - picture.y0, picture.y1 - bounds.y1);
       f.clearance = obstacles.reduce((gap, box) => Math.min(gap, boxGap(bounds, box)), margin);
-      if (f.paired && !pairPoints?.every(unmasked)) return false;
+      if (f.paired && (!pairPoints?.every(unmasked) || !shoulderClear(f.pos))) return false;
       if (f.paired && silhouette) {
         const faceOn = silhouette.normal ? offset.subVectors(f.pos, referent!.point).normalize().dot(silhouette.normal) : 1;
-        if (faceOn < 0.56 || !shoulderClear(f.pos) || propSpan(silhouette.samples.filter(unmasked)) < silhouette.minSpan) return false;
+        if (faceOn < 0.56 || propSpan(silhouette.samples.filter(unmasked)) < silhouette.minSpan) return false;
       }
       if (f.clearance < -0.0001 || !head.landmarks.every(inPicture) || !inPicture(legacyFace) || (wild && !inPicture(chest))) return false;
       project(head.crown);

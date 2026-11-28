@@ -12,6 +12,7 @@
 // starts close and settles out, so stepping out shows the street ahead.
 import * as THREE from "three";
 import { angleDiff, smoothstep, springStep } from "./movement";
+import { GatewayView, type Gateway } from "./gatewayView";
 import { RuinsSummitView, type Summit } from "./ruinsCamera";
 
 interface RoomFrame {
@@ -168,6 +169,9 @@ export class CameraRig {
   private readonly handoffLook = new THREE.Vector3();
   summit?: Summit;
   private readonly summitView = new RuinsSummitView();
+  gateway?: Gateway;
+  private readonly gatewayView = new GatewayView();
+  private readonly reducedMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
   get manualFollow() { return this.dragging || this.manualT > 0; }
   private lastMode: CamMode = "follow";
   followScale = 1;
@@ -276,6 +280,7 @@ export class CameraRig {
   }
   snap() {
     this.followHandoff = undefined;
+    this.gatewayView.update(0, this.target, undefined, false);
     this.summitView.update(0, this.target, undefined, undefined, false);
     if (this.mode === "follow") {
       this.entranceBlend = this.entranceWeight();
@@ -729,6 +734,9 @@ export class CameraRig {
     const summit = this.mode === "follow" ? this.summit : undefined;
     this.summitView.update(dt, this.target, summit, this.space ?? undefined, this.manualFollow);
     const summitWeight = this.summitView.weight;
+    this.gatewayView.update(dt, this.target, this.mode === "follow" && follow && !this.manualFollow && !summitWeight && !this.reducedMotion?.matches
+      ? this.gateway : undefined, Math.sin(m.dir) < -0.35 && m.speed > 0.35);
+    const gatewayWeight = this.gatewayView.weight;
     if (this.taxiShot && (this.mode !== "follow" || this.dragging)) this.clearTaxiShot(true);
     const taxiShot = this.taxiShot;
     if (taxiShot) this.updateTaxiShot(dt);
@@ -749,8 +757,8 @@ export class CameraRig {
       // about the usual lean) and keeps that aim until it gets there, rather than stopping as soon as it has 2.5 m.
       this.slideT -= dt;
       if (on || this.dragging || this.manualT > 0) this.standYaw = null;
-      if (summitWeight) this.slideYaw = this.standYaw = null;
-      if (!summitWeight && this.slideT <= 0 && !this.dragging && this.manualT <= 0 && this.space) {
+      if (summitWeight || gatewayWeight) this.slideYaw = this.standYaw = null;
+      if (!summitWeight && !gatewayWeight && this.slideT <= 0 && !this.dragging && this.manualT <= 0 && this.space) {
         this.slideT = 0.2;
         const t = this.target, base = swinging ? m.dir : this.yaw;
         this.chest.set(t.x, t.y + 1.35, t.z);
@@ -803,10 +811,14 @@ export class CameraRig {
     if (!taxiShot && this.mode === "follow") {
       if (summitWeight === 1) this.chest.copy(this.target).y += 1.35;
       const pos = summitWeight === 1 ? this.v2.copy(this.summitView.position)
-        : this.placeFollow(dt, false, recover && follow && m.speed > 0.8 && !this.dragging && this.manualT <= 0 && !this.hold && !this.blendT && !!this.space);
+        : this.placeFollow(dt, false, !gatewayWeight && recover && follow && m.speed > 0.8 && !this.dragging && this.manualT <= 0 && !this.hold && !this.blendT && !!this.space);
       if (summitWeight) {
         pos.lerp(this.summitView.position, summitWeight);
         this.look.lerp(this.summitView.look, summitWeight);
+      }
+      if (gatewayWeight) {
+        pos.lerp(this.gatewayView.position, gatewayWeight);
+        this.look.lerp(this.gatewayView.look, gatewayWeight);
       }
       if (this.blendT > 0) {
         // gliding over from a conversation's shot: eased, never through anything
