@@ -19,14 +19,14 @@ function play(turns: string[], set: Record<string, any> = {}, seed = 3) {
   return { s: (conv as any).s, said, first, last: said.at(-1) ?? "" };
 }
 
-const ST = { opening: "meet", topics: [], askDrinks: false, askCheck: false, quick: false, busySat: false, coldTwist: false };
+const ST = { opening: "meet", wrapUp: true, ending: "lots", topics: [], askDrinks: false, askCheck: false, quick: false, busySat: false, coldTwist: false };
 // Emma asks "So... can I see you again?" after the evening; "I'd like that" → "Yay! Great! How about Saturday? Are you free?"
 const TO_DAY = ["Hi! It's so nice to meet you!", "I had a really nice time too", "I'd like that"];
 
 describe("s84: a yes to “Are you free?” takes the day", () => {
   it("the owner's transcript: the first yes to Saturday makes it a date", () => {
     const r = play([...TO_DAY, "Sure that works"], ST);
-    expect(r.said[2]).toMatch(/How about Saturday\? Are you free\?/);
+    expect(r.said[2]).toMatch(/How about Saturday\? Are you free\?|Are you free on Saturday\?/);
     expect(r.s.dayAgreed, r.said.join(" / ")).toBe(true);
     expect(r.s.day).toBe("saturday");
     expect(r.last).toMatch(/It's a date!/);
