@@ -5,10 +5,11 @@ import { L } from "../../ui/i18n";
 import { audio } from "../audio";
 import type { ModeHost } from "../kit/host";
 import type { GameMode, ModeInput } from "../kit/modes";
+import { poolCalls } from "../pool/calls";
 import { HarborFilm } from "./film";
 import { reducedMotion } from "../quality";
-import { ACCENTS, BEATS, CINEMA_SEAT, CINEMA_SEAT_PROMPT, CINEMA_TICKETS, FILM_FPS, FILM_SECONDS, HANDOFFS, SCORE_PULSE,
-  exposure, filmRect, scoreNote } from "./program";
+import { ACCENTS, BEATS, CATCH_TOLERANCE, CINEMA_SEAT, CINEMA_SEAT_PROMPT, CINEMA_TICKETS, FILM_FPS, FILM_SECONDS, HANDOFFS, PICKUP, SCORE_PULSE,
+  exposure, filmRect, scoreNote, type CatchSide, type HandoffPose } from "./program";
 import { cinemaOpening, useCinema } from "./state";
 
 const SEAT_REACH = 1.8;
@@ -21,10 +22,14 @@ export class CinemaMode implements GameMode {
   private film?: HarborFilm;
   private elapsed = 0;
   private lastExposure = -1;
+  private lastAim = 0;
   private lastBeat = -1;
   private lastSize = "";
   private hold?: typeof HANDOFFS[number];
   private release?: typeof HANDOFFS[number];
+  private nextSide: CatchSide = Math.random() < 0.5 ? -1 : 1;
+  private handoff: HandoffPose = { side: 0, aim: 0 };
+  private call?: Promise<boolean>;
   private beatCut?: () => void;
   private accents: { until: number; cut: () => void }[] = [];
   private duckUntil = 0;
@@ -46,6 +51,9 @@ export class CinemaMode implements GameMode {
     this.film = new HarborFilm();
     this.elapsed = 0; this.lastExposure = this.lastBeat = -1; this.lastSize = "";
     this.hold = undefined; this.release = undefined; this.duckUntil = 0;
+    this.handoff = { side: this.nextSide, aim: 0 };
+    this.nextSide = this.nextSide === -1 ? 1 : -1;
+    this.lastAim = 0;
     document.addEventListener?.("visibilitychange", this.onVisibility);
     this.host.prepare();
     this.host.place(CINEMA_SEAT.x, CINEMA_SEAT.z, CINEMA_SEAT.heading);
@@ -63,23 +71,38 @@ export class CinemaMode implements GameMode {
     const state = useCinema.getState();
     const before = this.elapsed;
     const storyboard = reducedMotion();
+    let newHold = false;
     if (!state.paused && !this.hold && this.lastExposure >= 0) {
       if (this.release) {
-        this.elapsed = storyboard ? this.release.after : before + Math.max(dt, 1 / FILM_FPS);
+        this.elapsed = this.release.hold + 1 / FILM_FPS;
+        if (this.release.id !== "share") {
+          const { hz, length, level } = PICKUP;
+          const cut = audio.pluck(hz, length, level);
+          if (cut) this.accents.push({ until: this.elapsed + length, cut });
+        }
         this.release = undefined;
       } else {
         this.elapsed += dt;
       }
       if (state.playAlong) {
         this.hold = HANDOFFS.find(beat => before < beat.hold && this.elapsed >= beat.hold);
-        if (this.hold) this.elapsed = this.hold.hold;
+        if (this.hold) {
+          this.elapsed = this.hold.hold;
+          newHold = true;
+        }
       }
     }
     if (this.elapsed >= FILM_SECONDS) { this.exit(); return; }
 
-    const { shot, time } = exposure(this.elapsed, storyboard);
-    if (this.hold) this.silence();
-    else if (!state.paused) this.score(before, shot, state.playAlong);
+    const { shot, time } = exposure(this.elapsed, storyboard, this.handoff.acknowledged);
+    if (newHold) {
+      this.silence();
+      if (this.hold?.id === "catch") {
+        const call = audio.playPoolCall(this.directionSample, useStore.getState().settings.slowVoice);
+        this.call = call;
+        void call.finally(() => { if (this.call === call) this.call = undefined; });
+      }
+    } else if (!this.hold && !state.paused) this.score(before, shot, state.playAlong);
     const size = width + "/" + height + "/" + renderer.getPixelRatio();
     const rect = state.rect && this.lastSize === size ? state.rect : filmRect(width, height);
     const fade = Math.max(0, (Math.floor(this.elapsed * 60) / 60 - BEATS.fade) / (FILM_SECONDS - BEATS.fade));
@@ -87,13 +110,21 @@ export class CinemaMode implements GameMode {
       useCinema.setState({ title: shot === 0, rect, fade });
     }
     const resized = this.lastSize !== size;
-    if (this.lastExposure !== time || resized) {
-      if (this.lastExposure !== time) this.film.pose(time, shot, Math.max(0, time - this.lastExposure));
+    const steered = this.lastAim !== this.handoff.aim;
+    const exposed = this.lastExposure !== time;
+    if (exposed || steered) {
+      this.film.pose(time, shot, Math.max(0, time - this.lastExposure), this.handoff);
+      this.lastAim = this.handoff.aim;
+    }
+    if (exposed || steered || resized) {
       this.film.draw(renderer, width, height, rect);
       this.lastSize = size; this.lastExposure = time;
     }
-    if (this.hold && (!state.target || resized)) {
-      useCinema.setState({ target: { id: this.hold.id, ...this.film.target(rect) } });
+    if (this.hold && (newHold || !state.target || steered || resized)) {
+      const { side, aim } = this.handoff;
+      const target = this.film.target(rect);
+      useCinema.setState({ target: { id: this.hold.id, x: target.x, y: target.y,
+        ...(this.hold.id === "catch" && side && { catch: { side, aim, ready: this.aligned, travel: target.travel } }) } });
     }
   }
 
@@ -123,12 +154,16 @@ export class CinemaMode implements GameMode {
   }
 
   silence() {
+    if (this.call) { audio.stop(); this.call = undefined; }
     this.beatCut?.(); this.beatCut = undefined;
     for (const { cut } of this.accents) cut();
     this.accents.length = 0;
   }
 
   private onVisibility = () => { if (document.hidden) this.silence(); };
+
+  private get aligned() { return Math.abs(this.handoff.aim - this.handoff.side) <= CATCH_TOLERANCE; }
+  private get directionSample() { return poolCalls[this.handoff.side < 0 ? "left" : "right"].sample; }
 
   action(name: string, value?: string | boolean) {
     if (!this.active) return;
@@ -137,10 +172,19 @@ export class CinemaMode implements GameMode {
       this.silence();
       useCinema.setState({ paused: !paused });
     } else if (name === "play-along") {
-      if (playAlong) { this.hold = undefined; this.release = undefined; }
+      if (playAlong) {
+        if (this.hold) { this.silence(); this.hold = undefined; }
+      } else if (this.elapsed < BEATS.catchReady) {
+        audio.preload([this.directionSample]);
+      }
       useCinema.setState({ playAlong: !playAlong, target: null });
-    } else if (name === "sandwich" && !paused && this.hold && this.hold.id === value) {
+    } else if (!paused && this.hold?.id === "catch" && name === "aim" && typeof value === "string") {
+      const aim = value === "left" ? this.handoff.aim - 0.5 : value === "right" ? this.handoff.aim + 0.5 : Number(value);
+      if (Number.isFinite(aim)) this.handoff.aim = Math.max(-1, Math.min(1, aim));
+    } else if (!paused && this.hold && (name === "sandwich" || name === "tap-sandwich") && this.hold.id === value) {
+      if (this.hold.id === "catch" && name === "sandwich" && !this.aligned) return;
       this.release = this.hold;
+      this.handoff.acknowledged = this.hold.id;
       this.hold = undefined;
       useCinema.setState({ target: null });
     }

@@ -51,12 +51,19 @@ export const HANDOFFS = [
   { id: "share", hold: BEATS.shareReady, action: BEATS.split, after: BEATS.share },
 ] as const;
 export type HandoffId = typeof HANDOFFS[number]["id"];
+export type CatchSide = -1 | 1;
+export const CATCH_TRAVEL = 0.82;
+export const CATCH_TOLERANCE = 0.2;
+export type HandoffPose = { side: CatchSide | 0; aim: number; acknowledged?: HandoffId };
 
 // The reduced-motion storyboard uses the same cuts, with an additional exposure for each change of ownership.
-export function exposure(seconds: number, reduced: boolean) {
+export function exposure(seconds: number, reduced: boolean, acknowledged?: HandoffId) {
   const frame = Math.floor(seconds * FILM_FPS + 1e-9) / FILM_FPS;
   const shot = Math.max(0, SHOTS.findLastIndex(cut => (reduced ? seconds : frame) >= cut.start));
   if (!reduced) return { shot, time: frame };
+  const pickup = HANDOFFS.find(beat => beat.id === acknowledged && beat.id !== "share"
+    && seconds > beat.hold && seconds < beat.action);
+  if (pickup) return { shot, time: pickup.hold + 1 / FILM_FPS };
   const after = HANDOFFS.find(beat => beat.action > SHOTS[shot].start
     && beat.action < (SHOTS[shot + 1]?.start ?? FILM_SECONDS) && seconds >= beat.action);
   return { shot, time: after?.after ?? SHOTS[shot].still };
@@ -76,6 +83,7 @@ export const SCORE_PULSE = 0.24;
 type Note = { hz: number; length: number; level: number; delay: number };
 const pluck = (pitch: number, length: number, level: number, delay = 0): Note =>
   ({ hz: 440 * 2 ** ((pitch - 69) / 12), length, level, delay });
+export const PICKUP = pluck(72, 0.084, 0.065);
 
 export const ACCENTS = [
   { at: BEATS.spot, sample: "cinemaGull", fallback: pluck(80, 0.13, 0.10), notes: [], duck: 0.27 },

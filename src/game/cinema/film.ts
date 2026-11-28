@@ -4,7 +4,7 @@ import { Character } from "../characters/Character";
 import { addGull } from "../world/gull";
 import { addIslandTower, addLighthouse } from "../world/lighthouseTower";
 import { isPhoneDevice, richFx } from "../quality";
-import { BEATS, filmRect, type FilmRect } from "./program";
+import { BEATS, CATCH_TRAVEL, filmRect, type FilmRect, type HandoffPose } from "./program";
 import { boxGeo, colourMerge } from "../world/util";
 
 type Parts = [THREE.BufferGeometry, THREE.ColorRepresentation][];
@@ -13,6 +13,8 @@ const mix = THREE.MathUtils.lerp;
 const ramp = (t: number, from: number, to: number) => THREE.MathUtils.smoothstep(t, from, to);
 const arc = (u: number) => 4 * u * (1 - u);
 const watchHeight = (t: number) => 2.17 + 0.10 * Math.cos(t * 2.1);
+const AUTOPLAY: HandoffPose = { side: 0, aim: 0 };
+const HANG_HEIGHT = 0.87 * arc((BEATS.catchReady - BEATS.toss) / (BEATS.catch - BEATS.toss));
 const TOWER_X = 2.4;
 const RUN_FROM = -4.5, RUN_TO = 5, JUMP_WIDTH = 1.65;
 const crateXs = BEATS.hurdleLandings.map(t =>
@@ -122,6 +124,7 @@ export class HarborFilm {
   private half = this.mesh(sandwichHalf());
   private otherHalf = new THREE.Mesh(this.half.geometry, this.material);
   private hand = new THREE.Vector3();
+  private receiver = new THREE.Vector3();
   private bill = new THREE.Vector3();
   private billOffset = new THREE.Vector3();
   private gaze = new THREE.Vector3();
@@ -133,6 +136,7 @@ export class HarborFilm {
   private wharfPositions: THREE.BufferAttribute;
   private towerPositions: Float32Array;
   private towerOffset = 0;
+  private split = 0;
 
   constructor() {
     const body: Parts = [], folded: Parts = [], wings: [Parts, Parts] = [[], []];
@@ -147,7 +151,7 @@ export class HarborFilm {
     this.bird.add(this.flying, this.perched);
     this.otherHalf.rotation.y = Math.PI;
     this.lunch.add(this.half, this.otherHalf);
-    this.lunch.scale.setScalar(1.12);
+    this.lunch.scale.setScalar(1.16);
     this.keeper.steady = true;
     this.keeper.fidgets = false;
     this.scene.background = new THREE.Color("#6BAAC6");
@@ -164,12 +168,13 @@ export class HarborFilm {
       set, this.crates, this.keeper.root, this.bird, this.lunch);
   }
 
-  pose(t: number, shot: number, dt: number) {
+  pose(t: number, shot: number, dt: number, handoff = AUTOPLAY) {
     const k = this.keeper;
     let kx = -1.0, ky = 0, yaw = 0.62, lean = 0, run = false;
     let bx = 1.6, by = 2.1, bz = 0.04, heading = -1.2, roll = 0, flight = true;
     let cameraX = 0.35, width = 6.6, rise = 0.55;
     let lift = 0, reach = 0, reaction = 0, toss = 0, settle = 1, squash = 0;
+    let steering = 0, receiving = 0, wrist = 0, tuck = 0, recoil = 0, tossHeight = 0;
     const stolen = t >= BEATS.theft, caught = t >= BEATS.catch;
     this.crates.visible = shot === 3;
     if (shot <= 1) {
@@ -193,9 +198,9 @@ export class HarborFilm {
       yaw += 0.65 * chase;
       lean = -0.25 * arc(ramp(t, BEATS.theft, BEATS.emptyHand + 0.02)) - 0.14 * chase;
       const close = ramp(t, BEATS.theftShot, BEATS.theftShot + 0.2);
-      cameraX = mix(0.35, -0.28, close) + 2.2 * chase;
-      width = mix(6.6, 4.45, close) + 1.5 * chase;
-      rise = mix(0.55, 0.13, close);
+      cameraX = mix(0.35, -0.28, close) + 0.5 * flee + 2.35 * chase;
+      width = mix(6.6, 4.65, close) + 0.9 * flee + 0.7 * chase;
+      rise = mix(0.55, 0.75, close) + 0.22 * flee - 0.42 * dive * (1 - flee);
     } else if (shot === 3) {
       const u = clamp((t - BEATS.crates) / (BEATS.turn - BEATS.crates), 0, 1);
       kx = mix(RUN_FROM, RUN_TO, u);
@@ -224,34 +229,49 @@ export class HarborFilm {
       kx = -1.8 + 4.2 * out + 0.8 * stop - 1.2 * ramp(t, BEATS.skid + 1.2, BEATS.catchShot);
       lean = 0.68 * skid; run = t < BEATS.skid || t > BEATS.skid + 1.2;
       yaw = mix(1.28, -1.28, ramp(t, BEATS.skid + 0.35, BEATS.skid + 1.3));
-      cameraX = (bx + kx) / 2; width = 6.9; rise = 0.06;
+      cameraX = (bx + kx) / 2; width = 6.9; rise = 0.44;
     } else if (shot === 5) {
       const rush = ramp(t, BEATS.catchShot, BEATS.toss);
-      const dive = ramp(t, BEATS.toss, BEATS.catch);
-      const recover = ramp(t, BEATS.catch + 0.12, BEATS.catch + 0.7);
-      const away = ramp(t, BEATS.toss, BEATS.catch + 0.7);
-      bx = mix(1.7, 0.25, rush) - 1.52 * away;
-      by = mix(2.12, 1.74, rush) + 0.44 * away;
+      // The gull banks back into the bay while the keeper reaches to the side of his chin.
+      receiving = ramp(t, BEATS.toss - 0.4, BEATS.catchReady - 0.16);
+      const away = ramp(t, BEATS.toss, BEATS.catch + 1.35);
+      bx = mix(1.7, 0.25, rush) - 1.65 * away;
+      by = mix(2.05, 1.72, rush) + 0.46 * away;
+      settle = 1 - 0.20 * away;
+      bz -= 1.6 * ramp(t, BEATS.toss, BEATS.catchReady);
+      roll = -0.14 * arc(away);
       heading = -1.2;
-      kx = mix(2.0, 0.96, rush) - 0.34 * dive;
-      yaw = -0.85; reach = dive * (1 - recover);
-      lean = 0.48 * reach; ky = 0.26 * arc(dive);
-      run = t < BEATS.toss; lift = 1; toss = dive;
+      const commit = ramp(t, BEATS.catchReady, BEATS.catch);
+      tuck = commit * (1 - ramp(t, BEATS.catch + 0.34, BEATS.catch + 1.3));
+      const aim = mix(handoff.aim, handoff.side, commit);
+      steering = CATCH_TRAVEL * aim * receiving;
+      kx = mix(2.0, 0.68, rush) + steering;
+      yaw = mix(-0.85, 0.04, receiving);
+      ky = -0.095 * receiving;
+      lean = -0.15 * arc(ramp(t, BEATS.toss - 0.3, BEATS.catchReady));
+      run = t < BEATS.toss - 0.24; lift = 1;
+      toss = clamp((t - BEATS.toss) / (BEATS.catch - BEATS.toss), 0, 1);
+      tossHeight = t > BEATS.catchReady ? HANG_HEIGHT * (1 - commit) : 0.87 * arc(toss);
+      if (t > BEATS.catchReady) wrist = (handoff.acknowledged === "catch" ? 1 : 0.7)
+        * (1 - ramp(t, BEATS.catch, BEATS.catch + 0.34));
+      const spring = clamp((t - BEATS.catch) / 0.34, 0, 1);
+      recoil = spring > 0 && spring < 1 ? Math.sin(spring * Math.PI * 2) * (1 - spring) : 0;
       const close = ramp(t, BEATS.catchShot, BEATS.catchShot + 0.2);
-      cameraX = mix(0.25, 0.32, close); width = mix(6.9, 4.35, close); rise = mix(0.06, 0.25, close);
+      cameraX = mix(0.25, 0.35, close); width = mix(6.9, 4.85, close); rise = mix(0.44, 0.73, close);
     } else {
       const land = ramp(t, BEATS.perchShot + 0.45, BEATS.perch);
       const hop = ramp(t, BEATS.perch + 1.7, BEATS.shareShot);
       const offer = ramp(t, BEATS.shareShot + 0.25, BEATS.shareReady);
       kx = -0.85; yaw = mix(0.02, 0.78, hop); lift = 1;
       bx = mix(1.64, kx, land) + 1.3 * hop;
-      by = mix(2.52, k.height, land) + (0.48 - k.height) * hop + 0.55 * arc(hop);
+      by = mix(2.24, k.height, land) + (0.48 - k.height) * hop + 0.55 * arc(hop);
       bz = mix(0.04, -0.62, hop);
       heading = mix(-1.22, -0.78, hop); flight = t < BEATS.perch || (hop > 0 && hop < 1);
       roll = 0.17 * arc(land); settle = 1 - ramp(t, BEATS.perch - 0.32, BEATS.perch);
       ky = -0.22 * offer; lean = -0.15 * offer; reach = 0.62 * offer;
       const close = ramp(t, BEATS.shareShot, BEATS.shareShot + 0.2);
-      cameraX = mix(0.17, -0.22, close); width = mix(4.85, 3.65, close); rise = mix(0.24, -0.36, close);
+      cameraX = mix(0.17, -0.22, close); width = mix(5.65, 3.65, close);
+      rise = mix(0.49, -0.36, Math.max(close, hop * 0.82));
     }
     k.setAnim(run ? "run" : "idle");
     k.moveSpeed = run ? 3.2 : 0;
@@ -267,19 +287,37 @@ export class HarborFilm {
       k.headJoint.rotation.y += 0.27 * arc(ramp(t, BEATS.theft, BEATS.emptyHand + 0.08));
       k.headJoint.rotation.x += 0.45 * reaction;
     }
+    if (shot === 5) {
+      k.headJoint.rotation.y += (handoff.side ? handoff.side * 0.25 : 0.12) * receiving;
+      k.headJoint.rotation.x -= 0.16 * arc(toss);
+    }
     if (shot === 6) k.headJoint.rotation.x -= 0.26 * arc(ramp(t, BEATS.perch - 1, BEATS.perch + 1.25));
     if (shot === 7) k.headJoint.rotation.x += 0.26 * reach + 0.12 * arc(ramp(t, BEATS.split, BEATS.tableau));
     if (!run) {
-      k.joint("armR").rotation.x = mix(-0.18, -0.86 - reach * 0.5, lift);
-      k.joint("foreR").rotation.x = mix(-0.25, -0.8 + reach * 0.54, lift);
-      k.joint("foreR").rotation.y += 0.39 * reaction;
+      const arm = k.joint("armR").rotation, fore = k.joint("foreR").rotation;
+      arm.x = mix(-0.18, -0.86 - reach * 0.5, lift);
+      fore.x = mix(-0.25, -0.8 + reach * 0.54, lift);
+      fore.y += 0.39 * reaction;
+      if (shot === 2 && handoff.acknowledged === "take" && t > BEATS.takeReady) {
+        const grip = 1 - ramp(t, BEATS.theft, BEATS.emptyHand + 0.08);
+        arm.x -= 0.12 * ramp(t, BEATS.takeReady, BEATS.theft) * grip;
+        fore.y -= 0.5 * grip;
+        fore.z += 0.22 * grip;
+      }
+      if (shot === 5) {
+        arm.x = mix(arm.x, -0.54, receiving) + 0.12 * tuck + 0.16 * recoil;
+        arm.z += 0.48 * receiving + 0.10 * recoil;
+        fore.x = mix(fore.x, -0.85, receiving) + 0.16 * wrist - 0.14 * tuck + 0.32 * recoil;
+        fore.y -= 0.48 * wrist;
+        fore.z += 0.35 * receiving + 0.20 * wrist * (handoff.side || 1);
+      }
     }
     k.rightHand.getWorldPosition(this.hand);
     this.bird.position.set(bx, by, bz);
     this.bird.rotation.set(flight ? -0.09 : 0, heading, roll + (flight ? Math.sin(t * 9) * 0.11 : 0), "YXZ");
     this.flying.visible = flight; this.perched.visible = !flight;
     const phase = shot === 3 ? (t - BEATS.crates) * 12 : (t - BEATS.spot) * 7 + 1.1;
-    const flap = Math.sin(phase) * 0.51 * (this.rich ? settle : 1);
+    const flap = Math.sin(phase) * 0.51 * (this.rich || shot === 5 ? settle : 1);
     this.wings[0].rotation.z = -flap; this.wings[1].rotation.z = flap;
     this.bird.localToWorld(this.bill.set(0, 0.231, 0.475));
     if (shot === 2) {
@@ -291,16 +329,14 @@ export class HarborFilm {
     }
     this.lunch.position.copy(stolen && !caught ? this.bill : this.hand);
     if (shot === 5 && t >= BEATS.toss && !caught) {
-      this.lunch.position.lerpVectors(this.launch, this.hand, toss);
-      this.lunch.position.y += 0.92 * arc(toss);
+      this.receiver.copy(this.hand);
+      this.receiver.x += CATCH_TRAVEL * handoff.side - steering;
+      this.lunch.position.lerpVectors(this.launch, this.receiver, ramp(t, BEATS.toss, BEATS.catchReady));
+      this.lunch.position.y += tossHeight;
     }
-    this.lunch.rotation.z = 0.13 + toss * Math.PI * 2;
-    const split = ramp(t, BEATS.split, BEATS.share);
-    if (split > 0) {
-      this.otherHalf.position.copy(this.lunch.worldToLocal(this.projected.copy(this.bill))).multiplyScalar(split);
-    } else {
-      this.otherHalf.position.set(0, 0, 0);
-    }
+    this.lunch.rotation.z = 0.13 + 0.52 * Math.sin(toss * Math.PI * 2) - 0.34 * recoil;
+    this.split = ramp(t, BEATS.split, BEATS.share);
+    this.placeHalf();
     this.shot = shot;
     this.shotX = cameraX;
     this.shotWidth = width;
@@ -313,13 +349,21 @@ export class HarborFilm {
     this.bill.add(offset);
   }
 
-  private frame(aspect: number) {
+  private placeHalf() {
+    this.otherHalf.position.set(0, 0, 0);
+    if (this.split) {
+      this.otherHalf.position.copy(this.lunch.worldToLocal(this.projected.copy(this.bill))).multiplyScalar(this.split);
+    }
+  }
+
+  private frame(rect: FilmRect) {
+    const { aspect } = rect;
     const following = this.phone && this.shot === 3;
     const cameraX = following ? this.chasePhoneX : this.shotX;
-    const width = following ? 5.3 : this.shotWidth;
-    const rise = this.shotRise;
+    const width = following ? (aspect > 1.5 ? 6.2 : 5.3) : this.shotWidth;
+    const rise = following ? (aspect > 1.5 ? 0.40 : 0.17) : this.shotRise;
     // The establishing tower frames the bay. During close shots it stays beyond the set edge.
-    const towerOffset = this.shot === 2 || this.shot >= 5 ? 3.5 : 0.62;
+    const towerOffset = this.shot === 2 || this.shot >= 5 ? 6.5 : 0.62;
     if (towerOffset !== this.towerOffset) {
       const { array } = this.wharfPositions;
       const start = array.length - this.towerPositions.length;
@@ -329,6 +373,8 @@ export class HarborFilm {
       this.wharfPositions.needsUpdate = true;
       this.towerOffset = towerOffset;
     }
+    const scale = this.phone ? Math.max(1.16, 29 * width / (0.43 * rect.width)) : 1.16;
+    if (this.lunch.scale.x !== scale) { this.lunch.scale.setScalar(scale); this.placeHalf(); }
     this.camera.left = -width / 2; this.camera.right = width / 2;
     this.camera.top = rise + width / (2 * aspect); this.camera.bottom = rise - width / (2 * aspect);
     this.camera.position.set(cameraX, 1.99, 10);
@@ -339,12 +385,13 @@ export class HarborFilm {
 
   target(rect: FilmRect) {
     const point = this.lunch.localToWorld(this.projected.set(0, 0.12, 0)).project(this.camera);
-    return { x: rect.width * (1 + point.x) / 2, y: rect.height * (1 - point.y) / 2 };
+    return { x: rect.width * (1 + point.x) / 2, y: rect.height * (1 - point.y) / 2,
+      travel: rect.width * CATCH_TRAVEL / (this.camera.right - this.camera.left) };
   }
 
   draw(renderer: THREE.WebGLRenderer, w: number, h: number, rect = filmRect(w, h)) {
     const { aspect, width, height, left: x, bottom: y } = rect;
-    this.frame(aspect);
+    this.frame(rect);
     renderer.getClearColor(this.clear);
     const alpha = renderer.getClearAlpha();
     renderer.getViewport(this.viewport);
