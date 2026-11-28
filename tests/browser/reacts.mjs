@@ -5,7 +5,8 @@ import { contentUrl, contextOptions, installTown, key, manualFrames, probeEffect
 const { chromium } = await import(process.env.WORLD_PLAYWRIGHT_MODULE || "playwright");
 const url = process.env.WORLD_TEST_URL || "http://127.0.0.1:8310";
 const cardsKey = process.env.WORLD_CARDS_KEY || key.replace(/-progress-v1$/, "-cards-v1");
-const durationMs = (text) => Math.max(2600, 1600 + 55 * Array.from(text).length);
+const holdMs = (text, translation = "") => Math.max(5000, 2500 + 60 * (Array.from(text).length + Array.from(translation).length));
+const estimateMs = (text) => 1100 + 45 * Array.from(text).length;
 const browser = await chromium.launch({ channel: process.env.WORLD_BROWSER_CHANNEL || "chromium", headless: true,
   args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
 try {
@@ -28,6 +29,15 @@ try {
       await waitFor(() => page.evaluate(() => window.__ew?.store.getState().screen === "play"), "town opens");
       await waitFor(() => page.evaluate(() => !window.__ew.store.getState().hud.zoneBanner), "zone banner clears");
       await probeEffects(page);
+      await page.evaluate(() => {
+        const { audio } = window.__ew;
+        const play = audio.play.bind(audio);
+        audio.play = (voice, speed, text, options) => {
+          if (!options?.optional || !options.signal) return play(voice, speed, text, options);
+          if (window.__reactionVoiceEnd) return Promise.resolve(false);
+          return new Promise((resolve) => { window.__reactionVoiceEnd = () => resolve(true); });
+        };
+      });
       const lines = await page.evaluate(async (url) => (await import(url)).REACT_LINES, contentUrl(url, "content/reacts"));
       const { translation: hint, overheard } = await page.evaluate(async (url) => (await import(url)).STREET_WORDS, contentUrl(url, "game/street/words"));
       const state = () => page.evaluate(() => window.__ew.game.reactState());
@@ -37,6 +47,8 @@ try {
       const force = (kind) => page.evaluate((kind) => window.__ew.game.react(kind, { force: true }), kind);
       const effectCount = () => page.evaluate(() => window.__lifeEffects.filter((name) => name === "horn" || name === "doubleHonk").length);
       const bubble = page.locator(".reaction-bubble");
+      const reactionButton = bubble.locator(".reaction-translation");
+      const closeReaction = bubble.locator("[data-passing-close]");
       const translate = bubble.getByRole("button", { name: "Vertimas", exact: true });
       const press = (button) => during(() => touch ? button.tap() : button.click());
       const reactionStart = async () => ((await state()).blockedUntil - 20) * 1000;
@@ -110,12 +122,34 @@ try {
       const readCards = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) || "{}").cards || [], cardsKey);
       const reactionSnapshot = () => page.evaluate(() => {
         const { game, store } = window.__ew;
-        const { id, start, end } = game.reactions.active;
+        const { line: { id }, start, passing } = game.reactions.active;
+        const { end, voiceEnd, pinned, translated } = passing;
         const { hud, conv } = store.getState();
-        return { id, start, end, schedule: game.reactState(), panel: hud.panel, talking: conv.active,
+        return { id, start, end, voiceEnd, pinned, translated, schedule: game.reactState(), panel: hud.panel, talking: conv.active,
           jumping: game.hop.air, pointing: game.pointer.down };
       });
       const saveAction = (name) => bubble.getByRole("button", { name, exact: true });
+      const checkPinnedClose = async () => {
+        assert.equal(await closeReaction.getAttribute("aria-label"), "Uždaryti");
+        assert.equal(await closeReaction.getAttribute("title"), "Uždaryti");
+        const controls = await closeReaction.evaluate((close) => {
+          const bubble = close.closest(".reaction-bubble");
+          const save = bubble.querySelector("[data-phrase-save]");
+          const text = bubble.querySelector("[data-passing-body]");
+          const bounds = close.getBoundingClientRect(), saved = save.getBoundingClientRect(), body = text.getBoundingClientRect();
+          const icon = close.querySelector("svg").getBoundingClientRect();
+          return {
+            hit: close.contains(document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)),
+            touchSize: bounds.width >= 44 && bounds.height >= 44,
+            smallIcon: icon.width <= 16 && icon.height <= 16,
+            clearsSave: bounds.bottom <= saved.top,
+            clearsBody: bounds.left >= body.right,
+            pinned: !!bubble.querySelector('[data-passing-pinned="true"]'),
+            outline: getComputedStyle(bubble).outlineStyle,
+          };
+        });
+        assert.deepEqual(controls, { hit: true, touchSize: true, smallIcon: true, clearsSave: true, clearsBody: true, pinned: true, outline: "solid" });
+      };
       const saveGeometry = async (name) => {
         const button = saveAction(name);
         assert(await button.isVisible() && await button.isEnabled(), `${name} is reachable`);
@@ -145,7 +179,7 @@ try {
         const geometry = await saveGeometry(add);
         const checkReaction = async () => {
           assert.deepEqual(await reactionSnapshot(), before, "save preserves the reaction clock, schedule and town input state");
-          assert.equal(await translate.getAttribute("aria-expanded"), String(translated));
+          assert.equal(await reactionButton.getAttribute("aria-expanded"), String(translated));
           assert.equal(await bubble.locator(".reaction-copy > span").innerText(), line.text);
           if (translated) assert.equal(await bubble.locator("small").innerText(), line.lt);
           else assert.equal(await bubble.locator("small").count(), 0, "saving the later line keeps its translation hidden");
@@ -216,6 +250,7 @@ try {
       await stepTo(honkStart + 75);
       await waitFor(() => bubble.isVisible(), "the honk bubble appears", 0);
       assert.equal(await bubble.locator('[lang="en"]').innerText(), honk.text);
+      assert.equal(await closeReaction.count(), 0, "the unpinned reaction has no close control");
       await opacityIs(0.5);
       const saveLabels = checkSaves ? await page.evaluate(async (url) => (await import(url)).PHRASE_CARD_UI,
         contentUrl(url, "content/phrase-card-ui")) : null;
@@ -230,16 +265,19 @@ try {
       await opacityIs(1);
       assert.equal(await bubble.locator("small").innerText(), hint);
       if (width === 390 && height === 664) await checkPlacement();
-      const beforeTranslation = saveLabels && await reactionSnapshot();
+      const beforeTranslation = await reactionSnapshot();
       await press(translate);
       assert.equal(await bubble.locator("small").innerText(), honk.lt);
-      if (beforeTranslation) {
-        assert.deepEqual(await reactionSnapshot(), { ...beforeTranslation, end: beforeTranslation.end + 3 },
-          "translation extends the reading time by three seconds and preserves the schedule");
-        await saveTwice(honk, saveLabels, true);
-      }
-      await stepTo(honkStart + durationMs(honk.text) + 100);
+      const translated = await reactionSnapshot();
+      assert.deepEqual(translated, { ...beforeTranslation, pinned: true, translated: true });
+      assert.equal(translated.end, Infinity, "a translated reaction is pinned");
+      await checkPinnedClose();
+      if (saveLabels) await saveTwice(honk, saveLabels, true);
+      await stepTo(honkStart + 6000);
       await opacityIs(1);
+      await page.evaluate(() => window.__reactionVoiceEnd());
+      const voiced = await reactionSnapshot();
+      assert(Number.isFinite(voiced.voiceEnd) && voiced.end === Infinity, "pinning survives actual voice completion");
       await checkPlacement();
       if (saveLabels) await capture("react-translation");
       else await during(() => screenshot(page, "react-translation", width, height));
@@ -268,11 +306,10 @@ try {
       }
       await page.evaluate(() => window.__restoreReactionPosition());
 
-      const honkEnd = honkStart + durationMs(honk.text) + 3000;
-      await stepTo(honkEnd - 125);
-      await opacityIs(0.5);
-      await stepTo(honkEnd + 5);
-      assert.equal(await bubble.count(), 0);
+      await stepTo(honkStart + 20000);
+      assert.equal(await bubble.count(), 1, "the tapped reaction stays pinned beyond its reading hold");
+      await press(reactionButton);
+      assert.equal(await bubble.count(), 0, "the second tap dismisses the reaction");
       const first = Number(honk.speaker.split(":")[1]);
       const cooldownEnd = honkStart + 40000;
       const second = await page.evaluate(({ first, clearSpot, deadline }) => {
@@ -321,7 +358,7 @@ try {
       const bump = await assertLine("bump");
       await waitFor(() => bubble.isVisible(), "the bump shows a bubble");
       assert.equal(await bubble.locator("small").count(), 0, "later reactions omit the tap hint");
-      const bumpEnd = await reactionStart() + durationMs(bump.text);
+      const bumpEnd = await reactionStart() + estimateMs(bump.text) + holdMs(bump.text);
       if (saveLabels) {
         await saveTwice(bump, saveLabels, false);
         await capture("react-save-bump");
@@ -358,11 +395,14 @@ try {
           await step(10);
           await opacityIs(1);
           await checkPlacement();
-          const ownerTranslation = bubble.getByRole("button");
+          const ownerTranslation = reactionButton;
           await during(() => Math.min(width, height) < 600 ? ownerTranslation.tap() : ownerTranslation.click());
           assert.equal(await ownerTranslation.getAttribute("aria-expanded"), "true");
           await checkOwnerBubble(target, line);
+          await checkPinnedClose();
           await during(() => screenshot(page, "carroof-owner", width, height));
+          await press(closeReaction);
+          assert.equal(await bubble.count(), 0, "the separate close control dismisses the pinned bubble");
         }
         await step(1, 21000);
       }

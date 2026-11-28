@@ -87,17 +87,19 @@ export class ModeDialogue {
     return { clip, est };
   }
 
-  private play(line: KitLine, voice: string, speed: number, male: boolean, learner = false, onVoiced?: (ok: boolean) => void, replay = false) {
+  private play(line: KitLine, voice: string, speed: number, male: boolean, learner = false, onVoiced?: (ok: boolean) => void, replay = false, unvoicedSeconds?: number) {
     const slow = !!useStore.getState().settings.slowVoice;
     const text = line.sentence.say;
-    const { clip, est } = this.estimatePlayback(text, voice, speed, slow, learner);
+    const { clip, est: estimate } = this.estimatePlayback(text, voice, speed, slow, learner);
     const voiced = clip != null || !!this.ui.allowBrowserVoice || !!this.ui.speechFallback;
+    const est = !voiced ? unvoicedSeconds ?? estimate : estimate;
     const actor = !learner ? this.ui.actor?.(false) : undefined;
     const acting = actor && this.presentation()?.speak(actor, line.key, text, est, voiced, replay);
     if (!learner && !acting) this.ui.animate?.(est);
     return new Promise<boolean>((finish) => {
-      const estimate = this.ui.framePlayback && clip == null ? Math.max(est, text.length * (slow ? 0.09 : 0.07)) : est;
-      const left = clip == null && !this.ui.framePlayback ? estimate : estimate + 2;
+      const frameEstimate = this.ui.framePlayback && clip == null ? Math.max(est, text.length * (slow ? 0.09 : 0.07)) : est;
+      const left = unvoicedSeconds !== undefined ? voiced ? Infinity : unvoicedSeconds
+        : clip == null && !this.ui.framePlayback ? frameEstimate : frameEstimate + 2;
       const playing = { left, clip: voiced, completed: false, finish: (ok: boolean) => {
         if (acting) acting.finished = true;
         onVoiced?.(audible);
@@ -105,7 +107,7 @@ export class ModeDialogue {
       } };
       let audible = false;
       this.playback = playing;
-      const optional = this.ui.optionalVoice;
+      const optional = unvoicedSeconds !== undefined || this.ui.optionalVoice;
       if (voiced) void audio.play(voice, speed, text, { slow, male, localVoiceOnly: this.ui.speechFallback, optional, visual: acting?.owner }).then((ok) => {
         if (this.playback !== playing || (!ok && !optional)) return;
         audible = ok && useStore.getState().settings.volume > 0;
@@ -123,10 +125,10 @@ export class ModeDialogue {
     return this.sayLine(line, npcVoice(npc), npc.speed ?? 1, npc.gender === "m");
   }
 
-  async sayLine(line: KitLine, voice: string, speed: number, male: boolean) {
+  async sayLine(line: KitLine, voice: string, speed: number, male: boolean, unvoicedSeconds?: number) {
     if (this.turn || this.playback) return null;
     this.ui.say(line);
-    return await this.play(line, voice, speed, male) ? line : null;
+    return await this.play(line, voice, speed, male, false, undefined, false, unvoicedSeconds) ? line : null;
   }
 
   async replayLine(line: KitLine, voice: string, speed: number, male: boolean, learner = false) {

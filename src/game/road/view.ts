@@ -16,7 +16,7 @@ import { DRIVE_SECONDS, FIRST_GATE } from "./run";
 import { projectedCar, roadBendYaw, RoadChase, roadSlingshot, SLINGSHOT_END, type ChaseMotion } from "./chase";
 import type { SpeedFeel } from "../rides/speedFeel";
 import type { Pose } from "./ghost";
-import type { RoadCar } from "./steering";
+import { ROAD_STEER_YAW, type RoadCar } from "./steering";
 import { RoadWind } from "./wind";
 import { roadMissAnchor, roadPointsAnchor } from "./store";
 import type { RoadTier } from "./tier";
@@ -206,9 +206,6 @@ export class RoadView {
   private car: THREE.Object3D;
   private ghost: THREE.Object3D;
   private shadow = contactShadow();
-  private readonly body?: THREE.Object3D;
-  private readonly bodyY: number;
-  private readonly bodyRoll: number;
   private wind = new RoadWind();
   private braking = false;
   private exhaustFrames = 0;
@@ -292,9 +289,6 @@ export class RoadView {
     const { car, geometry, bumper } = copyCar(mesh, model);
     this.bumperMaterial = bumper?.shaded;
     this.car = car;
-    this.body = car.getObjectByName("body");
-    this.bodyY = this.body?.position.y ?? 0;
-    this.bodyRoll = this.body?.rotation.z ?? 0;
     this.baseCarYScale = car.scale.y;
     car.position.set(0, 0, 0);
     car.rotation.set(0, 0, 0);
@@ -546,25 +540,16 @@ export class RoadView {
   passenger(root: THREE.Object3D) { this.car.add(root); }
 
   pose(car: RoadCar, ghost: Pose | undefined, time: number, dt: number, streak = 0, cruise = 21, boostHit = false) {
-    const { s, x: lateral, height: lift, yaw: steer, wobble, speed } = car;
+    const { s, x: lateral, height: lift, yaw, wobble, speed } = car;
     const boost = car.boost > 0;
     point(s, lateral, lift, this.chaseCenter);
     this.car.position.copy(this.chaseCenter);
     this.car.position.x += Math.sin(time * 29) * wobble * 0.23;
-    this.car.rotation.set(lift * -0.095, course(s) + steer,
-      THREE.MathUtils.clamp(steer * 0.29, -0.13, 0.13) + Math.sin(time * 27) * wobble * 0.11);
+    const lean = this.motionReduced ? 0 : car.lean;
+    this.car.rotation.set(lift * -0.095, course(s) + yaw, lean + Math.sin(time * 27) * wobble * 0.11);
     this.squash = car.landed ? 0.12 : Math.max(0, this.squash - dt);
     this.car.scale.y = this.baseCarYScale * (1 - 0.145 * this.squash / 0.12);
     if (this.seam) this.seam.age += dt;
-    const compression = this.motionReduced ? 0 : car.suspension;
-    const dip = 0.027 * Math.abs(compression), roll = 0.032 * compression;
-    if (this.body) {
-      this.body.position.y = this.bodyY - dip / this.model.scale[1];
-      this.body.rotation.z = this.bodyRoll + roll;
-    } else {
-      this.car.position.y -= dip;
-      this.car.rotation.z += roll;
-    }
     point(s, lateral, 0.043, this.shadow.position);
     this.shadow.rotation.y = this.car.rotation.y;
     this.shadow.material.uniforms.opacity.value = 0.58 / (1 + lift * 2.5);
@@ -594,7 +579,7 @@ export class RoadView {
     }
     if (car.landed) {
       this.landingAge = 0;
-      this.landingSide = Math.sign(Math.abs(steer) > 0.025 ? steer : -roadBendYaw(s, pace, 0)) || 1;
+      this.landingSide = Math.sign(Math.abs(yaw) > 0.025 ? yaw : -roadBendYaw(s, pace, 0)) || 1;
     }
     if (car.hit) this.hitThud = 0.19;
     this.wasBoosting = boost;
@@ -602,7 +587,7 @@ export class RoadView {
     this.chaseMotion.boost = THREE.MathUtils.smoothstep(this.boostLens, 0, 1);
     this.chaseMotion.pace = pace;
     this.chaseMotion.lift = lift;
-    this.chaseMotion.steer = -steer / 0.30;
+    this.chaseMotion.steer = -yaw / ROAD_STEER_YAW;
     this.chaseMotion.punch = this.boostPunch / 0.25;
     this.chaseMotion.hit = this.hitThud / 0.19;
     this.chaseMotion.slingshot = roadSlingshot(this.slingshotAge);
@@ -700,7 +685,12 @@ export class RoadView {
       this.streakGlow, this.braking, this.exhaustFrames > 0, this.sky.light, this.carHalfWidth, this.carRear, motion.reduced);
     this.exhaustFrames = Math.max(0, this.exhaustFrames - 1);
     this.throwPaper(time);
+    // Finalize the lens and pose once before gate fading, rendering and overlay projection.
+    this.camera.updateProjectionMatrix();
+    this.camera.updateMatrixWorld(true);
     gate?.present(this.camera, this.cameraMotion.speed);
+    this.sky.mesh.position.copy(this.camera.position);
+    renderer.render(this.scene, this.camera);
     const points = roadPointsAnchor.node;
     if (points && this.joy) {
       const at = this.pointsProjection.copy(this.chaseCenter);
@@ -716,8 +706,6 @@ export class RoadView {
       mark.style.transform = `translate3d(${x}px,${y}px,0)`;
       mark.style.visibility = "visible";
     } else if (mark) mark.style.visibility = "hidden";
-    this.sky.mesh.position.copy(this.camera.position);
-    renderer.render(this.scene, this.camera);
     boardFaces.road.draw(this.camera, width, height, gate?.id, gate?.faces(), !!gate && !gate.crossed, this.chaseMotion.reduced, time);
     if (seam?.reference && !this.driving) {
       const town = seam.reference;

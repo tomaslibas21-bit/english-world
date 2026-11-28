@@ -39,6 +39,7 @@ export interface GameApi {
   handlePhoneCard?(id: string, answer: boolean): void;
   reactPosition?(id: number): { x: number; y: number; opacity: number } | null;
   extendReaction?(id: number): void;
+  dismissReaction?(id: number): void;
   watchNametagLayout?(layout: NametagLayout | null): HTMLElement;
   closeConversation(): void;
   orderedSituations(): SituationMeta[];
@@ -54,7 +55,7 @@ export interface GameApi {
   standFromLibrary?(): void;
   autoWalkToObjective(kind?: GuideKind): void;
   guideToLighthouse?(): void;
-  guideToPlace?(loc: string, directions?: null, npc?: string): void;
+  guideToPlace?(loc: string, directions?: null, npc?: string, enterBuilding?: boolean): void;
   teleportTo(loc: string): void;
   setJoystick(x: number, y: number): void;
   /** A jump (Space, the phone's button); again in the air: a flip; a third time: the high jump, twice head over heels. */

@@ -33,7 +33,7 @@ silentClip.writeUInt16LE(16, 34);
 silentClip.write("data", 36);
 silentClip.writeUInt32LE(silentClip.length - 44, 40);
 
-export async function openQuestTown(browser, width, height, speech = false, { sound = false, reducedMotion, url = base, firstFrame = false } = {}) {
+export async function openQuestTown(browser, width, height, speech = false, { sound = false, reducedMotion, url = base, firstFrame = false, objective } = {}) {
   const phone = width < 500 || height < 500;
   const context = await browser.newContext({
     viewport: { width, height }, reducedMotion, ...(phone ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}),
@@ -42,13 +42,14 @@ export async function openQuestTown(browser, width, height, speech = false, { so
     await context.route(/\.mp3(?:\?|$)/, (route) =>
       sound && new URL(route.request().url()).pathname.includes("/sfx/")
         ? route.continue() : route.fulfill({ contentType: "audio/wav", body: silentClip, headers: { "access-control-allow-origin": "*" } }));
-    await context.addInitScript(({ key, speech, sound }) => {
+    await context.addInitScript(({ key, speech, sound, objective }) => {
       localStorage.setItem(key, JSON.stringify({
         version: 1,
         profile: { name: "Test", surname: "Tester", gender: "f", lookId: "f1",
           look: { skin: "#f2d3bd", hair: { style: "long", color: "#5a3a25" }, top: "#2a9d8f", bottom: "#264653" } },
         settings: { v: 6, play: "town", quality: "low", scenes: false, volume: sound ? 0.65 : 0, sounds: sound ? 0.55 : 0, phoneCalls: false },
         sits: {}, phrases: {}, seenIntro: {}, started: 1,
+        objective,
         place: { zone: "town", x: 0, z: 0, rot: 0 }, coach: { done: true, view: true },
       }));
       sessionStorage.setItem("ew-play-now", "1");
@@ -73,7 +74,7 @@ export async function openQuestTown(browser, width, height, speech = false, { so
           return true;
         };
       }
-    }, { key: progressKey, speech, sound });
+    }, { key: progressKey, speech, sound, objective });
     if (firstFrame) await context.addInitScript(() => {
       const sample = () => {
         const world = window.__ew;

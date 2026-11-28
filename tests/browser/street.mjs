@@ -159,6 +159,27 @@ async function assertBubbleFits(bubble, viewport, label) {
   assert.deepEqual(fit.clipped, [], `${context}: bubble text fits inside the button`);
 }
 
+async function checkPinnedControls(row) {
+  const close = row.locator("[data-passing-close]");
+  assert.equal(await close.getAttribute("aria-label"), "Uždaryti");
+  assert.equal(await close.getAttribute("title"), "Uždaryti");
+  const controls = await close.evaluate((button) => {
+    const row = button.closest("[data-passing-line]");
+    const body = row.querySelector("[data-passing-body]").getBoundingClientRect();
+    const save = row.querySelector("[data-phrase-save]").getBoundingClientRect();
+    const close = button.getBoundingClientRect();
+    return {
+      touchSize: close.width >= 44 && close.height >= 44,
+      clearsSave: close.bottom <= save.top,
+      clearsBody: close.left >= body.right,
+      hit: button.contains(document.elementFromPoint(close.x + close.width / 2, close.y + close.height / 2)),
+      pinned: !!row.querySelector('[data-passing-pinned="true"]'),
+      outline: getComputedStyle(row).outlineStyle,
+    };
+  });
+  assert.deepEqual(controls, { touchSize: true, clearsSave: true, clearsBody: true, hit: true, pinned: true, outline: "solid" });
+}
+
 async function checkMovingChatter(page, bubble, viewport) {
   const [width, height] = viewport;
   const touch = Math.min(width, height) <= 520;
@@ -508,17 +529,22 @@ try {
       await press(bubble);
       assert(await bubble.locator(".street-tr").isVisible());
       await step(2, 0);
+      await checkPinnedControls(bubble);
       await assertBubbleFits(bubble, viewport, "translated line with expanded task");
       await shot("chatter");
       if (storage === "english-world" && (viewport[1] === 844 || viewport[0] === 1280)) {
         await checkNametagGeometry(bubble, viewport);
         await checkMovingChatter(page, bubble, viewport);
       }
-      await wait(async () => await bubble.isVisible() && !(await bubble.locator(".street-tr").isVisible()) && await bubble.innerText() !== first,
-        "the second speaker's bubble appears");
+      await step(200);
+      assert(await bubble.isVisible(), "the translated chatter remains pinned");
+      assert((await bubble.innerText()).includes(first), "the same speaker's line stays visible");
       assert.equal(await bubble.getAttribute("data-chatter"), id);
-      await assertBubbleFits(bubble, viewport, "second line with expanded task");
-      await wait(async () => !(await bubble.count()), "the snippet ends");
+      await press(bubble.locator("[data-phrase-save]"));
+      assert(await bubble.locator(".street-tr").isVisible(), "saving preserves the pinned chatter");
+      assert(await bubble.locator("[data-passing-close]").isVisible(), "saving preserves the close cue");
+      await press(bubble.locator("[data-passing-close]"));
+      await wait(async () => !(await bubble.count()), "the separate close control dismisses the pinned snippet");
 
       const returnToSpawn = async () => {
         await page.evaluate(([x, z, rot]) => window.__ew.game.placeOnFoot(x, z, rot), [x, z, rot]);
@@ -568,10 +594,12 @@ try {
       assert(await page.evaluate(() => window.__ew.game.streetChatterNow()));
       const chatter = page.locator(".street-light-chatter");
       assert.equal(await chatter.locator(".street-line").count(), 2);
+      assert.equal(await chatter.locator("[data-passing-close]").count(), 0);
       await press(chatter.locator(".street-line").first());
       assert(await chatter.locator(".street-tr").isVisible());
+      await checkPinnedControls(chatter.locator("[data-passing-line]").first());
       await press(chatter.locator('button[title]').first());
-      await press(chatter.locator('button[title]').nth(1));
+      await press(chatter.locator("[data-passing-close]"));
       await wait(async () => !(await chatter.count()), "the light chatter card closes");
     });
   }

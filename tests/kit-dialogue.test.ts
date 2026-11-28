@@ -65,6 +65,38 @@ afterEach(async () => {
 });
 
 describe("mini-game dialogue", () => {
+  it("lets incidental street audio finish even when the recording exceeds its manifest estimate", async () => {
+    let finish!: (ok: boolean) => void;
+    mocks.duration.mockReturnValue(1);
+    mocks.play.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    const dialogue = new ModeDialogue({ framePlayback: true, say: vi.fn(), choices: vi.fn(), mic: vi.fn() });
+    const line = { key: "passing", sentence: { en: "Hey!", nat: "Labas!", say: "Hey!", units: [] } };
+    const completed = vi.fn();
+    const said = dialogue.sayLine(line, "voice", 1, false, 1.28);
+    void said.then(completed);
+    dialogue.update(30, false);
+    expect(completed).not.toHaveBeenCalled();
+    expect(mocks.stop).not.toHaveBeenCalled();
+    finish(true);
+    await Promise.resolve();
+    dialogue.update(0, false);
+    expect(await said).toBe(line);
+  });
+
+  it("uses the passing speech estimate when a street line has no clip", async () => {
+    const dialogue = new ModeDialogue({ framePlayback: true, say: vi.fn(), choices: vi.fn(), mic: vi.fn() });
+    const line = { key: "passing", sentence: { en: "Hey!", nat: "Labas!", say: "Hey!", units: [] } };
+    const completed = vi.fn();
+    const said = dialogue.sayLine(line, "voice", 1, false, 1.28);
+    void said.then(completed);
+    dialogue.update(1.27, false);
+    await Promise.resolve();
+    expect(completed).not.toHaveBeenCalled();
+    dialogue.update(0.02, false);
+    expect(await said).toBe(line);
+    expect(mocks.play).not.toHaveBeenCalled();
+  });
+
   it("shows the conversation line and waits for the actual recording before opening speech", async () => {
     let finish!: (ok: boolean) => void;
     mocks.duration.mockReturnValue(1);

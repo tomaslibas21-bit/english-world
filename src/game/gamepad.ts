@@ -39,6 +39,7 @@ export interface PadHost {
   canLook?(): boolean;
   orbit?(dx: number, dy: number): void;
   manual?(brake: boolean): void;
+  pausedStick?(): void;
   jump?(): void;
   /** False means there was no world interaction, so the camera shortcut may take the press. */
   interact?(): void | boolean;
@@ -187,7 +188,12 @@ export class GamepadInput implements PadScalars {
       this.scope = scope;
       if (scope === "ui") this.ui.updateFocus();
     }
-    if (!scope) return;
+    if (!scope) {
+      if (this.host?.pausedStick && (scale(axis(pad, 0), axis(pad, 1), 0.18) || scale(axis(pad, 2), axis(pad, 3), 0.20))) {
+        this.host.pausedStick();
+      }
+      return;
+    }
     const revision = this.revision;
     const custom = typeof scope === "object" ? scope : null;
     const driving = scope === "car" || scope === "boat" || !!custom?.padDriving;

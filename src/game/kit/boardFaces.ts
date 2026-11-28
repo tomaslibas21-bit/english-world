@@ -90,6 +90,9 @@ class BoardFaces {
   private readableFor = 0;
   private wasReadable = false;
   private lastTime = 0;
+  private open = true;
+  private reducedMotion = false;
+  private portraitOpacity = 1;
   serial = 0;
   top = Infinity;
 
@@ -119,17 +122,21 @@ class BoardFaces {
     if (!node) entry[kind === "card" ? "cardEm" : "boardEm"] = undefined;
     entry[kind] = node ?? undefined;
     if (!node && lanes.every((entry) => !entry.board && !entry.card)) this.nodes.delete(id);
+    if (node && id === this.id) this.present();
   }
 
   setFontSize(id: number, lane: number, kind: "board" | "card", em: number) {
     const entry = this.nodes.get(id)?.[lane];
     if (entry) entry[kind === "card" ? "cardEm" : "boardEm"] = em;
+    if (id === this.id) this.present();
   }
 
   setCardRect(id: number, lane: number, rect: Rect) {
     const entry = this.lanes(id)[lane];
     entry.rect = rect;
     entry.atRest = `translate3d(${rect.left}px,${rect.top}px,0)`;
+    // ResizeObserver can run between draws. Reproject layout with the last rendered camera.
+    if (id === this.id) this.present();
   }
 
   cardRect(id: number, lane: number): Readonly<Rect> | undefined {
@@ -160,11 +167,11 @@ class BoardFaces {
     this.width = width;
     this.height = height;
     this.faces = faces;
+    this.open = open;
+    this.reducedMotion = reducedMotion;
     this.projection.copy(camera.projectionMatrix);
     this.view.copy(camera.matrixWorldInverse);
     this.viewProjection.multiplyMatrices(this.projection, this.view);
-    this.top = Infinity;
-    const shortRoad = this.mode === "road" && width > height && height <= 520;
     const portrait = this.mode === "road" && height > width;
     let readable = false;
     const showing = id === undefined ? undefined : this.nodes.get(id);
@@ -176,7 +183,14 @@ class BoardFaces {
       ? this.readableFor + MathUtils.clamp(time - this.lastTime, 0, 0.05) : 0;
     this.wasReadable = readable;
     this.lastTime = time;
-    const portraitOpacity = portrait ? roadPortraitCardOpacity(this.readableFor) : 1;
+    this.portraitOpacity = portrait ? roadPortraitCardOpacity(this.readableFor) : 1;
+    this.present(true);
+  }
+
+  private present(advanceDock = false) {
+    const { width, height, faces, id } = this;
+    const shortRoad = this.mode === "road" && width > height && height <= 520;
+    this.top = Infinity;
     let roadTop = Infinity;
     if (shortRoad) for (const face of faces) {
       if (face.opacity > 0 && project("road", face, this.viewProjection, width, height, this.quad)) {
@@ -186,22 +200,27 @@ class BoardFaces {
     for (const [key, lanes] of this.nodes) for (let lane = 0; lane < lanes.length; lane++) {
       let projected: BoardFace | undefined;
       if (key === id) for (const face of faces) if (face.lane === lane) { projected = face; break; }
-      this.drawLane(lanes[lane], projected, key === id && open, reducedMotion || !!this.reduced?.matches, shortRoad, roadTop, portraitOpacity);
+      this.drawLane(lanes[lane], projected, key === id && this.open,
+        this.reducedMotion || !!this.reduced?.matches, shortRoad, roadTop, this.portraitOpacity, advanceDock);
     }
   }
 
-  private drawLane(lane: Lane, face: BoardFace | undefined, open: boolean, reducedMotion: boolean, shortRoad: boolean, roadTop: number, portraitOpacity: number) {
+  private drawLane(lane: Lane, face: BoardFace | undefined, open: boolean, reducedMotion: boolean, shortRoad: boolean, roadTop: number, portraitOpacity: number, advanceDock: boolean) {
     const { quad, flight } = this;
     const projected = !!face && face.opacity > 0 && project(this.mode, face, this.viewProjection, this.width, this.height, quad);
     const rect = lane.rect;
     const card = open && rect && lane.card;
     if (this.mode === "road") {
+      if (rect) Object.assign(lane.cardDraw, rect);
       const opacity = projected ? face.opacity : 0;
       lane.visible = opacity > 0;
       this.apply(lane.board, opacity, open && projected,
         projected ? quadTransform(quad, FACE_WIDTH, faceHeight(this.mode)) : undefined);
-      if (!shortRoad) lane.dock = 0;
-      if (card && shortRoad) lane.dock = Math.max(lane.dock, roadCardDock(roadTop - rect.top - rect.height, reducedMotion));
+      // Layout callbacks reuse the last camera. Only a rendered frame can advance the one-way fold.
+      if (advanceDock) {
+        if (!shortRoad) lane.dock = 0;
+        else if (card) lane.dock = Math.max(lane.dock, roadCardDock(roadTop - rect.top - rect.height, reducedMotion));
+      }
       const visibleCard = !!card && lane.dock < 1;
       if (visibleCard && rect && lane.dock > 0) {
         const k = lane.dock, draw = lane.cardDraw;
@@ -260,7 +279,7 @@ class BoardFaces {
       boards: this.faces.map((face) => ({ lane: face.lane, world: face.world.toArray(), opacity: face.opacity,
         visible: lanes?.[face.lane].visible ?? (face.opacity > 0 && project(this.mode, face, this.viewProjection, this.width, this.height, this.quad)),
         dock: lanes?.[face.lane].dock ?? 0, card: lanes?.[face.lane].rect,
-        cardDraw: this.mode === "road" && lanes && lanes[face.lane].dock > 0
+        cardDraw: this.mode === "road" && lanes?.[face.lane].rect
           ? { ...lanes[face.lane].cardDraw } : undefined })) };
   }
 }

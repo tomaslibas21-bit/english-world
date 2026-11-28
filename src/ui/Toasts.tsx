@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import { KEEPER_SIT } from "../content/situations/catalog";
 import { useStore, usesTownNotes, type Toast } from "../state/store";
 import { STREET_WORDS } from "../game/street/words";
@@ -8,6 +8,7 @@ import { SitIcon } from "./SitIcon";
 import { Icon, Stars, splitLead, withIcons, type IconName } from "./icons";
 import { resolvePhrase } from "./kit/phraseLine";
 import { PhraseSave } from "./kit/PhraseSave";
+import { PassingLinePin, PassingLineTap, usePassingLine } from "./PassingLineTap";
 
 /** A toast from the UI can name its own icon (game toasts put an emoji at the start of the title). */
 export type ToastInput = Omit<Toast, "id"> & { icon?: IconName };
@@ -46,6 +47,15 @@ const SpokenToastSave = memo(function SpokenToastSave({ phrase }: { phrase: NonN
   return sentence && <PhraseSave sentence={sentence} situationId="street" sourceLabel={STREET_WORDS.overheard} />;
 });
 
+function SpokenToastText({ toast, children }: { toast: Toast; children: ReactNode }) {
+  const passing = usePassingLine(toast.passing!);
+  return <div className="t-text passing-toast-text">
+    {children}
+    {passing.translated && toast.phrase && toast.body !== toast.phrase.lt && <p lang="lt">{toast.phrase.lt}</p>}
+    <PassingLineTap line={passing} className="passing-toast-tap" />
+  </div>;
+}
+
 function ToastList({ toasts, town, inConversation, endedSit }: { toasts: Toast[]; town?: boolean; inConversation?: boolean; endedSit?: string | null }) {
   const dismiss = useStore((s) => s.dismissToast);
   return (
@@ -53,16 +63,17 @@ function ToastList({ toasts, town, inConversation, endedSit }: { toasts: Toast[]
       {toasts.map((t) => {
         const lead = splitLead(t.title);
         const icon = (t as ToastInput).icon ?? lead.icon ?? KIND_ICON[t.kind] ?? "info";
+        const text = <>
+          <b lang={t.phrase ? "en" : undefined}>{t.passing && <PassingLinePin line={t.passing} />}{lead.stars > 0 && <Stars n={lead.stars} of={lead.stars} size={17} label={`${lead.stars} iš 3`} />}{withIcons(lead.rest)}</b>
+          {t.body && <p lang={t.phrase ? "lt" : undefined}>{withIcons(t.body)}</p>}
+          {t.better && <div className="better">{t.better}</div>}
+        </>;
         return (
           <div key={t.id} className={"toast " + t.kind + (endedSit && t.kind === "stamp" && t.sitId === endedSit ? " end-card-stamp" : "")} data-ride-hint={t.rideHint}>
             {t.sitId
               ? <SitIcon id={t.sitId} size="1.25em" className="t-situation" />
               : <span className="t-icon"><Icon name={icon} size={22} /></span>}
-            <div className="t-text">
-              <b lang={t.phrase ? "en" : undefined}>{lead.stars > 0 && <Stars n={lead.stars} of={lead.stars} size={17} label={`${lead.stars} iš 3`} />}{withIcons(lead.rest)}</b>
-              {t.body && <p lang={t.phrase ? "lt" : undefined}>{withIcons(t.body)}</p>}
-              {t.better && <div className="better">{t.better}</div>}
-            </div>
+            {t.passing ? <SpokenToastText toast={t}>{text}</SpokenToastText> : <div className="t-text">{text}</div>}
             {t.phrase && <SpokenToastSave phrase={t.phrase} />}
             <button className="x" onClick={() => dismiss(t.id)} aria-label="Uždaryti"><Icon name="close" size={18} /></button>
           </div>

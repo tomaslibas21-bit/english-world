@@ -7,6 +7,7 @@ import { emptyProgress } from "../src/state/progress";
 import { holdTownToasts, useStore } from "../src/state/store";
 import { townNote } from "../src/state/townNotes";
 import { TownToast } from "../src/ui/Toasts";
+import { estimatedSpeech, readingHold } from "../src/game/life/passingLine";
 
 // Read the live store when rendering through React's Node renderer.
 vi.mock("../src/state/store", async (load) => {
@@ -36,6 +37,65 @@ afterEach(() => {
 });
 
 describe("town toasts", () => {
+  it.each(["town", "panel"] as const)("keeps a passing phrase through actual playback and the five-second hold in %s", async (context) => {
+    if (context === "panel") state().setHud({ panel: "map" });
+    let finish!: (completed: boolean) => void;
+    const voice = new Promise<boolean>((resolve) => { finish = resolve; });
+    state().toast({ kind: "info", title: AMBIENT_HELLO.en, body: AMBIENT_HELLO.lt, phrase: AMBIENT_HELLO, voice, ms: 1 });
+    const current = () => context === "town" ? state().townToasts[0]?.toast : state().toasts[0];
+    vi.advanceTimersByTime(20000);
+    expect(current()?.phrase).toEqual(AMBIENT_HELLO);
+    finish(true);
+    await voice;
+    vi.advanceTimersByTime(4999);
+    expect(current()?.phrase).toEqual(AMBIENT_HELLO);
+    vi.advanceTimersByTime(1);
+    expect(current()).toBeUndefined();
+  });
+
+  it.each(["town", "panel"] as const)("pins a tapped phrase until the second tap and preserves its save in %s", (context) => {
+    if (context === "panel") state().setHud({ panel: "map" });
+    state().toast({ kind: "info", title: AMBIENT_HELLO.en, phrase: AMBIENT_HELLO });
+    const current = () => context === "town" ? state().townToasts[0]?.toast : state().toasts[0];
+    const passing = current()!.passing!;
+    passing.tap();
+    vi.advanceTimersByTime(120000);
+    expect(current()?.passing).toBe(passing);
+    expect(passing.translated).toBe(true);
+    const markup = renderToStaticMarkup(createElement(TownToast, { toast: current()! }));
+    expect(markup).toContain("data-phrase-save");
+    expect(markup).toContain(AMBIENT_HELLO.lt);
+    expect(passing.pinned).toBe(true);
+    passing.tap();
+    expect(current()).toBeUndefined();
+  });
+
+  it("uses the same speech estimate for an unvoiced greeting and gives queued phrases time to read", () => {
+    state().setHud({ zoneBanner: banner });
+    state().toast({ kind: "info", title: AMBIENT_HELLO.en, phrase: AMBIENT_HELLO });
+    const passing = state().townToasts[0].toast.passing!;
+    expect(passing.end - passing.start).toBeCloseTo(estimatedSpeech(AMBIENT_HELLO.en) + readingHold(AMBIENT_HELLO.en));
+    vi.advanceTimersByTime(30000);
+    state().setHud({ zoneBanner: null });
+    expect(shown()).toBe(AMBIENT_HELLO.en);
+    vi.advanceTimersByTime(4999);
+    expect(shown()).toBe(AMBIENT_HELLO.en);
+    vi.advanceTimersByTime(1);
+    expect(shown()).toBeUndefined();
+  });
+
+  it("keeps passing lines through stack traffic and allows closing a pinned line", () => {
+    state().setHud({ panel: "map" });
+    state().toast({ kind: "info", title: AMBIENT_HELLO.en, phrase: AMBIENT_HELLO });
+    const first = state().toasts[0];
+    for (let index = 0; index < 6; index++) state().toast({ kind: "info", title: String(index) });
+    expect(state().toasts.some((toast) => toast.id === first.id)).toBe(true);
+    first.passing!.tap();
+    state().dismissToast(first.id);
+    vi.advanceTimersByTime(60000);
+    expect(state().toasts.some((toast) => toast.id === first.id)).toBe(false);
+  });
+
   it("pauses the active toast while the sideways task is manually reopened", () => {
     state().toast({ kind: "tip", title: "active", ms: 3000 });
     state().toast({ kind: "info", title: "phrase", phrase: AMBIENT_HELLO, ms: 3000 });
