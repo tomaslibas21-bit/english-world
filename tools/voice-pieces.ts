@@ -310,6 +310,12 @@ export function soundAlike(a: string, b: string): boolean {
   return row[y.length] <= 1;
 }
 
+/** Number words (and the "y" / "and" inside a number): a recognizer often writes the number in digits instead. */
+const NUMBER_WORDS: Record<"en" | "es", Set<string>> = {
+  es: new Set("cero uno una un dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte veintiuno veintiun veintidos veintitres veinticuatro veinticinco veintiseis veintisiete veintiocho veintinueve treinta cuarenta cincuenta sesenta setenta ochenta noventa cien ciento doscientos doscientas trescientos trescientas cuatrocientos cuatrocientas quinientos quinientas seiscientos seiscientas setecientos setecientas ochocientos ochocientas novecientos novecientas mil millon millones y".split(" ")),
+  en: new Set("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million and".split(" ")),
+};
+
 /** The English article said as a schwa, which a recognizer writes as a sound ("A green tea, please." heard "Uh, green
  *  tea, please."). */
 const SCHWA = new Set(["uh", "ah", "eh", "er", "um"]);
@@ -326,8 +332,12 @@ export function addedWords(said: string, heard: string, lang: "en" | "es"): stri
   const list = new Set(words);
   const count = (ws: string[]) => ws.reduce((m, w) => m.set(w, (m.get(w) ?? 0) + 1), new Map<string, number>());
   const s = count(addedWordsOf(said, lang)), h = count(addedWordsOf(heard, lang));
+  // a number the recognizer wrote in digits leaves its words "missing" ("cincuenta y siete" as 57,500): then those
+  // words explain no interjection ("¿57,500 pesos? ¡Uy! Yo pensaba…": the "y" of the number is no "uy")
+  const inDigits = /\d/.test(heard);
+  const numberWord = (w: string) => inDigits && (NUMBER_WORDS[lang].has(w) || /^\d+$/.test(w));
   const missing: string[] = [];
-  for (const [w, n] of s) for (let i = h.get(w) ?? 0; i < n; i++) missing.push(w);
+  for (const [w, n] of s) if (!numberWord(w)) for (let i = h.get(w) ?? 0; i < n; i++) missing.push(w);
   const added: string[] = [];
   for (const [w, n] of h) {
     if (!list.has(w)) continue;
