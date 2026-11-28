@@ -311,6 +311,8 @@ export class Game implements GameApi {
   private caveHinted = new Set<string>();
   private nearWay: string | null = null;
   private stoneFraming?: number;
+  private stoneExit?: { stone: import("./cave/plan").Stone; gate: import("./cave/plan").Gate };
+  private caveWalkShotUntil = 0;
   private caveVia: string | null = null;
   /** The titles of the tips about the ways in that were shown (taken down on going in: the grotto has its own card). */
   private dropIn = 0;
@@ -1338,6 +1340,7 @@ export class Game implements GameApi {
         const { view, syncGates } = z.cave;
         this.cave = new this.caveCode.CaveQuest(view, {
           tree: () => this.talkToTree(),
+          kinDirection: () => this.frameKinDirection(),
           gates: (save, all) => {
             syncGates(save, all);
             this.caveGates = GATES.reduce((mask, gate, i) => mask | (gateState(gate, save, all).open ? 1 << i : 0), 0);
@@ -2735,21 +2738,50 @@ export class Game implements GameApi {
     const stone = CHAMBERS[chamber]?.stones.find((candidate) => candidate.id === glyph.id);
     if (!stone) return;
     const canvas = this.renderer.domElement.getBoundingClientRect();
+    const gate = card && card.n === chamber + 1 && card.lit === card.stones - 1 && card.open === card.n
+      ? GATES.find((candidate) => candidate.stones === chamber) : undefined;
     const shot = this.caveCode?.aimStone(wild.space, stone, this.rig.cam, canvas,
       { left: panel.left - canvas.left, top: panel.top - canvas.top }, isPhoneDevice() && canvas.width < canvas.height,
-      card && card.n === chamber + 1 && card.lit === card.stones - 1 && card.open === card.n
-        ? GATES.find((gate) => gate.stones === chamber) : undefined);
+      gate);
     if (!shot) return;
     this.stoneFraming = opening;
+    this.stoneExit = gate ? { stone, gate } : undefined;
     this.player.root.visible = false;
-    this.rig.frameStone(shot);
+    this.rig.frameStone({ ...shot, fov: this.rig.cam.fov });
+    if (!useStore.getState().hud.caveStonePortrait) useStore.getState().setHud({ caveStonePortrait: true });
   }
 
-  private releaseStoneFraming() {
-    if (this.stoneFraming === undefined) return;
+  private releaseStoneFraming(walking = false) {
+    if (this.stoneFraming === undefined && (!this.caveWalkShotUntil || walking)) return;
+    const { hud, setHud } = useStore.getState();
+    const exit = this.stoneExit;
     this.stoneFraming = undefined;
+    this.stoneExit = undefined;
+    this.caveWalkShotUntil = 0;
     this.player.root.visible = true;
+    if (walking && hud.glyph?.solved && exit && this.wild && this.caveCode) {
+      const dock = document.querySelector(".stone-phrase-docked .glyph-card");
+      const canvas = this.renderer.domElement.getBoundingClientRect(), at = this.player.root.position;
+      const dockTop = canvas.width < canvas.height ? (dock?.getBoundingClientRect().top ?? canvas.bottom - 230) - canvas.top : canvas.height - 48;
+      const shot = this.caveCode.aimGatePassage(this.wild.space, at, this.player.height, exit.stone, exit.gate, this.rig.cam, canvas, dockTop);
+      if (shot) {
+        this.rig.yaw = Math.atan2(exit.gate.x - at.x, exit.gate.z - at.z);
+        this.rig.frameStone(shot, true);
+        this.caveWalkShotUntil = this.t + 1.4;
+        return;
+      }
+    }
     this.rig.clearStoneShot();
+    if (hud.caveStonePortrait) setHud({ caveStonePortrait: false });
+  }
+
+  private frameKinDirection() {
+    if (!this.caveCode || !this.wild) return;
+    const shot = this.caveCode.aimKinDirection(this.wild.space, this.player.root.position);
+    this.rig.yaw = Math.PI;
+    this.rig.frameStone(shot, true);
+    this.caveWalkShotUntil = this.t + 1.2;
+    return this.rig.yaw;
   }
 
   /** The camera for the tree's conversation: from behind the learner and to one side, out over the lake, looking up
@@ -3532,7 +3564,7 @@ export class Game implements GameApi {
   }
 
   private applyWalkingViewShift(w: number, h: number, talking: boolean) {
-    if (this.stoneFraming !== undefined) {
+    if (this.stoneFraming !== undefined || this.caveWalkShotUntil) {
       this.rig.applyViewShift(w, h, 0, 0);
       return;
     }
@@ -3683,10 +3715,13 @@ export class Game implements GameApi {
     this.wild?.frame?.(this.t, dt, this.rig.cam, this.player.root.position, h * this.renderer.getPixelRatio());
     const caveAt = this.player.root.position;
     if (this.stoneFraming !== undefined && this.stoneFraming !== st.hud.glyph?.opening) this.releaseStoneFraming();
+    if (this.caveWalkShotUntil && (this.t >= this.caveWalkShotUntil || blocked ||
+      st.hud.caveStonePortrait && !st.hud.glyph || this.pointer.down && this.pointer.moved > 6)) this.releaseStoneFraming();
     this.cave?.update(dt, caveAt, this.rig.yaw, !this.ambienceAllowed() || this.transitioning);
     if (this.caveLure && !this.zone.interior) this.caveLure.userData.tick(this.t, this.player.root.position.x, this.player.root.position.z);
     this.modes.tick(dt, !this.zone.interior && !talking && !this.wild && !this.flight);
-    this.guidance.visible = !talking && !mode && !this.flight && !this.cave?.readerBlocking && this.stoneFraming === undefined;
+    this.guidance.visible = !talking && !mode && !this.flight && !this.cave?.readerBlocking
+      && this.stoneFraming === undefined && !this.caveWalkShotUntil;
     this.guidance.group.visible = this.guidance.visible;
     this.guidance.update(dt, this.wild?.floor ?? (this.zone.interior ? undefined : floorY));
     // guidance path (throttled)
@@ -3757,10 +3792,11 @@ export class Game implements GameApi {
     // the speed feel (rides/speedFeel.ts) presents the eased lens.
     if (!actorTalk) {
       const { cam } = this.rig, follow = this.rig.mode === "follow", car = riding?.kind === "car";
-      const fov = this.rig.fovFor(w, h, follow && !car && this.vel.lengthSq() > 30)
-        + (follow && !car ? this.rideFov : 0);
+      const shotFov = this.rig.stoneFov;
+      const fov = shotFov ?? (this.rig.fovFor(w, h, follow && !car && this.vel.lengthSq() > 30) + (follow && !car ? this.rideFov : 0));
       const base = this.speedFeel?.baseFov ?? cam.fov, d = fov - base;
-      const lens = this.rig.hasTaxiShot || Math.abs(d) < 0.05 ? fov : base + d * Math.min(1, dt * (this.rig.mode === "talk" ? 4.5 : 3));
+      const lens = shotFov !== undefined || this.rig.hasTaxiShot || Math.abs(d) < 0.05
+        ? fov : base + d * Math.min(1, dt * (this.rig.mode === "talk" ? 4.5 : 3));
       const presented = (townFeedback && (taxiDriver
         ? this.speedFeel?.presentTaxi(lens, dt, follow && st.settings.quality === "high" && richFx())
         : this.speedFeel?.presentTown(lens, dt, this.t, follow))) || lens;
@@ -4252,7 +4288,7 @@ export class Game implements GameApi {
     // camera's own swing behind the player doesn't turn it, the player's drag does); the stick pushed far: a run
     const source = this.inputStick();
     const stick = (!blocked || through) && (source.x !== 0 || source.y !== 0);
-    if (!blocked && this.stoneFraming !== undefined && (ix || iz || stick || this.autoPath?.length)) this.releaseStoneFraming();
+    if (!blocked && this.stoneFraming !== undefined && (ix || iz || stick || this.autoPath?.length)) this.releaseStoneFraming(true);
     if (this.benchReturn) {
       if (!blocked && (ix || iz || stick)) this.leaveBench();
       else { this.updateModePose(dt, this.heading); return; }

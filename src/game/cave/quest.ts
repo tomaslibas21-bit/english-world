@@ -48,6 +48,7 @@ export interface CaveCard { n: number; of: number; name: string; lt: string; lit
 const REARM = 40;
 /** From how near the tree is spoken with (m from its middle: on its island), and where the first time starts by itself. */
 const TREE_REACH = 4.7, TREE_AUTO = 3.6;
+const FIRST_STONE = P.CHAMBERS[0].stones[0];
 
 /** Everything open, whatever has been done in the town (to look round: `?gruta=all` in the page's address). */
 const SEE_ALL = (() => { try { return /[?&#]gruta=all\b/.test(location.search + location.hash); } catch { return false; } })();
@@ -83,6 +84,7 @@ export class CaveQuest {
   private readonly starters = starters();
   private voice = "";
   private nextCall = 2.5;
+  private firstKinCall = false;
   private turn = 0;
   private calling?: AbortController;
   private callFlash = 0;
@@ -103,7 +105,7 @@ export class CaveQuest {
   private treeAsked = false;
   private petalT = 0;
 
-  constructor(private view: CaveView, private hooks: { tree?: () => void; gates?: (save: P.CaveSave, all: boolean) => void } = {}) {
+  constructor(private view: CaveView, private hooks: { tree?: () => void; gates?: (save: P.CaveSave, all: boolean) => void; kinDirection?: () => number | undefined } = {}) {
     audio.preload(MODE_SAMPLES.cave);
     const st = useStore.getState();
     let s = save();
@@ -123,7 +125,12 @@ export class CaveQuest {
     this.card(0);
     if (!s.seen) {
       useStore.getState().updateProgress((p) => { p.cave = { ...(p.cave ?? P.emptyCave()), seen: true }; });
-      setTimeout(() => { if (this.alive) useStore.getState().toast({ kind: "tip", title: L("Radai Aluksų grotą!"), body: L("Čia gyvena aluksai – mažos majų miško dvasios. Pasikalbėk su Kinu: jis saugo kelią."), ms: 9000 }); }, 1800);
+      if (!s.passed.includes("kin")) setTimeout(() => {
+        if (this.alive && !save().passed.includes("kin")) useStore.getState().toast({
+          kind: "tip", caveKeeper: "kin", title: L("Radai Aluksų grotą!"),
+          body: L("Čia gyvena aluksai – mažos majų miško dvasios. Pasikalbėk su Kinu: jis saugo kelią."), ms: 9000,
+        });
+      }, 1800);
     }
   }
 
@@ -228,6 +235,14 @@ export class CaveQuest {
     if (quiet || this.readerBlocking || this.glyphOpening?.playback) {
       this.stopCalling();
       this.nextCall = Math.max(this.nextCall, 1.2);
+    } else if (this.firstKinCall) {
+      const phrase = this.pool.get(P.firstLine(FIRST_STONE.id));
+      if (this.isLit(FIRST_STONE.id, s)) this.firstKinCall = false;
+      else if (!audio.volume || phrase) {
+        this.firstKinCall = false;
+        this.ear.yaw = this.hooks.kinDirection?.() ?? yaw;
+        this.sayFromStone(FIRST_STONE, phrase?.en, true);
+      }
     } else if (this.callFlash > 0 && (this.callFlash -= dt) <= 0) {
       this.stopCalling();
     } else if (!this.calling && (this.nextCall -= dt) <= 0) this.call(s, here);
@@ -239,7 +254,7 @@ export class CaveQuest {
       if (now - last < 10) continue;
       this.warned.set(g.id, now);
       const st = useStore.getState();
-      if (state.why === "alux") st.toast({ kind: "info", title: L("Kelias uždarytas"), body: L("Pirmiausia pasikalbėk su {name}.", { name: NPCS["alux_" + g.alux]?.name ?? "" }) });
+      if (state.why === "alux") st.toast({ kind: "info", caveKeeper: g.alux, title: L("Kelias uždarytas"), body: L("Pirmiausia pasikalbėk su {name}.", { name: NPCS["alux_" + g.alux]?.name ?? "" }) });
       else st.toast({ kind: "info", title: L("Vartai dar uždaryti"), body: L("Jie atsivers, kai užsidegs visi trys šios salės akmenys. Klausyk, kur jie kalba.") });
     }
     // once the stones speak again: a stone that was understood rests a while, then wakes with its next line
@@ -269,17 +284,24 @@ export class CaveQuest {
     // (nothing calls before Kin has said what the stones are)
     const waiting = s.passed.includes("kin") || SEE_ALL ? P.CHAMBERS[here].stones.filter((q) => !this.isLit(q.id, s) && this.phrases.has(q.id)) : [];
     if (here + 1 > P.chambersOpen(s, SEE_ALL) || !waiting.length) { this.nextCall = 1.5; return; }
-    const stone = waiting[this.turn++ % waiting.length], phrase = this.phrases.get(stone.id)!;
+    const stone = waiting[this.turn++ % waiting.length];
+    this.sayFromStone(stone, this.phrases.get(stone.id)!.en);
+  }
+
+  private sayFromStone(stone: P.Stone, text: string | undefined, first = false) {
     const owner = this.calling = new AbortController();
     this.view.setCalling(stone.id);
-    if (!audio.volume) {
+    if (!audio.volume || !text) {
       this.callFlash = 1.2;
       this.nextCall = 2.5;
       useStore.getState().setHud({ caveBearing: { x: stone.x - this.ear.x, z: stone.z - this.ear.z } });
       return;
     }
-    const at = () => { const h = P.heard(this.ear.x, this.ear.z, this.ear.yaw, stone.x, stone.z); return { gain: h.gain, pan: h.pan }; };
-    void audio.callFrom(this.voice, 1, phrase.en, at, owner.signal).then((said) => {
+    const at = () => {
+      const h = P.heard(this.ear.x, this.ear.z, this.ear.yaw, stone.x, stone.z);
+      return { gain: first ? Math.max(h.gain, 0.24) : h.gain, pan: h.pan };
+    };
+    void audio.callFrom(this.voice, 1, text, at, owner.signal).then((said) => {
       if (this.calling !== owner) return;
       if (said && richFx() && useStore.getState().settings.quality === "high") this.callFlash = 0.5;
       else this.stopCalling();
@@ -501,12 +523,22 @@ export class CaveQuest {
   pass(gate: string) {
     const g = P.GATES.find((q) => q.alux === gate);
     if (!g) return;
-    const was = save().passed.includes(gate);
-    useStore.getState().updateProgress((p) => { const c = p.cave ?? P.emptyCave(); if (!c.passed.includes(gate)) c.passed.push(gate); p.cave = c; });
+    const s = save();
+    if (s.passed.includes(gate)) return;
+    const st = useStore.getState();
+    st.updateProgress((p) => { p.cave = { ...s, passed: [...s.passed, gate] }; });
+    st.dismissCaveKeeperToasts(gate);
+    this.card(P.chamberAt(this.ear.x, this.ear.z));
     this.view.setGate(g.id, true);
     this.hooks.gates?.(save(), SEE_ALL);
-    if (!was) { this.view.burst(g.x, 2, g.z, "#7ff5ea"); audio.chime("gate"); }
-    this.nextCall = 4;
+    this.view.burst(g.x, 2, g.z, "#7ff5ea");
+    audio.chime("gate");
+    this.nextCall = 2.5;
+    if (gate === "kin" && !this.isLit(FIRST_STONE.id)) {
+      this.firstKinCall = true;
+      const phrase = this.pool.get(P.firstLine(FIRST_STONE.id));
+      if (audio.volume && phrase) void audio.prefetch([{ voice: this.voice, speed: 1, text: phrase.en }]);
+    }
   }
   get seeAll() { return SEE_ALL; }
 }

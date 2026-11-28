@@ -156,12 +156,14 @@ export interface Toast {
   source?: string;
   ms?: number;
   caveApproach?: true;
+  caveKeeper?: string;
   rideHint?: "waiting" | "stuck" | "other";
   /** The resolved spoken pair, before the title gets its display punctuation. */
   phrase?: { en: string; lt: string };
 }
 
 export interface HudState {
+  caveStonePortrait?: boolean;
   zoneName: string;
   zoneBanner: { title: string; sub?: string } | null;
   /** What E / the tap does here; `lt` is a second line (a door's place in Lithuanian and what its name means). */
@@ -218,6 +220,7 @@ interface Store {
   toast(t: Omit<Toast, "id">): void;
   dismissToast(id: number): void;
   dismissCaveApproachToasts(): void;
+  dismissCaveKeeperToasts(keeper: string): void;
   dismissRideToasts(only?: Toast["rideHint"]): void;
   updateProgress(f: (p: Progress) => void): void;
   setProfile(p: { name: string; surname: string; gender: "m" | "f"; look: Look; lookId: string }): void;
@@ -310,6 +313,7 @@ export const useStore = create<Store>((set, get) => ({
     set((st) => ({ toasts: st.toasts.filter((x) => x.id !== id), townToasts: st.townToasts.filter((x) => x.toast.id !== id) }));
   },
   dismissCaveApproachToasts: () => dismissMatchingToasts((toast) => toast.caveApproach === true),
+  dismissCaveKeeperToasts: (keeper) => dismissMatchingToasts((toast) => toast.caveKeeper === keeper),
   dismissRideToasts: (only) => dismissMatchingToasts((toast) =>
     !!toast.rideHint && (only === undefined || toast.rideHint === only)),
   updateProgress: (f) => {

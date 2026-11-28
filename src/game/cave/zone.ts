@@ -3,7 +3,7 @@ import { THEME } from "../world/theme";
 import { buildCave } from "./Cave";
 import * as P from "./plan";
 
-export { aimStone } from "./Cave";
+export { aimGatePassage, aimKinDirection, aimStone } from "./Cave";
 export { CaveQuest } from "./quest";
 export { caveGateGrid, caveGateTarget } from "./routing";
 

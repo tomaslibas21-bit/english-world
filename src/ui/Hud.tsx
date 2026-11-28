@@ -188,7 +188,7 @@ export function Hud() {
       </div>
     );
   }
-  const banner = (!hud.glyph || hud.glyph.solved) && note === "banner" && hud.zoneBanner ? splitLead(hud.zoneBanner.title) : null;
+  const banner = !hud.caveStonePortrait && (!hud.glyph || hud.glyph.solved) && note === "banner" && hud.zoneBanner ? splitLead(hud.zoneBanner.title) : null;
   const subtitle = hud.zoneBanner?.sub?.trim();
   const zone = hud.minimap.zone;
   const kind = hud.prompt?.kind;

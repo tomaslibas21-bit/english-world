@@ -74,7 +74,7 @@ function captureCaveAudio() {
 
 function installTrace() {
   const { game, audio, store } = window.__ew;
-  const trace = window.__caveTrace = { input: [], voice: [], bearings: [], chimes: [], gate: [], timeOrigin: performance.timeOrigin, peakCalls: 0, unlocks: 0 };
+  const trace = window.__caveTrace = { input: [], voice: [], directional: [], bearings: [], chimes: [], gate: [], timeOrigin: performance.timeOrigin, peakCalls: 0, unlocks: 0 };
   for (const type of ["keydown", "keyup", "pointerdown", "pointermove", "pointerup", "touchend"]) {
     document.addEventListener(type, (event) => {
       if (!event.isTrusted || (type === "pointermove" && !event.buttons)) return;
@@ -90,7 +90,7 @@ function installTrace() {
     trace.voice.push(line);
     options?.signal?.addEventListener("abort", () => { line.aborted = true; }, { once: true });
     return play.call(this, speaker, speed, text, options).then((result) => {
-      Object.assign(line, { end: performance.now(), result });
+      Object.assign(line, { end: performance.now(), result, steeringAtEnd: game.steer.held });
       return result;
     });
   };
@@ -98,6 +98,16 @@ function installTrace() {
   audio.chime = function (kind, ...args) {
     trace.chimes.push({ kind, at: performance.now() });
     return chime.call(this, kind, ...args);
+  };
+  const callFrom = audio.callFrom;
+  audio.callFrom = function (speaker, speed, text, at, signal) {
+    const p = game.player.root.position;
+    const line = { text, t: game.t, x: p.x, z: p.z, quiet: store.getState().conv.active, ...at() };
+    trace.directional.push(line);
+    return callFrom.call(this, speaker, speed, text, at, signal).then((result) => {
+      line.result = result;
+      return result;
+    });
   };
   store.subscribe((state, old) => {
     if (state.hud.caveBearing === old.hud.caveBearing) return;
@@ -110,7 +120,7 @@ function installTrace() {
   requestAnimationFrame(sample);
 }
 
-async function portrait(page, coordinates, width, height) {
+async function portrait(page, coordinates, width, height, blue) {
   const view = await page.evaluate(([x, z, rot]) => {
     const { game, store } = window.__ew, cam = game.rig.cam;
     const panel = document.querySelector(".glyph-card").getBoundingClientRect();
@@ -121,19 +131,27 @@ async function portrait(page, coordinates, width, height) {
         z + Math.cos(rot) * 0.235 - Math.sin(rot) * dx).project(cam);
       return [canvas.left + (p.x + 1) * canvas.width / 2, canvas.top + (1 - p.y) * canvas.height / 2, p.z];
     }));
-    return { corners, top: panel.top, left: panel.left, pose: cam.position.toArray(),
-      beacon: game.guidance.group.visible, mic: !!document.querySelector(".glyph-mic"), glyph: store.getState().hud.glyph?.id };
+    return { corners, top: panel.top, left: panel.left, pose: cam.position.toArray(), player: game.player.root.position.toArray(),
+      beacon: game.guidance.group.visible, avatar: game.player.root.visible,
+      title: !!document.querySelector(".cave-card b, .in-cave .zone-banner"),
+      mic: !!document.querySelector(".glyph-mic"), glyph: store.getState().hud.glyph?.id };
   }, coordinates);
-  assert(!view.beacon && view.mic, JSON.stringify(view));
+  assert(!view.beacon && !view.avatar && !view.title && (blue || view.mic), JSON.stringify(view));
+  const panel = blue ?? view;
   for (const [x, y, depth] of view.corners) {
     assert(depth > -1 && depth < 1 && x >= 16 && x <= width - 16 && y >= 16, JSON.stringify(view));
-    assert(width < height ? y <= view.top - 15.5 : x <= view.left - 15.5, JSON.stringify(view));
+    assert(width < height ? y <= panel.top - 16 : x <= panel.left - 16, JSON.stringify(view));
+  }
+  if (blue) {
+    assert(blue.pose.every((coord, i) => Math.abs(coord - view.pose[i]) < 0.03), JSON.stringify(view));
+    assert(view.corners.every((corner, i) => corner.slice(0, 2).every((pixel, j) => Math.abs(pixel - blue.corners[i][j]) < 1)), JSON.stringify(view));
   }
   return view;
 }
 
 function watchGate() {
   const { game } = window.__ew, cave = game.cave, trace = window.__caveTrace;
+  trace.gateChimeStart = trace.chimes.length;
   const gates = cave.hooks.gates;
   cave.hooks.gates = (...args) => { trace.unlocks++; return gates?.(...args); };
   const room = game.scene.getObjectByName("gruta");
@@ -145,19 +163,23 @@ function watchGate() {
     const open = gate.material.uniforms.uOpen.value, age = uTime.value - uReward.value;
     if (open > 0) {
       const delays = [];
-      let accentVisible = false;
+      const visibleLights = [];
+      const portrait = game.stoneFraming !== undefined;
+      const walking = !!game.caveWalkShotUntil && game.player.root.visible;
+      const visible = (point) => {
+        const clear = game.wild.space.free(cam.position, point) >= 0.999;
+        point.project(cam);
+        const x = (point.x + 1) * innerWidth / 2, y = (1 - point.y) * innerHeight / 2;
+        return clear && point.z > -1 && point.z < 1 && document.elementFromPoint(x, y) === game.renderer.domElement;
+      };
       for (let i = 0; i < seeds.count; i++) {
         if (seeds.getW(i) !== 6 || points.getY(i) < -90) continue;
-        if (!delays.length && game.rig.stoneShot && age >= 0.06 && age < 0.4) {
-          world.fromBufferAttribute(points, i);
-          const clear = game.wild.space.free(cam.position, world) >= 0.999;
-          world.project(cam);
-          const pixel = document.elementFromPoint((world.x + 1) * innerWidth / 2, (1 - world.y) * innerHeight / 2);
-          accentVisible = clear && world.z < 1 && pixel === game.renderer.domElement;
-        }
-        delays.push(seeds.getZ(i));
+        const delay = seeds.getZ(i);
+        visibleLights.push(age >= delay + 0.04 && age < delay + 0.77 && visible(world.fromBufferAttribute(points, i)));
+        delays.push(delay);
       }
-      trace.gate.push({ open, age, t: game.t, delays, accentVisible });
+      trace.gate.push({ open, age, t: game.t, delays, visibleLights, portrait, walking,
+        passageVisible: walking && !game.wild.space.inside(cam.position) && visible(world.set(-9, 1.8, -46.5)) });
     }
     if (open < 1) requestAnimationFrame(sample);
   };
@@ -210,11 +232,6 @@ try {
     const lt = learner === "lt";
     const snap = async (name) => { if (shots) await page.screenshot({ path: path.join(shots, `cave-${name}-${label}.png`) }); };
     const tap = (locator) => phone ? locator.tap() : locator.click();
-    const setVolume = (volume) => page.evaluate((volume) => {
-      const { audio, store } = window.__ew;
-      store.getState().setSettings({ volume });
-      audio.volume = volume;
-    }, volume);
     const state = () => page.evaluate(() => {
       const g = window.__ew.game, p = g.player.root.position, st = window.__ew.store.getState();
       return { zone: g.zoneId, x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), swim: g.swimming, prompt: st.hud.prompt?.kind ?? null, label: st.hud.prompt?.label ?? null, card: st.hud.cave, cave: st.progress.cave ?? null, calls: g.renderer.info.render.calls };
@@ -290,34 +307,23 @@ try {
     };
     for (const line of ["Me llamo Test.", "Soy de Canadá.", "Quiero ver la gruta.", "¿Dónde están las piedras?", "Muchas gracias."]) await say(line);
     await page.waitForFunction(() => window.__ew.store.getState().progress.cave?.passed?.includes("kin"), null, { timeout: 30000 });
-    await setVolume(0);
     await page.evaluate(() => window.__ew.game.closeConversation());
     await page.waitForFunction(() => !window.__ew.store.getState().conv.active, null, { timeout: 15000 });
     s = await state();
     check(`${label}: Kin let the learner pass: saved, and the town's task is as it was`, s.cave.passed.includes("kin") && await page.evaluate(() => !window.__ew.store.getState().progress.sits["x02-alux-kin"]?.completions || window.__ew.game.currentObjective()?.id !== "x02-alux-kin"), s.cave);
-    await place("gruta", 0, -6, Math.PI);
-    await go(true);
-    await page.waitForFunction(() => window.__ew.game.player.root.position.z < -11, null, { timeout: 20000 });
-    await go(false);
-    // (the state's place is rounded to a tenth: -11.0 is through)
-    check(`${label}: and his gate is open`, (await state()).z <= -11);
-    const mark = page.locator(".minimap canvas[data-cave-bearing]");
-    await mark.waitFor({ timeout: 10000 });
-    await snap("kin-muted-bearing");
-    const [leftX, leftZ] = await page.evaluate(() => {
-      const { store, game } = window.__ew, p = game.player.root.position;
-      const marker = store.getState().hud.caveBearing ?? window.__caveTrace.bearings.find(({ show }) => show)?.mark;
-      return [p.x + marker.x * 0.62, p.z + marker.z * 0.62];
-    });
-    assert(leftX < 0 && leftZ < -14, JSON.stringify({ leftX, leftZ }));
-    await steerTo(leftX, leftZ);
-    await mark.waitFor({ state: "detached", timeout: 6000 });
-    const { bearings } = await trace();
-    const markStart = bearings.findIndex((entry) => entry.show);
-    assert(markStart >= 0 && Math.abs(bearings[markStart + 1].at - bearings[markStart].at - 1.2) < 0.12);
-    await setVolume(0.8);
-    await page.waitForFunction(() => window.__ew.game.cave?.calling?.signal && window.__ew.audio.calling, null, { timeout: 15000 });
+    check(label + ": Kin's instructions leave both notice lists", await page.evaluate(() => {
+      const { toasts, townToasts } = window.__ew.store.getState();
+      return ![...toasts, ...townToasts.map(({ toast }) => toast)].some(({ caveKeeper }) => caveKeeper === "kin");
+    }));
+    await page.waitForFunction(() => window.__caveTrace.directional.length > 0 && window.__ew.audio.calling, null, { timeout: 10000 });
+    const [firstCall] = (await trace()).directional;
+    check(label + ": Kin hands straight over to the stone on the left, before the gate",
+      firstCall.text === "El agua guarda la memoria." && !firstCall.quiet && firstCall.z > -7.6 && firstCall.pan < 0, firstCall);
     await snap("kin-audible-call");
+    await steerTo(0, -11.6);
+    check(`${label}: and his gate is open`, (await state()).z < -11);
+    await steerTo(-2.6, -20.5);
+    await page.waitForFunction(() => window.__caveTrace.directional[0]?.result === true, null, { timeout: 10000 });
 
     // On desktop, the guided arrival opens Listen. On phone, steer up and tap the action.
     if (phone) {
@@ -327,7 +333,7 @@ try {
     } else {
       await page.evaluate(() => window.__ew.game.walkTo(-6.45, -24.3, { kind: "glyph", id: "agua-1" }));
     }
-    await page.waitForFunction(() => window.__ew.game.rig.stoneShot?.elapsed >= 0.26);
+    await page.waitForFunction(() => window.__ew.game.rig.stoneShotSettled);
     await page.locator(".glyph-card").waitFor();
     const beforePortrait = await portrait(page, [-8.2, -24.5, Math.PI / 2], width, height);
     await snap("wall-side-engravings");
@@ -361,8 +367,8 @@ try {
     else await tap(page.locator(".glyph-opt").nth(q.answer));
     await page.waitForFunction(() => window.__ew.store.getState().progress.cave?.lit?.includes("agua-1"), null, { timeout: 10000 });
     await page.locator(".stone-phrase-docked .stone-phrase-expand").waitFor();
-    const goldPose = await page.evaluate(() => window.__ew.game.rig.cam.position.toArray());
-    assert(beforePortrait.glyph === q.id && readyPortrait.pose.every((coord, i) => Math.abs(coord - goldPose[i]) < 0.03));
+    await portrait(page, [-8.2, -24.5, Math.PI / 2], width, height, readyPortrait);
+    assert.equal(beforePortrait.glyph, q.id);
     await snap("first-solve-dock");
     const from = await state(), beforeReplay = (await trace()).voice.length;
     if (phone) await tap(page.locator(".stone-phrase-docked .glyph-play"));
@@ -374,12 +380,12 @@ try {
         const p = window.__ew.game.player.root.position;
         return Math.hypot(p.x - x, p.z - z) > 0.15 && window.__ew.voice() === "playing" && !window.__caveTrace.voice[index]?.end;
       }, [from.x, from.z, beforeReplay], { timeout: 5000 });
+      await snap("solved-walking");
+      await page.waitForFunction((index) => window.__caveTrace.voice[index]?.result === true, beforeReplay, { timeout: 8000 });
     } finally { await go(false, -1); }
-    await snap("solved-walking");
-    await page.waitForFunction((index) => window.__caveTrace.voice[index]?.result === true, beforeReplay, { timeout: 8000 });
     const replay = (await trace()).voice[beforeReplay];
     check(label + ": the same recorded line completes while the dock allows walking",
-      replay.solved && replay.id === "agua-1" && !replay.aborted && replay.end - replay.at >= 1100, replay);
+      replay.solved && replay.id === "agua-1" && replay.steeringAtEnd && !replay.aborted && replay.end - replay.at >= 1100, replay);
     check(label + ": the same phrase remains available", await page.locator(".glyph-card.solved").isVisible());
     assert.equal(await page.evaluate(() => window.__ew.store.getState().progress.phrases["x04-yaxche:agua_01"].count), 1);
     await tap(page.locator(".stone-phrase-expand"));
@@ -414,43 +420,51 @@ try {
     await press();
     await page.waitForFunction(() => !!window.__ew.store.getState().hud.glyph, null, { timeout: 12000 });
     q = await page.evaluate(() => window.__ew.store.getState().hud.glyph);
-    await page.waitForFunction(() => window.__ew.game.rig.stoneShot?.elapsed >= 0.26);
-    await portrait(page, [1.6, -39.4, 0.25], width, height);
+    await page.waitForFunction(() => window.__ew.game.rig.stoneShotSettled);
+    const lastBlue = await portrait(page, [1.6, -39.4, 0.25], width, height);
     await snap("last-glyph-blue");
     await page.evaluate(watchGate);
     await tap(page.locator(".glyph-opt").nth(q.answer));
-    await page.waitForFunction(() => {
-      const { hud, progress } = window.__ew.store.getState();
-      return progress.cave?.lit?.includes("agua-3") && hud.cave?.open === 2 && hud.cave?.lit === 3;
-    }, null, { timeout: 10000 });
-    check(`${label}: the physical gate and navigation unlock once while the card is docked`, await page.evaluate(() => {
-      const { hud } = window.__ew.store.getState();
-      return hud.glyph?.solved && !hud.glyph.expanded && window.__caveTrace.unlocks === 1;
-    }));
+    await page.locator(".stone-phrase-docked").waitFor();
+    const lastGold = await portrait(page, [1.6, -39.4, 0.25], width, height, lastBlue);
     await snap("last-glyph-gold");
-    await page.waitForFunction(() => window.__caveTrace.gate.some(({ open }) => open > 0.2 && open < 0.7), null, { timeout: 3000 });
-    await snap("opening-veil");
-    await page.evaluate(() => window.__ew.game.walkTo(-9, -46.5, { kind: "point" }));
-    await page.waitForFunction(() => window.__caveTrace.gate.at(-1)?.open === 1, null, { timeout: 12000 });
+    await go(true);
+    try {
+      await page.waitForFunction(([x, , z]) => {
+        const p = window.__ew.game.player.root.position;
+        return window.__caveTrace.gate.some(({ walking, passageVisible, open }) => walking && passageVisible && open < 1)
+          && Math.hypot(x - p.x, z - p.z) > 0.5;
+      }, lastGold.player, { timeout: 4000 });
+      await snap("opening-veil");
+      await page.waitForFunction(() => window.__caveTrace.gate.at(-1)?.open === 1, null, { timeout: 12000 });
+    } finally { await go(false); }
     await snap("veil-fully-open");
+    check(`${label}: the physical gate and navigation unlock once while the card is docked`, await page.evaluate(() => {
+      const { hud, progress } = window.__ew.store.getState();
+      return progress.cave?.lit?.includes("agua-3") && hud.cave?.open === 2 && hud.cave?.lit === 3
+        && hud.glyph?.solved && !hud.glyph.expanded && window.__caveTrace.unlocks === 1;
+    }));
     const reward = await trace();
     const firstGate = reward.gate[0], finalGate = reward.gate.at(-1);
     const openingTime = finalGate.t - firstGate.t + firstGate.open * 1.4;
     assert(openingTime >= 1.399 && openingTime <= 1.451, JSON.stringify({ firstGate, finalGate }));
     assert.deepEqual(finalGate.delays.map((delay) => Math.round(delay * 1000)), [0, 180, 360]);
-    assert(reward.gate.some(({ accentVisible }) => accentVisible), "the nearest gold accent is visible from the final glyph");
-    assert.equal(reward.chimes.filter(({ kind }) => kind === "gate").length, 1);
+    assert(reward.gate.some(({ visibleLights, portrait, walking }) => (portrait || walking) && visibleLights[0]),
+      "the nearest gold light appears at the carving or on the first turn");
+    for (const light of [1, 2]) assert(reward.gate.some(({ visibleLights }) => visibleLights[light]), `path light ${light + 1} is visible`);
+    assert.equal(reward.chimes.slice(reward.gateChimeStart).filter(({ kind }) => kind === "gate").length, 1);
     const openingMessage = page.locator(".toast p").filter({ hasText: lt ? /Kelias atviras.*El Jardín de Raíces/i : /The way is open.*El Jardín de Raíces/i });
     await openingMessage.waitFor({ timeout: 20000 });
     await snap("chamber-opening");
     s = await state();
     check(`${label}: the third stone lit without finishing any of the town's route`, s.cave.lit.length === 3 && s.card.open === 2
       && await page.evaluate(() => { const sits = window.__ew.store.getState().progress.sits; return !window.__ew.game.orderedSituations().some((q) => sits[q.id]?.completions); }), s.card);
-    await page.waitForFunction(() => !window.__ew.game.autoPath, null, { timeout: 20000 });
+    await page.waitForFunction(() => !window.__ew.game.caveWalkShotUntil, null, { timeout: 3000 });
+    await steerTo(-9, -46.5);
     await steerTo(-13, -55);
     s = await state();
     check(`${label}: the learner walks through it with the same phrase available`, s.z < -49 && s.card.open === 2 && s.card.n === 2
-      && await page.locator(".stone-phrase-docked").isVisible(), s);
+      && await page.locator(".stone-phrase-docked .stone-phrase-expand").innerText() === q.text, s);
     await snap("garden-with-phrase");
 
     const cutIndex = (await trace()).voice.length;

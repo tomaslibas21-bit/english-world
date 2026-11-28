@@ -130,8 +130,8 @@ export function aimStone(space: CaveSpace, stone: P.Stone, camera: THREE.Perspec
   screen: { width: number; height: number }, panel: { left: number; top: number }, portrait: boolean, gate?: P.Gate) {
   const { width, height } = screen;
   const top = portrait ? 92 : 68;
-  const bottom = portrait ? panel.top - 16 : height - 110;
-  const rightEdge = portrait ? width - 16 : panel.left - 16;
+  const bottom = portrait ? panel.top - 18 : height - 110;
+  const rightEdge = portrait ? width - 16 : panel.left - 18;
   if (bottom <= top || rightEdge <= 16) return null;
   const normal = new THREE.Vector3(Math.sin(stone.rot), 0, Math.cos(stone.rot));
   const side = new THREE.Vector3(normal.z, 0, -normal.x);
@@ -185,6 +185,57 @@ function nearGateAccent(stone: P.Stone, gate: P.Gate) {
   const turn = new THREE.Vector3(gate.x - stone.x, 0, gate.z - stone.z).normalize();
   return new THREE.Vector3(stone.x, 0.62, stone.z).addScaledVector(turn, 1.55)
     .addScaledVector(new THREE.Vector3(Math.sin(stone.rot), 0, Math.cos(stone.rot)), 0.7);
+}
+
+/** Keep the nearest light and the arch above the dock when the learner steers away. */
+export function aimGatePassage(space: CaveSpace, at: THREE.Vector3, height: number, stone: P.Stone, gate: P.Gate,
+  camera: THREE.PerspectiveCamera, screen: { width: number; height: number }, dockTop: number) {
+  const first = nearGateAccent(stone, gate);
+  const opening = new THREE.Vector3(gate.x, 1.8, gate.z);
+  const approach = P.SACBE[P.SACBE.findIndex(([x, z]) => Math.hypot(x - gate.x, z - gate.z) < 1) - 1];
+  const trail = approach ? new THREE.Vector3(approach[0], 0.48, approach[1]) : first;
+  const back = new THREE.Vector3(at.x - gate.x, 0, at.z - gate.z).normalize();
+  const side = new THREE.Vector3(back.z, 0, -back.x);
+  const shoulders = at.clone().setY(at.y + 0.62 * height);
+  const pack = at.clone().setY(at.y + 0.46 * height).addScaledVector(back, 0.42);
+  const subjects = [first, trail, opening, shoulders, pack];
+  const fov = screen.width < screen.height ? Math.max(60, camera.fov) : camera.fov;
+  const lens = new THREE.PerspectiveCamera(fov, screen.width / screen.height, camera.near, camera.far);
+  const pixel = new THREE.Vector3();
+  const clear = (point: THREE.Vector3) => {
+    pixel.copy(point).project(lens);
+    const y = (1 - pixel.y) * screen.height / 2;
+    return pixel.z > -1 && pixel.z < 1 && Math.abs(pixel.x) <= 1 - 32 / screen.width && y >= 75 && y <= dockTop - 16
+      && space.free(lens.position, point) >= 0.999;
+  };
+  for (const distance of [4.8, 5.8, 6.8, 7.8]) {
+    for (const angle of [-0.28, 0.28, -0.42, 0.42, -0.49, 0.49, -0.55, 0.55, -0.7, 0.7]) {
+      const pos = at.clone().addScaledVector(back, distance * Math.cos(angle)).addScaledVector(side, distance * Math.sin(angle));
+      pos.y += 3.35;
+      if (space.inside(pos) || space.free(pos, opening) < 0.999) continue;
+      const forward = Math.atan2(gate.x - pos.x, gate.z - pos.z);
+      const angles = subjects.map((point) => {
+        const offset = Math.atan2(point.x - pos.x, point.z - pos.z) - forward;
+        return Math.atan2(Math.sin(offset), Math.cos(offset));
+      });
+      const yaw = forward + (Math.min(...angles) + Math.max(...angles)) / 2;
+      const look = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(distance * 1.45).add(pos).setY(0.4);
+      lens.position.copy(pos);
+      lens.lookAt(look);
+      lens.updateMatrixWorld();
+      if (subjects.every(clear)) return { pos, look, fov };
+    }
+  }
+}
+
+/** Face the white path and the left side of the ceiba as Kin's directions hand over to the first stone. */
+export function aimKinDirection(space: CaveSpace, at: THREE.Vector3) {
+  const tree = P.TREES[0];
+  const pos = new THREE.Vector3(at.x, 2.8, at.z + 4);
+  const head = at.clone().add(new THREE.Vector3(0, 1.7, 0));
+  pos.lerpVectors(head, pos, Math.min(1, space.free(head, pos) * 0.92));
+  const look = new THREE.Vector3(tree.x - 1.5, 2.4, tree.z);
+  return { pos, look };
 }
 
 export interface CaveView {

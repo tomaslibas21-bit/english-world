@@ -14,7 +14,7 @@ import { stoneReading } from "./kit/stoneReading";
 /** Which chamber one is in and what comes next. */
 export function CaveCard({ arrow: Arrow, phoneToast }: { arrow: ComponentType<{ angle: number }>; phoneToast: boolean }) {
   const cave = useStore((s) => s.hud.cave);
-  const quiz = useStore((s) => !!s.hud.glyph && !s.hud.glyph.solved);
+  const quiz = useStore((s) => !!s.hud.caveStonePortrait || !!s.hud.glyph && !s.hud.glyph.solved);
   const talking = useStore((s) => s.conv.active);
   const panel = useStore((s) => s.hud.panel);
   const map = useStore((s) => s.hud.minimap);
