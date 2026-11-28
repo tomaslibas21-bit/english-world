@@ -186,7 +186,19 @@ export function createPrivateSpeechTurn(options: {
       const handoff = microphoneHandoffState();
       if (handoff.captures || handoff.unconfirmed) { options.onStatus("unavailable"); release(); return false; }
       rec = checked;
-      lease = captureAudio(undefined, { requireEnd: true, onUncertain: () => options.onStatus("waiting") });
+      const own = lease = captureAudio(undefined, { requireEnd: true, onUncertain: () => options.onStatus("waiting") });
+      // No onend at all (iPhone): the bounded strict release ends the turn instead.
+      void own.released.then(() => {
+        if (ended || lease !== own) return;
+        ended = true;
+        lastWords = undefined;
+        clearTimeout(quiet);
+        detachWords();
+        if (rec) rec.onend = null;
+        options.onStatus("ended");
+        release();
+        rec = null; lease = undefined;
+      });
       rec.onend = () => {
         if (ended) return;
         ended = true;

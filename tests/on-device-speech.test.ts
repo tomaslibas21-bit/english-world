@@ -132,7 +132,8 @@ describe("a strict private speech turn", () => {
     expect(await turn.start()).toBe(false);
     expect(privateInstances).toHaveLength(1); expect(rec.start).toHaveBeenCalledOnce();
     expect(rec.processLocally).toBe(true); expect(f.Recognition.install).not.toHaveBeenCalled();
-    expect(f.onReleased).not.toHaveBeenCalled(); expect(f.focus.playbackRoute()).toBe(false);
+    // no real end (iPhone): the bounded strict wait releases the turn, so the game's voices come back
+    expect(f.onReleased).toHaveBeenCalledOnce(); expect(f.focus.playbackRoute()).toBe(true);
     rec.onend?.(); expect(f.onReleased).toHaveBeenCalledOnce();
   });
 

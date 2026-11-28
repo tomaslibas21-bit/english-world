@@ -3,6 +3,9 @@
 import { audioDiagnostic, audioDiagnosticsEnabled, audioSessionSnapshot, diagnosticError } from "./audioDiagnostics";
 const captures = new Set<Promise<void>>();
 export const CAPTURE_RELEASE_TIMEOUT = 1200;
+/** A private (strict) capture waits this much longer for the recogniser's real end. iPhones can omit onend
+ *  entirely, and a lease that never ends would keep every voice in the game silent (owner, 28 Nov 2026). */
+export const STRICT_CAPTURE_RELEASE_TIMEOUT = 2500;
 let recoveryPending = false;
 let playbacks = 0;
 let leaseId = 0, unconfirmed = 0;
@@ -92,6 +95,7 @@ export function captureAudio(recognizerId?: number, options: { requireEnd?: bool
   captures.add(done);
   audioDiagnostic("capture.acquire", detail());
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let strictTimer: ReturnType<typeof setTimeout> | undefined;
   let released = false;
   let ended = false;
   let timedOut = false;
@@ -100,6 +104,7 @@ export function captureAudio(recognizerId?: number, options: { requireEnd?: bool
     if (released) return;
     released = true;
     clearTimeout(timer);
+    clearTimeout(strictTimer);
     captures.delete(done);
     if (!captures.size) tellMicrophoneWatchers(false);
     if (reason !== "recognition-end") { timedOut = true; unconfirmed++; }
@@ -112,8 +117,10 @@ export function captureAudio(recognizerId?: number, options: { requireEnd?: bool
     resolve();
   };
   const uncertain = (reason: "timeout-unknown" | "abort-error-unknown") => {
-    if (options.requireEnd) options.onUncertain?.();
-    else release(reason);
+    if (!options.requireEnd) { release(reason); return; }
+    options.onUncertain?.();
+    // Still uncertain after the longer wait: release as unconfirmed (a late real end still counts it down).
+    strictTimer ??= setTimeout(() => release(reason), STRICT_CAPTURE_RELEASE_TIMEOUT);
   };
   return {
     /** Strict owners keep their silence lease until this actual capture release. */
