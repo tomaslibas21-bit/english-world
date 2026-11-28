@@ -84,7 +84,11 @@ function walk(o: any, where: string, v: Visit, seen: WeakSet<object>) {
   for (const [k, x] of Object.entries(o)) {
     if (SKIP.has(k)) continue;
     const at = where ? where + "." + k : k;
-    if (typeof x === "string") { if (TEXT_KEYS.has(k) && /[A-Za-z]/.test(x)) v.text(o, k, at); continue; }
+    if (typeof x === "string") {
+      if (where.startsWith("merges.") && o.developerOnly === true && (k === "split" || k === "minimal")) continue;
+      if (TEXT_KEYS.has(k) && /[A-Za-z]/.test(x)) v.text(o, k, at);
+      continue;
+    }
     if (k === "scene" && x && typeof x === "object" && "byCast" in x && x.byCast) {
       for (const [id, scene] of Object.entries(x.byCast)) {
         if (typeof scene === "string" && /[A-Za-z]/.test(scene)) v.text(x.byCast, id, `${at}.byCast.${id}`);
@@ -152,8 +156,9 @@ export function applyLearner(def: any, table: LearnerTable): string[] {
       o.nat = t.nat;
       if (o.flags) o.flags = t.flags ?? {};
     },
-    text(o, key) {
-      const t = table.text[o[key]];
+    text(o, key, where) {
+      // A checklist can use a different grammatical form from a hint with the same English wording.
+      const t = (where.startsWith("mission[") ? table.text[`mission␟${o[key]}`] : undefined) ?? table.text[o[key]];
       if (t === undefined) { missing.push(`text ${o[key]}`); return; }
       o[key] = t;
     },

@@ -20,6 +20,13 @@ const PC = EDITION.id === "es";
 const FOLDER = resolve(ROOT, PC ? "src/editions/es/generated/convfm" : "src/generated/convfm");
 const STATUS = resolve(ROOT, `.b8/convfm-status-${PC ? "pc" : "mh"}`);
 export const POOL_LIMIT = 40;
+/** b29 (28 Nov 2026): a chat whose routes average more than LONG_ROUTE turns (the 35-turn date: ~100 turns a route,
+ *  about 4 minutes) keeps LONG_POOL_LIMIT of them, so the generated JSON stays within its one-megabyte budget. Every
+ *  other chat's routes average under 60 turns, so their pools are unchanged. */
+export const LONG_ROUTE = 70;
+export const LONG_POOL_LIMIT = 6;
+const longPool = (turns: number[]) => turns.length >= LONG_POOL_LIMIT && turns.reduce((a, b) => a + b, 0) / turns.length > LONG_ROUTE;
+const full = (routes: number[][]) => routes.length >= POOL_LIMIT || longPool(routes.map((route) => route.length));
 export const MIN_TURNS = 8;
 export const MIN_SECONDS = 20;
 const MAX_REPLIES = 48;
@@ -320,7 +327,7 @@ function spread(candidates: Candidate[], first: Story | undefined): Candidate[] 
   };
   const happy = candidates.find((candidate) => candidate.story === first);
   if (happy) choose(happy);
-  while (selected.length < POOL_LIMIT && remaining.size) {
+  while (selected.length < POOL_LIMIT && remaining.size && !longPool(selected.map((candidate) => candidate.turns.length))) {
     let best: Candidate | undefined;
     let score = -1;
     for (const candidate of remaining) {
@@ -416,7 +423,7 @@ export async function writeProgram(only: string[] = []) {
     const sit = (await loadSituation(meta.id))!;
     const discovery = discover(sit, manifest);
     let { scene, info } = compilePool(sit, discovery, manifest);
-    if (scene.routes.length < POOL_LIMIT) {
+    if (!full(scene.routes)) {
       const walker = makeWalker(sit, manifest);
       for (const context of contextsFor(sit)) {
         if (context.sim === undefined) continue;
@@ -426,14 +433,14 @@ export async function writeProgram(only: string[] = []) {
       for (const diagnostic of walker.errors) discovery.diagnostics.add(diagnostic);
       ({ scene, info } = compilePool(sit, discovery, manifest));
     }
-    if (scene.routes.length < POOL_LIMIT) {
+    if (!full(scene.routes)) {
       for (const search of ["wide", "exhaustive"] as const) {
         const extra = discover(sit, manifest, search);
         discovery.stories.push(...extra.stories);
         for (const diagnostic of extra.diagnostics) discovery.diagnostics.add(diagnostic);
         for (const [message, count] of extra.errors) discovery.errors.set(message, (discovery.errors.get(message) ?? 0) + count);
         ({ scene, info } = compilePool(sit, discovery, manifest));
-        if (scene.routes.length === POOL_LIMIT) break;
+        if (full(scene.routes)) break;
       }
     }
     const data = JSON.stringify(packScene(scene)) + "\n";

@@ -55,5 +55,21 @@
   { "ctx": "again", "say": "La verdad, prefiero que no", "intent": ["no_date_ctx", "decline_again"], "not": ["agree_again", "propose_day"], "note": "trap: a no to the second date" },
   { "ctx": "day", "say": "Pensándolo bien, no", "intent": ["no_date_ctx", "decline_again"], "not": ["agree_again", "propose_day"], "note": "trap: backing out after a yes" },
   { "ctx": "day", "say": "Cuando quieras", "intent": ["agree_again", "as_you_like_ctx"], "not": ["decline_again"] },
-  { "ctx": "check", "say": "No quiero dejar propina", "intent": "any", "not": ["tip"], "note": "trap: negation" }
+  { "ctx": "check", "say": "No quiero dejar propina", "intent": "any", "not": ["tip"], "note": "trap: negation" },
+  {"ctx": "first_impression","say": "En las fotos nada más","intent": "first_impression_photos_ctx"},
+  {"ctx": "food_order","say": "Me da el aguachile de camarón","intent": "food_order_aguachile_ctx"},
+  {"ctx": "topic_hobby","say": "Q me vas a cocinar","intent": "topic_hobby_back_ctx"},
+  {"ctx": "lightning_time","say": "Caminar de noche","intent": "lightning_time_walk_ctx"},
+  {"ctx": "mishap_salsa_cover","say": "Eso no me lo creo","intent": "mishap_salsa_cover_doubt_ctx"},
+  {"ctx": "mishap_mananitas","say": "Se equivocaron de mesa","intent": "mishap_mananitas_table_ctx"},
+  {"ctx": "mishap_abuela_call","say": "Tómate tu tiempo","intent": "mishap_abuela_call_wait_ctx"},
+  {"ctx": "mishap_abuela_resume","say": "Déjalo para después","intent": "mishap_abuela_resume_later_ctx"},
+  {"ctx": "awkward_pause","say": "Me cambie de ropa tres veces","intent": "awkward_pause_secret_ctx"},
+  {"ctx": "spicy_profile","say": "Nunca lo miré","intent": "spicy_profile_number_ctx"},
+  {"ctx": "looking_for","say": "No quiero nada serio","intent": "looking_for_casual_ctx","not": ["looking_for_serious_ctx"]},
+  {"ctx": "looking_for","say": "No estoy segura","intent": "looking_for_unsure_ctx","not": ["looking_for_casual_ctx"]},
+  {"ctx": "dessert","say": "Prefiero no compartir","intent": "dessert_own_ctx","not": ["dessert_share_ctx"]},
+  {"ctx": "check_under","say": "Tírala otra vez","intent": "check_under_again_ctx"},
+  {"ctx": "ending_coffee","say": "Sí.","intent": "yn:yes","not": ["ending_coffee_accept_ctx"]},
+  {"ctx": "ending_wait","say": "Muchas gracias por esta noche","intent": "ending_wait_thanks_ctx","not": ["ending_wait_invite_ctx"]}
 ] }
