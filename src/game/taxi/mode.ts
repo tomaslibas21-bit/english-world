@@ -196,11 +196,9 @@ class TaxiMode implements GameMode {
       route, door, phase: "opening", index: 0, first: 0, missed: false, stopMiss: false, hardStop: false, crashes: 0, collision: false,
       nearTime: 0, spoken: false, pending: false, passTime: 0, help, kept: new Map(), cue: null,
       review,
-      stopReview: useTaxi.subscribe(({ line, revealed, gloss, choices }, previous) => {
+      stopReview: useTaxi.subscribe(({ line, choices }, previous) => {
         if (choices !== previous.choices) review.lines(choices);
-        if (line && (gloss || revealed === line) && (line !== previous.line || gloss !== previous.gloss || revealed !== previous.revealed)) {
-          review.add(line.sentence);
-        }
+        if (line && line !== previous.line) review.add(line.sentence);
       }),
     };
     this.run = run;

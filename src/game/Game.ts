@@ -64,6 +64,7 @@ import { FLOOD_INCOMING_INTRO, invitationLocation, invitationTitle, OFFICE_TASK 
 import { TownPhone } from "./phone/Phone";
 import { reactionTestSpot, TownReactions } from "./life/townReactions";
 import { speakTownLine } from "./life/townVoice";
+import { showTownCaption } from "./kit/townCaption";
 import { estimatedSpeech, PassingLine } from "./life/passingLine";
 import { ActorTalk } from "./talkNatural/binding";
 import type { ReactKind } from "../content/reacts";
@@ -1923,7 +1924,8 @@ export class Game implements GameApi {
     const clip = audio.clipDuration(voice, 1, line.en);
     const playback = speakTownLine({ actor: ch, id: ch.root.name || voice, scope: "town" }, voice, female, line.en, clip ?? estimatedSpeech(line.en),
       undefined, this.townTalk ??= new ActorTalk());
-    useStore.getState().toast({ kind: "info", title: `„${line.en}“`, body: line.lt, voice: playback, phrase: line, ...(source && { source }) });
+    if (playback) showTownCaption(line, playback, source);
+    else useStore.getState().toast({ kind: "info", title: `„${line.en}“`, body: line.lt, phrase: line, ...(source && { source }) });
   }
 
   /** A member of the room's staff with no conversation here says their one line (roomPeople.ts `says`). */
@@ -2388,7 +2390,8 @@ export class Game implements GameApi {
           const clip = audio.clipDuration(voice, 1, line.en);
           const playback = speakTownLine({ actor: w.ch, id: `walker:${w.id}`, scope: "greeting" }, voice, female, line.en,
             clip ?? estimatedSpeech(line.en), undefined, this.townTalk ??= new ActorTalk());
-          useStore.getState().toast({ kind: "info", title: `„${line.en}“`, body: line.lt, voice: playback, phrase: line });
+          if (playback) showTownCaption(line, playback);
+          else useStore.getState().toast({ kind: "info", title: `„${line.en}“`, body: line.lt, phrase: line });
         });
         return;
       }

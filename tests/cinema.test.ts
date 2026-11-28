@@ -5,6 +5,7 @@ import { audioKey } from "../src/audio-key";
 import { CinemaMode } from "../src/game/cinema/mode";
 import { cinemaCalls } from "../src/game/cinema/calls";
 import { ACCENTS, BEATS, CINEMA_SEAT, FILM_FPS, FILM_SECONDS, PICKUP, SHOTS, filmRect } from "../src/game/cinema/program";
+import { useNpcCaption } from "../src/game/kit/npcCaption";
 import { useCinema } from "../src/game/cinema/state";
 import type { ModeHost } from "../src/game/kit/host";
 import { ModeRegistry } from "../src/game/kit/modes";
@@ -13,7 +14,7 @@ import { townCanvasDocument } from "../tools/town-canvas-stub";
 const { pose, draw, dispose, cut, radio, audio, conv } = vi.hoisted(() => {
   const cut = vi.fn();
   return { pose: vi.fn(), draw: vi.fn(), dispose: vi.fn(), cut, radio: { hold: vi.fn(), release: vi.fn() },
-    audio: { pluck: vi.fn(() => cut), hush: vi.fn(), sampleShot: vi.fn(), prefetch: vi.fn(), play: vi.fn() },
+    audio: { pluck: vi.fn(() => cut), hush: vi.fn(), sampleShot: vi.fn(), prefetch: vi.fn(), play: vi.fn().mockResolvedValue(true) },
     conv: { active: false, completed: false } };
 });
 vi.mock("../src/game/cinema/film", () => ({ HarborFilm: class { pose = pose; draw = draw; dispose = dispose; target = () => ({ x: 180, y: 120, travel: 60 }); } }));
@@ -367,6 +368,7 @@ describe("the museum theater", () => {
       const call = cinemaCalls[side];
       expect(audio.play).toHaveBeenLastCalledWith(call.voice, call.speed, call.text,
         expect.objectContaining({ optional: true, recordingOnly: true }));
+      expect(useNpcCaption.getState().caption?.line).toMatchObject({ key: call.key, sentence: call.sentence });
       expect(receiving).toMatchObject({ aim: 0, ready: false });
       audio.pluck.mockClear(); audio.play.mockClear();
       mode.action("aim", String(-side)); frame(300);

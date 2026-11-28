@@ -4,7 +4,8 @@ import { TAXI_CONVERSATION, TAXI_UI as words } from "../content/taxi";
 import { speechSupported } from "../convo/speech";
 import { game } from "../game/gameRef";
 import { useTaxi } from "../game/taxi/store";
-import { GlossLine } from "./kit/GlossLine";
+import { useNpcCaption } from "../game/kit/npcCaption";
+import { NpcCaption } from "./kit/NpcCaption";
 import { PhraseSave } from "./kit/PhraseSave";
 import { ScoreCard, ScoreNumber } from "./kit/ScoreCard";
 import { Icon } from "./icons";
@@ -15,10 +16,11 @@ const act = (name: string, value?: string | boolean) => game?.modeAction("taxi",
 const assistKey = (key: string) => key === " " ? "assist-space" : key === "Enter" ? "assist-enter" : null;
 const actionIcons = { left: "arrowLeft", right: "arrowRight", straight: "arrowUp", stop: "stop" } as const;
 const { situation: situationId } = TAXI_CONVERSATION;
-const source = { situationId };
 
 export function TaxiOverlay({ touch }: { touch: boolean }) {
-  const { line, revealed, action, gloss, choices, mic, micOn, result, review, progress, total, feedback, retry, replay } = useTaxi();
+  const { line, action, choices, mic, micOn, result, review, progress, total, feedback, retry, replay } = useTaxi();
+  const activeCaption = useNpcCaption((s) => s.caption?.mode === "taxi" ? s.caption.line : undefined);
+  const caption = activeCaption ?? (line ? { ...line.source, key: line.key, sentence: line.sentence, situationId } : undefined);
   if (result) return <div className={result.hotel ? "taxi-hotel-result" : undefined}><ScoreCard title={words.title} ratio={result.points / result.max}
     score={<><ScoreNumber value={result.points} />/{result.max}</>}
     rows={[
@@ -39,17 +41,10 @@ export function TaxiOverlay({ touch }: { touch: boolean }) {
   return (
     <div className="taxi-overlay">
       <GameExit corner label={words.done} onClick={() => game?.modeExit()} lang="lt" />
-      {line && (
+      {(caption || action) && (
         <div className="taxi-cue">
           <div className="taxi-instruction">
-            {gloss || revealed === line
-              ? <div className="taxi-line phrase-save-row" data-line={line.key} lang="en">
-                  <GlossLine sentence={line.sentence} gloss={gloss || revealed === line} source={source} />
-                  <PhraseSave sentence={line.sentence} {...source} iconOnly />
-                </div>
-              : <button className="taxi-line taxi-reveal" data-pad-aux data-line={line.key} onClick={() => useTaxi.setState({ revealed: line })} lang="lt">
-                  <Icon name="speaker" size={20} /><span>{words.hear}<small>{words.show}</small></span>
-                </button>}
+            {caption && <div className="taxi-line"><NpcCaption key={caption.key} line={caption} /></div>}
             <div className="taxi-route">
               <div className="taxi-pips" aria-hidden="true">
                 {Array.from({ length: total }, (_, i) => <span key={i}
@@ -68,7 +63,8 @@ export function TaxiOverlay({ touch }: { touch: boolean }) {
                   </button>}
             </div>
           </div>
-          {action && <button key={action} type="button" lang="lt" className="taxi-action" data-action={action}
+          {action && <button key={action} type="button" lang={caption ? "en" : "lt"} className="taxi-action" data-action={action}
+            aria-label={caption?.sentence.en ?? words.actions[action].label}
             onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); act("assist", true); }}
             onPointerUp={() => act("assist", false)} onPointerCancel={() => act("assist", false)}
             onLostPointerCapture={() => act("assist", false)}
@@ -83,7 +79,6 @@ export function TaxiOverlay({ touch }: { touch: boolean }) {
             onBlur={() => act("assist-blur")}
           >
             <Icon name={actionIcons[action]} className="taxi-action-icon" size={48} strokeWidth={2.5} />
-            <span>{words.actions[action].label}</span>
             {!touch && <kbd>{words.actions[action].key}</kbd>}
           </button>}
         </div>

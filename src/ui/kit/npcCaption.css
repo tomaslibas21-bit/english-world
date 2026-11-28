@@ -1,0 +1,70 @@
+.npc-caption.phrase-save-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  border-radius: 13px;
+  background: var(--panel-solid);
+  color: var(--ink);
+  box-shadow: 0 3px 13px #16232b38;
+  pointer-events: auto;
+  white-space: normal;
+}
+.npc-caption .npc-caption-text {
+  min-width: 0;
+  flex: 1;
+  padding: 7px 6px 7px 10px;
+  touch-action: manipulation;
+}
+.npc-caption-target { display: block; }
+.npc-caption-target .npc-caption-unit {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: top;
+  text-align: center;
+  margin-inline-end: .25em;
+}
+.npc-caption-unit .ipa { font-size: .77em; font-weight: 500; }
+.npc-caption-unit .lt, .npc-caption .street-tr { font-size: .78em; font-weight: 600; }
+.npc-caption-tools { display: flex; flex-direction: column; flex: none; }
+.npc-caption-tools .toggle {
+  min-height: 23px;
+  min-width: 32px;
+  padding: 0 3px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink);
+  font: 750 11px/1 var(--ui);
+  touch-action: manipulation;
+}
+.npc-caption-tools .toggle[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border-color: var(--line);
+}
+.npc-caption .npc-caption-save { margin-inline-end: 3px; }
+.npc-caption .passing-line-close { flex: none; }
+.npc-caption-layer {
+  position: fixed;
+  z-index: 14;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(460px, calc(100vw - 24px));
+  pointer-events: none;
+}
+.npc-caption-layer .npc-caption { max-height: 43dvh; overflow: auto; }
+.street-bubble.npc-caption { max-width: min(330px, calc(100% - 16px)); }
+.npc-caption[data-caption-unanchored]::after { display: none; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .npc-caption-layer { max-width: min(410px, 56vw); }
+}
+
+.hud .reaction-bubble.npc-caption { display: flex; max-width: min(330px, calc(100vw - 24px)); pointer-events: auto; }
+
+.npc-caption-layer[data-caption-fallback] { z-index: 9; }
+.npc-caption-layer[data-caption-fallback] .npc-caption { pointer-events: none; }
+.inline-npc-caption .npc-caption { box-shadow: none; }
+.street-current .inline-npc-caption { flex: 1; min-width: 0; }

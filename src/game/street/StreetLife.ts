@@ -145,6 +145,7 @@ export class StreetLife {
   private lightLast: number | undefined;
   private requested: { wait: number; id?: string; cast?: string; chatter?: string } | null = null;
   private dialogue = new ModeDialogue({
+    caption: () => this.active ? { situationId: "street", sourceLabel: useStreet.getState().moment?.role } : false,
     framePlayback: true,
     say: (spoken) => {
       const active = this.active;

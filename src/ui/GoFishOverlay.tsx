@@ -12,6 +12,7 @@ import { goFishPicture as pictureFor } from "../game/gofish/props";
 import { useGoFish } from "../game/gofish/store";
 import { useStore } from "../state/store";
 import { Icon } from "./icons";
+import { InlineNpcCaption } from "./kit/InlineNpcCaption";
 import { GlossLine } from "./kit/GlossLine";
 import { FeedbackBadge } from "./kit/FeedbackBadge";
 import { PhraseChooser } from "./kit/PhraseChooser";
@@ -160,14 +161,17 @@ export default function GoFishOverlay({ touch }: { touch: boolean }) {
           </span>}
           {retry && <FeedbackBadge correct={false} />}
         </b>}
-        <GlossLine sentence={line.sentence} gloss={gloss} source={source} />
+        {line.speaker === "learner" ? <GlossLine sentence={line.sentence} gloss={gloss} source={source} />
+          : <InlineNpcCaption key={line.key} line={{ ...line, ...source }} />}
       </div>
       <div className="gofish-replay">
         <button type="button" title={ROAD_UI.replay} aria-label={ROAD_UI.replay} disabled={busy} onClick={() => act("hear")}>
           <Icon name="speaker" size={18} />
         </button>
-        {!gloss && <button type="button" onClick={() => act("show")}>{BARISTA_UI.show}</button>}
-        <PhraseSave sentence={line.sentence} {...source} iconOnly />
+        {line.speaker === "learner" && <>
+          {!gloss && <button type="button" onClick={() => act("show")}>{BARISTA_UI.show}</button>}
+          <PhraseSave sentence={line.sentence} {...source} iconOnly />
+        </>}
       </div>
     </div>}
     {round && phone && <div className="gofish-table-pictures" aria-hidden="true">

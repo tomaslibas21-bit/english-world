@@ -9,10 +9,10 @@ import { ARROW_BITS, DIRECTIONS, arrowFor, type SurfArrow } from "../game/surf/c
 import type { Level, RideMark } from "../game/surf/logic";
 import { useSurf, type SurfLine, type SurfUi } from "../game/surf/store";
 import { useStore } from "../state/store";
-import { Interlinear } from "./Interlinear";
 import { Icon } from "./icons";
 import { FeedbackBadge } from "./kit/FeedbackBadge";
 import PhraseReview from "./kit/PhraseReview";
+import { InlineNpcCaption } from "./kit/InlineNpcCaption";
 import { PhraseSave } from "./kit/PhraseSave";
 import { ScoreCard, ScoreNumber } from "./kit/ScoreCard";
 import { natMatchesGloss } from "./natTip";
@@ -177,7 +177,6 @@ export function SurfOverlay({ toolbar }: { toolbar: ReactNode }) {
   const touch = useStore((st) => st.hud.showTouch);
   const panel = useStore((st) => st.hud.panel);
   const slow = useStore((st) => !!st.settings.slowVoice);
-  const lt = useStore((st) => st.settings.lt !== false);
   const sayLt = useStore((st) => st.settings.lt !== false && st.settings.sayLt !== false);
   const score = s.score, R = S.results, C = S.control;
   const riding = s.phase === "ride";
@@ -209,10 +208,9 @@ export function SurfOverlay({ toolbar }: { toolbar: ReactNode }) {
             <div className="surf-feedback" aria-live="polite">
               {s.mark && <FeedbackBadge correct={s.mark === "ok"} label={(s.mark === "ok" ? C.good : C.retry).lt} />}
             </div>
-            <div className="phrase-save-row">
-              <Interlinear s={s.line.s} lt={lt} ipa={false} nat={lt && !natMatchesGloss(s.line.s)} />
-              {!riding && situationId && <SurfSave sentence={s.line.s} situationId={situationId} iconOnly />}
-            </div>
+            <InlineNpcCaption key={s.line.cue} line={{
+              key: `sg_${s.line.cue}`, sentence: s.line.s, situationId: situationId ?? "",
+            }} />
           </div>
           {s.phase === "ride" && <div className="surf-balance" role="meter" aria-label={C.balance.lt}
             aria-valuemin={0} aria-valuemax={1} aria-valuenow={s.balance}><i style={{ width: `${s.balance * 100}%` }} /></div>}

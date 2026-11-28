@@ -15,7 +15,7 @@ export class StoneCall {
   private serial = 0;
   private done?: (said: boolean) => void;
 
-  async start(voice: string, text: string, stone: Stone, ear: Listener, failed: () => void) {
+  async start(voice: string, text: string, stone: Stone, ear: Listener, failed: () => void, onStart?: (seconds: number) => void) {
     this.stop();
     const ticket = this.serial;
     try {
@@ -33,6 +33,7 @@ export class StoneCall {
       const result = new Promise<boolean>((resolve) => { this.done = resolve; });
       this.source.onended = () => this.stop(true);
       this.source.start();
+      onStart?.(buffer.duration);
       return await result;
     } catch {
       if (ticket === this.serial) { this.stop(); failed(); }

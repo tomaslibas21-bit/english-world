@@ -1,3 +1,4 @@
+import { captionGatePhrase } from "./gateCaption";
 import { audio, type FilePlayback } from "../audio";
 import { boardFaces, type FaceMode } from "../kit/boardFaces";
 import type { Phrase } from "./words";
@@ -76,6 +77,7 @@ class Karaoke {
   show(phrase: Phrase, situationId = "", onClear?: () => void) {
     this.stop();
     const line: Line = this.line = { phrase, situationId, clip: audio.playFile(phrase.fClip), time: 0, lastMove: performance.now(), onClear };
+    captionGatePhrase(phrase, situationId);
     this.mountLine();
     this.listeners.forEach((listener) => listener());
     const tick = (now: number) => {

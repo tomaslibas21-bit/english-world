@@ -6,9 +6,10 @@ import { createSpeechAttempt, speechSupported } from "../../convo/speech";
 import { conversationLine, learnerTurn } from "./lines";
 import { useStore } from "../../state/store";
 import { audio } from "../audio";
+import { showNpcCaption, type CaptionLine } from "./npcCaption";
 import type { ActorTalk, ActingTarget } from "../talkNatural/binding";
 
-export interface KitLine { key: string; sentence: Sentence; pieces?: Sentence[] }
+export interface KitLine { key: string; sentence: Sentence; pieces?: Sentence[]; source?: Omit<CaptionLine, "key" | "sentence"> }
 export interface KitMic {
   status: "off" | "starting" | "listening" | "unclear";
   heard: string;
@@ -42,6 +43,7 @@ export class ModeDialogue {
     optionalVoice?: boolean;
     framePlayback?: boolean;
     speechFallback?: boolean;
+    caption?: () => KitLine["source"] | false;
   }) {}
 
   private presentation() {
@@ -68,7 +70,7 @@ export class ModeDialogue {
 
   private resolve(situation: string, npcId: string, key: string, fallback: Record<string, SentSrc[]>, learner: boolean): KitLine | null {
     const sentence = conversationLine(situation, npcId, key, fallback, learner);
-    return sentence ? { key, sentence } : null;
+    return sentence ? { key, sentence, source: { situationId: situation, speakerId: learner ? undefined : npcId } } : null;
   }
 
   get speaking() { return this.playback !== null; }
@@ -87,12 +89,19 @@ export class ModeDialogue {
     return { clip, est };
   }
 
-  private play(line: KitLine, voice: string, speed: number, male: boolean, learner = false, onVoiced?: (ok: boolean) => void, replay = false, unvoicedSeconds?: number) {
+  private caption(line: KitLine, seconds: number) {
+    const source = this.ui.caption?.();
+    if (source === false) return;
+    return showNpcCaption({ ...source, ...line.source, situationId: line.source?.situationId ?? source?.situationId ?? "", key: line.key, sentence: line.sentence }, seconds);
+  }
+
+  private play(line: KitLine, voice: string, speed: number, male: boolean, learner = false, onVoiced?: (ok: boolean) => void, replay = false, unvoicedSeconds?: number, composed = false) {
     const slow = !!useStore.getState().settings.slowVoice;
     const text = line.sentence.say;
     const { clip, est: estimate } = this.estimatePlayback(text, voice, speed, slow, learner);
     const voiced = clip != null || !!this.ui.allowBrowserVoice || !!this.ui.speechFallback;
     const est = !voiced ? unvoicedSeconds ?? estimate : estimate;
+    const finishCaption = !learner && !composed ? this.caption(line, est) : undefined;
     const actor = !learner ? this.ui.actor?.(false) : undefined;
     const acting = actor && this.presentation()?.speak(actor, line.key, text, est, voiced, replay);
     if (!learner && !acting) this.ui.animate?.(est);
@@ -102,6 +111,7 @@ export class ModeDialogue {
         : clip == null && !this.ui.framePlayback ? frameEstimate : frameEstimate + 2;
       const playing = { left, clip: voiced, completed: false, finish: (ok: boolean) => {
         if (acting) acting.finished = true;
+        if (ok) finishCaption?.();
         onVoiced?.(audible);
         finish(ok);
       } };
@@ -125,10 +135,10 @@ export class ModeDialogue {
     return this.sayLine(line, npcVoice(npc), npc.speed ?? 1, npc.gender === "m");
   }
 
-  async sayLine(line: KitLine, voice: string, speed: number, male: boolean, unvoicedSeconds?: number) {
+  async sayLine(line: KitLine, voice: string, speed: number, male: boolean, unvoicedSeconds?: number, learner = false) {
     if (this.turn || this.playback) return null;
     this.ui.say(line);
-    return await this.play(line, voice, speed, male, false, undefined, false, unvoicedSeconds) ? line : null;
+    return await this.play(line, voice, speed, male, learner, undefined, false, unvoicedSeconds) ? line : null;
   }
 
   async replayLine(line: KitLine, voice: string, speed: number, male: boolean, learner = false) {
@@ -150,10 +160,15 @@ export class ModeDialogue {
 
   private async playPieces(line: KitLine, voice: string, speed: number, male: boolean, learner: boolean, onVoiced?: (ok: boolean) => void, replay = false) {
     const generation = this.generation;
-    for (const sentence of line.pieces ?? [line.sentence]) {
-      if (generation !== this.generation || !await this.play({ key: line.key, sentence }, voice, speed, male, learner, onVoiced, replay)) return false;
+    const pieces = line.pieces ?? [line.sentence];
+    const slow = useStore.getState().settings.slowVoice;
+    const finishCaption = learner ? undefined : this.caption(line, pieces.reduce((seconds, sentence) =>
+      seconds + this.estimatePlayback(sentence.say, voice, speed, slow, false).est, 0));
+    for (const sentence of pieces) {
+      if (generation !== this.generation || !await this.play({ key: line.key, sentence }, voice, speed, male, learner, onVoiced, replay, undefined, true)) return false;
       replay = false;
     }
+    finishCaption?.();
     return true;
   }
 

@@ -1,3 +1,4 @@
+import { showNpcCaption } from "../kit/npcCaption";
 import type { WebGLRenderer } from "three";
 import { radio } from "../../radio";
 import { useStore } from "../../state/store";
@@ -103,10 +104,11 @@ export class CinemaMode implements GameMode {
     if (newHold) {
       this.silence();
       if (this.hold?.id === "catch" && this.handoff.side) {
-        const { voice, speed, text } = cinemaCalls[this.handoff.side];
+        const { key, sentence, voice, speed, text } = cinemaCalls[this.handoff.side];
+        const finishCaption = showNpcCaption({ key, sentence, situationId: this.conversation.situation, speakerId: "maren" });
         this.call = new AbortController();
         void audio.play(voice, speed, text, { optional: true, recordingOnly: true,
-          slow: useStore.getState().settings.slowVoice, signal: this.call.signal });
+          slow: useStore.getState().settings.slowVoice, signal: this.call.signal }).then((played) => { if (played) finishCaption?.(); });
       }
     } else if (!this.hold && !state.paused) this.score(before, shot, state.playAlong);
     const size = width + "/" + height + "/" + renderer.getPixelRatio();

@@ -19,7 +19,7 @@
   align-items: start;
   gap: 12px;
 }
-.taxi-line, .taxi-choices {
+.taxi-choices {
   padding: 12px 16px;
   background: var(--panel-solid);
   color: var(--ink);
@@ -53,14 +53,7 @@
 }
 .taxi-route .kit-feedback { order: 2; }
 .taxi-cue:has(.taxi-action) .taxi-line { max-height: 25dvh; overflow: auto; }
-.taxi-reveal {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 800;
-  text-align: left;
-}
-.taxi-reveal small, .taxi-turn small { display: block; color: var(--ink-soft); }
+.taxi-turn small { display: block; color: var(--ink-soft); }
 .taxi-action {
   display: flex;
   justify-self: center;

@@ -1,0 +1,84 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TAXI_LINES } from "../src/content/taxi-lines";
+import { compose } from "../src/convo/compose";
+import { captionDetails, captionHold, extendNpcCaption, saveNpcCaption, showNpcCaption, useNpcCaption } from "../src/game/kit/npcCaption";
+import { cardKey, parseCards, savedCaptionSentence, sentenceInput, useCards } from "../src/state/cards";
+import { useStore } from "../src/state/store";
+
+const direction = {
+  key: "tx_r1_c1", situationId: "s66-taxi", speakerId: "vinnie",
+  sentence: compose(TAXI_LINES.tx_r1_c1[0], {}, { look: () => undefined }),
+};
+const tip = {
+  ...direction, key: "tx_r1_tip_great",
+  sentence: compose(TAXI_LINES.tx_r1_tip_great[0], {}, { look: () => undefined }),
+};
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  useStore.getState().setSettings({ lt: false, ipa: false });
+  useCards.setState({ cards: [], keys: new Set() });
+});
+afterEach(() => {
+  vi.runOnlyPendingTimers();
+  vi.useRealTimers();
+});
+
+describe("NPC captions", () => {
+  it("holds for at least five seconds after speech and gives longer lines more reading time", () => {
+    expect(captionHold(direction.sentence, false)).toBe(5200);
+    const long = { ...direction.sentence, en: direction.sentence.en.repeat(4) };
+    expect(captionHold(long, false)).toBeGreaterThan(captionHold(direction.sentence, false));
+    const finish = showNpcCaption(direction, 1);
+    vi.advanceTimersByTime(1100);
+    finish?.();
+    vi.advanceTimersByTime(5199);
+    expect(useNpcCaption.getState().caption?.line).toBe(direction);
+    vi.advanceTimersByTime(1);
+    expect(useNpcCaption.getState().caption).toBeNull();
+  });
+
+  it("replaces the caption immediately and ignores completion callbacks from older clips", () => {
+    const finish = showNpcCaption(direction, 1);
+    vi.advanceTimersByTime(4500);
+    showNpcCaption(tip, 1);
+    const deadline = useNpcCaption.getState().caption?.endsAt;
+    vi.advanceTimersByTime(3000);
+    finish?.();
+    expect(useNpcCaption.getState().caption?.line).toBe(tip);
+    expect(useNpcCaption.getState().caption?.endsAt).toBe(deadline);
+  });
+
+  it("follows the conversation's translation and IPA settings and extends a local reveal", () => {
+    expect(captionDetails(useStore.getState().settings)).toEqual({ translation: false, ipa: false });
+    expect(captionDetails(useStore.getState().settings, true)).toEqual({ translation: true, ipa: false });
+    useStore.getState().setSettings({ ipa: true, sayLt: true, sayIpa: false });
+    expect(captionDetails(useStore.getState().settings)).toEqual({ translation: false, ipa: true });
+    showNpcCaption(direction, 0);
+    vi.advanceTimersByTime(4900);
+    extendNpcCaption(direction, true);
+    vi.advanceTimersByTime(1100);
+    expect(useNpcCaption.getState().caption?.line).toBe(direction);
+    useStore.getState().setSettings({ lt: true });
+    expect(captionDetails(useStore.getState().settings)).toEqual({ translation: true, ipa: true });
+  });
+
+  it("saves the real line ID, speaker, units and spoken form through the cards store and reload", () => {
+    const saved = saveNpcCaption(tip);
+    expect(saved).toMatchObject({ situationId: "s66-taxi", speakerId: "vinnie", sentence: { lineId: tip.key, units: tip.sentence.units } });
+    expect(saved?.ipa).toBeTruthy();
+    expect(useCards.getState().keys.has(cardKey(tip.sentence.en))).toBe(true);
+    expect(saveNpcCaption(tip)?.id).toBe(saved?.id);
+    expect(useCards.getState().cards).toHaveLength(1);
+    const [reloaded] = parseCards(JSON.parse(JSON.stringify(useCards.getState().cards)));
+    expect(savedCaptionSentence(reloaded)).toEqual(tip.sentence);
+  });
+
+  it("adds the caption source to a saved phrase without resetting its review history", () => {
+    const legacy = useCards.getState().add(sentenceInput(direction.sentence, direction.situationId))!;
+    useCards.getState().answer(legacy.id, true);
+    const saved = saveNpcCaption(direction);
+    expect(saved).toMatchObject({ id: legacy.id, box: 2, reviews: 1, sentence: { lineId: direction.key } });
+    expect(useCards.getState().cards).toHaveLength(1);
+  });
+});

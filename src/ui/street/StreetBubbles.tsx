@@ -3,9 +3,7 @@ import { useShallow } from "zustand/react/shallow";
 import { game, type NametagLayout } from "../../game/gameRef";
 import { useStreet } from "../../game/street/StreetLife";
 import { STREET_WORDS as words } from "../../game/street/words";
-import { GlossLine } from "../kit/GlossLine";
-import { PhraseSave } from "../kit/PhraseSave";
-import { PassingLineClose, PassingLinePin, PassingLineTap } from "../PassingLineTap";
+import { NpcCaption } from "../kit/NpcCaption";
 import { createBubblePlacement } from "./bubblePlacement";
 import { placeMeasuredBubble } from "../bubbleSize";
 import "./street.css";
@@ -53,7 +51,7 @@ export function StreetBubbles() {
     const findPlacement = ({ width, height }: Pick<DOMRect, "width" | "height">) => {
       const bubble = useStreet.getState().bubble;
       const anchor = bubble && bubble.key === key ? bubble.anchor : null;
-      if (!anchor || (tagLayer && !tags.boxes)) return;
+      if (!bubble || (tagLayer && !tags.boxes)) return;
       const screen = hud.getBoundingClientRect();
       const screenWidth = hud.offsetWidth, screenHeight = hud.offsetHeight;
       if (!width || !height || !screenWidth || !screenHeight || !screen.width || !screen.height) return;
@@ -89,8 +87,9 @@ export function StreetBubbles() {
           bounds.bottom = y + y1 * sy;
         }
       }
-      return place(anchor.x * screenWidth / 100, anchor.y * screenHeight / 100,
-        width / scaleX, height / scaleY, screenWidth, screenHeight, count);
+      group.toggleAttribute("data-caption-unanchored", !anchor);
+      return place(anchor ? anchor.x * screenWidth / 100 : screenWidth / 2,
+        anchor ? anchor.y * screenHeight / 100 : 4, width / scaleX, height / scaleY, screenWidth, screenHeight, count);
     };
     const position = () => {
       placeMeasuredBubble(group, (size) => {
@@ -127,13 +126,8 @@ export function StreetBubbles() {
 
   return <>
     {marker && <span aria-hidden="true" className="street-marker" style={{ left: `${marker.x}%`, top: `${marker.y}%` }} />}
-    {line && <div ref={bubbleRef} key={key} role="group" className="street-bubble phrase-save-row" data-chatter={id} aria-expanded={translated} data-passing-line>
-      {passing && <PassingLineTap line={passing} className="street-bubble-text" tool="street-bubble" onTap={translate}>
-        <GlossLine sentence={line.sentence} gloss={false} compact compactPrefix={<PassingLinePin line={passing} />} />
-        {translated && <small className="street-tr" lang="lt">{line.sentence.nat}</small>}
-      </PassingLineTap>}
-      <PhraseSave sentence={line.sentence} situationId="street" sourceLabel={words.overheard} iconOnly />
-      {passing && translate && <PassingLineClose line={passing} onDismiss={translate} />}
-    </div>}
+    {line && passing && <NpcCaption key={key} bubbleRef={bubbleRef} className="street-bubble" chatter={id}
+      line={{ ...line, situationId: "street", sourceLabel: words.overheard }}
+      passing={{ line: passing, onTap: translate, onDismiss: () => translate?.(), tool: "street-bubble" }} />}
   </>;
 }

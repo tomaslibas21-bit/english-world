@@ -1,10 +1,11 @@
 import { Fragment, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { KIND, type KeepsakeKind } from "../content/keepsakes";
 import { SITUATION_BY_ID } from "../content/situations/catalog";
-import { cardKey, dueCards, useCards, type Card } from "../state/cards";
+import { cardKey, dueCards, savedCaptionSentence, useCards, type Card } from "../state/cards";
 import { useStore } from "../state/store";
 import { usePackFabric } from "./BackpackTool";
 import { CardTools, ExportCards, Glyph, marked, nextReviewLabel, Review, startReview } from "./Cards";
+import { CaptionText } from "./kit/NpcCaption";
 import { Icon, KeepsakeIcon } from "./icons";
 import { NotebookSound } from "./NotebookSound";
 import { courseCardsUrl, keepsakePockets, phraseCard, practicedRows, sourceName, type PracticedPhrase } from "./notebookData";
@@ -38,13 +39,15 @@ function Reading({ card, phrase, now, afterRemove }: { card?: Card; phrase?: Pra
   const hasContext = card && (card.sentence.en !== card.en || card.sentence.lt !== card.lt);
   const inCards = useCards((s) => s.keys.has(cardKey((card ?? phrase)!.en)));
   const line = card ?? phrase!;
+  const caption = savedCaptionSentence(card);
   return <article className="nb-reading">
     <Source id={card?.situationId ?? phrase!.sitId} label={card?.sourceLabel} />
     <h3 lang="en" tabIndex={-1} data-reading-title>{line.en}</h3>
     <button className="nb-reveal" aria-expanded={meaning} onClick={() => setMeaning(!meaning)}>
       {meaning ? "Slėpti reikšmę" : "Rodyti reikšmę"}<Icon name={meaning ? "chevronUp" : "chevronDown"} size={15} /></button>
-    {meaning && <p lang="lt" className="nb-meaning">{line.lt}</p>}
-    {card?.ipa && <p className="rv-ipa">{card.ipa}</p>}
+    {caption
+      ? <div className="nb-meaning"><CaptionText sentence={caption} translation={meaning} ipa /></div>
+      : <>{meaning && <p lang="lt" className="nb-meaning">{line.lt}</p>}{card?.ipa && <p className="rv-ipa">{card.ipa}</p>}</>}
     {hasContext && <section className="nb-context">
       <h4>Sakinys, iš kurio išsaugojai kortelę</h4>
       <p lang="en">{marked(card.sentence.en, card.en)}</p>

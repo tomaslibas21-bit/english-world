@@ -19,6 +19,7 @@ import { FeedbackBadge } from "./kit/FeedbackBadge";
 import { PhotoPrint, revealPhotoClue } from "./PhotoPrint";
 import { GlossLine } from "./kit/GlossLine";
 import { PhraseSave } from "./kit/PhraseSave";
+import { InlineNpcCaption } from "./kit/InlineNpcCaption";
 import "./townQuests.css";
 
 const act = (name: string, value?: string | boolean) => game?.modeAction("photowalk", name, value);
@@ -47,6 +48,7 @@ export function PhotoChip() {
   const { found } = useWalk();
   const row = useRef<HTMLDivElement>(null);
   const [openClue, setOpenClue] = useState<PhotoThingId | null>(null);
+  const lt = useStore((state) => state.settings.lt);
   const phone = isPhoneDevice();
   const rich = richFx();
   useLayoutEffect(() => {
@@ -101,8 +103,8 @@ export function PhotoChip() {
     } as CSSProperties} data-rich={rich}>
       {rich && <Sticker key={pinned} id={pinned} icon={PHOTO_THINGS.find(({ id }) => id === pinned)!.icon} />}
       <div>
-        <GlossLine sentence={photoLine(`pw_n_${pinned}`)} gloss compact />
-        <GlossLine sentence={photoLine(`pw_w_${pinned}`)} gloss compact />
+        <GlossLine sentence={photoLine(`pw_n_${pinned}`)} gloss={lt} compact />
+        <InlineNpcCaption key={pinned} line={{ ...photoSource, key: `pw_w_${pinned}`, sentence: photoLine(`pw_w_${pinned}`), speakerId: PHOTO_WALK_NPC }} />
       </div>
       {rich && <button type="button" className="photo-replay" data-pad-aux aria-label={directions.replay} title={directions.replay}
         onClick={() => act("replay-clue")}><Icon name="speaker" size={18} /></button>}
@@ -160,7 +162,7 @@ function PhotoPage({ thing, found }: { thing: typeof PHOTO_THINGS[number]; found
             onClick={() => act("replay-clue")}><Icon name="speaker" size={16} /></button>}
         </div>
         {expanded && <div ref={note} className="photo-clue-phrase">
-          <PhotoPhrase sentence={photoLine(`pw_w_${thing.id}`)} />
+          <InlineNpcCaption line={{ ...photoSource, key: `pw_w_${thing.id}`, sentence: photoLine(`pw_w_${thing.id}`), speakerId: PHOTO_WALK_NPC }} />
         </div>}
       </>}
   </li>;
@@ -288,14 +290,15 @@ export function PhotoWalkOverlay() {
 
 function DirectionLines({ place }: { place: Destination }) {
   const [revealed, setRevealed] = useState<string[]>([]);
+  const lt = useStore((state) => state.settings.lt);
   return <div className="direction-lines">
     {place.lines.map((key) => {
       const sentence = conversationLine(ASK_WAY_SITUATION, ASK_WAY_NPC, key, ASK_WAY_LINES, false);
       const gloss = revealed.includes(key);
       return sentence && <div className="phrase-save-row" key={key}>
-        <button type="button" data-line={key} aria-expanded={gloss}
+        <button type="button" data-line={key} aria-expanded={lt || gloss}
           onClick={() => setRevealed((ids) => gloss ? ids.filter((id) => id !== key) : [...ids, key])}>
-          <GlossLine sentence={sentence} gloss={gloss} compact />
+          <GlossLine sentence={sentence} gloss={lt || gloss} compact />
         </button>
         <PhraseSave sentence={sentence} situationId={ASK_WAY_SITUATION} iconOnly />
       </div>;

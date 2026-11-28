@@ -2,10 +2,11 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { game } from "../game/gameRef";
 import type { ReactionLine } from "../game/life/reacts";
 import { STREET_WORDS } from "../game/street/words";
-import { PhraseSave } from "./kit/PhraseSave";
+import { NpcCaption } from "./kit/NpcCaption";
+import { plainCaptionSentence } from "../game/kit/npcCaption";
 import "./reactBubble.css";
 import { PassingLine } from "../game/life/passingLine";
-import { PassingLineClose, PassingLinePin, PassingLineTap, usePassingLine } from "./PassingLineTap";
+
 import { placeMeasuredBubble } from "./bubbleSize";
 
 const INSET = 12;
@@ -44,34 +45,32 @@ function bubblePlacement(anchor: { x: number; y: number }, w: number, h: number,
 
 export function ReactBubble({ line }: { line: ReactionLine }) {
   const passing = useMemo(() => line.passing ?? new PassingLine(line.text, line.lt, performance.now() / 1000), [line]);
-  const translation = usePassingLine(passing).translated;
-  const sentence = useMemo(() => ({ en: line.text, nat: line.lt, say: line.text, units: [] }), [line]);
-  const detail = translation ? line.lt : line.id === 1 ? STREET_WORDS.translation : null;
+  const sentence = useMemo(() => plainCaptionSentence(line.text, line.lt), [line]);
   const bubble = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = bubble.current!;
     const hud = el.closest(".hud");
     const position = () => {
       const p = game?.reactPosition?.(line.id);
-      if (p && p.opacity > 0) {
-        const { clientWidth: width, clientHeight: height } = document.documentElement;
-        let bottom = height;
-        if (hud?.classList.contains("has-touch")) {
-          for (const rect of visibleRects(hud, TOUCH_CONTROLS)) bottom = Math.min(bottom, rect.top);
-        }
-        const blockers = visibleRects(hud, TOP_HUD);
-        placeMeasuredBubble(el, ({ width: w, height: h }) => {
-          const placement = bubblePlacement(p, w, h, width, bottom, blockers);
-          if (placement) {
-            const { x, y, below } = placement;
-            el.style.transform = `translate(${x}px, ${y}px)`;
-            el.style.setProperty("--tail", `${Math.max(INSET, Math.min(w - INSET, p.x - x))}px`);
-            el.toggleAttribute("data-below", below);
-            el.style.opacity = String(p.opacity);
-            el.style.visibility = "visible";
-          } else el.style.visibility = "hidden";
-        });
-      } else el.style.visibility = "hidden";
+      const { clientWidth: width, clientHeight: height } = document.documentElement;
+      let bottom = height;
+      if (hud?.classList.contains("has-touch")) {
+        for (const rect of visibleRects(hud, TOUCH_CONTROLS)) bottom = Math.min(bottom, rect.top);
+      }
+      const blockers = visibleRects(hud, TOP_HUD);
+      placeMeasuredBubble(el, ({ width: w, height: h }) => {
+        const anchored = !!p && p.opacity > 0;
+        const placement = bubblePlacement(anchored ? p : { x: width / 2, y: INSET }, w, h, width, bottom, blockers);
+        el.toggleAttribute("data-caption-unanchored", !anchored);
+        if (placement) {
+          const { x, y, below } = placement;
+          el.style.transform = `translate(${x}px, ${y}px)`;
+          el.style.setProperty("--tail", `${Math.max(INSET, Math.min(w - INSET, (p?.x ?? width / 2) - x))}px`);
+          el.toggleAttribute("data-below", below);
+          el.style.opacity = anchored ? String(p.opacity) : "1";
+          el.style.visibility = "visible";
+        } else el.style.visibility = "hidden";
+      });
     };
     const observer = new ResizeObserver(position);
     observer.observe(el, { box: "border-box" });
@@ -82,15 +81,9 @@ export function ReactBubble({ line }: { line: ReactionLine }) {
     };
     update();
     return () => { cancelAnimationFrame(frame); observer.disconnect(); };
-  }, [line.id, translation]);
-  return <div className="reaction-bubble" ref={bubble} role="status" aria-live="polite" data-reaction={line.kind} data-passing-line>
-    <div className="reaction-copy" data-passing-copy>
-      <span lang="en"><PassingLinePin line={passing} />{line.text}</span>
-      {detail && <small lang="lt">{detail}</small>}
-    </div>
-    <PassingLineTap line={passing} className="reaction-translation"
-      onTap={(action) => { if (action === "dismiss") game?.dismissReaction?.(line.id); }} />
-    <PhraseSave sentence={sentence} situationId="street" sourceLabel={STREET_WORDS.overheard} iconOnly />
-    <PassingLineClose line={passing} onDismiss={() => game?.dismissReaction?.(line.id)} />
-  </div>;
+  }, [line.id]);
+  const dismiss = () => game?.dismissReaction?.(line.id);
+  return <NpcCaption className="reaction-bubble" bodyClass="reaction-copy reaction-translation" bubbleRef={bubble}
+    reaction={line.kind} line={{ key: line.text, sentence, situationId: "street", sourceLabel: STREET_WORDS.overheard }}
+    passing={{ line: passing, onTap: (action) => { if (action === "dismiss") dismiss(); }, onDismiss: dismiss }} />;
 }

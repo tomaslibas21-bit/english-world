@@ -7,6 +7,7 @@ import { setGame, game } from "../game/gameRef";
 import { coach } from "../game/coach";
 import { Title } from "./Title";
 import { Hud } from "./Hud";
+import { NpcCaptionLayer } from "./kit/NpcCaptionLayer";
 import { Conversation } from "./Conversation";
 import { SceneBackdrop } from "./SceneBackdrop";
 import { ViewSwitch } from "./ViewSwitch";
@@ -42,7 +43,7 @@ export function App() {
     if (state.settings.onDevice) void refreshLocalState();
   }, []);
   if (!mode) return <><Title onPlay={() => setMode(useStore.getState().settings.play)} /><Toasts /><AudioDiagnostics /></>;
-  return <>{mode === "light" ? <LightPlay /> : <Play onBack={() => { useStore.getState().setScreen("title"); setMode(null); }} />}<AudioDiagnostics /></>;
+  return <>{mode === "light" ? <LightPlay /> : <Play onBack={() => { useStore.getState().setScreen("title"); setMode(null); }} />}<NpcCaptionLayer /><AudioDiagnostics /></>;
   void screen;
 }
 

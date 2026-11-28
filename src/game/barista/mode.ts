@@ -290,7 +290,7 @@ class BaristaMode implements GameMode {
   private sayCustomer(run: Run, line: KitLine) {
     const { gender } = run.shift.order;
     this.speaker = run.customer.ch;
-    return this.playback.sayLine(line, coachVoice(gender), 1, gender === "m");
+    return this.playback.sayLine({ ...line, source: { situationId: situation } }, coachVoice(gender), 1, gender === "m");
   }
 
   private async answer(run: Run, key: string) {

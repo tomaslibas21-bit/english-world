@@ -7,6 +7,7 @@ import { matchesPick, trayRows } from "../game/barista/tray";
 import { game } from "../game/gameRef";
 import { Icon } from "./icons";
 import { FeedbackBadge } from "./kit/FeedbackBadge";
+import { InlineNpcCaption } from "./kit/InlineNpcCaption";
 import { GlossLine } from "./kit/GlossLine";
 import { PhraseChooser } from "./kit/PhraseChooser";
 import { PhraseSave } from "./kit/PhraseSave";
@@ -142,9 +143,8 @@ export function BaristaOverlay({ touch }: { touch: boolean }) {
       {handed && <div className="barista-landing" role="status"><FeedbackBadge correct label={words.orders} /></div>}
       {!concealed && line && (
         <div className="barista-cue" data-line={line.key} aria-live="polite">
-          <div className="barista-cue-text barista-panel phrase-save-row">
-            <GlossLine sentence={line.sentence} gloss source={source} />
-            <PhraseSave sentence={line.sentence} {...source} iconOnly />
+          <div className="barista-cue-text barista-panel">
+            <InlineNpcCaption key={line.key} line={{ ...line, ...source }} />
           </div>
         </div>
       )}

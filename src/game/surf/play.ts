@@ -1,3 +1,4 @@
+import { showNpcCaption } from "../kit/npcCaption";
 import * as THREE from "three";
 import { audio } from "../audio";
 import { richFx } from "../quality";
@@ -305,8 +306,11 @@ export class SurfPlay {
     const resumeMic = this.speech?.running || this.listenT !== null;
     this.stopListening("replay instructor");
     const slow = !!useStore.getState().settings.slowVoice;
-    const visual = this.coachLine(ui.line.cue, say, audio.clipDuration(voice, speed, say) ?? 2, true);
+    const seconds = (audio.clipDuration(voice, speed, say) ?? 2) / (slow ? 0.82 : 1);
+    const finishCaption = showNpcCaption({ key: `sg_${ui.line.cue}`, sentence: ui.line.s, situationId: this.content.situation, speakerId: this.content.npc }, seconds);
+    const visual = this.coachLine(ui.line.cue, say, seconds, true);
     void audio.play(voice, speed, say, { slow, male: npc?.gender === "m", visual, ...this.rideVoiceOptions() }).then((played) => {
+      if (played) finishCaption?.();
       if (played && resumeMic && turn && this.logic === L && L.choice === turn) this.listen();
     });
   }
@@ -442,11 +446,12 @@ export class SurfPlay {
     const slow = !!useStore.getState().settings.slowVoice;
     const duration = audio.clipDuration(voice, speed, s.say);
     const seconds = (duration ?? 0.45 + s.say.length * 0.058) / (slow ? 0.82 : 1);
+    const finishCaption = showNpcCaption({ key: `sg_${cue}`, sentence: s, situationId: this.content.situation, speakerId: this.content.npc }, seconds);
     const options = this.rideVoiceOptions();
     if (duration !== null || options.recordingOnly) {
       // (her face and head act the line with the natural acting; without it, the mouth as before)
       const visual = this.coachLine(cue, s.say, seconds);
-      void audio.play(voice, speed, s.say, { slow, male: npc?.gender === "m", visual, ...options });
+      void audio.play(voice, speed, s.say, { slow, male: npc?.gender === "m", visual, ...options }).then((played) => { if (played) finishCaption?.(); });
       if (!visual) this.scene.coach?.talk(seconds, voiceLevel, voiceVowel);
     }
     const n = this.heard[cue] ?? 0;

@@ -10,6 +10,7 @@ import { STREET_WORDS as words } from "../../game/street/words";
 import { cardKey } from "../../state/cards";
 import { picturesOn, useStore } from "../../state/store";
 import { Icon, type IconName } from "../icons";
+import { InlineNpcCaption } from "../kit/InlineNpcCaption";
 import { GlossLine } from "../kit/GlossLine";
 import { PhraseSave } from "../kit/PhraseSave";
 import { sceneUrl } from "../scenes";
@@ -113,9 +114,12 @@ export function StreetCard({ light = false, compactChoices = false }: { light?: 
       </header>
       {view.scene && !reward && <p className="street-scene" lang="lt">{view.scene}</p>}
       {line && <div className="street-current" aria-live="polite" data-street-reward={sameReward ? "" : undefined}>
-        <StreetTextButton key={line.key} sentence={line.sentence} hint={view.hint} />
+        {line.learner
+          ? <StreetTextButton key={line.key} sentence={line.sentence} hint={view.hint} />
+          : <InlineNpcCaption key={line.key} bodyClass="street-line" hint={view.hint ? words.translation : undefined}
+              line={{ ...line, situationId: "street", sourceLabel: role }} />}
         <StreetIconButton icon="speaker" label={words.replay} onClick={view.replay} />
-        <PhraseSave key={`save:${line.key}`} sentence={sameReward ? reward : line.sentence} situationId="street" sourceLabel={role} iconOnly />
+        {line.learner && <PhraseSave key={`save:${line.key}`} sentence={sameReward ? reward : line.sentence} situationId="street" sourceLabel={role} iconOnly />}
       </div>}
       {reward && !sameReward && <div className="phrase-save-row street-reward" data-street-reward="">
         <GlossLine sentence={reward} gloss compact />

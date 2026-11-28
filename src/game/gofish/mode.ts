@@ -523,7 +523,7 @@ class GoFishMode implements GameMode {
     if (!sentence) return true;
     this.speaker = "learner";
     const gender = useStore.getState().progress.profile?.gender;
-    await this.playback.sayLine({ key: "gf_pair", sentence }, coachVoice(gender), 1, gender === "m");
+    await this.playback.sayLine({ key: "gf_pair", sentence }, coachVoice(gender), 1, gender === "m", undefined, true);
     if (!this.live(run)) return false;
     ui({ busy: false });
     return true;

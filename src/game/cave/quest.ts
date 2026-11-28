@@ -1,3 +1,4 @@
+import { showNpcCaption } from "../kit/npcCaption";
 import { coachVoice } from "../../content/voices";
 import { createSpeechAttempt, hasNegation, speechSupported } from "../../convo/speech";
 import { surfaceTokens } from "../../convo/normalize";
@@ -369,7 +370,9 @@ export class CaveQuest {
     this.flashTime = 1.2;
     this.callTime = 2.5;
     if (this.failedCalls.has(phrase.id) || !this.hasAudio(phrase) || !audio.volume) return;
-    const call = this.emitter.start(this.voice, phrase.en, stone, this.ear, () => this.failedCalls.add(phrase.id));
+    const call = this.emitter.start(this.voice, phrase.en, stone, this.ear, () => this.failedCalls.add(phrase.id), (seconds) => {
+      showNpcCaption({ key: phrase.id, sentence: phrase.s, situationId: this.rules.config.treeSituation, sourceLabel: this.rules.config.label }, seconds);
+    });
     const owner = this.callOwner = call;
     void call.then((said) => {
       if (this.callOwner !== owner) return;
@@ -462,12 +465,14 @@ export class CaveQuest {
     this.callTime = 2.5;
     const playback = opening.playback = new AbortController();
     opening.studyPlayback = opening.quiz.solved;
+    const finishCaption = showNpcCaption({ ...opening.quiz.source, key: opening.phrase.id, sentence: opening.phrase.s });
     void audio.play(this.voice, 1, opening.phrase.en, {
       optional: true, recordingOnly: true, signal: playback.signal,
       onUnavailable: () => {
         if (audio.ready && this.opening === opening && opening.playback === playback) this.failed.add(opening.phrase.id);
       },
     }).then((played) => {
+      if (played) finishCaption?.();
       if (this.opening !== opening || opening.playback !== playback) return;
       opening.playback = undefined;
       if (!played) this.patch(opening, { shown: true, unavailable: true });

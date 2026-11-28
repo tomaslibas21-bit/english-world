@@ -91,9 +91,6 @@ export function Cinema() {
         </header>}
         <div className="cinema-fade" style={{ opacity: fade }} aria-hidden="true" />
         {call && receiving && <>
-          <div className="cinema-call" id="cinema-audience-call" role="status">
-            <strong lang="en">{call.text}</strong><small lang="lt">{call.gloss}</small>
-          </div>
           <div className="cinema-steer" aria-hidden="true">
             <span>←</span>
             <div className="cinema-track"><i style={{ left: `${50 + receiving.aim * 46}%` }} /></div>
