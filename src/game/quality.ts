@@ -4,8 +4,9 @@ export const TOUCH_ONLY_QUERY = "(hover: none) and (pointer: coarse)";
 // Keep the same phone classification as the default play mode.
 export function isPhoneDevice(): boolean {
   if (typeof window === "undefined") return false;
-  const touch = window.navigator.maxTouchPoints > 0 || "ontouchstart" in window;
-  return touch && (Math.min(window.screen.width, window.screen.height) < 600 || window.innerWidth < 600);
+  const touch = (window.navigator?.maxTouchPoints ?? 0) > 0 || "ontouchstart" in window;
+  const screen = window.screen;
+  return touch && ((screen && Math.min(screen.width, screen.height) < 600) || window.innerWidth < 600);
 }
 
 export function reducedMotion(): boolean {

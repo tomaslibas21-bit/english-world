@@ -5,7 +5,8 @@ import type { SayItCue } from "../kit/sayIt";
 import type { PlayWay } from "./save";
 import type { GateWord, Prompt } from "./words";
 
-export type GateFeedback = { correct: boolean; word: GateWord; phrase?: boolean; correcting?: boolean };
+export type GateFeedback = { correct: boolean; word: GateWord; phrase?: boolean; correcting?: boolean;
+  comparison?: { chosen: string; expected: string; lang: "lt" | "en" } };
 
 export type RoadResult = {
   points: number; right: number; total: number; streak: number; distance: number;
@@ -21,15 +22,22 @@ type RoadUi = {
   way: PlayWay;
   line: KitLine | null; choices: KitLine[]; mic: KitMic; micOn: boolean;
   prompt?: Prompt; gateId?: number; sayIt?: SayItCue; ghost: boolean;
-  remaining: number; streak: number;
+  remaining: number; streak: number; checkpointsPassed: number;
+  choosing?: boolean;
+  answer?: { lane: number; correct: boolean };
+  pointsPop?: { amount: number; gateId: number };
   feedback?: GateFeedback;
   result?: RoadResult;
 };
 
 const initial: RoadUi = {
   loadingCabinet: false, phase: "loading", way: "words", line: null, choices: [], mic: { status: "off", heard: "" }, micOn: true,
-  ghost: false, remaining: 150, streak: 0,
+  ghost: false, remaining: 150, streak: 0, checkpointsPassed: 0,
 };
 
 export const useRoad = create<RoadUi>(() => initial);
 export function resetRoadUi() { useRoad.setState(initial, true); }
+
+export const roadPointsAnchor: { node?: HTMLElement } = {};
+
+export const roadMissAnchor: { node?: HTMLElement } = {};

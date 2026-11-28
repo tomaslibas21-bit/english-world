@@ -6,6 +6,7 @@ import "@fontsource/nunito/900.css";
 import "@fontsource/eb-garamond/400.css";
 import "@fontsource/eb-garamond/500.css";
 import "@fontsource/eb-garamond/600.css";
+import "@fontsource/eb-garamond/600-italic.css";
 import "@fontsource/gentium-book-plus/400.css";
 import "./ui/styles.css";
 import { App } from "./ui/App";

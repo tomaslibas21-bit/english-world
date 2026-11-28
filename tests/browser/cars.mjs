@@ -9,7 +9,8 @@ const { chromium } = await import(process.env.WORLD_PLAYWRIGHT_MODULE || "playwr
 const base = process.env.WORLD_TEST_URL || "http://127.0.0.1:5188";
 const storage = process.env.WORLD_STORAGE || "english-world";
 const shots = process.env.CARS_SHOTS || "/tmp/cars-shots";
-const assets = /\/models\/cars\//;
+const fleetPack = /\/assets\/mh-fleet-[\w-]+\.bin$/;
+const assets = /\/models\/cars\/|\/assets\/mh-fleet-[\w-]+\.bin(?:\?|$)/;
 mkdirSync(shots, { recursive: true });
 
 const profile = {
@@ -118,7 +119,7 @@ try {
         window.__ew.store.getState().setHud({ panel: null });
       });
       const stats = await page.evaluate(() => window.__ew.carStats());
-      assert.equal(stats.loadedCarModels, 10);
+      assert.equal(stats.loadedCarModels, 11);
       assert.equal(stats.parkedModels, 19);
       assert.equal(stats.trafficModels, quality === "high" ? 8 : 4);
       assert(stats.taxi, "the taxi is rendered at the stand");
@@ -126,16 +127,21 @@ try {
         const g = window.__ew.game;
         const parked = g.town.parkedCars.group.children.filter((mesh) => mesh.name === "parked-car-models");
         const traffic = g.ambient.group.children.filter((mesh) => mesh.isInstancedMesh && mesh.name.startsWith("traffic-"));
-        return { parked: parked.length, traffic: traffic.length, materials: new Set([...parked, ...traffic].map((mesh) => mesh.material)).size };
+        return { parked: parked.length, traffic: traffic.length, materials: new Set([...parked, ...traffic].map((mesh) => mesh.material)).size,
+          paints: new Set(g.ambient.cars.map((car) => car.color)).size, hatchbacks: traffic.filter((mesh) => mesh.name === "traffic-hatchback").length };
       });
-      assert.deepEqual(batching, { parked: 2, traffic: 6, materials: 1 });
+      assert.deepEqual(batching, { parked: 2, traffic: 6, materials: 1, paints: stats.trafficModels, hatchbacks: 1 });
       await lineUpTraffic(page);
       const rendered = await measure(page);
       assert(rendered.fps > 0 && rendered.drawCalls > 0);
       const fetched = await Promise.all(downloads);
       assert(fetched.every(({ status, bytes }) => status === 200 && bytes > 0), JSON.stringify(fetched));
-      assert.equal(fetched.filter(({ path }) => path.endsWith(".glb")).length, stats.loadedCarModels);
-      assert.equal(fetched.filter(({ path }) => path.endsWith("colormap.png")).length, 1);
+      if (fetched.some(({ path }) => fleetPack.test(path))) {
+        assert.equal(fetched.length, 1, "one transfer contains the whole fleet and its palette");
+      } else {
+        assert.equal(fetched.filter(({ path }) => path.endsWith(".glb")).length, stats.loadedCarModels);
+        assert.equal(fetched.filter(({ path }) => path.endsWith("colormap.png")).length, 1);
+      }
       const bytes = fetched.reduce((sum, file) => sum + file.bytes, 0);
       console.log(label, quality, { rendered, bytes, ...stats });
 

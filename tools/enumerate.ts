@@ -25,8 +25,11 @@ import { compose, placeholders, type Sentence } from "../src/convo/compose";
 import type { EntityDef, SentSrc, SituationDef } from "../src/content/types";
 import type { NpcDef } from "../src/content/npcs";
 import { soundKey } from "../src/convo/soundalike";
+import { genderChoice } from "../src/convo/lt-morph";
+import SCENE_INTROS from "../src/content/scene-intros.json";
 import { itemsFor, mentioned, referenced } from "./line-reach";
 import { playSim } from "./sim-play";
+import { adUtterances } from "./ad-utterances";
 
 export interface Utt { voice: string; speed: number; say: string; en: string; where: string }
 /** A line simulated play never reached (the random runs and the sims): `named` false when no code names it either. */
@@ -422,6 +425,12 @@ function finishEnumeration(out: Map<string, Utt>, errors: string[], allNpcIds: S
     for (const cast of Object.values(RIDE_OWNERS)) for (const o of cast) for (const l of [...o.take, ...o.back]) add(rideVoice(o.id, o.female, true), 1, { say: l.en, en: l.en } as Sentence, "rides");
     for (const l of RIDE_SHOUTS) for (const female of [true, false]) for (const n of [0, 1]) add(shoutVoice(female, n, true), 1, { say: l.en, en: l.en } as Sentence, "rides:shout");
   }
+  if (!opts.legacy && !opts.only?.length && !opts.sits) {
+    for (const line of adUtterances()) {
+      opts.onUtterance?.(line);
+      addUtterance(out, line.voice, line.speed, line.say, line.en, line.where);
+    }
+  }
   return { utts: [...out.values()], errors };
 }
 
@@ -433,7 +442,15 @@ export function sentencesForIpa(): string[] {
     extra.push(e.en.split(" | ").join(" "));
     if (e.pl) extra.push(e.pl.split(" | ").join(" "));
   }
-  return [...utts.map((u) => u.en), ...extra];
+  return [...utts.filter((u) => !u.where.startsWith("ads/")).map((u) => u.en), ...extra, ...sceneSentencesForIpa()];
+}
+
+/** The scene cards' English (src/content/scene-intros.json), in both learner genders. */
+export function sceneSentencesForIpa(): string[] {
+  const out: string[] = [];
+  for (const lines of Object.values(SCENE_INTROS as Record<string, { en: string }[]>)) for (const l of lines)
+    for (const g of ["m", "f"] as const) out.push(genderChoice(l.en.split(" | ").join(" "), g));
+  return out;
 }
 
 void (null as unknown as SentSrc);

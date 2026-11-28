@@ -7,8 +7,9 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--gold);
-  color: #3b2a00;
+  background: var(--g-gold-bg);
+  color: var(--g-gold-fg);
+  box-shadow: inset 0 0 0 1px currentColor;
   display: grid;
   place-items: center;
   font-weight: 900;
@@ -53,13 +54,13 @@
   position: absolute; z-index: 2;
   bottom: var(--photo-chip-bottom); left: 50%; translate: -50% 0;
   display: flex; align-items: stretch; gap: 6px;
-  border-radius: 17px;
 }
 .photo-controls button, .photo-replay {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-width: 44px; min-height: 44px; padding: 6px 10px;
-  border: 1px solid var(--line); border-radius: 12px;
+  border: 1px solid var(--control-edge); border-radius: 8px;
   background: var(--panel-solid); color: var(--accent);
+  box-shadow: var(--shadow-md);
   font-weight: 900; cursor: pointer; touch-action: manipulation;
 }
 .photo-controls .photo-album { font-variant-numeric: tabular-nums; min-width: calc(64px + 5ch); }
@@ -73,7 +74,8 @@
 .photo-controls button:active { box-shadow: inset 0 2px 4px #17242c40; }
 .photo-controls button:where(:hover, :focus-visible), .photo-replay:where(:hover, :focus-visible) { background: var(--accent-soft); }
 .photo-chip kbd { font: inherit; font-size: 0.75em; }
-.photo-chip[data-near] { border-color: var(--gold); background: #fff2cf; color: #493824; }
+.photo-chip[data-near] { border-color: var(--g-gold-fg); background: var(--g-gold-bg); color: var(--g-gold-fg);
+  box-shadow: inset 0 0 0 1px var(--g-gold-fg), var(--shadow-md); }
 .photo-clue-toggle[aria-expanded="true"] { outline: 2px dashed var(--accent); outline-offset: -4px; }
 .photo-finder-exit { z-index: 2; }
 .photo-clue {

@@ -359,56 +359,192 @@ function lamp(c: Ctx, x: number, z: number, y = 3.6) {
 function rug(c: Ctx, x: number, z: number, w: number, d: number, color: string) {
   c.M.add("rug-" + color, mat(color), boxGeo(w, 0.02, d, x, 0.012, z), false, true);
 }
-function menuBoard(lines: string[], title: string, colors = { bg: "#2f3a33", fg: "#f7f3e8", accent: "#ffd166" }) {
+const CHALK_LEFT = 56, CHALK_RIGHT = 968, CHALK_FIRST_ROW = 158, CHALK_FRAME = 14;
+const CHALK_INK = "#fff3dc", WALNUT_RAIL = "#65432f", WALNUT_HIGHLIGHT = "#956b4b";
+
+function chalkFace(x: CanvasRenderingContext2D, height: number, background: string, railTop = height - CHALK_FRAME, railHeight = CHALK_FRAME) {
+  x.save();
+  roundRect(x, 0, 0, 1024, height, 28);
+  x.clip();
+  const wood = x.createLinearGradient(0, 0, 1024, height);
+  wood.addColorStop(0, "#8b6145");
+  wood.addColorStop(0.55, WALNUT_RAIL);
+  wood.addColorStop(1, "#493024");
+  x.fillStyle = wood; x.fillRect(0, 0, 1024, height);
+  x.save();
+  roundRect(x, CHALK_FRAME, CHALK_FRAME, 1024 - 2 * CHALK_FRAME, height - 2 * CHALK_FRAME, 14);
+  x.clip();
+  x.fillStyle = background; x.fillRect(CHALK_FRAME, CHALK_FRAME, 1024 - 2 * CHALK_FRAME, height - 2 * CHALK_FRAME);
+
+  const dust = x.createRadialGradient(400, height * 0.42, 20, 400, height * 0.42, 650);
+  dust.addColorStop(0, "rgba(235, 225, 192, .05)");
+  dust.addColorStop(1, "rgba(235, 225, 192, 0)");
+  x.fillStyle = dust; x.fillRect(CHALK_FRAME, CHALK_FRAME, 1024 - 2 * CHALK_FRAME, height - 2 * CHALK_FRAME);
+  for (const [left, top] of [[27, height * 0.31], [940, height * 0.53]]) {
+    const bottom = top + height * 0.25;
+    const wipe = x.createLinearGradient(left + 10, top, left + 57, bottom);
+    wipe.addColorStop(0, "rgba(235, 225, 192, 0)");
+    wipe.addColorStop(0.46, "rgba(235, 225, 192, .04)");
+    wipe.addColorStop(1, "rgba(235, 225, 192, 0)");
+    x.fillStyle = wipe;
+    x.beginPath();
+    x.moveTo(left + 12, top);
+    x.bezierCurveTo(left + 2, top + 38, left + 12, bottom - 26, left + 6, bottom);
+    x.quadraticCurveTo(left + 46, bottom + 14, left + 57, bottom - 11);
+    x.bezierCurveTo(left + 46, bottom - 48, left + 63, top + 29, left + 47, top + 6);
+    x.closePath();
+    x.fill();
+  }
+  const grain = rand(173);
+  x.fillStyle = CHALK_INK;
+  for (let i = 0; i < 420; i++) {
+    x.globalAlpha = 0.03 + grain() * 0.06;
+    x.fillRect(18 + grain() * 986, 18 + grain() * (height - 36), 1 + grain(), 1);
+  }
+  x.globalAlpha = 1;
+  roundRect(x, CHALK_FRAME, CHALK_FRAME, 1024 - 2 * CHALK_FRAME, height - 2 * CHALK_FRAME, 14);
+  x.strokeStyle = "rgba(11, 9, 8, .5)"; x.lineWidth = 4; x.stroke();
+  x.restore();
+  x.fillStyle = WALNUT_RAIL;
+  x.fillRect(0, railTop, 1024, railHeight);
+  x.fillStyle = WALNUT_HIGHLIGHT;
+  x.fillRect(CHALK_FRAME, railTop, 1024 - 2 * CHALK_FRAME, 8);
+  x.restore();
+}
+
+function chalkHeading(x: CanvasRenderingContext2D, title: string, color: string, cafe = false) {
+  const y = 90, sketchLeft = CHALK_RIGHT - 56;
+  x.save();
+  x.fillStyle = x.strokeStyle = color;
+  x.textAlign = "left";
+  x.letterSpacing = "0.5px";
+  let size = 76;
+  const measure = () => {
+    x.font = `italic 600 ${size}px "EB Garamond", Georgia, serif`;
+    return x.measureText(title);
+  };
+  let bounds = measure();
+  const titleWidth = () => Math.max(bounds.width, bounds.actualBoundingBoxRight ?? 0);
+  const titleLimit = Math.min(900, sketchLeft - CHALK_LEFT - 14);
+  while (titleWidth() + 1 > titleLimit && size > 1) {
+    size--;
+    bounds = measure();
+  }
+
+  // Mask the flecks from the stroke pass only, then fill the glyphs intact.
+  x.save();
+  const flecks = rand(91);
+  const top = y - (bounds.actualBoundingBoxAscent ?? size);
+  const bottom = y + (bounds.actualBoundingBoxDescent ?? 0);
+  x.beginPath();
+  x.rect(0, 0, 1024, CHALK_FIRST_ROW);
+  for (let i = 0; i < titleWidth(); i += 12) {
+    x.rect(Math.floor(CHALK_LEFT + i + 9 * flecks()), Math.floor(top + (bottom - top) * flecks()), 1, 1);
+  }
+  x.clip("evenodd");
+  x.lineWidth = 1.5; x.lineJoin = "round";
+  x.strokeText(title, CHALK_LEFT, y);
+  x.restore();
+  x.fillText(title, CHALK_LEFT, y);
+  x.restore();
+
+  x.save();
+  x.strokeStyle = color; x.lineCap = "round"; x.lineJoin = "round"; x.lineWidth = 4;
+  x.translate(sketchLeft, 38);
+  x.beginPath();
+  if (cafe) {
+    x.moveTo(2, 28); x.lineTo(38, 28);
+    x.quadraticCurveTo(36, 53, 20, 53); x.quadraticCurveTo(4, 53, 2, 28);
+    x.closePath();
+    x.moveTo(38, 30); x.bezierCurveTo(60, 23, 60, 47, 34, 44);
+    x.moveTo(19, 19); x.bezierCurveTo(31, 10, 12, 8, 24, 2);
+  } else {
+    x.moveTo(2, 53); x.quadraticCurveTo(26, 36, 38, 12);
+    x.moveTo(25, 33); x.quadraticCurveTo(4, 32, 5, 15); x.quadraticCurveTo(22, 16, 25, 33);
+    x.moveTo(34, 19); x.quadraticCurveTo(33, 3, 53, 2); x.quadraticCurveTo(52, 16, 34, 19);
+    x.moveTo(15, 42); x.quadraticCurveTo(29, 28, 48, 36); x.quadraticCurveTo(33, 48, 15, 42);
+  }
+  x.stroke();
+  x.restore();
+}
+
+function chalkMenuRow(x: CanvasRenderingContext2D, line: string, y: number, size: number, priceInk = CHALK_INK) {
+  const [name, price] = line.split("|");
+  x.font = `800 ${size}px Nunito, Arial`;
+  const priceStart = CHALK_RIGHT - x.measureText(price).width;
+  x.font = `700 ${size}px Nunito, Arial`;
+  x.textAlign = "left"; x.fillStyle = CHALK_INK;
+  const nameLimit = priceStart - CHALK_LEFT - 28;
+  const nameWidth = Math.min(x.measureText(name).width, nameLimit);
+  const firstDot = CHALK_LEFT + nameWidth + 15, lastDot = priceStart - 15;
+  if (lastDot - firstDot >= 3 * 13) {
+    x.save();
+    x.globalAlpha = 0.22;
+    x.beginPath();
+    for (let dot = firstDot; dot <= lastDot; dot += 13) {
+      x.moveTo(dot + 1, y - 6);
+      x.arc(dot, y - 6, 1, 0, 2 * Math.PI);
+    }
+    x.fill();
+    x.restore();
+  }
+  x.fillText(name, CHALK_LEFT, y, nameLimit);
+  x.font = `800 ${size}px Nunito, Arial`;
+  x.textAlign = "right"; x.fillStyle = priceInk; x.fillText(price, CHALK_RIGHT, y);
+}
+
+function chalkLettering(texture: THREE.CanvasTexture, title: string, lines: string[], draw: (x: CanvasRenderingContext2D) => void) {
+  const paint = () => {
+    draw(texture.image.getContext("2d")!);
+    texture.needsUpdate = true;
+  };
+  const fonts = document.fonts;
+  if (!fonts) {
+    paint();
+    return;
+  }
+  const menuText = lines.join(" ");
+  void Promise.all([
+    fonts.load('italic 600 76px "EB Garamond"', title),
+    fonts.load("700 50px Nunito", menuText),
+    fonts.load("800 50px Nunito", menuText),
+  ].map((loading) => loading.catch(() => []))).then(() => fonts.ready).then(paint);
+}
+
+function menuBoard(lines: string[], title: string, colors = { bg: "#293a34", accent: "#ffd166" }) {
   const rows = lines.length;
   const H = Math.max(640, 150 + rows * 50);
   const cv = document.createElement("canvas"); cv.width = 1024; cv.height = H;
-  const x = cv.getContext("2d")!;
-  x.fillStyle = colors.bg; roundRect(x, 0, 0, 1024, H, 30); x.fill();
-  x.strokeStyle = "#8a6a4a"; x.lineWidth = 18; x.stroke();
-  x.fillStyle = colors.accent; x.font = "800 60px Nunito, Arial"; x.textAlign = "center"; x.fillText(title, 512, 84);
-  x.font = "600 38px Nunito, Arial";
-  lines.forEach((l, i) => {
-    const [name, price] = l.split("|");
-    const y = 150 + i * 50;
-    x.fillStyle = colors.fg; x.textAlign = "left"; x.fillText(name, 70, y);
-    if (price) { x.textAlign = "right"; x.fillStyle = colors.accent; x.fillText(price, 954, y); }
-  });
+  chalkFace(cv.getContext("2d")!, H, colors.bg);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
   (t as any).aspect = 1024 / H;
+  chalkLettering(t, title, lines, (x) => {
+    chalkHeading(x, title, colors.accent);
+    const step = (H - CHALK_FRAME - 28 - CHALK_FIRST_ROW) / Math.max(1, rows - 1);
+    const size = Math.min(50, 0.8 * step);
+    lines.forEach((line, i) => chalkMenuRow(x, line, CHALK_FIRST_ROW + i * step, size, colors.accent));
+  });
   return t;
 }
 
-function cafeMenu(c: Ctx, title: string, lines: string[], cx: number, w: number, h: number, bottomLift = 0) {
+type CafeBoard = "drinks" | "food";
+
+function cafeMenu(c: Ctx, kind: CafeBoard, title: string, lines: string[], cx: number, w: number, h: number, bottomLift = 0) {
   const H = Math.max(640, 150 + lines.length * 50);
   const paintedHeight = H * (1 - bottomLift / h);
-  const texture = canvasTex(1024, H, (x) => {
-    roundRect(x, 0, 0, 1024, paintedHeight, 28);
-    x.save(); x.clip();
-    x.fillStyle = "#745441"; x.fillRect(0, 0, 1024, H);
-    x.fillStyle = "#394c47"; x.fillRect(9, 9, 1006, paintedHeight - 18);
-    const railTop = H * (1 - (0.20 + bottomLift) / h), railHeight = H * 0.12 / h;
-    x.fillStyle = "#43544c"; x.fillRect(9, H * 0.81, 1006, railTop - H * 0.81);
-    x.fillStyle = "#745441"; x.fillRect(0, railTop, 1024, railHeight);
-    x.fillStyle = "#977660"; x.fillRect(0, railTop, 1024, 3);
-    x.fillStyle = "#544236"; x.fillRect(0, railTop + railHeight, 1024, paintedHeight - railTop - railHeight);
-    x.restore();
-
-    x.textAlign = "center"; x.fillStyle = "#edc66f"; x.font = "800 56px Nunito, Arial";
-    x.fillText(title, 512, 0.115 * H);
-    const step = Math.min(54, 0.58 * H / (lines.length - 1));
-    x.font = `600 ${Math.min(38, Math.floor(step * 0.83))}px Nunito, Arial`;
-    x.fillStyle = "#e2d5b8";
-    lines.forEach((line, i) => {
-      const [name, price] = line.split("|"), y = 0.195 * H + i * step;
-      if (!price) {
-        x.textAlign = "right"; x.fillText(name.trim(), 928, y);
-        return;
-      }
-      const priceWidth = x.measureText(price).width;
-      x.textAlign = "left"; x.fillText(name, 96, y, 928 - priceWidth - 32 - 96);
-      x.textAlign = "right"; x.fillText(price, 928, y);
-    });
+  const railTop = H * (1 - (0.20 + bottomLift) / h), railHeight = H * 0.12 / h;
+  const texture = canvasTex(1024, H, (x) => chalkFace(x, paintedHeight, "#233440", railTop, railHeight));
+  chalkLettering(texture, title, lines, (x) => {
+    chalkHeading(x, title, "#edc66f", true);
+    const rows = kind === "drinks" ? lines.slice(1) : lines;
+    const step = (railTop - 28 - CHALK_FIRST_ROW) / Math.max(1, rows.length - 1);
+    const size = Math.min(50, 0.8 * step);
+    if (kind === "drinks") {
+      x.font = "700 22px Nunito, Arial";
+      x.textAlign = "right"; x.fillStyle = CHALK_INK;
+      x.fillText(lines[0].split("|")[0], CHALK_RIGHT, 118);
+    }
+    rows.forEach((line, i) => chalkMenuRow(x, line, CHALK_FIRST_ROW + i * step, size));
   });
   const board = wallPanel(c, texture, cx, 2.75, -c.d / 2 + 0.2, w, h);
   const position = board.geometry.getAttribute("position"), uv = board.geometry.getAttribute("uv");
@@ -1193,11 +1329,11 @@ const B: Record<string, () => Interior> = {
       const cue = wallPanel(c, textTexture(KARAOKE_UI.direction, { bg: "#223b52", fg: "#faf5e9", w: 512, h: 128 }), 0, 0.70, -2.64, 2.0, 0.5);
       cue.name = "karaoke-wayfinding"; // PANEL_OFF puts its door-facing surface at z = -2.63.
     }
-    cafeMenu(c, "SUNNY CUP · DRINKS", ["small · medium · large|", "Latte|$4.25 · 4.75 · 5.25", "Cappuccino|$4.00 · 4.50 · 5.00",
+    cafeMenu(c, "drinks", "SUNNY CUP · DRINKS", ["small · medium · large|", "Latte|$4.25 · 4.75 · 5.25", "Cappuccino|$4.00 · 4.50 · 5.00",
       "Americano|$3.00 · 3.50 · 4.00", "Mocha|$4.75 · 5.25 · 5.75", "Drip Coffee|$2.50 · 3.00 · 3.50",
       "Hot Chocolate|$3.50 · 4.00 · 4.50", "Espresso · Flat White|$2.75 · $4.50", "Tea (black, green, mint, chamomile)|$3.00",
       "Oat, almond or soy milk|+$0.75", "Iced drinks|+$0.50"], -3.6, 4.2, 3.2, 0.24);
-    cafeMenu(c, "FOOD", ["Croissant|$3.25", "Muffin (blueberry, chocolate)|$3.50", "Cinnamon Roll|$3.75",
+    cafeMenu(c, "food", "FOOD", ["Croissant|$3.25", "Muffin (blueberry, chocolate)|$3.50", "Cinnamon Roll|$3.75",
       "Bagel|$3.00", "Cookie|$2.50", "Turkey Sandwich|$7.25"], 0.9, 3.2, 2);
     sign(c, "Wi-Fi: SunnyCup · password: sunnycup22", 4.8, 2.9, -c.d / 2 + 0.2, 3.4, "#fff8e8", "#8a5a3c");
     for (const [tx, tz] of [[3, 0.5], [5.8, -1.8], [5.8, 2.6], [-5.6, 1.5], [0.4, 3]]) {
@@ -1829,6 +1965,7 @@ const B: Record<string, () => Interior> = {
     c.M.addVisual("bus-door", mat("#293039"), new THREE.PlaneGeometry(1.2, 2.13).rotateY(west).translate(9.883, 1.5, doorZ), false);
     c.M.addVisual("bus-win", glazing, new THREE.PlaneGeometry(0.84, 0.83).rotateY(west).translate(9.878, 2.08, doorZ), false);
     for (const x of [10.52, 12.28]) c.M.addVisual("bus-bumper", mat("#ede4cf"), boxGeo(1.2, 0.17, 0.11, x, 0.51, -1.055));
+    c.M.addVisual("bus-bumper", mat("#ede4cf"), boxGeo(2.86, 0.19, 0.18, 11.4, 0.78, -6.035));
     c.M.addVisual("bus-step", mat("#a6afb5"), boxFaces(0.25, 0.08, 1.15, [1, 2, 4, 5]).translate(9.995, 0.4, doorZ));
     c.col.addBox(11.4, -3.5, 3.2, 5.2);
     sign(c, "BUS 12 · DOWNTOWN", 11.4, 3.4, -0.95, 3, "#3d6fb5", "#ffffff");

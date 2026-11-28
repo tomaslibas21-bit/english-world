@@ -31,8 +31,7 @@ export const GROUND_BLOCKS: GroundPalette = {
   road: "#5b6067", centerLine: "#f2c84b", edgeLine: "rgba(255,255,255,0.75)", crosswalk: "rgba(255,255,255,0.88)",
   pierPath: "#b8895a", footprint: "rgba(40,50,40,0.18)",
   ...(MAPLE_EDITION ? {
-    grass: "#a6af7d", grassA: "rgba(122,137,88,0.22)", grassB: "rgba(194,184,134,0.18)", park: "#aab580",
-    sidewalk: "#c9bdab", sidewalkInner: "#e0d4c0", road: "#59636b",
+    sidewalk: "#c9bdab", sidewalkInner: "#e0d4c0",
   } : {}),
 };
 

@@ -35,6 +35,15 @@ class Karaoke {
   constructor(private mode: FaceMode) {}
 
   get visible() { return this.line !== undefined; }
+  playback(): FilePlayback | undefined {
+    const line = this.line;
+    if (!line) return;
+    return {
+      get status() { return line.fadeAt === undefined ? "playing" : "ended"; },
+      get currentTime() { return line.time; },
+      stop() {},
+    };
+  }
   snapshot = () => this.line;
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);

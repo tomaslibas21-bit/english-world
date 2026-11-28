@@ -1,6 +1,7 @@
 // Saved progress (this browser only). All reads/writes are guarded: private windows or
 // blocked storage simply start fresh.
 import type { Look } from "../content/npcs";
+import type { AdsSeen } from "./adsSeen";
 import type { Invitation } from "../content/phoneCalls";
 
 export interface SitProgress {
@@ -45,6 +46,7 @@ export interface Progress {
     boat?: { id: string; x: number; z: number; rot: number; mooring?: { x: number; z: number; rot: number } };
   } | null;
   seenIntro: Record<string, boolean>;
+  adsSeen?: AdsSeen;
   started: number;
   /** The 3D town's guide (game/coach.ts): `seen`: the hints shown so far (each comes once, when its thing first
    *  matters); `done`: no more of them (switched off; before 16 Nov 2026: the guide was finished or skipped); `run`:
@@ -72,7 +74,7 @@ export interface Progress {
 export const PROGRESS_KEY = "english-world-progress-v1";
 
 export function emptyProgress(): Progress {
-  return { version: 1, profile: null, sits: {}, phrases: {}, objective: null, place: null, seenIntro: {}, started: Date.now() };
+  return { version: 1, profile: null, sits: {}, phrases: {}, objective: null, place: null, seenIntro: {}, adsSeen: undefined, started: Date.now() };
 }
 
 export function loadProgress(): Progress {

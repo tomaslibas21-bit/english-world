@@ -83,7 +83,7 @@ export const TAXI_LINES: Record<string, SentSrc[]> = {
   tx_r2_c2: [t("Keep going | straight. | Union Station | is | on your right.", "Važiuokite toliau | tiesiai. | „Union“ stotis | yra | dešinėje.", "Važiuokite toliau tiesiai. „Union“ stotis – dešinėje.")],
   tx_r2_c3: [t("Turn | right | onto | Station Road.", "Sukite | dešinėn | į | Station Road gatvę.", "Sukite dešinėn į Station Road gatvę.")],
   tx_r2_c4: [t("Turn | right | again, | onto | West Street.", "Sukite | dešinėn | vėl, | į | West Street gatvę.", "Vėl sukite dešinėn, į West Street gatvę.")],
-  tx_r2_c5: [t("Take | the | second | right. | That's | Main Street.", "Sukite | į | antrą | dešinėn. | Tai | Main Street gatvė.", "Sukite į antrą gatvę dešinėn. Tai Main Street gatvė.", { flags: { 3: F_ORD } })],
+  tx_r2_c5: [t("Take | the | second | right. | That's | Main Street.", "Sukite | į | antrą | gatvę dešinėje. | Tai | Main Street gatvė.", "Sukite į antrą gatvę dešinėje. Tai Main Street gatvė.", { flags: { 3: F_ORD } })],
   tx_r2_c6: [t("Stop | here, | in front of | the | café, | next to | Lucia's Trattoria.", "Sustokite | čia, | priešais | — | kavinę, | šalia | restorano „Lucia's“.", "Sustokite čia, priešais kavinę, šalia restorano „Lucia's“.")],
   tx_r2_a_fare: [t("That's | twenty-one dollars.", "Tai | dvidešimt vienas doleris.", "Iš viso 21 doleris.")],
   tx_r2_tip_great: [t("Perfect | driving! | Here's | twenty-six. | Keep the change!", "Puikus | vairavimas! | Štai | dvidešimt šeši. | Grąžos nereikia!", "Puikiai vairavote! Štai dvidešimt šeši. Grąžos nereikia!")],

@@ -11,7 +11,7 @@ import { readBest, saveBest } from "../src/game/road/ghost";
 import { RunScore } from "../src/game/road/run";
 import { SeaBoat } from "../src/game/sea/boat";
 import { SeaGate } from "../src/game/sea/buoys";
-import { CRUISE_SPEED, FIRST_GATE, GATE_SPACING, nextGate, SEA_SECONDS } from "../src/game/sea/course";
+import { CRUISE_SPEED, SEA_SECONDS } from "../src/game/sea/course";
 import { leavingBySea, seaReturn } from "../src/game/sea/entry";
 import { SeaView } from "../src/game/sea/view";
 import { BAY } from "../src/game/water";
@@ -55,12 +55,6 @@ describe("the route out through the bay's buoys", () => {
 });
 
 describe("open-water runs", () => {
-  it("places the first gate at six cruise seconds and the next gates eight seconds apart", () => {
-    expect(FIRST_GATE / CRUISE_SPEED).toBe(6);
-    expect(GATE_SPACING / CRUISE_SPEED).toBe(8);
-    expect(nextGate(nextGate(FIRST_GATE))).toBe(264);
-  });
-
   it("keeps the road at 150 seconds and times the sea at 120", () => {
     for (const [score, duration] of [[new RunScore(), 150], [new RunScore(SEA_SECONDS), 120]] as const) {
       expect(score.duration).toBe(duration);
@@ -197,7 +191,7 @@ describe("the town-to-sea camera", () => {
     expect(view.camera.projectionMatrix.elements).toEqual(camera.projectionMatrix.elements);
 
     const word = { en: "boat", lt: "valtis", situation: "s66-taxi", clip: { say: "boat", voice: "", speed: 1, male: false } };
-    const gate = new SeaGate(FIRST_GATE, { word, options: ["valtis", "smėlis", "jūra"], right: 0 }, -10, BAY.z0 - FIRST_GATE);
+    const gate = new SeaGate(72, { word, options: ["valtis", "smėlis", "jūra"], right: 0 }, -10, BAY.z0 - 72);
     let time = 1;
     function assertFittedBoat() {
       const f = view.hullFrame();
@@ -308,7 +302,7 @@ describe("passing a sea gate", () => {
     camera.position.set(7, 4.4, 10);
     camera.updateMatrixWorld(true);
     const word = { en: "boat", lt: "valtis", situation: "s66-taxi", clip: { say: "boat", voice: "", speed: 1, male: false } };
-    const gate = new SeaGate(FIRST_GATE, { word, options: ["valtis", "smėlis", "jūra"], right: correct ? 2 : 0 }, 0, 0);
+    const gate = new SeaGate(72, { word, options: ["valtis", "smėlis", "jūra"], right: correct ? 2 : 0 }, 0, 0);
 
     gate.cross(2, correct);
     gate.pose(1, 0);

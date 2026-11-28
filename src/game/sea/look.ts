@@ -23,19 +23,19 @@ export type Coast = { x0: number; x1: number; z: number; lighthouse?: { x: numbe
 // Maple Harbor: a clear, cool New England afternoon that turns gold.
 const MAPLE_HARBOR: SeaView = {
   sky: [
-    { zenith: "#386fa9", mid: "#87b8cb", horizon: "#d7e5e7", sun: "#fffbe9", halo: "#a38e72", elevation: 13,
+    { zenith: "#0f4fc2", mid: "#3d94ea", horizon: "#cfe6f0", sun: "#fffbe9", halo: "#c9b792", elevation: 13,
       ridgeFar: "#9fb6cf", ridgeNear: "#86a2bd", streak: "#ffffff", streaks: 0.32, cloud: "#ffffff",
       light: "#fff0d2", lightPower: 2.3, fillSky: "#e8f1f6", fillGround: "#8fb2c4", fill: 1.35 },
-    { zenith: "#4b709c", mid: "#d8ad86", horizon: "#f3d2aa", sun: "#fff0bd", halo: "#dba16f", elevation: 8,
+    { zenith: "#1e50bb", mid: "#eeb486", horizon: "#ffd595", sun: "#fff0bd", halo: "#ffa65a", elevation: 8,
       ridgeFar: "#a892b4", ridgeNear: "#93799e", streak: "#ffdcb8", streaks: 0.75, cloud: "#ffe6cf",
       light: "#ffd6a0", lightPower: 2.1, fillSky: "#e6dfe6", fillGround: "#a99aa8", fill: 1.3 },
-    { zenith: "#474c80", mid: "#cf897b", horizon: "#edb192", sun: "#ffd894", halo: "#d17f63", elevation: 4,
+    { zenith: "#28389a", mid: "#ec7f6c", horizon: "#ffa55e", sun: "#ffd894", halo: "#ff7440", elevation: 4,
       ridgeFar: "#8a6aa0", ridgeNear: "#735888", streak: "#ffb08e", streaks: 0.9, cloud: "#ffc7b2",
       light: "#ffbe8c", lightPower: 1.9, fillSky: "#d5c9e6", fillGround: "#a58aa0", fill: 1.26 },
   ],
   crest: { zenith: "#0f4fc2", mid: "#549ce5", horizon: "#f4dfbd", sun: "#ffe4b6", halo: "#edc28a", sunPower: 2.65, fill: 1.42 },
   sunAzimuth: 0.26,
-  water: { deep: "#155968", bright: "#458e96", foam: "#e9eee3" },
+  water: { deep: "#0a5a94", bright: "#2b9fca", foam: "#e9eee3" },
   island: { sand: "#cdb892", green: ["#3f6f52", "#a8552f"], rock: "#7f7a78", trees: "pine" },
   sails: ["#ffffff", "#f6e9cf", "#e8553f"],
   coast: { walls: ["#f3ead8", "#e8d9bd", "#d9c9a8"], roofs: ["#994d3b", "#824638", "#ab6048"], land: "#c9b48a", hills: "#a29987" },
@@ -83,20 +83,75 @@ function tree(kind: "pine" | "palm", r: () => number, x: number, y: number, z: n
   return parts;
 }
 
+export const SEA_ISLANDS = [
+  [210, -64, 13, 6], [430, 82, 20, 9], [640, -150, 34, 16], [820, 58, 11, 5], [980, 190, 42, 20],
+  [1180, -92, 22, 10], [1420, 120, 18, 8], [1500, -260, 60, 26], [1760, -70, 15, 7],
+  [1900, 240, 52, 22], [2300, 30, 70, 30],
+] as const;
+export const SEA_STACKS = [[120, 38, 2.2], [330, -40, 3], [545, 36, 2.6], [760, -44, 3.4],
+  [1090, 46, 3], [1330, -38, 2.4], [1640, 42, 3.2]] as const;
+
+const SHORE_SIDES = 14;
+const UP = new THREE.Vector3(0, 1, 0);
+function shoreProfile(r: () => number) {
+  return Array.from({ length: SHORE_SIDES }, (_, i) => {
+    const a = i / SHORE_SIDES * Math.PI * 2, shape = 0.9 + r() * 0.18;
+    return [Math.cos(a) * shape, Math.sin(a) * shape] as const;
+  });
+}
+
+function shoreLayer(profile: readonly (readonly [number, number])[], start: number, end: number, low: number, high: number, from = 0, to = SHORE_SIDES) {
+  const vertices: number[] = [];
+  for (let i = from; i < to; i++) {
+    const [x, z] = profile[i], [u, v] = profile[(i + 1) % SHORE_SIDES];
+    vertices.push(x * start, low, z * start, x * end, high, z * end, u * start, low, v * start,
+      u * start, low, v * start, x * end, high, z * end, u * end, high, v * end);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+function breakers(profile: ReturnType<typeof shoreProfile>, radius: number, shape: (g: THREE.BufferGeometry, y: number) => THREE.BufferGeometry): Part[] {
+  const pieces: Part[] = [[shape(shoreLayer(profile, radius * 1.15, radius * 0.97, 0.18, 0.22), 0), "#add5c8"]];
+  for (let i = 0; i < SHORE_SIDES; i++) {
+    const rim = radius * (i % 3 === 0 ? 1.08 : 1.125);
+    pieces.push([shape(shoreLayer(profile, rim, radius * 1.015, 0.29, 0.27, i, i + 1), 0),
+      i % 4 === 0 ? "#e2efdf" : "#f3f5e7"]);
+  }
+  return pieces;
+}
+
 function island(view: SeaView, r: () => number, x: number, z: number, radius: number, height: number, light = false): Part[] {
   const { sand, green, rock, trees } = view.island;
   const stretch = 1.2 + r() * 0.7, spin = r() * Math.PI;
   const shape = (g: THREE.BufferGeometry, y: number) => at(g.scale(1, 1, stretch).rotateY(spin), x, y, z);
+  const profile = shoreProfile(r);
+  const layer = (radius0: number, radius1: number, y0: number, y1: number, paint: THREE.ColorRepresentation): Part =>
+    [shape(shoreLayer(profile, radius * radius0, radius * radius1, y0, y1), 0), paint];
+  const mineral = new THREE.Color(rock);
   const parts: Part[] = [
-    [shape(new THREE.CylinderGeometry(radius * 0.94, radius * 1.08, 1.5, 9), 0.1), sand],
-    [shape(new THREE.CylinderGeometry(radius * 0.36, radius * 0.8, height, 8), 0.8 + height / 2), green[0]],
+    ...breakers(profile, radius, shape),
+    layer(1.09, 0.88, -0.36, 0.82, sand),
+    layer(0.88, 0.82, 0.82, 1.04, "#a18f79"),
+    layer(0.82, 0.76, 1.04, height * 0.27, mineral.clone().multiplyScalar(0.83)),
+    layer(0.76, 0.74, height * 0.27, height * 0.31, "#b2a190"),
+    layer(0.74, 0.62, height * 0.31, height * 0.54, rock),
+    layer(0.62, 0.59, height * 0.54, height * 0.59, mineral.clone().multiplyScalar(0.84)),
+    layer(0.59, 0.40, height * 0.59, height * 0.92, green[0]),
+    layer(0.40, 0, height * 0.92, 0.8 + height, green[0]),
   ];
-  if (r() < 0.6) parts.push([shape(new THREE.DodecahedronGeometry(radius * 0.3, 0).translate(radius * 0.55, 0, radius * 0.2), 1.1), rock]);
-  const count = Math.round(radius / 3.2);
-  for (let i = 0; i < count; i++) {
-    const a = r() * Math.PI * 2, d = radius * (0.15 + r() * 0.5);
-    const up = trees === "palm" ? 0.9 + (1 - d / radius) * height * 0.5 : 0.9 + (1 - d / (radius * 0.8)) * height * 0.8;
-    parts.push(...tree(trees, r, x + Math.sin(a) * d, up, z + Math.cos(a) * d * 1.2, 0.85 + r() * 0.6, green[trees === "pine" && r() < 0.3 ? 1 : i % 2]));
+  for (let i = 0; i < Math.max(4, Math.round(radius / 3.4)); i++) {
+    const a = r() * Math.PI * 2, d = radius * (0.12 + r() * 0.45);
+    const up = height * (d < radius * 0.4 ? 0.91 : 0.60) - 0.25;
+    const plant = new THREE.Vector3(Math.sin(a) * d, up, Math.cos(a) * d * stretch).applyAxisAngle(UP, spin);
+    parts.push(...tree(trees, r, x + plant.x, plant.y, z + plant.z, 0.63 + r() * 0.64, green[trees === "pine" && i % 5 === 0 ? 1 : 0]));
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = r() * Math.PI * 2, d = radius * (0.8 + r() * 0.035), scale = 0.48 + r() * 0.55;
+    const tuft = new THREE.ConeGeometry(scale * 0.52, scale, 3).rotateZ(0.18).translate(Math.cos(a) * d, 0, Math.sin(a) * d);
+    parts.push([shape(tuft, 1.12), i % 2 ? "#658164" : "#869167"]);
   }
   if (light) {
     const y = 0.8 + height;
@@ -236,20 +291,24 @@ function coast(view: SeaView, r: () => number, { x0, x1, z, lighthouse }: Coast)
 /** Everything on the horizon as one mesh, laid out from the point where the run starts and heads out along -z:
  *  near stacks and islets to pass close by, bigger islands farther off on both sides, sails between them and a
  *  freighter on the skyline; behind, the town's shore for the moment you turn back. Add it at the start point. */
-export function seaHorizon(sky: OpenSky, shore?: Coast, view = SEA_VIEW) {
+export function seaHorizon(sky: OpenSky, shore?: Coast, view = SEA_VIEW, rich = false) {
   const r = rand(view.island.trees === "palm" ? 3301 : 8123);
   const parts: Part[] = [];
   const { rock } = view.island;
-  // [how far out, how far to the side, radius, height]
-  const islands: [number, number, number, number][] = [
-    [210, -64, 13, 6], [430, 82, 20, 9], [640, -150, 34, 16], [820, 58, 11, 5], [980, 190, 42, 20],
-    [1180, -92, 22, 10], [1420, 120, 18, 8], [1500, -260, 60, 26], [1760, -70, 15, 7], [1900, 240, 52, 22],
-    [2300, 30, 70, 30],
-  ];
+  const islands = rich ? [...SEA_ISLANDS, [370, -210, 25, 13], [680, 220, 36, 16],
+    [1060, -245, 38, 22], [1310, 260, 33, 20], [1590, -164, 28, 15], [2050, -330, 51, 24]] : SEA_ISLANDS;
   islands.forEach(([out, side, radius, height], i) => parts.push(...island(view, r, side, -out, radius, height, i === 2 || i === 8)));
-  for (const [out, side, size] of [[120, 38, 2.2], [330, -40, 3], [545, 36, 2.6], [760, -44, 3.4], [1090, 46, 3], [1330, -38, 2.4], [1640, 42, 3.2]]) {
-    parts.push([at(new THREE.DodecahedronGeometry(size, 0).scale(1, 1.25 + r() * 0.6, 1).rotateY(r() * 3), side, size * 0.35, -out), rock]);
-    parts.push([at(new THREE.DodecahedronGeometry(size * 0.55, 0).rotateY(r() * 3), side + size * 1.3, size * 0.1, -out + size), rock]);
+  const stacks = rich ? [...SEA_STACKS, [260, 132, 3.2], [680, -103, 3.8], [860, 108, 4.5],
+    [1250, 176, 5.1], [1590, -121, 3.6], [1830, 127, 4.3]] : SEA_STACKS;
+  for (const [out, side, size] of stacks) {
+    const profile = shoreProfile(r);
+    const shape = (g: THREE.BufferGeometry, y: number) => g.scale(1, 1, 0.9).translate(side, y, -out);
+    const stone = new THREE.Color(rock);
+    parts.push(...breakers(profile, size, shape),
+      [shape(shoreLayer(profile, size, size * 0.83, -0.22, size * 0.45), 0), stone.clone().multiplyScalar(0.76)],
+      [shape(shoreLayer(profile, size * 0.83, size * 0.77, size * 0.45, size * 0.57), 0), "#aaa08f"],
+      [shape(shoreLayer(profile, size * 0.77, size * 0.53, size * 0.57, size * 1.47), 0), rock],
+      [shape(shoreLayer(profile, size * 0.53, 0, size * 1.47, size * 1.55), 0), stone.clone().lerp(new THREE.Color("#c9b6a5"), 0.27)]);
   }
   const [main, cream, bold] = view.sails;
   const boats: [number, number, number, number, string, string][] = [
@@ -258,7 +317,8 @@ export function seaHorizon(sky: OpenSky, shore?: Coast, view = SEA_VIEW) {
   ];
   for (const [out, side, heading, size, sail, jib] of boats) parts.push(...sailboat(side, -out, heading, size, sail, jib));
   parts.push(...freighter(-420, -1250, 1.35), ...freighter(520, -2100, -1.2));
-  if (shore) parts.push(...coast(view, r, shore));
+  // Preserve the original harbour layout even as the offshore scenery changes density.
+  if (shore) parts.push(...coast(view, rand(view.island.trees === "pine" ? 0x13414629 : 0xa5615673), shore));
   const material = farMaterial(260, 2300, 0.86);
   const mesh = new THREE.Mesh(colourMerge(parts), material);
   mesh.frustumCulled = false;

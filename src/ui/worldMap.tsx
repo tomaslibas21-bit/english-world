@@ -15,6 +15,7 @@ import { Icon, InlineIcon, type IconName } from "./icons";
 import { drawIslandMap, mapPosition } from "./mapMarks";
 import { locIcon } from "./objective";
 import "./cave.css";
+import "./MapPlaces.css";
 
 type Props = {
   close(): void;

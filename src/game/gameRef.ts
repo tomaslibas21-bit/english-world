@@ -46,9 +46,10 @@ export interface GameApi {
   setObjective(sitId: string | null): void;
   // the 3D world
   interact(): void;
-  onLibraryAction?(action: import("./world/libraryRoom").LibraryAction, chairIndex?: number): void;
+  readAdSpot?(id: string): boolean;
+  onLibraryAction?(action: import("./world/libraryRoom").LibraryAction, chairIndex?: number, bookId?: string): void;
   onLibraryReader?(chairIndex: number): void;
-  onLibraryShelf?(): void;
+  onLibraryShelf?(bookId?: string): void;
   readonly libraryChair?: number | null;
   standFromLibrary?(): void;
   autoWalkToObjective(kind?: GuideKind): void;

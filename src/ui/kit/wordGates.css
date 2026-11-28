@@ -81,7 +81,7 @@
 .road-hint { margin: 0 4px 4px 0; padding-top: 3px; border-top: 1px solid #fff2d530; color: #f0e1c7; font-size: .8rem; }
 .road-controls { position: absolute; inset: auto auto 20px 50%; transform: translateX(-50%); white-space: nowrap; }
 .road-gates { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.road-gate {
+.road-gate, .road-gate-card {
   position: absolute;
   left: 0;
   top: 0;
@@ -97,14 +97,14 @@
   font-weight: 800;
   color: #172e3a;
 }
-.road-gate span { white-space: nowrap; }
-.road-gate [data-face-probe] { position: absolute; width: 0; height: 0; pointer-events: none; }
-.road-gate [data-face-probe="tl"], .road-gate [data-face-probe="tr"] { top: 0; }
-.road-gate [data-face-probe="bl"], .road-gate [data-face-probe="br"] { bottom: 0; }
-.road-gate [data-face-probe="tl"], .road-gate [data-face-probe="bl"] { left: 0; }
-.road-gate [data-face-probe="tr"], .road-gate [data-face-probe="br"] { right: 0; }
-.road-gate [data-face-probe="center"], .road-gate [data-face-probe="em"] { left: 50%; top: 50%; }
-.road-gate [data-face-probe="em"] { transform: translateY(1em); }
+.road-gate span, .road-gate-card span { white-space: nowrap; }
+.road-gates [data-face-probe] { position: absolute; width: 0; height: 0; pointer-events: none; }
+.road-gates [data-face-probe="tl"], .road-gates [data-face-probe="tr"] { top: 0; }
+.road-gates [data-face-probe="bl"], .road-gates [data-face-probe="br"] { bottom: 0; }
+.road-gates [data-face-probe="tl"], .road-gates [data-face-probe="bl"] { left: 0; }
+.road-gates [data-face-probe="tr"], .road-gates [data-face-probe="br"] { right: 0; }
+.road-gates [data-face-probe="center"], .road-gates [data-face-probe="em"] { left: 50%; top: 50%; }
+.road-gates [data-face-probe="em"] { transform: translateY(1em); }
 .word-gate-start {
   position: absolute;
   inset: 0;
@@ -216,3 +216,61 @@
 }
 /* The word chooser and, for a word met in a longer line, that line under it: one cell beside the save button. */
 .road-pair-cell { min-width: 0; display: grid; gap: 4px; }
+
+.road-gates { overflow: clip; }
+.road-gate, .road-gate-card {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.gate-card-band {
+  position: absolute;
+  display: grid;
+  grid-template-columns: repeat(3, min(240px, 22vw));
+  gap: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  visibility: hidden;
+  height: 68px;
+}
+.gate-card-band.three-lines { height: 81px; }
+.road-gate-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 7px;
+  border: 1px solid var(--gate-paint);
+  border-top-width: 5px;
+  background: #fff2d5;
+  box-shadow: 0 2px 8px #211a173d;
+}
+.sea-overlay .road-gate-card::before { background: #fff4db; }
+.road-gate-card::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 6px);
+  bottom: -5px;
+  border: solid transparent;
+  border-width: 5px 6px 0;
+  border-top-color: var(--gate-paint);
+}
+.road-gate-card span { position: relative; top: 2px; }
+@media (orientation: portrait) and (max-width: 720px) {
+  .gate-card-band { grid-template-columns: repeat(3, minmax(0, 1fr)); width: calc(100vw - 16px); height: 56px; }
+  .gate-card-band.three-lines { height: 68px; }
+  .road-header { width: calc(100% - 16px); }
+  .road-cue:not(:has(.road-gap)) { margin-top: 3px; }
+  .road-cue .road-question { gap: 4px; line-height: 1.15; }
+  .road-cue .say-it-message { width: min(26vw, 8rem); }
+  .road-gap .il { gap: 2px 6px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .gate-card-band { height: 55px; }
+  .gate-card-band.three-lines { height: 68px; }
+}
+
+/* The answer line has finished before the next card row appears. */
+:is(.road-overlay, .sea-overlay):has(.road-gates) .road-karaoke-panel:has(.road-karaoke.fading) { visibility: hidden; }

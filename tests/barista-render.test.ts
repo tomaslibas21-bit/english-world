@@ -57,7 +57,7 @@ function recordingCanvas() {
   const ctx = new Proxy({
     font: "", textAlign: "left", fillStyle: "", createLinearGradient: gradient, createRadialGradient: gradient,
     measureText(value: string) {
-      const size = Number(this.font.match(/(\d+)px/)?.[1] ?? 16);
+      const size = Number(this.font.match(/(\d+(?:\.\d+)?)px/)?.[1] ?? 16);
       return { width: value.length * size * 0.58 };
     },
     fillText(value: string, x: number, baseline: number, maxWidth = Infinity) {
@@ -130,12 +130,12 @@ it("fits the café chalk copy inside both maps and keeps the counter targets and
       expect(prices).toHaveLength(rows);
       for (const cost of prices) {
         const item = map.text.find((run) => run !== cost && run.baseline === cost.baseline)!;
-        expect(item.color).toBe("#e2d5b8");
+        expect(item.color).toBe("#fff3dc");
         expect(cost.color).toBe(item.color);
-        expect(item.left).toBeGreaterThanOrEqual(90);
-        expect(item.right + 30).toBeLessThanOrEqual(cost.left);
-        expect(cost.right).toBeLessThanOrEqual(map.width - 90);
-        expect(cost.baseline + 8).toBeLessThan(map.height * 0.81);
+        expect(item.left).toBe(56);
+        expect(item.right + 28).toBeLessThanOrEqual(cost.left);
+        expect(cost.right).toBe(map.width - 56);
+        expect(cost.baseline).toBeLessThanOrEqual((cx === -3.6 ? height * (1 - (0.20 + 0.24) / 3.2) : height * 0.9) - 28);
       }
       const name = map.text.find((run) => run.value === longest)!;
       expect(prices.find((run) => run.baseline === name.baseline)?.value).toBe(price);

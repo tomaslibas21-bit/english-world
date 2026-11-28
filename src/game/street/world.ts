@@ -3,6 +3,7 @@ import { STREET_MOMENTS } from "../../content/street";
 import type { Look } from "../../content/npcs";
 import { walkerLook, type Ambient } from "../ambient";
 import { createCharacter, type GameCharacter } from "../characters";
+import { boardBlocksView } from "../cutout";
 import type { NavGrid } from "../nav";
 import type { OcclusionField } from "../occlusion";
 import { ActorTalk } from "../talkNatural/binding";
@@ -76,6 +77,7 @@ export class TownStreet implements StreetWorld {
 
   acting() { return new ActorTalk(); }
   learner() { return this.player(); }
+  boardVisible(bounds: THREE.Box3, feet: THREE.Vector3) { return !boardBlocksView(bounds, this.camera.position, feet); }
 
   private nearWater(x: number, z: number) {
     return z - SHORE.top <= 40 || !!poolAt(x, z);
@@ -208,9 +210,11 @@ export class TownStreet implements StreetWorld {
           if (!place.dog) continue;
         } else if (ground) {
           const beside = bearing(at, p);
+          const easel = prop === "easel", lateral = easel ? 1.05 : 0.85, behind = easel ? 0.45 : 0;
           place.object = [1, -1].map((offset) =>
-            this.point(at.x + Math.cos(beside) * offset * 0.85, at.z - Math.sin(beside) * offset * 0.85))
-            .find((point) => fitsThing(point, 0.45));
+            this.point(at.x + Math.cos(beside) * offset * lateral - Math.sin(beside) * behind,
+              at.z - Math.sin(beside) * offset * lateral - Math.cos(beside) * behind))
+            .find((point) => fitsThing(point, easel ? 1.08 : 0.45));
           if (!place.object) continue;
         }
         const preferred = sidewalkDistance(at.x, at.z) < SIDEWALK + 0.35 || inside(at.x, at.z, SQUARE) || inside(at.x, at.z, PARK) || at.z < SHORE.top + 13;
@@ -356,6 +360,7 @@ class TownActor implements StreetActor {
   person: GameCharacter;
   private stage = new THREE.Group();
   private prop?: THREE.Group;
+  private easelBounds?: THREE.Box3;
   private glint?: THREE.Mesh;
   private dog?: ReturnType<typeof makeStreetDog>;
   private pigeons?: Pigeons;
@@ -419,7 +424,13 @@ class TownActor implements StreetActor {
         this.thread.frustumCulled = false;
         this.stage.add(this.thread);
       } else if (GROUND_PROPS.includes(id)) {
-        this.prop.rotation.y = -this.person.root.rotation.y;
+        if (id === "easel") {
+          this.prop.rotation.y = bearing(this.prop.position, this.player.root.position);
+          this.prop.name = "street-easel";
+          this.easelBounds = new THREE.Box3().setFromObject(this.prop).expandByScalar(0.28);
+        } else {
+          this.prop.rotation.y = -this.person.root.rotation.y;
+        }
       }
     } else {
       this.person.rightHand.add(this.prop);
@@ -492,6 +503,7 @@ class TownActor implements StreetActor {
     const p = this.person.root.position;
     const object = this.place.object;
     const prop = this.prop;
+    if (this.easelBounds && prop) prop.visible = this.world.boardVisible(this.easelBounds, this.player.root.position);
     const sinceAnswer = this.age - this.answeredAt;
     const hand = this.thread || this.dog ? this.person.rightHand.getWorldPosition(this.hand) : this.hand;
     if (this.drop && prop && object && prop.parent === this.stage) {

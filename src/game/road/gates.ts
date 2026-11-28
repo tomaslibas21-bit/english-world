@@ -1,15 +1,24 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { boardId, FACE_SIZES, type BoardFace } from "../kit/boardFaces";
+import { boardId, type BoardFace } from "../kit/boardFaces";
 import { colourMerge } from "../world/util";
-import { laneOffset, point, ribbon } from "./track";
+import { chevrons, laneOffset, point } from "./track";
 import type { Prompt } from "./words";
 
 export const LANE_PAINT = ["#f2a83e", "#38b9aa", "#a39bdd"];
 const IRON = "#364955";
-const BANNER_Y = 4.22;
-const FACE_Z = FACE_SIZES.road[2];
-type Part = [THREE.BufferGeometry, string];
+const BANNER_Y = 4.82;
+const FRAME_WIDTH = 3.99, FRAME_HEIGHT = 2.6;
+const CHEVRONS = 8, CHEVRON_VERTICES = 12;
+const CHEVRON_PULSE_SECONDS = 0.30;
+const BOARD_FADE_SECONDS = 0.15;
+const ARCH_FADE_SECONDS = 0.175;
+const CHEVRON_PAINT = LANE_PAINT.map((paint) => new THREE.Color(paint).lerp(new THREE.Color("#6a6465"), 0.60));
+const CHEVRON_LIGHT = LANE_PAINT.map((paint) => new THREE.Color(paint).lerp(new THREE.Color("#fff6dc"), 0.55));
+const boardTint = new THREE.Color();
+const pulseTint = new THREE.Color();
+const UP = new THREE.Vector3(0, 1, 0);
+type Part = [THREE.BufferGeometry, THREE.ColorRepresentation];
 
 function plate(width: number, height: number, depth: number, cut: number) {
   const x = width / 2, y = height / 2;
@@ -21,21 +30,13 @@ function plate(width: number, height: number, depth: number, cut: number) {
   return new THREE.ExtrudeGeometry(outline, { depth, bevelEnabled: false });
 }
 
-function makeTick(material: THREE.Material) {
-  const parts: Part[] = [];
-  const stroke = (length: number, thickness: number, angle: number, x: number, y: number, color: string) =>
-    parts.push([new THREE.BoxGeometry(length, thickness, 0.06).rotateZ(angle).translate(x, y, 0), color]);
-  stroke(0.59, 0.21, -Math.PI / 4, -0.35, -0.04, "#125c54");
-  stroke(1.12, 0.21, Math.PI / 4, 0.17, 0.14, "#125c54");
-  for (const side of [-1, 1]) {
-    stroke(0.28, 0.10, side * 0.58, side * 1.18, 0.32, "#348e79");
-    stroke(0.20, 0.10, -side * 0.3, side * 1.30, -0.14, "#348e79");
-  }
-  return new THREE.Mesh(colourMerge(parts), material);
-}
-
-function gateStructure(distance: number, origin = point(distance)) {
-  const parts: Part[] = [];
+function gateStructure(distance: number, origin = point(distance), fadeArch = false) {
+  // Keep the three lane strips first in the merged batch so a reward only uploads that lane's colours.
+  const parts: Part[] = CHEVRON_PAINT.flatMap((paint, lane) => {
+    const x = laneOffset(lane);
+    return chevrons(distance - 29.5, x, CHEVRONS,
+      (s, side) => point(s, x + (side - x) * 0.73, 0.06).sub(origin), paint, 3.85, 0.78, 0.75);
+  });
   const block = (w: number, h: number, d: number, x: number, y: number, z: number, color: string, tilt = 0) =>
     parts.push([new THREE.BoxGeometry(w, h, d).rotateZ(tilt).translate(x, y, z), color]);
 
@@ -43,56 +44,93 @@ function gateStructure(distance: number, origin = point(distance)) {
     const x = laneOffset(lane), paint = LANE_PAINT[lane];
     for (const side of [-1, 1]) {
       const edge = x + side * 1.80;
-      block(0.24, 4.18, 0.45, edge, 2.09, 0, paint);
-      block(0.38, 0.53, 0.62, edge, 0.265, 0, IRON);
-      block(0.27, 0.18, 0.48, edge, 0.63, 0, "#fff0ce");
-      block(0.21, 1.08, 0.32, edge - side * 0.30, 3.12, 0, paint, side * 0.66);
-      // Twin approach stripes follow the actual road crown, including on hills and bends.
-      for (const [start, length] of [[-10, 0.8], [-8, 1.5], [-5.4, 5.5]]) {
-        const strip = ribbon(distance + start, length, edge - 0.10, edge + 0.10, 0.060, 3);
-        parts.push([strip.translate(-origin.x, -origin.y, -origin.z), paint]);
-      }
+      block(0.16, 4.62, 0.24, edge, 2.31, 0, paint);
+      block(0.28, 0.53, 0.39, edge, 0.265, 0, IRON);
+      block(0.20, 0.18, 0.27, edge, 0.63, 0, "#fff0ce");
+      block(0.15, 0.97, 0.23, edge - side * 0.30, 3.12, 0, paint, side * 0.66);
     }
-    parts.push([plate(3.94, 2.10, 0.42, 0.18).translate(x, BANNER_Y, -0.21), paint]);
-    block(0.44, 0.44, 0.27, x, BANNER_Y - 1.04, 0, paint, Math.PI / 4);
+    block(3.72, 0.105, 0.15, x, 4.53, -0.04, "#55636a");
   }
-  return colourMerge(parts);
+  const geometry = colourMerge(parts);
+  if (fadeArch) {
+    const arch = new Float32Array(geometry.attributes.position.count);
+    arch.fill(1, 3 * CHEVRONS * CHEVRON_VERTICES);
+    geometry.setAttribute("archPart", new THREE.BufferAttribute(arch, 1));
+  }
+  return geometry;
 }
 
-function gatePanel() {
-  return colourMerge([
-    [plate(3.84, 1.94, 0.18, 0.15).translate(0, 0, 0.20), IRON],
-    [plate(3.72, 1.80, 0.08, 0.12).translate(0, 0, 0.38), "#fff2d5"],
+function gatePanel(paint?: string) {
+  const diamond = new THREE.BoxGeometry(0.38, 0.38, 0.21).rotateZ(Math.PI / 4).translate(0, -FRAME_HEIGHT / 2, 0.32);
+  const panel = colourMerge([
+    [plate(FRAME_WIDTH, FRAME_HEIGHT, 0.42, 0.18).translate(0, 0, -0.21), "#c1ad8c"],
+    [plate(3.91, 2.48, 0.18, 0.15).translate(0, 0, 0.20), IRON],
+    [plate(3.88, 2.36, 0.08, 0.12).translate(0, 0, 0.38), "#fff2d5"],
+    [diamond, paint ?? "#ffffff"],
   ]);
+  diamond.dispose();
+  if (!paint) {
+    const markers = new Float32Array(panel.attributes.position.count);
+    markers.fill(1, markers.length - diamond.index!.count);
+    panel.setAttribute("marker", new THREE.BufferAttribute(markers, 1));
+    panel.setAttribute("markerPaint", new THREE.InstancedBufferAttribute(
+      new Float32Array(LANE_PAINT.flatMap((color) => new THREE.Color(color).toArray())), 3));
+  }
+  return panel;
 }
 
 export function makeGateSilhouette(distance: number) {
   const origin = point(distance);
   const frame = gateStructure(distance, origin).translate(origin.x, origin.y, origin.z);
-  const panel = gatePanel();
-  const panels = [0, 1, 2].map((lane) => panel.clone().translate(origin.x + laneOffset(lane), origin.y + BANNER_Y, origin.z));
+  const panels = LANE_PAINT.map((paint, lane) => gatePanel(paint).translate(origin.x + laneOffset(lane), origin.y + BANNER_Y, origin.z));
   const geometry = mergeGeometries([frame, ...panels], false)!;
-  [frame, panel, ...panels].forEach((part) => part.dispose());
+  [frame, ...panels].forEach((part) => part.dispose());
   return geometry;
 }
 
-export const gateSilhouetteTop = (distance: number) => point(distance, 3.94 / 2 - 0.18, BANNER_Y + 1.05).add(new THREE.Vector3(0, 0, 0.21));
+export const gateSilhouetteTop = (distance: number) => point(distance, FRAME_WIDTH / 2 - 0.18, BANNER_Y + FRAME_HEIGHT / 2).add(new THREE.Vector3(0, 0, 0.21));
 
 export class Gate {
   readonly mesh: THREE.Mesh;
-  readonly frame: readonly THREE.Vector3[];
   private boards: THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material>;
   readonly id = boardId();
-  private faceWorld = [0, 1, 2].map(() => new THREE.Matrix4());
-  private pass?: { lane: number; correct: boolean; age: number; stamp?: THREE.Mesh; material: THREE.Material };
+  private faceWorld: BoardFace[] = [0, 1, 2].map((lane) => ({ lane, world: new THREE.Matrix4(), opacity: 1 }));
+  private visibleFaces: BoardFace[] = [];
+  private pass?: { lane: number; correct: boolean; age: number };
+  private readonly faceMaterial: THREE.Material;
+  private readonly archMaterial: THREE.Material;
+  private readonly archFadeRange = { value: 21 * ARCH_FADE_SECONDS };
+  private archPassed = false;
+  private readonly eye = new THREE.Vector3();
   private boardPose = new THREE.Object3D();
 
-  constructor(readonly distance: number, public prompt: Prompt, material: THREE.Material) {
+  constructor(public distance: number, public prompt: Prompt, material: THREE.Material) {
     const origin = point(distance);
-    const facePoint = (x: number, y: number) => new THREE.Vector3(x, y, FACE_Z).add(origin);
-    this.mesh = new THREE.Mesh(gateStructure(distance, origin), material);
+    this.archMaterial = material.clone();
+    this.archMaterial.transparent = true;
+    this.archMaterial.onBeforeCompile = (shader) => {
+      shader.uniforms.archFadeRange = this.archFadeRange;
+      shader.vertexShader = `attribute float archPart; varying float vArchDepth; varying float vArchPart;
+${shader.vertexShader}`.replace("#include <project_vertex>", `#include <project_vertex>
+ vArchDepth = -mvPosition.z; vArchPart = archPart;`);
+      shader.fragmentShader = `uniform float archFadeRange; varying float vArchDepth; varying float vArchPart;
+${shader.fragmentShader}`.replace("#include <opaque_fragment>", `
+ diffuseColor.a *= mix(1.0, smoothstep(1.4, 1.4 + archFadeRange, vArchDepth), vArchPart);
+ if (diffuseColor.a < 0.004) discard;
+ #include <opaque_fragment>`);
+    };
+    this.mesh = new THREE.Mesh(gateStructure(distance, origin, true), this.archMaterial);
     this.mesh.position.copy(origin);
-    this.boards = new THREE.InstancedMesh(gatePanel(), material, 3);
+    this.faceMaterial = material.clone();
+    this.faceMaterial.transparent = true;
+    this.faceMaterial.onBeforeCompile = (shader) => {
+      shader.vertexShader = `attribute float marker; attribute vec3 markerPaint;
+${shader.vertexShader}`.replace(
+        "#include <color_vertex>", `#include <color_vertex>
+ vColor.rgb = mix(vColor.rgb, markerPaint, marker);`);
+    };
+    this.boards = new THREE.InstancedMesh(gatePanel(), this.faceMaterial, 3);
+    this.boards.frustumCulled = false;
     for (let lane = 0; lane < 3; lane++) {
       this.boardPose.position.set(laneOffset(lane), BANNER_Y, 0);
       this.boardPose.updateMatrix();
@@ -100,56 +138,86 @@ export class Gate {
       this.boards.setColorAt(lane, new THREE.Color(0xffffff));
     }
     this.mesh.add(this.boards);
-    this.frame = [-5.97, 5.97].flatMap((x) => [-1.05, 1.05].map((dy) =>
-      facePoint(x, BANNER_Y + dy)));
+  }
+
+  place(distance: number, prompt: Prompt) {
+    const origin = point(distance);
+    this.distance = distance;
+    this.prompt = prompt;
+    this.mesh.geometry.dispose();
+    this.mesh.geometry = gateStructure(distance, origin, true);
+    this.faceMaterial.opacity = 1;
+    this.archPassed = false;
+    this.mesh.position.copy(origin);
   }
 
   get crossed() { return !!this.pass; }
 
   cross(lane: number, correct: boolean) {
-    const material = this.boards.material.clone();
-    material.transparent = true;
-    this.mesh.material = this.boards.material = material;
-    const stamp = correct ? makeTick(material) : undefined;
-    if (stamp) this.mesh.add(stamp);
-    this.pass = { lane, correct, stamp, material, age: 0 };
-    this.boards.setColorAt(lane, new THREE.Color(correct ? "#adffdb" : "#caa58c"));
+    this.pass = { lane, correct, age: 0 };
+    this.boards.setColorAt(lane, boardTint.set(correct ? "#a1ffcb" : "#a39c91"));
+    if (!correct) this.boards.setColorAt(this.prompt.right, boardTint.set("#a1ffcb"));
     this.boards.instanceColor!.needsUpdate = true;
-    this.animatePass(0, this.distance);
+    if (correct) this.pulseChevrons(lane, 0);
   }
 
-  animatePass(dt: number, carDistance: number) {
-    if (!this.pass) return false;
-    const { lane, correct, stamp, material } = this.pass;
-    const t = Math.min(1, (this.pass.age += dt) / 0.85);
-    const kick = Math.sin(Math.PI * Math.min(1, t * 2.4));
-    const age = this.pass.age;
-    const tilt = age <= 0.16 ? Math.sin(age / 0.16 * Math.PI / 2)
-      : (1 - THREE.MathUtils.smoothstep(age, 0.16, 0.62)) ** 2;
-    this.boardPose.position.set(laneOffset(lane), BANNER_Y + (correct ? 0.34 : -0.13) * kick, 0.18 * kick);
-    this.boardPose.rotation.z = correct ? 0 : THREE.MathUtils.degToRad(5) * tilt;
-    this.boardPose.scale.setScalar(1 + (correct ? 0.09 : -0.04) * kick);
-    this.boardPose.updateMatrix();
-    this.boards.setMatrixAt(lane, this.boardPose.matrix);
-    this.boards.instanceMatrix.needsUpdate = true;
-    if (stamp) {
-      stamp.position.set(0, 0, FACE_Z + 0.05).applyMatrix4(this.boardPose.matrix);
-      stamp.scale.setScalar(this.boardPose.scale.x * (1 + kick * 0.18));
+  private pulseChevrons(lane: number, age: number) {
+    const color = this.mesh.geometry.getAttribute("color") as THREE.BufferAttribute;
+    const first = lane * CHEVRONS * CHEVRON_VERTICES;
+    const t = THREE.MathUtils.clamp(age / CHEVRON_PULSE_SECONDS, 0, 1);
+    const head = CHEVRONS - 3 + 2.5 * t;
+    for (let i = CHEVRONS - 4; i < CHEVRONS; i++) {
+      const strength = (1 - t) * Math.max(0, 1 - Math.abs(i - head) / 1.8);
+      pulseTint.copy(CHEVRON_PAINT[lane]).lerp(CHEVRON_LIGHT[lane], strength);
+      for (let vertex = first + i * CHEVRON_VERTICES; vertex < first + (i + 1) * CHEVRON_VERTICES; vertex++) {
+        color.setXYZ(vertex, pulseTint.r, pulseTint.g, pulseTint.b);
+      }
     }
-    // Clear the immediate foreground before the chase camera reaches the plane of the signs.
-    material.opacity = 1 - Math.max(THREE.MathUtils.smoothstep(t, 0.55, 1),
-      THREE.MathUtils.smoothstep(carDistance - this.distance, 4, 10));
-    return material.opacity > 0;
+    color.clearUpdateRanges();
+    color.addUpdateRange((first + (CHEVRONS - 4) * CHEVRON_VERTICES) * 3, 12 * CHEVRON_VERTICES);
+    color.needsUpdate = true;
+  }
+
+  animatePass(dt: number) {
+    if (!this.pass) return false;
+    const { lane, correct, age: before } = this.pass;
+    const age = this.pass.age += dt;
+    if (correct && before < CHEVRON_PULSE_SECONDS) this.pulseChevrons(lane, age);
+    if (!correct && this.boards.visible) {
+      const tilt = age <= 0.13 ? Math.sin(age / 0.13 * Math.PI / 2) : 1 - THREE.MathUtils.smoothstep(age, 0.13, 0.5);
+      this.boardPose.position.set(laneOffset(lane), BANNER_Y - 0.13 * tilt, 0);
+      this.boardPose.rotation.z = THREE.MathUtils.degToRad(5) * tilt;
+      this.boardPose.updateMatrix();
+      this.boards.setMatrixAt(lane, this.boardPose.matrix);
+      this.boards.instanceMatrix.needsUpdate = true;
+    }
+    return age < 0.54 || !this.archPassed;
+  }
+
+  present(camera: THREE.PerspectiveCamera, speed: number) {
+    this.archFadeRange.value = Math.max(12, speed) * ARCH_FADE_SECONDS;
+    const depth = -this.eye.copy(this.mesh.position).addScaledVector(UP, BANNER_Y).applyMatrix4(camera.matrixWorldInverse).z;
+    this.archPassed = camera.position.z < this.mesh.position.z - 1;
+    const projection = camera.projectionMatrix.elements;
+    // Set the closing distance from projected size, so a tall or wide lens cannot fill the screen with a board.
+    const end = Math.max(FRAME_WIDTH * projection[0] / 1.02, FRAME_HEIGHT * projection[5] / 0.74);
+    const length = Math.max(12, speed) * BOARD_FADE_SECONDS;
+    this.faceMaterial.opacity = THREE.MathUtils.smoothstep(depth, end, end + length);
+    this.boards.visible = this.faceMaterial.opacity > 0;
   }
 
   faces(): BoardFace[] {
-    return this.faceWorld.flatMap((world, lane) => {
+    const faces = this.visibleFaces;
+    faces.length = 0;
+    for (const face of this.faceWorld) {
+      const { world, lane } = face;
       const chosen = lane === this.pass?.lane;
-      if (chosen && this.pass?.correct) return [];
       this.boards.getMatrixAt(lane, world);
       world.premultiply(this.boards.matrixWorld);
-      return [{ lane, world, opacity: (this.pass?.material.opacity ?? 1) * (chosen ? 0.88 : 1) }];
-    });
+      face.opacity = this.faceMaterial.opacity * (chosen && !this.pass?.correct ? 0.80 : 1);
+      faces.push(face);
+    }
+    return faces;
   }
 
   dispose() {
@@ -157,7 +225,7 @@ export class Gate {
     this.mesh.geometry.dispose();
     this.boards.geometry.dispose();
     this.boards.dispose();
-    this.pass?.stamp?.geometry.dispose();
-    this.pass?.material.dispose();
+    this.faceMaterial.dispose();
+    this.archMaterial.dispose();
   }
 }

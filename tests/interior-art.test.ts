@@ -274,8 +274,9 @@ it("opens all four walnut chair backs onto the rug and recesses the blue-grey wi
     expect(surface(group, from(0, 0.94), through, 0.18)).toBe("#6b4a3a");
     for (const dx of [-0.18, 0.18]) expect(surface(group, from(dx, 0.7), through, 0.18)).toBe("#6b4a3a");
   }
-  const eye = diningShot().pos.setX(1.6);
-  const rug = new Vector3(1.6, 0.02, -1.5);
+  // The Go Fish camera now faces the learner's chair. Sample the rug along the table's open side.
+  const eye = diningShot().pos.setX(3.05);
+  const rug = new Vector3(3.05, 0.02, -1.5);
   expect(surface(group, eye.toArray(), rug.sub(eye).toArray(), 4)).toBe("#8a4b3a");
   const face = (x: number, y: number) => surface(group, [x, y, -5.7], [0, 0, -1]);
   expect(face(1.6, 2.35)).toBe("#a4b9b8");
@@ -298,17 +299,20 @@ it("splits the one gym mat at the midpoint of the two poses along x", () => {
   expect(hit(group, [GYM_MAT.x + GYM_MAT.width / 2 + 0.01, y, z], down, 0.11)).toBeUndefined();
 });
 
-it("moves the gym bell row and its collider together and leaves an opening in every taller handle", () => {
+it("gives each gym bell a vaultable collider and leaves an opening in every taller handle", () => {
   const { group, colliders } = interior("gym");
   const z = -3.70;
-  const row = colliders.boxes.find(box => Math.abs(box.minZ - (z - 0.25)) < 0.001)!;
-  expect((row.minX + row.maxX) / 2).toBeCloseTo(1.10);
-  expect(row.maxX - row.minX).toBeCloseTo(2.4);
-  expect(row.maxZ - row.minZ).toBeCloseTo(0.5);
+  const bells = colliders.circles.filter(({ tag }) => tag === "kettlebell");
+  expect(bells).toHaveLength(4);
   for (let k = 0; k < 4; k++) {
     const x = 0.20 + k * 0.6, radius = 0.12 + k * 0.025;
+    const height = 2 * radius + 0.03 + 1.5 * (radius * 0.6 + 0.025);
+    expect(bells[k].x).toBeCloseTo(x);
+    expect(bells[k].z).toBeCloseTo(z);
+    expect(bells[k].r).toBeCloseTo(radius);
+    expect(bells[k].vault).toBeCloseTo(height);
     const peak = hit(group, [x, 0.8, z], [0, -1, 0])!;
-    expect(peak.point.y).toBeCloseTo(2 * radius + 0.03 + 1.5 * (radius * 0.6 + 0.025));
+    expect(peak.point.y).toBeCloseTo(height);
     expect(hit(group, [x, 2 * radius + 0.08, z + 0.3], [0, 0, -1], 0.6)).toBeUndefined();
   }
 });

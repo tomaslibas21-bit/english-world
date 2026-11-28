@@ -32,6 +32,7 @@ export interface RadioState {
   musicAvailable: boolean;
   /** Library dialogs sit over the room, with no radio cabinet behind them. */
   libraryOpen: boolean;
+  library?: { bookId?: string };
   shelfOpen: boolean;
   readerOpen: boolean;
   settingsOpen: boolean;
@@ -103,6 +104,7 @@ export interface RadioDeps {
   random?: () => number;
   /** a soft tuning sweep, when the learner changes station (never needed for the music itself) */
   tune?: () => void;
+  extraSpots?(): readonly RadioSpot[];
   spotRecording?(spot: RadioSpot): ReadySpot | null;
 }
 
@@ -329,14 +331,14 @@ export class Radio {
     if (this.state.karaoke) return;
     this.foldOnPlayback = false;
     const clearChildren = !open || this.state.libraryOpen;
-    this.set({ open, libraryOpen: false, ...(clearChildren ? { shelfOpen: false, readerOpen: false, settingsOpen: false } : {}) });
+    this.set({ open, libraryOpen: false, library: undefined, ...(clearChildren ? { shelfOpen: false, readerOpen: false, settingsOpen: false } : {}) });
   }
 
   /** Browsing the room does not tune away from music/scenes or change play intent. */
-  openLibraryShelf() {
+  openLibraryShelf(bookId?: string) {
     if (!this.books || this.state.karaoke) return false;
     this.foldOnPlayback = false;
-    this.set({ open: true, libraryOpen: true, shelfOpen: true, readerOpen: false, settingsOpen: false });
+    this.set({ open: true, libraryOpen: true, library: { bookId }, shelfOpen: true, readerOpen: false, settingsOpen: false });
     return true;
   }
 
@@ -355,7 +357,7 @@ export class Radio {
       void this.books.player.select(saved, false);
       this.save();
     }
-    this.set({ open: true, libraryOpen: true, shelfOpen: false, readerOpen: true, settingsOpen: false });
+    this.set({ open: true, libraryOpen: true, library: {}, shelfOpen: false, readerOpen: true, settingsOpen: false });
     return true;
   }
 
@@ -780,7 +782,9 @@ export class Radio {
   private ended() {
     if (this.onTalk || !this.sounding()) return;
     const s = this.state;
-    const spot = s.on && !s.spot && this.deps.spotRecording && this.spots.songEnded(RADIO_SPOTS, this.deps.spotRecording);
+    const extra = this.deps.extraSpots?.();
+    const spots = extra?.length ? [...RADIO_SPOTS, ...extra] : RADIO_SPOTS;
+    const spot = s.on && !s.spot && this.deps.spotRecording && this.spots.songEnded(spots, this.deps.spotRecording);
     if (!spot) { this.go(1, true); return; }
     this.silence();
     // The buffer output rewinds itself when a recording ends.

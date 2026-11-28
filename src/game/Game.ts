@@ -1,3 +1,4 @@
+import type { TownAds } from "./ads/world";
 import { StreetLife, useStreet } from "./street/StreetLife";
 import { TownStreet } from "./street/world";
 import type { StreetSnapshot } from "./street/schedule";
@@ -93,7 +94,7 @@ import { STYLED } from "./style";
 import { initTownCollision } from "./townCollisionCache";
 import { prepareTownCollision } from "./townCollisionPreparation";
 import type { PropFader } from "./fade";
-import { CUT, withCutout } from "./cutout";
+import { boardBlocksView, CUT, withCutout } from "./cutout";
 import type { TalkPresentation } from "./talkFraming";
 import { bindNaturalTalk } from "./talkNatural/view";
 import type { VoiceVisualOwner } from "./talkNatural/contract";
@@ -250,6 +251,7 @@ export class Game implements GameApi {
   private autoTarget: {
     kind: "npc" | "library" | "library-seat" | "door" | "exit" | "point" | "cave-entry" | "cave-exit" | "glyph" | "tree";
     id?: string;
+    bookId?: string;
     directions?: Destination | null;
     rot?: number;
     alignCamera?: boolean;
@@ -285,7 +287,8 @@ export class Game implements GameApi {
   private tagLayer: HTMLDivElement;
   private nametagLayout: NametagLayout | null = null;
   private benchReturn: THREE.Vector3 | null = null;
-  private nearest: { kind: "bench" | "noticeboard" | "npc" | "library" | "staff" | "door" | "exit" | "ride" | "out" | "climb" | "mode" | "cave-entry" | "tree" | "glyph" | "passport" | "phonebooth"; id: string; label: string; prompt?: NonNullable<import("../state/store").HudState["prompt"]> } | null = null;
+  private ads?: TownAds;
+  private nearest: { kind: "ad" | "bench" | "noticeboard" | "npc" | "library" | "staff" | "door" | "exit" | "ride" | "out" | "climb" | "mode" | "cave-entry" | "tree" | "glyph" | "passport" | "phonebooth"; id: string; label: string; prompt?: NonNullable<import("../state/store").HudState["prompt"]> } | null = null;
   private pushDoorT = 0;
   private transitioning = false;
   private arcade?: ArcadeMode;
@@ -462,9 +465,9 @@ export class Game implements GameApi {
   private readingSeat?: ReadingSeat;
   onLibraryReader?: GameApi["onLibraryReader"];
   onLibraryShelf?: GameApi["onLibraryShelf"];
-  onLibraryAction(action: Parameters<NonNullable<GameApi["onLibraryAction"]>>[0], chairIndex?: number) {
+  onLibraryAction(action: Parameters<NonNullable<GameApi["onLibraryAction"]>>[0], chairIndex?: number, bookId?: string) {
     if (this.zone?.id !== "library" || this.transitioning || this.disposed) return;
-    if (action === "browse") this.onLibraryShelf?.();
+    if (action === "browse") this.onLibraryShelf?.(bookId);
     else if (chairIndex !== undefined) this.modes.start(READING_SEAT, String(chairIndex));
   }
   get libraryChair() { return this.readingSeat?.chairIndex ?? null; }
@@ -561,7 +564,7 @@ export class Game implements GameApi {
       const parked = this.rides.townCarPieces(x, z);
       return parked.length ? moving.concat(parked) : moving;
     };
-    withCutout(this.town.group);
+    withCutout(this.town.group, this.town.noticeboard.mesh);
     await startupTask();
     if (this.disposed) return;
     this.zones.set("town", { id: "town", group: this.town.group, colliders: this.town.colliders, nav });
@@ -976,6 +979,11 @@ export class Game implements GameApi {
     this.renderer.setAnimationLoop(this.loop);
     this.onReady?.();
     if (this.disposed) return;
+    window.requestAnimationFrame?.(() => {
+      const start = () => { if (!this.disposed) void this.startAds(); };
+      if (window.requestIdleCallback) window.requestIdleCallback(start, { timeout: 2000 });
+      else setTimeout(start, 0);
+    });
     if (!outdoors) void startupTask().then(() => {
       if (!this.disposed) void this.prepareCarVisuals().catch(() => {});
     });
@@ -1227,6 +1235,7 @@ export class Game implements GameApi {
       const departing = this.wild;
       const wild = z.interior?.wild;
       this.caveTravel.cancel();
+      this.ambient.cancelGreeting();
       this.townTalk?.release(0);
       if (this.talkNpc) this.stopTalkLayout();
       else this.stopNaturalTalk(false);
@@ -1562,6 +1571,27 @@ export class Game implements GameApi {
     el.addEventListener("contextmenu", (e) => e.preventDefault());
   }
 
+  private async startAds() {
+    try {
+      const { loadTownAds } = await import("./ads/world");
+      this.ads = await loadTownAds(this.scene, () => this.cancelManualPath(), () => !this.disposed);
+      if (import.meta.env.DEV && this.ads) Object.assign(window, { __ads: this.ads.dev(this.rig.cam, this.renderer, this.scene) });
+    } catch (error) {
+      console.warn("Town ads unavailable", error);
+    }
+  }
+
+  private adSight = (camera: THREE.Vector3, point: THREE.Vector3) => {
+    if (this.zone.interior) return true;
+    const steps = Math.ceil(camera.distanceTo(point) / 0.5);
+    for (let i = 1; i < steps - 1; i++) {
+      const f = i / steps;
+      if (this.field.solidAt(THREE.MathUtils.lerp(camera.x, point.x, f),
+          THREE.MathUtils.lerp(camera.y, point.y, f), THREE.MathUtils.lerp(camera.z, point.z, f))) return false;
+    }
+    return true;
+  };
+
   private typingInField(e: KeyboardEvent) {
     const t = e.target as HTMLElement;
     return t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
@@ -1578,7 +1608,8 @@ export class Game implements GameApi {
     if (gym) this.gymHeldKeys.add(k);
     else if (e.repeat && this.gymHeldKeys.has(k)) { e.preventDefault(); return; }
     if (st.conv.active || this.cave?.readerBlocking) return; // the active reader or conversation handles its own keys
-    if (st.hud.panel) { if (k === "escape" && st.hud.panel !== "passport" && st.hud.panel !== "phonebooth") st.setHud({ panel: null }); return; }
+    if (st.hud.panel === "ad" && /^(w|a|s|d|arrow(up|down|left|right))$/.test(k) && !e.altKey && !e.metaKey && !e.ctrlKey) st.setHud({ panel: null });
+    else if (st.hud.panel) { if (k === "escape" && st.hud.panel !== "passport" && st.hud.panel !== "phonebooth" && st.hud.panel !== "ad") st.setHud({ panel: null }); return; }
     if (k === "h" && !e.repeat && this.rides.riding?.kind === "car" && !this.modes.owns("road")) {
       this.horn(); e.preventDefault(); return;
     }
@@ -1772,7 +1803,11 @@ export class Game implements GameApi {
     if (this.caveStickHeld && (x || y)) return;
     this.caveStickHeld = false;
     this.joy.x = x; this.joy.y = y;
-    if (x || y) this.cancelManualPath();
+    if (x || y) {
+      const state = useStore.getState();
+      if (state.hud.panel === "ad") state.setHud({ panel: null });
+      this.cancelManualPath();
+    }
     else this.helmSteer.reset();
   }
 
@@ -2270,11 +2305,15 @@ export class Game implements GameApi {
       const world = this.modes.world;
       if (this.modes.input({ kind: "tap" }) || !world) return;
     }
-    if (st.conv.active || st.hud.panel || this.transitioning || this.flight || this.rides.water?.suppressInput || this.waterNeutral) return;
+    if (st.hud.panel === "ad") st.setHud({ panel: null });
+    else if (st.hud.panel) return;
+    if (st.conv.active || this.transitioning || this.flight || this.rides.water?.suppressInput || this.waterNeutral) return;
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1);
+    this.rig.cam.updateMatrixWorld();
     this.raycaster.setFromCamera(ndc, this.rig.cam);
     const r = this.rides.riding;
+    if (!r && !this.modes.engaged && !this.swimming && this.ads?.click(this.raycaster, this.player.root.position, this.adSight)) return;
     const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), r?.kind === "boat" ? -SEA_LEVEL : 0);
     const p = new THREE.Vector3();
     if (r) {
@@ -2297,9 +2336,14 @@ export class Game implements GameApi {
       if (hit) {
         const { x, y, z } = hit.point, display = LIBRARY_DISPLAY;
         const chair = LIBRARY_CHAIRS.findIndex((c) => Math.hypot(c.x - x, c.z - z) < 0.86);
-        const stop = y > 0.14 && (Math.abs(x - display.x) < display.w / 2 && Math.abs(z - display.z) < display.d / 2 + 0.02
+        const stop = y > 0.14 && (Math.abs(x - display.x) < display.w / 2 + 0.02 && Math.abs(z - display.z) < display.d / 2 + 0.02
           ? LIBRARY_STOPS[0] : chair >= 0 ? LIBRARY_STOPS[chair + 1] : undefined);
-        if (stop) { this.walkTo(stop.approach.x, stop.approach.z, { kind: "library", id: stop.id }); return; }
+        if (stop) {
+          const bookId = hit.object.name === "library-jackets" && hit.faceIndex != null
+            ? hit.object.userData.bookIds[Math.floor(hit.faceIndex / 2)] : undefined;
+          this.walkTo(stop.approach.x, stop.approach.z, { kind: "library", id: stop.id, bookId });
+          return;
+        }
       }
     }
     // a passer-by?
@@ -2308,11 +2352,14 @@ export class Game implements GameApi {
       const w = wh.length ? this.ambient.walkerFor(wh[0].object) : null;
       if (w && wh[0].distance < 40) {
         const p = this.player.root.position;
-        const { female } = this.ambient.greet(w, p.x, p.z);
+        const { female } = w;
         const line = AMBIENT_LINES[Math.floor(Math.random() * AMBIENT_LINES.length)];
         const voice = ambientVoice(female ? "f" : "m");
-        speakTownLine({ actor: w.ch, id: `walker:${w.id}`, scope: "greeting" }, voice, female, line.en,
-          audio.clipDuration(voice, 1, line.en) ?? 1.2, undefined, this.townTalk ??= new ActorTalk());
+        this.ambient.greet(w, p.x, p.z, () => {
+          if (document.hidden || this.transitioning || useStore.getState().hud.panel) return;
+          speakTownLine({ actor: w.ch, id: `walker:${w.id}`, scope: "greeting" }, voice, female, line.en,
+            audio.clipDuration(voice, 1, line.en) ?? 1.2, undefined, this.townTalk ??= new ActorTalk());
+        });
         st.toast({ kind: "info", title: `„${line.en}“`, body: line.lt, phrase: line });
         return;
       }
@@ -2545,11 +2592,17 @@ export class Game implements GameApi {
       this.setJoystick(0, 0);
       st.setHud({ panel: "phonebooth" });
     }
+    else if (n.kind === "ad" && !repeat && !this.flight) {
+      this.updateHud();
+      if (this.nearest?.kind === "ad" && this.nearest.id === n.id) {
+        this.readAdSpot(n.id);
+      }
+    }
     else if (n.kind === "noticeboard") {
       const state = useStore.getState();
       if (repeat || state.hud.panel || state.conv.active || this.session?.active || this.flight) return;
       this.cancelManualPath();
-      this.placeOnFoot(BOARD.x, BOARD.readZ, Math.PI);
+      this.placeOnFoot(BOARD.read.x, BOARD.read.z, BOARD.read.rot);
       this.noticeboard.open();
       state.setHud({ panel: "noticeboard" });
     }
@@ -2569,6 +2622,14 @@ export class Game implements GameApi {
     else if (n.kind === "glyph") this.openGlyph(n.id);
   }
 
+  readAdSpot(id: string) {
+    const { hud, conv } = useStore.getState();
+    if (hud.panel || hud.glyph || conv.active || this.session?.active || this.transitioning || this.caveTravel?.pending ||
+        this.flight || this.modes.engaged || this.rides.riding || this.rides.water?.suppressInput ||
+        this.swimming || this.aloft || this.hop.air || this.diveK >= 0.3) return false;
+    return this.ads?.read(id, this.player.root.position) ?? false;
+  }
+
   /** Out of the water onto a pier's boards (a swimmer beside them). */
   private climbOut() {
     const p = this.player.root.position, to = this.rides.climbOut(p.x, p.z);
@@ -2583,9 +2644,9 @@ export class Game implements GameApi {
     audio.land(this.underfoot(true), 0.6);
   }
 
-  private libraryAction(id: string) {
+  private libraryAction(id: string, bookId?: string) {
     const stop = LIBRARY_STOPS.find((s) => s.id === id);
-    if (this.zone.id === "library" && stop) this.onLibraryAction?.(stop.action, stop.chairIndex);
+    if (this.zone.id === "library" && stop) this.onLibraryAction?.(stop.action, stop.chairIndex, bookId);
   }
 
   private enterDoor(loc: string) {
@@ -2988,6 +3049,7 @@ export class Game implements GameApi {
 
   private startSession(sit: SituationDef, actor: TalkActor | null, introOverride?: string) {
     this.leaveBench();
+    this.ambient.cancelGreeting();
     this.townTalk?.release();
     this.stopNaturalTalk(false);
     this.modes.exit(true);
@@ -3387,14 +3449,14 @@ export class Game implements GameApi {
       return;
     }
     const door = this.town.doors.find((d) => d.loc === loc);
-    const outdoor = OUTDOOR_GUIDES[loc];
+    const outdoor = OUTDOOR_GUIDES[loc] ?? (LOCATIONS[loc]?.kind === "outdoor" ? this.arrivalPoint(loc) : null);
     if ((!door && !outdoor) || this.zone.id === loc || this.rides.riding) return;
     if (this.zone.interior) {
       this.walkTo(this.zone.interior.exit.x, this.zone.interior.exit.z - 0.6, { kind: "exit", id: loc, directions });
     } else if (door) {
       this.walkTo(door.outX, door.outZ, { kind: "point", id: loc, directions });
     } else if (outdoor) {
-      this.walkTo(outdoor.x, outdoor.z, { kind: "point", id: loc, directions, rot: outdoor.rot, alignCamera: outdoor.alignCamera });
+      this.walkTo(outdoor.x, outdoor.z, { kind: "point", id: loc, directions, rot: outdoor.rot, alignCamera: OUTDOOR_GUIDES[loc]?.alignCamera });
     }
     if (this.autoTarget) this.pathT = 0;
   }
@@ -3668,6 +3730,9 @@ export class Game implements GameApi {
 
   private drawTown() {
     const firstExterior = !this.zone.interior && this.firstExteriorAt === undefined;
+    const board = this.town.noticeboard;
+    board.mesh.visible = this.rig.mode !== "follow" || !!this.zone.interior
+      || !boardBlocksView(board.bounds, this.rig.cam.position, this.player.root.position);
     const scenery = firstExterior && this.town.exitHills
       ? [this.town.exitHills, this.town.group.getObjectByName("desert-road-crest")!]
       : undefined;
@@ -3872,11 +3937,12 @@ export class Game implements GameApi {
     this.farCull();
     // the trees between the camera and the player fade (fade.ts); none in a conversation or indoors
     this.chest.set(position.x, 1.35, position.z);
-    this.fader.update(dt, this.rig.cam.position, this.chest, this.rig.mode === "follow" && !this.zone.interior);
+    const outsideFollow = this.rig.mode === "follow" && !this.zone.interior;
+    this.fader.update(dt, this.rig.cam.position, this.chest, outsideFollow);
     // and what is too thin for either (a lamp post right in the way) is see-through along the line to the player
     CUT.a.value.copy(this.rig.cam.position);
     CUT.b.value.copy(this.chest);
-    CUT.r.value = this.rig.mode === "follow" && !this.zone.interior ? 0.55 : 0;
+    CUT.r.value = outsideFollow ? 0.55 : 0;
     // Let the player stand lower while walking on a phone.
     const waitingForRack = mode === this.billiards && useArcade.getState().handoff === "waiting";
     let cabinetRackReady = false;
@@ -3911,6 +3977,12 @@ export class Game implements GameApi {
     this.quests.observe(this.rig.cam, w, h);
     // Street subjects use the camera and lens that will draw this frame.
     this.streetLife.tick(dt, this.streetSnapshot(), visibleElapsed);
+    if (this.ads) {
+      const townView = !talking && !st.conv.active && !this.modes.engaged && !this.flight && !this.transitioning && !document.hidden;
+      this.ads.update({ dt, position, zone: this.zone.id, camera: this.rig.cam,
+        observable: townView && !st.hud.panel, inSight: this.adSight,
+        planeAllowed: townView && this.zone.id === "town" && this.rideTimer === undefined && (!riding || this.rides.phase === "on") });
+    }
     this.updateViewLights();
     // an illustrated scene covers the view during the conversation: save the phone's battery
     const covered = this.covered = talking && picturesOn(st.settings) && !!sceneFor(st.conv.sitId, st.conv.hostId);
@@ -4181,6 +4253,7 @@ export class Game implements GameApi {
     if (this.modes.owns("surf")) this.setJoystick(0, 0);
     // A key the workout takes over must be released before its repeats can move the player again.
     if (this.modes.owns("gym")) for (const key of this.keys) this.gymHeldKeys.add(key);
+    this.ambient.cancelGreeting();
     this.townTalk?.release();
     this.keepsake.clear();
     useStore.getState().dismissRideToasts();
@@ -4565,7 +4638,7 @@ export class Game implements GameApi {
     this.autoPath = null;
     if (!t) return;
     if (t.kind === "npc" && t.id) this.talkTo(t.id);
-    else if (t.kind === "library" && t.id) this.libraryAction(t.id);
+    else if (t.kind === "library" && t.id) this.libraryAction(t.id, t.bookId);
     else if (t.kind === "library-seat" && t.id) this.readingSeat?.arrive(Number(t.id));
     else if (t.kind === "door" && t.id) this.enterDoor(t.id);
     else if (t.kind === "glyph" && t.id) this.openGlyph(t.id);
@@ -4796,7 +4869,7 @@ export class Game implements GameApi {
   private updateHud() {
     const st = useStore.getState();
     const p = this.player.root.position;
-    const boardDistance = Math.hypot(p.x - BOARD.x, p.z - BOARD.readZ);
+    const boardDistance = Math.hypot(p.x - BOARD.read.x, p.z - BOARD.read.z);
     this.noticeboard?.setNearby(this.zone.id === "town" && !this.flight && !this.modes.active && boardDistance < 16);
     if (this.barista?.offering) {
       this.nearest = null;
@@ -4844,7 +4917,13 @@ export class Game implements GameApi {
         else if (this.swimming && !best && this.rides.climbOut(p.x, p.z)) { bd = 1; best = { kind: "climb", id: "pier", label: "Užlipti ant prieplaukos" }; }
       }
       if (!this.swimming && !this.hop.air && this.diveK < 0.3) {
-        if (this.zone.id === "town" && p.z > BOARD.z && boardDistance < 1.8 && boardDistance < bd) {
+        const ad = !this.flight && this.ads?.prompt(p, this.heading, bd);
+        if (ad) {
+          bd = ad.distance;
+          best = { kind: "ad", id: ad.id, label: "Skaityti", prompt: { kind: "read", label: "Skaityti", adSpotId: ad.id } };
+        }
+        if (this.zone.id === "town" && boardDistance < 1.8 && boardDistance < bd
+          && (p.x - BOARD.x) * BOARD.front.x + (p.z - BOARD.z) * BOARD.front.z > 0) {
           bd = boardDistance;
           const label = "Skaityti dienos frazę";
           best = { kind: "noticeboard", id: "noticeboard", label, prompt: { label, touchLabel: "Skaityti", kind: "read" } };
@@ -4912,7 +4991,8 @@ export class Game implements GameApi {
     const changed = best?.kind !== this.nearest?.kind || best?.id !== this.nearest?.id
       || (best?.prompt?.kind === "arcade" && best.label !== this.nearest?.label);
     this.nearest = best;
-    if (changed || (best?.kind === "staff" && best.label !== st.hud.prompt?.label)) {
+    const restoreAdPrompt = best?.kind === "ad" && !st.hud.panel && st.hud.prompt?.adSpotId !== best.id;
+    if (changed || restoreAdPrompt || (best?.kind === "staff" && best.label !== st.hud.prompt?.label)) {
       if (changed && best && best.kind !== "noticeboard") {
         if (best.prompt?.kind !== "arcade") audio.sfx("tick");
         else if (this.lastCabinetCue !== best.label) {
@@ -5020,6 +5100,8 @@ export class Game implements GameApi {
     if (this.disposed) return;
     if (this.session?.sit.location === CAVE_ZONE) this.session.close();
     this.disposed = true;
+    this.ads?.dispose();
+    if (import.meta.env.DEV && this.ads) Reflect.deleteProperty(window, "__ads");
     this.releaseRoomArt?.();
     this.releaseRoomArt = undefined;
     this.pad?.dispose();
@@ -5038,6 +5120,7 @@ export class Game implements GameApi {
     this.zoneTimers.clear();
     this.keepsake.dispose();
     this.streetLife?.dispose();
+    this.ambient?.cancelGreeting();
     this.townTalk?.release(0);
     this.rides?.disposeWater();
     this.stopTalkLayout();

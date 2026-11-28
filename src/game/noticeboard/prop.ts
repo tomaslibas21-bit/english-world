@@ -1,43 +1,53 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-export const BOARD = { x: 32, z: -18.9, readZ: -17.3, width: 1.83, depth: 0.14 } as const;
+// Just inside the south edge, clear of the Main Street sidewalk and east of the post office approach.
+const pose = { x: 36.25, z: -17.25, rot: -Math.PI / 2 };
+const front = { x: Math.sin(pose.rot), z: Math.cos(pose.rot) };
+const readingDistance = 1.6;
+export const BOARD = {
+  ...pose, front, width: 1.83, depth: 0.14,
+  read: { x: pose.x + front.x * readingDistance, z: pose.z + front.z * readingDistance, rot: pose.rot + Math.PI },
+} as const;
 
 const SHEET_WIDTH = 384, SHEET_HEIGHT = 256;
 
 /** Keep short phrases together when they can fill the width at a comfortable size. */
-export function fitNoticeboardHeadline(ctx: Pick<CanvasRenderingContext2D, "font" | "measureText">, phrase: string) {
-  const width = SHEET_WIDTH - 40, height = 180;
+export function fitNoticeboardHeadline(ctx: Pick<CanvasRenderingContext2D, "font" | "measureText">, phrase: string,
+  { width = SHEET_WIDTH - 40, height = 180, top = 52, max = 96, min = 18, oneLineAt = 52, twoLines = false, punctuationBreak = false } = {}) {
   const words = phrase.trim().split(/\s+/);
   const font = (size: number) => `900 ${size}px "Arial Black", "DejaVu Sans", Arial, sans-serif`;
-  ctx.font = font(52);
-  const singleLine = ctx.measureText(phrase).width <= width;
-  for (let size = 96; size >= 18; size -= 2) {
+  ctx.font = font(oneLineAt);
+  const forceWrap = twoLines && words.length > 1;
+  const singleLine = !forceWrap && ctx.measureText(phrase).width <= width;
+  const breaks = words.slice(0, -1).flatMap((word, index) => punctuationBreak && /[,;:]$/.test(word) ? [index + 1] : []);
+  const splits = breaks.length ? breaks : words.slice(0, -1).map((_, index) => index + 1);
+  for (let size = max; size >= min; size -= 2) {
     ctx.font = font(size);
     const metrics = ctx.measureText(phrase);
     const ascent = metrics.actualBoundingBoxAscent;
     const descent = metrics.actualBoundingBoxDescent;
     const leading = Math.max(size * 0.92, ascent + descent + 2);
     const inkHeight = ascent + descent;
-    if (metrics.width <= width && inkHeight <= height) {
-      return { lines: [phrase], size, leading, baseline: 52 + (height - inkHeight) / 2 + ascent };
+    if (!forceWrap && metrics.width <= width && inkHeight <= height) {
+      return { lines: [phrase], size, leading, baseline: top + (height - inkHeight) / 2 + ascent };
     }
     if (singleLine || inkHeight + leading > height) continue;
     // Prefer the break with the narrowest longest line.
     let lines: string[] | undefined;
     let bestWidth = width;
-    for (let i = 1; i < words.length; i++) {
+    for (const i of splits) {
       const first = words.slice(0, i).join(" "), second = words.slice(i).join(" ");
       const widest = Math.max(ctx.measureText(first).width, ctx.measureText(second).width);
       if (widest > bestWidth) continue;
       bestWidth = widest;
       lines = [first, second];
     }
-    if (lines) return { lines, size, leading, baseline: 52 + (height - inkHeight - leading) / 2 + ascent };
+    if (lines) return { lines, size, leading, baseline: top + (height - inkHeight - leading) / 2 + ascent };
   }
 }
 
-/** Three boxes in one mesh. All faces sample maple at the atlas edge except the south-facing sheet. */
+/** Three boxes in one mesh. The sheet is on local +Z. The other faces sample maple at the atlas edge. */
 export function makeNoticeboard() {
   const canvas = document.createElement("canvas");
   canvas.width = 2 * SHEET_WIDTH;
@@ -154,6 +164,10 @@ export function makeNoticeboard() {
   const material = new THREE.MeshLambertMaterial({ map: texture });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = "phrase-noticeboard";
+  mesh.userData.thin = true;
   mesh.position.set(BOARD.x, 0, BOARD.z);
-  return { mesh, paint, dispose() { geometry.dispose(); material.dispose(); texture.dispose(); } };
+  mesh.rotation.y = BOARD.rot;
+  const footprint = new THREE.Box3().setFromObject(mesh);
+  const bounds = footprint.clone().expandByScalar(0.28);
+  return { mesh, footprint, bounds, paint, dispose() { geometry.dispose(); material.dispose(); texture.dispose(); } };
 }

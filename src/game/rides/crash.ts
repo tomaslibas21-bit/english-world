@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { TrafficCar } from "../ambient";
+import { bakeCarPaint } from "../world/carModels";
 import { GAS_FORECOURT } from "../world/layout";
 import { addDent, CrashGeometry, crashSeverity, crashSide, type Dent } from "./crashGeometry";
 import type { MotionImpact } from "./drive";
@@ -306,7 +307,9 @@ export class Crashes {
   private bind(car: Car, state: Damage) {
     if (state.surface) return;
     if (isTraffic(car) && car.batchBody && !car.damagedBody) {
-      const body = car.damagedBody = new THREE.Mesh(car.batchBody.geometry, car.batchBody.material);
+      const geometry = car.batchBody.geometry.clone();
+      bakeCarPaint(geometry, new THREE.Color(car.color));
+      const body = car.damagedBody = new THREE.Mesh(geometry, car.batchBody.material);
       body.name = "damaged-traffic";
       body.receiveShadow = true;
       this.trafficPose(car, state);
@@ -549,6 +552,7 @@ export class Crashes {
       car.crashStop = 0;
       car.mesh.rotation.set(0, car.dir * Math.PI / 2, 0);
       car.damagedBody?.removeFromParent();
+      car.damagedBody?.geometry.dispose();
       car.damagedBody = undefined;
     } else car.crashParking?.untake();
   }

@@ -7,6 +7,8 @@ import type { Plugin } from "vite";
 
 const MODULE = "virtual:fleet-pack-url";
 const ID = "\0" + MODULE;
+// Neighbouring GLBs with the same wheel data share matches in gzip's 32 KiB window.
+const SHARED_WHEEL_FILES = ["suv.glb", "sedan.glb", "hatchback.glb", "taxi.glb", "police.glb", "truck.glb", "van.glb"];
 
 export async function buildFleetPack(root: string, watch?: (path: string) => void) {
   const { outputFiles, metafile } = await build({
@@ -25,13 +27,15 @@ export async function buildFleetPack(root: string, watch?: (path: string) => voi
   } };
   runInNewContext(outputFiles[0].text, { module });
   const { FLEET_FILES, FLEET_HEADER_BYTES, FLEET_MAGIC, FLEET_VERSION } = module.exports;
-  const bodies = await Promise.all(FLEET_FILES.map((file) => {
+  const files = [...FLEET_FILES.filter((file) => !SHARED_WHEEL_FILES.includes(file)),
+    ...SHARED_WHEEL_FILES.filter((file) => FLEET_FILES.includes(file))];
+  const bodies = await Promise.all(files.map((file) => {
     const path = resolve(root, "public/models/cars", file);
     watch?.(path);
     return readFile(path);
   }));
   let offset = 0;
-  const members = FLEET_FILES.map((file, i) => {
+  const members = files.map((file, i) => {
     const length = bodies[i].length;
     const member = [file, offset, length];
     offset += length;

@@ -20,6 +20,7 @@ import { aheadOnArc, pushOutOfBox, startles } from "./rides/drive";
 const crossStreets = ROADS.filter((road) => road.x1 === road.x2);
 export type DrivenCar = { x: number; z: number; heading: number };
 type TaxiTraffic = { halfWidth: number; bay?: { x: number; z: number } };
+export const TRAFFIC_RIDE_CLEARANCE = 0.15;
 
 /** A townsperson: one who strolls between places ("walk"), sits at a café table or on a bench ("sit"), or stands
  *  chatting with someone ("stand"). */
@@ -28,6 +29,7 @@ export interface Walker {
   ch: GameCharacter; female: boolean; kind: "walk" | "sit" | "stand";
   path: [number, number][] | null; wait: number; speed: number;
   heading: number; greetT: number; lastTarget: number;
+  greeted?: boolean;
   chat?: Chatter;
   dog?: Dog;
   /** Startled by a car going by close and fast (rides/Rides.ts): how long until they can be startled again (s), how
@@ -162,6 +164,7 @@ export class Ambient {
   /** Where the learner's head is: the townspeople glance at it when it comes near (characters: `watch`). */
   private learner = new THREE.Vector3(0, -99, 0);
   private walkers: Walker[] = [];
+  private greeting?: { walker: Walker; left: number; speak: () => void };
   private chats: Chatter[] = [];
   private cars: Car[] = [];
   get traffic() { return this.cars as readonly Car[]; }
@@ -342,8 +345,9 @@ export class Ambient {
   }
   get walkerRoots() { return this.walkers.map((w) => w.ch.root); }
 
-  /** A passer-by stops and turns toward the player. A nearby chat gives the greeting room. */
-  greet(w: Walker, px: number, pz: number) {
+  /** Give the first hello a wave, or a seated hello a nod, before the spoken line. */
+  greet(w: Walker, px: number, pz: number, speak: () => void) {
+    this.cancelGreeting();
     w.chat?.hold(4);
     if (w.kind === "walk") {
       w.path = null;
@@ -351,7 +355,20 @@ export class Ambient {
       w.heading = Math.atan2(px - w.ch.root.position.x, pz - w.ch.root.position.z);
       w.ch.root.rotation.y = w.heading;
     }
-    return { female: w.female };
+    const wave = w.kind === "walk" && !w.greeted;
+    if (w.kind === "walk") w.greeted = true;
+    const nod = w.kind === "sit" && !!w.ch.react;
+    if ((!wave && !nod) || globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { speak(); return; }
+    w.ch.talkPose?.interrupt();
+    if (wave) w.ch.setAnim("wave");
+    else w.ch.react?.("nod");
+    this.greeting = { walker: w, left: wave ? 1 : 0.8, speak };
+  }
+
+  cancelGreeting() {
+    const ch = this.greeting?.walker.ch;
+    if (ch?.anim === "wave") ch.setAnim("idle");
+    this.greeting = undefined;
   }
 
   update(dt: number, player: THREE.Vector3, feet = player.y, air = false, driven?: DrivenCar, onFoot = !this.riding, taxi?: TaxiTraffic) {
@@ -373,6 +390,11 @@ export class Ambient {
         w.dog.update(dt, w.ch.root.localToWorld(_hand.set(-0.38, 0.74, 0.08)), p.x, p.z, w.heading, w.ch.anim === "walk",
           dogStepClear);
       }
+    }
+    const greeting = this.greeting;
+    if (greeting && (greeting.left -= dt) <= 0) {
+      this.cancelGreeting();
+      greeting.speak();
     }
     for (const c of this.cars) this.updateCar(c, dt, player, feet, air, onFoot, driven, taxi);
   }
@@ -543,7 +565,7 @@ export class Ambient {
       const ex = s * b.hl + co * b.hw, ez = co * b.hl + s * b.hw;
       if (b.x - ex > c.to + h.x || b.x + ex < c.from - h.x) continue;
       const a = (b.x - c.x) * c.dir, across = Math.abs(b.z - c.lane);
-      if (a <= 0 || a >= 18 + ex || across >= ez + h.z + 0.15) continue;
+      if (a <= 0 || a >= 18 + ex || across >= ez + h.z + TRAFFIC_RIDE_CLEARANCE) continue;
       // Traffic already alongside can pass a yielding mode car at the lane edge.
       // Use the round-ended collision shape and allow a few centimetres of contact from a physics step.
       const collisionEdge = co * (b.hl - b.hw) + b.hw + h.z;

@@ -156,9 +156,10 @@ it("drops a collision reply for a disposed Game and restores in a fresh Game", a
   expect(retry.ready).toHaveBeenCalledOnce();
 }, 10000);
 
-it("draws the saved island camera with the ten real models and one palette before publishing readiness", async () => {
+it("draws the saved island camera with the fleet and one palette before publishing readiness", async () => {
   const traffic = deferred(), parking = deferred(), paint = deferred();
-  const trafficFiles = ["sedan.glb", "suv.glb", "van.glb", "truck.glb"];
+  const trafficFiles = ["sedan.glb", "suv.glb", "truck.glb", "hatchback.glb"];
+  const modelCount = 11;
   const { palette, fetchFile, loadPalette } = stubCarAssets({
     beforeModel: (file) => trafficFiles.includes(file) ? traffic.promise : parking.promise, beforePalette: () => paint.promise,
   });
@@ -170,7 +171,7 @@ it("draws the saved island camera with the ten real models and one palette befor
 
   expect(current.init()).toBe(init);
   await until(() => {
-    expect(fetchFile).toHaveBeenCalledTimes(10);
+    expect(fetchFile).toHaveBeenCalledTimes(modelCount);
     expect(loadPalette).toHaveBeenCalledTimes(1);
     expect(addGeometry).toHaveBeenCalled();
   });
@@ -179,7 +180,7 @@ it("draws the saved island camera with the ten real models and one palette befor
   await Promise.resolve();
   expect(ready).not.toHaveBeenCalled();
   paint.resolve();
-  await until(() => expect(current.carStats().loadedCarModels).toBe(6));
+  await until(() => expect(current.carStats().loadedCarModels).toBe(modelCount - trafficFiles.length));
   expect(renderer.render).not.toHaveBeenCalled();
   expect(win.addEventListener.mock.calls.some(([event]) => event === "keydown")).toBe(false);
 
@@ -189,7 +190,7 @@ it("draws the saved island camera with the ten real models and one palette befor
   expect(renderer.render).toHaveBeenCalledTimes(1);
   expect(renderer.render.mock.invocationCallOrder[0]).toBeLessThan(ready.mock.invocationCallOrder[0]);
   expect(useStore.getState().screen).toBe("play");
-  expect(current.carStats()).toMatchObject({ loadedCarModels: 10, trafficModels: 8, parkedModels: PARKED_CARS.length, taxi: true });
+  expect(current.carStats()).toMatchObject({ loadedCarModels: modelCount, trafficModels: 8, parkedModels: PARKED_CARS.length, taxi: true });
   const [scene, camera] = renderer.render.mock.calls[0];
   const first = exteriorFrame(scene);
   expect(first.island.visible).toBe(true);
@@ -226,7 +227,7 @@ it("draws the saved island camera with the ten real models and one palette befor
   expect(second.taxi).toBe(first.taxi);
   for (const [i, mesh] of second.traffic.entries()) expect(mesh).toBe(first.traffic[i]);
   for (const [i, mesh] of second.parking.entries()) expect(mesh).toBe(first.parking[i]);
-  expect(fetchFile).toHaveBeenCalledTimes(10);
+  expect(fetchFile).toHaveBeenCalledTimes(modelCount);
   expect(ready).toHaveBeenCalledTimes(1);
 }, 10000);
 
@@ -323,7 +324,7 @@ it("returns to the indoor scene after a real GLB error and retries only the fail
   renderer.frame?.();
   await until(() => expect(useStore.getState().hud.fade).toBe(0));
   expect(exteriorFrame(renderer.render.mock.calls[1][0]).taxi).toBeDefined();
-  expect(fetchFile).toHaveBeenCalledTimes(11);
+  expect(fetchFile).toHaveBeenCalledTimes(12);
   expect(loadPalette).toHaveBeenCalledTimes(1);
   expect(ready).toHaveBeenCalledTimes(1);
 }, 10000);
@@ -378,7 +379,7 @@ it.each(["GLB", "palette"])("bounds a stalled %s request and retries the failed 
   const retry = prepareExteriorCars();
   expect(retry).not.toBe(prepared);
   palette.resolve();
-  expect((await retry).size).toBe(10);
-  expect(fetchFile).toHaveBeenCalledTimes(asset === "GLB" ? 11 : 20);
+  expect((await retry).size).toBe(11);
+  expect(fetchFile).toHaveBeenCalledTimes(asset === "GLB" ? 12 : 22);
   expect(loadPalette).toHaveBeenCalledTimes(asset === "GLB" ? 1 : 2);
 }, 10000);

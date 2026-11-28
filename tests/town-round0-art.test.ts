@@ -1,7 +1,8 @@
-import { Color, Frustum, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Vector3 } from "three";
+import { Color, Frustum, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, Raycaster, Vector3 } from "three";
 import { beforeAll, expect, it, vi } from "vitest";
 import { collisionRanges } from "../src/game/collisionGeometry";
 import { BUILDINGS, GAS_FORECOURT, OUTDOOR_NPCS, STALLS } from "../src/game/world/layout";
+import { FALL } from "../src/game/world/maple";
 import { buildTown } from "../src/game/world/town";
 import { townCanvasDocument } from "../tools/town-canvas-stub";
 
@@ -62,6 +63,7 @@ const colorKey = (r: number, g: number, b: number) => [r, g, b].map(Math.fround)
 const paint = new Map<unknown, Set<string>>();
 const lettering = new Map<unknown, { words: string; x: number; y: number; width?: number; font: string }[]>();
 const groundRects: { canvas: unknown; color: string; rect: number[] }[] = [];
+const gradientFills = new Map<unknown, number>();
 
 beforeAll(() => {
   const stub = townCanvasDocument();
@@ -77,14 +79,18 @@ beforeAll(() => {
         get(target, key) {
           if (key === "fill" || key === "fillRect" || key === "stroke" || key === "fillText") {
             return (...args: unknown[]) => {
-              const color = String(Reflect.get(target, key === "stroke" ? "strokeStyle" : "fillStyle"));
+              const style = Reflect.get(target, key === "stroke" ? "strokeStyle" : "fillStyle");
+              const color = String(style);
               colors.add(color);
               if (key === "fillText") {
                 const [words, x, y, width] = args as [string, number, number, number | undefined];
                 text.push({ words, x, y, width, font: String(Reflect.get(target, "font")) });
               }
-              if (key === "fillRect" && ["#ddd4ba", "#988e7d", "#5b5d56", "#968b78", "#cbbfa8"].includes(color))
-                groundRects.push({ canvas, color, rect: args as number[] });
+              if (key === "fillRect") {
+                if (typeof style === "object") gradientFills.set(canvas, (gradientFills.get(canvas) ?? 0) + 1);
+                if (["#ddd4ba", "#988e7d", "#5b5d56", "#968b78", "#cbbfa8"].includes(color))
+                  groundRects.push({ canvas, color, rect: args as number[] });
+              }
             };
           }
           return Reflect.get(target, key);
@@ -157,6 +163,7 @@ it.each([[1280, 800], [390, 844]])("omits the back-facing terminal fascia at the
 });
 
 it.each([
+  ["lawns, park grass and asphalt", ["#8fc66a", "#9bd070", "#5b6067"]],
   ["West Street", ["#c4baa4", "#685843"]],
   ["East Street", ["#ddd4ba", "#988e7d"]],
   ["Cedar Lane", ["#968b78", "#cbbfa8"]],
@@ -164,6 +171,14 @@ it.each([
 ])("paints %s on the existing ground canvas", (_name, colors) => {
   const canvas = paint.get(town.groundCanvas)!;
   for (const color of colors) expect(canvas.has(color)).toBe(true);
+});
+
+it("uses the live asphalt and brick colours on their existing textures", () => {
+  expect(gradientFills.get(town.groundCanvas)).toBe(1);
+  const walk = town.group.getObjectByName("brick-walk") as Mesh<Mesh["geometry"], MeshLambertMaterial>;
+  expect(paint.get(walk.material.map!.image)).toEqual(
+    new Set(["#a89684", "#b9664c", "#ad5c45", "#c27458", "#b56a52", "#a65843", "#c07a5f"]),
+  );
 });
 
 it.each([
@@ -199,6 +214,14 @@ it("preserves the town draw and shadow budget and a single instanced maple crown
   const crown = town.group.getObjectByName("maple-crowns");
   expect(crown).toBeInstanceOf(InstancedMesh);
   expect(triangles(crown as Mesh)).toBe(200);
+  const maples = crown as InstancedMesh;
+  expect(maples.geometry.hasAttribute("color")).toBe(false);
+  const palette = new Set<string>(), color = new Color();
+  for (let i = 0; i < maples.count; i++) {
+    maples.getColorAt(i, color);
+    palette.add(color.getHexString());
+  }
+  expect(palette).toEqual(new Set(FALL.map((hex) => hex.slice(1))));
   expect(town.colliders.circles.some(({ x, z }) => x === 68 && z === -46)).toBe(true);
 });
 
@@ -333,41 +356,39 @@ it("keeps the refuge nose between the crossing bars in the existing markings pas
   }
 });
 
-it("keeps the post office pennants in two short groups on each civic span", () => {
+it("fills all twelve Main Street spans with flags in the live five-colour cycle", () => {
   const mesh = town.group.getObjectByName("bunting") as Mesh;
-  const { position, sway } = mesh.geometry.attributes;
-  for (const [start, end, direction] of [[21.9, 41, -1], [35.9, 52, 1]]) {
-    const flags: number[] = [];
-    for (let i = 2; i < position.count; i += 3) {
-      const x = position.getX(i);
-      if (Math.sign(sway.getX(i)) !== direction || x <= start || x >= end) continue;
-      expect(position.getY(i - 1) - position.getY(i)).toBeCloseTo(0.30, 1);
-      expect(Math.hypot(position.getX(i - 1) - position.getX(i - 2),
-        position.getZ(i - 1) - position.getZ(i - 2))).toBeCloseTo(0.30);
-      flags.push(x);
+  const { position, sway, color } = mesh.geometry.attributes;
+  const palette = ["c8392f", "f6ecd9", "e8833a", "2f6b4f", "f2b440"];
+  const lengths: number[] = [];
+  let nextSpan = true, flags = 0;
+  for (let i = 2; i < position.count; i += 3) {
+    if (sway.getX(i) === 0) {
+      nextSpan = true;
+      continue;
     }
-    expect(flags).toHaveLength(12);
-    expect(flags[6] - flags[5]).toBeGreaterThan(2);
+    if (nextSpan) lengths.push(0);
+    else expect(Math.hypot(position.getX(i) - position.getX(i - 3), position.getZ(i) - position.getZ(i - 3))).toBeCloseTo(0.66, 4);
+    nextSpan = false;
+    lengths[lengths.length - 1]++;
+    expect(new Color().fromBufferAttribute(color, i).getHexString()).toBe(palette[flags++ % palette.length]);
   }
-  expect(triangles(mesh) - 713).toBeLessThanOrEqual(14);
+  expect(lengths).toHaveLength(12);
+  expect(Math.min(...lengths)).toBeGreaterThanOrEqual(22);
+  expect(triangles(mesh)).toBeLessThanOrEqual(713);
 });
 
-it("frames both sides of the post office plaque in the fixed phone view", () => {
-  const aspect = 390 / 844, fov = 2 * Math.atan(Math.tan(Math.PI * 48 / 360) / aspect) * 180 / Math.PI;
-  const camera = new PerspectiveCamera(fov, aspect, 0.1, 900);
-  camera.position.set(33.3, 2.65, -12.05);
-  camera.lookAt(30, 2.3, 0.45);
-  camera.updateMatrixWorld(true);
-  const { position, sway } = (town.group.getObjectByName("bunting") as Mesh).geometry.attributes;
-  const sides = [0, 0];
-  for (let i = 2; i < position.count; i += 3) {
-    const x = position.getX(i);
-    if (sway.getX(i) >= 0 || x <= 22 || x >= 38.2) continue;
-    const tip = new Vector3().fromBufferAttribute(position, i).project(camera);
-    if (tip.x >= -1 && tip.x < -0.815) sides[0]++;
-    if (tip.x <= 1 && tip.x > 0.69) sides[1]++;
+it("keeps the post office lettering clear of the restored bunting from the phone approach", () => {
+  const mesh = town.group.getObjectByName("bunting")!;
+  const plaque = meshes.find((m) => (m.material as MeshBasicMaterial).map?.name === "U.S. Post Office")!;
+  const eye = new Vector3(33.3, 2.65, -12.05);
+  for (const x of [-3.3, -2.2, -1.1, 0, 1.1, 2.2, 3.3]) {
+    for (const y of [-0.35, 0, 0.35]) {
+      const delta = plaque.localToWorld(new Vector3(x, y, 0)).sub(eye);
+      const ray = new Raycaster(eye, delta.clone().normalize(), 0, delta.length());
+      expect(ray.intersectObject(mesh)).toHaveLength(0);
+    }
   }
-  expect(sides).toEqual([2, 2]);
 });
 
 it("moves the pier maple's trunk and crown with its circular footprint", () => {
@@ -385,7 +406,7 @@ it("moves the pier maple's trunk and crown with its circular footprint", () => {
     }
   }
   expect(poses).toHaveLength(1);
-  expect(poses[0]).toBeCloseTo(-37.65369, 4);
+  expect(poses[0]).toBeCloseTo(-34.65369, 4);
   expect(town.colliders.circles.some(c => Math.abs(c.x - poses[0]) < 0.001 && c.z === -61.8 && c.r === 0.2975)).toBe(true);
 });
 

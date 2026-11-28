@@ -20,7 +20,6 @@ import { EXIT_HAZE, EXIT_MEADOW, EXIT_PREVIEW_LENGTH, EXIT_VERGE, exitToTown, ma
 import { HARBOR_SURF, SURF_SPOT } from "./surf";
 import { ROAD_EDITION } from "../../content/road";
 import { makeGateSilhouette } from "../road/gates";
-import { previewCones } from "../road/props";
 import { FIRST_GATE } from "../road/run";
 import { Track, type RoadOpening } from "../road/track";
 import { LOCATIONS } from "../../content/locations";
@@ -68,7 +67,7 @@ export { buildTownLedges } from "../townCollision";
 const PPM = 6; // ground texture pixels per metre
 const GW = WORLD.maxX - WORLD.minX, GD = WORLD.maxZ - SEA_Z + 2;
 const G0Z = SEA_Z - 2;
-const OUTER_GRASS = MAPLE_BLOCKS ? "#9fa977" : "#7fb85e";
+const OUTER_GRASS = "#7fb85e";
 const OUTER_GRASS_ORIGIN = { x: 35, z: SEA_Z + 1 + 320 };
 // Keep both surfaces beyond the town haze when the camera looks down the crest's shallow slope.
 const WEST_BACKDROP_EXTENSION = ROAD_EDITION.enabled ? 160 : 0;
@@ -77,10 +76,6 @@ const MAIN_CROSSINGS = [-50, 22, 100];
 const MAIN_CROSSING_HALF = 1.6;
 const BASIN_RADIUS = 3.6;
 const APRON_RADIUS = BASIN_RADIUS + 0.55;
-const ROAD_CROWN = [
-  [0, "#424d54"], [0.16, "#535e65"], [0.38, "#5e6870"], [0.5, "#616a70"],
-  [0.62, "#5e6870"], [0.84, "#535e65"], [1, "#424d54"],
-] as const;
 /** Open grass between the town's west edge and the foot of the hills beyond it (m). */
 const WEST_MEADOW = 40;
 /** The letters' colour on a building's printed sign: its trim, or a dark one when the trim is too pale to read on the
@@ -155,7 +150,7 @@ export function buildTown(): Town {
   outer.position.set(OUTER_GRASS_ORIGIN.x, EXIT_MEADOW.y, OUTER_GRASS_ORIGIN.z);
   outer.receiveShadow = true;
   group.add(outer);
-  const hillColors = MAPLE_BLOCKS ? ["#90946e", "#818e78", "#788d8b"] : ["#79ad5a"];
+  const hillColors = MAPLE_BLOCKS ? ["#79ad5a", "#72a656", "#69a065"] : ["#79ad5a"];
   const hillMats = hillColors.map((color) => mat(color, { flat: true }));
   const westHills: [THREE.BufferGeometry, string][] = [];
   for (let i = 0; i < 26; i++) {
@@ -212,8 +207,8 @@ export function buildTown(): Town {
         float shore = ${mapleBay
           ? `smoothstep(0.0, 15.0, ${(SEA_Z + 1).toFixed(1)} - vW.z)`
           : `smoothstep(${(SEA_Z + 1).toFixed(1)}, ${(SEA_Z - 14).toFixed(1)}, vW.z)`};
-        vec3 deep = ${mapleBay ? "vec3(0.075, 0.375, 0.46)" : "vec3(0.13,0.47,0.62)"};
-        vec3 shallow = ${mapleBay ? "vec3(0.40, 0.69, 0.62)" : "vec3(0.35,0.78,0.80)"};
+        vec3 deep = vec3(0.13, 0.47, 0.62);
+        vec3 shallow = ${mapleBay ? "vec3(0.36, 0.76, 0.76)" : "vec3(0.35,0.78,0.80)"};
         vec3 c = mix(shallow, deep, shore);
         float w = sin(vW.x*0.35 + uTime*1.3 + sin(vW.z*0.2)) * sin(vW.z*0.42 - uTime*1.1);
         c += ${mapleBay ? "vec3(0.065, 0.080, 0.072)" : "vec3(0.09)"} * smoothstep(0.5, 1.0, w);
@@ -223,11 +218,11 @@ export function buildTown(): Town {
         float glint = ${mapleBay
           ? "smoothstep(0.70, 0.94, w) * smoothstep(0.32, 0.84, chop)"
           : "pow(max(0.0, sin(vW.x*2.1 + uTime*2.4) * sin(vW.z*1.7 - uTime*2.0) * sin(vW.x*0.5 - vW.z*0.6 + uTime)), 18.0)"};
-        c += ${mapleBay ? "vec3(0.27, 0.25, 0.19)" : "vec3(0.55)"} * glint * (0.4 + 0.6 * shore);
+        c += vec3(0.55) * glint * (0.4 + 0.6 * shore);
         // the sand under the shallows, the foam along the waterline as it washes up and down the beach (water.ts)
         ${mapleBay ? SHORE_GLSL("vec3(0.95, 0.96, 0.89)", "vec3(0.72, 0.62, 0.46)") : SHORE_GLSL()}
         float dist = length(vW.xz - (cameraPosition + uBayOffset).xz);
-        c = mix(c, uFog, smoothstep(${mapleBay ? "90.0, 255.0" : "160.0, 420.0"}, dist));
+        c = mix(c, uFog, smoothstep(160.0, 420.0, dist));
         gl_FragColor = vec4(c, 1.0); }`,
   });
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(900 + WEST_BACKDROP_EXTENSION, 320, 90 + WEST_BACKDROP_EXTENSION / 10, 32), seaMat);
@@ -258,7 +253,7 @@ export function buildTown(): Town {
   const meadow = grade(OUTER_GRASS);
   const roadOpening = ROAD_EDITION.enabled ? Track.opening(meadow) : undefined;
   if (roadOpening) {
-    const parts = [...Track.previewParts(roadOpening, meadow), previewCones(roadOpening), makeGateSilhouette(FIRST_GATE)];
+    const parts = [...Track.previewParts(roadOpening, meadow), makeGateSilhouette(FIRST_GATE)];
     const geometry = mergeGeometries(parts, false)!;
     parts.forEach((part) => part.dispose());
     const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
@@ -286,7 +281,8 @@ export function buildTown(): Town {
   addSquareAndMarket(M, colliders, group, r, photo);
   const noticeboard = makeNoticeboard();
   group.add(noticeboard.mesh);
-  colliders.addBox(BOARD.x, BOARD.z, BOARD.width, BOARD.depth, "edge");
+  const { min, max } = noticeboard.footprint;
+  colliders.addBox(BOARD.x, BOARD.z, max.x - min.x, max.z - min.z, "edge");
   addHarbor(M, colliders, group, r, photo);
   const island = LIGHTHOUSE_ISLAND;
   const tower = island?.center ?? LIGHTHOUSE;
@@ -724,15 +720,12 @@ function drawGround(): HTMLCanvasElement {
   for (const rd of ROADS) roadRect(x, rd, rd.w / 2 + SIDEWALK, P.sidewalk);
   for (const rd of ROADS) roadRect(x, rd, rd.w / 2 + SIDEWALK - 0.25, P.sidewalkInner);
   // roads
+  for (const rd of ROADS) roadRect(x, rd, rd.w / 2, P.road);
   const vs = ROADS.filter((d) => d.x1 === d.x2), hs = ROADS.filter((d) => d.z1 === d.z2);
   const junctions: { v: Road; h: Road }[] = [];
   for (const v of vs) for (const h of hs) {
     if (v.x1 < h.x1 - 1 || v.x1 > h.x2 + 1 || h.z1 < v.z1 - 1 || h.z1 > v.z2 + 1) continue;
     junctions.push({ v, h });
-  }
-  for (const rd of ROADS) {
-    if (MAPLE_BLOCKS) paintRoad(rd);
-    else roadRect(x, rd, rd.w / 2, P.road);
   }
   // markings (blocks style: drawn as geometry by addMarkings, sharp up close)
   for (const rd of STYLED ? ROADS : []) {
@@ -813,61 +806,14 @@ function drawGround(): HTMLCanvasElement {
   if (STYLED) groundExtras(x, toC, PPM);
   return c;
 
-  function paintRoad(rd: Road) {
-    const horiz = rd.z1 === rd.z2, half = rd.w / 2;
-    const crown = horiz
-      ? x.createLinearGradient(...toC(rd.x1, rd.z1 - half), ...toC(rd.x1, rd.z1 + half))
-      : x.createLinearGradient(...toC(rd.x1 - half, rd.z1), ...toC(rd.x1 + half, rd.z1));
-    for (const [offset, color] of ROAD_CROWN) crown.addColorStop(offset, color);
-    roadRect(x, rd, half, crown);
-
-    const start = horiz ? Math.min(rd.x1, rd.x2) : Math.min(rd.z1, rd.z2);
-    const end = horiz ? Math.max(rd.x1, rd.x2) : Math.max(rd.z1, rd.z2);
-    const openings: [number, number][] = [];
-    for (const { v, h } of junctions) {
-      if (rd !== v && rd !== h) continue;
-      const center = horiz ? v.x1 : h.z1;
-      const extent = (horiz ? v.w : h.w) / 2 + CROSSING_APPROACH;
-      openings.push([center - extent, center + extent]);
-    }
-    if (rd.name === ROAD_EDITION.edge.street) {
-      for (const center of MAIN_CROSSINGS) openings.push([center - MAIN_CROSSING_HALF, center + MAIN_CROSSING_HALF]);
-      if (ROAD_EDITION.enabled) openings.push([start, ROAD_EDITION.edge.x]);
-    }
-    openings.sort(([a], [b]) => a - b);
-    openings.push([end, end]);
-
-    // Lay base asphalt over the crown at openings and the road ends, fading over the last two metres of each span.
-    const base = horiz
-      ? x.createLinearGradient(...toC(start, rd.z1), ...toC(end, rd.z1))
-      : x.createLinearGradient(...toC(rd.x1, start), ...toC(rd.x1, end));
-    const stop = (at: number, color: string) => base.addColorStop((at - start) / (end - start), color);
-    const clear = P.road + "00";
-    let from = start;
-    stop(start, P.road);
-    for (const [openStart, openEnd] of openings) {
-      const to = Math.min(end, openStart);
-      if (to > from) {
-        const feather = Math.min(2, (to - from) / 2);
-        stop(from, P.road);
-        stop(from + feather, clear);
-        stop(to - feather, clear);
-        stop(to, P.road);
-      }
-      from = Math.max(from, openEnd);
-    }
-    stop(end, P.road);
-    roadRect(x, rd, half, base);
-  }
-
-  function rectW(x: CanvasRenderingContext2D, ax: number, az: number, bx: number, bz: number, col: string | CanvasGradient) {
+  function rectW(x: CanvasRenderingContext2D, ax: number, az: number, bx: number, bz: number, col: string) {
     const [x0, z0] = toC(Math.min(ax, bx), Math.min(az, bz)), [x1, z1] = toC(Math.max(ax, bx), Math.max(az, bz));
     x.fillStyle = col; x.fillRect(x0, z0, x1 - x0, z1 - z0);
   }
   function rectFill(x: CanvasRenderingContext2D, cx: number, cz: number, w: number, d: number) {
     const [x0, z0] = toC(cx, cz); x.fillRect(x0, z0, w * PPM, d * PPM);
   }
-  function roadRect(x: CanvasRenderingContext2D, rd: Road, half: number, col: string | CanvasGradient) {
+  function roadRect(x: CanvasRenderingContext2D, rd: Road, half: number, col: string) {
     rectW(x, Math.min(rd.x1, rd.x2) - (rd.x1 === rd.x2 ? half : 0), Math.min(rd.z1, rd.z2) - (rd.z1 === rd.z2 ? half : 0),
       Math.max(rd.x1, rd.x2) + (rd.x1 === rd.x2 ? half : 0), Math.max(rd.z1, rd.z2) + (rd.z1 === rd.z2 ? half : 0), col);
   }
@@ -1584,9 +1530,9 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
   }
   if (b.id === "cafe") {
     for (const s of [-1, 1]) cafeTable(M, col, dx + t[0] * s * 3.4 + n[0] * 3.2, dz + t[1] * s * 3.4 + n[1] * 3.2, "#e8743b");
-    // A-frame chalkboard
-    M.add("board", mat("#2f3a33"), boxGeo(0.8, 1, 0.1, 0, 0.55, 0).rotateX(0.2).rotateY(rotY).translate(dx + t[0] * 1.8 + n[0] * 1.6, 0, dz + t[1] * 1.8 + n[1] * 1.6));
-    col.addBox(dx + t[0] * 1.8 + n[0] * 1.6, dz + t[1] * 1.8 + n[1] * 1.6, Math.abs(t[0]) * 0.9 + Math.abs(n[0]) * 0.45, Math.abs(t[1]) * 0.9 + Math.abs(n[1]) * 0.45);
+    const boardX = dx + t[0] * 1.8 + n[0] * 1.6, boardZ = dz + t[1] * 1.8 + n[1] * 1.6;
+    cafeChalkboard(M, boardX, boardZ, rotY);
+    col.addBox(boardX, boardZ, Math.abs(t[0]) * 0.9 + Math.abs(n[0]) * 0.45, Math.abs(t[1]) * 0.9 + Math.abs(n[1]) * 0.45);
   }
   if (b.id === "bank") {
     // the columns either side of the door, outside the bank's name (at 2.2 m they stood in front of its first and last
@@ -1667,6 +1613,30 @@ function displayGlassMaterial() {
 /** A shop window that stands out half a metre from the wall: a riser under it, the shop's colour round it, a lit back
  *  wall and a display floor inside, the goods (GOODS) on show, and clear glass in front. `o` is the window's place
  *  along the facade, `y0` its sill; `k` counts the shop's display windows (they alternate what they show). */
+/** The café's unlettered A-frame. The slate and chalk shapes bake with the street geometry. */
+function cafeChalkboard(M: Merger, x: number, z: number, rotY: number) {
+  const place = (geo: THREE.BufferGeometry) => geo.translate(0, 0.55, 0).rotateX(0.2).rotateY(rotY).translate(x, 0, z);
+  const slateWidth = 0.70;
+  M.add("board", mat("#65432f"), place(boxGeo(0.8, 1, 0.1, 0, 0, 0)));
+  M.addVisual("cafe-chalk-slate", mat("#233440"), place(new THREE.PlaneGeometry(slateWidth, 0.87).translate(0, 0, 0.051)));
+
+  const cup = new THREE.Shape().moveTo(0, -26).lineTo(40, -26)
+    .quadraticCurveTo(38, -55, 20, -55).quadraticCurveTo(2, -55, 0, -26).closePath();
+  cup.holes.push(new THREE.Path().moveTo(4, -30).lineTo(36, -30)
+    .quadraticCurveTo(34, -51, 20, -51).quadraticCurveTo(6, -51, 4, -30).closePath());
+  const handle = new THREE.Shape().moveTo(39, -28).bezierCurveTo(63, -21, 62, -49, 34, -46)
+    .lineTo(36, -42).bezierCurveTo(55, -44, 57, -27, 39, -32).closePath();
+  const steam = new THREE.Shape().moveTo(18, -17).bezierCurveTo(29, -9, 10, -8, 23, 0)
+    .quadraticCurveTo(26, 1, 26, -3).bezierCurveTo(15, -9, 34, -10, 20, -21)
+    .quadraticCurveTo(16, -22, 18, -17).closePath();
+  const chalk = new THREE.ShapeGeometry([cup, handle, steam], 5);
+  chalk.computeBoundingBox();
+  const { min, max } = chalk.boundingBox!;
+  const scale = slateWidth / (2 * (max.x - min.x));
+  chalk.translate(-(min.x + max.x) / 2, -(min.y + max.y) / 2, 0).scale(scale, scale, 1).translate(0, 0, 0.052);
+  M.addVisual("cafe-chalk-cup", mat("#edc66f"), place(chalk));
+}
+
 function shopWindow(b: BuildingDef, M: Merger, col: Colliders, fx: number, fz: number, hd: number, o: number, ww: number, wh: number, y0: number, trimMat: THREE.Material, frameMat: THREE.Material, k: number) {
   const D = 0.5, tx = -fz, tz = fx, rot = Math.atan2(fx, fz);
   const px = b.x + fx * hd + tx * o, pz = b.z + fz * hd + tz * o;
@@ -2279,11 +2249,7 @@ function addTrees(group: THREE.Group, col: Colliders, r: () => number, photo: Ad
       // the one in Maggie's drive moves to the west of it, out of the conversation camera's view (it frames from the east)
       add(inDrive(tx, tz, 1.6) ? CEDAR_DRIVE.x1 - 3.2 : tx, tz, 0.9);
     }
-    if (!nearIntersection(x, -61.5)) {
-      const tx = x + 5 + r() * 2;
-      // Open the pier sightline. Both instances and the footprint are built from this position.
-      add(tx - (MAPLE_BLOCKS && x === -40 ? 3 : 0), -61.8, 0.85);
-    }
+    if (!nearIntersection(x, -61.5)) add(x + 5 + r() * 2, -61.8, 0.85);
   }
   // park
   for (let i = 0; i < 26; i++) {
@@ -2341,26 +2307,11 @@ function addTrees(group: THREE.Group, col: Colliders, r: () => number, photo: Ad
     new THREE.IcosahedronGeometry(0.9, 0).scale(0.76, 1.04, 0.86).translate(0.92, 4.34, 0.02),
     lowLobe(),
   ], false)!;
-  if (!STYLED) {
-    // Vertex shade multiplies each instance's fall colour. Copper's underplane becomes russet.
-    const copper = new THREE.Color("#d67d41"), shade = new THREE.Color("#945034");
-    shade.r /= copper.r; shade.g /= copper.g; shade.b /= copper.b;
-    leafGeo.computeVertexNormals();
-    const normal = leafGeo.getAttribute("normal"), colors = new Float32Array(normal.count * 3);
-    for (let i = 0; i < normal.count; i++) {
-      const sun = THREE.MathUtils.clamp(normal.getY(i) * 1.5 + 0.1, 0, 1);
-      colors[i * 3] = THREE.MathUtils.lerp(shade.r, 1, sun);
-      colors[i * 3 + 1] = THREE.MathUtils.lerp(shade.g, 1, sun);
-      colors[i * 3 + 2] = THREE.MathUtils.lerp(shade.b, 1, sun);
-    }
-    leafGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-  }
   const trunks = new THREE.InstancedMesh(trunkGeo, mat(STYLED ? "#7a5236" : "#70543e"), n);
-  const leaves = new THREE.InstancedMesh(leafGeo, STYLED ? canopyMaterial() : swaying(new THREE.MeshLambertMaterial({ flatShading: true, vertexColors: true })), n);
+  const leaves = new THREE.InstancedMesh(leafGeo, STYLED ? canopyMaterial() : swaying(new THREE.MeshLambertMaterial({ flatShading: true })), n);
   trunks.name = "maple-trunks"; leaves.name = "maple-crowns";
   // maples in their fall colours (one in eight has not turned yet)
   const palette = STYLED ? ["#d9542b", "#e8833a", "#f2b440", "#c8402f", "#7fae4a", "#5f9e46", "#e0692c", "#b8d05a"] : FALL;
-  const fallTint = ["#d67d41", "#dba751", "#dba751", "#c8402f", "#dba751", "#b5382c", "#d67d41", "#9bb04a"];
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3();
   spots.forEach(([x, z, sc], i) => {
     const own = i >= town, rr = own ? ring : r;
@@ -2370,7 +2321,7 @@ function addTrees(group: THREE.Group, col: Colliders, r: () => number, photo: Ad
     leaves.setMatrixAt(i, m4);
     // (the ring's maples have all turned: they stand against the slate, not among the street's greens)
     const leafCol = own ? FALL[Math.floor(rr() * 7)] : palette[Math.floor(r() * palette.length)];
-    leaves.setColorAt(i, STYLED ? grade(leafCol) : new THREE.Color(fallTint[FALL.indexOf(leafCol)]));
+    leaves.setColorAt(i, STYLED ? grade(leafCol) : new THREE.Color(leafCol));
     if (own) { col.addCircle(x, z, 0.35 * sc); return; }
     treeSpots.push({ x, z, s: sc, color: leafCol });
     if (["#d9542b", "#c8402f", "#b5382c", "#e0692c"].includes(leafCol)) photo("maple", x, 3.2 * s.y, z);

@@ -14,6 +14,10 @@ function mergeCar(instance: THREE.Group, omit: readonly string[] = []) {
     const mesh = obj as THREE.Mesh;
     if (!mesh.isMesh || omit.includes(mesh.name)) return;
     const part = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
+    if (omit.length && !part.hasAttribute("carPaint")) {
+      // The SUV's spare is part of the body draw but keeps its original rubber and hub.
+      part.setAttribute("carPaint", new THREE.BufferAttribute(new Float32Array(part.getAttribute("position").count), 1));
+    }
     (mesh.name.startsWith("wheel-") ? wheels : housings).push(part);
   });
   const start = housings.reduce((n, part) => n + part.getAttribute("position").count, 0);
@@ -49,14 +53,14 @@ function finishStandCab(instance: THREE.Group) {
 }
 
 class TrafficBatch {
-  private bodies = new Map<CarModelName, { mesh: THREE.InstancedMesh; count: number }>();
+  private bodies = new Map<CarModelName, { mesh: THREE.InstancedMesh; slotCars: Int8Array; count: number }>();
   private wheels: THREE.InstancedMesh[];
-  private entries: { car: TrafficCar; wheelMatrices: THREE.Matrix4[]; angle: number; radius: number }[] = [];
+  private entries: { car: TrafficCar; paint: THREE.Color; wheelMatrices: THREE.Matrix4[]; angle: number; radius: number }[] = [];
   private matrix = new THREE.Matrix4();
   private rotation = new THREE.Matrix4();
 
   constructor(cars: Ambient["traffic"], models: CarModel[]) {
-    // The four everyday models have the same left and right wheel geometry. Pack all their wheels into two draws.
+    // The everyday models share left and right wheel geometry. Pack all their wheels into two draws.
     const first = models[0].createInstance();
     this.wheels = models[0].entry.wheelNodes.slice(0, 2).map((name) => {
       const wheel = first.getObjectByName(name) as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
@@ -68,16 +72,17 @@ class TrafficBatch {
       let wheelMatrices = poses.get(car.model);
       if (!wheelMatrices) {
         const { wheelNodes } = model.entry;
-        const instance = model.createInstance(car.color);
+        const instance = model.createInstance(undefined, true);
         const geometry = mergeCar(instance, wheelNodes);
         const slots = cars.filter((other) => other.model === car.model).length;
         const mesh = this.instances(geometry, body(instance).material, slots, `traffic-${car.model}`);
-        this.bodies.set(car.model, { mesh, count: 0 });
+        mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(slots * 3), 3).setUsage(THREE.DynamicDrawUsage);
+        this.bodies.set(car.model, { mesh, slotCars: new Int8Array(slots).fill(-1), count: 0 });
         wheelMatrices = wheelNodes.map((name) => instance.getObjectByName(name)!.matrixWorld.clone());
         poses.set(car.model, wheelMatrices);
       }
       car.batchBody = this.bodies.get(car.model)!.mesh;
-      this.entries.push({ car, wheelMatrices, angle: 0, radius: 0.3 * model.entry.scale[2] });
+      this.entries.push({ car, paint: new THREE.Color(car.color), wheelMatrices, angle: 0, radius: 0.3 * model.entry.scale[2] });
     });
   }
 
@@ -95,11 +100,19 @@ class TrafficBatch {
     let wheels = 0;
     for (const batch of this.bodies.values()) batch.count = 0;
     for (const entry of this.entries) {
-      const { car, wheelMatrices, radius } = entry;
+      const { car, paint, wheelMatrices, radius } = entry;
       if (!car.mesh.visible) continue;
       car.mesh.updateMatrix();
       const batch = this.bodies.get(car.model)!;
-      if (!car.damagedBody) batch.mesh.setMatrixAt(batch.count++, car.mesh.matrix);
+      if (!car.damagedBody) {
+        const { mesh } = batch, slot = batch.count++;
+        mesh.setMatrixAt(slot, car.mesh.matrix);
+        if (batch.slotCars[slot] !== car.index) {
+          batch.slotCars[slot] = car.index;
+          mesh.setColorAt(slot, paint);
+          mesh.instanceColor!.needsUpdate = true;
+        }
+      }
       entry.angle = (entry.angle + car.speed * dt / radius) % (2 * Math.PI);
       this.rotation.makeRotationX(entry.angle);
       for (let i = 0; i < wheelMatrices.length; i++) {

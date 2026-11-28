@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { carModelEntry, cacheCarModel, type CarModel, type CarModelName, type ExteriorCarModels } from "./carModels";
+import { bakeCarPaint, carModelEntry, cacheCarModel, type CarModel, type CarModelName, type ExteriorCarModels } from "./carModels";
 import { CAR_PALETTE_FILE, EXTERIOR_CAR_NAMES, FLEET_FILES } from "./carFleet";
 import { decodeFleetPack } from "../fleetPack";
 import { activeFleetTransfer, fetchCarBytes, type FleetTransfer } from "../fleetTransfer";
@@ -58,6 +58,43 @@ let attempt: ReturnType<typeof createLoader> | undefined;
 let material: THREE.MeshLambertMaterial | undefined;
 const packs = new WeakMap<FleetTransfer, Promise<Map<string, ArrayBuffer> | undefined>>();
 
+function carMaterial(map: Palette) {
+  const shared = new THREE.MeshLambertMaterial({ map, vertexColors: true, side: THREE.DoubleSide });
+  shared.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", `#include <common>
+        #ifdef USE_INSTANCING_COLOR
+          attribute float carPaint;
+        #endif`)
+      .replace("#include <color_vertex>", `#include <color_vertex>
+        #ifdef USE_INSTANCING_COLOR
+          vColor.rgb = color + carPaint * instanceColor;
+        #endif`);
+  };
+  return shared;
+}
+
+function makePaintGeometry(source: THREE.BufferGeometry, paintColumn: number) {
+  const geometry = source.clone();
+  const uv = geometry.getAttribute("uv"), colors = geometry.getAttribute("color");
+  const weights = new Float32Array(uv.count);
+  const trimLight = new THREE.Color("#9296a7"), trimShade = new THREE.Color("#777c91"), trim = new THREE.Color();
+  for (let i = 0; i < uv.count; i++) {
+    const column = Math.floor(uv.getX(i) * 16), y = uv.getY(i);
+    if (column === paintColumn && y >= 0.25 && y < 0.5) {
+      colors.setXYZ(i, 0, 0, 0);
+      weights[i] = 1; // The solid body paint is shaded by the model's lighting.
+    } else if (column === 7 && y >= 0.5 && y < 0.75) {
+      trim.copy(trimLight).lerp(trimShade, (y - 0.5) * 4).multiplyScalar(0.44);
+      colors.setXYZ(i, trim.r, trim.g, trim.b);
+      weights[i] = 0.56;
+    } else continue;
+    uv.setXY(i, 12.5 / 16, 8.5 / 16); // White texel for the repainted swatches.
+  }
+  geometry.setAttribute("carPaint", new THREE.BufferAttribute(weights, 1));
+  return geometry;
+}
+
 function unpack(transfer: FleetTransfer) {
   let pack = packs.get(transfer);
   if (!pack) {
@@ -102,7 +139,7 @@ async function parse(entry: CarModel["entry"], bytes: ArrayBuffer, { loader, pal
   for (const wheel of entry.wheelNodes) {
     if (!(scene.getObjectByName(wheel) as THREE.Mesh | undefined)?.isMesh) throw new Error(`Missing ${wheel} in ${entry.file}`);
   }
-  material ??= new THREE.MeshLambertMaterial({ map, vertexColors: true, side: THREE.DoubleSide });
+  material ??= carMaterial(map);
   scene.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
     if (!mesh.isMesh) return;
@@ -120,28 +157,24 @@ async function parse(entry: CarModel["entry"], bytes: ArrayBuffer, { loader, pal
   scaled.add(scene);
   template.add(scaled);
   const painted = new Map<number, THREE.BufferGeometry>();
+  let paintGeometry: THREE.BufferGeometry | undefined;
   return {
     entry,
-    createInstance(paint) {
+    createInstance(paint, instancedPaint) {
       const instance = template.clone();
-      if (paint === undefined || entry.paintColumn === undefined) return instance;
+      if (entry.paintColumn === undefined || (paint === undefined && !instancedPaint)) return instance;
+      paintGeometry ??= makePaintGeometry(source.geometry, entry.paintColumn);
+      const body = instance.getObjectByName("body") as THREE.Mesh;
+      if (instancedPaint) { body.geometry = paintGeometry; return instance; }
       const color = new THREE.Color(paint);
       const key = color.getHex();
       let geometry = painted.get(key);
       if (!geometry) {
-        geometry = source.geometry.clone();
-        const uv = geometry.getAttribute("uv"), colors = geometry.getAttribute("color");
-        for (let i = 0; i < uv.count; i++) {
-          const y = uv.getY(i);
-          if (Math.floor(uv.getX(i) * 16) !== entry.paintColumn || y < 0.25 || y >= 0.5) continue;
-          // Replace only body paint with a white texel and the requested colour. Keep the kit's gradient.
-          const shade = 1 - (y - 0.25) * 1.35;
-          uv.setXY(i, 12.5 / 16, 8.5 / 16);
-          colors.setXYZ(i, shade * color.r, shade * color.g, shade * color.b);
-        }
+        geometry = paintGeometry.clone();
+        bakeCarPaint(geometry, color);
         painted.set(key, geometry);
       }
-      (instance.getObjectByName("body") as THREE.Mesh).geometry = geometry;
+      body.geometry = geometry;
       return instance;
     },
   };

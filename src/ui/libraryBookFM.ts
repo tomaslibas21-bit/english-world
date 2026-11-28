@@ -27,13 +27,13 @@ export function bindLibraryBookFM(game: GameApi, radio: Radio, host: LibraryBook
       if (stand) host.focusStand(); else host.focusWorld();
     });
   };
-  const open = (view: "shelf" | "reader", chair = game.libraryChair ?? null) => {
+  const open = (view: "shelf" | "reader", chair = game.libraryChair ?? null, bookId?: string) => {
     if (disposed || host.zone() !== "library" || (view === "reader" && game.libraryChair !== chair)) return;
     pendingFocus = null; version++;
     owned = true; openedChair = chair;
-    if (!(view === "shelf" ? radio.openLibraryShelf() : radio.openLibraryReader())) owned = false;
+    if (!(view === "shelf" ? radio.openLibraryShelf(bookId) : radio.openLibraryReader())) owned = false;
   };
-  const shelf = () => open("shelf");
+  const shelf = (bookId?: string) => open("shelf", undefined, bookId);
   const reader = (chair: number) => open("reader", chair);
   game.onLibraryShelf = shelf;
   game.onLibraryReader = reader;

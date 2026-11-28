@@ -57,11 +57,7 @@ try {
           ));
         }
         if (state.startsWith("shelf-")) {
-          const covers = picker.locator(".catalog-card[data-cover-expected]");
-          const count = await covers.count();
-          if (count <= 2) {
-            for (let i = 0; i < count; i++) await covers.nth(i).locator("img").waitFor({ state: "attached" });
-          }
+          await picker.locator('.carousel-slot[aria-current="true"] img').waitFor({ state: "attached" });
         }
         await page.evaluate(() => Promise.all([...document.querySelectorAll(".book-picker img, .book-glass-cover img")].map((img) => img.decode().catch(() => {}))));
         await shot(page, `${width}x${height}-${state}`);
@@ -122,10 +118,7 @@ try {
         await reader.locator("[data-book-settings]").click();
       };
       const detail = async () => {
-        const cover = picker.locator('[data-book="BOOK-CANT"]');
-        await cover.click();
-        const rail = picker.locator(".rail-action");
-        if (await rail.isVisible()) await rail.click();
+        await picker.locator("#cover-BOOK-CANT").click();
         await picker.locator("#chapter-BOOK-CANT-01").waitFor();
       };
       await openSet();
@@ -133,12 +126,13 @@ try {
       await page.getByRole("button", { name: "Laidos", exact: true }).click();
       assert.equal(await readout.textContent(), before);
       await page.getByRole("radio", { name: /Book FM/ }).click();
-      await picker.locator('[data-book="BOOK-CANT"] img').waitFor();
+      await picker.locator("#cover-BOOK-CANT").waitFor();
+      await picker.locator('.carousel-slot[aria-current="true"] img').waitFor();
       assert.equal(await picker.locator(".resume").count(), 0);
       if (width >= 1000) {
-        assert.equal(await picker.locator(".rail").count(), 0);
         const bounds = await picker.locator(".book-sheet").boundingBox();
-        assert.ok(bounds.width <= 720 && bounds.height <= 560);
+        const track = await picker.locator(".carousel-strip").boundingBox();
+        assert.ok(Math.abs(bounds.width - 880) <= 2 && Math.abs(track.width - 720) <= 2);
       }
       await capture("shelf-new");
       await detail();

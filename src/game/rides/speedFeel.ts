@@ -39,6 +39,8 @@ export class SpeedFeel {
   private townPoseHeld = false;
   private roadCamera?: PerspectiveCamera;
   private roadDelta = 0;
+  private roadStreaks = 0;
+  private roadDriving = false;
   private roadAmplitude = 0;
 
   constructor(stage: HTMLElement, private readonly cam: PerspectiveCamera, private readonly townMax: number, private readonly motion?: MediaQueryList) {
@@ -55,7 +57,7 @@ export class SpeedFeel {
       get fov() { return feel.roadCamera?.fov ?? cam.fov; },
       get baseFov() { return feel.roadCamera ? feel.roadCamera.fov - feel.roadDelta : feel.baseFov; },
       get fovDelta() { return feel.roadCamera ? feel.roadDelta : feel.fovDelta; },
-      get streakCount() { return feel.reducedMotion ? 0 : feel.tier * 2; },
+      get streakCount() { return feel.reducedMotion ? 0 : feel.roadCamera ? feel.roadStreaks : feel.tier * 2; },
       get windGain() { return feel.active ? audio.windGainTarget : 0; },
       get enginePitch() { return feel.active ? audio.carPitchTarget : 0; },
       get shakeAmplitude() { return feel.roadCamera ? feel.roadAmplitude : feel.amplitude; },
@@ -82,7 +84,12 @@ export class SpeedFeel {
 
   stepTown(dt: number, pace: number) { this.step(dt, pace, this.townMax); }
   stepTaxi(dt: number, pace: number, cruise: number) { this.step(dt, pace, cruise); }
-  stepRoad(dt: number, speed: number) { this.step(dt, speed, 28); }
+  stepRoad(dt: number, speed: number) {
+    this.roadDriving = true;
+    this.speed = speed;
+    this.active = true;
+    this.stepVisuals(dt, true);
+  }
 
   private step(dt: number, pace: number, max: number) {
     this.speed = pace;
@@ -131,7 +138,7 @@ export class SpeedFeel {
       else this.strips.style.setProperty("--speed-feel-strength", String(this.visualStrength));
     }
     const e = this.envelope;
-    if (!show) this.setTier(0);
+    if (!show || this.roadDriving) this.setTier(0);
     else if (e >= (this.tier === 2 ? 0.79 : 0.83)) this.setTier(2);
     else this.setTier(e >= (this.tier > 0 ? 0.55 : 0.59) ? 1 : 0);
   }
@@ -156,10 +163,11 @@ export class SpeedFeel {
   }
 
   /** RoadView presents its own camera, including the inherited part of its lens. */
-  presentRoad(camera: PerspectiveCamera, delta: number, amplitude: number) {
+  presentRoad(camera: PerspectiveCamera, delta: number, amplitude: number, streaks: number) {
     this.roadCamera = camera;
     this.roadDelta = delta;
     this.roadAmplitude = amplitude;
+    this.roadStreaks = streaks;
     // A frozen road view still presents when there is no driving step.
     this.onMotionChange();
   }
@@ -187,6 +195,7 @@ export class SpeedFeel {
   release() {
     this.onMotionChange();
     this.roadCamera = undefined;
+    this.roadDriving = false;
     if (this.speed || this.envelope) this.speed = this.envelope = 0;
     if (!this.active) return false;
     this.active = false;

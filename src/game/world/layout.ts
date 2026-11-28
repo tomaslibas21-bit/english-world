@@ -154,8 +154,10 @@ export const STALLS = [
 
 /** The everyday traffic mix, using Maple Harbor's usual paint colours. */
 export const TRAFFIC_CARS: readonly { model: CarModelName; color: string }[] = [
-  { model: "sedan", color: "#e45b4f" }, { model: "suv", color: "#4a7bb7" },
-  { model: "van", color: "#f2f2f2" }, { model: "pickup", color: "#6fbf73" },
+  { model: "sedan", color: "#ef594a" }, { model: "suv", color: "#4a8ee3" },
+  { model: "hatchback", color: "#fff1d6" }, { model: "pickup", color: "#78be59" },
+  { model: "sedan", color: "#f5c518" }, { model: "hatchback", color: "#49bcae" },
+  { model: "suv", color: "#9b5de5" }, { model: "pickup", color: "#aacbdf" },
 ];
 
 /** The passing cars (src/game/ambient.ts), right-hand traffic: eastbound on the south half of each east–west street,
@@ -194,20 +196,20 @@ export const PARKING_LOTS = [
 export const PARKED_CARS: CarPlacement[] = [
   { model: "sedan", x: -80, z: -4.2, rot: Math.PI / 2, color: "#e45b4f" },
   { model: "delivery", x: -30, z: -4.2, rot: Math.PI / 2, color: "#4a7bb7" }, // Main Street shops
-  { model: "suv", x: 34, z: -4.2, rot: Math.PI / 2, color: "#f2c14e" },
+  { model: "suv", x: 34, z: -4.2, rot: Math.PI / 2, color: "#f5c518" },
   { model: "pickup", x: 88, z: -11.8, rot: -Math.PI / 2, color: "#6fbf73" },
   { model: "van", x: -40, z: -11.8, rot: -Math.PI / 2, color: "#f4f4f4" },
-  { model: "suv", x: -60, z: 41.45, rot: Math.PI / 2, color: "#3d3d46" },
-  { model: "sedan", x: 30, z: 34.55, rot: -Math.PI / 2, color: "#b5838d" },
+  { model: "suv", x: -60, z: 41.45, rot: Math.PI / 2, color: "#53b6b0" },
+  { model: "hatchback", x: 30, z: 34.55, rot: -Math.PI / 2, color: "#dd8eaa" },
   { model: "pickup", x: -67.2, z: 20, rot: 0, color: "#e45b4f" },
   { model: "van", x: 3.25, z: 60, rot: Math.PI, color: "#4a7bb7" },
   { model: "sedan", x: 88, z: 41.45, rot: Math.PI / 2, color: "#f2c14e" },
   { model: "sedan", x: 78.5, z: 20, rot: 0, color: "#ffffff" },
-  { model: "suv", x: 82, z: 20, rot: 0, color: "#4a7bb7" },
+  { model: "hatchback", x: 82, z: 20, rot: 0, color: "#648ee3" },
   { model: "van", x: 86, z: 20, rot: 0, color: "#e45b4f" },
-  { model: "pickup", x: 90, z: 20, rot: 0, color: "#3d3d46" },
+  { model: "pickup", x: 90, z: 20, rot: 0, color: "#ab79bd" },
   { model: "police", x: 54.5, z: -11.8, rot: -Math.PI / 2, color: "#34495e" },
-  { model: "ambulance", x: 102.5, z: 34.65, rot: -Math.PI / 2, color: "#f4f4f4" }, // Oak Avenue, east of the clinic entrance
+  { model: "ambulance", x: 102.5, z: 34.56, rot: -Math.PI / 2, color: "#f4f4f4" }, // Oak Avenue, east of the clinic entrance
   { model: "firetruck", x: -80.35, z: 66.8, rot: Math.PI / 2, color: "#d94b3d" },
   { model: "garbage", x: -54, z: 73.2, rot: -Math.PI / 2, color: "#6fbf73" },
   TAXI,

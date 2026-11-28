@@ -11,7 +11,8 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 664 }, reducedMotion: "reduce" });
-  const start = { ...progress, place: { zone: "town", x: 32, z: -17.3, rot: Math.PI },
+  const readX = 34.65, readZ = -17.25;
+  const start = { ...progress, place: { zone: "town", x: readX, z: readZ, rot: Math.PI / 2 },
     settings: { ...progress.settings, textSize: 1.3, phoneCalls: false, textMessages: false } };
   await page.addInitScript(installTown, { key, progress: start });
   // Prior encounter with this sentence, already reviewed. Subsequent Save presses must preserve every field.
@@ -60,10 +61,10 @@ try {
   assert.equal(await page.locator(".hud .prompt").count(), 0);
   await page.evaluate(() => window.__ew.store.getState().setHud({ showTouch: false }));
   // Leave with the quest open, then approach again. Each new Read prompt folds it for that visit.
-  await page.evaluate(() => window.__ew.game.walkTo(32, -14));
-  await until(() => window.__ew.game.player.root.position.z > -14.8 && window.__ew.store.getState().hud.prompt?.kind !== "read");
+  await page.evaluate((z) => window.__ew.game.walkTo(31.5, z), readZ);
+  await until(() => window.__ew.game.player.root.position.x < 32.5 && window.__ew.store.getState().hud.prompt?.kind !== "read");
   await page.locator(".objective-card [aria-expanded=true]").waitFor();
-  await page.evaluate(() => window.__ew.game.walkTo(32, -17.3));
+  await page.evaluate(([x, z]) => window.__ew.game.walkTo(x, z), [readX, readZ]);
   await until(() => window.__ew.store.getState().hud.prompt?.kind === "read");
   await summary.waitFor();
   await until(() => !window.__ew.store.getState().hud.walking);
@@ -76,11 +77,14 @@ try {
       const { calls, triangles } = renderer.info.render;
       return { calls, triangles, ...renderer.info.memory };
     };
+    const clear = town.noticeboard.mesh.visible;
     town.noticeboard.mesh.visible = false;
     const hidden = draw();
     town.noticeboard.mesh.visible = true;
+    const visible = draw();
+    town.noticeboard.mesh.visible = clear;
     const { width, height } = town.noticeboard.mesh.material.map.image;
-    return { hidden, visible: draw(), voice: window.__ew.voice(), texture: [width, height] };
+    return { hidden, visible, clear, voice: window.__ew.voice(), texture: [width, height] };
   });
   const before = await measure();
   for (let visit = 0; visit < 10; visit++) {
@@ -91,6 +95,7 @@ try {
   }
   const after = await measure();
   for (const sample of [before, after]) {
+    assert.equal(sample.clear, true, "the entire board stays visible from its reading spot");
     assert.equal(sample.visible.calls - sample.hidden.calls, 1);
     assert.equal(sample.visible.triangles - sample.hidden.triangles, 36);
     assert.deepEqual(sample.texture, [768, 512]);

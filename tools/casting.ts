@@ -10,6 +10,8 @@ import { PHOTO_WALK_NPC } from "../src/content/photo-walk-lines";
 import { KEEPER_NPC, NPCS } from "../src/content/npcs";
 import { SITUATIONS } from "../src/content/situations";
 
+import { NARRATORS } from "./scene-voices";
+
 export interface Role { voice: string; style: string; note: string }
 
 /** Gemini's prebuilt voices with Google's one-word descriptions; the gender is how they usually sound. */
@@ -180,8 +182,11 @@ CAST[KEEPER_NPC] = AMBIENT.m;
 export function roleFor(voiceId: string): (Role & { who: string }) | null {
   if (!voiceId.startsWith("g_")) return null;
   const id = voiceId.slice(2);
+  if (id === "ad") return { voice: "Zubenelgenubi", style: "a warm American town-radio announcer, friendly and clearly paced",
+    note: "Warm, conversational delivery of Maple Harbor's English reading ads.", who: id };
   if (id === "coach_f" || id === "coach_m") return { ...COACH[id.slice(-1) as "f" | "m"], who: id };
   if (id === "amb_f" || id === "amb_m") return { ...AMBIENT[id.slice(-1) as "f" | "m"], who: id };
+  if (id === "narr_en" || id === "narr_lt") return { ...NARRATORS[id], who: id }; // the scene cards' narrators (tools/scene-voices.ts)
   if (RIDERS[id]) return { ...RIDERS[id], who: id };
   if (STREET[id]) return { ...STREET[id], who: id };
   return CAST[id] ? { ...CAST[id], who: id } : null;
