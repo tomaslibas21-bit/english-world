@@ -140,7 +140,7 @@ describe("the surf lesson", () => {
     expect(L.rideT).toBeLessThan(0.8);
     for (let n = 0; n < hz; n++) L.step(dt, left);
     expect(L.score.followed).toBe(0);
-    expect(L.x).toBeGreaterThan(gate.center + gate.half);
+    expect(L.x).toBeGreaterThan(gate.center);
     L.step(dt);
     L.step(dt, left);
     expect(L.lean).toBeLessThan(-0.1);
@@ -149,18 +149,23 @@ describe("the surf lesson", () => {
     const framesBeforeCrossing = Math.ceil(0.35 * hz) - 1;
     for (let n = 0; n < framesBeforeCrossing; n++) L.step(dt, left);
     expect(L.score.followed).toBe(0);
-    for (let n = 0; n < 3 && L.opening === gate; n++) L.step(dt, left);
-    expect(L.x).toBeLessThanOrEqual(gate.center + gate.half);
+    for (let n = 0; n < hz && L.opening === gate; n++) L.step(dt, left);
+    expect(L.x).toBeLessThanOrEqual(gate.center);
     expect(L.score.followed).toBe(1);
     expect(L.marks).toEqual(["first", "pending", "pending", "pending"]);
     expect(L.boostT).toBeCloseTo(0.6);
+    expect(L.clearedOpening).toBe(gate);
     expect(fx.filter((name) => name === "carve")).toHaveLength(1);
     expect(run.discarded).toBe(1);
     const resolvedAt = L.rideT;
     while (!L.opening && L.rideT - resolvedAt < 0.8) L.step(dt);
     expect(L.rideT - resolvedAt).toBeLessThan(0.8);
     expect(L.opening?.side).toBe(1);
+    expect(L.clearedOpening).toBe(gate);
     expect(said.at(-1)).toBe("lean_right");
+    while (L.rideT - resolvedAt < 0.61) L.step(dt);
+    expect(L.clearedOpening).toBeNull();
+    expect(fx.filter((name) => name === "carve")).toHaveLength(1);
   });
 
   it.each([30, 60])("at %i Hz idle audio adds no active seconds and a missed opening stays available", (hz) => {
@@ -175,6 +180,12 @@ describe("the surf lesson", () => {
     expect(L.score.seconds).toBe(0);
     expect(L.opening).toBe(gate);
     expect(L.foamTravel - from).toBeCloseTo(20);
+    const { d, x } = L, center = gate.center;
+    for (let n = 0; n < hz * 2; n++) L.step(dt);
+    expect(Math.abs(L.x - x)).toBeCloseTo(0.8);
+    expect(gate.center - center).toBeCloseTo(L.x - x);
+    expect(L.d).toBe(d);
+    expect(L.score.seconds).toBe(0);
     const wrong = { x: -1, y: 0, stroke: false, up: false };
     L.step(dt, wrong);
     expect(L.skidT).toBe(0.25);
@@ -193,22 +204,55 @@ describe("the surf lesson", () => {
     expect(fx.filter((name) => name === "carve")).toHaveLength(1);
   });
 
+  it("passes the near foam edge before the hold and center both qualify the carve", () => {
+    const dt = 1 / 60;
+    const { L } = play("beginner", { strokes: 3, up: 0.4 }, 1, 180, 0, { hz: 60, clip: 0, busy: false });
+    while (!L.opening && L.rideT < 0.8) L.step(dt);
+    const gate = L.opening!;
+    const lean = { x: gate.side, y: 0, stroke: false, up: false };
+    for (let frame = 0; frame < 20; frame++) L.step(dt, lean);
+    const offset = (L.x - gate.center) * gate.side;
+    expect(offset).toBeGreaterThan(-gate.half + 0.1);
+    expect(offset).toBeLessThan(0);
+    expect(L.score.followed).toBe(0);
+    while (L.opening === gate && L.rideT < 2) L.step(dt, lean);
+    expect((L.x - gate.center) * gate.side).toBeGreaterThanOrEqual(0);
+    expect(L.score.followed).toBe(1);
+  });
+
   it("puts the check-in in the shallows within 1.2 seconds of the final maneuver", () => {
     const hz = 60, dt = 1 / hz;
     const { L, said } = play("beginner", { strokes: 3, up: 0.4 }, 2, 180, 0, { hz, clip: 0, busy: true });
     const directions: number[] = [];
+    let atLimit = false;
     for (let n = 0; n < 6 * hz && L.marks[3] === "pending"; n++) {
       if (L.opening) {
         if (!directions.length || directions.at(-1) !== L.opening.side || L.marks[2] === "first") {
           if (directions.length < 3) directions.push(L.opening.side);
         }
+        if (!atLimit && L.marks[2] !== "pending") {
+          for (let i = 0; i < 2 * hz; i++) L.step(dt);
+          expect(L.d).toBeCloseTo(3.7);
+          atLimit = true;
+        }
         L.step(dt, { x: L.opening.side, y: 0, stroke: false, up: false });
       } else L.step(dt, { x: 0, y: L.todo?.do === "down" ? -1 : 0, stroke: false, up: false });
     }
     expect(directions).toEqual([-1, 1, -1]);
+    expect(atLimit).toBe(true);
     expect(L.marks).toEqual(["first", "first", "first", "first"]);
+    expect(L.boostT).toBeCloseTo(0.6);
+    for (let n = 0; n < 0.5 * hz; n++) L.step(dt);
+    expect(L.boostT).toBeCloseTo(0.1);
+    expect(L.d).toBeLessThan(3.2);
     expect(said).not.toContain("ride_q");
-    for (let n = 0; n < 1.2 * hz; n++) L.step(dt);
+    for (let n = 0; n < 0.2 * hz; n++) L.step(dt);
+    expect(L.landing).toBeCloseTo(0);
+    for (let n = 0; n < 0.25 * hz; n++) L.step(dt);
+    expect(L.landing).toBeCloseTo(0.5);
+    expect(L.pose).toBe("stand");
+    expect(said).not.toContain("shore");
+    for (let n = 0; n < 0.25 * hz; n++) L.step(dt);
     expect(L.phase).toBe("again");
     expect(L.d).toBe(2.5);
     for (let n = 0; n < 4 * hz && !L.choice; n++) L.step(dt);

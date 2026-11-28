@@ -14,7 +14,7 @@ import { createCharacter, type GameCharacter } from "../characters";
 import type { Look } from "../../content/npcs";
 import type { SurfSpot } from "../world/surf";
 import { BOARDS, surfboardParts, type BoardKind, type Part } from "./shapes";
-import type { SurfLogic, Pose, SurfInput, Wave } from "./logic";
+import { STEP_OFF, type SurfLogic, type Pose, type SurfInput, type Wave } from "./logic";
 import {
   AHEAD, BACK, FRONT, RIDE_FORWARD, WIDE, WAVE_GLSL, sstep,
   waveChop, waveEdge, waveFaceSlope, waveHeight, waveLip, waveProfile, waveReach, waveSweep, waveSweepSlope,
@@ -88,9 +88,12 @@ export class Surf {
   private followX: number | null = null;
   private lens = 0;
   private lost = new THREE.Vector3();
+  private lostTilt = new THREE.Vector2();
   private lostRot = 0;
   private flip = 0;
   private popT = 9;
+  private coachClear = 0;
+  private shoreCameraT = 0;
   private waveSounds = new WeakMap<Wave, "rush" | "break">();
   private demoT = -1;
   private demoWave: SceneWave = { d: 0, h: 1.25, white: false };
@@ -152,7 +155,7 @@ export class Surf {
       const u = {
         uTime: { value: 0 }, uH: { value: 0 }, uWhite: { value: 0 }, uFade: { value: 1 }, uWidth: { value: WIDE },
         uShoulder: { value: new THREE.Vector2() },
-        uGate: { value: new THREE.Vector2() }, uTrail: { value: new THREE.Vector4() },
+        uGate: { value: new THREE.Vector2() }, uCleared: { value: new THREE.Vector3() }, uTrail: { value: new THREE.Vector4() },
         uFace: { value: new THREE.Color(this.spot.face) }, uDeep: { value: new THREE.Color(this.spot.deep) }, uFoam: { value: new THREE.Color("#fbfdf9") },
       };
       const mat = new THREE.ShaderMaterial({
@@ -185,20 +188,27 @@ export class Surf {
             gl_Position = projectionMatrix * viewMatrix * w;
           }`,
         fragmentShader: `uniform float uTime; uniform float uFade; uniform vec3 uFace; uniform vec3 uDeep; uniform vec3 uFoam;
-          uniform vec2 uGate; uniform vec4 uTrail;
+          uniform vec2 uGate; uniform vec3 uCleared; uniform vec4 uTrail;
           varying vec4 vWave; varying vec2 vLocal; varying float vSpray;
+          vec2 opening(vec2 gate, float x, float face) {
+            if (gate.y <= 0.0) return vec2(0.0);
+            float dx = abs(x - gate.x);
+            float gap = 1.0 - smoothstep(gate.y - 0.12, gate.y + 0.025, dx);
+            float rail = 1.0 - smoothstep(0.035, 0.17, abs(dx - (gate.y + 0.045)));
+            return vec2(gap, rail) * face;
+          }
           void main() {
             float p = vWave.x, edge = vWave.y, white = vWave.z, h = vWave.w;
             float x = vLocal.x, s = vLocal.y;
-            float gapX = abs(x - uGate.x);
-            float gap = step(0.01, uGate.y) * (1.0 - smoothstep(uGate.y - 0.10, uGate.y + 0.10, gapX));
+            float face = smoothstep(-1.75, -1.03, s) * (1.0 - smoothstep(0.86, 1.38, s));
+            vec2 cut = max(opening(uGate, x, face), opening(uCleared.xy, x, face) * uCleared.z);
             float alpha = smoothstep(0.015, 0.19, p * edge) * smoothstep(0.01, 0.25, h) * uFade;
             if (vSpray > 0.5) {
               vec2 cells = vec2(x * 10.5 + s * 0.8 - uTime * 1.7, s * 4.6 - uTime * 3.5);
               float seed = fract(52.9829189 * fract(dot(floor(cells), vec2(0.06711056, 0.00583715))));
               float dotSize = mix(0.1, 0.3, seed) * (1.0 - s * 0.45);
               float drop = 1.0 - smoothstep(dotSize * 0.4, dotSize, length(fract(cells) - 0.5));
-              alpha *= (1.0 - gap) * drop * step(mix(0.71, 0.27, white), seed) * (1.0 - s) * smoothstep(0.55, 1.1, h);
+              alpha *= (1.0 - cut.x) * drop * step(mix(0.71, 0.27, white), seed) * (1.0 - s) * smoothstep(0.55, 1.1, h);
               if (alpha < 0.025) discard;
               gl_FragColor = vec4(uFoam, alpha);
               return;
@@ -218,18 +228,14 @@ export class Surf {
             float wash = smoothstep(-0.77, -0.16, s + fingers * 0.31 + lace * 0.13) * front;
             wash *= mix(0.67, 1.0, smoothstep(-0.6, 0.25, lace + wash * 0.35));
             float foam = max(lip, white * wash) * smoothstep(0.14, 0.53, h);
-            if (uGate.y > 0.0) {
-              float ribbon = smoothstep(-1.45, -0.91, s + fingers * 0.17)
-                * (1.0 - smoothstep(0.12, 0.48, s)) * (1.0 - smoothstep(2.4, 4.8, gapX));
-              float rim = 1.0 - smoothstep(0.065, 0.19, abs(gapX - uGate.y));
-              foam = max(foam, ribbon * mix(0.74, 0.98, rim)) * (1.0 - gap * 0.96);
-              water = mix(water, uFace * vec3(0.65, 1.13, 1.1), gap * ribbon * 0.65);
-            }
+            water = mix(water, mix(uDeep, uFace, 0.35) * 0.42, cut.x * 0.92);
+            foam = max(foam * (1.0 - cut.x * 0.96), cut.y * (0.87 + 0.09 * lace));
             if (uTrail.w > 0.0) {
-              float along = max(0.0, s + 1.03);
-              float len = mix(0.61, 1.58, step(1.1, uTrail.w));
+              float along = max(0.0, s + 1.22);
+              float spray = smoothstep(0.46, 1.0, uTrail.w);
+              float len = mix(0.72, 1.8, spray);
               float arc = uTrail.x - uTrail.y * along * (0.50 + along * 0.84);
-              float spread = mix(0.13, 0.32, step(1.1, uTrail.w)) + along * 0.24;
+              float spread = mix(0.13, 0.31, spray) + along * 0.24;
               float trail = (1.0 - smoothstep(spread * 0.27, spread, abs(x - arc)))
                 * smoothstep(0.0, 0.15, along) * (1.0 - smoothstep(len * 0.3, len, along));
               float ripples = 0.7 + 0.3 * sin(along * 32.0 + lace * 0.8 - uTrail.z * 12.0);
@@ -256,6 +262,8 @@ export class Surf {
     this.stroke = this.strokeTo = this.sprayT = 0;
     this.lastPose = "walk"; this.poseK = 1; this.flip = 0; this.popT = 9;
     this.demoT = -1;
+    this.followX = null;
+    this.coachClear = this.shoreCameraT = 0;
     this.waveSounds = new WeakMap();
     for (const m of this.boards.values()) m.visible = false;
     this.frame(0, 0, true);
@@ -291,7 +299,7 @@ export class Surf {
     }
     else if (name === "carve" || name === "skid") {
       this.sprayT = 0;
-      if (name === "carve" && richFx()) {
+      if (name === "carve" && richFx() && !reducedMotion()) {
         for (let i = 0; i < 3; i++) {
           const rail = -L.rail;
           this.host.splash(p.x + rail * (0.35 + i * 0.14), p.y - 0.08, p.z - 0.53 - i * 0.2, rail * (0.5 + i * 0.35), -0.95, 0.42);
@@ -301,7 +309,10 @@ export class Surf {
     else if (name === "flip") this.flip = 1;
     else if (name === "wipeout") {
       this.host.splash(p.x, y, p.z, 0, 0, 1);
-      this.lost.copy(p); this.lostRot = this.heading;
+      const board = L.board && this.boards.get(L.board);
+      this.lost.copy(board ? board.position : p);
+      this.lostRot = board ? board.rotation.y : this.heading;
+      this.lostTilt.set(board?.rotation.x ?? 0, board?.rotation.z ?? 0);
       audio.surfWipeout();
     }
   }
@@ -360,8 +371,19 @@ export class Surf {
     const B = this.beach;
     const demo = this.demonstrating;
     const coachLane = S.x + 4.6;
+    const lerp = THREE.MathUtils.lerp;
+    const finalPaddles = L.phase === "catch" && (L.todo?.do !== "paddle" || (L.todo.left ?? 0) <= 2);
+    const clearance = finalPaddles || L.phase === "ride" || (pose === "swim" && L.fallT < 0.86);
+    this.coachClear = THREE.MathUtils.clamp(this.coachClear + dt * (clearance ? 2.2 : -1.3), 0, 1);
+    const coachOffset = sstep(0, 1, this.coachClear);
+    const landing = L.phase === "ride" ? L.landing : 0;
+    const flat = sstep(0, 0.72, landing), stepOff = sstep(0.22, 1, landing);
+    if (L.phase === "ride") this.shoreCameraT = 0.42;
+    else if (L.phase === "again" && L.landing === 1) this.shoreCameraT = Math.max(0, this.shoreCameraT - dt);
+    else this.shoreCameraT = 0;
+    const landingShot = L.phase === "again" && this.shoreCameraT > 0;
     // --- where the learner is, and which way they face
-    const d = L.d - (pose === "stand" ? RIDE_FORWARD * sstep(0, 0.55, L.rideT) : 0);
+    const d = L.d - (pose === "stand" ? RIDE_FORWARD * sstep(0, 0.55, L.rideT) * (1 - stepOff) : 0);
     const x = onBeach ? B.x : S.x - L.x, z = onBeach ? B.z : S.z - d;
     const demoPaddle = sstep(0, DEMO_STAND, this.demoT);
     const demoRide = THREE.MathUtils.clamp((this.demoT - DEMO_STAND) / (DEMO_LAND - DEMO_STAND), 0, 1);
@@ -370,7 +392,7 @@ export class Surf {
     const coachD = demoD - RIDE_FORWARD * demoTrim;
     const demoX = coachLane + Math.sin(demoRide * Math.PI * 2) * 0.72;
     const want = demo ? Math.atan2(demoX - x, S.z - coachD - z) : onBeach ? Math.PI / 2
-      : L.facing === "out" ? Math.PI : pose === "stand" ? TRIM_HEADING - L.lean * 0.37 : 0;
+      : L.facing === "out" ? Math.PI : pose === "stand" ? (TRIM_HEADING - L.lean * 0.37) * (1 - flat) : 0;
     this.heading = snap ? want : turnTo(this.heading, want, dt * 4.2);
     const sea = SEA_LEVEL + swell(x, z, t);
     const surface = onBeach || demo ? { y: sea, slope: 0, slopeX: 0 } : this.waterAt(x, d, t, L.waves);
@@ -387,20 +409,25 @@ export class Surf {
     this.display!.visible = onBeach || L.phase === "over";
     if (sf) {
       sf.prone = ease(sf.prone, pose === "prone" || pose === "duck" ? 1 : 0);
-      sf.stance = ease(sf.stance, pose === "stand" ? 1 : 0);
+      sf.stance = landing > 0 ? 1 - flat : ease(sf.stance, pose === "stand" ? 1 : 0);
       sf.straddle = pose === "sit" ? 1 : 0;
       sf.crouch = L.crouch; sf.pitch = L.pitch; sf.wobble = L.wobble;
       sf.stroke = this.stroke;
     }
     pl.swim = ease(pl.swim ?? 0, pose === "swim" && L.fallT > 0.7 ? 1 : 0);
-    pl.moveSpeed = pose === "swim" ? 0.2 : 0;
-    pl.setAnim(pose === "sit" ? "sit" : "idle");
+    pl.moveSpeed = pose === "swim" ? 0.2 : stepOff > 0 ? 2.4 : 0;
+    pl.setAnim(pose === "sit" ? "sit" : stepOff > 0 && landing < 0.94 ? "walk" : "idle");
     pl.root.rotation.order = "YXZ";
     let bx = x, bz = z, by = water - 0.02, bPitch = 0, bRoll = 0, bYaw = this.heading;
+    const riderX = x - STEP_OFF * stepOff;
     if (pose === "walk") {
       // on their feet: on the sand, or in the shallows where the wave set them down
       y = floorY(x, z);
-      if (board) { bx = x + 0.75; bz = z + 0.2; by = Math.max(floorY(bx, bz) + 0.02, onBeach ? -9 : sea - 0.02); bPitch = 0; bYaw = this.heading + 0.4; }
+      if (board) {
+        bx = x + 0.75; bz = z + 0.2;
+        by = Math.max(floorY(bx, bz) + 0.02, onBeach ? -9 : SEA_LEVEL + swell(bx, bz, t) - 0.02);
+        bYaw = this.heading + 0.4;
+      }
     } else if (pose === "prone" || pose === "duck") {
       // lying on it, the chest a third of the way back from the nose; a duck takes both under, nose first
       const dip = pose === "duck" || L.duckT > 0 ? Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - L.duckT))) : 0;
@@ -421,9 +448,17 @@ export class Surf {
       pitch = tilt.pitch * 0.85 + L.pitch * 0.1 - L.crouch * 0.02;
       y = water + DECK + (board ? BOARDS[L.board!].thick : 0) - 0.03 + hop;
       by = water + BOARD_FLOAT; bPitch = pitch; bRoll = roll;
+      if (landing > 0) {
+        bx += (0.75 - STEP_OFF) * flat; bz += 0.2 * flat;
+        by = lerp(by, Math.max(floorY(bx, bz) + 0.02, SEA_LEVEL + swell(bx, bz, t) - 0.02), flat);
+        bYaw += 0.4 * flat;
+        bPitch = pitch *= 1 - flat;
+        bRoll = roll *= 1 - flat;
+        y = lerp(y, floorY(riderX, z), stepOff);
+      }
       // spray off the tail
       this.sprayT -= dt;
-      if (this.sprayT <= 0 && !snap) {
+      if (this.sprayT <= 0 && !snap && flat < 0.45 && !still) {
         this.sprayT = 0.11;
         const tail = (L.board ? BOARDS[L.board].len : 2.3) * 0.42;
         const dx = -Math.sin(this.heading), dz = -Math.cos(this.heading);
@@ -440,14 +475,17 @@ export class Surf {
       y = ft < 0.7 ? water + DECK + Math.sin(air * Math.PI) * 0.7 * (1 - air) + (floatY - water - DECK) * air * air : floatY;
       pl.flip = ft < 0.7 ? air * Math.PI * 2 : 0;
       this.lost.z += dt * 1.1; this.lostRot += dt * 0.7;
-      bx = this.lost.x + 1.25 * sstep(0, 0.35, ft); bz = Math.min(S.z - 1, this.lost.z + 0.8);
-      by = THREE.MathUtils.lerp(water + BOARD_FLOAT, SEA_LEVEL + swell(bx, bz, t) - 0.02, sstep(0, 0.65, ft));
-      bYaw = this.lostRot; bPitch = 0;
+      bx = this.lost.x + 1.25 * sstep(0, 0.35, ft); bz = Math.min(S.z - 1, this.lost.z + 0.8 * sstep(0, 0.45, ft));
+      by = lerp(this.lost.y, SEA_LEVEL + swell(bx, bz, t) - 0.02, sstep(0, 0.65, ft));
+      const floating = sstep(0, 0.55, ft);
+      bYaw = this.lostRot;
+      bPitch = this.lostTilt.x * (1 - floating);
+      bRoll = this.lostTilt.y * (1 - floating);
     }
     if (pose !== "swim") pl.flip = this.flip > 0 ? (1 - this.flip) * Math.PI * 2 : 0;
     if (this.flip > 0) { this.flip = Math.max(0, this.flip - dt / 0.75); y += Math.sin((1 - this.flip) * Math.PI) * 0.55; }
     // (a change of pose glides: lying down, sitting up, getting to the feet)
-    pp.set(x, snap ? y : pp.y + (y - pp.y) * (k < 1 ? Math.min(1, dt * 12) : 1), z);
+    pp.set(riderX, snap || landingShot ? y : pp.y + (y - pp.y) * (k < 1 ? Math.min(1, dt * 12) : 1), z);
     pl.root.rotation.set(pitch, this.heading, roll);
     pl.bank = 0;
     if (board) {
@@ -486,7 +524,8 @@ export class Surf {
       cb.position.set(demoX, boardY, cz);
       cb.rotation.copy(c.root.rotation);
     } else {
-      const cx = coachLane, cd = L.cfg.lineup + 1.6, cz = S.z - cd;
+      // As the last strokes bring the wave in, move Nayeli behind the shoulder's sightline.
+      const cx = coachLane + 1.4 * coachOffset, cd = L.cfg.lineup + 1.6 + 3.9 * coachOffset, cz = S.z - cd;
       const { y: cy } = this.waterAt(cx, cd, t, L.waves, x);
       c.seatY = 0.02;
       c.setAnim("sit");
@@ -521,8 +560,11 @@ export class Surf {
       const riding = w === L.ridingWave;
       const gate = riding ? L.opening : null;
       wv.u.uGate.value.set(gate ? -gate.center : 0, gate?.half ?? 0);
-      const spray = L.boostT > 0 ? 0.95 : 0.23 + 0.35 * Math.abs(L.lean);
-      wv.u.uTrail.value.set(x - lane, -L.lean, riding ? L.foamTravel : 0, riding && !still ? spray + (rich ? 1 : 0) : 0);
+      const cleared = riding ? L.clearedOpening : null;
+      wv.u.uCleared.value.set(cleared ? -cleared.center : 0, cleared?.half ?? 0, sstep(0, 0.13, L.boostT));
+      const wake = L.boostT > 0 ? sstep(0, 0.15, L.boostT) : 0;
+      const spray = lerp(0.25 + 0.20 * Math.abs(L.lean), rich ? 1.16 : 1, wake);
+      wv.u.uTrail.value.set(x - lane, -lerp(L.lean, L.rail, wake), riding ? L.foamTravel : 0, riding && !still ? spray * (1 - flat) : 0);
     });
     // --- the camera
     const aspect = this.host.aspect, tall = aspect < 1 / 1.15, far = tall ? 1.35 : 1;
@@ -530,31 +572,35 @@ export class Surf {
     // In portrait the board, including its tail on a steep wave, sits between the words and the arrows.
     const boardShift = 0.04;
     C.shiftY = tall ? boardShift : undefined;
-    const lensTarget = rich && L.phase === "ride" && L.boostT > 0 ? 3 : 0;
+    const lensTarget = rich && !still && L.phase === "ride" && L.boostT > 0 ? 3 : 0;
     this.lens += (lensTarget - this.lens) * (1 - Math.exp(-dt / (lensTarget > this.lens ? 0.22 : 0.32)));
     C.fov = stageFov(aspect) + (rich ? this.lens : 0);
     const recovering = pose === "swim" && L.fallT >= 0 && L.fallT < 0.86;
-    if (L.phase === "catch" || L.phase === "ride" || recovering) {
-      this.followX = this.followX == null ? x : THREE.MathUtils.lerp(this.followX, x, 1 - Math.exp(-dt / 0.20));
+    if (L.phase === "catch" || L.phase === "ride" || landingShot || recovering) {
+      this.followX = this.followX == null ? riderX : lerp(this.followX, riderX, 1 - Math.exp(-dt / 0.20));
     } else this.followX = null;
     if (onBeach) {
       // from the water's side: the two of them, the boards behind them, the town beyond
       C.pos.set(S.x + 0.2, 1.9, B.z - 5.6 * far); C.look.set(S.x + 0.25, 1.15, B.z + 1.5); C.rate = 3;
-    } else if (L.phase === "catch") {
+    } else if (L.phase === "catch" && !finalPaddles) {
       // From the same side as the ride, with room behind the board for the incoming wave.
       C.pos.set(x + 7.2 * far, 2.3, z - (tall ? 1.15 : 1.85));
       C.look.set(x, 0.7, z - (tall ? 0.5 : 0.95));
       C.rate = 2.6;
-    } else if (L.phase === "ride" || recovering) {
-      // Stay at the same shoulder through the pop-up and the board's separation.
+    } else if (finalPaddles || L.phase === "ride" || landingShot || recovering) {
+      // Compose the riding shoulder before the pop-up, and keep it during the separation.
       const follow = this.followX ?? x;
       const gate = L.opening;
       const lead = gate ? THREE.MathUtils.clamp((L.x - gate.center) * 0.28, -0.42, 0.42) : 0;
-      const fallLift = recovering ? (1 - sstep(0.45, 0.86, L.fallT)) * 1.0 : 0;
-      C.pos.set(follow + (tall ? 7.3 : 6.2), 2.4 + fallLift, z - 2.2);
-      C.look.set(follow - (tall ? 0.65 : 1.25) + lead, (still ? 0.75 : water) + (tall ? 0.82 : 1.07),
-        z + (tall ? 0.41 : 0.74));
-      C.rate = 5.2;
+      const fallLift = recovering ? (1 - sstep(0.45, 0.86, L.fallT)) * 0.62 : 0;
+      const separation = recovering ? sstep(0, 0.24, L.fallT) : 0;
+      const room = tall ? 0.95 * separation : 0.35 * separation;
+      C.pos.set(follow + (tall ? 7.3 : 6.2) + room, 2.4 + fallLift, z - 2.2);
+      const focusY = landingShot ? 0.75 : lerp(water, 0.75, stepOff);
+      const shoreLead = recovering ? (tall ? 0.4 + 1.05 * separation : 0.55 * separation) : 0;
+      C.look.set(follow - (tall ? 0.65 : 1.25) + lead, (still ? 0.75 : focusY) + (tall ? 0.82 : 1.07),
+        z + (tall ? 0.41 : 0.74) + shoreLead);
+      C.rate = recovering && L.fallT <= 0.35 ? 8 : 5.2;
       if (recovering && L.fallT > 0.35) {
         const blend = sstep(0.35, 0.86, L.fallT);
         C.pos.set(THREE.MathUtils.lerp(C.pos.x, x - 2.4, blend), THREE.MathUtils.lerp(C.pos.y, 2, blend), THREE.MathUtils.lerp(C.pos.z, z - 5.4 * far, blend));

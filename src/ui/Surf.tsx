@@ -287,17 +287,13 @@ export function SurfOverlay({ toolbar }: { toolbar: ReactNode }) {
                 {!riding && <PhraseSave sentence={line.s} {...surfSource} />}
                 <Interlinear s={line.s} lt={lt} ipa={false} nat={false} source={surfSource} />
               </div>
-              <div className="surf-cue-footer">
-                {(nat || riding) && (
-                  <div className="surf-cue-details">
-                    {nat && <div className="nat" lang={EDITION.helper}>{nat}</div>}
-                    {riding && <div className="surf-balance" role="meter" aria-label={L("Pusiausvyra")} aria-valuemin={0} aria-valuemax={1} aria-valuenow={s.balance}><i style={{ width: `${Math.round(s.balance * 100)}%` }} /></div>}
-                  </div>
-                )}
-                {riding && touch && pic && <button type="button" className="surf-help" data-pad-aux aria-label={L("Kaip žaisti?")}
-                  aria-expanded={help === line} onClick={() => setHelp(help === line ? null : line)}><Icon name="help" size={20} /></button>}
-                <button className="surf-again" data-pad-aux onClick={() => game?.surfRepeat()} title={L("Pakartoti")} aria-label={L("Pakartoti")} lang={EDITION.helper}><Icon name="speaker" size={19} /></button>
-              </div>
+              {nat && <div className="nat" lang={EDITION.helper}>{nat}</div>}
+              {riding && <div className="surf-balance" role="meter" aria-label={L("Pusiausvyra")} aria-valuemin={0} aria-valuemax={1} aria-valuenow={s.balance}><i style={{ width: `${Math.round(s.balance * 100)}%` }} /></div>}
+            </div>
+            <div className="surf-cue-actions">
+              {riding && touch && pic && <button type="button" className="surf-help" data-pad-aux aria-label={L("Kaip žaisti?")}
+                aria-expanded={help === line} onClick={() => setHelp(help === line ? null : line)}><Icon name="help" size={20} /></button>}
+              <button type="button" className="surf-again" data-pad-aux onClick={() => game?.surfRepeat()} title={L("Pakartoti")} aria-label={L("Pakartoti")} lang={EDITION.helper}><Icon name="speaker" size={19} /></button>
             </div>
           </div>
           {/* her line asks for a move: the move and its key, large, right under it */}

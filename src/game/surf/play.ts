@@ -635,6 +635,7 @@ export class SurfPlay {
       if (ui.line) patch.line = null;
       if (ui.said && this.scene.demoState !== "paddle") patch.said = null;
     }
+    if (L.phase === "ride" && L.landing > 0 && ui.line) patch.line = null;
     const turn = L.choice !== this.lastChoice;
     if (turn) {
       this.lastChoice = L.choice;

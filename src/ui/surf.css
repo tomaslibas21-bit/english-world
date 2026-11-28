@@ -17,7 +17,7 @@
 /* her line: a card at the top, out of the wave's and the board's way; under it, the move it asks for */
 .surf-say { position: fixed; top: calc(62px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 24px); pointer-events: none; }
 .surf-say > * { pointer-events: auto; }
-.surf-card { position: relative; min-height: 54px; width: max-content; max-width: min(620px, calc(100vw - 24px)); background: var(--panel); color: var(--ink); border-radius: 18px; padding: 12px 18px 12px; box-shadow: 0 6px 24px rgba(10, 40, 60, 0.28); border: 3px solid transparent; transition: border-color 0.15s ease; }
+.surf-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; min-height: 54px; width: max-content; max-width: min(620px, calc(100vw - 24px)); background: var(--panel); color: var(--ink); border-radius: 18px; padding: 12px 18px 12px; box-shadow: 0 6px 24px rgba(10, 40, 60, 0.28); border: 3px solid transparent; transition: border-color 0.15s ease; }
 .surf-card .il { justify-content: center; font-size: 1.7em; font-weight: 600; padding: 0; }
 .surf-card .nat { border-left: 0; border-top: 1px solid var(--line); padding: 7px 0 0; margin-top: 9px; text-align: center; font-size: 1em; color: var(--ink-soft); }
 .surf-card.asked { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
@@ -25,15 +25,14 @@
 .surf-card.no { border-color: var(--warm, #e7a13a); }
 /* (the line, its feedback badge and its + side by side: the words never run under the + or past the card's edge, and a
    long line wraps; owner, 27 Nov 2026) */
-.surf-words { flex: 1 1 auto; min-width: min-content; }
+.surf-words { min-width: 0; overflow-wrap: anywhere; }
 .surf-cue-line { display: flex; align-items: flex-start; gap: 6px; }
 .surf-cue-line > [data-phrase-save] { flex: none; }
 .surf-cue-line > .il { flex: 1 1 auto; overflow-wrap: anywhere; }
-.surf-cue-footer { display: flex; align-items: center; gap: 6px; }
-.surf-cue-details { flex: 1; min-width: 0; }
+.surf-cue-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 44px; gap: 4px; }
 .surf-feedback:not(:empty) { flex: none; width: 28px; height: 24px; }
 .surf-feedback:empty { display: none; }
-.surf-again { flex: none; margin-inline-start: auto; width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--panel-solid); color: var(--accent); box-shadow: 0 2px 8px rgba(10, 40, 60, 0.3); cursor: pointer; }
+.surf-again { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--panel-solid); color: var(--accent); box-shadow: 0 2px 8px rgba(10, 40, 60, 0.3); cursor: pointer; }
 .surf-again:hover { filter: brightness(1.06); }
 
 /* The cue and the arrow under the thumb use the same gold. */
@@ -93,7 +92,7 @@ button.surf-move { cursor: pointer; }
 
 /* the picture of what she asks for: a small framed photograph beside her words (above them on a phone held upright),
    which slides in as she calls the command and gives way to the next one */
-.surf-card.has-pic { display: flex; align-items: center; gap: 16px; max-width: min(820px, calc(100vw - 24px)); padding: 10px 18px 10px 10px; }
+.surf-card.has-pic { grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; max-width: min(820px, calc(100vw - 24px)); padding: 10px 18px 10px 10px; }
 .surf-pic { position: relative; flex: none; width: 264px; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #57c4c9; box-shadow: 0 0 0 3px var(--panel-solid), 0 3px 10px rgba(10, 40, 60, 0.3); transform: rotate(-1.4deg); animation: surf-frame-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .surf-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 38%; display: block; user-select: none; -webkit-user-drag: none; }
 .surf-pic img.new { animation: surf-pic-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -146,7 +145,8 @@ button.surf-move { cursor: pointer; }
   .surf-card .il { font-size: 1.45em; }
   .surf-levels { grid-template-columns: 1fr; }
   /* a phone held upright: the picture across the card's top, her words under it; the card stops well above the board */
-  .surf-card.has-pic { flex-direction: column; align-items: stretch; gap: 9px; width: min(351px, calc(100vw - 24px)); padding: 8px 8px 10px; }
+  .surf-card.has-pic { grid-template-columns: minmax(0, 1fr) auto; gap: 9px; width: min(351px, calc(100vw - 24px)); padding: 8px 8px 10px; }
+  .surf-card.has-pic > .surf-pic { grid-column: 1 / -1; justify-self: center; }
   .surf-pic { align-self: center; width: min(100%, 270px); aspect-ratio: 7 / 3; transform: none; box-shadow: none; border-radius: 11px; }
   @keyframes surf-frame-in { from { opacity: 0; transform: translateY(-10px) scale(0.96); } }
 }
@@ -176,7 +176,8 @@ button.surf-move { cursor: pointer; }
   .surf { --arrow-size: 56px; --pad-gap: 4px; --pad-bottom: calc(8px + env(safe-area-inset-bottom)); }
   .surf-say { gap: 6px; }
   .surf-card { padding: 6px 10px; }
-  .surf-card.has-pic { flex-direction: row; align-items: center; gap: 8px; width: min(366px, calc(100vw - 24px)); padding: 6px; }
+  .surf-card.has-pic { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; width: min(366px, calc(100vw - 24px)); padding: 6px; }
+  .surf-card.has-pic > .surf-pic { grid-column: auto; }
   .surf-pic { width: 108px; aspect-ratio: 4 / 3; max-height: none; transform: none; box-shadow: none; }
   .surf-card .il { padding: 0; font-size: 19px; }
   .surf-card .il:not(.plain) { column-gap: 0.34em; row-gap: 3px; line-height: 1.1; }
@@ -231,11 +232,7 @@ button.surf-move { cursor: pointer; }
 .surf .mode-score .surf-ride-marks [data-ride-mark="recovered"] { border-color: #986919; box-shadow: 0 0 0 1px #986919; }
 .surf-top > .game-exit { flex: none; min-width: 44px; min-height: 44px; }
 .surf[data-phase="ride"] .surf-card { min-height: 56px; min-width: 206px; padding: 5px 9px; }
-.surf[data-phase="ride"] .surf-words { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.surf[data-phase="ride"] .surf-cue-line { flex: 1; }
 .surf[data-phase="ride"] .surf-card .il { font-size: clamp(17px, 3.8vw, 24px); line-height: 1.12; }
-.surf[data-phase="ride"] .surf-cue-details { position: absolute; inset-inline: 10px; bottom: 3px; }
-.surf[data-phase="ride"] .surf-card:has(.nat) { padding-bottom: 23px; }
 .surf[data-phase="ride"] .surf-card .nat { font-size: 0.83em; margin-top: 1px; padding-top: 1px; }
 .surf[data-phase="ride"] .surf-balance { margin-top: 2px; height: 4px; }
 .surf[data-phase="ride"] .surf-move { min-height: 38px; padding: 4px 12px; }
