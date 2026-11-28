@@ -825,7 +825,7 @@ export const dentist: SituationDef = {
     ],
     // "No es mi primera vez" after "¿Ya había venido antes?": without its comma it could be either answer
     amb_first: [t("Perdón, | entonces, | ¿es | su | primera | vez | con | nosotros?", "Sorry, | so, | is it | your | first | time | with | us?", "Sorry, so is this your first time with us?")],
-    old_welcome: [t("¡Qué | gusto! | {m:Bienvenido|f:Bienvenida} | de nuevo.", "How | nice! | Welcome | again.", "How nice! Welcome back.", { spain: t("¡Ah, | qué | bien! | {m:Bienvenido|f:Bienvenida} | de nuevo.", "Oh, | how | good! | Welcome | again.", "Oh, how nice! Welcome back.") })],
+    old_welcome: [t("¡Qué | gusto! | {m:Bienvenido|f:Bienvenida} | de nuevo.", "How | nice! | Welcome | again.", "How nice! Welcome back.", { spain: t("¡Qué | bien! | {m:Bienvenido|f:Bienvenida} | de nuevo.", "How | good! | Welcome | again.", "How nice! Welcome back.") })],
     ask_name: [
       t("¿Me | da | su | nombre | completo, | por favor?", "(To) me | you-give | your | name | full, | please?", "Can I have your full name, please?"),
       t("¿A nombre de | quién | hago | la | cita?", "Under the name of | whom | do I make | the | appointment?", "What name should I put the appointment under?"),

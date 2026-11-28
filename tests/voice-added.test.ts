@@ -43,6 +43,11 @@ describe("words a voice added (Spanish)", () => {
     expect(addedWords("¡Ay, perdón! Hoy se nos acabó la leche de avena.", "Ay, perdón, se nos acabó la leche de avena.", "es")).toEqual([]);
     expect(addedWords("¡Ja! ¡Sí! Dejémoslo por hoy.", "Ja, sí, dejémoslo por hoy.", "es")).toEqual([]);
   });
+  it("lets no number word written in digits explain an interjection away", () => {
+    // a new take of 28 Nov: Whisper wrote the prices in digits, so "cincuenta y siete" was "missing" and its "y" passed for the "uy"
+    const said = "¿Cincuenta y siete mil quinientos pesos? Yo pensaba más bien en setenta y dos mil quinientos pesos.";
+    expect(addedByBoth(said, "¿57,500 pesos? ¡Uy! Yo pensaba más bien en 72,500 pesos.", ["Cincuenta y siete mil quinientos pesos. Uy, yo pensaba más bien en setenta y dos mil quinientos pesos."], "es")).toEqual(["uy"]);
+  });
   it("counts a word heard more often than the line says it", () => {
     expect(addedWords("Ay, ¿y eso?", "Ay, ay, ¿y eso?", "es")).toEqual(["ay"]);
     expect(addedWords("Pues sí.", "Pues sí.", "es")).toEqual([]);
