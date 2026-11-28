@@ -8,6 +8,7 @@
 // WORLD_TEST_URL=http://127.0.0.1:8186 WORLD_PLAYWRIGHT_MODULE=/path/to/playwright-core/index.mjs node tests/browser/ruins.mjs [--shots=<dir>]
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
+if (process.env.B22_TAG?.startsWith("pc-ruins")) process.env.B22_EVERY ??= "100";
 const { chromium } = await import(process.env.WORLD_PLAYWRIGHT_MODULE || "playwright");
 const base = process.env.WORLD_TEST_URL || "http://127.0.0.1:8186";
 const storage = process.env.WORLD_STORAGE || "puerto-colibri";
@@ -24,21 +25,41 @@ const INIT = `(() => {
   try { sessionStorage.setItem("ew-play-now", "1"); } catch {}
   let seed = 20261118;
   Math.random = function () { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  let now = 1000;
+  const nativeFrame = window.requestAnimationFrame.bind(window);
+  let now = 1000, realTime = false, lastFrame;
+  const frame = (dt) => {
+    now += dt;
+    const cbs = q.splice(0);
+    for (const cb of cbs) cb(now);
+  };
+  const advance = (stamp) => {
+    if (!realTime) return;
+    if (lastFrame !== undefined) {
+      frame(stamp - lastFrame);
+      window.__watchRuinsFrame?.();
+    }
+    lastFrame = stamp;
+    nativeFrame(advance);
+  };
   performance.now = () => now;
   const q = [];
   window.requestAnimationFrame = (cb) => { q.push(cb); return q.length; };
   window.cancelAnimationFrame = () => {};
-  window.__step = (n, dt = 1000 / 60) => { for (let i = 0; i < n; i++) { now += dt; const cbs = q.splice(0); for (const cb of cbs) cb(now); } return now; };
+  window.__step = (n, dt = 1000 / 60) => { if (!realTime) for (let i = 0; i < n; i++) frame(dt); return now; };
+  window.__realRuins = (enabled) => {
+    realTime = enabled;
+    lastFrame = undefined;
+    if (enabled) nativeFrame(advance);
+  };
 })();`;
 /** A quarter of a second of silence (8 kHz, 16 bit, one channel) as a WAV file. */
 const SILENCE = (() => { const n = 2000, b = Buffer.alloc(44 + n * 2); b.write("RIFF", 0); b.writeUInt32LE(36 + n * 2, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(16000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(n * 2, 40); return b; })();
 /** The ruins' plan (src/game/world/mexican.ts RUINS), from the temple at (−124, −74). */
 const T = { x: -124, z: -74 }, GATE = { x: T.x + 10.5, z: T.z + 7.5 }, FOOT = T.z + 5.26, LANDING = { z: T.z - 1.2, y: 5.3 };
 const CHATS = [
-  { npc: "custodio", sit: "x06-custodio", says: ["Sí, es mi primera vez.", "¿Puedo subir?", "Muchas gracias."], line: "up", prop: "stairs", heard: /Suba despacio/ },
-  { npc: "pintora", sit: "x07-pintora", line: "greet", prop: "canvas", says: ["Me gusta mucho.", "Sí, un poco.", "Muchas gracias."], heard: /lápices/ },
-  { npc: "rosario", sit: "x08-rosario", line: "is_iguana", prop: "stone", says: ["Sí, mucho calor.", "No. ¿Quién es Pepe?", "¿Muerde?", "Muchas gracias."], heard: /iguana/ },
+  { npc: "custodio", sit: "x06-custodio", says: ["Sí, es mi primera vez.", "¿Puedo subir?", "Muchas gracias."], line: "up", prop: "stairs", phrase: /^¿Puedo subir\?$/, heard: /Suba despacio/ },
+  { npc: "pintora", sit: "x07-pintora", line: "greet", prop: "canvas", phrase: /Me gusta mucho/, says: ["Me gusta mucho.", "Sí, un poco.", "Muchas gracias."], heard: /lápices/ },
+  { npc: "rosario", sit: "x08-rosario", line: "is_iguana", prop: "stone", phrase: /¿Muerde\?|¿Quién es Pepe\?/, says: ["Sí, mucho calor.", "No. ¿Quién es Pepe?", "¿Muerde?", "Muchas gracias."], heard: /iguana/ },
 ];
 
 const browser = await chromium.launch({ channel: process.env.WORLD_BROWSER_CHANNEL || "chromium", headless: true, ignoreDefaultArgs: ["--mute-audio"], args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
@@ -83,10 +104,12 @@ try {
     await ev(() => {
       const { audio, store } = window.__ew;
       const play = audio.play.bind(audio);
+      window.pepeLines = 0;
       // Keep the chosen transcript line live while the deterministic render clock samples its gesture.
       audio.play = (...args) => {
-        const line = store.getState().conv.lineKey;
-        const held = ["up", "greet", "is_iguana"].includes(line);
+        const conv = store.getState().conv;
+        if (!conv.active && /Toma el sol todo el día/i.test(args[2])) window.pepeLines++;
+        const held = conv.active && ["up", "greet", "is_iguana"].includes(conv.lineKey);
         const pending = play(...args);
         queueMicrotask(audio.continueReading);
         if (!held) return pending;
@@ -94,6 +117,74 @@ try {
         return new Promise((resolve, reject) => {
           window.releaseRuinsLine = () => pending.then(resolve, reject);
         });
+      };
+    });
+
+    await ev(async () => {
+      const { ruinsTalkReferent } = await import("/src/editions/es/game/world/talkNatural.ts");
+      const { covers } = await import("/src/game/talkShot.ts");
+      const { game } = window.__ew;
+      const toHex = (linear) => Math.round(255 * (linear < 0.0031308 ? 12.92 * linear : 1.055 * linear ** (1 / 2.4) - 0.055));
+      const pigment = ({ face, object }) => {
+        const c = object.geometry.attributes.color;
+        if (!face || !c) return "";
+        return [c.getX(face.a), c.getY(face.a), c.getZ(face.a)].map((value) => toHex(value).toString(16).padStart(2, "0")).join("");
+      };
+      const groups = {
+        canvas: ["dbe5ce", "54afb2", "9db678", "c88752", "594636"],
+        stone: ["526940", "6c7a4d", "788c52", "b8a652", "302c20"],
+      };
+      const ray = new game.raycaster.constructor();
+      window.ruinsComposition = (id) => {
+        const camera = game.rig.cam, layout = game.talkCamera?.layout;
+        if (!layout) return null;
+        camera.updateMatrixWorld();
+        game.scene.updateMatrixWorld(true);
+        const ref = ruinsTalkReferent(id);
+        const actor = game.talkSpeaker.ch;
+        const portrait = layout.width < layout.height;
+        const project = (p) => {
+          const ndc = p.clone().project(camera);
+          return [(ndc.x + 1) * layout.width / 2, (1 - ndc.y) * layout.height / 2, ndc.z];
+        };
+        const inside = ([x, y, z]) => x >= layout.picture.x0 && x <= layout.picture.x1 && y >= layout.picture.y0 && y <= layout.picture.y1
+          && z > -1 && z < 1 && !layout.obstacles.some((box) => x > box.x0 && x < box.x1 && y > box.y0 && y < box.y1);
+        const head = actor.headJoint.getWorldPosition(ref.point.clone());
+        if (!ref.silhouette) return { pass: [head, ref.point, ...ref.frame].every((p) => inside(project(p))) };
+        const meshes = [];
+        game.scene.traverseVisible((o) => {
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          if (o.isMesh && o.layers.test(camera.layers) && mats.some((m) => m?.visible && m.colorWrite && m.opacity > 0)) meshes.push(o);
+        });
+        const samples = ref.silhouette.samples.map(project);
+        const visible = ref.silhouette.samples.filter((point, i) => {
+          if (!inside(samples[i])) return false;
+          const direction = point.clone().sub(camera.position);
+          ray.set(camera.position, direction.clone().normalize());
+          ray.near = camera.near;
+          ray.far = direction.length() + 0.08;
+          const hit = ray.intersectObjects(meshes, false).find(({ object, face }) => {
+            const mat = Array.isArray(object.material) ? object.material[face?.materialIndex] : object.material;
+            return mat?.visible && mat.colorWrite && mat.opacity > 0;
+          });
+          return !!hit && hit.point.distanceTo(point) < 0.23 && groups[ref.prop].includes(pigment(hit));
+        }).map(project);
+        const span = visible.length && Math.max(...visible.flatMap((a) => visible.map((b) => Math.hypot(a[0] - b[0], a[1] - b[1]))));
+        const player = game.player.root.position;
+        const shoulder = { ...player, top: player.y + game.player.height * 1.1, r: 0.34 };
+        const separate = !portrait || ref.kind !== "look" || [0, 0.25, 0.5, 0.75, 1].every((u) =>
+          !covers(camera.position, head.clone().lerp(ref.point, u), shoulder));
+        let hand = -1;
+        if (ref.kind === "brush") {
+          const rig = actor.naturalRig();
+          const bounds = samples.reduce(([x0, x1, y0, y1], [x, y]) => [
+            Math.min(x0, x), Math.max(x1, x), Math.min(y0, y), Math.max(y1, y),
+          ], [Infinity, -Infinity, Infinity, -Infinity]);
+          const wrists = [rig.foreL, rig.foreR].map((fore) => project(fore.localToWorld(ref.point.clone().set(0, -rig.handLength * 0.9, 0))));
+          hand = wrists.find(([x, y]) => x >= bounds[0] - 13 && x <= bounds[1] + 13 && y >= bounds[2] - 13 && y <= bounds[3] + 13)?.[0] ?? -1;
+        }
+        return { pass: inside(project(head)) && separate && visible.length >= 6 && span >= ref.silhouette.minSpan,
+          visible: visible.length, span, separate, hand, camera: [camera.position.toArray(), camera.quaternion.toArray(), camera.projectionMatrix.toArray()] };
       };
     });
 
@@ -118,22 +209,18 @@ try {
         if (s.held) {
           if (s.line === chat.line && !chat.framed && !(s.pose === chat.prop && s.weight > 0.95)) continue;
           if (s.line === chat.line && !chat.framed) {
-            const composed = await ev(async (id) => {
-              const { ruinsTalkReferent } = await import("/src/editions/es/game/world/talkNatural.ts");
-              const { game } = window.__ew, camera = game.rig.cam, layout = game.talkCamera?.layout;
-              const project = (p) => {
-                const ndc = p.clone().project(camera);
-                return [(ndc.x + 1) * layout.width / 2, (1 - ndc.y) * layout.height / 2, ndc.z];
-              };
-              if (!layout) return null;
-              camera.updateMatrixWorld();
-              const anchor = ruinsTalkReferent(id);
-              const actor = game.npcs.find(({ ch }) => ch === game.talkSpeaker?.ch)?.ch;
-              return { area: layout.picture, points: [project(actor.headJoint.getWorldPosition(anchor.point.clone())), project(anchor.point)] };
-            }, chat.sit);
-            const inside = composed?.points.every(([x, y, z]) => x >= composed.area.x0 && x <= composed.area.x1
-              && y >= composed.area.y0 && y <= composed.area.y1 && z > -1 && z < 1);
-            check(`${chat.npc}: ${chat.line} shows the speaker and ${chat.prop}`, inside, composed);
+            const inspect = (id) => window.ruinsComposition(id);
+            const composed = await ev(inspect, chat.sit);
+            check(`${chat.npc}: ${chat.line} shows the speaker and the unobstructed ${chat.prop}`, composed?.pass, composed);
+            if (chat.prop === "canvas" && !mobile) {
+              await step(9);
+              const early = await ev(inspect, chat.sit);
+              await step(14);
+              const late = await ev(inspect, chat.sit);
+              check("Citlali's hand crosses the colored canvas while the shot holds",
+                late?.pass && early.hand >= 0 && late.hand >= 0 && Math.abs(early.hand - late.hand) >= 7
+                && JSON.stringify(early.camera) === JSON.stringify(late.camera), { early, late });
+            }
             chat.framed = true;
             await shot(`2-${chat.npc}-${chat.prop}`);
           }
@@ -153,6 +240,8 @@ try {
       const conv = await ev(() => { const s = window.__ew.store.getState().conv, g = window.__ew.game, p = g.player.root.position; return { sit: s.sitId, npc: s.npcId, at: [+p.x.toFixed(1), +p.z.toFixed(1)], mode: g.rig.mode }; });
       check(`${c.npc}: arriving starts their chat` + (k ? "" : ", inside the walls (in through the gateway)"), started && conv.sit === c.sit && conv.npc === c.npc && conv.at[0] < GATE.x - 0.8, conv);
       await page.locator(".scene-start").click();
+      check("previous residents' completion toasts wait outside the chat", await ev((sitId) =>
+        window.__ew.store.getState().toasts.every((toast) => toast.kind !== "stamp" || toast.sitId === sitId), c.sit));
       check("the first reply is available", (await turn(c))?.phase === "you");
       if (k === 0) {
         const cards = await ev(() => window.__ew.store.getState().conv.suggest.map((s) => s.lt));
@@ -169,6 +258,8 @@ try {
       check(`${c.npc}: talked through and completed`, done === 1 && heard.some((l) => c.heard.test(l)), { done, heard: heard.slice(-3) });
       check(`${c.npc}: the physical gesture played`, c.framed);
       const card = page.locator(".ended-box");
+      const phrase = await card.locator(".ended-phrase-en").textContent();
+      check(`${c.npc}: the card keeps the local reply`, c.phrase.test(phrase), phrase);
       const resume = card.getByRole("button", { name: "Continue", exact: true });
       const exit = page.locator(".convo-head").getByRole("button", { name: "Exit", exact: true });
       const geometry = await resume.evaluate((button) => {
@@ -216,13 +307,46 @@ try {
       check("at 100 and 400 ms the camera stays clear of the head and eases the lens", [start, early, settled].every((p) => p.distance > 0.95)
         && early.lens.some((v, i) => Math.abs(v - start.lens[i]) > 1e-4)
         && early.lens.some((v, i) => Math.abs(v - settled.lens[i]) > 1e-4), { distance: [start, early, settled].map((p) => p.distance) });
+      const chip = page.locator(".objective-card[data-title-only] .objective-summary");
+      check("the airport returns as the one-line chip", await chip.isVisible() && await chip.getAttribute("aria-expanded") === "false");
       if (k === 0) {
+        await chip.click();
+        check("expanding the existing chip reveals the airport card", await page.locator(".objective-card .collapse-btn").getAttribute("aria-expanded") === "true");
         await page.keyboard.down("w");
         await step(9);
         await page.keyboard.up("w");
         check("walking input is available directly on the lawn", Math.hypot(...(await ev(read)).at.map((v, i) => v - settled.at[i])) > 0.1);
       }
     }
+
+    // Walk from the chat spot along the clear side of the bench, then turn toward the stone.
+    const toPepe = [-133.7, -67.05];
+    await ev(([x, z]) => window.__ew.game.walkTo(x, z), toPepe);
+    for (let i = 0; i < 60; i++) {
+      await step(6);
+      if (!(await ev(() => window.__ew.game.autoPath))) break;
+    }
+    const arrivedAtPepe = await here();
+    check("the lawn has a route around the bench to within 2 m of Pepe",
+      Math.hypot(arrivedAtPepe.x + 135.15, arrivedAtPepe.z + 67.5) < 2, arrivedAtPepe);
+    // Set up a walking look at the stone, sustaining the learner's facing for half a second.
+    await ev(async () => {
+      const { ruinsTalkReferent } = await import("/src/editions/es/game/world/talkNatural.ts");
+      const { game } = window.__ew;
+      const p = game.player.root.position, target = ruinsTalkReferent("x08-rosario").point;
+      const heading = Math.atan2(target.x - p.x, target.z - p.z);
+      game.heading = heading;
+      game.rig.yaw = heading - 0.7;
+      game.player.root.rotation.y = heading;
+      game.rig.snap();
+    });
+    await step(29);
+    check("a quick look leaves the discovery available", await ev(() => window.pepeLines) === 0);
+    await step(6);
+    check("holding Pepe in view plays Rosario's existing line once", await ev(() => window.pepeLines) === 1);
+    await shot("4-pepe-discovery");
+    await step(60);
+    check("the learner can linger and the line stays one-shot", await ev(() => window.pepeLines) === 1);
 
     // 3. the castillo's stairs: walked up to the landing before the temple's doorways, and back down
     await at(T.x, FOOT + 1.2, Math.PI);
@@ -243,22 +367,60 @@ try {
       };
     });
     const foot = await here();
-    await ev(([x, z]) => window.__ew.game.walkTo(x, z), [T.x, LANDING.z]);
-    let half = null, lastTreads = false;
-    for (let i = 0; i < 400; i++) {
-      await step(6);
-      await real(10);
+    const steerUp = (down) => mobile
+      ? ev((pressed) => window.__ew.game.setJoystick(0, pressed ? 0.68 : 0), down)
+      : down ? page.keyboard.down("w") : page.keyboard.up("w");
+    await steerUp(true);
+    let half = null;
+    for (let i = 0; i < 100; i++) {
+      await step(3);
       const p = await here();
       if (!half && p.z < T.z + 2.6) half = p;
-      if (!lastTreads && p.y > 4.72 && p.y < 5.27) {
-        lastTreads = true;
-        await shot("5-last-treads");
-      }
-      if (await ev(() => !window.__ew.game.autoPath)) break;
+      if (p.z < T.z + 1.46) break;
     }
+    const beforeTreads = await here();
+    await ev(() => {
+      const { game } = window.__ew;
+      window.ruinsSummitFrame = () => {
+        const cam = game.rig.cam, p = game.player.root.position;
+        cam.updateMatrixWorld();
+        const mark = (world) => {
+          const ndc = world.project(cam);
+          const x = (ndc.x + 1) * innerWidth / 2, y = (1 - ndc.y) * innerHeight / 2;
+          const over = document.elementsFromPoint(x, y).some((el) => el.closest(".objective-card, .joy, .toolbar .icon-btn, .minimap, .act-btn"));
+          return { x, y, visible: ndc.z > -1 && ndc.z < 1 && x > 2 && x < innerWidth - 2 && y > 2 && y < innerHeight - 2 && !over };
+        };
+        return { z: p.z, y: p.y, feet: mark(p.clone()), door: mark(p.clone().set(-124, 6.36, -75.7)),
+          camera: cam.position.toArray(), rotation: cam.quaternion.toArray(), t: performance.now() };
+      };
+      window.ruinsSummitFrames = [];
+      window.__watchRuinsFrame = () => window.ruinsSummitFrames.push(window.ruinsSummitFrame());
+      window.__realRuins(true);
+    });
+    const summitFrame = () => ev(() => window.ruinsSummitFrame());
+    for (let i = 0; i < 40; i++) {
+      await page.waitForTimeout(70);
+      if ((await here()).z < T.z - 0.93) break;
+    }
+    await steerUp(false);
+    for (let i = 0; i < 13; i++) await page.waitForTimeout(100);
+    const frames = await ev(() => {
+      window.__realRuins(false);
+      window.__watchRuinsFrame = undefined;
+      return window.ruinsSummitFrames;
+    });
     const top = await here();
-    check("the stairs are walked up: half way up half way there, the landing at the temple's doorways", foot.y === 0 && half && half.y > 1.5 && half.y < 4 && top.y > LANDING.y - 0.12 && top.z < T.z - 0.3, { foot, half, top });
-    await step(30);
+    check("real steering reaches the final treads and the doorway landing", foot.y === 0 && half && half.y > 1.5 && half.y < 4
+      && beforeTreads.y < 4.2 && top.y > LANDING.y - 0.12 && top.z < T.z - 0.3, { foot, half, beforeTreads, top });
+    const final = frames.filter((f) => f.y >= 4.7);
+    const stationary = final.filter((f) => Math.abs(f.z - top.z) < 0.025);
+    check("feet and doorway stay visible on the final treads and first stationary second",
+      final.some((f) => f.y < 5.28) && stationary.length >= 6 && stationary.at(-1).t - stationary[0].t >= 900
+      && final.every((f) => f.feet.visible && f.door.visible), { frames: final.length, stationary: stationary.length,
+        covered: final.filter((f) => !f.feet.visible || !f.door.visible).slice(0, 2) });
+    const angularJump = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a.rotation.reduce((dot, v, j) => dot + v * b.rotation[j], 0))));
+    check("the landing has a continuous three-quarter camera move", final.slice(1).every((f, i) =>
+      angularJump(final[i], f) < 0.06 + (f.t - final[i].t) * 0.0016), final.length);
     await shot("6-landing");
     const sounds = await ev(() => ({ steps: window.ruinsFootfalls, surf: window.ruinsSurf }));
     const stone = sounds.steps.filter((p) => p.y > 0.05);
@@ -266,6 +428,11 @@ try {
       && new Set(stone.map((p) => p.t)).size === stone.length, stone);
     check("the existing surf bed rises only on the desktop landing",
       sounds.surf.on && sounds.surf.lift === !mobile, sounds.surf);
+    const preLook = await summitFrame();
+    await ev(() => window.__ew.game.rig.drag(66, 4));
+    await step(6);
+    const looked = await summitFrame();
+    check("manual look immediately takes over at the summit", angularJump(preLook, looked) > 0.035);
     await page.keyboard.down("w");
     await ev(() => { window.__ew.game.rig.yaw = Math.PI; });
     await step(150);

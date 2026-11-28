@@ -134,6 +134,24 @@ describe("town toasts", () => {
     expect(shown()).toBe("waiting");
   });
 
+  it.each([false, true])("defers another ruins resident's stamp during the visit (stack=%s)", (stack) => {
+    state().toast({ kind: "stamp", title: "Efraín", sitId: "x06-custodio", ms: 5000 });
+    vi.advanceTimersByTime(1500);
+    if (stack) state().setHud({ panel: "map" });
+    state().setConv({ active: true, sitId: "x08-rosario", phase: "npc" });
+    state().setHud({ panel: null });
+    expect(shown()).toBeUndefined();
+    expect(state().toasts).toEqual([]);
+    expect(state().townToasts[0]).toMatchObject({ startedAt: null, remaining: 3500 });
+    vi.advanceTimersByTime(10000);
+    state().toast({ kind: "stamp", title: "Rosario", sitId: "x08-rosario" });
+    expect(state().toasts.map(({ title }) => title)).toEqual(["Rosario"]);
+    state().setConv({ active: false });
+    expect(shown()).toBe("Efraín");
+    vi.advanceTimersByTime(3500);
+    expect(shown()).toBe("Rosario");
+  });
+
   it("continues the same toast with its remaining time after a panel briefly opens", () => {
     state().toast({ kind: "info", title: "first", ms: 3000 });
     state().toast({ kind: "stamp", title: "second", ms: 3000 });

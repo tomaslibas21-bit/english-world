@@ -25,6 +25,7 @@ function pepe(c: Ctx, known = false) {
   c.s.pepe = true;
   if (!c.s.heat) c.s.heat = true;
   c.say(known ? "king" : "is_iguana");
+  if (!known) c.event("ruins-pepe");
   c.say("sun");
   c.complete();
 }

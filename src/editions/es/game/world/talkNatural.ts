@@ -1,6 +1,6 @@
 import { Vector3, type Object3D } from "three";
 import { bindTalkRoom, type TalkRoomAnchors, type TalkReferent } from "@/game/world/talkNatural";
-import { RUINS } from "@/game/world/mexican";
+import { PEPE, RUINS } from "@/game/world/mexican";
 import { THEME } from "@/game/world/theme";
 
 export function ruinsTalkReferent(sit: string | null): TalkReferent | undefined {
@@ -12,12 +12,22 @@ export function ruinsTalkReferent(sit: string | null): TalkReferent | undefined 
     case "x06-custodio":
       return { lines: ["climb", "up"], kind: "point", prop: "stairs", point: at(0, 0.38, stairs.foot + 0.18),
         frame: [at(-stairs.half, 0.15, stairs.foot + 0.18), at(stairs.half, 0.9, stairs.foot - 0.85)] };
-    case "x07-pintora":
-      return { lines: ["greet"], kind: "brush", prop: "canvas", point: at(easel.x, 1.24, easel.z + 0.38),
-        frame: [at(easel.x - 0.39, 0.94, easel.z + 0.34), at(easel.x + 0.39, 1.56, easel.z + 0.41)] };
-    case "x08-rosario":
-      return { lines: ["is_iguana"], kind: "look", prop: "stone", point: at(rock.x + 0.05, 0.74, rock.z),
-        frame: [at(rock.x - 0.58, 0.38, rock.z), at(rock.x + 0.6, 0.67, rock.z)] };
+    case "x07-pintora": {
+      const paintAt = (u: number, v: number) => at(easel.x + u, v * Math.cos(0.12) - 0.028 * Math.sin(0.12),
+        easel.z + 0.212 + v * Math.sin(0.12) + 0.028 * Math.cos(0.12));
+      const samples = [1.04, 1.24, 1.47].flatMap((v) => [-0.31, 0, 0.31].map((u) => paintAt(u, v)));
+      return { lines: ["greet"], kind: "brush", prop: "canvas", point: paintAt(0, 1.23).add(new Vector3(0, 0, 0.055)),
+        frame: [paintAt(-0.35, 0.99), paintAt(0.35, 1.51)],
+        silhouette: { samples, normal: new Vector3(0, -Math.sin(0.12), Math.cos(0.12)), minSpan: 38, depth: 0.012 } };
+    }
+    case "x08-rosario": {
+      const profile = (u: number, y: number) => at(rock.x + PEPE.x + u * PEPE.scale * Math.cos(PEPE.yaw),
+        PEPE.y + y * PEPE.scale, rock.z + u * PEPE.scale * Math.sin(PEPE.yaw));
+      const samples = [[-0.77, 0.06], [-0.61, 0.06], [-0.44, 0.06], [-0.25, 0.07],
+        [-0.12, 0.08], [0.02, 0.08], [0.16, 0.09], [0.24, 0.13], [0.35, 0.16]].map(([u, y]) => profile(u, y));
+      return { lines: ["is_iguana"], kind: "look", prop: "stone", point: profile(0, 0.08),
+        frame: samples, silhouette: { samples, minSpan: 24, depth: 0.12 } };
+    }
   }
 }
 

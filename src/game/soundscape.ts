@@ -125,6 +125,8 @@ export const SAMPLES = {
   baristaBox: { files: takes("pastry-bag", 1), gain: 0.065, synth: "cupTap" },
   baristaLid: { files: takes("lid-snap", 2), gain: 0.076, synth: "tick" },
   baristaRegister: { files: takes("register", 1), gain: 0.082, synth: "coin" },
+  ruinsRight: { files: takes("right-sting", 3), gain: 0.13, synth: "success" },
+  ruinsRetry: { files: takes("wrong-sting", 2), gain: 0.12, synth: "soft" },
   // the gym, mixed below the recorded coach
   matThump: { files: takes("mat-thump", 4), gain: 0.22, synth: null },
   matPalm: { files: takes("mat-palm", 2), gain: 0.16, synth: null },

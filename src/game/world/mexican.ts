@@ -1288,6 +1288,9 @@ export function ruinsGround(dx: number, dz: number): "stairs" | "landing" | "law
   if (dx >= w && dx <= e && dz >= n && dz <= s) return "lawn";
 }
 
+/** The iguana Rosario points out, relative to the stone. */
+export const PEPE = { x: 0.05, y: 0.62, yaw: 0.5, scale: 1.15 };
+
 /** An iguana lying on a stone: body, head, tail, a crest (about 60 triangles), its head towards `rot` (0: +x). */
 function iguana(parts: Part[], x: number, y: number, z: number, rot: number, s = 1, colour = "#7f8f5c", headLift = 0) {
   const put = (g: THREE.BufferGeometry, c: string) => parts.push([g.scale(s, s, s).rotateY(-rot).translate(x, y, z), c]);
@@ -1295,7 +1298,11 @@ function iguana(parts: Part[], x: number, y: number, z: number, rot: number, s =
   if (headLift) put(box(0.14, 0.066, 0.075, 0, 0, 0).rotateZ(0.35).translate(0.226, 0.125, 0), colour);
   put(new THREE.IcosahedronGeometry(1, 0).scale(0.09, 0.06, 0.07).translate(0.32, 0.12 + headLift, 0), colour);
   put(new THREE.ConeGeometry(0.055, 0.6, 5).rotateZ(Math.PI / 2).translate(-0.52, 0.06, 0), "#6c7a4d");
-  for (let i = 0; i < 4; i++) put(box(0.05, 0.05, 0.02, -0.16 + i * 0.1, 0.17, 0), "#59663f");
+  for (let i = 0; i < 4; i++) put(box(0.05, 0.05, 0.02, -0.16 + i * 0.1, 0.17, 0), headLift ? "#788c52" : "#59663f");
+  if (headLift) for (const side of [-1, 1]) {
+    put(new THREE.IcosahedronGeometry(0.022, 0).translate(0.353, 0.153 + headLift, side * 0.048), "#b8a652");
+    put(new THREE.IcosahedronGeometry(0.009, 0).translate(0.358, 0.153 + headLift, side * 0.064), "#302c20");
+  }
   for (const [lx, lz] of [[0.16, 0.12], [0.16, -0.12], [-0.14, 0.12], [-0.14, -0.12]]) put(box(0.1, 0.035, 0.07, lx, 0.03, lz), "#6c7a4d");
 }
 
@@ -1419,7 +1426,7 @@ function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas) {
     add(new THREE.IcosahedronGeometry(0.092, 0).scale(1, 1.12, 1).translate(R.bench.x + dx, 0.68, R.bench.z + 0.5 + dz), c);
   }
   stone(parts, q, x + R.rock.x, 0.2, z + R.rock.z, 1.5, 0.62, "#a8a190");
-  iguana(parts, x + R.rock.x + 0.05, 0.62, z + R.rock.z, 0.5, 1.15, "#526940", 0.044);
+  iguana(parts, x + R.rock.x + PEPE.x, PEPE.y, z + R.rock.z, PEPE.yaw, PEPE.scale, "#526940", 0.044);
   iguana(parts, x + 5.4, 0.4, z + R.n - 0.3, Math.PI, 0.9, "#8a8f6a");
   iguana(parts, x + R.platform.x - 1.6, R.platform.h, z + R.platform.z - 1.7, 2.2, 0.8, "#76865a");
   // fallen column drums

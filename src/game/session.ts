@@ -5,6 +5,7 @@ import { createSpeechAttempt, hasNegation, speechSupported } from "../convo/spee
 import { audioDiagnosticsPaused } from "../convo/audioDiagnostics";
 import { polarityChoices, bestReading } from "../convo/readings";
 import { bestPhrase } from "../convo/bestPhrase";
+import { isRuinsChat, isRuinsTopic } from "../content/ruinsChats";
 import { concertInvitation, PHONE_CALLS } from "../content/phoneCalls";
 import { GLOBAL } from "../content/global";
 import { isTownQuest } from "../content/townQuests";
@@ -93,6 +94,7 @@ export class Session {
   }
 
   async begin() {
+    if (isRuinsChat(this.sit.id)) audio.preload(["ruinsRight", "ruinsRetry"]);
     const st = useStore.getState();
     const prof = st.progress.profile;
     const date = this.sit.npc === "sam" || this.sit.npc === "emma";
@@ -333,24 +335,27 @@ export class Session {
     const match = exact ? undefined : rankAnswers([chosen], candidates)[0];
     const phrase = exact ?? match?.s ?? { en, nat: "", say: en };
     const score = exact ? 1 : match?.score ?? 0;
-    st.setConv((c) => ({ bestPhrase: bestPhrase(c.bestPhrase, { ...phrase, spoken: via === "voice", score }) }));
     const answerDisplay = out.checking ? "clarify" : out.understood && !out.checkNo ? "matched" : "retry";
+    const ruins = isRuinsChat(this.sit.id);
+    const retry = ruins ? "ruinsRetry" : "soft";
+    const aboutVisit = answerDisplay === "matched" && isRuinsTopic(this.sit.id, out.parse?.segments);
+    st.setConv((c) => ({ bestPhrase: bestPhrase(c.bestPhrase, { ...phrase, spoken: via === "voice", score, aboutVisit }) }));
     this.pushLine({ who: "you", text: en, understood: out.understood, answerDisplay, tips: out.tips, via, ...(via === "voice" ? {heard, alternatives: alternatives.slice(0,3)} : {}) });
     // the one who answers (else the last to speak) shows at once whether they got it
     const who = out.lines[0]?.npc ?? (useStore.getState().conv.npcId || this.sit.npc);
     const repeat = notifyTurnReaction(this.hooks, who, out);
     if (out.understood && out.checkNo) {
       // "No" to "Sorry, did you say a latte?": the person didn't get it, so it counts as a miss (the help comes)
-      audio.sfx("soft");
+      audio.sfx(retry);
       st.setConv({ misses: useStore.getState().conv.misses + 1, prefix: false, mic: { status: "off", heard: "" } });
     } else if (out.understood) {
-      audio.sfx(out.checking ? "soft" : "success");
+      audio.sfx(out.checking ? "soft" : ruins ? "ruinsRight" : "success");
       st.setConv({ failures: 0, misses: 0, prefix: false, mic: { status: "off", heard: "" } });
       // an answer chosen from the never-stuck help wasn't said: it earns no phrase
       if (via !== "helped") this.recordExpressions(out.hintsUsed);
       for (const t of out.tips) st.toast({ kind: "tip", title: L("Patarimas"), body: t.lt, better: t.better });
     } else {
-      audio.sfx("soft");
+      audio.sfx(retry);
       // never stuck: from the second miss in a row, the moment's own answers are offered too
       const misses = useStore.getState().conv.misses + 1;
       st.setConv({ failures: out.failures || this.conv.failures, misses, prefix: !!out.prefix, guess: this.didYouMean(clean, alts, misses >= 2) });

@@ -5,7 +5,6 @@ import { EDITION } from "../edition";
 import type { CameraRig } from "./camera";
 import type { GameCharacter } from "./characters";
 import type { TalkReferent } from "./world/talkNatural";
-import { richFx } from "./quality";
 import type { OcclusionField } from "./occlusion";
 import { watchTalkLayout, type TalkLayout } from "./talkLayout";
 import { COUNTER_PHONE_SHOTS, covers, type Body, type CounterPhoneLens, type Shot } from "./talkShot";
@@ -170,14 +169,14 @@ class TalkMeshes {
   private readonly matrix = new THREE.Matrix4();
   private readonly instanceBox = new THREE.Box3();
 
-  prepare(scene: THREE.Scene, speaker: THREE.Object3D, cam: THREE.Camera, region: THREE.Box3) {
+  prepare(scene: THREE.Scene, speaker: THREE.Object3D, cam: THREE.Camera, region: THREE.Box3, includeSpeaker = false) {
     this.local.length = 0;
     this.ranges.beginFit();
     this.ray.camera = cam;
     this.ray.layers.mask = cam.layers.mask;
     scene.traverseVisible((object) => {
       const mesh = object as Mesh;
-      if (!mesh.isMesh || !mesh.geometry.attributes.position || !cam.layers.test(mesh.layers) || within(mesh, speaker)) return;
+      if (!mesh.isMesh || !mesh.geometry.attributes.position || !cam.layers.test(mesh.layers) || (!includeSpeaker && within(mesh, speaker))) return;
       const { material, geometry } = mesh;
       if (!(Array.isArray(material) ? material.some(painted) : painted(material))) return;
       const instanced = (mesh as THREE.InstancedMesh).isInstancedMesh ? mesh as THREE.InstancedMesh : null;
@@ -209,7 +208,7 @@ class TalkMeshes {
     return this.local.length;
   }
 
-  lensBlocker(pos: THREE.Vector3, look: THREE.Vector3, near: number, stats: FitStats) {
+  lensBlocker(pos: THREE.Vector3, look: THREE.Vector3, near: number, stats: FitStats, speaker?: THREE.Object3D) {
     this.direction.subVectors(look, pos).normalize();
     const reach = near + 0.015;
     this.ray.set(this.point.copy(pos).addScaledVector(this.direction, -reach), this.direction);
@@ -218,7 +217,7 @@ class TalkMeshes {
     this.down.origin.copy(pos);
     stats.rays++;
     for (const { mesh, box } of this.local) {
-      if (!this.inRange(box)) continue;
+      if ((speaker && within(mesh, speaker)) || !this.inRange(box)) continue;
       if (this.hit(mesh)) return mesh;
       if (!box.containsPoint(pos) || mesh.raycast !== THREE.Mesh.prototype.raycast || Array.isArray(mesh.material)) continue;
       const solid = mesh as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
@@ -234,13 +233,13 @@ class TalkMeshes {
     return null;
   }
 
-  blocker(pos: THREE.Vector3, to: THREE.Vector3, stats: FitStats, fraction = 0.97) {
+  blocker(pos: THREE.Vector3, to: THREE.Vector3, stats: FitStats, fraction = 0.97, speaker?: THREE.Object3D, depth = 0) {
     const distance = this.direction.subVectors(to, pos).length();
     if (!distance) return null;
     this.ray.set(pos, this.direction.multiplyScalar(1 / distance));
-    this.ray.far = distance * fraction;
+    this.ray.far = distance * fraction - depth;
     stats.rays++;
-    for (const { mesh, box } of this.local) if (this.inRange(box) && this.hit(mesh)) return mesh;
+    for (const { mesh, box } of this.local) if ((!speaker || !within(mesh, speaker)) && this.inRange(box) && this.hit(mesh)) return mesh;
     return null;
   }
 
@@ -368,6 +367,7 @@ export class TalkFraming {
     const counterApproach = room && !wild && turnsToLearner && front.dot(authored) > 0.85;
     const focus = head.middle.clone().addScaledVector(front, Math.min(0.18, apart * 0.05));
     focus.y -= 0.12;
+    const silhouette = referent?.silhouette;
     const pairFocus = referent && focus.clone().lerp(referent.point, referent.kind === "point" ? 0.43 : 0.5);
     const pairPoints = referent && [referent.point, ...referent.frame,
       ...(referent.kind === "point" ? [feet.clone().add(new THREE.Vector3(0, 1.18, 0))] : [])];
@@ -406,6 +406,25 @@ export class TalkFraming {
     };
     const inPicture = (v: THREE.Vector3) => project(v) && projected.x >= picture.x0 && projected.x <= picture.x1
       && projected.y >= picture.y0 && projected.y <= picture.y1;
+    const unmasked = (point: THREE.Vector3) => inPicture(point) && !obstacles.some((box) =>
+      projected.x > box.x0 && projected.x < box.x1 && projected.y > box.y0 && projected.y < box.y1);
+    const propSpan = (points: THREE.Vector3[]) => {
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const p of points) {
+        project(p);
+        minX = Math.min(minX, projected.x); maxX = Math.max(maxX, projected.x);
+        minY = Math.min(minY, projected.y); maxY = Math.max(maxY, projected.y);
+      }
+      return points.length ? Math.hypot(maxX - minX, maxY - minY) : 0;
+    };
+    const shoulderClear = (from: THREE.Vector3) => {
+      if (!portrait || referent?.kind !== "look") return true;
+      for (const u of [0, 0.25, 0.5, 0.75, 1]) {
+        offset.lerpVectors(head.middle, referent.point, u);
+        if (crossesBody(from, offset, me, edge)) return false;
+      }
+      return true;
+    };
     const roomForLens = (pos: THREE.Vector3) => (wild
       ? !wild.inside(pos) && wild.free(pos, legacyFace) >= 0.999 && wild.free(pos, head.middle) >= 0.999 && wild.free(pos, chest) >= 0.999
       : (!room || (Math.abs(pos.x) <= room.w / 2 - 0.5 && pos.z >= -room.d / 2 + 0.5)) && !field?.solidAt(pos.x, pos.y, pos.z, 0.06))
@@ -493,8 +512,11 @@ export class TalkFraming {
       }
       const margin = Math.min(bounds.x0 - picture.x0, picture.x1 - bounds.x1, bounds.y0 - picture.y0, picture.y1 - bounds.y1);
       f.clearance = obstacles.reduce((gap, box) => Math.min(gap, boxGap(bounds, box)), margin);
-      if (f.paired && !pairPoints?.every((p) => inPicture(p) && !obstacles.some((box) =>
-        projected.x > box.x0 && projected.x < box.x1 && projected.y > box.y0 && projected.y < box.y1))) return false;
+      if (f.paired && !pairPoints?.every(unmasked)) return false;
+      if (f.paired && silhouette) {
+        const faceOn = silhouette.normal ? offset.subVectors(f.pos, referent!.point).normalize().dot(silhouette.normal) : 1;
+        if (faceOn < 0.56 || !shoulderClear(f.pos) || propSpan(silhouette.samples.filter(unmasked)) < silhouette.minSpan) return false;
+      }
       if (f.clearance < -0.0001 || !head.landmarks.every(inPicture) || !inPicture(legacyFace) || (wild && !inPicture(chest))) return false;
       project(head.crown);
       const crown = projected.y;
@@ -521,6 +543,10 @@ export class TalkFraming {
       f.quality = Math.min(f.clearance, 9) - Math.abs(f.size - preferred) * 1.7 + f.angle * 6 + f.facing * 19 - Math.abs(offset.y) * 14
         + (shoulderAtEdge ? 5 : showShoulder && projected.x > picture.x0 && projected.x < picture.x1 ? 1 : 0)
         + nearby.filter(inPicture).length - (desktop ? Math.max(0, 230 - f.tall) * 0.24 : 0);
+      if (f.paired && silhouette) {
+        f.quality += Math.min(100, propSpan(silhouette.samples.filter(unmasked))) * 0.24;
+        if (silhouette.normal) f.quality += 35 * offset.subVectors(f.pos, referent!.point).normalize().dot(silhouette.normal);
+      }
       return true;
     };
 
@@ -590,9 +616,10 @@ export class TalkFraming {
       // Look from the front quarter, using the depth between the speaker and the object to fit the narrow strip.
       const spread = focus.distanceTo(referent.point);
       const distant = referent.kind === "point";
-      const distances = distant ? [4.5, 6.2, 8.2, 10.1] : [2.8 + spread * 0.48, 3.8 + spread * 0.62];
-      const lifts = distant ? [1.2, 2.6, 3.35] : [0.45, 0.85];
-      for (const turn of [-74, -57, -32, 32, 47, 61, 76]) for (const distance of distances) {
+      const distances = distant ? [4.5, 6.2, 8.2, 10.1] : [2.35 + spread * 0.35, 3.2 + spread * 0.48, 3.8 + spread * 0.62];
+      const lifts = distant ? [1.2, 2.6, 3.35] : [0.38, 0.85, 1.28];
+      const angles = distant ? [-74, -57, -32, 32, 47, 61, 76] : [-81, -74, -64, -51, -36, -17, 0, 19, 38, 53, 66, 76, 82];
+      for (const turn of angles) for (const distance of distances) {
         const f = Math.cos(turn * RAD) * distance, s = Math.sin(turn * RAD) * distance;
         for (const lift of lifts) {
           const pos = new THREE.Vector3(head.middle.x + basis.x * f - basis.z * s,
@@ -669,12 +696,14 @@ export class TalkFraming {
     for (const f of candidates) region.expandByPoint(f.pos);
     if (wild) region.expandByPoint(chest);
     if (referent) region.expandByPoint(referent.point);
+    for (const sample of silhouette?.samples ?? []) region.expandByPoint(sample);
     if (presented && region.distanceToPoint(presented.pos) < 0.4) region.expandByPoint(presented.pos);
     region.expandByScalar(0.23);
-    stats.meshes = this.meshes.prepare(scene, speaker.ch.root, camera, region);
+    const ignoreSpeaker = silhouette ? speaker.ch.root : undefined;
+    stats.meshes = this.meshes.prepare(scene, speaker.ch.root, camera, region, !!ignoreSpeaker);
     const geometry = (f: Candidate) => {
       stats.tested++;
-      const lensHit = this.meshes.lensBlocker(f.pos, f.look, f.nearPlane, stats);
+      const lensHit = this.meshes.lensBlocker(f.pos, f.look, f.nearPlane, stats, ignoreSpeaker);
       if (lensHit) return lensHit;
       let left = head.landmarks[3], right = head.landmarks[4], leftX = Infinity, rightX = -Infinity;
       for (const p of head.cheeks) {
@@ -683,15 +712,15 @@ export class TalkFraming {
         if (projected.x > rightX) { right = p; rightX = projected.x; }
       }
       for (let i = 0; i < head.landmarks.length; i++) {
-        const hit = this.meshes.blocker(f.pos, i === 3 ? left : i === 4 ? right : head.landmarks[i], stats);
+        const hit = this.meshes.blocker(f.pos, i === 3 ? left : i === 4 ? right : head.landmarks[i], stats, 0.97, ignoreSpeaker);
         if (hit) return hit;
       }
       for (const p of head.lowerFace) {
-        const hit = this.meshes.blocker(f.pos, p, stats);
+        const hit = this.meshes.blocker(f.pos, p, stats, 0.97, ignoreSpeaker);
         if (hit) return hit;
       }
-      if (f.paired && referent) {
-        const hit = this.meshes.blocker(f.pos, referent.point, stats, 0.93);
+      if (f.paired && referent && !silhouette) {
+        const hit = this.meshes.blocker(f.pos, referent.point, stats, 0.93, ignoreSpeaker);
         if (hit) return hit;
       }
       // The cave's analytic rock check and drawn rock both guard the head and chest.
@@ -700,6 +729,7 @@ export class TalkFraming {
     const compare = (a: Candidate, b: Candidate) =>
       Number(b.paired) - Number(a.paired)
       || (counterShot?.fallback ? Number(b.kind === "counter-phone") - Number(a.kind === "counter-phone") : 0)
+      || (silhouette && a.paired && b.paired ? b.quality - a.quality : 0)
       || Number(b.facing >= FACE_PREFERENCE) - Number(a.facing >= FACE_PREFERENCE)
       || (a.facing < FACE_PREFERENCE && b.facing < FACE_PREFERENCE ? b.facing - a.facing : 0)
       || Number(b.kind === "counter-phone") - Number(a.kind === "counter-phone")
@@ -719,6 +749,10 @@ export class TalkFraming {
       pick((f) => f.paired && f.pos.y > best.pos.y + 0.6);
       pick((f) => f.paired && f.yaw * best.yaw < 0);
       pick((f) => f.paired && Math.abs(f.yaw - best.yaw) >= 14);
+      if (silhouette) {
+        pick((f) => f.paired && f.pos.y < best.pos.y - 0.24);
+        pick((f) => f.paired && Math.abs(f.yaw - best.yaw) >= 34);
+      }
       pick((f) => f.paired);
       pick((f) => !f.paired);
     }
@@ -743,6 +777,11 @@ export class TalkFraming {
       shift(f.dx, f.dy);
       const hit = geometry(f);
       if (hit) { stats.blocker ??= hit.name || hit.geometry.type; continue; }
+      if (f.paired && silhouette) {
+        const visible = silhouette.samples.filter((p) => unmasked(p)
+          && !this.meshes.blocker(f.pos, p, stats, 1, undefined, silhouette.depth));
+        if (visible.length < Math.ceil(silhouette.samples.length * 2 / 3) || propSpan(visible) < silhouette.minSpan) continue;
+      }
       chosen = f;
       break;
     }
@@ -791,6 +830,8 @@ export class TalkPresentation {
   private elapsed = MOVE_SECONDS;
   private stopped = false;
   private width = 0;
+  private pendingFit = false;
+  private clause: number | null = null;
   private height = 0;
   private readonly from = lensPose();
   private readonly to = lensPose();
@@ -799,7 +840,7 @@ export class TalkPresentation {
   constructor(canvas: HTMLCanvasElement, private readonly rig: CameraRig, private speaker: Actor,
     private readonly valid: (speaker: Actor) => boolean, hasArt: boolean,
     private readonly inputs: () => Omit<FitInput, "speaker" | "lens" | "screen" | "presented" | "previous">,
-    private readonly covered: () => boolean) {
+    private readonly covered: () => boolean, private readonly activeClause: () => number | null = () => null) {
     this.watch = watchTalkLayout(canvas, () => !this.stopped && valid(this.speaker), hasArt, (layout) => {
       this.layout = layout;
       this.fit();
@@ -824,18 +865,26 @@ export class TalkPresentation {
 
   private fit() {
     const { layout, rig, speaker } = this;
+    const clause = this.activeClause();
+    if (clause !== null && clause === this.clause && this.shot && layout
+      && this.width === layout.width && this.height === layout.height) {
+      this.pendingFit = true;
+      return;
+    }
+    this.pendingFit = false;
     const wasMoving = this.elapsed < MOVE_SECONDS;
     this.elapsed = MOVE_SECONDS;
     if (!layout || !this.valid(speaker)) return;
     const cam = rig.cam;
-    const animate = !this.covered() && !this.reducedMotion;
+    const inputs = this.inputs();
+    const animate = !this.covered() && !this.reducedMotion && !inputs.referent;
     const opening = !this.shot;
     const presented = animate ? { pos: cam.position, look: rig.presentedLook } : undefined;
-    const inputs = this.inputs();
     const shot = this.framing.fit({ ...inputs, speaker, lens: cam, screen: layout,
-      previous: wasMoving ? undefined : this.views.get(speaker), presented, allowNear: opening && animate && (!inputs.referent || richFx()) });
+      previous: wasMoving ? undefined : this.views.get(speaker), presented, allowNear: opening && animate });
     if (!shot?.clear || !this.valid(speaker)) return;
     this.shot = shot;
+    this.clause = clause;
     this.views.set(speaker, shot);
     const glide = animate && shot.blend;
     const near = opening && animate ? shot.near : undefined;
@@ -862,7 +911,10 @@ export class TalkPresentation {
   update(dt: number) {
     // Resize and speaker events can arrive after the game has queued its next
     // frame. Fit the dirty layout before that frame uses the old shot.
+    const clause = this.activeClause();
+    if (clause !== null && clause !== this.clause) this.watch.refit();
     this.watch.flush();
+    if (this.pendingFit && clause !== this.clause) this.fit();
     if (this.elapsed >= MOVE_SECONDS || !this.valid(this.speaker)) return;
     this.elapsed = this.reducedMotion ? MOVE_SECONDS : Math.min(MOVE_SECONDS, this.elapsed + dt);
     const t = this.elapsed / MOVE_SECONDS;

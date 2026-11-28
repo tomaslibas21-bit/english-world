@@ -8,6 +8,7 @@ import type { Look } from "../content/npcs";
 import type { Guess, Practice } from "../convo/suggest";
 import { useSurf } from "../game/surf/store";
 import { loadProgress, saveProgress, type Progress } from "./progress";
+import { isRuinsChat } from "../content/ruinsChats";
 import { advanceTownToasts, enqueueTownToasts, toastDuration, townNote, type TownToast } from "./townNotes";
 
 export type Screen = "loading" | "title" | "create" | "play";
@@ -179,6 +180,7 @@ export interface HudState {
   roadApproach?: boolean;
   /** The player is on the move (the task card folds away meanwhile). */
   walking: boolean;
+  ruinsFoldedObjective?: string;
   objective: { followUp?: true; targetLoc?: string; sitId: string; title: string; goal: string; where: string; dist: number | null; angle: number | null; inside: boolean } | null;
   minimap: { px: number; pz: number; heading: number; targetX?: number; targetZ?: number; zone: string; gates?: number; questX?: number; questZ?: number };
   fade: number;
@@ -342,9 +344,22 @@ function syncTownToasts() {
   const st = useStore.getState();
   const inTown = usesTownNotes(st);
   const now = Date.now();
+  const deferStamp = (toast: Toast) => st.conv.active && isRuinsChat(st.conv.sitId)
+    && toast.kind === "stamp" && toast.sitId !== st.conv.sitId;
+  const previous = st.toasts.filter(deferStamp);
+  if (previous.length) {
+    const paused = previous.flatMap((toast) => {
+      const remaining = (stackTimers.get(toast.id)?.deadline ?? now) - now;
+      stopStackTimer(toast.id);
+      return remaining > 0 ? [{ toast, queuedAt: null, startedAt: null, remaining }] : [];
+    });
+    useStore.setState({ toasts: st.toasts.filter((toast) => !deferStamp(toast)),
+      townToasts: [...st.townToasts, ...paused] });
+    return;
+  }
   // A toast already on screen can stay up as a panel or conversation opens or closes.
   const active = st.townToasts[0];
-  if (!inTown && active?.startedAt != null) {
+  if (!inTown && active?.startedAt != null && !deferStamp(active.toast)) {
     const remaining = active.startedAt + active.remaining - now;
     if (remaining > 0) {
       timeStackToast(active.toast, remaining, true);
@@ -381,7 +396,8 @@ function syncTownToasts() {
 }
 
 useStore.subscribe((s, prev) => {
-  if (s.townToasts !== prev.townToasts || s.toasts !== prev.toasts || usesTownNotes(s) !== usesTownNotes(prev) || townNote(s.hud) !== townNote(prev.hud)) syncTownToasts();
+  if (s.townToasts !== prev.townToasts || s.toasts !== prev.toasts || usesTownNotes(s) !== usesTownNotes(prev) || townNote(s.hud) !== townNote(prev.hud)
+    || (s.conv.active && isRuinsChat(s.conv.sitId) && s.conv.sitId !== prev.conv.sitId)) syncTownToasts();
 });
 useSurf.subscribe((s, prev) => {
   if (s.active !== prev.active || s.picking !== prev.picking) syncTownToasts();

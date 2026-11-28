@@ -762,8 +762,8 @@ class ConversationPose implements NaturalPoseDriver {
       const point = this.hand.copy(target.point);
       if (target.kind === "brush") {
         const stroke = this.reduced ? 1 : ease((age - REFERENT_RISE) / REFERENT_HOLD);
-        point.x += mix(-0.12, 0.14, stroke);
-        point.y += mix(-0.08, 0.07, stroke);
+        point.x += mix(-0.21, 0.21, stroke);
+        point.y += mix(-0.11, 0.1, stroke);
       }
       const direction = upper.parent!.worldToLocal(this.ray.copy(point)).sub(upper.position);
       if (target.kind === "brush") direction.y -= 0.12;

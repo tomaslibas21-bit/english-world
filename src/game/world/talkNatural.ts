@@ -72,6 +72,12 @@ export interface TalkReferent {
   point: Vector3;
   /** Visible ends of the object, in addition to the gesture's aim point. */
   frame: readonly Vector3[];
+  silhouette?: {
+    samples: readonly Vector3[];
+    normal?: Vector3;
+    minSpan: number;
+    depth: number;
+  };
 }
 
 export function ruinsTalkReferent(_sit: string | null): TalkReferent | undefined {

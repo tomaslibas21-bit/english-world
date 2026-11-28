@@ -4,19 +4,28 @@
 import { describe, expect, it } from "vitest";
 import { Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Scene, Vector3 } from "three";
 import { RUINS, ruins, ruinsBounds, ruinsGround, ruinsStairY, ruinsWalk, type Part } from "@/game/world/mexican";
+import { OcclusionField } from "@/game/occlusion";
+import { CameraRig } from "@/game/camera";
 import { Colliders } from "@/game/world/util";
 import { NavGrid } from "@/game/nav";
 import { WORLD } from "@/game/world/layout";
 import { FLOORS, floorY } from "@/game/water";
 import { THEME } from "@/game/world/theme";
+import { Conversation } from "@/convo/dialogue";
+import { GLOBAL } from "@/content/global";
+import { loadSituation } from "@/content/situations/catalog";
 import { SITUATION_BY_ID } from "@/content/situations";
 import { ROUTE } from "@/content/route";
 import { NPCS } from "@/content/npcs";
 import { LOCATIONS } from "@/content/locations";
 
-import { isRuinsChat } from "@/content/ruinsChats";
+import { RuinsSummitView } from "@/game/ruinsCamera";
+import { PepeDiscovery } from "@/game/ruinsDiscovery";
+import { covers } from "@/game/talkShot";
+import { isRuinsChat, isRuinsTopic } from "@/content/ruinsChats";
 import { ruinsTalkReferent } from "@/game/world/talkNatural";
 import { createCharacter } from "@/game/characters";
+import { bindConversationPose } from "@/game/talkNatural/pose";
 import { TalkFraming } from "@/game/talkFraming";
 import type { TalkLayout } from "@/game/talkLayout";
 
@@ -220,7 +229,7 @@ describe("the people of the ruins", () => {
     expect(stairs!.point.x).toBe(R.x);
     expect(stairs!.point.z - R.z).toBeCloseTo(RUINS.stairs.foot + 0.18);
     expect(brush!.point.x - R.x).toBeCloseTo(RUINS.easel.x);
-    expect(brush!.point.z - R.z).toBeCloseTo(RUINS.easel.z + 0.38);
+    expect(brush!.point.z - brush!.silhouette!.samples[4].z).toBeCloseTo(0.055);
     expect(pepe!.point.x - R.x).toBeCloseTo(RUINS.rock.x + 0.05);
     expect(pepe!.point.z - R.z).toBeCloseTo(RUINS.rock.z);
     expect(isRuinsChat("s72-cafe")).toBe(false);
@@ -250,7 +259,7 @@ describe("the ruins conversations' camera", () => {
     const parts: Part[] = [];
     ruins(parts, R.x, R.z, undefined, true);
     const material = new MeshBasicMaterial(), scene = new Scene();
-    for (const [geometry] of parts) scene.add(new Mesh(geometry, material));
+    for (const [geometry, ink] of parts) scene.add(Object.assign(new Mesh(geometry, material), { name: String(ink) }));
     const learner = createCharacter(NPCS.custodio.look);
     scene.add(learner.root);
     const actors = CHATS.map((id) => {
@@ -276,15 +285,51 @@ describe("the ruins conversations' camera", () => {
         lens.position.copy(shot!.pos);
         lens.lookAt(shot!.look);
         lens.fov = shot!.fov;
+        lens.near = shot!.nearPlane;
         lens.setViewOffset(width, height, screen.shiftX + shot!.dx, screen.shiftY + shot!.dy, width, height);
         lens.updateMatrixWorld();
         for (const p of [ch.headJoint.getWorldPosition(new Vector3()), referent.point, ...referent.frame]) {
           const ndc = p.clone().project(lens);
           const x = (ndc.x + 1) * width / 2, y = (1 - ndc.y) * height / 2;
           expect(x, `${id} x = ${x}, y = ${y}, pose = ${shot!.pos.toArray()}`).toBeGreaterThanOrEqual(picture.x0);
-          expect(x, id).toBeLessThanOrEqual(picture.x1);
+          expect(x, `${id} ${lens.position.toArray()}`).toBeLessThanOrEqual(picture.x1);
           expect(y, id).toBeGreaterThanOrEqual(picture.y0);
           expect(y, id).toBeLessThanOrEqual(picture.y1);
+        }
+        if (referent.silhouette) {
+          const palette = referent.kind === "brush" ? ["#DBE5CE", "#54AFB2", "#9DB678", "#C88752", "#594636"]
+            : ["#526940", "#6c7a4d", "#788c52", "#b8a652", "#302c20"];
+          const hits = referent.silhouette.samples.filter((p) => {
+            const direction = p.clone().sub(lens.position);
+            const ray = new Raycaster(lens.position, direction.clone().normalize(), lens.near, direction.length() + 0.05);
+            return palette.includes(ray.intersectObjects(scene.children, true)[0]?.object.name);
+          }).map((p) => p.clone().project(lens));
+          expect(hits.length, `${id} visible colors from ${shot!.pos.toArray()}`).toBeGreaterThanOrEqual(6);
+          const span = Math.max(...hits.flatMap((a) => hits.map((b) => Math.hypot((a.x - b.x) * width / 2, (a.y - b.y) * height / 2))));
+          expect(span, id).toBeGreaterThanOrEqual(referent.silhouette.minSpan);
+          if (referent.kind === "brush" && width === 1280) {
+            const pose = bindConversationPose(ch)!;
+            const rig = ch.naturalRig!()!;
+            pose.referTo(1, referent, 0);
+            const wrist = () => {
+              ch.root.updateMatrixWorld();
+              return [rig.foreL, rig.foreR].map((fore) =>
+                fore.localToWorld(new Vector3(0, -rig.handLength * 0.9, 0)).project(lens));
+            };
+            for (let n = 0; n < 22; n++) ch.update(1 / 60);
+            const early = wrist();
+            for (let n = 0; n < 15; n++) ch.update(1 / 60);
+            const late = wrist();
+            const minX = Math.min(...hits.map((p) => p.x)) - 26 / width;
+            const maxX = Math.max(...hits.map((p) => p.x)) + 26 / width;
+            const minY = Math.min(...hits.map((p) => p.y)) - 26 / height;
+            const maxY = Math.max(...hits.map((p) => p.y)) + 26 / height;
+            const onPaint = (p: Vector3) => p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY;
+            expect(early.some((p, j) => onPaint(p) && onPaint(late[j]) && Math.abs(p.x - late[j].x) * width / 2 >= 7),
+              JSON.stringify({ early, late, minX, maxX, minY, maxY })).toBe(true);
+            pose.interrupt();
+            ch.update(0);
+          }
         }
       }
     } finally {
@@ -294,4 +339,197 @@ describe("the ruins conversations' camera", () => {
       material.dispose();
     }
   });
+});
+
+describe("Pepe on the lawn", () => {
+  const point = ruinsTalkReferent("x08-rosario")!.point;
+  const viewer = point.clone().add(new Vector3(1.75, -point.y, 0));
+  const cam = new PerspectiveCamera(50, 375 / 667, 0.1, 900);
+  cam.position.copy(viewer).add(new Vector3(2.5, 2, 0));
+  cam.lookAt(point);
+  cam.updateMatrixWorld();
+  const visible = () => true;
+
+  it("replays only once per invitation after a continuous half-second of facing and seeing Pepe", () => {
+    const discovery = new PepeDiscovery(point);
+    const face = -Math.PI / 2;
+    const tick = (dt: number, heading = face, onLawn = true, clear = visible) =>
+      discovery.update(dt, viewer, heading, cam, onLawn, clear);
+    expect(tick(1)).toBe(false);
+    discovery.arm();
+    expect(tick(0.49)).toBe(false);
+    expect(tick(1, Math.PI)).toBe(false);
+    expect(tick(0.49)).toBe(false);
+    expect(tick(1, face, false)).toBe(false);
+    expect(tick(0.49)).toBe(false);
+    expect(tick(1, face, true, () => false)).toBe(false);
+    expect(tick(0.49)).toBe(false);
+    expect(tick(0.01)).toBe(true);
+    expect(tick(1)).toBe(false);
+    discovery.arm();
+    expect(tick(0.5)).toBe(true);
+  });
+
+  it("rejects a distant player or an iguana outside the walking camera", () => {
+    const discovery = new PepeDiscovery(point);
+    discovery.arm();
+    expect(discovery.update(1, viewer.clone().add(new Vector3(0.26, 0, 0)), -Math.PI / 2, cam, true, visible)).toBe(false);
+    const away = cam.clone();
+    away.lookAt(viewer.clone().setX(viewer.x + 10));
+    away.updateMatrixWorld();
+    expect(discovery.update(1, viewer, -Math.PI / 2, away, true, visible)).toBe(false);
+  });
+
+  it("is visible from the bench approach with the walking camera over one shoulder", () => {
+    const { nav } = plan(), from = THEME.outdoorNpcs.find((n) => n.npc === "rosario")!;
+    const player = new Vector3(R.x - 9.7, 0, R.z + 6.95);
+    expect(nav.path(from.ax!, from.az!, player.x, player.z)).not.toBeNull();
+    const heading = Math.atan2(point.x - player.x, point.z - player.z);
+    const rig = new CameraRig(375 / 667);
+    rig.target.copy(player);
+    rig.yaw = heading - 0.7;
+    rig.applyViewShift(375, 667, 0, -0.12 * 667);
+    const parts: Part[] = [];
+    const material = new MeshBasicMaterial(), scene = new Scene();
+    ruins(parts, R.x, R.z, undefined, true);
+    for (const [g] of parts) scene.add(new Mesh(g, material));
+    try {
+      const field = OcclusionField.fromObject(scene, { minX: R.x - 20, maxX: R.x + 20, minZ: R.z - 15, maxZ: R.z + 20 });
+      rig.space = { free: (a, b) => field.free(a, b), inside: (p) => field.solidAt(p.x, p.y, p.z, 0.15),
+        overSolid: (x, z) => field.overSolid(x, z) };
+      rig.snap();
+      rig.applyPose();
+      const clear = (eye: Vector3, target: Vector3) => {
+        const torso = { x: player.x, y: 0, z: player.z, top: 1.8, r: 0.3 };
+        const near = target.clone().lerp(eye, 0.18 / target.distanceTo(eye));
+        return (eye !== rig.cam.position || !covers(eye, target, torso)) && field.free(eye, near) >= 0.999;
+      };
+      const discovery = new PepeDiscovery(point);
+      discovery.arm();
+      expect(discovery.update(0.5, player, heading, rig.cam, true, clear)).toBe(true);
+    } finally {
+      material.dispose();
+      for (const [g] of parts) g.dispose();
+    }
+  });
+
+  it("arms after the stone line and leaves the familiar answer alone", async () => {
+    const sit = (await loadSituation("x08-rosario"))!;
+    for (const [answer, first] of [["¿Quién es Pepe?", "is_iguana"], ["Sí, es la iguana.", "king"]]) {
+      const chat = new Conversation(sit, { global: GLOBAL, npcs: NPCS, player: { name: "Ana", surname: "", gender: "f" }, visits: 0, seed: 1 });
+      chat.start();
+      chat.input("Sí, mucho calor.");
+      const out = chat.input(answer);
+      expect(out.lines.slice(0, 2).map((line) => line.lineId)).toEqual([first, "sun"]);
+      expect(out.events).toEqual(first === "is_iguana" ? [{ name: "ruins-pepe", at: 1, data: undefined }] : []);
+    }
+  });
+
+  it("recognizes each resident's authored question or observation as the visit's subject", () => {
+    for (const [sit, intent] of [["x06-custodio", "q_up"], ["x07-pintora", "like_it"], ["x08-rosario", "who_q"]]) {
+      expect(isRuinsTopic(sit, [{ intent }])).toBe(true);
+      expect(isRuinsTopic(sit, [{ intent: "g_thanks" }])).toBe(false);
+    }
+  });
+});
+
+describe("the summit view", () => {
+  const { stairs } = RUINS;
+  const topZ = R.z + stairs.top;
+  const config = { x: R.x, topZ, height: stairs.rise, onLanding: false, wide: true };
+  const clear = { inside: () => false, free: () => 1 };
+
+  it("finds a clear shoulder before the last tread and holds it through the 0.8 s desktop reveal", () => {
+    const view = new RuinsSummitView();
+    const where = (remaining: number) => new Vector3(R.x, ruinsStairY(stairs.top + remaining), topZ + remaining);
+    view.update(1 / 60, where(2), config, clear, false);
+    expect(view.weight).toBe(0);
+    const west = { ...clear, free: (_: Vector3, lens: Vector3) => lens.x < R.x ? 1 : 0 };
+    view.update(1 / 60, where(1.5), config, west, false);
+    expect(view.weight).toBeGreaterThan(0);
+    expect(view.position.x).toBeLessThan(R.x);
+    view.update(1 / 60, where(0.24), config, clear, false);
+    expect(view.weight).toBe(1);
+    expect(view.position.x).toBeLessThan(R.x);
+    const at = where(-0.4), landing = { ...config, onLanding: true };
+    view.update(0, at, landing, clear, false);
+    const opening = view.look.x;
+    view.update(0.4, at, landing, clear, false);
+    expect(opening - view.look.x).toBeCloseTo(2.35 / 2);
+    view.update(0.4, at, landing, clear, false);
+    expect(opening - view.look.x).toBeCloseTo(2.35);
+    view.update(1, at, landing, clear, false);
+    expect(opening - view.look.x).toBeCloseTo(2.35);
+  });
+
+  it("lets manual look take over and uses a steady phone shot at the top", () => {
+    const view = new RuinsSummitView(), at = new Vector3(R.x, stairs.rise, topZ - 0.5);
+    const phone = { ...config, onLanding: true, wide: false };
+    view.update(0, at, phone, clear, false);
+    const opening = view.look.clone();
+    view.update(1, at, phone, clear, false);
+    expect(view.look.toArray()).toEqual(opening.toArray());
+    view.release();
+    expect(view.weight).toBe(0);
+    view.update(1, at, phone, clear, false);
+    expect(view.weight).toBe(0);
+    view.update(0, at, undefined, clear, false);
+    view.update(0, at, phone, clear, false);
+    expect(view.weight).toBe(1);
+  });
+
+  it.each([[375, 667], [1280, 800]])("keeps the feet and a doorway clear on the actual stairs at %i px", (width, height) => {
+    const parts: Part[] = [];
+    ruins(parts, R.x, R.z, undefined, true);
+    const material = new MeshBasicMaterial(), scene = new Scene();
+    for (const [g] of parts) scene.add(new Mesh(g, material));
+    const field = OcclusionField.fromObject(scene, { minX: R.x - 20, maxX: R.x + 20, minZ: R.z - 15, maxZ: R.z + 20 });
+    const rig = new CameraRig(width / height);
+    rig.space = { free: (a, b) => field.free(a, b), inside: (p) => field.solidAt(p.x, p.y, p.z, 0.15),
+      overSolid: (x, z) => field.overSolid(x, z) };
+    rig.yaw = Math.PI;
+    rig.target.set(R.x, ruinsStairY(stairs.top + 2.3), topZ + 2.3);
+    rig.snap();
+    rig.cam.fov = rig.fovFor(width, height, false);
+    rig.applyViewShift(width, height, 0, width < height ? -0.12 * height : 0);
+    rig.cam.updateProjectionMatrix();
+    const door = new Vector3(R.x, stairs.rise + 1.06, topZ - 1.16);
+    try {
+      for (let i = 0; i < 140; i++) {
+        const remaining = Math.max(-0.72, 2.3 - i / 60 * 2.4);
+        const p = new Vector3(R.x, ruinsStairY(stairs.top + remaining), topZ + remaining);
+        rig.target.lerp(p, 1 / 6);
+        rig.motion.dir = Math.PI;
+        rig.motion.speed = remaining > -0.72 ? 2.4 : 0;
+        rig.motion.next.copy(rig.target).z -= remaining > -0.72 ? 0.72 : 0;
+        rig.summit = { ...config, onLanding: remaining <= 0, wide: width > height };
+        rig.update(1 / 60, Math.PI, remaining > -0.72, true, true);
+        rig.cam.updateMatrixWorld();
+        if (p.y < 4.7) continue;
+        if (width < height) {
+          const feet = p.clone().project(rig.cam);
+          const x = (feet.x + 1) * width / 2, y = (1 - feet.y) * height / 2;
+          expect(Math.hypot(x - 88, y - (height - 88)), `joystick clearance at ${remaining} m, foot at ${x}, ${y}`).toBeGreaterThan(73);
+        }
+        for (const target of [p.clone().add(new Vector3(0, 0.25, 0)), door]) {
+          const ndc = target.clone().project(rig.cam);
+          expect(Math.max(Math.abs(ndc.x), Math.abs(ndc.y)), `tread ${remaining}, ${ndc.toArray()}`).toBeLessThan(0.96);
+          const direction = target.clone().sub(rig.cam.position);
+          const ray = new Raycaster(rig.cam.position, direction.clone().normalize(), rig.cam.near, direction.length() - 0.06);
+          const hits = ray.intersectObjects(scene.children);
+          const at = hits[0]?.point.toArray();
+          expect(hits.length, `tread ${remaining}, ${target.toArray()}, camera ${rig.cam.position.toArray()}, hit ${at}`).toBe(0);
+        }
+      }
+      const before = rig.cam.quaternion.clone();
+      rig.drag(66, 4);
+      expect(before.angleTo(rig.cam.quaternion)).toBeGreaterThan(0.2);
+      for (let i = 0; i < 6; i++) rig.update(1 / 60, Math.PI, false, true, true);
+      expect(before.angleTo(rig.cam.quaternion)).toBeGreaterThan(0.035);
+    } finally {
+      material.dispose();
+      for (const [g] of parts) g.dispose();
+    }
+  });
+
 });

@@ -12,6 +12,7 @@
 // starts close and settles out, so stepping out shows the street ahead.
 import * as THREE from "three";
 import { angleDiff, smoothstep, springStep } from "./movement";
+import { RuinsSummitView, type Summit } from "./ruinsCamera";
 
 interface RoomFrame {
   look: readonly [number, number, number];
@@ -165,7 +166,8 @@ export class CameraRig {
   private readonly handoffFrom = new THREE.Vector3();
   private readonly handoffPos = new THREE.Vector3();
   private readonly handoffLook = new THREE.Vector3();
-  ruinsLook = 0;
+  summit?: Summit;
+  private readonly summitView = new RuinsSummitView();
   get manualFollow() { return this.dragging || this.manualT > 0; }
   private lastMode: CamMode = "follow";
   followScale = 1;
@@ -223,9 +225,19 @@ export class CameraRig {
 
   drag(dx: number, dy: number) {
     this.clearTaxiShot(true);
+    const leavingSummit = this.summitView.weight > 0;
+    this.releaseSummitView();
     this.yaw -= dx * 0.005;
     this.manualTurn -= dx * 0.005;
     this.pitch = THREE.MathUtils.clamp(this.pitch + dy * 0.003, 0.12, 1.2);
+    if (leavingSummit) {
+      const up = this.v1.set(0, 1, 0);
+      for (const point of [this.curPos, this.curLook]) {
+        point.sub(this.target).applyAxisAngle(up, -dx * 0.005).add(this.target);
+      }
+      this.curPos.y += dy * 0.009;
+      this.applyPose();
+    }
     if (this.followHandoff) {
       const { pos, look, actor } = this.followHandoff;
       const yaw = -dx * 0.005, cos = Math.cos(yaw), sin = Math.sin(yaw);
@@ -239,12 +251,32 @@ export class CameraRig {
     this.manualT = 1.4;
     this.yawVel = 0;
   }
+  private releaseSummitView() {
+    if (!this.summitView.weight) return;
+    // Mouse, touch and controller look start from the camera the learner was just using.
+    this.summitView.release();
+    const arm = this.v1.copy(this.curPos).sub(this.chest);
+    const dist = arm.length();
+    if (dist > 0.9) {
+      this.yaw = Math.atan2(-arm.x, -arm.z);
+      this.pitch = this.armP = this.wantP = Math.asin(arm.y / dist);
+      this.armL = this.wantL = dist;
+      this.armPv = this.armLv = 0;
+      this.blendT = Math.max(this.blendT, 0.24);
+    }
+    this.slideYaw = this.standYaw = null;
+    this.lastKey = "";
+  }
+
   zoom(delta: number) {
+    if (this.summitView.weight) this.manualT = 1.4;
+    this.releaseSummitView();
     this.clearTaxiShot(true);
     this.dist = THREE.MathUtils.clamp(this.dist * (1 + delta * 0.001), 5, 22);
   }
   snap() {
     this.followHandoff = undefined;
+    this.summitView.update(0, this.target, undefined, undefined, false);
     if (this.mode === "follow") {
       this.entranceBlend = this.entranceWeight();
       if (this.entranceBlend) this.yaw += angleDiff(this.libraryEntrance!.rot + Math.PI, this.yaw) * this.entranceBlend;
@@ -606,7 +638,7 @@ export class CameraRig {
   private placeFollow(dt: number, snap: boolean, recover = false) {
     const t = this.target, a = this.ahead;
     this.chest.set(t.x, t.y + 1.35, t.z);
-    this.look.set(t.x + a.x + 3.3 * this.ruinsLook, t.y + 1.45, t.z + a.z - 1.1 * this.ruinsLook);
+    this.look.set(t.x + a.x, t.y + 1.45, t.z + a.z);
     if (this.entranceBlend && this.libraryEntrance) {
       const door = this.libraryEntrance;
       this.look.lerp(this.v1.set(door.outX, 0.5, door.outZ), this.entranceBlend);
@@ -694,6 +726,9 @@ export class CameraRig {
     if (this.mode !== this.lastMode) { this.blendT = this.mode === "follow" ? 0.8 : 0; this.lastMode = this.mode; }
     this.blendT = Math.max(0, this.blendT - dt);
     const m = this.motion;
+    const summit = this.mode === "follow" ? this.summit : undefined;
+    this.summitView.update(dt, this.target, summit, this.space ?? undefined, this.manualFollow);
+    const summitWeight = this.summitView.weight;
     if (this.taxiShot && (this.mode !== "follow" || this.dragging)) this.clearTaxiShot(true);
     const taxiShot = this.taxiShot;
     if (taxiShot) this.updateTaxiShot(dt);
@@ -706,7 +741,7 @@ export class CameraRig {
       // (straight back is either way round: the swing keeps the side the player turned)
       let gap = angleDiff(m.dir, this.yaw);
       if (m.speed > 0.05 && Math.abs(gap) < 2.9) this.gapSign = gap >= 0 ? 1 : -1;
-      const swinging = follow && on && this.manualT <= 0 && !this.dragging;
+      const swinging = !summitWeight && follow && on && this.manualT <= 0 && !this.dragging;
       // boxed in (a stall, a wall or a car right behind them and nothing clear above it): the camera slides round,
       // the nearer way, to where there is room, as it swings (looked for five times a second)
       // Standing still, a short arm (under 4 m: a stall's tarp, a doorway, a canopy) or one craned up over the head
@@ -714,7 +749,8 @@ export class CameraRig {
       // about the usual lean) and keeps that aim until it gets there, rather than stopping as soon as it has 2.5 m.
       this.slideT -= dt;
       if (on || this.dragging || this.manualT > 0) this.standYaw = null;
-      if (this.slideT <= 0 && !this.dragging && this.manualT <= 0 && this.space) {
+      if (summitWeight) this.slideYaw = this.standYaw = null;
+      if (!summitWeight && this.slideT <= 0 && !this.dragging && this.manualT <= 0 && this.space) {
         this.slideT = 0.2;
         const t = this.target, base = swinging ? m.dir : this.yaw;
         this.chest.set(t.x, t.y + 1.35, t.z);
@@ -765,7 +801,13 @@ export class CameraRig {
       this.ahead.set(0, 0, 0);
     }
     if (!taxiShot && this.mode === "follow") {
-      const pos = this.placeFollow(dt, false, recover && follow && m.speed > 0.8 && !this.dragging && this.manualT <= 0 && !this.hold && !this.blendT && !!this.space);
+      if (summitWeight === 1) this.chest.copy(this.target).y += 1.35;
+      const pos = summitWeight === 1 ? this.v2.copy(this.summitView.position)
+        : this.placeFollow(dt, false, recover && follow && m.speed > 0.8 && !this.dragging && this.manualT <= 0 && !this.hold && !this.blendT && !!this.space);
+      if (summitWeight) {
+        pos.lerp(this.summitView.position, summitWeight);
+        this.look.lerp(this.summitView.look, summitWeight);
+      }
       if (this.blendT > 0) {
         // gliding over from a conversation's shot: eased, never through anything
         const k = 1 - Math.exp(-6 * dt);

@@ -224,7 +224,8 @@ export function Hud() {
   const compactGuide = portrait && (compactForPhoto || ((moving || talk) && step !== "walk" && step !== "list"));
   // A sideways phone keeps the task to one row unless it is opened by hand.
   const movingFollowUp = moving && !!hud.objective?.followUp;
-  const titleOnly = drawerTitleOnly || (museumContext !== null && task.museumCollapsed);
+  const ruinsFolded = !!taskId && hud.ruinsFoldedObjective === taskId;
+  const titleOnly = drawerTitleOnly || ruinsFolded || (museumContext !== null && task.museumCollapsed);
   const collapsed = !hud.cave && (titleOnly || (museumContext === null &&
     ((!directions && streetCard) || (task.note ? !task.openedDuringNote
       : movingFollowUp || (task.manual ?? (libraryContext || screen.sidewaysPhone || foldForContext || (!task.fresh && moving)))))));
@@ -232,7 +233,10 @@ export function Hud() {
     <div className={"hud" + (touch ? " has-touch" : "")} hidden={hud.panel === "noticeboard"} onKeyDown={keepKeysOnHudButtons}>
       <div className="hud-top">
         <div className={"objective-notes" + (collapsed ? " task-folded" : "") + (hud.roadApproach ? " road-approach" : "")} onKeyDown={hud.cave ? activateHudButton : undefined}>
-          {hud.cave ? <CaveCard arrow={Arrow} phoneToast={phoneToast} /> : <Objective key={taskId ?? "complete"} collapsed={collapsed} titleOnly={titleOnly} fresh={task.fresh && notesVisible && !libraryContext} hideDistance={EDITION.id !== "es" && libraryContext && zone === "library" && collapsed} setCollapsed={task.setManual} />}
+          {hud.cave ? <CaveCard arrow={Arrow} phoneToast={phoneToast} /> : <Objective key={taskId ?? "complete"} collapsed={collapsed} titleOnly={titleOnly} fresh={task.fresh && notesVisible && !libraryContext} hideDistance={EDITION.id !== "es" && libraryContext && zone === "library" && collapsed} setCollapsed={(fold) => {
+            if (ruinsFolded && !fold) useStore.getState().setHud({ ruinsFoldedObjective: undefined });
+            task.setManual(fold);
+          }} />}
           {streetCard && portrait && <StreetCard compact={screen.h <= 720} />}
           {banner && <div className="zone-banner"><h2>{banner.icon && <Icon name={banner.icon} size="0.8em" className="zb-ico" />}{banner.rest}</h2>{subtitle && subtitle !== banner.rest.trim() && <p>{subtitle}</p>}</div>}
           {note === "phone" && hud.phoneCard && <PhoneRing id={hud.phoneCard} />}

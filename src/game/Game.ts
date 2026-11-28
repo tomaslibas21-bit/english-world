@@ -40,6 +40,10 @@ import type { ReviewGo } from "./arcade/reviewGo";
 import { ArcadeMode, useArcade } from "./arcade/mode";
 import { richFx, reducedMotion } from "./quality";
 import { RUINS, ruinsGround } from "./world/mexican";
+import { compose, variety } from "../convo/compose";
+import { PepeDiscovery } from "./ruinsDiscovery";
+import { covers } from "./talkShot";
+import { npcVoice } from "../content/voices";
 import { isRuinsChat } from "../content/ruinsChats";
 import { ruinsTalkReferent } from "./world/talkNatural";
 import { PHOTO_WALK_SITUATION } from "../content/photo-walk-lines";
@@ -290,6 +294,10 @@ export class Game implements GameApi {
   private talkCast: NpcActor[] = [];
   private talkSpeaker: NpcActor | null = null;
   private talkCamera?: TalkPresentation;
+  private pepeDiscovery?: PepeDiscovery;
+  private pepeVoice?: AbortController;
+  private pepeQuote?: string;
+  private readonly pepeSight = new THREE.Vector3();
   private naturalView?: ReturnType<typeof bindTownTalk>;
   private get talkLayout() { return this.talkCamera?.layout ?? null; }
 
@@ -2979,13 +2987,42 @@ export class Game implements GameApi {
           learner: this.player, people: [...this.npcs.map((n) => n.ch), ...this.extras], cast: this.talkCast,
           scene: this.scene, room: zone.interior, wild: zone.interior?.wild?.space, referent,
           field: zone.interior ? undefined : this.field, max: THEME.talkCamera?.max ?? 30,
-        }), () => this.transitioning || (hasArt && picturesOn(useStore.getState().settings)));
+        }), () => this.transitioning || (hasArt && picturesOn(useStore.getState().settings)), () => {
+          const { conv } = useStore.getState();
+          return conv.lineKey && referent?.lines.includes(conv.lineKey) ? conv.speaking : null;
+        });
       if (!isCall(session.sit)) this.naturalView = module.bindTownTalk({
         run, zone, host, cast: this.talkCast, people, player: this.player, audio, referent,
         authoredCast: session.sit.npcs, extras: this.extras, layer: this.npcLayer, work: AT_WORK,
         speaker: () => this.npcs === people && live() ? this.talkSpeaker : null,
         mode: () => this.modes.active,
       }, hasArt, () => !!this.talkCamera?.layout && !!this.rig.talk && !this.covered, () => this.transitioning);
+    });
+  }
+
+  private updatePepeDiscovery(dt: number, onLawn: boolean) {
+    if (!onLawn) this.pepeVoice?.abort();
+    const camera = this.rig.cam;
+    const player = this.player.root.position;
+    if (!this.pepeDiscovery?.update(dt, player, this.heading, camera, onLawn,
+      (eye, point) => {
+        if (eye === camera.position && covers(eye, point, {
+          x: player.x, y: player.y, z: player.z, top: player.y + this.player.height, r: 0.3,
+        })) return false;
+        // End the ray just above the stone: it is what we are looking at.
+        const distance = eye.distanceTo(point);
+        this.pepeSight.copy(point).lerp(eye, Math.min(1, 0.18 / distance));
+        return this.field.free(eye, this.pepeSight) >= 0.999;
+      })) return;
+    const rosario = NPCS.rosario, say = this.pepeQuote;
+    if (!rosario || !say) return;
+    const voice = new AbortController();
+    this.pepeVoice = voice;
+    const npc = this.npcs.find(({ id }) => id === "rosario");
+    const speaker = npcVoice(rosario), speed = rosario.speed ?? 1;
+    npc?.ch.talk(audio.clipDuration(speaker, speed, say) ?? 1.5, () => audio.level(false));
+    void audio.play(speaker, speed, say, { optional: true, signal: voice.signal }).finally(() => {
+      if (this.pepeVoice === voice) this.pepeVoice = undefined;
     });
   }
 
@@ -3016,6 +3053,17 @@ export class Game implements GameApi {
     if (name === "alux-pass" && data?.gate) this.cave?.pass(data.gate);
     // (the grotto's great tree has said what it had to say: the stones speak again)
     if (name === "tree-heard") this.cave?.treeHeard();
+    if (name === "ruins-pepe" && this.zone.id === "town" && this.session?.sit.id === "x08-rosario") {
+      const pepe = ruinsTalkReferent("x08-rosario");
+      const line = this.session.sit.lines.sun?.[0];
+      const look = useStore.getState().progress.profile;
+      if (pepe && line) {
+        this.pepeQuote = compose(line, {}, { speaker: "f", addressee: look?.gender ?? "f", look: () => undefined,
+          formal: true, variety: variety() }).say;
+        this.pepeDiscovery ??= new PepeDiscovery(pepe.point);
+        this.pepeDiscovery.arm();
+      }
+    }
     // "¿Probamos una ola?": remember the level for the end card's surf lesson button.
     if (name === "surf" && this.surf) this.pendingSurf = { data };
     else this.modes.event(name, data);
@@ -3068,6 +3116,11 @@ export class Game implements GameApi {
       if (!pr.cave?.seen && n === 10 && sitProgress(pr, sit.id).completions === 1) setTimeout(() => useStore.getState().toast({ kind: "tip", title: L("Sako, kad Ka'an cenotės oloje kažkas švyti…"), body: L("Cenotė – miestelio vakaruose, už apžvalgos aikštelės. Nuplauk pažiūrėti."), ms: 9000 }), 4200);
     }
     this.refreshObjective();
+    const hud = useStore.getState().hud;
+    if (returnToRuins && hud.objective && !hud.objective.followUp
+      && SITUATION_BY_ID[hud.objective.sitId]?.location === "airport") {
+      useStore.getState().setHud({ ruinsFoldedObjective: hud.objective.sitId });
+    }
   }
 
   closeConversation() { this.session?.close(); }
@@ -3284,7 +3337,9 @@ export class Game implements GameApi {
   setObjective(sitId: string | null) {
     if (this.guidedWalk) this.stopAutoWalk();
     this.caveGuideMode = "objective";
-    useStore.getState().updateProgress((p) => { p.objective = sitId; });
+    const st = useStore.getState();
+    if (st.hud.ruinsFoldedObjective !== sitId) st.setHud({ ruinsFoldedObjective: undefined });
+    st.updateProgress((p) => { p.objective = sitId; });
     this.refreshObjective();
   }
 
@@ -3722,11 +3777,15 @@ export class Game implements GameApi {
     const readingCabinet = mode?.id === "arcade";
     const walker = this.player.root.position;
     const ruinsGround = !blocked && !mode && !riding && this.ruinsUnderfoot(walker.x, walker.z);
-    const reveal = (ruinsGround === "stairs" || ruinsGround === "landing") && !this.rig.manualFollow && richFx()
-      ? THREE.MathUtils.smoothstep(walker.y, RUINS.stairs.rise - 0.55, RUINS.stairs.rise) : 0;
-    if (reveal || this.rig.ruinsLook > 0.001) {
-      this.rig.ruinsLook = this.rig.manualFollow || reducedMotion() ? 0 : THREE.MathUtils.damp(this.rig.ruinsLook, reveal, 8, dt);
-    } else this.rig.ruinsLook = 0;
+    const ruins = THEME.ruins;
+    const topZ = (ruins?.z ?? 0) + RUINS.stairs.top;
+    const summit = ruins && (ruinsGround === "landing" || (ruinsGround === "stairs" && walker.z < topZ + 2.2))
+      && st.settings.cameraFollow && !reducedMotion();
+    if (summit) {
+      this.rig.summit ??= { x: ruins.x, topZ, height: RUINS.stairs.rise, onLanding: false, wide: false };
+      this.rig.summit.onLanding = ruinsGround === "landing" && walker.y >= RUINS.stairs.rise - 0.05;
+      this.rig.summit.wide = richFx();
+    } else this.rig.summit = undefined;
     if (actorTalk) this.talkCamera?.update(dt);
     else if (!readingCabinet) this.rig.update(dt, this.heading, speed > 0.7, true, (st.settings.cameraFollow || !!riding) && !this.pointer.down,
       w <= 600 && w < h && !blocked && !riding && !this.swimming && !this.zone.interior && !this.cave && !this.aloft && !this.modes.engaged);
@@ -3792,6 +3851,7 @@ export class Game implements GameApi {
       }
     }
     this.rig.presentFollowHandoff(dt, walker, w, h, followFov);
+    if (this.pepeDiscovery?.waiting || this.pepeVoice) this.updatePepeDiscovery(dt, ruinsGround === "lawn");
     // Walking clears the player's sightline. The pool stage also clears the nearby selva from the edge of the frame.
     const pp0 = this.player.root.position;
     this.chest.set(pp0.x, (ruinsGround ? pp0.y : 0) + 1.35, pp0.z);
@@ -5022,6 +5082,7 @@ export class Game implements GameApi {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.pepeVoice?.abort();
     this.releaseRoomArt?.();
     this.releaseRoomArt = undefined;
     this.greeting?.release(0);

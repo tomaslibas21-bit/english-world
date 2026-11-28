@@ -28,4 +28,12 @@ describe("the best phrase of a conversation", () => {
     const last = { ...first, en: "Something else.", say: "Something else." };
     expect(bestPhrase(first, last)).toBe(last);
   });
+
+  it("breaks equal matches in favor of the visit's subject without overriding voice or match score", () => {
+    const local = { ...typed, aboutVisit: true };
+    expect(bestPhrase(local, typed)).toBe(local);
+    expect(bestPhrase(typed, local)).toBe(local);
+    expect(bestPhrase(local, spoken)).toBe(spoken);
+    expect(bestPhrase({ ...local, score: 0.9 }, typed)).toBe(typed);
+  });
 });
