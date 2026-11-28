@@ -9,19 +9,19 @@ const phoneSizes = [[390, 844], [390, 664], [375, 667], [844, 390], [664, 390]];
 const menu = (page) => page.locator(".toolbar .ride-menu");
 const folded = (page) => page.locator('.toolbar .ride-menu[aria-expanded="false"]');
 
-async function checkFolded(page) {
+async function checkFolded(page, riding = false) {
   await folded(page).waitFor();
   assert.equal(await menu(page).getAttribute("aria-controls"), "town-tools");
-  const tools = await page.locator(".toolbar .icon-btn").evaluateAll((buttons) => buttons.map((button) => {
+  const tools = await page.locator(".toolbar .icon-btn").evaluateAll((buttons, riding) => buttons.map((button) => {
     const r = button.getBoundingClientRect();
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest(".icon-btn") === button;
-    return { title: button.title, menu: button.classList.contains("ride-menu"), hit, hidden: getComputedStyle(button).visibility === "hidden", inert: !!button.closest("[inert]") };
-  }));
-  assert.deepEqual(tools.filter((tool) => tool.hit).map((tool) => tool.title), ["Meniu"]);
-  assert(tools.length >= 9 && tools.filter((tool) => !tool.menu).every((tool) => tool.hidden && tool.inert), JSON.stringify(tools));
+    return { title: button.title, menu: button.classList.contains("ride-menu"), stackedRadio: riding && button.matches(".radio-btn"), hit, hidden: getComputedStyle(button).visibility === "hidden", inert: !!button.closest("[inert]") };
+  }), riding);
+  assert.deepEqual(tools.filter((tool) => tool.hit).map((tool) => tool.title), ["Meniu", ...(tools.some((tool) => tool.stackedRadio) ? ["Radijas"] : [])]);
+  assert(tools.length >= 9 && tools.filter((tool) => !tool.menu && !tool.stackedRadio).every((tool) => tool.hidden && tool.inert), JSON.stringify(tools));
 }
 
-async function checkOpen(page, width, height) {
+async function checkOpen(page, width, height, riding = false) {
   await page.locator('.toolbar .ride-menu[aria-expanded="true"]').waitFor();
   await menu(page).evaluate((button) => Promise.allSettled(button.getAnimations().map((animation) => animation.finished)));
   const { tools, obstacles } = await page.evaluate(() => {
@@ -32,7 +32,7 @@ async function checkOpen(page, width, height) {
       el.style.transition = "none"; el.style.transform = "none";
       const r = box(el);
       if (style === null) el.removeAttribute("style"); else el.setAttribute("style", style);
-      return { title: el.title, ...r, w: el.offsetWidth, h: el.offsetHeight, hit: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest(".icon-btn") === el };
+      return { title: el.title, radio: el.matches(".radio-btn"), ...r, w: el.offsetWidth, h: el.offsetHeight, hit: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest(".icon-btn") === el };
     });
     const obstacles = [...document.querySelectorAll(".joy, .jump-btn, .act-btn, .prompt, .minimap, .objective-card")]
       .map((el) => ({ selector: el.className, ...box(el) }));
@@ -42,8 +42,11 @@ async function checkOpen(page, width, height) {
     assert(button.hit && button.w >= 44 && button.h >= 44 && button.left >= 0 && button.top >= 0 && button.right <= width && button.bottom <= height, JSON.stringify(button));
     for (const obstacle of obstacles) assert(button.right <= obstacle.left || button.left >= obstacle.right || button.bottom <= obstacle.top || button.top >= obstacle.bottom, JSON.stringify({ button, obstacle }));
   }
-  const [toggle, ...drawer] = tools;
+  const [toggle, ...buttons] = tools;
+  const drawer = riding ? buttons.filter((button) => !button.radio) : buttons;
   assert.equal(toggle.title, "Meniu");
+  const stacked = riding && buttons.find((button) => button.radio);
+  if (stacked) assert(Math.abs(stacked.right - toggle.right) <= 1 && stacked.bottom <= toggle.top, JSON.stringify({ stacked, toggle }));
   const stop = Math.min(height, ...obstacles.filter((box) => /^(jump-btn|act-btn|prompt)/.test(box.selector)).map((box) => box.top));
   const portrait = height > width, gap = portrait ? 4 : 6, clearance = portrait ? 12 : 8;
   const firstTop = Math.min(...drawer.map((button) => button.top));
@@ -62,7 +65,7 @@ async function checkOpen(page, width, height) {
   const course = await page.locator(".toolbar .course-link").count();
   assert.deepEqual(ordered.map((button) => button.title), [
     "Visos situacijos", "Žemėlapis (M)", "Užduotys (J)", "Telefonas (P)", "Kuprinė", "Nustatymai (Esc)",
-    ...(help ? ["Kaip žaisti?"] : []), ...(radio ? [radio] : []), "Lengvas režimas", ...(course ? ["Grįžti į kursą"] : []),
+    ...(help ? ["Kaip žaisti?"] : []), ...(radio && !riding ? [radio] : []), "Lengvas režimas", ...(course ? ["Grįžti į kursą"] : []),
   ]);
 }
 
@@ -155,10 +158,10 @@ for (const [name, engine] of [["chromium", chromium], ["webkit", webkit]]) {
           await shot(page, `${label}-conversation-closed`);
 
           await getInCar(page);
-          await checkFolded(page);
+          await checkFolded(page, true);
           await shot(page, `${label}-driving-folded`);
           await menu(page).tap();
-          await checkOpen(page, width, height);
+          await checkOpen(page, width, height, true);
           await shot(page, `${label}-driving-open`);
         }
         console.log("ok", label);
@@ -183,6 +186,10 @@ for (const [name, engine] of [["chromium", chromium], ["webkit", webkit]]) {
       console.log("ok", name, "desktop toolbar");
       await page.setViewportSize({ width: 390, height: 844 });
       await checkFolded(page);
+      await page.locator(".minimap").evaluate(async (map) => {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        await Promise.allSettled(map.getAnimations().map((animation) => animation.finished));
+      });
       await menu(page).click();
       await checkOpen(page, 390, 844);
       await shot(page, `phone-menu-${name}-narrow-desktop`);

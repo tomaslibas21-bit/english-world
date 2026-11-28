@@ -3,7 +3,7 @@
   font: 800 calc(15px * var(--scale))/1.25 var(--ui);
 }
 .convo :is(.mic-status .sub, .dym-hint, .rp-res) {
-  font: 600 calc(14px * var(--scale))/1.3 var(--ui); color: #465563;
+  font: 600 calc(14px * var(--scale))/1.3 var(--ui); color: var(--ink-soft);
 }
 .convo :is(.mic-status .heard, .miss-box .heard, .speech-confirm .dym-opt[lang="en"], .msg.you.clarify .bubble,
   .rp-words, .rp-heard[lang="en"], .rp-heard [lang="en"]) {
@@ -14,12 +14,12 @@
 .convo .mic-status .sub { display: block; }
 .convo .mic-status b + .sub { margin-block-start: 2px; }
 .convo .listening-bars { display: inline-flex; flex: none; align-items: end; gap: 2px; min-height: 12px; }
-.convo .listening-bars i { width: 3px; height: 6px; border-radius: 1px; background: #1f6f78; }
+.convo .listening-bars i { width: 3px; height: 6px; border-radius: 1px; background: var(--accent); }
 .convo .listening-bars i:nth-child(2) { height: 12px; }
 .convo .listening-bars i:nth-child(3) { height: 8px; }
 .convo .mic-status .heard {
   display: block; max-block-size: calc(var(--heard-lines, 3) * 1.22em); overflow: auto; overscroll-behavior: contain;
-  border-inline-start: 3px solid #1f6f78; padding-inline: 8px 2px;
+  border-inline-start: 3px solid var(--accent); padding-inline: 8px 2px;
 }
 @media (max-height: 700px) and (orientation: portrait) {
   .convo .mic-status { --heard-lines: 2; }
@@ -33,18 +33,18 @@
 .convo :is(.match-echo, .msg.you.matched) .ok {
   display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
 }
-.convo .match-echo .ok { background: #1f6f78; color: #fff; }
+.convo .match-echo .ok { background: var(--g-good-bg); color: var(--g-good-fg); box-shadow: inset 0 0 0 1px currentColor; }
 .convo .msg.you.matched .ok {
-  color: #185a62; background: #fff; vertical-align: middle; animation: answer-match-pop 180ms ease-out;
+  color: var(--g-good-fg); background: var(--panel-solid); vertical-align: middle; animation: answer-match-pop 180ms ease-out;
 }
 @keyframes answer-match-pop { from { transform: scale(.86); } to { transform: scale(1); } }
-.convo .msg.you.clarify .bubble { background: #fff; color: var(--ink); box-shadow: none; border-inline-start: 3px solid #75838c; }
+.convo .msg.you.clarify .bubble { background: var(--panel-solid); color: var(--ink); box-shadow: none; border-inline-start: 3px solid var(--control-edge); }
 .convo .msg.you .bubble { overflow-wrap: anywhere; }
-.convo .msg.you .retry-mark { margin-inline-start: 8px; color: #664b22; }
+.convo .msg.you .retry-mark { margin-inline-start: 8px; color: var(--g-gold-fg); }
 
 /* heard words that aren't in the suggestion, and model words that weren't heard */
 .convo .hw-miss {
-  background: #fff0c8; color: #664b22; text-decoration: underline dotted; text-underline-offset: 2px;
+  background: var(--g-gold-bg); color: var(--g-gold-fg); text-decoration: underline dotted; text-underline-offset: 2px;
   border-radius: 5px; padding: 0 3px; margin: 0 -1px;
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
@@ -52,28 +52,28 @@
 /* ---- Sentence choices after a miss or a speech confirmation ---- */
 .convo .yt-scroll { --answer-gap: 8px; scroll-padding-block: 4px; }
 .convo .miss-box {
-  background: #fff8e8; border-inline-start: 3px solid #946722; border-radius: 12px;
+  background: var(--g-gold-bg); border-inline-start: 3px solid var(--g-gold-fg); border-radius: 8px;
   color: var(--ink); padding: 10px; margin-bottom: 10px; overflow-wrap: anywhere;
 }
-.convo .miss-box.speech-confirm { background: #fff; border-inline-start-color: #75838c; }
+.convo .miss-box.speech-confirm { background: var(--panel-solid); border-inline-start-color: var(--control-edge); }
 .convo .miss-box .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .convo .miss-box .recovery-title { display: flex; align-items: baseline; gap: 6px; }
-.convo .miss-box .recovery-title .ui-icon { align-self: start; color: #664b22; }
+.convo .miss-box .recovery-title .ui-icon { align-self: start; color: var(--g-gold-fg); }
 .convo .miss-box .heard { margin-block-start: 4px; }
 .convo :is(.dym, .speech-confirm) {
   display: flex; flex-direction: column; align-items: flex-start; gap: var(--answer-gap);
 }
 .convo .speech-confirm p { margin: 0; }
-.convo .dym { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #eadfcc; }
+.convo .dym { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .convo .dym-opt {
   display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; text-align: left; color: var(--ink);
-  border: 1px solid var(--accent-soft-2); background: var(--accent-soft); border-radius: 13px; padding: 8px 10px;
+  border: 1px solid var(--control-edge); background: var(--panel-solid); border-radius: 8px; padding: 8px 10px;
 }
-.convo .dym-opt:hover { background: #d7ecea; border-color: #b7dad6; }
+@media (hover: hover) { .convo .dym-opt:hover { background: var(--g-hover); border-color: var(--g-hover-edge); } }
 .convo .dym-opt[lang="en"] { display: block; }
 .convo .dym-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .convo .dym-en { font: 500 calc(21px * var(--scale))/1.22 var(--en); }
-.convo .dym-lt { font: 600 calc(14px * var(--scale))/1.28 var(--ui); color: #465563; margin-top: 2px; }
+.convo .dym-lt { font: 600 calc(14px * var(--scale))/1.28 var(--ui); color: var(--ink-soft); margin-top: 2px; }
 .convo .dym-go { flex: 0 0 18px; color: var(--accent); }
 /* never stuck: skip this answer (after two misses in a row) */
 .link-btn { background: none; border: 0; padding: 0 2px; font: inherit; font-weight: 700; color: var(--accent); text-decoration: underline; cursor: pointer; }
@@ -84,10 +84,11 @@
 .convo .gx-btns .play { width: 36px; height: 36px; }
 .convo .gx .rp-btn {
   flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; cursor: pointer; position: relative;
-  border: 1.5px solid var(--line); background: #fffdf9; color: var(--accent);
+  border: 1.5px solid var(--control-edge); background: var(--panel-solid); color: var(--accent);
 }
-.convo .gx .rp-btn:is(:hover, .playing) { background: var(--accent-soft); border-color: #b7dad6; }
-.convo .gx .rp-btn.listening { background: #1f6f78; border-color: #1f6f78; color: #fff; }
+@media (hover: hover) { .convo .gx .rp-btn:hover { background: var(--g-hover); border-color: var(--g-hover-edge); } }
+.convo .gx .rp-btn.playing { background: var(--accent-soft-2); border-color: var(--accent); }
+.convo .gx .rp-btn.listening { background: var(--accent); border-color: var(--accent); color: var(--g-on-accent); }
 
 /* Each control owns its box inside the scrolling area, including its keyboard outline. */
 .convo .yt-scroll :is(button, summary):where(:not(.nat-star)) {
@@ -95,12 +96,13 @@
   transition: background-color 100ms, border-color 100ms, box-shadow 100ms, color 100ms;
 }
 .convo .yt-scroll :is(button, summary):not(:disabled, .nat-star):active {
-  background: #d2e8e6; color: #185a62; box-shadow: inset 0 0 0 1px #1f6f78; transform: none; filter: none;
+  box-shadow: inset 0 1px 3px #0004; transform: none; filter: none;
   transition: none;
 }
-.convo .yt-scroll :is(button, summary, [tabindex]):focus-visible { outline: 2px solid #1f6f78; outline-offset: 2px; }
+.convo .yt-scroll :is(button, summary, [tabindex]):focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.convo .say-toggles .toggle.on:focus-visible { outline: 3px solid var(--focus); outline-offset: -6px; }
 .convo .yt-scroll button:disabled {
-  background: #eeeae3; color: #53606b; border: 1px dashed #867e72; opacity: 1;
+  background: var(--g-strip); color: var(--ink-faint); border: 1px dashed var(--control-edge); opacity: 1;
   box-shadow: none; filter: none; transform: none; pointer-events: none;
 }
 @media (any-pointer: coarse), (max-width: 900px) {
@@ -111,9 +113,9 @@
 .convo .rp-res { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-top: 5px; }
 .convo .rp-res.wait { align-items: center; }
 .convo .rp-verdict { display: inline-flex; align-items: center; gap: 4px; }
-.convo .rp-res.great .rp-verdict { color: #1f6f78; }
-.convo .rp-res:is(.almost, .again) .rp-verdict { color: #664b22; }
-.convo .rp-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #1f6f78; animation: rp-pulse 1.2s ease-in-out infinite; }
+.convo .rp-res.great .rp-verdict { color: var(--g-good-fg); }
+.convo .rp-res:is(.almost, .again) .rp-verdict { color: var(--g-gold-fg); }
+.convo .rp-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: rp-pulse 1.2s ease-in-out infinite; }
 @keyframes rp-pulse { 50% { opacity: 0.35; } }
 
 /* ---- the learner's bubble: spoken (mic), typed (keyboard) or a picked suggestion ---- */

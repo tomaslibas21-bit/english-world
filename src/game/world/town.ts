@@ -1531,9 +1531,9 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
   }
   if (b.id === "cafe") {
     for (const s of [-1, 1]) cafeTable(M, col, dx + t[0] * s * 3.4 + n[0] * 3.2, dz + t[1] * s * 3.4 + n[1] * 3.2, "#e8743b");
-    // A-frame chalkboard
-    M.add("board", mat("#2f3a33"), boxGeo(0.8, 1, 0.1, 0, 0.55, 0).rotateX(0.2).rotateY(rotY).translate(dx + t[0] * 1.8 + n[0] * 1.6, 0, dz + t[1] * 1.8 + n[1] * 1.6));
-    col.addBox(dx + t[0] * 1.8 + n[0] * 1.6, dz + t[1] * 1.8 + n[1] * 1.6, Math.abs(t[0]) * 0.9 + Math.abs(n[0]) * 0.45, Math.abs(t[1]) * 0.9 + Math.abs(n[1]) * 0.45);
+    const boardX = dx + t[0] * 1.8 + n[0] * 1.6, boardZ = dz + t[1] * 1.8 + n[1] * 1.6;
+    cafeChalkboard(M, boardX, boardZ, rotY);
+    col.addBox(boardX, boardZ, Math.abs(t[0]) * 0.9 + Math.abs(n[0]) * 0.45, Math.abs(t[1]) * 0.9 + Math.abs(n[1]) * 0.45);
   }
   if (b.id === "bank") {
     // the columns either side of the door, outside the bank's name (at 2.2 m they stood in front of its first and last
@@ -1614,6 +1614,30 @@ function displayGlassMaterial() {
 /** A shop window that stands out half a metre from the wall: a riser under it, the shop's colour round it, a lit back
  *  wall and a display floor inside, the goods (GOODS) on show, and clear glass in front. `o` is the window's place
  *  along the facade, `y0` its sill; `k` counts the shop's display windows (they alternate what they show). */
+/** The café's unlettered A-frame. The slate and chalk shapes bake with the street geometry. */
+function cafeChalkboard(M: Merger, x: number, z: number, rotY: number) {
+  const place = (geo: THREE.BufferGeometry) => geo.translate(0, 0.55, 0).rotateX(0.2).rotateY(rotY).translate(x, 0, z);
+  const slateWidth = 0.70;
+  M.add("board", mat("#65432f"), place(boxGeo(0.8, 1, 0.1, 0, 0, 0)));
+  M.addVisual("cafe-chalk-slate", mat("#233440"), place(new THREE.PlaneGeometry(slateWidth, 0.87).translate(0, 0, 0.051)));
+
+  const cup = new THREE.Shape().moveTo(0, -26).lineTo(40, -26)
+    .quadraticCurveTo(38, -55, 20, -55).quadraticCurveTo(2, -55, 0, -26).closePath();
+  cup.holes.push(new THREE.Path().moveTo(4, -30).lineTo(36, -30)
+    .quadraticCurveTo(34, -51, 20, -51).quadraticCurveTo(6, -51, 4, -30).closePath());
+  const handle = new THREE.Shape().moveTo(39, -28).bezierCurveTo(63, -21, 62, -49, 34, -46)
+    .lineTo(36, -42).bezierCurveTo(55, -44, 57, -27, 39, -32).closePath();
+  const steam = new THREE.Shape().moveTo(18, -17).bezierCurveTo(29, -9, 10, -8, 23, 0)
+    .quadraticCurveTo(26, 1, 26, -3).bezierCurveTo(15, -9, 34, -10, 20, -21)
+    .quadraticCurveTo(16, -22, 18, -17).closePath();
+  const chalk = new THREE.ShapeGeometry([cup, handle, steam], 5);
+  chalk.computeBoundingBox();
+  const { min, max } = chalk.boundingBox!;
+  const scale = slateWidth / (2 * (max.x - min.x));
+  chalk.translate(-(min.x + max.x) / 2, -(min.y + max.y) / 2, 0).scale(scale, scale, 1).translate(0, 0, 0.052);
+  M.addVisual("cafe-chalk-cup", mat("#edc66f"), place(chalk));
+}
+
 function shopWindow(b: BuildingDef, M: Merger, col: Colliders, fx: number, fz: number, hd: number, o: number, ww: number, wh: number, y0: number, trimMat: THREE.Material, frameMat: THREE.Material, k: number) {
   const D = 0.5, tx = -fz, tz = fx, rot = Math.atan2(fx, fz);
   const px = b.x + fx * hd + tx * o, pz = b.z + fz * hd + tz * o;

@@ -172,7 +172,7 @@ export function Title({ onPlay }: { onPlay: () => void }) {
         <div className="ts-card">
           <p className="ts-hello">{profile.gender === "f" ? "Sveika sugrįžusi" : "Sveikas sugrįžęs"}, <b>{profile.name}</b>!</p>
           <div className="ts-progress">
-            <div className="ts-bar" role="progressbar" aria-valuemin={0} aria-valuemax={ROUTE.length} aria-valuenow={done} aria-label="Įveiktos situacijos"><i style={{ width: `${Math.max(3, (done / ROUTE.length) * 100)}%` }} /></div>
+            <div className="ts-bar" role="progressbar" aria-valuemin={0} aria-valuemax={ROUTE.length} aria-valuenow={done} aria-label="Įveiktos situacijos"><i style={{ width: `${(done / ROUTE.length) * 100}%` }} /></div>
             <span>Įveikta <b>{done}</b> iš {ROUTE.length}</span>
             {totalStars > 0 && <span className="ts-stars"><Icon name="star" size={16} label="Žvaigždučių:" /> {totalStars}</span>}
           </div>
