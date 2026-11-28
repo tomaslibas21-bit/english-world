@@ -1,10 +1,10 @@
 import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
 import { CABINETS, TOWN_GAMES, type Cabinet, type TownGame } from "../game/arcade/cabinets";
-import { RETURN_TO_ARCADE, useArcade } from "../game/arcade/mode";
+import { useArcade } from "../game/arcade/mode";
 import { arcadeRecord, formatArcadeMetric, isArcadeBest, prerequisite, TOWN_DETAILS, type ArcadeRecordChange } from "../game/arcade/records";
 import { paintCabinetArt } from "../game/arcade/art";
 import { game } from "../game/gameRef";
-import { isPhoneDevice, richFx } from "../game/quality";
+import { richFx } from "../game/quality";
 import { useStore } from "../state/store";
 import { Icon } from "./icons";
 import { GameExit } from "./kit/GameExit";
@@ -22,7 +22,7 @@ function keepTabInMenu(event: KeyboardEvent<HTMLElement>) {
   }
 }
 
-function CabinetPrint({ cabinet, sweep }: { cabinet: Cabinet; sweep: string | null }) {
+function CabinetPrint({ cabinet }: { cabinet: Cabinet }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const ctx = canvas.current?.getContext("2d");
@@ -31,13 +31,14 @@ function CabinetPrint({ cabinet, sweep }: { cabinet: Cabinet; sweep: string | nu
   }, [cabinet]);
   return <span className="arcade-print" aria-hidden="true">
     <canvas ref={canvas} width={512} height={272} />
-    {sweep && <i key={sweep} />}
   </span>;
 }
 
-function Metric({ id, change, rich }: { id: Cabinet | TownGame; change?: ArcadeRecordChange | null; rich?: boolean }) {
+function Metric({ id, change, rich, frozen }: { id: Cabinet | TownGame; change?: ArcadeRecordChange | null; rich?: boolean; frozen?: string | number | null }) {
   const progress = useStore((s) => s.progress);
-  const { label, value } = arcadeRecord(id, progress);
+  const record = arcadeRecord(id, progress);
+  const { label } = record;
+  const value = frozen ?? record.value;
   const best = isArcadeBest(id);
   return <dl className="arcade-metric" data-best={best && typeof value === "number" || undefined}>
     <dt><Icon name={best ? "medal" : "ticket"} size={18} />{label}</dt>
@@ -63,18 +64,42 @@ function TownDetail({ id }: { id: TownGame }) {
 }
 
 export default function Arcade() {
-  const { cabinet, selected, page, selection, handoff, change } = useArcade();
+  const { cabinet, selected, page, selection, handoff, launchValue, change } = useArcade();
   const panel = useRef<HTMLElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const directory = useRef<HTMLDivElement>(null);
+  const touchRow = useRef<{ row: TownGame; top: number } | null>(null);
   useLayoutEffect(() => {
-    panel.current?.querySelector<HTMLButtonElement>("[data-pad-default]")?.focus({ preventScroll: true });
-  }, [cabinet, selected, page]);
+    const scroller = body.current;
+    const list = directory.current;
+    if (handoff || !cabinet || !scroller || !list) return;
+    const button = panel.current?.querySelector<HTMLButtonElement>("[data-pad-default]");
+    const anchor = touchRow.current;
+    touchRow.current = null;
+    list.style.paddingBlock = "";
+    if (page === "featured") scroller.scrollTop = 0;
+    button?.focus({ preventScroll: true });
+    if (button && page === "detail" && anchor?.row === selected) {
+      const delta = () => button.getBoundingClientRect().top - anchor.top;
+      scroller.scrollTop += delta();
+      // At the scroll limits, give the directory enough room to keep the tapped header in place.
+      const remaining = delta();
+      if (remaining < -0.5) list.style.paddingBlockStart = `${-remaining}px`;
+      if (remaining > 0.5) {
+        list.style.paddingBlockEnd = `${remaining}px`;
+        scroller.scrollTop += remaining;
+      }
+    } else if (page === "detail") {
+      button?.scrollIntoView({ block: "nearest" });
+    }
+  }, [cabinet, selected, page, handoff]);
   const rich = richFx();
   const id = cabinet ?? (handoff ? "billiards" : null);
-  if (!id || (handoff === "fitted" && !rich)) return null;
+  if (!id) return null;
   const featured = CABINETS[id];
   const activeRow = page === "detail" ? selected : null;
   const focusRow = page === "featured" ? null : selected;
-  return <div className="arcade" data-pad-scope={handoff ? undefined : "arcade"} data-pad-phase={page} data-phone={isPhoneDevice() || undefined}
+  return <div className="arcade" data-pad-scope={handoff ? undefined : "arcade"} data-pad-phase={page} data-rich={rich || undefined}
     data-handoff={handoff ?? undefined} lang="lt" onAnimationEnd={(event) => {
       if (event.target === event.currentTarget && event.animationName === "arcade-dissolve" && useArcade.getState().handoff === "fitted")
         useArcade.setState({ handoff: null });
@@ -83,23 +108,23 @@ export default function Arcade() {
       aria-labelledby="arcade-title" inert={!!handoff} onKeyDown={keepTabInMenu}>
       <header className="arcade-bar game-exit-header">
         <div className="arcade-marquee">
-          <CabinetPrint cabinet={id} sweep={rich ? handoff ? "launch" : selection ? String(selection) : null : null} />
+          <CabinetPrint cabinet={id} />
           <div>
             <span className="arcade-overline">Žaidimų automatai</span>
             <h2 id="arcade-title"><span lang="en">{featured.title}</span><small>{featured.lt}</small></h2>
           </div>
         </div>
-        <GameExit label="Baigti" onClick={() => action("exit")} />
+        {!handoff && <GameExit label="Baigti" onClick={() => action("exit")} />}
       </header>
-      <div className="arcade-body">
-        <div className="arcade-launch"><button type="button" className="arcade-play" data-pad-default={!focusRow || undefined}
-          onClick={() => action("play")}><span aria-hidden="true">▶</span>{featured.action}</button></div>
-        <div className="arcade-native" data-detail-open={!!activeRow || undefined}>
-          <Metric id={id} change={change?.id === id ? change : null} rich={rich} />
+      <div className="arcade-body" ref={body}>
+        <div className="arcade-native">
+          <button type="button" className="arcade-play" data-pad-default={!focusRow || undefined}
+            onClick={() => action("play")}><span aria-hidden="true">▶</span>{featured.action}</button>
+          <Metric id={id} change={change?.id === id ? change : null} rich={rich} frozen={launchValue} />
           <p className="arcade-native-place">{id === "road" ? "Prie šio vairo." : "Prie biliardo stalo su Tina."}</p>
         </div>
         <div className="arcade-columns">
-          <div className="arcade-directory">
+          <div className="arcade-directory" ref={directory}>
             <h3 id="arcade-town-games">Miesto žaidimai</h3>
             <div className="arcade-list" role="group" aria-labelledby="arcade-town-games">
               {TOWN_GAMES[id].map((row) => {
@@ -107,12 +132,17 @@ export default function Arcade() {
                 const details = TOWN_DETAILS[row];
                 return <div className="arcade-row" key={row} data-selected={expanded || undefined}>
                   <button type="button" data-game={row} aria-expanded={expanded} data-pad-default={row === focusRow || undefined}
-                    onClick={() => {
-                      const compact = panel.current?.getBoundingClientRect().width;
-                      action(expanded && (isPhoneDevice() || (compact != null && compact <= 590)) ? "collapse" : "select", row);
+                    onClick={(event) => {
+                      const compact = !!body.current && getComputedStyle(body.current).display === "block";
+                      if (compact && !expanded && event.detail > 0)
+                        touchRow.current = { row, top: event.currentTarget.getBoundingClientRect().top };
+                      action(expanded && compact ? "collapse" : "select", row);
                     }}>
                     <span><b lang="en">{details.title}</b><small>{details.lt}</small></span>
-                    <span className="arcade-chevron" aria-hidden="true">›</span>
+                    <span className="arcade-select-indicator" aria-hidden="true">
+                      <i className="arcade-lamp" key={expanded ? selection : 0} data-pulse={expanded && selection > 0 || undefined} />
+                      <span className="arcade-chevron">›</span>
+                    </span>
                   </button>
                   {expanded && <div className="arcade-inline"><TownDetail id={row} /></div>}
                 </div>;
@@ -127,6 +157,5 @@ export default function Arcade() {
         </div>
       </div>
     </section>
-    {handoff && <GameExit corner label={RETURN_TO_ARCADE} className="arcade-handoff-exit" onClick={() => game?.modeExit()} />}
   </div>;
 }

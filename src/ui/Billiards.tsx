@@ -1,6 +1,6 @@
 import { GameExit } from "./kit/GameExit";
 import { RETURN_TO_ARCADE, useArcade } from "../game/arcade/mode";
-import { memo, useRef, type CSSProperties, type PointerEvent } from "react";
+import { memo, useLayoutEffect, useRef, type CSSProperties, type PointerEvent } from "react";
 import { BILLIARDS_SITUATION as situationId } from "../content/billiards-lines";
 import { game } from "../game/gameRef";
 import { useBilliards, type RackBall } from "../game/billiards/store";
@@ -127,6 +127,11 @@ function PowerBar({ power }: { power: number }) {
 
 export function BilliardsOverlay({ touch }: { touch: boolean }) {
   const cabinet = useArcade((s) => s.playing === "billiards");
+  const handoff = useArcade((s) => s.handoff);
+  const returnButton = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (handoff === "waiting") returnButton.current?.focus({ preventScroll: true });
+  }, [handoff]);
   const state = useBilliards();
   const { phase, side, line, choices, selection, pockets, available, call, sayIt, reveal, correct, result } = state;
   const aiming = phase === "aim" || phase === "break";
@@ -135,7 +140,8 @@ export function BilliardsOverlay({ touch }: { touch: boolean }) {
   const showCall = !!call && (phase === "feedback" || (phase === "listen" || waitingForTina) && reveal);
   const shotOk = phase === "feedback" && correct;
   const scoreTitle = result?.winner === "learner" ? "Laimėjai!" : result?.winner === "tina" ? "Laimėjo Tina" : "Lygiosios";
-  return <div className="billiards" data-pad-scope={!aiming && phase !== "result" ? "billiards" : undefined} data-pad-phase={phase} data-phase={phase} lang="lt">
+  return <div className="billiards" data-arcade-handoff={handoff ?? undefined}
+    data-pad-scope={!aiming && phase !== "result" ? "billiards" : undefined} data-pad-phase={phase} data-phase={phase} lang="lt">
     <header className="bl-header">
       <section className="bl-status">
         <div className="bl-turn" aria-live="polite"><i />{side === "learner" ? "Tavo eilė" : "Tinos eilė"}</div>
@@ -144,13 +150,13 @@ export function BilliardsOverlay({ touch }: { touch: boolean }) {
           <BallRow name="Tina" balls={state.balls.tina} active={side === "tina"} />
         </div>
       </section>
-      {phase !== "result" && <GameExit label={cabinet ? RETURN_TO_ARCADE : "Baigti partiją"} onClick={() => game?.modeExit()} />}
+      {phase !== "result" && <GameExit ref={returnButton} label={cabinet ? RETURN_TO_ARCADE : "Baigti partiją"} onClick={() => game?.modeExit()} />}
     </header>
-    <div className="bl-stage">
+    <div className="bl-stage" inert={!!handoff}>
       <TablePad aiming={aiming} usable={picking || aiming} />
       {aiming && <PowerBar power={state.power} />}
     </div>
-    <section className="bl-panel" aria-live={picking ? "off" : "polite"}>
+    <section className="bl-panel" inert={!!handoff} aria-live={picking ? "off" : "polite"}>
       {phase === "group" && <>
         <h2>Vienspalviai ar dryžuoti?</h2>
         <div className="bl-choices">{choices.map((choice) => <Choice key={choice.key} line={choice} />)}</div>

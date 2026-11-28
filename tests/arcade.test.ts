@@ -219,13 +219,41 @@ describe("cabinet handoff", () => {
     }
   });
 
+  it("previews one adjacent row per arrow notch and keeps direct Play available", () => {
+    const { modes, arcade, room, starts } = session("road");
+    const sample = vi.spyOn(audio, "sample").mockReturnValue(true);
+    const press = (key: string, repeat = false) => modes.input({ kind: "key", key, repeat, keys: new Set() });
+    try {
+      modes.start("arcade");
+      expect(press("arrowdown")).toBe(true);
+      expect(useArcade.getState()).toMatchObject({ selected: "taxi", page: "detail", selection: 1 });
+      press("arrowdown", true);
+      press("arrowup");
+      expect(useArcade.getState().selection).toBe(1);
+      press("arrowdown");
+      expect(useArcade.getState()).toMatchObject({ selected: "sea", selection: 2 });
+      press("arrowup");
+      arcade.action("select", "surf");
+      expect(useArcade.getState()).toMatchObject({ selected: "surf", selection: 4 });
+      expect(sample.mock.calls).toEqual(Array.from({ length: 4 }, () => ["arcadeSelect", .30]));
+      expect(room.visit).not.toHaveBeenCalled();
+      expect(starts()).toBe(0);
+      arcade.action("play");
+      expect(starts()).toBe(1);
+      modes.exit();
+      modes.exit();
+    } finally {
+      sample.mockRestore();
+    }
+  });
+
   it("reopens after a rejected start, clears the handoff and releases the radio", () => {
     const { modes, arcade, room, screen, starts } = session("billiards", false);
     modes.start("arcade");
     arcade.action("play"); arcade.action("play");
     expect(starts()).toBe(1);
     expect(screen()).toBe("arcade");
-    expect(useArcade.getState()).toMatchObject({ cabinet: "billiards", playing: null, handoff: null, change: null });
+    expect(useArcade.getState()).toMatchObject({ cabinet: "billiards", playing: null, handoff: null, launchValue: null, change: null });
     expect(room.holdRadio.mock.calls).toEqual([[true], [false]]);
     modes.exit();
   });
@@ -243,14 +271,16 @@ describe("cabinet handoff", () => {
     }
   });
 
-  it("treats a fresh Pool start as an ordinary count change", () => {
+  it("freezes the outgoing Pool count and highlights the increment on return", () => {
     const saved = useStore.getState().progress;
     const { modes, arcade } = session("billiards");
     try {
       useStore.setState({ progress: { ...saved, play: emptyPlayStats() } });
       modes.start("arcade"); arcade.action("play");
       useStore.setState({ progress: { ...saved, play: { ...emptyPlayStats(), games: { billiards: 1 } } } });
+      expect(useArcade.getState()).toMatchObject({ handoff: "waiting", launchValue: 0, change: null });
       modes.exit();
+      expect(useArcade.getState()).toMatchObject({ handoff: null, launchValue: null });
       expect(useArcade.getState().change).toEqual({ id: "billiards", previous: 0, value: 1, best: false });
       modes.exit();
     } finally {

@@ -18,20 +18,19 @@
 .arcade-marquee h2 small { display: block; margin-top: 3px; color: #fff0d9; font: 600 13px/1.15 var(--ui); }
 .arcade-print { position: relative; display: block; flex: none; width: 108px; aspect-ratio: 1.93; overflow: hidden; border-radius: 5px; border: 1px solid var(--marquee-edge); }
 .arcade-print canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
-.arcade-print i { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 35%, #fff4ba9c 50%, transparent 65%); animation: arcade-sweep 150ms ease-out both; }
-@keyframes arcade-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 .arcade-body {
   display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 14px;
   min-height: 0; padding: 14px; overflow: auto; overscroll-behavior: contain; overflow-anchor: none;
 }
-.arcade-launch { display: flex; grid-column: 1 / -1; }
-.arcade-panel button:not(.game-exit) { min-height: 44px; min-width: 44px; color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; }
+.arcade-panel :where(button:not(.game-exit)) { min-height: 44px; min-width: 44px; color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; }
 .arcade-panel button:focus-visible { outline: 3px solid #b65e0f; outline-offset: -4px; }
 .arcade-panel .arcade-play, .arcade-panel .arcade-visit {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 7px 14px;
   border-radius: 8px; font-weight: 800; text-align: start;
 }
 .arcade-panel .arcade-play { background: #29513f; color: #fff6df; border: 1px solid #183e32; box-shadow: inset 0 -3px #15382c; }
+.arcade-panel .arcade-play:is(:hover, :focus-visible, [data-pad-focus]) { background: #32624d; }
+.arcade-panel .arcade-play:active { background: #203f31; box-shadow: inset 0 2px #122f25; }
 .arcade-play > span { color: #f5cf87; font-size: .82em; }
 .arcade-panel .arcade-visit { background: #fffaed; color: #274338; border: 1px solid #a28e67; box-shadow: inset 0 -2px #e8dbc0; }
 .arcade-visit svg, .arcade-place svg { flex: none; }
@@ -46,9 +45,18 @@
   padding: 7px 11px; text-align: start; line-height: 1.18; background: transparent;
 }
 .arcade-row button[data-game] small { display: block; margin-top: 3px; color: #514f41; font-weight: 600; font-size: 13px; }
+.arcade-select-indicator { display: flex; flex: none; align-items: center; gap: 8px; }
+.arcade-lamp { width: 11px; height: 11px; border: 1px solid #826c48; border-radius: 50%; background: #b6a07c; }
+.arcade-row[data-selected] .arcade-lamp { background: #ffc662; border-color: #8c511e; }
+.arcade-lamp[data-pulse] { animation: arcade-selector 110ms ease-out; }
+.arcade[data-rich] { --arcade-lamp-glow: 0 0 0 4px #ffc66b70, 0 0 13px 3px #e9a340; }
+@keyframes arcade-selector {
+  from { background: #fff4c0; box-shadow: var(--arcade-lamp-glow, 0 0 0 3px #ffc66b96); }
+}
 .arcade-chevron { color: var(--arcade-accent); font-size: 23px; line-height: 1; flex: none; }
-.arcade-native, .arcade-destination { grid-area: 2 / 2; min-width: 0; }
-.arcade-native[data-detail-open] { visibility: hidden; }
+.arcade-native { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
+.arcade-native .arcade-metric { flex: 0 1 245px; }
+.arcade-destination { grid-area: 2 / 2; min-width: 0; }
 .arcade-destination, .arcade-native {
   padding: 15px; border: 1px solid #cdbd9d; border-top: 3px solid var(--arcade-accent);
   border-radius: 8px; background: #fff9ea; align-self: start;
@@ -57,7 +65,7 @@
 .arcade-subtitle { margin: 3px 0 12px; font-size: 16px; font-weight: 800; color: #4e5140; }
 .arcade-detail { display: grid; gap: 9px; }
 .arcade-detail p, .arcade-native-place { margin: 0; font-size: 14px; }
-.arcade-native-place { margin-top: 10px; }
+.arcade-native-place { margin-inline-start: 3px; }
 .arcade-place { display: flex; gap: 7px; align-items: start; }
 .arcade-place svg { color: var(--arcade-accent); margin-top: 1px; }
 .arcade-step { color: #74411f; }
@@ -76,7 +84,8 @@
 @keyframes arcade-rise { from { transform: translateY(4px); } to { transform: translateY(0); } }
 .arcade-inline { display: none; }
 .arcade-loading { pointer-events: auto; position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; background: #22382fee; color: #fff6df; }
-.arcade[data-handoff] { z-index: 4; background: #182923; }
+.arcade[data-handoff] { z-index: 4; }
+.arcade-return-loading { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
 .arcade[data-handoff=fitted] { pointer-events: none; animation: arcade-dissolve 220ms ease-out both; }
 @keyframes arcade-dissolve { from { opacity: 1; } to { opacity: 0; } }
 @media (max-width: 614px), (max-height: 540px) and (pointer: coarse) {
@@ -87,9 +96,8 @@
   .arcade-marquee h2 { font-size: 17px; }
   .arcade-print { width: 70px; }
   .arcade-body { display: block; padding: 10px; }
-  .arcade-launch { margin-bottom: 7px; }
-  .arcade-native { position: static; padding: 0; border: 0; margin-bottom: 10px; background: none; }
-  .arcade-native[data-detail-open] { visibility: visible; }
+  .arcade-native { flex-wrap: wrap; padding: 0; border: 0; margin-bottom: 10px; background: none; }
+  .arcade-native .arcade-metric { flex: 1 1 130px; }
   .arcade-native-place, .arcade-destination { display: none; }
   .arcade-columns { display: block; }
   .arcade-inline { display: block; padding: 2px 10px 10px 11px; }
@@ -104,7 +112,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .arcade-panel button { transition: none; }
-  .arcade-print i { display: none; }
+  .arcade-panel button:active { translate: none; }
+  .arcade-lamp[data-pulse] { animation-timing-function: steps(1, end); }
   .arcade-metric dd[data-change] { animation: arcade-record 600ms steps(1, end) both; }
   .arcade[data-handoff=fitted] { animation-duration: 1ms; }
 }

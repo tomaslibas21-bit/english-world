@@ -652,6 +652,13 @@ export class GamepadView {
       return;
     }
     if (!widget && textEntry(document.activeElement)) return;
+    if (this.kind(this.active) === "arcade" && (direction === "up" || direction === "down")) {
+      this.active.dispatchEvent(new KeyboardEvent("keydown", {
+        key: direction === "up" ? "ArrowUp" : "ArrowDown", bubbles: true, cancelable: true,
+      }));
+      this.debug.lastAction = "focus";
+      return;
+    }
     if (this.kind(this.active) === "tooltip") {
       this.closePopover(this.active, direction);
       return;

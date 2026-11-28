@@ -48,6 +48,7 @@ import { ROAD_EDITION, ROAD_UI } from "../content/road";
 import { cabinetNear, cabinetPose, type TownGame } from "./arcade/cabinets";
 import type { ReviewGo } from "./arcade/reviewGo";
 import { ArcadeMode, useArcade } from "./arcade/mode";
+import { richFx } from "./quality";
 import { RoadEntry, walkEdge } from "./road/entry";
 import { isPlayWay, playWay, setPlayWay, type PlayWay, type WordGame } from "./road/save";
 import { SEA_EDITION } from "../content/sea";
@@ -3772,6 +3773,8 @@ export class Game implements GameApi {
     CUT.b.value.copy(this.chest);
     CUT.r.value = this.rig.mode === "follow" && !this.zone.interior ? 0.55 : 0;
     // Let the player stand lower while walking on a phone.
+    const waitingForRack = mode === this.billiards && useArcade.getState().handoff === "waiting";
+    let cabinetRackReady = false;
     if (!actorTalk && !readingCabinet) {
       const sideways = this.sidewaysPhone;
       if (talking && this.talkTree) {
@@ -3785,8 +3788,7 @@ export class Game implements GameApi {
         const fitted = this.billiards.frameView(w, h, pad?.getBoundingClientRect());
         // React can mount the controls after the camera moves. Keep the cabinet up until the
         // question is visible and the rail box has been projected into the actual input area.
-        if (fitted && useArcade.getState().handoff === "waiting" && document.querySelector(".bl-panel > *"))
-          useArcade.setState({ handoff: "fitted" });
+        cabinetRackReady = waitingForRack && fitted && !!document.querySelector(".bl-panel > *");
       } else if (this.barista && mode === this.barista) {
         const bottom = document.querySelector(".barista-bottom, .barista-result .mode-score-card")?.getBoundingClientRect().top;
         this.barista.frameView(w, h, bottom ?? h, document.querySelector<HTMLElement>(".barista-cue"),
@@ -3841,7 +3843,9 @@ export class Game implements GameApi {
         probes.position.set(0, 0, 2).applyQuaternion(cam.quaternion).add(cam.position);
         this.scene.add(probes);
       }
-      this.drawTown();
+      // Leave the last room frame on screen until the fitted rack can replace it.
+      if (!waitingForRack || cabinetRackReady) this.drawTown();
+      if (cabinetRackReady) useArcade.setState({ handoff: richFx() ? "fitted" : null });
       this.quests.capture(this.renderer.domElement);
       if (probes) {
         probes.removeFromParent();
