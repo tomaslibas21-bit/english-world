@@ -33,7 +33,7 @@ silentClip.writeUInt16LE(16, 34);
 silentClip.write("data", 36);
 silentClip.writeUInt32LE(silentClip.length - 44, 40);
 
-export async function openQuestTown(browser, width, height, speech = false, { sound = false, reducedMotion } = {}) {
+export async function openQuestTown(browser, width, height, speech = false, { sound = false, reducedMotion, url = base, firstFrame = false } = {}) {
   const phone = width < 500 || height < 500;
   const context = await browser.newContext({
     viewport: { width, height }, reducedMotion, ...(phone ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}),
@@ -74,9 +74,19 @@ export async function openQuestTown(browser, width, height, speech = false, { so
         };
       }
     }, { key: progressKey, speech, sound });
+    if (firstFrame) await context.addInitScript(() => {
+      const sample = () => {
+        const world = window.__ew;
+        if (world?.store.getState().screen === "play" && world.game?.ledges?.ready
+          && world.game.renderer?.info.render.frame > 0 && document.querySelector(".toolbar")) {
+          window.__firstPlayableFrame = performance.now();
+        } else requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
     const page = await context.newPage();
     page.setDefaultTimeout(60000);
-    await page.goto(base, { waitUntil: "domcontentloaded" });
+    await page.goto(url, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.__ew?.store.getState().screen === "play" && document.querySelector(".toolbar"), null, { timeout: 180000 });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     return { context, page, press: (locator) => phone ? locator.tap() : locator.click() };

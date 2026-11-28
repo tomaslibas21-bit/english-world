@@ -1,4 +1,5 @@
 import { t } from "./dsl";
+import { SURF_DIRECTIONS } from "./surf-directions";
 import type { SentSrc } from "./types";
 
 export const SURF_LINES: Record<string, SentSrc[]> = {
@@ -40,8 +41,8 @@ export const SURF_LINES: Record<string, SentSrc[]> = {
   sg_up_ok: [t("You're | up! | That's it!", "Jūs | ant kojų! | Štai taip!", "Jūs ant kojų! Štai taip!")],
   sg_lean_left: [t("Lean | left.", "Pasvirkite | į kairę.", "Pasvirkite į kairę.")],
   sg_lean_right: [t("Lean | right.", "Pasvirkite | į dešinę.", "Pasvirkite į dešinę.")],
-  sg_left_short: [t("Left!", "Į kairę!", "Į kairę!")],
-  sg_right_short: [t("Right!", "Į dešinę!", "Į dešinę!")],
+  sg_left_short: [SURF_DIRECTIONS.left],
+  sg_right_short: [SURF_DIRECTIONS.right],
   sg_knees: [t("Bend | your | knees.", "Sulenkite | savo | kelius.", "Sulenkite kelius.")],
   sg_lower: [t("Get | lower!", "Pritūpkite | žemiau!", "Pritūpkite dar žemiau!")],
   sg_look_front: [t("Look | ahead.", "Žiūrėkite | pirmyn.", "Žiūrėkite į priekį.")],
