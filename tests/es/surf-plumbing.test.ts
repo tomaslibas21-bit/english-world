@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { LOOKS } from "../../src/ui/Title";
-import type { Accessory } from "../../src/content/npcs";
+import { NPCS, type Accessory } from "../../src/content/npcs";
 import { SURF } from "../../src/content/surf";
 import { loadSituation } from "../../src/content/situations/catalog";
 import { Character } from "../../src/game/characters/Character";
@@ -16,6 +16,8 @@ import { SURF_SPOT } from "../../src/game/world/surf";
 import { arrowFor, NO_INPUT, SurfLogic, type Do, type Phase, type SurfArrow, type SurfInput } from "../../src/game/surf/logic";
 import { SurfPlay } from "../../src/game/surf/play";
 import { Surf } from "../../src/game/surf/Surf";
+import { RIDE_FORWARD } from "../../src/game/surf/wave";
+import { floorY, SEA_LEVEL, swell } from "../../src/game/water";
 import { EMPTY_SCORE, useSurf, type SurfUi } from "../../src/game/surf/store";
 import { useStore } from "../../src/state/store";
 import { SurfOverlay, SurfPicker } from "../../src/ui/Surf";
@@ -160,8 +162,16 @@ describe("surf clothes", () => {
     expect(surfer.root.rotation.order).toBe("YXZ");
 
     play.again("advanced");
+    expect(fade).toBeUndefined();
+    const old = play.scene!.logic!;
+    const lessons = useStore.getState().progress.surf?.lessons ?? 0;
+    old.phase = "over";
+    play.again("advanced");
     expect(game.player).toBe(surfer);
     throughFade();
+    expect(play.scene!.logic).not.toBe(old);
+    expect(play.scene!.logic?.level).toBe("advanced");
+    expect(useStore.getState().progress.surf?.lessons).toBe(lessons + 1);
     expect(game.player).toBe(surfer);
     expect(left).not.toHaveBeenCalled();
 
@@ -176,6 +186,7 @@ describe("surf clothes", () => {
 
     play.start("beginner");
     throughFade();
+    play.scene!.logic!.phase = "over";
     play.again();
     play.stop(true);
     throughFade();
@@ -216,11 +227,16 @@ describe("surf clothes", () => {
       const { uniforms } = (opening[0] as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>).material;
       expect(uniforms.uGate.value.y).toBe(0);
       expect(uniforms.uCleared.value.toArray()).toEqual([-logic.clearedOpening!.center, 0.75, 1]);
-      expect(uniforms.uTrail.value.w).toBeGreaterThanOrEqual(1);
+      expect(uniforms.uWake.value.toArray()).toEqual([
+        -logic.crossing!.x, spot.z - logic.crossing!.d + RIDE_FORWARD, -logic.crossing!.opening.side, 1,
+      ]);
+      const wakeOrigin = uniforms.uWake.value.toArray().slice(0, 2);
+      frame();
+      expect(uniforms.uWake.value.toArray().slice(0, 2)).toEqual(wakeOrigin);
       const rideT = logic.rideT;
       for (let i = 0; i < 60; i++) frame(true);
       expect(logic.rideT).toBe(rideT);
-      expect(logic.boostT).toBeCloseTo(0.6);
+      expect(logic.boostT).toBeCloseTo(0.6 - 1 / 60);
       stopBoard.mockClear();
       play.stop(true);
       play.stop(true);
@@ -412,4 +428,86 @@ describe("surf arrows", () => {
     play.act("jump");
     expect(step()).toEqual({ ...NO_INPUT, up: true });
   });
+});
+
+
+it.each([[390, 844], [1280, 800]])("frames Nayeli's step-off and advanced spill at %i×%i", (width, height) => {
+  const spot = SURF_SPOT!, look = LOOKS[0].look, group = new THREE.Group();
+  const player = new Character(surfLook(look));
+  const aspect = width / height, dt = 1 / 60;
+  const scene = new Surf(spot, { player, aspect, splash: () => {} }, group);
+  const camera = new THREE.PerspectiveCamera(62, aspect, 0.1, 500);
+  let time = 0;
+  const draw = (input: SurfInput = NO_INPUT) => {
+    scene.update(dt, time += dt, input);
+    player.update(dt);
+    group.updateMatrixWorld(true);
+    camera.position.copy(scene.cam.pos);
+    camera.lookAt(scene.cam.look);
+    camera.fov = scene.cam.fov!;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+  };
+  const ride = (level: "beginner" | "advanced") => {
+    const logic = new SurfLogic({ say: () => 0, answer: () => 0, rnd: () => 0.3, fx: (name) => scene.fx(name, time),
+      shoreStop: (lane) => scene.shoreStop(lane, time) }, { level });
+    const wave = { d: 16.7, h: 0.8, c: 4, white: level === "beginner", yes: true, past: false };
+    scene.begin(logic, NPCS.surf.look);
+    Object.assign(logic, { d: 15.5, board: level === "beginner" ? "long" : "short", facing: "in", live: wave, waves: [wave] });
+    (logic as unknown as { toRide(value: typeof wave): void }).toRide(wave);
+    return logic;
+  };
+  const visible = (point: THREE.Vector3) => {
+    const { x, y, z } = point.clone().project(camera);
+    return Math.abs(x) < 0.96 && Math.abs(y) < 0.96 && Math.abs(z) < 1;
+  };
+  const getBoard = (kind: "long" | "short") => (scene as unknown as { boards: Map<string, THREE.Mesh> }).boards.get(kind)!;
+  const boardEnds = (board: THREE.Mesh) => {
+    board.geometry.computeBoundingBox();
+    const bounds = board.geometry.boundingBox!;
+    return [bounds.min.z, bounds.max.z].map((z) => board.localToWorld(new THREE.Vector3(0, bounds.max.y, z)));
+  };
+  const foot = (side: "shinL" | "shinR") => {
+    const shin = player.joint(side);
+    return shin.localToWorld(new THREE.Vector3(0, shin.position.y - 0.05, 0.05));
+  };
+  try {
+    const lesson = ride("beginner");
+    for (let i = 0; i < 600 && lesson.landing < 0.74; i++) {
+      draw({ ...NO_INPUT, x: lesson.opening?.side ?? 0, y: lesson.todo?.do === "down" ? -1 : 0 });
+    }
+    const board = getBoard("long");
+    const { left, right } = player.surf.step!;
+    expect(board.worldToLocal(left.clone()).y).toBeCloseTo(0.09, 2);
+    expect(right.y).toBeCloseTo(floorY(right.x, right.z));
+    expect(right.y).toBeGreaterThan(SEA_LEVEL + swell(right.x, right.z, time) - 0.035);
+    expect(foot("shinL").distanceTo(left)).toBeLessThan(0.15);
+    expect(foot("shinR").distanceTo(right)).toBeLessThan(0.15);
+    while (lesson.landingHold < 0.18) draw();
+    expect(lesson.phase).toBe("ride");
+    expect(board.rotation.z).toBeCloseTo(0);
+    expect([...boardEnds(board), foot("shinL"), foot("shinR"), player.headJoint.getWorldPosition(new THREE.Vector3())]
+      .every(visible)).toBe(true);
+
+    const advanced = ride("advanced");
+    for (let count = 0; count < 2; count++) {
+      for (let i = 0; i < 60 && !advanced.opening; i++) draw();
+      expect(advanced.opening).toBeTruthy();
+      draw({ ...NO_INPUT, x: -advanced.opening!.side });
+      if (count === 0) draw();
+    }
+    expect(advanced.pose).toBe("swim");
+    const short = getBoard("short");
+    for (let frame = 0; frame <= 21; frame++) {
+      expect(short.visible).toBe(true);
+      expect(boardEnds(short).every(visible)).toBe(true);
+      expect(visible(player.headJoint.getWorldPosition(new THREE.Vector3()))).toBe(true);
+      if (frame < 21) draw();
+    }
+    expect(advanced.fallT).toBeCloseTo(0.35);
+  } finally {
+    scene.end();
+    scene.coach?.dispose?.();
+    player.dispose();
+  }
 });

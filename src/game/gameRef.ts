@@ -76,6 +76,7 @@ export interface GameApi {
    *  ("finish": what was heard so far is the answer). */
   surfAct(what: Do): void;
   surfArrow(dir: SurfArrow, down: boolean, cancelled?: boolean): void;
+  surfHelp(): void;
   surfRepeat(): void;
   surfMic(on: boolean | "finish"): void;
   surfAgain(level?: "beginner" | "advanced"): void;

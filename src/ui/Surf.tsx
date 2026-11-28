@@ -166,7 +166,7 @@ function Move({ todo, touch, riding }: { todo: SurfUi["todo"]; touch: boolean; r
       {todo.time != null && <span className="surf-time" aria-hidden><i style={{ width: `${Math.round(todo.time * 100)}%` }} /></span>}
     </>
   );
-  if (touch || still) return <div className={"surf-move" + (still ? " still" : "")} lang={EDITION.helper} role="status">{body}</div>;
+  if (touch || still || todo.retry) return <div className={"surf-move" + (still ? " still" : "")} lang={EDITION.helper} role="status">{body}</div>;
   return <button className="surf-move" lang={EDITION.helper} type="button" onClick={() => game?.surfAct(todo.do)}>{body}</button>;
 }
 
@@ -260,6 +260,7 @@ export function SurfOverlay({ toolbar }: { toolbar: ReactNode }) {
   const riding = s.phase === "ride";
   const line = s.line;
   const pic = line?.pic;
+  const steering = riding && !s.todo?.retry && (s.todo?.do === "left" || s.todo?.do === "right");
   const nat = line && lt && !sameAsGloss(line.s) ? line.s.nat : null;
   return (
     <div className={"surf" + (touch ? " touch" : "")} data-phase={s.phase} data-pad-tools onKeyDown={(e) => {
@@ -291,14 +292,18 @@ export function SurfOverlay({ toolbar }: { toolbar: ReactNode }) {
               {riding && <div className="surf-balance" role="meter" aria-label={L("Pusiausvyra")} aria-valuemin={0} aria-valuemax={1} aria-valuenow={s.balance}><i style={{ width: `${Math.round(s.balance * 100)}%` }} /></div>}
             </div>
             <div className="surf-cue-actions">
-              {riding && touch && pic && <button type="button" className="surf-help" data-pad-aux aria-label={L("Kaip žaisti?")}
-                aria-expanded={help === line} onClick={() => setHelp(help === line ? null : line)}><Icon name="help" size={20} /></button>}
+              {(steering || (riding && touch && pic)) && <button type="button" className="surf-help" data-pad-aux aria-label={L("Kaip žaisti?")}
+                aria-expanded={touch && pic ? help === line : steering ? !!s.todo?.show : undefined}
+                onClick={() => {
+                  if (steering) game?.surfHelp();
+                  if (touch && pic) setHelp(help === line ? null : line);
+                }}><Icon name="help" size={20} /></button>}
               <button type="button" className="surf-again" data-pad-aux onClick={() => game?.surfRepeat()} title={L("Pakartoti")} aria-label={L("Pakartoti")} lang={EDITION.helper}><Icon name="speaker" size={19} /></button>
             </div>
           </div>
           {/* her line asks for a move: the move and its key, large, right under it */}
           <Move todo={s.todo} touch={touch} riding={riding} />
-          {riding && pic && (!touch || help === line) && <Picture src={pic} riding />}
+          {riding && pic && (!touch ? !steering || s.todo?.show : help === line) && <Picture src={pic} riding />}
         </div>
       )}
       {/* the learner's turn to speak: the microphone listens for one of these lines; a tap answers too */}

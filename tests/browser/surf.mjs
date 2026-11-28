@@ -9,6 +9,7 @@
 // of a town with a surf school (Puerto Colibrí); WORLD_SHOTS=<folder> keeps pictures of its moments:
 // WORLD_TEST_URL=http://127.0.0.1:8096 WORLD_STORAGE=puerto-colibri WORLD_PLAYWRIGHT_MODULE=/path/to/playwright-core/index.mjs node tests/browser/surf.mjs
 import assert from "node:assert/strict";
+import { sampleLanding, tapAdvancedReplay } from "./fixtures/surf-round3.mjs";
 import { installSpeechRecognition } from "./speech-recognition.mjs";
 import { checkSurfPhraseResult } from "./fixtures/surf-phrase-result.mjs";
 import { installSurfRecoveryAudio, saveSurfRecoveryAudio } from "./fixtures/surf-recovery-audio.mjs";
@@ -108,7 +109,7 @@ const runViewport = async (ctx, label, width, height) => {
       return {
         phase: l.phase, pose: l.pose, d: +l.d.toFixed(1), saying: l.saying, choice: l.choice?.id ?? null,
         options: l.choice?.options ?? null, todo: l.todo ? { do: l.todo.do, left: l.todo.left ?? null, cue: l.todo.cue } : null,
-        cmd: l.cmd?.c.act ?? null, opening: l.opening, cleared: l.clearedOpening, marks: l.marks, x: l.x, boost: l.boostT, fallT: l.fallT,
+        cmd: l.cmd?.c.act ?? null, cmdTime: l.cmd?.t ?? 0, landing: l.landing, landingHold: l.landingHold, opening: l.opening, cleared: l.clearedOpening, marks: l.marks, x: l.x, boost: l.boostT, fallT: l.fallT,
         score: l.score, level: l.level, reason: l.reason, heard: l.heard,
         upOpen: l.upOpen, talking: l.talking, backpack: player.backpackVisible, outfit: g.outfit ?? null, stroke: player.surf?.stroke,
         rideT: l.rideT, pitch: player.root.rotation.x, demo: scene?.demoState,
@@ -161,9 +162,11 @@ const runViewport = async (ctx, label, width, height) => {
         const x = surf.spot.x - gate.center + edge;
         return pixel(v.set(x, scene.waterAt(x, d, 0, l.waves, p.x).y, p.z));
       }) : [];
-      const active = scene.waves.find(({ u }) => u.uCleared.value.z > 0 && u.uCleared.value.y > 0);
+      const active = scene.waves.find(({ mesh, u }) => mesh.visible && u.uWake.value.w > 0);
+      const from = l.crossing, wake = active?.u.uWake.value;
+      const anchored = !!(from && wake && Math.abs(wake.x + from.x) < 1e-6 && Math.abs(wake.y - (surf.spot.z - from.d + 0.25)) < 1e-6);
       return { nose, tail, rider, foam, noseClear: inView(nose) && !hidden(nose), railsClear: foam.every((p) => inView(p) && !hidden(p)),
-        spillVisible: board.visible && inView(rider) && inView(nose) && inView(tail), wake: active?.u.uTrail.value.w };
+        spillVisible: board.visible && inView(rider) && inView(nose) && inView(tail), wake: wake?.w, anchored };
     });
     const shot = async (name, scale = "device") => { if (shots) { await step(2); await real(250); await page.screenshot({ path: `${shots}/${label}-${name}.png`, scale }); } };
     const checkpoint = async (name) => {
@@ -228,7 +231,9 @@ const runViewport = async (ctx, label, width, height) => {
         const box = part.getBoundingClientRect();
         return intersects(button, box) ? [{ text: part.textContent, bounds: box.toJSON() }] : [];
       });
+      const hit = document.elementFromPoint(button.x + button.width / 2, button.y + button.height / 2);
       const checks = {
+        hit: replay.contains(hit),
         target: button.width >= 44 && button.height >= 44,
         viewport: button.top >= 0 && button.left >= 0 && button.right <= innerWidth + 0.5 && button.bottom <= innerHeight + 0.5,
         card: button.left >= c.left && button.right <= c.right && button.top >= c.top && button.bottom <= c.bottom,
@@ -254,7 +259,34 @@ const runViewport = async (ctx, label, width, height) => {
       return { asked, replayFailure, padGap, boardClear: boardTop - r.bottom, still: !!pad?.classList.contains("still"), text: m.querySelector(".surf-move-text").innerText.replace(/\s+/g, " ").trim(), keys: [...m.querySelectorAll(".surf-key")].map((k) => k.innerText), button: m.tagName === "BUTTON", gap: Math.round(r.top - c.bottom), w: Math.round(r.width), h: Math.round(r.height), font: parseFloat(getComputedStyle(m.querySelector(".surf-move-text")).fontSize), inView: r.left >= 0 && r.right <= innerWidth + 0.5 && r.top >= 0 && r.bottom <= innerHeight, over: x > r.left && x < r.right && y > r.top && y < r.bottom, clear: Math.round(y - r.bottom), dots: m.querySelectorAll(".surf-strokes i").length, done: m.querySelectorAll(".surf-strokes i.done").length, time: !!m.querySelector(".surf-time") };
     });
     const moves = new Map();
-    const replayLayouts = new Set(), replayFailures = new Map();
+    // Exercise the narrow text column in both cue layouts without changing the desktop viewport.
+    const wrappedReplay = () => page.evaluate(() => {
+      const card = document.querySelector(".surf-card");
+      const replay = card.querySelector(".surf-again"), words = card.querySelector(".surf-words");
+      const width = card.style.width;
+      card.style.width = `${card.getBoundingClientRect().width - words.getBoundingClientRect().width + 94}px`;
+      try {
+        const button = replay.getBoundingClientRect(), text = words.getBoundingClientRect();
+        const hit = document.elementFromPoint(button.x + 22, button.y + 22);
+        const fragments = [...words.querySelectorAll(".il .lt, .nat")].flatMap((node) => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          return [...range.getClientRects()];
+        });
+        const rows = new Set(fragments.map((fragment) => Math.round(fragment.y)));
+        const overlaps = fragments.some((fragment) => fragment.right > button.left && fragment.left < button.right
+          && fragment.bottom > button.top && fragment.top < button.bottom);
+        return { rows: rows.size, fits: button.width >= 44 && button.height >= 44 && replay.contains(hit)
+          && text.right <= button.left && !overlaps };
+      } finally {
+        card.style.width = width;
+      }
+    });
+    const replayLayouts = new Set(), replayFailures = new Map(), wrappedLayouts = new Map();
+    const steerHelp = async () => ({
+      chip: await page.locator(".surf-move").count(),
+      arrows: await page.locator(".surf-pad .ask").count(),
+    });
     const checkAnswersFit = async (name, choice) => {
       const layout = await page.locator(".surf-choices").evaluate((el) => {
         const answers = el.getBoundingClientRect();
@@ -353,7 +385,7 @@ const runViewport = async (ctx, label, width, height) => {
       let wrongBoard = how === "good", early = how === "early", frames = 0, strokeT = 0, upT = 0, askT = 0, moveT = 0, lastCue = "", spoken = 0, keyed = 0, tapped = 0, prev = "";
       const said = [], mine = [];
       let stoodAt = null, stoodWall, wrongLean = false, firstOpening = false, fallSkids = 0;
-      let recordedRecovery = false, takeoffMid = false, finalTick = false;
+      let recordedRecovery = false, takeoffMid = false, finalTick = false, stepOff = false, settled = false, repeated = false;
       const waterPack = {}, demo = { start: null, end: null, z0: null, z1: null, waits: true, stance: 0 };
       let learnerFrame = null, coachFrame = null;
       for (; frames < 60 * 400; frames++) {
@@ -407,18 +439,66 @@ const runViewport = async (ctx, label, width, height) => {
           if (how === "good") {
             const frame = await boardFrame();
             check(`${label}: the board nose and both foam edges are in the shoulder view`, frame.noseClear && frame.railsClear && frame.foam.length === 2, frame);
+            const help = await steerHelp();
+            check(`${label}: the first direction comes with full help`, help.chip === 1 && (!phone || help.arrows === 1), help);
             await checkpoint("first-direction");
+          }
+          if (how === "fall") {
+            const help = await steerHelp();
+            check(`${label}: a familiar direction opens in the water before its on-screen help`,
+              s.cmdTime < 0.15 && help.chip === 0 && help.arrows === 0, { help, cue: s.saying });
+            await checkpoint("familiar-direction");
           }
           if (phone && hasPics) {
             assert.equal(await page.locator(".surf-ride-picture").count(), 0);
             const help = page.locator(".surf-help");
             await help.tap();
+            if (how === "fall") {
+              const revealed = await steerHelp();
+              check(`${label}: tapping help immediately reveals the move and arrow`, revealed.chip === 1 && revealed.arrows === 1, revealed);
+            }
             await page.locator(".surf-ride-picture img").waitFor();
             await help.tap();
             await page.locator(".surf-ride-picture").waitFor({ state: "hidden" });
+          } else if (how === "fall") {
+            const button = page.locator(".surf-help");
+            if (phone) await button.tap(); else await button.click();
+            const revealed = await steerHelp();
+            check(`${label}: the help button immediately reveals the move`, revealed.chip === 1 && (!phone || revealed.arrows === 1), revealed);
           }
           await shot("first-opening", "css");
           if (realAudio && how === "good" && await hearDirection(s.saying, stoodWall)) await page.waitForTimeout(650);
+        }
+        if (how === "good" && !repeated && s.opening && s.marks.length === 4 && s.marks.slice(0, 3).every((mark) => mark !== "pending")) {
+          repeated = true;
+          const start = await steerHelp();
+          check(`${label}: Nayeli gets the first beat of the repeated turn`,
+            s.cmdTime < 0.15 && start.chip === 0 && start.arrows === 0, { start, cue: s.saying });
+          await checkpoint("voice-first");
+          await step(Math.floor((0.68 - s.cmdTime) * 60));
+          const before = await steerHelp();
+          check(`${label}: the hint stays hidden just before 700 ms`, before.chip === 0 && before.arrows === 0, before);
+          await step(4);
+          const after = await steerHelp(), prompt = await ui();
+          check(`${label}: the move and arrow appear after 700 ms, with beginner steering untimed`,
+            after.chip === 1 && (!phone || after.arrows === 1) && prompt.todo.time === null, after);
+          await checkpoint("voice-help-revealed");
+        }
+        if (how === "good" && !stepOff && s.phase === "ride" && s.landing >= 0.73 && s.landing < 0.79) {
+          stepOff = true;
+          const frame = await sampleLanding(page);
+          check(`${label}: one foot reaches the wash while the rear foot stays on the board`,
+            frame.rearOnDeck && frame.feetInView && frame.boardInView && frame.shoulder > 3
+            && frame.footError.every((gap) => gap < 0.15) && frame.wash >= 0.95 && frame.crest < 0.04 && !frame.card, frame);
+          await checkpoint("step-off");
+        }
+        if (how === "good" && !settled && s.phase === "ride" && s.landingHold >= 0.18) {
+          settled = true;
+          const frame = await sampleLanding(page);
+          check(`${label}: the planted feet and floating board hold before the shore card`,
+            stepOff && frame.feetInView && frame.headInView && frame.boardInView && frame.shoulder > 3
+            && frame.footError.every((gap) => gap < 0.15) && Math.abs(frame.roll) < 0.01 && !frame.card, frame);
+          await checkpoint("board-settled");
         }
         if (s.saying && said.at(-1) !== s.saying) said.push(s.saying);
         if (s.saying === "prev_mine" || s.saying === "prev_yours") prev = s.saying;
@@ -527,6 +607,13 @@ const runViewport = async (ctx, label, width, height) => {
           const m = await moveNow();
           if (m && moveT > 2) {
             const layout = s.phase === "ride" ? "compact" : "full";
+            if (label === "computer" && !wrappedLayouts.has(layout)) {
+              const wrapped = await wrappedReplay();
+              if (wrapped.rows >= 2) {
+                wrappedLayouts.set(layout, wrapped);
+                await checkpoint(`replay-target-${layout}`);
+              }
+            }
             replayLayouts.add(layout);
             const cue = s.saying ?? t.cue;
             if (m.replayFailure && !replayFailures.has(cue)) {
@@ -583,7 +670,11 @@ const runViewport = async (ctx, label, width, height) => {
             } else if (s.phase === "ride" && s.opening && how === "fall" && fallSkids < 2) {
               fallSkids++;
               await hold(s.opening.side < 0 ? "right" : "left", 1);
-              if (fallSkids === 2) {
+              if (fallSkids === 1) {
+                const retry = await steerHelp();
+                check(`${label}: a steering mistake shows the move and arrow immediately`,
+                  retry.chip === 1 && (!phone || retry.arrows === 1) && (await ui()).todo?.retry === true, retry);
+              } else {
                 const fell = await L(), frame = await rideFrame(false);
                 check(`${label}: the advanced fall begins on the same shoulder`, fell.pose === "swim"
                   && fell.reason === "side" && frame.side > 3 && frame.inView, { fell, frame });
@@ -591,10 +682,12 @@ const runViewport = async (ctx, label, width, height) => {
                 for (let sample = await L(); sample.fallT <= 0.35 + 1e-6; sample = await L()) {
                   spill.push({ t: sample.fallT, ...await boardFrame() });
                   await checkpoint(`spill-${Math.round(sample.fallT * 1000)}ms`);
-                  await step(4);
+                  const remaining = Math.round((0.35 - sample.fallT) * 60);
+                  if (remaining <= 0) break;
+                  await step(Math.min(4, remaining));
                 }
                 check(`${label}: board and rider stay in frame for the first 350 ms of the spill`,
-                  spill.length >= 5 && spill.at(-1).t >= 0.32 && spill.every((f) => f.spillVisible), spill);
+                  spill.length >= 5 && spill.at(-1).t >= 0.35 - 1e-6 && spill.every((f) => f.spillVisible), spill);
               }
             } else if (s.phase === "ride" && t.do !== "steady") {
               const marks = s.marks.join();
@@ -608,7 +701,7 @@ const runViewport = async (ctx, label, width, height) => {
                 if (carved.marks[mark] === "recovered") {
                   const frame = await boardFrame();
                   check(`${label}: the recovered tick changes in the opening with the wake still visible`,
-                    carved.boost > 0 && carved.cleared?.side === s.opening.side && frame.wake > 0.5
+                    carved.boost > 0 && carved.cleared?.side === s.opening.side && frame.wake > 0.5 && frame.anchored
                     && (carved.x - carved.cleared.center) * s.opening.side >= 0, { carved, frame });
                   await checkpoint("recovered-tick");
                   if (realAudio && evidence && !recordedRecovery) {
@@ -630,9 +723,9 @@ const runViewport = async (ctx, label, width, height) => {
         } else lastCue = "";
         // (a learner who can't wait for her "¡Ahora!")
         if (s.phase === "catch" && early && !s.upOpen && s.choice === "now" && ++upT > 6) { early = false; upT = 0; await press("up"); }
-        await step(4);
+        await step(how === "good" && s.landing > 0.45 && !stepOff ? 1 : 4);
       }
-      if (how === "good") assert(finalTick, `${label}: did not observe the final tick`);
+      if (how === "good") assert(finalTick && repeated && stepOff && settled, `${label}: missing the last turn or landing evidence`);
       return { said, mine, frames, spoken, keyed, tapped, waterPack, demo, learnerFrame, coachFrame };
     };
     // ---- she waits for the learner: a long silence at her first line, and nothing has gone on
@@ -673,6 +766,8 @@ const runViewport = async (ctx, label, width, height) => {
     const checkedReplay = () => check(`${label}: the 44 px replay button clears the gloss and move controls in both cards`,
       replayLayouts.has("compact") && replayLayouts.has("full") && replayFailures.size === 0,
       { layouts: [...replayLayouts], failures: [...replayFailures.values()] });
+    if (label === "computer") check(`${label}: the button remains hittable beside wrapped glosses in both cue sizes`,
+      ["compact", "full"].every((layout) => wrappedLayouts.get(layout)?.fits), Object.fromEntries(wrappedLayouts));
     check(`${label}: the move is large, right under her line, whole in the picture`, Object.entries(mv).every(([move, v]) => {
       const compact = ["left", "right", "down", "fwd", "jump", "steady"].includes(move);
       return v.font >= (compact ? 16 : phone ? 19 : 22) && v.gapMax <= 14 && v.gapMax >= 0 && v.inView && v.h >= (compact ? 38 : 40);
@@ -725,22 +820,12 @@ const runViewport = async (ctx, label, width, height) => {
       check(`${label}: praise keeps the command's picture; a line with none shows her words alone`, !of.good1 && !of.again_q && await page.evaluate(() => { const l = window.__ew.game.surf.logic; return l.heard.includes("again_q"); }));
     }
     // ---- another lesson from the card, further out: wipe out on the green wave, answer her, then ride the next
-    const previous = await page.evaluateHandle(() => window.__ew.game.surf.logic);
-    if (phone) await scoreCard.locator(".surf-level.adv").tap(); else await scoreCard.locator(".surf-level.adv").click();
-    let started;
-    for (let i = 0; i < 120; i++) {
-      await frameTick();
-      started = await page.evaluate((previous) => {
-        const { game, store } = window.__ew, state = store.getState();
-        return { fresh: game.surf.logic !== previous, level: game.surf.logic?.level,
-          lessons: state.progress.surf?.lessons, fade: state.hud.fade };
-      }, previous);
-      if (started.fresh && started.level === "advanced" && started.fade === 0) break;
-    }
-    await previous.dispose();
+    const started = await tapAdvancedReplay(page, scoreCard.locator(".surf-level.adv"), phone, label, storage);
     s = await L();
     check(`${label}: the replay opens an advanced lesson with the beginner result saved once`,
-      started.fresh && started.fade === 0 && started.lessons === 1 && s?.level === "advanced" && s.phase === "intro", started);
+      started.progress?.lessons === 1 && started.saved?.lessons === 1
+      && ["waves", "seconds", "followed", "asked"].every((key) => started.saved[key] === beginnerScore[key])
+      && s?.level === "advanced" && s.phase === "intro", started);
     await checkpoint("replay-new-lesson");
     run = await play("fall", "advanced");
     s = await L();

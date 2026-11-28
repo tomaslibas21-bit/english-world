@@ -24,7 +24,7 @@ export interface SurfUi {
   /** The learner's turn to act: the move her line asks for (`cue`), the strokes left of how many, what is left of the
    *  time where the sea won't wait (1 → 0), and whether the move is shown (a command heard often shows only when the
    *  learner hesitates). */
-  todo: { do: Do; cue: string; left: number | null; of: number | null; time: number | null; show: boolean } | null;
+  todo: { do: Do; cue: string; left: number | null; of: number | null; time: number | null; show: boolean; retry?: boolean } | null;
   /** What the learner has just answered (until her next line). */
   said: SurfLine | null;
   /** The microphone in the learner's turn: "unclear" = something else was heard (`heard`), it listens again. */

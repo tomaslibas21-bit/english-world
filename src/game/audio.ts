@@ -2330,6 +2330,7 @@ export class AudioSystem {
     this.surfNoise([540, 1050, 330], [0.12, 0.72, 0.064], 0, 0.11);
   }
 
+  surfStep() { if (!this.sample("surfStep")) this.splash(0.16); }
   private surfCarveStop?: () => void;
   surfCarve() {
     this.surfCarveStop?.();

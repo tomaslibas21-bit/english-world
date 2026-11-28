@@ -1,7 +1,7 @@
 // The surf lesson's rules (src/game/surf/logic.ts): a conversation on the water. Played by a learner who answers her
 // and does what she says, and by ones who don't: she waits for their turn, and a fall is a question, never the end.
 import { describe, expect, it } from "vitest";
-import { ANSWERS, CFG, COMMANDS, CUES, SurfLogic, type Act, type Level, type Reason, type SurfHost, type SurfInput } from "../src/game/surf/logic";
+import { ANSWERS, CFG, COMMANDS, CUES, SurfLogic, type Act, type Level, type Reason, type SurfHost, type SurfInput, type SurfOpts } from "../src/game/surf/logic";
 
 function rng(seed: number) {
   let a = seed >>> 0;
@@ -17,7 +17,7 @@ interface Bot {
   honest?: boolean; again?: boolean;
 }
 
-function play(level: Level, bot: Bot, seed = 1, maxS = 300, rides = 0, rideTest?: { hz: number; clip: number; busy: boolean }) {
+function play(level: Level, bot: Bot, seed = 1, maxS = 300, rides = 0, rideTest?: { hz: number; clip: number; busy: boolean; heardCues?: SurfOpts["heardCues"] }) {
   const said: string[] = [], fx: string[] = [], mine: string[] = [];
   let run = 0, longest = 0;
   const at: number[] = [];
@@ -29,7 +29,7 @@ function play(level: Level, bot: Bot, seed = 1, maxS = 300, rides = 0, rideTest?
     busy: () => !!rideTest?.busy && L.phase === "ride",
     endRideCue: () => { discarded++; },
   };
-  const L = new SurfLogic(host, { level, rides });
+  const L = new SurfLogic(host, { level, rides, heardCues: rideTest?.heardCues });
   const dt = 1 / (rideTest?.hz ?? 30);
   let strokeT = 0, upAt = -1, todoAt = 0, lastTodo: unknown = null, catchT = 0, turnT = 0;
   const reasons: (Reason | null)[] = [];
@@ -218,9 +218,65 @@ describe("the surf lesson", () => {
     while (L.opening === gate && L.rideT < 2) L.step(dt, lean);
     expect((L.x - gate.center) * gate.side).toBeGreaterThanOrEqual(0);
     expect(L.score.followed).toBe(1);
+    const crossing = { opening: gate, x: L.x, d: L.d };
+    expect(L.crossing).toEqual(crossing);
+    for (let i = 0; i < 35; i++) L.step(dt);
+    expect(L.crossing).toEqual(crossing);
+    L.step(dt);
+    expect(L.crossing).toBeNull();
   });
 
-  it("puts the check-in in the shallows within 1.2 seconds of the final maneuver", () => {
+  it("gives familiar steer cues 700 ms before prompting, while a new direction has full help", () => {
+    const dt = 1 / 60;
+    const fresh = play("beginner", { strokes: 3, up: 0.4 }, 1, 180, 0, { hz: 60, clip: 0, busy: false }).L;
+    const known = play("beginner", { strokes: 3, up: 0.4 }, 1, 180, 0, {
+      hz: 60, clip: 0, busy: false, heardCues: { left_short: 1 },
+    }).L;
+    for (const round of [fresh, known]) while (!round.opening && round.rideT < 0.8) round.step(dt);
+    expect(fresh.opening?.side).toBe(-1);
+    expect(known.opening?.side).toBe(-1);
+    expect(fresh.directionHelp).toBe(true);
+    expect(known.directionHelp).toBe(false);
+    expect(known.todo?.win).toBeUndefined();
+    while (known.cmd!.t < 0.66) known.step(dt);
+    expect(known.directionHelp).toBe(false);
+    while (known.cmd!.t + 1e-6 < 0.70) known.step(dt);
+    expect(known.directionHelp).toBe(true);
+    expect(known.opening).toBeTruthy();
+    expect(known.score.followed).toBe(0);
+  });
+
+  it.each(["help", "mistake"] as const)("reveals a familiar direction immediately after %s", (action) => {
+    const dt = 1 / 60;
+    const { L } = play("beginner", { strokes: 3, up: 0.4 }, 1, 180, 0, {
+      hz: 60, clip: 0, busy: false, heardCues: { lean_left: 1 },
+    });
+    while (!L.opening && L.rideT < 0.8) L.step(dt);
+    const gate = L.opening!;
+    expect(L.directionHelp).toBe(false);
+    if (action === "help") L.revealDirectionHelp();
+    else L.step(dt, { x: -gate.side, y: 0, stroke: false, up: false });
+    expect(L.opening).toBe(gate);
+    expect(L.directionHelp).toBe(true);
+    expect(L.todo?.win).toBeUndefined();
+  });
+
+  it("shows the missed direction during an advanced skid without extending its command", () => {
+    const dt = 1 / 60;
+    const { L } = play("advanced", { strokes: 3, up: 0.4 }, 1, 180, 0, {
+      hz: 60, clip: 0, busy: false, heardCues: { lean_left: 1 },
+    });
+    while (!L.opening && L.rideT < 0.8) L.step(dt);
+    expect(L.directionHelp).toBe(false);
+    L.step(dt, { x: 1, y: 0, stroke: false, up: false });
+    expect(L.recoveryHelp?.do).toBe("left");
+    expect(L.opening).toBeNull();
+    expect(L.marks[0]).toBe("missed");
+    for (let i = 0; i < 16; i++) L.step(dt);
+    expect(L.recoveryHelp).toBeNull();
+  });
+
+  it("holds the finished step for 250 ms before starting the shore conversation", () => {
     const hz = 60, dt = 1 / hz;
     const { L, said } = play("beginner", { strokes: 3, up: 0.4 }, 2, 180, 0, { hz, clip: 0, busy: true });
     const directions: number[] = [];
@@ -253,8 +309,21 @@ describe("the surf lesson", () => {
     expect(L.pose).toBe("stand");
     expect(said).not.toContain("shore");
     for (let n = 0; n < 0.25 * hz; n++) L.step(dt);
+    expect(L.phase).toBe("ride");
+    expect(L.landing).toBe(1);
+    expect(L.landingHold).toBeCloseTo(0);
+    expect(said).not.toContain("shore");
+    const landed = { d: L.d, x: L.x, score: { ...L.score } };
+    for (let n = 0; n < 14; n++) L.step(dt);
+    expect(L.phase).toBe("ride");
+    expect(L.d).toBeCloseTo(landed.d);
+    expect(L.x).toBeCloseTo(landed.x);
+    expect(L.score).toEqual(landed.score);
+    expect(said).not.toContain("shore");
+    L.step(dt);
     expect(L.phase).toBe("again");
-    expect(L.d).toBe(2.5);
+    expect(L.landingHold).toBeCloseTo(0.25);
+    expect(said).toContain("shore");
     for (let n = 0; n < 4 * hz && !L.choice; n++) L.step(dt);
     expect(L.choice?.id).toBe("check");
     const score = { ...L.score };

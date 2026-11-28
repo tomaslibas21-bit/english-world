@@ -4440,6 +4440,7 @@ export class Game implements GameApi {
   surfArrow(dir: SurfArrow, down: boolean, cancelled = false) {
     if (!down || (!this.transitioning && !useStore.getState().hud.panel)) this.surf?.arrow(dir, down, cancelled);
   }
+  surfHelp() { if (!this.transitioning && !useStore.getState().hud.panel) this.surf?.revealDirectionHelp(); }
   surfRepeat() { this.surf?.repeat(); }
   surfMic(on: boolean | "finish") { if (on === "finish") this.surf?.finishListening(); else this.surf?.setMic(on); }
   surfAgain(level?: "beginner" | "advanced") { this.surf?.again(level); }

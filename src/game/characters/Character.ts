@@ -474,6 +474,29 @@ function blobShadow() {
   return m;
 }
 
+const legDown = new THREE.Vector3(0, -1, 0);
+const footReach = new THREE.Vector3(), kneeBend = new THREE.Vector3(), knee = new THREE.Vector3();
+const legTurn = new THREE.Quaternion(), shinTurn = new THREE.Quaternion();
+
+/** Place a surf step's sole, with the knee bending towards the toes. */
+function plantSurfFoot(body: THREE.Object3D, leg: THREE.Object3D, shin: THREE.Object3D, target: THREE.Vector3, blend: number) {
+  const thighLength = -shin.position.y;
+  footReach.copy(target).y += 0.05;
+  body.worldToLocal(footReach).sub(leg.position);
+  const length = Math.min(footReach.length(), 2 * thighLength - 0.001);
+  footReach.normalize();
+  kneeBend.set(0, 0, 1).addScaledVector(footReach, -footReach.z).normalize();
+  knee.copy(footReach).multiplyScalar(length * 0.5)
+    .addScaledVector(kneeBend, Math.sqrt(thighLength ** 2 - (length * 0.5) ** 2));
+  legTurn.setFromUnitVectors(legDown, kneeBend.copy(knee).normalize());
+  shinTurn.setFromUnitVectors(legDown, footReach.multiplyScalar(length).sub(knee).normalize());
+  shinTurn.premultiply(legTurn.invert());
+  legTurn.invert();
+  leg.quaternion.slerp(legTurn, blend);
+  shin.quaternion.slerp(shinTurn, blend);
+}
+
+
 export class Character {
   /** Soft round shadows under the feet: on when the sun casts none (the „Paprasta“ quality). */
   static blobShadows = false;
@@ -580,7 +603,7 @@ export class Character {
    *  standing side-on, the left foot forward, the knees bent (lower with `crouch`, 0–1), the arms out, the weight
    *  over the front foot with `pitch` (0–1), the arms flailing with `wobble` (0–1). `straddle` (0–1, while sitting): the
    *  legs down either side of the board. The root is the deck: under the chest lying, between the feet standing. */
-  surf = { prone: 0, stance: 0, crouch: 0, pitch: 0, stroke: 0, wobble: 0, straddle: 0 };
+  surf = { prone: 0, stance: 0, crouch: 0, pitch: 0, stroke: 0, wobble: 0, straddle: 0, step: undefined as { left: THREE.Vector3; right: THREE.Vector3; blend: number } | undefined };
   private swimPhase = 0;
   private moment: { kind: Moment; t: number; dur: number; s: number; w: number } | null = null;
   private momentT = 1 + Math.random() * 5;
@@ -2061,6 +2084,11 @@ export class Character {
       this.body.position.y += c * (1 - Math.cos(a)) + Math.sin(this.swimPhase + 0.6) * 0.03 * sw;
       this.body.position.z -= c * Math.sin(a);
       headNod += (-1.05 + 1.0 * this.dive) * sw;
+      this.blob.visible = false;
+    }
+    if (sf.step?.blend && !seated) {
+      plantSurfFoot(this.body, this.legL, this.shinL, sf.step.left, sf.step.blend);
+      plantSurfFoot(this.body, this.legR, this.shinR, sf.step.right, sf.step.blend);
       this.blob.visible = false;
     }
     this.head.rotation.x = headNod;
