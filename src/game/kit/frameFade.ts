@@ -1,16 +1,16 @@
-// The scene changes at full opacity. Both ramps and the hold advance with the game clock.
-const RAMP = 0.3;
-const HOLD = 0.12;
+// Both ramps and the hold advance with the game clock. The swap happens at the crest.
+const DEFAULT_FADE = { ramp: 0.3, peak: 1 };
+type FadeProfile = { ramp: number; peak: number };
 
 export class FrameFade {
-  private fade: { time: number; end: number; swap?: () => void } | null = null;
+  private fade: { time: number; end: number; profile: FadeProfile; swap?: () => void } | null = null;
 
   constructor(private opacity: (value: number) => void) {}
 
   get active() { return this.fade !== null; }
 
-  start(swap: () => void, hold = HOLD) {
-    this.fade = { time: 0, end: 2 * RAMP + hold, swap };
+  start(swap: () => void, hold = 0.12, profile = DEFAULT_FADE) {
+    this.fade = { time: 0, end: 2 * profile.ramp + hold, profile, swap };
     this.opacity(0);
   }
 
@@ -18,8 +18,9 @@ export class FrameFade {
     const fade = this.fade;
     if (!fade) return;
     fade.time += dt;
-    if (fade.swap && fade.time >= RAMP) {
-      this.opacity(1);
+    const { ramp, peak } = fade.profile;
+    if (fade.swap && fade.time >= ramp) {
+      this.opacity(peak);
       const swap = fade.swap;
       fade.swap = undefined;
       swap();
@@ -29,7 +30,7 @@ export class FrameFade {
       this.clear();
       return;
     }
-    this.opacity(Math.min(1, fade.time / RAMP, (fade.end - fade.time) / RAMP));
+    this.opacity(peak * Math.min(1, fade.time / ramp, (fade.end - fade.time) / ramp));
   }
 
   clear() {
