@@ -1,7 +1,7 @@
 import { Cinema } from "./Cinema";
 import { GameExit } from "./kit/GameExit";
 import { useRoad } from "../game/road/store";
-import { RETURN_TO_ARCADE } from "../game/arcade/mode";
+import { RETURN_TO_ARCADE, useArcade } from "../game/arcade/mode";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { townRide, useStore, type HudState } from "../state/store";
 import { townNote } from "../state/townNotes";
@@ -76,11 +76,12 @@ export function useDueCards(): number {
 
 const TaxiOverlay = lazy(() => import("./Taxi").then(({ TaxiOverlay }) => ({ default: TaxiOverlay })));
 const BilliardsOverlay = lazy(() => import("./Billiards").then(({ BilliardsOverlay }) => ({ default: BilliardsOverlay })));
+const ArcadeOverlay = lazy(() => import("./Arcade"));
 const GymOverlay = lazy(() => import("./Gym"));
 const KaraokeOverlay = lazy(() => import("./KaraokePicker").then(({ KaraokeOverlay }) => ({ default: KaraokeOverlay })));
 const modeOverlays: Record<string, ComponentType<{ touch: boolean }>> = {
   photowalk: PhotoWalkOverlay, taxi: TaxiOverlay, barista: BaristaOverlay, gofish: GoFishOverlay, billiards: BilliardsOverlay,
-  arcade: lazy(() => import("./Arcade")), gym: GymOverlay, karaoke: KaraokeOverlay,
+  gym: GymOverlay, karaoke: KaraokeOverlay,
 };
 const CaveHud = lazy(() => import("./Cave"));
 const LizzieMeeting = lazy(() => import("./LizzieMeeting"));
@@ -93,6 +94,7 @@ export function Hud() {
   const screen = useScreen();
   const layout = screen.sidewaysPhone ? "sideways" : screen.portraitPhone ? "portrait" : "full";
   const loadingCabinet = useRoad((s) => s.loadingCabinet);
+  const arcadeHandoff = useArcade((s) => !!s.handoff);
   const surfing = useSurf((s) => s.active);
   const surfPicking = useSurf((s) => s.picking);
   const baristaOffer = useBarista((s) => s.offered);
@@ -141,8 +143,9 @@ export function Hud() {
     const tools = hud.modeScreen.id !== "arcade" && !road && !sea && hud.modeScreen.id !== "barista" && hud.modeScreen.id !== "gofish" && hud.modeScreen.id !== "billiards" && hud.modeScreen.id !== "photowalk" && hud.modeScreen.id !== "gym" && hud.modeScreen.id !== "karaoke";
     return (
       <div className={"hud mode-hud" + (road ? " road-mode" : sea ? " sea-mode" : "") + (hud.showTouch ? " has-touch" : "")} onKeyDown={keepKeysOnHudButtons}>
+        {(hud.modeScreen.id === "arcade" || hud.modeScreen.id === "billiards" && arcadeHandoff) && <Suspense><ArcadeOverlay /></Suspense>}
         {road && loadingCabinet && <div className="arcade-loading" data-pad-scope="road-status">
-          <strong role="status">Įkeliama…</strong><button className="btn" autoFocus data-pad-back onClick={() => game?.modeExit()}>{RETURN_TO_ARCADE}</button>
+          <strong role="status">Įkeliama…</strong><GameExit corner autoFocus label={RETURN_TO_ARCADE} onClick={() => game?.modeExit()} />
         </div>}
         {(!hud.panel || sea) && Overlay && <Suspense fallback={hud.modeScreen.id === "gym" && hud.modeScreen.exitLabel
           ? <GameExit corner label={hud.modeScreen.exitLabel} data-gym-action="exit" aria-keyshortcuts="Escape" onClick={() => game?.modeExit()} /> : null}>

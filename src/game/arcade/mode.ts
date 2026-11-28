@@ -1,10 +1,23 @@
 import { create } from "zustand";
 import type { GameMode, ModeInput } from "../kit/modes";
 import type { ModeHost } from "../kit/host";
+import { useStore } from "../../state/store";
+import { audio } from "../audio";
 import { CABINETS, cabinetNear, cabinetPoint, cabinetPose, TOWN_GAMES, type TownGame, type Cabinet } from "./cabinets";
+import { arcadeRecord, compareArcadeRecord, type ArcadeRecordChange } from "./records";
 
-type Menu = { cabinet: Cabinet | null; playing: Cabinet | null; page: "featured" | "list" | "detail"; selected: TownGame | null };
-export const useArcade = create<Menu>(() => ({ cabinet: null, playing: null, page: "featured", selected: null }));
+type Menu = {
+  cabinet: Cabinet | null;
+  playing: Cabinet | null;
+  page: "featured" | "list" | "detail";
+  selected: TownGame | null;
+  selection: number;
+  handoff: "waiting" | "fitted" | null;
+  change: ArcadeRecordChange | null;
+};
+export const useArcade = create<Menu>(() => ({
+  cabinet: null, playing: null, page: "featured", selected: null, selection: 0, handoff: null, change: null,
+}));
 export const RETURN_TO_ARCADE = "Grįžti prie automatų";
 
 export class ArcadeMode implements GameMode {
@@ -14,7 +27,9 @@ export class ArcadeMode implements GameMode {
   readonly indoorPrompt = true;
   readonly cleanScreen = "menu";
   private cabinet: Cabinet | null = null;
-  private returnTo: Cabinet | null = null;
+  private returnTo: { id: Cabinet; value: string | number } | null = null;
+  private returning = false;
+  private launchLocked = false;
 
   constructor(private host: ModeHost, private room: {
     here(): boolean;
@@ -42,17 +57,19 @@ export class ArcadeMode implements GameMode {
     if (!near) return false;
     this.cabinet = near.id;
     this.host.prepare();
-    useArcade.setState({ cabinet: near.id, page: "featured", selected: null });
+    useArcade.setState({ cabinet: near.id, page: "featured", selected: null, selection: 0, change: null });
     this.host.entered(this.id);
+    if (!this.returning) audio.sfx("pop", 0.45);
     return true;
   }
 
   update() {}
   input(input: ModeInput) {
     if (input.kind === "key" && input.key === "escape") {
-      if (!input.repeat) this.back();
+      if (!input.repeat) this.exit();
       return true;
     }
+    if (input.kind === "key" && input.repeat && ["enter", " "].includes(input.key)) return true;
     return input.kind !== "key";
   }
 
@@ -65,16 +82,23 @@ export class ArcadeMode implements GameMode {
   action(name: string, value?: string | boolean) {
     const id = this.cabinet;
     if (!id) return;
-    const { selected, page } = useArcade.getState();
+    const { selected, page, selection } = useArcade.getState();
     const games = TOWN_GAMES[id];
+    if (name === "exit") return this.exit();
     if (name === "back") return this.back();
+    if (name === "collapse" && page === "detail") {
+      useArcade.setState({ page: "list" });
+      return;
+    }
     if (name === "list") {
       useArcade.setState({ page: "list", selected: selected ?? games[0] });
       return;
     }
     if (name === "select") {
       const next = games.find((item) => item === value);
-      if (next) useArcade.setState({ page: "detail", selected: next });
+      if (!next || (next === selected && page === "detail")) return;
+      if (!audio.sample("arcadeSelect", 0.30)) audio.sfx("tick", 0.30);
+      useArcade.setState({ page: "detail", selected: next, selection: selection + 1 });
       return;
     }
     if (name === "visit" && selected && page === "detail") {
@@ -82,33 +106,45 @@ export class ArcadeMode implements GameMode {
       this.room.visit(selected);
       return;
     }
-    if (name !== "play" || page !== "featured") return;
-    this.returnTo = id;
+    if (name !== "play" || this.launchLocked) return;
+    this.returnTo = { id, value: arcadeRecord(id, useStore.getState().progress).value };
     this.room.holdRadio(true);
-    useArcade.setState({ playing: id });
+    useArcade.setState({ playing: id, handoff: id === "billiards" ? "waiting" : null });
     this.close();
-    if (!this.room.start(id, "cabinet")) this.returnedFrom(id);
+    if (this.room.start(id, "cabinet")) {
+      if (!audio.sample("arcadeLaunch", 0.45)) audio.sfx("coin", 0.45);
+    } else {
+      this.launchLocked = true;
+      queueMicrotask(() => { this.launchLocked = false; });
+      this.returnedFrom(id);
+    }
   }
 
   returnedFrom(id: string) {
-    const cabinet = this.returnTo;
-    if (!cabinet || cabinet !== id) return;
+    const before = this.returnTo;
+    if (!before || before.id !== id) return;
     this.forgetReturn();
     if (!this.room.here() || !this.host.canStart(true)) return;
-    this.room.place(cabinetPose(cabinet));
-    this.room.start(this.id);
+    const change = compareArcadeRecord(before.id, before.value, arcadeRecord(before.id, useStore.getState().progress).value);
+    this.room.place(cabinetPose(before.id));
+    this.returning = true;
+    try {
+      if (this.room.start(this.id)) useArcade.setState({ change });
+    } finally {
+      this.returning = false;
+    }
   }
 
   forgetReturn() {
     if (!this.returnTo) return;
     this.returnTo = null;
     this.room.holdRadio(false);
-    useArcade.setState({ playing: null });
+    useArcade.setState({ playing: null, handoff: null });
   }
 
   private close() {
     this.cabinet = null;
-    useArcade.setState({ cabinet: null });
+    useArcade.setState({ cabinet: null, change: null });
     this.host.left(this.id);
   }
 

@@ -130,7 +130,7 @@ it("counts only distinct album finds, surf waves and native starts, including in
 });
 
 describe("cabinet handoff", () => {
-  function session(id: Cabinet) {
+  function session(id: Cabinet, accept = true) {
     let screen: ModeScreen | null = null;
     const modes = new ModeRegistry({ read: () => screen, set: (next) => { screen = next; } });
     let position = cabinetPose(id);
@@ -143,7 +143,7 @@ describe("cabinet handoff", () => {
     const arcade = new ArcadeMode(host, room);
     modes.register(arcade);
     modes.register({ id, cleanScreen: "menu", get active() { return active; },
-      start() { active = true; ++starts; host.entered(id); return true; },
+      start() { ++starts; if (!accept) return false; active = true; host.entered(id); return true; },
       update() {}, input: () => false, exit() { active = false; host.left(id); }, dispose() {} });
     return { modes, arcade, room, screen: () => screen?.id, starts: () => starts };
   }
@@ -173,11 +173,88 @@ describe("cabinet handoff", () => {
       modes.start("arcade"); arcade.action("list"); arcade.action("select", selected);
       arcade.action("back");
       expect(useArcade.getState()).toMatchObject({ page: "list", selected });
-      arcade.action("select", selected); arcade.action("play"); arcade.action("visit");
+      arcade.action("select", selected);
+      expect(room.visit).not.toHaveBeenCalledWith(selected);
+      arcade.action("visit", selected); arcade.action("visit", selected);
       expect(room.visit).toHaveBeenLastCalledWith(selected);
       expect(screen()).toBeUndefined();
     }
     expect(starts()).toBe(0);
+    expect(room.visit).toHaveBeenCalledTimes(TOWN_GAMES[id].length);
     expect(room.holdRadio).not.toHaveBeenCalled();
+  });
+
+  it("keeps collapse and legacy Back separate from Exit, and only sounds for accepted inputs", () => {
+    const { modes, arcade, room, screen } = session("billiards");
+    const sound = vi.spyOn(audio, "sfx").mockImplementation(() => {});
+    const sample = vi.spyOn(audio, "sample").mockReturnValue(false);
+    try {
+      modes.start("arcade");
+      arcade.action("select", "gofish"); arcade.action("select", "gofish");
+      expect(useArcade.getState().page).toBe("detail");
+      arcade.action("collapse");
+      expect(useArcade.getState()).toMatchObject({ page: "list", selected: "gofish" });
+      arcade.action("back");
+      expect(useArcade.getState().page).toBe("featured");
+      arcade.action("select", "gofish");
+      arcade.action("exit");
+      expect(screen()).toBeUndefined();
+      expect(room.refocus).toHaveBeenCalledOnce();
+      modes.start("arcade"); arcade.action("select", "barista");
+      expect(modes.input({ kind: "key", key: "escape", repeat: true, keys: new Set() })).toBe(true);
+      expect(screen()).toBe("arcade");
+      modes.input({ kind: "key", key: "escape", repeat: false, keys: new Set() });
+      expect(screen()).toBeUndefined();
+      modes.start("arcade"); arcade.action("select", "gym"); arcade.action("play");
+      expect(screen()).toBe("billiards");
+      modes.exit();
+      expect(sound.mock.calls).toEqual([
+        ["pop", .45], ["tick", .30], ["tick", .30], ["pop", .45], ["tick", .30],
+        ["pop", .45], ["tick", .30], ["coin", .45],
+      ]);
+      modes.exit();
+    } finally {
+      sound.mockRestore();
+      sample.mockRestore();
+    }
+  });
+
+  it("reopens after a rejected start, clears the handoff and releases the radio", () => {
+    const { modes, arcade, room, screen, starts } = session("billiards", false);
+    modes.start("arcade");
+    arcade.action("play"); arcade.action("play");
+    expect(starts()).toBe(1);
+    expect(screen()).toBe("arcade");
+    expect(useArcade.getState()).toMatchObject({ cabinet: "billiards", playing: null, handoff: null, change: null });
+    expect(room.holdRadio.mock.calls).toEqual([[true], [false]]);
+    modes.exit();
+  });
+
+  it("reads a first or improved Road best from ghost storage on return", () => {
+    const values = new Map<string, string>();
+    vi.stubGlobal("localStorage", { getItem: (k: string) => values.get(k), setItem: (k: string, v: string) => values.set(k, v) });
+    const { modes, arcade } = session("road");
+    for (const [previous, points] of [[0, 130], [130, 250], [250, 250]]) {
+      modes.start("arcade"); arcade.action("play");
+      saveBest("maple-harbor", { points, frames: [] });
+      modes.exit();
+      expect(useArcade.getState().change).toEqual(previous === points ? null : { id: "road", previous, value: points, best: true });
+      modes.exit();
+    }
+  });
+
+  it("treats a fresh Pool start as an ordinary count change", () => {
+    const saved = useStore.getState().progress;
+    const { modes, arcade } = session("billiards");
+    try {
+      useStore.setState({ progress: { ...saved, play: emptyPlayStats() } });
+      modes.start("arcade"); arcade.action("play");
+      useStore.setState({ progress: { ...saved, play: { ...emptyPlayStats(), games: { billiards: 1 } } } });
+      modes.exit();
+      expect(useArcade.getState().change).toEqual({ id: "billiards", previous: 0, value: 1, best: false });
+      modes.exit();
+    } finally {
+      useStore.setState({ progress: saved });
+    }
   });
 });

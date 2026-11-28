@@ -138,7 +138,9 @@ it("fits the entire rail box and clears the actors while aiming at all three siz
       Object.assign(window, { innerWidth: w, innerHeight: h });
       rig.cam.aspect = w / h;
       const rect = { left: 14, top: 98, width: w - 70, height: h - 98 - footer };
-      mode.frameView(w, h, rect as DOMRect);
+      expect(mode.frameView(w, h, undefined)).toBe(false);
+      expect(mode.frameView(w, h, { ...rect, height: 0 } as DOMRect)).toBe(false);
+      expect(mode.frameView(w, h, rect as DOMRect)).toBe(true);
       const { table } = debug.state()!;
       expect(table.left).toBeGreaterThan(rect.left);
       expect(table.right).toBeLessThan(rect.left + rect.width);
