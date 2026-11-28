@@ -151,9 +151,15 @@ try {
           `${label}: all six pocket centers move at most 2 CSS px across picks`);
       };
 
+      const openTray = async () => {
+        const tray = page.locator(".bl-tray-toggle");
+        if (await tray.isVisible() && await tray.getAttribute("aria-expanded") === "false") await press(tray);
+      };
       async function listen(correct, capture, beforeShot) {
         await phase("listen");
         await checkLayout(false);
+        const before = await pocketCenters();
+        await openTray();
         await checkBallPicker();
         await checkTapTargets(".bl-replay", 1);
         await checkTapTargets(".bl-pocket-chips .bl-choice", 6);
@@ -162,6 +168,8 @@ try {
         await press(ballChip(available.includes(ai.ball) ? ai.ball : available[0]));
         await press(pocketChip(pocket));
         assert.equal((await state()).correct, correct);
+        assert.deepEqual((await state()).correction, { answer: { ball: ai.ball, pocket }, actual: ai });
+        await checkStablePockets(before);
         if (capture) {
           assert.equal(await page.getByText(correct ? "Teisingai!" : "Tina paskelbė:", { exact: true }).count(), 1);
           assert.equal(await page.locator(`.bl-panel .kit-feedback[data-feedback="${correct ? "right" : "retry"}"] svg[width="16"]`).count(), 1);
@@ -170,6 +178,7 @@ try {
         }
         if (beforeShot) await beforeShot();
         await phase("rolling");
+        await checkStablePockets(before);
         await page.evaluate(() => window.__ew.billiards.settle());
       }
 
@@ -266,8 +275,9 @@ try {
       };
       await arrange(own);
       await checkLayout(false);
-      await checkBallPicker();
       const beforePicks = await pocketCenters();
+      await openTray();
+      await checkBallPicker();
       const row = page.locator(".bl-confirm-row");
       const reserved = await row.boundingBox();
       assert(reserved?.height > 0 && await row.getByRole("button").count() === 0, "space is reserved before the first pick");
@@ -304,6 +314,7 @@ try {
       await press(page.locator(".bl-confirm"));
       await phase("aim");
       await checkLayout(true);
+      assert.deepEqual(await pocketCenters(), beforePicks);
       await screenshot("03-aim");
       await shoot(0.45);
       const point = () => page.evaluate(() => {
@@ -322,24 +333,32 @@ try {
 
       const next = (await state()).available[0];
       await arrange(next, true);
+      await openTray();
       await press(ballChip(next));
       await press(pocketChip("rs"));
       await press(page.locator(".bl-confirm"));
       await phase("aim");
       await page.evaluate(() => window.__ew.billiards.aimAt({ x: 0.495, z: 0 }));
-      if (phone) await shoot(0.55);
-      else {
-        const track = await page.locator(".bl-power-track").boundingBox();
-        assert(track);
-        const x = track.x + track.width / 2;
-        await page.mouse.move(x, track.y + track.height * 0.3);
-        await page.mouse.down();
-        await page.mouse.move(x, track.y + track.height * 0.55, { steps: 5 });
-        assert((await state()).power > 0.45 && (await state()).power < 0.7);
-        await page.mouse.up();
-        await phase("rolling");
-        await page.evaluate(() => window.__ew.billiards.settle());
-      }
+      const track = await page.locator(".bl-power-track").boundingBox();
+      assert(track);
+      const x = track.x + track.width / 2;
+      assert(track.width >= 44);
+      await page.mouse.move(x, track.y + track.height / 2);
+      await page.mouse.down();
+      assert.equal((await state()).power, 0);
+      await page.mouse.move(x, track.y + track.height * 0.7);
+      await page.locator(".bl-power-track").dispatchEvent("pointercancel", { pointerId: 1 });
+      await page.mouse.up();
+      assert.equal((await state()).power, 0);
+      assert.equal((await state()).phase, "aim");
+      await page.mouse.move(x, track.y + track.height * 0.3);
+      await page.mouse.down();
+      await page.mouse.move(x, track.y + track.height * 0.55, { steps: 5 });
+      assert(Math.abs((await state()).power - track.height * 0.25 / (track.height - 18)) < 0.025);
+      await screenshot("04-soft-shot");
+      await page.mouse.up();
+      await phase("rolling");
+      await page.evaluate(() => window.__ew.billiards.settle());
       await phase("listen");
       assert(await page.evaluate(() => window.__spokenBilliards.includes("Oops, scratch!")));
       const scratch = (await state()).layout.find((ball) => ball.id === 0);
@@ -364,6 +383,7 @@ try {
       await learnerAfterTina();
       assert.deepEqual((await state()).available, [8]);
       await arrange(8);
+      await openTray();
       await press(ballChip(8));
       await press(pocketChip("ls"));
       await press(page.locator(".bl-confirm"));
@@ -391,11 +411,15 @@ try {
       await phase("break");
       assert.equal((await state()).group, "solids");
       assert.notDeepEqual((await state()).layout.map(({ id }) => id), rack);
-      await press(page.getByRole("button", { name: "Baigti partiją", exact: true }));
+      await press(page.getByRole("button", { name: "Baigti", exact: true }));
       await wait(async () => (await state()) === null, "returns to walking");
       await openPhoneMenu(page);
       await press(page.getByRole("button", { name: "Žemėlapis (M)", exact: true }).first());
-      await press(page.getByRole("button", { name: "The Corner Pocket", exact: true }));
+      const pin = page.locator('.map-pin[aria-label*="The Corner Pocket"]').filter({ visible: true });
+      await pin.waitFor({ state: "visible" });
+      const grouped = await pin.getAttribute("aria-controls");
+      await press(pin);
+      if (grouped) await press(page.locator(".map-member").filter({ hasText: "The Corner Pocket" }));
       assert.equal(await page.locator(".sheet").getByRole("button", { name: "Nuvesk mane", exact: true }).count(), 1);
       assert.equal(await page.locator(".sheet").getByRole("button", { name: "Pradėti dabar", exact: true }).count(), 1);
       assert.equal(await page.locator(".sheet").getByRole("button", { name: "Nuvykti taksi", exact: true }).count(), 1);

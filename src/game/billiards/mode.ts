@@ -11,6 +11,7 @@ import { updateHelp, type HelpProgress } from "../kit/help";
 import type { ModeHost } from "../kit/host";
 import { conversationLine } from "../kit/lines";
 import type { GameMode, ModeFrame, ModeInput } from "../kit/modes";
+import { reducedMotion, richFx } from "../quality";
 import { PadButton } from "../padButtons";
 import { keepPhrases, PhraseRun } from "../kit/phrases";
 import { rand } from "../world/util";
@@ -32,6 +33,7 @@ const PHRASES = ["rules_ex", "bl_call", "bl_which", "bl_nice", "bl_close", "bl_y
 const impactSound = { click: "poolClick", cushion: "poolCushion", drop: "poolDrop" } as const;
 const ui = useBilliards.setState;
 const clamp = (x: number, min: number, max: number) => Math.min(max, Math.max(min, x));
+const WINDUP = 0.17;
 const callKey = (call: Call) => `${call.ball}:${call.pocket}`;
 const pocketId = (value: unknown): value is Pocket => typeof value === "string" && POCKET_IDS.includes(value as Pocket);
 
@@ -80,7 +82,7 @@ function callLine(call: Call, learner: boolean): KitLine {
 export class BilliardsMode implements GameMode {
   readonly id = "billiards";
   readonly cleanScreen = "menu";
-  readonly exitLabel = "Baigti partiją";
+  readonly exitLabel = "Baigti";
   readonly camera = "stage";
   readonly indoorPrompt = true;
   readonly conversation = { situation: BILLIARDS_SITUATION, label: PLAY };
@@ -95,13 +97,15 @@ export class BilliardsMode implements GameMode {
   private angle = Math.PI;
   private power = 0;
   private charge: number | null = null;
+  private pointerPower = false;
   private chargeOwner: "key" | "pad" | null = null;
   private accumulator = 0;
   /** The shot being fired is the break (its recording plays once with the strike). */
   private breaking = false;
   private listened = 0;
   private answerDelay = 0;
-  private afterFeedback: (() => void) | null = null;
+  private correctionLeft = 0;
+  private feedbackLength = 0;
   private replyDelay = 0;
   private heardCall = false;
   private scoreFraming = false;
@@ -194,9 +198,10 @@ export class BilliardsMode implements GameMode {
     this.dialogue.micOn = true;
     resetBilliards();
     this.ownCall = this.ai = this.shot = null;
-    this.afterFeedback = null;
+    this.correctionLeft = 0;
     this.answerDelay = this.replyDelay = 0;
     this.charge = this.chargeOwner = null;
+    this.pointerPower = false;
     this.power = 0;
     this.angle = Math.PI;
     this.scoreFraming = false;
@@ -359,6 +364,9 @@ export class BilliardsMode implements GameMode {
   private select(pick: Partial<Call>) {
     if (!this.round || this.selecting || (this.phase !== "call" && this.phase !== "listen") || this.replaying) return;
     if (pick.ball !== undefined && !this.validBalls().some(({ id }) => id === pick.ball)) return;
+    const changed = (pick.ball !== undefined && pick.ball !== this.selection.ball)
+      || (pick.pocket !== undefined && pick.pocket !== this.selection.pocket);
+    if (changed) audio.sfx("tick", 0.22);
     this.selection = { ...this.selection, ...pick };
     const { ball, pocket } = this.selection;
     ui({ selection: { ...this.selection } });
@@ -392,11 +400,11 @@ export class BilliardsMode implements GameMode {
     this.setPhase("feedback");
     this.dialogue.attend(false);
     this.dialogue.feedback(correct ? "understood" : "puzzled");
-    this.table!.markCall(round.balls, ai.call, false);
-    ui({ correct, reveal: !correct });
+    this.table!.indicate(null, null, false);
+    ui({ correct, reveal: true, correction: { answer: { ...answer }, actual: ai.call }, rich: richFx() });
     audio.sfx(correct ? "success" : "soft");
-    this.answerDelay = correct ? 1.5 : 2.45;  // (a right answer shows the call too: time to read it)
-    this.afterFeedback = () => this.fire(ai.power, ai.call);
+    this.correctionLeft = 0.6;
+    this.feedbackLength = this.answerDelay = (correct ? 0.8 : 1.4) - WINDUP;
   }
 
   private setPower(value: number) {
@@ -414,8 +422,9 @@ export class BilliardsMode implements GameMode {
     const { balls, side } = this.round;
     if (side === "learner" && call) this.round.shots++;
     this.charge = this.chargeOwner = null;
+    this.pointerPower = false;
     this.shot = {
-      power: clamp(power, 0.055, 1), windup: 0.17, rest: 0, call,
+      power: clamp(power, 0.055, 1), windup: WINDUP, rest: 0, call,
       eightAllowed: !!call && call.ball === 8 && !remaining(balls, this.group(side)).length,
       alreadyDown: new Set(balls.filter((ball) => ball.pocket).map((ball) => ball.id)),
     };
@@ -492,14 +501,16 @@ export class BilliardsMode implements GameMode {
   private advanceShot(dt: number, withSound: boolean) {
     const round = this.round!, shot = this.shot!, balls = round.balls;
     if (shot.windup > 0) {
-      shot.windup = Math.max(0, shot.windup - dt);
+      const toContact = shot.windup;
+      shot.windup = Math.max(0, toContact - dt);
       if (shot.windup > 0) {
-        const t = shot.windup / 0.17;
+        const t = reducedMotion() ? 0 : shot.windup / WINDUP;
         this.table!.drawCue(balls[0], this.angle, RADIUS + (0.04 + 0.21 * shot.power) * t);
         return;
       }
       this.table!.hideAim();
       shoot(balls[0], this.angle, shot.power);
+      dt -= toContact;
       if (withSound) audio.sfx("cueStrike", shot.power);
       // the rack bursting apart: a recording of a real break under the clicks the balls make
       if (withSound && this.breaking) audio.sfx("breakShot", 0.5 + 0.5 * shot.power);
@@ -523,8 +534,8 @@ export class BilliardsMode implements GameMode {
     const { balls, side } = this.round!;
     const cue = balls[0];
     const player = this.host.player(), tina = this.world.tina();
-    const takingShot = this.aiming || (this.shot?.windup ?? 0) > 0;
-    const slide = 1 - Math.exp(-dt * 11);
+    const takingShot = this.aiming || (this.phase === "feedback" && richFx()) || (this.shot?.windup ?? 0) > 0;
+    const slide = reducedMotion() ? 1 : 1 - Math.exp(-dt * 11);
     const stand = (actor: GameCharacter, who: Side) => {
       let at: Point = waitingSpots[who];
       if (who === side && takingShot) {
@@ -562,13 +573,21 @@ export class BilliardsMode implements GameMode {
       this.listened += dt;
       if (this.listened >= 2) this.revealCall();
     }
-    if (this.phase === "feedback" && (this.answerDelay -= dt) <= 0) {
-      const after = this.afterFeedback;
-      this.afterFeedback = null;
-      after?.();
+    if (this.correctionLeft > 0 && (this.correctionLeft -= dt) <= 0) ui({ correction: null });
+    let shotDt = dt;
+    if (this.phase === "feedback" && this.ai) {
+      this.answerDelay -= dt;
+      if (this.answerDelay <= 0) {
+        shotDt = -this.answerDelay;
+        this.fire(this.ai.power, this.ai.call);
+      } else if (richFx()) {
+        const remaining = this.answerDelay / this.feedbackLength;
+        this.table!.drawCue(round.balls[0], this.angle - 0.16 * remaining ** 2,
+          RADIUS + 0.04 + 0.21 * this.ai.power + 0.19 * remaining ** 2);
+      }
     }
     if (this.phase === "reply" && (this.replyDelay -= dt) <= 0) this.dialogue.skipTurn();
-    if (this.shot) this.advanceShot(dt, true);
+    if (this.shot && shotDt > 0) this.advanceShot(shotDt, true);
     this.table!.sync(round.balls, dt);
     if (this.shot?.call) this.table!.markCall(round.balls, this.shot.call, false);
     if (this.aiming) this.table!.drawAim(round.balls, this.angle, this.power);
@@ -597,7 +616,7 @@ export class BilliardsMode implements GameMode {
   }
 
   private startCharge(owner: "key" | "pad") {
-    if (!this.aiming || this.chargeOwner !== null) return;
+    if (!this.aiming || this.pointerPower || this.chargeOwner !== null) return;
     this.chargeOwner = owner;
     this.charge = 0;
   }
@@ -660,8 +679,14 @@ export class BilliardsMode implements GameMode {
     else if (name === "skip" && this.phase === "reply") this.dialogue.skipTurn();
     else if (name === "again" && this.phase === "result") this.newRack(this.round.group);
     else if (name === "nudge") this.nudge(Number(value));
-    else if (name === "power" && this.aiming && this.charge === null) this.setPower(clamp(Number(value) || 0, 0, 1));
-    else if (name === "shoot" && this.aiming && this.charge === null) {
+    else if (name === "power-start" && this.aiming && this.chargeOwner === null) {
+      this.pointerPower = true;
+      this.setPower(0);
+    } else if (name === "power-end" && this.pointerPower) {
+      this.pointerPower = false;
+      this.setPower(0);
+    } else if (name === "power" && this.aiming && this.pointerPower) this.setPower(clamp(Number(value) || 0, 0, 1));
+    else if (name === "shoot" && this.aiming && this.pointerPower) {
       if (this.power >= 0.04) this.fire(this.power, this.ownCall);
       else this.setPower(0);
     } else if (name === "tap" && typeof value === "string") {
@@ -670,7 +695,7 @@ export class BilliardsMode implements GameMode {
     }
   }
 
-  frameView(width: number, height: number, free: DOMRect | undefined) {
+  frameView(width: number, height: number, free: DOMRect | undefined, pad?: HTMLElement) {
     if (this.scoreFraming) {
       const rig = this.host.rig;
       rig.applyViewShift(width, height, 0, height * (rig.stage?.shiftY ?? 0));
@@ -690,6 +715,20 @@ export class BilliardsMode implements GameMode {
     const x = (bounds.left + bounds.width / 2 - width / 2) * zoom + width / 2 - (free.left + free.width / 2);
     const y = (bounds.top + bounds.height / 2 - height / 2) * zoom + height / 2 - (free.top + free.height / 2);
     camera.setViewOffset(width, height, x, y, width, height);
+    const correction = this.correctionLeft > 0 ? useBilliards.getState().correction : null;
+    if (correction && this.round && pad) {
+      for (const [ring, call] of [["", correction.actual], ["wrong-", correction.answer]] as const) {
+        const ball = this.round.balls.find(({ id }) => id === call.ball);
+        for (const [key, point, y] of [["ball", ball, FELT_Y + RADIUS], ["pocket", POCKETS[call.pocket], FELT_Y]] as const) {
+          const el = pad.querySelector<HTMLElement>(`[data-ring="${ring}${key}"]`);
+          if (!el || !point) continue;
+          const p = this.cueTarget.set(point.x, y, point.z).project(camera);
+          el.style.left = `${(p.x + 1) * width / 2 - free.left}px`;
+          el.style.top = `${(1 - p.y) * height / 2 - free.top}px`;
+          el.style.visibility = "visible";
+        }
+      }
+    }
     const table = this.tableBounds(width, height);
     for (const actor of [this.host.player(), this.world.tina()]) {
       if (!actor) continue;
@@ -733,6 +772,7 @@ export class BilliardsMode implements GameMode {
     this.round = null;
     this.shot = null;
     this.charge = this.chargeOwner = null;
+    this.pointerPower = false;
     this.replaying = false;
     this.dialogue.cancel();
     this.table!.setRack(rack(401));

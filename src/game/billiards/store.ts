@@ -27,6 +27,8 @@ interface BilliardsUI {
   reveal: boolean;
   replaying: boolean;
   correct: boolean | null;
+  correction: { answer: Call; actual: Call } | null;
+  rich: boolean;
   power: number;
   aimHelp: boolean;
   result: Result | null;
@@ -37,7 +39,7 @@ const empty: BilliardsUI = {
   phase: "intro", side: "learner", line: null, choices: [],
   mic: { status: "off", heard: "" }, micOn: true,
   balls: { learner: [], tina: [] }, available: [], pockets: [], selection: {}, callOptions: [], call: null, sayIt: null,
-  reveal: false, replaying: false, correct: null, power: 0, aimHelp: false, result: null, review: undefined,
+  reveal: false, replaying: false, correct: null, correction: null, rich: false, power: 0, aimHelp: false, result: null, review: undefined,
 };
 export const useBilliards = create<BilliardsUI>(() => empty);
 export const resetBilliards = () => useBilliards.setState(empty);

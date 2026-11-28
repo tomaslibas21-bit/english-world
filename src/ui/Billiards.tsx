@@ -1,6 +1,6 @@
 import { GameExit } from "./kit/GameExit";
 import { RETURN_TO_ARCADE, useArcade } from "../game/arcade/mode";
-import { memo, useLayoutEffect, useRef, type CSSProperties, type PointerEvent } from "react";
+import { memo, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { BILLIARDS_SITUATION as situationId } from "../content/billiards-lines";
 import { game } from "../game/gameRef";
 import { useBilliards, type RackBall } from "../game/billiards/store";
@@ -32,7 +32,11 @@ function BallRow({ name, balls, active }: { name: string; balls: RackBall[]; act
 
 const Speech = memo(function Speech({ line }: { line: KitLine }) {
   return <div className="bl-speech phrase-save-row" data-line={line.key}>
-    <GlossLine sentence={line.sentence} gloss compact /><PhraseSave sentence={line.sentence} situationId={situationId} iconOnly />
+    {line.pieces?.length === 2 ? <div className="bl-shot-words">
+      {line.pieces.map((piece, i) => <div key={piece.say} data-pocket-word={i === 1 || undefined}>
+        <GlossLine sentence={piece} gloss compact />
+      </div>)}
+    </div> : <GlossLine sentence={line.sentence} gloss compact />}<PhraseSave sentence={line.sentence} situationId={situationId} iconOnly />
   </div>;
 });
 
@@ -58,7 +62,7 @@ function Choice({ line }: { line: KitLine }) {
   </div>;
 }
 
-function TablePad({ aiming, usable }: { aiming: boolean; usable: boolean }) {
+function TablePad({ aiming, usable, correction }: { aiming: boolean; usable: boolean; correction: ReturnType<typeof useBilliards.getState>["correction"] }) {
   const gesture = useRef<{ id: number; x: number; y: number; last: number; dragging: boolean } | null>(null);
   const down = (e: PointerEvent<HTMLDivElement>) => {
     if (!usable || gesture.current || e.button !== 0) return;
@@ -82,19 +86,25 @@ function TablePad({ aiming, usable }: { aiming: boolean; usable: boolean }) {
       gesture.current = null;
       if (!g.dragging) act("tap", `${e.clientX},${e.clientY}`);
     }}
-    onLostPointerCapture={(e) => { if (gesture.current?.id === e.pointerId) gesture.current = null; }} />;
+    onLostPointerCapture={(e) => { if (gesture.current?.id === e.pointerId) gesture.current = null; }}>
+    {correction && <div className="bl-correction" aria-hidden="true">
+      <i data-ring="ball" /><i data-ring="pocket" />
+      {correction.answer.ball !== correction.actual.ball && <i data-ring="wrong-ball" />}
+      {correction.answer.pocket !== correction.actual.pocket && <i data-ring="wrong-pocket" />}
+    </div>}
+  </div>;
 }
 
 function PowerBar({ power }: { power: number }) {
   const drag = useRef<{ id: number; start: number; pulled: boolean } | null>(null);
-  const pull = (e: PointerEvent<HTMLButtonElement>) => {
+  const pull = (e: PointerEvent<HTMLButtonElement>, start: number) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    act("power", String(Math.max(0, Math.min(1, (e.clientY - rect.top - 9) / Math.max(1, rect.height - 18)))));
+    act("power", String(Math.max(0, Math.min(1, (e.clientY - start) / Math.max(1, rect.height - 18)))));
   };
   const cancel = (e: PointerEvent<HTMLButtonElement>) => {
     if (drag.current?.id !== e.pointerId) return;
     drag.current = null;
-    act("power", "0");
+    act("power-end");
   };
   return <div className="bl-power">
     <span>Jėga</span>
@@ -103,20 +113,20 @@ function PowerBar({ power }: { power: number }) {
         if (e.button !== 0 || drag.current) return;
         drag.current = { id: e.pointerId, start: e.clientY, pulled: false };
         e.currentTarget.setPointerCapture(e.pointerId);
-        pull(e);
+        act("power-start");
       }}
       onPointerMove={(e) => {
         const current = drag.current;
         if (!current || current.id !== e.pointerId) return;
         current.pulled ||= e.clientY - current.start > 3;
-        pull(e);
+        pull(e, current.start);
       }}
       onPointerUp={(e) => {
         const current = drag.current;
         if (!current || current.id !== e.pointerId) return;
         drag.current = null;
-        if (current.pulled || e.clientY - current.start > 3) { pull(e); act("shoot"); }
-        else act("power", "0");
+        if (current.pulled || e.clientY - current.start > 3) { pull(e, current.start); act("shoot"); }
+        act("power-end");
       }}
       onPointerCancel={cancel} onLostPointerCapture={cancel}>
       <i className="bl-power-fill" /><i className="bl-power-knob" />
@@ -137,11 +147,13 @@ export function BilliardsOverlay({ touch }: { touch: boolean }) {
   const aiming = phase === "aim" || phase === "break";
   const picking = phase === "call" || phase === "listen";
   const waitingForTina = side === "tina" && phase === "tina";
-  const showCall = !!call && (phase === "feedback" || (phase === "listen" || waitingForTina) && reveal);
+  const showCall = !!call && (phase === "feedback" || (phase === "rolling" && side === "tina") || (phase === "listen" || waitingForTina) && reveal);
   const shotOk = phase === "feedback" && correct;
+  const [tray, setTray] = useState(false);
+  useLayoutEffect(() => { setTray(false); }, [phase]);
   const scoreTitle = result?.winner === "learner" ? "Laimėjai!" : result?.winner === "tina" ? "Laimėjo Tina" : "Lygiosios";
   return <div className="billiards" data-arcade-handoff={handoff ?? undefined}
-    data-pad-scope={!aiming && phase !== "result" ? "billiards" : undefined} data-pad-phase={phase} data-phase={phase} lang="lt">
+    data-rich={state.rich || undefined} data-pad-scope={!aiming && phase !== "result" ? "billiards" : undefined} data-pad-phase={phase} data-phase={phase} lang="lt">
     <header className="bl-header">
       <section className="bl-status">
         <div className="bl-turn" aria-live="polite"><i />{side === "learner" ? "Tavo eilė" : "Tinos eilė"}</div>
@@ -150,10 +162,10 @@ export function BilliardsOverlay({ touch }: { touch: boolean }) {
           <BallRow name="Tina" balls={state.balls.tina} active={side === "tina"} />
         </div>
       </section>
-      {phase !== "result" && <GameExit ref={returnButton} label={cabinet ? RETURN_TO_ARCADE : "Baigti partiją"} onClick={() => game?.modeExit()} />}
+      {phase !== "result" && <GameExit ref={returnButton} label={cabinet ? RETURN_TO_ARCADE : "Baigti"} onClick={() => game?.modeExit()} />}
     </header>
     <div className="bl-stage" inert={!!handoff}>
-      <TablePad aiming={aiming} usable={picking || aiming} />
+      <TablePad aiming={aiming} usable={picking || aiming} correction={state.correction} />
       {aiming && <PowerBar power={state.power} />}
     </div>
     <section className="bl-panel" inert={!!handoff} aria-live={picking ? "off" : "polite"}>
@@ -169,21 +181,27 @@ export function BilliardsOverlay({ touch }: { touch: boolean }) {
           </button><SayIt game="billiards" cue={state.replaying ? null : sayIt} /></div>}
         </div>
         {showCall && <Speech line={call} />}
-        <div className="bl-chip-heading">Kamuolys</div>
-        <div className="bl-ball-chips" role="group" aria-label="Kamuolys">
-          {[...available].sort((a, b) => a - b).map((id) => <button key={id} className="bl-ball-option" data-ball={id} aria-pressed={id === selection.ball}
-            disabled={state.replaying} onClick={() => act("ball", String(id))}><BallBadge id={id} down={false} /></button>)}
-        </div>
-        <div className="bl-chip-heading">Kišenė</div>
-        <div className="bl-pocket-options phrase-save-row">
-          <div className="bl-pocket-chips" role="group" aria-label="Kišenė">
-            {pockets.map(({ id, line }) => <button key={id} data-pocket={id} className="bl-choice" aria-pressed={id === selection.pocket}
-              disabled={state.replaying} onClick={() => act("pocket", id)}>
-              <GlossLine sentence={{ ...line.sentence, en: line.sentence.en.replace(/\.$/, ""),
-                nat: line.sentence.nat.replace(/\.$/, "") }} gloss compact />
-            </button>)}
+        <button type="button" className="bl-choice bl-tray-toggle" aria-expanded={tray}
+          aria-controls="bl-tray" onClick={() => setTray(!tray)}>
+          <span>Kamuolys</span><span aria-hidden="true">·</span><span>Kišenė</span><span aria-hidden="true">{tray ? "▴" : "▾"}</span>
+        </button>
+        <div className="bl-tray" id="bl-tray" data-open={tray}>
+          <div className="bl-chip-heading">Kamuolys</div>
+          <div className="bl-ball-chips" role="group" aria-label="Kamuolys">
+            {[...available].sort((a, b) => a - b).map((id) => <button key={id} className="bl-ball-option" data-ball={id} aria-pressed={id === selection.ball}
+              disabled={state.replaying} onClick={() => act("ball", String(id))}><BallBadge id={id} down={false} /></button>)}
           </div>
-          <PhraseChooser key={phase} entries={pockets.map(({ line }) => ({ sentence: line.sentence, situationId }))} />
+          <div className="bl-chip-heading">Kišenė</div>
+          <div className="bl-pocket-options phrase-save-row">
+            <div className="bl-pocket-chips" role="group" aria-label="Kišenė">
+              {pockets.map(({ id, line }) => <button key={id} data-pocket={id} className="bl-choice" aria-pressed={id === selection.pocket}
+                disabled={state.replaying} onClick={() => act("pocket", id)}>
+                <GlossLine sentence={{ ...line.sentence, en: line.sentence.en.replace(/\.$/, ""),
+                  nat: line.sentence.nat.replace(/\.$/, "") }} gloss compact />
+              </button>)}
+            </div>
+            <PhraseChooser key={phase} entries={pockets.map(({ line }) => ({ sentence: line.sentence, situationId }))} />
+          </div>
         </div>
         {phase === "call" && <div className="bl-confirm-actions phrase-save-row">
           <div className="bl-confirm-row">
@@ -210,6 +228,7 @@ export function BilliardsOverlay({ touch }: { touch: boolean }) {
         <h2><FeedbackBadge correct={!!shotOk}>{shotOk ? "Teisingai!" : "Tina paskelbė:"}</FeedbackBadge></h2>
         {showCall && <Speech line={call} />}
       </>}
+      {phase === "rolling" && showCall && <Speech line={call} />}
       {waitingForTina && (showCall ? <Speech line={call} /> : line && !call && <Speech line={line} />)}
       {(phase === "intro" || phase === "reply") && line && <Speech line={line} />}
       {phase === "reply" && <div className="bl-choices">

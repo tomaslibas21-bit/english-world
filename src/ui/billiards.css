@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template: "header" auto "stage" minmax(54px, 1fr) "panel" auto / minmax(0, 1fr);
+  grid-template: "header" 66px "stage" minmax(54px, 1fr) "panel" clamp(195px, 35dvh, 310px) / minmax(0, 1fr);
   justify-items: center;
   gap: 8px;
   padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
@@ -46,7 +46,7 @@
 }
 .bl-ball.down { opacity: 0.35; }
 .bl-replay, .bl-nudge {
-  display: inline-flex; justify-content: center; align-items: center; gap: 5px; border-radius: 10px;
+  min-height: 44px; display: inline-flex; justify-content: center; align-items: center; gap: 5px; border-radius: 10px;
   color: inherit; font: 750 0.78rem/1.15 system-ui; padding: 7px 9px;
 }
 .bl-stage { grid-area: stage; display: grid; grid-template-columns: minmax(0, 1fr) 48px; gap: 4px; min-height: 0; }
@@ -67,10 +67,21 @@
 .bl-panel {
   grid-area: panel;
   border-radius: 16px; padding: 8px 12px; pointer-events: auto; min-height: 72px;
-  text-align: center; max-height: 57dvh; overflow: auto; overscroll-behavior: contain;
+  align-self: start; text-align: center; max-height: 100%; overflow: auto; overscroll-behavior: contain;
 }
 .billiards:is([data-phase="rolling"], [data-phase="intro"], [data-phase="tina"]) .bl-panel:empty,
 .billiards[data-phase="result"] .bl-panel { visibility: hidden; }
+.bl-tray-toggle { display: none; }
+.bl-table-pad { position: relative; }
+.bl-correction { position: absolute; inset: 0; pointer-events: none; }
+.bl-correction i {
+  position: absolute; visibility: hidden; translate: -50% -50%; width: 30px; height: 30px; border-radius: 50%;
+  border: 3px solid #fff3ab; box-shadow: 0 0 0 1px #233229;
+}
+.bl-correction [data-ring$="pocket"] { width: 38px; height: 31px; border-radius: 42%; }
+.bl-correction [data-ring^="wrong"] { border: 2px dashed #ffd1aa; }
+.bl-shot-words { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px; }
+.billiards[data-rich][data-phase="feedback"] [data-pocket-word] { border-radius: 8px; background: #4d5238; box-shadow: 0 0 0 1px #f4ca81; padding: 2px 5px; }
 .bl-panel h2 { font: 770 0.89rem/1.2 system-ui; margin: 0; text-wrap: balance; }
 .bl-instruction { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px 12px; }
 .bl-listen-actions { display: inline-flex; align-items: center; gap: 6px; }
@@ -118,7 +129,7 @@
 }
 .bl-confirm-label { display: flex; align-items: center; gap: 5px; font: 780 0.72rem/1.1 system-ui; }
 .bl-confirm [data-mic=listening] .ui-icon { color: #257049; }
-.bl-nudge { width: 34px; min-height: 35px; flex: none; }
+.bl-nudge { width: 34px; min-width: 44px; min-height: 44px; flex: none; }
 .bl-aim { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 5px 0 2px; }
 .bl-aim p { max-width: 44ch; margin: 0; color: var(--bl-light); font: 630 0.8rem/1.25 system-ui; }
 .bl-key-help { color: #c3c9ba; font-size: 0.72rem; }
@@ -131,8 +142,12 @@
 }
 @media (max-width: 520px) {
   .bl-panel { padding-inline: 8px; }
-  .bl-stage { grid-template-columns: minmax(0, 1fr) 43px; }
-  .bl-power { width: 41px; }
+  .bl-stage { grid-template-columns: minmax(0, 1fr) 48px; }
+  .bl-power { width: 41px; justify-self: center; }
+  .bl-power-track { min-width: 44px; justify-self: center; background: transparent; border: 0; }
+  .bl-power-track::before { content: ""; position: absolute; inset: 0 7px; border: 1px solid #778278; border-radius: 20px; background: #102019; }
+  .bl-power-fill { inset-inline: 10px; }
+  .bl-power-knob { inset-inline: 10px; }
 }
 @media (max-width: 520px) and (max-height: 720px) {
   .billiards { gap: 5px; }
@@ -149,7 +164,7 @@
    was a narrow strip in the middle of a computer screen, and a postage stamp on a phone held sideways.) */
 @media (min-aspect-ratio: 6/5) {
   .billiards {
-    grid-template: "status stage exit" auto "status stage panel" minmax(0, 1fr) / minmax(150px, auto) minmax(0, 1fr) minmax(270px, 33%);
+    grid-template: "status stage exit" auto "status stage panel" minmax(0, 1fr) / minmax(0, 158px) minmax(0, 1fr) minmax(270px, 33%);
     justify-items: stretch; gap: 10px;
   }
   .bl-header { display: contents; }
@@ -161,7 +176,7 @@
 }
 /* A computer: bigger type, balls and chips. */
 @media (min-aspect-ratio: 6/5) and (min-height: 600px) {
-  .billiards { grid-template-columns: minmax(190px, auto) minmax(0, 1fr) minmax(320px, 30%); }
+  .billiards { grid-template-columns: 235px minmax(0, 1fr) minmax(320px, 30%); }
   .bl-status { padding: 10px 14px 12px; }
   .bl-turn { font-size: 1.05rem; }
   .bl-turn i { width: 10px; height: 10px; }
@@ -186,12 +201,12 @@
   .bl-aim p { font-size: 0.98rem; }
   .bl-key-help { font-size: 0.82rem; }
   .bl-replay, .bl-nudge { font-size: 0.88rem; }
-  .bl-nudge { width: 40px; min-height: 40px; }
+  .bl-nudge { width: 44px; }
   .bl-power { width: 54px; height: min(60%, 320px); }
 }
 /* A phone held sideways: a wider, tighter panel, so a whole call fits without scrolling. */
 @media (min-aspect-ratio: 6/5) and (max-height: 520px) {
-  .billiards { grid-template-columns: minmax(140px, auto) minmax(0, 1fr) minmax(290px, 37%); gap: 8px; }
+  .billiards { grid-template-columns: 158px minmax(0, 1fr) minmax(290px, 37%); gap: 8px; }
   .bl-panel { padding: 6px 8px; }
   .bl-panel h2 { font-size: 0.82rem; }
   .bl-chip-heading { display: none; }
@@ -204,4 +219,10 @@
 }
 @media (380px <= width <= 520px) and (orientation: portrait) {
   .bl-pocket-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-aspect-ratio: 119/100) {
+  .bl-tray-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin-block: 4px; }
+  .bl-tray[data-open=false] { display: none; }
+  .bl-tray[data-open=true] .bl-pocket-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

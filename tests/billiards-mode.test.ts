@@ -35,7 +35,7 @@ function game() {
 
 beforeEach(() => {
   vi.stubGlobal("document", { hidden: false });
-  vi.stubGlobal("window", { innerWidth: 1280, innerHeight: 800 });
+  vi.stubGlobal("window", { innerWidth: 1280, innerHeight: 800, navigator: { maxTouchPoints: 0 } });
   vi.spyOn(audio, "play").mockResolvedValue(true);
   vi.spyOn(audio, "stop").mockImplementation(() => {});
   vi.spyOn(audio, "sfx").mockImplementation(() => {});
@@ -175,6 +175,74 @@ it("publishes the current Space charge on both sides of the peak and fires on re
     expect(step(12)).toBeCloseTo(0.5);
     expect(mode.release(" ")).toBe(true);
     expect(debug.state()?.phase).toBe("rolling");
+  } finally {
+    mode.exit();
+  }
+});
+
+it.each([
+  ["correct", 0.8],
+  ["wrong ball", 1.4],
+  ["wrong pocket", 1.4],
+] as const)("corrects %s on the felt and strikes once at %ss", async (kind, contact) => {
+  const { mode, debug, clockUntil, rig } = game();
+  const advance = (dt: number) => mode.update({ dt, time: 1, x: 0, y: 0, brake: false, blocked: false });
+  const rect = { left: 240, top: 20, width: 620, height: 760 } as DOMRect;
+  const pockets = () => {
+    expect(mode.frameView(1280, 800, rect)).toBe(true);
+    return rig.cam.projectionMatrix.toArray();
+  };
+  try {
+    mode.start("solids");
+    await clockUntil("break");
+    const initial = pockets();
+    debug.shoot(0.08);
+    debug.settle();
+    const { ai, available, call } = await clockUntil("listen");
+    expect(pockets()).toEqual(initial);
+    const answer = {
+      ball: kind === "wrong ball" ? available.find((id) => id !== ai!.ball)! : ai!.ball,
+      pocket: kind === "wrong pocket" ? ai!.pocket === "fl" ? "nr" : "fl" : ai!.pocket,
+    };
+    mode.action("ball", String(answer.ball));
+    mode.action("ball", String(answer.ball));
+    mode.action("pocket", answer.pocket);
+    expect(useBilliards.getState()).toMatchObject({ phase: "feedback", correct: kind === "correct",
+      correction: { answer, actual: ai }, reveal: true, call });
+    expect(vi.mocked(audio.sfx).mock.calls.filter(([name]) => name === "tick")).toHaveLength(2);
+    expect(pockets()).toEqual(initial);
+    for (let elapsed = 0; elapsed < contact * 100 - 1; elapsed++) advance(0.01);
+    expect(pockets()).toEqual(initial);
+    expect(useBilliards.getState()).toMatchObject({ phase: "rolling", correction: null, call });
+    const strikes = () => vi.mocked(audio.sfx).mock.calls.filter(([name]) => name === "cueStrike").length;
+    expect(strikes()).toBe(0);
+    advance(0.02);
+    expect(strikes()).toBe(1);
+    advance(0.04);
+    advance(0.04);
+    expect(strikes()).toBe(1);
+  } finally {
+    mode.exit();
+  }
+});
+
+it("charges from zero and cancels a pointer pull without releasing a shot", async () => {
+  const { mode, clockUntil } = game();
+  try {
+    mode.start("solids");
+    await clockUntil("break");
+    mode.action("power-start");
+    expect(useBilliards.getState().power).toBe(0);
+    mode.action("power", "0.25");
+    mode.padTick(null, PadButton.A, 0, 0, 0);
+    expect(useBilliards.getState().power).toBe(0.25);
+    mode.action("power-end");
+    mode.action("shoot");
+    expect(useBilliards.getState()).toMatchObject({ phase: "break", power: 0 });
+    mode.action("power-start");
+    mode.action("power", "0.12");
+    mode.action("shoot");
+    expect(useBilliards.getState().phase).toBe("rolling");
   } finally {
     mode.exit();
   }
