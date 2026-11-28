@@ -105,6 +105,10 @@ export class ArcadeMode implements GameMode {
       useArcade.setState({ page: "list", selected: selected ?? games[0] });
       return;
     }
+    if (name === "confirm") {
+      this.action(page === "detail" && selected === value ? "visit" : "select", value);
+      return;
+    }
     if (name === "select") {
       const next = games.find((item) => item === value);
       if (!next || (next === selected && page === "detail")) return;

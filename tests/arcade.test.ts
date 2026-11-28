@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { PHOTO_THINGS } from "../src/content/photo-walk-lines";
 import { cabinetNear, cabinetPose, TOWN_GAMES, type Cabinet } from "../src/game/arcade/cabinets";
 import { ArcadeMode, useArcade } from "../src/game/arcade/mode";
+import { paintDestination } from "../src/game/arcade/art";
 import { arcadeRecord, formatArcadeMetric, prerequisite } from "../src/game/arcade/records";
 import type { ModeHost } from "../src/game/kit/host";
 import { ModeRegistry, type ModeScreen } from "../src/game/kit/modes";
@@ -247,6 +248,28 @@ describe("cabinet handoff", () => {
     }
   });
 
+  it("confirms the taxi preview exactly once without another selection tick or cabinet start", () => {
+    const { modes, arcade, room, screen, starts } = session("road");
+    const sample = vi.spyOn(audio, "sample").mockReturnValue(true);
+    try {
+      modes.start("arcade");
+      expect(modes.input({ kind: "key", key: "arrowdown", repeat: false, keys: new Set() })).toBe(true);
+      expect(useArcade.getState()).toMatchObject({ page: "detail", selected: "taxi", selection: 1 });
+      arcade.action("select", "taxi");
+      arcade.action("visit", "surf");
+      expect(room.visit).not.toHaveBeenCalled();
+      expect(modes.input({ kind: "key", key: "enter", repeat: true, keys: new Set() })).toBe(true);
+      arcade.action("confirm", "taxi");
+      arcade.action("confirm", "taxi");
+      expect(room.visit.mock.calls).toEqual([["taxi"]]);
+      expect(sample.mock.calls).toEqual([["arcadeSelect", .30]]);
+      expect(screen()).toBeUndefined();
+      expect(starts()).toBe(0);
+    } finally {
+      sample.mockRestore();
+    }
+  });
+
   it("reopens after a rejected start, clears the handoff and releases the radio", () => {
     const { modes, arcade, room, screen, starts } = session("billiards", false);
     modes.start("arcade");
@@ -287,4 +310,17 @@ describe("cabinet handoff", () => {
       useStore.setState({ progress: saved });
     }
   });
+});
+
+it("paints a scene and a prop for every town destination", () => {
+  const fill = vi.fn();
+  const ctx = townCanvasDocument().createElement().getContext() as unknown as CanvasRenderingContext2D;
+  ctx.fill = fill;
+  for (const id of Object.values(TOWN_GAMES).flat()) {
+    for (const layer of ["scene", "prop"] as const) {
+      fill.mockClear();
+      paintDestination(ctx, id, layer);
+      expect(fill, `${id} ${layer}`).toHaveBeenCalled();
+    }
+  }
 });
