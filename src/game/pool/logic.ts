@@ -16,6 +16,9 @@ export const SPLASH_SECONDS = 0.35;
 export const CONTACT_SECONDS = 0.08;
 const BUFFER_SECONDS = 0.10;
 const RESERVE_SECONDS = 1.8;
+export const DIRECTION_LEAD = 0.9;
+export const DIRECTION_LOOKBACK = 0.25;
+export const DIRECTION_PULSE = 0.25;
 
 export function nextFlight(from: Receiver, random: () => number, learnerPlays: boolean, forceLearner = false): Flight {
   const kids = POOL_KIDS.filter((kid) => kid !== from);
@@ -30,6 +33,11 @@ export function nextFlight(from: Receiver, random: () => number, learnerPlays: b
 export function hitWindow(flight: Flight, touch: boolean) {
   const width = flight.height === "fast" ? (touch ? 0.5 : 0.4) : touch ? 0.75 : 0.6;
   return { start: flight.seconds - width, end: flight.seconds };
+}
+
+export function directionCueAt(flight: Flight, touch: boolean) {
+  // Budget for the longer calls at slow-voice speed and for a late frame.
+  return Math.min(0.62, hitWindow(flight, touch).start - BUFFER_SECONDS - DIRECTION_LEAD - 0.16);
 }
 
 /** Drag eases the horizontal motion as the ball finishes its arc. */
@@ -98,6 +106,7 @@ export class PoolRound {
   drops = 0;
   private late = false;
   private buffered = false;
+  private bufferedInReach = false;
   private kidPasses = 0;
   private announcedRecord = false;
 
@@ -112,11 +121,22 @@ export class PoolRound {
   }
 
   get window() { return hitWindow(this.flight, this.touch); }
+  get bufferOpensAt() { return this.window.start - BUFFER_SECONDS; }
+  get directionCueAt() { return directionCueAt(this.flight, this.touch); }
+
+  private get incoming() { return this.phase === "rally" && this.flight.to === "learner"; }
 
   get canHit() {
     const { start, end } = this.window;
-    return this.phase === "rally" && this.flight.to === "learner" && this.phaseTime >= start && this.phaseTime <= end;
+    return this.incoming && this.phaseTime >= start && this.phaseTime <= end;
   }
+
+  private get canBuffer() {
+    return this.incoming && this.phaseTime >= this.bufferOpensAt && this.phaseTime < this.window.start;
+  }
+
+  catchCallable(inRange: boolean) { return inRange && (this.canBuffer || this.canHit); }
+  get awaitingContact() { return this.phase === "contact" || this.bufferedInReach; }
 
   press(inRange: boolean): PoolPress {
     if (this.phase === "fall") {
@@ -126,14 +146,15 @@ export class PoolRound {
     if (this.phase !== "rally") return { kind: "ignored" };
     if (this.flight.to !== "learner") return { kind: "wrong" };
     if (this.canHit) return inRange ? this.swing() : { kind: "outside" };
-    if (this.phaseTime >= this.window.start - BUFFER_SECONDS) {
+    if (this.canBuffer) {
       this.buffered = true;
+      this.bufferedInReach ||= inRange;
       return { kind: "buffered" };
     }
     return { kind: "early" };
   }
 
-  clearBuffer() { this.buffered = false; }
+  clearBuffer() { this.buffered = this.bufferedInReach = false; }
 
   private swing(): Swing {
     this.clearBuffer();
@@ -148,7 +169,8 @@ export class PoolRound {
     if (by === "learner") this.learnerHits++;
     const record = !this.announcedRecord && this.streak >= 5 && this.streak > this.savedBest;
     if (record) this.announcedRecord = true;
-    this.flight = nextFlight(by, this.random, true, this.kidPasses >= 2);
+    const maxKidPasses = this.learnerHits <= 3 ? 1 : 2;
+    this.flight = nextFlight(by, this.random, true, this.kidPasses >= maxKidPasses);
     if (this.learnerHits === 1 && this.streak === 1) this.flight.mine = false;
     this.kidPasses = by !== "learner" && this.flight.to !== "learner" ? this.kidPasses + 1 : 0;
     this.phase = "rally";
@@ -177,7 +199,7 @@ export class PoolRound {
         const { start, end } = this.window;
         if (this.buffered && this.phaseTime >= start) {
           this.clearBuffer();
-          if (inRange) {
+          if (inRange && this.phaseTime <= end) {
             const remainder = this.phaseTime - start;
             this.phaseTime = start;
             const swing = this.swing();

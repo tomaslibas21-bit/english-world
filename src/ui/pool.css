@@ -39,11 +39,9 @@
 .pool-aside { font-size: 0.86em; }
 
 .pool-call {
-  --pool-tail: 50%;
   position: absolute;
   z-index: 1;
-  left: 50%;
-  transform: translate(-50%, calc(-100% - 7px));
+  inset: 0 auto auto 0;
   display: grid;
   padding: 7px 12px;
   max-width: min(60vw, 220px);
@@ -55,15 +53,19 @@
   font-size: clamp(0.84rem, 1.9vw, 1.02rem);
   line-height: 1.17;
 }
+.pool-call:not([data-side]) { visibility: hidden; }
 .pool-call small { color: #3f5459; margin-top: 2px; }
 .pool-call::after {
   content: "";
   position: absolute;
-  top: 100%;
-  left: var(--pool-tail);
-  border: 6px solid transparent;
-  border-top: 7px solid #fff8de;
-  transform: translateX(-50%);
+  top: var(--pool-tail-y);
+  left: var(--pool-tail-x);
+  width: 13px;
+  height: 9px;
+  background: #fff8de;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: 50% 0;
+  transform: translateX(-50%) rotate(var(--pool-tail-angle));
 }
 
 .pool-help-stack {

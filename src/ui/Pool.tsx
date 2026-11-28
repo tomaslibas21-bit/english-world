@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { Vector3 } from "three";
 import type { Game } from "../game/Game";
 import { game } from "../game/gameRef";
+import { placePoolBubble, poolBubbleTail, type BubbleRect } from "../game/pool/bubble";
 import { poolCalls, POOL_EXIT, type PoolCall } from "../game/pool/calls";
 import { usePool } from "../game/pool/store";
 import { POOL_SITUATION } from "../game/world/pool";
@@ -25,22 +26,41 @@ function CallBubble({ name }: { name: PoolCall }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = ref.current!;
-    const point = new Vector3();
+    const overlay = el.parentElement!;
+    const headPoint = new Vector3(), ballPoint = new Vector3();
     let frame: number;
     const place = () => {
-      const anchor = (game as Game | null)?.pool?.cueAnchor(speaker, point);
-      if (anchor) {
-        const width = document.documentElement.clientWidth, edge = el.offsetWidth / 2 + 10;
-        const center = Math.max(edge, Math.min(width - edge, width * (1 + anchor.x) / 2));
-        el.style.left = `${center}px`;
-        el.style.top = `max(calc(102px + env(safe-area-inset-top)), ${(1 - anchor.y) * 50}%)`;
-        el.style.setProperty("--pool-tail", `${Math.max(14, Math.min(el.offsetWidth - 14, width * (1 + anchor.x) / 2 - center + el.offsetWidth / 2))}px`);
+      const pool = (game as Game | null)?.pool;
+      const anchor = pool?.cueAnchor(speaker, headPoint);
+      if (pool && anchor) {
+        const view = overlay.getBoundingClientRect();
+        const screen = (point: Vector3) => ({ x: view.width * (1 + point.x) / 2, y: view.height * (1 - point.y) / 2 });
+        const head = screen(anchor);
+        const size = { width: el.offsetWidth, height: el.offsetHeight };
+        const obstacles: BubbleRect[] = [];
+        for (const hud of overlay.querySelectorAll(".pool-cue, .pool-aside, .pool-counter, .game-exit, .pool-help")) {
+          const rect = hud.getBoundingClientRect();
+          obstacles.push({ x: rect.x - view.x - 4, y: rect.y - view.y - 4, width: rect.width + 8, height: rect.height + 8 });
+        }
+        const projectedRadius = pool.projectBall(ballPoint);
+        if (projectedRadius > 0) {
+          const ball = screen(ballPoint);
+          const radius = projectedRadius * view.height / 2 + 4;
+          obstacles.push({ x: ball.x - radius, y: ball.y - radius, width: radius * 2, height: radius * 2 });
+        }
+        const bubble = placePoolBubble(head, size, view, obstacles);
+        const tail = poolBubbleTail(bubble, head, size);
+        el.style.transform = `translate(${bubble.x}px, ${bubble.y}px)`;
+        el.style.setProperty("--pool-tail-x", `${tail.x}px`);
+        el.style.setProperty("--pool-tail-y", `${tail.y}px`);
+        el.style.setProperty("--pool-tail-angle", `${tail.angle}rad`);
+        el.dataset.side = bubble.side;
       }
       frame = requestAnimationFrame(place);
     };
     place();
     return () => cancelAnimationFrame(frame);
-  }, [speaker]);
+  }, [name, speaker]);
   return <div className="pool-call" ref={ref} data-call={name} data-speaker={speaker} role="status">
     <strong lang={TL}>{text}</strong><small lang={HL}>{HL === "lt" ? lt : en}</small>
   </div>;

@@ -101,6 +101,18 @@ export interface SampleDef { files: readonly string[]; gain: number; synth?: Syn
 
 const takes = (stem: string, n: number) => Array.from({ length: n }, (_, i) => `${stem}-${i + 1}.mp3`);
 
+// Local synth voices for the hotel pool, warmed only on entry to the rally.
+const poolVoices = {
+  poolCallLeft: { files: ["pool-call-left.mp3"], gain: 0.9 },
+  poolCallRight: { files: ["pool-call-right.mp3"], gain: 0.9 },
+  poolCallForward: { files: ["pool-call-forward.mp3"], gain: 0.9 },
+  poolCallBack: { files: ["pool-call-back.mp3"], gain: 0.9 },
+  poolCallCatch: { files: ["pool-call-catch.mp3"], gain: 0.9 },
+  poolCallGood: { files: ["pool-call-good.mp3"], gain: 0.9 },
+  poolCallNo: { files: ["pool-call-no.mp3"], gain: 0.9 },
+} as const;
+export type PoolVoiceSample = keyof typeof poolVoices;
+
 export const SAMPLES = {
   caveNoteOne: { files: ["stone-chime-1.mp3"], gain: 0.36, synth: null },
   caveNoteTwo: { files: ["stone-chime-2.mp3"], gain: 0.36, synth: null },
@@ -111,6 +123,7 @@ export const SAMPLES = {
   poolPalm: { files: takes("water-hit", 3), gain: 0.43, synth: null },
   poolBallSplash: { files: takes("ball-splash", 3), gain: 0.54, synth: null },
   poolWade: { files: takes("wade", 4), gain: 0.46, synth: null },
+  ...poolVoices,
   // the pool hall (both towns)
   cueStrike: { files: takes("cue-strike", 4), gain: 0.42 },
   poolClick: { files: takes("pool-clack", 5), gain: 0.5 },
@@ -162,7 +175,7 @@ export const isSample = (name: string): name is SampleName => Object.prototype.h
 export const MODE_SAMPLES: Record<string, readonly SampleName[]> = {
   cave: ["caveNoteOne", "caveNoteTwo", "caveNoteThree", "caveChord", "caveGlyph", "caveGate"],
   taxi: ["taxiTurn"],
-  pool: ["poolPalm", "poolBallSplash", "poolWade"],
+  pool: ["poolPalm", "poolBallSplash", "poolWade", ...Object.keys(poolVoices) as PoolVoiceSample[]],
   billiards: ["cueStrike", "poolClick", "poolCushion", "poolDrop", "breakShot", "chalk", "winSting"],
   gofish: ["cardShuffle", "cardSlide", "cardFlip", "pairChime", "bloop", "winJingle"],
   loteria: ["cardShuffle", "cardFlip", "cardSlap", "beanDrop", "crowdCheer"],

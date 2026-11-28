@@ -218,14 +218,18 @@ describe("Hotel Mar Azul's pool", () => {
     }
   });
 
-  it("wades to the spoken direction, meets the ball once at the palm and can exit during a buffered return", () => {
+  it.each([false, true])("keeps the first spoken catch actionable and credits a move started before the call (touch=%s)", (touch) => {
     const player = new Character(withBackpack(NPCS.vale.look));
     const rig = new CameraRig(1.6);
     const scene = new THREE.Scene();
     const splash = vi.fn();
     const left = vi.fn();
     const palm = vi.spyOn(audio, "poolPalm").mockImplementation(() => {});
-    const call = vi.spyOn(audio, "sfx").mockImplementation(() => {});
+    const call = vi.spyOn(audio, "playPoolCall").mockResolvedValue(true);
+    const playback = vi.spyOn(audio, "play").mockResolvedValue(true);
+    const duration = vi.spyOn(audio, "clipDuration").mockImplementation((_voice, _speed, line) => line === "¡Tuya!" ? 0.8 : null);
+    const hud = useStore.getState().hud;
+    useStore.setState({ hud: { ...hud, showTouch: touch } });
     const progress = structuredClone(useStore.getState().progress);
     const mode = createPoolMode({
       player: () => player, rig, splash, left, prepare() {}, entered() {},
@@ -244,24 +248,42 @@ describe("Hotel Mar Azul's pool", () => {
       mode.update({ dt, time, x, y, brake: false, blocked: false });
     };
     function driftToCall() {
-      for (let i = 0; !usePool.getState().call && i < 810; i++) tick();
-      expect(mode.debug()).toMatchObject({ phase: "play", receiver: "learner", height: "normal", seconds: 2.55, directionCalls: 1 });
-      const { direction, inRange } = mode.debug();
-      expect(inRange).toBe(false);
+      for (let i = 0; mode.debug().phase !== "play" && i < 810; i++) tick();
+      expect(mode.debug()).toMatchObject({ phase: "play", receiver: "learner", height: "normal", seconds: 2.55, directionCalls: 0 });
+      expect(mode.debug().opensAt).toBeCloseTo(touch ? 1.8 : 1.95);
+      const { direction, directionAt, bufferOpensAt } = mode.debug();
       const x = direction === "left" ? -1 : direction === "right" ? 1 : 0;
       const y = direction === "back" ? -1 : direction === "forward" ? 1 : 0;
-      for (let i = 0; !mode.debug().inRange && i < 42; i++) tick(1 / 60, x, y);
-      expect(mode.debug()).toMatchObject({ inRange: true, directions: 1, hits: 0 });
-      for (let i = 0; (mode.debug().opensAt ?? 0) - (mode.debug().phaseTime ?? 0) > 0.09 && i < 60; i++) tick();
+      const origin = player.root.position.clone();
+      while (mode.debug().phaseTime! < directionAt! - 0.23) tick();
+      while (mode.debug().phaseTime! < directionAt! - 0.035) tick(1 / 60, x, y);
+      expect(mode.debug().directionCalls).toBe(0);
+      expect(player.root.position.distanceTo(origin)).toBeGreaterThan(0.25);
+      expect(mode.debug().directions).toBe(0);
+      for (let i = 0; (!mode.debug().inRange || !mode.debug().directionCalls) && i < 42; i++) tick(1 / 60, x, y);
+      expect(mode.debug()).toMatchObject({ inRange: true, directions: 1, directionCalls: 1, hits: 0 });
+      const { material } = scene.getObjectByName("hotel-pool-rings") as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+      const credit = material.uniforms.credit;
+      expect(credit.value).toBeGreaterThan(0);
+      for (let i = 0; i < 16; i++) tick();
+      expect(credit.value).toBe(0);
+      expect(mode.debug().directions).toBe(1);
+      for (let i = 0; usePool.getState().call !== "catch" && i < 90; i++) tick();
+      expect(usePool.getState().call).toBe("catch");
+      expect(mode.debug().phaseTime!).toBeGreaterThanOrEqual(bufferOpensAt!);
+      expect(mode.debug().phaseTime! - bufferOpensAt!).toBeLessThanOrEqual(1 / 60 + 1e-8);
       expect(mode.debug().canHit).toBe(false);
-      mode.input({ kind: "jump" });
-      for (let i = 0; mode.debug().flightPhase !== "contact" && i < 8; i++) tick();
+      expect(playback.mock.calls.some(([, , line]) => line === "¡Tuya!")).toBe(false);
+      mode.input(touch ? { kind: "jump" } : { kind: "key", key: " ", repeat: false, keys: new Set() });
+      const ready = player.root.position.clone();
+      for (let i = 0; mode.debug().flightPhase !== "contact" && i < 8; i++) tick(1 / 60, -x, -y);
+      expect(player.root.position.distanceTo(ready)).toBe(0);
       expect(mode.debug()).toMatchObject({ flightPhase: "contact", hits: 0 });
     }
     try {
       expect(mode.start()).toBe(true);
       driftToCall();
-      expect(call).toHaveBeenCalledWith("poolCall", 0.8);
+      expect(call).toHaveBeenCalledWith("poolCallCatch", expect.any(Boolean), undefined);
       expect(player.poolPose?.reach).toBe(1);
       expect(palm).not.toHaveBeenCalled();
       for (let i = 0; i < 5; i++) tick();
@@ -288,7 +310,9 @@ describe("Hotel Mar Azul's pool", () => {
       player.dispose();
       palm.mockRestore();
       call.mockRestore();
-      useStore.setState({ progress });
+      playback.mockRestore();
+      duration.mockRestore();
+      useStore.setState({ progress, hud });
     }
   });
 });

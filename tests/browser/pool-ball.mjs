@@ -40,10 +40,23 @@ try {
     await page.evaluate(() => {
       const { audio } = window.__ew;
       const palm = audio.poolPalm.bind(audio);
+      const poolCall = audio.playPoolCall.bind(audio);
+      const play = audio.play.bind(audio);
       window.__poolPalm = [];
+      window.__poolVoice = [];
+      window.__poolRecorded = [];
       audio.poolPalm = (intensity, ...options) => {
         window.__poolPalm.push({ t: performance.now(), wall: Date.now(), intensity });
         palm(intensity, ...options);
+      };
+      audio.playPoolCall = (name, ...options) => {
+        const played = poolCall(name, ...options);
+        window.__poolVoice.push({ name, started: audio.getState() === "playing", t: performance.now() });
+        return played;
+      };
+      audio.play = (voice, speed, text, options) => {
+        if (options?.recordingOnly) window.__poolRecorded.push(text);
+        return play(voice, speed, text, options);
       };
     });
     const learner = process.env.WORLD_LEARNER || "en";
@@ -73,6 +86,7 @@ try {
     };
     const cdp = phone ? await context.newCDPSession(page) : null;
     const moveToRing = async (direction) => {
+      const before = (await state()).directions;
       const directions = { left: ["a", -1, 0], right: ["ArrowRight", 1, 0], forward: ["w", 0, -1], back: ["ArrowDown", 0, 1] };
       const [key, dx, dy] = directions[direction];
       await mark(`move ${direction}`);
@@ -84,7 +98,7 @@ try {
         ] });
       } else await page.keyboard.down(key);
       try {
-        await waitFor((s) => s.inRange && s.directions > 0, "wade in the called direction", 1, 18);
+        await waitFor((s) => s.inRange && s.directions > before, "wade in the called direction", 1, 18);
       } finally {
         if (cdp) await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
         else await page.keyboard.up(key);
@@ -138,6 +152,20 @@ try {
     assert.equal(deck.view, "follow");
     assert.equal(deck.backpack, true);
     assert(Math.hypot(deck.p[0] + 104.8, deck.p[2] + 26) < 0.01);
+    const directionFixture = viewport[0] === 844 ? "forward" : !phone ? "left" : viewport[1] === 664 ? "back" : "right";
+    await page.evaluate((roll) => {
+      // Cover all four lines across the recording viewports, with Diego calling on sideways phone.
+      const pool = window.__ew.game.pool;
+      const original = pool.call;
+      pool.call = function (flight, delay) {
+        pool.call = original;
+        const random = Math.random;
+        try {
+          Math.random = () => roll;
+          original.call(this, flight, delay);
+        } finally { Math.random = random; }
+      };
+    }, { left: 0.1, right: 0.35, forward: 0.6, back: 0.85 }[directionFixture]);
     await start();
 
     const opener = await waitFor((s) => s.phase === "play", "normal opener", 3);
@@ -146,10 +174,11 @@ try {
     const readRing = () => page.evaluate(() => {
       const { game } = window.__ew;
       const { visible, material: { uniforms } } = game.scene.getObjectByName("hotel-pool-rings");
-      return { visible, ready: uniforms.ready.value, spread: uniforms.spread.value };
+      return { visible, ready: uniforms.ready.value, spread: uniforms.spread.value, credit: uniforms.credit.value };
     });
     const heard = await waitFor((s) => s.directionCalls === 1, "direction early in the flight", 1);
-    assert(heard.phaseTime < heard.opensAt - 0.75);
+    assert(heard.bufferOpensAt - heard.directionOnset >= 0.9);
+    assert.equal(heard.direction, directionFixture);
     const bubble = page.locator(`.pool-call[data-call="${heard.direction}"]`);
     assert(await bubble.isVisible());
     assert.match(await bubble.locator("strong").textContent(), /^¡(A la izquierda|A la derecha|Adelante|Atrás)!$/);
@@ -168,13 +197,46 @@ try {
     if (!phone) await page.evaluate(() => document.activeElement.blur());
     const before = await readRing();
     assert(before.visible && !before.ready);
+    const assertClearBubble = async () => {
+      const overlap = await bubble.evaluate((el) => {
+        const { game } = window.__ew;
+        const point = game.rig.cam.position.clone();
+        const radius = game.pool.projectBall(point) * innerHeight / 2 + 4;
+        const x = (point.x + 1) * innerWidth / 2, y = (1 - point.y) * innerHeight / 2;
+        const box = el.getBoundingClientRect();
+        const clear = (left, top, right, bottom) => box.right <= left || box.left >= right || box.bottom <= top || box.top >= bottom;
+        const cue = document.querySelector(".pool-cue").getBoundingClientRect();
+        return { card: clear(cue.left, cue.top, cue.right, cue.bottom), ball: clear(x - radius, y - radius, x + radius, y + radius), side: el.dataset.side };
+      });
+      assert(overlap.card && overlap.ball, `${label}: the bubble leaves the real cue card and padded ball clear: ${JSON.stringify(overlap)}`);
+      return overlap;
+    };
+    const placement = await assertClearBubble();
+    if (viewport[0] === 844) {
+      assert(["left", "right"].includes(placement.side), `${label}: Diego's call belongs beside his head`);
+    }
+    const directionWords = await bubble.locator("strong").textContent();
     await shot("direction");
     await moveToRing(heard.direction);
     assert.equal((await state()).directions, 1);
-    await waitFor((s) => s.opensAt - s.phaseTime <= 0.091, "buffer boundary", 1, 100, 1000 / 60);
-    assert.equal((await state()).canHit, false);
+    assert((await readRing()).credit > 0);
+    assert.equal((await readRing()).ready, 0);
+    await shot("direction-credit");
+    const catchCall = page.locator('.pool-call[data-call="catch"]');
+    const heardCatch = await waitFor((s) => s.phaseTime >= s.bufferOpensAt, "first frame of the catch call", 1, 100, 1000 / 60);
+    assert(heardCatch.phaseTime - heardCatch.bufferOpensAt <= 1 / 60 + 1e-8);
+    assert(heardCatch.inRange && !heardCatch.canHit);
+    await catchCall.waitFor({ timeout: 5000 });
+    const { voices, recorded } = await page.evaluate(() => ({ voices: window.__poolVoice, recorded: window.__poolRecorded }));
+    const expectedVoice = "poolCall" + heard.direction[0].toUpperCase() + heard.direction.slice(1);
+    for (const [voice, words] of [[expectedVoice, directionWords], ["poolCallCatch", "¡Atrápala!"]]) {
+      const synthesized = voices.find((event) => event.name === voice);
+      assert(synthesized?.started || recorded.includes(words), `${label}: ${voice} is sent to the voice channel`);
+    }
     const later = await readRing();
     assert(reduced ? later.spread === before.spread : later.spread < before.spread);
+    assert.equal(later.credit, 0);
+    assert.equal(later.ready, 0);
     assert(await page.locator('.pool-instruction[data-help="first-pass"]').isVisible());
 
     const framing = await page.evaluate(() => window.__ew.game.poolFraming());
@@ -217,10 +279,12 @@ try {
     assert.equal(next.height, fast ? "fast" : "normal");
     assert(Math.abs(next.seconds - next.opensAt - (fast ? 0.5 : phone ? 0.75 : 0.6)) < 1e-8);
     assert.equal(next.inRange, false);
-    assert.equal((await readRing()).ready, 1);
+    assert(next.bufferOpensAt - next.directionOnset >= 0.9);
+    assert.equal((await readRing()).ready, 0);
+    assert.equal(await catchCall.count(), 0);
     if (phone) assert.equal(await page.locator(".pool-hit").getAttribute("data-can-hit"), "false");
     await action();
-    assert(await page.locator('.pool-call[data-call="no"]').isVisible());
+    await page.locator('.pool-call[data-call="no"]').waitFor({ timeout: 5000 });
     await waitFor((s) => s.flightPhase === "fall", "out-of-position swing misses", 1, 40);
     await waitFor((s) => s.drops === 1, "splash", 1);
     assert.equal((await state()).streak, 0);
@@ -232,6 +296,7 @@ try {
     const third = await waitFor((s) => s.drops === 1 && s.directionCalls === 3, "the next serve announces a direction", 1);
     await moveToRing(third.direction);
     await waitFor((s) => s.inRange && s.canHit, "the player reaches the next open window", 1);
+    assert.equal((await readRing()).ready, 1);
     if (phone) assert.equal(await page.locator(".pool-hit").getAttribute("data-can-hit"), "true");
     else assert(await page.locator(".pool-ready").isVisible());
     await shot("ready");
@@ -264,7 +329,7 @@ try {
     assert.equal((await state()).phase, null);
     assert((await world()).backpack);
     assert.deepEqual(errors, []);
-    await timeline({ townReadyMs, audioStartedAt, peakCalls, events, learnerPalms });
+    await timeline({ townReadyMs, audioStartedAt, peakCalls, events, learnerPalms, voices: await page.evaluate(() => window.__poolVoice) });
     await audio();
     console.log(`${label}: directed movement, buffer, palm, teammate, miss, score, and exits. Peak draws: ${peakCalls}.`);
     await context.close();

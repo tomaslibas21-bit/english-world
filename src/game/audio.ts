@@ -10,7 +10,7 @@ const VOICE_LANG = new RegExp(`^${EDITION.target.replace("-", "[-_]")}`, "i");
 import { holdPlaybackRoute, microphoneHandoffState, playbackRoute, waitForMicrophone, watchMicrophone } from "../convo/audioFocus";
 import { audioDiagnostic, audioDiagnosticsEnabled, audioSessionSnapshot, diagnosticError } from "../convo/audioDiagnostics";
 import { stretchSpeech } from "./timeStretch";
-import { BED_DUCK, BIRDSONG, LOOPS, SAMPLES, STEPS, isSample, type Bed, type BedLoop, type LoopName, type SampleDef, type SampleName, type Surface, type SynthName } from "./soundscape";
+import { BED_DUCK, BIRDSONG, LOOPS, SAMPLES, STEPS, isSample, type Bed, type BedLoop, type LoopName, type PoolVoiceSample, type SampleDef, type SampleName, type Surface, type SynthName } from "./soundscape";
 import { TOWN_SOUNDS } from "./townSounds";
 import type { VoiceVisualOwner } from "./talkNatural/contract";
 
@@ -2207,6 +2207,64 @@ export class AudioSystem {
     const ctx = this.context();
     if (ctx) for (const name of names) this.takesOf(ctx, name);
   }
+
+  /** Start a predecoded pool cue on the voice channel, with the same interrupt and lip-sync ownership as a line. */
+  playPoolCall(name: PoolVoiceSample, slow: boolean, visual?: VoiceVisualOwner): Promise<boolean> {
+    this.stop();
+    if (this.privateCaptures || this.volume <= 0 || globalThis.document?.hidden) return Promise.resolve(false);
+    const ctx = this.ac();
+    if (!ctx || ctx.state !== "running") return Promise.resolve(false);
+    const [buffer] = this.takesOf(ctx, name).bufs;
+    if (!buffer || !playbackRoute(true)) return Promise.resolve(false);
+    const source = ctx.createBufferSource(), gain = ctx.createGain();
+    const rate = slow ? 0.82 : 1;
+    const start = ctx.currentTime;
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
+    gain.gain.value = this.volume * SAMPLES[name].gain;
+    const clip = { key: name, done: false, position: () => Math.min(buffer.duration, (ctx.currentTime - start) * rate) };
+    if (visual) this.envelope(name, buffer);
+    this.clip = clip;
+    return new Promise((resolve) => {
+      const release = holdPlaybackRoute();
+      const hidden = () => { if (document.hidden) request.finish(false); };
+      const interrupted = () => { if (ctx.state !== "running") request.finish(false); };
+      const request: PlaybackRequest = {
+        done: false, optional: true, visual, visualStartedAt: 0, visualVolume: gain.gain.value,
+        fail: () => request.finish(false),
+        cleanup: () => {
+          document.removeEventListener("visibilitychange", hidden);
+          ctx.removeEventListener("statechange", interrupted);
+          source.onended = null;
+          source.disconnect();
+          gain.disconnect();
+          release();
+        },
+        finish: (completed) => {
+          if (request.done) return;
+          request.done = clip.done = true;
+          request.cleanup();
+          if (!completed) {
+            try { source.stop(); } catch { /* The source may have failed to start. */ }
+          }
+          if (completed && visual) (this.visualEnds ??= new WeakSet()).add(visual);
+          if (this.request === request) { this.request = null; this.setState("idle"); }
+          resolve(completed);
+        },
+      };
+      document.addEventListener("visibilitychange", hidden);
+      ctx.addEventListener("statechange", interrupted);
+      this.request = request;
+      source.connect(gain);
+      gain.connect(ctx.destination);
+      source.onended = () => request.finish(true);
+      try { source.start(); }
+      catch { request.finish(false); return; }
+      this.setState("playing");
+      audioDiagnostic("buffer.playing", { clipId: name, pipeline: "buffer", duration: buffer.duration, playbackRate: rate });
+    });
+  }
+
   /** Play one of a recorded effect's takes on the effects bus; false (and nothing played) while none is loaded. */
   sample(name: SampleName, intensity = 1, pan = 0, semitones = 0): boolean {
     if (this.privateCaptures) return false;
