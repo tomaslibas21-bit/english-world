@@ -18,7 +18,7 @@ export const POOL_LIMIT = 40;
  *  about 4 minutes) keeps LONG_POOL_LIMIT of them, so the generated JSON stays within its one-megabyte budget. Every
  *  other chat's routes average under 60 turns, so their pools are unchanged. */
 export const LONG_ROUTE = 70;
-export const LONG_POOL_LIMIT = 20;
+export const LONG_POOL_LIMIT = 6;
 const longPool = (turns: number[]) => turns.length >= LONG_POOL_LIMIT && turns.reduce((a, b) => a + b, 0) / turns.length > LONG_ROUTE;
 export const MIN_TURNS = 8;
 export const MIN_SECONDS = 20;
