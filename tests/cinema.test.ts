@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Box3, Color, Frustum, Matrix4, Mesh, Vector3, type Object3D, type WebGLRenderer } from "three";
+import { audioKey } from "../src/audio-key";
 import { CinemaMode } from "../src/game/cinema/mode";
 import { cinemaCalls } from "../src/game/cinema/calls";
 import { ACCENTS, BEATS, CINEMA_SEAT, FILM_FPS, FILM_SECONDS, PICKUP, SHOTS, filmRect } from "../src/game/cinema/program";
@@ -61,6 +63,17 @@ afterEach(() => {
 });
 
 describe("the museum theater", () => {
+  it("ships both of Maren's original catch recordings at their manifested keys", () => {
+    const manifest = JSON.parse(readFileSync("public/audio-v2/manifest.json", "utf8"));
+    for (const call of Object.values(cinemaCalls)) {
+      const key = audioKey(call.voice, call.speed, call.text);
+      expect(manifest[key]).toBeGreaterThan(0.6);
+      const clip = readFileSync(`public/audio-v2/${key}.mp3`);
+      expect(clip.subarray(0, 3).toString()).toBe("ID3");
+      expect(clip.length).toBeGreaterThan(3000);
+    }
+  });
+
   it("offers the cartoon on completion and launches it when the lesson closes", () => {
     const { mode, host } = theater();
     const registry = new ModeRegistry({ read: () => null, set: vi.fn() });
@@ -108,6 +121,43 @@ describe("the museum theater", () => {
       film.pose(BEATS.share, 7, 1 / FILM_FPS);
       expect(film["otherHalf"].getWorldPosition(new Vector3()).distanceTo(bill)).toBeLessThan(0.001);
       expect(lunch.position.distanceTo(bill)).toBeGreaterThan(0.45);
+    } finally { film.dispose(); }
+  });
+
+  it("leads with the hand, keeps both feet on the pier and holds the sandwich still", async () => {
+    vi.stubGlobal("document", townCanvasDocument());
+    const { HarborFilm } = await vi.importActual<typeof import("../src/game/cinema/film")>("../src/game/cinema/film");
+    const film = new HarborFilm();
+    const { renderer } = projector();
+    const keeper = film["keeper"];
+    const feet = () => (["shinL", "shinR"] as const).map(name => {
+      const shin = keeper.joint(name);
+      return shin.localToWorld(new Vector3(0, shin.position.y, 0));
+    });
+    try {
+      for (const side of [-1, 1] as const) {
+        const held = (aim: number, weight: number) => film.pose(BEATS.catchReady, 5, 0, { side, aim, weight });
+        held(0, 0);
+        const planted = feet(), hanging = film["lunch"].position.clone();
+        const hand = film["hand"].clone(), hip = keeper.root.position.x;
+        held(side, 0);
+        expect((film["hand"].x - hand.x) * side).toBeGreaterThan(0.17);
+        expect(keeper.root.position.x).toBe(hip);
+        held(side, side);
+        expect((keeper.root.position.x - hip) * side).toBeGreaterThan(0.1);
+        expect(Math.abs(film["hand"].x - hanging.x)).toBeLessThan(0.03);
+        expect(film["lunch"].position.distanceTo(hanging)).toBeLessThan(0.001);
+        film.draw(renderer, 844, 390);
+        for (const [index, foot] of feet().entries()) {
+          expect(foot.distanceTo(planted[index])).toBeLessThan(0.01);
+          expect(foot.clone().project(film["camera"]).y).toBeGreaterThan(-0.96);
+        }
+        film.pose(BEATS.catch, 5, 0, { side, aim: side, weight: side, acknowledged: "catch" });
+        const contact = film["hand"].clone();
+        expect(contact.distanceTo(film["palm"](side, new Vector3()))).toBeLessThan(0.01);
+        film.pose(BEATS.catch + 2 / FILM_FPS, 5, 0, { side, aim: side, weight: side, acknowledged: "catch" });
+        expect(film["hand"].y).toBeLessThan(contact.y - 0.025);
+      }
     } finally { film.dispose(); }
   });
 
@@ -205,9 +255,14 @@ describe("the museum theater", () => {
             expect(Math.max(lunch.max.x, -lunch.min.x, lunch.max.y, -lunch.min.y), `lunch frame at ${at}`).toBeLessThanOrEqual(1);
             if (w < h) expect((lunch.max.x - lunch.min.x) * w / 2, `lunch width at ${at}`).toBeGreaterThanOrEqual(28);
             if (t === BEATS.toss) expect(film["lunch"].position.distanceTo(film["bill"])).toBeLessThan(0.001);
-            if (t >= BEATS.catchReady && shot === 5) {
+            if (t === BEATS.catchReady) {
+              const rect = filmRect(w, h);
+              const hit = film.target(rect);
+              expect(Math.min(hit.x, hit.y, rect.width - hit.x, rect.height - hit.y)).toBeGreaterThanOrEqual(30);
+            }
+            if (shot === 5) {
               const head = film["keeper"].headJoint;
-              for (const [x, y] of [[-0.1, 0.05], [0.1, 0.05], [0, -0.12]]) {
+              for (const [x, y] of [[-0.1, 0.05], [0.1, 0.05], [0, 0.13], [0, -0.12]]) {
                 const face = head.localToWorld(new Vector3(x, y, 0.2)).project(camera);
                 expect(lunch.containsPoint(new Vector3(face.x, face.y, lunch.min.z)), `lunch over face at ${at}`).toBe(false);
                 expect(bird.containsPoint(new Vector3(face.x, face.y, bird.min.z)), `gull over face at ${at}`).toBe(false);
@@ -323,7 +378,7 @@ describe("the museum theater", () => {
       if (shortcut) mode.action("tap-sandwich", "catch");
       else {
         const key = side < 0 ? "left" : "right";
-        for (let i = 0; i < 4; i++) mode.action("aim", key);
+        for (let i = 0; i < 8; i++) mode.action("aim", key);
         frame(0);
         expect(useCinema.getState().target?.catch).toMatchObject({ aim: side, ready: true });
         mode.action("sandwich", "catch");
@@ -336,6 +391,29 @@ describe("the museum theater", () => {
       expect(audio.pluck).toHaveBeenCalledTimes(2);
       mode.exit();
     }
+  });
+
+  it.each([false, true])("settles a reach at a held exposure and gates release by alignment (reduced %s)", reduced => {
+    const { mode, frame } = theater(reduced);
+    try {
+      mode.start(); frame(0); frame(BEATS.takeReady + 0.2);
+      mode.action("play-along"); frame(BEATS.catchReady - mode["elapsed"]);
+      const { side } = useCinema.getState().target!.catch!;
+      mode.action("aim", side < 0 ? "left" : "right"); frame(0);
+      expect(useCinema.getState().target?.catch).toMatchObject({ aim: side * 0.25, ready: false });
+      expect(pose.mock.lastCall?.[3].weight).toBe(reduced ? side * 0.25 : 0);
+      mode.action("sandwich", "catch"); frame(1 / FILM_FPS);
+      expect(mode["elapsed"]).toBe(BEATS.catchReady);
+      expect(useCinema.getState().target?.catch?.aim).toBe(side * 0.25);
+      if (!reduced) expect(Math.abs(pose.mock.lastCall?.[3].weight)).toBeGreaterThan(0);
+      frame(2 / FILM_FPS);
+      expect(pose.mock.lastCall?.[3].weight).toBe(side * 0.25);
+      mode.action("aim", String(side)); frame(0);
+      expect(useCinema.getState().target?.catch?.ready).toBe(true);
+      mode.action("sandwich", "catch"); frame(0);
+      expect(mode["elapsed"]).toBeCloseTo(BEATS.catchReady + 1 / FILM_FPS);
+      expect(useCinema.getState().target).toBeNull();
+    } finally { mode.exit(); }
   });
 
   it("holds each storyboard pose, repaints on rotation and freezes the clock while paused or hidden", () => {

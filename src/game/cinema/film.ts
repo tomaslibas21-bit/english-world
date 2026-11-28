@@ -18,7 +18,10 @@ const crateXs = BEATS.hurdleLandings.map(t =>
   mix(RUN_FROM, RUN_TO, (t - BEATS.crates) / (BEATS.turn - BEATS.crates)) - JUMP_WIDTH / 2);
 const watchHeight = (t: number) => 2.12 + 0.08 * Math.cos(t * 2.1);
 const AUTOPLAY: HandoffPose = { side: 0, aim: 0 };
-const HANG_HEIGHT = 0.87 * arc((BEATS.catchReady - BEATS.toss) / (BEATS.catch - BEATS.toss));
+const TOSS_HEIGHT = 0.87, HANG_LIFT = 0.19;
+const HANG_HEIGHT = TOSS_HEIGHT * arc((BEATS.catchReady - BEATS.toss) / (BEATS.catch - BEATS.toss)) + HANG_LIFT;
+const CATCH_X = 0.68;
+const DOWN = new THREE.Vector3(0, -1, 0);
 
 function wharf(): Parts {
   const parts: Parts = [];
@@ -113,10 +116,14 @@ export class HarborFilm {
   private otherHalf = new THREE.Mesh(this.half.geometry, this.material);
   private hand = new THREE.Vector3();
   private receiver = new THREE.Vector3();
+  private reachTarget = new THREE.Vector3();
+  private jointTarget = new THREE.Vector3();
+  private bend = new THREE.Vector3();
+  private jointTurn = new THREE.Quaternion();
   private bill = new THREE.Vector3();
   private billOffset = new THREE.Vector3();
   private gaze = new THREE.Vector3();
-  private launch = new THREE.Vector3(-0.1, 1.95, 0.31);
+  private launch = new THREE.Vector3(-0.62, 2.04, 0.31);
   private projected = new THREE.Vector3();
   private clear = new THREE.Color();
   private wharfPositions: THREE.BufferAttribute;
@@ -160,7 +167,7 @@ export class HarborFilm {
     let bx = 1.6, by = 2.1, bz = 0.04, heading = -1.2, roll = 0, flight = true;
     let cameraX = 0.35, width = 6.6, rise = 0.55;
     let lift = 0, reach = 0, reaction = 0, toss = 0, settle = 1, squash = 0;
-    let steering = 0, receiving = 0, wrist = 0, tuck = 0, recoil = 0, tossHeight = 0;
+    let steering = 0, weight = 0, receiving = 0, wrist = 0, recoil = 0, tossHeight = 0;
     const stolen = t >= BEATS.theft, caught = t >= BEATS.catch;
     this.crates.visible = shot === 3;
     if (shot <= 1) {
@@ -221,29 +228,30 @@ export class HarborFilm {
       // The keeper gets set before the hang. The gull leaves behind the shoulder, clear of his face.
       receiving = ramp(t, BEATS.toss - 0.4, BEATS.catchReady - 0.16);
       const away = ramp(t, BEATS.toss, BEATS.catch + 1.35);
-      bx = mix(1.7, 0.25, rush) - 1.65 * away;
-      by = mix(2.05, 1.72, rush) + 0.46 * away;
+      bx = mix(-0.92, -0.28, rush) - 1.12 * away;
+      by = mix(2.05, 2.02, rush) + 0.10 * away;
       settle = 1 - 0.20 * away;
-      bz -= 1.6 * ramp(t, BEATS.toss, BEATS.catchReady);
+      bz -= 1.6 * ramp(t, BEATS.toss - 0.9, BEATS.catchReady);
       roll = -0.14 * arc(away);
       heading = -1.2;
       const commit = ramp(t, BEATS.catchReady, BEATS.catch);
-      tuck = commit * (1 - ramp(t, BEATS.catch + 0.34, BEATS.catch + 1.3));
-      const aim = mix(handoff.aim, handoff.side, commit);
-      steering = CATCH_TRAVEL * aim * receiving;
-      kx = mix(2.0, 0.68, rush) + steering;
+      steering = mix(handoff.aim, handoff.side, commit);
+      weight = mix(handoff.weight ?? handoff.aim, handoff.side, commit) * receiving;
+      kx = mix(2.0, CATCH_X, rush) + 0.18 * weight;
       yaw = mix(-0.85, 0.04, receiving);
-      ky = -0.095 * receiving;
-      lean = -0.15 * arc(ramp(t, BEATS.toss - 0.3, BEATS.catchReady));
+      ky = -0.13 * receiving - 0.035 * Math.abs(weight);
+      lean = -0.15 * arc(ramp(t, BEATS.toss - 0.3, BEATS.catchReady)) - 0.075 * weight;
       run = t < BEATS.toss - 0.24; lift = 1;
       toss = clamp((t - BEATS.toss) / (BEATS.catch - BEATS.toss), 0, 1);
-      tossHeight = t > BEATS.catchReady ? HANG_HEIGHT * (1 - commit) : 0.87 * arc(toss);
+      tossHeight = t > BEATS.catchReady
+        ? HANG_HEIGHT * (1 - ramp(t, BEATS.catchReady + 0.025, BEATS.catch - 0.09))
+        : TOSS_HEIGHT * arc(toss) + HANG_LIFT * ramp(t, BEATS.catchReady - 0.5, BEATS.catchReady);
       if (t > BEATS.catchReady) wrist = (handoff.acknowledged === "catch" ? 1 : 0.7)
         * (1 - ramp(t, BEATS.catch, BEATS.catch + 0.34));
       const spring = clamp((t - BEATS.catch) / 0.34, 0, 1);
       recoil = spring > 0 && spring < 1 ? Math.sin(spring * Math.PI * 2) * (1 - spring) : 0;
       const close = ramp(t, BEATS.catchShot, BEATS.catchShot + 0.2);
-      cameraX = mix(0.25, 0.35, close); width = mix(6.9, 4.85, close); rise = mix(0.44, 0.73, close);
+      cameraX = mix(0.25, 0.35, close); width = mix(6.9, 6.2, close); rise = mix(0.44, 0.23, close);
     } else {
       const land = ramp(t, BEATS.perchShot + 0.45, BEATS.perch);
       const hop = ramp(t, BEATS.perch + 1.7, BEATS.shareShot);
@@ -292,13 +300,15 @@ export class HarborFilm {
         fore.y -= 0.5 * grip;
         fore.z += 0.22 * grip;
       }
-      if (shot === 5) {
-        arm.x = mix(arm.x, -0.54, receiving) + 0.12 * tuck + 0.16 * recoil;
-        arm.z += 0.48 * receiving + 0.10 * recoil;
-        fore.x = mix(fore.x, -0.85, receiving) + 0.16 * wrist - 0.14 * tuck + 0.32 * recoil;
-        fore.y -= 0.48 * wrist;
-        fore.z += 0.35 * receiving + 0.20 * wrist * (handoff.side || 1);
-      }
+    }
+    if (shot === 5 && receiving > 0) {
+      this.plantFoot("legL", "shinL", CATCH_X - 0.24, 0.18, receiving);
+      this.plantFoot("legR", "shinR", CATCH_X + 0.24, 0.24, receiving);
+      const fore = k.joint("foreR");
+      this.palm(steering, this.reachTarget);
+      this.reachTarget.y -= 0.055 * recoil;
+      this.solveLimb(k.joint("armR"), fore, k.rightHand.position.length(), this.reachTarget, -1, receiving,
+        k.rightHand.position, -0.48 * wrist);
     }
     k.rightHand.getWorldPosition(this.hand);
     this.bird.position.set(bx, by, bz);
@@ -317,10 +327,12 @@ export class HarborFilm {
     }
     this.lunch.position.copy(stolen && !caught ? this.bill : this.hand);
     if (shot === 5 && t >= BEATS.toss && !caught) {
-      this.receiver.copy(this.hand);
-      this.receiver.x += CATCH_TRAVEL * handoff.side - steering;
+      this.palm(handoff.side, this.receiver);
       this.lunch.position.lerpVectors(this.launch, this.receiver, ramp(t, BEATS.toss, BEATS.catchReady));
       this.lunch.position.y += tossHeight;
+      // Curl around the face after release, then land squarely in the palm.
+      const outside = ramp(t, BEATS.catchReady, BEATS.catchReady + 0.07) * (1 - ramp(t, BEATS.catchReady + 0.2, BEATS.catch));
+      this.lunch.position.x += 0.65 * handoff.side * outside;
     }
     this.lunch.rotation.z = 0.13 + 0.52 * Math.sin(toss * Math.PI * 2) - 0.34 * recoil;
     this.split = ramp(t, BEATS.split, BEATS.share);
@@ -329,6 +341,34 @@ export class HarborFilm {
     this.shotX = cameraX;
     this.shotWidth = width;
     this.shotRise = rise;
+  }
+
+  private palm(aim: number, target: THREE.Vector3) {
+    return target.set(CATCH_X + 0.06 + CATCH_TRAVEL * aim, 0.85, 0.43);
+  }
+
+  private plantFoot(leg: "legL" | "legR", shin: "shinL" | "shinR", x: number, z: number, amount: number) {
+    const knee = this.keeper.joint(shin);
+    this.reachTarget.set(x, 0.052, z);
+    this.solveLimb(this.keeper.joint(leg), knee, -knee.position.y, this.reachTarget, 1, amount);
+  }
+
+  // Both joints point down at rest. Solve in parent space so the feet can stay on the same boards as the hips move.
+  private solveLimb(upper: THREE.Object3D, lower: THREE.Object3D, lowerLength: number,
+    end: THREE.Vector3, bendZ: number, amount: number, lowerAxis = DOWN, twist = 0) {
+    const upperLength = -lower.position.y;
+    const direction = upper.parent!.worldToLocal(this.jointTarget.copy(end)).sub(upper.position);
+    const distance = clamp(direction.length(), Math.abs(upperLength - lowerLength) + 0.001, upperLength + lowerLength - 0.001);
+    direction.normalize();
+    const along = (upperLength ** 2 - lowerLength ** 2 + distance ** 2) / (2 * distance);
+    const bend = this.bend.set(0, 0, bendZ).addScaledVector(direction, -bendZ * direction.z).normalize();
+    bend.multiplyScalar(Math.sqrt(Math.max(0, upperLength ** 2 - along ** 2))).addScaledVector(direction, along);
+    direction.multiplyScalar(distance).sub(bend);
+    upper.quaternion.slerp(this.jointTurn.setFromUnitVectors(DOWN, bend.normalize()), amount);
+    direction.normalize().applyQuaternion(this.jointTurn.copy(upper.quaternion).invert());
+    bend.copy(lowerAxis).normalize();
+    lower.quaternion.slerp(this.jointTurn.setFromUnitVectors(bend, direction), amount);
+    if (twist) lower.rotateOnAxis(bend, twist * amount);
   }
 
   private alignBill(target: THREE.Vector3, amount: number) {
