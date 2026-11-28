@@ -558,7 +558,7 @@ export async function look(run, yaw) {
   }, yaw);
 }
 
-export async function forward(run, task) {
+export async function forward(run, task, { drag = false } = {}) {
   if (!run.phone) {
     await run.page.keyboard.down("w");
     try { return await task(); } finally { await run.page.keyboard.up("w"); }
@@ -568,10 +568,10 @@ export async function forward(run, task) {
   await run.visible(joy);
   const { x, y, width, height } = await joy.boundingBox();
   const touch = await run.page.context().newCDPSession(run.page);
-  await touch.send("Input.dispatchTouchEvent", {
-    type: "touchStart",
-    touchPoints: [{ x: x + width / 2, y: y + height / 2 - Math.min(48, height / 2 - 2) }],
-  });
+  const center = { x: x + width / 2, y: y + height / 2 };
+  const forward = { ...center, y: center.y - Math.min(48, height / 2 - 2) };
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [drag ? center : forward] });
+  if (drag) await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [forward] });
   run.page.__mark?.();
   try { return await task(); }
   finally {

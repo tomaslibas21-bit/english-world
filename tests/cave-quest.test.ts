@@ -160,6 +160,23 @@ describe("Slate Cove listening and story", () => {
     quest.dispose();
   });
 
+  it("retires Bram's visible and queued instructions when his pass is saved", async () => {
+    const { quest, persist } = await visit();
+    const st = useStore.getState();
+    quest.enter();
+    expect(useStore.getState().toasts).toContainEqual(expect.objectContaining({ caveKeeper: "bram", title: CAVE_COPY.toast.first.title.lt }));
+    const previous = useStore.getState().townToasts;
+    useStore.setState({ townToasts: [{ toast: { id: -1, kind: "tip", caveKeeper: "bram", title: "queued" },
+      remaining: 1000, queuedAt: null, startedAt: null }, ...previous] });
+    st.toast({ kind: "info", title: "unrelated notice" });
+    expect(quest.pass("bram")).toBe(true);
+    expect(persist).toHaveBeenLastCalledWith(expect.objectContaining({ passed: ["bram"] }), undefined);
+    const { toasts, townToasts } = useStore.getState();
+    expect([...toasts, ...townToasts.map(({ toast }) => toast)].filter(({ caveKeeper }) => caveKeeper === "bram")).toEqual([]);
+    expect(toasts.map(({ title }) => title)).toEqual(expect.arrayContaining(["unrelated notice", CAVE_COPY.toast.bramPassed.title.lt]));
+    quest.dispose();
+  });
+
   it("uses the configured speakers, sessions, event names and prerequisite masks", async () => {
     const [first, second] = SLATE_CAVE.keepers;
     const entrance = { ...first, gate: "entry-key", npc: "entry-actor", sitId: "entry-scene" };

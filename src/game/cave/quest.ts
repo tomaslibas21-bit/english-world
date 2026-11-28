@@ -59,8 +59,8 @@ interface Opening {
   studyPlayback?: boolean;
 }
 
-function announce(copy: CaveNotice, kind: "info" | "success" | "tip" | "stamp" = "success") {
-  useStore.getState().toast({ kind, title: copy.title.lt, body: copy.body?.lt });
+function announce(copy: CaveNotice, kind: "info" | "success" | "tip" | "stamp" = "success", caveKeeper?: string) {
+  useStore.getState().toast({ kind, title: copy.title.lt, body: copy.body?.lt, caveKeeper });
 }
 
 function saidBack(text: string, phrase: string) {
@@ -138,9 +138,11 @@ export class CaveQuest {
     this.mounted = true;
     audio.preload(MODE_SAMPLES.cave);
     this.voice = coachVoice(useStore.getState().progress.profile?.gender);
-    const returning = this.save.seen;
+    const firstKeeper = this.rules.config.keepers[0]?.gate;
+    const returning = this.save.seen || (firstKeeper !== undefined && this.save.passed.includes(firstKeeper));
     this.replace({ ...this.save, seen: true });
-    announce(returning ? this.rules.config.copy.toast.returning : this.rules.config.copy.toast.first, "tip");
+    if (returning) announce(this.rules.config.copy.toast.returning, "tip");
+    else announce(this.rules.config.copy.toast.first, "tip", firstKeeper);
     void this.loadLines();
   }
 
@@ -197,6 +199,7 @@ export class CaveQuest {
     const keeper = this.rules.keeperByGate.get(gate);
     if (!this.alive || !keeper || this.save.passed.includes(gate) || (this.mask & keeper.requires) !== keeper.requires) return false;
     this.replace({ ...this.save, passed: [...this.save.passed, gate] });
+    useStore.getState().dismissCaveKeeperToasts(gate);
     this.callTime = 2.5;
     if (this.mounted) {
       announce(keeper.passed);
@@ -345,7 +348,7 @@ export class CaveQuest {
     }
     if (nearby?.id === this.warned) return;
     this.warned = nearby?.id;
-    if (nearby) announce(nearby.locked, "info");
+    if (nearby) announce(nearby.locked, "info", nearby.keeper);
   }
 
   private call(room: number) {

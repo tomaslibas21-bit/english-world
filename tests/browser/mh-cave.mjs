@@ -83,7 +83,7 @@ async function firstRune(run) {
   return original;
 }
 
-async function inspectPortrait(run, [x, z, rot]) {
+async function inspectPortrait(run, [x, z, rot], bluePanel) {
   const shot = await run.ev(([x, z, rot]) => {
     const { game } = window.__ew;
     const card = document.querySelector(".glyph-card").getBoundingClientRect();
@@ -97,11 +97,13 @@ async function inspectPortrait(run, [x, z, rot]) {
     return { points, panel: { top: card.top, left: card.left }, avatar: game.player.root.visible, beacon: game.guidance.group.visible,
       title: !!document.querySelector(".cave-card b, .cave-notes .zone-banner"), mic: !!document.querySelector(".glyph-mic") };
   }, [x, z, rot]);
-  assert(!shot.avatar && !shot.beacon && !shot.title && shot.mic, JSON.stringify(shot));
+  assert(!shot.avatar && !shot.beacon && !shot.title && (bluePanel || shot.mic), JSON.stringify(shot));
   for (const [px, py, depth] of shot.points) {
     assert(depth > -1 && depth < 1 && px >= 16 && px <= run.width - 16 && py >= 16, JSON.stringify(shot));
-    assert(run.phone ? py <= shot.panel.top - 15.5 : px <= shot.panel.left - 15.5, JSON.stringify(shot));
+    const panel = bluePanel ?? shot.panel;
+    assert(run.phone ? py <= panel.top - 16 : px <= panel.left - 16, JSON.stringify(shot));
   }
+  return shot;
 }
 
 async function steerTo(run, x, z) {
@@ -143,6 +145,37 @@ async function gateFrame(run) {
   });
 }
 
+async function inspectWalkingGate(run) {
+  const view = await run.ev(() => {
+    const { game } = window.__ew;
+    const { cam } = game.rig, space = game.wild.space;
+    const dock = document.querySelector(".stone-phrase-docked .glyph-card").getBoundingClientRect();
+    const canvas = game.renderer.domElement.getBoundingClientRect();
+    const opening = cam.position.clone().set(-9, 1.8, -46.5);
+    const sparks = game.scene.getObjectByName("gruta").getObjectByName("cave-sparks");
+    const seeds = sparks.geometry.attributes.aSeed, points = sparks.geometry.attributes.position;
+    const firstIndex = Array.from({ length: seeds.count }, (_, i) => i)
+      .find((i) => seeds.getW(i) === 6 && seeds.getZ(i) === 0 && points.getY(i) > -90);
+    const first = cam.position.clone().fromBufferAttribute(points, firstIndex);
+    const { root, height } = game.player, { y: heading } = root.rotation;
+    const pack = root.position.clone().addScaledVector(cam.position.clone().set(Math.sin(heading), 0, Math.cos(heading)), -0.42);
+    pack.y += height * 0.46;
+    const project = (point) => {
+      const clear = space.free(cam.position, point) >= 0.999;
+      const p = point.clone().project(cam);
+      const x = canvas.left + canvas.width * (1 + p.x) / 2, y = canvas.top + canvas.height * (1 - p.y) / 2;
+      return { x, y, clear, depth: p.z };
+    };
+    return { clearLens: !space.inside(cam.position), walking: root.visible && !!game.cavePassageUntil,
+      opening: project(opening), first: project(first), pack: project(pack), dockTop: dock.top };
+  });
+  assert(view.clearLens && view.walking, JSON.stringify(view));
+  for (const spot of [view.opening, view.first, view.pack]) {
+    assert(spot.clear && spot.depth > -1 && spot.depth < 1 && spot.x > 0 && spot.x < run.width && spot.y > 0, JSON.stringify(view));
+    if (run.phone) assert(spot.y <= view.dockTop - 12, JSON.stringify(view));
+  }
+}
+
 async function replayNearDeadline(run, q, card, reading) {
   await solve(run, q, TIDE_LINE, { docked: true });
   const node = await reading.elementHandle();
@@ -158,11 +191,14 @@ async function replayNearDeadline(run, q, card, reading) {
     await run.step(frames);
   }
   const before = (await calls(run)).length;
-  await run.page.keyboard.press("r");
-  const key = (await watch(run)).input.findLast((event) => event.type === "keydown" && event.code === "KeyR");
-  assert(key && !key.repeat && key.at - solvedAt >= 3949, JSON.stringify(key));
+  if (run.phone) await run.press(card.locator(".glyph-play"));
+  else await run.page.keyboard.press("r");
+  const input = (await watch(run)).input.findLast((event) => run.phone
+    ? event.type === "pointerup" && event.pointer === "touch" && event.target?.includes("glyph-play")
+    : event.type === "keydown" && event.code === "KeyR");
+  assert(input && !input.repeat && input.at - solvedAt >= 3949, JSON.stringify(input));
   const replay = () => calls(run).then((entries) => entries[before]);
-  await run.until(replay, "R starts the solved line", { timeout: 5000, frames: 0 });
+  await run.until(replay, "the dock starts the solved line", { timeout: 5000, frames: 0 });
   assert((await replay()).at - solvedAt >= 3950 && (await replay()).at - solvedAt < 4200, JSON.stringify(await replay()));
   await run.wait(() => window.__ew.voice() === "playing", "the actual recorded cue plays", 5000, undefined, 0);
   const recording = await run.ev(() => {
@@ -218,6 +254,10 @@ async function main(run) {
   await run.mark("bram-first-stone");
   const passed = await run.state();
   assert.deepEqual(passed.cave.passed, ["bram"]);
+  assert(await run.ev(() => {
+    const { toasts, townToasts } = window.__ew.store.getState();
+    return ![...toasts, ...townToasts.map(({ toast }) => toast)].some(({ caveKeeper }) => caveKeeper === "bram");
+  }));
   assert.deepEqual((await watch(run)).events, [["cave-pass", "bram"]]);
   assert.equal(passed.course, course);
   assert(await run.ev(() => {
@@ -245,9 +285,11 @@ async function main(run) {
   const q = await openRune(run, "tide-3");
   const masksBefore = (await watch(run)).masks.length;
   await run.step(6);
-  await inspectPortrait(run, [1.6, -39.4, 0.25]);
+  const blue = await inspectPortrait(run, [1.6, -39.4, 0.25]);
   await run.mark("third-blue");
   await solve(run, q, ["The oak holds up the sky.", "Ąžuolas laiko dangų."], { docked: true });
+  const gold = await inspectPortrait(run, [1.6, -39.4, 0.25], blue.panel);
+  assert(gold.points.every((point, i) => point.slice(0, 2).every((pixel, j) => Math.abs(pixel - blue.points[i][j]) < 1)));
   assert.equal((await run.state()).card.lit, 3);
   await run.mark("third-stone-dock");
   for (const [frames, name] of [[2, "gate-first-accent"], [4, "gate-second-accent"], [3, "gate-third-accent"]]) {
@@ -257,14 +299,29 @@ async function main(run) {
   const opening = await gateFrame(run);
   assert(opening.visible && opening.open > 0.2 && opening.open < 0.6, JSON.stringify(opening));
   assert.deepEqual(opening.delays.slice(0, 3).map((delay) => Math.round(delay * 1000)), [0, 180, 360]);
-  await run.ev(() => window.__ew.game.walkTo(-9, -46.5, { kind: "point" }));
-  await run.step(9);
-  await run.mark("gate-half-open-from-path");
-  await run.step(12);
+  const replayIndex = (await calls(run)).length, beforeWalk = await run.state();
+  if (run.phone) await run.press(run.page.locator(".stone-phrase-docked .glyph-play"));
+  else await run.page.keyboard.press("r");
+  await run.wait(() => window.__ew.voice() === "playing", "the final phrase starts replaying", 5000, undefined, 0);
+  await forward(run, async () => {
+    await run.step();
+    await inspectWalkingGate(run);
+    await run.mark("gate-first-steering-frame");
+    await run.step(8);
+    assert(distance(await run.state(), [beforeWalk.x, beforeWalk.z]) > 0.5);
+    await inspectWalkingGate(run);
+    await run.mark("gate-half-open-from-path");
+    await run.step(12);
+  }, { drag: true });
   const opened = await gateFrame(run);
   assert(opened.open === 1 && !opened.visible && opened.age >= 1.4, JSON.stringify(opened));
   assert.equal((await watch(run)).effects.filter(({ name }) => name === "tideGate").length, 1);
   await run.mark("gate-fully-open");
+  const played = await run.until(async () => {
+    const call = (await calls(run))[replayIndex];
+    return call?.end && call;
+  }, "the final phrase replays through the turn", { frames: 0, timeout: 6000 });
+  assert.deepEqual([played.text, played.result, played.aborted], ["The oak holds up the sky.", true, false]);
   console.log(`gate-sequence ${run.width}x${run.height} ${JSON.stringify({ opening, opened })}`);
   await surface(run, run.page.locator(".town-toasts .toast").filter({ hasText: "Šviečia visi trys akmenys!" }),
     ["Šviečia visi trys akmenys!", "Kelias į Šaknų sodą atviras."], TOAST_WAIT);
@@ -279,11 +336,13 @@ async function main(run) {
     return !game.orderedSituations().some((sit) => p.sits[sit.id]?.completions);
   }));
 
-  await run.wait(() => !window.__ew.game.autoPath, "walk to the Tide Hall passage", 20_000);
+  await run.wait(() => !window.__ew.game.cavePassageUntil, "the passage view hands back to walking", 3000);
+  await steerTo(run, -9, -46.5);
   await steerTo(run, -13, -55);
   const garden = await run.state();
   assert(garden.z < -49 && garden.card.open === 2 && garden.card.n === 2);
   assert((await glyph(run)).solved && await run.page.locator(".stone-phrase-docked").isVisible());
+  assert.equal(await run.page.locator(".stone-phrase-expand").innerText(), q.text);
   await run.mark("gate-crossed-with-phrase");
 
   const before = (await calls(run)).length;
@@ -317,10 +376,14 @@ async function main(run) {
   await toolbar(run, "Kuprinė");
   await run.press(run.page.getByRole("tab", { name: /^Išsaugotos kortelės/ }));
   const row = run.page.locator(".cd-row").filter({ has: run.page.getByText(TIDE_LINE[0], { exact: true }) });
-  await surface(run, row, TIDE_LINE);
+  await surface(run, row, [TIDE_LINE[0]]);
   assert.equal(await row.count(), 1);
   assert.equal(await row.locator(".cd-en").getAttribute("lang"), "en");
-  assert.equal(await row.locator(".cd-lt").getAttribute("lang"), "lt");
+  const detail = run.page.locator(".nb-reading");
+  if (!(await detail.isVisible())) await run.press(row);
+  await surface(run, detail.locator("[data-reading-title]"), [TIDE_LINE[0]]);
+  await run.press(detail.getByRole("button", { name: "Rodyti reikšmę", exact: true }));
+  await surface(run, detail.locator(".nb-meaning[lang=lt]"), [TIDE_LINE[1]]);
   assert.deepEqual((await stored(run)).filter((c) => cardKey(c.en) === cardKey(TIDE_LINE[0])), original);
   await run.mark("my-cards-reloaded");
 }
@@ -372,7 +435,7 @@ await suite("mh-cave", async (run) => {
       const card = view.page.locator(".glyph-card");
       await replayNearDeadline(view, q, card, card.locator(".glyph-text"));
       assert.equal((await tideCredit(view)).count, 1);
-      console.log(`deadline ${view.width}x${view.height} ${JSON.stringify((await watch(view)).input.filter(({ code }) => code === "KeyR"))}`);
+      console.log(`deadline ${view.width}x${view.height} ${JSON.stringify((await watch(view)).input.filter(({ code, target }) => code === "KeyR" || target?.includes("glyph-play")))}`);
     });
     for (const media of ["no-manifest", "listed-missing"]) {
       await run(device, media, {

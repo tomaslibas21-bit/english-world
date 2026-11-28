@@ -48,6 +48,7 @@ const verticalFov = (halfHorizontal: number, aspect: number) => radToDeg(2 * Mat
 const wideFollowFov = (aspect: number) => aspect > 1.9 ? clamp(verticalFov(40, aspect), 38, 55) : 55;
 
 const JOLT_TIME = 0.42;
+const STONE_SHOT_SECONDS = 0.26;
 type TaxiArm = { yaw: number; back: number; up: number };
 const TAXI_CHASE: TaxiArm = { yaw: 0, back: 12, up: 4.7 };
 const TAXI_RETRY: TaxiArm = { yaw: degToRad(20), back: 10.8, up: 3.7 };
@@ -103,11 +104,12 @@ export class CameraRig {
   private taxiForward = new THREE.Vector3();
   private manualT = 0;
   private stoneShot?: {
-    pos: THREE.Vector3; look: THREE.Vector3; from: THREE.Vector3; fromLook: THREE.Vector3; elapsed: number;
+    pos: THREE.Vector3; look: THREE.Vector3; from: THREE.Vector3; fromLook: THREE.Vector3; elapsed: number; fov?: number;
   };
+  get stoneFov() { return this.stoneShot?.fov; }
 
-  frameStone({ pos, look }: { pos: THREE.Vector3; look: THREE.Vector3 }) {
-    this.stoneShot = { pos, look, from: this.curPos.clone(), fromLook: this.curLook.clone(), elapsed: 0 };
+  frameStone({ pos, look, fov }: { pos: THREE.Vector3; look: THREE.Vector3; fov?: number }, immediate = false) {
+    this.stoneShot = { pos, look, fov, from: this.curPos.clone(), fromLook: this.curLook.clone(), elapsed: immediate ? STONE_SHOT_SECONDS : 0 };
   }
 
   clearStoneShot() {
@@ -768,12 +770,12 @@ export class CameraRig {
     }
     const stone = this.stoneShot;
     if (stone) {
-      stone.elapsed = this.reducedMotion?.matches ? 0.26 : Math.min(0.26, stone.elapsed + dt);
-      const k = smoothstep(0, 0.26, stone.elapsed);
+      stone.elapsed = this.reducedMotion?.matches ? STONE_SHOT_SECONDS : Math.min(STONE_SHOT_SECONDS, stone.elapsed + dt);
+      const k = smoothstep(0, STONE_SHOT_SECONDS, stone.elapsed);
       this.curPos.lerpVectors(stone.from, stone.pos, k);
       this.curLook.lerpVectors(stone.fromLook, stone.look, k);
       if (this.space?.inside(this.curPos)) {
-        stone.elapsed = 0.26;
+        stone.elapsed = STONE_SHOT_SECONDS;
         this.curPos.copy(stone.pos);
         this.curLook.copy(stone.look);
       }

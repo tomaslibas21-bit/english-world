@@ -152,7 +152,8 @@ export function Hud() {
   }
   const note = townNote(hud);
   const libraryArrival = hud.minimap.zone === "library" && note === "banner" ? hud.zoneBanner : null;
-  const banner = (!inCave || !hud.glyph || hud.glyph.solved) && hud.zoneBanner && note === "banner" && !libraryArrival ? splitLead(hud.zoneBanner.title) : null;
+  const banner = (!inCave || (!hud.caveStonePortrait && (!hud.glyph || hud.glyph.solved)))
+    && hud.zoneBanner && note === "banner" && !libraryArrival ? splitLead(hud.zoneBanner.title) : null;
   const subtitle = hud.zoneBanner?.sub;
   const guideVisible = !hud.panel && note === "guide";
   const moving = hud.walking || riding;

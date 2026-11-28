@@ -324,6 +324,8 @@ export class Game implements GameApi {
   private caveZone?: CaveZone;
   private caveTravel = new CaveLoader();
   private stoneFraming?: number;
+  private stoneExit?: { stone: import("./cave/plan").Stone; gate: import("./cave/plan").Gate };
+  private cavePassageUntil = 0;
   private bramFraming = 0;
   private caveStickHeld = false;
   private caveKeys = new Set<string>();
@@ -2916,15 +2918,34 @@ export class Game implements GameApi {
       { left: panel.left - canvas.left, top: panel.top - canvas.top }, isPhoneDevice() && canvas.width < canvas.height, gate);
     if (!shot) return;
     this.stoneFraming = opening;
+    this.stoneExit = gate ? { stone: site.stone, gate } : undefined;
     this.player.root.visible = false;
-    this.rig.frameStone(shot);
+    this.rig.frameStone({ ...shot, fov: this.rig.cam.fov });
+    if (!useStore.getState().hud.caveStonePortrait) useStore.getState().setHud({ caveStonePortrait: true });
   }
 
-  private releaseStoneFraming() {
-    if (this.stoneFraming === undefined) return;
+  private releaseStoneFraming(walking = false) {
+    if (this.stoneFraming === undefined && (!this.cavePassageUntil || walking)) return;
+    const { hud, setHud } = useStore.getState();
+    const exit = this.stoneExit;
     this.stoneFraming = undefined;
+    this.stoneExit = undefined;
+    this.cavePassageUntil = 0;
     this.player.root.visible = true;
+    if (walking && hud.glyph?.solved && exit && this.wild && this.caveCode) {
+      const dock = document.querySelector(".stone-phrase-docked .glyph-card");
+      const canvas = this.renderer.domElement.getBoundingClientRect(), at = this.player.root.position;
+      const dockTop = canvas.width < canvas.height ? (dock?.getBoundingClientRect().top ?? canvas.bottom - 230) - canvas.top : canvas.height - 48;
+      const shot = this.caveCode.aimGatePassage(this.wild.space, at, this.player.height, exit.stone, exit.gate, this.rig.cam, canvas, dockTop);
+      if (shot) {
+        this.rig.yaw = Math.atan2(exit.gate.x - at.x, exit.gate.z - at.z);
+        this.rig.frameStone(shot, true);
+        this.cavePassageUntil = this.t + 1.4;
+        return;
+      }
+    }
     this.rig.clearStoneShot();
+    if (hud.caveStonePortrait) setHud({ caveStonePortrait: false });
   }
 
   private releaseBramFraming() {
@@ -3585,7 +3606,7 @@ export class Game implements GameApi {
 
   private sceneScreenFeet = new THREE.Vector3();
   private applyWalkingViewShift(w: number, h: number, talking: boolean) {
-    if (this.stoneFraming !== undefined || this.bramFraming > 0) {
+    if (this.stoneFraming !== undefined || this.cavePassageUntil || this.bramFraming > 0) {
       this.rig.applyViewShift(w, h, 0, 0);
       return;
     }
@@ -3749,6 +3770,9 @@ export class Game implements GameApi {
     this.wild?.frame?.(this.t, dt, this.rig.cam, this.player.root.position, h * this.renderer.getPixelRatio());
     const position = this.player.root.position;
     if (this.stoneFraming !== undefined && st.hud.glyph?.opening !== this.stoneFraming) this.releaseStoneFraming();
+    if (this.cavePassageUntil && (this.t >= this.cavePassageUntil || blocked || !st.hud.glyph || this.pointer.moved > 6 && this.pointer.down)) {
+      this.releaseStoneFraming();
+    }
     if (this.bramFraming > 0) {
       if (this.bramFraming <= dt || talking || !this.cave) this.releaseBramFraming();
       else this.bramFraming -= dt;
@@ -3758,7 +3782,7 @@ export class Game implements GameApi {
       this.offerOak, this.frameBramDirection);
     this.modes.tick(dt, !this.zone.interior && !talking && !this.flight);
     this.guidance.visible = !talking && !mode && !this.flight && !this.cave?.readerBlocking
-      && this.stoneFraming === undefined && this.bramFraming <= 0;
+      && this.stoneFraming === undefined && !this.cavePassageUntil && this.bramFraming <= 0;
     this.guidance.group.visible = this.guidance.visible;
     this.guidance.update(dt, this.wild?.floor ?? (this.zone.interior ? undefined : floorY));
     // guidance path (throttled)
@@ -3808,10 +3832,11 @@ export class Game implements GameApi {
     // (rides/speedFeel.ts) presents the eased lens.
     if (!awaitingShot) {
       const { cam } = this.rig, follow = this.rig.mode === "follow", car = riding?.kind === "car";
-      const fov = this.rig.fovFor(w, h, follow && !car && this.vel.lengthSq() > 30) + (follow && !car ? this.rideFov : 0);
+      const shotFov = this.rig.stoneFov;
+      const fov = shotFov ?? (this.rig.fovFor(w, h, follow && !car && this.vel.lengthSq() > 30) + (follow && !car ? this.rideFov : 0));
       const base = this.speedFeel?.baseFov ?? cam.fov, d = fov - base;
       const taxi = car && mode?.id === "taxi";
-      const lens = taxi || this.rig.mode === "talk" || Math.abs(d) < 0.05 ? fov : base + d * Math.min(1, dt * 3);
+      const lens = shotFov !== undefined || taxi || this.rig.mode === "talk" || Math.abs(d) < 0.05 ? fov : base + d * Math.min(1, dt * 3);
       const presented = (taxi
         ? this.speedFeel?.presentTaxi(lens, dt, follow && !blocked && st.settings.quality === "high" && richFx())
         : this.speedFeel?.present(lens, dt, this.t, car && follow && !blocked && !this.modes.engaged)) ?? lens;
@@ -4207,7 +4232,7 @@ export class Game implements GameApi {
     const source = this.inputStick();
     const stick = (!blocked || through) && (source.x !== 0 || source.y !== 0);
     if (!blocked && (ix || iz || stick || this.autoPath?.length)) {
-      this.releaseStoneFraming();
+      this.releaseStoneFraming(true);
       this.releaseBramFraming();
     }
     if (this.benchReturn) {

@@ -437,6 +437,32 @@ describe("the shared cave", () => {
     expect(space.free(shot.pos, shot.cue!)).toBeCloseTo(1);
   });
 
+  it("keeps the gate, first light and learner's pack clear in the first shoulder view", () => {
+    const { space } = zone.view;
+    const gate = caveRules.config.gates.find(({ id }) => id === "g2")!;
+    const stone = CHAMBERS[0].stones[2], at = new Vector3(2.05, 0, -37.6);
+    for (const [width, height, dockTop] of [[390, 844, 614], [1280, 800, 752]]) {
+      const lens = new PerspectiveCamera(50, width / height);
+      const shot = caveCode.aimGatePassage(space, at, 1.75, stone, gate, lens, { width, height }, dockTop);
+      expect(shot).toBeDefined();
+      lens.fov = shot!.fov;
+      lens.updateProjectionMatrix();
+      lens.position.copy(shot!.pos);
+      lens.lookAt(shot!.look);
+      lens.updateMatrixWorld();
+      expect(space.inside(lens.position)).toBe(false);
+      expect(lens.position.distanceTo(at)).toBeLessThan(8);
+      const pack = at.clone().addScaledVector(new Vector3(at.x - gate.x, 0, at.z - gate.z).normalize(), 0.42).setY(0.46 * 1.75);
+      for (const p of [pack, new Vector3(0.57, 0.62, -39.58), new Vector3(-6, 0.52, -40),
+        new Vector3(gate.x, 0.52, gate.z), new Vector3(gate.x, 1.8, gate.z)]) {
+        expect(space.free(lens.position, p)).toBe(1);
+        p.project(lens);
+        expect(Math.abs(p.x)).toBeLessThan(1 - 32 / width);
+        expect((1 - p.y) * height / 2).toBeLessThan(dockTop - 16);
+      }
+    }
+  });
+
   it("restores a position beyond a closed gate and follows behind both dry spawns", () => {
     const saved = { x: 6, z: -176.8, rot: 0 };
     const resumed = buildCaveZone({ lit: ["tide-1", "tide-2"], passed: ["bram"] }, () => {});

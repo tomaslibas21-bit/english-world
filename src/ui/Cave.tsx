@@ -11,6 +11,7 @@ const Reader = lazy(() => import("./CaveGlyphReader"));
 export default function Cave({ phoneToast }: { phoneToast: boolean }) {
   const card = useStore((s) => s.hud.cave);
   const glyph = useStore((s) => s.hud.glyph);
+  const stonePortrait = useStore((s) => !!s.hud.caveStonePortrait || !!s.hud.glyph && !s.hud.glyph.solved);
   const panel = useStore((s) => s.hud.panel);
   const cave = game?.cave;
   const [expanded, setExpanded] = useState(false);
@@ -39,10 +40,10 @@ export default function Cave({ phoneToast }: { phoneToast: boolean }) {
     onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") event.stopPropagation(); }}>
     <button type="button" className="collapse-btn cave-toggle" aria-expanded={open} aria-controls="cave-details"
       title={(open ? copy.collapse : copy.expand).lt} onClick={() => { setExpanded(!open); setDuringToast(phoneToast && !open); }}>
-      {(!glyph || glyph.solved) && <b lang="en">{card.name}</b>}{!open && stones}{count}<Icon name={open ? "chevronUp" : "chevronDown"} size={16} />
+      {!stonePortrait && <b lang="en">{card.name}</b>}{!open && stones}{count}<Icon name={open ? "chevronUp" : "chevronDown"} size={16} />
     </button>
     {open && <div id="cave-details" lang="lt">
-      <div className="cave-description"><small>{card.lt}</small>{stones}</div>
+      <div className="cave-description">{!stonePortrait && <small>{card.lt}</small>}{stones}</div>
       <p>{copy.hallsOpen(card.open).lt} · {card.count}</p>
       <CaveGuides next={card.next} />
     </div>}
