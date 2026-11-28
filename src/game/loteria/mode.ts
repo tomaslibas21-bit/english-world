@@ -536,6 +536,8 @@ export class LoteriaMode implements GameMode {
       if (run.round.board[focus] && useLoteria.getState().focus !== focus) loteriaUi({ focus });
     }
     if (name === "replay") void this.repeat(run);
+    if (name === "next-card" && run.phase === "waiting" && !run.busy && !run.shout && !run.wrongShout
+      && run.round.canDraw && run.cue?.getSnapshot() !== "listening") void this.call(run);
     if (name === "shout") this.requestShout(run);
     if (name === "read" && run.phase === "reading" && typeof value === "string") this.dialogue.choose(value);
     if (name === "mic" && run.phase === "reading") {

@@ -175,12 +175,18 @@ export class BilliardsMode implements GameMode {
     this.host.entered(this.id);
     this.saidYourTurn = false;
     this.host.rig.mode = "stage";
-    this.newRack(isGroup(option) ? option : null);
+    this.newRack(isGroup(option) ? option : null, option === "cabinet");
     return true;
   }
 
-  private newRack(group: Group | null) {
+  private newRack(group: Group | null, fromCabinet = false) {
     const seed = 401 + (useStore.getState().progress.play?.games?.billiards ?? 0);
+    if (fromCabinet) {
+      // frameView restores each actor only if it fits clear of the table and controls.
+      this.host.player().root.visible = false;
+      const owner = this.world.tina();
+      if (owner) owner.root.visible = false;
+    }
     this.host.rig.stage = tableStage();
     this.host.rig.stageSnap();
     countPlay("games", this.id);
@@ -713,9 +719,9 @@ export class BilliardsMode implements GameMode {
       this.host.player().root.visible = true;
       const tina = this.world.tina();
       if (tina) tina.root.visible = true;
-      return;
+      return false;
     }
-    if (!free || !width || !height || free.height < 10) return;
+    if (!free || !width || !height || free.width <= 12 || free.height <= 12) return false;
     const camera = this.host.rig.cam;
     camera.zoom = 1;
     camera.clearViewOffset();
@@ -737,6 +743,8 @@ export class BilliardsMode implements GameMode {
       actor.root.visible = clearsTable && body.top >= free.top && body.bottom <= free.top + free.height
         && (!this.aiming || body.right <= free.left + free.width);
     }
+    return table.left >= free.left && table.right <= free.left + free.width
+      && table.top >= free.top && table.bottom <= free.top + free.height;
   }
 
   private tableBounds(w: number, h: number) { return this.projectBox(this.frameBox, w, h); }

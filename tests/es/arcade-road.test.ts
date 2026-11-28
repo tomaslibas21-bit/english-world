@@ -1,5 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { audio } from "../../src/game/audio";
+import { cabinetPose } from "../../src/game/arcade/cabinets";
+import { ArcadeMode, useArcade } from "../../src/game/arcade/mode";
+import { ModeRegistry, type ModeScreen } from "../../src/game/kit/modes";
 import { RoadEntry, type RoadHost } from "../../src/game/road/entry";
 import { RoadMode } from "../../src/game/road/mode";
 import { useRoad } from "../../src/game/road/store";
@@ -31,6 +34,34 @@ it("releases Road while its indoor chunk is pending and ignores the late complet
   expect(briefing).not.toHaveBeenCalled();
   expect(h.left).toHaveBeenCalledOnce();
   expect(h.place).not.toHaveBeenCalled();
+});
+
+it("returns a cancelled Road load to its own cabinet with the radio released", async () => {
+  let screen: ModeScreen | null = null;
+  const modes = new ModeRegistry({ read: () => screen, set: (value) => { screen = value; } });
+  const h: RoadHost = {
+    ...host(), player: () => ({ root: { position: cabinetPose("road") } }) as unknown as ReturnType<RoadHost["player"]>,
+    approach: vi.fn(),
+    cabinetAvailable: () => useArcade.getState().playing === "road",
+    entered: (id) => modes.entered(id), owns: (id) => modes.owns(id),
+    left: (id) => { modes.left(id); arcade.returnedFrom(id); },
+  };
+  const room = { here: () => true, place: vi.fn(), start: modes.start.bind(modes), holdRadio: vi.fn(), refocus: vi.fn(), visit: vi.fn() };
+  const arcade = new ArcadeMode(h, room);
+  modes.register(arcade);
+  modes.register(new RoadEntry(h));
+  vi.spyOn(audio, "sfx").mockImplementation(() => {});
+  expect(modes.start("arcade")).toBe(true);
+  arcade.action("play");
+  expect(useRoad.getState().loadingCabinet).toBe(true);
+  expect(modes.input(key)).toBe(true);
+  await vi.dynamicImportSettled();
+  expect(screen).toMatchObject({ id: "arcade" });
+  expect(useArcade.getState()).toMatchObject({ cabinet: "road", playing: null, handoff: null, change: null });
+  expect(room.place).toHaveBeenCalledOnce();
+  expect(room.place).toHaveBeenCalledWith(cabinetPose("road"));
+  expect(room.holdRadio.mock.calls).toEqual([[true], [false]]);
+  modes.dispose();
 });
 
 it("keeps an empty phrase pool escapable and ignores a pool resolved after cancellation", async () => {

@@ -1736,7 +1736,7 @@ export class Game implements GameApi {
     if (k === "p") st.setHud({ panel: "phone" });
     if (k === "g") this.autoWalkToObjective();
     if (k === "r" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) radio.power();
-    if (k === "escape") st.setHud({ panel: "settings" });
+    if (k === "escape" && !e.repeat) st.setHud({ panel: "settings" });
   };
   private onKeyUp = (e: KeyboardEvent) => {
     const key = e.key.toLowerCase();
@@ -3703,8 +3703,9 @@ export class Game implements GameApi {
     // The rig can finish blending during update and still draw the final frame of the taxi shot.
     const taxiShot = this.rig.hasTaxiShot;
     const actorTalk = talking && !!this.talkNpc && this.rig.mode === "talk";
+    const readingCabinet = mode?.id === "arcade";
     if (actorTalk) this.talkCamera?.update(dt);
-    else this.rig.update(dt, this.heading, speed > 0.7, true, (st.settings.cameraFollow || !!riding) && !this.pointer.down,
+    else if (!readingCabinet) this.rig.update(dt, this.heading, speed > 0.7, true, (st.settings.cameraFollow || !!riding) && !this.pointer.down,
       w <= 600 && w < h && !blocked && !riding && !this.swimming && !this.zone.interior && !this.cave && !this.aloft && !this.modes.engaged);
     // The snorkel rig sees the same bay below its surface without putting the character in free-swim state.
     const tourSurface = this.cenoteTour?.surface;
@@ -3720,7 +3721,7 @@ export class Game implements GameApi {
     const greetingLift = mode === this.taxi && st.hud.showTouch && (sideways || w <= 600) ? this.taxi?.greetingLift ?? 0 : 0;
     // Walking, tree and mode lenses ease through the rig. Actor talk owns its validated lens. At a car's wheel in town
     // the speed feel (rides/speedFeel.ts) presents the eased lens.
-    if (!actorTalk) {
+    if (!actorTalk && !readingCabinet) {
       const { cam } = this.rig, follow = this.rig.mode === "follow", car = riding?.kind === "car";
       const fov = this.rig.fovFor(w, h, follow && !car && this.vel.lengthSq() > 30)
         + (follow ? (car ? 0 : this.rideFov) + greetingLift * (sideways ? 12 : 10 + 16 * this.shortGreeting(w, h)) : 0);
@@ -3745,7 +3746,7 @@ export class Game implements GameApi {
     CUT.b.value.copy(this.chest);
     CUT.r.value = this.rig.mode === "follow" && !this.zone.interior ? 0.55 : 0;
     // Preserve the tree and mode offsets, and the lower walking composition on phones.
-    if (!actorTalk) {
+    if (!actorTalk && !readingCabinet) {
       if (talking && this.talkTree) {
         const wide = w > 900 && !sideways;
         // Match the conversation's visible picture area, including scenes-off 3D conversations.
@@ -3753,7 +3754,12 @@ export class Game implements GameApi {
         this.rig.applyViewShift(w, h, sideways ? w * 0.375 : wide ? Math.min(w * 0.22, 380) : 0,
           wide || sideways ? 0 : (h - pictureHeight) / 2);
       } else if (mode === this.billiards) {
-        this.billiards.frameView(w, h, document.querySelector(".bl-table-pad")?.getBoundingClientRect());
+        const pad = document.querySelector(".bl-table-pad");
+        const fitted = this.billiards.frameView(w, h, pad?.getBoundingClientRect());
+        // React can mount the controls after the camera moves. Keep the cabinet up until the
+        // question is visible and the rail box has been projected into the actual input area.
+        if (fitted && useArcade.getState().handoff === "waiting" && document.querySelector(".bl-panel > *"))
+          useArcade.setState({ handoff: "fitted" });
       } else if (this.barista && mode === this.barista) {
         const bottom = document.querySelector(".barista-bottom, .barista-result .mode-score-card")?.getBoundingClientRect().top;
         this.barista.frameView(w, h, bottom ?? h, document.querySelector<HTMLElement>(".barista-cue"),

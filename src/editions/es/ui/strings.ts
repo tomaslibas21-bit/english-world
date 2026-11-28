@@ -1156,6 +1156,7 @@ export const STRINGS: Record<string, string> = {
   "Kalbantis akmuo": "A speaking stone",
   "Akmuo kalba. Ką jis sako?": "The stone speaks. What does it say?",
   "Klausyti dar kartą": "Listen again",
+  "Kita korta": "Next card",
   "Rodyti žodžius": "Show the words",
   "Pasirink, ką tai reiškia:": "Choose what it means:",
   "arba": "or",

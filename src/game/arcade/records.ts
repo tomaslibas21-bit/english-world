@@ -56,6 +56,16 @@ export function arcadeRecord(id: TownGame | Cabinet, progress: Progress) {
   return { label: id === "barista" ? L("Pradėtos pamainos") : L("Pradėti žaidimai"), value: readPlayStats(progress).games[id] ?? 0 };
 }
 
+export const isArcadeBest = (id: TownGame | Cabinet) => id === "road" || id === "sea" || id === "pool";
+
+export type ArcadeRecordChange = { id: Cabinet; previous: number; value: number; best: boolean };
+
+export function compareArcadeRecord(id: Cabinet, before: string | number, after: string | number): ArcadeRecordChange | null {
+  const best = isArcadeBest(id);
+  if (typeof after !== "number" || before === after || (best && typeof before === "number" && after < before)) return null;
+  return { id, previous: typeof before === "number" ? before : 0, value: after, best };
+}
+
 const pointUnits = ["taškas", "taškai", "taškų"] as const;
 const gameUnits = ["žaidimas", "žaidimai", "žaidimų"] as const;
 const shiftUnits = ["pamaina", "pamainos", "pamainų"] as const;

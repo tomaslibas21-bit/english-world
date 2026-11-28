@@ -15,6 +15,7 @@ import { Colliders } from "../../src/game/world/util";
 import { CameraRig } from "../../src/game/camera";
 import { TABLE_X, TABLE_Z, TINA_HOME } from "../../src/game/billiards/table";
 import { emptyPlayStats } from "../../src/state/playStats";
+import { useStore } from "../../src/state/store";
 import { type Progress } from "../../src/state/progress";
 import { getInterior } from "../../src/game/world/interiors";
 import { townCanvasDocument } from "../../tools/town-canvas-stub";
@@ -78,6 +79,10 @@ it("shows this town's titles and the current helper", () => {
   expect(CABINETS.road.title).toBe("Carretera del Desierto");
   expect(CABINETS.billiards.title).toBe("Billar");
   expect(TOWN_GAMES.billiards).toEqual(["loteria", "barista", "gym", "pool"]);
+  for (const rows of Object.values(TOWN_GAMES)) {
+    expect(new Set(rows).size).toBe(4);
+    expect(rows.every((id) => TOWN_DETAILS[id].title && TOWN_DETAILS[id].place)).toBe(true);
+  }
   expect(TOWN_DETAILS.pool.title).toBe("Juego de pelota en la alberca");
   expect(CABINETS.billiards.helper).toBe(HL === "lt" ? "Biliardas" : "Billiards");
 });
@@ -127,6 +132,7 @@ it("counts only distinct album finds, surf waves and native starts, including in
   expect(p).toEqual(original);
   expect(prerequisite("loteria", p)).toBeUndefined();
   expect(prerequisite("pool", p)).toMatch(/Vale/);
+  expect(prerequisite("billiards", p)).toBeUndefined();
   expect(prerequisite("barista", p)).toMatch(/kavinėje|café/);
   for (const id of ["x09-alberca", "s72-cafe"]) p.sits[id] = { completions: 1 } as Progress["sits"][string];
   expect(prerequisite("pool", p)).toBeUndefined();
@@ -177,11 +183,53 @@ describe("cabinet handoff", () => {
       modes.start("arcade"); arcade.action("list"); arcade.action("select", selected);
       arcade.action("back");
       expect(useArcade.getState()).toMatchObject({ page: "list", selected });
-      arcade.action("select", selected); arcade.action("play"); arcade.action("visit");
+      arcade.action("select", selected);
+      expect(room.visit).not.toHaveBeenCalledWith(selected);
+      arcade.action("visit", selected); arcade.action("visit", selected);
       expect(room.visit).toHaveBeenLastCalledWith(selected);
       expect(screen()).toBeUndefined();
     }
     expect(starts()).toBe(0);
+    expect(room.visit).toHaveBeenCalledTimes(4);
     expect(room.holdRadio).not.toHaveBeenCalled();
+  });
+
+  it("does not switch to the hotel ride when Billar launches from its expanded row", () => {
+    const { modes, arcade, room, screen } = session("billiards");
+    const saved = useStore.getState().progress;
+    const plays = { ...emptyPlayStats(), games: { pool: 7, billiards: 0 } };
+    try {
+      useStore.setState({ progress: { ...saved, play: plays, pool: { best: 8, rounds: 5, rulesHeard: true } } });
+      modes.start("arcade");
+      arcade.action("select", "pool"); arcade.action("visit", "loteria");
+      expect(screen()).toBe("arcade");
+      arcade.action("play");
+      expect(screen()).toBe("billiards");
+      expect(room.visit).not.toHaveBeenCalled();
+      useStore.setState({ progress: { ...saved, play: { ...plays, games: { pool: 7, billiards: 1 } },
+        pool: { best: 11, rounds: 6, rulesHeard: true } } });
+      modes.exit();
+      expect(useArcade.getState().change).toEqual({ id: "billiards", previous: 0, value: 1, best: false });
+      expect(arcadeRecord("pool", useStore.getState().progress).value).toBe(11);
+      modes.exit();
+    } finally {
+      useStore.setState({ progress: saved });
+    }
+  });
+
+  it("does not decorate a return with an unchanged Road best or the new Sea best", () => {
+    const values = new Map<string, string>();
+    vi.stubGlobal("localStorage", { getItem: (k: string) => values.get(k), setItem: (k: string, v: string) => values.set(k, v) });
+    const { modes, arcade } = session("road");
+    saveBest("puerto-colibri", { points: 65, frames: [] });
+    modes.start("arcade"); arcade.action("play");
+    saveBest("puerto-colibri", { points: 137, frames: [] }, undefined, undefined, "sea");
+    modes.exit();
+    expect(useArcade.getState().change).toBeNull();
+    arcade.action("play");
+    saveBest("puerto-colibri", { points: 76, frames: [] });
+    modes.exit();
+    expect(useArcade.getState().change).toEqual({ id: "road", previous: 65, value: 76, best: true });
+    modes.exit();
   });
 });

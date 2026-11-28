@@ -1,6 +1,6 @@
 import { GameExit } from "./kit/GameExit";
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { LOTERIA_SITUATION, LOTERIA_UI as words, TONA_LT, type LoteriaCard } from "../editions/es/content/loteria";
+import { LOTERIA_DECK, LOTERIA_SITUATION, LOTERIA_UI as words, TONA_LT, type LoteriaCard } from "../editions/es/content/loteria";
 import { speechSupported } from "../convo/speech";
 import { game } from "../game/gameRef";
 import type { KitLine } from "../game/kit/dialogue";
@@ -19,6 +19,7 @@ import "./loteria.css";
 
 const act = (name: string, value?: string | boolean) => game?.modeAction("loteria", name, value);
 const source = { situationId: LOTERIA_SITUATION };
+const nextCard = L("Kita korta");
 const palette = ["#f2d3ac", "#e2bbbd", "#c8dcbd", "#c3d8df", "#e5ccdd", "#ecdba0"];
 const isCorner = (index: number) => CORNERS.some((corner) => corner === index);
 const picture = (card: LoteriaCard) => `${import.meta.env.BASE_URL}loteria/${card.id}.webp`;
@@ -151,6 +152,15 @@ export function LoteriaOverlay({ touch }: { touch: boolean }) {
               <SayIt game="loteria" cue={sayIt} />
               <button type="button" className="loteria-small-button" disabled={!replay} onClick={() => act("replay")}>
                 <Icon name="speaker" size={16} /> {L("Klausyti dar kartą")} <Shortcut touch={touch}>R</Shortcut>
+              </button>
+              <button type="button" className="loteria-stack" aria-label={nextCard} title={nextCard}
+                disabled={!replay || called.length >= LOTERIA_DECK.length} onClick={() => act("next-card")}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" && event.key !== " ") return;
+                  event.stopPropagation();
+                  if (event.repeat) event.preventDefault();
+                }}>
+                <span className="loteria-card-back" style={BACK_ART} aria-hidden="true" />
               </button>
             </div>
           </>}

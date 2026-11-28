@@ -96,6 +96,12 @@
 }
 .loteria-play .loteria-small-button { background: #f8e0b7; font-size: 14px; min-height: 30px; }
 .loteria-small-button:disabled { opacity: .55; }
+.loteria-stack {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 4px;
+  border: 1px solid #c39166; border-radius: 8px; background: #f8e0b7; cursor: pointer; touch-action: manipulation;
+}
+.loteria-stack .loteria-card-back { width: 23px; height: 30px; border-width: 2px; border-radius: 3px; box-shadow: 2px 2px #74313b, 3px 3px #f9ddb1; }
+.loteria-stack:disabled { opacity: .55; cursor: default; }
 .loteria-board-panel {
   grid-column: 2;
   grid-row: 1 / 3;

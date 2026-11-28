@@ -74,10 +74,11 @@ export class LoteriaRoundState {
   get current() { return this.called.at(-1); }
   get faceDown() { return this.hidden; }
   get pattern() { return winningPattern(this.kind, this.covered); }
+  get canDraw() { return !this.winner && this.called.length < this.deck.length && this.neighborSettled === this.called.length; }
 
   draw() {
+    if (!this.canDraw) return;
     const card = this.deck[this.called.length];
-    if (!card || this.winner || this.neighborSettled !== this.called.length) return;
     this.called.push(card);
     this.calledIds.add(card.id);
     this.hidden = listenStage(this.index, this.called.length) === "ear";

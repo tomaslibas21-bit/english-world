@@ -1,6 +1,6 @@
 import { GameExit } from "./kit/GameExit";
 import { useRoad } from "../game/road/store";
-import { RETURN_TO_ARCADE } from "../game/arcade/mode";
+import { RETURN_TO_ARCADE, useArcade } from "../game/arcade/mode";
 import { useReviewDay } from "./useReviewDay";
 import { BackpackTool } from "./BackpackTool";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
@@ -78,6 +78,7 @@ const RIDE_ARROWS = () => <><kbd><Icon name="arrowUp" size="1em" strokeWidth={2.
 
 const FriendMeeting = lazy(() => import("./FriendMeeting"));
 const BilliardsOverlay = lazy(() => import("./Billiards").then(({ BilliardsOverlay }) => ({ default: BilliardsOverlay })));
+const ArcadeOverlay = lazy(() => import("./Arcade"));
 const GymOverlay = lazy(() => import("./Gym"));
 const KaraokeOverlay = lazy(() => import("./KaraokePicker").then(({ KaraokeOverlay }) => ({ default: KaraokeOverlay })));
 function cenoteTourOverlay() {
@@ -97,7 +98,7 @@ const BaristaOffer = lazy(() => import("./Barista").then(({ BaristaOffer }) => (
 const PhotoWalkOverlay = lazy(() => import("./PhotoWalk").then(({ PhotoWalkOverlay }) => ({ default: PhotoWalkOverlay })));
 const DirectionsCard = lazy(() => import("./PhotoWalk").then(({ DirectionsCard }) => ({ default: DirectionsCard })));
 const StreetBubbles = lazy(() => import("./street/StreetBubbles"));
-const modeOverlays: Record<string, ComponentType<{ touch: boolean }>> = { arcade: lazy(() => import("./Arcade")), photowalk: PhotoWalkOverlay, taxi: TaxiOverlay, barista: BaristaOverlay, pool: PoolOverlay, loteria: LoteriaOverlay, billiards: BilliardsOverlay, "cenote-tour": cenoteTourOverlay(), gym: GymOverlay, karaoke: KaraokeOverlay };
+const modeOverlays: Record<string, ComponentType<{ touch: boolean }>> = { photowalk: PhotoWalkOverlay, taxi: TaxiOverlay, barista: BaristaOverlay, pool: PoolOverlay, loteria: LoteriaOverlay, billiards: BilliardsOverlay, "cenote-tour": cenoteTourOverlay(), gym: GymOverlay, karaoke: KaraokeOverlay };
 
 function StreetBubbleLayer() {
   const marker = useStreet((s) => s.marker);
@@ -117,6 +118,7 @@ export function Hud() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawerTitleOnly = EDITION.id === "es" && layout !== "full" && (drawerOpen || hud.panel === "phrasebook");
   const loadingCabinet = useRoad((s) => s.loadingCabinet);
+  const arcadeHandoff = useArcade((s) => !!s.handoff);
   const surfing = useSurf((s) => s.active);
   const picking = useSurf((s) => s.picking);
   const baristaOffered = useBarista((s) => s.offered);
@@ -176,8 +178,9 @@ export function Hud() {
     const tools = id !== "arcade" && !road && !sea && !gym && !cenote && id !== "barista" && id !== "loteria" && id !== "billiards" && id !== "photowalk" && id !== "karaoke";
     return (
       <div className={"hud mode-hud" + (road ? " road-mode" : sea ? " sea-mode" : "") + (touch ? " has-touch" : "")} onKeyDown={keepKeysOnHudButtons}>
+        {(id === "arcade" || id === "billiards" && arcadeHandoff) && <Suspense><ArcadeOverlay /></Suspense>}
         {road && loadingCabinet && <div className="arcade-loading" data-pad-scope="choice">
-          <strong role="status">{L("Įkeliama…")}</strong><button className="btn" autoFocus data-pad-back onClick={() => game?.modeExit()}>{RETURN_TO_ARCADE}</button>
+          <strong role="status">{L("Įkeliama…")}</strong><GameExit corner label={RETURN_TO_ARCADE} autoFocus onClick={() => game?.modeExit()} />
         </div>}
         {(!hud.panel || sea) && Overlay && <Suspense fallback={gym && hud.modeScreen.exitLabel
           ? <GameExit corner label={hud.modeScreen.exitLabel} data-gym-action="exit" aria-keyshortcuts="Escape" onClick={() => game?.modeExit()} /> : null}>

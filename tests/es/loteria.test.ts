@@ -304,6 +304,16 @@ it("launches from the queued chat event, reads a winning line, restarts at corne
       const sightline = new Raycaster(eye, toHolder.clone().normalize(), 0, toHolder.length());
       expect(sightline.intersectObject(caller)).toHaveLength(0);
     }
+    mode.action("next-card");
+    expect(useLoteria.getState().called).toHaveLength(0);
+    await tick(() => useLoteria.getState().phase === "waiting");
+    const firstCall = useLoteria.getState().current;
+    const firstCell = useLoteria.getState().board.findIndex((card) => card.id === firstCall?.id);
+    if (firstCell >= 0) mode.action("cover", String(firstCell));
+    mode.action("next-card"); mode.action("next-card");
+    await tick(() => useLoteria.getState().phase === "waiting");
+    expect(useLoteria.getState().called).toHaveLength(2);
+    expect(useLoteria.getState().current).not.toBe(firstCall);
     await tick(() => {
       const { board, current, phase, ready } = useLoteria.getState();
       if (phase === "waiting") {

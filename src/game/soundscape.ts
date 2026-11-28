@@ -110,6 +110,8 @@ export interface SampleDef { files: readonly string[]; gain: number; synth?: Syn
 const takes = (stem: string, n: number) => Array.from({ length: n }, (_, i) => `${stem}-${i + 1}.mp3`);
 
 export const SAMPLES = {
+  arcadeSelect: { files: takes("arcade-tick", 3), gain: 0.36, synth: "tick" },
+  arcadeLaunch: { files: takes("arcade-launch", 1), gain: 0.4, synth: "coin" },
   coffeePour: { files: takes("espresso-pour", 2), gain: 0.085 },
   cupTap: { files: takes("cup-set", 3), gain: 0.105 },
   baristaMilk: { files: takes("milk-pour", 2), gain: 0.075, synth: "baristaMilkPour" },
@@ -174,6 +176,7 @@ export const isSample = (name: string): name is SampleName => Object.prototype.h
 
 /** The takes a mini-game loads as it starts (audio.preload), so its first move already sounds recorded. */
 export const MODE_SAMPLES: Record<string, readonly SampleName[]> = {
+  arcade: ["arcadeSelect", "arcadeLaunch"],
   barista: ["coffeePour", "cupTap", "baristaMilk", "baristaBox", "baristaLid", "baristaRegister"],
   gym: ["matThump", "matPalm", "gymRight", "gymWrong", "gymFinish"],
   billiards: ["cueStrike", "poolClick", "poolCushion", "poolDrop", "breakShot", "chalk", "winSting"],
