@@ -146,8 +146,9 @@ class BaristaMode implements GameMode {
 
   start(option?: string) {
     const debug = import.meta.env.DEV && option === "debug";
-    if (this.run || !this.café.room() || !this.host.canStart(true) || (!debug && !this.available())) return false;
-    if (debug || option === "conversation") {
+    const review = import.meta.env.VITE_BOOK_REVIEW === "1" && option === "review";
+    if (this.run || !this.café.room() || !this.host.canStart(true) || (!debug && !review && !this.available())) return false;
+    if (debug || review || option === "conversation") {
       const started = this.begin();
       if (started) this.host.entered(this.id);
       return started;

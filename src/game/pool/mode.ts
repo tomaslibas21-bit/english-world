@@ -168,8 +168,9 @@ class PoolMode implements GameMode {
 
   event(name: string) { if (name === this.id) return this.id; }
 
-  start() {
+  start(option?: string) {
     if (this.active || !this.host.canStart()) return false;
+    const firstServe = import.meta.env.VITE_BOOK_REVIEW === "1" && option === "review";
     prefetchSituations([POOL_SITUATION]);
     this.phase = "entering";
     const fading = this.host.fade(() => {
@@ -187,13 +188,13 @@ class PoolMode implements GameMode {
       this.host.rig.mode = "stage";
       this.frameCamera();
       this.host.rig.stageSnap();
-      this.opening();
+      this.opening(firstServe);
     });
     if (!fading) this.phase = null;
     return fading;
   }
 
-  private opening() {
+  private opening(firstServe = false) {
     const saved = poolSave(useStore.getState().progress);
     this.phase = "opening";
     this.clock = 0;
@@ -201,7 +202,7 @@ class PoolMode implements GameMode {
     this.helpLevel = Math.min(2, Math.max(0, saved.rounds - 1));
     this.notice = null;
     this.noticeUntil = 0;
-    this.taught = !saved.rulesHeard;
+    this.taught = !firstServe && !saved.rulesHeard;
     this.firstPass = true;
     this.previousDirection = undefined;
     this.aim = null;
@@ -218,7 +219,8 @@ class PoolMode implements GameMode {
     this.dropAt = -Infinity;
     this.holdBall("vale");
     resetPoolUi();
-    if (this.taught) this.sequence(["pl_rules", "pl_rules2", "pl_start"]);
+    if (firstServe) this.nextPhaseAt = 0;
+    else if (this.taught) this.sequence(["pl_rules", "pl_rules2", "pl_start"]);
     else this.sequence(["pl_start"]);
     countPlay("games", this.id);
   }

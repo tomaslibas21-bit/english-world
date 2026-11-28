@@ -37,7 +37,7 @@ import { CAR, CAR_DRIFT, BOAT_DRIFT, BOAT, BAY_EDGE, controlsFrom, pointAndGo, t
 import { RIDES } from "./world/rides";
 import { ROAD_EDITION, ROAD_UI } from "../content/road";
 import { cabinetNear, cabinetPose, type TownGame } from "./arcade/cabinets";
-import type { ReviewGo } from "./arcade/reviewGo";
+import { REVIEW_START, type ReviewGo, type ReviewStart } from "./arcade/reviewGo";
 import { ArcadeMode, useArcade } from "./arcade/mode";
 import { isPhoneDevice, reducedMotion, richFx } from "./quality";
 import { RUINS, ruinsGround } from "./world/mexican";
@@ -85,7 +85,7 @@ import { createPoolMode } from "./pool/mode";
 import { GYM_ENTRY } from "../content/gym-entry";
 import { createGymMode } from "./gym/entry";
 import { CinemaMode } from "./cinema/mode";
-import { CINEMA_SEAT, CINEMA_TICKETS } from "./cinema/program";
+import { CINEMA_TICKETS } from "./cinema/program";
 import { GYM_MAT } from "./world/gymMat";
 import { createLoteriaMode, type LoteriaMode } from "./loteria/mode";
 import { loteriaDusk } from "./loteria/scene";
@@ -2688,13 +2688,12 @@ export class Game implements GameApi {
 
   /** Into the grotto by one of its ways (cave/grounds.ts): where that way comes out inside, dropped from above if it is
    *  the sinkhole. */
-  private enterCave(wayId: string, onEntered?: () => void) {
+  private enterCave(wayId: string, onEntered?: () => void, spawn = SPAWNS[wayId]) {
     if (this.transitioning || this.caveLoading || !caveWays().some((w) => w.id === wayId)) return;
-    const sp = SPAWNS[wayId];
     this.caveVia = wayId;
-    this.dropIn = sp.drop ?? 0;
+    this.dropIn = spawn.drop ?? 0;
     useStore.getState().dismissCaveApproachToasts();
-    this.enterZone(CAVE_ZONE, { x: sp.x, z: sp.z, rot: sp.rot }, false, "in", onEntered);
+    this.enterZone(CAVE_ZONE, spawn, false, "in", onEntered);
   }
 
   exitCaveExpedition() {
@@ -3099,7 +3098,7 @@ export class Game implements GameApi {
     }
   };
 
-  private startSession(sit: SituationDef, actor: NpcActor | null, introOverride?: string) {
+  private startSession(sit: SituationDef, actor: NpcActor | null, introOverride?: string, firstChoice = false) {
     this.cave?.close();
     this.releaseStoneFraming();
     this.leaveBench();
@@ -3150,7 +3149,7 @@ export class Game implements GameApi {
       onEnd: (s, completed) => this.endSession(s, completed),
     }, introOverride);
     this.session = session;
-    this.session.begin();
+    void this.session.begin(firstChoice);
     if (actor) this.startTalkCamera(session, actor);
   }
 
@@ -3455,59 +3454,134 @@ export class Game implements GameApi {
     return o ? { x: o.ax ?? o.x, z: (o.az ?? o.z) + 2.5, rot: Math.PI } : null;
   }
 
-  private visitArcadeGame(id: TownGame, instant = false) {
+  private visitArcadeGame(id: TownGame, instant = false, onEntered?: () => void) {
+    const enter = (zone: string, spawn: { x: number; z: number; rot: number }) =>
+      this.enterZone(zone, spawn, instant, undefined, onEntered);
     switch (id) {
       case "barista":
-        if (this.barista?.available()) this.enterZone(BARISTA_CONVERSATION.location, BARISTA_PROMPT, instant);
-        else this.visitArcadeHost(BARISTA_CONVERSATION.situation, instant);
+        if (this.barista?.available()) enter(BARISTA_CONVERSATION.location, BARISTA_PROMPT);
+        else this.visitArcadeHost(BARISTA_CONVERSATION.situation, instant, onEntered);
         break;
-      case "photowalk": this.visitArcadeHost(PHOTO_WALK_SITUATION, instant); break;
-      case "gym": this.enterZone(GYM_ENTRY.location, { ...GYM_MAT, rot: Math.PI / 2 }, instant); break;
-      case "surf": if (SURF_SPOT) this.enterZone("town", SURF_SPOT.start, instant); break;
-      case "taxi": this.enterZone("town", TAXI_APPROACH, instant); break;
-      case "loteria": this.enterZone("town", LOTERIA_APPROACH, instant); break;
+      case "photowalk": this.visitArcadeHost(PHOTO_WALK_SITUATION, instant, onEntered); break;
+      case "gym": enter(GYM_ENTRY.location, { ...GYM_MAT, rot: Math.PI / 2 }); break;
+      case "surf": if (SURF_SPOT) enter("town", SURF_SPOT.start); break;
+      case "taxi": enter("town", TAXI_APPROACH); break;
+      case "loteria": enter("town", LOTERIA_APPROACH); break;
       case "pool": {
         const spot = sitProgress(useStore.getState().progress, POOL_SITUATION).completions ? POOL_CIRCLE.learner : POOL_TALK;
-        this.enterZone("town", { ...spot, rot: Math.PI }, instant);
+        enter("town", { ...spot, rot: Math.PI });
         break;
       }
       case "sea": {
         const beach = this.rides.find("playa")!.home;
         const shore = inFrontOf(beach.x, beach.z, beach.rot + Math.PI, BOAT.half + 0.7);
-        this.enterZone("town", this.rides.boatApproach(shore.x, shore.z) ?? shore, instant);
+        enter("town", this.rides.boatApproach(shore.x, shore.z) ?? shore);
         break;
       }
     }
   }
 
-  private visitArcadeHost(situation: string, instant = false) {
+  private visitArcadeHost(situation: string, instant = false, onEntered?: () => void) {
     const arrival = this.scenarioArrival(SITUATION_BY_ID[situation]);
-    if (arrival?.spawn) this.enterZone(arrival.zone, arrival.spawn, instant);
+    if (arrival?.spawn) this.enterZone(arrival.zone, arrival.spawn, instant, undefined, onEntered);
   }
 
-  /** Review builds only (?go=…, src/game/arcade/reviewGo.ts): straight to the cantina's cabinets, a cabinet's game
-   *  started the way the cabinet starts it, where the arcade list's "visit" goes, or one of a few other places. */
+  /** Review builds only: place the player at the activity, then launch it once the town's fade releases input. */
   reviewGo(go: ReviewGo) {
     if (import.meta.env.VITE_BOOK_REVIEW !== "1" || this.disposed) return;
-    useStore.getState().setHud({ panel: null });
-    this.modes.exit(true);
-    if (go === "arcade") {
-      const road = cabinetPose("road"), pool = cabinetPose("billiards");
-      this.enterZone(BILLIARDS_PLACE, { x: (road.x + pool.x) / 2, z: (road.z + pool.z) / 2, rot: road.rot }, true);
-    } else if (go === "road" || go === "billiards") {
-      this.enterZone(BILLIARDS_PLACE, cabinetPose(go), true);
-      if (this.modes.start("arcade")) this.arcade?.action("play");
-    } else if (go === "cenote") this.visitArcadeHost("x14-cenote", true);
-    else if (go === "ruins") this.visitArcadeHost("x06-custodio", true);
-    else if (go === "grotto") {
-      const way = preferredCaveEntry();
-      if (way) this.enterCave(way.id);
-    } else if (go === "karaoke") {
-      const { x, z } = KARAOKE_PROMPT;
-      this.enterZone(KARAOKE_PLACE, { x, z, rot: Math.atan2(KARAOKE_MARK.x - x, KARAOKE_MARK.z - z) }, true);
-    } else if (go === "cinema") {
-      this.enterZone("museum", { x: CINEMA_SEAT.approachX, z: CINEMA_SEAT.z, rot: -Math.PI / 2 }, true);
-    } else this.visitArcadeGame(go, true);
+    this.afterReviewFade(() => {
+      useStore.getState().setHud({ panel: null });
+      this.modes.exit(true);
+      const start = REVIEW_START[go];
+      const launch = () => this.afterReviewFade(() => this.startReviewGame(start));
+      switch (start.kind) {
+        case "picker": {
+          const road = cabinetPose("road"), pool = cabinetPose("billiards");
+          this.enterZone(BILLIARDS_PLACE, { x: (road.x + pool.x) / 2, z: (road.z + pool.z) / 2, rot: road.rot }, true);
+          return;
+        }
+        case "cabinet": this.enterZone(BILLIARDS_PLACE, cabinetPose(start.id), true, undefined, launch); return;
+        case "cenote":
+          if (this.cenoteTour) this.enterZone("town", this.cenoteTour.home, true, undefined, launch);
+          return;
+        case "conversation": this.visitArcadeHost(start.situation, true, launch); return;
+        case "glyph": this.reviewGrotto(); return;
+        case "sea":
+        case "photo":
+        case "mode": {
+          switch (start.id) {
+            case "barista": this.enterZone(BARISTA_CONVERSATION.location, BARISTA_PROMPT, true, undefined, launch); break;
+            case "pool": this.enterZone("town", { ...POOL_CIRCLE.learner, rot: Math.PI }, true, undefined, launch); break;
+            case "karaoke": {
+              const { x, z } = KARAOKE_PROMPT;
+              this.enterZone(KARAOKE_PLACE, { x, z, rot: Math.atan2(KARAOKE_MARK.x - x, KARAOKE_MARK.z - z) }, true, undefined, launch);
+              break;
+            }
+            default: this.visitArcadeGame(start.id, true, launch);
+          }
+        }
+      }
+    });
+  }
+
+  private afterReviewFade(run: () => void | boolean, attempt = 0) {
+    if (this.disposed) return;
+    if (!this.transitioning && run() !== false) return;
+    if (attempt < 50) this.afterZoneDelay(() => this.afterReviewFade(run, attempt + 1), 200);
+  }
+
+  private startReviewGame(start: ReviewStart) {
+    switch (start.kind) {
+      case "cabinet":
+        if (this.modes.start("arcade")) this.arcade?.action("play");
+        break;
+      case "mode": this.modes.start(start.id, start.option); break;
+      case "sea": this.reviewSea(start.id); break;
+      case "photo":
+        this.modes.event(start.id, undefined);
+        this.modes.start(start.id, start.option);
+        break;
+      case "cenote":
+      case "conversation": {
+        const zone = this.zoneRevision;
+        whenLoaded(start.situation, (def) => {
+          if (start.kind === "cenote") this.modes.start(start.id, start.option);
+          else {
+            const actor = this.npcs.find(({ id }) => id === def.npc);
+            if (actor) this.startSession(def, actor, undefined, true);
+          }
+        }, () => !this.disposed && !this.transitioning && this.zoneRevision === zone && !this.session?.active);
+        break;
+      }
+    }
+  }
+
+  private reviewGrotto() {
+    const way = preferredCaveEntry();
+    if (!way) return;
+    const saved = useStore.getState().progress.cave;
+    const stones = CHAMBERS.flatMap(({ stones }) => stones);
+    const stone = (saved?.heart ? undefined : stones.find(({ id }) => !saved?.lit.includes(id))) ?? stones[0];
+    const spawn = inFrontOf(stone.x, stone.z, stone.rot, 1.5);
+    this.enterCave(way.id, () => this.afterReviewFade(() => {
+      if (!this.cave) return;
+      this.openGlyph(stone.id);
+      return useStore.getState().hud.glyph?.id === stone.id;
+    }), spawn);
+  }
+
+  private reviewSea(id: string) {
+    const boat = this.rides.find("playa"), sea = this.sea;
+    if (!boat || !sea || !this.boardRide(boat)) return;
+    this.afterReviewFade(() => {
+      if (this.rides.riding !== boat) return;
+      if (this.rides.phase !== "on" || !sea.debug().ready) return false;
+      // Arrive at the open-water trigger under way, so the usual sea handoff takes over.
+      this.rides.resetPosition(boat, { x: boat.m.x, z: BAY.z0 + BOAT.half - 0.1, rot: Math.PI });
+      boat.m.speed = 3;
+      this.snapSeaBoat(boat);
+      if (this.modes.start(id)) this.savePlace();
+    });
   }
 
   teleportTo(loc: string) {
