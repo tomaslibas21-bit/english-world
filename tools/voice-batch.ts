@@ -41,6 +41,7 @@ import { NPCS, COACH_VOICE } from "../src/content/npcs";
 import { AMBIENT_VOICES } from "../src/content/ambient";
 import { levenshtein } from "../src/convo/normalize";
 import { enumerateAll, reachReport, type Utt } from "./enumerate";
+import { adUtterances } from "./ad-utterances";
 import { roleFor, STREET, where } from "./casting";
 import { decodeAudio, encodeClip, geminiText, trimAndNormalize } from "./audio-util";
 import { cutRepeats, findRepeats, hearPieces, judgePieces, type Clip, type Edition, type Heard } from "./voice-pieces";
@@ -114,7 +115,13 @@ const request = (text: string, voice: string, style: string, shape = voiceShape(
 // ---------------------------------------------------------------- the lines
 function newestSource(): number {
   let t = 0;
-  const walk = (p: string) => { const s = fs.statSync(p); if (s.isDirectory()) for (const f of fs.readdirSync(p)) walk(path.join(p, f)); else t = Math.max(t, s.mtimeMs); };
+  const adData = path.join(ROOT, "src/content/ads");
+  const walk = (p: string) => {
+    if (p === adData) return;
+    const s = fs.statSync(p);
+    if (s.isDirectory()) for (const f of fs.readdirSync(p)) walk(path.join(p, f));
+    else t = Math.max(t, s.mtimeMs);
+  };
   for (const p of ["src/content", "src/convo", "src/audio-key.ts", "src/game/street/lines.ts", "tools/enumerate.ts"]) walk(path.join(ROOT, p));
   return t;
 }
@@ -138,7 +145,8 @@ function allLines(): Line[] {
   if (SCENES) return sceneUtts().map((u) => ({ key: u.key, voice: u.voice, speed: u.speed, say: u.say, text: geminiText(u.say), gv: NARRATORS[u.who].voice, style: NARRATORS[u.who].style, who: u.who, where: u.where, lang: u.lang }));
   const out: Line[] = [];
   const nobody = new Set<string>();
-  for (const u of utterances()) {
+  const dialog = utterances().filter((line) => !line.where.startsWith("ads/"));
+  for (const u of [...dialog, ...adUtterances()]) {
     if (!/[a-z0-9]/i.test(u.say)) continue; // nothing to say: the game plays nothing (src/game/audio.ts)
     const r = roleFor(u.voice);
     if (!r) { nobody.add(u.voice); continue; }
@@ -209,7 +217,8 @@ function prepare() {
   const waiting = new Set<string>();
   for (const j of jobs) if (!j.fetched && !/FAILED|CANCELLED|EXPIRED/.test(j.state ?? "")) for (const l of readJson<Line[]>(path.join(WORK, linesFile(j.file)), [])) waiting.add(l.key);
   const same = (r: Recorded | undefined, l: Line) => !!r && r.gv === l.gv && r.style === l.style && r.text === l.text;
-  const pool = has("sample") ? sampleOf(lines) : lines;
+  // --ads: only the in-town reading ads' clips (b24), for a worktree without the recorded clips on disk
+  const pool = (has("sample") ? sampleOf(lines) : lines).filter((l) => !has("ads") || String(l.where ?? "").startsWith("ads/"));
   const tired: Line[] = [];
   const need = pool.filter((l) => {
     if (waiting.has(l.key)) return false;

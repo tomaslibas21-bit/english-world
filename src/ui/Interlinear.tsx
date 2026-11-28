@@ -20,9 +20,9 @@ const unitOf = (t: EventTarget | null) => (t instanceof Element && !t.closest(".
 
 /** `natTip`: NPC lines with the natural sentence off. `compactNat`: player examples, with differing natural
  *  wording behind an asterisk on every screen size and no separate translation row. */
-export function Interlinear({ s, lt, ipa, nat, natTip, compactNat, highlight, source, portalHost }: {
+export function Interlinear({ s, lt, ipa, nat, natTip, compactNat, highlight, source, portalHost, keyboard }: {
   s: Sentence; lt: boolean; ipa: boolean; nat?: boolean; natTip?: boolean; compactNat?: boolean; highlight?: boolean;
-  source?: PhraseSource; portalHost?: HTMLElement;
+  source?: PhraseSource; portalHost?: HTMLElement; keyboard?: boolean;
 }) {
   const plain = !lt && !ipa;
   const saved = useCards((c) => c.keys);
@@ -58,7 +58,13 @@ export function Interlinear({ s, lt, ipa, nat, natTip, compactNat, highlight, so
           // it never wraps the word); a tap on it is not a tap on the word (unitOf)
           const pin = star && i === s.units.length - 1 && <span className="nat-pin"><NatTip key={s.en + "|" + s.nat} text={natStar ? s.nat ?? "" : ""} notes={notes} portalHost={portalHost} /></span>;
           return (
-            <span className={"u tap" + (isSaved ? " saved" : "") + (open?.i === i ? " open" : "")} key={i} data-i={i}>
+            <span className={"u tap" + (isSaved ? " saved" : "") + (open?.i === i ? " open" : "")} key={i} data-i={i}
+              tabIndex={keyboard ? 0 : undefined} role={keyboard && !pin ? "button" : undefined}
+              onKeyDown={keyboard ? (e) => {
+                if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+                e.preventDefault(); e.stopPropagation();
+                if (!e.repeat) e.currentTarget.click();
+              } : undefined}>
               <span className="en">{u.en}{isSaved && <span className="u-dot" aria-hidden />}{pin}</span>
               {ipa && <span className="ipa">{ipas[i] || " "}</span>}
               {lt && <span className={"lt" + (dash ? " dash" : "") + (u.flag ? " flag" : "")} title={u.flag || undefined} lang="lt">{u.lt}</span>}

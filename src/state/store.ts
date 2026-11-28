@@ -169,7 +169,7 @@ export interface HudState {
   zoneName: string;
   zoneBanner: { title: string; sub?: string } | null;
   /** What E / the tap does here; `lt` is a second line (a door's place in Lithuanian and what its name means). */
-  prompt: { label: string; touchLabel?: string; lt?: string; foldTask?: boolean; anchor?: { x: number; y: number; z: number }; kind: "bench" | "read" | "talk" | "listen" | "library" | "library-stand" | "library-enter" | "library-exit" | "enter" | "exit" | "taxi" | "drive" | "boat" | "out" | "climb" | "surf" | "paddle" | "barista" | "gofish" | "billiards" | "arcade" | "gym" | "cinema" | "karaoke" | "passport" | "phonebooth" } | null;
+  prompt: { label: string; touchLabel?: string; lt?: string; foldTask?: boolean; adSpotId?: string; anchor?: { x: number; y: number; z: number }; kind: "bench" | "read" | "talk" | "listen" | "library" | "library-stand" | "library-enter" | "library-exit" | "enter" | "exit" | "taxi" | "drive" | "boat" | "out" | "climb" | "surf" | "paddle" | "barista" | "gofish" | "billiards" | "arcade" | "gym" | "cinema" | "karaoke" | "passport" | "phonebooth" } | null;
   /** What the player does instead of walking (game/rides, water.ts SWIM): at a car's wheel, at a boat's helm,
    *  swimming, under water on a dive, or on a surfboard in the surf lesson (game/surf). */
   ride: null | "car" | "boat" | "swim" | "dive" | "surf" | "taxi";
@@ -191,7 +191,9 @@ export interface HudState {
   textThread?: string | null;
   phoneMissedFocus?: string;
   reaction?: import("../game/life/reacts").ReactionLine | null;
-  panel: null | "noticeboard" | "map" | "journal" | "phone" | "settings" | "phrasebook" | "help" | "scenarios" | "passport" | "phonebooth";
+  ad?: import("../content/ads/types").Ad;
+  mapPlace?: string;
+  panel: null | "ad" | "noticeboard" | "map" | "journal" | "phone" | "settings" | "phrasebook" | "help" | "scenarios" | "passport" | "phonebooth";
   input: HudInput;
   /** Whether on-screen movement buttons are available, regardless of the last input. */
   showTouch: boolean;
@@ -284,6 +286,8 @@ export const useStore = create<Store>((set, get) => ({
   setHud: (p) => set((st) => {
     const hud = { ...st.hud, ...p };
     if (p.showTouch !== undefined && p.input === undefined) hud.input = p.showTouch ? "touch" : "keyboard";
+    if (hud.panel !== "ad") hud.ad = undefined;
+    if (hud.panel !== "map") hud.mapPlace = undefined;
     if (hud.panel !== "phone") { hud.textThread = null; hud.phoneMissedFocus = undefined; }
     if (p.fade !== undefined) hud.fadeOnFrames = p.fadeOnFrames ?? false;
     const ride = townRide(hud.ride);

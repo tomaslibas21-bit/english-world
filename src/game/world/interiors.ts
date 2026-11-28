@@ -1959,6 +1959,7 @@ const B: Record<string, () => Interior> = {
     c.M.addVisual("bus-door", mat("#293039"), new THREE.PlaneGeometry(1.2, 2.13).rotateY(west).translate(9.883, 1.5, doorZ), false);
     c.M.addVisual("bus-win", glazing, new THREE.PlaneGeometry(0.84, 0.83).rotateY(west).translate(9.878, 2.08, doorZ), false);
     for (const x of [10.52, 12.28]) c.M.addVisual("bus-bumper", mat("#ede4cf"), boxGeo(1.2, 0.17, 0.11, x, 0.51, -1.055));
+    c.M.addVisual("bus-bumper", mat("#ede4cf"), boxGeo(2.86, 0.19, 0.18, 11.4, 0.78, -6.035));
     c.M.addVisual("bus-step", mat("#a6afb5"), boxFaces(0.25, 0.08, 1.15, [1, 2, 4, 5]).translate(9.995, 0.4, doorZ));
     c.col.addBox(11.4, -3.5, 3.2, 5.2);
     sign(c, "BUS 12 · DOWNTOWN", 11.4, 3.4, -0.95, 3, "#3d6fb5", "#ffffff");

@@ -13,34 +13,37 @@ export const BOARD = {
 const SHEET_WIDTH = 384, SHEET_HEIGHT = 256;
 
 /** Keep short phrases together when they can fill the width at a comfortable size. */
-export function fitNoticeboardHeadline(ctx: Pick<CanvasRenderingContext2D, "font" | "measureText">, phrase: string) {
-  const width = SHEET_WIDTH - 40, height = 180;
+export function fitNoticeboardHeadline(ctx: Pick<CanvasRenderingContext2D, "font" | "measureText">, phrase: string,
+  { width = SHEET_WIDTH - 40, height = 180, top = 52, max = 96, min = 18, oneLineAt = 52, twoLines = false, punctuationBreak = false } = {}) {
   const words = phrase.trim().split(/\s+/);
   const font = (size: number) => `900 ${size}px "Arial Black", "DejaVu Sans", Arial, sans-serif`;
-  ctx.font = font(52);
-  const singleLine = ctx.measureText(phrase).width <= width;
-  for (let size = 96; size >= 18; size -= 2) {
+  ctx.font = font(oneLineAt);
+  const forceWrap = twoLines && words.length > 1;
+  const singleLine = !forceWrap && ctx.measureText(phrase).width <= width;
+  const breaks = words.slice(0, -1).flatMap((word, index) => punctuationBreak && /[,;:]$/.test(word) ? [index + 1] : []);
+  const splits = breaks.length ? breaks : words.slice(0, -1).map((_, index) => index + 1);
+  for (let size = max; size >= min; size -= 2) {
     ctx.font = font(size);
     const metrics = ctx.measureText(phrase);
     const ascent = metrics.actualBoundingBoxAscent;
     const descent = metrics.actualBoundingBoxDescent;
     const leading = Math.max(size * 0.92, ascent + descent + 2);
     const inkHeight = ascent + descent;
-    if (metrics.width <= width && inkHeight <= height) {
-      return { lines: [phrase], size, leading, baseline: 52 + (height - inkHeight) / 2 + ascent };
+    if (!forceWrap && metrics.width <= width && inkHeight <= height) {
+      return { lines: [phrase], size, leading, baseline: top + (height - inkHeight) / 2 + ascent };
     }
     if (singleLine || inkHeight + leading > height) continue;
     // Prefer the break with the narrowest longest line.
     let lines: string[] | undefined;
     let bestWidth = width;
-    for (let i = 1; i < words.length; i++) {
+    for (const i of splits) {
       const first = words.slice(0, i).join(" "), second = words.slice(i).join(" ");
       const widest = Math.max(ctx.measureText(first).width, ctx.measureText(second).width);
       if (widest > bestWidth) continue;
       bestWidth = widest;
       lines = [first, second];
     }
-    if (lines) return { lines, size, leading, baseline: 52 + (height - inkHeight - leading) / 2 + ascent };
+    if (lines) return { lines, size, leading, baseline: top + (height - inkHeight - leading) / 2 + ascent };
   }
 }
 
