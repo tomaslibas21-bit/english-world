@@ -40,7 +40,7 @@
 
 /* Arriving, once. Each delay starts from --ew-t (0 on the page itself; minus the time already shown when the game
    redraws the logo, Loading.tsx), so the logo never arrives twice and its loops carry on where they were. */
-.ew-logo-pop { transform-origin: 50.909% 51.765%; animation: ew-logo-pop 0.75s cubic-bezier(0.3, 1.45, 0.5, 1) both; animation-delay: var(--ew-t, 0s); }
+.ew-logo-pop { transform-origin: 50.909% 51.765%; animation: ew-logo-pop 0.75s cubic-bezier(0.3, 1.45, 0.5, 1) both; animation-delay: calc(var(--ew-t, 0s) + 0s); }
 @keyframes ew-logo-pop { from { opacity: 0; transform: scale(0.72); } 45% { opacity: 1; } to { opacity: 1; transform: none; } }
 .ew-logo-caps { animation: ew-logo-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--ew-t, 0s) + 0.18s); }
 .ew-logo-word { animation: ew-logo-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--ew-t, 0s) + 0.25s); }

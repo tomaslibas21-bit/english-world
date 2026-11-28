@@ -1,5 +1,6 @@
 import { REACT_LINES, type ReactKind, type ReactLine } from "../../content/reacts";
 import { ShuffleBag } from "../../shuffleBag";
+import type { PassingLine } from "./passingLine";
 
 const KIND_WAIT: Record<ReactKind, number> = {
   honk: 40, bump: 40, carJumpOwner: 40, carJump: 40, crashDriver: 40, crash: 40, boat: 180, swim: 240,
@@ -11,10 +12,7 @@ export interface ReactionLine {
   text: string;
   lt: string;
   speaker: string;
-}
-
-export function reactionDuration(text: string) {
-  return Math.max(2.6, 1.6 + 0.055 * Array.from(text).length);
+  passing?: PassingLine;
 }
 
 export class ReactionSchedule {

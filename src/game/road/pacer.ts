@@ -47,6 +47,10 @@ export class CueClock {
     if (clip?.status === "ended") {
       this.end = this.elapsed;
     } else if (!clip || clip.status === "unavailable") {
+      if (clip) {
+        this.playback = undefined;
+        this.forecast = Math.max(this.forecast, this.elapsed);
+      }
       if (this.elapsed >= this.forecast) this.end = this.forecast;
     } else {
       if (clip.currentTime > this.position + 0.001) {
@@ -57,7 +61,8 @@ export class CueClock {
       if (this.elapsed - this.movedAt >= STALL_SECONDS) {
         this.playback = undefined;
         clip.stop();
-        this.forecast = clip.duration ?? this.estimate;
+        // A late failure cannot consume an answer window before the cue is declared finished.
+        this.forecast = Math.max(this.elapsed, clip.duration ?? this.estimate);
         if (this.elapsed >= this.forecast) this.end = this.forecast;
       }
     }

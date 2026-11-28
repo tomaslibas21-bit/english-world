@@ -659,13 +659,18 @@ try {
     for (let gate = 3; gate <= 7; gate++) {
       await waitForGate(gate);
       await steerForGate(gate);
-      await waitFor(async () => (await read()).totalGates >= gate, `passes gate ${gate}`, 120, 8);
+      const crossingFrames = gate === 5 ? 1 : 8;
+      await waitFor(async () => (await read()).totalGates >= gate, `passes gate ${gate}`, 960 / crossingFrames, crossingFrames);
       assert.equal((await read()).rightGates, gate - 1, `takes the correct lane on gate ${gate}`);
       if (gate === 5) {
-        await page.evaluate(() => {
+        const rampDistance = await page.evaluate(() => {
           const { road } = window.__ew;
-          road.steer(road.state().nextRamp.lane);
+          const ramp = road.state().nextRamp;
+          if (!ramp || ramp.distance < 9) throw new Error(`Ramp must be at least 9 m ahead when steering: ${ramp?.distance}`);
+          road.steer(ramp.lane);
+          return ramp.distance;
         });
+        assert.ok(rampDistance >= 9, `ramp is ${rampDistance.toFixed(2)} m ahead when steering`);
         await waitFor(async () => (await read()).liftHeight > 0.75, "launches off a feedback ramp", 60, 1);
         const jump = await read();
         assert.ok(jump.drawCalls <= maxRoadCalls && inFrame(jump.carFrame));

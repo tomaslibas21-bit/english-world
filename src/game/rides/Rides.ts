@@ -288,6 +288,7 @@ export class Rides {
     this.group.add(this.parkingKeys);
     this.group.add(this.skids.mesh);
     host.ambient.rideBoxes = [...this.boxes];
+    if (host.nav) host.nav.dynamicObstacles = () => this.modeCars.values();
   }
 
   townCar(r: Ride) {

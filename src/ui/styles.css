@@ -357,6 +357,8 @@ a.icon-btn, a.lh-tool { text-decoration: none; }
 .toast.success .t-icon { background: var(--g-good-bg); color: var(--g-good-fg); }
 .toast:is(.tip, .stamp) .t-icon { background: var(--g-gold-bg); color: var(--g-gold-fg); }
 .toast .t-text { flex: 1; min-width: 0; padding-top: 2px; }
+.toast .passing-toast-text { position: relative; }
+.passing-toast-tap { position: absolute; inset: 0; width: 100%; background: transparent; border: 0; border-radius: inherit; }
 .toast:has(> [data-phrase-save]) { column-gap: 6px; }
 .toast b { display: block; font-size: 1em; line-height: 1.3; }
 .toast .t-text b[lang="en"] { font-family: var(--en); font-weight: 600; }

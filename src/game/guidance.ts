@@ -14,10 +14,20 @@ export function guideVisualTarget(
   target: { kind: string; id?: string; directions?: Destination | null } | null,
   directions: Destination | null,
 ) {
-  if (!target?.id || (target.kind !== "exit" && target.kind !== "point")) return null;
+  if (!target?.id || (target.kind !== "exit" && target.kind !== "point" && target.kind !== "door")) return null;
   if (target.directions && target.directions !== directions) return null;
   const end = path?.at(-1);
   return end ? { kind: target.kind, x: end[0], z: end[1] } : null;
+}
+
+export function objectiveWalkTarget(
+  target: { kind: "door" | "exit" | "npc" | "point" | "cave-entry" | "glyph" | "tree"; id?: string },
+  followUp: boolean,
+) {
+  const { kind, id } = target;
+  // The office follow-up has its own arrival trigger near the entrance.
+  if (followUp && kind !== "exit") return { kind: "point" } as const;
+  return { kind, id, onward: kind === "door" || kind === "exit" };
 }
 import type { GuideKind } from "./gameRef";
 

@@ -1,7 +1,20 @@
 // The way to the objective, marked on the ground (src/game/guidance.ts): small arrowheads that lie still, fewer than
 // the discs there were, fading in before the player and out with distance, a brightening travelling along them.
 import { describe, expect, it } from "vitest";
-import { Guidance, guideVisualTarget, wayMarks, WAY } from "../src/game/guidance";
+import { Guidance, guideVisualTarget, objectiveWalkTarget, wayMarks, WAY } from "../src/game/guidance";
+
+it("continues task walks through exits and doors and ends at the destination", () => {
+  expect(objectiveWalkTarget({ kind: "exit" }, false)).toMatchObject({ kind: "exit", onward: true });
+  expect(objectiveWalkTarget({ kind: "door", id: "hotel" }, false)).toEqual({ kind: "door", id: "hotel", onward: true });
+  expect(objectiveWalkTarget({ kind: "npc", id: "olivia" }, false)).toEqual({ kind: "npc", id: "olivia", onward: false });
+  expect(objectiveWalkTarget({ kind: "point" }, false)).toMatchObject({ kind: "point", onward: false });
+});
+
+it("continues the office follow-up out of other buildings and lets its arrival trigger take over", () => {
+  expect(objectiveWalkTarget({ kind: "exit" }, true)).toMatchObject({ kind: "exit", onward: true });
+  expect(objectiveWalkTarget({ kind: "door", id: "office" }, true)).toEqual({ kind: "point" });
+  expect(objectiveWalkTarget({ kind: "npc", id: "kate" }, true)).toEqual({ kind: "point" });
+});
 import { MeshBasicMaterial } from "three";
 import { ASK_WAY_PLACES } from "../src/content/ask-way-lines";
 

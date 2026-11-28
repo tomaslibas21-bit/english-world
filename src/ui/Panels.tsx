@@ -39,6 +39,7 @@ import { HARBOR_SURF } from "../game/world/surf";
 import { GYM_ENTRY } from "../content/gym-entry";
 import { NoticeboardSheet } from "./NoticeboardSheet";
 import { CavePicker } from "./CavePicker";
+import { audioCheckTap, toggleAudioCheck } from "../convo/audioCheck";
 
 const AdCard = lazy(() => import("./AdCard"));
 const Passport = lazy(() => import("./Passport"));
@@ -129,11 +130,11 @@ function Help({ close }: { close: () => void }) {
   </div>;
 }
 
-function SheetHead({ icon, title, close }: { icon: IconName; title: ReactNode; close: () => void }) {
+function SheetHead({ icon, title, close, onTitleClick }: { icon: IconName; title: ReactNode; close: () => void; onTitleClick?: () => void }) {
   return (
     <div className="sheet-head">
       <span className="sheet-ico" aria-hidden><Icon name={icon} size={24} /></span>
-      <h2>{title}</h2>
+      <h2 onClick={onTitleClick}>{title}</h2>
       <button className="close-x" data-pad-back onClick={close} aria-label="Uždaryti"><Icon name="close" /></button>
     </div>
   );
@@ -160,7 +161,7 @@ function SitActions({ s, close }: { s: SituationMeta; close: () => void }) {
         <>
           <button className="btn soft small" onClick={() => {
             if (s.location === "lighthouse") { close(); game?.guideToLighthouse?.(); }
-            else if (s.bonus) { close(); game?.guideToPlace?.(s.location); }
+            else if (s.bonus) { close(); game?.guideToPlace?.(s.location, undefined, undefined, true); }
             else walkToSituation(s.id, close);
           }}><Icon name="walk" size={17} /> Nuvesk mane</button>
           {s.location !== "lighthouse" && <button className="btn ghost small" onClick={() => { if (!s.bonus) game?.setObjective(s.id); close(); game?.teleportTo(s.location); }}><Icon name="taxi" size={17} /> Nuvykti taksi</button>}
@@ -465,10 +466,10 @@ function TownMapPanel({ close }: { close: () => void }) {
                 <h3 className="place-title" tabIndex={0}><span className="place-ico"><MapPlaceIcon loc={sel} size={22} /></span>{LOCATIONS[sel].name}</h3>
                 <div style={{ color: "var(--ink-soft)", marginBottom: 10 }}>{placeLt(sel)}</div>
                 {sel === "library" && !game?.light && <div className="sit-actions">
-                  <button className="btn soft small" onClick={() => { close(); game?.guideToPlace?.(sel); }}><Icon name="walk" size={17} /> Nuvesk mane</button>
+                  <button className="btn soft small" onClick={() => { close(); game?.guideToPlace?.(sel, undefined, undefined, true); }}><Icon name="walk" size={17} /> Nuvesk mane</button>
                   <button className="btn ghost small" onClick={() => { close(); game?.teleportTo(sel); }}><Icon name="taxi" size={17} /> Nuvykti taksi</button>
                 </div>}
-                {sel === "town-hall" && <button type="button" className="btn soft" onClick={() => { close(); game?.guideToPlace?.(sel); }}><Icon name="walk" size={17} /> Nuvesk mane</button>}
+                {sel === "town-hall" && <button type="button" className="btn soft" onClick={() => { close(); game?.guideToPlace?.(sel, undefined, undefined, true); }}><Icon name="walk" size={17} /> Nuvesk mane</button>}
                 {sel === "pool-hall" && <p>Biliardo salė – partija su Tina</p>}
                 {sel === GYM_ENTRY.location && game?.light === false && <p>{GYM_ENTRY.mapLabel}</p>}
                 {landmarks.includes(sel) && <button type="button" className="btn soft" onClick={() => guideTo(sel)}><Icon name="walk" size={17} /> Nuvesk mane</button>}
@@ -554,10 +555,23 @@ function Settings({ close }: { close: () => void }) {
   const set = useStore((st) => st.setSettings);
   const profile = useStore((st) => st.progress.profile);
   const [local, setLocal] = useState<LocalAvailability | "…">("…");
+  const audioCheckTaps = useRef<number[]>([]);
+  const reloading = useRef(false);
+  const tapTitle = () => {
+    if (reloading.current) return;
+    const gesture = audioCheckTap(audioCheckTaps.current, performance.now());
+    audioCheckTaps.current = gesture.taps;
+    if (!gesture.toggle) return;
+    const enabled = toggleAudioCheck(() => localStorage);
+    if (enabled === null) return;
+    reloading.current = true;
+    useStore.getState().toast({ kind: "info", title: enabled ? "Garso patikra įjungta" : "Garso patikra išjungta", ms: 1000 });
+    setTimeout(() => location.reload(), 1000);
+  };
   useEffect(() => { void refreshLocalState().then(setLocal); }, []);
   return (
     <div className="sheet narrow">
-      <SheetHead icon="settings" title="Nustatymai" close={close} />
+      <SheetHead icon="settings" title="Nustatymai" close={close} onTitleClick={tapTitle} />
       <div className="sheet-body settings-grid">
         <Toggle on={showHelp} onChange={setSectionHelp} label="Rodyti pagalbos klaustukus" sub="Trumpa pagalba prie žaidimo ir pokalbių. Išsamų gidą gali atidaryti bet kada." />
         <a className="btn soft settings-guide" href={courseGuideUrl()} target="_blank" rel="noopener noreferrer">Naudojimo gidas <Icon name="arrowRight" size={18} /></a>

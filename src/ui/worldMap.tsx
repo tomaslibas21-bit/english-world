@@ -135,7 +135,7 @@ export default function MapPanel({ close, SheetHead, SitCard, SitActions }: Prop
             {sel && LOCATIONS[sel] && <div>
               <h3 className="place-title" lang="en"><span className="place-ico"><Icon name={locIcon(sel)} size={22} /></span>{LOCATIONS[sel].name}</h3>
               <div lang="lt" style={{ color: "var(--ink-soft)", marginBottom: 10 }}>{placeLt(sel)}</div>
-              {sel === "town-hall" && <button type="button" className="btn soft" onClick={() => { close(); game?.guideToPlace?.(sel); }}><Icon name="walk" size={17} /> Nuvesk mane</button>}
+              {sel === "town-hall" && <button type="button" className="btn soft" onClick={() => { close(); game?.guideToPlace?.(sel, undefined, undefined, true); }}><Icon name="walk" size={17} /> Nuvesk mane</button>}
                 {sel === "pool-hall" && <p>Biliardo salė – partija su Tina</p>}
               {landmarks.includes(sel) && <button type="button" className="btn soft" onClick={() => guide(sel, true)}>{walkLabel()}</button>}
               <div className="sit-list">

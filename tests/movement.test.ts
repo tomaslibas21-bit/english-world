@@ -28,6 +28,29 @@ describe("walking toward a tap", () => {
     expect(nav.path(0.5, 1.5, 2.3, 4.2, true)).toEqual(nav.path(0.5, 1.5, 2.3, 4.2));
   });
 
+  it("routes around a movable vehicle and frees its previous footprint on the next walk", () => {
+    const col = new Colliders();
+    col.addBox(8.5, 4.5, 1, 1);
+    const nav = new NavGrid(0, 0, 12, 8, 0.5, col);
+    const vehicle = { x: 5, z: 3, heading: Math.PI / 2, hl: 2, hw: 0.8 };
+    const vehicles = [vehicle];
+    nav.dynamicObstacles = () => vehicles;
+    const path = nav.path(1, 3, 9, 3)!;
+    expect(path.at(-1)).toEqual([9, 3]);
+    expect(nav.lineFree(1, 3, 9, 3)).toBe(false);
+    expect(nav.free(nav.idx(6.5, 3))).toBe(false);
+    expect(nav.free(nav.idx(5, 4.6))).toBe(true);
+
+    vehicle.z = 6;
+    expect(nav.path(1, 3, 9, 3)).toEqual([[1, 3], [9, 3]]);
+    expect(nav.free(nav.idx(5, 3))).toBe(true);
+    expect(nav.free(nav.idx(5, 6))).toBe(false);
+    vehicles.length = 0;
+    nav.path(1, 3, 9, 3);
+    expect(nav.free(nav.idx(5, 6))).toBe(true);
+    expect(nav.free(nav.idx(8.5, 4.5))).toBe(false);
+  });
+
   it("ends at the nearest reachable cell when a wall divides the grid", () => {
     const nav = grid();
     expect(nav.path(0.5, 1.5, 5.4, 2.2)).toBeNull();

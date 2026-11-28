@@ -9,7 +9,8 @@ import type { Ride, Rides } from "../rides/Rides";
 import { carModelEntry } from "../world/carModels";
 import type { Colliders } from "../world/util";
 import { BAY, SHORE, floorY, waterY } from "../water";
-import { ReactionSchedule, reactionDuration } from "./reacts";
+import { ReactionSchedule, type ReactionLine } from "./reacts";
+import { estimatedSpeech, PassingLine } from "./passingLine";
 import { speakTownLine } from "./townVoice";
 import { ActorTalk } from "../talkNatural/binding";
 
@@ -55,10 +56,17 @@ function closest<T>(items: Iterable<T>, x: number, z: number, max: number, posit
 
 const now = () => performance.now() / 1000;
 
+interface ActiveReaction {
+  speaker: Speaker;
+  line: ReactionLine;
+  start: number;
+  passing: PassingLine;
+}
+
 export class TownReactions {
   readonly schedule = new ReactionSchedule();
   private pending?: { speaker: Speaker; at: number; force: boolean };
-  private active?: { speaker: Speaker; id: number; start: number; end: number };
+  private active?: ActiveReaction;
   private voice?: AbortController;
   private acting?: ActorTalk;
   private farSwim = false;
@@ -67,6 +75,7 @@ export class TownReactions {
   constructor(private blocked: () => boolean) {}
 
   private request(kind: ReactKind, speaker: Speaker | undefined, force = false) {
+    if (this.active?.passing.pinned && !this.active.passing.dismissed) return false;
     if (!speaker || this.pending && !force) return false;
     if (kind !== "honk") return this.deliver(kind, speaker, force);
     const t = now();
@@ -77,20 +86,24 @@ export class TownReactions {
   }
 
   private deliver(kind: ReactKind, speaker: Speaker, force: boolean) {
+    if (this.active?.passing.pinned && !this.active.passing.dismissed) return false;
     const start = now();
     if (!speaker.anchor(this.point)) return false;
     const line = this.schedule.say(kind, speaker.id, start, this.blocked(), force);
     if (!line) return false;
-    const duration = reactionDuration(line.text);
+    const estimate = estimatedSpeech(line.text);
     this.clearVoice();
-    this.active = { speaker, id: line.id, start, end: start + duration };
-    useStore.getState().setHud({ reaction: line });
+    const passing = new PassingLine(line.text, line.lt, start);
+    const displayed = { ...line, passing };
+    this.active = { speaker, line: displayed, start, passing };
     const { ch, voice, female } = speaker;
     if (voice) {
       this.voice = new AbortController();
       const target = ch && { actor: ch, id: speaker.id, scope: "town" as const };
-      speakTownLine(target, voice, !!female, line.text, duration, this.voice.signal, ch ? this.acting ??= new ActorTalk() : undefined);
+      const playback = speakTownLine(target, voice, !!female, line.text, estimate, this.voice.signal, ch ? this.acting ??= new ActorTalk() : undefined);
+      passing.trackVoice(playback, now);
     }
+    useStore.getState().setHud({ reaction: displayed });
     return true;
   }
 
@@ -113,11 +126,10 @@ export class TownReactions {
     this.schedule.conversation(conversation, t);
     if (!this.pending && !this.active && !this.voice) return;
     if (this.blocked()) { this.clear(); return; }
-    if (this.active && t >= this.active.end) {
-      if (audio.getState() !== "playing") this.clearVoice();
+    if (this.active?.passing.expired(t)) {
+      this.clearVoice();
       this.clearBubble();
     }
-    if (!this.active && this.voice && audio.getState() === "idle") this.clearVoice();
     if (this.pending && t >= this.pending.at) {
       const { speaker, force } = this.pending;
       this.pending = undefined;
@@ -127,17 +139,26 @@ export class TownReactions {
 
   position(id: number, camera: PerspectiveCamera, width: number, height: number) {
     const reaction = this.active;
-    if (reaction?.id !== id || this.blocked()) return null;
+    if (reaction?.line.id !== id || this.blocked()) return null;
     const p = reaction.speaker.anchor(this.point);
     if (!p || p.distanceToSquared(camera.position) > 35 ** 2) return null;
     p.project(camera);
     if (p.z < -1 || p.z > 1) return null;
     const t = now();
     return { x: (1 + p.x) * width / 2, y: (1 - p.y) * height / 2,
-      opacity: Math.max(0, Math.min(1, (t - reaction.start) / 0.15, (reaction.end - t) / 0.25)) };
+      opacity: Math.max(0, Math.min(1, (t - reaction.start) / 0.15, reaction.passing.remaining(t) / 0.25)) };
   }
 
-  extend(id: number) { if (this.active?.id === id) this.active.end += 3; }
+  extend(id: number) {
+    const active = this.active;
+    if (active?.line.id === id) active.passing.tap();
+  }
+
+  dismiss(id: number) {
+    if (this.active?.line.id !== id) return;
+    this.clearBubble();
+    this.clearVoice();
+  }
 
   honk(car: TrafficCar) { this.request("honk", driver(car)); }
 

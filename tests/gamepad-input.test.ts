@@ -67,6 +67,32 @@ function browser(initial: (Gamepad | null)[] = []) {
 }
 
 describe("standard controller sampling", () => {
+  it("reports a stick through a door fade without restoring movement", async () => {
+    const pad = controller();
+    const { attach } = browser([pad]);
+    const pausedStick = vi.fn(), manual = vi.fn();
+    let fading = true;
+    const link = attach({ scope: () => fading ? false : "foot", pausedStick, manual });
+    await Promise.resolve();
+    pad.axes[0] = 0.1;
+    link.tick(0.05);
+    expect(pausedStick).not.toHaveBeenCalled();
+
+    pad.axes[0] = 0.8;
+    link.tick(0.05);
+    expect(pausedStick).toHaveBeenCalledOnce();
+    expect(link.input?.x).toBe(0);
+
+    fading = false;
+    link.tick(0.05);
+    expect(manual).not.toHaveBeenCalled();
+    pad.axes[0] = 0;
+    link.tick(0.05);
+    pad.axes[0] = 0.8;
+    link.tick(0.05);
+    expect(manual).toHaveBeenCalledOnce();
+  });
+
   it("uses a neutral latch, dominant-axis hysteresis and one timed step per sample", () => {
     const nav = new PadDirection();
     const { Up, Down, Left, Right } = PadButton;

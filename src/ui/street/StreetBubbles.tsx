@@ -5,7 +5,9 @@ import { useStreet } from "../../game/street/StreetLife";
 import { STREET_WORDS as words } from "../../game/street/words";
 import { GlossLine } from "../kit/GlossLine";
 import { PhraseSave } from "../kit/PhraseSave";
+import { PassingLineClose, PassingLinePin, PassingLineTap } from "../PassingLineTap";
 import { createBubblePlacement } from "./bubblePlacement";
+import { placeMeasuredBubble } from "../bubbleSize";
 import "./street.css";
 
 const MENU_BLOCKERS = ".toolbar-drawer, .toolbar-tools";
@@ -27,8 +29,8 @@ function readBlockers(tagCount: number) {
 }
 
 export function StreetBubbles() {
-  const [key, id, line, translated, translate] = useStreet(useShallow(({ bubble }) =>
-    [bubble?.key, bubble?.id, bubble?.line, bubble?.translated, bubble?.translate] as const));
+  const [key, id, line, translated, translate, passing] = useStreet(useShallow(({ bubble }) =>
+    [bubble?.key, bubble?.id, bubble?.line, bubble?.translated, bubble?.translate, bubble?.passing] as const));
   const marker = useStreet((s) => s.marker);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const positionRef = useRef<(() => void) | null>(null);
@@ -48,12 +50,11 @@ export function StreetBubbles() {
       }
     });
     observer.observe(document.body, { childList: true, subtree: true });
-    const findPlacement = () => {
+    const findPlacement = ({ width, height }: Pick<DOMRect, "width" | "height">) => {
       const bubble = useStreet.getState().bubble;
       const anchor = bubble && bubble.key === key ? bubble.anchor : null;
       if (!anchor || (tagLayer && !tags.boxes)) return;
       const screen = hud.getBoundingClientRect();
-      const { width, height } = group.getBoundingClientRect();
       const screenWidth = hud.offsetWidth, screenHeight = hud.offsetHeight;
       if (!width || !height || !screenWidth || !screenHeight || !screen.width || !screen.height) return;
       const scaleX = screen.width / screenWidth, scaleY = screen.height / screenHeight;
@@ -92,16 +93,20 @@ export function StreetBubbles() {
         width / scaleX, height / scaleY, screenWidth, screenHeight, count);
     };
     const position = () => {
-      const placement = findPlacement();
-      if (placement) {
-        const { x, y, tail } = placement;
-        group.style.transform = `translate(${x}px, ${y}px)`;
-        group.style.setProperty("--street-tail-x", `${tail.x}px`);
-        group.style.setProperty("--street-tail-y", `${tail.y}px`);
-        group.style.setProperty("--street-tail-angle", `${tail.angle}deg`);
-      } else group.style.removeProperty("transform");
-      group.style.visibility = placement ? "visible" : "hidden";
+      placeMeasuredBubble(group, (size) => {
+        const placement = findPlacement(size);
+        if (placement) {
+          const { x, y, tail } = placement;
+          group.style.transform = `translate(${x}px, ${y}px)`;
+          group.style.setProperty("--street-tail-x", `${tail.x}px`);
+          group.style.setProperty("--street-tail-y", `${tail.y}px`);
+          group.style.setProperty("--street-tail-angle", `${tail.angle}deg`);
+        } else group.style.removeProperty("transform");
+        group.style.visibility = placement ? "visible" : "hidden";
+      });
     };
+    const sizeObserver = new ResizeObserver(position);
+    sizeObserver.observe(group, { box: "border-box" });
     const update = () => {
       position();
       frame = requestAnimationFrame(update);
@@ -111,6 +116,7 @@ export function StreetBubbles() {
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      sizeObserver.disconnect();
       if (tagLayer) town?.watchNametagLayout?.(null);
       positionRef.current = null;
     };
@@ -121,12 +127,13 @@ export function StreetBubbles() {
 
   return <>
     {marker && <span aria-hidden="true" className="street-marker" style={{ left: `${marker.x}%`, top: `${marker.y}%` }} />}
-    {line && <div ref={bubbleRef} key={key} role="group" className="street-bubble phrase-save-row" data-chatter={id} aria-expanded={translated}>
-      <button type="button" className="street-bubble-text" data-pad-aux data-pad-tool="street-bubble" aria-expanded={translated} onClick={translate}>
-        <GlossLine sentence={line.sentence} gloss={false} compact />
+    {line && <div ref={bubbleRef} key={key} role="group" className="street-bubble phrase-save-row" data-chatter={id} aria-expanded={translated} data-passing-line>
+      {passing && <PassingLineTap line={passing} className="street-bubble-text" tool="street-bubble" onTap={translate}>
+        <GlossLine sentence={line.sentence} gloss={false} compact compactPrefix={<PassingLinePin line={passing} />} />
         {translated && <small className="street-tr" lang="lt">{line.sentence.nat}</small>}
-      </button>
+      </PassingLineTap>}
       <PhraseSave sentence={line.sentence} situationId="street" sourceLabel={words.overheard} iconOnly />
+      {passing && translate && <PassingLineClose line={passing} onDismiss={translate} />}
     </div>}
   </>;
 }

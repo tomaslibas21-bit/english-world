@@ -401,8 +401,8 @@ describe("Slate Cove listening and story", () => {
 
   it("selects the cleft and ruins without moving, and continues a town objective after a guided exit", async () => {
     const { quest } = await visit(ready);
-    const progress = useStore.getState().progress;
-    useStore.setState({ progress: emptyProgress() });
+    const { progress, screen } = useStore.getState();
+    useStore.setState({ progress: emptyProgress(), screen: "play" });
     const walkTo = vi.fn();
     const game: Game = Object.create(Game.prototype);
     const town = { id: "town" }, entrance = COVE_DOORS.cleft, exit = EXITS[1];
@@ -410,6 +410,7 @@ describe("Slate Cove listening and story", () => {
     const main = {
       caveGuide: new CaveGuide(), coveArt: { load: vi.fn() }, town: { group: {} }, caveTravel: { pending: false },
       zone: town, player, rides: {}, hop: { air: false }, vel: new Vector3(2, 0, -0.8),
+      walkRevision: 0, zoneRevision: 0, keys: new Set(), joy: { x: 0, y: 0 }, modes: {},
       guidance: { setKind: vi.fn(), setBeacon: vi.fn() }, walkTo,
     };
     Object.assign(game, main);
@@ -418,34 +419,43 @@ describe("Slate Cove listening and story", () => {
       expect(game.objectiveTarget()).toMatchObject({ kind: "cave-entry", id: "cleft", x: entrance.x });
       expect(walkTo).not.toHaveBeenCalled();
       game.autoWalkToObjective();
-      expect(walkTo).toHaveBeenLastCalledWith(entrance.x, entrance.z + 1.7, { kind: "cave-entry", id: "cleft", onward: true });
+      expect(walkTo).toHaveBeenLastCalledWith(entrance.x, entrance.z + 1.7, { kind: "cave-entry", id: "cleft", onward: true, guided: true });
       game.guideToPlace("old-stone-ring");
       expect(walkTo).toHaveBeenCalledTimes(1);
       game.autoWalkToObjective();
       expect(walkTo).toHaveBeenLastCalledWith(RING_TARGET.x, RING_TARGET.z, expect.objectContaining({ kind: "point" }));
 
-      const leave = vi.fn((_id: string, resume?: () => void) => {
-        Object.assign(game, { zone: town, caveZone: undefined });
-        resume?.();
-      });
-      Object.assign(game, {
+      const leave = vi.fn((_id: string, _resume?: () => void) => {});
+      const cave = {
         zone: { id: "gruta", interior: { wild: { exits: EXITS } } },
         caveZone: { quest, exitTarget: { ...exit, kind: "exit", label: CAVE_COPY.door.dryExit.en } },
         leaveCave: leave, resumeObjectiveWalk: () => game.autoWalkToObjective(),
-      });
-      game.setObjective("s69-local");
+      };
+      Object.assign(game, cave);
+      game.setObjective("s68-hotel");
       expect(game.objectiveTarget()).toMatchObject({ kind: "exit", id: "cleft" });
       game.autoWalkToObjective();
-      const target = { kind: "cave-exit", id: "cleft", onward: true };
+      const target = { kind: "cave-exit", id: "cleft", onward: true, guided: true };
       expect(walkTo).toHaveBeenLastCalledWith(exit.x, exit.z, target);
       Object.assign(game, { autoTarget: target });
       Reflect.get(game, "checkCoveDoor").call(game, new Vector3(exit.x, 0, exit.z), false);
       expect(leave).toHaveBeenCalledWith("cleft", expect.any(Function));
-      expect(game.currentObjective()?.id).toBe("s69-local");
-      expect(walkTo).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), expect.objectContaining({ kind: "npc" }));
+      game.setObjective("s69-local");
+      Object.assign(game, { zone: town, caveZone: undefined, zoneRevision: 1 });
+      leave.mock.calls[0][1]?.();
+      expect(walkTo).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), expect.objectContaining({ kind: "npc", id: "rosa" }));
+
+      const count = walkTo.mock.calls.length;
+      Object.assign(game, cave, { autoTarget: target });
+      Reflect.get(game, "checkCoveDoor").call(game, new Vector3(exit.x, 0, exit.z), false);
+      expect(leave).toHaveBeenCalledTimes(2);
+      Reflect.get(game, "cancelGuidedWalk").call(game);
+      Object.assign(game, { zone: town, caveZone: undefined, zoneRevision: 2 });
+      leave.mock.calls[1][1]?.();
+      expect(walkTo).toHaveBeenCalledTimes(count);
     } finally {
       quest.dispose();
-      useStore.setState({ progress });
+      useStore.setState({ progress, screen });
     }
   });
 

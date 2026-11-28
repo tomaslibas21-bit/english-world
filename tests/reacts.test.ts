@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import { REACT_LINES } from "../src/content/reacts";
 import type { TrafficCar } from "../src/game/ambient";
 import { audio } from "../src/game/audio";
-import { ReactionSchedule, reactionDuration } from "../src/game/life/reacts";
+import { ReactionSchedule } from "../src/game/life/reacts";
+import { estimatedSpeech, readingHold } from "../src/game/life/passingLine";
 import { TownReactions, reactionTestSpot } from "../src/game/life/townReactions";
 import { Colliders } from "../src/game/world/util";
 import { useStore } from "../src/state/store";
@@ -55,11 +56,6 @@ describe("town reaction schedule", () => {
     expect(schedule.say("bump", "walker", 500, false)).toBeNull();
     expect(schedule.say("bump", "walker", 500, false, true)).toBeNull();
   });
-
-  it("uses character count with a minimum reading time", () => {
-    expect(reactionDuration("X")).toBe(2.6);
-    expect(reactionDuration("X".repeat(60))).toBeCloseTo(4.9);
-  });
 });
 
 it("stages honks in front of visible cars after their respawn timer has crossed zero", () => {
@@ -98,4 +94,89 @@ it("speaks the car's displayed line after the horn without a driver model or rec
     horn.mockRestore();
     vi.useRealTimers();
   }
+});
+
+describe("reaction bubble lifetime", () => {
+  it.each([true, false])("pins until a second tap (first tap during playback: %s)", async (early) => {
+    vi.useFakeTimers({ toFake: ["performance"] });
+    let endVoice!: (completed: boolean) => void;
+    const playback = new Promise<boolean>((resolve) => { endVoice = resolve; });
+    const play = vi.spyOn(audio, "play").mockReturnValue(playback);
+    const horn = vi.spyOn(audio, "sfx").mockImplementation(() => {});
+    const reactions = new TownReactions(() => false);
+    try {
+      reactions.honk(movingCar());
+      vi.advanceTimersByTime(350);
+      reactions.observe(false);
+      const line = useStore.getState().hud.reaction!;
+      if (early) reactions.extend(line.id);
+      vi.advanceTimersByTime(10000);
+      reactions.observe(false);
+      expect(useStore.getState().hud.reaction).toBe(line);
+      endVoice(true);
+      await playback;
+      await Promise.resolve();
+
+      if (!early) {
+        vi.advanceTimersByTime(2000);
+        reactions.extend(line.id);
+      }
+      vi.advanceTimersByTime(60000);
+      reactions.observe(false);
+      expect(useStore.getState().hud.reaction).toBe(line);
+      expect(line.passing?.pinned).toBe(true);
+      reactions.honk(movingCar());
+      expect(useStore.getState().hud.reaction).toBe(line);
+      reactions.extend(line.id);
+      reactions.observe(false);
+      expect(useStore.getState().hud.reaction).toBeNull();
+    } finally {
+      reactions.clear();
+      play.mockRestore();
+      horn.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("uses the speech estimate when playback fails and can dismiss a later reaction", async () => {
+    vi.useFakeTimers({ toFake: ["performance"] });
+    const play = vi.spyOn(audio, "play").mockResolvedValue(false);
+    const horn = vi.spyOn(audio, "sfx").mockImplementation(() => {});
+    const reactions = new TownReactions(() => false);
+    const car = movingCar();
+    try {
+      reactions.honk(car);
+      vi.advanceTimersByTime(350);
+      reactions.observe(false);
+      const line = useStore.getState().hud.reaction!;
+      await Promise.resolve();
+      await Promise.resolve();
+      const duration = Math.round((estimatedSpeech(line.text) + readingHold(line.text)) * 1000);
+      vi.advanceTimersByTime(duration - 1);
+      reactions.observe(false);
+      expect(useStore.getState().hud.reaction).toBe(line);
+      vi.advanceTimersByTime(2);
+      reactions.observe(false);
+      expect(useStore.getState().hud.reaction).toBeNull();
+
+      vi.advanceTimersByTime(180000);
+      reactions.honk(car);
+      vi.advanceTimersByTime(350);
+      reactions.observe(false);
+      const next = useStore.getState().hud.reaction!;
+      reactions.dismiss(line.id);
+      expect(useStore.getState().hud.reaction).toBe(next);
+      reactions.dismiss(next.id);
+      expect(useStore.getState().hud.reaction).toBeNull();
+      expect(play.mock.calls.at(-1)?.[3]?.signal?.aborted).toBe(true);
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(useStore.getState().hud.reaction).toBeNull();
+    } finally {
+      reactions.clear();
+      play.mockRestore();
+      horn.mockRestore();
+      vi.useRealTimers();
+    }
+  });
 });
