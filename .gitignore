@@ -26,3 +26,4 @@ npm-debug.log*
 # (fluent-steps/game/audio-v2/); only public/audio-v2/manifest.json is kept here
 voicing/
 public/audio-v2/*.mp3
+voicing-scenes/
