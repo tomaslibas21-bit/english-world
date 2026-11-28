@@ -49,7 +49,7 @@ function price(dollars: string, cents: string, amount: string) {
 export const BARISTA_ACCEPT: Record<string, string[]> = {
   bs_a_hi: ["hi what can i get you", "hello what can i get you", "what can i get you", "hi what can i get for you", "what can i get for you", "hi what would you like", "what would you like"],
   bs_a_price_1: price("four", "seventy five", "4.75"),
-  bs_a_price_2: [...price("five", "seventy five", "5.75"), "that'll be 575", "that will be 575"],
+  bs_a_price_2: price("five", "seventy five", "5.75"),
   bs_a_price_3: price("seven", "twenty five", "7.25"),
   bs_a_price_4: price("three", "fifty", "3.50"),
   bs_a_price_5: ["that'll be ten dollars", "that will be ten dollars", "ten dollars", "ten", "that'll be ten", "ten dollars please", "$10", "10.00", "that'll be $10", "that will be $10"],

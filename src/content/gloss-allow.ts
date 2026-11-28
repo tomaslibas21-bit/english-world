@@ -119,4 +119,14 @@ export const GLOSS_ALLOW: ReadonlySet<string> = new Set([
   "spell things out",
   "you're good at",
   "she'll show you around",
+  // P25–P30 scene narration and fused negative questions.
+  "look it over",
+  "was supposed to",
+  "stand your ground",
+  "would go offline",
+  "he'll probably ask",
+  "there he is",
+  "you haven't called",
+  "didn't you just call",
+  "didn't you call",
 ]);

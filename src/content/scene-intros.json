@@ -81,215 +81,215 @@
 ],
 "p25-used-car": [
 {
-"en": "On Saturday, | you saw | an ad | online.",
-"lt": "Šeštadienį | pamatei | skelbimą | internete.",
+"en": "On | Saturday, | you | saw | an | ad | online.",
+"lt": "— | Šeštadienį | tu | pamatei | — | skelbimą | internete.",
 "nat": "Šeštadienį internete pamatei skelbimą."
 },
 {
-"en": "The ad listed | a cherry-red | 1998 convertible | for $9,000.",
-"lt": "Skelbime siūlomas | vyšninės spalvos | 1998 metų kabrioletas | už 9 000 dolerių.",
+"en": "The | ad | listed | a | cherry-red | 1998 | convertible | for | $9,000.",
+"lt": "— | Skelbimas | nurodė | — | vyšninės spalvos | 1998 metų | kabrioletą | už | 9 000 dolerių.",
 "nat": "Skelbime – vyšninės spalvos 1998 metų kabrioletas už 9 000 dolerių.",
 "natSay": "Skelbime – vyšninės spalvos tūkstantis devyni šimtai devyniasdešimt aštuntųjų metų kabrioletas už devynis tūkstančius dolerių.",
 "say": "The ad listed a cherry-red nineteen ninety-eight convertible for nine thousand dollars."
 },
 {
-"en": "Now | you're standing | in Maggie Holt's driveway | on Cedar Lane.",
-"lt": "Dabar | stovi | Megės Holt kieme | Cedar gatvėje.",
+"en": "Now | you're | standing | in | Maggie Holt's | driveway | on | Cedar Lane.",
+"lt": "Dabar | tu | stovi | — | Megės Holt | įvažiavime | — | Cedar gatvėje.",
 "nat": "Dabar stovi Cedar gatvėje, Megės Holt kieme."
 },
 {
-"en": "The car | shines | in the sun.",
-"lt": "Automobilis | spindi | saulėje.",
+"en": "The | car | shines | in | the | sun.",
+"lt": "— | Automobilis | spindi | — | — | saulėje.",
 "nat": "Automobilis spindi saulėje."
 },
 {
-"en": "Look it over | and | take it for | a test drive.",
-"lt": "Apžiūrėk jį | ir | išvažiuok | jo išbandyti.",
+"en": "Look it over | and | take | it | for | a | test drive.",
+"lt": "Apžiūrėk jį | ir | paimk | jį | — | — | bandomajam važiavimui.",
 "nat": "Apžiūrėk automobilį ir išvažiuok jo išbandyti."
 },
 {
-"en": "Try | to bring down | the price, | but | be polite.",
-"lt": "Pabandyk | numušti | kainą, | bet | elkis mandagiai.",
+"en": "Try | to | bring down | the | price, | but | be | polite.",
+"lt": "Pabandyk | — | numušti | — | kainą, | bet | būk | {m:mandagus.|f:mandagi.}",
 "nat": "Pabandyk numušti kainą, bet daryk tai mandagiai."
 },
 {
-"en": "Maggie | loves | her car.",
-"lt": "Megė | myli | savo mašiną.",
+"en": "Maggie | loves | her | car.",
+"lt": "Megė | myli | savo | mašiną.",
 "nat": "Megė savo mašiną myli."
 }
 ],
 "p26-complaint": [
 {
-"en": "Three weeks ago, | you bought | a new fridge | with a fancy screen.",
-"lt": "Prieš tris savaites | nusipirkai | naują šaldytuvą | su prašmatniu ekranu.",
+"en": "Three | weeks | ago, | you | bought | a | new | fridge | with | a | fancy | screen.",
+"lt": "Tris | savaites | prieš, | tu | nusipirkai | — | naują | šaldytuvą | su | — | prašmatniu | ekranu.",
 "nat": "Prieš tris savaites nusipirkai naują šaldytuvą su prašmatniu ekranu."
 },
 {
-"en": "Last Tuesday, | it hummed | a tune | and | went quiet.",
-"lt": "Praėjusį antradienį | jis paniūniavo | melodiją | ir | nutilo.",
+"en": "Last | Tuesday, | it | hummed | a | tune | and | went quiet.",
+"lt": "Praėjusį | antradienį | jis | paniūniavo | — | melodiją | ir | nutilo.",
 "nat": "Praėjusį antradienį jis paniūniavo melodiją ir nutilo."
 },
 {
-"en": "The repair person | was supposed to come | twice, | but | never showed up.",
-"lt": "Meistras | turėjo atvykti | du kartus, | bet | taip ir neatvyko.",
+"en": "The | repair person | was supposed to | come | twice, | but | never | showed up.",
+"lt": "— | Meistras | turėjo | atvykti | du kartus, | bet | niekada | neatvyko.",
 "nat": "Meistras turėjo atvykti jau du kartus, bet taip ir neatvyko."
 },
 {
-"en": "You're calling | Harbor Home | for the third time.",
-"lt": "Skambini | į „Harbor Home“ | jau trečią kartą.",
+"en": "You're | calling | Harbor Home | for | the | third | time.",
+"lt": "Tu | skambini į | „Harbor Home“ | — | — | trečią | kartą.",
 "nat": "Į „Harbor Home“ skambini jau trečią kartą."
 },
 {
-"en": "Be polite, | but | stand your ground.",
-"lt": "Kalbėk mandagiai, | bet | nenusileisk.",
+"en": "Be | polite, | but | stand your ground.",
+"lt": "Būk | {m:mandagus,|f:mandagi,} | bet | nenusileisk.",
 "nat": "Kalbėk mandagiai, bet nenusileisk."
 }
 ],
 "p27-meeting": [
 {
-"en": "You work | on the Brightline team.",
-"lt": "Dirbi | „Brightline“ komandoje.",
+"en": "You | work | on | the | Brightline | team.",
+"lt": "Tu | dirbi | — | — | „Brightline“ | komandoje.",
 "nat": "Dirbi „Brightline“ komandoje."
 },
 {
-"en": "It's Monday | at 9 a.m., | and | you're in | a glass conference room.",
-"lt": "Pirmadienis, | devinta ryto, | ir | tu esi | stiklinėje posėdžių salėje.",
+"en": "It's | Monday | at | 9 | a.m., | and | you're | in | a | glass | conference | room.",
+"lt": "Yra | pirmadienis | — | devintą | ryto, | ir | tu esi | — | — | stiklinėje | posėdžių | salėje.",
 "nat": "Pirmadienis, devinta ryto, esi stiklinėje posėdžių salėje.",
 "say": "It's Monday at nine in the morning, and you're in a glass conference room."
 },
 {
-"en": "Your coworker Vanessa | presents | a plan.",
-"lt": "Tavo kolegė Vanesa | pristato | planą.",
+"en": "Your | coworker | Vanessa | presents | a | plan.",
+"lt": "Tavo | kolegė | Vanesa | pristato | — | planą.",
 "nat": "Kolegė Vanesa pristato planą."
 },
 {
-"en": "Her plan is | to launch | the new website | this Friday.",
-"lt": "Ji planuoja | paleisti | naują svetainę | šį penktadienį.",
+"en": "Her | plan | is | to | launch | the | new | website | this | Friday.",
+"lt": "Jos | planas | yra | — | paleisti | — | naują | svetainę | šį | penktadienį.",
 "nat": "Ji siūlo šį penktadienį paleisti naują svetainę."
 },
 {
-"en": "The old site | would go offline | that same day.",
-"lt": "Senoji svetainė | būtų išjungta | tą pačią dieną.",
+"en": "The | old | site | would go offline | that | same | day.",
+"lt": "— | Senoji | svetainė | būtų išjungta | tą | pačią | dieną.",
 "nat": "Tą pačią dieną senoji svetainė būtų išjungta."
 },
 {
-"en": "The plan | feels | too rushed | to you.",
-"lt": "Planas | atrodo | per skubotas | tau.",
+"en": "The | plan | feels | too | rushed | to | you.",
+"lt": "— | Planas | atrodo | per | skubotas | — | tau.",
 "nat": "Tau planas atrodo per skubotas."
 },
 {
-"en": "Say so | politely | but clearly.",
-"lt": "Pasakyk tai | mandagiai, | bet aiškiai.",
+"en": "Say | so | politely | but | clearly.",
+"lt": "Pasakyk | taip | mandagiai, | bet | aiškiai.",
 "nat": "Pasakyk tai mandagiai, bet aiškiai."
 }
 ],
 "p28-kitchen": [
 {
-"en": "You | are | a cook | at The Pier restaurant.",
-"lt": "Tu | esi | {m:virėjas|f:virėja} | „The Pier“ restorane.",
+"en": "You | are | a | cook | at | The Pier | restaurant.",
+"lt": "Tu | esi | — | {m:virėjas|f:virėja} | — | „The Pier“ | restorane.",
 "nat": "Tu – {m:virėjas|f:virėja} „The Pier“ restorane."
 },
 {
-"en": "In the kitchen, | it's | 4:30 p.m., | an hour | before dinner service.",
-"lt": "Virtuvėje | dabar | 16.30, | valanda | iki vakaro aptarnavimo.",
+"en": "In | the | kitchen, | it's | 4:30 | p.m., | an | hour | before | dinner | service.",
+"lt": "— | — | Virtuvėje | yra | pusė penkių | vakaro, | — | valanda | iki | vakarienės | aptarnavimo.",
 "nat": "Virtuvė, 16.30 – iki vakaro aptarnavimo liko valanda.",
 "natSay": "Virtuvė, šešiolika trisdešimt – iki vakaro aptarnavimo liko valanda.",
 "say": "In the kitchen, it's four thirty in the afternoon, an hour before dinner service."
 },
 {
-"en": "You want | to add | your cold beet soup | to tonight's specials.",
-"lt": "Nori | įtraukti | savo šaltibarščius | į šio vakaro pasiūlymus.",
+"en": "You | want | to | add | your | cold | beet | soup | to | tonight's | specials.",
+"lt": "Tu | nori | — | įtraukti | savo | šaltą | burokėlių | sriubą | į | šio vakaro | ypatinguosius patiekalus.",
 "nat": "Šįvakar nori įtraukti savo šaltibarščius į dienos pasiūlymus."
 },
 {
-"en": "First, | Chef Whitaker | needs to | taste it.",
-"lt": "Pirmiausia | šefas Vitakeris | turi | jų paragauti.",
+"en": "First, | Chef | Whitaker | needs | to | taste | it.",
+"lt": "Pirmiausia | šefas | Vitakeris | turi | — | paragauti | jos.",
 "nat": "Pirmiausia jų turi paragauti šefas Vitakeris."
 },
 {
-"en": "He speaks | softly, | but | he notices | everything.",
-"lt": "Jis kalba | tyliai, | bet | pastebi | viską.",
+"en": "He | speaks | softly, | but | he | notices | everything.",
+"lt": "Jis | kalba | tyliai, | bet | jis | pastebi | viską.",
 "nat": "Jis kalba tyliai, bet viską pastebi."
 },
 {
-"en": "After that, | he'll probably | ask you | to help | Mia, | the new cook.",
-"lt": "Po to | jis, ko gero, | paprašys tavęs | padėti | Mijai, | naujajai virėjai.",
+"en": "After | that, | he'll probably ask | you | to | help | Mia, | the | new | cook.",
+"lt": "Po | to | jis, ko gero, paprašys | tavęs | — | padėti | Mijai, | — | naujajai | virėjai.",
 "nat": "Po to jis, ko gero, paprašys tavęs padėti naujai virėjai Mijai."
 }
 ],
 "p28b-review": [
 {
-"en": "You're | at Brightline, | in Emily's | small glass office.",
-"lt": "Tu esi | „Brightline“ biure, | Emilės | mažame stikliniame kabinete.",
+"en": "You're | at | Brightline, | in | Emily's | small | glass | office.",
+"lt": "Tu esi | — | „Brightline“ biure, | — | Emilės | mažame | stikliniame | kabinete.",
 "nat": "Esi „Brightline“ biure, mažame stikliniame Emilės kabinete."
 },
 {
-"en": "Just six weeks ago, | Emily worked | next to you | as a designer.",
-"lt": "Dar prieš šešias savaites | Emilė dirbo | šalia tavęs | dizainere.",
+"en": "Just | six | weeks | ago, | Emily | worked | next to | you | as | a | designer.",
+"lt": "Tik | šešias | savaites | prieš, | Emilė | dirbo | šalia | tavęs | kaip | — | dizainerė.",
 "nat": "Dar prieš šešias savaites Emilė dirbo dizainere šalia tavęs."
 },
 {
-"en": "Now | she's | your manager, | and | she's doing | her first | annual reviews.",
-"lt": "Dabar | ji yra | tavo vadovė | ir | veda | savo pirmuosius | metinius pokalbius.",
+"en": "Now | she's | your | manager, | and | she's | doing | her | first | annual | reviews.",
+"lt": "Dabar | ji yra | tavo | vadovė | ir | ji | veda | savo | pirmuosius | metinius | pokalbius.",
 "nat": "Dabar ji – tavo vadovė ir veda pirmuosius metinius pokalbius."
 },
 {
-"en": "She's | warm, | but | you can tell | she's nervous.",
-"lt": "Ji yra | šilta, | bet | matyti, | kad ji jaudinasi.",
+"en": "She's | warm, | but | you | can | tell | she's | nervous.",
+"lt": "Ji yra | šilta, | bet | tu | gali | pastebėti, kad | ji yra | susijaudinusi.",
 "nat": "Ji šilta, bet akivaizdžiai jaudinasi."
 },
 {
-"en": "On the desk | there's | a laptop, | a printed agenda, | and | a potted plant.",
-"lt": "Ant stalo | yra | nešiojamasis kompiuteris, | išspausdinta darbotvarkė | ir | augalas vazone.",
+"en": "On | the | desk | there's | a | laptop, | a | printed | agenda, | and | a | potted | plant.",
+"lt": "Ant | — | stalo | yra | — | nešiojamasis kompiuteris, | — | išspausdinta | darbotvarkė | ir | — | vazoninis | augalas.",
 "nat": "Ant stalo – nešiojamasis kompiuteris, išspausdinta darbotvarkė ir vazonas su augalu."
 },
 {
-"en": "The plant | is | a little | too close | to the edge.",
-"lt": "Augalas | stovi | kiek | per arti | krašto.",
+"en": "The | plant | is | a little | too | close | to | the | edge.",
+"lt": "— | Augalas | yra | kiek | per | arti | — | — | krašto.",
 "nat": "Vazonas stovi kiek per arti stalo krašto."
 }
 ],
 "p29-landlord": [
 {
-"en": "You rent | an apartment | in a building | on Maple Street.",
-"lt": "Nuomojiesi | butą | daugiabutyje | Maple gatvėje.",
+"en": "You | rent | an | apartment | in | a | building | on | Maple Street.",
+"lt": "Tu | nuomojiesi | — | butą | — | — | daugiabutyje | — | Maple gatvėje.",
 "nat": "Nuomojiesi butą Maple gatvės daugiabutyje."
 },
 {
-"en": "It's | Wednesday morning.",
-"lt": "Dabar | trečiadienio rytas.",
+"en": "It's | Wednesday | morning.",
+"lt": "Yra | trečiadienio | rytas.",
 "nat": "Trečiadienio rytas."
 },
 {
-"en": "The heat | in your apartment | hasn't worked | for a week.",
-"lt": "Šildymas | tavo bute | neveikia | jau savaitę.",
+"en": "The | heat | in | your | apartment | hasn't worked | for | a | week.",
+"lt": "— | Šildymas | — | tavo | bute | neveikia | — | — | savaitę.",
 "nat": "Tavo bute jau savaitę neveikia šildymas."
 },
 {
-"en": "Your landlord, | Mr. Patel, | isn't answering | his phone.",
-"lt": "Tavo nuomotojas, | ponas Patelis, | neatsiliepia | telefonu.",
+"en": "Your | landlord, | Mr. | Patel, | isn't answering | his | phone.",
+"lt": "Tavo | nuomotojas, | ponas | Patelis, | neatsiliepia | savo | telefonu.",
 "nat": "Nuomotojas ponas Patelis neatsiliepia telefonu."
 },
 {
-"en": "There he is | now, | in the lobby | by the front door.",
-"lt": "Ir štai jis | jau | vestibiulyje | prie lauko durų.",
+"en": "There he is | now, | in | the | lobby | by | the | front | door.",
+"lt": "Štai jis | dabar | — | — | vestibiulyje | prie | — | priekinių | durų.",
 "nat": "Ir štai jis – jau vestibiulyje prie lauko durų."
 },
 {
-"en": "He has | a suitcase | and | sunglasses.",
-"lt": "Jis turi | lagaminą | ir | saulės akinius.",
+"en": "He | has | a | suitcase | and | sunglasses.",
+"lt": "Jis | turi | — | lagaminą | ir | saulės akinius.",
 "nat": "Jis su lagaminu ir saulės akiniais."
 }
 ],
 "p30-start-over": [
 {
-"en": "It's Saturday morning, | and | you're on | Dan and Nora's porch.",
-"lt": "Šeštadienio rytas, | ir | tu esi | Dano ir Noros namų prieangyje.",
+"en": "It's | Saturday | morning, | and | you're | on | Dan | and | Nora's | porch.",
+"lt": "Yra | šeštadienio | rytas, | ir | tu esi | — | Dano | ir | Noros | prieangyje.",
 "nat": "Šeštadienio rytas, esi Dano ir Noros namų prieangyje."
 },
 {
-"en": "At Dan's barbecue | two months ago, | you snapped at him | in front of everyone.",
-"lt": "Dano grilio vakarėlyje | prieš du mėnesius | tu jį užsipuolei | prie visų.",
+"en": "At | Dan's | barbecue | two | months | ago, | you | snapped at | him | in front of | everyone.",
+"lt": "— | Dano | grilio vakarėlyje | du | mėnesius | prieš, | tu | užsipuolei | jį | priešais | visus.",
 "nat": "Prieš du mėnesius per Dano grilio vakarėlį užsipuolei jį prie visų."
 },
 {
@@ -298,18 +298,18 @@
 "nat": "„Tu niekada nieko nebaigi – net to kvailo laivo!“"
 },
 {
-"en": "You haven't called | him | since then.",
-"lt": "Nė karto nepaskambinai | jam | nuo tada.",
+"en": "You haven't called | him | since | then.",
+"lt": "Tu nepaskambinai | jam | nuo | tada.",
 "nat": "Nuo tada jam nė karto nepaskambinai."
 },
 {
-"en": "Today | you finally | knock.",
-"lt": "Šiandien | tu pagaliau | pasibeldi.",
+"en": "Today | you | finally | knock.",
+"lt": "Šiandien | tu | pagaliau | pasibeldi.",
 "nat": "Šiandien pagaliau pasibeldi."
 },
 {
-"en": "You're here | to apologize | from the heart.",
-"lt": "Tu čia | atsiprašyti | iš širdies.",
+"en": "You're | here | to | apologize | from | the | heart.",
+"lt": "Tu esi | čia | — | atsiprašyti | iš | — | širdies.",
 "nat": "Atėjai nuoširdžiai atsiprašyti."
 }
 ],

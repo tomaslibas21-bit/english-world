@@ -386,14 +386,14 @@ async function collect(repo: string, town: Town) {
   return [...primary.rows, ...json, ...fallback];
 }
 
-function compare(current: Row[], base: Row[]): Line[] {
+export function compare(current: Row[], base: Row[]): Line[] {
   const identity = (row: Row) => JSON.stringify([row.layer, row.file, row.id]);
   const local = (row: Row) => JSON.stringify([row.file, wording(row)]);
   const exact = (row: Row) => JSON.stringify([identity(row), wording(row)]);
   const used = new Set<Row>();
   const matched = new Set<Row>();
-  // Match exact rows first, then match moved/reindexed rows one-for-one by wording.
-  for (const signature of [exact, local, (row: Row) => JSON.stringify(wording(row))]) {
+  // Match exact rows first, then moved/reindexed rows within the same file.
+  for (const signature of [exact, local]) {
     const candidates = new Map<string, Row[]>();
     for (const row of base) {
       if (used.has(row)) continue;
@@ -419,8 +419,9 @@ function compare(current: Row[], base: Row[]): Line[] {
     copies.set(signature, copy);
     const change = matched.has(row) ? "unchanged" : previous.has(identity(row)) ||
       previousTargets.has(JSON.stringify([row.layer, row.file, row.targetChunks])) ? "changed" : "new";
-    return { ...row, change, inScope: change !== "unchanged" && !row.live,
-      key: digest([signature, copy]), flags: row.live ? [] : glossFlags(row) };
+    const live = row.live && change === "unchanged" && previous.has(identity(row));
+    return { ...row, live, change, inScope: change !== "unchanged",
+      key: digest([signature, copy]), flags: live ? [] : glossFlags(row) };
   }).sort((a, b) => a.layer.localeCompare(b.layer) || a.file.localeCompare(b.file) || a.id.localeCompare(b.id));
 }
 
@@ -482,7 +483,7 @@ function summary(lines: Line[]) {
   return [
     "# b33 gloss inventory",
     "",
-    "Maple Harbor is compared with `origin/main`. Puerto Colibrí is compared with `origin/spanish-edition`. Scope covers new or changed wording in a layer. P25–P30, including P28b, are marked live and counted without running heuristics. Identical wording that moves is matched once against the base.",
+    "Maple Harbor is compared with `origin/main`. Puerto Colibrí is compared with `origin/spanish-edition`. Scope covers new or changed rows within each file and layer. Only unchanged P25–P30 conversation rows, including P28b, found in the same base file count as live. Identical wording that moves within a file is matched once against the base.",
     "",
     "A row is flagged if it triggers at least one heuristic. Each per-flag column gives all matches / in-scope matches. Translation-only rows from street dialogue, radio spots, reactions, texts and related content count toward the inventory with zero gloss columns.",
     "",
@@ -564,4 +565,6 @@ async function main() {
   console.log(town + ": " + lines.length + " rows, " + scope.length + " in scope");
 }
 
-main().catch((error: unknown) => { console.error(error); process.exitCode = 1; });
+if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
+  main().catch((error: unknown) => { console.error(error); process.exitCode = 1; });
+}

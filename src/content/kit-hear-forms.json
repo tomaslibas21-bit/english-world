@@ -1,0 +1,65 @@
+{
+  "s72-cafe": {
+    "bs_a_price_1": [
+      "That'll be for seventy-five.",
+      "That'll be fore seventy-five."
+    ]
+  },
+  "s66-taxi": {
+    "tx_a_where": [
+      "wear to?",
+      "ware to?",
+      "Where too?",
+      "Where two?",
+      "Where tu?"
+    ],
+    "tx_a_here": [
+      "Here wee are.",
+      "Here we or.",
+      "Here we our.",
+      "Here we ar."
+    ],
+    "tx_r1_a_fare": [
+      "That's twenty-for fifty.",
+      "That's twenty-fore fifty."
+    ],
+    "tx_r2_a_fare": [
+      "That's twenty-won dollars."
+    ],
+    "rd_a_yes": [
+      "shure, thanks!"
+    ]
+  },
+  "s83-invite-call": {
+    "phone_meet_ready": [
+      "Hi, Lizzie! Ready four the concert?"
+    ]
+  },
+  "x01-pool-hall": {
+    "h_solids": [
+      "Solids, pleas."
+    ],
+    "h_stripes": [
+      "isle take stripes.",
+      "aisle take stripes."
+    ]
+  },
+  "s85-dinner": {
+    "gf_ask_carrot": [
+      "Do you have any carats?"
+    ],
+    "gf_ask_tomato": [
+      "Do you have any tomatos?"
+    ],
+    "gf_ask_cat": [
+      "Do you have any kats?"
+    ],
+    "gf_ask_key": [
+      "Do you have any keas?",
+      "Do you have any keyes?"
+    ],
+    "gf_nope": [
+      "Nope. gau fish!"
+    ]
+  }
+}
