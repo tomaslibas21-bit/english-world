@@ -20,7 +20,7 @@ const box = (w: number, h: number, d: number, x: number, y: number, z: number) =
 
 /** Where people sit in the convertible (the car's own coordinates; +X is the driver's side, the left, as in both
  *  towns): the hips' place on the ground plan, how high the seat is over `floor`, and how far they lean back. */
-export const CAR_SEATS = { floor: 0.22, seat: 0.3, recline: 0.3, driver: [0.43, -0.06] as [number, number], passenger: [-0.43, -0.34] as [number, number] };
+export const CAR_SEATS = { floor: 0.22, seat: 0.3, recline: 0.3, driver: [0.43, 0.02] as [number, number], passenger: [-0.43, -0.34] as [number, number] };
 /** The cabin's rim (the doors' tops) and the car's length and width (m). */
 export const CAR_SIZE = { length: 4.34, width: 1.9, door: 0.9 };
 

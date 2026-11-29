@@ -16,7 +16,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { HairStyle, Look } from "../../content/npcs";
 import type { CharacterJoint } from "./index";
-import { HAND, HandRig, handGeometry, type HandGrip, type HandSurface, type HandTarget } from "./hands";
+import { HAND, HandRig, handGeometry, handWidth, type HandGrip, type HandGripAxis, type HandSurface, type HandTarget } from "./hands";
 import type { NaturalPoseDriver, NaturalRig } from "../talkNatural/contract";
 import { applyPoolPose, type PoolPose } from "./poolPose";
 import { addHeroBackpack, addHeroCap, addHeroHairline, addHeroJacket, addHeroSneaker, HERO_COLORS, heroOutfit } from "./heroOutfit";
@@ -514,6 +514,7 @@ export class Character {
   handSurface?: HandSurface;
   handTargets?: Partial<Record<"L" | "R", HandTarget>>;
   private hands!: HandRig;
+  private gripThumbs = {L: new THREE.Bone(),R: new THREE.Bone()};
   private torsoRadius!: (y: number) => number;
   /** The forearms with their hands, on the elbows. */
   private foreL = new THREE.Group();
@@ -736,7 +737,9 @@ export class Character {
     this.energy = THREE.MathUtils.clamp(trait(look, 1) * 1.1 - this.stoop * 0.35, 0, 1);
     this.breathRate = 1.35 + trait(look, 2) * 0.6 - this.stoop * 0.15;
     this.swayRate = 0.38 + trait(look, 4) * 0.3;
-    this.hands = new HandRig(this.root, this.armL, this.foreL, this.armR, this.foreR, HAND * h, b * Math.sqrt(h), this.rightHand);
+    this.hands = new HandRig(this.root, this.armL, this.foreL, this.armR, this.foreR, HAND * h, this.foreR.userData.handWidth, this.rightHand);
+    this.hands.bindThumbs(this.gripThumbs);
+    this.rightHand.userData.handWidth=this.foreR.userData.handWidth;
     this.rightHand.rotation.x = 1.05;
     this.foreR.add(this.rightHand);
     // from here on the parts are bones of one mesh
@@ -1072,7 +1075,17 @@ export class Character {
       rigid(arm, A.mesh());
       fore.position.set(0, -ELBOW * h, 0);
       const F = new Parts();
-      for (const { geometry, color } of handGeometry(h, b, s, skin, sleeve, sleeves === "long", Q)) F.add(geometry, color);
+      const long=sleeves === "long", thumb=this.gripThumbs[s<0?"L":"R"];
+      fore.userData.handWidth=look.carry==="paper" ? b*Math.sqrt(h) : handWidth(h,b,long);
+      for (const { geometry, color, role } of handGeometry(h, b, s, skin, sleeve, long, Q, look.carry==="paper")) {
+        if(role!=="thumb") { F.add(geometry,color); continue; }
+        // The first three rings remain on the forearm; the curved tip can oppose each prop's diameter.
+        const T=new Parts(); T.add(geometry,color); const mesh=T.mesh();
+        const weights=new Float32Array(geometry.attributes.position.count);
+        for(let i=0;i<weights.length;i++) weights[i]=(i%5)<3 ? 0 : (i%5)===3 ? 0.75 : 1;
+        mesh.userData.blend={to:fore,w:Float32Array.from(weights,w=>1-w)};
+        thumb.name=`grip-thumb-${s<0?"L":"R"}`; fore.add(thumb); rigid(thumb,mesh);
+      }
       if (signature === "water" && s < 0) F.add(G.cylinder(0.065 * b * Math.sqrt(h), 0.063 * b * Math.sqrt(h), 0.025 * h, 8).translate(0, -0.115 * h, 0), HERO_COLORS.paprika);
       rigid(fore, F.mesh());
       arm.add(fore);
@@ -1085,12 +1098,12 @@ export class Character {
    *  its own part, so it follows its hand. */
   private buildCarried(look: Look, h: number, b: number) {
     // (in the forearm's space: the hand's middle)
-    const hand = -HAND * h, width = b * Math.sqrt(h);
+    const hand = -HAND * h, width = b * Math.sqrt(h), palmWidth=this.foreR.userData.handWidth;
     const part = (P: Parts, parent: THREE.Object3D) => { const m = P.mesh(); parent.add(m); return m; };
     if (look.carry === "coffee") {
       // carried in front, the elbow bent (COFFEE_ELBOW; built upright for it): a paper cup with a sleeve and a lid
       const P = new Parts();
-      const g = (geo: THREE.BufferGeometry) => geo.scale(width, width, width).rotateX(COFFEE_ELBOW).translate(-0.074 * width, hand - 0.005 * h, 0.032 * width);
+      const g = (geo: THREE.BufferGeometry) => geo.scale(width, width, width).rotateX(COFFEE_ELBOW).translate(-0.034 * palmWidth - 0.040 * width, hand - 0.005 * h, 0);
       P.add(g(G.cylinder(0.042, 0.034, 0.13, 12).translate(0, 0.01, 0)), "#f4f1ea");
       P.add(g(G.cylinder(0.041, 0.037, 0.05, 12)), "#a8743f");
       P.add(g(G.cylinder(0.045, 0.045, 0.018, 12).translate(0, 0.083, 0)), "#ffffff");
@@ -1112,7 +1125,7 @@ export class Character {
     } else if (look.carry === "cup") {
       // a café cup held on the table (the arm reaches forward to it, see update): turned so it stands upright there
       const P = new Parts();
-      const g = (geo: THREE.BufferGeometry) => geo.scale(width, width, width).rotateX(CUP_ARM + CUP_ELBOW).translate(-0.100 * width, hand, 0.032 * width);
+      const g = (geo: THREE.BufferGeometry) => geo.scale(width, width, width).rotateX(CUP_ARM + CUP_ELBOW).translate(-0.034 * palmWidth - 0.066 * width, hand, 0);
       P.add(g(G.cylinder(0.046, 0.038, 0.085, 12)), "#ffffff");
       P.add(g(G.cylinder(0.04, 0.04, 0.004, 12).translate(0, 0.041, 0)), "#5b3a26");
       P.add(g(G.torus(0.022, 0.007, 4, 8, Math.PI).rotateZ(-Math.PI / 2).translate(0.046, 0.0, 0)), "#ffffff");
@@ -1654,6 +1667,8 @@ export class Character {
     }
     // the bind pose has every part at its full size (a hidden part's bone is shrunk, see vis; the eyes' is squashed in
     // a blink)
+    const thumbPose=Object.values(this.gripThumbs).map(b=>({b,p:b.position.clone(),q:b.quaternion.clone(),s:b.scale.clone()}));
+    for(const {b} of thumbPose) { b.position.set(0,0,0); b.quaternion.identity(); b.scale.setScalar(1); }
     const sizes = this.parts.map((p) => p.bone.scale.clone());
     for (const p of this.parts) p.bone.scale.set(1, 1, 1);
     this.root.updateMatrixWorld(true);
@@ -1671,6 +1686,7 @@ export class Character {
     skin.updateMatrixWorld(true);
     skin.bind(new THREE.Skeleton(this.parts.map((p) => p.bone as THREE.Bone)), skin.matrixWorld);
     this.parts.forEach((p, i) => p.bone.scale.copy(sizes[i]));
+    for(const {b,p,q,s} of thumbPose) { b.position.copy(p); b.quaternion.copy(q); b.scale.copy(s); }
     this.skin = skin;
     return (o: THREE.Object3D): THREE.Object3D => swap.get(o) ?? o;
   }
@@ -2152,13 +2168,18 @@ export class Character {
   }
 
   /** Palm reaches are applied after the conversation mixer, including its release blend. */
-  reachHand(side: "L" | "R", point: THREE.Vector3, weight = 1, grip: HandGrip = false, normal?: THREE.Vector3, minElbowY?: number) { this.hands.reach(side, point, weight, grip, normal, minElbowY); }
+  reachHand(side: "L" | "R", point: THREE.Vector3, weight = 1, grip: HandGrip = false, normal?: THREE.Vector3, minElbowY?: number, elbowPole?: THREE.Vector3) { this.hands.reach(side, point, weight, grip, normal, minElbowY, elbowPole); }
+  gripHand(side: "L" | "R", radius: number | false, axis: HandGripAxis="across") { this.hands.curl(side,radius,axis); }
   handCenter(side: "L" | "R", out = new THREE.Vector3()) { return this.hands.center(side, out); }
   handGrip(side: "L" | "R", out = new THREE.Vector3(), radius?: number) { return this.hands.gripCenter(side, out, radius); }
   clearHands() { if (this.handSurface) this.hands.clear(this.handSurface); }
 
   private fitHands() {
     this.hands.resetGrips();
+    const width=(this.look.build??1)*Math.sqrt(this.look.height??1);
+    if(this.holds==="coffee") this.gripHand("R",0.04*width);
+    if(this.busy==="cup") this.gripHand("R",0.009*width);
+    if(this.rightHand.children.some(o=>o.userData.cueGrip)) this.gripHand("R",0.008);
     const h = this.look.height ?? 1, b = this.legLook.b;
     if (this.busy === "paper") {
       this.root.updateMatrixWorld(true);

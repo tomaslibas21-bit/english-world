@@ -62,6 +62,9 @@ and outfits are its own data.
   that surface; after gestures and talk blending, a two-bone reach keeps palm volume and elbows above it. A clerk
   walking away releases the constraint. Torso clearance follows the same radius used to build the body. Wheel/tiller
   grips are solved in vehicle space; the Lotería deal uses an above-box grip and raised elbow throughout its blend.
+  Long-sleeved hand width follows the cuff/build, including short characters; the cuff tapers to the overlapping
+  wrist. Resting thumbs follow the mitten, while round grips curl their pad to the prop's opposite side. The buried
+  root stays weighted to the forearm; thin paper keeps its existing margin pinch. Surface rests turn palms down.
   New work spots must record a top, or supply explicit hand targets; do not hide hands to resolve contact.
 - Everything is timed per person (their own breathing and swaying rates, random pauses), so a crowd never moves in step.
 
@@ -82,4 +85,4 @@ Besides Maple Harbor's (hair, top, bottom, skirt, shorts, glasses, hats, aprons�
 
 ## Cost
 
-One draw call a person, as before. The wrist, taper and thumb are baked into the existing forearm parts; they add no meshes, materials or bones. Don Rigo’s blocks mesh is 5,820 triangles (5,800 in round 1); its far twin is 1,621 (1,513 before). Round-2 frame times and actual town renderer totals still require the external capture run.
+One draw call a person, as before. The wrist, taper and thumb remain baked in one mesh/material. Round 3 adds two thumb control bones, with their roots blended to the forearms; triangles and draw calls are unchanged from round 2. Don Rigo’s blocks mesh is 5,820 triangles (5,800 in round 1); its far twin is 1,621 (1,513 before). Round-3 frame times and actual town renderer totals still require the external capture run.

@@ -56,9 +56,9 @@ describe("baked character rigs preserve the closed-wrist fixtures", () => {
     const vinnie = new Character({ ...NPCS.vinnie.look, female: false });
     const longHair = new Character({ ...NPCS.mia.look, female: true });
     const hairSkin = skins(longHair)[0];
-    expect(rigDigest(skins(learner)[0]), "learner").toBe("7c55c803e482cb2eaa9fd571a7f5efcef06dc084cb6828a149fc1e0bd65f5d94");
-    expect(rigDigest(skins(vinnie)[0]), "Vinnie").toBe("d4d77f3d09e422a522ec349b048aa3e6b97afb5c20a4c4ef4d07062c4f945a49");
-    expect(rigDigest(hairSkin), "long hair").toBe("df5a14cd936ffa9d917ceb420081c1472034caf4ee5fe3fac8628f52d099b932");
+    expect(rigDigest(skins(learner)[0]), "learner").toBe("c07a73ff4895fa7012f0f7196547d3ee62840babb42c75d314708ae666855487");
+    expect(rigDigest(skins(vinnie)[0]), "Vinnie").toBe("0fbdc0c23d135ebca60de5227b5f7127db91d26ebb2b5b8d8329314095c79744");
+    expect(rigDigest(hairSkin), "long hair").toBe("afe1eeb35e9b61e6a0e7bb5484fd9d239476d0dbf8b979508532df5ff3f99f2a");
 
     const { mane } = longHair as unknown as { mane: THREE.Bone };
     const hairBone = hairSkin.skeleton.bones.indexOf(mane);
@@ -105,12 +105,12 @@ describe("baked character rigs preserve the closed-wrist fixtures", () => {
     const far = skins(actor).find((skin) => skin.visible)!;
     expect(far.geometry).toBe(farGeometry);
     expect(far.skeleton).toBe(original.skeleton);
-    expect(rigDigest(far)).toBe("39310b1f0a0d30dfd2a970a131cc15c29107b9a454b82f79d82941a7b0bdae9c");
+    expect(rigDigest(far)).toBe("c277a42c1bb6dd1db3200649e633c34fb6e2efbdbc136cc00181bb5cc5ac2af9");
 
-    const lowSeat = "022c31f6b75d2a7078c3fd76e46a34c60ba8652509e416e5621dffc4f248bd26";
+    const lowSeat = "bd761d3626d10fc0a51c63e0e760d7306cb5cfa0d4f331be42bcc97c53a394e0";
     for (const [height, digest] of [
       [0.42, lowSeat],
-      [0.63, "9187ca3183cbc65122073034b077fcf15afdd5809cabfcf7b6434c02de63dd76"],
+      [0.63, "6d396c156cf090c8f163f2697d7467189a85e0b7753a819b7c19a42e59b2734d"],
     ] as const) {
       actor.seatY = height;
       actor.setAnim("sit");
@@ -572,7 +572,7 @@ describe("a character is one mesh", () => {
       // brows, the closed mouth, its corners, the open mouth; a skirt, a phone or something carried each add one, and
       // so does a woman's long hair
       const extra = (def.look.skirt ? 1 : 0) + (def.look.phone ? 1 : 0) + (def.look.carry ? 1 : 0) + (female && def.look.hair.style !== "bald" ? 1 : 0);
-      expect(s[0].skeleton.bones.length, id).toBe(18 + extra);
+      expect(s[0].skeleton.bones.length, id).toBe(20 + extra);
       const idx = s[0].geometry.getAttribute("skinIndex");
       let most = 0;
       for (let i = 0; i < idx.count; i++) most = Math.max(most, idx.getX(i), idx.getY(i));
@@ -780,8 +780,11 @@ describe("the voice's sound, for the mouth's shape", () => {
 
 describe("Maple Harbor's people are dressed as before", () => {
   const beachwear = (l: Look) => !!l.swim || !!l.sleeves || (l.acc ?? []).some((a) => ["sarong", "coverup", "sunhat", "bucket"].includes(a));
-  it("none of the cast and no passer-by wears beachwear, short sleeves or none", () => {
-    for (const [id, def] of Object.entries(NPCS)) expect(beachwear(def.look), id).toBe(false);
+  it("keeps town clothes, with bare arms only for the gym trainer", () => {
+    for (const [id, def] of Object.entries(NPCS)) {
+      if(id==="jordan") { expect(def.look.sleeves).toBe("none"); expect(def.look.swim).toBeUndefined(); }
+      else expect(beachwear(def.look), id).toBe(false);
+    }
     const r = rand(4242);
     for (let i = 0; i < 200; i++) expect(beachwear(walkerLook(i % 2 === 0, r))).toBe(false);
   });
