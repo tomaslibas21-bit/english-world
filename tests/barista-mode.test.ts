@@ -163,7 +163,8 @@ it.each([false, true])("runs the counter shift and cleanup (reduced motion: %s)"
             playback.mockImplementationOnce(() => new Promise((resolve) => { finishVoice = resolve; }));
           }
           await until(() => ui().step === "order" && ui().ready && mode.state()?.piece === j);
-          expect(ui().highlight?.id).toBe(i < 2 ? piece.id : undefined);
+          expect(ui().highlight).toBeNull(); // the row is shown, the answer chip is not lit
+          expect(ui().row).toBe(piece.row);
           const cueCount = sfx.mock.calls.length;
           pick(piece.row, piece.id);
           if (piece.row === "milk" && piece.id === "none") expect(sfx).toHaveBeenCalledTimes(cueCount);
