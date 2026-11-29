@@ -144,12 +144,13 @@ export function enumerateEs(opts: { fuzzRuns?: number; only?: string[]; part?: [
 
   for (const sit of sits) {
     if (sit.id === "x09-alberca") {
-      // PoolMode.showCall uses the kid's NPC voice, speed, and the literal call text.
+      // PoolMode.showCall uses the kid's NPC voice, speed, and the literal call text. The edition hook swaps in the es
+      // npcVoice (with its variety argument); tsc sees the base signature, hence the cast.
       for (const call of ["left", "right", "forward", "back", "no"] as const) {
         const { speaker, text } = poolCalls[call];
         const kid = NPCS[speaker];
         for (const variety of VARIETIES) {
-          addUtterance(npcVoice(kid, true, variety), kid.speed ?? 1, text, text, `${sit.id}:pool:${call}`, sit.id, "mode");
+          addUtterance((npcVoice as unknown as (n: typeof kid, v2: boolean, v: typeof variety) => string)(kid, true, variety), kid.speed ?? 1, text, text, `${sit.id}:pool:${call}`, sit.id, "mode");
         }
       }
     }
