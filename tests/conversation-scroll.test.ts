@@ -34,6 +34,15 @@ describe("conversation transcript scrolling", () => {
     expect(400.6 + 284.5625 - top).toBeLessThanOrEqual(301);
   });
 
+  it("reduces the scroll target when the panel grows after the partner turn arrives", () => {
+    const turn = { top: 285.078125, height: 357.75 };
+    expect(transcriptScrollTop(152, 1000, turn)).toBe(285);
+    const top = transcriptScrollTop(374, 1000, turn);
+    expect(top).toBe(269);
+    expect(turn.top - top).toBeLessThanOrEqual(Math.min(32, 374 - turn.height));
+    expect(turn.top + turn.height - top).toBeLessThanOrEqual(374);
+  });
+
   it("continues scrolling to the bottom for learner lines", () => {
     expect(transcriptScrollTop(200, 540)).toBe(340);
     expect(transcriptScrollTop(200, 180)).toBe(0);

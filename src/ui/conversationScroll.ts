@@ -35,6 +35,7 @@ export function useTranscriptScroll(
       ? Array.from(transcript.querySelectorAll<HTMLElement>(":scope > .msg.npc")).at(-1)
       : undefined;
     let previousTarget: number | undefined;
+    let frame: number | undefined;
     const position = () => {
       if (!transcript.clientHeight) return;
       const panel = transcript.getBoundingClientRect();
@@ -43,15 +44,27 @@ export function useTranscriptScroll(
         top: bounds.top - panel.top - transcript.clientTop + transcript.scrollTop,
         height: bounds.height,
       });
-      // Observer notifications that leave the target unchanged should leave manual scrolling alone.
-      if (top === previousTarget) return;
+      // Layout can clamp an earlier write, even when the calculated target stays the same.
+      if (turn ? Math.abs(transcript.scrollTop - top) < 0.5 : top === previousTarget) return;
       previousTarget = top;
       transcript.scrollTo({ top, behavior: turn || instant || ended ? "instant" : "auto" });
     };
+    const afterLayout = () => {
+      if (frame !== undefined) return;
+      frame = requestAnimationFrame(() => {
+        frame = undefined;
+        position();
+      });
+    };
     position();
-    const observer = new ResizeObserver(position);
+    afterLayout();
+    const observer = new ResizeObserver(afterLayout);
     observer.observe(transcript);
     if (turn) observer.observe(turn);
-    return () => observer.disconnect();
+    if (transcript.parentElement) observer.observe(transcript.parentElement);
+    return () => {
+      observer.disconnect();
+      if (frame !== undefined) cancelAnimationFrame(frame);
+    };
   }, [ref, run, introOpen, note, reveal, lastId, partnerLast, glosses, instant, ended]);
 }
