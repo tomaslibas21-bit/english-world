@@ -36,7 +36,7 @@ import { HARBOR_SURF_PLATE } from "./world/harborSurf";
 import { createCharacter, setBlobShadows, withBackpack, type GameCharacter } from "./characters";
 import { styleRenderer, createStyleFx, type StyleFx } from "./styleScene";
 import { CameraRig, FOLLOW } from "./camera";
-import { Steer, Gait, Hop, angleDiff, smoothstep } from "./movement";
+import { Steer, Gait, Hop, angleDiff, followsTerrain, smoothstep } from "./movement";
 import { LAND, type Ledges } from "./ledges";
 import { coach } from "./coach";
 import { Wading, Splashes, floorY, waterY, bayHold, SEA_LEVEL, SHORE, SWIM, BAY } from "./water";
@@ -4765,7 +4765,10 @@ export class Game implements GameApi {
       }
     } else {
       this.diveT = 0; this.diveK = Math.max(0, this.diveK - dt * 3);
-      landed = this.hop.update(dt, ground);
+      const continuous = !indoor && !this.hop.air && ground === floor
+        && this.hop.ground - floor > Hop.WALK_DROP
+        && followsTerrain(this.wild?.floor ?? floorY, before, p, this.hop.ground, floor);
+      landed = this.hop.update(dt, ground, continuous);
       const car = !indoor && landed > 0 && surfacePiece && this.rides.carUnder(surfacePiece);
       if (car) this.reactions.landing(this.ambient, car);
     }

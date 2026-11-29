@@ -1,5 +1,5 @@
 import { floorY } from "../src/game/water";
-import { auditLandings, jumpBeside } from "./support/landing-audit";
+import { crossLedge, LandingAudit, jumpBeside } from "./support/landing-audit";
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 import { climbAudit } from "../src/dev/climbAudit";
@@ -47,6 +47,24 @@ it("lands on the reachable surfaces of every parked car model", () => {
 });
 
 describe("jumping over and onto low props", () => {
+  it("checks headroom above authored tops and detects a missing source surface", () => {
+    const { group, col, add } = scene();
+    add(boxGeo(1, 0.6, 1, 0, 0.3, 0));
+    add(boxGeo(0.5, 0.1, 1, 0.25, 2, 0));
+    col.addBox(0, 0, 1, 1).top = 0.6;
+    col.addBox(4, 0, 1, 1).top = 0.6;
+    const geometry = new LandingAudit();
+    const led = Ledges.build(group, col, { audit: geometry });
+    expect(led.support(0.25, 0, 1, true)).toBe(0);
+    expect(led.support(-0.3, 0, 1, true)).toBe(0.6);
+    const overlapping = { ...led.supportPiece(4, 0, 1, true)! };
+    led.pieces = led.pieces.filter(p => p.minX < 3);
+    led.add(overlapping);
+    expect(geometry.check(col, led, () => 0).failures).toEqual([
+      expect.stringContaining("4.00,0.00"),
+    ]);
+  });
+
   it("vaults a slatted fence, a sparse hedge and a bollard with one running jump", () => {
     const { group, col, add } = scene();
     for (let x = -2; x <= 2; x += 0.5) add(boxGeo(0.1, 0.85, 0.06, x, 0.425, 0));
@@ -134,6 +152,10 @@ it("keeps the built Maple Harbor and its rooms inside their bounds with a way ba
     measureText: (text: string) => ({ width: text.length * 9 }), createLinearGradient: gradient, createRadialGradient: gradient,
   }, { get: (target, key) => Reflect.get(target, key) ?? draw });
   vi.stubGlobal("document", { createElement: () => ({ getContext: () => canvas }) });
+  const geometry = new LandingAudit();
+  const build = Ledges.build;
+  const observe = vi.spyOn(Ledges, "build").mockImplementation((root, colliders, opts, slice) =>
+    build(root, colliders, { ...opts, audit: geometry }, slice));
   try {
     const town = buildTown(), { group, colliders: col } = town;
     const field = OcclusionField.fromObject(group, {
@@ -141,10 +163,18 @@ it("keeps the built Maple Harbor and its rooms inside their bounds with a way ba
     }, { skip: (o) => o.userData.v !== undefined || o.userData.gull || o.userData.boat || o.userData.thin || o === town.parkedCars.group });
     field.fillFootprints(col.boxes, col.circles);
     const led = buildTownLedges(town, field);
-    const landings = auditLandings(col, led, floorY);
+    const landings = geometry.check(col, led, floorY);
     console.info("Landing audit", landings);
     expect(landings.failures, JSON.stringify(landings)).toEqual([]);
-    expect(landings.landed).toBeGreaterThan(45);
+    expect(landings.levels).toBeGreaterThan(55);
+
+    for (const fps of [30, 60]) {
+      const harbor = crossLedge(col, led, floorY, [-38.75, -71.2], [-38.75, -72.12], 1, 1 / fps);
+      expect(harbor.peak).toBeGreaterThan(0.3);
+      expect(harbor.landed).toBeCloseTo(0.3);
+      expect(harbor.fell).toBe(true);
+      expect(harbor.returned).toBeCloseTo(harbor.start);
+    }
 
     // Both patio tables at Sunny Cup and both at the Trattoria stay solid under their umbrellas.
     for (const x of [-61.4, -54.6, -44, -38]) {
@@ -178,15 +208,23 @@ it("keeps the built Maple Harbor and its rooms inside their bounds with a way ba
     const cafe = getInterior("sunny-cup")!;
     expect(cafe.ledges?.support(5.8, 2.6, Hop.PEAK, true)).toBeCloseTo(0.79);
     expect(cafe.ledges?.support(-2, -3.2, Hop.TOP, true)).toBeGreaterThan(1);
+    let roomLevels = 0, roomColliders = 0;
     for (const id of INTERIOR_IDS) {
       const room = getInterior(id)!;
+      const roomLandings = geometry.check(room.colliders, room.ledges!, () => 0, 4.4);
+      expect(roomLandings.failures, id).toEqual([]);
+      roomLevels += roomLandings.levels;
+      roomColliders += roomLandings.colliders;
       const bounds = { minX: -room.w / 2, maxX: room.w / 2, minZ: -room.d / 2, maxZ: room.d / 2 + 1.1 };
       const audit = climbAudit(room.colliders, room.ledges!, bounds, [room.spawn.x, room.spawn.z]);
       expect(audit.outside, id).toBe(0);
       expect(audit.fresh.every((f) => f.out !== "stuck"), id).toBe(true);
       expect(room.colliders.boxes.some((b) => b.split && b.tag === "edge"), id).toBe(false);
     }
+    console.info("Interior landing audit", { rooms: INTERIOR_IDS.length, colliders: roomColliders, levels: roomLevels });
+    expect(roomLevels).toBeGreaterThan(10);
   } finally {
+    observe.mockRestore();
     vi.unstubAllGlobals();
   }
-}, 15_000);
+}, 40_000);

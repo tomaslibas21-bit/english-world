@@ -174,7 +174,7 @@ describe("Maple Harbor collision asset", () => {
       bytes.write(to, offset);
       return bytes.buffer;
     };
-    const invalid = [raw.slice(0, -1), replace('"version":3', '"version":2'), replace('"nx":684', '"nx":683'),
+    const invalid = [raw.slice(0, -1), replace('"version":4', '"version":3'), replace('"nx":684', '"nx":683'),
       replace('"style":"blocks"', '"style":"styled"'), replace('"edition":"mh"', '"edition":"pc"')];
     for (const bytes of invalid) {
       expect(restoreTownCollision(town, bytes)).toBeUndefined();

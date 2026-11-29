@@ -8,7 +8,7 @@ import type { Colliders } from "./world/util";
 
 const bounds = TOWN_FIELD_BOUNDS;
 export const TOWN_COLLISION_FORMAT = {
-  version: 3, edition: "mh", style: "blocks",
+  version: 4, edition: "mh", style: "blocks",
   minX: bounds.minX, maxX: bounds.maxX, minZ: bounds.minZ, maxZ: bounds.maxZ, cell: OCCLUSION_CELL,
   nx: Math.ceil((bounds.maxX - bounds.minX) / OCCLUSION_CELL),
   nz: Math.ceil((bounds.maxZ - bounds.minZ) / OCCLUSION_CELL),
@@ -18,7 +18,7 @@ const cells = TOWN_COLLISION_FORMAT.nx * TOWN_COLLISION_FORMAT.nz;
 /** The inputs to positional split replay, in their original order, captured before the ledge pass. */
 export function townColliderLayout({ boxes, circles, roofs }: Colliders) {
   return JSON.stringify([
-    boxes.map(({ minX, maxX, minZ, maxZ, tag, split, vault, top }) => [minX, maxX, minZ, maxZ, tag, split, vault, top]),
+    boxes.map(({ minX, maxX, minZ, maxZ, tag, split, vault, top, bottom, heading }) => [minX, maxX, minZ, maxZ, tag, split, vault, top, ...(bottom !== undefined || heading !== undefined ? [bottom, heading] : [])]),
     circles.map(({ x, z, r, split, tag, npc, vault }) => [x, z, r, split, tag, npc, vault]),
     roofs.map(({ minX, maxX, minZ, maxZ }) => [minX, maxX, minZ, maxZ]),
   ]);
@@ -43,7 +43,11 @@ function validPieces(pieces: Piece[], colliders: Colliders) {
   return pieces.every((p) => p && [p.minX, p.maxX, p.minZ, p.maxZ].every(Number.isFinite)
     && p.minX >= x0 && p.maxX <= x1 && p.minX < p.maxX
     && p.minZ >= z0 && p.maxZ <= z1 && p.minZ < p.maxZ
-    && typeof p.top === "number" && p.top > 0 && optionalFlag(p.wall) && optionalFlag(p.deck));
+    && typeof p.top === "number" && p.top > 0 && optionalFlag(p.wall) && optionalFlag(p.deck)
+    && (p.bottom === undefined || (Number.isFinite(p.bottom) && p.bottom < p.top))
+    && (p.heading === undefined || Number.isFinite(p.heading))
+    && (p.lowCeilings === undefined || (Array.isArray(p.lowCeilings) && p.lowCeilings.every((b) =>
+      b && [b.minX, b.minZ, b.maxX, b.maxZ].every(Number.isFinite) && b.minX < b.maxX && b.minZ < b.maxZ))));
 }
 
 const isThing = (t: Thing) => t && [t.x, t.z, t.w, t.d, t.high].every(Number.isFinite) && (Number.isFinite(t.cap) || t.cap === Infinity)
