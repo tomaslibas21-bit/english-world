@@ -42,23 +42,27 @@ export function makeKeepsake(kind: KeepsakeKind, materials = new Map<number, THR
 }
 
 export class KeepsakeInHand {
-  private current: { kind: KeepsakeKind; group: THREE.Group; shrinkAt: number } | null = null;
+  private current: { kind: KeepsakeKind; group: THREE.Group; scale: number; shrinkAt: number } | null = null;
   private materials = new Map<number, THREE.MeshStandardMaterial>();
 
   get kind() { return this.current?.kind ?? null; }
 
-  show(hand: THREE.Group, kind: KeepsakeKind) {
+  show(hand: THREE.Group, kind: KeepsakeKind, coconut?: { straw: boolean; large: boolean }) {
     this.clear();
     const group = makeKeepsake(kind, this.materials);
+    if (coconut && kind === "cold_coconut") {
+      if (!coconut.straw) group.children.at(-1)!.visible = false;
+      if (coconut.large) group.scale.multiplyScalar(1.18);
+    }
     hand.add(group);
-    this.current = { kind, group, shrinkAt: performance.now() + HOLD_MS };
+    this.current = { kind, group, scale: group.scale.x, shrinkAt: performance.now() + (kind === "cold_coconut" ? 150_000 : HOLD_MS) };
   }
 
   tick() {
     if (!this.current) return;
     const elapsed = performance.now() - this.current.shrinkAt;
     if (elapsed >= SHRINK_MS) this.clear();
-    else if (elapsed > 0) this.current.group.scale.setScalar(CENTIMETER * (1 - elapsed / SHRINK_MS));
+    else if (elapsed > 0) this.current.group.scale.setScalar(this.current.scale * (1 - elapsed / SHRINK_MS));
   }
 
   clear() {

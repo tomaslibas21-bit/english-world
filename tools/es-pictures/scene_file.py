@@ -55,6 +55,8 @@ def build(man: dict, key: str, partial: bool = False) -> tuple[dict, list[str]]:
         f["lines"] = lines
     if meta.get("done"):
         f["done"] = meta["done"]
+    if meta.get("liveLines"):
+        f["liveLines"] = meta["liveLines"]
     if meta.get("sticky"):
         f["sticky"] = meta["sticky"]
     for k in ("start", "done"):
@@ -68,7 +70,7 @@ def build(man: dict, key: str, partial: bool = False) -> tuple[dict, list[str]]:
 
 def dumps(f: dict) -> str:
     """The English scene files' layout: one line per field."""
-    order = ["npc", "images", "start", "done", "sticky", "phases", "lines", "focus"]
+    order = ["npc", "images", "start", "done", "sticky", "phases", "lines", "liveLines", "focus"]
     lines = [f"  {json.dumps(k)}: {json.dumps(f[k], ensure_ascii=False, separators=(', ', ': '))}"
              for k in order if k in f]
     return "{\n" + ",\n".join(lines) + "\n}\n"

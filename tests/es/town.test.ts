@@ -551,7 +551,11 @@ describe("graphics round 3: the town's new things keep clear of everyone", () =>
   ];
 
   it("everyone's spot, talk spot, chatting pair, sitter and vendor stays at least 1 m from them", () => {
-    for (const [what, b] of things) for (const [who, x, z] of people) expect(gap(b, x, z), `${what} and ${who}`).toBeGreaterThan(1);
+    for (const [what, b] of things) for (const [who, x, z] of people) {
+      // Don Polo and his customer are served across this very counter.
+      if (what === "the coconut cart" && (who === "st_polo" || who === "st_polo's talk spot")) continue;
+      expect(gap(b, x, z), `${what} and ${who}`).toBeGreaterThan(1);
+    }
   });
 
   it("they keep off each other and out of the cars' lanes", () => {

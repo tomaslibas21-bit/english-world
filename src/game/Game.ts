@@ -29,6 +29,7 @@ import { coach } from "./coach";
 import { Wading, Splashes, floorY, waterY, bayHold, SEA_LEVEL, SHORE, SWIM, BAY } from "./water";
 import { Rides, SHALLOWS, type Ride } from "./rides/Rides";
 import { SpeedFeelLoader } from "./rides/speedFeelLoader";
+import { CocosShow, cocosReferent } from "./cocosShow";
 import { KeepsakeInHand } from "./keepsake";
 import { keepsakeFor } from "../content/keepsakes";
 import { cenoteGuide, registerCenoteTown, townNpcs } from "./cenoteTour/town";
@@ -128,7 +129,7 @@ import { SITUATIONS, SITUATION_BY_ID, loadSituation, prefetchSituations } from "
 import { whenLoaded } from "./prefetch";
 import type { SituationDef, SituationMeta } from "../content/types";
 import { picturesOn, useStore, type HudState, type Toast } from "../state/store";
-import { sceneFor } from "../ui/scenes";
+import { sceneDuringLine, sceneFor } from "../ui/scenes";
 import { sitProgress } from "../state/progress";
 import { textTexture, rand } from "./world/util";
 import { givenItem } from "./given";
@@ -252,6 +253,7 @@ export class Game implements GameApi {
   private normalPlayer!: GameCharacter;
   private surfPlayer?: GameCharacter;
   get outfit(): "surf" | null { return this.surfPlayer && this.player === this.surfPlayer ? "surf" : null; }
+  private cocosShow?: CocosShow;
   private keepsake = new KeepsakeInHand();
   keepsakeKind() { return this.keepsake.kind; }
   private npcs: NpcActor[] = [];
@@ -3200,13 +3202,19 @@ export class Game implements GameApi {
     void loadTalkFraming().then((module) => {
       const speaker = this.talkSpeaker;
       if (!module || !speaker || !valid(speaker)) return;
-      const referent = zone.id === "town" ? ruinsTalkReferent(sitId) : undefined;
+      const cart = THEME.beach?.cocos;
+      const referent = zone.id === "town"
+        ? (sitId === "x16-cocos" && cart ? cocosReferent(cart) : ruinsTalkReferent(sitId))
+        : undefined;
       this.talkCamera = new module.TalkPresentation(this.renderer.domElement, this.rig, speaker,
         (to) => to === this.talkSpeaker && valid(this.talkSpeaker), hasArt, () => ({
           learner: this.player, people: [...this.npcs.map((n) => n.ch), ...this.extras], cast: this.talkCast,
           scene: this.scene, room: zone.interior, wild: zone.interior?.wild?.space, referent,
           field: zone.interior ? undefined : this.field, max: THEME.talkCamera?.max ?? 30,
-        }), () => this.transitioning || (hasArt && picturesOn(useStore.getState().settings)), () => {
+        }), () => {
+          const { settings, conv } = useStore.getState();
+          return this.transitioning || (hasArt && picturesOn(settings) && !!sceneDuringLine(sitId, hostId, conv.lineKey));
+        }, () => {
           const { conv } = useStore.getState();
           return conv.lineKey && referent?.lines.includes(conv.lineKey) ? conv.speaking : null;
         });
@@ -3266,6 +3274,10 @@ export class Game implements GameApi {
   private onSessionEvent(name: string, data: any) {
     showConversationEvent(name, data);
     if (name === "pay") audio.sfx("coin");
+    if (name === "cocos-show" && this.session?.sit.id === "x16-cocos" && this.zone.id === "town" && THEME.beach?.cocos) {
+      this.cocosShow ??= new CocosShow(THEME.beach.cocos);
+      this.cocosShow.play(this.scene, { straw: data?.straw === true, large: data?.large === true });
+    }
     if (name === "taxi-ride" && data?.to) this.pendingRide = { to: data.to, by: "taxi" };
     if (name === "bus-ride" && data?.to) this.pendingRide = { to: data.to, by: "bus" };
     if (name === "go" && data?.zone) this.pendingRide = { to: data.zone, by: "taxi" };
@@ -3302,6 +3314,8 @@ export class Game implements GameApi {
   private pendingRide: { to: string; by: "taxi" | "bus" | "plane" } | null = null;
 
   private endSession(sit: SituationDef, completed: boolean) {
+    const purchase = completed && sit.id === "x16-cocos" ? this.session?.conv.s : undefined;
+    const coconutOrder = purchase && { straw: purchase.straw === true, large: purchase.size === "large" };
     const wasReduced = this.talkCamera?.reducedMotion;
     const reduce = reducedMotion();
     const returnToRuins = this.zone.id === "town" && isRuinsChat(sit.id);
@@ -3321,9 +3335,10 @@ export class Game implements GameApi {
     else if (returnToRuins) this.rig.restoreFollowHandoff(this.screenW, this.screenH);
     // the person stays turned to the player and turns back home in their own time (updateNpcs)
     this.talkNpc = null;
+    this.cocosShow?.stop();
     if (completed && !this.swimming && !this.rides.riding && !this.modes.active && !this.modes.hasQueued) {
       const kind = keepsakeFor(sit.id);
-      if (kind) this.keepsake.show(this.player.rightHand, kind);
+      if (kind) this.keepsake.show(this.player.rightHand, kind, coconutOrder);
     }
     if (this.pendingRide) { const r = this.pendingRide; this.pendingRide = null; this.ride(r.to, r.by); }
     this.pendingSurf = null;
@@ -3987,6 +4002,7 @@ export class Game implements GameApi {
       return;
     }
     this.keepsake.tick();
+    this.cocosShow?.tick(dt);
     // (what one can drive: its people, the way back to its curb; at the wheel it is moved from updatePlayer)
     const riding = this.rides.riding;
     if (!riding) this.rides.update(dt, this.t, null);
@@ -4186,7 +4202,7 @@ export class Game implements GameApi {
     }
     this.updateViewLights();
     // an illustrated scene covers the view during the conversation: save the phone's battery
-    const covered = this.covered = talking && picturesOn(st.settings) && !!sceneFor(st.conv.sitId, st.conv.hostId);
+    const covered = this.covered = talking && picturesOn(st.settings) && !!sceneDuringLine(st.conv.sitId, st.conv.hostId, st.conv.lineKey);
     this.rides.updateParkingKeys(this.t, !this.zone.interior && !talking && !this.flight && !this.modes.active && !this.transitioning, support);
     if (!covered || this.firstExteriorDraw) {
       this.road?.stage(this.renderer);
@@ -5470,6 +5486,7 @@ export class Game implements GameApi {
     this.zoneTimers.clear();
     for (const timer of this.sceneDelays) clearTimeout(timer);
     this.sceneDelays.clear();
+    this.cocosShow?.dispose();
     this.keepsake.dispose();
     this.streetLife?.dispose();
     this.speedFeelLoader?.dispose();

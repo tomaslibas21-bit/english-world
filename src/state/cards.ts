@@ -115,7 +115,7 @@ export function sentenceInput(s: Sentence, situationId: string): CardInput {
 }
 
 /** The composed NPC line retained with a caption card. */
-export function savedCaptionSentence(card?: Card): Sentence | undefined {
+export function savedCaptionSentence(card?: Pick<Card, "en" | "lt" | "sentence">): Sentence | undefined {
   const stored = card?.sentence;
   if (!stored?.lineId) return;
   return { en: stored.en, nat: stored.lt, say: stored.say ?? stored.en, units: stored.units ?? [] };

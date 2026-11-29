@@ -82,4 +82,5 @@ export const SITUATION_ICONS: Record<string, string> = {
   "x01-pool-hall": "circle-dot",         // pool at The Corner Pocket
   "x14-cenote": "seashell",
   "x15-taquilla": "clapperboard",
+  "x16-cocos": "coconut",
 };

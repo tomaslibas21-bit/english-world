@@ -575,6 +575,8 @@ export const STRINGS: Record<string, string> = {
   "Užduotis įvykdyta!": "Task completed!",
   "Geriausiai pasakei": "Your best line",
   "Tavo frazė": "Your phrase",
+  "Šaltas kokosas": "Cold coconut",
+  "šaltą kokosą": "a cold coconut",
   "Gavai {item}": "You got {item}",
   "Antspaudas pase": "Passport stamp",
   "antspaudą pase": "a passport stamp",

@@ -189,6 +189,61 @@
       "needsContext": true,
       "kind": "usual",
       "hint": "how's it going?"
+    },
+    "pc-en:pair:190d305299abb6a9e094": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Handing over cash."
+    },
+    "pc-en:pair:ddb8f6632f1efeb582de": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Handing over the full amount with no change due."
+    },
+    "pc-en:pair:0fef2478c3a541973c37": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Asking for lime on the coconut."
+    },
+    "pc-en:pair:e5d8bb6361c03c106deb": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Asking for all the toppings on the coconut flesh."
+    },
+    "pc-en:pair:275330f7fbd7ae87e650": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Asking for a little chile."
+    },
+    "pc-en:pair:56d9e9e30d728246001e": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Ordering a large coconut."
+    },
+    "pc-en:pair:a05d7b1eec5b474e3ca9": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "The seller is joking about a large bill."
+    },
+    "pc-en:pair:7972c55b7a07a0ab8649": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Asking the vendor to put a straw in the coconut."
+    },
+    "pc-en:pair:1b30045949d300e2b470": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Asking for lime on the coconut."
+    },
+    "pc-en:pair:79abd1ea21e437ada337": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Asking the vendor to put a straw in the coconut."
+    },
+    "pc-en:pair:f100edee5f1e0fa0592d": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Asking the vendor to put a straw in the coconut."
     }
   },
   "byPair": {
@@ -225,7 +280,18 @@
     "[\"para cuál función\",\"which show would you like\"]": "pc-en:pair:288a27c24dff430ef5c8",
     "[\"puedes venir\",\"could you come over\"]": "pc-en:pair:849aa8a4e7783f97e43f",
     "[\"qué tal\",\"how well\"]": "pc-en:pair:c7136bf03e8f5219f8bf",
-    "[\"a la clínica por favor\",\"to the the family clinic please\"]": "pc-en:pair:6430d7318085f5b984e1"
+    "[\"a la clínica por favor\",\"to the the family clinic please\"]": "pc-en:pair:6430d7318085f5b984e1",
+    "[\"aquí tiene cincuenta pesos\",\"here's fifty pesos\"]": "pc-en:pair:190d305299abb6a9e094",
+    "[\"aquí tiene el dinero exacto\",\"here's the exact amount\"]": "pc-en:pair:ddb8f6632f1efeb582de",
+    "[\"sí con limón por favor\",\"yes with lime please\"]": "pc-en:pair:0fef2478c3a541973c37",
+    "[\"sí con todo por favor\",\"yes with everything please\"]": "pc-en:pair:e5d8bb6361c03c106deb",
+    "[\"sí un poco por favor\",\"yes a little please\"]": "pc-en:pair:275330f7fbd7ae87e650",
+    "[\"uno grande por favor\",\"a large one please\"]": "pc-en:pair:56d9e9e30d728246001e",
+    "[\"ese billete pesa más que el coco aquí tiene su cambio\",\"that bill weighs more than the coconut here's your change\"]": "pc-en:pair:a05d7b1eec5b474e3ca9",
+    "[\"me pone un popote por favor\",\"could you put in a straw please\"]": "pc-en:pair:7972c55b7a07a0ab8649",
+    "[\"sí con lima por favor\",\"yes with lime please\"]": "pc-en:pair:1b30045949d300e2b470",
+    "[\"me pone un pitillo por favor\",\"could you put in a straw please\"]": "pc-en:pair:79abd1ea21e437ada337",
+    "[\"me pone una pajita por favor\",\"could you put in a straw please\"]": "pc-en:pair:f100edee5f1e0fa0592d"
   },
   "byText": {
     "[\"Un cuarto.\",\"A quarter kilo.\"]": "pc-en:pair:683ab50e5f4a5b1394ee",

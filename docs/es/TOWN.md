@@ -1370,3 +1370,13 @@ Each task is one area; each ends with before/after screenshots at phone size and
 
 Not part of the restyle: the people's looks (they follow the owner's pictures when they come, as in Maple Harbor),
 the town's layout (positions stay, so every conversation's walk, door and talk spot keeps working).
+
+## Don Polo at Cocos fríos
+
+The malecón cart has a permanent vendor, Don Polo (`st_polo`, x16-cocos). His former
+street encounter stays in the dialogue inventory for saved phrases and casting. The town
+uses the cart conversation. The ring sits 0.6 m from the worktop. Don Polo keeps the
+small coconut at 35 pesos and charges 45 for the large one. After payment he opens
+the coconut in a short tabletop performance and offers to split it for the flesh when
+the learner finishes the water. The opening props are removed from the scene at rest.
+The ordered coconut goes on the existing right-hand attachment for up to 150 seconds.

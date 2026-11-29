@@ -1,5 +1,6 @@
 // Saved progress (this browser only). All reads/writes are guarded: private windows or
 // blocked storage simply start fresh.
+import type { CardInput } from "./cards";
 import type { Look } from "../content/npcs";
 import { EDITION } from "../edition";
 import type { Invitation } from "../content/phoneInvitation";
@@ -39,7 +40,10 @@ export interface Progress {
   settings?: Record<string, any>;
   sits: Record<string, SitProgress>;
   /** Phrasebook: expression id → { en, lt, sitId, count, last } */
-  phrases: Record<string, { en: string; lt: string; sitId: string; count: number; last: number }>;
+  phrases: Record<string, {
+    en: string; lt: string; sitId: string; count: number; last: number;
+    ipa?: string; sentence?: CardInput["sentence"]; speakerId?: string;
+  }>;
   objective: string | null;
   place: {
     zone: string; x: number; z: number; rot: number;

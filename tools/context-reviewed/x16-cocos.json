@@ -1,0 +1,250 @@
+{
+  "pc-en": [
+    {
+      "key": "pc-en:pair:190d305299abb6a9e094",
+      "target": "Aquí tiene cincuenta pesos.",
+      "shown": "Here's fifty pesos.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Handing over cash."
+      }
+    },
+    {
+      "key": "pc-en:pair:ddb8f6632f1efeb582de",
+      "target": "Aquí tiene el dinero exacto.",
+      "shown": "Here's the exact amount.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Handing over the full amount with no change due."
+      }
+    },
+    {
+      "key": "pc-en:pair:0fef2478c3a541973c37",
+      "target": "Sí, con limón, por favor.",
+      "shown": "Yes, with lime, please.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Asking for lime on the coconut."
+      }
+    },
+    {
+      "key": "pc-en:pair:e5d8bb6361c03c106deb",
+      "target": "Sí, con todo, por favor.",
+      "shown": "Yes, with everything, please.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Asking for all the toppings on the coconut flesh."
+      }
+    },
+    {
+      "key": "pc-en:pair:275330f7fbd7ae87e650",
+      "target": "Sí, un poco, por favor.",
+      "shown": "Yes, a little, please.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Asking for a little chile."
+      }
+    },
+    {
+      "key": "pc-en:pair:56d9e9e30d728246001e",
+      "target": "Uno grande, por favor.",
+      "shown": "A large one, please.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Ordering a large coconut."
+      }
+    },
+    {
+      "key": "pc-en:pair:a05d7b1eec5b474e3ca9",
+      "target": "¡Ese billete pesa más que el coco! Aquí tiene su cambio.",
+      "shown": "That bill weighs more than the coconut! Here's your change.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "The seller is joking about a large bill."
+      }
+    },
+    {
+      "key": "pc-en:pair:7972c55b7a07a0ab8649",
+      "target": "¿Me pone un popote, por favor?",
+      "shown": "Could you put in a straw, please?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Asking the vendor to put a straw in the coconut."
+      }
+    },
+    {
+      "key": "pc-en:pair:1b30045949d300e2b470",
+      "target": "Sí, con lima, por favor.",
+      "shown": "Yes, with lime, please.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Asking for lime on the coconut."
+      }
+    },
+    {
+      "key": "pc-en:pair:79abd1ea21e437ada337",
+      "target": "¿Me pone un pitillo, por favor?",
+      "shown": "Could you put in a straw, please?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Asking the vendor to put a straw in the coconut."
+      }
+    },
+    {
+      "key": "pc-en:pair:f100edee5f1e0fa0592d",
+      "target": "¿Me pone una pajita, por favor?",
+      "shown": "Could you put in a straw, please?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Asking the vendor to put a straw in the coconut."
+      }
+    }
+  ],
+  "pc-lt": [
+    {
+      "key": "pc-lt:pair:85789a80bb42508016c9",
+      "target": "coco",
+      "shown": "kokoso",
+      "decision": {
+        "base": "kokosas"
+      }
+    },
+    {
+      "key": "pc-lt:pair:315178211d18c44fc282",
+      "target": "coco",
+      "shown": "kokosu",
+      "decision": {
+        "base": "kokosas"
+      }
+    },
+    {
+      "key": "pc-lt:pair:d275a3a039eb8fc59861",
+      "target": "coco",
+      "shown": "kokosą",
+      "decision": {
+        "base": "kokosas"
+      }
+    },
+    {
+      "key": "pc-lt:pair:5c6a837ee8dd1b894c9a",
+      "target": "Aquí tiene cincuenta pesos.",
+      "shown": "Štai penkiasdešimt pesų.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Paduodant grynuosius pinigus."
+      }
+    },
+    {
+      "key": "pc-lt:pair:ddbcc84ff44f72dbc3b4",
+      "target": "Aquí tiene el dinero exacto.",
+      "shown": "Štai lygiai tiek, kiek reikia.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Paduodant tiek pinigų, kad nereikia grąžos."
+      }
+    },
+    {
+      "key": "pc-lt:pair:00b7e9ec05d48f1778bb",
+      "target": "Sí, con limón, por favor.",
+      "shown": "Taip, su žaliąja citrina, prašau.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Prašoma žaliosios citrinos prie kokoso."
+      }
+    },
+    {
+      "key": "pc-lt:pair:34c97a45061f4161f195",
+      "target": "Sí, con todo, por favor.",
+      "shown": "Taip, su viskuo, prašau.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Prašoma visų priedų prie kokoso minkštimo."
+      }
+    },
+    {
+      "key": "pc-lt:pair:2dddf25bfbe05c57ef85",
+      "target": "Sí, un poco, por favor.",
+      "shown": "Taip, truputį, prašau.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Prašoma trupučio aitriosios paprikos."
+      }
+    },
+    {
+      "key": "pc-lt:pair:71ce3626a1435b787667",
+      "target": "Uno grande, por favor.",
+      "shown": "Vieną didelį, prašau.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Užsakomas didelis kokosas."
+      }
+    },
+    {
+      "key": "pc-lt:pair:715c59415b64d89761e0",
+      "target": "¡Ese billete pesa más que el coco! Aquí tiene su cambio.",
+      "shown": "Tas banknotas sunkesnis už kokosą! Štai Jūsų grąža.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Pardavėjas juokauja apie stambų banknotą."
+      }
+    },
+    {
+      "key": "pc-lt:pair:46f1ac5ac7922e2413c3",
+      "target": "¿Me pone un popote, por favor?",
+      "shown": "Ar įdėtumėte man šiaudelį?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Prašoma šiaudelio į kokosą."
+      }
+    },
+    {
+      "key": "pc-lt:pair:7dda5719fffd569afa6d",
+      "target": "Sí, con lima, por favor.",
+      "shown": "Taip, su žaliąja citrina, prašau.",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Prašoma žaliosios citrinos prie kokoso."
+      }
+    },
+    {
+      "key": "pc-lt:pair:215524e0798d282abae2",
+      "target": "¿Me pone un pitillo, por favor?",
+      "shown": "Ar įdėtumėte man šiaudelį?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Prašoma šiaudelio į kokosą."
+      }
+    },
+    {
+      "key": "pc-lt:pair:0e44f5ba4c8d8811886b",
+      "target": "¿Me pone una pajita, por favor?",
+      "shown": "Ar įdėtumėte man šiaudelį?",
+      "decision": {
+        "needsContext": true,
+        "kind": "usual",
+        "hint": "Prašoma šiaudelio į kokosą."
+      }
+    }
+  ]
+}
