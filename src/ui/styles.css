@@ -1548,13 +1548,16 @@ body.scene-on .tag-layer { display: none; }
 .convo [data-complete-rows] {
   clip-path: inset(var(--complete-row-top, 0px) 0 var(--complete-row-bottom, 0px));
 }
+.transcript .u[data-after-preview] { visibility: hidden; }
+.yt-scroll::after { content: ""; display: block; height: var(--choices-tail-space, 0px); }
 .convo .yourturn { position: relative; }
-.convo :is(.transcript-more, .choices-more) {
+.convo :is(.transcript-more, .choices-more, .choices-earlier) {
   position: absolute; z-index: 3; min-height: 44px; margin: 0; padding: 6px 10px;
   display: block; border-radius: 0; border: 0; border-top: 1px solid var(--line);
   background: var(--panel-solid); text-align: center; font-size: 0.88em;
 }
-.convo :is(.transcript-more, .choices-more)[hidden],
+.convo .choices-earlier { min-height: 32px; padding: 4px 8px; font-size: 0.78em; }
+.convo :is(.transcript-more, .choices-more, .choices-earlier)[hidden],
 .choices-more[data-empty] .choices-more-label,
 .choices-more:not([data-empty]) .choices-show-label { display: none; }
 .convo[data-choice-reading] .mic-status[data-reading-hint] .sub { display: none; }
