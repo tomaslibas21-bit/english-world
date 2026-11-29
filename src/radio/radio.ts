@@ -23,7 +23,7 @@ import type { TalkStation } from "./playlist";
 import { SpotSchedule, type ReadySpot } from "./spots";
 
 /** Audio focus reasons shared by the song and talk transports. */
-export type Hold = "conversation" | "voice" | "microphone" | "bed" | "hidden" | "phonebooth" | "arcade" | "cinema" | "scene" | `karaoke-private-${number}`;
+export type Hold = "conversation" | "voice" | "microphone" | "bed" | "hidden" | "phonebooth" | "arcade" | "cinema" | "scene" | "mode-scene" | `karaoke-private-${number}`;
 
 export interface RadioState {
   /** At least one configured bank can be tuned. */
