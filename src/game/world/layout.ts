@@ -215,6 +215,8 @@ export const PARKED_CARS: CarPlacement[] = [
   TAXI,
 ];
 export const BUS_STOP = { x: -10, z: 44, rot: Math.PI };
+// Station interior, east-side bay. The coach faces +Z.
+export const STATION_BUS = { x: 11.4, z: -3.52, width: 3, length: 4.96 } as const;
 export const FOUNTAIN = { x: 30, z: -30 };
 export const LIGHTHOUSE = { x: 104, z: -88 };
 export const PARK = { x1: 76, z1: -50, x2: 124, z2: -14 };

@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { STATION_PHONE } from "./stationPhone";
+import { STATION_BUS } from "./layout";
 import { ROAD_EDITION } from "../../content/road";
 import { cafeBatch, pastryGlass, pastryParts, pastryTray, placePastry } from "./cafePastries";
 import { Merger, mat, boxGeo, cylGeo, textTexture, rand, Colliders, roundRect, colourMerge } from "./util";
@@ -1943,7 +1944,8 @@ const B: Record<string, () => Interior> = {
     }
     // bus bay on the east side
     const west = -Math.PI / 2, busPaint = mat("#3d6fb5", { flat: true });
-    c.M.add("bus", busPaint, boxGeo(3, 2.28, 4.96, 11.4, 1.96, -3.52));
+    const { x: busX, z: busZ, width: busWidth, length: busLength } = STATION_BUS;
+    c.M.add("bus", busPaint, boxGeo(busWidth, 2.28, busLength, busX, 1.96, busZ));
     // Along the flank, each cutout rises into the skirt over its wheel.
     const skirt: [number, number][] = [[-6, 0.84], [-6, 0.43]];
     for (const wz of [-5.25, -1.58]) {

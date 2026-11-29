@@ -10,6 +10,14 @@ export const READING_VIEWPORTS = {
 
 export interface ReadingViewport { width: number; height: number; phone: boolean }
 
+export function readingFrameSize(spot: AdSpot, { width, height, phone }: ReadingViewport) {
+  const portrait = phone && height > width;
+  return {
+    maxWidth: phone ? (portrait ? spot.portraitWidth ?? 0.80 : 0.70) : 0.78,
+    maxHeight: phone ? (portrait ? 0.62 : 0.76) : 0.45,
+  };
+}
+
 export function adPrintPoint(spot: AdSpot, u: number, v: number, depth = 0) {
   const [x, y, z] = spot.position;
   const right = (u - 0.5) * spot.size[0];
@@ -31,19 +39,25 @@ export function* readingViews(spot: AdSpot, player: Vector3, { width, height, ph
   const eye = adView(spot);
   const camera = new PerspectiveCamera(50, width / height, 0.1, 900);
   const tan = Math.tan(MathUtils.degToRad(25));
-  const maxWidth = phone ? 0.70 : 0.78;
-  const maxHeight = phone ? (width > height ? 0.76 : 0.72) : 0.45;
-  const distance = spot.distance ?? 5;
+  const portrait = phone && height > width;
+  const { maxWidth, maxHeight } = readingFrameSize(spot, { width, height, phone });
+  const lens = portrait ? spot.portraitReading : undefined;
+  const distance = lens?.distance ?? spot.distance ?? 5;
   const side = Math.sign((player.x - center.x) * Math.cos(spot.facing) - (player.z - center.z) * Math.sin(spot.facing)) || 1;
+  const yawOffsets = [-0.14, -0.32, 0, 0.20, -0.50, 0.40, -0.68, 0.60, -0.86, 0.85];
+  if (lens) yawOffsets.unshift(0, -0.08, 0.08);
 
   // Try the authored street-side eye first, then around either shoulder. The lens fits the actual projected corners.
-  for (const yawOffset of [side * -0.14, side * -0.32, 0, side * 0.20, side * -0.50, side * 0.40, side * -0.68, side * 0.60, side * -0.86, side * 0.85]) {
-    const yaw = spot.facing + yawOffset;
+  for (const yawOffset of yawOffsets) {
+    const yaw = spot.facing + (lens ? 0 : spot.viewYaw ?? 0) + yawOffset * side;
     if (Math.cos(yaw - spot.facing) < 0.62) continue;
     for (const [reach, lift] of [[1, 0], [0.76, -0.23], [0.55, -0.38], [1.16, 0.18], [0.90, 0.55],
       [0.82, 1.1], [1.30, 1.0], [0.6, 1.0], [1.55, 0.15], [1.1, -1.1], [1.45, -1.5],
       [0.72, -1.65], [0.58, -1.82], [0.46, -1.9], [1.0, -2.02]]) {
-      camera.position.set(center.x + Math.sin(yaw) * distance * reach, eye.y + lift, center.z + Math.cos(yaw) * distance * reach);
+      camera.position.set(center.x + Math.sin(yaw) * distance * reach, (lens?.eyeHeight ?? eye.y) + lift,
+        center.z + Math.cos(yaw) * distance * reach);
+      if (lens?.maxAngle && Math.cos(yaw - spot.facing) * distance * reach / camera.position.distanceTo(center) <
+        Math.cos(MathUtils.degToRad(lens.maxAngle))) continue;
       if (samples.some((point) => covers(camera.position, point, body))) continue;
       camera.clearViewOffset();
       camera.fov = 50;
@@ -57,18 +71,24 @@ export function* readingViews(spot: AdSpot, player: Vector3, { width, height, ph
       let scale = Math.max((right - left) / (2 * maxWidth), (top - bottom) / (2 * maxHeight));
       const actor = [head, shoulder].map((point) => point.clone().project(camera));
       if (actor.some(({ z }) => Math.abs(z) >= 1)) continue;
-      if (fitPlayer) {
-        const fit = (min: number, max: number, values: number[], margin: number) =>
-          Math.max((max - Math.min(...values)) / (1.97 - margin), (Math.max(...values) - min) / (1.97 - margin));
-        scale = Math.max(scale, fit(left, right, actor.map((p) => p.x), 0.12), fit(bottom, top, actor.map((p) => p.y), 0.08));
-      }
-      const shift = (min: number, max: number, values: number[], margin: number) => {
-        const lo = Math.max(max / scale - 0.98, ...values.map((value) => value / scale - 1 + margin));
-        const hi = Math.min(min / scale + 0.98, ...values.map((value) => value / scale + 1 - margin));
-        return lo <= hi ? MathUtils.clamp((min + max) / (2 * scale), lo, hi) : undefined;
+      const ax = actor.map((p) => p.x), ay = actor.map((p) => p.y);
+      const actorXMargin = lens?.maxAngle ? 0.025 : 0.12;
+      // Allow more room below the phone print for the over-the-shoulder composition.
+      const upper = portrait ? 0.62 : 0.98, lower = portrait ? 0.79 : 0.98;
+      const fit = (min: number, max: number, values: number[], margin: number, low: number, high: number) =>
+        Math.max((max - Math.min(...values)) / (high + 1 - margin),
+          (Math.max(...values) - min) / (low + 1 - margin),
+          (Math.max(...values) - Math.min(...values)) / (2 - 2 * margin));
+      if (fitPlayer) scale = Math.max(scale, fit(left, right, ax, actorXMargin, 0.96, 0.96), fit(bottom, top, ay, 0.08, lower, upper));
+      const shift = (min: number, max: number, values: number[], margin: number, low: number, high: number, offset = 0, minOffset = -Infinity) => {
+        const center = (min + max) / (2 * scale);
+        const lo = Math.max(max / scale - high, ...values.map((value) => value / scale - 1 + margin));
+        const hi = Math.min(min / scale + low, ...values.map((value) => value / scale + 1 - margin), center - minOffset);
+        return lo <= hi + 1e-9 ? MathUtils.clamp(center - offset, lo, hi) : undefined;
       };
-      const x = shift(left, right, actor.map((p) => p.x), 0.12);
-      const y = shift(bottom, top, actor.map((p) => p.y), 0.08);
+      // Clear the compact quest card on desktop and the minimap/menu and controls on portrait phones.
+      const x = shift(left, right, ax, actorXMargin, 0.96, 0.96, phone ? 0 : 0.16, phone ? -Infinity : 0.03);
+      const y = shift(bottom, top, ay, 0.08, lower, upper);
       if (x === undefined || y === undefined) continue;
 
       camera.fov = MathUtils.radToDeg(2 * Math.atan(tan * scale));

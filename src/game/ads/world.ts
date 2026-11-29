@@ -136,7 +136,10 @@ export class TownAds {
       const onScreen = observable && distance <= range && this.frustum.intersectsSphere(board.bounds)
         && (banner || this.front(board, camera.position))
         && (!inSight || inSight(camera.position, this.sightPoint.copy(board.center).addScaledVector(board.normal, banner ? 0 : 0.45)));
-      if (onScreen) visible.push({ board, distance });
+      // The overhead room camera can see the front of the bus while the learner is already behind it.
+      const approach = !banner && board.spot.approach?.[1];
+      const atReadingPoint = approach && this.front(board, position) && Math.hypot(position.x - approach[0], position.z - approach[1]) < 1;
+      if (onScreen || (observable && atReadingPoint)) visible.push({ board, distance });
       else if (banner) this.rotation.observe(board.spot.id, false, false, this.time);
       else this.away(board);
     }
@@ -157,11 +160,12 @@ export class TownAds {
   readingView(frame: ReadingFrame) {
     const { dt, zone, width, height, player, heading, moving, allowed, reduced, scenery, inside } = frame;
     const { hud } = useStore.getState();
+    const ready = allowed && !hud.fade;
     const card = hud.panel === "ad";
     // The card clears the prompt. Bridge the HUD tick that restores it after the card closes.
     const closing = !hud.panel && !hud.prompt && this.cardBoard === this.waitingFor;
     const id = card || closing ? this.cardBoard?.spot.id : hud.prompt?.adSpotId;
-    const board = allowed && !moving && id ? this.boards.find((b) => b.spot.id === id && readingBoard(b.spot)) : undefined;
+    const board = ready && !moving && id ? this.boards.find((b) => b.spot.id === id && readingBoard(b.spot)) : undefined;
     const candidate = board && this.facingBoard(board, player, heading) ? board : undefined;
     if (!card && (hud.prompt || candidate !== this.cardBoard)) this.cardBoard = undefined;
     if (candidate !== this.waitingFor) {
@@ -170,7 +174,7 @@ export class TownAds {
       this.attempted = false;
     } else if (candidate) this.stillTime += dt;
 
-    if (this.reading && (!allowed || this.reading.zone !== zone)) this.releaseReadingView();
+    if (this.reading && (!ready || this.reading.zone !== zone)) this.releaseReadingView();
     if (this.reading && (this.reading.camera.view?.fullWidth !== width || this.reading.camera.view?.fullHeight !== height)) {
       this.releaseReadingView();
       this.attempted = false;
@@ -183,6 +187,7 @@ export class TownAds {
         this.readingAtlas ??= new BoardAtlas(READING_TEXTURE.width, READING_TEXTURE.height, 1);
         candidate.useAtlas(this.readingAtlas, true);
         this.reading = { board: candidate, camera, elapsed: 0, zone };
+        useStore.getState().setHud({ adReadingView: true });
       }
     }
     const shot = this.reading;
@@ -201,6 +206,7 @@ export class TownAds {
     board.useAtlas(this.atlases[this.boards.indexOf(board)], false);
     this.reading = undefined;
     this.readingSpot = null;
+    useStore.getState().setHud({ adReadingView: undefined });
   }
 
   cancelReadingView() {
@@ -297,6 +303,7 @@ export class TownAds {
   }
 
   dispose() {
+    this.cancelReadingView();
     this.disposeRadio();
     for (const board of this.boards) board.dispose();
     for (const atlas of this.atlases) atlas.dispose();

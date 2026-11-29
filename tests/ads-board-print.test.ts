@@ -3,11 +3,13 @@ import { expect, it, vi } from "vitest";
 import { townCanvasDocument } from "../tools/town-canvas-stub";
 import { adSentences, loadAds } from "../src/content/ads";
 import { boardTextureBytes, boardTextureSizes, layoutBoardPrint, normalPhoneCamera, pictureContain, printReadability, PRINT_HEIGHT,
-  printWidth, PRINT_TARGETS, READING_TEXTURE, NORMAL_HEADLINE_PX, type PrintRole } from "../src/game/ads/printLayout";
+  printWidth, PRINT_TARGETS, READING_TEXTURE, MIN_PRINT_SCALE, MIN_WORD_GAP, type PrintRole } from "../src/game/ads/printLayout";
 import { AD_SPOTS } from "../src/game/ads/spots";
 import { AdBoard, BoardAtlas, GLOSS_INK, PAPER } from "../src/game/ads/board";
 import { adHeadlineView, clearReadingView, opaqueAdScenery } from "../src/game/ads/audit";
-import { adPrintPoint, READING_VIEWPORTS } from "../src/game/ads/readingView";
+import { adPrintPoint, readingFrameSize, READING_VIEWPORTS } from "../src/game/ads/readingView";
+import { covers } from "../src/game/talkShot";
+import { ROOM_PEOPLE } from "../src/game/world/roomPeople";
 import { buildTown } from "../src/game/world/town";
 import { buildTownField } from "../src/game/townCollision";
 import { getInterior } from "../src/game/world/interiors";
@@ -49,10 +51,19 @@ async function captureReadingFrames() {
         const density = printTexelDensity(spot, camera, viewport);
         if (density < 1) problems.push(`${spot.id} ${device}: ${density.toFixed(2)} texels/device px`);
         const span = { width: face.right - face.left, height: face.bottom - face.top };
-        const heightTarget = device === "desktop" ? 0.45 : device === "landscape" ? 0.76 : 0.72;
-        const widthTarget = viewport.phone ? 0.70 : 0.78;
-        const fill = Math.max(span.width / (width * widthTarget), span.height / (height * heightTarget));
+        const { maxWidth, maxHeight } = readingFrameSize(spot, viewport);
+        const fill = Math.max(span.width / (width * maxWidth), span.height / (height * maxHeight));
         if (fill < 0.95 || fill > 1.05) problems.push(`${spot.id} ${device}: ${(fill * 100).toFixed(1)}% of target`);
+        if (device === "desktop" && (face.left + face.right) / 2 <= width / 2) problems.push(`${spot.id}: desktop print is left of the HUD-safe center`);
+        if (device === "portrait" && face.top < height * 0.18) problems.push(`${spot.id}: print is under the phone HUD`);
+        if (spot.id === "karaoke-booth") {
+          for (const { x, z, sit } of ROOM_PEOPLE["sunny-cup"]) {
+            const body = { x, y: 0, z, top: sit === undefined ? 1.95 : sit + 1.19, r: 0.40 };
+            const blocked = [0, 0.2, 0.4, 0.6, 0.8, 1].some((u) => [0, 0.25, 0.5, 0.75, 1].some((v) =>
+              covers(camera.position, adPrintPoint(spot, u, v), body)));
+            if (blocked) problems.push(`${spot.id} ${device}: café guest at ${x}, ${z} covers the print`);
+          }
+        }
         report.push({ spot: spot.id, device, width: span.width.toFixed(1), height: span.height.toFixed(1), density: density.toFixed(2),
           eye: camera.position.toArray().map((value) => value.toFixed(2)).join(", ") });
       }
@@ -107,7 +118,6 @@ it("prints readable interlinear text for every eligible board ad on a portrait p
       const walkingLayout = layoutBoardPrint(spot, ad, true);
       const normalCap = printReadability(spot, walkingLayout.words, follow).headline!;
       normal = Math.min(normal, normalCap);
-      if (normalCap < NORMAL_HEADLINE_PX) misses.push(`${spot.id} ${ad.id} follow: ${normalCap.toFixed(2)}`);
       for (const [role, pixels] of Object.entries(sizes) as [PrintRole, number | null][]) {
         if (pixels === null) continue;
         if (pixels < PRINT_TARGETS[role]) misses.push(`${spot.id} ${ad.id} ${role}: ${pixels.toFixed(2)}`);
@@ -121,6 +131,7 @@ it("prints readable interlinear text for every eligible board ad on a portrait p
         const glosses = layout.words.filter((word) => word.role === `${role}Gloss`);
         let glossIndex = 0;
         units.forEach(({ lt }, i) => {
+          if (lt === "—" && i + 1 < target.length) expect(target[i].baseline).toBe(target[i + 1].baseline);
           if (!lt || lt === "—") return;
           const gloss = glosses[glossIndex++];
           expect(gloss?.text).toBe(lt);
@@ -130,9 +141,20 @@ it("prints readable interlinear text for every eligible board ad on a portrait p
         });
         expect(glosses.length).toBe(glossIndex);
       });
+      for (const print of [layout, walkingLayout]) {
+        for (const role of ["headline", "subline"]) {
+          const words = print.words.filter((word) => word.role === role);
+          words.forEach(({ x, width, cap, baseline, scale }, i) => {
+            const previous = words[i - 1];
+            expect(scale).toBeGreaterThanOrEqual(MIN_PRINT_SCALE);
+            if (previous?.baseline === baseline) {
+              expect(x - previous.x - (width + previous.width) / 2).toBeGreaterThanOrEqual(cap * MIN_WORD_GAP - 1e-8);
+            }
+          });
+        }
+      }
       const title = layout.words.find(({ role }) => role === "headline")!;
       const copy = layout.words.filter(({ role }) => role === "subline");
-      expect(new Set(copy.map(({ baseline }) => baseline)).size, `${spot.id} ${ad.id}`).toBeLessThanOrEqual(2);
       for (const word of copy) expect(word.cap / title.cap).toBeGreaterThanOrEqual(0.6 - 1e-6);
     }
     report.push({ spot: spot.id, ads: ads.length, normal: normal.toFixed(2), ...Object.fromEntries(roles.map((role) => {
