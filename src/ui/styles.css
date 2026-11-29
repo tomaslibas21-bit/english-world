@@ -1545,13 +1545,19 @@ body.scene-on .tag-layer { display: none; }
 .transcript, .yt-scroll { overscroll-behavior: contain; overflow-x: hidden; scrollbar-gutter: stable; }
 .transcript { overflow-anchor: none; }
 .transcript[data-whole-context]::after { content: ""; flex: 0 0 var(--transcript-tail-space, 0px); }
-.convo .transcript-more {
-  position: absolute; top: var(--transcript-more-top, 0px); right: 16px; z-index: 3;
-  transform: translateY(-100%); min-height: 44px; padding: 5px 10px;
-  display: inline-flex; align-items: center; gap: 4px;
-  background: var(--panel-solid); box-shadow: var(--shadow-sm);
+.convo [data-complete-rows] {
+  clip-path: inset(var(--complete-row-top, 0px) 0 var(--complete-row-bottom, 0px));
 }
-.convo .transcript-more[hidden] { display: none; }
+.convo .yourturn { position: relative; }
+.convo :is(.transcript-more, .choices-more) {
+  position: absolute; z-index: 3; min-height: 44px; margin: 0; padding: 6px 10px;
+  display: block; border-radius: 0; border: 0; border-top: 1px solid var(--line);
+  background: var(--panel-solid); text-align: center; font-size: 0.88em;
+}
+.convo :is(.transcript-more, .choices-more)[hidden],
+.choices-more[data-empty] .choices-more-label,
+.choices-more:not([data-empty]) .choices-show-label { display: none; }
+.convo[data-choice-reading] .mic-status[data-reading-hint] .sub { display: none; }
 
 .msg .meta button:disabled { opacity: 0.45; cursor: default; }
 @media (max-width: 900px) and (max-height: 700px) and (orientation: portrait) {
@@ -1586,6 +1592,7 @@ body.scene-on .tag-layer { display: none; }
   .convo-tools > .scene-intro { padding-block: 8px; }
   .convo .transcript { grid-column: 1; min-height: 0; }
   .convo .yourturn { grid-column: 2; min-height: 0; max-height: none; border-left: 1px solid var(--line); }
+  .convo[data-choice-reading] { grid-template-columns: minmax(156px, 0.55fr) minmax(0, 1.45fr); }
   .convo[data-phase="ended"] .ended-box {
     grid-column: 2; max-height: none; scrollbar-gutter: stable;
     scrollbar-color: var(--control-edge) var(--accent-soft); scroll-padding-block-end: 26px;

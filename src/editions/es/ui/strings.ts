@@ -3,6 +3,9 @@ import { LOTERIA_UI_EN } from "../content/loteria";
 // The interface in English for the Spanish edition: each Lithuanian original (as written in src/ui/…, through
 // L() / Lx() of src/ui/i18n.ts) and its English. Keep the {placeholders}. Replaces src/ui/strings.ts in this edition.
 export const STRINGS: Record<string, string> = {
+  "Rodyti visą tekstą ↓": "Show full text ↓",
+  "Rodyti atsakymus ↓": "Show replies ↓",
+  "Daugiau atsakymų ↓": "More replies ↓",
   "(pažod. {hint})": "(lit. {hint})",
   "(įprastai: {hint})": "(usually: {hint})",
   // Radio library

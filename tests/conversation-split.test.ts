@@ -88,8 +88,12 @@ describe("conversation reading space", () => {
 
   it("opens enough choice space for a complete model with IPA, gloss and controls", () => {
     const height = choiceTranscriptHeight(603, 100, 57, 67, 100, 8, 326);
-    expect(height).toBe(270);
-    expect(603 - 100 - height - 57 - 67 - 1 - 8).toBeGreaterThanOrEqual(100);
+    expect(height).toBe(226);
+    expect(603 - 100 - height - 57 - 67 - 1 - 8).toBeGreaterThanOrEqual(100 + 44);
     expect(choiceTranscriptHeight(633, 100, 57, 67, 70, 8, 226)).toBe(226);
+  });
+
+  it("keeps a full-width transcript reopen control reachable when replies need all remaining space", () => {
+    expect(choiceTranscriptHeight(603, 100, 57, 67, 400, 8, 326)).toBe(44);
   });
 });

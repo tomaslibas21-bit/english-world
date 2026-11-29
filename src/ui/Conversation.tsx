@@ -10,6 +10,7 @@ import { cardKey, useCards } from "../state/cards";
 import { Interlinear } from "./Interlinear";
 import { useTranscriptScroll } from "./conversationScroll";
 import { usePartnerTurnSpace } from "./conversationSplit";
+import { useConversationRows } from "./conversationRows";
 import { phraseFitsInline } from "./phraseFit";
 import { PhraseSave } from "./kit/PhraseSave";
 import { NPCS } from "../content/npcs";
@@ -151,6 +152,7 @@ export function Conversation() {
   }, [boxOffice, lastLineId, conv.run, conv.phase, conv.introOpen, conv.note]);
   usePartnerTurnSpace(scrollRef, conv);
   useTranscriptScroll(scrollRef, conv, settings, boxOffice);
+  useConversationRows(scrollRef, conv, settings);
   useLayoutEffect(() => {
     if (typingFocusRun.current === null) return;
     if (!conv.active || !conv.typing || conv.phase === "ended" || typingFocusRun.current !== conv.run) {
@@ -309,12 +311,8 @@ export function Conversation() {
               animateMatch={showMatch && grp[0].id === lastAnswer?.id} />)}
         {conv.note && <div className="msg note"><div className="bubble"><Icon name="note" size={22} className="note-ico" /><span>{conv.note.en}</span></div></div>}
       </div>
-      <button type="button" className="btn soft transcript-more" hidden aria-controls="conversation-transcript"
-        onClick={() => {
-          const box = scrollRef.current;
-          if (box) box.scrollBy({ top: Math.max(40, box.clientHeight - 40), behavior: "auto" });
-        }}>
-        {L("Daugiau")}<Icon name="chevronDown" size={18} />
+      <button type="button" className="btn soft transcript-more" hidden aria-controls="conversation-transcript">
+        {L("Rodyti visą tekstą ↓")}
       </button>
 
       {conv.phase !== "ended" ? (
@@ -360,6 +358,10 @@ export function Conversation() {
 
           {!(turn.moved && !conv.guideHidden) && <Hints sit={sit} formal={formal} gender={gender} />}
           </div>
+          <button type="button" className="btn soft choices-more" hidden aria-controls="conversation-choices">
+            <span className="choices-show-label">{L("Rodyti atsakymus ↓")}</span>
+            <span className="choices-more-label">{L("Daugiau atsakymų ↓")}</span>
+          </button>
 
           <div className="yt-bottom">
           <div className="inputbar">

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import type { ConvUI } from "../state/store";
 import { PORTRAIT_PHONE, SIDEWAYS_PHONE } from "../game/kit/miniGameFeel";
+import { REPLY_ROWS } from "./conversationRows";
 
 type SplitMeasurements = {
   viewportHeight: number;
@@ -36,9 +37,9 @@ export function partnerConversationSplit(size: SplitMeasurements) {
 }
 
 export function choiceTranscriptHeight(panelHeight: number, headerHeight: number, headingHeight: number,
-  inputHeight: number, replyHeight: number, choicesPadding: number, readingHeight: number) {
-  return Math.max(0, Math.min(readingHeight,
-    Math.floor(panelHeight - headerHeight - headingHeight - inputHeight - replyHeight - choicesPadding - 1)));
+  inputHeight: number, replyHeight: number, choicesPadding: number, readingHeight: number, controlHeight = 44) {
+  return Math.max(Math.min(44, readingHeight), Math.min(readingHeight,
+    Math.floor(panelHeight - headerHeight - headingHeight - inputHeight - replyHeight - choicesPadding - controlHeight - 1)));
 }
 
 export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv: ConvUI) {
@@ -61,7 +62,6 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
       || !conv.active || conv.introOpen || last?.who !== "npc" || conv.phase === "ended") return;
     if (newTurn) transcript.removeAttribute("data-reading-position");
     const switchButton = heading.querySelector<HTMLButtonElement>(".yt-read-switch");
-    const moreButton = panel.querySelector<HTMLButtonElement>(":scope > .transcript-more");
 
     const state = reading.current;
     const portrait = window.matchMedia(PORTRAIT_PHONE);
@@ -90,7 +90,15 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
     };
     const measure = () => {
       if (reading.current !== state) return;
-      if (sideways.matches || state.released || !panel.clientHeight) { clear(); return; }
+      if (state.released || !panel.clientHeight) { clear(); return; }
+      panel.toggleAttribute("data-choice-reading", state.choices);
+      switchButton?.setAttribute("aria-expanded", String(state.choices));
+      if (sideways.matches) {
+        panel.removeAttribute("data-reading-turn");
+        root.style.removeProperty("--conversation-reading-top");
+        transcript.style.removeProperty("--partner-turn-height");
+        return;
+      }
       const turn = Array.from(transcript.querySelectorAll<HTMLElement>(":scope > .msg.npc")).at(-1);
       if (turn !== observedTurn) {
         if (observedTurn) observer.unobserve(observedTurn);
@@ -98,7 +106,7 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
         observedTurn = turn;
       }
       if (!turn) return;
-      const replies = Array.from(choices.querySelectorAll<HTMLElement>(".guide-examples:not(.guide-frames) .gx, .dym-opt, .hint-row"));
+      const replies = Array.from(choices.querySelectorAll<HTMLElement>(REPLY_ROWS));
       for (const reply of observedChoices) {
         if (replies.includes(reply)) continue;
         observer.unobserve(reply);
@@ -130,8 +138,6 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
         const top = `${split.panelTop}px`;
         if (root.style.getPropertyValue("--conversation-reading-top") !== top) root.style.setProperty("--conversation-reading-top", top);
       } else root.style.removeProperty("--conversation-reading-top");
-      panel.toggleAttribute("data-choice-reading", state.choices);
-      switchButton?.setAttribute("aria-expanded", String(state.choices));
       const choicesStyle = getComputedStyle(choices);
       const replyHeight = Math.max(52, ...replies.map((reply) => reply.getBoundingClientRect().height));
       const activeHeight = state.choices ? choiceTranscriptHeight(
@@ -163,18 +169,25 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
       const target = event.target;
       if (!(target instanceof Element)) return;
       const control = target.closest("button, input");
-      if (control && !control.matches(".toggle, .guide-toggle, .hint-toggle, .yt-read-switch")) release();
+      if (control && !control.matches(".toggle, .guide-toggle, .hint-toggle, .yt-read-switch, .choices-more")) release();
     };
-    const showChoices = () => {
-      if (conv.phase !== "you" || sideways.matches || state.released || state.choices) return;
-      transcript.setAttribute("data-reading-position", String(transcript.scrollTop));
+    const showChoices = (first = true) => {
+      if (reading.current !== state || conv.phase !== "you" || state.released) return;
+      if (!state.choices) transcript.setAttribute("data-reading-position", String(transcript.scrollTop));
       state.choices = true;
       revealFirst = false;
       measure();
+      if (first) {
+        const reply = choices.querySelector<HTMLElement>(REPLY_ROWS);
+        if (reply) choices.scrollTop = Math.max(0, choices.scrollTop + reply.getBoundingClientRect().top - choices.getBoundingClientRect().top - 4);
+        knownChoicesTop = choices.scrollTop;
+      }
       transcript.dispatchEvent(new Event("conversation-reading-change"));
     };
+    const startBrowsing = () => { if (!state.choices) showChoices(); };
+    const requestChoices = (event: Event) => showChoices((event as CustomEvent<{ first: boolean }>).detail?.first ?? true);
     const showTranscript = (event?: Event) => {
-      if (!state.choices || state.released) return;
+      if (reading.current !== state || !state.choices || state.released) return;
       event?.stopPropagation();
       state.choices = false;
       measure();
@@ -190,7 +203,7 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
       if (state.choices) showTranscript(); else showChoices();
     };
     const scrollChoices = () => {
-      if (Math.abs(choices.scrollTop - knownChoicesTop) > 1) showChoices();
+      if (Math.abs(choices.scrollTop - knownChoicesTop) > 1) startBrowsing();
       knownChoicesTop = choices.scrollTop;
     };
     const keyAnswer = (event: KeyboardEvent) => {
@@ -216,10 +229,11 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
     choices.parentElement?.addEventListener("input", release);
     heading.addEventListener("click", switchReading);
     choices.addEventListener("scroll", scrollChoices, { passive: true });
-    choices.addEventListener("wheel", showChoices, { passive: true });
-    choices.addEventListener("touchmove", showChoices, { passive: true });
+    choices.addEventListener("wheel", startBrowsing, { passive: true });
+    choices.addEventListener("touchmove", startBrowsing, { passive: true });
     transcript.addEventListener("click", showTranscript);
-    moreButton?.addEventListener("click", showTranscript);
+    transcript.addEventListener("conversation-show-transcript", showTranscript);
+    transcript.addEventListener("conversation-show-choices", requestChoices);
     return () => {
       observer.disconnect();
       content.disconnect();
@@ -233,10 +247,11 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
       choices.parentElement?.removeEventListener("input", release);
       heading.removeEventListener("click", switchReading);
       choices.removeEventListener("scroll", scrollChoices);
-      choices.removeEventListener("wheel", showChoices);
-      choices.removeEventListener("touchmove", showChoices);
+      choices.removeEventListener("wheel", startBrowsing);
+      choices.removeEventListener("touchmove", startBrowsing);
       transcript.removeEventListener("click", showTranscript);
-      moreButton?.removeEventListener("click", showTranscript);
+      transcript.removeEventListener("conversation-show-transcript", showTranscript);
+      transcript.removeEventListener("conversation-show-choices", requestChoices);
       clear();
     };
   }, [ref, turnKey, last?.who, conv.active, conv.introOpen, conv.phase]);

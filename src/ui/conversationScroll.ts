@@ -46,22 +46,15 @@ export function useTranscriptScroll(
     if (positionKey.current !== partnerKey || !partnerLast) transcript.removeAttribute("data-reading-position");
     positionKey.current = partnerKey;
     const container = transcript.parentElement;
-    const more = container?.querySelector<HTMLButtonElement>(":scope > .transcript-more");
+    if (glossesChanged && !container?.hasAttribute("data-choice-reading")) {
+      transcript.removeAttribute("data-reading-position");
+    }
     const followPartner = partnerLast || glossesChanged;
     let observedTurn: HTMLElement | undefined;
     let previousTarget: number | undefined;
     let frame: number | undefined;
-    const updateMore = () => {
-      if (!more) return;
-      const turn = Array.from(transcript.querySelectorAll<HTMLElement>(":scope > .msg.npc")).at(-1);
-      const view = transcript.getBoundingClientRect();
-      more.hidden = !turn || !!container?.hasAttribute("data-choice-reading")
-        || turn.getBoundingClientRect().bottom <= view.top + transcript.clientTop + transcript.clientHeight + 1;
-      container?.style.setProperty("--transcript-more-top", `${view.bottom - container.getBoundingClientRect().top - 4}px`);
-    };
     const position = () => {
-      if (!transcript.clientHeight) { if (more) more.hidden = true; return; }
-      if (container?.hasAttribute("data-choice-reading")) { updateMore(); return; }
+      if (!transcript.clientHeight || container?.hasAttribute("data-choice-reading")) return;
       // React can replace a single-line message with a grouped turn after the effect was installed.
       const turn = followPartner
         ? Array.from(transcript.querySelectorAll<HTMLElement>(":scope > .msg.npc")).at(-1) : undefined;
@@ -96,7 +89,6 @@ export function useTranscriptScroll(
         previousTarget = top;
         transcript.scrollTo({ top, behavior: turn || instant || ended || saved !== null ? "instant" : "auto" });
       }
-      updateMore();
     };
     const afterLayout = () => {
       if (frame !== undefined) return;
@@ -114,7 +106,6 @@ export function useTranscriptScroll(
       if (transcript.hasAttribute("data-reading-position") && !container?.hasAttribute("data-choice-reading")) {
         transcript.setAttribute("data-reading-position", String(transcript.scrollTop));
       }
-      updateMore();
     };
     transcript.addEventListener("scroll", onScroll, { passive: true });
     transcript.addEventListener("conversation-reading-change", afterLayout);
@@ -127,7 +118,6 @@ export function useTranscriptScroll(
       transcript.removeEventListener("conversation-reading-change", afterLayout);
       transcript.removeAttribute("data-whole-context");
       transcript.style.removeProperty("--transcript-tail-space");
-      if (more) more.hidden = true;
       if (frame !== undefined) cancelAnimationFrame(frame);
     };
   }, [ref, run, introOpen, note, reveal, lastId, partnerLast, glosses, instant, ended, conv.active, conv.phase, partnerKey]);
