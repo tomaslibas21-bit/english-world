@@ -75,6 +75,8 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
     const observedChoices = new Set<HTMLElement>();
     let frame: number | undefined;
     let knownChoicesTop = choices.scrollTop;
+    // Leaving the choices resizes them; a scroll caused by that layout is not the learner browsing again.
+    let layoutScrollUntil = 0;
     const clear = () => {
       panel.removeAttribute("data-reading-turn");
       panel.removeAttribute("data-choice-reading");
@@ -132,7 +134,8 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
         transcriptPadding: parseFloat(style.paddingTop) + parseFloat(style.paddingBottom),
         portrait: portrait.matches, previousHeight: state.height, previousTop: state.top,
       });
-      state.height = Math.max(state.height, split.transcriptHeight);
+      // Browsing hides the mic hint's second line; that borrowed space must not grow the reading split for good.
+      if (!state.choices) state.height = Math.max(state.height, split.transcriptHeight);
       if (portrait.matches) {
         state.top = split.panelTop;
         const top = `${split.panelTop}px`;
@@ -189,6 +192,7 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
       if (reading.current !== state || !state.choices || state.released) return;
       event?.stopPropagation();
       state.choices = false;
+      layoutScrollUntil = performance.now() + 250;
       measure();
       transcript.scrollTop = Number(transcript.getAttribute("data-reading-position") ?? transcript.scrollTop);
       knownChoicesTop = choices.scrollTop;
@@ -202,7 +206,7 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
       showChoices();
     };
     const scrollChoices = () => {
-      if (Math.abs(choices.scrollTop - knownChoicesTop) > 1) startBrowsing();
+      if (performance.now() >= layoutScrollUntil && Math.abs(choices.scrollTop - knownChoicesTop) > 1) startBrowsing();
       knownChoicesTop = choices.scrollTop;
     };
     const keyAnswer = (event: KeyboardEvent) => {

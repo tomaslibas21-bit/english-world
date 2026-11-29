@@ -1,11 +1,12 @@
-import { useLayoutEffect, type RefObject } from "react";
+import { useLayoutEffect, useRef, type RefObject } from "react";
 import type { ConvUI, Settings } from "../state/store";
 import { PORTRAIT_PHONE } from "../game/kit/miniGameFeel";
 
 export type ReadingRow = { top: number; bottom: number; sentenceEnd?: boolean };
 
 /** Words on the same visual line form one row, including the tallest IPA/gloss stack. */
-export function snapCompleteRows(height: number, boxes: ReadingRow[], controlHeight = 44, forceControl = false, sentenceTolerance = 0) {
+export function snapCompleteRows(height: number, boxes: ReadingRow[], controlHeight = 44, forceControl = false, sentenceTolerance = 0,
+  onlyBelow = false) {
   const rows: ReadingRow[] = [];
   for (const box of boxes.filter((r) => Number.isFinite(r.top) && r.bottom > r.top).sort((a, b) => a.top - b.top)) {
     const previous = rows.at(-1);
@@ -13,7 +14,8 @@ export function snapCompleteRows(height: number, boxes: ReadingRow[], controlHei
     else rows.push({ top: box.top, bottom: box.bottom });
   }
   const inView = rows.filter((r) => r.top >= 0 && r.bottom <= height);
-  const more = forceControl || rows.some((r) => r.bottom > height) || (!!rows.length && !inView.length);
+  // Replies scrolled past at the end of the list hide nothing below; a transcript fragment still offers the rest.
+  const more = forceControl || rows.some((r) => r.bottom > height) || (!onlyBelow && !!rows.length && !inView.length);
   const limit = Math.max(0, height - (more ? controlHeight : 0));
   const complete = rows.filter((r) => r.top >= 0 && r.bottom <= limit);
   const partialTop = rows.find((r) => r.top < 0 && r.bottom > 0);
@@ -34,26 +36,78 @@ export function snapCompleteRows(height: number, boxes: ReadingRow[], controlHei
 export const REPLY_ROWS = ".guide-examples .gx, .dym-opt, .hint-row";
 export const EARLIER_REPLY_HEIGHT = 32;
 
+/** Where a reply rests at the top of the choices: below the earlier-replies cue, or at the very top (cue hidden)
+ *  when it is the first reply or too tall to fit below the cue. */
+export function replyTarget(index: number, row: ReadingRow, height: number, cueHeight = EARLIER_REPLY_HEIGHT) {
+  return index && row.bottom - row.top <= height - cueHeight - 4 ? cueHeight + 4 : 4;
+}
+
 export function endsSentence(text: string) {
   const word = text.trim();
   return /[.!?]["'”’\])]*$/.test(word) && !/(?:\.{3}|…|\b(?:Mr|Mrs|Ms|Dr|Prof|Sr|Sra|Srta|St|Mt|vs|etc)\.)["'”’\])]*$/i.test(word);
 }
 
-/** Enough scroll range to align the final reply below the earlier-replies cue, with no excess tail. */
-export function replyTailSpace(height: number, contentHeight: number, scrollTop: number,
-  last: ReadingRow | undefined, oldTail = 0, cueHeight = EARLIER_REPLY_HEIGHT) {
-  return last ? Math.max(0, Math.ceil(last.top + scrollTop + height - cueHeight - 4 - (contentHeight - oldTail))) : 0;
+/** Lithuanian count forms: 1, 21, 31 sakinys; 2–9, 22–29 sakiniai; 0, 10–20, 30 sakinių. */
+export function lithuanianCountForm(n: number): "one" | "few" | "many" {
+  const last = n % 10, lastTwo = n % 100;
+  if (last === 1 && lastTwo !== 11) return "one";
+  if (last >= 2 && (lastTwo < 12 || lastTwo > 19)) return "few";
+  return "many";
 }
 
-/** Settle at the closest complete reply instead of keeping a masked fragment's blank band above it. */
-export function replyScrollTop(height: number, scrollTop: number, rows: ReadingRow[], cueHeight = EARLIER_REPLY_HEIGHT) {
-  if (!rows.some((r) => r.top < 0)) return scrollTop;
-  const candidates = rows.map((r, index) => ({ ...r, target: index ? cueHeight + 4 : 4 }))
-    .filter((r) => r.bottom > 0 && r.top < height && r.bottom - r.top <= height - r.target);
+/** Sentences with any word below `bottom` (or held back after a preview's sentence end), in reading order. A line
+ *  of dialogue that ends without punctuation still counts as one sentence. */
+export function hiddenSentences(lines: { word: string; hidden: boolean }[][]) {
+  let count = 0;
+  for (const line of lines) {
+    let hidden = false;
+    for (const [index, unit] of line.entries()) {
+      hidden ||= unit.hidden;
+      if (endsSentence(unit.word) || index === line.length - 1) {
+        if (hidden) count++;
+        hidden = false;
+      }
+    }
+  }
+  return count;
+}
+
+/** Scroll range that ends on a whole reply: at the end, the first reply that still leaves everything after it
+ *  (the last reply, "Daugiau frazių", other tasks) in view sits just below the earlier-replies cue. When nothing is
+ *  cut at the top of the natural end, or no reply can line up there, no tail is added. Rows are view-relative. */
+export function replyTailSpace(height: number, contentHeight: number, scrollTop: number,
+  rows: ReadingRow[], oldTail = 0, cueHeight = EARLIER_REPLY_HEIGHT) {
+  const content = contentHeight - oldTail;
+  const naturalEnd = Math.max(0, content - height);
+  if (!rows.some((r) => r.top + scrollTop < naturalEnd - 0.5)) return 0;
+  for (const [index, row] of rows.entries()) {
+    const aligned = row.top + scrollTop - replyTarget(index, row, height, cueHeight);
+    if (aligned >= naturalEnd - 0.5) return Math.max(0, Math.ceil(aligned - naturalEnd));
+  }
+  return 0;
+}
+
+/** Settle at the closest complete reply instead of keeping a masked fragment's blank band above it. Never past the
+ *  end of the list, and never back from the end, where the controls after the last reply must stay in view: when
+ *  the end is nearer than a reply that would only fit by scrolling back, the list rests at its end. */
+export function replyScrollTop(height: number, scrollTop: number, rows: ReadingRow[], cueHeight = EARLIER_REPLY_HEIGHT,
+  maxTop = Infinity) {
+  if (!rows.some((r) => r.top < 0) || scrollTop >= maxTop - 1) return scrollTop;
+  const candidates = rows.map((r, index) => {
+    const target = replyTarget(index, r, height, cueHeight);
+    return { ...r, target, position: Math.max(0, scrollTop + r.top - target) };
+  }).filter((r) => r.bottom > 0 && r.top < height && r.bottom - r.top <= height - r.target && r.position <= maxTop + 1);
   const complete = candidates.filter((r) => r.top >= r.target && r.bottom <= height);
   const nearest = (complete.length ? complete : candidates)
-    .sort((a, b) => Math.abs(a.top - a.target) - Math.abs(b.top - b.target))[0];
-  return nearest ? Math.max(0, scrollTop + nearest.top - nearest.target) : scrollTop;
+    .sort((a, b) => Math.abs(a.position - scrollTop) - Math.abs(b.position - scrollTop))[0];
+  if (Number.isFinite(maxTop) && (!nearest || (nearest.position < scrollTop
+    && maxTop - scrollTop < scrollTop - nearest.position))) return maxTop;
+  return nearest ? Math.min(maxTop, nearest.position) : scrollTop;
+}
+
+function boxOf(element: HTMLElement): ReadingRow {
+  const rect = element.getBoundingClientRect();
+  return { top: rect.top, bottom: rect.bottom };
 }
 
 function transcriptRows(box: HTMLElement): (ReadingRow & { unit?: HTMLElement })[] {
@@ -74,8 +128,11 @@ function transcriptRows(box: HTMLElement): (ReadingRow & { unit?: HTMLElement })
 }
 
 /** Clip paint, never layout: changing the row boundary cannot feed back into the split's measurements. */
-export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv: ConvUI, settings: Settings) {
+export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv: ConvUI, settings: Settings,
+  moreTextLabel?: (hiddenSentences: number) => string) {
   const lastId = conv.transcript.at(-1)?.id;
+  const label = useRef(moreTextLabel);
+  label.current = moreTextLabel;
   useLayoutEffect(() => {
     const transcript = ref.current;
     const panel = transcript?.parentElement;
@@ -88,6 +145,7 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
     let textWindow: ReturnType<typeof snapCompleteRows>;
     let replyWindow: ReturnType<typeof snapCompleteRows>;
     let openedText = false;
+    let choicesEnd = { height: -1, atEnd: false };
     let scrollTimer: ReturnType<typeof setTimeout> | undefined;
     const hiddenWords = new Set<HTMLElement>();
     const observed = new Set<Element>();
@@ -123,10 +181,26 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
         }
       }
       moreText.hidden = !textWindow.more || !transcript.clientHeight;
+      if (!moreText.hidden && label.current) {
+        // Say how much is still to read: sentences with any word below the window or held back after the preview.
+        const viewTop = transcript.getBoundingClientRect().top + transcript.clientTop;
+        const lines = Array.from(transcript.querySelectorAll<HTMLElement>(".il"), (line) =>
+          Array.from(line.querySelectorAll<HTMLElement>(":scope > .u"), (unit) => ({
+            word: unit.querySelector(".en")?.firstChild?.textContent ?? "",
+            hidden: unit.hasAttribute("data-after-preview")
+              || Array.from(unit.getClientRects()).some((rect) => rect.bottom - viewTop > textWindow.bottom + 0.5),
+          })));
+        const text = label.current(hiddenSentences(lines));
+        if (moreText.textContent !== text) moreText.textContent = text;
+      }
       clip(transcript, textWindow);
       place(moreText, transcript, textWindow.bottom);
 
       if (choices && moreReplies) {
+        // A mic bar that grows (a second status line) must not push the end of the list out of view.
+        if (browsing && choicesEnd.atEnd && choices.clientHeight !== choicesEnd.height) {
+          choices.scrollTop = choices.scrollHeight - choices.clientHeight;
+        }
         const viewTop = choices.getBoundingClientRect().top + choices.clientTop;
         const replies = Array.from(choices.querySelectorAll<HTMLElement>(REPLY_ROWS));
         const rows = replies.map((reply) => {
@@ -136,12 +210,15 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
         let earlierHeight = 0;
         if (earlierReplies) {
           place(earlierReplies, choices, 0);
+          // A reply too tall to fit below the cue takes the top itself; the cue returns once it scrolls on.
+          const tallAtTop = rows.some((r, index) => Math.abs(r.top - 4) <= 2
+            && replyTarget(index, r, choices.clientHeight) === 4 && r.bottom <= choices.clientHeight);
           earlierReplies.hidden = !rows.some((r) => r.top < -1) || conv.phase !== "you"
-            || choices.clientHeight < EARLIER_REPLY_HEIGHT + 44;
+            || choices.clientHeight < EARLIER_REPLY_HEIGHT + 44 || tallAtTop;
           if (!earlierReplies.hidden) earlierHeight = Math.max(EARLIER_REPLY_HEIGHT, earlierReplies.getBoundingClientRect().height);
         }
         const tail = browsing || earlierHeight ? replyTailSpace(choices.clientHeight, choices.scrollHeight,
-          choices.scrollTop, rows.at(-1), parseFloat(choices.style.getPropertyValue("--choices-tail-space")) || 0) : 0;
+          choices.scrollTop, rows, parseFloat(choices.style.getPropertyValue("--choices-tail-space")) || 0) : 0;
         if (choices.style.getPropertyValue("--choices-tail-space") !== `${tail}px`) {
           choices.style.setProperty("--choices-tail-space", `${tail}px`);
         }
@@ -149,12 +226,14 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
         moreReplies.hidden = false;
         const snapped = snapCompleteRows(Math.max(0, choices.clientHeight - earlierHeight),
           rows.map((r) => ({ top: r.top - earlierHeight, bottom: r.bottom - earlierHeight })),
-          Math.max(44, moreReplies.getBoundingClientRect().height));
+          Math.max(44, moreReplies.getBoundingClientRect().height), false, 0, true);
         replyWindow = { ...snapped, top: snapped.top + earlierHeight, bottom: snapped.bottom + earlierHeight };
         moreReplies.toggleAttribute("data-empty", replyWindow.complete === 0);
         moreReplies.hidden = !replyWindow.more || !rows.length || conv.phase !== "you";
         clip(choices, rows.length ? replyWindow : { ...replyWindow, top: 0, bottom: choices.clientHeight });
         place(moreReplies, choices, replyWindow.bottom);
+        choicesEnd = { height: choices.clientHeight, atEnd: browsing && choices.scrollTop > 0
+          && choices.scrollTop >= choices.scrollHeight - choices.clientHeight - 1 };
       }
       // Retarget after React replaces a grouped turn or changes the offered answers.
       const content = new Set<Element>([...transcript.querySelectorAll(":scope > .msg"),
@@ -187,7 +266,7 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
       transcript.dispatchEvent(new CustomEvent("conversation-show-choices", { detail: { first: empty } }));
       if (next) choices.scrollTo({
         top: Math.max(0, choices.scrollTop + next.getBoundingClientRect().top - choices.getBoundingClientRect().top
-          - (replies.indexOf(next) > 0 ? EARLIER_REPLY_HEIGHT : 0) - 4),
+          - replyTarget(replies.indexOf(next), boxOf(next), choices.clientHeight)),
         behavior: "instant",
       });
       update();
@@ -200,19 +279,21 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
       const index = Math.max(0, current - 1), previous = replies[index];
       if (previous) choices.scrollTo({
         top: Math.max(0, choices.scrollTop + previous.getBoundingClientRect().top - viewTop
-          - (index ? EARLIER_REPLY_HEIGHT : 0) - 4), behavior: "instant",
+          - replyTarget(index, boxOf(previous), choices.clientHeight)), behavior: "instant",
       });
       update();
     };
     const settleChoices = () => {
       clearTimeout(scrollTimer);
       if (!choices) return;
-      const viewTop = choices.getBoundingClientRect().top;
+      update(); // The tail space decides where the list can end; measure it before choosing a resting place.
+      const viewTop = choices.getBoundingClientRect().top + choices.clientTop;
       const rows = Array.from(choices.querySelectorAll<HTMLElement>(REPLY_ROWS), (r) => {
         const rect = r.getBoundingClientRect();
         return { top: rect.top - viewTop, bottom: rect.bottom - viewTop };
       });
-      const top = replyScrollTop(choices.clientHeight, choices.scrollTop, rows);
+      const top = replyScrollTop(choices.clientHeight, choices.scrollTop, rows, EARLIER_REPLY_HEIGHT,
+        choices.scrollHeight - choices.clientHeight);
       if (Math.abs(top - choices.scrollTop) > 1) choices.scrollTo({ top, behavior: "instant" });
       update();
     };

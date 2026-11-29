@@ -7,7 +7,7 @@ import { cardKey, useCards } from "../state/cards";
 import { Interlinear } from "./Interlinear";
 import { useTranscriptScroll } from "./conversationScroll";
 import { usePartnerTurnSpace } from "./conversationSplit";
-import { useConversationRows } from "./conversationRows";
+import { lithuanianCountForm, useConversationRows } from "./conversationRows";
 import { PhraseSave } from "./kit/PhraseSave";
 import { NPCS } from "../content/npcs";
 import { PHONE_CALLS } from "../content/phoneCalls";
@@ -36,6 +36,12 @@ import { usePortrait } from "./usePortrait";
 
 const KeeperAnswer = lazy(() => import("./KeeperAnswer"));
 const activeSession = () => game?.activeSession;
+
+const SENTENCES = { one: "sakinys", few: "sakiniai", many: "sakinių" } as const;
+/** „Rodyti visą tekstą (dar 2 sakiniai) ↓“: how much of the partner's turn is still below. */
+function moreTextLabel(sentences: number) {
+  return sentences > 0 ? `Rodyti visą tekstą (dar ${sentences} ${SENTENCES[lithuanianCountForm(sentences)]}) ↓` : "Rodyti visą tekstą ↓";
+}
 
 export function avatarColor(npcId: string) {
   const n = NPCS[npcId];
@@ -94,7 +100,7 @@ export function Conversation() {
 
   usePartnerTurnSpace(scrollRef, conv);
   useTranscriptScroll(scrollRef, conv, settings);
-  useConversationRows(scrollRef, conv, settings);
+  useConversationRows(scrollRef, conv, settings, moreTextLabel);
   useEffect(() => { if (conv.typing && conv.phase === "you") inputRef.current?.focus(); }, [conv.typing, conv.phase]);
   // half-typed text doesn't carry over into the next conversation
   useEffect(() => { setTyped(""); }, [conv.sitId, conv.active]);
@@ -640,7 +646,10 @@ function GuideExample({ ex, index, settings, keeper }: {
     const keeperSpace = keeperAction ? keeperAction.getBoundingClientRect().width + rowGap : 0;
     const available = row.getBoundingClientRect().width - inlineControls - keeperSpace;
 
-    // Measure the actual units at their intrinsic width, before either layout constrains them.
+    // Measure the actual units at their intrinsic width, before either layout constrains them. The one-line
+    // measurement can shorten the list for a moment; keep the scroller from clamping its position meanwhile.
+    const scroller = row.closest<HTMLElement>(".yt-scroll");
+    const scrollTop = scroller?.scrollTop;
     phrase.style.inlineSize = "max-content";
     const { width, left } = phrase.getBoundingClientRect();
     let phraseWidth = width;
@@ -654,6 +663,7 @@ function GuideExample({ ex, index, settings, keeper }: {
       phraseWidth = Math.max(phraseWidth, hitRight - left);
     }
     phrase.style.removeProperty("inline-size");
+    if (scroller && scrollTop !== undefined && scroller.scrollTop !== scrollTop) scroller.scrollTop = scrollTop;
     setInline(phraseWidth + rowGap <= available);
   }, []);
 

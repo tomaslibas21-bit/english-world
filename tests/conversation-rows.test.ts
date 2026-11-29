@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { endsSentence, replyScrollTop, replyTailSpace, snapCompleteRows } from "../src/ui/conversationRows";
+import { endsSentence, hiddenSentences, lithuanianCountForm, replyScrollTop, replyTailSpace, replyTarget,
+  snapCompleteRows } from "../src/ui/conversationRows";
 
 describe("complete reading rows", () => {
   it("uses the tallest word + IPA + gloss stack on a wrapped line", () => {
@@ -96,9 +97,48 @@ describe("complete reading rows", () => {
     expect(replyScrollTop(332, 100, [{ top: -20, bottom: 220 }, { top: 228, bottom: 328 }])).toBe(292);
   });
 
-  it("adds only the tail needed to align the final reply and stays stable when measured again", () => {
-    expect(replyTailSpace(192, 356, 28, { top: 220, bottom: 320 })).toBe(48);
-    expect(replyTailSpace(192, 404, 28, { top: 220, bottom: 320 }, 48)).toBe(48);
-    expect(replyTailSpace(192, 420, 28, { top: 220, bottom: 320 })).toBe(0);
+  it("adds only the tail needed to align a reply at the end and stays stable when measured again", () => {
+    const rows = [{ top: 120, bottom: 212 }, { top: 220, bottom: 320 }];
+    expect(replyTailSpace(192, 356, 28, rows)).toBe(48); // the last reply starts 32 + 4 below the top.
+    expect(replyTailSpace(192, 404, 28, rows, 48)).toBe(48);
+    expect(replyTailSpace(192, 300, 28, [{ top: 140, bottom: 212 }])).toBe(0); // nothing cut at the natural end
+  });
+
+  it("keeps the controls after the last reply in view instead of a tail that would push them out", () => {
+    // 100px of other tasks and "Daugiau frazių" follow the last reply: the list simply ends with them.
+    expect(replyTailSpace(192, 420, 28, [{ top: 120, bottom: 212 }, { top: 220, bottom: 320 }])).toBe(0);
+  });
+
+  it("never scrolls back from the end of the list or past it", () => {
+    const rows = [{ top: -54, bottom: 46 }, { top: 54, bottom: 154 }];
+    expect(replyScrollTop(160, 300, rows, 32, 300)).toBe(300);
+    expect(replyScrollTop(160, 194, rows, 32, 200)).toBe(200); // the end is nearer than the first reply's top
+    expect(replyScrollTop(160, 194, rows, 32, 400)).toBe(212);
+  });
+
+  it("lets a reply too tall for the space below the cue take the top", () => {
+    expect(replyTarget(1, { top: 0, bottom: 142 }, 169)).toBe(4);
+    expect(replyTarget(1, { top: 0, bottom: 100 }, 169)).toBe(36);
+    expect(replyTarget(0, { top: 0, bottom: 100 }, 169)).toBe(4);
+    expect(replyScrollTop(169, 71, [{ top: -34, bottom: 36 }, { top: 36, bottom: 108 }, { top: 108, bottom: 250 }]))
+      .toBe(71 + 36 - 36); // the middle reply already rests below the cue
+    expect(replyScrollTop(169, 160, [{ top: -50, bottom: 22 }, { top: 22, bottom: 164 }])).toBe(178);
+  });
+
+  it("does not offer more replies when the ones above were scrolled past at the end", () => {
+    expect(snapCompleteRows(137, [{ top: -13, bottom: 76 }], 44, false, 0, true)).toMatchObject({ more: false, bottom: 137 });
+    expect(snapCompleteRows(137, [{ top: -13, bottom: 76 }])).toMatchObject({ more: true });
+  });
+
+  it.each([[1, "one"], [2, "few"], [9, "few"], [10, "many"], [11, "many"], [12, "many"], [19, "many"], [20, "many"],
+    [21, "one"], [22, "few"], [111, "many"]] as const)("uses the Lithuanian count form for %i", (n, form) => {
+    expect(lithuanianCountForm(n)).toBe(form);
+  });
+
+  it("counts the sentences with hidden words, including an unpunctuated line", () => {
+    const unit = (word: string, hidden = false) => ({ word, hidden });
+    expect(hiddenSentences([[unit("Phew!"), unit("Thanks"), unit("for"), unit("waiting.", true)],
+      [unit("I'm", true), unit("Sam", true)], [unit("Nice.", true)]])).toBe(3);
+    expect(hiddenSentences([[unit("Hi."), unit("Come"), unit("in.")]])).toBe(0);
   });
 });
