@@ -1,12 +1,24 @@
 import { audio, type FilePlayback } from "../audio";
-import { boardFaces, type FaceMode } from "../kit/boardFaces";
+import { readingCue } from "./pacer";
 import type { Phrase } from "./words";
 import { captionGatePhrase } from "./gateCaption";
 
 const STALL_MS = 1500, FADE_MS = 600;
 export const WRONG_PHRASE_DELAY = 0.7;
 
-export function karaokeWords(timings: Phrase["t"], time: number) {
+// With no matching word recording, give longer units their share of the cue.
+export function readingTimings(words: readonly string[], duration: number): Phrase["t"] {
+  const length = words.join(" ").length || 1;
+  let offset = 0;
+  return words.map((word) => {
+    const start = duration * offset / length;
+    offset += word.length + 1;
+    return [start, duration * Math.min(length, offset) / length];
+  });
+}
+
+export function karaokeWords(timings: Phrase["t"], time: number, reduced = false) {
+  if (reduced) return { lit: timings.length, current: -1 };
   let lit = 0, current = -1;
   for (const [i, [start, end]] of timings.entries()) {
     if (time < start) break;
@@ -17,27 +29,35 @@ export function karaokeWords(timings: Phrase["t"], time: number) {
 }
 
 type Line = {
-  phrase: Phrase; correction: boolean; clip: FilePlayback; time: number; lastMove: number;
-  fallbackAt?: number; fadeAt?: number;
+  phrase: Phrase; timings: Phrase["t"]; situationId: string; clip: FilePlayback; time: number; lastMove: number;
+  fallbackAt?: number; fadeAt?: number; onClear?: () => void;
 };
 
 class Karaoke {
   private node?: HTMLDivElement;
   private spans: HTMLSpanElement[] = [];
   private line?: Line;
-  private correctionPending = false;
   private listeners = new Set<() => void>();
   private frame = 0;
-  private upcoming = false;
   private nextPrompt?: string;
   private lit = 0;
   private current = -1;
-  private boardTop = Infinity;
-
-  constructor(private mode: FaceMode) {}
+  private motion?: MediaQueryList;
 
   get visible() { return this.line !== undefined; }
-  snapshot = () => this.line?.phrase;
+  playback(): FilePlayback | undefined {
+    const line = this.line;
+    if (!line) return;
+    const player = this;
+    // This is the clock of the whole presentation, including the load fallback and the final rest.
+    const began = performance.now();
+    return {
+      get status() { return player.line === line ? "playing" : "ended"; },
+      get currentTime() { return (performance.now() - began) / 1000; },
+      stop() {},
+    };
+  }
+  snapshot = () => this.line;
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
     return () => { this.listeners.delete(listener); };
@@ -45,39 +65,30 @@ class Karaoke {
 
   attach = (node: HTMLDivElement | null) => {
     this.node = node ?? undefined;
+    this.motion ??= globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
     this.spans = [];
     this.mountLine();
-    this.align();
   };
 
   private mountLine() {
     if (!this.node) return;
     const phrase = this.line?.phrase;
-    const correction = this.correctionPending || !!this.line?.correction;
-    this.node.hidden = !phrase && !correction;
-    this.node.toggleAttribute("data-correction", correction);
+    this.node.hidden = !phrase;
     this.node.classList.toggle("fading", this.line?.fadeAt !== undefined);
-    this.node.style.removeProperty("--board-top");
-    this.boardTop = Infinity;
     this.spans = phrase?.words.map((word, i) => {
       const span = document.createElement("span");
       span.textContent = word;
-      span.classList.toggle("lit", i < this.lit);
+      span.classList.toggle("lit", !!this.motion?.matches || i < this.lit);
       span.classList.toggle("current", i === this.current);
       return span;
     }) ?? [];
-    this.node.querySelector(".road-karaoke-line")?.replaceChildren(...this.spans.flatMap((span, i) => i ? [" ", span] : [span]));
+    this.node.replaceChildren(...this.spans.flatMap((span, i) => i ? [" ", span] : [span]));
   }
 
-  showMiss() {
+  show(phrase: Phrase, situationId = "", onClear?: () => void, play = (file: string) => audio.playFile(file)) {
     this.stop();
-    this.correctionPending = true;
-    this.mountLine();
-  }
-
-  show(phrase: Phrase, correction = false) {
-    this.stop();
-    const line: Line = this.line = { phrase, correction, clip: audio.playFile(phrase.fClip), time: 0, lastMove: performance.now() };
+    const timings = phrase.t?.length === phrase.words.length ? phrase.t : readingTimings(phrase.words, readingCue(phrase.f));
+    const line: Line = this.line = { phrase, timings, situationId, clip: play(phrase.fClip), time: 0, lastMove: performance.now(), onClear };
     captionGatePhrase(phrase);
     this.mountLine();
     this.listeners.forEach((listener) => listener());
@@ -89,18 +100,8 @@ class Karaoke {
     this.frame = requestAnimationFrame(tick);
   }
 
-  playback(): FilePlayback {
-    const line = this.line;
-    return {
-      get status() { return !line || line.fadeAt !== undefined ? "ended" : "playing"; },
-      get currentTime() { return line?.time ?? 0; },
-      stop() { line?.clip.stop(); },
-    };
-  }
-
   prompt(file: string, replay = false) {
     if (this.line && !replay) {
-      this.upcoming = true;
       if (this.line.fadeAt === undefined) this.nextPrompt = file;
       else audio.playFile(file);
     } else {
@@ -110,36 +111,27 @@ class Karaoke {
   }
 
   stop() {
-    const visible = this.visible;
-    if (this.line) {
-      this.line.clip.stop();
+    const wasVisible = this.visible;
+    const line = this.line;
+    if (line) {
+      line.clip.stop();
       cancelAnimationFrame(this.frame);
     }
     this.line = undefined;
-    this.correctionPending = false;
     this.nextPrompt = undefined;
-    this.upcoming = false;
     this.lit = 0;
     this.current = -1;
     if (this.node) this.node.hidden = true;
-    if (visible) this.listeners.forEach((listener) => listener());
-  }
-
-  /** Align against the board projection from the frame that was just drawn. */
-  align() {
-    if (!this.line || !this.node) return;
-    const top = Math.floor(boardFaces[this.mode].top);
-    if (this.boardTop === top) return;
-    this.boardTop = top;
-    if (Number.isFinite(top)) this.node.style.setProperty("--board-top", `${top}px`);
-    else this.node.style.removeProperty("--board-top");
+    if (wasVisible) this.listeners.forEach((listener) => listener());
+    line?.onClear?.();
   }
 
   private update(line: Line, now: number) {
-    const end = line.phrase.t.at(-1)![1];
+    const end = line.timings.at(-1)?.[1] ?? 0;
     const { clip } = line;
     if (line.fallbackAt !== undefined) line.time = (now - line.fallbackAt) / 1000;
     else {
+      if (clip.managedLoad && clip.status === "loading") line.lastMove = now;
       if (clip.currentTime > line.time && clip.status !== "loading") {
         line.time = clip.currentTime;
         line.lastMove = now;
@@ -152,7 +144,7 @@ class Karaoke {
       }
     }
     const ended = line.fallbackAt === undefined ? clip.status === "ended" : line.time >= end;
-    const { lit, current } = karaokeWords(line.phrase.t, ended ? end : line.time);
+    const { lit, current } = karaokeWords(line.timings, ended ? end : line.time, this.motion?.matches);
     if (current !== this.current) {
       this.spans[this.current]?.classList.remove("current");
       this.spans[current]?.classList.add("current");
@@ -176,4 +168,4 @@ class Karaoke {
   }
 }
 
-export const karaoke = { road: new Karaoke("road"), sea: new Karaoke("sea") };
+export const karaoke = { road: new Karaoke(), sea: new Karaoke() };

@@ -15,6 +15,7 @@ const BLOCKERS = [
   ".gym-header-bar", ".gym-bottom", ".bl-header", ".bl-panel",
   ".cenote-tour-card", ".pool-call", ".pool-top", ".pool-help-stack", ".loteria-caption-scroll", ".loteria-board",
   ".barista-cue", ".barista-bottom", ".photo-sheet button", ".photo-clue", ".cinema-steer", ".toast",
+  ".gate-ink", ".road-gap", ".road-icon", ".photo-finder-hint", ".photo-talk-shortcut",
 ].join(", ");
 
 export function NpcCaptionLayer() {

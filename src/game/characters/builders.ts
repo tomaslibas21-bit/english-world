@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Look } from "../../content/npcs";
 import { IS_TOON, IS_STORY, IS_REAL, grade } from "../style";
+import { addHeroBackpack, addHeroCap, addHeroHairline, addHeroJacket, addHeroSneaker, HERO_COLORS, heroOutfit } from "./heroOutfit";
 
 export const BONE = { root: 0, body: 1, head: 2, eyes: 3, mouth: 4, brows: 5, uArmL: 6, fArmL: 7, uArmR: 8, fArmR: 9, thighL: 10, shinL: 11, thighR: 12, shinR: 13, tail: 14 } as const;
 export const BONE_COUNT = 15;
@@ -112,7 +113,7 @@ const cache = new Map<string, CharSpec>();
 
 /** Builds (or reuses) the body of a character with this look in the active style. */
 export function buildCharacter(look: Look): CharSpec {
-  const key = JSON.stringify(look);
+  const key = JSON.stringify([look, heroOutfit(look)]);
   const hit = cache.get(key);
   if (hit) return hit;
   const spec = build(look);
@@ -124,6 +125,7 @@ function build(look: Look): CharSpec {
   const S = IS_TOON ? TOON : IS_STORY ? STORY : REAL;
   const h = look.height ?? 1, b = look.build ?? 1;
   const acc = look.acc ?? [];
+  const signature = heroOutfit(look), jacket = signature === "town";
   const P = new PartSet();
   // colours (realistic skin is a little darker and warmer than the flat look colour, see realSkin)
   const skin = IS_REAL ? realSkin(look.skin) : IS_TOON ? mix(new THREE.Color(look.skin), "#ffb08a", 0.05) : grade(look.skin);
@@ -166,6 +168,20 @@ function build(look: Look): CharSpec {
     const neckline = prof[prof.length - 1][1] - 0.014;
     P.add(new THREE.TorusGeometry(S.neckR * b * 1.3, S.neckR * 0.32, 5, 14).rotateX(Math.PI / 2).scale(1, 1, 0.9).translate(0, neckline, 0), top, BONE.body, CLOTH);
   }
+  if (jacket) {
+    const hem = beltY - 0.03 * h, collar = prof[prof.length - 2][1];
+    const width = radiusAt(prof, shoulderY - 0.07 * h) / 0.23, packHeight = (collar - beltY - 0.035 * h) / 0.40;
+    const profile = section(prof, hem, collar).map(([r, y]) => {
+      const hipEase = 0.01 * (collar - y) / (collar - hem);
+      return new THREE.Vector2(r + (0.015 + hipEase) * width, y);
+    });
+    const add = (geometry: THREE.BufferGeometry, color: string) => P.add(geometry, grade(color), BONE.body);
+    addHeroJacket(add, profile, S.zScale);
+    if (look.backpack) {
+      addHeroBackpack(add, look.backpack, width, packHeight, collar - 0.31 * packHeight, S.zScale,
+        (y) => radiusAt(prof, y), look.top);
+    }
+  }
 
   // ---- legs
   for (const side of [-1, 1]) {
@@ -177,23 +193,40 @@ function build(look: Look): CharSpec {
     if (IS_REAL) P.add(new THREE.SphereGeometry(S.legR * b * 0.86, 8, 5).translate(x, kneeY, 0), legC, shinBone, look.skirt ? SKIN : bottomPbr);
     // shoe
     const shoeR = IS_TOON ? 0.112 : IS_STORY ? 0.078 : 0.062;
-    const sh = new THREE.SphereGeometry(shoeR, 10, 7).scale(IS_TOON ? 0.95 : 0.85, IS_TOON ? 0.62 : 0.56, IS_TOON ? 1.45 : 1.75);
-    P.add(sh.translate(x, ankleY - S.shoe * 0.35, shoeR * (IS_TOON ? 0.45 : 0.55)), shoes, shinBone, SHOE);
-    if (IS_REAL) P.add(new THREE.CylinderGeometry(0.052, 0.052, 0.016, 10).scale(0.95, 1, 1.9).translate(x, 0.008, shoeR * 0.55), grade("#2a2522"), shinBone, [0.8, 0]);
+    const width = IS_TOON ? 0.95 : 0.85, height = IS_TOON ? 0.62 : 0.56, length = IS_TOON ? 1.45 : 1.75;
+    const z = shoeR * (IS_TOON ? 0.45 : 0.55), centerY = ankleY - S.shoe * 0.35;
+    if (jacket) {
+      addHeroSneaker((geometry, color) => P.add(geometry, grade(color), shinBone, SHOE),
+        x, 0, z, shoeR * width, shoeR * length, centerY + shoeR * height);
+    } else {
+      const sh = new THREE.SphereGeometry(shoeR, 10, 7).scale(width, height, length);
+      P.add(sh.translate(x, centerY, z), shoes, shinBone, SHOE);
+      if (IS_REAL) P.add(new THREE.CylinderGeometry(0.052, 0.052, 0.016, 10).scale(0.95, 1, 1.9).translate(x, 0.008, shoeR * 0.55), grade("#2a2522"), shinBone, [0.8, 0]);
+    }
   }
 
   // ---- arms
   const cardigan = acc.includes("cardigan");
-  const sleeve = cardigan ? accC : top;
+  const sleeve = jacket ? grade(HERO_COLORS.canvas) : cardigan ? accC : top;
   for (const side of [-1, 1]) {
     const x = side * S.shoulderX * b;
     const ub = side < 0 ? BONE.uArmL : BONE.uArmR, fb = side < 0 ? BONE.fArmL : BONE.fArmR;
     const elbowY = shoulderY - S.upper * h, wristY = elbowY - S.fore * h;
-    if (!IS_TOON) P.add(new THREE.SphereGeometry(S.armR * b * 1.12, 8, 6).scale(1, 0.9, 1).translate(x - side * S.armR * b * 0.2, shoulderY - S.armR * 0.15, 0), sleeve, ub, CLOTH);
+    if (!IS_TOON) P.add(new THREE.SphereGeometry(S.armR * b * 1.12, 8, 6).scale(1, 0.9, 1).translate(x - side * S.armR * b * 0.2, shoulderY - S.armR * 0.15, 0),
+      sleeve, ub, CLOTH);
     P.add(new THREE.CapsuleGeometry(S.armR * b, S.upper * h, 3, 8).translate(x, (shoulderY + elbowY) / 2, 0), sleeve, ub, CLOTH);
-    const polo = acc.includes("polo");
+    const bareForearms = jacket || acc.includes("polo");
     P.add(new THREE.CapsuleGeometry(S.foreR * b, S.fore * h, 3, 8).translate(x, (elbowY + wristY) / 2, 0),
-      polo ? skin : sleeve, fb, polo ? SKIN : CLOTH);
+      bareForearms ? skin : sleeve, fb, bareForearms ? SKIN : CLOTH);
+    if (jacket) {
+      const r = S.armR * b;
+      P.add(new THREE.CylinderGeometry(r * 1.045, r * 1.08, 0.021 * h, 8).translate(x, elbowY, 0), sleeve, ub, CLOTH);
+    }
+    if (signature === "water" && side < 0) {
+      const r = S.foreR * b * 1.06;
+      P.add(new THREE.CylinderGeometry(r, r, 0.027 * h, 8).translate(x, wristY + 0.015 * h, 0),
+        grade(HERO_COLORS.paprika), fb, PLASTIC);
+    }
     // hand: a mitten with a thumb
     const hr = S.handR;
     P.add(new THREE.SphereGeometry(hr, 9, 7).scale(IS_TOON ? 1 : 0.72, IS_TOON ? 1 : 1.25, IS_TOON ? 1 : 0.95).translate(x, wristY - hr * 0.9, 0), skin, fb, SKIN);
@@ -285,16 +318,19 @@ function build(look: Look): CharSpec {
     new THREE.SphereGeometry(R * k, seg, 10, p0, pl, t0, tl);
   const place = (g: THREE.BufferGeometry, tilt = 0, dy = 0, dz = 0) => g.rotateX(-tilt).scale(sx, sy, sz).translate(C.x, C.y + dy, C.z + dz);
   const H = (g: THREE.BufferGeometry, bone: number = HB) => P.add(g, hair, bone, HAIR);
-  if (hs === "bald") {
+  if (jacket && ["short", "side", "buzz"].includes(hs)) {
+    addHeroHairline((geometry, color) => P.add(geometry.scale(R * sx, R * sy, R * sz).translate(C.x, C.y, C.z), grade(color), HB, HAIR), look.hair.color);
+  } else if (hs === "bald") {
     H(place(hsph(1.04, Math.PI * 0.44, Math.PI * 0.2, Math.PI * 0.8, Math.PI * 1.4)));
   } else {
     // cap over the top, tilted back so the forehead stays clear
-    H(place(hsph(hs === "buzz" ? 1.03 : hk, 0, Math.PI / 2), S.tilt, R * 0.02, -R * 0.03));
+    const start = jacket ? 0.2 * Math.PI : 0;
+    H(place(hsph(hs === "buzz" ? 1.03 : hk, start, Math.PI / 2 - start), S.tilt, R * 0.02, -R * 0.03));
     // back of the head (short styles leave the ears free)
     const longish = hs === "long" || hs === "wavy" || hs === "bob" || hs === "bun" || hs === "ponytail" || hs === "curly";
     if (hs !== "buzz") H(place(longish ? hsph(hk - 0.02, Math.PI * 0.25, Math.PI * 0.5, Math.PI * 0.85, Math.PI * 1.3) : hsph(hk - 0.02, Math.PI * 0.25, Math.PI * 0.45, Math.PI * 1.08, Math.PI * 0.84), 0, 0, -R * 0.02));
   }
-  if (hs === "short" || hs === "side" || hs === "curly" && IS_REAL) {
+  if (!jacket && (hs === "short" || hs === "side" || hs === "curly" && IS_REAL)) {
     const off = hs === "side" ? R * 0.22 : 0;
     const g = new THREE.SphereGeometry(R * 0.62, 12, 8).scale(1, 0.34, 0.5).rotateX(-0.45).rotateZ(hs === "side" ? -0.35 : 0);
     H(g.scale(sx, sy, sz).translate(off, C.y + R * 0.62, R * 0.52));
@@ -334,6 +370,8 @@ function build(look: Look): CharSpec {
     if (Math.sin(a) > 0.5 && y < R * 0.3) continue;
     H(new THREE.SphereGeometry(R * 0.24, 7, 5).translate(Math.cos(a) * R * 0.96 * sx, C.y + y, Math.sin(a) * R * 0.92 * sz - R * 0.05));
   }
+
+  if (jacket) addHeroCap((geometry, color) => P.add(geometry.scale(R * sx, R * sy, R * sz).translate(C.x, C.y, C.z), grade(color), HB, CLOTH));
 
   // ---- accessories
   const chestY = hipY + S.torso * h * 0.72;

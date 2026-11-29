@@ -1,7 +1,7 @@
 import { callable, type Group } from "./rules";
 import {
   distance, ghostBall, HALF_LENGTH, HALF_WIDTH, headingTo, POCKET_IDS, POCKETS, RADIUS,
-  type Ball, type Point,
+  type Ball, type Pocket, type Point,
 } from "./physics";
 
 function clearance(from: Point, to: Point, blockers: Ball[]) {
@@ -14,10 +14,10 @@ function clearance(from: Point, to: Point, blockers: Ball[]) {
   }, Infinity);
 }
 
-export function chooseShot(balls: Ball[], group: Group, random: () => number) {
+export function chooseShot(balls: Ball[], group: Group, random: () => number, allowed = (_ball: number, _pocket: Pocket) => true) {
   const cue = balls[0];
   const active = balls.filter((ball) => ball.id && !ball.pocket);
-  const candidates = callable(balls, group).flatMap((ball) => POCKET_IDS.map((pocket) => {
+  const candidates = callable(balls, group).flatMap((ball) => POCKET_IDS.filter((pocket) => allowed(ball.id, pocket)).map((pocket) => {
     const object = POCKETS[pocket], ghost = ghostBall(ball, pocket);
     const aim = headingTo(cue, ghost);
     const cosine = Math.cos(aim - headingTo(ball, object));

@@ -1,16 +1,16 @@
 import type { Sentence } from "../../convo/compose";
 import { POOL_LINES } from "../../content/pool-lines";
-import { EDITION } from "../../edition";
 import { POOL_SITUATION } from "../world/pool";
 import { conversationLine } from "../kit/lines";
 import { plainCaptionSentence, showNpcCaption, type CaptionLine } from "../kit/npcCaption";
-import { poolCalls, type PoolCall } from "./calls";
+import { poolCallGloss, poolCalls, type PoolCall } from "./calls";
 
 export function poolCallCaption(name: PoolCall): CaptionLine {
   const call = poolCalls[name];
   return {
     key: `pool_${name}`, situationId: POOL_SITUATION, speakerId: call.speaker,
-    sentence: plainCaptionSentence(call.text, EDITION.helper === "lt" ? call.lt : call.en),
+    // Context-bound calls show no stand-alone gloss, as in the other fast games.
+    sentence: plainCaptionSentence(call.text, poolCallGloss(name) ?? ""),
   };
 }
 

@@ -11,4 +11,7 @@ it("keeps Renata's recorded Spanish clue and the Lithuanian helper gloss", async
   expect([TL, HL]).toEqual(["es", "lt"]);
   expect(line?.say).toBe("Búscalo frente al correo.");
   expect(line?.nat).toMatch(/pašt/);
+  const minibus = conversationLine(PHOTO_WALK_SITUATION, PHOTO_WALK_NPC, "pw_w_colectivo", undefined, false);
+  expect(minibus?.say).toBe("Búscalo en la calle Hidalgo.");
+  expect(minibus?.nat).toBe("Paieškok Hidalgo gatvėje.");
 });

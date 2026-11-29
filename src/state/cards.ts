@@ -1,3 +1,5 @@
+import { dropsPhrase } from "../content/phrase-context";
+import { phraseContextHint } from "../content/phrase-card-ui";
 // My cards („Mano kortelės“): words, phrases and sentences the learner saved from conversations
 // (tap a word in any interlinear sentence) or from the phrasebook, reviewed with a simple Leitner
 // schedule. Saved in this browser only; every storage read and write is guarded (private windows or
@@ -173,7 +175,7 @@ export function addCards(cards: Card[], inputs: CardInput[], now: number): { car
   const added: Card[] = [];
   for (const inp of inputs) {
     const k = cardKey(inp.en);
-    if (!k || !inp.lt.trim() || keys.has(k)) continue;
+    if (!k || !inp.lt.trim() || keys.has(k) || dropsPhrase(inp.en, inp.lt)) continue;
     const c = newCard(inp, now, ids);
     keys.add(k); ids.add(c.id); added.push(c);
   }
@@ -224,7 +226,7 @@ export function parseCards(raw: unknown, now = Date.now()): Card[] {
   for (const x of list) {
     if (!x || typeof x !== "object") continue;
     const en = str(x.en).trim(), lt = str(x.lt).trim(), k = cardKey(en);
-    if (!k || !lt || keys.has(k)) continue;
+    if (!k || !lt || keys.has(k) || dropsPhrase(en, lt)) continue;
     const s = x.sentence && typeof x.sentence === "object" ? x.sentence : {};
     const createdAt = num(x.createdAt, now);
     let id = str(x.id).trim();
@@ -305,7 +307,7 @@ export function saveCards(cards: Card[], storage: KV | null = defaultStorage()):
  * every card as new.
  */
 export interface ExportedCard {
-  id: string; en: string; lt: string; ipa?: string;
+  id: string; en: string; lt: string; ipa?: string; contextHint?: string;
   sentence: { en: string; lt: string };
   situationId: string; sourceLabel?: string; createdAt: string; box: number; due: string;
 }
@@ -316,11 +318,13 @@ const localDate = (t: number) => { const d = new Date(t); return `${d.getFullYea
 export function exportCards(cards: Card[], now = Date.now()): CardsExport {
   return {
     format: "english-world-cards", version: 1, exportedAt: new Date(now).toISOString(),
-    cards: cards.map((c) => {
+    cards: cards.filter((c) => !dropsPhrase(c.en, c.lt)).map((c) => {
       const e: ExportedCard = {
         id: c.id, en: c.en, lt: c.lt, sentence: { en: c.sentence.en, lt: c.sentence.lt },
         situationId: c.situationId, createdAt: new Date(c.createdAt).toISOString(), box: c.box, due: localDate(c.due),
       };
+      const contextHint = phraseContextHint(c.en, c.lt);
+      if (contextHint) e.contextHint = contextHint;
       if (c.ipa) e.ipa = c.ipa;
       if (c.sourceLabel) e.sourceLabel = c.sourceLabel;
       return e;
@@ -351,11 +355,13 @@ export function fluentSlug(s: string): string {
 /** A game card as a new course card: Lithuanian on the front, English on the back, and the sentence it
  *  came from (or the IPA, for a whole sentence) as the note. */
 export function fluentCard(c: Card, now: number) {
-  const note = c.sentence.en && cardKey(c.sentence.en) !== cardKey(c.en) ? c.sentence.en : c.ipa ? `/${c.ipa}/` : undefined;
+  const sourceNote = c.sentence.en && cardKey(c.sentence.en) !== cardKey(c.en) ? c.sentence.en : c.ipa ? `/${c.ipa}/` : undefined;
+  const contextHint = phraseContextHint(c.en, c.lt);
+  const note = [contextHint, sourceNote].filter(Boolean).join("\n");
   return {
     id: `word:${fluentSlug(c.en)}|${fluentSlug(c.lt)}`,
     deck: "words", kind: /\s/.test(c.en.trim()) ? "phrase" : "word",
-    front: c.lt, back: c.en, ...(note ? { note } : {}),
+    front: c.lt, back: c.en, ...(note ? { note } : {}), ...(contextHint ? { contextHint } : {}),
     source: { kind: "custom" },
     added: now,
     srs: { interval_days: 0, ease_factor: 2.5, repetitions: 0, lapses: 0, due_at: null, last_grade: null, last_reviewed_at: null, reviews: 0 },
@@ -371,7 +377,7 @@ export function mirrorToFluentSteps(cards: Card[], now = Date.now(), storage: KV
     const parsed = raw ? JSON.parse(raw) : null;
     const list: { id?: string }[] = Array.isArray(parsed?.cards) ? parsed.cards : [];
     const ids = new Set(list.map((x) => x?.id));
-    const fresh = cards.map((c) => fluentCard(c, now)).filter((x) => !ids.has(x.id) && (ids.add(x.id), true));
+    const fresh = cards.filter((c) => !dropsPhrase(c.en, c.lt)).map((c) => fluentCard(c, now)).filter((x) => !ids.has(x.id) && (ids.add(x.id), true));
     if (!fresh.length) return 0;
     storage.setItem(FLUENT_CARDS_KEY, JSON.stringify({ version: 1, cards: [...fresh.reverse(), ...list] }));
     return fresh.length;
@@ -402,6 +408,7 @@ export const useCards = create<CardsState>((set, get) => {
   return {
     ...withKeys(loadCards()),
     add: (input, onAdded) => {
+      if (dropsPhrase(input.en, input.lt)) return null;
       const { cards, added } = addCards(get().cards, [input], Date.now());
       if (added.length) {
         const persisted = commit(cards);

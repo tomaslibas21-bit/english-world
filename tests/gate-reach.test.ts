@@ -37,15 +37,18 @@ it.each(["road", "sea"] as const)("%s: reaches each lane on 300 varied gates fro
       const approach = new GatePacer(from, pace, new CueClock(length));
       const position = () => road ? car.s : boat.distance;
       const lateral = () => road ? car.x : boat.x;
-      const direction = Math.sign(target - lateral());
-      let arrived: number | undefined, crossed = false;
+      let arrived: number | undefined, crossed = false, selected = false;
       for (let elapsed = 0; elapsed < length + CHOOSE_WINDOW + 2; elapsed += DT) {
-        const steer = elapsed >= length + REACTION && arrived === undefined ? direction : 0;
+        const choose: boolean = elapsed >= length + REACTION && !selected;
+        selected ||= choose;
         approach.step(DT, position());
-        // Pick a gate lane explicitly. Holding road steering now commits consecutive lanes.
+        // Tap the answer card, which selects its lane directly in both games.
         if (road) car.drive({ dt: DT, time: elapsed, x: 0, y: 1, brake: index % 3 === 0, blocked: false },
-          DRIVE_SECONDS, track, elapsed >= length + REACTION ? target : undefined, approach);
-        else boat.drive(DT, steer, 1, approach);
+          DRIVE_SECONDS, track, choose ? target : undefined, approach);
+        else {
+          if (choose) boat.steer(lane);
+          boat.drive(DT, 0, 1, approach);
+        }
         if (Math.abs(lateral() - target) <= CENTRE_TOLERANCE) arrived ??= elapsed + DT;
         expect(Math.abs(lateral())).toBeLessThanOrEqual(road ? ROAD_HALF - 0.55 : LANE_WIDTH);
         if (approach.crossed(position())) {

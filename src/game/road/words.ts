@@ -1,3 +1,4 @@
+import { dropsPhrase, standaloneGloss } from "../../content/phrase-context";
 import { ROUTE } from "../../content/route";
 import { allowedGap, allowedWord, lemma, normalized, overlapsBoard, sameMeaning, sameShape, tokens } from "./selection";
 import { NPCS } from "../../content/npcs";
@@ -82,7 +83,7 @@ function collectWords(defs: SituationDef[], progress: Progress, cards: readonly 
     const proper = entity?.proper || forms.isName(head) || forms.isName(en);
     // An isolated recording alone cannot establish the meaning of a unit parsed out of a longer Spanish line.
     return { en, lt, kind, proper, family: entity?.topic, lemma: entity?.lemma,
-      hearLt: spanish && inContext ? null : forms.hear(en, lt, kind, inContext) };
+      hearLt: forms.hear(en, lt, kind, inContext) };
   };
   const addBorrowed = (text: string, gloss: string, situation: string, kinds?: Map<string, WordKind>, inContext = false, sentence?: Sentence) => {
     const en = bare(text), lt = bare(gloss);
@@ -260,13 +261,23 @@ function meanings(words: readonly Choice[]) {
   return byEnglish;
 }
 
-const listenGloss = (word: Choice) => {
-  const gloss = word.hearLt === undefined ? word.lt : word.hearLt;
+const computeListenGloss = (word: Choice) => {
+  const source = standaloneGloss(word.en, word.lt);
+  if (source === null || word.hearLt === null) return null;
+  const gloss = source !== word.lt ? source : standaloneGloss(word.en, word.hearLt ?? word.lt);
   if (!gloss) return gloss;
   if (length(gloss) === 1) return gloss.toLocaleLowerCase(EDITION.helper);
   if (/^\p{Lu}/u.test(word.lt) && length(word.lt) > 1) return gloss[0].toLocaleUpperCase(EDITION.helper) + gloss.slice(1);
   return gloss;
 };
+const listeningGlosses = new WeakMap<Choice, string | null>();
+function listenGloss(word: Choice): string | null {
+  const cached = listeningGlosses.get(word);
+  if (cached !== undefined) return cached;
+  const gloss = computeListenGloss(word);
+  listeningGlosses.set(word, gloss);
+  return gloss;
+}
 const matchKind = (word: Choice, gap: boolean) => gap ? word.gapKind ?? kindOf(word.en, true)
   : hearKind(word.en, listenGloss(word) ?? word.lt, word.kind);
 
@@ -311,7 +322,7 @@ export function wordPrompts(pool: Pool) {
     const roles = new Map<string, Choice[]>();
     for (const word of gap ? allGap : allHear) {
       const role = matchKind(word, gap)?.role;
-      if (!role || !allowedWord(word, word.lt, gap)) continue;
+      if (!role || (gap && dropsPhrase(word.en, word.lt)) || !allowedWord(word, word.lt, gap)) continue;
       const words = roles.get(role) ?? [];
       words.push(word);
       roles.set(role, words);

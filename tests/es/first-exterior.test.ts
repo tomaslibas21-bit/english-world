@@ -6,6 +6,11 @@ import { townCanvasDocument } from "../../tools/town-canvas-stub";
 import { buildFleetPack } from "../../tools/fleet-pack-plugin";
 import { stubCarAssets, testFleetURL } from "../fixtures/car-assets";
 
+// These exterior-camera fixtures have no HUD DOM for the live conversation layout observer.
+vi.mock("../../src/game/talkLayout", () => ({
+  watchTalkLayout: () => ({ dirty() {}, refit() {}, flush() {}, dispose() {} }),
+}));
+
 const renderers: FakeRenderer[] = [];
 
 function element() {

@@ -67,7 +67,7 @@ export interface LearnerTable { sent: Record<string, SentLt>; entity: Record<str
 export const sentKey = (es: string, gloss: string, nat: string) => `${es}␟${gloss}␟${nat}`;
 
 const TEXT_KEYS = new Set(["lt", "note", "noteSpain", "label", "goal", "intro", "split", "minimal", "role", "scene"]);
-const SKIP = new Set(["intents", "tests", "sims", "grammar", "domains", "entities", "handlers", "patterns", "forms", "examples", "expects", "attrs", "neutral", "spain"]);
+const SKIP = new Set(["intents", "tests", "sims", "grammar", "domains", "entities", "handlers", "patterns", "examples", "expects", "attrs", "neutral", "spain"]);
 const isSent = (o: any) => o && typeof o === "object" && typeof o.en === "string" && typeof o.lt === "string" && typeof o.nat === "string";
 
 type Visit = { sent(o: any, where: string): void; text(o: any, key: string, where: string): void };

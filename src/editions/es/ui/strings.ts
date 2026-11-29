@@ -3,6 +3,8 @@ import { LOTERIA_UI_EN } from "../content/loteria";
 // The interface in English for the Spanish edition: each Lithuanian original (as written in src/ui/…, through
 // L() / Lx() of src/ui/i18n.ts) and its English. Keep the {placeholders}. Replaces src/ui/strings.ts in this edition.
 export const STRINGS: Record<string, string> = {
+  "(pažod. {hint})": "(lit. {hint})",
+  "(įprastai: {hint})": "(usually: {hint})",
   // Radio library
   "Meipl Harboro viešoji biblioteka": "Biblioteca de Puerto Colibrí",
   "Garsinės knygos ir istorijos": "Audiobooks and stories",
@@ -272,6 +274,13 @@ export const STRINGS: Record<string, string> = {
   "Kelio nurodymai": "Directions",
   "Užverti nurodymus": "Close the directions",
   "Radote!": "You found it!",
+  "Pasakyk: +1": "Say it: +1",
+  "Skubėti prie vartų": "Hurry to the gate",
+  "Brauk aukštyn – greičiau": "Swipe up to speed up",
+  "Vairalazdė žemyn – į krantą": "Pull the stick down to head ashore",
+  "Į kairę": "Left",
+  "Į dešinę": "Right",
+  "↑ – greičiau": "↑ to speed up",
   "Pasakyti garsiai": "Say it aloud",
   "Nebeklausyti": "Stop listening",
   "Puikiai pasakyta! +1": "Well said! +1",

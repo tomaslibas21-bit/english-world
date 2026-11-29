@@ -18,6 +18,7 @@ import type { HairStyle, Look } from "../../content/npcs";
 import type { CharacterJoint } from "./index";
 import type { NaturalPoseDriver, NaturalRig } from "../talkNatural/contract";
 import { applyPoolPose, type PoolPose } from "./poolPose";
+import { addHeroBackpack, addHeroCap, addHeroHairline, addHeroJacket, addHeroSneaker, HERO_COLORS, heroOutfit } from "./heroOutfit";
 
 let gradient: THREE.DataTexture | null = null;
 function gradientMap() {
@@ -304,8 +305,10 @@ function placeOnFace(o: THREE.Object3D, x: number, y: number, lift = 0) {
 }
 /** Hair over the top of the head: a sphere segment `len` (radians) down from the crown, tipped back by
  *  `tilt` so the forehead stays free (the back reaches down to the nape). */
-function hairCap(k: number, tilt: number, len = Math.PI / 2) {
-  return G.sphere(HR * k, 24, 12, 0, Math.PI * 2, 0, len).scale(1, 1.02, 0.97).rotateX(-tilt).translate(0, 0.012, -0.012);
+function hairCap(k: number, tilt: number, underCap: boolean) {
+  // Only the hairline and nape show beneath the turned-up cuff.
+  const start = underCap ? 0.2 * Math.PI : 0;
+  return G.sphere(HR * k, 24, underCap ? 5 : 12, 0, Math.PI * 2, start, Math.PI / 2 - start).scale(1, 1.02, 0.97).rotateX(-tilt).translate(0, 0.012, -0.012);
 }
 
 /** A woman's hair is always one of these: loose and straight, loose and wavy, long curls, a thick braid (18 Nov 2026:
@@ -607,7 +610,7 @@ export class Character {
   private swimPhase = 0;
   private moment: { kind: Moment; t: number; dur: number; s: number; w: number } | null = null;
   private momentT = 1 + Math.random() * 5;
-  private legLook!: { h: number; b: number; shin: THREE.ColorRepresentation; shoes: string; skin: THREE.ColorRepresentation; flipflops: boolean; barefoot: boolean };
+  private legLook!: { h: number; b: number; shin: THREE.ColorRepresentation; shoes: string; skin: THREE.ColorRepresentation; flipflops: boolean; barefoot: boolean; sneakers: boolean };
   /** While talking: how loud the voice is right now (0–1; -1 once it has ended), or null with no recording to follow. */
   private level: (() => number | null) | null = null;
   /** And how round the sound is (0: a wide "ee", 1: a round "oo"), or null when that isn't known. */
@@ -756,6 +759,7 @@ export class Character {
 
   private buildBody(look: Look, acc: string[], h: number, b: number) {
     const skin = skinTone(look.skin), top = look.top, bottom = look.bottom, shoes = look.shoes ?? "#3a2f2a";
+    const signature = heroOutfit(look), jacket = signature === "town";
     const ac = look.accColor ?? "#2f7d6b";
     const P = new Parts();
     // a woman's or a man's figure: as the look says, else guessed from the hair, a skirt, a beard
@@ -975,18 +979,25 @@ export class Character {
         P.add(g.translate(a.x, a.y, a.z), "#2c5d8a");
       }
     }
+    if (jacket) {
+      const profile = [0.80, 0.86, 0.94, 1.02, 1.10, 1.17, 1.225, 1.27, 1.305]
+        .map((y) => new THREE.Vector2(R(y * h) + 0.016 * b, y * h));
+      addHeroJacket((geometry, color) => P.add(geometry, color), profile, 0.78);
+    }
     if (look.backpack) {
-      // the player's backpack: a pack on the back with a flap and a pocket, its straps over the shoulders and down the
-      // chest (so it shows from the front too)
       const backpack = new Parts();
-      const pack = new THREE.Color(look.backpack), strap = pack.clone().multiplyScalar(0.7);
-      const bz = -tr * 0.78 - 0.075;
-      backpack.add(new THREE.BoxGeometry(0.36 * b, 0.42 * h, 0.17).translate(0, 1.0 * h, bz), pack);
-      backpack.add(new THREE.BoxGeometry(0.38 * b, 0.1 * h, 0.18).translate(0, 1.19 * h, bz - 0.004), strap);
-      backpack.add(new THREE.BoxGeometry(0.24 * b, 0.15 * h, 0.06).translate(0, 0.9 * h, bz - 0.1), strap);
-      for (const s of [-1, 1]) {
-        backpack.add(new THREE.BoxGeometry(0.055, 0.05, 0.36).translate(s * 0.12 * b, 1.27 * h, -0.03), strap);
-        backpack.add(new THREE.BoxGeometry(0.055, 0.3 * h, 0.02).translate(s * 0.12 * b, 1.08 * h, front(1.08 * h) + 0.012), strap);
+      if (jacket) addHeroBackpack((geometry, color) => backpack.add(geometry, color), look.backpack, b, h, h, 0.78, R, top);
+      else {
+        // Pack and straps used by ordinary looks.
+        const pack = new THREE.Color(look.backpack), strap = pack.clone().multiplyScalar(0.7);
+        const bz = -tr * 0.78 - 0.075;
+        backpack.add(new THREE.BoxGeometry(0.36 * b, 0.42 * h, 0.17).translate(0, 1.0 * h, bz), pack);
+        backpack.add(new THREE.BoxGeometry(0.38 * b, 0.1 * h, 0.18).translate(0, 1.19 * h, bz - 0.004), strap);
+        backpack.add(new THREE.BoxGeometry(0.24 * b, 0.15 * h, 0.06).translate(0, 0.9 * h, bz - 0.1), strap);
+        for (const s of [-1, 1]) {
+          backpack.add(new THREE.BoxGeometry(0.055, 0.05, 0.36).translate(s * 0.12 * b, 1.27 * h, -0.03), strap);
+          backpack.add(new THREE.BoxGeometry(0.055, 0.3 * h, 0.02).translate(s * 0.12 * b, 1.08 * h, front(1.08 * h) + 0.012), strap);
+        }
       }
       this.backpack = backpack.mesh();
       this.backpack.name = "backpack";
@@ -1006,7 +1017,7 @@ export class Character {
     const trunks = look.swim === "trunks";
     const bare = look.skirt || look.shorts || suit || trunks;
     const legC = bare ? skin : bottom;
-    this.legLook = { h, b, shin: legC, shoes, skin, flipflops: !!look.flipflops, barefoot: shoes === look.skin };
+    this.legLook = { h, b, shin: legC, shoes, skin, flipflops: !!look.flipflops, barefoot: shoes === look.skin, sneakers: jacket };
     for (const [leg, shin, x] of [[this.legL, this.shinL, -0.12 * b], [this.legR, this.shinR, 0.12 * b]] as [THREE.Group, THREE.Group, number][]) {
       leg.position.set(x, 0.66 * h, 0);
       const T = new Parts();
@@ -1027,13 +1038,16 @@ export class Character {
     }
     // arms: the upper arm from the shoulder, the forearm with its hand from the elbow (cardigan sleeves in its colour;
     // Look.sleeves: short ones end above the elbow, none leaves the arm bare)
-    const sleeve = acc.includes("cardigan") || acc.includes("coverup") ? ac : top;
-    const sleeves = look.rash ? "short" : acc.includes("cardigan") ? "long" : acc.includes("coverup") ? "short" : look.sleeves ?? (suit ? "none" : "long");
+    const sleeve = jacket ? HERO_COLORS.canvas : (acc.includes("cardigan") || acc.includes("coverup") ? ac : top);
+    const sleeves = jacket ? "long" : look.rash ? "short" : acc.includes("cardigan") ? "long" : (acc.includes("coverup") || acc.includes("polo")) ? "short" : look.sleeves ?? (suit ? "none" : "long");
     const sx = (female ? 0.315 : 0.33) * b * (look.rash ? 0.89 : 1);
     for (const [arm, fore, s] of [[this.armL, this.foreL, -1], [this.armR, this.foreR, 1]] as [THREE.Group, THREE.Group, number][]) {
       arm.position.set(s * sx, 1.2 * h, 0);
       const A = new Parts();
-      if (look.rash) {
+      if (jacket) {
+        A.add(G.capsule(0.075 * b, (ELBOW - 0.035) * h, 3, 8).translate(0, -(ELBOW + 0.035) / 2 * h, 0), sleeve);
+        A.add(G.cylinder(0.078 * b, 0.081 * b, 0.028 * h, 8).translate(0, -ELBOW * h, 0), sleeve);
+      } else if (look.rash) {
         // Bare upper arm below a snug raglan sleeve. Its cuff picks up the collar colour.
         A.add(G.capsule(0.070 * b, (ELBOW - 0.035) * h, 3, 8).translate(0, -(ELBOW + 0.035) / 2 * h, 0), skin);
         const prof = [[0.076, -0.164], [0.082, -0.065], [0.091, -0.01], [0.077, 0.035], [0.038, 0.065], [0.001, 0.072]];
@@ -1050,7 +1064,8 @@ export class Character {
       rigid(arm, A.mesh());
       fore.position.set(0, -ELBOW * h, 0);
       const F = new Parts();
-      F.add(G.capsule(0.071 * b, 0.17 * h, 3, 8).translate(0, -0.085 * h, 0), sleeves === "long" ? sleeve : skin);
+      F.add(G.capsule(0.071 * b, 0.17 * h, 3, 8).translate(0, -0.085 * h, 0), !jacket && sleeves === "long" ? sleeve : skin);
+      if (signature === "water" && s < 0) F.add(G.cylinder(0.073 * b, 0.069 * b, 0.037 * h, 8).translate(0, -0.197 * h, 0), HERO_COLORS.paprika);
       // the hand: a mitten, flat towards the thigh, its thumb to the front
       F.add(G.sphere(0.07 * b, 7, 5).scale(0.66, 1, 0.92).translate(0, -HAND * h, 0.004), skin);
       F.add(G.capsule(0.021 * b, 0.03, 1, 4).rotateX(0.7).translate(-s * 0.012, -(HAND - 0.012) * h, 0.058 * b), skin);
@@ -1118,11 +1133,13 @@ export class Character {
 
   /** One shin with its foot, `extra` longer than a standing one (seated feet reach the floor). */
   private shinMesh(extra: number) {
-    const { h, b, shin, shoes, skin, flipflops, barefoot } = this.legLook;
+    const { h, b, shin, shoes, skin, flipflops, barefoot, sneakers } = this.legLook;
     const S = new Parts();
     S.add(G.capsule(0.096 * b, 0.21 * h + extra, 3, 9).translate(0, -0.105 * h - extra / 2, 0), shin);
     const y = -0.3 * h - extra;
-    if (flipflops) {
+    if (sneakers) {
+      addHeroSneaker((geometry, color) => S.add(geometry, color), 0, y - 0.05, 0.05, 0.087 * b, 0.14, 0.103);
+    } else if (flipflops) {
       S.add(new THREE.BoxGeometry(0.12 * b, 0.06, 0.22).translate(0, y + 0.01, 0.04), skin);
       // Skin-coloured flip-flops use the bare foot alone.
       if (!barefoot) {
@@ -1277,7 +1294,9 @@ export class Character {
         for (const k of [-1, 1]) P.add(onFace(new THREE.BoxGeometry(0.026, 0.0045, 0.004).rotateZ(s * k * 0.35), s * (EYE_X + 0.055), EYE_Y + k * 0.012, 0.001), line);
       }
     }
-    this.buildHair(P, look, acc);
+    const harborCap = heroOutfit(look) === "town";
+    this.buildHair(P, look, acc, harborCap);
+    if (harborCap) addHeroCap((geometry, color) => P.add(geometry.scale(R, R * 1.02, R * 0.99), color));
     this.buildHeadwear(P, look, acc);
     rigid(this.head, P.mesh());
 
@@ -1353,14 +1372,16 @@ export class Character {
   }
 
   /** Hair styles: the face (forehead, eyes, cheeks, mouth) always stays free. */
-  private buildHair(P: Parts, look: Look, acc: string[]) {
+  private buildHair(P: Parts, look: Look, acc: string[], harborCap: boolean) {
     const s = this.hairStyle, c = look.hair.color, R = HR;
     const H = (g: THREE.BufferGeometry) => P.add(g, c);
-    const hatted = ["cap", "hat", "police", "pilot", "chef", "strawhat", "jipi", "bandana", "sunhat", "bucket"].some((a) => acc.includes(a));
-    if (this.longHair && s !== "curls") {
+    const hatted = harborCap || ["cap", "hat", "police", "pilot", "chef", "strawhat", "jipi", "bandana", "sunhat", "bucket"].some((a) => acc.includes(a));
+    if (harborCap && ["short", "side", "buzz"].includes(s) && !this.longHair) {
+      addHeroHairline((geometry, color) => P.add(geometry.scale(R, R * 1.02, R * 0.99), color), c);
+    } else if (this.longHair && s !== "curls") {
       // a woman's long hair (its lengths: buildMane): over the head from a middle parting, swept to each side of the
       // forehead (unless a hat covers it)
-      H(hairCap(1.07, 0.6));
+      H(hairCap(1.07, 0.6, harborCap));
       if (!hatted) for (const sd of [-1, 1]) H(G.sphere(0.165, 10, 6).scale(1, 0.42, 0.6).rotateX(-0.5).rotateZ(-sd * 0.5).translate(sd * 0.105, 0.2, 0.14));
       if (s === "braid") {
         // drawn back to the nape, where the braid begins; a loose strand at each temple down to the jaw
@@ -1368,22 +1389,23 @@ export class Character {
       }
     } else if (s === "braid") {
       // drawn back from a middle parting to the nape, the braid itself on the body (buildBody)
-      H(hairCap(1.06, 0.62));
+      H(hairCap(1.06, 0.62, harborCap));
       H(G.sphere(0.07, 10, 8).translate(0.12, -0.08, -0.2));
     } else if (s === "bald") {
       // a band round the back and the sides, at the ears
       H(G.sphere(R * 1.035, 22, 3, Math.PI - 0.12, Math.PI + 0.24, Math.PI * 0.44, Math.PI * 0.17).scale(1, 1.02, 0.97));
     } else if (s === "buzz") {
-      H(G.sphere(HR * 1.04, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.02, 0.97).rotateX(-0.55).translate(0, 0.01, -0.004));
+      if (harborCap) H(hairCap(1.04, 0.55, true));
+      else H(G.sphere(HR * 1.04, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.02, 0.97).rotateX(-0.55).translate(0, 0.01, -0.004));
     } else if (s === "short" || s === "side") {
-      H(hairCap(1.06, 0.6));
+      H(hairCap(1.06, 0.6, harborCap));
       // a tuft over the forehead (swept to one side for "side"), unless a hat covers it
       const side = s === "side";
       if (!hatted) H(G.sphere(0.14, 14, 8).scale(1, 0.36, 0.62).rotateX(-0.42).rotateZ(side ? -0.32 : 0).translate(side ? 0.05 : 0, 0.205, 0.155));
       if (side && !hatted) H(G.sphere(0.08, 10, 6).scale(1, 0.42, 0.62).rotateX(-0.55).rotateZ(-0.45).translate(0.125, 0.15, 0.175));
     } else if (s === "long" || s === "wavy") {
       const long = s === "long";
-      H(hairCap(1.07, 0.52));
+      H(hairCap(1.07, 0.52, harborCap));
       // down the back, and a lock either side of the face
       const len = long ? 0.28 : 0.16;
       H(G.capsule(R * 0.86, len, 6, 14).scale(1.12, 1, 0.48).translate(0, -0.06 - len / 2, -0.165));
@@ -1397,12 +1419,12 @@ export class Character {
         H(G.sphere(0.075, 10, 7).translate(Math.sin(a) * 0.2, -0.4, -0.17 + Math.abs(Math.sin(a)) * 0.06));
       }
     } else if (s === "bob") {
-      H(hairCap(1.07, 0.4));
+      H(hairCap(1.07, 0.4, harborCap));
       // straight sides and back to the chin, open at the face, the ends turned in a little
       const prof = [[0.262, -0.205], [0.3, -0.212], [0.322, -0.17], [0.31, -0.05], [0.294, 0.07]].map(([r, y]) => new THREE.Vector2(r, y));
       H(G.lathe(prof, 24, 0.98, Math.PI * 2 - 1.96).scale(1, 1, 0.97).translate(0, 0, -0.012));
     } else if (s === "bun" || s === "ponytail") {
-      H(hairCap(1.06, 0.62));
+      H(hairCap(1.06, 0.62, harborCap));
       if (s === "bun") H(G.sphere(0.12, 14, 10).translate(0, 0.21, -0.2));
       else {
         H(G.sphere(0.065, 10, 8).translate(0, 0.07, -0.28));
@@ -1410,7 +1432,7 @@ export class Character {
       }
     } else if (s === "curly" || s === "curls") {
       // (a woman's long curls go on down from here: buildMane)
-      H(hairCap(1.07, 0.5));
+      H(hairCap(1.07, 0.5, harborCap));
       // puffs over the top, the sides and the back (none on the face)
       for (const [th, n, r] of [[0.1, 4, 0.085], [0.27, 8, 0.085], [0.43, 11, 0.08], [0.58, 11, 0.072]] as [number, number, number][]) {
         for (let i = 0; i < n; i++) {

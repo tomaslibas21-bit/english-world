@@ -1,3 +1,4 @@
+import { phraseContext } from "../../content/phrase-context";
 import { NPCS } from "../../content/npcs";
 import type { EntityDef } from "../../content/types";
 import { splitUnits } from "../../convo/compose";
@@ -43,6 +44,10 @@ export class RoadWordForms {
   isName(en: string) { return this.proper.has(wordKey(en)); }
 
   hear(en: string, lt: string, kind: WordKind | undefined, contextual: boolean) {
+    const reviewed = phraseContext(en, lt);
+    if (reviewed) return "base" in reviewed ? reviewed.base : null;
+    // Spanish extracted units need independent evidence before they become listening prompts.
+    if (EDITION.id === "es" && contextual) return null;
     // The Spanish editions' situation loader has already applied the learner's glosses.
     if (EDITION.id === "es") return lt;
     const key = wordKey(en), gloss = wordKey(lt);

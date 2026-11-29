@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { WORD_GATE_UI } from "../../content/road";
+import { GATE_SAY_IT_MESSAGES } from "../../content/say-it";
 import { SITUATION_BY_ID } from "../../content/situations/catalog";
 import { boardFaces, BOARD_FONT, faceHeight, FACE_WIDTH, WIDE_BOARD_VIEW, type FaceMode } from "../../game/kit/boardFaces";
 import { SayIt } from "./SayIt";
@@ -17,9 +18,12 @@ import { FeedbackBadge } from "./FeedbackBadge";
 import { LANE_PAINT } from "../../game/road/gates";
 import { SEA_LANE_PAINT } from "../../game/sea/buoys";
 import { GlossLine } from "./GlossLine";
+import { GateInk } from "./GateInk";
+import type { CueClock } from "../../game/road/pacer";
 import { PhraseChooser } from "./PhraseChooser";
 import { PhraseSave } from "./PhraseSave";
 import { phraseHelper, type PhraseReviewEntry } from "./phraseLine";
+import { ContextHint } from "./ContextHint";
 import { ScoreCard, ScoreNumber } from "./ScoreCard";
 import "./wordGates.css";
 
@@ -105,6 +109,7 @@ export function GateLabels({ mode, prompt, gateId, steer, answeredLane, choosing
   const [cardSize, setCardSize] = useState({ width: 0, height: 0, wide: false, portrait: false });
   const tall = !!prompt.phrase && prompt.options.some((text) => text.length > 34);
   useLayoutEffect(() => {
+    if (mode !== "road") return;
     const row = band.current;
     const header = row?.parentElement?.parentElement?.querySelector(".road-header");
     if (!row || !header) return;
@@ -130,10 +135,10 @@ export function GateLabels({ mode, prompt, gateId, steer, answeredLane, choosing
     return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
   }, [gateId, mode, tall]);
   const board = useMemo(() => gateLayouts(prompt, FACE_WIDTH - 5, faceHeight(mode) - 3, cardSize.portrait ? 36 : 32, 22), [prompt, mode, cardSize.portrait]);
-  const cards = useMemo(() => cardSize.width > 0 && gateLayouts(prompt, cardSize.width - 8, cardSize.height - 12, cardSize.wide ? 34 : cardSize.portrait ? 22 : 25, cardSize.wide ? 20 : 16, mode !== "road"),
+  const cards = useMemo(() => mode === "road" && cardSize.width > 0 && gateLayouts(prompt, cardSize.width - 8, cardSize.height - 12, cardSize.wide ? 34 : cardSize.portrait ? 22 : 25, cardSize.wide ? 20 : 16, false),
     [prompt, cardSize, mode]);
   return <div className="road-gates" data-choosing={choosing || undefined} data-gate-id={gateId} lang={prompt.gap || prompt.phrase ? TL : HL}>
-    <div ref={band} className={`gate-card-band${tall ? " three-lines" : ""}`} aria-hidden="true"><i /><i /><i /></div>
+    {mode === "road" && <div ref={band} className={`gate-card-band${tall ? " three-lines" : ""}`} aria-hidden="true"><i /><i /><i /></div>}
     {prompt.options.map((text, lane) => (answeredLane === undefined || lane === answeredLane) && <GateLabel
       key={lane} mode={mode} id={gateId} lane={lane} text={text} layout={board[lane]} width={FACE_WIDTH} height={faceHeight(mode)} steer={steer}
       locked={answeredLane !== undefined || !!roadAnswer}
@@ -162,65 +167,88 @@ export function WordGateStart({ way, start, done, town }: {
   </div>;
 }
 
-export function GateKaraoke({ mode, wrong }: { mode: FaceMode; wrong: string }) {
-  return <div ref={karaoke[mode].attach} className="road-karaoke" aria-live="polite" hidden>
-    <FeedbackBadge correct={false}>{L(wrong)}</FeedbackBadge>
-    <span className="road-karaoke-line" lang={TL} />
+function KaraokeSave({ mode, title }: { mode: FaceMode; title: string }) {
+  const player = karaoke[mode];
+  const line = useSyncExternalStore(player.subscribe, player.snapshot, player.snapshot);
+  return line && <PhraseSave {...gatePhraseEntry(line.phrase, title)} />;
+}
+
+function GateFeedbackLine({ mode, feedback, words, cue, phrases }: {
+  mode: FaceMode; feedback?: GateFeedback; words: CueWords; cue?: CueClock; phrases: boolean;
+}) {
+  const entry = feedback?.entry;
+  const gap = feedback?.gapEntry;
+  const timed = phrases && feedback && (feedback.correct || feedback.correcting);
+  return <div className={`road-feedback ${feedback?.correct ? "correct" : "wrong"}`} hidden={!feedback} data-timed={timed || undefined} aria-live="polite">
+    <div className="phrase-save-row">
+      <div className="road-karaoke-panel">
+        {feedback && <FeedbackBadge correct={feedback.correct}>{L(feedback.correct ? words.right : words.wrong)}</FeedbackBadge>}
+        {phrases && <div ref={karaoke[mode].attach} id={`${mode}-karaoke`} lang={TL} className="road-karaoke road-karaoke-line" hidden />}
+        {!timed && entry && <GateInk text={entry.sentence.en} cue={gap ? undefined : cue} answered={!phrases && !gap} />}
+        {entry && <><small className="gate-meaning">{phraseHelper(entry.sentence)}</small>
+          <ContextHint en={entry.sentence.en} lt={phraseHelper(entry.sentence)} /></>}
+        {gap && <div className="road-gap-review phrase-save-row">
+          <div><GateInk text={gap.sentence.en} cue={cue} answered />
+            <small lang={HL}>{phraseHelper(gap.sentence)}</small>
+            <ContextHint en={gap.sentence.en} lt={phraseHelper(gap.sentence)} /></div>
+          <PhraseSave {...gap} />
+        </div>}
+        {feedback?.comparison && <div className="road-miss-comparison" lang={feedback.comparison.lang}>
+          <b aria-hidden="true">×</b> {feedback.comparison.chosen} · <b aria-hidden="true">✓</b> {feedback.comparison.expected}
+        </div>}
+      </div>
+      {!timed && feedback?.saveWord && entry && <PhraseSave {...entry} />}
+    </div>
   </div>;
 }
 
-function KaraokeSave({ mode, title }: { mode: FaceMode; title: string }) {
-  const player = karaoke[mode];
-  const phrase = useSyncExternalStore(player.subscribe, player.snapshot, player.snapshot);
-  return phrase && <PhraseSave {...gatePhraseEntry(phrase, title)} />;
-}
-
-export function WordGateHeader({ game, sayIt, words, prompt, feedback, remaining, streak, showHint, home, replay, extraButton, extraMeter, questionSlot, progressLine, timerMark }: {
-  game: FaceMode; sayIt?: SayItCue;
-  words: CueWords; prompt?: Prompt; feedback?: GateFeedback;
+export function WordGateHeader({ game, cue, phrases, sayIt, words, prompt, feedback, remaining, streak, points, showHint, home, replay, extraButton, extraMeter, questionSlot, progressLine, timerMark }: {
+  game: FaceMode; cue?: CueClock; phrases: boolean; sayIt?: SayItCue;
+  words: CueWords & Partial<Pick<ScoreWords, "points">>; prompt?: Prompt; feedback?: GateFeedback;
+  points?: number;
   remaining: number; streak: number; showHint: boolean; home(): void; replay(): void;
   extraButton?: ReactNode; extraMeter?: ReactNode; questionSlot?: ReactNode; progressLine?: ReactNode; timerMark?: ReactNode;
 }) {
   const title = L(words.title);
   const showTargets = !!prompt && (!!prompt.phrase || (!!prompt.gap && !feedback));
   const entries = useMemo(() => prompt && showTargets ? gateOptions(prompt, title) : undefined, [prompt, showTargets, title]);
+  const [compactHint, setCompactHint] = useState(false);
+  useLayoutEffect(() => {
+    const media = window.matchMedia("(orientation: portrait) and (max-width: 375px) and (max-height: 667px)");
+    const update = () => setCompactHint(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   return <header className="road-header" data-pad-aux>
       <div className="road-dash">
         <button className="road-icon" data-pad-back aria-label={L(words.town)} title={L(words.town)} onClick={home}><Icon name="home" size={21} /></button>
         <h1>{L(words.title)}</h1>
-        <div className="road-meters">
+        <div className="road-meters" data-points={points !== undefined || undefined}>
           <span>{L(words.time)} <b className={game === "road" ? "road-timer-value" : undefined}>
             {clockText(remaining)}{game === "road" && <span className="road-timer-mark">{timerMark}</span>}
           </b></span>
-          <span>{L(words.streak)} <b key={game === "road" ? streak : undefined}
-            data-road-pop={game === "road" && (streak === 3 || streak === 5 || streak === 8) || undefined}>{streak}</b></span>
+          <span>{L(words.streak)} <b key={streak}
+            data-road-pop={streak === 3 || streak === 5 || streak === 8 || undefined}>{streak}</b></span>
+          {points !== undefined && <span>{words.points && L(words.points)} <b className="road-points-value" key={points}
+            data-road-pop={points > 0 || undefined}>{points}</b></span>}
           {extraMeter}
         </div>
         {!questionSlot && (entries || feedback?.options) && <PhraseChooser entries={entries ?? feedback?.options ?? []} targetOnly={!!entries} />}
         <KaraokeSave mode={game} title={title} />
         {extraButton}
       </div>
-      {questionSlot ?? (feedback?.correcting && !feedback.comparison ? null : feedback ? <div className={`road-feedback ${feedback.correct ? "correct" : "wrong"}`} aria-live="polite">
-        {!feedback.correcting && <FeedbackBadge correct={feedback.correct}>{L(feedback.correct ? words.right : words.wrong)}</FeedbackBadge>}
-        {feedback.comparison ? <span className="road-miss-comparison" lang={feedback.comparison.lang}>
-          <b aria-hidden="true">×</b> {feedback.comparison.chosen} · <b aria-hidden="true">✓</b> {feedback.comparison.expected}
-        </span> : (feedback.saveWord || !feedback.correct) && <span className="road-feedback-word">
-          <span lang={TL}>{feedback.entry.sentence.en}</span> · {phraseHelper(feedback.entry.sentence)}
-        </span>}
-        {!feedback.correcting && feedback.saveWord && <PhraseSave {...feedback.entry} />}
-        {!feedback.correcting && feedback.gapEntry && <div className="road-gap-review phrase-save-row">
-          <div><strong lang={TL}>{feedback.gapEntry.sentence.en}</strong><small lang={HL}>{phraseHelper(feedback.gapEntry.sentence)}</small></div>
-          <PhraseSave {...feedback.gapEntry} />
-        </div>}
-      </div> : prompt && (!prompt.phrase || sayIt) && <div className={`road-cue${prompt.phrase ? " phrase-cue" : ""}`}>
+      {(phrases || feedback) && <GateFeedbackLine mode={game} feedback={feedback} words={words} cue={cue} phrases={phrases} />}
+      {questionSlot ?? (!feedback && prompt && <div className={`road-cue${prompt.phrase ? " phrase-cue" : ""}`}>
         <div className="road-question">
-          <strong>{prompt.phrase?.p ?? L(prompt.gap ? words.gap : words.hear)}</strong>
+          <div className="gate-question-copy">
+            {!prompt.gap && <GateInk text={prompt.phrase?.f ?? prompt.word.en} timings={prompt.phrase?.t} cue={cue} />}
+            <strong>{prompt.phrase?.p ?? L(prompt.gap ? words.gap : words.hear)}</strong>
+          </div>
           {!prompt.gap && <button className="road-icon road-replay" aria-label={L(words.replay)} title={L(words.replay)} onClick={replay}><Icon name="speaker" size={21} /></button>}
-          <SayIt game={game} cue={sayIt} />
+          <SayIt game={game} cue={sayIt} feedback={compactHint ? { tip: L(GATE_SAY_IT_MESSAGES.tip), miss: L(GATE_SAY_IT_MESSAGES.miss) } : undefined} />
         </div>
-        {prompt.gap && <div className="road-gap">
-          <Interlinear s={prompt.gap.sentence} lt ipa={false} partial={TL === "es"} source={{ situationId: prompt.gap.word.situation }} />
-        </div>}
+        {prompt.gap && <GateInk text={prompt.gap.sentence.en} gap={prompt.gap.sentence} cue={cue} situationId={prompt.gap.word.situation} />}
         {showHint && <p className="road-hint">{L(words.hint)}</p>}
       </div>)}
       {progressLine}
@@ -240,7 +268,7 @@ function PracticeSelection({ items, index, choose, entries, label, labelledBy }:
   };
   const { en, lt } = pair(index);
   const entry = entries?.[index];
-  const text = <><strong lang={TL}>{en}</strong> <span lang={HL}>· {lt}</span></>;
+  const text = <><strong lang={TL}>{en}</strong> <span lang={HL}>· {lt}</span><ContextHint en={en} lt={lt} /></>;
   return <div className="phrase-save-row">
     {items.length === 1 ? <div>{text}</div> : <div className="road-practice-picker">
       <select data-pad-adjust aria-label={label} aria-labelledby={labelledBy} value={index} onChange={(event) => choose(Number(event.target.value))}
