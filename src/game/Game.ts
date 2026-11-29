@@ -1,4 +1,5 @@
 import type { TownAds } from "./ads/world";
+import { adCardClosesOnKey, MOVE_KEY } from "./ads/cardKeys";
 import { StreetLife, useStreet } from "./street/StreetLife";
 import { TownStreet } from "./street/world";
 import type { StreetSnapshot } from "./street/schedule";
@@ -244,6 +245,9 @@ export class Game implements GameApi {
   /** Trial world styles (Settings → "Pasaulio stilius"); null for the original "blocks" look. */
   private fx: StyleFx | null = null;
   private keys = new Set<string>();
+  /** Movement keys / the stick held when a reading card opened: they stop the walk and don't close the card (b41). */
+  private adHeldKeys = new Set<string>();
+  private adStickHeld = false;
   private gymHeldKeys = new Set<string>();
   private joy = { x: 0, y: 0 };
   private vel = new THREE.Vector3();
@@ -1592,7 +1596,7 @@ export class Game implements GameApi {
   private async startAds() {
     try {
       const { loadTownAds } = await import("./ads/world");
-      this.ads = await loadTownAds(this.scene, () => this.cancelManualPath(), () => !this.disposed);
+      this.ads = await loadTownAds(this.scene, () => this.haltForAd(), () => !this.disposed);
       if (import.meta.env.DEV && this.ads) Object.assign(window, { __ads: this.ads.dev(this.rig.cam, this.renderer, this.scene) });
     } catch (error) {
       console.warn("Town ads unavailable", error);
@@ -1628,7 +1632,12 @@ export class Game implements GameApi {
     if (gym) this.gymHeldKeys.add(k);
     else if (e.repeat && this.gymHeldKeys.has(k)) { e.preventDefault(); return; }
     if (st.conv.active || this.cave?.readerBlocking) return; // the active reader or conversation handles its own keys
-    if (st.hud.panel === "ad" && /^(w|a|s|d|arrow(up|down|left|right))$/.test(k) && !e.altKey && !e.metaKey && !e.ctrlKey) st.setHud({ panel: null });
+    if (st.hud.panel === "ad" && /^(w|a|s|d|arrow(up|down|left|right))$/.test(k) && !e.altKey && !e.metaKey && !e.ctrlKey) {
+      // Walking away closes the reading card, but only a new press does: a key already held as the learner walked up (and its
+      // auto-repeat) used to close the card in the same moment it opened (b41).
+      if (!adCardClosesOnKey(k, e.repeat, this.adHeldKeys)) { e.preventDefault(); return; }
+      st.setHud({ panel: null });
+    }
     else if (st.hud.panel) { if (k === "escape" && st.hud.panel !== "passport" && st.hud.panel !== "phonebooth" && st.hud.panel !== "ad") st.setHud({ panel: null }); return; }
     if (k === "h" && !e.repeat && this.rides.riding?.kind === "car" && !this.modes.owns("road")) {
       this.horn(); e.preventDefault(); return;
@@ -1681,6 +1690,7 @@ export class Game implements GameApi {
   private onKeyUp = (e: KeyboardEvent) => {
     const key = e.key.toLowerCase();
     this.keys.delete(key);
+    this.adHeldKeys.delete(key);
     this.gymHeldKeys.delete(key);
     this.caveKeys.delete(key);
     if (radio.store.getState().karaoke) return;
@@ -1826,6 +1836,9 @@ export class Game implements GameApi {
   setJoystick(x: number, y: number) {
     if (this.caveStickHeld && (x || y)) return;
     this.caveStickHeld = false;
+    if (!x && !y) this.adStickHeld = false;
+    // A thumb still on the stick from the walk up neither moves the reader nor closes the card; a new push does (b41).
+    else if (this.adStickHeld && useStore.getState().hud.panel === "ad") x = y = 0;
     this.joy.x = x; this.joy.y = y;
     if (x || y) {
       const state = useStore.getState();
@@ -2680,6 +2693,16 @@ export class Game implements GameApi {
     else if (n.kind === "cave-entry") void this.openCave(n.id as CoveDoor, undefined, false, true);
     else if (n.kind === "tree") this.talkToTree();
     else if (n.kind === "glyph") this.openGlyph(n.id);
+  }
+
+  /** A reading card opens: the learner stops in front of the board, even with a movement key or the stick still held. */
+  private haltForAd() {
+    this.cancelManualPath();
+    for (const k of this.keys) if (MOVE_KEY.test(k)) { this.adHeldKeys.add(k); this.keys.delete(k); }
+    this.adStickHeld = !!(this.joy.x || this.joy.y);
+    this.joy.x = this.joy.y = 0;
+    this.vel.set(0, 0, 0);
+    this.moveVel.set(0, 0, 0);
   }
 
   readAdSpot(id: string) {
