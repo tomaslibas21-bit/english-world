@@ -283,7 +283,7 @@ export function buildTown(): Town {
   const noticeboard = makeNoticeboard();
   group.add(noticeboard.mesh);
   const { min, max } = noticeboard.footprint;
-  colliders.addBox(BOARD.x, BOARD.z, max.x - min.x, max.z - min.z, "edge");
+  colliders.addBox(BOARD.x, BOARD.z, max.x - min.x, max.z - min.z, "sign");
   addHarbor(M, colliders, group, r, photo);
   const island = LIGHTHOUSE_ISLAND;
   const tower = island?.center ?? LIGHTHOUSE;
@@ -293,7 +293,7 @@ export function buildTown(): Town {
     DECKS.push(jetty);
     colliders.addCircle(center.x, center.z, TOWER_FOOT);
     colliders.addBox(cottage.x, cottage.z, cottage.w, cottage.d, "building");
-    colliders.addBox(bench.x, bench.z, 0.65, 1.6, "edge");
+    colliders.addBox(bench.x, bench.z, 0.65, 1.6);
     colliders.addCircle(keeper.x, keeper.z, 0.28);
   }
   addTransport(M, colliders, group, photo);

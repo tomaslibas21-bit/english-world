@@ -170,9 +170,7 @@ export class Gait {
  *  heels and a third of a metre higher; a third is the high jump: a moment's gathering, then up a metre and a half
  *  more, twice head over heels. So what can be reached is the jump's own arithmetic: anything up to about a metre with
  *  a plain jump (a bench, a car's hood or trunk, a low wall), about 1.35 m with the flip (a mailbox), and about 2.8 m
- *  with all three (a car's roof straight from the street, a van's, a bus shelter's or a market stall's roof). Walls,
- *  people and everything above ledges.ts's CLIMB stay on the ground plan: no jump gets over those, onto a building's
- *  roof or out of the town. */
+ *  with all three (a car’s roof from the street, or a low shelter roof). */
 export class Hop {
   static readonly V0 = 7;
   /** The flip's own speed up (the second press) and the high jump's (the third), whatever they were doing: rising, at
@@ -249,6 +247,13 @@ export class Hop {
 
   /** Standing at once on what is under them (a conversation starts, a door, a ride). */
   land(ground = 0) { this.y = this.ground = ground; this.vy = 0; this.air = false; this.squash = 0; this.squashVel = 0; this.wait = 0; this.flipT = 0; this.flipped = this.doubled = false; this.wind = 0; }
+
+  /** The highest the feet reach during this frame, including an apex between two samples. */
+  clearance(dt: number) {
+    if (!this.air || this.wind > 0 || this.vy <= 0) return this.y;
+    const riseTime = Math.min(dt, this.vy / Hop.G);
+    return this.y + riseTime * (this.vy - 0.5 * Hop.G * riseTime);
+  }
 
   /** `ground`: how high what is under them stands now. Returns how hard they just landed (0: they didn't). */
   update(dt: number, ground = 0): number {

@@ -1,7 +1,7 @@
 import { Box3, type Object3D } from "three";
 import { Ledges, type Piece } from "./ledges";
 import { OcclusionField } from "./occlusion";
-import { OUTDOOR_NPCS, WORLD } from "./world/layout";
+import { WORLD } from "./world/layout";
 import type { Town } from "./world/town";
 
 export const TOWN_FIELD_BOUNDS = {
@@ -22,14 +22,10 @@ export function buildTownField(town: Town) {
   return field;
 }
 
-export function buildTownLedges(town: Town, field: Pick<OcclusionField, "overSolid">, slice?: (next: () => void) => void) {
+export function buildTownLedges(town: Town, _field: Pick<OcclusionField, "overSolid">, slice?: (next: () => void) => void) {
   return Ledges.build(town.group, town.colliders, {
     skip: (o) => skipsLedges(town, o),
     thin: (o) => !!(o.userData.thin || o.userData.roofOnly),
-    keep: town.seats.filter((s) => s.table).map((s) => [s.x, s.z]),
-    tall: (x, z) => field.overSolid(x, z),
-    beside: OUTDOOR_NPCS.flatMap((n): [number, number][] =>
-      n.ax !== undefined && n.az !== undefined ? [[n.x, n.z], [n.ax, n.az]] : [[n.x, n.z]]),
   }, slice);
 }
 

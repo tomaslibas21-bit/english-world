@@ -21,7 +21,6 @@ import { rack } from "../billiards/rules";
 import { Ledges } from "../ledges";
 import { LIBRARY_ENABLED } from "../../content/library";
 import { furnishLibrary, mountLibraryCovers, LIBRARY_VIEW, LIBRARY_STOPS } from "./libraryRoom";
-import { Hop } from "../movement";
 import { radioConfig } from "../../radio/songs";
 import { addKaraokeBooth } from "../karaoke/stage";
 import { KARAOKE_UI } from "../../content/karaokeCopy";
@@ -160,7 +159,7 @@ function patternedFloor(w: number, d: number, floor: string, kind: "wood" | "til
   return floorMesh;
 }
 
-function room(id: string, w: number, d: number, floor: string, wall: string, build: Builder, npcs: NpcSpot[], opts: { floorKind?: "wood" | "tile" | "carpet" | "stone" | "planks"; accent?: string; warm?: boolean; entryZ?: number; keepColliders?: [number, number][] } = {}): Interior {
+function room(id: string, w: number, d: number, floor: string, wall: string, build: Builder, npcs: NpcSpot[], opts: { floorKind?: "wood" | "tile" | "carpet" | "stone" | "planks"; accent?: string; warm?: boolean; entryZ?: number } = {}): Interior {
   const g = new THREE.Group();
   g.name = "interior-" + id;
   const M = new Merger();
@@ -203,8 +202,7 @@ function room(id: string, w: number, d: number, floor: string, wall: string, bui
   // its picture) stands there
   const moved = THEME.roomSpots[id];
   if (moved) npcs = npcs.map((n) => moved[n.npc] ? { ...n, ...moved[n.npc] } : n);
-  const beside: [number, number][] = npcs.flatMap(({ x, z, ax, az }) => ax !== undefined && az !== undefined ? [[x, z], [ax, az]] : [[x, z]]);
-  const ledges = Ledges.build(g, col, { beside, maxTop: Hop.PEAK, keep: opts.keepColliders });
+  const ledges = Ledges.build(g, col);
   return { id, group: g, colliders: col, ledges, w, d, exit: { x: 0, z: d / 2 - 0.2 }, spawn: { x: 0, z: opts.entryZ ?? d / 2 - 1.6, rot: Math.PI }, npcs, warm: opts.warm, update };
 }
 
@@ -2072,7 +2070,6 @@ const B: Record<string, () => Interior> = {
     }
     // windows with a plane outside
     for (const wx of [-18, -8, 2, 12, 20]) windowBack(c, wx, 5, 2.4, 2.1, "#bfe3f7");
-    // keepColliders below preserves the full blocking footprint when the solid face becomes waist high.
     c.M.add("partition", mat("#31527a"), boxGeo(0.3, 0.75, 6, 1, 0.375, 3)); c.col.addBox(1, 3, 0.4, 6);
     for (const [pz, height] of [[0.17, 2.15], [5.91, 2.56]]) {
       c.M.addVisual("partition-frame", mat("#98a4b0"), boxGeo(0.13, height, 0.16, 1, 0.75 + height / 2, pz));
@@ -2137,7 +2134,7 @@ const B: Record<string, () => Interior> = {
     { npc: "kevin", x: 6, z: -9.3, rot: 0, ax: 6, az: -7.1 },
     { npc: "grant", x: 15.8, z: 0.4, rot: -Math.PI / 2 },
     { npc: "nina", x: 18.5, z: -9.4, rot: 0, ax: 18.5, az: -7.35 },
-  ], { floorKind: "tile", accent: "#2b5d8a", keepColliders: [[1, 3]] }),
+  ], { floorKind: "tile", accent: "#2b5d8a" }),
 
   "car-rental": () => room("car-rental", 14, 10, "#dfe7e3", "#f1f8f5", (c) => {
     counter(c, 0, -2.8, 5, 1, "#1f8a70", "#f4f4f4");

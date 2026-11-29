@@ -434,11 +434,12 @@ export function rand(seed: number) {
   };
 }
 
-/** `split`: replaced by height-aware pieces for the player. `vault`: the top of a sparse or instanced prop,
+/** `split`: replaced by height-aware pieces for the player. `top`: the exposed, level top of a solid box.
+ *  `vault`: the top of a sparse or instanced prop,
  *  supplied by its builder when the height sampler cannot reliably read it. It gives clearance only. */
 export interface AABB {
   minX: number; minZ: number; maxX: number; maxZ: number;
-  tag?: string; split?: boolean; vault?: number; deckRail?: true;
+  tag?: string; split?: boolean; top?: number; vault?: number; deckRail?: true;
 }
 export interface CircleCollider { x: number; z: number; r: number; split?: boolean; vault?: number; npc?: string; tag?: string }
 
