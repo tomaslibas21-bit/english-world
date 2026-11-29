@@ -1,11 +1,11 @@
 import { boardFaces } from "../kit/boardFaces";
-import { ROAD_EDITION } from "../../content/road";
+import { ROAD_EDITION, type RoadEdge } from "../../content/road";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { spinCarWheels, type CarModelEntry } from "../world/carModels";
 import { OpenSky } from "../kit/openSky";
 import { SoftPuffs } from "../kit/puffs";
-import { EXIT_HAZE, exitPostTops, exitRotation, exitToTown, townToExit } from "../world/roadExit";
+import { EXIT_HAZE, exitPostTops, frameFor } from "../world/roadExit";
 import { colourMerge } from "../world/util";
 import { course, firstPole, laneOffset, point, ROAD_HALF, type Track } from "./track";
 import { gateSilhouetteTop, type Gate } from "./gates";
@@ -171,19 +171,18 @@ const GATE_PAPER = 10;
 const FINISH_PAPER = 22;
 const CONFETTI = ["#ffd166", "#76ffda", "#ff8a5c"];
 const VERGE_FADE_SECONDS = 0.75;
-const LOCAL_ROTATION = exitRotation.clone().invert();
 export type RoadEnvironment = {
   sky: THREE.Mesh; fog: THREE.Fog | null; sun: THREE.DirectionalLight;
   hemi: THREE.HemisphereLight; environment: THREE.Texture | null; environmentIntensity: number; exitHills?: THREE.Mesh;
 };
 
 function departureFrame(car: THREE.Object3D, rider: THREE.Object3D, camera: THREE.PerspectiveCamera,
-  roof: THREE.Vector3, asphalt: THREE.Vector3, width: number, height: number, toTown = false) {
+  roof: THREE.Vector3, asphalt: THREE.Vector3, width: number, height: number, toTown?: THREE.Matrix4) {
   const pixel = (p: THREE.Vector3) => {
     const projected = p.clone().project(camera);
     return [(projected.x + 1) * width / 2, (1 - projected.y) * height / 2];
   };
-  const shared = (p: THREE.Vector3) => pixel(toTown ? p.clone().applyMatrix4(exitToTown) : p);
+  const shared = (p: THREE.Vector3) => pixel(toTown ? p.clone().applyMatrix4(toTown) : p);
   const landmarks = { pole: firstPole(), gate: gateSilhouetteTop(FIRST_GATE),
     leftAsphalt: point(104, -ROAD_HALF), rightAsphalt: point(104, ROAD_HALF) };
   return { car: car.getWorldPosition(new THREE.Vector3()).toArray(),
@@ -271,7 +270,12 @@ export class RoadView {
   speedFovDelta = 0;
   shakeAmplitude = 0;
 
-  constructor(mesh: THREE.Object3D, size: { width: number; length: number }, private model: CarModelEntry, exitHills?: THREE.Mesh) {
+  private readonly exit: ReturnType<typeof frameFor>;
+  private readonly localRotation: THREE.Quaternion;
+
+  constructor(mesh: THREE.Object3D, size: { width: number; length: number }, private model: CarModelEntry, edge: RoadEdge = ROAD_EDITION.edge, exitHills?: THREE.Mesh) {
+    this.exit = frameFor(edge);
+    this.localRotation = this.exit.rotation.clone().invert();
     this.scene.fog = this.fog;
     this.sun.position.set(-40, 62, 34);
     this.burst.frustumCulled = false;
@@ -281,7 +285,7 @@ export class RoadView {
     this.scene.add(this.sky.mesh, this.ranges.mesh, this.clouds, this.sun, this.fill, this.props.group, this.dust.mesh, this.burst);
     if (exitHills) {
       const hills = exitHills.clone(false);
-      hills.applyMatrix4(townToExit);
+      hills.applyMatrix4(this.exit.toLocal);
       hills.receiveShadow = false;
       this.scene.add(hills);
     }
@@ -337,7 +341,7 @@ export class RoadView {
   prepareDeparture(town: RoadEnvironment) {
     this.town = town;
     const material = town.sky.material;
-    if (material instanceof THREE.ShaderMaterial) this.sky.inheritTown(material, new THREE.Matrix3().setFromMatrix4(exitToTown));
+    if (material instanceof THREE.ShaderMaterial) this.sky.inheritTown(material, new THREE.Matrix3().setFromMatrix4(this.exit.toTown));
     this.scene.environment = town.environment;
     this.blendTownLight(1);
   }
@@ -349,20 +353,20 @@ export class RoadView {
     const townCamera = camera.clone();
     townCamera.updateMatrixWorld(true);
     const localCamera = camera.clone();
-    localCamera.position.applyMatrix4(townToExit);
-    localCamera.quaternion.premultiply(LOCAL_ROTATION);
+    localCamera.position.applyMatrix4(this.exit.toLocal);
+    localCamera.quaternion.premultiply(this.localRotation);
     localCamera.updateMatrixWorld(true);
-    this.car.position.setFromMatrixPosition(source.matrixWorld).applyMatrix4(townToExit);
-    this.car.quaternion.copy(source.getWorldQuaternion(new THREE.Quaternion())).premultiply(LOCAL_ROTATION);
+    this.car.position.setFromMatrixPosition(source.matrixWorld).applyMatrix4(this.exit.toLocal);
+    this.car.quaternion.copy(source.getWorldQuaternion(new THREE.Quaternion())).premultiply(this.localRotation);
     this.model.wheelNodes.forEach((name) => {
       const current = source.getObjectByName(name), road = this.car.getObjectByName(name);
       if (current && road) road.quaternion.copy(current.quaternion);
     });
     this.chaseCenter.copy(this.car.position);
     this.car.updateMatrixWorld(true);
-    const reference = departureFrame(source, rider, townCamera, this.roof(source), this.asphalt(), width, height, true);
-    const position = this.car.worldToLocal(rider.getWorldPosition(new THREE.Vector3()).applyMatrix4(townToExit));
-    const rotation = rider.getWorldQuaternion(new THREE.Quaternion()).premultiply(LOCAL_ROTATION)
+    const reference = departureFrame(source, rider, townCamera, this.roof(source), this.asphalt(), width, height, this.exit.toTown);
+    const position = this.car.worldToLocal(rider.getWorldPosition(new THREE.Vector3()).applyMatrix4(this.exit.toLocal));
+    const rotation = rider.getWorldQuaternion(new THREE.Quaternion()).premultiply(this.localRotation)
       .premultiply(this.car.quaternion.clone().invert());
     this.seatPlayer(rider, position, rotation);
     this.seam = { age: 0, camera: localCamera,
@@ -478,7 +482,7 @@ export class RoadView {
       if (town.fog) this.fog.color.lerp(town.fog.color, mix);
       this.sun.color.lerp(town.sun.color, mix);
       this.sun.intensity = THREE.MathUtils.lerp(this.sun.intensity, town.sun.intensity, mix);
-      this.sun.position.set(-40, 62, 34).lerp(this.townSun.copy(town.sun.position).sub(town.sun.target.position).applyQuaternion(LOCAL_ROTATION), mix);
+      this.sun.position.set(-40, 62, 34).lerp(this.townSun.copy(town.sun.position).sub(town.sun.target.position).applyQuaternion(this.localRotation), mix);
       this.fill.color.lerp(town.hemi.color, mix);
       this.fill.groundColor.lerp(town.hemi.groundColor, mix);
       this.fill.intensity = THREE.MathUtils.lerp(this.fill.intensity, town.hemi.intensity, mix);
@@ -712,11 +716,11 @@ export class RoadView {
     if (seam?.reference && !this.driving) {
       const town = seam.reference;
       const road = departureFrame(this.car, seam.rider, this.camera, this.roof(this.car), this.asphalt(), width, height);
-      new THREE.Vector3().fromArray(road.car).applyMatrix4(exitToTown).toArray(road.car);
-      new THREE.Vector3().fromArray(road.rider).applyMatrix4(exitToTown).toArray(road.rider);
-      new THREE.Vector3().fromArray(road.camera).applyMatrix4(exitToTown).toArray(road.camera);
-      new THREE.Quaternion().fromArray(road.carRotation).premultiply(exitRotation).toArray(road.carRotation);
-      new THREE.Quaternion().fromArray(road.rotation).premultiply(exitRotation).toArray(road.rotation);
+      new THREE.Vector3().fromArray(road.car).applyMatrix4(this.exit.toTown).toArray(road.car);
+      new THREE.Vector3().fromArray(road.rider).applyMatrix4(this.exit.toTown).toArray(road.rider);
+      new THREE.Vector3().fromArray(road.camera).applyMatrix4(this.exit.toTown).toArray(road.camera);
+      new THREE.Quaternion().fromArray(road.carRotation).premultiply(this.exit.rotation).toArray(road.carRotation);
+      new THREE.Quaternion().fromArray(road.rotation).premultiply(this.exit.rotation).toArray(road.rotation);
       this.continuity = { town, road };
       seam.reference = undefined;
     }

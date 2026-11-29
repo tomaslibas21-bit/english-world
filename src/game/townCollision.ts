@@ -24,7 +24,9 @@ export function buildTownField(town: Town) {
 
 export function buildTownLedges(town: Town, field: Pick<OcclusionField, "overSolid">, slice?: (next: () => void) => void) {
   return Ledges.build(town.group, town.colliders, {
-    skip: (o) => skipsLedges(town, o),
+    // The road ramps have their own driving surface. Distant hills and the preview
+    // are scenery, including their portions beyond the walkable cove.
+    skip: (o) => skipsLedges(town, o) || o === town.exitHills || o.name === "desert-road-crest",
     thin: (o) => !!(o.userData.thin || o.userData.roofOnly),
     keep: town.seats.filter((s) => s.table).map((s) => [s.x, s.z]),
     tall: (x, z) => field.overSolid(x, z),

@@ -1,5 +1,5 @@
 import type { WebGLRenderer } from "three";
-import { ROAD_EDITION, ROAD_UI } from "../../content/road";
+import { ROAD_EDITION, ROAD_UI, type RoadEdge } from "../../content/road";
 import { ROAD_ACCEPT, ROAD_LINES } from "../../content/road-lines";
 import { countPlay } from "../../state/playStats";
 import { useStore } from "../../state/store";
@@ -59,12 +59,12 @@ function rideSize(source: Ride) {
   return { width: source.m.spec.wide * 2, length: source.m.spec.half * 2 };
 }
 
-export async function prepareRoad(host: RoadHost, source: Ride) {
+export async function prepareRoad(host: RoadHost, source: Ride, exit: RoadEdge) {
   const [pool] = await Promise.all([loadWordPrompts(), preloadRoadOverlay()]);
   const first = runPicker(pool, edition, "words")([], 18);
   preloadGatePrompts(first);
   if (first) await preloadBoardFont(first.options);
-  return new PreparedRoad(host, source, pool, first);
+  return new PreparedRoad(host, source, pool, first, exit);
 }
 
 export class PreparedRoad {
@@ -77,17 +77,17 @@ export class PreparedRoad {
   failed = false;
   private disposed = false;
 
-  constructor(private host: RoadHost, readonly source: Ride, readonly pool: PromptPool, private first?: Prompt) {
+  constructor(private host: RoadHost, readonly source: Ride, readonly pool: PromptPool, private first?: Prompt, readonly exit: RoadEdge = ROAD_EDITION.edge) {
     this.ready = !first;
   }
 
   stage(renderer: WebGLRenderer) {
     if (this.ready || this.warming || this.disposed || this.failed || !this.first) return;
-    const track = this.track ??= new Track(this.host.roadOpening());
+    const track = this.track ??= new Track(this.host.roadOpening(this.exit), this.exit);
     if (this.index < 5) { track.prepare(this.index++); return; }
     const model = carModelEntry(this.source.model ?? TAXI.model);
     const town = this.host.environment();
-    const view = this.view = new RoadView(this.source.mesh, rideSize(this.source), model, town.exitHills);
+    const view = this.view = new RoadView(this.source.mesh, rideSize(this.source), model, this.exit, this.exit === ROAD_EDITION.edge ? town.exitHills : undefined);
     view.prepareDeparture(town);
     const gate = this.gate = new Gate(FIRST_GATE, this.first, view.gateMaterial);
     view.scene.add(track.group, gate.mesh);
@@ -169,7 +169,10 @@ export class RoadMode {
   get padMenu() { return this.phase === "approach" || (this.phase === "offer" && !useRoad.getState().choices.length); }
   get lifted() { return !!this.lift; }
 
+  private exitEdge = ROAD_EDITION.edge;
+
   start(edge: WalkEdge) {
+    this.exitEdge = edge.exit;
     this.session = {};
     resetRoadUi();
     this.host.entered("road");
@@ -183,6 +186,7 @@ export class RoadMode {
   }
 
   startFromCabinet() {
+    this.exitEdge = ROAD_EDITION.edge;
     this.session = {};
     this.cabinet = true;
     resetRoadUi();
@@ -190,6 +194,7 @@ export class RoadMode {
   }
 
   startFromCrest(prepared: PreparedRoad) {
+    this.exitEdge = prepared.exit;
     this.session = {};
     this.source = prepared.source;
     this.pool = Promise.resolve(prepared.pool);
@@ -202,9 +207,9 @@ export class RoadMode {
       return;
     }
     const { view, track, gate } = setup, car = new RoadCar(), { m, mesh } = prepared.source;
-    car.x = exitCoordinates(m.x, m.z).x;
+    car.x = exitCoordinates(m.x, m.z, this.exitEdge).x;
     car.speed = Math.max(0, m.speed);
-    const heading = m.heading - ROAD_EDITION.edge.outward;
+    const heading = m.heading - this.exitEdge.outward;
     car.yaw = Math.atan2(Math.sin(heading), Math.cos(heading)) + Math.PI - course(0);
     car.slide = -m.slip * Math.cos(heading) - m.speed * Math.sin(heading);
     const dimensions = this.host.viewport();
@@ -252,8 +257,8 @@ export class RoadMode {
     const seat = this.run?.view.seatedPose();
     this.clearRun();
     const model = sedan?.entry ?? carModelEntry(this.source?.model ?? TAXI.model);
-    const track = new Track(this.host.roadOpening());
-    const view = new RoadView(mesh, size, model, this.host.environment().exitHills), car = new RoadCar();
+    const track = new Track(this.host.roadOpening(this.exitEdge), this.exitEdge);
+    const view = new RoadView(mesh, size, model, this.exitEdge, this.exitEdge === ROAD_EDITION.edge ? this.host.environment().exitHills : undefined), car = new RoadCar();
     view.scene.add(track.group);
     if (seat) view.seatPlayer(this.host.player().root, seat.position, seat.rotation);
     if (this.lift) {
@@ -656,13 +661,13 @@ export class RoadMode {
       this.host.deferLift();
       this.host.hideNpc(driver.npc, false);
       if (usedRoad && !immediate && !this.returnedTaxi) {
-        const ride = this.host.rides.createModeCar({ ...TAXI, ...ROAD_EDITION.edge.return, id: "lift-taxi" }, this.lift.park(), () => {});
+        const ride = this.host.rides.createModeCar({ ...TAXI, ...this.exitEdge.return, id: "lift-taxi" }, this.lift.park(), () => {});
         this.returnedTaxi = { lift: this.lift, ride };
       }
       if (!usedRoad || immediate) this.lift.returnToEdge();
       this.lift.dispose();
-      if (usedRoad && !immediate && this.returnedTaxi) this.host.returnCar(this.returnedTaxi.ride, onFoot);
-    } else if (this.source && !immediate) this.host.returnCar(this.source, onFoot);
+      if (usedRoad && !immediate && this.returnedTaxi) this.host.returnCar(this.returnedTaxi.ride, onFoot, this.exitEdge);
+    } else if (this.source && !immediate) this.host.returnCar(this.source, onFoot, this.exitEdge);
     this.lift = undefined;
     this.source = undefined;
     this.cabinet = false;
