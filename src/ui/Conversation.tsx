@@ -978,7 +978,8 @@ function DidYouMean({ guess, lt }: { guess: Guess; lt: boolean }) {
   );
 }
 
-/** Practice plays the example, then listens once. While busy it stops or cancels. */
+/** Practice plays the example, then listens once. While busy it stops or cancels. Icon only (owner, 29 Nov):
+ *  the name lives in aria-label and title. */
 function RepeatButton({ ex }: { ex: Sentence }) {
   const p = useStore((s) => s.conv.practice);
   if (!speechSupported()) return null;
@@ -989,7 +990,6 @@ function RepeatButton({ ex }: { ex: Sentence }) {
       title={state ? label : "Praktikuotis: paklausyk ir pakartok garsiai"}
       onClick={() => { const s = game?.activeSession; if (!s) return; if (state) s.stopPractice(); else s.practice(ex.en, ex.say); }}>
       <Icon name={state === "listening" ? "stop" : "mic"} size={18} />
-      <span className="rp-label">{state ? label : "Praktikuotis"}</span>
     </button>
   );
 }
@@ -998,7 +998,7 @@ const VERDICT = { great: "Puiku!", almost: "Beveik!", again: "Pabandyk dar kart�
 const PRACTICE_STATUS = {
   playing: "Klausyk…",
   listening: "Dabar tu – pakartok garsiai",
-  nothing: "Nieko negirdėjau. Spausk „Praktikuotis“ ir kalbėk.",
+  nothing: "Nieko negirdėjau. Spausk mikrofoną prie pavyzdžio ir kalbėk.",
   denied: "Leisk naršyklei naudoti mikrofoną ir bandyk dar.",
   error: "Nepavyko išgirsti. Pabandyk dar kartą.",
 } as const;

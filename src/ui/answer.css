@@ -113,7 +113,7 @@
 .convo .gx-btns .play { width: 36px; height: 36px; }
 .convo .gx .rp-btn {
   flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  width: max-content; min-width: 84px; min-height: 44px; padding: 4px 6px; border-radius: 8px; cursor: pointer; position: relative;
+  width: 44px; min-width: 44px; min-height: 44px; padding: 4px; border-radius: 8px; cursor: pointer; position: relative;
   font: 700 calc(12px * var(--scale))/1.15 var(--ui);
   border: 1.5px solid var(--control-edge); background: var(--panel-solid); color: var(--accent);
 }
@@ -141,7 +141,6 @@
   .convo .yt-scroll :is(button, summary):where(:not(.nat-star)), .convo .chips .chip, .convo .say-toggles .toggle { min-width: 44px; min-height: 44px; }
   .convo .gx-btns .play, .convo .hints .hint-row .play { width: 44px; height: 44px; }
 }
-.convo .rp-label { white-space: nowrap; }
 .convo .rp-res { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-top: 5px; }
 .convo .rp-res.wait { align-items: center; }
 .convo .rp-verdict { display: inline-flex; align-items: center; gap: 4px; }
