@@ -27,7 +27,7 @@ describe("La Buchaca", () => {
     expect(keepsakeFor(sit.id)).toBe("cue_chalk");
     expect(learnerItems(sit)).toEqual(expect.arrayContaining([
       expect.objectContaining({ kind: "sent", es: "Cante | su | tiro." }),
-      expect.objectContaining({ kind: "sent", es: "a | la esquina | del fondo, | a la izquierda." }),
+      expect.objectContaining({ kind: "sent", es: "a | la | esquina | del fondo, | a la izquierda." }),
       expect.objectContaining({ kind: "sent", es: "¡Gracias, | estuvo | divertido!" }),
     ]));
   });

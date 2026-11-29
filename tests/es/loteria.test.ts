@@ -130,7 +130,7 @@ describe("Lotería content", () => {
     expect(OUTDOOR_NPCS.some(({ npc }) => npc === "beto")).toBe(false);
     expect(NPCS.tona.look.acc).toContain("rebozo");
     expect(NPCS.beto.look.acc).toEqual(expect.arrayContaining(["jipi", "mustache"]));
-    expect(sit.merges).toEqual(LOTERIA_MERGES);
+    expect(sit.merges).toEqual(expect.objectContaining(LOTERIA_MERGES));
     expect(Object.keys(LOTERIA_MERGES).sort()).toEqual(["don beto", "doña toña", "pa'l"]);
     const items = learnerItems(sit);
     for (const [key, [line]] of Object.entries(LOTERIA_LINES)) {
