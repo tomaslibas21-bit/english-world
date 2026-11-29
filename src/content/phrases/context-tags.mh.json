@@ -4498,6 +4498,33 @@
     },
     "mh:pair:5c5cc5ae544c0eb3540b": {
       "base": "pyragas"
+    },
+    "mh:pair:a205debe762599bed93d": {
+      "base": "„Harborview“ viešbutis"
+    },
+    "mh:pair:0af2462b03bca4993905": {
+      "base": "„Lucia's“ restoranas"
+    },
+    "mh:pair:a413317c10b7d6189c3f": {
+      "base": "irklentė"
+    },
+    "mh:pair:2102a3e89f085f5ad73c": {
+      "base": "dar vienas"
+    },
+    "mh:pair:816a6a4680791c6d9e6c": {
+      "base": "truputį"
+    },
+    "mh:pair:a21fb021c462133b9842": {
+      "base": "restoranas „The Pier“"
+    },
+    "mh:pair:a4c45c3827faa294fa95": {
+      "base": "truputį"
+    },
+    "mh:pair:c94563fa078dfa2b34bd": {
+      "base": "truputį"
+    },
+    "mh:pair:cb6d41e64e27f0e1414e": {
+      "base": "grįžta"
     }
   },
   "byPair": {
@@ -5678,7 +5705,16 @@
     "[\"clams\",\"moliuskais\"]": "mh:pair:7dfe40ec16d279e28a95",
     "[\"clams\",\"moliuskų\"]": "mh:pair:509919d47396ce6c000d",
     "[\"photos\",\"nuotraukų\"]": "mh:pair:aa543445f48281f058ed",
-    "[\"pie\",\"pyragu\"]": "mh:pair:5c5cc5ae544c0eb3540b"
+    "[\"pie\",\"pyragu\"]": "mh:pair:5c5cc5ae544c0eb3540b",
+    "[\"harborview hotel\",\"harborview viešbutį\"]": "mh:pair:a205debe762599bed93d",
+    "[\"lucia's trattoria\",\"lucia's restorano\"]": "mh:pair:0af2462b03bca4993905",
+    "[\"paddleboard\",\"irklentėje\"]": "mh:pair:a413317c10b7d6189c3f",
+    "[\"one more\",\"dar vieną\"]": "mh:pair:2102a3e89f085f5ad73c",
+    "[\"a little\",\"po truputį\"]": "mh:pair:816a6a4680791c6d9e6c",
+    "[\"pier restaurant\",\"restoraną the pier\"]": "mh:pair:a21fb021c462133b9842",
+    "[\"a little\",\"truputėlio\"]": "mh:pair:a4c45c3827faa294fa95",
+    "[\"a little\",\"trupučiu\"]": "mh:pair:c94563fa078dfa2b34bd",
+    "[\"turns back\",\"negrįžta\"]": "mh:pair:cb6d41e64e27f0e1414e"
   },
   "byText": {
     "[\"Which hand?\",\"Kurią ranką?\"]": "mh:pair:81b897f3debeb86b7513",
