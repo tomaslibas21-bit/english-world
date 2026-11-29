@@ -139,7 +139,7 @@ const MGOOD: EntityDef[] = [
     art: "", chip: "atvirumas", forms: ["being honest", "honest feedback", "directness", "being direct", "transparency", "openness"],
   }),
   ent("calm", "calm", "ramybė/ramybės/ramybei/ramybę/ramybe/ramybėje", "f", {
-    art: "", chip: "ramybė", forms: ["calmness", "staying calm", "being calm", "patience"],
+    art: "", chip: "ramybė", forms: ["calmness", "staying calm", "being calm", "patience", "comb"],
   }),
   ent("support", "support", "palaikymas/palaikymo/palaikymui/palaikymą/palaikymu/palaikyme", "m", {
     art: "", chip: "palaikymas", forms: ["supporting the team", "supporting us", "backing us up", "protecting the team", "having our backs"],
@@ -158,7 +158,7 @@ const MTIPS: EntityDef[] = [
   ent("one_on_ones", "regular | one-on-ones", "reguliarūs/reguliarių/reguliariems/reguliarius/reguliariais/reguliariuose | pokalbiai akis į akį/pokalbių akis į akį/pokalbiams akis į akį/pokalbius akis į akį/pokalbiais akis į akį/pokalbiuose akis į akį", "m", {
     art: "", chip: "reguliarūs pokalbiai akis į akį", attrs: { ltPl: true, enPl: true },
     forms: ["one on ones", "one on one meetings", "regular one on one meetings", "weekly one on ones", "regular check ins", "check ins", "weekly check ins",
-      "one on one", "regular one on one"],
+      "one on one", "regular one on one", "regular worn on ones"],
   }),
   ent("late_email", "fewer | late-night | emails", "mažiau | vėlyvų | laiškų", "m", {
     art: "", chip: "mažiau vėlyvų laiškų", attrs: { enPl: true, fixed: true },

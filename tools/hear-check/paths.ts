@@ -49,4 +49,4 @@ export interface LearnerLine {
   inScope: boolean;
   context: ConversationContext | KitContext | null;
 }
-export type Transcript = { audioKey: string; text: string; alternatives?: string[]; error?: string };
+export type Transcript = { audioKey: string; text: string; alternatives?: string[]; error?: string; substitution?: { from: string; to: string; phonemeDistance: number; source: string } };

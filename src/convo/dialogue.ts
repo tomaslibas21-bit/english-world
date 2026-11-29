@@ -1,3 +1,4 @@
+import { specificOfferedAnswer } from "./specificForms";
 // Dialogue manager: runs one conversation for a situation.
 //
 // Each learner utterance is parsed (NLU), then:
@@ -69,6 +70,8 @@ export interface ConvOptions {
   visits: number;
   seed?: number;
   sharedNlu?: Map<string, Nlu>;
+  /** Audit switch for the scoped offered-line recognition forms. */
+  offeredForms?: boolean;
   /** Memory saved from earlier visits of this situation. */
   memory?: Record<string, any>;
 }
@@ -239,11 +242,23 @@ export class Conversation {
   }
 
   /** Read a transcript at this moment without moving the conversation. */
-  matchInput(text: string, offered?: readonly OfferedAnswer[], spanish = false) {
+  matchInput(text: string, offered?: readonly OfferedAnswer[], spanish = false, rule = true) {
     const expected = this.expectedIntents();
     const primary = this.pending ? [...(this.pending.expects || []), ...Object.keys(this.pending.on || {})] : [];
-    let res: NluResult = this.nlu.parse(text, expected, primary);
-    if (!res.ok && offered?.length && !this.soundCheck) {
+    let res: NluResult | undefined;
+    const specific = this.opt.offeredForms !== false && offered?.length && !this.soundCheck
+      ? specificOfferedAnswer(this.sit.id, text, offered, spanish) : undefined;
+    if (specific) {
+      const repaired = this.nlu.parse(specific.en, expected, primary);
+      if (repaired.best && (repaired.best.yn || repaired.best.segments.some((segment) => !this.nlu.isCatchAll(segment.intent)))) {
+        text = specific.en;
+        res = repaired;
+      }
+    }
+    res ??= this.nlu.parse(text, expected, primary);
+    const expectedReading = res.best?.segments.some((segment) => expected.includes(segment.intent) && !this.nlu.isCatchAll(segment.intent));
+    const fallbackReading = res.best?.segments.some((segment) => this.nlu.isCatchAll(segment.intent));
+    if (!specific && rule && (!res.ok || (fallbackReading && !expectedReading)) && offered?.length && !this.soundCheck) {
       const target = offeredAnswer(text, offered, (en) => this.nlu.parse(en, expected).ok, spanish);
       if (target) {
         const repaired = this.nlu.parse(target.en, expected, primary);
@@ -261,7 +276,7 @@ export class Conversation {
   get awaitingSoundConfirmation() { return this.soundCheck !== null; }
 
   /** The learner said/typed something. */
-  input(text: string, offered?: readonly OfferedAnswer[], spanish = false): TurnOut {
+  input(text: string, offered?: readonly OfferedAnswer[], spanish = false, rule = true): TurnOut {
     this.out = this.newOut();
     this.held = false;
     this.replayed = false;
@@ -283,7 +298,7 @@ export class Conversation {
       else checkOpen = true;
     }
     this.out.heard = text;
-    const { res, text: matched, fix } = this.matchInput(text, offered, spanish);
+    const { res, text: matched, fix } = this.matchInput(text, offered, spanish, rule);
     text = matched;
     // Entity names heard only by sound still require confirmation.
     if (fix) {

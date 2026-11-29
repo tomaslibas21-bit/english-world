@@ -99,7 +99,7 @@ const INGREDIENTS: EntityDef[] = [
   ent("white_wine", "white | wine", "baltasis/baltojo/baltajam/baltąjį/baltuoju/baltajame | vynas/vyno/vynui/vyną/vynu/vyne", "m",
     { art: "", chip: "baltasis vynas", forms: ["wine", "dry white wine"] }),
   ent("hot_sauce", "hot | sauce", "aštrus/aštraus/aštriam/aštrų/aštriu/aštriame | padažas/padažo/padažui/padažą/padažu/padaže", "m",
-    { art: "", chip: "aštrus padažas", forms: ["tabasco", "chili sauce", "sriracha"], attrs: { odd: true } }),
+    { art: "", chip: "aštrus padažas", forms: ["tabasco", "chili sauce", "sriracha", "hop sauce"], attrs: { odd: true } }),
   ent("paprika", "smoked | paprika", "rūkyta/rūkytos/rūkytai/rūkytą/rūkyta/rūkytoje | paprika/paprikos/paprikai/papriką/paprika/paprikoje", "f",
     { art: "", chip: "rūkyta paprika", forms: ["paprika", "sweet paprika"], attrs: { odd: true } }),
   BACON,

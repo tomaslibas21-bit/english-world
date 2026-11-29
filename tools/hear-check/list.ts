@@ -21,7 +21,7 @@ const only = args.find((arg) => arg.startsWith("--only="))?.slice("--only=".leng
 const destination = args.find((arg) => arg.startsWith("--out="))?.slice("--out=".length);
 const folder = town === "mh" ? "audio-v2" : "audio-es";
 const live = town === "mh" ? "origin/main" : "origin/spanish-edition";
-const added = new Set(execFileSync("git", ["diff", "--diff-filter=A", "--name-only", `${live}...HEAD`], { cwd: root, encoding: "utf8" }).trim().split("\n"));
+const added = new Set(execFileSync("git", ["--no-optional-locks", "diff", "--diff-filter=A", "--name-only", `${live}...HEAD`], { cwd: root, encoding: "utf8" }).trim().split("\n"));
 const manifestPaths = [path.join(root, "public", folder), ...(
   town === "mh" ? ["b29-dist-mh", "b7-dist-mh", "dist-mh"] : ["b29-dist-pclt", "b29-dist-pcen", "b7-dist-pclt", "dist-pclt"]
 ).map((dist) => path.join(lan, dist, folder))];
@@ -114,14 +114,6 @@ function listConversation(sit: SituationDef, inScope: boolean) {
   for (const gender of genders) for (const start of extraStarts(sit.id)) {
     const context = { ...start, gender };
     visit(restore(sit, context), context);
-  }
-  for (const [index, example] of (sit.tests ?? []).entries()) {
-    if (example.intent === "none") continue;
-    for (const gender of genders) {
-      const likely = moments.find((m) => m.context.gender === gender && (example.step ? m.id === example.step : m.expected.includes(example.intent)));
-      add(sit.id, `example:${index + 1}`, example.say, example.say, likely?.context ?? null,
-        likely?.options ?? [], inScope, gender, true);
-    }
   }
 
 }

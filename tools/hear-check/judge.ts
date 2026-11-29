@@ -1,120 +1,78 @@
 import path from "node:path";
-import { SITUATION_BY_ID } from "../../src/content/situations";
-import { sameNegation } from "../../src/convo/offeredAnswer";
-import { bestReading, polarityChoices } from "../../src/convo/readings";
 import { surfaceTokens, levenshtein } from "../../src/convo/normalize";
-import { learnerTurn, readLearnerTurn } from "../../src/game/kit/learnerTurn";
-import { hearSpecial } from "./kit";
-import { optionsAt, restore } from "./conversation";
-import { output, readJson, spanish, town, writeJson, type LearnerLine, type Transcript } from "./paths";
-import type { Parse } from "../../src/convo/nlu";
-
-type Outcome = "accepted" | "different" | "rejected" | "unverified";
-type Result = { heard: string; before: Outcome; after: Outcome; distance: number; error?: string };
-type Example = Result & Pick<LearnerLine, "situation" | "id" | "text" | "audioKey" | "inScope">;
-const rawSlots = (slots: Record<string, unknown>) => Object.entries(slots).filter(([key]) => !key.startsWith("__")).sort(([a], [b]) => a.localeCompare(b));
-const signature = (parse: Parse) => JSON.stringify([parse.yn ?? null, parse.segments.map((segment) => [segment.intent, rawSlots(segment.slots)])]);
-const moments = new Map<string, ReturnType<typeof restore>>();
-const normalized = (s: string) => surfaceTokens(s).join(" ");
-
-function outcome(row: LearnerLine, transcript: Transcript, repair: boolean): Outcome {
-  const { context } = row;
-  if (!context) return "unverified";
-  const readings = [transcript.text, ...(transcript.alternatives ?? [])];
-  if ("matcher" in context) {
-    if (context.matcher !== "kit") return hearSpecial(context, row, readings);
-    const options = context.options.map(({ id, text }) => ({ key: id, sentence: { en: text } }));
-    const matcher = learnerTurn(options, context.accept ?? {});
-    const expected = matcher.read(row.text, false).answer?.key;
-    const heard = readLearnerTurn(matcher.read, readings, repair)?.key;
-    return !expected ? "unverified" : !heard ? "rejected" : heard === expected ? "accepted" : "different";
-  }
-  const sit = SITUATION_BY_ID[row.situation];
-  const momentId = JSON.stringify([sit.id, context.seed, context.visits, context.sim, context.gender, context.prefix]);
-  let conv = moments.get(momentId);
-  if (!conv) {
-    conv = restore(sit, context);
-    moments.set(momentId, conv);
-  }
-  if (polarityChoices(transcript.text, readings.slice(1)).length) return "rejected";
-  const chosen = readings.length === 1 ? transcript.text : bestReading(conv.nlu, conv.expectedIntents(), transcript.text, readings.slice(1));
-  const candidates = repair && sameNegation(readings) ? optionsAt(conv, context.gender, [chosen, ...readings.filter((text) => text !== chosen).slice(0, 3)], context.chosen) : undefined;
-  const read = (text: string, offered?: typeof candidates) => {
-    if (conv.awaitingSoundConfirmation) {
-      const out = restore(sit, context).input(text, offered, spanish);
-      return out.understood && !out.checking && !out.checkNo ? out.parse : undefined;
-    }
-    const { res, fix } = conv.matchInput(text, offered, spanish);
-    return res.ok && !fix ? res.best : undefined;
-  };
-  const expected = read(row.text);
-  if (!expected) return "unverified";
-  const heard = read(chosen, candidates);
-  if (!heard) return "rejected";
-  if (signature(expected) !== signature(heard)) return "different";
-  return "accepted";
-}
+import { auditedForms } from "./forms";
+import { assess, type Outcome } from "./matcher";
+import { output, readIfPresent, readJson, town, writeJson, type LearnerLine, type Transcript } from "./paths";
+const normalized = (text: string) => surfaceTokens(text).join(" ");
+type Assessment = ReturnType<typeof assess>;
 
 const recognizer = process.argv[2];
-if (!["whisper", "soundalike", "chrome"].includes(recognizer)) {
-  console.error("Usage: judge.ts whisper|soundalike|chrome [LIST.json] [TRANSCRIPTS.json]");
-  process.exit(2);
-}
-const all = process.argv.includes("--all");
+if (!["whisper", "soundalike"].includes(recognizer)) throw new Error("Usage: judge.ts whisper|soundalike [LIST.json] [TRANSCRIPTS.json] [--rule-off] [--forms-off] [--out=FILE]");
 const rule = !process.argv.includes("--rule-off");
+const forms = !process.argv.includes("--forms-off");
 const positional = process.argv.slice(3).filter((arg) => !arg.startsWith("--"));
-const list = readJson<LearnerLine[]>(positional[0] ?? path.join(output, `${town}-${all ? "all-" : ""}list.json`));
-const transcripts = readJson<Transcript[]>(positional[1] ?? path.join(output, `${town}-${recognizer}-transcripts.json`));
+let list = readJson<LearnerLine[]>(positional[0] ?? path.join(output, `${town}-${process.argv.includes("--all") ? "all-" : ""}list.json`));
+const onlyKeys = process.argv.find((arg) => arg.startsWith("--keys="))?.slice("--keys=".length).split(",");
+if (onlyKeys) list = list.filter((row) => onlyKeys.includes(row.audioKey));
+const defaultTranscripts = `${town}-${recognizer === "whisper" ? "whisper-clean" : recognizer}-transcripts.json`;
+const transcripts = readJson<Transcript[]>(positional[1] ?? path.join(output, defaultTranscripts));
 const entries = new Map<string, Transcript[]>();
 for (const transcript of transcripts) {
-  const current = entries.get(transcript.audioKey) ?? [];
-  current.push(transcript);
-  entries.set(transcript.audioKey, current);
+  const bucket = entries.get(transcript.audioKey) ?? [];
+  bucket.push(transcript); entries.set(transcript.audioKey, bucket);
 }
-const cache = new Map<string, Pick<Result, "before" | "after">>();
-const lines = list.map((row) => {
-  const results: Result[] = (entries.get(row.audioKey) ?? []).map((transcript) => {
-    const key = JSON.stringify([row.situation, row.text, row.context, transcript.text, transcript.alternatives, transcript.error]);
-    let match = cache.get(key);
-    if (!match) {
-      const before = transcript.error ? "unverified" : outcome(row, transcript, false);
-      match = { before, after: !rule || before === "accepted" || transcript.error ? before : outcome(row, transcript, true) };
-      cache.set(key, match);
+const classifications = readIfPresent<{ failures: { audioKey: string; expected: string; category: string; evidence: string }[] }>(path.join(output, `${town}-whisper-classifications.json`), { failures: [] });
+const cache = new Map<string, Assessment[]>();
+const lines = list.map((row, index) => {
+  if (process.argv.includes("--progress") && index % 100 === 0) process.stderr.write(`${town} ${recognizer}: ${index}/${list.length} rows\n`);
+  const results = (entries.get(row.audioKey) ?? []).map((transcript) => {
+    const key = JSON.stringify([row.situation, row.text, row.context, row.options, transcript.text, transcript.alternatives, transcript.error]);
+    let checks = cache.get(key);
+    if (!checks) {
+      const before = assess(row, transcript, { rule: false, forms: false });
+      const afterRule = rule ? assess(row, transcript, { rule: true, forms: false }) : before;
+      const hasForms = auditedForms.some((entry) => entry.situation === row.situation);
+      const afterForms = forms && hasForms ? assess(row, transcript, { rule, forms: true }) : afterRule;
+      checks = [before, afterRule, afterForms]; cache.set(key, checks);
     }
-    const distance = levenshtein(normalized(row.text), normalized(transcript.text));
-    return { heard: transcript.text, ...match, distance, ...(transcript.error ? { error: transcript.error } : {}) };
+    const classification = classifications.failures.find((item) => item.audioKey === row.audioKey && normalized(item.expected) === normalized(row.text));
+    return { heard: transcript.text, before: checks[0].outcome, afterRule: checks[1].outcome,
+      afterForms: checks[2].outcome, after: checks[2].outcome, distance: levenshtein(normalized(row.text), normalized(transcript.text)),
+      details: checks[2], ...(classification ? { category: classification.category, evidence: classification.evidence } : {}),
+      ...(transcript.substitution ? { substitution: transcript.substitution } : {}),
+      ...(transcript.error ? { error: transcript.error } : {}) };
   });
   return { ...row, results };
 });
-
-function summarize(scope: boolean) {
-  const selected = lines.filter(({ inScope }) => inScope === scope);
-  let tested = 0, before = 0, after = 0, variants = 0, failedVariantsBefore = 0, failedVariantsAfter = 0, unverified = 0;
-  const examples: Example[] = [];
-  const failed = (value: Outcome) => value === "different" || value === "rejected";
-  for (const { results, situation, id, text, audioKey, inScope } of selected) {
-    const checks = results.filter((result) => result.before !== "unverified");
-    if (!checks.length) {
-      if (results.length) unverified++;
-      continue;
-    }
-    tested++;
-    variants += checks.length;
-    failedVariantsBefore += checks.filter((result) => failed(result.before)).length;
-    failedVariantsAfter += checks.filter((result) => failed(result.after)).length;
-    if (checks.some((result) => failed(result.before))) before++;
-    if (checks.some((result) => failed(result.after))) after++;
-    for (const check of checks) if (failed(check.after)) examples.push({ ...check, situation, id, text, audioKey, inScope });
+const failed = (outcome: Outcome) => outcome === "different" || outcome === "rejected";
+function summarize(inScope: boolean) {
+  const selected = lines.filter((row) => row.inScope === inScope);
+  const tested = selected.filter((row) => row.results.some((result) => result.before !== "unverified"));
+  const failures = (stage: "before" | "afterRule" | "afterForms") => tested.filter((row) => row.results.some((result) => failed(result[stage]))).length;
+  const variants = tested.flatMap((row) => row.results.filter((result) => result.before !== "unverified"));
+  const examples = tested.flatMap((row) => row.results.filter((result) => failed(result.after)).map((result) => ({
+    situation: row.situation, id: row.id, audioKey: row.audioKey, text: row.text, ...result,
+  }))).sort((a, b) => Number(b.after === "different") - Number(a.after === "different") || b.distance - a.distance);
+  const unique = [...new Map(examples.map((example) => [JSON.stringify([example.situation, example.text, example.heard]), example])).values()];
+  const lineGroups = new Map<string, typeof tested>();
+  for (const row of tested) {
+    const id = JSON.stringify([row.situation, normalized(row.text)]);
+    const group = lineGroups.get(id) ?? [];
+    group.push(row); lineGroups.set(id, group);
   }
-  examples.sort((a, b) => Number(b.after === "different") - Number(a.after === "different") || b.distance - a.distance);
-  const uniqueExamples = [...new Map(examples.map((example) => [JSON.stringify([example.situation, example.text, example.heard]), example])).values()];
-  return { listed: selected.length, localClips: new Set(selected.filter((row) => row.clip).map((row) => row.audioKey)).size,
-    missing: selected.filter((row) => !row.clip).length,
-    remoteOnly: selected.filter((row) => row.missing === "remote-only").length,
-    recorded: new Set(selected.filter((row) => row.clip && row.results.some((result) => !result.error)).map((row) => row.audioKey)).size,
-    tested, variants, before, after, failedVariantsBefore, failedVariantsAfter, unverified, worst: uniqueExamples.slice(0, 20) };
+  const learnerFailures = (stage: "before" | "afterRule" | "afterForms") => [...lineGroups.values()]
+    .filter((group) => group.some((row) => row.results.some((result) => failed(result[stage])))).length;
+  return { learnerLinesTested: lineGroups.size, learnerFailuresBefore: learnerFailures("before"),
+    learnerFailuresAfterRule: learnerFailures("afterRule"), learnerFailuresAfterForms: learnerFailures("afterForms"),
+    listed: selected.length, localClips: new Set(selected.filter((row) => row.clip).map((row) => row.audioKey)).size,
+    recorded: new Set(selected.filter((row) => row.results.some((result) => !result.error)).map((row) => row.audioKey)).size,
+    tested: tested.length, variants: variants.length, before: failures("before"), afterRule: failures("afterRule"), afterForms: failures("afterForms"), after: failures("afterForms"),
+    failedVariantsBefore: variants.filter((v) => failed(v.before)).length, failedVariantsAfterRule: variants.filter((v) => failed(v.afterRule)).length,
+    failedVariantsAfter: variants.filter((v) => failed(v.after)).length, unverified: selected.filter((row) => row.results.length && row.results.every((r) => r.before === "unverified")).length,
+    untested: selected.filter((row) => !row.results.length).length, worst: unique.slice(0, 20) };
 }
 const summary = { inScope: summarize(true), older: summarize(false) };
-const file = path.join(output, `${town}-${recognizer}${rule ? "" : "-rule-off"}.json`);
-writeJson(file, { town, recognizer, rule, summary, lines });
+const destination = process.argv.find((arg) => arg.startsWith("--out="))?.slice("--out=".length);
+const file = destination ?? path.join(output, `${town}-${recognizer}${!rule ? "-rule-off" : ""}${!forms ? "-forms-off" : ""}.json`);
+writeJson(file, { town, recognizer, rule, forms, summary, lines });
 console.log(JSON.stringify({ town, recognizer, file, ...summary }, null, 2));

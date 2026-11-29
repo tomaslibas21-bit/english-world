@@ -1,7 +1,7 @@
 import { showNpcCaption } from "../kit/npcCaption";
 import { coachVoice } from "../../content/voices";
-import { createSpeechAttempt, hasNegation, speechSupported } from "../../convo/speech";
-import { surfaceTokens } from "../../convo/normalize";
+import { createSpeechAttempt, speechSupported } from "../../convo/speech";
+import { saidBack } from "./saidBack";
 import { useStore } from "../../state/store";
 import type { PhraseSource } from "../../ui/kit/PhraseSave";
 import { audio } from "../audio";
@@ -64,21 +64,6 @@ function announce(copy: CaveNotice, kind: "info" | "success" | "tip" | "stamp" =
   useStore.getState().toast({ kind, title: copy.title.lt, body: copy.body?.lt, caveKeeper });
 }
 
-function saidBack(text: string, phrase: string) {
-  const heard = surfaceTokens(text), expected = surfaceTokens(phrase);
-  if (!heard.length || !expected.length || hasNegation(text) !== hasNegation(phrase)) return false;
-  const matches = new Uint8Array(expected.length + 1);
-  for (const word of heard) {
-    let previous = 0;
-    for (let i = 1; i <= expected.length; i++) {
-      const old = matches[i];
-      matches[i] = word === expected[i - 1] ? previous + 1 : Math.max(old, matches[i - 1]);
-      previous = old;
-    }
-  }
-  const n = matches[expected.length];
-  return n / expected.length >= (expected.length <= 3 ? 1 : 0.8) && n / heard.length >= 0.6;
-}
 /** Owns physical progress, listening and the single reader opening for this visit. */
 export class CaveQuest {
   save: CaveSave;

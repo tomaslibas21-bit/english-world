@@ -199,7 +199,7 @@ export class ModeDialogue {
         namedAccept[key] = (accept[line.key] ?? []).map((phrase) => `${name} ${phrase}`);
       }
     }
-    return this.beginTurn(options, learnerTurn(matches, namedAccept), spokenNames);
+    return this.beginTurn(options, learnerTurn(matches, namedAccept, situation), spokenNames);
   }
 
   expectLines(options: KitLine[], speech: ReturnType<typeof learnerTurn<KitLine>>) {

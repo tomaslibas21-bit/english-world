@@ -37,6 +37,24 @@ describe("conservative repair of offered answers", () => {
     expect(restore(sit, context).input("brides a heavy coat").parse?.segments[0]?.intent).toBe("why_silent");
   });
 
+  it("uses exact CMU homophones when a sound key loses short words", () => {
+    expect(match("eye saw your ad on Saturday.", [option("I saw your ad on Saturday.")])).toBe("I saw your ad on Saturday.");
+    expect(match("Can yew help me with the door?", [option("Can you help me with the door?")])).toBe("Can you help me with the door?");
+    expect(match("Please turn write at the next corner.", [option("Please turn right at the next corner.")])).toBe("Please turn right at the next corner.");
+    expect(match("I can see four red lights today.", [option("I can see for red lights today.")])).toBeUndefined();
+  });
+  it.skipIf(spanish)("keeps a parsed free value strict until a scoped offered form applies", () => {
+    const sit = SITUATION_BY_ID["p25-used-car"];
+    const context = { sim: 0, seed: 1, gender: "m" as const, prefix: ["Hi! I'm here about the car."] };
+    const heard = "How many miles does it halve?";
+    const conv = restore(sit, context, false);
+    const options = optionsAt(conv, "m", [heard]);
+    const out = conv.input(heard, options);
+    expect(out.parse?.segments.map((part) => part.intent)).not.toEqual(["q_mileage"]);
+    expect(restore(sit, context, true).input(heard, options).parse?.segments.map((part) => part.intent)).toEqual(["q_mileage"]);
+    expect(restore(sit, context, false).input(heard).parse?.segments.map((part) => part.intent)).not.toEqual(["q_mileage"]);
+  });
+
   it("keeps distinct options that differ in one content word", () => {
     const late = option("I should have called you on the late train.");
     const last = option("I should have called you on the last train.");

@@ -28,7 +28,10 @@
     "i was thinking more along the lines of 7,000": [
       "i wah's thinking more along the lines of seven",
       "i was thinking mor along the lines of seven",
-      "i was thinking mohr along the lines of seven"
+      "i was thinking mohr along the lines of seven",
+      "i wah's thinking more along the lines of 7,000",
+      "i was thinking mor along the lines of 7,000",
+      "i was thinking mohr along the lines of 7,000"
     ],
     "i'll take it": [
       "isle take it",
@@ -967,6 +970,9 @@
     ],
     "i missed you guys": [
       "i midst you guys"
+    ],
+    "yeah i know it's been too long": [
+      "yeah i know its been too long"
     ]
   },
   "x01-pool-hall": {

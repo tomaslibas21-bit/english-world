@@ -1,3 +1,4 @@
+import HEAR_FORMS from "../../content/billiards-hear-forms.json";
 import { BALL_WORDS } from "../../content/billiards-lines";
 import { tokenizeInput, tokenSimilarity } from "../../convo/normalize";
 import { sayItWords, type SayItTarget } from "../kit/sayItWords";
@@ -10,7 +11,16 @@ type PocketKind = "corner" | "side";
 function readCall(text: string, listen = false, forms = true): { ball: number; pocket: Pocket | PocketKind } | null {
   // Observed Whisper word-boundary rendering; the ball and pocket still parse exactly.
   if (forms) text = text.replace(/^\s*nineball\b/i, "nine ball");
-  const words = text.toLowerCase().match(/[a-z]+|\d+/g)?.join(" ") ?? "";
+  let words = text.toLowerCase().match(/[a-z]+|\d+/g)?.join(" ") ?? "";
+  if (forms) {
+    const aliases = HEAR_FORMS as Record<string, string>;
+    const tokens = words.split(" ");
+    const numberAt = tokens.findIndex((word) => !["the", "ball"].includes(aliases[word] === "ball" ? "ball" : word));
+    words = tokens.map((word, i) => {
+      const canonical = Object.hasOwn(aliases, word) ? aliases[word] : undefined;
+      return canonical && (!BALL_WORDS.includes(canonical) || i === numberAt) ? canonical : word;
+    }).join(" ");
+  }
   const match = /^(?:(?:the|ball) )*(\w+)(?: (?:the|ball))*(?: (?:in|into|to)(?: the)?)? (.+)$/.exec(words);
   if (!match) return null;
   const ball = /^\d+$/.test(match[1]) ? Number(match[1]) : BALL_WORDS.findIndex((word) =>
