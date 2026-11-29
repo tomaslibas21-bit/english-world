@@ -4,6 +4,10 @@ import { LOTERIA_UI_EN } from "../content/loteria";
 // L() / Lx() of src/ui/i18n.ts) and its English. Keep the {placeholders}. Replaces src/ui/strings.ts in this edition.
 export const STRINGS: Record<string, string> = {
   "Rodyti visą tekstą ↓": "Show full text ↓",
+  "Rodyti visą tekstą (dar 1 sakinys) ↓": "Show full text (1 more sentence) ↓",
+  "Rodyti visą tekstą (dar {n} sakinys) ↓": "Show full text ({n} more sentences) ↓",
+  "Rodyti visą tekstą (dar {n} sakiniai) ↓": "Show full text ({n} more sentences) ↓",
+  "Rodyti visą tekstą (dar {n} sakinių) ↓": "Show full text ({n} more sentences) ↓",
   "Rodyti atsakymus ↓": "Show replies ↓",
   "Daugiau atsakymų ↓": "More replies ↓",
   "↑ Ankstesni atsakymai": "↑ Earlier replies",

@@ -10,7 +10,7 @@ import { cardKey, useCards } from "../state/cards";
 import { Interlinear } from "./Interlinear";
 import { useTranscriptScroll } from "./conversationScroll";
 import { usePartnerTurnSpace } from "./conversationSplit";
-import { useConversationRows } from "./conversationRows";
+import { lithuanianCountForm, useConversationRows } from "./conversationRows";
 import { phraseFitsInline } from "./phraseFit";
 import { PhraseSave } from "./kit/PhraseSave";
 import { NPCS } from "../content/npcs";
@@ -45,6 +45,16 @@ import { usePortrait } from "./usePortrait";
 
 function playVoice(...args: Parameters<typeof audio.play>) {
   return game?.activeSession?.playVoice(...args) ?? audio.play(...args);
+}
+
+/** „Rodyti visą tekstą (dar 2 sakiniai) ↓“ / "Show full text (2 more sentences) ↓": how much of the turn is below. */
+function moreTextLabel(sentences: number) {
+  if (sentences <= 0) return L("Rodyti visą tekstą ↓");
+  if (sentences === 1) return L("Rodyti visą tekstą (dar 1 sakinys) ↓");
+  const form = lithuanianCountForm(sentences);
+  return form === "one" ? L("Rodyti visą tekstą (dar {n} sakinys) ↓", { n: sentences })
+    : form === "few" ? L("Rodyti visą tekstą (dar {n} sakiniai) ↓", { n: sentences })
+    : L("Rodyti visą tekstą (dar {n} sakinių) ↓", { n: sentences });
 }
 
 export function avatarColor(npcId: string) {
@@ -152,7 +162,7 @@ export function Conversation() {
   }, [boxOffice, lastLineId, conv.run, conv.phase, conv.introOpen, conv.note]);
   usePartnerTurnSpace(scrollRef, conv);
   useTranscriptScroll(scrollRef, conv, settings, boxOffice);
-  useConversationRows(scrollRef, conv, settings);
+  useConversationRows(scrollRef, conv, settings, moreTextLabel);
   useLayoutEffect(() => {
     if (typingFocusRun.current === null) return;
     if (!conv.active || !conv.typing || conv.phase === "ended" || typingFocusRun.current !== conv.run) {
@@ -768,7 +778,10 @@ function GuideExample({ ex, index, settings }: {
     const controlsWidth = speaker.getBoundingClientRect().width + mic.getBoundingClientRect().width + buttonGap;
     const availableWidth = row.getBoundingClientRect().width - controlsWidth;
 
-    // Measure the actual units at their intrinsic width before either layout constrains them.
+    // Measure the actual units at their intrinsic width before either layout constrains them. The one-line
+    // measurement can shorten the list for a moment; keep the scroller from clamping its position meanwhile.
+    const scroller = row.closest<HTMLElement>(".yt-scroll");
+    const scrollTop = scroller?.scrollTop;
     phrase.style.inlineSize = "max-content";
     const { width, left } = phrase.getBoundingClientRect();
     const savedDot = phrase.querySelector(".u:last-child .u-dot");
@@ -781,6 +794,7 @@ function GuideExample({ ex, index, settings }: {
       starEnd = star.getBoundingClientRect().left - left + parseFloat(hitArea.left) + parseFloat(hitArea.width);
     }
     phrase.style.removeProperty("inline-size");
+    if (scroller && scrollTop !== undefined && scroller.scrollTop !== scrollTop) scroller.scrollTop = scrollTop;
     setInline(phraseFitsInline(availableWidth, width, rowGap, starEnd, savedDotEnd));
   }, []);
 
