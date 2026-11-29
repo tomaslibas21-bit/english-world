@@ -129,6 +129,11 @@ export const GLOSS_ALLOW: ReadonlySet<string> = new Set([
   "you haven't called",
   "didn't you just call",
   "didn't you call",
+  // P30 apology formulas, a fused future modal, and idioms with intervening objects.
+  "you'll have to",
+  "i'll let you know",
+  "put this behind us",
+  "hearing me out",
   // s84-date. Fixed expressions and titles.
   "at this rate",
   "can do slow",
