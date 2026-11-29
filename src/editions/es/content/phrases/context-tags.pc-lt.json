@@ -586,6 +586,11 @@
       "kind": "usual",
       "hint": "kaip sekasi?"
     },
+    "pc-lt:pair:cce6c2ab959cec6d29b9": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "Jamaika"
+    },
     "pc-lt:pair:0ce05a80a7d22fd7e305": {
       "base": "Vokietija"
     },
@@ -5414,6 +5419,7 @@
     "[\"qué tal a las seis\",\"o gal 18 val\"]": "pc-lt:pair:5ee75847f4ef728835c2",
     "[\"lo de siempre\",\"tai ką vilkiu visada\"]": "pc-lt:pair:4b55447e8f6d1f2adb83",
     "[\"qué tal\",\"kaip gerai\"]": "pc-lt:pair:3435e6f0ebadcfb1abe7",
+    "[\"jamaica\",\"jamaikoje\"]": "pc-lt:pair:cce6c2ab959cec6d29b9",
     "[\"alemania\",\"vokietijoje\"]": "pc-lt:pair:0ce05a80a7d22fd7e305",
     "[\"alemania\",\"vokietijos\"]": "pc-lt:pair:cfd05150a5c9527129df",
     "[\"alemania\",\"vokietiją\"]": "pc-lt:pair:3202cdfdbd033dc73471",

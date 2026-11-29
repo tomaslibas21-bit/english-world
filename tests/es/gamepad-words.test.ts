@@ -10,7 +10,8 @@ const expected = [
   ["jump", "Saltar", "Jump", "Jump"],
   ["interact", "Usar", "Use", "Use"],
   ["choose", "Elegir", "Choose", "Choose"],
-  ["back", "Volver", "Go back", "Go back"],
+  // one Spanish word = one column: a hyphen joins the English it carries (WRITING_RULES, "I-have", "to-me")
+  ["back", "Volver", "Go-back", "Go back"],
 ] as const;
 
 it("exposes the eight controller IDs through the Puerto Colibrí English overlay", () => {
