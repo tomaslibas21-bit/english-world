@@ -116,6 +116,10 @@ try {
 
       if (!fallback) {
         await page.waitForFunction(() => window.__ew.store.getState().conv.phase === "you" && window.__listening());
+        const voiceLabel = learner === "lt" ? "Atsakyti balsu" : "Answer by voice";
+        const voiceButton = page.locator(".convo .inputbar .mic");
+        assert.equal((await voiceButton.innerText()).trim(), voiceLabel);
+        assert.equal(await voiceButton.getAttribute("aria-label"), voiceLabel);
         const initial = await page.evaluate(() => ({ mic: window.__listening(), frames: window.__frames, t: window.__ew.game.t }));
         await page.waitForTimeout(3100);
         const current = await page.evaluate(() => ({
@@ -158,6 +162,17 @@ try {
     if (phone) await page.locator(".scene-intro .close-x").tap();
     else await page.keyboard.press("Space");
     await waitForFirstLine(before.audio);
+    if (phone && play === "town") {
+      await page.waitForFunction(() => window.__ew.store.getState().conv.phase === "you");
+      await page.setViewportSize({ width: 844, height: 390 });
+      const transcript = page.locator(".convo .transcript");
+      const readingWidth = (await transcript.boundingBox()).width;
+      assert(readingWidth > 844 / 2, "Landscape gives the transcript most of the viewport until replies open");
+      const replies = page.locator(".convo .yt-read-switch");
+      await replies.tap();
+      assert.equal(await replies.getAttribute("aria-expanded"), "true");
+      assert((await transcript.boundingBox()).width < readingWidth, "The transcript gives width back to the open replies");
+    }
     assert.deepEqual(errors, []);
     await context.close();
   }

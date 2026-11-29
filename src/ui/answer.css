@@ -28,8 +28,8 @@
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
 }
 
-/* The input row keeps the same space for the instruction throughout the brief echo. */
-.convo .match-echo { flex: 0 0 24px; height: 24px; display: grid; place-items: center; pointer-events: none; }
+/* Layer the brief match confirmation over the voice button. */
+.convo .match-echo { position: absolute; inset-inline-end: -4px; inset-block-start: -2px; pointer-events: none; }
 .convo :is(.match-echo, .msg.you.matched) .ok {
   display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
 }
