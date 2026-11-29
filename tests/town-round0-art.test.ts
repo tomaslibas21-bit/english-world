@@ -139,7 +139,8 @@ it.each(checks)("%s is in one material batch", (_place, hex, area, batch, limit)
 it("places the airport fascia at the canopy edge using the existing sign pass", () => {
   const sign = town.group.getObjectByName("terminal-fascia") as Mesh;
   expect(sign.material).toBeInstanceOf(MeshBasicMaterial);
-  expect(sign.position.distanceTo(new Vector3(125.998, 6.15, -8))).toBeLessThan(0.0001);
+  // The 10 m sign clears its backing at x = 126 by 40 mm.
+  expect(sign.position.distanceTo(new Vector3(125.96, 6.15, -8))).toBeLessThan(0.0001);
   expect(triangles(sign)).toBe(2);
   expect(collisionRanges(sign.geometry)).toEqual([[6, 12]]);
   expect(paint.get((sign.material as MeshBasicMaterial).map!.image)).toEqual(new Set(["#f4f6f8", "#244d72"]));

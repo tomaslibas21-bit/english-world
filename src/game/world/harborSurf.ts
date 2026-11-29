@@ -4,7 +4,7 @@ import { vertexColorMaterial, STYLED } from "../style";
 import { surfboardParts, type Part } from "../surf/shapes";
 import { sandY } from "../water";
 import { HARBOR_SURF, SURF_SPOT } from "./surf";
-import { boxGeo, colourMerge, cylGeo, mat, textTexture } from "./util";
+import { boxGeo, colourMerge, cylGeo, mat, signFaceClearance, textTexture } from "./util";
 import { mergeCollisionRanges, visualOnly } from "../collisionGeometry";
 import type { MapleCtx } from "./maple";
 
@@ -109,8 +109,8 @@ export function addHarborSurf({ col, group, M }: MapleCtx, add: (g: THREE.Buffer
     for (let i = 0; i < uv.count; i++) uv.setY(i, THREE.MathUtils.lerp(v0 / atlasSize, v1 / atlasSize, uv.getY(i)));
     M.add("harbor-surf-sign", lettering, g, false);
   };
-  signFace(plate.w - 0.05, plate.h - 0.005, plate.x, plate.y, plate.front - 0.002, atlasSize - plateHeight, atlasSize);
-  signFace(1.76, 1.2, chalkX, chalkY, chalkZ - 0.025, 0, atlasSize - chalkTop);
+  signFace(plate.w - 0.05, plate.h - 0.005, plate.x, plate.y, plate.front - signFaceClearance(plate.w), atlasSize - plateHeight, atlasSize);
+  signFace(1.76, 1.2, chalkX, chalkY, chalkZ - 0.045 / 2 - signFaceClearance(1.76), 0, atlasSize - chalkTop);
 
   const board = (len: number, width: number, deck: string, stripe: string, thick: number, place: (g: THREE.BufferGeometry) => THREE.BufferGeometry) => {
     for (const [g, color] of surfboardParts(len, width, deck, stripe, thick)) put(place(g), String(color));

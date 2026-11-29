@@ -1137,7 +1137,7 @@ function poolHall(c: Ctx) {
   }
   box(0.64, 0.13, 0.5, -1.65, 1.11, -4.13, "#a84637");
   box(0.65, 0.12, 0.52, -1.65, 1.73, -4.13, "#a84637");
-  M.add("popcorn-glass", mat("#f5dfaa", { transparent: 0.19 }), boxGeo(0.59, 0.52, 0.45, -1.65, 1.42, -4.13), false);
+  M.add("popcorn-glass", mat("#f5dfaa", { transparent: 0.19 }), boxGeo(0.59, 0.52, 0.432, -1.65, 1.42, -4.13), false);
   for (const x of [-1.94, -1.36]) for (const z of [-4.34, -3.92]) box(0.032, 0.57, 0.032, x, 1.43, z, brass);
   for (let i = 0; i < 18; i++) {
     M.add("popcorn", mat(i % 3 ? "#fff0bd" : "#efc878"),
@@ -1298,23 +1298,28 @@ const B: Record<string, () => Interior> = {
     const M = new Merger();
     const steel = mat("#b6c9c1"), trim = mat("#26564e");
     const espressoX = -3.34;
-    M.add("espresso-back", mat("#253e3a"), boxGeo(1.07, 0.67, 0.18, espressoX, 1.415, -3.61));
+    // Recess the rear housing between the steel sides. The hood and counter cover its top and bottom.
+    M.add("espresso-back", mat("#253e3a"), boxFaces(1.04, 0.67, 0.18, [0, 1, 4, 5]).translate(espressoX, 1.415, -3.61));
     for (const side of [-1, 1]) M.add("espresso-side", steel,
       boxFaces(0.13, 0.64, 0.55, [0, 1, 4, 5]).translate(espressoX + side * 0.47, 1.419, -3.4));
-    M.add("espresso-hood", steel, boxGeo(1.12, 0.19, 0.62, espressoX, 1.81, -3.4));
-    M.add("espresso-trim", trim, new THREE.PlaneGeometry(1.12, 0.048).translate(espressoX, 1.736, -3.089));
-    M.add("espresso-tray", steel, boxFaces(0.83, 0.07, 0.50, [0, 1, 2, 4]).translate(espressoX, 1.12, -3.33));
-    M.add("espresso-drain", trim, new THREE.PlaneGeometry(0.72, 0.37).rotateX(-Math.PI / 2).translate(espressoX, 1.156, -3.33));
+    const hoodZ = -3.4, hoodDepth = 0.62, trimClearance = 0.006;
+    M.add("espresso-hood", steel, boxGeo(1.12, 0.19, hoodDepth, espressoX, 1.81, hoodZ));
+    M.add("espresso-trim", trim, new THREE.PlaneGeometry(1.12, 0.048)
+      .translate(espressoX, 1.736, hoodZ + hoodDepth / 2 + trimClearance));
+    const trayY = 1.12, trayHeight = 0.07, drainY = trayY + trayHeight / 2 + trimClearance;
+    M.add("espresso-tray", steel, boxFaces(0.83, trayHeight, 0.50, [0, 1, 2, 4]).translate(espressoX, trayY, -3.33));
+    M.add("espresso-drain", trim, new THREE.PlaneGeometry(0.72, 0.37).rotateX(-Math.PI / 2).translate(espressoX, drainY, -3.33));
     const headZ = -3.18, rightHead = espressoX + 0.20;
     for (const x of [espressoX - 0.20, rightHead]) {
       M.add("espresso-head", steel, boxGeo(0.18, 0.072, 0.16, x, 1.68, headZ));
       M.add("espresso-outlet", trim, new THREE.CylinderGeometry(0.044, 0.032, 0.083, 4, 1, true)
         .translate(x, 1.603, headZ));
     }
-    for (const [x, y, z, height] of [[espressoX - 0.37, 1.944, -3.36, 0.078], [rightHead, 1.207, headZ, 0.102]]) M.add("espresso-cup", mat("#fff3d6"),
+    const cupHeight = 0.102;
+    for (const [x, y, z, height] of [[espressoX - 0.37, 1.944, -3.36, 0.078], [rightHead, drainY + cupHeight / 2, headZ, cupHeight]]) M.add("espresso-cup", mat("#fff3d6"),
       new THREE.CylinderGeometry(0.066, 0.046, height, 6, 1, true).translate(x, y, z));
     M.add("espresso-cup", mat("#fff3d6"),
-      new THREE.RingGeometry(0.052, 0.066, 6).rotateX(-Math.PI / 2).translate(rightHead, 1.258, headZ));
+      new THREE.RingGeometry(0.052, 0.066, 6).rotateX(-Math.PI / 2).translate(rightHead, drainY + cupHeight, headZ));
     M.add("register", mat("#34495e"), boxGeo(0.5, 0.35, 0.4, 0.6, 1.25, -3.1));
     M.build(props, { name: "sunny-cup-counter" });
     const tray = pastryTray(1.84, 0.57, "#714033", "#452b27");
@@ -2020,7 +2025,8 @@ const B: Record<string, () => Interior> = {
     // arrivals (west): passport booths, carousel, baggage desk
     for (const bx of [-16, -12]) {
       c.M.add("booth", mat("#2b5d8a"), boxGeo(2.2, 1.2, 1.4, bx, 0.6, -7.5));
-      c.M.add("booth-glass", mat("#dff3fb", { transparent: 0.35 }), boxGeo(2.2, 1, 0.05, bx, 1.7, -6.8), false);
+      // The pane seats inside the jambs and rails, with its front face recessed behind the frame.
+      c.M.add("booth-glass", mat("#dff3fb", { transparent: 0.35 }), boxGeo(2.116, 0.92, 0.04, bx, 1.7, -6.8), false);
       const outer = bx === -16 ? -1 : 1;
       for (const side of [-1, 1]) c.M.addVisual("booth-jamb", mat(side === outer ? "#536d80" : "#aebfc4"),
         boxFaces(0.05, 0.9, 0.066, [0, 1, 4]).translate(bx + side * 1.075, 1.7, -6.799), false);
@@ -2186,11 +2192,11 @@ const B: Record<string, () => Interior> = {
     };
     shelf(c, 2, 0, 4, 1.6, "#f4f4f4", snacks, 0, 0.8, snackFinish);
     shelf(c, 2, 2.8, 4, 1.6, "#f4f4f4", snacks, 0, 0.8, snackFinish);
-    c.M.add("fridge", mat("#dff3fb", { transparent: 0.6 }), boxGeo(3.4, 2.3, 0.8, 4.5, 1.15, -4.4)); c.col.addBox(4.5, -4.4, 3.4, 0.8);
+    c.M.add("fridge", mat("#dff3fb", { transparent: 0.6 }), boxGeo(3.28, 2.17, 0.8, 4.5, 1.15, -4.4)); c.col.addBox(4.5, -4.4, 3.4, 0.8);
     const fridgeFrame = mat("#637782");
     c.M.addVisual("fridge-back", mat("#607986"), new THREE.PlaneGeometry(3.4, 2.3).translate(4.5, 1.15, -4.775), false);
     for (const x of [2.834, 4.5, 6.166]) c.M.addVisual("fridge-jamb", fridgeFrame,
-      boxFaces(0.068, 2.3, 0.058, [0, 1, 4]).translate(x, 1.15, -4.015), false);
+      boxFaces(0.068, 2.152, 0.058, [0, 1, 4]).translate(x, 1.15, -4.015), false);
     for (const y of [0.037, 2.263]) c.M.addVisual("fridge-frame", fridgeFrame,
       boxFaces(3.4, 0.074, 0.058, [2, 4]).translate(4.5, y, -4.015), false);
     for (const x of [4.36, 4.64]) c.M.addVisual("fridge-pull", mat("#283943"),
@@ -2230,7 +2236,7 @@ const B: Record<string, () => Interior> = {
 
   police: () => room("police", 12, 10, "#c9ced6", "#eef1f5", (c) => {
     counter(c, 0, -2.6, 5, 1.1, "#2a3f66", "#e6e9ee");
-    c.M.add("glass", mat("#dff3fb", { transparent: 0.3 }), boxGeo(5, 1.1, 0.05, 0, 1.65, -2.1), false);
+    c.M.add("glass", mat("#dff3fb", { transparent: 0.3 }), boxGeo(4.88, 1.1, 0.05, 0, 1.65, -2.1), false);
     for (const x of [-2.465, 2.465]) c.M.addVisual("desk-glass-channel", mat("#667985"),
       boxFaces(0.07, 1.12, 0.077, [0, 1, 4, 5]).translate(x, 1.64, -2.1), false);
     c.M.addVisual("desk-glass-rail", mat("#667985"), boxFaces(5, 0.043, 0.077, [2, 4]).translate(0, 2.2, -2.1), false);
@@ -2318,8 +2324,8 @@ const B: Record<string, () => Interior> = {
     c.M.add("radiator", mat("#ffffff"), boxGeo(1.6, 0.7, 0.2, 0.5, 0.45, -6.8));
     const slate = mat("#66747a");
     c.M.addVisual("kitchen-toe", slate, new THREE.PlaneGeometry(4, 0.125).translate(5, 0.071, -6.248));
-    c.M.addVisual("fridge-reveal", slate, new THREE.PlaneGeometry(0.90, 0.043).translate(8.6, 1.36, -6.098));
-    c.M.addVisual("fridge-reveal", slate, new THREE.PlaneGeometry(0.052, 0.32).translate(8.26, 1.085, -6.098));
+    c.M.addVisual("fridge-reveal", slate, new THREE.PlaneGeometry(0.90, 0.043).translate(8.6, 1.36, -6.094));
+    c.M.addVisual("fridge-reveal", slate, new THREE.PlaneGeometry(0.052, 0.32).translate(8.26, 1.085, -6.094));
     for (const dx of [-0.557, -0.186, 0.186, 0.557]) c.M.addVisual("radiator-rib", mat("#c0cbd0"),
       boxFaces(0.259, 0.583, 0.052, [0, 1, 2, 4]).translate(0.5 + dx, 0.45, -6.681));
     c.M.add("boxes", mat("#c8a27a"), boxGeo(0.8, 0.6, 0.6, 1, 0.3, 4.5)); c.col.addBox(1, 4.5, 0.8, 0.6);
@@ -2477,7 +2483,7 @@ const B: Record<string, () => Interior> = {
     counter(c, 8.5, 5.4, 4, 0.8, "#f4f4f4", "#dfe3ea");
     c.M.add("coffee-machine", mat("#1d1d1d"), boxGeo(0.7, 0.8, 0.5, 7.4, 1.5, 5.4));
     c.M.add("coffee-machine-2", mat("#2e8b57"), boxGeo(0.72, 0.15, 0.52, 7.4, 1.95, 5.4));
-    c.M.add("fridge", mat("#e6e9ee"), boxGeo(0.9, 2, 0.8, 10.4, 1, 5.4)); c.col.addBox(10.4, 5.4, 0.9, 0.8);
+    c.M.add("fridge", mat("#e6e9ee"), boxGeo(0.9, 2, 0.8, 10.4, 1, 5.406)); c.col.addBox(10.4, 5.4, 0.9, 0.8);
     wallPanel(c, textTexture("Kitchen", { bg: "#2e8b57", fg: "#ffffff", w: 256, h: 64 }), 8.5, 2.6, 5.8, 1.6, 0.4, Math.PI);
     // the printer, "by the window"
     windowBack(c, -1.6, 2.2, 1.8, 2.3);
@@ -2499,10 +2505,10 @@ const B: Record<string, () => Interior> = {
     c.M.add("glass-wall", glass, boxGeo(1.05, 2.8, 0.08, -6.925, 1.4, -1.8), false); c.col.addBox(-6.925, -1.8, 1.05, 0.2);
     c.M.add("glass-wall", glass, boxGeo(0.08, 2.8, 3.8, -6.4, 1.4, 0.1), false); c.col.addBox(-6.4, 0.1, 0.2, 3.8);
     c.M.add("glass-wall", glass, boxGeo(4.6, 2.8, 0.08, -8.7, 1.4, 3.6), false); c.col.addBox(-8.7, 3.6, 4.6, 0.2);
-    for (const fz of [-1.8, 2.0, 3.6]) c.M.add("glass-frame", fz === -1.8 ? glassTrim : mat("#34495e"), boxGeo(0.1, 2.8, 0.1, -6.4, 1.4, fz), false);
+    for (const fz of [-1.8, 2.0, 3.6]) c.M.add("glass-frame", fz === -1.8 ? glassTrim : mat("#34495e"), boxGeo(0.1, 2.75, 0.1, -6.4, 1.375, fz), false);
     c.M.add("glass-frame", mat("#34495e"), boxGeo(0.1, 0.1, 5.5, -6.4, 2.8, 0.9), false);
-    c.M.add("glass-frame", mat("#34495e"), boxGeo(4.6, 0.1, 0.1, -8.7, 2.8, 3.6), false);
-    c.M.add("glass-frame", glassTrim, boxGeo(4.6, 0.1, 0.1, -8.7, 2.8, -1.8), false);
+    c.M.add("glass-frame", mat("#34495e"), boxGeo(4.55, 0.1, 0.1, -8.725, 2.8, 3.6), false);
+    c.M.add("glass-frame", glassTrim, boxGeo(4.55, 0.1, 0.1, -8.725, 2.8, -1.8), false);
     wallPanel(c, textTexture("Emily", { bg: "#34495e", fg: "#ffffff", w: 256, h: 96 }), -6.34, 1.75, 1.2, 0.6, 0.225, Math.PI / 2);
     // the desk: a laptop with a spreadsheet (turned to her), the printed agenda and a pen, a mug
     c.M.add("desk", mat("#e9e4da"), boxGeo(1.6, 0.06, 0.8, -8.9, 0.75, 1.95));
@@ -2755,7 +2761,7 @@ const B: Record<string, () => Interior> = {
           .rotateY(-Math.PI / 2).translate(readerX, 0, 2.08));
         for (const [offset, depth, color] of [[-0.064, 0.043, "#bfe8d8"], [0.033, 0.09, "#202c37"]] as const) {
           c.M.addVisual("reader-face", mat(color), new THREE.PlaneGeometry(0.109, depth)
-            .rotateX(-Math.PI / 2 + Math.atan(0.35)).translate(readerX, 1.185 - offset * 0.35, 2.08 + offset), false);
+            .rotateX(-Math.PI / 2 + Math.atan(0.35)).translate(readerX, 1.190 - offset * 0.35, 2.08 + offset), false);
         }
       } else c.M.add("register", mat("#34495e"), boxGeo(0.16, 0.1, 0.22, readerX, 1.14, 2.08));
       c.M.add("shelf-#c94f7c", mat("#c94f7c"), boxGeo(0.5, 1.2, 0.4, lx - 1.95, 0.6, 2.1)); c.col.addBox(lx - 1.95, 2.1, 0.5, 0.4);

@@ -321,6 +321,12 @@ export function cylGeo(rt: number, rb: number, h: number, x: number, y: number, 
   return g;
 }
 
+/** Clearance from the backing plane for exterior lettering seen across town. */
+export function signFaceClearance(width: number) {
+  // At 200 m a 24-bit depth step is about 5 mm with the outdoor 0.5 m near plane.
+  return THREE.MathUtils.clamp(width * 0.004, 0.02, 0.05);
+}
+
 /** Text sign as a canvas texture. `lines`: the text may be broken at its spaces onto up to that many lines, whichever
  *  way its letters come out biggest (a small board with a long text, a tall banner). */
 export function textTexture(text: string, opts: { bg?: string; fg?: string; font?: string; w?: number; h?: number; border?: string; script?: boolean; lines?: number } = {}) {
