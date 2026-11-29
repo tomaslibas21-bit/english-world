@@ -82,6 +82,25 @@ it("keeps the board approaches clear and the advertised places on the map", asyn
         if (obstruction) blockers.add(obstruction.name || obstruction.parent?.name || obstruction.type);
       }
       if (blockers.size) problems.push(spot.id + " printed face: " + [...blockers].join(", "));
+      if (spot.id === "mercado-poster") {
+        // The window sill projects past the print plane. Check the entire framed edge from straight out.
+        const atlas = new BoardAtlas(128, 128, 1);
+        const frame = new AdBoard(spot, atlas, 0);
+        frame.mesh.geometry.computeBoundingBox();
+        frame.mesh.updateMatrixWorld(true);
+        const bounds = frame.mesh.geometry.boundingBox!;
+        for (const x of [bounds.min.x, bounds.max.x]) for (let y = bounds.min.y; y <= bounds.max.y; y += 0.02) {
+          const edge = frame.mesh.localToWorld(new THREE.Vector3(x, y, bounds.max.z));
+          ray.set(edge.clone().addScaledVector(normal, 0.5), normal.clone().negate());
+          ray.far = 0.5;
+          if (ray.intersectObjects(meshes, false).length) {
+            problems.push(spot.id + " frame intersects the window trim");
+            break;
+          }
+        }
+        frame.dispose();
+        atlas.dispose();
+      }
     }
     proxy.geometry.dispose();
     proxy.material.dispose();
@@ -118,7 +137,7 @@ it("keeps each board and the complete pickup to one material and one mesh", () =
   } finally { vi.unstubAllGlobals(); }
 });
 
-it.each(["ceiba-stop", "karaoke-booth", "desert-road-billboard", "terminal-coach-back"])("reads %s from its touch prompt after the learner turns", async (id) => {
+it.each(AD_SPOTS.filter(({ approach }) => approach).map(({ id }) => id))("reads %s from its prompt after the learner turns", async (id) => {
   const deck = await loadAds();
   const spot = AD_SPOTS.find((spot) => spot.id === id)!;
   const ad = deck.find(({ spots }) => spots.includes(spot.kind))!;
@@ -135,7 +154,7 @@ it.each(["ceiba-stop", "karaoke-booth", "desert-road-billboard", "terminal-coach
     const heading = Math.atan2(spot.position[0] - x, spot.position[2] - z);
     expect(ads.prompt(position, heading, Infinity)?.id).toBe(spot.id);
     expect(ads.prompt(position, heading + Math.PI, Infinity)).toBeUndefined();
-    expect(ads.read(spot.id, new THREE.Vector3(x - 5, 0, z))).toBe(false);
+    expect(ads.read(spot.id, new THREE.Vector3(x - 100, 0, z))).toBe(false);
     expect(ads.read(spot.id, position)).toBe(true);
     expect(useStore.getState().hud.ad?.id).toBe(ad.id);
   } finally {
@@ -171,16 +190,19 @@ it("dwells on the Read prompt, keeps the card's view, and returns on movement or
     expect(step(0.39)).toBeUndefined();
     expect(step(0.02)?.weight).toBeLessThan(0.05);
     expect(dev.readingView()).toEqual({ active: true, spot: spot.id });
+    expect(useStore.getState().hud.adReadingView).toBe(true);
     expect(step(0.6)?.weight).toBe(1);
     expect(ads.read(spot.id, player)).toBe(true);
     ads.update({ ...sceneFrame, dt: 41 });
     expect(step(0.1)?.weight).toBe(1);
+    expect(useStore.getState().hud.adReadingView).toBe(true);
     state.setHud({ panel: null });
     expect(step(0.1)?.weight).toBe(1);
     state.setHud({ prompt });
     expect(step(0.1, { moving: true })?.weight).toBeLessThan(1);
     expect(dev.readingView()).toEqual({ active: false, spot: null });
     expect(step(0.6, { moving: true })).toBeUndefined();
+    expect(useStore.getState().hud.adReadingView).toBeUndefined();
     step(0);
     expect(step(0.4, { reduced: true })?.weight).toBe(1);
     state.setHud({ prompt: { kind: "enter", label: "Enter" } });

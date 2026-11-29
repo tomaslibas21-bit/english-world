@@ -201,6 +201,7 @@ export class TownAds {
         this.readingAtlas ??= new BoardAtlas(READING_TEXTURE.width, READING_TEXTURE.height, 1, true);
         candidate.useAtlas(this.readingAtlas, true);
         this.reading = { board: candidate, camera, elapsed: 0, zone };
+        useStore.getState().setHud({ adReadingView: true });
       }
     }
     const shot = this.reading;
@@ -219,6 +220,7 @@ export class TownAds {
     board.useAtlas(this.atlases[this.boards.indexOf(board)], false);
     this.reading = undefined;
     this.readingSpot = null;
+    useStore.getState().setHud({ adReadingView: undefined });
   }
 
   cancelReadingView() {
@@ -392,6 +394,7 @@ export class TownAds {
 
   dispose() {
     document.removeEventListener("visibilitychange", this.stopWhenHidden);
+    this.cancelReadingView();
     this.suspendTruck();
     this.truckCaptions.length = 0;
     this.clearTruckCaption?.();

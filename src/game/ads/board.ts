@@ -14,6 +14,7 @@ export const PAPER = "#fff6e3", GLOSS_INK = "#34454a";
 const LIGHTBOX_RIM = "#ecd9a4";
 
 const GLOSS_FONT = '500 %px Nunito, "Segoe UI", system-ui, sans-serif';
+const TARGET_FONT = "700 %px Arial, sans-serif";
 
 interface PrintedLine {
   role: PrintRole; text: string; left: number; right: number; top: number; bottom: number; baseline: number; cap: number;
@@ -133,7 +134,7 @@ export class AdBoard {
     this.pictureSettled = !ad;
     this.mesh.visible = !!ad;
     if (!ad) return;
-    this.print = layoutBoardPrint(this.spot, ad, EDITION.id, adGloss, !this.reading);
+    this.layoutPrint(ad);
     this.paint(ad);
     void adPictureUrl(ad).then((url) => {
       if (this.atlas.disposed || this.ad !== ad) return;
@@ -169,9 +170,19 @@ export class AdBoard {
     this.reading = reading;
     this.mesh.material = atlas.material;
     if (this.ad) {
-      this.print = layoutBoardPrint(this.spot, this.ad, EDITION.id, adGloss, !reading);
+      this.layoutPrint(this.ad);
       this.paint(this.ad, this.pictureReady ? this.picture : undefined);
     }
+  }
+
+  private layoutPrint(ad: Ad) {
+    const { ctx } = this.atlas;
+    ctx.save();
+    this.print = layoutBoardPrint(this.spot, ad, EDITION.id, adGloss, !this.reading, (text, gloss) => {
+      capFont(ctx, gloss ? GLOSS_FONT : TARGET_FONT, 100);
+      return ctx.measureText(text).width / 100;
+    });
+    ctx.restore();
   }
 
   private paint(ad: Ad, image?: HTMLImageElement) {
@@ -197,21 +208,24 @@ export class AdBoard {
     ctx.scale(w / layoutWidth, h / PRINT_HEIGHT);
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
-    const targetFont = wall ? "italic 700 %px Arial, sans-serif" : "700 %px Arial, sans-serif";
     this.lines = words.map((word) => {
-      const { text, x, baseline, width, cap, role } = word;
+      const { text, x, baseline, cap, role, scale } = word;
       const gloss = role === "headlineGloss" || role === "sublineGloss";
-      capFont(ctx, gloss ? GLOSS_FONT : targetFont, cap);
+      capFont(ctx, gloss ? GLOSS_FONT : TARGET_FONT, cap);
       const ink = ctx.measureText(text);
-      const inkWidth = Math.min(width, ink.width);
-      ctx.fillStyle = gloss ? (wall && this.spot.wallPaint?.ink ? "#fff0ce" : GLOSS_INK) : wall ? wallInk : INK;
+      const inkWidth = ink.width * scale;
+      ctx.save();
+      ctx.translate(x, baseline);
+      ctx.scale(scale, 1);
+      ctx.fillStyle = wall ? wallInk : gloss ? GLOSS_INK : INK;
       if (wall) {
-        ctx.strokeStyle = this.spot.wallPaint?.shadow ?? "#fff0c9";
-        ctx.lineWidth = cap * 0.11;
+        ctx.strokeStyle = this.spot.wallPaint?.shadow ?? "#45251c";
+        ctx.lineWidth = cap * 0.16;
         ctx.lineJoin = "round";
-        ctx.strokeText(text, x, baseline, width);
+        ctx.strokeText(text, 0, 0);
       }
-      ctx.fillText(text, x, baseline, width);
+      ctx.fillText(text, 0, 0);
+      ctx.restore();
       return { role, text, left: (x - inkWidth / 2) / layoutWidth, right: (x + inkWidth / 2) / layoutWidth,
         top: (baseline - (ink.actualBoundingBoxAscent || cap)) / PRINT_HEIGHT,
         bottom: (baseline + (ink.actualBoundingBoxDescent || 0)) / PRINT_HEIGHT,
