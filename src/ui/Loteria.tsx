@@ -176,8 +176,8 @@ export function LoteriaOverlay({ touch }: { touch: boolean }) {
                 {showCard && faceDown && <div className="loteria-listen-first">{L(words.listenFirst)}</div>}
                 {neighbor ? <Line line={neighbor} kind="neighbor" /> : <Line line={verse} kind="verse" />}
                 {!neighbor && !verse && <Line line={visibleCaller} kind="caller" />}
+                {!neighbor && verse && <Line line={visibleCaller} kind="caller" />}
               </div>
-              {!neighbor && verse && <Line line={visibleCaller} kind="caller" />}
             </div>
             <div className="loteria-replay">
               <button type="button" className="loteria-small-button" disabled={!replay} onClick={() => act("replay")}>

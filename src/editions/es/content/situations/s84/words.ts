@@ -444,7 +444,7 @@ export const eveningHints: Record<string, HintGroup> = {
   first_reply: { lt: "Tease back", items: [
     { id: "fi_hola", s: t("No, | háblame | de tú.", "No, | speak-to-me | with-tú.", "No, call me tú.") },
     { id: "fi_photos", s: t("Solo | en | las | fotos.", "Only | in | the | photos.", "Only in photos.") },
-    { id: "fi_tease", s: t("Tú | también | pareces | muy | {sm:serio|sf:seria}.", "You | too | seem | very | serious.", "You look pretty serious too.") },
+    { id: "fi_tease", s: t("Tú | también | pareces | muy | {sm:serio|sf:seria}.", "You | too | you-look | very | serious.", "You look pretty serious too.") },
   ] },
   abuela_reply: { lt: "React to Grandma", items: [
     { id: "fi_how", s: t("¿Cómo | lo | supo?", "How | it | did-she-find-out?", "How did she know?", { spain: t("¿Cómo | lo | ha sabido?", "How | it | has-she-found-out?", "How did she know?") }) },

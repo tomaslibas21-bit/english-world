@@ -60,6 +60,7 @@ describe("Spanish IPA", () => {
   });
 
   it("follows the chosen Spanish: seseo, distinción, yeísmo, México's x, Mayan x", () => {
+    expect(ipaForUnit("latte")).toBe("ˈlate");
     setVariety("default");
     expect(ipaForUnit("cerveza")).toBe("seɾˈbesa");
     expect(ipaForUnit("calle")).toBe("ˈkaʝe");

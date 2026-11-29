@@ -420,3 +420,12 @@
 @media (max-width: 740px) and (orientation: portrait) {
   .loteria-play .loteria-scene { inset-block-start: 44px; }
 }
+
+.loteria-caption-scroll { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; }
+.loteria-caption-scroll > * { flex: 0 0 auto; }
+.loteria-replay { display: flex; flex-wrap: wrap; flex: 0 0 auto; min-height: 44px; }
+.loteria-replay .say-it-message { flex: 1 1 120px; }
+.loteria-replay .loteria-stack { margin-inline-start: auto; max-width: 100%; }
+
+.loteria-replay .loteria-stack-label { display: inline; white-space: normal; }
+.loteria-replay .loteria-small-button { max-width: 100%; }

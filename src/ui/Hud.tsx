@@ -286,7 +286,7 @@ export function Hud() {
   const movingFollowUp = moving && !!hud.objective?.followUp;
   const ruinsFolded = !!taskId && hud.ruinsFoldedObjective === taskId;
   const titleOnly = drawerTitleOnly || ruinsFolded || (museumContext !== null && task.museumCollapsed);
-  const collapsed = !hud.cave && (titleOnly || (museumContext === null &&
+  const collapsed = !hud.cave && ((note === "guide" && step === "walk" && !hud.coach?.ok) || titleOnly || (museumContext === null &&
     ((!directions && streetCard) || (task.note ? !task.openedDuringNote
       : movingFollowUp || (task.manual ?? (libraryContext || screen.sidewaysPhone || foldForContext || (!task.fresh && moving)))))));
   return (

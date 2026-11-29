@@ -1,5 +1,5 @@
 import { GameExit } from "./kit/GameExit";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ASK_WAY_LINES, ASK_WAY_NPC, ASK_WAY_SITUATION, ASK_WAY_UI as directions } from "../content/ask-way-lines";
 import { LOCATIONS } from "../content/locations";
 import { PHOTO_GUIDANCE, PHOTO_TARGET_NAMES, PHOTO_THINGS, PHOTO_WALK_NPC, PHOTO_WALK_SITUATION, PHOTO_WALK_UI as words } from "../content/photo-walk-lines";
@@ -30,16 +30,12 @@ const directionSource = { situationId: ASK_WAY_SITUATION };
 const stopLabel = STRINGS[`photowalk:${words.quit}`] ?? L(words.quit);
 
 /** An empty page's sticker (public/photowalk/<id>.webp, batch 5 media); the icon until it loads, or if it is missing. */
-function PhotoPage({ thing, found }: { thing: typeof PHOTO_THINGS[number]; found: boolean }) {
+function PhotoPage({ thing, found, clue, setClue }: { thing: typeof PHOTO_THINGS[number]; found: boolean; clue: PhotoThingId | null; setClue(id: PhotoThingId | null): void }) {
   const pinned = useTownQuests((s) => s.pinned === thing.id);
-  const [showNote, setShowNote] = useState(false);
-  const note = useRef<HTMLDivElement>(null);
-  const expanded = pinned && showNote && !found;
+  const expanded = pinned && clue === thing.id && !found;
   const name = photoLine(`pw_n_${thing.id}`);
   const photo = found ? readPhoto(thing.id) : null;
-  useLayoutEffect(() => {
-    if (expanded && note.current) revealPhotoClue(note.current);
-  }, [expanded]);
+
   return <li className="photo-page" data-thing={thing.id} data-found={found} data-pinned={pinned}>
     {photo ? <img src={photo} alt="" width={160} height={120} /> : <Sticker id={thing.id} icon={thing.icon} />}
     {found
@@ -52,14 +48,12 @@ function PhotoPage({ thing, found }: { thing: typeof PHOTO_THINGS[number]; found
         <div className="photo-page-actions">
           <button type="button" className="btn ghost small" aria-expanded={expanded} onClick={() => {
             act("pin", thing.id);
-            setShowNote(!expanded);
+            setClue(expanded ? null : thing.id);
           }}>{L(words.where)}</button>
           {expanded && <button type="button" className="photo-replay" aria-label={L(directions.replay)} title={L(directions.replay)}
             onClick={() => act("replay-clue")}><Icon name="speaker" size={16} /></button>}
         </div>
-        {expanded && <div ref={note} className="photo-clue-phrase">
-          <InlineNpcCaption line={{ ...photoSource, key: `pw_w_${thing.id}`, sentence: photoLine(`pw_w_${thing.id}`), speakerId: PHOTO_WALK_NPC }} />
-        </div>}
+
       </>}
   </li>;
 }
@@ -72,6 +66,12 @@ function PhotoPhrase({ sentence, compact }: { sentence: Sentence; compact?: bool
 }
 
 function PhotoBook() {
+  const [clue, setClue] = useState<PhotoThingId | null>(null);
+  const note = useRef<HTMLLIElement>(null);
+  const pinned = useTownQuests((s) => s.pinned);
+  useLayoutEffect(() => {
+    if (clue && note.current) revealPhotoClue(note.current);
+  }, [clue]);
   const { status, found } = useWalk();
   const { visit, line } = useTownQuests();
   const [confirm, setConfirm] = useState(false);
@@ -86,7 +86,14 @@ function PhotoBook() {
     </header>
     {visit && line && <div className="photo-visit" data-line={line.key}><PhotoPhrase sentence={line.sentence} /></div>}
     <ol className="photo-pages">
-      {PHOTO_THINGS.map((thing) => <PhotoPage key={thing.id} thing={thing} found={found.includes(thing.id)} />)}
+      {PHOTO_THINGS.map((thing) => <PhotoPage key={thing.id} thing={thing} found={found.includes(thing.id)} clue={clue} setClue={setClue} />)}
+      {clue && clue === pinned && !found.includes(clue) && <li ref={note} className="photo-clue-phrase" style={{
+        "--clue-row-2": Math.floor(PHOTO_THINGS.findIndex((thing) => thing.id === clue) / 2) + 2,
+        "--clue-row-3": Math.floor(PHOTO_THINGS.findIndex((thing) => thing.id === clue) / 3) + 2,
+        "--clue-row-4": Math.floor(PHOTO_THINGS.findIndex((thing) => thing.id === clue) / 4) + 2,
+      } as CSSProperties}>
+        <InlineNpcCaption line={{ ...photoSource, key: `pw_w_${clue}`, sentence: photoLine(`pw_w_${clue}`), speakerId: PHOTO_WALK_NPC }} />
+      </li>}
     </ol>
     <footer data-pad-scope={confirm ? "photo-confirm" : undefined}>
       {confirm ? <>

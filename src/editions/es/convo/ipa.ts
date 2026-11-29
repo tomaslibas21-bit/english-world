@@ -23,7 +23,7 @@ const EXCEPTIONS: Record<string, string> = {
   online: "onˈlain", email: "iˈmeil", "e-mail": "iˈmeil", uber: "ˈubeɾ", ticket: "ˈtiket", bugs: "bags", pitch: "pitʃ",
   deck: "dek", show: "tʃou", sándwich: "ˈsanwitʃ", sandwich: "ˈsanwitʃ", jeans: "ʝins", hobby: "ˈxobi", rock: "rok",
   whatsapp: "ˈwatsap", feedback: "ˈfidbak", startup: "ˈestaɾtap", crack: "kɾak", ux: "ju ˈeks", app: "ap", web: "web",
-  hot: "xot", dog: "doɡ", jazz: "ʝas", pizza: "ˈpitsa", spa: "esˈpa", stop: "esˈtop", stand: "esˈtand",
+  latte: "ˈlate", hot: "xot", dog: "doɡ", jazz: "ʝas", pizza: "ˈpitsa", spa: "esˈpa", stop: "esˈtop", stand: "esˈtand",
 };
 
 const SPAIN_EXCEPTIONS: Record<string, string> = { jeans: "ʝins", jazz: "ʝaθ", pizza: "ˈpitsa" };

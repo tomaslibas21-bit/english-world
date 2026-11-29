@@ -1990,3 +1990,13 @@ body.scene-on .tag-layer { display: none; }
 body:has(.stone-phrase-docked.stone-phrase-phone) .in-cave .prompt.touch {
   bottom: calc(238px + env(safe-area-inset-bottom));
 }
+
+.convo .transcript-tail {
+  position: absolute; z-index: 5; box-sizing: border-box; padding: 4px 12px 8px;
+  background: var(--panel-solid); border-bottom: 1px solid var(--control-edge); overflow-y: auto;
+}
+.convo .transcript-tail[hidden] { display: none; }
+.convo .transcript-tail .il { margin: 0; }
+.convo .transcript-more::before { content: "… "; }
+
+.convo[data-tail-visible] > .transcript { min-block-size: min(var(--partner-context-min, 0px), 45dvh); }

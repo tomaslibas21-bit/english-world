@@ -1663,7 +1663,8 @@ export const party: SituationDef = {
       const right = named.find((x) => x !== c.s.country) ?? named[0];
       if (!right) return;
       const fixed = !!c.s.country && c.s.country !== right;
-      if (fixed) M(c, "mishear_fix", { X: right });
+      // The Jamaica correction reuses its recorded country reaction after separating the drink entity.
+      if (fixed) M(c, right === "jamaica" ? "country_react" : "mishear_fix", { X: right });
       reactCountry(c, right, fixed);
     },
     visit_invite(c) { if (!live(c)) return; M(c, "id_love_to"); },

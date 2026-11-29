@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { audioKey } from "@/audio-key";
+import { npcVoice } from "@/content/voices";
 import { GLOBAL } from "@/content/global";
 import { NPCS } from "@/content/npcs";
 import { SITUATION_BY_ID } from "@/content/situations";
 import { buildNlu, Conversation } from "@/convo/dialogue";
+import { setVariety } from "@/convo/compose";
 
 const grammars = new Map<string, Conversation["nlu"]>();
 function parse(situation: string, phrase: string, intent: string) {
@@ -56,5 +60,23 @@ describe("authored answers found by play-through", () => {
     });
     expect(conversation.look("jamaica")?.en).toBe("Jamaica");
     expect(conversation.look("agua_jamaica")?.attrs?.nat).toBe("hibiscus water");
+  });
+
+  it("corrects Jamaica with existing recorded country reactions in every variety", () => {
+    const manifest = JSON.parse(readFileSync(new URL("../../public/audio-es/manifest.json", import.meta.url), "utf8"));
+    try {
+      for (const variety of ["default", "neutral", "spain"] as const) {
+        setVariety(variety);
+        const conversation = new Conversation(SITUATION_BY_ID["s63-party"], {
+          global: GLOBAL, npcs: NPCS, player: { name: "Ryan", surname: "Miller", gender: "m" }, visits: 0, seed: 1,
+        });
+        conversation.start();
+        conversation.s.country = "canada";
+        const output = conversation.input("No, de Jamaica.");
+        const reaction = output.lines.find((line) => line.lineId === "country_react");
+        expect(reaction?.sentence.en).toContain("Jamaica");
+        expect(manifest[audioKey(npcVoice(NPCS[reaction!.npc]), 1, reaction!.sentence.say)]).toBeDefined();
+      }
+    } finally { setVariety("default"); }
   });
 });
