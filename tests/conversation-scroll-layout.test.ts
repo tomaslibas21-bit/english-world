@@ -45,6 +45,7 @@ function mount(height = 152) {
     observe = observe;
     disconnect = disconnect;
   });
+  vi.stubGlobal("MutationObserver", class { observe() {} disconnect() {} });
   const conv = {
     run: 1, introOpen: false, note: null, reveal: {}, phase: "npc",
     transcript: [{ id: 1, who: "npc" }],
