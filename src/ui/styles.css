@@ -631,6 +631,16 @@ a.icon-btn, a.lh-tool { text-decoration: none; }
   background: var(--accent-soft-2); color: var(--ink); box-shadow: inset 0 0 0 2px var(--accent);
 }
 .say-toggles .short { display: none; }
+.yourturn > .yt-title {
+  flex: none; margin: 0; padding: 6px 10px; min-height: 56px;
+  background: var(--g-strip); border-bottom: 1px solid var(--line);
+}
+.yourturn > .yt-title .say-toggles { padding: 0; }
+.yourturn > .yt-title .say-toggles .toggle { min-height: 44px; }
+.yourturn > .yt-title .say-toggles .long, .yourturn > .yt-title .guide-toggle-label { display: none; }
+.yourturn > .yt-title .say-toggles .short { display: inline; }
+.yourturn > .yt-title .guide-toggle { width: 44px; height: 44px; justify-content: center; }
+.yourturn > .yt-title .guide-toggle .ui-icon { display: block; }
 .yt-title b { display: inline-flex; align-items: center; gap: 8px; font-size: 0.88em; color: var(--accent); text-transform: uppercase; letter-spacing: 0.07em; font-weight: 900; }
 .yt-title.phase-you b::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: ytpulse 1.8s ease-out infinite; }
 .yt-title.phase-npc b { color: var(--ink-soft); }
@@ -1368,13 +1378,6 @@ body.scene-on .tag-layer { display: none; }
   :root { --conversation-image-height: 100px; }
   .convo .transcript { flex: 0 0 64px; min-height: 64px; }
 }
-@media (max-width: 600px) and (orientation: portrait) {
-  .convo[data-reading-turn][data-phase] > .transcript {
-    flex: 0 0 var(--partner-turn-height); min-height: 0; max-height: none;
-  }
-  .convo[data-reading-turn][data-phase] > .yourturn { flex: 1 1 0; max-height: none; }
-  .convo[data-reading-turn] .yt-scroll { overflow-anchor: none; }
-}
 /* On a sideways phone the picture stays on the left. Dialogue and answers each scroll in their
    own column; the input controls stay at the bottom even with large text or a long answer. */
 @media (max-height: 520px) and (orientation: landscape) {
@@ -1391,11 +1394,28 @@ body.scene-on .tag-layer { display: none; }
   .convo[data-phase="ended"] .ended-box { grid-column: 2; max-height: none; }
   .convo .mission-list { max-height: 90px; }
   .scene-backdrop img { width: 25vw; height: 100%; bottom: 0; }
+  .convo .yourturn > .yt-title { padding: 3px 8px; min-height: 50px; margin: 0; }
   .convo .yt-title { flex-wrap: wrap; }
   .convo .yt-bottom { padding: 4px 8px; }
   .convo :is(.mic, .type-toggle) { width: 44px; height: 44px; }
   .convo .guide { padding: 4px; gap: 4px; }
   .convo .guide-examples .gx { padding-block: 3px; }
+}
+
+/* Reading space stays fixed while choices scroll and the learner changes glosses. */
+.convo[data-reading-turn][data-phase] > .transcript {
+  flex: 0 0 var(--partner-turn-height); min-height: 0; max-height: none;
+}
+.convo[data-reading-turn][data-phase] > .yourturn { flex: 1 1 0; max-height: none; }
+.convo[data-reading-turn] .yt-scroll { overflow-anchor: none; }
+@media (max-width: 600px) and (orientation: portrait) {
+  :root:has(.convo[data-reading-turn]) { --conversation-image-height: var(--conversation-reading-top); }
+  .convo[data-reading-turn] {
+    top: var(--conversation-reading-top);
+    --convo-height: calc(100dvh - var(--conversation-reading-top) - var(--convo-keyboard-inset, 0px));
+  }
+  .convo[data-reading-turn] .yt-scroll { padding-block: 4px; }
+  .convo[data-reading-turn] .mic-status[data-reading-hint] .sub { display: none; }
 }
 
 /* Keep the three control groups intact, with a second row when eight targets can't fit. */

@@ -204,7 +204,6 @@ export function Conversation() {
 
       {conv.phase !== "ended" ? (
         <div className="yourturn">
-          <div className="yt-scroll">
           <div className={"yt-title phase-" + conv.phase}>
             <b>{conv.phase === "npc" ? `${npc?.name ?? ""} kalba…` : conv.phase === "thinking" ? "…" : "Tavo eilė"}</b>
             <div className="yt-actions">
@@ -219,6 +218,7 @@ export function Conversation() {
               </button>
             </div>
           </div>
+          <div className="yt-scroll">
 
           {pendingChoices && <div className="miss-box speech-confirm" ref={recoveryRef}>
             <p className="recovery-title">{confirmationQuestion}</p>
@@ -1045,7 +1045,7 @@ function MicStatus({ confirmationQuestion }: { confirmationQuestion?: string }) 
     }
   }
   return (
-    <div className="mic-status">
+    <div className="mic-status" data-reading-hint={!confirming && !["denied", "error", "nothing"].includes(m.status) || undefined}>
       <div className={confirming || liveWords ? "status-only" : undefined} role="status">
         {title && <b>{listening && <span className="listening-bars" aria-hidden="true"><i /><i /><i /></span>}{title}</b>}
         {helper && <span className="sub">{helper}</span>}
