@@ -1462,7 +1462,11 @@ body.scene-on .tag-layer { display: none; }
   .convo[data-partner-turn]:not([data-choice-reading]) .mic-status { grid-area: 1 / 1 / 2 / -1; }
   .convo[data-partner-turn]:not([data-choice-reading]) .type-toggle { grid-area: 2 / 2; }
   .convo[data-partner-turn]:not([data-choice-reading]) .mic-status[data-reading-hint] .sub { display: none; }
-  .convo[data-choice-reading] { grid-template-columns: minmax(156px, 0.7fr) minmax(0, 1.3fr); }
+  .convo[data-choice-reading] {
+    left: max(13vw, env(safe-area-inset-left));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  :root:has(.convo[data-choice-reading]) .scene-backdrop img { width: 13vw; }
   .convo[data-phase="ended"] .ended-box { grid-column: 2; max-height: none; }
   .convo .mission-list { max-height: 90px; }
   .scene-backdrop img { width: 25vw; height: 100%; bottom: 0; }
@@ -1472,6 +1476,17 @@ body.scene-on .tag-layer { display: none; }
   .convo :is(.mic, .type-toggle) { width: 44px; height: 44px; }
   .convo .guide { padding: 4px; gap: 4px; }
   .convo .guide-examples .gx { padding-block: 3px; }
+}
+
+@media (max-height: 375px) and (orientation: landscape) {
+  .convo[data-choice-reading] .transcript-tail { padding-block: 4px; }
+  .convo[data-choice-reading] .msg.npc .transcript-tail .il[lang] { font-size: calc(22px * var(--scale)); }
+}
+
+/* Typing gives the partner question the space above the input and Send button. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .convo[data-keyboard]:has(.typebox) .yourturn > :is(.yt-title, .choices-window) { display: none; }
+  .convo[data-keyboard]:has(.typebox) > .yourturn { flex: 0 0 auto; }
 }
 
 /* Reading and reply browsing keep independent scroll positions. */
