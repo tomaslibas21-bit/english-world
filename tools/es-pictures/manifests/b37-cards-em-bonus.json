@@ -1,0 +1,128 @@
+{
+  "defaults": {
+    "kind": "card",
+    "aspect": "1:1",
+    "image_size": "2K",
+    "web_size": [
+      768,
+      768
+    ],
+    "web_quality": 82
+  },
+  "items": [
+    {
+      "id": "b37-cards-em/x02-photo-walk/help",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/x02-photo-walk/help.webp",
+      "refs": [],
+      "prompt": "On an autumn waterfront path in Maple Harbor, a friendly local holds up a compact digital camera and asks the learner for help taking a photo. Waterfront lampposts, maple leaves and the harbor are visible."
+    },
+    {
+      "id": "b37-cards-em/x03-ask-the-way/where",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/x03-ask-the-way/where.webp",
+      "refs": [],
+      "prompt": "A street corner in Maple Harbor, a coastal New England town. A local points down the street toward a small brick post office with a blue post box."
+    },
+    {
+      "id": "b37-cards-em/x03-ask-the-way/thanks",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/x03-ask-the-way/thanks.webp",
+      "refs": [],
+      "prompt": "A street corner in Maple Harbor, a coastal New England town. A local waves goodbye as the learner sets off, with a blue post box in the distance."
+    },
+    {
+      "id": "b37-cards-em/x04-surf/ask",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/x04-surf/ask.webp",
+      "refs": [
+        "card:file:/Users/gabrieledirmontaite/claude-work/b37/wt-mh/public/scenes/x04-surf/hours.webp#x04-surf"
+      ],
+      "prompt": "The surf instructor points to an analog wall clock and a stack of life vests as the learner asks about rental hours and details."
+    },
+    {
+      "id": "b37-cards-em/x04-surf/paycard",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/x04-surf/paycard.webp",
+      "refs": [
+        "card:file:/Users/gabrieledirmontaite/claude-work/b37/wt-mh/public/scenes/x04-surf/pay.webp#x04-surf"
+      ],
+      "prompt": "The learner holds a simple payment card toward the reader, with a few folded notes and a life vest on the counter."
+    },
+    {
+      "id": "b37-cards-em/x07-fern/guess_acorn",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/x07-fern/guess_acorn.webp",
+      "refs": [
+        "style:file:/Users/gabrieledirmontaite/claude-work/b37/wt-mh/public/scenes/x07-fern/bridge.webp#x07-fern"
+      ],
+      "prompt": "In Fern's limestone cave by the living root footbridge, frame an acorn beside a rounded pebble and a little shell. A gentle visual clue, with the objects physically part of the scene."
+    },
+    {
+      "id": "b37-cards-em/x07-fern/guess_echo",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/x07-fern/guess_echo.webp",
+      "refs": [
+        "style:file:/Users/gabrieledirmontaite/claude-work/b37/wt-mh/public/scenes/x07-fern/bridge.webp#x07-fern"
+      ],
+      "prompt": "In Fern's limestone cave by the living root footbridge, frame a rippling underground pool, with a small plain bell resting on a rock at its edge. A gentle visual clue, with the objects physically part of the scene."
+    },
+    {
+      "id": "b37-cards-em/x07-fern/guess_leaf",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/x07-fern/guess_leaf.webp",
+      "refs": [
+        "style:file:/Users/gabrieledirmontaite/claude-work/b37/wt-mh/public/scenes/x07-fern/bridge.webp#x07-fern"
+      ],
+      "prompt": "In Fern's limestone cave by the living root footbridge, frame a feather and a seed by a leaf on the damp cave floor. A gentle visual clue, with the objects physically part of the scene."
+    },
+    {
+      "id": "b37-cards-em/x07-fern/guess_clock",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/x07-fern/guess_clock.webp",
+      "refs": [
+        "style:file:/Users/gabrieledirmontaite/claude-work/b37/wt-mh/public/scenes/x07-fern/bridge.webp#x07-fern"
+      ],
+      "prompt": "In Fern's limestone cave by the living root footbridge, frame a closed book, a blank folded map and a boot resting by the footbridge. A gentle visual clue, with the objects physically part of the scene."
+    },
+    {
+      "id": "b37-cards-em/x07-fern/guess_wind",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/x07-fern/guess_wind.webp",
+      "refs": [
+        "style:file:/Users/gabrieledirmontaite/claude-work/b37/wt-mh/public/scenes/x07-fern/bridge.webp#x07-fern"
+      ],
+      "prompt": "In Fern's limestone cave by the living root footbridge, frame a small bird sheltering from rain on a branch at the mouth of the cave. A gentle visual clue, with the objects physically part of the scene."
+    },
+    {
+      "id": "b37-cards-em/x07-fern/guess_moon",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/x07-fern/guess_moon.webp",
+      "refs": [
+        "style:file:/Users/gabrieledirmontaite/claude-work/b37/wt-mh/public/scenes/x07-fern/bridge.webp#x07-fern"
+      ],
+      "prompt": "In Fern's limestone cave by the living root footbridge, frame a bright round moon and one star glimpsed through an opening in the cave ceiling. A gentle visual clue, with the objects physically part of the scene."
+    },
+    {
+      "id": "b37-cards-em/x08-old-oak/p_tide",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/x08-old-oak/p_tide.webp",
+      "refs": [
+        "style:file:/Users/gabrieledirmontaite/claude-work/b37/wt-mh/public/scenes/x08-old-oak/island.webp#x08-old-oak"
+      ],
+      "prompt": "Inside Maple Harbor's magical limestone cave system, draw a tidal pool in a side chamber, pale daylight slipping through a narrow coastal fissure onto clear water. Environmental illustration without people or script."
+    },
+    {
+      "id": "b37-cards-em/x08-old-oak/p_root",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/x08-old-oak/p_root.webp",
+      "refs": [
+        "style:file:/Users/gabrieledirmontaite/claude-work/b37/wt-mh/public/scenes/x08-old-oak/island.webp#x08-old-oak"
+      ],
+      "prompt": "Inside Maple Harbor's magical limestone cave system, draw living oak roots reaching toward still water, dotted by faint pinpoints of natural bioluminescence. Environmental illustration without people or script."
+    },
+    {
+      "id": "b37-cards-em/x08-old-oak/p_river",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/x08-old-oak/p_river.webp",
+      "refs": [
+        "style:file:/Users/gabrieledirmontaite/claude-work/b37/wt-mh/public/scenes/x08-old-oak/island.webp#x08-old-oak"
+      ],
+      "prompt": "Inside Maple Harbor's magical limestone cave system, draw an underground river with a small root bridge and a soft opening of daylight farther along. Environmental illustration without people or script."
+    },
+    {
+      "id": "b37-cards-em/x08-old-oak/p_star",
+      "out": "/Users/gabrieledirmontaite/claude-work/b37/cards/em/x08-old-oak/p_star.webp",
+      "refs": [
+        "style:file:/Users/gabrieledirmontaite/claude-work/b37/wt-mh/public/scenes/x08-old-oak/island.webp#x08-old-oak"
+      ],
+      "prompt": "Inside Maple Harbor's magical limestone cave system, draw a high dark chamber with star-shaped marks in its stone ceiling and soft pinpoints of light among them. Environmental illustration without people or script."
+    }
+  ]
+}
