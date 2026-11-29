@@ -3,7 +3,12 @@
 // (the Lithuanian layer comes from ../street-lt.json). ROSTER: ids, kinds, cast, props, voices and `near` are fixed;
 import type { StreetChatter, StreetLine, StreetMoment } from "@/game/street/types";
 
-const L = (en: string, lt: string, twins: { neutral?: string; spain?: string } = {}): StreetLine => ({ en, lt, ...twins });
+// L(Spanish, natural English, { g: [the Spanish cut into units with " | ", the word-by-word English gloss of each unit],
+// neutral / spain twins }): the gloss row follows the literal rule of the conversation lines (one Spanish word, one
+// column, hyphens for what one Spanish word carries: "I-have", "to-you"). The Lithuanian gloss of each row is in
+// ../../es-lt/tables/street.json, by the English row.
+const L = (en: string, lt: string, { g, ...twins }: { neutral?: string; spain?: string; g?: [string, string] } = {}): StreetLine =>
+  ({ en, lt, ...twins, ...(g ? { gloss: { en: g[0], lt: g[1] } } : {}) });
 
 export const STREET_MOMENTS: StreetMoment[] = [
   // ---------------------------------------------------------------- regulars
@@ -13,38 +18,38 @@ export const STREET_MOMENTS: StreetMoment[] = [
       { id: "b", gender: "m", age: "old", role: "Street singer", name: "Don Chucho", prop: "small_guitar", voice: "st_chucho" },
     ],
     first: {
-      open: [L("¿Le gustan los boleros?", "Do you like boleros?"),
-        L("También canto trova yucateca.", "I sing Yucatecan ballads, too.")],
+      open: [L("¿Le gustan los boleros?", "Do you like boleros?", { g: ["¿Le | gustan | los | boleros?", "To-you | they-please | the | boleros?"] }),
+        L("También canto trova yucateca.", "I sing Yucatecan ballads, too.", { g: ["También | canto | trova | yucateca.", "Also | I-sing | ballad music | Yucatecan."] })],
       choices: [
-        { say: L("Sí. ¿Me canta un bolero?", "Yes. Could you sing me a bolero?"),
-          reply: [L("Con gusto. Este es para escuchar a la sombra.", "I'd love to. This one's for listening in the shade.")] },
-        { say: L("¿Y cómo es la trova?", "And what are those ballads like?"),
-          reply: [L("Canciones de amor, casi siempre. Con guitarra, claro.", "Mostly love songs. With a guitar, of course.")] },
+        { say: L("Sí. ¿Me canta un bolero?", "Yes. Could you sing me a bolero?", { g: ["Sí. | ¿Me | canta | un | bolero?", "Yes. | To-me | you-sing | a | bolero?"] }),
+          reply: [L("Con gusto. Este es para escuchar a la sombra.", "I'd love to. This one's for listening in the shade.", { g: ["Con gusto. | Este | es | para | escuchar | a | la | sombra.", "With pleasure. | This-one | is | for | listening | in | the | shade."] })] },
+        { say: L("¿Y cómo es la trova?", "And what are those ballads like?", { g: ["¿Y | cómo | es | la | trova?", "And | how | is | the | ballad music?"] }),
+          reply: [L("Canciones de amor, casi siempre. Con guitarra, claro.", "Mostly love songs. With a guitar, of course.", { g: ["Canciones | de | amor, | casi | siempre. | Con | guitarra, | claro.", "Songs | of | love, | almost | always. | With | guitar, | of course."] })] },
       ],
-      away: L("¡Que disfrute el paseo!", "Enjoy your stroll!"),
+      away: L("¡Que disfrute el paseo!", "Enjoy your stroll!", { g: ["¡Que disfrute | el | paseo!", "May you-enjoy | the | stroll!"] }),
     },
     second: {
-      open: [L("¡Qué gusto {m:verlo|f:verla} por aquí otra vez!", "Good to see you here again!", { spain: "¡Qué alegría {m:verlo|f:verla} por aquí otra vez!" }),
-        L("Soy Chucho. Aquí me dicen Don Chucho.", "I'm Chucho. Around here they call me Don Chucho.")],
+      open: [L("¡Qué gusto {m:verlo|f:verla} por aquí otra vez!", "Good to see you here again!", { g: ["¡Qué | gusto | {m:verlo|f:verla} | por aquí | otra vez!", "What | pleasure | to-see-you | around here | again!"], spain: "¡Qué alegría {m:verlo|f:verla} por aquí otra vez!" }),
+        L("Soy Chucho. Aquí me dicen Don Chucho.", "I'm Chucho. Around here they call me Don Chucho.", { g: ["Soy | Chucho. | Aquí | me | dicen | Don | Chucho.", "I-am | Chucho. | Here | me | they-call | Don | Chucho."] })],
       choices: [
-        { say: L("Mucho gusto, Don Chucho.", "Nice to meet you, Don Chucho."),
-          reply: [L("Igualmente. Da gusto cantar cuando alguien se queda.", "Likewise. It's nice when someone stays to listen.")] },
-        { say: L("¿Hace mucho que canta aquí?", "Have you been singing here long?"),
-          reply: [L("Desde hace años. El kiosco ya me conoce bien.", "For years. The bandstand knows me pretty well by now.")] },
+        { say: L("Mucho gusto, Don Chucho.", "Nice to meet you, Don Chucho.", { g: ["Mucho gusto, | Don | Chucho.", "Nice to meet you, | Don | Chucho."] }),
+          reply: [L("Igualmente. Da gusto cantar cuando alguien se queda.", "Likewise. It's nice when someone stays to listen.", { g: ["Igualmente. | Da gusto | cantar | cuando | alguien | se queda.", "Likewise. | It's a pleasure | to-sing | when | someone | stays."] })] },
+        { say: L("¿Hace mucho que canta aquí?", "Have you been singing here long?", { g: ["¿Hace mucho que | canta | aquí?", "For a long time | you-sing | here?"] }),
+          reply: [L("Desde hace años. El kiosco ya me conoce bien.", "For years. The bandstand knows me pretty well by now.", { g: ["Desde hace | años. | El | kiosco | ya | me | conoce | bien.", "For | years. | The | bandstand | already | me | knows | well."] })] },
       ],
-      away: L("¡Nos vemos en el zócalo!", "See you in the square!"),
+      away: L("¡Nos vemos en el zócalo!", "See you in the square!", { g: ["¡Nos vemos | en | el | zócalo!", "See you | in | the | main square!"] }),
       named: true,
     },
     familiar: {
-      open: [L("¡Buenas! Hoy le toca escoger la canción.", "Hello! You get to pick the song today."),
-        L("¿Un bolero o una de trova?", "A bolero or a ballad?")],
+      open: [L("¡Buenas! Hoy le toca escoger la canción.", "Hello! You get to pick the song today.", { g: ["¡Buenas! | Hoy | le toca | escoger | la | canción.", "Hello! | Today | it's your turn | to-choose | the | song."] }),
+        L("¿Un bolero o una de trova?", "A bolero or a ballad?", { g: ["¿Un | bolero | o | una | de | trova?", "A | bolero | or | one | of | ballad music?"] })],
       choices: [
-        { say: L("Un bolero, por favor.", "A bolero, please."),
-          reply: [L("Con gusto. Este bolero va para usted.", "Of course. This bolero is for you.")] },
-        { say: L("Una de trova, por favor.", "A ballad, please."),
-          reply: [L("Esta se la dedico. Es de aquí, de Yucatán.", "This one's for you. It's from right here in Yucatán.")] },
+        { say: L("Un bolero, por favor.", "A bolero, please.", { g: ["Un | bolero, | por favor.", "A | bolero, | please."] }),
+          reply: [L("Con gusto. Este bolero va para usted.", "Of course. This bolero is for you.", { g: ["Con gusto. | Este | bolero | va para | usted.", "With pleasure. | This | bolero | goes for | you."] })] },
+        { say: L("Una de trova, por favor.", "A ballad, please.", { g: ["Una | de | trova, | por favor.", "One | of | ballad music, | please."] }),
+          reply: [L("Esta se la dedico. Es de aquí, de Yucatán.", "This one's for you. It's from right here in Yucatán.", { g: ["Esta | se | la | dedico. | Es | de | aquí, | de | Yucatán.", "This-one | to-you | it | I-dedicate. | It's | from | here, | from | Yucatán."] })] },
       ],
-      away: L("La canción se queda para otro día.", "I'll save the song for another day."),
+      away: L("La canción se queda para otro día.", "I'll save the song for another day.", { g: ["La | canción | se queda | para | otro | día.", "The | song | stays | for | another | day."] }),
     },
   },
   { id: "r_elotes", kind: "regular",
@@ -54,50 +59,50 @@ export const STREET_MOMENTS: StreetMoment[] = [
     ],
     first: {
       open: { byCast: {
-        a: [L("¡Elotes calientitos! ¿Le sirvo uno?", "Hot corn on the cob! Would you like one?", { spain: "¡Elotes calentitos! ¿Le pongo uno?" })],
-        b: [L("¡Esquites calientitos! ¿Le sirvo un vasito?", "Hot corn in a cup! Would you like some?", { spain: "¡Esquites calentitos! ¿Le pongo un vasito?" })],
+        a: [L("¡Elotes calientitos! ¿Le sirvo uno?", "Hot corn on the cob! Would you like one?", { g: ["¡Elotes | calientitos! | ¿Le | sirvo | uno?", "Ears of corn | nice-and-hot! | For-you | I-serve | one?"], spain: "¡Elotes calentitos! ¿Le pongo uno?" })],
+        b: [L("¡Esquites calientitos! ¿Le sirvo un vasito?", "Hot corn in a cup! Would you like some?", { g: ["¡Esquites | calientitos! | ¿Le | sirvo | un | vasito?", "Corn kernels | nice-and-hot! | For-you | I-serve | a | small cup?"], spain: "¡Esquites calentitos! ¿Le pongo un vasito?" })],
       } },
       choices: [
-        { say: L("Sí, por favor. ¿Cuánto cuesta?", "Yes, please. How much is it?"),
-          reply: [L("Son treinta pesos.", "It's thirty pesos.")] },
-        { say: L("¿Qué le pone?", "What goes on it?"),
-          reply: [L("Mayonesa, queso, chile y limón.", "Mayo, cheese, chili, and lime.", { neutral: "Mayonesa, queso, chile y lima." })] },
+        { say: L("Sí, por favor. ¿Cuánto cuesta?", "Yes, please. How much is it?", { g: ["Sí, | por favor. | ¿Cuánto | cuesta?", "Yes, | please. | How-much | it-costs?"] }),
+          reply: [L("Son treinta pesos.", "It's thirty pesos.", { g: ["Son | treinta | pesos.", "They-are | thirty | pesos."] })] },
+        { say: L("¿Qué le pone?", "What goes on it?", { g: ["¿Qué | le | pone?", "What | on-it | you-put?"] }),
+          reply: [L("Mayonesa, queso, chile y limón.", "Mayo, cheese, chili, and lime.", { g: ["Mayonesa, | queso, | chile | y | limón.", "Mayonnaise, | cheese, | chili | and | lime."], neutral: "Mayonesa, queso, chile y lima." })] },
       ],
       then: {
-        open: [L("¿Con todo?", "Everything on it?")],
+        open: [L("¿Con todo?", "Everything on it?", { g: ["¿Con | todo?", "With | everything?"] })],
         choices: [
-          { say: L("Sí, con todo, por favor.", "Yes, everything, please.") },
-          { say: L("Sin chile, por favor.", "No chili, please.") },
+          { say: L("Sí, con todo, por favor.", "Yes, everything, please.", { g: ["Sí, | con | todo, | por favor.", "Yes, | with | everything, | please."] }) },
+          { say: L("Sin chile, por favor.", "No chili, please.", { g: ["Sin | chile, | por favor.", "Without | chili, | please."] }) },
         ],
-        reply: [L("Con gusto. Aquí tiene.", "Of course. Here you go.")],
+        reply: [L("Con gusto. Aquí tiene.", "Of course. Here you go.", { g: ["Con gusto. | Aquí tiene.", "With pleasure. | Here you go."] })],
       },
-      away: L("¡Hasta otro día!", "See you another day!"),
+      away: L("¡Hasta otro día!", "See you another day!", { g: ["¡Hasta | otro | día!", "Until | another | day!"] }),
     },
     second: {
       open: { byCast: {
-        a: [L("¡Qué gusto que volvió! Soy Don Beto.", "Glad you're back! I'm Don Beto.", { spain: "¡Qué alegría que haya vuelto! Soy Don Beto." }),
-          L("¿Hoy quiere un elote?", "Corn on the cob today?")],
-        b: [L("¡Qué gusto que volvió! Soy Don Beto.", "Glad you're back! I'm Don Beto.", { spain: "¡Qué alegría que haya vuelto! Soy Don Beto." }),
-          L("¿Hoy quiere un vasito de esquites?", "A cup of corn today?")],
+        a: [L("¡Qué gusto que volvió! Soy Don Beto.", "Glad you're back! I'm Don Beto.", { g: ["¡Qué | gusto | que | volvió! | Soy | Don | Beto.", "What | pleasure | that | you-came-back! | I-am | Don | Beto."], spain: "¡Qué alegría que haya vuelto! Soy Don Beto." }),
+          L("¿Hoy quiere un elote?", "Corn on the cob today?", { g: ["¿Hoy | quiere | un | elote?", "Today | you-want | an | ear of corn?"] })],
+        b: [L("¡Qué gusto que volvió! Soy Don Beto.", "Glad you're back! I'm Don Beto.", { g: ["¡Qué | gusto | que | volvió! | Soy | Don | Beto.", "What | pleasure | that | you-came-back! | I-am | Don | Beto."], spain: "¡Qué alegría que haya vuelto! Soy Don Beto." }),
+          L("¿Hoy quiere un vasito de esquites?", "A cup of corn today?", { g: ["¿Hoy | quiere | un | vasito | de | esquites?", "Today | you-want | a | small cup | of | corn kernels?"] })],
       } },
       choices: [
-        { say: L("Sí, por favor. Con poquito chile.", "Yes, please. Just a little chili."),
-          reply: [L("Claro. Solo para darle sabor.", "Sure. Just enough for a little flavor.")] },
-        { say: L("Hoy sin chile, por favor.", "No chili for me today, please."),
-          reply: [L("Claro. Con el limón queda buenísimo.", "Sure. It's really good with lime.", { neutral: "Claro. Con la lima queda buenísimo." })] },
+        { say: L("Sí, por favor. Con poquito chile.", "Yes, please. Just a little chili.", { g: ["Sí, | por favor. | Con | poquito | chile.", "Yes, | please. | With | a little | chili."] }),
+          reply: [L("Claro. Solo para darle sabor.", "Sure. Just enough for a little flavor.", { g: ["Claro. | Solo | para | darle | sabor.", "Of course. | Only | to | give-it | flavor."] })] },
+        { say: L("Hoy sin chile, por favor.", "No chili for me today, please.", { g: ["Hoy | sin | chile, | por favor.", "Today | without | chili, | please."] }),
+          reply: [L("Claro. Con el limón queda buenísimo.", "Sure. It's really good with lime.", { g: ["Claro. | Con | el | limón | queda | buenísimo.", "Of course. | With | the | lime | it-turns-out | really good."], neutral: "Claro. Con la lima queda buenísimo." })] },
       ],
-      away: L("¡Aquí estaré!", "I'll be here!"),
+      away: L("¡Aquí estaré!", "I'll be here!", { g: ["¡Aquí | estaré!", "Here | I'll-be!"] }),
       named: true,
     },
     familiar: {
-      open: [L("¡Buenas! ¿Lo de siempre?", "Hi! The usual?")],
+      open: [L("¡Buenas! ¿Lo de siempre?", "Hi! The usual?", { g: ["¡Buenas! | ¿Lo de siempre?", "Hello! | The usual?"] })],
       choices: [
-        { say: L("Sí, con todo.", "Yes, with everything on it."),
-          reply: [L("Claro. Y un poquito más de queso.", "Sure. And a little extra cheese.")] },
-        { say: L("Hoy con más limón, por favor.", "Extra lime today, please.", { neutral: "Hoy con más lima, por favor." }),
-          reply: [L("Claro. Un chorrito más.", "Sure. An extra squeeze.")] },
+        { say: L("Sí, con todo.", "Yes, with everything on it.", { g: ["Sí, | con | todo.", "Yes, | with | everything."] }),
+          reply: [L("Claro. Y un poquito más de queso.", "Sure. And a little extra cheese.", { g: ["Claro. | Y | un | poquito | más | de | queso.", "Of course. | And | a | little | more | of | cheese."] })] },
+        { say: L("Hoy con más limón, por favor.", "Extra lime today, please.", { g: ["Hoy | con | más | limón, | por favor.", "Today | with | more | lime, | please."], neutral: "Hoy con más lima, por favor." }),
+          reply: [L("Claro. Un chorrito más.", "Sure. An extra squeeze.", { g: ["Claro. | Un | chorrito | más.", "Of course. | A | little squirt | more."] })] },
       ],
-      away: L("¡Nos vemos, que le vaya bien!", "See you! Have a good one!", { spain: "¡Nos vemos, que vaya bien!" }),
+      away: L("¡Nos vemos, que le vaya bien!", "See you! Have a good one!", { g: ["¡Nos vemos, | que le vaya bien!", "See you, | may things go well for you!"], spain: "¡Nos vemos, que vaya bien!" }),
     },
   },
   { id: "r_marquesitas", kind: "regular",
