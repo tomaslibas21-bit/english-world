@@ -133,7 +133,7 @@ export class TownAds {
     let best: { id: string; distance: number } | undefined;
     for (const board of this.boards) {
       const distance = this.readDistance(board, position);
-      if (distance >= Math.min(best?.distance ?? limit, READ_DISTANCE)) continue;
+      if (distance >= Math.min(best?.distance ?? limit, this.reach(board))) continue;
       const dx = board.center.x - position.x, dz = board.center.z - position.z;
       if (dx * Math.sin(heading) + dz * Math.cos(heading) < distance * 0.32) continue;
       best = { id: board.spot.id, distance };
@@ -141,15 +141,22 @@ export class TownAds {
     return best;
   }
 
+  /** How near E / „Skaityti“ reach: a step, or from the board's own reading spot (its approach) where that is further, as
+   *  for shop windows behind a counter and the roadside billboards (b41: some approach spots were out of reach). */
+  private reach(board: AdBoard) {
+    const to = board.spot.approach?.[1];
+    return to ? Math.min(18, Math.max(READ_DISTANCE, Math.hypot(board.center.x - to[0], board.center.z - to[1]) + 0.6)) : READ_DISTANCE;
+  }
+
   private readDistance(board: AdBoard, position: THREE.Vector3) {
     if (board === this.banner || !board.ad || !board.mesh.visible || !this.inZone(board) ||
-        !this.front(board, position) || Math.abs(position.y + 1.4 - board.center.y) > 2.8) return Infinity;
+        !this.front(board, position) || Math.abs(position.y + 1.4 - board.center.y) > (board.spot.kind === "billboard" ? 3.6 : 2.8)) return Infinity;
     return Math.hypot(board.center.x - position.x, board.center.z - position.z);
   }
 
   read(id: string, position: THREE.Vector3) {
     const board = this.boards.find((candidate) => candidate.spot.id === id);
-    return !!board && this.readDistance(board, position) < READ_DISTANCE && this.open(board.ad, position);
+    return !!board && this.readDistance(board, position) < this.reach(board) && this.open(board.ad, position);
   }
 
   click(ray: THREE.Raycaster, position: THREE.Vector3, inSight?: AdFrame["inSight"]) {
