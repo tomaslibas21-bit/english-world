@@ -1,3 +1,5 @@
+import { ContextHint } from "./kit/ContextHint";
+import { dropsPhrase } from "../content/phrase-context";
 // Word popovers save the target or its source sentence. The notebook reviews saved cards helper-first.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -221,9 +223,9 @@ export function WordPopover({ s, index, anchor, onClose, source, portalHost, tar
       <div className="wpop-body">
         <div className="wpop-en" lang={targetLang}>{shown}</div>
         {!dash && word.ipa && <div className="wpop-ipa">{word.ipa}</div>}
-        {dash ? <div className="wpop-none">{L("Atskirai neverčiama – išsaugok visą sakinį.")}</div> : <div className="wpop-lt" lang={helperLang}>{word.lt}</div>}
+        {dash ? <div className="wpop-none">{L("Atskirai neverčiama – išsaugok visą sakinį.")}</div> : <div className="wpop-lt" lang={helperLang}>{word.lt}<ContextHint {...word} /></div>}
         <div className="wpop-acts">
-          {!dash && (wordIn
+          {!dash && !dropsPhrase(word.en, word.lt) && (wordIn
             ? <span className="wpop-in"><Icon name="check" size={16} strokeWidth={2.25} /> {L("Kortelėse")}</span>
             : <button className="btn small" onClick={() => { if (useCards.getState().add({ ...word, sourceLabel, speakerId: source?.speakerId })) setSaved(true); }}><Glyph name="plus" size={16} /> {L("Į korteles")}</button>)}
           {!partial && <PhraseSave sentence={s} situationId={situationId} sourceLabel={sourceLabel} speakerId={source?.speakerId} popover={dash ? "primary" : "soft"} onSaved={() => setSaved(true)} />}
@@ -375,7 +377,7 @@ export function Review({ ids, onExit, onMore }: { ids: string[]; onExit: () => v
         </div>
         <div className={"rv-card" + (shown ? " shown" : "") + (long ? " long" : "")}>
           <div className="rv-label">{L("Pasakyk angliškai")}{source && <span className="rv-sit"> · {sit && <SitIcon id={sit.id} size="1.15em" />} {source}</span>}</div>
-          <div className="rv-lt" lang={EDITION.helper}>{card.lt}</div>
+          <div className="rv-lt" lang={EDITION.helper}>{card.lt}<ContextHint {...card} /></div>
           {shown ? (
             <div className="rv-answer">
               <div className="rv-en-row">
@@ -386,7 +388,7 @@ export function Review({ ids, onExit, onMore }: { ids: string[]; onExit: () => v
               {!isSentence && (
                 <div className="rv-src">
                   <div className="rv-src-en" lang={TL}>{marked(card.sentence.en, card.en)}</div>
-                  <div className="rv-src-lt" lang={EDITION.helper}>{card.sentence.lt}</div>
+                  <div className="rv-src-lt" lang={EDITION.helper}>{card.sentence.lt}<ContextHint {...card.sentence} /></div>
                 </div>
               )}
             </div>

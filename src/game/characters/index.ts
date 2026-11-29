@@ -1,10 +1,10 @@
 // Character factory: the original blocky Character for "blocks", a styled one otherwise.
 import * as THREE from "three";
-import { backpackColor } from "../../content/backpack";
 import type { Look } from "../../content/npcs";
 import { Character, type Anim, type Moment, type Mood } from "./Character";
 import { StyledCharacter } from "./StyledCharacter";
 import type { PoolPose } from "./poolPose";
+import { HERO_COLORS, markPlayerOutfit } from "./heroOutfit";
 import type { NaturalPoseDriver, NaturalRig } from "../talkNatural/contract";
 import { STYLED } from "../style";
 
@@ -85,16 +85,15 @@ export interface GameCharacter {
 /** Soft round shadows under everyone's feet, for the quality without sun shadows. */
 export function setBlobShadows(on: boolean) { Character.blobShadows = on; }
 
-/** The player's look with their backpack, in a colour that stands out from their top (dark navy on warm tops, mustard on
- *  cool ones): no townsperson or NPC carries one, so the player is told apart at a glance. */
+/** Mark the learner for the cotton harbor cap or its matching beach wristband. */
 export function withBackpack(look: Look): Look {
-  return { ...look, backpack: backpackColor(look.top) };
+  return markPlayerOutfit(look, HERO_COLORS.pack);
 }
 
 /** The player's own colours in surf clothes, with only the accessories that stay on in the water. */
 export function surfLook(look: Look): Look {
   const { backpack, carry, phone, ...clothes } = look;
-  return {
+  return markPlayerOutfit({
     ...clothes,
     rash: true,
     sleeves: "short",
@@ -104,7 +103,7 @@ export function surfLook(look: Look): Look {
     flipflops: true,
     shoes: look.skin,
     acc: look.acc?.filter((a) => a === "beard" || a === "mustache" || a === "earrings" || a === "flower"),
-  };
+  });
 }
 
 export function createCharacter(look: Look): GameCharacter {

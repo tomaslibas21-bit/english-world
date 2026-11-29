@@ -1,3 +1,4 @@
+import { standaloneSentence } from "../../content/phrase-context";
 import { PerspectiveCamera, Vector3, type Group } from "three";
 import { flushSync } from "react-dom";
 import { targetLang } from "../../content/gym";
@@ -190,6 +191,14 @@ export class GymMode {
     const rig = this.host.rig;
     const learner = bindActor(player), coach = bindActor(trainer);
     const camera = saveCamera(rig), heading = this.world.heading(), lines = composeLines();
+    const moves = GYM_MOVES.filter((id) => {
+      const line = lines[`gy_${id}`];
+      const sentence = standaloneSentence(line.sentence);
+      if (!sentence) return false;
+      line.sentence = sentence;
+      return true;
+    });
+    if (moves.length < 4) return;
     const prompt = useStore.getState().hud.prompt;
     this.host.prepare();
     const at = GYM_STAGE.player;
@@ -203,7 +212,7 @@ export class GymMode {
     const run: Run = this.run = {
       room, player: learner, trainer: coach, camera, stage,
       points: { player: learner.pose.framePoints(), trainer: coach.pose.framePoints() },
-      frame: null, heading, prompt, lines, round: new GymRound(), sayIt: new SayItRound(), cue: null, unsubscribe: null,
+      frame: null, heading, prompt, lines, round: new GymRound(0, moves), sayIt: new SayItRound(), cue: null, unsubscribe: null,
       elapsed: 0, repQueued: false, answerKey: null, repStart: 0, contact: null, contactUntil: 0, keyAccent: false,
       voice: null, line: null, audible: false, fallback: false, revealed: false, heard: false,
       appliedProgress: null, readyShown: false, leaving: false, done: false,
@@ -267,7 +276,7 @@ export class GymMode {
     if (run.cue?.awarded) return;
     const id = run.round.call.id;
     const target = sayItWords([run.lines[`gy_${id}`].sentence.en],
-      GYM_MOVES.filter((move) => move !== id).map((move) => run.lines[`gy_${move}`].sentence.en));
+      run.round.moves.filter((move) => move !== id).map((move) => run.lines[`gy_${move}`].sentence.en));
     const selected = variety();
     const lang = EDITION.id !== "es" || selected === "default" ? targetLang : selected === "spain" ? "es-ES" : "es-419";
     run.cue = run.sayIt.open({ ...target, lang });
@@ -339,7 +348,7 @@ export class GymMode {
     if (!this.host.canStart(true)) return;
     if (again) {
       this.closeCue(run);
-      run.round = new GymRound(run.round.number + 1);
+      run.round = new GymRound(run.round.number + 1, run.round.moves);
       run.sayIt = new SayItRound();
       this.clearCall(run);
     }

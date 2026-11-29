@@ -80,8 +80,8 @@ export class SeaEntry implements GameMode {
   get padHandoff() { return !!this.mode?.padHandoff; }
   get padDriving() { return !!this.mode?.padDriving; }
   padBack() { return this.mode?.padBack() ?? false; }
-  padTick(input: Parameters<SeaMode["padTick"]>[0]) {
-    if (this.padDriving) this.mode?.padTick(input);
+  padTick(input: Parameters<SeaMode["padTick"]>[0], pressed: number, _released: number, _dt: number, _direction: number, held: number) {
+    if (this.padDriving) { this.mode?.padTick(input); this.mode?.pad(pressed, held); }
   }
   padCancel() { this.mode?.padCancel(); }
 

@@ -422,10 +422,11 @@ export class RoadView {
 
   get motionReduced() { return !!this.reducedMotion?.matches; }
 
-  get windPace() { return this.chaseMotion.pace; }
+  get windPace() { return Math.max(this.chaseMotion.pace, this.chaseMotion.hurry ?? 0); }
   get streakEnvelope() { return this.streakGlow; }
   get boostEnvelope() { return this.chaseMotion.boost; }
   get streakCount() { return this.wind.count; }
+  get surfaceStreakCount() { return this.wind.surfaceCount; }
   get roadTier() { return this.tier; }
   get visibleGhost() { return this.ghost.visible; }
 
@@ -577,6 +578,7 @@ export class RoadView {
     this.wasBoosting = boost;
     this.boostLens = THREE.MathUtils.clamp(this.boostLens + dt / (boost ? 0.18 : -0.9), 0, 1);
     this.chaseMotion.boost = THREE.MathUtils.smoothstep(this.boostLens, 0, 1);
+    this.chaseMotion.hurry = car.hurryFeel;
     this.chaseMotion.pace = pace;
     this.chaseMotion.lift = lift;
     this.chaseMotion.steer = -yaw / ROAD_STEER_YAW;
@@ -676,8 +678,8 @@ export class RoadView {
       this.camera.updateMatrixWorld(true);
     }
     const motion = this.chaseMotion;
-    this.wind.update(this.camera, this.car, distance, motion.pace, motion.boost, this.tier,
-      this.streakGlow, this.braking, this.exhaustFrames > 0, this.sky.light, this.carHalfWidth, this.carRear, motion.reduced);
+    this.wind.update(this.camera, this.car, distance, motion.pace, Math.max(motion.boost, motion.hurry ?? 0), this.tier,
+      this.streakGlow, this.braking, this.exhaustFrames > 0, this.sky.light, this.carHalfWidth, this.carRear, motion.reduced, motion.hurry);
     this.exhaustFrames = Math.max(0, this.exhaustFrames - 1);
     this.throwPaper(time);
     // Finalize the lens and pose once before gate fading, rendering and overlay projection.

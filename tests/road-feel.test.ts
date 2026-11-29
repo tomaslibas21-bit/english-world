@@ -691,6 +691,60 @@ describe("desert presentation tiers", () => {
     wind.dispose();
   });
 
+  it.each(["lite", "rich"] as const)("shows a quiet road-surface cue from the first hurry frames on %s", (tier) => {
+    const wind = new RoadWind(), camera = new PerspectiveCamera(), car = new Object3D(), matrix = new Matrix4();
+    const track = new Track(), vehicle = new RoadCar(), dt = 1 / 60;
+    const gate = new GatePacer(0, 21, new CueClock(1));
+    gate.hurry();
+    try {
+      for (let frame = 0; frame < 6; frame++) {
+        gate.step(dt, vehicle.s);
+        vehicle.drive({ dt, time: frame * dt, x: 0, y: 0, brake: false, blocked: false }, 0, track, undefined, gate);
+        wind.update(camera, car, vehicle.s, 0, 0, tier, 0, false, false, new Color("white"), 1, 2.2, false, vehicle.hurryFeel);
+        expect(wind.surfaceCount).toBe(6);
+        let visible = 0;
+        const ink = wind.mesh.geometry.getAttribute("ink");
+        for (let i = 0; i < wind.surfaceCount; i++) {
+          wind.mesh.getMatrixAt(i, matrix);
+          const position = new Vector3().setFromMatrixPosition(matrix);
+          expect(position.y).toBeCloseTo(point(-position.z).y + 0.025, 5);
+          expect(-position.z).toBeGreaterThan(vehicle.s + 2.9);
+          expect(ink.getW(i)).toBeLessThanOrEqual(0.2);
+          if (ink.getW(i) > 0.01) visible++;
+        }
+        expect(visible).toBeGreaterThanOrEqual(3);
+      }
+      wind.update(camera, car, vehicle.s, 0, 0, tier, 0, false, false, new Color("white"), 1, 2.2, true, vehicle.hurryFeel);
+      expect(wind.surfaceCount).toBe(0);
+    } finally { wind.dispose(); track.dispose(); }
+  });
+
+  it("raises phone contrast on nearby surface streaks during the first hurry beat", () => {
+    const wind = new RoadWind(), phone = new PerspectiveCamera(60, 390 / 844), wide = new PerspectiveCamera(60, 1.6);
+    const car = new Object3D(), matrix = new Matrix4();
+    const draw = (camera: PerspectiveCamera, hurry: number) => {
+      wind.update(camera, car, 0.35, 0, 0, "lite", 0, false, false, new Color("white"), 1, 2.2, false, hurry);
+      const ink = wind.mesh.geometry.getAttribute("ink");
+      return Array.from({ length: wind.surfaceCount }, (_, i) => {
+        wind.mesh.getMatrixAt(i, matrix);
+        return { ahead: -new Vector3().setFromMatrixPosition(matrix).z - 0.35, alpha: ink.getW(i) };
+      });
+    };
+    try {
+      for (const hurry of [0.002, 0.02, 0.08]) {
+        const original = draw(wide, hurry), boosted = draw(phone, hurry);
+        expect(boosted).toHaveLength(6);
+        for (const [i, streak] of boosted.entries()) {
+          expect(streak.ahead).toBe(original[i].ahead);
+          expect(streak.alpha).toBeLessThanOrEqual(0.3);
+          if (streak.ahead < 9) expect(streak.alpha).toBeGreaterThan(2 * original[i].alpha);
+          if (streak.ahead > 18) expect(streak.alpha).toBe(original[i].alpha);
+        }
+      }
+      expect(draw(phone, 1)).toEqual(draw(wide, 1));
+    } finally { wind.dispose(); }
+  });
+
   it("finishes the sideways card collapse before the face reaches its clearance", () => {
     expect(roadCardDock(58, false)).toBe(0);
     expect(roadCardDock(28, false)).toBeGreaterThan(0);

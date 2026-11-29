@@ -2,7 +2,7 @@ import { GameExit } from "./kit/GameExit";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ASK_WAY_LINES, ASK_WAY_NPC, ASK_WAY_SITUATION, ASK_WAY_UI as directions } from "../content/ask-way-lines";
 import { LOCATIONS } from "../content/locations";
-import { PHOTO_THINGS, PHOTO_WALK_SITUATION, PHOTO_WALK_UI as words } from "../content/photo-walk-lines";
+import { PHOTO_GUIDANCE, PHOTO_TARGET_NAMES, PHOTO_THINGS, PHOTO_WALK_SITUATION, PHOTO_WALK_UI as words } from "../content/photo-walk-lines";
 import { HL, L, TL } from "./i18n";
 import { STRINGS } from "./strings";
 import type { PhotoThingId } from "../content/townQuests";
@@ -20,7 +20,7 @@ import { PhraseChooser } from "./kit/PhraseChooser";
 import { PhraseSave } from "./kit/PhraseSave";
 import { FeedbackBadge } from "./kit/FeedbackBadge";
 import { revealPhotoClue } from "./PhotoPrint";
-import { FinderFlash, photoLine, useWalk } from "./PhotoWalkHud";
+import { FinderFlash, Sticker, photoCopy, photoLine, useWalk } from "./PhotoWalkHud";
 
 const act = (name: string, value?: string | boolean) => game?.modeAction("photowalk", name, value);
 const photoSource = { situationId: PHOTO_WALK_SITUATION };
@@ -28,15 +28,6 @@ const directionSource = { situationId: ASK_WAY_SITUATION };
 const stopLabel = STRINGS[`photowalk:${words.quit}`] ?? L(words.quit);
 
 /** An empty page's sticker (public/photowalk/<id>.webp, batch 5 media); the icon until it loads, or if it is missing. */
-function Sticker({ id, icon }: { id: string; icon: string }) {
-  const [state, setState] = useState<"loading" | "ok" | "missing">("loading");
-  return <span className="photo-placeholder" aria-hidden data-sticker={state}>
-    {state !== "ok" && icon}
-    {state !== "missing" && <img src={`${import.meta.env.BASE_URL}photowalk/${id}.webp`} alt="" hidden={state !== "ok"}
-      onLoad={() => setState("ok")} onError={() => setState("missing")} />}
-  </span>;
-}
-
 function PhotoPage({ thing, found }: { thing: typeof PHOTO_THINGS[number]; found: boolean }) {
   const pinned = useTownQuests((s) => s.pinned === thing.id);
   const [showNote, setShowNote] = useState(false);
@@ -55,7 +46,7 @@ function PhotoPage({ thing, found }: { thing: typeof PHOTO_THINGS[number]; found
         <button type="button" className="btn ghost small photo-practice" onClick={() => act("practice", thing.id)}>{L(words.sayOrPick)}</button>
       </>
       : <>
-        <span lang={HL}>{name.nat}</span>
+        <div><strong lang={TL}>{PHOTO_TARGET_NAMES[thing.id].target}</strong><br /><span lang={HL}>{photoCopy(PHOTO_TARGET_NAMES[thing.id].name)}</span></div>
         <div className="photo-page-actions">
           <button type="button" className="btn ghost small" aria-expanded={expanded} onClick={() => {
             act("pin", thing.id);
@@ -128,7 +119,7 @@ function PhotoQuiz() {
     <FinderFlash />
     <section className="photo-sheet photo-quiz" data-rich={richFx()} data-pad-scope="modal" data-pad-phase={quiz.got ? "found" : "quiz"} role="dialog" aria-modal="true" aria-label={title} data-thing={quiz.id}>
       <header>
-        {quiz.jpeg && <img className="photo-preview" src={quiz.jpeg} alt="" width={160} height={120} />}
+        {quiz.jpeg && <img className="photo-quiz-preview" src={quiz.jpeg} alt="" width={160} height={120} />}
         <div className="photo-result" aria-live="polite">
           <h2 lang={HL}>{title}</h2>
           {quiz.got
@@ -140,8 +131,9 @@ function PhotoQuiz() {
       </header>
       {quiz.got ? <>
         <footer>
-          <button type="button" className="btn soft small" onClick={() => act("practice")}>{L(words.sayOrPick)}</button>
-          <button type="button" className="btn small" onClick={() => act("book")}>{L(words.open)}</button>
+          <button type="button" className="btn soft small" onClick={() => act("book")}>{L(words.open)}</button>
+          {quiz.practice ? <button type="button" className="btn small" onClick={() => act("practice")}>{L(words.sayOrPick)}</button>
+            : <button type="button" className="btn small" data-pad-default onClick={() => act("close")}>{photoCopy(PHOTO_GUIDANCE.next)}</button>}
         </footer>
       </> : <>
         <div className="photo-choices">

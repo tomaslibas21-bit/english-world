@@ -1,3 +1,4 @@
+import "../sea-render.test";
 import * as THREE from "three";
 import { expect, it } from "vitest";
 import { OpenSky } from "../../src/game/kit/openSky";

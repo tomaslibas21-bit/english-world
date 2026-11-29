@@ -1,3 +1,4 @@
+import { ContextHint } from "./kit/ContextHint";
 import { L, HL, TL } from "./i18n";
 import { Fragment, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { KIND, type KeepsakeKind } from "../content/keepsakes";
@@ -40,12 +41,12 @@ function Reading({ card, phrase, now, afterRemove }: { card?: Card; phrase?: Pra
     <h3 lang={TL} tabIndex={-1} data-reading-title>{line.en}</h3>
     <button className="nb-reveal" aria-expanded={meaning} onClick={() => setMeaning(!meaning)}>
       {meaning ? L("Slėpti reikšmę") : L("Rodyti reikšmę")}<Icon name={meaning ? "chevronUp" : "chevronDown"} size={15} /></button>
-    {meaning && <p lang={HL} className="nb-meaning">{line.lt}</p>}
+    {meaning && <p lang={HL} className="nb-meaning">{line.lt}<ContextHint {...line} /></p>}
     {card?.ipa && <p className="rv-ipa">{card.ipa}</p>}
     {hasContext && <section className="nb-context">
       <h4>{L("Sakinys, iš kurio išsaugojai kortelę")}</h4>
       <p lang={TL}>{marked(card.sentence.en, card.en)}</p>
-      {meaning && <p lang={HL}>{card.sentence.lt}</p>}
+      {meaning && <p lang={HL}>{card.sentence.lt}<ContextHint {...card.sentence} /></p>}
     </section>}
     <NotebookSound line={card ?? { en: line.en, sentence: { en: line.en, lt: line.lt } }} />
     {card ? <CardTools c={card} now={now} afterRemove={afterRemove} /> :
@@ -221,7 +222,7 @@ export function Notebook({ close }: { close: () => void }) {
             <div className="cd-list">{saved.slice(0, limit).map((c) =>
               <button key={c.id} className="nb-entry cd-row" {...entry(c.id)}>
                 <span className="cd-en" lang={TL}>{c.en}</span>
-                {(!wide || c.id !== card?.id) && <span className="cd-lt" lang={HL}>{c.lt}</span>}
+                {(!wide || c.id !== card?.id) && <span className="cd-lt" lang={HL}>{c.lt}<ContextHint {...c} /></span>}
                 <Source id={c.situationId} label={c.sourceLabel} />
               </button>)}</div>
           </>}
@@ -234,7 +235,7 @@ export function Notebook({ close }: { close: () => void }) {
             {rows.slice(0, limit).map(([id, v], i) => <Fragment key={id}>
               {!source && (!i || rows[i - 1][1].sitId !== v.sitId) && <h3 className="nb-group"><Source id={v.sitId} /></h3>}
               <button className="nb-entry" {...entry(id)}>
-                <span lang={TL}>{v.en}</span><span lang={HL} className="cd-lt">{v.lt}</span>
+                <span lang={TL}>{v.en}</span><span lang={HL} className="cd-lt">{v.lt}<ContextHint {...v} /></span>
                 <small>× {v.count}{keys.has(cardKey(v.en)) && " · " + L("Tavo kortelėse")}</small>
               </button></Fragment>)}
           </>}

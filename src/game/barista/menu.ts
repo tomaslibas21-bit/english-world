@@ -1,3 +1,4 @@
+import { standalonePairs } from "../../content/phrase-context";
 import { BARISTA_MENU, BARISTA_UI, type HintRef, type OrderPiece } from "../../content/barista";
 import { GLOBAL_HINTS } from "../../content/global";
 import type { SituationDef } from "../../content/types";
@@ -32,10 +33,10 @@ export function baristaMenu(cafe: SituationDef) {
     return { id, en: text, lt: e.chip ?? e.lt.split(" | ").map((unit) => unit.split("/")[0]).join(" ") };
   };
   return {
-    size: BARISTA_MENU.size.map((id) => chip("size", id)),
-    drink: BARISTA_MENU.drink.map((id) => chip("drink", id)),
-    milk: [...BARISTA_MENU.milk.map((id) => chip("milk", id)), fixedChip("none", BARISTA_UI.noMilk)],
-    extras: [chip("temp", "iced"), ...BARISTA_MENU.food.map((id) => chip("food", id))],
-    dine: [fixedChip("here", BARISTA_UI.here), fixedChip("togo", BARISTA_UI.toGo)],
+    size: standalonePairs(BARISTA_MENU.size.map((id) => chip("size", id))),
+    drink: standalonePairs(BARISTA_MENU.drink.map((id) => chip("drink", id))),
+    milk: standalonePairs([...BARISTA_MENU.milk.map((id) => chip("milk", id)), fixedChip("none", BARISTA_UI.noMilk)]),
+    extras: standalonePairs([chip("temp", "iced"), ...BARISTA_MENU.food.map((id) => chip("food", id))]),
+    dine: standalonePairs([fixedChip("here", BARISTA_UI.here), fixedChip("togo", BARISTA_UI.toGo)]),
   };
 }

@@ -49,7 +49,7 @@ export function checkLibraryLayer(profile: "sme-en" | "sm-lt", name: string, bro
       player: { root: { position: p } }, zone: { id: "town" }, npcs: [], staff: [], rides: { near: () => null },
       town: { doors: [{ loc: "library", name: LOCATIONS.library.name, outX: p.x, outZ: p.z }] },
       hop: new Hop(), diveK: 0, modes: { prompt: () => null }, routeVisualTarget: () => null,
-      guidanceTarget: () => null, saveAtHudTick: () => {}, enterDoor, exitInterior,
+      quests: { guiding: false }, guidanceTarget: () => null, saveAtHudTick: () => {}, enterDoor, exitInterior,
     });
     vi.spyOn(audio, "sfx").mockImplementation(() => {});
     const lt = profile === "sm-lt";

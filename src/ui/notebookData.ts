@@ -1,3 +1,4 @@
+import { dropsPhrase } from "../content/phrase-context";
 import { EDITION } from "../edition";
 import { L } from "./i18n";
 import { keepsakeFor, type KeepsakeKind } from "../content/keepsakes";
@@ -12,7 +13,7 @@ export type PhraseEntry = [string, PracticedPhrase];
 
 export function practicedRows(phrases: Progress["phrases"], source?: string): PhraseEntry[] {
   const groups = new Map<string, PhraseEntry[]>();
-  const entries = Object.entries(phrases).filter(([, v]) => source === undefined || source === v.sitId);
+  const entries = Object.entries(phrases).filter(([, v]) => (source === undefined || source === v.sitId) && !dropsPhrase(v.en, v.lt));
   for (const entry of entries.sort((a, b) => b[1].last - a[1].last)) {
     const id = entry[1].sitId;
     const group = groups.get(id);

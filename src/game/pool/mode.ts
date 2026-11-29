@@ -21,7 +21,7 @@ import { Wading } from "../water";
 import { rand } from "../world/util";
 import { HOTEL_POOL, HOTEL_POOL_ENABLED, hotelPoolBed, hotelPoolKidY, POOL_CENTER, POOL_CIRCLE, POOL_ENTRY, POOL_KIDS, POOL_SITUATION, type PoolKid } from "../world/pool";
 import { catchPoint, CONTACT_SECONDS, courtPoint, DIRECTION_LOOKBACK, DIRECTION_PULSE, flightPosition, followedDirection, nextFlight, PoolRound, SPLASH_SECONDS, type Direction, type Flight, type PoolEvent, type Receiver } from "./logic";
-import { poolCalls, POOL_EXIT, type PoolCall } from "./calls";
+import { poolCalls, poolCallGloss, POOL_EXIT, type PoolCall } from "./calls";
 import { poolSave, resetPoolUi, usePool } from "./store";
 
 type Phase = "entering" | "opening" | "play" | "closing" | "result";
@@ -338,6 +338,7 @@ class PoolMode implements GameMode {
   }
 
   private showCall(key: PoolCall, hold: number, direction = false) {
+    if (poolCallGloss(key) === null) return;
     const { speaker, text, duration } = poolCalls[key];
     const npc = NPCS[speaker], speed = npc.speed ?? 1;
     const voice = npcVoice(npc);

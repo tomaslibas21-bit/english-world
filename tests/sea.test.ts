@@ -72,6 +72,7 @@ describe("open-water runs", () => {
     for (let i = 0; i < 39; i++) expect(boat.drive(0.05, 0, -1)).toBe(false);
     expect(boat.drive(0.05, 0, -1)).toBe(true);
     const start = boat.heading;
+    expect(start).toBeCloseTo(-Math.PI);
     boat.turnAround();
     for (let i = 0; i < 29; i++) expect(boat.advanceTurn(0.05)).toBe(false);
     expect(boat.advanceTurn(0.05)).toBe(true);
@@ -132,7 +133,7 @@ describe("fallback harbor boats", () => {
 });
 
 describe("the town-to-sea camera", () => {
-  it.each([[1280, 800], [390, 844], [390, 664]])("frames the boat and words at %ix%i", (w, h) => {
+  it.each([[1280, 800], [390, 844], [375, 667], [390, 664], [844, 390]])("frames the boat and words at %ix%i", (w, h) => {
     const portrait = w < h;
     const town = new Group(), mesh = makeBoats()[0], rider = new Group();
     town.add(mesh, rider);
@@ -150,7 +151,7 @@ describe("the town-to-sea camera", () => {
     const env = { sky: new Mesh(), sea: water, fog: new Fog("lightgray", 110, 420),
       hemi: new HemisphereLight(), sun: new DirectionalLight() };
     const ride = { mesh, m: motion, townBoat, phase: 0 };
-    const view = new SeaView(ride, rider, camera, env, new Mesh());
+    const view = new SeaView(ride, rider, camera, env, new Mesh(), portrait || h < 520 ? "lite" : "rich");
     const boat = new SeaBoat(-10, BAY.z0, Math.PI, CRUISE_SPEED);
     view.begin(boat);
     const renderer = { render() {} } as unknown as WebGLRenderer;
@@ -187,7 +188,7 @@ describe("the town-to-sea camera", () => {
         if (ahead < 19 || ahead > 32 || anchors.length !== 3) continue;
         readable ||= anchors.every((a, i) => a.width >= (portrait ? 86 : 100) && a.height >= (portrait ? 15 : 18) * 2.16
           && a.x - a.width / 2 > 0 && a.x + a.width / 2 < w
-          && a.y - a.height / 2 > 155 && a.y + a.height / 2 < h - 135
+          && a.y - a.height / 2 > (h < 520 ? 90 : 155) && a.y + a.height / 2 < h - 135
           && (i === 0 || a.x - a.width / 2 > anchors[i - 1].x + anchors[i - 1].width / 2));
       }
       return readable;
@@ -224,6 +225,37 @@ describe("the town-to-sea camera", () => {
     view.camera.copy(camera);
     view.begin(boat);
     expect(driveThroughGate()).toBe(true);
+    const followingGate = new SeaGate(boat.distance + 60, gate.prompt, boat.startX, boat.worldZ - 60);
+    const tapStep = () => {
+      time += 1 / 60;
+      boat.drive(1 / 60, 0, 0);
+      const ahead = followingGate.distance - boat.distance;
+      view.pose(boat, time, 1 / 60, portrait, ahead);
+      followingGate.pose(time, ahead);
+      view.render(renderer, w, h, followingGate);
+    };
+    for (let frame = 0; frame < 126; frame++) tapStep();
+    let tapMargin = Infinity;
+    for (const direction of [-1, 1]) {
+      boat.nudge(direction);
+      for (let frame = 0; frame < 60; frame++) {
+        tapStep();
+        const hull = view.hullFrame();
+        tapMargin = Math.min(tapMargin, hull.left * w, (1 - hull.right) * w);
+        expect(hull.left * w).toBeGreaterThanOrEqual(8);
+        expect((1 - hull.right) * w).toBeGreaterThanOrEqual(8);
+      }
+      expect(boat.lane).toBe(direction < 0 ? 0 : 1);
+    }
+    process.stdout.write(`Sea ${w}×${h} tap strip: hull clearance ${tapMargin.toFixed(1)} px\n`);
+    followingGate.dispose();
+    const cameraRoll = () => {
+      const matrix = view.camera.matrixWorld.elements;
+      return Math.abs(Math.atan2(matrix[1], matrix[5])) * 180 / Math.PI;
+    };
+    let peakRoll = 0;
+    let peakLag = 0;
+    const straightCamera: number[] = [];
     for (const lane of [0, 2]) {
       boat.steer(lane);
       for (let frame = 0; frame < 40; frame++) {
@@ -231,10 +263,22 @@ describe("the town-to-sea camera", () => {
         boat.drive(0.05, 0, 0);
         view.pose(boat, time, 0.05, portrait);
         view.render(renderer, w, h);
+        peakRoll = Math.max(peakRoll, cameraRoll());
+        peakLag = Math.max(peakLag, Math.abs(view.camera.position.x - boat.worldX));
+        if (lane === 2 && frame >= 30) straightCamera.push(view.camera.position.x);
         assertFittedBoat();
       }
       expect(boat.lane).toBe(lane);
     }
+    expect(peakRoll).toBeGreaterThan(0.25);
+    expect(peakRoll).toBeLessThanOrEqual(0.8);
+    expect(cameraRoll()).toBeLessThan(0.01);
+    expect(peakLag).toBeGreaterThan(1);
+    expect(peakLag).toBeLessThan(3.5);
+    const residuals = straightCamera.slice(1, -1).map((x, i) => x - (straightCamera[i] + straightCamera[i + 2]) / 2);
+    const jitter = Math.sqrt(residuals.reduce((sum, x) => sum + x * x, 0) / residuals.length);
+    expect(jitter * 1000).toBeLessThan(0.3);
+    process.stdout.write(`Sea ${w}×${h} ${view.tier}: camera lag ${peakLag.toFixed(2)} m, straight jitter ${(jitter * 1000).toFixed(3)} mm, roll ${peakRoll.toFixed(3)}°\n`);
 
     boat.turnAround();
     for (let frame = 0; frame < 30; frame++) {

@@ -38,8 +38,8 @@ function seededRandom(seed: number) {
   };
 }
 
-function shuffle(random: () => number) {
-  const deck = [...LOTERIA_DECK];
+function shuffle(random: () => number, cards: readonly LoteriaCard[]) {
+  const deck = [...cards];
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
     [deck[i], deck[j]] = [deck[j], deck[i]];
@@ -62,13 +62,13 @@ export class LoteriaRoundState {
   private hidden = false;
   winner: "learner" | "neighbor" | null = null;
 
-  constructor(readonly index: number, seed: number) {
+  constructor(readonly index: number, seed: number, cards: readonly LoteriaCard[] = LOTERIA_DECK) {
     const random = seededRandom(seed);
     this.kind = roundKind(index);
     this.neighborCanWin = random() < 0.2 && index > 0;
-    this.board = shuffle(random).slice(0, BOARD_SIZE);
-    this.neighbor = shuffle(random).slice(0, BOARD_SIZE);
-    this.deck = shuffle(random);
+    this.board = shuffle(random, cards).slice(0, BOARD_SIZE);
+    this.neighbor = shuffle(random, cards).slice(0, BOARD_SIZE);
+    this.deck = shuffle(random, cards);
   }
 
   get current() { return this.called.at(-1); }

@@ -75,6 +75,7 @@ interface Maneuver {
 export interface Score { waves: number; seconds: number; followed: number; asked: number; falls: number }
 
 export interface SurfHost {
+  cueAvailable?(cue: string): boolean;
   /** Says the cue (now, over anything still being said) and tells how long it lasts (s). */
   say(cue: string): number;
   /** The learner has answered with this line of theirs (`spoken`: aloud, else tapped): how long before she goes on (s;
@@ -637,7 +638,16 @@ export class SurfLogic {
     const cues = this.level === "beginner"
       ? [first, second, "knees", left ? "left_short" : "right_short"]
       : [first, second, "down_face", left ? "turn_left" : "turn_right", this.pick(["up_face", "trick"]), left ? "turn_right" : "turn_left"];
-    this.route = cues.map((cue) => COMMANDS.find((move) => move.cue === cue)!);
+    const available = COMMANDS.filter((move) => (this.level === "advanced" || !move.adv)
+      && (this.host.cueAvailable?.(move.cue) ?? true));
+    this.route = cues.flatMap((cue) => {
+      const planned = COMMANDS.find((move) => move.cue === cue)!;
+      const move = available.find((candidate) => candidate.cue === cue)
+        ?? available.find((candidate) => candidate.act === planned.act && candidate.reason === planned.reason)
+        ?? available.find((candidate) => candidate.act === planned.act)
+        ?? available[0];
+      return move ? [move] : [];
+    });
     this.score.waves++;
     this.nextCue = FIRST_CUE;
     w.white = this.level === "beginner";
