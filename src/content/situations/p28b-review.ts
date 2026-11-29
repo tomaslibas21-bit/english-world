@@ -1556,6 +1556,7 @@ export const review: SituationDef = {
   },
 
   merges: {
+    "let's try": { reason: "grammatical_fusion", split: "let's → leiskime + try → bandyti is a calque; Lithuanian fuses the suggestion into one verb = pabandykime.", minimal: "Two words." },
     "come in": { reason: "lexical_expression", split: "come → ateik + in → į is a literal movement; the invitation = užeik.", minimal: "Two words." },
     "a little": { reason: "lexical_expression", split: "a → — + little → mažas gives “mažas”; the degree adverb = truputį.", minimal: "Two words." },
     "a bit": { reason: "lexical_expression", split: "a → — + bit → gabalėlis is false; the degree adverb = šiek tiek.", minimal: "Two words." },
