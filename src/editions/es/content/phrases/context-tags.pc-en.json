@@ -184,6 +184,11 @@
       "needsContext": true,
       "kind": "lit",
       "hint": "can you come?"
+    },
+    "pc-en:pair:c7136bf03e8f5219f8bf": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "how's it going?"
     }
   },
   "byPair": {
@@ -219,6 +224,7 @@
     "[\"en qué reuniones\",\"which meetings do you mean\"]": "pc-en:pair:e12efcb0f9dde96580d1",
     "[\"para cuál función\",\"which show would you like\"]": "pc-en:pair:288a27c24dff430ef5c8",
     "[\"puedes venir\",\"could you come over\"]": "pc-en:pair:849aa8a4e7783f97e43f",
+    "[\"qué tal\",\"how well\"]": "pc-en:pair:c7136bf03e8f5219f8bf",
     "[\"a la clínica por favor\",\"to the the family clinic please\"]": "pc-en:pair:6430d7318085f5b984e1"
   },
   "byText": {

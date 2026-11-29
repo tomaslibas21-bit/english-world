@@ -543,6 +543,21 @@
       "kind": "lit",
       "hint": "o gal 6 val.?"
     },
+    "pc-lt:pair:ac6b90b708c0b45648a7": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "takus su krevetėmis, prašau."
+    },
+    "pc-lt:pair:4b55447e8f6d1f2adb83": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "tas pats kaip visada"
+    },
+    "pc-lt:pair:3435e6f0ebadcfb1abe7": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "kaip sekasi?"
+    },
     "pc-lt:pair:0ce05a80a7d22fd7e305": {
       "base": "Vokietija"
     },
@@ -5042,6 +5057,36 @@
       "kind": "lit",
       "hint": "jis"
     },
+    "pc-lt:pair:0c35d1e99aaf696f95e5": {
+      "base": "kumbija"
+    },
+    "pc-lt:pair:42c996eb6224930de436": {
+      "base": "fotoaparatas"
+    },
+    "pc-lt:pair:4af731a8117db346a92e": {
+      "base": "karamelinis kremas"
+    },
+    "pc-lt:pair:f4cc6694af77ed96c2a1": {
+      "base": "džiazas"
+    },
+    "pc-lt:pair:7af89630fc0f6b921c9c": {
+      "base": "tortas"
+    },
+    "pc-lt:pair:ab4290d0b9cc53013ce3": {
+      "base": "tortas"
+    },
+    "pc-lt:pair:8c985e3b73b984df13c0": {
+      "base": "planai"
+    },
+    "pc-lt:pair:21a6558db1dbf4859828": {
+      "base": "desertas"
+    },
+    "pc-lt:pair:2889490551fcabeaae94": {
+      "base": "laikrodis"
+    },
+    "pc-lt:pair:3f169fd3271143033ee1": {
+      "base": "ramus"
+    },
     "pc-lt:pair:22a6f02dd92f60e9c320": {
       "needsContext": true,
       "kind": "lit",
@@ -5335,6 +5380,9 @@
     "[\"es la sala 4\",\"ar tai 4 ieji vartai\"]": "pc-lt:pair:d7ab46ca5984e5c3432c",
     "[\"estoy en la sala correcta\",\"ar esu prie tinkamų vartų\"]": "pc-lt:pair:15e092385291ca42b099",
     "[\"qué tal a las seis\",\"o gal 18 val\"]": "pc-lt:pair:5ee75847f4ef728835c2",
+    "[\"los tacos de camarón por favor\",\"tortilijas su krevetėmis prašau\"]": "pc-lt:pair:ac6b90b708c0b45648a7",
+    "[\"lo de siempre\",\"tai ką vilkiu visada\"]": "pc-lt:pair:4b55447e8f6d1f2adb83",
+    "[\"qué tal\",\"kaip gerai\"]": "pc-lt:pair:3435e6f0ebadcfb1abe7",
     "[\"alemania\",\"vokietijoje\"]": "pc-lt:pair:0ce05a80a7d22fd7e305",
     "[\"alemania\",\"vokietijos\"]": "pc-lt:pair:cfd05150a5c9527129df",
     "[\"alemania\",\"vokietiją\"]": "pc-lt:pair:3202cdfdbd033dc73471",
@@ -6592,6 +6640,16 @@
     "[\"él\",\"jo\"]": "pc-lt:pair:8408950d3a8577f5a8ff",
     "[\"él\",\"juo\"]": "pc-lt:pair:44e7db159a60c43a1f8c",
     "[\"él\",\"jį\"]": "pc-lt:pair:ede73b49a7dfcd1efd8b",
+    "[\"cumbia\",\"kumbijai\"]": "pc-lt:pair:0c35d1e99aaf696f95e5",
+    "[\"cámara\",\"fotoaparato\"]": "pc-lt:pair:42c996eb6224930de436",
+    "[\"flan\",\"karameliniu kremu\"]": "pc-lt:pair:4af731a8117db346a92e",
+    "[\"jazz\",\"džiazui\"]": "pc-lt:pair:f4cc6694af77ed96c2a1",
+    "[\"pastel\",\"torte\"]": "pc-lt:pair:7af89630fc0f6b921c9c",
+    "[\"pastel\",\"tortu\"]": "pc-lt:pair:ab4290d0b9cc53013ce3",
+    "[\"planes\",\"planus\"]": "pc-lt:pair:8c985e3b73b984df13c0",
+    "[\"postre\",\"desertą\"]": "pc-lt:pair:21a6558db1dbf4859828",
+    "[\"reloj\",\"laikrodžio\"]": "pc-lt:pair:2889490551fcabeaae94",
+    "[\"tranquilo\",\"ramaus\"]": "pc-lt:pair:3f169fd3271143033ee1",
     "[\"como a las dos de la tarde\",\"apie 14 val\"]": "pc-lt:pair:22a6f02dd92f60e9c320",
     "[\"hasta las dos por favor\",\"iki 14 val prašau\"]": "pc-lt:pair:7a6008cb38157ca8bb41",
     "[\"claro que sí aquí estoy hasta las dos\",\"žinoma būsiu čia iki 14 val\"]": "pc-lt:pair:778ad1b4e65042b18012",
