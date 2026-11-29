@@ -66,6 +66,12 @@ it("keeps the board approaches clear and the advertised places on the map", asyn
       const right = new THREE.Vector3(normal.z, 0, -normal.x);
       const blockers = new Set<string>();
       const flat = spot.kind === "wall" || spot.kind === "bus-back";
+      if (spot.kind === "wall") {
+        // Ground-floor sash head is 2.715 m. The trattoria's next sill starts at
+        // 4.23 m and the one-storey cantina's cornice starts at 4.85 m.
+        expect(spot.position[1] - spot.size[1] / 2).toBeGreaterThan(2.715);
+        expect(spot.position[1] + spot.size[1] / 2).toBeLessThan(spot.id === "trattoria-wall" ? 4.23 : 4.85);
+      }
       for (const x of [-0.45, -0.25, 0, 0.25, 0.45]) for (const y of [-0.45, -0.25, 0, 0.25, 0.45]) {
         const point = center.clone().addScaledVector(normal, flat ? 0.002 : 0.035)
           .addScaledVector(right, x * spot.size[0]);

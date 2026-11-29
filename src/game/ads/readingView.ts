@@ -14,7 +14,7 @@ export function readingFrameSize(spot: AdSpot, { width, height, phone }: Reading
   const portrait = phone && height > width;
   return {
     maxWidth: phone ? (portrait ? spot.portraitWidth ?? 0.80 : 0.70) : 0.78,
-    maxHeight: phone ? (portrait ? 0.62 : 0.76) : spot.desktopReading?.height ?? 0.45,
+    maxHeight: phone ? (portrait ? 0.62 : spot.kind === "wall" ? 0.65 : 0.76) : spot.desktopReading?.height ?? 0.45,
   };
 }
 

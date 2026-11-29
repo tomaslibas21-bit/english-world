@@ -16,11 +16,19 @@ export const MIN_PRINT_SCALE = 0.92;
 // A cap is about 0.716 em. Keep a little extra room for painted outlines.
 export const MIN_WORD_GAP = 0.3 / 0.716;
 export const MURAL_GLOSS_CAP_PX = 14 * 0.716;
+export const MURAL_TARGET_GAP_PX = 4.5;
+export const MURAL_ROW_GAP_PX = 8.5;
 export type PrintRole = keyof typeof PRINT_TARGETS;
 
 interface Rect { x: number; y: number; width: number; height: number }
 interface PrintWord { role: PrintRole; text: string; x: number; baseline: number; width: number; cap: number; scale: number }
 type Measure = (text: string, gloss: boolean) => number;
+
+// The trattoria's window band needs shorter copy for these two exchanges.
+const TRATTORIA_SHORT_COPY: Record<string, AdText> = {
+  "pc-ad-003": { es: "Viene | con | tortillas.", en: "Comes | with | tortillas.", lt: "Ateina | su | tortilijomis." },
+  "pc-ad-013": { es: "Más despacio, | por favor.", en: "More slowly, | please.", lt: "Lėčiau, | prašau." },
+};
 
 export const printWidth = (spot: AdSpot) => PRINT_HEIGHT * spot.size[0] / spot.size[1];
 
@@ -60,7 +68,9 @@ function interlinear(line: AdText | undefined, target: "es" | "en", gloss: (line
   });
 }
 
-function rows(words: ReturnType<typeof interlinear>, role: "headline" | "subline", cap: number, maxWidth: number, mural: boolean) {
+function rows(words: ReturnType<typeof interlinear>, role: "headline" | "subline", cap: number, maxWidth: number,
+  muralPixels = 0) {
+  const mural = muralPixels > 0;
   const glossCap = cap * 0.65;
   const gap = cap * MIN_WORD_GAP / MIN_PRINT_SCALE;
   const result: PrintWord[] = [];
@@ -71,7 +81,9 @@ function rows(words: ReturnType<typeof interlinear>, role: "headline" | "subline
     let x = (maxWidth - width) / 2;
     const hasGloss = columns.some((column) => column.gloss);
     const targetBaseline = y + cap * 1.10;
-    const glossBaseline = mural ? targetBaseline + cap * 0.08 + glossCap * 1.25 : y + cap * 1.93;
+    // Include descenders and half the target stroke before the clear strip gap.
+    const stripTop = mural ? targetBaseline + cap * 0.28 + (MURAL_TARGET_GAP_PX + 0.5) / muralPixels : 0;
+    const glossBaseline = mural ? stripTop + glossCap * 1.26 : y + cap * 1.93;
     if (mural && hasGloss) {
       const stripWidth = Math.min(maxWidth, width + glossCap * 0.36);
       strips.push({ x: (maxWidth - stripWidth) / 2, y: glossBaseline - glossCap * 1.26,
@@ -84,7 +96,8 @@ function rows(words: ReturnType<typeof interlinear>, role: "headline" | "subline
         text: column.gloss, x: center, baseline: glossBaseline, width: column.width, cap: glossCap, scale: 1 });
       x += column.width + gap;
     }
-    y += hasGloss ? cap * (mural ? 2.24 : 2.13) : cap * 1.36;
+    y = mural && hasGloss ? stripTop + glossCap * 1.60 + MURAL_ROW_GAP_PX / muralPixels :
+      y + (hasGloss ? cap * 2.13 : cap * 1.36);
     count++;
     columns = [];
     width = 0;
@@ -100,7 +113,7 @@ function rows(words: ReturnType<typeof interlinear>, role: "headline" | "subline
     columns.push(...group.map((word) => ({ ...word, width: word.advance * cap })));
   }
   if (columns.length) finish();
-  return { words: result, strips, height: y, count };
+  return { words: result, strips, height: y - (mural && strips.length ? MURAL_ROW_GAP_PX / muralPixels : 0), count };
 }
 
 /** Resting portrait-phone follow arm from the playable approach, on level ground. */
@@ -142,7 +155,8 @@ export function layoutBoardPrint(spot: AdSpot, ad: Ad, target: "es" | "en", glos
   const pxPerCap = walking ? printReadability(spot, [{ role: "headline", text: "H", x: width / 2,
     baseline: PRINT_HEIGHT / 2, width: 0, cap: 1, scale: 1 }], normalPhoneCamera(spot)).headline! : 0;
   const headline = interlinear(ad.headline, target, gloss, measure);
-  const subline = interlinear(ad.lines[0], target, gloss, measure);
+  const copyLine = spot.id === "trattoria-wall" ? TRATTORIA_SHORT_COPY[ad.id] ?? ad.lines[0] : ad.lines[0];
+  const subline = interlinear(copyLine, target, gloss, measure);
   const titleRows = new Map<string, ReturnType<typeof rows>>();
   const copyRows = new Map<string, ReturnType<typeof rows>>();
   const pad = PRINT_HEIGHT * 0.018;
@@ -152,7 +166,7 @@ export function layoutBoardPrint(spot: AdSpot, ad: Ad, target: "es" | "en", glos
   const top = spot.signature === "top" ? band + pad : pad;
   const bottom = spot.signature === "top" ? PRINT_HEIGHT - pad : PRINT_HEIGHT - band - pad;
   const pictureAspect = spot.id === "library-door" && ad.open?.kind === "book" ? 0.65 : 1;
-  const minimumPicture = mural ? 0.40 : walking ? 0.24 : spot.stand || spot.kind === "poster" ? 0.40 : 0.31;
+  const minimumPicture = mural ? 0.28 : walking ? 0.24 : spot.stand || spot.kind === "poster" ? 0.40 : 0.31;
   const { maxWidth, maxHeight } = readingFrameSize(spot, PHONE_VIEW);
   const readingPxPerCap = Math.min(PHONE_VIEW.width * maxWidth / width, PHONE_VIEW.height * maxHeight / PRINT_HEIGHT);
 
@@ -165,9 +179,9 @@ export function layoutBoardPrint(spot: AdSpot, ad: Ad, target: "es" | "en", glos
     const copyKey = `${cap * ratio}:${sideWidth / squeeze}`;
     let title = titleRows.get(titleKey);
     let copy = copyRows.get(copyKey);
-    if (!title) titleRows.set(titleKey, title = rows(headline, "headline", cap, titleW / squeeze, mural));
-    if (!copy) copyRows.set(copyKey, copy = rows(subline, "subline", cap * ratio, sideWidth / squeeze, mural));
-    const copyTop = title.height + pad * 0.38;
+    if (!title) titleRows.set(titleKey, title = rows(headline, "headline", cap, titleW / squeeze, mural ? readingPxPerCap : 0));
+    if (!copy) copyRows.set(copyKey, copy = rows(subline, "subline", cap * ratio, sideWidth / squeeze, mural ? readingPxPerCap : 0));
+    const copyTop = title.height + (mural ? MURAL_ROW_GAP_PX / readingPxPerCap : pad * 0.38);
     const textHeight = copyTop + copy.height;
     const room = bottom - top;
     const left = side ? pad + available - sideWidth : (width - sideWidth) / 2;
@@ -193,10 +207,10 @@ export function layoutBoardPrint(spot: AdSpot, ad: Ad, target: "es" | "en", glos
 
   let best = candidate(mural ? 0.28 : 0, false, 12, 0.6, 1);
   const ratios = walking ? [0.80, 0.70, 0.60, 0.50, 0.42, 0.35, 0.28] : [0.90, 0.85, 0.80, 0.74, 0.70, 0.65, 0.60];
-  const sides = mural ? [0.24, 0.28, 0.33, 0.38] : textWidth ? [0] : [0, 0.34, 0.36, 0.43, 0.50, 0.58];
+  const sides = mural ? [0.16, 0.18, 0.20, 0.24, 0.28] : textWidth ? [0] : [0, 0.34, 0.36, 0.43, 0.50, 0.58];
   for (let cap = walking ? 238 : 194; cap >= 40; cap -= walking ? 4 : 2) {
     for (const side of sides) for (const squeeze of [1, MIN_PRINT_SCALE]) {
-      for (const ratio of ratios) for (const hybrid of side && !mural ? [false, true] : [false]) {
+      for (const ratio of ratios) for (const hybrid of side && (!mural || !walking) ? [false, true] : [false]) {
         const layout = candidate(side, hybrid, cap, ratio, squeeze);
         if (layout.score > best.score) best = layout;
       }
@@ -211,6 +225,7 @@ export function layoutBoardPrint(spot: AdSpot, ad: Ad, target: "es" | "en", glos
       .concat(best.copy.words.map((word) => place(word, best.copyX, best.copyY))),
     glossStrips: best.title.strips.map((strip) => placeStrip(strip, best.titleX, best.titleY))
       .concat(best.copy.strips.map((strip) => placeStrip(strip, best.copyX, best.copyY))),
+    targetOutline: mural ? 1 / readingPxPerCap : 0,
     pictureArea: best.pictureArea,
     signature: best.signature,
   };

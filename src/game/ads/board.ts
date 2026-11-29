@@ -232,7 +232,7 @@ export class AdBoard {
       ctx.fillStyle = gloss ? (wall ? MURAL_GLOSS_INK : GLOSS_INK) : (wall ? wallInk : INK);
       if (wall && !gloss) {
         ctx.strokeStyle = this.spot.wallPaint?.shadow ?? "#45251c";
-        ctx.lineWidth = cap * 0.16;
+        ctx.lineWidth = this.print!.targetOutline;
         ctx.lineJoin = "round";
         ctx.strokeText(text, 0, 0);
       }

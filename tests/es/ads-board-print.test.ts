@@ -120,6 +120,43 @@ it("uses the full copy area and keeps both glosses at least 16 CSS px on desktop
   expect(misses).toEqual([]);
 }, 30000);
 
+it("separates mural target ink, gloss strips and bilingual rows in the settled phone view", async () => {
+  const { cameras } = await (readingFrames ??= captureReadingFrames());
+  const report = [];
+  for (const spot of boards.filter(({ kind }) => kind === "wall")) {
+    const camera = cameras.get(spot.id)!;
+    let targetGap = Infinity, rowGap = Infinity, outlineMin = Infinity, outlineMax = 0;
+    const pixels = (x: number, y: number) => {
+      const p = adPrintPoint(spot, x / printWidth(spot), y / PRINT_HEIGHT).project(camera);
+      return (1 - p.y) * READING_VIEWPORTS.portrait.height / 2;
+    };
+    for (const ad of (await loadAds()).filter(({ spots }) => spots.includes(spot.kind))) {
+      const print = layoutBoardPrint(spot, ad, EDITION.id);
+      const targets = print.words.filter(({ role }) => role === "headline" || role === "subline");
+      for (const strip of print.glossStrips) {
+        const row = targets.filter(({ baseline }) => baseline < strip.y).sort((a, b) => b.baseline - a.baseline)[0];
+        const bottom = row.baseline + row.cap * 0.28 + print.targetOutline / 2;
+        for (const x of [strip.x, strip.x + strip.width]) targetGap = Math.min(targetGap, pixels(x, strip.y) - pixels(x, bottom));
+        const next = targets.filter(({ baseline, cap }) => baseline - cap > strip.y + strip.height)
+          .sort((a, b) => a.baseline - a.cap - (b.baseline - b.cap))[0];
+        if (next) for (const x of [strip.x, strip.x + strip.width]) rowGap = Math.min(rowGap,
+          pixels(x, next.baseline - next.cap - print.targetOutline / 2) - pixels(x, strip.y + strip.height));
+      }
+      for (const word of targets) {
+        const outline = pixels(word.x, word.baseline + print.targetOutline) - pixels(word.x, word.baseline);
+        outlineMin = Math.min(outlineMin, outline);
+        outlineMax = Math.max(outlineMax, outline);
+      }
+    }
+    report.push({ spot: spot.id, targetGap, rowGap, outlineMin, outlineMax });
+    expect(targetGap, spot.id).toBeGreaterThanOrEqual(4);
+    expect(rowGap, spot.id).toBeGreaterThanOrEqual(8);
+    expect(outlineMin, spot.id).toBeGreaterThanOrEqual(0.8);
+    expect(outlineMax, spot.id).toBeLessThanOrEqual(1.2);
+  }
+  console.table(report);
+}, 30000);
+
 function printTexelDensity(spot: typeof boards[number], camera: PerspectiveCamera, { width, height, dpr }: typeof READING_VIEWPORTS.portrait) {
   const project = (u: number, v: number) => {
     const p = adPrintPoint(spot, u, v).project(camera);
@@ -165,7 +202,13 @@ it("prints readable interlinear text for every eligible board ad on a portrait p
         if (pixels < minimum) misses.push(`${spot.id} ${ad.id} ${role}: ${pixels.toFixed(2)}`);
         if (pixels < (worst.get(role)?.pixels ?? Infinity)) worst.set(role, { pixels, ad: ad.id });
       }
-      const printed = adSentences(ad).slice(0, 2);
+      const sentences = adSentences(ad);
+      const shortCopy = spot.id === "trattoria-wall" ? {
+        "pc-ad-003": { es: "Viene | con | tortillas.", en: "Comes | with | tortillas.", lt: "Ateina | su | tortilijomis." },
+        "pc-ad-013": { es: "Más despacio, | por favor.", en: "More slowly, | please.", lt: "Lėčiau, | prašau." },
+      }[ad.id] : undefined;
+      const printed = [sentences[0], shortCopy ? adSentences({ ...ad, lines: [{ ...ad.lines[0], ...shortCopy }] })[1] : sentences[1]];
+      if (shortCopy) expect(new Set(layout.words.filter(({ role }) => role === "subline").map(({ baseline }) => baseline)).size).toBe(1);
       printed.forEach(({ units }, index) => {
         const role = index === 0 ? "headline" : "subline";
         const target = layout.words.filter((word) => word.role === role);
@@ -188,8 +231,8 @@ it("prints readable interlinear text for every eligible board ad on a portrait p
         expect(print.glossStrips.length).toBe(spot.kind === "wall" ? glossRows.size : 0);
         if (spot.kind === "wall") for (const gloss of print.words.filter(({ role }) => role.endsWith("Gloss"))) {
           const role = gloss.role === "headlineGloss" ? "headline" : "subline";
-          const target = print.words.find((word) => word.role === role && word.x === gloss.x &&
-            Math.abs(gloss.baseline - word.baseline - word.cap * 0.08 - gloss.cap * 1.25) < 1e-6);
+          const target = print.words.filter((word) => word.role === role && word.x === gloss.x && word.baseline < gloss.baseline)
+            .sort((a, b) => b.baseline - a.baseline)[0];
           expect(target).toBeDefined();
           expect(print.glossStrips.some(({ x, y, width, height }) => x <= gloss.x - gloss.width / 2 + 1e-6 &&
             x + width >= gloss.x + gloss.width / 2 - 1e-6 && y <= gloss.baseline - gloss.cap && y + height >= gloss.baseline)).toBe(true);

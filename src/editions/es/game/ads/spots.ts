@@ -14,15 +14,15 @@ const lucia = BUILDINGS.find(({ loc }) => loc === "trattoria")!;
 const cantina = BUILDINGS.find(({ loc }) => loc === "pool-hall")!;
 
 export const AD_SPOTS: readonly AdSpot[] = [
-  // In the blank stucco course between the rear window rows, 2.8–4.3 m above the patio.
-  { id: "trattoria-wall", kind: "wall", position: [lucia.x - 0.6, 3.51, lucia.z + lucia.d / 2 + 0.008],
-    facing: 0, size: [3.28, 1.30], near: "trattoria", distance: 6.9, eyeHeight: 2.75, viewYaw: 0.24,
+  // Window trim bounds the blank rear stucco at 2.715–4.23 m.
+  { id: "trattoria-wall", kind: "wall", position: [lucia.x - 0.6, 3.47, lucia.z + lucia.d / 2 + 0.008],
+    facing: 0, size: [3.28, 1.48], near: "trattoria", distance: 6.9, eyeHeight: 2.75, viewYaw: 0.24,
     portraitReading: { distance: 4.8, eyeHeight: 3.15 }, portraitWidth: 0.89,
     wallPaint: { ink: "#fff6db", shadow: "#45251c" },
     approach: [[-43.9, 17.8], [-43.0, 16.5]] },
   // East elevation, above the sash heads and below the parapet. The west side has the tree in its path.
-  { id: "pool-hall-wall", kind: "wall", position: [cantina.x + cantina.w / 2 + 0.008, 3.54, cantina.z - 0.2],
-    facing: east, size: [3.20, 1.32], near: "pool-hall", distance: 7.0, eyeHeight: 2.75, viewYaw: -0.22,
+  { id: "pool-hall-wall", kind: "wall", position: [cantina.x + cantina.w / 2 + 0.008, 3.60, cantina.z - 0.2],
+    facing: east, size: [3.20, 1.716], near: "pool-hall", distance: 7.0, eyeHeight: 2.75, viewYaw: -0.22,
     portraitReading: { distance: 4.6, eyeHeight: 3.15 }, portraitWidth: 0.88,
     wallPaint: { ink: "#fff6db", shadow: "#45251c" },
     approach: [[-4.7, 20.3], [-6.90, 22.0]] },
