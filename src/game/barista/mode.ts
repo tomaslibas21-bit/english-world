@@ -274,7 +274,8 @@ class BaristaMode implements GameMode {
     ui({
       customer: shift.step === "intro" || shift.step === "closing" ? 0 : shift.index + 1,
       step: shift.step, built: { ...shift.built },
-      highlight: fix?.chip ?? (guided && shift.help === 0 ? shift.currentPiece : null),
+      // Owner, 29 Nov: guided customers light up the row to choose from, never the answer chip itself.
+      highlight: fix?.chip ?? null,
       repair: !!fix,
       correctionSelected: fix?.selected ?? null,
       tray, trayPhrases,
