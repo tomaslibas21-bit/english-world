@@ -1347,7 +1347,11 @@ function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas, board
     add(new THREE.PlaneGeometry(1.4, 2.5).rotateY(s < 0 ? Math.PI : 0)
       .translate(ex, 1.25, gz + s * 0.3), GREY[1]);
   }
-  for (let k = 0; k < 3; k++) add(box(1.4, 0.26, 3.2 - k * 0.7, ex, 2.63 + k * 0.26, R.gate), GREY[k % 2 ? 0 : 2]);
+  for (let k = 0; k < 3; k++) {
+    const depth = 3.2 - k * 0.7, bottom = 2.5 + k * 0.26, height = 0.26;
+    add(box(1.4, height, depth, ex, bottom + height / 2, R.gate), GREY[k % 2 ? 0 : 2]);
+    if (col) Object.assign(col.addBox(x + ex, z + R.gate, 1.4, depth), { bottom, top: bottom + height });
+  }
   // the south wall and the west wall, broken here and there
   const sx0 = R.w - 1.4, sx1 = R.e + 1.4, nS = 11;
   for (let i = 0; i < nS; i++) { const len = (sx1 - sx0) / nS; wall(sx1 - (i + 0.5) * len, R.s + 0.7, len, i === 4 || i === 8 ? 0.75 + q() * 0.2 : 1.2 + q() * 0.8, false, i); }
@@ -1377,9 +1381,12 @@ function ruinsSite(parts: Part[], x: number, z: number, atlas?: SignAtlas, board
   add(box(P.w - 0.2, P.h - 0.1, P.w - 0.2, P.x, (P.h - 0.1) / 2, P.z), GREY[0]);
   add(box(P.w, 0.12, P.w, P.x, P.h - 0.06, P.z), GREY[2]);
   solid(P.x, P.z, P.w, P.w, P.h);
-  const bx = P.x + P.w / 2 - 0.2, bz = P.z + P.w / 2 + 0.5;
-  add(box(0.9, 0.3, 0.9, bx, 0.15, bz).rotateY(0.02), "#8d8778");
-  solid(bx, bz, 0.88, 0.88, 0.3);
+  // Keep the stone in its visible position and apply its heading about its own centre.
+  const [width, height, depth, heading] = [0.9, 0.3, 0.9, 0.02];
+  const center = new THREE.Vector3(P.x + P.w / 2 - 0.2, height / 2, P.z + P.w / 2 + 0.5)
+    .applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
+  add(new THREE.BoxGeometry(width, height, depth).rotateY(heading).translate(center.x, center.y, center.z), "#8d8778");
+  if (col) Object.assign(col.addBox(x + center.x, z + center.z, width, depth), { heading, top: height });
   // the stela: a carved slab on its base, its glyph blocks and what is left of its red, a small board beside it
   const T = R.stela;
   add(box(1.3, 0.3, 0.9, T.x, 0.15, T.z), GREY[1]);

@@ -220,7 +220,7 @@ export function rand(seed: number) {
  *  `vault`: the top of a sparse or instanced prop,
  *  supplied by its builder when the height sampler cannot reliably read it. It gives clearance only.
  *  `deckRail` and `carRim` mark barriers for the car-water collision sweep. */
-export interface AABB { minX: number; minZ: number; maxX: number; maxZ: number; tag?: string; split?: boolean; top?: number; vault?: number; deckRail?: boolean; carRim?: boolean }
+export interface AABB { minX: number; minZ: number; maxX: number; maxZ: number; tag?: string; split?: boolean; top?: number; bottom?: number; heading?: number; vault?: number; deckRail?: boolean; carRim?: boolean }
 export interface CircleCollider { x: number; z: number; r: number; tag?: string; split?: boolean; vault?: number; npc?: string; extra?: boolean }
 
 export interface OrientedBox { x: number; z: number; heading: number; hl: number; hw: number }
@@ -267,7 +267,11 @@ export class Colliders {
   resolve(p: THREE.Vector3, r: number, jumper = false, openTownEdge = false, ignoreSea = false) {
     for (let iter = 0; iter < 2; iter++) {
       for (const b of this.boxes) {
-        if ((jumper && b.split) || ((jumper || ignoreSea) && b.tag === "sea") || (openTownEdge && b.tag === "town-edge")) continue;
+        if (b.bottom !== undefined || (jumper && b.split) || ((jumper || ignoreSea) && b.tag === "sea") || (openTownEdge && b.tag === "town-edge")) continue;
+        if (b.heading !== undefined) {
+          pushOutOfBox(p, r, (b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2, b.heading, (b.maxZ - b.minZ) / 2, (b.maxX - b.minX) / 2);
+          continue;
+        }
         const cx = Math.max(b.minX, Math.min(p.x, b.maxX));
         const cz = Math.max(b.minZ, Math.min(p.z, b.maxZ));
         const dx = p.x - cx, dz = p.z - cz;
@@ -298,7 +302,7 @@ export class Colliders {
     }
   }
   blocked(x: number, z: number, r: number) {
-    for (const b of this.boxes) if (x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r) return true;
+    for (const b of this.boxes) if (b.bottom === undefined && x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r) return true;
     for (const c of this.circles) { const dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz < (r + c.r) ** 2) return true; }
     return this.blockedByOrientedBox(x, z, r);
   }

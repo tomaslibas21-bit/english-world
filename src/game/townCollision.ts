@@ -25,7 +25,7 @@ export function townCameraSkip(town: Town) {
 
 export function buildTownField(town: Town) {
   const field = OcclusionField.fromObject(town.group, TOWN_FIELD_BOUNDS, { skip: townCameraSkip(town) });
-  field.fillFootprints(town.colliders.boxes, town.colliders.circles);
+  field.fillFootprints(town.colliders.boxes.filter(b => b.bottom === undefined), town.colliders.circles);
   return field;
 }
 

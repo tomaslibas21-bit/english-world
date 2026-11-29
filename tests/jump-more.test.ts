@@ -1,4 +1,4 @@
-import { auditLandings, jumpBeside } from "./support/landing-audit";
+import { crossLedge, LandingAudit, jumpBeside } from "./support/landing-audit";
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 import { climbAudit } from "../src/dev/climbAudit";
@@ -7,13 +7,13 @@ import { groundsBounds } from "../src/game/cave/grounds";
 import { GATES } from "../src/game/cave/plan";
 import { buildCaveZone } from "../src/game/cave/zone";
 import { CLIMB, Ledges } from "../src/game/ledges";
-import { Hop } from "../src/game/movement";
+import { followsTerrain, Hop } from "../src/game/movement";
 import { OcclusionField } from "../src/game/occlusion";
 import { Rides, type RideHost } from "../src/game/rides/Rides";
 import { floorY } from "../src/game/water";
 import { getInterior, INTERIOR_IDS } from "../src/game/world/interiors";
 import { WORLD } from "../src/game/world/layout";
-import { ruinsBounds } from "../src/game/world/mexican";
+import { RUINS, ruinsBounds } from "../src/game/world/mexican";
 import { HOTEL_POOL } from "../src/game/world/pool";
 import { THEME } from "../src/game/world/theme";
 import { buildTown, buildTownLedges } from "../src/game/world/town";
@@ -59,6 +59,24 @@ it("lands on the reachable surfaces of every parked car model", () => {
 });
 
 describe("jumping over and onto low props", () => {
+  it("checks headroom above authored tops and detects a missing source surface", () => {
+    const { group, col, add } = scene();
+    add(boxGeo(1, 0.6, 1, 0, 0.3, 0));
+    add(boxGeo(0.5, 0.1, 1, 0.25, 2, 0));
+    col.addBox(0, 0, 1, 1).top = 0.6;
+    col.addBox(4, 0, 1, 1).top = 0.6;
+    const geometry = new LandingAudit();
+    const led = Ledges.build(group, col, { audit: geometry });
+    expect(led.support(0.25, 0, 1, true)).toBe(0);
+    expect(led.support(-0.3, 0, 1, true)).toBe(0.6);
+    const overlapping = { ...led.supportPiece(4, 0, 1, true)! };
+    led.pieces = led.pieces.filter(p => p.minX < 3);
+    led.add(overlapping);
+    expect(geometry.check(col, led, () => 0).failures).toEqual([
+      expect.stringContaining("4.00,0.00"),
+    ]);
+  });
+
   it("vaults a slatted fence, a sparse hedge and a bollard with one running jump", () => {
     const { group, col, add } = scene();
     for (let x = -2; x <= 2; x += 0.5) add(boxGeo(0.1, 0.85, 0.06, x, 0.425, 0));
@@ -152,6 +170,10 @@ it("keeps the town and rooms inside their bounds with a way back down", () => {
   }
   vi.stubGlobal("HTMLCanvasElement", Canvas);
   vi.stubGlobal("document", { createElement: () => new Canvas() });
+  const geometry = new LandingAudit();
+  const build = Ledges.build;
+  const observe = vi.spyOn(Ledges, "build").mockImplementation((root, colliders, opts, slice) =>
+    build(root, colliders, { ...opts, audit: geometry }, slice));
   try {
     const town = buildTown({ movableParking: true }), { group, colliders: col } = town;
     const field = OcclusionField.fromObject(group, {
@@ -159,10 +181,71 @@ it("keeps the town and rooms inside their bounds with a way back down", () => {
     }, { skip: (o) => o.userData.v !== undefined || o.userData.gull || o.userData.boat || o.userData.thin || o === town.parkedCars.group });
     field.fillFootprints(col.boxes, col.circles);
     const led = buildTownLedges(town, field);
-    const landings = auditLandings(col, led, floorY);
+    const landings = geometry.check(col, led, floorY);
     console.info("Landing audit", landings);
     expect(landings.failures, JSON.stringify(landings)).toEqual([]);
     expect(landings.landed).toBeGreaterThan(EDITION.id === "es" ? 100 : 20);
+
+    if (EDITION.id === "es") {
+      const ruins = THEME.ruins!;
+      const gateX = ruins.x + RUINS.e + 0.7, gateZ = ruins.z + RUINS.gate;
+      const resolve = (x: number, z: number, feet: number) => {
+        const p = new THREE.Vector3(x, feet, z);
+        col.resolve(p, 0.38, true);
+        led.resolve(p, 0.38, feet, true);
+        return p;
+      };
+      const pillarZ = -65.2;
+      expect(led.support(gateX, pillarZ, Hop.TOP, true)).toBe(0);
+      expect(resolve(gateX, pillarZ, 2.5).distanceTo(new THREE.Vector3(gateX, 2.5, pillarZ))).toBeGreaterThan(0.38);
+      for (let x = gateX - 1.2; x <= gateX + 1.2; x += 0.1) {
+        expect(resolve(x, gateZ, 0).distanceTo(new THREE.Vector3(x, 0, gateZ))).toBeLessThan(0.001);
+      }
+      const archTop = led.supportPiece(gateX, gateZ, 3.4, true)!;
+      expect(archTop.top).toBeCloseTo(3.28);
+      expect(led.support(-117.55, -58.12, Hop.PEAK, true)).toBeCloseTo(0.3);
+      expect(led.support(-118.58, -58.12, Hop.PEAK, true)).toBe(0);
+      const block = led.supportPiece(-117.55, -58.12, Hop.PEAK, true)!;
+      for (const fps of [30, 60]) {
+        const dt = 1 / fps;
+        const gateway = crossLedge(col, led, floorY, [gateX - 2, pillarZ], [gateX, pillarZ], 3, dt);
+        expect(gateway.peak).toBeGreaterThan(2.5);
+        expect(gateway.landed).not.toBeCloseTo(2.5);
+        for (const [x, top, presses] of [[-15, 0.78, 1], [-13, 1.05, 2]]) {
+          const malecon = crossLedge(col, led, floorY, [x, -65.15], [x, -66.3], presses, dt);
+          expect(malecon.peak).toBeGreaterThan(top);
+          expect(malecon.landed).toBeCloseTo(top);
+          expect(malecon.fell).toBe(true);
+          expect(malecon.returned).toBeCloseTo(malecon.start);
+        }
+        expect(jumpBeside(col, led, archTop, floorY, dt).landed, `gateway crown at ${fps} Hz`).toBe(true);
+        expect(jumpBeside(col, led, block, floorY, dt).landed, `fallen stone at ${fps} Hz`).toBe(true);
+
+        const hop = new Hop(), x = ruins.x, startZ = ruins.z + 3;
+        let z = startZ;
+        hop.land(floorY(x, z));
+        for (let frame = 0; frame < fps / 2; frame++) {
+          const nextZ = z + dt * 5.2, floor = floorY(x, nextZ);
+          hop.update(dt, floor, followsTerrain(floorY, { x, z }, { x, z: nextZ }, hop.ground, floor));
+          expect(hop.air, `ruins stair descent at ${fps} Hz`).toBe(false);
+          z = nextZ;
+        }
+        expect(hop.y).toBeCloseTo(floorY(x, z));
+
+        hop.land(block.top);
+        let left = false;
+        for (let frame = 1; frame < fps; frame++) {
+          const px = -117.88 + frame * dt * 5.2;
+          const floor = floorY(px, -58.12);
+          const ground = Math.max(floor, led.support(px, -58.12, hop.y, hop.air));
+          hop.update(dt, ground, ground === floor && followsTerrain(floorY,
+            { x: px - dt * 5.2, z: -58.12 }, { x: px, z: -58.12 }, hop.ground, floor));
+          left ||= hop.air;
+        }
+        expect(left, `fallen stone walk-off at ${fps} Hz`).toBe(true);
+        expect(hop.y).toBe(0);
+      }
+    }
 
     if (EDITION.id === "en") {
       // Both patio tables at Sunny Cup and both at the Trattoria are under umbrellas.
@@ -263,8 +346,13 @@ it("keeps the town and rooms inside their bounds with a way back down", () => {
       expect(audit.reached).toBeGreaterThan(500);
       expect(audit.fresh.every((f) => f.out !== "stuck")).toBe(true);
     }
+    let roomLevels = 0, roomColliders = 0;
     for (const id of INTERIOR_IDS) {
       const room = getInterior(id)!;
+      const roomLandings = geometry.check(room.colliders, room.ledges!, () => 0, 4.4);
+      expect(roomLandings.failures, id).toEqual([]);
+      roomLevels += roomLandings.levels;
+      roomColliders += roomLandings.colliders;
       const bounds = { minX: -room.w / 2, maxX: room.w / 2, minZ: -room.d / 2, maxZ: room.d / 2 + 1.1 };
       const audit = climbAudit(room.colliders, room.ledges!, bounds, [room.spawn.x, room.spawn.z], 0.25, [], () => 0);
       expect(audit.outside, id).toBe(0);
@@ -272,6 +360,8 @@ it("keeps the town and rooms inside their bounds with a way back down", () => {
       expect(audit.fresh.every((f) => f.out !== "stuck"), id).toBe(true);
       expect(room.colliders.boxes.some((b) => b.split && b.tag === "edge"), id).toBe(false);
     }
+    console.info("Interior landing audit", { rooms: INTERIOR_IDS.length, colliders: roomColliders, levels: roomLevels });
+    expect(roomLevels).toBeGreaterThan(10);
     if (beached.length) {
       const boat = beached[0];
       const { circles, launch, pieces } = boat.beach!;
@@ -282,6 +372,7 @@ it("keeps the town and rooms inside their bounds with a way back down", () => {
       expect(led.support(boat.home.x, boat.home.z, Hop.PEAK, true)).toBe(0);
     }
   } finally {
+    observe.mockRestore();
     vi.unstubAllGlobals();
   }
-}, 30_000);
+}, 45_000);

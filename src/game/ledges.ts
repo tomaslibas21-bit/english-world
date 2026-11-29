@@ -5,6 +5,8 @@ import * as THREE from "three";
 import type { AABB, Colliders } from "./world/util";
 import { triOverlapsRect } from "./occlusion";
 import { Hop } from "./movement";
+import { pushOutOfBox } from "./rides/drive";
+import { orientedBoxDistance } from "./world/util";
 
 /** Bench height, used by the interaction HUD to distinguish standing up high. */
 export const LAND = 0.62;
@@ -31,10 +33,50 @@ const GROW = 0.5;
  *  A finite wall top is clearance only: a rail, a bollard, or the wall beneath a deck.
  *  `deck`: a roof one can stand on (a shelter's, a stall's): no wall to anyone, walked under and jumped up through,
  *  landed on from above. */
-export interface Piece { minX: number; maxX: number; minZ: number; maxZ: number; top: number; wall?: boolean; deck?: boolean }
+export interface Piece extends Box {
+  top: number;
+  wall?: boolean;
+  deck?: boolean;
+  bottom?: number;
+  heading?: number;
+  lowCeilings?: Box[];
+}
 type Box = Pick<AABB, "minX" | "maxX" | "minZ" | "maxZ">;
 
+type Run = Piece & { i0: number; i1: number; low: number };
+function joins(a: Run, low: number, top: number) {
+  return (a.low === low && a.top === top) || Math.max(a.top, top) - Math.min(a.low, low) < 0.04;
+}
+
+function oriented(b: Piece) {
+  return { x: (b.minX + b.maxX) / 2, z: (b.minZ + b.maxZ) / 2, hw: (b.maxX - b.minX) / 2,
+    hl: (b.maxZ - b.minZ) / 2, heading: b.heading! };
+}
+
+function within(b: Box, x: number, z: number, margin = 0) {
+  return x > b.minX - margin && x < b.maxX + margin && z > b.minZ - margin && z < b.maxZ + margin;
+}
+
+function overlapsBody(b: Piece, x: number, z: number, radius: number) {
+  if (b.heading !== undefined) return orientedBoxDistance(oriented(b), x, z) < radius;
+  const dx = x - Math.max(b.minX, Math.min(x, b.maxX)), dz = z - Math.max(b.minZ, Math.min(z, b.maxZ));
+  return dx * dx + dz * dz < radius * radius;
+}
+
+function blocksAt(b: Piece, feet: number, reach: number) {
+  return !b.deck && b.top > reach && (b.bottom === undefined || b.bottom < feet + HEAD - TOE);
+}
+
+export type LedgeSource = Box | Colliders["circles"][number];
+export interface LedgeAudit {
+  surface(source: LedgeSource, area: Piece): void;
+  piece(source: LedgeSource, piece: Piece): void;
+  excluded(source: LedgeSource, reason: string): void;
+}
+
 export interface LedgeOptions {
+  /** Optional geometry observations for the landing tests, before cells are combined into pieces. */
+  audit?: LedgeAudit;
   /** Leave this object (and what it holds) out: what moves. */
   skip?: (o: THREE.Object3D) => boolean;
   /** What is thin and looked through (a stall's awning, a palapa's thatch): never a top, only a roof over what stands
@@ -111,11 +153,7 @@ export class Ledges {
   /** Check a floor handback against the same wall and support rules as ordinary walking. */
   static keepsFloor(b: Piece, x: number, z: number, r: number, feet: number) {
     const reach = feet + Ledges.rise(feet, false);
-    if (!b.deck && b.top > reach) {
-      const cx = Math.max(b.minX, Math.min(x, b.maxX)), cz = Math.max(b.minZ, Math.min(z, b.maxZ));
-      const dx = x - cx, dz = z - cz;
-      return dx * dx + dz * dz >= r * r;
-    }
+    if (blocksAt(b, feet, reach)) return !overlapsBody(b, x, z, r);
     return Math.abs(b.top - feet) <= 0.02 || !Ledges.supports(b, x, z, reach);
   }
 
@@ -128,7 +166,8 @@ export class Ledges {
     this.pieces.push(p);
     const B = Ledges.B;
     // (in every bucket within reach of it, so one look-up finds whatever the player can touch)
-    for (let i = Math.floor((p.minX - 1) / B); i <= Math.floor((p.maxX + 1) / B); i++) for (let k = Math.floor((p.minZ - 1) / B); k <= Math.floor((p.maxZ + 1) / B); k++) {
+    const pad = 1 + (p.heading === undefined ? 0 : Math.hypot(p.maxX - p.minX, p.maxZ - p.minZ) / 2);
+    for (let i = Math.floor((p.minX - pad) / B); i <= Math.floor((p.maxX + pad) / B); i++) for (let k = Math.floor((p.minZ - pad) / B); k <= Math.floor((p.maxZ + pad) / B); k++) {
       const key = i * 4096 + k;
       let l = this.buckets.get(key);
       if (!l) this.buckets.set(key, (l = []));
@@ -153,7 +192,12 @@ export class Ledges {
   resolve(p: { x: number; z: number }, r: number, feet: number, air: boolean) {
     const reach = feet + Ledges.rise(feet, air);
     for (let iter = 0; iter < 2; iter++) for (const b of this.near(p.x, p.z)) {
-      if (b.deck || b.top <= reach) continue;
+      if (!blocksAt(b, feet, reach)) continue;
+      if (b.heading !== undefined) {
+        const { x, z, heading, hl, hw } = oriented(b);
+        pushOutOfBox(p, r, x, z, heading, hl, hw);
+        continue;
+      }
       const cx = Math.max(b.minX, Math.min(p.x, b.maxX)), cz = Math.max(b.minZ, Math.min(p.z, b.maxZ));
       const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
       if (d2 >= r * r) continue;
@@ -171,7 +215,7 @@ export class Ledges {
     const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.1));
     for (let i = 0; i <= n; i++) {
       const x = ax + ((bx - ax) * i) / n, z = az + ((bz - az) * i) / n;
-      for (const b of this.near(x, z)) if (!b.deck && b.top > feet + 0.02 && x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r) return false;
+      for (const b of this.near(x, z)) if (blocksAt(b, feet, feet + 0.02) && overlapsBody(b, x, z, r)) return false;
     }
     return true;
   }
@@ -182,27 +226,37 @@ export class Ledges {
   }
 
   private static supports(b: Piece, x: number, z: number, reach: number) {
-    const m = 0.08;
     return !b.wall && b.top > 0 && b.top <= reach
-      && x > b.minX - m && x < b.maxX + m && z > b.minZ - m && z < b.maxZ + m;
+      && (b.heading === undefined ? within(b, x, z, 0.08) : orientedBoxDistance(oriented(b), x, z) === 0)
+      && !b.lowCeilings?.some((ceiling) => within(ceiling, x, z, TOE));
   }
 
   supportPiece(x: number, z: number, feet: number, air: boolean) {
-    const reach = feet + Ledges.rise(feet, air);
+    const reach = feet + Ledges.rise(feet, air), nearby = this.near(x, z);
     let piece: Piece | undefined;
-    for (const b of this.near(x, z)) {
-      if (b.top > (piece?.top ?? 0) && Ledges.supports(b, x, z, reach)) piece = b;
+    for (const b of nearby) {
+      if (b.top <= (piece?.top ?? 0) || !Ledges.supports(b, x, z, reach)) continue;
+      if (nearby.some((ceiling) => ceiling.bottom !== undefined && blocksAt(ceiling, b.top, b.top + TOE)
+        && overlapsBody(ceiling, x, z, 0.38))) continue;
+      piece = b;
     }
     return piece;
   }
 
-  private addSolidTops(col: Colliders) {
+  private addSolidTops(col: Colliders, audit?: LedgeAudit, ceilings?: (b: AABB, top: number) => Box[]) {
     for (const b of col.boxes) {
       if (b.split || b.top === undefined || ledgeExclusion({ tag: b.tag })) continue;
-      const { minX, maxX, minZ, maxZ, top, tag } = b;
+      const { minX, maxX, minZ, maxZ, top, bottom, heading, tag } = b;
       const w = maxX - minX, d = maxZ - minZ;
       const wall = Math.min(w, d) < FOOT;
-      this.add({ minX, maxX, minZ, maxZ, top, ...(wall && { wall }) });
+      const lowCeilings = wall ? undefined : ceilings?.(b, top);
+      const piece = { minX, maxX, minZ, maxZ, top, ...(wall && { wall }),
+        ...(bottom !== undefined && { bottom }), ...(heading !== undefined && { heading }),
+        ...(lowCeilings?.length ? { lowCeilings } : {}) };
+      if (wall) audit?.excluded(b, "top narrower than standing width");
+      else audit?.surface(b, piece);
+      this.add(piece);
+      audit?.piece(b, piece);
       b.split = true;
       this.things.push({ x: (minX + maxX) / 2, z: (minZ + maxZ) / 2, w, d, tag,
         split: true, cap: top, low: wall ? Infinity : top, high: wall ? 0 : top,
@@ -214,10 +268,14 @@ export class Ledges {
    *  complete, split colliders delegate player collision to these pieces. `slice` schedules work between frames. */
   static build(root: THREE.Object3D, col: Colliders, opts: LedgeOptions = {}, slice?: (next: () => void) => void): Ledges {
     const led = new Ledges();
+    const { audit } = opts;
     const grid = ledgeGrid(col, opts.sampleCell);
-    if (!grid) { led.addSolidTops(col); led.ready = true; return led; }
+    if (!grid) { led.addSolidTops(col, audit); led.ready = true; return led; }
     const { circles, listed, x0, z0, nx, nz, cell: CELL } = grid;
     const boxes = grid.boxes.filter((b) => b.top === undefined);
+    const solids = grid.boxes.filter((b) => b.top !== undefined);
+    // Independently retain undersides over authored tops. An authored height describes only its own box.
+    const ceilings = new Map<number, Set<number>>();
     const maxTop = opts.maxTop ?? Infinity;
     // the cells in a candidate's footprint (and one round it), and a coarse grid of where they are, to pass over the
     // town's other triangles quickly
@@ -234,6 +292,10 @@ export class Ledges {
         if (i >= i0 + g && i <= i1 - g && k >= k0 + g && k <= k1 - g) own[k * nx + i] = 1;
       }
     };
+    for (const b of solids) mark(b.minX, b.minZ, b.maxX, b.maxZ);
+    const solidCells = own.slice();
+    own.fill(0);
+    if (solids.length) { mask.fill(0); coarse.fill(0); }
     for (const b of boxes) mark(b.minX, b.minZ, b.maxX, b.maxZ);
     for (const c of circles) mark(c.x - c.r, c.z - c.r, c.x + c.r, c.z + c.r);
     // (a listed roof's cells are read too, and nothing there is a candidate's own)
@@ -317,6 +379,19 @@ export class Ledges {
       // on), and whether it is too steep to stand on (a pillar's flank, a sign's face)
       const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
       const nxx = uy * vz - uz * vy, nyy = uz * vx - ux * vz, nzz = ux * vy - uy * vx;
+      if (solids.length && (nyy < -1e-9 || thin) && hi - lo < 0.02) {
+        for (let k = Math.max(0, Math.floor((Math.min(az, bz, cz) - z0) / CELL)); k <= Math.min(nz - 1, Math.floor((Math.max(az, bz, cz) - z0) / CELL)); k++) {
+          for (let i = Math.max(0, Math.floor((Math.min(ax, bx, cx) - x0) / CELL)); i <= Math.min(nx - 1, Math.floor((Math.max(ax, bx, cx) - x0) / CELL)); i++) {
+            const j = k * nx + i;
+            if (!solidCells[j]) continue;
+            const x = x0 + i * CELL, z = z0 + k * CELL;
+            if (!triOverlapsRect(ax, az, bx, bz, cx, cz, x + CELL * EDGE, z + CELL * EDGE, x + CELL * (1 - EDGE), z + CELL * (1 - EDGE))) continue;
+            let heights = ceilings.get(j);
+            if (!heights) ceilings.set(j, heights = new Set());
+            heights.add(lo);
+          }
+        }
+      }
       if (nyy < -1e-9 && hi - lo < 0.02) return;
       // (a tall upright face lying exactly on a line between two cells would touch neither's middle, and a box with
       // round measures would have no sides: it is taken a hand's breadth into the cell beyond)
@@ -462,7 +537,7 @@ export class Ledges {
         if (d === undefined || d > maxTop || (overDeck.get(j) ?? Infinity) - d < HEAD || (shade.get(j) ?? Infinity) - d < HEAD) return 0;
         return d;
       };
-      const split = (inside: (x: number, z: number) => boolean, ax: number, az: number, bx: number, bz: number, cap: number, note: Thing, ledge = false): boolean => {
+      const split = (source: LedgeSource, inside: (x: number, z: number) => boolean, ax: number, az: number, bx: number, bz: number, cap: number, note: Thing, ledge = false): boolean => {
         // the collider's cells and a ring of GROW m round it: a bench's seat is often wider than its collider
         const i0 = Math.max(0, Math.floor((ax - x0) / CELL) - G), i1 = Math.min(nx - 1, Math.ceil((bx - x0) / CELL) - 1 + G);
         const k0 = Math.max(0, Math.floor((az - z0) / CELL) - G), k1 = Math.min(nz - 1, Math.ceil((bz - z0) / CELL) - 1 + G);
@@ -487,7 +562,10 @@ export class Ledges {
         let roofed = 0, insideN = 0;
         for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) if (inside(x0 + (i + 0.5) * CELL, z0 + (k + 0.5) * CELL)) { insideN++; if (deckTop(i, k) > 0) roofed++; }
         const covered = insideN > 0 && roofed >= insideN * 0.5;
-        if (!low && !covered) return false;
+        if (!low && !covered) {
+          audit?.excluded(source, "no uncovered solid top within the sampled height range");
+          return false;
+        }
         // what is built in the collider, followed out into the ring (the rest of the seat, the back behind it)
         while (stack.length) {
           const q = stack.pop()!, qi = q % w, qk = (q - qi) / w;
@@ -505,7 +583,10 @@ export class Ledges {
               // (a metre of it or more: a hydrant by a bench is not a floor; and as low as what is lowest in the
               // collider itself: a boardwalk that starts beside the end of a low wall passes under nothing)
               // (unless the town says it is one: a deck's edge that is a ledge, tagged so)
-              if (!ledge && t <= floor + 0.05 && (ni === 0 || nk === 0 || ni === w - 1 || nk === h - 1) && !own[(k0 + nk) * nx + i0 + ni] && ++past * CELL >= 1) return false;
+              if (!ledge && t <= floor + 0.05 && (ni === 0 || nk === 0 || ni === w - 1 || nk === h - 1) && !own[(k0 + nk) * nx + i0 + ni] && ++past * CELL >= 1) {
+                audit?.excluded(source, "neighboring terrain or deck continues through the footprint");
+                return false;
+              }
             }
             stack.push(n);
           }
@@ -535,12 +616,21 @@ export class Ledges {
         for (let q = 0; q < top.length; q++) if (footing[q]) {
           note.low = Math.min(note.low, top[q]); note.high = Math.max(note.high, top[q]);
         }
-        if (!Number.isFinite(note.low) && !covered) return false;
+        if (!Number.isFinite(note.low) && !covered) {
+          audit?.excluded(source, "no connected level patch wide enough for both feet");
+          return false;
+        }
+        if (audit) {
+          if (!Number.isFinite(note.low)) audit.excluded(source, "covered footprint has a separately listed roof");
+          for (let k = 0; k < h; k++) for (let i = 0; i < w; i++) {
+            if (!footing[k * w + i]) continue;
+            const minX = x0 + (i0 + i) * CELL, minZ = z0 + (k0 + k) * CELL;
+            audit.surface(source, { minX, maxX: minX + CELL, minZ, maxZ: minZ + CELL, top: top[k * w + i] });
+          }
+        }
         // rows of cells of a kind (a top to stand on, a wall, a roof to stand on) joined into pieces, the same rows
         // joined down the collider. A wall under a roof one can stand on is only as high as the room under that roof
         // (to whoever stands on the roof it is no wall); elsewhere a wall has no top.
-        type Run = Piece & { i0: number; i1: number };
-        const same = (a: number, b: number) => a === b || (Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) < 0.04);
         const deckOf = new Float32Array(w * h);
         for (let k = 0; k < h; k++) for (let i = 0; i < w; i++) {
           const d = deckTop(i0 + i, k0 + k), q = k * w + i;
@@ -555,14 +645,18 @@ export class Ledges {
               const t = value(k * w + i);
               if (!(t > 0)) continue;
               const last = runs[runs.length - 1];
-              if (last && last.i1 === i - 1 && same(last.top, t)) { last.i1 = i; last.maxX = x0 + (i0 + i + 1) * CELL; last.top = Math.max(last.top, t); }
-              else runs.push({ i0: i, i1: i, minX: x0 + (i0 + i) * CELL, maxX: x0 + (i0 + i + 1) * CELL, minZ: z0 + (k0 + k) * CELL, maxZ: z0 + (k0 + k + 1) * CELL, top: t });
+              if (last && last.i1 === i - 1 && joins(last, t, t)) { last.i1 = i; last.maxX = x0 + (i0 + i + 1) * CELL; last.top = Math.max(last.top, t); last.low = Math.min(last.low, t); }
+              else runs.push({ i0: i, i1: i, low: t, minX: x0 + (i0 + i) * CELL, maxX: x0 + (i0 + i + 1) * CELL, minZ: z0 + (k0 + k) * CELL, maxZ: z0 + (k0 + k + 1) * CELL, top: t });
             }
             const next: Run[] = [];
             for (const o of open) {
-              const r = runs.find((q) => q.i0 === o.i0 && q.i1 === o.i1 && same(q.top, o.top));
-              if (r) { o.maxZ = r.maxZ; o.top = Math.max(o.top, r.top); runs.splice(runs.indexOf(r), 1); next.push(o); }
-              else led.add({ minX: o.minX, maxX: o.maxX, minZ: o.minZ, maxZ: o.maxZ, top: o.top, ...extra });
+              const r = runs.find((q) => q.i0 === o.i0 && q.i1 === o.i1 && joins(o, q.low, q.top));
+              if (r) { o.maxZ = r.maxZ; o.top = Math.max(o.top, r.top); o.low = Math.min(o.low, r.low); runs.splice(runs.indexOf(r), 1); next.push(o); }
+              else {
+                const piece = { minX: o.minX, maxX: o.maxX, minZ: o.minZ, maxZ: o.maxZ, top: o.top, ...extra };
+                led.add(piece);
+                audit?.piece(source, piece);
+              }
             }
             open = [...next, ...runs];
           }
@@ -609,7 +703,8 @@ export class Ledges {
         const inside = (x: number, z: number) => x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ;
         const note = thing((b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2, b.maxX - b.minX, b.maxZ - b.minZ, maxTop, b.tag);
         const narrow = Math.min(note.w, note.d) < FOOT;
-        if (b.vault === undefined && split(inside, b.minX, b.minZ, b.maxX, b.maxZ, maxTop, note, b.tag === "ledge")) {
+        if (b.vault !== undefined) audit?.excluded(b, "sparse rail or prop has clearance only");
+        if (b.vault === undefined && split(b, inside, b.minX, b.minZ, b.maxX, b.maxZ, maxTop, note, b.tag === "ledge")) {
           b.split = note.split = true;
           continue;
         }
@@ -620,7 +715,9 @@ export class Ledges {
         const inside = (x: number, z: number) => (x - c.x) ** 2 + (z - c.z) ** 2 <= c.r * c.r;
         const note = thing(c.x, c.z, c.r * 2, c.r * 2, maxTop, c.tag);
         const b = { minX: c.x - c.r, maxX: c.x + c.r, minZ: c.z - c.r, maxZ: c.z + c.r };
-        if (c.vault === undefined && c.r * 2 >= FOOT + CELL * 0.5 && split(inside, b.minX, b.minZ, b.maxX, b.maxZ, maxTop, note)) {
+        if (c.vault !== undefined) audit?.excluded(c, "sparse prop has clearance only");
+        else if (c.r * 2 < FOOT + CELL * 0.5) audit?.excluded(c, "diameter too small for stable footing");
+        if (c.vault === undefined && c.r * 2 >= FOOT + CELL * 0.5 && split(c, inside, b.minX, b.minZ, b.maxX, b.maxZ, maxTop, note)) {
           c.split = note.split = true;
           continue;
         }
@@ -635,30 +732,49 @@ export class Ledges {
       }
       // the listed roofs themselves: their tops, in rows of cells of a height joined down the roof
       for (const b of listed) {
+        audit?.excluded(b, "no roof surface with standing clearance in the sampled height range");
         const i0 = Math.max(0, Math.floor((b.minX - x0) / CELL)), i1 = Math.min(nx - 1, Math.floor((b.maxX - x0) / CELL));
         const k0 = Math.max(0, Math.floor((b.minZ - z0) / CELL)), k1 = Math.min(nz - 1, Math.floor((b.maxZ - z0) / CELL));
-        const close = (a: number, c: number) => Math.abs(a - c) < 0.04;
-        type Run = Piece & { i0: number; i1: number };
         let open: Run[] = [];
         for (let k = k0; k <= k1 + 1; k++) {
           const runs: Run[] = [];
           if (k <= k1) for (let i = i0; i <= i1; i++) {
             const t = deckTop(i, k);
             if (!(t > 0)) continue;
+            if (audit) audit.surface(b, { minX: x0 + i * CELL, maxX: x0 + (i + 1) * CELL,
+              minZ: z0 + k * CELL, maxZ: z0 + (k + 1) * CELL, top: t, deck: true });
             const last = runs[runs.length - 1];
-            if (last && last.i1 === i - 1 && close(last.top, t)) { last.i1 = i; last.maxX = x0 + (i + 1) * CELL; last.top = Math.max(last.top, t); }
-            else runs.push({ i0: i, i1: i, minX: x0 + i * CELL, maxX: x0 + (i + 1) * CELL, minZ: z0 + k * CELL, maxZ: z0 + (k + 1) * CELL, top: t });
+            if (last && last.i1 === i - 1 && joins(last, t, t)) { last.i1 = i; last.maxX = x0 + (i + 1) * CELL; last.top = Math.max(last.top, t); last.low = Math.min(last.low, t); }
+            else runs.push({ i0: i, i1: i, low: t, minX: x0 + i * CELL, maxX: x0 + (i + 1) * CELL, minZ: z0 + k * CELL, maxZ: z0 + (k + 1) * CELL, top: t });
           }
           const next: Run[] = [];
           for (const o of open) {
-            const r = runs.find((q) => q.i0 === o.i0 && q.i1 === o.i1 && close(q.top, o.top));
-            if (r) { o.maxZ = r.maxZ; o.top = Math.max(o.top, r.top); runs.splice(runs.indexOf(r), 1); next.push(o); }
-            else led.add({ minX: o.minX, maxX: o.maxX, minZ: o.minZ, maxZ: o.maxZ, top: o.top, deck: true });
+            const r = runs.find((q) => q.i0 === o.i0 && q.i1 === o.i1 && joins(o, q.low, q.top));
+            if (r) { o.maxZ = r.maxZ; o.top = Math.max(o.top, r.top); o.low = Math.min(o.low, r.low); runs.splice(runs.indexOf(r), 1); next.push(o); }
+            else {
+              const piece = { minX: o.minX, maxX: o.maxX, minZ: o.minZ, maxZ: o.maxZ, top: o.top, deck: true };
+              led.add(piece);
+              audit?.piece(b, piece);
+            }
           }
           open = [...next, ...runs];
         }
       }
-      led.addSolidTops(col);
+      led.addSolidTops(col, audit, (b, top) => {
+        const blocked: Box[] = [];
+        for (let k = Math.floor((b.minZ - z0) / CELL); k <= Math.floor((b.maxZ - z0) / CELL); k++) {
+          for (let i = Math.floor((b.minX - x0) / CELL); i <= Math.floor((b.maxX - x0) / CELL); i++) {
+            const heights = ceilings.get(k * nx + i);
+            const minX = x0 + i * CELL, minZ = z0 + k * CELL;
+            if (heights && [...heights].some((y) => y > top + TOE && y < top + HEAD - TOE
+              && !solids.some((solid) => solid.bottom !== undefined && Math.abs(solid.bottom - y) <= TOE
+                && solid.minX < minX + CELL && solid.maxX > minX && solid.minZ < minZ + CELL && solid.maxZ > minZ))) {
+              blocked.push({ minX, maxX: minX + CELL, minZ, maxZ: minZ + CELL });
+            }
+          }
+        }
+        return blocked;
+      });
       led.ready = true;
     };
 

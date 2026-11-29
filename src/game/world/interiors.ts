@@ -370,7 +370,7 @@ function counter(c: Ctx, x: number, z: number, w: number, d: number, color: stri
     msmalls(c, false).add(boxFaces(w, 0.11, d - 0.10, x, 0.055, z - 0.05, [0, 1, 4, 5]), toe);
   } else c.M.add("counter-" + color, mat(color), boxGeo(w, 1.0, d, x, 0.5, z));
   c.M.add("counter-top-" + top, mat(top), boxGeo(w + 0.12, 0.08, d + 0.12, x, 1.04, z));
-  c.col.addBox(x, z, w, d, "counter");
+  return c.col.addBox(x, z, w, d, "counter");
 }
 
 function cafeCounter(c: Ctx) {
@@ -2646,7 +2646,8 @@ const B: Record<string, () => Interior> = {
     wallPanel(c, videoCall(), 8.6, 2.45, -c.d / 2 + 0.15, 2.04, 1.15);
     wallPanel(c, textTexture("Team Room", { bg: "#34495e", fg: "#ffffff", w: 384, h: 96 }), 8.6, 3.5, -c.d / 2 + 0.2, 1.6, 0.4);
     // kitchen corner with the coffee machine
-    if (!o7) counter(c, 8.5, 5.4, 4, 0.8, "#f4f4f4", "#dfe3ea");
+    // The fridge overlaps the counter's plan. Give the counter its own finite solid height.
+    if (!o7) counter(c, 8.5, 5.4, 4, 0.8, "#f4f4f4", "#dfe3ea").top = 1.08;
     c.M.add("coffee-machine", mat("#1d1d1d"), boxGeo(0.7, 0.8, 0.5, 7.4, 1.5, 5.4));
     c.M.add("coffee-machine-2", mat("#2e8b57"), boxGeo(0.72, 0.15, 0.52, 7.4, 1.95, 5.4));
     c.M.add("fridge", mat("#e6e9ee"), boxGeo(0.9, 2, 0.8, 10.4, 1, 5.4)); c.col.addBox(10.4, 5.4, 0.9, 0.8);
@@ -5960,7 +5961,7 @@ function counterMx(c: Ctx, S: Smalls, x: number, z: number, w: number, d: number
     talavera(S, along - 0.3, 0.68, (g) => g.translate(0, 0.55, out).rotateY(face).translate(x, 0, z), 0.17);
     for (const s of [-1, 1]) S.add(boxGeo(0.12, 1.0, 0.03, 0, 0.5, 0).translate(s * (along / 2 - 0.08), 0, out).rotateY(face).translate(x, 0, z), CEDRO_D);
   }
-  c.col.addBox(x, z, w, d, "counter");
+  return c.col.addBox(x, z, w, d, "counter");
 }
 
 /** Wood round a glass wall from (x0, z0) to (x1, z1) (along x or z): posts at its ends and every metre or so, a top rail
@@ -6005,7 +6006,7 @@ function office7(c: Ctx) {
   glassFrame(S, -3.2, -7.8, -3.2, -1.8);
   glassFrame(S, 6.2, -7.95, 6.2, -3.3);
   // the kitchen's counter: cedar, talavera on both its faces (the room's and the door's), a clay pot for café de olla and jarritos
-  counterMx(c, S, 8.5, 5.4, 4, 0.8, Math.PI, 0);
+  counterMx(c, S, 8.5, 5.4, 4, 0.8, Math.PI, 0).top = 1.08;
   S.add(cylGeo(0.16, 0.12, 0.26, 9.3, 1.21, 5.45, 10), "#9c4a2a");
   S.add(cylGeo(0.12, 0.15, 0.06, 9.3, 1.37, 5.45, 10), "#9c4a2a");
   for (let i = 0; i < 4; i++) S.add(cylGeo(0.045, 0.035, 0.1, 8.3 + i * 0.16, 1.13, 5.25, 8), ["#2f5f9a", "#c0673f", "#1f8a70", "#e0a526"][i]);
