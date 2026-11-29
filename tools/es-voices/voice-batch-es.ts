@@ -1481,7 +1481,7 @@ function showLedger() {
 }
 
 const commands: Record<string, () => unknown> = { plan, sample, "check-samples": checkSamples, judge, sheet, prepare, send, status: () => status(), fetch: fetchAll, check, redo, repeats, cut, retake, adopt, install, ledger: showLedger, voices: listVoices, "lines-part": linesPart, try: tryOne, project, "scene-round": sceneRound, upload };
-export { dialogLine, estimatePrice, request, sceneLines };
+export { dialogLine, request, sceneLines };
 if (process.argv[1]?.endsWith("voice-batch-es.ts")) {
   if (!commands[cmd]) { console.log("commands: " + Object.keys(commands).join(", ") + " (see the top of tools/es-voices/voice-batch-es.ts)"); process.exit(1); }
   await commands[cmd]();
