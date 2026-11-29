@@ -93,7 +93,7 @@ describe("conversation reading space", () => {
     expect(choiceTranscriptHeight(633, 100, 57, 67, 70, 8, 226)).toBe(226);
   });
 
-  it("keeps a full-width transcript reopen control reachable when replies need all remaining space", () => {
+  it("keeps the partner bubble’s text control reachable when replies need all remaining space", () => {
     expect(choiceTranscriptHeight(603, 100, 57, 67, 400, 8, 326)).toBe(44);
   });
 });
