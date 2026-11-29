@@ -8,6 +8,7 @@ import { cardKey, useCards } from "../../state/cards";
 import { useStore } from "../../state/store";
 import { HL, L, TL } from "../i18n";
 import { Icon } from "../icons";
+import { ScrollCue } from "../ScrollCue";
 import { PassingLineClose, PassingLinePin, PassingLineTap, usePassingLine } from "../PassingLineTap";
 import "../street/street.css";
 import "./npcCaption.css";
@@ -79,7 +80,9 @@ function CaptionBubble({ line, className, bodyClass, passing, bubbleRef, chatter
     data-caption-details={translation || ipa || undefined} aria-live="polite" onKeyDown={keepKey} onKeyUp={keepKey}>
     {passing ? <PassingLineTap line={passing.line} className={textClass} tool={passing.tool}
       onTap={(action) => { if (action === "pin") save(); passing.onTap?.(action); }}>{copy}</PassingLineTap>
-      : scrollableText ? <div className="npc-caption-scroll">{textButton}</div> : textButton}
+      : scrollableText ? <ScrollCue className="npc-caption-reading">
+        <div className="npc-caption-scroll" data-scroll-content tabIndex={0}>{textButton}</div>
+      </ScrollCue> : textButton}
     <div className="npc-caption-tools">
       <button type="button" className="toggle" aria-pressed={lt} aria-label={L("Vertimas")}
         title={L("Lietuviškas vertimas (L) · visas sakinys lietuviškai (N)")} data-pad-aux onClick={() => {

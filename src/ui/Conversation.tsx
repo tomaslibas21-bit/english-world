@@ -139,14 +139,15 @@ export function Conversation() {
   const boxOffice = conv.sitId === CINEMA_TICKETS.situation;
   useLayoutEffect(() => {
     const transcript = scrollRef.current;
-    if (!boxOffice || !transcript) return;
+    const readingBox = transcript?.parentElement;
+    if (!boxOffice || !transcript || !readingBox) return;
     const reply = [...transcript.querySelectorAll<HTMLElement>(":scope > .msg.npc > .bubble")].at(-1);
     const showLatest = () => {
       if (reply && transcript.lastElementChild) {
         const { paddingTop, paddingBottom } = getComputedStyle(transcript);
         const turnHeight = transcript.lastElementChild.getBoundingClientRect().bottom - reply.getBoundingClientRect().top;
         const height = Math.ceil(turnHeight + parseFloat(paddingTop) + parseFloat(paddingBottom));
-        transcript.style.setProperty("--reply-height", `${height}px`);
+        readingBox.style.setProperty("--reply-height", `${height}px`);
       }
     };
     showLatest();
@@ -157,7 +158,7 @@ export function Conversation() {
     observer?.observe(transcript);
     return () => {
       observer?.disconnect();
-      transcript.style.removeProperty("--reply-height");
+      readingBox.style.removeProperty("--reply-height");
     };
   }, [boxOffice, lastLineId, conv.run, conv.phase, conv.introOpen, conv.note]);
   usePartnerTurnSpace(scrollRef, conv);
@@ -177,7 +178,7 @@ export function Conversation() {
   useLayoutEffect(() => {
     const panel = panelRef.current;
     const viewport = window.visualViewport;
-    if (!conv.typing || !panel || !viewport) return;
+    if (!conv.active || !panel || !viewport) return;
     const fitKeyboard = () => {
       const inset = viewport.scale === 1 ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
       panel.toggleAttribute("data-keyboard", inset > 0);
@@ -192,7 +193,7 @@ export function Conversation() {
       panel.removeAttribute("data-keyboard");
       panel.style.removeProperty("--convo-keyboard-inset");
     };
-  }, [conv.active, conv.typing]);
+  }, [conv.active]);
   // half-typed text doesn't carry over into the next conversation
   useEffect(() => { setTyped(""); }, [conv.sitId, conv.active]);
   useLayoutEffect(() => {
@@ -313,6 +314,7 @@ export function Conversation() {
       </div>
 
       {!conv.introOpen && <>
+      <div className="transcript-window">
       <div className="transcript" id="conversation-transcript" ref={scrollRef} aria-live="polite">
         {conv.transcript.length === 0 && <div style={{ color: "var(--ink-faint)", textAlign: "center", marginTop: 20 }}>…</div>}
         {groupLines(conv.transcript).map((grp) => grp.length > 1
@@ -330,6 +332,8 @@ export function Conversation() {
           source={{ situationId: sit.id, speakerId: conv.transcript.at(-1)?.npc }} />
       </div>}
 
+      </div>
+
       {conv.phase !== "ended" ? (
         <div className="yourturn">
           <div className={"yt-title phase-" + conv.phase}>
@@ -344,6 +348,7 @@ export function Conversation() {
               )}
             </div>
           </div>
+          <div className="choices-window">
           <div className="yt-scroll" id="conversation-choices">
 
           {pendingChoices && <div className="miss-box speech-confirm" ref={recoveryRef}>
@@ -376,6 +381,8 @@ export function Conversation() {
             <span className="choices-show-label">{L("Rodyti atsakymus ↓")}</span>
             <span className="choices-more-label">{L("Daugiau atsakymų ↓")}</span>
           </button>
+
+          </div>
 
           <div className="yt-bottom">
           <div className="inputbar">
