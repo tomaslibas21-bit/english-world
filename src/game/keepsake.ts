@@ -102,7 +102,8 @@ export class KeepsakeInHand {
     this.levelRotation.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, Math.atan2(this.forward.x, this.forward.z));
     this.handRotation.invert();
     group.quaternion.copy(this.handRotation).multiply(this.levelRotation);
-    group.position.set(0, 0.055, 0).applyQuaternion(this.handRotation);
+    // Centre the base over more of the existing palm; retain the rim's level presentation.
+    group.position.set(0, 0.055, 0).add(this.forward.set(0, 0, -0.018).applyQuaternion(this.levelRotation)).applyQuaternion(this.handRotation);
   }
 
   clear() {

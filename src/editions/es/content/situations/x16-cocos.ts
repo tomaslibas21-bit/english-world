@@ -138,7 +138,7 @@ const cocos: SituationDef = {
   title: { en: "El coco más frío del Caribe", lt: "The coldest coconut in the Caribbean" },
   topic: { en: "En el puesto de cocos", lt: "At the coconut cart" },
   goal: "Order a cold coconut, choose what goes on it, and pay Don Polo.",
-  intro: "Don Polo sells cold coconuts on the boardwalk. He puts on a little show every time he opens one.",
+  intro: "Don Polo sells cold coconuts on the boardwalk. He puts on a little show every time he opens one. Choose your coconut and enjoy the show.",
   entities: { product: products, size: sizes },
   domains: {
     price: () => Object.values(price),

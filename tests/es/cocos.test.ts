@@ -14,6 +14,7 @@ import { setVariety, type Variety } from "../../src/convo/compose";
 import { ipaForSentence } from "../../src/convo/ipa";
 import { EDITION } from "../../src/edition";
 import { CocosShow } from "../../src/game/cocosShow";
+import { Game } from "../../src/game/Game";
 import { KeepsakeInHand } from "../../src/game/keepsake";
 import { CameraRig } from "../../src/game/camera";
 import { cocosMission } from "../../src/game/cocosMission";
@@ -56,7 +57,7 @@ it("keeps the whole show envelope in the measured phone/computer window and hold
     expect(show.frame(layout, rig)).toBe(true);
     expect(rig.talk!.pos.distanceTo(rig.talk!.look)).toBeCloseTo(4.2);
     // Frame the working area rather than the whole cart and its stock.
-    for (const [x, y, z] of [[0.1, 1.8, -0.92], [0.5, 1.25, -0.4], [0.52, 1.38, -0.1], [0.52, 2.1, -0.1], [0.88, 1.68, -0.06]]) {
+    for (const [x, y, z] of [[0.1, 1.8, -0.92], [0.5, 1.25, -0.4], [0.52, 1.38, -0.1], [0.84, 2.1, -0.92], [0.66, 1.65, -0.58]]) {
       const p = new THREE.Vector3(x, y, z).applyAxisAngle(THREE.Object3D.DEFAULT_UP, cart[2])
         .add(new THREE.Vector3(cart[0], 0, cart[1])).project(rig.cam);
       expect((p.x + 1) * width / 2).toBeGreaterThan(picture.x0);
@@ -64,9 +65,15 @@ it("keeps the whole show envelope in the measured phone/computer window and hold
       expect((1 - p.y) * height / 2).toBeGreaterThan(picture.y0);
       expect((1 - p.y) * height / 2).toBeLessThan(picture.y1);
     }
-    const fruitTop = new THREE.Vector3(cart[0] + 0.52, 1.54, cart[1] - 0.1).project(rig.cam);
-    const fruitBottom = new THREE.Vector3(cart[0] + 0.52, 1.22, cart[1] - 0.1).project(rig.cam);
-    expect(Math.abs(fruitTop.y - fruitBottom.y) * height / 2).toBeGreaterThan(width < 500 ? 12 : 60);
+    // Measure the actual shell silhouette: a top-down view shortens its vertical world axis.
+    const silhouette: THREE.Vector3[] = [];
+    show.root.updateWorldMatrix(true, true);
+    show.root.children[0].traverse(object => {
+      if (!(object instanceof THREE.Mesh) || !object.visible) return;
+      const positions = object.geometry.getAttribute("position");
+      for (let i = 0; i < positions.count; i++) silhouette.push(new THREE.Vector3().fromBufferAttribute(positions, i).applyMatrix4(object.matrixWorld).project(rig.cam));
+    });
+    expect((Math.max(...silhouette.map(p => p.y)) - Math.min(...silhouette.map(p => p.y))) * height / 2).toBeGreaterThan(width < 500 ? 12 : 60);
     expect(rig.talk!.pos.x).toBeGreaterThan(cart[0] + 2);
     expect(rig.talk!.pos.y).toBeGreaterThan(3);
     const position = rig.cam.position.clone();
@@ -95,6 +102,7 @@ it.each([false, true])("keeps the real working hand steady and visible past the 
   class Preference extends EventTarget { matches = reduced; }
   vi.stubGlobal("matchMedia", () => new Preference());
   const { town, restore } = buildTownFixture(), cart = THEME.beach!.cocos!;
+  town.group.updateMatrixWorld(true);
   const actor = new Character({ ...NPCS.st_polo.look, female: false });
   const scene = new THREE.Scene(); scene.add(actor.root);
   actor.root.position.set(cart[0] + 0.1, 0, cart[1] - 0.92); actor.update(0);
@@ -127,6 +135,29 @@ it.each([false, true])("keeps the real working hand steady and visible past the 
     const edge = new THREE.Line3(blade.getWorldPosition(new THREE.Vector3()), blade.localToWorld(new THREE.Vector3(-0.56, 0, 0)));
     const center = fruit.getWorldPosition(new THREE.Vector3());
     expect(edge.closestPointToPoint(center, true, new THREE.Vector3()).distanceTo(center)).toBeLessThan(0.15);
+    const phone = new CameraRig(390 / 844); phone.mode = "talk";
+    const layout = { width: 390, height: 844, viewportHeight: 844,
+      picture: { x0: 12, y0: 4, x1: 378, y1: 88 }, obstacles: [], shiftX: 0, shiftY: 0 };
+    show.cue(scene, "show", { straw: true, large: false }, actor);
+    show.tick(0, 0.9); show.frame(layout, phone);
+    const apex = fruit.getWorldPosition(new THREE.Vector3());
+    const away = apex.clone().sub(phone.cam.position).normalize();
+    const background = new THREE.Raycaster(apex.clone().addScaledVector(away, 0.2), away, 0, 10).intersectObject(town.group, true)[0];
+    // The airborne fruit reads against paving rather than the stock/cart silhouette.
+    expect(background).toBeDefined();
+    expect(background.point.y).toBeLessThan(0.15);
+    show.cue(scene, "straw_show", { straw: true, large: false }, actor);
+    show.tick(0, 1); show.frame(layout, phone);
+    const bounds = (object: THREE.Object3D) => {
+      object.updateWorldMatrix(true, true);
+      const box = new THREE.Box3().setFromObject(object), xs: number[] = [];
+      for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
+        xs.push((new THREE.Vector3(x, y, z).project(phone.cam).x + 1) * 195);
+      }
+      return { min: Math.min(...xs), max: Math.max(...xs) };
+    };
+    const cap = bounds(fruit.children[2]), rim = bounds(fruit.children[1]), straw = bounds(fruit.children[3]);
+    expect(cap.min - Math.max(rim.max, straw.max)).toBeGreaterThan(3);
     const learner = { root: new THREE.Group(), headPosition: (out: THREE.Vector3) => out.set(cart[0] + 0.1, 1.5, cart[1] + 1.02) } as unknown as GameCharacter;
     pose.speak(2, null); show.cue(scene, "named", { straw: true, large: false }, actor, learner);
     for (let frame = 0; frame < 120; frame++) {
@@ -288,4 +319,27 @@ it("seats the straw below the rim and seals the recessed opening while the held 
   const ray = new THREE.Raycaster(group.localToWorld(new THREE.Vector3(0, 12, 5)), new THREE.Vector3(0, -1, 0));
   expect(ray.intersectObjects(group.children).some(hit => hit.object.name === "coconut-water")).toBe(true);
   held.dispose();
+});
+
+it("presents the reward against paving beyond the cart, with the existing palm under its base", () => {
+  const { town, restore } = buildTownFixture(), cart = THEME.beach!.cocos!;
+  const player = new Character({ ...NPCS.st_polo.look, female: false });
+  const held = new KeepsakeInHand(), rig = new CameraRig(390 / 844);
+  try {
+    town.group.updateMatrixWorld(true);
+    player.root.position.set(cart[0] + 0.1, 0, cart[1] + 1.02);
+    player.root.rotation.y = Math.PI; player.update(0);
+    held.show(player.rightHand, "cold_coconut", { straw: true, large: false });
+    const game = { coconutCloseUntil: 10, t: 0, keepsake: held, heading: Math.PI, rig };
+    Game.prototype["updateCoconutCloseup"].call(game as never);
+    const { pos, look } = rig.stage!;
+    const away = look.clone().sub(pos).normalize();
+    const background = new THREE.Raycaster(look.clone().addScaledVector(away, 0.18), away, 0, 10).intersectObject(town.group, true)[0];
+    expect(background).toBeDefined();
+    expect(background.point.y).toBeLessThan(0.15);
+    const shell = player.rightHand.children.find(o => o.name === "keepsake")!.children[0];
+    const base = new THREE.Box3().setFromObject(shell).min.y;
+    const palm = player.rightHand.getWorldPosition(new THREE.Vector3());
+    expect(Math.abs(base - palm.y)).toBeLessThan(0.05);
+  } finally { held.dispose(); player.dispose(); restore(); }
 });

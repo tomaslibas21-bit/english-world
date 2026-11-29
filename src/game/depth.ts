@@ -4,7 +4,7 @@ export type DepthMode = "base" | "near" | "log" | "reversed";
 
 export function depthMode(): DepthMode {
   if (import.meta.env.DEV && typeof window !== "undefined") {
-    const value = new URLSearchParams(window.location.search).get("depth");
+    const value = new URLSearchParams(window.location?.search ?? "").get("depth");
     if (value === "base" || value === "log" || value === "reversed") return value;
   }
   return "near";

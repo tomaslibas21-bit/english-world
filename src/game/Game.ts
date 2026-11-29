@@ -3410,8 +3410,8 @@ export class Game implements GameApi {
     }
     const look = this.keepsake.focus(new THREE.Vector3());
     if (!look) return;
-    // Look from the learner's walking side, outside the cart, with room for the supporting hand.
-    const offset = new THREE.Vector3(0.42, 0.46, -0.95).applyAxisAngle(THREE.Object3D.DEFAULT_UP, this.heading);
+    // View across the walking side: the ray behind the shell falls on paving beyond the cart end.
+    const offset = new THREE.Vector3(1.12, 0.46, 0.10).applyAxisAngle(THREE.Object3D.DEFAULT_UP, this.heading);
     this.rig.stage = { pos: look.clone().add(offset), look, rate: 12, fov: 45, shiftY: 0 };
   }
   modeOffer(sitId: string) { return this.modes.offer(sitId); }
@@ -3956,7 +3956,7 @@ export class Game implements GameApi {
 
   private readonly sunShadowAnchor = new SunShadowAnchor();
   private readonly snapSunShadow = !(import.meta.env.DEV && typeof window !== "undefined"
-    && new URLSearchParams(window.location.search).get("shadow") === "base");
+    && new URLSearchParams(window.location?.search ?? "").get("shadow") === "base");
 
   private updateViewLights() {
     const p = this.player.root.position;

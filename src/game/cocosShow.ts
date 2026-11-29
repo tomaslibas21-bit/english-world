@@ -58,7 +58,8 @@ export class CocosShow {
   private gesturePose?: GameCharacter["talkPose"];
   private gestureSeconds = 0;
   private readonly lidFace = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0),
-    new THREE.Vector3(1.25, 0.75, 0.55).normalize());
+    // Tilt the pale underside enough to retain a green edge, rather than a flat token.
+    new THREE.Vector3(1.25, 0.75, 0.55).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.30));
   private readonly inverseFruit = new THREE.Quaternion();
 
   constructor(private readonly cart: Cart) {
@@ -160,11 +161,14 @@ export class CocosShow {
     }
     this.frameSize = size;
     const window = this.frameBox;
-    const key = `${size}/${window.x0}/${window.x1}/${window.y0}/${window.y1}`;
+    // After the catch, spend the narrow phone strip on the hand, block and separated lid.
+    // Phase changes may reframe; wrapping captions still share one settled motion envelope.
+    const closeWork = layout.width < 600 && (this.phase === "chops" || this.phase === "straw_show");
+    const key = `${size}/${window.x0}/${window.x1}/${window.y0}/${window.y1}/${closeWork}`;
     if (key === this.frameKey) return true;
     this.frameKey = key;
-    const look = atCart(this.cart, 0.48, 1.48, -0.35);
-    const axis = new THREE.Vector3(1.25, 0.75, 0.55).normalize().applyAxisAngle(THREE.Object3D.DEFAULT_UP, this.cart[2]);
+    const look = closeWork ? atCart(this.cart, 0.58, 1.47, -0.32) : atCart(this.cart, 0.55, 1.48, -0.40);
+    const axis = new THREE.Vector3(1.25, 1.15, 0.55).normalize().applyAxisAngle(THREE.Object3D.DEFAULT_UP, this.cart[2]);
     const lens = new THREE.PerspectiveCamera(50, layout.width / layout.height, 0.05, rig.cam.far);
     // Stay on the boardwalk in front of the cart. A tiny phone window must widen the
     // lens, rather than move the camera through distant buildings to shrink the show.
@@ -174,11 +178,14 @@ export class CocosShow {
     const dy = layout.height / 2 - (window.y0 + window.y1) / 2;
     lens.setViewOffset(layout.width, layout.height, dx, dy, layout.width, layout.height);
     // Face, grip, block, lid and toss: no empty cart front, stock pile or sky in the fitted envelope.
-    const points = [atCart(this.cart, 0.30, 1.10, -0.60), atCart(this.cart, 0.78, 1.10, -0.18),
-      atCart(this.cart, 0.28, 2.13, -0.25), atCart(this.cart, 0.73, 2.13, 0.05),
-      atCart(this.cart, 1.02, 1.85, 0.02), atCart(this.cart, 0.25, 1.18, 0.30)];
+    const points = closeWork
+      ? [atCart(this.cart, 0.30, 1.16, -0.28), atCart(this.cart, 0.84, 1.16, 0.06),
+        atCart(this.cart, 0.34, 1.96, -0.18), atCart(this.cart, 0.92, 1.85, -0.68)]
+      : [atCart(this.cart, 0.30, 1.10, -0.60), atCart(this.cart, 0.78, 1.10, -0.18),
+        atCart(this.cart, 0.68, 2.13, -1.12), atCart(this.cart, 1.04, 2.13, -0.72),
+        atCart(this.cart, 1.02, 1.85, 0.02), atCart(this.cart, 0.25, 1.18, 0.30)];
     const head = this.seller?.headPosition?.(new THREE.Vector3()) ?? atCart(this.cart, 0.10, 1.57, -0.92);
-    for (const x of [-0.22, 0.22]) for (const y of [-0.20, 0.25]) points.push(head.clone().add(new THREE.Vector3(x, y, 0)));
+    if (!closeWork) for (const x of [-0.22, 0.22]) for (const y of [-0.20, 0.25]) points.push(head.clone().add(new THREE.Vector3(x, y, 0)));
     let near = 28, far = 168;
     for (let i = 0; i < 16; i++) {
       const fov = (near + far) / 2;
@@ -216,7 +223,8 @@ export class CocosShow {
     if (this.phase === "show") {
       const turn = progress(t, 0.15, 1.65);
       const toss = Math.sin(Math.PI * turn);
-      this.fruit.position.set(-0.18 * toss, START_Y + 0.56 * toss, -0.05 * toss);
+      // Toss into the open paving silhouette on the working side, clear of the stock.
+      this.fruit.position.set(0.32 * toss, START_Y + 0.56 * toss, -0.82 * toss);
       this.fruit.rotation.set(0.16 * toss, turn * Math.PI * 2, -0.24 * toss);
     }
     if (this.phase === "chops") {
@@ -265,7 +273,7 @@ export class CocosShow {
 
   private placeLid(amount: number) {
     this.inverseFruit.copy(this.fruit.quaternion).invert();
-    this.top.position.set(0.36 * amount, START_Y + 0.30 * amount + 0.15 * Math.sin(Math.PI * amount), 0.04 * amount)
+    this.top.position.set(0.14 * amount, START_Y + 0.27 * amount + 0.15 * Math.sin(Math.PI * amount), -0.48 * amount)
       .sub(this.fruit.position).applyQuaternion(this.inverseFruit);
     this.top.quaternion.identity().slerp(this.lidFace, amount).premultiply(this.inverseFruit);
   }
