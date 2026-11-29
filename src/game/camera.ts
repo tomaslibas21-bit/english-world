@@ -13,6 +13,7 @@
 import * as THREE from "three";
 import { angleDiff, smoothstep, springStep } from "./movement";
 import { GatewayView, type Gateway } from "./gatewayView";
+import type { DepthMode } from "./depth";
 
 interface RoomFrame {
   look: readonly [number, number, number];
@@ -44,6 +45,7 @@ const RAISES = [0, 0.08, 0.16, 0.24, 0.32, 0.4, 0.48, 0.56, -0.12, -0.24];
 const CRANE = { below: 3, pitch: 1.22, len: 6 };
 /** Indoors on an upright phone: how much further into the room the camera looks (m; interiorLook). */
 const ROOM_BACK = 3;
+const WORLD_FAR = 900;
 /** Standing still, the yaws tried round from the camera's own (rad): the nearer ways first, to straight in front last
  *  (a doorway with someone in it right behind, as at Tienda El Faro's door). */
 const STAND_TRIES = [0.5, -0.5, 1, -1, 1.5, -1.5, 2.1, -2.1, 2.7, -2.7, Math.PI];
@@ -93,6 +95,8 @@ export class CameraRig {
   target = new THREE.Vector3();
   private curPos = new THREE.Vector3();
   private curLook = new THREE.Vector3();
+  private walkingFov?: number;
+  private readonly readingEye = new THREE.Vector3();
   private taxiShot: {
     subject: TaxiSubject;
     clear: Sightline;
@@ -189,8 +193,10 @@ export class CameraRig {
   private v1 = new THREE.Vector3();
   private v2 = new THREE.Vector3();
 
-  constructor(aspect: number) {
-    this.cam = new THREE.PerspectiveCamera(50, aspect, 0.1, 900);
+  private shortenedRoomFar = false;
+
+  constructor(aspect: number, private readonly depthMode: DepthMode = "near") {
+    this.cam = new THREE.PerspectiveCamera(50, aspect, 0.1, WORLD_FAR);
   }
 
   /** Park an indoor view while a temporary activity borrows the camera. */
@@ -241,6 +247,36 @@ export class CameraRig {
   }
   get manuallyAiming() { return this.dragging || this.manualT > 0; }
   get presentedLook(): THREE.Vector3 { return this.curLook; }
+
+  restoreWalkingLens() {
+    if (this.walkingFov === undefined) return;
+    this.cam.fov = this.walkingFov;
+    this.walkingFov = undefined;
+    this.cam.updateProjectionMatrix();
+  }
+
+  /** Lay the reading shot over the live walking pose, so walking and steering keep their own camera state. */
+  presentReadingView(shot: THREE.PerspectiveCamera, weight: number, w: number, h: number) {
+    const { cam } = this;
+    const view = cam.view?.enabled ? cam.view : null;
+    const lerp = THREE.MathUtils.lerp;
+    const eye = this.readingEye.copy(cam.position).lerp(shot.position, weight);
+    if (this.space?.inside(eye)) {
+      // Keep the orbit out of masonry even when the walking arm and reading eye are on opposite sides of a corner.
+      const from = weight < 0.5 ? cam.position : shot.position;
+      eye.lerp(from, 0.5);
+      if (this.space.inside(eye)) eye.copy(from);
+    }
+    this.walkingFov = cam.fov;
+    cam.position.copy(eye);
+    cam.quaternion.slerp(shot.quaternion, weight);
+    cam.fov = lerp(cam.fov, shot.fov, weight);
+    cam.near = lerp(cam.near, shot.near, weight);
+    const x = lerp(view ? view.offsetX / view.fullWidth : 0, shot.view!.offsetX / shot.view!.fullWidth, weight);
+    const y = lerp(view ? view.offsetY / view.fullHeight : 0, shot.view!.offsetY / shot.view!.fullHeight, weight);
+    cam.setViewOffset(w, h, x * w, y * h, w, h);
+    cam.updateMatrixWorld();
+  }
   get standView() { return this.mode === "follow" && !this.taxiShot ? this.standFrameActive : undefined; }
   get taxiView() { return this.mode === "follow" && !!this.taxiShot; }
 
@@ -268,6 +304,7 @@ export class CameraRig {
     }
     this.blendT = 0;
     this.lastMode = this.mode;
+    if (this.mode === "interior" || this.shortenedRoomFar) this.updateDepth();
   }
 
   /** Put the camera at the rig's current pose without advancing the simulation. */
@@ -865,10 +902,7 @@ export class CameraRig {
         this.curPos.lerp(pos, mix);
       }
     }
-    // the near plane: walking, things right in front of the lens (a lamp's globe, a sign) are left out (less when the
-    // camera has come in close); the conversation's and the rooms' as always
-    const near = this.mode === "follow" && !stone ? THREE.MathUtils.clamp((this.curPos.distanceTo(this.chest) - 0.6) * 0.5, 0.1, 0.5) : 0.1;
-    if (near === 0.1 ? this.cam.near !== 0.1 : Math.abs(this.cam.near - near) > 0.02) { this.cam.near = near; this.cam.updateProjectionMatrix(); }
+    this.updateDepth();
     this.applyPose();
     if (this.joltT < JOLT_TIME) {
       // (a crash: the picture takes a short knock and settles; it never moves what the camera follows)
@@ -877,6 +911,30 @@ export class CameraRig {
       this.cam.position.y += Math.cos(this.joltT * 47) * 0.12 * fade;
       this.cam.rotateZ(Math.sin(this.joltT * 56) * 0.028 * fade);
       this.cam.rotateY(Math.sin(this.joltT * 41) * 0.012 * fade);
+    }
+  }
+
+  /** Follow already budgets near depth against the collision-shortened arm. Ordinary dollhouse rooms
+   * have more clearance than the fitted display and talk shots, which keep their original lens. */
+  updateDepth(position = this.curPos, look = this.curLook) {
+    const room = this.depthMode === "near" && this.mode === "interior" && !this.interiorView
+      && !this.interiorBounds.counter && !this.interiorBounds.cabinetCorner && !this.stoneShot;
+    let near = 0.1;
+    if (this.mode === "follow" && !this.stoneShot) {
+      near = clamp((position.distanceTo(this.chest) - 0.6) * 0.5, 0.1, 0.5);
+    } else if (room) {
+      const arm = Math.min(position.distanceTo(look), position.distanceTo(this.target));
+      near = clamp((arm - 0.6) * 0.5, 0.1, 0.35);
+    }
+
+    const far = room ? Math.max(100, Math.hypot(this.interiorBounds.w + 24, this.interiorBounds.d + 38) + 30)
+      : this.shortenedRoomFar ? WORLD_FAR : this.cam.far;
+    this.shortenedRoomFar = room;
+    const nearChanged = near === 0.1 ? this.cam.near !== near : Math.abs(this.cam.near - near) > 0.02;
+    if (nearChanged || this.cam.far !== far) {
+      this.cam.near = near;
+      this.cam.far = far;
+      this.cam.updateProjectionMatrix();
     }
   }
 

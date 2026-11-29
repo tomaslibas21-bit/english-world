@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { STATION_PHONE } from "./stationPhone";
+import { STATION_BUS } from "./layout";
 import { ROAD_EDITION } from "../../content/road";
 import { cafeBatch, pastryGlass, pastryParts, pastryTray, placePastry } from "./cafePastries";
 import { Merger, mat, boxGeo, cylGeo, textTexture, rand, Colliders, roundRect, colourMerge } from "./util";
@@ -25,6 +26,8 @@ import { radioConfig } from "../../radio/songs";
 import { addKaraokeBooth } from "../karaoke/stage";
 import { KARAOKE_UI } from "../../content/karaokeCopy";
 import { finishLivingSofa, finishPracticeCover } from "./townFinishes";
+
+export const CINEMA_SCREEN_FRAME = { x: 5.79, y: 1.88, z: -3, w: 0.10, h: 2.05, d: 3.55 };
 
 /** `ax/az`: where the player stands to talk (the walk to them, the guidance trail and the situation picker all end
  *  there), when that is not simply in front of the person: across a table, or across a counter, 0.6 m in front of it
@@ -170,17 +173,18 @@ function room(id: string, w: number, d: number, floor: string, wall: string, bui
   M.add("wall", wm, boxGeo(w, WALL_H, 0.3, 0, WALL_H / 2, -d / 2 - 0.15), false);
   M.add("wall", wm, boxGeo(0.3, WALL_H, d, -w / 2 - 0.15, WALL_H / 2, 0), false);
   M.add("wall", wm, boxGeo(0.3, WALL_H, d, w / 2 + 0.15, WALL_H / 2, 0), false);
-  M.add("baseboard", base, boxGeo(w, 0.3, 0.34, 0, 0.15, -d / 2 - 0.1), false);
-  M.add("baseboard", base, boxGeo(0.34, 0.3, d, -w / 2 - 0.1, 0.15, 0), false);
-  M.add("baseboard", base, boxGeo(0.34, 0.3, d, w / 2 + 0.1, 0.15, 0), false);
+  // Inset the board ends from the room wall faces at the corners.
+  M.add("baseboard", base, boxGeo(w - 0.008, 0.3, 0.34, 0, 0.15, -d / 2 - 0.1), false);
+  M.add("baseboard", base, boxGeo(0.34, 0.3, d - 0.008, -w / 2 - 0.1, 0.15, 0), false);
+  M.add("baseboard", base, boxGeo(0.34, 0.3, d - 0.008, w / 2 + 0.1, 0.15, 0), false);
   const gap = 2.4;
   M.add("front", wm, boxGeo(w / 2 - gap / 2, 0.9, 0.3, -(w / 4 + gap / 4), 0.45, d / 2 + 0.15), false);
   M.add("front", wm, boxGeo(w / 2 - gap / 2, 0.9, 0.3, (w / 4 + gap / 4), 0.45, d / 2 + 0.15), false);
   if (id === "library") {
-    const capWidth = (w + 0.6 - gap) / 2;
+    const capWidth = (w + 0.592 - gap) / 2;
     for (const side of [-1, 1]) M.add("front-top", base,
       boxGeo(capWidth, 0.12, 0.4, side * (gap / 2 + capWidth / 2), 0.95, d / 2 + 0.15), false);
-  } else M.add("front-top", base, boxGeo(w + 0.6, 0.12, 0.4, 0, 0.95, d / 2 + 0.15), false);
+  } else M.add("front-top", base, boxGeo(w + 0.592, 0.12, 0.4, 0, 0.95, d / 2 + 0.15), false);
   col.addBox(0, -d / 2 - 0.3, w + 2, 0.6, "edge");
   col.addBox(-w / 2 - 0.3, 0, 0.6, d + 2, "edge");
   col.addBox(w / 2 + 0.3, 0, 0.6, d + 2, "edge");
@@ -348,8 +352,8 @@ function wallPanel(c: Ctx, tex: THREE.Texture, x: number, y: number, z: number, 
   return m;
 }
 function windowBack(c: Ctx, x: number, w: number, h = 2, y = 2.2, sky = "#bfe3f7") {
-  c.M.add("win-" + sky, mat(sky, { emissive: "#4d7a90" }), boxGeo(w, h, 0.05, x, y, -c.d / 2 + 0.02), false);
-  c.M.add("win-frame", mat("#ffffff"), boxGeo(w + 0.2, 0.12, 0.12, x, y - h / 2, -c.d / 2 + 0.06), false);
+  c.M.add("win-" + sky, mat(sky, { emissive: "#4d7a90" }), boxGeo(w, h - 0.008, 0.05, x, y, -c.d / 2 + 0.02), false);
+  c.M.add("win-frame", mat("#ffffff"), boxGeo(w + 0.2, 0.12, 0.12, x, y - h / 2, -c.d / 2 + 0.064), false);
   c.M.add("win-frame", mat("#ffffff"), boxGeo(0.1, h, 0.1, x, y, -c.d / 2 + 0.06), false);
 }
 function lamp(c: Ctx, x: number, z: number, y = 3.6) {
@@ -1136,7 +1140,7 @@ function poolHall(c: Ctx) {
   }
   box(0.64, 0.13, 0.5, -1.65, 1.11, -4.13, "#a84637");
   box(0.65, 0.12, 0.52, -1.65, 1.73, -4.13, "#a84637");
-  M.add("popcorn-glass", mat("#f5dfaa", { transparent: 0.19 }), boxGeo(0.59, 0.52, 0.45, -1.65, 1.42, -4.13), false);
+  M.add("popcorn-glass", mat("#f5dfaa", { transparent: 0.19 }), boxGeo(0.59, 0.52, 0.432, -1.65, 1.42, -4.13), false);
   for (const x of [-1.94, -1.36]) for (const z of [-4.34, -3.92]) box(0.032, 0.57, 0.032, x, 1.43, z, brass);
   for (let i = 0; i < 18; i++) {
     M.add("popcorn", mat(i % 3 ? "#fff0bd" : "#efc878"),
@@ -1297,23 +1301,28 @@ const B: Record<string, () => Interior> = {
     const M = new Merger();
     const steel = mat("#b6c9c1"), trim = mat("#26564e");
     const espressoX = -3.34;
-    M.add("espresso-back", mat("#253e3a"), boxGeo(1.07, 0.67, 0.18, espressoX, 1.415, -3.61));
+    // Recess the rear housing between the steel sides. The hood and counter cover its top and bottom.
+    M.add("espresso-back", mat("#253e3a"), boxFaces(1.04, 0.67, 0.18, [0, 1, 4, 5]).translate(espressoX, 1.415, -3.61));
     for (const side of [-1, 1]) M.add("espresso-side", steel,
       boxFaces(0.13, 0.64, 0.55, [0, 1, 4, 5]).translate(espressoX + side * 0.47, 1.419, -3.4));
-    M.add("espresso-hood", steel, boxGeo(1.12, 0.19, 0.62, espressoX, 1.81, -3.4));
-    M.add("espresso-trim", trim, new THREE.PlaneGeometry(1.12, 0.048).translate(espressoX, 1.736, -3.089));
-    M.add("espresso-tray", steel, boxFaces(0.83, 0.07, 0.50, [0, 1, 2, 4]).translate(espressoX, 1.12, -3.33));
-    M.add("espresso-drain", trim, new THREE.PlaneGeometry(0.72, 0.37).rotateX(-Math.PI / 2).translate(espressoX, 1.156, -3.33));
+    const hoodZ = -3.4, hoodDepth = 0.62, trimClearance = 0.006;
+    M.add("espresso-hood", steel, boxGeo(1.12, 0.19, hoodDepth, espressoX, 1.81, hoodZ));
+    M.add("espresso-trim", trim, new THREE.PlaneGeometry(1.12, 0.048)
+      .translate(espressoX, 1.736, hoodZ + hoodDepth / 2 + trimClearance));
+    const trayY = 1.12, trayHeight = 0.07, drainY = trayY + trayHeight / 2 + trimClearance;
+    M.add("espresso-tray", steel, boxFaces(0.83, trayHeight, 0.50, [0, 1, 2, 4]).translate(espressoX, trayY, -3.33));
+    M.add("espresso-drain", trim, new THREE.PlaneGeometry(0.72, 0.37).rotateX(-Math.PI / 2).translate(espressoX, drainY, -3.33));
     const headZ = -3.18, rightHead = espressoX + 0.20;
     for (const x of [espressoX - 0.20, rightHead]) {
       M.add("espresso-head", steel, boxGeo(0.18, 0.072, 0.16, x, 1.68, headZ));
       M.add("espresso-outlet", trim, new THREE.CylinderGeometry(0.044, 0.032, 0.083, 4, 1, true)
         .translate(x, 1.603, headZ));
     }
-    for (const [x, y, z, height] of [[espressoX - 0.37, 1.944, -3.36, 0.078], [rightHead, 1.207, headZ, 0.102]]) M.add("espresso-cup", mat("#fff3d6"),
+    const cupHeight = 0.102;
+    for (const [x, y, z, height] of [[espressoX - 0.37, 1.944, -3.36, 0.078], [rightHead, drainY + cupHeight / 2, headZ, cupHeight]]) M.add("espresso-cup", mat("#fff3d6"),
       new THREE.CylinderGeometry(0.066, 0.046, height, 6, 1, true).translate(x, y, z));
     M.add("espresso-cup", mat("#fff3d6"),
-      new THREE.RingGeometry(0.052, 0.066, 6).rotateX(-Math.PI / 2).translate(rightHead, 1.258, headZ));
+      new THREE.RingGeometry(0.052, 0.066, 6).rotateX(-Math.PI / 2).translate(rightHead, drainY + cupHeight, headZ));
     M.add("register", mat("#34495e"), boxGeo(0.5, 0.35, 0.4, 0.6, 1.25, -3.1));
     M.build(props, { name: "sunny-cup-counter" });
     const tray = pastryTray(1.84, 0.57, "#714033", "#452b27");
@@ -1721,7 +1730,7 @@ const B: Record<string, () => Interior> = {
     // elevators on the east wall
     for (const ez of [-3, 0]) {
       c.M.add("elevator", mat("#c0c4c8"), boxGeo(0.08, 2.6, 1.6, c.w / 2 - 0.05, 1.3, ez), false);
-      c.M.add("elevator-line", mat("#8a8f94"), boxGeo(0.1, 2.6, 0.04, c.w / 2 - 0.06, 1.3, ez), false);
+      c.M.add("elevator-line", mat("#8a8f94"), boxGeo(0.092, 2.592, 0.04, c.w / 2 - 0.068, 1.3, ez), false);
     }
     wallPanel(c, textTexture("Elevators", { bg: "#fff8e8", fg: "#7d5a44", w: 256, h: 64 }), c.w / 2 - 0.1, 3, -1.5, 1.6, 0.4, -Math.PI / 2);
     sofa(c, -7, 2, "#2d5d5b", Math.PI / 2); sofa(c, -4, 4.8, "#2d5d5b", Math.PI);
@@ -1829,7 +1838,8 @@ const B: Record<string, () => Interior> = {
     for (let i = 0; i < 5; i++) framedArt(c, i + 2, -9 + i * 4.2, 2.3, -c.d / 2 + 0.2, 2.4 + (i % 2) * 0.6, 1.7);
     for (let i = 0; i < 3; i++) framedArt(c, i + 9, -c.w / 2 + 0.2, 2.3, -5 + i * 4, 2.2, 1.6, Math.PI / 2);
     // partition with the new exhibition
-    c.M.add("partition", mat("#2b2d6e"), boxGeo(0.3, 3.2, 7, 6, 1.6, -3)); c.col.addBox(6, -3, 0.4, 7);
+    // Extend the end past the cinema poster's trim so its whole frame is backed by the partition.
+    c.M.add("partition", mat("#2b2d6e"), boxGeo(0.3, 3.2, 7.5, 6, 1.6, -2.75)); c.col.addBox(6, -2.75, 0.4, 7.5);
     for (let i = 0; i < 2; i++) framedArt(c, 3 * (i + 1), 6.2, 2, -5 + i * 3.5, 1.8, 1.4, Math.PI / 2);
     wallPanel(c, textTexture("The Colors of the Night", { bg: "#2b2d6e", fg: "#ffd166", w: 768, h: 128 }), 6.18, 3.5, -3, 3.4, 0.56, Math.PI / 2);
     // statue
@@ -1870,7 +1880,8 @@ const B: Record<string, () => Interior> = {
     S.add(boxGeo(0.22, 0.004, 0.015, -7.76, 1.123, 3.57, 0.09), "#943e45");
     // The theater faces the unused west side of the exhibition partition.
     seatRowS(c, S, CINEMA_SEAT.x, CINEMA_SEAT.z, CINEMA_SEAT.heading, 3, "#943e45");
-    S.add(boxGeo(0.10, 2.05, 3.55, 5.79, 1.88, -3), "#252741");
+    const screen = CINEMA_SCREEN_FRAME;
+    S.add(boxGeo(screen.w, screen.h, screen.d, screen.x, screen.y, screen.z), "#252741");
     S.add(boxGeo(0.04, 1.91, 3.41, 5.72, 1.88, -3), "#f6edd4");
     S.add(boxGeo(0.08, 0.06, 3.48, 5.70, 0.79, -3), "#b28b48");
     sign(c, CINEMA_TITLE.en, 5.69, 1.88, -3, 2.8, "#f6edd4", "#252741", -Math.PI / 2);
@@ -1943,7 +1954,8 @@ const B: Record<string, () => Interior> = {
     }
     // bus bay on the east side
     const west = -Math.PI / 2, busPaint = mat("#3d6fb5", { flat: true });
-    c.M.add("bus", busPaint, boxGeo(3, 2.28, 4.96, 11.4, 1.96, -3.52));
+    const { x: busX, z: busZ, width: busWidth, length: busLength } = STATION_BUS;
+    c.M.add("bus", busPaint, boxGeo(busWidth, 2.28, busLength, busX, 1.96, busZ));
     // Along the flank, each cutout rises into the skirt over its wheel.
     const skirt: [number, number][] = [[-6, 0.84], [-6, 0.43]];
     for (const wz of [-5.25, -1.58]) {
@@ -2019,13 +2031,14 @@ const B: Record<string, () => Interior> = {
     // arrivals (west): passport booths, carousel, baggage desk
     for (const bx of [-16, -12]) {
       c.M.add("booth", mat("#2b5d8a"), boxGeo(2.2, 1.2, 1.4, bx, 0.6, -7.5));
-      c.M.add("booth-glass", mat("#dff3fb", { transparent: 0.35 }), boxGeo(2.2, 1, 0.05, bx, 1.7, -6.8), false);
+      // The pane seats inside the jambs and rails, with its front face recessed behind the frame.
+      c.M.add("booth-glass", mat("#dff3fb", { transparent: 0.35 }), boxGeo(2.116, 0.92, 0.04, bx, 1.7, -6.8), false);
       const outer = bx === -16 ? -1 : 1;
       for (const side of [-1, 1]) c.M.addVisual("booth-jamb", mat(side === outer ? "#536d80" : "#aebfc4"),
         boxFaces(0.05, 0.9, 0.066, [0, 1, 4]).translate(bx + side * 1.075, 1.7, -6.799), false);
       c.M.addVisual("booth-rail", mat("#536d80"), boxFaces(2.2, 0.05, 0.066, [2, 3, 4]).translate(bx, 2.175, -6.799), false);
       c.M.addVisual("booth-sill", mat("#aebfc4"), boxFaces(2.2, 0.05, 0.10, [2, 4]).translate(bx, 1.225, -6.8), false);
-      c.M.addVisual("booth-slot", mat("#253643"), new THREE.PlaneGeometry(0.66, 0.075).translate(bx, 1.12, -6.798), false);
+      c.M.addVisual("booth-slot", mat("#253643"), new THREE.PlaneGeometry(0.66, 0.075).translate(bx, 1.12, -6.795), false);
       c.col.addBox(bx, -7.5, 2.2, 1.4);
     }
     sign(c, "Passport Control · U.S. Citizens | All Passports", -14, 3.8, -c.d / 2 + 0.2, 7, "#2b5d8a", "#ffffff");
@@ -2082,7 +2095,7 @@ const B: Record<string, () => Interior> = {
     // (the town's leaf in gold on harbor blue; a red one on white would be Canada's)
     S.add(cylGeo(1.7, 1.7, 0.012, 0, 0.018, 9.3, 28), "#c9a227");
     S.add(cylGeo(1.5, 1.5, 0.012, 0, 0.022, 9.3, 28), "#1d3f73");
-    S.add(leafShape().scale(2.2, 2.2, 2.2).rotateX(-Math.PI / 2).translate(0, 0.031, 9.3), "#f2b440");
+    S.add(leafShape().scale(2.2, 2.2, 2.2).rotateX(-Math.PI / 2).translate(0, 0.033, 9.3), "#f2b440");
     for (const sx of [-17.3, -15.1, -12.9, -10.7]) stanchionS(c, S, sx, -6.1, -3.3);
     for (const lx of [-16.2, -14, -11.8]) S.add(boxGeo(1.9, 0.012, 0.14, lx, 0.027, -6.2), "#f2c14e");
     stanchionS(c, S, 4.7, -6.5, -3.9); stanchionS(c, S, 8.4, -6.5, -3.9);
@@ -2185,11 +2198,11 @@ const B: Record<string, () => Interior> = {
     };
     shelf(c, 2, 0, 4, 1.6, "#f4f4f4", snacks, 0, 0.8, snackFinish);
     shelf(c, 2, 2.8, 4, 1.6, "#f4f4f4", snacks, 0, 0.8, snackFinish);
-    c.M.add("fridge", mat("#dff3fb", { transparent: 0.6 }), boxGeo(3.4, 2.3, 0.8, 4.5, 1.15, -4.4)); c.col.addBox(4.5, -4.4, 3.4, 0.8);
+    c.M.add("fridge", mat("#dff3fb", { transparent: 0.6 }), boxGeo(3.28, 2.17, 0.8, 4.5, 1.15, -4.4)); c.col.addBox(4.5, -4.4, 3.4, 0.8);
     const fridgeFrame = mat("#637782");
     c.M.addVisual("fridge-back", mat("#607986"), new THREE.PlaneGeometry(3.4, 2.3).translate(4.5, 1.15, -4.775), false);
     for (const x of [2.834, 4.5, 6.166]) c.M.addVisual("fridge-jamb", fridgeFrame,
-      boxFaces(0.068, 2.3, 0.058, [0, 1, 4]).translate(x, 1.15, -4.015), false);
+      boxFaces(0.068, 2.152, 0.058, [0, 1, 4]).translate(x, 1.15, -4.015), false);
     for (const y of [0.037, 2.263]) c.M.addVisual("fridge-frame", fridgeFrame,
       boxFaces(3.4, 0.074, 0.058, [2, 4]).translate(4.5, y, -4.015), false);
     for (const x of [4.36, 4.64]) c.M.addVisual("fridge-pull", mat("#283943"),
@@ -2229,7 +2242,7 @@ const B: Record<string, () => Interior> = {
 
   police: () => room("police", 12, 10, "#c9ced6", "#eef1f5", (c) => {
     counter(c, 0, -2.6, 5, 1.1, "#2a3f66", "#e6e9ee");
-    c.M.add("glass", mat("#dff3fb", { transparent: 0.3 }), boxGeo(5, 1.1, 0.05, 0, 1.65, -2.1), false);
+    c.M.add("glass", mat("#dff3fb", { transparent: 0.3 }), boxGeo(4.88, 1.1, 0.05, 0, 1.65, -2.1), false);
     for (const x of [-2.465, 2.465]) c.M.addVisual("desk-glass-channel", mat("#667985"),
       boxFaces(0.07, 1.12, 0.077, [0, 1, 4, 5]).translate(x, 1.64, -2.1), false);
     c.M.addVisual("desk-glass-rail", mat("#667985"), boxFaces(5, 0.043, 0.077, [2, 4]).translate(0, 2.2, -2.1), false);
@@ -2317,8 +2330,8 @@ const B: Record<string, () => Interior> = {
     c.M.add("radiator", mat("#ffffff"), boxGeo(1.6, 0.7, 0.2, 0.5, 0.45, -6.8));
     const slate = mat("#66747a");
     c.M.addVisual("kitchen-toe", slate, new THREE.PlaneGeometry(4, 0.125).translate(5, 0.071, -6.248));
-    c.M.addVisual("fridge-reveal", slate, new THREE.PlaneGeometry(0.90, 0.043).translate(8.6, 1.36, -6.098));
-    c.M.addVisual("fridge-reveal", slate, new THREE.PlaneGeometry(0.052, 0.32).translate(8.26, 1.085, -6.098));
+    c.M.addVisual("fridge-reveal", slate, new THREE.PlaneGeometry(0.90, 0.043).translate(8.6, 1.36, -6.094));
+    c.M.addVisual("fridge-reveal", slate, new THREE.PlaneGeometry(0.052, 0.32).translate(8.26, 1.085, -6.094));
     for (const dx of [-0.557, -0.186, 0.186, 0.557]) c.M.addVisual("radiator-rib", mat("#c0cbd0"),
       boxFaces(0.259, 0.583, 0.052, [0, 1, 2, 4]).translate(0.5 + dx, 0.45, -6.681));
     c.M.add("boxes", mat("#c8a27a"), boxGeo(0.8, 0.6, 0.6, 1, 0.3, 4.5)); c.col.addBox(1, 4.5, 0.8, 0.6);
@@ -2476,7 +2489,7 @@ const B: Record<string, () => Interior> = {
     counter(c, 8.5, 5.4, 4, 0.8, "#f4f4f4", "#dfe3ea");
     c.M.add("coffee-machine", mat("#1d1d1d"), boxGeo(0.7, 0.8, 0.5, 7.4, 1.5, 5.4));
     c.M.add("coffee-machine-2", mat("#2e8b57"), boxGeo(0.72, 0.15, 0.52, 7.4, 1.95, 5.4));
-    c.M.add("fridge", mat("#e6e9ee"), boxGeo(0.9, 2, 0.8, 10.4, 1, 5.4)); c.col.addBox(10.4, 5.4, 0.9, 0.8);
+    c.M.add("fridge", mat("#e6e9ee"), boxGeo(0.9, 2, 0.8, 10.4, 1, 5.406)); c.col.addBox(10.4, 5.4, 0.9, 0.8);
     wallPanel(c, textTexture("Kitchen", { bg: "#2e8b57", fg: "#ffffff", w: 256, h: 64 }), 8.5, 2.6, 5.8, 1.6, 0.4, Math.PI);
     // the printer, "by the window"
     windowBack(c, -1.6, 2.2, 1.8, 2.3);
@@ -2498,10 +2511,10 @@ const B: Record<string, () => Interior> = {
     c.M.add("glass-wall", glass, boxGeo(1.05, 2.8, 0.08, -6.925, 1.4, -1.8), false); c.col.addBox(-6.925, -1.8, 1.05, 0.2);
     c.M.add("glass-wall", glass, boxGeo(0.08, 2.8, 3.8, -6.4, 1.4, 0.1), false); c.col.addBox(-6.4, 0.1, 0.2, 3.8);
     c.M.add("glass-wall", glass, boxGeo(4.6, 2.8, 0.08, -8.7, 1.4, 3.6), false); c.col.addBox(-8.7, 3.6, 4.6, 0.2);
-    for (const fz of [-1.8, 2.0, 3.6]) c.M.add("glass-frame", fz === -1.8 ? glassTrim : mat("#34495e"), boxGeo(0.1, 2.8, 0.1, -6.4, 1.4, fz), false);
+    for (const fz of [-1.8, 2.0, 3.6]) c.M.add("glass-frame", fz === -1.8 ? glassTrim : mat("#34495e"), boxGeo(0.1, 2.75, 0.1, -6.4, 1.375, fz), false);
     c.M.add("glass-frame", mat("#34495e"), boxGeo(0.1, 0.1, 5.5, -6.4, 2.8, 0.9), false);
-    c.M.add("glass-frame", mat("#34495e"), boxGeo(4.6, 0.1, 0.1, -8.7, 2.8, 3.6), false);
-    c.M.add("glass-frame", glassTrim, boxGeo(4.6, 0.1, 0.1, -8.7, 2.8, -1.8), false);
+    c.M.add("glass-frame", mat("#34495e"), boxGeo(4.55, 0.1, 0.1, -8.725, 2.8, 3.6), false);
+    c.M.add("glass-frame", glassTrim, boxGeo(4.55, 0.1, 0.1, -8.725, 2.8, -1.8), false);
     wallPanel(c, textTexture("Emily", { bg: "#34495e", fg: "#ffffff", w: 256, h: 96 }), -6.34, 1.75, 1.2, 0.6, 0.225, Math.PI / 2);
     // the desk: a laptop with a spreadsheet (turned to her), the printed agenda and a pen, a mug
     c.M.add("desk", mat("#e9e4da"), boxGeo(1.6, 0.06, 0.8, -8.9, 0.75, 1.95));
@@ -2638,7 +2651,7 @@ const B: Record<string, () => Interior> = {
     c.M.add("sink", mat("#c9d3d8"), boxGeo(0.62, 0.05, 0.42, -5.5, 1.07, -5.45), false);
     c.M.add("faucet", mat("#9aa5ad"), cylGeo(0.03, 0.03, 0.32, -5.5, 1.24, -5.72, 6), false);
     c.M.add("cabinet", mat("#e9eff2"), boxGeo(3.4, 0.9, 0.4, -4.6, 2.55, -5.78));
-    c.M.addVisual("cabinet-reveal", mat("#b4c3c7"), new THREE.PlaneGeometry(3.4, 0.85).translate(-4.6, 2.55, -5.578));
+    c.M.addVisual("cabinet-reveal", mat("#b4c3c7"), new THREE.PlaneGeometry(3.4, 0.85).translate(-4.6, 2.55, -5.574));
     for (const x of [-5.72, -4.6, -3.48]) {
       c.M.addVisual("cabinet-door", mat("#e9eff2"), new THREE.PlaneGeometry(1.06, 0.72).translate(x, 2.604, -5.562));
       c.M.addVisual("cabinet-edge", mat("#859ba3"), new THREE.PlaneGeometry(1.06, 0.058).translate(x, 2.215, -5.562));
@@ -2754,7 +2767,7 @@ const B: Record<string, () => Interior> = {
           .rotateY(-Math.PI / 2).translate(readerX, 0, 2.08));
         for (const [offset, depth, color] of [[-0.064, 0.043, "#bfe8d8"], [0.033, 0.09, "#202c37"]] as const) {
           c.M.addVisual("reader-face", mat(color), new THREE.PlaneGeometry(0.109, depth)
-            .rotateX(-Math.PI / 2 + Math.atan(0.35)).translate(readerX, 1.185 - offset * 0.35, 2.08 + offset), false);
+            .rotateX(-Math.PI / 2 + Math.atan(0.35)).translate(readerX, 1.190 - offset * 0.35, 2.08 + offset), false);
         }
       } else c.M.add("register", mat("#34495e"), boxGeo(0.16, 0.1, 0.22, readerX, 1.14, 2.08));
       c.M.add("shelf-#c94f7c", mat("#c94f7c"), boxGeo(0.5, 1.2, 0.4, lx - 1.95, 0.6, 2.1)); c.col.addBox(lx - 1.95, 2.1, 0.5, 0.4);

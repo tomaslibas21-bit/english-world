@@ -1,3 +1,4 @@
+import { addAdStandColliders } from "../ads/stands";
 // Builds the outdoor town of Maple Harbor from layout.ts: ground, sea, buildings, props, colliders, doors.
 import type { AddPhotoSpot, PhotoSpot } from "../../content/townQuests";
 import * as THREE from "three";
@@ -8,7 +9,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { mergeCollisionRanges, visualOnly } from "../collisionGeometry";
 import { STREET_MARKINGS, BUILDINGS, VISITOR_BENCH, ROADS, SIDEWALK, WORLD, STALLS, BUS_STOP, FOUNTAIN, LIGHTHOUSE, PARK, SQUARE, BEACH_Z, SEA_Z, PARKED_CARS, PARKING_LOTS, TAXI, CONVERTIBLE, CEDAR_DRIVE, SPROUTLY_LOT, GAS_FORECOURT, type BuildingDef, type Road } from "./layout";
 import { townHallLintel } from "./townHallPrint";
-import { Merger, mat, boxGeo, cylGeo, textTexture, rand, Colliders, roundRect, colourMerge, bakedMaterial } from "./util";
+import { Merger, mat, boxGeo, cylGeo, textTexture, signFaceClearance, rand, Colliders, roundRect, colourMerge, bakedMaterial } from "./util";
 import { chamferBox, mumHead } from "./shapes";
 import { carParts } from "./car";
 import type { CarPlacement } from "./carModels";
@@ -378,6 +379,7 @@ export function buildTown(): Town {
   const boats = group.children.filter((o) => o.userData.boat);
   const gulls = STYLED ? [] : makeGulls(group);
 
+  addAdStandColliders(colliders);
   return {
     group, colliders, doors, photoSpots, parkedCars, noticeboard, seats: [...seats], groundCanvas, sea, roadOpening, roadSigns, exitHills,
     update(t, dt) {
@@ -621,7 +623,7 @@ function addMarkings(group: THREE.Group, M: Merger) {
     const span = (a: number, b: number) => {
       const mid = (a + b) / 2;
       const strip = new THREE.PlaneGeometry(alongX ? b - a : 0.06, alongX ? 0.06 : b - a);
-      M.add("plaza-joint", jointMat, strip.rotateX(-Math.PI / 2).translate(alongX ? mid : fixed, Y, alongX ? fixed : mid), false);
+      M.add("plaza-joint", jointMat, strip.rotateX(-Math.PI / 2).translate(alongX ? mid : fixed, Y + 0.004, alongX ? fixed : mid), false);
     };
     const gap = Math.sqrt(APRON_RADIUS ** 2 - offset ** 2);
     span(lo, center - gap);
@@ -1136,7 +1138,7 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
   else if (MAPLE_BLOCKS && (b.style === "terminal" || b.style === "hotel")) {
     const hotel = b.style === "hotel";
     for (const side of [-1, 1]) {
-      inlay(new THREE.PlaneGeometry(doorW / 2 - 0.16, 2.26).translate(side * doorW / 4, 1.26, 0.047),
+      inlay(new THREE.PlaneGeometry(doorW / 2 - 0.16, 2.26).translate(side * doorW / 4, 1.26, 0.050),
         hotel ? "#819ca9" : "#aacdde");
       inlay(new THREE.PlaneGeometry(hotel ? 0.07 : 0.56, hotel ? 0.44 : 0.072)
         .translate(side * (hotel ? 0.17 : doorW / 4), 1.08, 0.057), hotel ? "#bc9760" : "#546e7d");
@@ -1228,8 +1230,9 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
           const ww = 2, wh = 1.8;
           M.add("glass", glassMat, boxGeo(ww, wh, 0.08, 0, 0, 0).rotateY(rot).translate(wx, y + 0.1, wz));
           const steel = mat("#2f3a40");
-          for (const k of [-1, 0, 1]) M.add("window-steel", steel, boxGeo(0.06, wh, 0.12, k * ww / 3, 0, 0).rotateY(rot).translate(wx, y + 0.1, wz), false);
-          for (const k of [-1, 1]) M.add("window-steel", steel, boxGeo(ww, 0.06, 0.12, 0, k * wh / 6, 0).rotateY(rot).translate(wx, y + 0.1, wz), false);
+          // Leave the steel ends inside the pane perimeter so their end faces clear the glass edges.
+          for (const k of [-1, 0, 1]) M.add("window-steel", steel, boxGeo(0.06, wh - 0.012, 0.12, k * ww / 3, 0, 0).rotateY(rot).translate(wx, y + 0.1, wz), false);
+          for (const k of [-1, 1]) M.add("window-steel", steel, boxGeo(ww - 0.012, 0.06, 0.12, 0, k * wh / 6, 0).rotateY(rot).translate(wx, y + 0.1, wz), false);
           M.add("sill-warehouse", mat("#d9cbb4"), boxGeo(ww + 0.25, 0.14, 0.18, 0, 0, 0).rotateY(rot).translate(wx, y + 0.1 - wh / 2 - 0.06, wz));
           continue;
         }
@@ -1358,11 +1361,13 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
     signW = sw; signH = sh; signY = sy;
     // centred on the facade (the same place as the door, unless the door is off-centre); the museum's on the frieze
     // over its columns (behind them, the columns cut its words)
-    const out = bank ? DOOR_TRIM_OFFSET + Math.max(BANK_ENTABLATURE.reveal, BANK_ENTABLATURE.offset + BANK_ENTABLATURE.depth / 2) + 0.03
-      : library ? 1.018 : b.style === "museum" ? MUSEUM_FRIEZE.out + 0.03 : poolHall ? 0.32 : 0.2;
+    const clearance = signFaceClearance(sw);
+    const out = fascia ? TERMINAL_CANOPY_DEPTH + clearance
+      : bank ? DOOR_TRIM_OFFSET + Math.max(BANK_ENTABLATURE.reveal, BANK_ENTABLATURE.offset + BANK_ENTABLATURE.depth / 2) + Math.max(0.03, clearance)
+      : library ? 1.01 + clearance : b.style === "museum" ? MUSEUM_FRIEZE.out + Math.max(0.03, clearance)
+      : poolHall ? 0.305 + clearance : 0.2;
     if (poolHall) M.add("pool-hall-sign-board", trimMat, boxGeo(sw + 0.08, signH + 0.08, 0.31, b.x, sy, dz + 0.15));
-    if (b.style === "museum") sign.position.set(dx + n[0] * out, MUSEUM_FRIEZE.y, dz + n[1] * out);
-    else if (fascia) sign.position.set(dx + n[0] * (TERMINAL_CANOPY_DEPTH + 0.002), sy, dz + n[1] * (TERMINAL_CANOPY_DEPTH + 0.002));
+    if (b.style === "museum" || fascia) sign.position.set(dx + n[0] * out, fascia ? sy : MUSEUM_FRIEZE.y, dz + n[1] * out);
     else sign.position.set(dx - t[0] * doorOff + n[0] * out, sy, dz - t[1] * doorOff + n[1] * out);
     sign.rotation.y = rotY;
     if (bank) {
@@ -1374,7 +1379,7 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
       cullPlanarSign(sign);
       const oldW = Math.min(halfWidth * 2 - 1.5, Math.max(5, b.sign.length * 0.55));
       const oldH = oldW * 160 / 768, oldY = TERMINAL_CANOPY_TOP + 0.25 + oldH / 2;
-      const oldSign = new THREE.PlaneGeometry(oldW, oldH).translate(0, oldY - sy, 0.2 - TERMINAL_CANOPY_DEPTH - 0.002);
+      const oldSign = new THREE.PlaneGeometry(oldW, oldH).translate(0, oldY - sy, 0.2 - out);
       keepSignSurface(sign, oldSign);
       sign.name = "terminal-fascia";
     }
@@ -1394,7 +1399,8 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
       tex.needsUpdate = true;
       const upperUV = sign.geometry.getAttribute("uv");
       for (let i = 0; i < upperUV.count; i++) upperUV.setY(i, (80 + upperUV.getY(i) * 160) / 240);
-      const fascia = new THREE.PlaneGeometry(4.24, 0.54).translate(-doorOff, 3.30 - sy, 4.012 - out);
+      const fasciaWidth = 4.24;
+      const fascia = new THREE.PlaneGeometry(fasciaWidth, 0.54).translate(-doorOff, 3.30 - sy, 4 + signFaceClearance(fasciaWidth) - out);
       const fasciaUV = fascia.getAttribute("uv");
       for (let i = 0; i < fasciaUV.count; i++) fasciaUV.setY(i, fasciaUV.getY(i) / 3);
       const lettering = mergeGeometries([sign.geometry, fascia], false)!;
@@ -2119,9 +2125,12 @@ function frontExtras(id: string, M: Merger, col: Colliders, group: THREE.Group, 
 
 /** A park bench (its back towards -z before turning by `rot`). */
 function streetBench(M: Merger, col: Colliders, x: number, z: number, rot: number) {
-  const g1 = boxGeo(1.8, 0.1, 0.5, 0, 0.5, 0).rotateY(rot).translate(x, 0, z);
-  const g2 = boxGeo(1.8, 0.5, 0.08, 0, 0.8, -0.22).rotateY(rot).translate(x, 0, z);
-  M.add("bench", mat("#9c6b43"), g1); M.add("bench", mat("#9c6b43"), g2);
+  const seat = (height: number, y: number) => boxGeo(1.8, height, 0.5, 0, y, 0).rotateY(rot).translate(x, 0, z);
+  const back = boxGeo(1.8, 0.5, 0.08, 0, 0.8, -0.22).rotateY(rot).translate(x, 0, z);
+  const wood = mat("#9c6b43");
+  // Leave 4 mm between the seat's base and its slats. Keep the original seat for collision.
+  M.replaceVisual("bench", wood, seat(0.098, 0.499), seat(0.1, 0.5));
+  M.add("bench", wood, back);
   for (const s of [-0.75, 0.75]) M.add("bench-leg", mat("#333"), boxGeo(0.08, 0.5, 0.4, s, 0.25, 0).rotateY(rot).translate(x, 0, z));
   finishStreetBench(M, x, z, rot);
   col.addBox(x, z, Math.abs(Math.cos(rot)) * 1.9 + 0.3, Math.abs(Math.sin(rot)) * 1.9 + 0.3);
@@ -2229,7 +2238,9 @@ function addStreetProps(M: Merger, col: Colliders, photo: AddPhotoSpot) {
         const x = horiz ? rd.x1 + d : rd.x1 + s * off;
         const z = horiz ? rd.z1 + s * off : rd.z1 + d;
         if (nearIntersection(x, z) || nearDoor(x, z) || inDrive(x, z, 1)) continue;
-        lampAt(x, clearRoadside(x, z, 0.6), horiz);
+        // Leave a clear view of the library poster past this lamp and its hanging baskets.
+        const lampX = horiz && rd.z1 === 38 && x === 28 && s === 1 ? x + 2 : x;
+        lampAt(lampX, clearRoadside(lampX, z, 0.6), horiz);
       }
     }
   }
@@ -2982,7 +2993,7 @@ function addTransport(M: Merger, col: Colliders, group: THREE.Group, photo: AddP
   col.addRoof(b.x, b.z, 3.6, 1.6);
   // the roof rests on two posts at the ends of the back glass (inside its collider, so the sidewalk stays open)
   for (const s of [-1, 1]) M.add("bus-shelter", mat("#2f3a40"), boxGeo(0.1, 2.55, 0.1, b.x + s * 1.75, 1.275, b.z + 0.75));
-  M.add("bus-glass", mat("#bfe3f2", { transparent: 0.45 }), boxGeo(3.6, 2.2, 0.06, b.x, 1.4, b.z + 0.75), false);
+  M.add("bus-glass", mat("#bfe3f2", { transparent: 0.45 }), boxGeo(3.58, 2.2, 0.06, b.x, 1.4, b.z + 0.75), false);
   M.add("bench", mat("#9c6b43"), boxGeo(2.4, 0.1, 0.45, b.x, 0.5, b.z + 0.4));
   // solid, only its back half, so Frank's talk spot under the shelter's roof stays open
   col.addBox(b.x, b.z + 0.55, 2.4, 0.18);

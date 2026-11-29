@@ -51,9 +51,9 @@ export function finishPoolHallDoor(M: Merger, x: number, z: number, rotation: nu
   // Leave the original welcome mat clear, then finish the outer end of the existing path with two inset flags.
   for (const side of [-1, 1]) {
     M.addVisual("glow-b7-pocket-flag", mat("#8b9185"), place(new THREE.PlaneGeometry(1.01, 0.55)
-      .rotateX(-Math.PI / 2).translate(side * 0.525, 0.028, 1.76)));
+      .rotateX(-Math.PI / 2).translate(side * 0.525, 0.031, 1.76)));
     M.addVisual("glow-b7-pocket-brass", mat("#b99b61"), place(new THREE.PlaneGeometry(0.055, 2.06)
-      .rotateX(-Math.PI / 2).translate(side * 1.08, 0.028, 1.12)));
+      .rotateX(-Math.PI / 2).translate(side * 1.08, 0.031, 1.12)));
   }
 }
 
@@ -355,7 +355,7 @@ export function finishStreetBench(M: Merger, x: number, z: number, rotation: num
   const place = (g: THREE.BufferGeometry) => g.rotateY(rotation).translate(x, 0, z);
   for (const side of [-1, 1]) {
     for (const y of [0.63, 0.75, 0.87, 0.99]) M.addVisual("glow-b12-street-bench-wood", mat("#b18d66"),
-      place(new THREE.PlaneGeometry(1.72, 0.105).rotateY(side === 1 ? 0 : Math.PI).translate(0, y, -0.22 + side * 0.043)));
+      place(new THREE.PlaneGeometry(1.72, 0.105).rotateY(side === 1 ? 0 : Math.PI).translate(0, y, -0.22 + side * 0.044)));
     for (const u of [-0.72, 0.72]) M.addVisual("glow-b12-street-bench-fastener", mat("#a8b8aa"),
       place(new THREE.CircleGeometry(0.014, 6).rotateY(side === 1 ? 0 : Math.PI).translate(u, 0.75, -0.22 + side * 0.046)));
   }
