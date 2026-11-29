@@ -1368,6 +1368,13 @@ body.scene-on .tag-layer { display: none; }
   :root { --conversation-image-height: 100px; }
   .convo .transcript { flex: 0 0 64px; min-height: 64px; }
 }
+@media (max-width: 600px) and (orientation: portrait) {
+  .convo[data-reading-turn][data-phase] > .transcript {
+    flex: 0 0 var(--partner-turn-height); min-height: 0; max-height: none;
+  }
+  .convo[data-reading-turn][data-phase] > .yourturn { flex: 1 1 0; max-height: none; }
+  .convo[data-reading-turn] .yt-scroll { overflow-anchor: none; }
+}
 /* On a sideways phone the picture stays on the left. Dialogue and answers each scroll in their
    own column; the input controls stay at the bottom even with large text or a long answer. */
 @media (max-height: 520px) and (orientation: landscape) {

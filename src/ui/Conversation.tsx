@@ -6,6 +6,7 @@ import { picturesOn, useStore, type Settings, type TranscriptLine } from "../sta
 import { cardKey, useCards } from "../state/cards";
 import { Interlinear } from "./Interlinear";
 import { useTranscriptScroll } from "./conversationScroll";
+import { usePartnerTurnSpace } from "./conversationSplit";
 import { PhraseSave } from "./kit/PhraseSave";
 import { NPCS } from "../content/npcs";
 import { PHONE_CALLS } from "../content/phoneCalls";
@@ -90,6 +91,7 @@ export function Conversation() {
     return () => clearTimeout(timer);
   }, [matchKey, interruptMatch]);
 
+  usePartnerTurnSpace(scrollRef, conv);
   useTranscriptScroll(scrollRef, conv, settings);
   useEffect(() => { if (conv.typing && conv.phase === "you") inputRef.current?.focus(); }, [conv.typing, conv.phase]);
   // half-typed text doesn't carry over into the next conversation
