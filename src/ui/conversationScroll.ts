@@ -31,13 +31,20 @@ export function useTranscriptScroll(
     previousGlosses.current = glosses;
     const transcript = ref.current;
     if (!transcript) return;
-    const turn = (partnerLast || glossesChanged)
-      ? Array.from(transcript.querySelectorAll<HTMLElement>(":scope > .msg.npc")).at(-1)
-      : undefined;
+    const followPartner = partnerLast || glossesChanged;
+    let observedTurn: HTMLElement | undefined;
     let previousTarget: number | undefined;
     let frame: number | undefined;
     const position = () => {
       if (!transcript.clientHeight) return;
+      // React can replace a single-line message with a grouped turn after the effect was installed.
+      const turn = followPartner
+        ? Array.from(transcript.querySelectorAll<HTMLElement>(":scope > .msg.npc")).at(-1) : undefined;
+      if (turn !== observedTurn) {
+        if (observedTurn) observer.unobserve(observedTurn);
+        if (turn) observer.observe(turn);
+        observedTurn = turn;
+      }
       const panel = transcript.getBoundingClientRect();
       const bounds = turn?.getBoundingClientRect();
       const top = transcriptScrollTop(transcript.clientHeight, transcript.scrollHeight, bounds && {
@@ -56,15 +63,17 @@ export function useTranscriptScroll(
         position();
       });
     };
-    position();
-    afterLayout();
     const observer = new ResizeObserver(afterLayout);
     observer.observe(transcript);
-    if (turn) observer.observe(turn);
     if (transcript.parentElement) observer.observe(transcript.parentElement);
+    const content = new MutationObserver(afterLayout);
+    content.observe(transcript, { childList: true });
+    position();
+    afterLayout();
     return () => {
       observer.disconnect();
+      content.disconnect();
       if (frame !== undefined) cancelAnimationFrame(frame);
     };
-  }, [ref, run, introOpen, note, reveal, lastId, partnerLast, glosses, instant, ended]);
+  }, [ref, run, introOpen, note, reveal, lastId, partnerLast, glosses, instant, ended, conv.active, conv.phase]);
 }
