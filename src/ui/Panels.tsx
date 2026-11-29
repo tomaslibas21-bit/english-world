@@ -39,7 +39,6 @@ import { HARBOR_SURF } from "../game/world/surf";
 import { GYM_ENTRY } from "../content/gym-entry";
 import { NoticeboardSheet } from "./NoticeboardSheet";
 import { CavePicker } from "./CavePicker";
-import { audioCheckTap, toggleAudioCheck } from "../convo/audioCheck";
 
 const AdCard = lazy(() => import("./AdCard"));
 const Passport = lazy(() => import("./Passport"));
@@ -555,23 +554,10 @@ function Settings({ close }: { close: () => void }) {
   const set = useStore((st) => st.setSettings);
   const profile = useStore((st) => st.progress.profile);
   const [local, setLocal] = useState<LocalAvailability | "…">("…");
-  const audioCheckTaps = useRef<number[]>([]);
-  const reloading = useRef(false);
-  const tapTitle = () => {
-    if (reloading.current) return;
-    const gesture = audioCheckTap(audioCheckTaps.current, performance.now());
-    audioCheckTaps.current = gesture.taps;
-    if (!gesture.toggle) return;
-    const enabled = toggleAudioCheck(() => localStorage);
-    if (enabled === null) return;
-    reloading.current = true;
-    useStore.getState().toast({ kind: "info", title: enabled ? "Garso patikra įjungta" : "Garso patikra išjungta", ms: 1000 });
-    setTimeout(() => location.reload(), 1000);
-  };
   useEffect(() => { void refreshLocalState().then(setLocal); }, []);
   return (
     <div className="sheet narrow">
-      <SheetHead icon="settings" title="Nustatymai" close={close} onTitleClick={tapTitle} />
+      <SheetHead icon="settings" title="Nustatymai" close={close} />
       <div className="sheet-body settings-grid">
         <Toggle on={showHelp} onChange={setSectionHelp} label="Rodyti pagalbos klaustukus" sub="Trumpa pagalba prie žaidimo ir pokalbių. Išsamų gidą gali atidaryti bet kada." />
         <a className="btn soft settings-guide" href={courseGuideUrl()} target="_blank" rel="noopener noreferrer">Naudojimo gidas <Icon name="arrowRight" size={18} /></a>
