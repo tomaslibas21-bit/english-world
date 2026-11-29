@@ -5,7 +5,8 @@
 //   strong (citation) forms for function words except the → ðə and a → ə.
 // Overrides: tools/data/ipa-overrides.json (game words: names, brands) and the stories' overrides.
 // Label: AI-generated from a dictionary, not verified against the recordings.
-// Usage: npx tsx tools/build-ipa.ts  (--scenes: only add the scene cards' new words to the lexicon as it is)
+// Usage: npx tsx tools/build-ipa.ts
+// --scenes adds scene words. --add-words=<path> adds just the words in the given text file.
 import fs from "node:fs";
 import path from "node:path";
 import { sceneSentencesForIpa, sentencesForIpa } from "./enumerate";
@@ -133,10 +134,11 @@ function wordsIn(en: string): string[] {
 
 const SCENES_ONLY = process.argv.includes("--scenes");
 const adsOnly = process.argv.includes("--ads-only");
+const addWords = process.argv.find((arg) => arg.startsWith("--add-words="))?.slice("--add-words=".length);
 const lexPath = path.resolve("src/generated/ipa-lexicon.json");
 // --ads-only: only the ads' extra words; --scenes: the scene cards' words added to the existing lexicon
-const sentences = adsOnly ? [] : SCENES_ONLY ? sceneSentencesForIpa() : sentencesForIpa();
-const lex: Record<string, string> = adsOnly || SCENES_ONLY ? JSON.parse(fs.readFileSync(lexPath, "utf8")) : {};
+const sentences = addWords ? [fs.readFileSync(addWords, "utf8")] : adsOnly ? [] : SCENES_ONLY ? sceneSentencesForIpa() : sentencesForIpa();
+const lex: Record<string, string> = addWords || adsOnly || SCENES_ONLY ? JSON.parse(fs.readFileSync(lexPath, "utf8")) : {};
 const unknown = new Map<string, number>();
 for (const s of sentences) for (const w of wordsIn(s)) {
   if (lex[w]) continue;
@@ -155,6 +157,7 @@ if (!adsOnly) {
   console.log(`IPA lexicon: ${Object.keys(lex).length} words, ${unknown.size} unknown`);
   if (unknown.size) console.log("  " + [...unknown.keys()].sort().join(", "));
 }
+if (addWords) process.exit(0);
 const adLex: Record<string, string> = {};
 const adUnknown = new Set<string>();
 for (const line of adUtterances()) for (const w of wordsIn(line.en)) {

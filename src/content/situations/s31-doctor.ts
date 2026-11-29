@@ -1292,6 +1292,7 @@ export const doctor: SituationDef = {
     { id: "rx", when: (c) => !!c.s.examDone && !!c.s.allergy, done: (c) => !!c.s.rxGiven,
       ask: (c) => { giveRx(c); },
       // after "Take one tablet three times a day…" (when no "Any questions?" follows): okay, or a question
+      expects: ["clear_ctx"],
       suggest: [{ lt: "Padėkoti ir pasitikslinti", hint: "rx_ok" }, { lt: "Paklausti apie vaistus", hint: "ask_rx" }] },
     { id: "pharmacy", when: (c) => !!c.s.rxGiven && !!c.s.askPharmacy, done: (c) => !!c.s.pharmacy,
       ask: (c) => c.say("ask_pharmacy"),

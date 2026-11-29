@@ -76,7 +76,6 @@ function finishGuess(c: Ctx, right: boolean) {
     c.s.passed = true;
     c.say(c.s.right >= 2 ? "pass" : "pass_anyway");
     cavePass(c, "fern");
-    c.complete();
     return;
   }
   c.s.riddleIndex = (c.s.riddleIndex + 1) % FERN_RIDDLES.length;
@@ -118,7 +117,12 @@ const side = (line: keyof typeof fernLines) => (c: Ctx) => {
   c.say(line);
   if (playing(c)) c.hold();
 };
-function close(c: Ctx) { c.say("bye"); c.end(); }
+function close(c: Ctx) {
+  c.s.closed = true;
+  c.say("bye");
+  if (c.s.passed) c.complete();
+  c.end();
+}
 
 const sit: SituationDef = {
   id: "x07-fern", bonus: true, optionalVoice: true, song: "", songTitle: "",
@@ -187,10 +191,9 @@ const sit: SituationDef = {
   },
   start(c) { c.say(c.visits ? "again" : "greet"); c.ask("ready"); },
   finish(c) {
-    const end = (cc: Ctx) => { cc.s.closed = true; close(cc); };
     c.expect({ id: "closing", optional: true, hints: ["g_social"],
       suggest: [{ lt: "Padėkoti ir atsisveikinti", hint: "g_social" }],
-      on: { g_thanks: (cc) => { cc.say("welcome"); end(cc); }, g_bye: end }, yes: end, no: end });
+      on: { g_thanks: (cc) => { cc.say("welcome"); close(cc); }, g_bye: close }, yes: close, no: close });
   },
   handlers: {
     ready_ctx: ready, later_ctx: wait, guess_ctx: guess, guess_unknown: wrong, not_guess_ctx: side("think"), not_guess_unknown_ctx: side("think"),
@@ -230,7 +233,7 @@ const sit: SituationDef = {
     "i give up": { reason: "lexical_expression", split: "The speaker yields the riddle, pasiduodu.", minimal: "All 3 words carry the expression." },
   },
   sims: [
-    { name: "Two correct answers earn the bridge", turns: ["I'm ready.", "An acorn", "I think it's an echo.", "Thanks!"], expect: { complete: true, state: { right: 2, missed: 0, passed: true, closed: true } } },
+    { name: "Two correct answers earn the bridge", setup: (s) => { s.riddleIndex = 0; }, turns: ["I'm ready.", "An acorn", "I think it's an echo.", "Thanks!"], expect: { complete: true, state: { right: 2, missed: 0, passed: true, closed: true } } },
     { name: "Three misses earn Fern's kind release", turns: ["Let's do it!", "Not a nut.", "I don't know.", "I don't know.", "Another one, please.", "I give up.", "Goodbye!"], expect: { complete: true, state: { right: 0, missed: 3, passed: true, closed: true } } },
     { name: "Not yet and an early goodbye keep the gate shut", turns: ["Not yet", "Goodbye!"], expect: { complete: false } },
   ],
