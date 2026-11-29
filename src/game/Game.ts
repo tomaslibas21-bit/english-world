@@ -3150,8 +3150,9 @@ export class Game implements GameApi {
     const session: Session = new Session(sit.id, {
       recordedOnly: autoHandoff,
       autoClose: autoHandoff ? () => this.modes.hasQueued : undefined,
-      npcTalk: (id) => {
+      npcTalk: (id, seconds) => {
         if (this.session !== session || this.rig.mode !== "talk") return;
+        if (sit.id === "x16-cocos") this.cocosShow?.speechDuration(seconds);
         const speaker = this.talkCast.find((n) => n.id === id);
         if (speaker) this.aimTalk(speaker);
       },
@@ -3275,8 +3276,11 @@ export class Game implements GameApi {
     showConversationEvent(name, data);
     if (name === "pay") audio.sfx("coin");
     if (name === "cocos-show" && this.session?.sit.id === "x16-cocos" && this.zone.id === "town" && THEME.beach?.cocos) {
-      this.cocosShow ??= new CocosShow(THEME.beach.cocos);
-      this.cocosShow.play(this.scene, { straw: data?.straw === true, large: data?.large === true });
+      if (data?.phase === "done") this.cocosShow?.stop();
+      else {
+        this.cocosShow ??= new CocosShow(THEME.beach.cocos);
+        this.cocosShow.cue(this.scene, data.phase, { straw: data?.straw === true, large: data?.large === true });
+      }
     }
     if (name === "taxi-ride" && data?.to) this.pendingRide = { to: data.to, by: "taxi" };
     if (name === "bus-ride" && data?.to) this.pendingRide = { to: data.to, by: "bus" };
@@ -4002,7 +4006,9 @@ export class Game implements GameApi {
       return;
     }
     this.keepsake.tick();
-    this.cocosShow?.tick(dt);
+    const cocosPlayback = audio.getState() === "playing" ? audio.visualElapsed() : 0;
+    this.cocosShow?.tick(dt, cocosPlayback > 0 ? cocosPlayback : undefined,
+      audio.getState() === "loading" || audio.getState() === "blocked");
     // (what one can drive: its people, the way back to its curb; at the wheel it is moved from updatePlayer)
     const riding = this.rides.riding;
     if (!riding) this.rides.update(dt, this.t, null);

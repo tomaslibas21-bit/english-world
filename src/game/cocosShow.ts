@@ -5,6 +5,7 @@ import type { TalkReferent } from "./world/talkNatural";
 import type { TownTheme } from "./world/theme";
 
 type Cart = NonNullable<NonNullable<TownTheme["beach"]>["cocos"]>;
+export type CocosPhase = "machete" | "show" | "chops" | "straw_show" | "named";
 export type CoconutOrder = { straw: boolean; large: boolean };
 
 function atCart([x, z, yaw]: Cart, dx: number, y: number, dz = 0.2) {
@@ -13,16 +14,13 @@ function atCart([x, z, yaw]: Cart, dx: number, y: number, dz = 0.2) {
 
 export function cocosReferent(cart: Cart): TalkReferent {
   return {
-    lines: ["show"], kind: "look", prop: "coconut",
-    point: atCart(cart, 0.48, 1.46),
-    frame: [atCart(cart, 0.28, 1.25), atCart(cart, 0.68, 1.99)],
+    lines: ["machete", "show", "chops", "straw_show", "named"], kind: "look", prop: "coconut",
+    point: atCart(cart, 0.65, 1.55),
+    frame: [atCart(cart, 0.15, 1.10, 0.85), atCart(cart, 1.58, 2.40, 0)],
   };
 }
 
 const START_Y = 1.38;
-const OPEN_AT = 1.68;
-const STRAW_AT = 2.37;
-const LENGTH = 4.85;
 const TOP = Math.PI / 4;
 
 function progress(t: number, from: number, to: number) {
@@ -39,7 +37,9 @@ export class CocosShow {
   private readonly top: THREE.Mesh;
   private readonly straw: THREE.Mesh;
   private readonly materials: THREE.Material[];
-  private elapsed = 0;
+  phase: CocosPhase = "machete";
+  elapsed = 0;
+  private speechSeconds = 2.4;
   private wantsStraw = false;
 
   constructor(cart: Cart) {
@@ -70,7 +70,8 @@ export class CocosShow {
     this.root.add(this.fruit, this.blade);
   }
 
-  play(scene: THREE.Scene, order: CoconutOrder) {
+  cue(scene: THREE.Scene, phase: CocosPhase, order: CoconutOrder) {
+    this.phase = phase;
     this.elapsed = 0;
     this.wantsStraw = order.straw;
     this.fruit.scale.setScalar(order.large ? 1.18 : 1);
@@ -78,32 +79,65 @@ export class CocosShow {
     scene.add(this.root);
   }
 
-  tick(dt: number) {
-    if (!this.root.parent) return;
-    this.elapsed += dt;
-    if (this.elapsed >= LENGTH) this.stop();
-    else this.pose(this.elapsed);
+  speechDuration(seconds: number) {
+    this.speechSeconds = Math.max(0.9, seconds);
+  }
+
+  /** The native playback clock keeps the three strikes on the spoken count, including slow playback. */
+  tick(dt: number, playbackSeconds?: number, loading = false) {
+    if (!this.root.parent || loading) return;
+    this.elapsed = playbackSeconds === undefined ? this.elapsed + dt : Math.max(this.elapsed, playbackSeconds);
+    this.pose(this.elapsed);
   }
 
   private pose(t: number) {
-    const toss = Math.sin(Math.PI * progress(t, 0.16, 1.42));
-    const turn = progress(t, 0.2, 1.42);
-    this.fruit.position.set(-0.18 * toss, START_Y + 0.56 * toss, -0.05 * toss);
-    this.fruit.rotation.set(0.16 * toss, turn * Math.PI * 2, -0.24 * toss);
+    this.fruit.position.set(0, START_Y, 0);
+    this.fruit.rotation.set(0, 0, 0);
+    this.blade.position.set(0.45, 1.66, 0);
+    this.blade.rotation.set(0, -0.12, -1.15);
+    this.blade.visible = this.phase === "machete" || this.phase === "chops";
+    this.top.position.set(0, 0, 0);
+    this.top.rotation.z = 0;
+    const open = this.phase === "straw_show" || this.phase === "named";
+    this.cut.visible = open;
+    this.top.visible = !open;
+    this.straw.visible = this.wantsStraw && open;
+    this.straw.position.set(0.02, 0.21, 0);
 
-    const swing = progress(t, 1.32, OPEN_AT);
-    const rest = progress(t, 1.85, 2.30);
-    this.blade.position.set(0.45 - 0.10 * swing, 1.64 + 0.32 * Math.sin(Math.PI * swing) - 0.38 * rest, -0.24 * rest);
-    this.blade.rotation.set(0, -0.12, -1.15 + 1.68 * swing - 0.56 * rest);
-    this.blade.visible = t < 2.33;
-
-    const lid = progress(t, OPEN_AT, 2.32);
-    this.top.position.set(-0.40 * lid, 0.21 * Math.sin(Math.PI * lid) - 0.29 * lid, -0.07 * lid);
-    this.top.rotation.z = 1.25 * lid;
-    this.top.visible = t < 2.35;
-    this.cut.visible = t >= OPEN_AT;
-    this.straw.visible = this.wantsStraw && t >= STRAW_AT;
-    this.straw.position.set(0.02, 0.21 + 0.26 * (1 - progress(t, STRAW_AT, 2.89)), 0);
+    if (this.phase === "machete") {
+      const flourish = progress(t, 0.15, 1.55);
+      this.blade.position.y += 0.17 * Math.sin(Math.PI * flourish);
+      this.blade.rotation.z += Math.PI * 2 * flourish;
+    }
+    if (this.phase === "show") {
+      const turn = progress(t, 0.15, 1.65);
+      const toss = Math.sin(Math.PI * turn);
+      this.fruit.position.set(-0.18 * toss, START_Y + 0.56 * toss, -0.05 * toss);
+      this.fruit.rotation.set(0.16 * toss, turn * Math.PI * 2, -0.24 * toss);
+    }
+    if (this.phase === "chops") {
+      // The pause after "dos" leaves the third strike near the end of the recorded count.
+      const hits = [0.13, 0.40, 0.86].map(fraction => fraction * this.speechSeconds);
+      const strike = Math.max(...hits.map(at => Math.max(0, 1 - Math.abs(t - at) / 0.13)));
+      this.blade.rotation.z += 1.68 * strike;
+      this.blade.position.y -= 0.15 * strike;
+      this.fruit.rotation.z = -0.035 * strike;
+      const lid = progress(t, hits[2], hits[2] + 0.7);
+      this.cut.visible = t >= hits[2];
+      this.top.position.set(-0.40 * lid, 0.25 * Math.sin(Math.PI * lid) - 0.29 * lid, -0.07 * lid);
+      this.top.rotation.z = Math.PI * 1.6 * lid;
+      this.top.visible = lid < 1;
+      this.blade.visible = t < hits[2] + 0.25;
+    }
+    if (this.phase === "straw_show") {
+      this.straw.position.y += 0.28 * (1 - progress(t, 0.15, 0.7));
+    }
+    if (this.phase === "named") {
+      const handover = progress(t, 0.3, 1.6);
+      this.fruit.position.z += 0.65 * handover;
+      this.fruit.position.y -= 0.18 * handover;
+      this.fruit.rotation.x = -0.10 * handover;
+    }
   }
 
   stop() { this.root.removeFromParent(); }

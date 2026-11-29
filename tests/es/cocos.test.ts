@@ -53,14 +53,15 @@ it.each(["default", "neutral", "spain"] as Variety[])("sells the coconut, captio
     const conv = new Conversation(def, { global: GLOBAL, npcs: NPCS, visits: 0,
       player: { name: "Ana", surname: "", gender: "f" }, variety,
     });
-    const straw = { default: "popote", neutral: "pitillo", spain: "pajita" }[variety];
+    const straw = { default: "popote", neutral: "pajita", spain: "pajita" }[variety];
     const opening = conv.start();
-    expect(opening.lines[0].sentence.en).toContain("Caribe");
+    expect(opening.lines.map(line => line.lineId)).toEqual(["call", "hello", "prices", "cold_joke", "size_ask"]);
+    expect(opening.lines[1].sentence.en).toContain("Caribe");
     const replies = [
       variety === "default" ? "¿Me da un coco chico?" : "¿Me da un coco pequeño?",
       variety === "spain" ? "Sí, con lima, por favor." : "Sí, con limón, por favor.",
       "Solo un poco de sal.", "Sí, un poco, por favor.",
-      variety === "spain" ? "¿Me pone una pajita, por favor?" : `¿Me pone un ${straw}, por favor?`,
+      variety !== "default" ? "¿Me pone una pajita, por favor?" : `¿Me pone un ${straw}, por favor?`,
     ];
     const turns = [...opening.lines];
     for (const reply of replies) {
@@ -70,8 +71,8 @@ it.each(["default", "neutral", "spain"] as Variety[])("sells the coconut, captio
     }
     expect(turns.some(line => line.lineId === "straw_ask" && line.sentence.en.includes(straw))).toBe(true);
     const paid = conv.input("Aquí tiene cincuenta pesos.");
-    expect(paid.events).toContainEqual({ name: "cocos-show", data: { straw: true, large: false }, at: 1 });
-    expect(paid.lines.map(line => line.lineId)).toEqual(["change", "show", "named", "pulp_ask"]);
+    expect(paid.events).toContainEqual({ name: "cocos-show", data: { phase: "machete", straw: true, large: false }, at: 1 });
+    expect(paid.lines.map(line => line.lineId)).toEqual(["change", "machete", "show", "chops", "straw_show", "named", "pulp_ask"]);
     expect(paid.lines[0].sentence.say).toContain("quince pesos");
     turns.push(...paid.lines, ...conv.input("No, gracias.").lines);
     expect(conv.completed && conv.ended).toBe(true);
@@ -82,14 +83,57 @@ it.each(["default", "neutral", "spain"] as Variety[])("sells the coconut, captio
   } finally { setVariety("default"); }
 });
 
+it("keeps the last large coconut friendly, respects no straw and addresses both learner genders", () => {
+  const def = SITUATION_BY_ID[id];
+  for (const gender of ["m", "f"] as const) {
+    const options = { global: GLOBAL, npcs: NPCS, visits: 0, player: { name: "Ana", surname: "", gender } };
+    const conv = new Conversation(def, options);
+    conv.start();
+    expect(conv.input("Un coco grande").lines.map(line => line.lineId)).toEqual(["last_large", "lime_ask"]);
+    expect(conv.twists.has("last_large")).toBe(true);
+    for (let i = 0; i < 4; i++) conv.input("No, gracias");
+    const paid = conv.input("Aquí tiene el dinero exacto.");
+    expect(paid.lines.some(line => line.lineId === "straw_show")).toBe(false);
+    expect(conv.input("No, gracias").lines.map(line => line.lineId)).toEqual(["bye", "bye_joke"]);
+    expect(conv.completed && conv.ended).toBe(true);
+
+    const leaving = new Conversation(def, options);
+    leaving.start();
+    const goodbye = leaving.input("Otro día, gracias.");
+    expect(goodbye.lines[0].sentence.en).toContain(gender === "m" ? "lo espero" : "la espero");
+  }
+});
+
 it("draws the opening props only during the show and puts the ordered size and straw on the hand", () => {
   const scene = new THREE.Scene();
   const show = new CocosShow(THEME.beach!.cocos!);
   expect(scene.children).toHaveLength(0);
-  show.play(scene, { straw: true, large: true });
-  show.tick(3);
+  const order = { straw: true, large: true };
+  show.cue(scene, "machete", order);
+  show.tick(0.8);
   expect(scene.getObjectByName("cocos-show")).toBe(show.root);
+  const fruit = show.root.children[0], blade = show.root.children[1];
+  expect(blade.rotation.z).toBeGreaterThan(0);
+  show.cue(scene, "show", order);
+  show.tick(0.8);
+  expect(fruit.position.y).toBeGreaterThan(1.8);
+  show.tick(1);
+  expect(fruit.position.y).toBeCloseTo(1.38);
+  show.cue(scene, "chops", order);
+  show.speechDuration(2);
+  for (const hit of [0.26, 0.8, 1.72]) {
+    show.tick(0, hit);
+    expect(blade.rotation.z).toBeCloseTo(0.53);
+  }
+  show.tick(0, 2.6);
+  expect(fruit.children[2].visible).toBe(false);
+  show.cue(scene, "straw_show", order);
+  show.tick(0.8);
+  expect(fruit.children[3].visible).toBe(true);
+  show.cue(scene, "named", order);
   show.tick(2);
+  expect(fruit.position.z).toBeGreaterThan(0.6);
+  show.stop();
   expect(scene.children).toHaveLength(0);
   show.dispose();
 

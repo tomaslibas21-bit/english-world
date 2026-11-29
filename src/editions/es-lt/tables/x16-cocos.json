@@ -1,54 +1,74 @@
 {
   "sent": {
+    "¡Pásele, | pásele!␟Come-on-over, | come-on-over!␟Come on over!": {
+      "gloss": "Užeikite, | užeikite!",
+      "nat": "Užeikite, užeikite!"
+    },
+    "¡Adelante, | adelante!␟Come-in, | come-in!␟Come on over!": {
+      "gloss": "Užeikite, | užeikite!",
+      "nat": "Užeikite, užeikite!"
+    },
+    "¡Pase, | pase!␟Come-in, | come-in!␟Come on over!": {
+      "gloss": "Užeikite, | užeikite!",
+      "nat": "Užeikite, užeikite!"
+    },
     "¡El | coco | más | frío | del | Caribe!␟The | coconut | most | cold | of-the | Caribbean!␟The coldest coconut in the Caribbean!": {
       "gloss": "— | Kokosas | labiausiai | šaltas | — | Karibų!",
       "nat": "Šalčiausias kokosas Karibuose!"
     },
-    "El | chico | cuesta | treinta | y | cinco | pesos. | El | grande, | cuarenta | y | cinco.␟The | small-one | costs | thirty | and | five | pesos. | The | large-one, | forty | and | five.␟The small one is thirty-five pesos. The large one is forty-five.": {
-      "gloss": "— | Mažas | kainuoja | trisdešimt | ir | penkis | pesus. | — | Didelis, | keturiasdešimt | ir | penkis.",
+    "El | chico | cuesta | treinta y cinco | pesos. | El | grande, | cuarenta y cinco.␟The | small-one | it-costs | thirty-five | pesos. | The | large-one, | forty-five.␟The small one is thirty-five pesos. The large one is forty-five.": {
+      "gloss": "— | Mažas | kainuoja | trisdešimt penkis | pesus. | — | Didelis, | keturiasdešimt penkis.",
       "nat": "Mažas kainuoja trisdešimt penkis pesus, o didelis – keturiasdešimt penkis."
     },
-    "El | pequeño | cuesta | treinta | y | cinco | pesos. | El | grande, | cuarenta | y | cinco.␟The | small-one | costs | thirty | and | five | pesos. | The | large-one, | forty | and | five.␟The small one is thirty-five pesos. The large one is forty-five.": {
-      "gloss": "— | Mažas | kainuoja | trisdešimt | ir | penkis | pesus. | — | Didelis, | keturiasdešimt | ir | penkis.",
+    "El | pequeño | cuesta | treinta y cinco | pesos. | El | grande, | cuarenta y cinco.␟The | small-one | it-costs | thirty-five | pesos. | The | large-one, | forty-five.␟The small one is thirty-five pesos. The large one is forty-five.": {
+      "gloss": "— | Mažas | kainuoja | trisdešimt penkis | pesus. | — | Didelis, | keturiasdešimt penkis.",
       "nat": "Mažas kainuoja trisdešimt penkis pesus, o didelis – keturiasdešimt penkis."
+    },
+    "¡Está | tan | frío | que | pidió | un | suéter!␟It-is | so | cold | that | it-asked-for | a | sweater!␟It's so cold it asked for a sweater!": {
+      "gloss": "Yra | toks | šaltas, | kad | paprašė | — | megztinio!",
+      "nat": "Jis toks šaltas, kad paprašė megztinio!"
+    },
+    "¡Está | tan | frío | que | pidió | un | jersey!␟It-is | so | cold | that | it-asked-for | a | sweater!␟It's so cold it asked for a sweater!": {
+      "gloss": "Yra | toks | šaltas, | kad | paprašė | — | megztinio!",
+      "nat": "Jis toks šaltas, kad paprašė megztinio!"
     },
     "¿Cuál | le | preparo?␟Which-one | for-you | shall-I-prepare?␟Which one can I get ready for you?": {
       "gloss": "Kurį | Jums | paruošti?",
       "nat": "Kurį Jums paruošti?"
     },
-    "¿Le | pongo | limón?␟For-you | shall-I-add | lime?␟Would you like lime?": {
-      "gloss": "Ar Jums | įdėti | žaliosios citrinos?",
-      "nat": "Ar norėtumėte žaliosios citrinos?"
+    "El | grande | es | el | último. | ¡Se | lo | guardé | a | usted!␟The | large-one | is | the | last-one. | For-you | it | I-saved | for | you!␟The large one is the last one. I saved it for you!": {
+      "gloss": "— | Didelis | yra | — | paskutinis. | Jums | jį | pasaugojau | — | Jums!",
+      "nat": "Didelis – paskutinis. Pasaugojau jį Jums!"
     },
-    "¿Le | pongo | lima?␟For-you | shall-I-add | lime?␟Would you like lime?": {
-      "gloss": "Ar Jums | įdėti | žaliosios citrinos?",
-      "nat": "Ar norėtumėte žaliosios citrinos?"
+    "¿Le | pongo | limón?␟For-you | shall-I-put | lime?␟Would you like lime?": {
+      "gloss": "Ar Jums | įdėti | laimo?",
+      "nat": "Ar norėtumėte laimo?"
+    },
+    "¿Le | pongo | lima?␟For-you | shall-I-put | lime?␟Would you like lime?": {
+      "gloss": "Ar Jums | įdėti | laimo?",
+      "nat": "Ar norėtumėte laimo?"
     },
     "¿Y | sal?␟And | salt?␟And salt?": {
       "gloss": "O | druskos?",
       "nat": "O druskos?"
     },
-    "¿Le | pongo | chilito?␟For-you | shall-I-add | a-little-chile?␟Would you like a little chile?": {
-      "gloss": "Ar Jums | įdėti | truputį aitriosios paprikos?",
-      "nat": "Ar norėtumėte truputį aitriosios paprikos?"
+    "¿Le | pongo | chilito?␟For-you | shall-I-put | a-little-chile?␟Would you like a little chile?": {
+      "gloss": "Ar Jums | įberti | truputį čili?",
+      "nat": "Ar norėtumėte truputį čili?"
     },
-    "¿Le | pongo | un poco | de | chile?␟For-you | shall-I-add | a-little | of | chile?␟Would you like a little chile?": {
-      "gloss": "Ar Jums | įdėti | truputį | — | aitriosios paprikos?",
-      "nat": "Ar norėtumėte truputį aitriosios paprikos?"
+    "¿Le | pongo | un poco | de | chile?␟For-you | shall-I-put | a-little | of | chile?␟Would you like a little chile?": {
+      "gloss": "Ar Jums | įberti | truputį | — | čili?",
+      "nat": "Ar norėtumėte truputį čili?"
     },
-    "¿Le | pongo | un poco | de | guindilla?␟For-you | shall-I-add | a-little | of | hot-pepper?␟Would you like a little chile?": {
-      "gloss": "Ar Jums | įdėti | truputį | — | aitriosios paprikos?",
-      "nat": "Ar norėtumėte truputį aitriosios paprikos?"
+    "¿Le | pongo | un poco | de | guindilla?␟For-you | shall-I-put | a-little | of | hot-pepper?␟Would you like a little chile?": {
+      "gloss": "Ar Jums | įberti | truputį | — | čili?",
+      "nat": "Ar norėtumėte truputį čili?"
     },
-    "¿Quiere | un | popote?␟Do-you-want | a | straw?␟Would you like a straw?": {
+    "¿Quiere | un | popote?␟You-want | a | straw?␟Would you like a straw?": {
       "gloss": "Ar norite | — | šiaudelio?",
       "nat": "Ar norėtumėte šiaudelio?"
     },
-    "¿Quiere | un | pitillo?␟Do-you-want | a | straw?␟Would you like a straw?": {
-      "gloss": "Ar norite | — | šiaudelio?",
-      "nat": "Ar norėtumėte šiaudelio?"
-    },
-    "¿Quiere | una | pajita?␟Do-you-want | a | straw?␟Would you like a straw?": {
+    "¿Quiere | una | pajita?␟You-want | a | straw?␟Would you like a straw?": {
       "gloss": "Ar norite | — | šiaudelio?",
       "nat": "Ar norėtumėte šiaudelio?"
     },
@@ -56,15 +76,15 @@
       "gloss": "Yra | {$price}.",
       "nat": "Iš viso {$price}."
     },
-    "¿Con | cuánto | paga?␟With | how-much | do-you-pay?␟How much are you paying with?": {
-      "gloss": "— | Kiek | duosite?",
+    "¿Con | cuánto | paga?␟With | how-much | you-pay?␟How much are you paying with?": {
+      "gloss": "Su | kiek | mokate?",
       "nat": "Kiek duosite?"
     },
     "Falta | un poco. | Son | {$price}.␟It-is-short | a-little. | They-are | {$price}.␟That's a little short. It's {$price}.": {
       "gloss": "Trūksta | truputį. | Yra | {$price}.",
       "nat": "Truputį trūksta. Iš viso {$price}."
     },
-    "Justo. | ¡Gracias!␟Exactly. | Thank-you!␟Exact change. Thanks!": {
+    "Justo. | ¡Gracias!␟Exactly. | Thanks!␟Exact change. Thanks!": {
       "gloss": "Lygiai. | Ačiū!",
       "nat": "Lygiai. Ačiū!"
     },
@@ -72,73 +92,100 @@
       "gloss": "Jūsų | grąža: | {$amount}.",
       "nat": "Jūsų grąža – {$amount}."
     },
+    "Aquí tiene | su | cambio.␟Here-you-go | your | change.␟Here's your change.": {
+      "gloss": "Štai | Jūsų | grąža.",
+      "nat": "Štai Jūsų grąža."
+    },
     "¡Ese | billete | pesa | más | que | el | coco! | Aquí tiene | su | cambio.␟That | bill | weighs | more | than | the | coconut! | Here-you-go | your | change.␟That bill weighs more than the coconut! Here's your change.": {
       "gloss": "Tas | banknotas | sveria | daugiau | už | — | kokosą! | Štai | Jūsų | grąža.",
       "nat": "Tas banknotas sunkesnis už kokosą! Štai Jūsų grąža."
     },
+    "¡No se asuste! | El | machete | y | yo | somos | viejos | amigos.␟Don't-be-frightened! | The | machete | and | I | we-are | old | friends.␟Don't be scared! This machete and I are old friends.": {
+      "gloss": "Neišsigąskite! | — | Mačetė | ir | aš | esame | seni | draugai.",
+      "nat": "Neišsigąskite! Mačetė ir aš – seni draugai."
+    },
     "¡Mire | cómo | baila | el | coco!␟Look | how | it-dances | the | coconut!␟Watch that coconut dance!": {
-      "gloss": "Žiūrėkite | kaip | šoka | — | kokosas!",
+      "gloss": "Žiūrėkite, | kaip | šoka | — | kokosas!",
       "nat": "Pažiūrėkite, kaip šoka kokosas!"
     },
-    "Se | llama | Pancho. | ¡Ya | puede | tomar!␟Itself | it-calls | Pancho. | Now | you-can | drink!␟His name is Pancho. You can take a sip now!": {
-      "gloss": "— | Vadinasi | Pancho. | Jau | galite | gerti!",
+    "¡Uno, | dos… | y | tres!␟One, | two… | and | three!␟One, two… and three!": {
+      "gloss": "Vienas, | du… | ir | trys!",
+      "nat": "Vienas, du… ir trys!"
+    },
+    "¡Popote | de lujo | para | cliente | de lujo!␟Straw | deluxe | for | customer | deluxe!␟A deluxe straw for a deluxe customer!": {
+      "gloss": "Šiaudelis | prabangus | — | {m:klientui|f:klientei} | {m:prabangiam|f:prabangiai}!",
+      "nat": "Prabangus šiaudelis {m:prabangiam klientui|f:prabangiai klientei}!"
+    },
+    "¡Pajita | de lujo | para | cliente | de lujo!␟Straw | deluxe | for | customer | deluxe!␟A deluxe straw for a deluxe customer!": {
+      "gloss": "Šiaudelis | prabangus | — | {m:klientui|f:klientei} | {m:prabangiam|f:prabangiai}!",
+      "nat": "Prabangus šiaudelis {m:prabangiam klientui|f:prabangiai klientei}!"
+    },
+    "Se llama | Pancho. | ¡Ya | puede | tomar!␟His-name-is | Pancho. | Now | you-can | drink!␟His name is Pancho. You can take a sip now!": {
+      "gloss": "Jo vardas | Pancho. | Jau | galite | gerti!",
       "nat": "Jo vardas Pancho. Jau galite atsigerti!"
     },
-    "Cuando | termine, | ¿se | lo | parto | para | sacar | la | pulpa?␟When | you-finish, | for-you | it | shall-I-split | to | take-out | the | flesh?␟When you finish, shall I split it open for the coconut flesh?": {
-      "gloss": "Kai | baigsite, | ar Jums | jį | perskelti | kad | išimčiau | — | minkštimą?",
+    "Cuando | termine, | ¿se | lo | parto | para | sacar | la | pulpa?␟When | you-finish, | for-you | it | shall-I-split | to | take-out | the | meat?␟When you finish, shall I split it open for the coconut meat?": {
+      "gloss": "Kai | baigsite, | ar Jums | jį | perskelti, | kad | išimčiau | — | minkštimą?",
       "nat": "Kai baigsite, ar perskelti Jums kokosą ir išimti minkštimą?"
     },
     "Claro. | Con | limón, | sal | y | chile.␟Of-course. | With | lime, | salt | and | chile.␟Of course. With lime, salt, and chile.": {
-      "gloss": "Žinoma. | Su | žaliąja citrina, | druska | ir | aitriąja paprika.",
-      "nat": "Žinoma. Su žaliąja citrina, druska ir aitriąja paprika."
+      "gloss": "Žinoma. | Su | laimu, | druska | ir | čili.",
+      "nat": "Žinoma. Su laimu, druska ir čili."
     },
     "Claro. | Con | lima, | sal | y | guindilla.␟Of-course. | With | lime, | salt | and | hot-pepper.␟Of course. With lime, salt, and chile.": {
-      "gloss": "Žinoma. | Su | žaliąja citrina, | druska | ir | aitriąja paprika.",
-      "nat": "Žinoma. Su žaliąja citrina, druska ir aitriąja paprika."
+      "gloss": "Žinoma. | Su | laimu, | druska | ir | čili.",
+      "nat": "Žinoma. Su laimu, druska ir čili."
     },
     "¡Que disfrute | su | coco!␟Enjoy | your | coconut!␟Enjoy your coconut!": {
       "gloss": "Mėgaukitės | savo | kokosu!",
       "nat": "Skanaus kokoso!"
     },
-    "Claro. | ¡Aquí | lo | espero!␟Of-course. | Here | for-you | I'll-wait!␟Of course. I'll be right here!": {
-      "gloss": "Žinoma. | Čia | Jūsų | lauksiu!",
-      "nat": "Žinoma. Aš čia Jūsų lauksiu!"
+    "Si | le | gustó, | ¡cuénteles | a | todos! | Y | si | no… | ¡no le diga | a | nadie!␟If | to-you | it-was-pleasing, | tell-them | to | everyone! | And | if | not… | don't-tell-them | to | anyone!␟If you liked it, tell everyone! And if you didn't… don't tell anyone!": {
+      "gloss": "Jei | Jums | patiko, | papasakokite | — | visiems! | O | jei | ne… | nesakykite | — | niekam!",
+      "nat": "Jei Jums patiko, papasakokite visiems! O jei ne… niekam nesakykite!"
     },
-    "¿Me | da | un | coco | chico?␟To-me | would-you-give | a | coconut | small?␟Could I get a small coconut?": {
-      "gloss": "Ar man | duotumėte | — | kokosą | mažą?",
+    "Claro. | ¡Aquí | {m:lo|f:la} | espero!␟Of-course. | Here | for-you | I'll-wait!␟Of course. I'll be right here!": {
+      "gloss": "Žinoma. | Čia | Jūsų | lauksiu!",
+      "nat": "Žinoma. Aš čia Jūsų lauksiu!",
+      "flags": {
+        "2": "Lo arba la nurodo klientą, į kurį kreipiamasi."
+      }
+    },
+    "¿Me | da | un | coco | chico?␟To-me | you-give | a | coconut | small?␟Could I get a small coconut?": {
+      "gloss": "Ar man | duodate | — | kokosą | mažą?",
       "nat": "Ar duotumėte man mažą kokosą?"
     },
-    "¿Me | da | un | coco | pequeño?␟To-me | would-you-give | a | coconut | small?␟Could I get a small coconut?": {
-      "gloss": "Ar man | duotumėte | — | kokosą | mažą?",
+    "¿Me | da | un | coco | pequeño?␟To-me | you-give | a | coconut | small?␟Could I get a small coconut?": {
+      "gloss": "Ar man | duodate | — | kokosą | mažą?",
       "nat": "Ar duotumėte man mažą kokosą?"
     },
     "Uno | grande, | por favor.␟One | large, | please.␟A large one, please.": {
       "gloss": "Vieną | didelį, | prašau.",
       "nat": "Vieną didelį, prašau."
     },
-    "¿Cuánto | cuesta | el | coco?␟How-much | does-it-cost | the | coconut?␟How much is a coconut?": {
+    "¿Cuánto | cuesta | el | coco?␟How-much | it-costs | the | coconut?␟How much is a coconut?": {
       "gloss": "Kiek | kainuoja | — | kokosas?",
       "nat": "Kiek kainuoja kokosas?"
     },
-    "Otro | día, | gracias.␟Another | day, | thank-you.␟Another day, thanks.": {
+    "Otro | día, | gracias.␟Another | day, | thanks.␟Another day, thanks.": {
       "gloss": "Kitą | dieną, | ačiū.",
       "nat": "Kitą dieną, ačiū."
     },
     "Sí, | con | limón, | por favor.␟Yes, | with | lime, | please.␟Yes, with lime, please.": {
-      "gloss": "Taip, | su | žaliąja citrina, | prašau.",
-      "nat": "Taip, su žaliąja citrina, prašau."
+      "gloss": "Taip, | su | laimu, | prašau.",
+      "nat": "Taip, su laimu, prašau."
     },
     "Sí, | con | lima, | por favor.␟Yes, | with | lime, | please.␟Yes, with lime, please.": {
-      "gloss": "Taip, | su | žaliąja citrina, | prašau.",
-      "nat": "Taip, su žaliąja citrina, prašau."
+      "gloss": "Taip, | su | laimu, | prašau.",
+      "nat": "Taip, su laimu, prašau."
     },
     "Sin | limón, | gracias.␟Without | lime, | thanks.␟No lime, thanks.": {
-      "gloss": "Be | žaliosios citrinos, | ačiū.",
-      "nat": "Be žaliosios citrinos, ačiū."
+      "gloss": "Be | laimo, | ačiū.",
+      "nat": "Be laimo, ačiū."
     },
     "Sin | lima, | gracias.␟Without | lime, | thanks.␟No lime, thanks.": {
-      "gloss": "Be | žaliosios citrinos, | ačiū.",
-      "nat": "Be žaliosios citrinos, ačiū."
+      "gloss": "Be | laimo, | ačiū.",
+      "nat": "Be laimo, ačiū."
     },
     "Solo | un poco | de | sal.␟Just | a-little | of | salt.␟Just a little salt.": {
       "gloss": "Tik | truputį | — | druskos.",
@@ -153,30 +200,22 @@
       "nat": "Taip, truputį, prašau."
     },
     "No, | sin | chile, | gracias.␟No, | without | chile, | thanks.␟No chile, thanks.": {
-      "gloss": "Ne, | be | aitriosios paprikos, | ačiū.",
-      "nat": "Ne, be aitriosios paprikos, ačiū."
+      "gloss": "Ne, | be | čili, | ačiū.",
+      "nat": "Ne, be čili, ačiū."
     },
     "No, | sin | guindilla, | gracias.␟No, | without | hot-pepper, | thanks.␟No chile, thanks.": {
-      "gloss": "Ne, | be | aitriosios paprikos, | ačiū.",
-      "nat": "Ne, be aitriosios paprikos, ačiū."
+      "gloss": "Ne, | be | čili, | ačiū.",
+      "nat": "Ne, be čili, ačiū."
     },
-    "¿Me | pone | un | popote, | por favor?␟For-me | would-you-add | a | straw, | please?␟Could you put in a straw, please?": {
-      "gloss": "Ar man | įdėtumėte | — | šiaudelį, | prašau?",
+    "¿Me | pone | un | popote, | por favor?␟For-me | you-put | a | straw, | please?␟Could you put in a straw, please?": {
+      "gloss": "Ar man | dedate | — | šiaudelį, | prašau?",
       "nat": "Ar įdėtumėte man šiaudelį?"
     },
-    "¿Me | pone | un | pitillo, | por favor?␟For-me | would-you-add | a | straw, | please?␟Could you put in a straw, please?": {
-      "gloss": "Ar man | įdėtumėte | — | šiaudelį, | prašau?",
-      "nat": "Ar įdėtumėte man šiaudelį?"
-    },
-    "¿Me | pone | una | pajita, | por favor?␟For-me | would-you-add | a | straw, | please?␟Could you put in a straw, please?": {
-      "gloss": "Ar man | įdėtumėte | — | šiaudelį, | prašau?",
+    "¿Me | pone | una | pajita, | por favor?␟For-me | you-put | a | straw, | please?␟Could you put in a straw, please?": {
+      "gloss": "Ar man | dedate | — | šiaudelį, | prašau?",
       "nat": "Ar įdėtumėte man šiaudelį?"
     },
     "Sin | popote, | gracias.␟Without | straw, | thanks.␟No straw, thanks.": {
-      "gloss": "Be | šiaudelio, | ačiū.",
-      "nat": "Be šiaudelio, ačiū."
-    },
-    "Sin | pitillo, | gracias.␟Without | straw, | thanks.␟No straw, thanks.": {
       "gloss": "Be | šiaudelio, | ačiū.",
       "nat": "Be šiaudelio, ačiū."
     },
@@ -188,12 +227,12 @@
       "gloss": "Štai | penkiasdešimt | pesų.",
       "nat": "Štai penkiasdešimt pesų."
     },
-    "Le | pago | con | cien | pesos.␟To-you | I'll-pay | with | one-hundred | pesos.␟I'll pay with a hundred pesos.": {
-      "gloss": "Jums | mokėsiu | — | šimtu | pesų.",
+    "Le | pago | con | cien | pesos.␟To-you | I-pay | with | one-hundred | pesos.␟I'll pay with a hundred pesos.": {
+      "gloss": "Jums | moku | — | šimtu | pesų.",
       "nat": "Mokėsiu šimtu pesų."
     },
     "Aquí tiene | el | dinero | exacto.␟Here-you-go | the | money | exact.␟Here's the exact amount.": {
-      "gloss": "Štai | — | pinigai | lygiai.",
+      "gloss": "Štai | — | pinigai | tikslūs.",
       "nat": "Štai lygiai tiek, kiek reikia."
     },
     "Sí, | con | todo, | por favor.␟Yes, | with | everything, | please.␟Yes, with everything, please.": {
@@ -203,10 +242,6 @@
     "Así | está | bien, | gracias.␟Like-this | it-is | good, | thanks.␟It's fine as it is, thanks.": {
       "gloss": "Taip | yra | gerai, | ačiū.",
       "nat": "Taip gerai, ačiū."
-    },
-    "Aquí tiene | su | cambio.␟Here-you-go | your | change.␟Here's your change.": {
-      "gloss": "Štai | Jūsų | grąža.",
-      "nat": "Štai Jūsų grąža."
     }
   },
   "entity": {
@@ -227,19 +262,23 @@
   "text": {
     "The coldest coconut in the Caribbean": "Šalčiausias kokosas Karibuose",
     "At the coconut cart": "Prie kokosų vežimėlio",
-    "Order a cold coconut, choose what goes on it, and pay Don Polo.": "Užsisakykite šaltą kokosą, pasirinkite priedus ir sumokėkite ponui Polo.",
-    "Don Polo sells cold coconuts on the boardwalk. He puts on a little show every time he opens one.": "Ponas Polo promenadoje parduoda šaltus kokosus. Kaskart atverdamas kokosą jis surengia mažą pasirodymą.",
+    "Order a cold coconut, choose what goes on it, and pay Don Polo.": "Užsisakykite šaltą kokosą, pasirinkite priedus ir sumokėkite Don Polo.",
+    "Don Polo sells cold coconuts on the boardwalk. He puts on a little show every time he opens one.": "Don Polo promenadoje parduoda šaltus kokosus. Kaskart atverdamas kokosą jis surengia mažą pasirodymą.",
     "A polite request.": "Mandagus prašymas.",
     "The complete expression.": "Visas posakis.",
     "An amount.": "Kiekis.",
     "Used when handing something over.": "Sakoma ką nors paduodant.",
     "A wish with que and a subjunctive.": "Palinkėjimas su que ir tariamąja nuosaka.",
     "Choose a size or ask the price": "Pasirinkite dydį arba paklauskite kainos",
-    "Say if you want lime": "Pasakykite, ar norite žaliosios citrinos",
+    "Say if you want lime": "Pasakykite, ar norite laimo",
     "Say if you want salt": "Pasakykite, ar norite druskos",
-    "Say if you want chile": "Pasakykite, ar norite aitriosios paprikos",
+    "Say if you want chile": "Pasakykite, ar norite čili",
     "Say if you want a straw": "Pasakykite, ar norite šiaudelio",
     "Pay in pesos": "Sumokėkite pesais",
-    "Ask for the flesh or say no thanks": "Paprašykite minkštimo arba mandagiai atsisakykite"
+    "Ask for the meat or say no thanks": "Paprašykite minkštimo arba mandagiai atsisakykite",
+    "A polite negative command.": "Mandagus neigiamas paliepimas.",
+    "A reflexive verb.": "Sangrąžinis veiksmažodis.",
+    "His name is.": "Jo vardas.",
+    "Deluxe.": "Prabangus."
   }
 }
