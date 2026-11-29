@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { SITUATION_BY_ID } from "../../src/content/situations";
 import { loadSituation } from "../../src/content/situations/catalog";
 import { keepsakeFor } from "../../src/content/keepsakes";
@@ -25,8 +27,35 @@ import { emptyStreet } from "../../src/game/street/memory";
 import { drawMoment } from "../../src/game/street/schedule";
 import { THEME } from "../../src/game/world/theme";
 import { buildTownFixture } from "./town-fixture";
+import { x16NatCases } from "./x16-nat";
+import { Interlinear } from "../../src/ui/Interlinear";
+import { natMatchesGloss, natSaysMore } from "../../src/ui/natTip";
+import { phraseHelper } from "../../src/ui/kit/phraseLine";
+import { sentenceInput } from "../../src/state/cards";
 
 const id = "x16-cocos";
+
+it("retains natural translations on every x16 caption, model, intro and saved street phrase", async () => {
+  const cases = await x16NatCases();
+  expect(new Set(cases.map(row => `${row.variety}/${row.gender}`)).size).toBe(6);
+  expect(cases.some(row => row.where.startsWith("change.") && row.sentence.say.includes("cien"))).toBe(true);
+  for (const row of cases) {
+    const s = row.sentence, at = `${row.where}/${row.variety}/${row.gender}`;
+    // Required even when an absent translation would make the UI's star predicate return false.
+    expect(s.nat.trim(), at).not.toBe("");
+    expect(s.nat, at).not.toMatch(/\{|\}|\|/);
+    expect(phraseHelper(s), at).toBe(s.nat.trim());
+    expect(sentenceInput(s, id).lt, at).toBe(s.nat);
+    // Street twins use the whole-sentence translation, without an interlinear/star.
+    if (!s.units.length) { expect(row.surface, at).toBe("street"); continue; }
+    const compactNat = row.surface === "model";
+    const star = compactNat ? !natMatchesGloss(s) : natSaysMore(s);
+    const html = renderToStaticMarkup(createElement(Interlinear, { s, lt: true, ipa: false, nat: false, natTip: true, compactNat }));
+    const naturalText = renderToStaticMarkup(createElement("span", null, s.nat)).slice(6, -7);
+    const tip = html.match(/<span[^>]*role="tooltip"[^>]*>([\s\S]*?)<\/span>/)?.[1];
+    expect(tip?.startsWith(naturalText) ?? false, at).toBe(star);
+  }
+});
 
 it("uses Don Polo's street voice for one permanent actor at the walkable cart marker", () => {
   const props = THEME.beach!.cocos!;
