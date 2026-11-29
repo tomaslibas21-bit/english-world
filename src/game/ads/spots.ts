@@ -26,8 +26,9 @@ export interface AdSpot {
   preferSurf?: boolean;
   signature?: "top" | "above-picture";
   viewYaw?: number;
-  portraitReading?: { distance: number; eyeHeight: number; maxAngle?: number };
+  portraitReading?: { distance: number; eyeHeight: number; yaw?: number; maxAngle?: number };
   portraitWidth?: number;
+  portraitCentered?: boolean;
 }
 
 function besideDoor(id: string, near: string, kind: AdKind, offset: number, size: AdSpot["size"],
@@ -49,10 +50,11 @@ export const AD_SPOTS: readonly AdSpot[] = [
   // West bay of the shelter, inset in front of the glass and inside the roofline.
   { id: "oak-stop", kind: "bus-stop", position: [BUS_STOP.x - 0.92, 1.62, BUS_STOP.z + 0.65],
     facing: BUS_STOP.rot, size: [1.62, 1.86], near: "bus-stop", distance: 5.5, signature: "top", portraitWidth: 0.70,
-    portraitReading: { distance: 5.6, eyeHeight: 2.25 }, approach: [[-11.5, 42.1], [-12.0, 43.12]] },
-  // Park-side verge, east of the last string of pennants. The approach stays along the south pavement.
-  { id: "main-street-billboard", kind: "billboard", position: [110, 4.22, -14.65],
-    facing: 0.95, size: [7.9, 4.65], near: "airport", stand: true, distance: 25, eyeHeight: 2.85,
+    portraitReading: { distance: 5.6, eyeHeight: 2.25 }, portraitCentered: true, approach: [[-11.5, 42.1], [-12.0, 43.12]] },
+  // Shifted along the park-side verge to clear the point where the pennants cross the print plane.
+  { id: "main-street-billboard", kind: "billboard", position: [110.64, 4.22, -15.545],
+    facing: 0.95, size: [7.9, 4.65], near: "airport", stand: true, distance: 25, eyeHeight: 2.85, viewYaw: -0.25,
+    portraitReading: { distance: 25, eyeHeight: 2.85, yaw: 0.17 },
     approach: [[118, -2.35], [116, -2.35]] },
   // Walk around the west side of the coach into the aisle behind its rear panel.
   { id: "station-bus-back", kind: "bus-back", position: [STATION_BUS.x, 1.83, STATION_BUS.z - STATION_BUS.length / 2 - 0.12],
@@ -67,8 +69,9 @@ export const AD_SPOTS: readonly AdSpot[] = [
     approach: [[-67.4, 1.45], [-67.4, 3.25]] },
   { id: "karaoke-booth", kind: "window", position: [7.82, 1.9, 0.25],
     facing: -Math.PI / 2, size: [2.00, 1.78], near: "sunny-cup", zone: "sunny-cup", preferSong: true, distance: 3.75,
+    portraitReading: { distance: 3.75, eyeHeight: 2.45 },
     approach: [[4.55, 0.66], [6.25, 0.80]] },
-  { id: "cinema-entrance", kind: "poster", position: [5.815, 1.77, -0.4],
+  { id: "cinema-entrance", kind: "poster", position: [5.815, 1.77, -0.05],
     facing: -Math.PI / 2, size: [1.80, 1.72], near: "museum", zone: "museum", approach: [[0.7, 2.1], [2.2, 0.6]] },
   { id: "surf-school", kind: "poster", position: [surfX, sandY(surfX, surfZ) + 1.82, surfZ],
     facing: Math.PI, size: [2.60, 2.55], near: "harbor-surf", stand: true, floor: sandY(surfX, surfZ), preferSurf: true, signature: "top",

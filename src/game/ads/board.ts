@@ -63,6 +63,7 @@ export class AdBoard {
   readonly bounds = new THREE.Sphere();
   ad?: Ad;
   readonly faceDepth: number;
+  readonly frameCorners: THREE.Vector3[];
   lines: PrintedLine[] = [];
   pictureReady = false;
   pictureSettled = true;
@@ -107,13 +108,21 @@ export class AdBoard {
             uv(new THREE.BoxGeometry(rim, h, 0.034).translate(side * (w + rim) / 2, 0, z), false, true));
         }
       }
-      if (spot.stand) {
-        const floor = spot.floor ?? 0;
-        const length = Math.max(0.1, spot.position[1] - h / 2 - floor);
-        for (const sign of [-1, 1]) {
-          parts.push(uv(new THREE.BoxGeometry(0.12, length, 0.13)
-            .translate(sign * w * 0.35, -(h + length) / 2, -thickness / 2), false));
-        }
+    }
+    const frameBounds = new THREE.Box3();
+    for (const part of parts) {
+      part.computeBoundingBox();
+      frameBounds.union(part.boundingBox!);
+    }
+    const { min, max } = frameBounds;
+    this.frameCorners = [min.x, max.x].flatMap((x) => [min.y, max.y].flatMap((y) => [min.z, max.z].map((z) =>
+      new THREE.Vector3(x, y, z).applyAxisAngle(THREE.Object3D.DEFAULT_UP, spot.facing).add(this.center))));
+    if (!banner && spot.stand) {
+      const floor = spot.floor ?? 0;
+      const length = Math.max(0.1, spot.position[1] - h / 2 - floor);
+      for (const sign of [-1, 1]) {
+        parts.push(uv(new THREE.BoxGeometry(0.12, length, 0.13)
+          .translate(sign * w * 0.35, -(h + length) / 2, -thickness / 2), false));
       }
     }
     const geometry = mergeGeometries(parts)!;

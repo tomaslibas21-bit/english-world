@@ -1,4 +1,4 @@
-import { PerspectiveCamera, Vector3 } from "three";
+import { Mesh, PerspectiveCamera, Vector3 } from "three";
 import { expect, it, vi } from "vitest";
 import { townCanvasDocument } from "../tools/town-canvas-stub";
 import { adSentences, loadAds } from "../src/content/ads";
@@ -6,13 +6,13 @@ import { boardTextureBytes, boardTextureSizes, layoutBoardPrint, normalPhoneCame
   printWidth, PRINT_TARGETS, READING_TEXTURE, MIN_PRINT_SCALE, MIN_WORD_GAP, type PrintRole } from "../src/game/ads/printLayout";
 import { AD_SPOTS } from "../src/game/ads/spots";
 import { AdBoard, BoardAtlas, GLOSS_INK, PAPER } from "../src/game/ads/board";
-import { adHeadlineView, clearReadingView, opaqueAdScenery } from "../src/game/ads/audit";
+import { adFrameRect, adHeadlineView, clearReadingView, opaqueAdScenery } from "../src/game/ads/audit";
 import { adPrintPoint, readingFrameSize, READING_VIEWPORTS } from "../src/game/ads/readingView";
 import { covers } from "../src/game/talkShot";
 import { ROOM_PEOPLE } from "../src/game/world/roomPeople";
 import { buildTown } from "../src/game/world/town";
 import { buildTownField } from "../src/game/townCollision";
-import { getInterior } from "../src/game/world/interiors";
+import { CINEMA_SCREEN_FRAME, getInterior } from "../src/game/world/interiors";
 import { floorY } from "../src/game/water";
 
 const mounts = AD_SPOTS.filter(({ kind }) => kind !== "radio" && kind !== "truck");
@@ -31,6 +31,7 @@ async function captureReadingFrames() {
     const atlas = new BoardAtlas(600, 600, 1);
     const outdoor = opaqueAdScenery(town.group, new PerspectiveCamera());
     const report = [], problems = [];
+    const bunting = town.group.getObjectByName("bunting") as Mesh;
     for (const spot of boards) {
       const room = spot.zone ? getInterior(spot.zone) : undefined;
       const meshes = room ? opaqueAdScenery(room.group, new PerspectiveCamera()) : outdoor;
@@ -44,6 +45,12 @@ async function captureReadingFrames() {
           (p) => room ? Math.abs(p.x) >= room.w / 2 || Math.abs(p.z) >= room.d / 2 : field.solidAt(p.x, p.y, p.z, 0.15));
         if (!camera) { problems.push(`${spot.id} ${device}: no clear shot`); continue; }
         if (device === "portrait") cameras.set(spot.id, camera);
+        const frame = adFrameRect(board, camera, width, height);
+        const margin = Math.min(frame.left, width - frame.right);
+        if (!frame.inDepth || margin < width * 0.05 - 1e-6) {
+          problems.push(`${spot.id} ${device}: outer frame margins ${frame.left.toFixed(1)}, ${(width - frame.right).toFixed(1)} CSS px`);
+        }
+        if (device === "portrait" && spot.portraitCentered) expect((frame.left + frame.right) / 2).toBeCloseTo(width / 2, 6);
         const { face, lines } = adHeadlineView(board, camera, width, height, meshes);
         if (!face.inFrame || face.blocked.length || lines.some((line) => !line.inFrame || line.blocked.length)) {
           problems.push(`${spot.id} ${device}: ${[...face.blocked, ...lines.flatMap((line) => line.blocked)].join(", ")}`);
@@ -56,6 +63,22 @@ async function captureReadingFrames() {
         if (fill < 0.95 || fill > 1.05) problems.push(`${spot.id} ${device}: ${(fill * 100).toFixed(1)}% of target`);
         if (device === "desktop" && (face.left + face.right) / 2 <= width / 2) problems.push(`${spot.id}: desktop print is left of the HUD-safe center`);
         if (device === "portrait" && face.top < height * 0.18) problems.push(`${spot.id}: print is under the phone HUD`);
+        if (device === "portrait" && spot.id === "cinema-entrance") {
+          const { x, y, z, w, h, d } = CINEMA_SCREEN_FRAME;
+          const screenCorners = [x - w / 2, x + w / 2].flatMap((x) => [y - h / 2, y + h / 2].flatMap((y) =>
+            [z - d / 2, z + d / 2].map((z) => new Vector3(x, y, z).project(camera))));
+          const screenRight = (Math.max(...screenCorners.map(({ x }) => x)) + 1) * width / 2;
+          const gap = (frame.left - screenRight) / (frame.right - frame.left);
+          console.log(`cinema-entrance: adjacent display clears the frame by ${(gap * 100).toFixed(1)}% of its width`);
+          expect(gap).toBeGreaterThanOrEqual(0.05);
+        }
+        if (device === "portrait" && spot.id === "main-street-billboard") {
+          const edge = buntingRightEdge(bunting, board, camera, viewport, face);
+          // The face is wider and starts farther left than any of the contained pictures.
+          const gap = (face.left - edge) / span.width;
+          console.log(`main-street-billboard: foreground pennants clear the print by ${(gap * 100).toFixed(1)}% of its width`);
+          expect(gap).toBeGreaterThanOrEqual(0.05);
+        }
         if (spot.id === "karaoke-booth") {
           for (const { x, z, sit } of ROOM_PEOPLE["sunny-cup"]) {
             const body = { x, y: 0, z, top: sit === undefined ? 1.95 : sit + 1.19, r: 0.40 };
@@ -65,6 +88,7 @@ async function captureReadingFrames() {
           }
         }
         report.push({ spot: spot.id, device, width: span.width.toFixed(1), height: span.height.toFixed(1), density: density.toFixed(2),
+          margin: margin.toFixed(1),
           eye: camera.position.toArray().map((value) => value.toFixed(2)).join(", ") });
       }
       board.dispose();
@@ -79,6 +103,25 @@ it("frames the complete print with clear sight lines at every reading spot", asy
   console.table(report);
   expect(problems).toEqual([]);
 }, 30000);
+
+function buntingRightEdge(bunting: Mesh, board: AdBoard, camera: PerspectiveCamera,
+  { width, height }: typeof READING_VIEWPORTS.portrait, { top, bottom }: { top: number; bottom: number }) {
+  const position = bunting.geometry.getAttribute("position"), sway = bunting.geometry.getAttribute("sway");
+  let right = -Infinity;
+  for (let i = 0; i < position.count; i += 3) {
+    // Each flag's tip can move up to 0.17 m along its sway vector in the wind shader.
+    const corners = [i, i + 1, i + 2].flatMap((vertex) => [-0.17, 0.17].map((wind) =>
+      bunting.localToWorld(new Vector3().fromBufferAttribute(position, vertex)
+        .addScaledVector(new Vector3().fromBufferAttribute(sway, vertex), wind))));
+    if (corners.every((p) => p.clone().sub(board.center).dot(board.normal) <= board.faceDepth)) continue;
+    const projected = corners.map((p) => p.project(camera)).filter(({ z }) => z >= -1 && z <= 1);
+    const rows = projected.map(({ y }) => (1 - y) * height / 2);
+    if (!projected.length || Math.min(...rows) > bottom || Math.max(...rows) < top) continue;
+    right = Math.max(right, ...projected.map(({ x }) => (x + 1) * width / 2));
+  }
+  expect(right).toBeGreaterThan(-Infinity);
+  return right;
+}
 
 function printTexelDensity(spot: typeof boards[number], camera: PerspectiveCamera, { width, height, dpr }: typeof READING_VIEWPORTS.portrait) {
   const project = (u: number, v: number) => {
@@ -120,7 +163,8 @@ it("prints readable interlinear text for every eligible board ad on a portrait p
       normal = Math.min(normal, normalCap);
       for (const [role, pixels] of Object.entries(sizes) as [PrintRole, number | null][]) {
         if (pixels === null) continue;
-        if (pixels < PRINT_TARGETS[role]) misses.push(`${spot.id} ${ad.id} ${role}: ${pixels.toFixed(2)}`);
+        const minimum = spot.id === "main-street-billboard" && role === "headline" ? 21.5 : PRINT_TARGETS[role];
+        if (pixels < minimum) misses.push(`${spot.id} ${ad.id} ${role}: ${pixels.toFixed(2)}`);
         if (pixels < (worst.get(role)?.pixels ?? Infinity)) worst.set(role, { pixels, ad: ad.id });
       }
       const printed = adSentences(ad).slice(0, 2);

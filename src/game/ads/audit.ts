@@ -64,6 +64,10 @@ export function adFaceRect(board: AdBoard, camera: THREE.PerspectiveCamera, widt
   return screenArea(camera, width, height, corners);
 }
 
+export function adFrameRect(board: AdBoard, camera: THREE.PerspectiveCamera, width: number, height: number) {
+  return screenArea(camera, width, height, board.frameCorners);
+}
+
 export function adHeadlineView(board: AdBoard, camera: THREE.PerspectiveCamera, width: number, height: number, opaque?: THREE.Mesh[]) {
   const project = (p: THREE.Vector3) => screenPoint(camera, p, width, height);
   const position = camera.position;
@@ -116,12 +120,12 @@ export function clearReadingView(board: AdBoard, player: THREE.Vector3, viewport
   const clear = (camera: THREE.PerspectiveCamera) => !inside(camera.position) &&
     !firstObstruction(ray, camera.position, head, opaque) &&
     samples.every((point) => !firstObstruction(ray, camera.position, point, opaque));
-  for (const camera of readingViews(spot, player, viewport)) {
+  for (const camera of readingViews(spot, board.frameCorners, player, viewport)) {
     if (clear(camera)) return camera;
   }
   // A high wall print and the learner below it may need a little more room in the landscape picture.
   const { width, height } = viewport;
-  const alternatives = [...readingViews(spot, player, viewport, true)].map((camera) => {
+  const alternatives = [...readingViews(spot, board.frameCorners, player, viewport, true)].map((camera) => {
     const { left, right, top, bottom } = adFaceRect(board, camera, width, height);
     return { camera, area: (right - left) * (bottom - top) };
   });
