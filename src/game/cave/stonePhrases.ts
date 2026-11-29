@@ -25,9 +25,10 @@ export function assignStonePhrases({ pool, previous, book, starters, heard, repl
   const borrowable = standalonePairs(book.filter((line) => line.sitId !== P.TREE_SIT));
   const greetings = standalonePairs(starters);
   const limit = stones.length + 6;
-  const spare = P.pickPhrases(borrowable, greetings, limit, has);
-  const texts = P.pickPhrases(borrowable, greetings, limit, () => true);
   const authored = standalonePairs([...pool.values()]);
+  const glossSources = [...greetings, ...authored];
+  const spare = P.pickPhrases(borrowable, greetings, limit, has, glossSources);
+  const texts = P.pickPhrases(borrowable, greetings, limit, () => true, glossSources);
   const allowed = new Map(authored.map((line) => [line.id, line]));
   const recorded = authored.filter((line) => has(line.en));
   // Recorded borrowings take priority over text-only authored lines. With no recordings, the authored text makes a round.

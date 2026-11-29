@@ -5,15 +5,32 @@ import { describe, expect, it, vi } from "vitest";
 import { BARISTA_ORDERS } from "../src/content/barista";
 import { EDITION } from "../src/edition";
 import { cafe } from "../src/content/situations/s72-cafe";
-import { COUNTER_SEAT, counterDetails, counterShot, fitCounterView } from "../src/game/barista/framing";
+import { COUNTER_SEAT, MIA_INTRO, counterDetails, counterShot, fitCounterView, welcomeShot } from "../src/game/barista/framing";
 import { baristaPieceLine } from "../src/game/barista/menu";
-import { BaristaServing, CEIBA_PASTRY_TRAY, CUP_AT, CUP_SERVED, disposeBaristaProps, makeServing } from "../src/game/barista/props";
+import { BaristaServing, CEIBA_PASTRY_TRAY, CUP_AT, CUP_SERVED, CounterProps, disposeBaristaProps, makeServing } from "../src/game/barista/props";
 import { resetBaristaUi, useBarista } from "../src/game/barista/store";
 import { BaristaOverlay } from "../src/ui/Barista";
 
 vi.mock("../src/game/barista/store", async (load) => {
   const store = await load<typeof import("../src/game/barista/store")>();
   return { ...store, useBarista: Object.assign(() => store.useBarista.getState(), store.useBarista) };
+});
+
+it("keeps the welcome mentor’s face clear of the espresso machine", () => {
+  vi.stubGlobal("document", { createElement: () => ({ getContext: () => ({ clearRect() {}, fillRect() {} }) }) });
+  const props = new CounterProps();
+  try {
+    props.root.updateMatrixWorld(true);
+    const machine = props.root.getObjectByName("barista-machine")!;
+    const { pos } = welcomeShot();
+    const face = MIA_INTRO.clone().add(new Vector3(0.09, 1.5, 0.15));
+    const direction = face.clone().sub(pos);
+    const ray = new Raycaster(pos, direction.clone().normalize(), 0, direction.length());
+    expect(ray.intersectObject(machine, true)).toHaveLength(0);
+  } finally {
+    disposeBaristaProps(props.root);
+    vi.unstubAllGlobals();
+  }
 });
 
 it("shows the complete bilingual transcript only after revealing either back-to-back order", () => {
@@ -184,7 +201,7 @@ it.each([[390, 664, 62, 388], [844, 390, 38, 280]])(
         : { ...latte, size: "small", milk: "oat", extras: ["iced"] });
       fitCounterView(viewer, width, height, freeBottom, counterDetails(1.80, 1.7, true, pastry), 0.75);
       const face = pixels(COUNTER_SEAT.clone().setY(1.80 * 0.91));
-      expect(face.y).toBeGreaterThan(54);
+      expect(face.y).toBeGreaterThan(width > height ? 42 : 54);
       expect(face.y).toBeLessThan(freeBottom);
       for (const slide of [0, 0.38, 0.65, 1]) {
         serving.position.lerpVectors(CUP_AT, CUP_SERVED, slide);

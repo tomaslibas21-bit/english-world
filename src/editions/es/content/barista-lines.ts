@@ -23,7 +23,7 @@ export const BARISTA_MERGES: Record<string, MergeRecord> = {
 
 export const BARISTA_LINES: Record<string, SentSrc[]> = {
   bs_offer: [t("¿Quiere | probar | de | este | lado | de | la | barra?", "Want | to-try | from | this | side | of | the | counter?", "Want to try my side of the counter?")],
-  bs_intro: [t("¡Qué bien! | Los | clientes | piden | y | usted | prepara. | Escuche | con atención; | al principio | le | ayudo.", "Great! | The | customers | order | and | you | make-it. | Listen | carefully; | at first | to-you | I-help.", "Great! Customers order, and you make it. Listen carefully; I'll help at first.")],
+  bs_intro: [t("¡Qué | bien! | Los | clientes | piden | y | usted | prepara. | Escuche | con | atención; | al | principio | le | ayudo.", "How | good! | The | customers | order | and | you (formal) | prepare. | Listen | with | attention; | at the | beginning | you (formal) | I-help.", "Great! The customers place their orders, and you make what they ask for. Listen carefully. I’ll help you get started.")],
   bs_done: [t("¡Qué | buen | turno! | Gracias | por | la | ayuda.", "What | good | shift! | Thanks | for | the | help.", "Great shift! Thanks for the help.")],
   bs_c_sorry: [t("Ay, | perdón, | eso | no es | lo que | pedí.", "Oh, | sorry, | that | isn't | what | I-ordered.", "Oh, sorry, that's not what I ordered.")],
   bs_a_hi: [t("¡Buenas! | ¿Qué | le | preparo?", "Hi! | What | for-you | I-make?", "Hi! What can I get you?",
