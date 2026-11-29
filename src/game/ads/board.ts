@@ -11,6 +11,7 @@ import { drawAdIllustration } from "./illustration";
 
 const FRAME = "#34444a", TRIM = "#a88963", INK = "#182e39";
 export const PAPER = "#fff6e3", GLOSS_INK = "#34454a";
+export const MURAL_GLOSS_BACKING = "#45251c", MURAL_GLOSS_INK = "#fff6db";
 const LIGHTBOX_RIM = "#ecd9a4";
 
 const GLOSS_FONT = '500 %px Nunito, "Segoe UI", system-ui, sans-serif';
@@ -64,6 +65,7 @@ export class AdBoard {
   readonly bounds = new THREE.Sphere();
   ad?: Ad;
   readonly faceDepth: number;
+  readonly frameCorners: THREE.Vector3[];
   lines: PrintedLine[] = [];
   pictureReady = false;
   pictureSettled = true;
@@ -106,13 +108,21 @@ export class AdBoard {
             uv(new THREE.BoxGeometry(rim, h, 0.034).translate(side * (w + rim) / 2, 0, z), false, true));
         }
       }
-      if (spot.stand) {
-        const floor = spot.floor ?? 0;
-        const length = Math.max(0.1, spot.position[1] - h / 2 - floor);
-        for (const sign of [-1, 1]) {
-          parts.push(uv(new THREE.BoxGeometry(0.12, length, 0.13)
-            .translate(sign * w * 0.35, -(h + length) / 2, -thickness / 2), false));
-        }
+    }
+    const frameBounds = new THREE.Box3();
+    for (const part of parts) {
+      part.computeBoundingBox();
+      frameBounds.union(part.boundingBox!);
+    }
+    const { min, max } = frameBounds;
+    this.frameCorners = [min.x, max.x].flatMap((x) => [min.y, max.y].flatMap((y) => [min.z, max.z].map((z) =>
+      new THREE.Vector3(x, y, z).applyAxisAngle(THREE.Object3D.DEFAULT_UP, spot.facing).add(this.center))));
+    if (!wall && !decal && spot.stand) {
+      const floor = spot.floor ?? 0;
+      const length = Math.max(0.1, spot.position[1] - h / 2 - floor);
+      for (const sign of [-1, 1]) {
+        parts.push(uv(new THREE.BoxGeometry(0.12, length, 0.13)
+          .translate(sign * w * 0.35, -(h + length) / 2, -thickness / 2), false));
       }
     }
     const geometry = mergeGeometries(parts)!;
@@ -204,8 +214,10 @@ export class AdBoard {
     }
 
     const layoutWidth = printWidth(this.spot);
-    const { words, pictureArea, signature } = this.print!;
+    const { words, glossStrips, pictureArea, signature } = this.print!;
     ctx.scale(w / layoutWidth, h / PRINT_HEIGHT);
+    ctx.fillStyle = MURAL_GLOSS_BACKING;
+    for (const strip of glossStrips) ctx.fillRect(strip.x, strip.y, strip.width, strip.height);
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
     this.lines = words.map((word) => {
@@ -217,8 +229,8 @@ export class AdBoard {
       ctx.save();
       ctx.translate(x, baseline);
       ctx.scale(scale, 1);
-      ctx.fillStyle = wall ? wallInk : gloss ? GLOSS_INK : INK;
-      if (wall) {
+      ctx.fillStyle = gloss ? (wall ? MURAL_GLOSS_INK : GLOSS_INK) : (wall ? wallInk : INK);
+      if (wall && !gloss) {
         ctx.strokeStyle = this.spot.wallPaint?.shadow ?? "#45251c";
         ctx.lineWidth = cap * 0.16;
         ctx.lineJoin = "round";

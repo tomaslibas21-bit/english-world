@@ -3937,7 +3937,7 @@ export class Game implements GameApi {
 
   private runFrame() {
     if (this.disposed) return;
-    this.rig.restoreWalkingLens();
+    this.rig?.restoreWalkingLens(); // (rig is absent in the frame-clock test double)
     this.syncSize();
     const w = this.screenW, h = this.screenH;
     if (!w || !h) return;

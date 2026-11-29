@@ -4398,9 +4398,9 @@
     },
     "lines": [
       {
-        "es": "¿Me | avisa | dónde | me | tengo que | bajar?",
-        "en": "To-me | you-tell | where | — | I-have-to | get-off?",
-        "lt": "Ar man | pranešate | kur | — | turiu | išlipti?",
+        "es": "¿Me | avisa | dónde | me tengo que bajar?",
+        "en": "To-me | you-tell | where | I have to get off?",
+        "lt": "Ar man | pranešate | kur | turiu išlipti?",
         "natEn": "Can you tell me where to get off?",
         "natLt": "Ar pasakysite, kur man išlipti?"
       },

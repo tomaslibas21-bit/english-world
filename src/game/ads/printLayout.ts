@@ -60,23 +60,31 @@ function interlinear(line: AdText | undefined, target: "es" | "en", gloss: (line
   });
 }
 
-function rows(words: ReturnType<typeof interlinear>, role: "headline" | "subline", cap: number, maxWidth: number) {
+function rows(words: ReturnType<typeof interlinear>, role: "headline" | "subline", cap: number, maxWidth: number, mural: boolean) {
   const glossCap = cap * 0.65;
   const gap = cap * MIN_WORD_GAP / MIN_PRINT_SCALE;
   const result: PrintWord[] = [];
+  const strips: Rect[] = [];
   let columns: { text: string; gloss: string; width: number }[] = [];
   let width = 0, y = 0, count = 0;
   function finish() {
     let x = (maxWidth - width) / 2;
     const hasGloss = columns.some((column) => column.gloss);
+    const targetBaseline = y + cap * 1.10;
+    const glossBaseline = mural ? targetBaseline + cap * 0.08 + glossCap * 1.25 : y + cap * 1.93;
+    if (mural && hasGloss) {
+      const stripWidth = Math.min(maxWidth, width + glossCap * 0.36);
+      strips.push({ x: (maxWidth - stripWidth) / 2, y: glossBaseline - glossCap * 1.26,
+        width: stripWidth, height: glossCap * 1.60 });
+    }
     for (const column of columns) {
       const center = x + column.width / 2;
-      result.push({ role, text: column.text, x: center, baseline: y + cap * 1.10, width: column.width, cap, scale: 1 });
+      result.push({ role, text: column.text, x: center, baseline: targetBaseline, width: column.width, cap, scale: 1 });
       if (column.gloss) result.push({ role: role === "headline" ? "headlineGloss" : "sublineGloss",
-        text: column.gloss, x: center, baseline: y + cap * 1.93, width: column.width, cap: glossCap, scale: 1 });
+        text: column.gloss, x: center, baseline: glossBaseline, width: column.width, cap: glossCap, scale: 1 });
       x += column.width + gap;
     }
-    y += hasGloss ? cap * 2.13 : cap * 1.36;
+    y += hasGloss ? cap * (mural ? 2.24 : 2.13) : cap * 1.36;
     count++;
     columns = [];
     width = 0;
@@ -86,13 +94,13 @@ function rows(words: ReturnType<typeof interlinear>, role: "headline" | "subline
     while (words[index - 1].glued && index < words.length) index++;
     const group = words.slice(start, index);
     const groupWidth = group.reduce((sum, word) => sum + word.advance * cap, (group.length - 1) * gap);
-    if (groupWidth > maxWidth) return { words: [], height: Infinity, count: Infinity };
+    if (groupWidth > maxWidth) return { words: [], strips: [], height: Infinity, count: Infinity };
     if (columns.length && width + gap + groupWidth > maxWidth) finish();
     width += (columns.length ? gap : 0) + groupWidth;
     columns.push(...group.map((word) => ({ ...word, width: word.advance * cap })));
   }
   if (columns.length) finish();
-  return { words: result, height: y, count };
+  return { words: result, strips, height: y, count };
 }
 
 /** Resting portrait-phone follow arm from the playable approach, on level ground. */
@@ -138,6 +146,7 @@ export function layoutBoardPrint(spot: AdSpot, ad: Ad, target: "es" | "en", glos
   const titleRows = new Map<string, ReturnType<typeof rows>>();
   const copyRows = new Map<string, ReturnType<typeof rows>>();
   const pad = PRINT_HEIGHT * 0.018;
+  const textWidth = !walking ? spot.readingTextWidth : undefined;
   const mural = spot.kind === "wall";
   const band = PRINT_HEIGHT * 0.067;
   const top = spot.signature === "top" ? band + pad : pad;
@@ -149,18 +158,19 @@ export function layoutBoardPrint(spot: AdSpot, ad: Ad, target: "es" | "en", glos
 
   function candidate(side: number, hybrid: boolean, cap: number, ratio: number, squeeze: number) {
     const available = width - 2 * pad;
-    const sideWidth = side ? available * (1 - side) - pad : available;
-    const titleW = hybrid ? available : sideWidth;
+    const textArea = textWidth ? width * textWidth : available;
+    const sideWidth = side ? available * (1 - side) - pad : textArea;
+    const titleW = hybrid ? textArea : sideWidth;
     const titleKey = `${cap}:${titleW / squeeze}`;
     const copyKey = `${cap * ratio}:${sideWidth / squeeze}`;
     let title = titleRows.get(titleKey);
     let copy = copyRows.get(copyKey);
-    if (!title) titleRows.set(titleKey, title = rows(headline, "headline", cap, titleW / squeeze));
-    if (!copy) copyRows.set(copyKey, copy = rows(subline, "subline", cap * ratio, sideWidth / squeeze));
+    if (!title) titleRows.set(titleKey, title = rows(headline, "headline", cap, titleW / squeeze, mural));
+    if (!copy) copyRows.set(copyKey, copy = rows(subline, "subline", cap * ratio, sideWidth / squeeze, mural));
     const copyTop = title.height + pad * 0.38;
     const textHeight = copyTop + copy.height;
     const room = bottom - top;
-    const left = pad + available - sideWidth;
+    const left = side ? pad + available - sideWidth : (width - sideWidth) / 2;
     const y = side && !hybrid ? top + Math.max(0, (room - textHeight) / 2) : top;
     const abovePicture = !side && spot.signature === "above-picture";
     const pictureTop = side ? (hybrid ? y + copyTop : top) : y + textHeight + pad * 0.63;
@@ -183,7 +193,7 @@ export function layoutBoardPrint(spot: AdSpot, ad: Ad, target: "es" | "en", glos
 
   let best = candidate(mural ? 0.28 : 0, false, 12, 0.6, 1);
   const ratios = walking ? [0.80, 0.70, 0.60, 0.50, 0.42, 0.35, 0.28] : [0.90, 0.85, 0.80, 0.74, 0.70, 0.65, 0.60];
-  const sides = mural ? [0.24, 0.28, 0.33, 0.38] : [0, 0.34, 0.36, 0.43, 0.50, 0.58];
+  const sides = mural ? [0.24, 0.28, 0.33, 0.38] : textWidth ? [0] : [0, 0.34, 0.36, 0.43, 0.50, 0.58];
   for (let cap = walking ? 238 : 194; cap >= 40; cap -= walking ? 4 : 2) {
     for (const side of sides) for (const squeeze of [1, MIN_PRINT_SCALE]) {
       for (const ratio of ratios) for (const hybrid of side && !mural ? [false, true] : [false]) {
@@ -194,9 +204,13 @@ export function layoutBoardPrint(spot: AdSpot, ad: Ad, target: "es" | "en", glos
   }
   const place = (word: PrintWord, x: number, y: number) => ({ ...word, x: x + word.x * best.squeeze,
     width: word.width * best.squeeze, baseline: y + word.baseline, scale: best.squeeze });
+  const placeStrip = (strip: Rect, x: number, y: number) => ({ ...strip, x: x + strip.x * best.squeeze,
+    y: y + strip.y, width: strip.width * best.squeeze });
   return {
     words: best.title.words.map((word) => place(word, best.titleX, best.titleY))
       .concat(best.copy.words.map((word) => place(word, best.copyX, best.copyY))),
+    glossStrips: best.title.strips.map((strip) => placeStrip(strip, best.titleX, best.titleY))
+      .concat(best.copy.strips.map((strip) => placeStrip(strip, best.copyX, best.copyY))),
     pictureArea: best.pictureArea,
     signature: best.signature,
   };

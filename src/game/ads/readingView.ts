@@ -14,7 +14,7 @@ export function readingFrameSize(spot: AdSpot, { width, height, phone }: Reading
   const portrait = phone && height > width;
   return {
     maxWidth: phone ? (portrait ? spot.portraitWidth ?? 0.80 : 0.70) : 0.78,
-    maxHeight: phone ? (portrait ? 0.62 : 0.76) : 0.45,
+    maxHeight: phone ? (portrait ? 0.62 : 0.76) : spot.desktopReading?.height ?? 0.45,
   };
 }
 
@@ -29,7 +29,8 @@ export function readingBoard(spot: AdSpot) {
   return spot.kind !== "radio" && spot.kind !== "truck";
 }
 
-export function* readingViews(spot: AdSpot, player: Vector3, { width, height, phone }: ReadingViewport, fitPlayer = false) {
+export function* readingViews(spot: AdSpot, frameCorners: readonly Vector3[], player: Vector3,
+  { width, height, phone }: ReadingViewport, fitPlayer = false) {
   const center = adPrintPoint(spot, 0.5, 0.5);
   const corners = [0, 1].flatMap((u) => [0, 1].map((v) => adPrintPoint(spot, u, v)));
   const head = player.clone().add(new Vector3(0, 1.84, 0));
@@ -40,8 +41,10 @@ export function* readingViews(spot: AdSpot, player: Vector3, { width, height, ph
   const camera = new PerspectiveCamera(50, width / height, 0.1, 900);
   const tan = Math.tan(MathUtils.degToRad(25));
   const portrait = phone && height > width;
+  const centerFrame = portrait && spot.portraitCentered;
+  const frameLimit = 0.90; // Five percent of the viewport on each side.
   const { maxWidth, maxHeight } = readingFrameSize(spot, { width, height, phone });
-  const lens = portrait ? spot.portraitReading : undefined;
+  const lens = portrait ? spot.portraitReading : phone ? undefined : spot.desktopReading;
   const distance = lens?.distance ?? spot.distance ?? 5;
   const side = Math.sign((player.x - center.x) * Math.cos(spot.facing) - (player.z - center.z) * Math.sin(spot.facing)) || 1;
   const yawOffsets = [-0.14, -0.32, 0, 0.20, -0.50, 0.40, -0.68, 0.60, -0.86, 0.85];
@@ -68,10 +71,13 @@ export function* readingViews(spot: AdSpot, player: Vector3, { width, height, ph
       const projected = corners.map((point) => point.clone().project(camera));
       const left = Math.min(...projected.map(({ x }) => x)), right = Math.max(...projected.map(({ x }) => x));
       const bottom = Math.min(...projected.map(({ y }) => y)), top = Math.max(...projected.map(({ y }) => y));
-      let scale = Math.max((right - left) / (2 * maxWidth), (top - bottom) / (2 * maxHeight));
+      const frame = frameCorners.map((point) => point.clone().project(camera).x);
+      const frameLeft = Math.min(...frame), frameRight = Math.max(...frame);
+      let scale = Math.max((right - left) / (2 * maxWidth), (top - bottom) / (2 * maxHeight),
+        (frameRight - frameLeft) / (2 * frameLimit));
       const actor = [head, shoulder].map((point) => point.clone().project(camera));
       if (actor.some(({ z }) => Math.abs(z) >= 1)) continue;
-      const ax = actor.map((p) => p.x), ay = actor.map((p) => p.y);
+      const ax = centerFrame ? [] : actor.map((p) => p.x), ay = actor.map((p) => p.y);
       const actorXMargin = lens?.maxAngle ? 0.025 : 0.12;
       // Allow more room below the phone print for the over-the-shoulder composition.
       const upper = portrait ? 0.62 : 0.98, lower = portrait ? 0.79 : 0.98;
@@ -79,7 +85,8 @@ export function* readingViews(spot: AdSpot, player: Vector3, { width, height, ph
         Math.max((max - Math.min(...values)) / (high + 1 - margin),
           (Math.max(...values) - min) / (low + 1 - margin),
           (Math.max(...values) - Math.min(...values)) / (2 - 2 * margin));
-      if (fitPlayer) scale = Math.max(scale, fit(left, right, ax, actorXMargin, 0.96, 0.96), fit(bottom, top, ay, 0.08, lower, upper));
+      if (fitPlayer) scale = Math.max(scale, fit(frameLeft, frameRight, ax, actorXMargin, frameLimit, frameLimit),
+        fit(bottom, top, ay, 0.08, lower, upper));
       const shift = (min: number, max: number, values: number[], margin: number, low: number, high: number, offset = 0, minOffset = -Infinity) => {
         const center = (min + max) / (2 * scale);
         const lo = Math.max(max / scale - high, ...values.map((value) => value / scale - 1 + margin));
@@ -87,7 +94,7 @@ export function* readingViews(spot: AdSpot, player: Vector3, { width, height, ph
         return lo <= hi + 1e-9 ? MathUtils.clamp(center - offset, lo, hi) : undefined;
       };
       // Clear the compact quest card on desktop and the minimap/menu and controls on portrait phones.
-      const x = shift(left, right, ax, actorXMargin, 0.96, 0.96, phone ? 0 : 0.16, phone ? -Infinity : 0.03);
+      const x = shift(frameLeft, frameRight, ax, actorXMargin, frameLimit, frameLimit, phone ? 0 : 0.16, phone ? -Infinity : 0.03);
       const y = shift(bottom, top, ay, 0.08, lower, upper);
       if (x === undefined || y === undefined) continue;
 

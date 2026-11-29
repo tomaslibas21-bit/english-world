@@ -6,8 +6,8 @@ import { EDITION } from "../../src/edition";
 import { boardTextureBytes, boardTextureSizes, layoutBoardPrint, normalPhoneCamera, pictureContain, printReadability, PRINT_HEIGHT,
   printWidth, PRINT_TARGETS, READING_TEXTURE, MIN_PRINT_SCALE, MIN_WORD_GAP, MURAL_GLOSS_CAP_PX, type PrintRole } from "../../src/game/ads/printLayout";
 import { AD_SPOTS } from "../../src/game/ads/spots";
-import { AdBoard, BoardAtlas, GLOSS_INK, PAPER } from "../../src/game/ads/board";
-import { adHeadlineView, clearReadingView, opaqueAdScenery } from "../../src/game/ads/audit";
+import { AdBoard, BoardAtlas, GLOSS_INK, MURAL_GLOSS_BACKING, MURAL_GLOSS_INK, PAPER } from "../../src/game/ads/board";
+import { adFrameRect, adHeadlineView, clearReadingView, opaqueAdScenery } from "../../src/game/ads/audit";
 import { adPrintPoint, readingFrameSize, READING_VIEWPORTS } from "../../src/game/ads/readingView";
 import { covers } from "../../src/game/talkShot";
 import { ROOM_PEOPLE } from "../../src/game/world/roomPeople";
@@ -22,6 +22,7 @@ let readingFrames: ReturnType<typeof captureReadingFrames> | undefined;
 
 async function captureReadingFrames() {
   const cameras = new Map<string, PerspectiveCamera>();
+  const desktopCameras = new Map<string, PerspectiveCamera>();
   vi.stubGlobal("document", townCanvasDocument());
   vi.stubGlobal("HTMLCanvasElement", class {});
   try {
@@ -44,6 +45,12 @@ async function captureReadingFrames() {
           (p) => room ? Math.abs(p.x) >= room.w / 2 || Math.abs(p.z) >= room.d / 2 : field.solidAt(p.x, p.y, p.z, 0.15));
         if (!camera) { problems.push(`${spot.id} ${device}: no clear shot`); continue; }
         if (device === "portrait") cameras.set(spot.id, camera);
+        if (device === "desktop") desktopCameras.set(spot.id, camera);
+        const frame = adFrameRect(board, camera, width, height);
+        if (!frame.inDepth || Math.min(frame.left, width - frame.right) < width * 0.05 - 1e-6) {
+          problems.push(`${spot.id} ${device}: outer frame margins ${frame.left.toFixed(1)}, ${(width - frame.right).toFixed(1)} CSS px`);
+        }
+        if (device === "portrait" && spot.portraitCentered) expect((frame.left + frame.right) / 2).toBeCloseTo(width / 2, 6);
         const { face, lines } = adHeadlineView(board, camera, width, height, meshes);
         if (!face.inFrame || face.blocked.length || lines.some((line) => !line.inFrame || line.blocked.length)) {
           problems.push(`${spot.id} ${device}: ${[...face.blocked, ...lines.flatMap((line) => line.blocked)].join(", ")}`);
@@ -56,7 +63,7 @@ async function captureReadingFrames() {
         if (fill < 0.95 || fill > 1.05) problems.push(`${spot.id} ${device}: ${(fill * 100).toFixed(1)}% of target`);
         if (device === "desktop" && (face.left + face.right) / 2 <= width / 2) problems.push(`${spot.id}: desktop print is left of the HUD-safe center`);
         if (device === "portrait" && face.top < height * 0.18) problems.push(`${spot.id}: print is under the phone HUD`);
-        if (device === "portrait" && spot.id === "library-door") {
+        if ((device === "portrait" && spot.id === "library-door") || (device === "desktop" && spot.id === "terminal-lightbox")) {
           const eye = camera.position.clone().sub(adPrintPoint(spot, 0.5, 0.5));
           const normal = new Vector3(Math.sin(spot.facing), 0, Math.cos(spot.facing));
           expect(MathUtils.radToDeg(normal.angleTo(eye))).toBeLessThanOrEqual(10);
@@ -70,12 +77,13 @@ async function captureReadingFrames() {
           }
         }
         report.push({ spot: spot.id, device, width: span.width.toFixed(1), height: span.height.toFixed(1), density: density.toFixed(2),
+          margin: Math.min(frame.left, width - frame.right).toFixed(1),
           eye: camera.position.toArray().map((value) => value.toFixed(2)).join(", ") });
       }
       board.dispose();
     }
     atlas.dispose();
-    return { cameras, report, problems };
+    return { cameras, desktopCameras, report, problems };
   } finally { vi.unstubAllGlobals(); }
 }
 
@@ -83,6 +91,33 @@ it("frames the complete print with clear sight lines at every reading spot", asy
   const { report, problems } = await (readingFrames ??= captureReadingFrames());
   console.table(report);
   expect(problems).toEqual([]);
+}, 30000);
+
+it("uses the full copy area and keeps both glosses at least 16 CSS px on desktop", async () => {
+  const { desktopCameras } = await (readingFrames ??= captureReadingFrames());
+  const deck = await loadAds();
+  const misses: string[] = [];
+  for (const id of ["cenote-hut", "terminal-lightbox"]) {
+    const spot = boards.find((board) => board.id === id)!;
+    const camera = desktopCameras.get(id)!;
+    expect(camera, id).toBeDefined();
+    const width = printWidth(spot);
+    let smallest = Infinity;
+    for (const ad of deck.filter(({ spots }) => spots.includes(spot.kind))) {
+      const { words, pictureArea } = layoutBoardPrint(spot, ad, EDITION.id);
+      for (const { x, width: column, baseline } of words) {
+        expect(x - column / 2).toBeGreaterThanOrEqual(width * 0.03 - 1e-6);
+        expect(x + column / 2).toBeLessThanOrEqual(width * 0.97 + 1e-6);
+        expect(baseline).toBeLessThan(pictureArea.y);
+      }
+      const { headlineGloss, sublineGloss } = printReadability(spot, words, camera, READING_VIEWPORTS.desktop);
+      const gloss = Math.min(headlineGloss ?? Infinity, sublineGloss ?? Infinity);
+      if (gloss < 16) misses.push(`${id} ${ad.id}: ${gloss.toFixed(2)}`);
+      smallest = Math.min(smallest, gloss);
+    }
+    console.log(`${id}: minimum desktop gloss ${smallest.toFixed(2)} CSS px`);
+  }
+  expect(misses).toEqual([]);
 }, 30000);
 
 function printTexelDensity(spot: typeof boards[number], camera: PerspectiveCamera, { width, height, dpr }: typeof READING_VIEWPORTS.portrait) {
@@ -149,6 +184,16 @@ it("prints readable interlinear text for every eligible board ad on a portrait p
         expect(glosses.length).toBe(glossIndex);
       });
       for (const print of [layout, walkingLayout]) {
+        const glossRows = new Set(print.words.filter(({ role }) => role.endsWith("Gloss")).map(({ baseline }) => baseline));
+        expect(print.glossStrips.length).toBe(spot.kind === "wall" ? glossRows.size : 0);
+        if (spot.kind === "wall") for (const gloss of print.words.filter(({ role }) => role.endsWith("Gloss"))) {
+          const role = gloss.role === "headlineGloss" ? "headline" : "subline";
+          const target = print.words.find((word) => word.role === role && word.x === gloss.x &&
+            Math.abs(gloss.baseline - word.baseline - word.cap * 0.08 - gloss.cap * 1.25) < 1e-6);
+          expect(target).toBeDefined();
+          expect(print.glossStrips.some(({ x, y, width, height }) => x <= gloss.x - gloss.width / 2 + 1e-6 &&
+            x + width >= gloss.x + gloss.width / 2 - 1e-6 && y <= gloss.baseline - gloss.cap && y + height >= gloss.baseline)).toBe(true);
+        }
         for (const role of ["headline", "subline"]) {
           const words = print.words.filter((word) => word.role === role);
           words.forEach(({ x, width, cap, baseline, scale }, i) => {
@@ -213,4 +258,5 @@ it("gives the medium-weight gloss ink at least 7:1 contrast on the paper", () =>
     return sum + weight * (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
   }, 0);
   expect((luminance(PAPER) + 0.05) / (luminance(GLOSS_INK) + 0.05)).toBeGreaterThanOrEqual(7);
+  expect((luminance(MURAL_GLOSS_INK) + 0.05) / (luminance(MURAL_GLOSS_BACKING) + 0.05)).toBeGreaterThanOrEqual(7);
 });

@@ -17,7 +17,7 @@ export const AD_SPOTS: readonly AdSpot[] = [
   // In the blank stucco course between the rear window rows, 2.8–4.3 m above the patio.
   { id: "trattoria-wall", kind: "wall", position: [lucia.x - 0.6, 3.51, lucia.z + lucia.d / 2 + 0.008],
     facing: 0, size: [3.28, 1.30], near: "trattoria", distance: 6.9, eyeHeight: 2.75, viewYaw: 0.24,
-    portraitReading: { distance: 4.8, eyeHeight: 3.15 }, portraitWidth: 0.88,
+    portraitReading: { distance: 4.8, eyeHeight: 3.15 }, portraitWidth: 0.89,
     wallPaint: { ink: "#fff6db", shadow: "#45251c" },
     approach: [[-43.9, 17.8], [-43.0, 16.5]] },
   // East elevation, above the sash heads and below the parapet. The west side has the tree in its path.
@@ -28,11 +28,13 @@ export const AD_SPOTS: readonly AdSpot[] = [
     approach: [[-4.7, 20.3], [-6.90, 22.0]] },
   { id: "ceiba-stop", kind: "bus-stop", position: [BUS_STOP.x - 0.92, 1.62, BUS_STOP.z + 0.65],
     facing: north, size: [1.62, 1.80], near: "bus-stop", distance: 6, signature: "top", portraitWidth: 0.70,
+    portraitCentered: true,
     approach: [[-13.7, 41.4], [-11.95, 42.25]] },
   // The solid strip at the end of the terminal elevation stops before the first sash.
   { id: "terminal-lightbox", kind: "bus-stop", position: [29.035, 2.13, 48.86], facing: north,
     size: [1.44, 1.78], lightbox: true, near: "station", distance: 5.5, signature: "above-picture", portraitWidth: 0.73,
-    approach: [[26.4, 45.35], [27.12, 46.5]] },
+    desktopReading: { height: 0.65, eyeHeight: 2.55, maxAngle: 10 }, readingTextWidth: 0.94,
+    approach: [[26.4, 45.35], [27.97, 46.5]] },
   { id: "desert-road-billboard", kind: "billboard", position: [8, 4.15, 90.1], facing: north + 0.26,
     size: [8.7, 4.5], stand: true, near: "car-rental", distance: 22, eyeHeight: 3, portraitWidth: 0.88,
     approach: [[7.6, 83], [6.25, 88.2]] },
@@ -42,7 +44,7 @@ export const AD_SPOTS: readonly AdSpot[] = [
     approach: [[21.2, 39.55], [22.85, 39.94]] },
   { id: "library-door", kind: "poster", position: [17.05, 1.83, 48.78], facing: north, size: [1.58, 2.02],
     near: "library", distance: 5.25, signature: "above-picture",
-    portraitReading: { distance: 4.6, eyeHeight: 2.12, maxAngle: 10 }, portraitWidth: 0.70,
+    portraitReading: { distance: 4.6, eyeHeight: 2.12, maxAngle: 10 }, portraitWidth: 0.70, portraitCentered: true,
     approach: [[14.55, 45.7], [17.9, 46.7]] },
   { id: "karaoke-booth", kind: "window", position: [7.78, 1.9, 0.55], facing: west, size: [2.08, 1.82],
     near: "sunny-cup", zone: "sunny-cup", preferSong: true, distance: 3.65, viewYaw: -0.05,
@@ -56,11 +58,12 @@ export const AD_SPOTS: readonly AdSpot[] = [
     distance: 5.2, viewYaw: 0.13, portraitWidth: 0.84, approach: [[beachX - 2.8, -62.18], [beachX - 1.9, -63.2]] },
   // Outside the south wall's west wing, facing the street and away from the bathing steps.
   { id: "mar-azul-pool", kind: "poster", position: [pool.x - 2.85, 1.83, pool.z + pool.deck.south + 0.40], facing: 0,
-    size: [2.6, 2.55], stand: true, near: "hotel", distance: 5.18, viewYaw: -0.10, portraitWidth: 0.89,
-    portraitReading: { distance: 5.2, eyeHeight: 3.05 },
+    size: [2.6, 2.55], stand: true, near: "hotel", distance: 5.18, viewYaw: -0.10, portraitWidth: 0.85,
+    portraitReading: { distance: 5.2, eyeHeight: 3.05 }, portraitCentered: true,
     approach: [[-110.1, -20], [-110.1, -22.05]] },
   { id: "cenote-hut", kind: "poster", position: [-122.1, 1.84, -8.8], facing: east - 0.23, size: [2.6, 2.55],
     stand: true, near: "cenote-tour", distance: 5.1, portraitWidth: 0.84,
+    desktopReading: { height: 0.64 }, readingTextWidth: 0.94,
     approach: [[-116.25, -5.15], [-119.6, -7.25]] },
   // The west corner bay is 1.725 m wide from the corner to the end of the projecting sill.
   { id: "mercado-poster", kind: "poster", position: [-61.55, 1.86, -44.64], facing: west, size: [1.53, 2.04],
