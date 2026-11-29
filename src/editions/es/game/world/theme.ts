@@ -443,7 +443,7 @@ export const THEME: TownTheme = {
     // the park's pond, two out east watching the planes come in
     [-118.6, -14.6, -117.7, -14.0],
     // (18 Nov: the two who stood on the path to the ruins' gateway are visitors on its lawn now, by the platform)
-    [-124.9, -59.0, -124.0, -58.5], [95.6, -36.2, 96.6, -35.8], [137.2, 43.6, 138.2, 44.1]],
+    [-124.9, -59.0, -124.0, -58.5], [95.6, -36.2, 96.6, -35.8], [137.2, 48.1, 138.2, 48.6]],
   sitters: [[24.05, -17.4], [37.45, -17.4], [0.45, -65.05], [21.55, -65.05], [-39.55, -65.05],
     // (graphics round 4) two under the palapas by the letters, on their loungers (`beachLife`), and a traveller on
     // andén 2's bench (a person is ~4,000 triangles, in every view that sees them: no more, for the phones' budget)

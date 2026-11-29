@@ -59,8 +59,9 @@ const browser = await chromium.launch({
   args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"],
 });
 
-async function driveExit(url, scenario, expectedHeading, viewport = { width: 1280, height: 800 }) {
+async function driveExit(url, scenario, expectedHeading, viewport = { width: 1280, height: 800 }, exitId) {
   const phone = viewport.width !== 1280;
+  const eachExit = scenario === "every-exit";
   const measureApproach = scenario === "sightline" || scenario === "ramp";
   const holdModule = scenario === "release" || scenario === "reverse";
   const context = await browser.newContext(phone
@@ -104,7 +105,9 @@ async function driveExit(url, scenario, expectedHeading, viewport = { width: 128
     };
     const before = await until((state) => state.presented?.scene === "town", "the town presents", 750);
     assert.equal(requested, false);
-    assert.ok(Math.abs(before.exit.outward - expectedHeading) < 0.01, "drives through the edition's physical exit");
+    const exit = exitId ? before.exits.find(({ id }) => id === exitId) : before.exit;
+    assert.ok(exit, `found exit ${exitId}`);
+    if (!eachExit) assert.ok(Math.abs(exit.outward - expectedHeading) < 0.01, "drives through the edition's physical exit");
     const board = async () => {
       if (measureApproach && !puertoColibri) {
         const van = page.locator(".prompt").getByText(/^(Vairuoti|Drive)$/);
@@ -112,7 +115,7 @@ async function driveExit(url, scenario, expectedHeading, viewport = { width: 128
         await (phone ? van.tap() : van.click());
         return;
       }
-      await page.evaluate(({ x, z, outward, van }) => {
+      await page.evaluate(({ x, z, outward, bend, van }) => {
         const { game } = window.__ew;
         const { rides } = game;
         const isVan = (car) => car.kind === "car" && car.model === "van"
@@ -120,11 +123,12 @@ async function driveExit(url, scenario, expectedHeading, viewport = { width: 128
         const ride = van ? rides.list.find(isVan) ?? [...rides.modeCars.keys()].find((car) => car.parked && isVan(car))
           : rides.find("park");
         if (ride?.kind !== "car") throw new Error("Could not find the town's test car");
-        const start = { x: x - Math.sin(outward) * 19, z: z - Math.cos(outward) * 19, rot: outward };
+        const distance = bend?.to < 0 ? 1.2 : 19;
+        const start = { x: x - Math.sin(outward) * distance, z: z - Math.cos(outward) * distance, rot: outward };
         game.rides.resetPosition(ride, start);
         game.placeOnFoot(start.x - Math.cos(outward) * 2, start.z + Math.sin(outward) * 2, outward);
         if (!game.boardRide(ride)) throw new Error("Could not board the town's test car");
-      }, { ...before.exit, van: measureApproach ? van : null });
+      }, { ...exit, van: measureApproach ? van : null });
     };
     await Promise.all([
       page.waitForRequest((request) => roadModule(new URL(request.url()))),
@@ -136,7 +140,36 @@ async function driveExit(url, scenario, expectedHeading, viewport = { width: 128
     assert.equal(aboard.phase, "town");
     if (phone) await page.evaluate(() => window.__ew.game.setJoystick(0, 1));
     else await page.keyboard.down("ArrowUp");
-    if (measureApproach) {
+    if (eachExit) {
+      const label = `${process.env.WORLD_TEST_LABEL ?? storage}-${exit.id}-${phone ? "phone" : "computer"}`;
+      await until((state) => state.onStrip && state.exitDistance > 1.7, "drives onto the matching exit strip");
+      if (shots) await page.screenshot({ path: `${shots}/${label}.png`, scale: "css" });
+      const first = await until((state) => state.phase === "briefing" || state.phase === "drive", "hands off at the crest");
+      assert.equal(first.exit.id, exit.id);
+      assertRoadContinuity(first);
+      if (first.phase === "briefing") {
+        const choice = page.locator('.road-overlay [data-way="words"]');
+        await (phone ? choice.tap() : choice.click());
+      }
+      await page.keyboard.up("ArrowUp");
+      await page.keyboard.press("Escape");
+      await until((state) => state.phase === "town", "returns to the same exit");
+      const returned = await page.evaluate(() => {
+        const { m } = window.__ew.game.rides.riding;
+        return { x: m.x, z: m.z, heading: m.heading };
+      });
+      assert.ok(Math.hypot(returned.x - exit.return.x, returned.z - exit.return.z) < 11, `${label} returns near its sign`);
+      assert.ok(Math.cos(returned.heading - exit.outward) < -0.99, `${label} points back into town`);
+      await page.evaluate(({ x, z, outward }) => {
+        const { game } = window.__ew;
+        game.endRide(true);
+        game.placeOnFoot(x - Math.sin(outward) * 0.7, z - Math.cos(outward) * 0.7, outward);
+        game.setJoystick(0, 1);
+      }, exit);
+      const lift = await until((state) => state.phase === "approach" || state.phase === "offer", "walks out at this exit");
+      assert.equal(lift.exit.id, exit.id);
+      console.log(`${label}: drive, handoff, return and walk passed`);
+    } else if (measureApproach) {
       await until(driving, "enters the desert");
       await page.evaluate(() => {
         window.__ew.game.setJoystick(0, 0);
@@ -250,7 +283,7 @@ async function assertRampTakeoff(page, read, step) {
   for (let i = 1; i < trace.length; i++) assert.ok(Math.abs(trace[i] - trace[i - 1]) < 0.06, "lift stays continuous");
 }
 
-try {
+async function checkOriginalExitAndRun() {
   const heights = process.env.WORLD_PHONE_HEIGHT ? [Number(process.env.WORLD_PHONE_HEIGHT)] : [844, 664];
   for (const [width, height, tier] of [[1280, 800, "rich"], [1280, 800, "lite"],
     ...heights.map((h) => [390, h, "lite"]), [844, 390, "lite"]]) {
@@ -891,6 +924,18 @@ try {
   await driveExit(base, "sightline", outward, { width: 390, height: 844 });
   await driveExit(base, "sightline", outward, { width: 844, height: 390 });
   await driveExit(base, "ramp", outward);
+}
+try {
+  if (!process.env.WORLD_LEGACY_ONLY) {
+    const exits = ["main-west", "main-east", "harbor-west", "harbor-east", "oak-west", "oak-east", "center-south"];
+    for (const exit of exits) {
+      if (process.env.WORLD_EXIT_ID && exit !== process.env.WORLD_EXIT_ID) continue;
+      for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+        await driveExit(base, "every-exit", undefined, viewport, exit);
+      }
+    }
+  }
+  if (!process.env.WORLD_EXITS_ONLY) await checkOriginalExitAndRun();
 } finally {
   await browser.close();
 }

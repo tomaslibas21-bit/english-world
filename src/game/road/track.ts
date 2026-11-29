@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { ROAD_EDITION, type RoadEdge } from "../../content/road";
 import { EDITION } from "../../edition";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { EXIT_ASPHALT, EXIT_SHARED_LENGTH, LANE, makeExitGeometry, ROAD_HALF, roadCenter, roadHeight } from "../world/roadExit";
@@ -591,7 +592,7 @@ export class Track {
     geometry.dispose();
   }
 
-  constructor(private readonly opening?: RoadOpening) {}
+  constructor(private readonly opening?: RoadOpening, private readonly exit = ROAD_EDITION.edge) {}
 
   stream(distance: number) {
     const current = Math.floor(distance / PIECE_LENGTH);
@@ -612,7 +613,7 @@ export class Track {
     const prepared = this.opening?.[index];
     const { geometry, ...pieceData } = prepared
       ? { ...prepared, geometry: prepared.geometry.clone(), features: prepared.features.map((feature) => ({ ...feature })) }
-      : Track.build(index);
+      : Track.build(index, this.exit);
     const start = index * PIECE_LENGTH, end = start + PIECE_LENGTH;
     const from = Math.max(this.canyonStart, start), to = Math.min(this.canyonEnd, end);
     const rich = this.tier === "rich", sunset = end > this.canyonEnd;
@@ -650,11 +651,11 @@ export class Track {
     this.scheduled.clear();
   }
 
-  static opening(): RoadOpening {
-    return [0, 1, 2].map(Track.build);
+  static opening(edge = ROAD_EDITION.edge): RoadOpening {
+    return [0, 1, 2].map((index) => Track.build(index, edge));
   }
 
-  private static build(index: number): PieceGeometry {
+  private static build(index: number, edge: RoadEdge = ROAD_EDITION.edge): PieceGeometry {
     const s = index * PIECE_LENGTH;
     const r = rand(317 + index * 1709);
     const parts: Part[] = [], features: Feature[] = [], scenery: Scenery[] = [];
@@ -723,7 +724,7 @@ export class Track {
     const built = [colourMerge(parts)];
     let vergeVertices = 0, stripVertices = 0;
     if (index === 0) {
-      const { strip, verge } = makeExitGeometry();
+      const { strip, verge } = makeExitGeometry(edge);
       vergeVertices = verge.attributes.position.count;
       stripVertices = strip.attributes.position.count + vergeVertices;
       built.unshift(verge, strip);

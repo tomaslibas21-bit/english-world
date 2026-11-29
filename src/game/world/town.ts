@@ -8,13 +8,13 @@ import { HOTEL_POOL_ENABLED, hotelPoolBounds, paintHotelPoolPaving } from "./poo
 import * as THREE from "three";
 import { townHallLintel } from "./townHallPrint";
 import { TAXI_ROUTES } from "../../content/taxi";
-import { ROAD_EDITION } from "../../content/road";
+import { ROAD_EDGES, ROAD_EDITION } from "../../content/road";
 import * as GROUNDS from "../cave/grounds";
 import { BOARD, makeNoticeboard } from "../noticeboard/prop";
 import { boardPart, MergedBoards, type MergedBoard } from "../cutout";
 import { markTownBoat } from "./boatRide";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { VISITOR_BENCH, BUILDINGS, ROADS, SIDEWALK, WORLD, STALLS, BUS_STOP, FOUNTAIN, LIGHTHOUSE, PARK, SQUARE, BEACH_Z, SEA_Z, PARKED_CARS, PARKING_LOTS, GAS_FORECOURT, TAXI, taxiBoardingInlay, CONVERTIBLE, CEDAR_DRIVE, SPROUTLY_LOT, type BuildingDef } from "./layout";
+import { STREET_MARKINGS, VISITOR_BENCH, BUILDINGS, ROADS, SIDEWALK, WORLD, STALLS, BUS_STOP, FOUNTAIN, LIGHTHOUSE, PARK, SQUARE, BEACH_Z, SEA_Z, PARKED_CARS, PARKING_LOTS, GAS_FORECOURT, TAXI, taxiBoardingInlay, CONVERTIBLE, CEDAR_DRIVE, SPROUTLY_LOT, type BuildingDef } from "./layout";
 import { Merger, mat, boxGeo, cylGeo, canvasTex, textTexture, rand, Colliders, roundRect, colourMerge } from "./util";
 import { carParts, mergeCarParts, mxTaxiParts } from "./car";
 import { carFootprint, carModelEntry, type CarPlacement } from "./carModels";
@@ -25,7 +25,7 @@ import { TownMerger } from "./townMerger";
 import { LOCATIONS } from "../../content/locations";
 import { STYLED, IS_REAL, grade } from "../style";
 import { SHORE, DECKS, POOLS, FLOORS, sandY, SAND_GLSL, SHORE_GLSL, SWELL_GLSL } from "../water";
-import { EXIT_HAZE, exitBackdropCutout, exitSightline, exitToTown, makeExitSign } from "./roadExit";
+import { batchExitSigns, clearRoadside, bendPoint, exitAsphalt, frameFor, secondaryExitGeometry, EXIT_HAZE, exitBackdropCutout, exitSightline, exitToTown, makeExitSign } from "./roadExit";
 import { makeGateSilhouette } from "../road/gates";
 import { FIRST_GATE } from "../road/run";
 import { PIECE_LENGTH, ribbon, Track, type RoadOpening } from "../road/track";
@@ -57,6 +57,7 @@ export interface ParkedCars {
 export interface Town {
   group: THREE.Group;
   roadSign: ReturnType<typeof makeExitSign>;
+  roadSigns: Map<string, THREE.Object3D>;
   colliders: Colliders;
   doors: Door[];
   photoSpots: PhotoSpot[];
@@ -306,13 +307,27 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
   addTransport(M, colliders, group, photo);
   const parkedCars = makeParkedCars(movableParking ? undefined : colliders, finalParking);
   group.add(parkedCars.group);
-  const roadSign = makeExitSign(colliders);
-  group.add(roadSign.root);
+  const roadSign = makeExitSign(ROAD_EDITION.edge, colliders);
+  const roadSigns = new Map<string, THREE.Group>();
+  const otherExits: THREE.BufferGeometry[] = [];
+  const local = frameFor(ROAD_EDITION.edge).toLocal;
+  for (const edge of ROAD_EDGES) {
+    const sign = (edge === ROAD_EDITION.edge ? roadSign : makeExitSign(edge, colliders)).root;
+    roadSigns.set(edge.id, sign);
+    if (edge === ROAD_EDITION.edge) continue;
+    const matrix = local.clone().multiply(frameFor(edge).toTown);
+    for (const piece of [...secondaryExitGeometry(edge), makeGateSilhouette(FIRST_GATE)]) {
+      otherExits.push(piece.applyMatrix4(matrix));
+    }
+  }
+  group.add(batchExitSigns([...roadSigns.values()], group));
   const roadOpening = Track.opening();
   // A continuation beyond the preview is already fully in the exchange haze.
   const hazeFloor = colourMerge([[ribbon(3 * PIECE_LENGTH, 2 * PIECE_LENGTH, -320, 320, -0.09, 1), "#ffffff"]]);
-  const extras = [makeGateSilhouette(FIRST_GATE), hazeFloor];
-  const geometry = mergeGeometries([...roadOpening.map((piece) => piece.geometry), ...extras], false)!;
+  const extras = [makeGateSilhouette(FIRST_GATE), hazeFloor, ...otherExits];
+  const all = [...roadOpening.map((piece) => piece.geometry), ...extras];
+  const geometry = mergeGeometries(all, false)!;
+  geometry.userData.continuationTriangles = otherExits.reduce((n, part) => n + part.getAttribute("position").count / 3, 0);
   extras.forEach((part) => part.dispose());
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   material.onBeforeCompile = (shader) => {
@@ -338,14 +353,14 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
     const cz = THEME.cenote.z, open = !!THEME.cenote.open, g0 = cz - (open ? GROUNDS.REACH.ns : 3.6), g1 = cz + (open ? GROUNDS.REACH.ns : 2.6);
     // (theme.ts `ruins.walk`: and at the ruins' gateway where the beach ends; the precinct has its own walls, mexican.ts ruinsWalk)
     const ru = THEME.ruins?.walk ? THEME.ruins : null, r0 = ru ? ru.z + MX.RUINS.gate - MX.RUINS.gateHalf : -110, r1 = ru ? ru.z + MX.RUINS.gate + MX.RUINS.gateHalf : -110;
-    colliders.addBox(WORLD.minX - 1, (r0 - 110) / 2, 2, r0 + 110, "edge");
-    colliders.addBox(WORLD.minX - 1, (g0 + r1) / 2, 2, g0 - r1, "edge");
-    colliders.addBox(WORLD.minX - 1, (g1 + 110) / 2, 2, 110 - g1, "edge");
+    colliders.addBox(WORLD.minX - 1, (r0 - 110) / 2, 2, r0 + 110, "edge").roadBoundary = true;
+    colliders.addBox(WORLD.minX - 1, (g0 + r1) / 2, 2, g0 - r1, "edge").roadBoundary = true;
+    colliders.addBox(WORLD.minX - 1, (g1 + 110) / 2, 2, 110 - g1, "edge").roadBoundary = true;
     if (ru) MX.ruinsWalk(colliders, ru.x, ru.z);
     if (open) GROUNDS.groundsWalk(colliders, THEME.cenote.x, cz, WORLD.minX, THEME.meadow?.ceibas);
     else MX.cenoteWalk(colliders, THEME.cenote.x, cz, WORLD.minX);
   } else colliders.addBox(WORLD.minX - 1, 0, 2, 220, "town-edge");
-  colliders.addBox(WORLD.maxX + 1, 0, 2, 220, "edge");
+  colliders.addBox(WORLD.maxX + 1, 0, 2, 220, "edge").roadBoundary = true;
   // the sea on both sides of the pier deck (x -41.3…-18.7); the deck has its own edges
   // ("sea": the passers-by and the way-finding stop at it; the player wades in to the shore's limit, Game.ts)
   colliders.addBox((WORLD.minX - 4 + -41.3) / 2, SEA_Z - 30, -41.3 - (WORLD.minX - 4), 60, "sea");
@@ -443,7 +458,7 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
         g.scale.y = 1.2 * flap;
       }
     },
-    roadSign,
+    roadSign, roadSigns,
     walkableAt(x, z) {
       return x > WORLD.minX && x < WORLD.maxX && z > WORLD.minZ && z < WORLD.maxZ && !colliders.blocked(x, z, 0.3);
     },
@@ -674,7 +689,7 @@ function addMarkings(group: THREE.Group) {
   const P = GROUND_BLOCKS, Y = 0.012;
   const parts: Record<string, THREE.BufferGeometry[]> = { center: [], white: [], plaza: [], curb: [] };
   const quad = (key: string, cx: number, cz: number, w: number, d: number) => parts[key].push(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(cx, Y, cz));
-  const vs = ROADS.filter((d) => d.x1 === d.x2), hs = ROADS.filter((d) => d.z1 === d.z2);
+  const vs = STREET_MARKINGS.filter((d) => d.x1 === d.x2), hs = STREET_MARKINGS.filter((d) => d.z1 === d.z2);
   // the crossings and their crosswalks: no lane lines there
   const cross: { x0: number; x1: number; z0: number; z1: number }[] = [];
   for (const v of vs) for (const h of hs) {
@@ -689,7 +704,7 @@ function addMarkings(group: THREE.Group) {
     for (let k = -4.4; k < 4.6; k += 1.1) quad("white", cx, -8 + k + 0.275, 3, 0.55);
   }
   const free = (x: number, z: number) => !cross.some((c) => x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1);
-  for (const rd of ROADS) {
+  for (const rd of STREET_MARKINGS) {
     const horiz = rd.z1 === rd.z2;
     const a = horiz ? Math.min(rd.x1, rd.x2) : Math.min(rd.z1, rd.z2), b = horiz ? Math.max(rd.x1, rd.x2) : Math.max(rd.z1, rd.z2);
     const at = (along: number, side: number): [number, number] => (horiz ? [along, rd.z1 + side] : [rd.x1 + side, along]);
@@ -844,6 +859,53 @@ function drawGround(): HTMLCanvasElement {
   }
   // roads
   for (const rd of ROADS) roadRect(x, rd, rd.w / 2, asphalt);
+  for (const edge of ROAD_EDGES) {
+    if (!edge.bend) continue;
+    const end = edge.x + Math.sign(edge.outward) * 2.3;
+    const steps = Math.ceil(Math.abs(end - edge.bend.from));
+    const xs = Array.from({ length: steps + 1 }, (_, i) => THREE.MathUtils.lerp(edge.bend!.from, end, i / steps));
+    const outline = (half: number, paint: string) => {
+      const a = xs.map((along) => toC(...bendPoint(edge, along, -half)));
+      const b = xs.map((along) => toC(...bendPoint(edge, along, half))).reverse();
+      x.beginPath();
+      x.moveTo(...a[0]);
+      for (const point of a.slice(1).concat(b)) x.lineTo(...point);
+      x.closePath();
+      x.fillStyle = paint;
+      x.fill();
+    };
+    outline(edge.width / 2 + 1.3, P.sidewalk);
+    outline(edge.width / 2, exitAsphalt());
+    const line = (side: number, paint: string, width: number) => {
+      x.beginPath();
+      x.moveTo(...toC(...bendPoint(edge, xs[0], side)));
+      for (const along of xs.slice(1)) x.lineTo(...toC(...bendPoint(edge, along, side)));
+      x.strokeStyle = paint;
+      x.lineWidth = width * PPM;
+      x.stroke();
+    };
+    x.setLineDash([2.5 * PPM, 2 * PPM]);
+    line(0, P.centerLine, 0.18);
+    x.setLineDash([]);
+    if (!THEME.streetPaint || STYLED) for (const side of [-1, 1]) line(side * (edge.width / 2 - 0.5), P.edgeLine, 0.12);
+  }
+  if (!STYLED) for (const [i, rd] of ROADS.entries()) {
+    const short = STREET_MARKINGS[i], horiz = rd.z1 === rd.z2;
+    const extents = horiz ? [[rd.x1, short.x1], [short.x2, rd.x2]] : [[short.z2, rd.z2]];
+    const point = (along: number, side: number) =>
+      horiz ? toC(along, rd.z1 + side) : toC(rd.x1 + side, along);
+    const line = (a: number, b: number, side: number, color: string, width: number) => {
+      x.strokeStyle = color; x.lineWidth = width * PPM;
+      x.beginPath(); x.moveTo(...point(a, side)); x.lineTo(...point(b, side)); x.stroke();
+    };
+    for (const [a, b] of extents) {
+      if (b <= a) continue;
+      x.setLineDash([2.5 * PPM, 2 * PPM]);
+      line(a, b, 0, P.centerLine, 0.18);
+      x.setLineDash([]);
+      if (!THEME.streetPaint) for (const side of [-1, 1]) line(a, b, side * (rd.w / 2 - 0.5), P.edgeLine, 0.12);
+    }
+  }
   // markings (blocks style: drawn as geometry by addMarkings, sharp up close)
   for (const rd of STYLED ? ROADS : []) {
     const horiz = rd.z1 === rd.z2;
@@ -2106,7 +2168,7 @@ function addStreetProps(M: Merger, col: Colliders, photo: AddPhotoSpot) {
     M.add("lamp", lampPost, new THREE.SphereGeometry(0.05, 6, 4).translate(x, 4.47, z), false);
     col.addCircle(x, z, 0.24);
   }
-  for (const rd of ROADS) {
+  for (const rd of STREET_MARKINGS) {
     const horiz = rd.z1 === rd.z2;
     const len = horiz ? rd.x2 - rd.x1 : rd.z2 - rd.z1;
     for (let d = 12; d < len; d += 24) {
@@ -2115,7 +2177,7 @@ function addStreetProps(M: Merger, col: Colliders, photo: AddPhotoSpot) {
         const x = horiz ? rd.x1 + d : rd.x1 + s * off;
         const z = horiz ? rd.z1 + s * off : rd.z1 + d;
         if (nearIntersection(x, z) || nearDoor(x, z) || inDrive(x, z, 1)) continue;
-        addLamp(x, z);
+        addLamp(x, clearRoadside(x, z, 0.6));
       }
     }
   }
@@ -2206,7 +2268,7 @@ function nearDoor(x: number, z: number) {
 
 function addTrees(group: THREE.Group, col: Colliders, r: () => number, photo: AddPhotoSpot) {
   const spots: [number, number, number][] = [];
-  const add = (x: number, z: number, s = 1) => { spots.push([x, z, s]); };
+  const add = (x: number, z: number, s = 1) => { spots.push([x, clearRoadside(x, z, 1), s]); };
   // street trees along Oak Avenue and Harbor Road sidewalks
   for (let x = -96; x < 120; x += 14) {
     if (!nearIntersection(x, 44.5) && !nearDoor(x, 46)) {
@@ -2720,7 +2782,8 @@ function makePalms(col: Colliders, photo: AddPhotoSpot, extra: [number, number][
     nearFadeShader(sh);
   };
   m.customProgramCacheKey = () => "palms-sway-nearfade";
-  const spots = [...THEME.palms, ...extra].filter(([x, z]) => !col.blocked(x, z, 0.5));
+  const spots = [...THEME.palms, ...extra].map(([x, z]): [number, number] => [x, clearRoadside(x, z, 0.85)])
+    .filter(([x, z]) => !col.blocked(x, z, 0.5));
   const mesh = new THREE.InstancedMesh(colourMerge(parts), m, spots.length);
   const r = rand(77);
   const o = new THREE.Object3D();
@@ -2830,7 +2893,7 @@ function makeSelva(): THREE.InstancedMesh {
     o.scale.set(s * (0.9 + r() * 0.3), s * h, s * (0.9 + r() * 0.3));
     c.set(greens[Math.floor(r() * greens.length)]);
     // Open the inland road's sightline through the south band while keeping the surrounding crowns in place.
-    if (!ROAD_EDITION.walkAnywhere && z > WORLD.maxZ && Math.abs(x - exitX) < 49) continue;
+    if (ROAD_EDITION.edge.id === "center-south" && z > WORLD.maxZ && Math.abs(x - exitX) < 49) continue;
     o.updateMatrix();
     mesh.setMatrixAt(count, o.matrix);
     mesh.setColorAt(count++, c);

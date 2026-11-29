@@ -35,7 +35,7 @@ import { cenoteGuide, registerCenoteTown, townNpcs } from "./cenoteTour/town";
 import { Undersea } from "./rides/undersea";
 import { CAR, CAR_DRIFT, BOAT_DRIFT, BOAT, BAY_EDGE, controlsFrom, pointAndGo, type Controls } from "./rides/drive";
 import { RIDES } from "./world/rides";
-import { ROAD_EDITION, ROAD_UI } from "../content/road";
+import { ROAD_EDITION, ROAD_UI, type RoadEdge } from "../content/road";
 import { cabinetNear, cabinetPose, type TownGame } from "./arcade/cabinets";
 import { REVIEW_START, type ReviewGo, type ReviewStart } from "./arcade/reviewGo";
 import { ArcadeMode, useArcade } from "./arcade/mode";
@@ -821,8 +821,8 @@ export class Game implements GameApi {
       cabinetAvailable: () => this.zone.id === BILLIARDS_PLACE && useArcade.getState().playing === "road",
       environment: () => ({ sky: this.sky, fog: this.scene.fog as THREE.Fog | null, hemi: this.hemi, sun: this.sun,
         environment: this.scene.environment, environmentIntensity: this.scene.environmentIntensity }),
-      roadSign: () => this.town.roadSign.root,
-      roadOpening: () => this.town.roadOpening,
+      roadSign: (edge) => this.town.roadSigns.get(edge.id),
+      roadOpening: (edge) => edge === ROAD_EDITION.edge ? this.town.roadOpening : undefined,
       viewport: () => ({ width: this.screenW, height: this.screenH }),
       approach: (roadApproach) => {
         const state = useStore.getState();
@@ -845,7 +845,7 @@ export class Game implements GameApi {
       },
       left: (id) => { this.speedFeel?.restoreTownPose(); this.tagLayer.style.visibility = ""; host.left(id); },
       deferLift: () => this.road?.deferLift(),
-      returnCar: (car, onFoot) => this.returnRoadCar(car, onFoot),
+      returnCar: (car, onFoot, edge) => this.returnRoadCar(car, onFoot, edge),
     });
     this.modes.register(this.road);
     const indoorStageHost: ModeHost = {
@@ -1856,9 +1856,9 @@ export class Game implements GameApi {
     this.observeStreetAndPhone();
   }
 
-  private returnRoadCar(car: Ride, onFoot: boolean) {
+  private returnRoadCar(car: Ride, onFoot: boolean, edge: RoadEdge = ROAD_EDITION.edge) {
     this.pad?.cancel();
-    const start = ROAD_EDITION.edge.return;
+    const start = edge.return;
     const sin = Math.sin(start.rot), cos = Math.cos(start.rot);
     const spots = [[0, 0], [5, 0], [0, -3.4], [10, 0]];
     const position = spots.map(([along, across]) => ({
@@ -2599,8 +2599,9 @@ export class Game implements GameApi {
       if (!this.session?.active && !useStore.getState().hud.panel) {
         this.rideGoal = null;
         if (ride.kind === "car" && this.road?.inStrip && !this.rides.carExit(ride)) {
+          const exit = this.road.admittedExit;
           this.road.leaveStrip();
-          this.returnRoadCar(ride, true);
+          this.returnRoadCar(ride, true, exit);
         } else this.rides.leave();
       }
       return;
