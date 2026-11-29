@@ -147,6 +147,10 @@ export function addKaraokeBooth(room: THREE.Group, colliders: Colliders) {
 
 type StageShot = NonNullable<CameraRig["stage"]>;
 
+export function karaokePreviewShot(): StageShot {
+  return { pos: new THREE.Vector3(2.9, 1.86, 4.72), look: new THREE.Vector3(5.82, 1.12, 2.6), fov: 54, rate: 18 };
+}
+
 export function karaokeShot(aspect: number, sideways = false, audience = false): StageShot {
   const shot = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 43, rate: 18 };
   aimKaraokeShot(shot, aspect, sideways, audience);

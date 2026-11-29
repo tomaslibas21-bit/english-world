@@ -4,7 +4,12 @@ import { CUP_AT, CUP_SERVED } from "./props";
 
 export const COUNTER_SEAT = new Vector3(-1.12, 0, -1.95);
 export const MIA_ASIDE = new Vector3(2.32, 0, -1.06);
-export const MIA_INTRO = new Vector3(-0.55, 0, -1.78);
+export const MIA_INTRO = new Vector3(0.24, 0, -4.24);
+
+/** See both sides of the counter from the open aisle at its east end. */
+export function welcomeShot(): Shot {
+  return { pos: new Vector3(3.3, 2.48, -0.82), look: new Vector3(-0.88, 1.13, -2.81) };
+}
 
 /** Just outside the learner's left shoulder, looking down the clear lane beside the machine. */
 export function counterShot(player: Vector3, playerHeight: number): Shot {
@@ -42,6 +47,20 @@ export function counterDetails(customerHeight: number, miaHeight: number, close 
   };
 }
 
+export function welcomeDetails(customerHeight: number, mentorHeight: number): CounterFrame {
+  const head = (at: Vector3, height: number) => [-0.32, 0.32].flatMap((z) =>
+    [-0.24, 0.24].flatMap((x) => [0.82, 1.09].map((y) => new Vector3(at.x + x, height * y, at.z + z))));
+  return {
+    face: new Vector3(-0.7, 1.55, -2.82),
+    edges: [
+      ...head(MIA_INTRO, mentorHeight),
+      ...head(COUNTER_SEAT, customerHeight),
+      new Vector3(-1.55, 1.08, -2.65),
+      new Vector3(0.8, 1.08, -3.75),
+    ],
+  };
+}
+
 export function scoreDetails(height: number, at = COUNTER_SEAT): CounterFrame {
   return {
     face: at.clone().setY(height * 0.91),
@@ -52,7 +71,7 @@ export function scoreDetails(height: number, at = COUNTER_SEAT): CounterFrame {
 
 /** Anchor the face and keep the action above the controls on the same camera axis. */
 export function fitCounterView(camera: PerspectiveCamera, width: number, height: number, freeBottom: number,
-  details: CounterFrame, trayCrop = 0, from?: CounterLens, progress = 1): CounterLens {
+  details: CounterFrame, trayCrop = 0): CounterLens {
   camera.zoom = 1;
   camera.aspect = width / height;
   camera.clearViewOffset();
@@ -83,8 +102,7 @@ export function fitCounterView(camera: PerspectiveCamera, width: number, height:
   const y = MathUtils.clamp(preferredY, header + top * zoom, Math.max(header + top * zoom, floor - bottom * zoom));
   const offsetX = (1 + face.x * zoom) * width / 2 - x;
   const offsetY = (1 - face.y * zoom) * height / 2 - y;
-  camera.zoom = MathUtils.lerp(from?.zoom ?? zoom, zoom, progress);
-  camera.setViewOffset(width, height, MathUtils.lerp(from?.offsetX ?? offsetX, offsetX, progress),
-    MathUtils.lerp(from?.offsetY ?? offsetY, offsetY, progress), width, height);
+  camera.zoom = zoom;
+  camera.setViewOffset(width, height, offsetX, offsetY, width, height);
   return { zoom, offsetX, offsetY };
 }

@@ -262,22 +262,20 @@ export function KaraokeStage({ session, take }: { session: KaraokeSession; take:
   const surface = useRef<HTMLElement>(null);
   const header = useRef<HTMLElement>(null);
   const footer = useRef<HTMLDivElement>(null);
-  const meaningButton = useRef<HTMLButtonElement>(null);
   const reading = useRef<HTMLDivElement>(null), revealFocus = useRef(false);
   const small = useSyncExternalStore(watchCompact, compact, () => false);
   const showTouch = useStore((s) => s.hud.showTouch);
   const turn = take.practice?.turn;
   const frame = useLyricFrame(session, take.timeline, turn, take.status === "playing");
   const indices = turn ? turn.rows : frame.current < 0 ? [] : [frame.current];
-  const token = indices.join(",");
-  const [meaningFor, setMeaningFor] = useState<string | null>(null);
+  const showMeaning = useStore((s) => s.settings.karaokeMeaning);
   const lines = indices.flatMap((index) => take.timeline?.lines[index] ? [take.timeline.lines[index]] : []);
   const seconds = session.position();
   const gaps = lines.map((line, index) => lineGap(line, indices[index], take.practice, seconds));
   const hidden = gaps.some((gap) => gap?.hidden);
   const micBusy = !!take.microphone && ["starting", "listening", "stopping", "waiting"].includes(take.microphone.phase);
-  const meaning = !micBusy && !hidden && token !== "" && meaningFor === token && take.status !== "ended";
   const canReadMeaning = !micBusy && !hidden && lines.some((line) => line.part !== "translation" && (line.lt || line.u.some((unit) => unit[1])));
+  const meaning = showMeaning && canReadMeaning && take.status !== "ended";
   useLayoutEffect(() => {
     if (revealFocus.current && !hidden) { revealFocus.current = false; reading.current?.focus({ preventScroll: true }); }
   }, [hidden]);
@@ -294,18 +292,9 @@ export function KaraokeStage({ session, take }: { session: KaraokeSession; take:
     measure();
     return () => observer.disconnect();
   }, [take.status === "ended"]);
-  useEffect(() => {
-    void session.setReading(meaning);
-    return () => { void session.setReading(false); };
-  }, [session, meaning]);
-  const toggleMeaning = () => {
-    void session.setReading(!meaning);
-    setMeaningFor(meaning ? null : token);
-    if (meaning) meaningButton.current?.focus({ preventScroll: true });
-  };
+  const toggleMeaning = () => useStore.getState().setSettings({ karaokeMeaning: !showMeaning });
   const running = takeIsRunning(take);
   const keys = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key === "Escape" && meaning) { event.preventDefault(); event.stopPropagation(); toggleMeaning(); return; }
     if (event.key === " " && !(event.target instanceof Element && event.target.closest("button, select, input"))) {
       event.preventDefault(); action(running ? "pause" : "resume");
     }
@@ -321,15 +310,15 @@ export function KaraokeStage({ session, take }: { session: KaraokeSession; take:
         {frame.dots > 0 && !meaning && !micBusy && <KaraokeCountIn dots={frame.dots} lit={frame.lit} />}
         {turn && <div className="karaoke-turn"><span role="status">{words.yourTurn}</span><span aria-hidden>{karaokeCountdown(take.practice!.remaining)}</span></div>}
         <div className="karaoke-reader-body">
-          {lines.length > 0 && <div ref={reading} className="karaoke-reading" tabIndex={-1} onClick={() => { if (canReadMeaning) toggleMeaning(); }}>
+          {lines.length > 0 && <div ref={reading} className="karaoke-reading" tabIndex={-1} onClick={() => { if (canReadMeaning && !meaning) toggleMeaning(); }}>
             {lines.map((line, index) => <KaraokeLyricLine key={`${line.i}-${index}`} line={line} word={turn || index > 0 ? -1 : frame.word} meaning={meaning} gap={gaps[index]}
               heard={take.microphone?.matches.filter((match) => match.row === indices[index]).map((match) => match.word)} />)}
           </div>}
           <KaraokeMic take={take} act={action} />
           {hidden && <button type="button" className="karaoke-reveal karaoke-primary" onClick={() => { revealFocus.current = true; action("reveal"); }}>{words.reveal}</button>}
           {frame.next >= 0 && !turn && !meaning && !hidden && <KaraokeNextLine take={take} row={frame.next} seconds={seconds} />}
-          {canReadMeaning && <button ref={meaningButton} type="button" className="karaoke-meaning-toggle" aria-expanded={meaning}
-            data-pad-back={meaning || undefined} onClick={toggleMeaning}>{meaning ? words.hideMeaning : words.showMeaning}</button>}
+          {canReadMeaning && <button type="button" className="karaoke-meaning-toggle" aria-expanded={meaning}
+            onClick={toggleMeaning}>{meaning ? words.hideMeaning : words.showMeaning}</button>}
         </div>
       </section>}
       <div ref={footer} className="karaoke-stage-bottom" data-handoff={!take.started || undefined}>

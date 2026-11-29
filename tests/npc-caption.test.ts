@@ -65,6 +65,23 @@ describe("NPC captions", () => {
     expect(useNpcCaption.getState().caption).toBeNull();
   });
 
+  it("holds a listening cue through replay and gives the answer its full caption after solving", () => {
+    const cue = direction;
+    useStore.getState().setSettings({ lt: true, ipa: true });
+    showNpcCaption(cue, 1);
+    const listening = { ...cue, listening: true };
+    expect(showNpcCaption(listening, 2)).toBeUndefined();
+    expect(useNpcCaption.getState().caption).toBeNull();
+    vi.advanceTimersByTime(2000);
+    showNpcCaption(listening, 2);
+    expect(useNpcCaption.getState().caption).toBeNull();
+
+    showNpcCaption(cue, 0);
+    vi.advanceTimersByTime(4999);
+    expect(useNpcCaption.getState().caption?.line).toBe(cue);
+    expect(captionDetails(useStore.getState().settings)).toEqual({ translation: true, ipa: true });
+  });
+
   it("replaces the caption immediately and ignores completion callbacks from older clips", () => {
     const finish = showNpcCaption(direction, 1);
     vi.advanceTimersByTime(4500);

@@ -234,7 +234,6 @@ export function WordGateHeader({ game, cue, phrases, sayIt, words, prompt, feedb
       {questionSlot ?? (!feedback && prompt && <div className={`road-cue${prompt.phrase ? " phrase-cue" : ""}`}>
         <div className="road-question">
           <div className="gate-question-copy">
-            {!prompt.gap && <GateInk text={prompt.phrase?.f ?? prompt.word.en} timings={prompt.phrase?.t} cue={cue} />}
             <strong>{prompt.phrase?.p ?? (prompt.gap ? words.gap : words.hear)}</strong>
           </div>
           {!prompt.gap && <button className="road-icon road-replay" aria-label={words.replay} title={words.replay} onClick={replay}><Icon name="speaker" size={21} /></button>}

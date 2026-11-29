@@ -429,13 +429,11 @@
   .barista-tray .barista-chip small { line-height: 1.12; }
 }
 
-@media (orientation: portrait) {
-  .barista-cue[data-line="bs_intro"] {
-    inset: auto auto calc(12px + env(safe-area-inset-bottom)) 50%;
-    width: min(94vw, 440px);
-    max-width: none;
-    transform: translateX(-50%);
-  }
-  .barista-cue[data-line="bs_intro"]::before { display: none; }
-  .barista-cue[data-line="bs_intro"] .barista-cue-text { max-height: 45dvh; }
+.barista-cue[data-line="bs_intro"] {
+  inset: auto auto calc(12px + env(safe-area-inset-bottom)) 50%;
+  width: min(94vw, 560px);
+  max-width: none;
+  transform: translateX(-50%);
 }
+.barista-cue[data-line="bs_intro"]::before { display: none; }
+.barista-cue[data-line="bs_intro"] .barista-cue-text { max-height: 42dvh; }
