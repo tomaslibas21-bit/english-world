@@ -242,17 +242,17 @@ export const STREET_MOMENTS: StreetMoment[] = [
     },
     familiar: {
       open: { byCast: {
-        a: [L("¡Buenas! Qué gusto que pase a saludar.", "Hi! I'm glad you stopped to say hello.", { g: ["¡Buenas! | Qué | gusto | que | pase | a | saludar.", "Hello! | What | pleasure | that | you-stop-by | to | to-say-hello."], spain: "¡Buenas! Qué alegría que pase a saludar." }),
+        a: [L("¡Buenas! Qué gusto que pase a saludar.", "Hi! I'm glad you stopped to say hello.", { g: ["¡Buenas! | Qué | gusto | que | pase | a | saludar.", "Hello! | What | pleasure | that | you-stop-by | to | say-hello."], spain: "¡Buenas! Qué alegría que pase a saludar." }),
           L("Estas hamacas dan ganas de echarse una siesta.", "These hammocks make you want to take a nap.", { g: ["Estas | hamacas | dan ganas | de | echarse una siesta.", "These | hammocks | make-one-want | to | take-a-nap."] })],
-        b: [L("¡Buenas! Qué gusto que pase a saludar.", "Hi! I'm glad you stopped to say hello.", { g: ["¡Buenas! | Qué | gusto | que | pase | a | saludar.", "Hello! | What | pleasure | that | you-stop-by | to | to-say-hello."], spain: "¡Buenas! Qué alegría que pase a saludar." }),
+        b: [L("¡Buenas! Qué gusto que pase a saludar.", "Hi! I'm glad you stopped to say hello.", { g: ["¡Buenas! | Qué | gusto | que | pase | a | saludar.", "Hello! | What | pleasure | that | you-stop-by | to | say-hello."], spain: "¡Buenas! Qué alegría que pase a saludar." }),
           L("Con un sombrero, se lleva la sombra puesta.", "With a hat, you've got shade wherever you go.", { g: ["Con | un | sombrero, | se lleva | la | sombra | puesta.", "With | a | hat, | you-carry | the | shade | on."] })],
       } },
       choices: [
-        { say: L("Hoy vine a saludar, Don Teo.", "I just came by to say hi, Don Teo.", { g: ["Hoy | vine | a | saludar, | Don | Teo.", "Today | I-came | to | to-say-hello, | Don | Teo."], spain: "Hoy he venido a saludar, Don Teo." }),
+        { say: L("Hoy vine a saludar, Don Teo.", "I just came by to say hi, Don Teo.", { g: ["Hoy | vine | a | saludar, | Don | Teo.", "Today | I-came | to | say-hello, | Don | Teo."], spain: "Hoy he venido a saludar, Don Teo." }),
           reply: [L("Con eso basta. ¡Que tenga buen día!", "That's plenty. Have a good day!", { g: ["Con | eso | basta. | ¡Que tenga | buen | día!", "With | that | it-is-enough. | May you-have | good | day!"], spain: "Con eso basta. ¡Que tenga un buen día!" })] },
         { say: { byCast: {
           a: L("Un día de estos me llevo una.", "One of these days I'll take one home.", { g: ["Un día de estos | me llevo | una.", "One of these days | I'll-take | one."] }),
-          b: L("Con este sol, sí dan ganas de usar sombrero.", "This sun makes me want a hat.", { g: ["Con | este | sol, | sí | dan ganas | de | usar | sombrero.", "With | this | sun, | indeed | make-one-want | to | to-wear | hat."], spain: "Con este sol, sí que apetece llevar sombrero." }),
+          b: L("Con este sol, sí dan ganas de usar sombrero.", "This sun makes me want a hat.", { g: ["Con | este | sol, | sí | dan ganas | de | usar | sombrero.", "With | this | sun, | indeed | make-one-want | to | wear | hat."], spain: "Con este sol, sí que apetece llevar sombrero." }),
         } },
           reply: [L("Aquí estaré. Piénselo con calma.", "I'll be here. Take your time deciding.", { g: ["Aquí | estaré. | Piénselo | con calma.", "Here | I'll-be. | Think-it-over | calmly."] })] },
       ],
@@ -271,9 +271,9 @@ export const STREET_MOMENTS: StreetMoment[] = [
       } },
       open: { byCast: {
         a: [L("¡Mire mi papalote rojo!", "Look at my red kite!", { g: ["¡Mire | mi | papalote | rojo!", "Look-at | my | kite | red!"], neutral: "¡Mire mi cometa roja!" }),
-          L("¿Me ayuda a volarlo?", "Can you help me fly it?", { g: ["¿Me | ayuda | a | volarlo?", "Me | you-help | to | to-fly-it?"], neutral: "¿Me ayuda a volarla?" })],
+          L("¿Me ayuda a volarlo?", "Can you help me fly it?", { g: ["¿Me | ayuda | a | volarlo?", "Me | you-help | to | fly-it?"], neutral: "¿Me ayuda a volarla?" })],
         b: [L("¡Mire! ¡Mi papalote parece un pez!", "Look! My kite looks like a fish!", { g: ["¡Mire! | ¡Mi | papalote | parece | un | pez!", "Look! | My | kite | it-looks-like | a | fish!"], neutral: "¡Mire! ¡Mi cometa parece un pez!" }),
-          L("¿Me ayuda a volarlo?", "Can you help me fly it?", { g: ["¿Me | ayuda | a | volarlo?", "Me | you-help | to | to-fly-it?"], neutral: "¿Me ayuda a volarla?" })],
+          L("¿Me ayuda a volarlo?", "Can you help me fly it?", { g: ["¿Me | ayuda | a | volarlo?", "Me | you-help | to | fly-it?"], neutral: "¿Me ayuda a volarla?" })],
       } },
       choices: [
         { say: L("¡Corre! Yo lo suelto.", "Run! I'll let go.", { g: ["¡Corre! | Yo | lo | suelto.", "Run! | I | it | I-let-go."], neutral: "¡Corre! Yo la suelto." }) },
@@ -321,7 +321,7 @@ export const STREET_MOMENTS: StreetMoment[] = [
         b: "A fisherman stands by the pier with a bucket of fish.",
       } },
       open: { byCast: {
-        a: [L("Cuando entra el norte, aprovecho para remendar la red.", "When the north wind blows, I mend my net.", { g: ["Cuando | entra | el | norte, | aprovecho | para | remendar | la | red.", "When | it-comes-in | the | north wind, | I-take-the-opportunity | to | to-mend | the | net."], neutral: "Cuando sopla el viento del norte, remiendo la red." })],
+        a: [L("Cuando entra el norte, aprovecho para remendar la red.", "When the north wind blows, I mend my net.", { g: ["Cuando | entra | el | norte, | aprovecho | para | remendar | la | red.", "When | it-comes-in | the | north wind, | I-take-the-opportunity | to | mend | the | net."], neutral: "Cuando sopla el viento del norte, remiendo la red." })],
         b: [L("¡Mire! Hoy pesqué sardinas.", "Look! I caught sardines today.", { g: ["¡Mire! | Hoy | pesqué | sardinas.", "Look! | Today | I-caught | sardines."], spain: "¡Mire! Hoy he pescado sardinas." })],
       } },
       choices: [
@@ -330,7 +330,7 @@ export const STREET_MOMENTS: StreetMoment[] = [
           b: L("¿Las pescó cerca del muelle?", "Did you catch them near the pier?", { g: ["¿Las | pescó | cerca | del | muelle?", "Them | you-caught | near | of-the | pier?"], spain: "¿Las ha pescado cerca del muelle?" }),
         } },
           reply: { byCast: {
-            a: [L("Sí. Mi papá me enseñó a hacer los nudos.", "Yes. My dad taught me how to tie the knots.", { g: ["Sí. | Mi | papá | me | enseñó | a | hacer | los | nudos.", "Yes. | My | dad | me | he-taught | to | to-make | the | knots."], spain: "Sí. Mi padre me enseñó a hacer los nudos." })],
+            a: [L("Sí. Mi papá me enseñó a hacer los nudos.", "Yes. My dad taught me how to tie the knots.", { g: ["Sí. | Mi | papá | me | enseñó | a | hacer | los | nudos.", "Yes. | My | dad | me | he-taught | to | make | the | knots."], spain: "Sí. Mi padre me enseñó a hacer los nudos." })],
             b: [L("Un poco más lejos. Salí antes de amanecer.", "A little farther out. I went out before dawn.", { g: ["Un poco | más lejos. | Salí | antes de | amanecer.", "A little | farther. | I-went-out | before | dawn."] })],
           } } },
         { say: L("¿Cómo está el mar hoy?", "How's the sea today?", { g: ["¿Cómo | está | el | mar | hoy?", "How | it-is | the | sea | today?"] }),
@@ -371,7 +371,7 @@ export const STREET_MOMENTS: StreetMoment[] = [
       choices: [
         { say: L("Siempre aprendo algo cuando paso por aquí.", "I always learn something when I stop by.", { g: ["Siempre | aprendo | algo | cuando | paso | por aquí.", "Always | I-learn | something | when | I-pass-by | around here."] }),
           reply: [L("Y eso que el mar da tema para rato.", "And there's plenty more to say about the sea.", { g: ["Y | eso que | el | mar | da | tema | para rato.", "And | mind you | the | sea | it-gives | topic | for a while."] })] },
-        { say: L("¿Mañana también sale a pescar?", "Are you going out fishing tomorrow, too?", { g: ["¿Mañana | también | sale | a | pescar?", "Tomorrow | also | you-go-out | to | to-fish?"] }),
+        { say: L("¿Mañana también sale a pescar?", "Are you going out fishing tomorrow, too?", { g: ["¿Mañana | también | sale | a | pescar?", "Tomorrow | also | you-go-out | to | fish?"] }),
           reply: [L("Si el mar está tranquilo, sí.", "I will if the sea's calm.", { g: ["Si | el | mar | está | tranquilo, | sí.", "If | the | sea | it-is | calm, | yes."] })] },
       ],
       away: L("¡Nos vemos en el muelle!", "See you at the pier!", { g: ["¡Nos vemos | en | el | muelle!", "See you | at | the | pier!"] }),
@@ -419,7 +419,7 @@ export const STREET_MOMENTS: StreetMoment[] = [
         { say: L("¿Hace mucho que vive aquí?", "Have you lived here long?", { g: ["¿Hace mucho que | vive | aquí?", "For a long time | you-live | here?"] }),
           reply: [L("Desde niña. Aquí aprendí hasta a andar en bicicleta.", "Since I was a girl. I even learned to ride a bike here.", { g: ["Desde | niña. | Aquí | aprendí | hasta | a | andar | en | bicicleta.", "Since | girl. | Here | I-learned | even | to | ride | on | bicycle."], spain: "Desde niña. Aquí aprendí hasta a montar en bici." })] },
       ],
-      away: L("¡Pase a saludar cuando quiera!", "Stop and say hello anytime!", { g: ["¡Pase | a | saludar | cuando | quiera!", "Stop-by | to | to-say-hello | when | you-want!"] }),
+      away: L("¡Pase a saludar cuando quiera!", "Stop and say hello anytime!", { g: ["¡Pase | a | saludar | cuando | quiera!", "Stop-by | to | say-hello | when | you-want!"] }),
       named: true,
     },
     familiar: {
@@ -510,7 +510,7 @@ export const STREET_MOMENTS: StreetMoment[] = [
       choices: [
         { say: L("¿Qué se cuenta hoy?", "What's the news today?", { g: ["¿Qué | se cuenta | hoy?", "What | is-being-told | today?"] }),
           reply: [L("Hoy las palomas volvieron a ganarnos la sombra.", "The pigeons beat us to the shade again today.", { g: ["Hoy | las | palomas | volvieron a | ganarnos | la | sombra.", "Today | the | pigeons | they-again | beat-us-to | the | shade."], spain: "Hoy las palomas nos han vuelto a ganar el sitio a la sombra." })] },
-        { say: L("Hoy solo vine a saludar.", "I just stopped to say hello today.", { g: ["Hoy | solo | vine | a | saludar.", "Today | only | I-came | to | to-say-hello."], spain: "Hoy solo he venido a saludar." }),
+        { say: L("Hoy solo vine a saludar.", "I just stopped to say hello today.", { g: ["Hoy | solo | vine | a | saludar.", "Today | only | I-came | to | say-hello."], spain: "Hoy solo he venido a saludar." }),
           reply: [L("Pues los saludos siempre caen bien.", "Well, a hello is always welcome.", { g: ["Pues | los | saludos | siempre | caen bien.", "Well | the | greetings | always | are-welcome."] })] },
       ],
       away: L("¡Aquí estaré por si quiere platicar!", "I'll be here if you feel like chatting!", { g: ["¡Aquí | estaré | por si | quiere | platicar!", "Here | I'll-be | in case | you-want | to-chat!"], neutral: "¡Aquí estaré por si quiere conversar!", spain: "¡Aquí estaré por si quiere charlar!" }),
@@ -525,7 +525,7 @@ export const STREET_MOMENTS: StreetMoment[] = [
       choices: [
         { say: L("Mucho gusto, Don Rafa. ¿Algo interesante hoy?", "Nice to meet you, Don Rafa. Anything interesting today?", { g: ["Mucho gusto, | Don | Rafa. | ¿Algo | interesante | hoy?", "Nice to meet you, | Don | Rafa. | Something | interesting | today?"] }),
           reply: [L("Dicen que el kiosco va a tener luces nuevas.", "They say the bandstand's getting new lights.", { g: ["Dicen | que | el | kiosco | va a tener | luces | nuevas.", "They-say | that | the | bandstand | it's-going-to-have | lights | new."] })] },
-        { say: L("Qué buen lugar para enterarse de todo.", "What a good spot to hear what's going on.", { g: ["Qué | buen | lugar | para | enterarse | de | todo.", "What | good | place | to | to-find-out | of | everything."] }),
+        { say: L("Qué buen lugar para enterarse de todo.", "What a good spot to hear what's going on.", { g: ["Qué | buen | lugar | para | enterarse | de | todo.", "What | good | place | to | find-out | of | everything."] }),
           reply: [L("Sí. Las noticias llegan solitas a este rincón.", "Yep. The news comes straight to this little corner.", { g: ["Sí. | Las | noticias | llegan | solitas | a | este | rincón.", "Yes. | The | news | they-arrive | all-on-their-own | to | this | little corner."] })] },
       ],
       away: L("¡Nos vemos en la plaza!", "See you around the square!", { g: ["¡Nos vemos | en | la | plaza!", "See you | in | the | square!"] }),
@@ -717,9 +717,9 @@ export const STREET_MOMENTS: StreetMoment[] = [
         c: "Limes roll out of a young woman's torn shopping bag.",
       } },
       open: { byCast: {
-        a: [L("¡Ay, mis mangos! ¿Me ayuda a recogerlos?", "Oh no, my mangoes! Can you help me pick them up?", { g: ["¡Ay, | mis | mangos! | ¿Me | ayuda | a | recogerlos?", "Oh, | my | mangoes! | Me | you-help | to | to-pick-them-up?"] })],
-        b: [L("¡Mis naranjas! ¿Me ayuda a recogerlas?", "My oranges! Can you help me pick them up?", { g: ["¡Mis | naranjas! | ¿Me | ayuda | a | recogerlas?", "My | oranges! | Me | you-help | to | to-pick-them-up?"] })],
-        c: [L("¡Ay, mis limones! ¿Me ayuda a recogerlos?", "Oh no, my limes! Can you help me pick them up?", { g: ["¡Ay, | mis | limones! | ¿Me | ayuda | a | recogerlos?", "Oh, | my | limes! | Me | you-help | to | to-pick-them-up?"], neutral: "¡Ay, mis limas! ¿Me ayuda a recogerlas?", spain: "¡Ay, mis limas! ¿Me ayudas a recogerlas?" })],
+        a: [L("¡Ay, mis mangos! ¿Me ayuda a recogerlos?", "Oh no, my mangoes! Can you help me pick them up?", { g: ["¡Ay, | mis | mangos! | ¿Me | ayuda | a | recogerlos?", "Oh, | my | mangoes! | Me | you-help | to | pick-them-up?"] })],
+        b: [L("¡Mis naranjas! ¿Me ayuda a recogerlas?", "My oranges! Can you help me pick them up?", { g: ["¡Mis | naranjas! | ¿Me | ayuda | a | recogerlas?", "My | oranges! | Me | you-help | to | pick-them-up?"] })],
+        c: [L("¡Ay, mis limones! ¿Me ayuda a recogerlos?", "Oh no, my limes! Can you help me pick them up?", { g: ["¡Ay, | mis | limones! | ¿Me | ayuda | a | recogerlos?", "Oh, | my | limes! | Me | you-help | to | pick-them-up?"], neutral: "¡Ay, mis limas! ¿Me ayuda a recogerlas?", spain: "¡Ay, mis limas! ¿Me ayudas a recogerlas?" })],
       } },
       choices: [
         { say: { byCast: {
@@ -738,9 +738,9 @@ export const STREET_MOMENTS: StreetMoment[] = [
       } },
       away: L("Bueno, yo me encargo.", "It's okay, I've got it.", { g: ["Bueno, | yo | me encargo.", "Well, | I | I'll-take-care-of-it."] }),
       card: { byCast: {
-        a: L("¿Me ayuda a recoger la fruta?", "Can you help me pick up the fruit?", { g: ["¿Me | ayuda | a | recoger | la | fruta?", "Me | you-help | to | to-pick-up | the | fruit?"] }),
-        b: L("¿Me ayuda a recoger la fruta?", "Can you help me pick up the fruit?", { g: ["¿Me | ayuda | a | recoger | la | fruta?", "Me | you-help | to | to-pick-up | the | fruit?"] }),
-        c: L("¿Me ayuda a recoger la fruta?", "Can you help me pick up the fruit?", { g: ["¿Me | ayuda | a | recoger | la | fruta?", "Me | you-help | to | to-pick-up | the | fruit?"], spain: "¿Me ayudas a recoger la fruta?" }),
+        a: L("¿Me ayuda a recoger la fruta?", "Can you help me pick up the fruit?", { g: ["¿Me | ayuda | a | recoger | la | fruta?", "Me | you-help | to | pick-up | the | fruit?"] }),
+        b: L("¿Me ayuda a recoger la fruta?", "Can you help me pick up the fruit?", { g: ["¿Me | ayuda | a | recoger | la | fruta?", "Me | you-help | to | pick-up | the | fruit?"] }),
+        c: L("¿Me ayuda a recoger la fruta?", "Can you help me pick up the fruit?", { g: ["¿Me | ayuda | a | recoger | la | fruta?", "Me | you-help | to | pick-up | the | fruit?"], spain: "¿Me ayudas a recoger la fruta?" }),
       } },
     },
     second: {
@@ -904,7 +904,7 @@ export const STREET_MOMENTS: StreetMoment[] = [
       } },
       choices: [
         { say: L("¡Buena idea! Con este viento, hace falta.", "Good idea! You need it in this wind.", { g: ["¡Buena | idea! | Con | este | viento, | hace falta.", "Good | idea! | With | this | wind, | it's-needed."] }),
-          reply: [L("Sí. Ya aprendí a ganarle al viento.", "Yep. I've learned how to outsmart the wind.", { g: ["Sí. | Ya | aprendí | a | ganarle | al | viento.", "Yes. | Already | I-learned | to | to-beat-it | to-the | wind."], spain: "Sí. Ya he aprendido a ganarle al viento." })] },
+          reply: [L("Sí. Ya aprendí a ganarle al viento.", "Yep. I've learned how to outsmart the wind.", { g: ["Sí. | Ya | aprendí | a | ganarle | al | viento.", "Yes. | Already | I-learned | to | beat-it | to-the | wind."], spain: "Sí. Ya he aprendido a ganarle al viento." })] },
         { say: L("¡Qué gusto encontrarnos otra vez!", "It's nice running into you again!", { g: ["¡Qué | gusto | encontrarnos | otra vez!", "What | pleasure | to-meet-each-other | again!"], spain: "¡Qué alegría volver a coincidir!" }),
           reply: [L("Igualmente. ¡Que le vaya bien!", "Same here. Have a good day!", { g: ["Igualmente. | ¡Que le vaya bien!", "Likewise. | May things go well for you!"], spain: "Igualmente. ¡Que vaya bien!" })] },
       ],
@@ -977,7 +977,7 @@ export const STREET_MOMENTS: StreetMoment[] = [
         { say: L("¡Ya tiene todo listo!", "You're all set now!", { g: ["¡Ya | tiene | todo | listo!", "Already | you-have | everything | ready!"], spain: "¡Ya está todo listo!" }),
           reply: [L("Sí. Hoy sí me acordé del cambio.", "Yep. I remembered my change today.", { g: ["Sí. | Hoy | sí | me acordé | del | cambio.", "Yes. | Today | indeed | I-remembered | of-the | change."], spain: "Sí. Hoy sí me he acordado del cambio." })] },
         { say: L("¡Qué bueno! Así se ahorra tiempo.", "That's great! That saves you some time.", { g: ["¡Qué | bueno! | Así | se ahorra | tiempo.", "What | good! | Like this | one-saves | time."], spain: "¡Qué bien! Así se ahorra tiempo." }),
-          reply: [L("Y hasta me queda tiempo para saludar.", "Now I've even got time to say hello.", { g: ["Y | hasta | me | queda | tiempo | para | saludar.", "And | even | me | it-is-left | time | to | to-say-hello."] })] },
+          reply: [L("Y hasta me queda tiempo para saludar.", "Now I've even got time to say hello.", { g: ["Y | hasta | me | queda | tiempo | para | saludar.", "And | even | me | it-is-left | time | to | say-hello."] })] },
       ],
       away: L("¡Buen día!", "Have a nice day!", { g: ["¡Buen día!", "Good day!"], spain: "¡Que vaya bien!" }),
     },
@@ -996,7 +996,7 @@ export const STREET_MOMENTS: StreetMoment[] = [
       } },
       open: { byCast: {
         a: [L("¿Me ayuda? Mi perro Churro se escapó.", "Can you help me? My dog Churro got away.", { g: ["¿Me | ayuda? | Mi | perro | Churro | se escapó.", "Me | you-help? | My | dog | Churro | got-away."], spain: "¿Me ayuda? Mi perro Churro se ha escapado." })],
-        b: [L("Se me escapó Nube. ¿Me ayuda a buscarla?", "Nube got away. Can you help me look for her?", { g: ["Se | me | escapó | Nube. | ¿Me | ayuda | a | buscarla?", "— | On-me | she-got-away | Nube. | Me | you-help | to | to-look-for-her?"], spain: "Se me ha escapado Nube. ¿Me ayuda a buscarla?" })],
+        b: [L("Se me escapó Nube. ¿Me ayuda a buscarla?", "Nube got away. Can you help me look for her?", { g: ["Se | me | escapó | Nube. | ¿Me | ayuda | a | buscarla?", "— | On-me | she-got-away | Nube. | Me | you-help | to | look-for-her?"], spain: "Se me ha escapado Nube. ¿Me ayuda a buscarla?" })],
         c: [L("¿No ha visto a Rayo? Es mi perro.", "Have you seen Rayo? He's my dog.", { g: ["¿No ha visto | a | Rayo? | Es | mi | perro.", "You-haven't-seen | — | Rayo? | It-is | my | dog."] })],
       } },
       choices: [
@@ -1066,7 +1066,7 @@ export const STREET_MOMENTS: StreetMoment[] = [
           reply: { byCast: {
             a: [L("¡Sí! Le encantan las caricias.", "Yes! He loves being petted.", { g: ["¡Sí! | Le | encantan | las | caricias.", "Yes! | To-him | they-are-delightful | the | caresses."] })],
             b: [L("Claro. Si se sienta, es que quiere más.", "Sure. If she sits, that means she wants more.", { g: ["Claro. | Si | se sienta, | es que | quiere | más.", "Of course. | If | it-sits, | it-means | it-wants | more."] })],
-            c: [L("Con gusto. Hoy tiene tiempo para saludar.", "Of course. He's got time to say hello today.", { g: ["Con gusto. | Hoy | tiene | tiempo | para | saludar.", "With pleasure. | Today | he-has | time | to | to-say-hello."] })],
+            c: [L("Con gusto. Hoy tiene tiempo para saludar.", "Of course. He's got time to say hello today.", { g: ["Con gusto. | Hoy | tiene | tiempo | para | saludar.", "With pleasure. | Today | he-has | time | to | say-hello."] })],
           } } },
         { say: L("¡Qué buen día para pasear juntos!", "What a nice day for a walk together!", { g: ["¡Qué | buen | día | para | pasear | juntos!", "What | good | day | for | to-stroll | together!"] }),
           reply: [L("¡Sí! Hoy vamos al mismo paso.", "Yes! We're going at the same pace today.", { g: ["¡Sí! | Hoy | vamos | al | mismo | paso.", "Yes! | Today | we-go | at-the | same | pace."] })] },
@@ -1447,7 +1447,7 @@ export const STREET_CHATTER: StreetChatter[] = [
   ] },
   { id: "c_apagon", lines: [
     L("¿Se te fue la luz anoche?", "Did your power go out last night?", { g: ["¿Se | te | fue | la | luz | anoche?", "— | On-you | it-went-out | the | power | last night?"] }),
-    L("Sí. Hasta saqué la silla para ver las estrellas.", "Yep. I even took a chair outside to watch the stars.", { g: ["Sí. | Hasta | saqué | la | silla | para | ver | las | estrellas.", "Yes. | Even | I-took-out | the | chair | to | to-see | the | stars."] }),
+    L("Sí. Hasta saqué la silla para ver las estrellas.", "Yep. I even took a chair outside to watch the stars.", { g: ["Sí. | Hasta | saqué | la | silla | para | ver | las | estrellas.", "Yes. | Even | I-took-out | the | chair | to | see | the | stars."] }),
   ] },
   { id: "c_lanchas", near: "water", lines: [
     L("¿Ya viste las lanchas que vuelven al muelle?", "Have you seen the boats coming back to the pier?", { g: ["¿Ya | viste | las | lanchas | que | vuelven | al | muelle?", "Already | you-saw | the | boats | that | they-return | to-the | pier?"], spain: "¿Has visto ya las lanchas que vuelven al muelle?" }),
@@ -1463,7 +1463,7 @@ export const STREET_CHATTER: StreetChatter[] = [
   ] },
   { id: "c_surf", lines: [
     L("¿Te animas a una clase de surf en La Ola?", "Feel like taking a surf lesson at La Ola?", { g: ["¿Te animas | a | una | clase | de | surf | en | La Ola?", "You-feel-up-to-it | to | a | lesson | of | surfing | in | The Wave?"] }),
-    L("Sí. Primero quiero aprender a caer con estilo.", "Yeah. First I want to learn to fall with style.", { g: ["Sí. | Primero | quiero | aprender | a | caer | con estilo.", "Yes. | First | I-want | to-learn | to | to-fall | with style."] }),
+    L("Sí. Primero quiero aprender a caer con estilo.", "Yeah. First I want to learn to fall with style.", { g: ["Sí. | Primero | quiero | aprender | a | caer | con estilo.", "Yes. | First | I-want | to-learn | to | fall | with style."] }),
   ] },
   { id: "c_boda", lines: [
     L("¿Vas a la boda de tu prima?", "Are you going to your cousin's wedding?", { g: ["¿Vas | a | la | boda | de | tu | prima?", "You-go | to | the | wedding | of | your | female cousin?"] }),
