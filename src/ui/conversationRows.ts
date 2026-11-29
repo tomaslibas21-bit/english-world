@@ -1,15 +1,16 @@
 import { useLayoutEffect, type RefObject } from "react";
 import type { ConvUI, Settings } from "../state/store";
+import { PORTRAIT_PHONE } from "../game/kit/miniGameFeel";
 
-export type ReadingRow = { top: number; bottom: number };
+export type ReadingRow = { top: number; bottom: number; sentenceEnd?: boolean };
 
 /** Words on the same visual line form one row, including the tallest IPA/gloss stack. */
-export function snapCompleteRows(height: number, boxes: ReadingRow[], controlHeight = 44, forceControl = false) {
+export function snapCompleteRows(height: number, boxes: ReadingRow[], controlHeight = 44, forceControl = false, sentenceTolerance = 0) {
   const rows: ReadingRow[] = [];
   for (const box of boxes.filter((r) => Number.isFinite(r.top) && r.bottom > r.top).sort((a, b) => a.top - b.top)) {
     const previous = rows.at(-1);
     if (previous && box.top < previous.bottom - 0.5) previous.bottom = Math.max(previous.bottom, box.bottom);
-    else rows.push({ ...box });
+    else rows.push({ top: box.top, bottom: box.bottom });
   }
   const inView = rows.filter((r) => r.top >= 0 && r.bottom <= height);
   const more = forceControl || rows.some((r) => r.bottom > height) || (!!rows.length && !inView.length);
@@ -17,18 +18,53 @@ export function snapCompleteRows(height: number, boxes: ReadingRow[], controlHei
   const complete = rows.filter((r) => r.top >= 0 && r.bottom <= limit);
   const partialTop = rows.find((r) => r.top < 0 && r.bottom > 0);
   const top = Math.min(height, Math.ceil(partialTop?.bottom ?? 0));
-  const bottom = more ? complete.at(-1)?.bottom ?? 0 : height;
-  return { top: Math.min(top, bottom), bottom, complete: complete.length, more, rows };
+  let bottom = more ? complete.at(-1)?.bottom ?? 0 : height;
+  let sentenceEndIndex: number | undefined;
+  if (more && sentenceTolerance > 0) {
+    for (const [index, box] of boxes.entries()) {
+      if (!box.sentenceEnd) continue;
+      const row = complete.find((r) => box.top >= r.top && box.bottom <= r.bottom);
+      if (row && limit - row.bottom <= sentenceTolerance) { bottom = row.bottom; sentenceEndIndex = index; }
+    }
+  }
+  return { top: Math.min(top, bottom), bottom, complete: complete.filter((r) => r.bottom <= bottom).length,
+    more, rows, sentenceEndIndex };
 }
 
 export const REPLY_ROWS = ".guide-examples .gx, .dym-opt, .hint-row";
+export const EARLIER_REPLY_HEIGHT = 32;
 
-function transcriptRows(box: HTMLElement): ReadingRow[] {
+export function endsSentence(text: string) {
+  const word = text.trim();
+  return /[.!?]["'”’\])]*$/.test(word) && !/(?:\.{3}|…|\b(?:Mr|Mrs|Ms|Dr|Prof|Sr|Sra|Srta|St|Mt|vs|etc)\.)["'”’\])]*$/i.test(word);
+}
+
+/** Enough scroll range to align the final reply below the earlier-replies cue, with no excess tail. */
+export function replyTailSpace(height: number, contentHeight: number, scrollTop: number,
+  last: ReadingRow | undefined, oldTail = 0, cueHeight = EARLIER_REPLY_HEIGHT) {
+  return last ? Math.max(0, Math.ceil(last.top + scrollTop + height - cueHeight - 4 - (contentHeight - oldTail))) : 0;
+}
+
+/** Settle at the closest complete reply instead of keeping a masked fragment's blank band above it. */
+export function replyScrollTop(height: number, scrollTop: number, rows: ReadingRow[], cueHeight = EARLIER_REPLY_HEIGHT) {
+  if (!rows.some((r) => r.top < 0)) return scrollTop;
+  const candidates = rows.map((r, index) => ({ ...r, target: index ? cueHeight + 4 : 4 }))
+    .filter((r) => r.bottom > 0 && r.top < height && r.bottom - r.top <= height - r.target);
+  const complete = candidates.filter((r) => r.top >= r.target && r.bottom <= height);
+  const nearest = (complete.length ? complete : candidates)
+    .sort((a, b) => Math.abs(a.top - a.target) - Math.abs(b.top - b.target))[0];
+  return nearest ? Math.max(0, scrollTop + nearest.top - nearest.target) : scrollTop;
+}
+
+function transcriptRows(box: HTMLElement): (ReadingRow & { unit?: HTMLElement })[] {
   const top = box.getBoundingClientRect().top + box.clientTop;
-  const rows: ReadingRow[] = [];
+  const rows: (ReadingRow & { unit?: HTMLElement })[] = [];
   for (const unit of box.querySelectorAll<HTMLElement>(".il > .u")) {
     // Inline/plain text can wrap inside a unit. Flex units include English, IPA and gloss together.
-    for (const rect of unit.getClientRects()) rows.push({ top: rect.top - top, bottom: rect.bottom - top });
+    const rects = Array.from(unit.getClientRects());
+    const word = unit.querySelector(".en")?.firstChild?.textContent ?? "";
+    for (const [index, rect] of rects.entries()) rows.push({ top: rect.top - top, bottom: rect.bottom - top,
+      sentenceEnd: index === rects.length - 1 && endsSentence(word), unit });
   }
   for (const block of box.querySelectorAll<HTMLElement>(".msg .meta, .nat, .msg.you .bubble, .msg.note .bubble")) {
     const rect = block.getBoundingClientRect();
@@ -46,10 +82,14 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
     const choices = panel?.querySelector<HTMLElement>(".yt-scroll");
     const moreText = panel?.querySelector<HTMLButtonElement>(":scope > .transcript-more");
     const moreReplies = panel?.querySelector<HTMLButtonElement>(".choices-more");
+    const earlierReplies = panel?.querySelector<HTMLButtonElement>(".choices-earlier");
     if (!transcript || !panel || !conv.active || conv.introOpen || !moreText) return;
     let frame: number | undefined;
     let textWindow: ReturnType<typeof snapCompleteRows>;
     let replyWindow: ReturnType<typeof snapCompleteRows>;
+    let openedText = false;
+    let scrollTimer: ReturnType<typeof setTimeout> | undefined;
+    const hiddenWords = new Set<HTMLElement>();
     const observed = new Set<Element>();
     const place = (button: HTMLElement, box: HTMLElement, cut: number) => {
       const view = box.getBoundingClientRect(), parent = button.parentElement!;
@@ -64,13 +104,24 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
       box.setAttribute("data-complete-rows", "");
     };
     const update = () => {
+      for (const word of hiddenWords) word.removeAttribute("data-after-preview");
+      hiddenWords.clear();
       const textRows = transcriptRows(transcript);
       const browsing = panel.hasAttribute("data-choice-reading");
       // An absolute, full-width control has its own reserved row; it never covers the last visible gloss.
       place(moreText, transcript, 0);
       moreText.hidden = false;
       textWindow = snapCompleteRows(transcript.clientHeight, textRows,
-        Math.max(44, moreText.getBoundingClientRect().height), browsing);
+        Math.max(44, moreText.getBoundingClientRect().height), browsing,
+        !openedText && window.matchMedia(PORTRAIT_PHONE).matches ? 40 : 0);
+      if (textWindow.sentenceEndIndex !== undefined) {
+        for (const row of textRows.slice(textWindow.sentenceEndIndex + 1)) {
+          if (row.unit && row.top < textWindow.bottom) {
+            row.unit.setAttribute("data-after-preview", "");
+            hiddenWords.add(row.unit);
+          }
+        }
+      }
       moreText.hidden = !textWindow.more || !transcript.clientHeight;
       clip(transcript, textWindow);
       place(moreText, transcript, textWindow.bottom);
@@ -82,9 +133,24 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
           const rect = reply.getBoundingClientRect();
           return { top: rect.top - viewTop, bottom: rect.bottom - viewTop };
         });
+        let earlierHeight = 0;
+        if (earlierReplies) {
+          place(earlierReplies, choices, 0);
+          earlierReplies.hidden = !rows.some((r) => r.top < -1) || conv.phase !== "you"
+            || choices.clientHeight < EARLIER_REPLY_HEIGHT + 44;
+          if (!earlierReplies.hidden) earlierHeight = Math.max(EARLIER_REPLY_HEIGHT, earlierReplies.getBoundingClientRect().height);
+        }
+        const tail = browsing || earlierHeight ? replyTailSpace(choices.clientHeight, choices.scrollHeight,
+          choices.scrollTop, rows.at(-1), parseFloat(choices.style.getPropertyValue("--choices-tail-space")) || 0) : 0;
+        if (choices.style.getPropertyValue("--choices-tail-space") !== `${tail}px`) {
+          choices.style.setProperty("--choices-tail-space", `${tail}px`);
+        }
         place(moreReplies, choices, 0);
         moreReplies.hidden = false;
-        replyWindow = snapCompleteRows(choices.clientHeight, rows, Math.max(44, moreReplies.getBoundingClientRect().height));
+        const snapped = snapCompleteRows(Math.max(0, choices.clientHeight - earlierHeight),
+          rows.map((r) => ({ top: r.top - earlierHeight, bottom: r.bottom - earlierHeight })),
+          Math.max(44, moreReplies.getBoundingClientRect().height));
+        replyWindow = { ...snapped, top: snapped.top + earlierHeight, bottom: snapped.bottom + earlierHeight };
         moreReplies.toggleAttribute("data-empty", replyWindow.complete === 0);
         moreReplies.hidden = !replyWindow.more || !rows.length || conv.phase !== "you";
         clip(choices, rows.length ? replyWindow : { ...replyWindow, top: 0, bottom: choices.clientHeight });
@@ -101,11 +167,13 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
       frame = requestAnimationFrame(() => { frame = undefined; update(); });
     };
     const revealText = () => {
+      const sentenceRow = hiddenWords.size ? textWindow.rows.find((r) => r.bottom === textWindow.bottom) : undefined;
+      openedText = true;
       if (panel.hasAttribute("data-choice-reading")) {
         transcript.dispatchEvent(new Event("conversation-show-transcript"));
       } else {
         // Start the next page at a whole row, without skipping any hidden words.
-        const next = textWindow.rows.find((row) => row.bottom > textWindow.bottom && row.top >= 0);
+        const next = sentenceRow ?? textWindow.rows.find((row) => row.bottom > textWindow.bottom && row.top >= 0);
         if (next) transcript.scrollTo({ top: transcript.scrollTop + next.top, behavior: "instant" });
       }
       update();
@@ -118,10 +186,40 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
         row.getBoundingClientRect().bottom - choices.getBoundingClientRect().top > replyWindow.bottom);
       transcript.dispatchEvent(new CustomEvent("conversation-show-choices", { detail: { first: empty } }));
       if (next) choices.scrollTo({
-        top: Math.max(0, choices.scrollTop + next.getBoundingClientRect().top - choices.getBoundingClientRect().top - 4),
+        top: Math.max(0, choices.scrollTop + next.getBoundingClientRect().top - choices.getBoundingClientRect().top
+          - (replies.indexOf(next) > 0 ? EARLIER_REPLY_HEIGHT : 0) - 4),
         behavior: "instant",
       });
       update();
+    };
+    const revealEarlier = () => {
+      if (!choices) return;
+      const replies = Array.from(choices.querySelectorAll<HTMLElement>(REPLY_ROWS));
+      const viewTop = choices.getBoundingClientRect().top;
+      const current = replies.findIndex((r) => r.getBoundingClientRect().top >= EARLIER_REPLY_HEIGHT + viewTop - 1);
+      const index = Math.max(0, current - 1), previous = replies[index];
+      if (previous) choices.scrollTo({
+        top: Math.max(0, choices.scrollTop + previous.getBoundingClientRect().top - viewTop
+          - (index ? EARLIER_REPLY_HEIGHT : 0) - 4), behavior: "instant",
+      });
+      update();
+    };
+    const settleChoices = () => {
+      clearTimeout(scrollTimer);
+      if (!choices) return;
+      const viewTop = choices.getBoundingClientRect().top;
+      const rows = Array.from(choices.querySelectorAll<HTMLElement>(REPLY_ROWS), (r) => {
+        const rect = r.getBoundingClientRect();
+        return { top: rect.top - viewTop, bottom: rect.bottom - viewTop };
+      });
+      const top = replyScrollTop(choices.clientHeight, choices.scrollTop, rows);
+      if (Math.abs(top - choices.scrollTop) > 1) choices.scrollTo({ top, behavior: "instant" });
+      update();
+    };
+    const scrollChoices = () => {
+      update();
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(settleChoices, 80); // Fallback for browsers without scrollend.
     };
     const observer = new ResizeObserver(afterLayout);
     observer.observe(transcript);
@@ -129,21 +227,28 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
     const mutations = new MutationObserver(afterLayout);
     mutations.observe(panel, { childList: true, subtree: true, characterData: true });
     transcript.addEventListener("scroll", update, { passive: true });
-    choices?.addEventListener("scroll", update, { passive: true });
+    choices?.addEventListener("scroll", scrollChoices, { passive: true });
+    choices?.addEventListener("scrollend", settleChoices);
     transcript.addEventListener("conversation-reading-change", afterLayout);
     moreText.addEventListener("click", revealText);
     moreReplies?.addEventListener("click", revealReplies);
+    earlierReplies?.addEventListener("click", revealEarlier);
     update();
     afterLayout();
     return () => {
       if (frame !== undefined) cancelAnimationFrame(frame);
+      clearTimeout(scrollTimer);
       observer.disconnect();
       mutations.disconnect();
       transcript.removeEventListener("scroll", update);
-      choices?.removeEventListener("scroll", update);
+      choices?.removeEventListener("scroll", scrollChoices);
+      choices?.removeEventListener("scrollend", settleChoices);
       transcript.removeEventListener("conversation-reading-change", afterLayout);
       moreText.removeEventListener("click", revealText);
       moreReplies?.removeEventListener("click", revealReplies);
+      earlierReplies?.removeEventListener("click", revealEarlier);
+      for (const word of hiddenWords) word.removeAttribute("data-after-preview");
+      choices?.style.removeProperty("--choices-tail-space");
       for (const box of [transcript, choices]) {
         box?.removeAttribute("data-complete-rows");
         box?.style.removeProperty("--complete-row-top");
@@ -151,6 +256,7 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
       }
       moreText.hidden = true;
       if (moreReplies) moreReplies.hidden = true;
+      if (earlierReplies) earlierReplies.hidden = true;
     };
   }, [ref, conv.active, conv.introOpen, conv.phase, conv.run, lastId,
     settings.lt, settings.ipa, settings.ltNatural, settings.sayLt, settings.sayIpa, settings.textSize]);

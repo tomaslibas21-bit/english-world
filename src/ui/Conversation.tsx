@@ -210,7 +210,8 @@ export function Conversation() {
       {conv.phase !== "ended" ? (
         <div className="yourturn">
           <div className={"yt-title phase-" + conv.phase}>
-            <button type="button" className="yt-read-switch" disabled={conv.phase !== "you"} aria-expanded="false" aria-controls="conversation-choices">{conv.phase === "npc" ? `${npc?.name ?? ""} kalba…` : conv.phase === "thinking" ? "…" : "Tavo eilė"}</button>
+            <button type="button" className="yt-read-switch" disabled={conv.phase !== "you"} aria-expanded="false" aria-controls="conversation-choices"
+              onClick={() => setConv({ guideHidden: false })}>{conv.phase === "npc" ? `${npc?.name ?? ""} kalba…` : conv.phase === "thinking" ? "…" : "Tavo eilė"}</button>
             <div className="yt-actions">
               {conv.phase === "you" && (!conv.guideHidden || conv.openHint !== null) && (
                 <div className="toggles say-toggles" role="group" aria-label="Po tavo atsakymų pavyzdžiais">
@@ -218,9 +219,6 @@ export function Conversation() {
                   <button className={"toggle" + (settings.sayIpa ? " on" : "")} onClick={() => setSettings({ sayIpa: !settings.sayIpa })} aria-pressed={settings.sayIpa} title="Tarimas (IPA) po tavo atsakymų pavyzdžiais">IPA</button>
                 </div>
               )}
-              <button className="btn soft small guide-toggle" onClick={() => setConv({ guideHidden: !conv.guideHidden })} aria-label={conv.guideHidden ? "Ką sakyti?" : "Slėpti pagalbą"} title={conv.guideHidden ? "Rodyti atsakymų pavyzdžius" : "Slėpti atsakymų pavyzdžius"}>
-                <span className="guide-toggle-label">{conv.guideHidden ? "Ką sakyti?" : "Slėpti pagalbą"}</span><Icon name={conv.guideHidden ? "bulb" : "chevronDown"} size={20} />
-              </button>
             </div>
           </div>
           <div className="yt-scroll" id="conversation-choices">
@@ -250,6 +248,7 @@ export function Conversation() {
 
           {!(turn.moved && !conv.guideHidden) && <Hints sit={sit} formal={formal} gender={gender} />}
           </div>
+          <button type="button" className="btn soft choices-earlier" hidden aria-controls="conversation-choices">↑ Ankstesni atsakymai</button>
           <button type="button" className="btn soft choices-more" hidden aria-controls="conversation-choices">
             <span className="choices-show-label">Rodyti atsakymus ↓</span>
             <span className="choices-more-label">Daugiau atsakymų ↓</span>
@@ -927,17 +926,18 @@ function DidYouMean({ guess, lt }: { guess: Guess; lt: boolean }) {
   );
 }
 
-/** "Pakartok": plays the example, then listens once (practice only). While busy it stops or cancels. */
+/** Practice plays the example, then listens once. While busy it stops or cancels. */
 function RepeatButton({ ex }: { ex: Sentence }) {
   const p = useStore((s) => s.conv.practice);
   if (!speechSupported()) return null;
   const state = p?.en === ex.en && (p.status === "playing" || p.status === "listening") ? p.status : null;
-  const label = state === "listening" ? "Baigti" : state === "playing" ? "Atšaukti" : "Pakartok";
+  const label = state === "listening" ? "Baigti praktiką" : state === "playing" ? "Atšaukti praktiką" : "Praktikuotis";
   return (
     <button className={"rp-btn" + (state ? " " + state : "")} aria-pressed={!!state} aria-label={label}
-      title={state ? label : "Pakartok: paklausyk ir pakartok garsiai"}
+      title={state ? label : "Praktikuotis: paklausyk ir pakartok garsiai"}
       onClick={() => { const s = game?.activeSession; if (!s) return; if (state) s.stopPractice(); else s.practice(ex.en, ex.say); }}>
       <Icon name={state === "listening" ? "stop" : "mic"} size={18} />
+      <span className="rp-label">{state ? label : "Praktikuotis"}</span>
     </button>
   );
 }
@@ -946,7 +946,7 @@ const VERDICT = { great: "Puiku!", almost: "Beveik!", again: "Pabandyk dar kart�
 const PRACTICE_STATUS = {
   playing: "Klausyk…",
   listening: "Dabar tu – pakartok garsiai",
-  nothing: "Nieko negirdėjau. Spausk „Pakartok“ ir kalbėk.",
+  nothing: "Nieko negirdėjau. Spausk „Praktikuotis“ ir kalbėk.",
   denied: "Leisk naršyklei naudoti mikrofoną ir bandyk dar.",
   error: "Nepavyko išgirsti. Pabandyk dar kartą.",
 } as const;

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import type { ConvUI } from "../state/store";
 import { PORTRAIT_PHONE, SIDEWAYS_PHONE } from "../game/kit/miniGameFeel";
-import { REPLY_ROWS } from "./conversationRows";
+import { EARLIER_REPLY_HEIGHT, REPLY_ROWS } from "./conversationRows";
 
 type SplitMeasurements = {
   viewportHeight: number;
@@ -37,7 +37,7 @@ export function partnerConversationSplit(size: SplitMeasurements) {
 }
 
 export function choiceTranscriptHeight(panelHeight: number, headerHeight: number, headingHeight: number,
-  inputHeight: number, replyHeight: number, choicesPadding: number, readingHeight: number, controlHeight = 44) {
+  inputHeight: number, replyHeight: number, choicesPadding: number, readingHeight: number, controlHeight = 44 + EARLIER_REPLY_HEIGHT) {
   return Math.max(Math.min(44, readingHeight), Math.min(readingHeight,
     Math.floor(panelHeight - headerHeight - headingHeight - inputHeight - replyHeight - choicesPadding - controlHeight - 1)));
 }
@@ -154,8 +154,7 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
       if (revealFirst && firstOption) {
         const option = firstOption.getBoundingClientRect();
         const view = choices.getBoundingClientRect();
-        const visibleHeight = Math.min(option.height, Math.max(0, choices.clientHeight - 8));
-        choices.scrollTop = Math.max(0, option.top - view.top + choices.scrollTop + visibleHeight - choices.clientHeight + 4);
+        choices.scrollTop = Math.max(0, option.top - view.top + choices.scrollTop - 4);
         knownChoicesTop = choices.scrollTop;
         revealFirst = false;
       }
@@ -169,7 +168,7 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
       const target = event.target;
       if (!(target instanceof Element)) return;
       const control = target.closest("button, input");
-      if (control && !control.matches(".toggle, .guide-toggle, .hint-toggle, .yt-read-switch, .choices-more")) release();
+      if (control && !control.matches(".toggle, .guide-toggle, .hint-toggle, .yt-read-switch, .choices-more, .choices-earlier, .rp-btn, .play")) release();
     };
     const showChoices = (first = true) => {
       if (reading.current !== state || conv.phase !== "you" || state.released) return;
@@ -200,7 +199,7 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
       if (!(target instanceof Element)) return;
       const control = target.closest("button");
       if (control && !control.matches(".yt-read-switch")) return;
-      if (state.choices) showTranscript(); else showChoices();
+      showChoices();
     };
     const scrollChoices = () => {
       if (Math.abs(choices.scrollTop - knownChoicesTop) > 1) startBrowsing();
@@ -254,7 +253,7 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
       transcript.removeEventListener("conversation-show-choices", requestChoices);
       clear();
     };
-  }, [ref, turnKey, last?.who, conv.active, conv.introOpen, conv.phase]);
+  }, [ref, turnKey, last?.who, conv.active, conv.introOpen, conv.phase, conv.guideHidden]);
 
   useLayoutEffect(() => {
     // Automatic listening leaves reading space in place until spoken input arrives.
