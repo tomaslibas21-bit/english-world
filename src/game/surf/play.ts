@@ -1,3 +1,4 @@
+import { standaloneSentence } from "../../content/phrase-context";
 // The surf lesson as the game runs it: started at the school's boards or by its conversation ("¿Probamos una ola?"),
 // the instructor's lines said in her voice and shown on the card (src/ui/Surf.tsx), the learner's turn after each of
 // them: their answer heard by the microphone as in every conversation (or tapped, and then said for them), or their
@@ -71,6 +72,10 @@ const ARROW_KEYS = new Map<string, SurfArrow>([
   ["w", "up"], ["s", "down"], ["a", "left"], ["d", "right"],
 ]);
 const ARROW_STICK: Record<SurfArrow, [number, number]> = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] };
+
+const standaloneCues = new Set([...COMMANDS.map(({ cue }) => cue),
+  "paddle", "paddle_hard", "paddle_more", "paddle_long", "wave_duck", "wait", "look_horizon",
+  "not_this", "let_pass", "not_that", "this_one", "turn", "turn_shore", "paddle_now", "coming", "not_yet", "now_up"]);
 
 export class SurfPlay {
   scene: Surf | null = null;
@@ -167,6 +172,11 @@ export class SurfPlay {
   /** A cue's line in the Spanish chosen now, as the instructor says it to this learner (the answers: as the learner
    *  says them); null where the edition has none. */
   line(cue: string): Sentence | null {
+    const sentence = this.authoredLine(cue);
+    return sentence && standaloneCues.has(cue) ? standaloneSentence(sentence) : sentence;
+  }
+
+  private authoredLine(cue: string): Sentence | null {
     const src = getSituation(this.content.situation)?.lines["sg_" + cue]?.[0] ?? this.content.lines?.["sg_" + cue]?.[0];
     if (!src) return null;
     const npc = this.npc, me = useStore.getState().progress.profile?.gender ?? "f", her = npc?.gender ?? "f";
@@ -257,7 +267,7 @@ export class SurfPlay {
     this.preload();
     audio.preload(["surfCarve", "surfRail", "surfRush", "surfPopUp", "surfFall", "surfStep"]);
     countPlay("games", "surf");
-    this.logic = new SurfLogic({ say: (cue) => this.say(cue), answer: (cue, spoken) => this.answer(cue, spoken), fx: (name) => this.fx(name), rnd: Math.random, shoreStop: (lane) => scene.shoreStop(lane, this.game.time()), busy: () => this.heardNow(), endRideCue: () => this.endRideCue() }, { level, rides: s.waves, heardCues: this.heard, slow: !!st.settings.slowVoice });
+    this.logic = new SurfLogic({ cueAvailable: (cue) => !!this.line(cue), say: (cue) => this.say(cue), answer: (cue, spoken) => this.answer(cue, spoken), fx: (name) => this.fx(name), rnd: Math.random, shoreStop: (lane) => scene.shoreStop(lane, this.game.time()), busy: () => this.heardNow(), endRideCue: () => this.endRideCue() }, { level, rides: s.waves, heardCues: this.heard, slow: !!st.settings.slowVoice });
     this.game.entered();
     this.game.dressPlayer("surf");
     this.game.hideNpc(this.content.npc, true);

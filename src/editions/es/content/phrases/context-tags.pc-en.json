@@ -1,0 +1,232 @@
+{
+  "byKey": {
+    "pc-en:pair:6430d7318085f5b984e1": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "to the clinic, please."
+    },
+    "pc-en:pair:e51ce92ef8cda171d7a2": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "sometimes they keep the things they find."
+    },
+    "pc-en:pair:d266470c15624a402c64": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "let's see, put it on the scale."
+    },
+    "pc-en:pair:a4de8dd641dde9f0e53e": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "either one is fine."
+    },
+    "pc-en:pair:fa25a4c6cab3c519f412": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "from which one"
+    },
+    "pc-en:pair:5c646c6fa58e26dacd68": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "that's okay. which city were you coming from?"
+    },
+    "pc-en:pair:4390b3d6a48fb3432b49": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "until noon is fine."
+    },
+    "pc-en:pair:84432e45fe5538a5407c": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "I'm glad."
+    },
+    "pc-en:pair:288c17f99db5740d0f71": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "I don't know which one it is."
+    },
+    "pc-en:pair:dfc4cf1e4108bb7ec3d9": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "no, it's fine like this."
+    },
+    "pc-en:pair:21a12356f44a7a9ae18a": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "again"
+    },
+    "pc-en:pair:7744c393861ba1e05e0c": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "another coffee"
+    },
+    "pc-en:pair:722e0e721c2dc87e9d97": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "for today, please."
+    },
+    "pc-en:pair:2c66ea6b9c72500f88f7": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "how pretty"
+    },
+    "pc-en-122": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "only the wind can be heard."
+    },
+    "pc-en-022": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "I work there in the afternoons."
+    },
+    "pc-en:pair:f7d55fd2306609cd37f6": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "a quarter"
+    },
+    "pc-en:pair:683ab50e5f4a5b1394ee": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "a quarter."
+    },
+    "pc-en:pair:7155d8f3e11764dfd1e6": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "again"
+    },
+    "pc-en:pair:cc5f373f0e187e6cd0db": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "it's okay"
+    },
+    "pc-en:pair:09de87ff299203bb2cef": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "it's okay"
+    },
+    "pc-en:pair:298ecabd3f3f2b2dd381": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "see you"
+    },
+    "pc-en:pair:8ce996ce8f35a490138c": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "see you"
+    },
+    "pc-en:pair:d7dc70dd9e5f145e1e3e": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "how's it going?"
+    },
+    "pc-en:pair:6a7de0d4ec58ab0beea7": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "how's it going?"
+    },
+    "pc-en:pair:5e1c211cdc071da47bd6": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "how's it going?"
+    },
+    "pc-en:pair:1d78d4a27a340f3d7df2": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "how's it going?"
+    },
+    "pc-en:pair:c5112c07b19748f06719": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "that would be all"
+    },
+    "pc-en:pair:6db93468b3c0d6dcd3c3": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "how pretty!"
+    },
+    "pc-en:pair:feb635227e22e564d9e9": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "from which one?"
+    },
+    "pc-en:pair:550808b24663aeebd2cd": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "in which hotel?"
+    },
+    "pc-en:pair:e85f9fda1cd9d9d51361": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "in which language?"
+    },
+    "pc-en:pair:e12efcb0f9dde96580d1": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "in which meetings?"
+    },
+    "pc-en:pair:10d87c1d83a39f7c6943": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "again?"
+    },
+    "pc-en:pair:cb38eac0f2ffaf0d2573": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "another coffee?"
+    },
+    "pc-en:pair:288a27c24dff430ef5c8": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "for which show?"
+    },
+    "pc-en:pair:849aa8a4e7783f97e43f": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "can you come?"
+    }
+  },
+  "byPair": {
+    "[\"a la clínica por favor\",\"to the family clinic please\"]": "pc-en:pair:6430d7318085f5b984e1",
+    "[\"a veces guardan las cosas que encuentran\",\"sometimes they keep things people leave behind\"]": "pc-en:pair:e51ce92ef8cda171d7a2",
+    "[\"a ver póngalo en la báscula\",\"okay let's put it on the scale\"]": "pc-en:pair:d266470c15624a402c64",
+    "[\"cualquiera está bien\",\"either arm is fine\"]": "pc-en:pair:a4de8dd641dde9f0e53e",
+    "[\"de cuál\",\"which one\"]": "pc-en:pair:fa25a4c6cab3c519f412",
+    "[\"está bien de qué ciudad venía\",\"that's okay which city did you fly in from\"]": "pc-en:pair:5c646c6fa58e26dacd68",
+    "[\"hasta el mediodía está bien\",\"noon is fine\"]": "pc-en:pair:4390b3d6a48fb3432b49",
+    "[\"me alegro\",\"great\"]": "pc-en:pair:84432e45fe5538a5407c",
+    "[\"no sé cuál es\",\"i don't know my curp\"]": "pc-en:pair:288c17f99db5740d0f71",
+    "[\"no está bien así\",\"no she's fine\"]": "pc-en:pair:dfc4cf1e4108bb7ec3d9",
+    "[\"otra vez\",\"want to go again\"]": "pc-en:pair:21a12356f44a7a9ae18a",
+    "[\"otro cafecito\",\"more coffee\"]": "pc-en:pair:7744c393861ba1e05e0c",
+    "[\"para hoy por favor\",\"ripe for today please\"]": "pc-en:pair:722e0e721c2dc87e9d97",
+    "[\"qué bonito\",\"he's so cute\"]": "pc-en:pair:2c66ea6b9c72500f88f7",
+    "[\"solo se oye el viento\",\"all he hears is the wind\"]": "pc-en-122",
+    "[\"trabajo allí por las tardes\",\"i work there in the evenings\"]": "pc-en-022",
+    "[\"un cuarto\",\"a quarter kilo\"]": "pc-en:pair:f7d55fd2306609cd37f6",
+    "[\"de nuevo\",\"back\"]": "pc-en:pair:7155d8f3e11764dfd1e6",
+    "[\"está bien\",\"is it okay\"]": "pc-en:pair:cc5f373f0e187e6cd0db",
+    "[\"está bien\",\"is that okay\"]": "pc-en:pair:09de87ff299203bb2cef",
+    "[\"nos vemos\",\"do we meet\"]": "pc-en:pair:298ecabd3f3f2b2dd381",
+    "[\"nos vemos\",\"should we meet\"]": "pc-en:pair:8ce996ce8f35a490138c",
+    "[\"qué tal\",\"how\"]": "pc-en:pair:d7dc70dd9e5f145e1e3e",
+    "[\"qué tal\",\"how about\"]": "pc-en:pair:6a7de0d4ec58ab0beea7",
+    "[\"qué tal\",\"how was\"]": "pc-en:pair:5e1c211cdc071da47bd6",
+    "[\"qué tal\",\"how's\"]": "pc-en:pair:1d78d4a27a340f3d7df2",
+    "[\"sería todo\",\"would that be all\"]": "pc-en:pair:c5112c07b19748f06719",
+    "[\"en qué hotel\",\"which hotel\"]": "pc-en:pair:550808b24663aeebd2cd",
+    "[\"en qué idioma\",\"which language\"]": "pc-en:pair:e85f9fda1cd9d9d51361",
+    "[\"en qué reuniones\",\"which meetings do you mean\"]": "pc-en:pair:e12efcb0f9dde96580d1",
+    "[\"para cuál función\",\"which show would you like\"]": "pc-en:pair:288a27c24dff430ef5c8",
+    "[\"puedes venir\",\"could you come over\"]": "pc-en:pair:849aa8a4e7783f97e43f",
+    "[\"a la clínica por favor\",\"to the the family clinic please\"]": "pc-en:pair:6430d7318085f5b984e1"
+  },
+  "byText": {
+    "[\"Un cuarto.\",\"A quarter kilo.\"]": "pc-en:pair:683ab50e5f4a5b1394ee",
+    "[\"¡Qué bonito!\",\"He's so cute!\"]": "pc-en:pair:6db93468b3c0d6dcd3c3",
+    "[\"¿De cuál?\",\"Which one?\"]": "pc-en:pair:feb635227e22e564d9e9",
+    "[\"¿Otra vez?\",\"Want to go again?\"]": "pc-en:pair:10d87c1d83a39f7c6943",
+    "[\"¿Otro cafecito?\",\"More coffee?\"]": "pc-en:pair:cb38eac0f2ffaf0d2573",
+    "[\"Puedes venir\",\"Could you come over\"]": null
+  }
+}

@@ -49,8 +49,25 @@ export type FilePlayback = {
   readonly status: "loading" | "playing" | "ended" | "unavailable";
   readonly currentTime: number;
   readonly duration?: number;
+  readonly managedLoad?: boolean;
   stop(): void;
 };
+
+export type GateClip = string | { voice: string; speed: number; say: string };
+type GateVoice = "cue" | "feedback";
+const GATE_FETCH_CONCURRENCY = 3;
+const GATE_FETCH_TIMEOUT = 5000;
+const GATE_LOAD_TIMEOUT = 18_000;
+const GATE_RETRY_DELAYS = [0, 250, 1000];
+
+class GateClipError extends Error {
+  constructor(readonly kind: string, readonly status?: number) { super(kind); this.name = kind; }
+}
+
+function audioContextConstructor(): typeof AudioContext | undefined {
+  if (typeof window === "undefined") return;
+  return window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+}
 
 type RideLoop = { src: AudioBufferSourceNode; gain: GainNode; level: number };
 
@@ -237,6 +254,12 @@ export class AudioSystem {
   private buffers = new Map<string, AudioBuffer>();
   private bufferBytes = 0;
   private decodings = new Map<string, Promise<AudioBuffer>>();
+  private gateLoads = new Map<string, Promise<AudioBuffer>>();
+  private gateFailures = new Map<string, { until: number; token: string | null; error: GateClipError }>();
+  private gateFetchQueue: (() => void)[] = [];
+  private gateFetching = 0;
+  private gateGestureContext?: AudioContext;
+  private gateUnlockListeners = new Set<(ctx: AudioContext) => void>();
   private lastRecordingKey: string | null = null;
   private diagnosticSelection: { key: string; source: string; buffer: AudioBuffer; volume: number } | null = null;
   private diagnosticRun = 0;
@@ -356,20 +379,22 @@ export class AudioSystem {
   }
 
   unlock() {
-    if (usesBufferRecordings()) {
-      if (this.state === "blocked") { this.retry(); return; }
-      if (!playbackRoute()) return;
-      // Create/resume in the real gesture, before asynchronous MP3 fetch/decode. Do
-      // not prime an HTMLAudio element: even its silent play/pause uses that pipeline.
-      try {
-        const ctx = this.ac(false);
-        if (ctx && ctx.state !== "running") void ctx.resume().catch(() => {});
-      } catch (error) { audioDiagnostic("context.unlock-error", { error: diagnosticError(error) }); }
-      return;
-    }
-    if (this.ctx && this.ctx.state !== "running") void this.ctx.resume().catch(() => {});
+    // Resume in the gesture itself, even when no gate recording has arrived yet.
+    if (!playbackRoute()) return;
+    try {
+      const ctx = this.ac(false);
+      if (ctx) {
+        const unlocked = () => {
+          if (ctx.state !== "running") return;
+          this.gateGestureContext = ctx;
+          for (const ready of this.gateUnlockListeners) ready(ctx);
+        };
+        if (ctx.state === "running") unlocked();
+        else void ctx.resume().then(unlocked, (error) => audioDiagnostic("context.unlock-error", { error: diagnosticError(error) }));
+      }
+    } catch (error) { audioDiagnostic("context.unlock-error", { error: diagnosticError(error) }); }
     if (this.state === "blocked") { this.retry(); return; }
-    this.primeFile();
+    if (!usesBufferRecordings()) this.primeFile();
   }
 
   /** Direct recordings use the media clock. Prime that element during the start tap, including on buffer-audio devices. */
@@ -415,6 +440,61 @@ export class AudioSystem {
       get status() { return status(); },
       get currentTime() { return finished ? endTime : a.currentTime; },
       get duration() { return finished ? duration : Number.isFinite(a.duration) && a.duration > 0 ? a.duration : undefined; },
+      stop: () => request.finish(false),
+    };
+  }
+
+  private gateKey(clip: GateClip) {
+    return typeof clip === "string" ? clip : this.recordingKey(clip.voice, clip.speed, clip.say);
+  }
+
+  preloadGateClips(clips: readonly GateClip[]) {
+    if (!audioContextConstructor()) return;
+    for (const clip of clips) void this.gateBuffer(clip, false).catch(() => {});
+  }
+
+  /** A gate owns its playback clock and can leave while a shared preload continues. */
+  playGateClip(recording: GateClip, gate: GateVoice, slow = false): FilePlayback {
+    const key = this.gateKey(recording);
+    const began = performance.now();
+    audioDiagnostic(`gate.${gate}`, { clipId: key });
+    let status: FilePlayback["status"] = "loading";
+    let position = () => 0;
+    let duration: number | undefined;
+    const request: PlaybackRequest = {
+      done: false, optional: true, cleanup: () => {},
+      fail: () => {
+        audioDiagnostic("gate.skipped", { clipId: key, stage: gate });
+        request.finish(false);
+      },
+      finish: (completed) => {
+        if (request.done) return;
+        const end = position();
+        position = () => end;
+        status = completed ? "ended" : "unavailable";
+        request.done = true;
+        request.cleanup();
+        if (this.request === request) { this.request = null; this.setState("idle"); }
+      },
+    };
+    if (this.privateCaptures || !audioContextConstructor() || typeof document === "undefined") request.fail("unavailable");
+    else {
+      this.stopDiagnostic("normal-playback");
+      this.stop();
+      this.request = request;
+      this.playBufferRecording(request, key, "", {}, {
+        load: () => this.gateBuffer(recording, slow),
+        started: (clock, seconds) => {
+          status = "playing"; position = clock; duration = seconds;
+          audioDiagnostic("gate.playing", { clipId: key, stage: gate, elapsed: performance.now() - began });
+        },
+      });
+    }
+    return {
+      managedLoad: true,
+      get status() { return status; },
+      get currentTime() { return position(); },
+      get duration() { return duration; },
       stop: () => request.finish(false),
     };
   }
@@ -507,6 +587,122 @@ export class AudioSystem {
 
   private cacheKey(key: string) { return clipUrl(this.base, key, this.repairVersions[key]); }
 
+  private waitForGateUnlock(): Promise<AudioContext> {
+    const ctx = this.gateGestureContext;
+    if (ctx && ctx.state !== "closed") return Promise.resolve(ctx);
+    return new Promise((resolve, reject) => {
+      const ready = (unlocked: AudioContext) => {
+        clearTimeout(timer);
+        this.gateUnlockListeners.delete(ready);
+        resolve(unlocked);
+      };
+      const timer = setTimeout(() => {
+        this.gateUnlockListeners.delete(ready);
+        reject(new GateClipError("unlock-timeout"));
+      }, GATE_LOAD_TIMEOUT);
+      this.gateUnlockListeners.add(ready);
+    });
+  }
+
+  private async fetchGateBytes(key: string, url: string, retry: boolean) {
+    if (this.gateFetching < GATE_FETCH_CONCURRENCY) this.gateFetching++;
+    else await new Promise<void>(resolve => this.gateFetchQueue.push(resolve));
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), GATE_FETCH_TIMEOUT);
+    audioDiagnostic("gate.requested", { clipId: key });
+    if (retry) audioDiagnostic("gate.retry", { clipId: key });
+    try {
+      const response = await fetch(url, { signal: controller.signal, cache: retry ? "reload" : "default" });
+      const type = response.headers.get("content-type") ?? "";
+      if (!response.ok || !/^(audio\/|application\/octet-stream)/i.test(type)) {
+        void response.body?.cancel().catch(() => {});
+        throw response.ok ? new GateClipError("non-audio") : new GateClipError("http", response.status);
+      }
+      const bytes = await response.arrayBuffer();
+      if (!bytes.byteLength || bytes.byteLength > 2 * 1024 * 1024) throw new GateClipError("non-audio");
+      return bytes;
+    } catch (error) {
+      if (error instanceof GateClipError) throw error;
+      throw new GateClipError(controller.signal.aborted ? "timeout" : "network");
+    } finally {
+      clearTimeout(timer);
+      const next = this.gateFetchQueue.shift();
+      if (next) next();
+      else this.gateFetching--;
+    }
+  }
+
+  private gateBuffer(clip: GateClip, slow: boolean): Promise<AudioBuffer> {
+    const key = this.gateKey(clip);
+    const file = typeof clip === "string";
+    const base = this.base, version = file ? undefined : this.repairVersions[key];
+    const address = (from: string, token?: string | null) => file
+      ? from + key + (token ? `${key.includes("?") ? "&" : "?"}t=${encodeURIComponent(token)}` : "")
+      : clipUrl(from, key, version, token);
+    const id = `gate:${address(base)}${slow ? "#slow" : ""}`;
+    const cached = this.buffers.get(id);
+    if (cached) return Promise.resolve(cached);
+    const pending = this.gateLoads.get(id);
+    if (pending) return pending;
+    const token = filesToken();
+    const failure = this.gateFailures.get(id);
+    if (failure && failure.until > Date.now() && failure.token === token) return Promise.reject(failure.error);
+    this.gateFailures.delete(id);
+
+    const load = async () => {
+      if (slow) {
+        const original = await this.gateBuffer(clip, false);
+        return this.slowBuffer(await this.waitForGateUnlock(), original);
+      }
+      // Local checkouts may have manifests without MP3s. Keep an explicit audio base authoritative.
+      const folder = audioDir();
+      const course = EDITION.id === "es" ? (EDITION.helper === "lt" ? "spanish-master" : "spanish-master-en") : "fluent-steps";
+      const remote = base === `${import.meta.env.BASE_URL}${folder}` && !import.meta.env.VITE_AUDIO_BASE
+        ? `https://audio.dvikalbesdainos.lt/${course}/game/${folder}` : undefined;
+      let useRemote = false;
+      let fallbackNext = false;
+      for (const [attempt, delay] of GATE_RETRY_DELAYS.entries()) {
+        if (delay && !fallbackNext) await new Promise(resolve => setTimeout(resolve, delay));
+        fallbackNext = false;
+        try {
+          const url = address(useRemote && remote ? remote : base, filesToken());
+          const bytes = await this.fetchGateBytes(key, url, attempt > 0);
+          const ctx = await this.waitForGateUnlock();
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          try {
+            const buffer = await Promise.race([ctx.decodeAudioData(bytes), new Promise<never>((_, reject) => {
+              timer = setTimeout(() => reject(new GateClipError("decode-timeout")), 3000);
+            })]);
+            if (!Number.isFinite(buffer.duration) || buffer.duration <= 0 || buffer.duration > 180) throw new GateClipError("decode");
+            return buffer;
+          } catch (error) { throw error instanceof GateClipError ? error : new GateClipError("decode"); }
+          finally { clearTimeout(timer); }
+        } catch (error) {
+          const failure = error as GateClipError;
+          audioDiagnostic(`gate.load-${failure.kind}`, { clipId: key, error: failure.status ? `HTTP-${failure.status}` : failure.kind });
+          if (!useRemote && remote && (failure.status === 404 || failure.status === 410 || failure.kind === "non-audio")) {
+            useRemote = true;
+            fallbackNext = true;
+            continue;
+          }
+          const terminal = failure.status !== undefined && failure.status >= 400 && failure.status < 500
+            && failure.status !== 408 && failure.status !== 429;
+          if (terminal) {
+            // Cache only a short failure status, never a rejected in-flight promise. Renewed credentials retry immediately.
+            this.gateFailures.set(id, { until: Date.now() + 30_000, token, error: failure });
+            if (this.gateFailures.size > 64) this.gateFailures.delete(this.gateFailures.keys().next().value!);
+            throw error;
+          }
+          if (attempt === GATE_RETRY_DELAYS.length - 1 || failure.kind === "unlock-timeout") throw error;
+        }
+      }
+      throw new GateClipError("unavailable");
+    };
+    const work = load().then(buffer => this.rememberBuffer(id, buffer)).finally(() => this.gateLoads.delete(id));
+    this.gateLoads.set(id, work);
+    return work;
+  }
+
   /** Warm only the next few lines of the current turn, never a whole voice library. */
   async prefetch(lines: { voice: string; speed: number; text: string }[]) {
     await this.init();
@@ -564,9 +760,7 @@ export class AudioSystem {
       let buffer: AudioBuffer;
       if (slow) {
         const original = await this.recordingBuffer(key, false, owner);
-        const channels = stretchSpeech(Array.from({ length: original.numberOfChannels }, (_, i) => original.getChannelData(i)), original.sampleRate, 0.82);
-        buffer = this.decoder.createBuffer(channels.length, channels[0].length, original.sampleRate);
-        channels.forEach((channel, i) => buffer.getChannelData(i).set(channel));
+        buffer = this.slowBuffer(this.decoder, original);
       } else {
         await this.cacheRecording(key, owner);
         owner?.throwIfAborted();
@@ -577,23 +771,36 @@ export class AudioSystem {
       }
       owner?.throwIfAborted();
       if (!Number.isFinite(buffer.duration) || buffer.duration <= 0 || buffer.duration > 180) throw { name: "InvalidRecordingDuration" };
-      const bytes = buffer.length * buffer.numberOfChannels * Float32Array.BYTES_PER_ELEMENT;
-      const limit = 24 * 1024 * 1024;
-      while (this.buffers.size && this.bufferBytes + bytes > limit) {
-        const [oldId, old] = this.buffers.entries().next().value!;
-        this.buffers.delete(oldId); this.bufferBytes -= old.length * old.numberOfChannels * Float32Array.BYTES_PER_ELEMENT;
-      }
-      if (bytes <= limit && !this.buffers.has(id)) { this.buffers.set(id, buffer); this.bufferBytes += bytes; }
-      return buffer;
+      return this.rememberBuffer(id, buffer);
     })().finally(() => { if (!owner) this.decodings.delete(id); });
     if (!owner) this.decodings.set(id, work);
     return work;
   }
 
+  private slowBuffer(ctx: BaseAudioContext, original: AudioBuffer) {
+    const channels = stretchSpeech(Array.from({ length: original.numberOfChannels }, (_, i) => original.getChannelData(i)), original.sampleRate, 0.82);
+    const buffer = ctx.createBuffer(channels.length, channels[0].length, original.sampleRate);
+    channels.forEach((channel, i) => buffer.getChannelData(i).set(channel));
+    return buffer;
+  }
+
+  private rememberBuffer(id: string, buffer: AudioBuffer) {
+    const bytes = buffer.length * buffer.numberOfChannels * Float32Array.BYTES_PER_ELEMENT;
+    const limit = 24 * 1024 * 1024;
+    if (bytes > limit || this.buffers.has(id)) return buffer;
+    while (this.buffers.size && this.bufferBytes + bytes > limit) {
+      const [oldId, old] = this.buffers.entries().next().value!;
+      this.buffers.delete(oldId); this.bufferBytes -= old.length * old.numberOfChannels * Float32Array.BYTES_PER_ELEMENT;
+    }
+    this.buffers.set(id, buffer); this.bufferBytes += bytes;
+    return buffer;
+  }
+
   /** The same authenticated MP3, decoded once and sent through the existing Web Audio
    *  context. No HTML media play/pause and no automatic pipeline/voice fallback on iOS. */
-  private playBufferRecording(request: PlaybackRequest, key: string, text: string, opts: { slow?: boolean; male?: boolean; signal?: AbortSignal }) {
-    this.lastRecordingKey = key;
+  private playBufferRecording(request: PlaybackRequest, key: string, text: string, opts: { slow?: boolean; male?: boolean; signal?: AbortSignal },
+    gate?: { load: () => Promise<AudioBuffer>; started: (position: () => number, duration: number) => void }) {
+    if (!gate) this.lastRecordingKey = key;
     // Signalled optional clips may be skipped or hung up while still downloading.
     // Scope their network work to this playback without cancelling a shared prefetch.
     const download = opts.signal && request.optional ? new AbortController() : undefined;
@@ -667,7 +874,7 @@ export class AudioSystem {
         }
         // Let the phone finish leaving its microphone (call) mode before a voice starts: the playback
         // category is already set above; only the source start waits (iPhone/iPad path only).
-        const settle = CAPTURE_SETTLE_MS - msSinceCaptureRelease();
+        const settle = usesBufferRecordings() ? CAPTURE_SETTLE_MS - msSinceCaptureRelease() : 0;
         if (settle > 0) {
           clearTimeout(timer);
           diagnostic("buffer.settle");
@@ -679,8 +886,9 @@ export class AudioSystem {
           source = ctx.createBufferSource(); gain = ctx.createGain();
           const active = source;
           source.buffer = buffer; source.playbackRate.value = 1;
-          gain.gain.value = this.volume * IOS_VOICE_BOOST;
-          source.connect(gain); gain.connect(this.voiceOut(ctx));
+          const boosted = usesBufferRecordings();
+          gain.gain.value = this.volume * (boosted ? IOS_VOICE_BOOST : 1);
+          source.connect(gain); gain.connect(boosted ? this.voiceOut(ctx) : ctx.destination);
           source.onended = () => {
             if (!current() || source !== active || attempt !== run) return;
             // stop()/interruption can also produce ended. Only the context's
@@ -695,7 +903,9 @@ export class AudioSystem {
             request.visualStartedAt = 0;
             request.visualVolume = gain.gain.value;
           }
-          this.setState("playing"); diagnostic("buffer.playing");
+          this.setState("playing");
+          if (gate) { if (current()) gate.started(position, buffer.duration); }
+          else diagnostic("buffer.playing");
           timer = setTimeout(() => waiting("blocked", "PlaybackTimeout"), (buffer.duration - offset) * 1000 + 5000);
         } catch (error) { waiting("unavailable", error); }
       };
@@ -711,16 +921,17 @@ export class AudioSystem {
       const attempt = ++run;
       clearTimeout(timer); this.setState("loading");
       diagnostic("buffer.load");
-      timer = setTimeout(() => { if (current() && attempt === run) waiting("unavailable", "RecordingLoadTimeout"); }, 15000);
-      void this.recordingBuffer(key, !!opts.slow, download?.signal).then((decoded) => {
+      timer = setTimeout(() => { if (current() && attempt === run) waiting("unavailable", "RecordingLoadTimeout"); }, gate ? GATE_LOAD_TIMEOUT : 15000);
+      const recording = gate ? gate.load() : this.recordingBuffer(key, !!opts.slow, download?.signal);
+      void recording.then((decoded) => {
         if (!current() || attempt !== run) return;
         clearTimeout(timer); buffer = decoded;
-        this.envelope(envelopeKey, decoded);
+        if (!gate) this.envelope(envelopeKey, decoded);
         start();
       }, (error) => { if (current() && attempt === run) waiting("unavailable", error); });
     };
     request.retry = () => { if (buffer) start(); else load(); };
-    request.fallback = () => { cleanup(); this.speakFallback(request, text, opts); };
+    if (!gate) request.fallback = () => { cleanup(); this.speakFallback(request, text, opts); };
     load();
   }
 
@@ -1152,7 +1363,7 @@ export class AudioSystem {
   private ac(resume = true) {
     if (!this.ctx || this.ctx.state === "closed") {
       // no window (a game rule run in a unit test): no sound, as on a browser without Web Audio
-      const AC = typeof window === "undefined" ? undefined : window.AudioContext || (window as any).webkitAudioContext;
+      const AC = audioContextConstructor();
       if (!AC) return null;
       this.ctx = new AC();
       if (audioDiagnosticsEnabled()) {

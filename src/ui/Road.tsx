@@ -1,9 +1,12 @@
+import { useEffect, useRef } from "react";
 import { RETURN_TO_ARCADE, useArcade } from "../game/arcade/mode";
 import { useMemo } from "react";
 import { ROAD_EDITION, ROAD_UI as nativeWords } from "../content/road";
 import { speechSupported } from "../convo/speech";
 import { game } from "../game/gameRef";
 import { phraseEntries } from "../game/kit/phrases";
+import { WORD_RIDE_TOUCH } from "../content/word-ride";
+import { useHurryHelp } from "../game/kit/wordRideControls";
 import { DRIVE_SECONDS } from "../game/road/pacer";
 import { roadMissAnchor, roadPointsAnchor, useRoad } from "../game/road/store";
 import { Icon } from "./icons";
@@ -11,7 +14,8 @@ import { HL, L, TL } from "./i18n";
 import { GlossLine } from "./kit/GlossLine";
 import { PhraseChooser } from "./kit/PhraseChooser";
 import { PhraseSave } from "./kit/PhraseSave";
-import { GateKaraoke, GateLabels, WordGateHeader, WordGateResult, WordGateStart } from "./kit/WordGates";
+import { GateLabels, WordGateHeader, WordGateResult, WordGateStart } from "./kit/WordGates";
+import { WordRideTouch } from "./kit/WordRideTouch";
 import "./road.css";
 
 function useRoadWords() {
@@ -63,6 +67,8 @@ function DriveOverlay({ touch }: { touch: boolean }) {
   const sayIt = useRoad((s) => s.sayIt);
   const gateId = useRoad((s) => s.gateId);
   const choosing = useRoad((s) => s.choosing);
+  const hurryAvailable = useRoad((s) => s.hurryAvailable);
+  const usedHurry = useHurryHelp((state) => state.used);
   const roadAnswer = useRoad((s) => s.answer);
   const points = useRoad((s) => s.pointsPop);
   const checkpoints = useRoad((s) => s.checkpointsPassed);
@@ -70,9 +76,16 @@ function DriveOverlay({ touch }: { touch: boolean }) {
   const remaining = useRoad((s) => s.remaining);
   const streak = useRoad((s) => s.streak);
   const ghost = useRoad((s) => s.ghost);
+  const cue = useRoad((s) => s.cue);
   const way = useRoad((s) => s.way);
+  const brakePointer = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (brakePointer.current === null) return;
+    brakePointer.current = null;
+    game?.hold(false);
+  }, [touch]);
   return <>
-    <WordGateHeader game="road" words={words} {...{ prompt, sayIt, feedback, remaining, streak }} showHint={remaining >= 147}
+    <WordGateHeader game="road" words={words} phrases={way === "phrases"} {...{ prompt, cue, sayIt, feedback, remaining, streak }} showHint={remaining >= 147}
       home={done} replay={() => act("replay")}
       timerMark={checkpoints > 0 && <i key={checkpoints} className="road-checkpoint-count" aria-hidden="true">{checkpoints}/2</i>}
       progressLine={<span className="road-progress" aria-hidden="true">
@@ -89,8 +102,23 @@ function DriveOverlay({ touch }: { touch: boolean }) {
     {points && <div className="road-points-anchor" ref={pointsAnchor} aria-hidden="true">
       <b key={points.gateId} className="road-points-pop">+{points.amount}</b>
     </div>}
-    {way === "phrases" && <GateKaraoke mode="road" wrong={words.wrong} />}
-    {!touch && <div className="road-controls">{L(words.controls)}</div>}
+    <WordRideTouch mode="road" act={act} touch={touch} hurryAvailable={hurryAvailable}>
+      <button type="button" className="road-icon" data-pad-aux aria-label={L(words.horn)} onClick={() => act("horn")}><Icon name="horn" size={23} /></button>
+      <button type="button" className="road-icon ride-brake" aria-label={L(words.drift)}
+        onPointerDown={(event) => {
+          if (event.button !== 0 || brakePointer.current !== null) return;
+          event.preventDefault();
+          brakePointer.current = event.pointerId;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          game?.hold(true);
+        }} onLostPointerCapture={(event) => {
+          if (brakePointer.current !== event.pointerId) return;
+          brakePointer.current = null;
+          game?.hold(false);
+        }}>{L(words.drift)}</button>
+    </WordRideTouch>
+    {!touch ? <div className="road-controls">{L(words.controls)} · {L("↑ – greičiau")}</div>
+      : !usedHurry && remaining >= DRIVE_SECONDS - 3 && <p className="road-controls" data-ride-gesture>↑ {WORD_RIDE_TOUCH.faster}</p>}
   </>;
 }
 

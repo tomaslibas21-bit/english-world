@@ -47,13 +47,14 @@ import { covers } from "./talkShot";
 import { npcVoice } from "../content/voices";
 import { isRuinsChat } from "../content/ruinsChats";
 import { ruinsTalkReferent } from "./world/talkNatural";
-import { PHOTO_WALK_SITUATION } from "../content/photo-walk-lines";
+import { PHOTO_WALK_NPC, PHOTO_WALK_SITUATION } from "../content/photo-walk-lines";
 import { SURF_SPOT } from "./world/surf";
 import { RoadEntry, walkEdge } from "./road/entry";
 import { isPlayWay, playWay, setPlayWay, type PlayWay, type WordGame } from "./road/save";
 import { SEA_EDITION } from "../content/sea";
 import { SeaEntry, seaReturn, cameraPose, crossingPose, RETURN_SETTLE, RETURN_SPEED, type SeaHandoff } from "./sea/entry";
 import { TownQuests } from "./photowalk/mode";
+import { photoSightline } from "./photowalk/finder";
 import { useTownQuests, type Destination } from "./photowalk/store";
 import { isTownQuest, type PhotoSpot } from "../content/townQuests";
 import { useSurf } from "./surf/store";
@@ -147,7 +148,7 @@ export type { GameApi } from "./gameRef";
 
 const CAVE_TREE_AT = TREES[1];
 
-type WalkTarget = { kind: "library" | "library-seat" | "npc" | "door" | "exit" | "point" | "cave-entry" | "glyph" | "tree"; id?: string; bookId?: string; guided?: boolean; onward?: boolean; place?: { id: WalkPlace; enterBuilding: boolean }; directions?: Destination | null };
+type WalkTarget = { photoHeading?: number; kind: "library" | "library-seat" | "npc" | "door" | "exit" | "point" | "cave-entry" | "glyph" | "tree"; id?: string; bookId?: string; guided?: boolean; onward?: boolean; place?: { id: WalkPlace; enterBuilding: boolean }; directions?: Destination | null };
 type GuideTarget = WalkTarget & { x: number; z: number; person?: { x: number; z: number } };
 type GuideMode = "objective" | "cave";
 
@@ -755,17 +756,13 @@ export class Game implements GameApi {
     };
     this.modes.register(createSurfMode(host, (outfit) => this.dressPlayer(outfit)));
     this.modes.register(this.taxi = createTaxiMode(host));
-    const colectivoPhoto = new THREE.Vector3();
     this.modes.register(this.quests = new TownQuests(host, {
       spots: this.town.photoSpots.concat(this.ambient.traffic.filter((car) => car.kind === "colectivo").map((car): PhotoSpot => ({
         id: "colectivo",
         get x() { return car.mesh.position.x; },
         get y() { return car.mesh.position.y + 1.35; },
         get z() { return car.mesh.position.z; },
-        visible: () => car.mesh.visible && !!car.whole && this.field.free(
-          colectivoPhoto.copy(car.mesh.position).addScaledVector(THREE.Object3D.DEFAULT_UP, 1.35),
-          this.rig.cam.position, 0, 0, 0, 0, 0,
-        ) === 1,
+        visible: () => car.mesh.visible && !!car.whole,
       })), this.rides.list.filter((ride) => ride.id === "muelle" || ride.id === "playa").map((ride): PhotoSpot => ({
         id: "lancha",
         get x() { return ride.mesh.position.x; },
@@ -773,8 +770,8 @@ export class Game implements GameApi {
         get z() { return ride.mesh.position.z; },
         visible: () => ride.mesh.visible,
       }))),
-      walking: () => this.questAvailable() && this.zone.id === "town" && this.rig.mode === "follow",
       available: () => this.questAvailable(),
+      cameraReady: () => this.rig.mode === "follow",
       zone: () => this.zone.id,
       guide: (id) => {
         const door = this.town.doors.find((door) => door.loc === id);
@@ -785,7 +782,17 @@ export class Game implements GameApi {
           this.pathT = 0;
         }
       },
-      actor: () => this.npcs.find(({ id }) => this.quests.handlesNpc(id))?.ch,
+      guidePhoto: ({ x, z, rot }) => {
+        this.leaveBench();
+        this.walkTo(x, z, { kind: "point", id: "photowalk", photoHeading: rot, guided: true });
+        this.pathT = 0;
+      },
+      walkable: (x, z) => z >= SHORE.limit
+        && this.zone.nav.free(this.zone.nav.idx(x, z)),
+      visible: (camera, spot) => photoSightline(camera, spot, (x, y, z) => this.field.solidAt(x, y, z)),
+      returnTo: () => this.npcs.find(({ id }) => id === PHOTO_WALK_NPC)?.approach,
+      actor: () => this.npcs.find(({ id, ch }) =>
+        this.quests.handlesNpc(id) && ch.root.visible && ch.root.position.distanceTo(this.player.root.position) < 8)?.ch,
     }));
     if (THEME.roomExtras.cantina) {
       this.modes.register(this.arcade = new ArcadeMode(host, {
@@ -1803,7 +1810,10 @@ export class Game implements GameApi {
     if (k === "m") st.setHud({ panel: "map" });
     if (k === "j") st.setHud({ panel: "journal" });
     if (k === "p") st.setHud({ panel: "phone" });
-    if (k === "g") this.autoWalkToObjective();
+    if (k === "g") {
+      if (this.quests.guiding && this.zone.id !== CAVE_ZONE) this.quests.guideCurrent();
+      else this.autoWalkToObjective();
+    }
     if ((k === "r" || e.code === "KeyR") && !e.ctrlKey && !e.metaKey && !e.altKey) {
       if (st.hud.glyph?.solved && !st.hud.glyph.expanded && this.cave) {
         e.preventDefault();
@@ -4013,7 +4023,8 @@ export class Game implements GameApi {
     if (this.caveLure && !this.zone.interior) this.caveLure.userData.tick(this.t, this.player.root.position.x, this.player.root.position.z);
     this.modes.tick(dt, !this.zone.interior && !talking && !this.wild && !this.flight);
     this.guidance.visible = !talking && !mode && !this.flight && !this.cave?.readerBlocking
-      && this.stoneFraming === undefined && !this.caveWalkShotUntil;
+      && this.stoneFraming === undefined && !this.caveWalkShotUntil
+      && (!this.quests.guiding || this.zone.id === CAVE_ZONE || this.autoTarget?.id === "photowalk" || !!this.autoTarget?.directions);
     this.guidance.group.visible = this.guidance.visible;
     this.guidance.update(dt, this.wild?.floor ?? (this.zone.interior ? undefined : floorY));
     // guidance path (throttled)
@@ -4021,7 +4032,7 @@ export class Game implements GameApi {
     if (this.pathT <= 0 && !talking && !mode) {
       this.pathT = 0.5;
       const route = this.routeVisualTarget();
-      const tgt = route ?? this.guidanceTarget();
+      const tgt = route ?? (this.quests.guiding && this.zone.id !== CAVE_ZONE ? null : this.guidanceTarget());
       const p = this.player.root.position;
       if (tgt && Math.hypot(tgt.x - p.x, tgt.z - p.z) > 2.2) {
         this.guidance.setPath(route ? [[p.x, p.z], ...this.autoPath!] : this.zone.nav.path(p.x, p.z, tgt.x, tgt.z));
@@ -4970,6 +4981,10 @@ export class Game implements GameApi {
     if (t?.kind === "door" && t.id) { this.enterDoor(t.id, this.resumeObjectiveWalk(t)); return; }
     this.guidedWalk = null;
     if (!t) return;
+    if (t.photoHeading !== undefined) {
+      this.heading = this.rig.yaw = this.player.root.rotation.y = t.photoHeading;
+      this.rig.snap();
+    }
     // The walk to Inés ends at her hut prompt so the learner opens the invitation.
     if (t.kind === "npc" && t.id && t.id !== cenoteGuide?.npc) this.talkTo(t.id);
     else if (t.kind === "library" && t.id) this.libraryAction(t.id, t.bookId);
@@ -5340,7 +5355,9 @@ export class Game implements GameApi {
     }
     const mm = st.hud.minimap, zone = this.zone.id;
     const quest = this.cave ? this.objectiveTarget("cave") : null;
-    const marker = this.routeVisualTarget() ?? (this.cave || o?.followUp ? this.guidanceTarget() : tgt);
+    const objectiveMarker = this.quests.guiding && zone !== CAVE_ZONE ? null
+      : (this.cave || o?.followUp ? this.guidanceTarget() : tgt);
+    const marker = this.routeVisualTarget() ?? objectiveMarker;
     const gates = this.cave ? this.caveGates : undefined;
     if (Math.abs(mm.px - p.x) > 0.3 || Math.abs(mm.pz - p.z) > 0.3 || Math.abs(mm.heading - this.heading) > 0.05 ||
       mm.zone !== zone || mm.targetX !== marker?.x || mm.targetZ !== marker?.z ||

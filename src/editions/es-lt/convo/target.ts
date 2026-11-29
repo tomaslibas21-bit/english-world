@@ -17,8 +17,8 @@ type NpParts = ES.NpParts;
 
 /** A gloss placeholder carries its Lithuanian case: {X:acc}, {X.np:gen}. */
 export const PH_LT = /\{([A-Za-z_]\w*)(?:\.(np|the|pl|bare))?:(nom|gen|dat|acc|ins|loc)\}/;
-/** Agreement in the gloss: {puikus@X:nom}, {jis@X:acc:pl}. */
-export const PH_AGREE = /\{([a-ząčęėįšųūž]+)@([A-Za-z_]\w*):(nom|gen|dat|acc|ins|loc)(?::(pl))?\}/g;
+/** Agreement in the gloss: {puikus@X:nom}, {jis@X:acc:pl}, or {jis@X:acc?jį} with a fallback. */
+export const PH_AGREE = /\{([a-ząčęėįšųūž]+)@([A-Za-z_]\w*):(nom|gen|dat|acc|ins|loc)(?::(pl))?(?:\?([\p{L}]+))?\}/gu;
 
 const ltGender = (e: EntityDef): Gender => (e.ltG ?? "m");
 

@@ -13,6 +13,7 @@ import { ModeDialogue } from "../kit/dialogue";
 import type { ModeFrame, ModeInput } from "../kit/modes";
 import { PhraseRun } from "../kit/phrases";
 import { PadButton } from "../padButtons";
+import { WordRideControls } from "../kit/wordRideControls";
 import type { Ride } from "../rides/Rides";
 import { CAR_SEATS } from "../rides/shapes";
 import type { SpeedFeel } from "../rides/speedFeel";
@@ -22,12 +23,12 @@ import { TAXI } from "../world/layout";
 import type { RoadHost, WalkEdge } from "./entry";
 import { Gate, LANE_PAINT } from "./gates";
 import { ghostAt, GhostRecorder, readBest, saveBest, type Pose } from "./ghost";
-import { gateFeedback as feedbackClock, startCue } from "./gateAudio";
+import { gateFeedback as feedbackClock, preloadGatePrompts, preloadGateRun, startCue } from "./gateAudio";
 import { karaoke } from "./karaoke";
 import { Lift } from "./lift";
 import { gateFeedback } from "./phraseEntries";
 import { loadPhrasePool } from "./phrasePool";
-import { CHOOSE_WINDOW, estimatedGatesLeft, GatePacer, ROAD_BOOST_SECONDS, roadCruise, type GateFeedback } from "./pacer";
+import { CHOOSE_WINDOW, estimatedGatesLeft, GatePacer, HURRY_RECOVERY, ROAD_BOOST_SECONDS, roadCruise, type GateFeedback } from "./pacer";
 import { DRIVE_SECONDS, FIRST_GATE, gateSayItTarget, gateWord, RunScore, keepRunPhrases, loadWordPrompts, practiceResult, rememberRun, runPicker } from "./run";
 import { isPlayWay, playWay, setPlayWay, type PlayWay } from "./save";
 import { FINISH_COAST, ROAD_CHECKPOINTS, RoadLandmark, roadLandmarkDistance } from "./route";
@@ -40,7 +41,6 @@ import type { Prompt, PromptPool } from "./words";
 
 const { driver, id: edition } = ROAD_EDITION;
 const reviewTitle = L(ROAD_UI.title);
-const driveKeys = new Set(["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", " "]);
 const taxiSize = carModelEntry(TAXI.model).collisionBox;
 
 type Run = {
@@ -67,6 +67,7 @@ function rideSize(source: Ride) {
 export async function prepareRoad(host: RoadHost, source: Ride) {
   const [pool] = await Promise.all([loadWordPrompts(), preloadRoadOverlay()]);
   const first = runPicker(pool, edition, "words")([], 18);
+  preloadGatePrompts(first);
   if (first) await preloadBoardFont(first.options);
   return new PreparedRoad(host, source, pool, first);
 }
@@ -129,6 +130,11 @@ export class PreparedRoad {
 
 export class RoadMode {
   private phase: "town" | "briefing" | "loading" | "approach" | "offer" | "depart" | "drive" | "result" | "unavailable" = "town";
+  private controls = this.rideControls();
+
+  private rideControls() {
+    return new WordRideControls((direction) => this.run?.car.nudge(direction), () => this.run?.approach);
+  }
   private source?: Ride;
   private cabinet = false;
   private run?: Run;
@@ -184,7 +190,8 @@ export class RoadMode {
     return true;
   }
 
-  padTick(_input: unknown, pressed: number) {
+  padTick(_input: unknown, pressed: number, _released = 0, _dt = 0, _direction = 0, held = 0) {
+    this.pad(pressed, held);
     if (this.padDriving && (pressed & PadButton.X)) {
       this.action("horn");
       return "horn" as const;
@@ -261,10 +268,11 @@ export class RoadMode {
     if (this.session !== session) return;
     const pick = pool && runPicker(pool, edition, way);
     const first = pick?.([], 18);
+    const gatePick = first && pick && preloadGateRun(pick, first, 18);
     if (first) await preloadBoardFont(first.options);
     if (this.session !== session) return;
-    if (!first || !pick) { this.unavailable(); return; }
-    if (this.driveFromCrest(way, pick, first)) return;
+    if (!first || !gatePick) { this.unavailable(); return; }
+    if (this.driveFromCrest(way, gatePick, first)) return;
     let sedan: CarModel | undefined;
     if (this.cabinet) {
       sedan = await loadCarModel("sedan");
@@ -292,7 +300,7 @@ export class RoadMode {
       ch.update(0.05);
       view.passenger(ch.root);
     }
-    const run = this.newRun(track, view, car, pick, way);
+    const run = this.newRun(track, view, car, gatePick, way);
     this.drive(run);
     this.openGate(run, first);
   }
@@ -319,6 +327,7 @@ export class RoadMode {
 
   private drive(run: Run) {
     this.phase = "drive";
+    this.controls = this.rideControls();
     const tier = tierAtRunStart();
     run.track.setTier(tier);
     run.view.setTier(tier);
@@ -366,6 +375,7 @@ export class RoadMode {
     this.dialogue.update(frame.dt, frame.blocked);
     audio.pauseRideSound("road", frame.blocked);
     if (frame.blocked) {
+      this.controls.releaseTouch();
       if (this.run) this.releaseDrive();
       return;
     }
@@ -392,7 +402,13 @@ export class RoadMode {
     run.track.scheduleFeedback(arch, score.total, car.s);
     view.props.update(run.track, false, true);
     score.show(prompt);
-    useRoad.setState({ prompt, gateId: run.gate.id, choosing: false, answer: undefined, sayIt: score.sayIt.open(gateSayItTarget(prompt)) });
+    useRoad.setState({ prompt, cue: approach.cue, gateId: run.gate.id, choosing: false, hurryAvailable: true, answer: undefined, sayIt: score.sayIt.open(gateSayItTarget(prompt)) });
+  }
+
+  private replayGate(run: Run) {
+    if (!run.gate || !run.approach) return;
+    run.approach.replay = startCue(run.gate.prompt);
+    useRoad.setState({ cue: run.approach.replay });
   }
 
   private driveFeedback(run: Run, dt: number, throttle: number) {
@@ -426,15 +442,19 @@ export class RoadMode {
     const { dt } = frame;
     const ended = score.advance(dt);
     const approach = run.approach;
+    const steering = this.controls.step(frame.x, frame.y);
+    const hurryAvailable = approach?.hurryAvailable ?? false;
+    if (useRoad.getState().hurryAvailable !== hurryAvailable) useRoad.setState({ hurryAvailable });
     const wasChoosing = approach?.cue.end !== undefined;
     approach?.step(dt, car.s + view.bumperOffset);
     if (!wasChoosing && approach?.cue.end !== undefined) useRoad.setState({ choosing: true });
     if (run.replay && approach?.cue.end !== undefined) {
       run.replay = false;
-      if (run.gate) startCue(run.gate.prompt);
+      this.replayGate(run);
     }
     const coast = run.coast;
-    const motion = car.drive(frame, score.elapsed, track, run.target, approach, coast !== undefined);
+    const motion = car.drive({ ...frame, x: steering, y: Math.min(0, frame.y) }, score.elapsed,
+      track, run.target, approach, coast !== undefined, view.bumperOffset);
     // The car retains the chosen lane after the card tap is consumed.
     run.target = undefined;
     run.distance += motion.groundDistance;
@@ -463,13 +483,13 @@ export class RoadMode {
       score.sayIt.close();
       const { prompt, distance } = run.gate;
       const lane = import.meta.env.DEV && run.forced !== undefined
-        ? (run.forced ? prompt.right : (prompt.right + 1) % 3) : laneAt(car.x);
+        ? (run.forced ? prompt.right : (prompt.right + 1) % 3) : car.crossingLane ?? laneAt(car.x);
       run.forced = undefined;
       audio.roadAccent("arch", lane);
       const before = score.points;
       const correct = score.answer(prompt, lane);
       if (correct) {
-        car.boost = ROAD_BOOST_SECONDS;
+        car.boost = approach.hurrying ? HURRY_RECOVERY : ROAD_BOOST_SECONDS;
         view.celebrate(frame.time, distance, lane, LANE_PAINT[lane]);
         ignition = true;
         audio.roadAccent("right", lane, score.streak);
@@ -485,20 +505,21 @@ export class RoadMode {
       if (!correct) feedback.comparison = {
         chosen: options[lane], expected: options[prompt.right], lang: prompt.phrase || prompt.gap ? EDITION.target.split("-")[0] : EDITION.helper,
       };
-      useRoad.setState({ sayIt: undefined, streak: score.streak, choosing: false, answer: { lane, correct },
+      useRoad.setState({ sayIt: undefined, streak: score.streak, choosing: false, hurryAvailable: false, answer: { lane, correct },
         pointsPop: correct ? { amount: score.points - before, gateId: run.gate.id } : undefined,
         feedback });
       run.feedback = feedbackClock("road", prompt, correct, () => {
         const feedback = useRoad.getState().feedback;
         if (feedback) useRoad.setState({ feedback: { ...feedback, correcting: true } });
       });
+      useRoad.setState({ cue: run.feedback.cue });
       if (!ended) this.warmNextPrompt(run);
     } else if (run.feedback?.step(dt)) {
       run.feedback = undefined;
       if (run.missUntil === undefined) useRoad.setState({ feedback: undefined });
     }
     this.updateRoute(run, frame, ended);
-    if (!ended && !run.landmark && !run.feedback && !run.gate && track.feedbackClear(car.s)) this.openGate(run);
+    if (!ended && !run.landmark && !run.feedback && !run.gate && !car.hurrying && track.feedbackClear(car.s)) this.openGate(run);
     if (ignition) {
       run.boostAge = 0;
       audio.roadAccent("boost");
@@ -506,7 +527,7 @@ export class RoadMode {
     // Both road contacts and a missed gate can reduce the car's ground speed this step.
     view.pose(car, this.best && ghostAt(this.best.frames, run.sampledTime, this.ghostPose),
       frame.time, dt, score.streak, roadCruise(score.elapsed), ignition);
-    this.driveFeedback(run, dt, frame.y);
+    this.driveFeedback(run, dt, car.hurryFeel || Math.min(0, frame.y));
     if (view.hasSeatedPlayer) {
       const player = this.host.player();
       player.steer = -car.yaw * 3;
@@ -582,7 +603,6 @@ export class RoadMode {
     const feel = this.host.speedFeel();
     view.render(renderer, width, height, run.gate, feel);
     feel?.presentRoad(view.camera, view.speedFovDelta, view.shakeAmplitude, view.streakCount);
-    karaoke.road.align();
     return true;
   }
 
@@ -592,12 +612,17 @@ export class RoadMode {
     if (input.key === "escape" && !input.repeat) { this.exit(false); return true; }
     if (this.phase !== "drive") return false;
     if (input.key === "h" && !input.repeat) { this.action("horn"); return true; }
-    if (!driveKeys.has(input.key)) return false;
+    if (input.key !== " ") return this.controls.key(input);
     input.keys.add(input.key);
     return true;
   }
 
+  padCancel() { this.pad(0, 0); }
+
+  pad(pressed: number, held: number) { if (this.phase === "drive") this.controls.pad(pressed, held); }
+
   action(name: string, value?: string | boolean) {
+    if (this.phase === "drive") this.controls.action(name, value);
     if (name === "start" && isPlayWay(value)) this.startWay(value);
     if (import.meta.env.DEV && name === "way" && this.phase === "briefing" && isPlayWay(value)) useRoad.setState({ way: value });
     if (name === "choose" && typeof value === "string") this.dialogue.choose(value);
@@ -608,7 +633,7 @@ export class RoadMode {
     if (name === "replay" && this.run?.gate && !this.run.gate.crossed && !this.run.gate.prompt.gap) {
       useRoad.getState().sayIt?.cancel();
       if (this.run.approach?.cue.end === undefined) this.run.replay = true;
-      else startCue(this.run.gate.prompt);
+      else this.replayGate(this.run);
     }
     if (name === "steer" && typeof value === "string" && this.phase === "drive") this.steer(Number(value));
     if (name === "horn" && this.phase === "drive" && this.host.time() - this.hornAt >= 0.36) {
@@ -627,9 +652,10 @@ export class RoadMode {
   startWay(way: PlayWay) {
     if (this.phase !== "briefing" || !this.session || (way === "phrases" && EDITION.id !== "es")) return false;
     if (EDITION.id === "es") useStore.getState().updateProgress((progress) => setPlayWay(progress, edition, "road", way));
-    if (way === "phrases") audio.primeFile();
     const first = this.run?.gate?.prompt;
-    if (way === "words" && this.crest && first) return this.driveFromCrest(way, runPicker(this.crest, edition, way), first);
+    if (way === "words" && this.crest && first) {
+      return this.driveFromCrest(way, preloadGateRun(runPicker(this.crest, edition, way), first, 18), first);
+    }
     const session = this.session;
     void this.begin(session, way).catch((error) => {
       if (this.session !== session) return;

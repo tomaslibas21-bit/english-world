@@ -1,3 +1,4 @@
+import { ContextHint } from "./ContextHint";
 import { useState } from "react";
 import type { ReviewLine } from "./PhraseReview";
 import "./phraseReview.css";
@@ -18,7 +19,7 @@ export default function PhraseReviewBody({ lines, label, targetOnly, targetLang,
         </select>
         <div className="phrase-review-value" lang={targetLang} aria-hidden="true">{line.target}</div>
       </div>}
-      {!targetOnly && <small lang={helperLang}>{line.helper}</small>}
+      {!targetOnly && <><small lang={helperLang}>{line.helper}</small><ContextHint en={line.target} lt={line.helper} /></>}
     </div>
     {line.save}
   </div>;

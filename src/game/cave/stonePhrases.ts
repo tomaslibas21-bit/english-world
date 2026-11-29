@@ -1,3 +1,4 @@
+import { standalonePairs, standaloneGloss } from "../../content/phrase-context";
 import { rand } from "../world/util";
 import * as P from "./plan";
 
@@ -21,11 +22,13 @@ export interface StoneMeanings {
 /** Rebuild the assignments when the lines or recordings arrive, the round starts, or a stone wakes. */
 export function assignStonePhrases({ pool, previous, book, starters, heard, replay, opening, waking, has }: AssignmentInput) {
   const stones = P.CHAMBERS.flatMap((chamber, ci) => chamber.stones.map((stone) => ({ stone, ci })));
-  const borrowable = book.filter((line) => line.sitId !== P.TREE_SIT);
+  const borrowable = standalonePairs(book.filter((line) => line.sitId !== P.TREE_SIT));
+  const greetings = standalonePairs(starters);
   const limit = stones.length + 6;
-  const spare = P.pickPhrases(borrowable, starters, limit, has);
-  const texts = P.pickPhrases(borrowable, starters, limit, () => true);
-  const authored = [...pool.values()];
+  const spare = P.pickPhrases(borrowable, greetings, limit, has);
+  const texts = P.pickPhrases(borrowable, greetings, limit, () => true);
+  const authored = standalonePairs([...pool.values()]);
+  const allowed = new Map(authored.map((line) => [line.id, line]));
   const recorded = authored.filter((line) => has(line.en));
   // Recorded borrowings take priority over text-only authored lines. With no recordings, the authored text makes a round.
   const candidates = recorded.length || spare.length ? recorded : authored;
@@ -36,7 +39,7 @@ export function assignStonePhrases({ pool, previous, book, starters, heard, repl
   const fallback = spare.length ? spare : texts;
   const previousLine = waking ? previous.get(waking) : undefined;
   const picked = stones.map(({ stone, ci }) => {
-    if (opening?.id === stone.id) return opening.phrase;
+    if (opening?.id === stone.id && standaloneGloss(opening.phrase.en, opening.phrase.lt) !== null) return opening.phrase;
     const had = previous.get(stone.id);
     const wakes = stone.id === waking;
     const first = P.firstLine(stone.id);
@@ -48,8 +51,8 @@ export function assignStonePhrases({ pool, previous, book, starters, heard, repl
       if (avoid) id = P.nextLine(lines, ci, heard, [...taken, avoid], Math.random);
       id ??= P.nextLine(lines, ci, heard, taken, Math.random);
     } else if (lines[ci].includes(first)) id = first;
-    if (id) { taken.push(id); return pool.get(id); }
-    if (!wakes && had && fallback.some((line) => line.en === had.en)) return had;
+    if (id) { taken.push(id); return allowed.get(id); }
+    if (!wakes && had) return fallback.find((line) => line.en === had.en);
   });
 
   const used = new Set(picked.flatMap((line) => line ? [line.en] : []));
@@ -63,7 +66,7 @@ export function assignStonePhrases({ pool, previous, book, starters, heard, repl
 
   const meanings: StoneMeanings = {
     preferred: [...phrases.values(), ...candidates, ...spare],
-    extra: [...authored, ...texts, ...starters],
+    extra: [...authored, ...texts, ...greetings],
   };
   return { phrases, lines, meanings };
 }

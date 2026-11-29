@@ -1,3 +1,4 @@
+import { dropsPhrase } from "../../content/phrase-context";
 import type { Sentence } from "../../convo/compose";
 import { cardKey } from "../../state/cards";
 import { glossLine } from "../natTip";
@@ -21,7 +22,8 @@ export function distinctPhrases(entries: readonly PhraseReviewEntry[]): Map<stri
   const distinct = new Map<string, PhraseReviewEntry>();
   for (const entry of entries) {
     const key = cardKey(entry.sentence.en);
-    if (key && !distinct.has(key) && phraseHelper(entry.sentence)) distinct.set(key, entry);
+    const helper = phraseHelper(entry.sentence);
+    if (key && helper && !distinct.has(key) && !dropsPhrase(entry.sentence.en, helper)) distinct.set(key, entry);
   }
   return distinct;
 }

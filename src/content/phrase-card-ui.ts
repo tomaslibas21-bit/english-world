@@ -1,3 +1,4 @@
+import { phraseContext } from "./phrase-context";
 import { L } from "../ui/i18n";
 
 export const PHRASE_CARD_UI = {
@@ -16,3 +17,10 @@ export const PHRASE_CARD_UI = {
   seaSource: L("Atvira jūra"),
   overheardSource: L("Išgirsta gatvėje"),
 } as const;
+
+export function phraseContextHint(target: string, shown: string): string | undefined {
+  const row = phraseContext(target, shown);
+  const hint = row && ("base" in row ? row.base : "needsContext" in row ? row.hint : undefined);
+  if (!row || !hint) return;
+  return "kind" in row && row.kind === "usual" ? L("(įprastai: {hint})", { hint }) : L("(pažod. {hint})", { hint });
+}

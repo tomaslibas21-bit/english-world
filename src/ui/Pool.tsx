@@ -3,7 +3,7 @@ import { Vector3 } from "three";
 import type { Game } from "../game/Game";
 import { game } from "../game/gameRef";
 import { placePoolBubble, poolBubbleTail, type BubbleRect } from "../game/pool/bubble";
-import { poolCalls, POOL_EXIT, type PoolCall } from "../game/pool/calls";
+import { poolCalls, poolCallGloss, POOL_EXIT, type PoolCall } from "../game/pool/calls";
 import { usePool } from "../game/pool/store";
 import { POOL_SITUATION } from "../game/world/pool";
 import { Icon } from "./icons";
@@ -22,7 +22,7 @@ const helpText = {
 const source = { situationId: POOL_SITUATION };
 
 function CallBubble({ name }: { name: PoolCall }) {
-  const { speaker, text, en, lt } = poolCalls[name];
+  const { speaker, text } = poolCalls[name];
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = ref.current!;
@@ -65,7 +65,7 @@ function CallBubble({ name }: { name: PoolCall }) {
     return () => cancelAnimationFrame(frame);
   }, [name, speaker]);
   return <div className="pool-call" ref={ref} data-call={name} data-speaker={speaker} role="status">
-    <strong lang={TL}>{text}</strong><small lang={HL}>{HL === "lt" ? lt : en}</small>
+    <strong lang={TL}>{text}</strong><small lang={HL}>{poolCallGloss(name)}</small>
   </div>;
 }
 

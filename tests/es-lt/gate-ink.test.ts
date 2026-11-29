@@ -1,0 +1,1 @@
+import "../gate-ink.test";

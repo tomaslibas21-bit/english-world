@@ -1,3 +1,4 @@
+import { standaloneSentence } from "../../content/phrase-context";
 import { Vector3, type Object3D } from "three";
 import { NPCS } from "../../content/npcs";
 import { getSituation, loadSituation } from "../../content/situations/catalog";
@@ -116,6 +117,11 @@ export class LoteriaMode implements GameMode {
     framePlayback: true,
     say: (line) => {
       if (!line) return;
+      if (line.key.startsWith("lt_c_") || line.key.startsWith("lt_v_")) {
+        const sentence = standaloneSentence(line.sentence);
+        if (!sentence) return;
+        line = { ...line, sentence };
+      }
       if (!(this.run?.round.faceDown && line.key.startsWith("lt_c_"))) this.run?.review.add(line.sentence);
       if (line.key.startsWith("lt_v_")) loteriaUi({ verse: line, caller: null });
       else if (this.speaker === TONA) loteriaUi({ neighbor: line });
@@ -215,9 +221,10 @@ export class LoteriaMode implements GameMode {
         },
       };
 
-      this.labels = Object.fromEntries(LOTERIA_DECK.map((card) => {
+      this.labels = Object.fromEntries(LOTERIA_DECK.flatMap((card) => {
         const line = conversationLine(SIT, BETO, cardKey(card), LOTERIA_LINES, false);
-        return [card.id, { name: line?.en ?? "", gloss: line?.nat ?? line?.units.map((unit) => unit.lt).join(" ") ?? "", sentence: line ?? undefined }];
+        const sentence = line && standaloneSentence(line);
+        return sentence ? [[card.id, { name: sentence.en, gloss: sentence.nat, sentence }]] : [];
       }));
       this.roundIndex = 0;
       this.seedForCues = 0;
@@ -247,7 +254,8 @@ export class LoteriaMode implements GameMode {
     this.dialogue.cancel();
     this.dialogue.setMic(this.micOn);
     resetLoteriaUi();
-    const round = new LoteriaRoundState(this.roundIndex, this.seed + this.roundIndex);
+    const round = new LoteriaRoundState(this.roundIndex, this.seed + this.roundIndex,
+      LOTERIA_DECK.filter((card) => Object.hasOwn(this.labels, card.id)));
     const shoutSentence = conversationLine(SIT, BETO, shoutKey, LOTERIA_LINES, true)!;
     const run: Run = this.run = {
       round, phase: "opening", busy: true, time: 0, namedAt: 0, coveredAt: Infinity, readyAt: Infinity,
@@ -363,7 +371,9 @@ export class LoteriaMode implements GameMode {
   }
 
   private async sing(run: Run, card: LoteriaCard, replay = false) {
-    if (card.verse && !await this.say(run, `lt_v_${card.id}`, replay)) return false;
+    const key = `lt_v_${card.id}`;
+    const line = card.verse && conversationLine(SIT, BETO, key, LOTERIA_LINES, false);
+    if (line && standaloneSentence(line) && !await this.say(run, key, replay)) return false;
     return this.say(run, cardKey(card), replay);
   }
 

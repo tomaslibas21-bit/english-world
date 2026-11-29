@@ -1,3 +1,5 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { Color, Group, Material, Mesh, PerspectiveCamera } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +10,8 @@ import { audio } from "../../src/game/audio";
 import { OpenSea } from "../../src/game/kit/openSea";
 import { Rides, type RideHost } from "../../src/game/rides/Rides";
 import { pickPrompt } from "../../src/game/road/review";
+import { SeaBoat } from "../../src/game/sea/boat";
+import { CRUISE_SPEED, laneOffset } from "../../src/game/sea/course";
 import { SEA_VIEW } from "../../src/game/sea/look";
 import { prepareSea } from "../../src/game/sea/mode";
 import { SHORE } from "../../src/game/water";
@@ -18,6 +22,7 @@ import { Colliders } from "../../src/game/world/util";
 import { emptyProgress, sitProgress } from "../../src/state/progress";
 import { useStore } from "../../src/state/store";
 import { L } from "../../src/ui/i18n";
+import { WordGateHeader } from "../../src/ui/kit/WordGates";
 
 describe("Puerto Colibrí open water", () => {
   afterEach(() => vi.restoreAllMocks());
@@ -60,6 +65,13 @@ describe("Puerto Colibrí open water", () => {
       expect(ids).toContain(first?.word.situation);
       expect(first?.gap).toBeUndefined();
       expect(first?.options[first.right]).toBe(first?.word.lt);
+      const header = renderToStaticMarkup(createElement(WordGateHeader, {
+        game: "sea", words: SEA_UI, phrases: false, prompt: first, remaining: 150,
+        streak: 0, points: 0, showHint: false, home() {}, replay() {},
+      }));
+      const written = header.match(/class="gate-ink"[^>]*><span lang="es">([\s\S]*?)<\/span><\/div>/)?.[1];
+      expect(written?.replace(/<[^>]+>/g, "")).toBe(first?.word.en);
+      expect(header).toContain(`${L(SEA_UI.points)} <b class="road-points-value">0</b>`);
       const history = pool.listen.slice(0, 7).map((prompt) => ({ prompt, correct: true }));
       expect(history).toHaveLength(7);
       const gap = pickPrompt(pool, [], [], history, 8, Math.random);
@@ -70,6 +82,15 @@ describe("Puerto Colibrí open water", () => {
       useStore.setState({ progress: previous });
     }
   }, 15_000);
+
+  it("glides one lane from a single helm tap without holding the input", () => {
+    const boat = new SeaBoat(40, -82, Math.PI, CRUISE_SPEED);
+    boat.nudge(-1);
+    for (let i = 0; i < 120; i++) boat.drive(1 / 60, 0, 0);
+    expect(boat.lane).toBe(0);
+    expect(boat.x).toBeCloseTo(laneOffset(0));
+    expect(boat.bank).toBeCloseTo(0);
+  });
 
   it("boards all six lanchas and launches each beached one with the learner at the helm", () => {
     const hulls = makeLanchas(), colliders = new Colliders();

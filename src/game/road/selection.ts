@@ -1,3 +1,4 @@
+import { dropsPhrase, standaloneGloss } from "../../content/phrase-context";
 import { needsRoadContext, ROAD_COURTESY, ROAD_GLOSS_CLUSTERS, ROAD_NAMES, ROAD_PHRASE_EQUIVALENTS, ROAD_SKIP } from "../../content/road-vocabulary";
 import { EDITION } from "../../edition";
 import { kindOf, wordKey } from "./wordKinds";
@@ -73,7 +74,7 @@ export function allowedWord(word: Choice, gloss = word.lt, contextual = false) {
 
 export function allowedGap(gap: Gap) {
   const { word, full } = gap, count = wordCount(full.en);
-  return allowedWord(word, word.lt, true) && !(spanish ? ROAD_COURTESY : filler).has(wordKey(word.en)) && contentRoles.has(word.gapKind?.role ?? kindOf(word.en, true)?.role ?? "")
+  return !dropsPhrase(word.en, word.lt) && !dropsPhrase(full.en, full.nat) && allowedWord(word, word.lt, true) && !(spanish ? ROAD_COURTESY : filler).has(wordKey(word.en)) && contentRoles.has(word.gapKind?.role ?? kindOf(word.en, true)?.role ?? "")
     && count >= 4 && count <= 10 && !/[.!?][\s"”]+[\p{L}\p{N}]/u.test(full.en);
 }
 
@@ -114,7 +115,7 @@ export const trivialPhrase = (phrase: Phrase) => {
 export const sentenceType = (text: string) => text.match(/[?!]+[^\p{L}\p{N}]*$/u)?.[0][0] ?? ".";
 
 export function allowedPhrase(phrase: Phrase) {
-  return !ROAD_SKIP.phrases.has(phrase.id);
+  return !ROAD_SKIP.phrases.has(phrase.id) && standaloneGloss(phrase.f, phrase.p, phrase.id) !== null;
 }
 
 export function phraseOptionRank(phrase: Phrase, other: Phrase) {

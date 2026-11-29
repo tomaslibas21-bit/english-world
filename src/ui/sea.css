@@ -1,13 +1,26 @@
 .sea-overlay { position: fixed; inset: 0; color: #fff5df; pointer-events: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .sea-overlay button, .sea-overlay select { pointer-events: auto; }
-.sea-overlay .road-controls {
+.sea-overlay .road-controls { text-align: center; transition: opacity 180ms ease-out; }
+.sea-overlay .road-controls:not([data-ride-gesture]) {
   width: max-content;
   max-width: calc(100% - 32px);
-  text-align: center;
   white-space: normal;
 }
-.sea-mode.has-touch .road-controls { bottom: calc(140px + env(safe-area-inset-bottom)); }
+.sea-overlay .road-controls[data-steered] { opacity: 0; }
+.sea-overlay .road-controls[data-ride-gesture] {
+  top: auto;
+  bottom: calc(138px + env(safe-area-inset-bottom));
+  width: 104px;
+  height: 40px;
+  padding: 5px 6px;
+  font-size: 11px;
+  line-height: 15px;
+}
+.sea-overlay .road-controls[data-ride-gesture] span { display: block; white-space: nowrap; }
 .sea-mode .joy { width: 112px; height: 112px; }
+.sea-overlay .road-meters[data-points] { grid-template-columns: repeat(3, auto); gap: 1px clamp(6px, 1vw, 10px); }
+.sea-overlay .road-points-anchor { transform: translate3d(50vw, 65vh, 0); }
+.sea-lanes { gap: 8px; }
 .sea-unavailable {
   position: absolute;
   bottom: calc(18px + env(safe-area-inset-bottom));
@@ -23,11 +36,6 @@
   color: var(--ink);
   text-align: center;
 }
-/* A phone on its side: the way-back hint sits under the boat, clear of the hull. */
-@media (orientation: landscape) and (max-height: 520px) {
-  .sea-mode.has-touch .road-controls { bottom: calc(12px + env(safe-area-inset-bottom)); }
-}
-
 .sea-crossing-title {
   position: absolute;
   top: calc(100% + 6px);

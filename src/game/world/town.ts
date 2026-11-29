@@ -2640,6 +2640,8 @@ function makePapelPicado(photo: AddPhotoSpot): THREE.Mesh {
   };
   const mesh = new THREE.Mesh(papelMerge(parts, strings), m);
   mesh.name = "papel-picado";
+  // Cut-paper flags and strings never obstruct a photo or pull the walking camera in.
+  mesh.userData.thin = true;
   return mesh;
 }
 

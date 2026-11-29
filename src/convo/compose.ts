@@ -81,10 +81,10 @@ export function compose(src0: SentSrc, vars: Vars, opts: ComposeOpts): Sentence 
   let units: Unit[] = [];
   const sayParts: string[] = [];
 
-  const agreeIn = (s: string) => s.replace(PH_AGREE, (_m, lemma: string, name: string, c: Case, pl?: string) => {
+  const agreeIn = (s: string) => s.replace(PH_AGREE, (_m, lemma: string, name: string, c: Case, pl?: string, fallback?: string) => {
     const b = binding(vars, name);
     const e0 = b ? opts.look(b.id) : undefined;
-    if (!e0) return lemma;
+    if (!e0) return typeof fallback === "string" ? fallback : lemma;
     const e = entityForPlayer(e0, g === "f");
     return agreeGloss(lemma, e, c, !!pl || (b?.qty ?? 1) > 1);
   });

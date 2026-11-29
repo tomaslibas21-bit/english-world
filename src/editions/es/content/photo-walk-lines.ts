@@ -75,7 +75,7 @@ export const PHOTO_WALK_LINES: Record<string, SentSrc[]> = {
     { spain: t("Búscalo | frente a | Correos.", "Look-for-it | in-front-of | Post-Office.", "Look in front of the post office.") })],
   pw_w_pinata: [t("Búscala | en | el | tianguis | del | zócalo.", "Look-for-it | at | the | street-market | of-the | main-square.", "Look at the tianguis in the zócalo.", { flags: { 3: F_TIANGUIS, 5: F_ZOCALO } })],
   pw_w_kiosco: [t("Está | en | medio | del | zócalo.", "It-is | in | middle | of-the | main-square.", "It's in the middle of the zócalo.", { flags: { 4: F_ZOCALO } })],
-  pw_w_colectivo: [t("Búscalo | en | la | avenida Juárez.", "Look-for-it | on | the | avenue Juárez.", "Look on Avenida Juárez.")],
+  pw_w_colectivo: [t("Búscalo | en | la | calle Hidalgo.", "Look-for-it | on | the | street Hidalgo.", "Look on Calle Hidalgo.")],
   pw_w_hammock: [t("Búscala | en | la | playa, | entre | dos | palmeras.", "Look-for-it | on | the | beach, | between | two | palm-trees.", "Look on the beach, between two palm trees.")],
   pw_w_palapa: [t("Hay | muchas | en | la | playa.", "There-are | many | on | the | beach.", "There are lots on the beach.")],
   pw_w_elotes: [t("Búscalo | en | el | zócalo.", "Look-for-it | in | the | main-square.", "Look in the zócalo.", { flags: { 3: F_ZOCALO } })],
@@ -117,9 +117,9 @@ export const PHOTO_WALK_ACCEPT: Record<string, string[]> = {
  *  una / el / la", which it drops). */
 export const PHOTO_THINGS = [
   { id: "lighthouse", icon: "🗼", near: 70, say: ["faro"] },
-  { id: "mailbox", icon: "📮", near: 9, say: ["buzón", "buzon", "buzón de correos"] },
+  { id: "mailbox", icon: "📮", near: 14, say: ["buzón", "buzon", "buzón de correos"] },
   { id: "pinata", icon: "🪅", near: 10, say: ["piñata", "pinata", "piñatas"] },
-  { id: "kiosco", icon: "🎪", near: 18, say: ["kiosco", "quiosco", "kiosko"] },
+  { id: "kiosco", icon: "🎪", near: 22, say: ["kiosco", "quiosco", "kiosko"] },
   { id: "colectivo", icon: "🚐", near: 15, say: ["colectivo", "combi", "microbús", "microbus"] },
   { id: "hammock", icon: "🏝️", near: 10, say: ["hamaca"] },
   { id: "palapa", icon: "🛖", near: 14, say: ["palapa", "palapas"] },
@@ -129,6 +129,96 @@ export const PHOTO_THINGS = [
   { id: "papel", icon: "🎏", near: 18, say: ["papel picado", "banderitas", "papel"] },
   { id: "temple", icon: "🛕", near: 40, say: ["templo", "pirámide", "piramide", "templo maya"] },
 ] as const;
+
+const L = (en: string, lt: string, es: string) => ({ en, lt, es });
+type Copy = ReturnType<typeof L>;
+
+// Use the helper-language cases that fit the finder prompts.
+export const PHOTO_TARGET_NAMES = {
+  lighthouse: {
+    target: "El faro", name: L("Lighthouse", "Švyturys", "El faro"),
+    aim: L("the lighthouse", "švyturį", "el faro"), at: L("the lighthouse", "švyturio", "el faro"),
+    where: L("Look for the lighthouse on the rocks off the east end of the waterfront promenade.", "Ieškok švyturio ant uolų jūroje, ties rytiniu promenados galu.", "Busca el faro en las rocas frente al extremo este del malecón."),
+  },
+  mailbox: {
+    target: "El buzón", name: L("Mailbox", "Pašto dėžutė", "El buzón"),
+    aim: L("the mailbox", "pašto dėžutę", "el buzón"), at: L("the mailbox", "pašto dėžutės", "el buzón"),
+    where: L("Look for the pink mailbox in front of the post office.", "Ieškok rožinės pašto dėžutės priešais paštą.", "Busca el buzón rosa frente a Correos de México."),
+  },
+  pinata: {
+    target: "La piñata", name: L("Piñata", "Pinjata", "La piñata"),
+    aim: L("the piñata", "pinjatą", "la piñata"), at: L("the piñata", "pinjatos", "la piñata"),
+    where: L("Look for the piñata at the street market stall on the north side of the main square.", "Ieškok pinjatos lauko turgaus prekystalyje šiaurinėje centrinės aikštės pusėje.", "Busca la piñata en el puesto de piñatas del tianguis, al norte del zócalo."),
+  },
+  kiosco: {
+    target: "El kiosco", name: L("Bandstand", "Pavėsinė", "El kiosco"),
+    aim: L("the bandstand", "pavėsinę", "el kiosco"), at: L("the bandstand", "pavėsinės", "el kiosco"),
+    where: L("Look for the bandstand in the middle of the main square.", "Ieškok pavėsinės centrinės aikštės viduryje.", "Busca el kiosco en medio del zócalo."),
+  },
+  colectivo: {
+    target: "El colectivo", name: L("Shared minibus", "Maršrutinis mikroautobusas", "El colectivo"),
+    aim: L("the shared minibus", "maršrutinį mikroautobusą", "el colectivo"), at: L("the shared minibus", "maršrutinio mikroautobuso", "el colectivo"),
+    where: L("Watch for a white shared minibus with a colored stripe on Calle Hidalgo.", "Calle Hidalgo gatvėje dairykis balto maršrutinio mikroautobuso su spalvota juosta.", "Busca un colectivo blanco con una franja de color en la calle Hidalgo."),
+  },
+  hammock: {
+    target: "La hamaca", name: L("Hammock", "Hamakas", "La hamaca"),
+    aim: L("the hammock", "hamaką", "la hamaca"), at: L("the hammock", "hamako", "la hamaca"),
+    where: L("Look for the hammock between two palm trees on the beach.", "Ieškok hamako paplūdimyje tarp dviejų palmių.", "Busca la hamaca entre dos palmeras en la playa."),
+  },
+  palapa: {
+    target: "La palapa", name: L("Palm-roof shelter", "Pavėsinė su palmių lapų stogu", "La palapa"),
+    aim: L("the palm-roof shelter", "pavėsinę su palmių lapų stogu", "la palapa"), at: L("the palm-roof shelter", "pavėsinės su palmių lapų stogu", "la palapa"),
+    where: L("Look for a palm-roof shelter on the sand by the waterfront promenade.", "Ieškok pavėsinės su palmių lapų stogu ant smėlio šalia promenados.", "Busca una palapa en la arena, junto al malecón."),
+  },
+  elotes: {
+    target: "El carrito de elotes", name: L("Elote cart", "Kukurūzų vežimėlis", "El carrito de elotes"),
+    aim: L("the elote cart", "kukurūzų vežimėlį", "el carrito de elotes"), at: L("the elote cart", "kukurūzų vežimėlio", "el carrito de elotes"),
+    where: L("Look for the elote cart by the benches on the Avenida Juárez side of the main square.", "Ieškok kukurūzų vežimėlio prie suoliukų toje aikštės pusėje, kuri ribojasi su Avenida Juárez.", "Busca el carrito de elotes y esquites junto a las bancas del zócalo, del lado de la avenida Juárez."),
+  },
+  lancha: {
+    target: "La lancha", name: L("Motorboat", "Motorinė valtis", "La lancha"),
+    aim: L("the motorboat", "motorinę valtį", "la lancha"), at: L("the motorboat", "motorinės valties", "la lancha"),
+    where: L("Look for a motorboat in the water near shore or on the sand.", "Ieškok motorinės valties vandenyje prie kranto arba ant smėlio.", "Busca una lancha en el agua cerca de la orilla o en la arena."),
+  },
+  palm: {
+    target: "La palmera", name: L("Palm tree", "Palmė", "La palmera"),
+    aim: L("the palm tree", "palmę", "la palmera"), at: L("the palm tree", "palmės", "la palmera"),
+    where: L("Look for a palm tree in the main square, along Avenida Juárez, or on the beach.", "Ieškok palmės centrinėje aikštėje, palei Avenida Juárez arba paplūdimyje.", "Busca una palmera en el zócalo, en la avenida Juárez o en la playa."),
+  },
+  papel: {
+    target: "El papel picado", name: L("Cut-paper banners", "Karpytos popierinės vėliavėlės", "El papel picado"),
+    aim: L("the cut-paper banners", "karpytas popierines vėliavėles", "el papel picado"), at: L("the cut-paper banners", "karpytų popierinių vėliavėlių", "el papel picado"),
+    where: L("Look up in the main square. The cut-paper banners hang around the bandstand.", "Centrinėje aikštėje pakelk akis. Aplink pavėsinę kabo karpytos popierinės vėliavėlės.", "Alza la vista en el zócalo. El papel picado cuelga alrededor del kiosco."),
+  },
+  temple: {
+    target: "El templo", name: L("Temple", "Šventykla", "El templo"),
+    aim: L("the temple", "šventyklą", "el templo"), at: L("the temple", "šventyklos", "el templo"),
+    where: L("Look for the Maya temple at the ruins past the west end of the beach.", "Ieškok majų šventyklos griuvėsiuose už vakarinio paplūdimio galo.", "Busca el templo maya en las ruinas, más allá del extremo oeste de la playa."),
+  },
+} as const;
+
+export const PHOTO_GUIDANCE = {
+  far: L("Too far. Move closer.", "Per toli. Prieik arčiau.", "Estás muy lejos. Acércate."),
+  ready: L("Good! Press 📷", "Gerai! Spausk 📷", "¡Bien! Presiona 📷"),
+  shutter: L("Take photo", "Fotografuoti", "Tomar foto"),
+  shutterKey: L("Take photo (C)", "Fotografuoti (C)", "Tomar foto (C)"),
+  blocked: L("Something is in the way. Try moving to the side.", "Kažkas užstoja vaizdą. Paeik į šoną.", "Algo tapa la vista. Muévete hacia un lado."),
+  outside: L("Head back outside to take photos.", "Išeik į lauką, kad galėtum fotografuoti.", "Sal para tomar fotos."),
+  unavailable: L("Get out to take photos.", "Išlipk, kad galėtum fotografuoti.", "Bájate para tomar fotos."),
+  swimming: L("Go ashore to take photos.", "Išlipk į krantą, kad galėtum fotografuoti.", "Sal a la orilla para tomar fotos."),
+  waiting: L("Wait a moment to take photos.", "Palauk akimirką, tada fotografuok.", "Espera un momento para tomar fotos."),
+  finish: L("Bring the photo album back to Renata.", "Nunešk nuotraukų albumą Renatai.", "Llévale el álbum de fotos a Renata."),
+  guide: L("Guide me", "Nuvesk mane", "Guíame"),
+  help: L("Photo walk help", "Fotografavimo pagalba", "Ayuda para tomar fotos"),
+  intro: L("Photograph 12 things and name them in Spanish.", "Nufotografuok 12 dalykų ir pasakyk, kaip jie vadinasi ispaniškai.", "Toma fotos de 12 cosas y di cómo se llaman en español."),
+  dismiss: L("Got it!", "Supratau!", "¡Entendido!"),
+  next: L("Continue the photo walk", "Tęsti fotografavimą", "Seguir tomando fotos"),
+  aim: (name: Copy) => L(`Aim the camera at ${name.en}.`, `Nukreipk fotoaparatą į ${name.lt}.`, `Apunta la cámara hacia ${name.es}.`),
+  partial: (name: Copy) => L(`You can photograph part of ${name.en}.`, `Gali nufotografuoti ir ${name.lt} dalį.`, `Puedes fotografiar solo una parte ${name.es.startsWith("el ") ? `del ${name.es.slice(3)}` : `de ${name.es}`}.`),
+  standKey: (name: Copy) => L(`Press E to stand up, then walk to ${name.en}.`, `Spausk E, kad atsistotum, ir eik prie ${name.lt}.`, `Presiona E para levantarte y acércate ${name.es.startsWith("el ") ? `al ${name.es.slice(3)}` : `a ${name.es}`}.`),
+  seated: (name: Copy) => L(`Stand up and walk to ${name.en}.`, `Atsistok ir eik prie ${name.lt}.`, `Levántate y acércate ${name.es.startsWith("el ") ? `al ${name.es.slice(3)}` : `a ${name.es}`}.`),
+  talkTo: (name: string) => L(`Talk to ${name}`, `Kalbėti · ${name}`, `Hablar con ${name}`),
+} as const;
 
 export const PHOTO_WALK_UI = {
   book: "Renatos nuotraukų albumas",

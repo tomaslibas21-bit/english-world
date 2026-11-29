@@ -1,3 +1,4 @@
+import { standaloneGloss } from "../../content/phrase-context";
 import { HL, L } from "../../ui/i18n";
 import type { Direction } from "./logic";
 import type { PoolVoiceSample } from "../soundscape";
@@ -18,3 +19,8 @@ export const poolCalls = {
 }>;
 
 export type PoolCall = keyof typeof poolCalls;
+
+export function poolCallGloss(key: PoolCall) {
+  const call = poolCalls[key];
+  return standaloneGloss(call.text, HL === "lt" ? call.lt : call.en);
+}
