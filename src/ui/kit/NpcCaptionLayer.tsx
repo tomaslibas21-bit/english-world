@@ -14,6 +14,7 @@ const BLOCKERS = [
   ".surf-top", ".surf-say", ".surf-choices", ".road-header", ".road-gate-card", ".road-karaoke",
   ".gym-header-bar", ".gym-bottom", ".gofish-cue", ".gofish-choices", ".bl-header", ".bl-panel",
   ".barista-cue", ".barista-bottom", ".photo-sheet button", ".photo-clue", ".cinema-steer", ".toast",
+  ".gate-ink", ".road-gap", ".road-icon", ".photo-finder-hint", ".photo-talk-shortcut",
 ].join(", ");
 
 export function NpcCaptionLayer() {

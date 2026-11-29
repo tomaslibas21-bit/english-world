@@ -1,3 +1,4 @@
+import { dropsPhrase, standaloneGloss } from "../../content/phrase-context";
 import { ROUTE } from "../../content/route";
 import { NPCS } from "../../content/npcs";
 import { loadSituation } from "../../content/situations/catalog";
@@ -23,7 +24,7 @@ export type Phrase = {
   units?: readonly { en: string; lt: string }[];
 };
 type GateOptions = { options: readonly string[]; right: number; alternatives?: readonly string[]; practice?: "review" | "firstRetry" | "lastRetry" | "repeat" };
-type WordPrompt = GateOptions & { word: Word; gap?: Gap; phrase?: undefined };
+type WordPrompt = GateOptions & { word: Word; gap?: Gap; phrase?: undefined; optionWords?: ReadonlyMap<string, Choice> };
 type PhrasePrompt = GateOptions & { word: GateWord; phrase: Phrase; optionPhrases?: ReadonlyMap<string, Phrase>; gap?: undefined };
 export type Prompt = WordPrompt | PhrasePrompt;
 export type PromptPool = { listen: readonly Prompt[]; gaps: readonly WordPrompt[]; phrases?: readonly Phrase[]; reserve?: readonly WordPrompt[] };
@@ -237,13 +238,23 @@ function meanings(words: readonly Choice[]) {
   return byEnglish;
 }
 
-const listenGloss = (word: Choice) => {
-  const gloss = word.hearLt === undefined ? word.lt : word.hearLt;
+const computeListenGloss = (word: Choice) => {
+  const source = standaloneGloss(word.en, word.lt);
+  if (source === null || word.hearLt === null) return null;
+  const gloss = source !== word.lt ? source : standaloneGloss(word.en, word.hearLt ?? word.lt);
   if (!gloss) return gloss;
   if (length(gloss) === 1) return gloss.toLocaleLowerCase("lt");
   if (/^\p{Lu}/u.test(word.lt) && length(word.lt) > 1) return gloss[0].toLocaleUpperCase("lt") + gloss.slice(1);
   return gloss;
 };
+const listeningGlosses = new WeakMap<Choice, string | null>();
+function listenGloss(word: Choice): string | null {
+  const cached = listeningGlosses.get(word);
+  if (cached !== undefined) return cached;
+  const gloss = computeListenGloss(word);
+  listeningGlosses.set(word, gloss);
+  return gloss;
+}
 const matchKind = (word: Choice, gap: boolean) => gap ? word.gapKind ?? kindOf(word.en, true)
   : hearKind(word.en, listenGloss(word) ?? word.lt, word.kind);
 
@@ -287,7 +298,7 @@ export function wordPrompts(pool: Pool) {
     const roles = new Map<string, Choice[]>();
     for (const word of allHear) {
       const role = matchKind(word, gap)?.role;
-      if (!role || !allowedWord(word)) continue;
+      if (!role || (gap && dropsPhrase(word.en, word.lt)) || !allowedWord(word)) continue;
       const words = roles.get(role) ?? [];
       words.push(word);
       roles.set(role, words);
@@ -298,10 +309,14 @@ export function wordPrompts(pool: Pool) {
   const listen = (words: readonly Word[]): WordPrompt[] => words.flatMap((word) => {
     const lt = listenGloss(word);
     if (!lt || !allowedWord(word, lt)) return [];
-    const alternatives = distractors(word, hearRoles.get(matchKind(word, false)?.role ?? "") ?? [], false, hearMeanings, owned)
-      .slice(0, 12).map((w) => listenGloss(w)!);
-    if (alternatives.length < 2) return [];
-    return [{ word: { ...word, lt }, options: [lt, ...alternatives.slice(0, 2)], alternatives, right: 0 }];
+    const choices = distractors(word, hearRoles.get(matchKind(word, false)?.role ?? "") ?? [], false, hearMeanings, owned).slice(0, 12);
+    if (choices.length < 2) return [];
+    const optionWords = new Map(choices.map((choice) => {
+      const gloss = listenGloss(choice)!;
+      return [gloss, { ...choice, lt: gloss }] as const;
+    }));
+    const alternatives = [...optionWords.keys()];
+    return [{ word: { ...word, lt }, options: [lt, ...alternatives.slice(0, 2)], alternatives, optionWords, right: 0 }];
   });
   const standalone = listen(pool.words.filter((word) => !word.inContext));
   const gaps: WordPrompt[] = pool.gaps.flatMap((gap) => {

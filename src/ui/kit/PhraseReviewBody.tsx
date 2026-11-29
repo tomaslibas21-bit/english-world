@@ -1,3 +1,4 @@
+import { ContextHint } from "./ContextHint";
 import { useMemo, useState, type ReactNode } from "react";
 import type { PhraseReviewEntry, PhraseReviewLabels, ReviewOptions, reviewLine } from "./PhraseReview";
 import "./phraseReview.css";
@@ -10,7 +11,7 @@ export function ReviewRow({ line, children, targetLang = "en", helperLang = "lt"
   return <div className="phrase-review-row">
     {children ?? <div className="phrase-review-line">
       <div lang={targetLang}>{line.target}</div>
-      <small lang={helperLang}>{line.helper}</small>
+      <><small lang={helperLang}>{line.helper}</small><ContextHint en={line.target} lt={line.helper} /></>
     </div>}
     {line.save}
   </div>;
@@ -45,7 +46,7 @@ export default function PhraseReviewBody({ entries, labels, prepare, targetLang 
         {select}
         <div className="phrase-review-value" lang={targetLang} aria-hidden="true">{line.target}</div>
       </div>}
-      {!targetOnly && <small lang={helperLang}>{line.helper}</small>}
+      {!targetOnly && <><small lang={helperLang}>{line.helper}</small><ContextHint en={line.target} lt={line.helper} /></>}
     </div> : targetOnly ? <div className="phrase-review-line" lang={targetLang}>{line.target}</div> : undefined}
   </ReviewRow>;
 }

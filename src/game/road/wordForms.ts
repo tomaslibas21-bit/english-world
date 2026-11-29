@@ -1,3 +1,4 @@
+import { phraseContext } from "../../content/phrase-context";
 import { NPCS } from "../../content/npcs";
 import type { EntityDef } from "../../content/types";
 import { splitUnits } from "../../convo/compose";
@@ -42,6 +43,8 @@ export class RoadWordForms {
   isName(text: string) { return this.proper.has(wordKey(text)); }
 
   hear(en: string, lt: string, kind: WordKind | undefined, contextual: boolean) {
+    const reviewed = phraseContext(en, lt);
+    if (reviewed) return "base" in reviewed ? reviewed.base : null;
     const key = wordKey(en), gloss = wordKey(lt);
     const fromTable = (english: string, lithuanian: string) => this.table.get(`${english}|${lithuanian}`);
     const entity = fromTable(key, gloss);

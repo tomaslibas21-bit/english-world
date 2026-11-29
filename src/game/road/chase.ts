@@ -9,7 +9,7 @@ const WIDTH_BAND = 0.015;
 
 type ProjectedCar = { roof: Vector3; width: number; horizonY: number };
 
-class ChaseSpring {
+export class ChaseSpring {
   private value = NaN;
   private speed = 0;
 
@@ -29,7 +29,7 @@ class ChaseSpring {
 
 export type ChaseMotion = {
   pace: number; boost: number; lift: number; steer: number;
-  punch: number; hit: number; reduced: boolean; slingshot?: number; landingRoll?: number;
+  punch: number; hit: number; reduced: boolean; hurry?: number; slingshot?: number; landingRoll?: number;
 };
 
 export const SLINGSHOT_HOLD = 0.60;
@@ -80,7 +80,8 @@ export class RoadChase {
     const fovBase = Math.max(60, MathUtils.radToDeg(2 * Math.atan(Math.tan(degToRad(47 / 2)) / aspect)));
     const pace = clamp(motion.pace, 0, 1);
     const strength = motion.reduced ? 1 / 3 : 1;
-    this.speedFovDelta = (8 * pace + 7 * motion.boost + 3 * smoothstep(motion.lift, 0.04, 0.55)) * strength;
+    const rush = Math.max(7 * motion.boost, 9 * (motion.hurry ?? 0));
+    this.speedFovDelta = (8 * pace + rush + 3 * smoothstep(motion.lift, 0.04, 0.55)) * strength;
     cam.aspect = aspect;
     cam.fov = fovBase + this.speedFovDelta;
     const vertical = Math.tan(degToRad(cam.fov / 2));

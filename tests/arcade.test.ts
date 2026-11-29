@@ -46,7 +46,7 @@ it("keeps walkable cabinet approaches and shows the cabinet from the doorway sid
   modes.register(new ArcadeMode({} as ModeHost, { here: () => true } as ConstructorParameters<typeof ArcadeMode>[1]));
   const game: Game = Object.assign(Object.create(Game.prototype), {
     zone: { id: "pool-hall", interior: room }, player: { root }, npcs: [], staff: [], hop: { air: false }, diveK: 0,
-    rides: { riding: null }, modes, caveGuide: { questTarget: () => null }, objectiveTarget: () => null,
+    rides: { riding: null }, modes, quests: { guiding: false }, caveGuide: { questTarget: () => null }, objectiveTarget: () => null,
     routeVisualTarget: () => null, heading: 0, saveT: 5,
   });
   const before = useStore.getState().hud;

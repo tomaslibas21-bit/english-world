@@ -1,3 +1,4 @@
+import { standaloneSentence } from "../../content/phrase-context";
 import { compose, type Sentence } from "../../convo/compose";
 import { rand } from "../world/util";
 import { loadSituation } from "../../content/situations/catalog";
@@ -11,9 +12,9 @@ export function createStoneLibrary(sitId: string, chambers: readonly Chamber[]) 
   let cached: Promise<readonly StonePhrase[][]> | undefined;
   return () => cached ??= loadSituation(sitId).then((def) => {
     if (!def) throw new Error(sitId);
-    return chambers.map((chamber, i) => def.hints[stoneGroup(chamber.id)].items.map((item) => {
-      const s = compose(item.s, {}, { look: () => undefined });
-      return { id: item.id, chamber: i, en: s.say, lt: s.nat, s };
+    return chambers.map((chamber, i) => def.hints[stoneGroup(chamber.id)].items.flatMap((item) => {
+      const s = standaloneSentence(compose(item.s, {}, { look: () => undefined }));
+      return s ? [{ id: item.id, chamber: i, en: s.say, lt: s.nat, s }] : [];
     }));
   }).catch((error) => { cached = undefined; throw error; });
 }

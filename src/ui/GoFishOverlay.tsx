@@ -1,3 +1,4 @@
+import { standaloneGloss } from "../content/phrase-context";
 import { GameExit } from "./kit/GameExit";
 import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { BARISTA_UI } from "../content/barista";
@@ -29,9 +30,11 @@ const source = { situationId };
 export function PictureCard({ word, picture }: { word: GoFishWord; picture?: string }) {
   const [loaded, setLoaded] = useState<string>();
   const [failed, setFailed] = useState<string>();
+  const gloss = standaloneGloss(word.en, word.lt);
   const showPicture = !!picture && loaded === picture && failed !== picture;
+  if (gloss === null) return null;
   return <span className="gofish-word" style={{
-    "--en-label-units": labelUnits(word.en), "--lt-label-units": labelUnits(word.lt),
+    "--en-label-units": labelUnits(word.en), "--lt-label-units": labelUnits(gloss),
   } as CSSProperties}>
     <span className="gofish-art" aria-hidden="true">
       {!showPicture && word.icon}
@@ -39,7 +42,7 @@ export function PictureCard({ word, picture }: { word: GoFishWord; picture?: str
         onLoad={() => setLoaded(picture)} onError={() => setFailed(picture)} />}
     </span>
     <strong lang="en">{word.en}</strong>
-    <small lang="lt">{word.lt}</small>
+    <small lang="lt">{gloss}</small>
   </span>;
 }
 
