@@ -32,7 +32,6 @@ import { Notebook } from "./Notebook";
 import { Toasts } from "./Toasts";
 import { HL, L, Lx, TL } from "./i18n";
 import { EDITION } from "../edition";
-import { audioCheckTap, toggleAudioCheck } from "../convo/audioCheck";
 import { chooseVariety, loadVariety } from "../state/variety";
 import { courseGuideUrl, setSectionHelp, useSectionHelp } from "./sectionHelp";
 import { COACH_STEPS, coach } from "../game/coach";
@@ -504,23 +503,10 @@ function Settings({ close }: { close: () => void }) {
   const set = useStore((st) => st.setSettings);
   const profile = useStore((st) => st.progress.profile);
   const [local, setLocal] = useState<LocalAvailability | "…">("…");
-  const audioCheckTaps = useRef<number[]>([]);
-  const reloading = useRef(false);
-  const tapTitle = () => {
-    if (reloading.current) return;
-    const gesture = audioCheckTap(audioCheckTaps.current, performance.now());
-    audioCheckTaps.current = gesture.taps;
-    if (!gesture.toggle) return;
-    const enabled = toggleAudioCheck(() => localStorage);
-    if (enabled === null) return;
-    reloading.current = true;
-    useStore.getState().toast({ kind: "info", title: enabled ? L("Garso patikra įjungta") : L("Garso patikra išjungta"), ms: 1000 });
-    setTimeout(() => location.reload(), 1000);
-  };
   useEffect(() => { void refreshLocalState().then(setLocal); }, []);
   return (
     <div className="sheet narrow">
-      <SheetHead icon="settings" title={L("Nustatymai")} close={close} onTitleClick={tapTitle} />
+      <SheetHead icon="settings" title={L("Nustatymai")} close={close} />
       <div className="sheet-body settings-grid">
         <Toggle on={showHelp} onChange={setSectionHelp} label={L("Rodyti pagalbos klaustukus")} sub={L("Trumpa pagalba prie žaidimo ir pokalbių. Išsamų gidą gali atidaryti bet kada.")} />
         {courseGuideUrl() && <a className="btn soft" href={courseGuideUrl()} target="_blank" rel="noopener noreferrer">{L("Naudojimo gidas")} <Icon name="arrowRight" size={18} /></a>}

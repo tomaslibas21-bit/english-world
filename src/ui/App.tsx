@@ -21,13 +21,16 @@ import { L } from "./i18n";
 import { audio } from "../game/audio";
 import { radio } from "../radio";
 import { bindLibraryBookFM } from "./libraryBookFM";
-import { AudioDiagnostics } from "./AudioDiagnostics";
+import { AUDIO_CHECK_KEY } from "../convo/audioCheck";
 import { Loading } from "./Loading";
 import { startPlayStats } from "../state/playStats";
 import type { PlayWay } from "../game/road/save";
 import { useSurf } from "../game/surf/store";
 import { useTownQuests } from "../game/photowalk/store";
 
+
+// The phone sound check („Garso patikra“) is retired: clear an opt-in still saved on a device.
+try { localStorage.removeItem(AUDIO_CHECK_KEY); } catch { /* storage blocked */ }
 export function App() {
   const screen = useStore((s) => s.screen);
   const textSize = useStore((s) => s.settings.textSize);
@@ -44,8 +47,8 @@ export function App() {
     if (!mode) state.setScreen("title");
     if (state.settings.onDevice) void refreshLocalState();
   }, []);
-  if (!mode) return <><Title onPlay={() => setMode(useStore.getState().settings.play)} /><Toasts /><AudioDiagnostics /></>;
-  return <>{mode === "light" ? <LightPlay /> : <Play onBack={() => { useStore.getState().setScreen("title"); setMode(null); }} />}<NpcCaptionLayer /><AudioDiagnostics /></>;
+  if (!mode) return <><Title onPlay={() => setMode(useStore.getState().settings.play)} /><Toasts /></>;
+  return <>{mode === "light" ? <LightPlay /> : <Play onBack={() => { useStore.getState().setScreen("title"); setMode(null); }} />}<NpcCaptionLayer /></>;
   void screen;
 }
 
