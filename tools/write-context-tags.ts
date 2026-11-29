@@ -8,7 +8,7 @@ type Edition = "mh" | "pc-en" | "pc-lt";
 type Pair = { target: string; shown: string };
 type Row = Pair & { key: string };
 type Lemma = Row & { base: string; pos: string; confidence: "high" | "low" };
-type Decision = Row & { action: "tag" | "keep" | "drop"; kind: ContextKind; hint: string };
+type Decision = Row & { action: "tag" | "keep" | "drop" | "base"; kind: ContextKind; hint: string };
 type Entry = Row & { decision: ContextDecision };
 const editions = ["mh", "pc-en", "pc-lt"] as const;
 
@@ -129,9 +129,13 @@ export function writeContextTags(root: string, edition: Edition, contextPair: (t
       kept.add(pairOf(row));
       review(row);
     }
-    else entries.push({ ...fixed, decision: row.action === "drop" ? { drop: true } : {
-      needsContext: true, kind: row.kind, hint: row.hint,
-    } });
+    else if (row.action === "base") {
+      entries.push({ ...fixed, decision: { base: row.hint } });
+    } else {
+      entries.push({ ...fixed, decision: row.action === "drop" ? { drop: true } : {
+        needsContext: true, kind: row.kind, hint: row.hint,
+      } });
+    }
   }
   for (const row of tsv<Lemma>(join(reviewDir, `lemmas-${edition}.tsv`))) {
     if (!explicit.has(pairOf(row))) entries.push({ ...row, decision: lemmaDecision(row, edition, tokens) });

@@ -1,5 +1,38 @@
 {
   "byKey": {
+    "pc-lt:pair:11c7adf18c25bf7830ba": {
+      "base": "džiazas"
+    },
+    "pc-lt:pair:5f91834bcae401178832": {
+      "base": "įprastas dalykas"
+    },
+    "pc-lt:pair:82d1bb91f7fa547fde7c": {
+      "base": "kelias"
+    },
+    "pc-lt:pair:306f8cafc67bc4851173": {
+      "base": "virtuvė"
+    },
+    "pc-lt:pair:ae464f01158a5231b578": {
+      "base": "eilė"
+    },
+    "pc-lt:pair:f0d08e4e0ba1eea673aa": {
+      "base": "eilė"
+    },
+    "pc-lt:pair:0382ec5e67c7d67b92d9": {
+      "base": "nuotrauka"
+    },
+    "pc-lt:pair:34c9c96d34eeb51c90b2": {
+      "base": "nuotrauka"
+    },
+    "pc-lt:pair:afe526260f8612e31ec2": {
+      "base": "krevetė"
+    },
+    "pc-lt:pair:8f6f9732c770ffa6dd9d": {
+      "base": "krevetė"
+    },
+    "pc-lt:pair:1801d84d25296ec8a03c": {
+      "base": "takas"
+    },
     "pc-lt:pair:6609b7c0b3f71d4d3e2c": {
       "needsContext": true,
       "kind": "lit",
@@ -542,11 +575,6 @@
       "needsContext": true,
       "kind": "lit",
       "hint": "o gal 6 val.?"
-    },
-    "pc-lt:pair:ac6b90b708c0b45648a7": {
-      "needsContext": true,
-      "kind": "lit",
-      "hint": "takus su krevetėmis, prašau."
     },
     "pc-lt:pair:4b55447e8f6d1f2adb83": {
       "needsContext": true,
@@ -2711,10 +2739,6 @@
       "needsContext": true,
       "kind": "lit"
     },
-    "pc-lt:pair:0382ec5e67c7d67b92d9": {
-      "needsContext": true,
-      "kind": "lit"
-    },
     "pc-lt:pair:596ec771935f50178203": {
       "needsContext": true,
       "kind": "lit"
@@ -4659,9 +4683,6 @@
     "pc-lt:pair:08e073b01d667c48c348": {
       "base": "takai"
     },
-    "pc-lt:pair:1801d84d25296ec8a03c": {
-      "base": "takai"
-    },
     "pc-lt:pair:125f21961738442807ce": {
       "base": "takai"
     },
@@ -5274,6 +5295,17 @@
     }
   },
   "byPair": {
+    "[\"jazz\",\"džiazu\"]": "pc-lt:pair:11c7adf18c25bf7830ba",
+    "[\"lo de siempre\",\"įprastą dalyką\"]": "pc-lt:pair:5f91834bcae401178832",
+    "[\"camino\",\"kelyje\"]": "pc-lt:pair:82d1bb91f7fa547fde7c",
+    "[\"cocina\",\"virtuvėje\"]": "pc-lt:pair:306f8cafc67bc4851173",
+    "[\"cola\",\"eilėje\"]": "pc-lt:pair:ae464f01158a5231b578",
+    "[\"fila\",\"eilėje\"]": "pc-lt:pair:f0d08e4e0ba1eea673aa",
+    "[\"foto\",\"nuotraukoje\"]": "pc-lt:pair:0382ec5e67c7d67b92d9",
+    "[\"fotos\",\"nuotraukose\"]": "pc-lt:pair:34c9c96d34eeb51c90b2",
+    "[\"gambas\",\"krevetėmis\"]": "pc-lt:pair:afe526260f8612e31ec2",
+    "[\"camarón\",\"krevetėmis\"]": "pc-lt:pair:8f6f9732c770ffa6dd9d",
+    "[\"tacos\",\"takus\"]": "pc-lt:pair:1801d84d25296ec8a03c",
     "[\"a la clínica por favor\",\"į šeimos kliniką prašau\"]": "pc-lt:pair:6609b7c0b3f71d4d3e2c",
     "[\"a las cinco y cuarto\",\"17 15 val\"]": "pc-lt:pair:b6b4b72a6281687f8f57",
     "[\"a las dos\",\"14 val\"]": "pc-lt:pair:3c1af1e440dfc4ae8a8a",
@@ -5380,7 +5412,6 @@
     "[\"es la sala 4\",\"ar tai 4 ieji vartai\"]": "pc-lt:pair:d7ab46ca5984e5c3432c",
     "[\"estoy en la sala correcta\",\"ar esu prie tinkamų vartų\"]": "pc-lt:pair:15e092385291ca42b099",
     "[\"qué tal a las seis\",\"o gal 18 val\"]": "pc-lt:pair:5ee75847f4ef728835c2",
-    "[\"los tacos de camarón por favor\",\"tortilijas su krevetėmis prašau\"]": "pc-lt:pair:ac6b90b708c0b45648a7",
     "[\"lo de siempre\",\"tai ką vilkiu visada\"]": "pc-lt:pair:4b55447e8f6d1f2adb83",
     "[\"qué tal\",\"kaip gerai\"]": "pc-lt:pair:3435e6f0ebadcfb1abe7",
     "[\"alemania\",\"vokietijoje\"]": "pc-lt:pair:0ce05a80a7d22fd7e305",
@@ -6006,7 +6037,6 @@
     "[\"flores\",\"gėlių\"]": "pc-lt:pair:d4e297c3688ac50fb6be",
     "[\"flores\",\"gėlėmis\"]": "pc-lt:pair:f31ef2e8cb8e7a0abc10",
     "[\"foto\",\"nuotraukai\"]": "pc-lt:pair:661460df58fce3f91705",
-    "[\"foto\",\"nuotraukoje\"]": "pc-lt:pair:0382ec5e67c7d67b92d9",
     "[\"foto\",\"nuotraukos\"]": "pc-lt:pair:596ec771935f50178203",
     "[\"foto\",\"nuotrauką\"]": "pc-lt:pair:5d9d623818610b995bb8",
     "[\"fotos\",\"nuotraukas\"]": "pc-lt:pair:c1c0dda188b1c259911f",
@@ -6534,7 +6564,6 @@
     "[\"tabla\",\"lentą\"]": "pc-lt:pair:79751945e2bc8e38ec05",
     "[\"tablas\",\"lentas\"]": "pc-lt:pair:780b72fc1bbca9482b5d",
     "[\"tacos\",\"takams\"]": "pc-lt:pair:32a9b8434a3b55fa6a91",
-    "[\"tacos\",\"takus\"]": "pc-lt:pair:1801d84d25296ec8a03c",
     "[\"tacos\",\"takų\"]": "pc-lt:pair:125f21961738442807ce",
     "[\"taladro\",\"gręžtuvą\"]": "pc-lt:pair:0a1dcb1145dea0649b3c",
     "[\"taquería\",\"takų užkandinėje\"]": "pc-lt:pair:82fe979e44cb5b9f58df",

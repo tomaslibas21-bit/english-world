@@ -1332,7 +1332,7 @@ export const date: SituationDef = {
     ],
     open_early: [
       t("¡Hola! | ¡Aquí | estás! | Oye, | ¡te ves | muy | bien!", "Hi! | Here | you-are! | Hey, | you look | very | good!", "Hi! There you are! Wow, you look great!", { spain: t("¡Hola! | ¡Aquí | estás! | Oye, | ¡estás | muy | {m:guapo|f:guapa}!", "Hi! | Here | you are! | Hey, | you look | very | good-looking!", "Hi! There you are! Wow, you look great!") }),
-      t("¡Hola, | ya | llegaste! | ¡Te ves | increíble!", "Hi, | already | you-arrived! | You look | amazing!", "Hey, you made it! You look amazing.", { spain: t("¡Hola, | ya | has llegado! | ¡Estás | increíble!", "Hi, | already | you've arrived! | You look | amazing!", "Hey, you made it! You look amazing.") }),
+      t("¡Hola, | ya | llegaste! | ¡Te ves | increíble!", "Hi, | already | you-arrived! | You look | amazing!", "Hey, you made it! You look amazing.", { spain: t("¡Hola, | ya | has llegado! | ¡Estás | increíble!", "Hi, | already | you've arrived! | You-are | amazing!", "Hey, you made it! You look amazing.") }),
     ],
     open_meet: [
       t("¡Hola! | ¡Qué | gusto | conocerte | en persona!", "Hi! | What a | pleasure | to meet you | in person!", "Hi! It's so nice to meet you in person!", { spain: t("¡Hola! | ¡Qué | ilusión | conocerte | en persona!", "Hi! | What | a thrill | to meet you | in person!", "Hi! It's so nice to meet you in person!") }),
@@ -1348,13 +1348,13 @@ export const date: SituationDef = {
     ],
     you_are_fine: [
       t("¡No, | {sm:el|sf:la} | que | llegó | tarde | soy | yo! | Gracias | por | esperarme.", "No, | the one | who | arrived | late | am | I! | Thanks | for | waiting for me.",
-        "No, I'm the one who was late! Thanks for waiting.", { spain: t("¡No, | {sm:el|sf:la} | que | ha llegado | tarde | soy | yo! | Gracias | por | esperarme.", "No, | the one | who | arrived | late | am | I! | Thanks | for | waiting for me.", "No, I'm the one who was late! Thanks for waiting.") }),
+        "No, I'm the one who was late! Thanks for waiting.", { spain: t("¡No, | {sm:el|sf:la} | que | ha llegado | tarde | soy | yo! | Gracias | por | esperarme.", "No, | the one | who | has-arrived | late | am | I! | Thanks | for | waiting for me.", "No, I'm the one who was late! Thanks for waiting.") }),
     ],
     just_got_here: [
       t("¡No te preocupes! | Yo | también | acabo de | llegar.", "Don't worry! | I | also | have just | arrived.", "Don't worry! I just got here myself."),
     ],
     thanks_compliment: [
-      t("¡Ay, | gracias! | Tú | también | te ves | muy | bien.", "Oh, | thanks! | You | too | look | very | good.", "Aw, thank you! You look great too.", { spain: t("¡Ay, | gracias! | Tú | también | estás | muy | {m:guapo|f:guapa}.", "Aw, | thanks! | You | too | look | very | good-looking.", "Aw, thank you! You look great too.") }),
+      t("¡Ay, | gracias! | Tú | también | te ves | muy | bien.", "Oh, | thanks! | You | too | look | very | good.", "Aw, thank you! You look great too.", { spain: t("¡Ay, | gracias! | Tú | también | estás | muy | {m:guapo|f:guapa}.", "Aw, | thanks! | You | too | are | very | good-looking.", "Aw, thank you! You look great too.") }),
       t("¡Ay, | qué | lindo! | ¡Gracias!", "Oh, | how | sweet! | Thanks!", "Aw, that's so sweet. Thank you!", { spain: t("¡Ay, | qué | detalle! | ¡Gracias!", "Aw, | what | a sweet thing! | Thanks!", "Aw, that's so sweet. Thank you!") }),
     ],
     aw: [
@@ -1376,11 +1376,11 @@ export const date: SituationDef = {
       t("¿Y | tú?", "And | you?", "And you?"),
     ],
     own_drink: [
-      t("Yo | creo | que | voy | a | pedir | una | margarita.", "I | think | that | I'm going | to | order | a | margarita.", "I think I'll have a margarita."),
+      t("Yo | creo | que | voy a | pedir | una | margarita.", "I | think | that | I’m-going-to | order | a | margarita.", "I think I'll have a margarita."),
     ],
     good_choice: [
       t("¡Buena | elección!", "Good | choice!", "Good choice!"),
-      t("¡Ah, | qué | rico!", "Oh, | how | nice!", "Ooh, nice!"),
+      t("¡Ah, | qué | rico!", "Oh, | how | tasty!", "Ooh, nice!"),
     ],
     same_drink: [
       t("¡Perfecto, | entonces | dos | margaritas!", "Perfect, | then | two | margaritas!", "Perfect, two margaritas, then!"),
@@ -1392,7 +1392,7 @@ export const date: SituationDef = {
     // job
     ask_job: [
       t("Bueno, | cuéntame | de | ti. | ¿A qué te dedicas?", "So, | tell me | about | you. | What do you do?", "So, tell me about yourself. What do you do?",
-        { flags: { 4: "¿A qué te dedicas? = what do you do (for a living)? Literally: to what do you devote yourself?" }, spain: t("Bueno, | háblame | de | ti. | ¿A qué te dedicas?", "So, | tell me | about | yourself. | What do you do?", "So, tell me about yourself. What do you do?") }),
+        { flags: { 4: "¿A qué te dedicas? = what do you do (for a living)? Literally: to what do you devote yourself?" }, spain: t("Bueno, | háblame | de | ti. | ¿A qué te dedicas?", "So, | speak-to-me | about | yourself. | What do you do?", "So, tell me about yourself. What do you do?") }),
       t("Y | tú, | ¿a qué te dedicas?", "And | you, | what do you do?", "So what do you do?"),
     ],
     ask_back: [
@@ -1413,7 +1413,7 @@ export const date: SituationDef = {
         "Oh, nice! So you have time for fun things."),
     ],
     no_job_react: [
-      t("¡Mucha | suerte! | Seguro | que | vas | a | encontrar | algo | muy | bueno.", "Lots of | luck! | Surely | that | you're going | to | find | something | very | good.",
+      t("¡Mucha | suerte! | Seguro | que | vas a | encontrar | algo | muy | bueno.", "Lots of | luck! | Surely | that | you’re-going-to | find | something | very | good.",
         "Good luck! I'm sure you'll find something great."),
     ],
     like_job_q: [
@@ -1433,7 +1433,7 @@ export const date: SituationDef = {
         "I'm a photographer. I mostly do weddings on the beach."),
     ],
     told_you: [
-      t("¡Ja, | ya | te | dije!", "Ha, | already | (to) you | I-told!", "Ha, I told you!", { spain: t("¡Ja, | ya | te lo | he dicho!", "Ha, | already | it to you | I've said!", "Ha, I told you!") }),
+      t("¡Ja, | ya | te | dije!", "Ha, | already | (to) you | I-told!", "Ha, I told you!", { spain: t("¡Ja, | ya | te | lo | he dicho!", "Ha, | already | to-you | it | I've said!", "Ha, I told you!") }),
     ],
     // a topic question asked again (after a side question): a short reminder
     job_again: [
@@ -1454,7 +1454,7 @@ export const date: SituationDef = {
       t("Bueno, | ¿y | qué | haces | para | divertirte?", "So, | and | what | do you do | for | to have fun?", "So, what do you do for fun?"),
     ],
     hobby_react: [
-      t("¡Ah, | qué | bien! | Suena | divertido.", "Oh, | how | nice! | It sounds | fun.", "Oh, nice! That sounds fun."),
+      t("¡Ah, | qué | bien! | Suena | divertido.", "Oh, | how | nice! | It-sounds | fun.", "Oh, nice! That sounds fun."),
       t("¡Me gusta! | Suena | muy | bien.", "I like it! | It sounds | very | good.", "Cool! I like that."),
     ],
     hobby_try: [
@@ -1484,13 +1484,13 @@ export const date: SituationDef = {
       t("¡Yo | también! | ¿Verdad | que | es | increíble?", "I | too! | True | that | it's | amazing?", "Me too! Isn't it amazing?"),
     ],
     travel_no_react: [
-      t("¡Ay, | tienes que | ir! | Te | va | a | encantar.", "Oh, | you have to | go! | (To) you | it's going | to | delight.", "Oh, you have to go! You'll love it."),
+      t("¡Ay, | tienes que | ir! | Te | va a encantar.", "Oh, | you have to | go! | (To) you | it’s-going-to-delight.", "Oh, you have to go! You'll love it."),
     ],
     own_travel: [
       t("¡Sí! | Fui | a | {C} | el | verano | pasado. | ¡Me encantó!", "Yes! | I went | to | {C} | the | summer | past. | I loved it!", "Yes! I went to {C} last summer. I loved it!"),
     ],
     never_home: [
-      t("¡Todavía | no! | A lo mejor | algún | día | me | enseñas | tu | país.", "Still | not! | Maybe (lit. at the best) | some | day | (to) me | you-show | your | country.",
+      t("¡Todavía | no! | A lo mejor | algún | día | me | enseñas | tu | país.", "Still | not! | Maybe | some | day | (to) me | you-show | your | country.",
         "Not yet! Maybe someday you can show me around your country.", { flags: { 2: A_LO_MEJOR} }),
     ],
     // music
@@ -1513,7 +1513,7 @@ export const date: SituationDef = {
         { flags: { 6: "cumbia: dance music from Colombia, hugely popular in Mexico." } }),
     ],
     me_generic: [
-      t("¿Yo? | ¡Me | estoy | divirtiendo | mucho!", "Me? | (Myself) | I'm | having fun | a lot!", "Me? I'm having a great time!"),
+      t("¿Yo? | ¡Me estoy divirtiendo | mucho!", "Me? | I’m-having-fun | a lot!", "Me? I'm having a great time!"),
     ],
     // quick questions
     qf_intro: [
@@ -1532,13 +1532,13 @@ export const date: SituationDef = {
       t("¡Yo | también!", "I | too!", "Me too!"),
     ],
     qf_tea: [
-      t("¿Té? | Bueno, | te lo | perdono.", "Tea? | Well, | it to you | I-forgive.", "Tea? Okay, I'll allow it."),
+      t("¿Té? | Bueno, | te | lo | perdono.", "Tea? | Well, | to-you | it | I-forgive.", "Tea? Okay, I'll allow it."),
     ],
     qf_dogs: [
-      t("¡Ay, | no...! | ¡Yo | tengo | una | gata | que | se llama | Luna!", "Oh, | no...! | I | have | a | cat | that | is called | Luna!", "Oh no... I have a cat named Luna!"),
+      t("¡Ay, | no...! | ¡Yo | tengo | una | gata | que | se llama | Luna!", "Oh, | no...! | I | have | a | cat | that | is-called | Luna!", "Oh no... I have a cat named Luna!"),
     ],
     qf_cats_yes: [
-      t("¡Sí! | ¡Yo | tengo | una | gata | que | se llama | Luna!", "Yes! | I | have | a | cat | that | is called | Luna!", "Yes! I have a cat named Luna!"),
+      t("¡Sí! | ¡Yo | tengo | una | gata | que | se llama | Luna!", "Yes! | I | have | a | cat | that | is-called | Luna!", "Yes! I have a cat named Luna!"),
     ],
     qf_beach_yes: [
       // "Estamos": the learner may be visiting, not living here
@@ -1563,7 +1563,7 @@ export const date: SituationDef = {
       t("Bueno, | ¿cómo | hacemos | con | la | cuenta?", "So, | how | do we do | with | the | check?", "So, what should we do about the check?"),
     ],
     amount_not_yet: [
-      t("Todavía | no nos traen | la | cuenta.", "Still | they haven't brought us | the | check.", "They haven't brought us the check yet.", { spain: t("Todavía | no nos han traído | la | cuenta.", "Still | they haven't brought us | the | check.", "They haven't brought us the check yet.") }),
+      t("Todavía | no nos traen | la | cuenta.", "Still | they-don’t-bring-us | the | check.", "They haven't brought us the check yet.", { spain: t("Todavía | no nos han traído | la | cuenta.", "Still | they-haven’t-brought-us | the | check.", "They haven't brought us the check yet.") }),
     ],
     amount_total: [
       t("A ver... | son | {$total}.", "Let's see... | it's | {$total}.", "Let's see... it's {$total}."),
@@ -1590,7 +1590,7 @@ export const date: SituationDef = {
       t("¡Ay, | gracias! | Entonces | yo | dejo | la | propina.", "Oh, | thanks! | Then | I | leave | the | tip.", "Aw, thank you! Then I'll get the tip."),
     ],
     already_paid: [
-      t("¡Muy | tarde, | ya | está | pagada!", "Too | late, | already | it's | paid!", "Too late, it's done!"),
+      t("¡Muy | tarde, | ya | está | pagada!", "Very | late, | already | it's | paid!", "Too late, it's done!"),
     ],
     deal: [
       t("¡Trato hecho!", "Deal!", "Deal!"),
@@ -1610,18 +1610,18 @@ export const date: SituationDef = {
       t("¡Ay, | qué | {m:lindo|f:linda} | eres!", "Oh, | how | sweet | you-are!", "Aw, you're so sweet!", { spain: t("¡Ay, | qué | {m:majo|f:maja} | eres!", "Oh, | how | sweet | you-are!", "Aw, you're so sweet!") }),
     ],
     nice_time: [
-      t("La pasé | muy | bien | esta | noche.", "I had a time | very | good | this | night.", "I had a really nice time tonight.",
-        { flags: { 0: "pasarla bien: to have a good time (la pasé = I had it, the time)." }, spain: t("Me lo he pasado | muy | bien | esta | noche.", "I had a time | very | good | this | night.", "I had a really nice time tonight.", { flags: { 0: "pasárselo bien: to have a good time (me lo he pasado = I've had it)." } }) }),
+      t("La pasé | muy | bien | esta | noche.", "I-spent-the-time | very | good | this | night.", "I had a really nice time tonight.",
+        { flags: { 0: "pasarla bien: to have a good time (la pasé = I had it, the time)." }, spain: t("Me lo he pasado | muy | bien | esta | noche.", "I’ve-spent-the-time | very | good | this | night.", "I had a really nice time tonight.", { flags: { 0: "pasárselo bien: to have a good time (me lo he pasado = I've had it)." } }) }),
     ],
     me_too_nice: [
-      t("¡Yo | también! | La pasé | súper | bien.", "I | too! | I had a time | super | good.", "Me too! I had a great time.", { spain: t("¡Yo | también! | Me lo he pasado | genial.", "Me | too! | I had | a great time.", "Me too! I had a great time.") }),
+      t("¡Yo | también! | La pasé | súper | bien.", "I | too! | I-spent-the-time | super | good.", "Me too! I had a great time.", { spain: t("¡Yo | también! | Me lo he pasado | genial.", "Me | too! | I’ve-spent-the-time | great.", "Me too! I had a great time.") }),
     ],
     glad: [
       t("¡Qué | bueno!", "How | good!", "I'm so glad.", { spain: t("¡Qué | bien!", "How | great!", "I'm so glad.") }),
       t("Me da | mucho | gusto.", "It gives me | much | pleasure.", "I'm really glad.", { spain: t("Me alegro | mucho.", "I'm glad | a lot.", "I'm really glad.") }),
     ],
     thank_you_too: [
-      t("¡Gracias | a | ti! | La pasé | súper | bien.", "Thanks | to | you! | I had a time | super | good.", "Thank you! I had a great time.", { spain: t("¡Gracias | a | ti! | Me lo he pasado | genial.", "Thanks | to | you! | I had | a great time.", "Thank you! I had a great time.") }),
+      t("¡Gracias | a | ti! | La pasé | súper | bien.", "Thanks | to | you! | I-spent-the-time | super | good.", "Thank you! I had a great time.", { spain: t("¡Gracias | a | ti! | Me lo he pasado | genial.", "Thanks | to | you! | I’ve-spent-the-time | great.", "Thank you! I had a great time.") }),
     ],
     can_i_see_you: [
       t("Oye... | ¿te | puedo | volver a | ver?", "Hey... | you | can I | again | see?", "So... can I see you again?",
@@ -1645,15 +1645,15 @@ export const date: SituationDef = {
       t("¿Qué | día | te queda | bien?", "What | day | suits you | well?", "What day works for you?", { spain: t("¿Qué | día | te viene | bien?", "What | day | suits you | well?", "What day works for you?") }),
     ],
     busy_saturday: [
-      t("Ay, | el | sábado | voy | a | ver | a | mis | papás.", "Oh, | on | Saturday | I'm going | to | see | — | my | parents.",
-        "Oh, I'm seeing my parents on Saturday.", { flags: { 1: ART_DAY, 6: "Personal a: a person as the object takes “a” (ver a mis papás)." }, spain: t("Ay, | el | sábado | voy | a | ver | a | mis | padres.", "Oh, | on | Saturday | I'm going | to | see | — | my | parents.", "Oh, I'm seeing my parents on Saturday.", { flags: { 1: ART_DAY, 6: "Personal a: a person as the object takes “a” (ver a mis padres)." } }) }),
+      t("Ay, | el | sábado | voy a | ver | a | mis | papás.", "Oh, | on | Saturday | I’m-going-to | see | — | my | parents.",
+        "Oh, I'm seeing my parents on Saturday.", { flags: { 1: ART_DAY, 5: "Personal a: a person as the object takes “a” (ver a mis papás)." }, spain: t("Ay, | el | sábado | voy a | ver | a | mis | padres.", "Oh, | on | Saturday | I’m-going-to | see | — | my | parents.", "Oh, I'm seeing my parents on Saturday.", { flags: { 1: ART_DAY, 5: "Personal a: a person as the object takes “a” (ver a mis padres)." } }) }),
     ],
     how_about_sunday: [
       t("Mmm, | ¿y | el | domingo, | entonces?", "Hmm, | and | on | Sunday, | then?", "Hmm, how about Sunday, then?", { flags: { 2: ART_DAY } }),
     ],
     day_works: [
-      t("¡Perfecto, | el | {D} | me queda | bien!", "Perfect, | — | {D} | suits me | well!", "Great, {D} works for me!",
-        { flags: { 1: "The article before a weekday: no English word here." }, spain: t("¡Perfecto, | el | {D} | me viene | bien!", "Perfect, | — | {D} | suits me | well!", "Great, {D} works for me!", { flags: { 1: "The article before a weekday: no English word here." } }) }),
+      t("¡Perfecto, | el | {D} | me queda | bien!", "Perfect, | the | {D} | suits me | well!", "Great, {D} works for me!",
+        { flags: { 1: "The article before a weekday: no English word here." }, spain: t("¡Perfecto, | el | {D} | me viene | bien!", "Perfect, | the | {D} | suits me | well!", "Great, {D} works for me!", { flags: { 1: "The article before a weekday: no English word here." } }) }),
     ],
     day_works_tomorrow: [
       t("¡Perfecto, | mañana | me queda | bien!", "Perfect, | tomorrow | suits me | well!", "Great, tomorrow works for me!", { spain: t("¡Perfecto, | mañana | me viene | bien!", "Perfect, | tomorrow | suits me | well!", "Great, tomorrow works for me!") }),
@@ -1673,10 +1673,10 @@ export const date: SituationDef = {
     ],
     no_pressure: [
       t("Ah... | está bien. | Sin | presión. | Me dio | gusto | conocerte.", "Oh... | okay. | Without | pressure. | It gave me | pleasure | to meet you.",
-        "Oh... okay. No pressure. It was nice to meet you.", { spain: t("Ah... | vale. | Sin | presión. | Me ha encantado | conocerte.", "Oh... | okay. | No | pressure. | I've loved | meeting you.", "Oh... okay. No pressure. It was lovely to meet you.") }),
+        "Oh... okay. No pressure. It was nice to meet you.", { spain: t("Ah... | vale. | Sin | presión. | Me | ha encantado | conocerte.", "Oh... | okay. | Without | pressure. | To-me | it’s-been-delightful | meeting you.", "Oh... okay. No pressure. It was lovely to meet you.") }),
     ],
     id_like_walk: [
-      t("Me encantaría. | Vivo | aquí | cerca, | a | unas | cuadras.", "I'd love that. | I live | here | near, | at | some | blocks.", "I'd like that. I live just a few blocks away.", { spain: t("Me encantaría. | Vivo | aquí | cerca, | a | unas | calles.", "I'd love that. | I live | here | near, | at | some | blocks.", "I'd like that. I live just a few blocks away.") }),
+      t("Me encantaría. | Vivo | aquí | cerca, | a | unas | cuadras.", "I'd love that. | I live | here | near, | at | some | blocks.", "I'd like that. I live just a few blocks away.", { spain: t("Me encantaría. | Vivo | aquí | cerca, | a | unas | calles.", "I'd love that. | I live | here | near, | at | some | streets.", "I'd like that. I live just a few blocks away.") }),
     ],
     live_close: [
       t("¡Qué | lindo! | Pero | vivo | aquí | a la vuelta.", "How | sweet! | But | I live | here | around the corner.", "That's so sweet! But I live right around the corner.", { spain: t("¡Qué | detalle! | Pero | vivo | aquí | a la vuelta.", "How | sweet! | But | I live | here | around the corner.", "That's so sweet! But I live right around the corner.") }),
@@ -1726,13 +1726,13 @@ export const date: SituationDef = {
       t("¡Toda la vida! | Nací | aquí.", "My whole life! | I was born | here.", "My whole life! I was born here."),
     ],
     live_blocks: [
-      t("Aquí | cerca, | a | unas | cuadras | del | malecón.", "Here | near, | at | some | blocks | from the | waterfront.", "Close by, a few blocks from the waterfront.", { spain: t("Aquí | cerca, | a | unas | calles | del | malecón.", "Here | near, | at | some | blocks | from the | waterfront.", "Close by, a few blocks from the waterfront.") }),
+      t("Aquí | cerca, | a | unas | cuadras | del | malecón.", "Here | near, | at | some | blocks | from the | waterfront.", "Close by, a few blocks from the waterfront.", { spain: t("Aquí | cerca, | a | unas | calles | del | malecón.", "Here | near, | at | some | streets | from the | waterfront.", "Close by, a few blocks from the waterfront.") }),
     ],
     live_corner: [
       t("¡Aquí | a la vuelta!", "Here | around the corner!", "Right around the corner!"),
     ],
     pets_dog: [
-      t("No, | pero | tengo | una | gata | que | se llama | Luna.", "No, | but | I-have | a | cat | that | is called | Luna.", "No, but I have a cat named Luna."),
+      t("No, | pero | tengo | una | gata | que | se llama | Luna.", "No, | but | I-have | a | cat | that | is-called | Luna.", "No, but I have a cat named Luna."),
     ],
     own_age: [
       t("Tengo | treinta y un | años.", "I have | thirty-one | years.", "I'm thirty-one."),
@@ -1750,16 +1750,16 @@ export const date: SituationDef = {
       t("¡Me encanta! | Tenemos | el | mar | y | los | cenotes.", "I love it! | We-have | the | sea | and | the | cenotes.", "I love it! We've got the sea and the cenotes.", { flags: { 6: "cenote: a natural pool in a limestone sinkhole, typical of the Yucatán." } }),
     ],
     own_food: [
-      t("¡El | pescado | a la talla! | Aquí | es | buenísimo.", "The | fish | split and grilled! | Here | it's | really good.", "The pescado a la talla, the grilled fish! It's amazing here.",
+      t("¡El | pescado | a la talla! | Aquí | es | buenísimo.", "The | fish | split-and-grilled! | Here | it's | really good.", "The pescado a la talla, the grilled fish! It's amazing here.",
         { flags: { 2: "a la talla: a whole fish split open, rubbed with a red chili paste and grilled over coals." } }),
     ],
     hungry: [
-      t("¡Un | poquito! | Aquí | el | pescado | a la talla | es | buenísimo.", "A | little bit! | Here | the | fish | split and grilled | is | really good.",
+      t("¡Un | poquito! | Aquí | el | pescado | a la talla | es | buenísimo.", "A | little bit! | Here | the | fish | split-and-grilled | is | really good.",
         "A little! The pescado a la talla here is amazing.", { flags: { 5: "a la talla: a whole fish split open, rubbed with a red chili paste and grilled over coals." } }),
     ],
     // "Soy de Canadá"
     from_react: [
-      t("¡Ah, | mira! | A lo mejor | algún | día | me | enseñas | tu | país.", "Oh, | look! | Maybe (lit. at the best) | some | day | (to) me | you-show | your | country.",
+      t("¡Ah, | mira! | A lo mejor | algún | día | me | enseñas | tu | país.", "Oh, | look! | Maybe | some | day | (to) me | you-show | your | country.",
         "Oh, nice! Maybe someday you can show me around your country.", { flags: { 2: A_LO_MEJOR, 1: "¡Mira!: here not “look”, just interest (oh, really?)." } }),
     ],
   },
@@ -1805,8 +1805,8 @@ export const date: SituationDef = {
       lt: "Choose a drink", slot: "drink", examples: ["margarita", "beer", "white_wine", "jamaica"],
       items: [
         { id: "dr_short", s: t("{X.np}, | por favor.", "{X.np}, | please.", "{X.np}, please.") },
-        { id: "dr_have", s: t("Voy | a | pedir | {X.np}.", "I'm going | to | order | {X.np}.", "I'll have {X.np}.") },
-        { id: "dr_same", s: t("Lo | mismo | para | mí.", "The | same | for | me.", "Same for me."), note: "Lo mismo = the same thing." },
+        { id: "dr_have", s: t("Voy a | pedir | {X.np}.", "I’m-going-to | order | {X.np}.", "I'll have {X.np}.") },
+        { id: "dr_same", s: t("Lo mismo | para | mí.", "The-same | for | me.", "Same for me."), note: "Lo mismo = the same thing." },
         { id: "dr_glass", s: t("Una | copa | de | {X}, | por favor.", "A | glass | of | {X}, | please.", "A glass of {X}, please."), only: (e) => !!e.attrs?.glass },
       ],
     },
@@ -1831,7 +1831,7 @@ export const date: SituationDef = {
     travel: {
       lt: "Answer about travel",
       items: [
-        { id: "tr_yes", s: t("¡Sí, | ya | fui! | ¿Y | tú?", "Yes, | already | I-went! | And | you?", "Yes, I have! Have you?", { spain: t("¡Sí, | ya | he ido! | ¿Y | tú?", "Yes, | already | I've been! | And | you?", "Yes, I have! Have you?") }) },
+        { id: "tr_yes", s: t("¡Sí, | ya | fui! | ¿Y | tú?", "Yes, | already | I-went! | And | you?", "Yes, I have! Have you?", { spain: t("¡Sí, | ya | he ido! | ¿Y | tú?", "Yes, | already | I’ve-gone! | And | you?", "Yes, I have! Have you?") }) },
         { id: "tr_not_yet", s: t("¡Todavía | no!", "Still | not!", "Not yet!") },
         { id: "tr_no", s: t("No, | nunca. | ¡Pero | me encantaría | ir!", "No, | never. | But | I'd love | to go!", "No, never. But I'd love to go!") },
         { id: "tr_ask", s: t("¿Conoces | Estados Unidos?", "Do you know | the United States?", "Have you ever been to the United States?"),
@@ -1860,7 +1860,7 @@ export const date: SituationDef = {
         { id: "ck_let_me", s: t("Déjame | invitarte.", "Let me | treat you.", "Let me get this."), note: "In Mexico whoever invites usually pays.", noteSpain: "Whoever invites usually pays." },
         { id: "ck_split", s: t("¿Dividimos | la | cuenta?", "Do we split | the | check?", "Should we split the check?") },
         { id: "ck_on_me", s: t("Yo | invito.", "I | treat.", "It's on me.") },
-        { id: "ck_half", s: t("¿Pagamos | a | la | mitad?", "Do we pay | at | the | half?", "Should we split it fifty-fifty?", { spain: t("¿Pagamos | a medias?", "Shall we pay | half and half?", "Should we split it fifty-fifty?") }) },
+        { id: "ck_half", s: t("¿Pagamos | a la mitad?", "Do we pay | in-half?", "Should we split it fifty-fifty?", { spain: t("¿Pagamos | a medias?", "Shall we pay | half and half?", "Should we split it fifty-fifty?") }) },
         { id: "ck_sure", s: t("¿Estás | {sm:seguro|sf:segura}? | ¡Gracias!", "Are you | sure? | Thanks!", "Are you sure? Thank you!") },
       ],
     },
@@ -1868,7 +1868,7 @@ export const date: SituationDef = {
       lt: "Say you had a nice time",
       items: [
         { id: "nt_me_too", s: t("¡Yo | también!", "I | too!", "Me too!") },
-        { id: "nt_had", s: t("La pasé | muy | bien.", "I had a time | very | good.", "I had a really nice time.", { spain: t("Me lo he pasado | muy | bien.", "I had a time | very | good.", "I had a really nice time.") }) },
+        { id: "nt_had", s: t("La pasé | muy | bien.", "I-spent-the-time | very | good.", "I had a really nice time.", { spain: t("Me lo he pasado | muy | bien.", "I’ve-spent-the-time | very | good.", "I had a really nice time.") }) },
         { id: "nt_thanks", s: t("Gracias | por | esta | noche | tan | bonita.", "Thanks | for | this | night | so | lovely.", "Thank you for a lovely evening.") },
       ],
     },
@@ -1879,7 +1879,7 @@ export const date: SituationDef = {
         { id: "ag_free", s: t("¿Estás | libre | el | sábado?", "Are you | free | on | Saturday?", "Are you free on Saturday?", { flags: { 2: ART_DAY } }) },
         { id: "ag_activity", s: t("¿Te gustaría | {X} | el | sábado?", "Would you like | to {X} | on | Saturday?", "Would you like to {X} on Saturday?", { flags: { 2: ART_DAY } }) },
         { id: "ag_id_love", s: t("¡Me encantaría!", "I'd love that!", "I'd love that!") },
-        { id: "ag_works", s: t("¡El | sábado | me queda | bien!", "— | Saturday | suits me | well!", "Saturday works for me!", { flags: { 0: "The article before a weekday: no English word here." }, spain: t("¡El | sábado | me viene | bien!", "— | Saturday | suits me | well!", "Saturday works for me!", { flags: { 0: "The article before a weekday: no English word here." } }) }),
+        { id: "ag_works", s: t("¡El | sábado | me queda | bien!", "The | Saturday | suits me | well!", "Saturday works for me!", { flags: { 0: "The article before a weekday: no English word here." }, spain: t("¡El | sábado | me viene | bien!", "The | Saturday | suits me | well!", "Saturday works for me!", { flags: { 0: "The article before a weekday: no English word here." } }) }),
           note: "Me queda bien = it works for me (a day, a time).", noteSpain: "Me viene bien = it works for me (a day, a time)." },
       ],
     },
@@ -1888,7 +1888,7 @@ export const date: SituationDef = {
       items: [
         { id: "ag_id_love", s: t("¡Me encantaría!", "I'd love that!", "I'd love that!") },
         { id: "ag_yes", s: t("Sí, | me gustaría.", "Yes, | I'd like that.", "Yes, I'd like that.") },
-        { id: "ag_no", s: t("Perdón, | no creo.", "Sorry, | I don't think so.", "Sorry, I don't think so.", { spain: t("Lo siento, | creo que no.", "I'm sorry, | I don't think so.", "Sorry, I don't think so.") }) },
+        { id: "ag_no", s: t("Perdón, | no creo.", "Sorry, | I don't think so.", "Sorry, I don't think so.", { spain: t("Lo siento, | creo | que | no.", "I'm sorry, | I-think | that | not.", "Sorry, I don't think so.") }) },
       ],
     },
     day_answer: {
@@ -1945,7 +1945,7 @@ export const date: SituationDef = {
       items: [
         { id: "lj_love", s: t("¡Sí, | me encanta!", "Yes, | I love it!", "Yes, I love it!") },
         { id: "lj_okay", s: t("Está bien.", "It's okay.", "It's okay.") },
-        { id: "lj_not", s: t("No | mucho, | la | verdad.", "Not | much, | the | truth.", "Not really, to be honest.") },
+        { id: "lj_not", s: t("No | mucho, | la verdad.", "Not | much, | to-tell-the-truth.", "Not really, to be honest.") },
       ],
     },
     walk: {
@@ -2564,7 +2564,7 @@ date.hints.leaving = {
   lt: "Say whether you're leaving",
   items: [
     { id: "not_yet", s: t("¡No, | no, | perdón!", "No, | no, | sorry!", "No, no, sorry!") },
-    { id: "must_go", s: t("Sí, | ya | me | tengo | que | ir.", "Yes, | already | myself | I-have | to | go.", "Yes, I have to go.") },
+    { id: "must_go", s: t("Sí, | ya | me tengo que ir.", "Yes, | already | I-have-to-go.", "Yes, I have to go.") },
   ],
 };
 
