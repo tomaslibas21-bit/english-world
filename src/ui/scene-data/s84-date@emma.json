@@ -12,7 +12,8 @@
     "phone",
     "spicy",
     "dessert",
-    "rps"
+    "rps",
+    "outside"
   ],
   "start": "greet",
   "phases": {
@@ -60,7 +61,7 @@
     "check_tie": "rps",
     "check_result": "rps",
     "cold": "cold",
-    "outside": "cold",
+    "outside": "outside",
     "nice": "again",
     "again": "again",
     "again_wait": "again",
