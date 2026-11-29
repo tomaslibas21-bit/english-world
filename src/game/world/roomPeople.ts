@@ -42,7 +42,8 @@ export const ROOM_PEOPLE: Record<string, RoomPerson[]> = {
   // the round tables' chairs are half a metre high, north and south of each table
   "sunny-cup": [
     { x: 3, z: 1.45, rot: P, sit: 0.5, carry: "cup", chat: 1 }, { x: 3, z: -0.45, rot: 0, sit: 0.5, carry: "cup", chat: 1 },
-    { x: 5.8, z: -0.85, rot: P, sit: 0.5, carry: "paper" },
+    EDITION.id === "es" ? { x: 0.4, z: 2.05, rot: 0, sit: 0.5, carry: "paper" }
+      : { x: 5.8, z: -0.85, rot: P, sit: 0.5, carry: "paper" },
     { x: -5.6, z: 2.45, rot: P, sit: 0.5, carry: "cup" },
     { x: 1.6, z: -2.0, rot: P, phone: true },
   ],

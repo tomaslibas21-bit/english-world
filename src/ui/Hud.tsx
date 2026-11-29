@@ -285,7 +285,7 @@ export function Hud() {
   // A sideways phone keeps the task to one row unless it is opened by hand.
   const movingFollowUp = moving && !!hud.objective?.followUp;
   const ruinsFolded = !!taskId && hud.ruinsFoldedObjective === taskId;
-  const titleOnly = drawerTitleOnly || ruinsFolded || (museumContext !== null && task.museumCollapsed);
+  const titleOnly = !!hud.adReadingView || drawerTitleOnly || ruinsFolded || (museumContext !== null && task.museumCollapsed);
   const collapsed = !hud.cave && ((note === "guide" && step === "walk" && !hud.coach?.ok) || titleOnly || (museumContext === null &&
     ((!directions && streetCard) || (task.note ? !task.openedDuringNote
       : movingFollowUp || (task.manual ?? (libraryContext || screen.sidewaysPhone || foldForContext || (!task.fresh && moving)))))));
@@ -295,7 +295,7 @@ export function Hud() {
       {zone === CAVE_ZONE && !hud.panel && <CaveExit />}
       <div className="hud-top">
         <div className={"objective-notes" + (collapsed && !photoActive ? " task-folded" : "") + (hud.roadApproach ? " road-approach" : "")} onKeyDown={hud.cave ? activateHudButton : undefined}>
-          {hud.cave ? <CaveCard arrow={ObjectiveArrow} phoneToast={phoneToast} /> : photoActive ? <PhotoTargetCard /> : <Objective key={taskId ?? "complete"} collapsed={collapsed} titleOnly={titleOnly} fresh={task.fresh && notesVisible && !libraryContext} hideDistance={EDITION.id !== "es" && libraryContext && zone === "library" && collapsed} setCollapsed={(fold) => {
+          {hud.cave ? <CaveCard arrow={ObjectiveArrow} phoneToast={phoneToast} /> : photoActive ? <PhotoTargetCard /> : <Objective key={taskId ?? "complete"} collapsed={collapsed} titleOnly={titleOnly} fresh={task.fresh && notesVisible && !libraryContext} hideDistance={EDITION.id !== "es" && libraryContext && zone === "library" && collapsed} setCollapsed={hud.adReadingView ? undefined : (fold) => {
             if (ruinsFolded && !fold) useStore.getState().setHud({ ruinsFoldedObjective: undefined });
             task.setManual(fold);
           }} />}
@@ -615,7 +615,7 @@ function Fade() {
 }
 
 function Objective({ collapsed, fresh, titleOnly, hideDistance, setCollapsed }: {
-  collapsed: boolean; fresh: boolean; titleOnly: boolean; hideDistance: boolean; setCollapsed: (collapsed: boolean) => void;
+  collapsed: boolean; fresh: boolean; titleOnly: boolean; hideDistance: boolean; setCollapsed?: (collapsed: boolean) => void;
 }) {
   const o = useStore((s) => s.hud.objective);
   const progress = useStore((s) => s.progress);
@@ -638,9 +638,9 @@ function Objective({ collapsed, fresh, titleOnly, hideDistance, setCollapsed }: 
   return (
     <div className={"objective-card" + (collapsed ? " collapsed" : fresh ? " fresh" : "")} data-target-location={o?.targetLoc} data-title-only={titleOnly || undefined}>
       {/* The same native button keeps focus across both layouts. */}
-      <button className={collapsed ? "collapse-btn objective-summary" : "collapse-btn"} aria-expanded={!collapsed}
+      <button className={collapsed ? "collapse-btn objective-summary" : "collapse-btn"} aria-expanded={!collapsed} aria-disabled={!setCollapsed || undefined}
         aria-label={collapsed ? titleOnly ? title : [title, place, meters].filter(Boolean).join(", ") : L("Suskleisti")}
-        onClick={() => setCollapsed(!collapsed)}>
+        onClick={() => setCollapsed?.(!collapsed)}>
         {collapsed && <>
           {situation ? <SitIcon id={situation} size={18} className="objective-ico" /> : <Icon name="target" size={16} strokeWidth={2} />}
           <span className="objective-title">{title}</span>{!titleOnly && details}

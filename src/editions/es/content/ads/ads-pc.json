@@ -79,7 +79,7 @@
       {
         "es": "¿O | te quedas | aquí | para siempre?",
         "en": "Or | you stay | here | forever?",
-        "lt": "O | liksi | čia | visam laikui?",
+        "lt": "O | lieki | čia | visam laikui?",
         "natEn": "Or are you staying here forever?",
         "natLt": "O gal liksi čia visam laikui?"
       },
@@ -129,7 +129,7 @@
       {
         "es": "La | cochinita pibil | viene | con | tortillas.",
         "en": "The | pit-roasted pork | comes | with | tortillas.",
-        "lt": "— | Lėtai kepta kiauliena | patiekiama | su | tortilijomis.",
+        "lt": "— | Lėtai kepta kiauliena | ateina | su | tortilijomis.",
         "natEn": "The cochinita pibil comes with tortillas.",
         "natLt": "Prie lėtai keptos kiaulienos duodam tortilijų."
       },
@@ -282,9 +282,9 @@
       "bus-stop"
     ],
     "headline": {
-      "es": "Cuentos de la selva",
-      "en": "Jungle Tales",
-      "lt": "Džiunglių pasakos"
+      "es": "Cuentos | de | la | selva",
+      "en": "Tales | of | the | jungle",
+      "lt": "Pasakos | — | — | džiunglių"
     },
     "lines": [
       {
@@ -697,7 +697,7 @@
       {
         "es": "«¿Me | lo | repite | más despacio?»",
         "en": "“To-me | it | you-repeat | more slowly?”",
-        "lt": "„Ar man | tai | pakartotumėte | lėčiau?“",
+        "lt": "„Ar man | tai | pakartojate | lėčiau?“",
         "natEn": "“Could you repeat that more slowly?”",
         "natLt": "„Gal pakartotumėte truputį lėčiau?“"
       },
@@ -802,7 +802,7 @@
     "headline": {
       "es": "¡Va | la | pelota!",
       "en": "Goes | the | ball!",
-      "lt": "Skrenda | — | kamuolys!",
+      "lt": "Eina | — | kamuolys!",
       "natEn": "Here comes the ball!",
       "natLt": "Atskrenda kamuolys!"
     },
@@ -810,7 +810,7 @@
       {
         "es": "Vine | a | nadar.",
         "en": "I-came | to | swim.",
-        "lt": "Atėjau | — | paplaukioti.",
+        "lt": "Atėjau | — | plaukti.",
         "natEn": "I came to swim.",
         "natLt": "Atėjau paplaukioti."
       },
@@ -1069,7 +1069,7 @@
       {
         "es": "Tu | libro | va | contigo.",
         "en": "Your | book | goes | with-you.",
-        "lt": "Tavo | knyga | keliauja | su tavimi.",
+        "lt": "Tavo | knyga | eina | su tavimi.",
         "natEn": "Your book can come along.",
         "natLt": "Knyga keliauja kartu su tavim."
       },
@@ -1112,7 +1112,7 @@
     "headline": {
       "es": "Solo | estoy | viendo",
       "en": "Only | I-am | looking",
-      "lt": "Tik | — | dairausi",
+      "lt": "Tik | — | žiūriu",
       "natEn": "Just looking around",
       "natLt": "Tik dairausi"
     },
@@ -1120,7 +1120,7 @@
       {
         "es": "Dije | «solo | estoy | viendo».",
         "en": "I-said | “only | I-am | looking”.",
-        "lt": "Sakiau | „tik | — | dairausi“.",
+        "lt": "Sakiau | „tik | — | žiūriu“.",
         "natEn": "I said I was just looking.",
         "natLt": "Sakiau, kad tik dairausi."
       },
@@ -1287,7 +1287,7 @@
     "headline": {
       "es": "Un | paquete | viajero",
       "en": "A | package | traveling",
-      "lt": "— | Siuntinys | keliauninkas",
+      "lt": "— | Siuntinys | keliaujantis",
       "natEn": "One well-traveled package",
       "natLt": "Siuntinys keliauninkas"
     },
@@ -1385,7 +1385,7 @@
       {
         "es": "El | carro | hace | ruido.",
         "en": "The | car | makes | noise.",
-        "lt": "— | Automobilis | kelia | triukšmą.",
+        "lt": "— | Automobilis | daro | triukšmą.",
         "natEn": "The car makes noise.",
         "natLt": "Automobilis kelia triukšmą."
       },
@@ -1500,7 +1500,7 @@
       {
         "es": "Botas | puestas.",
         "en": "Boots | on.",
-        "lt": "Batai | apauti.",
+        "lt": "Auliniai batai | apauti.",
         "natEn": "Boots are on.",
         "natLt": "Batus jau apsiaviau."
       },
@@ -1608,7 +1608,7 @@
       {
         "es": "Tu | pasajero | dice | a dónde | va.",
         "en": "Your | passenger | says | where to | they-go.",
-        "lt": "Tavo | keleivis | pasako | kur | važiuoja.",
+        "lt": "Tavo | keleivis | sako | kur | važiuoja.",
         "natEn": "Your passenger says where they’re headed.",
         "natLt": "Tavo keleivis pasako, kur važiuoja."
       },
@@ -1756,7 +1756,7 @@
     "headline": {
       "es": "¿Y | si | la | cantas?",
       "en": "And | if | it | you-sing?",
-      "lt": "O | jei | ją | padainuosi?",
+      "lt": "O | jei | ją | dainuoji?",
       "natEn": "What if you sing?",
       "natLt": "O jei padainuotum?"
     },
@@ -2314,7 +2314,7 @@
       {
         "es": "Mi | maleta | va | en | la | báscula.",
         "en": "My | suitcase | goes | on | the | scale.",
-        "lt": "Mano | lagaminas | keliauja | ant | — | svarstyklių.",
+        "lt": "Mano | lagaminas | eina | ant | — | svarstyklių.",
         "natEn": "My suitcase goes on the scale.",
         "natLt": "Mano lagaminas keliauja ant svarstyklių."
       },
@@ -2366,8 +2366,8 @@
     "lines": [
       {
         "es": "La | cafetera | suena | más | que | el | camión.",
-        "en": "The | coffee-maker | sounds | louder | than | the | bus.",
-        "lt": "— | Kavos aparatas | skamba | garsiau | nei | — | autobusas.",
+        "en": "The | coffee-maker | sounds | more | than | the | bus.",
+        "lt": "— | Kavos aparatas | skamba | daugiau | nei | — | autobusas.",
         "natEn": "The coffee maker is louder than the bus.",
         "natLt": "Kavos aparatas burzgia garsiau už autobusą."
       },
@@ -2641,7 +2641,7 @@
       {
         "es": "Automático, | por favor.",
         "en": "Automatic, | please.",
-        "lt": "Automatinės, | prašau.",
+        "lt": "Automatinė, | prašau.",
         "natEn": "Automatic, please.",
         "natLt": "Automatinės, prašau."
       },
@@ -2751,7 +2751,7 @@
       {
         "es": "¿Me | limpia | el | parabrisas?",
         "en": "For-me | you-clean | the | windshield?",
-        "lt": "Ar man | nuvalytumėte | — | priekinį stiklą?",
+        "lt": "Ar man | nuvalote | — | priekinį stiklą?",
         "natEn": "Could you clean my windshield?",
         "natLt": "Gal nuvalytumėte priekinį stiklą?"
       },
@@ -2857,8 +2857,8 @@
     ],
     "headline": {
       "es": "Ropa | en | la | azotea",
-      "en": "Laundry | on | the | roof",
-      "lt": "Skalbiniai | ant | — | stogo",
+      "en": "Clothes | on | the | roof",
+      "lt": "Drabužiai | ant | — | stogo",
       "natEn": "Laundry on the roof",
       "natLt": "Skalbiniai ant stogo"
     },
@@ -2957,7 +2957,7 @@
     "headline": {
       "es": "Hielo | para llevar",
       "en": "Ice | to go",
-      "lt": "Ledukai | išsinešti",
+      "lt": "Ledas | išsinešti",
       "natEn": "Ice to go",
       "natLt": "Ledukai išsinešti"
     },
@@ -3073,7 +3073,7 @@
       {
         "es": "Abuela, | te | guardé | una | piñata.",
         "en": "Grandma, | for-you | I-saved | a | piñata.",
-        "lt": "Močiute, | tau | palikau | — | pinjatą.",
+        "lt": "Močiute, | tau | išsaugojau | — | pinjatą.",
         "natEn": "Grandma, I saved you a piñata.",
         "natLt": "Močiute, tau palikau vieną pinjatą."
       },
@@ -3295,7 +3295,7 @@
     "headline": {
       "es": "¿Te | picaron | los | moscos?",
       "en": "You | they-bit | the | mosquitoes?",
-      "lt": "Ar tave | sukandžiojo | — | uodai?",
+      "lt": "Ar tave | įkando | — | uodai?",
       "natEn": "Got mosquito bites?",
       "natLt": "Sukandžiojo uodai?"
     },
@@ -3417,7 +3417,7 @@
       {
         "es": "Intentar | recordar | qué | significa | una | palabra | ayuda | a | retenerla.",
         "en": "Trying | to-recall | what | means | a | word | helps | to | retain-it.",
-        "lt": "Bandyti | prisiminti | ką | reiškia | — | žodis | padeda | — | jį įsiminti.",
+        "lt": "Bandyti | prisiminti | ką | reiškia | — | žodis | padeda | — | jį išlaikyti.",
         "natEn": "Trying to recall what a word means helps you remember it.",
         "natLt": "Kai bandai prisiminti žodžio reikšmę, lengviau ją įsimeni."
       }
@@ -3528,7 +3528,7 @@
       {
         "es": "Mi | primer | reto | es | abrir | el | candado.",
         "en": "My | first | challenge | is | opening | the | lock.",
-        "lt": "Mano | pirma | užduotis | yra | atidaryti | — | spynelę.",
+        "lt": "Mano | pirmas | iššūkis | yra | atidaryti | — | spyną.",
         "natEn": "My first challenge is opening the lock.",
         "natLt": "Pirma užduotis – atidaryti spynelę."
       }
@@ -3573,8 +3573,8 @@
     "lines": [
       {
         "es": "Esa | frase | que | cantaste | cabe | en | una | tarjeta.",
-        "en": "That | line | that | you-sang | fits | on | a | flashcard.",
-        "lt": "Ta | eilutė | kurią | dainavai | telpa | — | — | kortelėje.",
+        "en": "That | phrase | that | you-sang | fits | on | a | flashcard.",
+        "lt": "Ta | frazė | kurią | dainavai | telpa | — | — | kortelėje.",
         "natEn": "That line you sang fits on a flashcard.",
         "natLt": "Tavo dainuota eilutė telpa kortelėje."
       },
@@ -3838,7 +3838,7 @@
     "headline": {
       "es": "¡Sale | la | laptop!",
       "en": "Comes-out | the | laptop!",
-      "lt": "Iškeliauja | — | nešiojamasis kompiuteris!",
+      "lt": "Išeina | — | nešiojamasis kompiuteris!",
       "natEn": "Laptop out!",
       "natLt": "Kompiuterį lauk!"
     },
@@ -3846,7 +3846,7 @@
       {
         "es": "La | laptop | va | en | la | charola.",
         "en": "The | laptop | goes | in | the | tray.",
-        "lt": "— | Nešiojamasis kompiuteris | keliauja | į | — | padėklą.",
+        "lt": "— | Nešiojamasis kompiuteris | eina | į | — | padėklą.",
         "natEn": "The laptop goes in the tray.",
         "natLt": "Kompiuteris keliauja į dėžę."
       },
@@ -4177,7 +4177,7 @@
       {
         "es": "El | campanario | sale | del | agua.",
         "en": "The | bell-tower | emerges | from-the | water.",
-        "lt": "— | Varpinė | kyšo | iš | vandens.",
+        "lt": "— | Varpinė | išnyra | iš | vandens.",
         "natEn": "The bell tower rises from the water.",
         "natLt": "Bažnyčios bokštas kyšo iš vandens."
       },
@@ -4239,7 +4239,7 @@
       {
         "es": "«¿A qué | viene?»",
         "en": "“For what | you-come?”",
-        "lt": "„Ko | atvykote?“",
+        "lt": "„Ko | atvykstate?“",
         "natEn": "“What brings you here?”",
         "natLt": "„Ko atvykote?“"
       },
@@ -4338,7 +4338,7 @@
       {
         "es": "Los | dos | van | rumbo a | Sevilla.",
         "en": "The | two | go | heading for | Seville.",
-        "lt": "— | Abu | traukia | link | Sevilijos.",
+        "lt": "— | Abu | eina | link | Sevilijos.",
         "natEn": "The boys are headed for Seville.",
         "natLt": "Abu vaikinai traukia į Seviliją."
       },
@@ -4400,7 +4400,7 @@
       {
         "es": "¿Me | avisa | dónde | me tengo que bajar?",
         "en": "To-me | you-tell | where | I have to get off?",
-        "lt": "Ar man | pranešite | kur | turiu išlipti?",
+        "lt": "Ar man | pranešate | kur | turiu išlipti?",
         "natEn": "Can you tell me where to get off?",
         "natLt": "Ar pasakysite, kur man išlipti?"
       },
@@ -4515,7 +4515,7 @@
       {
         "es": "«¡No has cambiado!»",
         "en": "“You haven’t changed!”",
-        "lt": "„Visai nepasikeitei!“",
+        "lt": "„Nepasikeitei!“",
         "natEn": "“You haven’t changed!”",
         "natLt": "„Visai nepasikeitei!“"
       },
@@ -4560,7 +4560,7 @@
     "headline": {
       "es": "¡Vámonos | en | lancha!",
       "en": "Let-us-go | by | motorboat!",
-      "lt": "Plaukiam | — | kateriu!",
+      "lt": "Eime | — | kateriu!",
       "natEn": "Let’s take the boat!",
       "natLt": "Plaukiam kateriu!"
     },
@@ -4568,7 +4568,7 @@
       {
         "es": "¡Vámonos, | vámonos!",
         "en": "Let-us-go, | let-us-go!",
-        "lt": "Plaukiam, | plaukiam!",
+        "lt": "Eime, | eime!",
         "natEn": "Let’s go, let’s go!",
         "natLt": "Plaukiam, plaukiam!"
       },
@@ -4779,7 +4779,7 @@
     "headline": {
       "es": "¿Oíste | la | campana?",
       "en": "You-heard | the | bell?",
-      "lt": "Ar girdėjai | — | varpelį?",
+      "lt": "Ar girdėjai | — | varpą?",
       "natEn": "Hear that bell?",
       "natLt": "Girdi varpelį?"
     },
@@ -4787,7 +4787,7 @@
       {
         "es": "La | basura | ya | pasa.",
         "en": "The | garbage | already | passes.",
-        "lt": "— | Šiukšlės | jau | pravažiuoja.",
+        "lt": "— | Šiukšlės | jau | praeina.",
         "natEn": "The garbage truck’s here.",
         "natLt": "Šiukšliavežė jau čia."
       },
@@ -4897,8 +4897,8 @@
     "lines": [
       {
         "es": "¿Para llevar?",
-        "en": "To go, then?",
-        "lt": "Gal išsinešti?",
+        "en": "To go?",
+        "lt": "Išsinešti?",
         "natEn": "To go, then?",
         "natLt": "Gal išsinešti?"
       },
@@ -5069,7 +5069,7 @@
     "headline": {
       "es": "¿Me | pasas | la | sal?",
       "en": "To-me | you-pass | the | salt?",
-      "lt": "Ar man | paduosi | — | druską?",
+      "lt": "Ar man | paduodi | — | druską?",
       "natEn": "Can you pass the salt?",
       "natLt": "Paduosi druską?"
     },
@@ -5127,7 +5127,7 @@
       {
         "es": "Si | puedes | elegir | qué | hacer | después, | quizá | te | den | ganas | de | seguir | un rato.",
         "en": "If | you-can | choose | what | to-do | next, | maybe | to-you | they-give | desire | to | continue | a while.",
-        "lt": "Jei | gali | rinktis | ką | veikti | paskui, | gal | tau | suteiks | noro | — | tęsti | truputį.",
+        "lt": "Jei | gali | rinktis | ką | daryti | paskui, | gal | tau | suteiks | noro | — | tęsti | truputį.",
         "natEn": "If you can choose what to do next, you may feel like going a little longer.",
         "natLt": "Kai pats renkiesi, ką veikti toliau, gali norėtis dar truputį tęsti."
       }
@@ -5174,7 +5174,7 @@
       {
         "es": "Los | días | pasan | lento | hasta | el | domingo.",
         "en": "The | days | pass | slowly | until | the | Sunday.",
-        "lt": "— | Dienos | slenka | lėtai | iki | — | sekmadienio.",
+        "lt": "— | Dienos | praeina | lėtai | iki | — | sekmadienio.",
         "natEn": "The days go slowly until Sunday.",
         "natLt": "Dienos slenka lėtai iki sekmadienio."
       },
