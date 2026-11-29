@@ -13,7 +13,13 @@
 
 /** One spoken line. Puerto Colibrí only: `neutral` (Latin American Spanish) and `spain` (Spain) twins of `en`, used
  *  when the learner picked that Spanish in Settings; without a twin the line is said as it is. */
-export interface StreetLine { en: string; lt: string; neutral?: string; spain?: string }
+export interface StreetLine {
+  en: string; lt: string; neutral?: string; spain?: string;
+  /** The interlinear row, as in a conversation line: `en` cut into units with " | " (the very same words) and the
+   *  word-by-word gloss of each unit in the learner's language (as many units). Shown under the caption and kept
+   *  with the saved phrase. Only for `en` (a `neutral` / `spain` twin shows the whole-sentence translation). */
+  gloss?: { en: string; lt: string };
+}
 
 /** A value that may differ by who is in the moment: `{ byCast: { a: …, b: … } }` (keys = StreetCast ids). */
 export type ByCast<T> = T | { byCast: Record<string, T> };
