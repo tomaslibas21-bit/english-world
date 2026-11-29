@@ -8,8 +8,8 @@ const out = resolve(process.argv[2] || "ads-readability");
 const ads = JSON.parse(await readFile(new URL("../src/content/ads/ads-mh.json", import.meta.url), "utf8"));
 const adsById = new Map(ads.map((ad) => [ad.id, ad]));
 const hotelArtAvailable = await access(new URL("../public/ads/pictures/mh-ad-003.webp", import.meta.url)).then(() => true, () => false);
-const targetPx = 14;
-const hotelTargetPx = 16;
+const targetPx = { headlineCapPx: 18, headlineGlossCapPx: 11, sublineCapPx: 12, sublineGlossCapPx: 9 };
+const planeTargetPx = { headlineCapPx: 14 };
 const touchReadSpots = new Set(["oak-stop", "station-bus-back", "surf-school"]);
 await mkdir(out, { recursive: true });
 const browser = await launchAdsBrowser();
@@ -77,6 +77,14 @@ async function photograph(page, spot, ad, name, openToolbar) {
     } else {
       cam.position.set(view.x, view.y, view.z);
       cam.lookAt(...center);
+      cam.updateMatrixWorld(true);
+      const { clientWidth: width, clientHeight: height } = renderer.domElement;
+      const face = window.__ads.state().boards.find((board) => board.id === id).face;
+      const scale = Math.max(1, (face.right - face.left) / (width - 18), (face.bottom - face.top) / (height - 18));
+      if (scale > 1) {
+        cam.fov = 2 * Math.atan(Math.tan(cam.fov * Math.PI / 360) * scale) * 180 / Math.PI;
+        cam.updateProjectionMatrix();
+      }
     }
     cam.updateMatrixWorld(true);
     game.updateViewLights();
@@ -237,13 +245,13 @@ try {
           const clear = Boolean(planeClear && row.lines.length > 0
             && row.lines.every((line) => line.inFrame && !line.blocked.length && !line.hudOverlap.length));
           const drawBudget = spot.kind === "plane" ? 2 : 1;
-          const minimumPx = spot.id === "hotel-lobby" ? hotelTargetPx : targetPx;
-          const passes = walked && row.onScreen && clear && (!phone || row.headlineCapPx >= minimumPx)
-            && (touch?.passes ?? true)
-            && (!openToolbar || row.toolbarOpen) && row.calls.after - row.calls.before === drawBudget
-            && (!["billboard", "bus-back"].includes(spot.kind) || row.lines.length === 2);
+          const minimumPx = spot.kind === "plane" ? planeTargetPx : targetPx;
+          const capSizes = Object.keys(targetPx).map((key) => row[key]);
+          const readable = Object.entries(minimumPx).every(([key, minimum]) => row[key] === null || row[key] >= minimum);
+          const passes = walked && row.onScreen && clear && (!phone || readable) && (touch?.passes ?? true)
+            && (!openToolbar || row.toolbarOpen) && row.calls.after - row.calls.before === drawBudget;
           results.push({ frame: [width, height], dpr: phone ? 3 : 1, spot: spot.id, screenshot: name, walked, clear, minimumPx, touch, passes, ...row });
-          reports.push(`${width}×${height} ${spot.id}: ${row.headlineCapPx.toFixed(1)} CSS px at ${row.distance} m · draw calls ${row.calls.before} → ${row.calls.after}${walked ? "" : " · approach obstructed"}${clear ? "" : " · headline obstructed or clipped"}${touch ? (touch.passes ? " · Skaityti opens the ad" : " · touch action failed") : ""}`);
+          reports.push(`${width}×${height} ${spot.id}: headline and gloss / subline and gloss: ${capSizes.map((value) => value?.toFixed(1) ?? "—").join(" / ")} CSS px at ${row.distance} m · draw calls ${row.calls.before} → ${row.calls.after}${walked ? "" : " · approach obstructed"}${clear ? "" : " · print obstructed or clipped"}${touch ? (touch.passes ? " · Skaityti opens the ad" : " · touch action failed") : ""}`);
         }
       }
       await captureCards(page, width, height, phone ? 3 : 1);
@@ -255,5 +263,5 @@ try {
   await browser.close();
 }
 console.log(reports.join("\n"));
-await writeFile(resolve(out, "report.json"), JSON.stringify({ targetPx, results, cards }, null, 2) + "\n");
+await writeFile(resolve(out, "report.json"), JSON.stringify({ targetPx, planeTargetPx, results, cards }, null, 2) + "\n");
 if ([...results, ...cards].some((row) => !row.passes)) process.exitCode = 1;

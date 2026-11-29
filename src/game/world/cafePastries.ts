@@ -138,20 +138,35 @@ export function cafeBatch(parts: CafePart[], name: string, roughness = 0.86) {
   return mesh;
 }
 
+const TRAY_HEIGHT = 0.0435;
+
 export function pastryTray(width: number, depth: number, color: string, trim: string): CafePart[] {
+  // The inset and rim meet along their edges on the same top surface.
+  const halfW = width / 2, halfD = depth / 2, rim = 0.0125;
+  const outline = new THREE.Shape();
+  outline.moveTo(-halfW, -halfD).lineTo(halfW, -halfD).lineTo(halfW, halfD).lineTo(-halfW, halfD).closePath();
+  const hole = new THREE.Path();
+  hole.moveTo(-halfW + rim, -halfD + rim).lineTo(-halfW + rim, halfD - rim)
+    .lineTo(halfW - rim, halfD - rim).lineTo(halfW - rim, -halfD + rim).closePath();
+  outline.holes.push(hole);
+  const sides = boxGeo(width, TRAY_HEIGHT, depth, 0, TRAY_HEIGHT / 2, 0);
+  const indices = sides.index!.array;
+  sides.setIndex([...indices.slice(0, 12), ...indices.slice(24)]); // The counter covers the bottom face.
   return [
-    [boxGeo(width, 0.043, depth, 0, 0.0215, 0), trim],
-    [new THREE.PlaneGeometry(width - 0.025, depth - 0.025).rotateX(-Math.PI / 2).translate(0, 0.0435, 0), color],
+    [sides, trim],
+    [new THREE.ShapeGeometry(outline).rotateX(-Math.PI / 2).translate(0, TRAY_HEIGHT, 0), trim],
+    [new THREE.PlaneGeometry(width - 2 * rim, depth - 2 * rim).rotateX(-Math.PI / 2).translate(0, TRAY_HEIGHT, 0), color],
   ];
 }
 
 export function pastryGlass(width: number, depth: number, height: number) {
+  const wallHeight = height - TRAY_HEIGHT, wallY = TRAY_HEIGHT + wallHeight / 2;
   const parts: CafePart[] = [
-    [new THREE.PlaneGeometry(width, height).translate(0, height / 2, depth / 2), "#d6f2eb"],
-    [new THREE.PlaneGeometry(width, height).translate(0, height / 2, -depth / 2), "#d6f2eb"],
+    [new THREE.PlaneGeometry(width, wallHeight).translate(0, wallY, depth / 2), "#d6f2eb"],
+    [new THREE.PlaneGeometry(width, wallHeight).translate(0, wallY, -depth / 2), "#d6f2eb"],
     [new THREE.PlaneGeometry(width, depth).rotateX(-Math.PI / 2).translate(0, height, 0), "#daf6ee"],
-    ...[-1, 1].map((side): CafePart => [new THREE.PlaneGeometry(depth, height).rotateY(Math.PI / 2)
-      .translate(side * width / 2, height / 2, 0), "#bde3df"]),
+    ...[-1, 1].map((side): CafePart => [new THREE.PlaneGeometry(depth, wallHeight).rotateY(Math.PI / 2)
+      .translate(side * width / 2, wallY, 0), "#bde3df"]),
   ];
   const glass = cafeBatch(parts, "barista-case-glass");
   glass.material.setValues({ transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });

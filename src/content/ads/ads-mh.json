@@ -165,7 +165,7 @@
     ],
     "headline": {
       "en": "The | walk | home | can | wait",
-      "lt": "— | Kelias | namo | gali | palaukti",
+      "lt": "— | Ėjimas | namo | gali | palaukti",
       "nat": "Kelias namo gali palaukti"
     },
     "lines": [
@@ -758,7 +758,7 @@
     ],
     "headline": {
       "en": "Got | the | keys?",
-      "lt": "Turi | — | raktelius?",
+      "lt": "Turi | — | raktus?",
       "nat": "Jau turi raktelius?"
     },
     "lines": [
@@ -1212,7 +1212,7 @@
     "lines": [
       {
         "en": "“Where to?” | you | ask.",
-        "lt": "„Kur važiuojam?“ | tu | paklausi.",
+        "lt": "„Kur?“ | tu | klausi.",
         "nat": "„Kur važiuojam?“ – paklausi keleivio."
       }
     ],
@@ -1490,7 +1490,7 @@
     "lines": [
       {
         "en": "My | umbrella | is | back | at | home.",
-        "lt": "Mano | skėtis | yra | atgal | — | namie.",
+        "lt": "Mano | skėtis | yra | sugrįžęs | — | namie.",
         "nat": "Skėtį palikau namie.",
         "flags": {"3": "„Back at home“ reiškia, kad daiktas liko namie."}
       },
@@ -1741,7 +1741,7 @@
     "lines": [
       {
         "en": "Belt | in | the | bin.",
-        "lt": "Diržas | — | — | dėkle.",
+        "lt": "Diržas | — | — | dėžėje.",
         "nat": "Diržas – į dėklą."
       },
       {
@@ -1830,7 +1830,7 @@
     "lines": [
       {
         "en": "Hair | by | the | wind.",
-        "lt": "Šukuosena | — | — | vėjo.",
+        "lt": "Plaukai | — | — | vėjo.",
         "nat": "Šukuosena – vėjo darbas."
       }
     ],
@@ -2403,7 +2403,7 @@
     "lines": [
       {
         "en": "The | moon | is out.",
-        "lt": "— | Mėnulis | šviečia.",
+        "lt": "— | Mėnulis | yra pasirodęs.",
         "nat": "Šviečia mėnulis."
       },
       {
@@ -2535,13 +2535,13 @@
     ],
     "headline": {
       "en": "Blue | bag | missing",
-      "lt": "Mėlynas | lagaminas | dingęs",
+      "lt": "Mėlynas | krepšys | dingęs",
       "nat": "Dingo mėlynas lagaminas"
     },
     "lines": [
       {
         "en": "It | has | a | red | stripe.",
-        "lt": "Jis | turi | — | raudoną | juostelę.",
+        "lt": "Jis | turi | — | raudoną | juostą.",
         "nat": "Ant jo raudona juostelė."
       },
       {
@@ -2702,7 +2702,7 @@
     "lines": [
       {
         "en": "That | word | you | saved?",
-        "lt": "Tas | žodis, kurį | tu | išsaugojai?",
+        "lt": "Tas | žodis | tu | išsaugojai?",
         "nat": "Tas išsaugotas žodis?"
       },
       {
@@ -3283,7 +3283,7 @@
     "lines": [
       {
         "en": "Scrooge | sees | something | on | the | door.",
-        "lt": "Skrudžas | pamato | kažką | ant | — | durų.",
+        "lt": "Skrudžas | mato | kažką | ant | — | durų.",
         "nat": "Skrudžas kažką pamato ant durų."
       },
       {
@@ -3332,7 +3332,7 @@
     "lines": [
       {
         "en": "Rosa | knows | where | to | eat.",
-        "lt": "Rosa | žino, | kur | — | pavalgyti.",
+        "lt": "Rosa | žino, | kur | — | valgyti.",
         "nat": "Rosa žino, kur pavalgyti."
       },
       {
@@ -3366,7 +3366,7 @@
     ],
     "headline": {
       "en": "Put me in, | Coach!",
-      "lt": "Leisk man žaisti, | treneri!",
+      "lt": "Įleisk mane, | treneri!",
       "nat": "Treneri, leisk žaisti!"
     },
     "lines": [
@@ -3461,7 +3461,7 @@
     "lines": [
       {
         "en": "Put on | the | apron.",
-        "lt": "Užsirišk | — | prijuostę.",
+        "lt": "Užsidėk | — | prijuostę.",
         "nat": "Užsirišk prijuostę."
       },
       {
@@ -3576,8 +3576,8 @@
     },
     "lines": [
       {
-        "en": "So many | mattresses.",
-        "lt": "Šitiek | čiužinių.",
+        "en": "So | many | mattresses.",
+        "lt": "Tiek | daug | čiužinių.",
         "nat": "Šitiek čiužinių."
       },
       {
@@ -3660,7 +3660,7 @@
     ],
     "headline": {
       "en": "First | day? | Find | coffee.",
-      "lt": "Pirma | diena? | Ieškok | kavos.",
+      "lt": "Pirma | diena? | Rask | kavos.",
       "nat": "Pirma diena? Ieškok kavos."
     },
     "lines": [
@@ -3887,7 +3887,7 @@
     "lines": [
       {
         "en": "When | you | can | choose | what | to | do | next, | you | may | want | to | keep going.",
-        "lt": "Kai | tu | gali | rinktis, | ką | — | veikti | toliau, | tu | gali | norėti | — | tęsti.",
+        "lt": "Kai | tu | gali | rinktis, | ką | — | daryti | toliau, | tu | gali | norėti | — | tęsti.",
         "nat": "Kai pats renkiesi, ką veikti toliau, gali norėtis tęsti."
       }
     ],
@@ -4052,13 +4052,13 @@
     ],
     "headline": {
       "en": "A | light | in | the | rain",
-      "lt": "— | Šviesa | per | — | lietų",
+      "lt": "— | Šviesa | — | — | lietuje",
       "nat": "Šviesa per lietų"
     },
     "lines": [
       {
         "en": "The | keeper | could | still | see | the | light | through | the | rain.",
-        "lt": "— | Prižiūrėtojas | galėjo | vis tiek | matyti | — | šviesą | pro | — | lietų.",
+        "lt": "— | Prižiūrėtojas | galėjo | vis dar | matyti | — | šviesą | pro | — | lietų.",
         "nat": "Prižiūrėtojas šviesą matė net per lietų."
       }
     ],

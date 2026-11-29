@@ -4,28 +4,25 @@ import { adPictureUrl, sponsorArt } from "../../content/ads/pictures";
 import { adSentence } from "../../content/ads";
 import type { Ad } from "../../content/ads/types";
 import { fitNoticeboardHeadline } from "../noticeboard/prop";
+import { BOARD_GUTTER as GUTTER, layoutBoardPrint, pictureContain, PRINT_HEIGHT, printWidth, type PrintRole } from "./printLayout";
 import type { AdSpot } from "./spots";
 import { drawAdIllustration } from "./illustration";
 
-const FRAME = "#34444a", TRIM = "#a88963", PAPER = "#fff6e3", INK = "#182e39";
-const GUTTER = 4;
+const FRAME = "#34444a", TRIM = "#a88963", INK = "#182e39";
+export const PAPER = "#fff6e3", GLOSS_INK = "#34454a";
 const LIGHTBOX_RIM = "#ecd9a4";
 
-interface PrintedLine { text: string; left: number; right: number; top: number; bottom: number }
+const GLOSS_FONT = '500 %px Nunito, "Segoe UI", system-ui, sans-serif';
+const TARGET_FONT = "700 %px Arial, sans-serif";
 
-const coverFocus: Record<string, readonly [number, number]> = {
-  "TOM-012": [0.5, 0.23], // Face at the top of the doorway.
-  G01: [0.43, 0.38], // Couple and moon.
-  G09: [0.54, 0.33], // Traveler's face against the train.
-};
+interface PrintedLine {
+  role: PrintRole; text: string; left: number; right: number; top: number; bottom: number; baseline: number; cap: number;
+}
 
-function fillPicture(ctx: CanvasRenderingContext2D, image: HTMLImageElement, w: number, h: number,
-  [fx, fy]: readonly [number, number] = [0.5, 0.5], pixelAspect = 1) {
-  const { naturalWidth: iw, naturalHeight: ih } = image;
-  const scale = Math.max(w * pixelAspect / iw, h / ih);
-  const sw = w * pixelAspect / scale, sh = h / scale;
-  ctx.drawImage(image, THREE.MathUtils.clamp(iw * fx - sw / 2, 0, iw - sw),
-    THREE.MathUtils.clamp(ih * fy - sh / 2, 0, ih - sh), sw, sh, 0, 0, w, h);
+function capFont(ctx: CanvasRenderingContext2D, font: string, cap: number) {
+  ctx.font = font.replace("%", "100");
+  const ratio = ctx.measureText("H").actualBoundingBoxAscent / 100 || 0.716;
+  ctx.font = font.replace("%", (cap / ratio).toFixed(2));
 }
 
 export class BoardAtlas {
@@ -42,8 +39,8 @@ export class BoardAtlas {
     this.ctx = this.canvas.getContext("2d")!;
     this.texture = new THREE.CanvasTexture(this.canvas);
     this.texture.colorSpace = THREE.SRGBColorSpace;
-    this.texture.generateMipmaps = false;
-    this.texture.minFilter = THREE.LinearFilter;
+    this.texture.minFilter = THREE.LinearMipmapLinearFilter;
+    this.texture.anisotropy = 4;
     this.material = new THREE.MeshBasicMaterial({ map: this.texture, toneMapped: false });
   }
 
@@ -65,12 +62,15 @@ export class AdBoard {
   readonly normal = new THREE.Vector3();
   readonly bounds = new THREE.Sphere();
   ad?: Ad;
-  cap = 0;
+  readonly faceDepth: number;
+  readonly frameCorners: THREE.Vector3[];
   lines: PrintedLine[] = [];
   pictureReady = false;
   pictureSettled = true;
   private picture?: HTMLImageElement;
-  private readonly tile: ReturnType<BoardAtlas["tile"]>;
+  private reading = false;
+  private print?: ReturnType<typeof layoutBoardPrint>;
+  private tile: ReturnType<BoardAtlas["tile"]>;
 
   constructor(readonly spot: AdSpot, private atlas: BoardAtlas, index: number) {
     const [w, h] = spot.size;
@@ -91,7 +91,7 @@ export class AdBoard {
     };
 
     const banner = spot.kind === "plane";
-    const thickness = banner ? 0.008 : 0.06, z = thickness / 2 + 0.003;
+    const thickness = banner ? 0.008 : 0.06, z = this.faceDepth = thickness / 2 + 0.003;
     const busBack = spot.kind === "bus-back";
     const frame = spot.lightbox ? 0.045 : busBack ? 0.026 : 0.055;
     const face = uv(new THREE.PlaneGeometry(w, h, banner ? 16 : 1).translate(0, 0, z), true);
@@ -108,13 +108,21 @@ export class AdBoard {
             uv(new THREE.BoxGeometry(rim, h, 0.034).translate(side * (w + rim) / 2, 0, z), false, true));
         }
       }
-      if (spot.stand) {
-        const floor = spot.id === "surf-school" ? spot.position[1] - 1.36 : 0;
-        const length = Math.max(0.1, spot.position[1] - h / 2 - floor);
-        for (const sign of [-1, 1]) {
-          parts.push(uv(new THREE.BoxGeometry(0.12, length, 0.13)
-            .translate(sign * w * 0.35, -(h + length) / 2, -thickness / 2), false));
-        }
+    }
+    const frameBounds = new THREE.Box3();
+    for (const part of parts) {
+      part.computeBoundingBox();
+      frameBounds.union(part.boundingBox!);
+    }
+    const { min, max } = frameBounds;
+    this.frameCorners = [min.x, max.x].flatMap((x) => [min.y, max.y].flatMap((y) => [min.z, max.z].map((z) =>
+      new THREE.Vector3(x, y, z).applyAxisAngle(THREE.Object3D.DEFAULT_UP, spot.facing).add(this.center))));
+    if (!banner && spot.stand) {
+      const floor = spot.floor ?? 0;
+      const length = Math.max(0.1, spot.position[1] - h / 2 - floor);
+      for (const sign of [-1, 1]) {
+        parts.push(uv(new THREE.BoxGeometry(0.12, length, 0.13)
+          .translate(sign * w * 0.35, -(h + length) / 2, -thickness / 2), false));
       }
     }
     const geometry = mergeGeometries(parts)!;
@@ -132,13 +140,16 @@ export class AdBoard {
     this.picture = undefined;
     this.ad = ad;
     this.lines = [];
-    this.cap = 0;
     this.pictureReady = false;
     this.pictureSettled = !ad || this.spot.kind === "plane";
     this.mesh.visible = !!ad;
     if (!ad) return;
+    if (this.spot.kind === "plane") {
+      this.paintBanner(ad);
+      return;
+    }
+    this.layoutPrint(ad);
     this.paint(ad);
-    if (this.spot.kind === "plane") return;
     void adPictureUrl(ad).then((url) => {
       if (this.atlas.disposed || this.ad !== ad) return;
       if (!url) { this.pictureSettled = true; return; }
@@ -154,93 +165,143 @@ export class AdBoard {
     }).catch(() => { if (this.ad === ad) this.pictureSettled = true; });
   }
 
-  private paint(ad: Ad, image?: HTMLImageElement) {
-    const { ctx, width: w, height: h, texture } = this.atlas;
-    const { x, y } = this.tile;
-    const banner = this.spot.kind === "plane";
-    const { color } = sponsorArt(ad);
-    const billboard = this.spot.kind === "billboard", busBack = this.spot.kind === "bus-back";
-    const karaoke = this.spot.id === "karaoke-booth";
+  /** Reuse the close-up tile while leaving this board's normal print resident. */
+  useAtlas(atlas: BoardAtlas, reading: boolean) {
+    if (atlas === this.atlas) return;
+    const previous = this.atlas, from = this.tile, to = atlas.tile(0);
+    const uv = this.mesh.geometry.getAttribute("uv");
+    for (let i = 0; i < uv.count; i++) {
+      const x = uv.getX(i) * previous.canvas.width - from.x;
+      const y = (1 - uv.getY(i)) * previous.canvas.height - from.y;
+      // The first four vertices are the printed face. The frame samples fixed swatches in the gutter.
+      const u = i < 4 ? 0.5 + (x - 0.5) * (atlas.width - 1) / (previous.width - 1) : x;
+      const v = i < 4 ? 0.5 + (y - 0.5) * (atlas.height - 1) / (previous.height - 1) : y;
+      uv.setXY(i, (to.x + u) / atlas.canvas.width, 1 - (to.y + v) / atlas.canvas.height);
+    }
+    uv.needsUpdate = true;
+    this.tile = to;
+    this.atlas = atlas;
+    this.reading = reading;
+    this.mesh.material = atlas.material;
+    if (this.ad) {
+      this.layoutPrint(this.ad);
+      this.paint(this.ad, this.pictureReady ? this.picture : undefined);
+    }
+  }
+
+  private layoutPrint(ad: Ad) {
+    const { ctx } = this.atlas;
     ctx.save();
-    ctx.translate(x, y);
+    this.print = layoutBoardPrint(this.spot, ad, !this.reading, (text, gloss) => {
+      capFont(ctx, gloss ? GLOSS_FONT : TARGET_FONT, 100);
+      return ctx.measureText(text).width / 100;
+    });
+    ctx.restore();
+  }
+
+  private paintPaper(ctx: CanvasRenderingContext2D, w: number, h: number) {
     ctx.fillStyle = this.spot.id === "cinema-entrance" ? "#272945" : FRAME;
     ctx.fillRect(-GUTTER, -GUTTER, w + 2 * GUTTER, h + 2 * GUTTER);
     ctx.fillStyle = this.spot.lightbox ? LIGHTBOX_RIM : TRIM;
     ctx.fillRect(-GUTTER, 7, GUTTER, 8);
     ctx.fillStyle = PAPER;
     ctx.fillRect(0, 0, w, h);
+  }
 
+  private paintBanner(ad: Ad) {
+    const { ctx, width: w, height: h, texture } = this.atlas;
+    ctx.save();
+    ctx.translate(this.tile.x, this.tile.y);
+    this.paintPaper(ctx, w, h);
     const headline = adSentence(ad.headline).en;
-    const cover = ad.picture.kind === "cover";
-    const faceAspect = this.spot.size[0] / this.spot.size[1];
-    const hotel = this.spot.id === "hotel-lobby", airport = this.spot.id === "airport-lightbox";
-    const sideArt = !banner && cover && faceAspect >= 1.3 && !hotel && !this.spot.signature;
-    const signatureTop = this.spot.signature === "top";
-    const signatureAbove = this.spot.signature === "above-picture";
-    const compact = !banner && !billboard && headline.length <= 12;
-    const band = h * (billboard ? 0.16 : 0.13);
-    const titleHeight = h * (banner ? 0.92 : sideArt ? 0.84 : billboard ? 0.5 : compact ? 0.39
-      : hotel || airport || signatureTop ? 0.40
-      : busBack ? 0.48 : cover ? (karaoke ? 0.46 : 0.37) : karaoke ? 0.58 : 0.55);
-    const textX = sideArt ? w * 0.47 : 0;
-    const textW = w - textX;
-    const textCenter = textX + textW / 2;
-    const width = textW * (billboard && !sideArt ? 0.77 : busBack || this.spot.lightbox ? 0.83 : karaoke ? 0.93 : 0.91);
-    const fit = fitNoticeboardHeadline(ctx, headline, { width, height: titleHeight * (karaoke ? 1 : 0.92),
-      top: signatureTop ? band + h * 0.005 : h * (banner ? 0.04 : karaoke ? 0 : 0.02),
-      max: compact ? Math.round(h * 0.168) : sideArt ? Math.round(h * 0.18) : Math.round(titleHeight * 1.1), min: 10,
-      oneLineAt: Math.round(h * (sideArt ? 0.094 : titleHeight / h * 0.28)),
-      twoLines: billboard || busBack || !!this.spot.lightbox,
-      punctuationBreak: billboard });
+    const titleHeight = h * 0.92;
+    const fit = fitNoticeboardHeadline(ctx, headline, { width: w * 0.91, height: titleHeight * 0.92, top: h * 0.04,
+      max: Math.round(titleHeight * 1.1), min: 10, oneLineAt: Math.round(titleHeight * 0.28),
+      twoLines: false, punctuationBreak: false });
     if (fit) {
-      this.cap = ctx.measureText("H").actualBoundingBoxAscent / h;
+      const cap = ctx.measureText("H").actualBoundingBoxAscent / h;
       ctx.fillStyle = INK;
       ctx.textAlign = "center";
       ctx.textBaseline = "alphabetic";
-      this.lines = fit.lines.map((line, i) => {
-        const baseline = fit.baseline + i * fit.leading;
-        const ink = ctx.measureText(line);
-        ctx.fillText(line, textCenter, baseline);
-        return { text: line, left: (textCenter - ink.actualBoundingBoxLeft) / w, right: (textCenter + ink.actualBoundingBoxRight) / w,
-          top: (baseline - ink.actualBoundingBoxAscent) / h, bottom: (baseline + ink.actualBoundingBoxDescent) / h };
+      this.lines = fit.lines.map((text, index) => {
+        const baseline = fit.baseline + index * fit.leading;
+        const ink = ctx.measureText(text);
+        ctx.fillText(text, w / 2, baseline);
+        return { role: "headline", text, left: (w / 2 - ink.actualBoundingBoxLeft) / w, right: (w / 2 + ink.actualBoundingBoxRight) / w,
+          top: (baseline - ink.actualBoundingBoxAscent) / h, bottom: (baseline + ink.actualBoundingBoxDescent) / h,
+          baseline: baseline / h, cap };
       });
     }
+    ctx.restore();
+    texture.needsUpdate = true;
+  }
 
-    if (!banner) {
-      const signatureY = signatureTop ? 0 : signatureAbove && !sideArt ? titleHeight : h - band;
-      const pictureY = sideArt ? 0 : titleHeight + (signatureTop || signatureAbove ? band : 0);
-      const pictureW = sideArt ? textX : w;
-      const pictureH = sideArt ? h : h - titleHeight - band;
+  private paint(ad: Ad, image?: HTMLImageElement) {
+    const { ctx, width: w, height: h, texture } = this.atlas;
+    const { x, y } = this.tile;
+    const { color } = sponsorArt(ad);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.clearRect(-GUTTER, -GUTTER, w + 2 * GUTTER, h + 2 * GUTTER);
+    this.paintPaper(ctx, w, h);
+
+    const layoutWidth = printWidth(this.spot);
+    const { words, pictureArea, signature } = this.print!;
+    ctx.scale(w / layoutWidth, h / PRINT_HEIGHT);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    this.lines = words.map((word) => {
+      const { text, x, baseline, cap, role, scale } = word;
+      const gloss = role === "headlineGloss" || role === "sublineGloss";
+      capFont(ctx, gloss ? GLOSS_FONT : TARGET_FONT, cap);
+      const ink = ctx.measureText(text);
+      const inkWidth = ink.width * scale;
       ctx.save();
-      ctx.translate(0, pictureY);
-      ctx.beginPath();
-      ctx.rect(0, 0, pictureW, pictureH);
-      ctx.clip();
-      if (!image) drawAdIllustration(ctx, ad, pictureW, pictureH);
-      else if (ad.picture.kind === "cover") {
-        fillPicture(ctx, image, pictureW, pictureH, coverFocus[ad.picture.ref], faceAspect * h / w);
-      } else {
-        const focus = airport && ad.id === "mh-ad-002" ? [0.5, 0.60] as const
-          : ad.picture.kind === "render" && ad.picture.ref === "lighthouse"
-          ? [ad.id === "mh-ad-008" ? 0.76 : 0.53, 0.27] as const : undefined;
-        fillPicture(ctx, image, pictureW, pictureH, focus);
-      }
+      ctx.translate(x, baseline);
+      ctx.scale(scale, 1);
+      ctx.fillStyle = gloss ? GLOSS_INK : INK;
+      ctx.fillText(text, 0, 0);
       ctx.restore();
-      ctx.fillStyle = color;
-      ctx.fillRect(textX, signatureY, textW, band);
-      // Fit at native glyph proportions, accounting for the atlas pixels stretched across the physical board.
-      const pixelAspect = faceAspect * h / w;
-      const fontSize = band * 0.65;
-      ctx.fillStyle = PAPER;
-      ctx.font = `700 ${fontSize}px Arial, sans-serif`;
-      const signatureWidth = ctx.measureText(ad.signature.en).width;
-      const fittedSize = Math.floor(fontSize * Math.min(1, textW * pixelAspect * 0.87 / signatureWidth));
-      ctx.font = `700 ${fittedSize}px Arial, sans-serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.translate(textCenter, signatureY + band / 2);
-      ctx.scale(1 / pixelAspect, 1);
-      ctx.fillText(ad.signature.en, 0, 0);
+      return { role, text, left: (x - inkWidth / 2) / layoutWidth, right: (x + inkWidth / 2) / layoutWidth,
+        top: (baseline - (ink.actualBoundingBoxAscent || cap)) / PRINT_HEIGHT,
+        bottom: (baseline + (ink.actualBoundingBoxDescent || 0)) / PRINT_HEIGHT,
+        baseline: baseline / PRINT_HEIGHT, cap: cap / PRINT_HEIGHT };
+    });
+
+    ctx.fillStyle = "#f4ebd9";
+    ctx.fillRect(pictureArea.x, pictureArea.y, pictureArea.width, pictureArea.height);
+    if (image) {
+      const { source, destination } = pictureContain(image.naturalWidth, image.naturalHeight, pictureArea);
+      const [x, y, w, h] = destination;
+      ctx.strokeStyle = "#d9ccb4";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x - 1, y - 1, w + 2, h + 2);
+      ctx.drawImage(image, ...source, ...destination);
+    } else {
+      const aspect = this.spot.id === "library-door" && ad.open?.kind === "book" ? 0.65 : 1;
+      const { destination: [x, y, w, h] } = pictureContain(aspect, 1, pictureArea);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.beginPath();
+      ctx.rect(0, 0, w, h);
+      ctx.clip();
+      drawAdIllustration(ctx, ad, w, h);
+      ctx.restore();
+    }
+
+    ctx.fillStyle = color;
+    ctx.fillRect(signature.x, signature.y, signature.width, signature.height);
+    const signOff = adSentence(ad.signature);
+    const signed = signOff.en;
+    const meaning = signOff.units.map((unit) => unit.lt).filter((gloss) => gloss && gloss !== "—").join(" ");
+    const translation = meaning.toLocaleLowerCase() === signed.toLocaleLowerCase() ? "" : meaning;
+    ctx.fillStyle = PAPER;
+    ctx.textBaseline = "middle";
+    ctx.font = `700 ${signature.height * (translation ? 0.43 : 0.52)}px Arial, sans-serif`;
+    ctx.fillText(signed, layoutWidth / 2, signature.y + signature.height * (translation ? 0.31 : 0.50), signature.width * 0.88);
+    if (translation) {
+      ctx.font = GLOSS_FONT.replace("%", String(signature.height * 0.31));
+      ctx.fillText(translation, layoutWidth / 2, signature.y + signature.height * 0.73, signature.width * 0.88);
     }
     ctx.restore();
     texture.needsUpdate = true;
