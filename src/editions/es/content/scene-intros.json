@@ -97,7 +97,7 @@
 },
 {
 "en": "Ahora | estás | en | la | entrada | para | carros | de | Doña | Margarita, | en | la | calle de los Cedros.",
-"lt": "Now | you-are | in | the | driveway | for | cars | of | Ms. | Margarita, | on | — | Cedros Street.",
+"lt": "Now | you-are | in | the | entrance | for | cars | of | Ms. | Margarita, | on | — | Cedros Street.",
 "nat": "Now you're in Doña Margarita's driveway on Calle de los Cedros."
 },
 {
@@ -210,8 +210,8 @@
 "nat": "Cut in if you need to, explain why, and look for a compromise together."
 },
 {
-"en": "Aquí | los | compañeros | se hablan | de | tú.",
-"lt": "Here | the | co-workers | speak to one another | with | tú.",
+"en": "Aquí | los | compañeros | se hablan | de tú.",
+"lt": "Here | the | co-workers | speak to one another | using tú.",
 "nat": "Co-workers here use tú with each other."
 }
 ],
@@ -257,8 +257,8 @@
 "nat": "He may then ask you to help Fátima, the new junior cook."
 },
 {
-"en": "En | esta | cocina | todos | te | hablan | de | tú.",
-"lt": "In | this | kitchen | all | to-you | speak | with | tú.",
+"en": "En | esta | cocina | todos | te | hablan | de tú.",
+"lt": "In | this | kitchen | all | to-you | speak | using tú.",
 "nat": "Everyone in this kitchen uses tú with you."
 }
 ],
@@ -284,8 +284,8 @@
 "nat": "She's warm, but you can tell she's nervous."
 },
 {
-"en": "Elena | y | tú | se hablan | de | tú.",
-"lt": "Elena | and | you | speak to one another | with | tú.",
+"en": "Elena | y | tú | se hablan | de tú.",
+"lt": "Elena | and | you | speak to one another | using tú.",
 "nat": "You and Elena use tú with each other."
 },
 {
@@ -358,8 +358,8 @@
 "nat": "Today you finally knocked on the door to apologize."
 },
 {
-"en": "Los | amigos | se hablan | de | tú.",
-"lt": "The | friends | speak to one another | with | tú.",
+"en": "Los | amigos | se hablan | de tú.",
+"lt": "The | friends | speak to one another | using tú.",
 "nat": "Friends use tú with each other."
 }
 ],

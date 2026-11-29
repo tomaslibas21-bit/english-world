@@ -97,7 +97,7 @@
 {
 "en": "Ahora | estás | en | la | entrada | para | carros | de | Doña | Margarita, | en | la | calle de los Cedros.",
 "lt": "Dabar | esi | — | — | įvažoje | — | automobiliams | — | ponios | Margaritos, | — | — | Cedros gatvėje.",
-"nat": "Dabar esi Cedros gatvėje, Doña Margaritos namų įvažoje."
+"nat": "Dabar esi Calle de los Cedros gatvėje, Doña Margaritos namų įvažoje."
 },
 {
 "en": "El | carro | brilla | al | sol.",
@@ -137,7 +137,7 @@
 },
 {
 "en": "Llegó | el | 17, | una | semana | tarde.",
-"lt": "Atkeliavo | — | 17-ąją, | — | savaite | vėlai.",
+"lt": "Atkeliavo | — | 17-ąją, | — | savaite | vėliau.",
 "nat": "Ją atvežė savaite vėliau, 17-ąją.",
 "natSay": "Ją atvežė savaite vėliau, septynioliktąją.",
 "say": "Llegó el diecisiete, una semana tarde."
@@ -209,8 +209,8 @@
 "nat": "Jei reikia, įsiterpk, paaiškink kodėl ir kartu su kolegomis ieškok kompromiso."
 },
 {
-"en": "Aquí | los | compañeros | se hablan | de | tú.",
-"lt": "Čia | — | kolegos | kalbasi | — | „tu“.",
+"en": "Aquí | los | compañeros | se hablan | de tú.",
+"lt": "Čia | — | kolegos | kalbasi | kreipdamiesi „tu“.",
 "nat": "Kolegos čia vieni kitiems sako „tu“."
 }
 ],
@@ -256,8 +256,8 @@
 "nat": "Paskui jis gal paprašys tavęs padėti Fátimai, naujajai jaunesniajai virėjai."
 },
 {
-"en": "En | esta | cocina | todos | te | hablan | de | tú.",
-"lt": "— | Šioje | virtuvėje | visi | tau | sako | — | „tu“.",
+"en": "En | esta | cocina | todos | te | hablan | de tú.",
+"lt": "— | Šioje | virtuvėje | visi | tau | kalba | kreipdamiesi „tu“.",
 "nat": "Šioje virtuvėje visi tau sako „tu“."
 }
 ],
@@ -283,8 +283,8 @@
 "nat": "Ji šilta, bet matyti, kad jaudinasi."
 },
 {
-"en": "Elena | y | tú | se hablan | de | tú.",
-"lt": "Elena | ir | tu | kalbatės | — | „tu“.",
+"en": "Elena | y | tú | se hablan | de tú.",
+"lt": "Elena | ir | tu | kalbatės | {m:kreipdamiesi „tu“|f:kreipdamosi „tu“}.",
 "nat": "Su Elena {m:vienas kitam|f:viena kitai} sakote „tu“."
 },
 {
@@ -357,8 +357,8 @@
 "nat": "Šiandien pagaliau pasibeldei į duris, nes atėjai atsiprašyti."
 },
 {
-"en": "Los | amigos | se hablan | de | tú.",
-"lt": "— | Draugai | kalbasi | — | „tu“.",
+"en": "Los | amigos | se hablan | de tú.",
+"lt": "— | Draugai | kalbasi | kreipdamiesi „tu“.",
 "nat": "Draugai vieni kitiems sako „tu“."
 }
 ],
