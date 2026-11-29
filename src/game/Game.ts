@@ -1,4 +1,7 @@
+import { addAdStandColliders } from "./ads/stands";
+import { townWalkerPlaces, townWalkingNav } from "./world/walkerPlaces";
 import type { TownAds } from "./ads/world";
+import { adCardClosesOnKey, MOVE_KEY } from "./ads/cardKeys";
 import { StreetLife, useStreet } from "./street/StreetLife";
 import { TownStreet } from "./street/world";
 import type { StreetSnapshot } from "./street/schedule";
@@ -14,7 +17,7 @@ import { walkingSceneStripTop } from "../ui/SceneRadio";
 import { DailyBoard } from "./noticeboard/posting";
 import { BOARD } from "./noticeboard/prop";
 import { buildTown, type Town, type Door } from "./world/town";
-import { CAVE_ZONE, COVE_DOORS, PREFERRED_COVE_DOOR, RING_STAIRS, SLATE_COVE, STONE_RING, filterSlateCoveNav, inSlateCove, type CoveDoor } from "./world/slateCovePlan";
+import { CAVE_ZONE, COVE_DOORS, PREFERRED_COVE_DOOR, RING_STAIRS, SLATE_COVE, STONE_RING, inSlateCove, type CoveDoor } from "./world/slateCovePlan";
 import { SlateCoveArt } from "./world/slateCoveArt";
 import { CaveLoader, caveExitNear, caveExitSpawn, coveDoorClick, coveDoorNear, coveDoorPush } from "./cave/travel";
 import { CaveGuide, caveMapRegion, drawCoveMap } from "./cave/guide";
@@ -25,7 +28,7 @@ import { prepareExteriorCars } from "./exteriorAssets";
 import { startupTask } from "./startupTask";
 import { passportPrompt } from "./world/townHallPrint";
 import { getInterior, INTERIOR_IDS, type Interior } from "./world/interiors";
-import { VISITOR_BENCH, OUTDOOR_NPCS, OUTDOOR_GUIDES, AIRPORT_EXIT, WORLD, ROADS, DROPOFF, SEA_Z, BEACH_Z, FOUNTAIN, PARK, SQUARE, taxiStandFrameAt } from "./world/layout";
+import { VISITOR_BENCH, OUTDOOR_NPCS, OUTDOOR_GUIDES, AIRPORT_EXIT, WORLD, DROPOFF, SEA_Z, BEACH_Z, FOUNTAIN, PARK, SQUARE, taxiStandFrameAt } from "./world/layout";
 import { HARBOR_SURF } from "./world/surf";
 import { HARBOR_SURF_PLATE } from "./world/harborSurf";
 import { createCharacter, setBlobShadows, withBackpack, type GameCharacter } from "./characters";
@@ -76,7 +79,7 @@ import { useSurf } from "./surf/store";
 import { createSurfMode } from "./surf/mode";
 import { createTaxiMode, TAXI_APPROACH } from "./taxi/mode";
 import { taxiSightline } from "./taxi/sightline";
-import { isPhoneDevice, richFx } from "./quality";
+import { isPhoneDevice, reducedMotion, richFx } from "./quality";
 import { BilliardsMode, BILLIARDS_PLACE } from "./billiards/mode";
 import { makeCue, TABLE_NAME, TABLE_PROMPT, type TableView } from "./billiards/table";
 import { STATION_PHONE } from "./world/stationPhone";
@@ -102,7 +105,7 @@ import { bindNaturalTalk } from "./talkNatural/view";
 import type { VoiceVisualOwner } from "./talkNatural/contract";
 import { FLIGHT_SECONDS, flightAt } from "./flyover";
 import { Guidance, guideVisualTarget, objectiveWalkTarget } from "./guidance";
-import { NavGrid, openIslandNav } from "./nav";
+import { NavGrid } from "./nav";
 import { Session } from "./session";
 import { Ambient, Chatter, walkerLook } from "./ambient";
 import { ROOM_PEOPLE } from "./world/roomPeople";
@@ -244,6 +247,9 @@ export class Game implements GameApi {
   /** Trial world styles (Settings → "Pasaulio stilius"); null for the original "blocks" look. */
   private fx: StyleFx | null = null;
   private keys = new Set<string>();
+  /** Movement keys / the stick held when a reading card opened: they stop the walk and don't close the card (b41). */
+  private adHeldKeys = new Set<string>();
+  private adStickHeld = false;
   private gymHeldKeys = new Set<string>();
   private joy = { x: 0, y: 0 };
   private vel = new THREE.Vector3();
@@ -536,24 +542,8 @@ export class Game implements GameApi {
     if (surfSign instanceof THREE.Mesh && surfSign.material instanceof THREE.MeshLambertMaterial) {
       this.surfLettering = surfSign.material;
     }
-    const nav = new NavGrid(SLATE_COVE.minX, WORLD.minZ, WORLD.maxX, WORLD.maxZ, 1, this.town.colliders);
-    filterSlateCoveNav(nav, this.town.colliders);
+    const nav = townWalkingNav(this.town.colliders);
     const island = LIGHTHOUSE_ISLAND;
-    if (island) openIslandNav(island, nav, this.town.colliders);
-    // pedestrians prefer sidewalks: roads cost more, crosswalks are cheap
-    for (const r of ROADS) {
-      const h = r.z1 === r.z2;
-      if (h) nav.setCost(r.x1, r.z1 - r.w / 2, r.x2, r.z1 + r.w / 2, 5);
-      else nav.setCost(r.x1 - r.w / 2, r.z1, r.x1 + r.w / 2, r.z2, 5);
-    }
-    const vs = ROADS.filter((r) => r.x1 === r.x2), hs = ROADS.filter((r) => r.z1 === r.z2);
-    for (const v of vs) for (const h of hs) {
-      nav.setCost(v.x1 - v.w / 2, h.z1 - h.w / 2 - 1.8, v.x1 + v.w / 2, h.z1 - h.w / 2 + 0.2, 1.2);
-      nav.setCost(v.x1 - v.w / 2, h.z1 + h.w / 2 - 0.2, v.x1 + v.w / 2, h.z1 + h.w / 2 + 1.8, 1.2);
-      nav.setCost(v.x1 - v.w / 2 - 1.8, h.z1 - h.w / 2, v.x1 - v.w / 2 + 0.2, h.z1 + h.w / 2, 1.2);
-      nav.setCost(v.x1 + v.w / 2 - 0.2, h.z1 - h.w / 2, v.x1 + v.w / 2 + 1.8, h.z1 + h.w / 2, 1.2);
-    }
-    for (const cx of [-50, 22, 100]) nav.setCost(cx - 1.5, -13, cx + 1.5, -3, 1.2);
     // Capture the same town geometry and colliders before adding actors or handing boats to rides.
     const collision = this.collisionPreparation;
     const collisionBytes = collision ? await collision.join() : undefined;
@@ -581,9 +571,7 @@ export class Game implements GameApi {
     };
     this.town.group.add(this.pigeons.group);
     // passers-by walk between shop doors, the square, the beach and the bus stop
-    const places: [number, number][] = this.town.doors.filter((d) => d.loc !== "airport").map((d) => [d.outX, d.outZ]);
-    places.push([22, -20], [40, -46], [16, -36], [-12, -62], [30, -63], [-30, -61], [96, -30], [-6, 46], [62, 44], [-42, 44], [118, 2]);
-    this.ambient = new Ambient(nav, places, st.settings.quality, this.town.seats, this.town.colliders, true);
+    this.ambient = new Ambient(nav, townWalkerPlaces(this.town.doors), st.settings.quality, this.town.seats, this.town.colliders, true);
     this.ambient.onHonk = (car) => this.reactions.honk(car);
     this.ambient.onBump = (walker, look) => this.reactions.bump(walker, look);
     this.streetWorld = new TownStreet(this.town.group, nav, this.town.colliders, this.ambient,
@@ -1219,6 +1207,7 @@ export class Game implements GameApi {
     if (this.zones.has(id)) return this.zones.get(id)!;
     const it = getInterior(id);
     if (!it) return null;
+    addAdStandColliders(it.colliders, id);
     const nav = new NavGrid(-it.w / 2 - 1, -it.d / 2 - 1, it.w / 2 + 1, it.d / 2 + 3, 0.5, it.colliders, 0.35);
     const z: ZoneState = { id, group: it.group, colliders: it.colliders, nav, interior: it };
     if (id === "visitor-center" && it.group.userData.mapSpot) {
@@ -1592,7 +1581,7 @@ export class Game implements GameApi {
   private async startAds() {
     try {
       const { loadTownAds } = await import("./ads/world");
-      this.ads = await loadTownAds(this.scene, () => this.cancelManualPath(), () => !this.disposed);
+      this.ads = await loadTownAds(this.scene, () => this.haltForAd(), () => !this.disposed);
       if (import.meta.env.DEV && this.ads) Object.assign(window, { __ads: this.ads.dev(this.rig.cam, this.renderer, this.scene) });
     } catch (error) {
       console.warn("Town ads unavailable", error);
@@ -1628,7 +1617,12 @@ export class Game implements GameApi {
     if (gym) this.gymHeldKeys.add(k);
     else if (e.repeat && this.gymHeldKeys.has(k)) { e.preventDefault(); return; }
     if (st.conv.active || this.cave?.readerBlocking) return; // the active reader or conversation handles its own keys
-    if (st.hud.panel === "ad" && /^(w|a|s|d|arrow(up|down|left|right))$/.test(k) && !e.altKey && !e.metaKey && !e.ctrlKey) st.setHud({ panel: null });
+    if (st.hud.panel === "ad" && /^(w|a|s|d|arrow(up|down|left|right))$/.test(k) && !e.altKey && !e.metaKey && !e.ctrlKey) {
+      // Walking away closes the reading card, but only a new press does: a key already held as the learner walked up (and its
+      // auto-repeat) used to close the card in the same moment it opened (b41).
+      if (!adCardClosesOnKey(k, e.repeat, this.adHeldKeys)) { e.preventDefault(); return; }
+      st.setHud({ panel: null });
+    }
     else if (st.hud.panel) { if (k === "escape" && st.hud.panel !== "passport" && st.hud.panel !== "phonebooth" && st.hud.panel !== "ad") st.setHud({ panel: null }); return; }
     if (k === "h" && !e.repeat && this.rides.riding?.kind === "car" && !this.modes.owns("road")) {
       this.horn(); e.preventDefault(); return;
@@ -1681,6 +1675,7 @@ export class Game implements GameApi {
   private onKeyUp = (e: KeyboardEvent) => {
     const key = e.key.toLowerCase();
     this.keys.delete(key);
+    this.adHeldKeys.delete(key);
     this.gymHeldKeys.delete(key);
     this.caveKeys.delete(key);
     if (radio.store.getState().karaoke) return;
@@ -1826,6 +1821,9 @@ export class Game implements GameApi {
   setJoystick(x: number, y: number) {
     if (this.caveStickHeld && (x || y)) return;
     this.caveStickHeld = false;
+    if (!x && !y) this.adStickHeld = false;
+    // A thumb still on the stick from the walk up neither moves the reader nor closes the card; a new push does (b41).
+    else if (this.adStickHeld && useStore.getState().hud.panel === "ad") x = y = 0;
     this.joy.x = x; this.joy.y = y;
     if (x || y) {
       const state = useStore.getState();
@@ -2680,6 +2678,16 @@ export class Game implements GameApi {
     else if (n.kind === "cave-entry") void this.openCave(n.id as CoveDoor, undefined, false, true);
     else if (n.kind === "tree") this.talkToTree();
     else if (n.kind === "glyph") this.openGlyph(n.id);
+  }
+
+  /** A reading card opens: the learner stops in front of the board, even with a movement key or the stick still held. */
+  private haltForAd() {
+    this.cancelManualPath();
+    for (const k of this.keys) if (MOVE_KEY.test(k)) { this.adHeldKeys.add(k); this.keys.delete(k); }
+    this.adStickHeld = !!(this.joy.x || this.joy.y);
+    this.joy.x = this.joy.y = 0;
+    this.vel.set(0, 0, 0);
+    this.moveVel.set(0, 0, 0);
   }
 
   readAdSpot(id: string) {
@@ -3948,6 +3956,7 @@ export class Game implements GameApi {
 
   private loop = () => {
     if (this.disposed) return;
+    this.rig.restoreWalkingLens();
     this.syncSize();
     const w = this.screenW, h = this.screenH;
     if (!w || !h) return;
@@ -3967,6 +3976,7 @@ export class Game implements GameApi {
     const talking = !!this.session?.active;
     const mode = this.modes.active;
     if (this.cinema?.active) {
+      this.ads?.cancelReadingView();
       this.cinema.project(this.renderer, w, h, this.wasHidden ? 0 : elapsed);
       this.wasHidden = document.hidden;
       return;
@@ -3998,6 +4008,7 @@ export class Game implements GameApi {
     // (the open road and the open sea draw their own scenes, at the size syncSize has just applied)
     const roadDrawn = this.road?.render(this.renderer, w, h);
     if (roadDrawn || this.sea?.render(this.renderer, w, h)) {
+      this.ads?.cancelReadingView();
       this.presentWorld(roadDrawn ? "road" : "sea");
       this.streetLife.observe(this.streetSnapshot());
       this.sampleFps(true);
@@ -4148,6 +4159,21 @@ export class Game implements GameApi {
       } else if (this.karaoke?.performing && mode === this.karaoke) {
         this.karaoke.frameView(w, h, document.querySelector(".karaoke-stage-head")?.getBoundingClientRect().bottom);
       } else this.applyWalkingViewShift(w, h, talking);
+    }
+    if (this.ads) {
+      const stick = this.inputStick();
+      const walkingLens = this.rig.mode === "follow" || this.rig.mode === "interior";
+      const room = this.zone.interior;
+      const shot = this.ads.readingView({ dt, zone: this.zone.id, width: w, height: h, phone: isPhoneDevice(),
+        player: position, heading: this.heading, scenery: this.zone.group, reduced: reducedMotion(),
+        moving: speed > 0.10 || !!this.autoPath?.length || !!stick.x || !!stick.y || this.rig.dragging ||
+          [...this.keys].some((key) => MOVE_KEY.test(key)),
+        allowed: walkingLens && !riding && !talking && !st.conv.active && !this.modes.engaged && !st.hud.modeScreen &&
+          !st.hud.phoneCard && (!st.hud.panel || st.hud.panel === "ad") && !this.swimming && !this.rides.water?.returning &&
+          !this.hop.air && !this.aloft && !this.flight && !this.transitioning && !this.cave?.readerBlocking &&
+          !this.caveTravel.pending && !this.seaReturnView && !document.hidden && !radio.store.getState().open,
+        inside: (eye) => room ? Math.abs(eye.x) >= room.w / 2 || Math.abs(eye.z) >= room.d / 2 : !!this.rig.space?.inside(eye) });
+      if (shot) this.rig.presentReadingView(shot.camera, shot.weight, w, h);
     }
     this.applySeaReturnView(dt, w, h);
     if (this.rides.water?.cameraFloor(this.rig.cam.position, this.t)) this.rig.cam.updateMatrixWorld(true);
@@ -4637,6 +4663,7 @@ export class Game implements GameApi {
         this.ambient.resolvePlayer(p, 0.38); this.ambient.resolvePeople(p, 0.38, true);
         // (the convertibles and their people standing about; swimming, the rocks and the boats at anchor)
         this.rides.resolvePlayer(p, 0.38, this.swimming, this.hop.y);
+        this.zone.colliders.resolveOrientedBoxes(p, 0.38);
         if (p.z < BAY.z0) p.z = BAY.z0;
         if (p.x < WORLD.minX && p.z >= SHORE.limit && !inSlateCove(p.x, p.z)) {
           p.x = before.x < WORLD.minX && inSlateCove(before.x, before.z) ? before.x : WORLD.minX + 0.38;
@@ -4935,6 +4962,10 @@ export class Game implements GameApi {
     // the task card, the little map and the buttons, which would cover it. Always inside the picture.
     shown.sort((a, b) => a.dist - b.dist);
     let hud = this.hudBoxes();
+    if (shown.length && this.ads) {
+      hud = hud.slice();
+      this.ads.tagObstacles(this.rig.cam, w, h, hud);
+    }
     const bubble = document.querySelector<HTMLElement>(".street-bubble");
     const layout = this.nametagLayout;
     // Share the layer measurement with the HUD and use its local CSS pixels for tag placement.

@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { STATION_PHONE } from "./stationPhone";
+import { STATION_BUS } from "./layout";
 import { ROAD_EDITION } from "../../content/road";
 import { cafeBatch, pastryGlass, pastryParts, pastryTray, placePastry } from "./cafePastries";
 import { Merger, mat, boxGeo, cylGeo, textTexture, rand, Colliders, roundRect, colourMerge } from "./util";
@@ -25,6 +26,8 @@ import { radioConfig } from "../../radio/songs";
 import { addKaraokeBooth } from "../karaoke/stage";
 import { KARAOKE_UI } from "../../content/karaokeCopy";
 import { finishLivingSofa, finishPracticeCover } from "./townFinishes";
+
+export const CINEMA_SCREEN_FRAME = { x: 5.79, y: 1.88, z: -3, w: 0.10, h: 2.05, d: 3.55 };
 
 /** `ax/az`: where the player stands to talk (the walk to them, the guidance trail and the situation picker all end
  *  there), when that is not simply in front of the person: across a table, or across a counter, 0.6 m in front of it
@@ -1829,7 +1832,8 @@ const B: Record<string, () => Interior> = {
     for (let i = 0; i < 5; i++) framedArt(c, i + 2, -9 + i * 4.2, 2.3, -c.d / 2 + 0.2, 2.4 + (i % 2) * 0.6, 1.7);
     for (let i = 0; i < 3; i++) framedArt(c, i + 9, -c.w / 2 + 0.2, 2.3, -5 + i * 4, 2.2, 1.6, Math.PI / 2);
     // partition with the new exhibition
-    c.M.add("partition", mat("#2b2d6e"), boxGeo(0.3, 3.2, 7, 6, 1.6, -3)); c.col.addBox(6, -3, 0.4, 7);
+    // Extend the end past the cinema poster's trim so its whole frame is backed by the partition.
+    c.M.add("partition", mat("#2b2d6e"), boxGeo(0.3, 3.2, 7.5, 6, 1.6, -2.75)); c.col.addBox(6, -2.75, 0.4, 7.5);
     for (let i = 0; i < 2; i++) framedArt(c, 3 * (i + 1), 6.2, 2, -5 + i * 3.5, 1.8, 1.4, Math.PI / 2);
     wallPanel(c, textTexture("The Colors of the Night", { bg: "#2b2d6e", fg: "#ffd166", w: 768, h: 128 }), 6.18, 3.5, -3, 3.4, 0.56, Math.PI / 2);
     // statue
@@ -1870,7 +1874,8 @@ const B: Record<string, () => Interior> = {
     S.add(boxGeo(0.22, 0.004, 0.015, -7.76, 1.123, 3.57, 0.09), "#943e45");
     // The theater faces the unused west side of the exhibition partition.
     seatRowS(c, S, CINEMA_SEAT.x, CINEMA_SEAT.z, CINEMA_SEAT.heading, 3, "#943e45");
-    S.add(boxGeo(0.10, 2.05, 3.55, 5.79, 1.88, -3), "#252741");
+    const screen = CINEMA_SCREEN_FRAME;
+    S.add(boxGeo(screen.w, screen.h, screen.d, screen.x, screen.y, screen.z), "#252741");
     S.add(boxGeo(0.04, 1.91, 3.41, 5.72, 1.88, -3), "#f6edd4");
     S.add(boxGeo(0.08, 0.06, 3.48, 5.70, 0.79, -3), "#b28b48");
     sign(c, CINEMA_TITLE.en, 5.69, 1.88, -3, 2.8, "#f6edd4", "#252741", -Math.PI / 2);
@@ -1943,7 +1948,8 @@ const B: Record<string, () => Interior> = {
     }
     // bus bay on the east side
     const west = -Math.PI / 2, busPaint = mat("#3d6fb5", { flat: true });
-    c.M.add("bus", busPaint, boxGeo(3, 2.28, 4.96, 11.4, 1.96, -3.52));
+    const { x: busX, z: busZ, width: busWidth, length: busLength } = STATION_BUS;
+    c.M.add("bus", busPaint, boxGeo(busWidth, 2.28, busLength, busX, 1.96, busZ));
     // Along the flank, each cutout rises into the skirt over its wheel.
     const skirt: [number, number][] = [[-6, 0.84], [-6, 0.43]];
     for (const wz of [-5.25, -1.58]) {

@@ -4,16 +4,26 @@ import { AD_SPOTS, PLANE_SPOT, adView } from "../src/game/ads/spots";
 import { buildTown } from "../src/game/world/town";
 import { getInterior } from "../src/game/world/interiors";
 import { NavGrid } from "../src/game/nav";
-import { WORLD } from "../src/game/world/layout";
+import { CONVERTIBLE, OUTDOOR_NPCS, PARKED_CARS, STATION_BUS, WORLD } from "../src/game/world/layout";
 import { SLATE_COVE, filterSlateCoveNav } from "../src/game/world/slateCovePlan";
 import { townCanvasDocument } from "../tools/town-canvas-stub";
 import { frameAdTow, opaqueAdScenery } from "../src/game/ads/audit";
 import { AdBoard, BoardAtlas } from "../src/game/ads/board";
+import { READING_VIEWPORTS } from "../src/game/ads/readingView";
 import { BannerPlane } from "../src/game/ads/plane";
 import { TownAds } from "../src/game/ads/world";
 import { loadAds } from "../src/content/ads";
 import { Game } from "../src/game/Game";
 import { useStore } from "../src/state/store";
+import { createTaxiMode, TAXI_APPROACH } from "../src/game/taxi/mode";
+import { KaraokeMode } from "../src/game/karaoke/mode";
+import { KARAOKE_PROMPT } from "../src/game/karaoke/stage";
+import { ModeRegistry } from "../src/game/kit/modes";
+import type { ModeHost } from "../src/game/kit/host";
+import { Rides } from "../src/game/rides/Rides";
+import { CAR } from "../src/game/rides/drive";
+import { floorY } from "../src/game/water";
+import { ROOM_PEOPLE } from "../src/game/world/roomPeople";
 
 it("keeps the audit walks and the headline sightlines clear in the real town and rooms", () => {
   vi.stubGlobal("document", townCanvasDocument());
@@ -59,6 +69,66 @@ it("keeps the audit walks and the headline sightlines clear in the real town and
       }
     }
   } finally { vi.unstubAllGlobals(); }
+}, 15000);
+
+it("picks Read at each board and keeps the taxi and microphone actions at their original markers", async () => {
+  const before = useStore.getState();
+  vi.stubGlobal("document", { ...townCanvasDocument(), addEventListener() {}, removeEventListener() {} });
+  vi.stubGlobal("HTMLCanvasElement", class {});
+  const town = buildTown();
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
+  const ads = new TownAds(await loadAds(), scene, vi.fn());
+  const position = new THREE.Vector3();
+  let zone = "town";
+  const rides = Object.assign(Object.create(Rides.prototype), {
+    riding: null, modeCars: new Map(),
+    list: [CONVERTIBLE, ...PARKED_CARS].map(({ x, z, rot }, i) => ({
+      kind: "car", id: `car-${i}`, parked: i > 0, owners: [], m: { x, z, heading: rot, spec: CAR },
+    })),
+  });
+  const modes = new ModeRegistry({ read: () => null, set: vi.fn() });
+  const host = { standTaxi: town.parkedCars.taxi, rides: { createModeCar: vi.fn() }, add: vi.fn() } as unknown as ModeHost;
+  modes.register(createTaxiMode(host));
+  modes.register(new KaraokeMode(host, {
+    room: () => zone === "sunny-cup" ? getInterior(zone)?.group ?? null : null, audience: () => [], place: vi.fn(),
+  }, { store: { getState: () => ({ musicAvailable: true }) } } as ConstructorParameters<typeof KaraokeMode>[2]));
+  const game = Object.assign(Object.create(Game.prototype), {
+    ads, rides, modes, town, player: { root: { position } }, hop: { air: false }, diveK: 0,
+    coveArt: { ready: false }, objectiveTarget: () => null, caveGuide: { questTarget: () => null },
+    quests: { guiding: false }, saveT: 100,
+  });
+  try {
+    const problems: string[] = [];
+    before.setHud({ panel: null, prompt: null });
+    for (const spot of AD_SPOTS.filter(({ approach, kind }) => approach && kind !== "plane")) {
+      zone = spot.zone ?? "town";
+      const room = spot.zone ? getInterior(zone) : undefined;
+      const [x, z] = spot.approach![1];
+      position.set(x, room ? 0 : floorY(x, z), z);
+      game.zone = { id: zone, interior: room };
+      game.heading = Math.atan2(spot.position[0] - x, spot.position[2] - z);
+      game.npcs = (room?.npcs ?? OUTDOOR_NPCS).map(({ npc, x, z, ax, az }) =>
+        ({ id: npc, home: { x, z }, approach: ax === undefined || az === undefined ? undefined : { x: ax, z: az } }));
+      game.staff = (ROOM_PEOPLE[zone] ?? []).filter(({ says }) => says)
+        .map(({ x, z }) => ({ ch: { root: { position: { x, z } } } }));
+      // Simulate a walking camera with no sight of the printed face before the close-up.
+      ads.update({ camera, zone, dt: 0.13, position, observable: true, planeAllowed: false, inSight: () => false });
+      game.updateHud();
+      const { prompt } = useStore.getState().hud;
+      if (prompt?.adSpotId !== spot.id) problems.push(`${spot.id}: ${prompt?.label ?? "no prompt"}`);
+    }
+    expect(problems).toEqual([]);
+    const bus = AD_SPOTS.find(({ id }) => id === "station-bus-back")!;
+    expect(bus.approach![1][1]).toBeLessThan(bus.position[2]);
+    expect(bus.position[2]).toBeLessThan(STATION_BUS.z - STATION_BUS.length / 2);
+    expect(modes.prompt(TAXI_APPROACH.x, TAXI_APPROACH.z, Infinity)?.id).toBe("taxi");
+    zone = "sunny-cup";
+    expect(modes.prompt(KARAOKE_PROMPT.x, KARAOKE_PROMPT.z, Infinity, true)?.id).toBe("karaoke");
+  } finally {
+    ads.dispose();
+    useStore.setState(before);
+    vi.unstubAllGlobals();
+  }
 }, 15000);
 
 it("fits both ends of the flying tow at 35 metres in the phone portrait audit", () => {
@@ -111,9 +181,10 @@ it.each([
     townAds.update({ zone, dt: 0, camera, position, observable: false, planeAllowed: false });
     const { show } = townAds.dev(camera, {} as THREE.WebGLRenderer, scene);
     expect(show(spotId, adId)).toBe(true);
-    expect(townAds.prompt(position, 0, Infinity)?.id).toBe(spotId);
-    expect(townAds.prompt(position, Math.PI / 2, Infinity)).toBeUndefined();
-    expect(townAds.prompt(position, 0, 1)).toBeUndefined();
+    const heading = Math.atan2(spot.position[0] - x, spot.position[2] - z);
+    expect(townAds.prompt(position, heading, Infinity)?.id).toBe(spotId);
+    expect(townAds.prompt(position, heading + Math.PI, Infinity)).toBeUndefined();
+    expect(townAds.prompt(position, heading, 0.5)).toBeUndefined();
 
     expect(game.readAdSpot(spotId)).toBe(true);
     expect(useStore.getState().hud).toMatchObject({ panel: "ad", ad: { id: adId } });
@@ -128,6 +199,58 @@ it.each([
   } finally {
     townAds.dispose();
     useStore.setState({ hud: before.hud, progress: before.progress });
+    vi.unstubAllGlobals();
+  }
+});
+
+it("dwells on the Read prompt, keeps the card's view, and returns on movement or another prompt", async () => {
+  const deck = await loadAds();
+  const spot = AD_SPOTS.find(({ id }) => id === "surf-school")!;
+  const ad = deck.find(({ spots }) => spots.includes(spot.kind))!;
+  const state = useStore.getState();
+  vi.stubGlobal("document", { ...townCanvasDocument(), addEventListener() {}, removeEventListener() {} });
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
+  const ads = new TownAds(deck, scene, vi.fn());
+  try {
+    const dev = ads.dev(camera, {} as THREE.WebGLRenderer, scene);
+    const [x, z] = spot.approach![1];
+    const player = new THREE.Vector3(x, spot.floor ?? 0, z);
+    const heading = Math.atan2(spot.position[0] - x, spot.position[2] - z);
+    const sceneFrame = { camera, dt: 0, zone: "town", position: player, observable: false, planeAllowed: false, inSight: () => true };
+    const readingFrame = { ...READING_VIEWPORTS.portrait, zone: "town", player, heading, moving: false, allowed: true,
+      reduced: false, scenery: new THREE.Group(), inside: () => false };
+    const step = (dt: number, extra: Partial<typeof readingFrame> = {}) => ads.readingView({ ...readingFrame, dt, ...extra });
+    const prompt = { kind: "read" as const, label: "Read", adSpotId: spot.id };
+    ads.update(sceneFrame);
+    expect(dev.show(spot.id, ad.id)).toBe(true);
+    state.setHud({ panel: null, prompt });
+    state.setHud({ fade: 1 });
+    expect(step(0.6)).toBeUndefined();
+    state.setHud({ fade: 0 });
+    expect(step(0, { heading: heading + Math.PI })).toBeUndefined();
+    step(0);
+    expect(step(0.39)).toBeUndefined();
+    expect(step(0.02)?.weight).toBeLessThan(0.05);
+    expect(dev.readingView()).toEqual({ active: true, spot: spot.id });
+    expect(useStore.getState().hud.adReadingView).toBe(true);
+    expect(step(0.6)?.weight).toBe(1);
+    expect(ads.read(spot.id, player)).toBe(true);
+    ads.update({ ...sceneFrame, dt: 41 });
+    expect(step(0.1)?.weight).toBe(1);
+    state.setHud({ panel: null });
+    expect(step(0.1)?.weight).toBe(1);
+    state.setHud({ prompt });
+    expect(step(0.1, { moving: true })?.weight).toBeLessThan(1);
+    expect(dev.readingView()).toEqual({ active: false, spot: null });
+    expect(step(0.6, { moving: true })).toBeUndefined();
+    expect(useStore.getState().hud.adReadingView).toBeUndefined();
+    step(0);
+    expect(step(0.4, { reduced: true })?.weight).toBe(1);
+    state.setHud({ prompt: { kind: "enter", label: "Enter" } });
+    expect(step(0.13, { reduced: true })).toBeUndefined();
+  } finally {
+    ads.dispose();
+    useStore.setState(state);
     vi.unstubAllGlobals();
   }
 });

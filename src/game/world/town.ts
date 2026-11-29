@@ -1,3 +1,4 @@
+import { addAdStandColliders } from "../ads/stands";
 // Builds the outdoor town of Maple Harbor from layout.ts: ground, sea, buildings, props, colliders, doors.
 import type { AddPhotoSpot, PhotoSpot } from "../../content/townQuests";
 import * as THREE from "three";
@@ -354,6 +355,7 @@ export function buildTown(): Town {
   const boats = group.children.filter((o) => o.userData.boat);
   const gulls = STYLED ? [] : makeGulls(group);
 
+  addAdStandColliders(colliders);
   return {
     group, colliders, doors, photoSpots, parkedCars, noticeboard, seats: [...seats], groundCanvas, sea, roadOpening, exitHills,
     update(t, dt) {
@@ -2154,7 +2156,8 @@ function addStreetProps(M: Merger, col: Colliders, photo: AddPhotoSpot) {
         const x = horiz ? rd.x1 + d : rd.x1 + s * off;
         const z = horiz ? rd.z1 + s * off : rd.z1 + d;
         if (nearIntersection(x, z) || nearDoor(x, z) || inDrive(x, z, 1)) continue;
-        lampAt(x, z, horiz);
+        // Leave a clear view of the library poster past this lamp and its hanging baskets.
+        lampAt(horiz && rd.z1 === 38 && x === 28 && s === 1 ? x + 2 : x, z, horiz);
       }
     }
   }

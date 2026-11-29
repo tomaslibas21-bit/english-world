@@ -1,3 +1,4 @@
+import { pushOutOfBox } from "../rides/drive";
 // Geometry helpers: collect many small boxes/shapes per material and merge them into a few meshes.
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -435,10 +436,29 @@ export interface AABB {
 }
 export interface CircleCollider { x: number; z: number; r: number; split?: boolean; vault?: number; npc?: string; tag?: string }
 
-/** 2D (XZ) colliders: axis-aligned boxes and circles. */
+export interface OrientedBox { x: number; z: number; heading: number; hl: number; hw: number }
+
+/** Ground distance to a box. Inside points have distance zero. */
+export function orientedBoxDistance({ x, z, heading, hl, hw }: OrientedBox, px: number, pz: number) {
+  const dx = px - x, dz = pz - z;
+  const s = Math.sin(heading), c = Math.cos(heading);
+  return Math.hypot(Math.max(0, Math.abs(dx * s + dz * c) - hl), Math.max(0, Math.abs(dx * c - dz * s) - hw));
+}
+
+/** 2D (XZ) colliders: boxes, oriented boxes and circles. */
 export class Colliders {
   boxes: AABB[] = [];
   circles: CircleCollider[] = [];
+  readonly orientedBoxes: OrientedBox[] = [];
+  addOrientedBox(x: number, z: number, heading: number, hl: number, hw: number) {
+    this.orientedBoxes.push({ x, z, heading, hl, hw });
+  }
+  blockedByOrientedBox(x: number, z: number, r: number) {
+    return this.orientedBoxes.some((box) => orientedBoxDistance(box, x, z) < r);
+  }
+  resolveOrientedBoxes(p: { x: number; z: number }, r: number) {
+    for (const box of this.orientedBoxes) pushOutOfBox(p, r, box.x, box.z, box.heading, box.hl, box.hw);
+  }
   addBox(cx: number, cz: number, w: number, d: number, tag?: string) {
     const b: AABB = { minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2, tag };
     this.boxes.push(b);
@@ -487,12 +507,13 @@ export class Colliders {
           p.x = c.x + (dx / d) * rr; p.z = c.z + (dz / d) * rr;
         }
       }
+      this.resolveOrientedBoxes(p, r);
     }
   }
   blocked(x: number, z: number, r: number, ignoreSea = false) {
     for (const b of this.boxes) if ((!ignoreSea || b.tag !== "sea") && x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r) return true;
     for (const c of this.circles) { const dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz < (r + c.r) ** 2) return true; }
-    return false;
+    return this.blockedByOrientedBox(x, z, r);
   }
 }
 
