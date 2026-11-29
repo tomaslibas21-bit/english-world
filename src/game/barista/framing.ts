@@ -11,15 +11,15 @@ export function welcomeShot(): Shot {
   return { pos: new Vector3(3.3, 2.48, -0.82), look: new Vector3(-0.88, 1.13, -2.81) };
 }
 
-/** Just outside the learner's left shoulder, looking down the clear lane beside the machine. */
+/** Just ahead of the learner's shoulder, over the staff side of the counter. */
 export function counterShot(player: Vector3, playerHeight: number): Shot {
-  const pos = player.clone().add(new Vector3(-0.86, playerHeight + 0.26, -0.26));
+  const pos = player.clone().add(new Vector3(-0.92, playerHeight + 0.04, 0.34));
   const look = COUNTER_SEAT.clone();
   look.y = pos.y - Math.tan(26 * Math.PI / 180) * Math.hypot(pos.x - look.x, pos.z - look.z);
   return { pos, look };
 }
 
-interface CounterFrame { face: Vector3; edges: Vector3[]; faceAnchor?: number }
+interface CounterFrame { face: Vector3; edges: Vector3[]; faceAnchor?: number; faceAcross?: number }
 export interface CounterLens { zoom: number; offsetX: number; offsetY: number }
 
 function headEdges(at: Vector3, height: number) {
@@ -38,6 +38,8 @@ function servingEdges(at: Vector3, pastry: boolean) {
 export function counterDetails(customerHeight: number, miaHeight: number, close = false, pastry = true): CounterFrame {
   return {
     face: COUNTER_SEAT.clone().setY(customerHeight * 0.91),
+    faceAnchor: 0.34,
+    faceAcross: 0.62,
     edges: [
       ...headEdges(COUNTER_SEAT, customerHeight),
       ...(close ? [] : headEdges(MIA_ASIDE, miaHeight)),
@@ -91,11 +93,13 @@ export function fitCounterView(camera: PerspectiveCamera, width: number, height:
   }
 
   // On a sideways phone, the header controls sit at opposite edges of the counter shot.
-  const header = trayCrop && width > height ? 32 : Math.min(57, freeBottom * 0.27);
+  const sideways = trayCrop > 0 && width > height;
+  const header = sideways ? (details.faceAcross ? 15 : 32) : Math.min(57, freeBottom * 0.27);
   const floor = Math.max(header + 2, freeBottom - 12);
   const margin = MathUtils.lerp(18, 10, trayCrop);
   const centeredGroup = margin + (width - 2 * margin) * left / (left + right);
-  const preferredX = MathUtils.lerp(width * (width <= 600 ? 0.59 : 0.48), centeredGroup, trayCrop);
+  const preferredX = details.faceAcross && width > height && height <= 520 ? width * details.faceAcross
+    : MathUtils.lerp(width * (width <= 600 ? 0.59 : 0.48), centeredGroup, trayCrop);
   const preferredY = header + (floor - header) * (details.faceAnchor ?? 0.42);
   const zoom = Math.min(1.85, (width - margin * 2) / (left + right), (floor - header) / (top + bottom));
   const x = MathUtils.clamp(preferredX, margin + left * zoom, Math.max(margin + left * zoom, width - margin - right * zoom));

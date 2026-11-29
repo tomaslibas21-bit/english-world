@@ -373,8 +373,8 @@ export class RoadMode {
 
   private replayGate(run: Run) {
     if (!run.gate || !run.approach) return;
-    run.approach.replay = startCue(run.gate.prompt);
-    useRoad.setState({ cue: run.approach.replay });
+    const cue = run.approach.repeat(startCue(run.gate.prompt));
+    useRoad.setState({ cue });
   }
 
   private driveFeedback(run: Run, dt: number, throttle: number) {

@@ -324,7 +324,7 @@ export function KaraokeStage({ session, take }: { session: KaraokeSession; take:
       <div ref={footer} className="karaoke-stage-bottom" data-handoff={!take.started || undefined}>
         <p className="karaoke-status" role="status">{karaokeStatus(take)}</p>
         <KaraokeTransport take={take} hasLine={lines.length > 0} act={action} clap={frame.clap} clapLead={frame.clapLead}
-          clapActive={frame.clapActive && !meaning} handoff={!take.started} focusPrimary showTouch={showTouch} />
+          clapActive={frame.clapActive} handoff={!take.started} focusPrimary showTouch={showTouch} />
       </div>
     </>}
     <GameExit corner label={words.exit} onClick={() => action("leave")} />

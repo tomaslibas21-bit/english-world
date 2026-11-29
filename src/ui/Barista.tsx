@@ -142,7 +142,7 @@ export function BaristaOverlay({ touch }: { touch: boolean }) {
       </header>
       {handed && <div className="barista-landing" role="status"><FeedbackBadge correct label={words.orders} /></div>}
       {!concealed && line && (
-        <div className="barista-cue" data-line={line.key} aria-live="polite">
+        <div className="barista-cue" data-guided={(tray && step === "order") || undefined} data-line={line.key} aria-live="polite">
           <div className="barista-cue-text barista-panel">
             <InlineNpcCaption key={line.key} line={{ ...line, ...source }} />
           </div>

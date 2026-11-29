@@ -131,7 +131,10 @@ it.each([false, true])("runs the counter shift and cleanup (reduced motion: %s)"
     const introduction = cam.projectionMatrix.toArray();
     await until(() => ui().step === "arrive");
     const working = host.rig.stage!;
-    expect(working.pos.z).toBeLessThan(player.root.position.z);
+    // The lens clears the learner's hat and stays on the staff side of the counter.
+    expect(working.pos.z).toBeGreaterThan(player.root.position.z + 0.25);
+    expect(working.pos.z).toBeLessThan(-3.2);
+    expect(working.pos.y).toBeGreaterThan(player.height);
     cam.position.copy(working.pos);
     cam.lookAt(working.look);
     mode.frameView(390, 664, 664);
@@ -206,7 +209,7 @@ it.each([false, true])("runs the counter shift and cleanup (reduced motion: %s)"
         const { cam, stage } = host.rig;
         const cup = room.getObjectByName("barista-serving")!.position;
         const customerFace = rosa.position.clone().setY(1.6);
-        expect(stage!.pos.z).toBeLessThan(staff.z);
+        expect(stage!.pos).toEqual(working.pos);
         for (const [width, height, freeBottom] of [[1280, 800, 395], [390, 664, 419], [390, 844, 606], [844, 390, 240]]) {
           cam.fov = width < height ? 62 : 55;
           cam.position.copy(stage!.pos);
@@ -225,7 +228,7 @@ it.each([false, true])("runs the counter shift and cleanup (reduced motion: %s)"
             - project(cup.clone().add(new Vector3(-0.145, 0.284, 0)))[0]);
           expect(faceX).toBeGreaterThan(0);
           expect(faceX).toBeLessThan(width);
-          expect(faceY).toBeGreaterThan(56);
+          expect(faceY).toBeGreaterThan(width > height && height <= 520 ? 42 : 56);
           expect(cupY).toBeGreaterThan(faceY);
           expect(cupY).toBeLessThan(freeBottom - 12);
           expect(cupX).toBeGreaterThan(20);

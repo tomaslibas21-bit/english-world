@@ -20,7 +20,7 @@ function wordPlayback(clip: Clip, role: "cue" | "feedback", prompt: Prompt) {
 function captionedPlayback(playback: FilePlayback, finish?: () => void): FilePlayback {
   let finished = false;
   return {
-    ...playback,
+    managedLoad: playback.managedLoad,
     get status() {
       const status = playback.status;
       if (status === "ended" && !finished) { finished = true; finish?.(); }

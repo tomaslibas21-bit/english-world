@@ -696,8 +696,9 @@ class BaristaMode implements GameMode {
       const anchor = this.cueAnchor.copy(this.speaker.root.position);
       anchor.y += this.speaker.height * 0.91;
       // Project the far cheek so the bubble clears the head at every zoom level.
-      const before = width <= 600 && (this.speaker === run.customer.ch || closing);
-      anchor.addScaledVector(this.cueAnchorRight.setFromMatrixColumn(cam.matrixWorld, 0), before ? -0.34 : 0.34);
+      const guided = cue.dataset.guided !== undefined;
+      const before = (portrait || (guided && sideways)) && (this.speaker === run.customer.ch || closing);
+      anchor.addScaledVector(this.cueAnchorRight.setFromMatrixColumn(cam.matrixWorld, 0), before ? -0.43 : 0.38);
       anchor.project(cam);
       cue.classList.toggle("barista-cue-before", before);
       const inset = (1 + (before ? -anchor.x : anchor.x)) * width / 2;
