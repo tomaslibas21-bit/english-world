@@ -3,11 +3,11 @@ import { ent } from "@/content/dsl";
 import type { EntityDef } from "@/content/types";
 
 export const DRINKS: EntityDef[] = [
-  ent("americano", "americano", "americano", "m", { pl: "americanos", forms: ["cafe americano", "americanos", "cafe de la casa", "cafe de grano", "cafe normal"],
+  ent("americano", "americano", "americano", "m", { pl: "americanos", ltPl: "americanos", forms: ["cafe americano", "americanos", "cafe de la casa", "cafe de grano", "cafe normal"],
     attrs: { sized: true, iced: true, price: [3500, 4000, 4500], cup: true } }),
   ent("cappuccino", "capuchino", "cappuccino", "m", { pl: "capuchinos", ltPl: "cappuccinos",
     forms: ["cappuccino", "capuccino", "capuchinos", "capucchino", "capucino", "cappuccinos"], attrs: { sized: true, milky: true, price: [4500, 5000, 5500] } }),
-  ent("latte", "latte", "latte", "m", { pl: "lattes", forms: ["late", "lattes", "cafe latte", "lates"],
+  ent("latte", "latte", "latte", "m", { pl: "lattes", ltPl: "lattes", forms: ["late", "lattes", "cafe latte", "lates"],
     attrs: { sized: true, milky: true, iced: true, price: [4500, 5000, 5500] } }),
   ent("espresso", "expreso", "espresso", "m", { pl: "expresos", ltPl: "espressos", forms: ["espresso", "expresso", "expres", "espressos", "expresos"], attrs: { price: 3500 } }),
   ent("cafe_de_olla", "café | de | olla", "coffee | from | pot", "m", { pl: "cafés | de | olla", ltPl: "coffees | from | pot",
@@ -25,7 +25,7 @@ export const DRINKS: EntityDef[] = [
     attrs: { price: 3000, cup: true, nat: "mint tea" } }),
   ent("green_tea", "té | verde", "tea | green", "m", { forms: ["te verde"], attrs: { price: 3000, iced: true, cup: true, nat: "green tea" } }),
   ent("black_tea", "té | negro", "tea | black", "m", { forms: ["te negro", "te ingles", "earl grey"], attrs: { price: 3000, iced: true, cup: true, nat: "black tea" } }),
-  ent("horchata", "horchata", "rice drink", "f", { pl: "horchatas", forms: ["orchata", "horchatas", "agua de horchata"],
+  ent("horchata", "horchata", "rice drink", "f", { pl: "horchatas", ltPl: "rice drinks", forms: ["orchata", "horchatas", "agua de horchata"],
     attrs: { sized: true, cold: true, price: [3500, 4000, 4500], nat: "rice and cinnamon drink" } }),
   ent("jamaica", "agua | de | jamaica", "water | of | hibiscus", "f", { art: "un", def: "el", pl: "aguas | de | jamaica", ltPl: "waters | of | hibiscus",
     forms: ["jamaica", "agua de jamaica", "aguas de jamaica", "de jamaica"], chip: "agua de jamaica",
@@ -33,10 +33,10 @@ export const DRINKS: EntityDef[] = [
 ];
 
 export const FOODS: EntityDef[] = [
-  ent("concha", "concha", "sweet bun", "f", { pl: "conchas", forms: ["conchita", "conchas"], attrs: { kind: "pan", price: 2500 } }),
+  ent("concha", "concha", "sweet bun", "f", { pl: "conchas", ltPl: "sweet buns", forms: ["conchita", "conchas"], attrs: { kind: "pan", price: 2500 } }),
   ent("croissant", "cuernito", "croissant", "m", { pl: "cuernitos", ltPl: "croissants", forms: ["croissant", "cruasan", "cruasanes", "cuerno", "cuernitos", "croissants"], attrs: { kind: "pan", price: 3000, neutral: "croissant", neutralPl: "croissants", spain: "cruasán", spainPl: "cruasanes" } }),
   ent("donut", "dona", "doughnut", "f", { pl: "donas", ltPl: "doughnuts", forms: ["donas", "donut", "donuts", "dona de chocolate", "donut de chocolate"], attrs: { kind: "pan", price: 2500, spain: "dónut", spainPl: "dónuts", spainG: "m" } }),
-  ent("pan", "pan", "pastry", "m", { pl: "panes", ltPl: "pastries", forms: ["pan dulce", "panes", "panecito", "pancito", "pan de dulce"], attrs: { generic: "pan" } }),
+  ent("pan", "pan", "bread", "m", { pl: "panes", ltPl: "breads", forms: ["pan dulce", "panes", "panecito", "pancito", "pan de dulce"], attrs: { generic: "pan", nat: "pastry", natPl: "pastries" } }),
   ent("cookie", "galleta", "cookie", "f", { pl: "galletas", ltPl: "cookies", forms: ["galletas", "galletita", "galleta de chocolate"], attrs: { price: 2000 } }),
   ent("muffin", "mantecada", "muffin", "f", { pl: "mantecadas", ltPl: "muffins", forms: ["mantecadas", "muffin", "panque", "panquecito", "magdalena", "magdalenas"], attrs: { price: 2500, spain: "magdalena" } }),
   ent("torta", "torta | de | jamón", "sandwich | of | ham", "f", { pl: "tortas | de | jamón", ltPl: "sandwiches | of | ham",
