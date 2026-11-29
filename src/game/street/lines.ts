@@ -1,4 +1,4 @@
-import type { Sentence } from "../../convo/compose";
+import { splitUnits, type Sentence, type Unit } from "../../convo/compose";
 import { ambientVoice, VOICES_V2 } from "../../content/voices";
 import type { ByCast, StreetLine } from "./types";
 
@@ -22,7 +22,17 @@ export function byCast<T>(value: ByCast<T> | undefined, id: string): T | undefin
 export function resolveStreetLine(line: StreetLine, learner: Gender, speaker: Gender, variety?: StreetVariety): Sentence {
   const text = variety === "spain" ? line.spain ?? line.neutral ?? line.en : variety === "neutral" ? line.neutral ?? line.en : line.en;
   const en = streetText(text, learner, speaker);
-  return { units: [], en, say: en, nat: streetText(line.lt, learner, speaker) };
+  return { units: text === line.en ? streetUnits(line, learner, speaker) : [], en, say: en, nat: streetText(line.lt, learner, speaker) };
+}
+
+/** The line's interlinear row (the same units as a conversation line): `gloss.en` is `en` cut into units with " | ",
+ *  `gloss.lt` the word-by-word gloss of each unit. Empty when the line has none or the two don't fit together. */
+export function streetUnits(line: StreetLine, learner: Gender, speaker: Gender): Unit[] {
+  if (!line.gloss) return [];
+  const en = splitUnits(line.gloss.en).map((unit) => streetText(unit, learner, speaker));
+  const lt = splitUnits(line.gloss.lt).map((unit) => streetText(unit, learner, speaker));
+  if (en.length !== lt.length || en.join(" ") !== streetText(line.en, learner, speaker)) return [];
+  return en.map((unit, i) => ({ en: unit, lt: lt[i] }));
 }
 
 export function streetVoice(gender: Gender, voice?: string, v2 = VOICES_V2) {

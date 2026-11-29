@@ -48,6 +48,7 @@ const baselinePath = path.join(root, "tests/gloss-literal.baseline.json");
 const liveSituation = /(?:^|[.\[])p(?:25|26|27|28b?|29|30)(?:-|$)/;
 const liveReturningHint = /(?:^|\.)return_(?:car|kitchen|review|heat)\./;
 const ignoredBranches = new Set(["attrs", "expect", "expects", "grammar", "intents", "patterns", "sims", "tests"]);
+const streetFile = /\/street\.ts$/;
 const translationFiles = /\/(?:ambient|radioSpots|reacts|rides|street|texts)\.ts$/;
 const asRecord = (value: unknown): RecordValue =>
   value && typeof value === "object" ? value as RecordValue : {};
@@ -176,6 +177,14 @@ function runtimeRows(value: unknown, id: string, file: string, layer: Layer, row
     const units = row.units.map(asRecord);
     if (units.every((unit) => hasText(unit.en) && hasText(unit.lt))) {
       rows.push(makeRow(layer, file, id, units.map((u) => String(u.en)), units.map((u) => String(u.lt)), row.nat, "paired"));
+    }
+  } else if (hasText(row.en) && hasText(row.lt) && streetFile.test(file) && hasText(asRecord(row.gloss).en) && hasText(asRecord(row.gloss).lt)) {
+    // A street line with its interlinear row (b36): the row is a sentence like a conversation line's.
+    const gloss = asRecord(row.gloss);
+    seen.add(gloss);
+    rows.push(makeRow(layer, file, id, String(gloss.en), String(gloss.lt), row.lt));
+    for (const variant of ["neutral", "spain"]) {
+      if (hasText(row[variant])) rows.push(makeRow(layer, file, id + "." + variant, [row[variant]], [], row.lt, "translation"));
     }
   } else if (hasText(row.en) && hasText(row.lt) && (translationFiles.test(file) || file.endsWith("/gofish.ts") && hasText(row.ltGen))) {
     const paired = file.endsWith("/gofish.ts");
@@ -549,6 +558,12 @@ async function main() {
         : !flagged.has(line.key + "/" + flag));
       return flags.length ? [describe(line) + " — " + flags.join(", ")] : [];
     });
+    // A street line must keep its word-by-word gloss row (its neutral / Spain twins show the whole sentence).
+    for (const line of lines) {
+      if (line.format === "translation" && streetFile.test(line.file) && !/\.(?:neutral|spain)$/.test(line.id)) {
+        failures.push(describe(line) + " — street line without a gloss row");
+      }
+    }
     if (failures.length) throw new Error("Gloss regressions:\n" + failures.join("\n"));
     console.log(town + " gloss lint checked " + scope.length + " in-scope rows");
     return;
