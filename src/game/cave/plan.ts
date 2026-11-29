@@ -269,7 +269,9 @@ export function pickPhrases(book: (Phrase & { count: number; last: number })[], 
   const take = (p: Phrase) => {
     const k = key(p.en), words = k.split(/\s+/).length;
     if (!k || seen.has(k) || words > 9 || p.en.length > 60 || !p.lt.trim() || /[{}|]/.test(p.en) || !has(p.en)) return;
-    seen.add(k); out.push(p.sitId ? { en: p.en, lt: p.lt, sitId: p.sitId } : { en: p.en, lt: p.lt });
+    seen.add(k);
+    out.push({ en: p.en, lt: p.lt, ...(p.sitId && { sitId: p.sitId }),
+      ...(p.s && { s: { ...p.s, nat: p.lt } }) });
   };
   for (const p of [...book].sort((a, b) => b.last - a.last || b.count - a.count)) { if (out.length >= n) break; take(p); }
   for (const p of starters) { if (out.length >= n) break; take(p); }

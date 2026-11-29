@@ -8,6 +8,7 @@ export type CaptionLine = Pick<CardInput, "situationId" | "sourceLabel" | "speak
   key: string;
   sentence: Sentence;
   streetMoment?: boolean;
+  listening?: boolean;
 };
 
 interface ActiveCaption {
@@ -39,6 +40,12 @@ function schedule(caption: ActiveCaption) {
 
 /** Publish at playback start. Completion can extend the hold, including when the clip starts late. */
 export function showNpcCaption(line: CaptionLine, seconds = estimatedSpeech(line.sentence.say)) {
+  if (line.listening) {
+    // A replay must not leave an earlier caption for the same cue visible.
+    const active = useNpcCaption.getState().caption;
+    if (active?.line.key === line.key && active.line.situationId === line.situationId) retireNpcCaption(active.id);
+    return;
+  }
   if (!line.sentence.en.trim()) return;
   const { hud, settings } = useStore.getState();
   const caption: ActiveCaption = {

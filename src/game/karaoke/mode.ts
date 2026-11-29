@@ -7,7 +7,7 @@ import type { GameCharacter, CharacterJoint } from "../characters";
 import type { ModeHost } from "../kit/host";
 import type { GameMode, ModeFrame, ModeInput } from "../kit/modes";
 import { useKaraoke, resetKaraokeUi } from "./store";
-import { KARAOKE_MARK, KARAOKE_PICKUP_LAMP, KARAOKE_PROMPT, aimKaraokeShot, disposeKaraokeMic, karaokeLamp, karaokeShot, karaokeVoice, makeKaraokeMic, poseKaraokeSinger } from "./stage";
+import { KARAOKE_MARK, KARAOKE_PICKUP_LAMP, KARAOKE_PROMPT, aimKaraokeShot, disposeKaraokeMic, karaokeLamp, karaokePreviewShot, karaokeShot, karaokeVoice, makeKaraokeMic, poseKaraokeSinger } from "./stage";
 import { audio } from "../audio";
 import { loadKaraokeCovers } from "../../radio/songs";
 import { reducedMotion } from "../quality";
@@ -82,7 +82,7 @@ export class KaraokeMode implements GameMode {
   get active() { return this.opened; }
   get modal() { return this.opened; }
   get performing() { return this.staged; }
-  get camera() { return this.staged ? "stage" as const : undefined; }
+  get camera() { return this.opened ? "stage" as const : undefined; }
   available() { return this.radio.store.getState().musicAvailable; }
 
   prompt(x: number, z: number) {
@@ -104,8 +104,19 @@ export class KaraokeMode implements GameMode {
     this.host.entered(this.id);
     resetKaraokeUi();
     useKaraoke.setState({ phase: "picker" });
+    this.previewStage();
     void this.loadCatalog();
     return true;
+  }
+
+  private previewStage() {
+    const { rig } = this.host;
+    rig.stage = karaokePreviewShot();
+    rig.mode = "stage";
+    rig.cam.zoom = 1;
+    rig.cam.clearViewOffset();
+    rig.stageSnap();
+    rig.applyPose();
   }
 
   private async loadCatalog() {
@@ -322,7 +333,6 @@ export class KaraokeMode implements GameMode {
     this.reacting = false;
     for (const restore of this.restoreActors) restore();
     this.restoreActors = [];
-    this.restoreCamera?.();
   }
 
   private releaseTake() {
@@ -342,6 +352,7 @@ export class KaraokeMode implements GameMode {
         const detail = name === "another" ? null : useKaraoke.getState().detail;
         this.releaseTake();
         this.leaveMark();
+        this.previewStage();
         useKaraoke.setState({ phase: "picker", take: null, detail });
       } else if (useKaraoke.getState().detail) {
         this.releaseTake();
