@@ -29,10 +29,14 @@ function roundedProfile(rows: Ring[], height: number, width: number, segments: n
 }
 
 /** A closed rounded sleeve, one centred wrist/mitten, and a deeply buried rounded thumb wedge. */
-export function handGeometry(height: number, build: number, side: number, skin: ColorRepresentation, sleeve: ColorRepresentation, long: boolean, detail=1, paper=false): Part[] {
+export function handGeometry(height: number, build: number, side: number, skin: ColorRepresentation, sleeve: ColorRepresentation, long: boolean, detail=1, paper=false, gatheredCuffs=false): Part[] {
   const width=paper ? build*Math.sqrt(height) : handWidth(height,build,long), segments=Math.max(6,Math.round(8*detail));
   // A sleeve stops at the wrist heel, rather than swallowing the palm on short builds.
-  const cloth=forearmRings.map(([y,rx,rz]) => [y < -0.20 ? y+0.008 : y,rx,rz] as Ring);
+  const cloth=forearmRings.map(([y,rx,rz]) => {
+    // Gather the distal half as one closed sleeve, rather than leaving a broad lip over the palm.
+    const fitted=gatheredCuffs ? (y===-0.115 ? 0.046 : y===-0.197 ? 0.038 : y===-0.213 ? 0.027 : rx) : rx;
+    return [y < -0.20 ? y+0.008 : y,fitted,gatheredCuffs ? fitted : rz] as Ring;
+  });
   const fingerLength=height<0.85 ? 0.028*Math.max(0,width-height)*Math.min(1,(0.85-height)/0.35) : 0;
   const palm=mittenRings.map(([y,rx,rz]) => [
     (y < -0.234 ? y-(1-Math.min(1,height))*0.014 : y)-Math.max(0,(-y-0.264)/0.056)*fingerLength/height,

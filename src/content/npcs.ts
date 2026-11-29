@@ -65,6 +65,8 @@ export interface Look {
   /** Sleeves: long ones unless given (everyone in Maple Harbor); short ones end above the elbow, none leaves the arms
    *  bare. */
   sleeves?: "long" | "short" | "rolled" | "none";
+  /** Gather a loose long sleeve onto the wrist (opt-in; currently the Lotería caller only). */
+  gatheredCuffs?: boolean;
   /** A fitted rash guard in the top's colour. */
   rash?: boolean;
   /** Swimwear (the Spanish edition's beach; Maple Harbor uses none): "trunks", swim shorts to the knee in the bottom's

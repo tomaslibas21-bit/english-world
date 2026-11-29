@@ -17,8 +17,8 @@ import { FrameFade } from "../../src/game/kit/frameFade";
 import type { ModeHost } from "../../src/game/kit/host";
 import { conversationLine, learnerTurn } from "../../src/game/kit/lines";
 import { ModeRegistry, type ModeScreen } from "../../src/game/kit/modes";
-import { callerGrip, DealArm, dealPoseAt, poseCallerCard } from "../../src/game/loteria/dealPose";
-import { BETOS_STAND, LOTERIA_APPROACH, LOTERIA_BULBS, LOTERIA_HOLDER, TONAS_SEAT, TABLES, TABLE_Z } from "../../src/game/loteria/location";
+import { callerPalm, DealArm, dealPoseAt, poseCallerCard } from "../../src/game/loteria/dealPose";
+import { BETOS_STAND, CALLER_CARD, LOTERIA_APPROACH, LOTERIA_BULBS, LOTERIA_HOLDER, TONAS_SEAT, TABLES, TABLE_Z } from "../../src/game/loteria/location";
 import { BETO_DEAL_Z, BETO_STAGE_YAW, frameLoteria, HOLDER_AT, loteriaHeadBounds, loteriaShot } from "../../src/game/loteria/framing";
 import { cardsNeeded, listenStage, LoteriaRoundState, roundKind, winningPattern } from "../../src/game/loteria/logic";
 import { CallerCardFace, loteriaDusk, loteriaTables } from "../../src/game/loteria/scene";
@@ -436,7 +436,7 @@ it.each([true, false])("awards a winning line just once with optional practice=%
   }
 });
 
-it("keeps Beto's own hand at the card through the name and lowers it with the holder", () => {
+it("keeps Beto's open palm beside the display through the name and lowers it afterwards", () => {
   const beto = new Character(NPCS.beto.look);
   const holder = new Group(), arm = new DealArm();
   beto.root.position.set(BETOS_STAND.x, 0, BETO_DEAL_Z);
@@ -448,9 +448,9 @@ it("keeps Beto's own hand at the card through the name and lowers it with the ho
     const pose = (at: number, hidden: boolean, still = false) => {
       const value = dealPoseAt(at, 1, 3, still);
       beto.update(0);
-      showing = poseCallerCard(holder, HOLDER_AT, BETO_STAGE_YAW, hidden, value);
+      showing = poseCallerCard(holder, new Vector3(CALLER_CARD.x,CALLER_CARD.y,CALLER_CARD.z), BETO_STAGE_YAW, hidden, value);
       arm.pose(beto, holder, value.reach, showing);
-      beto.rightHand.getWorldPosition(hand);
+      beto.handCenter("R",hand);
       return value;
     };
     expect(pose(1, true).reach).toBe(0);
@@ -461,12 +461,8 @@ it("keeps Beto's own hand at the card through the name and lowers it with the ho
     expect(hand.y - restingY).toBeGreaterThan(0.03);
     for (const hidden of [false, true]) for (const at of [1.16, 2.9, 3.04, 3.08, 3.12, 3.16]) {
       expect(pose(at, hidden).reach).toBeCloseTo(1);
-      const grip = holder.localToWorld(callerGrip(contact, showing));
-      expect(hand.distanceTo(grip), `t=${at}, face-down=${hidden}`).toBeLessThan(0.05);
-      expect(holder.position.y - hand.y).toBeGreaterThan(0.04);
-      const pin=holder.worldToLocal(hand.clone());
-      expect(pin.y).toBeGreaterThan(-0.26); expect(pin.y).toBeLessThan(-0.15);
-      expect(Math.min(Math.abs(Math.abs(pin.x)-0.195),Math.abs(pin.y+0.25)),"grip stays on a card edge").toBeLessThan(0.016);
+      expect(hand.distanceTo(callerPalm(contact,1)),`t=${at}, face-down=${hidden}`).toBeLessThan(0.008);
+      expect(holder.position.x-hand.x).toBeGreaterThan(0.3);
     }
     pose(2, true);
     expect(holder.getWorldDirection(new Vector3()).dot(eye.clone().sub(holder.position))).toBeLessThan(0);

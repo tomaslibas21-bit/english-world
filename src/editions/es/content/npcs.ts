@@ -45,7 +45,7 @@ const LOOK: Record<string, Partial<Look>> = {
   tona: { skin: "#9c6a4e", hair: { style: "wavy", color: HAIR.white }, top: "#d5a2ba", bottom: "#4b2a47",
     skirt: true, acc: ["rebozo", "earrings"], accColor: "#60498d", height: 0.93, build: 1.06 },
   beto: { skin: "#ac7351", hair: { style: "short", color: "#5b534b" }, top: "#79a9a4", bottom: "#534338",
-    acc: ["jipi", "mustache", "guayabera"], build: 1.13 },
+    acc: ["jipi", "mustache", "guayabera"], build: 1.13, gatheredCuffs: true },
   // the center
   memo: { skin: "#a77350", hair: { style: "short", color: HAIR.gray }, top: "#f3e5c8", bottom: "#363330", acc: ["guayabera", "mustache"], accColor: HAIR.gray, sleeves: "short", build: 1.09 },
   mia: { skin: "#7d573b", hair: { style: "curls", color: "#1f1a17" }, top: "#f4e4d2", bottom: "#353d4a", acc: ["apron", "earrings"], accColor: "#33534f", build: 0.95 },

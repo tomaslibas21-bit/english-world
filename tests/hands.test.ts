@@ -185,25 +185,20 @@ it("places both grips on the wheel and the steering hand on the tiller", () => {
 });
 
 it.runIf(!!NPCS.beto)("keeps the Lotería caller's wrist and elbow above the podium during every card blend", async () => {
-  const { DealArm, poseCallerCard, callerGrip } = await import("../src/game/loteria/dealPose");
+  const { DealArm, poseCallerCard, callerPalm } = await import("../src/game/loteria/dealPose");
   const { BETOS_STAND, CALLER_CARD } = await import("../src/game/loteria/location");
   const { BETO_STAGE_YAW, BETO_DEAL_Z, HOLDER_AT } = await import("../src/game/loteria/framing");
   const actor = new Character({ ...NPCS.beto.look, female: false });
   actor.root.position.set(BETOS_STAND.x, 0, BETO_DEAL_Z); actor.root.rotation.y = BETO_STAGE_YAW;
-  const holder = new Group(), home = HOLDER_AT.clone();
+  const holder = new Group(), home = new Vector3(CALLER_CARD.x,CALLER_CARD.y,CALLER_CARD.z);
   const pose = new DealArm();
   for (const lift of [0, 0.25, 0.5, 1]) for (const hidden of [false, true]) for (const weight of [0, 0.25, 0.5, 0.75, 1]) {
     actor.update(0.1);
     const showing = poseCallerCard(holder, home, BETO_STAGE_YAW, hidden, { lift, turn: 1 - lift });
     pose.pose(actor, holder, weight, showing);
-    if (weight === 1) expect(actor.rightHand.getWorldPosition(new Vector3()).distanceTo(
-      holder.localToWorld(callerGrip(new Vector3(), showing)))).toBeLessThan(0.008);
+    expect(actor.handCenter("R").distanceTo(callerPalm(new Vector3(),weight))).toBeLessThan(0.008);
     expect(actor.handCenter("R").y).toBeGreaterThan(1.12);
     expect(actor.joint("foreR").getWorldPosition(new Vector3()).y).toBeGreaterThan(1.12);
-    if(weight===1 && Math.abs(showing)>0.9) {
-      const palm=holder.worldToLocal(actor.handCenter("R"));
-      expect(palm.x*showing,"palm visible beside the card edge").toBeGreaterThan(0.20);
-    }
     const fore=actor.joint("foreR"), geo=actor["parts"].find(p=>p.bone===fore)!.geo!, pp=geo.getAttribute("position");
     for(let i=0;i<pp.count;i++) {
       const point=fore.localToWorld(new Vector3().fromBufferAttribute(pp,i));
@@ -427,7 +422,7 @@ it("retains thumb skinning and a closed wrist after seated rebakes and on the fa
 
 it.runIf(!!NPCS.beto)("shows Beto's palm and wrist outside the card from the unchanged game camera", async () => {
   const {DealArm,poseCallerCard}=await import("../src/game/loteria/dealPose");
-  const {BETOS_STAND}=await import("../src/game/loteria/location");
+  const {BETOS_STAND,CALLER_CARD}=await import("../src/game/loteria/location");
   const {BETO_STAGE_YAW,BETO_DEAL_Z,HOLDER_AT,loteriaShot}=await import("../src/game/loteria/framing");
   const {BoxGeometry,Color}=await import("three");
   const actor=new Character(NPCS.beto.look), holder=new Group(), pose=new DealArm();
@@ -435,11 +430,11 @@ it.runIf(!!NPCS.beto)("shows Beto's palm and wrist outside the card from the unc
   const card=new Mesh(new BoxGeometry(0.39,0.5,0.056),new MeshBasicMaterial({side:DoubleSide}));holder.add(card);
   for(const lift of [0,0.5,1]) {
     actor.update(0);
-    const showing=poseCallerCard(holder,HOLDER_AT,BETO_STAGE_YAW,false,{lift,turn:1});
+    const showing=poseCallerCard(holder,new Vector3(CALLER_CARD.x,CALLER_CARD.y,CALLER_CARD.z),BETO_STAGE_YAW,false,{lift,turn:1});
     pose.pose(actor,holder,1,showing);
     actor.root.updateMatrixWorld(true);holder.updateMatrixWorld(true);skinOf(actor).skeleton.update();
     const eye=loteriaShot().pos, fore=actor.joint("foreR"), local=holder.worldToLocal(actor.handCenter("R"));
-    expect(local.x,"palm is outside the card border").toBeGreaterThan(0.20);
+    expect(actor.handCenter("R").x,"presentation stays beside the display").toBeLessThan(holder.position.x-0.30);
     expect(holder.getWorldDirection(new Vector3()).dot(eye.clone().sub(holder.position).normalize()),"printed face towards audience").toBeGreaterThan(0.9);
     let seen=0,wristSeen=0; const rays:any[]=[];
     const expectedSkin=new Color(NPCS.beto.look.skin), colors=skinOf(actor).geometry.attributes.color;
@@ -458,25 +453,11 @@ it.runIf(!!NPCS.beto)("shows Beto's palm and wrist outside the card from the unc
     expect(seen,JSON.stringify({lift,local,fore:holder.worldToLocal(fore.getWorldPosition(new Vector3())),rays})).toBeGreaterThanOrEqual(9);
     expect(wristSeen,"exposed skin strip below the sleeve").toBeGreaterThan(0);
     const thumb=actor["parts"].find(p=>p.bone.name==="grip-thumb-R")!;
-    const tip=thumb.bone.localToWorld(new Vector3().fromBufferAttribute(thumb.geo!.attributes.position,4));
-    const printTip=holder.worldToLocal(tip.clone());
-    expect(printTip.z,"thumb pad is in front of the printed face").toBeGreaterThan(0.028);
-    const skin=skinOf(actor), index=skin.geometry.index!, ids=skin.geometry.attributes.skinIndex, weights=skin.geometry.attributes.skinWeight;
-    const thumbIndex=skin.skeleton.bones.indexOf(thumb.bone as import("three").Bone);
-    const vertex=(i:number)=>skin.localToWorld(skin.getVertexPosition(i,new Vector3()));
-    let visiblePadFaces=0;const padRays:any[]=[];
-    for(let i=0;i<index.count;i+=3) {
-      const indices=[index.getX(i),index.getX(i+1),index.getX(i+2)];
-      if(!indices.every(j=>ids.getX(j)===thumbIndex) || !indices.some(j=>weights.getX(j)>0.99)) continue;
-      const vertices=indices.map(vertex), triangle=new Triangle(vertices[0],vertices[1],vertices[2]);
-      if(triangle.getArea()<1e-8) continue;
-      const target=triangle.getMidpoint(new Vector3());
-      const ray=new Raycaster(eye,target.clone().sub(eye).normalize(),0,target.distanceTo(eye)+0.01);
-      const first=ray.intersectObjects([skin,card])[0];
-      if(first?.face && first.object!==card && ids.getX(first.face.a)===thumbIndex && first.point.distanceTo(target)<0.015) visiblePadFaces++;
-      padRays.push({at:holder.worldToLocal(target.clone()).toArray(),hit:first?.object===card?"card":first?"skin":"none",delta:first?.point.distanceTo(target),normal:triangle.getNormal(new Vector3()).dot(eye.clone().sub(target).normalize())});
-    }
-    expect(visiblePadFaces,JSON.stringify({lift,tip:printTip,padRays})).toBeGreaterThanOrEqual(2);
+    const tip=fore.worldToLocal(thumb.bone.localToWorld(new Vector3().fromBufferAttribute(thumb.geo!.attributes.position,4)));
+    const hand=handGeometry(1,NPCS.beto.look.build??1,1,NPCS.beto.look.skin,NPCS.beto.look.top,true,1,false,true);
+    const palm=hand.find(p=>p.role==="mitten")!.geometry;palm.computeBoundingBox();
+    expect(palm.boundingBox!.containsPoint(tip),"relaxed thumb follows the palm rather than projecting beside the cuff").toBe(true);
+    hand.forEach(part=>part.geometry.dispose());
   }
   actor.dispose();card.geometry.dispose();(card.material as MeshBasicMaterial).dispose();
 });
@@ -504,4 +485,32 @@ it("uses the same skin colour across Jordan's exposed upper arm, forearm and han
   for(let i=0;i<fore.count;i++) for(const axis of ["X","Y","Z"] as const)
     expect(fore[`get${axis}`](i)).toBeCloseTo(upper[`get${axis}`](0),7);
   actor.dispose();
+});
+
+
+it("gathers only opted-in long sleeves onto the wrist without changing mesh cost",()=>{
+  const enabled=Object.entries(NPCS).filter(([,npc])=>npc.look.gatheredCuffs).map(([id])=>id);
+  expect(enabled).toEqual(NPCS.beto?["beto"]:[]);
+  for(const detail of [1,0.45]) {
+    const loose=handGeometry(1,1.13,1,"#ac7351","#79a9a4",true,detail);
+    const fitted=handGeometry(1,1.13,1,"#ac7351","#79a9a4",true,detail,false,true);
+    expect(fitted.reduce((n,p)=>n+p.geometry.index!.count,0)).toBe(loose.reduce((n,p)=>n+p.geometry.index!.count,0));
+    fitted.forEach(p=>closedGeometry(p.geometry));
+    const sleeve=fitted.find(p=>p.role==="forearm")!.geometry.attributes.position;
+    const hand=fitted.find(p=>p.role==="mitten")!.geometry.attributes.position;
+    const distal:Vector3[]=[],wrist:Vector3[]=[],palm:Vector3[]=[];
+    for(let i=0;i<sleeve.count;i++) if(sleeve.getY(i)<=-0.115+1e-6) distal.push(new Vector3().fromBufferAttribute(sleeve,i));
+    for(let i=0;i<hand.count;i++) {
+      if(Math.abs(hand.getY(i)+0.195)<1e-6) wrist.push(new Vector3().fromBufferAttribute(hand,i));
+      if(Math.abs(hand.getY(i)+0.264)<1e-6) palm.push(new Vector3().fromBufferAttribute(hand,i));
+    }
+    const cuffSize=new Box3().setFromPoints(distal).getSize(new Vector3());
+    const wristSize=new Box3().setFromPoints(wrist).getSize(new Vector3());
+    const palmSize=new Box3().setFromPoints(palm).getSize(new Vector3());
+    expect(cuffSize.x/wristSize.x).toBeLessThanOrEqual(1.3);
+    expect(cuffSize.z/wristSize.z).toBeLessThanOrEqual(1.3);
+    expect(cuffSize.x/palmSize.x,"end-on sleeve is proportionate to the palm").toBeLessThanOrEqual(1.3);
+    for(const side of [-1,1]) expect(insideGeometry(fitted[1].geometry,new Vector3(side*0.02,-0.21,0))).toBe(true);
+    for(const part of [...loose,...fitted]) part.geometry.dispose();
+  }
 });
