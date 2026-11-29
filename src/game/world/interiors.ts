@@ -170,17 +170,18 @@ function room(id: string, w: number, d: number, floor: string, wall: string, bui
   M.add("wall", wm, boxGeo(w, WALL_H, 0.3, 0, WALL_H / 2, -d / 2 - 0.15), false);
   M.add("wall", wm, boxGeo(0.3, WALL_H, d, -w / 2 - 0.15, WALL_H / 2, 0), false);
   M.add("wall", wm, boxGeo(0.3, WALL_H, d, w / 2 + 0.15, WALL_H / 2, 0), false);
-  M.add("baseboard", base, boxGeo(w, 0.3, 0.34, 0, 0.15, -d / 2 - 0.1), false);
-  M.add("baseboard", base, boxGeo(0.34, 0.3, d, -w / 2 - 0.1, 0.15, 0), false);
-  M.add("baseboard", base, boxGeo(0.34, 0.3, d, w / 2 + 0.1, 0.15, 0), false);
+  // Inset the board ends from the room wall faces at the corners.
+  M.add("baseboard", base, boxGeo(w - 0.008, 0.3, 0.34, 0, 0.15, -d / 2 - 0.1), false);
+  M.add("baseboard", base, boxGeo(0.34, 0.3, d - 0.008, -w / 2 - 0.1, 0.15, 0), false);
+  M.add("baseboard", base, boxGeo(0.34, 0.3, d - 0.008, w / 2 + 0.1, 0.15, 0), false);
   const gap = 2.4;
   M.add("front", wm, boxGeo(w / 2 - gap / 2, 0.9, 0.3, -(w / 4 + gap / 4), 0.45, d / 2 + 0.15), false);
   M.add("front", wm, boxGeo(w / 2 - gap / 2, 0.9, 0.3, (w / 4 + gap / 4), 0.45, d / 2 + 0.15), false);
   if (id === "library") {
-    const capWidth = (w + 0.6 - gap) / 2;
+    const capWidth = (w + 0.592 - gap) / 2;
     for (const side of [-1, 1]) M.add("front-top", base,
       boxGeo(capWidth, 0.12, 0.4, side * (gap / 2 + capWidth / 2), 0.95, d / 2 + 0.15), false);
-  } else M.add("front-top", base, boxGeo(w + 0.6, 0.12, 0.4, 0, 0.95, d / 2 + 0.15), false);
+  } else M.add("front-top", base, boxGeo(w + 0.592, 0.12, 0.4, 0, 0.95, d / 2 + 0.15), false);
   col.addBox(0, -d / 2 - 0.3, w + 2, 0.6, "edge");
   col.addBox(-w / 2 - 0.3, 0, 0.6, d + 2, "edge");
   col.addBox(w / 2 + 0.3, 0, 0.6, d + 2, "edge");
@@ -348,8 +349,8 @@ function wallPanel(c: Ctx, tex: THREE.Texture, x: number, y: number, z: number, 
   return m;
 }
 function windowBack(c: Ctx, x: number, w: number, h = 2, y = 2.2, sky = "#bfe3f7") {
-  c.M.add("win-" + sky, mat(sky, { emissive: "#4d7a90" }), boxGeo(w, h, 0.05, x, y, -c.d / 2 + 0.02), false);
-  c.M.add("win-frame", mat("#ffffff"), boxGeo(w + 0.2, 0.12, 0.12, x, y - h / 2, -c.d / 2 + 0.06), false);
+  c.M.add("win-" + sky, mat(sky, { emissive: "#4d7a90" }), boxGeo(w, h - 0.008, 0.05, x, y, -c.d / 2 + 0.02), false);
+  c.M.add("win-frame", mat("#ffffff"), boxGeo(w + 0.2, 0.12, 0.12, x, y - h / 2, -c.d / 2 + 0.064), false);
   c.M.add("win-frame", mat("#ffffff"), boxGeo(0.1, h, 0.1, x, y, -c.d / 2 + 0.06), false);
 }
 function lamp(c: Ctx, x: number, z: number, y = 3.6) {
@@ -1721,7 +1722,7 @@ const B: Record<string, () => Interior> = {
     // elevators on the east wall
     for (const ez of [-3, 0]) {
       c.M.add("elevator", mat("#c0c4c8"), boxGeo(0.08, 2.6, 1.6, c.w / 2 - 0.05, 1.3, ez), false);
-      c.M.add("elevator-line", mat("#8a8f94"), boxGeo(0.1, 2.6, 0.04, c.w / 2 - 0.06, 1.3, ez), false);
+      c.M.add("elevator-line", mat("#8a8f94"), boxGeo(0.092, 2.592, 0.04, c.w / 2 - 0.068, 1.3, ez), false);
     }
     wallPanel(c, textTexture("Elevators", { bg: "#fff8e8", fg: "#7d5a44", w: 256, h: 64 }), c.w / 2 - 0.1, 3, -1.5, 1.6, 0.4, -Math.PI / 2);
     sofa(c, -7, 2, "#2d5d5b", Math.PI / 2); sofa(c, -4, 4.8, "#2d5d5b", Math.PI);
@@ -2025,7 +2026,7 @@ const B: Record<string, () => Interior> = {
         boxFaces(0.05, 0.9, 0.066, [0, 1, 4]).translate(bx + side * 1.075, 1.7, -6.799), false);
       c.M.addVisual("booth-rail", mat("#536d80"), boxFaces(2.2, 0.05, 0.066, [2, 3, 4]).translate(bx, 2.175, -6.799), false);
       c.M.addVisual("booth-sill", mat("#aebfc4"), boxFaces(2.2, 0.05, 0.10, [2, 4]).translate(bx, 1.225, -6.8), false);
-      c.M.addVisual("booth-slot", mat("#253643"), new THREE.PlaneGeometry(0.66, 0.075).translate(bx, 1.12, -6.798), false);
+      c.M.addVisual("booth-slot", mat("#253643"), new THREE.PlaneGeometry(0.66, 0.075).translate(bx, 1.12, -6.795), false);
       c.col.addBox(bx, -7.5, 2.2, 1.4);
     }
     sign(c, "Passport Control · U.S. Citizens | All Passports", -14, 3.8, -c.d / 2 + 0.2, 7, "#2b5d8a", "#ffffff");
@@ -2082,7 +2083,7 @@ const B: Record<string, () => Interior> = {
     // (the town's leaf in gold on harbor blue; a red one on white would be Canada's)
     S.add(cylGeo(1.7, 1.7, 0.012, 0, 0.018, 9.3, 28), "#c9a227");
     S.add(cylGeo(1.5, 1.5, 0.012, 0, 0.022, 9.3, 28), "#1d3f73");
-    S.add(leafShape().scale(2.2, 2.2, 2.2).rotateX(-Math.PI / 2).translate(0, 0.031, 9.3), "#f2b440");
+    S.add(leafShape().scale(2.2, 2.2, 2.2).rotateX(-Math.PI / 2).translate(0, 0.033, 9.3), "#f2b440");
     for (const sx of [-17.3, -15.1, -12.9, -10.7]) stanchionS(c, S, sx, -6.1, -3.3);
     for (const lx of [-16.2, -14, -11.8]) S.add(boxGeo(1.9, 0.012, 0.14, lx, 0.027, -6.2), "#f2c14e");
     stanchionS(c, S, 4.7, -6.5, -3.9); stanchionS(c, S, 8.4, -6.5, -3.9);
@@ -2638,7 +2639,7 @@ const B: Record<string, () => Interior> = {
     c.M.add("sink", mat("#c9d3d8"), boxGeo(0.62, 0.05, 0.42, -5.5, 1.07, -5.45), false);
     c.M.add("faucet", mat("#9aa5ad"), cylGeo(0.03, 0.03, 0.32, -5.5, 1.24, -5.72, 6), false);
     c.M.add("cabinet", mat("#e9eff2"), boxGeo(3.4, 0.9, 0.4, -4.6, 2.55, -5.78));
-    c.M.addVisual("cabinet-reveal", mat("#b4c3c7"), new THREE.PlaneGeometry(3.4, 0.85).translate(-4.6, 2.55, -5.578));
+    c.M.addVisual("cabinet-reveal", mat("#b4c3c7"), new THREE.PlaneGeometry(3.4, 0.85).translate(-4.6, 2.55, -5.574));
     for (const x of [-5.72, -4.6, -3.48]) {
       c.M.addVisual("cabinet-door", mat("#e9eff2"), new THREE.PlaneGeometry(1.06, 0.72).translate(x, 2.604, -5.562));
       c.M.addVisual("cabinet-edge", mat("#859ba3"), new THREE.PlaneGeometry(1.06, 0.058).translate(x, 2.215, -5.562));

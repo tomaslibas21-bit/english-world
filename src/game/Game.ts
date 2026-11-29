@@ -5,6 +5,7 @@ import type { StreetSnapshot } from "./street/schedule";
 import { ROUTE } from "../content/route";
 // The game: renderer, zones (town + interiors), player, NPCs, input, guidance and conversations.
 import * as THREE from "three";
+import { depthMode, depthRendererOptions } from "./depth";
 import townCollisionURL from "virtual:town-collision-url";
 import { showConversationEvent } from "./convEvents";
 import { LIBRARY_COPY } from "../content/library";
@@ -486,7 +487,10 @@ export class Game implements GameApi {
     void this.exteriorModels?.catch(() => {});
     this.tagLayer = tagLayer;
     const q = useStore.getState().settings.quality;
-    this.renderer = new THREE.WebGLRenderer({ antialias: q === "high", powerPreference: "high-performance" });
+    const depth = depthMode();
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: q === "high", powerPreference: "high-performance", ...depthRendererOptions(depth),
+    });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q === "high" ? 1.75 : 1));
     this.renderer.shadowMap.enabled = q === "high";
     // soft edges come from the sun's shadow.radius (three.js no longer has PCFSoftShadowMap)
@@ -497,7 +501,7 @@ export class Game implements GameApi {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.domElement.tabIndex = -1;
     container.appendChild(this.renderer.domElement);
-    this.rig = new CameraRig(1);
+    this.rig = new CameraRig(1, depth);
     this.syncSize();
     styleRenderer(this.renderer, this.rig.cam, q);
     for (const s of SITUATIONS) {
@@ -3148,6 +3152,7 @@ export class Game implements GameApi {
       this.settleTalkDistance(actor);
       this.talkCast = [actor, ...(sit.npcs ?? []).map((id) => this.npcs.find((n) => n.id === id)).filter((n): n is NpcActor => !!n && n !== actor && n.ch.root.position.distanceTo(a) < reach)];
       this.rig.mode = "talk";
+      this.rig.updateDepth();
       this.aimTalk(actor);
       this.player.setAnim("idle");
     }

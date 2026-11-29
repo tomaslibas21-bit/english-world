@@ -597,7 +597,7 @@ function addMarkings(group: THREE.Group, M: Merger) {
     const span = (a: number, b: number) => {
       const mid = (a + b) / 2;
       const strip = new THREE.PlaneGeometry(alongX ? b - a : 0.06, alongX ? 0.06 : b - a);
-      M.add("plaza-joint", jointMat, strip.rotateX(-Math.PI / 2).translate(alongX ? mid : fixed, Y, alongX ? fixed : mid), false);
+      M.add("plaza-joint", jointMat, strip.rotateX(-Math.PI / 2).translate(alongX ? mid : fixed, Y + 0.004, alongX ? fixed : mid), false);
     };
     const gap = Math.sqrt(APRON_RADIUS ** 2 - offset ** 2);
     span(lo, center - gap);
@@ -1061,7 +1061,7 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
   else if (MAPLE_BLOCKS && (b.style === "terminal" || b.style === "hotel")) {
     const hotel = b.style === "hotel";
     for (const side of [-1, 1]) {
-      inlay(new THREE.PlaneGeometry(doorW / 2 - 0.16, 2.26).translate(side * doorW / 4, 1.26, 0.047),
+      inlay(new THREE.PlaneGeometry(doorW / 2 - 0.16, 2.26).translate(side * doorW / 4, 1.26, 0.050),
         hotel ? "#819ca9" : "#aacdde");
       inlay(new THREE.PlaneGeometry(hotel ? 0.07 : 0.56, hotel ? 0.44 : 0.072)
         .translate(side * (hotel ? 0.17 : doorW / 4), 1.08, 0.057), hotel ? "#bc9760" : "#546e7d");
@@ -2044,9 +2044,12 @@ function frontExtras(id: string, M: Merger, col: Colliders, group: THREE.Group, 
 
 /** A park bench (its back towards -z before turning by `rot`). */
 function streetBench(M: Merger, col: Colliders, x: number, z: number, rot: number) {
-  const g1 = boxGeo(1.8, 0.1, 0.5, 0, 0.5, 0).rotateY(rot).translate(x, 0, z);
-  const g2 = boxGeo(1.8, 0.5, 0.08, 0, 0.8, -0.22).rotateY(rot).translate(x, 0, z);
-  M.add("bench", mat("#9c6b43"), g1); M.add("bench", mat("#9c6b43"), g2);
+  const seat = (height: number, y: number) => boxGeo(1.8, height, 0.5, 0, y, 0).rotateY(rot).translate(x, 0, z);
+  const back = boxGeo(1.8, 0.5, 0.08, 0, 0.8, -0.22).rotateY(rot).translate(x, 0, z);
+  const wood = mat("#9c6b43");
+  // Leave 4 mm between the seat's base and its slats. Keep the original seat for collision.
+  M.replaceVisual("bench", wood, seat(0.098, 0.499), seat(0.1, 0.5));
+  M.add("bench", wood, back);
   for (const s of [-0.75, 0.75]) M.add("bench-leg", mat("#333"), boxGeo(0.08, 0.5, 0.4, s, 0.25, 0).rotateY(rot).translate(x, 0, z));
   finishStreetBench(M, x, z, rot);
   col.addBox(x, z, Math.abs(Math.cos(rot)) * 1.9 + 0.3, Math.abs(Math.sin(rot)) * 1.9 + 0.3);
