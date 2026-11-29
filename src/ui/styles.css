@@ -1642,7 +1642,11 @@ body.scene-on .tag-layer { display: none; }
   .convo[data-partner-turn]:not([data-choice-reading]) .type-toggle { grid-area: 2 / 2; }
   .convo[data-partner-turn]:not([data-choice-reading]) .mic-status[data-reading-hint] .sub { display: none; }
   .convo .mic-control { max-width: 58%; }
-  .convo[data-choice-reading] { grid-template-columns: minmax(156px, 0.7fr) minmax(0, 1.3fr); }
+  .convo[data-choice-reading] {
+    left: max(13vw, env(safe-area-inset-left));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  :root:has(.convo[data-choice-reading]) .scene-backdrop img { width: 13vw; }
   .convo[data-phase="ended"] .ended-box {
     grid-column: 2; max-height: none; scrollbar-gutter: stable;
     scrollbar-color: var(--control-edge) var(--accent-soft); scroll-padding-block-end: 26px;
@@ -1685,6 +1689,17 @@ body.scene-on .tag-layer { display: none; }
   .convo[data-box-office][data-phase="ended"] > .transcript-window { min-height: min(var(--reply-height, 0px), 58%); }
 }
 .convo[data-keyboard] .yt-bottom { max-block-size: max(116px, 60%); overflow-y: auto; overscroll-behavior: contain; }
+
+@media (max-height: 375px) and (orientation: landscape) {
+  .convo[data-choice-reading] .transcript-tail { padding-block: 4px; }
+  .convo[data-choice-reading] .msg.npc .transcript-tail .il[lang] { font-size: calc(22px * var(--scale)); }
+}
+
+/* Typing gives the partner question the space above the input and Send button. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .convo[data-keyboard]:has(.typebox) .yourturn > :is(.yt-title, .choices-window) { display: none; }
+  .convo[data-keyboard]:has(.typebox) > .yourturn { flex: 0 0 auto; }
+}
 
 /* Reading and reply browsing keep independent scroll positions. */
 .convo[data-reading-turn][data-phase] > .transcript-window {
