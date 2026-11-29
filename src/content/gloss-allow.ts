@@ -260,4 +260,13 @@ export const GLOSS_ALLOW: ReadonlySet<string> = new Set([
   "no ha visto",
   "me estaba asustando",
   "me la sé",
+  // p30 (b36 check): fixed expressions and forms Lithuanian says in one word
+  "así se habla",
+  "borrón y cuenta nueva",
+  "me he equivocado",
+  "no has venido",
+  "no se va a repetir",
+  "vas a tener que",
+  "voy a llamar",
+  "más a menudo",
 ]);
