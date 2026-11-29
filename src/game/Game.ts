@@ -735,6 +735,7 @@ export class Game implements GameApi {
     this.barista = createBaristaMode(stageHost, {
       room: () => this.zone.id === BARISTA_CONVERSATION.location ? this.zone.group : null,
       mia: () => this.npcs.find((actor) => actor.id === BARISTA_CONVERSATION.npc)?.ch,
+      guests: () => this.extras,
       place: (x, z, rot) => this.placeOnFoot(x, z, rot, true),
       savePlace: () => this.savePlace(),
     });
@@ -4168,7 +4169,8 @@ export class Game implements GameApi {
       } else if (this.gofish && mode === this.gofish) {
         this.gofish.frameView(w, h, dt, st.settings.textSize, document.querySelector<HTMLElement>(".gofish-overlay"));
       } else if (this.karaoke?.performing && mode === this.karaoke) {
-        this.karaoke.frameView(w, h, document.querySelector(".karaoke-stage-head")?.getBoundingClientRect().bottom);
+        this.karaoke.frameView(w, h, document.querySelector(".karaoke-stage-head")?.getBoundingClientRect().bottom,
+          document.querySelector(".karaoke-reader")?.getBoundingClientRect().left);
       } else this.applyWalkingViewShift(w, h, talking);
     }
     if (this.ads) {

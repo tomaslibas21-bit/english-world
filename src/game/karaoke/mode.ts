@@ -6,11 +6,14 @@ import type { GameCharacter, CharacterJoint } from "../characters";
 import type { ModeHost } from "../kit/host";
 import type { GameMode, ModeFrame, ModeInput } from "../kit/modes";
 import { useKaraoke, resetKaraokeUi } from "./store";
-import { KARAOKE_MARK, KARAOKE_PROMPT, aimKaraokeShot, disposeKaraokeMic, karaokeLamp, karaokeShot, karaokeVoice, makeKaraokeMic, poseKaraokeSinger } from "./stage";
+import { KARAOKE_MARK, KARAOKE_PROMPT, aimKaraokeShot, disposeKaraokeMic, karaokeLamp, karaokePreviewShot, karaokeShot, karaokeVoice, makeKaraokeMic, poseKaraokeSinger } from "./stage";
 import { audio } from "../audio";
 import { reducedMotion } from "../quality";
 import { richMiniGame, SIDEWAYS_PHONE } from "../kit/miniGameFeel";
 import { KaraokeMicrophone } from "./microphone";
+
+const DESKTOP_STAGE = "(min-width: 900px) and (min-height: 521px)";
+const desktopStage = () => typeof matchMedia !== "undefined" && matchMedia(DESKTOP_STAGE).matches;
 
 interface CafeHost {
   room(): THREE.Group | null;
@@ -76,7 +79,7 @@ export class KaraokeMode implements GameMode {
   get active() { return this.opened; }
   get modal() { return this.opened; }
   get performing() { return this.staged; }
-  get camera() { return this.staged ? "stage" as const : undefined; }
+  get camera() { return this.opened ? "stage" as const : undefined; }
   available() { return this.radio.store.getState().musicAvailable; }
 
   prompt(x: number, z: number) {
@@ -98,8 +101,19 @@ export class KaraokeMode implements GameMode {
     this.host.entered(this.id);
     resetKaraokeUi();
     useKaraoke.setState({ phase: "picker" });
+    this.previewStage();
     void this.loadCatalog();
     return true;
+  }
+
+  private previewStage() {
+    const { rig } = this.host;
+    rig.stage = karaokePreviewShot();
+    rig.mode = "stage";
+    rig.cam.zoom = 1;
+    rig.cam.clearViewOffset();
+    rig.stageSnap();
+    rig.applyPose();
   }
 
   private async loadCatalog() {
@@ -175,7 +189,7 @@ export class KaraokeMode implements GameMode {
     this.lamp = karaokeLamp(room);
     this.docked = room.getObjectByName("karaoke-docked-mic");
     if (this.docked) { this.dockedVisible = this.docked.visible; this.docked.visible = false; }
-    this.host.rig.stage = karaokeShot(this.host.rig.cam.aspect, this.sideways(), richMiniGame() && this.cafe.audience().length > 0);
+    this.host.rig.stage = karaokeShot(this.host.rig.cam.aspect, this.sideways(), richMiniGame() && this.cafe.audience().length > 0, desktopStage());
     this.host.rig.cam.zoom = 1;
     this.host.rig.cam.updateProjectionMatrix();
     this.host.rig.mode = "stage";
@@ -245,7 +259,7 @@ export class KaraokeMode implements GameMode {
     this.lamp?.(clap || (mark > 0 ? reduced ? 0.55 : 0.55 * mark : 0));
     const rig = this.host.rig, shot = rig.stage!;
     const previousX = shot.pos.x, previousZ = shot.pos.z;
-    aimKaraokeShot(shot, rig.cam.aspect, this.sideways(), rich && guests.length > 0, rich && ended ? this.finishGuest : undefined, ended);
+    aimKaraokeShot(shot, rig.cam.aspect, this.sideways(), rich && guests.length > 0, rich && ended ? this.finishGuest : undefined, ended, !ended && desktopStage());
     if (reduced && (shot.pos.x !== previousX || shot.pos.z !== previousZ)) {
       this.host.rig.stageSnap(); this.host.rig.applyPose(); this.host.rig.cam.updateMatrixWorld(true);
     }
@@ -256,9 +270,11 @@ export class KaraokeMode implements GameMode {
   }
 
   /** Keep the face below the real title at large text sizes; the lyric card owns the lower picture. */
-  frameView(w: number, h: number, headerBottom = 0) {
+  frameView(w: number, h: number, headerBottom = 0, readerLeft?: number) {
     const sideways = typeof matchMedia === "undefined" ? w > h && h <= 520 : matchMedia(SIDEWAYS_PHONE).matches;
-    const shiftX = sideways ? w * 0.305 : 0, shiftY = sideways ? 0 : h * 0.06;
+    const beside = w >= 900 && h > 520 && !!this.take && this.take.store.getState().status !== "ended";
+    const shiftX = beside ? (w - (readerLeft ?? w * 0.49)) / 2 : sideways ? w * 0.305 : 0;
+    const shiftY = sideways || beside ? 0 : h * 0.06;
     const rig = this.host.rig;
     rig.applyViewShift(w, h, shiftX, shiftY);
     rig.cam.updateMatrixWorld(true);
@@ -285,7 +301,6 @@ export class KaraokeMode implements GameMode {
     this.reacting = false;
     for (const restore of this.restoreActors) restore();
     this.restoreActors = [];
-    this.restoreCamera?.();
   }
 
   private releaseTake() {
@@ -305,6 +320,7 @@ export class KaraokeMode implements GameMode {
         const { detail } = useKaraoke.getState();
         this.releaseTake();
         this.leaveMark();
+        this.previewStage();
         useKaraoke.setState({ phase: "picker", take: null, detail: name === "another" ? null : detail, selected: detail });
       } else if (useKaraoke.getState().detail) {
         this.request++;

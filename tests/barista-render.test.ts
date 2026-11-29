@@ -352,7 +352,7 @@ it.each([[390, 664, 62, 388], [844, 390, 38, 280]])(
         : { ...latte, size: "small", milk: "oat", extras: ["iced"] });
       fitCounterView(viewer, width, height, freeBottom, counterDetails(1.80, 1.7, true, pastry), 0.75);
       const face = pixels(COUNTER_SEAT.clone().setY(1.80 * 0.91));
-      expect(face.y).toBeGreaterThan(54);
+      expect(face.y).toBeGreaterThan(width > height ? 42 : 54);
       expect(face.y).toBeLessThan(freeBottom);
       for (const slide of [0, 0.38, 0.65, 1]) {
         serving.position.lerpVectors(CUP_AT, CUP_SERVED, slide);

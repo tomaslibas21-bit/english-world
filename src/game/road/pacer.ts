@@ -38,6 +38,7 @@ export class CueClock {
   private movedAt = 0;
   private position = 0;
   private forecast: number;
+  playbackFailed = false;
 
   readonly estimate: number;
   private readers = new Set<() => void>();
@@ -68,6 +69,7 @@ export class CueClock {
       this.end = this.elapsed;
     } else if (!clip || clip.status === "unavailable") {
       if (clip) {
+        this.playbackFailed = true;
         this.playback = undefined;
         this.forecast = clip.managedLoad ? this.elapsed : Math.max(this.forecast, this.elapsed);
       }
@@ -84,6 +86,7 @@ export class CueClock {
       }
       if (clip.duration !== undefined) this.forecast = this.movedAt + Math.max(0, clip.duration - this.position);
       if (this.elapsed - this.movedAt >= STALL_SECONDS) {
+        this.playbackFailed = true;
         this.playback = undefined;
         clip.stop();
         // A late failure cannot consume an answer window before the cue is declared finished.
@@ -108,6 +111,13 @@ export class GatePacer {
   }
 
   hurry() { this.hurrying = true; }
+
+  repeat(cue: CueClock) {
+    // Once the question has needed text, keep it visible through further replay attempts.
+    cue.playbackFailed = this.cue.playbackFailed || (this.replay?.playbackFailed ?? false);
+    this.replay = cue;
+    return cue;
+  }
 
   step(dt: number, position: number) {
     if (dt <= 0) return;

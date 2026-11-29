@@ -370,7 +370,7 @@ export class CaveQuest {
     this.callTime = 2.5;
     if (this.failedCalls.has(phrase.id) || !this.hasAudio(phrase) || !audio.volume) return;
     const call = this.emitter.start(this.voice, phrase.en, stone, this.ear, () => this.failedCalls.add(phrase.id), (seconds) => {
-      showNpcCaption({ key: phrase.id, sentence: phrase.s, situationId: this.rules.config.treeSituation, sourceLabel: this.rules.config.label }, seconds);
+      showNpcCaption({ key: phrase.id, sentence: phrase.s, situationId: this.rules.config.treeSituation, sourceLabel: this.rules.config.label, listening: true }, seconds);
     });
     const owner = this.callOwner = call;
     void call.then((said) => {
@@ -450,6 +450,11 @@ export class CaveQuest {
     if (this.opening && this.opening.quiz.opening === openingId) this.patch(this.opening, { shown: true });
   }
 
+  private caption(opening: Opening, seconds?: number) {
+    return showNpcCaption({ ...opening.quiz.source, key: opening.phrase.id, sentence: opening.phrase.s,
+      listening: !opening.quiz.solved }, seconds);
+  }
+
   say(openingId = this.opening?.quiz.opening) {
     const opening = this.opening;
     if (!opening || opening.quiz.opening !== openingId) return;
@@ -464,7 +469,7 @@ export class CaveQuest {
     this.callTime = 2.5;
     const playback = opening.playback = new AbortController();
     opening.studyPlayback = opening.quiz.solved;
-    const finishCaption = showNpcCaption({ ...opening.quiz.source, key: opening.phrase.id, sentence: opening.phrase.s });
+    const finishCaption = this.caption(opening);
     void audio.play(this.voice, 1, opening.phrase.en, {
       optional: true, recordingOnly: true, signal: playback.signal,
       onUnavailable: () => {
@@ -548,6 +553,7 @@ export class CaveQuest {
     if (this.opening !== opening || quiz.solved || !this.waiting(quiz.id)) return;
     this.stopMic();
     this.patch(opening, { shown: true, solved: true, mic: speechSupported() ? "off" : "unsupported" });
+    this.caption(opening, 0);
     audio.hush("cave-reader", false);
     const { stone, chamber } = this.rules.stones.get(quiz.id)!;
     const before = this.save, mask = this.mask;

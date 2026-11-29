@@ -8,6 +8,7 @@ import { createBubblePlacement } from "../street/bubblePlacement";
 const STREET_CAPTION_SUCCESSORS = ".street-bubble[data-chatter], .coach, .toast.tip";
 
 const BLOCKERS = [
+  ".cave-card", ".stone-phrase-card",
   ".joy", ".jump-btn", ".act-btn", ".drive-horn", ".brake-btn", ".prompt", ".game-exit", ".toolbar",
   ".toolbar-drawer", ".objective-card", ".minimap", ".photo-controls", ".street-card",
   ".directions-card", ".phone-ring", ".taxi-action", ".taxi-route", ".taxi-choices", ".mode-score-card",
