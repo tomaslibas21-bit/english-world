@@ -109,6 +109,8 @@ it("fits the café chalk copy inside both maps and keeps the counter targets and
       const glass = root.getObjectByName("barista-case-glass") as Mesh;
       expect(food.material).toMatchObject({ vertexColors: true, transparent: false });
       expect(glass.material).toMatchObject({ transparent: true, depthWrite: false, forceSinglePass: true });
+      glass.geometry.computeBoundingBox();
+      expect(glass.geometry.boundingBox!.min.y).toBeCloseTo(0.0435, 4);
       expect(meshBudget(food).meshes + meshBudget(glass).meshes).toBe(2);
     }
     const anchors = talkRoomAnchors(room.id, room.group);

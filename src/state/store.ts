@@ -195,6 +195,7 @@ export interface HudState {
   phoneMissedFocus?: string;
   reaction?: import("../game/life/reacts").ReactionLine | null;
   ad?: import("../content/ads/types").Ad;
+  adReadingView?: true;
   mapPlace?: string;
   panel: null | "ad" | "noticeboard" | "map" | "journal" | "phone" | "settings" | "phrasebook" | "help" | "scenarios" | "passport" | "phonebooth";
   input: HudInput;

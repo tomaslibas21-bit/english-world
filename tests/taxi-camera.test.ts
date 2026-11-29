@@ -452,7 +452,7 @@ describe("Gas & Go follow camera", () => {
       valance.expandByPoint(p);
       // The backed name hangs in front of the cream edge, with over 3 m of clearance below.
       expect(p.y).toBeGreaterThan(3.02); expect(p.y).toBeLessThan(3.575);
-      expect(p.z).toBeCloseTo(-13.988, 3);
+      expect(p.z).toBeCloseTo(-13.98, 3); // b40: the far-seen sign face clears its backing (flicker fix)
       expect(uv.getY(i)).toBeGreaterThanOrEqual(0); expect(uv.getY(i)).toBeLessThanOrEqual(1 / 3 + 1e-6);
     }
     expect(valance.max.y - valance.min.y).toBeCloseTo(0.54);
