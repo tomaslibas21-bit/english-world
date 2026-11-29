@@ -64,7 +64,7 @@ export interface Look {
   female?: boolean;
   /** Sleeves: long ones unless given (everyone in Maple Harbor); short ones end above the elbow, none leaves the arms
    *  bare. */
-  sleeves?: "short" | "none";
+  sleeves?: "long" | "short" | "rolled" | "none";
   /** A fitted rash guard in the top's colour. */
   rash?: boolean;
   /** Swimwear (the Spanish edition's beach; Maple Harbor uses none): "trunks", swim shorts to the knee in the bottom's

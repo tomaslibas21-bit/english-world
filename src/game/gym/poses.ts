@@ -187,7 +187,7 @@ export class GymPoseRig {
     const blocks = actor instanceof Character;
     const mesh = blocks ? undefined : actor.root.children.find((node): node is SkinnedMesh => node instanceof SkinnedMesh);
     this.shoes = [new Shoe(shinL.node, legL.node, mesh), new Shoe(shinR.node, legR.node, mesh)];
-    this.palmClearance = blocks ? 0.072 * legR.node.position.x / 0.12 : IS_TOON ? 0.088 : IS_STORY ? 0.066 : 0;
+    this.palmClearance = blocks ? 0.081 * actor.height / 1.75 : IS_TOON ? 0.088 : IS_STORY ? 0.066 : 0;
     this.lungeRearKnee = this.lungeKnee();
     // Longer-legged figures need a deeper knee bend for their hands to reach their toes.
     const reach = this.hip / (this.upper + this.hand);

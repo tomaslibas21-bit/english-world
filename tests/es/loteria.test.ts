@@ -450,14 +450,15 @@ it("keeps Beto's own hand at the card through the name and lowers it with the ho
       beto.update(0);
       showing = poseCallerCard(holder, HOLDER_AT, BETO_STAGE_YAW, hidden, value);
       arm.pose(beto, holder, value.reach, showing);
-      beto.joint("foreR").localToWorld(hand.set(0, beto.rightHand.position.y, 0));
+      beto.rightHand.getWorldPosition(hand);
       return value;
     };
     expect(pose(1, true).reach).toBe(0);
     const restingY = hand.y;
     expect(pose(1.08, true).reach).toBeCloseTo(0.5);
     expect(pose(1.16, true)).toMatchObject({ turn: 0 });
-    expect(hand.y - restingY).toBeGreaterThan(0.07);
+    expect(restingY).toBeGreaterThan(1.12);
+    expect(hand.y - restingY).toBeGreaterThan(0.03);
     for (const hidden of [false, true]) for (const at of [1.16, 2.9, 3.04, 3.08, 3.12, 3.16]) {
       expect(pose(at, hidden).reach).toBeCloseTo(1);
       const grip = holder.localToWorld(callerGrip(contact, showing));

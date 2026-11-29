@@ -413,6 +413,7 @@ export class Ambient {
       w.ch.root.position.set(s.x, 0, s.z);
       w.ch.root.rotation.y = s.rot;
       w.ch.seatY = s.y;
+      if (s.table) w.ch.handSurface = { x0: s.table[0] - 0.6, x1: s.table[0] + 0.6, z0: s.table[1] - 0.6, z1: s.table[1] + 0.6, top: 0.79, rest: true };
       if (s.recline) {
         // a lounger: lying back against its rest, the hips half a metre back from the seat's middle, on its board
         w.ch.root.position.set(s.x - Math.sin(s.rot) * 0.5, 0, s.z - Math.cos(s.rot) * 0.5);

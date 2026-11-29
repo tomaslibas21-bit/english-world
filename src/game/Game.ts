@@ -1,3 +1,5 @@
+import { handSurface, nearbyHandSurface, seatCueGrip } from "./characters/hands";
+import { steeringHands } from "./rides/handPose";
 // The game: renderer, zones (town + interiors), player, NPCs, input, guidance and conversations.
 import type { TownAds } from "./ads/world";
 import { StreetLife, useStreet } from "./street/StreetLife";
@@ -92,7 +94,7 @@ import { CINEMA_TICKETS } from "./cinema/program";
 import { GYM_MAT } from "./world/gymMat";
 import { createLoteriaMode, type LoteriaMode } from "./loteria/mode";
 import { loteriaDusk } from "./loteria/scene";
-import { LOTERIA_APPROACH } from "./loteria/location";
+import { BETOS_STAND, LOTERIA_APPROACH } from "./loteria/location";
 import { HOTEL_POOL, HOTEL_POOL_ENABLED, hotelPoolKidY, inHotelPool, POOL_CIRCLE, POOL_ENTRY, POOL_TALK, POOL_KIDS, POOL_SITUATION } from "./world/pool";
 import type { OcclusionField } from "./occlusion";
 import type { PropFader } from "./fade";
@@ -1516,8 +1518,8 @@ export class Game implements GameApi {
       if (sp.npc === BILLIARDS_NPC) {
         const cue = makeCue();
         cue.name = "billiards-owner-cue";
-        cue.position.set(0.04, 0.61, 0.06);
-        cue.rotation.z = 0.12;
+        cue.position.set(0.04, 0.61, 0.06); cue.rotation.z = 0.12;
+        if (ch.reachHand) seatCueGrip(ch.rightHand, cue);
         ch.rightHand.add(cue);
       }
       if (this.zone.cave) actor.alux = { next: 6 + Math.random() * 6, hop: 0 };
@@ -1536,6 +1538,17 @@ export class Game implements GameApi {
     ch.watch = this.learnerAt;
     ch.root.position.set(sp.x, y, sp.z);
     ch.root.rotation.y = sp.rot;
+    if (this.zone.interior) ch.handSurface = nearbyHandSurface(this.zone.interior?.group ?? this.zone.group, ch.root);
+    if (sp.npc === "beto") {
+      const { x, z } = BETOS_STAND;
+      ch.handSurface = { x0: x - 0.81, x1: x + 0.81, z0: z + 0.36, z1: z + 0.98, top: 0.963 };
+    }
+    if (sp.npc === "surf" && THEME.surfShack) {
+      const { x, z, rot } = THEME.surfShack;
+      const frame = new THREE.Object3D();
+      frame.position.set(x, 0, z); frame.rotation.y = rot;
+      ch.handSurface = handSurface(frame, 0, 1.85, 2.6, 0.66, 1.14);
+    }
     this.npcLayer.add(ch.root);
     const tag = document.createElement("div");
     tag.className = "nametag";
@@ -1591,6 +1604,7 @@ export class Game implements GameApi {
       if (p.sit !== undefined) { ch.seatY = p.sit; ch.setAnim("sit"); }
       if (p.run !== undefined) { ch.setAnim("run"); ch.moveSpeed = 3.4; }
       if (p.busy) ch.busy = p.busy;
+      ch.handSurface = nearbyHandSurface(this.zone.interior?.group ?? this.zone.group, ch.root);
       this.npcLayer.add(ch.root);
       this.extras.push(ch);
       if (p.says && STAFF_LINES[p.says]) this.staff.push({ ch, says: p.says, female });
@@ -4413,6 +4427,7 @@ export class Game implements GameApi {
     }
     this.player.moveSpeed = 0;
     this.player.update(dt);
+    if (on) steeringHands(this.player, r.mesh, r.kind, r.m.steer);
     this.bumpT -= dt;
     if (m.bump > 0.3 && this.bumpT <= 0) { audio.bump(m.bump); this.bumpT = 0.45; }
     // A boat's wake at the hull, and dust behind a car's wheels on loose ground or in a skid.

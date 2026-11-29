@@ -58,8 +58,9 @@ it("keeps the model footprints clear of the generated town props", () => {
     expect(meshes).toHaveLength(274); // The bank's inset now shares an opaque town batch.
     // The La Ceiba A-frame adds one slate face and 54 chalk triangles to the existing town batch (ui10, +56);
     // b16: the road exit preview carries the new road detail (+1466).
+    // Six lanchas carry a 12-triangle tiller in their existing hull batch (+72).
     // The ruins iguana's two eyes and pupils add four 20-face shapes.
-    expect(meshes.reduce((sum, mesh) => sum + triangles(mesh), 0)).toBe((LIBRARY_ENABLED ? 272698 : 274344) + 56 + 1466 + 80);
+    expect(meshes.reduce((sum, mesh) => sum + triangles(mesh), 0)).toBe((LIBRARY_ENABLED ? 272698 : 274344) + 56 + 1466 + 80 + 72);
   } finally {
     restore();
   }

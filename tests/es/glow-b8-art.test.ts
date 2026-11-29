@@ -64,7 +64,7 @@ it("adds working lancha fittings and flush seat bands within the original single
   try {
     expect(g.groups).toHaveLength(0);
     expect(triangles(g)).toBeLessThan(1200);
-    expect(BOAT_SEATS).toEqual({ floor: 0.2, seat: 0.3, helm: [0, -1.05], water: 0.34 });
+    expect(BOAT_SEATS).toEqual({ floor: 0.2, seat: 0.3, helm: [-0.22, -1.2], water: 0.34 });
     expect(BOAT_SIZE).toEqual({ length: 5.2, width: 1.74, rim: 0.78 });
     for (const z of [-1.05, 0.55]) for (const [dz, color] of [[0, 0xc99f70], [-0.08, 0xbe9464], [-0.15, 0xe5d4ae]]) {
       const [hit] = new THREE.Raycaster(new THREE.Vector3(0.4, 1, z + dz), new THREE.Vector3(0, -1, 0)).intersectObject(mesh);

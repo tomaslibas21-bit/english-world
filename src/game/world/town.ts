@@ -2904,6 +2904,7 @@ export function makeBoats() {
     const mesh = new THREE.Mesh(coloured([
       [hull, c], [stripe, c === "#ffffff" ? "#2f6db5" : "#ffffff"], [deck, "#c9a27a"],
       [new THREE.BoxGeometry(0.85, 0.3, 0.43).translate(0, 0.77, -2.24), "#ad805b"],
+      [new THREE.BoxGeometry(0.045, 0.045, 0.8).translate(0.05, 1.4, -2.5), "#55595e"], // stern tiller, in the helmsman’s grip
       [new THREE.BoxGeometry(1.4, 0.9, 1.8).translate(0, 1.05, -0.6), "#f4f6f8"],
       [new THREE.BoxGeometry(1.42, 0.3, 1.3).translate(0, 1.2, -0.45), "#5f8fb0"], // the cabin's windows
       [new THREE.CylinderGeometry(0.05, 0.05, 5, 5).translate(0, 3, 0.4), "#dddddd"],

@@ -1,3 +1,4 @@
+import { steeringHands } from "../rides/handPose";
 import * as THREE from "three";
 import { ROAD_EDITION } from "../../content/road";
 import { NPCS } from "../../content/npcs";
@@ -131,6 +132,7 @@ export class Lift {
     if (this.host.rig.cam.aspect !== this.frameAspect) this.frameOffer();
     this.host.player().update(dt);
     this.driver.update(dt);
+    if (this.driver.busy === "wheel") steeringHands(this.driver, this.car, "car");
   }
 
   framing() {

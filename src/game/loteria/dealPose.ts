@@ -1,4 +1,5 @@
 import { Quaternion, Vector3, type Object3D } from "three";
+import { CALLER_CARD } from "./location";
 import type { GameCharacter } from "../characters";
 
 export const DEAL_LIFT = 0.16;
@@ -35,6 +36,14 @@ export class DealArm {
   private aim = new Quaternion();
 
   pose(beto: GameCharacter, holder: Object3D, weight: number, showing: number) {
+    if (beto.reachHand) {
+      // Keep the entire forearm above the box, including the idle-to-deal blend.
+      const target = holder.localToWorld(callerGrip(this.grip, showing));
+      this.direction.set(CALLER_CARD.x - 0.08, 1.23, CALLER_CARD.z - 0.1).lerp(target, weight);
+      this.direction.y = Math.max(1.23, this.direction.y);
+      beto.reachHand("R", this.direction, 1, true);
+      return;
+    }
     if (weight <= 0) return;
     const arm = beto.joint("armR"), fore = beto.joint("foreR");
     const grip = holder.localToWorld(callerGrip(this.grip, showing));

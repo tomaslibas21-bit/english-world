@@ -4,9 +4,10 @@ import { callerGrip, poseCallerCard } from "./dealPose";
 import { BETOS_STAND, CALLER_CARD } from "./location";
 
 export const BETO_STAGE_YAW = -2.1;
-export const BETO_DEAL_Z = BETOS_STAND.z + 0.18;
+export const BETO_DEAL_Z = BETOS_STAND.z - 0.08;
 export const TONA_STAGE_YAW = -2.9;
-export const HOLDER_AT = new Vector3(CALLER_CARD.x, CALLER_CARD.y, CALLER_CARD.z);
+// The active caller lifts the card clear of the box; the town’s parked display stays at its authored home.
+export const HOLDER_AT = new Vector3(CALLER_CARD.x, CALLER_CARD.y + 0.23, CALLER_CARD.z);
 
 const holderBounds = (() => {
   const holder = new Object3D();

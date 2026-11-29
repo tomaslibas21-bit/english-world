@@ -16,6 +16,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { HairStyle, Look } from "../../content/npcs";
 import type { CharacterJoint } from "./index";
+import { HAND, HandRig, handGeometry, type HandSurface, type HandTarget } from "./hands";
 import type { NaturalPoseDriver, NaturalRig } from "../talkNatural/contract";
 import { applyPoolPose, type PoolPose } from "./poolPose";
 import { addHeroBackpack, addHeroCap, addHeroHairline, addHeroJacket, addHeroSneaker, HERO_COLORS, heroOutfit } from "./heroOutfit";
@@ -438,7 +439,7 @@ const SIT_DROOP = 0.1;
 const BLINK = 0.2;
 const CUP_ELBOW = 0.62, CUP_ARM = 0.5, COFFEE_ELBOW = 1.2;
 /** The elbow below the shoulder and the hand's middle below the elbow (in the person's height). */
-const ELBOW = 0.27, HAND = 0.235;
+const ELBOW = 0.27;
 
 /** A part that never hides and sits square in its group: the group itself is its bone (see bake), which saves the
  *  scene a node. */
@@ -510,6 +511,10 @@ export class Character {
   private armL = new THREE.Group();
   private armR = new THREE.Group();
   readonly rightHand = new THREE.Group();
+  handSurface?: HandSurface;
+  handTargets?: Partial<Record<"L" | "R", HandTarget>>;
+  private hands!: HandRig;
+  private torsoRadius!: (y: number) => number;
   /** The forearms with their hands, on the elbows. */
   private foreL = new THREE.Group();
   private foreR = new THREE.Group();
@@ -731,7 +736,8 @@ export class Character {
     this.energy = THREE.MathUtils.clamp(trait(look, 1) * 1.1 - this.stoop * 0.35, 0, 1);
     this.breathRate = 1.35 + trait(look, 2) * 0.6 - this.stoop * 0.15;
     this.swayRate = 0.38 + trait(look, 4) * 0.3;
-    this.rightHand.position.set(0.025 * b, -HAND * h, 0.075 * b);
+    this.rightHand.position.set(0, -HAND * h, 0.079 * b * Math.sqrt(h));
+    this.hands = new HandRig(this.root, this.armL, this.foreL, this.armR, this.foreR, HAND * h, b * Math.sqrt(h));
     this.rightHand.rotation.x = 1.05;
     this.foreR.add(this.rightHand);
     // from here on the parts are bones of one mesh
@@ -790,6 +796,7 @@ export class Character {
       }
       return SHAPE[SHAPE.length - 1][1] * tr;
     };
+    this.torsoRadius = R;
     {
       const prof: THREE.Vector2[] = [];
       // (a rounded bottom under the hips, as the capsule's was)
@@ -1054,21 +1061,20 @@ export class Character {
         A.add(G.lathe(prof.map(([r, y]) => new THREE.Vector2(r * b, y * h)), 12), top);
         A.add(G.cylinder(0.078 * b, 0.076 * b, 0.022 * h, 12).translate(0, -0.165 * h, 0), panel);
       } else {
-        A.add(G.capsule(0.075 * b, (ELBOW - 0.035) * h, 3, 8).translate(0, -(ELBOW + 0.035) / 2 * h, 0), sleeves === "none" ? skin : sleeve);
+        A.add(G.capsule(0.075 * b, (ELBOW - 0.035) * h, 3, 8).translate(0, -(ELBOW + 0.035) / 2 * h, 0), sleeves === "long" ? sleeve : skin);
         // (a short sleeve: the arm bare below it, the sleeve a little wider)
-        if (sleeves === "short") {
+        if (sleeves === "short" || sleeves === "rolled") {
           A.add(G.capsule(0.07 * b, 0.11 * h, 2, 8).translate(0, -(ELBOW - 0.055) * h, 0), skin);
-          A.add(G.cylinder(0.08 * b, 0.086 * b, 0.05 * h, 8).translate(0, -0.135 * h, 0), sleeve);
+          const end = sleeves === "rolled" ? 0.235 : 0.135;
+          A.add(G.cylinder(0.083 * b, 0.08 * b, end * h, 8).translate(0, -end * h / 2, 0), sleeve);
+          A.add(G.cylinder(0.085 * b, 0.085 * b, 0.028 * h, 8).translate(0, -end * h, 0), sleeve);
         }
       }
       rigid(arm, A.mesh());
       fore.position.set(0, -ELBOW * h, 0);
       const F = new Parts();
-      F.add(G.capsule(0.071 * b, 0.17 * h, 3, 8).translate(0, -0.085 * h, 0), !jacket && sleeves === "long" ? sleeve : skin);
-      if (signature === "water" && s < 0) F.add(G.cylinder(0.073 * b, 0.069 * b, 0.037 * h, 8).translate(0, -0.197 * h, 0), HERO_COLORS.paprika);
-      // the hand: a mitten, flat towards the thigh, its thumb to the front
-      F.add(G.sphere(0.07 * b, 7, 5).scale(0.66, 1, 0.92).translate(0, -HAND * h, 0.004), skin);
-      F.add(G.capsule(0.021 * b, 0.03, 1, 4).rotateX(0.7).translate(-s * 0.012, -(HAND - 0.012) * h, 0.058 * b), skin);
+      for (const { geometry, color } of handGeometry(h, b, s, skin, sleeve, sleeves === "long", Q)) F.add(geometry, color);
+      if (signature === "water" && s < 0) F.add(G.cylinder(0.052 * b * Math.sqrt(h), 0.05 * b * Math.sqrt(h), 0.025 * h, 8).translate(0, -0.192 * h, 0), HERO_COLORS.paprika);
       rigid(fore, F.mesh());
       arm.add(fore);
       this.body.add(arm);
@@ -1080,12 +1086,12 @@ export class Character {
    *  its own part, so it follows its hand. */
   private buildCarried(look: Look, h: number, b: number) {
     // (in the forearm's space: the hand's middle)
-    const hand = -HAND * h;
+    const hand = -HAND * h, width = b * Math.sqrt(h);
     const part = (P: Parts, parent: THREE.Object3D) => { const m = P.mesh(); parent.add(m); return m; };
     if (look.carry === "coffee") {
       // carried in front, the elbow bent (COFFEE_ELBOW; built upright for it): a paper cup with a sleeve and a lid
       const P = new Parts();
-      const g = (geo: THREE.BufferGeometry) => geo.rotateX(COFFEE_ELBOW).translate(0, hand - 0.005, 0.085);
+      const g = (geo: THREE.BufferGeometry) => geo.scale(width, width, width).rotateX(COFFEE_ELBOW).translate(-0.10 * width, hand + 0.02 * h, 0.066 * width);
       P.add(g(G.cylinder(0.042, 0.034, 0.13, 12).translate(0, 0.01, 0)), "#f4f1ea");
       P.add(g(G.cylinder(0.041, 0.037, 0.05, 12)), "#a8743f");
       P.add(g(G.cylinder(0.045, 0.045, 0.018, 12).translate(0, 0.083, 0)), "#ffffff");
@@ -1107,7 +1113,7 @@ export class Character {
     } else if (look.carry === "cup") {
       // a café cup held on the table (the arm reaches forward to it, see update): turned so it stands upright there
       const P = new Parts();
-      const g = (geo: THREE.BufferGeometry) => geo.rotateX(CUP_ARM + CUP_ELBOW).translate(0, hand, 0.06);
+      const g = (geo: THREE.BufferGeometry) => geo.scale(width, width, width).rotateX(CUP_ARM + CUP_ELBOW).translate(-0.108 * width, hand, 0.079 * width);
       P.add(g(G.cylinder(0.046, 0.038, 0.085, 12)), "#ffffff");
       P.add(g(G.cylinder(0.04, 0.04, 0.004, 12).translate(0, 0.041, 0)), "#5b3a26");
       P.add(g(G.torus(0.022, 0.007, 4, 8, Math.PI).rotateZ(-Math.PI / 2).translate(0.046, 0.0, 0)), "#ffffff");
@@ -1116,17 +1122,17 @@ export class Character {
       // a newspaper held open in front, tipped back towards the reader (the arms hold it, see update)
       const P = new Parts();
       const g = (geo: THREE.BufferGeometry) => geo.rotateX(-0.45).translate(0, 1.04 * h, 0.4 * b);
-      P.add(g(new THREE.BoxGeometry(0.54, 0.38, 0.01)), "#f1ede3");
+      P.add(g(new THREE.BoxGeometry(0.54 * b, 0.38 * h, 0.01)), "#f1ede3");
       for (const [y, w] of [[0.13, 0.4], [0.08, 0.44], [0.02, 0.44], [-0.04, 0.44], [-0.1, 0.3]] as [number, number][]) {
-        for (const z of [-0.0065, 0.0065]) P.add(g(new THREE.BoxGeometry(w, y === 0.13 ? 0.04 : 0.016, 0.004).translate(0, y, z)), y === 0.13 ? "#3b3f45" : "#9aa0a6");
+        for (const z of [-0.0065, 0.0065]) P.add(g(new THREE.BoxGeometry(w * b, (y === 0.13 ? 0.04 : 0.016) * h, 0.004).translate(0, y * h, z)), y === 0.13 ? "#3b3f45" : "#9aa0a6");
       }
       part(P, this.body);
     }
     if (look.phone) {
       // flat along the hand, the screen towards the face while they look at it
       const P = new Parts();
-      P.add(new THREE.BoxGeometry(0.072, 0.012, 0.14).translate(0, hand - 0.07, 0.02), "#26292e");
-      P.add(new THREE.BoxGeometry(0.06, 0.004, 0.12).translate(0, hand - 0.062, 0.02), "#9fd8ff");
+      P.add(new THREE.BoxGeometry(0.072, 0.012, 0.14).translate(0, hand - 0.015 * h, 0.065 * b * Math.sqrt(h)), "#26292e");
+      P.add(new THREE.BoxGeometry(0.06, 0.004, 0.12).translate(0, hand - 0.013 * h, 0.073 * b * Math.sqrt(h)), "#9fd8ff");
       this.phone = part(P, this.foreR);
     }
   }
@@ -1875,8 +1881,8 @@ export class Character {
     }
     if (!pose && this.anim === "wave") {
       // the arm up and out, the forearm waving from the elbow
-      rx = 0; rz = 2.6; rf = 0; rfy = 0;
-      rfz = 0.3 + Math.sin(t * 10) * 0.36;
+      rx = -0.12; rz = 2.35; rf = -0.12; rfy = 0.35;
+      rfz = Math.sin(t * 10) * 0.16;
     }
 
     // ---- where they look: at the learner when near (steadily if their attention is on them, else a glance now and
@@ -2143,6 +2149,32 @@ export class Character {
     if (this.blinkT < 0) this.blinkT = pose ? 2.2 + Math.random() * 4
       : Math.random() < 0.15 ? 0.36 : (2.2 + Math.random() * 4) * (speaking ? 0.75 : 1);
     pose?.apply(walking || this.hopShown || sw > 0 || prone > 0 || stand > 0 || sf.straddle > 0 || !!this.poolPose && !pose.poolHead, shut ? 1 : 1 - eye, looking);
+    this.fitHands();
+  }
+
+  /** Palm reaches are applied after the conversation mixer, including its release blend. */
+  reachHand(side: "L" | "R", point: THREE.Vector3, weight = 1, grip = false) { this.hands.reach(side, point, weight, grip); }
+  handCenter(side: "L" | "R", out = new THREE.Vector3()) { return this.hands.center(side, out); }
+  clearHands() { if (this.handSurface) this.hands.clear(this.handSurface); }
+
+  private fitHands() {
+    const h = this.look.height ?? 1, b = this.legLook.b;
+    if (this.busy === "paper") {
+      this.root.updateMatrixWorld(true);
+      for (const side of ["L", "R"] as const) this.reachHand(side,
+        this.body.localToWorld(new THREE.Vector3((side === "L" ? -1 : 1) * 0.31 * b, 1.02 * h, 0.36 * b)));
+    }
+    if (this.look.swimRing) {
+      this.root.updateMatrixWorld(true);
+      for (const side of ["L", "R"] as const) this.reachHand(side,
+        this.body.localToWorld(new THREE.Vector3(side === "L" ? -0.3 : 0.3, h + 0.18, 0.08)));
+    }
+    for (const side of ["L", "R"] as const) {
+      const target = this.handTargets?.[side];
+      if (target) this.reachHand(side, target.point, 1, target.grip);
+    }
+    this.hands.clearBody(this.body, this.torsoRadius, h);
+    this.clearHands();
   }
 
   /** A phrase starts: perhaps a gesture for it (the lively gesture more; fewer while sitting or with busy hands), and
