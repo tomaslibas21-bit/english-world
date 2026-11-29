@@ -1,52 +1,82 @@
 import { describe, expect, it } from "vitest";
-import { partnerTranscriptHeight } from "../src/ui/conversationSplit";
+import { partnerConversationSplit } from "../src/ui/conversationSplit";
 import { transcriptScrollTop } from "../src/ui/conversationScroll";
 
 const phone = {
-  panelHeight: 633, viewportHeight: 844, headerHeight: 100, inputHeight: 110,
-  turnHeight: 284.5625, transcriptPadding: 16, normalHeight: 152,
+  viewportHeight: 667, panelTop: 133.4, panelBottom: 0, headerHeight: 100, headingHeight: 57,
+  inputHeight: 67, turnHeight: 284.5625, transcriptPadding: 16, portrait: true,
 };
 
-describe("portrait conversation split", () => {
-  it.each([
-    { ...phone, panelHeight: 534, viewportHeight: 667, turnHeight: 209.375, normalHeight: 123 },
-    phone,
-    { ...phone, panelHeight: 700, viewportHeight: 932, normalHeight: 168 },
-  ])("fits the whole newest turn at viewport height $viewportHeight", (size) => {
-    const height = partnerTranscriptHeight(size);
-    expect(height).toBeGreaterThanOrEqual(size.turnHeight + size.transcriptPadding);
-    expect(height).toBeLessThanOrEqual(size.panelHeight * 0.55);
-    expect(size.panelHeight - size.headerHeight - height).toBeGreaterThanOrEqual(size.inputHeight + 72);
+describe("conversation reading space", () => {
+  it("moves the small phone panel upward until the last gloss row fits", () => {
+    const split = partnerConversationSplit(phone);
+    expect(split).toEqual({ panelTop: 90, transcriptHeight: 300 });
+    expect(phone.viewportHeight - split.panelTop - split.transcriptHeight - phone.headerHeight
+      - phone.headingHeight - phone.inputHeight).toBeGreaterThanOrEqual(52);
   });
 
-  it("keeps the ordinary split when a short turn already fits", () => {
-    expect(partnerTranscriptHeight({ ...phone, turnHeight: 100 })).toBe(phone.normalHeight);
+  it.each([844, 932])("keeps a full turn and the scene when a %dpx viewport already has room", (viewportHeight) => {
+    const size = { ...phone, viewportHeight, panelTop: viewportHeight === 844 ? 211 : 230 };
+    const split = partnerConversationSplit(size);
+    expect(split.panelTop).toBe(size.panelTop);
+    expect(split.transcriptHeight).toBeGreaterThanOrEqual(size.turnHeight + size.transcriptPadding);
   });
 
-  it("caps a tall turn at 55% of the panel, with its top anchored and its end scrollable", () => {
-    const height = partnerTranscriptHeight({ ...phone, turnHeight: 450 });
-    expect(height).toBe(348);
-    expect(transcriptScrollTop(height, 1000, { top: 530, height: 450 })).toBe(530);
+  it.each([844, 932])("can also expand the taller %dpx phone upward for a longer turn", (viewportHeight) => {
+    const size = { ...phone, viewportHeight, panelTop: viewportHeight * 0.25, turnHeight: viewportHeight * 0.5 };
+    const split = partnerConversationSplit(size);
+    expect(split.panelTop).toBeGreaterThanOrEqual(90);
+    expect(split.panelTop).toBeLessThan(size.panelTop);
+    expect(split.transcriptHeight).toBeGreaterThanOrEqual(size.turnHeight + size.transcriptPadding);
   });
 
-  it("caps the transcript at 45% of viewport height in a tall panel", () => {
-    expect(partnerTranscriptHeight({
-      ...phone, panelHeight: 800, viewportHeight: 844, turnHeight: 600,
-    })).toBe(379);
+  it("caps an oversized turn after using all available phone height and leaves its top visible", () => {
+    const split = partnerConversationSplit({ ...phone, turnHeight: 600 });
+    expect(split).toEqual({ panelTop: 90, transcriptHeight: 300 });
+    expect(transcriptScrollTop(split.transcriptHeight, 1400, { top: 650, height: 600 })).toBe(650);
   });
 
-  it("reserves the mic and answer space when headers or the typing bar grow", () => {
-    expect(partnerTranscriptHeight({ ...phone, headerHeight: 180, inputHeight: 180 })).toBe(201);
-    expect(partnerTranscriptHeight({ ...phone, headerHeight: 600 })).toBe(0);
+  it("preserves the expanded height and panel position when glosses are turned off and restored", () => {
+    const expanded = partnerConversationSplit(phone);
+    const previous = { previousHeight: expanded.transcriptHeight, previousTop: expanded.panelTop };
+    const plain = partnerConversationSplit({ ...phone, ...previous, turnHeight: 120 });
+    expect(plain).toEqual(expanded);
+    expect(partnerConversationSplit({ ...phone, ...previous })).toEqual(expanded);
   });
 
-  it("grows again for glosses and releases space when they are removed", () => {
-    expect(partnerTranscriptHeight({ ...phone, turnHeight: 180 })).toBe(196);
-    expect(partnerTranscriptHeight(phone)).toBe(301);
+  it("returns a stable split when measuring the same content again after expansion", () => {
+    const expanded = partnerConversationSplit(phone);
+    let result = expanded;
+    for (let i = 0; i < 10; i++) {
+      result = partnerConversationSplit({ ...phone, previousHeight: result.transcriptHeight, previousTop: result.panelTop });
+      expect(result).toEqual(expanded);
+    }
   });
 
-  it("rounds content upward and caps downward so fractional pixels cannot clip a fitting turn", () => {
-    expect(partnerTranscriptHeight({ ...phone, turnHeight: 208.2, transcriptPadding: 15.5 })).toBe(224);
-    expect(partnerTranscriptHeight({ ...phone, panelHeight: 633.9, turnHeight: 600 })).toBe(348);
+  it("allocates the full desktop turn and keeps room for its pinned heading, mic and choices", () => {
+    const desktop = { ...phone, viewportHeight: 800, panelTop: 14, panelBottom: 14,
+      headerHeight: 107, inputHeight: 110, turnHeight: 313.21875, transcriptPadding: 24, portrait: false };
+    const split = partnerConversationSplit(desktop);
+    expect(split).toEqual({ panelTop: 14, transcriptHeight: 338 });
+    expect(800 - 28 - 107 - 57 - 110 - split.transcriptHeight).toBeGreaterThanOrEqual(96);
+  });
+
+  it("reserves extra microphone error guidance when it is needed", () => {
+    const split = partnerConversationSplit({ ...phone, inputHeight: 180 });
+    expect(split.panelTop).toBe(90);
+    expect(split.transcriptHeight).toBe(187);
+  });
+
+  it("keeps the scene strip after switching from a desktop placement to portrait", () => {
+    expect(partnerConversationSplit({ ...phone, panelTop: 14 }).panelTop).toBe(90);
+  });
+
+  it("rounds the fitting turn upward so fractional layout bounds leave its last row visible", () => {
+    const size = { ...phone, viewportHeight: 844, panelTop: 211, turnHeight: 208.2, transcriptPadding: 15.5 };
+    const split = partnerConversationSplit(size);
+    expect(split.transcriptHeight).toBe(224);
+    const top = transcriptScrollTop(split.transcriptHeight, 710, { top: 400.6, height: size.turnHeight });
+    expect(400.6 - top).toBeGreaterThanOrEqual(0);
+    expect(400.6 + size.turnHeight - top).toBeLessThanOrEqual(split.transcriptHeight);
   });
 });
