@@ -5,13 +5,13 @@ import type { EntityDef, HintGroup, SentSrc } from "@/content/types";
 export const eveningLines: Record<string, SentSrc[]> = {
   // first_impression
   pc_first_photo: [
-    t("En | tu | foto | pareces | muy | {m:serio|f:seria}. | ¿Aquí | también | te | tengo que | hablar | de usted?", "In | your | photo | you-look | very | serious. | Here | too | to-you | do-I-have-to | to-speak | formally?", "You look so serious in your photo. Do I have to call you usted here too?"),
+    t("En | tu | foto | pareces | muy | {m:serio|f:seria}. | ¿Aquí | también | te | tengo que | hablar | de usted?", "In | your | photo | you-look | very | serious. | Here | too | to-you | do-I-have-to | speak | formally?", "You look so serious in your photo. Do I have to call you usted here too?"),
   ],
   pc_first_abuela: [
     t("Mi | abuela | vive | aquí | cerca. | Le | dije: | “Voy a | cenar.” | Y | me | preguntó: | “¿Y | cómo | se llama?”", "My | grandmother | she-lives | here | near. | To-her | I-told: | “I’m-going-to | have-dinner.” | And | me | she-asked: | “And | how | are-they-called?”", "My grandma lives nearby. I told her, “I’m going to dinner.” And she asked, “So what’s their name?”", { spain: t("Mi | abuela | vive | aquí | cerca. | Le | he dicho: | “Voy a | cenar.” | Y | me | ha preguntado: | “¿Y | cómo | se llama?”", "My | grandmother | she-lives | here | near. | To-her | I’ve-told: | “I’m-going-to | have-dinner.” | And | me | she’s-asked: | “And | how | are-they-called?”", "My grandma lives nearby. I told her, “I’m going to dinner.” And she asked, “So what’s their name?”") }),
   ],
   pc_first_hola: [
-    t("Menos mal. | A mí | se me da | mejor | el | “tú”.", "Thank-goodness. | As-for-me | it-comes-naturally-to-me | better | the | “you”.", "Good. I'm better at tú anyway."),
+    t("Menos mal. | A mí | se me da | mejor | el | “tú”.", "Thank-goodness. | As-for-me | it-comes-to-me | better | the | “you”.", "Good. I'm better at tú anyway."),
   ],
   pc_first_smile: [
     t("Qué | suerte. | Me gusta | más | cuando | te ríes.", "What | luck. | I-like-it | more | when | you-laugh.", "Lucky me. I like it better when you laugh."),
@@ -59,7 +59,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("A ver, | ¿qué | se te antoja?", "Let's-see, | what | do-you-feel-like?", "So, what looks good?", { spain: t("A ver, | ¿qué | te apetece?", "Let's-see, | what | do-you-feel-like?", "So, what looks good?") }),
   ],
   pc_food_fish: [
-    t("Para | mí, | el | pescado | a la talla, | por favor. | En casa | se me rompe. | Le | digo | “estilo | rústico”.", "For | me, | the | fish | split-and-grilled, | please. | At-home | it-falls-apart-on-me. | it | I-call | “style | rustic”.", "I’ll have the pescado a la talla, please. Mine falls apart at home. I call it “rustic style.”"),
+    t("Para | mí, | el | pescado | a la talla, | por favor. | En casa | se me rompe. | Le | digo | “estilo | rústico”.", "For | me, | the | fish | split-and-grilled, | please. | At-home | it-falls-apart-on-me. | It | I-call | “style | rustic”.", "I’ll have the pescado a la talla, please. Mine falls apart at home. I call it “rustic style.”"),
   ],
   pc_food_share: [
     t("¿Compartimos | una | entrada? | Las | tostadas | de | atún | se ven | bien.", "Shall-we-share | a | starter? | The | tostadas | with | tuna | they-look | good.", "Want to share a starter? The tuna tostadas look good.", { spain: t("¿Compartimos | un | entrante? | Las | tostadas | de | atún | tienen buena pinta.", "Shall-we-share | a | starter? | The | tostadas | with | tuna | they-look-good.", "Want to share a starter? The tuna tostadas look good.") }),
@@ -123,7 +123,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("Por | la | comida. | En {C} | casi | me quedo | por | el | desayuno.", "For | the | food. | In-{C} | almost | I-stay | for | the | breakfast.", "For the food. I almost stayed in {C} for the breakfast alone."),
   ],
   pc_topic_music_jazz: [
-    t("Perfecto. | Todavía | tengo ganas | de | escucharte.", "Perfect. | Still | I-feel-like | of | listening-to-you.", "Perfect. I'm still in the mood to listen to you."),
+    t("Perfecto. | Todavía | tengo ganas | de | escucharte.", "Perfect. | Still | I-feel-like | — | listening-to-you.", "Perfect. I'm still in the mood to listen to you."),
   ],
   pc_topic_music_cumbia: [
     t("Pon | una. | Yo | finjo | que | no estaba esperando.", "Put-on | one. | I | pretend | that | I-wasn’t-waiting.", "Put one on. I'll pretend I wasn't waiting for it."),
@@ -323,7 +323,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
   ],
   // looking_for
   pc_intent_ask: [
-    t("¿Te | puedo | preguntar | algo | en serio? | ¿Qué | buscas | cuando | sales | con | alguien?", "you | can-I | ask | something | seriously? | What | do-you-look-for | when | you-go-out | with | someone?", "Can I ask you something serious? What are you looking for when you date someone?"),
+    t("¿Te | puedo | preguntar | algo | en serio? | ¿Qué | buscas | cuando | sales | con | alguien?", "You | can-I | ask | something | seriously? | What | do-you-look-for | when | you-go-out | with | someone?", "Can I ask you something serious? What are you looking for when you date someone?"),
   ],
   pc_intent_admit: [
     t("Cuando | alguien | me gusta, | me | da miedo | decirlo | muy | pronto. | Hoy | me cuesta | esperar.", "When | someone | I-like, | to-me | it-causes-fear | to-say-it | very | soon. | Today | it-is-hard-for-me | to-wait.", "When I like someone, I worry about saying it too soon. Today it's hard to wait."),
@@ -368,7 +368,7 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("No, | yo | insisto. | Para | estas | cosas | tengo | voz | de | persona | seria.", "No, | I | insist. | For | these | things | I-have | a-voice | of | a-person | serious.", "No, I insist. I've got a very serious voice for this."),
   ],
   pc_check_partner_pays: [
-    t("Invito | yo. | Si | quieres, | la próxima | te toca | a ti.", "treat | I. | If | you-want, | next-time | it’s-your-turn | you-yourself.", "This one's on me. You can get the next one, if you like."),
+    t("Invito | yo. | Si | quieres, | la próxima | te toca | a ti.", "Treat | I. | If | you-want, | next-time | it’s-your-turn | you-yourself.", "This one's on me. You can get the next one, if you like."),
   ],
   pc_check_learner_pays: [
     t("Está bien. | Tú | ganas. | Hasta | a mí | me sonaste | convincente.", "All-right. | You | win. | Even | to-me | you-sounded-to-me | convincing.", "All right. You win. Even I found you convincing.", { spain: t("Está bien. | Tú | ganas. | Hasta | a mí | me has sonado | convincente.", "All-right. | You | win. | Even | to-me | you’ve-sounded-to-me | convincing.", "All right. You win. Even I found you convincing.") }),
@@ -377,16 +377,16 @@ export const eveningLines: Record<string, SentSrc[]> = {
     t("Mitad y mitad. | Así | hasta | nos ahorramos | el | volado.", "Half-and-half. | That-way | even | we-spare-ourselves | the | toss.", "Half each. Saves us a coin toss.", { spain: t("Mitad y mitad. | Así | hasta | nos ahorramos | lanzar | la | moneda.", "Half-and-half. | That-way | even | we-spare-ourselves | tossing | the | coin.", "Half each. Saves us a coin toss."), neutral: t("Mitad y mitad. | Así | hasta | nos ahorramos | lanzar | la | moneda.", "Half-and-half. | That-way | even | we-spare-ourselves | tossing | the | coin.", "Half each. Saves us a coin toss.") }),
   ],
   pc_check_eagle: [
-    t("Salió | el | águila.", "came-up | the | eagle.", "It came up heads.", { spain: t("Ha salido | el | águila.", "has-come-up | the | eagle.", "It came up heads.") }),
+    t("Salió | el | águila.", "Came-up | the | eagle.", "It came up heads.", { spain: t("Ha salido | el | águila.", "Has-come-up | the | eagle.", "It came up heads.") }),
   ],
   pc_check_sun: [
-    t("Salió | el | sol.", "came-up | the | sun.", "It came up tails.", { spain: t("Ha salido | el | sol.", "has-come-up | the | sun.", "It came up tails.") }),
+    t("Salió | el | sol.", "Came-up | the | sun.", "It came up tails.", { spain: t("Ha salido | el | sol.", "Has-come-up | the | sun.", "It came up tails.") }),
   ],
   pc_check_coin_win: [
     t("Ganaste. | Me toca | pagar | a mí. | Sí | me acuerdo.", "You-won. | it's-my-turn | to-pay | for-me. | Indeed | I-remember.", "You won. I pay. See? I remember the rule.", { spain: t("Has ganado. | Me toca | pagar | a mí. | Sí | me acuerdo.", "You’ve-won. | it's-my-turn | to-pay | for-me. | Indeed | I-remember.", "You won. I pay. See? I remember the rule.") }),
   ],
   pc_check_coin_lose: [
-    t("Gané. | Te toca | pagar | a ti. | Ahora | sí | entendí | el | juego.", "I-won. | it's-your-turn | to-pay | you-yourself. | Now | indeed | I-understood | the | game.", "I won. You pay. Now I've got the game figured out.", { spain: t("He ganado. | Te toca | pagar | a ti. | Ahora | sí | entiendo | el | juego.", "I’ve-won. | it's-your-turn | to-pay | you-yourself. | Now | indeed | I-understand | the | game.", "I won. You pay. Now I've got the game figured out.") }),
+    t("Gané. | Te toca | pagar | a ti. | Ahora | sí | entendí | el | juego.", "I-won. | It's-your-turn | to-pay | you-yourself. | Now | indeed | I-understood | the | game.", "I won. You pay. Now I've got the game figured out.", { spain: t("He ganado. | Te toca | pagar | a ti. | Ahora | sí | entiendo | el | juego.", "I’ve-won. | It's-your-turn | to-pay | you-yourself. | Now | indeed | I-understand | the | game.", "I won. You pay. Now I've got the game figured out.") }),
   ],
   pc_check_under: [
     t("Debajo de | la | mesa. | Hasta | la | moneda | se hace la difícil. | ¿Otra vez?", "Under | the | table. | Even | the | coin | is-playing-hard-to-get. | Again?", "It's under the table. Even the coin is playing hard to get. Again?"),
@@ -472,16 +472,16 @@ export const eveningHints: Record<string, HintGroup> = {
   pc_topic_job_reply: { lt: "Say what you do in photos", items: [
     { id: "bt_hide", s: t("Me escondo.", "I-hide-myself.", "I hide.") },
     { id: "bt_more", s: t("Pido | otra | foto.", "I-ask-for | another | photo.", "I ask for another photo.") },
-    { id: "bt_your_photo", s: t("¿La | tomas | tú?", "it | do-you-take | you?", "Are you taking it?", { spain: t("¿La | haces | tú?", "it | do-you-take | you?", "Are you taking it?") }) },
+    { id: "bt_your_photo", s: t("¿La | tomas | tú?", "It | do-you-take | you?", "Are you taking it?", { spain: t("¿La | haces | tú?", "It | do-you-take | you?", "Are you taking it?") }) },
   ] },
   pc_topic_hobby_reply: { lt: "Talk about cooking together", items: [
     { id: "bt_help", s: t("Yo | te ayudo.", "I | help-you.", "I'll help you.") },
     { id: "bt_dishes", s: t("Yo | lavo | los | platos.", "I | wash | the | dishes.", "I'll do the dishes.", { spain: t("Yo | friego | los | platos.", "I | wash | the | dishes.", "I'll do the dishes.") }) },
-    { id: "bt_what_cook", s: t("¿Qué | me | vas a | cocinar?", "What | for-me | are-you-going-to | to-cook?", "What are you going to make me?") },
+    { id: "bt_what_cook", s: t("¿Qué | me | vas a | cocinar?", "What | for-me | are-you-going-to | cook?", "What are you going to make me?") },
   ] },
   pc_topic_travel_reply: { lt: "Say why you travel", items: [
     { id: "bt_food", s: t("Por | la | comida.", "For | the | food.", "For the food.") },
-    { id: "bt_get_lost", s: t("Por | perderme.", "for | getting-lost.", "To get lost.") },
+    { id: "bt_get_lost", s: t("Por | perderme.", "For | getting-lost.", "To get lost.") },
     { id: "bt_and_you", s: t("¿Y | tú?", "And | you?", "What about you?") },
   ] },
   pc_topic_music_reply: { lt: "Choose jazz or cumbia", items: [
