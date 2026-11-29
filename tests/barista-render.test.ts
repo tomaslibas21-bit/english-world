@@ -114,7 +114,7 @@ it("fits the café chalk copy inside both maps and keeps the counter targets and
     const anchors = talkRoomAnchors(room.id, room.group);
     expect(anchors.menu?.toArray()).toEqual([-3.6, 2.75, -5.8]);
     expect(anchors.handoff?.toArray()).toEqual([-1.2, 1.08, -3.2]);
-    expect(room.npcs.find((n) => n.npc === "mia")).toMatchObject({ x: -1.2, z: -4.2, ax: -1.2, az: -2.05 });
+    expect(room.npcs.find((n) => n.npc === "mia")).toMatchObject({ x: -0.15, z: -4.2, ax: -0.15, az: -2.05 });
     for (const [cx, title, longest, price, rows, height] of [
       [-3.6, "SUNNY CUP · DRINKS", "Tea (black, green, mint, chamomile)", "$3.00", 10, 700],
       [0.9, "FOOD", "Muffin (blueberry, chocolate)", "$3.50", 6, 640],

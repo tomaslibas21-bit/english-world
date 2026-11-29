@@ -292,6 +292,7 @@ export class Ambient {
       w.ch.root.position.set(s.x, 0, s.z);
       w.ch.root.rotation.y = s.rot;
       w.ch.seatY = s.y;
+      if (s.table) w.ch.handSurface = { x0: s.table[0] - 0.6, x1: s.table[0] + 0.6, z0: s.table[1] - 0.6, z1: s.table[1] + 0.6, top: 0.79, rest: true };
       w.ch.setAnim("sit");
       return w;
     };

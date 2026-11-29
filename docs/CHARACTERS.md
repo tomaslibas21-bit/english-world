@@ -15,6 +15,10 @@ and outfits are its own data.
 - **The body**: a shaped torso (hips, waist, chest, shoulders; narrower shoulders and waist and wider hips for a woman:
   `Look.female`, set from the cast's gender and for the passers-by, else guessed from the hair), upper arms and
   forearms on elbows, mitten hands with a thumb, thighs and shins, shoes with a sole and a rounded upper.
+  The forearm's existing mesh tapers to an exposed skin wrist and a longer palm, with an overlapping heel and
+  mirrored thumb. Wrist width follows build and the square root of height; hand length follows height. Long sleeves,
+  jacket/cardigan cuffs, rolled sleeves and bare forearms use the same seam and skin colour. The far twin uses the same
+  profile and bones. Cups, paper, phone, cue and microphone are aligned to the palm's grip socket.
   Height, head size and seat heights are as before, so the conversation camera's framing is unchanged.
 - **A woman's hair is always long** (18 Nov 2026, the owner's rule: a bun or a ponytail showed nothing from the front,
   a bob read as a boy's cut, and the old braid was a string of beads). Four styles (`LONG_HAIR`): `long` (loose and
@@ -52,13 +56,18 @@ and outfits are its own data.
 - **Waits** (the little things, one at a time, at random): a glance, the weight on one leg, a scratch of the head, the
   phone, a sip, typing, wiping; and since this version hands on the hips, a look at the wrist, a stretch of the neck;
   sitting: leaning back, crossed ankles, the phone.
+- **Hand clearance**: authored counters/tables record their footprint and top when built. A nearby actor receives
+  that surface; after gestures and talk blending, a two-bone reach keeps palm volume and elbows above it. A clerk
+  walking away releases the constraint. Torso clearance follows the same radius used to build the body. Wheel/tiller
+  grips are solved in vehicle space; the Lotería deal uses an above-box grip and raised elbow throughout its blend.
+  New work spots must record a top, or supply explicit hand targets; do not hide hands to resolve contact.
 - Everything is timed per person (their own breathing and swaying rates, random pauses), so a crowd never moves in step.
 
 ## Look options
 
 Besides Maple Harbor's (hair, top, bottom, skirt, shorts, glasses, hats, aprons…): the Spanish edition's garments
 (hipil, jipi, guayabera, rebozo, braid…) and, new, **beachwear**, which Maple Harbor never wears (a test keeps it so):
-`sleeves: "short" | "none"`, `swim: "trunks" | "suit"`, and the accessories `sarong`, `coverup`, `sunhat`, `bucket`.
+`sleeves: "long" | "short" | "rolled" | "none"`, `swim: "trunks" | "suit"`, and the accessories `sarong`, `coverup`, `sunhat`, `bucket`.
 `recline` (radians) lays a sitting person back on a lounger. Who wears them is each town's data (the Spanish edition:
 `theme.ts beachwear`).
 
@@ -71,5 +80,5 @@ Besides Maple Harbor's (hair, top, bottom, skirt, shorts, glasses, hats, aprons�
 
 ## Cost
 
-One draw call a person, as before. On a phone-sized screen with the CPU slowed four times, frame times at the rated
+One draw call a person, as before. The wrist, taper and thumb are baked into the existing forearm parts; they add no meshes, materials or bones. Vinnie’s blocks mesh changes from 5,580 to 5,624 triangles for the English look (+44). On a phone-sized screen with the CPU slowed four times, frame times at the rated
 views are within the measurement's noise of the version before (see the round's notes).

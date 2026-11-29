@@ -1,3 +1,4 @@
+import { steeringHands } from "./handPose";
 // What one can drive in the town: convertibles parked at the curb with their owners lounging in them, and a small
 // boat at the pier (world/rides.ts says which and where). Walk up and take one: the owners hop out with a laugh and a
 // word and stand by; drive off; get out anywhere and the car stays there; after a while its owners stroll back to it,
@@ -546,6 +547,7 @@ export class Rides {
     player.root.rotation.set(0, r.m.heading, 0);
     player.steer = r.m.steer;
     player.update(0);
+    steeringHands(player, r.mesh, "boat", r.m.steer);
   }
 
   // ---------------------------------------------------------------------------------------------- places
@@ -993,6 +995,7 @@ export class Rides {
       this.water?.endRide();
     }
     const pl = this.host.player;
+    pl.handTargets = undefined; pl.handSurface = undefined;
     pl.busy = null; pl.recline = 0; pl.steer = 0; pl.lift = 0; pl.tuck = 0;
     if (pl.anim !== "idle") pl.setAnim("idle");
     this.hideRider(false);

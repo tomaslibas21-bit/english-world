@@ -207,12 +207,18 @@ function room(id: string, w: number, d: number, floor: string, wall: string, bui
 // ---------------------------------------------------------------------------
 // Props
 
+function recordHandSurface(c: Ctx, x: number, z: number, w: number, d: number, top: number) {
+  (c.g.userData.handSurfaces ??= []).push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, top });
+}
+
 function counter(c: Ctx, x: number, z: number, w: number, d: number, color: string, top = "#f2efe8") {
+  recordHandSurface(c, x, z, w + 0.12, d + 0.12, 1.08);
   c.M.add("counter-" + color, mat(color), boxGeo(w, 1.0, d, x, 0.5, z));
   c.M.add("counter-top-" + top, mat(top), boxGeo(w + 0.12, 0.08, d + 0.12, x, 1.04, z));
   c.col.addBox(x, z, w, d, "counter");
 }
 function sunnyCupCounter(c: Ctx) {
+  recordHandSurface(c, -2, -3.2, 7.12, 1.22, 1.08);
   const x = -2, z = -3.2, w = 7, d = 1.1;
   const body = boxGeo(w, 1.0, d, x, 0.5, z);
   const slab = boxGeo(w + 0.12, 0.08, d + 0.12, x, 1.04, z);
@@ -305,6 +311,10 @@ function table(c: Ctx, x: number, z: number, opts: { round?: boolean; cloth?: st
   const top = opts.cloth ?? "#e8dccb";
   const slab = opts.topGeometry ?? (opts.round ? cylGeo(0.6, 0.6, 0.06, x, 0.76, z, 16)
     : boxGeo(opts.w ?? 1.4, 0.06, opts.d ?? 0.9, x, 0.76, z));
+  slab.computeBoundingBox();
+  const bounds = slab.boundingBox!;
+  recordHandSurface(c, (bounds.min.x + bounds.max.x) / 2, (bounds.min.z + bounds.max.z) / 2,
+    bounds.max.x - bounds.min.x, bounds.max.z - bounds.min.z, bounds.max.y);
   c.M.add("table-" + top, mat(top), slab);
   c.M.add("table-leg", mat("#5a4636"), cylGeo(0.06, 0.08, 0.74, x, 0.37, z, 6));
   const n = opts.seats?.length ?? opts.chairs ?? 2;
@@ -1344,7 +1354,7 @@ const B: Record<string, () => Interior> = {
     plant(c, -7.2, -5.2); plant(c, 7.2, 5, 0.8);
     lamp(c, -6.25, -1.5); lamp(c, 0, -1.5); lamp(c, 3.6, 0.8);
     rug(c, 0, 1, 6, 3.5, "#e8c07a");
-  }, [{ npc: "mia", x: -1.2, z: -4.2, rot: 0, ax: -1.2, az: -2.05 }], { floorKind: "wood", accent: "#8a5a3c", warm: true }),
+  }, [{ npc: "mia", x: -0.15, z: -4.2, rot: 0, ax: -0.15, az: -2.05 }], { floorKind: "wood", accent: "#8a5a3c", warm: true }),
 
   trattoria: () => room("trattoria", 18, 14, "#a8745a", "#f4e1c8", (c) => {
     c.M.add("host-foot", mat("#503629"), boxGeo(0.75, 0.11, 0.51, -5.5, 0.055, 4.2));
@@ -1700,6 +1710,7 @@ const B: Record<string, () => Interior> = {
   }, [{ npc: "gloria", x: 0, z: -4.4, rot: 0, ax: 0, az: -2.25 }], { floorKind: "tile", accent: "#2c4f8f" }),
 
   hotel: () => room("hotel", 22, 16, "#b89f86", "#f3e8d8", (c) => {
+    recordHandSurface(c, 0, -4.6, 7.12, 1.32, 1.08);
     const walnut = mat("#7d5a44");
     c.M.add("counter-#7d5a44", walnut, boxFaces(7, 1, 1.2, [0, 1, 2, 3, 5]).translate(0, 0.5, -4.6));
     c.M.add("counter-top-#e9d8c4", mat("#e9d8c4"), boxGeo(7.12, 0.08, 1.32, 0, 1.04, -4.6));

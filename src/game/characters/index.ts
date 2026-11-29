@@ -56,6 +56,11 @@ export interface GameCharacter {
    *  close by, or talking with them), `fidgets` false means none at all (the player), `busy` is what their hands do. */
   attentive?: boolean;
   fidgets?: boolean;
+  handSurface?: import("./hands").HandSurface;
+  handTargets?: Partial<Record<"L" | "R", import("./hands").HandTarget>>;
+  reachHand?(side: "L" | "R", point: THREE.Vector3, weight?: number, grip?: boolean): void;
+  handCenter?(side: "L" | "R", out?: THREE.Vector3): THREE.Vector3;
+  clearHands?(): void;
   busy?: "wipe" | "type" | "cup" | "paper" | "wheel" | "tiller" | "doorL" | "doorR" | null;
   /** At a car's wheel or a boat's tiller: how far it is turned (−1…1; the original Character). */
   steer?: number;

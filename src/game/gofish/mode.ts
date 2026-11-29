@@ -637,7 +637,11 @@ class GoFishMode implements GameMode {
       const { host, point } = run.tracking;
       run.actors[host].ch.watch = point.copy(run.props.movingAt);
     }
-    for (const actor of Object.values(run.actors)) actor.ch.update(dt);
+    for (const actor of Object.values(run.actors)) {
+      actor.ch.handSurface = { x0: DINING.x - DINING.width / 2, x1: DINING.x + DINING.width / 2,
+        z0: DINING.z - DINING.depth / 2, z1: DINING.z + DINING.depth / 2, top: DINING.surface, rest: true };
+      actor.ch.update(dt);
+    }
     if (run.reach) {
       const { host } = run.reach;
       run.reach.elapsed += dt;
@@ -651,6 +655,7 @@ class GoFishMode implements GameMode {
         forearm.rotation.x += 0.5 * reach;
       }
     }
+    for (const actor of Object.values(run.actors)) actor.ch.clearHands?.();
     if (run.tallyTime > 0 && (run.tallyTime -= dt) <= 0) {
       ui({ tallyPulse: null, ...(view().handSlot?.scored && { handSlot: null }) });
     }

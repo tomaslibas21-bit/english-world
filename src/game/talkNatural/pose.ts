@@ -77,7 +77,7 @@ const REACH_HIGH: Partial<Record<CueKind, Reach>> = {
   heart: { forward: -0.85, out: -0.08, bend: -2.3, twist: -0.2, side: -0.5 },
 };
 /** On the way up from below a counter the forearm folds first, so the hand rises close to the body. */
-const TUCK_FORWARD = -0.32, TUCK_BEND = -2.45;
+const TUCK_FORWARD = -0.12, TUCK_BEND = -2.65;
 
 /** An arm stroke: seconds to arrive, the longest it is held, seconds to let go. It lets go sooner when the phrase ends. */
 const STROKE: Partial<Record<CueKind, readonly [number, number, number]>> = {

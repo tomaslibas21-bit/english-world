@@ -101,10 +101,10 @@ describe("Maple Harbor glow B9", () => {
     expect(cushion.hex).toBe("#d8c7a7"); expect(cushion.point.y).toBeCloseTo(0.562);
     for (const x of [-0.038, 0.142])
       expect(vehicleProbe(car, x, 1.015, 0.216, 0, -0.5, Math.sqrt(3) / 2).hex).toBe("#f0e7cd");
-    expect(CAR_SEATS).toEqual({ floor: 0.22, seat: 0.3, recline: 0.3, driver: [0.43, -0.34], passenger: [-0.43, -0.34] });
+    expect(CAR_SEATS).toEqual({ floor: 0.22, seat: 0.3, recline: 0.3, driver: [0.43, -0.06], passenger: [-0.43, -0.34] });
   });
 
-  it("finishes the motorboat thwarts and locker without changing its hull envelope, helm or waterline", () => {
+  it("finishes the motorboat thwarts and locker without changing its hull envelope or waterline, with a reachable helm", () => {
     const omit = vi.spyOn(rideFinishes, "motorboatFinishParts").mockReturnValue([]);
     const before = motorboatGeometry("#2f6db5");
     omit.mockRestore();
@@ -118,7 +118,7 @@ describe("Maple Harbor glow B9", () => {
     const lid = vehicleProbe(boat, 0, 1, 1.9, 0, -1, 0);
     expect(lid.hex).toBe("#bb9569"); expect(lid.point.y).toBeCloseTo(0.623);
     expect(vehicleProbe(boat, -0.82, 1, -1.75, 0, -1, 0).hex).toBe("#7e8b87");
-    expect(BOAT_SEATS).toEqual({ floor: 0.2, seat: 0.3, helm: [0, -1.05], water: 0.34 });
+    expect(BOAT_SEATS).toEqual({ floor: 0.2, seat: 0.3, helm: [-0.22, -1.2], water: 0.34 });
   });
 
   it("frames the police opening and threshold while retaining the exposed glass and original push bar", () => {

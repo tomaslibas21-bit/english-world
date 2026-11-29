@@ -44,7 +44,9 @@ export function poseKaraokeSinger(player: GameCharacter, mic: THREE.Group,
     0.14 * listening - 0.22 * clap, -0.08 - 0.16 * listening - 0.42 * palm - 0.24 * mark);
   player.joint("foreL").rotation.set(-0.18 - 1.12 * palm - 0.92 * mark - 0.34 * timekeeping, 0.65 * palm + 0.3 * clap, 0.16 * palm);
   const socket = player.rightHand;
-  mic.position.set(-socket.position.x, 0, -socket.position.z * 0.55)
+  // The shaft touches the open grip in front of the palm, leaving the wrist visible.
+  if (player.reachHand) mic.position.set(0, 0, 0);
+  else mic.position.set(-socket.position.x, 0, -socket.position.z * 0.55)
     .applyQuaternion(handRotation.copy(socket.quaternion).invert());
   player.root.updateMatrixWorld(true);
   mic.getWorldPosition(grip);
