@@ -194,6 +194,9 @@ export const LISTS: Record<string, string[]> = {
  *  really have, read in the conversation's code. A line like that with no entry here is voiced only as the runs, sims
  *  and probes say it, and lines-es.ts warns about it. */
 export const BINDINGS: Record<string, (sit: SituationDef) => Binding[]> = {
+  ...Object.fromEntries(["travel_again", "pc_topic_travel", "pc_topic_travel_back"].map((id) => [
+    `s84-date:${id}`, (sit: SituationDef) => (sit.entities?.country ?? []).filter((c) => c.id !== "home").map((c) => ({ C: c.id })),
+  ])),
   // x01-surf.ts:1212 chooseGear says price_hour with the gear and its own hourly PRICE ({ X: g, price: PRICE[g] })
   "x01-surf:price_hour": (sit) => {
     const p = x01Consts(sit)?.PRICE as Record<string, number> | undefined;

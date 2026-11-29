@@ -96,6 +96,7 @@ export const GLOSS_ALLOW: ReadonlySet<string> = new Set([
   "oficina de correos",
   "pase de abordar",
   "paso a pasito",
+  "pongámonos de acuerdo",
   "por la mañana",
   "por la noche",
   "por la tarde",

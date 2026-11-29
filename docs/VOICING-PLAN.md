@@ -260,6 +260,29 @@ its line.
 - **Versions.** A clip replaced at its key needs a repair version (`adopt` writes it): the Worker's edge keeps an
   unversioned clip for an hour and browsers for a day.
 
+## Added words: the voice puts an interjection into the line (28 Nov 2026)
+
+Gemini sometimes adds or swaps a small word: „¡Órale! Bienvenido a La Ola." for „¡Hola! Bienvenido a La Ola.", "Oh,
+no problem." for "No problem!", "Um, what would you use it for?". Such a clip stays as like its line as ever (one
+short word in a line keeps it above 0.85), and the spoken forms leave most interjections out on purpose, so nothing
+caught it. The rule (`addedWords` / `addedByBoth` in `tools/voice-pieces.ts`, `addedInto` in both voice tools):
+
+- the plain words of what was heard against the line's (lower case, no accents; okay = OK, ooh = oh, "all right" =
+  alright): an interjection or filler of `ADDED_WORDS` heard more often than the line says it is added;
+- not counted: a word written for one of the line's own words that the hearing lacks and that sounds like it ("¿A
+  cómo está…?" heard "Ah, ¿cómo está…?", "Buen intento" heard "Bueno, intento", "A green tea" heard "Uh, green tea",
+  "hoy" heard "oye"), and an interjection written for another of the line's ("¡Ah, Croacia!" heard "Oh, Croacia":
+  recognizers write sounds as they like);
+- only when both recognizers hear it: Whisper (the whole clip) and Parakeet (whole or pieces). Either alone is no
+  proof: Whisper writes "Okay. Okay." for one "Okay" in a short window, Parakeet writes a breath as "Yeah". The same
+  word, or a sound both wrote as some sound ("Ay" / "Ah"), counts.
+
+`check` marks such a clip `added` (the words) and `odd: "added"` even when its score is fine, so `redo` sends it back;
+`retake` hears each new take with Whisper too and records again a take with an added word. Tests:
+`tests/voice-added.test.ts`. The first pass over the stored hearings (b31, ~/claude-work/b31/RESULT.md): Puerto
+Colibrí 578 suspects, Maple Harbor 432; each one heard again by both recognizers, and the doubtful ones in their first
+and last 1.5 s alone.
+
 ## Casting (`npx tsx tools/voice-casting.ts`)
 
 Voices are Gemini's prebuilt voices. The gender is how each one usually sounds, which the sample confirms.

@@ -73,7 +73,7 @@ export const rosario: SituationDef = {
   lines: {
     greet: [t("¡Buenas | tardes!", "Good | afternoon!", "Good afternoon!")],
     again: [t("¡Buenas | tardes! | Pepe | y | yo | seguimos | aquí.", "Good | afternoon! | Pepe | and | I | we-continue | here.", "Good afternoon! Pepe and I are still here.")],
-    ask_heat: [t("Hace | mucho | calor | hoy, | ¿verdad?", "It-makes | much | heat | today, | right?", "It's very hot today, isn't it?")],
+    ask_heat: [t("Hace | mucho | calor | hoy, | ¿verdad?", "It-makes | much | heat | today, | right?", "It's very hot today, isn't it?", { neutral: t("Ay, | hace | mucho | calor | hoy, | ¿verdad?", "Oh, | it-makes | much | heat | today, | right?", "Oh, it's very hot today, isn't it?"), spain: t("Hace | mucho | calor | hoy, | ¿verdad?", "It-makes | much | heat | today, | right?", "It's very hot today, isn't it?") })],
     shade: [t("Aquí, | a | la | sombra, | se | está | mejor.", "Here, | in | the | shade, | one | is | better.", "Here in the shade it's better.")],
     lucky: [t("¡Qué | suerte! | A | mí | me | cansa.", "What | luck! | (To) | me | me | it-tires.", "Lucky you! It wears me out.")],
     ask_pepe: [t("¿Conoce | a | Pepe?", "Do-you-know | (to) | Pepe?", "Do you know Pepe?")],

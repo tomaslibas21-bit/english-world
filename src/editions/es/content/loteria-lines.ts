@@ -153,7 +153,7 @@ export const LOTERIA_LINES: Record<string, SentSrc[]> = {
   lt_t_falta: [t("¡Ay, | me | falta | una!", "Oh, | to-me | it-lacks | one!", "Oh, I just need one more!")],
   lt_t_nada: [t("Yo | todavía | no tengo | nada.", "I | still | do not have | nothing.", "I don't have anything yet.",
     { flags: { 2: "no … nada: Spanish doubles the negative; English says not … anything." } })],
-  lt_t_bonita: [t("¡Qué | bonita | carta!", "What | pretty | card!", "What a pretty card!")],
+  lt_t_bonita: [t("¡Ay, | qué | bonita | carta!", "Oh, | what | pretty | card!", "Oh, what a pretty card!", { neutral: t("¡Qué | bonita | carta!", "What | pretty | card!", "What a pretty card!") })],
   lt_t_esquites: [t("¿Ya | probó | los | esquites? | ¡Están | riquísimos!", "Already | you-tried | the | corn-cups? | They-are | super-tasty!", "Have you tried the corn cups yet? They're delicious!",
     { flags: { 3: "esquites: corn kernels in a cup with lime, chili and mayonnaise, a street snack (Mexico).", 5: "-ísimo means “very”: rico → riquísimo." } })],
   lt_t_grite: [t("¡Ándele, | grite | «¡Lotería!»!", "Come-on, | shout | “Lotería!”!", "Go on, shout “Lotería!”!",

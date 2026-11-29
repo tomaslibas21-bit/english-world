@@ -331,7 +331,7 @@ export const STREET_MOMENTS: StreetMoment[] = [
         { say: L("¿Cómo está el mar hoy?", "How's the sea today?"),
           reply: { byCast: {
             a: [L("Algo picado. Hoy prefiero quedarme en el muelle.", "A little choppy. I'd rather stay on the pier today.")],
-            b: [L("Estaba tranquilo al amanecer. Así da gusto pescar.", "It was calm at dawn. That's good fishing weather.")],
+            b: [L("Ah, estaba tranquilo al amanecer. Así da gusto pescar.", "It was calm at dawn. That's good fishing weather.", { neutral: "Estaba tranquilo al amanecer. Así da gusto pescar." })],
           } } },
       ],
       away: L("¡Que tenga buen día!", "Have a good one!", { spain: "¡Que tenga un buen día!" }),
@@ -403,9 +403,9 @@ export const STREET_MOMENTS: StreetMoment[] = [
     },
     second: {
       open: { byCast: {
-        a: [L("¡Qué gusto que volvió! Dígame Doña Chayo.", "I'm glad you're back! Call me Doña Chayo.", { spain: "¡Qué alegría que haya vuelto! Dígame Doña Chayo." }),
+        a: [L("¡Qué gusto que volvió! Dígame Doña Chayo.", "I'm glad you're back! Call me Doña Chayo.", { spain: "¡Ay, qué alegría que haya vuelto! Dígame Doña Chayo." }),
           L("Con el abanico, ya aguanto mejor la tarde.", "This fan makes the afternoons a little easier.")],
-        b: [L("¡Qué gusto que volvió! Dígame Doña Chayo.", "I'm glad you're back! Call me Doña Chayo.", { spain: "¡Qué alegría que haya vuelto! Dígame Doña Chayo." }),
+        b: [L("¡Qué gusto que volvió! Dígame Doña Chayo.", "I'm glad you're back! Call me Doña Chayo.", { spain: "¡Ay, qué alegría que haya vuelto! Dígame Doña Chayo." }),
           L("Hoy hasta las plantas quieren sombra.", "Even the plants want shade today.")],
       } },
       choices: [
@@ -948,7 +948,7 @@ export const STREET_MOMENTS: StreetMoment[] = [
           L("¿Me cambia doscientos? Es para el colectivo.", "Could you break two hundred? It's for the van.", { neutral: "¿Me cambia doscientos? Es para el minibús.", spain: "¿Puede cambiarme doscientos? Es para el colectivo." })],
         b: [L("¡Hola otra vez! En el puesto siguen sin cambio.", "Hi again! They still have no change at the stall."),
           L("¿Me cambia este billete?", "Could you break this bill for me?", { spain: "¿Me cambias este billete?" })],
-        c: [L("¡Qué bueno que {m:lo|f:la} veo! Llegó el garrafón.", "So glad to see you! The water jug's here.", { neutral: "¡Qué bueno que {m:lo|f:la} veo! Llegó el bidón de agua.", spain: "¡Qué bien {m:verlo|f:verla}! Ha llegado la garrafa de agua." }),
+        c: [L("¡Ay, qué bueno que {m:lo|f:la} veo! Llegó el garrafón.", "So glad to see you! The water jug's here.", { neutral: "¡Ay, qué bueno que {m:lo|f:la} veo! Llegó el bidón de agua.", spain: "¡Qué bien {m:verlo|f:verla}! Ha llegado la garrafa de agua." }),
           L("¿Tendrá cambio de doscientos?", "Any chance you have change for two hundred today?")],
       } },
       choices: [
@@ -1185,7 +1185,7 @@ export const STREET_MOMENTS: StreetMoment[] = [
         { say: L("Sí, sin problema.", "Yes, happy to help.") },
       ],
       reply: { byCast: {
-        a: [L("Gracias. Con las manos ocupadas no podía abrir.", "Thanks. I couldn't open it with my hands full.")],
+        a: [L("Gracias. Con las manos ocupadas no podía abrir.", "Thanks. I couldn't open it with my hands full.", { spain: "Ah, gracias. Con las manos ocupadas no podía abrir." })],
         b: [L("Gracias. Siempre compro más de lo que pensaba.", "Thanks. I always buy more than I meant to.")],
         c: [L("Gracias. Así puedo acomodar bien la tapa.", "Thanks. Now I can put the lid back on right.", { spain: "Gracias. Así puedo colocar bien la tapa." })],
       } },
@@ -1216,7 +1216,7 @@ export const STREET_MOMENTS: StreetMoment[] = [
       reply: { byCast: {
         a: [L("¡Gracias! Ya parece un trabajo de dos.", "Thanks! This is turning into a two-person job.")],
         b: [L("¡Gracias otra vez! Siempre digo que compraré poquito.", "Thanks again! I always say I'll buy just a little.", { spain: "¡Gracias otra vez! Siempre digo que voy a comprar poco." })],
-        c: [L("¡Gracias! Hoy el pastel viaja en primera clase.", "Thanks! The cake's traveling first class today.", { spain: "¡Gracias! Hoy la tarta viaja en primera clase." })],
+        c: [L("¡Ah, gracias! Hoy el pastel viaja en primera clase.", "Thanks! The cake's traveling first class today.", { neutral: "¡Gracias! Hoy el pastel viaja en primera clase.", spain: "¡Gracias! Hoy la tarta viaja en primera clase." })],
       } },
       away: L("Bueno, me las arreglo. Gracias.", "All right, I'll manage. Thanks.", { spain: "Bueno, ya me apaño. Gracias." }),
     },

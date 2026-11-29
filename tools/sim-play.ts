@@ -27,6 +27,11 @@ import { GLOBAL } from "../src/content/global";
 import { NPCS } from "../src/content/npcs";
 import type { SimTest, SituationDef } from "../src/content/types";
 import { EDITION } from "../src/edition";
+import type { Nlu } from "../src/convo/nlu";
+
+// Tools usually replay many seeds for one situation in a row.
+let grammarFor: SituationDef | undefined;
+const sharedNlu = new Map<string, Nlu>();
 
 export const DEFAULT_AUTO: Record<string, string> = EDITION.simAuto;
 const SOFT = new Set(["g_ok", "g_thanks", "g_sorry"]);
@@ -131,9 +136,13 @@ export interface PlayOptions {
 export function playSim(sit: SituationDef, sim: SimTest, seed: number, opt: PlayOptions = {}): SimRun {
   const setup = sim.setup;
   const def: SituationDef = setup ? { ...sit, init: (c) => { sit.init?.(c); setup(c.s); } } : sit;
+  if (grammarFor !== sit) {
+    sharedNlu.clear();
+    grammarFor = sit;
+  }
   const conv = new Conversation(def, {
     global: GLOBAL, npcs: NPCS, player: { name: EDITION.simPlayer.name, surname: EDITION.simPlayer.surname, gender: opt.gender ?? "m", datePartner: opt.datePartner },
-    visits: opt.visits ?? seed % 3, seed, variety: opt.variety, sharedNlu: opt.sharedNlu, memory: {},
+    visits: opt.visits ?? seed % 3, seed, variety: opt.variety, sharedNlu: opt.sharedNlu ?? sharedNlu, memory: {},
   });
   const defaults: Record<string, string> = { ...DEFAULT_AUTO, ...(sim.auto ?? {}) };
   const start = conv.start();

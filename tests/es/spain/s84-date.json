@@ -26,6 +26,21 @@
 { "ctx": "drinks", "say": "Ayer me compré un coche nuevo", "intent": "none" },
 { "ctx": "greet_late", "say": "¡Hola! Encantada", "intent": "greet_back" },
 { "ctx": "greet_meet", "say": "¡Qué ilusión conocerte por fin!", "intent": "greet_back" },
-{ "ctx": "again", "say": "Lo siento, creo que no", "intent": ["decline_again", "yn:no"], "not": ["agree_again"] }
+{ "ctx": "again", "say": "Lo siento, creo que no", "intent": ["decline_again", "yn:no"], "not": ["agree_again"] },
+  {"ctx": "first_abuela","say": "¿Cómo lo ha sabido?","intent": "first_abuela_how_ctx"},
+  {"ctx": "first_abuela","say": "¿Ya le has dicho mi nombre?","intent": "first_abuela_name_ctx"},
+  {"ctx": "food_order","say": "Los tacos de gambas, por favor","intent": "food_order_shrimp_tacos_ctx"},
+  {"ctx": "food_order","say": "Gambas al ajillo","intent": "food_order_garlic_shrimp_ctx"},
+  {"ctx": "share_starter","say": "No, gracias. Solo el plato principal.","intent": "share_starter_skip_ctx","not": ["share_starter_share_ctx"]},
+  {"ctx": "topic_job","say": "¿La haces tú?","intent": "topic_job_back_ctx"},
+  {"ctx": "topic_hobby","say": "Yo friego los platos.","intent": "topic_hobby_dishes_ctx"},
+  {"ctx": "awkward_pause","say": "Me he cambiado de ropa tres veces","intent": "awkward_pause_secret_ctx"},
+  {"ctx": "spicy_say_it","say": "Me he puesto muy nerviosa","intent": "spicy_say_it_nerves_ctx"},
+  {"ctx": "dessert","say": "Ya no puedo más, gracias.","intent": "dessert_full_ctx","not": ["dessert_own_ctx"]},
+  {"ctx": "check_offer","say": "¿Lo echamos a cara o cruz?","intent": "check_offer_game_ctx"},
+  {"ctx": "check_counter","say": "Mejor a medias","intent": "check_counter_split_ctx","not": ["check_counter_pay_ctx"]},
+  {"ctx": "check_counter","say": "Vale, invitas tú.","intent": "check_counter_accept_ctx"},
+  {"ctx": "outside","say": "Toma, ponte mi jersey.","intent": "outside_sweater_ctx"},
+  {"ctx": "outside","say": "¿Quieres mi chaqueta?","intent": "outside_jacket_ctx"}
 ]
 }

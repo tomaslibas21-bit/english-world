@@ -1003,7 +1003,7 @@ export const review: SituationDef = {
     ],
     deflect_react: [
       t("Oye. | Acepta | el | cumplido.", "Hey. | Accept | the | compliment.", "Hey. Just take the compliment."),
-      t("Ah, | no. | Acepta | el | cumplido. | Inténtalo | otra vez.", "Uh, | no. | Accept | the | compliment. | Try it | again.", "Uh-uh. Take the compliment. Try again."),
+      t("¡Ay, | ándale! | Acepta | el | cumplido. | Inténtalo | otra vez.", "Oh, | come on! | Accept | the | compliment. | Try it | again.", "Oh, come on. Take the compliment. Try again.", { neutral: t("Ah, | no. | Acepta | el | cumplido. | Inténtalo | otra vez.", "Uh, | no. | Accept | the | compliment. | Try it | again.", "Uh-uh. Take the compliment. Try again.") }),
     ],
     deflect_giveup: [t("Bueno, | bueno. | Igual | lo | voy | a | anotar.", "Okay, | okay. | Anyway | it | I'm going | to | write down.", "Okay, okay. I'm writing it down anyway.", { spain: t("Vale, | vale. | De todas formas | lo | voy | a | apuntar.", "Okay, | okay. | Anyway | it | I'm going | to | write down.", "Okay, okay. I'm writing it down anyway.") })],
     praise_help: [t("Puedes | decir | solo | “gracias”.", "You can | say | just | “thanks”.", "You could just say thanks.")],

@@ -766,7 +766,7 @@ export const local: SituationDef = {
       t("Ay, | hola. | Parece | que | anda | conociendo | el | pueblo. | ¿Le | ayudo?", "Oh, | hi. | It-seems | that | you're-going-around | getting-to-know | the | town. | (To) you | I-help?", "Oh, hi! Looks like you're exploring the town. Can I help?", { spain: t("Ay, | hola. | Parece | que | está | conociendo | el | pueblo. | ¿Le | ayudo?", "Oh, | hi. | It-seems | that | you're | getting-to-know | the | town. | (To) you | I-help?", "Oh, hi! Looks like you're exploring the town. Can I help?") }),
     ],
     open_weather: [
-      t("¡Buenas tardes, | {m:mijo|f:mija}! | ¡Qué | día | tan | bonito! | ¿Verdad?", "Good afternoon, | dear! | What | a day | so | beautiful! | Right?", "Good afternoon, dear! Beautiful day, isn't it?", { flags: { 1: MIJA }, spain: t("¡Buenas tardes, | {m:hijo|f:hija}! | ¡Qué | día | tan | bonito! | ¿Verdad?", "Good afternoon, | dear! | What | a day | so | beautiful! | Right?", "Good afternoon, dear! Beautiful day, isn't it?", { flags: { 1: HIJA } }) }),
+      t("¡Buenas tardes, | {m:mijo|f:mija}! | ¡Ay, | qué | día | tan | bonito! | ¿Verdad?", "Good afternoon, | dear! | Oh, | what | a day | so | beautiful! | Right?", "Good afternoon, dear! Oh, beautiful day, isn't it?", { flags: { 1: MIJA }, neutral: t("¡Buenas tardes, | {m:mijo|f:mija}! | ¡Qué | día | tan | bonito! | ¿Verdad?", "Good afternoon, | dear! | What | a day | so | beautiful! | Right?", "Good afternoon, dear! Beautiful day, isn't it?", { flags: { 1: MIJA } }), spain: t("¡Buenas tardes, | {m:hijo|f:hija}! | ¡Qué | día | tan | bonito! | ¿Verdad?", "Good afternoon, | dear! | What | a day | so | beautiful! | Right?", "Good afternoon, dear! Beautiful day, isn't it?", { flags: { 1: HIJA } }) }),
     ],
     weather_reply: [t("¡Precioso! | Bueno, | ¿en | qué | le | puedo | ayudar?", "Lovely! | Well, | in | what | (to) you | I-can | help?", "Lovely! So, how can I help you?")],
     weather_hot: [t("¡Uy, | sí! | Aquí | siempre | hace | calor. | Bueno, | ¿en | qué | le | ayudo?", "Oh, | yes! | Here | always | it-makes | heat. | Well, | in | what | (to) you | I-help?", "Oh yes, it's always hot here! So, how can I help?")],
@@ -893,7 +893,9 @@ export const local: SituationDef = {
     ],
     rec_playa: [
       t("La | playa, | claro. | La | playa | pública | está | al | final | del | malecón, | por | el | faro, | y | es | gratis.", "The | beach, | of course. | The | beach | public | is | at the | end | of the | waterfront, | by | the | lighthouse, | and | it's | free.",
-        "The beach, of course. The public beach is at the end of the waterfront, by the lighthouse, and it's free."),
+        "The beach, of course. The public beach is at the end of the waterfront, by the lighthouse, and it's free.",
+        { neutral: t("Ah, | la | playa, | claro. | La | playa | pública | está | al | final | del | malecón, | por | el | faro, | y | es | gratis.", "Oh, | the | beach, | of course. | The | beach | public | is | at the | end | of the | waterfront, | by | the | lighthouse, | and | it's | free.", "Oh, the beach, of course. The public beach is at the end of the waterfront, by the lighthouse, and it's free."),
+          spain: t("La | playa, | claro. | La | playa | pública | está | al | final | del | malecón, | por | el | faro, | y | es | gratis.", "The | beach, | of course. | The | beach | public | is | at the | end | of the | waterfront, | by | the | lighthouse, | and | it's | free.", "The beach, of course. The public beach is at the end of the waterfront, by the lighthouse, and it's free.") }),
     ],
     rec_ruinas: [
       t("Vaya | a | las | ruinas, | junto | al | mar. | Son | pequeñas, | pero | muy | bonitas.", "Go | to | the | ruins, | next | to the | sea. | They're | small, | but | very | beautiful.",

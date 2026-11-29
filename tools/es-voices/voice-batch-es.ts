@@ -14,7 +14,7 @@
 //   judge <round>                 a Gemini listener, not told which accent was asked for, says which it hears
 //                                 (Mexican, neutral Latin American, Spain, other), the words, the age (key, cents)
 //   sheet <round>                 a page to listen to a sample round: <work>/samples/<round>/index.html
-//   prepare [--size=3000]         request files for every line not recorded yet (no key)
+//   prepare [--size=3000] [--where=<prefix>] [--missing]   request files for every line not recorded yet (no key)
 //   send / status / fetch         start the batches, their state, download one at a time and make the clips (key)
 //   check                         Whisper (Spanish) listens to every new clip, plus the length rule; then each clip
 //                                 is heard again piece by piece for repeats (tools/voice-pieces.ts; no key)
@@ -59,7 +59,7 @@ import { enumerateEs, mergeUtts, type EsUtt, type LinesResult } from "./lines-es
 import { accentOf, castingProblems, roleOf, styleFor, voiceFor, whoOf, type Accent, type StyleOpts } from "./casting-es";
 import { decodeAudio, trimAndNormalize } from "../audio-util";
 import { SCENE_NARRATORS, sceneUttsEs, type SceneVoice } from "./scene-voices-es";
-import { cutRepeats, findRepeats, hearPieces, judgePieces, type Clip, type Edition, type Heard } from "../voice-pieces";
+import { addedByBoth, cutRepeats, findRepeats, hearPieces, judgePieces, type Clip, type Edition, type Heard } from "../voice-pieces";
 
 if (EDITION.id !== "es") { console.error("Run with the Spanish edition: EDITION=es npx tsx --import ./tools/edition-hook.mjs tools/es-voices/voice-batch-es.ts …"); process.exit(1); }
 
@@ -70,6 +70,7 @@ const WORK = process.env.PC_VOICING ?? path.join(os.homedir(), SCENES ? "puerto-
 const CLIPS = path.join(WORK, "audio-es");
 const WAV = path.join(WORK, "wav16");
 const MANIFEST = path.join(CLIPS, "manifest.json");
+const INSTALLED_MANIFEST = path.join(ROOT, "public/audio-es/manifest.json");
 const REPAIRS = path.join(CLIPS, "repair-versions.json");
 const RECORDED = path.join(WORK, "recorded.json");
 const JOBS = path.join(WORK, "jobs.json");
@@ -196,6 +197,12 @@ function newestSource(): number {
   for (const p of ["src/content", "src/convo", "src/editions/es/content", "src/editions/es/convo", "src/game/street/lines.ts", "src/audio-key.ts", "tools/enumerate.ts", "tools/sim-play.ts", "tools/es-voices/lines-es.ts", "tools/es-voices/runs-es.ts", "tools/es-voices/reach-es.ts"]) walk(path.join(ROOT, p));
   return t;
 }
+function onlySituations(): string | undefined {
+  if (flag("only")) return flag("only");
+  const scope = flag("where")?.split(":")[0];
+  return scope && /^s\d{2}[a-z]?-/.test(scope) ? scope : undefined;
+}
+
 /** Every line the game can speak (lines-es.ts), cached in <work>/lines.json until the content changes (--fresh makes
  *  it again). The random conversations take a while, so `--workers=2` (the default; the machine is shared, so no
  *  more than two heavy processes) lists the conversations in parallel processes, niced. `--only=s73,s65b` lists only
@@ -203,7 +210,7 @@ function newestSource(): number {
  *  for trying a change quickly. `--only=street` lists street clips alone. The clips in <work>/lines-extra.json
  *  (check-list-es.ts --extras) are added to the whole list. */
 async function utterances(): Promise<EsUtt[]> {
-  const only = flag("only");
+  const only = onlySituations();
   if (has("ads") || only === "ads") return adUtterances();
   const list = await listed();
   if (only) return list;
@@ -211,7 +218,7 @@ async function utterances(): Promise<EsUtt[]> {
   return mergeUtts([list, readJson<EsUtt[]>(path.join(WORK, "lines-extra.json"), []), adUtterances()]);
 }
 async function listed(): Promise<EsUtt[]> {
-  const only = flag("only");
+  const only = onlySituations();
   const cache = path.join(WORK, only ? "lines-only.json" : "lines.json");
   // --cached: the list as it is, even if the content changed since (for a sample while the list is made again)
   if (!only && !has("fresh") && fs.existsSync(cache) && (has("cached") || fs.statSync(cache).mtimeMs > newestSource())) return readJson<EsUtt[]>(cache, []);
@@ -297,11 +304,21 @@ const estimatePrice = (lines: Line[], rate = PRICE.batch) => {
   return { sec: tokens / PRICE.tokensPerSecond, price: priceOf(rate, text, tokens) };
 };
 
+function selectPool(lines: Line[]): Line[] {
+  const prefix = flag("where");
+  const accent = flag("accent");
+  const installed = has("missing") ? JSON.parse(fs.readFileSync(INSTALLED_MANIFEST, "utf8")) as Record<string, number> : undefined;
+  return lines.filter((l) => (!prefix || l.where.startsWith(prefix)) &&
+    (!has("ads") || l.where.startsWith("ads/")) && (!accent || l.accent === accent) &&
+    (!installed || !Object.hasOwn(installed, l.key)));
+}
+
 // ---------------------------------------------------------------- plan
 async function plan() {
   const problems = castingProblems();
   if (problems.length) { console.log("casting problems:\n  " + problems.join("\n  ")); process.exit(1); }
-  const lines = await allLines();
+  const all = await allLines();
+  const lines = selectPool(SCENES && has("sample") ? sceneSample(all) : all);
   const per = new Map<string, { n: number; s: number }>();
   for (const l of lines) { const p = per.get(l.who) ?? { n: 0, s: 0 }; p.n++; p.s += estimate(l); per.set(l.who, p); }
   const { sec, price } = estimatePrice(lines);
@@ -537,8 +554,7 @@ async function prepare() {
   // --scenes --sample: the scene-intro sample (intro10); --ads: only the reading ads' lines (ads10)
   const all = await allLines();
   const lines = SCENES && has("sample") ? sceneSample(all) : all;
-  const pool = lines.filter((l) => (!has("ads") || l.where.startsWith("ads/")) &&
-    (!flag("accent") || l.accent === flag("accent")));
+  const pool = selectPool(lines);
   const manifest: Record<string, number> = readJson(MANIFEST, {});
   const recorded: Record<string, Recorded> = readJson(RECORDED, {});
   const jobs = jobsList();
@@ -546,7 +562,9 @@ async function prepare() {
   fs.mkdirSync(reqDir, { recursive: true });
   // request files of this kind never sent are made again (another kind's stay: the neutral set's files wait while the
   // Mexican set's are remade); lines in batches still running, or waiting in another kind's file, are not asked twice
-  const kind = flag("kind") ?? (has("ads") || flag("only") === "ads" ? "ads" : SCENES && has("sample") ? "sample" : "lines");
+  const scope = flag("where");
+  const scopedKind = scope ? "lines-" + scope.replace(/[^A-Za-z0-9_-]/g, "-") : has("missing") ? "missing" : undefined;
+  const kind = flag("kind") ?? scopedKind ?? (has("ads") || flag("only") === "ads" ? "ads" : SCENES && has("sample") ? "sample" : "lines");
   const sent = new Set(jobs.map((j) => j.file));
   const unsent = (f: string) => !sent.has(path.join("requests", f.replace(/\.lines\.json$/, ".jsonl")));
   for (const f of fs.readdirSync(reqDir)) if (unsent(f) && new RegExp(`^\\d+-${kind}(-[ab])*\\.(jsonl|lines\\.json)$`).test(f)) fs.rmSync(path.join(reqDir, f));
@@ -1011,8 +1029,17 @@ section{border-top:1px solid var(--line);padding:12px 0}h2{font-size:1.1em;margi
 // ---------------------------------------------------------------- check, redo
 const madeFrom = (r: Recorded) => r.text + "|" + r.sec + (r.tries > 1 ? "|" + r.tries : "");
 /** `pieces`: what was heard piece by piece (tools/voice-pieces.ts); `again`: the words that come again, or that the
- *  sound comes twice. `odd`: why `redo` sends the clip back. */
-interface Checked { heard: string; score: number; text: string; full?: boolean; odd?: "long" | "short" | "again"; pieces?: string; again?: string }
+ *  sound comes twice; `added`: words the voice put into the line that both recognizers heard („¡Órale!“ for „¡Hola!“,
+ *  addedInto). `odd`: why `redo` sends the clip back. */
+interface Checked { heard: string; score: number; text: string; full?: boolean; odd?: "long" | "short" | "again" | "added"; pieces?: string; again?: string; added?: string }
+/** The added-word rule (b31, 28 Nov 2026): an interjection or filler the line doesn't have („¡Órale! Bienvenido a La
+ *  Ola.“ for „¡Hola! Bienvenido a La Ola.“, „Ay, perdón, …“ for „Perdón, …“), heard by Whisper (`whisper`) and by
+ *  Parakeet (`parakeet`: its whole clip and/or its pieces). The likeness score lets such a clip through (one short
+ *  word in a line), and the spoken form leaves interjections out on purpose, so this rule looks at the plain words
+ *  (tools/voice-pieces.ts addedWords). Returns the words, or "". */
+export function addedInto(said: string, whisper: string, parakeet: string[]): string {
+  return addedByBoth(said, whisper, parakeet, "es").join(" ");
+}
 /** The recognizer of the piece-by-piece check: Parakeet (VOICE_PIECES=whisper where it isn't installed). */
 const PIECES_ENGINE = (process.env.VOICE_PIECES as "parakeet" | "whisper" | undefined) ?? "parakeet";
 /** Spanish sounds more like itself than English: the stripe that flags a clip is longer here (tools/voice-pieces.ts). */
@@ -1086,7 +1113,11 @@ async function check() {
     const l = lines.get(k);
     if (!manifest[k] || !l) continue;
     const p = pace.get(l.who) ?? 0.13;
+    // the added-word rule needs both hearings: Whisper's (r.heard) and Parakeet's pieces
+    const added = r.pieces !== undefined && (!l.lang || l.lang === "es") ? addedInto(l.say, r.heard, [r.pieces.replace(/ \| /g, " ")]) : "";
+    if (added) r.added = added; else delete r.added;
     if (r.again) r.odd = "again";
+    else if (r.added) r.odd = "added";
     else if (tooLong(l.say, r.heard, manifest[k], p)) r.odd = "long";
     else if (tooShort(l.say, manifest[k], p) && r.score < 0.9) r.odd = "short";
     else delete r.odd;
@@ -1098,7 +1129,10 @@ async function check() {
   const again = odd.filter(([, r]) => r.odd === "again");
   if (again.length) console.log(`${again.length} clips where a piece of the line comes again (heard piece by piece):`);
   for (const [k, r] of again.slice(0, Number(flag("show") ?? 40))) console.log(`  ${k} ${lines.get(k)?.who} ${r.again}\n       said:  ${lines.get(k)?.say ?? recorded[k]?.text}\n       heard: ${r.pieces}`);
-  console.log(`${Object.keys(results).filter((k) => manifest[k]).length} clips checked; ${odd.length} say more than the line, are far too long or cut short; ${low.length} where Whisper heard something different (below 0.85):`);
+  const added = odd.filter(([, r]) => r.odd === "added");
+  if (added.length) console.log(`${added.length} clips where the voice added a word to the line (both recognizers heard it):`);
+  for (const [k, r] of added.slice(0, Number(flag("show") ?? 40))) console.log(`  ${k} ${lines.get(k)?.who} +${r.added}\n       said:  ${lines.get(k)?.say ?? recorded[k]?.text}\n       heard: ${r.heard}`);
+  console.log(`${Object.keys(results).filter((k) => manifest[k]).length} clips checked; ${odd.length} say more than the line, add a word to it, are far too long or cut short; ${low.length} where Whisper heard something different (below 0.85):`);
   for (const [k, r] of low.slice(0, Number(flag("show") ?? 40))) console.log(`  ${r.score.toFixed(2)} ${k} ${lines.get(k)?.who}\n       said:  ${lines.get(k)?.say ?? recorded[k]?.text}\n       heard: ${r.heard}`);
 }
 
@@ -1204,7 +1238,7 @@ async function retake() {
   const manifest: Record<string, number> = readJson(MANIFEST, {});
   const pace = paces(Object.keys(manifest), manifest, new Map([...known].map(([k, l]) => [k, l.say])), new Map([...known].map(([k, l]) => [k, l.who])));
   for (const d of ["wav16", "rejected"]) fs.mkdirSync(path.join(dir, d), { recursive: true });
-  const report: Record<string, { ok: boolean; tries: number; sec?: number; heard?: string; why?: string }> = readJson(path.join(dir, "retake-report.json"), {});
+  const report: Record<string, { ok: boolean; tries: number; sec?: number; heard?: string; whisper?: string; why?: string }> = readJson(path.join(dir, "retake-report.json"), {});
   const delta: Record<string, number> = readJson(path.join(dir, "delta-manifest.json"), {});
   const ownLedger = path.join(dir, "ledger.jsonl");
   let spent = fs.existsSync(ownLedger) ? fs.readFileSync(ownLedger, "utf8").split("\n").filter(Boolean).reduce((a, l) => a + (JSON.parse(l).price ?? 0), 0) : 0;
@@ -1232,14 +1266,19 @@ async function retake() {
     const price = priceOf(PRICE.standard, textTokens, tokens);
     spent += price;
     fs.appendFileSync(ownLedger, JSON.stringify({ at: new Date().toISOString(), kind: "retake", mode: "regular", what: `retakes of lines that repeated, round ${round}`, model: MODEL, requests, textTokens, audioTokens: tokens, price: +price.toFixed(6), total: +spent.toFixed(4) }) + "\n");
-    const { all } = await findRepeats(left.filter((l) => made.has(l.key)).map((l) => ({ key: l.key, path: path.join(dir, "wav16", l.key + ".wav"), said: l.say })), EDITION_ES, { engine: PIECES_ENGINE });
+    const takes = left.filter((l) => made.has(l.key));
+    const { all } = await findRepeats(takes.map((l) => ({ key: l.key, path: path.join(dir, "wav16", l.key + ".wav"), said: l.say })), EDITION_ES, { engine: PIECES_ENGINE });
+    // each take is heard by Whisper too, for the added-word rule (both recognizers must hear the word)
+    const whisperHeard = await whisper(takes.map((l) => path.join(dir, "wav16", l.key + ".wav")), false);
     const again: Line[] = [];
     for (const l of left) {
       const f = all.get(l.key), sec = made.get(l.key);
       if (!f || sec === undefined) { again.push(l); continue; }
       const like = likenessEs(l.say, f.whole, l.shown), p = pace.get(l.who) ?? 0.13;
-      const why = f.again ? `heard again: ${f.again}` : f.twice ? "the sound comes twice" : like < 0.85 ? `heard "${f.whole}" (${like.toFixed(2)})` : sec < 0.25 ? "silent" : tooLong(l.say, f.whole, sec, p) ? `too long (${sec} s)` : tooShort(l.say, sec, p) && like < 0.9 ? `cut short (${sec} s)` : undefined;
-      report[l.key] = { ok: !why, tries: round, sec, heard: f.heard, ...(why ? { why } : {}) };
+      const heardW = whisperHeard.get(path.join(dir, "wav16", l.key + ".wav")) ?? "";
+      const added = !l.lang || l.lang === "es" ? addedInto(l.say, heardW, [f.whole, f.heard]) : "";
+      const why = f.again ? `heard again: ${f.again}` : f.twice ? "the sound comes twice" : added ? `added "${added}": "${heardW}"` : like < 0.85 ? `heard "${f.whole}" (${like.toFixed(2)})` : sec < 0.25 ? "silent" : tooLong(l.say, f.whole, sec, p) ? `too long (${sec} s)` : tooShort(l.say, sec, p) && like < 0.9 ? `cut short (${sec} s)` : undefined;
+      report[l.key] = { ok: !why, tries: round, sec, heard: f.heard, whisper: heardW, ...(why ? { why } : {}) };
       if (why) { fs.renameSync(path.join(dir, l.key + ".mp3"), path.join(dir, "rejected", `${l.key}.${round}.mp3`)); again.push(l); } else delta[l.key] = sec;
     }
     writeJson(path.join(dir, "retake-report.json"), report);
