@@ -9,6 +9,7 @@ import { picturesOn, useStore, type Settings, type TranscriptLine } from "../sta
 import { cardKey, useCards } from "../state/cards";
 import { Interlinear } from "./Interlinear";
 import { useTranscriptScroll } from "./conversationScroll";
+import { usePartnerTurnSpace } from "./conversationSplit";
 import { phraseFitsInline } from "./phraseFit";
 import { PhraseSave } from "./kit/PhraseSave";
 import { NPCS } from "../content/npcs";
@@ -148,6 +149,7 @@ export function Conversation() {
       transcript.style.removeProperty("--reply-height");
     };
   }, [boxOffice, lastLineId, conv.run, conv.phase, conv.introOpen, conv.note]);
+  usePartnerTurnSpace(scrollRef, conv);
   useTranscriptScroll(scrollRef, conv, settings, boxOffice);
   useLayoutEffect(() => {
     if (typingFocusRun.current === null) return;

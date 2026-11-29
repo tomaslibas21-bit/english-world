@@ -8,7 +8,10 @@ export function transcriptScrollTop(viewportHeight: number, contentHeight: numbe
   const bottom = Math.max(0, contentHeight - viewportHeight);
   if (!turn) return bottom;
   const context = Math.min(32, Math.max(0, viewportHeight - turn.height));
-  return Math.max(0, Math.min(bottom, Math.floor(turn.top - context)));
+  const target = Math.floor(turn.top - context);
+  const showEnd = Math.ceil(turn.top + turn.height - viewportHeight);
+  // Fractional layout bounds can otherwise leave the last pixel below the viewport.
+  return Math.max(0, Math.min(bottom, Math.floor(turn.top), Math.max(target, showEnd)));
 }
 
 export function useTranscriptScroll(

@@ -28,6 +28,12 @@ describe("conversation transcript scrolling", () => {
     expect(transcriptScrollTop(100, 520, { top: 220.7, height: 250 })).toBe(220);
   });
 
+  it("keeps both edges visible when a fitting turn has fractional bounds", () => {
+    const top = transcriptScrollTop(301, 710, { top: 400.6, height: 284.5625 });
+    expect(400.6 - top).toBeGreaterThanOrEqual(0);
+    expect(400.6 + 284.5625 - top).toBeLessThanOrEqual(301);
+  });
+
   it("continues scrolling to the bottom for learner lines", () => {
     expect(transcriptScrollTop(200, 540)).toBe(340);
     expect(transcriptScrollTop(200, 180)).toBe(0);
