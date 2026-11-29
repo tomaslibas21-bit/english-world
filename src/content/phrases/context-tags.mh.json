@@ -4480,6 +4480,24 @@
       "needsContext": true,
       "kind": "lit",
       "hint": "jūs"
+    },
+    "mh:pair:41330cbf72c47394414a": {
+      "base": "tortas"
+    },
+    "mh:pair:2179c1700e1693fc5a97": {
+      "base": "šokoladinis"
+    },
+    "mh:pair:7dfe40ec16d279e28a95": {
+      "base": "moliuskai"
+    },
+    "mh:pair:509919d47396ce6c000d": {
+      "base": "moliuskai"
+    },
+    "mh:pair:aa543445f48281f058ed": {
+      "base": "nuotraukos"
+    },
+    "mh:pair:5c5cc5ae544c0eb3540b": {
+      "base": "pyragas"
     }
   },
   "byPair": {
@@ -5654,7 +5672,13 @@
     "[\"you\",\"tau\"]": "mh:pair:ed08dfcaaef5158dad2e",
     "[\"you\",\"tave\"]": "mh:pair:05528e29f74786687f65",
     "[\"you\",\"tavimi\"]": "mh:pair:b522649076ac2a413a7b",
-    "[\"you\",\"tavęs\"]": "mh:pair:706e221b799ba6b7d79b"
+    "[\"you\",\"tavęs\"]": "mh:pair:706e221b799ba6b7d79b",
+    "[\"cake\",\"tortu\"]": "mh:pair:41330cbf72c47394414a",
+    "[\"chocolate\",\"šokoladiniu\"]": "mh:pair:2179c1700e1693fc5a97",
+    "[\"clams\",\"moliuskais\"]": "mh:pair:7dfe40ec16d279e28a95",
+    "[\"clams\",\"moliuskų\"]": "mh:pair:509919d47396ce6c000d",
+    "[\"photos\",\"nuotraukų\"]": "mh:pair:aa543445f48281f058ed",
+    "[\"pie\",\"pyragu\"]": "mh:pair:5c5cc5ae544c0eb3540b"
   },
   "byText": {
     "[\"Which hand?\",\"Kurią ranką?\"]": "mh:pair:81b897f3debeb86b7513",
