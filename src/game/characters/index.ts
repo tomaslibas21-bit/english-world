@@ -63,8 +63,9 @@ export interface GameCharacter {
   fidgets?: boolean;
   handSurface?: import("./hands").HandSurface;
   handTargets?: Partial<Record<"L" | "R", import("./hands").HandTarget>>;
-  reachHand?(side: "L" | "R", point: THREE.Vector3, weight?: number, grip?: boolean): void;
+  reachHand?(side: "L" | "R", point: THREE.Vector3, weight?: number, grip?: import("./hands").HandGrip, normal?: THREE.Vector3, minElbowY?: number): void;
   handCenter?(side: "L" | "R", out?: THREE.Vector3): THREE.Vector3;
+  handGrip?(side: "L" | "R", out?: THREE.Vector3, radius?: number): THREE.Vector3;
   clearHands?(): void;
   busy?: "wipe" | "type" | "cup" | "paper" | "wheel" | "tiller" | "doorL" | "doorR" | null;
   /** The mode is supporting an object with both hands. */

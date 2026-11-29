@@ -90,7 +90,7 @@ export function convertibleGeometry(paint: string, inside = "#f3e6cf") {
 }
 
 /** Where one sits in the boat (its own coordinates) and where its waterline is (m over its keel). */
-export const BOAT_SEATS = { floor: 0.2, seat: 0.3, helm: [-0.22, -1.2] as [number, number], water: 0.34 };
+export const BOAT_SEATS = { floor: 0.2, seat: 0.3, helm: [-0.22, -1.25] as [number, number], water: 0.34 };
 export const BOAT_SIZE = { length: 5.2, width: 1.74, rim: 0.78 };
 
 function boatOutline(inset: number) {

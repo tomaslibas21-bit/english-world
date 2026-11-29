@@ -48,7 +48,11 @@ export function poseKaraokeSinger(player: GameCharacter, mic: THREE.Group,
   player.joint("foreL").rotation.set(-0.18 - 1.12 * palm - 0.68 * pickup - 0.92 * mark, 0.65 * palm + 0.3 * clap, 0.16 * palm);
   const socket = player.rightHand;
   // The shaft touches the open grip in front of the palm, leaving the wrist visible.
-  if (player.reachHand) mic.position.set(0, 0, 0);
+  if (player.handGrip) {
+    const width=socket.position.z/0.032;
+    mic.position.set(-0.025*width-0.035-socket.position.x,0,0)
+      .applyQuaternion(handRotation.copy(socket.quaternion).invert());
+  }
   else mic.position.set(-socket.position.x, 0, -socket.position.z * 0.55)
     .applyQuaternion(handRotation.copy(socket.quaternion).invert());
   player.root.updateMatrixWorld(true);
@@ -56,9 +60,11 @@ export function poseKaraokeSinger(player: GameCharacter, mic: THREE.Group,
   mouth.set(0.04, player.height * 0.83, 0.18);
   player.root.localToWorld(mouth);
   direction.subVectors(mouth, grip).normalize();
+  // A shaft along the hand's breadth stays beside the palm, with both handle ends exposed.
+  if(player.handGrip) direction.set(0,0,1).transformDirection(fore.matrixWorld);
   shaftRotation.setFromUnitVectors(shaftUp, direction);
   socket.getWorldQuaternion(handRotation).invert();
-  shaftRotation.slerp(restingMicRotation, 1 - hand);
+  if(!player.handGrip) shaftRotation.slerp(restingMicRotation,1-hand);
   mic.quaternion.copy(handRotation.multiply(shaftRotation));
 }
 

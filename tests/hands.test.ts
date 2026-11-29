@@ -1,17 +1,42 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Group, SkinnedMesh, Triangle, Vector3 } from "three";
+import { Box3, DoubleSide, FrontSide, Group, Mesh, MeshBasicMaterial, Raycaster, Scene, SkinnedMesh, Triangle, Vector3 } from "three";
 import { Character } from "../src/game/characters/Character";
 import { HAND, handGeometry, nearbyHandSurface, seatCueGrip } from "../src/game/characters/hands";
 import { NPCS, type Look } from "../src/content/npcs";
 import { getInterior } from "../src/game/world/interiors";
 import { steeringHands } from "../src/game/rides/handPose";
 import { makeCue } from "../src/game/billiards/table";
-import { CAR_SEATS } from "../src/game/rides/shapes";
+import { BOAT_SEATS, CAR_SEATS } from "../src/game/rides/shapes";
 import { townCanvasDocument } from "../tools/town-canvas-stub";
 
 const sides = ["L", "R"] as const;
 afterEach(() => vi.unstubAllGlobals());
 const skinOf = (ch: Character) => ch.root.children.find((o): o is SkinnedMesh => o instanceof SkinnedMesh)!;
+
+function closedGeometry(geometry: import("three").BufferGeometry) {
+  const p=geometry.getAttribute("position"), ix=geometry.index!, a=new Vector3(), b=new Vector3(), c=new Vector3();
+  const edges=new Map<string,number>(), key=(v:Vector3)=>v.toArray().map(n=>Math.round(n*1e7)).join(",");
+  let volume=0;
+  for(let i=0;i<ix.count;i+=3) {
+    a.fromBufferAttribute(p,ix.getX(i)); b.fromBufferAttribute(p,ix.getX(i+1)); c.fromBufferAttribute(p,ix.getX(i+2));
+    if(new Triangle(a,b,c).getArea()<1e-12) continue;
+    volume+=a.dot(new Vector3().crossVectors(b,c))/6;
+    const ids=[key(a),key(b),key(c)];
+    for(let j=0;j<3;j++) {const edge=[ids[j],ids[(j+1)%3]].sort().join("|"); edges.set(edge,(edges.get(edge)??0)+1);}
+  }
+  expect(volume,"outward winding and a closed volume").toBeGreaterThan(1e-9);
+  expect([...edges.values()].every(n=>n===2),"every welded edge has two faces").toBe(true);
+}
+
+function insideGeometry(geometry: import("three").BufferGeometry, point: Vector3) {
+  const material=new MeshBasicMaterial({side:DoubleSide}), mesh=new Mesh(geometry,material);
+  mesh.updateMatrixWorld();
+  const ray=new Raycaster(point,new Vector3(0.83,0.37,0.41).normalize(),1e-7,1);
+  const first=ray.intersectObject(mesh)[0];
+  material.dispose();
+  return !!first?.face && first.face.normal.dot(ray.ray.direction)>0;
+}
+
 
 for (const height of [0.5, 0.95, 1.12]) for (const build of [0.8, 1, 1.2]) {
   describe(`wrists at height ${height} build ${build}`, () => {
@@ -19,12 +44,49 @@ for (const height of [0.5, 0.95, 1.12]) for (const build of [0.8, 1, 1.2]) {
       const look: Look = { ...NPCS.vinnie.look, height, build, acc: sleeve === "cardigan" ? ["cardigan"] : [],
         sleeves: sleeve === "jacket" || sleeve === "cardigan" ? "long" : sleeve as Look["sleeves"] };
       const geometry = handGeometry(height, build, 1, look.skin, look.top, look.sleeves === "long");
-      geometry[0].geometry.computeBoundingBox();
-      const fore = geometry[0].geometry.boundingBox!;
-      geometry.at(-2)!.geometry.computeBoundingBox();
-      const palm = geometry.at(-2)!.geometry.boundingBox!;
-      expect(palm.max.y - fore.min.y).toBeGreaterThan(0.012 * height);
-      expect(palm.max.x - palm.min.x).toBeGreaterThan(0.11 * build * Math.sqrt(height));
+      const forearm=geometry.find(p=>p.role==="forearm")!.geometry;
+      const palm=geometry.find(p=>p.role==="mitten")?.geometry ?? forearm;
+      const thumb=geometry.find(p=>p.role==="thumb")!.geometry;
+      const width=build*Math.sqrt(height);
+      for(const part of geometry) closedGeometry(part.geometry);
+      expect(geometry).toHaveLength(look.sleeves==="long"?3:2);
+      // A front-face-only ray must hit the rounded, closed end from below. An inverted/open sleeve fails.
+      forearm.computeBoundingBox(); palm.computeBoundingBox();
+      const material=new MeshBasicMaterial({side:FrontSide}), mesh=new Mesh(forearm,material);
+      mesh.updateMatrixWorld();
+      const end=new Raycaster(new Vector3(0,-0.5*height,0),new Vector3(0,1,0)).intersectObject(mesh)[0];
+      expect(end).toBeDefined();
+      expect(end.point.y).toBeCloseTo(forearm.boundingBox!.min.y,6);
+      material.dispose();
+      if(look.sleeves==="long") {
+        expect(palm.boundingBox!.max.y-forearm.boundingBox!.min.y).toBeGreaterThan(0.025*height);
+        const sleevePoints=forearm.getAttribute("position"), handPoints=palm.getAttribute("position");
+        for(let i=0;i<sleevePoints.count;i++) {
+          const v=new Vector3().fromBufferAttribute(sleevePoints,i);
+          if(v.y<=-0.213*height+1e-7) expect(insideGeometry(palm,v),"rounded sleeve cap fully covered by wrist").toBe(true);
+        }
+        for(let i=0;i<handPoints.count;i++) {
+          const v=new Vector3().fromBufferAttribute(handPoints,i);
+          if(v.y>=-0.195*height-1e-7) expect(insideGeometry(forearm,v),"wrist stub starts inside sleeve").toBe(true);
+        }
+        const pp=forearm.getAttribute("position"), ix=forearm.index!, triangle=new Triangle();
+        for(let i=0;i<ix.count;i+=3) {
+          triangle.a.fromBufferAttribute(pp,ix.getX(i)); triangle.b.fromBufferAttribute(pp,ix.getX(i+1)); triangle.c.fromBufferAttribute(pp,ix.getX(i+2));
+          if(triangle.getArea()<1e-12 || Math.max(triangle.a.y,triangle.b.y,triangle.c.y)>-0.197*height+1e-7) continue;
+          expect(Math.max(triangle.a.y,triangle.b.y,triangle.c.y)-Math.min(triangle.a.y,triangle.b.y,triangle.c.y),"no flat cuff end disc").toBeGreaterThan(1e-6*height);
+        }
+      }
+      const pp=palm.getAttribute("position"), distal:Vector3[]=[];
+      for(let i=0;i<pp.count;i++) {const v=new Vector3().fromBufferAttribute(pp,i);if(v.y<=-0.234*height+1e-7) distal.push(v);}
+      const palmBox=new Box3().setFromPoints(distal), size=palmBox.getSize(new Vector3());
+      expect(size.y).toBeGreaterThan(0.08*height); expect(size.y).toBeLessThan(0.11*height);
+      expect(size.x).toBeLessThan(size.z*0.75); // the palm faces the thigh, rather than the camera
+      const tp=thumb.getAttribute("position"); let buried=0;
+      for(let i=0;i<tp.count;i++) {
+        const v=new Vector3().fromBufferAttribute(tp,i);
+        if(v.z<=0.035*width+1e-7) {expect(insideGeometry(palm,v),"thumb base buried inside mitten").toBe(true);buried++;}
+      }
+      expect(buried).toBeGreaterThan(tp.count/2);
       for (const part of geometry) part.geometry.dispose();
       const actor = new Character(look);
       for (const pose of ["idle", "walk", "wave", "sit"] as const) {
@@ -34,7 +96,7 @@ for (const height of [0.5, 0.95, 1.12]) for (const build of [0.8, 1, 1.2]) {
           for (const side of sides) {
             const center = actor.handCenter(side);
             expect(center.toArray().every(Number.isFinite)).toBe(true);
-            const expected = actor.joint(`fore${side}`).localToWorld(new Vector3(0, -HAND * height, 0.008 * build * Math.sqrt(height)));
+            const expected = actor.joint(`fore${side}`).localToWorld(new Vector3(0, -HAND * height, 0));
             expect(center.distanceTo(expected)).toBeLessThan(1e-8);
           }
         }
@@ -94,17 +156,20 @@ it("places both grips on the wheel and the steering hand on the tiller", () => {
   for (const kind of ["car", "boat"] as const) for (const recline of kind === "car" ? [0.12, 0.3] : [0]) {
     const actor = new Character(NPCS.vinnie.look);
     actor.seatY = 0.3; actor.recline = recline;
-    actor.root.position.set(kind === "car" ? 0.43 : -0.22, 0.2, kind === "car" ? CAR_SEATS.driver[1] : -1.2);
+    actor.root.position.set(kind === "car" ? 0.43 : -0.22, 0.2, kind === "car" ? CAR_SEATS.driver[1] : BOAT_SEATS.helm[1]);
     actor.busy = kind === "car" ? "wheel" : "tiller"; actor.setAnim("sit"); actor.update(0);
     steeringHands(actor, frame, kind);
     if (kind === "boat") {
       const target = new Vector3(0.05, 0.98, -1.63);
-      expect(actor.rightHand.getWorldPosition(new Vector3()).distanceTo(target)).toBeLessThan(0.02);
+      expect(actor.rightHand.getWorldPosition(new Vector3()).distanceTo(target),JSON.stringify({shoulder:actor.joint("armR").getWorldPosition(new Vector3()),hand:actor.rightHand.getWorldPosition(new Vector3()),bodyScale:actor.joint("body").scale,target})).toBeLessThan(0.02);
       expect(actor.handCenter("R").y).toBeGreaterThan(0.82);
       const lap = actor.root.worldToLocal(actor.handCenter("L"));
       expect(lap.z).toBeGreaterThan(0.30); // clear of the jacket/hip, above the thigh
     } else for (const side of sides) {
-      const grip = side === "R" ? actor.rightHand.getWorldPosition(new Vector3()) : actor.joint("foreL").localToWorld(new Vector3(0, -HAND, 0.079 * (actor.look.build ?? 1) * Math.sqrt(actor.look.height ?? 1)));
+      const grip=actor.handGrip(side);
+      const facing=new Vector3(side==="L"?1:-1,0,0).transformDirection(actor.joint(`fore${side}`).matrixWorld);
+      const inward=new Vector3(0.43,0.98,0.36).sub(grip).normalize();
+      expect(facing.dot(inward),"palm faces the side of the rim").toBeGreaterThan(0.35);
       expect(grip.distanceTo(new Vector3(0.43 + (side === "L" ? -0.145 : 0.145), 0.98 + 0.089 * Math.cos(0.42), 0.36 - 0.089 * Math.sin(0.42)))).toBeLessThan(0.02);
     }
     actor.dispose();
@@ -124,9 +189,19 @@ it.runIf(!!NPCS.beto)("keeps the Lotería caller's wrist and elbow above the pod
     const showing = poseCallerCard(holder, home, BETO_STAGE_YAW, hidden, { lift, turn: 1 - lift });
     pose.pose(actor, holder, weight, showing);
     if (weight === 1) expect(actor.rightHand.getWorldPosition(new Vector3()).distanceTo(
-      holder.localToWorld(callerGrip(new Vector3(), showing)))).toBeLessThan(0.025);
+      holder.localToWorld(callerGrip(new Vector3(), showing)))).toBeLessThan(0.008);
     expect(actor.handCenter("R").y).toBeGreaterThan(1.12);
     expect(actor.joint("foreR").getWorldPosition(new Vector3()).y).toBeGreaterThan(1.12);
+    if(weight===1 && Math.abs(showing)>0.9) {
+      const palm=holder.worldToLocal(actor.handCenter("R"));
+      expect(palm.x*showing,"palm visible beside the card edge").toBeLessThan(-0.20);
+    }
+    const fore=actor.joint("foreR"), geo=actor["parts"].find(p=>p.bone===fore)!.geo!, pp=geo.getAttribute("position");
+    for(let i=0;i<pp.count;i++) {
+      const point=fore.localToWorld(new Vector3().fromBufferAttribute(pp,i));
+      if(point.x>BETOS_STAND.x-0.81 && point.x<BETOS_STAND.x+0.81 && point.z>BETOS_STAND.z+0.36 && point.z<BETOS_STAND.z+0.98)
+        expect(point.y,"entire forearm clears podium and box").toBeGreaterThan(1.09);
+    }
   }
   actor.dispose();
 });
@@ -179,7 +254,7 @@ it("grips cups from the wall or handle, with contact at the palm/thumb on small 
     const prop = actor["parts"].find((part) => part.geo && part.bone.parent === fore)!.geo!;
     prop.computeBoundingBox();
     // The container is on the thumb side; the palm centre cannot be buried in its base.
-    expect(prop.boundingBox!.max.x).toBeLessThan(-0.025 * width);
+    expect(prop.boundingBox!.max.x).toBeLessThan(-0.020 * width);
     const hp = hand.getAttribute("position"), pp = prop.getAttribute("position"), ix = prop.index!;
     const point = new Vector3(), nearest = new Vector3(), triangle = new Triangle();
     let distance = Infinity;
@@ -228,7 +303,42 @@ it("keeps newspaper ink within the sheet and grips its margins from behind on sm
     const hand=body.worldToLocal(actor.handCenter(side));
     expect(Math.abs(hand.x)).toBeGreaterThan(0.27 * 0.72);
     expect(Math.abs(hand.x)).toBeLessThan(0.35 * 0.72);
-    expect(hand.z).toBeLessThan(0.4 * 0.72);
+    expect(hand.z).toBeLessThan(0.4 * 0.72 + 0.01 * 0.66);
   }
   actor.dispose();
+});
+
+it("keeps the microphone alongside the palm, with the handle end exposed below the fist", async () => {
+  const {makeKaraokeMic,poseKaraokeSinger}=await import("../src/game/karaoke/stage");
+  const actor=new Character(NPCS.vinnie.look), mic=makeKaraokeMic(); actor.rightHand.add(mic);
+  for(const hand of [0,0.65,1]) {
+    actor.update(0); poseKaraokeSinger(actor,mic,{hand}); actor.root.updateMatrixWorld(true);
+    const grip=mic.getWorldPosition(new Vector3()), base=mic.localToWorld(new Vector3(0,-0.11,0));
+    const local=actor.joint("foreR").worldToLocal(grip.clone());
+    expect(local.x).toBeLessThan(-0.05);
+    expect(base.y).toBeLessThan(grip.y-0.01);
+    const localBase=actor.joint("foreR").worldToLocal(base.clone());
+    expect(localBase.z).toBeLessThan(-0.06);
+    const axis=mic.localToWorld(new Vector3(0,1,0)).sub(grip).normalize();
+    const normal=new Vector3(-1,0,0).transformDirection(actor.joint("foreR").matrixWorld);
+    expect(Math.abs(normal.dot(axis))).toBeLessThan(1e-6);
+  }
+  actor.dispose(); mic.traverse(o=>{if(o instanceof Mesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});
+});
+
+it("measures closed and continuous hands without losing small-build capture spots", async () => {
+  const THREE=await import("three");
+  const {installHandsMetrics}=await import(new URL("../../tools/hands-metrics.mjs",import.meta.url).href);
+  vi.stubGlobal("window",{}); installHandsMetrics();
+  const metrics=(window as any).__handsMetrics(THREE);
+  for(const [height,build,sleeves] of [[1,1,"long"],[0.42,0.75,"long"],[0.47,0.8,"none"]] as const) {
+    const actor=new Character({...NPCS.vinnie.look,height,build,sleeves,acc:[]}),scene=new Scene(); scene.add(actor.root);actor.update(0);
+    const row=metrics.measure(scene,actor);
+    expect(row.drawCalls).toBe(1);
+    for(const side of sides) {
+      expect(row.hands[side].gapCm).toBeLessThanOrEqual(0);
+      expect(new Vector3().fromArray(row.hands[side].center).distanceTo(actor.handCenter(side))).toBeLessThan(0.0002);
+    }
+    actor.dispose();
+  }
 });

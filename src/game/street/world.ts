@@ -509,7 +509,7 @@ class TownActor implements StreetActor {
     const object = this.place.object;
     const prop = this.prop;
     const sinceAnswer = this.age - this.answeredAt;
-    const hand = this.thread || this.dog ? this.person.rightHand.getWorldPosition(this.hand) : this.hand;
+    const hand = this.thread || this.dog ? (this.person.handGrip?.("R",this.hand,0.003) ?? this.person.rightHand.getWorldPosition(this.hand)) : this.hand;
     if (this.drop && prop && object && prop.parent === this.stage) {
       prop.position.y = object.y + 0.055 + Math.max(0, 1 - this.age * 2.4) ** 2 * 0.82;
       if (this.glint) {

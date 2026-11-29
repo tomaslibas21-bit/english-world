@@ -573,7 +573,7 @@ class BaristaMode implements GameMode {
     const { ch } = actor;
     if (ch.reachHand) {
       const goal = ch.rightHand.getWorldPosition(new THREE.Vector3()).lerp(grip, weight);
-      ch.reachHand("R", goal, 1, true);
+      ch.reachHand("R",goal,1,0,new THREE.Vector3(1,0,0),actor.leaving?undefined:1.18);
       return;
     }
     const upper = ch.joint("armR"), fore = ch.joint("foreR");

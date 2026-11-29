@@ -49,16 +49,16 @@ function rigDigest(skin: THREE.SkinnedMesh) {
   return hash.digest("hex");
 }
 
-describe("baked character rigs preserve the tapered-wrist fixtures", () => {
+describe("baked character rigs preserve the closed-wrist fixtures", () => {
   it("preserves the learner's backpack, Vinnie's face, and both weights on a posed hair vertex", () => {
     const look = LOOKS.find(({ id }) => id === "m1")!.look;
     const learner = new Character({ ...look, backpack: backpackColor(look.top) });
     const vinnie = new Character({ ...NPCS.vinnie.look, female: false });
     const longHair = new Character({ ...NPCS.mia.look, female: true });
     const hairSkin = skins(longHair)[0];
-    expect(rigDigest(skins(learner)[0]), "learner").toBe("cf7c9c9aa8507f2a8ac040f53b186279ca1dbb15f2c82e1b93c1e260d342e0bf");
-    expect(rigDigest(skins(vinnie)[0]), "Vinnie").toBe("9daf0ce1d62493780d8e6a8b5d9e2b6941a43e5119029c888a1a67a9a7bc5a43");
-    expect(rigDigest(hairSkin), "long hair").toBe("d2416c9de75977d5070566b2fb544d5a1f1c45ab0ac6a4d925af8f370b379acc");
+    expect(rigDigest(skins(learner)[0]), "learner").toBe("7c55c803e482cb2eaa9fd571a7f5efcef06dc084cb6828a149fc1e0bd65f5d94");
+    expect(rigDigest(skins(vinnie)[0]), "Vinnie").toBe("d4d77f3d09e422a522ec349b048aa3e6b97afb5c20a4c4ef4d07062c4f945a49");
+    expect(rigDigest(hairSkin), "long hair").toBe("df5a14cd936ffa9d917ceb420081c1472034caf4ee5fe3fac8628f52d099b932");
 
     const { mane } = longHair as unknown as { mane: THREE.Bone };
     const hairBone = hairSkin.skeleton.bones.indexOf(mane);
@@ -105,12 +105,12 @@ describe("baked character rigs preserve the tapered-wrist fixtures", () => {
     const far = skins(actor).find((skin) => skin.visible)!;
     expect(far.geometry).toBe(farGeometry);
     expect(far.skeleton).toBe(original.skeleton);
-    expect(rigDigest(far)).toBe("ef39ea77e67d28f25e06aa07af2bdc22e31c2b4038e651c57db298674cdb7f92");
+    expect(rigDigest(far)).toBe("39310b1f0a0d30dfd2a970a131cc15c29107b9a454b82f79d82941a7b0bdae9c");
 
-    const lowSeat = "d5556e25283f99d1e1782b6e99f1822acf51ec79d9a89256e9ddc946af957bd8";
+    const lowSeat = "022c31f6b75d2a7078c3fd76e46a34c60ba8652509e416e5621dffc4f248bd26";
     for (const [height, digest] of [
       [0.42, lowSeat],
-      [0.63, "236e5746e70e483547ab4e1685dc07575cd0371cbe47e4d4e28623c7d1467624"],
+      [0.63, "9187ca3183cbc65122073034b077fcf15afdd5809cabfcf7b6434c02de63dd76"],
     ] as const) {
       actor.seatY = height;
       actor.setAnim("sit");

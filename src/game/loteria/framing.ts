@@ -1,6 +1,6 @@
 import { Object3D, Vector3, type PerspectiveCamera } from "three";
 import { fitStageArea, stageHeadBounds } from "../kit/stageArea";
-import { callerGrip, poseCallerCard } from "./dealPose";
+import { poseCallerCard } from "./dealPose";
 import { BETOS_STAND, CALLER_CARD } from "./location";
 
 export const BETO_STAGE_YAW = -2.1;
@@ -9,6 +9,7 @@ export const TONA_STAGE_YAW = -2.9;
 // The active caller lifts the card clear of the box; the town’s parked display stays at its authored home.
 export const HOLDER_AT = new Vector3(CALLER_CARD.x, CALLER_CARD.y + 0.23, CALLER_CARD.z);
 
+// Retain the round-1 camera fitting envelope; only the live hand/card pose moves closer.
 const holderBounds = (() => {
   const holder = new Object3D();
   const poses = [
@@ -16,9 +17,9 @@ const holderBounds = (() => {
     { lift: 1, turn: 0, hidden: true }, { lift: 0.5, turn: 0.5, hidden: true },
   ];
   return poses.flatMap((pose) => {
-    const facing = poseCallerCard(holder, HOLDER_AT, BETO_STAGE_YAW, pose.hidden, pose);
+    const facing = poseCallerCard(holder, HOLDER_AT, BETO_STAGE_YAW, pose.hidden, pose, false);
     const corners = [-0.195, 0.195].flatMap((x) => [-0.25, 0.25].map((y) => holder.localToWorld(new Vector3(x, y, 0))));
-    const fingers = holder.localToWorld(callerGrip(new Vector3(), facing));
+    const fingers = holder.localToWorld(new Vector3(-0.184*facing,-0.25,0.048*facing));
     return [...corners, fingers.setY(fingers.y - 0.055)];
   });
 })();

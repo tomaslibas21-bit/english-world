@@ -463,7 +463,10 @@ it("keeps Beto's own hand at the card through the name and lowers it with the ho
       expect(pose(at, hidden).reach).toBeCloseTo(1);
       const grip = holder.localToWorld(callerGrip(contact, showing));
       expect(hand.distanceTo(grip), `t=${at}, face-down=${hidden}`).toBeLessThan(0.05);
-      expect(holder.position.y - hand.y).toBeGreaterThan(0.18);
+      expect(holder.position.y - hand.y).toBeGreaterThan(0.04);
+      const pin=holder.worldToLocal(hand.clone());
+      expect(pin.y).toBeGreaterThan(-0.26); expect(pin.y).toBeLessThan(-0.15);
+      expect(Math.min(Math.abs(Math.abs(pin.x)-0.195),Math.abs(pin.y+0.25)),"grip stays on a card edge").toBeLessThan(0.016);
     }
     pose(2, true);
     expect(holder.getWorldDirection(new Vector3()).dot(eye.clone().sub(holder.position))).toBeLessThan(0);

@@ -15,17 +15,24 @@ export function dealPoseAt(time: number, dealt: number, named: number, still: bo
 }
 
 export function poseCallerCard(holder: Object3D, home: Vector3, yaw: number, hidden: boolean,
-  { lift, turn }: Pick<ReturnType<typeof dealPoseAt>, "lift" | "turn">) {
+  { lift, turn }: Pick<ReturnType<typeof dealPoseAt>, "lift" | "turn">, inHand = true) {
   const flip = hidden ? Math.PI * (1 - turn) : 0;
   const showing = Math.cos(flip);
-  holder.position.set(home.x - 0.06 * lift, home.y + 0.08 * lift, home.z + 0.02 * lift);
+  holder.position.set(home.x - 0.06 * lift, home.y + 0.08 * lift, home.z + 0.02 * lift - (inHand ? 0.08 : 0));
   holder.rotation.set(-0.14, yaw + flip - 0.14 * lift, 0.11 * lift * showing);
   return showing;
 }
 
-/** The near lower corner, including the thickness of the card, sits against the palm. */
+/** Follow the border during a flip: down one side, across the bottom, up the other side. */
 export function callerGrip(out: Vector3, showing: number) {
-  return out.set(-0.184 * showing, -0.25, 0.048 * showing);
+  const face=Math.abs(showing), side=showing<0?-1:1;
+  if(face>=0.65) return out.set(-0.192*side,-0.17-0.075*ease((1-face)/0.35),0.045*showing);
+  return out.set(-0.192*showing/0.65,-0.245,0.045*showing);
+}
+
+function gripNormal(out:Vector3,showing:number) {
+  const side=showing<0?-1:1, amount=ease((Math.abs(showing)-0.65)/0.2);
+  return out.set(side*amount,1-amount,0).normalize();
 }
 
 export class DealArm {
@@ -34,6 +41,7 @@ export class DealArm {
   private elbow = new Vector3();
   private pole = new Vector3();
   private aim = new Quaternion();
+  private normal = new Vector3();
 
   pose(beto: GameCharacter, holder: Object3D, weight: number, showing: number) {
     if (beto.reachHand) {
@@ -41,7 +49,8 @@ export class DealArm {
       const target = holder.localToWorld(callerGrip(this.grip, showing));
       this.direction.set(CALLER_CARD.x - 0.08, 1.23, CALLER_CARD.z - 0.1).lerp(target, weight);
       this.direction.y = Math.max(1.23, this.direction.y);
-      beto.reachHand("R", this.direction, 1, true);
+      gripNormal(this.normal,showing).transformDirection(holder.matrixWorld);
+      beto.reachHand("R",this.direction,1,0,this.normal,1.19);
       return;
     }
     if (weight <= 0) return;
