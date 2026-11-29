@@ -1,25 +1,113 @@
-import { expect, it } from "vitest";
+import { PerspectiveCamera, Vector3 } from "three";
+import { expect, it, vi } from "vitest";
+import { townCanvasDocument } from "../tools/town-canvas-stub";
 import { adSentences, loadAds } from "../src/content/ads";
-import { boardTextureBytes, boardTextureSizes, layoutBoardPrint, pictureContain, printReadability, PRINT_HEIGHT,
-  printWidth, PRINT_TARGETS, type PrintRole } from "../src/game/ads/printLayout";
+import { boardTextureBytes, boardTextureSizes, layoutBoardPrint, normalPhoneCamera, pictureContain, printReadability, PRINT_HEIGHT,
+  printWidth, PRINT_TARGETS, READING_TEXTURE, NORMAL_HEADLINE_PX, type PrintRole } from "../src/game/ads/printLayout";
 import { AD_SPOTS } from "../src/game/ads/spots";
+import { AdBoard, BoardAtlas, GLOSS_INK, PAPER } from "../src/game/ads/board";
+import { adHeadlineView, clearReadingView, opaqueAdScenery } from "../src/game/ads/audit";
+import { adPrintPoint, READING_VIEWPORTS } from "../src/game/ads/readingView";
+import { buildTown } from "../src/game/world/town";
+import { buildTownField } from "../src/game/townCollision";
+import { getInterior } from "../src/game/world/interiors";
+import { floorY } from "../src/game/water";
 
 const mounts = AD_SPOTS.filter(({ kind }) => kind !== "radio" && kind !== "truck");
 const boards = mounts.filter(({ kind }) => kind !== "plane");
 const roles = Object.keys(PRINT_TARGETS) as PrintRole[];
+let readingFrames: ReturnType<typeof captureReadingFrames> | undefined;
+
+async function captureReadingFrames() {
+  const cameras = new Map<string, PerspectiveCamera>();
+  vi.stubGlobal("document", townCanvasDocument());
+  vi.stubGlobal("HTMLCanvasElement", class {});
+  try {
+    const town = buildTown();
+    const field = buildTownField(town);
+    const deck = await loadAds();
+    const atlas = new BoardAtlas(600, 600, 1);
+    const outdoor = opaqueAdScenery(town.group, new PerspectiveCamera());
+    const report = [], problems = [];
+    for (const spot of boards) {
+      const room = spot.zone ? getInterior(spot.zone) : undefined;
+      const meshes = room ? opaqueAdScenery(room.group, new PerspectiveCamera()) : outdoor;
+      const [x, z] = spot.approach![1];
+      const player = new Vector3(x, room ? 0 : floorY(x, z), z);
+      const board = new AdBoard(spot, atlas, 0);
+      board.set(deck.find(({ spots }) => spots.includes(spot.kind)));
+      for (const [device, viewport] of Object.entries(READING_VIEWPORTS)) {
+        const { width, height } = viewport;
+        const camera = clearReadingView(board, player, viewport, meshes,
+          (p) => room ? Math.abs(p.x) >= room.w / 2 || Math.abs(p.z) >= room.d / 2 : field.solidAt(p.x, p.y, p.z, 0.15));
+        if (!camera) { problems.push(`${spot.id} ${device}: no clear shot`); continue; }
+        if (device === "portrait") cameras.set(spot.id, camera);
+        const { face, lines } = adHeadlineView(board, camera, width, height, meshes);
+        if (!face.inFrame || face.blocked.length || lines.some((line) => !line.inFrame || line.blocked.length)) {
+          problems.push(`${spot.id} ${device}: ${[...face.blocked, ...lines.flatMap((line) => line.blocked)].join(", ")}`);
+        }
+        const density = printTexelDensity(spot, camera, viewport);
+        if (density < 1) problems.push(`${spot.id} ${device}: ${density.toFixed(2)} texels/device px`);
+        const span = { width: face.right - face.left, height: face.bottom - face.top };
+        const heightTarget = device === "desktop" ? 0.45 : device === "landscape" ? 0.76 : 0.72;
+        const widthTarget = viewport.phone ? 0.70 : 0.78;
+        const fill = Math.max(span.width / (width * widthTarget), span.height / (height * heightTarget));
+        if (fill < 0.95 || fill > 1.05) problems.push(`${spot.id} ${device}: ${(fill * 100).toFixed(1)}% of target`);
+        report.push({ spot: spot.id, device, width: span.width.toFixed(1), height: span.height.toFixed(1), density: density.toFixed(2),
+          eye: camera.position.toArray().map((value) => value.toFixed(2)).join(", ") });
+      }
+      board.dispose();
+    }
+    atlas.dispose();
+    return { cameras, report, problems };
+  } finally { vi.unstubAllGlobals(); }
+}
+
+it("frames the complete print with clear sight lines at every reading spot", async () => {
+  const { report, problems } = await (readingFrames ??= captureReadingFrames());
+  console.table(report);
+  expect(problems).toEqual([]);
+}, 30000);
+
+function printTexelDensity(spot: typeof boards[number], camera: PerspectiveCamera, { width, height, dpr }: typeof READING_VIEWPORTS.portrait) {
+  const project = (u: number, v: number) => {
+    const p = adPrintPoint(spot, u, v).project(camera);
+    return p.set(p.x * width * dpr / 2, p.y * height * dpr / 2, 0);
+  };
+  let density = Infinity;
+  const { width: tw, height: th } = READING_TEXTURE;
+  for (const u of [0, 0.25, 0.5, 0.75, 1]) for (const v of [0, 0.25, 0.5, 0.75, 1]) {
+    const p = project(u, v);
+    const x = project(u + 1 / (tw - 1), v).sub(p);
+    const y = project(u, v + 1 / (th - 1)).sub(p);
+    const a = x.lengthSq(), b = y.lengthSq();
+    density = Math.min(density, 1 / Math.sqrt((a + b + Math.hypot(a - b, 2 * x.dot(y))) / 2));
+  }
+  return density;
+}
 
 it("prints readable interlinear text for every eligible board ad on a portrait phone", async () => {
+  const { cameras } = await (readingFrames ??= captureReadingFrames());
   const deck = await loadAds();
   expect(boards.length).toBeGreaterThan(0);
   const misses: string[] = [];
   const report = [];
   for (const spot of boards) {
+    const reading = cameras.get(spot.id);
+    expect(reading, spot.id).toBeDefined();
+    if (!reading) continue;
+    const follow = normalPhoneCamera(spot);
+    let normal = Infinity;
     const ads = deck.filter((ad) => ad.spots.includes(spot.kind));
     expect(ads.length, spot.id).toBeGreaterThan(0);
     const worst = new Map<PrintRole, { pixels: number; ad: string }>();
     for (const ad of ads) {
       const layout = layoutBoardPrint(spot, ad);
-      const sizes = printReadability(spot, layout.words);
+      const sizes = printReadability(spot, layout.words, reading);
+      const walkingLayout = layoutBoardPrint(spot, ad, true);
+      const normalCap = printReadability(spot, walkingLayout.words, follow).headline!;
+      normal = Math.min(normal, normalCap);
+      if (normalCap < NORMAL_HEADLINE_PX) misses.push(`${spot.id} ${ad.id} follow: ${normalCap.toFixed(2)}`);
       for (const [role, pixels] of Object.entries(sizes) as [PrintRole, number | null][]) {
         if (pixels === null) continue;
         if (pixels < PRINT_TARGETS[role]) misses.push(`${spot.id} ${ad.id} ${role}: ${pixels.toFixed(2)}`);
@@ -38,19 +126,23 @@ it("prints readable interlinear text for every eligible board ad on a portrait p
           expect(gloss?.text).toBe(lt);
           expect(gloss.x).toBe(target[i].x);
           expect(gloss.baseline).toBeGreaterThan(target[i].baseline);
-          expect(gloss.cap / target[i].cap).toBeGreaterThanOrEqual(0.55);
+          expect(gloss.cap / target[i].cap).toBeCloseTo(0.65, 6);
         });
         expect(glosses.length).toBe(glossIndex);
       });
+      const title = layout.words.find(({ role }) => role === "headline")!;
+      const copy = layout.words.filter(({ role }) => role === "subline");
+      expect(new Set(copy.map(({ baseline }) => baseline)).size, `${spot.id} ${ad.id}`).toBeLessThanOrEqual(2);
+      for (const word of copy) expect(word.cap / title.cap).toBeGreaterThanOrEqual(0.6 - 1e-6);
     }
-    report.push({ spot: spot.id, ads: ads.length, ...Object.fromEntries(roles.map((role) => {
+    report.push({ spot: spot.id, ads: ads.length, normal: normal.toFixed(2), ...Object.fromEntries(roles.map((role) => {
       const item = worst.get(role);
       return [role, item ? `${item.pixels.toFixed(2)} (${item.ad})` : "—"];
     })) });
   }
   console.table(report);
-  expect(misses).toEqual([]);
-});
+  expect(misses, `${misses.length} cases below cap-height targets`).toEqual([]);
+}, 30000);
 
 it("keeps the whole source image inside the picture area on every board layout", async () => {
   for (const spot of boards) for (const ad of await loadAds()) {
@@ -61,6 +153,10 @@ it("keeps the whole source image inside the picture area on every board layout",
     expect(pictureArea.y).toBeGreaterThanOrEqual(0);
     expect(pictureArea.x + pictureArea.width).toBeLessThanOrEqual(faceW + 1e-6);
     expect(pictureArea.y + pictureArea.height).toBeLessThanOrEqual(PRINT_HEIGHT);
+    if (spot.stand || spot.kind === "poster") {
+      const jacket = spot.id === "library-door" && ad.open?.kind === "book";
+      expect(pictureContain(jacket ? 0.65 : 1, 1, pictureArea).destination[3]).toBeGreaterThanOrEqual(PRINT_HEIGHT * 0.40 - 1e-6);
+    }
     for (const [iw, ih] of [[1024, 1024], [320, 480], [1200, 800]]) {
       const { source, destination: [x, y, w, h] } = pictureContain(iw, ih, pictureArea);
       expect(source).toEqual([0, 0, iw, ih]);
@@ -73,11 +169,19 @@ it("keeps the whole source image inside the picture area on every board layout",
       expect(y + h).toBeLessThanOrEqual(pictureArea.y + pictureArea.height + 1e-9);
     }
   }
-});
+}, 30000);
 
 it("fits the town's board atlases, including mipmaps, within 40 MB", () => {
-  const bytes = boardTextureBytes(boardTextureSizes(mounts));
+  const bytes = boardTextureBytes([...boardTextureSizes(mounts), READING_TEXTURE]);
   console.log(`Maple Harbor: ${(bytes / 1e6).toFixed(2)} MB of board textures with mipmaps`);
   expect(bytes).toBeGreaterThan(0);
   expect(bytes).toBeLessThanOrEqual(40_000_000);
+});
+
+it("gives the medium-weight gloss ink at least 7:1 contrast on the paper", () => {
+  const luminance = (hex: string) => [0.2126, 0.7152, 0.0722].reduce((sum, weight, index) => {
+    const value = parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16) / 255;
+    return sum + weight * (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  }, 0);
+  expect((luminance(PAPER) + 0.05) / (luminance(GLOSS_INK) + 0.05)).toBeGreaterThanOrEqual(7);
 });

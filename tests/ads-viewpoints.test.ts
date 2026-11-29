@@ -9,6 +9,7 @@ import { SLATE_COVE, filterSlateCoveNav } from "../src/game/world/slateCovePlan"
 import { townCanvasDocument } from "../tools/town-canvas-stub";
 import { frameAdTow, opaqueAdScenery } from "../src/game/ads/audit";
 import { AdBoard, BoardAtlas } from "../src/game/ads/board";
+import { READING_VIEWPORTS } from "../src/game/ads/readingView";
 import { BannerPlane } from "../src/game/ads/plane";
 import { TownAds } from "../src/game/ads/world";
 import { loadAds } from "../src/content/ads";
@@ -111,9 +112,10 @@ it.each([
     townAds.update({ zone, dt: 0, camera, position, observable: false, planeAllowed: false });
     const { show } = townAds.dev(camera, {} as THREE.WebGLRenderer, scene);
     expect(show(spotId, adId)).toBe(true);
-    expect(townAds.prompt(position, 0, Infinity)?.id).toBe(spotId);
-    expect(townAds.prompt(position, Math.PI / 2, Infinity)).toBeUndefined();
-    expect(townAds.prompt(position, 0, 1)).toBeUndefined();
+    const heading = Math.atan2(spot.position[0] - x, spot.position[2] - z);
+    expect(townAds.prompt(position, heading, Infinity)?.id).toBe(spotId);
+    expect(townAds.prompt(position, heading + Math.PI, Infinity)).toBeUndefined();
+    expect(townAds.prompt(position, heading, 0.5)).toBeUndefined();
 
     expect(game.readAdSpot(spotId)).toBe(true);
     expect(useStore.getState().hud).toMatchObject({ panel: "ad", ad: { id: adId } });
@@ -128,6 +130,53 @@ it.each([
   } finally {
     townAds.dispose();
     useStore.setState({ hud: before.hud, progress: before.progress });
+    vi.unstubAllGlobals();
+  }
+});
+
+it("dwells on the Read prompt, keeps the card's view, and returns on movement or another prompt", async () => {
+  const deck = await loadAds();
+  const spot = AD_SPOTS.find(({ id }) => id === "surf-school")!;
+  const ad = deck.find(({ spots }) => spots.includes(spot.kind))!;
+  const state = useStore.getState();
+  vi.stubGlobal("document", { ...townCanvasDocument(), addEventListener() {}, removeEventListener() {} });
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
+  const ads = new TownAds(deck, scene, vi.fn());
+  try {
+    const dev = ads.dev(camera, {} as THREE.WebGLRenderer, scene);
+    const [x, z] = spot.approach![1];
+    const player = new THREE.Vector3(x, spot.floor ?? 0, z);
+    const heading = Math.atan2(spot.position[0] - x, spot.position[2] - z);
+    const sceneFrame = { camera, dt: 0, zone: "town", position: player, observable: false, planeAllowed: false, inSight: () => true };
+    const readingFrame = { ...READING_VIEWPORTS.portrait, zone: "town", player, heading, moving: false, allowed: true,
+      reduced: false, scenery: new THREE.Group(), inside: () => false };
+    const step = (dt: number, extra: Partial<typeof readingFrame> = {}) => ads.readingView({ ...readingFrame, dt, ...extra });
+    const prompt = { kind: "read" as const, label: "Read", adSpotId: spot.id };
+    ads.update(sceneFrame);
+    expect(dev.show(spot.id, ad.id)).toBe(true);
+    state.setHud({ panel: null, prompt });
+    expect(step(0, { heading: heading + Math.PI })).toBeUndefined();
+    step(0);
+    expect(step(0.39)).toBeUndefined();
+    expect(step(0.02)?.weight).toBeLessThan(0.05);
+    expect(dev.readingView()).toEqual({ active: true, spot: spot.id });
+    expect(step(0.6)?.weight).toBe(1);
+    expect(ads.read(spot.id, player)).toBe(true);
+    ads.update({ ...sceneFrame, dt: 41 });
+    expect(step(0.1)?.weight).toBe(1);
+    state.setHud({ panel: null });
+    expect(step(0.1)?.weight).toBe(1);
+    state.setHud({ prompt });
+    expect(step(0.1, { moving: true })?.weight).toBeLessThan(1);
+    expect(dev.readingView()).toEqual({ active: false, spot: null });
+    expect(step(0.6, { moving: true })).toBeUndefined();
+    step(0);
+    expect(step(0.4, { reduced: true })?.weight).toBe(1);
+    state.setHud({ prompt: { kind: "enter", label: "Enter" } });
+    expect(step(0.13, { reduced: true })).toBeUndefined();
+  } finally {
+    ads.dispose();
+    useStore.setState(state);
     vi.unstubAllGlobals();
   }
 });

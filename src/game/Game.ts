@@ -79,7 +79,7 @@ import { useSurf } from "./surf/store";
 import { createSurfMode } from "./surf/mode";
 import { createTaxiMode, TAXI_APPROACH } from "./taxi/mode";
 import { taxiSightline } from "./taxi/sightline";
-import { isPhoneDevice, richFx } from "./quality";
+import { isPhoneDevice, reducedMotion, richFx } from "./quality";
 import { BilliardsMode, BILLIARDS_PLACE } from "./billiards/mode";
 import { makeCue, TABLE_NAME, TABLE_PROMPT, type TableView } from "./billiards/table";
 import { STATION_PHONE } from "./world/stationPhone";
@@ -3956,6 +3956,7 @@ export class Game implements GameApi {
 
   private loop = () => {
     if (this.disposed) return;
+    this.rig.restoreWalkingLens();
     this.syncSize();
     const w = this.screenW, h = this.screenH;
     if (!w || !h) return;
@@ -3975,6 +3976,7 @@ export class Game implements GameApi {
     const talking = !!this.session?.active;
     const mode = this.modes.active;
     if (this.cinema?.active) {
+      this.ads?.cancelReadingView();
       this.cinema.project(this.renderer, w, h, this.wasHidden ? 0 : elapsed);
       this.wasHidden = document.hidden;
       return;
@@ -4006,6 +4008,7 @@ export class Game implements GameApi {
     // (the open road and the open sea draw their own scenes, at the size syncSize has just applied)
     const roadDrawn = this.road?.render(this.renderer, w, h);
     if (roadDrawn || this.sea?.render(this.renderer, w, h)) {
+      this.ads?.cancelReadingView();
       this.presentWorld(roadDrawn ? "road" : "sea");
       this.streetLife.observe(this.streetSnapshot());
       this.sampleFps(true);
@@ -4156,6 +4159,21 @@ export class Game implements GameApi {
       } else if (this.karaoke?.performing && mode === this.karaoke) {
         this.karaoke.frameView(w, h, document.querySelector(".karaoke-stage-head")?.getBoundingClientRect().bottom);
       } else this.applyWalkingViewShift(w, h, talking);
+    }
+    if (this.ads) {
+      const stick = this.inputStick();
+      const walkingLens = this.rig.mode === "follow" || this.rig.mode === "interior";
+      const room = this.zone.interior;
+      const shot = this.ads.readingView({ dt, zone: this.zone.id, width: w, height: h, phone: isPhoneDevice(),
+        player: position, heading: this.heading, scenery: this.zone.group, reduced: reducedMotion(),
+        moving: speed > 0.10 || !!this.autoPath?.length || !!stick.x || !!stick.y || this.rig.dragging ||
+          [...this.keys].some((key) => MOVE_KEY.test(key)),
+        allowed: walkingLens && !riding && !talking && !st.conv.active && !this.modes.engaged && !st.hud.modeScreen &&
+          !st.hud.phoneCard && (!st.hud.panel || st.hud.panel === "ad") && !this.swimming && !this.rides.water?.returning &&
+          !this.hop.air && !this.aloft && !this.flight && !this.transitioning && !this.cave?.readerBlocking &&
+          !this.caveTravel.pending && !this.seaReturnView && !document.hidden && !radio.store.getState().open,
+        inside: (eye) => room ? Math.abs(eye.x) >= room.w / 2 || Math.abs(eye.z) >= room.d / 2 : !!this.rig.space?.inside(eye) });
+      if (shot) this.rig.presentReadingView(shot.camera, shot.weight, w, h);
     }
     this.applySeaReturnView(dt, w, h);
     if (this.rides.water?.cameraFloor(this.rig.cam.position, this.t)) this.rig.cam.updateMatrixWorld(true);
@@ -4944,6 +4962,10 @@ export class Game implements GameApi {
     // the task card, the little map and the buttons, which would cover it. Always inside the picture.
     shown.sort((a, b) => a.dist - b.dist);
     let hud = this.hudBoxes();
+    if (shown.length && this.ads) {
+      hud = hud.slice();
+      this.ads.tagObstacles(this.rig.cam, w, h, hud);
+    }
     const bubble = document.querySelector<HTMLElement>(".street-bubble");
     const layout = this.nametagLayout;
     // Share the layer measurement with the HUD and use its local CSS pixels for tag placement.
