@@ -9,3 +9,5 @@ export const SAY_IT_UI = {
   stat: "Pasakyta garsiai",
   tip: "Pasakyk garsiai – gausi +1",
 } as const;
+
+export const GATE_SAY_IT_MESSAGES = { ...SAY_IT_UI, tip: "Pasakyk: +1" } as const;

@@ -1,3 +1,4 @@
+import { standalonePairs } from "../../content/phrase-context";
 import { BARISTA_UI, type HintRef, type OrderPiece } from "../../content/barista";
 import { GLOBAL_HINTS } from "../../content/global";
 import type { SituationDef } from "../../content/types";
@@ -21,11 +22,11 @@ export function baristaMenu(cafe: SituationDef) {
     return { id, en: e.en.split(" | ").join(" "), lt: e.chip ?? e.lt.split(" | ").map((unit) => unit.split("/")[0]).join(" ") };
   };
   return {
-    size: ["small", "medium", "large"].map((id) => chip("size", id)),
+    size: standalonePairs(["small", "medium", "large"].map((id) => chip("size", id))),
     // Latte is ordered twice. The remaining menu items fill out the eight drink choices.
-    drink: ["latte", "cappuccino", "americano", "hot_chocolate", "mocha", "espresso", "drip_coffee", "flat_white"].map((id) => chip("drink", id)),
-    milk: [...["whole", "skim", "oat", "almond"].map((id) => chip("milk", id)), { id: "none", ...BARISTA_UI.noMilk }],
-    extras: [chip("temp", "iced"), ...["croissant", "blueberry_muffin", "cookie", "cinnamon_roll"].map((id) => chip("food", id))],
-    dine: [{ id: "here", ...BARISTA_UI.here }, { id: "togo", ...BARISTA_UI.toGo }],
+    drink: standalonePairs(["latte", "cappuccino", "americano", "hot_chocolate", "mocha", "espresso", "drip_coffee", "flat_white"].map((id) => chip("drink", id))),
+    milk: standalonePairs([...["whole", "skim", "oat", "almond"].map((id) => chip("milk", id)), { id: "none", ...BARISTA_UI.noMilk }]),
+    extras: standalonePairs([chip("temp", "iced"), ...["croissant", "blueberry_muffin", "cookie", "cinnamon_roll"].map((id) => chip("food", id))]),
+    dine: standalonePairs([{ id: "here", ...BARISTA_UI.here }, { id: "togo", ...BARISTA_UI.toGo }]),
   };
 }

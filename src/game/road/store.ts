@@ -1,3 +1,4 @@
+import type { CueClock } from "./pacer";
 import { create } from "zustand";
 import type { KitLine, KitMic } from "../kit/dialogue";
 import type { ResolvedPhrase } from "../kit/phrases";
@@ -21,9 +22,11 @@ type RoadUi = {
   phase: "briefing" | "loading" | "lift" | "drive" | "result" | "unavailable";
   way: PlayWay;
   line: KitLine | null; choices: KitLine[]; mic: KitMic; micOn: boolean;
+  cue?: CueClock;
   prompt?: Prompt; gateId?: number; sayIt?: SayItCue; ghost: boolean;
   remaining: number; streak: number; checkpointsPassed: number;
   choosing?: boolean;
+  hurryAvailable: boolean;
   answer?: { lane: number; correct: boolean };
   pointsPop?: { amount: number; gateId: number };
   feedback?: GateFeedback;
@@ -32,7 +35,7 @@ type RoadUi = {
 
 const initial: RoadUi = {
   loadingCabinet: false, phase: "loading", way: "words", line: null, choices: [], mic: { status: "off", heard: "" }, micOn: true,
-  ghost: false, remaining: 150, streak: 0, checkpointsPassed: 0,
+  ghost: false, remaining: 150, streak: 0, checkpointsPassed: 0, hurryAvailable: false,
 };
 
 export const useRoad = create<RoadUi>(() => initial);

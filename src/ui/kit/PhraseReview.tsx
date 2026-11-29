@@ -1,3 +1,4 @@
+import { dropsPhrase } from "../../content/phrase-context";
 import { lazy, Suspense, type ReactNode } from "react";
 import { PHRASE_CARD_UI } from "../../content/phrase-card-ui";
 import { cardKey } from "../../state/cards";
@@ -19,7 +20,7 @@ const ReviewRow = /* @__PURE__ */ lazy(() => import("./PhraseReviewBody").then((
 // Keep card-store dependencies on the caller side of the lazy boundary. The body handles selection and layout.
 export function reviewLine(entry: PhraseReviewEntry, labels?: PhraseSaveLabels, stableLabel?: boolean) {
   const sentence = resolvePhrase(entry);
-  if (!sentence) return null;
+  if (!sentence || dropsPhrase(sentence.en, phraseHelper(sentence))) return null;
   return {
     key: cardKey(sentence.en), target: sentence.en, helper: phraseHelper(sentence),
     save: <PhraseSave sentence={sentence} situationId={entry.situationId} sourceLabel={entry.sourceLabel} labels={labels}

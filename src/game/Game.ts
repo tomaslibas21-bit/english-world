@@ -55,6 +55,7 @@ import { SEA_EDITION } from "../content/sea";
 import { SeaEntry, seaReturn, cameraPose, crossingPose, RETURN_SETTLE, RETURN_SPEED, type SeaHandoff } from "./sea/entry";
 import { RIDE_NAMES } from "../content/rides";
 import { TownQuests } from "./photowalk/mode";
+import { photoSightline } from "./photowalk/finder";
 import { useTownQuests, type Destination } from "./photowalk/store";
 import { isTownQuest } from "../content/townQuests";
 import { ModeRegistry } from "./kit/modes";
@@ -711,10 +712,18 @@ export class Game implements GameApi {
     this.modes.register(this.taxi = createTaxiMode(host));
     this.modes.register(this.quests = new TownQuests(host, {
       spots: this.town.photoSpots,
-      walking: () => this.questAvailable() && this.zone.id === "town" && this.rig.mode === "follow",
       available: () => this.questAvailable(),
       zone: () => this.zone.id,
       guide: (id) => this.guideToPlace(id, useTownQuests.getState().directions),
+      guidePhoto: ({ x, z, rot }) => {
+        this.leaveBench();
+        this.walkTo(x, z, { kind: "point", id: "photowalk", rot, alignCamera: true, guided: true });
+        this.pathT = 0;
+      },
+      walkable: (x, z) => (z >= SHORE.limit || (!!LIGHTHOUSE_ISLAND && islandGroundY(LIGHTHOUSE_ISLAND, x, z) !== undefined))
+        && this.zone.nav.free(this.zone.nav.idx(x, z)),
+      visible: (camera, spot) => photoSightline(camera, spot, (x, y, z) => this.field.solidAt(x, y, z)),
+      returnTo: () => this.npcs.find(({ id }) => id === PHOTO_WALK_NPC)?.approach,
       actor: () => this.npcs.find(({ id, ch }) =>
         this.quests.handlesNpc(id) && ch.root.visible && ch.root.position.distanceTo(this.player.root.position) < 8)?.ch,
     }));
@@ -1655,7 +1664,10 @@ export class Game implements GameApi {
     if (k === "m") st.setHud({ panel: "map" });
     if (k === "j") st.setHud({ panel: "journal" });
     if (k === "p") st.setHud({ panel: "phone" });
-    if (k === "g") this.autoWalkToObjective();
+    if (k === "g") {
+      if (this.quests.guiding && this.zone.id !== CAVE_ZONE) this.quests.guideCurrent();
+      else this.autoWalkToObjective();
+    }
     if ((k === "r" || e.code === "KeyR") && !e.ctrlKey && !e.metaKey && !e.altKey) {
       if (st.hud.glyph?.solved && !st.hud.glyph.expanded && this.cave) {
         e.preventDefault();
@@ -4028,7 +4040,8 @@ export class Game implements GameApi {
       this.offerOak, this.frameBramDirection);
     this.modes.tick(dt, !this.zone.interior && !talking && !this.flight);
     this.guidance.visible = !talking && !mode && !this.flight && !this.cave?.readerBlocking
-      && this.stoneFraming === undefined && !this.cavePassageUntil && this.bramFraming <= 0;
+      && this.stoneFraming === undefined && !this.cavePassageUntil && this.bramFraming <= 0
+      && (!this.quests.guiding || this.zone.id === CAVE_ZONE || this.autoTarget?.id === "photowalk" || !!this.autoTarget?.directions);
     this.guidance.group.visible = this.guidance.visible;
     this.guidance.update(dt, this.wild?.floor ?? (this.zone.interior ? undefined : floorY));
     // guidance path (throttled)
@@ -4036,7 +4049,7 @@ export class Game implements GameApi {
     if (this.pathT <= 0 && !talking && !mode) {
       this.pathT = 0.5;
       const guide = this.routeVisualTarget();
-      const tgt = guide ?? this.objectiveTarget();
+      const tgt = guide ?? (this.quests.guiding && this.zone.id !== CAVE_ZONE ? null : this.objectiveTarget());
       const p = this.player.root.position;
       if (tgt && Math.hypot(tgt.x - p.x, tgt.z - p.z) > 2.2) {
         const afloat = this.islandGuide && (riding?.kind === "boat" || this.swimming);
@@ -5199,7 +5212,7 @@ export class Game implements GameApi {
     }
     const mm = st.hud.minimap;
     const zone = this.zone.id, gates = this.cave?.mask;
-    const mark = this.routeVisualTarget() ?? tgt;
+    const mark = this.routeVisualTarget() ?? (this.quests.guiding && zone !== CAVE_ZONE ? null : tgt);
     if (mm.gates !== gates || Math.abs(mm.px - p.x) > 0.3 || Math.abs(mm.pz - p.z) > 0.3 || Math.abs(mm.heading - this.heading) > 0.05 || mm.zone !== zone || mm.targetX !== mark?.x || mm.targetZ !== mark?.z || mm.questX !== quest?.x || mm.questZ !== quest?.z) {
       st.setHud({ minimap: { px: p.x, pz: p.z, heading: this.heading, targetX: mark?.x, targetZ: mark?.z, zone, gates, questX: quest?.x, questZ: quest?.z, exitX: exit?.x, exitZ: exit?.z } });
     }

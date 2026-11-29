@@ -1,16 +1,35 @@
 import { PerspectiveCamera, Vector3 } from "three";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { readFileSync } from "node:fs";
+import { parse } from "postcss";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { PHOTO_THINGS, PHOTO_WALK_LINES, PHOTO_WALK_NPC, PHOTO_WALK_SITUATION } from "../src/content/photo-walk-lines";
+import { PHOTO_GUIDANCE, PHOTO_TARGET_NAMES, PHOTO_THINGS, PHOTO_WALK_LINES, PHOTO_WALK_NPC, PHOTO_WALK_SITUATION } from "../src/content/photo-walk-lines";
 import { audio } from "../src/game/audio";
 import { conversationLine } from "../src/game/kit/lines";
 import type { PhotoSpot } from "../src/content/townQuests";
 import type { ModeHost } from "../src/game/kit/host";
-import { framedSubject, photoFrame, photoPixels } from "../src/game/photowalk/finder";
+import { framedSubject, photoFrame, photoGuidePoint, photoHintLine, photoPixels, photoSightline } from "../src/game/photowalk/finder";
 import { TownQuests } from "../src/game/photowalk/mode";
+import { photoComposition } from "../src/game/photowalk/subjects";
 import { readPhoto, takePhoto } from "../src/game/photowalk/photos";
-import { EMPTY_QUEST_UI, useTownQuests } from "../src/game/photowalk/store";
+import { EMPTY_QUEST_UI, reservePhotoLayout, useTownQuests } from "../src/game/photowalk/store";
 import { PROGRESS_KEY } from "../src/state/progress";
 import { useStore } from "../src/state/store";
+import { PhotoChip, PhotoTargetCard, PhotoTalkShortcut, PhotoWalkOverlay, photoWalkTalkLabel } from "../src/ui/PhotoWalk";
+
+// React's server renderer uses the initial snapshot. Read the live fixture stores for these HUD checks.
+vi.mock("../src/state/store", async (load) => {
+  const actual = await load<typeof import("../src/state/store")>();
+  type State = ReturnType<typeof actual.useStore.getState>;
+  return { ...actual, useStore: Object.assign((select: (state: State) => unknown) => select(actual.useStore.getState()), actual.useStore) };
+});
+vi.mock("../src/game/photowalk/store", async (load) => {
+  const actual = await load<typeof import("../src/game/photowalk/store")>();
+  type State = ReturnType<typeof actual.useTownQuests.getState>;
+  return { ...actual, useTownQuests: Object.assign((select?: (state: State) => unknown) =>
+    select ? select(actual.useTownQuests.getState()) : actual.useTownQuests.getState(), actual.useTownQuests) };
+});
 
 const speech = vi.hoisted(() => ({ commit: undefined as ((text: string, alternatives: string[]) => void) | undefined }));
 vi.mock("../src/convo/speech", () => ({
@@ -31,17 +50,21 @@ const drawImage = vi.fn();
 const stored = new Map<string, string>();
 const setItem = vi.fn((key: string, value: string) => stored.set(key, value));
 const original = useStore.getState().progress;
+const originalHud = useStore.getState().hud;
 
-function fixture(spots = [mailbox], walking = () => true) {
+function fixture(spots = [mailbox], options?: { available?(): boolean; visible?(): boolean; zone?(): string }) {
   const camera = new PerspectiveCamera(55, 4 / 3, 0.1, 100);
+  const player = { root: { position: new Vector3() }, anim: "idle" };
   const host = {
-    player: () => ({ root: { position: new Vector3() } }), canStart: () => true,
+    player: () => player, canStart: () => true,
     entered: vi.fn(), left: vi.fn(),
   } as unknown as ModeHost;
   const mode = new TownQuests(host, {
-    spots, walking, available: walking, zone: () => "town", guide() {}, actor: () => undefined,
+    spots, available: options?.available ?? (() => true), zone: options?.zone ?? (() => "town"),
+    guide() {}, guidePhoto() {}, walkable: () => true, visible: options?.visible ?? (() => true),
+    returnTo: () => undefined, actor: () => undefined,
   });
-  return { mode, camera, host };
+  return { mode, camera, host, player };
 }
 
 beforeEach(() => {
@@ -55,12 +78,18 @@ beforeEach(() => {
   vi.stubGlobal("HTMLElement", class {});
   vi.stubGlobal("localStorage", { getItem: (key: string) => stored.get(key), setItem });
   useTownQuests.setState(EMPTY_QUEST_UI);
-  useStore.setState({ progress: { ...original, photoWalk: { status: "on", found: [] } } });
+  useStore.setState({ progress: { ...original, photoWalk: { status: "on", found: [] } }, hud: originalHud });
 });
 
 afterEach(() => {
-  useStore.setState({ progress: original });
+  useStore.setState({ progress: original, hud: originalHud });
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+it("keeps the photo CSS parseable so its portrait reservations reach the browser", () => {
+  const css = readFileSync(new URL("../src/ui/townQuests.css", import.meta.url), "utf8");
+  expect(() => parse(css)).not.toThrow();
 });
 
 it.each([1, 2])("uses the same CSS and drawing-buffer crop at DPR %i", (dpr) => {
@@ -75,13 +104,320 @@ it.each([1, 2])("uses the same CSS and drawing-buffer crop at DPR %i", (dpr) => 
   expect(drawImage).toHaveBeenCalledWith(canvas, css.x * dpr, css.y * dpr, css.width * dpr, css.height * dpr, 0, 0, 160, 120);
 });
 
-it("ranks by the finder center, breaks a tie by distance and rejects off-frame or invalid depth", () => {
+it.each([
+  [390, 844, 237, 606],
+  [390, 844, 231, 606],
+  [1280, 800, 340, 694],
+  [1280, 800, 240, 694],
+])("reserves all four corners beside the %i × %i card ending at %i px", (width, height, bottom, controlsTop) => {
+  const card = { left: 8, top: 8, right: width > height ? 354 : 278, bottom };
+  const frame = photoPixels(photoFrame(width, height, card, controlsTop), width, height);
+  expect(frame.x >= card.right + 16 || frame.y >= card.bottom + 16).toBe(true);
+  expect(frame.width / frame.height).toBeCloseTo(4 / 3);
+  expect(frame.x).toBeGreaterThanOrEqual(0);
+  expect(frame.x + frame.width).toBeLessThanOrEqual(width);
+  expect(frame.y + frame.height).toBeLessThanOrEqual(controlsTop - 16);
+});
+
+it("uses the crop reserved by the card at both shutter-down and capture", () => {
+  const { mode, camera } = fixture();
+  camera.aspect = 390 / 844;
+  camera.updateProjectionMatrix();
+  useTownQuests.setState({ cardBounds: { left: 8, top: 8, right: 278, bottom: 237 }, controlsTop: 606 });
+  mode.observe(camera, 390, 844);
+  const crop = useTownQuests.getState().frame!;
+  expect(mode.start("camera")).toBe(true);
+  useTownQuests.setState({ cardBounds: { left: 8, top: 8, right: 278, bottom: 209 } });
+  mode.capture({ width: 780, height: 1688 } as HTMLCanvasElement);
+  const pixels = photoPixels(crop, 780, 1688);
+  expect(drawImage).toHaveBeenCalledWith(expect.anything(), pixels.x, pixels.y, pixels.width, pixels.height, 0, 0, 160, 120);
+});
+
+it("reserves a steady phone finder in the first layout and keeps it after intro dismissal", () => {
+  const { mode, camera } = fixture();
+  mode.observe(camera, 390, 844);
+  reservePhotoLayout(390, 844, { cardBounds: { left: 8, top: 8, right: 278, bottom: 173 }, controlsTop: 606 });
+  const beforeGuide = useTownQuests.getState().frame!;
+  reservePhotoLayout(390, 844, { cardBounds: { left: 8, top: 8, right: 278, bottom: 237 } });
+  const displayed = useTownQuests.getState().frame!;
+  expect(displayed).toBe(beforeGuide);
+  expect(displayed.y * 844).toBe(254);
+  expect(renderToStaticMarkup(createElement(PhotoChip))).toContain(`top:${displayed.y * 100}%`);
+  reservePhotoLayout(390, 844, { cardBounds: { left: 8, top: 8, right: 278, bottom: 231 } });
+  expect(useTownQuests.getState().frame).toBe(displayed);
+});
+
+it("reports distance, off-center aim, obstruction and a clear composition", () => {
   const { camera } = fixture();
-  const crop = photoFrame(800, 600), player = { x: 0, z: 0 };
-  const choose = (spots: PhotoSpot[]) => framedSubject(camera, crop, player, spots, () => 20);
-  expect(choose([lighthouse, mailbox])).toBe("mailbox");
-  expect(choose([mailbox, { ...lighthouse, x: 0 }])).toBe("lighthouse");
-  expect(choose([{ ...lighthouse, x: 1.6 }, { ...mailbox, z: 3 }, { ...mailbox, z: -0.05 }])).toBeNull();
+  const crop = photoFrame(800, 600);
+  const frame = (spot: PhotoSpot, distance: number, visible = () => true) =>
+    framedSubject(camera, crop, spot, distance, 14, null, visible);
+  expect(frame(mailbox, 15)).toBe("far");
+  expect(frame({ ...mailbox, x: 4 }, 7)).toBe("aim");
+  expect(frame({ ...mailbox, z: 3 }, 3)).toBe("aim");
+  expect(frame({ ...mailbox, z: -0.05 }, 0.05)).toBe("aim");
+  expect(frame(mailbox, 6, () => false)).toBe("blocked");
+  expect(frame(mailbox, 6)).toBe("ready");
+});
+
+it("accepts a close-up of a large subject with both edges outside the frame", () => {
+  const { camera } = fixture();
+  const crop = photoFrame(800, 600);
+  const gazebo: PhotoSpot = { id: "gazebo", x: 0, y: 0, z: -5 };
+  for (const x of [-3.6, 3.6]) {
+    const projected = new Vector3(x, 0, gazebo.z).project(camera);
+    expect(Math.abs(projected.x)).toBeGreaterThan(crop.width);
+  }
+  const from = new Vector3();
+  expect(photoSightline(from, gazebo, (_x, _y, z) => z < -1.5)).toBe(true);
+  expect(photoSightline(from, gazebo, (_x, _y, z) => z < -0.75)).toBe(false);
+  expect(framedSubject(camera, crop, gazebo, 5, 22, null, () => true)).toBe("ready");
+});
+
+it("uses a clear, walkable approach with room to aim at the tracked subject", () => {
+  const point = photoGuidePoint({ x: 0, z: 12 }, mailbox, 14,
+    (x) => x >= 3, (eye) => eye.z < mailbox.z);
+  expect(point?.x).toBeCloseTo(3.536);
+  expect(point?.z).toBeCloseTo(-9.536);
+  expect(Math.sin(point!.rot)).toBeCloseTo(-Math.SQRT1_2);
+  expect(Math.cos(point!.rot)).toBeCloseTo(Math.SQRT1_2);
+});
+
+it("holds each finder hint for 600 ms and applies range and framing hysteresis", () => {
+  const now = vi.spyOn(performance, "now").mockReturnValue(1000);
+  let visible = true;
+  const { mode, camera, player } = fixture([mailbox], { visible: () => visible });
+  const hint = () => { mode.observe(camera, 800, 600); return useTownQuests.getState().hint; };
+  player.root.position.z = 9;
+  expect(hint()).toBe("far");
+  player.root.position.z = 8.4; // Still too far when entering range
+  now.mockReturnValue(1700);
+  expect(hint()).toBe("far");
+  player.root.position.z = 7.9;
+  expect(hint()).toBe("ready");
+  player.root.position.z = 8.4; // Within the exit margin
+  now.mockReturnValue(2100);
+  expect(hint()).toBe("ready");
+  camera.rotation.y = Math.PI;
+  now.mockReturnValue(2299);
+  expect(hint()).toBe("ready");
+  now.mockReturnValue(2300);
+  expect(hint()).toBe("aim");
+  player.root.position.z = 9;
+  now.mockReturnValue(3500);
+  expect(hint()).toBe("far");
+
+  camera.rotation.y = 0;
+  player.root.position.z = 0;
+  visible = false;
+  now.mockReturnValue(4100);
+  expect(hint()).toBe("blocked");
+  expect(useTownQuests.getState().near).toBeNull();
+  const crop = photoFrame(800, 600);
+  const edge = { ...mailbox, x: 2.92 };
+  expect(framedSubject(camera, crop, edge, 7, 14, "aim", () => true)).toBe("aim");
+  expect(framedSubject(camera, crop, edge, 7, 14, "ready", () => true)).toBe("ready");
+});
+
+it("keeps the viewfinder and shutter when seated, and gives a reason when shooting is unavailable", () => {
+  let available = true, zone = "town";
+  const { mode, camera, player } = fixture([mailbox], { available: () => available, zone: () => zone });
+  mode.observe(camera, 800, 600);
+  const frame = useTownQuests.getState().frame;
+  player.anim = "sit";
+  mode.observe(camera, 800, 600);
+  expect(useTownQuests.getState()).toMatchObject({ frame, hint: "ready", near: "mailbox" });
+  expect(mode.start("camera")).toBe(true);
+  mode.exit();
+  available = false;
+  mode.observe(camera, 800, 600);
+  expect(useTownQuests.getState()).toMatchObject({ frame: null, hint: "waiting" });
+  zone = "post-office";
+  mode.observe(camera, 800, 600);
+  expect(useTownQuests.getState()).toMatchObject({ frame: null, hint: "outside" });
+});
+
+it("gives a seated player the current target in the genitive and keeps a shootable composition ready", () => {
+  const now = vi.spyOn(performance, "now").mockReturnValue(1000);
+  const foodTruck: PhotoSpot = { id: "food_truck", x: 0, y: 0, z: -30 };
+  const { mode, camera, player } = fixture([foodTruck]);
+  useTownQuests.setState({ pinned: "food_truck" });
+  player.anim = "sit";
+  mode.observe(camera, 800, 600);
+  expect(useTownQuests.getState()).toMatchObject({ camera: true, hint: "seated", near: null });
+  expect(photoHintLine(useTownQuests.getState().hint, "food_truck")?.lt).toBe("Atsistok ir eik prie maisto furgonėlio.");
+  player.root.position.z = -24;
+  now.mockReturnValue(1600);
+  mode.observe(camera, 800, 600);
+  expect(useTownQuests.getState()).toMatchObject({ camera: true, hint: "ready", near: "food_truck" });
+});
+
+it.each([
+  ["car", "unavailable", "Išlipk, kad galėtum fotografuoti"],
+  ["swim", "swimming", "Išlipk į krantą, kad galėtum fotografuoti"],
+  [null, "waiting", "Palauk akimirką, tada fotografuok"],
+] as const)("explains the real shooting restriction for %s", (ride, hint, line) => {
+  useStore.getState().setHud({ ride });
+  const { mode, camera } = fixture([mailbox], { available: () => false });
+  mode.observe(camera, 800, 600);
+  expect(useTownQuests.getState()).toMatchObject({ camera: false, frame: null, hint });
+  expect(photoHintLine(hint, "mailbox")?.lt).toBe(line);
+});
+
+it("keeps each location clue below the target after closing the concise intro", () => {
+  for (const { id } of PHOTO_THINGS) {
+    useTownQuests.setState({ pinned: id, help: true, bearing: { dist: 42, angle: 0 } });
+    const expanded = renderToStaticMarkup(createElement(PhotoTargetCard));
+    const intro = expanded.match(/<div class="photo-intro".*?<\/div>/)?.[0] ?? "";
+    expect(intro.match(/<p>/g)).toHaveLength(1);
+    expect(intro).toContain(PHOTO_GUIDANCE.intro.lt);
+    expect(expanded).toContain(PHOTO_TARGET_NAMES[id].where.lt);
+    useTownQuests.setState({ help: false });
+    const closed = renderToStaticMarkup(createElement(PhotoTargetCard));
+    expect(closed).toContain(PHOTO_TARGET_NAMES[id].where.lt);
+    expect(closed).toContain('class="photo-direction"');
+    expect(closed).not.toContain('class="photo-intro"');
+  }
+});
+
+it("gives the phone intro a one-tap header close control", () => {
+  vi.stubGlobal("window", { navigator: { maxTouchPoints: 1 }, screen: { width: 390, height: 844 }, innerWidth: 390 });
+  useTownQuests.setState({ pinned: "mailbox", help: true });
+  const card = renderToStaticMarkup(createElement(PhotoTargetCard));
+  expect(card).toContain('data-phone="true" data-help="true"');
+  expect(card).toContain('class="photo-help" type="button" aria-label="Supratau!"');
+  expect(card).toContain("Nufotografuok 12 radinių ir įvardyk juos angliškai.");
+  expect(card).toContain(PHOTO_TARGET_NAMES.mailbox.where.lt);
+});
+
+it("names the talk action only during the photo walk", () => {
+  const prompt = { kind: "talk", label: "Kalbėtis: Hana" } as const;
+  expect(photoWalkTalkLabel(true, prompt)).toBe("Kalbėti · Hana");
+  expect(photoWalkTalkLabel(false, prompt)).toBeNull();
+  expect(photoWalkTalkLabel(true, { kind: "read", label: "Skaityti" })).toBeNull();
+});
+
+it.each(["keyboard", "gamepad"] as const)("keeps the secondary talk shortcut actionable with %s", (input) => {
+  const shortcut = renderToStaticMarkup(createElement(PhotoTalkShortcut, {
+    prompt: { kind: "talk", label: "Kalbėtis: Hana" }, input, onClick: () => {},
+  }));
+  expect(shortcut).toContain('class="prompt photo-talk-shortcut"');
+  expect(shortcut).toContain("Kalbėtis: Hana");
+  expect(shortcut).toContain(`<kbd aria-hidden="true">${input === "gamepad" ? "X" : "E"}</kbd>`);
+  expect(shortcut.includes('aria-keyshortcuts="E"')).toBe(input === "keyboard");
+});
+
+it("reassures the learner about a gazebo close-up while highlighting the shutter", () => {
+  const gazebo: PhotoSpot = { id: "gazebo", x: 0, y: 0, z: -5 };
+  const { mode, camera } = fixture([gazebo]);
+  useTownQuests.setState({ pinned: "gazebo" });
+  mode.observe(camera, 390, 844);
+  const finder = renderToStaticMarkup(createElement(PhotoChip));
+  expect(finder).toContain("Gali fotografuoti ir pavėsinės dalį.");
+  expect(finder).toContain('data-ready="true"');
+  expect(finder).toContain('data-near="gazebo"');
+  expect(finder).toContain('class="photo-subject-highlight"');
+  expect(useTownQuests.getState().composition?.paths).toHaveLength(10);
+  expect(photoHintLine("ready", "mailbox")?.lt).toBe("Gerai! Spausk 📷");
+});
+
+it("groups the gazebo roof and posts in a close-up and drops the highlight when it fits", () => {
+  const { camera } = fixture();
+  const gazebo: PhotoSpot = { id: "gazebo", x: 0, y: 2.4, z: -5 };
+  camera.aspect = 390 / 844;
+  camera.position.set(0, 2.55, -0.3);
+  camera.lookAt(gazebo.x, gazebo.y, gazebo.z);
+  camera.updateProjectionMatrix();
+  const crop = photoFrame(390, 844, { left: 8, top: 8, right: 278, bottom: 209 }, 606);
+  const partial = photoComposition(camera, crop, gazebo);
+  expect(partial?.partial).toBe(true);
+  expect(partial?.paths).toHaveLength(10);
+  expect(partial?.paths.join("")).not.toMatch(/NaN|Infinity/);
+  camera.aspect = 4 / 3;
+  camera.position.set(0, 4, 35);
+  camera.lookAt(gazebo.x, gazebo.y, gazebo.z);
+  camera.updateProjectionMatrix();
+  expect(photoComposition(camera, photoFrame(800, 600), gazebo)).toEqual({ partial: false, paths: [] });
+});
+
+it.each([false, true])("outlines the mailbox body and legs when ready on phone=%s, including a forgiving crop", (phone) => {
+  const { mode, camera } = fixture([{ id: "mailbox", x: 0, y: 1.15, z: -6 }]);
+  camera.aspect = phone ? 390 / 844 : 1280 / 800;
+  camera.position.set(0, 1.35, -1);
+  camera.lookAt(0, 1.15, -6);
+  camera.updateProjectionMatrix();
+  if (phone) useTownQuests.setState({
+    cardBounds: { left: 8, top: 8, right: 278, bottom: 231 }, controlsTop: 606,
+  });
+  mode.observe(camera, phone ? 390 : 1280, phone ? 844 : 800);
+  expect(useTownQuests.getState()).toMatchObject({
+    near: "mailbox", composition: { partial: false, outlineOnly: true },
+  });
+  expect(useTownQuests.getState().composition?.paths).toHaveLength(3);
+  const html = renderToStaticMarkup(createElement(PhotoChip));
+  expect(html).toContain('data-highlighted="true"');
+  expect(html).toContain('class="photo-subject-highlight"');
+  expect(html).toContain('slope="0"');
+  expect(mode.start("camera")).toBe(true);
+});
+
+it.each([false, true])("frames the whole mailbox at the 5 m player position and saves that crop on phone=%s", (phone) => {
+  const spot = { id: "mailbox", x: 0, y: 1.15, z: -6 } as const;
+  const { mode, camera, player } = fixture([spot]);
+  const width = phone ? 390 : 1280, height = phone ? 844 : 800;
+  player.root.position.set(0, 0, -1);
+  // The follow camera is behind the player, as in the reviewed 5 m viewpoint.
+  camera.aspect = width / height;
+  camera.position.set(0, 4, 10);
+  camera.lookAt(spot.x, spot.y, spot.z);
+  camera.updateProjectionMatrix();
+  const originalProjection = camera.projectionMatrix.clone();
+  if (phone) useTownQuests.setState({
+    cardBounds: { left: 8, top: 8, right: 278, bottom: 231 }, controlsTop: 606,
+  });
+  mode.observe(camera, width, height);
+  const { frame, composition, near } = useTownQuests.getState();
+  expect(near).toBe("mailbox");
+  if (phone) {
+    const points = [...composition!.paths.join(" ").matchAll(/[ML](-?[\d.]+),(-?[\d.]+)/g)];
+    expect(points.length).toBeGreaterThan(8);
+    expect(points.every(([, x, y]) => Number(x) >= 0 && Number(x) <= 100 && Number(y) >= 0 && Number(y) <= 100)).toBe(true);
+  } else expect(camera.projectionMatrix.equals(originalProjection)).toBe(true);
+  expect(mode.start("camera")).toBe(true);
+  mode.capture({ width: width * 2, height: height * 2 } as HTMLCanvasElement);
+  expect(useTownQuests.getState().quiz).toMatchObject({ crop: frame, jpeg });
+  const crop = photoPixels(frame!, width * 2, height * 2);
+  expect(drawImage).toHaveBeenCalledWith(expect.anything(), crop.x, crop.y, crop.width, crop.height, 0, 0, 160, 120);
+  const quiz = renderToStaticMarkup(createElement(PhotoWalkOverlay));
+  expect(quiz).toContain(`class="photo-quiz-preview" src="${jpeg}"`);
+});
+
+it.each(["lighthouse", "food_truck", "fountain", "boat", "bus_stop", "gazebo", "umbrella", "maple"] as const)(
+  "uses the genitive for a partial photo of %s", (id) => {
+    expect(photoHintLine("ready", id, true)?.lt).toBe(`Gali fotografuoti ir ${PHOTO_TARGET_NAMES[id].at.lt} dalį.`);
+  },
+);
+
+it.each([false, true])("puts the ready action on the shutter for phone=%s and keeps keyboard hints off the phone", (phone) => {
+  if (phone) vi.stubGlobal("window", {
+    navigator: { maxTouchPoints: 1 }, screen: { width: 390, height: 844 }, innerWidth: 390,
+    matchMedia: () => ({ matches: true }),
+  });
+  const { mode, camera, player } = fixture();
+  mode.observe(camera, 800, 600);
+  const ready = renderToStaticMarkup(createElement(PhotoChip));
+  expect(ready).toContain(phone ? "<span>Fotografuoti</span>" : "<span>Fotografuoti (C)</span>");
+  expect(ready).not.toContain("Gerai! Spausk");
+  player.anim = "sit";
+  player.root.position.z = 30;
+  vi.spyOn(performance, "now").mockReturnValue(performance.now() + 1000);
+  mode.observe(camera, 800, 600);
+  const seated = renderToStaticMarkup(createElement(PhotoChip));
+  expect(seated.includes("Spausk E, kad atsistotum")).toBe(!phone);
+  expect(seated).toContain(phone
+    ? "Atsistok ir eik prie mėlynos pašto dėžutės."
+    : "Spausk E, kad atsistotum, ir eik prie mėlynos pašto dėžutės.");
+  if (!phone) expect(seated).not.toContain("Atsistok ir eik");
 });
 
 it("revalidates aim at shutter-down after rotation and latches the camera and crop for the render", () => {
@@ -100,30 +436,26 @@ it("revalidates aim at shutter-down after rotation and latches the camera and cr
   expect(mode.captureCamera).toBeUndefined();
 });
 
-it("files a pinned composition once across rapid shutters and later speech practice", () => {
+it("requires a name before filing the assigned shot and allows later speech practice", () => {
   const { mode, camera } = fixture();
-  expect(mode.start("book")).toBe(true);
-  mode.action("pin", "mailbox");
-  mode.exit();
   mode.observe(camera, 800, 600);
   expect(mode.start("camera")).toBe(true);
   expect(mode.start("camera")).toBe(false);
   const canvas = { width: 800, height: 600 } as HTMLCanvasElement;
   mode.capture(canvas);
   mode.capture(canvas);
-  expect(useTownQuests.getState()).toMatchObject({ pinned: "food_truck", screen: null, quiz: null, feedback: null, filed: { id: "mailbox", jpeg, crop: null } });
-  expect(mode.active).toBe(false);
-  expect(mode.start("book")).toBe(true);
-  mode.action("practice", "mailbox");
+  expect(useTownQuests.getState()).toMatchObject({ pinned: "mailbox", screen: "quiz", quiz: { id: "mailbox", jpeg, got: false }, filed: null });
+  expect(useStore.getState().progress.photoWalk?.found).toEqual([]);
   mode.action("mic");
-  const late = speech.commit!;
-  mode.action("pick", "mailbox");
-  late("It's a mailbox", []);
+  speech.commit!("It's a mailbox", []);
+  expect(useTownQuests.getState()).toMatchObject({
+    pinned: "food_truck", quiz: { got: true, jpeg }, filed: { id: "mailbox", jpeg },
+  });
   mode.action("book");
   mode.action("practice", "mailbox");
   mode.action("mic");
   speech.commit!("It's a mailbox", []);
-  expect(useTownQuests.getState().quiz).toMatchObject({ got: true, jpeg });
+  expect(useTownQuests.getState().quiz).toMatchObject({ got: true, jpeg, practice: true });
   expect(useStore.getState().progress.photoWalk?.found).toEqual(["mailbox"]);
   expect(readPhoto("mailbox")).toBe(jpeg);
   expect(setItem.mock.calls.filter(([key]) => key === `${PROGRESS_KEY}-photowalk`)).toHaveLength(1);
@@ -143,67 +475,35 @@ it("ignores stale recognition after leaving an unfiled print", () => {
   expect(readPhoto("mailbox")).toBeNull();
 });
 
-it("lands the animated print after 400 ms with one quiet tick", () => {
-  vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
-  const now = vi.spyOn(performance, "now").mockReturnValue(1000);
-  try {
-    const { mode, camera, host } = fixture();
-    mode.observe(camera, 800, 600);
-    useTownQuests.setState({ pinned: "mailbox" });
-    mode.start("camera");
-    expect(mode.active).toBe(false);
-    expect(host.entered).not.toHaveBeenCalled();
-    mode.capture({ width: 800, height: 600 } as HTMLCanvasElement);
-    const crop = photoFrame(800, 600);
-    expect(useTownQuests.getState()).toMatchObject({ pinned: "mailbox", screen: null, filed: { id: "mailbox", jpeg, crop }, feedback: { kind: "exposure", crop } });
-    expect(audio.sfx).toHaveBeenCalledWith("photoFile", 0.55);
-    now.mockReturnValue(1099);
-    mode.tick(0.016);
-    expect(useTownQuests.getState().feedback?.kind).toBe("exposure");
-    now.mockReturnValue(1100);
-    mode.tick(0.016);
-    expect(useTownQuests.getState().feedback).toBeNull();
-    now.mockReturnValue(1399);
-    mode.tick(0.016);
-    expect(audio.sfx).not.toHaveBeenCalledWith("tick", 0.55);
-    now.mockReturnValue(1400);
-    mode.tick(0.016);
-    mode.tick(0.016);
-    expect(useTownQuests.getState()).toMatchObject({ pinned: "food_truck", screen: null, filed: { jpeg, crop: null } });
-    expect(audio.play).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(audio.play).mock.calls[0][2]).toBe(voiced("pw_n_mailbox"));
-    mode.start("book");
-    mode.action("practice", "mailbox");
-    expect(useTownQuests.getState()).toMatchObject({ quiz: { jpeg, practice: true }, feedback: null });
-    expect(vi.mocked(audio.sfx).mock.calls.filter(([cue]) => cue === "tick")).toEqual([["tick", 0.55]]);
-  } finally { now.mockRestore(); }
-});
-
 const voiced = (key: string) => conversationLine(PHOTO_WALK_SITUATION, PHOTO_WALK_NPC, key, PHOTO_WALK_LINES, false)!.say;
 
-it("queues the next unfinished page without interrupting the filed name or requiring a sheet", async () => {
-  const foodTruck: PhotoSpot = { id: "food_truck", x: 6, y: 0, z: 0 };
-  const { mode, camera, host } = fixture([mailbox, foodTruck]);
-  useTownQuests.setState({ pinned: "mailbox" });
-  const canvas = { width: 800, height: 600 } as HTMLCanvasElement;
+it("flashes once, files after a correct answer and continues with the next target", () => {
+  vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+  const now = vi.spyOn(performance, "now").mockReturnValue(1000);
+  const { mode, camera, host } = fixture([mailbox, lighthouse, { id: "food_truck", x: 6, y: 0, z: 0 }]);
   mode.observe(camera, 800, 600);
   expect(mode.start("camera")).toBe(true);
-  mode.capture(canvas);
-  expect(useTownQuests.getState()).toMatchObject({ pinned: "food_truck", screen: null });
-  mode.replayClue();
-  expect(vi.mocked(audio.play).mock.calls.map((call) => call[2])).toEqual([voiced("pw_n_mailbox")]);
-  await Promise.resolve();
+  expect(host.entered).toHaveBeenCalledTimes(1);
+  mode.capture({ width: 800, height: 600 } as HTMLCanvasElement);
+  expect(useTownQuests.getState().feedback).toMatchObject({ kind: "exposure", crop: photoFrame(800, 600) });
+  now.mockReturnValue(1099);
   mode.tick(0.016);
-  await vi.waitFor(() => expect(vi.mocked(audio.play).mock.calls.at(-1)?.[2]).toBe(voiced("pw_w_food_truck")));
+  expect(useTownQuests.getState().feedback?.kind).toBe("exposure");
+  now.mockReturnValue(1100);
+  mode.tick(0.016);
+  expect(useTownQuests.getState().feedback).toBeNull();
+  mode.action("pick", "mailbox");
+  mode.action("pick", "mailbox");
+  expect(useTownQuests.getState()).toMatchObject({ pinned: "food_truck", quiz: { got: true } });
+  expect(vi.mocked(audio.sfx).mock.calls.filter(([cue]) => cue === "photoFile")).toHaveLength(1);
+  expect(vi.mocked(audio.play).mock.calls.at(-1)?.[2]).toBe(voiced("pw_n_mailbox"));
+  mode.action("close");
   camera.rotation.y = -Math.PI / 2;
   mode.observe(camera, 800, 600);
   expect(mode.start("camera")).toBe(true);
-  mode.capture(canvas);
+  mode.capture({ width: 800, height: 600 } as HTMLCanvasElement);
+  mode.action("pick", "food_truck");
   expect(useStore.getState().progress.photoWalk?.found).toEqual(["mailbox", "food_truck"]);
-  expect(useTownQuests.getState()).toMatchObject({ pinned: "fountain", screen: null, filed: { id: "food_truck", jpeg, crop: null } });
-  expect(host.entered).not.toHaveBeenCalled();
-  expect(readPhoto("mailbox")).toBe(jpeg);
-  expect(readPhoto("food_truck")).toBe(jpeg);
 });
 
 it("skips completed pages and lets an album choice replace the follow-up", () => {
@@ -213,6 +513,8 @@ it("skips completed pages and lets an album choice replace the follow-up", () =>
   mode.observe(camera, 800, 600);
   expect(mode.start("camera")).toBe(true);
   mode.capture({ width: 800, height: 600 } as HTMLCanvasElement);
+  mode.action("pick", "mailbox");
+  mode.exit();
   expect(useTownQuests.getState().pinned).toBe("hydrant");
   mode.start("book");
   mode.action("pin", "lighthouse");
@@ -225,11 +527,12 @@ it("skips completed pages and lets an album choice replace the follow-up", () =>
 it("pins the first mailbox clue and waits for the conversation to release the street", async () => {
   useStore.setState({ progress: { ...original, photoWalk: undefined } });
   let walking = false;
-  const { mode, camera } = fixture([mailbox], () => walking);
+  const { mode, camera } = fixture([mailbox], { available: () => walking });
   mode.event("photowalk", {});
-  expect(useTownQuests.getState().pinned).toBe("mailbox");
+  expect(useTownQuests.getState()).toMatchObject({ pinned: "mailbox", help: true });
   mode.tick(0.016);
   expect(audio.play).not.toHaveBeenCalled();
+  useTownQuests.setState({ help: false });
   walking = true;
   mode.observe(camera, 800, 600);
   mode.tick(0.016);
@@ -245,6 +548,13 @@ it("pins the first mailbox clue and waits for the conversation to release the st
   mode.exit();
   mode.replayClue();
   expect(vi.mocked(audio.play).mock.calls.at(-1)?.[2]).toBe(voiced("pw_w_lighthouse"));
+  mode.start("book");
+  mode.action("quit");
+  mode.event("photowalk", {});
+  expect(useTownQuests.getState().help).toBe(false);
+  mode.dispose();
+  fixture().mode.event("photowalk", {});
+  expect(useTownQuests.getState().help).toBe(false);
 });
 
 it("acknowledges an empty shutter for 150 ms without taking a picture or ducking the clue", () => {
@@ -277,6 +587,8 @@ it("leaves the full album available in town after the final pinned print", () =>
   mode.observe(camera, 800, 600);
   expect(mode.start("camera")).toBe(true);
   mode.capture({ width: 800, height: 600 } as HTMLCanvasElement);
+  mode.action("pick", "mailbox");
+  mode.exit();
   mode.observe(camera, 800, 600);
   expect(useStore.getState().progress.photoWalk?.status).toBe("found");
   expect(useTownQuests.getState()).toMatchObject({ camera: true, frame: null, screen: null, filed: { jpeg, crop: null } });

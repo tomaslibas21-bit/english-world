@@ -355,6 +355,7 @@ it("lights the prompted chair and routes to the room exit without using its metr
     zone: { id: "library", interior: room }, player: { root }, npcs: [], staff: [], hop: new Hop(),
     rides: { riding: null, near: () => null }, modes: { active: null, prompt: () => null },
     town: { doors: [door] }, coveArt: { ready: false }, caveGuide: { questTarget: () => null },
+    quests: { guiding: false },
     objectiveTarget: () => ({ kind: "exit", x: 0, z: 4.4, label: "Išeiti į lauką" }),
     routeVisualTarget: () => null, heading: 0, saveT: 5,
   });

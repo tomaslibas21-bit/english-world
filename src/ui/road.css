@@ -40,12 +40,55 @@
   .road-result .road-lift-line .il { justify-content: center; font-size: 1.1em; gap: 3px 7px; }
 }
 @media (max-width: 520px) {
-  .road-mode .joy { width: 112px; height: 112px; }
   .road-lift { bottom: calc(12px + env(safe-area-inset-bottom)); }
 }
-@media (max-width: 520px), (max-height: 520px) and (orientation: landscape) {
-  .road-mode .jump-btn.brake-btn { right: calc(18px + env(safe-area-inset-right)); bottom: calc(21px + env(safe-area-inset-bottom)); }
-  .road-mode .drive-horn { right: calc(103px + env(safe-area-inset-right)); bottom: calc(31px + env(safe-area-inset-bottom)); width: 52px; height: 52px; background: #314450; }
+.ride-lanes {
+  position: absolute;
+  right: calc(18px + env(safe-area-inset-right));
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 6px;
+  z-index: 3;
+}
+.ride-lanes .road-icon { width: 48px; height: 48px; touch-action: none; user-select: none; }
+.ride-lanes .ride-forward { position: absolute; right: 0; bottom: calc(100% + 8px); font-size: 30px; line-height: 1; }
+.ride-forward-label {
+  position: absolute;
+  right: calc(100% + 6px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: #23333af5;
+  color: #fff5df;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.ride-lanes .ride-brake { background: var(--g-bad-bg); color: var(--g-bad-fg); font-size: 10px; font-weight: 900; }
+.road-mode .joy { width: 112px; height: 112px; }
+:is(.road-overlay, .sea-overlay) [data-ride-gesture] {
+  left: calc(18px + env(safe-area-inset-left));
+  top: calc(50% - 18px);
+  bottom: auto;
+  width: min(160px, calc(46vw - 18px));
+  margin: 0;
+  transform: none;
+  padding: 6px 8px;
+  font-size: .75rem;
+  white-space: normal;
+}
+@media (max-width: 375px) {
+  .road-mode .joy { width: 76px; height: 76px; }
+  .road-mode .joy .knob { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
+  .road-lanes .road-icon { width: 44px; height: 44px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  :is(.road-overlay, .sea-overlay) [data-ride-gesture] {
+    top: auto;
+    bottom: calc(138px + env(safe-area-inset-bottom));
+  }
 }
 
 .road-overlay .road-result .mode-score-number > span { animation: none; }
@@ -212,6 +255,9 @@
     line-height: 1.05;
     text-align: left;
     white-space: normal;
+    background: #23333af5;
+    box-shadow: 0 0 0 2px #23333af5;
+    border-radius: 2px;
   }
   .road-overlay .road-cue .say-it-message:not(:empty) {
     width: min(17vw, 8.5rem);

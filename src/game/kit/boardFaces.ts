@@ -72,8 +72,8 @@ export function roadPortraitCardOpacity(readableFor: number) {
 }
 
 type Lane = { cardDraw: Rect; cardState?: string; cardOpacity?: number; board?: HTMLElement; card?: HTMLElement;
-  boardEm?: number; cardEm?: number; rect?: Rect; atRest?: string; dock: number; complete: boolean; visible: boolean; wordInFrame?: boolean };
-const laneState = (): Lane => ({ dock: 0, complete: false, visible: false, cardDraw: { left: 0, top: 0, width: 0, height: 0 } });
+  boardEm?: number; cardEm?: number; rect?: Rect; atRest?: string; dock: number; visible: boolean; wordInFrame?: boolean };
+const laneState = (): Lane => ({ dock: 0, visible: false, cardDraw: { left: 0, top: 0, width: 0, height: 0 } });
 
 class BoardFaces {
   private nodes = new Map<number, Lane[]>();
@@ -84,7 +84,6 @@ class BoardFaces {
   private faces: readonly BoardFace[] = [];
   private reduced?: MediaQueryList;
   private quad = makeQuad();
-  private flight = makeQuad();
   private width = 0;
   private height = 0;
   private readableFor = 0;
@@ -141,7 +140,7 @@ class BoardFaces {
 
   cardRect(id: number, lane: number): Readonly<Rect> | undefined {
     const entry = this.nodes.get(id)?.[lane];
-    return entry?.card && !entry.complete ? entry.rect : undefined;
+    return entry?.card && entry.dock < 1 ? entry.rect : undefined;
   }
 
   isWordInFrame(id: number, lane: number) {
@@ -206,7 +205,7 @@ class BoardFaces {
   }
 
   private drawLane(lane: Lane, face: BoardFace | undefined, open: boolean, reducedMotion: boolean, shortRoad: boolean, roadTop: number, portraitOpacity: number, advanceDock: boolean) {
-    const { quad, flight } = this;
+    const { quad } = this;
     const projected = !!face && face.opacity > 0 && project(this.mode, face, this.viewProjection, this.width, this.height, quad);
     const rect = lane.rect;
     const card = open && rect && lane.card;
@@ -248,28 +247,14 @@ class BoardFaces {
       if (projected) for (const point of quad) this.top = Math.min(this.top, point.y);
       return;
     }
-    const projectedWidth = projected ? Math.hypot(quad[1].x - quad[0].x, quad[1].y - quad[0].y) : 0;
-    const dock = card ? (lane.complete ? 1 : MathUtils.smoothstep(projectedWidth / rect.width, 0.8, 1)) : 1;
-    if (card && dock === 1) lane.complete = true;
-    lane.dock = dock;
-    const boardBlend = reducedMotion ? dock : MathUtils.smoothstep(dock, 0.8, 1);
-    const opacity = projected ? (face?.opacity ?? 0) * boardBlend : 0;
+    const opacity = projected ? face.opacity : 0;
+    lane.dock = projected ? 1 : 0;
     lane.visible = opacity > 0;
     lane.wordInFrame = opacity > 0 && quad[4].x >= 16 && quad[4].x <= this.width - 16 && quad[4].y >= 16 && quad[4].y <= this.height - 16;
-    this.apply(lane.board, opacity, open && projected && boardBlend >= 0.5,
+    this.apply(lane.board, opacity, open && projected,
       opacity > 0 ? quadTransform(quad, FACE_WIDTH, faceHeight(this.mode)) : undefined);
     if (projected) for (const point of quad) this.top = Math.min(this.top, point.y);
-    if (card && dock < 1) {
-      if (reducedMotion || dock === 0) {
-        this.apply(lane.card, 1 - boardBlend, boardBlend < 0.5, lane.atRest);
-        return;
-      }
-      for (let i = 0; i < 4; i++) {
-        flight[i].x = MathUtils.lerp(rect.left + probes[i][0] * rect.width, quad[i].x, dock);
-        flight[i].y = MathUtils.lerp(rect.top + probes[i][1] * rect.height, quad[i].y, dock);
-      }
-      this.apply(lane.card, 1 - boardBlend, boardBlend < 0.5, quadTransform(flight, rect.width, rect.height));
-    } else this.apply(lane.card, 0);
+    this.apply(lane.card, 0);
   }
 
   debug() {

@@ -1,3 +1,4 @@
+import { standaloneSentence } from "../../content/phrase-context";
 import { Box3, Plane, Raycaster, Vector2, Vector3 } from "three";
 import { BILLIARDS_LINES, BILLIARDS_SITUATION } from "../../content/billiards-lines";
 import { NPCS } from "../../content/npcs";
@@ -77,6 +78,25 @@ function callLine(call: Call, learner: boolean): KitLine {
       say: pieces.map((piece) => piece.say).join(" "),
     },
   };
+}
+
+function standaloneCall(call: Call, learner: boolean): KitLine | null {
+  const line = callLine(call, learner);
+  const pieces = line.pieces!.map(standaloneSentence);
+  if (pieces.some((piece) => !piece)) return null;
+  const allowed = pieces.filter((piece) => piece !== null);
+  const sentence = standaloneSentence(line.sentence);
+  if (!sentence) return null;
+  return { ...line, pieces: allowed, sentence: sentence === line.sentence && allowed.some((piece, i) => piece !== line.pieces![i])
+    ? { ...sentence, nat: allowed.map((piece) => piece.nat).join(" "), units: allowed.flatMap((piece) => piece.units) } : sentence };
+}
+
+function pocketLines() {
+  return POCKET_IDS.flatMap((id) => {
+    const entry = line(`bl_p_${id}`);
+    const sentence = standaloneSentence(entry.sentence);
+    return sentence ? [{ id, line: { ...entry, sentence } }] : [];
+  });
 }
 
 export class BilliardsMode implements GameMode {
@@ -212,7 +232,7 @@ export class BilliardsMode implements GameMode {
     this.table!.hideAim();
     this.table!.indicate(null, null, false);
     this.setPhase("intro");
-    ui({ pockets: POCKET_IDS.map((id) => ({ id, line: line(`bl_p_${id}`) })) });
+    ui({ pockets: pocketLines() });
     this.updateRows();
     void this.open(round);
   }
@@ -280,7 +300,7 @@ export class BilliardsMode implements GameMode {
     if (!await this.sayAll(round, announce)) return;
     this.dialogue.clearLine();
     const available = this.validBalls().map(({ id }) => id);
-    const options = available.flatMap((ball) => POCKET_IDS.map((pocket) => callLine({ ball, pocket }, true)));
+    const options = available.flatMap((ball) => POCKET_IDS.flatMap((pocket) => standaloneCall({ ball, pocket }, true) ?? []));
     const byKey = new Map(options.map((option) => [option.key, option]));
     this.setPhase("call");
     ui({ available, callOptions: options });
@@ -315,13 +335,13 @@ export class BilliardsMode implements GameMode {
   private async tinaTurn(round: Round, announceEight: boolean) {
     this.setPhase("tina");
     if (!await this.sayAll(round, announceEight ? ["bl_my_turn", "bl_eight"] : ["bl_my_turn"])) return;
-    this.ai = chooseShot(round.balls, this.group("tina"), round.random);
+    this.ai = chooseShot(round.balls, this.group("tina"), round.random, (ball, pocket) => !!standaloneCall({ ball, pocket }, false));
     if (!this.ai) return;
     this.angle = this.ai.angle;
     this.selection = {};
     this.listened = 0;
     this.heardCall = true;
-    const call = callLine(this.ai.call, false);
+    const call = standaloneCall(this.ai.call, false)!;
     if (this.help.level === 0) round.review.add(call.sentence);
     ui({ call, selection: {}, reveal: this.help.level === 0, available: this.validBalls().map(({ id }) => id) });
     this.heardCall = await this.dialogue.sayPieces(call, npcVoice(TINA), TINA.speed ?? 1, false);
@@ -338,7 +358,7 @@ export class BilliardsMode implements GameMode {
     const round = this.round;
     this.replaying = true;
     ui({ replaying: true });
-    const heard = await this.dialogue.sayPieces(callLine(this.ai.call, false), npcVoice(TINA), TINA.speed ?? 1, false, true);
+    const heard = await this.dialogue.sayPieces(standaloneCall(this.ai.call, false)!, npcVoice(TINA), TINA.speed ?? 1, false, true);
     if (round !== this.round) return;
     this.replaying = false;
     this.heardCall ||= heard;
@@ -376,8 +396,8 @@ export class BilliardsMode implements GameMode {
         this.finishListening({ ball, pocket });
         return;
       }
-      const call = callLine({ ball, pocket }, true);
-      this.round.review.add(call.sentence);
+      const call = standaloneCall({ ball, pocket }, true);
+      if (call) this.round.review.add(call.sentence);
       ui({ call });
     }
     this.table!.markCall(this.round.balls, this.selection, true);
@@ -385,7 +405,7 @@ export class BilliardsMode implements GameMode {
 
   private confirmCall() {
     const { ball, pocket } = this.selection;
-    if (this.phase !== "call" || this.selecting || ball === undefined || pocket === undefined) return;
+    if (this.phase !== "call" || this.selecting || ball === undefined || pocket === undefined || !standaloneCall({ ball, pocket }, true)) return;
     this.selecting = true;
     this.dialogue.choose(callKey({ ball, pocket }));
   }

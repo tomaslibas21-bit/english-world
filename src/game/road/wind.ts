@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { center, height } from "./track";
+import { center, height, point } from "./track";
 import type { RoadTier } from "./tier";
 
 export function roadWindCount(pace: number, boost: number, tier: RoadTier, reduced: boolean) {
@@ -48,6 +48,8 @@ void main() {
     taper *= smoothstep(4.0, 9.0, vDepth) * mix(1.0, smoothstep(-0.56, -0.31, y), portrait);
   } else if (vShape < 1.5) {
     taper *= mix(1.0, smoothstep(-0.66, -0.43, y), portrait);
+  } else if (vShape > 2.5) {
+    taper = smoothstep(0.0, 0.15, vUv.y) * (1.0 - smoothstep(0.70, 1.0, vUv.y));
   }
   gl_FragColor = vec4(vInk.rgb, vInk.a * edge * taper);
   #include <colorspace_fragment>
@@ -61,17 +63,18 @@ export class RoadWind {
   private readonly rear = new THREE.Vector3();
   private readonly tint = new THREE.Color();
   count = 0;
+  surfaceCount = 0;
 
   constructor() {
     const geometry = new THREE.PlaneGeometry();
-    this.ink = new THREE.InstancedBufferAttribute(new Float32Array(75 * 4), 4).setUsage(THREE.DynamicDrawUsage);
+    this.ink = new THREE.InstancedBufferAttribute(new Float32Array(84 * 4), 4).setUsage(THREE.DynamicDrawUsage);
     geometry.setAttribute("ink", this.ink);
-    this.shape = new THREE.InstancedBufferAttribute(new Float32Array(75), 1).setUsage(THREE.DynamicDrawUsage);
+    this.shape = new THREE.InstancedBufferAttribute(new Float32Array(84), 1).setUsage(THREE.DynamicDrawUsage);
     geometry.setAttribute("shape", this.shape);
     this.mesh = new THREE.InstancedMesh(geometry, new THREE.ShaderMaterial({
       uniforms: { portrait: { value: 0 } }, vertexShader: vertex, fragmentShader: fragment, side: THREE.DoubleSide,
       transparent: true, depthWrite: false, forceSinglePass: true,
-    }), 75);
+    }), 84);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false;
     this.mesh.count = 0;
@@ -79,12 +82,25 @@ export class RoadWind {
 
   update(camera: THREE.PerspectiveCamera, car: THREE.Object3D, s: number,
     pace: number, boost: number, tier: RoadTier, streak: number, braking: boolean, flash: boolean,
-    light: THREE.Color, halfWidth: number, rear: number, reduced: boolean) {
+    light: THREE.Color, halfWidth: number, rear: number, reduced: boolean, hurry = 0) {
     this.mesh.count = 0;
     this.mesh.material.uniforms.portrait.value = Number(camera.aspect < 1 / 1.15);
     this.count = roadWindCount(pace, boost, tier, reduced);
     const body = this.pose;
     this.tint.copy(WARM).lerp(GOLD, streak * 0.88).multiply(light);
+    this.surfaceCount = !reduced && hurry > 0 ? 6 : 0;
+    const surface = Math.min(1, Math.sqrt(hurry * 5));
+    const onset = camera.aspect < 1 / 1.15 ? 1 - THREE.MathUtils.smoothstep(hurry, 0.08, 0.35) : 0;
+    for (let i = 0; i < this.surfaceCount; i++) {
+      const seed = (i * 0.61803399) % 1;
+      const phase = ((i * 5.3 - s * 1.25) % 30 + 30) % 30;
+      const end = s + 3 + phase;
+      point(end, (i % 2 ? -1 : 1) * (2.8 + seed * 0.8), 0.025, body.position);
+      body.rotation.set(-Math.PI / 2, 0, 0);
+      body.scale.set(0.065, 1.4 + seed * 1.2, 1);
+      const contrast = 1 + 1.3 * onset * (1 - THREE.MathUtils.smoothstep(phase, 6, 15));
+      this.put(this.tint, surface * (0.10 + seed * 0.10) * contrast * Math.min(1, phase / 3, (30 - phase) / 5), 3);
+    }
     for (let i = 0; i < this.count; i++) {
       const seed = (i * 0.61803399) % 1, wobble = (i * 0.41421356) % 1;
       const span = 36 + wobble * 27;

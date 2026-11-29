@@ -17,14 +17,15 @@ export type GymScore = { completed: number; firstTry: number; wrong: number; sai
 export type GymMark = "first" | "recovered";
 type Call = { id: GyMoveId; options: readonly GyMoveId[] };
 
-function makeCalls(round: number): Call[] {
-  const count = GYM_MOVES.length, first = round * 2 % count;
+function makeCalls(round: number, moves: readonly GyMoveId[]): Call[] {
+  const count = moves.length, first = round * 2 % count;
   return RIGHT_SLOTS.map((slot, index) => {
     const move = (first + (index < count ? index : GYM_CALLS - 1 - index)) % count;
     const options: GyMoveId[] = [];
-    for (let i = 0; i < OFFSETS.length; i++) options[(slot + i) % 4] = GYM_MOVES[(move + OFFSETS[i]) % count];
-    if (GYM_MOVES[move] === "lunges") options[(slot + 3) % 4] = "squats";
-    return { id: GYM_MOVES[move], options };
+    const offsets = count === GYM_MOVES.length ? OFFSETS : [0, 1, 2, 3];
+    for (let i = 0; i < offsets.length; i++) options[(slot + i) % 4] = moves[(move + offsets[i]) % count];
+    if (count === GYM_MOVES.length && moves[move] === "lunges") options[(slot + 3) % 4] = "squats";
+    return { id: moves[move], options };
   });
 }
 
@@ -45,7 +46,7 @@ export class GymRound {
   picked: GyMoveId | null = null;
   marks: readonly GymMark[] = [];
 
-  constructor(readonly number = 0) { this.calls = makeCalls(number); }
+  constructor(readonly number = 0, readonly moves: readonly GyMoveId[] = GYM_MOVES) { this.calls = makeCalls(number, moves); }
 
   get call() { return this.calls[this.index]; }
   get ratio() { return this.firstTry / GYM_CALLS; }

@@ -1,3 +1,5 @@
+import { dropsPhrase } from "../../content/phrase-context";
+import { phraseHelper } from "./phraseLine";
 import type { Sentence } from "../../convo/compose";
 import type { KeyboardEvent } from "react";
 import { PHRASE_CARD_UI } from "../../content/phrase-card-ui";
@@ -25,6 +27,7 @@ function saveKey(event: KeyboardEvent) {
 export function PhraseSave({ sentence, situationId, sourceLabel, speakerId, onSaved, popover, labels, iconOnly, stableLabel, describedBy }: PhraseSaveProps) {
   const key = cardKey(sentence.en);
   const saved = useCards((cards) => cards.keys.has(key));
+  if (dropsPhrase(sentence.en, phraseHelper(sentence))) return null;
   const words = labels ?? PHRASE_CARD_UI;
   const icon = saved ? <Icon name="check" size={16} strokeWidth={2.25} /> : <Icon name="plus" size={16} />;
   const label = popover ? (saved ? PHRASE_CARD_UI.wholeInCards : PHRASE_CARD_UI.whole) : (saved ? words.inCards : words.add);

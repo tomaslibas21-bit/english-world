@@ -127,6 +127,10 @@ export class SeaEntry implements GameMode {
 
   update(frame: ModeFrame) { this.mode?.update(frame); }
   input(input: ModeInput) { return this.mode?.input(input) ?? false; }
+  padTick(_input: unknown, pressed: number, _released: number, _dt: number, _direction: number, held: number) {
+    this.mode?.pad(pressed, held);
+  }
+  padCancel() { this.mode?.pad(0, 0); }
   action(name: string, value?: string | boolean) { this.mode?.action(name, value); }
   render(renderer: WebGLRenderer, w: number, h: number) {
     if (this.mode?.active) return this.mode.render(renderer, w, h);

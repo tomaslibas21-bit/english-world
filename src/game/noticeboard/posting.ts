@@ -1,3 +1,4 @@
+import { standaloneGloss } from "../../content/phrase-context";
 import { localDay } from "../../state/playStats";
 
 type Deck = typeof import("../../content/phrases/phrase-game.mh.json");
@@ -13,6 +14,20 @@ export function postedId(day: string) {
 
 async function loadDeck() {
   return (await import("../../content/phrases/phrase-game.mh.json")).default.items;
+}
+
+export function boardPhrase(rows: readonly BoardRow[], day: string): BoardRow | undefined {
+  const original = postedId(day);
+  if (!rows.some((item) => item.id === original)) return;
+  const first = strip.findIndex((id) => original.endsWith(id));
+  for (let offset = 0; offset < strip.length; offset++) {
+    const slot = strip[(first + offset) % strip.length];
+    const row = rows.find((item) => item.id === slot);
+    if (row) {
+      const p = standaloneGloss(row.f, row.p, row.id);
+      if (p !== null) return p === row.p ? row : { ...row, p };
+    }
+  }
 }
 
 interface Posting { day: string; loading: boolean; row?: BoardRow }
@@ -82,7 +97,8 @@ export class DailyBoard {
   };
 
   private publish(day: string) {
-    const row = this.rows?.find((item) => item.id === postedId(day));
+    const posted = this.rows && boardPhrase(this.rows, day);
+    const row = this.post.day === day && this.post.row?.id === posted?.id ? this.post.row : posted;
     if (this.post.day === day && this.post.row === row && this.post.loading === this.loading) return;
     this.post = { day, row, loading: this.loading };
     if (!this.loading) this.paint(row?.f ?? "No phrase is posted today.");

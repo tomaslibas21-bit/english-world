@@ -161,10 +161,17 @@ export class CaveQuest {
 
   private assign() {
     const { sites } = this.rules;
+    if (!this.replay) for (const { stone } of sites) {
+      const first = this.pool.get(firstLine(stone.id));
+      if (first && !this.phrases.has(stone.id)) {
+        this.phrases.set(stone.id, first);
+        this.taken.add(first.id);
+      }
+    }
     for (let i = 0; i < sites.length; i++) {
       const { stone: { id }, chamber } = sites[i];
       if (this.phrases.has(id)) continue;
-      const line = this.replay ? nextLine(this.lines, chamber, this.heard, this.taken, Math.random, this.lineChoices) : this.pool.get(firstLine(id));
+      const line = nextLine(this.lines, chamber, this.heard, this.taken, Math.random, this.lineChoices);
       if (!line) continue;
       this.phrases.set(id, line);
       this.taken.add(line.id);
@@ -270,6 +277,13 @@ export class CaveQuest {
   near(p: Point) {
     let best: Stone | null = null, distance = 2.7;
     const { sites } = this.rules;
+    if (!this.replay) for (const { stone } of sites) {
+      const first = this.pool.get(firstLine(stone.id));
+      if (first && !this.phrases.has(stone.id)) {
+        this.phrases.set(stone.id, first);
+        this.taken.add(first.id);
+      }
+    }
     for (let i = 0; i < sites.length; i++) {
       const { stone } = sites[i];
       const d = Math.hypot(stone.x - p.x, stone.z - p.z);

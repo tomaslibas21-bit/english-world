@@ -1,3 +1,4 @@
+import { standaloneSentence } from "../../content/phrase-context";
 import * as THREE from "three";
 import { audio } from "../audio";
 import { richFx } from "../quality";
@@ -40,6 +41,10 @@ const UNSUPPORTED: SurfUi["mic"] = { status: "unsupported", heard: "" };
 const voiceLevel = () => audio.level();
 const voiceVowel = () => audio.vowel();
 
+const standaloneCues = new Set([...COMMANDS.map(({ cue }) => cue),
+  "paddle", "paddle_hard", "paddle_more", "paddle_long", "wave_duck", "wait", "look_horizon",
+  "not_this", "let_pass", "not_that", "this_one", "turn", "turn_shore", "paddle_now", "coming", "not_yet", "now_up"]);
+
 export class SurfPlay {
   readonly scene: Surf;
   readonly outfit: SurfOutfit;
@@ -76,6 +81,7 @@ export class SurfPlay {
   private paused = false;
   private rideVoice?: AbortController;
   private readonly rulesHost = {
+    cueAvailable: (cue: string) => !!this.line(cue),
     say: (cue: string) => this.say(cue),
     answer: (cue: string, spoken: boolean) => this.answer(cue, spoken),
     fx: (name: string) => this.fx(name),
@@ -97,6 +103,11 @@ export class SurfPlay {
 
   /** The authored line, composed for the person saying it. */
   line(cue: string): Sentence | null {
+    const sentence = this.authoredLine(cue);
+    return sentence && standaloneCues.has(cue) ? standaloneSentence(sentence) : sentence;
+  }
+
+  private authoredLine(cue: string): Sentence | null {
     const mine = cue.startsWith("a_") || cue.startsWith("b_");
     return conversationLine(this.content.situation, this.content.npc, "sg_" + cue, this.content.lines, mine);
   }
