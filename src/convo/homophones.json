@@ -1,0 +1,4230 @@
+{
+  "a": [
+    "ae",
+    "ay"
+  ],
+  "ache": [
+    "ake"
+  ],
+  "achor": [
+    "acre"
+  ],
+  "acre": [
+    "achor"
+  ],
+  "acts": [
+    "ax",
+    "axe"
+  ],
+  "ad": [
+    "add"
+  ],
+  "add": [
+    "ad"
+  ],
+  "ade": [
+    "aid",
+    "aide"
+  ],
+  "adieu": [
+    "ado"
+  ],
+  "ado": [
+    "adieu"
+  ],
+  "ae": [
+    "a",
+    "ay"
+  ],
+  "aer": [
+    "air",
+    "ere",
+    "err",
+    "eyre",
+    "heir"
+  ],
+  "aerie": [
+    "airy",
+    "ary",
+    "eyrie"
+  ],
+  "aero": [
+    "arrow"
+  ],
+  "ah": [
+    "awe"
+  ],
+  "ai": [
+    "ay",
+    "aye",
+    "eye",
+    "i"
+  ],
+  "aid": [
+    "ade",
+    "aide"
+  ],
+  "aide": [
+    "ade",
+    "aid"
+  ],
+  "ail": [
+    "ale"
+  ],
+  "ailes": [
+    "aisles",
+    "isles"
+  ],
+  "aim": [
+    "ame"
+  ],
+  "air": [
+    "aer",
+    "ere",
+    "err",
+    "eyre",
+    "heir"
+  ],
+  "airy": [
+    "aerie",
+    "ary",
+    "eyrie"
+  ],
+  "ais": [
+    "ayes",
+    "eye's",
+    "eyes"
+  ],
+  "aisle": [
+    "i'll"
+  ],
+  "aisles": [
+    "ailes",
+    "illes"
+  ],
+  "ake": [
+    "ache"
+  ],
+  "ale": [
+    "ail"
+  ],
+  "aligns": [
+    "alines"
+  ],
+  "alines": [
+    "aligns"
+  ],
+  "allowed": [
+    "aloud"
+  ],
+  "aloud": [
+    "allowed"
+  ],
+  "ame": [
+    "aim"
+  ],
+  "an": [
+    "ann",
+    "un"
+  ],
+  "ana": [
+    "anna"
+  ],
+  "anchor": [
+    "anker"
+  ],
+  "anker": [
+    "anchor"
+  ],
+  "ann": [
+    "an"
+  ],
+  "anna": [
+    "ana"
+  ],
+  "ar": [
+    "are",
+    "our",
+    "r"
+  ],
+  "are": [
+    "ar",
+    "er",
+    "err",
+    "or",
+    "our",
+    "r",
+    "ur"
+  ],
+  "arrow": [
+    "aero"
+  ],
+  "ary": [
+    "aerie",
+    "airy",
+    "eyrie"
+  ],
+  "asked": [
+    "assed",
+    "ast"
+  ],
+  "assed": [
+    "asked"
+  ],
+  "ast": [
+    "asked"
+  ],
+  "ate": [
+    "eight"
+  ],
+  "aught": [
+    "ought"
+  ],
+  "aune": [
+    "on"
+  ],
+  "aura": [
+    "ora"
+  ],
+  "aw": [
+    "awe"
+  ],
+  "awe": [
+    "ah",
+    "aw"
+  ],
+  "ax": [
+    "acts"
+  ],
+  "axe": [
+    "acts"
+  ],
+  "ay": [
+    "a",
+    "ae",
+    "ai",
+    "aye",
+    "eye",
+    "i"
+  ],
+  "aye": [
+    "ai",
+    "ay",
+    "eye",
+    "i"
+  ],
+  "ayes": [
+    "ais",
+    "eye's",
+    "eyes"
+  ],
+  "b": [
+    "be",
+    "bee"
+  ],
+  "ba": [
+    "bah"
+  ],
+  "bach": [
+    "bock"
+  ],
+  "bae": [
+    "buy",
+    "by",
+    "bye"
+  ],
+  "bah": [
+    "ba"
+  ],
+  "balas": [
+    "ballasts"
+  ],
+  "bald": [
+    "bawled"
+  ],
+  "ball's": [
+    "bawls"
+  ],
+  "ball": [
+    "bawl"
+  ],
+  "ballasts": [
+    "balas"
+  ],
+  "balled": [
+    "bawled"
+  ],
+  "balls": [
+    "bawls"
+  ],
+  "balm": [
+    "bom",
+    "bomb"
+  ],
+  "balms": [
+    "bomb's",
+    "bombs"
+  ],
+  "bask": [
+    "basque"
+  ],
+  "basks": [
+    "basques"
+  ],
+  "basque": [
+    "bask"
+  ],
+  "basques": [
+    "basks"
+  ],
+  "baud": [
+    "bawd"
+  ],
+  "bawd": [
+    "baud"
+  ],
+  "bawl": [
+    "ball"
+  ],
+  "bawled": [
+    "bald",
+    "balled"
+  ],
+  "bawls": [
+    "ball's",
+    "balls"
+  ],
+  "bay": [
+    "bey"
+  ],
+  "be": [
+    "b",
+    "bee"
+  ],
+  "beau": [
+    "beaux",
+    "bo",
+    "bow"
+  ],
+  "beaux": [
+    "beau",
+    "bo",
+    "bow"
+  ],
+  "becher": [
+    "becker"
+  ],
+  "becker": [
+    "becher"
+  ],
+  "bee": [
+    "b",
+    "be"
+  ],
+  "berger": [
+    "burgher"
+  ],
+  "bey": [
+    "bay"
+  ],
+  "bib": [
+    "bibb"
+  ],
+  "bibb": [
+    "bib"
+  ],
+  "bo": [
+    "beau",
+    "beaux",
+    "bow"
+  ],
+  "bock": [
+    "bach"
+  ],
+  "bode": [
+    "bowed"
+  ],
+  "boes": [
+    "bowes",
+    "bows"
+  ],
+  "bolar's": [
+    "bowlers"
+  ],
+  "bolar": [
+    "bowler"
+  ],
+  "bold": [
+    "bowled"
+  ],
+  "bole": [
+    "bowl"
+  ],
+  "boles": [
+    "bowles",
+    "bowls"
+  ],
+  "boling": [
+    "bowling"
+  ],
+  "boll": [
+    "bowl"
+  ],
+  "bolles": [
+    "bowles",
+    "bowls"
+  ],
+  "bolling": [
+    "bowling"
+  ],
+  "bolls": [
+    "bowles",
+    "bowls"
+  ],
+  "bom": [
+    "balm",
+    "bomb"
+  ],
+  "bomb's": [
+    "balms"
+  ],
+  "bomb": [
+    "balm",
+    "bom"
+  ],
+  "bombs": [
+    "balms"
+  ],
+  "boro": [
+    "burrow"
+  ],
+  "boros": [
+    "burrowes",
+    "burrows"
+  ],
+  "borough's": [
+    "burrowes",
+    "burrows"
+  ],
+  "borough": [
+    "burrow"
+  ],
+  "boroughs": [
+    "burrowes",
+    "burrows"
+  ],
+  "bose": [
+    "bowes",
+    "bows"
+  ],
+  "bough": [
+    "bow"
+  ],
+  "boughs": [
+    "bows"
+  ],
+  "bow": [
+    "beau",
+    "beaux",
+    "bo",
+    "bough"
+  ],
+  "bowed": [
+    "bode"
+  ],
+  "bowes": [
+    "boes",
+    "bose"
+  ],
+  "bowl": [
+    "bole",
+    "boll"
+  ],
+  "bowled": [
+    "bold"
+  ],
+  "bowler": [
+    "bolar"
+  ],
+  "bowlers": [
+    "bolar's"
+  ],
+  "bowles": [
+    "boles",
+    "bolles",
+    "bolls"
+  ],
+  "bowling": [
+    "boling",
+    "bolling"
+  ],
+  "bowls": [
+    "boles",
+    "bolles",
+    "bolls"
+  ],
+  "bows": [
+    "boes",
+    "bose",
+    "boughs"
+  ],
+  "brewed": [
+    "brood"
+  ],
+  "brews": [
+    "bruise"
+  ],
+  "brood": [
+    "brewed"
+  ],
+  "brough": [
+    "brow"
+  ],
+  "brow": [
+    "brough"
+  ],
+  "bruise": [
+    "brews"
+  ],
+  "burgher": [
+    "berger"
+  ],
+  "burro": [
+    "burrow"
+  ],
+  "burros": [
+    "burrowes",
+    "burrows"
+  ],
+  "burrow": [
+    "boro",
+    "borough",
+    "burro"
+  ],
+  "burrowes": [
+    "boros",
+    "borough's",
+    "boroughs",
+    "burros"
+  ],
+  "burrows": [
+    "boros",
+    "borough's",
+    "boroughs",
+    "burros"
+  ],
+  "buy": [
+    "bae",
+    "by",
+    "bye"
+  ],
+  "by": [
+    "bae",
+    "buy",
+    "bye"
+  ],
+  "bye": [
+    "bae",
+    "buy",
+    "by"
+  ],
+  "c": [
+    "sea",
+    "see",
+    "si",
+    "sie"
+  ],
+  "ca": [
+    "ka"
+  ],
+  "cache": [
+    "cachet",
+    "cash"
+  ],
+  "cached": [
+    "cashed"
+  ],
+  "caches": [
+    "cashes"
+  ],
+  "cachet": [
+    "cache"
+  ],
+  "caching": [
+    "cashing"
+  ],
+  "cars": [
+    "cause",
+    "coz"
+  ],
+  "cash": [
+    "cache"
+  ],
+  "cashed": [
+    "cached"
+  ],
+  "cashes": [
+    "caches"
+  ],
+  "cashing": [
+    "caching"
+  ],
+  "catsup": [
+    "ketchup"
+  ],
+  "cause": [
+    "cars"
+  ],
+  "cay": [
+    "k",
+    "kay",
+    "quay"
+  ],
+  "cees": [
+    "sea's",
+    "seas",
+    "sees",
+    "seize",
+    "sies"
+  ],
+  "cents": [
+    "sense"
+  ],
+  "chaires": [
+    "share's",
+    "shares"
+  ],
+  "chaise": [
+    "shays",
+    "shea's"
+  ],
+  "chalk": [
+    "chock"
+  ],
+  "chao": [
+    "chow"
+  ],
+  "check": [
+    "cheque"
+  ],
+  "checks": [
+    "cheques"
+  ],
+  "cheque": [
+    "check"
+  ],
+  "cheques": [
+    "checks"
+  ],
+  "chews": [
+    "choose",
+    "tewes",
+    "tews"
+  ],
+  "chi": [
+    "kai"
+  ],
+  "chic": [
+    "sheik"
+  ],
+  "chock": [
+    "chalk"
+  ],
+  "choose": [
+    "chews",
+    "tewes",
+    "tews"
+  ],
+  "choral": [
+    "coral"
+  ],
+  "chorals": [
+    "corals"
+  ],
+  "chord": [
+    "cord"
+  ],
+  "chords": [
+    "cordes",
+    "cords"
+  ],
+  "chow": [
+    "chao"
+  ],
+  "chrome": [
+    "krome"
+  ],
+  "chute": [
+    "shoot"
+  ],
+  "chutes": [
+    "shoots",
+    "shutes"
+  ],
+  "cinque": [
+    "sink",
+    "sync"
+  ],
+  "citron's": [
+    "citron"
+  ],
+  "citron": [
+    "citron's"
+  ],
+  "clause": [
+    "claws"
+  ],
+  "claws": [
+    "clause"
+  ],
+  "cleek": [
+    "clique"
+  ],
+  "clews": [
+    "clues"
+  ],
+  "clicks": [
+    "cliques"
+  ],
+  "climbs": [
+    "climes"
+  ],
+  "climes": [
+    "climbs"
+  ],
+  "clique": [
+    "cleek"
+  ],
+  "cliques": [
+    "clicks"
+  ],
+  "close": [
+    "clothes"
+  ],
+  "clothes": [
+    "close"
+  ],
+  "clues": [
+    "clews"
+  ],
+  "cocco": [
+    "coco",
+    "cocoa",
+    "koko"
+  ],
+  "cocky": [
+    "khaki"
+  ],
+  "coco": [
+    "cocco",
+    "cocoa",
+    "koko"
+  ],
+  "cocoa": [
+    "cocco",
+    "coco",
+    "koko"
+  ],
+  "coe": [
+    "ko"
+  ],
+  "coif": [
+    "quaff"
+  ],
+  "collum": [
+    "column"
+  ],
+  "collums": [
+    "columns"
+  ],
+  "colonel's": [
+    "kernels"
+  ],
+  "colonel": [
+    "kernel"
+  ],
+  "colonels": [
+    "kernels"
+  ],
+  "column": [
+    "collum"
+  ],
+  "columns": [
+    "collums"
+  ],
+  "conch": [
+    "conk"
+  ],
+  "conk": [
+    "conch"
+  ],
+  "connection": [
+    "connexion"
+  ],
+  "connections": [
+    "connexions"
+  ],
+  "connexion": [
+    "connection"
+  ],
+  "connexions": [
+    "connections"
+  ],
+  "coo": [
+    "coup"
+  ],
+  "coombes": [
+    "coomes"
+  ],
+  "coombs": [
+    "coomes"
+  ],
+  "coomes": [
+    "coombes",
+    "coombs"
+  ],
+  "cor": [
+    "corps"
+  ],
+  "coral": [
+    "choral"
+  ],
+  "corals": [
+    "chorals"
+  ],
+  "cord": [
+    "chord"
+  ],
+  "cordes": [
+    "chords"
+  ],
+  "cords": [
+    "chords"
+  ],
+  "core": [
+    "corps"
+  ],
+  "cores": [
+    "corps"
+  ],
+  "corp's": [
+    "corporation's",
+    "corporations"
+  ],
+  "corp": [
+    "corporation"
+  ],
+  "corporation's": [
+    "corp's"
+  ],
+  "corporation": [
+    "corp"
+  ],
+  "corporations": [
+    "corp's"
+  ],
+  "corps": [
+    "cor",
+    "core",
+    "cores"
+  ],
+  "coto": [
+    "kowtow"
+  ],
+  "cough": [
+    "koff"
+  ],
+  "coup": [
+    "coo"
+  ],
+  "coz": [
+    "cars"
+  ],
+  "crew's": [
+    "cruise",
+    "cruse"
+  ],
+  "crewel": [
+    "cruel"
+  ],
+  "crewes": [
+    "cruise",
+    "cruse"
+  ],
+  "crews": [
+    "cruise",
+    "cruse"
+  ],
+  "cro": [
+    "crow"
+  ],
+  "crow": [
+    "cro"
+  ],
+  "cruel": [
+    "crewel"
+  ],
+  "cruise": [
+    "crew's",
+    "crewes",
+    "crews"
+  ],
+  "crum": [
+    "crumb"
+  ],
+  "crumb": [
+    "crum"
+  ],
+  "cruse": [
+    "crew's",
+    "crewes",
+    "crews"
+  ],
+  "cue": [
+    "q",
+    "queue"
+  ],
+  "cues": [
+    "queues"
+  ],
+  "cuing": [
+    "queuing"
+  ],
+  "czar": [
+    "tsar"
+  ],
+  "d": [
+    "de",
+    "dee",
+    "di"
+  ],
+  "dado": [
+    "dedo"
+  ],
+  "dae": [
+    "day",
+    "de",
+    "dey"
+  ],
+  "dah": [
+    "de"
+  ],
+  "dain": [
+    "deign"
+  ],
+  "daines": [
+    "deigns"
+  ],
+  "dains": [
+    "deigns"
+  ],
+  "dam's": [
+    "damns"
+  ],
+  "dam": [
+    "damn"
+  ],
+  "damme": [
+    "damn"
+  ],
+  "dammed": [
+    "damned"
+  ],
+  "damn": [
+    "dam",
+    "damme"
+  ],
+  "damned": [
+    "dammed"
+  ],
+  "damns": [
+    "dam's",
+    "dams"
+  ],
+  "dams": [
+    "damns"
+  ],
+  "danes": [
+    "deigns"
+  ],
+  "dao": [
+    "dow",
+    "tao"
+  ],
+  "day": [
+    "dae",
+    "de",
+    "dey"
+  ],
+  "de": [
+    "d",
+    "dae",
+    "dah",
+    "day",
+    "dee",
+    "dey",
+    "di"
+  ],
+  "dedo": [
+    "dado"
+  ],
+  "dee": [
+    "d",
+    "de",
+    "di"
+  ],
+  "deign": [
+    "dain"
+  ],
+  "deigns": [
+    "daines",
+    "dains",
+    "danes"
+  ],
+  "dew": [
+    "do",
+    "due"
+  ],
+  "dewing": [
+    "doing"
+  ],
+  "dews": [
+    "do's",
+    "dues"
+  ],
+  "dey": [
+    "dae",
+    "day",
+    "de"
+  ],
+  "di": [
+    "d",
+    "de",
+    "dee",
+    "die",
+    "dye"
+  ],
+  "die": [
+    "di",
+    "dye"
+  ],
+  "died": [
+    "dyed"
+  ],
+  "dietician": [
+    "dietitian"
+  ],
+  "dietitian": [
+    "dietician"
+  ],
+  "disabilities": [
+    "disability"
+  ],
+  "disability": [
+    "disabilities"
+  ],
+  "do's": [
+    "dews"
+  ],
+  "do": [
+    "dew",
+    "due"
+  ],
+  "doe": [
+    "dough"
+  ],
+  "doing": [
+    "dewing"
+  ],
+  "douche": [
+    "dush"
+  ],
+  "dough": [
+    "doe"
+  ],
+  "dour": [
+    "dower"
+  ],
+  "douse": [
+    "dowse"
+  ],
+  "dousing": [
+    "dowsing"
+  ],
+  "dow": [
+    "dao",
+    "tao"
+  ],
+  "dower": [
+    "dour"
+  ],
+  "dowse": [
+    "douse"
+  ],
+  "dowsing": [
+    "dousing"
+  ],
+  "draft's": [
+    "draughts"
+  ],
+  "draft": [
+    "draught"
+  ],
+  "drafts": [
+    "draughts"
+  ],
+  "draught": [
+    "draft"
+  ],
+  "draughts": [
+    "draft's",
+    "drafts"
+  ],
+  "drewes": [
+    "druse"
+  ],
+  "drews": [
+    "druse"
+  ],
+  "druse": [
+    "drewes",
+    "drews"
+  ],
+  "dud": [
+    "dudd"
+  ],
+  "dudd": [
+    "dud"
+  ],
+  "due": [
+    "dew",
+    "do"
+  ],
+  "dues": [
+    "dews"
+  ],
+  "dum": [
+    "dumb"
+  ],
+  "dumb": [
+    "dum"
+  ],
+  "dush": [
+    "douche"
+  ],
+  "dye": [
+    "di",
+    "die"
+  ],
+  "dyed": [
+    "died"
+  ],
+  "eave": [
+    "eve"
+  ],
+  "eight": [
+    "ate"
+  ],
+  "el": [
+    "ell",
+    "elle",
+    "l"
+  ],
+  "ell": [
+    "el",
+    "elle",
+    "l"
+  ],
+  "elle": [
+    "el",
+    "ell",
+    "l"
+  ],
+  "em": [
+    "m"
+  ],
+  "en": [
+    "n"
+  ],
+  "er": [
+    "are",
+    "err",
+    "or",
+    "ur"
+  ],
+  "ere": [
+    "aer",
+    "air",
+    "err",
+    "eyre",
+    "heir"
+  ],
+  "err": [
+    "aer",
+    "air",
+    "are",
+    "er",
+    "ere",
+    "eyre",
+    "heir",
+    "or",
+    "ur"
+  ],
+  "es": [
+    "ess",
+    "s"
+  ],
+  "ess": [
+    "es",
+    "s"
+  ],
+  "eve": [
+    "eave"
+  ],
+  "ewe": [
+    "u",
+    "yew",
+    "you"
+  ],
+  "ewes": [
+    "use",
+    "youse"
+  ],
+  "eye's": [
+    "ais",
+    "ayes",
+    "eyes"
+  ],
+  "eye": [
+    "ai",
+    "ay",
+    "aye",
+    "i"
+  ],
+  "eyed": [
+    "i'd",
+    "ide"
+  ],
+  "eyes": [
+    "ais",
+    "ayes",
+    "eye's"
+  ],
+  "eyre": [
+    "aer",
+    "air",
+    "ere",
+    "err",
+    "heir"
+  ],
+  "eyrie": [
+    "aerie",
+    "airy",
+    "ary"
+  ],
+  "fae": [
+    "fi",
+    "phi"
+  ],
+  "fain": [
+    "feign"
+  ],
+  "faro": [
+    "farrow"
+  ],
+  "farrow's": [
+    "pharos"
+  ],
+  "farrow": [
+    "faro"
+  ],
+  "fay": [
+    "fe",
+    "fey"
+  ],
+  "fe": [
+    "fay",
+    "fey"
+  ],
+  "fee": [
+    "fi"
+  ],
+  "feign": [
+    "fain"
+  ],
+  "fey": [
+    "fay",
+    "fe"
+  ],
+  "fi": [
+    "fae",
+    "fee",
+    "phi"
+  ],
+  "flew": [
+    "flu",
+    "flue"
+  ],
+  "floe": [
+    "flow"
+  ],
+  "flour": [
+    "flower"
+  ],
+  "flours": [
+    "flowers"
+  ],
+  "flow": [
+    "floe"
+  ],
+  "flower": [
+    "flour"
+  ],
+  "flowers": [
+    "flours"
+  ],
+  "flu": [
+    "flew"
+  ],
+  "flue": [
+    "flew"
+  ],
+  "foo": [
+    "fu",
+    "phu"
+  ],
+  "force": [
+    "fourths"
+  ],
+  "foreigner": [
+    "forerunner"
+  ],
+  "foreigners": [
+    "forerunners"
+  ],
+  "forerunner": [
+    "foreigner"
+  ],
+  "forerunners": [
+    "foreigners"
+  ],
+  "foul": [
+    "fowl"
+  ],
+  "fourths": [
+    "force"
+  ],
+  "fowl": [
+    "foul"
+  ],
+  "fu": [
+    "foo",
+    "phu"
+  ],
+  "fund": [
+    "pfund"
+  ],
+  "g": [
+    "gee"
+  ],
+  "gage": [
+    "gauge"
+  ],
+  "gau": [
+    "go"
+  ],
+  "gauge": [
+    "gage"
+  ],
+  "gean": [
+    "jean"
+  ],
+  "gee": [
+    "g"
+  ],
+  "gel": [
+    "jell"
+  ],
+  "gell": [
+    "jell"
+  ],
+  "gena": [
+    "jenna"
+  ],
+  "gene's": [
+    "jean's",
+    "jeanes",
+    "jeans"
+  ],
+  "gene": [
+    "jean"
+  ],
+  "genes": [
+    "jean's",
+    "jeanes",
+    "jeans"
+  ],
+  "gest": [
+    "jest"
+  ],
+  "gibe": [
+    "jibe"
+  ],
+  "gibes": [
+    "jibes"
+  ],
+  "ging": [
+    "jing"
+  ],
+  "gist": [
+    "just"
+  ],
+  "gnash": [
+    "nash"
+  ],
+  "gnat": [
+    "nat"
+  ],
+  "gnats": [
+    "nats"
+  ],
+  "gneiss": [
+    "nice"
+  ],
+  "gnome": [
+    "nome"
+  ],
+  "gnomes": [
+    "nome's"
+  ],
+  "gnu": [
+    "knew",
+    "new",
+    "nu"
+  ],
+  "go": [
+    "gau"
+  ],
+  "groan": [
+    "grown"
+  ],
+  "grown": [
+    "groan"
+  ],
+  "guy": [
+    "ngai"
+  ],
+  "ha": [
+    "hah"
+  ],
+  "haab": [
+    "hob"
+  ],
+  "had": [
+    "hadd"
+  ],
+  "hadd": [
+    "had"
+  ],
+  "hade": [
+    "heyd"
+  ],
+  "haff": [
+    "half"
+  ],
+  "haft's": [
+    "half's"
+  ],
+  "hafts": [
+    "half's"
+  ],
+  "hah": [
+    "ha"
+  ],
+  "haik": [
+    "hake"
+  ],
+  "hail": [
+    "hale"
+  ],
+  "hair": [
+    "haire",
+    "hare"
+  ],
+  "haire": [
+    "hair",
+    "hare"
+  ],
+  "hairy": [
+    "harry"
+  ],
+  "hake": [
+    "haik"
+  ],
+  "hale": [
+    "hail"
+  ],
+  "half's": [
+    "haft's",
+    "hafts"
+  ],
+  "half": [
+    "haff"
+  ],
+  "hall": [
+    "haul"
+  ],
+  "halve": [
+    "have"
+  ],
+  "halves": [
+    "haves"
+  ],
+  "halving": [
+    "having"
+  ],
+  "han's": [
+    "hands"
+  ],
+  "hands": [
+    "han's",
+    "hans"
+  ],
+  "handsome": [
+    "hansom"
+  ],
+  "hans": [
+    "hands"
+  ],
+  "hansom": [
+    "handsome"
+  ],
+  "hao": [
+    "hau",
+    "how",
+    "howe"
+  ],
+  "hare": [
+    "hair",
+    "haire"
+  ],
+  "harry": [
+    "hairy"
+  ],
+  "hat": [
+    "hatt"
+  ],
+  "hatt": [
+    "hat"
+  ],
+  "hau": [
+    "hao",
+    "how",
+    "howe"
+  ],
+  "haugh": [
+    "haw"
+  ],
+  "haul": [
+    "hall"
+  ],
+  "haus": [
+    "hause",
+    "house"
+  ],
+  "hause": [
+    "haus",
+    "house"
+  ],
+  "have": [
+    "halve"
+  ],
+  "haves": [
+    "halves"
+  ],
+  "having": [
+    "halving"
+  ],
+  "haw": [
+    "haugh"
+  ],
+  "hay": [
+    "hey"
+  ],
+  "hayes": [
+    "hays",
+    "haze",
+    "heys"
+  ],
+  "hays": [
+    "hayes",
+    "haze",
+    "heys"
+  ],
+  "haze": [
+    "hayes",
+    "hays",
+    "heys"
+  ],
+  "he's": [
+    "hees"
+  ],
+  "heal": [
+    "heel"
+  ],
+  "hear": [
+    "here"
+  ],
+  "heel": [
+    "heal"
+  ],
+  "hees": [
+    "he's"
+  ],
+  "heid": [
+    "hide"
+  ],
+  "height": [
+    "hight"
+  ],
+  "heir": [
+    "aer",
+    "air",
+    "ere",
+    "err",
+    "eyre"
+  ],
+  "here": [
+    "hear"
+  ],
+  "hero": [
+    "hiro"
+  ],
+  "hew": [
+    "hue",
+    "whew"
+  ],
+  "hewes": [
+    "hues",
+    "huse"
+  ],
+  "hews": [
+    "hues",
+    "huse"
+  ],
+  "hey": [
+    "hay"
+  ],
+  "heyd": [
+    "hade"
+  ],
+  "heys": [
+    "hayes",
+    "hays",
+    "haze"
+  ],
+  "hi": [
+    "high"
+  ],
+  "hide": [
+    "heid"
+  ],
+  "high": [
+    "hi"
+  ],
+  "higher": [
+    "hire"
+  ],
+  "hight": [
+    "height"
+  ],
+  "him": [
+    "hymn"
+  ],
+  "hire": [
+    "higher"
+  ],
+  "hiro": [
+    "hero"
+  ],
+  "hiss's": [
+    "hisses"
+  ],
+  "hisses": [
+    "hiss's"
+  ],
+  "ho's": [
+    "hoes",
+    "hose"
+  ],
+  "ho": [
+    "hoe",
+    "whoa"
+  ],
+  "hoar": [
+    "whore"
+  ],
+  "hob": [
+    "haab"
+  ],
+  "hoe": [
+    "ho",
+    "whoa"
+  ],
+  "hoes": [
+    "ho's",
+    "hose"
+  ],
+  "hoi": [
+    "hoy"
+  ],
+  "hole": [
+    "whole"
+  ],
+  "holes": [
+    "wholes"
+  ],
+  "hollo": [
+    "hollow"
+  ],
+  "hollow": [
+    "hollo"
+  ],
+  "holm": [
+    "home"
+  ],
+  "holmes": [
+    "home's",
+    "homes"
+  ],
+  "holy": [
+    "wholly"
+  ],
+  "home's": [
+    "holmes"
+  ],
+  "home": [
+    "holm"
+  ],
+  "homes": [
+    "holmes"
+  ],
+  "hose": [
+    "ho's",
+    "hoes"
+  ],
+  "hough": [
+    "huff"
+  ],
+  "houghs": [
+    "how's",
+    "howe's",
+    "howes"
+  ],
+  "hour": [
+    "our"
+  ],
+  "house's": [
+    "houses"
+  ],
+  "house": [
+    "haus",
+    "hause"
+  ],
+  "houses": [
+    "house's"
+  ],
+  "how's": [
+    "houghs"
+  ],
+  "how": [
+    "hao",
+    "hau",
+    "howe"
+  ],
+  "howe's": [
+    "houghs"
+  ],
+  "howe": [
+    "hao",
+    "hau",
+    "how"
+  ],
+  "howes": [
+    "houghs"
+  ],
+  "hoy": [
+    "hoi"
+  ],
+  "hue": [
+    "hew",
+    "whew"
+  ],
+  "hues": [
+    "hewes",
+    "hews",
+    "huse"
+  ],
+  "huff": [
+    "hough"
+  ],
+  "huse": [
+    "hewes",
+    "hews",
+    "hues"
+  ],
+  "hymn": [
+    "him"
+  ],
+  "hysterectomies": [
+    "hysterectomy"
+  ],
+  "hysterectomy": [
+    "hysterectomies"
+  ],
+  "i'd": [
+    "eyed",
+    "ide"
+  ],
+  "i'll": [
+    "aisle",
+    "isle"
+  ],
+  "i'm": [
+    "um"
+  ],
+  "i": [
+    "ai",
+    "ay",
+    "aye",
+    "eye"
+  ],
+  "ich": [
+    "itch"
+  ],
+  "ide": [
+    "eyed",
+    "i'd"
+  ],
+  "illes": [
+    "aisles",
+    "isles"
+  ],
+  "in": [
+    "inn"
+  ],
+  "indict": [
+    "indite"
+  ],
+  "indicted": [
+    "indited"
+  ],
+  "indite": [
+    "indict"
+  ],
+  "indited": [
+    "indicted"
+  ],
+  "inn": [
+    "in"
+  ],
+  "isle": [
+    "i'll"
+  ],
+  "isles": [
+    "ailes",
+    "illes"
+  ],
+  "issue's": [
+    "issues"
+  ],
+  "issues": [
+    "issue's"
+  ],
+  "itch": [
+    "ich"
+  ],
+  "j": [
+    "jay"
+  ],
+  "jam": [
+    "jamb"
+  ],
+  "jamb": [
+    "jam"
+  ],
+  "jay": [
+    "j"
+  ],
+  "jean's": [
+    "gene's",
+    "genes"
+  ],
+  "jean": [
+    "gean",
+    "gene"
+  ],
+  "jeanes": [
+    "gene's",
+    "genes"
+  ],
+  "jeans": [
+    "gene's",
+    "genes"
+  ],
+  "jell": [
+    "gel",
+    "gell"
+  ],
+  "jenna": [
+    "gena"
+  ],
+  "jest": [
+    "gest"
+  ],
+  "jewel": [
+    "joule"
+  ],
+  "jewels": [
+    "joules"
+  ],
+  "jibe": [
+    "gibe"
+  ],
+  "jibes": [
+    "gibes"
+  ],
+  "jing": [
+    "ging"
+  ],
+  "jo": [
+    "joe"
+  ],
+  "joe": [
+    "jo"
+  ],
+  "joule": [
+    "jewel"
+  ],
+  "joules": [
+    "jewels"
+  ],
+  "just": [
+    "gist"
+  ],
+  "k": [
+    "cay",
+    "kay",
+    "quay"
+  ],
+  "ka": [
+    "ca"
+  ],
+  "kai": [
+    "chi"
+  ],
+  "kay": [
+    "cay",
+    "k",
+    "quay"
+  ],
+  "kea": [
+    "key",
+    "quay"
+  ],
+  "kernel": [
+    "colonel"
+  ],
+  "kernels": [
+    "colonel's",
+    "colonels"
+  ],
+  "ketchup": [
+    "catsup"
+  ],
+  "key": [
+    "kea",
+    "quay"
+  ],
+  "khaki": [
+    "cocky"
+  ],
+  "kinds": [
+    "kines"
+  ],
+  "kines": [
+    "kinds"
+  ],
+  "knab": [
+    "nab"
+  ],
+  "knapper": [
+    "napper"
+  ],
+  "knave": [
+    "nave"
+  ],
+  "knead": [
+    "nead",
+    "need",
+    "nied"
+  ],
+  "kneading": [
+    "needing"
+  ],
+  "knee": [
+    "ne",
+    "nee",
+    "ni"
+  ],
+  "kneed": [
+    "nead",
+    "need",
+    "nied"
+  ],
+  "kneel": [
+    "neal"
+  ],
+  "knees": [
+    "neas",
+    "nees",
+    "neese",
+    "neis"
+  ],
+  "knew": [
+    "gnu",
+    "new",
+    "nu"
+  ],
+  "knick": [
+    "nick"
+  ],
+  "knicks": [
+    "nick's",
+    "nicks",
+    "nix"
+  ],
+  "knight's": [
+    "night's",
+    "nights"
+  ],
+  "knight": [
+    "night"
+  ],
+  "knightly": [
+    "nightly"
+  ],
+  "knights": [
+    "night's",
+    "nights"
+  ],
+  "knit": [
+    "nit"
+  ],
+  "knock": [
+    "nock"
+  ],
+  "knoll's": [
+    "nolls"
+  ],
+  "knoll": [
+    "noll"
+  ],
+  "knots": [
+    "nots"
+  ],
+  "knowed": [
+    "node"
+  ],
+  "knows": [
+    "no's",
+    "noes",
+    "nose"
+  ],
+  "ko": [
+    "coe"
+  ],
+  "koff": [
+    "cough"
+  ],
+  "koko": [
+    "cocco",
+    "coco",
+    "cocoa"
+  ],
+  "koto": [
+    "kowtow"
+  ],
+  "kowtow": [
+    "coto",
+    "koto"
+  ],
+  "krome": [
+    "chrome"
+  ],
+  "kuan": [
+    "kwan"
+  ],
+  "kwan": [
+    "kuan"
+  ],
+  "l": [
+    "el",
+    "ell",
+    "elle"
+  ],
+  "la": [
+    "law"
+  ],
+  "lai": [
+    "lie",
+    "ly",
+    "lye"
+  ],
+  "lam": [
+    "lamb"
+  ],
+  "lamb": [
+    "lam"
+  ],
+  "laugher": [
+    "locker"
+  ],
+  "laun": [
+    "lawn"
+  ],
+  "law": [
+    "la"
+  ],
+  "lawn": [
+    "laun"
+  ],
+  "lay": [
+    "lei",
+    "ley"
+  ],
+  "lea": [
+    "lee",
+    "li"
+  ],
+  "lech": [
+    "leck",
+    "lek"
+  ],
+  "leck": [
+    "lech"
+  ],
+  "ledger": [
+    "leger"
+  ],
+  "lee": [
+    "lea",
+    "li"
+  ],
+  "leger": [
+    "ledger"
+  ],
+  "lei": [
+    "lay",
+    "ley"
+  ],
+  "lek": [
+    "lech"
+  ],
+  "leu": [
+    "lew",
+    "lieu",
+    "loo",
+    "lue"
+  ],
+  "lew": [
+    "leu",
+    "lieu",
+    "loo",
+    "lue"
+  ],
+  "ley": [
+    "lay",
+    "lei"
+  ],
+  "li": [
+    "lea",
+    "lee"
+  ],
+  "lichen": [
+    "liken"
+  ],
+  "lichens": [
+    "likens"
+  ],
+  "licker": [
+    "liqueur",
+    "liquor"
+  ],
+  "lie": [
+    "lai",
+    "ly",
+    "lye"
+  ],
+  "lieu": [
+    "leu",
+    "lew",
+    "loo",
+    "lue"
+  ],
+  "liken": [
+    "lichen"
+  ],
+  "likens": [
+    "lichens"
+  ],
+  "lim": [
+    "limb"
+  ],
+  "limb": [
+    "lim"
+  ],
+  "liqueur": [
+    "licker"
+  ],
+  "liquor": [
+    "licker"
+  ],
+  "lo's": [
+    "lowes",
+    "lows"
+  ],
+  "lo": [
+    "low"
+  ],
+  "loader": [
+    "lowder"
+  ],
+  "loch": [
+    "lock"
+  ],
+  "lock": [
+    "loch"
+  ],
+  "locker": [
+    "laugher"
+  ],
+  "loo": [
+    "leu",
+    "lew",
+    "lieu",
+    "lue"
+  ],
+  "low": [
+    "lo"
+  ],
+  "lowder": [
+    "loader"
+  ],
+  "lowes": [
+    "lo's"
+  ],
+  "lows": [
+    "lo's"
+  ],
+  "lue": [
+    "leu",
+    "lew",
+    "lieu",
+    "loo"
+  ],
+  "ly": [
+    "lai",
+    "lie",
+    "lye"
+  ],
+  "lye": [
+    "lai",
+    "lie",
+    "ly"
+  ],
+  "m": [
+    "em"
+  ],
+  "maam": [
+    "mum"
+  ],
+  "machi": [
+    "maki"
+  ],
+  "mae": [
+    "may"
+  ],
+  "maki": [
+    "machi"
+  ],
+  "mao's": [
+    "mows"
+  ],
+  "mao": [
+    "mau"
+  ],
+  "marc": [
+    "marque"
+  ],
+  "marchman": [
+    "markman"
+  ],
+  "mark's": [
+    "marques"
+  ],
+  "mark": [
+    "marque"
+  ],
+  "markman": [
+    "marchman"
+  ],
+  "marks": [
+    "marques"
+  ],
+  "maro": [
+    "morrow"
+  ],
+  "marque": [
+    "marc",
+    "mark"
+  ],
+  "marquee": [
+    "marquis"
+  ],
+  "marques": [
+    "mark's",
+    "marks"
+  ],
+  "marquis": [
+    "marquee"
+  ],
+  "marrow": [
+    "mero"
+  ],
+  "marshal's": [
+    "martials"
+  ],
+  "marshal": [
+    "martial"
+  ],
+  "marshaled": [
+    "martialed"
+  ],
+  "marshals": [
+    "martials"
+  ],
+  "martial": [
+    "marshal"
+  ],
+  "martialed": [
+    "marshaled"
+  ],
+  "martials": [
+    "marshal's",
+    "marshals"
+  ],
+  "mau": [
+    "mao",
+    "mo",
+    "mow"
+  ],
+  "may": [
+    "mae"
+  ],
+  "me": [
+    "mi"
+  ],
+  "mero": [
+    "marrow",
+    "merrow"
+  ],
+  "merrow": [
+    "mero"
+  ],
+  "meuse": [
+    "mewes"
+  ],
+  "mewes": [
+    "meuse",
+    "muse"
+  ],
+  "mi": [
+    "me"
+  ],
+  "midst": [
+    "missed",
+    "mist"
+  ],
+  "missed": [
+    "midst"
+  ],
+  "mist": [
+    "midst"
+  ],
+  "mistress": [
+    "mistrusts"
+  ],
+  "mistrusts": [
+    "mistress"
+  ],
+  "mo": [
+    "mau",
+    "mow"
+  ],
+  "mode": [
+    "mowed"
+  ],
+  "moo": [
+    "mu"
+  ],
+  "moro": [
+    "morrow"
+  ],
+  "morrow": [
+    "maro",
+    "moro"
+  ],
+  "mow": [
+    "mau",
+    "mo"
+  ],
+  "mowed": [
+    "mode"
+  ],
+  "mows": [
+    "mao's"
+  ],
+  "mu": [
+    "moo"
+  ],
+  "mum": [
+    "maam"
+  ],
+  "muscle": [
+    "mussel"
+  ],
+  "muscles": [
+    "mussels"
+  ],
+  "muse": [
+    "mewes"
+  ],
+  "mussel": [
+    "muscle"
+  ],
+  "mussels": [
+    "muscles"
+  ],
+  "n": [
+    "en"
+  ],
+  "na": [
+    "naw"
+  ],
+  "nab": [
+    "knab"
+  ],
+  "napper": [
+    "knapper"
+  ],
+  "nash": [
+    "gnash"
+  ],
+  "nat": [
+    "gnat"
+  ],
+  "nats": [
+    "gnats"
+  ],
+  "nave": [
+    "knave"
+  ],
+  "naw": [
+    "na"
+  ],
+  "nay": [
+    "ne"
+  ],
+  "ne": [
+    "knee",
+    "nay",
+    "nee",
+    "ni"
+  ],
+  "nead": [
+    "knead",
+    "kneed"
+  ],
+  "neal": [
+    "kneel"
+  ],
+  "neas": [
+    "knees"
+  ],
+  "necks": [
+    "next"
+  ],
+  "nee": [
+    "knee",
+    "ne",
+    "ni"
+  ],
+  "need": [
+    "knead",
+    "kneed"
+  ],
+  "needing": [
+    "kneading"
+  ],
+  "nees": [
+    "knees"
+  ],
+  "neese": [
+    "knees"
+  ],
+  "neis": [
+    "knees"
+  ],
+  "new": [
+    "gnu",
+    "knew",
+    "nu"
+  ],
+  "next": [
+    "necks"
+  ],
+  "ngai": [
+    "guy"
+  ],
+  "ni": [
+    "knee",
+    "ne",
+    "nee"
+  ],
+  "nice": [
+    "gneiss"
+  ],
+  "nick's": [
+    "knicks"
+  ],
+  "nick": [
+    "knick"
+  ],
+  "nicks": [
+    "knicks"
+  ],
+  "nied": [
+    "knead",
+    "kneed"
+  ],
+  "nigh": [
+    "nye"
+  ],
+  "night's": [
+    "knight's",
+    "knights"
+  ],
+  "night": [
+    "knight"
+  ],
+  "nightly": [
+    "knightly"
+  ],
+  "nights": [
+    "knight's",
+    "knights"
+  ],
+  "nit": [
+    "knit"
+  ],
+  "nix": [
+    "knicks"
+  ],
+  "no's": [
+    "knows"
+  ],
+  "nock": [
+    "knock"
+  ],
+  "node": [
+    "knowed"
+  ],
+  "noes": [
+    "knows"
+  ],
+  "noll": [
+    "knoll"
+  ],
+  "nolls": [
+    "knoll's"
+  ],
+  "nome's": [
+    "gnomes"
+  ],
+  "nome": [
+    "gnome"
+  ],
+  "none": [
+    "nun"
+  ],
+  "nose": [
+    "knows"
+  ],
+  "nots": [
+    "knots"
+  ],
+  "nu": [
+    "gnu",
+    "knew",
+    "new"
+  ],
+  "nun": [
+    "none"
+  ],
+  "nye": [
+    "nigh"
+  ],
+  "o": [
+    "oh",
+    "ow",
+    "owe"
+  ],
+  "oak's": [
+    "ochs"
+  ],
+  "oakes": [
+    "ochs"
+  ],
+  "oaks": [
+    "ochs"
+  ],
+  "oaky": [
+    "oki"
+  ],
+  "oar": [
+    "or",
+    "ore"
+  ],
+  "ochs": [
+    "oak's",
+    "oakes",
+    "oaks",
+    "ox"
+  ],
+  "ode": [
+    "owed"
+  ],
+  "oh's": [
+    "ohs",
+    "ose",
+    "owes"
+  ],
+  "oh": [
+    "o",
+    "ow",
+    "owe"
+  ],
+  "ohs": [
+    "oh's",
+    "ose",
+    "owes"
+  ],
+  "oki": [
+    "oaky"
+  ],
+  "on": [
+    "aune"
+  ],
+  "one": [
+    "won"
+  ],
+  "or": [
+    "are",
+    "er",
+    "err",
+    "oar",
+    "ore",
+    "ur"
+  ],
+  "ora": [
+    "aura"
+  ],
+  "ore": [
+    "oar",
+    "or"
+  ],
+  "ose": [
+    "oh's",
+    "ohs",
+    "owes"
+  ],
+  "ought": [
+    "aught"
+  ],
+  "our": [
+    "ar",
+    "are",
+    "hour",
+    "r"
+  ],
+  "ow": [
+    "o",
+    "oh",
+    "owe"
+  ],
+  "owe": [
+    "o",
+    "oh",
+    "ow"
+  ],
+  "owed": [
+    "ode"
+  ],
+  "owes": [
+    "oh's",
+    "ohs",
+    "ose"
+  ],
+  "ox": [
+    "ochs"
+  ],
+  "p": [
+    "pea",
+    "pee"
+  ],
+  "pac's": [
+    "pacts"
+  ],
+  "packs": [
+    "pacts"
+  ],
+  "pacs": [
+    "pacts"
+  ],
+  "pacts": [
+    "pac's",
+    "packs",
+    "pacs",
+    "pax"
+  ],
+  "papa": [
+    "poppa"
+  ],
+  "pause": [
+    "paws"
+  ],
+  "paws": [
+    "pause"
+  ],
+  "pax": [
+    "pacts"
+  ],
+  "pea": [
+    "p",
+    "pee"
+  ],
+  "peak": [
+    "pique"
+  ],
+  "peaked": [
+    "piqued"
+  ],
+  "pech": [
+    "peck"
+  ],
+  "peck": [
+    "pech"
+  ],
+  "pee": [
+    "p",
+    "pea"
+  ],
+  "peek": [
+    "pique"
+  ],
+  "peeked": [
+    "piqued"
+  ],
+  "pew": [
+    "pugh"
+  ],
+  "pews": [
+    "pugh's",
+    "pughs"
+  ],
+  "pfund": [
+    "fund"
+  ],
+  "pharos": [
+    "farrow's"
+  ],
+  "phi": [
+    "fae",
+    "fi"
+  ],
+  "phu": [
+    "foo",
+    "fu"
+  ],
+  "pi": [
+    "pie"
+  ],
+  "pie": [
+    "pi"
+  ],
+  "pique": [
+    "peak",
+    "peek"
+  ],
+  "piqued": [
+    "peaked",
+    "peeked"
+  ],
+  "plack's": [
+    "plaques"
+  ],
+  "plack": [
+    "plaque"
+  ],
+  "plaque": [
+    "plack"
+  ],
+  "plaques": [
+    "plack's"
+  ],
+  "plough": [
+    "plow"
+  ],
+  "ploughed": [
+    "plowed"
+  ],
+  "ploughs": [
+    "plows"
+  ],
+  "plow": [
+    "plough"
+  ],
+  "plowed": [
+    "ploughed"
+  ],
+  "plows": [
+    "ploughs"
+  ],
+  "plum": [
+    "plumb"
+  ],
+  "plumb": [
+    "plum"
+  ],
+  "plumber": [
+    "plummer"
+  ],
+  "plummer": [
+    "plumber"
+  ],
+  "po": [
+    "poe",
+    "poh"
+  ],
+  "poe's": [
+    "pows"
+  ],
+  "poe": [
+    "po",
+    "poh"
+  ],
+  "poh": [
+    "po",
+    "poe"
+  ],
+  "poke": [
+    "polk"
+  ],
+  "pokes": [
+    "polk's"
+  ],
+  "polk's": [
+    "pokes"
+  ],
+  "polk": [
+    "poke"
+  ],
+  "pooh": [
+    "pu"
+  ],
+  "poppa": [
+    "papa"
+  ],
+  "pose": [
+    "pows"
+  ],
+  "pows": [
+    "poe's",
+    "pose"
+  ],
+  "psalter": [
+    "salter",
+    "saulter"
+  ],
+  "psalters": [
+    "salter's",
+    "salters"
+  ],
+  "psi": [
+    "sai",
+    "sigh"
+  ],
+  "pu": [
+    "pooh"
+  ],
+  "pugh's": [
+    "pews"
+  ],
+  "pugh": [
+    "pew"
+  ],
+  "pughs": [
+    "pews"
+  ],
+  "q": [
+    "cue",
+    "queue"
+  ],
+  "quaff": [
+    "coif"
+  ],
+  "quay": [
+    "cay",
+    "k",
+    "kay",
+    "kea",
+    "key"
+  ],
+  "queue": [
+    "cue",
+    "q"
+  ],
+  "queues": [
+    "cues"
+  ],
+  "queuing": [
+    "cuing"
+  ],
+  "r": [
+    "ar",
+    "are",
+    "our"
+  ],
+  "ra": [
+    "rah",
+    "raw"
+  ],
+  "rack": [
+    "wrack"
+  ],
+  "racked": [
+    "wracked"
+  ],
+  "racking": [
+    "wracking"
+  ],
+  "rah": [
+    "ra",
+    "raw"
+  ],
+  "rain": [
+    "reign"
+  ],
+  "rained": [
+    "reigned"
+  ],
+  "raines": [
+    "reigns"
+  ],
+  "raining": [
+    "reigning"
+  ],
+  "rains": [
+    "reigns"
+  ],
+  "raj": [
+    "rodge"
+  ],
+  "ranes": [
+    "reigns"
+  ],
+  "rap": [
+    "wrap"
+  ],
+  "rappe": [
+    "wrap"
+  ],
+  "rapped": [
+    "wrapped"
+  ],
+  "rapper": [
+    "wrapper"
+  ],
+  "rappers": [
+    "wrappers"
+  ],
+  "rapping": [
+    "wrapping"
+  ],
+  "raps": [
+    "wraps"
+  ],
+  "rapt": [
+    "wrapped"
+  ],
+  "rath": [
+    "wrath"
+  ],
+  "raw": [
+    "ra",
+    "rah"
+  ],
+  "ray": [
+    "re",
+    "rea"
+  ],
+  "re": [
+    "ray",
+    "rea",
+    "ree"
+  ],
+  "rea": [
+    "ray",
+    "re"
+  ],
+  "reck": [
+    "wreck"
+  ],
+  "ree": [
+    "re"
+  ],
+  "reek": [
+    "wreak"
+  ],
+  "reeking": [
+    "wreaking"
+  ],
+  "reeks": [
+    "wreaks"
+  ],
+  "refer": [
+    "rougher"
+  ],
+  "reign": [
+    "rain",
+    "rein"
+  ],
+  "reigned": [
+    "rained",
+    "reined"
+  ],
+  "reigning": [
+    "raining",
+    "reining"
+  ],
+  "reigns": [
+    "raines",
+    "rains",
+    "ranes",
+    "reines",
+    "reins"
+  ],
+  "rein": [
+    "reign"
+  ],
+  "reined": [
+    "reigned"
+  ],
+  "reines": [
+    "reigns"
+  ],
+  "reining": [
+    "reigning"
+  ],
+  "reins": [
+    "reigns"
+  ],
+  "reit": [
+    "wright",
+    "write"
+  ],
+  "reiter": [
+    "writer"
+  ],
+  "reits": [
+    "wright's",
+    "wrights",
+    "writes"
+  ],
+  "renne": [
+    "wren"
+  ],
+  "rest": [
+    "wrest"
+  ],
+  "rested": [
+    "wrested"
+  ],
+  "resting": [
+    "wresting"
+  ],
+  "rex": [
+    "wrecks"
+  ],
+  "rhea": [
+    "ria"
+  ],
+  "rho": [
+    "roe",
+    "row"
+  ],
+  "ria": [
+    "rhea"
+  ],
+  "right's": [
+    "wright's",
+    "wrights",
+    "writes"
+  ],
+  "right": [
+    "wright",
+    "write"
+  ],
+  "righter": [
+    "writer"
+  ],
+  "rights": [
+    "wright's",
+    "wrights",
+    "writes"
+  ],
+  "riley": [
+    "wryly"
+  ],
+  "ring": [
+    "wring"
+  ],
+  "ringe": [
+    "wring"
+  ],
+  "ringer": [
+    "wringer"
+  ],
+  "ringing": [
+    "wringing"
+  ],
+  "rist": [
+    "wrist"
+  ],
+  "rite's": [
+    "wright's",
+    "wrights",
+    "writes"
+  ],
+  "rite": [
+    "wright",
+    "write"
+  ],
+  "rites": [
+    "wright's",
+    "wrights",
+    "writes"
+  ],
+  "road": [
+    "rowed"
+  ],
+  "rode": [
+    "rowed"
+  ],
+  "rodge": [
+    "raj"
+  ],
+  "roe": [
+    "rho",
+    "row"
+  ],
+  "roed": [
+    "rowed"
+  ],
+  "roes": [
+    "row's",
+    "rowes",
+    "rows"
+  ],
+  "rohan": [
+    "rowan"
+  ],
+  "rose": [
+    "row's",
+    "rowes",
+    "rows"
+  ],
+  "rote": [
+    "wrote"
+  ],
+  "rough": [
+    "ruff"
+  ],
+  "rougher": [
+    "refer",
+    "ruffer"
+  ],
+  "roughing": [
+    "ruffing"
+  ],
+  "row's": [
+    "roes",
+    "rose"
+  ],
+  "row": [
+    "rho",
+    "roe"
+  ],
+  "rowan": [
+    "rohan"
+  ],
+  "rowed": [
+    "road",
+    "rode",
+    "roed"
+  ],
+  "rowes": [
+    "roes",
+    "rose"
+  ],
+  "rows": [
+    "roes",
+    "rose"
+  ],
+  "ruff": [
+    "rough"
+  ],
+  "ruffer": [
+    "rougher"
+  ],
+  "ruffing": [
+    "roughing"
+  ],
+  "rung": [
+    "wrung"
+  ],
+  "russel": [
+    "rustle"
+  ],
+  "rustle": [
+    "russel"
+  ],
+  "rye": [
+    "wry"
+  ],
+  "s": [
+    "es",
+    "ess"
+  ],
+  "saddling": [
+    "sandling"
+  ],
+  "sai": [
+    "psi",
+    "sigh"
+  ],
+  "salter's": [
+    "psalters"
+  ],
+  "salter": [
+    "psalter"
+  ],
+  "salters": [
+    "psalters"
+  ],
+  "sandling": [
+    "saddling"
+  ],
+  "sao": [
+    "sow"
+  ],
+  "sas": [
+    "sass"
+  ],
+  "sass": [
+    "sas"
+  ],
+  "sauce": [
+    "soss"
+  ],
+  "saulter": [
+    "psalter"
+  ],
+  "say": [
+    "se"
+  ],
+  "schilling's": [
+    "shillings"
+  ],
+  "schilling": [
+    "shilling"
+  ],
+  "schillings": [
+    "shillings"
+  ],
+  "schone": [
+    "shone",
+    "shown"
+  ],
+  "schuh": [
+    "shoe",
+    "shoo"
+  ],
+  "se": [
+    "say"
+  ],
+  "sea's": [
+    "cees",
+    "seas",
+    "sees",
+    "seize",
+    "sies"
+  ],
+  "sea": [
+    "c",
+    "see",
+    "si",
+    "sie"
+  ],
+  "seas": [
+    "cees",
+    "sea's",
+    "sees",
+    "seize",
+    "sies"
+  ],
+  "see": [
+    "c",
+    "sea",
+    "si",
+    "sie"
+  ],
+  "sees": [
+    "cees",
+    "sea's",
+    "seas",
+    "seize",
+    "sies"
+  ],
+  "seize": [
+    "cees",
+    "sea's",
+    "seas",
+    "sees",
+    "sies"
+  ],
+  "sense": [
+    "cents"
+  ],
+  "sew": [
+    "so"
+  ],
+  "sha": [
+    "shah"
+  ],
+  "shah": [
+    "sha"
+  ],
+  "share's": [
+    "chaires"
+  ],
+  "shares": [
+    "chaires"
+  ],
+  "shaul": [
+    "shawl"
+  ],
+  "shawl": [
+    "shaul"
+  ],
+  "shay": [
+    "shea"
+  ],
+  "shays": [
+    "chaise",
+    "shea's"
+  ],
+  "she": [
+    "shi",
+    "shih",
+    "xi"
+  ],
+  "shea's": [
+    "chaise",
+    "shays"
+  ],
+  "shea": [
+    "shay"
+  ],
+  "sheik": [
+    "chic"
+  ],
+  "shi": [
+    "she",
+    "shih",
+    "xi"
+  ],
+  "shih": [
+    "she",
+    "shi",
+    "xi"
+  ],
+  "shilling": [
+    "schilling"
+  ],
+  "shillings": [
+    "schilling's",
+    "schillings"
+  ],
+  "shoe's": [
+    "shoes"
+  ],
+  "shoe": [
+    "schuh",
+    "shoo"
+  ],
+  "shoes": [
+    "shoe's"
+  ],
+  "shone": [
+    "schone",
+    "shown"
+  ],
+  "shoo": [
+    "schuh",
+    "shoe"
+  ],
+  "shoot": [
+    "chute"
+  ],
+  "shoots": [
+    "chutes"
+  ],
+  "shown": [
+    "schone",
+    "shone"
+  ],
+  "shutes": [
+    "chutes"
+  ],
+  "si": [
+    "c",
+    "sea",
+    "see",
+    "sie"
+  ],
+  "sie": [
+    "c",
+    "sea",
+    "see",
+    "si"
+  ],
+  "sies": [
+    "cees",
+    "sea's",
+    "seas",
+    "sees",
+    "seize"
+  ],
+  "sigh": [
+    "psi",
+    "sai"
+  ],
+  "sighs": [
+    "size"
+  ],
+  "sign's": [
+    "sines"
+  ],
+  "sign": [
+    "sine"
+  ],
+  "signs": [
+    "sines"
+  ],
+  "sine": [
+    "sign"
+  ],
+  "sines": [
+    "sign's",
+    "signs"
+  ],
+  "sing's": [
+    "singh's"
+  ],
+  "sing": [
+    "singh"
+  ],
+  "singh's": [
+    "sing's",
+    "sings"
+  ],
+  "singh": [
+    "sing"
+  ],
+  "sings": [
+    "singh's"
+  ],
+  "sink": [
+    "cinque"
+  ],
+  "size": [
+    "sighs"
+  ],
+  "sloe": [
+    "slow"
+  ],
+  "slow": [
+    "sloe"
+  ],
+  "so's": [
+    "sows"
+  ],
+  "so": [
+    "sew",
+    "sow"
+  ],
+  "soard": [
+    "sword"
+  ],
+  "soared": [
+    "sword"
+  ],
+  "sol": [
+    "sowle"
+  ],
+  "sole": [
+    "sowle"
+  ],
+  "soles": [
+    "sowles"
+  ],
+  "soss": [
+    "sauce"
+  ],
+  "soul": [
+    "sowle"
+  ],
+  "souls": [
+    "sowles"
+  ],
+  "sous": [
+    "sues"
+  ],
+  "sovereign": [
+    "sovran"
+  ],
+  "sovereigns": [
+    "sovran's",
+    "sovrans"
+  ],
+  "sovran's": [
+    "sovereigns"
+  ],
+  "sovran": [
+    "sovereign"
+  ],
+  "sovrans": [
+    "sovereigns"
+  ],
+  "sow": [
+    "sao",
+    "so"
+  ],
+  "sowle": [
+    "sol",
+    "sole",
+    "soul"
+  ],
+  "sowles": [
+    "soles",
+    "souls"
+  ],
+  "sows": [
+    "so's"
+  ],
+  "stewed": [
+    "stude"
+  ],
+  "stude": [
+    "stewed"
+  ],
+  "subtle": [
+    "suttle"
+  ],
+  "suede": [
+    "swayed"
+  ],
+  "sues": [
+    "sous"
+  ],
+  "suite": [
+    "sweet"
+  ],
+  "suites": [
+    "sweets"
+  ],
+  "suttle": [
+    "subtle"
+  ],
+  "swayed": [
+    "suede"
+  ],
+  "sweet": [
+    "suite"
+  ],
+  "sweets": [
+    "suites"
+  ],
+  "sword": [
+    "soard",
+    "soared"
+  ],
+  "sync": [
+    "cinque"
+  ],
+  "t": [
+    "te",
+    "tea",
+    "tee",
+    "ti"
+  ],
+  "tableau": [
+    "tableaux"
+  ],
+  "tableaux": [
+    "tableau"
+  ],
+  "tad": [
+    "tadd"
+  ],
+  "tadd": [
+    "tad"
+  ],
+  "tae": [
+    "tai",
+    "tay",
+    "tie",
+    "tye"
+  ],
+  "tai": [
+    "tae",
+    "tie",
+    "tye"
+  ],
+  "tait": [
+    "tate"
+  ],
+  "tao": [
+    "dao",
+    "dow"
+  ],
+  "tate": [
+    "tait"
+  ],
+  "taught": [
+    "taut"
+  ],
+  "taut": [
+    "taught"
+  ],
+  "tay": [
+    "tae"
+  ],
+  "te": [
+    "t",
+    "tea",
+    "tee",
+    "ti"
+  ],
+  "tea": [
+    "t",
+    "te",
+    "tee",
+    "ti"
+  ],
+  "teat": [
+    "teet"
+  ],
+  "tec": [
+    "tech"
+  ],
+  "tech's": [
+    "teck's"
+  ],
+  "tech": [
+    "tec",
+    "teck"
+  ],
+  "techs": [
+    "teck's"
+  ],
+  "teck's": [
+    "tech's",
+    "techs"
+  ],
+  "teck": [
+    "tech"
+  ],
+  "tee": [
+    "t",
+    "te",
+    "tea",
+    "ti"
+  ],
+  "teet": [
+    "teat"
+  ],
+  "tern": [
+    "ternes",
+    "terns",
+    "turns"
+  ],
+  "ternes": [
+    "tern"
+  ],
+  "terns": [
+    "tern"
+  ],
+  "tew": [
+    "to",
+    "too",
+    "tu",
+    "tue"
+  ],
+  "tewes": [
+    "chews",
+    "choose"
+  ],
+  "tews": [
+    "chews",
+    "choose"
+  ],
+  "the": [
+    "thee"
+  ],
+  "thee": [
+    "the"
+  ],
+  "tho": [
+    "though"
+  ],
+  "though": [
+    "tho"
+  ],
+  "threw": [
+    "through"
+  ],
+  "throes": [
+    "throws"
+  ],
+  "throne": [
+    "thrown"
+  ],
+  "through": [
+    "threw"
+  ],
+  "thrown": [
+    "throne"
+  ],
+  "throws": [
+    "throes"
+  ],
+  "ti": [
+    "t",
+    "te",
+    "tea",
+    "tee"
+  ],
+  "tide": [
+    "tied"
+  ],
+  "tie": [
+    "tae",
+    "tai",
+    "tye"
+  ],
+  "tied": [
+    "tide"
+  ],
+  "to": [
+    "tew",
+    "too",
+    "tu",
+    "tue",
+    "two"
+  ],
+  "toad": [
+    "toed",
+    "towed"
+  ],
+  "tod": [
+    "todd"
+  ],
+  "todd": [
+    "tod"
+  ],
+  "toe": [
+    "tow"
+  ],
+  "toed": [
+    "toad",
+    "towed"
+  ],
+  "toeing": [
+    "towing"
+  ],
+  "toes": [
+    "tows"
+  ],
+  "too": [
+    "tew",
+    "to",
+    "tu",
+    "tue",
+    "two"
+  ],
+  "tough": [
+    "tuff"
+  ],
+  "toughed": [
+    "tuft"
+  ],
+  "tow": [
+    "toe"
+  ],
+  "towed": [
+    "toad",
+    "toed"
+  ],
+  "towing": [
+    "toeing"
+  ],
+  "tows": [
+    "toes"
+  ],
+  "tsar": [
+    "czar"
+  ],
+  "tu": [
+    "tew",
+    "to",
+    "too",
+    "tue",
+    "two"
+  ],
+  "tue": [
+    "tew",
+    "to",
+    "too",
+    "tu",
+    "two"
+  ],
+  "tuff": [
+    "tough"
+  ],
+  "tuft": [
+    "toughed"
+  ],
+  "turbo": [
+    "turbot"
+  ],
+  "turbot": [
+    "turbo"
+  ],
+  "turns": [
+    "tern"
+  ],
+  "two": [
+    "to",
+    "too",
+    "tu",
+    "tue"
+  ],
+  "tye": [
+    "tae",
+    "tai",
+    "tie"
+  ],
+  "u": [
+    "ewe",
+    "yew",
+    "you"
+  ],
+  "um": [
+    "i'm"
+  ],
+  "un": [
+    "an"
+  ],
+  "ur": [
+    "are",
+    "er",
+    "err",
+    "or"
+  ],
+  "ure": [
+    "you're"
+  ],
+  "use": [
+    "ewes",
+    "yew's",
+    "yous",
+    "youse"
+  ],
+  "v": [
+    "vee"
+  ],
+  "vee": [
+    "v"
+  ],
+  "wa": [
+    "wah"
+  ],
+  "wah": [
+    "wa"
+  ],
+  "waive": [
+    "wave"
+  ],
+  "walk": [
+    "wok"
+  ],
+  "wave": [
+    "waive"
+  ],
+  "way": [
+    "weigh",
+    "wey",
+    "whey",
+    "wy"
+  ],
+  "we've": [
+    "weave"
+  ],
+  "we": [
+    "wee"
+  ],
+  "weave": [
+    "we've"
+  ],
+  "wee": [
+    "we"
+  ],
+  "weigh": [
+    "way",
+    "wey",
+    "whey",
+    "wy"
+  ],
+  "wey": [
+    "way",
+    "weigh",
+    "whey",
+    "wy"
+  ],
+  "whew": [
+    "hew",
+    "hue",
+    "whoo",
+    "woo"
+  ],
+  "whey": [
+    "way",
+    "weigh",
+    "wey",
+    "wy"
+  ],
+  "whistle": [
+    "wissel"
+  ],
+  "whoa": [
+    "ho",
+    "hoe",
+    "wo",
+    "woe"
+  ],
+  "whole": [
+    "hole"
+  ],
+  "wholes": [
+    "holes"
+  ],
+  "wholly": [
+    "holy"
+  ],
+  "whoo": [
+    "whew",
+    "woo"
+  ],
+  "whore": [
+    "hoar"
+  ],
+  "why": [
+    "wye",
+    "y"
+  ],
+  "wissel": [
+    "whistle"
+  ],
+  "wo": [
+    "whoa",
+    "woe"
+  ],
+  "woe": [
+    "whoa",
+    "wo"
+  ],
+  "wok": [
+    "walk"
+  ],
+  "won": [
+    "one"
+  ],
+  "woo": [
+    "whew",
+    "whoo"
+  ],
+  "wood": [
+    "would"
+  ],
+  "would": [
+    "wood"
+  ],
+  "wrack": [
+    "rack"
+  ],
+  "wracked": [
+    "racked"
+  ],
+  "wracking": [
+    "racking"
+  ],
+  "wrap": [
+    "rap",
+    "rappe"
+  ],
+  "wrapped": [
+    "rapped",
+    "rapt"
+  ],
+  "wrapper": [
+    "rapper"
+  ],
+  "wrappers": [
+    "rappers"
+  ],
+  "wrapping": [
+    "rapping"
+  ],
+  "wraps": [
+    "raps"
+  ],
+  "wrath": [
+    "rath"
+  ],
+  "wreak": [
+    "reek"
+  ],
+  "wreaking": [
+    "reeking"
+  ],
+  "wreaks": [
+    "reeks"
+  ],
+  "wreck": [
+    "reck"
+  ],
+  "wrecks": [
+    "rex"
+  ],
+  "wren": [
+    "renne"
+  ],
+  "wrest": [
+    "rest"
+  ],
+  "wrested": [
+    "rested"
+  ],
+  "wresting": [
+    "resting"
+  ],
+  "wright's": [
+    "reits",
+    "right's",
+    "rights",
+    "rite's",
+    "rites"
+  ],
+  "wright": [
+    "reit",
+    "right",
+    "rite"
+  ],
+  "wrights": [
+    "reits",
+    "right's",
+    "rights",
+    "rite's",
+    "rites"
+  ],
+  "wring": [
+    "ring",
+    "ringe"
+  ],
+  "wringer": [
+    "ringer"
+  ],
+  "wringing": [
+    "ringing"
+  ],
+  "wrist": [
+    "rist"
+  ],
+  "write": [
+    "reit",
+    "right",
+    "rite"
+  ],
+  "writer": [
+    "reiter",
+    "righter"
+  ],
+  "writes": [
+    "reits",
+    "right's",
+    "rights",
+    "rite's",
+    "rites"
+  ],
+  "wrote": [
+    "rote"
+  ],
+  "wrung": [
+    "rung"
+  ],
+  "wry": [
+    "rye"
+  ],
+  "wryly": [
+    "riley"
+  ],
+  "wy": [
+    "way",
+    "weigh",
+    "wey",
+    "whey"
+  ],
+  "wye": [
+    "why",
+    "y"
+  ],
+  "xi": [
+    "she",
+    "shi",
+    "shih"
+  ],
+  "y": [
+    "why",
+    "wye"
+  ],
+  "ya": [
+    "yah"
+  ],
+  "yah": [
+    "ya"
+  ],
+  "yap": [
+    "yapp"
+  ],
+  "yapp": [
+    "yap"
+  ],
+  "ye": [
+    "yee"
+  ],
+  "yee": [
+    "ye"
+  ],
+  "yew's": [
+    "use",
+    "youse"
+  ],
+  "yew": [
+    "ewe",
+    "u",
+    "you"
+  ],
+  "yo": [
+    "yoe"
+  ],
+  "yoe": [
+    "yo"
+  ],
+  "yoke": [
+    "yolk"
+  ],
+  "yokes": [
+    "yolks"
+  ],
+  "yolk": [
+    "yoke"
+  ],
+  "yolks": [
+    "yokes"
+  ],
+  "yore": [
+    "your"
+  ],
+  "you'll": [
+    "yule"
+  ],
+  "you're": [
+    "ure",
+    "your"
+  ],
+  "you": [
+    "ewe",
+    "u",
+    "yew"
+  ],
+  "your": [
+    "yore",
+    "you're"
+  ],
+  "yous": [
+    "use"
+  ],
+  "youse": [
+    "ewes",
+    "use",
+    "yew's"
+  ],
+  "yule": [
+    "you'll"
+  ],
+  "z": [
+    "zee"
+  ],
+  "zee": [
+    "z"
+  ],
+  "zoo's": [
+    "zoos"
+  ],
+  "zoos": [
+    "zoo's"
+  ]
+}

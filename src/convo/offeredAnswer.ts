@@ -1,3 +1,4 @@
+import HOMOPHONES from "./homophones.json";
 import type { Sentence } from "./compose";
 import { foldAccents, NEGATION_TOKENS, tokenizeInput } from "./normalize";
 import { soundKey } from "./soundalike";
@@ -34,6 +35,8 @@ export function offeredWordsSoundAlike(heard: string, model: string, spanish: bo
     const key = spanishSoundKey(model);
     return key.length >= 2 && spanishSoundKey(heard) === key;
   }
+  // Exact CMU homophones retain evidence lost by short or differently spelled sound keys.
+  if ((HOMOPHONES as Record<string, string[]>)[model]?.includes?.(heard)) return true;
   // An unstressed article can be segmented with a stop by the recognizer.
   if (model === "a" && /^a[dt]$/.test(heard)) return true;
   const h = foldAccents(heard).replace(/'/g, ""), m = foldAccents(model).replace(/'/g, "");

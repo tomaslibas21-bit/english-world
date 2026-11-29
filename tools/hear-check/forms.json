@@ -1,0 +1,398 @@
+[
+  {
+    "situation": "x10-loteria",
+    "option": "lt_c_gallo",
+    "form": "el gayo",
+    "evidence": "Mexican ll/y lexical homophone; gayo is a real Spanish dictionary word."
+  },
+  {
+    "situation": "p29-landlord",
+    "intent": "thanks_rita",
+    "pattern": "gracias dona nupita #h:thanks_rita",
+    "evidence": "Full-context standalone Whisper, l/n substitution in Doña Lupita"
+  },
+  {
+    "situation": "s72-cafe",
+    "option": "bs_a_price_1",
+    "form": "son 50 pesos",
+    "evidence": "Full-context Whisper digit rendering; exact monetary amount"
+  },
+  {
+    "situation": "s72-cafe",
+    "option": "bs_a_price_1",
+    "form": "son 50",
+    "evidence": "Full-context Whisper digit rendering; exact monetary amount"
+  },
+  {
+    "situation": "s72-cafe",
+    "option": "bs_a_price_2",
+    "form": "son 60 pesos",
+    "evidence": "Full-context Whisper digit rendering; exact monetary amount"
+  },
+  {
+    "situation": "s72-cafe",
+    "option": "bs_a_price_2",
+    "form": "son 60",
+    "evidence": "Full-context Whisper digit rendering; exact monetary amount"
+  },
+  {
+    "situation": "s72-cafe",
+    "option": "bs_a_price_3",
+    "form": "son 75 pesos",
+    "evidence": "Full-context Whisper digit rendering; exact monetary amount"
+  },
+  {
+    "situation": "s72-cafe",
+    "option": "bs_a_price_3",
+    "form": "son 75",
+    "evidence": "Full-context Whisper digit rendering; exact monetary amount"
+  },
+  {
+    "situation": "s72-cafe",
+    "option": "bs_a_price_4",
+    "form": "son 40 pesos",
+    "evidence": "Full-context Whisper digit rendering; exact monetary amount"
+  },
+  {
+    "situation": "s72-cafe",
+    "option": "bs_a_price_4",
+    "form": "son 40",
+    "evidence": "Full-context Whisper digit rendering; exact monetary amount"
+  },
+  {
+    "situation": "s72-cafe",
+    "option": "bs_a_price_5",
+    "form": "son 95 pesos",
+    "evidence": "Full-context Whisper digit rendering; exact monetary amount"
+  },
+  {
+    "situation": "s72-cafe",
+    "option": "bs_a_price_5",
+    "form": "son 95",
+    "evidence": "Full-context Whisper digit rendering; exact monetary amount"
+  },
+  {
+    "situation": "s72-cafe",
+    "option": "bs_a_price_6",
+    "form": "son 65 pesos",
+    "evidence": "Full-context Whisper digit rendering; exact monetary amount"
+  },
+  {
+    "situation": "s72-cafe",
+    "option": "bs_a_price_6",
+    "form": "son 65",
+    "evidence": "Full-context Whisper digit rendering; exact monetary amount"
+  },
+  {
+    "situation": "x10-loteria",
+    "option": "lt_c_violoncello",
+    "form": "el violonchelo",
+    "evidence": "Standard Spanish spelling heard in individual and packed Whisper; content spelling noted in category c"
+  },
+  {
+    "situation": "x10-loteria",
+    "option": "lt_c_violoncello",
+    "form": "violonchelo",
+    "evidence": "Standard Spanish spelling heard in individual and packed Whisper; content spelling noted in category c"
+  },
+  {
+    "situation": "p27-meeting",
+    "intent": "give_reason",
+    "pattern": "con todo respeto no lo tengo tan claro todavia no esta aprobada #c_test #h:not_clear",
+    "evidence": "Individual full-context Whisper: probada → aprobada, one initial phoneme; full wording and both negations retained."
+  },
+  {
+    "situation": "x11-billar",
+    "option": "call:5",
+    "form": "las cinco",
+    "evidence": "Full-context Whisper inserts /s/ before cinco; ball number and pocket remain exact."
+  },
+  {
+    "situation": "s72-cafe",
+    "option": "bs_a_price_1",
+    "form": "son $50 pesos",
+    "evidence": "Full-context Whisper currency notation; exact amount."
+  },
+  {
+    "situation": "s72-cafe",
+    "option": "bs_a_price_2",
+    "form": "son $60 pesos",
+    "evidence": "Full-context Whisper currency notation; exact amount."
+  },
+  {
+    "situation": "s72-cafe",
+    "option": "bs_a_price_3",
+    "form": "son $75 pesos",
+    "evidence": "Full-context Whisper currency notation; exact amount."
+  },
+  {
+    "situation": "s72-cafe",
+    "option": "bs_a_price_4",
+    "form": "son $40 pesos",
+    "evidence": "Full-context Whisper currency notation; exact amount."
+  },
+  {
+    "situation": "s72-cafe",
+    "option": "bs_a_price_5",
+    "form": "son $95 pesos",
+    "evidence": "Full-context Whisper currency notation; exact amount."
+  },
+  {
+    "situation": "s72-cafe",
+    "option": "bs_a_price_6",
+    "form": "son $65 pesos",
+    "evidence": "Full-context Whisper currency notation; exact amount."
+  },
+  {
+    "situation": "x10-loteria",
+    "option": "lt_c_cazo",
+    "form": "el caso",
+    "evidence": "Full-context Whisper: cazo/caso are Mexican Spanish homophones."
+  },
+  {
+    "situation": "x10-loteria",
+    "option": "lt_c_cazo",
+    "form": "caso",
+    "evidence": "Full-context Whisper: cazo/caso are Mexican Spanish homophones."
+  },
+  {
+    "situation": "x11-billar",
+    "option": "call:6",
+    "form": "la a6",
+    "evidence": "Full-context Whisper A6 rendering of la seis; preserves the exact ball number and pocket."
+  },
+  {
+    "situation": "s72-cafe",
+    "option": "bs_a_hi",
+    "form": "buena que le preparo",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant of the complete offered greeting."
+  },
+  {
+    "situation": "s72-cafe",
+    "option": "bs_a_price_1",
+    "form": "son cincuenta peso",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant; the exact price is retained."
+  },
+  {
+    "situation": "s72-cafe",
+    "option": "bs_a_price_2",
+    "form": "son sesenta peso",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant; the exact price is retained."
+  },
+  {
+    "situation": "s72-cafe",
+    "option": "bs_a_price_3",
+    "form": "son setenta y cinco peso",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant; the exact price is retained."
+  },
+  {
+    "situation": "s72-cafe",
+    "option": "bs_a_price_4",
+    "form": "son cuarenta peso",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant; the exact price is retained."
+  },
+  {
+    "situation": "s72-cafe",
+    "option": "bs_a_price_5",
+    "form": "son noventa y cinco peso",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant; the exact price is retained."
+  },
+  {
+    "situation": "s72-cafe",
+    "option": "bs_a_price_6",
+    "form": "son sesenta y cinco peso",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant; the exact price is retained."
+  },
+  {
+    "situation": "s66-taxi",
+    "option": "tx_r1_a_fare",
+    "form": "son siento veinte pesos",
+    "evidence": "Real-word dictionary stress variant: Mexican homophone or final /s/ deletion; exact offered fare retained."
+  },
+  {
+    "situation": "s66-taxi",
+    "option": "tx_r1_a_fare",
+    "form": "son ciento veinte peso",
+    "evidence": "Real-word dictionary stress variant: Mexican homophone or final /s/ deletion; exact offered fare retained."
+  },
+  {
+    "situation": "s66-taxi",
+    "option": "tx_r2_a_fare",
+    "form": "son sien pesos",
+    "evidence": "Real-word dictionary stress variant: Mexican homophone or final /s/ deletion; exact offered fare retained."
+  },
+  {
+    "situation": "s66-taxi",
+    "option": "tx_r2_a_fare",
+    "form": "son cien peso",
+    "evidence": "Real-word dictionary stress variant: Mexican homophone or final /s/ deletion; exact offered fare retained."
+  },
+  {
+    "situation": "x12-album",
+    "option": "pw_a_here",
+    "form": "claro aquí tiene",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant of the complete offered option."
+  },
+  {
+    "situation": "x11-billar",
+    "option": "h_lisas",
+    "form": "la lisas por favor",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant; solids retained."
+  },
+  {
+    "situation": "x14-cenote",
+    "option": "see_yes",
+    "form": "sí, lo veo",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant of the offered fish-visibility answer; no count changed."
+  },
+  {
+    "situation": "x10-loteria",
+    "option": "lt_c_bota",
+    "form": "la vota",
+    "evidence": "Real-word dictionary stress variant: Mexican b/v homophone or final /s/ deletion; no other offered card has this wording."
+  },
+  {
+    "situation": "x10-loteria",
+    "option": "lt_c_bota",
+    "form": "vota",
+    "evidence": "Real-word dictionary stress variant: Mexican b/v homophone or final /s/ deletion; no other offered card has this wording."
+  },
+  {
+    "situation": "x10-loteria",
+    "option": "lt_c_jaras",
+    "form": "la jaras",
+    "evidence": "Real-word dictionary stress variant: Mexican b/v homophone or final /s/ deletion; no other offered card has this wording."
+  },
+  {
+    "situation": "p26-complaint",
+    "intent": "either_ctx",
+    "pattern": "cualquiera de lo dos",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant of the complete offered line; original intent tags retained."
+  },
+  {
+    "situation": "p27-meeting",
+    "intent": "offer_alt",
+    "pattern": "dejemos la página vieja un me #w4 #a_backup",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant of the complete offered line; original intent tags retained."
+  },
+  {
+    "situation": "p27-meeting",
+    "intent": "offer_alt",
+    "pattern": "y si dejamos la página vieja un me #w4 #a_backup #h:what_if",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant of the complete offered line; original intent tags retained."
+  },
+  {
+    "situation": "p27-meeting",
+    "intent": "counter_offer",
+    "pattern": "qué tal un me #w4 #h:counter_weeks",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant of the complete offered line; original intent tags retained."
+  },
+  {
+    "situation": "p27-meeting",
+    "intent": "offer_alt",
+    "pattern": "y si le avisamos a los clientes primero #a_inform #h:what_if",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant of the complete offered line; original intent tags retained."
+  },
+  {
+    "situation": "p27-meeting",
+    "intent": "offer_alt",
+    "pattern": "y si les avisamos a lo clientes primero #a_inform #h:what_if",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant of the complete offered line; original intent tags retained."
+  },
+  {
+    "situation": "p27-meeting",
+    "intent": "offer_alt",
+    "pattern": "qué o parece si la lanzamos como beta #a_beta",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant of the complete offered line; original intent tags retained."
+  },
+  {
+    "situation": "p27-meeting",
+    "intent": "offer_alt",
+    "pattern": "y si arreglamos lo errores primero #a_fix #h:what_if",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant of the complete offered line; original intent tags retained."
+  },
+  {
+    "situation": "p28-kitchen",
+    "intent": "want_feedback",
+    "pattern": "sí me encantaría escuchar su comentarios #h:love_some",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant of the complete offered line; original intent tags retained."
+  },
+  {
+    "situation": "p28-kitchen",
+    "intent": "defensive",
+    "pattern": "no necesito tu comentarios #tip:defensive",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant of the complete offered line; original intent tags retained."
+  },
+  {
+    "situation": "p28b-review",
+    "intent": "checkin_yes_ctx",
+    "pattern": "en un me está bien",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant of the complete offered line; original intent tags retained."
+  },
+  {
+    "situation": "p28b-review",
+    "intent": "plant_help",
+    "pattern": "está bien te ayudo",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant of the complete offered line; original intent tags retained."
+  },
+  {
+    "situation": "p28b-review",
+    "intent": "propose_checkin",
+    "pattern": "le damos seguimiento el próximo me #month #h:check_again",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant of the complete offered line; original intent tags retained."
+  },
+  {
+    "situation": "p28b-review",
+    "intent": "checkin_yes_ctx",
+    "pattern": "el próximo me está bien",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant of the complete offered line; original intent tags retained."
+  },
+  {
+    "situation": "p29-landlord",
+    "intent": "ask_discount",
+    "pattern": "me descuenta lo días sin aire",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant of the complete offered line; original intent tags retained."
+  },
+  {
+    "situation": "p30-start-over",
+    "intent": "missed_you",
+    "pattern": "lo extrañé #h:nora_missed",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant of the complete offered line; original intent tags retained."
+  },
+  {
+    "situation": "p30-start-over",
+    "intent": "ask_how",
+    "pattern": "cómo está",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant of the complete offered line; original intent tags retained."
+  },
+  {
+    "situation": "x14-cenote",
+    "intent": "want_turtles",
+    "pattern": "la tortugas marinas #h:want_turtles",
+    "evidence": "Real-word Spanish final /s/ dictionary stress variant of the complete offered line; original intent tags retained."
+  },
+  {
+    "situation": "p27-meeting",
+    "intent": "accept_deal",
+    "pattern": "{wk:number} semana me funciona",
+    "evidence": "Real-word final /s/ dictionary stress variant of semanas; the actual numeric week capture is retained."
+  },
+  {
+    "situation": "x01-surf",
+    "option": "sg_a_feet",
+    "form": "Miré lo pies.",
+    "evidence": "Real-word final /s/ dictionary stress variant of the exact surf answer; literal offered choices retain priority."
+  },
+  {
+    "situation": "s66-taxi",
+    "option": "tx_r3_a_fare",
+    "form": "son sien pesos",
+    "evidence": "Real-word dictionary stress variant of the fixed 100-peso fare: Mexican homophone or final /s/ deletion."
+  },
+  {
+    "situation": "s66-taxi",
+    "option": "tx_r3_a_fare",
+    "form": "son cien peso",
+    "evidence": "Real-word dictionary stress variant of the fixed 100-peso fare: Mexican homophone or final /s/ deletion."
+  }
+]

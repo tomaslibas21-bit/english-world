@@ -107,15 +107,22 @@ export function visitKit(scope: (situation: string) => boolean, add: (
   }
 }
 
-export function hearSpecial(context: KitContext, row: LearnerLine, readings: string[]) {
-  if (context.matcher === "cave") return readings.some((text) => glyphs.saidBack(text, row.text)) ? "accepted" : "rejected";
+export function hearSpecial(context: KitContext, row: LearnerLine, readings: string[], forms = true) {
+  if (context.matcher === "cave") return readings.some((text) => glyphs.saidBack(text, row.text, forms)) ? "accepted" : "rejected";
   if (context.matcher === "billiards") {
-    const calls = readings.map(parseCall).flatMap((call) => call ? [`${call.ball}:${call.pocket}`] : []);
+    const calls = readings.map((text) => parseCall(text, forms)).flatMap((call) => call ? [`${call.ball}:${call.pocket}`] : []);
     const answer = calls.find((call) => context.options.some(({ id }) => id === call));
     if (!answer) return "rejected";
     return answer === context.options.find(({ text }) => text === row.text)?.id ? "accepted" : "different";
   }
-  const answer = surfAnswer(context.options, (option) => option.text, readings);
+  const answer = surfAnswer(context.options, (option) => option.text, readings, forms);
   if (!answer) return "rejected";
   return answer.text === row.text ? "accepted" : "different";
+}
+
+/** Read the current game accepts, so a saved inventory can be judged after content forms change. */
+let cachedTurns: KitTurn[] | undefined;
+export function currentKitAccept(row: LearnerLine, context: KitContext) {
+  const turn = (cachedTurns ??= kitTurns()).find((turn) => turn.situation === row.situation && row.id.startsWith(`kit:${turn.moment}:`));
+  return turn?.accept ?? context.accept ?? {};
 }

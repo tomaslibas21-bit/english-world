@@ -23,5 +23,5 @@ export function extraKitTurns(): KitTurn[] {
   ];
 }
 
-export const glyphs = { situation: TREE_SIT, textIsPlayback: false, saidBack };
+export const glyphs = { situation: TREE_SIT, textIsPlayback: false, saidBack: (text: string, phrase: string, _forms = true) => saidBack(text, phrase) };
 export const extraStarts = (_situation: string): { seed: number; visits: number; prefix: string[] }[] => [];
