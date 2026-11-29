@@ -27,9 +27,9 @@ import { townCanvasDocument } from "../../tools/town-canvas-stub";
 import { bakeTownCollision } from "../../tools/town-collision-data";
 
 // The camera field includes the new road exits and the revised noticeboard and excludes the thin papel picado in both library layouts.
-const fieldSHA = LIBRARY_ENABLED ? "6ac911e67662c85ac420a942af6ba0dd049580f6262a80121fdf8d91e5b3139d" : "b3910e32183dd23a2d36c4abff6d44dd78d889a1f1f516082eac152f207bfcd0";
+const fieldSHA = LIBRARY_ENABLED ? "6a97b861c6a7da9cdfdb9fdb8d1a21ef73e03cbbd3b24a47ce1169b600addd85" : "02c3c1ea7543c5fef7c38d8fbec6f6089d28287548d221ce70e25fd4be61b9cd";
 // The malecón monument and the review branch's relocated boards contribute to the ledge snapshot.
-const ledgesSHA = LIBRARY_ENABLED ? "a3a0d50a03449bf4febacdd9be1d9639501a70f4ada9e57631b7462ac01864b0" : "34ece61cca49b1f11c292cf41cbede300952a54221ef2d50d7086d4e6260b544";
+const ledgesSHA = LIBRARY_ENABLED ? "20ac0921316e5cd27dd6de909e80201326343bde508007caa2f7655b1cab6166" : "90672aebbc5824e3fc091f0db62d2ec522d15acf1036839f3f9ef5c5a6037850";
 const verifyBuild = process.env.VERIFY_TOWN_COLLISION_ARTIFACTS === "1";
 const newTown = () => buildTown({ movableParking: true });
 const flags = ({ boxes, circles }: Town["colliders"]) => [...boxes, ...circles].map(({ split }) => split);

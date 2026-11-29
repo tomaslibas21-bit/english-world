@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { Material } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { ROAD_EDGES, ROAD_EDITION, type RoadEdge } from "../../content/road";
 import { ROAD_LOOK } from "../road/look";
@@ -14,9 +15,13 @@ const { lerp, smoothstep } = THREE.MathUtils;
 export const CREST_DISTANCE = 32;
 export const ASPHALT_END = 2.3 - CREST_DISTANCE;
 export const CREST_HEIGHT = 1.32;
+export const EXIT_DASH_LENGTH = 2.5;
+export const EXIT_DASH_GAP = 2;
+export const TOWN_SURFACE_BLEND = { start: ASPHALT_END + 3, end: ASPHALT_END + 17 };
 export const ROAD_HALF = 6.3;
 export const LANE = 4;
 export const EXIT_SHARED_LENGTH = 64;
+export const SECONDARY_SHOULDER = 12;
 export const EXIT_PREVIEW_LENGTH = 3 * EXIT_SHARED_LENGTH;
 export const EXIT_VERGE = 34;
 export const EXIT_ASPHALT = "#5b626b";
@@ -43,11 +48,65 @@ export function exitCoordinates(x: number, z: number, edge = primary) {
   return { s: dx * nx + dz * nz, x: dz * nx - dx * nz };
 }
 
-export function approachZ(edge: RoadEdge, x: number) {
+const bendSlopes = new Map(ROAD_EDGES.flatMap((edge) => {
   const bend = edge.bend;
-  if (!bend) return edge.z;
-  const t = THREE.MathUtils.clamp((x - bend.from) / (bend.to - bend.from), 0, 1);
-  return lerp(bend.streetZ, edge.z, t * t * (3 - 2 * t));
+  if (!bend?.radius) return [];
+  const span = Math.abs(bend.to - bend.from), rise = Math.abs(edge.z - bend.streetZ);
+  // Fit two arcs and their common tangent in the available corridor.
+  let lo = 0, hi = Math.PI / 2;
+  for (let i = 0; i < 32; i++) {
+    const angle = (lo + hi) / 2;
+    const run = 2 * bend.radius * Math.sin(angle);
+    const height = 2 * bend.radius * (1 - Math.cos(angle)) + (span - run) * Math.tan(angle);
+    if (height < rise) lo = angle;
+    else hi = angle;
+  }
+  return [[edge.id, lo] as const];
+}));
+
+function approach(edge: RoadEdge, x: number) {
+  const bend = edge.bend;
+  if (!bend) return { z: edge.z, slope: 0 };
+  const dx = bend.to - bend.from, dz = edge.z - bend.streetZ;
+  const t = (x - bend.from) / dx;
+  if (t <= 0) return { z: bend.streetZ, slope: 0 };
+  if (t >= 1) return { z: edge.z, slope: 0 };
+  const angle = bendSlopes.get(edge.id);
+  if (angle === undefined || !bend.radius) {
+    return { z: lerp(bend.streetZ, edge.z, t * t * (3 - 2 * t)), slope: 6 * t * (1 - t) * dz / dx };
+  }
+  const radius = bend.radius;
+  const arcRun = radius * Math.sin(angle), span = Math.abs(dx);
+  const run = Math.min(t, 1 - t) * span;
+  const sin = Math.min(run, arcRun) / radius;
+  const cos = Math.sqrt(1 - sin * sin);
+  const rise = radius * (1 - cos) + Math.max(0, run - arcRun) * Math.tan(angle);
+  return { z: (t <= 0.5 ? bend.streetZ : edge.z) + Math.sign(dz) * (t <= 0.5 ? rise : -rise),
+    slope: (sin / cos) * Math.sign(dz / dx) };
+}
+
+export const approachZ = (edge: RoadEdge, x: number) => approach(edge, x).z;
+
+/** The perpendicular through a centreline sample, used by the road edges, paint and traffic. */
+export function bendPoint(edge: RoadEdge, x: number, offset: number): [number, number] {
+  const { z, slope } = approach(edge, x);
+  const side = offset / Math.hypot(1, slope);
+  return [x - side * slope, z + side];
+}
+
+/** Intersect a parallel lane with the given world X so existing traffic and collision callers keep world coordinates. */
+export function approachLaneZ(edge: RoadEdge, x: number, offset: number) {
+  const bend = edge.bend;
+  if (!bend || x <= Math.min(bend.from, bend.to) || x >= Math.max(bend.from, bend.to)) {
+    return approachZ(edge, x) + offset;
+  }
+  let lo = x - Math.abs(offset), hi = x + Math.abs(offset);
+  for (let i = 0; i < 20; i++) {
+    const middle = (lo + hi) / 2;
+    if (bendPoint(edge, middle, offset)[0] < x) lo = middle;
+    else hi = middle;
+  }
+  return bendPoint(edge, (lo + hi) / 2, offset)[1];
 }
 
 export const roadCenter = (s: number) => (7 * Math.sin(s / 55) + 3 * Math.sin(s / 24)) * smoothstep(s, 0, 50);
@@ -64,7 +123,9 @@ export function asphaltExit(x: number, z: number) {
     const p = exitCoordinates(x, z, edge);
     const bend = edge.bend;
     if (bend && p.s < ASPHALT_END) {
-      return (x - bend.from) * Math.sign(edge.outward) >= 0 && Math.abs(z - approachZ(edge, x)) <= edge.width / 2;
+      const half = edge.width / 2;
+      return (x - bend.from) * Math.sign(edge.outward) >= 0
+        && z >= approachLaneZ(edge, x, -half) && z <= approachLaneZ(edge, x, half);
     }
     return p.s >= ASPHALT_END && p.s <= 4 && Math.abs(p.x) <= exitHalf(p.s, edge);
   });
@@ -122,13 +183,13 @@ export function makeExitGeometry(edge = primary) {
   };
   for (let i = 1; i < sections.length; i++) {
     const s = sections[i - 1], e = sections[i], half = exitHalf(s, edge), endHalf = exitHalf(e, edge);
-    const desert = smoothstep((s + e) / 2, ASPHALT_END + 3, ASPHALT_END + 17);
+    const desert = smoothstep((s + e) / 2, TOWN_SURFACE_BLEND.start, TOWN_SURFACE_BLEND.end);
     const vergeEdge = (distance: number) => lerp(edge.width / 2 + 3.1, EXIT_VERGE, smoothstep(distance, ASPHALT_END, -14));
     // Interpolate vertex colours so individual sections cannot appear as transverse bands.
     strip(s, e, -half, half, -endHalf, endHalf, 0, townRoad);
     const asphalt = parts[parts.length - 1][0];
     const colors = [s, s, e, s, e, e].flatMap((d) =>
-      townRoad.clone().lerp(road, smoothstep(d, ASPHALT_END + 3, ASPHALT_END + 17)).toArray());
+      townRoad.clone().lerp(road, smoothstep(d, TOWN_SURFACE_BLEND.start, TOWN_SURFACE_BLEND.end)).toArray());
     asphalt.setAttribute("exitColor", new THREE.Float32BufferAttribute(colors, 3));
     for (const side of [-1, 1]) {
       const band = (a: number, b: number, c: number, d: number, y: number, color: THREE.ColorRepresentation, into = parts) => {
@@ -148,8 +209,8 @@ export function makeExitGeometry(edge = primary) {
     }
   }
   // The town's centre dashes branch into the two lane dividers.
-  for (let s = ASPHALT_END; s < -12; s += 4.5) {
-    const end = Math.min(s + 2.5, -12);
+  for (let s = ASPHALT_END + EXIT_DASH_GAP / 2; s < -12; s += EXIT_DASH_LENGTH + EXIT_DASH_GAP) {
+    const end = Math.min(s + EXIT_DASH_LENGTH, -12);
     strip(s, end, -0.09, 0.09, -0.09, 0.09, 0.027, palette.centerLine);
   }
   for (const side of [-1, 1]) for (let s = -14; s < EXIT_SHARED_LENGTH; s += 8) {
@@ -191,21 +252,50 @@ export function makeExitGeometry(edge = primary) {
   return { strip: stripGeometry, verge: colourMerge(verge) };
 }
 
+/** Keep the town shading on the approach in the shared crest mesh. */
+export function markTownSurface(geometry: THREE.BufferGeometry, edge: RoadEdge) {
+  const positions = geometry.getAttribute("position");
+  const weights = new Float32Array(positions.count);
+  for (let i = 0; i < positions.count; i++) {
+    const s = -positions.getZ(i);
+    const onRoad = Math.abs(positions.getX(i)) <= exitHalf(s, edge) + 0.01;
+    if (onRoad && s >= ASPHALT_END - 0.001) {
+      weights[i] = 1 - smoothstep(s, TOWN_SURFACE_BLEND.start, TOWN_SURFACE_BLEND.end);
+    }
+  }
+  geometry.setAttribute("townSurfaceWeight", new THREE.BufferAttribute(weights, 1));
+  return geometry;
+}
+
+/** Sample the same world-space surface details as the town ground, fading into the desert asphalt. */
+export function blendTownSurface(material: Material, ground: Material) {
+  const previewHook = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => {
+    ground.onBeforeCompile.call(ground, shader, renderer);
+    previewHook.call(material, shader, renderer);
+    shader.vertexShader = `attribute float townSurfaceWeight; varying float vTownSurface;
+${shader.vertexShader}`
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvTownSurface = townSurfaceWeight;");
+    shader.fragmentShader = `varying float vTownSurface;
+${shader.fragmentShader}`
+      .replace("#include <map_fragment>", "#include <map_fragment>\nvec3 exitBase = diffuseColor.rgb;")
+      .replace("#include <color_fragment>", "diffuseColor.rgb = mix(exitBase, diffuseColor.rgb, vTownSurface);\n#include <color_fragment>")
+      .replace("#include <dithering_fragment>", "#include <dithering_fragment>\nvec3 exitLit = gl_FragColor.rgb;")
+      .replace(/}\s*$/, "gl_FragColor.rgb = mix(exitLit, gl_FragColor.rgb, vTownSurface);\n}");
+  };
+  material.customProgramCacheKey = () => "exit-surface:" + ground.customProgramCacheKey();
+}
+
 /** Place street furniture outside the swept bends while preserving the street's seeded layout. */
 export function clearRoadside(x: number, z: number, margin: number) {
   for (const edge of ROAD_EDGES) {
     if (!edge.bend || (x - edge.bend.from) * Math.sign(edge.outward) < 0
       || (x - edge.x) * Math.sign(edge.outward) > 0) continue;
-    const center = approachZ(edge, x), side = z < center ? -1 : 1;
-    const clearance = edge.width / 2 + margin;
-    if (Math.abs(z - center) < clearance) z = center + side * clearance;
+    const side = z < approachZ(edge, x) ? -1 : 1;
+    const clearance = approachLaneZ(edge, x, side * (edge.width / 2 + margin));
+    if ((z - clearance) * side < 0) z = clearance;
   }
   return z;
-}
-
-/** The flat part of a bend, painted into the town ground canvas. */
-export function bendPoint(edge: RoadEdge, x: number, side: number): [number, number] {
-  return [x, approachZ(edge, x) + side];
 }
 
 export function secondaryExitGeometry(edge: RoadEdge) {
@@ -219,21 +309,23 @@ export function secondaryExitGeometry(edge: RoadEdge) {
     parts.push([geometry, color]);
   };
   const terrain = new THREE.Color(groundPalette().grass);
-  for (let s = 0; s < EXIT_PREVIEW_LENGTH; s += 8) {
+  for (let s = EXIT_SHARED_LENGTH; s < EXIT_PREVIEW_LENGTH; s += 16) {
     for (const side of [-1, 1]) {
       const inner = side * (ROAD_HALF - 0.03), outer = side * (ROAD_HALF + 7);
       const low = (d: number) => new THREE.Vector3(roadCenter(d) + outer, -CREST_HEIGHT - 0.03, -d);
-      const a = row(s, inner, -0.018), b = low(s), c = row(s + 8, inner, -0.018), d = low(s + 8);
+      const a = row(s, inner, -0.018), b = low(s), c = row(s + 16, inner, -0.018), d = low(s + 16);
       const geometry = new THREE.BufferGeometry().setFromPoints(side === 1 ? [a, b, c, b, d, c] : [b, a, d, a, c, d]);
       geometry.computeVertexNormals();
       parts.push([geometry, terrain]);
     }
   }
-  for (let s = EXIT_SHARED_LENGTH; s < EXIT_PREVIEW_LENGTH; s += 8) {
-    band(s, s + 8, -ROAD_HALF, ROAD_HALF, 0, EXIT_ASPHALT);
+  for (let s = EXIT_SHARED_LENGTH; s < EXIT_PREVIEW_LENGTH; s += 16) {
+    band(s, s + 16, -ROAD_HALF, ROAD_HALF, 0, EXIT_ASPHALT);
     for (const side of [-1, 1]) {
-      band(s, s + 8, side * (ROAD_HALF - 0.23) - 0.06, side * (ROAD_HALF - 0.23) + 0.06, 0.025, "#f4f4f0");
-      band(s, s + 3, side * LANE / 2 - 0.045, side * LANE / 2 + 0.045, 0.026, "#eee6d7");
+      band(s, s + 16, side * (ROAD_HALF - 0.23) - 0.06, side * (ROAD_HALF - 0.23) + 0.06, 0.025, "#f4f4f0");
+      for (const dash of [s, s + 8]) {
+        band(dash, dash + 3, side * LANE / 2 - 0.045, side * LANE / 2 + 0.045, 0.026, "#eee6d7");
+      }
     }
   }
   return [strip, verge, colourMerge(parts)];

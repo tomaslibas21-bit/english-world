@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { BoardRegistration, sampleBoardRegistration } from "./board-registration.mjs";
-import { assertCameraLaunch, assertRoadContinuity, assertWorldFrame } from "./road-handoff.mjs";
+import { assertAsphaltJoin, assertCameraLaunch, assertExitExchange, assertRoadContinuity, assertWorldFrame } from "./road-handoff.mjs";
 
 const { chromium } = await import(process.env.WORLD_PLAYWRIGHT_MODULE || "playwright");
 const base = process.env.WORLD_TEST_URL || "http://127.0.0.1:8310";
@@ -59,6 +59,109 @@ const browser = await chromium.launch({
   args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"],
 });
 
+// Follow the signed approach using real controls. The route only supplies waypoints.
+async function townGuide(page, context, phone, exit) {
+  const points = await page.evaluate(async (exit) => {
+    const { approachZ } = await import("/src/game/world/roadExit.ts");
+    const { x, z, outward, bend } = exit;
+    const nx = Math.sin(outward), nz = Math.cos(outward);
+    const start = bend ? (bend.from - x) * nx - 7 : -19;
+    return Array.from({ length: Math.ceil((39 - start) * 8) + 1 }, (_, i) => {
+      const d = start + i / 8;
+      return { d, x: x + nx * d, z: bend ? approachZ(exit, x + nx * d) : z + nz * d };
+    });
+  }, exit);
+  const cdp = phone && await context.newCDPSession(page);
+  const keys = new Set();
+  let touch = null, index = 0;
+  const input = async (x, y) => {
+    if (cdp) {
+      if (!x && !y) {
+        if (touch) await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        touch = null;
+        return;
+      }
+      if (!touch) {
+        const { x, y, width, height } = await page.locator(".joy:visible").first().boundingBox();
+        touch = { x: x + width / 2, y: y + height / 2 };
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [touch] });
+      }
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove",
+        touchPoints: [{ x: touch.x + x * 57, y: touch.y - y * 57 }] });
+    } else {
+      const desired = new Set();
+      if (x < -0.31) desired.add("ArrowLeft");
+      if (x > 0.31) desired.add("ArrowRight");
+      if (y > 0.31) desired.add("ArrowUp");
+      if (y < -0.31) desired.add("ArrowDown");
+      for (const key of keys) if (!desired.has(key)) { await page.keyboard.up(key); keys.delete(key); }
+      for (const key of desired) if (!keys.has(key)) { await page.keyboard.down(key); keys.add(key); }
+    }
+  };
+  const angle = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+  return {
+    start: points[0],
+    stop: () => input(0, 0),
+    async advance(walking) {
+      const pose = await page.evaluate((walking) => {
+        const { game } = window.__ew;
+        const p = walking ? game.player.root.position : game.rides.riding.m;
+        return { x: p.x, z: p.z, yaw: walking ? game.rig.yaw : p.heading, speed: p.speed };
+      }, walking);
+      const distance = (p) => Math.hypot(p.x - pose.x, p.z - pose.z);
+      for (let i = index + 1; i < points.length; i++) {
+        if (distance(points[i]) <= distance(points[index])) index = i;
+        else if (i - index > 32) break;
+      }
+      let look = index;
+      let remaining = walking ? 2.1 : 3.5;
+      while (look < points.length - 1 && remaining > 0) {
+        remaining -= Math.hypot(points[look + 1].x - points[look].x, points[look + 1].z - points[look].z);
+        look++;
+      }
+      const target = points[look];
+      const error = angle(Math.atan2(target.x - pose.x, target.z - pose.z), pose.yaw);
+      if (walking) await input(-Math.sin(error) * 0.8, Math.cos(error) * 0.8);
+      else {
+        const steer = Math.max(-0.8, Math.min(0.8, -error * 1.7));
+        const bend = points[index].d < 0 && exit.bend;
+        const throttle = bend && pose.speed > 5.5 ? 0 : bend && phone ? 0.46 : 1;
+        await input(steer, throttle);
+      }
+    },
+    reset(d) { index = points.findIndex((p) => p.d >= d); return points[index]; },
+  };
+}
+
+async function trafficSequence(page, step, exit, label, shots) {
+  if (!shots || exit.id === "center-south") return;
+  for (const camera of ["street", "sign"]) {
+    const hasTraffic = await page.evaluate(({ exit, camera }) => {
+      const { game } = window.__ew;
+      const traffic = game.ambient.traffic.filter((car) =>
+        car.route.west.id === exit.id || car.route.east.id === exit.id);
+      const inward = -Math.sign(exit.outward);
+      const x = camera === "sign" ? exit.x + 4 * inward : exit.x + 85 * inward;
+      const z = camera === "sign" ? exit.z : (exit.bend?.streetZ ?? exit.z);
+      game.placeOnFoot(x, z + 3.1, exit.outward);
+      for (const dir of [-1, 1]) {
+        const car = traffic.find((car) => car.dir === dir);
+        if (!car) return false;
+        const d = dir === inward ? 13 : -12;
+        Object.assign(car, { x: exit.x - d * inward, hidden: 0, speed: 8, whole: true });
+        game.ambient.poseCar(car);
+        car.mesh.visible = true;
+      }
+      return true;
+    }, { exit, camera });
+    assert.ok(hasTraffic, `${label} has traffic moving in both directions`);
+    for (let frame = 0; frame <= 48; frame++) {
+      await step();
+      if (frame % 24 === 0) await page.screenshot({ path: `${shots}/${label}-traffic-${camera}-${frame}.png`, scale: "css" });
+    }
+  }
+}
+
 async function driveExit(url, scenario, expectedHeading, viewport = { width: 1280, height: 800 }, exitId) {
   const phone = viewport.width !== 1280;
   const eachExit = scenario === "every-exit";
@@ -108,6 +211,7 @@ async function driveExit(url, scenario, expectedHeading, viewport = { width: 128
     const exit = exitId ? before.exits.find(({ id }) => id === exitId) : before.exit;
     assert.ok(exit, `found exit ${exitId}`);
     if (!eachExit) assert.ok(Math.abs(exit.outward - expectedHeading) < 0.01, "drives through the edition's physical exit");
+    const guide = eachExit ? await townGuide(page, context, phone, exit) : null;
     const board = async () => {
       if (measureApproach && !puertoColibri) {
         const van = page.locator(".prompt").getByText(/^(Vairuoti|Drive)$/);
@@ -115,7 +219,7 @@ async function driveExit(url, scenario, expectedHeading, viewport = { width: 128
         await (phone ? van.tap() : van.click());
         return;
       }
-      await page.evaluate(({ x, z, outward, bend, van }) => {
+      await page.evaluate(({ x, z, outward, bend, van, waypoint }) => {
         const { game } = window.__ew;
         const { rides } = game;
         const isVan = (car) => car.kind === "car" && car.model === "van"
@@ -124,11 +228,11 @@ async function driveExit(url, scenario, expectedHeading, viewport = { width: 128
           : rides.find("park");
         if (ride?.kind !== "car") throw new Error("Could not find the town's test car");
         const distance = bend?.to < 0 ? 1.2 : 19;
-        const start = { x: x - Math.sin(outward) * distance, z: z - Math.cos(outward) * distance, rot: outward };
+        const start = { ...(waypoint ?? { x: x - Math.sin(outward) * distance, z: z - Math.cos(outward) * distance }), rot: outward };
         game.rides.resetPosition(ride, start);
         game.placeOnFoot(start.x - Math.cos(outward) * 2, start.z + Math.sin(outward) * 2, outward);
         if (!game.boardRide(ride)) throw new Error("Could not board the town's test car");
-      }, { ...exit, van: measureApproach ? van : null });
+      }, { ...exit, van: measureApproach ? van : null, waypoint: guide?.start });
     };
     await Promise.all([
       page.waitForRequest((request) => roadModule(new URL(request.url()))),
@@ -138,20 +242,30 @@ async function driveExit(url, scenario, expectedHeading, viewport = { width: 128
       && (holdModule || state.ready)
       && await page.evaluate(() => window.__ew.game.rides.phase === "on"), "boards and requests the road");
     assert.equal(aboard.phase, "town");
-    if (phone) await page.evaluate(() => window.__ew.game.setJoystick(0, 1));
-    else await page.keyboard.down("ArrowUp");
-    if (eachExit) {
+    if (!eachExit) {
+      if (phone) await page.evaluate(() => window.__ew.game.setJoystick(0, 1));
+      else await page.keyboard.down("ArrowUp");
+    }
+    if (guide) {
       const label = `${process.env.WORLD_TEST_LABEL ?? storage}-${exit.id}-${phone ? "phone" : "computer"}`;
-      await until((state) => state.onStrip && state.exitDistance > 1.7, "drives onto the matching exit strip");
-      if (shots) await page.screenshot({ path: `${shots}/${label}.png`, scale: "css" });
-      const first = await until((state) => state.phase === "briefing" || state.phase === "drive", "hands off at the crest");
+      let lastTown;
+      const first = await until(async (state) => {
+        if (state.phase === "briefing" || state.phase === "drive") return true;
+        await guide.advance(false);
+        if (state.onStrip && state.exitDistance >= 30.8) lastTown = await page.screenshot({ scale: "css" });
+        return false;
+      }, "drives from before the signed bend and hands off at the crest", 700);
+      await guide.stop();
       assert.equal(first.exit.id, exit.id);
       assertRoadContinuity(first);
-      if (first.phase === "briefing") {
-        const choice = page.locator('.road-overlay [data-way="words"]');
-        await (phone ? choice.tap() : choice.click());
-      }
-      await page.keyboard.up("ArrowUp");
+      assert.ok(lastTown, "the last town frame was captured before the crest");
+      await assertExitExchange(page, first, lastTown, label, shots);
+      const choose = async () => {
+        const words = page.locator('.road-overlay [data-way="words"]');
+        await (phone ? words.tap() : words.click());
+      };
+      if (first.phase === "briefing") await choose();
+      await until((state) => state.phase === "drive", "drives in the desert");
       await page.keyboard.press("Escape");
       await until((state) => state.phase === "town", "returns to the same exit");
       const returned = await page.evaluate(() => {
@@ -160,15 +274,39 @@ async function driveExit(url, scenario, expectedHeading, viewport = { width: 128
       });
       assert.ok(Math.hypot(returned.x - exit.return.x, returned.z - exit.return.z) < 11, `${label} returns near its sign`);
       assert.ok(Math.cos(returned.heading - exit.outward) < -0.99, `${label} points back into town`);
-      await page.evaluate(({ x, z, outward }) => {
+
+      const walkStart = guide.reset(-7);
+      await page.evaluate(({ walkStart, outward }) => {
         const { game } = window.__ew;
         game.endRide(true);
-        game.placeOnFoot(x - Math.sin(outward) * 0.7, z - Math.cos(outward) * 0.7, outward);
-        game.setJoystick(0, 1);
-      }, exit);
-      const lift = await until((state) => state.phase === "approach" || state.phase === "offer", "walks out at this exit");
-      assert.equal(lift.exit.id, exit.id);
-      console.log(`${label}: drive, handoff, return and walk passed`);
+        game.placeOnFoot(walkStart.x, walkStart.z, outward);
+      }, { walkStart, outward: exit.outward });
+      await step();
+      await assertAsphaltJoin(page, exit, label, shots);
+      const offer = await until(async (state) => {
+        if (state.phase === "offer") return true;
+        if (state.phase === "town") await guide.advance(true);
+        else await guide.stop();
+        return false;
+      }, "walks the signed approach and receives a lift offer", 420);
+      assert.equal(offer.exit.id, exit.id);
+      const yes = page.locator('.road-choice[data-line="rd_a_yes"]');
+      await (phone ? yes.tap() : yes.click());
+      await until((state) => state.phase === "briefing" || state.phase === "drive", "accepts the lift");
+      if ((await read()).phase === "briefing") await choose();
+      const lifted = await until((state) => state.phase === "drive" && state.lifted, "drives the taxi");
+      assert.equal(lifted.exit.id, exit.id);
+      await page.evaluate(() => window.__ew.road.jumpTimer());
+      const result = page.getByRole("dialog", { name: /Važiavimas baigtas|Drive over/i });
+      await until(() => result.isVisible(), "finishes the lift run");
+      const back = result.getByRole("button", { name: /Atgal į miestą|Back to town/i });
+      await (phone ? back.tap() : back.click());
+      const backInTown = await until((state) => state.phase === "town", "returns from the lift");
+      assert.equal(backInTown.exit.id, exit.id);
+      const player = await page.evaluate(() => window.__ew.game.player.root.position.toArray());
+      assert.ok(Math.hypot(player[0] - exit.return.x, player[2] - exit.return.z) < 11, "the lift returns to the chosen road");
+      await trafficSequence(page, step, exit, label, shots);
+      console.log(`${label}: signed approach, crest, drive, lift and both returns passed`);
     } else if (measureApproach) {
       await until(driving, "enters the desert");
       await page.evaluate(() => {

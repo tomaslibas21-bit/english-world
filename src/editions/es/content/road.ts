@@ -12,13 +12,13 @@ const south: RoadEdge = {
 
 // Avenida Juárez bends south of the cenote and its walking grounds.
 const mainWest: RoadEdge = {
-  ...roadEdge("main-west", "Main Street", -109.7, 25, 10, -Math.PI / 2, label, { from: -95, to: -111, streetZ: -8 }),
+  ...roadEdge("main-west", "Main Street", -109.7, 25, 10, -Math.PI / 2, label, { from: -94, to: -109.4, streetZ: -8, radius: 7.5 }),
   sign: { x: -109, z: 32.5, rot: Math.PI / 2 },
-  return: { x: -107.7, z: 22, rot: Math.PI / 2 },
+  return: { x: -108, z: 23.35, rot: Math.PI / 2 },
 };
 
 const harborWest = roadEdge("harbor-west", "Harbor Road", -109.7, -51, 9, -Math.PI / 2, label,
-  { from: -102, to: -110, streetZ: -55 });
+  { from: -99, to: -109, streetZ: -55 });
 const overrides = [south, mainWest, harborWest];
 
 export const ROAD_EDGES = BASE_EDGES.map((edge) =>

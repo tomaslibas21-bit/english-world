@@ -25,7 +25,7 @@ import { TownMerger } from "./townMerger";
 import { LOCATIONS } from "../../content/locations";
 import { STYLED, IS_REAL, grade } from "../style";
 import { SHORE, DECKS, POOLS, FLOORS, sandY, SAND_GLSL, SHORE_GLSL, SWELL_GLSL } from "../water";
-import { batchExitSigns, clearRoadside, bendPoint, exitAsphalt, frameFor, secondaryExitGeometry, EXIT_HAZE, exitBackdropCutout, exitSightline, exitToTown, makeExitSign } from "./roadExit";
+import { batchExitSigns, blendTownSurface, clearRoadside, bendPoint, exitAsphalt, EXIT_DASH_GAP, EXIT_DASH_LENGTH, frameFor, markTownSurface, secondaryExitGeometry, EXIT_HAZE, exitBackdropCutout, exitSightline, exitToTown, makeExitSign } from "./roadExit";
 import { makeGateSilhouette } from "../road/gates";
 import { FIRST_GATE } from "../road/run";
 import { PIECE_LENGTH, ribbon, Track, type RoadOpening } from "../road/track";
@@ -309,6 +309,8 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
   group.add(parkedCars.group);
   const roadSign = makeExitSign(ROAD_EDITION.edge, colliders);
   const roadSigns = new Map<string, THREE.Group>();
+  const roadOpening = Track.opening();
+  const secondaryDetail = Track.secondaryDetail(roadOpening[0]);
   const otherExits: THREE.BufferGeometry[] = [];
   const local = frameFor(ROAD_EDITION.edge).toLocal;
   for (const edge of ROAD_EDGES) {
@@ -316,24 +318,29 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
     roadSigns.set(edge.id, sign);
     if (edge === ROAD_EDITION.edge) continue;
     const matrix = local.clone().multiply(frameFor(edge).toTown);
-    for (const piece of [...secondaryExitGeometry(edge), makeGateSilhouette(FIRST_GATE)]) {
-      otherExits.push(piece.applyMatrix4(matrix));
+    for (const piece of [...secondaryExitGeometry(edge), makeGateSilhouette(FIRST_GATE), ...(secondaryDetail ? [secondaryDetail.clone()] : [])]) {
+      otherExits.push(markTownSurface(piece, edge).applyMatrix4(matrix));
     }
   }
+  secondaryDetail?.dispose();
   group.add(batchExitSigns([...roadSigns.values()], group));
-  const roadOpening = Track.opening();
   // A continuation beyond the preview is already fully in the exchange haze.
   const hazeFloor = colourMerge([[ribbon(3 * PIECE_LENGTH, 2 * PIECE_LENGTH, -320, 320, -0.09, 1), "#ffffff"]]);
-  const extras = [makeGateSilhouette(FIRST_GATE), hazeFloor, ...otherExits];
-  const all = [...roadOpening.map((piece) => piece.geometry), ...extras];
+  const extras = [makeGateSilhouette(FIRST_GATE), hazeFloor];
+  const primary = [...roadOpening.map((piece) => piece.geometry), ...extras];
+  primary.forEach((part) => markTownSurface(part, ROAD_EDITION.edge));
+  const all = [...primary, ...otherExits];
   const geometry = mergeGeometries(all, false)!;
   geometry.userData.continuationTriangles = otherExits.reduce((n, part) => n + part.getAttribute("position").count / 3, 0);
-  extras.forEach((part) => part.dispose());
+  roadOpening.forEach(({ geometry }) => geometry.deleteAttribute("townSurfaceWeight"));
+  [...extras, ...otherExits].forEach((part) => part.dispose());
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace("#include <fog_fragment>",
-      THREE.ShaderChunk.fog_fragment.replace("fogNear, fogFar", `${EXIT_HAZE.near}.0, ${EXIT_HAZE.far}.0`));
+      THREE.ShaderChunk.fog_fragment.replace("smoothstep( fogNear, fogFar, vFogDepth )",
+        `mix(smoothstep(${EXIT_HAZE.near}.0, ${EXIT_HAZE.far}.0, vFogDepth), smoothstep(fogNear, fogFar, vFogDepth), vTownSurface)`));
   };
+  blendTownSurface(material, ground.material);
   const preview = new THREE.Mesh(geometry, material);
   preview.name = "desert-road-crest";
   preview.applyMatrix4(exitToTown);
@@ -643,7 +650,7 @@ function withGrain(m: THREE.MeshLambertMaterial, ado: { tile: THREE.Texture; mas
       sh.uniforms.adoMap = { value: ado.tile };
       sh.uniforms.adoMask = { value: ado.mask };
       sh.fragmentShader = sh.fragmentShader.replace("uniform sampler2D grainMap;", "uniform sampler2D grainMap;\nuniform sampler2D adoMap;\nuniform sampler2D adoMask;")
-        .replace("#include <map_fragment>\n", "#include <map_fragment>\n        diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(adoMap, vGrainUv * 2.0).rgb, texture2D(adoMask, vMapUv).r);\n");
+        .replace("#include <map_fragment>\n", "#include <map_fragment>\n        #ifdef USE_MAP\n        diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(adoMap, vGrainUv * 2.0).rgb, texture2D(adoMask, vMapUv).r);\n        #endif\n");
     };
     m.customProgramCacheKey = () => "ground-adoquin";
     return m;
@@ -712,7 +719,10 @@ function addMarkings(group: THREE.Group) {
     for (let u = a + 1; u + 2.5 <= b; u += 4.5) {
       const [x0, z0] = at(u, 0), [x1, z1] = at(u + 2.5, 0);
       if (!free(x0, z0) || !free(x1, z1)) continue;
-      const [cx, cz] = at(u + 1.25, 0);
+      // The last dashes on Calle Ceiba continue the phase of the strip.
+      const joinOffset = !horiz && rd.name === ROAD_EDITION.edge.street && u > b - 12
+        ? (b - EXIT_DASH_GAP / 2 - EXIT_DASH_LENGTH - (a + 1)) % (EXIT_DASH_LENGTH + EXIT_DASH_GAP) : 0;
+      const [cx, cz] = at(u + 1.25 + joinOffset, 0);
       quad("center", cx, cz, horiz ? 2.5 : 0.18, horiz ? 0.18 : 2.5);
     }
     // a low kerb where the road meets the pavement (a sharp edge instead of the ground texture's blur), with gaps at
@@ -862,8 +872,8 @@ function drawGround(): HTMLCanvasElement {
   for (const edge of ROAD_EDGES) {
     if (!edge.bend) continue;
     const end = edge.x + Math.sign(edge.outward) * 2.3;
-    const steps = Math.ceil(Math.abs(end - edge.bend.from));
-    const xs = Array.from({ length: steps + 1 }, (_, i) => THREE.MathUtils.lerp(edge.bend!.from, end, i / steps));
+    const steps = Math.ceil(Math.abs(end - edge.bend.from) * 8);
+    const xs = Array.from({ length: steps + 1 }, (_, i) => THREE.MathUtils.lerp(end, edge.bend!.from, i / steps));
     const outline = (half: number, paint: string) => {
       const a = xs.map((along) => toC(...bendPoint(edge, along, -half)));
       const b = xs.map((along) => toC(...bendPoint(edge, along, half))).reverse();
@@ -884,8 +894,10 @@ function drawGround(): HTMLCanvasElement {
       x.lineWidth = width * PPM;
       x.stroke();
     };
-    x.setLineDash([2.5 * PPM, 2 * PPM]);
+    x.setLineDash([EXIT_DASH_LENGTH * PPM, EXIT_DASH_GAP * PPM]);
+    x.lineDashOffset = -EXIT_DASH_GAP * PPM / 2;
     line(0, P.centerLine, 0.18);
+    x.lineDashOffset = 0;
     x.setLineDash([]);
     if (!THEME.streetPaint || STYLED) for (const side of [-1, 1]) line(side * (edge.width / 2 - 0.5), P.edgeLine, 0.12);
   }
@@ -901,7 +913,9 @@ function drawGround(): HTMLCanvasElement {
     for (const [a, b] of extents) {
       if (b <= a) continue;
       x.setLineDash([2.5 * PPM, 2 * PPM]);
-      line(a, b, 0, P.centerLine, 0.18);
+      x.lineDashOffset = -EXIT_DASH_GAP * PPM / 2;
+      line(a === rd.x1 && horiz ? a : b, a === rd.x1 && horiz ? b : a, 0, P.centerLine, 0.18);
+      x.lineDashOffset = 0;
       x.setLineDash([]);
       if (!THEME.streetPaint) for (const side of [-1, 1]) line(a, b, side * (rd.w / 2 - 0.5), P.edgeLine, 0.12);
     }

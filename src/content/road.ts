@@ -33,7 +33,7 @@ export interface RoadEdge {
   sign: { x: number; z: number; rot: number };
   return: { x: number; z: number; rot: number };
   /** For a street that bends around an existing building before the town boundary. */
-  bend?: { from: number; to: number; streetZ: number };
+  bend?: { from: number; to: number; streetZ: number; radius?: number };
 }
 
 export function roadEdge(id: string, street: string, x: number, z: number, width: number, outward: number,

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { ROAD_EDITION, type RoadEdge } from "../../content/road";
 import { EDITION } from "../../edition";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { EXIT_ASPHALT, EXIT_SHARED_LENGTH, LANE, makeExitGeometry, ROAD_HALF, roadCenter, roadHeight } from "../world/roadExit";
+import { EXIT_ASPHALT, EXIT_SHARED_LENGTH, LANE, makeExitGeometry, ROAD_HALF, SECONDARY_SHOULDER, roadCenter, roadHeight } from "../world/roadExit";
 import { colourMerge, rand } from "../world/util";
 import { ROAD_LOOK } from "./look";
 import { roadSceneryRows, type RoadTier } from "./tier";
@@ -51,8 +51,8 @@ const SAND = ROAD_LOOK.sand.map((c) => new THREE.Color(c));
 const SHOULDER = new THREE.Color(ROAD_LOOK.shoulder).lerp(new THREE.Color("#efd1a3"), 0.48);
 
 /** Both sides of the desert floor for one piece: flat-shaded facets in three tones of sand. */
-function terrain(s0: number) {
-  const across = ACROSS;
+function terrain(s0: number, nearOnly = false) {
+  const across = nearOnly ? ACROSS.filter((x) => x <= SECONDARY_SHOULDER) : ACROSS;
   const positions: number[] = [], colours: number[] = [];
   const tone = new THREE.Color();
   const corner = (s: number, x: number) => { const p = ground(s, x, -0.07); positions.push(p.x, p.y, p.z); };
@@ -653,6 +653,23 @@ export class Track {
 
   static opening(edge = ROAD_EDITION.edge): RoadOpening {
     return [0, 1, 2].map((index) => Track.build(index, edge));
+  }
+
+  /** Share the first desert shoulder and its largest silhouettes across the secondary previews. */
+  static secondaryDetail(first: PieceGeometry) {
+    const shoulder = terrain(0, true);
+    const landmarks = first.obstacles.filter(({ kind }) => kind === "pole").slice(0, 1);
+    const parts = landmarks.map(({ start, end }) => {
+      const geometry = new THREE.BufferGeometry();
+      for (const [name, attribute] of Object.entries(first.geometry.attributes)) {
+        geometry.setAttribute(name, new THREE.BufferAttribute(attribute.array.subarray(start * attribute.itemSize, end * attribute.itemSize), attribute.itemSize));
+      }
+      return geometry;
+    });
+    const detail = mergeGeometries([shoulder, ...parts], false)!;
+    shoulder.dispose();
+    parts.forEach((part) => part.dispose());
+    return detail;
   }
 
   private static build(index: number, edge: RoadEdge = ROAD_EDITION.edge): PieceGeometry {

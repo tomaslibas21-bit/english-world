@@ -730,7 +730,9 @@ export class Ambient {
     if (c.whole && dx < h.x + 6 && dz < h.z + 6) this.readDecks(c);
     // on it: standing on its hood, roof or trunk; or in the air over it having jumped up from it (they keep its pace).
     // Someone in the air who came from the street is not: the car comes in under them, and they land on it.
-    const over = !!(c.whole && c.decks?.pieces.length && !this.riding && dx < h.x + 0.45 && dz < h.z + 0.45);
+    const px = player.x - c.x, pz = player.z - c.mesh.position.z;
+    const along = Math.abs(px * ux + pz * uz), across = Math.abs(px * uz - pz * ux);
+    const over = !!(c.whole && c.decks?.pieces.length && !this.riding && along < h.x + 0.45 && across < h.z + 0.45);
     const on = over && (air ? !!c.rider && feet > 0.3 : player.y > 0.3);
     const standing = this.standing(c);
     c.rider = on && (!!c.rider || !standing);
@@ -759,7 +761,10 @@ export class Ambient {
     for (const w of this.walkers) if (w.kind === "walk") gap = Math.min(gap, this.blockedAhead(c, w.ch.root.position.x, w.ch.root.position.z));
     for (const o of this.cars) if (o !== c && o.lane === c.lane && o.hidden <= 0) {
       const a = (o.x - c.x) * c.dir, both = c.half.x + o.half.x;
-      if (a > 0 && a < 16 + (both - VEHICLE_LENGTH.car)) gap = Math.min(gap, a - both + 0.7);
+      if (a > 0 && a < 16 + (both - VEHICLE_LENGTH.car)) {
+        const distance = Math.hypot(a, o.mesh.position.z - c.mesh.position.z);
+        gap = Math.min(gap, distance - both + 0.7);
+      }
     }
     const brakesForPlayer = onFoot && c.whole && playerGap < gap && c.speed > Math.max(0, (playerGap - 3.4) * 1.4);
     if (brakesForPlayer && !c.brakingForPlayer && c.speed >= 3 && !c.crashStop) {
@@ -804,10 +809,15 @@ export class Ambient {
     } else c.speed += Math.max((gap < c.half.x - c.front + 1.8 ? -30 : -9) * dt, Math.min(3 * dt, want - c.speed));
     const step = Math.min(c.speed * Math.abs(ux) * dt, room);
     if (step === room) c.speed = 0;
-    const previousZ = c.mesh.position.z;
+    const previousHeading = c.mesh.rotation.y;
     c.x += step * c.dir;
     this.poseCar(c);
-    if (c.rider) { player.x += step * c.dir; player.z += c.mesh.position.z - previousZ; }
+    if (c.rider) {
+      const turn = c.mesh.rotation.y - previousHeading;
+      const sin = Math.sin(turn), cos = Math.cos(turn);
+      player.x = c.x + px * cos + pz * sin;
+      player.z = c.mesh.position.z + pz * cos - px * sin;
+    }
     if ((end - c.x) * c.dir <= 0) {
       c.mesh.visible = false;
       c.whole = false;

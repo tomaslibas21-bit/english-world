@@ -2,8 +2,8 @@
 // of the curbside parking, and a car keeps its distance from the one ahead, also when the player stops the traffic.
 import { ROAD_EDGES } from "../src/content/road";
 import { leavingByRoad, walkEdge } from "../src/game/road/entry";
-import { CREST_DISTANCE, exitCoordinates } from "../src/game/world/roadExit";
-import { THROUGH_LANES, TRAFFIC_END, TRAFFIC_HAZE, trafficPose } from "../src/game/world/trafficRoad";
+import { approachLaneZ, bendPoint, CREST_DISTANCE, exitCoordinates } from "../src/game/world/roadExit";
+import { THROUGH_LANES, TRAFFIC_END, trafficHazeAt, trafficPose } from "../src/game/world/trafficRoad";
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { Ambient, TRAFFIC_RIDE_CLEARANCE } from "../src/game/ambient";
@@ -114,7 +114,7 @@ describe("traffic", () => {
           const z = c.mesh.position.z;
           const b = { minX: c.x - halfX, maxX: c.x + halfX, minZ: z - halfZ, maxZ: z + halfZ };
           if (!overlapAt && STILL.some((s) => overlap(b, s))) overlapAt = { x: c.x, z };
-          for (const o of live) if (o !== c && o.lane === c.lane) worst = Math.min(worst, Math.abs(o.x - c.x) - c.half.x - o.half.x);
+          for (const o of live) if (o !== c && o.lane === c.lane) worst = Math.min(worst, Math.hypot(o.x - c.x, o.mesh.position.z - z) - c.half.x - o.half.x);
         }
       }
       expect(overlapAt, "there is no moving car inside a parked car").toBeUndefined();
@@ -212,16 +212,18 @@ describe("traffic", () => {
     hop.y = 1.1; hop.air = true; hop.vy = -5;
     while (hop.air) hop.update(dt, hood);
     player.y = hop.ground;
-    const offset = player.x - car.x;
+    const alongCar = () => (player.x - car.x) * Math.sin(car.mesh.rotation.y)
+      + (player.z - car.mesh.position.z) * Math.cos(car.mesh.rotation.y);
+    const offset = alongCar();
     amb.update(dt, player, undefined, hop.y);
     expect(car.rider).toBe(true);
     hop.update(0.13, hood);
     expect(hop.start()).toBe(true);
-    for (let i = 0; i < 420; i++) {
+    for (let i = 0; i < 760; i++) {
       hop.update(dt, ledges.support(player.x, player.z, hop.y, hop.air));
       player.y = hop.ground;
       amb.update(dt, player, undefined, hop.y);
-      expect(player.x - car.x).toBeCloseTo(offset);
+      expect(alongCar()).toBeCloseTo(offset);
     }
     expect(car.x).toBeCloseTo(end - 6 * d);
     expect(car.speed).toBe(0);
@@ -245,6 +247,54 @@ describe("town road exits", () => {
     expect(Math.cos(exit.return.rot - outward)).toBeCloseTo(-1);
   });
 
+  it("leaves space for opposing sedans to pass inside the painted road through every bend", () => {
+    const { width, length } = carModelEntry("sedan").collisionBox;
+    const footprint = (lane: typeof THROUGH_LANES[number], x: number) => {
+      const { z, heading } = trafficPose(lane, x);
+      const f = new THREE.Vector2(Math.sin(heading), Math.cos(heading));
+      const r = new THREE.Vector2(f.y, -f.x);
+      const corners = [-1, 1].flatMap((end) => [-1, 1].map((side) => new THREE.Vector2(x, z)
+        .addScaledVector(f, end * length / 2).addScaledVector(r, side * width / 2)));
+      return { axes: [f, r], corners };
+    };
+    for (const edge of ROAD_EDGES.filter(({ bend }) => bend)) {
+      const { from, to } = edge.bend!;
+      const [out, back] = THROUGH_LANES.filter(({ street }) => street === edge.street);
+      for (let x = Math.min(from, to) - 3; x <= Math.max(from, to) + 3; x += 0.25) {
+        const a = footprint(out, x);
+        for (const lane of [out, back]) {
+          for (const p of footprint(lane, x).corners) {
+            const half = edge.width / 2;
+            expect(p.y, `${edge.id} shoulder at x=${x}`).toBeGreaterThanOrEqual(approachLaneZ(edge, p.x, -half));
+            expect(p.y, `${edge.id} shoulder at x=${x}`).toBeLessThanOrEqual(approachLaneZ(edge, p.x, half));
+          }
+        }
+        for (let dx = -length; dx <= length; dx += 0.25) {
+          const b = footprint(back, x + dx);
+          expect([...a.axes, ...b.axes].some((axis) => {
+            const pa = a.corners.map((p) => p.dot(axis)), pb = b.corners.map((p) => p.dot(axis));
+            return Math.max(...pa) < Math.min(...pb) || Math.max(...pb) < Math.min(...pa);
+          }), `${edge.id} opposing cars at x=${x} and x=${x + dx}`).toBe(true);
+        }
+        const left = new THREE.Vector2(...bendPoint(edge, x, -edge.width / 2));
+        expect(left.distanceTo(new THREE.Vector2(...bendPoint(edge, x, edge.width / 2)))).toBeCloseTo(edge.width);
+      }
+    }
+  });
+
+  it("keeps both directions solid down long town streets and beside their exit signs", () => {
+    for (const lane of THROUGH_LANES) {
+      for (const [edge, direction] of [[lane.west, -1], [lane.east, 1]] as const) {
+        for (const camera of [35, edge.x - direction * 4]) {
+          for (const d of [-60, -15, 0, CREST_DISTANCE, CREST_DISTANCE + 20]) {
+            const car = edge.x + direction * d;
+            expect(trafficHazeAt(d - CREST_DISTANCE, Math.abs(camera - car))).toBe(0);
+          }
+        }
+      }
+    }
+  });
+
   it("places every spawn and despawn beyond full haze from the town camera envelope", () => {
     for (const lane of THROUGH_LANES) {
       for (const [edge, x] of [[lane.west, lane.from], [lane.east, lane.to]] as const) {
@@ -253,7 +303,7 @@ describe("town road exits", () => {
         // The west envelope includes the cove and the cenote. Allow the 22 m follow arm,
         // above-ground positions and an 8 m vehicle bounding radius.
         const townCameraX = edge.outward < 0 ? -112 - 50 - 22 : 182 + 22;
-        expect(Math.abs(townCameraX - pose.x) - 8).toBeGreaterThan(TRAFFIC_HAZE.far);
+        expect(trafficHazeAt(TRAFFIC_END - 8, Math.abs(townCameraX - pose.x) - 8)).toBe(1);
       }
     }
   });
