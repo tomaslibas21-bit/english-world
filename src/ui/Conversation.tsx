@@ -7,7 +7,7 @@ import { cardKey, useCards } from "../state/cards";
 import { Interlinear } from "./Interlinear";
 import { useTranscriptScroll } from "./conversationScroll";
 import { usePartnerTurnSpace } from "./conversationSplit";
-import { lithuanianCountForm, useConversationRows } from "./conversationRows";
+import { lastPartnerSentence, lithuanianCountForm, useConversationRows } from "./conversationRows";
 import { PhraseSave } from "./kit/PhraseSave";
 import { NPCS } from "../content/npcs";
 import { PHONE_CALLS } from "../content/phoneCalls";
@@ -212,6 +212,11 @@ export function Conversation() {
       <button type="button" className="btn soft transcript-more" hidden aria-controls="conversation-transcript">
         Rodyti visą tekstą ↓
       </button>
+
+      {conv.transcript.at(-1)?.who === "npc" && conv.transcript.at(-1)?.sentence && <div className="transcript-tail" hidden>
+        <Interlinear s={lastPartnerSentence(conv.transcript.at(-1)!.sentence!)} lt={settings.lt} ipa={settings.ipa} nat={false}
+          source={{ situationId: sit.id, speakerId: conv.transcript.at(-1)?.npc }} />
+      </div>}
 
       {conv.phase !== "ended" ? (
         <div className="yourturn">

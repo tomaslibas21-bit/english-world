@@ -27,3 +27,21 @@
 }
 .scene-intro > .scene-story .scene-story-play { flex: none; }
 .scene-intro > .scene-story .scene-story-lines:focus-visible { outline-offset: -3px; }
+
+.scroll-cue { position: relative; min-height: 0; min-width: 0; }
+.scene-story-reading { display: flex; flex: 1 1 auto; }
+.scene-story-reading .scene-story-lines { flex: 1 1 auto; min-height: 0; width: 100%; }
+.scroll-cue-button { display: none; }
+.scroll-cue[data-more-below] > .scroll-cue-button {
+  display: flex; position: absolute; inset: auto 0 0; z-index: 1; width: 100%; min-height: 32px;
+  align-items: end; justify-content: center; border: 0; color: var(--accent-strong);
+  background: linear-gradient(transparent, var(--panel-solid) 60%); cursor: pointer;
+}
+.scene-intro > .scene-story .scene-story-reading .scene-story-lines {
+  padding: .35em .55em 1.8em; border-block: 1px solid var(--control-edge);
+  background: var(--accent-soft); touch-action: pan-y;
+}
+.scene-intro-reading[data-more-below]::after { content: none; }
+
+.scroll-cue.scene-intro-reading { display: flex; }
+.scroll-cue.scene-intro-reading > .scene-intro-description { flex: 1 1 auto; min-width: 0; }

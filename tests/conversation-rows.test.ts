@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { endsSentence, hiddenSentences, lithuanianCountForm, replyScrollTop, replyTailSpace, replyTarget,
+import { endsSentence, lastPartnerSentence, hiddenSentences, lithuanianCountForm, replyScrollTop, replyTailSpace, replyTarget,
   snapCompleteRows } from "../src/ui/conversationRows";
 
 describe("complete reading rows", () => {
@@ -141,4 +141,11 @@ describe("complete reading rows", () => {
       [unit("I'm", true), unit("Sam", true)], [unit("Nice.", true)]])).toBe(3);
     expect(hiddenSentences([[unit("Hi."), unit("Come"), unit("in.")]])).toBe(0);
   });
+});
+
+it("retains the complete final question with its IPA source and gloss columns", () => {
+  const sentence = { en: "Welcome! What would you like?", say: "Welcome! What would you like?", nat: "A natural translation",
+    units: [{ en: "Welcome!", lt: "Sveiki!" }, { en: "What", lt: "Ko" }, { en: "would you like?", lt: "norėtumėte?" }] };
+  expect(lastPartnerSentence(sentence)).toEqual({ en: "What would you like?", say: "What would you like?", nat: "",
+    units: sentence.units.slice(1) });
 });

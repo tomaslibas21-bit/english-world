@@ -1,3 +1,4 @@
+import { ScrollCue } from "./ScrollCue";
 // The scene card's story (src/ui/sceneStoryCore.ts): the intro in English with the Lithuanian under each chunk (the
 // conversation's LT / IPA toggles), and „Klausyti“ in English, in Lithuanian or in both, at the conversation's pace.
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -66,11 +67,11 @@ export function SceneStory({ lines, onPlayer }: { lines: StoryLine[]; onPlayer?:
     if (shown) void player.play(storySteps(lines, shown, gender), slow);
   };
   return <div className="scene-story">
-    <div className="scene-story-lines" ref={box} tabIndex={0}>
+    <ScrollCue className="scene-story-reading"><div className="scene-story-lines" data-scroll-content ref={box} tabIndex={0}>
       {sentences.map((s, i) => <div key={i} data-line={i} className={"scene-story-line" + (current === i ? " on" : "")} aria-current={current === i || undefined}>
         <Interlinear s={s} lt={lt} ipa={ipa} nat={nat} natTip highlight={current === i} />
       </div>)}
-    </div>
+    </div></ScrollCue>
     {shown && <div className="scene-story-play" role="group" aria-label="Klausyti scenos">
       <button className={"btn small scene-story-toggle" + (playing ? " on" : "")} onClick={toggle} aria-pressed={playing}>
         <Icon name={playing ? "stop" : "headphones"} size={18} />{playing ? "Sustabdyti" : "Klausyti"}
