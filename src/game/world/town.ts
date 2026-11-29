@@ -709,7 +709,7 @@ function addMarkings(group: THREE.Group) {
         const kerb = (a: number, b: number) => { const [cx, cz] = at((a + b) / 2, side); return new THREE.BoxGeometry(horiz ? b - a : 0.14, 0.07, horiz ? 0.14 : b - a).translate(cx, 0.035, cz); };
         // (the edition's streets, theme.ts `streetPaint`: the curb painted yellow near the crossings, in its own mesh)
         const paint = THEME.streetPaint, c = paint ? Math.min(paint.corner, (end - start) / 2) : 0;
-        if (paint) for (const [a, b] of [[start, start + c], [end - c, end]]) mxFlat.push([kerb(a, b).scale(1, 1.02, 1.04), paint.color]);
+        if (paint) for (const [a, b] of [[start, start + c], [end - c, end]]) mxFlat.push([kerb(a, b).scale(1, 1.02, 1.04).translate(0, 0.004, 0), paint.color]);
         if (end - start - 2 * c > 0.01) parts.curb.push(kerb(start + c, end - c));
       };
       for (let u = a; u <= b; u += 1) {
@@ -1623,7 +1623,7 @@ const gT = (r: number, tube: number, x: number, y: number, z: number, flat = tru
 function bottle(add: Add, x: number, y: number, z: number, c: string, h = 0.26, label = "#f4efe2") {
   add(gC(0.045, h * 0.68, x, y, z), c);
   add(gC(0.016, h * 0.32, x, y + h * 0.68, z, 8, 0.045), c);
-  add(gC(0.047, h * 0.22, x, y + h * 0.2, z), label);
+  add(gC(0.050, h * 0.22, x, y + h * 0.2, z), label);
 }
 
 /** Little flags on a string across the top of a window, in the shop's colours. */

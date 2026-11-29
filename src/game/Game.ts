@@ -23,6 +23,8 @@ import { createCharacter, setBlobShadows, surfLook, withBackpack, type GameChara
 import { Character } from "./characters/Character";
 import { styleRenderer, createStyleFx, type StyleFx } from "./styleScene";
 import { CameraRig, FOLLOW } from "./camera";
+import { depthMode, depthRendererOptions } from "./depth";
+import { SunShadowAnchor } from "./sunShadow";
 import { Steer, Gait, Hop, angleDiff, smoothstep } from "./movement";
 import { LAND, type Ledges } from "./ledges";
 import { coach } from "./coach";
@@ -540,7 +542,8 @@ export class Game implements GameApi {
     private exteriorModels?: Promise<ExteriorCarModels>) {
     this.tagLayer = tagLayer;
     const q = useStore.getState().settings.quality;
-    this.renderer = new THREE.WebGLRenderer({ antialias: q === "high", powerPreference: "high-performance" });
+    const depth = depthMode();
+    this.renderer = new THREE.WebGLRenderer({ antialias: q === "high", powerPreference: "high-performance", ...depthRendererOptions(depth) });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q === "high" ? 1.75 : 1));
     this.renderer.shadowMap.enabled = q === "high";
     // soft edges come from the sun's shadow.radius (three.js no longer has PCFSoftShadowMap)
@@ -550,7 +553,7 @@ export class Game implements GameApi {
     this.renderer.toneMappingExposure = 1.0;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(this.renderer.domElement);
-    this.rig = new CameraRig(1);
+    this.rig = new CameraRig(1, depth);
     this.syncSize();
     styleRenderer(this.renderer, this.rig.cam, q);
     for (const s of SITUATIONS) {
@@ -3149,8 +3152,10 @@ export class Game implements GameApi {
       const reach = THEME.talkCamera?.reach ?? 7, a = actor.ch.root.position;
       this.settleTalkDistance(actor);
       this.talkCast = [actor, ...(sit.npcs ?? []).map((id) => this.npcs.find((n) => n.id === id)).filter((n): n is NpcActor => !!n && n !== actor && n.ch.root.position.distanceTo(a) < reach)];
-      this.aimTalk(actor);
       this.rig.mode = "talk";
+      // TalkFraming must measure its first pose with the original close-shot lens.
+      this.rig.updateDepth();
+      this.aimTalk(actor);
       this.player.setAnim("idle");
     }
     const autoHandoff = sit.id === POOL_SITUATION || this.cenoteTour?.chat(sit.id);
@@ -3935,11 +3940,17 @@ export class Game implements GameApi {
     }
   }
 
+  private readonly sunShadowAnchor = new SunShadowAnchor();
+  private readonly snapSunShadow = !(import.meta.env.DEV && typeof window !== "undefined"
+    && new URLSearchParams(window.location.search).get("shadow") === "base");
+
   private updateViewLights() {
     const p = this.player.root.position;
     this.sun.position.set(p.x - 40, 70, p.z + 30);
     this.sun.target.position.set(p.x, 0, p.z);
     this.fx?.frame(p, !!this.zone.interior);
+    // Styled rooms can change the light direction, so snap their final light too.
+    if (this.snapSunShadow && this.renderer.shadowMap.enabled) this.sunShadowAnchor.snap(this.sun);
     this.sky.position.copy(this.rig.cam.position);
   }
 

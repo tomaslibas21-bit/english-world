@@ -252,10 +252,10 @@ export function malecon(parts: Part[], col: Colliders, atlas: SignAtlas, name: s
       parts.push([box(len, 0.08, 0.46, (a + o0) / 2, 0.74, z), STONE]);
       // A glazed blue line and quiet green tile on the sea face; the named plaque stays on the road face.
       const mid = (a + o0) / 2;
-      parts.push([new THREE.PlaneGeometry(len - 0.3, 0.055).rotateY(Math.PI).translate(mid, 0.615, z - 0.181), "#497a8c"]);
-      parts.push([new THREE.PlaneGeometry(len - 0.3, 0.03).rotateY(Math.PI).translate(mid, 0.685, z - 0.182), "#b5b8a5"]);
+      parts.push([new THREE.PlaneGeometry(len - 0.3, 0.055).rotateY(Math.PI).translate(mid, 0.615, z - 0.185), "#497a8c"]);
+      parts.push([new THREE.PlaneGeometry(len - 0.3, 0.03).rotateY(Math.PI).translate(mid, 0.685, z - 0.185), "#b5b8a5"]);
       if (len > 4) parts.push([new THREE.PlaneGeometry(0.18, 0.18).rotateZ(Math.PI / 4).rotateY(Math.PI)
-        .translate(a + len / Math.ceil(len / 6) * 0.5, 0.42, z - 0.182), "#3c887c"]);
+        .translate(a + len / Math.ceil(len / 6) * 0.5, 0.42, z - 0.185), "#3c887c"]);
       col.addBox((a + o0) / 2, z, len, 0.5, undefined, "carRim");
       for (let k = 1; k * 6 < len - 1; k++) pillar(a + (len / Math.ceil(len / 6)) * k);
       pillar(a); pillar(o0);
@@ -1190,7 +1190,7 @@ export function ruins(parts: Part[], x: number, z: number, atlas?: SignAtlas, wa
     moulding.setIndex(Array.from(moulding.index!.array).filter((_, i) => i < 12 || i >= 18));
     moulding.clearGroups();
     add(moulding, "#9E9279");
-    add(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(0, y + 0.09, zc), GREY[2]);
+    add(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(0, y + 0.094, zc), GREY[2]);
   };
   // the castillo's three tiers, each with a moulding along its top
   for (const [w, h, d, y, zc] of [[13, 1.5, 9.6, 2.35, -3.2], [10, 1.2, 7.6, 3.7, -3.5], [7.6, 1.0, 5.8, 4.8, -3.7]] as [number, number, number, number, number][]) {
