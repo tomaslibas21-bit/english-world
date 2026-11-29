@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Execute the browser probe from the reviewer script with its module dependencies supplied locally.
-const source = readFileSync(new URL("../.b32/audio-throttle.mjs", import.meta.url), "utf8");
+const source = readFileSync(new URL("../tools/audio-throttle.mjs", import.meta.url), "utf8");
 const probe = source.slice(source.indexOf("async function installVoiceProbe("), source.indexOf("async function run("))
   .replaceAll("import(", "loadModule(");
 let now: number;

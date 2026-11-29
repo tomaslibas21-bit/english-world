@@ -68,7 +68,10 @@ describe("passing-line controls", () => {
     passing.tap();
     const markup = renderers[surface]();
     expect(markup.match(/class="ui-icon passing-line-pin"/g)).toHaveLength(1);
-    expect(markup).toMatch(/<(?:span|b) lang="en"><svg class="ui-icon passing-line-pin"[^>]*>[\s\S]*?<\/svg>Hey!<\/(?:span|b)>/);
+    // The pin is the first thing inside the English row, before its words (the NPC caption wraps them in unit spans).
+    expect(markup).toMatch(/<(?:span|b)(?: class="[^"]*")? lang="en"><svg class="ui-icon passing-line-pin"[^>]*>[\s\S]*?<\/svg>(?:<span[^>]*>)*Hey!</);
+    const lt = markup.indexOf('lang="lt"');
+    if (lt >= 0) expect(markup.indexOf("passing-line-pin")).toBeLessThan(lt);
   });
 
   it("shows the separate, labelled close action only while pinned", () => {
@@ -106,7 +109,7 @@ describe("passing-line controls", () => {
     expect(pinned.dismissed).toBe(true);
   });
 
-  it("renders the reaction's body, save and close as sibling controls", () => {
+  it("renders the reaction's body, LT and IPA toggles, save and close as sibling controls", () => {
     const passing = new PassingLine("Hey!", "Labas!", 0);
     const line = { id: 1, kind: "bump" as const, text: "Hey!", lt: "Labas!", speaker: "walker:1", passing };
     const render = () => renderToStaticMarkup(createElement(ReactBubble, { line }));
@@ -116,7 +119,9 @@ describe("passing-line controls", () => {
     expect(markup).toContain('data-passing-pinned="true"');
     expect(markup).toContain("data-phrase-save");
     expect(markup).toContain("data-passing-close");
-    expect(markup.match(/<button /g)).toHaveLength(3);
+    // body + the caption's LT and IPA toggles (spoken = written, owner 28 Nov 2026) + save + close, none nested
+    expect(markup.match(/<button /g)).toHaveLength(5);
+    expect(markup).toMatch(/<div class="npc-caption-tools"><button [^>]*>LT<\/button><button [^>]*>IPA<\/button><\/div>/);
     expect(markup).not.toMatch(/<button\b[^>]*>(?:(?!<\/button>).)*<button\b/s);
     expect(passing.pinned).toBe(true);
     expect(passing.dismissed).toBe(false);
