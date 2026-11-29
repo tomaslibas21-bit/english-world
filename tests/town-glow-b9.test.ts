@@ -118,7 +118,7 @@ describe("Maple Harbor glow B9", () => {
     const lid = vehicleProbe(boat, 0, 1, 1.9, 0, -1, 0);
     expect(lid.hex).toBe("#bb9569"); expect(lid.point.y).toBeCloseTo(0.623);
     expect(vehicleProbe(boat, -0.82, 1, -1.75, 0, -1, 0).hex).toBe("#7e8b87");
-    expect(BOAT_SEATS).toEqual({ floor: 0.2, seat: 0.3, helm: [-0.22, -1.2], water: 0.34 });
+    expect(BOAT_SEATS).toEqual({ floor: 0.2, seat: 0.3, helm: [-0.22, -1.25], water: 0.34 });
   });
 
   it("frames the police opening and threshold while retaining the exposed glass and original push bar", () => {

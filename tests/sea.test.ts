@@ -102,7 +102,7 @@ describe("Maple Harbor boats", () => {
     // The stern tiller adds twelve triangles inside the same hull draw.
     expect(red.geometry.attributes.position.count / 3).toBe(224 + 14 + 12);
     expect(blue.geometry.attributes.position.count / 3).toBe(224 + 12);
-    expect(red.userData.rideBoat).toMatchObject({ id: "anchored-1", deck: 0.62, helm: [0, -2.16] });
+    expect(red.userData.rideBoat).toMatchObject({ id: "anchored-1", deck: 0.62, helm: [-0.16, -2.16] });
     expect(red.userData.rideBoat.half).toBeCloseTo(3.2);
     expect(red.userData.rideBoat.wide).toBeCloseTo(1.1);
     red.geometry.computeBoundingBox();

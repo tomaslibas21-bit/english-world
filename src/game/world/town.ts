@@ -2649,7 +2649,7 @@ export function makeBoats() {
     mesh.rotation.y = rot;
     mesh.castShadow = true;
     mesh.userData.boat = { phase: i * 1.7, rot };
-    markTownBoat(mesh, hull, `anchored-${i + 1}`, c, 0.62, [0, -2.16]);
+    markTownBoat(mesh, hull, `anchored-${i + 1}`, c, 0.62, [-0.16, -2.16]);
     return mesh;
   });
 }

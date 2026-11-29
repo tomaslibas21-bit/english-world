@@ -16,7 +16,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { HairStyle, Look } from "../../content/npcs";
 import type { CharacterJoint } from "./index";
-import { HAND, HandRig, handGeometry, type HandSurface, type HandTarget } from "./hands";
+import { HAND, HandRig, handGeometry, type HandGrip, type HandSurface, type HandTarget } from "./hands";
 import type { NaturalPoseDriver, NaturalRig } from "../talkNatural/contract";
 import { addHeroBackpack, addHeroCap, addHeroHairline, addHeroJacket, addHeroSneaker, HERO_COLORS, heroOutfit } from "./heroOutfit";
 
@@ -735,8 +735,7 @@ export class Character {
     this.energy = THREE.MathUtils.clamp(trait(look, 1) * 1.1 - this.stoop * 0.35, 0, 1);
     this.breathRate = 1.35 + trait(look, 2) * 0.6 - this.stoop * 0.15;
     this.swayRate = 0.38 + trait(look, 4) * 0.3;
-    this.rightHand.position.set(0, -HAND * h, 0.079 * b * Math.sqrt(h));
-    this.hands = new HandRig(this.root, this.armL, this.foreL, this.armR, this.foreR, HAND * h, b * Math.sqrt(h));
+    this.hands = new HandRig(this.root, this.armL, this.foreL, this.armR, this.foreR, HAND * h, b * Math.sqrt(h), this.rightHand);
     this.rightHand.rotation.x = 1.05;
     this.foreR.add(this.rightHand);
     // from here on the parts are bones of one mesh
@@ -1047,7 +1046,7 @@ export class Character {
       fore.position.set(0, -ELBOW * h, 0);
       const F = new Parts();
       for (const { geometry, color } of handGeometry(h, b, s, skin, sleeve, sleeves === "long", Q)) F.add(geometry, color);
-      if (signature === "water" && s < 0) F.add(G.cylinder(0.052 * b * Math.sqrt(h), 0.05 * b * Math.sqrt(h), 0.025 * h, 8).translate(0, -0.192 * h, 0), HERO_COLORS.paprika);
+      if (signature === "water" && s < 0) F.add(G.cylinder(0.065 * b * Math.sqrt(h), 0.063 * b * Math.sqrt(h), 0.025 * h, 8).translate(0, -0.115 * h, 0), HERO_COLORS.paprika);
       rigid(fore, F.mesh());
       arm.add(fore);
       this.body.add(arm);
@@ -1064,7 +1063,7 @@ export class Character {
     if (look.carry === "coffee") {
       // carried in front, the elbow bent (COFFEE_ELBOW; built upright for it): a paper cup with a sleeve and a lid
       const P = new Parts();
-      const g = (geo: THREE.BufferGeometry) => geo.scale(width, width, width).rotateX(COFFEE_ELBOW).translate(-0.10 * width, hand + 0.02 * h, 0.066 * width);
+      const g = (geo: THREE.BufferGeometry) => geo.scale(width, width, width).rotateX(COFFEE_ELBOW).translate(-0.074 * width, hand - 0.005 * h, 0.032 * width);
       P.add(g(G.cylinder(0.042, 0.034, 0.13, 12).translate(0, 0.01, 0)), "#f4f1ea");
       P.add(g(G.cylinder(0.041, 0.037, 0.05, 12)), "#a8743f");
       P.add(g(G.cylinder(0.045, 0.045, 0.018, 12).translate(0, 0.083, 0)), "#ffffff");
@@ -1080,7 +1079,7 @@ export class Character {
     } else if (look.carry === "cup") {
       // a café cup held on the table (the arm reaches forward to it, see update): turned so it stands upright there
       const P = new Parts();
-      const g = (geo: THREE.BufferGeometry) => geo.scale(width, width, width).rotateX(CUP_ARM + CUP_ELBOW).translate(-0.108 * width, hand, 0.079 * width);
+      const g = (geo: THREE.BufferGeometry) => geo.scale(width, width, width).rotateX(CUP_ARM + CUP_ELBOW).translate(-0.100 * width, hand, 0.032 * width);
       P.add(g(G.cylinder(0.046, 0.038, 0.085, 12)), "#ffffff");
       P.add(g(G.cylinder(0.04, 0.04, 0.004, 12).translate(0, 0.041, 0)), "#5b3a26");
       P.add(g(G.torus(0.022, 0.007, 4, 8, Math.PI).rotateZ(-Math.PI / 2).translate(0.046, 0.0, 0)), "#ffffff");
@@ -1098,8 +1097,8 @@ export class Character {
     if (look.phone) {
       // flat along the hand, the screen towards the face while they look at it
       const P = new Parts();
-      P.add(new THREE.BoxGeometry(0.072, 0.012, 0.14).translate(0, hand - 0.015 * h, 0.065 * b * Math.sqrt(h)), "#26292e");
-      P.add(new THREE.BoxGeometry(0.06, 0.004, 0.12).translate(0, hand - 0.013 * h, 0.073 * b * Math.sqrt(h)), "#9fd8ff");
+      P.add(new THREE.BoxGeometry(0.012 * width, 0.10 * h, 0.070 * width).translate(-0.034 * width, hand, 0.005 * width), "#26292e");
+      P.add(new THREE.BoxGeometry(0.004 * width, 0.09 * h, 0.058 * width).translate(-0.042 * width, hand, 0.005 * width), "#9fd8ff");
       this.phone = part(P, this.foreR);
     }
   }
@@ -2086,20 +2085,24 @@ export class Character {
   }
 
   /** Palm reaches are applied after the conversation mixer, including its release blend. */
-  reachHand(side: "L" | "R", point: THREE.Vector3, weight = 1, grip = false) { this.hands.reach(side, point, weight, grip); }
+  reachHand(side: "L" | "R", point: THREE.Vector3, weight = 1, grip: HandGrip = false, normal?: THREE.Vector3, minElbowY?: number) { this.hands.reach(side, point, weight, grip, normal, minElbowY); }
   handCenter(side: "L" | "R", out = new THREE.Vector3()) { return this.hands.center(side, out); }
+  handGrip(side: "L" | "R", out = new THREE.Vector3(), radius?: number) { return this.hands.gripCenter(side, out, radius); }
   clearHands() { if (this.handSurface) this.hands.clear(this.handSurface); }
 
   private fitHands() {
+    this.hands.resetGrips();
     const h = this.look.height ?? 1, b = this.legLook.b;
     if (this.busy === "paper") {
       this.root.updateMatrixWorld(true);
-      for (const side of ["L", "R"] as const) this.reachHand(side,
-        this.body.localToWorld(new THREE.Vector3((side === "L" ? -1 : 1) * 0.31 * b, 1.02 * h, 0.36 * b)));
+      for (const side of ["L", "R"] as const) {
+        const normal=new THREE.Vector3(side==="L"?1:-1,0,0).transformDirection(this.body.matrixWorld);
+        this.reachHand(side,this.body.localToWorld(new THREE.Vector3((side==="L"?-1:1)*0.27*b,1.02*h,0.4*b+0.01*h)),1,0,normal);
+      }
     }
     for (const side of ["L", "R"] as const) {
       const target = this.handTargets?.[side];
-      if (target) this.reachHand(side, target.point, 1, target.grip);
+      if (target) this.reachHand(side, target.point, 1, target.grip, target.normal);
     }
     this.hands.clearBody(this.body, this.torsoRadius, h);
     this.clearHands();

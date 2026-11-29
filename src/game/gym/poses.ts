@@ -183,7 +183,7 @@ export class GymPoseRig {
     const mesh = blocks ? undefined : actor.root.children.find((node): node is SkinnedMesh => node instanceof SkinnedMesh);
     this.shoes = [new Shoe(shinL.node, legL.node, mesh), new Shoe(shinR.node, legR.node, mesh)];
     // Allow for the visible mitten below the hand anchor, including the larger trial styles.
-    this.palmClearance = blocks ? 0.081 * actor.height / 1.75 : IS_TOON ? 0.088 : IS_STORY ? 0.066 : 0;
+    this.palmClearance = blocks ? 0.052 * actor.height / 1.75 : IS_TOON ? 0.088 : IS_STORY ? 0.066 : 0;
     this.lungeRearKnee = this.lungeKnee();
     // Longer-legged rigs need a deeper knee bend to bring the fingertips down.
     const reach = this.hip / (this.upper + this.hand);
