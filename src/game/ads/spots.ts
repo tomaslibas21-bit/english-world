@@ -42,7 +42,8 @@ function besideDoor(id: string, near: string, kind: AdKind, offset: number, size
 }
 
 const surf = HARBOR_SURF.shack;
-const surfX = surf.x + surf.w / 2 + 3.6, surfZ = surf.z - 0.5;
+// (4.1 m off the shack: the stand is solid now, and the beach car trip at x = -96 must pass it; b41)
+const surfX = surf.x + surf.w / 2 + 4.1, surfZ = surf.z - 0.5;
 
 export const AD_SPOTS: readonly AdSpot[] = [
   // West bay of the shelter, inset in front of the glass and inside the roofline.
@@ -72,7 +73,7 @@ export const AD_SPOTS: readonly AdSpot[] = [
   { id: "surf-school", kind: "poster", position: [surfX, sandY(surfX, surfZ) + 1.82, surfZ],
     facing: Math.PI, size: [2.60, 2.55], near: "harbor-surf", stand: true, floor: sandY(surfX, surfZ), preferSurf: true, signature: "top",
     portraitWidth: 0.89, portraitReading: { distance: 5.8, eyeHeight: 2.5 },
-    approach: [[surfX + 1.5, -69.25], [surfX + 1.65, -68.85]] },
+    approach: [[surfX + 1.0, -69.25], [surfX + 1.15, -68.85]] },
   { id: "hotel-lobby", kind: "window", position: [10.82, 1.85, 2.2],
     facing: -Math.PI / 2, size: [2.36, 1.90], near: "hotel", zone: "hotel", approach: [[4.25, 1.8], [7.0, 1.0]] },
   { ...besideDoor("airport-lightbox", "airport", "bus-stop", 5.7, [2.12, 2.12], [[129.5, -1.6], [131.3, -2.3]]),
