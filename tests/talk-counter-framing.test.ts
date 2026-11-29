@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { afterEach, expect, it, vi } from "vitest";
 import { NPCS } from "../src/content/npcs";
+import { backpackColor } from "../src/content/backpack";
 import { SITUATION_BY_ID } from "../src/content/situations/catalog";
 import { createCharacter, withBackpack } from "../src/game/characters";
 import { Character } from "../src/game/characters/Character";
@@ -15,6 +16,7 @@ import { OUTDOOR_NPCS } from "../src/game/world/layout";
 import { THEME } from "../src/game/world/theme";
 import { buildTown } from "../src/game/world/town";
 import { townCanvasDocument } from "../tools/town-canvas-stub";
+import { LOOKS } from "../src/ui/Title";
 import { roomFixture, screenFor } from "./fixtures/talk-counter-room";
 
 const sizes = [[390, 844, 390, 211], [390, 664, 390, 132.796875], [844, 390, 211, 390], [1280, 800, 766, 800]];
@@ -275,6 +277,45 @@ it("holds Mrs. Lee's flower stall hint through the first line at all four openin
   }
 }, 30_000);
 
+it("fits the same unobstructed Rosa shot with the original backpack and the hero outfit", () => {
+  vi.stubGlobal("document", townCanvasDocument());
+  vi.spyOn(Math, "random").mockReturnValue(0.43);
+  const town = buildTown(), field = buildTownField(town);
+  const spot = OUTDOOR_NPCS.find(({ npc }) => npc === "rosa")!;
+  const look = LOOKS.find(({ id }) => id === "m3")!.look;
+  for (const dims of [[390, 844, 390, 211], [1280, 800, 766, 800]]) {
+    const shots = [];
+    for (const identity of [{ ...look, backpack: backpackColor(look.top) }, withBackpack(look)]) {
+      const learner = new Character(identity), rosa = new Character({ ...NPCS.rosa.look, female: true });
+      const scene = new THREE.Scene(), screen = screenFor(dims);
+      const lens = new THREE.PerspectiveCamera(50, screen.width / screen.height, 0.1, 900);
+      learner.root.position.set(spot.ax!, 0, spot.az!);
+      learner.root.rotation.y = Math.PI;
+      learner.fidgets = false;
+      rosa.root.position.set(spot.x, 0, spot.z);
+      rosa.root.rotation.y = spot.rot;
+      rosa.seatY = spot.seat!;
+      rosa.setAnim("sit");
+      rosa.watch = learner.root.position.clone().add(new THREE.Vector3(0, learner.height * 0.8, 0));
+      rosa.attentive = true;
+      scene.add(town.group, learner.root, rosa.root);
+      try {
+        for (let frame = 0; frame < 30; frame++) { learner.update(1 / 60); rosa.update(1 / 60); }
+        const shot = new TalkFraming().fit({
+          field, scene, learner, speaker: { ch: rosa, rot: spot.rot, sit: true },
+          people: [rosa], lens, screen, max: 30,
+        })!;
+        expect(shot.clear, `${dims[0]}×${dims[1]}`).toBe(true);
+        shots.push(shot);
+      } finally {
+        learner.dispose();
+        rosa.dispose();
+      }
+    }
+    expect(shots[1], `${dims[0]}×${dims[1]}`).toEqual(shots[0]);
+  }
+}, 30_000);
+
 it("keeps the museum ticket counter and partition solid with open paths to Ben and the seats", () => {
   const { room, dispose } = roomFixture("x09-box-office", 0);
   try {
@@ -340,6 +381,14 @@ it.each([[390, 844], [1280, 800]])("keeps the full ticket sign readable at Ben's
   }
 });
 
+function townDrawFixture() {
+  return {
+    town: { noticeboard: { mesh: new THREE.Group(), bounds: new THREE.Box3() } },
+    quests: {},
+    player: { root: new THREE.Group() },
+  };
+}
+
 it("omits the plaque only while drawing Ben's desktop talk shot", () => {
   const { room, dispose } = roomFixture("x09-box-office", 0);
   try {
@@ -347,6 +396,7 @@ it("omits the plaque only while drawing Ben's desktop talk shot", () => {
     const seen: boolean[] = [];
     const rig = new CameraRig(1280 / 800);
     const game: Game = Object.assign(Object.create(Game.prototype), {
+      ...townDrawFixture(),
       zone: { id: room.id, interior: room, group: room.group },
       rig, screenW: 1280, screenH: 800,
       talkSpeaker: { id: "ben" },
@@ -374,6 +424,7 @@ it("dims the shared surf lettering only while drawing Maren's 3D talk shot", () 
   const rig = new CameraRig(1280 / 800);
   const observed: number[] = [];
   const game: Game = Object.assign(Object.create(Game.prototype), {
+    ...townDrawFixture(),
     zone: { id: "town" }, firstExteriorAt: 0, rig, surfLettering,
     modes: { get: (id: string) => id === "surf" ? { content: { npc: "maren" } } : undefined },
     talkSpeaker: { id: "maren" },

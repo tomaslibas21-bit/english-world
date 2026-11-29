@@ -27,13 +27,14 @@ import { SitIcon } from "./SitIcon";
 import { sitProgress, stars } from "../state/progress";
 import { Icon, InlineIcon, Stars, splitLead, type IconName } from "./icons";
 import { isPhone } from "./objective";
+import { ObjectiveArrow } from "./ObjectiveArrow";
 import { drawIslandMap, drawRideMarks, drawSurfMark } from "./mapMarks";
 import { switchPlayMode } from "./playMode";
 import { useCards, dueCards } from "../state/cards";
 import { LyricStrip, RadioMenuLamp, RadioSetLayer, RadioTool } from "./Radio";
 import { radio, useRadio } from "../radio";
 import { useScenePlayback } from "./SceneRadio";
-import { DirectionsCard, PhotoChip, PhotoWalkOverlay, QuestArrival } from "./PhotoWalk";
+import { DirectionsCard, PhotoChip, PhotoTargetCard, PhotoTalkShortcut, PhotoWalkOverlay, QuestArrival, photoWalkTalkLabel } from "./PhotoWalk";
 import { useTownQuests } from "../game/photowalk/store";
 import { Guide } from "./Guide";
 import { TownToast, useTownToast } from "./Toasts";
@@ -119,14 +120,15 @@ export function Hud() {
   const [phoneDrawerOpen, setPhoneDrawerOpen] = useState(false);
   const sidewaysToast = screen.sidewaysPhone && !inCave && queuedToast;
   const phoneToast = (narrow && toast !== null) || sidewaysToast;
-  const photoReady = useTownQuests((s) => s.camera) && questHud;
+  const photoActive = useStore((s) => s.progress.photoWalk?.status === "on" || s.progress.photoWalk?.status === "found");
+  const photoHelp = useTownQuests((s) => s.help);
   const scenePlayback = useScenePlayback();
   const readingBoard = layout !== "full" && questHud && hud.prompt?.kind === "read";
   const cinemaPlaying = hud.modeScreen?.id === "cinema";
   const approachingSeat = hud.prompt?.kind === "cinema" && hud.prompt.foldTask !== false;
   const taskContext = questHud && approachingSeat ? "cinema"
     : questHud && hud.prompt?.foldTask ? "box-office" : null;
-  const task = useTaskCard(taskId, inTown && !hud.panel, layout, { directions, photoReady, phoneToast, scenePlayback: portrait && scenePlayback, readingBoard, taskContext });
+  const task = useTaskCard(taskId, inTown && !hud.panel && !photoActive, layout, { directions, phoneToast, scenePlayback: portrait && scenePlayback, readingBoard, taskContext });
   const deferToast = sidewaysToast && task.openedDuringToast && !phoneDrawerOpen && !streetCard && !taskContext;
   useLayoutEffect(() => {
     if (!deferToast) return;
@@ -165,7 +167,7 @@ export function Hud() {
           <Overlay touch={hud.showTouch} />
         </Suspense>}
         {tools && <><Toolbar key={"tools-" + layout} {...screen} riding touch={hud.showTouch} /><RadioSetLayer /></>}
-        {hud.showTouch && hud.ride && <TouchControls road={road} stickOnly={sea} />}
+        {hud.showTouch && hud.ride && <TouchControls road={road} stickOnly={road || sea} />}
         <Fade />
       </div>
     );
@@ -173,16 +175,17 @@ export function Hud() {
   const note = townNote(hud);
   const libraryArrival = hud.minimap.zone === "library" && note === "banner" ? hud.zoneBanner : null;
   const banner = (!inCave || (!hud.caveStonePortrait && (!hud.glyph || hud.glyph.solved)))
-    && hud.zoneBanner && note === "banner" && !libraryArrival ? splitLead(hud.zoneBanner.title) : null;
+    && hud.zoneBanner && note === "banner" && !libraryArrival && !(photoActive && photoHelp) ? splitLead(hud.zoneBanner.title) : null;
   const subtitle = hud.zoneBanner?.sub;
-  const guideVisible = !hud.panel && note === "guide";
+  const guideVisible = !photoActive && !hud.panel && note === "guide";
   const moving = hud.walking || riding;
   const kind = hud.prompt?.kind;
   const libraryDoorPrompt = kind === "library-enter" || kind === "library-exit";
-  const repeatsTouchAction = hud.showTouch && (kind === "read" || (hud.input === "touch"
+  const repeatsTouchAction = hud.showTouch && (photoWalkTalkLabel(photoActive, hud.prompt) || (photoActive && kind === "bench") || kind === "read" || (hud.input === "touch"
     && hud.prompt?.touchLabel && !hud.prompt.lt && hud.prompt.touchLabel === touchActionText(hud.prompt)));
   const talk = kind === "talk";
   const namedTalk = talk && hud.prompt?.label.startsWith("Kalbėtis: ") === true;
+  const photoTalk = photoActive && !screen.portraitPhone && !screen.sidewaysPhone && !hud.showTouch && namedTalk;
   const zone = hud.minimap.zone;
   const target = hud.objective?.targetLoc ?? SITUATION_BY_ID[hud.objective?.sitId ?? ""]?.location;
   const libraryDoor = zone === "town" ? game?.doors.find((door) => door.loc === "library") : undefined;
@@ -198,21 +201,22 @@ export function Hud() {
   return (
     <div className={"hud" + (hud.showTouch ? " has-touch" : "") + (inCave ? " in-cave" : "")} hidden={hud.panel === "noticeboard"} onKeyDown={keepKeysOnHudButtons}>
       <div className="hud-top">
-        <div className={"objective-notes" + (inCave ? " cave-notes task-folded" : "") + (collapsed ? " task-folded" : "") + (hud.roadApproach ? " road-approach" : "")}>
+        <div className={"objective-notes" + (inCave ? " cave-notes task-folded" : "") + (collapsed && !photoActive ? " task-folded" : "") + (hud.roadApproach ? " road-approach" : "")}>
           {inCave ? <Suspense><CaveHud phoneToast={phoneToast} /></Suspense>
+            : photoActive ? <PhotoTargetCard />
             : <Objective key={taskId ?? "complete"} collapsed={collapsed} fresh={task.fresh && !hud.panel && !libraryContext}
-              titleOnly={phoneDrawerOpen || taskContext !== null} libraryContext={libraryContext && !phoneDrawerOpen} photoTask={photoReady} setCollapsed={task.setManual} />}
+              titleOnly={phoneDrawerOpen || taskContext !== null} libraryContext={libraryContext && !phoneDrawerOpen} setCollapsed={task.setManual} />}
           {streetCard && portrait && <StreetCard compactChoices={screen.h <= 720} />}
           {banner && <div className="zone-banner"><h2>{banner.icon && <Icon name={banner.icon} size="0.8em" className="zb-ico" />}{banner.rest}</h2>{subtitle && splitLead(subtitle).rest.trim() !== banner.rest.trim() && <p>{subtitle}</p>}</div>}
           {!hud.panel && hud.phoneCard && <PhoneRing id={hud.phoneCard} />}
           {!hud.panel && hud.textArrival && <TextArrival id={hud.textArrival} />}
-          <Guide visible={guideVisible} portrait={portrait} walking={hud.walking} namedTalk={namedTalk} photoDock={photoReady && (portrait || screen.sidewaysPhone)} />
+          {!photoActive && <Guide visible={guideVisible} portrait={portrait} walking={hud.walking} namedTalk={namedTalk} />}
           <TownToast toast={deferToast ? null : toast} />
           {directions && <DirectionsCard />}
         </div>
         <Minimap {...screen} arrival={libraryArrival} />
       </div>
-      <Toolbar key={"tools-" + layout} {...screen} riding={riding} touch={hud.showTouch} hint={guideVisible} onPhoneDrawerChange={setPhoneDrawerOpen} />
+      <Toolbar key={"tools-" + layout} {...screen} riding={riding} touch={hud.showTouch} photoWalk={photoActive} hint={guideVisible} onPhoneDrawerChange={setPhoneDrawerOpen} />
       <RadioSetLayer />
       {streetCard && !portrait && <StreetCard compactChoices={screen.sidewaysPhone} />}
       {!hud.panel && <StreetBubbles />}
@@ -220,7 +224,8 @@ export function Hud() {
       {!hud.panel && hud.reaction && <ReactBubble key={hud.reaction.id} line={hud.reaction} />}
       {/* (on a phone the way out of a car is the round button itself: no second label over it) */}
       {hud.prompt && !hud.panel && !repeatsTouchAction && !(hud.showTouch && hud.prompt.kind === "out") && (
-        <button key={hud.prompt.adSpotId} className={"prompt" + (hud.showTouch ? " touch" : "") + (kind === "library" || kind === "library-stand" ? " library-prompt" : "") + (libraryDoorPrompt ? " library-door-prompt" : "") + (kind === "arcade" ? " cabinet-prompt" : "")} lang={libraryDoorPrompt ? "lt" : undefined} data-library-stand={kind === "library-stand" || undefined}
+        photoTalk ? <PhotoTalkShortcut prompt={hud.prompt} input={hud.input} onClick={() => activatePrompt(hud.prompt)} />
+        : <button key={hud.prompt.adSpotId} className={"prompt" + (hud.showTouch ? " touch" : "") + (kind === "library" || kind === "library-stand" ? " library-prompt" : "") + (libraryDoorPrompt ? " library-door-prompt" : "") + (kind === "arcade" ? " cabinet-prompt" : "")} lang={libraryDoorPrompt ? "lt" : undefined} data-library-stand={kind === "library-stand" || undefined}
           onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") event.stopPropagation(); }} onClick={() => activatePrompt(hud.prompt)}>
           {hud.input !== "touch" && <kbd aria-hidden>{hud.input === "gamepad" ? "X" : hud.prompt.label === ROAD_UI.drive ? <Icon name="key" size={18} /> : "E"}</kbd>}
           <span className="prompt-text">{(hud.input === "touch" && hud.prompt.touchLabel) || hud.prompt.label}{hud.prompt.lt && <small lang="lt">{hud.prompt.lt}</small>}</span>
@@ -250,8 +255,8 @@ function useNarrowHud() {
   return narrow;
 }
 
-function useTaskCard(taskId: string | null, visible: boolean, layout: string, { directions, photoReady, phoneToast, scenePlayback, readingBoard, taskContext }: {
-  directions: string | undefined; photoReady: boolean; phoneToast: boolean; scenePlayback: boolean; readingBoard: boolean;
+function useTaskCard(taskId: string | null, visible: boolean, layout: string, { directions, phoneToast, scenePlayback, readingBoard, taskContext }: {
+  directions: string | undefined; phoneToast: boolean; scenePlayback: boolean; readingBoard: boolean;
   taskContext: "cinema" | "box-office" | null;
 }) {
   const [state, setState] = useState<{ id: string | null; layout: string; manual: boolean | null; fresh: boolean }>({ id: taskId, layout, manual: null, fresh: false });
@@ -260,7 +265,7 @@ function useTaskCard(taskId: string | null, visible: boolean, layout: string, { 
   if (openedInContext && (openedInContext !== taskContext || taskId !== state.id || layout !== state.layout)) setOpenedInContext(null);
   if (scenePlayback && (!sceneFold || sceneFold.id !== taskId || sceneFold.layout !== layout)) setSceneFold({ id: taskId, layout, collapsed: true });
   else if (!scenePlayback && sceneFold) setSceneFold(null);
-  const note = readingBoard ? "noticeboard" : directions ? `directions:${directions}:${photoReady}` : photoReady ? "photo" : phoneToast ? "toast" : null;
+  const note = readingBoard ? "noticeboard" : directions ? `directions:${directions}` : phoneToast ? "toast" : null;
   const [openedDuringNote, setOpenedDuringNote] = useState<string | null>(null);
   if (openedDuringNote && (openedDuringNote !== note || taskId !== state.id || (directions && layout !== state.layout))) setOpenedDuringNote(null);
   // A manual choice belongs to one task and one way of holding the phone. Give the next task its pop when the card
@@ -293,14 +298,14 @@ function activateHudButton(e: KeyboardEvent<HTMLElement>) {
 
 // The same for the town's tools and the radio set, which opens over the town at the HUD's level.
 function keepKeysOnHudButtons(e: KeyboardEvent<HTMLElement>) {
-  if ((e.key === "Enter" || e.key === " ") && (e.target as HTMLElement).matches(":is(.toolbar, .radio-set, .street-card, .coach, .directions-card, .objective-card, .street-bubble) :focus-visible, .street-bubble:focus-visible, :is(.photo-controls, .photo-sheet, .photo-clue) button, .photo-finder-exit")) e.stopPropagation();
+  if ((e.key === "Enter" || e.key === " ") && (e.target as HTMLElement).matches(":is(.toolbar, .radio-set, .street-card, .coach, .directions-card, .objective-card, .street-bubble) :focus-visible, .street-bubble:focus-visible, :is(.photo-controls, .photo-sheet) button, .photo-finder-exit")) e.stopPropagation();
 }
 
 /** The town's tools. On a phone (upright or sideways) they always fold behind one round menu button; on a computer
- *  they fold only at a wheel, at the helm or in a mini-game. Opened, the drawer is the fewest even columns that fit
+ *  they also fold during the photo walk, at a wheel, at the helm or in a mini-game. Opened, the drawer is the fewest even columns that fit
  *  above the controls, the right column first (`toolbarColumns`): one column wherever it fits. */
-function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, hint = false, surf = false, onPhoneDrawerChange }: Screen & {
-  riding: boolean; touch: boolean; hint?: boolean; surf?: boolean; onPhoneDrawerChange?: (open: boolean) => void;
+function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, hint = false, surf = false, photoWalk = false, onPhoneDrawerChange }: Screen & {
+  riding: boolean; touch: boolean; hint?: boolean; surf?: boolean; photoWalk?: boolean; onPhoneDrawerChange?: (open: boolean) => void;
 }) {
   const due = useDueCards();
   const missedCalls = useStore((s) => Object.keys(s.progress.phone?.missed ?? {}).length);
@@ -314,10 +319,11 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, hint = fal
   // (`hint`: the town's guide is on screen; the hint that points at the list opens the menu while it shows)
   const listHint = useStore((s) => s.hud.coach?.step === "list" && !s.hud.coach.ok && !s.hud.walking && !s.hud.ride) && hint;
   const phone = portraitPhone || sidewaysPhone;
-  const folds = phone || riding;
+  const photoMenu = photoWalk && !phone;
+  const folds = phone || riding || photoMenu;
   // The surf header reserves one toolbar slot. In rides and other modes the radio sits above Menu.
-  const radioStack = riding && !surf && hasRadio;
-  const radioInDrawer = (phone || surf) && !radioStack;
+  const radioStack = riding && !surf && !photoMenu && hasRadio;
+  const radioInDrawer = (phone || surf || photoMenu) && !radioStack;
   const toolbar = useRef<HTMLDivElement>(null);
   const fitLimit = useRef<HTMLDivElement>(null);
   const hornInMenu = canHonk && !touch;
@@ -414,7 +420,7 @@ function Toolbar({ w, h, portraitPhone, sidewaysPhone, riding, touch, hint = fal
       <span className="toolbar-tooltip" aria-hidden>Lengvas režimas</span>
     </button>
   );
-  const className = "toolbar" + (hasRadio ? " has-radio" : "") + (surf ? " surf-toolbar" : "");
+  const className = "toolbar" + (hasRadio ? " has-radio" : "") + (surf ? " surf-toolbar" : "") + (photoMenu ? " photo-toolbar" : "");
   if (!folds) return (
     <div className={className} data-pad-toolbar onKeyDown={activateHudButton}>
       <div className="toolbar-tools">{course}{actions}</div>
@@ -504,8 +510,8 @@ function Fade() {
   return <div className="fade" style={{ opacity: fade, transition: fadeOnFrames ? "none" : undefined }} />;
 }
 
-function Objective({ collapsed, fresh, titleOnly, libraryContext = false, photoTask, setCollapsed }: {
-  collapsed: boolean; fresh: boolean; titleOnly: boolean; libraryContext?: boolean; photoTask: boolean; setCollapsed: (collapsed: boolean) => void;
+function Objective({ collapsed, fresh, titleOnly, libraryContext = false, setCollapsed }: {
+  collapsed: boolean; fresh: boolean; titleOnly: boolean; libraryContext?: boolean; setCollapsed: (collapsed: boolean) => void;
 }) {
   const o = useStore((s) => s.hud.objective);
   const progress = useStore((s) => s.progress);
@@ -534,7 +540,7 @@ function Objective({ collapsed, fresh, titleOnly, libraryContext = false, photoT
   const place = (collapsed && o?.titleLt) || destination;
   const meters = o?.dist == null ? null : `${o.dist} m`;
   const distance = o?.dist != null && <span className="dist">
-    {o.angle !== null && <Arrow angle={o.angle} />}
+    {o.angle !== null && <ObjectiveArrow angle={o.angle} />}
     {!collapsed && !o.followUp && o.inside && o.dist < 4 ? "Čia pat!" : meters}
   </span>;
   const details = (place || distance) && <span className="objective-meta">
@@ -542,11 +548,11 @@ function Objective({ collapsed, fresh, titleOnly, libraryContext = false, photoT
   </span>;
   if (collapsed) {
     return (
-      <div className={"objective-card collapsed" + (libraryContext ? " library-task" : "")} data-pad-aux data-target-location={o?.targetLoc} data-photo-task={photoTask || undefined}>
+      <div className={"objective-card collapsed" + (libraryContext ? " library-task" : "")} data-pad-aux data-target-location={o?.targetLoc}>
         <button className="collapse-btn objective-summary" aria-expanded={false}
           aria-label={titleOnly ? title : [title, place, meters].filter(Boolean).join(", ")} title={libraryContext ? title : undefined} ref={focusToggle} onClick={toggle}>
           {situation ? <SitIcon id={situation} size={libraryContext ? 24 : 18} className="objective-ico" /> : <Icon name="target" size={libraryContext ? 22 : 16} strokeWidth={2} />}
-          {!libraryContext && !photoTask && <><span className="objective-title">{title}</span>{!titleOnly && details}<Icon name="chevronDown" size={16} strokeWidth={2} /></>}
+          {!libraryContext && <><span className="objective-title">{title}</span>{!titleOnly && details}<Icon name="chevronDown" size={16} strokeWidth={2} /></>}
         </button>
       </div>
     );
@@ -596,16 +602,6 @@ function Objective({ collapsed, fresh, titleOnly, libraryContext = false, photoT
         <button className="btn ghost small" onClick={() => useStore.getState().setHud({ panel: "journal" })}>Kita užduotis</button>
       </div>
     </div>
-  );
-}
-
-function Arrow({ angle }: { angle: number }) {
-  // angle: direction to target in world space (atan2(dx, dz)); screen: north (-z) is up
-  const deg = 180 - (angle * 180) / Math.PI;
-  return (
-    <svg className="arrow" viewBox="0 0 24 24" style={{ transform: `rotate(${deg}deg)` }} aria-hidden>
-      <path d="M12 2 L20 20 L12 16 L4 20 Z" fill="currentColor" />
-    </svg>
   );
 }
 
@@ -743,20 +739,21 @@ function TouchControls({ road = false, stickOnly = false }: { road?: boolean; st
   const ref = useRef<HTMLDivElement>(null);
   const knob = useRef<HTMLDivElement>(null);
   const prompt = useStore((s) => s.hud.prompt);
-  const actionText = prompt && touchActionText(prompt);
+  const photoActive = useStore((s) => s.progress.photoWalk?.status === "on" || s.progress.photoWalk?.status === "found");
+  const actionText = photoWalkTalkLabel(photoActive, prompt) ?? (prompt && touchActionText(prompt));
   const libraryDoorPrompt = prompt?.kind === "library-enter" || prompt?.kind === "library-exit";
   const ride = useStore((s) => s.hud.ride);
   const fast = useStore((s) => s.hud.fast);
   useEffect(() => {
     const el = ref.current!;
     let id: number | null = null;
-    const R = 60;
     // pushed to the edge: a run (the ring shows it; the game's own thresholds, Game.updatePlayer)
     let run = false;
     const move = (e: PointerEvent) => {
       if (e.pointerId !== id) return;
       e.preventDefault();
       const r = el.getBoundingClientRect();
+      const R = stickOnly ? Math.min(60, r.width / 2) : 60;
       let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
       const d = Math.hypot(dx, dy);
       if (d > R) { dx *= R / d; dy *= R / d; }
@@ -780,7 +777,7 @@ function TouchControls({ road = false, stickOnly = false }: { road?: boolean; st
       el.removeEventListener("pointerdown", down); el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up); el.removeEventListener("lostpointercapture", up); el.removeEventListener("contextmenu", noMenu);
       window.removeEventListener("blur", stop); document.removeEventListener("visibilitychange", hidden); stop();
     };
-  }, []);
+  }, [stickOnly]);
   const stick = <div className="joy" ref={ref}><div className="knob" ref={knob} /></div>;
   if (stickOnly) return stick;
   return (

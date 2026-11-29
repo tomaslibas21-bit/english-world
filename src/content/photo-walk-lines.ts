@@ -105,19 +105,97 @@ export const PHOTO_WALK_ACCEPT: Record<string, string[]> = {
  *  the", which it drops); `icon`: the page's picture until there is a photo. `near`: how close (m) the learner must be
  *  (a big thing can be photographed from further off). */
 export const PHOTO_THINGS = [
-  { id: "lighthouse", icon: "🗼", near: 70, say: ["lighthouse", "light house"] },
-  { id: "mailbox", icon: "📮", near: 9, say: ["mailbox", "mail box", "post box", "postbox", "letter box"] },
-  { id: "food_truck", icon: "🚚", near: 14, say: ["food truck", "lobster truck", "food cart", "truck"] },
-  { id: "fountain", icon: "⛲", near: 16, say: ["fountain"] },
-  { id: "hydrant", icon: "🧯", near: 8, say: ["fire hydrant", "hydrant", "fire plug"] },
-  { id: "pumpkin", icon: "🎃", near: 8, say: ["pumpkin", "pumpkins"] },
-  { id: "boat", icon: "⛵", near: 25, say: ["fishing boat", "boat", "lobster boat", "fishing boats", "boats"] },
-  { id: "bus_stop", icon: "🚏", near: 12, say: ["bus stop", "bus shelter", "bus station"] },
-  { id: "gazebo", icon: "🛖", near: 16, say: ["gazebo", "bandstand"] },
-  { id: "umbrella", icon: "⛱️", near: 14, say: ["beach umbrella", "umbrella", "sun umbrella", "parasol"] },
-  { id: "maple", icon: "🍁", near: 12, say: ["maple tree", "maple", "tree", "maple trees"] },
-  { id: "trash_can", icon: "🗑️", near: 8, say: ["trash can", "garbage can", "trash bin", "garbage bin", "trashcan"] },
+  { id: "lighthouse", icon: "🗼", near: 80, say: ["lighthouse", "light house"] },
+  { id: "mailbox", icon: "📮", near: 14, say: ["mailbox", "mail box", "post box", "postbox", "letter box"] },
+  { id: "food_truck", icon: "🚚", near: 18, say: ["food truck", "lobster truck", "food cart", "truck"] },
+  { id: "fountain", icon: "⛲", near: 22, say: ["fountain"] },
+  { id: "hydrant", icon: "🧯", near: 10, say: ["fire hydrant", "hydrant", "fire plug"] },
+  { id: "pumpkin", icon: "🎃", near: 9, say: ["pumpkin", "pumpkins"] },
+  { id: "boat", icon: "⛵", near: 32, say: ["fishing boat", "boat", "lobster boat", "fishing boats", "boats"] },
+  { id: "bus_stop", icon: "🚏", near: 16, say: ["bus stop", "bus shelter", "bus station"] },
+  { id: "gazebo", icon: "🛖", near: 22, say: ["gazebo", "bandstand"] },
+  { id: "umbrella", icon: "⛱️", near: 16, say: ["beach umbrella", "umbrella", "sun umbrella", "parasol"] },
+  { id: "maple", icon: "🍁", near: 18, say: ["maple tree", "maple", "tree", "maple trees"] },
+  { id: "trash_can", icon: "🗑️", near: 10, say: ["trash can", "garbage can", "trash bin", "garbage bin", "trashcan"] },
 ] as const;
+
+const L = (en: string, lt: string) => ({ en, lt });
+
+// Card labels, accusatives after „į“, genitives after „prie“, and persistent location clues.
+// Repeated subjects share clues that apply at their town positions.
+export const PHOTO_TARGET_NAMES = {
+  lighthouse: {
+    name: L("Lighthouse", "Švyturys"), aim: L("the lighthouse", "švyturį"), at: L("the lighthouse", "švyturio"),
+    where: L("Look for the lighthouse on the island across the bay.", "Ieškok švyturio saloje, už įlankos."),
+  },
+  mailbox: {
+    name: L("Blue mailbox", "Mėlyna pašto dėžutė"), aim: L("the blue mailbox", "mėlyną pašto dėžutę"), at: L("the blue mailbox", "mėlynos pašto dėžutės"),
+    where: L("Look for the blue mailbox in front of the U.S. Post Office.", "Ieškok mėlynos pašto dėžutės priešais JAV paštą."),
+  },
+  food_truck: {
+    name: L("Food truck", "Maisto furgonėlis"), aim: L("the food truck", "maisto furgonėlį"), at: L("the food truck", "maisto furgonėlio"),
+    where: L("Look for the food truck in the square, near the fountain.", "Ieškok maisto furgonėlio aikštėje, netoli fontano."),
+  },
+  fountain: {
+    name: L("Fountain", "Fontanas"), aim: L("the fountain", "fontaną"), at: L("the fountain", "fontano"),
+    where: L("Look for the fountain in the middle of the square.", "Ieškok fontano aikštės viduryje."),
+  },
+  hydrant: {
+    name: L("Fire hydrant", "Gaisrinis hidrantas"), aim: L("the fire hydrant", "gaisrinį hidrantą"), at: L("the fire hydrant", "gaisrinio hidranto"),
+    where: L("Look for a fire hydrant by the curb.", "Ieškok gaisrinio hidranto prie gatvės bortelio."),
+  },
+  pumpkin: {
+    name: L("Pumpkin", "Moliūgas"), aim: L("the pumpkin", "moliūgą"), at: L("the pumpkin", "moliūgo"),
+    where: L("Look for a pumpkin by a doorway or at the market.", "Ieškok moliūgo prie durų arba turguje."),
+  },
+  boat: {
+    name: L("Fishing boat", "Žvejų laivelis"), aim: L("the fishing boat", "žvejų laivelį"), at: L("the fishing boat", "žvejų laivelio"),
+    where: L("Look for a fishing boat in the bay, near the shore.", "Ieškok žvejų laivelio įlankoje, netoli kranto."),
+  },
+  bus_stop: {
+    name: L("Bus stop", "Autobusų stotelė"), aim: L("the bus stop", "autobusų stotelę"), at: L("the bus stop", "autobusų stotelės"),
+    where: L("Look for the bus stop on Oak Avenue, by the gym.", "Ieškok autobusų stotelės Oak Avenue alėjoje, prie sporto klubo."),
+  },
+  gazebo: {
+    name: L("Gazebo", "Pavėsinė"), aim: L("the gazebo", "pavėsinę"), at: L("the gazebo", "pavėsinės"),
+    where: L("Look for the gazebo in the square, beside the fountain.", "Ieškok pavėsinės aikštėje, šalia fontano."),
+  },
+  umbrella: {
+    name: L("Beach umbrella", "Paplūdimio skėtis"), aim: L("the beach umbrella", "paplūdimio skėtį"), at: L("the beach umbrella", "paplūdimio skėčio"),
+    where: L("Look for a beach umbrella on the sand by the bay.", "Ieškok paplūdimio skėčio ant smėlio prie įlankos."),
+  },
+  maple: {
+    name: L("Maple tree", "Klevas"), aim: L("the maple tree", "klevą"), at: L("the maple tree", "klevo"),
+    where: L("Look for a maple tree with red leaves by a street or in the park.", "Ieškok klevo su raudonais lapais prie gatvės arba parke."),
+  },
+  trash_can: {
+    name: L("Trash can", "Šiukšliadėžė"), aim: L("the trash can", "šiukšliadėžę"), at: L("the trash can", "šiukšliadėžės"),
+    where: L("Look for a trash can by the sidewalk.", "Ieškok šiukšliadėžės prie šaligatvio."),
+  },
+} as const;
+
+export const PHOTO_GUIDANCE = {
+  far: L("Too far. Move closer.", "Per toli – prieik arčiau"),
+  aim: (name: { en: string; lt: string }) => L(`Aim the camera at ${name.en}`, `Nukreipk kamerą į ${name.lt}`),
+  ready: L("Good! Press 📷", "Gerai! Spausk 📷"),
+  partial: (name: { en: string; lt: string }) => L(`You can photograph part of ${name.en}.`, `Gali fotografuoti ir ${name.lt} dalį.`),
+  shutter: L("Take photo", "Fotografuoti"),
+  shutterKey: L("Take photo (C)", "Fotografuoti (C)"),
+  standKey: (name: { en: string; lt: string }) => L(`Press E to stand up, then walk to ${name.en}.`, `Spausk E, kad atsistotum, ir eik prie ${name.lt}.`),
+  seated: (name: { en: string; lt: string }) => L(`Stand up and walk to ${name.en}.`, `Atsistok ir eik prie ${name.lt}.`),
+  blocked: L("Something is in the way. Try moving to the side.", "Vaizdą kažkas užstoja – paeik į šoną"),
+  outside: L("Head back outside to take photos.", "Išeik į lauką, kad galėtum fotografuoti"),
+  unavailable: L("Get out to take photos.", "Išlipk, kad galėtum fotografuoti"),
+  swimming: L("Go ashore to take photos.", "Išlipk į krantą, kad galėtum fotografuoti"),
+  waiting: L("Wait a moment to take photos.", "Palauk akimirką, tada fotografuok"),
+  finish: L("Bring the photo book back to Hana.", "Nunešk nuotraukų knygą Hanai"),
+  guide: L("Guide me", "Nuvesk mane"),
+  help: L("Photo walk help", "Fotografavimo žygio pagalba"),
+  intro: L("Photograph 12 finds and name them in English.", "Nufotografuok 12 radinių ir įvardyk juos angliškai."),
+  talkTo: (name: string) => L(`Talk to ${name}`, `Kalbėti · ${name}`),
+  dismiss: L("Got it!", "Supratau!"),
+  next: L("Continue the photo walk", "Tęsti fotografavimą"),
+} as const;
 
 /** The interface (Lithuanian). */
 export const PHOTO_WALK_UI = {

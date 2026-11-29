@@ -1,3 +1,4 @@
+import { standaloneSentence } from "../../content/phrase-context";
 import { PerspectiveCamera, Vector3, type Group } from "three";
 import { flushSync } from "react-dom";
 import { targetLang } from "../../content/gym";
@@ -181,6 +182,14 @@ export class GymMode {
     const camera = saveCamera(rig);
     const heading = this.world.heading();
     const composed = lines();
+    const moves = GYM_MOVES.filter((id) => {
+      const line = composed[`gy_${id}`];
+      const sentence = standaloneSentence(line.sentence);
+      if (!sentence) return false;
+      line.sentence = sentence;
+      return true;
+    });
+    if (moves.length < 4) return;
     this.host.prepare();
     const at = GYM_STAGE.player;
     this.world.place(at.x, at.z, at.heading);
@@ -193,7 +202,7 @@ export class GymMode {
     const run: Run = this.run = {
       room, player: learner, trainer: coach, camera, stage,
       points: { player: learner.pose.framePoints(), trainer: coach.pose.framePoints() },
-      frame: null, heading, lines: composed, round: new GymRound(), sayIt: new SayItRound(), cue: null, unsubscribe: null,
+      frame: null, heading, lines: composed, round: new GymRound(0, moves), sayIt: new SayItRound(), cue: null, unsubscribe: null,
       elapsed: 0, repQueued: false, answerKey: null, repStart: 0, contact: null, contactUntil: 0, keyAccent: false,
       voice: null, line: null, audible: false, fallback: false, revealed: false, heard: false,
       appliedProgress: null, readyShown: false, leaving: false, done: false,
@@ -256,7 +265,7 @@ export class GymMode {
     // never open another opportunity for the same credit.
     if (!run.cue?.awarded) {
       const target = sayItWords([run.lines[`gy_${id}`].sentence.en],
-        GYM_MOVES.filter((move) => move !== id).map((move) => run.lines[`gy_${move}`].sentence.en));
+        run.round.moves.filter((move) => move !== id).map((move) => run.lines[`gy_${move}`].sentence.en));
       run.cue = run.sayIt.open({ ...target, lang: targetLang });
       run.unsubscribe = run.cue.subscribe(() => {
         if (this.live(run) && run.round.phase === "choose") this.publish(run);
@@ -323,7 +332,7 @@ export class GymMode {
     if (!this.host.canStart(true)) return;
     if (again) {
       this.closeCue(run);
-      run.round = new GymRound(run.round.number + 1);
+      run.round = new GymRound(run.round.number + 1, run.round.moves);
       run.sayIt = new SayItRound();
       this.clearCall(run);
     }

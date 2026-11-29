@@ -1,31 +1,68 @@
 import { useStore } from "../../state/store";
-import { audio } from "../audio";
+import { audio, type GateClip } from "../audio";
 import { type FaceMode } from "../kit/boardFaces";
 import { karaoke, WRONG_PHRASE_DELAY } from "./karaoke";
 import { CueClock, GateFeedback, phraseCue, readingCue, wordCue } from "./pacer";
+import type { GateAnswer } from "./review";
 import type { Clip, Prompt } from "./words";
 
-function wordPlayback({ voice, speed, say, male }: Clip) {
+function wordPlayback(clip: Clip, role: "cue" | "feedback") {
+  const { voice, speed, say } = clip;
   const slow = !!useStore.getState().settings.slowVoice;
   const duration = audio.clipDuration(voice, speed, say);
-  const estimate = wordCue(say, duration, slow);
-  const owner = new AbortController();
-  let status: "loading" | "ended" | "unavailable" = "loading";
-  void audio.play(voice, speed, say, { male, slow, optional: true, signal: owner.signal }).then((completed) => {
-    status = completed ? "ended" : "unavailable";
-  });
-  return new CueClock(estimate, {
-    get status() { return status === "loading" && audio.getState() === "playing" ? "playing" : status; },
-    get currentTime() { return audio.visualElapsed(); },
-    duration: duration === null ? undefined : estimate,
-    stop() { owner.abort(); },
-  });
+  return new CueClock(wordCue(say, duration, slow), audio.playGateClip(clip, role, slow));
+}
+
+export function preloadGatePrompts(...prompts: (Prompt | undefined)[]) {
+  const cues: GateClip[] = [], feedback: GateClip[] = [];
+  for (const prompt of prompts) {
+    if (!prompt) continue;
+    if (prompt.phrase) { cues.push(prompt.phrase.pClip); feedback.push(prompt.phrase.fClip); }
+    else if (prompt.gap) feedback.push(prompt.gap.clip);
+    else cues.push(prompt.word.clip); // A correction reuses the cue.
+  }
+  audio.preloadGateClips([...cues, ...feedback]);
+}
+
+type Picker = (history: readonly GateAnswer[], remaining: number) => Prompt | undefined;
+
+/** Keep a short lookahead with the existing adaptive picker. Warm either immediate outcome,
+ *  then one more gate on the correct path. A miss still gets its scheduled comeback. */
+export function preloadGateRun(pick: Picker, first: Prompt, remaining: number): Picker {
+  // The answer path identifies the boards because each predicted board is reused when that path is taken.
+  let warmedPath = "";
+  let current: Prompt | undefined = first;
+  let planned = new Map<string, Prompt | undefined>();
+  const warm = (path: string, history: readonly GateAnswer[], prompt: Prompt, left: number) => {
+    const next = new Map<string, Prompt | undefined>();
+    const predict = (key: string, answers: readonly GateAnswer[], slots: number) => {
+      const board = slots > 0 ? (planned.has(key) ? planned.get(key) : pick(answers, slots)) : undefined;
+      if (slots > 0) next.set(key, board);
+      return board;
+    };
+    const right = [...history, { prompt, correct: true }];
+    const following = predict(path + "1", right, left - 1);
+    const afterMiss = predict(path + "0", [...history, { prompt, correct: false }], left - 1);
+    const third = following && predict(path + "11", [...right, { prompt: following, correct: true }], left - 2);
+    planned = next;
+    preloadGatePrompts(prompt, following, afterMiss, third);
+  };
+  warm(warmedPath, [], first, remaining);
+  return (history, left) => {
+    if (left <= 0) return;
+    const path = history.map(({ correct }) => correct ? "1" : "0").join("");
+    if (path === warmedPath) return current;
+    current = planned.has(path) ? planned.get(path) : pick(history, left);
+    warmedPath = path;
+    if (current) warm(path, history, current, left);
+    return current;
+  };
 }
 
 export function startCue(prompt: Prompt) {
-  if (prompt.phrase) return new CueClock(phraseCue(prompt.phrase.p), audio.playFile(prompt.phrase.pClip));
+  if (prompt.phrase) return new CueClock(phraseCue(prompt.phrase.p), audio.playGateClip(prompt.phrase.pClip, "cue"));
   if (prompt.gap) return new CueClock(readingCue(prompt.gap.full.en));
-  return wordPlayback(prompt.word.clip);
+  return wordPlayback(prompt.word.clip, "cue");
 }
 
 export function gateFeedback(mode: FaceMode, prompt: Prompt, correct: boolean, situation: string, correcting: () => void) {
@@ -33,11 +70,11 @@ export function gateFeedback(mode: FaceMode, prompt: Prompt, correct: boolean, s
     const phrase = prompt.phrase;
     return new GateFeedback(correct, () => {
       if (!correct) correcting();
-      karaoke[mode].show(phrase, situation);
+      karaoke[mode].show(phrase, situation, undefined, (file) => audio.playGateClip(file, "feedback"));
       // Karaoke keeps its own fallback clock when the recording is unavailable.
-      return new CueClock(phrase.t.at(-1)![1], karaoke[mode].playback());
-    }, correct ? 0 : WRONG_PHRASE_DELAY);
+      return new CueClock(phrase.t?.at(-1)?.[1] ?? readingCue(phrase.f), karaoke[mode].playback());
+    }, correct ? 0 : WRONG_PHRASE_DELAY, 0);
   }
-  if (prompt.gap) return new GateFeedback(correct, () => wordPlayback(prompt.gap!.clip));
-  return new GateFeedback(correct, correct ? undefined : () => wordPlayback(prompt.word.clip));
+  if (prompt.gap) return new GateFeedback(correct, () => wordPlayback(prompt.gap!.clip, "feedback"), 0, 0.5);
+  return new GateFeedback(correct, correct ? undefined : () => wordPlayback(prompt.word.clip, "feedback"));
 }

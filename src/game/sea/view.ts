@@ -18,9 +18,16 @@ import { SeaWake } from "./wake";
 import { seaThrottleFov } from "./throttle";
 import type { RoadTier } from "../road/tier";
 import { SeaBirds } from "./birds";
+import { ChaseSpring } from "../road/chase";
+import { seaPointsAnchor } from "./store";
 
 const GATE_HALF = LANE_WIDTH * 1.5;
 const SHORE_FOV = 48;
+const FOLLOW_RATE = 14;
+const EDGE_FOLLOW_RATE = 42;
+const MAST_RATE = 42;
+const ROLL_RATE = 12;
+const MAX_ROLL = THREE.MathUtils.degToRad(0.8);
 
 type ReturnView = {
   age: number;
@@ -101,8 +108,13 @@ export class SeaView {
   private cameraMix = 0;
   private crestCameraLift = 0;
   private approach = 0;
-  private followX = 0;
+  private readonly follow = new ChaseSpring();
+  private readonly chaseSwell = new ChaseSpring();
+  private followRate = FOLLOW_RATE;
+  private readonly bank = new ChaseSpring();
+  private readonly mastShift = new ChaseSpring();
   private followHeading = Math.PI;
+  private turnAlign = 0;
   private portrait = false;
   /** A phone on its side. */
   private short = false;
@@ -165,8 +177,12 @@ export class SeaView {
     this.hullY = mesh.position.y;
     this.startHeading = boat.heading;
     this.cameraMix = this.crestCameraLift = 0;
-    this.followX = boat.worldX;
+    this.follow.update(boat.worldX, 0, FOLLOW_RATE);
+    this.followRate = FOLLOW_RATE;
+    this.bank.update(0, 0, ROLL_RATE);
+    this.mastShift.update(0, 0, MAST_RATE);
     this.followHeading = Math.PI;
+    this.turnAlign = 0;
     this.backdrop.begin(boat.startX, boat.startZ, { x0: BAY.x0, x1: BAY.x1, z: SEA_Z, lighthouse: LIGHTHOUSE_ISLAND?.center });
     this.gateAhead = undefined;
   }
@@ -199,9 +215,13 @@ export class SeaView {
     mesh.position.set(boat.worldX, THREE.MathUtils.lerp(this.hullY, afloat, mix) + 0.16 * motionPeak, boat.worldZ);
     const noseLift = THREE.MathUtils.degToRad(2.6) * this.load * mix * (this.reduced ? 1 / 3 : 1);
     const rock = Math.sin(boat.wobble * 19) * boat.wobble * 0.24;
+    const align = boat.turning ? 0 : smoothstep(0.5, 5, Math.abs(boat.lateral) + 0.07 * Math.abs(boat.lateralAcceleration));
+    this.turnAlign += (align - this.turnAlign) * (1 - Math.exp(-dt * 30));
+    // Keep the bow reading in the glide's direction while the gate-framing camera looks across the lanes.
+    const turnYaw = (this.followHeading - Math.PI) * this.turnAlign * mix;
     mesh.rotation.set(this.hullStart.x * flatten + (Math.sin(time * 1.43) * 0.056 - 0.08) * mix - 0.030 * motionPeak - noseLift,
-      this.hullStart.y + (boat.heading - this.startHeading),
-      this.hullStart.z * flatten + (Math.sin(time * 1.02) * 0.052 - boat.lateral * 0.013 + rock) * mix, "YXZ");
+      this.hullStart.y + (boat.heading - this.startHeading) + turnYaw,
+      this.hullStart.z * flatten + (Math.sin(time * 1.02) * 0.052 + boat.bank + rock) * mix, "YXZ");
     if (home) {
       const normal = this.seatTilt.copy(mesh.quaternion);
       const wakeUp = smoothstep(0, 0.32, returning);
@@ -229,16 +249,24 @@ export class SeaView {
     }
 
     this.gateAhead = gateAhead;
-    const sin = Math.sin(boat.heading), cos = Math.cos(boat.heading);
+    const sin = Math.sin(mesh.rotation.y), cos = Math.cos(mesh.rotation.y);
     const ease = 1 - Math.exp(-dt * 14);
-    this.followX = THREE.MathUtils.lerp(this.followX, boat.worldX, ease);
+    let followRate = FOLLOW_RATE;
+    if ((portrait || this.short) && this.cameraMix === 1 && !boat.turning) {
+      const hull = this.hullFrame();
+      const edge = Math.max(1 - 2 * hull.left, 2 * hull.right - 1);
+      // Start catching up while the stern still has room inside the phone's edge.
+      followRate = THREE.MathUtils.lerp(FOLLOW_RATE, EDGE_FOLLOW_RATE, smoothstep(0.66, 0.90, edge));
+    }
+    this.followRate += (followRate - this.followRate) * (1 - Math.exp(-dt * 12));
+    const followX = this.follow.update(boat.worldX, dt, this.followRate);
     // Orbit about the hull so the approach can look towards the middle gate while keeping the boat in frame.
     const ahead = gateAhead ?? 0;
     const gateMix = this.departure ? smoothstep(DEPARTURE_SECONDS, 2, age) : 1;
     const lookAcross = gateMix * smoothstep(portrait ? 8 : 9, portrait ? 16 : 22, ahead)
       * (1 - smoothstep(78, 100, ahead));
     this.approach = lookAcross;
-    const across = Math.atan2(boat.x, Math.max(portrait ? 16 : 22, ahead)) * lookAcross;
+    const across = Math.atan2(followX - boat.startX, Math.max(portrait ? 16 : 22, ahead)) * lookAcross;
     const wanted = boat.turning ? boat.heading : Math.PI + across;
     const delta = wanted - this.followHeading;
     this.followHeading += Math.atan2(Math.sin(delta), Math.cos(delta)) * ease;
@@ -257,9 +285,11 @@ export class SeaView {
     this.lens += (wantedLens - this.lens) * (1 - Math.exp(-dt * (wantedLens < this.lens ? 12 : 1.8)));
     const back = baseBack * this.lens, height = portrait ? 5.05 : 4.65;
     // The camera rides the swell with the hull, so the boat keeps its place in the picture and the horizon moves.
-    const ride = wave * 0.85;
-    this.chase.position.set(this.followX - dx * back, height + ride, boat.worldZ - dz * back);
-    this.aim.set(this.followX + dx * 14, (portrait ? 1.1 : 0.35) - turn * 0.8 + ride, boat.worldZ + dz * 14);
+    const filteredWave = this.chaseSwell.update(wave, dt, 14);
+    const ride = THREE.MathUtils.lerp(wave, filteredWave, this.load) * 0.85;
+    this.chase.position.set(followX - dx * back, height + ride, boat.worldZ - dz * back);
+    this.aim.set(followX + dx * 14, (portrait ? 1.1 : 0.35) - turn * 0.8 + ride, boat.worldZ + dz * 14);
+    let mastOffset = 0;
     if (this.ride.townBoat?.id.startsWith("anchored-") && !boat.turning && ahead > 4 && ahead < 68) {
       // The anchored boats share a tall mast at local z = 0.4. Line it up with the gap beside the middle board.
       const mast = this.fitPoint.set(0, 4, 0.4).applyMatrix4(mesh.matrixWorld);
@@ -268,11 +298,14 @@ export class SeaView {
       const eyeX = mast.x + (mast.x - gapX) * (this.chase.position.z - mast.z) / (mast.z - gateZ);
       const middle = 1 - smoothstep(2, 4, Math.abs(boat.x));
       const approach = gateMix * smoothstep(4, 8, ahead) * (1 - smoothstep(52, 68, ahead));
-      const shift = (eyeX - this.chase.position.x) * approach * middle;
-      this.chase.position.x += shift;
-      this.aim.x += shift * (this.aim.z - gateZ) / (this.chase.position.z - gateZ);
+      mastOffset = (eyeX - this.chase.position.x) * approach * middle;
     }
+    const shift = this.mastShift.update(mastOffset, dt, MAST_RATE);
+    this.chase.position.x += shift;
+    this.aim.x += shift * (this.aim.z - boat.worldZ + ahead) / (this.chase.position.z - boat.worldZ + ahead);
     this.chase.lookAt(this.aim);
+    const roll = this.bank.update(THREE.MathUtils.clamp(boat.lateral / 18, -1, 1), dt, ROLL_RATE);
+    if (!this.reduced) this.chase.rotateZ(MAX_ROLL * roll);
     const rise = this.departure && !this.reduced ? smoothstep(0, 0.65, age) : 0;
     this.cameraMix = this.departure && !this.reduced ? smoothstep(0.65, DEPARTURE_SECONDS, age) : mix;
     this.crestCameraLift = rise * (portrait ? 0.55 : 0.70);
@@ -495,6 +528,16 @@ export class SeaView {
       this.reduced, gate?.mesh.visible && !gate.crossed ? gate.mesh.position : undefined, faces, gate?.id, w, h);
     boardFaces.sea.draw(this.camera, w, h, gate?.id, faces, !!gate && !gate.crossed, this.reduced);
     gate?.presentAnswer(boardFaces.sea);
+    const points = seaPointsAnchor.node;
+    if (points) {
+      const at = this.fitPoint.set(0, 0.65, this.ride.m.spec.half * 0.72)
+        .applyMatrix4(this.ride.mesh.matrixWorld).project(this.camera);
+      const bowX = (1 + at.x) * w / 2;
+      const side = bowX < w / 2 ? 1 : -1;
+      const x = THREE.MathUtils.clamp(bowX + side * THREE.MathUtils.clamp(w * 0.22, 76, 120), 48, w - 48);
+      const y = (1 - at.y) * h / 2 + Math.max(64, h * 0.085);
+      points.style.transform = `translate3d(${x}px,${y}px,0)`;
+    }
     renderer.render(this.scene, this.camera);
   }
 

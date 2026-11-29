@@ -203,9 +203,11 @@ export class RoadEntry implements GameMode {
     }
     return this.mode?.input(input) ?? false;
   }
-  padTick(_input: unknown, pressed: number) {
+  padTick(_input: unknown, pressed: number, _released: number, _dt: number, _direction: number, held: number) {
     if (this.padDriving && (pressed & PadButton.X)) this.action("horn");
+    this.mode?.pad(pressed, held);
   }
+  padCancel() { this.mode?.pad(0, 0); }
   action(name: string, value?: string | boolean) { this.mode?.action(name, value); }
   update(frame: ModeFrame) { this.mode?.update(frame); }
   render(renderer: WebGLRenderer, w: number, h: number) { return this.mode?.render(renderer, w, h) ?? false; }
