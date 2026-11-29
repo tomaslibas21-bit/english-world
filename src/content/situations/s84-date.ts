@@ -1574,9 +1574,9 @@ export const date: SituationDef = {
     ...eveningLines,
     // hello
     open_late: [
-      t("Hi! | Sorry | I'm | late! | I | turned | left | instead of | right!", "Labas! | Atsiprašau, | aš | vėluoju! | Aš | pasukau | į kairę | o ne | į dešinę!",
+      t("Hi! | Sorry | I'm | late! | I | turned | left | instead of | right!", "Labas! | Atsiprašau, | aš esu | {m:pavėlavęs|f:pavėlavusi}! | Aš | pasukau | į kairę | o ne | į dešinę!",
         "Labas! Atsiprašau, kad vėluoju! Pasukau į kairę, o ne į dešinę!", { flags: { 2: "“’m” (am) has no separate word: Lithuanian uses the verb vėluoju for “be late”." } }),
-      t("Hey! | So | sorry | I'm | late! | Parking | was | a | nightmare.", "Labas! | Labai | atsiprašau, | aš | vėluoju! | Parkavimas | buvo | — | košmaras.",
+      t("Hey! | So | sorry | I'm | late! | Parking | was | a | nightmare.", "Labas! | Labai | atsiprašau, | aš esu | {m:pavėlavęs|f:pavėlavusi}! | Parkavimas | buvo | — | košmaras.",
         "Labas! Labai atsiprašau, kad vėluoju! Rasti vietą mašinai buvo tikras košmaras.", { flags: { 3: "“’m” (am) has no separate word: Lithuanian uses the verb vėluoju for “be late”." } }),
     ],
     open_early: [
@@ -1584,26 +1584,26 @@ export const date: SituationDef = {
       t("Hey, | you're | here! | You | look | amazing.", "Labas, | tu esi | čia! | Tu | atrodai | nuostabiai.", "Labas, tu jau čia! Atrodai nuostabiai."),
     ],
     open_meet: [
-      t("Hi! | It's | so | nice | to meet | you | in person!", "Labas! | Tai yra | taip | malonu | susipažinti | su tavimi | gyvai!", "Labas! Taip malonu su tavimi susipažinti gyvai!"),
-      t("Hi! | Finally! | It's | great | to meet | you.", "Labas! | Pagaliau! | Tai yra | puiku | susipažinti | su tavimi.", "Labas! Pagaliau! Puiku su tavimi susipažinti."),
+      t("Hi! | It's | so | nice | to | meet | you | in person!", "Labas! | Tai yra | taip | malonu | — | susipažinti | su tavimi | gyvai!", "Labas! Taip malonu su tavimi susipažinti gyvai!"),
+      t("Hi! | Finally! | It's | great | to | meet | you.", "Labas! | Pagaliau! | Tai yra | puiku | — | susipažinti | su tavimi.", "Labas! Pagaliau! Puiku su tavimi susipažinti."),
     ],
     hello_again: [
       t("So... | hi!", "Tai... | labas!", "Tai... labas!"),
     ],
     phew: [
-      t("Phew! | Thanks | for waiting.", "Uf! | Ačiū, | kad palaukei.", "Uf! Ačiū, kad palaukei."),
-      t("Oh, | good. | Thanks | for waiting!", "O, | gerai. | Ačiū, | kad palaukei!", "O, gerai. Ačiū, kad palaukei!"),
+      t("Phew! | Thanks | for | waiting.", "Uf! | Ačiū, | už | laukimą.", "Uf! Ačiū, kad palaukei."),
+      t("Oh, | good. | Thanks | for | waiting!", "O, | gerai. | Ačiū, | už | laukimą!", "O, gerai. Ačiū, kad palaukei!"),
     ],
     you_are_fine: [
-      t("No, | I'm | the | one | who's | late! | Thanks | for waiting.", "Ne, | tai aš | — | tas | kuris | vėluoja! | Ačiū, | kad palaukei.",
+      t("No, | I'm | the | one | who's | late! | Thanks | for | waiting.", "Ne, | tai aš | — | {sm:tas|sf:ta} | {sm:kuris yra|sf:kuri yra} | {sm:pavėlavęs|sf:pavėlavusi}! | Ačiū, | už | laukimą.",
         "Ne, tai aš vėluoju! Ačiū, kad palaukei.", { flags: { 4: "“who's” (who is): the verb vėluoja carries “is”." } }),
     ],
     just_got_here: [
       t("Don't worry! | I | just | got | here | myself.", "Nesijaudink! | Aš | ką tik | atėjau | čia | {sm:pats|sf:pati}.", "Nesijaudink! Aš ir {sm:pats|sf:pati} ką tik atėjau."),
     ],
     thanks_compliment: [
-      t("Aw, | thank | you! | You | look | great | too.", "Oi, | ačiū | tau! | Tu | atrodai | puikiai | irgi.", "Oi, ačiū! Tu irgi puikiai atrodai."),
-      t("Aw, | that's | so | sweet. | Thank | you!", "Oi, | tai | taip | miela. | Ačiū | tau!", "Oi, kaip miela. Ačiū!"),
+      t("Aw, | thank you! | You | look | great | too.", "Oi, | ačiū! | Tu | atrodai | puikiai | irgi.", "Oi, ačiū! Tu irgi puikiai atrodai."),
+      t("Aw, | that's | so | sweet. | Thank you!", "Oi, | tai | taip | miela. | Ačiū!", "Oi, kaip miela. Ačiū!"),
     ],
     aw: [
       t("Aw, | thanks!", "Oi, | ačiū!", "Oi, ačiū!"),
@@ -1617,9 +1617,9 @@ export const date: SituationDef = {
     ],
     // drinks
     ask_drinks: [
-      t("So, | what | would | you | like | to drink?", "Tai | ką | — | tu | norėtum | išgerti?", "Tai ką norėtum išgerti?",
+      t("So, | what | would you like | to drink?", "Tai | ką | tu norėtum | išgerti?", "Tai ką norėtum išgerti?",
         { flags: { 2: "“would”: the conditional ending of norėtum carries it (linked to “like”)." } }),
-      t("Should | we | get | some | drinks?", "Ar turėtume | mes | užsisakyti | — | gėrimų?", "Gal užsisakome ko nors išgerti?",
+      t("Should | we | get | some | drinks?", "Ar turėtume | mes | užsisakyti | šiek tiek | gėrimų?", "Gal užsisakome ko nors išgerti?",
         { flags: { 3: "Partitive: the genitive gėrimų carries “some”." } }),
     ],
     ask_drinks_back: [
@@ -1638,7 +1638,7 @@ export const date: SituationDef = {
         { flags: { 3: "“of”: the genitive ending of baltojo carries it." } }),
     ],
     no_alcohol_ok: [
-      t("Sure, | no | problem! | They | have | great | lemonade | here.", "Žinoma, | jokių | problemų! | Jie | turi | puikų | limonadą | čia.", "Žinoma, jokių problemų! Čia puikus limonadas."),
+      t("Sure, | no problem! | They | have | great | lemonade | here.", "Žinoma, | jokių problemų! | Jie | turi | puikų | limonadą | čia.", "Žinoma, jokių problemų! Čia puikus limonadas."),
     ],
     // job
     ask_job: [
@@ -1663,7 +1663,7 @@ export const date: SituationDef = {
         { flags: { 6: "“for”: the dative ending of smagiems dalykams carries it." } }),
     ],
     no_job_react: [
-      t("Good luck! | I'm | sure | you'll find | something | great.", "Sėkmės! | Aš esu | {sm:tikras|sf:tikra}, | rasi | ką nors | puikaus.", "Sėkmės! Esu {sm:tikras|sf:tikra}, kad rasi ką nors puikaus."),
+      t("Good luck! | I'm | sure | you'll find | something | great.", "Sėkmės! | Aš esu | {sm:tikras|sf:tikra}, | tu rasi | ką nors | puikaus.", "Sėkmės! Esu {sm:tikras|sf:tikra}, kad rasi ką nors puikaus."),
     ],
     like_job_q: [
       t("Do | you | like | it?", "Ar | tau | patinka | tai?", "Ar tau patinka?", { flags: { 0: "Question “Do” = the particle ar." } }),
@@ -1678,7 +1678,7 @@ export const date: SituationDef = {
       t("I | love | it! | Every | wedding | is | different.", "Aš | dievinu | jį! | Kiekvienos | vestuvės | yra | kitokios.", "Dievinu jį! Kiekvienos vestuvės kitokios."),
     ],
     own_job: [
-      t("I'm | a | photographer. | I | mostly | do | weddings.", "Aš esu | — | {sm:fotografas|sf:fotografė}. | Aš | daugiausia | fotografuoju | vestuves.",
+      t("I'm | a | photographer. | I | mostly | do | weddings.", "Aš esu | — | {sm:fotografas|sf:fotografė}. | Aš | daugiausia | darau | vestuves.",
         "Aš {sm:fotografas|sf:fotografė}. Daugiausia fotografuoju vestuves."),
     ],
     told_you: [
@@ -1701,13 +1701,13 @@ export const date: SituationDef = {
       t("No way, | I | love | {H} | too!", "Negali būti, | aš | mėgstu | {H:acc} | irgi!", "Negali būti, aš irgi mėgstu {H:acc}!"),
     ],
     own_hobby: [
-      t("I | love | to cook, | and | I | love | the | sea.", "Aš | mėgstu | gaminti, | ir | aš | myliu | — | jūrą.", "Mėgstu gaminti ir myliu jūrą."),
+      t("I | love | to | cook, | and | I | love | the | sea.", "Aš | mėgstu | — | gaminti | ir | aš | myliu | — | jūrą.", "Mėgstu gaminti ir myliu jūrą."),
     ],
     busy_life: [
       t("Ha, | I | get | it. | Life | is | busy!", "Cha, | aš | suprantu | tai. | Gyvenimas | yra | įtemptas!", "Cha, suprantu. Gyvenimas įtemptas!"),
     ],
     no_music_react: [
-      t("Really? | Wow, | that's | a | first!", "Tikrai? | Oho, | tai yra | — | pirmas kartas!", "Tikrai? Oho, tokio dar nesu {sm:girdėjęs|sf:girdėjusi}!",
+      t("Really? | Wow, | that's | a | first!", "Ar tikrai? | Oho, | tai | — | pirmas kartas!", "Tikrai? Oho, tokio dar nesu {sm:girdėjęs|sf:girdėjusi}!",
         { flags: { 4: "“a first” (something new): pirmas kartas." } }),
     ],
     // travel
@@ -1720,20 +1720,20 @@ export const date: SituationDef = {
       t("Me | too! | Wasn't | it | amazing?", "Aš | irgi! | Argi nebuvo | tai | nuostabu?", "Aš irgi! Argi ne nuostabu?"),
     ],
     travel_no_react: [
-      t("Oh, | you | have | to go! | {C} | is | beautiful.", "O, | tu | privalai | nuvažiuoti! | {C:nom} | yra | nuostabi.", "O, būtinai turi nuvažiuoti! {C:nom} nuostabi."),
+      t("Oh, | you | have to | go! | {C} | is | beautiful.", "O, | tu | privalai | nuvykti! | {C:nom} | yra | nuostabi.", "O, būtinai turi nuvažiuoti! {C:nom} nuostabi."),
     ],
     own_travel: [
-      t("Yes! | I | went | to {C} | last | summer. | I | loved | it!", "Taip! | Aš | buvau | {C:loc} | praėjusią | vasarą. | Man | labai patiko | tai!",
+      t("Yes! | I | went | to {C} | last | summer. | I | loved | it!", "Taip! | Aš | vykau | {C:loc} | praėjusią | vasarą. | Man | labai patiko | tai!",
         "Taip! Praėjusią vasarą buvau {C:loc}. Labai patiko!"),
     ],
     never_lithuania: [
-      t("Not | yet! | Maybe | you | can | show | me | around | someday.", "Dar | ne! | Gal | tu | galėsi | aprodyti | man | viską | kada nors.",
-        "Dar ne! Gal kada nors galėsi man viską aprodyti.", { flags: { 7: "“around” (show around): Lithuanian adds viską (everything) to aprodyti." } }),
+      t("Not | yet! | Maybe | you | can | show me around | someday.", "Dar | ne! | Gal | tu | galėsi | man aprodysi | kada nors.",
+        "Dar ne! Gal kada nors galėsi man viską aprodyti.", { flags: { 5: "“around” (show around): Lithuanian adds viską (everything) to aprodyti." } }),
     ],
     // music
     ask_music: [
       t("What | music | do | you | like?", "Kokia | muzika | — | tau | patinka?", "Kokia muzika tau patinka?", { flags: { 2: "Question “do” has no Lithuanian word (linked to “like”)." } }),
-      t("What | kind | of music | do | you | like?", "Kokią | rūšį | muzikos | — | tu | mėgsti?", "Kokią muziką mėgsti?", { flags: { 3: "Question “do” has no Lithuanian word (linked to “like”)." } }),
+      t("What | kind | of | music | do | you | like?", "Kokią | rūšį | — | muzikos | — | tu | mėgsti?", "Kokią muziką mėgsti?", { flags: { 4: "Question “do” has no Lithuanian word (linked to “like”)." } }),
     ],
     music_react: [
       t("Ooh, | nice | taste!", "O, | geras | skonis!", "O, geras skonis!"),
@@ -1746,10 +1746,10 @@ export const date: SituationDef = {
       t("Me | too! | I | love | {G}.", "Aš | irgi! | Aš | dievinu | {G:acc}.", "Aš irgi! Dievinu {G:acc}."),
     ],
     own_music: [
-      t("Jazz, | mostly. | And | a | bit | of disco!", "Džiazas, | daugiausia. | Ir | — | truputį | disko!", "Daugiausia džiazas. Ir truputį disko!"),
+      t("Jazz, | mostly. | And | a | bit | of | disco!", "Džiazas, | daugiausia. | Ir | — | truputį | — | disko!", "Daugiausia džiazas. Ir truputį disko!"),
     ],
     me_generic: [
-      t("Me? | I'm having | a | great | time!", "Aš? | Aš leidžiu | — | puikiai | laiką!", "Aš? Puikiai leidžiu laiką!"),
+      t("Me? | I'm having | a | great | time!", "Aš? | Aš leidžiu | — | puikų | laiką!", "Aš? Puikiai leidžiu laiką!"),
     ],
     // quick questions
     qf_intro: [
@@ -1768,7 +1768,7 @@ export const date: SituationDef = {
       t("Me | too!", "Aš | irgi!", "Aš irgi!"),
     ],
     qf_tea: [
-      t("Tea? | Okay, | I'll allow | it.", "Arbata? | Gerai, | leisiu | tai.", "Arbata? Gerai, atleisiu."),
+      t("Tea? | Okay, | I'll allow | it.", "Ar arbata? | Gerai, | aš leisiu | tai.", "Arbata? Gerai, atleisiu."),
     ],
     qf_dogs: [
       t("Oh | no... | I | have | a | cat | named | Lou!", "O | ne... | Aš | turiu | — | katę | vardu | Lu!", "O ne... Aš turiu katę, vardu Lu!"),
@@ -1777,7 +1777,7 @@ export const date: SituationDef = {
       t("Yes! | I | have | a | cat | named | Lou!", "Taip! | Aš | turiu | — | katę | vardu | Lu!", "Taip! Aš turiu katę, vardu Lu!"),
     ],
     qf_early: [
-      t("Really? | I'm | never | up | before | ten!", "Tikrai? | Aš | niekada | nesikeliu | anksčiau | dešimtos!", "Tikrai? Aš niekada nesikeliu anksčiau nei dešimtą!",
+      t("Really? | I'm | never | up | before | ten!", "Ar tikrai? | Aš | niekada | nesikeliu | anksčiau | dešimtos!", "Tikrai? Aš niekada nesikeliu anksčiau nei dešimtą!",
         { flags: { 1: "“’m … up”: Lithuanian says nesikeliu (never get up); the negation comes from niekada (concord)." } }),
     ],
     qf_owl_yes: [
@@ -1807,7 +1807,7 @@ export const date: SituationDef = {
       t("Let | me | get | this.", "Leisk | man | sumokėti | už tai.", "Leisk man sumokėti."),
     ],
     thanks_pay: [
-      t("Are | you | sure? | Thank | you! | Next | time | it's on me.", "Ar | tu | {m:tikras|f:tikra}? | Ačiū | tau! | Kitą | kartą | aš vaišinu.", "Ar tikrai? Ačiū! Kitą kartą vaišinu aš."),
+      t("Are | you | sure? | Thank you! | Next | time | it's on me.", "Ar esi | tu | {m:tikras|f:tikra}? | Ačiū! | Kitą | kartą | aš vaišinu.", "Ar tikrai? Ačiū! Kitą kartą vaišinu aš."),
     ],
     already_paid: [
       t("Too | late, | it's | done!", "Per | vėlu, | tai yra | padaryta!", "Per vėlu – jau sumokėta!"),
@@ -1817,7 +1817,7 @@ export const date: SituationDef = {
       t("Sounds | fair!", "Skamba | sąžiningai!", "Sąžininga!"),
     ],
     my_pleasure: [
-      t("My | pleasure! | You | can | get | the | next | one.", "Mano | malonumas! | Tu | galėsi | sumokėti | — | kitą | kartą.", "Malonu! Kitą kartą galėsi sumokėti tu."),
+      t("My pleasure! | You | can | get | the | next | one.", "Mielai! | Tu | gali | sumokėti | — | kitą | kartą.", "Malonu! Kitą kartą galėsi sumokėti tu."),
     ],
     // the end of the evening
     cold: [
@@ -1827,22 +1827,22 @@ export const date: SituationDef = {
       t("Aw, | you're | so | sweet!", "Oi, | tu esi | {m:toks|f:tokia} | {m:mielas|f:miela}!", "Oi, {m:toks mielas|f:tokia miela}!"),
     ],
     nice_time: [
-      t("I | had | a | really | nice | time | tonight.", "Aš | praleidau | — | tikrai | puikiai | laiką | šįvakar.", "Šįvakar tikrai puikiai praleidau laiką."),
+      t("I | had | a | really | nice | time | tonight.", "Aš | praleidau | — | tikrai | malonų | laiką | šįvakar.", "Šįvakar tikrai puikiai praleidau laiką."),
     ],
     me_too_nice: [
-      t("Me | too! | I | had | a | great | time.", "Aš | irgi! | Aš | praleidau | — | puikiai | laiką.", "Aš irgi! Puikiai praleidau laiką."),
+      t("Me | too! | I | had | a | great | time.", "Aš | irgi! | Aš | praleidau | — | puikų | laiką.", "Aš irgi! Puikiai praleidau laiką."),
     ],
     glad: [
       t("I'm | so | glad.", "Aš | taip | {sm:džiaugiuosi|sf:džiaugiuosi}.", "Labai džiaugiuosi.", { flags: { 0: "“’m” (am) has no separate word: džiaugiuosi (be glad) is a verb." } }),
     ],
     thank_you_too: [
-      t("Thank | you! | I | had | a | great | time.", "Ačiū | tau! | Aš | praleidau | — | puikiai | laiką.", "Ačiū! Puikiai praleidau laiką."),
+      t("Thank you! | I | had | a | great | time.", "Ačiū! | Aš | praleidau | — | puikų | laiką.", "Ačiū! Puikiai praleidau laiką."),
     ],
     can_i_see_you: [
       t("So... | can | I | see | you | again?", "Tai... | ar galiu | aš | pamatyti | tave | vėl?", "Tai... ar galiu tave vėl pamatyti?"),
     ],
     id_like_that: [
-      t("I'd like | that. | I'd | really | like | that.", "Norėčiau | to. | Aš | tikrai | norėčiau | to.", "Norėčiau. Labai norėčiau.",
+      t("I'd like | that. | I'd | really | like | that.", "Aš norėčiau | to. | Aš | tikrai | norėčiau | to.", "Norėčiau. Labai norėčiau.",
         { flags: { 2: "“’d” (would): the conditional ending of norėčiau carries it (linked to “like”)." } }),
     ],
     yay_great: [
@@ -1874,11 +1874,11 @@ export const date: SituationDef = {
       t("No | pressure. | Think | about | it!", "Jokio | spaudimo. | Pagalvok | apie | tai!", "Jokio spaudimo – pagalvok!"),
     ],
     no_pressure: [
-      t("Oh... | okay. | No | pressure. | It was | nice | to meet | you.", "O... | gerai. | Jokio | spaudimo. | Buvo | malonu | susipažinti | su tavimi.",
+      t("Oh... | okay. | No | pressure. | It was | nice | to | meet | you.", "O... | gerai. | Jokio | spaudimo. | Buvo | malonu | — | susipažinti | su tavimi.",
         "O... gerai. Nieko tokio. Buvo malonu susipažinti."),
     ],
     id_like_walk: [
-      t("I'd like | that. | It's | just | down | the | street.", "Norėčiau | to. | Tai yra | visai | netoli | — | gatvėje.", "Būtų malonu. Tai čia pat, šioje gatvėje.",
+      t("I'd like | that. | It's | just | down | the | street.", "Norėčiau | to. | Tai yra | visai | toliau | — | gatve.", "Būtų malonu. Tai čia pat, šioje gatvėje.",
         { flags: { 4: "“down the street”: netoli (not far) + the locative gatvėje; “down” has no word of its own." } }),
     ],
     live_close: [
@@ -1893,7 +1893,7 @@ export const date: SituationDef = {
         { flags: { 1: "Progressive “are” in a question = the particle ar; išeini carries the tense (linked to “leaving”)." } }),
     ],
     text_me: [
-      t("Text | me | when | you | get | home, | okay?", "Parašyk | man, | kai | tu | pareisi | namo, | gerai?", "Parašyk, kai pareisi namo, gerai?"),
+      t("Text | me | when | you | get | home, | okay?", "Parašyk žinutę | man, | kai | tu | pareisi | namo, | gerai?", "Parašyk, kai pareisi namo, gerai?"),
     ],
     good_night: [
       t("Good | night!", "Labos | nakties!", "Labos nakties!"),
@@ -1907,7 +1907,7 @@ export const date: SituationDef = {
       t("Great!", "Puiku!", "Puiku!"),
     ],
     if_you_insist: [
-      t("Okay, | if | you | insist! | Thank | you!", "Gerai, | jei | tu | primygtinai prašai! | Ačiū | tau!", "Gerai, jei jau taip nori! Ačiū!"),
+      t("Okay, | if | you | insist! | Thank you!", "Gerai, | jei | tu | reikalauji! | Ačiū!", "Gerai, jei jau taip nori! Ačiū!"),
     ],
     anytime: [
       t("Anytime!", "Visada prašom!", "Visada prašom!"),
@@ -1919,26 +1919,26 @@ export const date: SituationDef = {
     hello_late: {
       lt: "Pasakyti, kad nieko tokio",
       items: [
-        { id: "gr_no_worries", s: t("No | worries!", "Jokių | rūpesčių!", "Nieko tokio!") },
-        { id: "gr_thats_ok", s: t("That's | okay!", "Tai | gerai!", "Nieko tokio!") },
-        { id: "gr_nice_too", s: t("Hi! | Nice | to meet | you!", "Labas! | Malonu | susipažinti | su tavimi!", "Labas! Malonu susipažinti!") },
+        { id: "gr_no_worries", s: t("No worries!", "Nieko tokio!", "Nieko tokio!") },
+        { id: "gr_thats_ok", s: t("That's okay!", "Nieko tokio!", "Nieko tokio!") },
+        { id: "gr_nice_too", s: t("Hi! | Nice | to | meet | you!", "Labas! | Malonu | — | susipažinti | su tavimi!", "Labas! Malonu susipažinti!") },
       ],
     },
     hello_early: {
       lt: "Padėkoti už komplimentą",
       items: [
         { id: "cm_you_too", s: t("Thanks! | You | too!", "Ačiū! | Tu | irgi!", "Ačiū! Tu irgi!") },
-        { id: "gr_sorry_late", s: t("Sorry | I'm | late!", "Atsiprašau, | aš | vėluoju!", "Atsiprašau, kad vėluoju!",
+        { id: "gr_sorry_late", s: t("Sorry | I'm | late!", "Atsiprašau, | aš esu | {m:pavėlavęs|f:pavėlavusi}!", "Atsiprašau, kad vėluoju!",
           { flags: { 1: "“’m” (am) has no separate word: Lithuanian uses the verb vėluoju for “be late”." } }) },
-        { id: "gr_nice_too", s: t("Hi! | Nice | to meet | you!", "Labas! | Malonu | susipažinti | su tavimi!", "Labas! Malonu susipažinti!") },
+        { id: "gr_nice_too", s: t("Hi! | Nice | to | meet | you!", "Labas! | Malonu | — | susipažinti | su tavimi!", "Labas! Malonu susipažinti!") },
       ],
     },
     hello_meet: {
       lt: "Pasisveikinti",
       items: [
-        { id: "gr_nice_too", s: t("Nice | to meet | you | too!", "Malonu | susipažinti | su tavimi | irgi!", "Man irgi malonu susipažinti!") },
+        { id: "gr_nice_too", s: t("Nice | to | meet | you | too!", "Malonu | — | susipažinti | su tavimi | irgi!", "Man irgi malonu susipažinti!") },
         { id: "cm_look", s: t("You | look | great!", "Tu | atrodai | puikiai!", "Puikiai atrodai!") },
-        { id: "gr_nice", s: t("It's | so | nice | to meet | you!", "Tai yra | taip | malonu | susipažinti | su tavimi!", "Taip malonu su tavimi susipažinti!") },
+        { id: "gr_nice", s: t("It's | so | nice | to | meet | you!", "Tai yra | taip | malonu | — | susipažinti | su tavimi!", "Taip malonu su tavimi susipažinti!") },
       ],
     },
     compliments: {
@@ -1946,7 +1946,7 @@ export const date: SituationDef = {
       items: [
         { id: "cm_look", s: t("You | look | great!", "Tu | atrodai | puikiai!", "Puikiai atrodai!") },
         { id: "cm_love", s: t("I | love | your | jacket.", "Man | labai patinka | tavo | švarkas.", "Man labai patinka tavo švarkas.") },
-        { id: "cm_view", s: t("The | view | is | beautiful!", "— | Vaizdas | yra | nuostabus!", "Vaizdas nuostabus!") },
+        { id: "cm_view", s: t("The | view | is | beautiful!", "— | Vaizdas | yra | gražus!", "Vaizdas nuostabus!") },
         { id: "cm_place", s: t("This | place | is | great!", "Ši | vieta | yra | puiki!", "Puiki vieta!") },
       ],
     },
@@ -1955,7 +1955,7 @@ export const date: SituationDef = {
       items: [
         { id: "dr_short", s: t("{X.np}, | please.", "{X.np:acc}, | prašau.", "{X.np:acc}, prašau.") },
         { id: "dr_have", s: t("I'll have | {X.np}.", "Imsiu | {X.np:acc}.", "Imsiu {X.np:acc}.") },
-        { id: "dr_same", s: t("Same | for me.", "Tą patį | man.", "Man tą patį.") },
+        { id: "dr_same", s: t("Same | for | me.", "Tą patį | — | man.", "Man tą patį.") },
         { id: "dr_glass", s: t("A | glass | of | {X}, | please.", "— | Taurę | — | {X:gen}, | prašau.", "Taurę {X:gen}, prašau.",
           { flags: { 2: "“of”: the genitive ending carries it." } }), only: (e) => !!e.attrs?.glass },
         { id: "dr_ask", s: t("What | are | you | having?", "Ką | — | tu | imsi?", "Ką imsi?", { flags: { 1: "Progressive “are” has no separate word; imsi (future) carries it (linked to “having”)." } }) },
@@ -1965,18 +1965,18 @@ export const date: SituationDef = {
       lt: "Papasakoti apie darbą",
       items: [
         { id: "job_im", s: t("I'm | a | nurse.", "Aš esu | — | {m:slaugytojas|f:slaugytoja}.", "Aš – {m:slaugytojas|f:slaugytoja}.") },
-        { id: "job_field", s: t("I | work | in IT.", "Aš | dirbu | IT srityje.", "Dirbu IT srityje.") },
+        { id: "job_field", s: t("I | work | in | IT.", "Aš | dirbu | — | informacinėse technologijose.", "Dirbu IT srityje.") },
         { id: "job_im", s: t("I'm | a | teacher. | And | you?", "Aš esu | — | {m:mokytojas|f:mokytoja}. | O | tu?", "Aš – {m:mokytojas|f:mokytoja}. O tu?") },
-        { id: "job_field", s: t("I | work | at a hotel.", "Aš | dirbu | viešbutyje.", "Dirbu viešbutyje.") },
+        { id: "job_field", s: t("I | work | at | a | hotel.", "Aš | dirbu | — | — | viešbutyje.", "Dirbu viešbutyje.") },
         { id: "job_ask", s: t("What | do | you | do?", "Ką | — | tu | veiki?", "Kuo užsiimi?", { flags: { 1: "Question “do” has no Lithuanian word (linked to the second “do”, veiki)." } }) },
       ],
     },
     hobbies: {
       lt: "Papasakoti apie pomėgius", slot: "hobby", examples: ["cooking", "hiking", "reading", "yoga"],
       items: [
-        { id: "hb_like", s: t("I | love | {X}.", "Aš | mėgstu | {X:acc}.", "Mėgstu {X:acc}.") },
+        { id: "hb_like", s: t("I | love | {X}.", "Aš | labai mėgstu | {X:acc}.", "Mėgstu {X:acc}.") },
         { id: "hb_like", s: t("I | really | like | {X}. | And | you?", "Aš | labai | mėgstu | {X:acc}. | O | tu?", "Labai mėgstu {X:acc}. O tu?") },
-        { id: "hb_free", s: t("In | my | free | time, | I | like | {X}.", "— | Savo | laisvą | laiką, | aš | mėgstu | {X:acc}.", "Laisvalaikiu mėgstu {X:acc}.",
+        { id: "hb_free", s: t("In | my | free | time, | I | like | {X}.", "— | Savo | laisvu | laiku, | aš | mėgstu | {X:acc}.", "Laisvalaikiu mėgstu {X:acc}.",
           { flags: { 0: "“In”: Lithuanian uses the accusative of time (savo laisvą laiką) with no preposition." } }) },
         { id: "hb_ask", s: t("What | do | you | do | for fun?", "Ką | — | tu | veiki | laisvalaikiu?", "Ką veiki laisvalaikiu?", { flags: { 1: "Question “do” has no Lithuanian word (linked to the second “do”, veiki)." } }) },
       ],
@@ -1987,7 +1987,7 @@ export const date: SituationDef = {
         { id: "tr_yes", s: t("Yes, | I | have! | And | you?", "Taip, | aš | [{m:esu buvęs|f:esu buvusi}]! | O | tu?", "Taip, {m:esu buvęs|f:esu buvusi}! O tu?",
           { flags: { 2: "Elliptical “have”: Lithuanian repeats the verb (esu buvęs)." } }) },
         { id: "tr_not_yet", s: t("Not | yet!", "Dar | ne!", "Dar ne!") },
-        { id: "tr_no", s: t("No, | never. | But | I'd love | to go!", "Ne, | niekada. | Bet | labai norėčiau | nuvažiuoti!", "Ne, niekada. Bet labai norėčiau nuvažiuoti!") },
+        { id: "tr_no", s: t("No, | never. | But | I'd love | to | go!", "Ne, | niekada. | Bet | labai norėčiau | — | nuvykti!", "Ne, niekada. Bet labai norėčiau nuvažiuoti!") },
         { id: "tr_ask", s: t("Have | you | ever | been | to Lithuania?", "Ar | tu | kada nors | {sm:esi buvęs|sf:esi buvusi} | Lietuvoje?", "Ar kada nors {sm:esi buvęs|sf:esi buvusi} Lietuvoje?",
           { flags: { 0: "“Have” in a yes/no question = the particle ar; the perfect sits on esi buvęs (linked to “been”)." } }) },
       ],
@@ -1997,7 +1997,7 @@ export const date: SituationDef = {
       items: [
         { id: "mu_like", s: t("I | love | {X}.", "Aš | dievinu | {X:acc}.", "Dievinu {X:acc}.") },
         { id: "mu_mostly", s: t("Mostly | {X}. | And | you?", "Daugiausia | {X:acc}. | O | tu?", "Daugiausia {X:acc}. O tu?") },
-        { id: "mu_all", s: t("A | bit | of everything.", "— | Truputį | visko.", "Truputį visko.") },
+        { id: "mu_all", s: t("A | bit | of | everything.", "— | Truputį | — | visko.", "Truputį visko.") },
         { id: "mu_ask", s: t("What | music | do | you | like?", "Kokia | muzika | — | tau | patinka?", "Kokia muzika tau patinka?", { flags: { 2: "Question “do” has no Lithuanian word (linked to “like”)." } }) },
       ],
     },
@@ -2015,15 +2015,15 @@ export const date: SituationDef = {
         { id: "ck_let_me", s: t("Let | me | get | this.", "Leisk | man | sumokėti | už tai.", "Leisk man sumokėti.") },
         { id: "ck_split", s: t("Let's split | it.", "Padalinkime | ją.", "Padalinkime sąskaitą.") },
         { id: "ck_on_me", s: t("It's on me.", "Aš vaišinu.", "Aš vaišinu.") },
-        { id: "ck_sure", s: t("Are | you | sure? | Thank | you!", "Ar | tu | {sm:tikras|sf:tikra}? | Ačiū | tau!", "Ar tikrai? Ačiū!") },
+        { id: "ck_sure", s: t("Are | you | sure? | Thank you!", "Ar esi | tu | {sm:tikras|sf:tikra}? | Ačiū!", "Ar tikrai? Ačiū!") },
       ],
     },
     nice_time: {
       lt: "Pasakyti, kad buvo smagu",
       items: [
         { id: "nt_me_too", s: t("Me | too!", "Aš | irgi!", "Aš irgi!") },
-        { id: "nt_had", s: t("I | had | a | really | nice | time.", "Aš | praleidau | — | tikrai | puikiai | laiką.", "Tikrai puikiai praleidau laiką.") },
-        { id: "nt_thanks", s: t("Thank | you | for | a | lovely | evening.", "Ačiū | tau | už | — | nuostabų | vakarą.", "Ačiū už nuostabų vakarą.") },
+        { id: "nt_had", s: t("I | had | a | really | nice | time.", "Aš | praleidau | — | tikrai | malonų | laiką.", "Tikrai puikiai praleidau laiką.") },
+        { id: "nt_thanks", s: t("Thank you | for | a | lovely | evening.", "Ačiū | už | — | nuostabų | vakarą.", "Ačiū už nuostabų vakarą.") },
       ],
     },
     again: {
@@ -2063,8 +2063,8 @@ export const date: SituationDef = {
     check_offer: {
       lt: "Padėkoti arba pasiūlyti pasidalinti",
       items: [
-        { id: "ck_thanks", s: t("Thank | you!", "Ačiū | tau!", "Ačiū!") },
-        { id: "ck_sure", s: t("Are | you | sure? | Thank | you!", "Ar | tu | {sm:tikras|sf:tikra}? | Ačiū | tau!", "Ar tikrai? Ačiū!") },
+        { id: "ck_thanks", s: t("Thank you!", "Ačiū!", "Ačiū!") },
+        { id: "ck_sure", s: t("Are | you | sure? | Thank you!", "Ar esi | tu | {sm:tikras|sf:tikra}? | Ačiū!", "Ar tikrai? Ačiū!") },
         { id: "ck_split", s: t("Let's split | it.", "Padalinkime | ją.", "Padalinkime sąskaitą.") },
       ],
     },
@@ -2095,7 +2095,7 @@ export const date: SituationDef = {
       lt: "Atsakyti, ar patinka darbas",
       items: [
         { id: "lj_love", s: t("Yes, | I | love | it!", "Taip, | man | labai patinka | tai!", "Taip, labai patinka!") },
-        { id: "lj_okay", s: t("It's | okay.", "Tai yra | gerai.", "Normaliai.") },
+        { id: "lj_okay", s: t("It's okay.", "Nieko tokio.", "Normaliai.") },
         { id: "lj_not", s: t("Not | really.", "Ne | visai.", "Nelabai.") },
       ],
     },

@@ -1052,7 +1052,7 @@ export const review: SituationDef = {
     ],
     protect_ok: [
       t("That | works | for | me.", "Tai | tinka | — | man.", "Man tai tinka.", { flags: { 2: "“for”: the dative man carries it." } }),
-      t("Oh, | I | like | that. | Let's | try | it.", "O, | man | patinka | tai. | — | Pabandykime | tai.", "O, man tai patinka. Pabandykime.", { flags: { 1: F_DAT_MAN, 4: F_LETS } }),
+      t("Oh, | I | like | that. | Let's try | it.", "O, | man | patinka | tai. | Pabandykime | tai.", "O, man tai patinka. Pabandykime.", { flags: { 1: F_DAT_MAN, 4: "“Let’s try” fuses into the first-person plural imperative pabandykime." } }),
     ],
     protect_agenda_too: [
       t("And | let's | put | your | sections | on | the | agenda, | too.", "Ir | — | įrašykime | tavo | dalis | į | — | darbotvarkę, | irgi.", "Ir dar įrašykime tavo dalis į darbotvarkę.",

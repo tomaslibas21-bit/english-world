@@ -1,5 +1,20 @@
 {
   "byKey": {
+    "mh:pair:7fea15daf76adc1c037e": {
+      "base": "informacinės technologijos"
+    },
+    "mh:pair:ac0567bf27a341409c20": {
+      "base": "muzika"
+    },
+    "mh:pair:e6245ad95eb8ce1c74c4": {
+      "base": "mašina"
+    },
+    "mh:pair:b3d62e6f476bf3f303bf": {
+      "base": "desertas"
+    },
+    "mh:pair:7432f782a446521e18be": {
+      "base": "ženklas"
+    },
     "mh:pair:2d7d65cbec5a75210379": {
       "needsContext": true,
       "kind": "lit",
@@ -4528,6 +4543,11 @@
     }
   },
   "byPair": {
+    "[\"it\",\"informacinėse technologijose\"]": "mh:pair:7fea15daf76adc1c037e",
+    "[\"music\",\"muzikos\"]": "mh:pair:ac0567bf27a341409c20",
+    "[\"car\",\"mašinoje\"]": "mh:pair:e6245ad95eb8ce1c74c4",
+    "[\"dessert\",\"desertui\"]": "mh:pair:b3d62e6f476bf3f303bf",
+    "[\"sign\",\"ženklo\"]": "mh:pair:7432f782a446521e18be",
     "[\"a cat is fine\",\"katę laikyti galima\"]": "mh:pair:2d7d65cbec5a75210379",
     "[\"a small dog is fine too\",\"mažą šunį irgi galima\"]": "mh:pair:714e43a4b42037fecd82",
     "[\"got it\",\"supratote\"]": "mh:pair:33bfd1b856105d3ce304",
