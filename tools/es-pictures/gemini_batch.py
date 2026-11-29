@@ -141,11 +141,27 @@ def cmd_submit(a):
     if spent() + reserved() + estimate > STOP:
         raise SystemExit(f"refused: spent {spent()} + reserved {reserved()} + this {estimate} > stop {STOP}")
     lines, meta = [], {}
+    pending_refs = set()
     for e in items:
         contents, refs, roles = [], [], []
         for r in e.get("refs", []):
-            role, path, label = E.resolve_ref(r, index)
-            uri, ctype, sha = ref_uri(path, a.ref_edge)
+            try:
+                role, path, label = E.resolve_ref(r, index)
+            except FileNotFoundError:
+                role, _, rid = r.partition(":")
+                planned = index.get(rid)
+                if not a.dry_run or not planned or Path(planned["_manifest"]).resolve() != Path(e["_manifest"]).resolve():
+                    raise
+                pending_refs.add(rid)
+                path, label = E.out_path(planned), planned.get("label", rid)
+            if a.dry_run:
+                if path.exists():
+                    _, ctype, _ = E.ref_bytes(path, a.ref_edge)
+                else:
+                    ctype = "image/png"
+                uri, sha = f"files/{path.name}", ""
+            else:
+                uri, ctype, sha = ref_uri(path, a.ref_edge)
             contents.append({"file_data": {"mime_type": ctype, "file_uri": uri}})
             refs.append({"ref": r, "path": str(path), "sha256": sha})
             roles.append((role, label))
@@ -159,6 +175,13 @@ def cmd_submit(a):
                                     "thinkingConfig": {"thinkingLevel": "minimal"}}}
         lines.append(json.dumps({"key": e["id"], "request": req}, ensure_ascii=False))
         meta[e["id"]] = {"prompt": prompt, "refs": refs, "manifest": str(a.manifest)}
+    if a.dry_run:
+        # Batch estimate uses the rate above and the expected output image tokens.
+        tokens = sum(1120 if json.loads(line)["request"]["generationConfig"]["imageConfig"]["imageSize"] == "1K" else 1680 for line in lines)
+        E.say(f"{len(lines)} prompts checked; image output estimate ${tokens * RATE_IMAGE:.4f}; reserve ${estimate:.4f}")
+        if pending_refs:
+            E.say("References supplied by earlier batches: " + ", ".join(sorted(pending_refs)))
+        return
     label = a.label or f"{Path(a.manifest).stem}-{time.strftime('%m%d-%H%M%S')}"
     fname, _ = upload(("\n".join(lines) + "\n").encode("utf-8"), "application/jsonl", f"{label}.jsonl")
     res = call("POST", f"/v1beta/models/{MODEL}:batchGenerateContent",
@@ -290,6 +313,7 @@ if __name__ == "__main__":
     s.add_argument("--only", nargs="*")
     s.add_argument("--label")
     s.add_argument("--ref-edge", type=int, default=1536)
+    s.add_argument("--dry-run", action="store_true", help="validate prompts and report the reserve without sending requests")
     sub.add_parser("status")
     f = sub.add_parser("fetch")
     f.add_argument("label", nargs="?")

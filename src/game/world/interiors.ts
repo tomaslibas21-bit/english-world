@@ -276,17 +276,17 @@ function room(id: string, w: number, d: number, floor: string, wall: string, bui
   // (theme.ts roomExtras.upperMx, graphics round 5: high windows and a painted greca up there)
   if (!opts.furnishedFloor && THEME.roomWallH && THEME.roomExtras.upperMx && !UPPER_SKIP.includes(id)) upperWindows(M, w, d, H, opts.accent ?? "#8a6a4a", THEME.roomExtras.rooms6 && id === "airport" ? { y: 0.4, h: 1.0 } : undefined);
   if (look?.dado) dadoBand(M, w, d, look.dado, look.dadoH ?? 1.05, opts.accent ?? "#8a6a4a");
-  M.add("baseboard", base, boxGeo(w, 0.3, 0.34, 0, 0.15, -d / 2 - 0.1), false);
-  M.add("baseboard", base, boxGeo(0.34, 0.3, d, -w / 2 - 0.1, 0.15, 0), false);
-  M.add("baseboard", base, boxGeo(0.34, 0.3, d, w / 2 + 0.1, 0.15, 0), false);
+  M.add("baseboard", base, boxGeo(w - 0.008, 0.3, 0.34, 0, 0.15, -d / 2 - 0.1), false);
+  M.add("baseboard", base, boxGeo(0.34, 0.3, d - 0.008, -w / 2 - 0.1, 0.15, 0), false);
+  M.add("baseboard", base, boxGeo(0.34, 0.3, d - 0.008, w / 2 + 0.1, 0.15, 0), false);
   const gap = 2.4;
   M.add("front", wm, boxGeo(w / 2 - gap / 2, 0.9, 0.3, -(w / 4 + gap / 4), 0.45, d / 2 + 0.15), false);
   M.add("front", wm, boxGeo(w / 2 - gap / 2, 0.9, 0.3, (w / 4 + gap / 4), 0.45, d / 2 + 0.15), false);
   if (opts.openEntry) {
-    const cap = (w + 0.6 - gap) / 2;
+    const cap = (w + 0.592 - gap) / 2;
     for (const side of [-1, 1]) M.add("front-top", base, boxGeo(cap, 0.12, 0.4, side * (cap + gap) / 2, 0.95, d / 2 + 0.15), false);
   } else {
-    M.add("front-top", base, boxGeo(w + 0.6, 0.12, 0.4, 0, 0.95, d / 2 + 0.15), false);
+    M.add("front-top", base, boxGeo(w + 0.592, 0.12, 0.4, 0, 0.95, d / 2 + 0.15), false);
   }
   col.addBox(0, -d / 2 - 0.3, w + 2, 0.6, "edge");
   col.addBox(-w / 2 - 0.3, 0, 0.6, d + 2);
@@ -555,11 +555,11 @@ function windowBack(c: Ctx, x: number, w: number, h = 2, y = 2.2, sky = "#bfe3f7
       [y - h / 2, 1.86, "#439F9F"], [1.86, 2.03, "#477F89"], [2.03, y + h / 2, "#BFDCD7"],
     ] as const) S.add(new THREE.PlaneGeometry(w, high - low).translate(x, (low + high) / 2, z), color);
     if (x !== 0) for (const [dx, dy, length] of [[-1.42, 1.38, 0.83], [0.51, 1.62, 0.58]]) {
-      S.add(facet([x + dx, dy, z + 0.001], [x + dx + length * 0.85, dy, z + 0.001],
-        [x + dx + length, dy + 0.055, z + 0.001], [x + dx + length * 0.19, dy + 0.055, z + 0.001]), "#A3D5C6");
+      S.add(facet([x + dx, dy, z + 0.004], [x + dx + length * 0.85, dy, z + 0.004],
+        [x + dx + length, dy + 0.055, z + 0.004], [x + dx + length * 0.19, dy + 0.055, z + 0.004]), "#A3D5C6");
     }
-  } else c.M.add("win-" + sky, mat(sky, { emissive: "#4d7a90" }), boxGeo(w, h, 0.05, x, y, -c.d / 2 + 0.02), false);
-  c.M.add("win-frame", mat("#ffffff"), boxGeo(w + 0.2, 0.12, 0.12, x, y - h / 2, -c.d / 2 + 0.06), false);
+  } else c.M.add("win-" + sky, mat(sky, { emissive: "#4d7a90" }), boxGeo(w, h - 0.008, 0.05, x, y, -c.d / 2 + 0.02), false);
+  c.M.add("win-frame", mat("#ffffff"), boxGeo(w + 0.2, 0.12, 0.12, x, y - h / 2, -c.d / 2 + 0.064), false);
   c.M.add("win-frame", mat("#ffffff"), boxGeo(0.1, h, 0.1, x, y, -c.d / 2 + 0.06), false);
 }
 function lamp(c: Ctx, x: number, z: number, y = 3.6) {
@@ -2118,7 +2118,7 @@ const B: Record<string, () => Interior> = {
     // elevators on the east wall
     for (const ez of [-3, 0]) {
       c.M.add("elevator", mat("#c0c4c8"), boxGeo(0.08, 2.6, 1.6, c.w / 2 - 0.05, 1.3, ez), false);
-      c.M.add("elevator-line", mat("#8a8f94"), boxGeo(0.1, 2.6, 0.04, c.w / 2 - 0.06, 1.3, ez), false);
+      c.M.add("elevator-line", mat("#8a8f94"), boxGeo(0.092, 2.592, 0.04, c.w / 2 - 0.068, 1.3, ez), false);
     }
     wallPanel(c, textTexture("Elevators", { bg: "#fff8e8", fg: "#7d5a44", w: 256, h: 64 }), c.w / 2 - 0.1, 3, -1.5, 1.6, 0.4, -Math.PI / 2);
     // (a beach hotel in this edition, theme.ts roomExtras.hotelMx: rattan, a zarape runner, palms, windows on the sea)
@@ -3898,9 +3898,9 @@ function talavera(S: Smalls, w: number, h: number, at: (g: THREE.BufferGeometry)
   S.add(at(new THREE.PlaneGeometry(w, h)), "#1f4e9c");
   for (let i = 0; i < nx; i++) for (let k = 0; k < ny; k++) {
     const cx = -w / 2 + (i + 0.5) * tw, cy = -h / 2 + (k + 0.5) * th, odd = (i + k) % 2;
-    S.add(at(new THREE.PlaneGeometry(tw * 0.9, th * 0.9).translate(cx, cy, 0.003)), "#f7f3ea");
-    S.add(at(new THREE.PlaneGeometry(tw * 0.5, th * 0.5).rotateZ(odd ? Math.PI / 4 : 0).translate(cx, cy, 0.006)), odd ? "#1f4e9c" : "#2b6cb0");
-    S.add(at(new THREE.PlaneGeometry(tw * 0.17, th * 0.17).rotateZ(Math.PI / 4).translate(cx, cy, 0.009)), "#f2b705");
+    S.add(at(new THREE.PlaneGeometry(tw * 0.9, th * 0.9).translate(cx, cy, 0.004)), "#f7f3ea");
+    S.add(at(new THREE.PlaneGeometry(tw * 0.5, th * 0.5).rotateZ(odd ? Math.PI / 4 : 0).translate(cx, cy, 0.008)), odd ? "#1f4e9c" : "#2b6cb0");
+    S.add(at(new THREE.PlaneGeometry(tw * 0.17, th * 0.17).rotateZ(Math.PI / 4).translate(cx, cy, 0.012)), "#f2b705");
   }
 }
 
@@ -3942,11 +3942,11 @@ function zarapeRunner(S: Smalls, x: number, z: number, w: number, d: number, pal
 function greca(S: Smalls, len: number, h: number, at: (g: THREE.BufferGeometry) => THREE.BufferGeometry, fg: string, bg: string) {
   S.add(at(new THREE.PlaneGeometry(len, h)), bg);
   const c = h / 7, steps = [1, 2, 3, 3, 2, 1, 0, 0, 0, 0], n = Math.floor(len / (c * steps.length)), x0 = -(n * c * steps.length) / 2;
-  for (const s of [-1, 1]) S.add(at(new THREE.PlaneGeometry(len, c).translate(0, s * (h / 2 - c / 2), 0.003)), fg);
+  for (const s of [-1, 1]) S.add(at(new THREE.PlaneGeometry(len, c).translate(0, s * (h / 2 - c / 2), 0.004)), fg);
   for (let u = 0; u < n; u++) steps.forEach((_, i) => {
     const up = steps[i], down = steps[(i + 5) % steps.length], x = x0 + (u * steps.length + i + 0.5) * c;
-    if (up) S.add(at(new THREE.PlaneGeometry(c * 1.004, up * c).translate(x, -h / 2 + c + (up * c) / 2, 0.003)), fg);
-    if (down) S.add(at(new THREE.PlaneGeometry(c * 1.004, down * c).translate(x, h / 2 - c - (down * c) / 2, 0.003)), fg);
+    if (up) S.add(at(new THREE.PlaneGeometry(c * 1.004, up * c).translate(x, -h / 2 + c + (up * c) / 2, 0.004)), fg);
+    if (down) S.add(at(new THREE.PlaneGeometry(c * 1.004, down * c).translate(x, h / 2 - c - (down * c) / 2, 0.004)), fg);
   });
 }
 
@@ -4119,18 +4119,18 @@ function conchas(S: Smalls, x: number, y: number, z: number, nx: number, nz: num
 /** The static La Ceiba machine, in its existing pastry/prop draw; hidden with those props during a shift. */
 function ceibaEspressoDetails(S: Smalls) {
   const add = (g: THREE.BufferGeometry, color: THREE.ColorRepresentation) => S.add(g.translate(-4.2, 0, -3.4), color);
-  add(new THREE.PlaneGeometry(1.02, 0.57).translate(0, 1.48, 0.082), "#2f7772");
-  add(new THREE.PlaneGeometry(0.92, 0.22).translate(0, 1.31, 0.085), "#335352");
+  add(new THREE.PlaneGeometry(1.02, 0.57).translate(0, 1.48, 0.084), "#2f7772");
+  add(new THREE.PlaneGeometry(0.92, 0.22).translate(0, 1.31, 0.088), "#335352");
   add(boxGeo(1.04, 0.035, 0.56, 0, 1.1375, 0), "#c2c9bf");
   for (let i = 0; i < 5; i++) add(new THREE.PlaneGeometry(0.9, 0.01).rotateX(-Math.PI / 2)
-    .translate(0, 1.156, 0.14 + i * 0.03), "#335352");
+    .translate(0, 1.159, 0.14 + i * 0.03), "#335352");
   for (const x of [-0.28, 0.28]) {
     add(cylGeo(0.055, 0.075, 0.075, x, 1.48, 0.17, 8), "#c2c9bf");
     add(boxGeo(0.05, 0.035, 0.12, x, 1.49, 0.24), "#3e4e48");
     add(boxGeo(0.025, 0.085, 0.04, x, 1.395, 0.17), "#3e4e48");
   }
-  add(new THREE.CircleGeometry(0.055, 8).translate(0, 1.675, 0.083), "#ead9b3");
-  add(new THREE.PlaneGeometry(0.008, 0.04).rotateZ(-0.6).translate(0.006, 1.685, 0.084), "#8d6b4e");
+  add(new THREE.CircleGeometry(0.055, 8).translate(0, 1.675, 0.088), "#ead9b3");
+  add(new THREE.PlaneGeometry(0.008, 0.04).rotateZ(-0.6).translate(0.006, 1.685, 0.092), "#8d6b4e");
 }
 
 /** A jarrito (a little clay mug) hanging on a peg on a wall facing `rot`'s +z. */
@@ -4189,7 +4189,7 @@ function lasPalmas(c: Ctx) {
     const { dado = "#8FC9BD", accent = "#2F7F78", dadoH = 1.05 } = THEME.roomLooks.apartments;
     for (const [width, x, z, rot] of [[0.252, -3, 1.501, 0], [8.5, -3.126, -2.75, -Math.PI / 2], [8.5, -2.874, -2.75, Math.PI / 2]]) {
       const band = (low: number, high: number, color: string) => wall.add(new THREE.PlaneGeometry(width, high - low)
-        .rotateY(rot).translate(x, (low + high) / 2, z), color);
+        .rotateY(rot).translate(x + Math.sin(rot) * 0.004, (low + high) / 2, z + Math.cos(rot) * 0.004), color);
       band(0, 0.30, accent);
       band(0.30, dadoH, dado);
       band(dadoH, dadoH + 0.06, accent);
@@ -4583,7 +4583,7 @@ function airportServices(c: Ctx) {
   // the front counter, talavera on its face, conchas on a tray and the till on its top
   S.add(boxGeo(2.6, 1.0, 0.75, cx, 0.5, cz), "#1f6f8b");
   S.add(boxGeo(2.7, 0.06, 0.85, cx, 1.03, cz), "#f2efe8");
-  talavera(S, 2.5, 0.8, (g) => g.translate(cx, 0.5, cz + 0.376), 0.2);
+  talavera(S, 2.5, 0.8, (g) => g.translate(cx, 0.5, cz + 0.380), 0.2);
   conchas(S, cx - 0.55, 1.06, cz, 3, 2);
   till(S, cx + 0.75, 1.06, cz + 0.05);
   c.col.addBox(cx, cz, 2.7, 0.85);
@@ -5026,8 +5026,9 @@ function upperWindows(M: Merger, w: number, d: number, H: number, accent: string
     M.add("upper-win", frame, at({ w: WW + 0.2, h: WH + 0.2, t: 0.03 }, u, Y, 0.02), false);
     M.add("upper-win", pane, at({ w: WW, h: WH * 0.55, t: 0.03 }, u, Y + WH * 0.225, 0.035), false);
     M.add("upper-win", paneLow, at({ w: WW, h: WH * 0.45, t: 0.03 }, u, Y - WH * 0.275, 0.035), false);
-    M.add("upper-win", frame, at({ w: 0.07, h: WH, t: 0.03 }, u, Y, 0.05), false);
-    M.add("upper-win", frame, at({ w: WW, h: 0.07, t: 0.03 }, u, Y + 0.1, 0.05), false);
+    // Keep the exposed ends of the muntins off the panes' edge planes.
+    M.add("upper-win", frame, at({ w: 0.07, h: WH - 0.008, t: 0.03 }, u, Y, 0.05), false);
+    M.add("upper-win", frame, at({ w: WW - 0.008, h: 0.07, t: 0.03 }, u, Y + 0.1, 0.05), false);
     for (const k of [-0.48, -0.16, 0.16, 0.48]) M.add("upper-bars", iron, at({ w: 0.025, h: WH, t: 0.025 }, u + k * WW, Y, 0.075), false);
     M.add("upper-sill", sill, at({ w: WW + 0.34, h: 0.1, t: 0.16 }, u, Y - WH / 2 - 0.12, 0.08), false);
   };
@@ -5354,7 +5355,7 @@ function roundPlanter(c: Ctx, S: Smalls, x: number, z: number, r: number) {
     S.add(boxGeo(r * 0.3, h * 0.7, 0.02, 0, 0, 0).rotateY(-a + Math.PI / 2).translate(x + Math.cos(a) * (r + 0.035), h / 2, z + Math.sin(a) * (r + 0.035)), i % 2 ? "#f7f3ea" : "#f2b705");
   }
   S.add(cylGeo(r + 0.08, r + 0.08, 0.06, x, h + 0.03, z, 20), "#b5562f");
-  S.add(cylGeo(r - 0.05, r - 0.05, 0.02, x, h + 0.05, z, 20), "#5a3f2a");
+  S.add(cylGeo(r - 0.05, r - 0.05, 0.02, x, h + 0.054, z, 20), "#5a3f2a");
   if (STYLED) airportPalm(S, x, h, z, r);
   else {
     airportPalm(ledgeShapes(c), x, h, z, r);
@@ -5403,7 +5404,8 @@ function bancaS(c: Ctx, S: Smalls, x: number, z: number, rot: number, len: numbe
  *  with its pad, three ropes in the flag's colors on each side. */
 function boxingRing(c: Ctx, S: Smalls, x: number, z: number, s: number) {
   const top = 0.42, half = s / 2;
-  S.add(boxGeo(s, top - 0.02, s, x, (top - 0.02) / 2, z), "#2b2f33");
+  // The apron owns the exposed rim; keep the platform top 4 mm below it.
+  S.add(boxGeo(s, top - 0.024, s, x, (top - 0.024) / 2, z), "#2b2f33");
   S.add(boxGeo(s + 0.02, 0.18, s + 0.02, x, top - 0.11, z), "#c62828");
   S.add(boxGeo(s - 0.04, 0.025, s - 0.04, x, top, z), "#2f6fb0");
   S.add(cylGeo(0.5, 0.5, 0.004, x, top + 0.014, z, 20), "#f4f1ea");
@@ -5816,8 +5818,17 @@ function cornerHammock(c: Ctx, S: Smalls, a: [number, number], b: [number, numbe
   const top = 2.2, sag = 1.25, n = 16, dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz);
   const at = (t: number) => ({ y: top - 0.3 - Math.sin(t * Math.PI) * sag, u: 0.45 + t * (L - 0.9) });
   for (let i = 0; i < n; i++) {
-    const p = at(i / n), q = at((i + 1) / n), len = Math.hypot(q.y - p.y, q.u - p.u), ang = Math.atan2(q.y - p.y, q.u - p.u);
-    const g = boxGeo(0.9 - Math.abs(i - n / 2 + 0.5) * 0.04, 0.03, len + 0.02, 0, 0, 0).rotateX(-ang).translate(0, (p.y + q.y) / 2, (p.u + q.u) / 2);
+    const p = at(i / n), q = at((i + 1) / n), run = q.u - p.u;
+    // Shear each ribbon section between shared vertical end planes. Rotated boxes with
+    // a 20 mm overhang put differently coloured top faces through one another at each joint.
+    const g = boxGeo(0.9 - Math.abs(i - n / 2 + 0.5) * 0.04, 0.03, run, 0, 0, 0);
+    const positions = g.getAttribute("position");
+    for (let j = 0; j < positions.count; j++) {
+      const u = positions.getZ(j);
+      positions.setY(j, positions.getY(j) + (p.y + q.y) / 2 + u * (q.y - p.y) / run);
+      positions.setZ(j, u + (p.u + q.u) / 2);
+    }
+    g.computeVertexNormals();
     S.add(g.rotateY(yaw).translate(a[0], 0, a[1]), STRIPES[i % STRIPES.length]);
   }
   for (const [t, u] of [[0, 0.02], [1, L - 0.02]] as [number, number][]) {

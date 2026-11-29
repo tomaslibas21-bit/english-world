@@ -9,7 +9,7 @@ const nodes = JSON.parse(fs.readFileSync(`${dir}/icon-nodes.json`, "utf8"));
 const version = JSON.parse(fs.readFileSync(`${dir}/package.json`, "utf8")).version;
 const list = fs.readFileSync("src/content/situationIcons.ts", "utf8");
 const names = [...new Set([...list.matchAll(/^\s*"[^"]+":\s*"([a-z0-9-]+)"/gm)].map((m) => m[1]))];
-const gamePaths = { seashell: "SEASHELL_PATH", clapperboard: "CLAPPER_PATH" };
+const gamePaths = { seashell: "SEASHELL_PATH", clapperboard: "CLAPPER_PATH", coconut: "COCONUT_PATH" };
 const gameNames = names.filter((n) => Object.hasOwn(gamePaths, n));
 const lucideNames = names.filter((n) => !Object.hasOwn(gamePaths, n)).sort();
 const missing = lucideNames.filter((n) => !nodes[n]);

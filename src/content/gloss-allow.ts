@@ -260,6 +260,11 @@ export const GLOSS_ALLOW: ReadonlySet<string> = new Set([
   "no ha visto",
   "me estaba asustando",
   "me la sé",
+  // x16: polite negative commands fused in Lithuanian (nesakykite / neišsigąskite).
+  "no le diga",
+  "no se asuste",
+  // x16: an indivisible whole-peso amount, like the street price "treinta y cinco" above.
+  "cuarenta y cinco",
   // p30 (b36 check): fixed expressions and forms Lithuanian says in one word
   "así se habla",
   "borrón y cuenta nueva",

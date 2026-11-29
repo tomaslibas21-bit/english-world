@@ -1,7 +1,7 @@
 // Puerto Colibrí: EDITION=es node --import tsx --import ./tools/edition-hook.mjs tools/convfm/routes.ts
 import { playSim } from "../sim-play";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { EDITION } from "../../src/edition";
@@ -418,6 +418,7 @@ export async function writeProgram(only: string[] = []) {
   const folder = FOLDER;
   mkdirSync(folder, { recursive: true });
   mkdirSync(STATUS, { recursive: true });
+  const updates = new Map<string, SceneInfo>();
   for (const meta of SITUATIONS) {
     if (only.length && !only.some((id) => meta.id.startsWith(id))) continue;
     const sit = (await loadSituation(meta.id))!;
@@ -443,6 +444,7 @@ export async function writeProgram(only: string[] = []) {
         if (full(scene.routes)) break;
       }
     }
+    updates.set(sit.id, info);
     const data = JSON.stringify(packScene(scene)) + "\n";
     writeFileSync(resolve(folder, sit.id + ".json"), data);
     const failures = [...discovery.errors].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([message, count]) => `${message} (${count})`);
@@ -453,6 +455,14 @@ export async function writeProgram(only: string[] = []) {
     console.log(`${sit.id}:${scene.routes.length} · ${info.minTurns}–${info.maxTurns} turns · ${info.minSeconds}–${info.maxSeconds} s · ${Buffer.byteLength(data)} bytes${reason ? " · " + reason : ""}`);
   }
   if (!only.length) summarizeProgram();
+  else {
+    const indexFile = resolve(folder, "index.json");
+    const previous: SceneInfo[] = existsSync(indexFile) ? JSON.parse(readFileSync(indexFile, "utf8")) : [];
+    const byId = new Map(previous.map(info => [info.id, info]));
+    for (const [id, info] of updates) byId.set(id, info);
+    const index = SITUATIONS.flatMap(({ id }) => byId.has(id) ? [byId.get(id)!] : []);
+    writeFileSync(indexFile, JSON.stringify(index) + "\n");
+  }
 }
 
 export function summarizeProgram() {

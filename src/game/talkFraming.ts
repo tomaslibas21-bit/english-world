@@ -846,6 +846,7 @@ export class TalkPresentation {
   private stopped = false;
   private width = 0;
   private pendingFit = false;
+  private customActive = false;
   private clause: number | null = null;
   private height = 0;
   private readonly from = lensPose();
@@ -855,7 +856,8 @@ export class TalkPresentation {
   constructor(canvas: HTMLCanvasElement, private readonly rig: CameraRig, private speaker: Actor,
     private readonly valid: (speaker: Actor) => boolean, hasArt: boolean,
     private readonly inputs: () => Omit<FitInput, "speaker" | "lens" | "screen" | "presented" | "previous">,
-    private readonly covered: () => boolean, private readonly activeClause: () => number | null = () => null) {
+    private readonly covered: () => boolean, private readonly activeClause: () => number | null = () => null,
+    private readonly customFrame?: (layout: TalkLayout) => boolean) {
     this.watch = watchTalkLayout(canvas, () => !this.stopped && valid(this.speaker), hasArt, (layout) => {
       this.layout = layout;
       this.fit();
@@ -881,6 +883,9 @@ export class TalkPresentation {
   private fit() {
     const { layout, rig, speaker } = this;
     const clause = this.activeClause();
+    if (layout && this.valid(speaker) && this.customFrame?.(layout)) {
+      this.customActive = true; this.clause = clause; this.elapsed = MOVE_SECONDS; return;
+    }
     if (clause !== null && clause === this.clause && this.shot && layout
       && this.width === layout.width && this.height === layout.height) {
       this.pendingFit = true;
@@ -929,6 +934,8 @@ export class TalkPresentation {
     const clause = this.activeClause();
     if (clause !== null && clause !== this.clause) this.watch.refit();
     this.watch.flush();
+    if (this.layout && this.valid(this.speaker) && this.customFrame?.(this.layout)) { this.customActive = true; return; }
+    if (this.customActive) { this.customActive = false; this.fit(); }
     if (this.pendingFit && clause !== this.clause) this.fit();
     if (this.elapsed >= MOVE_SECONDS || !this.valid(this.speaker)) return;
     this.elapsed = this.reducedMotion ? MOVE_SECONDS : Math.min(MOVE_SECONDS, this.elapsed + dt);

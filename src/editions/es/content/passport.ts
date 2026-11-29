@@ -25,6 +25,7 @@ export const keepsakeNames: Record<KeepsakeKind, string> = {
   home_key: "Llave del departamento",
   car_key: "Llave del auto",
   map: "Mapa del pueblo",
+  cold_coconut: "Coco frío",
   coffee_cup: "Taza de café",
   receipt: "Recibo",
   shopping_bag: "Bolsa de compras",

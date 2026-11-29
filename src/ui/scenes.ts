@@ -27,6 +27,8 @@ export interface SceneFile {
   /** Pictures that stay for the rest of the conversation once shown (optional): the rain in the
    *  small talk, so that no dry picture comes back after it. */
   sticky?: string[];
+  /** Lines that show a live prop animation when the 3D town is available. */
+  liveLines?: string[];
   /** Where the person is, in % of the picture (x, y): kept in view when the screen crops it. */
   focus: [number, number];
   /** Higgsfield job id per picture, for later edits (optional; not used by the game). */
@@ -49,6 +51,7 @@ function resolve(key: string, f: SceneFile): SceneArt {
     start: s(f.start),
     done: f.done ? s(f.done) : undefined,
     sticky: f.sticky?.map(s),
+    liveLines: f.liveLines,
     focus: f.focus,
   };
 }
@@ -65,3 +68,9 @@ export const SCENES: Record<string, SceneArt> = Object.fromEntries(
 
 export const sceneFor = (sitId: string | undefined, npcId?: string): SceneArt | undefined =>
   sitId ? (npcId && SCENES[`${sitId}@${npcId}`]) || SCENES[sitId] : undefined;
+
+/** Illustrated mode keeps its scene selector, but briefly reveals the world for a live prop cue. */
+export function sceneDuringLine(sitId: string | undefined, npcId?: string, line?: string | null, light = false) {
+  const art = sceneFor(sitId, npcId);
+  return !light && line && art?.liveLines?.includes(line) ? undefined : art;
+}

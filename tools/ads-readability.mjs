@@ -7,7 +7,7 @@ import { adsPage, enterAdsZone, launchAdsBrowser } from "./ads-browser.mjs";
 const out = resolve(process.argv[2] || "ads-readability");
 const ads = JSON.parse(await readFile(new URL("../src/editions/es/content/ads/ads-pc.json", import.meta.url), "utf8"));
 const adsById = new Map(ads.map((ad) => [ad.id, ad]));
-const targetPx = 14;
+const targetPx = { headlineCapPx: 18, headlineGlossCapPx: 11, sublineCapPx: 12, sublineGlossCapPx: 9 };
 await mkdir(out, { recursive: true });
 const browser = await launchAdsBrowser();
 const results = [], cards = [], trucks = [], reports = [];
@@ -277,15 +277,17 @@ try {
           const name = `${width}x${height}-${spot.id}.png`;
           const openToolbar = phone && spot.id === "desert-road-billboard";
           const row = await photograph(page, spot, name, openToolbar);
+          const capSizes = Object.keys(targetPx).map((key) => row[key]);
+          const readable = Object.entries(targetPx).every(([key, minimum]) => row[key] === null || row[key] >= minimum);
           const headlineClear = row.lines.length > 0
             && row.lines.every((line) => line.inFrame && !line.blocked.length && !line.hudOverlap.length);
           const posterClear = row.face.inFrame && !row.face.blocked.length && !row.face.hudOverlap.length;
           const clear = headlineClear && posterClear;
-          const passes = walked && row.onScreen && clear && (touch?.passes ?? true) && (!phone || row.headlineCapPx >= targetPx)
+          const passes = walked && row.onScreen && clear && (touch?.passes ?? true) && (!phone || readable)
             && (!openToolbar || row.toolbarOpen) && row.calls.after - row.calls.before === 1;
           results.push({ frame: [width, height], dpr: phone ? 3 : 1, spot: spot.id, screenshot: name, walked, clear, headlineClear, posterClear, touch, passes, ...row });
           const touchReport = touch ? (touch.passes ? ` · ${touch.label} opens the ad` : " · touch Read failed") : "";
-          reports.push(`${width}×${height} ${spot.id}: ${row.headlineCapPx.toFixed(1)} CSS px at ${row.distance} m · draw calls ${row.calls.before} → ${row.calls.after}${walked ? "" : " · approach obstructed"}${headlineClear ? "" : " · headline obstructed or clipped"}${posterClear ? "" : " · poster obstructed or clipped"}${touchReport}`);
+          reports.push(`${width}×${height} ${spot.id}: headline and gloss / subline and gloss: ${capSizes.map((value) => value?.toFixed(1) ?? "—").join(" / ")} CSS px at ${row.distance} m · draw calls ${row.calls.before} → ${row.calls.after}${walked ? "" : " · approach obstructed"}${headlineClear ? "" : " · print obstructed or clipped"}${posterClear ? "" : " · poster obstructed or clipped"}${touchReport}`);
         }
       }
       await captureCards(page, width, height, phone ? 3 : 1);

@@ -24,7 +24,8 @@ export function practicedRows(phrases: Progress["phrases"], source?: string): Ph
 }
 
 export function phraseCard(v: PracticedPhrase): CardInput {
-  return { en: v.en, lt: v.lt, ipa: ipaFor(v.en), sentence: { en: v.en, lt: v.lt }, situationId: v.sitId };
+  return { en: v.en, lt: v.lt, ipa: v.ipa ?? ipaFor(v.en), sentence: v.sentence ?? { en: v.en, lt: v.lt },
+    situationId: v.sitId, speakerId: v.speakerId };
 }
 
 export function keepsakePockets(progress: Progress) {

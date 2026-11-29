@@ -438,7 +438,7 @@ export const STREET_MOMENTS: StreetMoment[] = [
       away: L("¡Que esté bien!", "Be well!", { g: ["¡Que esté bien!", "Take care!"] }),
     },
   },
-  { id: "r_cocos", kind: "regular", near: "water",
+  { id: "r_cocos", kind: "regular", near: "water", movedTo: "x16-cocos",
     cast: [
       { id: "a", gender: "m", age: "adult", role: "Coconut seller", name: "Don Polo", prop: "coconuts", voice: "st_polo" },
       { id: "b", gender: "m", age: "adult", role: "Coconut seller", name: "Don Polo", prop: "coconuts", propKind: "coconut_water", voice: "st_polo" },

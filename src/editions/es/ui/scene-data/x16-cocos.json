@@ -1,0 +1,10 @@
+{
+  "npc": "Don Polo",
+  "images": ["greet", "lime-r4-ca4ff3aa4ff1", "salt-r4-79ed7a8769a5", "chile", "straw-r5-dca7c377a7d5", "cash-r4-ffe474854650", "show", "pulp-r5-e18bdf5892b5", "farewell"],
+  "start": "greet",
+  "done": "farewell",
+  "phases": {"size": "greet", "lime": "lime-r4-ca4ff3aa4ff1", "salt": "salt-r4-79ed7a8769a5", "chile": "chile", "straw": "straw-r5-dca7c377a7d5", "pay": "cash-r4-ffe474854650", "pulp": "pulp-r5-e18bdf5892b5", "closing": "farewell"},
+  "lines": {"call": "greet", "hello": "greet", "prices": "greet", "cold_joke": "greet", "size_ask": "greet", "last_large": "greet", "lime_ask": "lime-r4-ca4ff3aa4ff1", "salt_ask": "salt-r4-79ed7a8769a5", "chile_ask": "chile", "straw_ask": "straw-r5-dca7c377a7d5", "straw_show": "straw-r5-dca7c377a7d5", "total": "cash-r4-ffe474854650", "cash_ask": "cash-r4-ffe474854650", "short": "cash-r4-ffe474854650", "exact": "cash-r4-ffe474854650", "change": "cash-r4-ffe474854650", "any_change": "cash-r4-ffe474854650", "big_bill": "cash-r4-ffe474854650", "machete": "show", "show": "show", "chops": "show", "named": "show", "pulp_ask": "pulp-r5-e18bdf5892b5", "pulp_yes": "pulp-r5-e18bdf5892b5", "bye": "farewell", "bye_joke": "farewell", "later": "farewell"},
+  "liveLines": ["machete", "show", "chops", "straw_show", "named"],
+  "focus": [40, 47]
+}

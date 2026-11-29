@@ -37,7 +37,8 @@ function Reading({ card, phrase, now, afterRemove }: { card?: Card; phrase?: Pra
   const hasContext = card && (card.sentence.en !== card.en || card.sentence.lt !== card.lt);
   const inCards = useCards((s) => s.keys.has(cardKey((card ?? phrase)!.en)));
   const line = card ?? phrase!;
-  const caption = savedCaptionSentence(card);
+  const saved = card ?? phraseCard(phrase!);
+  const caption = savedCaptionSentence(saved);
   return <article className="nb-reading">
     <Source id={card?.situationId ?? phrase!.sitId} label={card?.sourceLabel} />
     <h3 lang={TL} tabIndex={-1} data-reading-title>{line.en}</h3>
@@ -45,13 +46,13 @@ function Reading({ card, phrase, now, afterRemove }: { card?: Card; phrase?: Pra
       {meaning ? L("Slėpti reikšmę") : L("Rodyti reikšmę")}<Icon name={meaning ? "chevronUp" : "chevronDown"} size={15} /></button>
     {caption
       ? <div className="nb-meaning"><CaptionText sentence={caption} translation={meaning} ipa />{meaning && <ContextHint {...line} />}</div>
-      : <>{meaning && <p lang={HL} className="nb-meaning">{line.lt}<ContextHint {...line} /></p>}{card?.ipa && <p className="rv-ipa">{card.ipa}</p>}</>}
+      : <>{meaning && <p lang={HL} className="nb-meaning">{line.lt}<ContextHint {...line} /></p>}{saved.ipa && <p className="rv-ipa">{saved.ipa}</p>}</>}
     {hasContext && <section className="nb-context">
       <h4>{L("Sakinys, iš kurio išsaugojai kortelę")}</h4>
       <p lang={TL}>{marked(card.sentence.en, card.en)}</p>
       {meaning && <p lang={HL}>{card.sentence.lt}<ContextHint {...card.sentence} /></p>}
     </section>}
-    <NotebookSound line={card ?? { en: line.en, sentence: { en: line.en, lt: line.lt } }} />
+    <NotebookSound line={saved} />
     {card ? <CardTools c={card} now={now} afterRemove={afterRemove} /> :
       <button disabled={inCards} onClick={() => useCards.getState().add(phraseCard(phrase!))}>
         <Icon name={inCards ? "check" : "plus"} size={16} />{inCards ? L("Tavo kortelėse") : L("Išsaugoti kortelėse")}</button>}

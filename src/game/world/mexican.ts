@@ -7,11 +7,13 @@
 // Everything solid is pushed as [geometry, colour] into one list that town.ts merges into a single vertex-coloured
 // mesh, and every new sign is a cell of one texture (SignAtlas): the whole restyle costs a few draw calls.
 import * as THREE from "three";
+import { withoutGroundFaces } from "./surfaceGeometry";
 import * as GROUNDS from "../cave/grounds";
 import { surfboardParts } from "../surf/shapes";
 import { boardPart, mergeBoardIds, type MergedBoard, type MergedBoards } from "../cutout";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { colourMerge, rand, roundRect, type Colliders } from "./util";
+import { COCONUT_GREEN, coconutShell } from "./coconutShape";
 import { boxTopBands, groundFace } from "./shapes";
 import { HOTEL_POOL, hotelPoolBed, hotelPoolBounds, hotelPoolDeckPads, poolMotionPreference, POOL_CIRCLE, POOL_KIDS } from "./pool";
 import { POOLS, FLOORS } from "../water";
@@ -251,10 +253,10 @@ export function malecon(parts: Part[], col: Colliders, atlas: SignAtlas, name: s
       parts.push([box(len, 0.08, 0.46, (a + o0) / 2, 0.74, z), STONE]);
       // A glazed blue line and quiet green tile on the sea face; the named plaque stays on the road face.
       const mid = (a + o0) / 2;
-      parts.push([new THREE.PlaneGeometry(len - 0.3, 0.055).rotateY(Math.PI).translate(mid, 0.615, z - 0.181), "#497a8c"]);
-      parts.push([new THREE.PlaneGeometry(len - 0.3, 0.03).rotateY(Math.PI).translate(mid, 0.685, z - 0.182), "#b5b8a5"]);
+      parts.push([new THREE.PlaneGeometry(len - 0.3, 0.055).rotateY(Math.PI).translate(mid, 0.615, z - 0.185), "#497a8c"]);
+      parts.push([new THREE.PlaneGeometry(len - 0.3, 0.03).rotateY(Math.PI).translate(mid, 0.685, z - 0.185), "#b5b8a5"]);
       if (len > 4) parts.push([new THREE.PlaneGeometry(0.18, 0.18).rotateZ(Math.PI / 4).rotateY(Math.PI)
-        .translate(a + len / Math.ceil(len / 6) * 0.5, 0.42, z - 0.182), "#3c887c"]);
+        .translate(a + len / Math.ceil(len / 6) * 0.5, 0.42, z - 0.185), "#3c887c"]);
       col.addBox((a + o0) / 2, z, len, 0.5, undefined, "carRim");
       for (let k = 1; k * 6 < len - 1; k++) pillar(a + (len / Math.ceil(len / 6)) * k);
       pillar(a); pillar(o0);
@@ -1189,7 +1191,7 @@ export function ruins(parts: Part[], x: number, z: number, atlas?: SignAtlas, wa
     moulding.setIndex(Array.from(moulding.index!.array).filter((_, i) => i < 12 || i >= 18));
     moulding.clearGroups();
     add(moulding, "#9E9279");
-    add(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(0, y + 0.09, zc), GREY[2]);
+    add(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(0, y + 0.094, zc), GREY[2]);
   };
   // the castillo's three tiers, each with a moulding along its top
   for (const [w, h, d, y, zc] of [[13, 1.5, 9.6, 2.35, -3.2], [10, 1.2, 7.6, 3.7, -3.5], [7.6, 1.0, 5.8, 4.8, -3.7]] as [number, number, number, number, number][]) {
@@ -1556,7 +1558,8 @@ export function tianguisStall(parts: Part[], goodsParts: Part[], col: Colliders,
 function crate(add: Add, x: number, y: number, z: number, fruit: string) {
   add(box(0.5, 0.26, 0.34, x, y + 0.13, z), "#cfa86e");
   add(box(0.52, 0.05, 0.36, x, y + 0.2, z), "#b38b55");
-  add(box(0.44, 0.02, 0.28, x, y + 0.25, z), "#7a5a32");
+  // The dark insert clears the crate body's closed top by 4 mm.
+  add(box(0.44, 0.02, 0.28, x, y + 0.254, z), "#7a5a32");
   for (let i = 0; i < 6; i++) add(new THREE.OctahedronGeometry(0.075, 0).translate(x - 0.15 + (i % 3) * 0.15, y + 0.29, z - 0.07 + Math.floor(i / 3) * 0.14), fruit);
 }
 
@@ -2177,9 +2180,11 @@ export function cocoCart(parts: Part[], col: Colliders, atlas: SignAtlas, x: num
   const add = (g: THREE.BufferGeometry, c: THREE.ColorRepresentation) => parts.push([place(g, x, z, rot), c]);
   add(box(1.4, 0.7, 0.8, 0, 0.7, 0), "#1f6fd1");
   add(box(1.44, 0.06, 0.84, 0, 1.08, 0), "#f4f1ea");
-  for (let i = 0; i < 9; i++) add(new THREE.SphereGeometry(0.15, 6, 4).scale(1, 1.08, 1).translate(-0.45 + (i % 4) * 0.3, 1.24 + Math.floor(i / 4) * 0.2, -0.12 + (i % 2) * 0.24), i % 3 ? "#6aa84f" : "#4f8a3a");
-  add(box(0.3, 0.12, 0.3, 0.52, 1.17, 0.2), "#8a5a3c");
-  for (let i = 0; i < 6; i++) add(cyl(0.008, 0.008, 0.2, 0.45 + (i % 3) * 0.03, 1.3, -0.2 + Math.floor(i / 3) * 0.03, 4), ["#e4007c", "#f6c000", "#00a6a6"][i % 3]);
+  // Stock stays at the far end; the seller's right hand and chopping block have a clear silhouette.
+  for (let i = 0; i < 9; i++) add(coconutShell().translate(-0.57 + (i % 2) * 0.26, 1.24 + Math.floor(i / 4) * 0.2, -0.18 + Math.floor((i % 4) / 2) * 0.26), i % 3 ? COCONUT_GREEN : "#4f8a3a");
+  add(box(0.3, 0.12, 0.3, 0.52, 1.17, -0.10), "#8a5a3c");
+  // Spare straws stand on the opposite front corner, outside the working block's outline.
+  for (let i = 0; i < 6; i++) add(cyl(0.008, 0.008, 0.2, 0.02 + (i % 3) * 0.03, 1.3, 0.24 + Math.floor(i / 3) * 0.03, 4), ["#e4007c", "#f6c000", "#00a6a6"][i % 3]);
   for (const s of [-1, 1]) add(new THREE.TorusGeometry(0.28, 0.045, 4, 10).translate(s * 0.5, 0.29, -0.4), "#26292e");
   add(cyl(0.02, 0.02, 1.7, -0.6, 1.95, 0.3, 5), "#7d868c");
   const colours = ["#00a6a6", "#ffffff", "#7ac143", "#ffffff", "#00a6a6", "#ffffff", "#7ac143", "#ffffff"];
@@ -2445,7 +2450,7 @@ export function airportTerminal(parts: Part[], flat: Part[], col: Colliders, b: 
       const hole = new THREE.Path(), c = bay / 2, r = AW / 2;
       hole.moveTo(c - r, 0); hole.lineTo(c - r, SPRING); hole.absarc(c, SPRING, r, Math.PI, 0, true); hole.lineTo(c + r, 0); hole.lineTo(c - r, 0);
       sh.holes.push(hole);
-      const g = new THREE.ExtrudeGeometry(sh, { depth: DEPTH, bevelEnabled: false, curveSegments: 5 });
+      const g = withoutGroundFaces(new THREE.ExtrudeGeometry(sh, { depth: DEPTH, bevelEnabled: false, curveSegments: 5 }));
       // (the shape's x along the front, toward +z; extruded out from the wall, toward -x)
       parts.push([g.rotateY(-Math.PI / 2).translate(fx - 0.02, 0, z0 + i * bay), "#fbf1dc"]);
     }

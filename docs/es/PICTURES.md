@@ -718,3 +718,10 @@ by default). Batches of 1–27 pictures came back in 3–5 minutes. Manifests: `
   tree's `bye` (its trunk had turned white), Citlali's `you` and `sell` (moved into a town street).
 - Gemini's edits keep the place and the person well, but now and then move the camera closer or change the place:
   look at every edit next to its first picture.
+
+### Don Polo at Cocos fríos
+
+The `x16-cocos` manifest starts with a portrait, a cart reference and an anchor scene.
+The later pictures use that anchor to keep Don Polo and the malecón consistent.
+The seven learner phrase groups can use square crops of their corresponding scene
+pictures. The paid manifest reserves a brief live 3D view for the show line in town.
