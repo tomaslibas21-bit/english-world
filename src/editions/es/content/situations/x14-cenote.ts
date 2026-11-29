@@ -65,6 +65,7 @@ const cenote: SituationDef = {
       "[los | unos] peces [por favor] #h:want_fish",
     ] },
     want_turtles: { patterns: [
+      "la tortugas marinas #h:want_turtles",
       "[yo] (quiero | me gustaria | quisiera | prefiero) ver [las | unas] tortugas [marinas] [por favor] #h:want_turtles",
       "[las | unas] tortugas [marinas] [por favor] #h:want_turtles",
     ] },

@@ -286,6 +286,7 @@ export const review: SituationDef = {
   intents: {
     // --- the plant --------------------------------------------------------------------------------
     plant_help: { patterns: [
+      "está bien te ayudo",
       "(estas | esta usted | esta) bien #h:are_you_ok",
       "(estas | esta usted) bien (te | le) (ayudo | echo la mano)",
       "(te | le) ayudo [con (eso | la planta | la tierra)] #h:can_i_help",
@@ -836,6 +837,7 @@ export const review: SituationDef = {
     // "Sí, tengo una pregunta más." (only where she asks for questions): a question is coming
     more_q_ctx: { patterns: ["[si] (tengo | tendria) (una | otra) (pregunta | duda) [mas] [para ti]", "[si] (una | otra) (pregunta | duda | cosa) mas", "[si] (una | otra) pregunta"] },
     propose_checkin: { patterns: [
+      "le damos seguimiento el próximo me #month #h:check_again",
       "(le damos | podemos darle | damos | le podemos dar) seguimiento (en un mes #month | el proximo mes #month | el mes que entra #month | pronto #soon | en unas semanas #weeks | en unas cuantas semanas #weeks | en dos semanas #weeks) #h:check_again",
       "(hacemos | podemos hacer | hagamos | podriamos hacer) [un] seguimiento (en un mes #month | el proximo mes #month | el mes que entra #month | pronto #soon | en unas semanas #weeks | en unas cuantas semanas #weeks | en dos semanas #weeks)",
       "(podemos | podriamos) (vernos | reunirnos | hablar | platicar) [otra vez | de nuevo] (en un mes #month | el proximo mes #month | el mes que entra #month | pronto #soon | en unas semanas #weeks | en unas cuantas semanas #weeks) [otra vez | de nuevo]",
@@ -857,6 +859,8 @@ export const review: SituationDef = {
     maybe_ctx: { patterns: ["[mmm | este | pues] (puede ser | tal vez | quizas | quiza | a lo mejor | depende | supongo) [creo]"] },
     // "Suena bien." / "A la misma hora está bien." (only while she proposes the check-in); asked back ("¿En un mes?"), no yes
     checkin_yes_ctx: { patterns: [
+      "el próximo me está bien",
+      "en un me está bien",
       "(en un mes | dentro de un mes | el proximo mes | el mes que entra) [a la misma hora]",
       "(en un mes | el proximo mes | el mes que entra | dentro de un mes) (esta bien | me parece bien | perfecto | me funciona)",
       "[perfecto] (a la misma hora | misma hora) [esta bien | perfecto | me funciona] #h:works_for_me",

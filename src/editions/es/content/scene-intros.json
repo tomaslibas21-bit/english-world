@@ -366,7 +366,7 @@
 "s31-doctor": [
 {
 "en": "Estás | en | la | Clínica Familiar, | en | el | centro.",
-"lt": "You-are | at | the | Clínica Familiar, | in | the | center.",
+"lt": "You-are | at | the | Family Clinic, | in | the | center.",
 "nat": "You're at Clínica Familiar downtown."
 },
 {
@@ -403,7 +403,7 @@
 },
 {
 "en": "Es | un | mercado | techado | cerca del | zócalo.",
-"lt": "It-is | a | market | covered | near the | main square.",
+"lt": "It-is | a | market | covered | near the | main-square.",
 "nat": "It's a covered market near the main square."
 },
 {
@@ -494,7 +494,7 @@
 "s35-gym": [
 {
 "en": "Gimnasio Colibrí | es | un | gimnasio | pequeño | de | barrio | en | Puerto Colibrí.",
-"lt": "Colibrí Gym | is | a | gym | small | of | the-neighborhood | in | Puerto Colibrí.",
+"lt": "Colibrí Gym | is | a | gym | small | of | neighborhood | in | Puerto Colibrí.",
 "nat": "Gimnasio Colibrí is a small neighborhood gym in Puerto Colibrí."
 },
 {
@@ -821,7 +821,7 @@
 "s67b-bus": [
 {
 "en": "El | camión | urbano | de | la | ruta | 7 | espera | en | su | andén | dentro de | la | terminal.",
-"lt": "The | bus | city | of | the | route | 7 | waits | at | its | bay | inside | the | terminal.",
+"lt": "The | bus | city | of | the | route | 7 | waits | at | its | platform | inside | the | terminal.",
 "nat": "The route 7 city bus is waiting at its bay inside the bus terminal.",
 "natSay": "The route seven city bus is waiting at its bay inside the bus terminal.",
 "say": "El camión urbano de la ruta siete espera en su andén dentro de la terminal."
@@ -1880,7 +1880,7 @@
 },
 {
 "en": "Tres | niños | mantienen | una | pelota | de | playa | en | el | aire.",
-"lt": "Three | kids | keep | a | ball | for | the-beach | in | the | air.",
+"lt": "Three | kids | keep | a | ball | for | beach | in | the | air.",
 "nat": "Three kids are keeping a beach ball in the air."
 },
 {

@@ -466,7 +466,7 @@
       {
         "es": "Si | dejas | pausas | entre | repasos, | puedes | recordar | las | palabras | por | más | tiempo.",
         "en": "If | you-leave | gaps | between | reviews, | you-can | remember | the | words | for | more | time.",
-        "lt": "Jei | palieki | pertraukas | tarp | kartojimų, | gali | atsiminti | — | žodžius | — | daugiau | laiko.",
+        "lt": "Jei | palieki | pertraukas | tarp | kartojimų, | gali | atsiminti | — | žodžius | — | ilgesnį | laiką.",
         "natEn": "Spacing out your reviews can help you remember words longer.",
         "natLt": "Kartok su pertraukomis, kad žodžiai ilgiau išliktų atmintyje."
       }
@@ -572,7 +572,7 @@
     "lines": [
       {
         "es": "¡Café de olla | y | una | concha!",
-        "en": "Café de olla | and | a | sweet-roll!",
+        "en": "Pot-brewed coffee | and | a | sweet-roll!",
         "lt": "Puode virta kava | ir | — | saldi bandelė!",
         "natEn": "Café de olla and a concha!",
         "natLt": "Puode virta kava ir saldi bandelė!"
@@ -697,7 +697,7 @@
       {
         "es": "«¿Me | lo | repite | más despacio?»",
         "en": "“To-me | it | you-repeat | more slowly?”",
-        "lt": "„Man | tai | pakartotumėte | lėčiau?“",
+        "lt": "„Ar man | tai | pakartotumėte | lėčiau?“",
         "natEn": "“Could you repeat that more slowly?”",
         "natLt": "„Gal pakartotumėte truputį lėčiau?“"
       },
@@ -1076,7 +1076,7 @@
       {
         "es": "Busca | la | estación | Libros FM.",
         "en": "Look-for | the | station | Libros FM.",
-        "lt": "Rask | — | stotį | „Libros FM“.",
+        "lt": "Ieškok | — | stoties | „Libros FM“.",
         "natEn": "Tune in to Libros FM.",
         "natLt": "Įsijunk „Libros FM“."
       }
@@ -1163,7 +1163,7 @@
     "headline": {
       "es": "Cinco | minutos | más",
       "en": "Five | minutes | more",
-      "lt": "Penkios | minutės | daugiau",
+      "lt": "Penkios | minutės | dar",
       "natEn": "Five more minutes",
       "natLt": "Dar penkios minutės"
     },
@@ -1615,7 +1615,7 @@
       {
         "es": "¿Conoces | un | atajo?",
         "en": "You-know | a | shortcut?",
-        "lt": "Žinai | — | trumpesnį kelią?",
+        "lt": "Ar žinai | — | trumpesnį kelią?",
         "natEn": "Do you know a shortcut?",
         "natLt": "O gal žinai trumpesnį kelią?"
       }
@@ -2242,7 +2242,7 @@
     "headline": {
       "es": "¡Una | vuelta | más!",
       "en": "One | spin | more!",
-      "lt": "Vienas | apsisukimas | daugiau!",
+      "lt": "Vienas | apsisukimas | dar!",
       "natEn": "One more spin!",
       "natLt": "Dar vienas apsisukimas!"
     },
@@ -2473,7 +2473,7 @@
     "headline": {
       "es": "¿Lees | con | audífonos?",
       "en": "You-read | with | headphones?",
-      "lt": "Skaitai | su | ausinėmis?",
+      "lt": "Ar skaitai | su | ausinėmis?",
       "natEn": "Reading with headphones?",
       "natLt": "Skaitai su ausinėmis?"
     },
@@ -2481,7 +2481,7 @@
       {
         "es": "Leer | mientras | escuchas | puede | ayudarte | a | aprender | más | palabras.",
         "en": "Reading | while | you-listen | can | help-you | to | learn | more | words.",
-        "lt": "Skaitymas | kol | klausaisi | gali | padėti tau | — | išmokti | daugiau | žodžių.",
+        "lt": "Skaityti | kol | klausaisi | gali | padėti tau | — | išmokti | daugiau | žodžių.",
         "natEn": "Reading and listening together can help you learn more words.",
         "natLt": "Kai skaitai ir kartu klausaisi, gali išmokti daugiau žodžių."
       }
@@ -2751,7 +2751,7 @@
       {
         "es": "¿Me | limpia | el | parabrisas?",
         "en": "For-me | you-clean | the | windshield?",
-        "lt": "Man | nuvalytumėte | — | priekinį stiklą?",
+        "lt": "Ar man | nuvalytumėte | — | priekinį stiklą?",
         "natEn": "Could you clean my windshield?",
         "natLt": "Gal nuvalytumėte priekinį stiklą?"
       },
@@ -3116,7 +3116,7 @@
     "headline": {
       "es": "¿Ya | es | mi | turno?",
       "en": "Already | is | my | turn?",
-      "lt": "Jau | yra | mano | eilė?",
+      "lt": "Ar jau | yra | mano | eilė?",
       "natEn": "Is it my turn?",
       "natLt": "Jau mano eilė?"
     },
@@ -3294,8 +3294,8 @@
     ],
     "headline": {
       "es": "¿Te | picaron | los | moscos?",
-      "en": "You | bit | the | mosquitoes?",
-      "lt": "Tave | sukandžiojo | — | uodai?",
+      "en": "You | they-bit | the | mosquitoes?",
+      "lt": "Ar tave | sukandžiojo | — | uodai?",
       "natEn": "Got mosquito bites?",
       "natLt": "Sukandžiojo uodai?"
     },
@@ -3363,7 +3363,7 @@
       {
         "es": "En | la | mesa | queda | casi | toda.",
         "en": "On | the | table | remains | almost | all.",
-        "lt": "Ant | — | stalo | lieka | beveik | visa.",
+        "lt": "Ant | — | stalo | lieka | beveik | visas.",
         "natEn": "Most of it ends up on the table.",
         "natLt": "Beveik visas svogūnas lieka ant stalo."
       },
@@ -3628,7 +3628,7 @@
     "lines": [
       {
         "es": "Baja | por | la | calle Ceiba.",
-        "en": "Head-down | along | the | Ceiba Street.",
+        "en": "Head-down | along | — | Ceiba Street.",
         "lt": "Leiskis | — | — | Ceiba gatve.",
         "natEn": "Head down Calle Ceiba.",
         "natLt": "Leiskis calle Ceiba žemyn."
@@ -3733,7 +3733,7 @@
     "headline": {
       "es": "Un | cuento | más",
       "en": "A | story | more",
-      "lt": "— | Istorija | dar viena",
+      "lt": "Viena | istorija | dar",
       "natEn": "One more story",
       "natLt": "Dar viena istorija"
     },
@@ -3846,7 +3846,7 @@
       {
         "es": "La | laptop | va | en | la | charola.",
         "en": "The | laptop | goes | in | the | tray.",
-        "lt": "— | Nešiojamasis kompiuteris | keliauja | į | — | dėklą.",
+        "lt": "— | Nešiojamasis kompiuteris | keliauja | į | — | padėklą.",
         "natEn": "The laptop goes in the tray.",
         "natLt": "Kompiuteris keliauja į dėžę."
       },
@@ -4400,7 +4400,7 @@
       {
         "es": "¿Me | avisa | dónde | me tengo que bajar?",
         "en": "To-me | you-tell | where | I have to get off?",
-        "lt": "Man | pranešite | kur | turiu išlipti?",
+        "lt": "Ar man | pranešite | kur | turiu išlipti?",
         "natEn": "Can you tell me where to get off?",
         "natLt": "Ar pasakysite, kur man išlipti?"
       },
@@ -4507,7 +4507,7 @@
     "headline": {
       "es": "¿Paola? | ¿Eres | tú?",
       "en": "Paola? | Are | you?",
-      "lt": "Paola? | Esi | tu?",
+      "lt": "Paola? | Ar esi | tu?",
       "natEn": "Paola? Is that you?",
       "natLt": "Paola? Čia tu?"
     },
@@ -4666,7 +4666,7 @@
     "headline": {
       "es": "¿Ya | conoces | a | Marcos?",
       "en": "Already | you-know | — | Marcos?",
-      "lt": "Jau | pažįsti | — | Marcosą?",
+      "lt": "Ar jau | pažįsti | — | Marcosą?",
       "natEn": "Have you met Marcos?",
       "natLt": "Pažįsti Marcosą?"
     },
@@ -4779,7 +4779,7 @@
     "headline": {
       "es": "¿Oíste | la | campana?",
       "en": "You-heard | the | bell?",
-      "lt": "Girdėjai | — | varpelį?",
+      "lt": "Ar girdėjai | — | varpelį?",
       "natEn": "Hear that bell?",
       "natLt": "Girdi varpelį?"
     },
@@ -4847,7 +4847,7 @@
       {
         "es": "«¿Te | puedo | volver a ver?»",
         "en": "“You | I-can | see again?”",
-        "lt": "„Tave | galiu | vėl pamatyti?“",
+        "lt": "„Ar tave | galiu | vėl pamatyti?“",
         "natEn": "“Can I see you again?”",
         "natLt": "„Ar galim vėl pasimatyti?“"
       },
@@ -5031,7 +5031,7 @@
       {
         "es": "¡No es | para | ti!",
         "en": "It is not | for | you!",
-        "lt": "Nėra | — | tau!",
+        "lt": "Tai nėra | — | tau!",
         "natEn": "It isn’t for you!",
         "natLt": "Ji ne tau!"
       }
@@ -5069,7 +5069,7 @@
     "headline": {
       "es": "¿Me | pasas | la | sal?",
       "en": "To-me | you-pass | the | salt?",
-      "lt": "Man | paduosi | — | druską?",
+      "lt": "Ar man | paduosi | — | druską?",
       "natEn": "Can you pass the salt?",
       "natLt": "Paduosi druską?"
     },
@@ -5077,7 +5077,7 @@
       {
         "es": "¿Me | puedes | pasar | la | sal?",
         "en": "To-me | you-can | pass | the | salt?",
-        "lt": "Man | gali | paduoti | — | druską?",
+        "lt": "Ar man | gali | paduoti | — | druską?",
         "natEn": "Can you pass the salt?",
         "natLt": "Ar gali paduoti druską?"
       },
@@ -5166,7 +5166,7 @@
     "headline": {
       "es": "¿Ya | es | domingo?",
       "en": "Already | it-is | Sunday?",
-      "lt": "Jau | yra | sekmadienis?",
+      "lt": "Ar jau | yra | sekmadienis?",
       "natEn": "Is it Sunday yet?",
       "natLt": "Jau sekmadienis?"
     },
@@ -5395,7 +5395,7 @@
       {
         "es": "No es | un | saludo.",
         "en": "It is not | a | greeting.",
-        "lt": "Nėra | — | pasisveikinimas.",
+        "lt": "Tai nėra | — | pasisveikinimas.",
         "natEn": "It’s not a wave.",
         "natLt": "Čia ne pasisveikinimas."
       },

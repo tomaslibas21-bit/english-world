@@ -175,6 +175,8 @@ export const LOTERIA_ACCEPT: Record<string, string[]> = {
   ...Object.fromEntries(Object.entries(LOTERIA_CARD_LINES).map(([key, [line]]) => {
     const words = plain(line.en).replace(/\|/g, " ").replace(/\s+/g, " ").trim();
     const names = [words, words.replace(/^(el|la|las|los) /, "")];
+    if (key === "lt_c_bota") names.push("la vota", "vota");
+    if (key === "lt_c_jaras") names.push("la jaras");
     if (key === "lt_c_cazo") names.push("el caso", "caso");
     if (key === "lt_c_gallo") names.push("el gayo");
     if (key === "lt_c_violoncello") names.push("el violonchelo", "violonchelo");

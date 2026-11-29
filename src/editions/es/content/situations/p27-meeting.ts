@@ -1234,6 +1234,12 @@ export const meeting: SituationDef = {
 
     // --- another way ---------------------------------------------------------------------------------------
     offer_alt: { patterns: [
+      "y si arreglamos lo errores primero #a_fix #h:what_if",
+      "qué o parece si la lanzamos como beta #a_beta",
+      "y si les avisamos a lo clientes primero #a_inform #h:what_if",
+      "y si le avisamos a los clientes primero #a_inform #h:what_if",
+      "y si dejamos la página vieja un me #w4 #a_backup #h:what_if",
+      "dejemos la página vieja un me #w4 #a_backup",
       "@soft (lo | la) (podemos | podriamos) ver (de otra forma | de otra manera | desde otro angulo | diferente | de otro modo) [@alt_tail] #h:look_another_way",
       "@soft (podemos | podriamos) verlo (de otra forma | de otra manera | desde otro angulo | diferente | de otro modo) [@alt_tail]",
       "@soft [ya] (consideramos | pensamos en | hemos considerado | hemos pensado en | han pensado en | has pensado en | consideraste | pensaste en | se ha considerado) @alt_np #h:have_we_considered",
@@ -1261,6 +1267,7 @@ export const meeting: SituationDef = {
     ] },
     // bargaining about the weeks ("¿Qué tal tres semanas?")
     counter_offer: { patterns: [
+      "qué tal un me #w4 #h:counter_weeks",
       "(que tal | y si mejor | y si son | y si lo dejamos en | podemos hacer | podriamos hacer | digamos | dejemoslo en | que sean | mejor) (@weeks | un mes #w4 | quince dias #w2 | mes y medio #w6) [mejor | en vez de eso] #h:counter_weeks",
       "(dos | 2) semanas no (son | es) (suficiente | suficientes) [que tal (@weeks | un mes #w4)] #more",
       // her two weeks refused: more time wanted (no #w2 tag here, so it is never read as a yes to two weeks)
@@ -1277,6 +1284,7 @@ export const meeting: SituationDef = {
       "[bueno | esta bien | ok] [pero] (@weeks | un mes #w4 | quince dias #w2) [entonces]",
     ] },
     accept_deal: { patterns: [
+      "{wk:number} semana me funciona",
       "[bueno | ok | va | sale | perfecto | si | vale] (trato hecho | hecho) #h:agreed",
       "(ahora si | asi si | eso si) (me funciona | me sirve | me parece bien | me late | me convence | me viene bien) #h:works_for_me",
       "(eso | esto) (me funciona | me sirve | me parece bien | me parece justo | me convence | me viene bien)",

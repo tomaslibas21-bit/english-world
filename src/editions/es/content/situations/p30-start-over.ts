@@ -179,6 +179,7 @@ export const startOver: SituationDef = {
       "[todavia | aun] me (odias | guardas rencor)",
     ] },
     ask_how: { patterns: [
+      "cómo está",
       "como (estas | has estado | te ha ido | te va | andas | vas) [estos dias | ultimamente]",
       "como (esta | sigue) (natalia | tu esposa | la familia) #nora", "como (estan | han estado) (ustedes | tu y natalia | ustedes dos | los dos) #nora",
       "como (va | vas con | sigue) (la | tu) (lancha | barca | bote) #boat", "[y] (la | tu) lancha #boat",
@@ -432,6 +433,7 @@ export const startOver: SituationDef = {
       "(podemos | empezamos | podriamos) empezar (sobre | encima) #tip:calque_new", "(empezamos | podemos empezar) (sobre | desde nuevo | de lo nuevo) #tip:calque_new",
     ] },
     missed_you: { patterns: [
+      "lo extrañé #h:nora_missed",
       "[yo tambien] te (extrané | he extranado | extrano) [mucho | muchisimo | un monton] #h:missed_you",
       "(los | os) (extrané | he extranado | extrano) [mucho] [a los dos] #h:nora_missed",
       "(extrané | extrano) (esto | estar con ustedes | nuestras platicas | platicar contigo | a mi amigo | a mi mejor amigo | nuestra amistad)",

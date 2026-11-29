@@ -5,7 +5,7 @@ export const BILLIARDS_SITUATION = "x11-billar";
 export const BILLIARDS_NPC = "memo";
 export const GROUP_KEYS = ["h_lisas", "h_rayadas"] as const;
 export const REPLY_KEYS = ["h_buena", "h_gracias"] as const;
-export const GROUP_ANSWERS = { h_lisas: ["lisa", "lisas"], h_rayadas: ["rayada", "rayadas"] };
+export const GROUP_ANSWERS = { h_lisas: ["la lisas por favor", "lisa", "lisas"], h_rayadas: ["rayada", "rayadas"] };
 
 const ballWords = [
   ["uno", "One"], ["dos", "Two"], ["tres", "Three"], ["cuatro", "Four"],

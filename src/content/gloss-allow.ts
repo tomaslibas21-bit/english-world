@@ -11,4 +11,5 @@ export const GLOSS_ALLOW: ReadonlySet<string> = new Set([
   "que te diviertas", "que le vaya bien", "quédese con el cambio", "le doy un aventón",
   "van a encantar", "ibas a desayunar", "nos hemos pasado", "haces tus compras",
   "avenida del puerto", "banco del puerto", "departamentos las palmas", "hotel mar azul",
+  "café de olla", "me tengo que bajar", "volver a ver", "me echa la culpa", "no te gusta",
 ]);

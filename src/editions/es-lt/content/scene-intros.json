@@ -39,7 +39,7 @@
 "p24-flood": [
 {
 "en": "Es | sábado, | son | las | 8:30 | de | la | mañana | y | estás | en | Departamentos Las Palmas.",
-"lt": "Yra | šeštadienis, | yra | — | pusė devynių | — | — | ryto | ir | esi | — | „Departamentos Las Palmas“ pastate.",
+"lt": "Yra | šeštadienis, | yra | — | pusė devynių | — | — | ryto | ir | esi | — | „Departamentos Las Palmas“ daugiabutyje.",
 "nat": "Šeštadienis, pusė devynių ryto, tu esi „Departamentos Las Palmas“ pastate.",
 "say": "Es sábado, son las ocho y media de la mañana y estás en Departamentos Las Palmas."
 },
@@ -365,7 +365,7 @@
 "s31-doctor": [
 {
 "en": "Estás | en | la | Clínica Familiar, | en | el | centro.",
-"lt": "Esi | — | — | klinikoje „Clínica Familiar“, | — | — | miesto centre.",
+"lt": "Esi | — | — | „Clínica Familiar“ klinikoje, | — | — | miesto centre.",
 "nat": "Esi klinikoje „Clínica Familiar“ miesto centre."
 },
 {
@@ -397,7 +397,7 @@
 "s32-mercado": [
 {
 "en": "Haces tus compras | en | el | Mercado Municipal.",
-"lt": "Apsiperki | — | — | turguje „Mercado Municipal“.",
+"lt": "Apsiperki | — | — | „Mercado Municipal“ turguje.",
 "nat": "Apsiperki turguje „Mercado Municipal“."
 },
 {
@@ -702,7 +702,7 @@
 },
 {
 "en": "Estás | en | la | fila | de | migración.",
-"lt": "Esi | — | — | eilėje | — | migracijos tarnybos.",
+"lt": "Esi | — | — | eilėje | — | migracijos.",
 "nat": "Stovi eilėje prie pasų kontrolės."
 },
 {
@@ -754,7 +754,7 @@
 },
 {
 "en": "Luego | pasas | por | la | aduana | con | tu | mochila | al salir.",
-"lt": "Paskui | eini | per | — | muitinę | su | savo | kuprine | išeidamas.",
+"lt": "Paskui | eini | per | — | muitinę | su | savo | kuprine | {m:išeidamas|f:išeidama}.",
 "nat": "Paskui, pakeliui į išėjimą, su kuprine eini per muitinę."
 }
 ],
@@ -820,7 +820,7 @@
 "s67b-bus": [
 {
 "en": "El | camión | urbano | de | la | ruta | 7 | espera | en | su | andén | dentro de | la | terminal.",
-"lt": "— | Autobusas | miesto | — | — | maršruto | 7 | laukia | — | savo | aikštelėje | viduje | — | stoties.",
+"lt": "— | Autobusas | miesto | — | — | maršruto | 7 | laukia | — | savo | platformoje | viduje | — | stoties.",
 "nat": "7-ojo maršruto miesto autobusas laukia savo aikštelėje autobusų stotyje.",
 "natSay": "Septintojo maršruto miesto autobusas laukia savo aikštelėje autobusų stotyje.",
 "say": "El camión urbano de la ruta siete espera en su andén dentro de la terminal."
@@ -832,7 +832,7 @@
 },
 {
 "en": "Le | pagas | al subir.",
-"lt": "Jai | sumoki | įlipdamas.",
+"lt": "Jai | sumoki | {m:įlipdamas|f:įlipdama}.",
 "nat": "Kai įlipi, sumoki jai."
 },
 {
@@ -1155,7 +1155,7 @@
 "s76-dentist-call": [
 {
 "en": "Llamas | a | la | Clínica Dental Coral | en | Puerto Colibrí.",
-"lt": "Skambini | į | — | „Coral“ odontologijos kliniką | — | Puerto Colibrí mieste.",
+"lt": "Skambini | į | — | „Coral“ odontologijos kliniką | — | Puerto Colibrí miestelyje.",
 "nat": "Skambini į odontologijos kliniką „Coral“ Puerto Colibrí mieste."
 },
 {
@@ -1302,7 +1302,7 @@
 },
 {
 "en": "Departamentos Las Palmas | es | un | edificio | pequeño | en | Puerto Colibrí.",
-"lt": "„Departamentos Las Palmas“ daugiabutis | yra | — | namas | nedidelis | — | Puerto Colibrí mieste.",
+"lt": "„Departamentos Las Palmas“ daugiabutis | yra | — | namas | nedidelis | — | Puerto Colibrí miestelyje.",
 "nat": "„Departamentos Las Palmas“ – nedidelis namas Puerto Colibrí mieste."
 },
 {
@@ -1324,7 +1324,7 @@
 "s82-neighbor": [
 {
 "en": "Estás | en | el | primer | piso | de | Departamentos Las Palmas.",
-"lt": "Esi | — | — | antrame | aukšte | — | „Departamentos Las Palmas“ pastato.",
+"lt": "Esi | — | — | antrame | aukšte | — | „Departamentos Las Palmas“ daugiabučio.",
 "nat": "Esi „Departamentos Las Palmas“ pastato antrame aukšte."
 },
 {
@@ -1442,7 +1442,7 @@
 },
 {
 "en": "Es | Paola, | la | estudiante | mexicana | de | intercambio.",
-"lt": "Tai yra | Paola, | — | mokinė | meksikietė | — | mainų programos.",
+"lt": "Tai yra | Paola, | — | mokinė | meksikietė | — | mainų.",
 "nat": "Tai Paola, pagal mainų programą atvykusi mokinė iš Meksikos."
 },
 {
@@ -1543,7 +1543,7 @@
 },
 {
 "en": "Sofía | dirige | la | reunión, | y | Pablo | y | Sara | también | están | en | la | llamada.",
-"lt": "Sofía | vadovauja | — | susitikimui, | ir | Pablo | ir | Sara | taip pat | yra | — | — | skambutyje.",
+"lt": "Sofía | vadovauja | — | susitikimui | ir | Pablo | ir | Sara | taip pat | yra | — | — | skambutyje.",
 "nat": "Susitikimui vadovauja Sofía, o skambutyje taip pat dalyvauja Pablo ir Sara."
 },
 {
@@ -1558,7 +1558,7 @@
 },
 {
 "en": "Tus | compañeros | te | hablan | de tú, | y | tú | también | les | hablas | de tú.",
-"lt": "Tavo | kolegos | tau | kalba | kreipdamiesi „tu“, | ir | tu | taip pat | jiems | kalbi | {m:kreipdamasis „tu“|f:kreipdamasi „tu“}.",
+"lt": "Tavo | kolegos | tau | kalba | kreipdamiesi „tu“ | ir | tu | taip pat | jiems | kalbi | {m:kreipdamasis „tu“|f:kreipdamasi „tu“}.",
 "nat": "Kolegos tau sako „tu“, ir tu jiems sakai „tu“."
 }
 ],
@@ -1661,7 +1661,7 @@
 },
 {
 "en": "Está | justo | al | oeste | del | muelle | de | El Muelle.",
-"lt": "Yra | visai | į | vakarus | nuo | prieplaukos | — | „El Muelle“.",
+"lt": "Yra | visai | į | vakarus | nuo | prieplaukos | — | „El Muelle“ restorano.",
 "nat": "Ji visai netoli El Muelle prieplaukos, į vakarus nuo jos."
 },
 {
@@ -1727,7 +1727,7 @@
 "x03-alux-nikte": [
 {
 "en": "Más | adentro | de | la | gruta, | un | puente | de | raíces | cruza | el | agua | oscura.",
-"lt": "Labiau | viduje | — | — | grotos, | — | tiltas | iš | šaknų | kerta | — | vandenį | tamsų.",
+"lt": "Giliau | viduje | — | — | grotos, | — | tiltas | iš | šaknų | kerta | — | vandenį | tamsų.",
 "nat": "Giliau grotoje per tamsų vandenį driekiasi tiltas iš šaknų."
 },
 {

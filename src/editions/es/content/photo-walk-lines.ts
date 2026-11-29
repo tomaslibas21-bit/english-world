@@ -77,7 +77,7 @@ export const PHOTO_WALK_LINES: Record<string, SentSrc[]> = {
     { spain: t("Búscalo | frente a | Correos.", "Look-for-it | in-front-of | Post-Office.", "Look in front of the post office.") })],
   pw_w_pinata: [t("Búscala | en | el | tianguis | del | zócalo.", "Look-for-it | at | the | street-market | of-the | main-square.", "Look at the tianguis in the zócalo.", { flags: { 3: F_TIANGUIS, 5: F_ZOCALO } })],
   pw_w_kiosco: [t("Está | en | medio | del | zócalo.", "It-is | in | middle | of-the | main-square.", "It's in the middle of the zócalo.", { flags: { 4: F_ZOCALO } })],
-  pw_w_colectivo: [t("Búscalo | en | la | avenida Juárez.", "Look-for-it | on | the | Juárez Avenue.", "Look on Avenida Juárez.")],
+  pw_w_colectivo: [t("Búscalo | en | la | avenida Juárez.", "Look-for-it | on | — | Juárez Avenue.", "Look on Avenida Juárez.")],
   pw_w_hammock: [t("Búscala | en | la | playa, | entre | dos | palmeras.", "Look-for-it | on | the | beach, | between | two | palm-trees.", "Look on the beach, between two palm trees.")],
   pw_w_palapa: [t("Hay | muchas | en | la | playa.", "There-are | many | on | the | beach.", "There are lots on the beach.")],
   pw_w_elotes: [t("Búscalo | en | el | zócalo.", "Look-for-it | in | the | main-square.", "Look in the zócalo.", { flags: { 3: F_ZOCALO } })],
@@ -111,7 +111,7 @@ export const PHOTO_WALK_INTENTS = {
 
 /** The finale's learner lines: what else they may say (lower case, no punctuation, accents as written). */
 export const PHOTO_WALK_ACCEPT: Record<string, string[]> = {
-  pw_a_here: ["claro aquí tienes", "aquí tienes", "claro", "sí claro", "aquí están", "toma", "ten", "mira"],
+  pw_a_here: ["claro aquí tiene", "claro aquí tienes", "aquí tienes", "claro", "sí claro", "aquí están", "toma", "ten", "mira"],
   pw_a_welcome: ["de nada fue muy divertido", "de nada", "fue muy divertido", "fue divertido", "con gusto", "no hay de qué", "un placer"],
 };
 

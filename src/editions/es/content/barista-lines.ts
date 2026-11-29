@@ -38,11 +38,11 @@ export const BARISTA_LINES: Record<string, SentSrc[]> = {
 };
 
 const price = (words: string, digits: number) => [
-  `son ${words} pesos`, `${words} pesos`, `son ${words}`, words, `${digits} pesos`, String(digits), `$${digits}`, `son ${digits} pesos`, `son $${digits} pesos`, `son ${digits}`,
+  `son ${words} pesos`, `son ${words} peso`, `${words} pesos`, `son ${words}`, words, `${digits} pesos`, String(digits), `$${digits}`, `son ${digits} pesos`, `son $${digits} pesos`, `son ${digits}`,
 ];
 
 export const BARISTA_ACCEPT: Record<string, string[]> = {
-  bs_a_hi: ["buenas que le preparo", "que le preparo", "hola que le preparo", "buenas que le pongo", "que le pongo", "que le sirvo", "buenas que le sirvo", "hola que va a querer", "que va a querer", "que le doy"],
+  bs_a_hi: ["buena que le preparo", "buenas que le preparo", "que le preparo", "hola que le preparo", "buenas que le pongo", "que le pongo", "que le sirvo", "buenas que le sirvo", "hola que va a querer", "que va a querer", "que le doy"],
   bs_a_price_1: price("cincuenta", 50),
   bs_a_price_2: price("sesenta", 60),
   bs_a_price_3: price("setenta y cinco", 75),

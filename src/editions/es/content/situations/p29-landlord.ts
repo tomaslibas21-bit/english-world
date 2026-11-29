@@ -789,6 +789,7 @@ export const landlord: SituationDef = {
     more_ctx: { patterns: ["[si] (una cosa mas | otra cosa | una pregunta [mas] | tengo otra pregunta | tengo una pregunta)", "[no] solo una pregunta"] },
     no_more: { patterns: ["[no] (eso es todo | es todo) [gracias] #h:thats_all", "[no] nada mas", "[no] (eso seria todo | seria todo)", "[no] ya (esta | quedó) todo", "[no] estoy bien"] },
     ask_discount: { patterns: [
+      "me descuenta lo días sin aire",
       "(me puede | me podria | puede | podria) (hacer | dar) un descuento [en la renta] [por (esta semana | estos dias | los dias sin aire)]",
       "(me puede | me podria) bajar la renta [este mes | por esta semana]", "(voy a | puedo) pagar menos [este mes]",
       "[y] (un | algun) descuento", "me (hace | da) un descuento [en la renta] [por (esta semana | estos dias | los dias sin aire)]", "me (descuenta | puede descontar) (los dias sin aire | esta semana | estos dias)",

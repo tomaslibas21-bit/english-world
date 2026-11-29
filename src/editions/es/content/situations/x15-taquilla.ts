@@ -24,7 +24,7 @@ const lines = {
     spain: t("¡Buenas tardes! | ¿Qué | desea?", "Good afternoon! | What | would-you-like?", "Good afternoon! What would you like?") })],
   ask_show: [t("¿Para | cuál | función?", "For | which | show?", "Which show would you like?", {
     spain: t("¿Para | qué | sesión?", "For | which | showing?", "Which show would you like?") })],
-  ask_seat: [t("¿En | medio | o | hasta | atrás?", "In | the-middle | or | all-the-way | in-back?", "In the middle or in the back?", {
+  ask_seat: [t("¿En | medio | o | hasta | atrás?", "In | middle | or | all-the-way | in-back?", "In the middle or in the back?", {
     neutral: t("¿En | el medio | o | atrás?", "In | the middle | or | in-back?", "In the middle or in the back?"),
     spain: t("¿En | el centro | o | al fondo?", "In | the center | or | at the back?", "In the middle or at the back?") })],
   ask_fare: [t("¿Los | dos | a | precio | normal?", "The | two | at | price | regular?", "Both at the regular price?", {
@@ -46,7 +46,7 @@ const lines = {
   total_student_snack: [t("Son | ciento treinta y cinco | pesos.", "They-are | one hundred thirty-five | pesos.", "That comes to one hundred thirty-five pesos.")],
   tickets: [t("Aquí tiene | sus | boletos. | ¡Que disfrute | la | función!", "Here you go | your | tickets. | Enjoy | the | show!", "Here are your tickets. Enjoy the show!", { flags: { 0: "Aquí tiene is said when handing something over.", 3: "Que plus a subjunctive verb expresses a wish." },
     neutral: t("Aquí tiene | sus | entradas. | ¡Que disfrute | la | función!", "Here you go | your | tickets. | Enjoy | the | show!", "Here are your tickets. Enjoy the show!", { flags: { 0: "Aquí tiene is said when handing something over.", 3: "Que plus a subjunctive verb expresses a wish." } }),
-    spain: t("Aquí tiene | sus | entradas. | ¡Que disfrute | de | la | película!", "Here you go | your | tickets. | Enjoy | — | the | the-movie!", "Here are your tickets. Enjoy the show!", { flags: { 0: "Aquí tiene is said when handing something over.", 3: "Que plus a subjunctive verb expresses a wish." } }) })],
+    spain: t("Aquí tiene | sus | entradas. | ¡Que disfrute | de | la | película!", "Here you go | your | tickets. | Enjoy | — | the | movie!", "Here are your tickets. Enjoy the show!", { flags: { 0: "Aquí tiene is said when handing something over.", 3: "Que plus a subjunctive verb expresses a wish." } }) })],
 };
 
 const hints = {
@@ -61,7 +61,7 @@ const hints = {
     { id: "seven", s: t("Para | la | de | las siete, | por favor.", "For | the-one | at | seven, | please.", "The seven o'clock show, please.") },
   ] },
   seat: { lt: label.seat, items: [
-    { id: "middle", s: t("¿Nos | puede | dar | dos | asientos | juntos | en | medio?", "Us | could-you | give | two | seats | together | in | the-middle?", "Could you give us two seats together in the middle?", {
+    { id: "middle", s: t("¿Nos | puede | dar | dos | asientos | juntos | en | medio?", "Us | could-you | give | two | seats | together | in | middle?", "Could you give us two seats together in the middle?", {
       spain: t("¿Nos | puede | dar | dos | asientos | juntos | en el | centro?", "Us | could-you | give | two | seats | together | in the | center?", "Could you give us two seats together in the middle?") }) },
     { id: "back", s: t("Dos | asientos | juntos | atrás, | por favor.", "Two | seats | together | in-back, | please.", "Two seats together in the back, please.", {
       spain: t("Dos | asientos | juntos | al fondo, | por favor.", "Two | seats | together | at the back, | please.", "Two seats together in the back, please.") }) },
@@ -69,7 +69,7 @@ const hints = {
   fare: { lt: label.fare, items: [
     { id: "regular", s: t("Sí, | los | dos | a | precio | normal.", "Yes, | the | two | at | price | regular.", "Yes, both at the regular price.", {
       neutral: t("Sí, | las | dos | a | precio | normal.", "Yes, | the | two | at | price | regular.", "Yes, both at the regular price.") }) },
-    { id: "student", s: t("¿Tiene | descuento | para | estudiantes?", "Do-you-have | a-discount | for | students?", "Do you have a student discount?") },
+    { id: "student", s: t("¿Tiene | descuento | para | estudiantes?", "Do-you-have | discount | for | students?", "Do you have a student discount?") },
   ] },
   id: { lt: label.id, items: [
     { id: "proof", s: t("Aquí tiene | mi | credencial.", "Here you go | my | ID.", "Here's my student ID.", { flags: { 0: "Aquí tiene is said when handing something over." },
@@ -84,7 +84,7 @@ const hints = {
       neutral: t("Solo | las | entradas, | gracias.", "Just | the | tickets, | thanks.", "Just the tickets, thanks.") }) },
   ] },
   pay: { lt: label.pay, items: [
-    { id: "card", s: t("Pago | con | tarjeta.", "I'll-pay | with | a-card.", "I'll pay by card.") },
+    { id: "card", s: t("Pago | con | tarjeta.", "I'll-pay | with | card.", "I'll pay by card.") },
     { id: "cash", s: t("En | efectivo, | por favor.", "In | cash, | please.", "Cash, please.") },
   ] },
 };
