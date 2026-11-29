@@ -32,6 +32,8 @@ import { Wading, Splashes, floorY, waterY, bayHold, SEA_LEVEL, SHORE, SWIM, BAY 
 import { Rides, SHALLOWS, type Ride } from "./rides/Rides";
 import { SpeedFeelLoader } from "./rides/speedFeelLoader";
 import { CocosShow, cocosReferent } from "./cocosShow";
+import { cocosMission, type CocosMissionPhase } from "./cocosMission";
+import { learnerLabel } from "../content/learner";
 import { KeepsakeInHand } from "./keepsake";
 import { keepsakeFor } from "../content/keepsakes";
 import { cenoteGuide, registerCenoteTown, townNpcs } from "./cenoteTour/town";
@@ -3287,12 +3289,14 @@ export class Game implements GameApi {
   private onSessionEvent(name: string, data: any) {
     showConversationEvent(name, data);
     if (name === "pay") audio.sfx("coin");
+    if (name === "cocos-mission" && this.session?.sit.id === "x16-cocos") this.cueCocosMission(data.phase);
     if (name === "cocos-show" && this.session?.sit.id === "x16-cocos" && this.zone.id === "town" && THEME.beach?.cocos) {
       if (data?.phase === "done") { this.cocosShow?.stop(); this.player.root.visible = true; }
       else {
+        this.cueCocosMission("show");
         this.player.root.visible = false;
         this.cocosShow ??= new CocosShow(THEME.beach.cocos);
-        this.cocosShow.cue(this.scene, data.phase, { straw: data?.straw === true, large: data?.large === true }, this.talkNpc?.ch);
+        this.cocosShow.cue(this.scene, data.phase, { straw: data?.straw === true, large: data?.large === true }, this.talkNpc?.ch, this.player);
       }
     }
     if (name === "taxi-ride" && data?.to) this.pendingRide = { to: data.to, by: "taxi" };
@@ -3383,6 +3387,14 @@ export class Game implements GameApi {
   }
 
   closeConversation() { this.session?.close(); }
+  private cueCocosMission(phase: CocosMissionPhase) {
+    if (this.session?.sit.id !== "x16-cocos") return;
+    useStore.getState().setConv({
+      checklist: cocosMission(this.session.conv.checklist(), phase, learnerLabel("x16-cocos", "Watch Don Polo")),
+      stepId: phase === "pulp" ? "pulp" : "pay",
+      stepProgress: { step: phase === "pulp" ? 7 : 6, of: 7 },
+    });
+  }
   private updateCoconutCloseup() {
     if (!this.coconutCloseUntil) return;
     if (this.session || this.t >= this.coconutCloseUntil || !this.keepsake.kind) {
@@ -3397,7 +3409,8 @@ export class Game implements GameApi {
     }
     const look = this.keepsake.focus(new THREE.Vector3());
     if (!look) return;
-    const offset = new THREE.Vector3(0.32, 0.38, 0.72).applyAxisAngle(THREE.Object3D.DEFAULT_UP, this.heading);
+    // Look from the learner's walking side, outside the cart, with room for the supporting hand.
+    const offset = new THREE.Vector3(0.42, 0.46, -0.95).applyAxisAngle(THREE.Object3D.DEFAULT_UP, this.heading);
     this.rig.stage = { pos: look.clone().add(offset), look, rate: 12, fov: 45, shiftY: 0 };
   }
   modeOffer(sitId: string) { return this.modes.offer(sitId); }
@@ -4067,6 +4080,7 @@ export class Game implements GameApi {
       this.talkNpc.ch.watch = this.learnerAt;
       this.talkNpc.ch.steady = true;
     }
+    this.cocosShow?.prepare(dt);
     this.updateNpcs(dt, talking, mode ?? undefined);
     const cocosPlayback = audio.getState() === "playing" ? audio.visualElapsed() : 0;
     this.cocosShow?.tick(dt, cocosPlayback > 0 ? cocosPlayback : undefined,

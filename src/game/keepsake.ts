@@ -27,14 +27,14 @@ export function makeKeepsake(kind: KeepsakeKind, materials = new Map<number, THR
   const group = new THREE.Group();
   group.name = "keepsake";
   group.scale.setScalar(CENTIMETER);
-  for (const part of KIND[kind].shape) {
+  for (const [index, part] of KIND[kind].shape.entries()) {
     let material = materials.get(part.color);
     if (!material) {
       material = new THREE.MeshStandardMaterial({ color: part.color, roughness: 0.82 });
       materials.set(part.color, material);
     }
-    const rim = kind === "cold_coconut" && group.children.length === 1;
-    const shell = kind === "cold_coconut" && group.children.length === 0;
+    const rim = kind === "cold_coconut" && index === 1;
+    const shell = kind === "cold_coconut" && index === 0;
     const shape = rim ? new THREE.TorusGeometry(5.1, 0.7, 5, 12).rotateX(Math.PI / 2)
       : shell ? new THREE.SphereGeometry(9, 12, 8, 0, Math.PI * 2, 0.6, Math.PI - 0.6).scale(1, 0.72, 1)
       : geometry(part);
@@ -43,6 +43,17 @@ export function makeKeepsake(kind: KeepsakeKind, materials = new Map<number, THR
     mesh.rotation.z = part.tilt;
     if (rim) mesh.position.y = 5.35;
     group.add(mesh);
+    if (rim) {
+      // A shallow coconut-meat bowl and opaque water close the view through the opening.
+      const liningColor = 0xf1dfbd, waterColor = 0x9da56b;
+      if (!materials.has(liningColor)) materials.set(liningColor, new THREE.MeshStandardMaterial({ color: liningColor, side: THREE.DoubleSide, roughness: 0.88 }));
+      if (!materials.has(waterColor)) materials.set(waterColor, new THREE.MeshStandardMaterial({ color: waterColor, roughness: 0.35 }));
+      const lining = new THREE.Mesh(new THREE.CylinderGeometry(5.1, 3.8, 2.8, 12, 1, true), materials.get(liningColor));
+      lining.position.set(0, 3.95, 5); lining.name = "coconut-interior";
+      const water = new THREE.Mesh(new THREE.CircleGeometry(3.8, 12).rotateX(-Math.PI / 2), materials.get(waterColor));
+      water.position.set(0, 2.6, 5); water.name = "coconut-water";
+      group.add(lining, water);
+    }
   }
   return group;
 }
@@ -50,6 +61,9 @@ export function makeKeepsake(kind: KeepsakeKind, materials = new Map<number, THR
 export class KeepsakeInHand {
   private current: { kind: KeepsakeKind; group: THREE.Group; scale: number; shrinkAt: number } | null = null;
   private materials = new Map<number, THREE.MeshStandardMaterial>();
+  private readonly handRotation = new THREE.Quaternion();
+  private readonly levelRotation = new THREE.Quaternion();
+  private readonly forward = new THREE.Vector3();
 
   get kind() { return this.current?.kind ?? null; }
   focus(out: THREE.Vector3) {
@@ -68,13 +82,27 @@ export class KeepsakeInHand {
     }
     hand.add(group);
     this.current = { kind, group, scale: group.scale.x, shrinkAt: performance.now() + (kind === "cold_coconut" ? 150_000 : HOLD_MS) };
+    this.levelCoconut();
   }
 
   tick() {
     if (!this.current) return;
+    this.levelCoconut();
     const elapsed = performance.now() - this.current.shrinkAt;
     if (elapsed >= SHRINK_MS) this.clear();
     else if (elapsed > 0) this.current.group.scale.setScalar(this.current.scale * (1 - elapsed / SHRINK_MS));
+  }
+
+  private levelCoconut() {
+    if (this.current?.kind !== "cold_coconut" || !this.current.group.parent) return;
+    const group = this.current.group, hand = group.parent!;
+    hand.updateWorldMatrix(true, false);
+    hand.getWorldQuaternion(this.handRotation);
+    this.forward.set(0, 0, 1).applyQuaternion(this.handRotation);
+    this.levelRotation.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, Math.atan2(this.forward.x, this.forward.z));
+    this.handRotation.invert();
+    group.quaternion.copy(this.handRotation).multiply(this.levelRotation);
+    group.position.set(0, 0.055, 0).applyQuaternion(this.handRotation);
   }
 
   clear() {

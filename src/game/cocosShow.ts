@@ -6,6 +6,7 @@ import type { TownTheme } from "./world/theme";
 import type { GameCharacter } from "./characters";
 import type { TalkLayout } from "./talkLayout";
 import type { CameraRig } from "./camera";
+import type { bindConversationPose } from "./talkNatural/pose";
 
 type Cart = NonNullable<NonNullable<TownTheme["beach"]>["cocos"]>;
 export type CocosPhase = "machete" | "show" | "chops" | "straw_show" | "named";
@@ -17,10 +18,10 @@ function atCart([x, z, yaw]: Cart, dx: number, y: number, dz = 0.2) {
 
 export function cocosReferent(cart: Cart): TalkReferent {
   return {
-    // The offer returns his gaze to the learner; its camera still uses the full show frame.
-    lines: ["machete", "show", "chops", "straw_show"], kind: "look", prop: "coconut",
-    point: atCart(cart, 0.65, 1.55),
-    frame: [atCart(cart, -0.65, 0.85, 1.25), atCart(cart, 1.35, 2.55, -0.25)],
+    // The prop controller times the public referent itself, including the offer's gaze back to the learner.
+    lines: [], kind: "point", prop: "coconut",
+    point: atCart(cart, 0.60, 1.38, -0.10),
+    frame: [atCart(cart, 0.05, 1.12, -0.70), atCart(cart, 1.05, 2.14, 0.18)],
   };
 }
 
@@ -46,12 +47,19 @@ export class CocosShow {
   private speechSeconds = 2.4;
   private wantsStraw = false;
   private seller?: GameCharacter;
+  private learner?: GameCharacter;
   private readonly grip = new THREE.Vector3();
   private readonly cuttingDirection = new THREE.Vector3();
   private readonly turn = new THREE.Quaternion();
   private frameBox?: TalkLayout["picture"];
   private frameSize = "";
   private frameKey = "";
+  private gestureKey = "";
+  private gesturePose?: GameCharacter["talkPose"];
+  private gestureSeconds = 0;
+  private readonly lidFace = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0),
+    new THREE.Vector3(1.25, 0.75, 0.55).normalize());
+  private readonly inverseFruit = new THREE.Quaternion();
 
   constructor(private readonly cart: Cart) {
     const green = new THREE.MeshStandardMaterial({ color: COCONUT_GREEN, roughness: 0.85 });
@@ -62,7 +70,11 @@ export class CocosShow {
     const wood = new THREE.MeshStandardMaterial({ color: "#593a2a", roughness: 0.9 });
     this.materials = [green, flesh, pink, metal, wood];
     this.shell = new THREE.Mesh(coconutShell(TOP, Math.PI - TOP), green);
-    this.top = new THREE.Mesh(coconutShell(0, TOP), green);
+    const cap = coconutShell(0, TOP);
+    const underside = new THREE.CircleGeometry(Math.sin(TOP) * 0.15, 6).rotateX(Math.PI / 2)
+      .translate(0, Math.cos(TOP) * 0.162, 0);
+    this.top = new THREE.Mesh(mergeGeometries([cap, underside], true)!, [green, flesh]);
+    cap.dispose(); underside.dispose();
     this.cut = new THREE.Mesh(new THREE.CircleGeometry(Math.sin(TOP) * 0.15, 6).rotateX(-Math.PI / 2)
       .translate(0, Math.cos(TOP) * 0.162, 0), flesh);
     this.straw = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.23, 5), pink);
@@ -78,15 +90,17 @@ export class CocosShow {
     this.blade.add(bladeMesh, new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.052, 0.05), wood));
     this.root.name = "cocos-show";
     // Work on the customer-facing edge, separate from the stock behind it.
-    this.root.position.copy(atCart(cart, 0.52, 0, 0.42));
+    this.root.position.copy(atCart(cart, 0.52, 0, -0.10));
     this.root.rotation.y = cart[2];
     this.root.add(this.fruit, this.blade);
   }
 
-  cue(scene: THREE.Scene, phase: CocosPhase, order: CoconutOrder, seller?: GameCharacter) {
+  cue(scene: THREE.Scene, phase: CocosPhase, order: CoconutOrder, seller?: GameCharacter, learner?: GameCharacter) {
     this.seller = seller;
+    this.learner = learner;
     this.phase = phase;
     this.elapsed = 0;
+    this.gestureSeconds = 0;
     this.wantsStraw = order.straw;
     this.fruit.scale.setScalar(order.large ? 1.18 : 1);
     this.pose(0);
@@ -95,6 +109,24 @@ export class CocosShow {
 
   speechDuration(seconds: number) {
     this.speechSeconds = Math.max(0.9, seconds);
+  }
+
+  /** Public referent API holds the existing work gesture. No hand joints or poses are written here. */
+  prepare(dt = 0) {
+    if (!this.root.parent || !this.seller?.talkPose) return;
+    const pose = this.seller.talkPose as GameCharacter["talkPose"] & Partial<Pick<NonNullable<ReturnType<typeof bindConversationPose>>, "referTo">>;
+    if (!pose?.referTo) return;
+    this.gestureSeconds = Math.max(this.elapsed, this.gestureSeconds + dt);
+    const key = `cocos:${this.phase}:${Math.floor(this.gestureSeconds / 0.30)}`;
+    if (key === this.gestureKey && pose === this.gesturePose) return;
+    this.gestureKey = key; this.gesturePose = pose;
+    const point = this.phase === "named" && this.learner
+      ? (this.learner.headPosition?.(new THREE.Vector3()) ?? this.learner.root.position.clone().add(new THREE.Vector3(0, 1.5, 0)))
+      : atCart(this.cart, 0.60, 1.38, -0.10);
+    // Aim at the learner's near cheek so the nearest-arm API keeps the same working hand.
+    if (this.phase === "named" && this.learner) point.add(new THREE.Vector3(0.18, 0, 0).applyAxisAngle(THREE.Object3D.DEFAULT_UP, this.cart[2]));
+    // Reaffirm the settled part of the existing gesture, without restarting its rise on each refresh.
+    pose.referTo(key, { ...cocosReferent(this.cart), point, prop: this.phase === "named" ? "learner" : "coconut" }, -0.16);
   }
 
   /** The native playback clock keeps the three strikes on the spoken count, including slow playback. */
@@ -131,8 +163,8 @@ export class CocosShow {
     const key = `${size}/${window.x0}/${window.x1}/${window.y0}/${window.y1}`;
     if (key === this.frameKey) return true;
     this.frameKey = key;
-    const look = atCart(this.cart, 0.25, 1.65, 0.5);
-    const axis = new THREE.Vector3(0, 0.12, 1).normalize().applyAxisAngle(THREE.Object3D.DEFAULT_UP, this.cart[2]);
+    const look = atCart(this.cart, 0.48, 1.48, -0.35);
+    const axis = new THREE.Vector3(1.25, 0.75, 0.55).normalize().applyAxisAngle(THREE.Object3D.DEFAULT_UP, this.cart[2]);
     const lens = new THREE.PerspectiveCamera(50, layout.width / layout.height, 0.05, rig.cam.far);
     // Stay on the boardwalk in front of the cart. A tiny phone window must widen the
     // lens, rather than move the camera through distant buildings to shrink the show.
@@ -141,11 +173,13 @@ export class CocosShow {
     const dx = layout.width / 2 - (window.x0 + window.x1) / 2;
     const dy = layout.height / 2 - (window.y0 + window.y1) / 2;
     lens.setViewOffset(layout.width, layout.height, dx, dy, layout.width, layout.height);
-    const points: THREE.Vector3[] = [];
-    for (const x of [-0.7, 1.35]) for (const y of [0.8, 2.55]) for (const z of [-0.25, 1.5]) points.push(atCart(this.cart, x, y, z));
-    if (this.seller) points.push((this.seller.headPosition?.(new THREE.Vector3())
-      ?? this.seller.root.position.clone().add(new THREE.Vector3(0, this.seller.height, 0))).add(new THREE.Vector3(0, 0.25, 0)));
-    let near = 50, far = 168;
+    // Face, grip, block, lid and toss: no empty cart front, stock pile or sky in the fitted envelope.
+    const points = [atCart(this.cart, 0.30, 1.10, -0.60), atCart(this.cart, 0.78, 1.10, -0.18),
+      atCart(this.cart, 0.28, 2.13, -0.25), atCart(this.cart, 0.73, 2.13, 0.05),
+      atCart(this.cart, 1.02, 1.85, 0.02), atCart(this.cart, 0.25, 1.18, 0.30)];
+    const head = this.seller?.headPosition?.(new THREE.Vector3()) ?? atCart(this.cart, 0.10, 1.57, -0.92);
+    for (const x of [-0.22, 0.22]) for (const y of [-0.20, 0.25]) points.push(head.clone().add(new THREE.Vector3(x, y, 0)));
+    let near = 28, far = 168;
     for (let i = 0; i < 16; i++) {
       const fov = (near + far) / 2;
       lens.fov = fov; lens.updateProjectionMatrix();
@@ -194,26 +228,26 @@ export class CocosShow {
       this.fruit.rotation.z = -0.035 * strike;
       const lid = progress(t, hits[2], hits[2] + 0.7);
       this.cut.visible = t >= hits[2];
-      this.top.position.set(-0.40 * lid, 0.25 * Math.sin(Math.PI * lid) - 0.29 * lid, -0.07 * lid);
-      this.top.rotation.z = Math.PI * 1.6 * lid;
+      this.placeLid(lid);
       this.top.visible = true;
       this.blade.visible = t < hits[2] + 0.25;
     }
     if (this.phase === "straw_show") {
       this.straw.position.y += 0.28 * (1 - progress(t, 0.15, 0.7));
       this.top.visible = true;
-      this.top.position.set(-0.40, -0.29, -0.07);
-      this.top.rotation.z = Math.PI * 1.6;
+      this.placeLid(1);
     }
     if (this.phase === "named") {
       // Preserve a lid beat even when the customer declined the straw phase.
       this.top.visible = t < 1.1;
-      this.top.position.set(-0.40, -0.29, -0.07);
-      this.top.rotation.z = Math.PI * 1.6;
       const handover = progress(t, 0.3, 1.6);
-      this.fruit.position.z += 0.65 * handover;
-      this.fruit.position.y -= 0.18 * handover;
-      this.fruit.rotation.x = -0.10 * handover;
+      if (this.seller) {
+        this.seller.rightHand.updateWorldMatrix(true, false);
+        this.seller.rightHand.getWorldPosition(this.grip);
+        this.root.worldToLocal(this.grip);
+        this.fruit.position.copy(this.grip).add(new THREE.Vector3(0.06, 0.08, 0.06 + 0.06 * handover));
+      } else this.fruit.position.z += 0.23 * handover;
+      this.placeLid(1);
     }
     // The public attachment follows the animated hand, without owning its pose.
     if (this.seller) {
@@ -229,7 +263,14 @@ export class CocosShow {
     }
   }
 
-  stop() { this.root.removeFromParent(); this.frameBox = undefined; this.frameKey = ""; }
+  private placeLid(amount: number) {
+    this.inverseFruit.copy(this.fruit.quaternion).invert();
+    this.top.position.set(0.36 * amount, START_Y + 0.30 * amount + 0.15 * Math.sin(Math.PI * amount), 0.04 * amount)
+      .sub(this.fruit.position).applyQuaternion(this.inverseFruit);
+    this.top.quaternion.identity().slerp(this.lidFace, amount).premultiply(this.inverseFruit);
+  }
+
+  stop() { this.root.removeFromParent(); this.frameBox = undefined; this.frameKey = ""; this.gestureKey = ""; this.gesturePose = undefined; }
 
   dispose() {
     this.stop();

@@ -108,6 +108,7 @@ function pay(c: Ctx, given: number) {
     return;
   }
   const change = given - total;
+  c.event("cocos-mission", { phase: "pay" });
   if (!change) c.say("exact");
   else if (change <= 10_000 && change % 500 === 0) c.say("change", { amount: change });
   else if (given >= 50_000) c.say("big_bill");
@@ -179,7 +180,9 @@ const cocos: SituationDef = {
       "[sí] (con | póngale) (limón | lima) sal y (chile | guindilla) [por favor]", "[sí] (pártalo | ábralo) [por favor]"] },
     pulp_no: { patterns: ["así está bien [gracias] #h:pulp_no_answer", "sin [la] pulpa [gracias]"] },
   },
-  mission: Object.entries(label).map(([step, lt]) => ({ step, lt, optional: step === "pulp" })),
+  mission: Object.entries(label).map(([step, lt]) => ({ step, lt, optional: step === "pulp",
+    ...(step === "pulp" ? { when: (c: Ctx) => !!c.s.paid } : {}),
+  })),
   start(c) { c.say("call"); c.say("hello"); },
   steps: [
     { id: "size", done: c => !!c.s.size, ask(c) { c.say("prices"); c.say("cold_joke"); c.say("size_ask"); },
@@ -187,7 +190,7 @@ const cocos: SituationDef = {
     option("lime"), option("salt"), option("chile"), option("straw"),
     { id: "pay", done: c => !!c.s.paid, ask(c) { c.say("total", { price: due(c) }); c.say("cash_ask"); },
       expects: ["cash", "cash_exact", "decline"], suggest: choose("pay"), no: refuse },
-    { id: "pulp", done: c => c.s.pulp !== undefined, ask: c => c.say("pulp_ask"),
+    { id: "pulp", done: c => c.s.pulp !== undefined, ask(c) { c.event("cocos-mission", { phase: "pulp" }); c.say("pulp_ask"); },
       expects: ["pulp_yes", "pulp_no", "decline"], suggest: choose("pulp"),
       yes: c => { c.s.pulp = true; c.say("pulp_yes"); }, no: c => { c.s.pulp = false; } },
   ],
