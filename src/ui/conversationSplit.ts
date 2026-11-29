@@ -16,6 +16,7 @@ type SplitMeasurements = {
   replySpace?: number;
   expanded?: boolean;
   keyboardOpen?: boolean;
+  typing?: boolean;
   previousHeight?: number;
   previousTop?: number;
 };
@@ -26,9 +27,10 @@ export function partnerConversationSplit(size: SplitMeasurements) {
   const normalPanelHeight = size.viewportHeight - size.panelTop - size.panelBottom;
   const maxPanelHeight = size.portrait
     ? size.viewportHeight - sceneStrip - size.panelBottom : normalPanelHeight;
-  const choicesPeek = size.expanded ? 44 : size.portrait ? 52 : 96;
+  const typing = size.keyboardOpen && size.typing;
+  const choicesPeek = typing ? 0 : size.expanded ? 44 : size.portrait ? 52 : 96;
   const reserved = size.headerHeight + size.headingHeight + size.inputHeight + Math.max(choicesPeek, size.replySpace ?? 0) + 1;
-  const cap = Math.max(0, Math.floor(Math.min(size.expanded ? maxPanelHeight : maxPanelHeight * 0.6, maxPanelHeight - reserved)));
+  const cap = Math.max(0, Math.floor(Math.min(size.expanded || typing ? maxPanelHeight : maxPanelHeight * 0.6, maxPanelHeight - reserved)));
   const normalHeight = Math.round(normalPanelHeight * (size.portrait ? 0.24 : 0.28));
   const wanted = Math.max(normalHeight, Math.ceil(size.turnHeight + size.transcriptPadding), size.previousHeight ?? 0);
   const transcriptHeight = Math.min(cap, wanted);
@@ -151,8 +153,8 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
         headerHeight: header.getBoundingClientRect().height,
         headingHeight,
         inputHeight: input.getBoundingClientRect().height,
-        keyboardOpen, expanded,
-        replySpace: !expanded && portrait.matches && conv.phase === "you" && replies.length
+        keyboardOpen, expanded, typing: conv.typing,
+        replySpace: !expanded && !keyboardOpen && portrait.matches && conv.phase === "you" && replies.length
           ? replyHeight + choicesPadding + 44 + (state.choices ? EARLIER_REPLY_HEIGHT : 0)
           : undefined,
         turnHeight, transcriptPadding,
@@ -311,7 +313,7 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
       transcript.removeEventListener("conversation-show-choices", requestChoices);
       clear();
     };
-  }, [ref, turnKey, last?.who, conv.active, conv.introOpen, conv.phase, conv.guideHidden]);
+  }, [ref, turnKey, last?.who, conv.active, conv.introOpen, conv.phase, conv.guideHidden, conv.typing]);
 
   useLayoutEffect(() => {
     // Automatic listening leaves reading space in place until spoken input arrives.

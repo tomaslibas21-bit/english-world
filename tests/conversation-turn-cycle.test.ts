@@ -99,7 +99,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function scene(viewportHeight = 844) {
+function scene(viewportHeight = 844, finalSentenceHeight = 0) {
   const visualViewport = new Box();
   const baseTop = viewportHeight <= 700 ? viewportHeight * 0.2 : 211;
   const root = new Box(), panel = new Box(), transcript = new Box(), choices = new Box(), answers = new Box();
@@ -112,6 +112,14 @@ function scene(viewportHeight = 844) {
   const more = Object.assign(new Box(), { kind: ".transcript-more" });
   const footer = Object.assign(new Box(), { kind: ".transcript-footer", height: 46 });
   const bubble = new Box(), body = new Box();
+  const tail = Object.assign(new Box(), { height: finalSentenceHeight });
+  if (finalSentenceHeight) {
+    footer.rect = () => ({ top: 0, height: 46 + (tail.hidden ? 0 : tail.height),
+      bottom: 46 + (tail.hidden ? 0 : tail.height) });
+    const line = new Box();
+    line.querySelectorAll = () => transcript.children.at(-1)!.children.filter((row) => row.kind === "unit");
+    body.querySelectorAll = () => [line];
+  }
   const currentTurn = () => transcript.children.filter((child) => child.kind === ".msg.npc").at(-1)!.rect();
   bubble.rect = () => {
     const turn = currentTurn();
@@ -124,7 +132,8 @@ function scene(viewportHeight = 844) {
   more.parentElement = footer;
   footer.parentElement = bubble;
   body.parentElement = bubble;
-  footer.querySelector = (selector) => selector === ".transcript-more" ? more : null;
+  footer.querySelector = (selector) => selector === ".transcript-more" ? more
+    : selector === ".transcript-tail" && finalSentenceHeight ? tail : null;
   bubble.querySelector = (selector) => selector === ".bubble-content" ? body : null;
   transcript.querySelector = (selector) => selector === ".transcript-footer" ? footer : null;
   const moreReplies = Object.assign(new Box(), { kind: ".choices-more" });
@@ -295,7 +304,7 @@ function scene(viewportHeight = 844) {
   render();
   settle();
   return {
-    panel, transcript, answers, choices, heading, switchButton, more, footer, bubble, moreReplies, earlierReplies, replies, settings, append, render, settle,
+    panel, transcript, answers, choices, heading, switchButton, more, footer, bubble, tail, portrait, sideways, moreReplies, earlierReplies, replies, settings, append, render, settle,
     lines: () => conv.transcript,
     resize: (height: number, keyboardOpen: boolean) => {
       viewportHeight = height;
@@ -440,6 +449,38 @@ describe("learner answer followed by a new partner turn", () => {
     expect(view.panel.hasAttribute("data-partner-expanded")).toBe(true);
   });
 
+  it("keeps the last sentence when sideways replies leave no room for an earlier sentence", () => {
+    const view = scene(844, 64);
+    Object.assign(view.portrait, { matches: false });
+    Object.assign(view.sideways, { matches: true });
+    view.reply(false, 650);
+    view.heading.fire("click", view.switchButton);
+    view.settle();
+    expect(view.panel.hasAttribute("data-choice-reading")).toBe(true);
+    expect(view.footer.hidden).toBe(false);
+    expect(view.tail.hidden).toBe(false);
+    const footerTop = view.bubble.rect().top + Number.parseFloat(view.footer.style.top);
+    expect(footerTop + view.footer.rect().height).toBeLessThanOrEqual(view.transcript.rect().bottom);
+  });
+
+  it("keeps the last sentence available while typing in an expanded turn", () => {
+    const view = scene(667, 64);
+    view.reply(false, 650);
+    view.more.fire("click");
+    view.settle();
+    expect(view.panel.hasAttribute("data-partner-expanded")).toBe(true);
+    view.render({ typing: true });
+    view.resize(440, true);
+    expect(view.footer.hidden).toBe(false);
+    expect(view.tail.hidden).toBe(false);
+    const footerTop = view.bubble.rect().top + Number.parseFloat(view.footer.style.top);
+    expect(footerTop + view.footer.rect().height).toBeLessThanOrEqual(view.transcript.rect().bottom);
+    view.more.fire("click");
+    view.settle();
+    expect(view.footer.hidden).toBe(true);
+    expect(view.tail.hidden).toBe(true);
+  });
+
   it("places the reply controls immediately after a fitting partner phrase", () => {
     const view = scene();
     expect(view.panel.hasAttribute("data-short-turn")).toBe(true);
@@ -473,6 +514,24 @@ describe("learner answer followed by a new partner turn", () => {
     view.settle();
     expect(view.replies[0].rect().top - view.choices.rect().top).toBe(4);
     expect(view.earlierReplies.hidden).toBe(true);
+  });
+
+  it("clips the fallback reply scroller before the next partial word-and-gloss row", () => {
+    const view = scene();
+    view.panel.setAttribute("data-choice-reading");
+    view.choices.rect = () => ({ top: 500, height: 130, bottom: 630 });
+    view.replies[0].offset = 4;
+    view.replies[0].height = 110;
+    view.replies[1].offset = 122;
+    const words = [[4, 65], [70, 114], [122, 180]].map(([top, bottom]) => {
+      const word = new Box();
+      word.rect = () => ({ top: 500 + top, bottom: 500 + bottom, height: bottom - top });
+      return word;
+    });
+    view.choices.querySelectorAll = (selector) => selector.includes(".il > .u") ? words : view.replies;
+    view.choices.fire("scroll");
+    expect(view.moreReplies.hidden).toBe(true);
+    expect(view.choices.style.getPropertyValue("--complete-row-bottom")).toBe("16px");
   });
 
   it("the learner heading always opens the first reply instead of collapsing the choices", () => {

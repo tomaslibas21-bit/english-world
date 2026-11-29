@@ -145,7 +145,7 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
   moreTextLabel?: (hiddenSentences: number) => string) {
   const lastId = conv.transcript.at(-1)?.id;
   const turnKey = `${conv.run}:${lastId}`;
-  const expandedTurn = useRef<string | undefined>(undefined);
+  const expandedTurn = useRef<{ key: string; typing: boolean } | undefined>(undefined);
   const label = useRef(moreTextLabel);
   label.current = moreTextLabel;
   useLayoutEffect(() => {
@@ -165,7 +165,7 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
     if (!transcript || !panel || !conv.active || conv.introOpen) return;
     const portrait = window.matchMedia(PORTRAIT_PHONE);
     const sideways = window.matchMedia(SIDEWAYS_PHONE);
-    panel.toggleAttribute("data-partner-expanded", expandedTurn.current === turnKey);
+    panel.toggleAttribute("data-partner-expanded", expandedTurn.current?.key === turnKey);
     let frame: number | undefined;
     let replyWindow: ReturnType<typeof snapCompleteRows>;
     let choicesEnd = { height: -1, atEnd: false };
@@ -190,13 +190,15 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
       const textRows = transcriptRows(transcript);
       const browsing = panel.hasAttribute("data-choice-reading");
       const height = transcript.clientHeight;
-      const expanded = expandedTurn.current === turnKey && !browsing;
+      const expanded = expandedTurn.current?.key === turnKey && !browsing;
+      const answering = (sideways.matches && browsing)
+        || (panel.hasAttribute("data-keyboard") && conv.typing && !(expanded && expandedTurn.current?.typing));
       let textWindow = snapCompleteRows(height, textRows, 0);
       if (footer && moreText && bubble && body) {
         body.style.removeProperty("--partner-preview-bottom");
         footer.hidden = true;
         if (tail) tail.hidden = true;
-        if (!expanded && textWindow.more) {
+        if ((!expanded || answering) && textWindow.more) {
           const viewTop = transcript.getBoundingClientRect().top + transcript.clientTop;
           const bubbleTop = bubble.getBoundingClientRect().top - viewTop;
           const bodyBox = body.getBoundingClientRect();
@@ -214,12 +216,13 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
           const phone = portrait.matches || sideways.matches;
           const tolerance = phone ? Infinity : 0;
           let preview = snapCompleteRows(height, textRows, controlHeight, true, tolerance);
-          // Keep the final question readable while folded, if both it and a complete excerpt fit.
-          if (tail && phone && !browsing && (excerptStart > 0 || lines.length > 1)) {
+          // While answering, reserve the final sentence first and use any remaining room for earlier sentences.
+          if (tail && phone && (!browsing || answering) && (excerptStart > 0 || lines.length > 1)) {
             tail.hidden = false;
             const footerHeight = Math.ceil(footer.getBoundingClientRect().height);
             const withTail = snapCompleteRows(Math.min(height - footerHeight, excerptTop), textRows, 0, true, tolerance);
-            tail.hidden = withTail.sentenceEndIndex === undefined;
+            tail.hidden = footerHeight > height - Math.max(0, bubbleTop)
+              || (!answering && withTail.sentenceEndIndex === undefined);
             if (!tail.hidden) preview = withTail;
           }
           const cut = phone && preview.sentenceEndIndex === undefined ? Math.max(0, Math.floor(bubbleTop)) : preview.bottom;
@@ -304,7 +307,18 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
         if (choicesBox?.style.getPropertyValue("--short-choice-limit") !== snugHeight) {
           choicesBox?.style.setProperty("--short-choice-limit", snugHeight);
         }
-        clip(choices, rows.length && !nativeScroll ? replyWindow : { ...replyWindow, top: 0, bottom: choiceHeight });
+        let visibleWindow = rows.length && !nativeScroll ? replyWindow : { ...replyWindow, top: 0, bottom: choiceHeight };
+        if (nativeScroll) {
+          const units = Array.from(choices.querySelectorAll<HTMLElement>(".il > .u, .gx-btns, .rp-res"));
+          if (units.length) {
+            const complete = snapCompleteRows(available, units.map((unit) => {
+              const rect = unit.getBoundingClientRect();
+              return { top: rect.top - viewTop - earlierHeight, bottom: rect.bottom - viewTop - earlierHeight };
+            }), 0, false, 0, true);
+            visibleWindow = { ...complete, top: complete.top + earlierHeight, bottom: complete.bottom + earlierHeight };
+          }
+        }
+        clip(choices, visibleWindow);
         place(moreReplies, choices, replyWindow.bottom);
         choicesEnd = { height: choices.clientHeight, atEnd: browsing && choices.scrollTop > 0
           && choices.scrollTop >= choices.scrollHeight - choices.clientHeight - 1 };
@@ -321,7 +335,7 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
     };
     const revealText = (event: Event) => {
       event.stopPropagation();
-      expandedTurn.current = turnKey;
+      expandedTurn.current = { key: turnKey, typing: conv.typing };
       panel.setAttribute("data-partner-expanded", "");
       if (panel.hasAttribute("data-choice-reading")) {
         transcript.dispatchEvent(new Event("conversation-show-transcript"));
