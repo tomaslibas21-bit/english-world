@@ -114,6 +114,8 @@ export class CameraRig {
   target = new THREE.Vector3();
   private curPos = new THREE.Vector3();
   private curLook = new THREE.Vector3();
+  private walkingFov?: number;
+  private readonly readingEye = new THREE.Vector3();
   private taxiShot: {
     subject: TaxiSubject;
     clear: Sightline;
@@ -337,6 +339,36 @@ export class CameraRig {
   }
 
   get presentedLook() { return this.curLook; }
+
+  restoreWalkingLens() {
+    if (this.walkingFov === undefined) return;
+    this.cam.fov = this.walkingFov;
+    this.walkingFov = undefined;
+    this.cam.updateProjectionMatrix();
+  }
+
+  /** Lay the reading shot over the live walking pose, so walking and steering keep their own camera state. */
+  presentReadingView(shot: THREE.PerspectiveCamera, weight: number, w: number, h: number) {
+    const { cam } = this;
+    const view = cam.view?.enabled ? cam.view : null;
+    const lerp = THREE.MathUtils.lerp;
+    const eye = this.readingEye.copy(cam.position).lerp(shot.position, weight);
+    if (this.space?.inside(eye)) {
+      // Keep the orbit out of masonry even when the walking arm and reading eye are on opposite sides of a corner.
+      const from = weight < 0.5 ? cam.position : shot.position;
+      eye.lerp(from, 0.5);
+      if (this.space.inside(eye)) eye.copy(from);
+    }
+    this.walkingFov = cam.fov;
+    cam.position.copy(eye);
+    cam.quaternion.slerp(shot.quaternion, weight);
+    cam.fov = lerp(cam.fov, shot.fov, weight);
+    cam.near = lerp(cam.near, shot.near, weight);
+    const x = lerp(view ? view.offsetX / view.fullWidth : 0, shot.view!.offsetX / shot.view!.fullWidth, weight);
+    const y = lerp(view ? view.offsetY / view.fullHeight : 0, shot.view!.offsetY / shot.view!.fullHeight, weight);
+    cam.setViewOffset(w, h, x * w, y * h, w, h);
+    cam.updateMatrixWorld();
+  }
 
   /** Apply an already validated, eased pose and the exact lens used to measure it. */
   presentTalk(w: number, h: number, x: number, y: number, fov: number, near: number) {

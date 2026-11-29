@@ -187,6 +187,7 @@ export interface HudState {
   /** The player is on the move (the task card folds away meanwhile). */
   walking: boolean;
   ruinsFoldedObjective?: string;
+  adReadingView?: true;
   objective: { followUp?: true; targetLoc?: string; sitId: string; title: string; goal: string; where: string; dist: number | null; angle: number | null; inside: boolean } | null;
   minimap: { px: number; pz: number; heading: number; targetX?: number; targetZ?: number; zone: string; gates?: number; questX?: number; questZ?: number };
   fade: number;

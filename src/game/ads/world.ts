@@ -3,15 +3,18 @@ import * as THREE from "three";
 import { loadAds } from "../../content/ads";
 import { courseAdOpened } from "../../content/ads/course";
 import { bindAdRadio } from "../../content/ads/radio";
-import type { Ad, AdKind } from "../../content/ads/types";
+import type { Ad } from "../../content/ads/types";
 import type { Sentence } from "../../convo/compose";
 import { useStore, type HudState } from "../../state/store";
 import { PassingLine } from "../life/passingLine";
 import { AdBoard, BoardAtlas } from "./board";
-import { adFaceRect, adHeadlineView, opaqueAdScenery } from "./audit";
+import { adFaceRect, adHeadlineView, clearReadingView, opaqueAdScenery } from "./audit";
 import { announce } from "./megaphone";
 import { AdRotation } from "./rotation";
 import { AD_SPOTS, adView } from "./spots";
+import { boardTextureSizes, READING_TEXTURE } from "./printLayout";
+import { readingBoard, type ReadingViewport } from "./readingView";
+import { AD_STANDS } from "./stands";
 import { PerifoneoTruck } from "./truck";
 
 const BOARD_FAR = 34;
@@ -30,13 +33,25 @@ interface AdFrame {
   inSight: (camera: THREE.Vector3, point: THREE.Vector3) => boolean;
 }
 
+interface ReadingFrame extends ReadingViewport {
+  dt: number;
+  zone: string;
+  player: THREE.Vector3;
+  heading: number;
+  moving: boolean;
+  allowed: boolean;
+  reduced: boolean;
+  scenery: THREE.Group;
+  inside: (position: THREE.Vector3) => boolean;
+}
+
 export async function loadTownAds(scene: THREE.Scene, halt: () => void, active: () => boolean) {
   const ads = await loadAds();
   if (ads.length && active()) return new TownAds(ads, scene, halt);
 }
 
 export class TownAds {
-  private readonly atlases = new Map<AdKind, BoardAtlas>();
+  private readonly atlases: BoardAtlas[];
   private readonly boards: AdBoard[];
   private readonly truck = new PerifoneoTruck();
   private readonly truckSpot = AD_SPOTS.find(({ kind }) => kind === "truck")!;
@@ -60,6 +75,13 @@ export class TownAds {
   private truckCalled = false;
   private player?: THREE.Vector3;
   private origin?: { zone: string; x: number; z: number };
+  private readingAtlas?: BoardAtlas;
+  private cardBoard?: AdBoard;
+  private waitingFor?: AdBoard;
+  private stillTime = 0;
+  private attempted = false;
+  private reading?: { board: AdBoard; camera: THREE.PerspectiveCamera; elapsed: number; zone: string };
+  private readingSpot: string | null = null;
 
   constructor(ads: readonly Ad[], scene: THREE.Scene, private halt: () => void) {
     this.byId = new Map(ads.map((ad) => [ad.id, ad]));
@@ -67,18 +89,10 @@ export class TownAds {
       useStore.getState().updateProgress((progress) => { progress.adsSeen = value; });
     }, Math.random, courseAdOpened);
     const mounts = AD_SPOTS.filter(({ kind }) => kind !== "radio" && kind !== "truck");
-    const counts = new Map<AdKind, number>();
-    this.boards = mounts.map((spot) => {
-      let atlas = this.atlases.get(spot.kind);
-      if (!atlas) {
-        const wide = spot.kind === "billboard" || spot.kind === "wall";
-        atlas = new BoardAtlas(wide ? 1024 : 512, wide ? 552 : 480,
-          mounts.filter(({ kind }) => kind === spot.kind).length, spot.kind === "wall");
-        this.atlases.set(spot.kind, atlas);
-      }
-      const index = counts.get(spot.kind) ?? 0;
-      counts.set(spot.kind, index + 1);
-      const board = new AdBoard(spot, atlas, index);
+    this.atlases = boardTextureSizes(mounts).map(({ width, height }, index) =>
+      new BoardAtlas(width, height, 1, mounts[index].kind === "wall"));
+    this.boards = mounts.map((spot, index) => {
+      const board = new AdBoard(spot, this.atlases[index], 0);
       scene.add(board.mesh);
       return board;
     });
@@ -132,6 +146,10 @@ export class TownAds {
     for (const board of this.boards) {
       if (!this.inZone(board)) { this.away(board); continue; }
       const distance = Math.hypot(position.x - board.center.x, position.z - board.center.z);
+      if (board === this.reading?.board && hud.panel === "ad" && board === this.cardBoard) {
+        this.rotation.observe(board.spot.id, true, true, this.time);
+        continue;
+      }
       const range = board.spot.kind === "billboard" && board.spot.size[0] >= 5 ? 72 : BOARD_FAR;
       const onScreen = observable && distance <= range && this.frustum.intersectsSphere(board.bounds)
         && this.front(board, camera.position)
@@ -152,6 +170,64 @@ export class TownAds {
         inSight(camera.position, this.sight.copy(this.truck.mesh.position).setY(this.truck.mesh.position.y + 1.6));
       this.rotation.observe(this.truckSpot.id, visible, visible, this.time);
     }
+  }
+
+  readingView(frame: ReadingFrame) {
+    const { dt, zone, width, height, player, heading, moving, allowed, reduced, scenery, inside } = frame;
+    const { hud } = useStore.getState();
+    const card = hud.panel === "ad";
+    // The card clears the prompt. Bridge the HUD tick that restores it after the card closes.
+    const closing = !hud.panel && !hud.prompt && this.cardBoard === this.waitingFor;
+    const id = card || closing ? this.cardBoard?.spot.id : hud.prompt?.adSpotId;
+    const board = allowed && !moving && id ? this.boards.find((b) => b.spot.id === id && readingBoard(b.spot)) : undefined;
+    const candidate = board && this.facingBoard(board, player, heading) ? board : undefined;
+    if (!card && (hud.prompt || candidate !== this.cardBoard)) this.cardBoard = undefined;
+    if (candidate !== this.waitingFor) {
+      this.waitingFor = candidate;
+      this.stillTime = 0;
+      this.attempted = false;
+    } else if (candidate) this.stillTime += dt;
+
+    if (this.reading && (!allowed || this.reading.zone !== zone)) this.releaseReadingView();
+    if (this.reading && (this.reading.camera.view?.fullWidth !== width || this.reading.camera.view?.fullHeight !== height)) {
+      this.releaseReadingView();
+      this.attempted = false;
+    }
+    if (candidate && !this.reading && this.stillTime >= 0.4 && !this.attempted) {
+      this.attempted = true;
+      const meshes = opaqueAdScenery(scenery, new THREE.PerspectiveCamera());
+      const camera = clearReadingView(candidate, player, frame, meshes, inside);
+      if (camera) {
+        this.readingAtlas ??= new BoardAtlas(READING_TEXTURE.width, READING_TEXTURE.height, 1, true);
+        candidate.useAtlas(this.readingAtlas, true);
+        this.reading = { board: candidate, camera, elapsed: 0, zone };
+        useStore.getState().setHud({ adReadingView: true });
+      }
+    }
+    const shot = this.reading;
+    const active = !!shot && candidate === shot.board;
+    this.readingSpot = active ? shot.board.spot.id : null;
+    if (!shot) return;
+    const step = dt / (reduced ? 0.13 : 0.6);
+    shot.elapsed = THREE.MathUtils.clamp(shot.elapsed + (active ? step : -step), 0, 1);
+    if (shot.elapsed === 0 && !active) { this.releaseReadingView(); return; }
+    return { camera: shot.camera, weight: THREE.MathUtils.smoothstep(shot.elapsed, 0, 1) };
+  }
+
+  private releaseReadingView() {
+    if (!this.reading) return;
+    const { board } = this.reading;
+    board.useAtlas(this.atlases[this.boards.indexOf(board)], false);
+    this.reading = undefined;
+    this.readingSpot = null;
+    useStore.getState().setHud({ adReadingView: undefined });
+  }
+
+  cancelReadingView() {
+    this.releaseReadingView();
+    this.waitingFor = this.cardBoard = undefined;
+    this.stillTime = 0;
+    this.attempted = false;
   }
 
   private startTruck(ad?: Ad) {
@@ -201,7 +277,7 @@ export class TownAds {
       clearTimeout(timer);
       const remaining = passing.remaining(captionTime());
       if (remaining <= 0) clear();
-      else if (Number.isFinite(remaining)) timer = setTimeout(refresh, remaining * 1000);
+      else if (Number.isFinite(remaining)) timer = setTimeout(refresh, Math.ceil(remaining * 1000));
     };
     const unsubscribe = passing.subscribe(refresh);
     this.clearTruckCaption = clear;
@@ -239,23 +315,34 @@ export class TownAds {
     let best: { id: string; distance: number } | undefined;
     for (const board of this.boards) {
       const distance = this.readDistance(board, position);
-      if (distance >= Math.min(READ_DISTANCE, best?.distance ?? limit)) continue;
-      const dx = board.center.x - position.x, dz = board.center.z - position.z;
-      if (dx * Math.sin(heading) + dz * Math.cos(heading) < distance * 0.32) continue;
+      if (distance >= Math.min(this.reach(board), best?.distance ?? limit)) continue;
+      if (!this.facingBoard(board, position, heading, distance)) continue;
       best = { id: board.spot.id, distance };
     }
     return best;
   }
 
+  private facingBoard(board: AdBoard, position: THREE.Vector3, heading: number, distance = this.readDistance(board, position)) {
+    const dx = board.center.x - position.x, dz = board.center.z - position.z;
+    return distance < this.reach(board) && dx * Math.sin(heading) + dz * Math.cos(heading) >= distance * 0.32;
+  }
+
+  /** How near E / „Skaityti“ reach: a step, or from the board's own reading spot (its approach) where that is further, as
+   *  for shop windows behind a counter and the roadside billboards (b41: some approach spots were out of reach). */
+  private reach(board: AdBoard) {
+    const to = board.spot.approach?.[1];
+    return to ? Math.min(18, Math.max(READ_DISTANCE, Math.hypot(board.center.x - to[0], board.center.z - to[1]) + 0.6)) : READ_DISTANCE;
+  }
+
   private readDistance(board: AdBoard, position: THREE.Vector3) {
     if (!board.ad || !board.mesh.visible || !this.inZone(board) || !this.front(board, position) ||
-        Math.abs(position.y + 1.4 - board.center.y) > 2.8) return Infinity;
+        Math.abs(position.y + 1.4 - board.center.y) > (board.spot.kind === "billboard" ? 3.6 : 2.8)) return Infinity;
     return Math.hypot(board.center.x - position.x, board.center.z - position.z);
   }
 
   read(id: string, position: THREE.Vector3) {
     const board = this.boards.find((candidate) => candidate.spot.id === id);
-    return !!board && this.readDistance(board, position) < READ_DISTANCE && this.open(board.ad, position);
+    return !!board && this.readDistance(board, position) < this.reach(board) && this.open(board.ad, position, board);
   }
 
   click(ray: THREE.Raycaster, position: THREE.Vector3, inSight: AdFrame["inSight"]) {
@@ -273,7 +360,7 @@ export class TownAds {
     const board = targets.find((target) => target.mesh === hit.object);
     if (!board || Math.hypot(position.x - board.center.x, position.z - board.center.z) > BOARD_FAR
         || !inSight(ray.ray.origin, this.sight.copy(hit.point).addScaledVector(board.normal, 0.14))) return false;
-    return this.open(board.ad, position);
+    return this.open(board.ad, position, board);
   }
 
   private inZone(board: AdBoard) { return (board.spot.zone ?? "town") === this.zone; }
@@ -282,10 +369,11 @@ export class TownAds {
     return this.offset.subVectors(p, board.center).dot(board.normal) > 0.08;
   }
 
-  private open(ad: Ad | undefined, p?: THREE.Vector3) {
+  private open(ad: Ad | undefined, p?: THREE.Vector3, board?: AdBoard) {
     const state = useStore.getState();
     if (!ad || state.conv.active || (state.hud.panel && state.hud.panel !== "ad")) return false;
     this.halt();
+    this.cardBoard = board === this.waitingFor || state.hud.prompt?.adSpotId === board?.spot.id ? board : undefined;
     this.origin = p && { zone: this.zone, x: p.x, z: p.z };
     this.rotation.mark(ad);
     this.suspendTruck();
@@ -306,12 +394,14 @@ export class TownAds {
 
   dispose() {
     document.removeEventListener("visibilitychange", this.stopWhenHidden);
+    this.cancelReadingView();
     this.suspendTruck();
     this.truckCaptions.length = 0;
     this.clearTruckCaption?.();
     this.disposeRadio();
     for (const board of this.boards) board.dispose();
-    for (const atlas of this.atlases.values()) atlas.dispose();
+    for (const atlas of this.atlases) atlas.dispose();
+    this.readingAtlas?.dispose();
     this.truck.dispose();
     if (useStore.getState().hud.panel === "ad") useStore.getState().setHud({ panel: null });
   }
@@ -320,6 +410,8 @@ export class TownAds {
     // The truck-only ad in each learner's deck remains available even when all street boards are occupied.
     const truckAd = [...this.byId.values()].find(({ spots }) => spots.length === 1 && spots[0] === "truck");
     return {
+      readingView: () => ({ active: this.readingSpot !== null, spot: this.readingSpot }),
+      stands: () => AD_STANDS.map((stand) => ({ ...stand })),
       spots: () => AD_SPOTS.map((spot) => ({
         ...spot, view: adView(spot), eligible: [...this.byId.values()].filter((ad) => ad.spots.includes(spot.kind)).map((ad) => ad.id),
       })),
