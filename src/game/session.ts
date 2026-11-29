@@ -16,6 +16,7 @@ import { coachVoice, npcVoice } from "../content/voices";
 import { getSituation } from "../content/situations/catalog";
 import type { SituationDef } from "../content/types";
 import { useStore, type ConvUI, type TranscriptLine } from "../state/store";
+import { sentenceInput } from "../state/cards";
 import { sitProgress, stars } from "../state/progress";
 import { audio } from "./audio";
 import type { VoiceVisualOwner } from "./talkNatural/contract";
@@ -140,6 +141,16 @@ export class Session {
   private pushLine(l: Omit<TranscriptLine, "id">) {
     const id = lineId++;
     useStore.getState().setConv((c) => ({ transcript: [...c.transcript, { ...l, id }].slice(-40) }));
+    if (this.sit.saveNpcPhrases && l.who === "npc" && l.sentence) {
+      const { units } = l.sentence;
+      const { en, lt, ipa, sentence } = sentenceInput(l.sentence, this.sit.id);
+      const key = `${this.sit.id}:heard:${en}`;
+      useStore.getState().updateProgress(p => {
+        p.phrases[key] = { en, lt, ipa, sentence: { ...sentence, units, lineId: key },
+          speakerId: l.npc, sitId: this.sit.id,
+          count: (p.phrases[key]?.count ?? 0) + 1, last: Date.now() };
+      });
+    }
     return id;
   }
 
@@ -191,6 +202,7 @@ export class Session {
         } else if (!e.data?.afterMs) this.hooks.onEvent(e.name, e.data);
       }
       const npc = NPCS[l.npc];
+      const shownAt = performance.now();
       const id = this.pushLine({ who: "npc", npc: l.npc, sentence: l.sentence, slow: l.slow });
       const slow = !!l.slow || useStore.getState().settings.slowVoice;
       useStore.getState().setConv({ speaking: id, npcId: l.npc, lineKey: l.lineId });
@@ -215,7 +227,9 @@ export class Session {
       } finally {
         cues.forEach(clearTimeout);
       }
-      if (!skipped || this.hooks.recordedOnly) await wait(160);
+      const pause = Math.max(!skipped || this.hooks.recordedOnly ? 160 : 0,
+        (this.sit.minNpcLineMs ?? 0) - (performance.now() - shownAt));
+      if (pause > 0) await wait(pause);
     }
     // the learner left (Esc, another situation) while the person was talking: no events (a taxi
     // ride…) or next turn from this conversation (close() has already counted a completed task)

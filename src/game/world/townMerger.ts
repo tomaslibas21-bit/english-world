@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { Merger, colourMerge, colourPart } from "./util";
 import type { Part } from "./mexican";
+import { completeFacadeAttributes } from "./facadeWindows";
 
 /** This edition's town (theme.ts `townMerge`): every plain coloured shape (an opaque Lambert colour with no texture, no
  *  glow, no shader of its own, no polygon offset) goes into a vertex-coloured mesh for its square of the town (`cell`
@@ -31,6 +32,7 @@ export class TownMerger extends Merger {
    *  its own material's colour (a plain one baked into the squares' meshes, another in Merger's own mesh). */
   private keys = new Map<string, { cast: boolean; receive: boolean; mats: Map<THREE.Material, { plain: boolean; color: THREE.Color; flat: boolean }> }>();
   add(key: string, m: THREE.Material, geo: THREE.BufferGeometry, cast = true, receive = true) {
+    completeFacadeAttributes(m, geo);
     let k = this.keys.get(key);
     if (!k) { k = { cast, receive, mats: new Map() }; this.keys.set(key, k); }
     let e = k.mats.get(m);

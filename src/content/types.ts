@@ -216,6 +216,10 @@ export interface SituationDef {
   bonus?: boolean;
   /** Allow the transcript to advance if a voice is unavailable. */
   optionalVoice?: boolean;
+  /** Minimum time a new NPC line stays current before the next line or answer. */
+  minNpcLineMs?: number;
+  /** Remember heard lines in the conversation’s notebook phrases. */
+  saveNpcPhrases?: boolean;
   /** Mission checklist shown to the learner from the start: 3–6 short imperative labels ("Užsisakyk gėrimą").
    *  Each item is either tied to a step (`step`: ticked when the step is done or resolved) or has its own
    *  `done` predicate on the conversation state. `when` (or the step's `when`) + `optional` hides items that

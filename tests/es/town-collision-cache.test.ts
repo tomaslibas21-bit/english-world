@@ -26,10 +26,10 @@ import { buildTown, type Town } from "../../src/game/world/town";
 import { townCanvasDocument } from "../../tools/town-canvas-stub";
 import { bakeTownCollision } from "../../tools/town-collision-data";
 
-// The camera field includes the revised noticeboard and excludes the thin papel picado in both library layouts.
-const fieldSHA = LIBRARY_ENABLED ? "3437afacec1e529d559b9d22d6542541a6b172175186b2735aeca8f70f8c2a4c" : "8d9c6ede97a4ea0fbdab8af801a7f523007156d1ef07f5812f125b4efa105e53";
-// The malecón monument and the review branch's relocated boards contribute to the ledge snapshot.
-const ledgesSHA = LIBRARY_ENABLED ? "2c0429f40ad0d1f058b51a739031fb8dc89300e51b7274073da041c3837ebe09" : "1149acd7b67af931c9bd60ea049028d8a3dfa36ba43d7e4590d3a58491d70417";
+// Generated with the production baker by b40/tools/cocos-collision-snapshots.mjs --write.
+// These fingerprints review live geometry as well as byte-for-byte cache restoration.
+import snapshots from "./town-collision.snapshot.json";
+const { fieldSHA, ledgesSHA, pieces } = snapshots[LIBRARY_ENABLED ? "library" : "default"];
 const verifyBuild = process.env.VERIFY_TOWN_COLLISION_ARTIFACTS === "1";
 const newTown = () => buildTown({ movableParking: true });
 const flags = ({ boxes, circles }: Town["colliders"]) => [...boxes, ...circles].map(({ split }) => split);
@@ -193,7 +193,7 @@ it("restores the complete PC artifact and matches the live sliced builder", () =
     expect(hitTown.colliders.blocked(BOARD.readX, BOARD.readZ, 0.75)).toBe(false);
     for (const z of [-17.3, -18.9, -20.5]) expect(hitTown.colliders.blocked(28, z, 0.75)).toBe(false);
     expect(hit.ledges.pieces[0]).toEqual(hull);
-    expect(hit.ledges.pieces).toHaveLength(LIBRARY_ENABLED ? 1828 : 1854);
+    expect(hit.ledges.pieces).toHaveLength(pieces);
     expect(hit.ledges.things.some(({ x }) => x < WORLD.minX)).toBe(true);
     expect(hit.field.solidAt(120.75, 4.6, 4)).toBe(true);
     expect(createHash("sha256").update(JSON.stringify([hit.ledges.pieces.slice(1), hit.ledges.things, staticFlags], encodeTownCollisionNumber)).digest("hex")).toBe(ledgesSHA);

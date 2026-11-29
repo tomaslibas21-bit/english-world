@@ -1,5 +1,8 @@
+import { addAdStandColliders } from "./ads/stands";
+import { townWalkerPlaces, townWalkingNav } from "./world/walkerPlaces";
 // The game: renderer, zones (town + interiors), player, NPCs, input, guidance and conversations.
 import type { TownAds } from "./ads/world";
+import { adCardClosesOnKey, MOVE_KEY } from "./ads/cardKeys";
 import { StreetLife, useStreet } from "./street/StreetLife";
 import type { CarWaterAdapter, CarWaterFoot } from "./rides/carWaterRecovery";
 import { flushSync } from "react-dom";
@@ -18,17 +21,22 @@ import { prepareExteriorCars } from "./exteriorAssets";
 import { loadStartupModule, startupTask } from "./startupTask";
 import { passportPrompt } from "./world/townHallPrint";
 import { getInterior, INTERIOR_IDS, type Interior, type NpcSpot } from "./world/interiors";
-import { VISITOR_BENCH, OUTDOOR_NPCS, AIRPORT_EXIT, WORLD, ROADS, DROPOFF, SEA_Z, BEACH_Z, FOUNTAIN, PARK, SQUARE } from "./world/layout";
+import { VISITOR_BENCH, OUTDOOR_NPCS, AIRPORT_EXIT, WORLD, DROPOFF, SEA_Z, BEACH_Z, FOUNTAIN, PARK, SQUARE } from "./world/layout";
 import { createCharacter, setBlobShadows, surfLook, withBackpack, type GameCharacter } from "./characters";
 import { Character } from "./characters/Character";
 import { styleRenderer, createStyleFx, type StyleFx } from "./styleScene";
 import { CameraRig, FOLLOW } from "./camera";
+import { depthMode, depthRendererOptions } from "./depth";
+import { SunShadowAnchor, installStableSunShadowFilter } from "./sunShadow";
 import { Steer, Gait, Hop, angleDiff, smoothstep } from "./movement";
 import { LAND, type Ledges } from "./ledges";
 import { coach } from "./coach";
 import { Wading, Splashes, floorY, waterY, bayHold, SEA_LEVEL, SHORE, SWIM, BAY } from "./water";
 import { Rides, SHALLOWS, type Ride } from "./rides/Rides";
 import { SpeedFeelLoader } from "./rides/speedFeelLoader";
+import { CocosShow, cocosReferent } from "./cocosShow";
+import { cocosMission, type CocosMissionPhase } from "./cocosMission";
+import { learnerLabel } from "../content/learner";
 import { KeepsakeInHand } from "./keepsake";
 import { keepsakeFor } from "../content/keepsakes";
 import { cenoteGuide, registerCenoteTown, townNpcs } from "./cenoteTour/town";
@@ -97,7 +105,7 @@ import { HOTEL_POOL, HOTEL_POOL_ENABLED, hotelPoolKidY, inHotelPool, POOL_CIRCLE
 import type { OcclusionField } from "./occlusion";
 import type { PropFader } from "./fade";
 import { STYLED } from "./style";
-import { TOWN_WEST, townLedgeDynamics } from "./townCollision";
+import { townLedgeDynamics } from "./townCollision";
 import { initTownCollision, TOWN_COLLISION_METADATA_OFFSET } from "./townCollisionCache";
 import { DailyBoard } from "./noticeboard/posting";
 import { BOARD } from "./noticeboard/prop";
@@ -128,7 +136,7 @@ import { SITUATIONS, SITUATION_BY_ID, loadSituation, prefetchSituations } from "
 import { whenLoaded } from "./prefetch";
 import type { SituationDef, SituationMeta } from "../content/types";
 import { picturesOn, useStore, type HudState, type Toast } from "../state/store";
-import { sceneFor } from "../ui/scenes";
+import { sceneDuringLine, sceneFor } from "../ui/scenes";
 import { sitProgress } from "../state/progress";
 import { textTexture, rand } from "./world/util";
 import { givenItem } from "./given";
@@ -252,6 +260,8 @@ export class Game implements GameApi {
   private normalPlayer!: GameCharacter;
   private surfPlayer?: GameCharacter;
   get outfit(): "surf" | null { return this.surfPlayer && this.player === this.surfPlayer ? "surf" : null; }
+  private cocosShow?: CocosShow;
+  private coconutCloseUntil = 0;
   private keepsake = new KeepsakeInHand();
   keepsakeKind() { return this.keepsake.kind; }
   private npcs: NpcActor[] = [];
@@ -268,6 +278,9 @@ export class Game implements GameApi {
   /** Trial world styles (Settings → "Pasaulio stilius"); null for the original "blocks" look. */
   private fx: StyleFx | null = null;
   private keys = new Set<string>();
+  /** Movement keys / the stick held when a reading card opened: they stop the walk and don't close the card (b41). */
+  private adHeldKeys = new Set<string>();
+  private adStickHeld = false;
   private gymHeldKeys = new Set<string>();
   private joy = { x: 0, y: 0 };
   private waterNeutral = false;
@@ -537,7 +550,9 @@ export class Game implements GameApi {
     private exteriorModels?: Promise<ExteriorCarModels>) {
     this.tagLayer = tagLayer;
     const q = useStore.getState().settings.quality;
-    this.renderer = new THREE.WebGLRenderer({ antialias: q === "high", powerPreference: "high-performance" });
+    const depth = depthMode();
+    if (this.snapSunShadow) installStableSunShadowFilter();
+    this.renderer = new THREE.WebGLRenderer({ antialias: q === "high", powerPreference: "high-performance", ...depthRendererOptions(depth) });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q === "high" ? 1.75 : 1));
     this.renderer.shadowMap.enabled = q === "high";
     // soft edges come from the sun's shadow.radius (three.js no longer has PCFSoftShadowMap)
@@ -547,7 +562,7 @@ export class Game implements GameApi {
     this.renderer.toneMappingExposure = 1.0;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(this.renderer.domElement);
-    this.rig = new CameraRig(1);
+    this.rig = new CameraRig(1, depth);
     this.syncSize();
     styleRenderer(this.renderer, this.rig.cam, q);
     for (const s of SITUATIONS) {
@@ -602,23 +617,7 @@ export class Game implements GameApi {
     withCutout(this.town.group);
     await startupTask();
     if (this.disposed) return;
-    const nav = new NavGrid(WORLD.minX - TOWN_WEST, WORLD.minZ, WORLD.maxX, WORLD.maxZ, 1, this.town.colliders);
-    // pedestrians prefer sidewalks: roads cost more, crosswalks are cheap
-    for (const r of ROADS) {
-      const h = r.z1 === r.z2;
-      if (h) nav.setCost(r.x1, r.z1 - r.w / 2, r.x2, r.z1 + r.w / 2, 5);
-      else nav.setCost(r.x1 - r.w / 2, r.z1, r.x1 + r.w / 2, r.z2, 5);
-    }
-    const vs = ROADS.filter((r) => r.x1 === r.x2), hs = ROADS.filter((r) => r.z1 === r.z2);
-    for (const v of vs) for (const h of hs) {
-      nav.setCost(v.x1 - v.w / 2, h.z1 - h.w / 2 - 1.8, v.x1 + v.w / 2, h.z1 - h.w / 2 + 0.2, 1.2);
-      nav.setCost(v.x1 - v.w / 2, h.z1 + h.w / 2 - 0.2, v.x1 + v.w / 2, h.z1 + h.w / 2 + 1.8, 1.2);
-      nav.setCost(v.x1 - v.w / 2 - 1.8, h.z1 - h.w / 2, v.x1 - v.w / 2 + 0.2, h.z1 + h.w / 2, 1.2);
-      nav.setCost(v.x1 + v.w / 2 - 0.2, h.z1 - h.w / 2, v.x1 + v.w / 2 + 1.8, h.z1 + h.w / 2, 1.2);
-    }
-    for (const cx of [-50, 22, 100]) nav.setCost(cx - 1.5, -13, cx + 1.5, -3, 1.2);
-    // (a walk by a tap goes round the sinkhole among the roots, cave/grounds.ts, unless it is where the tap was)
-    for (const w of caveWays()) if (w.drop) nav.setCost(w.x - 2, w.z - 2, w.x + 2, w.z + 2, 40);
+    const nav = townWalkingNav(this.town.colliders);
     this.zones.set("town", { id: "town", group: this.town.group, colliders: this.town.colliders, nav });
     // pigeons round the fountain (in the town's group, so they are hidden indoors); their wings when they take off
     this.pigeons = new Pigeons(FOUNTAIN.x, FOUNTAIN.z, 4.6, 9.5);
@@ -627,9 +626,7 @@ export class Game implements GameApi {
     };
     this.town.group.add(this.pigeons.group);
     // passers-by walk between shop doors, the square, the beach and the bus stop
-    const places: [number, number][] = this.town.doors.filter((d) => d.loc !== "airport").map((d) => [d.outX, d.outZ]);
-    places.push([22, -20], [40, -46], [16, -36], [-12, -62], [30, -63], [-30, -61], [96, -30], [-6, 46], [62, 44], [-42, 44], [118, 2]);
-    this.ambient = new Ambient(nav, places, st.settings.quality, this.town.seats, this.town.colliders, true);
+    this.ambient = new Ambient(nav, townWalkerPlaces(this.town.doors), st.settings.quality, this.town.seats, this.town.colliders, true);
     this.ambient.onHonk = (car) => this.reactions.honk(car);
     this.ambient.onBump = (walker, look) => this.reactions.bump(walker, look);
     this.streetLife = new StreetLife(this.streetWorld = new TownStreet(this.town.group, nav, this.town.colliders, this.ambient,
@@ -1255,6 +1252,7 @@ export class Game implements GameApi {
     const cave = id === CAVE_ZONE ? this.caveCode?.buildCaveZone(id) : undefined;
     const it = cave?.interior ?? getInterior(id);
     if (!it) return null;
+    addAdStandColliders(it.colliders, id);
     const wb = it.wild?.bounds;
     const nav = wb ? new NavGrid(wb.minX, wb.minZ, wb.maxX, wb.maxZ, 0.5, it.colliders, 0.35) : new NavGrid(-it.w / 2 - 1, -it.d / 2 - 1, it.w / 2 + 1, it.d / 2 + 3, 0.5, it.colliders, 0.35);
     // (a place with a ground plan of its own: its walls and waters are in nobody's way-finding)
@@ -1725,7 +1723,7 @@ export class Game implements GameApi {
   private async startAds() {
     try {
       const { loadTownAds } = await import("./ads/world");
-      this.ads = await loadTownAds(this.scene, () => this.stopAutoWalk(), () => !this.disposed);
+      this.ads = await loadTownAds(this.scene, () => this.haltForAd(), () => !this.disposed);
       if (import.meta.env.DEV && this.ads) Object.assign(window, { __ads: this.ads.dev(this.rig.cam, this.renderer, this.scene) });
     } catch (error) {
       console.warn("Town ads unavailable", error);
@@ -1762,7 +1760,12 @@ export class Game implements GameApi {
     const k = e.key.toLowerCase();
     if (e.repeat && this.gymHeldKeys.has(k)) { e.preventDefault(); return; }
     if (st.conv.active) return; // the conversation panel handles its own keys
-    if (st.hud.panel === "ad" && /^(w|a|s|d|arrow(up|down|left|right))$/.test(k) && !e.altKey && !e.metaKey && !e.ctrlKey) st.setHud({ panel: null });
+    if (st.hud.panel === "ad" && /^(w|a|s|d|arrow(up|down|left|right))$/.test(k) && !e.altKey && !e.metaKey && !e.ctrlKey) {
+      // Walking away closes the reading card, but only a new press does: a key already held as the learner walked up (and its
+      // auto-repeat) used to close the card in the same moment it opened (b41).
+      if (!adCardClosesOnKey(k, e.repeat, this.adHeldKeys)) { e.preventDefault(); return; }
+      st.setHud({ panel: null });
+    }
     else if (st.hud.panel) { if (k === "escape" && !e.defaultPrevented && st.hud.panel !== "phonebooth" && st.hud.panel !== "passport") st.setHud({ panel: null }); return; }
     // (at a glyph stone: its card has the keys; Esc puts it away)
     if (this.cave?.readerBlocking) { if (k === "escape" && !e.defaultPrevented) { e.preventDefault(); if (!e.repeat) this.cave?.close(); } return; }
@@ -1828,6 +1831,7 @@ export class Game implements GameApi {
   private onKeyUp = (e: KeyboardEvent) => {
     const key = e.key.toLowerCase();
     this.keys.delete(key);
+    this.adHeldKeys.delete(key);
     if (key === "e" || key === "enter") this.waterActionHeld = false;
     this.releaseWaterInput();
     this.gymHeldKeys.delete(key);
@@ -1972,6 +1976,9 @@ export class Game implements GameApi {
   }
 
   setJoystick(x: number, y: number) {
+    if (!x && !y) this.adStickHeld = false;
+    // A thumb still on the stick from the walk up neither moves the reader nor closes the card; a new push does (b41).
+    else if (this.adStickHeld && useStore.getState().hud.panel === "ad") x = y = 0;
     this.joy.x = x; this.joy.y = y;
     if (x || y) {
       const state = useStore.getState();
@@ -2657,7 +2664,12 @@ export class Game implements GameApi {
     else if (n.kind === "climb") this.climbOut();
     else if (n.kind === "mode") this.modeStart(n.id);
     else if (n.kind === "movie-tickets") this.talkTo("ben", CINEMA_TICKETS.situation);
-    else if (n.kind === "npc") this.talkTo(n.id);
+    else if (n.kind === "npc") {
+      const vendor = n.id === "st_polo" && this.zone.id === "town" ? this.npcs.find(actor => actor.id === n.id) : undefined;
+      if (vendor?.approach && talkDist(vendor, this.player.root.position) >= TALK_RANGE) {
+        this.walkTo(vendor.approach.x, vendor.approach.z, { kind: "npc", id: vendor.id });
+      } else this.talkTo(n.id);
+    }
     else if (n.kind === "staff") this.staffSays(+n.id);
     else if (n.kind === "glyph") this.openGlyph(n.id);
     else if (n.kind === "tree") this.talkToTree();
@@ -2665,6 +2677,16 @@ export class Game implements GameApi {
     else if (n.kind === "passport" && !repeat) useStore.getState().setHud({ panel: "passport" });
     else if (n.kind === "door") this.enterDoor(n.id);
     else if (n.kind === "exit") this.exitInterior(this.wild ? n.id : undefined);
+  }
+
+  /** A reading card opens: the learner stops in front of the board, even with a movement key or the stick still held. */
+  private haltForAd() {
+    this.stopAutoWalk();
+    for (const k of this.keys) if (MOVE_KEY.test(k)) { this.adHeldKeys.add(k); this.keys.delete(k); }
+    this.adStickHeld = !!(this.joy.x || this.joy.y);
+    this.joy.x = this.joy.y = 0;
+    this.vel.set(0, 0, 0);
+    this.moveVel.set(0, 0, 0);
   }
 
   readAdSpot(id: string) {
@@ -3113,6 +3135,7 @@ export class Game implements GameApi {
   };
 
   private startSession(sit: SituationDef, actor: NpcActor | null, introOverride?: string, firstChoice = false) {
+    if (this.coconutCloseUntil) { this.coconutCloseUntil = 0; this.rig.stage = null; }
     this.cave?.close();
     this.releaseStoneFraming();
     this.leaveBench();
@@ -3140,16 +3163,19 @@ export class Game implements GameApi {
       const reach = THEME.talkCamera?.reach ?? 7, a = actor.ch.root.position;
       this.settleTalkDistance(actor);
       this.talkCast = [actor, ...(sit.npcs ?? []).map((id) => this.npcs.find((n) => n.id === id)).filter((n): n is NpcActor => !!n && n !== actor && n.ch.root.position.distanceTo(a) < reach)];
-      this.aimTalk(actor);
       this.rig.mode = "talk";
+      // TalkFraming must measure its first pose with the original close-shot lens.
+      this.rig.updateDepth();
+      this.aimTalk(actor);
       this.player.setAnim("idle");
     }
     const autoHandoff = sit.id === POOL_SITUATION || this.cenoteTour?.chat(sit.id);
     const session: Session = new Session(sit.id, {
       recordedOnly: autoHandoff,
       autoClose: autoHandoff ? () => this.modes.hasQueued : undefined,
-      npcTalk: (id) => {
+      npcTalk: (id, seconds) => {
         if (this.session !== session || this.rig.mode !== "talk") return;
+        if (sit.id === "x16-cocos") this.cocosShow?.speechDuration(seconds);
         const speaker = this.talkCast.find((n) => n.id === id);
         if (speaker) this.aimTalk(speaker);
       },
@@ -3200,16 +3226,22 @@ export class Game implements GameApi {
     void loadTalkFraming().then((module) => {
       const speaker = this.talkSpeaker;
       if (!module || !speaker || !valid(speaker)) return;
-      const referent = zone.id === "town" ? ruinsTalkReferent(sitId) : undefined;
+      const cart = THEME.beach?.cocos;
+      const referent = zone.id === "town"
+        ? (sitId === "x16-cocos" && cart ? cocosReferent(cart) : ruinsTalkReferent(sitId))
+        : undefined;
       this.talkCamera = new module.TalkPresentation(this.renderer.domElement, this.rig, speaker,
         (to) => to === this.talkSpeaker && valid(this.talkSpeaker), hasArt, () => ({
           learner: this.player, people: [...this.npcs.map((n) => n.ch), ...this.extras], cast: this.talkCast,
           scene: this.scene, room: zone.interior, wild: zone.interior?.wild?.space, referent,
           field: zone.interior ? undefined : this.field, max: THEME.talkCamera?.max ?? 30,
-        }), () => this.transitioning || (hasArt && picturesOn(useStore.getState().settings)), () => {
+        }), () => {
+          const { settings, conv } = useStore.getState();
+          return this.transitioning || (hasArt && picturesOn(settings) && !!sceneDuringLine(sitId, hostId, conv.lineKey));
+        }, () => {
           const { conv } = useStore.getState();
           return conv.lineKey && referent?.lines.includes(conv.lineKey) ? conv.speaking : null;
-        });
+        }, sitId === "x16-cocos" ? layout => this.cocosShow?.frame(layout, this.rig) ?? false : undefined);
       if (!isCall(session.sit)) this.naturalView = module.bindTownTalk({
         run, zone, host, cast: this.talkCast, people, player: this.player, audio, referent,
         authoredCast: session.sit.npcs, extras: this.extras, layer: this.npcLayer, work: AT_WORK,
@@ -3266,6 +3298,16 @@ export class Game implements GameApi {
   private onSessionEvent(name: string, data: any) {
     showConversationEvent(name, data);
     if (name === "pay") audio.sfx("coin");
+    if (name === "cocos-mission" && this.session?.sit.id === "x16-cocos") this.cueCocosMission(data.phase);
+    if (name === "cocos-show" && this.session?.sit.id === "x16-cocos" && this.zone.id === "town" && THEME.beach?.cocos) {
+      if (data?.phase === "done") { this.cocosShow?.stop(); this.player.root.visible = true; }
+      else {
+        this.cueCocosMission("show");
+        this.player.root.visible = false;
+        this.cocosShow ??= new CocosShow(THEME.beach.cocos);
+        this.cocosShow.cue(this.scene, data.phase, { straw: data?.straw === true, large: data?.large === true }, this.talkNpc?.ch, this.player);
+      }
+    }
     if (name === "taxi-ride" && data?.to) this.pendingRide = { to: data.to, by: "taxi" };
     if (name === "bus-ride" && data?.to) this.pendingRide = { to: data.to, by: "bus" };
     if (name === "go" && data?.zone) this.pendingRide = { to: data.zone, by: "taxi" };
@@ -3302,6 +3344,8 @@ export class Game implements GameApi {
   private pendingRide: { to: string; by: "taxi" | "bus" | "plane" } | null = null;
 
   private endSession(sit: SituationDef, completed: boolean) {
+    const purchase = sit.id === "x16-cocos" && this.session?.conv.s.paid ? this.session.conv.s : undefined;
+    const coconutOrder = purchase && { straw: purchase.straw === true, large: purchase.size === "large" };
     const wasReduced = this.talkCamera?.reducedMotion;
     const reduce = reducedMotion();
     const returnToRuins = this.zone.id === "town" && isRuinsChat(sit.id);
@@ -3321,9 +3365,16 @@ export class Game implements GameApi {
     else if (returnToRuins) this.rig.restoreFollowHandoff(this.screenW, this.screenH);
     // the person stays turned to the player and turns back home in their own time (updateNpcs)
     this.talkNpc = null;
-    if (completed && !this.swimming && !this.rides.riding && !this.modes.active && !this.modes.hasQueued) {
+    this.cocosShow?.stop();
+    if ((completed || coconutOrder) && !this.swimming && !this.rides.riding && !this.modes.active && !this.modes.hasQueued) {
       const kind = keepsakeFor(sit.id);
-      if (kind) this.keepsake.show(this.player.rightHand, kind);
+      if (kind) this.keepsake.show(this.player.rightHand, kind, coconutOrder);
+      if (coconutOrder) {
+        this.coconutCloseUntil = this.t + 2;
+        this.rig.mode = "stage";
+        this.updateCoconutCloseup();
+        this.rig.stageSnap();
+      }
     }
     if (this.pendingRide) { const r = this.pendingRide; this.pendingRide = null; this.ride(r.to, r.by); }
     this.pendingSurf = null;
@@ -3345,6 +3396,32 @@ export class Game implements GameApi {
   }
 
   closeConversation() { this.session?.close(); }
+  private cueCocosMission(phase: CocosMissionPhase) {
+    if (this.session?.sit.id !== "x16-cocos") return;
+    useStore.getState().setConv({
+      checklist: cocosMission(this.session.conv.checklist(), phase, learnerLabel("x16-cocos", "Watch Don Polo")),
+      stepId: phase === "pulp" ? "pulp" : "pay",
+      stepProgress: { step: phase === "pulp" ? 7 : 6, of: 7 },
+    });
+  }
+  private updateCoconutCloseup() {
+    if (!this.coconutCloseUntil) return;
+    if (this.session || this.t >= this.coconutCloseUntil || !this.keepsake.kind) {
+      this.coconutCloseUntil = 0;
+      const reduce = reducedMotion();
+      if (!reduce) this.rig.captureFollowHandoff(this.player.root.position);
+      this.rig.stage = null;
+      this.rig.mode = this.room ? "interior" : "follow";
+      if (reduce) this.rig.snap();
+      else this.rig.restoreFollowHandoff(this.screenW, this.screenH);
+      return;
+    }
+    const look = this.keepsake.focus(new THREE.Vector3());
+    if (!look) return;
+    // View across the walking side: the ray behind the shell falls on paving beyond the cart end.
+    const offset = new THREE.Vector3(1.12, 0.46, 0.10).applyAxisAngle(THREE.Object3D.DEFAULT_UP, this.heading);
+    this.rig.stage = { pos: look.clone().add(offset), look, rate: 12, fov: 45, shiftY: 0 };
+  }
   modeOffer(sitId: string) { return this.modes.offer(sitId); }
   modeFromConversation(id: string) {
     if (!this.modes.queue(id)) return;
@@ -3885,11 +3962,17 @@ export class Game implements GameApi {
     }
   }
 
+  private readonly sunShadowAnchor = new SunShadowAnchor();
+  private readonly snapSunShadow = !(import.meta.env.DEV && typeof window !== "undefined"
+    && new URLSearchParams(window.location?.search ?? "").get("shadow") === "base");
+
   private updateViewLights() {
     const p = this.player.root.position;
     this.sun.position.set(p.x - 40, 70, p.z + 30);
     this.sun.target.position.set(p.x, 0, p.z);
     this.fx?.frame(p, !!this.zone.interior);
+    // Styled rooms can change the light direction, so snap their final light too.
+    if (this.snapSunShadow && this.renderer.shadowMap.enabled) this.sunShadowAnchor.snap(this.sun);
     this.sky.position.copy(this.rig.cam.position);
   }
 
@@ -3929,6 +4012,7 @@ export class Game implements GameApi {
 
   private runFrame() {
     if (this.disposed) return;
+    this.rig?.restoreWalkingLens(); // (rig is absent in the frame-clock test double)
     this.syncSize();
     const w = this.screenW, h = this.screenH;
     if (!w || !h) return;
@@ -3945,6 +4029,7 @@ export class Game implements GameApi {
       this.transitioning = this.frameFade.active;
     }
     if (this.cinema?.active) {
+      this.ads?.cancelReadingView();
       this.ads?.suspendTruck();
       this.cinema.project(this.renderer, w, h, this.wasHidden ? 0 : elapsed);
       if (this.cinema.active) {
@@ -3963,7 +4048,7 @@ export class Game implements GameApi {
       flightAt(THEME.flyover, this.flight.t / FLIGHT_SECONDS, this.rig.stage.pos, this.rig.stage.look);
       if (this.flight.t >= FLIGHT_SECONDS) this.endFlight();
     }
-    const blocked = talking || !!st.hud.panel || !!this.cave?.readerBlocking || this.transitioning || !!this.caveLoading || !!this.flight
+    const blocked = talking || !!this.coconutCloseUntil || !!st.hud.panel || !!this.cave?.readerBlocking || this.transitioning || !!this.caveLoading || !!this.flight
       || (this.modes.world ? radio.store.getState().open : this.modes.modal);
     this.greeting?.pause(blocked || document.hidden);
     const support = this.updatePlayer(dt, blocked, this.transitioning && !this.frameFade.active && !talking && !st.hud.panel && !this.cave?.readerBlocking && !mode);
@@ -3980,6 +4065,7 @@ export class Game implements GameApi {
     // (the open road and the open sea draw their own scenes, at the size syncSize has just applied)
     const roadDrawn = this.road?.render(this.renderer, w, h);
     if (roadDrawn || this.sea?.render(this.renderer, w, h)) {
+      this.ads?.cancelReadingView();
       this.ads?.suspendTruck();
       this.streetLife.observe(this.streetSnapshot());
       this.presentWorld(roadDrawn ? "road" : "sea");
@@ -4002,7 +4088,16 @@ export class Game implements GameApi {
       if (!released && taxiDriver) audio.motor(null);
       else if (!townDriver && (!released || motor && mode?.id !== "taxi")) audio.motor(motor, this.rides.revs);
     }
+    if (this.cocosShow?.root.parent && this.cocosShow.phase === "named" && this.talkNpc) {
+      this.talkNpc.ch.watch = this.learnerAt;
+      this.talkNpc.ch.steady = true;
+    }
+    this.cocosShow?.prepare(dt);
     this.updateNpcs(dt, talking, mode ?? undefined);
+    const cocosPlayback = audio.getState() === "playing" ? audio.visualElapsed() : 0;
+    this.cocosShow?.tick(dt, cocosPlayback > 0 ? cocosPlayback : undefined,
+      audio.getState() === "loading" || audio.getState() === "blocked");
+    this.updateCoconutCloseup();
     if (!this.zone.interior) {
       const driver = riding?.kind === "car" && this.rides.phase === "on" ? riding.m : undefined;
       const taxiHalfWidth = riding && riding === this.taxi?.car ? riding.m.spec.wide : undefined;
@@ -4163,6 +4258,21 @@ export class Game implements GameApi {
       }
     }
     this.rig.presentFollowHandoff(dt, walker, w, h, followFov);
+    if (this.ads) {
+      const stick = this.inputStick();
+      const walkingLens = this.rig.mode === "follow" || this.rig.mode === "interior";
+      const room = this.zone.interior;
+      const shot = this.ads.readingView({ dt, zone: this.zone.id, width: w, height: h, phone: isPhoneDevice(),
+        player: walker, heading: this.heading, scenery: this.zone.group, reduced: reducedMotion(),
+        moving: speed > 0.10 || !!this.autoPath?.length || !!stick.x || !!stick.y || this.rig.dragging ||
+          [...this.keys].some((key) => MOVE_KEY.test(key)),
+        allowed: walkingLens && !riding && !talking && !st.conv.active && !this.modes.engaged && !st.hud.modeScreen &&
+          !st.hud.phoneCard && (!st.hud.panel || st.hud.panel === "ad") && !this.swimming && !this.rides.water?.returning &&
+          !this.hop.air && !this.aloft && !this.flight && !this.transitioning && !this.cave?.readerBlocking &&
+          !this.cenoteTour?.active && !this.seaReturnView && !document.hidden && !radio.store.getState().open,
+        inside: (eye) => room ? Math.abs(eye.x) >= room.w / 2 || Math.abs(eye.z) >= room.d / 2 : !!this.rig.space?.inside(eye) });
+      if (shot) this.rig.presentReadingView(shot.camera, shot.weight, w, h);
+    }
     if (this.pepeDiscovery?.waiting || this.pepeVoice) this.updatePepeDiscovery(dt, ruinsGround === "lawn");
     // Walking clears the player's sightline. The pool stage also clears the nearby selva from the edge of the frame.
     const pp0 = this.player.root.position;
@@ -4186,7 +4296,7 @@ export class Game implements GameApi {
     }
     this.updateViewLights();
     // an illustrated scene covers the view during the conversation: save the phone's battery
-    const covered = this.covered = talking && picturesOn(st.settings) && !!sceneFor(st.conv.sitId, st.conv.hostId);
+    const covered = this.covered = talking && picturesOn(st.settings) && !!sceneDuringLine(st.conv.sitId, st.conv.hostId, st.conv.lineKey);
     this.rides.updateParkingKeys(this.t, !this.zone.interior && !talking && !this.flight && !this.modes.active && !this.transitioning, support);
     if (!covered || this.firstExteriorDraw) {
       this.road?.stage(this.renderer);
@@ -4748,6 +4858,7 @@ export class Game implements GameApi {
         this.ambient.resolvePlayer(p, 0.38); this.ambient.resolvePeople(p, 0.38, true);
         // (the convertibles and their people standing about; swimming, the rocks and the boats at anchor)
         this.rides.resolvePlayer(p, 0.38, this.swimming, this.hop.y);
+        this.zone.colliders.resolveOrientedBoxes(p, 0.38);
         if (p.z < BAY.z0) p.z = BAY.z0;
       }
     }
@@ -5210,7 +5321,8 @@ export class Game implements GameApi {
       for (const n of this.npcs) {
         if (this.poolCompanion(n.id)) continue;
         const d = talkDist(n, p);
-        if (d < TALK_RANGE && d < bd) { bd = d; best = { kind: "npc", id: n.id, label: NPCS[n.id]?.name ?? n.id }; }
+        const range = this.zone.id === "town" && n.id === "st_polo" ? 5 : TALK_RANGE;
+        if (d < range && d < bd) { bd = d; best = { kind: "npc", id: n.id, label: NPCS[n.id]?.name ?? n.id }; }
       }
       // staff with one line to say (across their counter, as a clerk's talk spot is)
       this.staff.forEach((x, i) => {
@@ -5470,6 +5582,7 @@ export class Game implements GameApi {
     this.zoneTimers.clear();
     for (const timer of this.sceneDelays) clearTimeout(timer);
     this.sceneDelays.clear();
+    this.cocosShow?.dispose();
     this.keepsake.dispose();
     this.streetLife?.dispose();
     this.speedFeelLoader?.dispose();

@@ -1,6 +1,7 @@
 import type { AdKind } from "../../content/ads/types";
 
 type GroundPoint = readonly [x: number, z: number];
+type ReadingEye = { distance?: number; eyeHeight?: number; maxAngle?: number };
 
 export interface AdSpot {
   id: string;
@@ -23,6 +24,12 @@ export interface AdSpot {
   wallPaint?: { ink: string; shadow: string };
   /** Angle of the normal approach camera relative to the reading face. */
   viewYaw?: number;
+  /** A closer authored eye for the portrait reading view, measured from the print. */
+  portraitReading?: ReadingEye;
+  portraitWidth?: number;
+  portraitCentered?: boolean;
+  desktopReading?: ReadingEye & { height: number };
+  readingTextWidth?: number;
 }
 
 export const AD_SPOTS: readonly AdSpot[] = [];
