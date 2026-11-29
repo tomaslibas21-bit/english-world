@@ -7,6 +7,7 @@ import { cardKey, useCards } from "../state/cards";
 import { Interlinear } from "./Interlinear";
 import { useTranscriptScroll } from "./conversationScroll";
 import { usePartnerTurnSpace } from "./conversationSplit";
+import { useConversationRows } from "./conversationRows";
 import { PhraseSave } from "./kit/PhraseSave";
 import { NPCS } from "../content/npcs";
 import { PHONE_CALLS } from "../content/phoneCalls";
@@ -93,6 +94,7 @@ export function Conversation() {
 
   usePartnerTurnSpace(scrollRef, conv);
   useTranscriptScroll(scrollRef, conv, settings);
+  useConversationRows(scrollRef, conv, settings);
   useEffect(() => { if (conv.typing && conv.phase === "you") inputRef.current?.focus(); }, [conv.typing, conv.phase]);
   // half-typed text doesn't carry over into the next conversation
   useEffect(() => { setTyped(""); }, [conv.sitId, conv.active]);
@@ -201,12 +203,8 @@ export function Conversation() {
           : <Line key={grp[0].id} l={grp[0]} speaking={conv.speaking === grp[0].id} lt={settings.lt || !!conv.reveal[grp[0].id]} ipa={settings.ipa} nat={settings.ltNatural || !!conv.reveal[grp[0].id]} />)}
         {conv.note && <div className="msg note"><div className="bubble"><Icon name="note" size={22} className="note-ico" /><span>{conv.note.en}</span></div></div>}
       </div>
-      <button type="button" className="btn soft transcript-more" hidden aria-controls="conversation-transcript"
-        onClick={() => {
-          const box = scrollRef.current;
-          if (box) box.scrollBy({ top: Math.max(40, box.clientHeight - 40), behavior: "auto" });
-        }}>
-        Daugiau<Icon name="chevronDown" size={18} />
+      <button type="button" className="btn soft transcript-more" hidden aria-controls="conversation-transcript">
+        Rodyti visą tekstą ↓
       </button>
 
       {conv.phase !== "ended" ? (
@@ -252,6 +250,10 @@ export function Conversation() {
 
           {!(turn.moved && !conv.guideHidden) && <Hints sit={sit} formal={formal} gender={gender} />}
           </div>
+          <button type="button" className="btn soft choices-more" hidden aria-controls="conversation-choices">
+            <span className="choices-show-label">Rodyti atsakymus ↓</span>
+            <span className="choices-more-label">Daugiau atsakymų ↓</span>
+          </button>
 
           <div className="yt-bottom">
           <div className="inputbar">
