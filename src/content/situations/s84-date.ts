@@ -1574,9 +1574,9 @@ export const date: SituationDef = {
     ...eveningLines,
     // hello
     open_late: [
-      t("Hi! | Sorry | I'm | late! | I | turned | left | instead of | right!", "Labas! | Atsiprašau, | aš esu | {m:pavėlavęs|f:pavėlavusi}! | Aš | pasukau | į kairę | o ne | į dešinę!",
+      t("Hi! | Sorry | I'm | late! | I | turned | left | instead of | right!", "Labas! | Atsiprašau, | aš esu | {sm:pavėlavęs|sf:pavėlavusi}! | Aš | pasukau | į kairę | o ne | į dešinę!",
         "Labas! Atsiprašau, kad vėluoju! Pasukau į kairę, o ne į dešinę!", { flags: { 2: "“’m” (am) has no separate word: Lithuanian uses the verb vėluoju for “be late”." } }),
-      t("Hey! | So | sorry | I'm | late! | Parking | was | a | nightmare.", "Labas! | Labai | atsiprašau, | aš esu | {m:pavėlavęs|f:pavėlavusi}! | Parkavimas | buvo | — | košmaras.",
+      t("Hey! | So | sorry | I'm | late! | Parking | was | a | nightmare.", "Labas! | Labai | atsiprašau, | aš esu | {sm:pavėlavęs|sf:pavėlavusi}! | Parkavimas | buvo | — | košmaras.",
         "Labas! Labai atsiprašau, kad vėluoju! Rasti vietą mašinai buvo tikras košmaras.", { flags: { 3: "“’m” (am) has no separate word: Lithuanian uses the verb vėluoju for “be late”." } }),
     ],
     open_early: [

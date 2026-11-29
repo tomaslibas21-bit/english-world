@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { date } from "../src/content/situations/s84-date";
+import { compose } from "../src/convo/compose";
+import { NPCS } from "../src/content/npcs";
 import { playSim } from "../tools/sim-play";
 
 const auto = date.sims!.find(({ name }) => name.startsWith("friendly date:"))!.auto!;
@@ -18,6 +20,15 @@ function lines(run: ReturnType<typeof play>) {
 }
 
 describe("s84 first date", () => {
+  it.each([["sam", "f", "pavėlavęs!"], ["emma", "m", "pavėlavusi!"]] as const)(
+    "uses %s's gender for both late openings with a %s learner", (npc, addressee, gloss) => {
+      for (const line of date.lines!.open_late as import("../src/content/types").SentSrc[]) {
+        const sentence = compose(line, {}, { look: () => undefined, addressee, speaker: NPCS[npc].gender });
+        expect(sentence.units.find((unit) => unit.en === "late!")?.lt).toBe(gloss);
+      }
+    },
+  );
+
   it("draws three topics, one mishap and two distinct spicy questions on every visit", () => {
     for (const [seed, who] of [[1, "emma"], [3, "sam"], [7, "emma"], [12, "sam"]] as const) {
       const run = play({}, {}, seed, who);

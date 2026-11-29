@@ -148,10 +148,11 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
   label.current = moreTextLabel;
   useLayoutEffect(() => {
     const transcript = ref.current;
-    const panel = transcript?.parentElement;
+    const readingBox = transcript?.parentElement;
+    const panel = readingBox?.classList?.contains("transcript-window") ? readingBox.parentElement : readingBox;
     const choices = panel?.querySelector<HTMLElement>(".yt-scroll");
-    const moreText = panel?.querySelector<HTMLButtonElement>(":scope > .transcript-more");
-    const tail = panel?.querySelector<HTMLElement>(":scope > .transcript-tail");
+    const moreText = readingBox?.querySelector<HTMLButtonElement>(":scope > .transcript-more");
+    const tail = readingBox?.querySelector<HTMLElement>(":scope > .transcript-tail");
     const moreReplies = panel?.querySelector<HTMLButtonElement>(".choices-more");
     const earlierReplies = panel?.querySelector<HTMLButtonElement>(".choices-earlier");
     if (!transcript || !panel || !conv.active || conv.introOpen || !moreText) return;
@@ -168,7 +169,7 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
       const origin = parent.getBoundingClientRect();
       button.style.left = `${view.left - origin.left - parent.clientLeft}px`;
       button.style.width = `${box.clientWidth}px`;
-      button.style.top = `${view.top - origin.top - parent.clientTop + cut}px`;
+      button.style.top = `${Math.ceil(view.top - origin.top - parent.clientTop + cut)}px`;
     };
     const clip = (box: HTMLElement, window: ReturnType<typeof snapCompleteRows>) => {
       box.style.setProperty("--complete-row-top", `${window.top}px`);
@@ -194,31 +195,36 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
           }
         }
       }
-      const showTail = !!tail && (textWindow.more || panel.hasAttribute("data-tail-visible")) && !openedText && conv.transcript.at(-1)?.who === "npc";
-      panel.toggleAttribute("data-tail-visible", showTail);
+      // The excerpt replaces the last sentence in the preview. The full turn stays in the transcript
+      // for expansion and replay. Reserve both cue rows before painting any of the transcript.
+      const lastTurn = Array.from(transcript.querySelectorAll<HTMLElement>(":scope > .msg.npc")).at(-1);
+      const lastUnits = lastTurn && Array.from(lastTurn.querySelectorAll<HTMLElement>(".il")).at(-1);
+      const sentenceUnits = lastUnits ? Array.from(lastUnits.querySelectorAll<HTMLElement>(":scope > .u")) : [];
+      let excerptStart = 0;
+      for (let i = 0; i < sentenceUnits.length - 1; i++) {
+        if (endsSentence(sentenceUnits[i].querySelector(".en")?.firstChild?.textContent ?? "")) excerptStart = i + 1;
+      }
+      const excerpt = new Set(sentenceUnits.slice(excerptStart));
+      const controlHeight = Math.ceil(moreText.getBoundingClientRect().height);
+      const showTail = !!tail && textWindow.more && !openedText && sentenceUnits.length > 0
+        && transcript.clientHeight >= controlHeight + 44;
       if (tail) {
         tail.hidden = !showTail;
         if (showTail) {
-          tail.style.width = `${transcript.clientWidth}px`;
-          tail.style.maxHeight = "none";
-          const naturalHeight = Math.ceil(tail.getBoundingClientRect().height);
-          const openingRow = textRows.find((row) => row.unit && row.top >= 0);
-          const contextHeight = naturalHeight + 44 + Math.ceil(openingRow?.bottom ?? 0);
-          transcript.style.setProperty("--partner-context-min", `${contextHeight}px`);
-          if (tail.dataset.contextHeight !== String(contextHeight)) {
-            tail.dataset.contextHeight = String(contextHeight);
-            transcript.dispatchEvent(new Event("conversation-tail-size"));
+          for (const unit of excerpt) {
+            unit.setAttribute("data-after-preview", "");
+            hiddenWords.add(unit);
           }
-          tail.style.maxHeight = `${Math.max(0, transcript.clientHeight - 44)}px`;
-          for (const word of hiddenWords) word.removeAttribute("data-after-preview");
-          hiddenWords.clear();
-          const tailHeight = tail.getBoundingClientRect().height;
-          textWindow = snapCompleteRows(Math.max(0, transcript.clientHeight - tailHeight), textRows,
-            Math.max(44, moreText.getBoundingClientRect().height), true);
-          place(tail, transcript, textWindow.bottom + Math.max(44, moreText.getBoundingClientRect().height));
+          place(tail, transcript, 0);
+          tail.style.maxHeight = `${Math.max(0, transcript.clientHeight - controlHeight)}px`;
+          const height = Math.ceil(tail.getBoundingClientRect().height);
+          const excerptTop = Math.floor(textRows.find((row) => row.unit && excerpt.has(row.unit))?.top ?? Infinity);
+          const previewHeight = Math.max(0, Math.min(transcript.clientHeight - controlHeight - height, excerptTop));
+          textWindow = snapCompleteRows(previewHeight, textRows, 0, true);
+          place(tail, transcript, Math.ceil(textWindow.bottom) + controlHeight);
         }
       }
-      moreText.hidden = !textWindow.more || !transcript.clientHeight;
+      moreText.hidden = !textWindow.more || transcript.clientHeight < controlHeight;
       if (!moreText.hidden && label.current) {
         // Say how much is still to read: sentences with any word below the window or held back after the preview.
         const viewTop = transcript.getBoundingClientRect().top + transcript.clientTop;
@@ -228,14 +234,7 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
             hidden: unit.hasAttribute("data-after-preview")
               || Array.from(unit.getClientRects()).some((rect) => rect.bottom - viewTop > textWindow.bottom + 0.5),
           })));
-        if (showTail) {
-          const lastLine = lines.at(-1);
-          if (lastLine) {
-            let start = 0;
-            for (let i = 0; i < lastLine.length - 1; i++) if (endsSentence(lastLine[i].word)) start = i + 1;
-            for (const unit of lastLine.slice(start)) unit.hidden = false;
-          }
-        }
+        if (showTail) for (const unit of lines.at(-1)?.slice(excerptStart) ?? []) unit.hidden = false;
         const text = label.current(hiddenSentences(lines));
         if (moreText.textContent !== text) moreText.textContent = text;
       }
@@ -270,13 +269,19 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
         }
         place(moreReplies, choices, 0);
         moreReplies.hidden = false;
-        const snapped = snapCompleteRows(Math.max(0, choices.clientHeight - earlierHeight),
+        const available = Math.max(0, choices.clientHeight - earlierHeight);
+        const cueHeight = Math.ceil(moreReplies.getBoundingClientRect().height);
+        const snapped = snapCompleteRows(available,
           rows.map((r) => ({ top: r.top - earlierHeight, bottom: r.bottom - earlierHeight })),
-          Math.max(44, moreReplies.getBoundingClientRect().height), false, 0, true);
+          cueHeight, false, 0, true);
         replyWindow = { ...snapped, top: snapped.top + earlierHeight, bottom: snapped.bottom + earlierHeight };
         moreReplies.toggleAttribute("data-empty", replyWindow.complete === 0);
-        moreReplies.hidden = !replyWindow.more || !rows.length || conv.phase !== "you";
-        clip(choices, rows.length ? replyWindow : { ...replyWindow, top: 0, bottom: choices.clientHeight });
+        // In the smallest keyboard viewport, give the scrollport to the reply itself.
+        const completeWithoutCue = rows.some((row) => row.top >= earlierHeight && row.bottom <= choices.clientHeight);
+        const nativeScroll = available < cueHeight || (!replyWindow.complete && (browsing || completeWithoutCue));
+        moreReplies.hidden = nativeScroll || !replyWindow.more || !rows.length || conv.phase !== "you"
+          || Math.ceil(replyWindow.bottom) + cueHeight > choices.clientHeight;
+        clip(choices, rows.length && !nativeScroll ? replyWindow : { ...replyWindow, top: 0, bottom: choices.clientHeight });
         place(moreReplies, choices, replyWindow.bottom);
         choicesEnd = { height: choices.clientHeight, atEnd: browsing && choices.scrollTop > 0
           && choices.scrollTop >= choices.scrollHeight - choices.clientHeight - 1 };
@@ -292,7 +297,7 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
       frame = requestAnimationFrame(() => { frame = undefined; update(); });
     };
     const revealText = () => {
-      const sentenceRow = hiddenWords.size ? textWindow.rows.find((r) => r.bottom === textWindow.bottom) : undefined;
+      const sentenceRow = textWindow.sentenceEndIndex !== undefined ? textWindow.rows.find((r) => r.bottom === textWindow.bottom) : undefined;
       openedText = true;
       if (panel.hasAttribute("data-choice-reading")) {
         transcript.dispatchEvent(new Event("conversation-show-transcript"));
@@ -383,11 +388,9 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
       }
       moreText.hidden = true;
       if (tail) tail.hidden = true;
-      panel.removeAttribute("data-tail-visible");
-      transcript.style.removeProperty("--partner-context-min");
       if (moreReplies) moreReplies.hidden = true;
       if (earlierReplies) earlierReplies.hidden = true;
     };
   }, [ref, conv.active, conv.introOpen, conv.phase, conv.run, lastId,
-    settings.lt, settings.ipa, settings.ltNatural, settings.sayLt, settings.sayIpa, settings.textSize]);
+    settings.lt, settings.ipa, settings.ltNatural, settings.sayLt, settings.sayIpa, settings.textSize, conv.typing]);
 }

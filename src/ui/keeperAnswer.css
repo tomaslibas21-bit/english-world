@@ -10,7 +10,7 @@
 
 @media (width > 900px) and (height > 520px) {
   /* Leave room for both model answers above the open typing form. */
-  .convo:has([data-keeper-answer]):has(.yt-bottom > .typebox) > .transcript {
+  .convo:has([data-keeper-answer]):has(.yt-bottom > .typebox) > .transcript-window {
     min-height: 20%;
   }
 
@@ -22,7 +22,7 @@
 @media (max-width: 900px) and (orientation: portrait) and (height > 700px) {
   /* An upright phone without a recognizer keeps the typing form open under the answers: the transcript gives up
      a little height so both model answers and their actions show above it (390x844: 28 px short before). */
-  .convo:has([data-keeper-answer]):has(.yt-bottom > .typebox) > .transcript {
+  .convo:has([data-keeper-answer]):has(.yt-bottom > .typebox) > .transcript-window {
     flex-basis: 18%;
   }
 }

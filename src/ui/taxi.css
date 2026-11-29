@@ -53,31 +53,28 @@
   pointer-events: auto; touch-action: manipulation;
 }
 .taxi-route .kit-feedback { order: 2; }
-/* Scroll only the transcript, leaving the caption tools and replay row outside it.
-   The solid layers scroll out of view to reveal a shadow at each clipped edge. */
+/* The route and caption controls stay outside the taxi transcript scrollport. */
+.taxi-line .npc-caption-reading { flex: 1 1 0; min-width: 0; }
 .taxi-line .npc-caption-scroll {
-  --taxi-scroll-shadow: color-mix(in srgb, var(--ink) 26%, transparent);
-  flex: 1;
-  min-width: 0;
   max-height: var(--taxi-caption-height);
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
   scrollbar-width: thin;
   scrollbar-color: var(--ink-soft) transparent;
-  background:
-    linear-gradient(var(--panel-solid) 75%, transparent) top / 100% 18px local,
-    linear-gradient(transparent, var(--panel-solid) 25%) bottom / 100% 18px local,
-    linear-gradient(var(--taxi-scroll-shadow), transparent) top / 100% 12px scroll,
-    linear-gradient(transparent, var(--taxi-scroll-shadow)) bottom / 100% 12px scroll;
-  background-repeat: no-repeat;
+  padding-bottom: 2px;
 }
-.taxi-line .npc-caption-scroll .npc-caption-text { width: 100%; }
+.taxi-line .npc-caption-reading[data-more-below] .npc-caption-scroll { scroll-padding-bottom: 34px; }
+.taxi-line .npc-caption-scroll .npc-caption-text { width: 100%; padding-bottom: 9px; }
+.taxi-line .npc-caption-reading:has(.npc-caption-scroll:focus-visible) { outline: 2px solid var(--focus); }
 @media (max-width: 600px) and (orientation: portrait) {
-  /* Reserve the cue tools, the next action and the driving controls below it. */
   .taxi-cue {
-    --taxi-caption-height: clamp(44px, calc(100dvh - 300px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 45dvh);
+    --taxi-caption-height: min(calc(45dvh - 44px), max(100px, calc(100dvh - 350px)));
+    top: calc(max(10px, env(safe-area-inset-top)) + 50px);
   }
+  .taxi-line .npc-caption.phrase-save-row { display: flex; flex-wrap: wrap; justify-content: flex-start; }
+  .taxi-line .npc-caption-reading { flex: 0 0 100%; width: 100%; }
+  .taxi-line .npc-caption-tools { flex-direction: row; }
 }
 .taxi-turn small { display: block; color: var(--ink-soft); }
 .taxi-action {
@@ -107,7 +104,7 @@
   to { opacity: 1; transform: translateY(0); }
 }
 @media (max-width: 600px) {
-  .taxi-instruction { max-width: min(385px, calc(100% - 128px - env(safe-area-inset-left) - env(safe-area-inset-right))); }
+  .taxi-instruction { max-width: min(385px, calc(100% - 70px - env(safe-area-inset-left) - env(safe-area-inset-right))); }
   .taxi-action { padding-inline: 12px; }
 }
 @media (orientation: landscape) and (max-height: 520px) {

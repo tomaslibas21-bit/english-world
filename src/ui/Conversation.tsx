@@ -69,6 +69,7 @@ export function Conversation() {
   const setConv = useStore((s) => s.setConv);
   const sit = getSituation(conv.sitId);
   const npc = NPCS[conv.npcId];
+  const panelRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [typed, setTyped] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -101,7 +102,26 @@ export function Conversation() {
   usePartnerTurnSpace(scrollRef, conv);
   useTranscriptScroll(scrollRef, conv, settings);
   useConversationRows(scrollRef, conv, settings, moreTextLabel);
-  useEffect(() => { if (conv.typing && conv.phase === "you") inputRef.current?.focus(); }, [conv.typing, conv.phase]);
+  useEffect(() => { if (conv.typing && conv.phase === "you") inputRef.current?.focus({ preventScroll: true }); }, [conv.typing, conv.phase]);
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const viewport = window.visualViewport;
+    if (!conv.active || !panel || !viewport) return;
+    const fitKeyboard = () => {
+      const inset = viewport.scale === 1 ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
+      panel.toggleAttribute("data-keyboard", inset > 0);
+      panel.style.setProperty("--convo-keyboard-inset", `${inset}px`);
+    };
+    fitKeyboard();
+    viewport.addEventListener("resize", fitKeyboard);
+    viewport.addEventListener("scroll", fitKeyboard);
+    return () => {
+      viewport.removeEventListener("resize", fitKeyboard);
+      viewport.removeEventListener("scroll", fitKeyboard);
+      panel.removeAttribute("data-keyboard");
+      panel.style.removeProperty("--convo-keyboard-inset");
+    };
+  }, [conv.active]);
   // half-typed text doesn't carry over into the next conversation
   useEffect(() => { setTyped(""); }, [conv.sitId, conv.active]);
   // Reveal each attempt's explanation in its own scroller, even when there are no suggestions.
@@ -172,7 +192,7 @@ export function Conversation() {
   const livePhone = townPhone && conv.phase !== "ended";
   return (
     <>
-    <div className="convo" data-pad-scope="convo" data-pad-phase={conv.phase} data-phase={conv.phase} data-call-opening={openingCall || undefined} role="dialog" aria-label={`Pokalbis: ${npc?.name ?? ""}`}>
+    <div ref={panelRef} className="convo" data-pad-scope="convo" data-pad-phase={conv.phase} data-phase={conv.phase} data-call-opening={openingCall || undefined} role="dialog" aria-label={`Pokalbis: ${npc?.name ?? ""}`}>
       <div className="convo-tools">
       {townPhone && <PhoneCallHeader key={conv.run} />}
       <div className="convo-head">
@@ -202,6 +222,7 @@ export function Conversation() {
       </div>
 
       {!conv.introOpen && <>
+      <div className="transcript-window">
       <div className="transcript" id="conversation-transcript" ref={scrollRef} aria-live="polite">
         {conv.transcript.length === 0 && <div style={{ color: "var(--ink-faint)", textAlign: "center", marginTop: 20 }}>…</div>}
         {groupLines(conv.transcript).map((grp) => grp.length > 1
@@ -218,6 +239,8 @@ export function Conversation() {
           source={{ situationId: sit.id, speakerId: conv.transcript.at(-1)?.npc }} />
       </div>}
 
+      </div>
+
       {conv.phase !== "ended" ? (
         <div className="yourturn">
           <div className={"yt-title phase-" + conv.phase}>
@@ -232,6 +255,7 @@ export function Conversation() {
               )}
             </div>
           </div>
+          <div className="choices-window">
           <div className="yt-scroll" id="conversation-choices">
 
           {pendingChoices && <div className="miss-box speech-confirm" ref={recoveryRef}>
@@ -264,6 +288,8 @@ export function Conversation() {
             <span className="choices-show-label">Rodyti atsakymus ↓</span>
             <span className="choices-more-label">Daugiau atsakymų ↓</span>
           </button>
+
+          </div>
 
           <div className="yt-bottom">
           <div className="inputbar">

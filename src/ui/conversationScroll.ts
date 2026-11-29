@@ -45,7 +45,8 @@ export function useTranscriptScroll(
     if (!transcript) return;
     if (positionKey.current !== partnerKey || !partnerLast) transcript.removeAttribute("data-reading-position");
     positionKey.current = partnerKey;
-    const container = transcript.parentElement;
+    const readingBox = transcript.parentElement;
+    const container = readingBox?.classList?.contains("transcript-window") ? readingBox.parentElement : readingBox;
     if (glossesChanged && !container?.hasAttribute("data-choice-reading")) {
       transcript.removeAttribute("data-reading-position");
     }
@@ -120,5 +121,5 @@ export function useTranscriptScroll(
       transcript.style.removeProperty("--transcript-tail-space");
       if (frame !== undefined) cancelAnimationFrame(frame);
     };
-  }, [ref, run, introOpen, note, reveal, lastId, partnerLast, glosses, instant, ended, conv.active, conv.phase, partnerKey]);
+  }, [ref, run, introOpen, note, reveal, lastId, partnerLast, glosses, instant, ended, conv.active, conv.phase, conv.typing, partnerKey]);
 }
