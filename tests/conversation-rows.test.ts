@@ -22,6 +22,14 @@ describe("complete reading rows", () => {
     expect(result.complete).toBe(2);
   });
 
+  it("ends a folded phone excerpt at the last complete sentence, however far up", () => {
+    const result = snapCompleteRows(300, [
+      { top: 4, bottom: 70, sentenceEnd: true }, { top: 78, bottom: 150 }, { top: 158, bottom: 230 }, { top: 238, bottom: 310 },
+    ], 44, false, Number.POSITIVE_INFINITY);
+    expect(result.sentenceEndIndex).toBe(0);
+    expect(result.bottom).toBe(70);
+  });
+
   it("never accepts a row even a fraction below the boundary", () => {
     const result = snapCompleteRows(200, [{ top: 4, bottom: 70.25 }, { top: 78, bottom: 156.125 }, { top: 164, bottom: 230 }]);
     expect(result.bottom).toBe(70.25); // 156.125 cannot fit above the 44px control.

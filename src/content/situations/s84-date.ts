@@ -1575,9 +1575,9 @@ export const date: SituationDef = {
     // hello
     open_late: [
       t("Hi! | Sorry | I'm | late! | I | turned | left | instead of | right!", "Labas! | Atsiprašau, | aš esu | {sm:pavėlavęs|sf:pavėlavusi}! | Aš | pasukau | į kairę | o ne | į dešinę!",
-        "Labas! Atsiprašau, kad vėluoju! Pasukau į kairę, o ne į dešinę!", { flags: { 2: "“’m” (am) has no separate word: Lithuanian uses the verb vėluoju for “be late”." } }),
+        "Labas! Atsiprašau, kad vėluoju! Pasukau į kairę, o ne į dešinę!", { flags: { 2: "Word for word “aš esu” (I am); natural Lithuanian says “I'm late” with one verb: vėluoju." } }),
       t("Hey! | So | sorry | I'm | late! | Parking | was | a | nightmare.", "Labas! | Labai | atsiprašau, | aš esu | {sm:pavėlavęs|sf:pavėlavusi}! | Parkavimas | buvo | — | košmaras.",
-        "Labas! Labai atsiprašau, kad vėluoju! Rasti vietą mašinai buvo tikras košmaras.", { flags: { 3: "“’m” (am) has no separate word: Lithuanian uses the verb vėluoju for “be late”." } }),
+        "Labas! Labai atsiprašau, kad vėluoju! Rasti vietą mašinai buvo tikras košmaras.", { flags: { 3: "Word for word “aš esu” (I am); natural Lithuanian says “I'm late” with one verb: vėluoju." } }),
     ],
     open_early: [
       t("Hi! | There you are! | Wow, | you | look | great!", "Labas! | Štai ir tu! | Oho, | tu | atrodai | puikiai!", "Labas! Štai ir tu! Oho, puikiai atrodai!"),
@@ -1929,7 +1929,7 @@ export const date: SituationDef = {
       items: [
         { id: "cm_you_too", s: t("Thanks! | You | too!", "Ačiū! | Tu | irgi!", "Ačiū! Tu irgi!") },
         { id: "gr_sorry_late", s: t("Sorry | I'm | late!", "Atsiprašau, | aš esu | {m:pavėlavęs|f:pavėlavusi}!", "Atsiprašau, kad vėluoju!",
-          { flags: { 1: "“’m” (am) has no separate word: Lithuanian uses the verb vėluoju for “be late”." } }) },
+          { flags: { 1: "Word for word “aš esu” (I am); natural Lithuanian says “I'm late” with one verb: vėluoju." } }) },
         { id: "gr_nice_too", s: t("Hi! | Nice | to | meet | you!", "Labas! | Malonu | — | susipažinti | su tavimi!", "Labas! Malonu susipažinti!") },
       ],
     },

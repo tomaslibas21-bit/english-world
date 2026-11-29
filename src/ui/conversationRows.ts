@@ -186,7 +186,9 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
       moreText.hidden = false;
       textWindow = snapCompleteRows(transcript.clientHeight, textRows,
         Math.max(44, moreText.getBoundingClientRect().height), browsing,
-        !openedText && window.matchMedia(PORTRAIT_PHONE).matches ? 40 : 0);
+        // On a phone the folded excerpt ends at the last complete sentence in view, never mid-sentence
+        // (the question being answered is shown again below the cue).
+        !openedText && window.matchMedia(PORTRAIT_PHONE).matches ? Number.POSITIVE_INFINITY : 0);
       if (textWindow.sentenceEndIndex !== undefined) {
         for (const row of textRows.slice(textWindow.sentenceEndIndex + 1)) {
           if (row.unit && row.top < textWindow.bottom) {

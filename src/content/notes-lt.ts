@@ -258,7 +258,7 @@ export const NOTES_LT: Record<string, string> = {
   "“'d” (would) is carried by the conditional ending of the verb (linked to the next unit).": "„'d“ (would) perteikia veiksmažodžio tariamosios nuosakos galūnė (susieta su kitu žodžiu).",
   "Locative: the ending of pirmame aukšte carries “on” (C-CASE-DASH).": "Vietininkas: „on“ perteikia pirmame aukšte galūnė.",
   "“down” (turn … down): the prefix pa- of patildyti carries it.": "„down“ (turn … down) perteikia veiksmažodžio patildyti priešdėlis pa-.",
-  "“’m” (am) has no separate word: Lithuanian uses the verb vėluoju for “be late”.": "„’m“ (am) atskiro žodžio neturi: „be late“ lietuviškai yra vienas veiksmažodis – vėluoju.",
+  "Word for word “aš esu” (I am); natural Lithuanian says “I'm late” with one verb: vėluoju.": "Pažodžiui „aš esu“ (I am); natūraliai „I'm late“ lietuviškai sakome vienu veiksmažodžiu – vėluoju.",
   "Question “do” has no Lithuanian word (linked to “like”).": "Klausiamasis „do“ lietuviškai atskiro žodžio neturi (susieta su „like“).",
   "Elliptical “will”: Lithuanian repeats the verb (parašysiu).": "Sutrumpintas „will“: lietuviškai kartojamas veiksmažodis (parašysiu).",
   "“go” (here you go): štai tau hands it over.": "„go“ (here you go): daiktą paduoda štai tau.",
