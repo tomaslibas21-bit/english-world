@@ -263,15 +263,21 @@ export const allHeard = (byChamber: string[][], heard: readonly string[]) => { c
 /** The phrases the stones speak: the learner's own (their phrasebook, the ones said last and most first), then the
  *  greetings everyone starts with, each once, only those that have a recording (`has`), and none too long to say back.
  *  Stable for the same phrasebook: the stones keep their phrases from visit to visit. */
-export function pickPhrases(book: (Phrase & { count: number; last: number })[], starters: Phrase[], n: number, has: (en: string) => boolean): Phrase[] {
+export function pickPhrases(book: (Phrase & { count: number; last: number })[], starters: Phrase[], n: number, has: (en: string) => boolean, glossSources = starters): Phrase[] {
   const key = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, "").trim();
+  const authored = new Map<string, NonNullable<Phrase["s"]>>();
+  for (const p of glossSources) {
+    if (p.s?.units.some((unit) => unit.lt.trim()) && !authored.has(key(p.en))) authored.set(key(p.en), p.s);
+  }
   const seen = new Set<string>(), out: Phrase[] = [];
   const take = (p: Phrase) => {
     const k = key(p.en), words = k.split(/\s+/).length;
     if (!k || seen.has(k) || words > 9 || p.en.length > 60 || !p.lt.trim() || /[{}|]/.test(p.en) || !has(p.en)) return;
     seen.add(k);
+    const match = authored.get(k);
+    const s = p.s?.units.some((unit) => unit.lt.trim()) ? p.s : match ?? p.s;
     out.push({ en: p.en, lt: p.lt, ...(p.sitId && { sitId: p.sitId }),
-      ...(p.s && { s: { ...p.s, nat: p.lt } }) });
+      ...(s && { s: { ...s, en: p.en, say: p.s?.say ?? (p.en === s.en ? s.say : p.en), nat: p.lt } }) });
   };
   for (const p of [...book].sort((a, b) => b.last - a.last || b.count - a.count)) { if (out.length >= n) break; take(p); }
   for (const p of starters) { if (out.length >= n) break; take(p); }

@@ -28,6 +28,7 @@ import { ScoreCard, ScoreNumber } from "./ScoreCard";
 import "./wordGates.css";
 
 const km = new Intl.NumberFormat(HL, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const noCueSubscription = () => () => {};
 const clockText = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
 type CueWords = Record<"title" | "time" | "streak" | "right" | "wrong" | "gap" | "hear" | "hint" | "replay" | "town", string>;
@@ -210,6 +211,9 @@ export function WordGateHeader({ game, cue, phrases, sayIt, words, prompt, feedb
   extraButton?: ReactNode; extraMeter?: ReactNode; questionSlot?: ReactNode; progressLine?: ReactNode; timerMark?: ReactNode;
 }) {
   const title = L(words.title);
+  const playbackFailed = useSyncExternalStore(cue?.subscribe ?? noCueSubscription,
+    () => cue?.playbackFailed ?? false, () => cue?.playbackFailed ?? false);
+  const writtenWord = playbackFailed && prompt && !prompt.phrase && !prompt.gap ? prompt.word.en : undefined;
   const showTargets = !!prompt && (!!prompt.phrase || (!!prompt.gap && !feedback));
   const entries = useMemo(() => prompt && showTargets ? gateOptions(prompt, title) : undefined, [prompt, showTargets, title]);
   const [compactHint, setCompactHint] = useState(false);
@@ -241,8 +245,9 @@ export function WordGateHeader({ game, cue, phrases, sayIt, words, prompt, feedb
       {(phrases || feedback) && <GateFeedbackLine mode={game} feedback={feedback} words={words} cue={cue} phrases={phrases} />}
       {questionSlot ?? (!feedback && prompt && <div className={`road-cue${prompt.phrase ? " phrase-cue" : ""}`}>
         <div className="road-question">
-          <div className="gate-question-copy">
-            <strong>{prompt.phrase?.p ?? L(prompt.gap ? words.gap : words.hear)}</strong>
+          <div className="gate-question-copy" aria-live="polite">
+            {writtenWord ? <strong lang={TL} data-gate-word-fallback>{writtenWord}</strong>
+              : <strong>{prompt.phrase?.p ?? L(prompt.gap ? words.gap : words.hear)}</strong>}
           </div>
           {!prompt.gap && <button className="road-icon road-replay" aria-label={L(words.replay)} title={L(words.replay)} onClick={replay}><Icon name="speaker" size={21} /></button>}
           <SayIt game={game} cue={sayIt} feedback={compactHint ? { tip: L(GATE_SAY_IT_MESSAGES.tip), miss: L(GATE_SAY_IT_MESSAGES.miss) } : undefined} />

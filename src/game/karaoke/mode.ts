@@ -14,6 +14,9 @@ import { reducedMotion } from "../quality";
 import { richMiniGame, SIDEWAYS_PHONE } from "../kit/miniGameFeel";
 import { KaraokeMicrophone } from "./microphone";
 
+const DESKTOP_STAGE = "(min-width: 900px) and (min-height: 521px)";
+const desktopStage = () => typeof matchMedia !== "undefined" && matchMedia(DESKTOP_STAGE).matches;
+
 interface CafeHost {
   room(): THREE.Group | null;
   audience(): GameCharacter[];
@@ -194,7 +197,7 @@ export class KaraokeMode implements GameMode {
     this.lamp = karaokeLamp(room);
     this.docked = room.getObjectByName("karaoke-docked-mic");
     if (this.docked) { this.dockedVisible = this.docked.visible; this.docked.visible = false; }
-    this.host.rig.stage = karaokeShot(this.host.rig.cam.aspect, richMiniGame() && this.cafe.audience().length > 0);
+    this.host.rig.stage = karaokeShot(this.host.rig.cam.aspect, richMiniGame() && this.cafe.audience().length > 0, desktopStage());
     this.host.rig.cam.zoom = 1;
     this.host.rig.cam.updateProjectionMatrix();
     this.host.rig.mode = "stage";
@@ -288,17 +291,18 @@ export class KaraokeMode implements GameMode {
     if (glow !== this.lampStrength) { this.lampStrength = glow; this.lamp?.(glow); }
     const rig = this.host.rig, shot = rig.stage!;
     const previousX = shot.pos.x, previousZ = shot.pos.z;
-    aimKaraokeShot(shot, rig.cam.aspect, rich && guests.length > 0, rich && ended ? this.finishGuest : undefined);
+    aimKaraokeShot(shot, rig.cam.aspect, rich && guests.length > 0, rich && ended ? this.finishGuest : undefined, !ended && desktopStage());
     if (reduced && (shot.pos.x !== previousX || shot.pos.z !== previousZ)) {
       this.host.rig.stageSnap(); this.host.rig.applyPose(); this.host.rig.cam.updateMatrixWorld(true);
     }
   }
 
   /** Keep the face below the real title at large text sizes; the lyric card owns the lower picture. */
-  frameView(w: number, h: number, headerBottom = 0) {
+  frameView(w: number, h: number, headerBottom = 0, readerLeft?: number) {
     const sideways = typeof matchMedia === "undefined" ? w > h && h <= 520 : matchMedia(SIDEWAYS_PHONE).matches;
-    // Centre the singer in La Ceiba's left 39% beside the lyric sheet and transport.
-    const shiftX = sideways ? w * (EDITION.id === "es" && w >= 700 ? 0.305 : 0.2) : 0, shiftY = sideways ? 0 : h * 0.06;
+    const beside = w >= 900 && h > 520 && !!this.take && this.take.store.getState().status !== "ended";
+    const shiftX = beside ? (w - (readerLeft ?? w * 0.49)) / 2 : sideways ? w * (EDITION.id === "es" && w >= 700 ? 0.305 : 0.2) : 0;
+    const shiftY = sideways || beside ? 0 : h * 0.06;
     const rig = this.host.rig;
     rig.applyViewShift(w, h, shiftX, shiftY);
     rig.cam.updateMatrixWorld(true);

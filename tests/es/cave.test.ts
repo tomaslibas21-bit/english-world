@@ -232,6 +232,24 @@ describe("live glyph openings with local media fixtures", () => {
     expect(progress().cave?.heard ?? []).toEqual([]);
   });
 
+  it("restores starter glosses for a greeting saved as text in the phrasebook", async () => {
+    const en = "¡Hola! ¿Cómo estás?", lt = "Hi! How are you?";
+    vi.mocked(audio.hasClip).mockImplementation((_voice, _speed, text) => text === en);
+    useStore.getState().updateProgress((p) => {
+      p.phrases.greeting = { en, lt, sitId: "s72-cafe", count: 2, last: 1 };
+    });
+    const { cave } = create();
+    await tick();
+    cave.open(first);
+    const opening = glyph();
+    expect(opening).toMatchObject({ text: en, lt, source: { situationId: "s72-cafe" } });
+    expect(opening.s?.units.length).toBeGreaterThan(1);
+    expect(opening.s?.units.every((unit) => unit.lt.trim())).toBe(true);
+    expect(useNpcCaption.getState().caption).toBeNull();
+    cave.pick(opening.answer);
+    expect(useNpcCaption.getState().caption?.line.sentence).toEqual(opening.s);
+  });
+
   it("opens the authored first stone and can finish and refresh a post-heart round with an empty manifest", async () => {
     vi.mocked(audio.hasClip).mockReturnValue(false);
     const start = create().cave;

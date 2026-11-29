@@ -223,7 +223,7 @@ class BaristaMode implements GameMode {
     room.add(root);
     const originalProps = room.getObjectByName("sunny-cup-counter-props");
     if (originalProps) originalProps.visible = false;
-    const mia = { ch: barista, path: [], idleYaw: 0.4 };
+    const mia = { ch: barista, path: [], idleYaw: 0.50 };
     barista.root.position.copy(MIA_INTRO);
     barista.root.rotation.y = mia.idleYaw;
     const shift = new BaristaShift();
@@ -666,7 +666,7 @@ class BaristaMode implements GameMode {
     const bottom = working ? workBottom ?? Math.min(reservation, freeBottom)
       : closing ? Math.min(height * 0.56, freeBottom)
       : Math.min(cue?.getBoundingClientRect().top ?? height * 0.74, freeBottom);
-    const cam = this.host.rig.cam;
+    const cam = this.host.rig.cam, player = this.host.player();
     if (sameViewport && !closing && previous.workBottom === workBottom && previous.fitBottom === bottom) {
       cam.zoom = previous.lens.zoom;
       cam.setViewOffset(width, height, previous.lens.offsetX, previous.lens.offsetY, width, height);
@@ -674,7 +674,7 @@ class BaristaMode implements GameMode {
       const hasPastry = run.shift.order.pieces.some(({ hint }) => hint.group === "order_food");
       const details = working
         ? counterDetails(run.customer.ch.height, run.mia.ch.height, compact, hasPastry)
-        : opening ? welcomeDetails(run.customer.ch.height, run.mia.ch.height) : run.framing;
+        : opening ? welcomeDetails(run.customer.ch.height, run.mia.ch.height, player.root.position, player.height) : run.framing;
       const lens = fitCounterView(cam, width, height, bottom, details, opening ? 1 : compact && working ? 0.75 : 0);
       run.picture = { width, height, lens, workBottom, fitBottom: bottom };
     }
@@ -697,8 +697,9 @@ class BaristaMode implements GameMode {
       const anchor = this.cueAnchor.copy(this.speaker.root.position);
       anchor.y += this.speaker.height * 0.91;
       // Project the far cheek so the bubble clears the head at every zoom level.
-      const before = width <= 600 && (this.speaker === run.customer.ch || closing);
-      anchor.addScaledVector(this.cueAnchorRight.setFromMatrixColumn(cam.matrixWorld, 0), before ? -0.34 : 0.34);
+      const guided = cue.dataset.guided !== undefined;
+      const before = (portrait || (guided && sideways)) && (this.speaker === run.customer.ch || closing);
+      anchor.addScaledVector(this.cueAnchorRight.setFromMatrixColumn(cam.matrixWorld, 0), before ? -0.43 : 0.38);
       anchor.project(cam);
       cue.classList.toggle("barista-cue-before", before);
       const inset = (1 + (before ? -anchor.x : anchor.x)) * width / 2;

@@ -345,7 +345,7 @@ export function KaraokeStage({ session, take, sectionTally }: { session: Karaoke
       <div ref={footer} className="karaoke-stage-bottom" data-handoff={!take.started || undefined}>
         <p className="karaoke-status" role="status">{take.status === "loading" ? "" : karaokeStatus(take)}</p>
         <KaraokeTransport take={take} hasLine={lines.length > 0} act={action} clap={frame.clap} clapLead={frame.clapLead}
-          clapActive={frame.clapActive && !meaning} pickup={frame.dots === 2 && !meaning && !micBusy ? frame.lit : 0}
+          clapActive={frame.clapActive} pickup={frame.dots === 2 && !meaning && !micBusy ? frame.lit : 0}
           handoff={!take.started} focusPrimary showTouch={showTouch} />
       </div>
     </>}

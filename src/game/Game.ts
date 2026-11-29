@@ -4155,7 +4155,8 @@ export class Game implements GameApi {
           document.querySelector<HTMLElement>(".barista-landing"), document.querySelector<HTMLElement>(".barista-drag"),
           document.querySelector(".barista-tray")?.getBoundingClientRect().top);
       } else if (mode === this.karaoke && this.karaoke?.performing) {
-        this.karaoke.frameView(w, h, document.querySelector(".karaoke-stage-head")?.getBoundingClientRect().bottom);
+        this.karaoke.frameView(w, h, document.querySelector(".karaoke-stage-head")?.getBoundingClientRect().bottom,
+          document.querySelector(".karaoke-reader")?.getBoundingClientRect().left);
       } else if (mode?.frameStage) {
         mode.frameStage(w, h);
       } else {
