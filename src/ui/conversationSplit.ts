@@ -143,12 +143,14 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
       } else root.style.removeProperty("--conversation-reading-top");
       const choicesStyle = getComputedStyle(choices);
       const replyHeight = Math.max(52, ...replies.map((reply) => reply.getBoundingClientRect().height));
-      const activeHeight = state.choices ? choiceTranscriptHeight(
+      const tail = panel.querySelector<HTMLElement>(":scope > .transcript-tail");
+      const minimumTail = tail && !tail.hidden ? Math.min(split.transcriptHeight, Number(tail.dataset.contextHeight || tail.getBoundingClientRect().height + 44)) : 0;
+      const activeHeight = state.choices ? Math.max(minimumTail, choiceTranscriptHeight(
         window.innerHeight - parseFloat(getComputedStyle(panel).bottom) - split.panelTop,
         header.getBoundingClientRect().height, heading.getBoundingClientRect().height,
         input.getBoundingClientRect().height, replyHeight,
         parseFloat(choicesStyle.paddingTop) + parseFloat(choicesStyle.paddingBottom), split.transcriptHeight,
-      ) : split.transcriptHeight;
+      )) : split.transcriptHeight;
       const height = `${activeHeight}px`;
       if (transcript.style.getPropertyValue("--partner-turn-height") !== height) {
         transcript.style.setProperty("--partner-turn-height", height);
@@ -237,6 +239,7 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
     transcript.addEventListener("click", showTranscript);
     transcript.addEventListener("conversation-show-transcript", showTranscript);
     transcript.addEventListener("conversation-show-choices", requestChoices);
+    transcript.addEventListener("conversation-tail-size", afterLayout);
     return () => {
       observer.disconnect();
       content.disconnect();
@@ -255,6 +258,7 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
       transcript.removeEventListener("click", showTranscript);
       transcript.removeEventListener("conversation-show-transcript", showTranscript);
       transcript.removeEventListener("conversation-show-choices", requestChoices);
+      transcript.removeEventListener("conversation-tail-size", afterLayout);
       clear();
     };
   }, [ref, turnKey, last?.who, conv.active, conv.introOpen, conv.phase, conv.guideHidden]);

@@ -106,7 +106,10 @@ export function readNumber(tok: string, prev?: string, next?: string): string[] 
   if ((m = /^(\d{1,3})([A-Z])$/.exec(t))) return [...cardinal(Number(m[1])), m[2]];
   if ((m = /^(\d+)-(\p{L}+)$/u.exec(t))) return [...cardinal(Number(m[1])), m[2].toLowerCase()];
   // anything else: its letters as a word, its digits one by one (a password "sunnycup22")
-  return (t.match(/\d+|\p{L}+/gu) ?? []).flatMap((p) => (/\d/.test(p) ? digitByDigit(p) : [p.toLowerCase()]));
+  return (t.match(/\d+|\p{L}+/gu) ?? []).flatMap((p) => {
+    if (/\d/.test(p)) return digitByDigit(p);
+    return /^[A-Z]+$/.test(p) ? spell(p) : [p.toLowerCase()];
+  });
 }
 
 function wordIpa(w: string): string {
@@ -118,9 +121,12 @@ function wordIpa(w: string): string {
 
 /** The spoken words of one written word (not a number). */
 function plainWords(tok: string): string[] {
+  const code = stripTok(tok);
+  if (/^[A-Z](?:-[A-Z])+$/.test(code)) return code.split("-");
   const out: string[] = [];
   for (const part of tok.split(/[—–]+|-(?=[A-Za-z])/)) {
     const raw = part.replace(/^[^\p{L}0-9'’]+|[^\p{L}0-9'’]+$/gu, "").replace(/’/g, "'");
+    if (/^[B-HJ-Z]$/.test(raw)) { out.push(raw); continue; }
     // an initialism (US, ID, ATM): letter by letter
     if (/^[A-Z]{2,4}$/.test(raw) && (INITIALISMS.has(raw) || !lex[raw.toLowerCase()])) { out.push(...spell(raw)); continue; }
     const w = unquote(raw.toLowerCase());

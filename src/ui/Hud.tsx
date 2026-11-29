@@ -196,7 +196,7 @@ export function Hud() {
   const foldForContext = portrait && !hud.panel && ((talk && guideVisible && !hud.roadApproach)
     || (zone !== "town" && target !== undefined && target !== zone && localOffer));
   // A sideways phone keeps the task to one row unless it is opened by hand.
-  const collapsed = phoneDrawerOpen || streetCard || (task.contextCollapsed ?? task.sceneCollapsed ?? task.collapsedForNote
+  const collapsed = (guideVisible && hud.coach?.step === "walk" && !hud.coach.ok) || phoneDrawerOpen || streetCard || (task.contextCollapsed ?? task.sceneCollapsed ?? task.collapsedForNote
     ?? ((moving && !!hud.objective?.followUp) || (task.manual ?? (libraryContext || zone === "town-hall" || screen.sidewaysPhone || (portrait && zone === "pool-hall" && !!target && target !== zone) || (!task.fresh && (moving || foldForContext))))));
   return (
     <div className={"hud" + (hud.showTouch ? " has-touch" : "") + (inCave ? " in-cave" : "")} hidden={hud.panel === "noticeboard"} onKeyDown={keepKeysOnHudButtons}>

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import type { ConvUI, Settings } from "../state/store";
+import type { Sentence } from "../convo/compose";
 import { PORTRAIT_PHONE } from "../game/kit/miniGameFeel";
 
 export type ReadingRow = { top: number; bottom: number; sentenceEnd?: boolean };
@@ -45,6 +46,18 @@ export function replyTarget(index: number, row: ReadingRow, height: number, cueH
 export function endsSentence(text: string) {
   const word = text.trim();
   return /[.!?]["'”’\])]*$/.test(word) && !/(?:\.{3}|…|\b(?:Mr|Mrs|Ms|Dr|Prof|Sr|Sra|Srta|St|Mt|vs|etc)\.)["'”’\])]*$/i.test(word);
+}
+
+/** Keep the sentence being answered available when the earlier part of a turn is folded. */
+export function lastPartnerSentence(sentence: Sentence): Sentence {
+  let start = 0;
+  for (let i = 0; i < sentence.units.length - 1; i++) {
+    if (endsSentence(sentence.units[i].en)) start = i + 1;
+  }
+  if (!start) return sentence;
+  const units = sentence.units.slice(start);
+  const en = units.map((unit) => unit.en).join(" ");
+  return { units, en, say: en, nat: "" };
 }
 
 /** Lithuanian count forms: 1, 21, 31 sakinys; 2–9, 22–29 sakiniai; 0, 10–20, 30 sakinių. */
@@ -138,6 +151,7 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
     const panel = transcript?.parentElement;
     const choices = panel?.querySelector<HTMLElement>(".yt-scroll");
     const moreText = panel?.querySelector<HTMLButtonElement>(":scope > .transcript-more");
+    const tail = panel?.querySelector<HTMLElement>(":scope > .transcript-tail");
     const moreReplies = panel?.querySelector<HTMLButtonElement>(".choices-more");
     const earlierReplies = panel?.querySelector<HTMLButtonElement>(".choices-earlier");
     if (!transcript || !panel || !conv.active || conv.introOpen || !moreText) return;
@@ -180,6 +194,30 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
           }
         }
       }
+      const showTail = !!tail && (textWindow.more || panel.hasAttribute("data-tail-visible")) && !openedText && conv.transcript.at(-1)?.who === "npc";
+      panel.toggleAttribute("data-tail-visible", showTail);
+      if (tail) {
+        tail.hidden = !showTail;
+        if (showTail) {
+          tail.style.width = `${transcript.clientWidth}px`;
+          tail.style.maxHeight = "none";
+          const naturalHeight = Math.ceil(tail.getBoundingClientRect().height);
+          const openingRow = textRows.find((row) => row.unit && row.top >= 0);
+          const contextHeight = naturalHeight + 44 + Math.ceil(openingRow?.bottom ?? 0);
+          transcript.style.setProperty("--partner-context-min", `${contextHeight}px`);
+          if (tail.dataset.contextHeight !== String(contextHeight)) {
+            tail.dataset.contextHeight = String(contextHeight);
+            transcript.dispatchEvent(new Event("conversation-tail-size"));
+          }
+          tail.style.maxHeight = `${Math.max(0, transcript.clientHeight - 44)}px`;
+          for (const word of hiddenWords) word.removeAttribute("data-after-preview");
+          hiddenWords.clear();
+          const tailHeight = tail.getBoundingClientRect().height;
+          textWindow = snapCompleteRows(Math.max(0, transcript.clientHeight - tailHeight), textRows,
+            Math.max(44, moreText.getBoundingClientRect().height), true);
+          place(tail, transcript, textWindow.bottom + Math.max(44, moreText.getBoundingClientRect().height));
+        }
+      }
       moreText.hidden = !textWindow.more || !transcript.clientHeight;
       if (!moreText.hidden && label.current) {
         // Say how much is still to read: sentences with any word below the window or held back after the preview.
@@ -190,6 +228,14 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
             hidden: unit.hasAttribute("data-after-preview")
               || Array.from(unit.getClientRects()).some((rect) => rect.bottom - viewTop > textWindow.bottom + 0.5),
           })));
+        if (showTail) {
+          const lastLine = lines.at(-1);
+          if (lastLine) {
+            let start = 0;
+            for (let i = 0; i < lastLine.length - 1; i++) if (endsSentence(lastLine[i].word)) start = i + 1;
+            for (const unit of lastLine.slice(start)) unit.hidden = false;
+          }
+        }
         const text = label.current(hiddenSentences(lines));
         if (moreText.textContent !== text) moreText.textContent = text;
       }
@@ -336,6 +382,9 @@ export function useConversationRows(ref: RefObject<HTMLDivElement | null>, conv:
         box?.style.removeProperty("--complete-row-bottom");
       }
       moreText.hidden = true;
+      if (tail) tail.hidden = true;
+      panel.removeAttribute("data-tail-visible");
+      transcript.style.removeProperty("--partner-context-min");
       if (moreReplies) moreReplies.hidden = true;
       if (earlierReplies) earlierReplies.hidden = true;
     };

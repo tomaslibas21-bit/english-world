@@ -457,3 +457,10 @@
 /* batch 5 media: an empty page's round sticker and the book's cover (PhotoWalk.tsx Sticker; the icon stands in) */
 .photo-placeholder img { width: 74%; height: auto; aspect-ratio: 1; object-fit: contain; border-radius: 50%; }
 .photo-book-cover { display: block; width: 100%; max-height: min(150px, 20dvh); flex: none; object-fit: cover; border-radius: 8px; margin-bottom: 8px; }
+
+.photo-visit { flex: 0 0 auto; min-width: 0; max-height: none; overflow: visible; }
+.photo-visit .phrase-save-row { flex-wrap: wrap; }
+.photo-clue-phrase { grid-column: 1 / -1; grid-row: var(--clue-row-3); min-width: 0; }
+.photo-clue-phrase .npc-caption-unit { white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+@media (min-width: 901px) { .photo-clue-phrase { grid-row: var(--clue-row-4); } }
+@media (max-width: 600px) and (orientation: portrait) { .photo-clue-phrase { grid-row: var(--clue-row-2); } }

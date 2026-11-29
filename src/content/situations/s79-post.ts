@@ -735,7 +735,6 @@ export const post: SituationDef = {
         { id: "pick_where", s: t("Where's | my | package?", "Kur yra | mano | siuntinys?", "Kur mano siuntinys?") },
         { id: "notice_here", s: t("Here | it | is.", "Štai | jis | yra.", "Štai jis.") },
         { id: "id_here", s: t("Here's | my | passport.", "Štai | mano | pasas.", "Štai mano pasas.") },
-        { id: "name_its", s: t("It's | {$name}.", "Tai | {$name}.", "{$name}.") },
       ],
     },
     dest: {

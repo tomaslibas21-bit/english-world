@@ -70,3 +70,12 @@ body:has(.street-bubble[data-chatter], .coach, .toast.tip) .npc-caption-layer[da
 .npc-caption-layer[data-caption-fallback] .npc-caption { pointer-events: none; }
 .inline-npc-caption .npc-caption { box-shadow: none; }
 .street-current .inline-npc-caption { flex: 1; min-width: 0; }
+
+@media (max-width: 600px) {
+  .npc-caption.phrase-save-row { flex-wrap: wrap; align-items: center; }
+  .npc-caption > :is(.npc-caption-text, .npc-caption-scroll) { flex: 0 0 100%; width: 100%; }
+  .npc-caption .npc-caption-tools { flex-direction: row; gap: 4px; margin-inline-start: 6px; }
+  .npc-caption .npc-caption-tools .toggle { min-height: 36px; min-width: 40px; }
+  .street-current { flex-wrap: wrap; }
+  .street-current .inline-npc-caption { flex-basis: 100%; }
+}
