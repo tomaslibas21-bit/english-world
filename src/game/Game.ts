@@ -1,3 +1,5 @@
+import { addAdStandColliders } from "./ads/stands";
+import { townWalkerPlaces, townWalkingNav } from "./world/walkerPlaces";
 // The game: renderer, zones (town + interiors), player, NPCs, input, guidance and conversations.
 import type { TownAds } from "./ads/world";
 import { adCardClosesOnKey, MOVE_KEY } from "./ads/cardKeys";
@@ -19,7 +21,7 @@ import { prepareExteriorCars } from "./exteriorAssets";
 import { loadStartupModule, startupTask } from "./startupTask";
 import { passportPrompt } from "./world/townHallPrint";
 import { getInterior, INTERIOR_IDS, type Interior, type NpcSpot } from "./world/interiors";
-import { VISITOR_BENCH, OUTDOOR_NPCS, AIRPORT_EXIT, WORLD, ROADS, DROPOFF, SEA_Z, BEACH_Z, FOUNTAIN, PARK, SQUARE } from "./world/layout";
+import { VISITOR_BENCH, OUTDOOR_NPCS, AIRPORT_EXIT, WORLD, DROPOFF, SEA_Z, BEACH_Z, FOUNTAIN, PARK, SQUARE } from "./world/layout";
 import { createCharacter, setBlobShadows, surfLook, withBackpack, type GameCharacter } from "./characters";
 import { Character } from "./characters/Character";
 import { styleRenderer, createStyleFx, type StyleFx } from "./styleScene";
@@ -98,7 +100,7 @@ import { HOTEL_POOL, HOTEL_POOL_ENABLED, hotelPoolKidY, inHotelPool, POOL_CIRCLE
 import type { OcclusionField } from "./occlusion";
 import type { PropFader } from "./fade";
 import { STYLED } from "./style";
-import { TOWN_WEST, townLedgeDynamics } from "./townCollision";
+import { townLedgeDynamics } from "./townCollision";
 import { initTownCollision, TOWN_COLLISION_METADATA_OFFSET } from "./townCollisionCache";
 import { DailyBoard } from "./noticeboard/posting";
 import { BOARD } from "./noticeboard/prop";
@@ -606,23 +608,7 @@ export class Game implements GameApi {
     withCutout(this.town.group);
     await startupTask();
     if (this.disposed) return;
-    const nav = new NavGrid(WORLD.minX - TOWN_WEST, WORLD.minZ, WORLD.maxX, WORLD.maxZ, 1, this.town.colliders);
-    // pedestrians prefer sidewalks: roads cost more, crosswalks are cheap
-    for (const r of ROADS) {
-      const h = r.z1 === r.z2;
-      if (h) nav.setCost(r.x1, r.z1 - r.w / 2, r.x2, r.z1 + r.w / 2, 5);
-      else nav.setCost(r.x1 - r.w / 2, r.z1, r.x1 + r.w / 2, r.z2, 5);
-    }
-    const vs = ROADS.filter((r) => r.x1 === r.x2), hs = ROADS.filter((r) => r.z1 === r.z2);
-    for (const v of vs) for (const h of hs) {
-      nav.setCost(v.x1 - v.w / 2, h.z1 - h.w / 2 - 1.8, v.x1 + v.w / 2, h.z1 - h.w / 2 + 0.2, 1.2);
-      nav.setCost(v.x1 - v.w / 2, h.z1 + h.w / 2 - 0.2, v.x1 + v.w / 2, h.z1 + h.w / 2 + 1.8, 1.2);
-      nav.setCost(v.x1 - v.w / 2 - 1.8, h.z1 - h.w / 2, v.x1 - v.w / 2 + 0.2, h.z1 + h.w / 2, 1.2);
-      nav.setCost(v.x1 + v.w / 2 - 0.2, h.z1 - h.w / 2, v.x1 + v.w / 2 + 1.8, h.z1 + h.w / 2, 1.2);
-    }
-    for (const cx of [-50, 22, 100]) nav.setCost(cx - 1.5, -13, cx + 1.5, -3, 1.2);
-    // (a walk by a tap goes round the sinkhole among the roots, cave/grounds.ts, unless it is where the tap was)
-    for (const w of caveWays()) if (w.drop) nav.setCost(w.x - 2, w.z - 2, w.x + 2, w.z + 2, 40);
+    const nav = townWalkingNav(this.town.colliders);
     this.zones.set("town", { id: "town", group: this.town.group, colliders: this.town.colliders, nav });
     // pigeons round the fountain (in the town's group, so they are hidden indoors); their wings when they take off
     this.pigeons = new Pigeons(FOUNTAIN.x, FOUNTAIN.z, 4.6, 9.5);
@@ -631,9 +617,7 @@ export class Game implements GameApi {
     };
     this.town.group.add(this.pigeons.group);
     // passers-by walk between shop doors, the square, the beach and the bus stop
-    const places: [number, number][] = this.town.doors.filter((d) => d.loc !== "airport").map((d) => [d.outX, d.outZ]);
-    places.push([22, -20], [40, -46], [16, -36], [-12, -62], [30, -63], [-30, -61], [96, -30], [-6, 46], [62, 44], [-42, 44], [118, 2]);
-    this.ambient = new Ambient(nav, places, st.settings.quality, this.town.seats, this.town.colliders, true);
+    this.ambient = new Ambient(nav, townWalkerPlaces(this.town.doors), st.settings.quality, this.town.seats, this.town.colliders, true);
     this.ambient.onHonk = (car) => this.reactions.honk(car);
     this.ambient.onBump = (walker, look) => this.reactions.bump(walker, look);
     this.streetLife = new StreetLife(this.streetWorld = new TownStreet(this.town.group, nav, this.town.colliders, this.ambient,
@@ -1259,6 +1243,7 @@ export class Game implements GameApi {
     const cave = id === CAVE_ZONE ? this.caveCode?.buildCaveZone(id) : undefined;
     const it = cave?.interior ?? getInterior(id);
     if (!it) return null;
+    addAdStandColliders(it.colliders, id);
     const wb = it.wild?.bounds;
     const nav = wb ? new NavGrid(wb.minX, wb.minZ, wb.maxX, wb.maxZ, 0.5, it.colliders, 0.35) : new NavGrid(-it.w / 2 - 1, -it.d / 2 - 1, it.w / 2 + 1, it.d / 2 + 3, 0.5, it.colliders, 0.35);
     // (a place with a ground plan of its own: its walls and waters are in nobody's way-finding)
@@ -4771,6 +4756,7 @@ export class Game implements GameApi {
         this.ambient.resolvePlayer(p, 0.38); this.ambient.resolvePeople(p, 0.38, true);
         // (the convertibles and their people standing about; swimming, the rocks and the boats at anchor)
         this.rides.resolvePlayer(p, 0.38, this.swimming, this.hop.y);
+        this.zone.colliders.resolveOrientedBoxes(p, 0.38);
         if (p.z < BAY.z0) p.z = BAY.z0;
       }
     }

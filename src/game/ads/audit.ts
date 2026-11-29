@@ -54,15 +54,20 @@ export function adHeadlineView(board: AdBoard, camera: THREE.PerspectiveCamera, 
     return [...blocked];
   }
 
-  const lines = board.lines.map(({ text, left, right, top, bottom }) => {
+  const lines = board.lines.map(({ role, text, left, right, top, bottom, baseline, cap: inkCap }) => {
     const mid = (left + right) / 2;
-    const cap = Math.abs(project(point(mid, bottom)).y - project(point(mid, bottom - board.cap)).y);
-    return { text, ...area(left, right, top, bottom), cap, blocked: obstructions(left, right, top, bottom, [0.25, 0.68]) };
+    const cap = Math.abs(project(point(mid, baseline)).y - project(point(mid, baseline - inkCap)).y);
+    return { role, text, ...area(left, right, top, bottom), cap, blocked: obstructions(left, right, top, bottom, [0.25, 0.68]) };
   });
   // Sample the illustration and signature as well as the headline. Painted bays also
   // need to stay clear at their edges, where a window can cover the rest of the letters.
   const face = { ...area(0, 1, 0, 1), blocked: obstructions(0, 1, 0, 1, [0.05, 0.25, 0.48, 0.67, 0.83, 0.95]) };
-  return { face, lines, headlineCapPx: lines.length ? Math.min(...lines.map((line) => line.cap)) : 0, screen: project(board.center) };
+  function minCap(role: (typeof lines)[number]["role"]) {
+    const caps = lines.filter((line) => line.role === role).map((line) => line.cap);
+    return caps.length ? Math.min(...caps) : null;
+  }
+  return { face, lines, headlineCapPx: minCap("headline") ?? 0, headlineGlossCapPx: minCap("headlineGloss"),
+    sublineCapPx: minCap("subline"), sublineGlossCapPx: minCap("sublineGloss"), screen: project(board.center) };
 }
 
 export function opaqueAdScenery(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {

@@ -600,7 +600,8 @@ export class Ambient {
     let held = false;
     for (const b of this.rideBoxes) if (Math.abs(b.x - p.x) < 4 && Math.abs(b.z - p.z) < 4) {
       _side.x = p.x; _side.z = p.z;
-      if (pushOutOfBox(_side, 0.32, b.x, b.z, b.heading, b.hl, b.hw)) {
+      if (pushOutOfBox(_side, 0.32, b.x, b.z, b.heading, b.hl, b.hw) &&
+          !this.colliders?.blockedByOrientedBox(_side.x, _side.z, 0.25)) {
         p.x = _side.x; p.z = _side.z; held = true;
         // someone walking who cannot get past it (it stands across their way) does not wait at its side: after a
         // moment they turn back a few steps and go somewhere else (no crowd gathers round a car left on a sidewalk)
@@ -672,7 +673,11 @@ export class Ambient {
     if (this.waterReserved(nx, nz, w.dog ? 1.15 : 0.46)) {
       w.path = null; w.lastTarget = -1; w.wait = 0.25;
     } else if (!this.colliders?.blocked(nx, nz, 0.25)) { p.x = nx; p.z = nz; }
-    else if (!this.waterReserved(p.x + dir.x * step, p.z + dir.z * step)) { p.x += dir.x * step; p.z += dir.z * step; }
+    else {
+      const x = p.x + dir.x * step, z = p.z + dir.z * step;
+      if (!this.waterReserved(x, z) && !this.colliders?.blockedByOrientedBox(x, z, 0.25)) { p.x = x; p.z = z; }
+      else { w.path = null; w.lastTarget = -1; w.wait = 0.25; }
+    }
     for (const o of this.walkers) if (o !== w) this.keepOut(p, o.ch.root.position.x, o.ch.root.position.z, 0.55);
     for (const [x, z] of this.obstacles) this.keepOut(p, x, z, 0.62);
     if (!this.riding) this.keepOut(p, player.x, player.z, 0.68);

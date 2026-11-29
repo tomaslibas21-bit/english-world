@@ -1,3 +1,4 @@
+import { addAdStandColliders } from "../ads/stands";
 import type { AddPhotoSpot, PhotoSpot } from "../../content/townQuests";
 import { addMapleQuestProps } from "./mapleQuestProps";
 import { addBeachHammock } from "./beachHammock";
@@ -415,6 +416,7 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
   const boats = group.children.filter((o) => o.userData.boat);
   const gulls = STYLED ? [] : makeGulls(group);
 
+  addAdStandColliders(colliders);
   return {
     group, colliders, doors, photoSpots, noticeboard, boards, parkedCars, seats: [...seats], groundCanvas, sea, roadOpening, portals: [...portals],
     update(t, dt, cam) {
