@@ -635,15 +635,21 @@ a.icon-btn, a.lh-tool { text-decoration: none; }
   flex: none; margin: 0; padding: 6px 10px; min-height: 56px;
   background: var(--g-strip); border-bottom: 1px solid var(--line);
 }
+.yt-read-switch {
+  flex: 1; min-width: 0; border: 0; padding: 0; background: transparent;
+  text-align: left; cursor: pointer;
+}
+.yt-read-switch:disabled { opacity: 1; cursor: default; }
+.yt-read-switch[aria-expanded="true"] { text-decoration: underline; text-underline-offset: 3px; }
 .yourturn > .yt-title .say-toggles { padding: 0; }
 .yourturn > .yt-title .say-toggles .toggle { min-height: 44px; }
 .yourturn > .yt-title .say-toggles .long, .yourturn > .yt-title .guide-toggle-label { display: none; }
 .yourturn > .yt-title .say-toggles .short { display: inline; }
 .yourturn > .yt-title .guide-toggle { width: 44px; height: 44px; justify-content: center; }
 .yourturn > .yt-title .guide-toggle .ui-icon { display: block; }
-.yt-title b { display: inline-flex; align-items: center; gap: 8px; font-size: 0.88em; color: var(--accent); text-transform: uppercase; letter-spacing: 0.07em; font-weight: 900; }
-.yt-title.phase-you b::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: ytpulse 1.8s ease-out infinite; }
-.yt-title.phase-npc b { color: var(--ink-soft); }
+.yt-title .yt-read-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 0.88em; color: var(--accent); text-transform: uppercase; letter-spacing: 0.07em; font-weight: 900; }
+.yt-title.phase-you .yt-read-switch::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: ytpulse 1.8s ease-out infinite; }
+.yt-title.phase-npc .yt-read-switch { color: var(--ink-soft); }
 @keyframes ytpulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
 .suggest { display: flex; flex-direction: column; gap: 7px; margin-bottom: 10px; }
 .sg { background: var(--panel-solid); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
@@ -1105,7 +1111,7 @@ a.icon-btn, a.lh-tool { text-decoration: none; }
   .yt-scroll { padding: 6px 8px 4px; }
   .yt-bottom { padding: 6px 10px max(8px, env(safe-area-inset-bottom)); }
   .yt-title { gap: 4px; margin-bottom: 5px; }
-  .yt-title b { font-size: 0.78em; letter-spacing: 0.04em; }
+  .yt-title .yt-read-switch { font-size: 0.78em; letter-spacing: 0.04em; }
   .yt-actions .small { padding: 5px 8px; }
   .guide-toggle-label { display: none; }
   .convo .yt-actions .guide-toggle { width: 44px; justify-content: center; }
@@ -1200,7 +1206,7 @@ a.icon-btn, a.lh-tool { text-decoration: none; }
   .town-toasts .toast:has(> [data-phrase-save]) { border-color: var(--accent); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .convo, .yt-title.phase-you b::before, .ended-badge, .sheet, .objective-card.fresh, .nat-tipbox,
+  .convo, .yt-title.phase-you .yt-read-switch::before, .ended-badge, .sheet, .objective-card.fresh, .nat-tipbox,
   .coach, .toast, .zone-banner, .prompt, .nametag.objective::before { animation: none; }
   :is(.btn, .close-x, .sit-card, .scn-card, .seg button, .switch, .phone-close, .contact), .switch::after { transition: none; }
   .objective-notes :is(.toast, .coach, .zone-banner) { animation: none; }
@@ -1359,6 +1365,15 @@ body.scene-on .tag-layer { display: none; }
 .convo-head .close-x { width: 44px; height: 44px; }
 .transcript, .yt-scroll { overscroll-behavior: contain; overflow-x: hidden; scrollbar-gutter: stable; }
 .transcript { overflow-anchor: none; }
+.transcript[data-whole-context]::after { content: ""; flex: 0 0 var(--transcript-tail-space, 0px); }
+.convo .transcript-more {
+  position: absolute; top: var(--transcript-more-top, 0px); right: 16px; z-index: 3;
+  transform: translateY(-100%); min-height: 44px; padding: 5px 10px;
+  display: inline-flex; align-items: center; gap: 4px;
+  background: var(--panel-solid); box-shadow: var(--shadow-sm);
+}
+.convo .transcript-more[hidden] { display: none; }
+
 .msg .meta button:disabled { opacity: 0.45; cursor: default; }
 @media (max-width: 900px) and (height > 620px) and (orientation: portrait) {
   .convo[data-phase="npc"]:not([data-call-opening], :has(.scene-intro)) .transcript { flex: 1 1 0; min-height: 0; }
@@ -1402,7 +1417,7 @@ body.scene-on .tag-layer { display: none; }
   .convo .guide-examples .gx { padding-block: 3px; }
 }
 
-/* Reading space stays fixed while choices scroll and the learner changes glosses. */
+/* Reading and reply browsing keep independent scroll positions. */
 .convo[data-reading-turn][data-phase] > .transcript {
   flex: 0 0 var(--partner-turn-height); min-height: 0; max-height: none;
 }

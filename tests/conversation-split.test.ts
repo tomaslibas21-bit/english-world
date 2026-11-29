@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { partnerConversationSplit } from "../src/ui/conversationSplit";
+import { choiceTranscriptHeight, partnerConversationSplit } from "../src/ui/conversationSplit";
 import { transcriptScrollTop } from "../src/ui/conversationScroll";
 
 const phone = {
@@ -10,7 +10,7 @@ const phone = {
 describe("conversation reading space", () => {
   it("moves the small phone panel upward until the last gloss row fits", () => {
     const split = partnerConversationSplit(phone);
-    expect(split).toEqual({ panelTop: 90, transcriptHeight: 300 });
+    expect(split).toEqual({ panelTop: 89, transcriptHeight: 301 });
     expect(phone.viewportHeight - split.panelTop - split.transcriptHeight - phone.headerHeight
       - phone.headingHeight - phone.inputHeight).toBeGreaterThanOrEqual(52);
   });
@@ -32,7 +32,7 @@ describe("conversation reading space", () => {
 
   it("caps an oversized turn after using all available phone height and leaves its top visible", () => {
     const split = partnerConversationSplit({ ...phone, turnHeight: 600 });
-    expect(split).toEqual({ panelTop: 90, transcriptHeight: 300 });
+    expect(split).toEqual({ panelTop: 64, transcriptHeight: 326 });
     expect(transcriptScrollTop(split.transcriptHeight, 1400, { top: 650, height: 600 })).toBe(650);
   });
 
@@ -63,12 +63,12 @@ describe("conversation reading space", () => {
 
   it("reserves extra microphone error guidance when it is needed", () => {
     const split = partnerConversationSplit({ ...phone, inputHeight: 180 });
-    expect(split.panelTop).toBe(90);
-    expect(split.transcriptHeight).toBe(187);
+    expect(split.panelTop).toBe(64);
+    expect(split.transcriptHeight).toBe(213);
   });
 
   it("keeps the scene strip after switching from a desktop placement to portrait", () => {
-    expect(partnerConversationSplit({ ...phone, panelTop: 14 }).panelTop).toBe(90);
+    expect(partnerConversationSplit({ ...phone, panelTop: 14 }).panelTop).toBe(64);
   });
 
   it("rounds the fitting turn upward so fractional layout bounds leave its last row visible", () => {
@@ -78,5 +78,18 @@ describe("conversation reading space", () => {
     const top = transcriptScrollTop(split.transcriptHeight, 710, { top: 400.6, height: size.turnHeight });
     expect(400.6 - top).toBeGreaterThanOrEqual(0);
     expect(400.6 + size.turnHeight - top).toBeLessThanOrEqual(split.transcriptHeight);
+  });
+
+  it("uses the 64px scene strip before capping the short-phone date turn", () => {
+    const split = partnerConversationSplit({ ...phone, turnHeight: 357.75 });
+    expect(split).toEqual({ panelTop: 64, transcriptHeight: 326 });
+    expect(transcriptScrollTop(split.transcriptHeight, 900, { top: 400, height: 357.75 })).toBe(400);
+  });
+
+  it("opens enough choice space for a complete model with IPA, gloss and controls", () => {
+    const height = choiceTranscriptHeight(603, 100, 57, 67, 100, 8, 326);
+    expect(height).toBe(270);
+    expect(603 - 100 - height - 57 - 67 - 1 - 8).toBeGreaterThanOrEqual(100);
+    expect(choiceTranscriptHeight(633, 100, 57, 67, 70, 8, 226)).toBe(226);
   });
 });

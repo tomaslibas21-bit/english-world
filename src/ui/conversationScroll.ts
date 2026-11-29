@@ -3,15 +3,25 @@ import type { ConvUI, Settings } from "../state/store";
 
 type TurnBounds = { top: number; height: number };
 
-/** Keep up to 32px of context when the whole turn can fit. */
-export function transcriptScrollTop(viewportHeight: number, contentHeight: number, turn?: TurnBounds) {
+/** Keep a little context, or whole previous bubbles when their bounds are supplied. */
+export function transcriptScrollTop(viewportHeight: number, contentHeight: number, turn?: TurnBounds, previous?: TurnBounds) {
   const bottom = Math.max(0, contentHeight - viewportHeight);
   if (!turn) return bottom;
+  if (previous) {
+    const wholeContextFits = turn.top + turn.height - previous.top <= viewportHeight;
+    return Math.max(0, Math.min(bottom, Math.floor(wholeContextFits ? previous.top : turn.top)));
+  }
   const context = Math.min(32, Math.max(0, viewportHeight - turn.height));
   const target = Math.floor(turn.top - context);
   const showEnd = Math.ceil(turn.top + turn.height - viewportHeight);
   // Fractional layout bounds can otherwise leave the last pixel below the viewport.
   return Math.max(0, Math.min(bottom, Math.floor(turn.top), Math.max(target, showEnd)));
+}
+
+export function transcriptTailSpace(viewportHeight: number, turn: TurnBounds, previous?: TurnBounds) {
+  if (!previous) return 0;
+  const together = turn.top + turn.height - previous.top;
+  return Math.max(0, Math.ceil(viewportHeight - (together <= viewportHeight ? together : turn.height)));
 }
 
 export function useTranscriptScroll(
@@ -25,18 +35,33 @@ export function useTranscriptScroll(
   const ended = conv.phase === "ended";
   const glosses = `${lt}:${ipa}:${ltNatural}:${textSize}`;
   const previousGlosses = useRef(glosses);
+  const partnerKey = `${run}:${conv.transcript.findLast((line) => line.who === "npc")?.id}`;
+  const positionKey = useRef(partnerKey);
 
   useLayoutEffect(() => {
     const glossesChanged = previousGlosses.current !== glosses;
     previousGlosses.current = glosses;
     const transcript = ref.current;
     if (!transcript) return;
+    if (positionKey.current !== partnerKey || !partnerLast) transcript.removeAttribute("data-reading-position");
+    positionKey.current = partnerKey;
+    const container = transcript.parentElement;
+    const more = container?.querySelector<HTMLButtonElement>(":scope > .transcript-more");
     const followPartner = partnerLast || glossesChanged;
     let observedTurn: HTMLElement | undefined;
     let previousTarget: number | undefined;
     let frame: number | undefined;
+    const updateMore = () => {
+      if (!more) return;
+      const turn = Array.from(transcript.querySelectorAll<HTMLElement>(":scope > .msg.npc")).at(-1);
+      const view = transcript.getBoundingClientRect();
+      more.hidden = !turn || !!container?.hasAttribute("data-choice-reading")
+        || turn.getBoundingClientRect().bottom <= view.top + transcript.clientTop + transcript.clientHeight + 1;
+      container?.style.setProperty("--transcript-more-top", `${view.bottom - container.getBoundingClientRect().top - 4}px`);
+    };
     const position = () => {
-      if (!transcript.clientHeight) return;
+      if (!transcript.clientHeight) { if (more) more.hidden = true; return; }
+      if (container?.hasAttribute("data-choice-reading")) { updateMore(); return; }
       // React can replace a single-line message with a grouped turn after the effect was installed.
       const turn = followPartner
         ? Array.from(transcript.querySelectorAll<HTMLElement>(":scope > .msg.npc")).at(-1) : undefined;
@@ -47,14 +72,31 @@ export function useTranscriptScroll(
       }
       const panel = transcript.getBoundingClientRect();
       const bounds = turn?.getBoundingClientRect();
-      const top = transcriptScrollTop(transcript.clientHeight, transcript.scrollHeight, bounds && {
+      const turnBounds = bounds && {
         top: bounds.top - panel.top - transcript.clientTop + transcript.scrollTop,
         height: bounds.height,
-      });
+      };
+      const sibling = turn?.previousElementSibling;
+      const previousRect = typeof window !== "undefined" && window.matchMedia?.("(max-height: 520px) and (orientation: landscape)").matches
+        ? sibling?.getBoundingClientRect() : undefined;
+      const previous = previousRect && {
+        top: previousRect.top - panel.top - transcript.clientTop + transcript.scrollTop, height: previousRect.height,
+      };
+      const tail = turnBounds ? transcriptTailSpace(transcript.clientHeight, turnBounds, previous) : 0;
+      transcript.toggleAttribute("data-whole-context", !!previous);
+      const tailValue = `${tail}px`;
+      if (transcript.style.getPropertyValue("--transcript-tail-space") !== tailValue) {
+        transcript.style.setProperty("--transcript-tail-space", tailValue);
+      }
+      const saved = transcript.getAttribute("data-reading-position");
+      const top = saved !== null ? Number(saved)
+        : transcriptScrollTop(transcript.clientHeight, transcript.scrollHeight, turnBounds, previous);
       // Layout can clamp an earlier write, even when the calculated target stays the same.
-      if (turn ? Math.abs(transcript.scrollTop - top) < 0.5 : top === previousTarget) return;
-      previousTarget = top;
-      transcript.scrollTo({ top, behavior: turn || instant || ended ? "instant" : "auto" });
+      if (turn ? Math.abs(transcript.scrollTop - top) >= 0.5 : top !== previousTarget) {
+        previousTarget = top;
+        transcript.scrollTo({ top, behavior: turn || instant || ended || saved !== null ? "instant" : "auto" });
+      }
+      updateMore();
     };
     const afterLayout = () => {
       if (frame !== undefined) return;
@@ -68,12 +110,25 @@ export function useTranscriptScroll(
     if (transcript.parentElement) observer.observe(transcript.parentElement);
     const content = new MutationObserver(afterLayout);
     content.observe(transcript, { childList: true });
+    const onScroll = () => {
+      if (transcript.hasAttribute("data-reading-position") && !container?.hasAttribute("data-choice-reading")) {
+        transcript.setAttribute("data-reading-position", String(transcript.scrollTop));
+      }
+      updateMore();
+    };
+    transcript.addEventListener("scroll", onScroll, { passive: true });
+    transcript.addEventListener("conversation-reading-change", afterLayout);
     position();
     afterLayout();
     return () => {
       observer.disconnect();
       content.disconnect();
+      transcript.removeEventListener("scroll", onScroll);
+      transcript.removeEventListener("conversation-reading-change", afterLayout);
+      transcript.removeAttribute("data-whole-context");
+      transcript.style.removeProperty("--transcript-tail-space");
+      if (more) more.hidden = true;
       if (frame !== undefined) cancelAnimationFrame(frame);
     };
-  }, [ref, run, introOpen, note, reveal, lastId, partnerLast, glosses, instant, ended, conv.active, conv.phase]);
+  }, [ref, run, introOpen, note, reveal, lastId, partnerLast, glosses, instant, ended, conv.active, conv.phase, partnerKey]);
 }

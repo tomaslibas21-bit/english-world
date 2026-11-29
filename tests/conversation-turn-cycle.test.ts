@@ -29,7 +29,8 @@ class Styles {
 
 class Box {
   style = new Styles();
-  attributes = new Set<string>();
+  attributes = new Map<string, string>();
+  hidden = true;
   listeners = new Map<string, Set<EventListener>>();
   parentElement: Box | null = null;
   scrollTop = 0;
@@ -40,7 +41,9 @@ class Box {
   rect = () => ({ top: 0, height: this.height, bottom: this.height });
   getBoundingClientRect() { return this.rect(); }
   get clientHeight() { return this.getBoundingClientRect().height; }
-  setAttribute(name: string) { this.attributes.add(name); }
+  setAttribute(name: string, value = "") { this.attributes.set(name, value); }
+  getAttribute(name: string) { return this.attributes.get(name) ?? null; }
+  toggleAttribute(name: string, force: boolean) { if (force) this.setAttribute(name); else this.removeAttribute(name); }
   removeAttribute(name: string) { this.attributes.delete(name); }
   hasAttribute(name: string) { return this.attributes.has(name); }
   addEventListener(name: string, listener: EventListener) {
@@ -49,10 +52,11 @@ class Box {
   }
   removeEventListener(name: string, listener: EventListener) { this.listeners.get(name)?.delete(listener); }
   fire(name: string, target: Box = this) {
-    for (const listener of [...this.listeners.get(name) ?? []]) listener({ target } as unknown as Event);
+    for (const listener of [...this.listeners.get(name) ?? []]) listener({ target, stopPropagation() {} } as unknown as Event);
   }
+  dispatchEvent(event: Event) { this.fire(event.type); return true; }
   matches(selector: string) {
-    return selector.split(",").some((part) => part.trim() === this.kind);
+    return selector.split(",").some((part) => part.trim() === this.kind || part.trim() === "button" && this.kind === ".yt-read-switch");
   }
   closest(selector: string): Box | null {
     if (this.matches(selector)) return this;
@@ -71,27 +75,46 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function scene() {
+function scene(viewportHeight = 844) {
+  const baseTop = viewportHeight <= 700 ? viewportHeight * 0.2 : 211;
   const root = new Box(), panel = new Box(), transcript = new Box(), choices = new Box(), answers = new Box();
   const header = new Box(), heading = new Box(), input = new Box(), windowBox = new Box();
+  const switchButton = Object.assign(new Box(), { kind: ".yt-read-switch" });
+  const more = Object.assign(new Box(), { kind: ".transcript-more" });
+  heading.querySelector = () => switchButton;
+  const replies = [new Box(), new Box(), new Box()];
+  for (const [index, reply] of replies.entries()) {
+    reply.height = 100;
+    reply.offset = 32 + index * 108;
+    reply.rect = () => {
+      const top = choices.rect().top + reply.offset - choices.scrollTop;
+      return { top, height: reply.height, bottom: top + reply.height };
+    };
+  }
+  choices.querySelectorAll = () => replies;
   header.height = 100;
   heading.height = 57;
   input.height = 67;
   transcript.parentElement = panel;
   choices.parentElement = answers;
   panel.querySelector = (selector) => ({
-    ".yt-scroll": choices, ".yt-bottom": input, ".convo-tools": header, ".yourturn > .yt-title": heading,
+    ".yt-scroll": choices, ".yt-bottom": input, ".convo-tools": header, ".yourturn > .yt-title": heading, ":scope > .transcript-more": more,
   })[selector] ?? null;
   panel.rect = () => {
     const top = panel.hasAttribute("data-reading-turn")
-      ? Number.parseFloat(root.style.getPropertyValue("--conversation-reading-top") || "211") : 211;
-    return { top, height: 844 - top, bottom: 844 };
+      ? Number.parseFloat(root.style.getPropertyValue("--conversation-reading-top") || String(baseTop)) : baseTop;
+    return { top, height: viewportHeight - top, bottom: viewportHeight };
   };
   transcript.rect = () => {
     const top = panel.rect().top + header.height;
     const height = panel.hasAttribute("data-reading-turn")
       ? Number.parseFloat(transcript.style.getPropertyValue("--partner-turn-height") || "152") : 152;
     return { top, height, bottom: top + height };
+  };
+  choices.rect = () => {
+    const top = transcript.rect().bottom + heading.height + 1;
+    const bottom = viewportHeight - input.height;
+    return { top, height: bottom - top, bottom };
   };
   const contentHeight = () => {
     const last = transcript.children.at(-1);
@@ -128,7 +151,7 @@ function scene() {
   vi.stubGlobal("Element", Box);
   vi.stubGlobal("document", { documentElement: root });
   vi.stubGlobal("window", {
-    innerHeight: 844,
+    innerHeight: viewportHeight,
     matchMedia: (query: string) => query.includes("orientation: portrait") ? portrait : sideways,
     addEventListener: windowBox.addEventListener.bind(windowBox),
     removeEventListener: windowBox.removeEventListener.bind(windowBox),
@@ -193,13 +216,13 @@ function scene() {
   render();
   settle();
   return {
-    panel, transcript, answers, append, render, settle,
+    panel, transcript, answers, choices, heading, switchButton, more, replies, append, render, settle,
     lines: () => conv.transcript,
-    reply: (lateDom: boolean) => {
+    reply: (lateDom: boolean, turnHeight = 209.375) => {
       const line = { id: 3, who: "npc" } as TranscriptLine;
-      if (!lateDom) append(3, "npc", 209.375, 237.515625);
+      if (!lateDom) append(3, "npc", turnHeight, 237.515625);
       render({ phase: "npc", transcript: [...conv.transcript, line] });
-      if (lateDom) { append(3, "npc", 209.375, 237.515625); for (const m of mutations) if (m.active) m.callback(); }
+      if (lateDom) { append(3, "npc", turnHeight, 237.515625); for (const m of mutations) if (m.active) m.callback(); }
       settle();
       render({ phase: "you" });
       settle();
@@ -240,5 +263,57 @@ describe("learner answer followed by a new partner turn", () => {
     expect(top).toBeLessThanOrEqual(32);
     expect(top + 209.375).toBeLessThanOrEqual(view.transcript.clientHeight);
     expect(view.transcript.scrollTop).toBe(221);
+  });
+
+  const browsing = (["heading", "scroll"] as const).flatMap((action) =>
+    [667, 844].map((viewportHeight) => ({ action, viewportHeight })));
+  it.each(browsing)("$action at $viewportHeight opens complete choices and restores the reading position", ({ action, viewportHeight }) => {
+    const view = scene(viewportHeight);
+    view.reply(false, viewportHeight <= 700 ? 357.75 : 209.375);
+    const readingHeight = view.transcript.clientHeight;
+    const readingTop = viewportHeight <= 700 ? 278 : 226;
+    view.transcript.scrollTop = readingTop;
+    for (const [index, reply] of view.replies.entries()) {
+      reply.height = 240;
+      reply.offset = 32 + index * 248;
+    }
+    if (action === "heading") view.heading.fire("click", view.switchButton);
+    else { view.choices.scrollTop = 80; view.choices.fire("scroll"); }
+    view.settle();
+
+    expect(view.panel.hasAttribute("data-choice-reading")).toBe(true);
+    expect(view.switchButton.getAttribute("aria-expanded")).toBe("true");
+    expect(view.choices.clientHeight - 16).toBeGreaterThanOrEqual(240);
+    expect(view.transcript.clientHeight).toBeLessThan(readingHeight);
+    view.transcript.fire("click");
+    view.settle();
+    expect(view.panel.hasAttribute("data-choice-reading")).toBe(false);
+    expect(view.transcript.clientHeight).toBe(readingHeight);
+    expect(view.transcript.scrollTop).toBe(readingTop);
+  });
+
+  it("shows more for a capped short-phone turn and hides it after scrolling to the last gloss", () => {
+    const view = scene(667);
+    view.reply(false, 357.75);
+    expect(view.panel.getBoundingClientRect().top).toBe(64);
+    expect(view.transcript.clientHeight).toBe(326);
+    expect(view.more.hidden).toBe(false);
+    (view.transcript as unknown as HTMLDivElement).scrollTo({ top: 10000, behavior: "instant" });
+    view.transcript.fire("scroll");
+    expect(view.more.hidden).toBe(true);
+  });
+
+  it("a new partner turn returns from choice browsing and gets a fresh anchor", () => {
+    const view = scene();
+    view.reply(false);
+    view.heading.fire("click", view.switchButton);
+    view.settle();
+    expect(view.panel.hasAttribute("data-choice-reading")).toBe(true);
+    const next = view.append(4, "npc", 209.375, 500);
+    view.render({ phase: "npc", transcript: [...view.lines(), next] });
+    view.settle();
+    expect(view.panel.hasAttribute("data-choice-reading")).toBe(false);
+    expect(view.transcript.getAttribute("data-reading-position")).toBeNull();
+    expect(view.transcript.scrollTop).toBeGreaterThanOrEqual(480);
   });
 });

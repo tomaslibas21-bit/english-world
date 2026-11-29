@@ -194,18 +194,25 @@ export function Conversation() {
       </div>
 
       {!conv.introOpen && <>
-      <div className="transcript" ref={scrollRef} aria-live="polite">
+      <div className="transcript" id="conversation-transcript" ref={scrollRef} aria-live="polite">
         {conv.transcript.length === 0 && <div style={{ color: "var(--ink-faint)", textAlign: "center", marginTop: 20 }}>…</div>}
         {groupLines(conv.transcript).map((grp) => grp.length > 1
           ? <NpcGroup key={grp[0].id} lines={grp} speakingId={conv.speaking} lt={settings.lt} ipa={settings.ipa} nat={settings.ltNatural} reveal={conv.reveal} />
           : <Line key={grp[0].id} l={grp[0]} speaking={conv.speaking === grp[0].id} lt={settings.lt || !!conv.reveal[grp[0].id]} ipa={settings.ipa} nat={settings.ltNatural || !!conv.reveal[grp[0].id]} />)}
         {conv.note && <div className="msg note"><div className="bubble"><Icon name="note" size={22} className="note-ico" /><span>{conv.note.en}</span></div></div>}
       </div>
+      <button type="button" className="btn soft transcript-more" hidden aria-controls="conversation-transcript"
+        onClick={() => {
+          const box = scrollRef.current;
+          if (box) box.scrollBy({ top: Math.max(40, box.clientHeight - 40), behavior: "auto" });
+        }}>
+        Daugiau<Icon name="chevronDown" size={18} />
+      </button>
 
       {conv.phase !== "ended" ? (
         <div className="yourturn">
           <div className={"yt-title phase-" + conv.phase}>
-            <b>{conv.phase === "npc" ? `${npc?.name ?? ""} kalba…` : conv.phase === "thinking" ? "…" : "Tavo eilė"}</b>
+            <button type="button" className="yt-read-switch" disabled={conv.phase !== "you"} aria-expanded="false" aria-controls="conversation-choices">{conv.phase === "npc" ? `${npc?.name ?? ""} kalba…` : conv.phase === "thinking" ? "…" : "Tavo eilė"}</button>
             <div className="yt-actions">
               {conv.phase === "you" && (!conv.guideHidden || conv.openHint !== null) && (
                 <div className="toggles say-toggles" role="group" aria-label="Po tavo atsakymų pavyzdžiais">
@@ -218,7 +225,7 @@ export function Conversation() {
               </button>
             </div>
           </div>
-          <div className="yt-scroll">
+          <div className="yt-scroll" id="conversation-choices">
 
           {pendingChoices && <div className="miss-box speech-confirm" ref={recoveryRef}>
             <p className="recovery-title">{confirmationQuestion}</p>

@@ -15,11 +15,26 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function mount(height = 152) {
-  const layout = { panelTop: 311, turnOffset: 285.078125, turnHeight: 357.75 };
-  const panel = {};
+function mount(height = 152, landscape = false, turnHeight = 357.75) {
+  const layout = { panelTop: 311, turnOffset: 285.078125, turnHeight };
+  const panel = {
+    querySelector: () => null, hasAttribute: () => false,
+  };
+  const attributes = new Map<string, string>();
+  const styles = new Map<string, string>();
   const transcript = {
     clientHeight: height, clientTop: 0, scrollHeight: 1000, scrollTop: 0, parentElement: panel,
+    style: {
+      getPropertyValue: (name: string) => styles.get(name) ?? "",
+      setProperty: (name: string, value: string) => styles.set(name, value),
+      removeProperty: (name: string) => styles.delete(name),
+    },
+    getAttribute: (name: string) => attributes.get(name) ?? null,
+    hasAttribute: (name: string) => attributes.has(name),
+    setAttribute: (name: string, value: string) => attributes.set(name, value),
+    removeAttribute: (name: string) => attributes.delete(name),
+    toggleAttribute: (name: string, value: boolean) => value ? attributes.set(name, "") : attributes.delete(name),
+    addEventListener() {}, removeEventListener() {},
     getBoundingClientRect: () => ({ top: layout.panelTop }),
     querySelectorAll: () => [turn],
     scrollTo: vi.fn(({ top }: ScrollToOptions) => {
@@ -27,11 +42,19 @@ function mount(height = 152) {
     }),
   };
   const turn = {
+    previousElementSibling: landscape ? {
+      getBoundingClientRect: () => ({ top: layout.panelTop + 200 - transcript.scrollTop, height: 75 }),
+    } : null,
     getBoundingClientRect: () => ({
       top: layout.panelTop + layout.turnOffset - transcript.scrollTop,
       height: layout.turnHeight,
     }),
   };
+  if (landscape) {
+    vi.stubGlobal("window", { matchMedia: () => ({ matches: true }) });
+    Object.defineProperty(transcript, "scrollHeight", { get: () =>
+      Math.ceil(layout.turnOffset + layout.turnHeight + 8 + Number.parseFloat(styles.get("--transcript-tail-space") || "0") + 10) });
+  }
   const frames = new Map<number, FrameRequestCallback>();
   let serial = 0, resized!: () => void;
   const observe = vi.fn(), disconnect = vi.fn();
@@ -119,5 +142,19 @@ describe("conversation scroll after layout", () => {
     scene.frame();
     expect(scene.transcript.scrollTop).toBe(340);
     expect(scene.disconnect).toHaveBeenCalledOnce();
+  });
+
+  it("landscape starts at the newest label when a previous bubble cannot fit", () => {
+    const scene = mount(274, true, 209.375);
+    scene.frame();
+    expect(scene.transcript.scrollTop).toBe(285);
+    expect(scene.layout.turnOffset - scene.transcript.scrollTop).toBeLessThan(1);
+  });
+
+  it("landscape shows the entire previous bubble when both messages fit", () => {
+    const scene = mount(274, true, 120);
+    scene.frame();
+    expect(scene.transcript.scrollTop).toBe(200);
+    expect(scene.layout.turnOffset + scene.layout.turnHeight - scene.transcript.scrollTop).toBeLessThan(274);
   });
 });
