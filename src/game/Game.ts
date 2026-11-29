@@ -3937,6 +3937,7 @@ export class Game implements GameApi {
 
   private runFrame() {
     if (this.disposed) return;
+    this.rig.restoreWalkingLens();
     this.syncSize();
     const w = this.screenW, h = this.screenH;
     if (!w || !h) return;
@@ -3953,6 +3954,7 @@ export class Game implements GameApi {
       this.transitioning = this.frameFade.active;
     }
     if (this.cinema?.active) {
+      this.ads?.cancelReadingView();
       this.ads?.suspendTruck();
       this.cinema.project(this.renderer, w, h, this.wasHidden ? 0 : elapsed);
       if (this.cinema.active) {
@@ -3988,6 +3990,7 @@ export class Game implements GameApi {
     // (the open road and the open sea draw their own scenes, at the size syncSize has just applied)
     const roadDrawn = this.road?.render(this.renderer, w, h);
     if (roadDrawn || this.sea?.render(this.renderer, w, h)) {
+      this.ads?.cancelReadingView();
       this.ads?.suspendTruck();
       this.streetLife.observe(this.streetSnapshot());
       this.presentWorld(roadDrawn ? "road" : "sea");
@@ -4171,6 +4174,21 @@ export class Game implements GameApi {
       }
     }
     this.rig.presentFollowHandoff(dt, walker, w, h, followFov);
+    if (this.ads) {
+      const stick = this.inputStick();
+      const walkingLens = this.rig.mode === "follow" || this.rig.mode === "interior";
+      const room = this.zone.interior;
+      const shot = this.ads.readingView({ dt, zone: this.zone.id, width: w, height: h, phone: isPhoneDevice(),
+        player: walker, heading: this.heading, scenery: this.zone.group, reduced: reducedMotion(),
+        moving: speed > 0.10 || !!this.autoPath?.length || !!stick.x || !!stick.y || this.rig.dragging ||
+          [...this.keys].some((key) => MOVE_KEY.test(key)),
+        allowed: walkingLens && !riding && !talking && !st.conv.active && !this.modes.engaged && !st.hud.modeScreen &&
+          !st.hud.phoneCard && (!st.hud.panel || st.hud.panel === "ad") && !this.swimming && !this.rides.water?.returning &&
+          !this.hop.air && !this.aloft && !this.flight && !this.transitioning && !this.cave?.readerBlocking &&
+          !this.cenoteTour?.active && !this.seaReturnView && !document.hidden && !radio.store.getState().open,
+        inside: (eye) => room ? Math.abs(eye.x) >= room.w / 2 || Math.abs(eye.z) >= room.d / 2 : !!this.rig.space?.inside(eye) });
+      if (shot) this.rig.presentReadingView(shot.camera, shot.weight, w, h);
+    }
     if (this.pepeDiscovery?.waiting || this.pepeVoice) this.updatePepeDiscovery(dt, ruinsGround === "lawn");
     // Walking clears the player's sightline. The pool stage also clears the nearby selva from the edge of the frame.
     const pp0 = this.player.root.position;

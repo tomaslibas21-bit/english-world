@@ -9,11 +9,11 @@ import { BOARD_GUTTER as GUTTER, layoutBoardPrint, pictureContain, PRINT_HEIGHT,
 import type { AdSpot } from "./spots";
 import { drawAdIllustration } from "./illustration";
 
-const FRAME = "#34444a", TRIM = "#a88963", PAPER = "#fff6e3", INK = "#182e39";
+const FRAME = "#34444a", TRIM = "#a88963", INK = "#182e39";
+export const PAPER = "#fff6e3", GLOSS_INK = "#34454a";
 const LIGHTBOX_RIM = "#ecd9a4";
 
-const MUTED_INK = "#40595d";
-const GLOSS_FONT = '600 %px Nunito, "Segoe UI", system-ui, sans-serif';
+const GLOSS_FONT = '500 %px Nunito, "Segoe UI", system-ui, sans-serif';
 
 interface PrintedLine {
   role: PrintRole; text: string; left: number; right: number; top: number; bottom: number; baseline: number; cap: number;
@@ -67,8 +67,9 @@ export class AdBoard {
   pictureReady = false;
   pictureSettled = true;
   private picture?: HTMLImageElement;
+  private reading = false;
   private print?: ReturnType<typeof layoutBoardPrint>;
-  private readonly tile: ReturnType<BoardAtlas["tile"]>;
+  private tile: ReturnType<BoardAtlas["tile"]>;
 
   constructor(readonly spot: AdSpot, private atlas: BoardAtlas, index: number) {
     const [w, h] = spot.size;
@@ -132,7 +133,7 @@ export class AdBoard {
     this.pictureSettled = !ad;
     this.mesh.visible = !!ad;
     if (!ad) return;
-    this.print = layoutBoardPrint(this.spot, ad, EDITION.id);
+    this.print = layoutBoardPrint(this.spot, ad, EDITION.id, adGloss, !this.reading);
     this.paint(ad);
     void adPictureUrl(ad).then((url) => {
       if (this.atlas.disposed || this.ad !== ad) return;
@@ -147,6 +148,30 @@ export class AdBoard {
       image.onerror = () => { if (this.picture === image) this.pictureSettled = true; };
       image.src = url;
     }).catch(() => { if (this.ad === ad) this.pictureSettled = true; });
+  }
+
+  /** Reuse the close-up tile while leaving this board's normal print resident. */
+  useAtlas(atlas: BoardAtlas, reading: boolean) {
+    if (atlas === this.atlas) return;
+    const previous = this.atlas, from = this.tile, to = atlas.tile(0);
+    const uv = this.mesh.geometry.getAttribute("uv");
+    for (let i = 0; i < uv.count; i++) {
+      const x = uv.getX(i) * previous.canvas.width - from.x;
+      const y = (1 - uv.getY(i)) * previous.canvas.height - from.y;
+      // The first four vertices are the printed face. The frame samples fixed swatches in the gutter.
+      const u = i < 4 ? 0.5 + (x - 0.5) * (atlas.width - 1) / (previous.width - 1) : x;
+      const v = i < 4 ? 0.5 + (y - 0.5) * (atlas.height - 1) / (previous.height - 1) : y;
+      uv.setXY(i, (to.x + u) / atlas.canvas.width, 1 - (to.y + v) / atlas.canvas.height);
+    }
+    uv.needsUpdate = true;
+    this.tile = to;
+    this.atlas = atlas;
+    this.reading = reading;
+    this.mesh.material = atlas.material;
+    if (this.ad) {
+      this.print = layoutBoardPrint(this.spot, this.ad, EDITION.id, adGloss, !reading);
+      this.paint(this.ad, this.pictureReady ? this.picture : undefined);
+    }
   }
 
   private paint(ad: Ad, image?: HTMLImageElement) {
@@ -179,7 +204,7 @@ export class AdBoard {
       capFont(ctx, gloss ? GLOSS_FONT : targetFont, cap);
       const ink = ctx.measureText(text);
       const inkWidth = Math.min(width, ink.width);
-      ctx.fillStyle = gloss ? (wall && this.spot.wallPaint?.ink ? "#ecd3ab" : MUTED_INK) : wall ? wallInk : INK;
+      ctx.fillStyle = gloss ? (wall && this.spot.wallPaint?.ink ? "#fff0ce" : GLOSS_INK) : wall ? wallInk : INK;
       if (wall) {
         ctx.strokeStyle = this.spot.wallPaint?.shadow ?? "#fff0c9";
         ctx.lineWidth = cap * 0.11;
@@ -193,11 +218,16 @@ export class AdBoard {
         baseline: baseline / PRINT_HEIGHT, cap: cap / PRINT_HEIGHT };
     });
 
+    if (!wall) {
+      ctx.fillStyle = "#f4ebd9";
+      ctx.fillRect(pictureArea.x, pictureArea.y, pictureArea.width, pictureArea.height);
+    }
     if (image) {
       const { source, destination } = pictureContain(image.naturalWidth, image.naturalHeight, pictureArea);
       const [x, y, w, h] = destination;
-      ctx.fillStyle = wall ? wallInk : color;
-      ctx.fillRect(x - 4, y - 4, w + 8, h + 8);
+      ctx.strokeStyle = wall ? wallInk : "#d9ccb4";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x - 1, y - 1, w + 2, h + 2);
       ctx.drawImage(image, ...source, ...destination);
     } else {
       const aspect = this.spot.id === "library-door" && ad.open?.kind === "book" ? 0.65 : 1;

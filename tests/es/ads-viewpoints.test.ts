@@ -14,6 +14,7 @@ import { floorY } from "../../src/game/water";
 import { AIRPORT_EXIT, OUTDOOR_NPCS, ROADS, WORLD } from "../../src/game/world/layout";
 import { townCanvasDocument } from "../../tools/town-canvas-stub";
 import { opaqueAdScenery } from "../../src/game/ads/audit";
+import { READING_VIEWPORTS } from "../../src/game/ads/readingView";
 import { CAVE_ZONE, preferredCaveEntry } from "../../src/game/cave/groundsPlan";
 import { LOCATIONS } from "../../src/content/locations";
 import { CENOTE_TOUR, ROUTE } from "../../src/content/route";
@@ -137,6 +138,53 @@ it.each(["ceiba-stop", "karaoke-booth", "desert-road-billboard", "terminal-coach
     expect(ads.read(spot.id, new THREE.Vector3(x - 5, 0, z))).toBe(false);
     expect(ads.read(spot.id, position)).toBe(true);
     expect(useStore.getState().hud.ad?.id).toBe(ad.id);
+  } finally {
+    ads.dispose();
+    useStore.setState(state);
+    vi.unstubAllGlobals();
+  }
+});
+
+it("dwells on the Read prompt, keeps the card's view, and returns on movement or another prompt", async () => {
+  const deck = await loadAds();
+  const spot = AD_SPOTS.find(({ id }) => id === "cenote-hut")!;
+  const ad = deck.find(({ spots }) => spots.includes(spot.kind))!;
+  const state = useStore.getState();
+  vi.stubGlobal("document", { ...townCanvasDocument(), addEventListener() {}, removeEventListener() {} });
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
+  const ads = new TownAds(deck, scene, vi.fn());
+  try {
+    const dev = ads.dev(camera, {} as THREE.WebGLRenderer, scene);
+    const [x, z] = spot.approach![1];
+    const player = new THREE.Vector3(x, floorY(x, z), z);
+    const heading = Math.atan2(spot.position[0] - x, spot.position[2] - z);
+    const sceneFrame = { camera, dt: 0, zone: "town", position: player, observable: false, truckAllowed: false, inSight: () => true };
+    const readingFrame = { ...READING_VIEWPORTS.portrait, zone: "town", player, heading, moving: false, allowed: true,
+      reduced: false, scenery: new THREE.Group(), inside: () => false };
+    const step = (dt: number, extra: Partial<typeof readingFrame> = {}) => ads.readingView({ ...readingFrame, dt, ...extra });
+    const prompt = { kind: "read" as const, label: "Read", adSpotId: spot.id };
+    ads.update(sceneFrame);
+    expect(dev.show(spot.id, ad.id)).toBe(true);
+    state.setHud({ panel: null, prompt });
+    expect(step(0, { heading: heading + Math.PI })).toBeUndefined();
+    step(0);
+    expect(step(0.39)).toBeUndefined();
+    expect(step(0.02)?.weight).toBeLessThan(0.05);
+    expect(dev.readingView()).toEqual({ active: true, spot: spot.id });
+    expect(step(0.6)?.weight).toBe(1);
+    expect(ads.read(spot.id, player)).toBe(true);
+    ads.update({ ...sceneFrame, dt: 41 });
+    expect(step(0.1)?.weight).toBe(1);
+    state.setHud({ panel: null });
+    expect(step(0.1)?.weight).toBe(1);
+    state.setHud({ prompt });
+    expect(step(0.1, { moving: true })?.weight).toBeLessThan(1);
+    expect(dev.readingView()).toEqual({ active: false, spot: null });
+    expect(step(0.6, { moving: true })).toBeUndefined();
+    step(0);
+    expect(step(0.4, { reduced: true })?.weight).toBe(1);
+    state.setHud({ prompt: { kind: "enter", label: "Enter" } });
+    expect(step(0.13, { reduced: true })).toBeUndefined();
   } finally {
     ads.dispose();
     useStore.setState(state);

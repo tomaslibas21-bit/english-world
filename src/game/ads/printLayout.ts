@@ -1,12 +1,16 @@
-import { PerspectiveCamera, Vector3 } from "three";
+import { PerspectiveCamera, Vector2, Vector3 } from "three";
 import { adGloss } from "../../content/ads";
 import type { Ad, AdText } from "../../content/ads/types";
 import { splitUnits } from "../../convo/compose";
-import { adView, type AdSpot } from "./spots";
+import { FOLLOW } from "../camera";
+import type { AdSpot } from "./spots";
+import { adPrintPoint, READING_VIEWPORTS } from "./readingView";
 
 export const PRINT_HEIGHT = 1000;
 export const BOARD_GUTTER = 8;
-export const PHONE_VIEW = { width: 390, height: 844, fov: 50, dpr: 3 };
+const PHONE_VIEW = READING_VIEWPORTS.portrait;
+export const READING_TEXTURE = { width: 2032, height: 1856 };
+export const NORMAL_HEADLINE_PX = 14;
 export const PRINT_TARGETS = { headline: 18, headlineGloss: 11, subline: 12, sublineGloss: 9 } as const;
 export type PrintRole = keyof typeof PRINT_TARGETS;
 
@@ -46,132 +50,133 @@ function interlinear(line: AdText | undefined, target: "es" | "en", gloss: (line
   const meanings = splitUnits(gloss(line));
   return splitUnits(line[target]).map((text, index) => ({
     text, gloss: meanings[index] === "—" ? "" : meanings[index] ?? "",
-  }));
+  })).map((word) => ({ ...word, advance: Math.max(textWidth(word.text, 1), textWidth(word.gloss, 0.65)) + 0.06 }));
 }
 
 function rows(words: ReturnType<typeof interlinear>, role: "headline" | "subline", cap: number, maxWidth: number) {
-  const glossCap = cap * (role === "headline" ? 0.66 : 0.74);
-  const gap = cap * 0.38;
+  const glossCap = cap * 0.65;
+  const gap = cap * 0.16;
   const result: PrintWord[] = [];
   let columns: { text: string; gloss: string; width: number }[] = [];
-  let width = 0;
-  let y = 0;
+  let width = 0, y = 0, count = 0;
   function finish() {
     let x = (maxWidth - width) / 2;
     const hasGloss = columns.some((column) => column.gloss);
     for (const column of columns) {
       const center = x + column.width / 2;
-      result.push({ role, text: column.text, x: center, baseline: y + cap * 1.32, width: column.width, cap });
+      result.push({ role, text: column.text, x: center, baseline: y + cap * 1.15, width: column.width, cap });
       if (column.gloss) result.push({ role: role === "headline" ? "headlineGloss" : "sublineGloss",
-        text: column.gloss, x: center, baseline: y + cap * 1.63 + glossCap * 1.18, width: column.width, cap: glossCap });
+        text: column.gloss, x: center, baseline: y + cap * 1.98, width: column.width, cap: glossCap });
       x += column.width + gap;
     }
-    y += hasGloss ? cap * 1.79 + glossCap * 1.5 : cap * 1.68;
+    y += hasGloss ? cap * 2.19 : cap * 1.40;
+    count++;
     columns = [];
     width = 0;
   }
   for (const word of words) {
-    const w = Math.min(maxWidth, Math.max(textWidth(word.text, cap), textWidth(word.gloss, glossCap)) + cap * 0.10);
+    const w = Math.min(maxWidth, word.advance * cap);
     if (columns.length && width + gap + w > maxWidth) finish();
     width += (columns.length ? gap : 0) + w;
     columns.push({ ...word, width: w });
   }
   if (columns.length) finish();
-  return { words: result, height: y };
+  return { words: result, height: y, count };
 }
 
-function projection(spot: AdSpot, fov: number, distance: number, viewportHeight: number) {
-  const eye = adView(spot, distance);
-  const lens = new PerspectiveCamera(fov, PHONE_VIEW.width / viewportHeight, 0.1, 900);
-  lens.position.set(eye.x, eye.y, eye.z);
-  lens.lookAt(...spot.position);
-  lens.updateMatrixWorld(true);
-  const point = new Vector3();
+/** Resting portrait-phone follow arm from the playable approach, on level ground. */
+export function normalPhoneCamera(spot: AdSpot) {
+  const [x, , z] = spot.position;
+  const [px, pz] = spot.approach?.[1] ?? [x, z];
+  const heading = Math.atan2(x - px, z - pz);
+  // The 11.5 m arm starts at the chest, leaving the eye about 12.2 m from the player's feet.
+  const { pitch, dist: distance } = FOLLOW;
+  const ground = spot.floor ?? 0;
+  const camera = new PerspectiveCamera(50, PHONE_VIEW.width / PHONE_VIEW.height, 0.1, 900);
+  camera.position.set(px - Math.sin(heading) * Math.cos(pitch) * distance, ground + 1.35 + Math.sin(pitch) * distance,
+    pz - Math.cos(heading) * Math.cos(pitch) * distance);
+  camera.lookAt(px, ground + 1.45, pz);
+  camera.setViewOffset(PHONE_VIEW.width, PHONE_VIEW.height, 0, -PHONE_VIEW.height * 0.12, PHONE_VIEW.width, PHONE_VIEW.height);
+  camera.updateMatrixWorld(true);
+  return camera;
+}
+
+/** Minimum CSS-pixel cap height of each text role under the given lens. */
+export function printReadability(spot: AdSpot, words: readonly PrintWord[], camera: PerspectiveCamera,
+  { width, height }: { width: number; height: number } = PHONE_VIEW) {
+  const pw = printWidth(spot);
   const project = (x: number, y: number) => {
-    const tx = (x / printWidth(spot) - 0.5) * spot.size[0];
-    const ty = (0.5 - y / PRINT_HEIGHT) * spot.size[1];
-    return point.set(spot.position[0] + tx * Math.cos(spot.facing), spot.position[1] + ty,
-      spot.position[2] - tx * Math.sin(spot.facing)).project(lens);
+    const p = adPrintPoint(spot, x / pw, y / PRINT_HEIGHT).project(camera);
+    return new Vector2(p.x * width / 2, p.y * height / 2);
   };
-  return { lens, project, cap: (x: number, y: number, cap: number) => {
-    const baseline = project(x, y).y;
-    return Math.abs(project(x, y - cap).y - baseline) * viewportHeight / 2;
-  } };
-}
-
-function referenceProjection(spot: AdSpot, fov = PHONE_VIEW.fov, distance = spot.distance ?? 5, viewportHeight = PHONE_VIEW.height) {
-  const view = projection(spot, fov, distance, viewportHeight);
-  const corners = [0, printWidth(spot)].flatMap((x) => [0, PRINT_HEIGHT].map((y) => view.project(x, y).clone()));
-  const span = (values: number[]) => Math.max(...values) - Math.min(...values);
-  const width = span(corners.map((p) => p.x)) * PHONE_VIEW.width / 2;
-  const height = span(corners.map((p) => p.y)) * viewportHeight / 2;
-  // The reading probe widens the lens as needed to show the full board on a portrait phone.
-  const scale = Math.max(1, width / (PHONE_VIEW.width - 18), height / (viewportHeight - 18));
-  if (scale > 1) {
-    view.lens.fov = 2 * Math.atan(Math.tan(fov * Math.PI / 360) * scale) * 180 / Math.PI;
-    view.lens.updateProjectionMatrix();
-  }
-  return { ...view, width: width / scale, height: height / scale };
-}
-
-/** CSS-pixel cap heights at the board's normal eye position, independent of texture resolution or DPR. */
-export function printReadability(spot: AdSpot, words: readonly PrintWord[],
-  { fov = PHONE_VIEW.fov, distance = spot.distance ?? 5, height = PHONE_VIEW.height } = {}) {
-  return measurePrint(words, referenceProjection(spot, fov, distance, height).cap);
-}
-
-function measurePrint(words: readonly PrintWord[], cap: ReturnType<typeof projection>["cap"]) {
   const result: Record<PrintRole, number | null> = { headline: null, headlineGloss: null, subline: null, sublineGloss: null };
-  for (const word of words) {
-    const pixels = cap(word.x, word.baseline, word.cap);
-    result[word.role] = Math.min(result[word.role] ?? Infinity, pixels);
+  for (const { role, x, baseline, cap } of words) {
+    const pixels = Math.abs(project(x, baseline - cap).y - project(x, baseline).y);
+    result[role] = Math.min(result[role] ?? Infinity, pixels);
   }
   return result;
 }
 
-export function layoutBoardPrint(spot: AdSpot, ad: Ad, target: "es" | "en", gloss = adGloss) {
+export function layoutBoardPrint(spot: AdSpot, ad: Ad, target: "es" | "en", gloss = adGloss, walking = false) {
   const width = printWidth(spot);
-  const view = referenceProjection(spot);
-  const capPx = view.cap(width / 2, PRINT_HEIGHT / 2, 1);
+  const follow = normalPhoneCamera(spot);
+  const pxPerCap = printReadability(spot, [{ role: "headline", text: "H", x: width / 2,
+    baseline: PRINT_HEIGHT / 2, width: 0, cap: 1 }], follow).headline!;
   const headline = interlinear(ad.headline, target, gloss);
   const subline = interlinear(ad.lines[0], target, gloss);
-  const pad = PRINT_HEIGHT * 0.027;
-  const band = PRINT_HEIGHT * (spot.kind === "wall" ? 0.082 : 0.102);
+  const titleRows = new Map<string, ReturnType<typeof rows>>();
+  const copyRows = new Map<string, ReturnType<typeof rows>>();
+  const pad = PRINT_HEIGHT * 0.018;
+  const band = PRINT_HEIGHT * 0.067;
   const top = spot.signature === "top" ? band + pad : pad;
   const bottom = spot.signature === "top" ? PRINT_HEIGHT - pad : PRINT_HEIGHT - band - pad;
   const pictureAspect = spot.id === "library-door" && ad.open?.kind === "book" ? 0.65 : 1;
+  const minimumPicture = spot.stand || spot.kind === "poster" ? 0.40 : spot.kind === "wall" ? 0.25 : 0.31;
 
-  function candidate(side: number, scale: number, squeeze: number) {
+  function candidate(side: number, hybrid: boolean, cap: number, ratio: number, squeeze: number) {
     const available = width - 2 * pad;
-    const textW = side ? available * (1 - side) - pad : available;
-    const title = rows(headline, "headline", 19.2 * scale / capPx, textW / squeeze);
-    const copy = rows(subline, "subline", 13.2 * scale / capPx, textW / squeeze);
-    const copyTop = title.height + pad * 0.6;
+    const sideWidth = side ? available * (1 - side) - pad : available;
+    const titleW = hybrid ? available : sideWidth;
+    const titleKey = `${cap}:${titleW / squeeze}`;
+    const copyKey = `${cap * ratio}:${sideWidth / squeeze}`;
+    let title = titleRows.get(titleKey);
+    let copy = copyRows.get(copyKey);
+    if (!title) titleRows.set(titleKey, title = rows(headline, "headline", cap, titleW / squeeze));
+    if (!copy) copyRows.set(copyKey, copy = rows(subline, "subline", cap * ratio, sideWidth / squeeze));
+    const copyTop = title.height + pad * 0.38;
     const textHeight = copyTop + copy.height;
     const room = bottom - top;
-    const left = pad + (side ? available - textW : 0);
-    const y = side ? top + Math.max(0, (room - textHeight) / 2) : top;
+    const left = pad + available - sideWidth;
+    const y = side && !hybrid ? top + Math.max(0, (room - textHeight) / 2) : top;
     const abovePicture = !side && spot.signature === "above-picture";
-    const pictureTop = y + textHeight + pad * 0.65;
-    const pictureArea = side
-      ? { x: pad, y: top, width: available * side, height: room }
-      : { x: pad, y: pictureTop + (abovePicture ? band : 0), width: available, height: room - textHeight - pad * 0.65 };
-    const [, , w, h] = pictureContain(pictureAspect, 1, pictureArea).destination;
-    const fits = textHeight <= room && h >= PRINT_HEIGHT * 0.18 && w >= width * 0.13;
-    const score = fits ? Math.min(w, h * pictureAspect) / width + scale * 0.38 - (1 - squeeze) * 0.7 : -Infinity;
-    const words = title.words.map((word) => ({ ...word, x: left + word.x * squeeze, width: word.width * squeeze, baseline: y + word.baseline }))
-      .concat(copy.words.map((word) => ({ ...word, x: left + word.x * squeeze, width: word.width * squeeze, baseline: y + copyTop + word.baseline })));
+    const pictureTop = side ? (hybrid ? y + copyTop : top) : y + textHeight + pad * 0.63;
+    const pictureArea = { x: pad, y: pictureTop + (abovePicture ? band : 0),
+      width: side ? available * side : available, height: bottom - pictureTop };
+    const [, , , pictureHeight] = pictureContain(pictureAspect, 1, pictureArea).destination;
+    const fits = textHeight <= room && copy.count <= 2 && pictureHeight >= PRINT_HEIGHT * minimumPicture;
+    const normalCap = cap * pxPerCap;
+    const readingCap = PHONE_VIEW.width * 0.7 / width * cap;
+    const titleRead = Math.min(readingCap / 19.2, 1), copyRead = Math.min(readingCap * ratio / 15.0, 1);
+    const readingScore = titleRead + copyRead + Math.min(titleRead, copyRead);
+    const score = !fits ? -Infinity : walking
+      ? Math.min(normalCap / (NORMAL_HEADLINE_PX + 0.9), 1) * 28 + squeeze * 1.1 + ratio * 1.8 + pictureHeight / 1700
+      : readingScore * 7 + cap / 1000 * 8 + cap * ratio / 1000 * 9 + squeeze * 0.65 + pictureHeight / 2100 + ratio * 0.7;
+    const position = (word: PrintWord, rowLeft: number, rowTop: number) => ({ ...word, x: rowLeft + word.x * squeeze,
+      width: word.width * squeeze, baseline: rowTop + word.baseline });
+    const words = title.words.map((word) => position(word, hybrid ? pad : left, y))
+      .concat(copy.words.map((word) => position(word, left, y + copyTop)));
     return { words, pictureArea, score, signature: { x: 0, y: spot.signature === "top" ? 0 : abovePicture ? pictureTop : PRINT_HEIGHT - band, width, height: band } };
   }
 
-  let best = candidate(0, 0.5, 0.84);
-  for (const scale of [1.3, 1.2, 1.1, 1, 0.98, 0.96, 0.94, 0.92, 0.84, 0.76, 0.66, 0.58]) {
-    for (const side of [0, 0.22, 0.28, 0.34, 0.40]) for (const squeeze of [1, 0.88, 0.78, 0.70]) {
-      const layout = candidate(side, scale, squeeze);
-      const sizes = measurePrint(layout.words, view.cap);
-      const readable = (Object.keys(PRINT_TARGETS) as PrintRole[]).every((role) => sizes[role] === null || sizes[role] >= PRINT_TARGETS[role]);
-      const score = layout.score + (readable ? 2 : scale);
-      if (score > best.score) best = { ...layout, score };
+  let best = candidate(0, false, 25, 0.6, 0.67);
+  const ratios = walking ? [0.80, 0.70, 0.60, 0.50, 0.42, 0.35] : [0.85, 0.80, 0.74, 0.70, 0.65, 0.60];
+  const squeezes = walking ? [1, 0.85, 0.70, 0.58, 0.48, 0.41] : [1, 0.87, 0.74, 0.64, 0.55, 0.49];
+  for (const cap of [190, 180, 170, 161, 155, 150, 145, 141, 136, 132, 128, 124, 120, 117, 113, 110, 106, 103, 97, 91, 85, 79, 73, 66, 59, 52, 45]) {
+    for (const side of [0, 0.36, 0.43, 0.50, 0.58]) for (const squeeze of squeezes) {
+      for (const ratio of ratios) for (const hybrid of side ? [false, true] : [false]) {
+        const layout = candidate(side, hybrid, cap, ratio, squeeze);
+        if (layout.score > best.score) best = layout;
+      }
     }
   }
   return best;
@@ -179,13 +184,11 @@ export function layoutBoardPrint(spot: AdSpot, ad: Ad, target: "es" | "en", glos
 
 export function boardTextureSizes(spots: readonly AdSpot[]) {
   const tiles = spots.map((spot) => {
-    const view = referenceProjection(spot);
-    // Keep square physical texels, even on a sign viewed at an angle.
-    const height = Math.min(1152, 1280 * spot.size[1] / spot.size[0],
-      PHONE_VIEW.dpr * Math.max(view.height, view.width * spot.size[1] / spot.size[0]));
-    return { width: height * spot.size[0] / spot.size[1], height };
+    const aspect = spot.size[0] / spot.size[1];
+    const height = Math.min(690, 1050 / aspect, spot.size[0] >= 5 ? 420 : 690);
+    return { width: height * aspect, height };
   });
-  const scale = Math.min(1, Math.sqrt(38_500_000 / boardTextureBytes(tiles)));
+  const scale = Math.min(1, Math.sqrt((39_300_000 - boardTextureBytes([READING_TEXTURE])) / boardTextureBytes(tiles)));
   return tiles.map(({ width, height }) => ({ width: Math.ceil(width * scale), height: Math.ceil(height * scale) }));
 }
 

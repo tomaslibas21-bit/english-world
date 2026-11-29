@@ -22,10 +22,10 @@ export const AD_SPOTS: readonly AdSpot[] = [
   { id: "pool-hall-wall", kind: "wall", position: [cantina.x + cantina.w / 2 + 0.008, 3.54, cantina.z - 0.2],
     facing: east, size: [3.20, 1.32], near: "pool-hall", distance: 7.0, eyeHeight: 2.75, viewYaw: -0.22,
     wallPaint: { ink: "#fff0ce", shadow: "#693b2f" },
-    approach: [[-4.7, 20.3], [-6.05, 21.5]] },
+    approach: [[-4.7, 20.3], [-6.90, 22.0]] },
   { id: "ceiba-stop", kind: "bus-stop", position: [BUS_STOP.x - 0.92, 1.62, BUS_STOP.z + 0.65],
     facing: north, size: [1.62, 1.80], near: "bus-stop", distance: 6, signature: "top",
-    approach: [[-13.7, 41.4], [-12.75, 42.6]] },
+    approach: [[-13.7, 41.4], [-11.95, 42.25]] },
   // The solid strip at the end of the terminal elevation stops before the first sash.
   { id: "terminal-lightbox", kind: "bus-stop", position: [29.035, 2.13, 48.86], facing: north,
     size: [1.44, 1.78], lightbox: true, near: "station", distance: 5.5, signature: "above-picture",
@@ -45,15 +45,15 @@ export const AD_SPOTS: readonly AdSpot[] = [
     // Between the platform and the chair at the north table.
     approach: [[4.65, 0.6], [5.42, 0.83]] },
   // West wall's foyer bay between the bag-check shelves and the room's south corner.
-  { id: "cinema-entrance", kind: "poster", position: [-12.96, 2.03, 9.18], facing: east, size: [1.50, 1.94],
-    near: "museum", zone: "museum", distance: 4.6, approach: [[-8.45, 8.76], [-10.35, 8.18]] },
+  { id: "cinema-entrance", kind: "poster", position: [-12.96, 2.03, 9.18], facing: east, size: [1.56, 2],
+    near: "museum", zone: "museum", distance: 4.6, approach: [[-8.45, 8.76], [-10.55, 8.18]] },
   { id: "la-ola", kind: "billboard", position: [beachX, sandY(beachX, beachZ) + 1.78, beachZ], facing: -0.48,
     size: [2.6, 2.5], stand: true, floor: sandY(beachX, beachZ), near: "surf-palapa", preferSurf: true, signature: "top",
     distance: 5.2, viewYaw: 0.13, approach: [[beachX - 2.8, -62.18], [beachX - 1.9, -63.2]] },
   // Outside the south wall's west wing, facing the street and away from the bathing steps.
-  { id: "mar-azul-pool", kind: "poster", position: [pool.x - 3.35, 1.83, pool.z + pool.deck.south + 0.40], facing: 0,
+  { id: "mar-azul-pool", kind: "poster", position: [pool.x - 2.85, 1.83, pool.z + pool.deck.south + 0.40], facing: 0,
     size: [2.6, 2.55], stand: true, near: "hotel", distance: 5.18, viewYaw: -0.10,
-    approach: [[-110.85, -20], [-110.85, -22.05]] },
+    approach: [[-110.1, -20], [-110.1, -22.05]] },
   { id: "cenote-hut", kind: "poster", position: [-122.1, 1.84, -8.8], facing: east - 0.23, size: [2.6, 2.55],
     stand: true, near: "cenote-tour", distance: 5.1,
     approach: [[-116.25, -5.15], [-119.6, -7.25]] },
