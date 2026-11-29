@@ -77,9 +77,12 @@ const be = new Set(["is", "are", "was", "were", "am", "be", "been", "being"]);
 const ingNouns = new Set(["anything", "everything", "nothing", "something", "thing", "morning", "evening", "ring", "king", "spring", "ceiling"]);
 const weatherOrTime = /^(?:rain(?:ing|s|ed)?|snow(?:ing|s|ed)?|sunny|cloudy|hot|cold|warm|late|early|dark|night|noon|midnight|time|\d+)$/;
 
-function permitsDash(word: string, previous: string | undefined, next: string | undefined, after: string | undefined, town: Town) {
+function permitsDash(word: string, previous: string | undefined, next: string | undefined, after: string | undefined, town: Town, before: readonly string[] = []) {
   if (town === "PC") return stopEs.has(word) ||
-    /^(?:estoy|está|estás|estamos|están|estáis)$/.test(word) && /(?:ando|iendo|yendo)$/.test(next ?? "");
+    /^(?:estoy|está|estás|estamos|están|estáis)$/.test(word) && (
+      /(?:ando|iendo|yendo)$/.test(next ?? "") ||
+      /^(?:el|la|los|las)$/.test(next ?? "") && before.some((token) => /(?:ando|iendo|yendo)$/.test(token))
+    );
   if (stopEn.has(word)) return true;
   if (be.has(word)) return !!next?.endsWith("ing") && !ingNouns.has(next);
   if (word === "that") return !!previous && /^(?:say|says|said|think|thinks|thought|know|knows|knew|hope|believe|heard|told|see|saw)$/.test(previous);
@@ -106,7 +109,7 @@ export function glossFlags(line: Row): Flag[] {
     for (const [index, column] of tokens.entries()) {
       const gloss = resolveChoices(line.glossChunks[index] ?? "", ...variant);
       if (gloss.trim() === "—" && column.some((word, i) =>
-        !permitsDash(word, flat[offset + i - 1], flat[offset + i + 1], flat[offset + i + 2], line.town))) flags.add("dash_content");
+        !permitsDash(word, flat[offset + i - 1], flat[offset + i + 1], flat[offset + i + 2], line.town, flat.slice(0, offset + i)))) flags.add("dash_content");
       offset += column.length;
     }
   }
@@ -378,14 +381,15 @@ async function collect(repo: string, town: Town) {
   return [...primary.rows, ...json, ...fallback];
 }
 
-function compare(current: Row[], base: Row[]): Line[] {
+export function compare(current: Row[], base: Row[]): Line[] {
   const identity = (row: Row) => JSON.stringify([row.layer, row.file, row.id]);
   const local = (row: Row) => JSON.stringify([row.file, wording(row)]);
   const exact = (row: Row) => JSON.stringify([identity(row), wording(row)]);
   const used = new Set<Row>();
   const matched = new Set<Row>();
-  // Match exact rows first, then match moved/reindexed rows one-for-one by wording.
-  for (const signature of [exact, local, (row: Row) => JSON.stringify(wording(row))]) {
+  // Match exact rows first, then moved/reindexed rows within the same file.
+  // A copy in a new file is new content, including p25–p30 scene intros and learner tables.
+  for (const signature of [exact, local]) {
     const candidates = new Map<string, Row[]>();
     for (const row of base) {
       if (used.has(row)) continue;
@@ -411,8 +415,9 @@ function compare(current: Row[], base: Row[]): Line[] {
     copies.set(signature, copy);
     const change = matched.has(row) ? "unchanged" : previous.has(identity(row)) ||
       previousTargets.has(JSON.stringify([row.layer, row.file, row.targetChunks])) ? "changed" : "new";
-    return { ...row, change, inScope: change !== "unchanged" && !row.live,
-      key: digest([signature, copy]), flags: row.live ? [] : glossFlags(row) };
+    const live = row.live && change === "unchanged" && previous.has(identity(row));
+    return { ...row, live, change, inScope: change !== "unchanged",
+      key: digest([signature, copy]), flags: live ? [] : glossFlags(row) };
   }).sort((a, b) => a.layer.localeCompare(b.layer) || a.file.localeCompare(b.file) || a.id.localeCompare(b.id));
 }
 
@@ -474,7 +479,7 @@ function summary(lines: Line[]) {
   return [
     "# b33 gloss inventory",
     "",
-    "Maple Harbor is compared with `origin/main`. Puerto Colibrí is compared with `origin/spanish-edition`. Scope covers new or changed wording in a layer. P25–P30, including P28b, are marked live and counted without running heuristics. Identical wording that moves is matched once against the base.",
+    "Maple Harbor is compared with `origin/main`. Puerto Colibrí is compared with `origin/spanish-edition`. Scope covers new or changed rows in each file and layer, including new p25–p30 scene intros and learner tables. Only unchanged original p25–p30 rows are marked live. Identical wording moved within one file is matched once against the base; a copy in a new file remains in scope.",
     "",
     "A row is flagged if it triggers at least one heuristic. Each per-flag column gives all matches / in-scope matches. Translation-only rows from street dialogue, radio spots, reactions, texts and related content count toward the inventory with zero gloss columns.",
     "",
@@ -493,7 +498,7 @@ function summary(lines: Line[]) {
     ...table([...byFile], "Layer | File"),
     "",
     "## Column-count mismatches", "",
-    "In-scope mismatches are grandfathered individually in `countBaseline`. A new mismatch or a change to an existing mismatched row fails lint.",
+    "The literal-gloss baseline is empty. Every in-scope column-count mismatch fails lint. Recognized expressions, fused forms, compounds and names are registered in `src/content/gloss-allow.ts`.",
     "",
     ...mismatches.map((line) => {
       const id = line.id.split("␟")[0].replaceAll("`", "'");
@@ -556,4 +561,6 @@ async function main() {
   console.log(town + ": " + lines.length + " rows, " + scope.length + " in scope");
 }
 
-main().catch((error: unknown) => { console.error(error); process.exitCode = 1; });
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main().catch((error: unknown) => { console.error(error); process.exitCode = 1; });
+}

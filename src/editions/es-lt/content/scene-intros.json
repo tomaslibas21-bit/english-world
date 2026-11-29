@@ -83,282 +83,282 @@
 ],
 "p25-used-car": [
 {
-"en": "Viste | un anuncio | en internet.",
-"lt": "Pamatei | skelbimą | internete.",
+"en": "Viste | un | anuncio | en | internet.",
+"lt": "Pamatei | — | skelbimą | — | internete.",
 "nat": "Internete pamatei skelbimą."
 },
 {
-"en": "Era | un convertible rojo | de 2008 | por 85,000 pesos.",
-"lt": "Tai buvo | raudonas kabrioletas | 2008-ųjų | už 85 000 pesų.",
+"en": "Era | un | convertible | rojo | de | 2008 | por | 85,000 | pesos.",
+"lt": "Buvo | — | kabrioletas | raudonas | — | 2008-ųjų | už | 85 000 | pesų.",
 "nat": "Tai buvo raudonas 2008-ųjų kabrioletas už 85 000 pesų.",
 "natSay": "Tai buvo raudonas du tūkstančiai aštuntųjų metų kabrioletas už aštuoniasdešimt penkis tūkstančius pesų.",
 "say": "Era un convertible rojo de dos mil ocho por ochenta y cinco mil pesos."
 },
 {
-"en": "Ahora estás | en la entrada para carros | de Doña Margarita, | en la calle de los Cedros.",
-"lt": "Dabar esi | namų įvažoje | Doña Margaritos, | Calle de los Cedros gatvėje.",
-"nat": "Dabar esi Calle de los Cedros gatvėje, Doña Margaritos namų įvažoje."
+"en": "Ahora | estás | en | la | entrada | para | carros | de | Doña | Margarita, | en | la | calle de los Cedros.",
+"lt": "Dabar | esi | — | — | įvažoje | — | automobiliams | — | ponios | Margaritos, | — | — | Cedros gatvėje.",
+"nat": "Dabar esi Cedros gatvėje, Doña Margaritos namų įvažoje."
 },
 {
-"en": "El carro | brilla | al sol.",
-"lt": "Automobilis | blizga | saulėje.",
+"en": "El | carro | brilla | al | sol.",
+"lt": "— | Automobilis | blizga | — | saulėje.",
 "nat": "Automobilis blizga saulėje."
 },
 {
-"en": "Revisa | el carro | y | manéjalo | para probarlo.",
-"lt": "Apžiūrėk | automobilį | ir | pavažiuok juo, | kad išbandytum.",
+"en": "Revisa | el | carro | y | manéjalo | para | probarlo.",
+"lt": "Apžiūrėk | — | automobilį | ir | pavažiuok juo | kad | išbandytum jį.",
 "nat": "Apžiūrėk automobilį ir išbandyk jį kelyje."
 },
 {
-"en": "Intenta | bajar el precio | con respeto, | porque | Margarita | quiere mucho | su carro.",
-"lt": "Pabandyk | numušti kainą | mandagiai, | nes | Margarita | labai myli | savo automobilį.",
+"en": "Intenta | bajar | el | precio | con | respeto, | porque | Margarita | quiere | mucho | su | carro.",
+"lt": "Pabandyk | numušti | — | kainą | su | pagarba, | nes | Margarita | myli | labai | savo | automobilį.",
 "nat": "Pabandyk mandagiai numušti kainą – Margarita labai myli savo automobilį."
 }
 ],
 "p26-complaint": [
 {
-"en": "Hace tres semanas | compraste | un sofá | en la mueblería | Hogar Puerto.",
-"lt": "Prieš tris savaites | nusipirkai | sofą | baldų parduotuvėje | „Hogar Puerto“.",
+"en": "Hace | tres | semanas | compraste | un | sofá | en | la | mueblería | Hogar Puerto.",
+"lt": "Prieš | tris | savaites | nusipirkai | — | sofą | — | — | baldų parduotuvėje | „Hogar Puerto“.",
 "nat": "Prieš tris savaites baldų parduotuvėje „Hogar Puerto“ nusipirkai sofą."
 },
 {
-"en": "El sofá | costó | $12,999.",
-"lt": "Sofa | kainavo | 12 999 pesus.",
+"en": "El | sofá | costó | $12,999.",
+"lt": "— | Sofa | kainavo | 12 999 pesus.",
 "nat": "Sofa kainavo 12 999 pesus.",
 "natSay": "Sofa kainavo dvylika tūkstančių devynis šimtus devyniasdešimt devynis pesus.",
 "say": "El sofá costó doce mil novecientos noventa y nueve pesos."
 },
 {
-"en": "El sofá | tenía que llegar | el 10 de octubre.",
-"lt": "Sofą | turėjo atvežti | spalio 10-ąją.",
+"en": "El | sofá | tenía que | llegar | el | 10 | de | octubre.",
+"lt": "— | Sofa | turėjo | atkeliauti | — | 10-ąją | — | spalio.",
 "nat": "Sofą turėjo atvežti spalio 10-ąją.",
 "natSay": "Sofą turėjo atvežti spalio dešimtąją.",
 "say": "El sofá tenía que llegar el diez de octubre."
 },
 {
-"en": "Llegó | el 17, | una semana | tarde.",
-"lt": "Ją atvežė | 17-ąją, | savaite | vėliau.",
+"en": "Llegó | el | 17, | una | semana | tarde.",
+"lt": "Atkeliavo | — | 17-ąją, | — | savaite | vėlai.",
 "nat": "Ją atvežė savaite vėliau, 17-ąją.",
 "natSay": "Ją atvežė savaite vėliau, septynioliktąją.",
 "say": "Llegó el diecisiete, una semana tarde."
 },
 {
-"en": "Traía | una pata rota | y | la tela rasgada.",
-"lt": "Ji buvo su | nulūžusia koja | ir | suplėšytu apmušalu.",
+"en": "Traía | una | pata | rota | y | la | tela | rasgada.",
+"lt": "Turėjo | — | koją | nulūžusią | ir | — | apmušalą | suplėšytą.",
 "nat": "Jos koja buvo nulūžusi, o apmušalas suplėšytas."
 },
 {
-"en": "El técnico | iba a venir | el lunes, | pero no vino.",
-"lt": "Meistras | turėjo atvykti | pirmadienį, | bet neatvyko.",
+"en": "El | técnico | iba a venir | el | lunes, | pero | no vino.",
+"lt": "— | Meistras | turėjo atvykti | — | pirmadienį, | bet | neatvyko.",
 "nat": "Meistras turėjo atvykti pirmadienį, bet taip ir neatvyko."
 },
 {
-"en": "Ya es | tu tercera llamada.",
-"lt": "Tai jau | tavo trečias skambutis.",
+"en": "Ya | es | tu | tercera | llamada.",
+"lt": "Jau | yra | tavo | trečias | skambutis.",
 "nat": "Tai jau trečias tavo skambutis."
 },
 {
-"en": "Tu número de pedido | es | 58213.",
-"lt": "Tavo užsakymo numeris | yra | 58213.",
+"en": "Tu | número de pedido | es | 58213.",
+"lt": "Tavo | užsakymo numeris | yra | 58213.",
 "nat": "Tavo užsakymo numeris – 58213.",
 "natSay": "Tavo užsakymo numeris – penki, aštuoni, du, vienas, trys.",
 "say": "Tu número de pedido es cinco, ocho, dos, uno, tres."
 },
 {
-"en": "Habla | con respeto, | pero | no cedas.",
-"lt": "Kalbėk | mandagiai, | bet | nenusileisk.",
+"en": "Habla | con | respeto, | pero | no cedas.",
+"lt": "Kalbėk | su | pagarba, | bet | nenusileisk.",
 "nat": "Kalbėk mandagiai, bet nenusileisk."
 }
 ],
 "p27-meeting": [
 {
-"en": "Trabajas | en el equipo | de Gerardo | en Línea Clara.",
-"lt": "Dirbi | komandoje | Gerardo | „Línea Clara“ įmonėje.",
+"en": "Trabajas | en | el | equipo | de | Gerardo | en | Línea Clara.",
+"lt": "Dirbi | — | — | komandoje | — | Gerardo | — | „Línea Clara“ įmonėje.",
 "nat": "Dirbi „Línea Clara“ įmonėje, Gerardo komandoje."
 },
 {
-"en": "Es lunes, | son las 9 | de la mañana | y estás | en la sala de juntas.",
-"lt": "Pirmadienis, | 9 val. | ryto, | ir tu esi | posėdžių salėje.",
+"en": "Es | lunes, | son | las | 9 | de | la | mañana | y | estás | en | la | sala de juntas.",
+"lt": "Yra | pirmadienis, | yra | — | 9 | — | — | ryto | ir | esi | — | — | posėdžių salėje.",
 "nat": "Pirmadienis, 9 val. ryto, tu esi posėdžių salėje.",
 "natSay": "Pirmadienis, devinta ryto, tu esi posėdžių salėje.",
 "say": "Es lunes, son las nueve de la mañana y estás en la sala de juntas."
 },
 {
-"en": "Gerardo, | el jefe | del equipo, | empieza | la junta.",
-"lt": "Gerardo, | vadovas | komandos, | pradeda | susirinkimą.",
+"en": "Gerardo, | el | jefe | del | equipo, | empieza | la | junta.",
+"lt": "Gerardo, | — | vadovas | — | komandos, | pradeda | — | susirinkimą.",
 "nat": "Komandos vadovas Gerardo pradeda susirinkimą."
 },
 {
-"en": "Vanessa, | de mercadotecnia, | presenta | su plan.",
-"lt": "Vanessa | iš rinkodaros | pristato | savo planą.",
+"en": "Vanessa, | de | mercadotecnia, | presenta | su | plan.",
+"lt": "Vanessa, | iš | rinkodaros, | pristato | savo | planą.",
 "nat": "Vanessa iš rinkodaros pristato savo planą."
 },
 {
-"en": "Quiere lanzar | el sitio nuevo | este viernes | y | cerrar el anterior | ese mismo día.",
-"lt": "Ji nori paleisti | naują svetainę | šį penktadienį | ir | išjungti senąją | tą pačią dieną.",
+"en": "Quiere | lanzar | el | sitio | nuevo | este | viernes | y | cerrar | el | anterior | ese | mismo | día.",
+"lt": "Nori | paleisti | — | svetainę | naują | šį | penktadienį | ir | išjungti | — | senąją | tą | pačią | dieną.",
 "nat": "Ji nori šį penktadienį paleisti naują svetainę ir tą pačią dieną išjungti senąją."
 },
 {
-"en": "Te parece | demasiado rápido, | así que dilo | con respeto.",
-"lt": "Tau atrodo, | kad tai per skubu, | tad pasakyk tai | mandagiai.",
+"en": "Te | parece | demasiado | rápido, | así que | dilo | con | respeto.",
+"lt": "Tau | atrodo | pernelyg | greitai, | tad | pasakyk tai | su | pagarba.",
 "nat": "Tau atrodo, kad tai per skubu, tad pasakyk tai mandagiai."
 },
 {
-"en": "Interrumpe | si hace falta, | explica por qué | y | busca un punto medio | con el equipo.",
-"lt": "Įsiterpk, | jei reikia, | paaiškink kodėl | ir | ieškok kompromiso | su komanda.",
+"en": "Interrumpe | si | hace falta, | explica | por qué | y | busca | un | punto medio | con | el | equipo.",
+"lt": "Įsiterpk | jei | reikia, | paaiškink | kodėl | ir | ieškok | — | kompromiso | su | — | komanda.",
 "nat": "Jei reikia, įsiterpk, paaiškink kodėl ir kartu su kolegomis ieškok kompromiso."
 },
 {
-"en": "Aquí | los compañeros | se hablan | de tú.",
-"lt": "Čia | kolegos | vieni kitiems sako | „tu“.",
+"en": "Aquí | los | compañeros | se hablan | de | tú.",
+"lt": "Čia | — | kolegos | kalbasi | — | „tu“.",
 "nat": "Kolegos čia vieni kitiems sako „tu“."
 }
 ],
 "p28-kitchen": [
 {
-"en": "El Muelle | es | un restaurante de mariscos | en el malecón.",
-"lt": "„El Muelle“ | yra | jūros gėrybių restoranas | krantinėje.",
+"en": "El Muelle | es | un | restaurante | de | mariscos | en | el | malecón.",
+"lt": "„El Muelle“ | yra | — | restoranas | — | jūros gėrybių | — | — | krantinėje.",
 "nat": "„El Muelle“ – jūros gėrybių restoranas krantinėje."
 },
 {
-"en": "Ahí trabajas | de {m:cocinero|f:cocinera}.",
-"lt": "Ten dirbi | {m:virėju|f:virėja}.",
+"en": "Ahí | trabajas | de | {m:cocinero|f:cocinera}.",
+"lt": "Ten | dirbi | — | {m:virėju|f:virėja}.",
 "nat": "Ten dirbi {m:virėju|f:virėja}."
 },
 {
-"en": "En la cocina | falta una hora | para servir la cena.",
-"lt": "Virtuvėje | liko valanda | iki vakarienės patiekimo.",
+"en": "En | la | cocina | falta | una | hora | para | servir | la | cena.",
+"lt": "— | — | Virtuvėje | liko | — | valanda | iki | patiekimo | — | vakarienės.",
 "nat": "Virtuvėje iki vakarinio aptarnavimo liko valanda."
 },
 {
-"en": "Quieres | tu sopa cremosa | de pescado | en el pizarrón | de especiales | de esta noche.",
-"lt": "Nori, kad | tavo kreminė sriuba | su žuvimi | būtų lentoje | specialių patiekalų | šio vakaro.",
+"en": "Quieres | tu | sopa | cremosa | de | pescado | en | el | pizarrón | de | especiales | de | esta | noche.",
+"lt": "Nori | savo | sriubos | kreminės | — | žuvies | — | — | lentoje | — | specialių patiekalų | — | šio | vakaro.",
 "nat": "Nori, kad tavo kreminė žuvienė atsidurtų šio vakaro specialių patiekalų lentoje."
 },
 {
-"en": "La haces | como | en tu tierra.",
-"lt": "Ją verdi | taip, kaip verda | tavo krašte.",
+"en": "La | haces | como | en | tu | tierra.",
+"lt": "Ją | gamini | kaip | — | tavo | krašte.",
 "nat": "Ją verdi taip, kaip verda tavo krašte."
 },
 {
-"en": "Primero | el chef Villanueva | tiene que | probarla.",
-"lt": "Pirmiausia | šefas Villanueva | turi | jos paragauti.",
+"en": "Primero | el | chef | Villanueva | tiene que | probarla.",
+"lt": "Pirmiausia | — | šefas | Villanueva | turi | jos paragauti.",
 "nat": "Pirmiausia jos turi paragauti šefas Villanueva."
 },
 {
-"en": "Es tranquilo | y | se fija | en todo.",
-"lt": "Jis ramus | ir | pastebi | viską.",
+"en": "Es | tranquilo | y | se fija | en | todo.",
+"lt": "Yra | ramus | ir | kreipia dėmesį | į | viską.",
 "nat": "Jis ramus ir nieko nepraleidžia."
 },
 {
-"en": "Luego | quizá te pida | ayudar | a Fátima, | la nueva cocinera auxiliar.",
-"lt": "Paskui | gal paprašys tavęs | padėti | Fátimai, | naujajai jaunesniajai virėjai.",
+"en": "Luego | quizá | te | pida | ayudar | a | Fátima, | la | nueva | cocinera | auxiliar.",
+"lt": "Paskui | gal | tavęs | paprašys | padėti | — | Fátimai, | — | naujajai | virėjai | padėjėjai.",
 "nat": "Paskui jis gal paprašys tavęs padėti Fátimai, naujajai jaunesniajai virėjai."
 },
 {
-"en": "En esta cocina | todos | te hablan | de tú.",
-"lt": "Šioje virtuvėje | visi | tau sako | „tu“.",
+"en": "En | esta | cocina | todos | te | hablan | de | tú.",
+"lt": "— | Šioje | virtuvėje | visi | tau | sako | — | „tu“.",
 "nat": "Šioje virtuvėje visi tau sako „tu“."
 }
 ],
 "p28b-review": [
 {
-"en": "Estás | en la pequeña oficina | de vidrio | de Elena, | en Línea Clara.",
-"lt": "Esi | mažame kabinete | stikliniame | Elenos, | „Línea Clara“ įmonėje.",
+"en": "Estás | en | la | pequeña | oficina | de | vidrio | de | Elena, | en | Línea Clara.",
+"lt": "Esi | — | — | mažame | kabinete | — | stiklo | — | Elenos, | — | „Línea Clara“ įmonėje.",
 "nat": "Esi mažame stikliniame Elenos kabinete, „Línea Clara“ įmonėje."
 },
 {
-"en": "Hace seis semanas | Elena | era diseñadora | en el escritorio | de al lado.",
-"lt": "Prieš šešias savaites | Elena | buvo dizainerė | prie stalo | šalia tavęs.",
+"en": "Hace | seis | semanas | Elena | era | diseñadora | en | el | escritorio | de al lado.",
+"lt": "Prieš | šešias | savaites | Elena | buvo | dizainerė | prie | — | stalo | gretimo.",
 "nat": "Prieš šešias savaites Elena buvo dizainerė prie gretimo stalo."
 },
 {
-"en": "Ahora | es tu jefa | y hace | sus primeras | evaluaciones de desempeño.",
-"lt": "Dabar | ji tavo vadovė | ir veda | pirmuosius savo | darbo vertinimo pokalbius.",
+"en": "Ahora | es | tu | jefa | y | hace | sus | primeras | evaluaciones de desempeño.",
+"lt": "Dabar | yra | tavo | vadovė | ir | atlieka | savo | pirmuosius | darbo vertinimus.",
 "nat": "Dabar ji – tavo vadovė ir pirmą kartą veda darbo vertinimo pokalbius."
 },
 {
-"en": "Es cálida, | pero | se ve nerviosa.",
-"lt": "Ji šilta, | bet | atrodo, kad jaudinasi.",
+"en": "Es | cálida, | pero | se ve | nerviosa.",
+"lt": "Yra | šilta, | bet | atrodo | nervinga.",
 "nat": "Ji šilta, bet matyti, kad jaudinasi."
 },
 {
-"en": "Elena y tú | se hablan | de tú.",
-"lt": "Elena ir tu | {m:vienas kitam|f:viena kitai} sakote | „tu“.",
+"en": "Elena | y | tú | se hablan | de | tú.",
+"lt": "Elena | ir | tu | kalbatės | — | „tu“.",
 "nat": "Su Elena {m:vienas kitam|f:viena kitai} sakote „tu“."
 },
 {
-"en": "En el escritorio | hay | una laptop, | una agenda impresa | y | una planta | en maceta.",
-"lt": "Ant stalo | yra | nešiojamasis kompiuteris, | atspausdinta darbotvarkė | ir | augalas | vazone.",
+"en": "En | el | escritorio | hay | una | laptop, | una | agenda | impresa | y | una | planta | en | maceta.",
+"lt": "Ant | — | stalo | yra | — | nešiojamasis kompiuteris, | — | darbotvarkė | atspausdinta | ir | — | augalas | — | vazone.",
 "nat": "Ant stalo – nešiojamasis kompiuteris, atspausdinta darbotvarkė ir vazonas su augalu."
 },
 {
-"en": "La maceta | está | un poco | demasiado cerca | del borde.",
-"lt": "Vazonas | stovi | kiek | per arti | krašto.",
+"en": "La | maceta | está | un poco | demasiado | cerca | del | borde.",
+"lt": "— | Vazonas | stovi | kiek | pernelyg | arti | — | krašto.",
 "nat": "Vazonas stovi kiek per arti krašto."
 }
 ],
 "p29-landlord": [
 {
-"en": "Rentas | un departamento | en Departamentos Las Palmas.",
-"lt": "Nuomojiesi | butą | daugiabutyje „Departamentos Las Palmas“.",
+"en": "Rentas | un | departamento | en | Departamentos Las Palmas.",
+"lt": "Nuomojiesi | — | butą | — | „Departamentos Las Palmas“ daugiabutyje.",
 "nat": "Nuomojiesi butą daugiabutyje „Departamentos Las Palmas“."
 },
 {
-"en": "Es miércoles | por la mañana | y | hace calor.",
-"lt": "Trečiadienis | ryte | ir | karšta.",
+"en": "Es | miércoles | por la mañana | y | hace calor.",
+"lt": "Yra | trečiadienis | ryte | ir | karšta.",
 "nat": "Karštas trečiadienio rytas."
 },
 {
-"en": "Tu aire acondicionado | solo echa | aire tibio | desde hace | una semana.",
-"lt": "Tavo kondicionierius | pučia tik | šiltą orą | jau | savaitę.",
+"en": "Tu | aire acondicionado | solo | echa | aire | tibio | desde hace | una | semana.",
+"lt": "Tavo | kondicionierius | tik | pučia | orą | šiltą | jau | — | savaitę.",
 "nat": "Tavo kondicionierius jau savaitę pučia tik šiltą orą."
 },
 {
-"en": "Don Ernesto, | el dueño | del departamento, | no contesta | el teléfono.",
-"lt": "Don Ernestas, | savininkas | buto, | neatsiliepia | telefonu.",
+"en": "Don | Ernesto, | el | dueño | del | departamento, | no contesta | el | teléfono.",
+"lt": "Ponas | Ernestas, | — | savininkas | — | buto, | neatsiliepia | — | telefonu.",
 "nat": "Buto savininkas Don Ernestas neatsiliepia telefonu."
 },
 {
-"en": "Ahí está | abajo, | en la puerta, | con una maleta | y | un sombrero para el sol.",
-"lt": "Štai jis | apačioje | prie durų, | su lagaminu | ir | skrybėle nuo saulės.",
+"en": "Ahí está | abajo, | en | la | puerta, | con | una | maleta | y | un | sombrero | para | el | sol.",
+"lt": "Štai jis | apačioje, | prie | — | durų, | su | — | lagaminu | ir | — | skrybėle | nuo | — | saulės.",
 "nat": "Ir štai jis apačioje prie durų – su lagaminu ir skrybėle nuo saulės."
 },
 {
-"en": "Los precios | están | en pesos mexicanos.",
-"lt": "Kainos | yra | Meksikos pesais.",
+"en": "Los | precios | están | en | pesos | mexicanos.",
+"lt": "— | Kainos | yra | — | pesais | Meksikos.",
 "nat": "Kainos – Meksikos pesais."
 }
 ],
 "p30-start-over": [
 {
-"en": "Es sábado | por la mañana | y estás | frente a la puerta | de Diego y Natalia.",
-"lt": "Šeštadienis | ryte | ir tu esi | prie durų | Diego ir Natalios.",
+"en": "Es | sábado | por la mañana | y | estás | frente a | la | puerta | de | Diego | y | Natalia.",
+"lt": "Yra | šeštadienis | ryte | ir | esi | prie | — | durų | — | Diego | ir | Natalios.",
 "nat": "Šeštadienio rytas, esi prie Diego ir Natalios durų."
 },
 {
-"en": "Hace dos meses | le dijiste | esto | a Diego | en su carne asada, | delante de todos.",
-"lt": "Prieš du mėnesius | pasakei | štai ką | Diegui | per jo kepsnių vakarėlį, | visiems girdint.",
+"en": "Hace | dos | meses | le | dijiste | esto | a | Diego | en | su | carne asada, | delante de | todos.",
+"lt": "Prieš | du | mėnesius | jam | pasakei | tai | — | Diegui | per | jo | kepsnių vakarėlį, | priešais | visus.",
 "nat": "Prieš du mėnesius per Diego kepsnių vakarėlį visiems girdint pasakei jam štai ką."
 },
 {
-"en": "“Tú nunca | terminas nada, | ¡ni siquiera | esa lancha tonta!”",
-"lt": "„Tu niekada | nieko nebaigi, | net | tos kvailos valties!“",
+"en": "“Tú | nunca | terminas | nada, | ¡ni siquiera | esa | lancha | tonta!”",
+"lt": "„Tu | niekada | nebaigi | nieko, | net | tos | valties | kvailos!“",
 "nat": "„Tu niekada nieko nebaigi, net tos kvailos valties!“"
 },
 {
-"en": "Desde entonces | no le has hablado.",
-"lt": "Nuo tada | jam nepaskambinai.",
+"en": "Desde | entonces | no le has hablado.",
+"lt": "Nuo | tada | jam nepaskambinai.",
 "nat": "Nuo tada jam nepaskambinai."
 },
 {
-"en": "Hoy | por fin | tocaste | a la puerta | para disculparte.",
-"lt": "Šiandien | pagaliau | pasibeldei | į duris | atsiprašyti.",
+"en": "Hoy | por fin | tocaste | a | la | puerta | para | disculparte.",
+"lt": "Šiandien | pagaliau | pasibeldei | į | — | duris | — | atsiprašyti.",
 "nat": "Šiandien pagaliau pasibeldei į duris, nes atėjai atsiprašyti."
 },
 {
-"en": "Los amigos | se hablan | de tú.",
-"lt": "Draugai | vieni kitiems sako | „tu“.",
+"en": "Los | amigos | se hablan | de | tú.",
+"lt": "— | Draugai | kalbasi | — | „tu“.",
 "nat": "Draugai vieni kitiems sako „tu“."
 }
 ],
@@ -1670,8 +1670,8 @@
 "nat": "Čia rasi banglentes, irklentes, baidarę ir nardymo su vamzdeliu įrangą."
 },
 {
-"en": "El | pizarrón | de | gis | dice | “Olas: | 1 | m · | Marea | baja · | Viento | suave”.",
-"lt": "— | Lenta | — | kreidos | sako | „Bangos: | 1 | m · | Potvynis | žemas · | Vėjas | silpnas“.",
+"en": "El | pizarrón | de | gis | dice | “Olas: | 1 | m · | Marea baja · | Viento | suave”.",
+"lt": "— | Lenta | — | kreidos | sako | „Bangos: | 1 | m · | Atoslūgis · | Vėjas | silpnas“.",
 "nat": "Ant lentos kreida parašyta „Bangos – 1 m, atoslūgis, silpnas vėjas“.",
 "natSay": "Ant lentos kreida parašyta „Bangos – vieno metro, atoslūgis, silpnas vėjas“.",
 "say": "El pizarrón de gis dice “Olas de un metro, marea baja y viento suave”."

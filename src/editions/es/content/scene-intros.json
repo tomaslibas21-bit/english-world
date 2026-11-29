@@ -84,282 +84,282 @@
 ],
 "p25-used-car": [
 {
-"en": "Viste | un anuncio | en internet.",
-"lt": "You-saw | an ad | online.",
+"en": "Viste | un | anuncio | en | internet.",
+"lt": "You-saw | an | ad | on | internet.",
 "nat": "You saw an ad online."
 },
 {
-"en": "Era | un convertible rojo | de 2008 | por 85,000 pesos.",
-"lt": "It-was | a red convertible | from 2008 | for 85,000 pesos.",
+"en": "Era | un | convertible | rojo | de | 2008 | por | 85,000 | pesos.",
+"lt": "It-was | a | convertible | red | from | 2008 | for | 85,000 | pesos.",
 "nat": "It was a red 2008 convertible for 85,000 pesos.",
 "natSay": "It was a red two thousand eight convertible for eighty-five thousand pesos.",
 "say": "Era un convertible rojo de dos mil ocho por ochenta y cinco mil pesos."
 },
 {
-"en": "Ahora estás | en la entrada para carros | de Doña Margarita, | en la calle de los Cedros.",
-"lt": "Now you're | in-the driveway | of Doña Margarita, | on Calle de los Cedros.",
+"en": "Ahora | estás | en | la | entrada | para | carros | de | Doña | Margarita, | en | la | calle de los Cedros.",
+"lt": "Now | you-are | in | the | driveway | for | cars | of | Ms. | Margarita, | on | — | Cedros Street.",
 "nat": "Now you're in Doña Margarita's driveway on Calle de los Cedros."
 },
 {
-"en": "El carro | brilla | al sol.",
-"lt": "The car | shines | in-the sun.",
+"en": "El | carro | brilla | al | sol.",
+"lt": "The | car | shines | in-the | sun.",
 "nat": "The car is shining in the sun."
 },
 {
-"en": "Revisa | el carro | y | manéjalo | para probarlo.",
-"lt": "Look over | the car | and | drive-it | to try-it-out.",
+"en": "Revisa | el | carro | y | manéjalo | para | probarlo.",
+"lt": "Look-over | the | car | and | drive-it | to | try-it-out.",
 "nat": "Look over the car and take it for a drive."
 },
 {
-"en": "Intenta | bajar el precio | con respeto, | porque | Margarita | quiere mucho | su carro.",
-"lt": "Try | to lower the price | politely, | because | Margarita | loves | her car.",
+"en": "Intenta | bajar | el | precio | con | respeto, | porque | Margarita | quiere | mucho | su | carro.",
+"lt": "Try | to-lower | the | price | with | respect, | because | Margarita | loves | a-lot | her | car.",
 "nat": "Try to get the price down politely, because Margarita loves her car."
 }
 ],
 "p26-complaint": [
 {
-"en": "Hace tres semanas | compraste | un sofá | en la mueblería | Hogar Puerto.",
-"lt": "Three weeks ago | you-bought | a sofa | at-the furniture store | Hogar Puerto.",
+"en": "Hace | tres | semanas | compraste | un | sofá | en | la | mueblería | Hogar Puerto.",
+"lt": "Ago | three | weeks | you-bought | a | sofa | at | the | furniture-store | Harbor Home.",
 "nat": "Three weeks ago you bought a sofa at Hogar Puerto, the furniture store."
 },
 {
-"en": "El sofá | costó | $12,999.",
-"lt": "The sofa | cost | 12,999 pesos.",
+"en": "El | sofá | costó | $12,999.",
+"lt": "The | sofa | cost | 12,999 pesos.",
 "nat": "The sofa cost 12,999 pesos.",
 "natSay": "The sofa cost twelve thousand nine hundred ninety-nine pesos.",
 "say": "El sofá costó doce mil novecientos noventa y nueve pesos."
 },
 {
-"en": "El sofá | tenía que llegar | el 10 de octubre.",
-"lt": "The sofa | was supposed to arrive | on October 10.",
+"en": "El | sofá | tenía que | llegar | el | 10 | de | octubre.",
+"lt": "The | sofa | had to | arrive | the | 10th | of | October.",
 "nat": "The sofa was due on October 10.",
 "natSay": "The sofa was due on October tenth.",
 "say": "El sofá tenía que llegar el diez de octubre."
 },
 {
-"en": "Llegó | el 17, | una semana | tarde.",
-"lt": "It-arrived | on the 17th, | one week | late.",
+"en": "Llegó | el | 17, | una | semana | tarde.",
+"lt": "It-arrived | the | 17th, | a | week | late.",
 "nat": "It came a week late, on the 17th.",
 "natSay": "It came a week late, on the seventeenth.",
 "say": "Llegó el diecisiete, una semana tarde."
 },
 {
-"en": "Traía | una pata rota | y | la tela rasgada.",
-"lt": "It-had | a broken leg | and | torn fabric.",
+"en": "Traía | una | pata | rota | y | la | tela | rasgada.",
+"lt": "It-had | a | leg | broken | and | the | fabric | torn.",
 "nat": "It had a broken leg and torn fabric."
 },
 {
-"en": "El técnico | iba a venir | el lunes, | pero no vino.",
-"lt": "The technician | was going to come | on Monday, | but didn't come.",
+"en": "El | técnico | iba a venir | el | lunes, | pero | no vino.",
+"lt": "The | technician | was going to come | the | Monday, | but | did not come.",
 "nat": "A technician was scheduled to come on Monday, but never showed up."
 },
 {
-"en": "Ya es | tu tercera llamada.",
-"lt": "It's already | your third call.",
+"en": "Ya | es | tu | tercera | llamada.",
+"lt": "Already | it-is | your | third | call.",
 "nat": "This is already your third call."
 },
 {
-"en": "Tu número de pedido | es | 58213.",
-"lt": "Your order number | is | 58213.",
+"en": "Tu | número de pedido | es | 58213.",
+"lt": "Your | order number | is | 58213.",
 "nat": "Your order number is 58213.",
 "natSay": "Your order number is five, eight, two, one, three.",
 "say": "Tu número de pedido es cinco, ocho, dos, uno, tres."
 },
 {
-"en": "Habla | con respeto, | pero | no cedas.",
-"lt": "Speak | with respect, | but | don't give in.",
+"en": "Habla | con | respeto, | pero | no cedas.",
+"lt": "Speak | with | respect, | but | do not give in.",
 "nat": "Be polite, but don't back down."
 }
 ],
 "p27-meeting": [
 {
-"en": "Trabajas | en el equipo | de Gerardo | en Línea Clara.",
-"lt": "You-work | on-the team | of Gerardo | at Línea Clara.",
+"en": "Trabajas | en | el | equipo | de | Gerardo | en | Línea Clara.",
+"lt": "You-work | on | the | team | of | Gerardo | at | Línea Clara.",
 "nat": "You work on Gerardo's team at Línea Clara."
 },
 {
-"en": "Es lunes, | son las 9 | de la mañana | y estás | en la sala de juntas.",
-"lt": "It's Monday, | it's 9 | in-the morning | and you're | in-the meeting room.",
+"en": "Es | lunes, | son | las | 9 | de | la | mañana | y | estás | en | la | sala de juntas.",
+"lt": "It-is | Monday, | it-is | the | 9 | of | the | morning | and | you-are | in | the | meeting room.",
 "nat": "It's Monday at 9 a.m., and you're in the meeting room.",
 "natSay": "It's Monday at nine in the morning, and you're in the meeting room.",
 "say": "Es lunes, son las nueve de la mañana y estás en la sala de juntas."
 },
 {
-"en": "Gerardo, | el jefe | del equipo, | empieza | la junta.",
-"lt": "Gerardo, | the manager | of-the team, | starts | the meeting.",
+"en": "Gerardo, | el | jefe | del | equipo, | empieza | la | junta.",
+"lt": "Gerardo, | the | manager | of-the | team, | starts | the | meeting.",
 "nat": "Gerardo, the team manager, starts the meeting."
 },
 {
-"en": "Vanessa, | de mercadotecnia, | presenta | su plan.",
-"lt": "Vanessa, | from marketing, | presents | her plan.",
+"en": "Vanessa, | de | mercadotecnia, | presenta | su | plan.",
+"lt": "Vanessa, | from | marketing, | presents | her | plan.",
 "nat": "Vanessa from marketing presents her plan."
 },
 {
-"en": "Quiere lanzar | el sitio nuevo | este viernes | y | cerrar el anterior | ese mismo día.",
-"lt": "She-wants to launch | the new site | this Friday | and | shut down the old one | that same day.",
+"en": "Quiere | lanzar | el | sitio | nuevo | este | viernes | y | cerrar | el | anterior | ese | mismo | día.",
+"lt": "She-wants | to-launch | the | site | new | this | Friday | and | to-shut-down | the | previous-one | that | same | day.",
 "nat": "She wants to launch the new website this Friday and shut down the old one that same day."
 },
 {
-"en": "Te parece | demasiado rápido, | así que dilo | con respeto.",
-"lt": "It-seems to-you | too fast, | so say-it | with respect.",
+"en": "Te | parece | demasiado | rápido, | así que | dilo | con | respeto.",
+"lt": "To-you | it-seems | too | fast, | so | say-it | with | respect.",
 "nat": "You think it's too rushed, so say so politely."
 },
 {
-"en": "Interrumpe | si hace falta, | explica por qué | y | busca un punto medio | con el equipo.",
-"lt": "Cut in | if needed, | explain why | and | look for a middle ground | with-the team.",
+"en": "Interrumpe | si | hace falta, | explica | por qué | y | busca | un | punto medio | con | el | equipo.",
+"lt": "Cut-in | if | it is necessary, | explain | why | and | look-for | a | middle ground | with | the | team.",
 "nat": "Cut in if you need to, explain why, and look for a compromise together."
 },
 {
-"en": "Aquí | los compañeros | se hablan | de tú.",
-"lt": "Here | co-workers | speak-to one another | with tú.",
+"en": "Aquí | los | compañeros | se hablan | de | tú.",
+"lt": "Here | the | co-workers | speak to one another | with | tú.",
 "nat": "Co-workers here use tú with each other."
 }
 ],
 "p28-kitchen": [
 {
-"en": "El Muelle | es | un restaurante de mariscos | en el malecón.",
-"lt": "El Muelle | is | a seafood restaurant | on-the waterfront.",
+"en": "El Muelle | es | un | restaurante | de | mariscos | en | el | malecón.",
+"lt": "El Muelle | is | a | restaurant | of | seafood | on | the | waterfront.",
 "nat": "El Muelle is a seafood restaurant on the waterfront."
 },
 {
-"en": "Ahí trabajas | de {m:cocinero|f:cocinera}.",
-"lt": "You-work there | as a cook.",
+"en": "Ahí | trabajas | de | {m:cocinero|f:cocinera}.",
+"lt": "There | you-work | as | cook.",
 "nat": "You work there as a cook."
 },
 {
-"en": "En la cocina | falta una hora | para servir la cena.",
-"lt": "In-the kitchen | there's one hour left | before serving dinner.",
+"en": "En | la | cocina | falta | una | hora | para | servir | la | cena.",
+"lt": "In | the | kitchen | remains | an | hour | to | serve | the | dinner.",
 "nat": "In the kitchen, it's one hour until dinner service."
 },
 {
-"en": "Quieres | tu sopa cremosa | de pescado | en el pizarrón | de especiales | de esta noche.",
-"lt": "You-want | your creamy soup | with fish | on-the board | for specials | for tonight.",
+"en": "Quieres | tu | sopa | cremosa | de | pescado | en | el | pizarrón | de | especiales | de | esta | noche.",
+"lt": "You-want | your | soup | creamy | of | fish | on | the | board | of | specials | of | this | night.",
 "nat": "You want your fish chowder on tonight's specials board."
 },
 {
-"en": "La haces | como | en tu tierra.",
-"lt": "You-make it | the way they do | back home.",
+"en": "La | haces | como | en | tu | tierra.",
+"lt": "It | you-make | as | in | your | land.",
 "nat": "You make it the way they do back home."
 },
 {
-"en": "Primero | el chef Villanueva | tiene que | probarla.",
-"lt": "First | Chef Villanueva | has to | taste-it.",
+"en": "Primero | el | chef | Villanueva | tiene que | probarla.",
+"lt": "First | the | chef | Villanueva | has to | taste-it.",
 "nat": "Chef Villanueva has to taste it first."
 },
 {
-"en": "Es tranquilo | y | se fija | en todo.",
-"lt": "He's calm | and | he-notices | everything.",
+"en": "Es | tranquilo | y | se fija | en | todo.",
+"lt": "He-is | calm | and | he pays attention | to | everything.",
 "nat": "He's calm, and he doesn't miss a thing."
 },
 {
-"en": "Luego | quizá te pida | ayudar | a Fátima, | la nueva cocinera auxiliar.",
-"lt": "Then | he-may ask-you | to help | Fátima, | the new junior cook.",
+"en": "Luego | quizá | te | pida | ayudar | a | Fátima, | la | nueva | cocinera | auxiliar.",
+"lt": "Then | perhaps | you | he-asks | to-help | — | Fátima, | the | new | cook | assistant.",
 "nat": "He may then ask you to help Fátima, the new junior cook."
 },
 {
-"en": "En esta cocina | todos | te hablan | de tú.",
-"lt": "In this kitchen | everyone | speaks to-you | with tú.",
+"en": "En | esta | cocina | todos | te | hablan | de | tú.",
+"lt": "In | this | kitchen | all | to-you | speak | with | tú.",
 "nat": "Everyone in this kitchen uses tú with you."
 }
 ],
 "p28b-review": [
 {
-"en": "Estás | en la pequeña oficina | de vidrio | de Elena, | en Línea Clara.",
-"lt": "You're | in-the small office | made of glass | of Elena, | at Línea Clara.",
+"en": "Estás | en | la | pequeña | oficina | de | vidrio | de | Elena, | en | Línea Clara.",
+"lt": "You-are | in | the | small | office | of | glass | of | Elena, | at | Línea Clara.",
 "nat": "You're in Elena's small glass office at Línea Clara."
 },
 {
-"en": "Hace seis semanas | Elena | era diseñadora | en el escritorio | de al lado.",
-"lt": "Six weeks ago | Elena | was a designer | at-the desk | next to yours.",
+"en": "Hace | seis | semanas | Elena | era | diseñadora | en | el | escritorio | de al lado.",
+"lt": "Ago | six | weeks | Elena | was | designer | at | the | desk | adjacent.",
 "nat": "Six weeks ago Elena was a designer at the desk next to yours."
 },
 {
-"en": "Ahora | es tu jefa | y hace | sus primeras | evaluaciones de desempeño.",
-"lt": "Now | she's your manager | and she's doing | her first | performance reviews.",
+"en": "Ahora | es | tu | jefa | y | hace | sus | primeras | evaluaciones de desempeño.",
+"lt": "Now | she-is | your | manager | and | she-does | her | first | performance reviews.",
 "nat": "Now she's your manager, and this is her first round of performance reviews."
 },
 {
-"en": "Es cálida, | pero | se ve nerviosa.",
-"lt": "She's warm, | but | she-looks nervous.",
+"en": "Es | cálida, | pero | se ve | nerviosa.",
+"lt": "She-is | warm, | but | she looks | nervous.",
 "nat": "She's warm, but you can tell she's nervous."
 },
 {
-"en": "Elena y tú | se hablan | de tú.",
-"lt": "Elena and you | speak-to one another | with tú.",
+"en": "Elena | y | tú | se hablan | de | tú.",
+"lt": "Elena | and | you | speak to one another | with | tú.",
 "nat": "You and Elena use tú with each other."
 },
 {
-"en": "En el escritorio | hay | una laptop, | una agenda impresa | y | una planta | en maceta.",
-"lt": "On-the desk | there-is | a laptop, | a printed agenda | and | a plant | in a pot.",
+"en": "En | el | escritorio | hay | una | laptop, | una | agenda | impresa | y | una | planta | en | maceta.",
+"lt": "On | the | desk | there-is | a | laptop, | an | agenda | printed | and | a | plant | in | pot.",
 "nat": "On the desk are a laptop, a printed agenda, and a potted plant."
 },
 {
-"en": "La maceta | está | un poco | demasiado cerca | del borde.",
-"lt": "The pot | is | a little | too close | to-the edge.",
+"en": "La | maceta | está | un poco | demasiado | cerca | del | borde.",
+"lt": "The | pot | is | a little | too | close | to-the | edge.",
 "nat": "The pot is a little too close to the edge."
 }
 ],
 "p29-landlord": [
 {
-"en": "Rentas | un departamento | en Departamentos Las Palmas.",
-"lt": "You-rent | an apartment | at Departamentos Las Palmas.",
+"en": "Rentas | un | departamento | en | Departamentos Las Palmas.",
+"lt": "You-rent | an | apartment | at | Las Palmas Apartments.",
 "nat": "You rent an apartment at Departamentos Las Palmas."
 },
 {
-"en": "Es miércoles | por la mañana | y | hace calor.",
-"lt": "It's Wednesday | in-the morning | and | it's hot.",
+"en": "Es | miércoles | por la mañana | y | hace calor.",
+"lt": "It-is | Wednesday | in the morning | and | it is hot.",
 "nat": "It's a hot Wednesday morning."
 },
 {
-"en": "Tu aire acondicionado | solo echa | aire tibio | desde hace | una semana.",
-"lt": "Your air conditioner | only blows | warm air | for | a week.",
+"en": "Tu | aire acondicionado | solo | echa | aire | tibio | desde hace | una | semana.",
+"lt": "Your | air conditioner | only | blows | air | warm | for | a | week.",
 "nat": "Your AC has only been blowing warm air for a week."
 },
 {
-"en": "Don Ernesto, | el dueño | del departamento, | no contesta | el teléfono.",
-"lt": "Don Ernesto, | the owner | of-the apartment, | doesn't answer | the phone.",
+"en": "Don | Ernesto, | el | dueño | del | departamento, | no contesta | el | teléfono.",
+"lt": "Mr. | Ernesto, | the | owner | of-the | apartment, | does not answer | the | phone.",
 "nat": "Don Ernesto, your landlord, isn't answering his phone."
 },
 {
-"en": "Ahí está | abajo, | en la puerta, | con una maleta | y | un sombrero para el sol.",
-"lt": "There he is | downstairs, | at-the door, | with a suitcase | and | a sun hat.",
+"en": "Ahí está | abajo, | en | la | puerta, | con | una | maleta | y | un | sombrero | para | el | sol.",
+"lt": "There he is | downstairs, | at | the | door, | with | a | suitcase | and | a | hat | for | the | sun.",
 "nat": "And there he is by the door downstairs, with a suitcase and a sun hat."
 },
 {
-"en": "Los precios | están | en pesos mexicanos.",
-"lt": "The prices | are | in Mexican pesos.",
+"en": "Los | precios | están | en | pesos | mexicanos.",
+"lt": "The | prices | are | in | pesos | Mexican.",
 "nat": "Prices are in Mexican pesos."
 }
 ],
 "p30-start-over": [
 {
-"en": "Es sábado | por la mañana | y estás | frente a la puerta | de Diego y Natalia.",
-"lt": "It's Saturday | in-the morning | and you're | in front of the door | of Diego and Natalia.",
+"en": "Es | sábado | por la mañana | y | estás | frente a | la | puerta | de | Diego | y | Natalia.",
+"lt": "It-is | Saturday | in the morning | and | you-are | in front of | the | door | of | Diego | and | Natalia.",
 "nat": "It's Saturday morning, and you're at Diego and Natalia's front door."
 },
 {
-"en": "Hace dos meses | le dijiste | esto | a Diego | en su carne asada, | delante de todos.",
-"lt": "Two months ago | you-told | this | to Diego | at his cookout, | in front of everyone.",
+"en": "Hace | dos | meses | le | dijiste | esto | a | Diego | en | su | carne asada, | delante de | todos.",
+"lt": "Ago | two | months | to-him | you-told | this | to | Diego | at | his | cookout, | in front of | everyone.",
 "nat": "Two months ago at Diego's cookout, you said this to him in front of everyone."
 },
 {
-"en": "“Tú nunca | terminas nada, | ¡ni siquiera | esa lancha tonta!”",
-"lt": "“You never | finish anything, | not even | that stupid boat!”",
+"en": "“Tú | nunca | terminas | nada, | ¡ni siquiera | esa | lancha | tonta!”",
+"lt": "“You | never | finish | anything, | not even | that | boat | stupid!”",
 "nat": "“You never finish anything, not even that stupid boat!”"
 },
 {
-"en": "Desde entonces | no le has hablado.",
-"lt": "Since then | you-haven't called him.",
+"en": "Desde | entonces | no le has hablado.",
+"lt": "Since | then | you have not called him.",
 "nat": "You haven't called him since."
 },
 {
-"en": "Hoy | por fin | tocaste | a la puerta | para disculparte.",
-"lt": "Today | at last | you-knocked | at-the door | to apologize.",
+"en": "Hoy | por fin | tocaste | a | la | puerta | para | disculparte.",
+"lt": "Today | at last | you-knocked | at | the | door | to | apologize.",
 "nat": "Today you finally knocked on the door to apologize."
 },
 {
-"en": "Los amigos | se hablan | de tú.",
-"lt": "Friends | speak-to one another | with tú.",
+"en": "Los | amigos | se hablan | de | tú.",
+"lt": "The | friends | speak to one another | with | tú.",
 "nat": "Friends use tú with each other."
 }
 ],
@@ -425,7 +425,7 @@
 "s33-small-talk": [
 {
 "en": "Es | de mañana | y | esperas | el | camión | en | la | parada | de | la | calle Ceiba.",
-"lt": "It-is | morning | and | you-wait-for | the | bus | at | the | stop | of | the | Ceiba Street.",
+"lt": "It-is | morning | and | you-wait-for | the | bus | at | the | stop | of | — | Ceiba Street.",
 "nat": "It's morning, and you're waiting for the bus at the Calle Ceiba stop."
 },
 {
@@ -772,7 +772,7 @@
 },
 {
 "en": "Los | taxis | de aquí | no tienen | taxímetro.",
-"lt": "The | taxis | here | do not have | a-meter.",
+"lt": "The | taxis | here | do not have | meter.",
 "nat": "Taxis here don't have meters."
 },
 {
@@ -1019,7 +1019,7 @@
 },
 {
 "en": "Está | en | la | avenida Juárez, | enfrente del | centro | de | visitantes.",
-"lt": "It-is | on | the | Juárez Avenue, | across from the | center | for | visitors.",
+"lt": "It-is | on | — | Juárez Avenue, | across from the | center | for | visitors.",
 "nat": "It's on avenida Juárez, across from the visitor center."
 },
 {
@@ -1129,7 +1129,7 @@
 },
 {
 "en": "El | farmacéutico | te | da | la | mayoría | de | las | medicinas | sin | receta | en | el | mostrador.",
-"lt": "The | pharmacist | to-you | gives | the | majority | of | the | medicines | without | a-prescription | at | the | counter.",
+"lt": "The | pharmacist | to-you | gives | the | majority | of | the | medicines | without | prescription | at | the | counter.",
 "nat": "The pharmacist hands you most medicines at the counter without a prescription."
 },
 {
@@ -1171,7 +1171,7 @@
 },
 {
 "en": "Por | teléfono | no ves | nada, | así que | pídele | que | repita.",
-"lt": "Over | the-phone | you do not see | anything, | so | ask-her | that | she-repeat.",
+"lt": "Over | phone | you do not see | anything, | so | ask-her | that | she-repeat.",
 "nat": "You can't see anything over the phone, so ask her to repeat what she says."
 },
 {
@@ -1193,7 +1193,7 @@
 },
 {
 "en": "Está | en | la | esquina | de | la | avenida Juárez | y | la | calle Ceiba.",
-"lt": "It-is | on | the | corner | of | the | Juárez Avenue | and | the | Ceiba Street.",
+"lt": "It-is | on | the | corner | of | — | Juárez Avenue | and | — | Ceiba Street.",
 "nat": "It's on the corner of Avenida Juárez and Calle Ceiba."
 },
 {
@@ -1242,7 +1242,7 @@
 "s79-post": [
 {
 "en": "El | correo | está | en | la | avenida Juárez, | junto al | banco | y | enfrente del | zócalo.",
-"lt": "The | post-office | is | on | the | Juárez Avenue, | next to the | bank | and | across from the | main-square.",
+"lt": "The | post-office | is | on | — | Juárez Avenue, | next to the | bank | and | across from the | main-square.",
 "nat": "The post office is on Avenida Juárez, next to the bank and across from the main square."
 },
 {
@@ -1394,7 +1394,7 @@
 },
 {
 "en": "Se conocieron | por | internet.",
-"lt": "You met | over | the-internet.",
+"lt": "You met | over | internet.",
 "nat": "You met online."
 },
 {
@@ -1657,7 +1657,7 @@
 "x01-surf": [
 {
 "en": "La Ola | es | una | palapa | con | techo | de | palma | en | la | playa.",
-"lt": "La Ola | is | a | palapa | with | a-roof | of | palm-leaves | on | the | beach.",
+"lt": "La Ola | is | a | palapa | with | roof | of | palm-leaves | on | the | beach.",
 "nat": "La Ola is a palm-thatched palapa on the beach."
 },
 {
@@ -1671,8 +1671,8 @@
 "nat": "There are surfboards, paddleboards, a kayak, and snorkel gear."
 },
 {
-"en": "El | pizarrón | de | gis | dice | “Olas: | 1 | m · | Marea | baja · | Viento | suave”.",
-"lt": "The | board | for | chalk | says | “Waves: | 1 | m · | Tide | low · | Wind | light”.",
+"en": "El | pizarrón | de | gis | dice | “Olas: | 1 | m · | Marea baja · | Viento | suave”.",
+"lt": "The | board | for | chalk | says | “Waves: | 1 | m · | Low tide · | Wind | light”.",
 "nat": "The chalkboard says “Waves: 1 m, low tide, light wind.”",
 "natSay": "The chalkboard says “Waves one meter high, low tide, light wind.”",
 "say": "El pizarrón de gis dice “Olas de un metro, marea baja y viento suave”."
@@ -1733,7 +1733,7 @@
 },
 {
 "en": "En | medio | del | puente | ves | a | una | figura | pequeña | sentada.",
-"lt": "In | the-middle | of-the | bridge | you-see | — | a | figure | small | sitting.",
+"lt": "In | middle | of-the | bridge | you-see | — | a | figure | small | sitting.",
 "nat": "In the middle of the bridge, you see a small figure sitting."
 },
 {
@@ -1926,7 +1926,7 @@
 },
 {
 "en": "Está | en | la | esquina | de | la | calle Hidalgo | y | la | calle Ceiba.",
-"lt": "It-is | on | the | corner | of | the | Hidalgo Street | and | the | Ceiba Street.",
+"lt": "It-is | on | the | corner | of | — | Hidalgo Street | and | — | Ceiba Street.",
 "nat": "It's on the corner of Calle Hidalgo and Calle Ceiba."
 },
 {

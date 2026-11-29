@@ -502,7 +502,7 @@ export const surf: SituationDef = {
         { flags: { 4: F_TOLERANCIA }, spain: t("Tienes | diez | minutos | de | cortesía; | después | se cobra | la | otra | media hora: | {$price}.", "You-have | ten | minutes | of | courtesy; | after | is charged | the | next | half hour: | {$price}.",
           "You get ten minutes' grace; after that, the next half hour is {$price}.") }),
     ],
-    waves_today: [t("Hoy | hay | olas | de | un | metro, | marea | baja | y | viento | suave: | perfecto | para | empezar.", "Today | there are | waves | of | one | meter, | tide | low | and | wind | light: | perfect | for | starting.",
+    waves_today: [t("Hoy | hay | olas | de | un | metro, | marea baja | y | viento | suave: | perfecto | para | empezar.", "Today | there are | waves | of | one | meter, | low tide | and | wind | light: | perfect | for | starting.",
       "Today the waves are about a meter, low tide and a light wind: perfect for starting out.")],
     swim: [t("No pasa nada: | con | el | chaleco | flotas. | Y | quédate | cerca | de | la | orilla.", "No problem: | with | the | life jacket | you-float. | And | stay | near | to | the | shore.", "That's okay: you float with the life jacket. And stay close to the shore.")],
     nayeli_from: [t("Soy | de | Puerto Escondido, | en | Oaxaca, | del | lado | del | Pacífico.", "I'm | from | Puerto Escondido, | in | Oaxaca, | on the | side | of the | Pacific.", "I'm from Puerto Escondido, in Oaxaca, on the Pacific side.", { flags: { 2: F_PUERTO } })],
@@ -633,6 +633,7 @@ export const surf: SituationDef = {
   },
 
   merges: {
+    "marea baja": { reason: "grammatical_fusion", split: "marea → tide + baja → low: Lithuanian uses one noun, atoslūgis.", minimal: "The tidal condition." },
     ...SURF_MERGES,
     "la ola": { reason: "lexical_expression", split: "la → the + ola → wave would translate the palapa's name instead of naming it.", minimal: "The two-word name." },
     "banco del puerto": { reason: "lexical_expression", split: "banco → bank + del → of the + puerto → port would translate the bank's name.", minimal: "One name of three words." },
