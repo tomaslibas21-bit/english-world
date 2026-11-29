@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Box3, DoubleSide, FrontSide, Group, Mesh, MeshBasicMaterial, Raycaster, Scene, SkinnedMesh, Triangle, Vector3 } from "three";
 import { Character } from "../src/game/characters/Character";
-import { HAND, handGeometry, nearbyHandSurface, seatCueGrip } from "../src/game/characters/hands";
+import { HAND, handGeometry, handWidth, nearbyHandSurface, seatCueGrip } from "../src/game/characters/hands";
 import { NPCS, type Look } from "../src/content/npcs";
 import { getInterior } from "../src/game/world/interiors";
 import { steeringHands } from "../src/game/rides/handPose";
@@ -47,7 +47,7 @@ for (const height of [0.5, 0.95, 1.12]) for (const build of [0.8, 1, 1.2]) {
       const forearm=geometry.find(p=>p.role==="forearm")!.geometry;
       const palm=geometry.find(p=>p.role==="mitten")?.geometry ?? forearm;
       const thumb=geometry.find(p=>p.role==="thumb")!.geometry;
-      const width=build*Math.sqrt(height);
+      const width=handWidth(height,build,look.sleeves==="long");
       for(const part of geometry) closedGeometry(part.geometry);
       expect(geometry).toHaveLength(look.sleeves==="long"?3:2);
       // A front-face-only ray must hit the rounded, closed end from below. An inverted/open sleeve fails.
@@ -79,14 +79,19 @@ for (const height of [0.5, 0.95, 1.12]) for (const build of [0.8, 1, 1.2]) {
       const pp=palm.getAttribute("position"), distal:Vector3[]=[];
       for(let i=0;i<pp.count;i++) {const v=new Vector3().fromBufferAttribute(pp,i);if(v.y<=-0.234*height+1e-7) distal.push(v);}
       const palmBox=new Box3().setFromPoints(distal), size=palmBox.getSize(new Vector3());
-      expect(size.y).toBeGreaterThan(0.08*height); expect(size.y).toBeLessThan(0.11*height);
+      expect(size.y).toBeGreaterThan(0.08*height); expect(size.y).toBeLessThan(0.16*height);
       expect(size.x).toBeLessThan(size.z*0.75); // the palm faces the thigh, rather than the camera
       const tp=thumb.getAttribute("position"); let buried=0;
       for(let i=0;i<tp.count;i++) {
         const v=new Vector3().fromBufferAttribute(tp,i);
-        if(v.z<=0.035*width+1e-7) {expect(insideGeometry(palm,v),"thumb base buried inside mitten").toBe(true);buried++;}
+        if(i%5<3) {expect(insideGeometry(palm,v),"thumb base buried inside mitten").toBe(true);buried++;}
       }
       expect(buried).toBeGreaterThan(tp.count/2);
+      const rootPoints:Vector3[]=[];
+      for(let i=0;i<tp.count;i++) if(i%5<3) rootPoints.push(new Vector3().fromBufferAttribute(tp,i));
+      thumb.computeBoundingBox();
+      expect(new Box3().setFromPoints(rootPoints).getSize(new Vector3()).x,"over half the thumb length is buried")
+        .toBeGreaterThan(thumb.boundingBox!.getSize(new Vector3()).x/2);
       for (const part of geometry) part.geometry.dispose();
       const actor = new Character(look);
       for (const pose of ["idle", "walk", "wave", "sit"] as const) {
@@ -162,7 +167,8 @@ it("places both grips on the wheel and the steering hand on the tiller", () => {
     if (kind === "boat") {
       const target = new Vector3(0.05, 0.98, -1.63);
       expect(actor.rightHand.getWorldPosition(new Vector3()).distanceTo(target),JSON.stringify({shoulder:actor.joint("armR").getWorldPosition(new Vector3()),hand:actor.rightHand.getWorldPosition(new Vector3()),bodyScale:actor.joint("body").scale,target})).toBeLessThan(0.02);
-      expect(actor.handCenter("R").y).toBeGreaterThan(0.82);
+      expect(actor.handCenter("R").y).toBeGreaterThan(0.98+0.025);
+      expect(actor.joint("foreR").getWorldPosition(new Vector3()).y,"tiller elbow below shoulder").toBeLessThan(actor.joint("armR").getWorldPosition(new Vector3()).y-0.04);
       const lap = actor.root.worldToLocal(actor.handCenter("L"));
       expect(lap.z).toBeGreaterThan(0.30); // clear of the jacket/hip, above the thigh
     } else for (const side of sides) {
@@ -170,7 +176,9 @@ it("places both grips on the wheel and the steering hand on the tiller", () => {
       const facing=new Vector3(side==="L"?1:-1,0,0).transformDirection(actor.joint(`fore${side}`).matrixWorld);
       const inward=new Vector3(0.43,0.98,0.36).sub(grip).normalize();
       expect(facing.dot(inward),"palm faces the side of the rim").toBeGreaterThan(0.35);
-      expect(grip.distanceTo(new Vector3(0.43 + (side === "L" ? -0.145 : 0.145), 0.98 + 0.089 * Math.cos(0.42), 0.36 - 0.089 * Math.sin(0.42)))).toBeLessThan(0.02);
+      const wrist=new Vector3(0,-1,0).transformDirection(actor.joint(`fore${side}`).matrixWorld);
+      expect(Math.abs(wrist.dot(new Vector3(0,-Math.cos(0.42),Math.sin(0.42)))),"wrist tangent to the rim").toBeGreaterThan(0.65);
+      expect(grip.distanceTo(new Vector3(0.43 + (side === "L" ? -0.17 : 0.17), 0.98, 0.36))).toBeLessThan(0.02);
     }
     actor.dispose();
   }
@@ -191,7 +199,7 @@ it("grips cups from the wall or handle, with contact at the palm/thumb on small 
     const actor = new Character({...NPCS.vinnie.look, height, build, carry, acc:[], phone:false});
     const fore = actor.joint("foreR"), width = build * Math.sqrt(height);
     const hand = actor["parts"].find((part) => part.bone === fore)!.geo!;
-    const prop = actor["parts"].find((part) => part.geo && part.bone.parent === fore)!.geo!;
+    const prop = actor["parts"].find((part) => part.geo && part.bone.parent === fore && !part.bone.name.startsWith("grip-thumb-"))!.geo!;
     prop.computeBoundingBox();
     // The container is on the thumb side; the palm centre cannot be buried in its base.
     expect(prop.boundingBox!.max.x).toBeLessThan(-0.020 * width);
@@ -281,4 +289,103 @@ it("measures closed and continuous hands without losing small-build capture spot
     }
     actor.dispose();
   }
+});
+
+it("keeps the palm proportional to the cuff on short, tall, slim and broad long-sleeved builds", () => {
+  for(const height of [0.5,0.66,1,1.12]) for(const build of [0.8,1.2]) {
+    const parts=handGeometry(height,build,1,"#ac7351","#79a9a4",true);
+    const palm=parts.find(p=>p.role==="mitten")!.geometry, fore=parts[0].geometry;
+    const width=handWidth(height,build,true);
+    const section=(geo:import("three").BufferGeometry,y:number)=>{
+      const pp=geo.attributes.position, points:Vector3[]=[];
+      for(let i=0;i<pp.count;i++) if(Math.abs(pp.getY(i)-y*height)<1e-6) points.push(new Vector3().fromBufferAttribute(pp,i));
+      return new Box3().setFromPoints(points).getSize(new Vector3());
+    };
+    const heel=section(palm,-0.210), cuff=section(fore,-0.197);
+    expect(heel.x/cuff.x).toBeGreaterThan(0.80);
+    expect(heel.z/cuff.z).toBeGreaterThan(0.85);
+    // Short builds retain the sleeve's transverse build instead of narrowing with their height.
+    expect(width/build).toBeGreaterThanOrEqual(0.92);
+    if(height<0.7) {
+      palm.computeBoundingBox();
+      expect(-0.197*height-palm.boundingBox!.min.y,"enough hand exposed below a short broad cuff").toBeGreaterThan(0.065*width);
+    }
+    for(const p of parts) p.geometry.dispose();
+  }
+});
+
+it("wraps the thumb pad onto the opposite side of round props without opening its buried root", () => {
+  for(const height of [0.5,1,1.12]) for(const build of [0.8,1.2]) {
+    const actor=new Character({...NPCS.vinnie.look,height,build,carry:undefined,phone:false,acc:[]});
+    const w=handWidth(height,build,true);
+    for(const side of sides) for(const radius of [0.003,0.008,0.022,0.025,0.038,0.04*w]) for(const alongWrist of [false,true]) {
+      actor.gripHand(side,radius,alongWrist?"along":"across");
+      const fore=actor.joint(`fore${side}`), part=actor["parts"].find(p=>p.bone.name===`grip-thumb-${side}`)!;
+      const pp=part.geo!.attributes.position;
+      part.bone.updateMatrix();
+      const posed=(i:number)=>{
+        const p=new Vector3().fromBufferAttribute(pp,i), transformed=p.clone().applyMatrix4(part.bone.matrix);
+        return p.lerp(transformed,1-part.blend!.w[i]);
+      };
+      const sign=side==="L"?1:-1;
+      const axis=new Vector3(sign*(0.034*w+radius),-HAND*height,0);
+      const pad=posed(4), knuckle=posed(3);
+      expect((pad.x-axis.x)*sign,"thumb pad beyond prop axis").toBeCloseTo(radius,5);
+      expect(Math.abs(pad.y-axis.y)).toBeLessThan(1e-5);
+      expect(Math.hypot(knuckle.x-axis.x,alongWrist?knuckle.z:knuckle.y-axis.y),"knuckle wraps outside the shaft").toBeGreaterThan(radius+0.002*height);
+      for(let i=0;i<pp.count;i++) if(i%5<3)
+        expect(posed(i).distanceTo(new Vector3().fromBufferAttribute(pp,i)),"root stays on the forearm").toBeLessThan(1e-8);
+      const bent=part.geo!.clone(), positions=bent.attributes.position;
+      for(let i=0;i<pp.count;i++) { const point=posed(i); positions.setXYZ(i,point.x,point.y,point.z); }
+      closedGeometry(bent); bent.dispose();
+      expect(part.bone.parent).toBe(fore);
+    }
+    actor.dispose();
+  }
+});
+
+it("retains thumb skinning and a closed wrist after seated rebakes and on the far rig", () => {
+  const actor=new Character(NPCS.vinnie.look), far=Character.far(NPCS.vinnie.look);
+  actor.attachFar(far);
+  for(const seated of [false,true,false]) {
+    actor.setAnim(seated?"sit":"idle"); actor.update(0);
+    actor.gripHand("R",0.025);
+    const skin=skinOf(actor), thumb=actor["parts"].find(p=>p.bone.name==="grip-thumb-R")!;
+    const thumbIndex=skin.skeleton.bones.indexOf(thumb.bone as import("three").Bone);
+    const foreIndex=skin.skeleton.bones.indexOf(actor.joint("foreR") as import("three").Bone);
+    const ids=skin.geometry.attributes.skinIndex, weights=skin.geometry.attributes.skinWeight;
+    let mixed=0, fixed=0;
+    for(let i=0;i<ids.count;i++) if(ids.getX(i)===thumbIndex) {
+      if(ids.getY(i)===foreIndex && weights.getY(i)>0.9) fixed++;
+      if(weights.getX(i)>0.5 && weights.getY(i)>0.1) mixed++;
+    }
+    expect(fixed).toBeGreaterThan(0); expect(mixed).toBeGreaterThan(0);
+    expect(skin.geometry.groups).toHaveLength(0);
+  }
+  actor.dispose();
+});
+
+
+it("turns surface rests towards the worktop after all room yaws", () => {
+  for(const yaw of [0,1.2,-2.3]) {
+    const actor=new Character(NPCS.mia.look);actor.root.rotation.y=yaw;
+    actor.handSurface={x0:-0.8,x1:0.8,z0:0.15,z1:0.7,top:1.04,rest:true};
+    actor.update(0);
+    for(const side of sides) {
+      const normal=new Vector3(side==="L"?1:-1,0,0).transformDirection(actor.joint(`fore${side}`).matrixWorld);
+      expect(normal.dot(new Vector3(0,-1,0)),"palm towards the work surface").toBeGreaterThan(0.6);
+      expect(actor.handCenter(side).y).toBeGreaterThan(1.09);
+    }
+    actor.dispose();
+  }
+});
+
+it("uses the same skin colour across Jordan's exposed upper arm, forearm and hand",()=>{
+  if(NPCS.jordan.look.sleeves!=="none") return; // PC keeps her existing blue long sleeves.
+  const actor=new Character(NPCS.jordan.look);
+  const upper=actor["parts"].find(p=>p.bone===actor.joint("armR"))!.geo!.attributes.color;
+  const fore=actor["parts"].find(p=>p.bone===actor.joint("foreR"))!.geo!.attributes.color;
+  for(let i=0;i<fore.count;i++) for(const axis of ["X","Y","Z"] as const)
+    expect(fore[`get${axis}`](i)).toBeCloseTo(upper[`get${axis}`](0),7);
+  actor.dispose();
 });

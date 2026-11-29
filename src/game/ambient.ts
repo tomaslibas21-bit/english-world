@@ -389,6 +389,7 @@ export class Ambient {
       if (this.waterReservations.length && this.waterReserved(p.x, p.z, w.dog ? 1.15 : 0.46)) { p.x = x; p.z = z; }
       if (w.dog) {
         const side=w.ch.root.userData.carry==="bag"?"R":"L";
+        w.ch.gripHand?.(side,0.003);
         const leadHand=w.ch.handGrip?.(side,_hand,0.003) ?? w.ch.root.localToWorld(_hand.set(-0.38,0.74,0.08));
         w.dog.update(dt, leadHand, p.x, p.z, w.heading, w.ch.anim === "walk",
           dogStepClear);

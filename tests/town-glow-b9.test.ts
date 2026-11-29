@@ -101,7 +101,7 @@ describe("Maple Harbor glow B9", () => {
     expect(cushion.hex).toBe("#d8c7a7"); expect(cushion.point.y).toBeCloseTo(0.562);
     for (const x of [-0.038, 0.142])
       expect(vehicleProbe(car, x, 1.015, 0.216, 0, -0.5, Math.sqrt(3) / 2).hex).toBe("#f0e7cd");
-    expect(CAR_SEATS).toEqual({ floor: 0.22, seat: 0.3, recline: 0.3, driver: [0.43, -0.06], passenger: [-0.43, -0.34] });
+    expect(CAR_SEATS).toEqual({ floor: 0.22, seat: 0.3, recline: 0.3, driver: [0.43, 0.02], passenger: [-0.43, -0.34] });
   });
 
   it("finishes the motorboat thwarts and locker without changing its hull envelope or waterline, with a reachable helm", () => {

@@ -202,7 +202,7 @@ export const NPCS: Record<string, NpcDef> = Object.fromEntries([
   N("frank", "Frank", ["Neighbor", "Kaimynas"], "m", "am_michael",
     { skin: SK.light, hair: { style: "short", color: HAIR.white }, top: "#6b8e5a", bottom: "#3a3f4a", acc: ["glasses", "cap"], accColor: "#5b4636", build: 1.05 }, { informal: true, bio: "Išėjęs į pensiją, mėgsta pasikalbėti apie orus." }),
   N("jordan", "Jordan", ["Personal trainer", "Asmeninė trenerė"], "f", "af_bella",
-    { skin: SK.tan, hair: { style: "braid", color: HAIR.brown, side: -1, tie: "#f0883e" }, top: "#1f8a8a", sleeveColor: "#ed945d", bottom: "#23232e", acc: ["badge"] }, { informal: true, bio: "Energinga trenerė, visada šypsosi." }),
+    { skin: SK.tan, hair: { style: "braid", color: HAIR.brown, side: -1, tie: "#f0883e" }, top: "#1f8a8a", sleeves: "none", bottom: "#23232e", acc: ["badge"] }, { informal: true, bio: "Energinga trenerė, visada šypsosi." }),
   // Advanced songs P25–P30 (chapter 8). Mr. Patel (P29), Rita, Dan and Nora (P30) are the people above.
   N("maggie", "Maggie Holt", ["Selling her car", "Parduoda savo automobilį"], "f", "af_alloy",
     { skin: SK.light, hair: { style: "wavy", color: HAIR.gray }, top: "#5d7ea8", bottom: "#c9b48a", acc: ["shades", "earrings"], height: 0.97 },

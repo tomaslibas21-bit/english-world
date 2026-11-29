@@ -505,6 +505,7 @@ class TownActor implements StreetActor {
     const prop = this.prop;
     if (this.easelBounds && prop) prop.visible = this.world.boardVisible(this.easelBounds, this.player.root.position);
     const sinceAnswer = this.age - this.answeredAt;
+    if(this.thread || this.dog) this.person.gripHand?.("R",0.003);
     const hand = this.thread || this.dog ? (this.person.handGrip?.("R",this.hand,0.003) ?? this.person.rightHand.getWorldPosition(this.hand)) : this.hand;
     if (this.drop && prop && object && prop.parent === this.stage) {
       const restingHeight = this.draw.cast.prop === "wallet" ? 0.0325 * prop.scale.y : 0.055;
