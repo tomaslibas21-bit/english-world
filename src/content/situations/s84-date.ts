@@ -1591,12 +1591,12 @@ export const date: SituationDef = {
       t("So... | hi!", "Tai... | labas!", "Tai... labas!"),
     ],
     phew: [
-      t("Phew! | Thanks | for | waiting.", "Uf! | Ačiū, | už | laukimą.", "Uf! Ačiū, kad palaukei."),
-      t("Oh, | good. | Thanks | for | waiting!", "O, | gerai. | Ačiū, | už | laukimą!", "O, gerai. Ačiū, kad palaukei!"),
+      t("Phew! | Thanks | for | waiting.", "Uf! | Ačiū | už | laukimą.", "Uf! Ačiū, kad palaukei."),
+      t("Oh, | good. | Thanks | for | waiting!", "O, | gerai. | Ačiū | už | laukimą!", "O, gerai. Ačiū, kad palaukei!"),
     ],
     you_are_fine: [
-      t("No, | I'm | the | one | who's | late! | Thanks | for | waiting.", "Ne, | tai aš | — | {sm:tas|sf:ta} | {sm:kuris yra|sf:kuri yra} | {sm:pavėlavęs|sf:pavėlavusi}! | Ačiū, | už | laukimą.",
-        "Ne, tai aš vėluoju! Ačiū, kad palaukei.", { flags: { 4: "“who's” (who is): the verb vėluoja carries “is”." } }),
+      t("No, | I'm | the | one | who's | late! | Thanks | for | waiting.", "Ne, | tai aš | — | {sm:tas,|sf:ta,} | {sm:kuris yra|sf:kuri yra} | {sm:pavėlavęs|sf:pavėlavusi}! | Ačiū | už | laukimą.",
+        "Ne, tai aš vėluoju! Ačiū, kad palaukei."),
     ],
     just_got_here: [
       t("Don't worry! | I | just | got | here | myself.", "Nesijaudink! | Aš | ką tik | atėjau | čia | {sm:pats|sf:pati}.", "Nesijaudink! Aš ir {sm:pats|sf:pati} ką tik atėjau."),
@@ -1678,8 +1678,8 @@ export const date: SituationDef = {
       t("I | love | it! | Every | wedding | is | different.", "Aš | dievinu | jį! | Kiekvienos | vestuvės | yra | kitokios.", "Dievinu jį! Kiekvienos vestuvės kitokios."),
     ],
     own_job: [
-      t("I'm | a | photographer. | I | mostly | do | weddings.", "Aš esu | — | {sm:fotografas|sf:fotografė}. | Aš | daugiausia | darau | vestuves.",
-        "Aš {sm:fotografas|sf:fotografė}. Daugiausia fotografuoju vestuves."),
+      t("I'm | a | photographer. | I | mostly | do | weddings.", "Aš esu | — | {sm:fotografas|sf:fotografė}. | Aš | daugiausia | fotografuoju | vestuves.",
+        "Aš {sm:fotografas|sf:fotografė}. Daugiausia fotografuoju vestuves.", { flags: { 5: "“Do weddings”: a photographer “does” a wedding by photographing it." } }),
     ],
     told_you: [
       t("Ha, | I | told | you!", "Cha, | aš | sakiau | tau!", "Cha, juk sakiau!"),
@@ -1723,11 +1723,11 @@ export const date: SituationDef = {
       t("Oh, | you | have to | go! | {C} | is | beautiful.", "O, | tu | privalai | nuvykti! | {C:nom} | yra | nuostabi.", "O, būtinai turi nuvažiuoti! {C:nom} nuostabi."),
     ],
     own_travel: [
-      t("Yes! | I | went | to {C} | last | summer. | I | loved | it!", "Taip! | Aš | vykau | {C:loc} | praėjusią | vasarą. | Man | labai patiko | tai!",
+      t("Yes! | I | went | to {C} | last | summer. | I | loved | it!", "Taip! | Aš | nuvykau | į {C:acc} | praėjusią | vasarą. | Man | labai patiko | tai!",
         "Taip! Praėjusią vasarą buvau {C:loc}. Labai patiko!"),
     ],
     never_lithuania: [
-      t("Not | yet! | Maybe | you | can | show me around | someday.", "Dar | ne! | Gal | tu | galėsi | man aprodysi | kada nors.",
+      t("Not | yet! | Maybe | you | can | show me around | someday.", "Dar | ne! | Gal | tu | galėsi | man viską aprodyti | kada nors.",
         "Dar ne! Gal kada nors galėsi man viską aprodyti.", { flags: { 5: "“around” (show around): Lithuanian adds viską (everything) to aprodyti." } }),
     ],
     // music
@@ -1878,8 +1878,8 @@ export const date: SituationDef = {
         "O... gerai. Nieko tokio. Buvo malonu susipažinti."),
     ],
     id_like_walk: [
-      t("I'd like | that. | It's | just | down | the | street.", "Norėčiau | to. | Tai yra | visai | toliau | — | gatve.", "Būtų malonu. Tai čia pat, šioje gatvėje.",
-        { flags: { 4: "“down the street”: netoli (not far) + the locative gatvėje; “down” has no word of its own." } }),
+      t("I'd like | that. | It's | just | down | the | street.", "Norėčiau | to. | Tai yra | tik | toliau | — | gatve.", "Būtų malonu. Tai čia pat, šioje gatvėje.",
+        { flags: { 4: "“down the street”: further along the street, toliau gatve." } }),
     ],
     live_close: [
       t("That's | so | sweet! | But | I | live | right | around | the | corner.", "Tai | taip | miela! | Bet | aš | gyvenu | visai | už | — | kampo.",
@@ -1976,7 +1976,7 @@ export const date: SituationDef = {
       items: [
         { id: "hb_like", s: t("I | love | {X}.", "Aš | labai mėgstu | {X:acc}.", "Mėgstu {X:acc}.") },
         { id: "hb_like", s: t("I | really | like | {X}. | And | you?", "Aš | labai | mėgstu | {X:acc}. | O | tu?", "Labai mėgstu {X:acc}. O tu?") },
-        { id: "hb_free", s: t("In | my | free | time, | I | like | {X}.", "— | Savo | laisvu | laiku, | aš | mėgstu | {X:acc}.", "Laisvalaikiu mėgstu {X:acc}.",
+        { id: "hb_free", s: t("In | my | free | time, | I | like | {X}.", "— | Savo | laisvu | laiku | aš | mėgstu | {X:acc}.", "Laisvalaikiu mėgstu {X:acc}.",
           { flags: { 0: "“In”: Lithuanian uses the accusative of time (savo laisvą laiką) with no preposition." } }) },
         { id: "hb_ask", s: t("What | do | you | do | for fun?", "Ką | — | tu | veiki | laisvalaikiu?", "Ką veiki laisvalaikiu?", { flags: { 1: "Question “do” has no Lithuanian word (linked to the second “do”, veiki)." } }) },
       ],
@@ -2122,6 +2122,22 @@ export const date: SituationDef = {
 
   merges: {
     ...eveningMerges,
+    "might be": { reason: "grammatical_fusion", split: "might → galbūt + be → esu gives a statement; the conditional galėčiau būti carries might + be.", minimal: "Two words." },
+    "embarrass myself": { reason: "grammatical_fusion", split: "embarrass → sugėdinti + myself → save; the reflexive verb apsijuoksiu carries both.", minimal: "Two words." },
+    "make it hard": { reason: "lexical_expression", split: "make → padaryti + it → tai + hard → sunku is a calque; = trukdyti.", minimal: "The complete expression." },
+    "i'm never": { reason: "grammatical_fusion", split: "I'm → aš esu + never → niekada; Lithuanian needs the negative verb with niekada: kad aš niekada nebūčiau.", minimal: "Two words." },
+    "lou's busy": { reason: "lexical_expression", split: "Lou's → Lu yra + busy → užimta; being busy = turėti reikalų.", minimal: "The name and the state." },
+    "right here": { reason: "lexical_expression", split: "right → teisingai + here → čia is false; the place emphasis = čia pat.", minimal: "Two words." },
+    "that's okay": { reason: "lexical_expression", split: "that's → tai yra + okay → gerai misses the reassurance; = nieko tokio.", minimal: "The complete reassurance." },
+    "have to": { reason: "grammatical_fusion", split: "have → turėti + to → — ; the obligation verb privalai carries both.", minimal: "Two words." },
+    "show me around": { reason: "lexical_expression", split: "show → parodyti + me → man + around → aplink is a spatial calque; = man viską aprodyti.", minimal: "The complete expression." },
+    "my pleasure": { reason: "lexical_expression", split: "my → mano + pleasure → malonumas is a calque; the answer to thanks = mielai.", minimal: "The complete formula." },
+    "text back": { reason: "grammatical_fusion", split: "text → parašyti žinutę + back → atgal is a direction; replying = atrašyti.", minimal: "Two words." },
+    "no worries": { reason: "lexical_expression", split: "no → jokių + worries → rūpesčių is a calque; the reassurance = nieko tokio.", minimal: "The complete reassurance." },
+    "good one": { reason: "lexical_expression", split: "good → geras + one → vienas gives “geras vienas”, not Lithuanian; the prop-word “one” has no Lithuanian word, the praise = geras.", minimal: "Two words." },
+    "last one": { reason: "lexical_expression", split: "last → paskutinis + one → vienas gives “paskutinis vienas”; the prop-word “one” is carried by the adjective: paskutinis.", minimal: "Two words." },
+    "that one": { reason: "lexical_expression", split: "that → tą + one → vieną gives “tą vieną”; the prop-word “one” is carried by the demonstrative: šitą/tą.", minimal: "Two words." },
+    "this one": { reason: "lexical_expression", split: "this → šitą + one → vieną gives “šitą vieną”; the prop-word “one” is carried by the demonstrative: šitą.", minimal: "Two words." },
     "haven't even ordered": { reason: "grammatical_fusion", split: "haven't → — + even → net + ordered → užsisakėme hides the negation in the verb; Lithuanian puts it on the verb: net neužsisakėme.", minimal: "Three words." },
     "a little": { reason: "lexical_expression", split: "a → — + little → mažas gives “small”; the quantifier “a little” = truputį.", minimal: "Two words." },
     "instead of": { reason: "lexical_expression", split: "instead → vietoj + of → — leaves “of” without a word; contrast = o ne / vietoj.", minimal: "Two words." },
