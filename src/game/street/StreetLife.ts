@@ -2,14 +2,13 @@ import { create } from "zustand";
 import { STREET_CHATTER, STREET_MOMENTS } from "../../content/street";
 import { coachVoice } from "../../content/voices";
 import type { Sentence } from "../../convo/compose";
-import { cardKey, useCards } from "../../state/cards";
+import { cardKey, sentenceInput, useCards } from "../../state/cards";
 import { useStore } from "../../state/store";
 import type { GameCharacter } from "../characters";
 import type { ActorTalk } from "../talkNatural/binding";
 import { ModeDialogue, type KitLine, type KitMic } from "../kit/dialogue";
 import { freeToWalk } from "../phone/schedule";
 import { learnerTurn } from "../kit/lines";
-import { keepPhrases } from "../kit/phrases";
 import { estimatedSpeech, PassingLine } from "../life/passingLine";
 import { byCast, resolveStreetLine, streetText, streetVoice, type Gender, type StreetVariety } from "./lines";
 import { emptyStreet, localStreetDay, recordHelp, recordStart } from "./memory";
@@ -366,7 +365,11 @@ export class StreetLife {
     if (helped) store.updateProgress((p) => recordHelp(p.street ??= emptyStreet(), moment.id, cast.id, today()));
     const key = cardKey(reward.en);
     const known = useCards.getState().keys.has(key);
-    keepPhrases(STREET_CARD, [reward], role);
+    // The saved phrase keeps the line's interlinear row, as a tapped caption does.
+    const input = sentenceInput(reward, STREET_CARD);
+    useCards.getState().add(reward.units.length
+      ? { ...input, sourceLabel: role, sentence: { ...input.sentence, lineId: `street/${moment.id}/card`, units: reward.units } }
+      : { ...input, sourceLabel: role });
     if (!known && useCards.getState().keys.has(key)) {
       store.toast({ kind: "success", source: STREET_CARD, title: `${STREET_WORDS.newCard}: ${reward.en}`, ms: 2600 });
     }

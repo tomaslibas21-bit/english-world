@@ -50,10 +50,10 @@ import { GLOBAL_HANDLERS } from "../global";
 // Flags used more than once
 
 const F_DO_Q = "Question “Do” = the particle ar.";
-const F_THATS = "“'s” (is): Lithuanian needs no copula here.";
-const F_KAD = "Zero “that”: Lithuanian needs kad.";
+const F_THATS = "“'s” is short for “is” (yra).";
+const F_KAD = "English leaves “that” unspoken. The natural Lithuanian sentence supplies kad or jog.";
 const F_SORRY_AM = "“I'm … sorry” = aš … atsiprašau: the verb atsiprašau (under “sorry”) carries “am”.";
-const F_SOME = "Partitive “some”: the genitive laiko carries it.";
+const F_SOME = "“Some” here means an unspecified amount (šiek tiek).";
 const F_MAN = "“I (need)” = man: reikia takes the dative.";
 const F_NEVER = (verb: string) => `Negative concord: after niekada the verb takes ne- (${verb}).`;
 const F_NEG_GEN = "Genitive after the negated verb.";
@@ -482,9 +482,9 @@ export const startOver: SituationDef = {
   lines: {
     // --- the door ---------------------------------------------------------------------------------
     door_open: [
-      t("Well, | well. | Look | who's | here.", "Na, | na. | Žiūrėk, | kas | čia.", "Na, na. Žiūrėk, kas atėjo.", { flags: { 3: F_THATS } }),
+      t("Well, | well. | Look | who's | here.", "Na, | na. | Žiūrėk, | kas yra | čia.", "Na, na. Žiūrėk, kas atėjo.", { flags: { 3: F_THATS } }),
       t("Two | months, | and | now | you're | here?", "Du | mėnesiai, | ir | dabar | tu esi | čia?", "Du mėnesiai – ir dabar tu čia?"),
-      t("Oh. | It's | you. | It's been | a while.", "O. | Tai | tu. | Praėjo | nemažai laiko.", "O. Tai tu. Praėjo nemažai laiko.", { flags: { 1: F_THATS } }),
+      t("Oh. | It's | you. | It's been | a while.", "O. | Tai esi | tu. | Praėjo | nemažai laiko.", "O. Tai tu. Praėjo nemažai laiko.", { flags: { 1: "“'s” is short for “is”. Lithuanian uses esi to agree with tu." } }),
     ],
     door_cold: [t("Hi.", "Labas.", "Labas."), t("Hey.", "Labas.", "Labas.")],
     door_what: [
@@ -495,36 +495,36 @@ export const startOver: SituationDef = {
       t("Two | months. | In a town | this | size.", "Du | mėnesiai. | Miestelyje | tokio | dydžio.", "Du mėnesiai. Tokiame mažame miestelyje."),
     ],
     market_joke: [
-      t("Do | you | know | how | hard | it is | to avoid | someone | at | the | farmers' | market?",
-        "Ar | tu | žinai, | kaip | sunku | būna | išvengti | ko nors | — | — | ūkininkų | turguje?",
+      t("Do | you | know | how | hard | it is | to | avoid | someone | at | the | farmers' | market?",
+        "Ar | tu | žinai, | kaip | sunku | yra | — | išvengti | ko nors | per | — | ūkininkų | turgų?",
         "Ar žinai, kaip sunku ko nors išvengti ūkininkų turguje?",
-        { flags: { 0: F_DO_Q, 5: "Dummy “it”: the impersonal būna (under “is”) needs no subject.", 8: "“at”: the locative ending of turguje carries it (farmers' intervenes)." } }),
+        { flags: { 0: F_DO_Q, 5: "Lithuanian uses the impersonal yra for “it is”.", 9: "“At” can be per when referring to the market as an event." } }),
     ],
     how_been: [
-      t("Fine. | Busy. | You | know | me | and | that | boat.", "Gerai. | Užsiėmęs. | Tu | pažįsti | mane | ir | tą | laivą.", "Gerai. Daug darbo. Juk žinai – aš ir tas laivas."),
+      t("Fine. | Busy. | You | know | me | and | that | boat.", "Gerai. | {sm:Užsiėmęs|sf:Užsiėmusi}. | Tu | pažįsti | mane | ir | tą | laivą.", "Gerai. Daug darbo. Juk žinai – aš ir tas laivas."),
     ],
     how_nora: [
-      t("She's | fine. | She | asks | about | you | a lot.", "Jai | gerai. | Ji | klausia | apie | tave | dažnai.", "Jai viskas gerai. Ji dažnai apie tave klausia.",
-        { flags: { 0: "“She's (fine)”: Lithuanian uses the dative jai with no verb.", 6: "“a lot” here = often: dažnai." } }),
+      t("She's | fine. | She | asks | about | you | a lot.", "Jai yra | gerai. | Ji | klausia | apie | tave | dažnai.", "Jai viskas gerai. Ji dažnai apie tave klausia.",
+        { flags: { 0: "“She's (fine)”: Lithuanian uses the dative jai with the impersonal yra.", 6: "“a lot” here = often: dažnai." } }),
     ],
     how_cat: [t("Mittens? | Fat | and | happy.", "Mitens? | Stora | ir | laiminga.", "Mitens? Stora ir laiminga.")],
     porch: [t("Let's start | with | the | porch.", "Pradėkime | nuo | — | prieangio.", "Pradėkime nuo prieangio.")],
     listening: [
-      t("Okay. | I'm listening.", "Gerai. | Klausau.", "Gerai. Klausau."),
-      t("Go ahead. | I'm listening.", "Kalbėk. | Klausau.", "Kalbėk. Klausau."),
-      t("Fine. | Say | what | you | came | to say.", "Gerai. | Sakyk, | ką | tu | atėjai | pasakyti.", "Gerai. Sakyk, ką atėjai pasakyti."),
+      t("Okay. | I'm | listening.", "Gerai. | Aš | klausau.", "Gerai. Klausau."),
+      t("Go ahead. | I'm | listening.", "Kalbėk. | Aš | klausau.", "Kalbėk. Klausau."),
+      t("Fine. | Say | what | you | came | to | say.", "Gerai. | Sakyk, | ką | tu | atėjai | — | pasakyti.", "Gerai. Sakyk, ką atėjai pasakyti."),
     ],
 
     // --- the apology --------------------------------------------------------------------------------
     door_apology: [
       t("Okay. | Go on.", "Gerai. | Tęsk.", "Gerai. Tęsk."),
-      t("Well. | That's | a | start.", "Na. | Tai | — | pradžia.", "Na. Tai jau šis tas.", { flags: { 1: F_THATS } }),
+      t("Well. | That's | a | start.", "Na. | Tai yra | — | pradžia.", "Na. Tai jau šis tas.", { flags: { 1: F_THATS } }),
     ],
     sorry_for_what: [
       t("Sorry | for | what, | exactly?", "Atsiprašai | už | ką, | tiksliai?", "Už ką tiksliai atsiprašai?"),
-      t("You'll | have to | be | a little | more | specific.", "Tau | teks | būti | truputį | — | {m:konkretesniam|f:konkretesnei}.",
+      t("You'll have to | be | a little | more specific.", "Tau teks | būti | truputį | {m:konkretesniam|f:konkretesnei}.",
         "Teks būti truputį {m:konkretesniam|f:konkretesnei}.",
-        { flags: { 0: "“You'll” = tau: the future teks (under “have to”) carries “will” and takes the dative.", 4: "“more”: the comparative suffix -esn- of the next word carries it." } }),
+        { flags: { 0: "The future teks carries “will” and takes the dative tau.", 3: "The comparative suffix -esn- carries “more”." } }),
     ],
     sorry_accept_vague: [t("Okay. | Okay. | I | hear | you.", "Gerai. | Gerai. | Aš | girdžiu | tave.", "Gerai, gerai. Girdžiu.")],
     sorry_but_react: [
@@ -533,36 +533,36 @@ export const startOver: SituationDef = {
     ],
     // "I'm sorry you feel that way." (no "but", and no apology either)
     non_apology_react: [
-      t("That's | not | really | an | apology.", "Tai | nėra | iš tikrųjų | — | atsiprašymas.", "Tai ne visai atsiprašymas.", { flags: { 0: "“'s” (is): nėra (under “not”) carries it." } }),
+      t("That's | not really | an | apology.", "Tai yra | ne visai | — | atsiprašymas.", "Tai ne visai atsiprašymas.", { flags: { 0: F_THATS } }),
     ],
     // "I'm sorry you feel that way." / "I'm sorry if you were offended.": about Dan's feelings
     non_apology_you: [
-      t("So | now | it's | my | fault?", "Tai | dabar | tai yra | mano | kaltė?", "Tai dabar aš kaltas?"),
-      t("So | the | problem | is | my | feelings?", "Tai | — | problema | yra | mano | jausmai?", "Tai problema – mano jausmai?"),
+      t("So | now | it's | my | fault?", "Tai ar | dabar | tai yra | mano | kaltė?", "Tai dabar aš kaltas?"),
+      t("So | the | problem | is | my | feelings?", "Tai ar | — | problema | yra | mano | jausmai?", "Tai problema – mano jausmai?"),
     ],
     excuse_react: [
-      t("That's | an | explanation, | not | an | apology.", "Tai | — | paaiškinimas, | ne | — | atsiprašymas.", "Tai paaiškinimas, o ne atsiprašymas.", { flags: { 0: F_THATS } }),
+      t("That's | an | explanation, | not | an | apology.", "Tai yra | — | paaiškinimas, | ne | — | atsiprašymas.", "Tai paaiškinimas, o ne atsiprašymas.", { flags: { 0: F_THATS } }),
     ],
-    didnt_mean_react: [t("Maybe | not. | But | you | said | it.", "Gal | ir ne. | Bet | tu | pasakei | tai.", "Gal ir ne. Bet tu tai pasakei.")],
+    didnt_mean_react: [t("Maybe | not. | But | you | said | it.", "Gal | ne. | Bet | tu | pasakei | tai.", "Gal ir ne. Bet tu tai pasakei.")],
     blame_react: [
-      t("Did | you | come | here | to apologize | or | to argue?", "Ar | tu | atėjai | čia | atsiprašyti | ar | ginčytis?", "Atėjai atsiprašyti ar ginčytis?",
-        { flags: { 0: "Question “Did” = the particle ar; the past tense sits on atėjai." } }),
+      t("Did | you | come | here | to | apologize | or | to | argue?", "Ar | tu | atėjai | čia | — | atsiprašyti | ar | — | ginčytis?", "Atėjai atsiprašyti ar ginčytis?",
+        { flags: { 0: "Question “Did” = the particle ar. The past tense sits on atėjai." } }),
     ],
     blame_late: [t("Hey. | Don't start | that | again.", "Ei. | Nepradėk | to | vėl.", "Ei, tik vėl nepradėk.", { flags: { 2: F_NEG_GEN } })],
     rude_react: [
-      t("Wow. | Okay. | Want | to try | that | again?", "Oho. | Gerai. | Nori | pabandyti | tai | dar kartą?", "Oho. Gerai. Nori pabandyti dar kartą?",
-        { flags: { 2: "Casual “(Do you) want”: a spoken question; Lithuanian needs no ar here either." } }),
+      t("Wow. | Okay. | Want | to | try | that | again?", "Oho. | Gerai. | Ar nori | — | pabandyti | tai | dar kartą?", "Oho. Gerai. Nori pabandyti dar kartą?",
+        { flags: { 2: "The casual English question begins with “Want”. Ar marks it as a question in Lithuanian." } }),
     ],
     nudge_apology: [
-      t("You | didn't come | here | to talk | about | the | weather.", "Tu | neatėjai | čia | kalbėti | apie | — | orus.", "Juk neatėjai čia kalbėti apie orus."),
+      t("You | didn't come | here | to | talk | about | the | weather.", "Tu | neatėjai | čia | — | kalbėti | apie | — | orus.", "Juk neatėjai čia kalbėti apie orus."),
     ],
 
     // --- responsibility -------------------------------------------------------------------------------
     dan_hurt: [
       t("You | said | I | never | finish | anything. | In front of | everybody. | At | my | own | barbecue.",
-        "Tu | pasakei, | kad aš | niekada | nebaigiu | nieko. | Prie | visų. | — | Mano | paties | grilio vakarėlyje.",
+        "Tu | pasakei, | aš | niekada | nebaigiu | nieko. | Prie | visų. | Per | mano | paties | grilio vakarėlį.",
         "Tu pasakei, kad aš niekada nieko nebaigiu. Prie visų. Mano paties grilio vakarėlyje.",
-        { flags: { 2: F_KAD, 4: F_NEVER("nebaigiu"), 8: "“At”: the locative ending of vakarėlyje carries it (my own intervenes)." } }),
+        { flags: { 2: F_KAD, 4: F_NEVER("nebaigiu"), 8: "“At” is per here because the barbecue is an event." } }),
     ],
     dan_quote: [
       t("Your | words: | “Not even | that | stupid | boat.”", "Tavo | žodžiai: | „Net | to | kvailo | laivo.“", "Tavo žodžiai: „Net to kvailo laivo.“",
@@ -570,10 +570,10 @@ export const startOver: SituationDef = {
     ],
     that_hurt: [t("That | really | hurt.", "Tai | tikrai | įskaudino.", "Tai mane tikrai įskaudino.")],
     ask_why_silent: [
-      t("And | then | two | months | of | nothing. | Why | didn't you just call?",
-        "O | paskui | du | mėnesiai | — | nieko. | Kodėl | tu tiesiog nepaskambinai?",
+      t("And | then | two | months | of nothing. | Why | didn't you just call?",
+        "O | paskui | du | mėnesiai | nieko. | Kodėl | tu tiesiog nepaskambinai?",
         "O paskui – du mėnesiai tylos. Kodėl tiesiog nepaskambinai?",
-        { flags: { 4: "“of”: no Lithuanian word; nieko follows mėnesiai directly." } }),
+        { flags: { 4: "The genitive nieko carries “of nothing”." } }),
       t("Two | months. | Why | the | silence?", "Du | mėnesiai. | Kodėl | — | tyla?", "Du mėnesiai. Kodėl tylėjai?"),
     ],
     why_again: [
@@ -589,31 +589,31 @@ export const startOver: SituationDef = {
 
     // --- Dan's turn ---------------------------------------------------------------------------------
     dan_first_time: [
-      t("You know, | that's | the | first | time | I've | heard | you | say | “I | was wrong.”",
-        "Žinai, | tai | — | pirmas | kartas, | kai aš | girdžiu | tave | sakant | „aš | klydau“.",
+      t("You know, | that's | the | first | time | I've heard | you | say | “I | was | wrong.”",
+        "Žinai, | tai yra | — | pirmas | kartas, | kai aš girdžiu | tave | sakant | „Aš | buvau | {m:neteisus|f:neteisi}“.",
         "Žinai, pirmą kartą girdžiu tave sakant „aš klydau“.",
-        { flags: { 1: F_THATS, 5: "“I've”: Lithuanian adds kai (when); the perfect has no word, the present girdžiu carries it." } }),
+        { flags: { 1: F_THATS, 5: "After “the first time”, “I've heard” is the present girdžiu, joined with kai." } }),
     ],
     dan_thats_new: [
-      t("Huh. | An | apology. | That's | new.", "Hm. | — | Atsiprašymas. | Tai | nauja.", "Hm. Atsiprašymas. Tai kažkas naujo.", { flags: { 3: F_THATS } }),
-      t("Huh. | You | really | mean | it.", "Hm. | Tu | tikrai | rimtai sakai | —.", "Hm. Tu kalbi rimtai.",
-        { flags: { 4: "“it” needs no word: rimtai sakai (under “mean”) already says “mean it”." } }),
+      t("Huh. | An | apology. | That's | new.", "Hm. | — | Atsiprašymas. | Tai yra | nauja.", "Hm. Atsiprašymas. Tai kažkas naujo.", { flags: { 3: F_THATS } }),
+      t("Huh. | You | really | mean it.", "Hm. | Tu | tikrai | rimtai sakai.", "Hm. Tu kalbi rimtai.",
+        { flags: { 3: "“Mean it” here means speaking sincerely (rimtai sakai)." } }),
     ],
     dan_wrong_too: [
-      t("I | was wrong | too, | you know. | Too | proud | to pick up | the | phone.", "Aš | klydau | irgi, | žinai. | Per daug | išdidus | pakelti | — | ragelį.",
-        "Žinai, aš irgi klydau. Buvau per daug išdidus pakelti ragelį."),
-      t("I | wasn't | perfect | either. | I | never | called | you.", "Aš | nebuvau | tobulas | irgi. | Aš | niekada | nepaskambinau | tau.",
+      t("I | was | wrong | too, | you know. | Too | proud | to | pick up | the | phone.", "Aš | buvau | {sm:neteisus|sf:neteisi} | irgi, | žinai. | Per daug | {sm:išdidus|sf:išdidi}, | kad | pakelčiau | — | ragelį.",
+        "Žinai, aš irgi klydau. Buvau per daug išdidus, kad pakelčiau ragelį."),
+      t("I | wasn't | perfect | either. | I | never | called | you.", "Aš | nebuvau | {sm:tobulas|sf:tobula} | irgi. | Aš | niekada | nepaskambinau | tau.",
         "Aš irgi nebuvau tobulas. Niekada tau nepaskambinau.", { flags: { 3: "“either” after a negation = irgi.", 6: F_NEVER("nepaskambinau") } }),
     ],
     need_time: [
-      t("I | hear | you. | But | I | need | some | time | to think.", "Aš | girdžiu | tave. | Bet | man | reikia | — | laiko | pagalvoti.",
+      t("I | hear | you. | But | I | need | some | time | to | think.", "Aš | girdžiu | tave. | Bet | man | reikia | šiek tiek | laiko | — | pagalvoti.",
         "Girdžiu tave. Bet man reikia laiko pagalvoti.", { flags: { 4: F_MAN, 6: F_SOME } }),
-      t("This | is | a lot. | I | need | some | time.", "Tai | yra | daug. | Man | reikia | — | laiko.", "Tai daug. Man reikia laiko.", { flags: { 3: F_MAN, 5: F_SOME } }),
+      t("This | is | a lot. | I | need | some | time.", "Tai | yra | daug. | Man | reikia | šiek tiek | laiko.", "Tai daug. Man reikia laiko.", { flags: { 3: F_MAN, 5: F_SOME } }),
     ],
     push_react: [t("Don't push | me, | okay? | Not | today.", "Nespausk | manęs, | gerai? | Ne | šiandien.", "Nespausk manęs, gerai? Ne šiandien.", { flags: { 1: F_NEG_GEN } })],
     push_close: [t("Let's talk | another | time, | okay?", "Pasikalbėkime | kitą | kartą, | gerai?", "Pasikalbėkime kitą kartą, gerai?")],
-    just_time: [t("Just | give | me | some | time.", "Tiesiog | duok | man | — | laiko.", "Tiesiog duok man laiko.", { flags: { 3: F_SOME } })],
-    time_q_react: [t("I'll let | you | know.", "Pranešiu | tau | —.", "Pranešiu tau.", { flags: { 2: "“know” is part of “let … know”; pranešti (under “let”) carries it." } })],
+    just_time: [t("Just | give | me | some | time.", "Tiesiog | duok | man | šiek tiek | laiko.", "Tiesiog duok man laiko.", { flags: { 3: F_SOME } })],
+    time_q_react: [t("I'll let you know.", "Aš tau pranešiu.", "Pranešiu tau.", { flags: { 0: "“Let … know” means pranešti. You is the dative tau and the future pranešiu carries “will”." } })],
     time_ok: [t("Thanks. | I | appreciate | that.", "Ačiū. | Aš | vertinu | tai.", "Ačiū. Labai tai vertinu.")],
     wait_twist: [t("Hey. | Wait.", "Ei. | Palauk.", "Ei. Palauk.")],
     wait_twist2: [
@@ -628,19 +628,19 @@ export const startOver: SituationDef = {
         "Danai! Nelaikyk {m:draugo|f:draugės} prieangyje! Kava jau verda.", { flags: { 3: F_NEG_GEN } }),
     ],
     nora_hi: [
-      t("Oh, | it's | so | good | to see | you, | honey!", "O, | tai yra | taip | gera | matyti | tave, | {m:mielasis|f:mieloji}!", "O, kaip gera tave matyti, {m:mielasis|f:mieloji}!"),
+      t("Oh, | it's | so | good | to | see | you, | honey!", "O, | yra | taip | gera | — | matyti | tave, | {m:mielasis|f:mieloji}!", "O, kaip gera tave matyti, {m:mielasis|f:mieloji}!"),
       t("Hi, | honey! | We | missed | you.", "Labas, | {m:mielasis|f:mieloji}! | Mes | pasiilgome | tavęs.", "Labas, {m:mielasis|f:mieloji}! Pasiilgome tavęs."),
     ],
-    dan_nora_aside: [t("She | waited | two | months | to say | that.", "Ji | laukė | du | mėnesius | pasakyti | tai.", "Ji du mėnesius laukė progos tai pasakyti.")],
+    dan_nora_aside: [t("She | waited | two | months | to | say | that.", "Ji | laukė | du | mėnesius | — | pasakyti | tai.", "Ji du mėnesius laukė progos tai pasakyti.")],
 
     // --- making it up ---------------------------------------------------------------------------------
     so_what_now: [
       t("So. | What | now?", "Tai. | Kas | dabar?", "Na, ir kas dabar?"),
-      t("Okay. | So | what | happens | now?", "Gerai. | Tai | kas | bus | dabar?", "Gerai. Tai kas dabar bus?"),
+      t("Okay. | So | what | happens | now?", "Gerai. | Tai | kas | nutiks | dabar?", "Gerai. Tai kas dabar bus?"),
     ],
     i_do: [t("Well, | I | do.", "Na, | aš | [žinau].", "Na, o aš žinau.", { flags: { 2: "Elliptical “do” (= know): Lithuanian repeats the verb, žinau." } })],
     make_up_dinner: [t("Dinner. | That'll do.", "Vakarienė. | To užteks.", "Vakarienė. To užteks.")],
-    make_up_more: [t("And | you're cooking.", "Ir | tu gaminsi.", "Ir gaminsi tu.", { flags: { 1: "Present progressive for a plan: Lithuanian uses the future gaminsi." } })],
+    make_up_more: [t("And | you're | cooking.", "Ir | tu | gaminsi.", "Ir gaminsi tu.", { flags: { 2: "Lithuanian uses the future gaminsi for a plan expressed with the English progressive." } })],
     make_up_boat: [
       t("Help | me | finish | the | boat. | Since | I | never | finish | anything.", "Padėk | man | pabaigti | — | laivą. | Kadangi | aš | niekada | nebaigiu | nieko.",
         "Padėk man pabaigti laivą. Juk aš niekada nieko nebaigiu.", { flags: { 8: F_NEVER("nebaigiu") } }),
@@ -650,13 +650,13 @@ export const startOver: SituationDef = {
         { flags: { 3: "“by” + -ing = nuo to, kad + the conditional (pasiliktum)." } }),
     ],
     deal: [t("Deal.", "Sutarta.", "Sutarta."), t("Good. | It's a deal.", "Gerai. | Sutarta.", "Gerai. Sutarta.")],
-    deal_q: [t("So? | Deal?", "Tai? | Sutarta?", "Tai kaip? Sutarta?")],
+    deal_q: [t("So? | Deal?", "Tai? | Ar sutarta?", "Tai kaip? Sutarta?")],
     // 12 Nov 2026, new lines (the lasagna is Nora's recipe, s85): "What should I cook?", "I can't today." (his price), "Are you still mad?"
     cook_what: [t("Surprise | me. | Just | not | lasagna. | That's | Nora's | thing.", "Nustebink | mane. | Tik | ne | lazaniją. | Tai yra | Noros | sritis.", "Nustebink mane. Tik ne lazaniją – tai Noros sritis.")],
     not_today: [t("Who | said | today? | Next | Saturday | works.", "Kas | sakė | šiandien? | Kitas | šeštadienis | tinka.", "Kas sakė, kad šiandien? Kitas šeštadienis tinka.")],
     another_day: [t("Okay. | Another | day, | then. | But | soon.", "Gerai. | Kitą | dieną, | tada. | Bet | greitai.", "Gerai, tada kitą dieną. Bet greitai.")],
     still_mad: [t("A little. | Keep | talking.", "Truputį. | Toliau | kalbėk.", "Truputį. Kalbėk toliau.")],
-    not_mad: [t("Not | anymore. | Well, | maybe | a little.", "Jau | nebe. | Na, | gal | truputį.", "Jau nebe. Na, gal truputį.")],
+    not_mad: [t("Not anymore. | Well, | maybe | a little.", "Nebe. | Na, | gal | truputį.", "Jau nebe. Na, gal truputį.")],
     wrong_answer: [t("Wrong | answer. | Try | again.", "Neteisingas | atsakymas. | Bandyk | dar kartą.", "Neteisingas atsakymas. Bandyk dar kartą.")],
     cant_cook_react: [t("I | know. | That's | the | punishment.", "Aš | žinau. | Tai yra | — | bausmė.", "Žinau. Tai ir yra bausmė.")],
     offer_react: [
@@ -669,17 +669,17 @@ export const startOver: SituationDef = {
       t("Maybe. | But | first | you | owe | me | a | dinner.", "Galbūt. | Bet | pirma | tu | {m:esi skolingas|f:esi skolinga} | man | — | vakarienę.",
         "Galbūt. Bet pirma esi man {m:skolingas|f:skolinga} vakarienę."),
     ],
-    too_soon: [t("Whoa. | One thing at a time.", "Oho. | Ne viskas iš karto.", "Oho. Ne viskas iš karto.")],
+    too_soon: [t("Whoa. | One | thing | at a time.", "Oho. | Vienas | dalykas | per kartą.", "Oho. Ne viskas iš karto.")],
     missed_early: [t("Funny | way | of showing | it.", "Keistas | būdas | parodyti | tai.", "Na, keistai tai parodei.")],
     not_yet_heard: [t("I | haven't heard | anything | yet.", "Aš | negirdėjau | nieko | dar.", "Dar nieko negirdėjau.", { flags: { 2: "Negative concord: anything → nieko after the negated verb." } })],
 
     // --- starting over ---------------------------------------------------------------------------------
-    anything_else: [t("Anything | else | you | want | to say?", "Ką nors | dar | tu | nori | pasakyti?", "Dar ką nors nori pasakyti?")],
+    anything_else: [t("Anything | else | you | want | to | say?", "Ar ką nors | dar | tu | nori | — | pasakyti?", "Dar ką nors nori pasakyti?")],
     start_over_yes: [
-      t("We | just | did. | You | and | me.", "Mes | ką tik | [pradėjome]. | Tu | ir | aš.", "Jau pradėjome. Tu ir aš.",
-        { flags: { 2: "Elliptical “did” (= started over): Lithuanian repeats the verb, pradėjome." } }),
-      t("We | already | did, | a | minute | ago.", "Mes | jau | [pradėjome], | — | minutę | prieš.", "Jau pradėjome – prieš minutę.",
-        { flags: { 2: "Elliptical “did” (= started over): Lithuanian repeats the verb, pradėjome.", 5: "“ago” = prieš, which Lithuanian puts before minutę." } }),
+      t("We | just | did. | You | and | me.", "Mes | ką tik | [pradėjome iš naujo]. | Tu | ir | aš.", "Jau pradėjome. Tu ir aš.",
+        { flags: { 2: "“Did” stands for “started over” (pradėjome iš naujo)." } }),
+      t("We | already | did, | a | minute | ago.", "Mes | jau | [pradėjome iš naujo], | — | minutę | prieš.", "Jau pradėjome – prieš minutę.",
+        { flags: { 2: "“Did” stands for “started over” (pradėjome iš naujo).", 5: "“ago” = prieš, which Lithuanian puts before minutę." } }),
     ],
     friends_react: [
       t("We | never | stopped. | We | just | stopped | talking.", "Mes | niekada | nenustojome. | Mes | tik | nustojome | kalbėtis.",
@@ -705,8 +705,8 @@ export const startOver: SituationDef = {
       t("Come on in. | Mittens | missed | you | too.", "Užeik. | Mitens | pasiilgo | tavęs | irgi.", "Užeik. Mitens irgi tavęs pasiilgo."),
     ],
     talk_too_much: [
-      t("You | always | did | talk | too | much.", "Tu | visada | — | kalbėdavai | per | daug.", "Tu visada per daug kalbėdavai.",
-        { flags: { 2: "Emphatic “did” has no word: the habitual past kalbėdavai (under “talk”) carries it." } }),
+      t("You | always | did | talk | too | much.", "Tu | visada | tikrai | kalbėdavai | per | daug.", "Tu visada per daug kalbėdavai.",
+        { flags: { 2: "Tikrai carries the emphasis of “did”. Kalbėdavai gives the habitual past." } }),
     ],
     boat_final: [
       t("Oh, | and | the | boat? | Still | not finished. | Not | one | word.", "O, | ir | — | laivas? | Vis dar | nebaigtas. | Nė | vieno | žodžio.",
@@ -714,8 +714,8 @@ export const startOver: SituationDef = {
     ],
     leave_partial: [t("Okay. | Thanks | for | coming by.", "Gerai. | Ačiū, | kad | užsukai.", "Gerai. Ačiū, kad užsukai.")],
     call_me: [
-      t("Call | me | sometime. | I | mean | it.", "Paskambink | man | kada nors. | Aš | rimtai sakau | —.", "Paskambink man kada nors. Rimtai sakau.",
-        { flags: { 5: "“it” needs no word: rimtai sakau (under “mean”) already says “I mean it”." } }),
+      t("Call | me | sometime. | I | mean it.", "Paskambink | man | kada nors. | Aš | rimtai sakau.", "Paskambink man kada nors. Rimtai sakau.",
+        { flags: { 4: "“Mean it” here means speaking sincerely (rimtai sakau)." } }),
     ],
     leave_early: [t("Okay. | See you around, | I guess.", "Gerai. | Iki pasimatymo, | turbūt.", "Gerai. Iki pasimatymo, turbūt.")],
     ack: [t("Mm.", "Mhm.", "Mhm."), t("Okay.", "Gerai.", "Gerai.")],
@@ -725,10 +725,10 @@ export const startOver: SituationDef = {
     talk: {
       lt: "Paprašyti pasikalbėti",
       items: [
-        { id: "yeah_know", s: t("Yeah, | I | know. | It's been | too | long.", "Taip, | aš | žinau. | Praėjo | per | daug laiko.", "Taip, žinau. Praėjo per daug laiko."), note: "Dainos frazė: taip atsakoma į „Du mėnesiai – ir dabar tu čia?“" },
+        { id: "yeah_know", s: t("Yeah, | I | know. | It's been | too long.", "Taip, | aš | žinau. | Praėjo | per daug laiko.", "Taip, žinau. Praėjo per daug laiko."), note: "Dainos frazė: taip atsakoma į „Du mėnesiai – ir dabar tu čia?“" },
         { id: "have_minute", s: t("Do | you | have | a | minute?", "Ar | tu | turi | — | minutėlę?", "Ar turi minutėlę?", { flags: { 0: F_DO_Q } }) },
         { id: "can_talk", s: t("Can | we | talk?", "Ar galime | mes | pasikalbėti?", "Ar galime pasikalbėti?") },
-        { id: "came_apologize", s: t("I | came | to apologize.", "Aš | atėjau | atsiprašyti.", "Atėjau atsiprašyti.") },
+        { id: "came_apologize", s: t("I | came | to | apologize.", "Aš | atėjau | — | atsiprašyti.", "Atėjau atsiprašyti.") },
       ],
     },
     apology: {
@@ -736,30 +736,30 @@ export const startOver: SituationDef = {
       items: [
         { id: "owe_apology", s: t("Dan, | I | owe | you | an | apology.", "Danai, | aš | {m:esu skolingas|f:esu skolinga} | tau | — | atsiprašymą.", "Danai, turiu tavęs atsiprašyti.") },
         { id: "truly_sorry", s: t("I'm | truly | sorry | for | what | I | said.", "Aš | nuoširdžiai | atsiprašau | už | tai, ką | aš | pasakiau.", "Nuoširdžiai atsiprašau už tai, ką pasakiau.", { flags: { 0: F_SORRY_AM } }) },
-        { id: "sorry_barbecue", s: t("I'm | so | sorry | about | what | I | said | at | your | barbecue.", "Aš | labai | atsiprašau | dėl | to, ką | aš | pasakiau | — | tavo | grilio vakarėlyje.",
-          "Labai atsiprašau dėl to, ką pasakiau tavo grilio vakarėlyje.", { flags: { 0: F_SORRY_AM, 7: "“at”: the locative ending of vakarėlyje carries it (your intervenes)." } }) },
-        { id: "apologize", s: t("I | want | to apologize.", "Aš | noriu | atsiprašyti.", "Noriu atsiprašyti.") },
-        { id: "hope_forgive", s: t("I | hope | you | can | forgive | me.", "Aš | tikiuosi, | kad tu | galėsi | atleisti | man.", "Tikiuosi, kad galėsi man atleisti.",
-          { flags: { 2: F_KAD, 3: "“can” about the future = galėsi." } }) },
+        { id: "sorry_barbecue", s: t("I'm | so | sorry | about | what | I | said | at | your | barbecue.", "Aš | labai | atsiprašau | dėl | to, ką | aš | pasakiau | per | tavo | grilio vakarėlį.",
+          "Labai atsiprašau dėl to, ką pasakiau tavo grilio vakarėlyje.", { flags: { 0: F_SORRY_AM, 7: "“At” is per here because the barbecue is an event." } }) },
+        { id: "apologize", s: t("I | want | to | apologize.", "Aš | noriu | — | atsiprašyti.", "Noriu atsiprašyti.") },
+        { id: "hope_forgive", s: t("I | hope | you | can | forgive | me.", "Aš | tikiuosi, | tu | gali | atleisti | man.", "Tikiuosi, kad galėsi man atleisti.",
+          { flags: { 2: F_KAD, 3: "“Can” is gali. The natural translation uses the future galėsi." } }) },
       ],
     },
     detail: {
       lt: "Pasakyti, už ką tiksliai atsiprašai",
       items: [
         { id: "for_said", s: t("For | what | I | said | about | you.", "Už | tai, ką | aš | pasakiau | apie | tave.", "Už tai, ką apie tave pasakiau.") },
-        { id: "for_boat", s: t("For | saying | you | never | finish | anything.", "Už | tai, kad pasakiau, | kad tu | niekada | nebaigi | nieko.", "Už tai, kad pasakiau, jog tu niekada nieko nebaigi.",
+        { id: "for_boat", s: t("For | saying | you | never | finish | anything.", "Už | tai, kad pasakiau, | tu | niekada | nebaigi | nieko.", "Už tai, kad pasakiau, jog tu niekada nieko nebaigi.",
           { flags: { 2: F_KAD, 4: F_NEVER("nebaigi") } }) },
-        { id: "for_silence", s: t("And | for | two | months | of | silence.", "Ir | už | du | mėnesius | — | tylos.", "Ir už du mėnesius tylos.", { flags: { 4: "“of”: the genitive tylos carries it." } }) },
+        { id: "for_silence", s: t("And | for | two | months | of silence.", "Ir | už | du | mėnesius | tylos.", "Ir už du mėnesius tylos.", { flags: { 4: "The genitive tylos carries “of silence”." } }) },
       ],
     },
     responsibility: {
       lt: "Prisiimti atsakomybę",
       items: [
-        { id: "was_wrong", s: t("I | was wrong, | and | that's | on me.", "Aš | klydau, | ir | tai | mano kaltė.", "Klydau, ir tai tik mano kaltė.", { flags: { 3: F_THATS } }) },
-        { id: "no_excuse", s: t("There's | no | excuse | for | what | I | said.", "Nėra | jokio | pateisinimo | — | tam, ką | aš | pasakiau.", "Tam, ką pasakiau, nėra jokio pateisinimo.",
-          { flags: { 0: "Existential “There's” with “no”: Lithuanian negates the verb, nėra.", 3: "“for”: the dative tam (under “what”) carries it." } }) },
-        { id: "you_right", s: t("You | were | right, | and | I | was | too | proud | to call.", "Tu | buvai | {sm:teisus|sf:teisi}, | o | aš | buvau | per daug | {m:išdidus|f:išdidi} | paskambinti.",
-          "Tu buvai {sm:teisus|sf:teisi}, o aš buvau per daug {m:išdidus|f:išdidi} paskambinti.") },
+        { id: "was_wrong", s: t("I | was | wrong, | and | that's | on me.", "Aš | buvau | {m:neteisus|f:neteisi}, | ir | tai yra | mano kaltė.", "Klydau, ir tai tik mano kaltė.", { flags: { 4: F_THATS } }) },
+        { id: "no_excuse", s: t("There's no | excuse | for what | I | said.", "Nėra jokio | pateisinimo | tam, ką | aš | pasakiau.", "Tam, ką pasakiau, nėra jokio pateisinimo.",
+          { flags: { 0: "With “there's no”, Lithuanian negates the verb in nėra and uses jokio.", 2: "The dative tam carries “for” in “for what”." } }) },
+        { id: "you_right", s: t("You | were | right, | and | I | was | too | proud | to | call.", "Tu | buvai | {sm:teisus|sf:teisi}, | o | aš | buvau | per daug | {m:išdidus|f:išdidi}, | kad | paskambinčiau.",
+          "Tu buvai {sm:teisus|sf:teisi}, o aš buvau per daug {m:išdidus|f:išdidi}, kad paskambinčiau.") },
         { id: "my_fault", s: t("It | was | my | fault.", "Tai | buvo | mano | kaltė.", "Tai buvo mano kaltė.") },
         { id: "out_of_line", s: t("That | was | out of line. | You | didn't deserve | that.", "Tai | buvo | nederama. | Tu | nenusipelnei | to.", "Peržengiau ribą. Tu to nenusipelnei.") },
       ],
@@ -769,17 +769,17 @@ export const startOver: SituationDef = {
       items: [
         { id: "heavy_coat", s: t("Pride's | a | heavy | coat, | and | I | wore | it | too | long.", "Išdidumas yra | — | sunkus | paltas, | ir | aš | nešiojau | jį | per | ilgai.",
           "Išdidumas – sunkus paltas, ir aš jį nešiojau per ilgai."), note: "Dainos frazė." },
-        { id: "proud_call", s: t("I | was | too | proud | to call.", "Aš | buvau | per daug | {m:išdidus|f:išdidi} | paskambinti.", "Buvau per daug {m:išdidus|f:išdidi} paskambinti.") },
-        { id: "didnt_know", s: t("I | didn't know | what | to say.", "Aš | nežinojau, | ką | pasakyti.", "Nežinojau, ką pasakyti.") },
-        { id: "kept_waiting", s: t("I | kept | waiting | for | the | perfect | day.", "Aš | vis | laukiau | — | — | tobulos | dienos.", "Vis laukiau tinkamos dienos.",
-          { flags: { 1: "“kept” + -ing = vis (again and again), linked to laukiau.", 3: "“for”: laukti takes the genitive, so “for” has no word." } }) },
+        { id: "proud_call", s: t("I | was | too | proud | to | call.", "Aš | buvau | per daug | {m:išdidus|f:išdidi}, | kad | paskambinčiau.", "Buvau per daug {m:išdidus|f:išdidi}, kad paskambinčiau.") },
+        { id: "didnt_know", s: t("I | didn't know | what | to | say.", "Aš | nežinojau, | ką | — | pasakyti.", "Nežinojau, ką pasakyti.") },
+        { id: "kept_waiting", s: t("I | kept | waiting for | the | perfect | day.", "Aš | vis | laukiau | — | tobulos | dienos.", "Vis laukiau tinkamos dienos.",
+          { flags: { 1: "“kept” + -ing = vis (again and again), linked to laukiau.", 2: "Waiting for something uses laukti and a genitive object." } }) },
       ],
     },
     time: {
       lt: "Priimti, kad Danui reikia laiko",
       items: [
         { id: "understand_time", s: t("I | understand | if | you | need | time.", "Aš | suprantu, | jei | tau | reikia | laiko.", "Suprantu, jei tau reikia laiko.", { flags: { 3: "“you (need)” = tau: reikia takes the dative." } }) },
-        { id: "say_so", s: t("Say so, | and | I'll go.", "Tik pasakyk, | ir | išeisiu.", "Tik pasakyk – ir išeisiu."), note: "Dainos frazė: „Tik pasakyk – ir išeisiu.“" },
+        { id: "say_so", s: t("Say so, | and | I'll go.", "Taip ir pasakyk, | ir | išeisiu.", "Tik pasakyk – ir išeisiu."), note: "Dainos frazė: „Tik pasakyk – ir išeisiu.“" },
         { id: "take_time", s: t("No | pressure. | Take your time.", "Jokio | spaudimo. | Neskubėk.", "Jokio spaudimo. Neskubėk.") },
         { id: "call_ready", s: t("Call | me | when | you're | ready.", "Paskambink | man, | kai | tu būsi | {sm:pasiruošęs|sf:pasiruošusi}.", "Paskambink, kai būsi {sm:pasiruošęs|sf:pasiruošusi}.",
           { flags: { 3: "“you're” = tu būsi: after kai the future is used for a future time." } }) },
@@ -789,7 +789,7 @@ export const startOver: SituationDef = {
       lt: "Paklausti, kaip galėtum atpirkti kaltę",
       items: [
         { id: "make_it_up", s: t("How | can | I | make it up | to you?", "Kaip | galiu | aš | atsilyginti | tau?", "Kaip galėčiau savo kaltę atpirkti?") },
-        { id: "what_do", s: t("What | can | I | do | to fix | this?", "Ką | galiu | aš | padaryti, | kad ištaisyčiau | tai?", "Ką galiu padaryti, kad tai ištaisyčiau?") },
+        { id: "what_do", s: t("What | can | I | do | to | fix | this?", "Ką | galiu | aš | padaryti, | kad | ištaisyčiau | tai?", "Ką galiu padaryti, kad tai ištaisyčiau?") },
         { id: "buy_dinner", s: t("Let | me | buy | you | dinner.", "Leisk | man | nupirkti | tau | vakarienę.", "Leisk pavaišinti tave vakariene.") },
         { id: "help_boat", s: t("I'll help | you | finish | the | boat.", "Padėsiu | tau | pabaigti | — | laivą.", "Padėsiu tau pabaigti laivą.") },
       ],
@@ -797,9 +797,9 @@ export const startOver: SituationDef = {
     promise: {
       lt: "Pažadėti, kad tai nepasikartos",
       items: [
-        { id: "wont_happen", s: t("It | won't happen | again.", "Tai | nepasikartos | daugiau.", "Daugiau taip nebus.") },
+        { id: "wont_happen", s: t("It | won't happen | again.", "Tai | neįvyks | vėl.", "Daugiau taip nebus.") },
         { id: "words_cheap", s: t("Words | are | cheap, | so | watch | me.", "Žodžiai | yra | pigūs, | tad | stebėk | mane.", "Žodžiai pigūs, tad žiūrėk."), note: "Dainos frazė." },
-        { id: "call_more", s: t("I'll call | more | often. | I | promise.", "Skambinsiu | — | dažniau. | Aš | pažadu.", "Skambinsiu dažniau. Pažadu.", { flags: { 1: "“more”: the comparative suffix of dažniau carries it." } }) },
+        { id: "call_more", s: t("I'll call | more often. | I | promise.", "Skambinsiu | dažniau. | Aš | pažadu.", "Skambinsiu dažniau. Pažadu.", { flags: { 1: "The comparative suffix of dažniau carries “more”." } }) },
       ],
     },
     deal: {
@@ -808,7 +808,7 @@ export const startOver: SituationDef = {
         { id: "deal_ok", s: t("Deal.", "Sutarta.", "Sutarta.") },
         { id: "you_got_it", s: t("You got it.", "Bus padaryta.", "Bus padaryta."), register: "casual" },
         { id: "name_day", s: t("Name | the | day.", "Paskirk | — | dieną.", "Tik pasakyk kada.") },
-        { id: "cant_cook", s: t("But | I | can't cook!", "Bet | aš | nemoku gaminti!", "Bet aš nemoku gaminti!"), note: "Pajuokauti irgi galima." },
+        { id: "cant_cook", s: t("But | I | can't | cook!", "Bet | aš | nemoku | gaminti!", "Bet aš nemoku gaminti!"), note: "Pajuokauti irgi galima." },
       ],
     },
     start_over: {
@@ -817,14 +817,14 @@ export const startOver: SituationDef = {
         { id: "start_over", s: t("Can | we | start over?", "Ar galime | mes | pradėti iš naujo?", "Gal galime pradėti iš naujo?"), note: "Dainos frazė." },
         { id: "start_over_me_you", s: t("Can | we | start over, | you | and | me?", "Ar galime | mes | pradėti iš naujo, | tu | ir | aš?", "Gal galime pradėti iš naujo – tu ir aš?") },
         { id: "friends_again", s: t("Can | we | be | friends | again?", "Ar galime | mes | būti | draugais | vėl?", "Ar galime vėl būti draugais?") },
-        { id: "put_behind", s: t("Can | we | put | this | behind us?", "Ar galime | mes | palikti | tai | praeityje?", "Gal galime visa tai palikti praeityje?") },
+        { id: "put_behind", s: t("Can | we | put this behind us?", "Ar galime | mes | palikti tai praeityje?", "Gal galime visa tai palikti praeityje?") },
       ],
     },
     thanks: {
       lt: "Padėkoti, kad išklausė",
       items: [
-        { id: "heard_out", s: t("Thank | you | for | hearing | me | out.", "Ačiū | tau, | kad | išklausei | mane | —.", "Ačiū, kad mane išklausei.",
-          { flags: { 5: "“out”: the prefix iš- of išklausei (under “hearing”) carries it." } }), note: "Dainos frazė." },
+        { id: "heard_out", s: t("Thank you | for | hearing me out.", "Ačiū, | kad | mane išklausei.", "Ačiū, kad mane išklausei.",
+          { flags: { 2: "The phrasal verb “hear … out” means išklausyti. The object me is mane." } }), note: "Dainos frazė." },
         { id: "thanks_door", s: t("Thanks | for | not slamming | the | door.", "Ačiū, | kad | neužtrenkei | — | durų.", "Ačiū, kad neužtrenkei durų.", { flags: { 4: F_NEG_GEN } }) },
         { id: "missed_you", s: t("I | missed | you, | Dan.", "Aš | pasiilgau | tavęs, | Danai.", "Pasiilgau tavęs, Danai.") },
       ],
@@ -832,7 +832,7 @@ export const startOver: SituationDef = {
     nora: {
       lt: "Pasisveikinti su Nora",
       items: [
-        { id: "hi_nora", s: t("Hi, | Nora! | It's | so | good | to see | you.", "Labas, | Nora! | Tai yra | taip | gera | matyti | tave.", "Labas, Nora! Kaip gera tave matyti.") },
+        { id: "hi_nora", s: t("Hi, | Nora! | It's | so | good | to | see | you.", "Labas, | Nora! | Yra | taip | gera | — | matyti | tave.", "Labas, Nora! Kaip gera tave matyti.") },
         { id: "nora_missed", s: t("I | missed | you guys.", "Aš | pasiilgau | jūsų.", "Pasiilgau jūsų.") },
       ],
     },
@@ -843,20 +843,20 @@ export const startOver: SituationDef = {
   merges: {
     "on me": { reason: "lexical_expression", split: "on → ant + me → manęs is false; “that's on me” (my responsibility) = mano kaltė.", minimal: "Two words." },
     "it's been": { reason: "grammatical_fusion", split: "It's → tai yra + been → buvęs: dummy “it” + perfect; the time that passed = praėjo (C-DUMMY).", minimal: "Two words." },
-    "a while": { reason: "lexical_expression", split: "a → — + while → kol (the conjunction) is false; the stretch of time = nemažai laiko.", minimal: "Two words." },
-    "it is": { reason: "grammatical_fusion", split: "Dummy “it” → tai would add a false subject; the impersonal būna absorbs it (C-DUMMY).", minimal: "Two words." },
+    "a while": { reason: "lexical_expression", split: "The time expression is šiek tiek laiko.", minimal: "The article and the time noun." },
+    "it is": { reason: "grammatical_fusion", split: "The impersonal yra carries “it is” as a single verb.", minimal: "Dummy subject and copula." },
     "let's start": { reason: "grammatical_fusion", split: "Let's → leisk mums + start → pradėti asks for permission; the first-person plural imperative pradėkime carries both.", minimal: "The rest stays outside." },
     "let's talk": { reason: "grammatical_fusion", split: "Let's → leisk mums + talk → kalbėti asks for permission; the imperative pasikalbėkime carries both.", minimal: "The rest stays outside." },
     "go ahead": { reason: "lexical_expression", split: "go → eik + ahead → pirmyn is a literal movement; inviting someone to speak = kalbėk.", minimal: "Two words." },
     "go on": { reason: "lexical_expression", split: "go → eik + on → ant is false; “go on” (continue) = tęsk (C-PHR).", minimal: "Verb and particle." },
-    "have to": { reason: "grammatical_fusion", split: "have → turėti + to → — reads as owning something; the modal “have to” = tekti (teks).", minimal: "Two words." },
+    "you'll have to": { reason: "grammatical_fusion", split: "The future teks carries “will” and “have to”, with dative tau.", minimal: "The contraction and the modal." },
+    "more specific": { reason: "bound_morphology", split: "The comparative suffix carries “more” in konkretesniam or konkretesnei.", minimal: "The comparative and adjective." },
     "a little": { reason: "lexical_expression", split: "a → — + little → mažas gives “small”; the degree adverb “a little” = truputį (C-LEX).", minimal: "Two words." },
     "there it is": { reason: "lexical_expression", split: "there → ten, it → tai, is → yra gives “ten tai yra”; the remark = štai ir jis.", minimal: "The three words form the remark." },
     "in front of": { reason: "lexical_expression", split: "in → į, front → priekis, of → — is false; the compound preposition = prie (priešais) (C-LEX).", minimal: "Three words, one preposition." },
     "didn't you call": { reason: "grammatical_fusion", split: "didn't → — + you → tu + call → nepaskambinai puts the negation under “call”; nepaskambinai carries did + not + call, so the question is one unit (owner, 28 Nov).", minimal: "The auxiliary, subject and verb." },
     "didn't you just call": { reason: "grammatical_fusion", split: "As “didn't you call”: nepaskambinai carries did + not + call; “just” (tiesiog) sits inside the span.", minimal: "The smallest contiguous span containing the auxiliary and its verb." },
     "not even": { reason: "lexical_expression", split: "Not → ne + even → net gives the order “ne net”; with the verb left out, net and the genitive carry “not even”.", minimal: "Two words." },
-    "was wrong": { reason: "lexical_expression", split: "was → buvau + wrong → neteisingas is a calque; being wrong = klysti (klydau).", minimal: "Copula and adjective." },
     "you know": { reason: "lexical_expression", split: "You → tu + know → žinai reads as a statement; the discourse marker = žinai (no object).", minimal: "Two words." },
     "a lot": { reason: "lexical_expression", split: "a → — + lot → sklypas is false; the amount or frequency = daug / dažnai.", minimal: "Two words." },
     "that'll do": { reason: "lexical_expression", split: "That'll → tai bus + do → darys is false; the verdict = to užteks.", minimal: "The words form the formula." },
@@ -868,19 +868,28 @@ export const startOver: SituationDef = {
     "coming by": { reason: "lexical_expression", split: "coming → ateini + by → pro is false; “come by” (a short visit) = užsukti (C-PHR).", minimal: "Verb and particle." },
     "see you around": { reason: "lexical_expression", split: "see → matysiu, you → tave, around → aplink is a literal reading of a farewell; = iki pasimatymo.", minimal: "The whole farewell." },
     "i guess": { reason: "lexical_expression", split: "I → aš + guess → spėju is too literal for the hedge; = turbūt.", minimal: "Two words." },
-    "say so": { reason: "lexical_expression", split: "Say → sakyk + so → taip gives “sakyk taip” (say yes); “just say so” = tik pasakyk.", minimal: "Verb and particle." },
+    "say so": { reason: "lexical_expression", split: "Taip ir pasakyk asks the listener to state the condition just mentioned.", minimal: "Verb and pro-form." },
     "make it up": { reason: "lexical_expression", split: "make → daryti, it → tai, up → aukštyn is false; “make it up (to someone)” = atsilyginti; “to you” stays outside.", minimal: "Verb, dummy object and particle." },
-    "to pick up": { reason: "grammatical_fusion", split: "to → —, pick → rinkti, up → aukštyn is false; infinitive + phrasal verb (pick up the phone) = pakelti; the object stays outside (C-INF + C-PHR).", minimal: "Marker, verb and particle." },
+    "pick up": { reason: "lexical_expression", split: "The phrasal verb for lifting the receiver is pakelti.", minimal: "The verb and particle." },
     "coffee's on": { reason: "lexical_expression", split: "coffee's → kava yra + on → ant is false; “the coffee's on” = it is brewing (kava verda).", minimal: "Noun, copula and particle." },
     "showed up": { reason: "lexical_expression", split: "showed → parodė + up → aukštyn is false; arriving = atėjo (C-PHR).", minimal: "Verb and particle." },
-    "one thing at a time": { reason: "lexical_expression", split: "one → vienas, thing → dalykas, at → prie, a → —, time → laikas is a calque; the set phrase = ne viskas iš karto.", minimal: "The whole saying." },
+    "at a time": { reason: "lexical_expression", split: "The unit of repetition is per kartą.", minimal: "The time expression." },
     "it's a deal": { reason: "lexical_expression", split: "It's → tai yra + a → — + deal → sandoris is a business reading; agreeing = sutarta.", minimal: "The whole formula." },
     "you got it": { reason: "lexical_expression", split: "You → tu + got → gavai + it → tai is false; the promise = bus padaryta.", minimal: "The whole formula." },
-    "behind us": { reason: "lexical_expression", split: "behind → už + us → mūsų is a place; “put … behind us” = palikti praeityje.", minimal: "Preposition and pronoun." },
+    "put this behind us": { reason: "lexical_expression", split: "Putting a past issue behind you means palikti tai praeityje.", minimal: "The idiom contains its object." },
     "out of line": { reason: "lexical_expression", split: "out → lauk, of → iš, line → linija is false; the judgement = nederama.", minimal: "The three words form the idiom." },
     "not slamming": { reason: "grammatical_fusion", split: "not → ne + slamming → trenkiant would split neužtrenkei; Lithuanian negation is the prefix ne- (C-NEG).", minimal: "Two words." },
     "you guys": { reason: "lexical_expression", split: "you → jūs + guys → vaikinai adds a false “boys”; the plural you = jūs (here jūsų).", minimal: "Two words." },
     "of showing": { reason: "grammatical_fusion", split: "of → — + showing → rodant: after “way of”, the gerund = the infinitive parodyti.", minimal: "Preposition and gerund." },
+    "not really": { reason: "lexical_expression", split: "The hedge is ne visai.", minimal: "The negation and adverb." },
+    "mean it": { reason: "lexical_expression", split: "The expression is rimtai sakyti.", minimal: "The verb and its pronoun." },
+    "i'll let you know": { reason: "grammatical_fusion", split: "The expression “let … know” fits one future verb, pranešiu.", minimal: "The future contraction and the phrasal verb with its intervening object." },
+    "not anymore": { reason: "bound_morphology", split: "Nebe- carries negation and cessation together.", minimal: "The negation and the time adverb." },
+    "too long": { reason: "grammatical_fusion", split: "Praėjo takes per daug laiko as the expression of excessive elapsed time.", minimal: "The degree and duration." },
+    "there's no": { reason: "grammatical_fusion", split: "Nėra and jokio share the existential negation.", minimal: "The existential contraction and the negation." },
+    "waiting for": { reason: "grammatical_fusion", split: "Laukti takes a genitive object.", minimal: "The verb and its preposition." },
+    "more often": { reason: "bound_morphology", split: "The comparative suffix of dažniau carries “more”.", minimal: "The degree and adverb." },
+    "hearing me out": { reason: "lexical_expression", split: "The phrasal verb “hear … out” means išklausyti.", minimal: "The phrasal verb and its intervening object." },
   },
 
   // -------------------------------------------------------------------------
