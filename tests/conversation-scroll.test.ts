@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { transcriptScrollTop } from "../src/ui/conversationScroll";
+import { transcriptScrollTop, transcriptTailSpace } from "../src/ui/conversationScroll";
 
 describe("conversation transcript scrolling", () => {
   it("starts an overflowing partner turn at the top", () => {
@@ -46,5 +46,21 @@ describe("conversation transcript scrolling", () => {
   it("continues scrolling to the bottom for learner lines", () => {
     expect(transcriptScrollTop(200, 540)).toBe(340);
     expect(transcriptScrollTop(200, 180)).toBe(0);
+  });
+
+  it("anchors the speaker label when the whole previous bubble cannot fit in landscape", () => {
+    const turn = { top: 300, height: 209 };
+    const previous = { top: 215, height: 75 };
+    const tail = transcriptTailSpace(274, turn, previous);
+    expect(tail).toBe(65);
+    expect(transcriptScrollTop(274, 517 + tail, turn, previous)).toBe(300);
+  });
+
+  it("shows a complete previous bubble with a clean top when both bubbles fit", () => {
+    const turn = { top: 300, height: 120 };
+    const previous = { top: 215, height: 75 };
+    const tail = transcriptTailSpace(274, turn, previous);
+    expect(tail).toBe(69);
+    expect(transcriptScrollTop(274, 428 + tail, turn, previous)).toBe(215);
   });
 });
