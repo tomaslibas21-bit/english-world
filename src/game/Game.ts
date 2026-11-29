@@ -3904,7 +3904,7 @@ export class Game implements GameApi {
 
   private readonly sunShadowAnchor = new SunShadowAnchor();
   private readonly snapSunShadow = !(import.meta.env.DEV && typeof window !== "undefined"
-    && new URLSearchParams(window.location.search).get("shadow") === "base");
+    && new URLSearchParams(window.location?.search ?? "").get("shadow") === "base");
 
   private updateViewLights() {
     const pp = this.player.root.position;
