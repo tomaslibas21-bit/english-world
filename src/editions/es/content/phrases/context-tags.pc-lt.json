@@ -5297,6 +5297,430 @@
       "needsContext": true,
       "kind": "lit",
       "hint": "esu užsirašęs 3 val."
+    },
+    "pc-lt:pair:87bcf5f23ff29178e1d0": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Kokosų pardavėjas kviečia klientą prieiti."
+    },
+    "pc-lt:pair:7ba3de6d2c4d5e3903b2": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Kokosų pardavėjas kviečia klientą prieiti."
+    },
+    "pc-lt:pair:4846a5cdbde431d5347a": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Kokosų pardavėjas kviečia klientą prieiti."
+    },
+    "pc-lt:pair:92e168454e05fe45a658": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:f10a2b1da8c1fd4ccd2e": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:c3a4cfe155c997137d90": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:31747852bc7daa28a3d0": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Pardavėjas juokauja apie šaltą kokosą."
+    },
+    "pc-lt:pair:5f74805709328ba920b0": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Pardavėjas juokauja apie šaltą kokosą."
+    },
+    "pc-lt:pair:3c1105eaddc7c7b8677d": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:2eaefb7dda233dde841e": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Pardavėjas klientui pasaugojo paskutinį didelį kokosą."
+    },
+    "pc-lt:pair:a0418da9979d341ae083": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:28fe37ac610757172448": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:dde0e6a91a95b83ea359": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:286d7d1b701d77ff31b8": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:7b5eb03e3f3a7d06518f": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:37a689343449b296a589": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:9c2d523f85fbbba46064": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:ade02354b9917324710c": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:edc87a846890f1c6f20d": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:6ba2a1ff4451d38c9905": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:bcd2f3b22ff9a97c5616": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:64c8fa7d6cb73c3cc9bd": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:486e8f0d70048c59cfc0": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:77ca451813a97d2ed550": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:27780794a12252891798": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:8bd58f57d177dfb2f28c": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:4ed81a32fdd005a5494b": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:13553258c582a0880738": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:2f4da6f141d076d7d7b6": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:1e55bcd436ec998a6d4d": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:aaa382e4f24f1722be6d": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:3a8c0b3896a5e25cf81b": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:cea13d37d965a59ce74b": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:66733277e004b0fc07dc": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:4b92fa7ed790e7153caa": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:cef5d6387b2e3238e2cc": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:d92681ca401f6b1d71e0": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:6552a2fa1eb9bd32ddb3": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:764ce57d84ee9e27f16b": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:e64d8bef18f00794b0ec": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:04d320fe312ff619565a": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:4f71366b85b6c0205b2c": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:3a040b4d05969abad107": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:73f85c81da708af9f3a5": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:3ce3e2a79c9eaf11c707": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:84df98ef65b8cfdbdc84": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Pardavėjas juokauja apie stambų banknotą."
+    },
+    "pc-lt:pair:2e2639a1211bca14719d": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Pardavėjas pristato savo kokoso atvėrimo triuką."
+    },
+    "pc-lt:pair:0a79c6d418e44f6cf691": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Pardavėjas mėto kokosą."
+    },
+    "pc-lt:pair:e9148f2473ae5cbefea1": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Pardavėjas atverdamas kokosą skaičiuoja tris kirčius."
+    },
+    "pc-lt:pair:bbf9e8ca2dadc8ab9c67": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Pardavėjas juokauja dėdamas šiaudelį."
+    },
+    "pc-lt:pair:ebb20e69a6dd21feecc6": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Pardavėjas juokauja dėdamas šiaudelį."
+    },
+    "pc-lt:pair:e79bb0adce6b5e81dab5": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Pardavėjas juokauja dėdamas šiaudelį."
+    },
+    "pc-lt:pair:9099e50da42d7b082897": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Pardavėjas juokauja dėdamas šiaudelį."
+    },
+    "pc-lt:pair:d10a715e581c3d5d82c3": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Pardavėjas šį kokosą pavadino Pancho."
+    },
+    "pc-lt:pair:a96447b1b54fac53a56d": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:f2dd3ba3a3ed8b852a86": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:9c7046f01629512662e1": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:8eeb74d6919a7afe107e": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:80fc1e26ab2a0fcfe408": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Pardavėjas juokais prašo kliento papasakoti apie jį kitiems."
+    },
+    "pc-lt:pair:ee43ded70ac0fa9cb21a": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:7090e5ad748f10c3ca1d": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:21bd0d7a799fabe31c8f": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:071cc79566b50bf42e54": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Užsakomas didelis kokosas."
+    },
+    "pc-lt:pair:c80e038d52be7499f5b0": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:8bc0bf3f4deb2fe91119": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:ae86e6a98cc75abf008c": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Prašoma laimo prie kokoso."
+    },
+    "pc-lt:pair:1f16675f3c6eaca125e0": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Prašoma laimo prie kokoso."
+    },
+    "pc-lt:pair:fe4cf1a2d79af847de4c": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:50b9bc893558cb4877fe": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:d95958142a7f56a32f1a": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:54e3cf9caf27e8c0b7d6": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:0b04f3b94dab077f32ad": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Prašoma trupučio čili."
+    },
+    "pc-lt:pair:366902cb6b3644bc4f12": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:8c2bba76914a24c0a11b": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:6b20342289462e3d91fa": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Prašoma šiaudelio į kokosą."
+    },
+    "pc-lt:pair:0e44f5ba4c8d8811886b": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Prašoma šiaudelio į kokosą."
+    },
+    "pc-lt:pair:ea65d433c3979aced5d1": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:b4315748a58997f3f4d5": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:8020f064b4e1b3a04393": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:1f059589b1a6624c4dd3": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:ebd0ab1738989b3614ef": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:add0426768e628e424dc": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Prašoma visų priedų prie kokoso minkštimo."
+    },
+    "pc-lt:pair:7161aac916edba7c250d": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "Perkant kokosą iš Don Polo."
+    },
+    "pc-lt:pair:85789a80bb42508016c9": {
+      "base": "kokosas"
+    },
+    "pc-lt:pair:315178211d18c44fc282": {
+      "base": "kokosas"
+    },
+    "pc-lt:pair:d275a3a039eb8fc59861": {
+      "base": "kokosas"
     }
   },
   "byPair": {
@@ -6721,7 +7145,93 @@
     "[\"ay ya se me hizo tarde voy a comer con mi esposo a las dos\",\"oi jau vėluoju pietauju su vyru 14 val\"]": "pc-lt:pair:9dad24c2cee90de6695b",
     "[\"casi todos comemos como a las dos\",\"dauguma pietaujame apie 14 val\"]": "pc-lt:pair:8bace090fc2ccf9bac79",
     "[\"casi todos se van como a las seis\",\"dauguma išeina apie 18 val\"]": "pc-lt:pair:805e096510e4fa2ad56e",
-    "[\"tengo cita a las tres\",\"esu užsirašęs 15 val\"]": "pc-lt:pair:f28a1ebde917fb16df82"
+    "[\"tengo cita a las tres\",\"esu užsirašęs 15 val\"]": "pc-lt:pair:f28a1ebde917fb16df82",
+    "[\"pásele pásele\",\"užeikite užeikite\"]": "pc-lt:pair:87bcf5f23ff29178e1d0",
+    "[\"adelante adelante\",\"užeikite užeikite\"]": "pc-lt:pair:7ba3de6d2c4d5e3903b2",
+    "[\"pase pase\",\"užeikite užeikite\"]": "pc-lt:pair:4846a5cdbde431d5347a",
+    "[\"el coco más frío del caribe\",\"šalčiausias kokosas karibuose\"]": "pc-lt:pair:92e168454e05fe45a658",
+    "[\"el chico cuesta treinta y cinco pesos el grande cuarenta y cinco\",\"mažas kainuoja trisdešimt penkis pesus o didelis keturiasdešimt penkis\"]": "pc-lt:pair:f10a2b1da8c1fd4ccd2e",
+    "[\"el pequeño cuesta treinta y cinco pesos el grande cuarenta y cinco\",\"mažas kainuoja trisdešimt penkis pesus o didelis keturiasdešimt penkis\"]": "pc-lt:pair:c3a4cfe155c997137d90",
+    "[\"está tan frío que pidió un suéter\",\"jis toks šaltas kad paprašė megztinio\"]": "pc-lt:pair:31747852bc7daa28a3d0",
+    "[\"está tan frío que pidió un jersey\",\"jis toks šaltas kad paprašė megztinio\"]": "pc-lt:pair:5f74805709328ba920b0",
+    "[\"cuál le preparo\",\"kurį jums paruošti\"]": "pc-lt:pair:3c1105eaddc7c7b8677d",
+    "[\"el grande es el último se lo guardé a usted\",\"didelis paskutinis pasaugojau jį jums\"]": "pc-lt:pair:2eaefb7dda233dde841e",
+    "[\"le pongo limón\",\"ar norėtumėte laimo\"]": "pc-lt:pair:a0418da9979d341ae083",
+    "[\"le pongo lima\",\"ar norėtumėte laimo\"]": "pc-lt:pair:28fe37ac610757172448",
+    "[\"y sal\",\"o druskos\"]": "pc-lt:pair:dde0e6a91a95b83ea359",
+    "[\"le pongo chilito\",\"ar norėtumėte truputį čili\"]": "pc-lt:pair:286d7d1b701d77ff31b8",
+    "[\"le pongo un poco de chile\",\"ar norėtumėte truputį čili\"]": "pc-lt:pair:7b5eb03e3f3a7d06518f",
+    "[\"le pongo un poco de guindilla\",\"ar norėtumėte truputį čili\"]": "pc-lt:pair:37a689343449b296a589",
+    "[\"quiere un popote\",\"ar norėtumėte šiaudelio\"]": "pc-lt:pair:9c2d523f85fbbba46064",
+    "[\"quiere una pajita\",\"ar norėtumėte šiaudelio\"]": "pc-lt:pair:ade02354b9917324710c",
+    "[\"son 35\",\"iš viso 35\"]": "pc-lt:pair:edc87a846890f1c6f20d",
+    "[\"son 45\",\"iš viso 45\"]": "pc-lt:pair:6ba2a1ff4451d38c9905",
+    "[\"con cuánto paga\",\"kiek duosite\"]": "pc-lt:pair:bcd2f3b22ff9a97c5616",
+    "[\"falta un poco son 35\",\"truputį trūksta iš viso 35\"]": "pc-lt:pair:64c8fa7d6cb73c3cc9bd",
+    "[\"falta un poco son 45\",\"truputį trūksta iš viso 45\"]": "pc-lt:pair:486e8f0d70048c59cfc0",
+    "[\"justo gracias\",\"lygiai ačiū\"]": "pc-lt:pair:77ca451813a97d2ed550",
+    "[\"su cambio 5\",\"jūsų grąža 5\"]": "pc-lt:pair:27780794a12252891798",
+    "[\"su cambio 10\",\"jūsų grąža 10\"]": "pc-lt:pair:8bd58f57d177dfb2f28c",
+    "[\"su cambio 15\",\"jūsų grąža 15\"]": "pc-lt:pair:4ed81a32fdd005a5494b",
+    "[\"su cambio 20\",\"jūsų grąža 20\"]": "pc-lt:pair:13553258c582a0880738",
+    "[\"su cambio 25\",\"jūsų grąža 25\"]": "pc-lt:pair:2f4da6f141d076d7d7b6",
+    "[\"su cambio 30\",\"jūsų grąža 30\"]": "pc-lt:pair:1e55bcd436ec998a6d4d",
+    "[\"su cambio 35\",\"jūsų grąža 35\"]": "pc-lt:pair:aaa382e4f24f1722be6d",
+    "[\"su cambio 40\",\"jūsų grąža 40\"]": "pc-lt:pair:3a8c0b3896a5e25cf81b",
+    "[\"su cambio 45\",\"jūsų grąža 45\"]": "pc-lt:pair:cea13d37d965a59ce74b",
+    "[\"su cambio 50\",\"jūsų grąža 50\"]": "pc-lt:pair:66733277e004b0fc07dc",
+    "[\"su cambio 55\",\"jūsų grąža 55\"]": "pc-lt:pair:4b92fa7ed790e7153caa",
+    "[\"su cambio 60\",\"jūsų grąža 60\"]": "pc-lt:pair:cef5d6387b2e3238e2cc",
+    "[\"su cambio 65\",\"jūsų grąža 65\"]": "pc-lt:pair:d92681ca401f6b1d71e0",
+    "[\"su cambio 70\",\"jūsų grąža 70\"]": "pc-lt:pair:6552a2fa1eb9bd32ddb3",
+    "[\"su cambio 75\",\"jūsų grąža 75\"]": "pc-lt:pair:764ce57d84ee9e27f16b",
+    "[\"su cambio 80\",\"jūsų grąža 80\"]": "pc-lt:pair:e64d8bef18f00794b0ec",
+    "[\"su cambio 85\",\"jūsų grąža 85\"]": "pc-lt:pair:04d320fe312ff619565a",
+    "[\"su cambio 90\",\"jūsų grąža 90\"]": "pc-lt:pair:4f71366b85b6c0205b2c",
+    "[\"su cambio 95\",\"jūsų grąža 95\"]": "pc-lt:pair:3a040b4d05969abad107",
+    "[\"su cambio 100\",\"jūsų grąža 100\"]": "pc-lt:pair:73f85c81da708af9f3a5",
+    "[\"aquí tiene su cambio\",\"štai jūsų grąža\"]": "pc-lt:pair:3ce3e2a79c9eaf11c707",
+    "[\"ese billete pesa más que el coco aquí tiene su cambio\",\"tas banknotas sunkesnis už kokosą štai jūsų grąža\"]": "pc-lt:pair:84df98ef65b8cfdbdc84",
+    "[\"no se asuste el machete y yo somos viejos amigos\",\"neišsigąskite mačetė ir aš seni draugai\"]": "pc-lt:pair:2e2639a1211bca14719d",
+    "[\"mire cómo baila el coco\",\"pažiūrėkite kaip šoka kokosas\"]": "pc-lt:pair:0a79c6d418e44f6cf691",
+    "[\"uno dos y tres\",\"vienas du ir trys\"]": "pc-lt:pair:e9148f2473ae5cbefea1",
+    "[\"popote de lujo para cliente de lujo\",\"prabangus šiaudelis prabangiam klientui\"]": "pc-lt:pair:bbf9e8ca2dadc8ab9c67",
+    "[\"popote de lujo para cliente de lujo\",\"prabangus šiaudelis prabangiai klientei\"]": "pc-lt:pair:ebb20e69a6dd21feecc6",
+    "[\"pajita de lujo para cliente de lujo\",\"prabangus šiaudelis prabangiam klientui\"]": "pc-lt:pair:e79bb0adce6b5e81dab5",
+    "[\"pajita de lujo para cliente de lujo\",\"prabangus šiaudelis prabangiai klientei\"]": "pc-lt:pair:9099e50da42d7b082897",
+    "[\"se llama pancho ya puede tomar\",\"jo vardas pancho jau galite atsigerti\"]": "pc-lt:pair:d10a715e581c3d5d82c3",
+    "[\"cuando termine se lo parto para sacar la pulpa\",\"kai baigsite ar perskelti jums kokosą ir išimti minkštimą\"]": "pc-lt:pair:a96447b1b54fac53a56d",
+    "[\"claro con limón sal y chile\",\"žinoma su laimu druska ir čili\"]": "pc-lt:pair:f2dd3ba3a3ed8b852a86",
+    "[\"claro con lima sal y guindilla\",\"žinoma su laimu druska ir čili\"]": "pc-lt:pair:9c7046f01629512662e1",
+    "[\"que disfrute su coco\",\"skanaus kokoso\"]": "pc-lt:pair:8eeb74d6919a7afe107e",
+    "[\"si le gustó cuénteles a todos y si no no le diga a nadie\",\"jei jums patiko papasakokite visiems o jei ne niekam nesakykite\"]": "pc-lt:pair:80fc1e26ab2a0fcfe408",
+    "[\"claro aquí m lo f la espero\",\"žinoma aš čia jūsų lauksiu\"]": "pc-lt:pair:ee43ded70ac0fa9cb21a",
+    "[\"me da un coco chico\",\"ar duotumėte man mažą kokosą\"]": "pc-lt:pair:7090e5ad748f10c3ca1d",
+    "[\"me da un coco pequeño\",\"ar duotumėte man mažą kokosą\"]": "pc-lt:pair:21bd0d7a799fabe31c8f",
+    "[\"uno grande por favor\",\"vieną didelį prašau\"]": "pc-lt:pair:071cc79566b50bf42e54",
+    "[\"cuánto cuesta el coco\",\"kiek kainuoja kokosas\"]": "pc-lt:pair:c80e038d52be7499f5b0",
+    "[\"otro día gracias\",\"kitą dieną ačiū\"]": "pc-lt:pair:8bc0bf3f4deb2fe91119",
+    "[\"sí con limón por favor\",\"taip su laimu prašau\"]": "pc-lt:pair:ae86e6a98cc75abf008c",
+    "[\"sí con lima por favor\",\"taip su laimu prašau\"]": "pc-lt:pair:1f16675f3c6eaca125e0",
+    "[\"sin limón gracias\",\"be laimo ačiū\"]": "pc-lt:pair:fe4cf1a2d79af847de4c",
+    "[\"sin lima gracias\",\"be laimo ačiū\"]": "pc-lt:pair:50b9bc893558cb4877fe",
+    "[\"solo un poco de sal\",\"tik truputį druskos\"]": "pc-lt:pair:d95958142a7f56a32f1a",
+    "[\"sin sal gracias\",\"be druskos ačiū\"]": "pc-lt:pair:54e3cf9caf27e8c0b7d6",
+    "[\"sí un poco por favor\",\"taip truputį prašau\"]": "pc-lt:pair:0b04f3b94dab077f32ad",
+    "[\"no sin chile gracias\",\"ne be čili ačiū\"]": "pc-lt:pair:366902cb6b3644bc4f12",
+    "[\"no sin guindilla gracias\",\"ne be čili ačiū\"]": "pc-lt:pair:8c2bba76914a24c0a11b",
+    "[\"me pone un popote por favor\",\"ar įdėtumėte man šiaudelį\"]": "pc-lt:pair:6b20342289462e3d91fa",
+    "[\"me pone una pajita por favor\",\"ar įdėtumėte man šiaudelį\"]": "pc-lt:pair:0e44f5ba4c8d8811886b",
+    "[\"sin popote gracias\",\"be šiaudelio ačiū\"]": "pc-lt:pair:ea65d433c3979aced5d1",
+    "[\"sin pajita gracias\",\"be šiaudelio ačiū\"]": "pc-lt:pair:b4315748a58997f3f4d5",
+    "[\"aquí tiene cincuenta pesos\",\"štai penkiasdešimt pesų\"]": "pc-lt:pair:8020f064b4e1b3a04393",
+    "[\"le pago con cien pesos\",\"mokėsiu šimtu pesų\"]": "pc-lt:pair:1f059589b1a6624c4dd3",
+    "[\"aquí tiene el dinero exacto\",\"štai lygiai tiek kiek reikia\"]": "pc-lt:pair:ebd0ab1738989b3614ef",
+    "[\"sí con todo por favor\",\"taip su viskuo prašau\"]": "pc-lt:pair:add0426768e628e424dc",
+    "[\"así está bien gracias\",\"taip gerai ačiū\"]": "pc-lt:pair:7161aac916edba7c250d",
+    "[\"coco\",\"kokoso\"]": "pc-lt:pair:85789a80bb42508016c9",
+    "[\"coco\",\"kokosu\"]": "pc-lt:pair:315178211d18c44fc282",
+    "[\"coco\",\"kokosą\"]": "pc-lt:pair:d275a3a039eb8fc59861"
   },
   "byText": {
     "[\"¡Con gusto!\",\"Jau nešu!\"]": "pc-lt:pair:15940e81f3f1e4f054ad",

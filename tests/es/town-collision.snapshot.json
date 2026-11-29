@@ -1,0 +1,12 @@
+{
+  "default": {
+    "fieldSHA": "61e236860c3bacf4326eed1fa98a197fd5a5810392e73634ed085d86a5e3f116",
+    "ledgesSHA": "bfad6e39f82df13e842ee60bc3a0de732e63de80bd5f83342a78e1c2c1c16540",
+    "pieces": 1766
+  },
+  "library": {
+    "fieldSHA": "770fbc2d063ece556032bbdfea49d57200a964e912bd90cf1ccc916e5603e6bc",
+    "ledgesSHA": "9751f65c5a08c9e0bbcfb3a9f2d233b4c3a43aaf7c9945109d844ab41c6335df",
+    "pieces": 1740
+  }
+}

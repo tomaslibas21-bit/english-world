@@ -69,8 +69,8 @@ describe("Puerto Colibrí open water", () => {
         game: "sea", words: SEA_UI, phrases: false, prompt: first, remaining: 150,
         streak: 0, points: 0, showHint: false, home() {}, replay() {},
       }));
-      const written = header.match(/class="gate-ink"[^>]*><span lang="es">([\s\S]*?)<\/span><\/div>/)?.[1];
-      expect(written?.replace(/<[^>]+>/g, "")).toBe(first?.word.en);
+      expect(header).not.toContain('class="gate-ink"');
+      expect(header).toContain(L(SEA_UI.hear));
       expect(header).toContain(`${L(SEA_UI.points)} <b class="road-points-value">0</b>`);
       const history = pool.listen.slice(0, 7).map((prompt) => ({ prompt, correct: true }));
       expect(history).toHaveLength(7);

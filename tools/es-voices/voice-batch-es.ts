@@ -297,7 +297,7 @@ const estimate = (l: { say: string }) => 0.45 + 0.16 * syllables(l.say) + 0.2 * 
  *  (fitted on the English run's recorded.json), and the first two Spanish clips to 5–27% more than that; so the
  *  English fit + 15%. `project` replaces it with the sample's own fit. */
 const audioTokens = (l: { say: string }) => 1.15 * (20.3 + 1.477 * l.say.length);
-const estimatePrice = (lines: Line[], rate = PRICE.batch) => {
+export const estimatePrice = (lines: Line[], rate = PRICE.batch) => {
   const tokens = lines.reduce((a, l) => a + audioTokens(l), 0);
   // the request's text: the line and the style, about 4 characters a token
   const text = lines.reduce((a, l) => a + (l.text.length + l.style.length) / 4 + 12, 0);

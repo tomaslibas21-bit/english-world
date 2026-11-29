@@ -94,7 +94,7 @@ function keyboardFocus(el: Element): boolean {
  *  the conversation panel, so opening it never moves the sentence. Like the word popover it lives at the end of
  *  the page: the transcript doesn't clip it, and screen readers don't announce it as a new transcript line (they
  *  read it as the asterisk's description). */
-function NatTip({ text, notes = [], portalHost, helperLang }: { text: string; notes?: string[]; portalHost?: HTMLElement; helperLang: string }) {
+export function NatTip({ text, notes = [], portalHost, helperLang }: { text: string; notes?: string[]; portalHost?: HTMLElement; helperLang: string }) {
   const id = useId();
   const starRef = useRef<HTMLButtonElement>(null);
   const boxRef = useRef<HTMLSpanElement & PopoverElement>(null);

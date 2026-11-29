@@ -4,6 +4,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { STYLED, IS_REAL, styledMat, refineForKey, wantsOutline, makeOutline, outlineColorFor, bevelRadius } from "../style";
 import { chamferBox, boxProjectUV } from "./shapes";
 import { mergeBoardIds } from "../cutout";
+import { pushOutOfBox } from "../rides/drive";
 
 export class Merger {
   private groups = new Map<string, { mat: THREE.Material; geos: THREE.BufferGeometry[]; cast: boolean; receive: boolean; key: string }>();
@@ -60,7 +61,8 @@ function lookOf(m: THREE.Material) {
 
 function normalizeAttrs(g: THREE.BufferGeometry) {
   // mergeGeometries needs identical attribute sets
-  for (const name of Object.keys(g.attributes)) if (!["position", "normal", "uv"].includes(name)) g.deleteAttribute(name);
+  // Facade glass carries its per-pane dimensions through the same material batch.
+  for (const name of Object.keys(g.attributes)) if (!["position", "normal", "uv", "facadeSpec"].includes(name)) g.deleteAttribute(name);
   if (!g.attributes.uv) {
     const n = g.attributes.position.count;
     g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(n * 2), 2));
@@ -220,10 +222,29 @@ export function rand(seed: number) {
 export interface AABB { minX: number; minZ: number; maxX: number; maxZ: number; tag?: string; split?: boolean; vault?: number; deckRail?: boolean; carRim?: boolean; roadBoundary?: true }
 export interface CircleCollider { x: number; z: number; r: number; tag?: string; split?: boolean; vault?: number; npc?: string; extra?: boolean }
 
-/** 2D (XZ) colliders: axis-aligned boxes and circles. */
+export interface OrientedBox { x: number; z: number; heading: number; hl: number; hw: number }
+
+/** Ground distance to a box. Inside points have distance zero. */
+export function orientedBoxDistance({ x, z, heading, hl, hw }: OrientedBox, px: number, pz: number) {
+  const dx = px - x, dz = pz - z;
+  const s = Math.sin(heading), c = Math.cos(heading);
+  return Math.hypot(Math.max(0, Math.abs(dx * s + dz * c) - hl), Math.max(0, Math.abs(dx * c - dz * s) - hw));
+}
+
+/** 2D (XZ) colliders: boxes, oriented boxes and circles. */
 export class Colliders {
   boxes: AABB[] = [];
   circles: CircleCollider[] = [];
+  readonly orientedBoxes: OrientedBox[] = [];
+  addOrientedBox(x: number, z: number, heading: number, hl: number, hw: number) {
+    this.orientedBoxes.push({ x, z, heading, hl, hw });
+  }
+  blockedByOrientedBox(x: number, z: number, r: number) {
+    return this.orientedBoxes.some((box) => orientedBoxDistance(box, x, z) < r);
+  }
+  resolveOrientedBoxes(p: { x: number; z: number }, r: number) {
+    for (const box of this.orientedBoxes) pushOutOfBox(p, r, box.x, box.z, box.heading, box.hl, box.hw);
+  }
   addBox(cx: number, cz: number, w: number, d: number, tag?: string, sweep?: "deckRail" | "carRim") {
     const b: AABB = { minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2, tag };
     if (sweep) b[sweep] = true;
@@ -273,12 +294,13 @@ export class Colliders {
           p.x = c.x + (dx / d) * rr; p.z = c.z + (dz / d) * rr;
         }
       }
+      this.resolveOrientedBoxes(p, r);
     }
   }
   blocked(x: number, z: number, r: number) {
     for (const b of this.boxes) if (x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r) return true;
     for (const c of this.circles) { const dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz < (r + c.r) ** 2) return true; }
-    return false;
+    return this.blockedByOrientedBox(x, z, r);
   }
 }
 

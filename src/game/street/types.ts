@@ -89,6 +89,8 @@ export interface StreetScript {
 }
 
 export interface StreetMoment {
+  /** A permanent conversation now hosts this character in town. Keep the old lines for saved phrases. */
+  movedTo?: string;
   id: string;
   /** regular: one recurring person who remembers the learner. incident: a one-off that rotates people and objects
    *  (the same person at most twice: the second time is the callback). arc: a payoff that comes back from an earlier

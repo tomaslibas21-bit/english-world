@@ -4,8 +4,8 @@ import { EDITION } from "../edition";
 function box(color: number, width: number, height: number, depth: number, x = 0, y = 0, z = 0, tilt = 0) {
   return { type: "box", color, width, height, depth, x, y, z, tilt } as const;
 }
-function cylinder(color: number, top: number, bottom: number, height: number, y: number) {
-  return { type: "cylinder", color, top, bottom, height, x: 0, y, z: 0, tilt: 0 } as const;
+function cylinder(color: number, top: number, bottom: number, height: number, y: number, z = 0) {
+  return { type: "cylinder", color, top, bottom, height, x: 0, y, z, tilt: 0 } as const;
 }
 function loop(color: number, radius: number, tube: number, x: number, y: number, z = 0) {
   return { type: "loop", color, radius, tube, x, y, z, tilt: 0 } as const;
@@ -72,6 +72,12 @@ export const KIND = {
     shape: [box(0x84bda1, 4.6, 10, 0.22, -4.5, 0.3, 0, 0.12),
       box(white, 4.6, 10, 0.22), box(0x7ab5d9, 4.6, 10, 0.22, 4.5, -0.3, 0, -0.12),
       box(gold, 13.3, 0.7, 0.3, 0, 0.6, 0, 0.1)],
+  },
+  cold_coconut: {
+    nominative: "Šaltas kokosas", accusative: "šaltą kokosą",
+    shape: [sphere(0x82b65f, 9, 0, 0.72, 1, 1, 0, 5),
+      cylinder(white, 5.7, 6.7, 1.8, 6.9, 5),
+      box(0xe4007c, 0.9, 12, 0.9, 1.5, 8.5, 5, -0.16)],
   },
   coffee_cup: {
     nominative: "Kavos puodelis", accusative: "kavos puodelį",
@@ -226,6 +232,7 @@ const PUERTO_COLIBRI = {
   "x13-por-donde": directionsMap,
   "x14-cenote": "seashell",
   "x15-taquilla": "ticket",
+  "x16-cocos": "cold_coconut",
 } satisfies Record<string, KeepsakeKind>;
 
 export const KEEPSAKES: Record<string, KeepsakeKind> = EDITION.id === "es" ? PUERTO_COLIBRI : MAPLE_HARBOR;

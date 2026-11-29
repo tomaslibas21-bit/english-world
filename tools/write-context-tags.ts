@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { contextTextPair } from "../src/content/phrase-context-key";
+import cocosContext from "./context-reviewed/x16-cocos.json";
 import type { ContextDecision, ContextIndex, ContextKind } from "../src/content/phrase-context";
 
 type Edition = "mh" | "pc-en" | "pc-lt";
@@ -157,6 +158,11 @@ export function writeContextTags(root: string, edition: Edition, contextPair: (t
       entries.push({ ...row, key, decision: { needsContext: true, kind: "lit", hint } });
       explicit.add(pairOf(row));
     }
+  }
+
+  if (edition !== "mh") for (const row of cocosContext[edition] as Entry[]) {
+    entries.push(row);
+    explicit.add(pairOf(row));
   }
 
   const index: ContextIndex = { byKey: {}, byPair: {} };

@@ -1,3 +1,4 @@
+import { addAdStandColliders } from "../ads/stands";
 import type { AddPhotoSpot, PhotoSpot } from "../../content/townQuests";
 import { addMapleQuestProps } from "./mapleQuestProps";
 import { addBeachHammock } from "./beachHammock";
@@ -22,6 +23,8 @@ import { ParkedFleet } from "./parkedFleet";
 import { THEME, type TianguisGoods } from "./theme";
 import * as MX from "./mexican";
 import { TownMerger } from "./townMerger";
+import { facadeWindowGeometry, filterFacadeWindows } from "./facadeWindows";
+import { withoutGroundFaces } from "./surfaceGeometry";
 import { LOCATIONS } from "../../content/locations";
 import { STYLED, IS_REAL, grade } from "../style";
 import { SHORE, DECKS, POOLS, FLOORS, sandY, SAND_GLSL, SHORE_GLSL, SWELL_GLSL } from "../water";
@@ -437,6 +440,7 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
   const boats = group.children.filter((o) => o.userData.boat);
   const gulls = STYLED ? [] : makeGulls(group);
 
+  addAdStandColliders(colliders);
   return {
     group, colliders, doors, photoSpots, noticeboard, boards, parkedCars, seats: [...seats], groundCanvas, sea, roadOpening, portals: [...portals],
     update(t, dt, cam) {
@@ -734,7 +738,7 @@ function addMarkings(group: THREE.Group) {
         const kerb = (a: number, b: number) => { const [cx, cz] = at((a + b) / 2, side); return new THREE.BoxGeometry(horiz ? b - a : 0.14, 0.07, horiz ? 0.14 : b - a).translate(cx, 0.035, cz); };
         // (the edition's streets, theme.ts `streetPaint`: the curb painted yellow near the crossings, in its own mesh)
         const paint = THEME.streetPaint, c = paint ? Math.min(paint.corner, (end - start) / 2) : 0;
-        if (paint) for (const [a, b] of [[start, start + c], [end - c, end]]) mxFlat.push([kerb(a, b).scale(1, 1.02, 1.04), paint.color]);
+        if (paint) for (const [a, b] of [[start, start + c], [end - c, end]]) mxFlat.push([kerb(a, b).scale(1, 1.02, 1.04).translate(0, 0.004, 0), paint.color]);
         if (end - start - 2 * c > 0.01) parts.curb.push(kerb(start + c, end - c));
       };
       for (let u = a; u <= b; u += 1) {
@@ -1027,7 +1031,7 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
   const poolHall = b.loc === "pool-hall";
   const { n, t, halfDepth, halfWidth } = faceInfo(b);
   // walls
-  M.add(`${key}-walls`, wallMat, boxGeo(b.w, b.h, b.d, b.x, b.h / 2, b.z));
+  M.add(`${key}-walls`, wallMat, withoutGroundFaces(boxGeo(b.w, b.h, b.d, b.x, b.h / 2, b.z)));
   if (poolHall && !THEME.mexican) {
     const seam = mat("#2c4738");
     for (let y = 0.64; y < b.h - 0.45; y += 0.29) {
@@ -1038,7 +1042,7 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
     }
   }
   // plinth and cornice
-  M.add(`trim-${b.trim}`, trimMat, boxGeo(b.w + 0.3, 0.5, b.d + 0.3, b.x, 0.25, b.z));
+  M.add(`trim-${b.trim}`, trimMat, withoutGroundFaces(boxGeo(b.w + 0.3, 0.5, b.d + 0.3, b.x, 0.25, b.z)));
   if (b.roof !== "gable") M.add(`trim-${b.trim}`, trimMat, boxGeo(b.w + 0.5, 0.6, b.d + 0.5, b.x, b.h - 0.1, b.z));
   col.addBox(b.x, b.z, b.w, b.d, "building");
 
@@ -1252,7 +1256,9 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
           continue;
         }
         // (theme.ts `lean`: the pane's front face alone, where the box's front was)
-        const pane = THEME.lean ? new THREE.PlaneGeometry(ww, wh).translate(0, 0, 0.04) : boxGeo(ww, wh, 0.08, 0, 0, 0);
+        const filtered = !STYLED && THEME.lean && !!THEME.townMerge;
+        const pane = filtered ? facadeWindowGeometry(ww, wh, !bigShop)
+          : THEME.lean ? new THREE.PlaneGeometry(ww, wh).translate(0, 0, 0.04) : boxGeo(ww, wh, 0.08, 0, 0, 0);
         M.add("glass", b.style === "office" ? darkGlass : glassMat, pane.rotateY(rot).translate(wx, y - (bigShop ? 0.35 : 0), wz));
         if (COLIBRI && bigShop && (key === "salon" || (poolHall && fromDoor > 0))) {
           const add: Add = (g, color) => { mxFlat.push([g.rotateY(rot).translate(wx, y - 0.35, wz), color]); };
@@ -1275,9 +1281,11 @@ function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[],
           // a painted frame round the glass, and the window's cross (a shop window keeps one big pane): flat strips
           // just in front of the glass (two triangles each; a town has hundreds of windows)
           const fr = (w: number, h: number, ox: number, oy: number) => M.add("window-frame", frameMat, new THREE.PlaneGeometry(w, h).translate(ox, oy, 0.05).rotateY(rot).translate(wx, cy, wz), false);
-          fr(ww + 0.14, 0.09, 0, wh / 2 + 0.02);
-          for (const s of [-1, 1]) fr(0.08, wh + 0.06, s * (ww / 2 + 0.02), 0);
-          if (!bigShop) { fr(0.05, wh, 0, 0); fr(ww, 0.05, 0, wh * 0.12); }
+          if (!filtered) {
+            fr(ww + 0.14, 0.09, 0, wh / 2 + 0.02);
+            for (const s of [-1, 1]) fr(0.08, wh + 0.06, s * (ww / 2 + 0.02), 0);
+            if (!bigShop) { fr(0.05, wh, 0, 0); fr(ww, 0.05, 0, wh * 0.12); }
+          }
           // iron bars on the ground floor's front windows (theme.ts), and on a house's all round
           if (THEME.mexican && f === 0 && !bigShop && (isFront || b.style === "house") && BARRED.has(b.style)) MX.windowBars(mxFlat, (g) => g.rotateY(rot).translate(wx, cy, wz), ww, wh);
         }
@@ -1699,7 +1707,7 @@ const gT = (r: number, tube: number, x: number, y: number, z: number, flat = tru
 function bottle(add: Add, x: number, y: number, z: number, c: string, h = 0.26, label = "#f4efe2") {
   add(gC(0.045, h * 0.68, x, y, z), c);
   add(gC(0.016, h * 0.32, x, y + h * 0.68, z, 8, 0.045), c);
-  add(gC(0.047, h * 0.22, x, y + h * 0.2, z), label);
+  add(gC(0.050, h * 0.22, x, y + h * 0.2, z), label);
 }
 
 /** Little flags on a string across the top of a window, in the shop's colours. */
@@ -2932,7 +2940,7 @@ function reflective(m: THREE.Material) {
       totalEmissiveRadiance += vec3(0.5, 0.62, 0.74) * pow(slant, 2.5) * 0.55;`);
   };
   m.needsUpdate = true;
-  return m;
+  return THEME.lean && THEME.townMerge ? filterFacadeWindows(m) : m;
 }
 let boatMat: THREE.MeshLambertMaterial | null = null;
 

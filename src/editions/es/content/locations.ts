@@ -16,6 +16,7 @@ const L = (id: string, name: string, lt: string, district: LocationDef["district
 
 export const LOCATIONS: Record<string, LocationDef> = Object.fromEntries([
   L("airport", "Aeropuerto de Puerto Colibrí", "The airport", "airport", "interior", "✈️"),
+  L("cocos", "Cocos fríos", "Coconut cart", "harbor", "outdoor", "🥥"),
   L("taxi-stand", "Sitio de Taxis", "Taxi stand", "transport", "outdoor", "🚕"),
   L("library", "Biblioteca de Puerto Colibrí", "Puerto Colibrí Library", "residential", "interior", "📖"),
   L("station", "Terminal de Autobuses", "Bus station", "transport", "interior", "🚌"),

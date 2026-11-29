@@ -21,7 +21,9 @@ const args = process.argv.slice(2);
 const out = args[0];
 const only = args.slice(1).filter((a) => !a.startsWith("--"));
 const WALKS = Number(args.find((a) => a.startsWith("--walks="))?.slice(8) ?? 60);
-setVariety("default");
+const variant = args.find((a) => a.startsWith("--variety="))?.slice(10) ?? "default";
+if (variant !== "default" && variant !== "neutral" && variant !== "spain") throw new Error(`Unknown variety: ${variant}`);
+setVariety(variant);
 
 function rng(seed: number) {
   let a = seed >>> 0;

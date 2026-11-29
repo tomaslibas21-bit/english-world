@@ -15,7 +15,7 @@ import type { SceneFile } from "../../src/ui/scenes";
 
 if (EDITION.id !== "es") throw new Error("run with EDITION=es and the edition hook");
 const ROOT = path.resolve(import.meta.dirname, "../..");
-const DATA = path.join(ROOT, "src/editions/es/ui/scene-data");
+const DATA = process.argv.find(a => a.startsWith("--data="))?.slice(7) ?? path.join(ROOT, "src/editions/es/ui/scene-data");
 const dest = process.argv[2];
 const seeds = Number(process.argv.find((a) => a.startsWith("--seeds="))?.split("=")[1] ?? 6);
 // as the course's export: a new (male) learner, usted or tú as the conversation's main person is addressed

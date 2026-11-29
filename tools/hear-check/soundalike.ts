@@ -117,6 +117,6 @@ for (const { audioKey, text, options } of list) {
     }
   }
 }
-const file = path.join(output, `${town}-soundalike-transcripts.json`);
+const file = process.argv.find(arg => arg.startsWith("--out="))?.slice(6) ?? path.join(output, `${town}-soundalike-transcripts.json`);
 writeJson(file, [...result.values()]);
 console.log(`${town}: ${result.size} real-word variants for ${new Set([...result.values()].map((row) => row.audioKey)).size} clip keys → ${file}`);
