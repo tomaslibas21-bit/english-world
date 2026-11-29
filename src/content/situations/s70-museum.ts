@@ -793,7 +793,7 @@ export const museum: SituationDef = {
       t("Which | language?", "Kokia | kalba?", "Kokia kalba?"),
     ],
     langs_list: [t("We | have | English, | Spanish, | French, | German, | Chinese, | Russian, | and | Polish.", "Mes | turime | anglų, | ispanų, | prancūzų, | vokiečių, | kinų, | rusų | ir | lenkų.", "Turime anglų, ispanų, prancūzų, vokiečių, kinų, rusų ir lenkų kalbomis.")],
-    langs_list_short: [t("But | we | have | Russian, | Polish, | and | English.", "Bet | mes | turime | rusų, | lenkų | ir | anglų.", "Bet turime rusų, lenkų ir anglų kalbomis.")],
+    langs_list_short: [t("Well, | we | have | Russian, | Polish, | and | English.", "Na, | mes | turime | rusų, | lenkų | ir | anglų.", "Na, turime rusų, lenkų ir anglų kalbomis.")],
     no_lithuanian: [t("Sorry, | not | in Lithuanian.", "Atsiprašau, | ne | lietuvių kalba.", "Atsiprašau, lietuvių kalba neturime.")],
     no_lang: [t("Sorry, | not | in | that | language.", "Atsiprašau, | ne | — | ta | kalba.", "Atsiprašau, tokia kalba neturime.", { flags: { 2: "“in”: no separate Lithuanian word; the instrumental ta kalba carries it (that intervenes)." } })],
     have_lang: [t("Yes, | we | do!", "Taip, | mes | [turime]!", "Taip, turime!", { flags: { 2: "Elliptical “do”: Lithuanian repeats the verb, shown in brackets." } })],

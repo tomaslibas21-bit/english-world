@@ -446,7 +446,7 @@ export const lostWallet: SituationDef = {
         { flags: { 3: "“on”: the locative žemėlapyje carries it; the possessive jūsų stands between." } }),
     ],
     far: [
-      t("No, | it's | very | close. | Just | two | minutes | on foot.", "Ne, | tai yra | labai | arti. | Tik | dvi | minutės | pėsčiomis.", "Ne, labai arti. Tik dvi minutės pėsčiomis."),
+      t("Oh, | no, | it's | very | close. | Just | two | minutes | on foot.", "O, | ne, | tai yra | labai | arti. | Tik | dvi | minutės | pėsčiomis.", "O ne, labai arti. Tik dvi minutės pėsčiomis."),
     ],
     police_known_ok: [
       t("Good.", "Puiku.", "Puiku."),

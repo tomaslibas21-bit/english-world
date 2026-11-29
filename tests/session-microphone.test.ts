@@ -2,6 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { Session } from "../src/game/session";
 import { loadSituation } from "../src/content/situations/catalog";
 import { audio } from "../src/game/audio";
+import { showConversationEvent } from "../src/game/convEvents";
 import { DEFAULT_SETTINGS, EMPTY_CONV, migrateSettings, useStore } from "../src/state/store";
 import { emptyProgress } from "../src/state/progress";
 import * as speech from "../src/convo/speech";
@@ -21,7 +22,7 @@ let session: Session;
 let doc: EventTarget & { visibilityState: string };
 const attempts: { options: speech.SpeechOptions; start: ReturnType<typeof vi.fn>; finish: ReturnType<typeof vi.fn>; dispose: ReturnType<typeof vi.fn> }[] = [];
 // (a conversation's file is loaded before its session starts: src/content/situations/catalog.ts)
-beforeAll(async () => { for (const id of ["s35-gym"]) await loadSituation(id); });
+beforeAll(async () => { for (const id of ["s35-gym", "s84-date"]) await loadSituation(id); });
 beforeEach(() => {
   vi.useFakeTimers();
   vi.clearAllMocks();
@@ -251,5 +252,81 @@ describe("automatic-only learner microphone", () => {
     expect(after.bestPhrase).toBe(before.bestPhrase);
     expect(attempts).toHaveLength(1);
     expect(audio.sfx).not.toHaveBeenCalledWith("success");
+  });
+});
+
+
+describe("opt-in dialogue cues", () => {
+  it("keeps an ordinary scene on the learner's turn when a listening attempt hears nothing", async () => {
+    await opening();
+    await vi.advanceTimersByTimeAsync(250);
+    const before = useStore.getState().conv;
+    attempts[0].options.onUpdate({ status: "nothing", heard: "" });
+    expect(useStore.getState().conv).toMatchObject({
+      phase: "you", transcript: before.transcript, stepId: before.stepId, mic: { status: "nothing" },
+    });
+    expect(audio.play).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([true, false])("handles the date's delayed cues and rescues mic silence (buzz heard=%s)", async buzzHeard => {
+    session.close();
+    session = new Session("s84-date", { npcTalk() {}, onEvent: showConversationEvent, onEnd() {} });
+    const date = session.conv.sit;
+    session.conv.sit = {
+      ...date,
+      init: (c) => {
+        date.init?.(c);
+        // Start just before the camera mishap.
+        Object.assign(c.s, {
+          greeted: true, opening: "meet", askDrinks: false, topics: [], quick: false, mishap: "phone",
+          spicy: ["spicy_red_flag"],
+          replies: { first_impression: "glad", first_lou: "likes", food_order: "chowder", share_starter: "yes" },
+        });
+      },
+    };
+
+    let finishPhone!: (ok: boolean) => void;
+    vi.mocked(audio.play).mockResolvedValueOnce(true)
+      .mockImplementationOnce(() => new Promise(resolve => { finishPhone = resolve; }));
+    const begin = beginPastScene();
+    await vi.advanceTimersByTimeAsync(160);
+    expect(audio.play).toHaveBeenLastCalledWith(expect.any(String), expect.any(Number), expect.stringContaining("I really like"), expect.any(Object));
+    await vi.advanceTimersByTimeAsync(799);
+    expect(audio.sfx).not.toHaveBeenCalledWith("ring");
+    if (buzzHeard) {
+      await vi.advanceTimersByTimeAsync(1);
+      expect(audio.sfx).toHaveBeenCalledWith("ring");
+    }
+    finishPhone(true);
+    await vi.advanceTimersByTimeAsync(160);
+    await begin;
+    expect(vi.mocked(audio.sfx).mock.calls.filter(([sound]) => sound === "ring")).toHaveLength(buzzHeard ? 1 : 0);
+
+    const first = session.submit("Is Lou okay?");
+    await vi.advanceTimersByTimeAsync(320);
+    await first;
+
+    const beforePause = session.submit("What does Lou think?");
+    await vi.advanceTimersByTimeAsync(160 + 949);
+    expect(useStore.getState().conv.phase).toBe("npc");
+    expect(audio.play).not.toHaveBeenLastCalledWith(expect.any(String), expect.any(Number), expect.stringContaining("Even the forks"), expect.any(Object));
+    await vi.advanceTimersByTimeAsync(1);
+    expect(audio.play).toHaveBeenLastCalledWith(expect.any(String), expect.any(Number), expect.stringContaining("Even the forks"), expect.any(Object));
+    expect(attempts).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(160 + 250);
+    await beforePause;
+
+    const { transcript, stepId } = useStore.getState().conv;
+    const spark = session.conv.s.spark;
+    expect(stepId).toBe("awkward_pause");
+    expect(attempts).toHaveLength(1);
+    attempts[0].options.onUpdate({ status: "nothing", heard: "" });
+    expect(session.conv.s.replies.awkward_pause).toBe("pass");
+    expect(session.conv.s.spark).toBe(spark);
+    expect(session.conv.lastTurn[0].lineId).toBe("mh_pause_self");
+    expect(session.conv.step).toBe("spicy_red_flag");
+    expect(attempts[0].dispose).toHaveBeenCalledOnce();
+    expect(session.conv.silence()).toBeUndefined();
+    expect(useStore.getState().conv.transcript.filter(line => line.who === "you")).toEqual(transcript.filter(line => line.who === "you"));
   });
 });
