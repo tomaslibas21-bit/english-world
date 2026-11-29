@@ -14,6 +14,8 @@ import { ipaForSentence } from "../../src/convo/ipa";
 import { EDITION } from "../../src/edition";
 import { CocosShow } from "../../src/game/cocosShow";
 import { KeepsakeInHand } from "../../src/game/keepsake";
+import { CameraRig } from "../../src/game/camera";
+import type { GameCharacter } from "../../src/game/characters";
 import { emptyStreet } from "../../src/game/street/memory";
 import { drawMoment } from "../../src/game/street/schedule";
 import { THEME } from "../../src/game/world/theme";
@@ -37,6 +39,46 @@ it("uses Don Polo's street voice for one permanent actor at the walkable cart ma
   } finally { restore(); }
   expect(drawMoment(STREET_MOMENTS, emptyStreet(), "2026-11-29", () => 0, () => true, { id: "r_cocos" })).toBeUndefined();
   expect(SITUATION_ICONS[id]).toBe("coconut");
+});
+
+it("keeps the whole show envelope in the measured phone/computer window and holds its axis between captions", () => {
+  for (const [width, height, bottom] of [[390, 844, 90], [1440, 900, 600]]) {
+    const scene = new THREE.Scene(), cart = THEME.beach!.cocos!;
+    const show = new CocosShow(cart), rig = new CameraRig(width / height);
+    rig.mode = "talk";
+    show.cue(scene, "show", { straw: true, large: false });
+    const picture = { x0: 20, x1: width - 20, y0: 12, y1: bottom - 10 };
+    const layout = { width, height, viewportHeight: height, picture, obstacles: [], shiftX: 0, shiftY: 0 };
+    expect(show.frame(layout, rig)).toBe(true);
+    expect(rig.talk!.pos.distanceTo(rig.talk!.look)).toBeCloseTo(4.2);
+    for (const x of [-0.7, 1.35]) for (const y of [0.8, 2.55]) for (const z of [-0.25, 1.5]) {
+      const p = new THREE.Vector3(x, y, z).applyAxisAngle(THREE.Object3D.DEFAULT_UP, cart[2])
+        .add(new THREE.Vector3(cart[0], 0, cart[1])).project(rig.cam);
+      expect((p.x + 1) * width / 2).toBeGreaterThan(picture.x0);
+      expect((p.x + 1) * width / 2).toBeLessThan(picture.x1);
+      expect((1 - p.y) * height / 2).toBeGreaterThan(picture.y0);
+      expect((1 - p.y) * height / 2).toBeLessThan(picture.y1);
+    }
+    const position = rig.cam.position.clone();
+    show.frame({ ...layout, picture: { ...picture, y1: bottom + 100 } }, rig);
+    expect(rig.cam.position.equals(position)).toBe(true);
+    show.dispose();
+  }
+});
+
+it("anchors the machete grip to the seller's public hand after every animated frame", () => {
+  const scene = new THREE.Scene(), hand = new THREE.Group();
+  hand.position.set(-14, 1.35, -63.5); scene.add(hand);
+  const seller = { rightHand: hand } as unknown as GameCharacter;
+  const show = new CocosShow(THEME.beach!.cocos!);
+  show.cue(scene, "machete", { straw: false, large: false }, seller);
+  const blade = show.root.children[1];
+  for (const x of [-14, -13.8]) {
+    hand.position.x = x;
+    show.tick(0.1);
+    expect(blade.getWorldPosition(new THREE.Vector3()).distanceTo(hand.getWorldPosition(new THREE.Vector3()))).toBeLessThan(0.0001);
+  }
+  show.dispose();
 });
 
 it.each(["default", "neutral", "spain"] as Variety[])("sells the coconut, captions the show and offers pulp in %s", async variety => {
@@ -74,6 +116,8 @@ it.each(["default", "neutral", "spain"] as Variety[])("sells the coconut, captio
     expect(paid.events).toContainEqual({ name: "cocos-show", data: { phase: "machete", straw: true, large: false }, at: 1 });
     expect(paid.lines.map(line => line.lineId)).toEqual(["change", "machete", "show", "chops", "straw_show", "named", "pulp_ask"]);
     expect(paid.lines[0].sentence.say).toContain("quince pesos");
+    expect(conv.completed).toBe(false);
+    expect(conv.checklist().find(item => item.current)?.id).toBe("pulp");
     turns.push(...paid.lines, ...conv.input("No, gracias.").lines);
     expect(conv.completed && conv.ended).toBe(true);
     for (const { sentence } of turns) {
@@ -126,7 +170,7 @@ it("draws the opening props only during the show and puts the ordered size and s
     expect(blade.rotation.z).toBeCloseTo(0.53);
   }
   show.tick(0, 2.6);
-  expect(fruit.children[2].visible).toBe(false);
+  expect(fruit.children[2].visible).toBe(true);
   show.cue(scene, "straw_show", order);
   show.tick(0.8);
   expect(fruit.children[3].visible).toBe(true);
@@ -139,7 +183,7 @@ it("draws the opening props only during the show and puts the ordered size and s
 
   const hand = new THREE.Group(), keepsake = new KeepsakeInHand();
   keepsake.show(hand, "cold_coconut", { straw: false, large: true });
-  expect(hand.children[0].scale.x).toBeCloseTo(0.0118);
+  expect(hand.children[0].scale.x).toBeCloseTo(0.0118 * 1.35);
   expect(hand.children[0].children.at(-1)!.visible).toBe(false);
   keepsake.dispose();
   expect(hand.children).toHaveLength(0);

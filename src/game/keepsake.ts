@@ -33,9 +33,15 @@ export function makeKeepsake(kind: KeepsakeKind, materials = new Map<number, THR
       material = new THREE.MeshStandardMaterial({ color: part.color, roughness: 0.82 });
       materials.set(part.color, material);
     }
-    const mesh = new THREE.Mesh(geometry(part), material);
+    const rim = kind === "cold_coconut" && group.children.length === 1;
+    const shell = kind === "cold_coconut" && group.children.length === 0;
+    const shape = rim ? new THREE.TorusGeometry(5.1, 0.7, 5, 12).rotateX(Math.PI / 2)
+      : shell ? new THREE.SphereGeometry(9, 12, 8, 0, Math.PI * 2, 0.6, Math.PI - 0.6).scale(1, 0.72, 1)
+      : geometry(part);
+    const mesh = new THREE.Mesh(shape, material);
     mesh.position.set(part.x, part.y, part.z);
     mesh.rotation.z = part.tilt;
+    if (rim) mesh.position.y = 5.35;
     group.add(mesh);
   }
   return group;
@@ -46,11 +52,17 @@ export class KeepsakeInHand {
   private materials = new Map<number, THREE.MeshStandardMaterial>();
 
   get kind() { return this.current?.kind ?? null; }
+  focus(out: THREE.Vector3) {
+    if (!this.current) return null;
+    this.current.group.updateWorldMatrix(true, false);
+    return this.current.group.localToWorld(this.current.kind === "cold_coconut" ? out.set(0, 5.35, 5) : out.set(0, 7, 0));
+  }
 
   show(hand: THREE.Group, kind: KeepsakeKind, coconut?: { straw: boolean; large: boolean }) {
     this.clear();
     const group = makeKeepsake(kind, this.materials);
     if (coconut && kind === "cold_coconut") {
+      group.scale.multiplyScalar(1.35);
       if (!coconut.straw) group.children.at(-1)!.visible = false;
       if (coconut.large) group.scale.multiplyScalar(1.18);
     }

@@ -269,16 +269,16 @@
     "An amount.": "Kiekis.",
     "Used when handing something over.": "Sakoma ką nors paduodant.",
     "A wish with que and a subjunctive.": "Palinkėjimas su que ir tariamąja nuosaka.",
-    "Choose a size or ask the price": "Pasirinkite dydį arba paklauskite kainos",
-    "Say if you want lime": "Pasakykite, ar norite laimo",
-    "Say if you want salt": "Pasakykite, ar norite druskos",
-    "Say if you want chile": "Pasakykite, ar norite čili",
-    "Say if you want a straw": "Pasakykite, ar norite šiaudelio",
     "Pay in pesos": "Sumokėkite pesais",
-    "Ask for the meat or say no thanks": "Paprašykite minkštimo arba mandagiai atsisakykite",
     "A polite negative command.": "Mandagus neigiamas paliepimas.",
     "A reflexive verb.": "Sangrąžinis veiksmažodis.",
     "His name is.": "Jo vardas.",
-    "Deluxe.": "Prabangus."
+    "Deluxe.": "Prabangus.",
+    "Small · 35 pesos / large · 45 pesos": "Mažas · 35 pesai / didelis · 45 pesai",
+    "With lime or without lime": "Su laimu arba be laimo",
+    "A little salt or no salt": "Truputis druskos arba be druskos",
+    "A little chile or no chile": "Truputis čili arba be čili",
+    "A straw or no straw": "Su šiaudeliu arba be šiaudelio",
+    "Optional: coconut meat, or no thanks": "Pasirinktinai: kokoso minkštimas arba ne, ačiū"
   }
 }

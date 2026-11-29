@@ -2179,7 +2179,7 @@ export function cocoCart(parts: Part[], col: Colliders, atlas: SignAtlas, x: num
   add(box(1.4, 0.7, 0.8, 0, 0.7, 0), "#1f6fd1");
   add(box(1.44, 0.06, 0.84, 0, 1.08, 0), "#f4f1ea");
   for (let i = 0; i < 9; i++) add(coconutShell().translate(-0.45 + (i % 4) * 0.3, 1.24 + Math.floor(i / 4) * 0.2, -0.12 + (i % 2) * 0.24), i % 3 ? COCONUT_GREEN : "#4f8a3a");
-  add(box(0.3, 0.12, 0.3, 0.52, 1.17, 0.2), "#8a5a3c");
+  add(box(0.3, 0.12, 0.3, 0.52, 1.17, 0.32), "#8a5a3c");
   for (let i = 0; i < 6; i++) add(cyl(0.008, 0.008, 0.2, 0.45 + (i % 3) * 0.03, 1.3, -0.2 + Math.floor(i / 3) * 0.03, 4), ["#e4007c", "#f6c000", "#00a6a6"][i % 3]);
   for (const s of [-1, 1]) add(new THREE.TorusGeometry(0.28, 0.045, 4, 10).translate(s * 0.5, 0.29, -0.4), "#26292e");
   add(cyl(0.02, 0.02, 1.7, -0.6, 1.95, 0.3, 5), "#7d868c");

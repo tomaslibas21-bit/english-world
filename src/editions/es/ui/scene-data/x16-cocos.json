@@ -1,0 +1,10 @@
+{
+  "npc": "Don Polo",
+  "images": ["greet", "lime", "salt", "chile", "straw", "cash", "show", "pulp", "farewell"],
+  "start": "greet",
+  "done": "farewell",
+  "phases": {"size": "greet", "lime": "lime", "salt": "salt", "chile": "chile", "straw": "straw", "pay": "cash", "pulp": "pulp", "closing": "farewell"},
+  "lines": {"call": "greet", "hello": "greet", "prices": "greet", "cold_joke": "greet", "size_ask": "greet", "last_large": "greet", "lime_ask": "lime", "salt_ask": "salt", "chile_ask": "chile", "straw_ask": "straw", "straw_show": "straw", "total": "cash", "cash_ask": "cash", "short": "cash", "exact": "cash", "change": "cash", "any_change": "cash", "big_bill": "cash", "machete": "show", "show": "show", "chops": "show", "named": "show", "pulp_ask": "pulp", "pulp_yes": "pulp", "bye": "farewell", "bye_joke": "farewell", "later": "farewell"},
+  "liveLines": ["machete", "show", "chops", "straw_show", "named"],
+  "focus": [40, 47]
+}

@@ -61,13 +61,13 @@ const answers = {
 };
 
 const label = {
-  size: "Choose a size or ask the price",
-  lime: "Say if you want lime",
-  salt: "Say if you want salt",
-  chile: "Say if you want chile",
-  straw: "Say if you want a straw",
+  size: "Small · 35 pesos / large · 45 pesos",
+  lime: "With lime or without lime",
+  salt: "A little salt or no salt",
+  chile: "A little chile or no chile",
+  straw: "A straw or no straw",
   pay: "Pay in pesos",
-  pulp: "Ask for the meat or say no thanks",
+  pulp: "Optional: coconut meat, or no thanks",
 };
 
 const hints = {
@@ -126,7 +126,6 @@ function pay(c: Ctx, given: number) {
   c.event("cocos-show", { phase: "named", ...order });
   c.say("named");
   c.event("cocos-show", { phase: "done" });
-  c.complete();
 }
 
 const ordering = "[me da | me vende | me puede dar | deme | quiero | quisiera]";
@@ -180,7 +179,7 @@ const cocos: SituationDef = {
       "[sí] (con | póngale) (limón | lima) sal y (chile | guindilla) [por favor]", "[sí] (pártalo | ábralo) [por favor]"] },
     pulp_no: { patterns: ["así está bien [gracias] #h:pulp_no_answer", "sin [la] pulpa [gracias]"] },
   },
-  mission: [{ step: "size", lt: label.size }, { step: "straw", lt: label.straw }, { step: "pay", lt: label.pay }],
+  mission: Object.entries(label).map(([step, lt]) => ({ step, lt, optional: step === "pulp" })),
   start(c) { c.say("call"); c.say("hello"); },
   steps: [
     { id: "size", done: c => !!c.s.size, ask(c) { c.say("prices"); c.say("cold_joke"); c.say("size_ask"); },
@@ -224,7 +223,7 @@ const cocos: SituationDef = {
     pulp_yes(c) { if (c.step === "pulp") { c.s.pulp = true; c.say("pulp_yes"); } },
     pulp_no(c) { if (c.step === "pulp") c.s.pulp = false; },
   },
-  finish(c) { c.say("bye"); c.say("bye_joke"); c.end(); },
+  finish(c) { c.say("bye"); c.say("bye_joke"); c.complete(); c.end(); },
   sims: [
     { name: "small with toppings, straw, change and pulp",
       turns: examples("small", "with_lime", "with_salt", "with_chile", "with_straw", "fifty", "pulp_yes_answer"),

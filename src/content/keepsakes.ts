@@ -75,7 +75,7 @@ export const KIND = {
   },
   cold_coconut: {
     nominative: "Šaltas kokosas", accusative: "šaltą kokosą",
-    shape: [sphere(0x6aa84f, 9, 0, 0.72, 1, 1, 0, 5),
+    shape: [sphere(0x82b65f, 9, 0, 0.72, 1, 1, 0, 5),
       cylinder(white, 5.7, 6.7, 1.8, 6.9, 5),
       box(0xe4007c, 0.9, 9.5, 0.9, 1.5, 12.5, 5, -0.16)],
   },
