@@ -1,8 +1,9 @@
 import { expect, it, vi } from "vitest";
 import { Color, Vector3 } from "three";
 import { ROAD_EDGES } from "../src/content/road";
+import { groundPalette } from "../src/game/world/styled";
 import { buildTown } from "../src/game/world/town";
-import { approachZ, CREST_DISTANCE, exitAsphalt, frameFor, makeExitGeometry } from "../src/game/world/roadExit";
+import { approachZ, ASPHALT_END, CREST_DISTANCE, EXIT_DASH_GAP, EXIT_DASH_LENGTH, exitAsphalt, frameFor, makeExitGeometry, markTownSurface, TOWN_SURFACE_BLEND } from "../src/game/world/roadExit";
 import { THROUGH_LANES, trafficPose } from "../src/game/world/trafficRoad";
 import { townCanvasDocument } from "../tools/town-canvas-stub";
 
@@ -48,6 +49,23 @@ it.each(ROAD_EDGES)("starts the $id strip level, at street width and in the town
     expect(left.y).toBeCloseTo(0);
     expect(right.y).toBeCloseTo(0);
     expect(left.distanceTo(right)).toBeCloseTo(edge.width);
+    const weights = markTownSurface(strip, edge).getAttribute("townSurfaceWeight");
+    expect(weights.getX(0)).toBe(1);
+    expect(weights.getX(1)).toBe(1);
+    const paint = new Color(groundPalette().centerLine);
+    let firstDash = Infinity, lastDashPoint = -Infinity;
+    for (let i = 0; i < positions.count; i++) {
+      const s = -positions.getZ(i);
+      if (s >= TOWN_SURFACE_BLEND.end) expect(weights.getX(i)).toBe(0);
+      // Yellow paint starts after the first half-gap, at the same width and length as the town's dashes.
+      if (Math.abs(positions.getX(i)) < 0.1 && s < ASPHALT_END + 4
+          && Math.abs(colors.getX(i) - paint.r) < 0.00001) {
+        firstDash = Math.min(firstDash, s);
+        lastDashPoint = Math.max(lastDashPoint, s);
+      }
+    }
+    expect(firstDash).toBeCloseTo(ASPHALT_END + EXIT_DASH_GAP / 2);
+    expect(lastDashPoint - firstDash).toBeCloseTo(EXIT_DASH_LENGTH);
     const asphalt = new Color(exitAsphalt());
     for (const vertex of [0, 1]) {
       expect(colors.getX(vertex)).toBeCloseTo(asphalt.r);

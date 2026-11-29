@@ -16,7 +16,7 @@ import { STYLED, IS_REAL, grade } from "../style";
 import { SHORE, DECKS, POOLS, FLOORS, sandY, SAND_GLSL, SHORE_GLSL, SWELL_GLSL } from "../water";
 import { islandGroundY, LIGHTHOUSE_ISLAND, TOWER_FOOT } from "./island";
 import { addMapleDecor, FALL } from "./maple";
-import { batchExitSigns, clearRoadside, bendPoint, exitAsphalt, frameFor, secondaryExitGeometry, EXIT_HAZE, EXIT_MEADOW, EXIT_PREVIEW_LENGTH, EXIT_VERGE, exitToTown, makeCoastalRidge, makeExitSign, shapeExitHill } from "./roadExit";
+import { batchExitSigns, blendTownSurface, clearRoadside, bendPoint, exitAsphalt, EXIT_DASH_GAP, EXIT_DASH_LENGTH, frameFor, markTownSurface, secondaryExitGeometry, EXIT_HAZE, EXIT_MEADOW, EXIT_PREVIEW_LENGTH, EXIT_VERGE, exitToTown, makeCoastalRidge, makeExitSign, shapeExitHill } from "./roadExit";
 import { HARBOR_SURF, SURF_SPOT } from "./surf";
 import { ROAD_EDGES, ROAD_EDITION } from "../../content/road";
 import { makeGateSilhouette } from "../road/gates";
@@ -252,6 +252,9 @@ export function buildTown(): Town {
   const parkedCars = makeParkedCars();
   group.add(parkedCars.group);
   const roadSigns = new Map<string, THREE.Group>();
+  const meadow = grade(OUTER_GRASS);
+  const roadOpening = ROAD_EDITION.enabled ? Track.opening(meadow) : undefined;
+  const secondaryDetail = roadOpening && Track.secondaryDetail(roadOpening[0]);
   const otherExits: THREE.BufferGeometry[] = [];
   const local = frameFor(ROAD_EDITION.edge).toLocal;
   for (const edge of ROAD_EDGES) {
@@ -259,16 +262,15 @@ export function buildTown(): Town {
     roadSigns.set(edge.id, sign);
     if (edge === ROAD_EDITION.edge) continue;
     const matrix = local.clone().multiply(frameFor(edge).toTown);
-    for (const piece of [...secondaryExitGeometry(edge), makeGateSilhouette(FIRST_GATE)]) {
-      otherExits.push(visualOnly(piece.applyMatrix4(matrix)));
+    for (const piece of [...secondaryExitGeometry(edge), makeGateSilhouette(FIRST_GATE), ...(secondaryDetail ? [secondaryDetail.clone()] : [])]) {
+      otherExits.push(visualOnly(markTownSurface(piece, edge).applyMatrix4(matrix)));
     }
   }
+  secondaryDetail?.dispose();
   group.add(batchExitSigns([...roadSigns.values()], group));
-  const meadow = grade(OUTER_GRASS);
-  const roadOpening = ROAD_EDITION.enabled ? Track.opening(meadow) : undefined;
   if (roadOpening) {
     const parts = [...Track.previewParts(roadOpening, meadow), makeGateSilhouette(FIRST_GATE)];
-    const all = [...parts, ...otherExits];
+    const all = [...parts.map((part) => markTownSurface(part, ROAD_EDITION.edge)), ...otherExits];
     for (const part of all) {
       const weights = new Float32Array(part.getAttribute("position").count);
       if (part.userData.collisionRanges === undefined) weights.fill(1);
@@ -288,10 +290,11 @@ export function buildTown(): Town {
           float meadow = max(flank, smoothstep(${EXIT_PREVIEW_LENGTH}.0, ${EXIT_MEADOW.blendEnd}.0, vExitGround.y));
           float roadFog = smoothstep(${EXIT_HAZE.near}.0, ${EXIT_HAZE.far}.0, vFogDepth);
           float meadowFog = smoothstep(fogNear, fogFar, vFogDepth);
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, mix(roadFog, meadowFog, meadow * vMeadowFog));
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, mix(roadFog, meadowFog, max(meadow * vMeadowFog, vTownSurface)));
         #endif
       `);
     };
+    blendTownSurface(material, ground.material);
     const preview = new THREE.Mesh(geometry, material);
     preview.name = "desert-road-crest";
     preview.applyMatrix4(exitToTown);
@@ -751,8 +754,8 @@ function drawGround(): HTMLCanvasElement {
   for (const edge of ROAD_EDGES) {
     if (!edge.bend) continue;
     const end = edge.x + Math.sign(edge.outward) * 2.3;
-    const steps = Math.ceil(Math.abs(end - edge.bend.from));
-    const xs = Array.from({ length: steps + 1 }, (_, i) => THREE.MathUtils.lerp(edge.bend!.from, end, i / steps));
+    const steps = Math.ceil(Math.abs(end - edge.bend.from) * 8);
+    const xs = Array.from({ length: steps + 1 }, (_, i) => THREE.MathUtils.lerp(end, edge.bend!.from, i / steps));
     const outline = (half: number, paint: string) => {
       const a = xs.map((along) => toC(...bendPoint(edge, along, -half)));
       const b = xs.map((along) => toC(...bendPoint(edge, along, half))).reverse();
@@ -773,8 +776,10 @@ function drawGround(): HTMLCanvasElement {
       x.lineWidth = width * PPM;
       x.stroke();
     };
-    x.setLineDash([2.5 * PPM, 2 * PPM]);
+    x.setLineDash([EXIT_DASH_LENGTH * PPM, EXIT_DASH_GAP * PPM]);
+    x.lineDashOffset = -EXIT_DASH_GAP * PPM / 2;
     line(0, P.centerLine, 0.18);
+    x.lineDashOffset = 0;
     x.setLineDash([]);
     for (const side of [-1, 1]) line(side * (edge.width / 2 - 0.5), P.edgeLine, 0.12);
   }
@@ -790,7 +795,9 @@ function drawGround(): HTMLCanvasElement {
     for (const [a, b] of extents) {
       if (b <= a) continue;
       x.setLineDash([2.5 * PPM, 2 * PPM]);
-      line(a, b, 0, P.centerLine, 0.18);
+      x.lineDashOffset = -EXIT_DASH_GAP * PPM / 2;
+      line(a === rd.x1 && horiz ? a : b, a === rd.x1 && horiz ? b : a, 0, P.centerLine, 0.18);
+      x.lineDashOffset = 0;
       x.setLineDash([]);
       for (const side of [-1, 1]) line(a, b, side * (rd.w / 2 - 0.5), P.edgeLine, 0.12);
     }

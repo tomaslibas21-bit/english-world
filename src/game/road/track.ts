@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { ROAD_EDITION, type RoadEdge } from "../../content/road";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { CREST_HEIGHT, EXIT_ASPHALT, EXIT_MEADOW, EXIT_PREVIEW_LENGTH, EXIT_SHARED_LENGTH, EXIT_VERGE, LANE, makeExitGeometry, ROAD_HALF, roadCenter, roadHeight } from "../world/roadExit";
+import { CREST_HEIGHT, EXIT_ASPHALT, EXIT_MEADOW, EXIT_PREVIEW_LENGTH, EXIT_SHARED_LENGTH, EXIT_VERGE, LANE, makeExitGeometry, ROAD_HALF, SECONDARY_SHOULDER, roadCenter, roadHeight } from "../world/roadExit";
 import { colourMerge, rand } from "../world/util";
 import { ROAD_LOOK } from "./look";
 import { roadSceneryRows, type RoadTier } from "./tier";
@@ -52,8 +52,8 @@ function sandTone(s: number, x: number, shoulder: boolean, tone: THREE.Color) {
 }
 
 /** Both sides of the desert floor for one piece: flat-shaded facets in three tones of sand. */
-function terrain(s0: number, length = PIECE_LENGTH, meadow?: THREE.Color, townPreview = false) {
-  const across = !meadow ? ACROSS : !townPreview ? OPENING_ACROSS
+function terrain(s0: number, length = PIECE_LENGTH, meadow?: THREE.Color, townPreview = false, nearOnly = false) {
+  const across = nearOnly ? ACROSS.filter((x) => x <= SECONDARY_SHOULDER) : !meadow ? ACROSS : !townPreview ? OPENING_ACROSS
     : s0 >= EXIT_PREVIEW_LENGTH ? [0, ...PREVIEW_ACROSS] : PREVIEW_ACROSS;
   const positions: number[] = [], colours: number[] = [];
   const tone = new THREE.Color(), colour = new THREE.Color();
@@ -670,6 +670,23 @@ export class Track {
       return [strip, terrain(index * PIECE_LENGTH, PIECE_LENGTH, meadow, true)];
     });
     return [apron, ...parts, tail];
+  }
+
+  /** Share the first desert shoulder and its largest silhouettes across the secondary previews. */
+  static secondaryDetail(first: PieceGeometry) {
+    const shoulder = terrain(0, PIECE_LENGTH, undefined, false, true);
+    const landmarks = first.obstacles.filter(({ kind }) => kind === "pole").slice(0, 1);
+    const parts = landmarks.map(({ start, end }) => {
+      const geometry = new THREE.BufferGeometry();
+      for (const [name, attribute] of Object.entries(first.geometry.attributes)) {
+        geometry.setAttribute(name, new THREE.BufferAttribute(attribute.array.subarray(start * attribute.itemSize, end * attribute.itemSize), attribute.itemSize));
+      }
+      return geometry;
+    });
+    const detail = mergeGeometries([shoulder, ...parts], false)!;
+    shoulder.dispose();
+    parts.forEach((part) => part.dispose());
+    return detail;
   }
 
   private static build(index: number, meadow?: THREE.Color, edge: RoadEdge = ROAD_EDITION.edge): PieceGeometry {
