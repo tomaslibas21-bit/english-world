@@ -4119,18 +4119,18 @@ function conchas(S: Smalls, x: number, y: number, z: number, nx: number, nz: num
 /** The static La Ceiba machine, in its existing pastry/prop draw; hidden with those props during a shift. */
 function ceibaEspressoDetails(S: Smalls) {
   const add = (g: THREE.BufferGeometry, color: THREE.ColorRepresentation) => S.add(g.translate(-4.2, 0, -3.4), color);
-  add(new THREE.PlaneGeometry(1.02, 0.57).translate(0, 1.48, 0.082), "#2f7772");
-  add(new THREE.PlaneGeometry(0.92, 0.22).translate(0, 1.31, 0.085), "#335352");
+  add(new THREE.PlaneGeometry(1.02, 0.57).translate(0, 1.48, 0.084), "#2f7772");
+  add(new THREE.PlaneGeometry(0.92, 0.22).translate(0, 1.31, 0.088), "#335352");
   add(boxGeo(1.04, 0.035, 0.56, 0, 1.1375, 0), "#c2c9bf");
   for (let i = 0; i < 5; i++) add(new THREE.PlaneGeometry(0.9, 0.01).rotateX(-Math.PI / 2)
-    .translate(0, 1.156, 0.14 + i * 0.03), "#335352");
+    .translate(0, 1.159, 0.14 + i * 0.03), "#335352");
   for (const x of [-0.28, 0.28]) {
     add(cylGeo(0.055, 0.075, 0.075, x, 1.48, 0.17, 8), "#c2c9bf");
     add(boxGeo(0.05, 0.035, 0.12, x, 1.49, 0.24), "#3e4e48");
     add(boxGeo(0.025, 0.085, 0.04, x, 1.395, 0.17), "#3e4e48");
   }
-  add(new THREE.CircleGeometry(0.055, 8).translate(0, 1.675, 0.083), "#ead9b3");
-  add(new THREE.PlaneGeometry(0.008, 0.04).rotateZ(-0.6).translate(0.006, 1.685, 0.084), "#8d6b4e");
+  add(new THREE.CircleGeometry(0.055, 8).translate(0, 1.675, 0.088), "#ead9b3");
+  add(new THREE.PlaneGeometry(0.008, 0.04).rotateZ(-0.6).translate(0.006, 1.685, 0.092), "#8d6b4e");
 }
 
 /** A jarrito (a little clay mug) hanging on a peg on a wall facing `rot`'s +z. */

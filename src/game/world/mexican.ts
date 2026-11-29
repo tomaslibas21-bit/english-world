@@ -7,6 +7,7 @@
 // Everything solid is pushed as [geometry, colour] into one list that town.ts merges into a single vertex-coloured
 // mesh, and every new sign is a cell of one texture (SignAtlas): the whole restyle costs a few draw calls.
 import * as THREE from "three";
+import { withoutGroundFaces } from "./surfaceGeometry";
 import * as GROUNDS from "../cave/grounds";
 import { surfboardParts } from "../surf/shapes";
 import { boardPart, mergeBoardIds, type MergedBoard, type MergedBoards } from "../cutout";
@@ -1557,7 +1558,8 @@ export function tianguisStall(parts: Part[], goodsParts: Part[], col: Colliders,
 function crate(add: Add, x: number, y: number, z: number, fruit: string) {
   add(box(0.5, 0.26, 0.34, x, y + 0.13, z), "#cfa86e");
   add(box(0.52, 0.05, 0.36, x, y + 0.2, z), "#b38b55");
-  add(box(0.44, 0.02, 0.28, x, y + 0.25, z), "#7a5a32");
+  // The dark insert clears the crate body's closed top by 4 mm.
+  add(box(0.44, 0.02, 0.28, x, y + 0.254, z), "#7a5a32");
   for (let i = 0; i < 6; i++) add(new THREE.OctahedronGeometry(0.075, 0).translate(x - 0.15 + (i % 3) * 0.15, y + 0.29, z - 0.07 + Math.floor(i / 3) * 0.14), fruit);
 }
 
@@ -2447,7 +2449,7 @@ export function airportTerminal(parts: Part[], flat: Part[], col: Colliders, b: 
       const hole = new THREE.Path(), c = bay / 2, r = AW / 2;
       hole.moveTo(c - r, 0); hole.lineTo(c - r, SPRING); hole.absarc(c, SPRING, r, Math.PI, 0, true); hole.lineTo(c + r, 0); hole.lineTo(c - r, 0);
       sh.holes.push(hole);
-      const g = new THREE.ExtrudeGeometry(sh, { depth: DEPTH, bevelEnabled: false, curveSegments: 5 });
+      const g = withoutGroundFaces(new THREE.ExtrudeGeometry(sh, { depth: DEPTH, bevelEnabled: false, curveSegments: 5 }));
       // (the shape's x along the front, toward +z; extruded out from the wall, toward -x)
       parts.push([g.rotateY(-Math.PI / 2).translate(fx - 0.02, 0, z0 + i * bay), "#fbf1dc"]);
     }

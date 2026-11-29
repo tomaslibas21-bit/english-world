@@ -1,6 +1,6 @@
-import { DirectionalLight, Vector3 } from "three";
+import { DirectionalLight, ShaderChunk, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { SunShadowAnchor } from "../../src/game/sunShadow";
+import { SunShadowAnchor, installStableSunShadowFilter } from "../../src/game/sunShadow";
 
 function light() {
   const sun = new DirectionalLight();
@@ -58,5 +58,38 @@ describe("sun shadow grid", () => {
     const after = shadowUV(sun, point).sub(before);
     expect(after.x * 1024).toBeCloseTo(Math.round(after.x * 1024), 8);
     expect(after.y * 512).toBeCloseTo(Math.round(after.y * 512), 8);
+  });
+
+  it("holds depth and rotation stable through PC's cart walk while XY moves only by whole texels", () => {
+    const sun = light(), anchor = new SunShadowAnchor(), point = new Vector3(33.35, 0.7, -17.5);
+    const offset = new Vector3(-52, 46, 38), direction = new Vector3(-0.57952378636, 0, 0.81495532457);
+    Object.assign(sun.shadow.camera, { near: 1, far: 200, top: 26.9986206544, bottom: -26.9986206544 });
+    sun.shadow.camera.updateProjectionMatrix();
+    follow(sun, new Vector3(29, 0, -20.5), anchor, offset);
+    const first = shadowUV(sun, point);
+    const rotation = () => Array.from(new Float32Array(sun.shadow.camera.matrixWorldInverse.elements.filter((_, i) => i % 4 < 3 && i < 12)));
+    const initialRotation = rotation();
+    for (const metres of [0.001, 0.01, 0.02, 0.04, 0.08]) {
+      follow(sun, new Vector3(29, 0, -20.5).addScaledVector(direction, metres), anchor, offset);
+      const uv = shadowUV(sun, point).sub(first);
+      expect(uv.x * 2048).toBeCloseTo(Math.round(uv.x * 2048), 8);
+      expect(uv.y * 2048).toBeCloseTo(Math.round(uv.y * 2048), 8);
+      expect(uv.z).toBeCloseTo(0, 12);
+      expect(rotation()).toEqual(initialRotation);
+    }
+  });
+
+  it("keeps five hardware-PCF samples and removes the screen-noise rotation and hard map cutoff", () => {
+    const pcf = (source: string) => source.slice(source.indexOf("float getShadow( sampler2DShadow"), source.indexOf("#elif defined( SHADOWMAP_TYPE_VSM )"));
+    const before = pcf(ShaderChunk.shadowmap_pars_fragment);
+    installStableSunShadowFilter();
+    const after = pcf(ShaderChunk.shadowmap_pars_fragment);
+    expect(before.match(/texture\( shadowMap/g)).toHaveLength(5);
+    expect(after.match(/texture\( shadowMap/g)).toHaveLength(5);
+    expect(after).not.toContain("interleavedGradientNoise( gl_FragCoord.xy )");
+    expect(after).toContain("shadowIntensity * coverage");
+    const installed = ShaderChunk.shadowmap_pars_fragment;
+    installStableSunShadowFilter();
+    expect(ShaderChunk.shadowmap_pars_fragment).toBe(installed);
   });
 });

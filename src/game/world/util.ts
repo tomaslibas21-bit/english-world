@@ -60,7 +60,8 @@ function lookOf(m: THREE.Material) {
 
 function normalizeAttrs(g: THREE.BufferGeometry) {
   // mergeGeometries needs identical attribute sets
-  for (const name of Object.keys(g.attributes)) if (!["position", "normal", "uv"].includes(name)) g.deleteAttribute(name);
+  // Facade glass carries its per-pane dimensions through the same material batch.
+  for (const name of Object.keys(g.attributes)) if (!["position", "normal", "uv", "facadeSpec"].includes(name)) g.deleteAttribute(name);
   if (!g.attributes.uv) {
     const n = g.attributes.position.count;
     g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(n * 2), 2));

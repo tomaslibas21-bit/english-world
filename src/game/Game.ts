@@ -24,7 +24,7 @@ import { Character } from "./characters/Character";
 import { styleRenderer, createStyleFx, type StyleFx } from "./styleScene";
 import { CameraRig, FOLLOW } from "./camera";
 import { depthMode, depthRendererOptions } from "./depth";
-import { SunShadowAnchor } from "./sunShadow";
+import { SunShadowAnchor, installStableSunShadowFilter } from "./sunShadow";
 import { Steer, Gait, Hop, angleDiff, smoothstep } from "./movement";
 import { LAND, type Ledges } from "./ledges";
 import { coach } from "./coach";
@@ -545,6 +545,7 @@ export class Game implements GameApi {
     this.tagLayer = tagLayer;
     const q = useStore.getState().settings.quality;
     const depth = depthMode();
+    if (this.snapSunShadow) installStableSunShadowFilter();
     this.renderer = new THREE.WebGLRenderer({ antialias: q === "high", powerPreference: "high-performance", ...depthRendererOptions(depth) });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q === "high" ? 1.75 : 1));
     this.renderer.shadowMap.enabled = q === "high";
