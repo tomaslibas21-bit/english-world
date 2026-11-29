@@ -6,6 +6,7 @@ import { ROUTE } from "../content/route";
 // The game: renderer, zones (town + interiors), player, NPCs, input, guidance and conversations.
 import * as THREE from "three";
 import { depthMode, depthRendererOptions } from "./depth";
+import { SunShadowAnchor } from "./sunShadow";
 import townCollisionURL from "virtual:town-collision-url";
 import { showConversationEvent } from "./convEvents";
 import { LIBRARY_COPY } from "../content/library";
@@ -3901,11 +3902,16 @@ export class Game implements GameApi {
     return taxiStandFrameAt(x, z, this.rig.cam.aspect);
   }
 
+  private readonly sunShadowAnchor = new SunShadowAnchor();
+  private readonly snapSunShadow = !(import.meta.env.DEV && typeof window !== "undefined"
+    && new URLSearchParams(window.location.search).get("shadow") === "base");
+
   private updateViewLights() {
     const pp = this.player.root.position;
     this.sun.position.set(pp.x - 40, 70, pp.z + 30);
     this.sun.target.position.set(pp.x, 0, pp.z);
     this.fx?.frame(pp, !!this.zone.interior);
+    if (this.snapSunShadow && this.renderer.shadowMap.enabled) this.sunShadowAnchor.snap(this.sun);
     this.sky.position.copy(this.rig.cam.position);
   }
 
