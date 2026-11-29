@@ -389,3 +389,31 @@ it("uses the same skin colour across Jordan's exposed upper arm, forearm and han
     expect(fore[`get${axis}`](i)).toBeCloseTo(upper[`get${axis}`](0),7);
   actor.dispose();
 });
+
+
+it("gathers only opted-in long sleeves onto the wrist without changing mesh cost",()=>{
+  const enabled=Object.entries(NPCS).filter(([,npc])=>npc.look.gatheredCuffs).map(([id])=>id);
+  expect(enabled).toEqual(NPCS.beto?["beto"]:[]);
+  for(const detail of [1,0.45]) {
+    const loose=handGeometry(1,1.13,1,"#ac7351","#79a9a4",true,detail);
+    const fitted=handGeometry(1,1.13,1,"#ac7351","#79a9a4",true,detail,false,true);
+    expect(fitted.reduce((n,p)=>n+p.geometry.index!.count,0)).toBe(loose.reduce((n,p)=>n+p.geometry.index!.count,0));
+    fitted.forEach(p=>closedGeometry(p.geometry));
+    const sleeve=fitted.find(p=>p.role==="forearm")!.geometry.attributes.position;
+    const hand=fitted.find(p=>p.role==="mitten")!.geometry.attributes.position;
+    const distal:Vector3[]=[],wrist:Vector3[]=[],palm:Vector3[]=[];
+    for(let i=0;i<sleeve.count;i++) if(sleeve.getY(i)<=-0.115+1e-6) distal.push(new Vector3().fromBufferAttribute(sleeve,i));
+    for(let i=0;i<hand.count;i++) {
+      if(Math.abs(hand.getY(i)+0.195)<1e-6) wrist.push(new Vector3().fromBufferAttribute(hand,i));
+      if(Math.abs(hand.getY(i)+0.264)<1e-6) palm.push(new Vector3().fromBufferAttribute(hand,i));
+    }
+    const cuffSize=new Box3().setFromPoints(distal).getSize(new Vector3());
+    const wristSize=new Box3().setFromPoints(wrist).getSize(new Vector3());
+    const palmSize=new Box3().setFromPoints(palm).getSize(new Vector3());
+    expect(cuffSize.x/wristSize.x).toBeLessThanOrEqual(1.3);
+    expect(cuffSize.z/wristSize.z).toBeLessThanOrEqual(1.3);
+    expect(cuffSize.x/palmSize.x,"end-on sleeve is proportionate to the palm").toBeLessThanOrEqual(1.3);
+    for(const side of [-1,1]) expect(insideGeometry(fitted[1].geometry,new Vector3(side*0.02,-0.21,0))).toBe(true);
+    for(const part of [...loose,...fitted]) part.geometry.dispose();
+  }
+});

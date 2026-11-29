@@ -65,6 +65,8 @@ and outfits are its own data.
   Long-sleeved hand width follows the cuff/build, including short characters; the cuff tapers to the overlapping
   wrist. Resting thumbs follow the mitten, while round grips curl their pad to the prop's opposite side. The buried
   root stays weighted to the forearm; thin paper keeps its existing margin pinch. Surface rests turn palms down.
+  `Look.gatheredCuffs` opts a loose long sleeve into a closed taper no wider than 1.3× the palm/wrist;
+  only Puerto Colibrí's Beto enables it. The hand, draw count and triangle count are unchanged.
   New work spots must record a top, or supply explicit hand targets; do not hide hands to resolve contact.
 - Everything is timed per person (their own breathing and swaying rates, random pauses), so a crowd never moves in step.
 

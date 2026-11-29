@@ -1050,7 +1050,7 @@ export class Character {
       const F = new Parts();
       const long=sleeves === "long", thumb=this.gripThumbs[s<0?"L":"R"];
       fore.userData.handWidth=look.carry==="paper" ? b*Math.sqrt(h) : handWidth(h,b,long);
-      for (const { geometry, color, role } of handGeometry(h, b, s, skin, sleeve, long, Q, look.carry==="paper")) {
+      for (const { geometry, color, role } of handGeometry(h, b, s, skin, sleeve, long, Q, look.carry==="paper", !!look.gatheredCuffs)) {
         if(role!=="thumb") { F.add(geometry,color); continue; }
         // The first three rings remain on the forearm; the curved tip can oppose each prop's diameter.
         const T=new Parts(); T.add(geometry,color); const mesh=T.mesh();
