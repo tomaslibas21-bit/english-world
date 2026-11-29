@@ -2,10 +2,12 @@ import * as THREE from "three";
 import { loadAds } from "../../content/ads";
 import { courseAdOpened } from "../../content/ads/course";
 import { bindAdRadio } from "../../content/ads/radio";
-import type { Ad, AdKind } from "../../content/ads/types";
+import type { Ad } from "../../content/ads/types";
 import { useStore } from "../../state/store";
 import { AdBoard, BoardAtlas } from "./board";
 import { adAircraftView, adHeadlineView, frameAdTow, opaqueAdScenery } from "./audit";
+import { boardTextureSizes } from "./printLayout";
+import { AD_STANDS } from "./stands";
 import { BannerPlane } from "./plane";
 import { AD_SPOTS, PLANE_SPOT, RADIO_SPOT, adView } from "./spots";
 import { AdRotation } from "./rotation";
@@ -29,7 +31,7 @@ export async function loadTownAds(scene: THREE.Scene, halt: () => void, active: 
 }
 
 export class TownAds {
-  private readonly atlases = new Map<AdKind, BoardAtlas>();
+  private readonly atlases: BoardAtlas[];
   private readonly boards: AdBoard[];
   private readonly plane: BannerPlane;
   private readonly banner: AdBoard;
@@ -51,18 +53,10 @@ export class TownAds {
     this.rotation = new AdRotation(ads, useStore.getState().progress.adsSeen, (value) => {
       useStore.getState().updateProgress((progress) => { progress.adsSeen = value; });
     }, Math.random, courseAdOpened);
-    const counts = new Map<AdKind, number>();
-    this.boards = AD_SPOTS.filter((spot) => spot.kind !== "radio").map((spot) => {
-      let atlas = this.atlases.get(spot.kind);
-      if (!atlas) {
-        const wide = spot.kind === "billboard" || spot.kind === "plane";
-        const height = spot.kind === "bus-back" ? 704 : spot.kind === "billboard" ? 608 : wide ? 384 : 512;
-        atlas = new BoardAtlas(wide ? 1024 : 512, height, AD_SPOTS.filter((s) => s.kind === spot.kind).length);
-        this.atlases.set(spot.kind, atlas);
-      }
-      const index = counts.get(spot.kind) ?? 0;
-      counts.set(spot.kind, index + 1);
-      const board = new AdBoard(spot, atlas, index);
+    const mounts = AD_SPOTS.filter(({ kind }) => kind !== "radio" && kind !== "truck");
+    this.atlases = boardTextureSizes(mounts).map(({ width, height }) => new BoardAtlas(width, height, 1));
+    this.boards = mounts.map((spot, index) => {
+      const board = new AdBoard(spot, this.atlases[index], 0);
       scene.add(board.mesh);
       return board;
     });
@@ -201,13 +195,14 @@ export class TownAds {
   dispose() {
     this.disposeRadio();
     for (const board of this.boards) board.dispose();
-    for (const atlas of this.atlases.values()) atlas.dispose();
+    for (const atlas of this.atlases) atlas.dispose();
     this.plane.dispose();
     if (useStore.getState().hud.panel === "ad") useStore.getState().setHud({ panel: null });
   }
 
   dev(camera: THREE.PerspectiveCamera, renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
     return {
+      stands: () => AD_STANDS.map((stand) => ({ ...stand })),
       spots: () => AD_SPOTS.map((spot) => ({
         ...spot, view: adView(spot), eligible: [...this.byId.values()].filter((ad) => ad.spots.includes(spot.kind)).map((ad) => ad.id),
       })),

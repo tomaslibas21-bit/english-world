@@ -1,3 +1,4 @@
+import { addAdStandColliders } from "../ads/stands";
 // Builds the outdoor town of Maple Harbor from layout.ts: ground, sea, buildings, props, colliders, doors.
 import type { AddPhotoSpot, PhotoSpot } from "../../content/townQuests";
 import * as THREE from "three";
@@ -354,6 +355,7 @@ export function buildTown(): Town {
   const boats = group.children.filter((o) => o.userData.boat);
   const gulls = STYLED ? [] : makeGulls(group);
 
+  addAdStandColliders(colliders);
   return {
     group, colliders, doors, photoSpots, parkedCars, noticeboard, seats: [...seats], groundCanvas, sea, roadOpening, exitHills,
     update(t, dt) {

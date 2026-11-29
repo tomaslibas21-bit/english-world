@@ -57,7 +57,7 @@ export function adHeadlineView(board: AdBoard, camera: THREE.PerspectiveCamera, 
   const point = (u: number, v: number) => board.mesh.localToWorld(new THREE.Vector3(
     (u - 0.5) * w * (back ? -1 : 1), (0.5 - v) * h, back ? -0.04 : 0.04));
   const ray = opaque && new THREE.Raycaster();
-  const lines = board.lines.map(({ text, left, right, top, bottom }) => {
+  const lines = board.lines.map(({ role, text, left, right, top, bottom, baseline, cap: inkCap }) => {
     const corners = [point(left, top), point(right, top), point(left, bottom), point(right, bottom)].map(project);
     const blocked = new Set<string>();
     if (ray) {
@@ -68,14 +68,22 @@ export function adHeadlineView(board: AdBoard, camera: THREE.PerspectiveCamera, 
       }
     }
     const mid = (left + right) / 2;
-    const cap = Math.abs(project(point(mid, bottom)).y - project(point(mid, bottom - board.cap)).y);
+    const cap = Math.abs(project(point(mid, baseline)).y - project(point(mid, baseline - inkCap)).y);
     const rect = { left: Math.min(...corners.map((p) => p.x)), right: Math.max(...corners.map((p) => p.x)),
       top: Math.min(...corners.map((p) => p.y)), bottom: Math.max(...corners.map((p) => p.y)) };
-    return { text, ...rect, cap, blocked: [...blocked],
+    return { role, text, ...rect, cap, blocked: [...blocked],
       inFrame: rect.left >= 0 && rect.right <= width && rect.top >= 0 && rect.bottom <= height
         && corners.every((p) => Math.abs(p.depth) <= 1) };
   });
-  return { lines, headlineCapPx: lines.length ? Math.min(...lines.map((line) => line.cap)) : 0, screen: project(board.center) };
+  function minCap(role: (typeof lines)[number]["role"]) {
+    const caps = lines.filter((line) => line.role === role).map((line) => line.cap);
+    return caps.length ? Math.min(...caps) : null;
+  }
+  const corners = [point(0, 0), point(0, 1), point(1, 0), point(1, 1)].map(project);
+  const face = { left: Math.min(...corners.map((p) => p.x)), right: Math.max(...corners.map((p) => p.x)),
+    top: Math.min(...corners.map((p) => p.y)), bottom: Math.max(...corners.map((p) => p.y)) };
+  return { face, lines, headlineCapPx: minCap("headline") ?? 0, headlineGlossCapPx: minCap("headlineGloss"),
+    sublineCapPx: minCap("subline"), sublineGlossCapPx: minCap("sublineGloss"), screen: project(board.center) };
 }
 
 export function opaqueAdScenery(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
