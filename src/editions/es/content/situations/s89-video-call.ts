@@ -494,7 +494,7 @@ export const videoCall: SituationDef = {
       "se te (congeló | trabó) [la imagen | la pantalla | el video]",
       "(te trabaste | se congeló | se trabó) [la imagen | la pantalla | el video | la llamada]",
       "@sofia_cut #h:f_breaking",
-      "te perdimos [un (momento | segundo | ratito)] #h:f_lost",
+      "te (perdimos | hemos perdido) [un (momento | segundo | ratito)] #h:f_lost",
       // "se fue" only with what went: a bare "es" or "fue" ("Es el reporte") read as "se fue"
       "se cortó [la llamada | la imagen | el video | la senal | la conexion | tu internet]",
       "se (fue | cayó) (la llamada | la imagen | el video | la senal | la conexion | tu internet | el internet)",

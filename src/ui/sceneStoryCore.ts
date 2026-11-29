@@ -6,9 +6,8 @@
 // ~/claude-work/b20/WORDS.md). The voices are the narrators' own ids (no character's): narrators(), keyed like every clip
 // (audioKey(voice, 1, text)); a clip that is not there yet is skipped, and the card still reads.
 import type { SentSrc } from "../content/types";
-import { compose, type Sentence } from "../convo/compose";
+import { compose, variety, type Sentence } from "../convo/compose";
 import { genderChoice } from "../convo/lt-morph";
-import { coachVoice } from "../content/voices";
 import { EDITION } from "../edition";
 
 /** One sentence of a scene: the target with " | " chunks (`en`), the gloss under it (`lt`), the natural line (`nat`),
@@ -16,10 +15,11 @@ import { EDITION } from "../edition";
 export type StoryLine = SentSrc & { natSay?: string };
 export type StoryMode = "target" | "native" | "both";
 
-/** The narrators: calm, warm, and no character's voice (casting: ~/claude-work/b20/RESULT.md). The Spanish one is in
- *  the learner's chosen Spanish, like every voice (es_narr Mexican, esn_narr neutral, esp_narr Spain's); the learner's
- *  language: en_narr or lt_narr. */
-export const narrators = () => ({ target: `${coachVoice("f").split("_")[0]}_narr`, native: `${EDITION.helper.split("-")[0]}_narr` });
+/** Scene stories have Mexican and neutral recordings. Spain uses the neutral narrator. */
+export const narrators = () => ({
+  target: variety() === "default" ? "es_narr" : "esn_narr",
+  native: `${EDITION.helper.split("-")[0]}_narr`,
+});
 
 let table: Record<string, StoryLine[]> | null = null;
 let loading: Promise<Record<string, StoryLine[]>> | null = null;

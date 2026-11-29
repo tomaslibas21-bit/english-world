@@ -5,15 +5,16 @@
 // Flags: EMPTY (no suggestion, or a card with no answers and no frames), AGAIN (a suggestion whose hint the learner
 // already used and was understood earlier in the walk).
 //   EDITION=es [LEARNER=lt] npx tsx --import ./tools/edition-hook.mjs tools/es-playthrough.ts <out dir> [ids…] [--walks=60]
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { SITUATIONS } from "../src/content/situations";
 import { GLOBAL } from "../src/content/global";
 import { NPCS } from "../src/content/npcs";
-import { Conversation, type TurnOut } from "../src/convo/dialogue";
+import { buildNlu, Conversation, type TurnOut } from "../src/convo/dialogue";
 import { addressInformal, setVariety, type Sentence } from "../src/convo/compose";
 import { answerFrames, modelAnswers, playerVars } from "../src/convo/suggest";
 import { EDITION } from "../src/edition";
 import { playSim } from "./sim-play";
+import { memoizeParse } from "./replay-nlu";
 import type { SituationDef } from "../src/content/types";
 
 const args = process.argv.slice(2);
@@ -57,6 +58,8 @@ import { mkdirSync } from "node:fs";
 mkdirSync(out, { recursive: true });
 for (const sit of SITUATIONS) {
   if (only.length && !only.some((p) => sit.id.startsWith(p))) continue;
+  if (args.includes("--resume") && existsSync(`${out}/${sit.id}.json`)) continue;
+  const sharedNlu = new Map([[sit.id, memoizeParse(buildNlu(sit, GLOBAL, NPCS))]]);
   const moments = new Map<string, Moment>();
   let order = 0;
   const note = (conv: Conversation, o: TurnOut, gender: "m" | "f", used: Set<string>) => {
@@ -82,7 +85,7 @@ for (const sit of SITUATIONS) {
     const used = new Set<string>();
     const gender = seed % 2 ? "m" : "f";
     try {
-      playSim(sit, sim, seed, { gender, onTurn: (conv, t, o) => { if (t && o.understood) for (const h of o.hintsUsed) used.add(h); note(conv, o, gender, used); } });
+      playSim(sit, sim, seed, { gender, sharedNlu, onTurn: (conv, t, o) => { if (t && o.understood) for (const h of o.hintsUsed) used.add(h); note(conv, o, gender, used); } });
     } catch (e) { console.error(sit.id, sim.name, seed, String(e).slice(0, 200)); }
   }
   // random learner walks
@@ -91,7 +94,7 @@ for (const sit of SITUATIONS) {
     const gender = r() < 0.5 ? "m" : "f";
     const used = new Set<string>();
     try {
-      const conv = new Conversation(sit, { global: GLOBAL, npcs: NPCS, player: { name: EDITION.simPlayer.name, surname: EDITION.simPlayer.surname, gender, datePartner: "emma" }, visits: Math.floor(r() * 3), seed: 1 + w, memory: {} });
+      const conv = new Conversation(sit, { global: GLOBAL, npcs: NPCS, player: { name: EDITION.simPlayer.name, surname: EDITION.simPlayer.surname, gender, datePartner: "emma" }, sharedNlu, visits: Math.floor(r() * 3), seed: 1 + w, memory: {} });
       let o = conv.start();
       note(conv, o, gender, used);
       for (let k = 0; k < 40 && !conv.ended; k++) {

@@ -9,7 +9,7 @@
 // loanwords as the voices say them). Numbers, prices and times are transcribed as they are said.
 // Not checked against the recordings word by word: tests/es/ipa.test.ts.
 import { variety } from "../../../convo/compose";
-import { numberWords, timeSay } from "./target";
+import { numberWords, spelledLetter, timeSay } from "./target";
 import { hasDigit, spokenNumbers } from "../../../convo/sayAlign";
 
 const VOWELS = "aeiouáéíóúü";
@@ -128,6 +128,12 @@ function syllabify(segs: Seg[], endsVowelNS: boolean): { syl: Seg[][]; stress: n
 
 /** One Spanish word in IPA. */
 export function ipaWord(word: string, spain = variety() === "spain"): string {
+  // A standalone capital consonant is a letter name, as in a spelled answer.
+  if (/^[B-DF-HJ-NÑP-TV-XZ]$/.test(word)) {
+    const dialect = spain ? "spain" : variety() === "neutral" ? "neutral" : "default";
+    const name = spelledLetter(word, dialect);
+    if (name) return name.split(" ").map((part) => ipaWord(part, spain)).join(" ");
+  }
   const w = word.toLowerCase().replace(/[’']/g, "");
   const ex = (spain && SPAIN_EXCEPTIONS[w]) || EXCEPTIONS[w];
   if (ex) return ex;

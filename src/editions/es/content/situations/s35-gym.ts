@@ -581,7 +581,7 @@ export const gym: SituationDef = {
 
     // "¡Una más!": the learner's reaction (only right after Mónica's count)
     rep_done_ctx: { patterns: [
-      "[y] diez", "(listo | ya | ya esta | terminé | ya terminé | acabé | ya acabé)", "[listo] lo (logré | hice) #h:done_it", "listo lo logré",
+      "[y] diez", "(listo | ya | ya esta | terminé | ya terminé | acabé | ya acabé)", "[listo | ya esta] lo (logré | hice | he conseguido) #h:done_it", "listo lo logré",
       "[va | bueno | ok | si | vamos | dale] una mas [repeticion] #h:one_more", "(uf | uff | ufff | fiu | wow | ay | uy)",
       "[uf | uff | ay | uy] (estuvo | fue | esta | ha sido) (pesado | pesadisimo | dificil | duro | facil | bien | padre | tranquilo) #h:was_hard", "que (dificil | pesado | duro)",
       "(si | claro que) (puedo | se puede)", "vamos", "me tiemblan (las piernas | los brazos)", "la ultima", "(dale | vamos) con todo",

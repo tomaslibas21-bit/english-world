@@ -857,8 +857,8 @@ export const clothes: SituationDef = {
       "(el | mi) (ticket | recibo) no (lo | la)? (traigo | tengo | encontré | encuentro)",
     ] },
     problem: { patterns: [
-      "se (destiñó | destino | despintó | deslavó | decoloró) [en la (lavadora | lavada) | al lavarlo | al lavarla] #ran #h:ret_ran",
-      "se (ha | han) (destenido | despintado | decolorado) [en la (lavadora | lavada) | al lavarlo | al lavarla] #ran #h:ret_ran", "(perdió | se le fue) el color #ran", "se (destineron | despintaron) #ran",
+      "se (destiñó | destino | despintó | deslavó | decoloró | destiñeron | destineron | despintaron) [en la (lavadora | lavada) | al lavarlo | al lavarla] #ran #h:ret_ran",
+      "se (ha | han) (destenido | despintado | decolorado) [en la (lavadora | lavada) | al lavarlo | al lavarla] #ran #h:ret_ran", "(perdió | se le fue) el color #ran",
       "se (encogió | encogio) [en la (lavadora | secadora | lavada)] #shrank", "(quedó | se hizo) mas (chico | chica) [despues de lavarlo | despues de lavarla] #shrank",
       "tiene un (hoyo | agujero | hoyito) #hole", "(salió | venia) con un (hoyo | agujero) #hole",
       "el (cierre | zipper) (no sirve | esta roto | se rompió | se atora | no cierra) #zipper", "se (rompió | descompuso) el (cierre | zipper) #zipper", "la cremallera (no funciona | esta rota | se rompió) #zipper",

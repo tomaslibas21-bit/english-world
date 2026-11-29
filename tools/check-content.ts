@@ -6,12 +6,13 @@ import path from "node:path";
 import { GLOBAL } from "../src/content/global";
 import { NPCS } from "../src/content/npcs";
 import { mergeRecord, mergeKey } from "../src/content/merges";
-import { buildNlu } from "../src/convo/dialogue";
+import { buildNlu, type ConvOptions } from "../src/convo/dialogue";
 import { compose, splitUnits, placeholders, setVariety, variety, type Variety } from "../src/convo/compose";
 import { resolveTarget } from "../src/convo/target";
 import type { EntityDef, SentSrc, SimTest, SituationDef } from "../src/content/types";
 import { fuzzSituation } from "./enumerate";
 import { playSim } from "./sim-play";
+import { memoizeParse } from "./replay-nlu";
 import { EDITION } from "../src/edition";
 
 const args = process.argv.slice(2);
@@ -150,6 +151,7 @@ for (const sit of sits) {
   if (sit.tests?.length) console.log(`  NLU tests: ${pass}/${sit.tests.length}`);
 
   // simulations (several seeds), played as in tools/sim-play.ts
+  const sharedNlu = new Map([[sit.id, memoizeParse(nlu)]]);
   for (const sim of sit.sims || []) {
     let okSeeds = 0; const seeds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
     const fails: string[] = [];
@@ -158,7 +160,7 @@ for (const sit of sits) {
     const unclear = new Map<string, number[]>();
     const misplaced = new Map<string, number[]>();
     for (const seed of seeds) {
-      const r = simulate(sit, sim, seed);
+      const r = simulate(sit, sim, seed, sharedNlu);
       // a completed conversation must have its whole checklist ticked (the checklist = what the task needs)
       const open = r.completed ? r.openAtCompletion : [];
       // `expect.state`: values the situation's state must have at the end
@@ -210,9 +212,10 @@ function deepPartial(actual: any, exp: any): boolean {
 
 function suggestErr(m: string) { if (!suggestErrs.has(m)) { suggestErrs.add(m); err(m); } }
 
-export function simulate(sit: SituationDef, sim: SimTest, seed: number) {
+export function simulate(sit: SituationDef, sim: SimTest, seed: number, sharedNlu?: ConvOptions["sharedNlu"]) {
   const log: string[] = [];
   const r = playSim(sit, sim, seed, {
+    sharedNlu,
     onTurn: (conv, t, out) => {
       if (t) log.push(`YOU${t.auto ? " (auto)" : ""}: ${t.say}${out.understood ? "" : " (not understood)"}`);
       log.push("NPC: " + out.lines.map((l) => l.sentence.en).join(" "));

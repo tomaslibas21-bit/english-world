@@ -265,7 +265,7 @@ const HOBBY_VERBS = HOB_ROWS.filter((r) => r[6].length).map(([id, , , , , , verb
 const DRINKS: EntityDef[] = [
   ent("water", "agua", "water", "f", { art: "un", def: "el", forms: ["agua natural", "agua simple", "un vaso de agua", "vaso de agua", "agua de garrafon"] }),
   ent("sparkling", "agua | mineral", "water | sparkling", "f", { art: "un", def: "el", forms: ["agua mineral", "agua con gas", "mineral", "agua gasificada"], attrs: { nat: "sparkling water" } }),
-  ent("jamaica", "agua | de | jamaica", "water | of | hibiscus", "f", { art: "un", def: "el", forms: ["jamaica", "agua de flor de jamaica", "agua fresca de jamaica"], attrs: { nat: "hibiscus water" } }),
+  ent("agua_jamaica", "agua | de | jamaica", "water | of | hibiscus", "f", { art: "un", def: "el", forms: ["jamaica", "agua de flor de jamaica", "agua fresca de jamaica"], attrs: { nat: "hibiscus water" } }),
   ent("horchata", "horchata", "rice drink", "f", { forms: ["agua de horchata", "orchata"] }),
   ent("lemonade", "limonada", "lemonade", "f", { forms: ["agua de limon", "limonada mineral", "limonada natural"] }),
   ent("juice", "jugo", "juice", "m", { forms: ["jugo de naranja", "jugo natural", "jugos"], attrs: { spain: "zumo" } }),
@@ -1217,7 +1217,7 @@ export const party: SituationDef = {
       ],
     },
     drink: {
-      lt: "Choose a drink, or say no thanks", slot: "drink", examples: ["beer", "jamaica", "soda", "lemonade"],
+      lt: "Choose a drink, or say no thanks", slot: "drink", examples: ["beer", "agua_jamaica", "soda", "lemonade"],
       items: [
         { id: "d_can", s: t("¿Me | das | {X.np}?", "(To) me | you-give | {X.np}?", "Can I have {X.np}?"), note: "Very common in Mexico: “¿Me das…?” (to a friend).", noteSpain: "“¿Me das…?” or “¿Me pones…?”: the easy way to ask a friend." },
         { id: "d_just", s: t("{X.np}, | por favor.", "{X.np}, | please.", "{X.np}, please.") },
@@ -1842,7 +1842,7 @@ export const party: SituationDef = {
     { say: "Hola, soy de Canadá", intent: "from_ans", step: "name", not: ["intro_name", "name_ctx"] },
     // drinks
     { say: "Sí, una cerveza, por favor", intent: "drink_ans", step: "drink", slots: { drink: "beer" } },
-    { say: "¿Me das un agua de jamaica?", intent: "drink_ans", step: "drink", slots: { drink: "jamaica" } },
+    { say: "¿Me das un agua de jamaica?", intent: "drink_ans", step: "drink", slots: { drink: "agua_jamaica" } },
     { say: "Una chela", intent: "drink_ans", step: "drink", slots: { drink: "beer" } },
     { say: "Ponme una cerveza", intent: "drink_ans", step: "drink", slots: { drink: "beer" } },
     { say: "Vale, un zumo de naranja", intent: "drink_ans", step: "drink", slots: { drink: "juice" } },
@@ -1997,7 +1997,7 @@ export const party: SituationDef = {
     { name: "no alcohol, the heat, no number",
       turns: ["Hola, me llamo Ryan, mucho gusto.", "No tomo alcohol.", "Un agua de jamaica, por favor.", "¡Salud!", "Soy de Inglaterra.", "Sí, mucho.", "Estoy jubilado.",
         "Me jubilé y quería vivir cerca del mar.", "Sí, pero hace mucho calor.", "¿Y a ti te gusta vivir aquí?", "Todavía no tengo número de aquí.", "¡Hasta pronto!"],
-      expect: { complete: true, state: { numbersDone: "declined", drink: "jamaica", softOffered: true } }, auto: AUTO,
+      expect: { complete: true, state: { numbersDone: "declined", drink: "agua_jamaica", softOffered: true } }, auto: AUTO,
       setup: (s) => { s.plan = ["from", "job", "numbers", "drink", "why", "like"]; s.mishearTwist = false; s.cafeTwist = false; } },
     // Spain forms are right answers too
     { name: "Spain forms",

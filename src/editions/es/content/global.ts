@@ -254,7 +254,7 @@ export const GLOBAL_INTENTS: Record<string, { patterns: string[] }> = {
   ] },
   g_howareyou_answer: { patterns: [
     "[estoy] (bien #h:h_good | muy bien #h:h_fine | super bien | (excelente | genial | estupendo | estupendamente) #h:h_great | tirando | aqui estamos | todo bien | bastante bien #h:h_pretty | no me quejo #h:h_notbad | aqui andamos | pues bien | de maravilla) [gracias | muchas gracias] [(y usted | y tu | y a usted | y a ti | usted como esta | y usted como esta | y tu como estas | y usted que tal | y tu que tal)]",
-    "[estoy] (bien | muy bien | excelente) gracias por preguntar",
+    "[estoy] (bien | muy bien | excelente | genial) gracias por preguntar",
   ] },
   g_howareyou_bad: { patterns: [
     "[estoy] (mas o menos | no muy bien | regular | cansado | cansada | un poco cansado | un poco cansada | mal | no me siento bien)",

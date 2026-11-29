@@ -488,7 +488,7 @@ export const restaurant: SituationDef = {
     need_time: { patterns: [
       "(nos | me) (da | puede dar | podria dar) (unos | un par de) minutos [mas] #h:need_minutes",
       "(necesitamos | necesito) (unos | un par de) minutos [mas]", "(necesitamos | necesito) (mas | un poco mas de) tiempo", "(necesitamos | necesito) un momento [mas]",
-      "todavia (estoy | estamos) (viendo | decidiendo | pensando) [el menu | la carta] #h:still_deciding", "(estoy | estamos) (viendo | decidiendo) [todavia]",
+      "todavia (estoy | estamos) (viendo | mirando | decidiendo | pensando) [el menu | la carta] #h:still_deciding", "(estoy | estamos) (viendo | decidiendo) [todavia]",
       "todavia no [estamos listos | estoy listo | estoy lista]", "(no estamos | no estoy) (listos | listo | lista | listas) [todavia]", "(no hemos | no he) decidido [todavia]",
       "(todavia | aun) no (sé | sabemos) [que pedir]", "deme un momento", "denos un momento", "(un momento | un minuto) mas",
       "todavia no [nos | me] (da | puede dar) unos minutos", "[ya] casi",

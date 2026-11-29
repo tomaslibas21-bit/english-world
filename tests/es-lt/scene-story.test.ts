@@ -2,7 +2,8 @@
 import { describe, expect, it } from "vitest";
 import STORIES from "../../src/content/scene-intros.json";
 import { SITUATIONS } from "../../src/content/situations";
-import { StoryPlayer, storySentence, storySteps, storyText, type StoryLine } from "../../src/ui/sceneStoryCore";
+import { setVariety } from "../../src/convo/compose";
+import { narrators, StoryPlayer, storySentence, storySteps, storyText, type StoryLine } from "../../src/ui/sceneStoryCore";
 
 const table = STORIES as Record<string, StoryLine[]>;
 const units = (s: string) => s.split(" | ");
@@ -37,6 +38,14 @@ describe("scene stories: playing", () => {
     { en: "You | are | {m:tired|f:tired}.", lt: "Tu | esi | {m:pavargęs|f:pavargusi}.", nat: "Tu {m:pavargęs|f:pavargusi}." },
     { en: "It's | 4:30.", lt: "Yra | 16.30.", nat: "16.30.", say: "It's four thirty.", natSay: "Šešiolika trisdešimt." },
   ];
+  it("uses the neutral scene recording in the Spain variety", () => {
+    setVariety("spain");
+    try {
+      expect(narrators()).toEqual({ target: "esn_narr", native: "lt_narr" });
+    } finally {
+      setVariety("default");
+    }
+  });
   it("reads the target, the learner's language, or each sentence in both", () => {
     expect(storySteps(lines, "target", "f").map((s) => s.text)).toEqual(["You are tired.", "It's four thirty."]);
     expect(storySteps(lines, "native", "f").map((s) => s.text)).toEqual(["Tu pavargusi.", "Šešiolika trisdešimt."]);

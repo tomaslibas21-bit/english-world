@@ -275,6 +275,11 @@ const LETTER_SAY_NEUTRAL: Record<string, string> = { ...LETTER_SAY, B: "be larga
 /** Spain: B "be", V "uve", W "uve doble", Y "i griega". */
 const LETTER_SAY_SPAIN: Record<string, string> = { ...LETTER_SAY, B: "be", V: "uve", W: "uve doble" };
 
+export function spelledLetter(letter: string, dialect = variety()): string | undefined {
+  const names = dialect === "spain" ? LETTER_SAY_SPAIN : dialect === "neutral" ? LETTER_SAY_NEUTRAL : LETTER_SAY;
+  return names[letter];
+}
+
 /** A value in the Spanish text, the English gloss and the spoken Spanish. `{$time}` carries its article: "las 8:30". */
 export function valueDisplay(kind: string, v: any, _c?: Case, dialect = variety()): { en: string; lt: string; say: string } {
   if (v == null) return { en: "…", lt: "…", say: "" };
@@ -287,8 +292,7 @@ export function valueDisplay(kind: string, v: any, _c?: Case, dialect = variety(
   }
   if (kind === "letters" || kind === "spelled") {
     const up = String(v).toUpperCase().replace(/Ñ/g, "\u0001").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\u0001/g, "Ñ").replace(/[^A-Z0-9Ñ]/g, "").split("");
-    const names = dialect === "spain" ? LETTER_SAY_SPAIN : dialect === "neutral" ? LETTER_SAY_NEUTRAL : LETTER_SAY;
-    return { en: up.join("-"), lt: up.join("-"), say: up.map((c) => names[c] ?? numberWords(Number(c))).join(", ") };
+    return { en: up.join("-"), lt: up.join("-"), say: up.map((c) => spelledLetter(c, dialect) ?? numberWords(Number(c))).join(", ") };
   }
   if (typeof v === "number") return { en: String(v), lt: String(v), say: numberWords(v) };
   if (typeof v === "object" && "en" in v) return { en: v.en, lt: v.lt ?? v.en, say: v.say ?? v.en };

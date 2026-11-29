@@ -295,7 +295,7 @@ export const post: SituationDef = {
     pickup: { patterns: [
       "(vengo a | quisiera | quiero | necesito | vine a) recoger (un | mi | el) paquete #h:pick_like",
       "(me dejaron | tengo | traigo) (un | este | el) aviso [de (un paquete | entrega)] #h:pick_notice",
-      "no estaba [en casa | en mi casa] [y] (me dejaron un aviso | no me lo entregaron | me dejaron este aviso) #h:pick_missed",
+      "no estaba [en casa | en mi casa] [y] (me (dejaron | han dejado) (un | este) aviso | no me lo entregaron) #h:pick_missed",
       "donde esta mi paquete #h:pick_where", "(quiero | quisiera) saber donde esta mi paquete",
       "(vengo | vine) por (un | mi | el) paquete", "(puedo | podria | se puede) recoger (mi | un) paquete", "busco (mi | un) paquete",
       "estoy esperando un paquete [de {dest}]", "(no me ha llegado | no ha llegado | no me llega | nunca llegó) (un | mi) paquete",
@@ -486,12 +486,12 @@ export const post: SituationDef = {
     // "No tengo el número de guía": a no to "¿Tiene el número de guía?" (it went unanswered)
     no_guia_ctx: { patterns: ["[no] no (tengo | traigo | se) (el | ningun | mi) (numero | numero de guia | guia | numero de rastreo)", "[no] no tengo (numero | numero de guia | guia)"] },
     no_notice: { patterns: [
-      "[no] (lo | se me) (perdí | perdió) [el aviso] #h:notice_lost", "[no] lo tiré", "[no] (lo dejé | se me olvidó) [el aviso] [en (casa | el hotel | mi casa)]",
-      "[no] no (lo | la) (traigo | tengo | traje) [aqui | conmigo]", "[no] no (tengo | traigo | traje) (el | ningun | un) aviso", "[no] no me dejaron [ningun | el | un] aviso #h:notice_none", "[no] no (lo | la) encuentro",
+      "[no] (lo | se me) (perdí | perdió) [el aviso] #h:notice_lost", "[no] lo he perdido #h:notice_lost", "[no] lo tiré", "[no] (lo dejé | se me olvidó) [el aviso] [en (casa | el hotel | mi casa)]",
+      "[no] no (lo | la) (traigo | tengo | traje) [aqui | conmigo]", "[no] no (tengo | traigo | traje) (el | ningun | un) aviso", "[no] no me (dejaron | han dejado) [ningun | el | un] aviso #h:notice_none", "[no] no (lo | la) encuentro",
       "nunca me dejaron [ningun] aviso",
     ] },
     name_ctx: { patterns: ["[esta | viene | es] a nombre de {name} #h:name_its", "{name}", "(me llamo | soy | mi nombre es) {name}", "(esta | viene) a mi nombre #mine", "(es | viene) para {name}"] },
-    signed: { patterns: ["(ya firmé | ya esta firmado | listo ya firmé) #h:sign_done", "(listo | ya esta)", "(donde | en donde) (firmo | le firmo)"] },
+    signed: { patterns: ["(ya firmé | ya he firmado | ya esta firmado | listo ya firmé) #h:sign_done", "(listo | ya esta)", "(donde | en donde) (firmo | le firmo)"] },
     sign_ctx: { patterns: ["(claro | si claro | con gusto | por supuesto) #h:sign_ok", "(ya | listo | ya quedó | ahi esta)"] },
     tracking_ctx: { patterns: [
       "[es | el numero es | el numero de guia es | la guia es] {digits}", "es el {digits}", "(el numero | el numero de guia) es el {digits}", "[si] (tengo | traigo) el numero de guia #have #h:guia_have",

@@ -66,6 +66,7 @@ describe("Spanish IPA", () => {
     expect(ipaForUnit("México")).toBe("ˈmexiko");
     expect(ipaForUnit("Xcacel")).toBe("ʃkaˈsel");
     expect(ipaForUnit("¿Me puede dar")).toBe("me ˈpwede daɾ");
+    expect(ipaForUnit("H, M, Z.")).toBe("ˈatʃe ˈeme ˈseta");
     expect(ipaForUnit("$85")).toBe("oˈtʃenta i ˈsinko ˈpesos");
     // the parent's spot check (13 Nov): sc in seseo, stress by the spelling (-z), a final -y after a consonant
     const seseo: Record<string, string> = {

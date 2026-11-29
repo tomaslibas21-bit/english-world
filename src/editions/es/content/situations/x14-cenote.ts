@@ -102,7 +102,7 @@ const cenote: SituationDef = {
       expects: ["want_fish", "want_turtles"], suggest: [{ lt: "Say what you'd like to see", hint: "interest" }] },
     { id: "ready", done: (c) => !!c.s.ready, ask: (c) => c.say("ask_ready"),
       expects: readinessIntents, suggest: [{ lt: "Decide whether to go now", hint: "invite" }],
-      hints: ["invite", "spot", "count"], yes: accept, no: decline },
+      hints: ["invite"], yes: accept, no: decline },
   ],
   handlers: {
     go_yes: accept,
@@ -149,7 +149,7 @@ const cenote: SituationDef = {
       expect: { complete: true, state: { invited: true, plan: "turtle_plan", ready: true } } },
     { name: "decline the invitation", turns: ["Hoy no, gracias."], expect: { complete: false, state: { closed: true } } },
     { name: "decline after choosing", turns: ["Sí.", "Quiero ver los peces.", "No."],
-      expect: { complete: false, state: { plan: "fish_plan", closed: true } } },
+      expect: { complete: false, state: { plan: undefined, closed: true } } },
     { name: "ask for a repeat", turns: ["¿Puede repetir?", "Sí.", "Quiero ver las tortugas.", "¿Puede repetir?", "Sí."],
       expect: { complete: true, state: { plan: "turtle_plan", ready: true } } },
     { name: "unrelated twice, ask for help, then decline", turns: ["Mi ventana es cuadrada.", "Mi ventana es cuadrada.", "No entiendo.", "Hoy no, gracias."],

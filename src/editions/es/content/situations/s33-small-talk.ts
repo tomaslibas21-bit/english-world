@@ -647,7 +647,7 @@ export const smallTalk: SituationDef = {
       "me (encanta | gusta | fascina) [mucho] (este clima #nice | el clima #nice | este tiempo #nice | el sol #nice | el calor #hot | la lluvia #rain | el fresco #fresh | el frio #cold | la brisa #fresh) [de aqui] #h:w_love",
       "me (estoy | ando) (derritiendo | asando | cocinando | muriendo de calor) #hot #h:w_melting", "(estoy | ando) (sudando | empapado | empapada | sudado | sudada) [muchisimo] #hot",
       "(tengo | me muero de) [mucho | muchisimo] calor #hot",
-      "(necesito | ocupo) (un | una) (sueter | chamarra | chaqueta | abrigo | cobija) #cold #h:w_jacket", "(tengo | me muero de) [mucho | un poco de] frio #cold",
+      "(necesito | ocupo) (un | una) (sueter | jersey | chamarra | chaqueta | abrigo | cobija) #cold #h:w_jacket", "(tengo | me muero de) [mucho | un poco de] frio #cold",
       "(traigo | tengo | traje) @umb #umbrella",
       "pero [a mi | yo] me gusta [asi | el calor]",
     ] },

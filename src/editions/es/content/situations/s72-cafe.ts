@@ -313,7 +313,7 @@ export const cafe: SituationDef = {
       "(pago | le pago | le puedo pagar) (en | con) dolares", "(solo | nada mas | nomas) (tengo | traigo) dolares", "[y] en dolares",
     ] },
     here_you_go: { patterns: ["aqui tiene #h:here_you_go", "aqui esta", "tenga", "tome", "aqui le dejo", "aqui tiene mi tarjeta", "aqui tiene {price}", "aqui (tiene | estan) los {price}"] },
-    keep_change: { patterns: ["quedese con el cambio #h:keep_change", "el cambio es para usted", "asi esta bien quedese con el cambio"] },
+    keep_change: { patterns: ["(quedese | quedate) con el cambio #h:keep_change", "el cambio es para usted", "asi esta bien (quedese | quedate) con el cambio"] },
     // expected at every ordering step, so "¿Cuánto cuesta un latte?" stays one question (never "cuánto cuesta" + an order)
     ask_price: { patterns: [
       "cuanto (cuesta | cuestan | es | son | vale | valen | sale | salen) [el | la | los | las | un | una] {item} #h:q_price", "cuanto (cuesta | es | sale) [eso]",

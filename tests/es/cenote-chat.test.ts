@@ -35,7 +35,7 @@ describe("Inés's invitation", () => {
     expect(convo.input("Hoy no, gracias.").lines.map((l) => l.lineId)).toEqual(["ask_interest"]);
     expect(convo.input("Sí, quiero ir.").lines.map((l) => l.lineId)).toEqual(["ask_interest"]);
     expect(convo.input(answer).lines.map((l) => l.lineId)).toEqual([line, "ask_ready"]);
-    expect(convo.support().hints).toEqual(["invite", "spot", "count"]);
+    expect(convo.support().hints).toEqual(["invite"]);
 
     const end = convo.input("Sí, quiero ir.");
     expect(end).toMatchObject({ completed: true, ended: true, events: [{ name: "cenote-tour", at: 1, data: { plan: line } }] });

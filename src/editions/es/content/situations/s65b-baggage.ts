@@ -42,6 +42,10 @@ const bigNumber: SlotFn = (toks, pos, prefix) => numberSlot(toks, pos, prefix).f
 /** An amount of money: a number, with "diez mil" read whole (the shared slot gives "diez" + "mil"). */
 const amount: SlotFn = (toks, pos, prefix) => {
   const out = numberSlot(toks, pos, prefix).filter((r) => !r.cost);
+  const written = toks[pos];
+  if (written && /^[1-9]\d{0,2}(?:\.\d{3})+$/.test(written)) {
+    out.push({ end: pos + 1, value: Number(written.replaceAll(".", "")), cost: 0 });
+  }
   for (const r of [...out]) if (typeof r.value === "number" && r.value < 1000 && toks[r.end] === "mil") out.push({ ...r, end: r.end + 1, value: r.value * 1000 });
   return out;
 };
@@ -407,7 +411,7 @@ export const baggage: SituationDef = {
       "(vine | llegué | vengo | volé | volamos | venimos | llegamos) [@ago] en el vuelo (de | desde) {city} [@country] [con escala en {via:city}]",
       "mi vuelo (es | era | fue) [el] [vuelo] {fnum} [(de | desde) {city}] [con escala en {via:city}]",
       "(de | desde) {city} [@country] [(con escala en | via) {via:city}] #h:f_from_city",
-      "(hice | tuve | hicimos) (escala | una escala | conexion | una conexion) en {via:city} #h:f_conn",
+      "(hice | tuve | hicimos | he hecho | hemos hecho) (escala | una escala | conexion | una conexion) en {via:city} #h:f_conn",
       "(con escala en | via) {via:city}",
       "[era] el vuelo de {city} [de {time}]", "mi vuelo (era | fue | venia | vino | salio) (de | desde) {city} [con escala en {via:city}]",
       "(vine | llegué) en el vuelo (de la manana | de la tarde | de la noche) [(de | desde) {city}]",
@@ -490,7 +494,7 @@ export const baggage: SituationDef = {
     contents: { patterns: [
       "[solo | nada mas | puro | pura | mas que nada | sobre todo] {cont_list} [@cont_tail] #h:c_clothes",
       "(hay | tengo | traigo | lleva | trae | llevo | viene) [solo | nada mas] {cont_list} [adentro | en (ella | la maleta)] [@cont_tail] #h:c_in",
-      "{cont_list} (esta | estan) (adentro | ahi | en la maleta | en ella) #h:c_med",
+      "{cont_list} (esta | estan) (adentro | dentro | ahi | en la maleta | en ella) #h:c_med",
       "[no] nada de valor [solo {cont_list}] #h:c_nothing", "[no] nada (caro | importante | especial | valioso) [solo {cont_list}]",
       "[no] no (traigo | tengo | lleva | hay | llevo | trae) nada (de valor | valioso | caro | importante)",
     ] },
@@ -666,7 +670,7 @@ export const baggage: SituationDef = {
       "(hay | necesito | ocupo) (algun | un | una) (formulario | formato | forma | declaracion) [de aduana]", "donde (esta | estan) (el formulario | la forma | la declaracion | los formularios)",
     ] },
     q_button: { patterns: [
-      "(tengo que | hay que | debo) (apretar | presionar | picar | oprimir) el boton [del semaforo] #h:q_button", "donde (esta | queda) el (semaforo | boton)",
+      "(tengo que | hay que | debo) (apretar | presionar | picar | oprimir | pulsar) el boton [del semaforo] #h:q_button", "donde (esta | queda) el (semaforo | boton)",
       "(hay | no hay) (semaforo | boton)", "(y | donde esta) el semaforo",
     ] },
     q_allowance: { patterns: [
