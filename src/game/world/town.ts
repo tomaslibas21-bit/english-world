@@ -289,7 +289,7 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
     // Use the span of the posts projected onto the world axes, leaving the face's overhang clear.
     const span = BOARD.postSpacing + BOARD.postWidth;
     const sin = Math.abs(BOARD.frontX), cos = Math.abs(BOARD.frontZ);
-    colliders.addBox(BOARD.x, BOARD.z, span * cos + BOARD.depth * sin, span * sin + BOARD.depth * cos, "edge");
+    colliders.addBox(BOARD.x, BOARD.z, span * cos + BOARD.depth * sin, span * sin + BOARD.depth * cos, "sign");
   }
   if (EDITION.id === "es") group.add(loteriaTables(colliders));
   // the edition's own additions (theme.ts): none in Maple Harbor
@@ -340,7 +340,7 @@ export function buildTown({ movableParking = false, finalParking = false } = {})
     // (`cenote.open`, cave/grounds.ts: the meadow's whole edge is open, as far north and south as its grounds reach)
     const cz = THEME.cenote.z, open = !!THEME.cenote.open, g0 = cz - (open ? GROUNDS.REACH.ns : 3.6), g1 = cz + (open ? GROUNDS.REACH.ns : 2.6);
     // (theme.ts `ruins.walk`: and at the ruins' gateway where the beach ends; the precinct has its own walls, mexican.ts ruinsWalk)
-    const ru = THEME.ruins?.walk ? THEME.ruins : null, r0 = ru ? ru.z + MX.RUINS.gate - MX.RUINS.gateHalf : -110, r1 = ru ? ru.z + MX.RUINS.gate + MX.RUINS.gateHalf : -110;
+    const ru = THEME.ruins?.walk ? THEME.ruins : null, r0 = ru ? ru.z + MX.RUINS.n : -110, r1 = ru ? ru.z + MX.RUINS.s + 1.5 : -110;
     colliders.addBox(WORLD.minX - 1, (r0 - 110) / 2, 2, r0 + 110, "edge");
     colliders.addBox(WORLD.minX - 1, (g0 + r1) / 2, 2, g0 - r1, "edge");
     colliders.addBox(WORLD.minX - 1, (g1 + 110) / 2, 2, 110 - g1, "edge");
@@ -2508,7 +2508,7 @@ function addTownMx(M: Merger, col: Colliders, photo: AddPhotoSpot, boards: Merge
   if (md) MX.meadow(THEME.regions ? mxFar : mxFlat, md.x0, md.x1, md.z0, md.z1, md.clear, md.ceibas);
   if (THEME.ruins) {
     const { x, z, walk } = THEME.ruins;
-    MX.ruins(THEME.regions ? mxFar : mxFlat, x, z, a, !!walk, boards);
+    MX.ruins(THEME.regions ? mxFar : mxFlat, x, z, a, !!walk, boards, col);
     photo("temple", x, 9, z);
   }
   // (graphics round 2) the bus terminal's andenes and coaches, the airport's thatched canopy, planters and welcome sign

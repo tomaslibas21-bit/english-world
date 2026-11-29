@@ -4845,6 +4845,7 @@ export class Game implements GameApi {
       this.vel.lerp(target, Math.min(1, dt * (target.lengthSq() ? 10 : 12)));
       if (this.vel.lengthSq() < 0.0004) this.vel.set(0, 0, 0);
     }
+    const feet = this.hop.clearance(dt);
     if (!through) {
       // (past the wading limit one swims; a step out of the bay fades to nothing at its edge: no wall, no bounce)
       const sea = !indoor && p.z < SHORE.limit;
@@ -4853,11 +4854,11 @@ export class Game implements GameApi {
       if (!indoor && !blocked && !this.swimming && !this.hop.air && this.hop.y < 0.5) this.ambient.checkBump(before, p, dt);
       // The player uses the prebuilt heights for low props. Outdoors the sea is also open to wading.
       this.zone.colliders.resolve(p, 0.38, !wild);
-      ledges?.resolve(p, 0.38, this.hop.y, this.hop.air);
+      ledges?.resolve(p, 0.38, feet, this.hop.air);
       if (!indoor) {
         this.ambient.resolvePlayer(p, 0.38); this.ambient.resolvePeople(p, 0.38, true);
         // (the convertibles and their people standing about; swimming, the rocks and the boats at anchor)
-        this.rides.resolvePlayer(p, 0.38, this.swimming, this.hop.y);
+        this.rides.resolvePlayer(p, 0.38, this.swimming, feet);
         this.zone.colliders.resolveOrientedBoxes(p, 0.38);
         if (p.z < BAY.z0) p.z = BAY.z0;
       }
@@ -4922,12 +4923,13 @@ export class Game implements GameApi {
     // what is under their feet: a bench's seat or a planter's rim they jumped onto, else the ground, which by the sea
     // is the sand sloping down under the water (but for a pier's or a terrace's boards over it). A jump lands on it;
     // walking off an edge is a fall.
-    const surfacePiece = ledges?.supportPiece(p.x, p.z, this.hop.y, this.hop.air);
-    const on = surfacePiece?.top ?? 0;
-    const ground = wild ? wild.floor(p.x, p.z) : on > 0 ? on : indoor ? 0 : floorY(p.x, p.z);
+    const surfacePiece = ledges?.supportPiece(p.x, p.z, feet, this.hop.air);
+    const floor = wild ? wild.floor(p.x, p.z) : indoor ? 0 : floorY(p.x, p.z);
+    const on = surfacePiece?.top ?? -Infinity;
+    const ground = Math.max(floor, on);
     // the water here (the sea with its swell, a pool's), and how much of it is over what is underfoot
     const sur = indoor ? null : waterY(p.x, p.z, this.t), surface = sur ?? -99;
-    const over = sur === null || on > 0 ? 0 : sur - ground;
+    const over = sur === null || on >= floor ? 0 : sur - ground;
     // deep enough, and in it (someone who jumps off the pier swims once their feet are under): they float and swim
     const wasSwimming = this.swimming;
     const hotelWater = HOTEL_POOL_ENABLED && !indoor && inHotelPool(p.x, p.z);

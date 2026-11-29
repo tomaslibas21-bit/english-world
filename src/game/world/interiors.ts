@@ -21,7 +21,6 @@ import { cantinaStoolParts } from "./cantinaStool";
 import { Ledges, type LedgeOptions } from "../ledges";
 import { LIBRARY_ENABLED } from "../../content/library";
 import { furnishLibrary, mountLibraryCovers, LIBRARY_VIEW, LIBRARY_STOPS } from "./libraryRoom";
-import { Hop } from "../movement";
 import { hummingbirdShapes } from "./shapes";
 import { papelPicadoWall } from "./papelPicado";
 import { radioConfig } from "../../radio/songs";
@@ -289,8 +288,8 @@ function room(id: string, w: number, d: number, floor: string, wall: string, bui
     M.add("front-top", base, boxGeo(w + 0.592, 0.12, 0.4, 0, 0.95, d / 2 + 0.15), false);
   }
   col.addBox(0, -d / 2 - 0.3, w + 2, 0.6, "edge");
-  col.addBox(-w / 2 - 0.3, 0, 0.6, d + 2);
-  col.addBox(w / 2 + 0.3, 0, 0.6, d + 2);
+  col.addBox(-w / 2 - 0.3, 0, 0.6, d + 2, "edge");
+  col.addBox(w / 2 + 0.3, 0, 0.6, d + 2, "edge");
   col.addBox(-(w / 4 + gap / 4), d / 2 + 0.3, w / 2 - gap / 2, 0.6, "edge");
   col.addBox((w / 4 + gap / 4), d / 2 + 0.3, w / 2 - gap / 2, 0.6, "edge");
   col.addBox(0, d / 2 + 1.4, gap + 2, 0.6, "edge"); // beyond the exit mat
@@ -319,9 +318,7 @@ function room(id: string, w: number, d: number, floor: string, wall: string, bui
   // picture) stands there
   const moved = THEME.roomSpots[id];
   if (moved) npcs = npcs.map((n) => moved[n.npc] ? { ...n, ...moved[n.npc] } : n);
-  const beside: [number, number][] = npcs.flatMap(({ x, z, ax, az }) => ax !== undefined && az !== undefined ? [[x, z], [ax, az]] : [[x, z]]);
-  const ledgeOptions = { beside, maxTop: Hop.PEAK };
-  const ledges = M instanceof RoomMerger ? M.buildLedges(g, col, ledgeOptions) : Ledges.build(g, col, ledgeOptions);
+  const ledges = M instanceof RoomMerger ? M.buildLedges(g, col, {}) : Ledges.build(g, col);
   return { id, group: g, colliders: col, ledges, w, d, exit: { x: 0, z: d / 2 - 0.2 }, spawn: { x: 0, z: opts.entryZ ?? d / 2 - 1.6, rot: Math.PI },
     npcs, warm: opts.warm, background: cafeDaylight ? "#bad4d2" : undefined, update };
 }

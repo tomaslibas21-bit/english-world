@@ -3,7 +3,7 @@ import type { Ambient } from "./ambient";
 import { Ledges, type Piece } from "./ledges";
 import { OcclusionField } from "./occlusion";
 import type { Rides } from "./rides/Rides";
-import { OUTDOOR_NPCS, WORLD } from "./world/layout";
+import { WORLD } from "./world/layout";
 import { THEME } from "./world/theme";
 import type { Town } from "./world/town";
 
@@ -29,16 +29,10 @@ export function buildTownField(town: Town) {
   return field;
 }
 
-export function buildTownLedges(town: Town, field: Pick<OcclusionField, "overSolid">, slice?: (next: () => void) => void) {
-  const keep: [number, number][] = town.doors.map(({ x, z }) => [x, z]);
-  for (const seat of town.seats) if (seat.table) keep.push([seat.x, seat.z]);
+export function buildTownLedges(town: Town, _field: Pick<OcclusionField, "overSolid">, slice?: (next: () => void) => void) {
   return Ledges.build(town.group, town.colliders, {
     skip: (o) => moves(town, o),
     thin: (o) => !!(o.userData.thin || o.userData.roofOnly),
-    keep,
-    tall: (x, z) => field.overSolid(x, z),
-    beside: OUTDOOR_NPCS.flatMap((n): [number, number][] =>
-      n.ax !== undefined && n.az !== undefined ? [[n.x, n.z], [n.ax, n.az]] : [[n.x, n.z]]),
   }, slice);
 }
 

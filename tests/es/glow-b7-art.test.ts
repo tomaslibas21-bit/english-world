@@ -172,8 +172,7 @@ it("wraps the restaurant wall in clay and tile below the speakers without adding
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   wall.geometry = geometry;
   try {
-    const beside: [number, number][] = room.npcs.flatMap(({ x, z, ax, az }) => ax !== undefined && az !== undefined ? [[x, z], [ax, az]] : [[x, z]]);
-    const ledges = Ledges.build(baseline, colliders, { beside, maxTop: Hop.PEAK });
+    const ledges = Ledges.build(baseline, colliders);
     expect(room.colliders.boxes).toEqual(colliders.boxes);
     expect(room.colliders.circles).toEqual(colliders.circles);
     expect(room.ledges!.pieces).toEqual(ledges.pieces);

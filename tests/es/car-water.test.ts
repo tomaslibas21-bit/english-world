@@ -786,17 +786,8 @@ function occupiedTown(hz: number, plan: typeof RIDES = RIDES, effects?: Pick<Car
 }
 
 function townLedges(town: ReturnType<typeof buildTownFixture>["town"]) {
-  const col = town.colliders;
   const skip = (o: Object3D) => o.userData.v !== undefined || !!o.userData.gull || !!o.userData.boat || o === town.parkedCars.group;
-  const field = OcclusionField.fromObject(town.group, {
-    minX: WORLD.minX - 49, maxX: WORLD.maxX + 24, minZ: WORLD.minZ - 24, maxZ: WORLD.maxZ + 24,
-  }, { skip: o => skip(o) || !!o.userData.thin });
-  field.fillFootprints(col.boxes, col.circles);
-  return Ledges.build(town.group, col, {
-    skip, thin: o => !!(o.userData.thin || o.userData.roofOnly),
-    keep: town.seats.filter(s => s.table).map(s => [s.x, s.z]), tall: (x, z) => field.overSolid(x, z),
-    beside: OUTDOOR_NPCS.flatMap(n => n.ax !== undefined && n.az !== undefined ? [[n.x, n.z], [n.ax, n.az]] : [[n.x, n.z]]),
-  });
+  return Ledges.build(town.group, town.colliders, { skip, thin: o => !!(o.userData.thin || o.userData.roofOnly) });
 }
 
 function townWalking(f: ReturnType<typeof occupiedTown>) {
