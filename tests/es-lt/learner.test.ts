@@ -11,7 +11,8 @@ import { STREET_CHATTER, STREET_MOMENTS } from "@/content/street";
 import { resolveStreetLine, streetText } from "@/game/street/lines";
 import { STRINGS } from "@/ui/strings";
 import { STREET_CHATTER as ES_CHATTER, STREET_MOMENTS as ES_MOMENTS } from "../../src/editions/es/content/street";
-import { streetLearnerContent } from "../../src/editions/es/learner/street";
+import { localizeStreetRegions, streetLearnerContent } from "../../src/editions/es/learner/street";
+import regionalGlosses from "../../src/editions/es-lt/tables/street-regional.json";
 import streetTable from "../../src/editions/es-lt/tables/street.json";
 import { applyLearner, learnerItems } from "../../src/editions/es/learner/walk";
 import { sharedContent } from "../../src/editions/es/learner/shared";
@@ -59,6 +60,7 @@ describe("Puerto Colibrí for Lithuanians", () => {
     expect(missing).toEqual([]);
     const expected = structuredClone(source);
     applyLearner(expected, streetTable);
+    localizeStreetRegions(expected, regionalGlosses);
     expect(streetLearnerContent(STREET_MOMENTS, STREET_CHATTER)).toEqual(expected);
     expect(STREET_MOMENTS).not.toBe(ES_MOMENTS);
     expect(STREET_CHATTER).not.toBe(ES_CHATTER);
