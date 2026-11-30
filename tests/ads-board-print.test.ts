@@ -98,11 +98,12 @@ async function captureReadingFrames() {
   } finally { vi.unstubAllGlobals(); }
 }
 
+// Building the town and raycasting every reading view can exceed 30 seconds with two test workers.
 it("frames the complete print with clear sight lines at every reading spot", async () => {
   const { report, problems } = await (readingFrames ??= captureReadingFrames());
   console.table(report);
   expect(problems).toEqual([]);
-}, 30000);
+}, 90_000);
 
 function buntingRightEdge(bunting: Mesh, board: AdBoard, camera: PerspectiveCamera,
   { width, height }: typeof READING_VIEWPORTS.portrait, { top, bottom }: { top: number; bottom: number }) {
