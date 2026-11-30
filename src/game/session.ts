@@ -19,6 +19,7 @@ import { audio } from "./audio";
 import type { VoiceVisualOwner } from "./talkNatural/contract";
 import { turnReaction } from "./talkNatural/feedback";
 import type { SessionReaction } from "./talkNatural/session";
+import { displayNames } from "../convo/nameSpans";
 import { displayUtterance } from "../convo/normalize";
 import { compose } from "../convo/compose";
 import { setKnownNames } from "../convo/slots";
@@ -325,16 +326,20 @@ export class Session {
         if (probe.ok) { this.conv.failures = Math.max(0, this.conv.failures - 1); chosen = a; out = this.conv.input(a); break; }
       }
     }
-    const en = displayUtterance(chosen);
+    const nameSpans = out.understood && !out.checkNo ? out.parse?.nameSpans : undefined;
+    const en = displayUtterance(displayNames(chosen, nameSpans));
     const match = rankAnswers([chosen], candidates)[0];
     const exact = guess?.options.find((option) => option.en === chosen)
       ?? candidates.find((candidate) => displayUtterance(candidate.en) === en);
     const phrase = exact ?? match?.s ?? { en, nat: "", say: en };
     st.setConv((c) => ({ bestPhrase: bestPhrase(c.bestPhrase, { ...phrase, spoken: via === "voice", score: match?.score ?? 0 }) }));
     const answerDisplay = out.checking ? "clarify" : out.understood && !out.checkNo ? "matched" : "retry";
-    const replyText = (text: string) => displayUtterance(text).normalize("NFC").replace(/^[¡¿]+|[.!?]+$/gu, "").toLowerCase();
+    const replyText = (text: string) => {
+      const reply = displayUtterance(text).normalize("NFC").replace(/^[¡¿]+|[.!?]+$/gu, "");
+      return nameSpans?.source === chosen ? reply : reply.toLowerCase();
+    };
     const authored = answerDisplay === "matched"
-      ? candidates.find((candidate) => replyText(candidate.en) === replyText(chosen)) : undefined;
+      ? candidates.find((candidate) => replyText(candidate.en) === replyText(en)) : undefined;
     this.pushLine({ who: "you", text: authored?.en ?? en, sentence: authored,
       understood: out.understood, answerDisplay, tips: out.tips, via, ...(via === "voice" ? {heard, alternatives: alternatives.slice(0,3)} : {}) });
     // the one who answers (else the last to speak) shows at once whether they got it

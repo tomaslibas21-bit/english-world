@@ -1,3 +1,4 @@
+import { nameKey } from "./nameSpans";
 import { normalizeLearnerName } from "../state/learnerName";
 // Help with speaking, as pure functions (no store, no DOM; tests/suggest.test.ts):
 //
@@ -60,12 +61,12 @@ export function playerVars(prof?: { name?: string; surname?: string } | null, sa
 /** A last name the learner already said in this conversation (Conversation.said: "My last name is Livas", or spelled),
  *  for a profile without one: the next step's model answer then spells "Livas" instead of having nothing to show. */
 function saidSurname(own: string | undefined, said?: Record<string, unknown>): string | undefined {
-  const me = (own ?? "").trim().toLowerCase();
+  const me = nameKey(own ?? "Tomas");
   for (const k of ["surname", "name", "letters"]) {
     const v = said?.[k];
     if (typeof v !== "string") continue;
     const w = v.trim();
-    if (w.length < 2 || w.toLowerCase() === me || /^(guest|de|a|en|por|para)$/i.test(w)) continue;
+    if (w.length < 2 || nameKey(w) === me || /^(guest|de|a|en|por|para)$/i.test(w)) continue;
     return normalizeLearnerName(w);
   }
   return undefined;
