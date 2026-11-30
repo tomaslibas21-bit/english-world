@@ -180,14 +180,17 @@ export class LoteriaMode implements GameMode {
       this.discardSeat = undefined;
       this.host.prepare();
       const player = this.host.player();
-      const oldSeat = player.seatY, oldVisible = player.root.visible;
+      const oldSeat = player.seatY, oldVisible = player.root.visible, oldPlayerSurface = player.handSurface;
       this.host.place(LEARNER_SEAT.x, LEARNER_SEAT.z, LEARNER_SEAT.rot);
       player.seatY = TABLE_SEAT;
+      player.handSurface = { x0: 20.325, x1: 23.675, z0: -27.5, z1: -26.5, top: 1.0, rest: true };
       player.setAnim("sit");
       player.root.visible = false;
 
       const oldRotation = tona.root.rotation.y, oldWatch = tona.watch, oldSteady = tona.steady;
       tona.root.rotation.y = TONA_STAGE_YAW;
+      const oldSurface = tona.handSurface;
+      tona.handSurface = { x0: 20.325, x1: 23.675, z0: -27.5, z1: -26.5, top: 1.0, rest: true };
       tona.watch = null;
       tona.steady = true;
       this.host.add(...cast.map((person) => person.root));
@@ -213,9 +216,11 @@ export class LoteriaMode implements GameMode {
           }
           discard();
           tona.root.rotation.y = oldRotation;
+          tona.handSurface = oldSurface;
           tona.watch = oldWatch;
           tona.steady = oldSteady;
           player.seatY = oldSeat;
+          player.handSurface = oldPlayerSurface;
           player.setAnim("idle");
           player.root.visible = oldVisible;
         },
@@ -246,7 +251,10 @@ export class LoteriaMode implements GameMode {
     ch.root.name = `loteria-${id}`;
     ch.root.position.set(x, 0, z);
     ch.root.rotation.y = rot;
-    if (sit) { ch.seatY = TABLE_SEAT; ch.setAnim("sit"); }
+    if (sit) {
+      ch.seatY = TABLE_SEAT; ch.setAnim("sit");
+      ch.handSurface = { x0: 20.325, x1: 27.575, z0: -27.5, z1: -26.5, top: 1.0, rest: true };
+    }
     return ch;
   }
 

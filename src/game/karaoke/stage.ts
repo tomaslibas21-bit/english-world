@@ -47,16 +47,25 @@ export function poseKaraokeSinger(player: GameCharacter, mic: THREE.Group,
     0.14 * listening - 0.22 * clap, -0.08 - 0.16 * listening - 0.42 * palm - 0.16 * pickup - 0.24 * mark);
   player.joint("foreL").rotation.set(-0.18 - 1.12 * palm - 0.68 * pickup - 0.92 * mark, 0.65 * palm + 0.3 * clap, 0.16 * palm);
   const socket = player.rightHand;
-  mic.position.set(-socket.position.x, 0, -socket.position.z * 0.55)
+  // The shaft touches the open grip in front of the palm, leaving the wrist visible.
+  if (player.handGrip) {
+    const width=socket.userData.handWidth ?? socket.position.z/0.032;
+    player.gripHand?.("R",0.038);
+    mic.position.set(-0.034*width-0.038-socket.position.x,0,-socket.position.z)
+      .applyQuaternion(handRotation.copy(socket.quaternion).invert());
+  }
+  else mic.position.set(-socket.position.x, 0, -socket.position.z * 0.55)
     .applyQuaternion(handRotation.copy(socket.quaternion).invert());
   player.root.updateMatrixWorld(true);
   mic.getWorldPosition(grip);
   mouth.set(0.04, player.height * 0.83, 0.18);
   player.root.localToWorld(mouth);
   direction.subVectors(mouth, grip).normalize();
+  // A shaft along the hand's breadth stays beside the palm, with both handle ends exposed.
+  if(player.handGrip) direction.set(0,0,1).transformDirection(fore.matrixWorld);
   shaftRotation.setFromUnitVectors(shaftUp, direction);
   socket.getWorldQuaternion(handRotation).invert();
-  shaftRotation.slerp(restingMicRotation, 1 - hand);
+  if(!player.handGrip) shaftRotation.slerp(restingMicRotation,1-hand);
   mic.quaternion.copy(handRotation.multiply(shaftRotation));
 }
 
@@ -153,15 +162,23 @@ export function addKaraokeBooth(room: THREE.Group, colliders: Colliders) {
 
 type StageShot = NonNullable<CameraRig["stage"]>;
 
-export function karaokeShot(aspect: number, audience = false): StageShot {
+export function karaokePreviewShot(): StageShot {
+  return { pos: new THREE.Vector3(2.9, 1.86, 4.72), look: new THREE.Vector3(5.82, 1.12, 2.6), fov: 54, rate: 18 };
+}
+
+export function karaokeShot(aspect: number, audience = false, readerBeside = false): StageShot {
   const shot = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 43, rate: 18 };
-  aimKaraokeShot(shot, aspect, audience);
+  aimKaraokeShot(shot, aspect, audience, undefined, readerBeside);
   return shot;
 }
 
-export function aimKaraokeShot(shot: StageShot, aspect: number, audience: boolean, finish?: GameCharacter) {
+export function aimKaraokeShot(shot: StageShot, aspect: number, audience: boolean, finish?: GameCharacter, readerBeside = false) {
   const portrait = aspect < 0.9;
-  if (finish) {
+  if (readerBeside) {
+    shot.pos.set(2.14, 1.57, 3.04);
+    shot.look.set(KARAOKE_MARK.x, 0.89, KARAOKE_MARK.z);
+    shot.fov = 43;
+  } else if (finish) {
     shot.pos.set(0.15, 1.72, 3.48);
     shot.look.set((KARAOKE_MARK.x + finish.root.position.x) / 2, 0.95, (KARAOKE_MARK.z + finish.root.position.z) / 2);
     shot.fov = 48;

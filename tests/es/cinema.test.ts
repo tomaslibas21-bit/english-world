@@ -561,6 +561,7 @@ describe("the museum cinema", () => {
     }
     useCinema.setState({ title: false, paused: true });
     expect(L("karaoke:Tęsti")).toBe(lt ? "Tęsti" : "Resume");
+    useStore.setState(({ settings }) => ({ settings: { ...settings, ltNatural: true } }));
     for (const side of [-1, 1] as const) {
       const call = poolCalls[side === -1 ? "left" : "right"];
       useCinema.setState({ paused: false, target: { id: "catch", x: 195, y: 100,
@@ -804,7 +805,9 @@ describe("the museum floor", () => {
 
     const seen: boolean[] = [];
     const game = {
-      rides: {}, quests: {}, rig: { mode: "talk" }, talkSpeaker: { id: "ben" }, screenW: 1280,
+      rides: {}, quests: {}, rig: { mode: "talk", cam: { position: new THREE.Vector3() } },
+      town: { boards: { update: vi.fn() } }, player: { root: new THREE.Group() },
+      talkSpeaker: { id: "ben" }, screenW: 1280,
       zone: { id: room.id, interior: room, group: room.group },
       renderer: { render: () => seen.push(plaque.visible) }, presentWorld: vi.fn(),
     };

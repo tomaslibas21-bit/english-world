@@ -1,3 +1,4 @@
+import { normalizeLearnerName } from "../state/learnerName";
 import { BackpackTool } from "./BackpackTool";
 // The light mode (no 3D town): the situation list is the home screen, and a tap starts the conversation
 // at once. Face-to-face conversations show their illustrated pictures (SceneBackdrop); calls, and
@@ -98,6 +99,7 @@ function LightHome() {
 
 const LightHomeContents = memo(function LightHomeContents() {
   const progress = useStore((s) => s.progress);
+  const name = normalizeLearnerName(progress.profile?.name);
   const byCh = useMemo(() => {
     const m = new Map<number, SituationMeta[]>();
     for (const s of pickerSituations(true)) {
@@ -128,7 +130,7 @@ const LightHomeContents = memo(function LightHomeContents() {
 
         <section className="lh-hello">
           <Skyline className="lh-hello-sky" />
-          <h1>{progress.profile?.name ? L("Labas, {name}!", { name: progress.profile.name }) : L("Labas!")}</h1>
+          <h1>{name ? L("Labas, {name}!", { name }) : L("Labas!")}</h1>
           <p>{L("Pasirink situaciją – pokalbis prasidės iš karto.")}</p>
           <div className="lh-progress">
             <div className="lh-bar" role="progressbar" aria-valuemin={0} aria-valuemax={SITUATIONS.length} aria-valuenow={done} aria-label={L("Įveiktos situacijos")}><i style={{ width: `${(done / SITUATIONS.length) * 100}%` }} /></div>

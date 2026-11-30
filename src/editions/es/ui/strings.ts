@@ -538,6 +538,8 @@ export const STRINGS: Record<string, string> = {
   "Tavo eilė": "Your turn",
   "Po tavo atsakymų pavyzdžiais": "Under your example answers",
   "Vertimas po tavo atsakymų pavyzdžiais": "Translation under your example answers",
+  "Užduoties kalba": "Task language",
+  "Tarimas IPA": "IPA pronunciation",
   "Vertimas": "Meaning",
   "Žinutės": "Messages",
   "Nauja žinutė": "New message",

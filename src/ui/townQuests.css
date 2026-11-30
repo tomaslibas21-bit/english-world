@@ -83,7 +83,38 @@
   border-color: var(--photo-ready); background: var(--photo-ready); color: #332a16;
   box-shadow: inset 0 0 0 1px #8e6e2e, var(--shadow-md);
 }
-.photo-finder-exit { z-index: 2; }
+.photo-target-card .photo-finder-exit { align-self: center; box-shadow: none; }
+.photo-button-copy { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 3px; line-height: 1.08; }
+.photo-button-copy > span { display: grid; align-content: start; text-align: center; }
+.photo-button-copy small { font-size: .77em; font-weight: 600; }
+:is(.photo-target-card, .photo-sheet, .photo-finder-hint) .npc-caption-unit {
+  max-width: 100%; line-height: 1.15; overflow-wrap: anywhere;
+}
+:is(.photo-target-card, .photo-sheet, .photo-finder-hint) .npc-caption-unit .lt { opacity: .82; }
+.photo-finder-hint .nat-pin { pointer-events: auto; }
+.photo-tools-row, .photo-reading-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.photo-tools-row { margin-top: 4px; }
+.photo-reading-tools :is(select, button), .photo-target-card .photo-help {
+  min-block-size: 44px; min-inline-size: 44px; padding: 0 6px;
+  border: 1px solid var(--control-edge); border-radius: 8px;
+  background: var(--panel-solid); color: var(--ink); font: 800 .75rem/1 var(--ui, system-ui);
+  cursor: pointer;
+}
+.photo-reading-tools button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-strong); }
+.photo-reading-tools button:disabled { opacity: .48; cursor: default; }
+.photo-target-card .photo-help { margin-inline-start: auto; }
+.photo-target-card .photo-where {
+  position: relative; margin-top: 6px; padding: 6px 25px 6px 8px; border-radius: 8px;
+  background: var(--accent-soft); color: var(--ink); line-height: 1.15; font-weight: 750;
+}
+.photo-clue-tap {
+  position: absolute; inset: 0; inline-size: 100%; block-size: 100%; text-align: end; padding: 4px;
+  display: flex; align-items: start; justify-content: end; border-radius: inherit;
+  border: 0; background: none; color: var(--accent-strong); cursor: pointer;
+}
+.photo-clue-tap:hover, .photo-clue-tap:focus-visible { box-shadow: inset 0 0 0 1px var(--accent); }
+.photo-clue-text { position: relative; pointer-events: none; }
+.photo-clue-text .nat-pin { position: relative; pointer-events: auto; }
 .photo-finder-hint {
   position: absolute; inset: auto 8px 8px; width: fit-content; max-width: calc(100% - 16px);
   margin: 0 auto; padding: 6px 12px; border-radius: 10px;
@@ -93,33 +124,28 @@
 .photo-finder[data-ready="true"] .photo-finder-hint { color: var(--photo-ready); }
 
 .hud .photo-target-card {
-  z-index: 4; width: min(340px, calc(100vw - 120px));
+  z-index: 4; width: min(365px, calc(100vw - 112px)); overflow: auto;
   background: var(--panel-solid);
 }
 .photo-target-card header { display: flex; align-items: center; gap: 8px; }
-.photo-target-card .photo-placeholder { width: 48px; flex: none; }
+.photo-target-card .photo-placeholder { width: 36px; flex: none; }
 .photo-target-name { flex: 1; min-width: 0; }
-.photo-target-name .en-title { display: block; color: var(--ink-soft); font-size: .88em; }
-.photo-target-card .photo-where { margin-top: 6px; }
-.photo-target-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 6px; }
+.photo-target-name .photo-name-helper { display: block; color: var(--ink-soft); font-size: .88em; }
+.photo-target-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
 .photo-target-card .photo-bearing { flex: none; gap: 8px; white-space: nowrap; }
-.photo-direction { display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px; border-radius: 8px; background: var(--accent-soft); }
-.photo-direction .arrow { width: 26px; height: 26px; flex: none; }
-.photo-target-card .row { margin-top: 5px; }
+.photo-direction { display: grid; place-items: center; flex: 0 0 19px; width: 19px; height: 19px; border-radius: 8px; background: var(--accent-soft); }
+.photo-direction .arrow { width: 15px; height: 15px; flex: none; }
+.photo-target-card .row { margin-top: 4px; }
+.photo-target-card .row:empty { display: none; }
 .photo-target-card .photo-replay { padding: 0; box-shadow: none; }
 .photo-target-card .photo-guide { min-height: 44px; }
 .photo-target-card .photo-progress { color: var(--ink-soft); font-size: .85em; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.photo-target-card .photo-help {
-  flex: none; min-width: 44px; min-height: 44px; padding: 0;
-  border: 1px solid transparent; border-radius: 8px;
-  background: var(--accent-soft); color: var(--accent); cursor: pointer; font: inherit; font-weight: 900;
-}
 .photo-target-card .photo-help[aria-expanded="true"] { border-color: var(--accent); }
 .photo-target-card .photo-status { margin-top: 6px; }
 .photo-target-card .photo-intro { display: grid; gap: 4px; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--control-edge); }
 .photo-target-card[data-phone="true"] .photo-intro { margin-top: 4px; padding-top: 4px; }
-.photo-target-card[data-phone="true"][data-help="true"] .row { display: none; }
-.photo-intro button { justify-self: start; min-height: 44px; }
+.photo-target-card[data-help="true"] .photo-action-row { display: none; }
+.photo-intro > button { justify-self: start; min-height: 44px; }
 .hud:has(.photo-target-card) .minimap {
   position: fixed; z-index: 4;
   top: max(10px, env(safe-area-inset-top)); right: calc(max(10px, env(safe-area-inset-right)) + 54px);
@@ -152,7 +178,7 @@
 }
 .hud:has(.photo-target-card) .objective-notes > .zone-banner {
   position: fixed; top: calc(var(--photo-card-bottom) + 8px); left: var(--card-left); right: auto;
-  width: var(--photo-card-width); max-width: calc(100vw - 120px);
+  width: var(--photo-card-width); max-width: calc(100vw - 112px);
   margin: 0; transform: none; z-index: 4;
 }
 .hud:has(.photo-target-card) .zone-banner h2 { font-size: 1em; }
@@ -173,7 +199,7 @@
 @media (max-width: 600px) and (orientation: portrait) {
   .hud .objective-notes > .photo-target-card {
     width: 100%; max-width: calc(100vw - 120px);
-    max-height: calc(var(--photo-phone-frame-top, max(254px, 30dvh)) - var(--card-top) - 16px);
+    max-height: calc(100dvh - var(--card-top) - var(--photo-chip-clearance, 240px) - 75px);
   }
   .hud:has(.photo-target-card) .objective-notes > .zone-banner {
     top: max(64px, calc(env(safe-area-inset-top) + 56px)); left: auto; right: max(10px, env(safe-area-inset-right));
@@ -186,7 +212,10 @@
   .hud.has-touch:has(.photo-controls) { --photo-chip-bottom: max(8px, env(safe-area-inset-bottom)); }
 }
 @media (orientation: landscape) and (max-height: 520px) {
-  .hud .photo-target-card { max-width: min(46vw, max(165px, calc((100vw - 96dvh) / 2 - 18px))); }
+  .hud .photo-target-card {
+    max-width: min(46vw, max(165px, calc((100vw - 96dvh) / 2 - 18px)));
+    max-height: calc(100dvh - var(--card-top) - var(--photo-chip-clearance, 54px));
+  }
 }
 .photo-backdrop {
   position: fixed;
@@ -275,7 +304,7 @@
 .photo-placeholder { display: grid; place-items: center; background: var(--accent-soft); font-size: 2em; }
 .photo-page[data-found="false"] .photo-placeholder { filter: grayscale(1); opacity: 0.63; }
 .photo-page .btn { justify-self: start; font-size: 0.93em; min-height: 36px; padding: 4px 6px; text-align: left; }
-.photo-page .il { font-size: 1.1em; gap: 3px 5px; }
+.photo-name-helper { display: block; }
 @media (pointer: coarse) {
   .photo-book .photo-page .btn, .photo-book footer .btn { min-width: 44px; min-height: 44px; }
   .photo-book .photo-pages { min-height: 44px; scroll-padding-block: 6px; }
@@ -453,6 +482,11 @@
 .photo-visit { flex: 0 0 auto; min-width: 0; max-height: none; overflow: visible; }
 .photo-visit .phrase-save-row { flex-wrap: wrap; }
 .photo-clue-phrase { grid-column: 1 / -1; grid-row: var(--clue-row-3); min-width: 0; }
-.photo-clue-phrase .npc-caption-unit { white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+.photo-clue-phrase > .phrase-save-row {
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  line-height: 1.2;
+}
 @media (min-width: 901px) { .photo-clue-phrase { grid-row: var(--clue-row-4); } }
 @media (max-width: 600px) and (orientation: portrait) { .photo-clue-phrase { grid-row: var(--clue-row-2); } }

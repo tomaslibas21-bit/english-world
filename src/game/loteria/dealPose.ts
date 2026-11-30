@@ -1,4 +1,5 @@
 import { Quaternion, Vector3, type Object3D } from "three";
+import { CALLER_CARD } from "./location";
 import type { GameCharacter } from "../characters";
 
 export const DEAL_LIFT = 0.16;
@@ -14,17 +15,17 @@ export function dealPoseAt(time: number, dealt: number, named: number, still: bo
 }
 
 export function poseCallerCard(holder: Object3D, home: Vector3, yaw: number, hidden: boolean,
-  { lift, turn }: Pick<ReturnType<typeof dealPoseAt>, "lift" | "turn">) {
+  { lift, turn }: Pick<ReturnType<typeof dealPoseAt>, "lift" | "turn">, inHand = true) {
   const flip = hidden ? Math.PI * (1 - turn) : 0;
   const showing = Math.cos(flip);
-  holder.position.set(home.x - 0.06 * lift, home.y + 0.08 * lift, home.z + 0.02 * lift);
-  holder.rotation.set(-0.14, yaw + flip - 0.14 * lift, 0.11 * lift * showing);
+  holder.position.set(home.x - 0.06 * lift + (inHand ? 0.10 : 0), home.y + 0.08 * lift, home.z + 0.02 * lift - (inHand ? 0.26 : 0));
+  holder.rotation.set(-0.14, yaw + flip - 0.14 * lift - (inHand ? 0.3 : 0), 0.11 * lift * showing);
   return showing;
 }
 
-/** The near lower corner, including the thickness of the card, sits against the palm. */
-export function callerGrip(out: Vector3, showing: number) {
-  return out.set(-0.184 * showing, -0.25, 0.048 * showing);
+/** An open presentation beside the display; fixed in town space so a flip cannot sweep through the hand. */
+export function callerPalm(out: Vector3, weight: number) {
+  return out.set(CALLER_CARD.x-0.33,1.23+0.14*Math.max(0,Math.min(1,weight)),CALLER_CARD.z-0.43);
 }
 
 export class DealArm {
@@ -33,11 +34,22 @@ export class DealArm {
   private elbow = new Vector3();
   private pole = new Vector3();
   private aim = new Quaternion();
+  private normal = new Vector3();
 
-  pose(beto: GameCharacter, holder: Object3D, weight: number, showing: number) {
+  pose(beto: GameCharacter, _holder: Object3D, weight: number, _showing: number) {
+    if (beto.reachHand) {
+      // Keep the entire forearm above the box, including the idle-to-deal blend.
+      callerPalm(this.direction,weight);
+      beto.root.updateWorldMatrix(true,false);
+      this.normal.set(0,0,1).transformDirection(beto.root.matrixWorld);
+      this.pole.set(1,0.1,0).transformDirection(beto.root.matrixWorld);
+      beto.reachHand("R",this.direction,1,false,this.normal,1.19,this.pole);
+      beto.gripHand?.("R",false);
+      return;
+    }
     if (weight <= 0) return;
     const arm = beto.joint("armR"), fore = beto.joint("foreR");
-    const grip = holder.localToWorld(callerGrip(this.grip, showing));
+    const grip = callerPalm(this.grip, weight);
     arm.parent!.worldToLocal(grip).sub(arm.position);
     const upper = fore.position.length(), lower = Math.abs(beto.rightHand.position.y);
     const distance = Math.min(grip.length(), upper + lower - 0.001);

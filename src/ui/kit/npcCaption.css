@@ -16,6 +16,12 @@
   padding: 7px 6px 7px 10px;
   touch-action: manipulation;
 }
+/* The asterisk and save-on-tap area are separate buttons. */
+.npc-caption-text { position: relative; }
+.npc-caption-tap { position: absolute; inset: 0; border-radius: inherit; background: transparent; }
+.npc-caption-text .street-bubble-copy { position: relative; }
+.npc-caption-text .nat-star { pointer-events: auto; z-index: 1; }
+.npc-caption-text:has(.npc-caption-tap:hover) { color: var(--accent-strong); }
 .npc-caption-target { display: block; }
 .npc-caption-target .npc-caption-unit {
   display: inline-flex;
@@ -66,8 +72,6 @@ body:has(.street-bubble[data-chatter], .coach, .toast.tip) .npc-caption-layer[da
 
 .hud .reaction-bubble.npc-caption { display: flex; max-width: min(330px, calc(100vw - 24px)); pointer-events: auto; }
 
-.npc-caption-layer[data-caption-fallback] { z-index: 9; }
-.npc-caption-layer[data-caption-fallback] .npc-caption { pointer-events: none; }
 .inline-npc-caption .npc-caption { box-shadow: none; }
 .street-current .inline-npc-caption { flex: 1; min-width: 0; }
 
@@ -79,3 +83,14 @@ body:has(.street-bubble[data-chatter], .coach, .toast.tip) .npc-caption-layer[da
   .street-current { flex-wrap: wrap; }
   .street-current .inline-npc-caption { flex-basis: 100%; }
 }
+
+.npc-caption-nat { flex: none; margin-inline-end: 4px; }
+.npc-caption .npc-caption-nat .nat-star {
+  position: relative;
+  inset: auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1em;
+}
+.npc-caption .npc-caption-nat .nat-star::before { content: none; }

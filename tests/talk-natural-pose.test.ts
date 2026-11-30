@@ -102,7 +102,7 @@ describe.each([30, 60])("PC conversation rig at %i Hz", (hz) => {
     step(actor, 0.3, hz); step(idle, 0.3, hz);
     const r = actor.naturalRig()!, rest = idle.naturalRig()!;
     const initial = budget(actor);
-    expect(initial.bones).toHaveLength(18);
+    expect(initial.bones).toHaveLength(20);
     expect(initial.meshes.filter((mesh) => mesh instanceof SkinnedMesh)).toHaveLength(1);
     const position = actor.root.position.clone(), head = r.head.quaternion.clone(), body = r.body.position.clone();
     const upper = r.upperR.quaternion.clone(), fore = r.foreR.quaternion.clone();

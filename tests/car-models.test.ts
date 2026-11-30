@@ -150,7 +150,9 @@ describe("car models", () => {
       const batches = ambient.group.children.filter((mesh) => mesh.name.startsWith("traffic-")) as THREE.InstancedMesh[];
       expect(batches).toHaveLength(6);
       for (const car of ambient.traffic) expect(car.mesh.parent).toBe(car.model ? null : ambient.group);
-      expect(batches.every((mesh) => mesh.isInstancedMesh && mesh.material === material)).toBe(true);
+      expect(batches.every((mesh) => mesh.isInstancedMesh
+        && (mesh.material as THREE.MeshLambertMaterial).map === material.map)).toBe(true);
+      expect(new Set(batches.map(({ material: shaded }) => shaded)).size).toBe(1);
       expect(batches.every((mesh) => mesh.count > 0)).toBe(true);
       const paintedCar = ambient.traffic.find((car) => car.kind === "car")!;
       const instancePaint = new THREE.Color(), bodyBatch = paintedCar.batchBody as THREE.InstancedMesh;

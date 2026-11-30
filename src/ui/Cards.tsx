@@ -1,3 +1,4 @@
+import { normalizeLearnerName } from "../state/learnerName";
 import { ContextHint } from "./kit/ContextHint";
 import { dropsPhrase } from "../content/phrase-context";
 // Word popovers save the target or its source sentence. The notebook reviews saved cards helper-first.
@@ -55,7 +56,7 @@ function keepCaps(word: string): boolean {
     for (const n of Object.values(NPCS)) for (const w of n.name.split(/\s+/)) NAMES.add(w.replace(/\.$/, "").toLowerCase());
   }
   const w = word.toLowerCase(), p = useStore.getState().progress.profile;
-  return NAMES.has(w) || (!!p && (w === p.name.trim().toLowerCase() || w === p.surname.trim().toLowerCase()));
+  return NAMES.has(w) || [p?.name, p?.surname].some((name) => normalizeLearnerName(name).toLowerCase().split(/\s+/).includes(w));
 }
 
 export interface PopoverElement extends HTMLElement {

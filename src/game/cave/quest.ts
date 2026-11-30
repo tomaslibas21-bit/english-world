@@ -61,7 +61,7 @@ const allStonesLit = (s: P.CaveSave) => P.CHAMBERS.every((c, i) => P.stonesLit(s
 function starters(): P.Phrase[] {
   const out: P.Phrase[] = [], name = useStore.getState().progress.profile?.name || "Tomas";
   for (const g of ["g_greet", "g_social", "g_yesno", "g_howareyou", "g_clarify"]) for (const it of GLOBAL.hints[g]?.items ?? []) {
-    try { const s = compose(it.s, { name }, { look: () => undefined, formal: false }); out.push({ en: s.en, lt: s.nat }); } catch { /* a phrase that needs more than a name */ }
+    try { const s = compose(it.s, { name }, { look: () => undefined, formal: false }); out.push({ en: s.en, lt: s.nat, s }); } catch { /* a phrase that needs more than a name */ }
   }
   return out;
 }
@@ -304,7 +304,7 @@ export class CaveQuest {
     };
     const phrase = this.phrases.get(stone.id);
     const finishCaption = showNpcCaption({ key: phrase?.id ?? stone.id, situationId: phrase?.id ? P.TREE_SIT : phrase?.sitId ?? "",
-      sentence: phrase?.s ?? plainCaptionSentence(text, phrase?.lt ?? "") });
+      sentence: phrase?.s ?? plainCaptionSentence(text, phrase?.lt ?? ""), listening: true });
     void audio.callFrom(this.voice, 1, text, at, owner.signal).then((said) => {
       if (said) finishCaption?.();
       if (this.calling !== owner) return;
@@ -378,15 +378,21 @@ export class CaveQuest {
     this.playGlyph(opening);
   }
 
+  private caption(opening: GlyphOpening, seconds?: number) {
+    const glyph = useStore.getState().hud.glyph;
+    if (!glyph || glyph.opening !== opening.number) return;
+    const phrase = opening.phrase;
+    return showNpcCaption({ ...glyph.source, key: phrase.id ?? opening.id,
+      sentence: phrase.s ?? plainCaptionSentence(phrase.en, phrase.lt), listening: !glyph.solved }, seconds);
+  }
+
   private playGlyph(opening: GlyphOpening) {
     this.stopCalling();
     this.nextCall = 1.6;
     opening.playback?.abort();
     const playback = opening.playback = new AbortController();
     opening.studyPlayback = !!useStore.getState().hud.glyph?.solved;
-    const phrase = opening.phrase;
-    const finishCaption = showNpcCaption({ key: phrase.id ?? opening.id, situationId: phrase.id ? P.TREE_SIT : phrase.sitId ?? "",
-      sentence: phrase.s ?? plainCaptionSentence(phrase.en, phrase.lt) });
+    const finishCaption = this.caption(opening);
     void audio.play(this.voice, 1, opening.phrase.en, {
       male: this.voice.endsWith("_m"), optional: true, recordingOnly: true, signal: playback.signal,
     }).then((played) => {
@@ -479,6 +485,7 @@ export class CaveQuest {
       p.cave = c;
     });
     this.patch({ solved: true, shown: true, mic: speechSupported() ? "off" : "unsupported" });
+    this.caption(opening, 0);
     this.view.setStone(g.id, true);
     this.view.burst(stone.x, 1.5, stone.z, "#ffd76a");
     const unlocked = gate && !gateWasOpen && P.gateState(gate, save(), SEE_ALL).open ? gate : undefined;

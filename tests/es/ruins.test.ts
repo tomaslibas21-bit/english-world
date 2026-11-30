@@ -180,6 +180,9 @@ describe("the ruins' scenery", () => {
 function plan() {
   FLOORS.length = 0;
   const col = new Colliders();
+  const parts: Part[] = [];
+  ruins(parts, R.x, R.z, undefined, true, undefined, col);
+  for (const [geometry] of parts) geometry.dispose();
   ruinsWalk(col, R.x, R.z);
   const g0 = R.z + RUINS.gate - RUINS.gateHalf, g1 = R.z + RUINS.gate + RUINS.gateHalf;
   col.addBox(WORLD.minX - 1, (g0 - 110) / 2, 2, g0 + 110);
@@ -238,15 +241,16 @@ describe("the ruins' plan", () => {
     expect(nav.path(from[0], from[1], R.x, R.z + RUINS.stairs.top + 0.04)).not.toBeNull();
   });
 
-  it("there is no other way out: every wall is an edge, and the walls close round the lawn", () => {
+  it("the physical walls and terrain limits close the lawn to walking", () => {
     const { col } = plan();
     // (with the gateway shut, nothing beyond the walls is reached from the lawn: not the selva, the sea or the town)
     col.addBox(R.x + RUINS.e + 0.7, R.z + RUINS.gate, 1.4, RUINS.gateHalf * 2);
     const nav = new NavGrid(WORLD.minX - 50, WORLD.minZ, WORLD.maxX, WORLD.maxZ, 1, col);
     expect(nav.path(R.x, R.z + 9, R.x - 6, R.z + 12), "the lawn itself").not.toBeNull();
     for (const [x, z] of [[R.x + RUINS.w - 4, R.z + 10], [R.x, R.z + RUINS.s + 4], [R.x - 6, R.z - 6], [R.x + 6, R.z - 9], [WORLD.minX + 5, R.z + RUINS.gate]]) expect(nav.path(R.x, R.z + 9, x, z), `${x},${z}`).toBeNull();
-    const edges = col.boxes.filter((bx) => bx.tag === "edge");
-    expect(edges.length).toBeGreaterThanOrEqual(10);
+    const tops = col.boxes.flatMap((box) => box.top === undefined ? [] : [box.top]);
+    expect(tops.length).toBeGreaterThan(20);
+    expect(tops.some((top) => top > 1.3 && top < 2.5)).toBe(true);
     // (what one jumps onto is not an edge: the platform, the bench)
     expect(col.boxes.some((bx) => !bx.tag && Math.abs((bx.minX + bx.maxX) / 2 - (R.x + RUINS.platform.x)) < 0.01)).toBe(true);
   });

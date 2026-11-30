@@ -1,3 +1,4 @@
+import { normalizeLearnerName } from "../state/learnerName";
 import { isRuinsChat } from "../content/ruinsChats";
 import { GameExit } from "./kit/GameExit";
 import { isTownQuest } from "../content/townQuests";
@@ -287,8 +288,8 @@ export function Conversation() {
           {L("Rodyti visą tekstą ↓")}
         </button>
         <div className="transcript-tail" hidden>
-          <Interlinear s={lastPartnerSentence(partnerLine.sentence)} lt={settings.lt} ipa={settings.ipa} nat={false}
-            source={{ situationId: sit.id, speakerId: partnerLine.npc }} />
+          <Interlinear s={lastPartnerSentence(partnerLine.sentence)} lt={settings.lt} ipa={settings.ipa} nat={false} natTip
+            sourceSentence={partnerLine.sentence} source={{ situationId: sit.id, speakerId: partnerLine.npc }} />
         </div>
       </div>
     : undefined;
@@ -885,7 +886,7 @@ function PhoneCallHeader() {
 /** The participant strip for video calls and the light mode's call screen. */
 function CallStrip({ sit }: { sit: SituationDef }) {
   const conv = useStore((s) => s.conv);
-  const profile = useStore((s) => s.progress.profile);
+  const name = useStore((s) => normalizeLearnerName(s.progress.profile?.name)) || L("Tu");
   const ended = conv.phase === "ended";
   const clock = <CallClock ended={ended} />;
   const speakingNpc = conv.transcript.find((l) => l.id === conv.speaking)?.npc;
@@ -903,8 +904,8 @@ function CallStrip({ sit }: { sit: SituationDef }) {
         </div>
       ))}
       <div className={"tile you" + (listening ? " talking" : "")}>
-        <span className="face" style={{ background: "#1f6f78" }}>{(profile?.name ?? L("Tu")).charAt(0)}</span>
-        <span className="nm">{profile?.name ?? L("Tu")}</span>
+        <span className="face" style={{ background: "#1f6f78" }}>{[...name][0]}</span>
+        <span className="nm">{name}</span>
       </div>
       {clock}
     </div>
@@ -921,6 +922,8 @@ function optionEntities(sit: SituationDef, options?: string | string[]): EntityD
 
 function Line({ l, speaking, lt, ipa, nat, animateMatch, footer }: { l: TranscriptLine; speaking: boolean; lt: boolean; ipa: boolean; nat: boolean; animateMatch: boolean; footer?: ReactNode }) {
   const situationId = useStore((s) => s.conv.sitId);
+  const sayLt = useStore((s) => s.settings.sayLt);
+  const sayIpa = useStore((s) => s.settings.sayIpa);
   if (l.who === "npc" && l.sentence) {
     const npc = NPCS[l.npc!];
     const replay = (slow: boolean) => void replayNpc([l], slow);
@@ -951,7 +954,9 @@ function Line({ l, speaking, lt, ipa, nat, animateMatch, footer }: { l: Transcri
       <div className={"msg you" + appearance}>
         <div className="bubble">
           {l.via && <Via via={l.via} />}
-          <span lang={TL}>{clarify ? Lx("„{heard}“", { heard: l.text }) : l.text}</span>
+          {l.sentence?.units.length && (sayLt || sayIpa)
+            ? <Interlinear s={l.sentence} source={{ situationId }} lt={sayLt} ipa={sayIpa} compactNat />
+            : <span lang={TL}>{clarify ? Lx("„{heard}“", { heard: l.text }) : l.text}</span>}
           {accepted && <span className={"ok" + (animateMatch ? " appear" : "")}><Icon name="check" size={matched ? 24 : 14} strokeWidth={2.5} label={L("Suprasta")} /></span>}
           {retry && <Icon name="restart" size={17} className="retry-mark" label={L("Bandyti dar")} />}
         </div>

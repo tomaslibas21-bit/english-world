@@ -1,61 +1,56 @@
-import { ROAD_EDITION } from "../../content/road";
+import { ROAD_EDGES, ROAD_EDITION, type RoadEdge } from "../../content/road";
 import type { Object3D, WebGLRenderer } from "three";
 import type { ModeHost } from "../kit/host";
 import type { GameMode, ModeFrame, ModeInput } from "../kit/modes";
 import type { Controls } from "../rides/drive";
 import type { Ride } from "../rides/Rides";
 import type { SpeedFeel } from "../rides/speedFeel";
-import { SIDEWALK, WORLD } from "../world/layout";
-import { CREST_DISTANCE, exitCoordinates, roadCenter } from "../world/roadExit";
+import { SIDEWALK } from "../world/layout";
+import { CREST_DISTANCE, exitCoordinates, frameFor, roadCenter } from "../world/roadExit";
 import type { RoadEnvironment } from "./view";
 import { useRoad } from "./store";
 import type { PreparedRoad, RoadMode } from "./mode";
 import type { PlayWay } from "./save";
 import type { RoadOpening } from "./track";
 
-export type WalkEdge = { x: number; z: number; inward: number };
+export type WalkEdge = { x: number; z: number; inward: number; exit: RoadEdge };
 /** Where the town camera looks on the way out: the road's bend this far past the crest (m). */
 const CREST_AIM = 40;
 export interface RoadHost extends ModeHost {
   cabinetAvailable(): boolean;
   environment(): RoadEnvironment;
-  roadOpening(): RoadOpening | undefined;
-  roadSign(): Object3D | undefined;
+  roadOpening(edge: RoadEdge): RoadOpening | undefined;
+  roadSign(edge: RoadEdge): Object3D | undefined;
   viewport(): { width: number; height: number };
   approach(approaching: boolean): void;
   holdTownPose(): void;
   clearTownHud(): void;
   speedFeel(acquire?: () => boolean): SpeedFeel | undefined;
-  returnCar(car: Ride, onFoot: boolean): void;
+  returnCar(car: Ride, onFoot: boolean, edge: RoadEdge): void;
   deferLift(): void;
 }
 
 export function walkEdge(x: number, z: number, vx: number, vz: number): WalkEdge | undefined {
-  if (!ROAD_EDITION.walkAnywhere) {
-    const edge = ROAD_EDITION.edge;
-    const nx = Math.sin(edge.outward), nz = Math.cos(edge.outward);
-    const across = (x - edge.x) * nz - (z - edge.z) * nx;
-    const along = (x - edge.x) * nx + (z - edge.z) * nz;
-    if (Math.abs(across) <= edge.width / 2 + SIDEWALK && along >= 0 && nx * vx + nz * vz > 0.4) {
-      return { x, z, inward: edge.outward + Math.PI };
-    }
-    return;
+  for (const exit of ROAD_EDGES) {
+    const { s, x: across } = exitCoordinates(x, z, exit);
+    const { nx, nz } = frameFor(exit);
+    if (s >= -CREST_DISTANCE && s <= -CREST_DISTANCE + 5 && Math.abs(across) <= exit.width / 2 + SIDEWALK
+      && nx * vx + nz * vz > 0.4) return { x, z, inward: exit.outward + Math.PI, exit };
   }
-  if (x <= WORLD.minX + 0.55 && vx < -0.4) return { x, z, inward: Math.PI / 2 };
-  if (x >= WORLD.maxX - 0.55 && vx > 0.4) return { x, z, inward: -Math.PI / 2 };
-  if (z >= WORLD.maxZ - 0.55 && vz > 0.4) return { x, z, inward: Math.PI };
 }
 
-export function leavingByRoad(ride: Ride) {
-  const { x, z, width, outward } = ROAD_EDITION.edge;
+function drivingExit(ride: Ride, reach: number) {
+  if (ride.kind !== "car" || ride.m.speed <= 1) return;
   const m = ride.m;
-  const nx = Math.sin(outward), nz = Math.cos(outward), dx = m.x - x, dz = m.z - z;
-  const heading = Math.cos(m.heading - outward);
-  const nose = dx * nx + dz * nz + m.spec.half * heading;
-  const across = dx * nz - dz * nx;
-  return ride.kind === "car" && nose >= 0 && Math.abs(across) < width / 2 - m.spec.wide
-    && m.speed > 1 && heading > 0.75;
+  return ROAD_EDGES.find((edge) => {
+    const { s, x } = exitCoordinates(m.x, m.z, edge);
+    const heading = Math.cos(m.heading - edge.outward);
+    const nose = s + CREST_DISTANCE + m.spec.half * heading;
+    return nose >= -reach && s <= 2 && Math.abs(x) < edge.width / 2 - m.spec.wide && heading > 0.75;
+  });
 }
+
+export const leavingByRoad = (ride: Ride) => !!drivingExit(ride, 0);
 
 export class RoadEntry implements GameMode {
   readonly id = "road";
@@ -64,8 +59,11 @@ export class RoadEntry implements GameMode {
   private pending: object | null = null;
   private mode?: RoadMode;
   private edge?: WalkEdge;
-  private nextLift = 0;
+  private readonly nextLift = new Map<string, number>();
   private aboard?: Ride;
+  private preparedExit = ROAD_EDITION.edge;
+  private stripExit?: RoadEdge;
+  private lastExit = ROAD_EDITION.edge;
   private request?: object;
   private prepared?: PreparedRoad;
   private failed = false;
@@ -87,14 +85,16 @@ export class RoadEntry implements GameMode {
     if (this.padDriving) return this.mode?.padTick(input, pressed, released, dt, direction, held);
   }
   get inStrip() { return this.onStrip; }
+  get admittedExit() { return this.stripExit; }
   /** Town yaw (rad) toward the bend past the crest while the car heads out, 0 elsewhere (Game eases it, phones only). */
   get crestAim() { return this.aim; }
   leaveStrip() { this.cancelPreparation(); }
   get modal() { return !!this.pending; }
 
-  prefetch(car: Ride) {
+  prefetch(car: Ride, exit = ROAD_EDITION.edge) {
     this.cancelPreparation();
     this.aboard = car;
+    this.preparedExit = exit;
     const request = this.request = {};
     const retry = this.retryUrl;
     if (retry) retry.searchParams.set("road-retry", String(this.host.time()));
@@ -109,7 +109,7 @@ export class RoadEntry implements GameMode {
     }).then(async ({ RoadMode: Mode, prepareRoad }) => {
       if (this.request !== request) return;
       this.retryUrl = undefined;
-      const prepared = await prepareRoad(this.host, car);
+      const prepared = await prepareRoad(this.host, car, exit);
       if (this.request !== request) { prepared.dispose(); return; }
       this.mode ??= new Mode(this.host);
       this.prepared = prepared;
@@ -125,6 +125,7 @@ export class RoadEntry implements GameMode {
     this.aboard = undefined;
     this.prepared?.dispose();
     this.prepared = undefined;
+    this.stripExit = undefined;
     this.failed = this.onStrip = this.outwardIntent = this.warm = false;
     this.aim = 0;
     this.host.approach(false);
@@ -146,36 +147,47 @@ export class RoadEntry implements GameMode {
 
   openEdge(car: Ride, controls: Controls) {
     if (car !== this.aboard || this.active) { this.aim = 0; return; }
-    const m = car.m, { s, x } = exitCoordinates(m.x, m.z);
-    const facingOut = Math.cos(m.heading - ROAD_EDITION.edge.outward) > 0.75;
-    const reversing = controls.throttle < -0.05 || m.speed < -0.1;
-    if (s < -CREST_DISTANCE - m.spec.half - 0.5) this.onStrip = this.outwardIntent = false;
-    const headingOut = facingOut && !reversing;
-    const approaching = headingOut && (this.onStrip || (m.speed > 1 && s > -CREST_DISTANCE - 30
-      && Math.abs(x) < ROAD_EDITION.edge.width / 2 - m.spec.wide));
+    const m = car.m;
+    const exit = this.stripExit ?? drivingExit(car, 36);
+    if (!exit) {
+      this.host.approach(false);
+      this.aim = 0;
+      return;
+    }
+    if (this.preparedExit !== exit) this.prefetch(car, exit);
+    const { s, x } = exitCoordinates(m.x, m.z, exit);
+    if (s < -CREST_DISTANCE - m.spec.half - 0.5) {
+      this.stripExit = undefined;
+      this.onStrip = this.outwardIntent = false;
+    }
+    const headingOut = Math.cos(m.heading - exit.outward) > 0.75 && controls.throttle >= -0.05 && m.speed >= -0.1;
+    const approaching = headingOut && (this.onStrip || (m.speed > 1 && Math.abs(x) < exit.width / 2 - m.spec.wide));
     this.host.approach(approaching);
     // Exit +x is a smaller town yaw. Turn in over the strip so the crest frame shows the far side of the bend.
     const k = Math.min(1, Math.max(0, (s + CREST_DISTANCE + 10) / (CREST_DISTANCE - 4)));
     this.aim = approaching ? -Math.atan2(roadCenter(CREST_AIM) - x, CREST_AIM - s) * k * k * (3 - 2 * k) : 0;
-    if (headingOut && this.host.canStart() && leavingByRoad(car)) {
-      if (!this.onStrip && (this.failed || this.prepared?.failed)) this.prefetch(car);
+    if (headingOut && this.host.canStart() && drivingExit(car, 0) === exit) {
+      if (!this.onStrip && (this.failed || this.prepared?.failed)) this.prefetch(car, exit);
+      this.stripExit = exit;
+      this.lastExit = exit;
       this.onStrip = this.outwardIntent = true;
     } else if (!headingOut) this.outwardIntent = false;
-    if (!this.onStrip) return;
+    if (!this.stripExit) return;
     // Keep the corridor open when backing out. Only outward travel waits at the crest.
     const ready = !!this.prepared?.ready;
     const speedLimit = ready || !headingOut || s < -12 ? Infinity : car.m.spec.max * Math.sqrt(Math.max(0, -s / 12));
-    return { speedLimit };
+    return { speedLimit, exit: this.stripExit };
   }
 
   shouldStart(car: Ride) {
-    return this.onStrip && this.outwardIntent && car === this.aboard && !!this.prepared?.ready
-      && exitCoordinates(car.m.x, car.m.z).s >= -0.001;
+    return !!this.stripExit && this.outwardIntent && car === this.aboard && !!this.prepared?.ready
+      && exitCoordinates(car.m.x, car.m.z, this.stripExit).s >= -0.001;
   }
 
   offer(edge: WalkEdge) {
-    if (this.host.time() < this.nextLift) return false;
+    if (this.host.time() < (this.nextLift.get(edge.exit.id) ?? 0)) return false;
     this.edge = edge;
+    this.lastExit = edge.exit;
     return true;
   }
 
@@ -201,7 +213,7 @@ export class RoadEntry implements GameMode {
     } else {
       if (!edge) return false;
       this.edge = undefined;
-      this.nextLift = this.host.time() + 60;
+      this.deferLift();
     }
     const pending = this.pending = {};
     const load = this.mode ? Promise.resolve(this.mode) : Promise.all([import("./mode"), import("../../ui/roadOverlay").then(({ preloadRoadOverlay }) => preloadRoadOverlay())])
@@ -235,12 +247,12 @@ export class RoadEntry implements GameMode {
   render(renderer: WebGLRenderer, w: number, h: number) { return this.mode?.render(renderer, w, h) ?? false; }
   debug() {
     const ride = this.host.rides.riding;
-    const position = ride?.kind === "car" ? exitCoordinates(ride.m.x, ride.m.z) : undefined;
+    const position = ride?.kind === "car" ? exitCoordinates(ride.m.x, ride.m.z, this.stripExit ?? this.preparedExit) : undefined;
     return { phase: this.pending ? "loading" : "town", ...this.mode?.debug(),
       requested: !!this.request || this.warm, ready: !!this.prepared?.ready || this.warm,
       onStrip: this.onStrip, outwardIntent: this.outwardIntent, exitDistance: position && position.s + CREST_DISTANCE,
       townCar: ride?.kind === "car" ? { x: ride.m.x, z: ride.m.z, speed: ride.m.speed } : undefined,
-      exit: ROAD_EDITION.edge };
+      exit: this.lastExit, exits: ROAD_EDGES };
   }
   steer(lane: number) { this.mode?.steer(lane); }
   previewOptions(options?: readonly string[]) { this.mode?.previewOptions(options); }
@@ -248,7 +260,7 @@ export class RoadEntry implements GameMode {
   forceGate(correct: boolean) { return this.mode?.forceGate(correct) ?? false; }
   jumpTimer(seconds = 150) { this.mode?.jumpTimer(seconds); }
 
-  deferLift() { this.nextLift = this.host.time() + 60; }
+  deferLift() { this.nextLift.set(this.lastExit.id, this.host.time() + 60); }
 
   exit(immediate: boolean) {
     if (this.pending) useRoad.setState({ loadingCabinet: false });

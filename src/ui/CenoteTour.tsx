@@ -1,17 +1,19 @@
 import { useCallback, useRef, useState } from "react";
 import { speechSupported } from "../convo/speech";
 import { useCenoteTour } from "../game/cenoteTour/store";
+import { useStore } from "../state/store";
 import { game } from "../game/gameRef";
 import { HL, L, TL } from "./i18n";
 import { Icon } from "./icons";
 import { InlineNpcCaption } from "./kit/InlineNpcCaption";
-import { GlossLine } from "./kit/GlossLine";
+import { GlossChoice, GlossLine } from "./kit/GlossLine";
 import "./cenoteTour.css";
 
 const act = (name: string, value: string | boolean) => game?.modeAction("cenote-tour", name, value);
 
 export default function CenoteTour({ touch }: { touch: boolean }) {
   const { line, choices, mic, micOn, answer, looking } = useCenoteTour();
+  const answerGloss = useStore((s) => s.settings.sayLt);
   const drag = useRef<{ pointer: number; x: number } | null>(null);
   const resetDrag = useCallback((node: HTMLDivElement | null) => { if (!node) drag.current = null; }, []);
   const [natural, setNatural] = useState(false);
@@ -57,14 +59,13 @@ export default function CenoteTour({ touch }: { touch: boolean }) {
         <InlineNpcCaption key={line.key} line={{ ...line, situationId: line.source?.situationId ?? "x14-cenote" }} />
       </div>
       {answer && <div data-line={answer.key} data-speaker="learner" className="cenote-tour-answer">
-        <GlossLine sentence={answer.sentence} compact={natural} gloss interactive={false} />
+        <GlossLine sentence={answer.sentence} compact={natural} gloss={answerGloss || natural} />
       </div>}
       {!!choices.length && <div className="cenote-tour-choices">
-        {choices.map(({ key, sentence }, i) => <button type="button" key={key} data-action="choose" data-line={key}
-          onClick={() => act("choose", key)}>
+        {choices.map(({ key, sentence }, i) => <GlossChoice key={key} data-action="choose" data-line={key} sentence={sentence} compact={natural}
+          gloss={answerGloss || natural} onClick={() => act("choose", key)}>
           {!touch && <kbd>{i + 1}</kbd>}
-          <span><GlossLine sentence={sentence} compact gloss /></span>
-        </button>)}
+        </GlossChoice>)}
       </div>}
     </section>}
   </>;

@@ -1,7 +1,9 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { audioKey } from "../../src/audio-key";
 import { SITUATION_BY_ID } from "../../src/content/situations";
 import { loadSituation } from "../../src/content/situations/catalog";
 import { keepsakeFor } from "../../src/content/keepsakes";
@@ -12,10 +14,11 @@ import { npcVoice } from "../../src/content/voices";
 import { GLOBAL } from "../../src/content/global";
 import { learnerLabel } from "../../src/content/learner";
 import { Conversation } from "../../src/convo/dialogue";
-import { setVariety, type Variety } from "../../src/convo/compose";
+import { setVariety, variety, type Variety } from "../../src/convo/compose";
 import { ipaForSentence } from "../../src/convo/ipa";
 import { EDITION } from "../../src/edition";
 import { CocosShow } from "../../src/game/cocosShow";
+import { AudioSystem } from "../../src/game/audio";
 import { Game } from "../../src/game/Game";
 import { KeepsakeInHand } from "../../src/game/keepsake";
 import { CameraRig } from "../../src/game/camera";
@@ -29,11 +32,33 @@ import { THEME } from "../../src/game/world/theme";
 import { buildTownFixture } from "./town-fixture";
 import { x16NatCases } from "./x16-nat";
 import { Interlinear } from "../../src/ui/Interlinear";
-import { natMatchesGloss, natSaysMore } from "../../src/ui/natTip";
+import { loadStories, StoryPlayer, storySteps } from "../../src/ui/sceneStoryCore";
+import { hasNaturalTip } from "../../src/ui/natTip";
 import { phraseHelper } from "../../src/ui/kit/phraseLine";
 import { sentenceInput } from "../../src/state/cards";
 
 const id = "x16-cocos";
+
+it.each([
+  ["default", "a656927bbc0f"], ["neutral", "ac678c0fc0be"], ["spain", "ac678c0fc0be"],
+] as const)("plays the third coconut intro in Spanish and the helper language (%s)", async (accent, targetKey) => {
+  const audio = new AudioSystem();
+  audio.manifest = JSON.parse(readFileSync("public/audio-es/manifest.json", "utf8"));
+  const played: string[] = [];
+  const player = new StoryPlayer({
+    hasClip: audio.hasClip.bind(audio),
+    play: async (voice, speed, text) => { played.push(audioKey(voice, speed, text)); return true; },
+    stop: () => {},
+  }, () => {});
+  const previous = variety();
+  try {
+    setVariety(accent);
+    await player.play(storySteps((await loadStories())[id], "both", "f", 2), false);
+  } finally {
+    setVariety(previous);
+  }
+  expect(played).toEqual([targetKey, EDITION.helper === "lt" ? "c97d42969458" : "257a6dd2733b"]);
+});
 
 it("retains natural translations on every x16 caption, model, intro and saved street phrase", async () => {
   const cases = await x16NatCases();
@@ -49,7 +74,7 @@ it("retains natural translations on every x16 caption, model, intro and saved st
     // Street twins use the whole-sentence translation, without an interlinear/star.
     if (!s.units.length) { expect(row.surface, at).toBe("street"); continue; }
     const compactNat = row.surface === "model";
-    const star = compactNat ? !natMatchesGloss(s) : natSaysMore(s);
+    const star = hasNaturalTip(s);
     const html = renderToStaticMarkup(createElement(Interlinear, { s, lt: true, ipa: false, nat: false, natTip: true, compactNat }));
     const naturalText = renderToStaticMarkup(createElement("span", null, s.nat)).slice(6, -7);
     const tip = html.match(/<span[^>]*role="tooltip"[^>]*>([\s\S]*?)<\/span>/)?.[1];

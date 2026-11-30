@@ -1,3 +1,4 @@
+import { steeringHands } from "./handPose";
 // What one can drive in the town: convertibles parked at the curb with their owners lounging in them, and a small
 // boat at the pier (world/rides.ts says which and where). Walk up and take one: the owners hop out with a laugh and a
 // word and stand by; drive off; get out anywhere and the car stays there; after a while its owners stroll back to it,
@@ -18,7 +19,8 @@ import { RIDE_OWNERS, RIDE_SHOUTS, type RideOwner, type RideLine } from "../../c
 import { rideVoice, shoutVoice } from "../../content/voices";
 import { BAY, DECKS, POOLS, SEA_LEVEL, SHORE, bayHold, floorY, waterY } from "../water";
 import { Drivable, Motion, CAR, BOAT, BAY_EDGE, CAR_REACH, aheadIn, aheadOnArc, bayTurn, pushOutOfBox, shoreSpeed, type BodyCircle, type Controls, type MotionImpact } from "./drive";
-import { exitCoordinates, exitHeight, onExitAsphalt, exitToTown } from "../world/roadExit";
+import type { RoadEdge } from "../../content/road";
+import { exitCoordinates, exitHeight, onExitAsphalt, frameFor } from "../world/roadExit";
 import { settleRoadExit, townAsphalt, townGround } from "./ground";
 import { convertibleGeometry, motorboatGeometry, motorboatWaterMask, buoysGeometry, CAR_SEATS, BOAT_SEATS } from "./shapes";
 import type { CarWaterAdapter, CarWaterRecovery, CarWaterFoot } from "./carWaterRecovery";
@@ -51,7 +53,7 @@ export interface RideHost {
   stuck(): void;
   /** The boat lies with its bow on the shallows and is still being driven at the beach: a word about backing off. */
   aground(): void;
-  openRoad?(car: Ride, controls: Controls): { speedLimit: number } | undefined;
+  openRoad?(car: Ride, controls: Controls): { speedLimit: number; exit: RoadEdge } | undefined;
   openSea?(ride: Ride): boolean;
   /** It has stood a while behind someone who is not going anywhere: a word about going round them. */
   waiting(): void;
@@ -387,6 +389,7 @@ export class Rides {
     this.stopForWater(r);
     this.hideRider(false);
     const pl = this.host.player;
+    pl.handTargets = undefined; pl.handSurface = undefined;
     pl.busy = null; pl.recline = 0; pl.steer = 0; pl.lift = 0; pl.tuck = 0;
     pl.setAnim("idle");
     this.riding = null;
@@ -645,6 +648,7 @@ export class Rides {
     player.root.rotation.set(0, r.m.heading, 0);
     player.steer = r.m.steer;
     player.update(0);
+    steeringHands(player, r.mesh, "boat", r.m.steer);
   }
 
   // ---------------------------------------------------------------------------------------------- places
@@ -1161,7 +1165,7 @@ export class Rides {
     contact.x = x; contact.z = z; contact.dx = dx; contact.dz = dz;
   }
 
-  private onRoadStrip = false;
+  private onRoadStrip?: RoadEdge;
 
   private readonly settleCar = (p: { x: number; z: number }, rad: number, circle: BodyCircle) => {
     const host = this.host;
@@ -1171,7 +1175,7 @@ export class Rides {
     this.contacts[circle].target = null;
     if (this.reportCrash) this.recordContact(circle, null, p.x, p.z, p.x - x, p.z - z);
     x = p.x; z = p.z;
-    host.colliders.resolve(_v.set(x, 0, z), rad, false, this.onRoadStrip, !!this.waterGround);
+    host.colliders.resolve(_v.set(x, 0, z), rad, false, !!this.onRoadStrip, !!this.waterGround, !!this.onRoadStrip);
     p.x = _v.x; p.z = _v.z;
     if (this.reportCrash) this.recordContact(circle, "town", p.x, p.z, p.x - x, p.z - z);
     for (const o of this.solidVehicles()) if (o !== this.settlingCar && o.kind === "car") {
@@ -1250,9 +1254,9 @@ export class Rides {
     const was = m.speed, x0 = m.x, z0 = m.z, h0 = m.heading, near0 = this.peopleGap(m.spec, m.x, m.z, m.heading);
     const approach = host.openRoad?.(r, c);
     if (approach) m.limit(approach.speedLimit, 18, dt);
-    m.step(dt, c, gap, this.asphalt.has(m.x, m.z) || (!!approach && onExitAsphalt(m.x, m.z)), care, water?.settings(c));
+    m.step(dt, c, gap, this.asphalt.has(m.x, m.z) || (onExitAsphalt(m.x, m.z)), care, water?.settings(c));
     const strip = approach ?? host.openRoad?.(r, c);
-    this.onRoadStrip = !!strip;
+    this.onRoadStrip = strip?.exit;
     this.settlingCar = r;
     this.reportCrash = !this.rescuing && (host.allowsCrashes?.() ?? true) && host.outdoors();
     const vx = this.reportCrash ? m.vx : 0, vz = this.reportCrash ? m.vz : 0;
@@ -1263,7 +1267,7 @@ export class Rides {
     const rail = beforeRail ?? (this.waterGround ? water?.railContact(r) : undefined);
     const blockedWater = this.waterGround ? !water!.hullsClear(r) : guarded && !strip && this.poolHazard(r);
     this.waterGround = undefined;
-    this.onRoadStrip = false;
+    this.onRoadStrip = undefined;
     if (rail || blockedWater) {
       m.set(x0, z0, h0);
       if (rail && this.reportCrash) {
@@ -1273,9 +1277,9 @@ export class Rides {
       }
     }
     if (strip) {
-      const { s, x } = exitCoordinates(m.x, m.z);
+      const { s, x } = exitCoordinates(m.x, m.z, strip.exit);
       if (s >= 0) {
-        _v.set(x, 0, 0).applyMatrix4(exitToTown);
+        _v.set(x, 0, 0).applyMatrix4(frameFor(strip.exit).toTown);
         m.x = _v.x; m.z = _v.z;
         if (strip.speedLimit < Infinity) { m.speed = 0; m.slip = 0; }
       }
@@ -1298,11 +1302,12 @@ export class Rides {
         const length = Math.sqrt(push);
         const nx = dx / length, nz = dz / length;
         const traffic = target !== "town" && "dir" in target;
-        const trafficVelocity = traffic ? target.speed * target.dir : 0;
+        const trafficVx = traffic ? target.speed * Math.sin(target.mesh.rotation.y) : 0;
+        const trafficVz = traffic ? target.speed * Math.cos(target.mesh.rotation.y) : 0;
         if (traffic || Math.abs(hit.nx - nx) + Math.abs(hit.nz - nz) > 1e-4) {
-          hit.into = (trafficVelocity - vx) * nx - vz * nz;
+          hit.into = (trafficVx - vx) * nx + (trafficVz - vz) * nz;
         }
-        hit.scrape = THREE.MathUtils.clamp(((vx - trafficVelocity) * nz - vz * nx) / 4, -1, 1);
+        hit.scrape = THREE.MathUtils.clamp(((vx - trafficVx) * nz - (vz - trafficVz) * nx) / 4, -1, 1);
         hit.nx = nx; hit.nz = nz;
         hit.x = x - nx * m.spec.wide; hit.z = z - nz * m.spec.wide;
         this.crashEffects.impact(r, target, hit);

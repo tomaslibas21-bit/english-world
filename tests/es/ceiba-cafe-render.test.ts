@@ -57,7 +57,7 @@ it("keeps Café La Ceiba daylight and the counter within the blocks render budge
     const anchors = talkRoomAnchors(cafe.id, group);
     expect(anchors.menu?.toArray()).toEqual([-3.6, 2.75, -5.8]);
     expect(anchors.handoff?.toArray()).toEqual([-2, 1.08, -3.2]);
-    expect(cafe.npcs.find(({ npc }) => npc === "mia")).toMatchObject({ x: -1.2, z: -4.2, ax: -1.2, az: -2.05 });
+    expect(cafe.npcs.find(({ npc }) => npc === "mia")).toMatchObject({ x: -0.15, z: -4.2, ax: -0.15, az: -2.05 });
     const eye = new THREE.Vector3(0, 1.6, cafe.exit.z);
     for (const [key, height, cx, cy, w, h] of [
       ["SUNNY CUP · DRINKS", 750, -2.35, 3.15, 4, 3.2],
@@ -130,9 +130,9 @@ it("keeps Café La Ceiba daylight and the counter within the blocks render budge
     expect(cast).toBeInstanceOf(THREE.Mesh);
     const castSize = renderSize(cast);
     expect(castSize.triangles).toBeLessThanOrEqual(976);
-    expect(cafe.colliders.boxes).toContainEqual({
+    expect(cafe.colliders.boxes).toContainEqual(expect.objectContaining({
       minX: -2 - 7 / 2, maxX: -2 + 7 / 2, minZ: -3.2 - 1.1 / 2, maxZ: -3.2 + 1.1 / 2, tag: "counter",
-    });
+    }));
     group.updateMatrixWorld(true);
     const hitFace = (mesh: THREE.Mesh, origin: [number, number, number], direction: [number, number, number], color: string) => {
       const [hit] = new THREE.Raycaster(new THREE.Vector3(...origin), new THREE.Vector3(...direction)).intersectObject(mesh, false);

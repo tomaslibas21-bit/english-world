@@ -10,7 +10,7 @@ import type { Colliders } from "./world/util";
 
 const bounds = TOWN_FIELD_BOUNDS;
 export const TOWN_COLLISION_FORMAT = {
-  version: 1, edition: EDITION.id, style: "blocks", byteOrder: "little",
+  version: 3, edition: EDITION.id, style: "blocks", byteOrder: "little",
   ...bounds, cell: OCCLUSION_CELL,
   nx: Math.ceil((bounds.maxX - bounds.minX) / OCCLUSION_CELL),
   nz: Math.ceil((bounds.maxZ - bounds.minZ) / OCCLUSION_CELL),
@@ -28,7 +28,7 @@ export function encodeTownCollisionNumber(_: string, value: unknown) {
 /** Ordered inputs to the static split pass, including the initial split flags. */
 export function townColliderLayout({ boxes, circles, roofs }: Colliders) {
   return JSON.stringify([
-    boxes.map(({ minX, maxX, minZ, maxZ, tag, split, vault }) => [minX, maxX, minZ, maxZ, tag, split, vault]),
+    boxes.map(({ minX, maxX, minZ, maxZ, tag, split, vault, top, bottom, heading }) => [minX, maxX, minZ, maxZ, tag, split, vault, top, ...(bottom !== undefined || heading !== undefined ? [bottom, heading] : [])]),
     circles.map(({ x, z, r, split, npc, tag, vault }) => [x, z, r, split, npc, tag, vault]),
     roofs.map(({ minX, maxX, minZ, maxZ }) => [minX, maxX, minZ, maxZ]),
   ], encodeTownCollisionNumber);
@@ -44,7 +44,7 @@ interface Metadata {
 
 const optionalFlag = (value: unknown) => value === undefined || typeof value === "boolean";
 const isCount = (value: number) => Number.isSafeInteger(value) && value >= 0;
-const isThing = (t: Thing) => t && [t.x, t.z, t.w, t.d, t.cap, t.high].every(Number.isFinite)
+const isThing = (t: Thing) => t && [t.x, t.z, t.w, t.d, t.high].every(Number.isFinite) && (Number.isFinite(t.cap) || t.cap === Infinity)
   && (Number.isFinite(t.low) || t.low === Infinity) && [t.walls, t.cells, t.decks].every(isCount)
   && typeof t.split === "boolean" && (t.tag === undefined || typeof t.tag === "string")
   && (t.vault === undefined || Number.isFinite(t.vault));
@@ -57,7 +57,11 @@ function validPieces(pieces: Piece[], colliders: Colliders) {
   return pieces.every((p) => p && [p.minX, p.maxX, p.minZ, p.maxZ].every(Number.isFinite)
     && p.minX >= x0 && p.maxX <= x1 && p.minX < p.maxX
     && p.minZ >= z0 && p.maxZ <= z1 && p.minZ < p.maxZ
-    && typeof p.top === "number" && p.top > 0 && optionalFlag(p.wall) && optionalFlag(p.deck));
+    && typeof p.top === "number" && p.top > 0 && optionalFlag(p.wall) && optionalFlag(p.deck)
+    && (p.bottom === undefined || (Number.isFinite(p.bottom) && p.bottom < p.top))
+    && (p.heading === undefined || Number.isFinite(p.heading))
+    && (p.lowCeilings === undefined || (Array.isArray(p.lowCeilings) && p.lowCeilings.every((b) =>
+      b && [b.minX, b.minZ, b.maxX, b.maxZ].every(Number.isFinite) && b.minX < b.maxX && b.minZ < b.maxZ))));
 }
 
 /** Receives bytes verified by the worker. Live colliders are updated after both indexes are constructed. */

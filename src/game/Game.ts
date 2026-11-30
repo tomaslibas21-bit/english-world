@@ -3,6 +3,8 @@ import { townWalkerPlaces, townWalkingNav } from "./world/walkerPlaces";
 // The game: renderer, zones (town + interiors), player, NPCs, input, guidance and conversations.
 import type { TownAds } from "./ads/world";
 import { adCardClosesOnKey, MOVE_KEY } from "./ads/cardKeys";
+import { handSurface, nearbyHandSurface, seatCueGrip } from "./characters/hands";
+import { steeringHands } from "./rides/handPose";
 import { StreetLife, useStreet } from "./street/StreetLife";
 import type { CarWaterAdapter, CarWaterFoot } from "./rides/carWaterRecovery";
 import { flushSync } from "react-dom";
@@ -28,7 +30,7 @@ import { styleRenderer, createStyleFx, type StyleFx } from "./styleScene";
 import { CameraRig, FOLLOW } from "./camera";
 import { depthMode, depthRendererOptions } from "./depth";
 import { SunShadowAnchor, installStableSunShadowFilter } from "./sunShadow";
-import { Steer, Gait, Hop, angleDiff, smoothstep } from "./movement";
+import { Steer, Gait, Hop, angleDiff, followsTerrain, smoothstep } from "./movement";
 import { LAND, type Ledges } from "./ledges";
 import { coach } from "./coach";
 import { Wading, Splashes, floorY, waterY, bayHold, SEA_LEVEL, SHORE, SWIM, BAY } from "./water";
@@ -43,7 +45,7 @@ import { cenoteGuide, registerCenoteTown, townNpcs } from "./cenoteTour/town";
 import { Undersea } from "./rides/undersea";
 import { CAR, CAR_DRIFT, BOAT_DRIFT, BOAT, BAY_EDGE, controlsFrom, pointAndGo, type Controls } from "./rides/drive";
 import { RIDES } from "./world/rides";
-import { ROAD_EDITION, ROAD_UI } from "../content/road";
+import { ROAD_EDITION, ROAD_UI, type RoadEdge } from "../content/road";
 import { cabinetNear, cabinetPose, type TownGame } from "./arcade/cabinets";
 import { REVIEW_START, type ReviewGo, type ReviewStart } from "./arcade/reviewGo";
 import { ArcadeMode, useArcade } from "./arcade/mode";
@@ -100,7 +102,7 @@ import { CINEMA_TICKETS } from "./cinema/program";
 import { GYM_MAT } from "./world/gymMat";
 import { createLoteriaMode, type LoteriaMode } from "./loteria/mode";
 import { loteriaDusk } from "./loteria/scene";
-import { LOTERIA_APPROACH } from "./loteria/location";
+import { BETOS_STAND, LOTERIA_APPROACH } from "./loteria/location";
 import { HOTEL_POOL, HOTEL_POOL_ENABLED, hotelPoolKidY, inHotelPool, POOL_CIRCLE, POOL_ENTRY, POOL_TALK, POOL_KIDS, POOL_SITUATION } from "./world/pool";
 import type { OcclusionField } from "./occlusion";
 import type { PropFader } from "./fade";
@@ -786,6 +788,11 @@ export class Game implements GameApi {
         this.walkTo(x, z, { kind: "point", id: "photowalk", photoHeading: rot, guided: true });
         this.pathT = 0;
       },
+      cancelPhotoGuide: () => {
+        if (this.autoTarget?.kind !== "point" || this.autoTarget.id !== "photowalk") return;
+        this.autoPath = null;
+        this.autoTarget = null;
+      },
       walkable: (x, z) => z >= SHORE.limit
         && this.zone.nav.free(this.zone.nav.idx(x, z)),
       visible: (camera, spot) => photoSightline(camera, spot, (x, y, z) => this.field.solidAt(x, y, z)),
@@ -818,8 +825,8 @@ export class Game implements GameApi {
       cabinetAvailable: () => this.zone.id === BILLIARDS_PLACE && useArcade.getState().playing === "road",
       environment: () => ({ sky: this.sky, fog: this.scene.fog as THREE.Fog | null, hemi: this.hemi, sun: this.sun,
         environment: this.scene.environment, environmentIntensity: this.scene.environmentIntensity }),
-      roadSign: () => this.town.roadSign.root,
-      roadOpening: () => this.town.roadOpening,
+      roadSign: (edge) => this.town.roadSigns.get(edge.id),
+      roadOpening: (edge) => edge === ROAD_EDITION.edge ? this.town.roadOpening : undefined,
       viewport: () => ({ width: this.screenW, height: this.screenH }),
       approach: (roadApproach) => {
         const state = useStore.getState();
@@ -842,7 +849,7 @@ export class Game implements GameApi {
       },
       left: (id) => { this.speedFeel?.restoreTownPose(); this.tagLayer.style.visibility = ""; host.left(id); },
       deferLift: () => this.road?.deferLift(),
-      returnCar: (car, onFoot) => this.returnRoadCar(car, onFoot),
+      returnCar: (car, onFoot, edge) => this.returnRoadCar(car, onFoot, edge),
     });
     this.modes.register(this.road);
     const indoorStageHost: ModeHost = {
@@ -858,6 +865,7 @@ export class Game implements GameApi {
     this.barista = createBaristaMode(indoorStageHost, {
       room: () => this.zone.id === BARISTA_CONVERSATION.location ? this.zone.group : null,
       mia: () => this.npcs.find((actor) => actor.id === BARISTA_CONVERSATION.npc)?.ch,
+      guests: () => this.extras,
       place: (x, z, rot) => this.placeOnFoot(x, z, rot, true),
       savePlace: () => this.savePlace(),
     });
@@ -1514,8 +1522,8 @@ export class Game implements GameApi {
       if (sp.npc === BILLIARDS_NPC) {
         const cue = makeCue();
         cue.name = "billiards-owner-cue";
-        cue.position.set(0.04, 0.61, 0.06);
-        cue.rotation.z = 0.12;
+        cue.position.set(0.04, 0.61, 0.06); cue.rotation.z = 0.12;
+        if (ch.reachHand) seatCueGrip(ch.rightHand, cue);
         ch.rightHand.add(cue);
       }
       if (this.zone.cave) actor.alux = { next: 6 + Math.random() * 6, hop: 0 };
@@ -1534,6 +1542,17 @@ export class Game implements GameApi {
     ch.watch = this.learnerAt;
     ch.root.position.set(sp.x, y, sp.z);
     ch.root.rotation.y = sp.rot;
+    if (this.zone.interior) ch.handSurface = nearbyHandSurface(this.zone.interior?.group ?? this.zone.group, ch.root);
+    if (sp.npc === "beto") {
+      const { x, z } = BETOS_STAND;
+      ch.handSurface = { x0: x - 0.81, x1: x + 0.81, z0: z + 0.36, z1: z + 0.98, top: 0.963 };
+    }
+    if (sp.npc === "surf" && THEME.surfShack) {
+      const { x, z, rot } = THEME.surfShack;
+      const frame = new THREE.Object3D();
+      frame.position.set(x, 0, z); frame.rotation.y = rot;
+      ch.handSurface = handSurface(frame, 0, 1.85, 2.6, 0.66, 1.14);
+    }
     this.npcLayer.add(ch.root);
     const tag = document.createElement("div");
     tag.className = "nametag";
@@ -1589,6 +1608,7 @@ export class Game implements GameApi {
       if (p.sit !== undefined) { ch.seatY = p.sit; ch.setAnim("sit"); }
       if (p.run !== undefined) { ch.setAnim("run"); ch.moveSpeed = 3.4; }
       if (p.busy) ch.busy = p.busy;
+      ch.handSurface = nearbyHandSurface(this.zone.interior?.group ?? this.zone.group, ch.root);
       this.npcLayer.add(ch.root);
       this.extras.push(ch);
       if (p.says && STAFF_LINES[p.says]) this.staff.push({ ch, says: p.says, female });
@@ -1825,6 +1845,11 @@ export class Game implements GameApi {
         if (!e.repeat) this.cave.say(st.hud.glyph.opening);
       } else if (k === "r" && !e.repeat) radio.power();
     }
+    if (k === "escape" && !e.repeat && this.zone.id === CAVE_ZONE && !this.transitioning) {
+      e.preventDefault();
+      this.exitCaveExpedition();
+      return;
+    }
     if (k === "escape" && !e.repeat && this.modes.start(this.quests.id, "pause-finder")) { e.preventDefault(); return; }
     if (k === "escape" && !e.repeat) st.setHud({ panel: "settings" });
   };
@@ -1860,9 +1885,9 @@ export class Game implements GameApi {
     this.observeStreetAndPhone();
   }
 
-  private returnRoadCar(car: Ride, onFoot: boolean) {
+  private returnRoadCar(car: Ride, onFoot: boolean, edge: RoadEdge = ROAD_EDITION.edge) {
     this.pad?.cancel();
-    const start = ROAD_EDITION.edge.return;
+    const start = edge.return;
     const sin = Math.sin(start.rot), cos = Math.cos(start.rot);
     const spots = [[0, 0], [5, 0], [0, -3.4], [10, 0]];
     const position = spots.map(([along, across]) => ({
@@ -2606,8 +2631,9 @@ export class Game implements GameApi {
       if (!this.session?.active && !useStore.getState().hud.panel) {
         this.rideGoal = null;
         if (ride.kind === "car" && this.road?.inStrip && !this.rides.carExit(ride)) {
+          const exit = this.road.admittedExit;
           this.road.leaveStrip();
-          this.returnRoadCar(ride, true);
+          this.returnRoadCar(ride, true, exit);
         } else this.rides.leave();
       }
       return;
@@ -4249,7 +4275,8 @@ export class Game implements GameApi {
           document.querySelector<HTMLElement>(".barista-landing"), document.querySelector<HTMLElement>(".barista-drag"),
           document.querySelector(".barista-tray")?.getBoundingClientRect().top);
       } else if (mode === this.karaoke && this.karaoke?.performing) {
-        this.karaoke.frameView(w, h, document.querySelector(".karaoke-stage-head")?.getBoundingClientRect().bottom);
+        this.karaoke.frameView(w, h, document.querySelector(".karaoke-stage-head")?.getBoundingClientRect().bottom,
+          document.querySelector(".karaoke-reader")?.getBoundingClientRect().left);
       } else if (mode?.frameStage) {
         mode.frameStage(w, h);
       } else {
@@ -4523,6 +4550,7 @@ export class Game implements GameApi {
     }
     this.player.moveSpeed = 0;
     this.player.update(dt);
+    if (on) steeringHands(this.player, r.mesh, r.kind, r.m.steer);
     this.bumpT -= dt;
     if (m.bump > 0.3 && this.bumpT <= 0) { audio.bump(m.bump); this.bumpT = 0.45; }
     // A boat's wake at the hull, and dust behind a car's wheels on loose ground or in a skid.
@@ -4845,6 +4873,7 @@ export class Game implements GameApi {
       this.vel.lerp(target, Math.min(1, dt * (target.lengthSq() ? 10 : 12)));
       if (this.vel.lengthSq() < 0.0004) this.vel.set(0, 0, 0);
     }
+    const feet = this.hop.clearance(dt);
     if (!through) {
       // (past the wading limit one swims; a step out of the bay fades to nothing at its edge: no wall, no bounce)
       const sea = !indoor && p.z < SHORE.limit;
@@ -4853,11 +4882,11 @@ export class Game implements GameApi {
       if (!indoor && !blocked && !this.swimming && !this.hop.air && this.hop.y < 0.5) this.ambient.checkBump(before, p, dt);
       // The player uses the prebuilt heights for low props. Outdoors the sea is also open to wading.
       this.zone.colliders.resolve(p, 0.38, !wild);
-      ledges?.resolve(p, 0.38, this.hop.y, this.hop.air);
+      ledges?.resolve(p, 0.38, feet, this.hop.air);
       if (!indoor) {
         this.ambient.resolvePlayer(p, 0.38); this.ambient.resolvePeople(p, 0.38, true);
         // (the convertibles and their people standing about; swimming, the rocks and the boats at anchor)
-        this.rides.resolvePlayer(p, 0.38, this.swimming, this.hop.y);
+        this.rides.resolvePlayer(p, 0.38, this.swimming, feet);
         this.zone.colliders.resolveOrientedBoxes(p, 0.38);
         if (p.z < BAY.z0) p.z = BAY.z0;
       }
@@ -4922,12 +4951,13 @@ export class Game implements GameApi {
     // what is under their feet: a bench's seat or a planter's rim they jumped onto, else the ground, which by the sea
     // is the sand sloping down under the water (but for a pier's or a terrace's boards over it). A jump lands on it;
     // walking off an edge is a fall.
-    const surfacePiece = ledges?.supportPiece(p.x, p.z, this.hop.y, this.hop.air);
-    const on = surfacePiece?.top ?? 0;
-    const ground = wild ? wild.floor(p.x, p.z) : on > 0 ? on : indoor ? 0 : floorY(p.x, p.z);
+    const surfacePiece = ledges?.supportPiece(p.x, p.z, feet, this.hop.air);
+    const floor = wild ? wild.floor(p.x, p.z) : indoor ? 0 : floorY(p.x, p.z);
+    const on = surfacePiece?.top ?? -Infinity;
+    const ground = Math.max(floor, on);
     // the water here (the sea with its swell, a pool's), and how much of it is over what is underfoot
     const sur = indoor ? null : waterY(p.x, p.z, this.t), surface = sur ?? -99;
-    const over = sur === null || on > 0 ? 0 : sur - ground;
+    const over = sur === null || on >= floor ? 0 : sur - ground;
     // deep enough, and in it (someone who jumps off the pier swims once their feet are under): they float and swim
     const wasSwimming = this.swimming;
     const hotelWater = HOTEL_POOL_ENABLED && !indoor && inHotelPool(p.x, p.z);
@@ -4954,7 +4984,10 @@ export class Game implements GameApi {
       }
     } else {
       this.diveT = 0; this.diveK = Math.max(0, this.diveK - dt * 3);
-      landed = this.hop.update(dt, ground);
+      const continuous = !indoor && !this.hop.air && ground === floor
+        && this.hop.ground - floor > Hop.WALK_DROP
+        && followsTerrain(wild?.floor ?? floorY, before, p, this.hop.ground, floor);
+      landed = this.hop.update(dt, ground, continuous);
       const car = !indoor && landed > 0 && surfacePiece && this.rides.carUnder(surfacePiece);
       if (car) this.reactions.landing(this.ambient, car);
     }

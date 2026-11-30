@@ -1,3 +1,4 @@
+import { ROAD_EDITION } from "../src/content/road";
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 import { CameraRig } from "../src/game/camera";
@@ -19,7 +20,7 @@ vi.mock("../src/game/world/carModels", async (base) => ({
 describe("Vinnie's lift", () => {
   it("keeps the learner's shoulder beside the speaker and the cab above the cards after resizing", () => {
     const scene = new THREE.Group(), player = createCharacter(NPCS.mia.look), rig = new CameraRig(1);
-    const edge = { x: 181.6, z: 18, inward: -Math.PI / 2 };
+    const edge = { x: 181.6, z: 18, inward: -Math.PI / 2, exit: ROAD_EDITION.edge };
     const place = (x: number, z: number, heading: number) => {
       player.root.position.set(x, 0, z);
       player.root.rotation.y = heading;

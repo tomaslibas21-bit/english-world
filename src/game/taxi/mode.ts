@@ -3,7 +3,8 @@ import { TAXI_CAR, TAXI_CONVERSATION, TAXI_ROUTES } from "../../content/taxi";
 import { TAXI_ACCEPT, TAXI_LINES } from "../../content/taxi-lines";
 import { NPCS } from "../../content/npcs";
 import { npcVoice } from "../../content/voices";
-import { prefetchSituations } from "../../content/situations/catalog";
+import { loadSituation, prefetchSituations } from "../../content/situations/catalog";
+import { EDITION } from "../../edition";
 import { useStore } from "../../state/store";
 import { countPlay } from "../../state/playStats";
 import { sendStat } from "../../state/stats";
@@ -248,6 +249,9 @@ class TaxiMode implements GameMode {
   }
 
   private async opening(run: Run) {
+    // The LT catalog applies the learner table before publishing the situation.
+    if (EDITION.helper === "lt") await loadSituation(situation).catch(() => null);
+    if (this.run !== run) return;
     if (!await this.say("tx_hello") || this.run !== run) return;
     if (!await this.answer(run, "tx_a_where")) return;
     if (!await this.say(`tx_${run.route.id}_dest`) || this.run !== run) return;

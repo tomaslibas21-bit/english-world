@@ -42,6 +42,23 @@ describe("which lines get the asterisk: the natural English has a content word t
 });
 
 describe("the markup: the asterisk in English", () => {
+  it("shows the natural reading of Don Efraín’s courtesy and keeps natural glosses uncluttered", async () => {
+    const { custodio } = await import("../../src/editions/es/content/situations/x06-custodio");
+    const render = (line: keyof typeof custodio.lines) => renderToStaticMarkup(createElement(Interlinear, {
+      s: compose(custodio.lines[line][0], {}, { look: () => undefined }),
+      lt: true, ipa: false, nat: false, natTip: true,
+    }));
+    expect(render("welcome")).toContain('aria-label="Natural translation"');
+    expect(render("welcome")).toContain("At your service.");
+    expect(render("enjoy")).not.toContain('class="nat-star"');
+  });
+
+  it("preserves a meaningful difference between literal hyphenation and natural spacing", () => {
+    const s = sent("¿Dónde | están?", "Where | are-they?", "Where are they?");
+    expect(renderToStaticMarkup(createElement(Interlinear, { s, lt: true, ipa: false, compactNat: true })))
+      .toContain('class="nat-star"');
+  });
+
   it("“Muy bien, una maleta.”: the asterisk's label and the tooltip in English, the line in Spanish", () => {
     const out = renderToStaticMarkup(createElement(Interlinear, { s: bag(), lt: true, ipa: false, nat: false, natTip: true }));
     const star = out.match(/<button[^>]*class="nat-star"[^>]*>\*<\/button>/)?.[0];
