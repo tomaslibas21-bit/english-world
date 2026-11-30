@@ -1,5 +1,5 @@
 import { normalizeLearnerName } from "../state/learnerName";
-import { foldAccents } from "./normalize";
+import { surfaceTokens } from "./normalize";
 // Built-in slot types: numbers, prices, clock times, days, dates, spelled letters,
 // names and phone numbers. Each returns every plausible reading; the grammar keeps
 // the one that lets the whole utterance parse.
@@ -322,10 +322,16 @@ const NAME_STOP = new Set(("i you he she it we they a an the is am are was were 
   "slower louder faster").split(" "));
 
 const KNOWN_NAMES = new Set<string>();
+const KNOWN_SPELLINGS = new Map<string, string>();
 /** The player's own name/surname (and their common recogniser spellings) are cheap to match. */
 export function setKnownNames(names: string[]) {
   KNOWN_NAMES.clear();
-  for (const n of names) for (const w of foldAccents(n.toLowerCase()).replace(/[^a-z0-9'\s-]/g, " ").split(/[\s-]+/)) if (w) KNOWN_NAMES.add(w);
+  KNOWN_SPELLINGS.clear();
+  for (const name of names) {
+    const words = surfaceTokens(name);
+    for (const word of words) KNOWN_NAMES.add(word.replace(/'/g, ""));
+    if (words.length) KNOWN_SPELLINGS.set(words.join(" ").replace(/'/g, ""), normalizeLearnerName(name));
+  }
 }
 
 /** Is this word part of the player's own name? */
@@ -337,13 +343,18 @@ export const nameSlot: SlotFn = (tokens, pos) => {
   const out: SlotResult[] = [];
   let i = pos;
   const parts: string[] = [];
+  let known = true;
   let cost = 0;
   while (i < tokens.length && parts.length < 3) {
     const w = tokens[i];
-    if (NAME_STOP.has(w) || /^\d/.test(w)) break;
+    const key = /^[a-z]+$/.test(w) ? w : surfaceTokens(w).join(" ").replace(/'/g, "");
+    if ((NAME_STOP.has(key) && !KNOWN_NAMES.has(key)) || /^\d/.test(w)) break;
     parts.push(w); i++;
-    cost += KNOWN_NAMES.has(w) ? 0.05 : 0.95;
-    out.push({ end: i, value: normalizeLearnerName(parts.join(" ")), cost, tags: parts.every((p) => KNOWN_NAMES.has(p)) ? ["known_name"] : [] });
+    known &&= KNOWN_NAMES.has(key);
+    cost += KNOWN_NAMES.has(key) ? 0.05 : 0.95;
+    const matched = parts.join(" ");
+    const value = /^[a-z ]+$/.test(matched) ? KNOWN_SPELLINGS.get(matched) : undefined;
+    out.push({ end: i, value: value ?? normalizeLearnerName(matched), cost, nameSlot: true, tags: known ? ["known_name"] : [] });
   }
   return out;
 };

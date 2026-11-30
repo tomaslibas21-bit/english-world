@@ -42,6 +42,15 @@ const COLIBRI_PARTY: Slide[] = [
 const ART = (img: string) => `${import.meta.env.BASE_URL}title/${img}.webp`;
 const TURN_MS = 6500;
 
+export function scheduleShowcase(visible: boolean, reveal: (talk: number) => void, advance: () => void) {
+  const revealTimers = visible ? [] : [
+    setTimeout(() => reveal(1), 1150),
+    setTimeout(() => reveal(2), 2550),
+  ];
+  const turn = setTimeout(advance, TURN_MS);
+  return () => { revealTimers.forEach((timer) => clearTimeout(timer)); clearTimeout(turn); };
+}
+
 function focusTitleControl(control: HTMLElement | null) {
   if (!control) return;
   const sideways = matchMedia(SIDEWAYS_PHONE).matches;
@@ -73,15 +82,16 @@ function Showcase({ name }: { name: string }) {
   const inColibri = EDITION.id === "es";
   const slides = inColibri ? COLIBRI_PARTY : SLIDES;
   const [i, setI] = useState(() => !inColibri && name ? SLIDES.findIndex((s) => s.img === "party") : 0);
+  const [advanced, setAdvanced] = useState(false);
   const [talk, setTalk] = useState(() => inColibri || name ? 2 : 0); // 0: nothing yet, 1: the person spoke, 2: and you answered
   useEffect(() => {
     if (inColibri || reduced) { setTalk(2); return; }
-    // the person speaks once the last picture has flown off, and the answer comes a moment later
-    const a = setTimeout(() => setTalk(1), 1150);
-    const b = setTimeout(() => setTalk(2), 2550);
-    const c = setTimeout(() => { setI((x) => (x + 1) % slides.length); setTalk(0); }, TURN_MS);
-    return () => { clearTimeout(a); clearTimeout(b); clearTimeout(c); };
-  }, [i, inColibri, reduced, slides]);
+    return scheduleShowcase(!advanced && Boolean(name), setTalk, () => {
+      setI((x) => (x + 1) % slides.length);
+      setAdvanced(true);
+      setTalk(0);
+    });
+  }, [i, advanced, inColibri, reduced, slides, name]);
   const n = slides.length;
   const s = slides[i];
   const sit = SITUATION_BY_ID[s.sit];
