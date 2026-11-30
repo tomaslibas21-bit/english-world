@@ -53,6 +53,7 @@ type Props = {
   reaction?: string;
   hint?: string;
   scrollableText?: boolean;
+  photoClue?: boolean;
 };
 
 export function NpcCaption(props: Props) {
@@ -64,15 +65,18 @@ function PassingCaption(props: Props & { passing: Passing }) {
   return <CaptionBubble {...props} />;
 }
 
-function CaptionBubble({ line, className, bodyClass, passing, bubbleRef, chatter, reaction, hint, scrollableText }: Props) {
+function CaptionBubble({ line, className, bodyClass, passing, bubbleRef, chatter, reaction, hint, scrollableText, photoClue }: Props) {
   const [revealed, setRevealed] = useState(false);
   const copyId = useId();
   const tap = useRef<HTMLButtonElement>(null);
   const natural = useStore((state) => state.settings.ltNatural);
   const lt = useStore((state) => state.settings.lt);
   const ipa = useStore((state) => state.settings.ipa);
+  const reading = useStore((state) => photoClue ? state.settings.photoReading : null);
+  const showIpa = reading !== "helper" && ipa;
   const saved = useCards((state) => state.keys.has(cardKey(line.sentence.en)));
-  const { translation } = captionDetails({ lt, ipa }, passing?.line.translated || revealed);
+  const translation = reading ? reading === "both" && lt
+    : captionDetails({ lt, ipa }, passing?.line.translated || revealed).translation;
   const save = () => saveNpcCaption(line);
   const label = saved ? PHRASE_CARD_UI.inCards : PHRASE_CARD_UI.add;
   const textClass = "npc-caption-text street-bubble-text" + (bodyClass ? " " + bodyClass : "");
@@ -80,30 +84,31 @@ function CaptionBubble({ line, className, bodyClass, passing, bubbleRef, chatter
     {passing ? <PassingLineTap line={passing.line} className="npc-caption-tap" tool={passing.tool} labelledBy={copyId} buttonRef={tap}
       onTap={(action) => { if (action === "pin") save(); passing.onTap?.(action); }} />
       : <button ref={tap} className="npc-caption-tap" type="button" data-pad-aux aria-expanded={translation} aria-labelledby={copyId}
-        onClick={() => { save(); setRevealed((value) => !value); extendNpcCaption(line, !revealed); }} />}
+        onClick={() => { save(); if (!reading) setRevealed((value) => !value); extendNpcCaption(line, !revealed); }} />}
     <span id={copyId} className="street-bubble-copy" onClick={() => {
       if (!window.getSelection()?.toString().trim()) tap.current?.click();
     }}>
-      <CaptionText sentence={line.sentence} translation={translation} ipa={ipa} natural={natural}
-        prefix={passing && <PassingLinePin line={passing.line} />} onNaturalOpen={() => extendNpcCaption(line)} />
+      {reading === "helper" ? <span lang={HL}>{line.sentence.nat}</span>
+        : <CaptionText sentence={line.sentence} translation={translation} ipa={showIpa} natural={!reading && natural}
+            prefix={passing && <PassingLinePin line={passing.line} />} onNaturalOpen={() => extendNpcCaption(line)} />}
       {!translation && hint && <small className="street-hint" lang={HL}>{hint}</small>}
     </span>
   </div>;
   return <div className={`npc-caption phrase-save-row${className ? " " + className : ""}`} ref={bubbleRef}
     role="group" aria-expanded={translation} data-npc-caption data-line={line.key}
     data-chatter={chatter} data-reaction={reaction} data-passing-line={passing ? "" : undefined}
-    data-caption-details={translation || ipa || undefined} aria-live="polite" onKeyDown={keepKey} onKeyUp={keepKey}>
+    data-caption-details={translation || showIpa || undefined} aria-live="polite" onKeyDown={keepKey} onKeyUp={keepKey}>
     {scrollableText ? <ScrollCue className="npc-caption-reading">
       <div className="npc-caption-scroll" data-scroll-content tabIndex={0}>{body}</div>
     </ScrollCue> : body}
     <div className="npc-caption-tools">
-      <button type="button" className="toggle" aria-pressed={lt} aria-label={L("Vertimas")}
+      <button type="button" className="toggle" aria-pressed={lt} disabled={!!reading && reading !== "both"} aria-label={L("Vertimas")}
         title={L("Lietuviškas vertimas (L) · visas sakinys lietuviškai (N)")} data-pad-aux onClick={() => {
           useStore.getState().setSettings({ lt: !lt });
           setRevealed(false);
           if (!lt) extendNpcCaption(line);
         }}>{L("LT")}</button>
-      <button type="button" className="toggle" aria-pressed={ipa} title={L("Tarimas IPA (I)")} data-pad-aux
+      <button type="button" className="toggle" aria-pressed={ipa} disabled={reading === "helper"} title={L("Tarimas IPA (I)")} data-pad-aux
         onClick={() => { useStore.getState().setSettings({ ipa: !ipa }); if (!ipa) extendNpcCaption(line); }}>IPA</button>
     </div>
     <button type="button" className="btn soft npc-caption-save" data-phrase-save data-icon-only data-pad-aux

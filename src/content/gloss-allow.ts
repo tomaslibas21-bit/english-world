@@ -1,6 +1,9 @@
 // Whole Spanish target columns that can reasonably be taught as a single expression or name.
 // Spell these as the audit normalizes them: lowercase, with punctuation only inside words.
 export const GLOSS_ALLOW: ReadonlySet<string> = new Set([
+  // Photo clues: place names and case phrases expressed as a unit in Lithuanian.
+  "correos de méxico", "de la avenida", "en el álbum", "en el lado", "en el puesto",
+  "en el zócalo", "en la avenida", "en la calle", "en la playa", "en las ruinas",
   "por favor", "de nada", "qué tal", "a lo mejor", "más o menos", "cómo le va", "buenos días",
   "buenas tardes", "buenas noches", "mucho gusto", "con mucho gusto", "hasta luego", "hasta mañana",
   "no hay de qué", "no hace falta", "de acuerdo", "por supuesto", "en seguida",

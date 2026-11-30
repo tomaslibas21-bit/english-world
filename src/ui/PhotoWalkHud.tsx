@@ -1,5 +1,5 @@
-import { PHOTO_CLUES, PHOTO_TEXT } from "../content/photo-reading";
-import { PhotoClue, PhotoReadingTools, PhotoText, usePhotoLabel } from "./PhotoReading";
+import { PHOTO_CLUES, PHOTO_EXIT_LABEL, PHOTO_TEXT } from "../content/photo-reading";
+import { PhotoClue, PhotoName, PhotoReadingTools, PhotoText, usePhotoLabel } from "./PhotoReading";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { PHOTO_GUIDANCE as copy, PHOTO_TARGET_NAMES, PHOTO_THINGS, PHOTO_WALK_LINES, PHOTO_WALK_NPC, PHOTO_WALK_SITUATION, PHOTO_WALK_UI as words } from "../content/photo-walk-lines";
 import { game } from "../game/gameRef";
@@ -10,7 +10,7 @@ import { ASK_WAY_UI as directions } from "../content/ask-way-lines";
 import { useStore, type HudState, type Toast } from "../state/store";
 import { TownToast } from "./Toasts";
 import { Icon } from "./icons";
-import { HL, L, TL } from "./i18n";
+import { HL, L } from "./i18n";
 import { GameExit } from "./kit/GameExit";
 import { ObjectiveArrow } from "./ObjectiveArrow";
 import { conversationLine } from "../game/kit/lines";
@@ -74,8 +74,8 @@ export function PhotoTalkShortcut({ prompt, input, onClick }: {
 export function PhotoTargetCard() {
   const card = useRef<HTMLElement>(null);
   const { found, status } = useWalk();
-  const reading = useStore((s) => s.settings.photoReading);
-  const exitLabel = usePhotoLabel(PHOTO_TEXT.exit);
+  const exitLabel = usePhotoLabel(PHOTO_EXIT_LABEL);
+  const exitTitle = usePhotoLabel(PHOTO_TEXT.exit);
   const pinned = useTownQuests((s) => s.pinned);
   const bearing = useTownQuests((s) => s.bearing);
   const hint = useTownQuests((s) => s.hint);
@@ -121,8 +121,7 @@ export function PhotoTargetCard() {
     <header>
       {thing ? <Sticker key={thing.id} id={thing.id} icon={thing.icon} /> : <Icon name="bookOpen" size={28} />}
       <div className="photo-target-name">
-        <h3 lang={target ? (reading === "helper" ? HL : TL) : undefined}>{target ? reading === "helper" ? photoCopy(target.name) : target.target : <PhotoText sentence={PHOTO_TEXT.book} control />}</h3>
-        {target && reading === "both" && <span className="en-title" lang={HL}>{photoCopy(target.name)}</span>}
+        {target ? <PhotoName target={target.target} helper={photoCopy(target.name)} heading /> : <h3><PhotoText sentence={PHOTO_TEXT.book} /></h3>}
         <div className="photo-target-meta">
           {bearing && <span className="dist photo-bearing">
             <span className="photo-direction"><ObjectiveArrow angle={bearing.angle} /></span>
@@ -131,15 +130,15 @@ export function PhotoTargetCard() {
           <span className="photo-progress">{found.length} / {PHOTO_THINGS.length}</span>
         </div>
       </div>
-      <GameExit className="photo-finder-exit" iconOnly data-pad-tool="photo-exit" label={exitLabel} aria-keyshortcuts="Escape"
+      <GameExit className="photo-finder-exit" iconOnly data-pad-tool="photo-exit" label={exitLabel} title={exitTitle} aria-keyshortcuts="Escape"
         onClick={() => game?.modeStart?.("photowalk", "pause-finder")} />
     </header>
     {thing && <PhotoClue id={thing.id} sentence={PHOTO_CLUES[thing.id]} />}
     <div className="photo-tools-row">
       <PhotoReadingTools />
-      <button className="photo-help" type="button" aria-label={help ? photoCopy(copy.dismiss) : photoCopy(copy.help)}
-        title={help ? photoCopy(copy.dismiss) : photoCopy(copy.help)} aria-expanded={help}
-        aria-controls={help ? "photo-walk-help" : undefined} onClick={() => setHelp(!help)}>{help ? <Icon name="close" size={17} /> : "?"}</button>
+      <button className="photo-help" type="button" aria-label={photoCopy(copy.help)}
+        title={photoCopy(copy.help)} aria-expanded={help}
+        aria-controls={help ? "photo-walk-help" : undefined} onClick={() => setHelp(!help)}>?</button>
     </div>
     <div className="row photo-action-row">
       {canGuide && <button type="button" className="btn small photo-guide" onClick={() => game?.modeStart?.("photowalk", "guide")}

@@ -1,10 +1,10 @@
 // WORLD_TEST_URL=http://127.0.0.1:8096 WORLD_STORAGE=puerto-colibri WORLD_PLAYWRIGHT_MODULE=playwright node tests/browser/photowalk.mjs
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { answer, approachAndTalk, checkGlossStack, checkHud, closeChat, openPhone, openQuestTown, questBrowser, questSizes, talkTo } from "./quests-harness.mjs";
+import { answer, approachAndTalk, checkHud, closeChat, openPhone, openQuestTown, questBrowser, questSizes, talkTo } from "./quests-harness.mjs";
 import { photoTakeTitle, startMailboxApproach, startPhotoTake, stopPhotoTake, walkToMailbox, watchPhotoStreet } from "./quests-harness.mjs";
 import { shot } from "./screen-harness.mjs";
-import { assertSavedSentence, cardsFor, checkManualSave, fixtureSentence } from "./fixtures/phrase-saves.mjs";
+import { assertSavedSentence, cardsFor, checkManualSave } from "./fixtures/phrase-saves.mjs";
 
 const takeDir = process.env.WORLD_PHOTO_TAKE_DIR || process.env.B22_OUT;
 const sound = !!takeDir || process.env.WORLD_PHOTO_SOUND === "1";
@@ -181,7 +181,9 @@ try {
         assert.equal(await book.locator(".photo-page").count(), 12);
         assert.match(await book.locator("header p").textContent(), new RegExp(`${found.length}.*12`));
         const foundPage = book.locator('.photo-page[data-thing="mailbox"][data-found="true"]');
-        await checkGlossStack(foundPage, name, languages);
+        assert.deepEqual(await foundPage.locator(".npc-caption-unit > span:first-child").evaluateAll((units) =>
+          units.map((unit) => unit.firstChild.textContent)), name.units.map(({ en }) => en));
+        assert.deepEqual(await foundPage.locator(".npc-caption-unit .lt").allTextContents(), name.units.map(({ lt }) => lt));
         const photoState = () => page.evaluate(() => {
           const { screen, quiz, mic, directions, pinned } = window.__ew.townQuests.getState();
           const { photoWalk } = window.__ew.store.getState().progress;
@@ -218,9 +220,9 @@ try {
         await shot(page, `${label}-book`);
         const clue = book.locator('[data-thing="lighthouse"]');
         await press(clue.locator(".photo-page-actions button[aria-expanded]"));
-        await clue.locator(".il").waitFor();
-        const note = await fixtureSentence(page, situation, "pw_w_lighthouse");
-        const save = clue.locator("[data-phrase-save]");
+        await book.locator(".photo-clue-phrase .npc-caption-unit .lt").first().waitFor();
+        const note = await page.evaluate(async () => (await import("/src/content/photo-reading.ts")).PHOTO_CLUES.lighthouse);
+        const save = book.locator(".photo-clue-phrase [data-phrase-save]");
         const hit = await save.evaluate((button) => {
           const box = button.getBoundingClientRect();
           const row = button.closest(".photo-clue-phrase").getBoundingClientRect();
@@ -263,6 +265,17 @@ try {
         await press(book.locator("footer .btn:not(.ghost)"));
         await book.waitFor({ state: "detached" });
         await chip.waitFor();
+        if (width >= 901) {
+          const language = page.locator(".photo-reading-tools select");
+          await language.selectOption("target");
+          await language.focus();
+          await language.press("Escape");
+          await page.locator(".photo-target-card").waitFor({ state: "detached" });
+          assert.equal(await page.evaluate(() => window.__ew.store.getState().progress.photoWalk.status), "paused");
+          await page.evaluate(() => window.__ew.game.modeStart("photowalk", "book"));
+          await press(book.locator("footer .btn:not(.ghost)"));
+          await chip.waitFor();
+        }
         await page.evaluate(() => {
           const { game } = window.__ew;
           game.enterZone("town", { x: 10, z: 80, rot: 0 }, true);

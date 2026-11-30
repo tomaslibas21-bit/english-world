@@ -1,10 +1,10 @@
-import { PHOTO_TEXT } from "../content/photo-reading";
-import { PhotoText, usePhotoLabel } from "./PhotoReading";
+import { PHOTO_CLUES, PHOTO_TEXT } from "../content/photo-reading";
+import { PhotoName, PhotoText, usePhotoLabel } from "./PhotoReading";
 import { GameExit } from "./kit/GameExit";
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ASK_WAY_LINES, ASK_WAY_NPC, ASK_WAY_SITUATION, ASK_WAY_UI as directions } from "../content/ask-way-lines";
 import { LOCATIONS } from "../content/locations";
-import { PHOTO_TARGET_NAMES, PHOTO_THINGS, PHOTO_WALK_NPC, PHOTO_WALK_SITUATION, PHOTO_WALK_UI as words } from "../content/photo-walk-lines";
+import { PHOTO_TARGET_NAMES, PHOTO_THINGS, PHOTO_WALK_SITUATION } from "../content/photo-walk-lines";
 import { HL, L, TL } from "./i18n";
 import type { PhotoThingId } from "../content/townQuests";
 import type { Sentence } from "../convo/compose";
@@ -17,7 +17,6 @@ import { richFx } from "../game/quality";
 import { readPhoto } from "../game/photowalk/photos";
 import { useTownQuests, type Destination } from "../game/photowalk/store";
 import { Icon } from "./icons";
-import { InlineNpcCaption } from "./kit/InlineNpcCaption";
 import { GlossLine } from "./kit/GlossLine";
 import { PhraseChooser } from "./kit/PhraseChooser";
 import { PhraseSave } from "./kit/PhraseSave";
@@ -34,18 +33,18 @@ function PhotoPage({ thing, found, clue, setClue }: { thing: typeof PHOTO_THINGS
   const pinned = useTownQuests((s) => s.pinned === thing.id);
   const expanded = pinned && clue === thing.id && !found;
   const whereLabel = usePhotoLabel(PHOTO_TEXT.where);
-  const name = photoLine(`pw_n_${thing.id}`);
+  const target = PHOTO_TARGET_NAMES[thing.id];
   const photo = found ? readPhoto(thing.id) : null;
 
   return <li className="photo-page" data-thing={thing.id} data-found={found} data-pinned={pinned}>
     {photo ? <img src={photo} alt="" width={160} height={120} /> : <Sticker id={thing.id} icon={thing.icon} />}
     {found
       ? <>
-        <PhotoPhrase sentence={name} compact />
-        <button type="button" className="btn ghost small photo-practice" onClick={() => act("practice", thing.id)}><PhotoText sentence={PHOTO_TEXT.sayOrPick} control /></button>
+        <PhotoPhrase sentence={photoLine(`pw_n_${thing.id}`)} />
+        <button type="button" className="btn ghost small photo-practice" onClick={() => act("practice", thing.id)}><PhotoText sentence={PHOTO_TEXT.practice} control /></button>
       </>
       : <>
-        <div><strong lang={TL}>{PHOTO_TARGET_NAMES[thing.id].target}</strong><br /><span lang={HL}>{photoCopy(PHOTO_TARGET_NAMES[thing.id].name)}</span></div>
+        <div><PhotoName target={target.target} helper={photoCopy(target.name)} /></div>
         <div className="photo-page-actions">
           <button type="button" className="btn ghost small" aria-expanded={expanded} aria-label={whereLabel} onClick={() => {
             act("pin", thing.id);
@@ -59,9 +58,9 @@ function PhotoPage({ thing, found, clue, setClue }: { thing: typeof PHOTO_THINGS
   </li>;
 }
 
-function PhotoPhrase({ sentence, compact }: { sentence: Sentence; compact?: boolean }) {
+function PhotoPhrase({ sentence }: { sentence: Sentence }) {
   return <div className="phrase-save-row">
-    <GlossLine sentence={sentence} gloss compact={compact} source={photoSource} />
+    <span><PhotoText sentence={sentence} /></span>
     <PhraseSave sentence={sentence} {...photoSource} />
   </div>;
 }
@@ -84,7 +83,7 @@ function PhotoBook() {
       onError={(e) => { e.currentTarget.hidden = true; }} />
     <header>
       <Icon name="camera" size={23} />
-      <div><h2><PhotoText sentence={heading} /></h2><p>{L(words.found, { n: found.length, of: PHOTO_THINGS.length })}</p></div>
+      <div><h2><PhotoText sentence={heading} /></h2><p>{found.length} / {PHOTO_THINGS.length}</p></div>
       <GameExit iconOnly label={closeLabel} aria-keyshortcuts="Escape" onClick={() => act("close")} />
     </header>
     {visit && line && <div className="photo-visit" data-line={line.key}><PhotoPhrase sentence={line.sentence} /></div>}
@@ -95,7 +94,7 @@ function PhotoBook() {
         "--clue-row-3": Math.floor(PHOTO_THINGS.findIndex((thing) => thing.id === clue) / 3) + 2,
         "--clue-row-4": Math.floor(PHOTO_THINGS.findIndex((thing) => thing.id === clue) / 4) + 2,
       } as CSSProperties}>
-        <InlineNpcCaption line={{ ...photoSource, key: `pw_w_${clue}`, sentence: photoLine(`pw_w_${clue}`), speakerId: PHOTO_WALK_NPC }} />
+        <PhotoPhrase sentence={PHOTO_CLUES[clue]} />
       </li>}
     </ol>
     <footer data-pad-scope={confirm ? "photo-confirm" : undefined}>
@@ -146,7 +145,7 @@ function PhotoQuiz() {
       {quiz.got ? <>
         <footer>
           <button type="button" className="btn soft small" onClick={() => act("book")}><PhotoText sentence={PHOTO_TEXT.open} control /></button>
-          {quiz.practice ? <button type="button" className="btn small" onClick={() => act("practice")}><PhotoText sentence={PHOTO_TEXT.sayOrPick} control /></button>
+          {quiz.practice ? <button type="button" className="btn small" onClick={() => act("practice")}><PhotoText sentence={PHOTO_TEXT.practice} control /></button>
             : <button type="button" className="btn small" data-pad-default onClick={() => act("close")}><PhotoText sentence={PHOTO_TEXT.next} control /></button>}
         </footer>
       </> : <>
