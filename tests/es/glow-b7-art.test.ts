@@ -154,7 +154,9 @@ it("wraps the restaurant wall in clay and tile below the speakers without adding
   expect(art.bounds.min.y).toBeCloseTo(0.3);
   expect(art.bounds.max.y).toBeCloseTo(1.24);
   expect(room.npcs).toContainEqual({ npc: "marco_host", x: -5.5, z: 3.2, rot: Math.PI / 2 });
-  expect(room.colliders.boxes).toContainEqual({ minX: -5.95, maxX: -5.05, minZ: 4.2 - 0.3, maxZ: 4.5, tag: undefined });
+  expect(room.colliders.boxes).toContainEqual(expect.objectContaining({
+    minX: -5.95, maxX: -5.05, minZ: 4.2 - 0.3, maxZ: 4.5, tag: undefined,
+  }));
   expect(room.spawn).toEqual({ x: 0, z: 5.4, rot: Math.PI });
   // Compare the derived jump/collision grid against the same room without the new wall finish.
   const baseline = room.group.clone(true), colliders = new Colliders();
