@@ -9,6 +9,7 @@ export const STRINGS: Record<string, string> = {
   "Meipl Harboro viešoji biblioteka": "Kolibrių uosto biblioteka",
   "karaoke:Klausau…": "Klausau…",
   "karaoke:Išjungti mikrofoną": "Išjungti mikrofoną",
+  "karaoke:Baigti": "Baigti",
   "karaoke:Tęsti": "Tęsti",
   "karaoke:Klausytis dar kartą": "Klausytis dar kartą",
   "Grįžti (pase)": "Grįžti",

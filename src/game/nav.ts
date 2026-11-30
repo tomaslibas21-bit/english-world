@@ -21,7 +21,7 @@ export class NavGrid {
       const r0 = Math.max(0, Math.floor((z0 - minZ) / cell)), r1 = Math.min(this.rows - 1, Math.floor((z1 - minZ) / cell));
       for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) this.blocked[r * this.cols + c] = 1;
     };
-    for (const b of col.boxes) mark(b.minX - radius, b.minZ - radius, b.maxX + radius, b.maxZ + radius);
+    for (const b of col.boxes) if (b.bottom === undefined) mark(b.minX - radius, b.minZ - radius, b.maxX + radius, b.maxZ + radius);
     for (const c of col.circles) mark(c.x - c.r - radius, c.z - c.r - radius, c.x + c.r + radius, c.z + c.r + radius);
     for (const box of col.orientedBoxes) {
       const reach = Math.hypot(box.hl, box.hw) + radius + cell;

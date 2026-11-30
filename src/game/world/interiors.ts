@@ -21,7 +21,6 @@ import { cantinaStoolParts } from "./cantinaStool";
 import { Ledges, type LedgeOptions } from "../ledges";
 import { LIBRARY_ENABLED } from "../../content/library";
 import { furnishLibrary, mountLibraryCovers, LIBRARY_VIEW, LIBRARY_STOPS } from "./libraryRoom";
-import { Hop } from "../movement";
 import { hummingbirdShapes } from "./shapes";
 import { papelPicadoWall } from "./papelPicado";
 import { radioConfig } from "../../radio/songs";
@@ -289,8 +288,8 @@ function room(id: string, w: number, d: number, floor: string, wall: string, bui
     M.add("front-top", base, boxGeo(w + 0.592, 0.12, 0.4, 0, 0.95, d / 2 + 0.15), false);
   }
   col.addBox(0, -d / 2 - 0.3, w + 2, 0.6, "edge");
-  col.addBox(-w / 2 - 0.3, 0, 0.6, d + 2);
-  col.addBox(w / 2 + 0.3, 0, 0.6, d + 2);
+  col.addBox(-w / 2 - 0.3, 0, 0.6, d + 2, "edge");
+  col.addBox(w / 2 + 0.3, 0, 0.6, d + 2, "edge");
   col.addBox(-(w / 4 + gap / 4), d / 2 + 0.3, w / 2 - gap / 2, 0.6, "edge");
   col.addBox((w / 4 + gap / 4), d / 2 + 0.3, w / 2 - gap / 2, 0.6, "edge");
   col.addBox(0, d / 2 + 1.4, gap + 2, 0.6, "edge"); // beyond the exit mat
@@ -319,9 +318,7 @@ function room(id: string, w: number, d: number, floor: string, wall: string, bui
   // picture) stands there
   const moved = THEME.roomSpots[id];
   if (moved) npcs = npcs.map((n) => moved[n.npc] ? { ...n, ...moved[n.npc] } : n);
-  const beside: [number, number][] = npcs.flatMap(({ x, z, ax, az }) => ax !== undefined && az !== undefined ? [[x, z], [ax, az]] : [[x, z]]);
-  const ledgeOptions = { beside, maxTop: Hop.PEAK };
-  const ledges = M instanceof RoomMerger ? M.buildLedges(g, col, ledgeOptions) : Ledges.build(g, col, ledgeOptions);
+  const ledges = M instanceof RoomMerger ? M.buildLedges(g, col, {}) : Ledges.build(g, col);
   return { id, group: g, colliders: col, ledges, w, d, exit: { x: 0, z: d / 2 - 0.2 }, spawn: { x: 0, z: opts.entryZ ?? d / 2 - 1.6, rot: Math.PI },
     npcs, warm: opts.warm, background: cafeDaylight ? "#bad4d2" : undefined, update };
 }
@@ -373,7 +370,7 @@ function counter(c: Ctx, x: number, z: number, w: number, d: number, color: stri
     msmalls(c, false).add(boxFaces(w, 0.11, d - 0.10, x, 0.055, z - 0.05, [0, 1, 4, 5]), toe);
   } else c.M.add("counter-" + color, mat(color), boxGeo(w, 1.0, d, x, 0.5, z));
   c.M.add("counter-top-" + top, mat(top), boxGeo(w + 0.12, 0.08, d + 0.12, x, 1.04, z));
-  c.col.addBox(x, z, w, d, "counter");
+  return c.col.addBox(x, z, w, d, "counter");
 }
 
 function cafeCounter(c: Ctx) {
@@ -2649,7 +2646,8 @@ const B: Record<string, () => Interior> = {
     wallPanel(c, videoCall(), 8.6, 2.45, -c.d / 2 + 0.15, 2.04, 1.15);
     wallPanel(c, textTexture("Team Room", { bg: "#34495e", fg: "#ffffff", w: 384, h: 96 }), 8.6, 3.5, -c.d / 2 + 0.2, 1.6, 0.4);
     // kitchen corner with the coffee machine
-    if (!o7) counter(c, 8.5, 5.4, 4, 0.8, "#f4f4f4", "#dfe3ea");
+    // The fridge overlaps the counter's plan. Give the counter its own finite solid height.
+    if (!o7) counter(c, 8.5, 5.4, 4, 0.8, "#f4f4f4", "#dfe3ea").top = 1.08;
     c.M.add("coffee-machine", mat("#1d1d1d"), boxGeo(0.7, 0.8, 0.5, 7.4, 1.5, 5.4));
     c.M.add("coffee-machine-2", mat("#2e8b57"), boxGeo(0.72, 0.15, 0.52, 7.4, 1.95, 5.4));
     c.M.add("fridge", mat("#e6e9ee"), boxGeo(0.9, 2, 0.8, 10.4, 1, 5.4)); c.col.addBox(10.4, 5.4, 0.9, 0.8);
@@ -3456,15 +3454,16 @@ function cocina(): Interior {
   return room("trattoria", 18, 14, "#c0673f", "#f2cf7c", (c) => {
     const S = smalls(c);
     // Fired-clay dado with an ivory tile cap, behind Lucía and around the dining room.
-    // These still wall pieces join RoomMerger rather than adding a furniture or shadow draw.
+    // Keep the finish in the same still draw and preserve the wall's collision surface.
+    const addWallArt = c.M instanceof RoomMerger ? roomDecoration(c).add
+      : (g: THREE.BufferGeometry, color: string) => c.M.add("cocina-dado", mat(color), g, false);
     for (const [w, px, pz, angle] of [[c.w, 0, -c.d / 2, 0], [c.d, -c.w / 2, 0, Math.PI / 2], [c.d, c.w / 2, 0, -Math.PI / 2]]) {
       const wall = (g: THREE.BufferGeometry) => g.rotateY(angle).translate(px, 0, pz);
-      c.M.add("cocina-dado", mat("#b77955"), wall(new THREE.PlaneGeometry(w, 0.84).translate(0, 0.72, 0.025)), false);
-      c.M.add("cocina-dado", mat("#8b634d"), wall(new THREE.PlaneGeometry(w, 0.05).translate(0, 1.065, 0.028)), false);
-      c.M.add("cocina-dado", mat("#eadbb8"), wall(boxGeo(w, 0.16, 0.055, 0, 1.16, 0.03)), false);
+      addWallArt(wall(new THREE.PlaneGeometry(w, 0.84).translate(0, 0.72, 0.025)), "#b77955");
+      addWallArt(wall(new THREE.PlaneGeometry(w, 0.05).translate(0, 1.065, 0.028)), "#8b634d");
+      addWallArt(wall(boxGeo(w, 0.16, 0.055, 0, 1.16, 0.03)), "#eadbb8");
       for (let u = -w / 2 + 0.75; u < w / 2; u += 1.5)
-        c.M.add("cocina-dado", mat("#416b7a"), wall(new THREE.PlaneGeometry(0.085, 0.085)
-          .rotateZ(Math.PI / 4).translate(u, 1.16, 0.06)), false);
+        addWallArt(wall(new THREE.PlaneGeometry(0.085, 0.085).rotateZ(Math.PI / 4).translate(u, 1.16, 0.06)), "#416b7a");
     }
     // Lucía's stand by the door, with the reservations book
     S.add(boxGeo(0.9, 1.1, 0.6, -5.5, 0.55, 4.2), "#7a3b1d");
@@ -5963,7 +5962,7 @@ function counterMx(c: Ctx, S: Smalls, x: number, z: number, w: number, d: number
     talavera(S, along - 0.3, 0.68, (g) => g.translate(0, 0.55, out).rotateY(face).translate(x, 0, z), 0.17);
     for (const s of [-1, 1]) S.add(boxGeo(0.12, 1.0, 0.03, 0, 0.5, 0).translate(s * (along / 2 - 0.08), 0, out).rotateY(face).translate(x, 0, z), CEDRO_D);
   }
-  c.col.addBox(x, z, w, d, "counter");
+  return c.col.addBox(x, z, w, d, "counter");
 }
 
 /** Wood round a glass wall from (x0, z0) to (x1, z1) (along x or z): posts at its ends and every metre or so, a top rail
@@ -6008,7 +6007,7 @@ function office7(c: Ctx) {
   glassFrame(S, -3.2, -7.8, -3.2, -1.8);
   glassFrame(S, 6.2, -7.95, 6.2, -3.3);
   // the kitchen's counter: cedar, talavera on both its faces (the room's and the door's), a clay pot for café de olla and jarritos
-  counterMx(c, S, 8.5, 5.4, 4, 0.8, Math.PI, 0);
+  counterMx(c, S, 8.5, 5.4, 4, 0.8, Math.PI, 0).top = 1.08;
   S.add(cylGeo(0.16, 0.12, 0.26, 9.3, 1.21, 5.45, 10), "#9c4a2a");
   S.add(cylGeo(0.12, 0.15, 0.06, 9.3, 1.37, 5.45, 10), "#9c4a2a");
   for (let i = 0; i < 4; i++) S.add(cylGeo(0.045, 0.035, 0.1, 8.3 + i * 0.16, 1.13, 5.25, 8), ["#2f5f9a", "#c0673f", "#1f8a70", "#e0a526"][i]);
