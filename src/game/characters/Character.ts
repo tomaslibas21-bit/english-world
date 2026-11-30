@@ -16,6 +16,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { HairStyle, Look } from "../../content/npcs";
 import type { CharacterJoint } from "./index";
+import { shadeArmhole, SleeveBone, upperArm } from "./shoulders";
 import { HAND, HandRig, handGeometry, handWidth, type HandGrip, type HandGripAxis, type HandSurface, type HandTarget } from "./hands";
 import type { NaturalPoseDriver, NaturalRig } from "../talkNatural/contract";
 import { applyPoolPose, type PoolPose } from "./poolPose";
@@ -439,7 +440,7 @@ const SIT_DROOP = 0.1;
 const BLINK = 0.2;
 const CUP_ELBOW = 0.62, CUP_ARM = 0.5, COFFEE_ELBOW = 1.2;
 /** The elbow below the shoulder and the hand's middle below the elbow (in the person's height). */
-const ELBOW = 0.27;
+const ELBOW = 0.27, SHOULDER_Y = 1.2;
 
 /** A part that never hides and sits square in its group: the group itself is its bone (see bake), which saves the
  *  scene a node. */
@@ -775,7 +776,7 @@ export class Character {
     this.hairStyle = hairStyle(look, female);
     this.longHair = female && LONG_HAIR.includes(this.hairStyle);
     const suit = look.swim === "suit";
-    let panel: THREE.ColorRepresentation = top;
+    let panel: THREE.Color | null = null;
     if (look.rash) {
       const c = new THREE.Color(top);
       const light = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
@@ -807,7 +808,7 @@ export class Character {
         const fit = look.rash && t > 0.86 && t < 1.225 ? 0.96 : 1;
         prof.push(new THREE.Vector2(r * tr * fit, t * h));
       }
-      if (look.rash) {
+      if (panel) {
         // Four pieces of the same fitted top. Both side panels wrap far enough onto the back to see while paddling.
         for (let i = 0; i < 4; i++) {
           P.add(G.lathe(prof, 5, (i - 0.5) * Math.PI / 2, Math.PI / 2).scale(1, 1, 0.78), i % 2 ? panel : top);
@@ -1051,28 +1052,33 @@ export class Character {
     const sleeves = jacket ? "long" : look.rash ? "short" : acc.includes("cardigan") ? "long" : (acc.includes("coverup") || acc.includes("polo")) ? "short" : look.sleeves ?? (suit ? "none" : "long");
     const sx = (female ? 0.315 : 0.33) * b * (look.rash ? 0.89 : 1);
     for (const [arm, fore, s] of [[this.armL, this.foreL, -1], [this.armR, this.foreR, 1]] as [THREE.Group, THREE.Group, number][]) {
-      arm.position.set(s * sx, 1.2 * h, 0);
+      arm.position.set(s * sx, SHOULDER_Y * h, 0);
+      const radius = 0.075 * b;
+      const cuff = sleeves === "short" || sleeves === "rolled"
+        ? { end: (look.rash ? 0.165 : sleeves === "rolled" ? 0.235 : 0.135) * h, half: (look.rash ? 0.011 : 0.014) * h }
+        : undefined;
+      const sections = upperArm({
+        joint: arm.position, side: s, sides: seg(look.rash ? 12 : 8, 8, 4), radius,
+        length: ELBOW * h, rise: 0.092 * h, depth: 0.78, torsoRadius: R, sleeves, cuff, raglan: !!panel,
+      });
       const A = new Parts();
-      if (jacket) {
-        A.add(G.capsule(0.075 * b, (ELBOW - 0.035) * h, 3, 8).translate(0, -(ELBOW + 0.035) / 2 * h, 0), sleeve);
-        A.add(G.cylinder(0.078 * b, 0.081 * b, 0.028 * h, 8).translate(0, -ELBOW * h, 0), sleeve);
-      } else if (look.rash) {
-        // Bare upper arm below a snug raglan sleeve. Its cuff picks up the collar colour.
-        A.add(G.capsule(0.070 * b, (ELBOW - 0.035) * h, 3, 8).translate(0, -(ELBOW + 0.035) / 2 * h, 0), skin);
-        const prof = [[0.076, -0.164], [0.082, -0.065], [0.091, -0.01], [0.077, 0.035], [0.038, 0.065], [0.001, 0.072]];
-        A.add(G.lathe(prof.map(([r, y]) => new THREE.Vector2(r * b, y * h)), 12), top);
-        A.add(G.cylinder(0.078 * b, 0.076 * b, 0.022 * h, 12).translate(0, -0.165 * h, 0), panel);
-      } else {
-        A.add(G.capsule(0.075 * b, (ELBOW - 0.035) * h, 3, 8).translate(0, -(ELBOW + 0.035) / 2 * h, 0), sleeves === "long" ? sleeve : skin);
-        // (a short sleeve: the arm bare below it, the sleeve a little wider)
-        if (sleeves === "short" || sleeves === "rolled") {
-          A.add(G.capsule(0.07 * b, 0.11 * h, 2, 8).translate(0, -(ELBOW - 0.055) * h, 0), skin);
-          const end = sleeves === "rolled" ? 0.235 : 0.135;
-          A.add(G.cylinder(0.083 * b, 0.08 * b, end * h, 8).translate(0, -end * h / 2, 0), sleeve);
-          A.add(G.cylinder(0.085 * b, 0.085 * b, 0.028 * h, 8).translate(0, -end * h, 0), sleeve);
-        }
+      for (const { geometry, surface, torsoWeights } of sections) {
+        geometry.translate(-arm.position.x, -arm.position.y, -arm.position.z);
+        A.add(geometry, surface === "skin" ? skin : surface === "cuff" && panel ? panel : sleeve);
+        if (panel && surface === "sleeve") shadeArmhole(geometry, torsoWeights, panel);
       }
-      rigid(arm, A.mesh());
+      if (jacket) A.add(G.cylinder(0.078 * b, 0.081 * b, 0.028 * h, 8).translate(0, -ELBOW * h, 0), sleeve);
+      const armMesh = A.mesh();
+      const torsoWeights = new Float32Array(armMesh.geometry.attributes.position.count);
+      let offset = 0;
+      for (const section of sections) {
+        torsoWeights.set(section.torsoWeights, offset);
+        offset += section.torsoWeights.length;
+      }
+      armMesh.userData.blend = { to: this.body, w: torsoWeights };
+      const sleeveBone = new SleeveBone(s);
+      arm.add(sleeveBone);
+      rigid(sleeveBone, armMesh);
       fore.position.set(0, -ELBOW * h, 0);
       const F = new Parts();
       const long=sleeves === "long", thumb=this.gripThumbs[s<0?"L":"R"];
@@ -1669,6 +1675,13 @@ export class Character {
     // a blink)
     const thumbPose=Object.values(this.gripThumbs).map(b=>({b,p:b.position.clone(),q:b.quaternion.clone(),s:b.scale.clone()}));
     for(const {b} of thumbPose) { b.position.set(0,0,0); b.quaternion.identity(); b.scale.setScalar(1); }
+    // First sit can rebake in mid-gesture. Bind the shoulder rings in their authored pose so the
+    // torso-weighted rim stays buried, then restore the animation on the new skin.
+    const shoulderPose = [this.armL, this.armR].map((arm) => ({ arm, y: arm.position.y, rotation: arm.quaternion.clone() }));
+    for (const { arm } of shoulderPose) {
+      arm.position.y = SHOULDER_Y * (this.look.height ?? 1);
+      arm.quaternion.identity();
+    }
     const sizes = this.parts.map((p) => p.bone.scale.clone());
     for (const p of this.parts) p.bone.scale.set(1, 1, 1);
     this.root.updateMatrixWorld(true);
@@ -1686,6 +1699,10 @@ export class Character {
     skin.updateMatrixWorld(true);
     skin.bind(new THREE.Skeleton(this.parts.map((p) => p.bone as THREE.Bone)), skin.matrixWorld);
     this.parts.forEach((p, i) => p.bone.scale.copy(sizes[i]));
+    for (const { arm, y, rotation } of shoulderPose) {
+      arm.position.y = y;
+      arm.quaternion.copy(rotation);
+    }
     for(const {b,p,q,s} of thumbPose) { b.position.copy(p); b.quaternion.copy(q); b.scale.copy(s); }
     this.skin = skin;
     return (o: THREE.Object3D): THREE.Object3D => swap.get(o) ?? o;
@@ -2094,7 +2111,7 @@ export class Character {
     this.armR.rotation.set(rx, 0, rz);
     this.foreL.rotation.set(lf, lfy, lfz);
     this.foreR.rotation.set(rf, rfy, rfz);
-    this.armL.position.y = this.armR.position.y = 1.2 * h + breath * 0.004 + shrug * 0.03;
+    this.armL.position.y = this.armR.position.y = SHOULDER_Y * h + breath * 0.004 + shrug * 0.03;
     this.body.rotation.x = lean;
     this.body.rotation.z = this.bank + hip;
     if (this.flip && !seated) {
