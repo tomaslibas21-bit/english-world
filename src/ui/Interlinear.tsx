@@ -1,7 +1,7 @@
 // Interlinear sentence: each English unit with its optional IPA right under it and its Lithuanian gloss
 // below that, centred together; wrapping between units (a unit wider than the line wraps inside itself);
 // natural Lithuanian as a separate line (LT toggle). On the other person's lines with that line off, a natural
-// sentence that tells more than the glosses waits behind a small "*" after the last word (NatTip, natTip.ts). The
+// sentence that differs from the glosses waits behind a small "*" after the last word (NatTip, natTip.ts). The
 // same asterisk holds the line's word notes (a unit's `flag`: "cochinita pibil: Yucatán's slow-roasted pork…"), which
 // a dotted underline also shows to a mouse: on a phone the asterisk is the only way to them (owner, 14 Nov 2026).
 // Tapping a unit opens a small popover to save it (or the whole sentence) as a card (Cards.tsx);
@@ -10,32 +10,36 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from "react-dom";
 import type { Sentence } from "../convo/compose";
 import { ipaForSentence } from "../convo/ipa";
-import { natMatchesGloss, natSaysMore, placeTip, type TipSpot } from "./natTip";
+import { hasNaturalTip, placeTip, type TipSpot } from "./natTip";
 import { useCards, cardKey } from "../state/cards";
-import { WordPopover, inView } from "./Cards";
+import { WordPopover, inView, type PopoverElement } from "./Cards";
+import type { PhraseSource } from "./kit/PhraseSave";
 
 /** The word a tap is on; not the asterisk, which sits inside the last word's English (it has its own tap). */
 const unitOf = (t: EventTarget | null) => (t instanceof Element && !t.closest(".nat-star") ? t.closest<HTMLElement>(".u[data-i]") : null);
 
 /** `natTip`: NPC lines with the natural sentence off. `compactNat`: player examples, with differing natural
  *  wording behind an asterisk on every screen size and no separate translation row. */
-export function Interlinear({ s, lt, ipa, nat, natTip, compactNat, highlight }: { s: Sentence; lt: boolean; ipa: boolean; nat?: boolean; natTip?: boolean; compactNat?: boolean; highlight?: boolean }) {
+export function Interlinear({ s, lt, ipa, nat, natTip, compactNat, highlight, sourceSentence, source, portalHost, keyboard, interactive = true }: {
+  s: Sentence; sourceSentence?: Sentence; lt: boolean; ipa: boolean; nat?: boolean; natTip?: boolean; compactNat?: boolean; highlight?: boolean;
+  source?: PhraseSource; portalHost?: HTMLElement; keyboard?: boolean; interactive?: boolean;
+}) {
   const plain = !lt && !ipa;
   const saved = useCards((c) => c.keys);
   const [open, setOpen] = useState<{ i: number; el: HTMLElement } | null>(null);
   const down = useRef<HTMLElement | null>(null);
   const close = useCallback(() => setOpen(null), []);
   useEffect(() => { setOpen(null); }, [s.en]); // another sentence in the same place
-  const saysMore = useMemo(() => natSaysMore(s), [s]);
   // numbers as the voice says them (the line's spoken form): a phone number digit by digit
   const ipas = useMemo(() => (ipa ? ipaForSentence(s.units.map((u) => u.en), s.say) : []), [s, ipa]);
-  const matchesGloss = useMemo(() => natMatchesGloss(s), [s]);
-  const natStar = lt && !!s.nat?.trim() && (compactNat ? !matchesGloss : !!natTip && nat === false && saysMore);
+  // The folded transcript can show just the end of a turn. Its asterisk and card still belong to the full line.
+  const original = sourceSentence ?? s;
+  const natStar = lt && (compactNat || !!natTip && nat === false) && hasNaturalTip(original);
   /** the line's word notes, each once */
   const notes = useMemo(() => (lt ? [...new Set(s.units.map((u) => u.flag?.trim()).filter((f): f is string => !!f))] : []), [s, lt]);
-  const star = natStar || notes.length > 0;
+  const star = interactive && (natStar || notes.length > 0);
   // only a deliberate tap on a word opens the popover (not a text selection or a drag)
-  const onClick = (e: MouseEvent<HTMLDivElement>) => {
+  const onClick = (e: MouseEvent<HTMLElement>) => {
     const el = unitOf(e.target), from = down.current;
     down.current = null;
     if (!el || (from && from !== el) || !e.currentTarget.contains(el)) return;
@@ -43,28 +47,35 @@ export function Interlinear({ s, lt, ipa, nat, natTip, compactNat, highlight }: 
     const i = Number(el.dataset.i);
     setOpen((o) => (o && o.i === i ? null : { i, el }));
   };
+  const Text = interactive ? "div" : "span";
   return (
-    <div>
-      <div className={"il" + (plain ? " plain" : "") + (highlight ? " hl" : "")} lang="en" onPointerDown={(e) => { down.current = unitOf(e.target); }} onClick={onClick}>
+    <Text>
+      <Text className={"il" + (plain ? " plain" : "") + (highlight ? " hl" : "")} lang="en" onPointerDown={interactive ? (e) => { down.current = unitOf(e.target); } : undefined} onClick={interactive ? onClick : undefined}>
         {s.units.map((u, i) => {
           const dash = u.lt.startsWith("—");
           const isSaved = !dash && saved.has(cardKey(u.en));
           // the asterisk right after the last word's last letter, a superscript that takes no room in the line
           // (a zero-width pin inside the English, so a wider gloss or IPA under the word doesn't push it away and
           // it never wraps the word); a tap on it is not a tap on the word (unitOf)
-          const pin = star && i === s.units.length - 1 && <span className="nat-pin"><NatTip key={s.en + "|" + s.nat} text={natStar ? s.nat ?? "" : ""} notes={notes} /></span>;
+          const pin = star && i === s.units.length - 1 && <span className="nat-pin"><NatTip key={original.en + "|" + original.nat} text={natStar ? original.nat : ""} notes={notes} portalHost={portalHost} /></span>;
           return (
-            <span className={"u tap" + (isSaved ? " saved" : "") + (open?.i === i ? " open" : "")} key={i} data-i={i}>
+            <span className={"u" + (interactive ? " tap" : "") + (isSaved ? " saved" : "") + (open?.i === i ? " open" : "")} key={i} data-i={interactive ? i : undefined}
+              tabIndex={interactive && keyboard ? 0 : undefined} role={interactive && keyboard && !pin ? "button" : undefined}
+              onKeyDown={interactive && keyboard ? (e) => {
+                if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+                e.preventDefault(); e.stopPropagation();
+                if (!e.repeat) e.currentTarget.click();
+              } : undefined}>
               <span className="en">{u.en}{isSaved && <span className="u-dot" aria-hidden />}{pin}</span>
               {ipa && <span className="ipa">{ipas[i] || " "}</span>}
               {lt && <span className={"lt" + (dash ? " dash" : "") + (u.flag ? " flag" : "")} title={u.flag || undefined} lang="lt">{u.lt}</span>}
             </span>
           );
         })}
-      </div>
-      {lt && !compactNat && nat !== false && s.nat && <div className="nat" lang="lt">{s.nat}</div>}
-      {open && open.i < s.units.length && <WordPopover s={s} index={open.i} anchor={open.el} onClose={close} />}
-    </div>
+      </Text>
+      {lt && !compactNat && nat !== false && s.nat && <Text className="nat" lang="lt">{s.nat}</Text>}
+      {interactive && open && open.i < s.units.length && <WordPopover s={original} index={original.units.length - s.units.length + open.i} anchor={open.el} onClose={close} source={source} portalHost={portalHost} />}
+    </Text>
   );
 }
 
@@ -78,10 +89,10 @@ function keyboardFocus(el: Element): boolean {
  *  the conversation panel, so opening it never moves the sentence. Like the word popover it lives at the end of
  *  the page: the transcript doesn't clip it, and screen readers don't announce it as a new transcript line (they
  *  read it as the asterisk's description). */
-function NatTip({ text, notes = [] }: { text: string; notes?: string[] }) {
+export function NatTip({ text, notes = [], portalHost }: { text: string; notes?: string[]; portalHost?: HTMLElement }) {
   const id = useId();
   const starRef = useRef<HTMLButtonElement>(null);
-  const boxRef = useRef<HTMLSpanElement>(null);
+  const boxRef = useRef<PopoverElement<HTMLSpanElement>>(null);
   const [tapped, setTapped] = useState(false); // opened with a tap or a click: stays until closed
   const [hover, setHover] = useState(false); // a mouse over the asterisk or the tooltip
   const [focused, setFocused] = useState(false); // keyboard focus on the asterisk
@@ -98,10 +109,12 @@ function NatTip({ text, notes = [] }: { text: string; notes?: string[] }) {
   // follow the asterisk (scrolling, new lines, the toggles), close when it's scrolled out of sight
   useLayoutEffect(() => {
     if (!open) { setSpot(null); return; }
+    const a = starRef.current, el = boxRef.current;
+    if (!a || !el) return;
+    el.popoverAnchor = a;
+    el.popoverClose = close;
     let raf = 0, last = "";
     const tick = () => {
-      const a = starRef.current, el = boxRef.current;
-      if (!a || !el) return;
       const r = a.getBoundingClientRect();
       const p = a.closest(".convo")?.getBoundingClientRect();
       const vw = window.innerWidth, vh = window.innerHeight;
@@ -133,8 +146,9 @@ function NatTip({ text, notes = [] }: { text: string; notes?: string[] }) {
     return () => { document.removeEventListener("pointerdown", down, true); window.removeEventListener("keydown", key, true); };
   }, [open, close]);
 
+  const placed = open && !!spot;
   const tip = (
-    <span ref={boxRef} id={id} role="tooltip" lang="lt" className={"nat-tipbox" + (spot?.below ? " below" : "")} hidden={!open}
+    <span ref={boxRef} id={id} role="tooltip" data-pad-scope={placed ? "tooltip" : undefined} lang="lt" className={"nat-tipbox" + (spot?.below ? " below" : "")} hidden={!open}
       onPointerEnter={enter} onPointerLeave={leave}
       style={(spot ? { left: spot.left, top: spot.top, "--arrow": spot.arrow + "px" } : { left: 0, top: 0, visibility: "hidden" }) as CSSProperties}>
       {text}
@@ -143,7 +157,7 @@ function NatTip({ text, notes = [] }: { text: string; notes?: string[] }) {
   );
   return (
     <>
-      <button ref={starRef} type="button" className="nat-star" aria-label={text ? "Natūralus vertimas" : "Pastabos"} aria-expanded={open} aria-describedby={id}
+      <button ref={starRef} type="button" className="nat-star" data-pad-focus-opens aria-label={text ? "Natūralus vertimas" : "Pastabos"} aria-expanded={open} aria-describedby={id}
         onClick={() => setTapped((v) => !v)} onPointerEnter={enter} onPointerLeave={leave}
         onFocus={(e) => setFocused(keyboardFocus(e.currentTarget))}
         onBlur={(e) => {
@@ -153,7 +167,7 @@ function NatTip({ text, notes = [] }: { text: string; notes?: string[] }) {
           if (to && !boxRef.current?.contains(to)) setTapped(false);
         }}>*</button>
       {/* the tests' server renderer has no page to put it in: there it stays in place */}
-      {typeof document === "undefined" ? tip : createPortal(tip, document.body)}
+      {typeof document === "undefined" ? tip : createPortal(tip, portalHost ?? document.body)}
     </>
   );
 }

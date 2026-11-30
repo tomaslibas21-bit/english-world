@@ -1,16 +1,26 @@
+import { isPhoneDevice } from "../game/quality";
 // UI state shared between the React overlay and the game.
 import { create } from "zustand";
+import { PassingLine } from "../game/life/passingLine";
 import type { Sentence } from "../convo/compose";
+import type { BestPhrase } from "../convo/bestPhrase";
 import type { Suggestion, Tip } from "../content/types";
 import type { Look } from "../content/npcs";
 import type { Guess, Practice } from "../convo/suggest";
+import { useSurf } from "../game/surf/store";
+import { normalizeLearnerName } from "./learnerName";
 import { loadProgress, saveProgress, type Progress } from "./progress";
+import { advanceTownToasts, enqueueTownToasts, toastDuration, townNote, type TownToast } from "./townNotes";
 
 export type Screen = "loading" | "title" | "create" | "play";
 
+export type PhotoReadingMode = "both" | "target" | "helper";
+
 export interface Settings {
+  photoReading: PhotoReadingMode;
   lt: boolean;
   ltNatural: boolean;
+  karaokeMeaning: boolean;
   ipa: boolean;
   suggestions: boolean;
   hintsOpen: boolean;
@@ -19,6 +29,8 @@ export interface Settings {
   volume: number;
   /** How loud the game's sounds are beside the voices: steps, the sea, the town, the effects (0–1; 0: none). */
   sounds: number;
+  phoneCalls: boolean;
+  textMessages: boolean;
   textSize: number;
   quality: "high" | "low";
   cameraFollow: boolean;
@@ -41,15 +53,13 @@ export type PlayMode = "town" | "light";
 
 /** Phones (a touch screen and a narrow one) start in the light mode, other devices in the 3D town. */
 function defaultPlayMode(): PlayMode {
-  if (typeof window === "undefined") return "town";
-  const touch = navigator.maxTouchPoints > 0 || "ontouchstart" in window;
-  const narrow = Math.min(screen.width, screen.height) < 600 || window.innerWidth < 600;
-  return touch && narrow ? "light" : "town";
+  return isPhoneDevice() ? "light" : "town";
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  lt: true, ltNatural: false, ipa: false, suggestions: false, hintsOpen: false,
-  confirmSpeech:false, slowVoice: false, volume: 0.9, sounds: 0.8,
+  photoReading: "both",
+  lt: true, ltNatural: false, karaokeMeaning: false, ipa: false, suggestions: false, hintsOpen: false,
+  confirmSpeech:false, slowVoice: false, volume: 0.9, sounds: 0.8, phoneCalls: true, textMessages: true,
   textSize: typeof window === "undefined" || window.innerWidth > 900 ? 1.15 : 1,
   quality: "high", cameraFollow: true, onDevice: false, sayLt: true, sayIpa: true, worldStyle: "blocks",
   play: defaultPlayMode(),
@@ -67,6 +77,8 @@ export interface TranscriptLine {
   sentence?: Sentence;
   text?: string;
   understood?: boolean;
+  /** How the resolved answer should appear in the conversation. */
+  answerDisplay?: "matched" | "clarify" | "retry";
   tips?: Tip[];
   lineKey?: string;
   slow?: boolean;
@@ -88,6 +100,7 @@ export interface ConvUI {
   hostId: string;
   mode: "talk" | "phone" | "video";
   transcript: TranscriptLine[];
+  bestPhrase: BestPhrase | null;
   speechChoices?: string[];
   phase: "npc" | "you" | "thinking" | "ended";
   suggest: Suggestion[];
@@ -114,6 +127,10 @@ export interface ConvUI {
   focus: number;
   /** The step or pending question the conversation is at (drives the phase pictures). */
   stepId: string | null;
+  /** With stepId "closing": the phase picture of that ending when it isn't the goodbye (Ctx.end). */
+  endScene?: string | null;
+  /** Position in the situation's authored steps, independent of pending questions and checklist labels. */
+  stepProgress: { step: number; of: number } | null;
   /** "Did you mean…?" after an answer that wasn't understood (src/convo/suggest.ts). */
   guess: Guess | null;
   /** "Listen and repeat" of a guide example (practice only, never an answer). */
@@ -126,32 +143,69 @@ export interface ConvUI {
   guideHidden: boolean;
   /** The scene card (SituationDef.intro, src/ui/SceneIntro.tsx) is open: the person's first line waits for it. */
   introOpen: boolean;
+  introOverride?: string;
 }
 
 export const EMPTY_CONV: ConvUI = {
-  active: false, sitId: "", npcId: "", hostId: "", mode: "talk", transcript: [], phase: "npc", suggest: [], hints: [], chosen: {}, openHint: null,
+  active: false, sitId: "", npcId: "", hostId: "", mode: "talk", transcript: [], bestPhrase: null, phase: "npc", suggest: [], hints: [], chosen: {}, openHint: null,
   mic: { status: "off", heard: "" }, failures: 0, misses: 0, slowMode: false, lastHeard: "", prefix: false, completed: false, speaking: null, reveal: {}, note: null,
-  typing: false, newExpressions: [], checklist: [], focus: 0, stepId: null, guess: null, practice: null, run: 0, guideHidden: false, introOpen: false,
+  typing: false, newExpressions: [], checklist: [], focus: 0, stepId: null, stepProgress: null, guess: null, practice: null, run: 0, guideHidden: false, introOpen: false,
 };
 
-export interface Toast { id: number; kind: "info" | "success" | "tip" | "stamp"; title: string; body?: string; better?: string; sitId?: string; ms?: number }
+export interface Toast {
+  id: number;
+  kind: "info" | "success" | "tip" | "stamp";
+  title: string;
+  body?: string;
+  better?: string;
+  sitId?: string;
+  source?: string;
+  ms?: number;
+  rideHint?: "waiting" | "stuck" | "other";
+  caveKeeper?: string;
+  /** A line someone in the town said (a passer-by, a ride owner, staff, the keeper): the pair the toast's save keeps. */
+  phrase?: { en: string; lt: string };
+  passing?: PassingLine;
+  voice?: Promise<boolean>;
+}
+
+export type HudInput = "touch" | "keyboard" | "gamepad";
 
 export interface HudState {
+  caveStonePortrait?: boolean;
+  cave?: import("../game/cave/quest").CaveCard | null;
+  glyph?: import("../game/cave/quest").GlyphQuiz | null;
   zoneName: string;
   zoneBanner: { title: string; sub?: string } | null;
   /** What E / the tap does here; `lt` is a second line (a door's place in Lithuanian and what its name means). */
-  prompt: { label: string; lt?: string; kind: "talk" | "enter" | "exit" | "taxi" | "drive" | "boat" | "out" | "climb" | "surf" | "paddle" } | null;
+  prompt: { label: string; touchLabel?: string; lt?: string; foldTask?: boolean; adSpotId?: string; anchor?: { x: number; y: number; z: number }; kind: "bench" | "read" | "talk" | "listen" | "library" | "library-stand" | "library-enter" | "library-exit" | "enter" | "exit" | "taxi" | "drive" | "boat" | "out" | "climb" | "surf" | "paddle" | "barista" | "gofish" | "billiards" | "arcade" | "gym" | "cinema" | "karaoke" | "passport" | "phonebooth" } | null;
   /** What the player does instead of walking (game/rides, water.ts SWIM): at a car's wheel, at a boat's helm,
    *  swimming, under water on a dive, or on a surfboard in the surf lesson (game/surf). */
-  ride: null | "car" | "boat" | "swim" | "dive" | "surf";
+  ride: null | "car" | "boat" | "swim" | "dive" | "surf" | "taxi";
+  modeScreen: import("../game/kit/modes").ModeScreen | null;
+  /** When the current drive, boat trip or swim started. Diving and resurfacing stay in the same swim. */
+  rideStartedAt: number | null;
   /** At a wheel or a helm, going fast enough for a slide (the phone's brake button says so). */
   fast: boolean;
-  /** The player is on the move (the task card folds away on a phone meanwhile). */
+  speedLines?: boolean;
+  roadApproach?: boolean;
+  /** The player is on the move (the task card folds away meanwhile). */
   walking: boolean;
-  objective: { sitId: string; title: string; goal: string; where: string; dist: number | null; angle: number | null; inside: boolean } | null;
-  minimap: { px: number; pz: number; heading: number; targetX?: number; targetZ?: number; zone: string };
+  objective: { followUp?: true; targetLoc?: string; sitId: string; title: string; titleLt?: string; goal: string; where: string; dist: number | null; angle: number | null; inside: boolean } | null;
+  minimap: { px: number; pz: number; heading: number; targetX?: number; targetZ?: number; zone: string; gates?: number; questX?: number; questZ?: number; exitX?: number; exitZ?: number };
   fade: number;
-  panel: null | "map" | "journal" | "phone" | "settings" | "phrasebook" | "help" | "scenarios";
+  fadeOnFrames: boolean;
+  phoneCard: string | null;
+  textArrival?: string | null;
+  textThread?: string | null;
+  phoneMissedFocus?: string;
+  reaction?: import("../game/life/reacts").ReactionLine | null;
+  ad?: import("../content/ads/types").Ad;
+  adReadingView?: true;
+  mapPlace?: string;
+  panel: null | "ad" | "noticeboard" | "map" | "journal" | "phone" | "settings" | "phrasebook" | "help" | "scenarios" | "passport" | "phonebooth";
+  input: HudInput;
+  /** Whether on-screen movement buttons are available, regardless of the last input. */
   showTouch: boolean;
   /** The town guide's hint on show (game/coach.ts): which, and `ok` for the moment it was just done. */
   coach: { step: "walk" | "run" | "jump" | "talk" | "list" | "car" | "boat" | "water" | "surf" | "radio"; ok: boolean } | null;
@@ -166,6 +220,7 @@ interface Store {
   conv: ConvUI;
   hud: HudState;
   toasts: Toast[];
+  townToasts: TownToast[];
   loadingText: string;
   setScreen(s: Screen): void;
   setSettings(p: Partial<Settings>): void;
@@ -173,12 +228,24 @@ interface Store {
   setHud(p: Partial<HudState>): void;
   toast(t: Omit<Toast, "id">): void;
   dismissToast(id: number): void;
+  dismissCaveKeeperToasts(keeper: string): void;
+  dismissRideToasts(only?: Toast["rideHint"]): void;
   updateProgress(f: (p: Progress) => void): void;
   setProfile(p: { name: string; surname: string; gender: "m" | "f"; look: Look; lookId: string }): void;
 }
 
 let toastId = 1;
+const stackTimers = new Map<number, { timer?: ReturnType<typeof setTimeout>; resumesTown: boolean; deadline: number }>();
 const initial = loadProgress();
+
+export function townRide(ride: HudState["ride"]) {
+  return ride === "surf" || ride === "taxi" ? null : ride === "dive" ? "swim" : ride;
+}
+
+export function usesTownNotes(s: Pick<Store, "screen" | "settings" | "conv" | "hud">) {
+  const surf = useSurf.getState();
+  return s.screen === "play" && s.settings.play === "town" && !s.conv.active && !s.hud.panel && !s.hud.flight && !s.hud.modeScreen && !surf.active && !surf.picking;
+}
 
 /** Saved settings plus new defaults. v2 (owner feedback: a calmer conversation panel): the natural
  *  Lithuanian sentence and the suggestion list start collapsed; both are one tap away.
@@ -197,6 +264,7 @@ export function migrateSettings(saved?: Record<string, any>): Settings {
   if ((s.v ?? 1) < 3) { delete s.guide; s.v = 3; }
   if ((s.v ?? 1) < 4) { s.onDevice = false; s.v = 4; }
   delete s.autoListen;
+  if (s.photoReading !== "target" && s.photoReading !== "helper") s.photoReading = "both";
   if ((s.v ?? 1) < 5) s.v = 5;
   if ((s.v ?? 1) < 6) { if (s.scenes !== false) delete s.scenes; s.v = 6; }
   return s;
@@ -204,6 +272,7 @@ export function migrateSettings(saved?: Record<string, any>): Settings {
 
 const initialSettings = migrateSettings(initial.settings);
 if (initial.settings) initial.settings = initialSettings;
+const initialTouch = typeof window !== "undefined" && (navigator.maxTouchPoints > 0 || "ontouchstart" in window);
 
 export const useStore = create<Store>((set, get) => ({
   screen: "loading",
@@ -211,11 +280,12 @@ export const useStore = create<Store>((set, get) => ({
   progress: initial,
   conv: EMPTY_CONV,
   hud: {
-    zoneName: "", zoneBanner: null, prompt: null, ride: null, fast: false, walking: false, objective: null, minimap: { px: 0, pz: 0, heading: 0, zone: "town" }, fade: 0, panel: null,
-    showTouch: typeof window !== "undefined" && (("ontouchstart" in window) || navigator.maxTouchPoints > 1),
+    zoneName: "", zoneBanner: null, prompt: null, ride: null, modeScreen: null, rideStartedAt: null, fast: false, walking: false, objective: null, minimap: { px: 0, pz: 0, heading: 0, zone: "town" }, fade: 0, fadeOnFrames: false, phoneCard: null, panel: null,
+    input: initialTouch ? "touch" : "keyboard", showTouch: initialTouch,
     coach: null, flight: false,
   },
   toasts: [],
+  townToasts: [],
   loadingText: "",
   setScreen: (screen) => set({ screen }),
   setSettings: (p) => {
@@ -225,18 +295,160 @@ export const useStore = create<Store>((set, get) => ({
     get().updateProgress((pr) => { pr.settings = settings; });
   },
   setConv: (p) => set((st) => ({ conv: { ...st.conv, ...(typeof p === "function" ? p(st.conv) : p) } })),
-  setHud: (p) => set((st) => ({ hud: { ...st.hud, ...p } })),
+  setHud: (p) => set((st) => {
+    const hud = { ...st.hud, ...p };
+    if (p.showTouch !== undefined && p.input === undefined) hud.input = p.showTouch ? "touch" : "keyboard";
+    if (hud.panel !== "ad") hud.ad = undefined;
+    if (hud.panel !== "map") hud.mapPlace = undefined;
+    if (hud.panel !== "phone") { hud.textThread = null; hud.phoneMissedFocus = undefined; }
+    if (p.fade !== undefined) hud.fadeOnFrames = p.fadeOnFrames ?? false;
+    const ride = townRide(hud.ride);
+    if (ride === townRide(st.hud.ride)) return { hud };
+    hud.rideStartedAt = ride ? Date.now() : null;
+    if (!ride || st.settings.play !== "town") return { hud };
+    const progress = { ...st.progress, coach: { ...st.progress.coach, rides: (st.progress.coach?.rides ?? 0) + 1 } };
+    saveProgress(progress);
+    return { hud, progress };
+  }),
   toast: (t) => {
-    const id = toastId++;
-    set((st) => ({ toasts: [...st.toasts.slice(-3), { ...t, id }] }));
-    setTimeout(() => get().dismissToast(id), t.ms ?? (t.kind === "tip" ? 9000 : t.kind === "stamp" ? 7000 : 4500));
+    const toast = { ...t, id: toastId++ };
+    if (t.phrase) {
+      toast.passing = new PassingLine(t.phrase.en, t.phrase.lt, Date.now() / 1000, t.body === t.phrase.lt);
+    }
+    if (toast.passing) {
+      toast.passing.trackVoice(t.voice, () => Date.now() / 1000);
+      passingToastWatches.set(toast.id, toast.passing.subscribe(() => refreshPassingToast(toast.id)));
+    }
+    if (usesTownNotes(get())) {
+      set((st) => ({ townToasts: enqueueTownToasts(st.townToasts, [toast], Date.now()) }));
+    } else {
+      toast.passing?.show(Date.now() / 1000);
+      timeStackToast(toast, toastDuration(toast));
+      set((st) => ({ toasts: appendStackToast(st.toasts, toast) }));
+    }
   },
-  dismissToast: (id) => set((st) => ({ toasts: st.toasts.filter((x) => x.id !== id) })),
+  dismissToast: (id) => {
+    stopStackTimer(id);
+    passingToastWatches.get(id)?.();
+    passingToastWatches.delete(id);
+    set((st) => ({ toasts: st.toasts.filter((x) => x.id !== id), townToasts: st.townToasts.filter((x) => x.toast.id !== id) }));
+  },
+  dismissCaveKeeperToasts: (keeper) => dismissMatchingToasts((toast) => toast.caveKeeper === keeper),
+  dismissRideToasts: (only) => dismissMatchingToasts((toast) =>
+    !!toast.rideHint && (only === undefined || toast.rideHint === only)),
   updateProgress: (f) => {
     const p = structuredClone(get().progress);
     f(p);
     set({ progress: p });
     saveProgress(p);
   },
-  setProfile: (prof) => get().updateProgress((p) => { p.profile = prof; }),
+  setProfile: (prof) => get().updateProgress((p) => {
+    p.profile = { ...prof, name: normalizeLearnerName(prof.name), surname: normalizeLearnerName(prof.surname) };
+  }),
 }));
+
+let townToastTimer: ReturnType<typeof setTimeout> | undefined;
+let townToastDeadline: number | null = null;
+let townToastsHeld = false;
+const passingToastWatches = new Map<number, () => void>();
+
+function appendStackToast(toasts: Toast[], toast: Toast) {
+  return [...toasts.filter((item) => item.passing), ...toasts.filter((item) => !item.passing).slice(-3), toast];
+}
+
+function refreshPassingToast(id: number) {
+  const st = useStore.getState();
+  const toast = st.toasts.find((item) => item.id === id) ?? st.townToasts.find((item) => item.toast.id === id)?.toast;
+  if (!toast) { passingToastWatches.get(id)?.(); passingToastWatches.delete(id); return; }
+  if (toast.passing?.dismissed) { st.dismissToast(id); return; }
+  const timer = stackTimers.get(id);
+  if (st.toasts.includes(toast)) timeStackToast(toast, 0, timer?.resumesTown);
+  useStore.setState({
+    toasts: st.toasts.map((item) => item.id === id ? { ...item } : item),
+    townToasts: st.townToasts.map((item) => item.toast.id === id ? { ...item, toast: { ...toast } } : item),
+  });
+}
+
+export function holdTownToasts(held: boolean) {
+  if (townToastsHeld === held) return;
+  townToastsHeld = held;
+  syncTownToasts();
+}
+
+function dismissMatchingToasts(matches: (toast: Toast) => boolean) {
+  const { toasts, townToasts } = useStore.getState();
+  const visible = toasts.some(matches), queued = townToasts.some(({ toast }) => matches(toast));
+  if (!visible && !queued) return;
+  for (const toast of toasts) if (matches(toast)) stopStackTimer(toast.id);
+  useStore.setState({
+    toasts: visible ? toasts.filter((toast) => !matches(toast)) : toasts,
+    townToasts: queued ? townToasts.filter(({ toast }) => !matches(toast)) : townToasts,
+  });
+}
+
+function stopStackTimer(id: number) {
+  clearTimeout(stackTimers.get(id)?.timer);
+  stackTimers.delete(id);
+}
+
+function timeStackToast(toast: Toast, ms: number, resumesTown = false) {
+  stopStackTimer(toast.id);
+  const now = Date.now();
+  const deadline = toast.passing ? toast.passing.end * 1000 : now + ms;
+  const timer = Number.isFinite(deadline) ? setTimeout(() => useStore.getState().dismissToast(toast.id), Math.max(0, deadline - now)) : undefined;
+  stackTimers.set(toast.id, { timer, resumesTown, deadline });
+}
+
+function syncTownToasts() {
+  const st = useStore.getState();
+  const inTown = usesTownNotes(st);
+  const now = Date.now();
+  // A toast already on screen can stay up as a panel or conversation opens or closes.
+  const active = st.townToasts[0];
+  if (!inTown && active?.startedAt != null) {
+    const remaining = active.toast.passing ? active.toast.passing.remaining(now / 1000) * 1000 : active.startedAt + active.remaining - now;
+    if (remaining > 0) {
+      timeStackToast(active.toast, remaining, true);
+      useStore.setState({ toasts: appendStackToast(st.toasts, active.toast), townToasts: st.townToasts.slice(1) });
+      return;
+    }
+  }
+  const carry = inTown && st.toasts.length > 0;
+  let queue = st.townToasts;
+  if (carry) {
+    const resuming = st.toasts.find((toast) => stackTimers.get(toast.id)?.resumesTown);
+    queue = enqueueTownToasts(queue, st.toasts.filter((toast) => toast !== resuming), now);
+    if (resuming) {
+      const remaining = stackTimers.get(resuming.id)!.deadline - now;
+      if (remaining > 0) queue = [{ toast: resuming, queuedAt: null, startedAt: null, remaining }, ...queue];
+    }
+  }
+  const next = advanceTownToasts(queue, inTown && townNote(st.hud) === "toast" && !townToastsHeld, now);
+  if (carry || next !== queue) {
+    if (carry) for (const toast of st.toasts) stopStackTimer(toast.id);
+    useStore.setState(carry ? { townToasts: next, toasts: [] } : { townToasts: next });
+    return;
+  }
+
+  const first = next[0];
+  const end = first?.startedAt != null ? (first.toast.passing?.end ?? (first.startedAt + first.remaining) / 1000) : Infinity;
+  const deadline = Number.isFinite(end) ? end * 1000 : null;
+  if (deadline === townToastDeadline) return;
+  clearTimeout(townToastTimer);
+  townToastDeadline = deadline;
+  if (deadline !== null) townToastTimer = setTimeout(() => {
+    townToastDeadline = null;
+    syncTownToasts();
+  }, Math.max(0, deadline - now));
+}
+
+useStore.subscribe((s, prev) => {
+  if (s.townToasts !== prev.townToasts || s.toasts !== prev.toasts) {
+    const present = new Set([...s.toasts.map((toast) => toast.id), ...s.townToasts.map(({ toast }) => toast.id)]);
+    for (const [id, stop] of passingToastWatches) if (!present.has(id)) { stop(); passingToastWatches.delete(id); }
+  }
+  if (s.townToasts !== prev.townToasts || s.toasts !== prev.toasts || usesTownNotes(s) !== usesTownNotes(prev) || townNote(s.hud) !== townNote(prev.hud)) syncTownToasts();
+});
+useSurf.subscribe((s, prev) => {
+  if (s.active !== prev.active || s.picking !== prev.picking) syncTownToasts();
+});

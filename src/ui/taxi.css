@@ -1,0 +1,156 @@
+.mode-hud .toolbar { top: max(12px, env(safe-area-inset-top)); z-index: 15; }
+.mode-hud .toolbar.in-ride:not(.menu-open, .ride-radio-stack) > .toolbar-extra { display: none; }
+.mode-hud:has(.taxi-overlay) .toolbar { top: calc(max(10px, env(safe-area-inset-top)) + 50px); z-index: 15; }
+.mode-hud:has(.taxi-overlay) .toolbar.in-ride:not(.menu-open) .radio-tool { visibility: hidden; }
+.taxi-overlay { position: fixed; inset: 0; pointer-events: none; }
+.taxi-hotel-result .mode-score { justify-items: end; }
+.taxi-hotel-result .mode-score .mode-score-card { width: min(42vw, 440px); }
+@media (orientation: portrait) {
+  .taxi-hotel-result .mode-score { align-items: end; }
+  .taxi-hotel-result .mode-score .mode-score-card { width: min(100%, 440px); max-height: 62dvh; }
+}
+.taxi-cue {
+  --taxi-caption-height: 25dvh;
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  inset-inline: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(min(17dvh, 136px), auto) auto;
+  align-items: start;
+  gap: 12px;
+}
+.taxi-choices {
+  padding: 12px 16px;
+  background: var(--panel-solid);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgb(0 20 40 / 25%);
+  pointer-events: auto;
+}
+.taxi-instruction {
+  width: fit-content;
+  max-width: min(620px, calc(100% - 128px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  margin-left: max(12px, env(safe-area-inset-left));
+}
+.taxi-line { max-width: 100%; }
+.taxi-route { display: flex; align-items: center; gap: 6px; margin-top: 4px; min-height: 44px; }
+.taxi-pips {
+  display: flex; align-items: center; gap: 4px; padding: 5px 7px; border-radius: 9px;
+  background: var(--panel-solid); border: 1px solid var(--line);
+}
+.taxi-pips > span {
+  display: grid; place-items: center; width: 12px; height: 12px; border: 1px solid var(--ink-soft); border-radius: 50%;
+}
+.taxi-pips .taxi-stop-pip { border-radius: 3px; }
+.taxi-pips [data-pip="clean"] { background: #195e46; color: white; border-color: transparent; }
+.taxi-pips [data-pip="recovered"] { background: #eaa942; border-color: transparent; }
+.taxi-cue-tool {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-width: 44px; min-height: 44px; padding: 4px 8px; border: 1px solid var(--line);
+  border-radius: 12px; background: var(--panel-solid); color: var(--ink);
+  pointer-events: auto; touch-action: manipulation;
+}
+.taxi-route .kit-feedback { order: 2; }
+/* The route and caption controls stay outside the taxi transcript scrollport. */
+.taxi-line .npc-caption-reading { flex: 1 1 0; min-width: 0; }
+.taxi-line .npc-caption-scroll {
+  max-height: var(--taxi-caption-height);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-soft) transparent;
+  padding-bottom: 2px;
+}
+.taxi-line .npc-caption-reading[data-more-below] .npc-caption-scroll { scroll-padding-bottom: 34px; }
+.taxi-line .npc-caption-scroll .npc-caption-text { width: 100%; padding-bottom: 9px; }
+.taxi-line .npc-caption-reading:has(.npc-caption-scroll:focus-visible) { outline: 2px solid var(--focus); }
+@media (max-width: 600px) and (orientation: portrait) {
+  .taxi-cue {
+    --taxi-caption-height: min(calc(45dvh - 44px), max(100px, calc(100dvh - 350px)));
+    top: calc(max(10px, env(safe-area-inset-top)) + 50px);
+  }
+  .taxi-line .npc-caption.phrase-save-row { display: flex; flex-wrap: wrap; justify-content: flex-start; }
+  .taxi-line .npc-caption-reading { flex: 0 0 100%; width: 100%; }
+  .taxi-line .npc-caption-tools { flex-direction: row; }
+}
+.taxi-turn small { display: block; color: var(--ink-soft); }
+.taxi-action {
+  display: flex;
+  justify-self: center;
+  gap: 12px;
+  align-items: center;
+  max-width: calc(100% - 24px);
+  padding: 9px 18px;
+  border: 1px solid var(--accent);
+  border-radius: 18px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  box-shadow: 0 6px 20px rgb(0 20 40 / 25%);
+  font-size: clamp(20px, 2.5vw, 22px);
+  font-weight: 900;
+  line-height: 1.15;
+  text-align: left;
+  pointer-events: auto;
+  touch-action: none;
+  animation: taxi-action-in 190ms ease-out;
+}
+.taxi-action .taxi-action-icon { flex: none; width: clamp(40px, 8vw, 48px); height: auto; color: var(--accent); }
+.taxi-action kbd { flex: none; }
+@keyframes taxi-action-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 600px) {
+  .taxi-instruction { max-width: min(385px, calc(100% - 70px - env(safe-area-inset-left) - env(safe-area-inset-right))); }
+  .taxi-action { padding-inline: 12px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .has-touch .taxi-instruction { max-width: min(48%, calc(100% - 128px - env(safe-area-inset-right))); }
+  .has-touch .taxi-cue { --taxi-caption-height: 23dvh; grid-template-rows: auto; gap: 5px; }
+  .has-touch .taxi-action {
+    position: absolute;
+    top: 24dvh;
+    inset-inline: 0;
+    width: max-content;
+    margin-inline: auto;
+    padding: 6px 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .taxi-action { animation: none; }
+}
+.taxi-choices {
+  position: absolute;
+  bottom: max(38px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(400px, calc(100% - 24px));
+  display: grid;
+  gap: 8px;
+}
+.has-touch .taxi-choices { bottom: calc(174px + env(safe-area-inset-bottom)); }
+.taxi-turn { display: flex; align-items: center; gap: 8px; }
+.taxi-choice {
+  display: flex;
+  align-items: baseline;
+  column-gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--panel);
+  text-align: left;
+}
+.taxi-choice small { color: var(--ink-soft); }
+@media (orientation: landscape) and (max-height: 520px) {
+  .has-touch .taxi-choices {
+    left: auto;
+    right: max(12px, env(safe-area-inset-right));
+    width: min(31vw, 340px);
+    transform: none;
+  }
+}

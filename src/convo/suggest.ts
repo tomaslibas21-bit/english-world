@@ -1,3 +1,5 @@
+import { nameKey } from "./nameSpans";
+import { normalizeLearnerName } from "../state/learnerName";
 // Help with speaking, as pure functions (no store, no DOM; tests/suggest.test.ts):
 //
 // "Did you mean…?" — when an answer isn't understood, the model answers of the learner's current
@@ -11,6 +13,7 @@
 // said, and each word is marked as said or missed.
 
 import { compose, type EntityLookup, type Sentence } from "./compose";
+import type { OfferedAnswer } from "./offeredAnswer";
 import { entityForms } from "./dialogue";
 import type { EntityDef, HintGroup, SituationDef } from "../content/types";
 import { isConfirmation, levenshtein, NEGATION_TOKENS, normalizedVariants, SOFT_FILLERS, surfaceTokens, tokenizeInput, tokenSimilarity, type Tokens } from "./normalize";
@@ -34,33 +37,37 @@ export interface AnswerOpts {
  *  name: recognition uses playerVars. */
 export const EXAMPLE_PLAYER = { name: "Tomas", surname: "Mikalauskas" };
 export const exampleVars = (): Record<string, string> => ({ name: EXAMPLE_PLAYER.name, surname: EXAMPLE_PLAYER.surname, letters: EXAMPLE_PLAYER.surname });
+export const hintVars = (group: HintGroup, profile?: Parameters<typeof playerVars>[0]) =>
+  group.ownName ? playerVars(profile) : exampleVars();
 const OWN_NOTE = {
   lt: { name: "Pasakyk savo vardą.", surname: "Pasakyk savo pavardę.", both: "Pasakyk savo vardą ir pavardę.", letters: "Pasakyk savo pavardę paraidžiui." },
   en: { name: "Say your own name.", surname: "Say your own last name.", both: "Say your own first and last name.", letters: "Spell your own last name." },
 };
 /** The note for a line that has the learner's name in it ("Pasakyk savo vardą."), in the learner's own language. */
-export function ownNameNote(src: string): string | undefined {
+export function ownNameNote(src: string, ownName = OWN_NOTE.lt.name): string | undefined {
   const n = /\{\$name\b/.test(src), sn = /\{\$surname\b/.test(src), l = /\{\$letters\b/.test(src);
   if (!n && !sn && !l) return undefined;
   const t = OWN_NOTE["lt"];
-  return l ? t.letters : n && sn ? t.both : n ? t.name : t.surname;
+  return l ? t.letters : n && sn ? t.both : n ? ownName : t.surname;
 }
 
 /** The learner's name for model answers ("My name is Tomas."). */
 export function playerVars(prof?: { name?: string; surname?: string } | null, said?: Record<string, unknown>): Record<string, string | undefined> {
-  return { name: prof?.name || "Tomas", surname: prof?.surname || saidSurname(prof?.name, said), letters: prof?.surname || saidSurname(prof?.name, said) };
+  const name = normalizeLearnerName(prof?.name) || "Tomas";
+  const surname = normalizeLearnerName(prof?.surname) || saidSurname(prof?.name, said);
+  return { name, surname, letters: surname };
 }
 
 /** A last name the learner already said in this conversation (Conversation.said: "My last name is Livas", or spelled),
  *  for a profile without one: the next step's model answer then spells "Livas" instead of having nothing to show. */
 function saidSurname(own: string | undefined, said?: Record<string, unknown>): string | undefined {
-  const me = (own ?? "").trim().toLowerCase();
+  const me = nameKey(own ?? "Tomas");
   for (const k of ["surname", "name", "letters"]) {
     const v = said?.[k];
     if (typeof v !== "string") continue;
     const w = v.trim();
-    if (w.length < 2 || w.toLowerCase() === me || /^(guest|de|a|en|por|para)$/i.test(w)) continue;
-    return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+    if (w.length < 2 || nameKey(w) === me || /^(guest|de|a|en|por|para)$/i.test(w)) continue;
+    return normalizeLearnerName(w);
   }
   return undefined;
 }
@@ -70,6 +77,13 @@ export function entityLookup(sit: SituationDef): EntityLookup {
     for (const l of Object.values(sit.entities || {})) { const e = l.find((x) => x.id === id); if (e) return e; }
     return undefined;
   };
+}
+
+/** The lookup a hint group's sentences use: the group's own slot list first. An id can name items in two lists
+ *  (s84's "coffee" is a drink, „café“, and an activity, „tomar un café“), and the first list would win. */
+function groupLookup(sit: SituationDef, g: HintGroup, look: EntityLookup): EntityLookup {
+  const own = g.slot ? sit.entities?.[g.slot] : undefined;
+  return own ? (id) => own.find((e) => e.id === id) ?? look(id) : look;
 }
 
 /** The item a hint row shows when nothing is chosen: the group's examples in turn. */
@@ -95,7 +109,7 @@ export function modelAnswers(sit: SituationDef, g: HintGroup, chosen: string | u
     const it = g.items[i];
     const pool = ents.filter((e) => !it.only || it.only(e));
     if (g.slot && chosen && !pool.some((e) => e.id === chosen)) continue;
-    const s = composeFull(g, i, chosen ?? exampleFor(i, pool, exIds), o, look);
+    const s = composeFull(g, i, chosen ?? exampleFor(i, pool, exIds), o, groupLookup(sit, g, look));
     if (s) out.push(s);
   }
   return out;
@@ -112,7 +126,7 @@ export function answerFrames(sit: SituationDef, g: HintGroup, chosen: string | u
     const it = g.items[i];
     const pool = ents.filter((e) => !it.only || it.only(e));
     if (g.slot && chosen && !pool.some((e) => e.id === chosen)) continue;
-    const s = composeFull(g, i, chosen ?? exampleFor(i, pool, exIds), o, look, true);
+    const s = composeFull(g, i, chosen ?? exampleFor(i, pool, exIds), o, groupLookup(sit, g, look), true);
     // ("My last name is …", not "….": the gap ends the sentence)
     const f = s && (JSON.parse(JSON.stringify(s).split("….").join("…")) as Sentence);
     if (f && !out.some((x) => x.s.en === f.en)) out.push({ s: f, note: it.note });
@@ -141,10 +155,10 @@ function namedItems(ents: EntityDef[], heard: Tokens): string[] {
 
 /** Every model answer of the groups the learner could have meant: each item with the chosen item, or
  *  with the group's example and any item the learner named. */
-export function answerCandidates(sit: SituationDef, groups: { g: HintGroup; chosen?: string }[], o: AnswerOpts, heard: string[]): Sentence[] {
+export function answerCandidates(sit: SituationDef, groups: { g: HintGroup; chosen?: string }[], o: AnswerOpts, heard: string[]): OfferedAnswer[] {
   const look = entityLookup(sit);
   const heardToks = heard.flatMap((h) => tokenizeInput(h).variants[0] ?? []);
-  const out: Sentence[] = [];
+  const out: OfferedAnswer[] = [];
   const seen = new Set<string>();
   for (const { g, chosen } of groups) {
     const ents = g.slot ? sit.entities?.[g.slot] ?? [] : [];
@@ -155,8 +169,12 @@ export function answerCandidates(sit: SituationDef, groups: { g: HintGroup; chos
       if (g.slot && chosen && !pool.some((e) => e.id === chosen)) return;
       const xs = chosen ? [chosen] : [...new Set([...named.filter((id) => pool.some((e) => e.id === id)), exampleFor(i, pool, exIds)])];
       for (const X of xs) {
-        const s = composeFull(g, i, X, o, look);
-        if (s && !seen.has(s.en)) { seen.add(s.en); out.push(s); }
+        const s = composeFull(g, i, X, o, groupLookup(sit, g, look));
+        if (s && !seen.has(s.en)) {
+          seen.add(s.en);
+          const repairable = (!g.slot || !!chosen) && !/\{\$/.test(JSON.stringify(it.s));
+          out.push({ ...s, repairable });
+        }
       }
     });
   }

@@ -15,6 +15,11 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { HairStyle, Look } from "../../content/npcs";
+import type { CharacterJoint } from "./index";
+import { shadeArmhole, SleeveBone, upperArm } from "./shoulders";
+import { HAND, HandRig, handGeometry, handWidth, type HandGrip, type HandGripAxis, type HandSurface, type HandTarget } from "./hands";
+import type { NaturalPoseDriver, NaturalRig } from "../talkNatural/contract";
+import { addHeroBackpack, addHeroCap, addHeroHairline, addHeroJacket, addHeroSneaker, HERO_COLORS, heroOutfit } from "./heroOutfit";
 
 let gradient: THREE.DataTexture | null = null;
 function gradientMap() {
@@ -78,6 +83,134 @@ function compact(g: THREE.BufferGeometry, bones: number): THREE.BufferGeometry {
   const si = g.getAttribute("skinIndex") as THREE.BufferAttribute | undefined;
   if (si && bones <= 256 && !(si.array instanceof Uint8Array)) g.setAttribute("skinIndex", new THREE.BufferAttribute(Uint8Array.from(si.array as ArrayLike<number>), 4));
   return g;
+}
+
+type SkinPart = { bone: THREE.Object3D; geo: THREE.BufferGeometry | null; blend?: { to: THREE.Object3D; w: Float32Array } };
+
+/** Keep Three's transform and merge behavior for parts with other attribute layouts or types. */
+function mergeSkinParts(parts: SkinPart[], toRoot: THREE.Matrix4) {
+  const matrix = new THREE.Matrix4();
+  const geos: THREE.BufferGeometry[] = [];
+  for (const [i, { bone, geo, blend }] of parts.entries()) {
+    if (!geo) continue;
+    const g = geo.clone().applyMatrix4(matrix.multiplyMatrices(toRoot, bone.matrixWorld));
+    const n = g.attributes.position.count;
+    if (!g.index) g.setIndex([...Array(n).keys()]);
+    const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+    const j = blend ? parts.findIndex((p) => p.bone === blend.to) : -1;
+    for (let k = 0; k < n; k++) {
+      const w = j >= 0 ? blend!.w[k] : 0;
+      si[k * 4] = i; sw[k * 4] = 1 - w;
+      if (j >= 0) { si[k * 4 + 1] = j; sw[k * 4 + 1] = w; }
+    }
+    g.setAttribute("skinIndex", new THREE.BufferAttribute(si, 4));
+    g.setAttribute("skinWeight", new THREE.BufferAttribute(sw, 4));
+    geos.push(g);
+  }
+  const geometry = compact(mergeGeometries(geos, false)!, parts.length);
+  for (const g of geos) g.dispose();
+  return geometry;
+}
+
+function isFloat3(attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined, count: number) {
+  return attribute instanceof THREE.BufferAttribute && attribute.array instanceof Float32Array &&
+    attribute.itemSize === 3 && attribute.count === count && !attribute.normalized && attribute.gpuType === THREE.FloatType;
+}
+
+const packUnsigned = (value: number) => Math.round(Math.min(1, Math.max(0, value)) * 65535);
+const packNormal = (value: number) => Math.round(Math.min(1, Math.max(-1, Math.fround(value))) * 32767);
+
+/** Write the blocks character's standard attributes directly in their final formats. */
+function bakeSkinGeometry(parts: SkinPart[], toRoot: THREE.Matrix4) {
+  let vertexCount = 0, indexCount = 0, needsUint32 = false;
+  for (const { geo } of parts) {
+    if (!geo) continue;
+    const { attributes, index } = geo;
+    const count = attributes.position?.count;
+    if (count === undefined || Object.keys(attributes).length !== 3 || Object.keys(geo.morphAttributes).length ||
+        !isFloat3(attributes.position, count) || !isFloat3(attributes.normal, count) || !isFloat3(attributes.color, count) ||
+        (index && (index.normalized || index.itemSize !== 1 ||
+          !(index.array instanceof Uint16Array || index.array instanceof Uint32Array || index.array instanceof Uint8Array)))) {
+      return mergeSkinParts(parts, toRoot);
+    }
+
+    // Three checks the largest referenced index. 65535 is reserved for primitive restart.
+    if (!needsUint32 && vertexCount + count > 65535) {
+      needsUint32 = index ? index.array.some((value) => value + vertexCount >= 65535) : true;
+    }
+    vertexCount += count;
+    indexCount += index?.count ?? count;
+  }
+
+  const positions = new Float32Array(vertexCount * 3);
+  const normals = new Int16Array(vertexCount * 3);
+  const colors = new Uint16Array(vertexCount * 3);
+  const skinIndices = parts.length <= 256 ? new Uint8Array(vertexCount * 4) : new Uint16Array(vertexCount * 4);
+  const skinWeights = new Uint16Array(vertexCount * 4);
+  const indices = needsUint32 ? new Uint32Array(indexCount) : new Uint16Array(indexCount);
+  const matrix = new THREE.Matrix4(), normalMatrix = new THREE.Matrix3(), vertex = new THREE.Vector3();
+  let vertexOffset = 0, indexOffset = 0;
+  for (let boneIndex = 0; boneIndex < parts.length; boneIndex++) {
+    const { bone, geo, blend } = parts[boneIndex];
+    if (!geo) continue;
+    const { attributes: { position, normal, color }, index } = geo;
+    const count = position.count;
+    const srcPositions = position.array, srcNormals = normal.array, srcColors = color.array;
+    matrix.multiplyMatrices(toRoot, bone.matrixWorld);
+    normalMatrix.getNormalMatrix(matrix);
+    for (let src = 0, dst = vertexOffset * 3; src < srcPositions.length; src += 3, dst += 3) {
+      vertex.set(srcPositions[src], srcPositions[src + 1], srcPositions[src + 2]).applyMatrix4(matrix);
+      positions[dst] = vertex.x;
+      positions[dst + 1] = vertex.y;
+      positions[dst + 2] = vertex.z;
+      vertex.set(srcNormals[src], srcNormals[src + 1], srcNormals[src + 2]).applyNormalMatrix(normalMatrix);
+      normals[dst] = packNormal(vertex.x);
+      normals[dst + 1] = packNormal(vertex.y);
+      normals[dst + 2] = packNormal(vertex.z);
+      colors[dst] = packUnsigned(srcColors[src]);
+      colors[dst + 1] = packUnsigned(srcColors[src + 1]);
+      colors[dst + 2] = packUnsigned(srcColors[src + 2]);
+    }
+
+    const target = blend ? parts.findIndex((p) => p.bone === blend.to) : -1;
+    const skinOffset = vertexOffset * 4;
+    if (blend && target >= 0) {
+      for (let i = 0, dst = skinOffset; i < count; i++, dst += 4) {
+        const weight = blend.w[i];
+        skinIndices[dst] = boneIndex;
+        skinIndices[dst + 1] = target;
+        // Match the old Float32 attributes before rounding to normalized integers.
+        skinWeights[dst] = packUnsigned(Math.fround(1 - weight));
+        skinWeights[dst + 1] = packUnsigned(weight);
+      }
+    } else {
+      for (let dst = skinOffset; dst < skinOffset + count * 4; dst += 4) {
+        skinIndices[dst] = boneIndex;
+        skinWeights[dst] = 65535;
+      }
+    }
+
+    if (!index) {
+      for (let i = 0; i < count; i++) indices[indexOffset + i] = vertexOffset + i;
+    } else if (vertexOffset === 0) {
+      indices.set(index.array, indexOffset);
+    } else {
+      const source = index.array;
+      for (let i = 0; i < source.length; i++) indices[indexOffset + i] = vertexOffset + source[i];
+    }
+    vertexOffset += count;
+    indexOffset += index?.count ?? count;
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3, true));
+  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3, true));
+  geometry.setAttribute("skinIndex", new THREE.BufferAttribute(skinIndices, 4));
+  geometry.setAttribute("skinWeight", new THREE.BufferAttribute(skinWeights, 4, true));
+  geometry.computeBoundingBox();
+  return geometry;
 }
 
 const _c = new THREE.Color();
@@ -173,8 +306,10 @@ function placeOnFace(o: THREE.Object3D, x: number, y: number, lift = 0) {
 }
 /** Hair over the top of the head: a sphere segment `len` (radians) down from the crown, tipped back by
  *  `tilt` so the forehead stays free (the back reaches down to the nape). */
-function hairCap(k: number, tilt: number, len = Math.PI / 2) {
-  return G.sphere(HR * k, 24, 12, 0, Math.PI * 2, 0, len).scale(1, 1.02, 0.97).rotateX(-tilt).translate(0, 0.012, -0.012);
+function hairCap(k: number, tilt: number, underBeanie: boolean) {
+  // Only the hairline and nape show beneath the turned-up cuff.
+  const start = underBeanie ? 0.2 * Math.PI : 0;
+  return G.sphere(HR * k, 24, underBeanie ? 5 : 12, 0, Math.PI * 2, start, Math.PI / 2 - start).scale(1, 1.02, 0.97).rotateX(-tilt).translate(0, 0.012, -0.012);
 }
 
 /** A woman's hair is always one of these: loose and straight, loose and wavy, long curls, a thick braid (18 Nov 2026:
@@ -304,7 +439,7 @@ const SIT_DROOP = 0.1;
 const BLINK = 0.2;
 const CUP_ELBOW = 0.62, CUP_ARM = 0.5, COFFEE_ELBOW = 1.2;
 /** The elbow below the shoulder and the hand's middle below the elbow (in the person's height). */
-const ELBOW = 0.27, HAND = 0.235;
+const ELBOW = 0.27, SHOULDER_Y = 1.2;
 
 /** A part that never hides and sits square in its group: the group itself is its bone (see bake), which saves the
  *  scene a node. */
@@ -343,14 +478,50 @@ function blobShadow() {
   return m;
 }
 
+function surfLeg(leg: THREE.Object3D, shin: THREE.Object3D, thigh: number, side: number, knee: number, blend: number) {
+  leg.rotation.x += (thigh - leg.rotation.x) * blend;
+  leg.rotation.z += (side - leg.rotation.z) * blend;
+  shin.rotation.x += (knee - shin.rotation.x) * blend;
+}
+
+const legDown = new THREE.Vector3(0, -1, 0);
+const footReach = new THREE.Vector3(), kneeBend = new THREE.Vector3(), knee = new THREE.Vector3();
+const legTurn = new THREE.Quaternion(), shinTurn = new THREE.Quaternion();
+
+/** Place a surf step's sole, with the knee bending towards the toes. */
+function plantSurfFoot(body: THREE.Object3D, leg: THREE.Object3D, shin: THREE.Object3D, target: THREE.Vector3, blend: number) {
+  const thighLength = -shin.position.y;
+  footReach.copy(target).y += 0.05;
+  body.worldToLocal(footReach).sub(leg.position);
+  const length = Math.min(footReach.length(), 2 * thighLength - 0.001);
+  footReach.normalize();
+  kneeBend.set(0, 0, 1).addScaledVector(footReach, -footReach.z).normalize();
+  knee.copy(footReach).multiplyScalar(length * 0.5)
+    .addScaledVector(kneeBend, Math.sqrt(thighLength ** 2 - (length * 0.5) ** 2));
+  legTurn.setFromUnitVectors(legDown, kneeBend.copy(knee).normalize());
+  shinTurn.setFromUnitVectors(legDown, footReach.multiplyScalar(length).sub(knee).normalize());
+  shinTurn.premultiply(legTurn.invert());
+  legTurn.invert();
+  leg.quaternion.slerp(legTurn, blend);
+  shin.quaternion.slerp(shinTurn, blend);
+}
+
+
 export class Character {
   /** Soft round shadows under the feet: on when the sun casts none (the „Paprasta“ quality). */
   static blobShadows = false;
   root = new THREE.Group();
   private body = new THREE.Group();
   private head = new THREE.Group();
+  get headJoint(): THREE.Object3D { return this.head; }
   private armL = new THREE.Group();
   private armR = new THREE.Group();
+  readonly rightHand = new THREE.Group();
+  handSurface?: HandSurface;
+  handTargets?: Partial<Record<"L" | "R", HandTarget>>;
+  private hands!: HandRig;
+  private gripThumbs = {L: new THREE.Bone(),R: new THREE.Bone()};
+  private torsoRadius!: (y: number) => number;
   /** The forearms with their hands, on the elbows. */
   private foreL = new THREE.Group();
   private foreR = new THREE.Group();
@@ -358,6 +529,9 @@ export class Character {
   private legR = new THREE.Group();
   private shinL = new THREE.Group();
   private shinR = new THREE.Group();
+
+  joint(name: CharacterJoint): THREE.Object3D { return this[name]; }
+
   // the parts are meshes while they are built, and bones of the baked mesh after (see bake)
   /** The skirt hangs from the waist (shortened while sitting, so it stays out of the seat). */
   private skirt: THREE.Object3D | null = null;
@@ -386,7 +560,7 @@ export class Character {
   private seatShins: THREE.Object3D[] | null = null;
   private seatShinExtra = 0;
   /** Every part's geometry (in its bone's space) and its bone; the baked mesh. */
-  private parts: { bone: THREE.Object3D; geo: THREE.BufferGeometry | null; blend?: { to: THREE.Object3D; w: Float32Array } }[] = [];
+  private parts: SkinPart[] = [];
   private skin: THREE.SkinnedMesh | null = null;
   /** (graphics round 5, theme.ts `farPeople`) The same person in fewer triangles, on the same skeleton: drawn instead
    *  of the full one when far from the camera (setFar). */
@@ -445,11 +619,11 @@ export class Character {
    *  standing side-on, the left foot forward, the knees bent (lower with `crouch`, 0–1), the arms out, the weight
    *  over the front foot with `pitch` (0–1), the arms flailing with `wobble` (0–1). `straddle` (0–1, while sitting): the
    *  legs down either side of the board. The root is the deck: under the chest lying, between the feet standing. */
-  surf = { prone: 0, stance: 0, crouch: 0, pitch: 0, stroke: 0, wobble: 0, straddle: 0 };
+  surf = { prone: 0, stance: 0, crouch: 0, pitch: 0, stroke: 0, wobble: 0, straddle: 0, step: undefined as { left: THREE.Vector3; right: THREE.Vector3; blend: number } | undefined };
   private swimPhase = 0;
   private moment: { kind: Moment; t: number; dur: number; s: number; w: number } | null = null;
   private momentT = 1 + Math.random() * 5;
-  private legLook!: { h: number; b: number; shin: THREE.ColorRepresentation; shoes: string; skin: THREE.ColorRepresentation; flipflops: boolean };
+  private legLook!: { h: number; b: number; shin: THREE.ColorRepresentation; shoes: string; skin: THREE.ColorRepresentation; flipflops: boolean; sneakers: boolean };
   /** While talking: how loud the voice is right now (0–1; -1 once it has ended), or null with no recording to follow. */
   private level: (() => number | null) | null = null;
   /** And how round the sound is (0: a wide "ee", 1: a round "oo"), or null when that isn't known. */
@@ -535,6 +709,8 @@ export class Character {
   seatY = 0.5;
   height: number;
   private blinkT = 2 + Math.random() * 3;
+  declare talkPose?: NaturalPoseDriver;
+  declare handsOccupied?: boolean;
 
   constructor(public look: Look) {
     const h = look.height ?? 1;
@@ -561,6 +737,11 @@ export class Character {
     this.energy = THREE.MathUtils.clamp(trait(look, 1) * 1.1 - this.stoop * 0.35, 0, 1);
     this.breathRate = 1.35 + trait(look, 2) * 0.6 - this.stoop * 0.15;
     this.swayRate = 0.38 + trait(look, 4) * 0.3;
+    this.hands = new HandRig(this.root, this.armL, this.foreL, this.armR, this.foreR, HAND * h, this.foreR.userData.handWidth, this.rightHand);
+    this.hands.bindThumbs(this.gripThumbs);
+    this.rightHand.userData.handWidth=this.foreR.userData.handWidth;
+    this.rightHand.rotation.x = 1.05;
+    this.foreR.add(this.rightHand);
     // from here on the parts are bones of one mesh
     const bone = this.bake();
     this.iris = bone(this.iris); this.lids = bone(this.lids);
@@ -575,10 +756,14 @@ export class Character {
     vis(this.lids, false);
   }
 
+  private hasBackpackMesh = false;
+  get backpackVisible() { return this.hasBackpackMesh && this.root.visible; }
+
   // ------------------------------------------------------------------ body
 
   private buildBody(look: Look, acc: string[], h: number, b: number) {
     const skin = skinTone(look.skin), top = look.top, bottom = look.bottom, shoes = look.shoes ?? "#3a2f2a";
+    const signature = heroOutfit(look), jacket = signature === "town";
     const ac = look.accColor ?? "#2f7d6b";
     const P = new Parts();
     // a woman's or a man's figure: as the look says, else guessed from the hair, a skirt, a beard
@@ -586,6 +771,12 @@ export class Character {
     this.hairStyle = hairStyle(look, female);
     this.longHair = female && LONG_HAIR.includes(this.hairStyle);
     const suit = look.swim === "suit";
+    const panel = look.rash ? new THREE.Color(top) : null;
+    if (panel) {
+      const light = 0.2126 * panel.r + 0.7152 * panel.g + 0.0722 * panel.b;
+      if (light > 0.23) panel.multiplyScalar(0.19);
+      else panel.lerp(new THREE.Color("#effafa"), 0.75);
+    }
     // the torso: from the hips up over the waist and the chest to the shoulders, then in to the neck (its radius at
     // each height, in the old capsule's radius `tr`; a little narrower at the waist, more so for a woman, whose
     // shoulders are narrower and hips wider); trousers from the waist down (they follow the torso's rounded bottom)
@@ -603,13 +794,21 @@ export class Character {
       }
       return SHAPE[SHAPE.length - 1][1] * tr;
     };
+    this.torsoRadius = R;
     {
       const prof: THREE.Vector2[] = [];
       // (a rounded bottom under the hips, as the capsule's was)
       for (let i = 0; i < 4; i++) { const a = -Math.PI / 2 + (i / 4) * (Math.PI / 2), r0 = SHAPE[0][1] * tr; prof.push(new THREE.Vector2(Math.max(1e-3, r0 * Math.cos(a)), 0.8 * h + r0 * Math.sin(a))); }
-      for (const [t, r] of SHAPE) prof.push(new THREE.Vector2(r * tr, t * h));
+      for (const [t, r] of SHAPE) {
+        const fit = look.rash && t > 0.86 && t < 1.225 ? 0.96 : 1;
+        prof.push(new THREE.Vector2(r * tr * fit, t * h));
+      }
       prof.push(new THREE.Vector2(1e-3, 1.345 * h));
-      P.add(G.lathe(prof, 14).scale(1, 1, 0.78), top);
+      if (panel) {
+        for (let i = 0; i < 4; i++) {
+          P.add(G.lathe(prof, 5, (i - 0.5) * Math.PI / 2, Math.PI / 2).scale(1, 1, 0.78), i % 2 ? panel : top);
+        }
+      } else P.add(G.lathe(prof, 14).scale(1, 1, 0.78), top);
     }
     if (!look.skirt) {
       const r = SHAPE[0][1] * tr + 0.006, prof: THREE.Vector2[] = [];
@@ -648,6 +847,14 @@ export class Character {
     // ---- clothes and things worn on the body
     /** The torso's front surface at height y. */
     const front = (y: number) => R(y) * 0.78;
+    if (acc.includes("polo")) {
+      const collar = "#19372c";
+      for (const side of [-1, 1]) {
+        P.add(new THREE.BoxGeometry(0.065, 0.12, 0.017).rotateZ(side * 0.43)
+          .translate(side * 0.046, 1.223 * h, front(1.223 * h) + 0.01), collar);
+      }
+      P.add(new THREE.BoxGeometry(0.024, 0.14, 0.017).translate(0, 1.162 * h, front(1.162 * h) + 0.01), collar);
+    }
     if (acc.includes("apron")) {
       // a panel curving round the front, from the shins' top to the chest
       const y0 = 0.5 * h, y1 = 1.18 * h;
@@ -676,6 +883,48 @@ export class Character {
     }
     // the torso's front surface at (x, y): an ellipse across (R, R·0.78)
     const frontAt = (x: number, y: number) => Math.sqrt(Math.max(0, R(y) ** 2 - x * x)) * 0.78;
+    if (acc.includes("plaid")) {
+      // The cardigan leaves a narrow panel of the shirt visible.
+      for (const x of [-0.04, 0.04]) {
+        P.add(new THREE.BoxGeometry(0.014, 0.39 * h, 0.01).translate(x, 1.055 * h, frontAt(x, 1.10 * h) + 0.007), "#637875");
+      }
+      for (const row of [0.91, 0.98, 1.05, 1.12, 1.19]) {
+        const y = row * h;
+        P.add(new THREE.BoxGeometry(0.124, 0.015, 0.016).translate(0, y, frontAt(0.04, y) + 0.008), "#83574c");
+      }
+    }
+    if (acc.includes("foldedPaper")) {
+      const fold = (geometry: THREE.BufferGeometry) => geometry.rotateZ(-0.17).translate(-0.205 * b, 1.01 * h, 0.04);
+      P.add(fold(new THREE.BoxGeometry(0.06, 0.24, 0.28)), "#efeadc");
+      P.add(fold(new THREE.BoxGeometry(0.068, 0.024, 0.282).translate(0, 0.093, 0)), "#d3caba");
+      for (const y of [-0.046, 0.002, 0.045]) {
+        P.add(fold(new THREE.BoxGeometry(0.004, 0.008, 0.15).translate(-0.031, y, 0.033)), "#aaa293");
+      }
+    }
+    if (acc.includes("rainJacket")) {
+      P.add(G.torus(0.132 * b, 0.038, 5, 14).rotateX(1.25).translate(0, 1.28 * h, -0.055), top);
+      P.add(new THREE.BoxGeometry(0.012, 0.29 * h, 0.011).translate(0, 1.15 * h, front(1.12 * h) + 0.01), "#987020");
+    }
+    if (acc.includes("camera")) {
+      const y = 1.04 * h, z = front(y) + 0.07, yaw = look.cameraYaw ?? 0;
+      const camera = (g: THREE.BufferGeometry) => g.rotateY(yaw).translate(0, y, z);
+      P.add(camera(new THREE.BoxGeometry(0.27, 0.16, 0.083)), "#292e32");
+      P.add(camera(new THREE.BoxGeometry(0.065, 0.028, 0.065).translate(-0.06, 0.084, 0)), "#424950");
+      // A flared outer wall and annular silver rim share their front edge.
+      P.add(camera(G.cylinder(0.085, 0.062, 0.07, 10, 1, true)
+        .rotateX(Math.PI / 2).translate(0.025, 0, 0.060)), "#b9c8c4");
+      P.add(camera(new THREE.RingGeometry(0.04, 0.085, seg(10, 32, 4))
+        .rotateZ(-Math.PI / 2).translate(0.025, 0, 0.095)), "#b9c8c4");
+      P.add(camera(G.cylinder(0.041, 0.041, 0.007, 10).rotateX(Math.PI / 2).translate(0.025, 0, 0.090)), "#345665");
+      for (const side of [-1, 1]) {
+        const strap = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(side * 0.124 * Math.cos(yaw), y + 0.069, z - side * 0.124 * Math.sin(yaw)),
+          new THREE.Vector3(side * 0.065, 1.22 * h, front(1.22 * h) + 0.025),
+          new THREE.Vector3(side * 0.083, 1.31 * h, 0.03),
+        ]);
+        P.add(new THREE.TubeGeometry(strap, 5, 0.009, 4, false), "#36302a");
+      }
+    }
     if (acc.includes("embroidered") || acc.includes("hipil")) {
       // flowers round a square neckline, front and back: red, pink, yellow and blue, a green leaf by each
       const y0 = 1.17 * h, pts: [number, number][] = [];
@@ -734,7 +983,16 @@ export class Character {
         P.add(g.translate(a.x, a.y, a.z), "#2c5d8a");
       }
     }
-    if (look.backpack) {
+    if (jacket) {
+      const profile = [0.80, 0.86, 0.94, 1.02, 1.10, 1.17, 1.225, 1.27, 1.305]
+        .map((y) => new THREE.Vector2(R(y * h) + 0.016 * b, y * h));
+      addHeroJacket((geometry, color) => P.add(geometry, color), profile, 0.78);
+    }
+    if (look.backpack && jacket) {
+      this.hasBackpackMesh = true;
+      addHeroBackpack((geometry, color) => P.add(geometry, color), look.backpack, b, h, h, 0.78, R, top);
+    } else if (look.backpack) {
+      this.hasBackpackMesh = true;
       // the player's backpack: a pack on the back with a flap and a pocket, its straps over the shoulders and down the
       // chest (so it shows from the front too)
       const pack = new THREE.Color(look.backpack), strap = pack.clone().multiplyScalar(0.7);
@@ -754,7 +1012,7 @@ export class Character {
     const trunks = look.swim === "trunks";
     const bare = look.skirt || look.shorts || suit || trunks;
     const legC = bare ? skin : bottom;
-    this.legLook = { h, b, shin: legC, shoes, skin, flipflops: !!look.flipflops };
+    this.legLook = { h, b, shin: legC, shoes, skin, flipflops: !!look.flipflops, sneakers: jacket };
     for (const [leg, shin, x] of [[this.legL, this.shinL, -0.12 * b], [this.legR, this.shinR, 0.12 * b]] as [THREE.Group, THREE.Group, number][]) {
       leg.position.set(x, 0.66 * h, 0);
       const T = new Parts();
@@ -775,25 +1033,51 @@ export class Character {
     }
     // arms: the upper arm from the shoulder, the forearm with its hand from the elbow (cardigan sleeves in its colour;
     // Look.sleeves: short ones end above the elbow, none leaves the arm bare)
-    const sleeve = acc.includes("cardigan") || acc.includes("coverup") ? ac : top;
-    const sleeves = acc.includes("cardigan") ? "long" : acc.includes("coverup") ? "short" : look.sleeves ?? (suit ? "none" : "long");
+    const sleeve = jacket ? HERO_COLORS.canvas : look.sleeveColor ?? (acc.includes("cardigan") || acc.includes("coverup") ? ac : top);
+    const sleeves = jacket || acc.includes("cardigan") ? "long" : (acc.includes("coverup") || acc.includes("polo")) ? "short" : look.sleeves ?? (suit ? "none" : "long");
     const sx = (female ? 0.315 : 0.33) * b;
     for (const [arm, fore, s] of [[this.armL, this.foreL, -1], [this.armR, this.foreR, 1]] as [THREE.Group, THREE.Group, number][]) {
-      arm.position.set(s * sx, 1.2 * h, 0);
+      arm.position.set(s * sx, SHOULDER_Y * h, 0);
+      const radius = 0.075 * b;
+      const cuff = sleeves === "short" || sleeves === "rolled"
+        ? { end: (sleeves === "rolled" ? 0.235 : 0.135) * h, half: 0.014 * h }
+        : undefined;
+      const sections = upperArm({
+        joint: arm.position, side: s, sides: seg(8, 8, 4), radius,
+        length: ELBOW * h, rise: 0.092 * h, depth: 0.78, torsoRadius: R, sleeves, cuff, raglan: !!panel,
+      });
       const A = new Parts();
-      A.add(G.capsule(0.075 * b, (ELBOW - 0.035) * h, 3, 8).translate(0, -(ELBOW + 0.035) / 2 * h, 0), sleeves === "none" ? skin : sleeve);
-      // (a short sleeve: the arm bare below it, the sleeve a little wider)
-      if (sleeves === "short") {
-        A.add(G.capsule(0.07 * b, 0.11 * h, 2, 8).translate(0, -(ELBOW - 0.055) * h, 0), skin);
-        A.add(G.cylinder(0.08 * b, 0.086 * b, 0.05 * h, 8).translate(0, -0.135 * h, 0), sleeve);
+      for (const { geometry, surface, torsoWeights } of sections) {
+        geometry.translate(-arm.position.x, -arm.position.y, -arm.position.z);
+        A.add(geometry, surface === "skin" ? skin : sleeve);
+        if (panel && surface === "sleeve") shadeArmhole(geometry, torsoWeights, panel);
       }
-      rigid(arm, A.mesh());
+      if (jacket) A.add(G.cylinder(0.078 * b, 0.081 * b, 0.028 * h, 8).translate(0, -ELBOW * h, 0), sleeve);
+      const armMesh = A.mesh();
+      const torsoWeights = new Float32Array(armMesh.geometry.attributes.position.count);
+      let offset = 0;
+      for (const section of sections) {
+        torsoWeights.set(section.torsoWeights, offset);
+        offset += section.torsoWeights.length;
+      }
+      armMesh.userData.blend = { to: this.body, w: torsoWeights };
+      const sleeveBone = new SleeveBone(s);
+      arm.add(sleeveBone);
+      rigid(sleeveBone, armMesh);
       fore.position.set(0, -ELBOW * h, 0);
       const F = new Parts();
-      F.add(G.capsule(0.071 * b, 0.17 * h, 3, 8).translate(0, -0.085 * h, 0), sleeves === "long" ? sleeve : skin);
-      // the hand: a mitten, flat towards the thigh, its thumb to the front
-      F.add(G.sphere(0.07 * b, 7, 5).scale(0.66, 1, 0.92).translate(0, -HAND * h, 0.004), skin);
-      F.add(G.capsule(0.021 * b, 0.03, 1, 4).rotateX(0.7).translate(-s * 0.012, -(HAND - 0.012) * h, 0.058 * b), skin);
+      const long=sleeves === "long", thumb=this.gripThumbs[s<0?"L":"R"];
+      fore.userData.handWidth=look.carry==="paper" ? b*Math.sqrt(h) : handWidth(h,b,long);
+      for (const { geometry, color, role } of handGeometry(h, b, s, skin, sleeve, long, Q, look.carry==="paper", !!look.gatheredCuffs)) {
+        if(role!=="thumb") { F.add(geometry,color); continue; }
+        // The first three rings remain on the forearm; the curved tip can oppose each prop's diameter.
+        const T=new Parts(); T.add(geometry,color); const mesh=T.mesh();
+        const weights=new Float32Array(geometry.attributes.position.count);
+        for(let i=0;i<weights.length;i++) weights[i]=(i%5)<3 ? 0 : (i%5)===3 ? 0.75 : 1;
+        mesh.userData.blend={to:fore,w:Float32Array.from(weights,w=>1-w)};
+        thumb.name=`grip-thumb-${s<0?"L":"R"}`; fore.add(thumb); rigid(thumb,mesh);
+      }
+      if (signature === "water" && s < 0) F.add(G.cylinder(0.065 * b * Math.sqrt(h), 0.063 * b * Math.sqrt(h), 0.025 * h, 8).translate(0, -0.115 * h, 0), HERO_COLORS.paprika);
       rigid(fore, F.mesh());
       arm.add(fore);
       this.body.add(arm);
@@ -805,12 +1089,12 @@ export class Character {
    *  its own part, so it follows its hand. */
   private buildCarried(look: Look, h: number, b: number) {
     // (in the forearm's space: the hand's middle)
-    const hand = -HAND * h;
+    const hand = -HAND * h, width = b * Math.sqrt(h), palmWidth=this.foreR.userData.handWidth;
     const part = (P: Parts, parent: THREE.Object3D) => { const m = P.mesh(); parent.add(m); return m; };
     if (look.carry === "coffee") {
       // carried in front, the elbow bent (COFFEE_ELBOW; built upright for it): a paper cup with a sleeve and a lid
       const P = new Parts();
-      const g = (geo: THREE.BufferGeometry) => geo.rotateX(COFFEE_ELBOW).translate(0, hand - 0.005, 0.085);
+      const g = (geo: THREE.BufferGeometry) => geo.scale(width, width, width).rotateX(COFFEE_ELBOW).translate(-0.034 * palmWidth - 0.040 * width, hand - 0.005 * h, 0);
       P.add(g(G.cylinder(0.042, 0.034, 0.13, 12).translate(0, 0.01, 0)), "#f4f1ea");
       P.add(g(G.cylinder(0.041, 0.037, 0.05, 12)), "#a8743f");
       P.add(g(G.cylinder(0.045, 0.045, 0.018, 12).translate(0, 0.083, 0)), "#ffffff");
@@ -826,7 +1110,7 @@ export class Character {
     } else if (look.carry === "cup") {
       // a café cup held on the table (the arm reaches forward to it, see update): turned so it stands upright there
       const P = new Parts();
-      const g = (geo: THREE.BufferGeometry) => geo.rotateX(CUP_ARM + CUP_ELBOW).translate(0, hand, 0.06);
+      const g = (geo: THREE.BufferGeometry) => geo.scale(width, width, width).rotateX(CUP_ARM + CUP_ELBOW).translate(-0.034 * palmWidth - 0.066 * width, hand, 0);
       P.add(g(G.cylinder(0.046, 0.038, 0.085, 12)), "#ffffff");
       P.add(g(G.cylinder(0.04, 0.04, 0.004, 12).translate(0, 0.041, 0)), "#5b3a26");
       P.add(g(G.torus(0.022, 0.007, 4, 8, Math.PI).rotateZ(-Math.PI / 2).translate(0.046, 0.0, 0)), "#ffffff");
@@ -835,28 +1119,30 @@ export class Character {
       // a newspaper held open in front, tipped back towards the reader (the arms hold it, see update)
       const P = new Parts();
       const g = (geo: THREE.BufferGeometry) => geo.rotateX(-0.45).translate(0, 1.04 * h, 0.4 * b);
-      P.add(g(new THREE.BoxGeometry(0.54, 0.38, 0.01)), "#f1ede3");
+      P.add(g(new THREE.BoxGeometry(0.54 * b, 0.38 * h, 0.01)), "#f1ede3");
       for (const [y, w] of [[0.13, 0.4], [0.08, 0.44], [0.02, 0.44], [-0.04, 0.44], [-0.1, 0.3]] as [number, number][]) {
-        for (const z of [-0.0065, 0.0065]) P.add(g(new THREE.BoxGeometry(w, y === 0.13 ? 0.04 : 0.016, 0.004).translate(0, y, z)), y === 0.13 ? "#3b3f45" : "#9aa0a6");
+        for (const z of [-0.0065, 0.0065]) P.add(g(new THREE.BoxGeometry(w * b, (y === 0.13 ? 0.04 : 0.016) * h, 0.004).translate(0, y * h, z)), y === 0.13 ? "#3b3f45" : "#9aa0a6");
       }
       part(P, this.body);
     }
     if (look.phone) {
       // flat along the hand, the screen towards the face while they look at it
       const P = new Parts();
-      P.add(new THREE.BoxGeometry(0.072, 0.012, 0.14).translate(0, hand - 0.07, 0.02), "#26292e");
-      P.add(new THREE.BoxGeometry(0.06, 0.004, 0.12).translate(0, hand - 0.062, 0.02), "#9fd8ff");
+      P.add(new THREE.BoxGeometry(0.012 * width, 0.10 * h, 0.070 * width).translate(-0.034 * width, hand, 0.005 * width), "#26292e");
+      P.add(new THREE.BoxGeometry(0.004 * width, 0.09 * h, 0.058 * width).translate(-0.042 * width, hand, 0.005 * width), "#9fd8ff");
       this.phone = part(P, this.foreR);
     }
   }
 
   /** One shin with its foot, `extra` longer than a standing one (seated feet reach the floor). */
   private shinMesh(extra: number) {
-    const { h, b, shin, shoes, skin, flipflops } = this.legLook;
+    const { h, b, shin, shoes, skin, flipflops, sneakers } = this.legLook;
     const S = new Parts();
     S.add(G.capsule(0.096 * b, 0.21 * h + extra, 3, 9).translate(0, -0.105 * h - extra / 2, 0), shin);
     const y = -0.3 * h - extra;
-    if (flipflops) {
+    if (sneakers) {
+      addHeroSneaker((geometry, color) => S.add(geometry, color), 0, y - 0.05, 0.05, 0.087 * b, 0.14, 0.103);
+    } else if (flipflops) {
       // a sole, the bare foot on it and a strap across
       S.add(new THREE.BoxGeometry(0.17 * b, 0.03, 0.28).translate(0, y - 0.035, 0.05), shoes);
       S.add(new THREE.BoxGeometry(0.12 * b, 0.06, 0.22).translate(0, y + 0.01, 0.04), skin);
@@ -1009,7 +1295,9 @@ export class Character {
         for (const k of [-1, 1]) P.add(onFace(new THREE.BoxGeometry(0.026, 0.0045, 0.004).rotateZ(s * k * 0.35), s * (EYE_X + 0.055), EYE_Y + k * 0.012, 0.001), line);
       }
     }
-    this.buildHair(P, look, acc);
+    const beanie = heroOutfit(look) === "town";
+    this.buildHair(P, look, acc, beanie);
+    if (beanie) addHeroCap((geometry, color) => P.add(geometry.scale(R, R * 1.02, R * 0.99), color));
     this.buildHeadwear(P, look, acc);
     rigid(this.head, P.mesh());
 
@@ -1085,14 +1373,16 @@ export class Character {
   }
 
   /** Hair styles: the face (forehead, eyes, cheeks, mouth) always stays free. */
-  private buildHair(P: Parts, look: Look, acc: string[]) {
+  private buildHair(P: Parts, look: Look, acc: string[], beanie: boolean) {
     const s = this.hairStyle, c = look.hair.color, R = HR;
     const H = (g: THREE.BufferGeometry) => P.add(g, c);
-    const hatted = ["cap", "hat", "police", "pilot", "chef", "strawhat", "jipi", "bandana", "sunhat", "bucket"].some((a) => acc.includes(a));
-    if (this.longHair && s !== "curls") {
+    const hatted = beanie || ["cap", "hat", "police", "pilot", "chef", "strawhat", "jipi", "bandana", "sunhat", "bucket"].some((a) => acc.includes(a));
+    if (beanie && ["short", "side", "buzz"].includes(s) && !this.longHair) {
+      addHeroHairline((geometry, color) => P.add(geometry.scale(R, R * 1.02, R * 0.99), color), c);
+    } else if (this.longHair && s !== "curls") {
       // a woman's long hair (its lengths: buildMane): over the head from a middle parting, swept to each side of the
       // forehead (unless a hat covers it)
-      H(hairCap(1.07, 0.6));
+      H(hairCap(1.07, 0.6, beanie));
       if (!hatted) for (const sd of [-1, 1]) H(G.sphere(0.165, 10, 6).scale(1, 0.42, 0.6).rotateX(-0.5).rotateZ(-sd * 0.5).translate(sd * 0.105, 0.2, 0.14));
       if (s === "braid") {
         // drawn back to the nape, where the braid begins; a loose strand at each temple down to the jaw
@@ -1100,22 +1390,23 @@ export class Character {
       }
     } else if (s === "braid") {
       // drawn back from a middle parting to the nape, the braid itself on the body (buildBody)
-      H(hairCap(1.06, 0.62));
+      H(hairCap(1.06, 0.62, beanie));
       H(G.sphere(0.07, 10, 8).translate(0.12, -0.08, -0.2));
     } else if (s === "bald") {
       // a band round the back and the sides, at the ears
       H(G.sphere(R * 1.035, 22, 3, Math.PI - 0.12, Math.PI + 0.24, Math.PI * 0.44, Math.PI * 0.17).scale(1, 1.02, 0.97));
     } else if (s === "buzz") {
-      H(G.sphere(HR * 1.04, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.02, 0.97).rotateX(-0.55).translate(0, 0.01, -0.004));
+      if (beanie) H(hairCap(1.04, 0.55, true));
+      else H(G.sphere(HR * 1.04, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.02, 0.97).rotateX(-0.55).translate(0, 0.01, -0.004));
     } else if (s === "short" || s === "side") {
-      H(hairCap(1.06, 0.6));
+      H(hairCap(1.06, 0.6, beanie));
       // a tuft over the forehead (swept to one side for "side"), unless a hat covers it
       const side = s === "side";
       if (!hatted) H(G.sphere(0.14, 14, 8).scale(1, 0.36, 0.62).rotateX(-0.42).rotateZ(side ? -0.32 : 0).translate(side ? 0.05 : 0, 0.205, 0.155));
       if (side && !hatted) H(G.sphere(0.08, 10, 6).scale(1, 0.42, 0.62).rotateX(-0.55).rotateZ(-0.45).translate(0.125, 0.15, 0.175));
     } else if (s === "long" || s === "wavy") {
       const long = s === "long";
-      H(hairCap(1.07, 0.52));
+      H(hairCap(1.07, 0.52, beanie));
       // down the back, and a lock either side of the face
       const len = long ? 0.28 : 0.16;
       H(G.capsule(R * 0.86, len, 6, 14).scale(1.12, 1, 0.48).translate(0, -0.06 - len / 2, -0.165));
@@ -1129,12 +1420,12 @@ export class Character {
         H(G.sphere(0.075, 10, 7).translate(Math.sin(a) * 0.2, -0.4, -0.17 + Math.abs(Math.sin(a)) * 0.06));
       }
     } else if (s === "bob") {
-      H(hairCap(1.07, 0.4));
+      H(hairCap(1.07, 0.4, beanie));
       // straight sides and back to the chin, open at the face, the ends turned in a little
       const prof = [[0.262, -0.205], [0.3, -0.212], [0.322, -0.17], [0.31, -0.05], [0.294, 0.07]].map(([r, y]) => new THREE.Vector2(r, y));
       H(G.lathe(prof, 24, 0.98, Math.PI * 2 - 1.96).scale(1, 1, 0.97).translate(0, 0, -0.012));
     } else if (s === "bun" || s === "ponytail") {
-      H(hairCap(1.06, 0.62));
+      H(hairCap(1.06, 0.62, beanie));
       if (s === "bun") H(G.sphere(0.12, 14, 10).translate(0, 0.21, -0.2));
       else {
         H(G.sphere(0.065, 10, 8).translate(0, 0.07, -0.28));
@@ -1142,7 +1433,7 @@ export class Character {
       }
     } else if (s === "curly" || s === "curls") {
       // (a woman's long curls go on down from here: buildMane)
-      H(hairCap(1.07, 0.5));
+      H(hairCap(1.07, 0.5, beanie));
       // puffs over the top, the sides and the back (none on the face)
       for (const [th, n, r] of [[0.1, 4, 0.085], [0.27, 8, 0.085], [0.43, 11, 0.08], [0.58, 11, 0.072]] as [number, number, number][]) {
         for (let i = 0; i < n; i++) {
@@ -1201,6 +1492,13 @@ export class Character {
         if (sun) P.add(up(G.circle(0.052, 16).rotateY(s * 0.3).translate(s * EYE_X, EYE_Y, 0.263)), gm);
       }
       P.add(up(new THREE.BoxGeometry(0.08, 0.012, 0.012).translate(0, EYE_Y + 0.012, 0.266)), gm);
+    }
+    if (acc.includes("flatCap")) {
+      // A low wool crown sloping forward over the short peak.
+      P.add(G.sphere(R * 1.09, 14, 7, 0, Math.PI * 2, 0, Math.PI * 0.51)
+        .scale(1, 0.48, 1.09).rotateX(0.17).translate(0, 0.16, -0.005), "#695d4d");
+      P.add(G.cylinder(0.15, 0.15, 0.017, 12, 1, false, -Math.PI / 2, Math.PI)
+        .scale(1, 1, 0.65).rotateX(0.17).translate(0, 0.16, 0.169), "#584b40");
     }
     if (acc.includes("cap")) {
       P.add(G.sphere(R * 1.09, 20, 8, 0, Math.PI * 2, 0, Math.PI * 0.42).translate(0, 0.045, -0.006), ac);
@@ -1271,8 +1569,25 @@ export class Character {
   // ------------------------------------------------------------------ animation
 
   setAnim(a: Anim) {
-    if ((a === "sit") !== (this.anim === "sit")) this.fitLegs(a === "sit");
+    if (a === "wave" && this.talkPose) return;
+    if ((a === "sit") !== (this.anim === "sit")) {
+      this.talkPose?.restoreBase();
+      this.fitLegs(a === "sit");
+    }
     this.anim = a;
+  }
+
+  /** Called only when attaching the conversation mixer. Discard legacy one-shots before its first frame. */
+  naturalRig(): NaturalRig {
+    this.talking = this.gesture.w = this.avertT = 0;
+    this.level = this.vowel = this.moment = this.reaction = this.moodNow = null;
+    this.face.oh = 0;
+    this.clapNext = false;
+    return {
+      body: this.body, head: this.head, upperL: this.armL, upperR: this.armR, foreL: this.foreL, foreR: this.foreR,
+      thighL: this.legL, thighR: this.legR, eye: this.iris, browL: this.browL, browR: this.browR,
+      corners: this.corners, mouth: this.mouth, handLength: HAND * (this.look.height ?? 1), carry: this.look.carry,
+    };
   }
 
   /** Seated, the shins reach down to the floor: on seats built for people the characters' short legs would leave
@@ -1302,7 +1617,10 @@ export class Character {
    *  place. */
   private bake() {
     const fresh: THREE.Object3D[] = [];
+    // Held props remain independent of the character's skinned mesh.
+    this.rightHand.removeFromParent();
     this.body.traverse((o) => { if ((o as THREE.Mesh).isMesh || (o.userData.joint && !this.parts.some((p) => p.bone === o))) fresh.push(o); });
+    this.foreR.add(this.rightHand);
     const swap = new Map<THREE.Object3D, THREE.Object3D>();
     for (const o of fresh) {
       if (!(o as THREE.Mesh).isMesh) { this.parts.push({ bone: o, geo: null }); continue; }
@@ -1320,33 +1638,24 @@ export class Character {
     }
     // the bind pose has every part at its full size (a hidden part's bone is shrunk, see vis; the eyes' is squashed in
     // a blink)
+    const thumbPose=Object.values(this.gripThumbs).map(b=>({b,p:b.position.clone(),q:b.quaternion.clone(),s:b.scale.clone()}));
+    for(const {b} of thumbPose) { b.position.set(0,0,0); b.quaternion.identity(); b.scale.setScalar(1); }
+    // First sit can rebake in mid-gesture. Bind the shoulder rings in their authored pose so the
+    // torso-weighted rim stays buried, then restore the animation on the new skin.
+    const shoulderPose = [this.armL, this.armR].map((arm) => ({ arm, y: arm.position.y, rotation: arm.quaternion.clone() }));
+    for (const { arm } of shoulderPose) {
+      arm.position.y = SHOULDER_Y * (this.look.height ?? 1);
+      arm.quaternion.identity();
+    }
     const sizes = this.parts.map((p) => p.bone.scale.clone());
     for (const p of this.parts) p.bone.scale.set(1, 1, 1);
     this.root.updateMatrixWorld(true);
-    const toRoot = this.root.matrixWorld.clone().invert(), m4 = new THREE.Matrix4();
-    const geos: THREE.BufferGeometry[] = [];
-    this.parts.forEach(({ bone, geo, blend }, i) => {
-      if (!geo) return;
-      const g = geo.clone().applyMatrix4(m4.multiplyMatrices(toRoot, bone.matrixWorld));
-      const n = g.attributes.position.count;
-      if (!g.index) g.setIndex([...Array(n).keys()]);
-      const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
-      const j = blend ? this.parts.findIndex((p) => p.bone === blend.to) : -1;
-      for (let k = 0; k < n; k++) {
-        const w = j >= 0 ? blend!.w[k] : 0;
-        si[k * 4] = i; sw[k * 4] = 1 - w;
-        if (j >= 0) { si[k * 4 + 1] = j; sw[k * 4 + 1] = w; }
-      }
-      g.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(si, 4));
-      g.setAttribute("skinWeight", new THREE.Float32BufferAttribute(sw, 4));
-      geos.push(g);
-    });
+    const geometry = bakeSkinGeometry(this.parts, this.root.matrixWorld.clone().invert());
     const castShadow = this.skin?.castShadow ?? true;
     if (this.skin) { this.skin.removeFromParent(); this.skin.geometry.dispose(); this.skin.skeleton.dispose(); }
     // (a far version on the old skeleton no longer fits: gone, until another is attached)
     if (this.farSkin) { this.farSkin.removeFromParent(); this.farSkin.geometry.dispose(); this.farSkin = null; }
-    const skin = new THREE.SkinnedMesh(compact(mergeGeometries(geos, false)!, this.parts.length), charMaterial());
-    for (const g of geos) g.dispose();
+    const skin = new THREE.SkinnedMesh(geometry, charMaterial());
     skin.castShadow = castShadow;
     // a generous fixed bound, as the pose changes every frame (an arm up for a wave still fits)
     skin.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.5);
@@ -1355,6 +1664,11 @@ export class Character {
     skin.updateMatrixWorld(true);
     skin.bind(new THREE.Skeleton(this.parts.map((p) => p.bone as THREE.Bone)), skin.matrixWorld);
     this.parts.forEach((p, i) => p.bone.scale.copy(sizes[i]));
+    for (const { arm, y, rotation } of shoulderPose) {
+      arm.position.y = y;
+      arm.quaternion.copy(rotation);
+    }
+    for(const {b,p,q,s} of thumbPose) { b.position.copy(p); b.quaternion.copy(q); b.scale.copy(s); }
     this.skin = skin;
     return (o: THREE.Object3D): THREE.Object3D => swap.get(o) ?? o;
   }
@@ -1367,6 +1681,9 @@ export class Character {
   }
 
   update(dt: number) {
+    const pose = this.talkPose;
+    pose?.advance(dt);
+    const idle = pose?.reduced ? 0 : pose ? 1 - pose.weight : 1;
     this.t += dt;
     this.blob.visible = Character.blobShadows;
     const t = this.t, h = this.look.height ?? 1, b = this.look.build ?? 1;
@@ -1379,7 +1696,7 @@ export class Character {
     // (sitting: the shins' turn sideways and the right one's forward, for crossed ankles)
     let ankles = 0;
     // breathing, at this person's own pace
-    const breath = Math.sin(t * this.breathRate);
+    const breath = pose?.reduced ? 0 : Math.sin(t * this.breathRate);
     if (walking) {
       const run = this.anim === "run";
       // steps at the pace of the real speed when it is known (4.4 m/s walking, 7.4 running)
@@ -1405,26 +1722,26 @@ export class Character {
       // (the wheel goes round: one hand up over it, the other down)
       if (this.busy === "wheel") { lx += this.steer * 0.3; rx -= this.steer * 0.3; lf -= this.steer * 0.25; rf += this.steer * 0.25; }
       if (this.busy === "tiller") rz -= this.steer * 0.35;
-      headTurn = Math.sin(t * this.swayRate) * 0.06;
+      headTurn = Math.sin(t * this.swayRate) * 0.06 * idle;
       bob = breath * 0.004;
       // a reader looks down at the paper
       if (this.busy === "paper") headNod = 0.22;
       this.stance *= 1 - Math.min(1, dt * 5);
     } else {
       bob = breath * 0.006;
-      headTurn = Math.sin(t * this.swayRate) * 0.07;
+      headTurn = Math.sin(t * this.swayRate) * 0.07 * idle;
       // the weight on one leg, then the other, every few seconds (sooner for the lively)
       if ((this.stanceT -= dt) <= 0) {
         this.stanceTo = (this.stanceTo > 0 ? -1 : 1) * (0.45 + Math.random() * 0.55);
         this.stanceT = (4 + Math.random() * 9) / (0.7 + E * 0.6);
       }
       this.stance += (this.stanceTo - this.stance) * Math.min(1, dt * 1.5);
-      hip = this.stance * 0.028;
-      side = this.stance * 0.014;
-      tilt = -this.stance * 0.02;
+      hip = this.stance * 0.028 * idle;
+      side = this.stance * 0.014 * idle;
+      tilt = -this.stance * 0.02 * idle;
     }
     // the shoulders rise and widen a little with each breath
-    lz -= breath * 0.008; rz += breath * 0.008;
+    lz -= breath * 0.008 * idle; rz += breath * 0.008 * idle;
     // what they carry: the coffee held in front, the bag hanging from a straight arm
     if (this.holds === "coffee") { rx = walking ? -0.1 + rx * 0.08 : -0.1; rz = -0.06; rf = -COFFEE_ELBOW + (walking ? Math.sin(this.walkPhase * 2) * 0.03 : 0); }
     if (this.holds === "bag") { lx *= 0.3; lf = -0.05; }
@@ -1433,7 +1750,10 @@ export class Character {
     headNod += old * 0.045 - (E - 0.5) * 0.03;
     if (!seated) { lx -= old * 0.07; rx -= old * 0.07; lf -= old * 0.1; rf -= old * 0.1; }
     // the little things people do while they wait (see fidget)
-    const m = this.fidget(dt, seated);
+    const m = pose ? null : this.fidget(dt, seated);
+    if (pose && this.handsOccupied && !seated) {
+      lx = rx = -0.42; lz = 0.1; rz = -0.1; lf = rf = -0.85;
+    }
     let phoneOut = false, eyesDown = this.busy === "paper" ? 1 : 0;
     if (m) {
       const k = m.w * m.w * (3 - 2 * m.w), s = m.s;
@@ -1477,9 +1797,9 @@ export class Character {
     // ---- talking: the mouth, the brows, the head and the hands follow the voice
     let browUp = 0, browOne = 0, open = 0, happyEyes = false;
     // with a recording to follow, the talking lasts exactly as long as it plays (it often starts a moment late)
-    const lv = this.level?.() ?? null;
+    const lv = pose ? null : this.level?.() ?? null;
     if (lv !== null) this.talking = lv < 0 ? 0 : Math.max(this.talking, 0.1);
-    const speaking = this.talking > 0;
+    const speaking = !pose && this.talking > 0;
     if (speaking) {
       this.talking -= dt;
       // the mouth follows the recording's loudness (pauses between words and sentences close it); with no recording
@@ -1553,33 +1873,34 @@ export class Character {
         browOne = 0.016 * e;
       } else this.reaction = null;
     }
-    if (this.anim === "wave") {
+    if (!pose && this.anim === "wave") {
       // the arm up and out, the forearm waving from the elbow
-      rx = 0; rz = 2.6; rf = 0; rfy = 0;
-      rfz = 0.3 + Math.sin(t * 10) * 0.36;
+      rx = -0.12; rz = 2.35; rf = -0.12; rfy = 0.35;
+      rfz = Math.sin(t * 10) * 0.16;
     }
 
     // ---- where they look: at the learner when near (steadily if their attention is on them, else a glance now and
     // then), the eyes first and the head after; with no one to look at, the eyes wander a little
     const sc = this.saccade;
-    if ((sc.t -= dt) <= 0) {
+    if (idle > 0 && (sc.t -= dt) <= 0) {
       sc.t = 0.7 + Math.random() * 2.8;
       if (Math.random() < 0.45) sc.x = sc.y = 0;
       else { sc.x = (Math.random() - 0.5) * 0.017; sc.y = (Math.random() - 0.5) * 0.007; }
     }
-    let gy = 0, gp = 0, ex = sc.x, ey = sc.y - eyesDown * 0.008, looking = false;
-    const wp = this.watch;
+    let gy = 0, gp = 0, ex = sc.x * idle, ey = sc.y * idle - eyesDown * 0.008, looking = false;
+    const wp = pose?.reduced ? null : pose?.watch ?? this.watch;
+    const steady = this.steady || !!pose?.watch;
     if (wp && eyesDown < 0.5) {
       const p = this.root.position, dx = wp.x - p.x, dz = wp.z - p.z, d = Math.hypot(dx, dz);
-      if (d > 0.35 && (this.steady || this.attentive || d < this.noticeWithin)) {
-        if (!this.steady) {
+      if (d > 0.35 && (steady || this.attentive || d < this.noticeWithin)) {
+        if (!steady) {
           if (this.noticeT > 0) this.noticeT -= dt;
           else if ((this.noticeWait -= dt) <= 0) {
             this.noticeT = (this.attentive ? 2 : 1.2) + Math.random() * 2.4;
             this.noticeWait = this.attentive ? 1.2 + Math.random() * 3 : 3 + Math.random() * 8;
           }
         }
-        if (this.steady || this.noticeT > 0) {
+        if (steady || this.noticeT > 0) {
           let rel = Math.atan2(dx, dz) - this.root.rotation.y;
           rel = Math.atan2(Math.sin(rel), Math.cos(rel));
           if (Math.abs(rel) < 1.9) {
@@ -1596,41 +1917,46 @@ export class Character {
       } else if (this.noticeT <= 0) this.noticeWait = Math.min(this.noticeWait, 0.2 + Math.random() * 1.2);
     }
     // (people blink as their eyes move far)
-    if (looking !== this.looking) { this.looking = looking; if (Math.abs(gy - this.gazeYaw) > 0.35 && this.blinkT > 0.4 && Math.random() < 0.7) this.blinkT = BLINK; }
-    this.gazeYaw += (gy - this.gazeYaw) * Math.min(1, dt * (looking ? 5.5 : 3));
-    this.gazePitch += (gp - this.gazePitch) * Math.min(1, dt * 5);
-    this.eyeX += (ex - this.eyeX) * Math.min(1, dt * 24);
-    this.eyeY += (ey - this.eyeY) * Math.min(1, dt * 24);
+    if (!pose?.reduced) {
+      if (looking !== this.looking) { this.looking = looking; if (Math.abs(gy - this.gazeYaw) > 0.35 && this.blinkT > 0.4 && Math.random() < 0.7) this.blinkT = BLINK; }
+      this.gazeYaw += (gy - this.gazeYaw) * Math.min(1, dt * (looking ? 5.5 : 3));
+      this.gazePitch += (gp - this.gazePitch) * Math.min(1, dt * 5);
+      this.eyeX += (ex - this.eyeX) * Math.min(1, dt * 24);
+      this.eyeY += (ey - this.eyeY) * Math.min(1, dt * 24);
+    }
     headTurn = headTurn * (looking ? 0.25 : 1) + this.gazeYaw;
     headNod += this.gazePitch;
-    this.iris.position.set(this.eyeX, this.eyeY, 0);
+    this.iris.position.set(pose?.reduced ? 0 : this.eyeX, pose?.reduced ? 0 : this.eyeY, 0);
 
     // ---- the face: the expression asked for (express) or the person's own, eased; the brows; the mouth
     if (this.moodNow && (this.moodNow.t -= dt) <= 0) this.moodNow = null;
     const want = FACES[this.moodNow?.kind ?? this.mood], f = this.face, fk = Math.min(1, dt * 7);
     f.brow += (want.brow - f.brow) * fk; f.tilt += (want.tilt - f.tilt) * fk; f.eye += (want.eye - f.eye) * fk;
     f.smile += (want.smile - f.smile) * fk; f.oh += (want.oh - f.oh) * fk;
-    const by = this.browY + f.brow + browUp;
+    const friendly = FACES.friendly;
+    const by = this.browY + (pose ? friendly.brow + (f.brow - friendly.brow) * idle : f.brow) + browUp;
     this.browL.position.y = by + browOne;
     this.browR.position.y = by;
-    this.browL.rotation.z = f.tilt + browOne * 8;
-    this.browR.rotation.z = -f.tilt;
-    if (speaking && open > 0.06) {
+    this.browL.rotation.z = f.tilt * idle + browOne * 8;
+    this.browR.rotation.z = -f.tilt * idle;
+    const smile = pose ? friendly.smile + (f.smile - friendly.smile) * idle : f.smile;
+    // The pose adds to this frame's expression even when the corners are hidden.
+    this.corners.position.y = smile * (speaking ? 0.6 : 1);
+    if (pose ? pose.mouth > 0 : speaking && open > 0.06) {
       // open: narrow and tall for a round sound, wide and flatter for a bright one
-      const rd = this.mouthRound;
-      this.mouth.scale.set(1.06 - 0.46 * rd, (0.2 + 0.8 * open) * (0.9 + 0.22 * rd), 1);
+      const rd = pose?.roundness ?? this.mouthRound;
+      this.mouth.scale.set(1.06 - 0.46 * rd, (0.2 + 0.8 * (pose?.mouth ?? open)) * (0.9 + 0.22 * rd), 1);
       vis(this.smile, false); vis(this.corners, false);
-    } else if (!speaking && f.oh > 0.5) {
+    } else if (!pose && !speaking && f.oh > 0.5) {
       // a small round "oh"
       this.mouth.scale.set(0.42, 0.62 * f.oh, 1);
       vis(this.smile, false); vis(this.corners, false);
     } else {
       // closed: the stroke, its corners up or down with the expression (lips together between words: a smaller smile)
       vis(this.mouth, false);
-      const wide = 1 + Math.max(0, f.smile) * 4.5;
+      const wide = 1 + Math.max(0, smile) * 4.5;
       this.smile.scale.set(wide, 1, 1);
       this.corners.scale.set(wide, 1, 1);
-      this.corners.position.y = f.smile * (speaking ? 0.6 : 1);
     }
 
     if (seated) {
@@ -1705,23 +2031,19 @@ export class Character {
     const sf = this.surf, prone = seated ? 0 : sf.prone, stand = seated ? 0 : sf.stance;
     if (prone > 0) {
       // a crawl: each arm reaches ahead along the rail, pulls down and back through the water, and comes forward
-      const arm = (o: number) => { const u = 0.5 - 0.5 * Math.cos(sf.stroke * Math.PI + o), dn = Math.sin(u * Math.PI); return { x: -2.85 + 2.0 * u, out: 0.2 + 0.22 * dn, bend: -0.12 - 0.55 * (1 - dn) * u }; };
-      const L = arm(0), R = arm(Math.PI);
-      lx += (L.x - lx) * prone; rx += (R.x - rx) * prone;
-      lz += (-L.out - lz) * prone; rz += (R.out - rz) * prone;
-      lf += (L.bend - lf) * prone; rf += (R.bend - rf) * prone;
+      const left = 0.5 - 0.5 * Math.cos(sf.stroke * Math.PI), right = 1 - left;
+      const pull = Math.sin(left * Math.PI), reach = 0.2 + 0.22 * pull, bend = 0.55 * (1 - pull);
+      lx += (-2.85 + 2 * left - lx) * prone; rx += (-2.85 + 2 * right - rx) * prone;
+      lz += (-reach - lz) * prone; rz += (reach - rz) * prone;
+      lf += (-0.12 - bend * left - lf) * prone; rf += (-0.12 - bend * right - rf) * prone;
       lfy *= 1 - prone; rfy *= 1 - prone; lfz *= 1 - prone; rfz *= 1 - prone;
-      for (const [leg, shin, sd] of [[this.legL, this.shinL, -1], [this.legR, this.shinR, 1]] as [THREE.Group, THREE.Group, number][]) {
-        leg.rotation.x += (0.05 - leg.rotation.x) * prone; leg.rotation.z += (sd * 0.07 - leg.rotation.z) * prone;
-        shin.rotation.x += (0.1 - shin.rotation.x) * prone;
-      }
+      surfLeg(this.legL, this.shinL, 0.05, -0.07, 0.1, prone);
+      surfLeg(this.legR, this.shinR, 0.05, 0.07, 0.1, prone);
     }
     if (stand > 0) {
       const k = 0.4 + 0.55 * sf.crouch, wob = sf.wobble * Math.sin(t * 11);
-      for (const [leg, shin, sd] of [[this.legL, this.shinL, -1], [this.legR, this.shinR, 1]] as [THREE.Group, THREE.Group, number][]) {
-        leg.rotation.x += (-k - leg.rotation.x) * stand; leg.rotation.z += (sd * 0.42 - leg.rotation.z) * stand;
-        shin.rotation.x += (k * 1.95 - shin.rotation.x) * stand;
-      }
+      surfLeg(this.legL, this.shinL, -k, -0.42, k * 1.95, stand);
+      surfLeg(this.legR, this.shinR, -k, 0.42, k * 1.95, stand);
       // the arms out along the board for balance (the front one a little higher), flailing when it wobbles
       lx += (-0.12 - lx) * stand; rx += (-0.1 - rx) * stand;
       lz += (-1.3 + 0.25 * sf.crouch - wob * 0.45 - lz) * stand; rz += (1.05 - 0.2 * sf.crouch - wob * 0.45 - rz) * stand;
@@ -1731,11 +2053,17 @@ export class Character {
       headNod *= 1 - stand;
       this.body.position.y -= (0.66 * h * (1 - Math.cos(k)) + 0.05) * stand;
     }
+    if (this.rightHand.children.length) {
+      rx = -0.26 + rx * 0.17;
+      rz = 0.18;
+      rf = -0.79;
+      rfy = rfz = 0;
+    }
     this.armL.rotation.set(lx, 0, lz);
     this.armR.rotation.set(rx, 0, rz);
     this.foreL.rotation.set(lf, lfy, lfz);
     this.foreR.rotation.set(rf, rfy, rfz);
-    this.armL.position.y = this.armR.position.y = 1.2 * h + breath * 0.004 + shrug * 0.03;
+    this.armL.position.y = this.armR.position.y = SHOULDER_Y * h + breath * 0.004 + shrug * 0.03;
     this.body.rotation.x = lean;
     this.body.rotation.z = this.bank + hip;
     if (this.flip && !seated) {
@@ -1770,6 +2098,11 @@ export class Character {
       headNod += (-1.05 + 1.0 * this.dive) * sw;
       this.blob.visible = false;
     }
+    if (sf.step?.blend && !seated) {
+      plantSurfFoot(this.body, this.legL, this.shinL, sf.step.left, sf.step.blend);
+      plantSurfFoot(this.body, this.legR, this.shinR, sf.step.right, sf.step.blend);
+      this.blob.visible = false;
+    }
     this.head.rotation.x = headNod;
     this.head.rotation.y = headTurn;
     this.head.rotation.z = tilt;
@@ -1777,8 +2110,8 @@ export class Character {
       // long hair: it swings from side to side with the steps and lifts a little off the back; standing, the slightest
       // sway (small enough that a lock or a braid on the chest never sinks into it)
       const go = walking ? Math.min(1, 0.35 + this.moveSpeed / 4) : 0;
-      this.mane.rotation.z = walking ? Math.sin(this.walkPhase) * 0.045 * go : Math.sin(t * this.swayRate * 1.7 + 1.3) * 0.006;
-      this.mane.rotation.x = walking ? (0.012 + Math.abs(Math.cos(this.walkPhase)) * 0.014) * go : 0;
+      this.mane.rotation.z = (walking ? Math.sin(this.walkPhase) * 0.045 * go : Math.sin(t * this.swayRate * 1.7 + 1.3) * 0.006) * idle;
+      this.mane.rotation.x = (walking ? (0.012 + Math.abs(Math.cos(this.walkPhase)) * 0.014) * go : 0) * idle;
     }
     // blinking: the lids shut and open again in a fifth of a second (a curved line while they are shut), now and then
     // twice; more often while talking
@@ -1789,9 +2122,40 @@ export class Character {
       eye = p < 0.32 ? 1 - p / 0.32 : p < 0.55 ? 0 : (p - 0.55) / 0.45;
     }
     const shut = eye < 0.1 || happyEyes;
-    this.eyes.scale.y = shut ? 1e-4 : (0.12 + 0.88 * eye) * f.eye;
+    this.eyes.scale.y = shut ? 1e-4 : (0.12 + 0.88 * eye) * (pose ? friendly.eye + (f.eye - friendly.eye) * idle : f.eye);
     vis(this.lids, shut);
     if (this.blinkT < 0) this.blinkT = Math.random() < 0.15 ? 0.36 : (2.2 + Math.random() * 4) * (speaking ? 0.75 : 1);
+    pose?.apply(dt, walking || this.hopShown || sw > 0 || prone > 0 || stand > 0 || sf.straddle > 0, shut ? 1 : 1 - eye, looking);
+    this.fitHands();
+  }
+
+  /** Palm reaches are applied after the conversation mixer, including its release blend. */
+  reachHand(side: "L" | "R", point: THREE.Vector3, weight = 1, grip: HandGrip = false, normal?: THREE.Vector3, minElbowY?: number, elbowPole?: THREE.Vector3) { this.hands.reach(side, point, weight, grip, normal, minElbowY, elbowPole); }
+  gripHand(side: "L" | "R", radius: number | false, axis: HandGripAxis="across") { this.hands.curl(side,radius,axis); }
+  handCenter(side: "L" | "R", out = new THREE.Vector3()) { return this.hands.center(side, out); }
+  handGrip(side: "L" | "R", out = new THREE.Vector3(), radius?: number) { return this.hands.gripCenter(side, out, radius); }
+  clearHands() { if (this.handSurface) this.hands.clear(this.handSurface); }
+
+  private fitHands() {
+    this.hands.resetGrips();
+    const width=(this.look.build??1)*Math.sqrt(this.look.height??1);
+    if(this.holds==="coffee") this.gripHand("R",0.04*width);
+    if(this.busy==="cup") this.gripHand("R",0.009*width);
+    if(this.rightHand.children.some(o=>o.userData.cueGrip)) this.gripHand("R",0.008);
+    const h = this.look.height ?? 1, b = this.legLook.b;
+    if (this.busy === "paper") {
+      this.root.updateMatrixWorld(true);
+      for (const side of ["L", "R"] as const) {
+        const normal=new THREE.Vector3(side==="L"?1:-1,0,0).transformDirection(this.body.matrixWorld);
+        this.reachHand(side,this.body.localToWorld(new THREE.Vector3((side==="L"?-1:1)*0.27*b,1.02*h,0.4*b+0.01*h)),1,0,normal);
+      }
+    }
+    for (const side of ["L", "R"] as const) {
+      const target = this.handTargets?.[side];
+      if (target) this.reachHand(side, target.point, 1, target.grip, target.normal);
+    }
+    this.hands.clearBody(this.body, this.torsoRadius, h);
+    this.clearHands();
   }
 
   /** A phrase starts: perhaps a gesture for it (the lively gesture more; fewer while sitting or with busy hands), and
@@ -1851,13 +2215,14 @@ export class Character {
   }
 
   /** Dev (the lineup page): one of the little things, held at its full extent. */
-  holdMoment(kind: Moment) { this.moment = { kind, t: 0, dur: 1e9, s: 1, w: 1 }; }
+  holdMoment(kind: Moment) { if (!this.talkPose) this.moment = { kind, t: 0, dur: 1e9, s: 1, w: 1 }; }
   /** Dev (the lineup page): a talking gesture held at its full extent (while talking). */
-  holdGesture(kind: string, side: 1 | -1 = 1) { this.gesture = { kind: kind as Gesture, side, w: 1, t: 0, dur: 1e9 }; }
+  holdGesture(kind: string, side: 1 | -1 = 1) { if (!this.talkPose) this.gesture = { kind: kind as Gesture, side, w: 1, t: 0, dur: 1e9 }; }
 
   /** Talk for `seconds`; `level` (optional) tells how loud the voice is right now, for the mouth (-1: it has ended),
    *  and `vowel` how round the sound is (0 wide … 1 round), for its shape. */
   talk(seconds: number, level?: () => number | null, vowel?: () => number | null) {
+    if (this.talkPose) return;
     if (this.talking <= 0) this.phrase(this.anim === "sit");
     this.talking = Math.max(this.talking, seconds);
     this.level = level ?? null;
@@ -1865,11 +2230,13 @@ export class Character {
   }
 
   /** Show an expression for `seconds` (then the person's own again, `mood`). */
-  express(kind: Mood, seconds = 4) { this.moodNow = { kind, t: seconds }; }
+  express(kind: Mood, seconds = 4) { if (!this.talkPose) this.moodNow = { kind, t: seconds }; }
 
   /** React to the learner's answer: a nod when understood, a puzzled look when not; applause when the task is done
-   *  (after a nod under way). */
-  react(kind: "nod" | "puzzled" | "clap") {
+   *  (after a nod under way). Null clears a temporary activity's unfinished reaction. */
+  react(kind: "nod" | "puzzled" | "clap" | null) {
+    if (this.talkPose) return;
+    if (kind === null) { this.reaction = null; this.clapNext = false; return; }
     if (kind === "clap" && this.reaction?.kind === "nod") { this.clapNext = true; return; }
     this.reaction = { kind, t: 0 };
   }
@@ -1877,6 +2244,7 @@ export class Character {
   /** Frees the GPU memory only this character uses: its baked mesh and its parts' geometries (built per character;
    *  NPCs are rebuilt on every zone change), and the skeleton's bone texture. The material is shared. */
   dispose() {
+    this.talkPose?.interrupt();
     this.farSkin?.geometry.dispose();
     this.skin?.geometry.dispose();
     this.skin?.skeleton.dispose();

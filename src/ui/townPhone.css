@@ -1,0 +1,269 @@
+.phone-call-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 15px;
+  background: var(--accent-strong);
+  color: var(--accent-ink);
+}
+.phone-call-face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--caller-color, var(--accent-ink));
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--panel-solid);
+  color: var(--ink);
+  font-size: 1.15em;
+  font-weight: 900;
+}
+.phone-call-face img { width: 100%; height: 100%; object-fit: cover; }
+.phone-call-identity { flex: 1; min-width: 0; }
+.phone-call-identity strong { display: block; font-size: 1.12em; line-height: 1.15; overflow-wrap: anywhere; }
+.phone-call-identity small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  font-size: 0.76em;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.phone-call-header .clock {
+  padding: 4px 10px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px currentColor;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+.phone-call-wave { display: flex; align-items: center; gap: 3px; color: inherit; }
+.phone-call-wave i { width: 3px; height: 3px; border-radius: 3px; background: currentColor; }
+.phone-call-wave[data-speaking="true"] i { height: 10px; }
+.phone-call-wave[data-speaking="true"] i:nth-child(2) { height: 17px; animation-delay: -0.4s; }
+.phone-call-wave[data-speaking="true"] i:nth-child(3) { animation-delay: -0.2s; }
+@media (prefers-reduced-motion: no-preference) {
+  .phone-call-wave[data-speaking="true"] i { animation: phone-speech 0.8s ease-in-out infinite alternate; }
+  @keyframes phone-speech { from { transform: scaleY(0.4); } to { transform: scaleY(1); } }
+}
+.convo-head .hang-up { background: var(--g-bad-bg); color: var(--g-bad-fg); border-color: currentColor; }
+@media (hover: hover) { .convo-head .hang-up:hover { background: var(--g-hover); } }
+.hang-up svg { transform: rotate(135deg); }
+
+/* While the intro holds the first line, size the panel to the controls that can be used. */
+.convo[data-call-opening] {
+  bottom: auto;
+  display: flex;
+  max-height: calc(100dvh - 28px);
+  overflow-y: auto;
+}
+.convo[data-call-opening] > :is(.transcript, .yourturn) { display: none; }
+.convo[data-call-opening]:has(.scene-intro) { overflow-y: hidden; }
+.convo[data-call-opening] .scene-intro { margin-bottom: max(12px, env(safe-area-inset-bottom)); }
+@media (max-height: 520px) and (orientation: landscape) {
+  .convo[data-call-opening]:has(.scene-intro) {
+    max-height: calc(100dvh - max(6px, env(safe-area-inset-top)) - max(6px, env(safe-area-inset-bottom)));
+  }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  /* Keep the artwork and its switch together above the content-sized bottom sheet. */
+  #root:has(> .convo[data-call-opening]) {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  #root:has(> .convo[data-call-opening]) > :is(.scene-backdrop, .view-chip) {
+    grid-area: 1 / 1;
+    position: relative;
+    inset: auto;
+  }
+  #root:has(> .convo[data-call-opening]) .scene-backdrop img { height: 100%; }
+  #root:has(> .convo[data-call-opening]) .view-chip {
+    place-self: end;
+    margin: 0 max(10px, env(safe-area-inset-right)) 8px;
+  }
+  .convo[data-call-opening] {
+    grid-area: 2 / 1;
+    position: relative;
+    inset: auto;
+    margin-inline: max(6px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-right));
+    max-height: calc(100dvh - var(--conversation-image-height));
+  }
+}
+
+.phone-ring {
+  position: absolute;
+  top: max(28%, 112px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100vw - 120px), 330px);
+  box-sizing: border-box;
+  padding: 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--control-edge);
+  background: var(--panel-solid);
+  color: var(--ink);
+  box-shadow: inset 3px 0 var(--accent), var(--shadow-md);
+  pointer-events: auto;
+}
+.phone-ring-id {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.phone-ring-id strong, .phone-ring-id small { display: block; }
+.phone-ring-id small { line-height: 1.25; color: var(--ink-soft); }
+.phone-ring-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.phone-ring-avatar img { width: 100%; height: 100%; object-fit: cover; }
+@media (min-width: 901px) {
+  .phone-ring { grid-area: 1 / 2; position: static; width: min(100%, 330px); transform: none; }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .objective-notes .phone-ring {
+    position: static;
+    width: min(100%, var(--note-width));
+    margin-top: 12px;
+    transform: none;
+    flex: none;
+  }
+}
+.phone-ring p { margin: 8px 0 0; line-height: 1.3; }
+.phone-ring-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+.phone-ring-actions .btn { min-height: 44px; }
+.missed-calls .missed-call { align-items: center; }
+.missed-call .btn { flex: none; margin-left: auto; min-height: 44px; }
+.lizzie-meeting {
+  position: absolute;
+  inset: auto 0 max(16px, env(safe-area-inset-bottom));
+  width: min(calc(100% - 24px), 520px);
+  margin: auto;
+  padding: 14px;
+  box-sizing: border-box;
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel-solid);
+  color: var(--ink);
+  box-shadow: 0 5px 20px #16232b38;
+  pointer-events: auto;
+}
+.lizzie-meeting header { display: flex; align-items: center; justify-content: space-between; }
+.lizzie-meeting header .icon-btn { width: 44px; height: 44px; }
+.lizzie-meeting header .listening { color: var(--accent); }
+.lizzie-meeting .btn { padding: 5px 10px; min-height: 44px; text-align: left; }
+
+.phone-ring.text-arrival {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+}
+.text-arrival .text-face, .text-contact .text-face { width: 34px; height: 34px; }
+.text-arrival-copy > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.text-arrival-copy small { color: var(--ink-soft); }
+.text-arrival-copy span, .text-contact .txt span { font-family: var(--en); }
+.text-arrival .btn { min-height: 44px; padding-inline: 8px; }
+@media (min-width: 901px) {
+  .hud-top:has(.text-arrival) .town-toasts { grid-row: 2; margin: 8px 0 0; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  /* Stack the chip with the task on the left, away from the right-hand drawer. */
+  .objective-notes:has(.text-arrival) {
+    position: fixed;
+    top: max(8px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    width: min(390px, 46vw);
+    max-height: calc(100dvh - max(8px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom)));
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .hud.has-touch .objective-notes:has(.text-arrival) {
+    max-height: calc(100dvh - max(8px, env(safe-area-inset-top)) - 170px - env(safe-area-inset-bottom));
+  }
+  .objective-notes:has(.text-arrival) :is(.objective-card, .text-arrival, .town-toasts) {
+    position: static;
+    inset: auto;
+    transform: none;
+    margin: 0;
+  }
+  .objective-notes:has(.text-arrival) .objective-card { width: 100%; min-height: 44px; }
+  .objective-notes:has(.text-arrival) .text-arrival { width: min(275px, 100%); flex: none; }
+  .objective-notes:has(.text-arrival) .town-toasts { width: min(275px, 100%); overflow-y: auto; }
+  .objective-notes:has(.text-arrival) .town-toasts:empty { display: none; }
+}
+
+.phone .text-contact .txt { flex: 1; }
+.text-contact .txt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.text-unread { width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--g-good-fg); }
+.overlay > .phone.thread-open { display: flex; flex-direction: column; overflow: hidden; }
+.text-thread { min-height: 0; display: flex; flex-direction: column; }
+.text-thread-head { display: flex; align-items: center; gap: 9px; padding: 4px 0 10px; border-bottom: 1px solid var(--accent-ink); }
+.text-thread-head .phone-close { flex: none; width: 44px; height: 44px; }
+.text-thread-head .text-face { width: 38px; height: 38px; }
+.text-thread-head small { display: block; color: inherit; }
+.text-thread-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px 4px 4px; }
+.text-hint { margin: 0 0 12px; color: inherit; font-size: .86em; }
+.text-message { display: flex; align-items: flex-start; flex-direction: column; margin-bottom: 8px; }
+.text-message.mine { align-items: flex-end; }
+.text-bubble, .text-replies button {
+  max-width: 90%;
+  border: 0;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--panel-solid);
+  color: var(--ink);
+  text-align: left;
+  padding: 8px 11px;
+  line-height: 1.25;
+  font-family: var(--en);
+  overflow-wrap: anywhere;
+}
+.text-message.mine .text-bubble {
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--panel-solid);
+  border-radius: 14px 14px 4px 14px;
+}
+.text-bubble small, .text-replies small { display: block; margin-top: 4px; font-family: var(--ui); color: var(--ink-soft); }
+.text-sent { margin-top: 3px; color: inherit; }
+.text-replies {
+  flex: none;
+  display: grid;
+  gap: 6px;
+  padding: 5px 4px 8px;
+  max-height: 50dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.text-replies button {
+  max-width: 100%; min-height: 44px; border-radius: 8px;
+  background: linear-gradient(var(--accent-soft-2), var(--accent-soft-2)), var(--panel-solid);
+  box-shadow: inset 0 0 0 1px var(--control-edge);
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .overlay > .phone.thread-open { width: min(560px, 100%); padding-block: 8px 12px; }
+  .text-thread-head { padding-block: 2px 6px; }
+  .text-replies:has(button + button) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .text-replies > strong { grid-column: 1 / -1; }
+}
+.text-typing { display: inline-flex; gap: 4px; padding: 11px; background: var(--panel-solid); border-radius: 14px 14px 14px 4px; }
+.text-typing i { width: 5px; height: 5px; border-radius: 50%; background: var(--ink-faint); }
+@media (prefers-reduced-motion: no-preference) {
+  .text-typing i { animation: text-typing .7s alternate infinite; }
+  .text-typing i:nth-child(2) { animation-delay: .13s; }
+  .text-typing i:nth-child(3) { animation-delay: .26s; }
+}
+@keyframes text-typing { from { opacity: .3; } to { opacity: 1; } }

@@ -1,15 +1,27 @@
+import { Interlinear } from "./Interlinear";
 // The town's radio set opens over the town from the dial plate, or from the radio button in a phone's menu.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useStore as useZustand } from "zustand";
+import type { KaraokeSession } from "../radio/karaokeSession";
 import { useStore } from "../state/store";
+import { bookLocale, bookWord as w } from "../content/bookCopy";
+import { BookReader } from "./BookReader";
+import { TalkSettings } from "./TalkSettings";
+import { ScenePicker } from "./ScenePicker";
+import { SceneRadioControls, WalkingSceneLine } from "./SceneRadio";
+import { BookPicker } from "./BookPicker";
+import { BookRadioControls, WalkingBookLine } from "./BookRadio";
 import { RADIO_NAME, RADIO_SKIN, STATIONS } from "../content/radio";
 import { notedLineAt } from "../radio/extras";
-import { LYRIC_SIZES, type Station } from "../radio/playlist";
+import { LYRIC_SIZES, type Station, type TalkStation } from "../radio/playlist";
 import { bindRadio, radio, useRadio } from "../radio";
 import { lineAt, shortGloss, unitAt } from "../radio/lyrics";
+import { spotLineAt, type ReadySpot } from "../radio/spots";
 import { Icon } from "./icons";
 import "./radio.css";
 
 const SKIN = `radio-skin-${RADIO_SKIN}`;
+const SPOT_AD = "Reklama";
 /** The set's FM dial. */
 const DIAL = { from: 88, to: 108, marks: [88, 92, 96, 100, 104, 108] };
 /** A frequency's place across the dial window, which keeps a margin at both ends for the first and last number. */
@@ -43,8 +55,20 @@ export function RadioTool({ phone = false }: { phone?: boolean }) {
 }
 
 export function RadioSetLayer() {
-  const open = useRadio((s) => s.available && s.open);
-  return open ? <RadioSet /> : null;
+  const open = useRadio((s) => s.available && s.open && !s.karaoke);
+  const library = useRadio((s) => s.libraryOpen);
+  return open ? library ? <LibraryBooks /> : <RadioSet /> : null;
+}
+
+/** The room uses the same picker, reader and settings, without opening a cabinet over the furniture. */
+function LibraryBooks() {
+  const s = useRadio((state) => state);
+  if (!radio.books) return null;
+  return <>
+    {s.shelfOpen && <BookPicker key={s.library?.bookId} channel={radio.books} bookId={s.library?.bookId} covered={s.readerOpen || s.settingsOpen} />}
+    {s.readerOpen && <BookReader channel={radio.books} covered={s.settingsOpen} restoreFocus={false} />}
+    {s.settingsOpen && <TalkSettings channel={radio.books} />}
+  </>;
 }
 
 /** While the radio plays: the station's name on a small plate beside the button. A new song's title shows on it for
@@ -62,11 +86,13 @@ function RadioPlate() {
     const t = setTimeout(() => setTitle(null), 5000);
     return () => clearTimeout(t);
   }, [playing, song]);
-  const name = STATIONS.find((s) => s.id === station)?.name ?? "";
+  const talk = radio.talkStations.find((s) => s.id === station);
+  const name = talk?.name ?? STATIONS.find((s) => s.id === station)?.name ?? "";
+  const label = talk ? w("stations") : "Stotys ir dainos";
   return (
-    <button className={"radio-plate" + (playing ? " playing" : "")} onClick={() => radio.setOpen(true)} title="Stotys ir dainos" aria-label={`${name}. Stotys ir dainos`}>
+    <button className={"radio-plate" + (playing ? " playing" : "")} onClick={() => radio.setOpen(true)} title={label} aria-label={`${name}. ${label}`}>
       <span className="radio-eq" aria-hidden><i /><i /><i /></span>
-      <span className="radio-plate-text" lang="en" key={title ?? name}>{title ?? name}</span>
+      <span className="radio-plate-text" lang="en" key={title ?? name}>{talk ? name : title ?? name}</span>
       <Icon name="chevronDown" size={15} strokeWidth={2.25} className="radio-plate-more" />
     </button>
   );
@@ -99,43 +125,46 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.fl
 const two = (n: number) => String(n).padStart(2, "0");
 
 /** How far into the song the radio is, while the set is open: the display's counter and the line under it. */
-function useElapsed(): number {
+function useElapsed(active: boolean): number {
   const [at, setAt] = useState(() => radio.position());
   useEffect(() => {
+    if (!active) return;
     const read = () => setAt(radio.position());
     read();
     const timer = setInterval(read, 500);
     return () => clearInterval(timer);
-  }, []);
+  }, [active]);
   return at;
 }
 
 /** A station's row: what stands before its name (its number among the course's kinds of song; a sign for the mix
  *  and for the favorites), the name, what plays there, and how many songs it has. */
-function StationRow({ station, number, count, current, playing }: { station: Station; number: number; count: number; current: boolean; playing: boolean }) {
+function StationRow({ station, number, count, current, playing }: { station: Station | TalkStation; number: number; count: number; current: boolean; playing: boolean }) {
   const on = useRadio((s) => s.on);
   const ref = useRef<HTMLButtonElement>(null);
   // on a small screen the stations scroll: the one that plays is always in view
   useEffect(() => { if (current) ref.current?.scrollIntoView?.({ block: "nearest" }); }, [current]);
-  const empty = count === 0; // only the favorites are shown without songs: they say how to get some
+  const talk = station.source === "books" || station.source === "scenes";
+  const kind = "kind" in station ? station.kind : undefined;
+  const empty = !talk && count === 0; // only the favorites are shown without songs: they say how to get some
   const pick = () => {
     if (empty) return;
     radio.setStation(station.id);
     if (!on) radio.setOn(true);
   };
   return (
-    <button ref={ref} role="radio" aria-checked={current} aria-disabled={empty} className={"rs-st" + (current ? " on" : "") + (empty ? " empty" : "") + (station.kind ? ` rs-st-${station.kind}` : "")} onClick={pick}>
+    <button ref={ref} data-pad-default={current || undefined} data-station={station.id} role="radio" aria-checked={current} aria-disabled={empty} className={"rs-st" + (current ? " on" : "") + (empty ? " empty" : "") + (kind ? ` rs-st-${kind}` : "")} onClick={pick}>
       <span className="rs-st-n" aria-hidden>
         {current && playing ? <span className="radio-eq"><i /><i /><i /></span>
-          : station.kind === "favorites" ? <Icon name="heart" size={17} strokeWidth={2.25} />
-          : station.kind === "mix" ? <Icon name="shuffle" size={17} strokeWidth={2.25} />
-          : number}
+          : kind === "favorites" ? <Icon name="heart" size={17} strokeWidth={2.25} />
+          : kind === "mix" ? <Icon name="shuffle" size={17} strokeWidth={2.25} />
+          : talk ? <Icon name={station.source === "scenes" ? "mic" : "bookOpen"} size={17} /> : number}
       </span>
       <span className="rs-st-text">
         <b lang="en">{station.name}</b>
         <small>{empty ? "Paspausk širdelę prie dainos, kuri patinka" : station.lt}</small>
       </span>
-      {!empty && <span className="rs-st-count">{count}</span>}
+      {!empty && <span className="rs-st-count">{talk ? station.freq.toLocaleString(bookLocale) : count}</span>}
     </button>
   );
 }
@@ -143,7 +172,35 @@ function StationRow({ station, number, count, current, playing }: { station: Sta
 function RadioSet() {
   const s = useRadio((x) => x);
   const ref = useRef<HTMLDivElement>(null);
-  const elapsed = useElapsed();
+  const talkStations = radio.talkStations;
+  const talk = talkStations.find((station) => station.id === s.station);
+  const elapsed = useElapsed(!talk);
+  const [bank, setBank] = useState<"music" | "talk">(talk ? "talk" : "music");
+  useLayoutEffect(() => {
+    const opener = document.activeElement;
+    return () => {
+      requestAnimationFrame(() => {
+        if (document.activeElement !== document.body || useStore.getState().conv.active || useStore.getState().hud.panel) return;
+        const controls = [opener, ...document.querySelectorAll(".radio-plate, .toolbar .ride-menu, .radio-btn")];
+        const target = controls.find((el): el is HTMLButtonElement =>
+          el instanceof HTMLButtonElement && el.isConnected && !el.closest("[inert]") && el.getClientRects().length > 0);
+        target?.focus({ preventScroll: true });
+      });
+    };
+  }, []);
+  const childOpen = s.shelfOpen || s.readerOpen || s.settingsOpen;
+  const previousShelf = useRef(false);
+  const launcher = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (childOpen) {
+      previousShelf.current = true;
+      return;
+    }
+    const selected = ref.current?.querySelector<HTMLElement>(".rs-st:not(.empty)");
+    const back = previousShelf.current && launcher.current?.isConnected ? launcher.current : null;
+    (back ?? ref.current?.querySelector<HTMLElement>(".rs-st.on") ?? selected)?.focus({ preventScroll: true });
+    previousShelf.current = false;
+  }, [bank, childOpen]);
   // what the heart just did, said for a few seconds
   const [hearted, setHearted] = useState<"added" | "removed" | null>(null);
   const [beat, setBeat] = useState(0);
@@ -157,29 +214,35 @@ function RadioSet() {
   useEffect(() => {
     const away = (e: PointerEvent) => {
       const t = e.target as Element | null;
-      if (t && (ref.current?.contains(t) || t.closest(".radio-btn"))) return;
+      if (t && (ref.current?.contains(t) || t.closest(".radio-btn, .book-picker, .book-walking .translate"))) return;
       radio.setOpen(false);
     };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); radio.setOpen(false); } };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") {
+      const state = radio.store.getState();
+      if (state.shelfOpen || state.readerOpen || state.settingsOpen) return; // native dialog cancel unwinds one picker level
+      e.stopPropagation(); radio.setOpen(false);
+    } };
     document.addEventListener("pointerdown", away, true);
     window.addEventListener("keydown", esc, true);
     return () => { document.removeEventListener("pointerdown", away, true); window.removeEventListener("keydown", esc, true); };
   }, []);
-  const station = STATIONS.find((st) => st.id === s.station) ?? STATIONS[0];
+  const station = talk ?? STATIONS.find((st) => st.id === s.station) ?? STATIONS[0];
   // the stations on offer: the course's kinds of song that it has, the mix, and the favorites (also while empty)
-  const offered = STATIONS.filter((st) => st.kind === "favorites" || !s.ready || (s.counts[st.id] ?? 0) > 0);
+  const music = STATIONS.filter((st) => st.kind === "favorites" || !s.ready || (s.counts[st.id] ?? 0) > 0);
+  const offered: (Station | TalkStation)[] = bank === "talk" ? talkStations : s.musicAvailable ? music : [];
   const note = s.failed ? "Radijas dabar nepasiekiamas. Pabandyk vėliau."
     : s.on && !s.ready ? "Kraunamas dainų sąrašas…"
     : s.needsTap ? "Paspausk bet kur, kad radijas grotų."
     : !s.on ? "Radijas išjungtas."
     : null;
-  const always = station.kind === "mix"; // this station is shuffled whatever the key says
+  const always = "kind" in station && station.kind === "mix"; // this station is shuffled whatever the key says
   const shuffleLabel = always ? "Ši stotis visada maišo dainas" : "Maišyti šios stoties dainas";
   const heartLabel = s.liked ? "Pašalinti iš mėgstamų" : "Pridėti prie mėgstamų";
   const length = s.song?.d ?? 0;
   const like = () => { setHearted(s.liked ? "removed" : "added"); setBeat((n) => n + 1); radio.like(); };
   return (
-    <div className={"radio-set " + SKIN + (s.on ? " on" : "") + (s.playing ? " playing" : "")} ref={ref} role="dialog" aria-label="Radijas">
+    <>
+    <div inert={childOpen} data-pad-scope="radio" data-bank={bank} data-book-tuned={!!talk || undefined} onClickCapture={(e) => { launcher.current = (e.target as Element).closest("button"); }} className={"radio-set " + SKIN + (s.on ? " on" : "") + (s.playing ? " playing" : "")} ref={ref} role="dialog" aria-label="Radijas">
       {RADIO_SKIN === "colibri" && <Bunting />}
       <div className="rs-top">
         <span className="rs-lamp" aria-hidden />
@@ -192,11 +255,13 @@ function RadioSet() {
           {offered.map((st) => <i key={st.id} className="rs-tick" style={{ left: onDial(st.freq) }} />)}
           <i className="rs-needle" style={{ left: onDial(station.freq) }} />
         </div>
+        {talk?.source === "scenes" ? <SceneRadioControls /> : talk ? <BookRadioControls /> : <>
         {/* the display: the station and the song's place in it, the time, the song, its heart */}
         <div className="rs-display">
           <div className="rs-line" aria-hidden>
             <span className="rs-spectrum"><i /><i /><i /><i /><i /><i /><i /></span>
             <span className="rs-station" lang="en">{station.name}</span>
+            {bank === "talk" && <span>{station.freq.toLocaleString(bookLocale)}</span>}
             {s.place && <span className="rs-place">{two(s.place.n)}/{two(s.place.of)}</span>}
             {s.song && <span className="rs-time">{clock(elapsed)}</span>}
           </div>
@@ -213,7 +278,7 @@ function RadioSet() {
               {note && <em>{note}</em>}
               {s.upNext && <em>Toliau – šios vietos daina: <i lang="en">{s.upNext.t}</i></em>}
             </div>
-            {s.song && (
+            {s.song && !s.spot && (
               <button className={"rs-heart" + (s.liked ? " on" : "")} onClick={like} aria-pressed={s.liked} aria-label={`${heartLabel}: ${s.song.t}`} title={heartLabel}>
                 <span key={beat} className={beat && s.liked ? "rs-heart-pop" : undefined}><Icon name={s.liked ? "heartFull" : "heart"} size={25} /></span>
               </button>
@@ -249,13 +314,26 @@ function RadioSet() {
             <span className="rs-opt-text">Paveikslėliai</span>
           </button>
         </div>
+        </>}
       </div>
-      <div className="rs-stations" role="radiogroup" aria-label="Stotys">
+      <div className="rs-stations">
+        {talkStations.length > 0 && <div className="rs-bank" role="group" aria-label={w("banks")}>{(["music", "talk"] as const).map((key) =>
+          <button key={key} disabled={key === "music" && !s.musicAvailable} aria-pressed={bank === key}
+            onClick={() => setBank(key)}>{w(key)}</button>)}</div>}
+        <div className="rs-rows" role="radiogroup" aria-label="Stotys">
         {offered.map((st, i) => (
           <StationRow key={st.id} station={st} number={i + 1} count={s.counts[st.id] ?? 0} current={st.id === s.station} playing={s.playing} />
         ))}
+        </div>
       </div>
     </div>
+    {s.shelfOpen && talk?.source === "scenes" && <ScenePicker />}
+    {talk?.source === "books" && radio.books && <>
+      {s.shelfOpen && <BookPicker channel={radio.books} cabinet covered={s.readerOpen || s.settingsOpen} />}
+      {s.readerOpen && <BookReader channel={radio.books} covered={s.settingsOpen} />}
+      {s.settingsOpen && <TalkSettings channel={radio.books} />}
+    </>}
+    </>
   );
 }
 
@@ -266,13 +344,74 @@ function RadioSet() {
  *  line's picture beside them, and the course's notes on the line under the plate. The strip's type follows the
  *  set's size key: one factor on the strip, which every size in it is a share of. Between lines it shows nothing;
  *  taps go through it to the ground. */
-export function LyricStrip({ sidewaysPhone }: { sidewaysPhone: boolean }) {
+export function LyricStrip({ sidewaysPhone, karaoke = false }: { sidewaysPhone: boolean; karaoke?: boolean }) {
   const show = useRadio((s) => s.on && s.lyrics && s.playing);
-  const timeline = useRadio((s) => s.timeline);
+  const spot = useRadio((s) => s.spot);
+  const source = useRadio((s) => radio.talkStations.find((station) => station.id === s.station)?.source);
+  const showTalk = useRadio((s) => s.on && s.showTalkText && s.playing && !s.shelfOpen && !s.readerOpen && !s.settingsOpen);
+  const take = useRadio((s) => s.karaoke);
+  if (karaoke && take) return <KaraokeStrip take={take} />;
+  if (source === "scenes") return showTalk ? <WalkingSceneLine /> : null;
+  if (source === "books") return showTalk ? <WalkingBookLine /> : null;
+  if (show && spot) return <SpotStrip key={spot.spot.id} recording={spot} />;
+  return <SongStrip show={show} sidewaysPhone={sidewaysPhone} />;
+}
+
+function KaraokeStrip({ take }: { take: KaraokeSession }) {
+  const state = useZustand(take.store, (s) => s);
+  return <SongStrip show={!!state.timeline && state.status !== "error"} sidewaysPhone={false} take={take} />;
+}
+
+function SpotStrip({ recording }: { recording: ReadySpot }) {
+  const { spot } = recording;
+  const station = useRadio((s) => s.station);
   const size = useRadio((s) => s.lyricSize);
   const nat = useRadio((s) => s.nat);
-  const lineNotes = useRadio((s) => (s.notes ? s.lineNotes : null));
-  const pictures = useRadio((s) => (s.pictures ? s.linePictures : null));
+
+  const { lt, ipa } = useStore((s) => s.settings);
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    let frame: number, exposure = 0, last = 0, marked = false;
+    const tick = () => {
+      const pos = radio.spotPosition();
+      setIndex(spotLineAt(spot, radio.spotDuration(), pos));
+      if (spot.recording && !marked && !document.hidden) {
+        exposure += Math.max(0, Math.min(0.15, pos - last));
+        if (exposure >= 2) {
+          marked = true;
+          void import("../content/ads/radio").then(({ seeRadioAd }) => seeRadioAd(spot.id)).catch(() => {});
+        }
+      }
+      last = pos;
+      frame = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(frame);
+  }, [spot]);
+  const line = spot.lines[index];
+  if (!line) return null;
+  const label = spot.kind === "ad" ? SPOT_AD : STATIONS.find((s) => s.id === station)?.name ?? RADIO_NAME;
+  return <div className={"radio-strip " + SKIN} data-spot={spot.id} style={{ "--rl": LYRIC_SIZES[size] ?? 1 } as React.CSSProperties} aria-hidden={!line.sentence}>
+    <div className="radio-card">
+      <div className="radio-words">
+        <div className="radio-spot-label">{label}</div>
+        {line.sentence ? <Interlinear key={index} s={line.sentence} lt={lt} ipa={ipa} nat={nat} />
+          : <>
+            <div className="radio-line" key={index}><span className="ru"><span className="rt" lang="en">{line.en}</span></span></div>
+            {nat && <div className="radio-nat" lang="lt" key={`n${index}`}>{line.lt}</div>}
+          </>}
+      </div>
+    </div>
+  </div>;
+}
+
+function SongStrip({ show, sidewaysPhone, take }: { show: boolean; sidewaysPhone: boolean; take?: KaraokeSession }) {
+  const streetTimeline = useRadio((s) => s.timeline);
+  const timeline = take ? take.store.getState().timeline : streetTimeline;
+  const size = useRadio((s) => s.lyricSize);
+  const nat = useRadio((s) => s.nat);
+  const lineNotes = useRadio((s) => (!take && s.notes ? s.lineNotes : null));
+  const pictures = useRadio((s) => (!take && s.pictures ? s.linePictures : null));
   const glosses = useStore((s) => s.settings.lt);
   const [at, setAt] = useState<{ line: number; unit: number; notes: number }>({ line: -1, unit: -1, notes: -1 });
   const row = useRef<HTMLDivElement>(null);
@@ -289,7 +428,7 @@ export function LyricStrip({ sidewaysPhone }: { sidewaysPhone: boolean }) {
     if (!show || !timeline) { setAt({ line: -1, unit: -1, notes: -1 }); return; }
     let frame = 0;
     const tick = () => {
-      const t = radio.position();
+      const t = take ? take.position() : radio.position();
       const line = lineAt(timeline, t);
       const unit = line < 0 ? -1 : unitAt(timeline.lines[line], t);
       // the line whose notes show: this one, or an earlier one whose notes are still being read
@@ -299,7 +438,7 @@ export function LyricStrip({ sidewaysPhone }: { sidewaysPhone: boolean }) {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [show, timeline, lineNotes]);
+  }, [show, timeline, lineNotes, take]);
   if (!show || !timeline || at.line < 0) return null;
   const line = timeline.lines[at.line];
   const translation = line.part === "translation";

@@ -1,3 +1,7 @@
+import { isTownQuest } from "../content/townQuests";
+import { StreetLife } from "./street";
+import type { StreetSnapshot } from "./street/schedule";
+import { ROUTE } from "../content/route";
 // The light mode: the situation list and the conversations with their illustrated pictures, without the
 // 3D town (no Three.js scene, no WebGL), so it opens in seconds and saves a phone's battery. The UI
 // talks to it through the same members it uses on the 3D game (GameApi); the world ones do nothing.
@@ -7,10 +11,11 @@ import type { Door } from "./world/town";
 import { Session } from "./session";
 import { audio } from "./audio";
 import { givenItem } from "./given";
-import { SITUATIONS, SITUATION_BY_ID, getSituation, loadSituation } from "../content/situations/catalog";
+import { SITUATION_BY_ID, getSituation, loadSituation } from "../content/situations/catalog";
 import type { SituationDef, SituationMeta } from "../content/types";
 import { useStore } from "../state/store";
 import { sitProgress } from "../state/progress";
+import { attachPad, type PadLink } from "./padLink";
 
 export class LightGame implements GameApi {
   readonly light = true;
@@ -19,6 +24,10 @@ export class LightGame implements GameApi {
   onReady?: () => void;
   private pending = 0;
   private disposed = false;
+  private opening = false;
+  readonly streetLife = new StreetLife();
+  private unwatchStreet?: () => void;
+  private pad?: PadLink;
 
   init() {
     audio.stopAmbience();
@@ -26,11 +35,22 @@ export class LightGame implements GameApi {
     audio.volume = useStore.getState().settings.volume;
     audio.sounds = useStore.getState().settings.sounds;
     window.addEventListener("keydown", this.onKeyDown);
+    this.pad = attachPad();
     this.onReady?.();
+    this.unwatchStreet = useStore.subscribe((state, previous) => {
+      if (state.screen !== previous.screen || state.conv.active !== previous.conv.active || state.hud.panel !== previous.hud.panel) this.observeStreet();
+    });
+    document.addEventListener("visibilitychange", this.observeStreet);
+    this.streetLife.startLight(() => this.streetSnapshot(), this.pad.tick);
+    if (import.meta.env.DEV) this.streetLife.devRequest();
   }
 
   dispose() {
     this.disposed = true;
+    this.pad?.dispose();
+    this.unwatchStreet?.();
+    document.removeEventListener("visibilitychange", this.observeStreet);
+    this.streetLife.dispose();
     window.removeEventListener("keydown", this.onKeyDown);
     this.session?.close();
     audio.stopAmbience();
@@ -51,19 +71,26 @@ export class LightGame implements GameApi {
   /** Open the scene card from the list, end card or journal. */
   startScenario(sitId: string) {
     const sit = SITUATION_BY_ID[sitId];
-    if (!sit) return;
+    if (!sit || isTownQuest(sitId)) return;
     useStore.getState().setHud({ panel: null });
     this.lastScenario = sitId;
     this.session?.close();
     const ticket = ++this.pending;
-    const go = (def: SituationDef | null) => { if (def && ticket === this.pending && !this.disposed && !this.session?.active) this.begin(def); };
+    this.opening = true;
+    this.observeStreet();
+    const go = (def: SituationDef | null) => {
+      if (ticket !== this.pending || this.disposed) return;
+      this.opening = false;
+      if (def && !this.session?.active) this.begin(def);
+      else this.observeStreet();
+    };
     // The voice clip list can load while the learner reads the scene card.
     const def = getSituation(sitId);
     if (def) { go(def); return; }
     const slow = setTimeout(() => useStore.getState().toast({ kind: "info", title: "Kraunamas pokalbis…", ms: 2500 }), 500);
     loadSituation(sitId).then(
       (d) => { clearTimeout(slow); go(d); },
-      () => { clearTimeout(slow); useStore.getState().toast({ kind: "info", title: "Nepavyko atsisiųsti pokalbio", body: "Patikrink interneto ryšį ir pabandyk dar kartą." }); },
+      () => { clearTimeout(slow); go(null); useStore.getState().toast({ kind: "info", title: "Nepavyko atsisiųsti pokalbio", body: "Patikrink interneto ryšį ir pabandyk dar kartą." }); },
     );
   }
 
@@ -89,18 +116,44 @@ export class LightGame implements GameApi {
   closeConversation() { this.session?.close(); }
 
   orderedSituations(): SituationMeta[] {
-    return [...SITUATIONS].sort((a, b) => a.chapter - b.chapter || a.order - b.order || a.id.localeCompare(b.id));
+    return [...ROUTE].sort((a, b) => a.chapter - b.chapter || a.order - b.order || a.id.localeCompare(b.id));
   }
 
   currentObjective(): SituationMeta | null {
     const pr = useStore.getState().progress;
-    if (pr.objective && SITUATION_BY_ID[pr.objective]) return SITUATION_BY_ID[pr.objective];
+    if (pr.objective && SITUATION_BY_ID[pr.objective] && !SITUATION_BY_ID[pr.objective].bonus) return SITUATION_BY_ID[pr.objective];
     return this.orderedSituations().find((s) => !sitProgress(pr, s.id).completions) ?? null;
   }
 
   setObjective(sitId: string | null) {
+    if (sitId && SITUATION_BY_ID[sitId]?.bonus) return;
     useStore.getState().updateProgress((p) => { p.objective = sitId; });
   }
+
+  private streetSnapshot(): StreetSnapshot {
+    const { conv, hud, screen } = useStore.getState();
+    return {
+      light: true, town: !this.disposed && screen === "play", outdoors: true, visible: !document.hidden,
+      onFoot: true, grounded: true, conversation: conv.active || !!this.session?.active, panel: !!hud.panel,
+      loading: this.opening, dialog: false, guide: false, banner: false, cardOpen: false,
+      flight: false, transition: false, mode: false, enabled: false,
+    };
+  }
+
+  private observeStreet = () => this.streetLife.observe(this.streetSnapshot());
+
+  streetNow = import.meta.env.DEV ? (id?: string, cast?: string) => {
+    this.observeStreet();
+    return this.streetLife.streetNow(id, cast);
+  } : undefined;
+
+  streetChatterNow = import.meta.env.DEV ? (id?: string) => {
+    this.observeStreet();
+    return this.streetLife.streetChatterNow(id);
+  } : undefined;
+
+  streetState = import.meta.env.DEV ? () => this.streetLife.streetState() : undefined;
+  streetAdvance = import.meta.env.DEV ? (seconds: number) => this.streetLife.streetAdvance(seconds, this.streetSnapshot()) : undefined;
 
   // ------------------------------------------------------------------ no 3D world
 
@@ -109,15 +162,11 @@ export class LightGame implements GameApi {
   jump() { /* no walking */ }
   hold(_on: boolean) { /* no walking */ }
   setQuality(_q: "high" | "low") { /* nothing is rendered in 3D */ }
-  surfStart() { /* the surf lesson is the town's */ }
-  surfStop() { /* the surf lesson is the town's */ }
-  surfChoose() { /* the surf lesson is the town's */ }
-  surfAct() { /* the surf lesson is the town's */ }
-  surfRepeat() { /* the surf lesson is the town's */ }
-  surfMic() { /* the surf lesson is the town's */ }
-  surfAgain() { /* the surf lesson is the town's */ }
-  surfAfter() { return false; }
-  surfFromConversation() { /* the surf lesson is the town's */ }
+  modeStart() { /* mini-games are in the 3D town */ }
+  modeExit() {}
+  modeAction() {}
+  modeOffer() { return null; }
+  modeFromConversation() {}
   /** "Nuvesk mane" (the journal): there is nowhere to walk, so open the task's scene card. */
   autoWalkToObjective() {
     const o = this.currentObjective();
@@ -140,11 +189,13 @@ export class LightGame implements GameApi {
       onEnd: (s, completed) => {
         if (this.session !== session) return;
         this.session = null;
+        audio.recordedDialogue = false;
         useStore.getState().setConv({ active: false });
-        if (completed) this.advanceObjective(s);
+        if (completed && !s.bonus) this.advanceObjective(s);
       },
     });
     this.session = session;
+    audio.recordedDialogue = sit.location === "gruta";
     session.begin();
   }
 
@@ -164,7 +215,7 @@ export class LightGame implements GameApi {
   /** The task is done: the next one not yet completed becomes the task (as in the town). */
   private advanceObjective(done: SituationDef) {
     const pr = useStore.getState().progress;
-    if (pr.objective && pr.objective !== done.id) return;
+    if (pr.objective && pr.objective !== done.id && !SITUATION_BY_ID[pr.objective]?.bonus) return;
     const next = this.orderedSituations().find((s) => !sitProgress(pr, s.id).completions);
     this.setObjective(next?.id ?? null);
   }

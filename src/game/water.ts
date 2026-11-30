@@ -3,6 +3,7 @@
 // the player (the floor under the water, how deep it is, where wading stops). Both towns: the colours are each sea's own.
 import * as THREE from "three";
 import { SEA_Z } from "./world/layout";
+import { islandGroundY, LIGHTHOUSE_ISLAND, type IslandPlan } from "./world/island";
 
 /** The sea's surface at rest (the sea mesh's height) and how far its swell lifts and drops it (town.ts's vertex shader). */
 export const SEA_LEVEL = -0.25;
@@ -67,6 +68,10 @@ export const FLOORS: { x0: number; x1: number; z0: number; z1: number; y(x: numb
 export function floorY(x: number, z: number) {
   for (const d of DECKS) if (x > d.x0 && x < d.x1 && z > d.z0 && z < d.z1) return d.y ?? 0;
   for (const f of FLOORS) if (x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1) return f.y(x, z);
+  if (LIGHTHOUSE_ISLAND && Math.abs(x - LIGHTHOUSE_ISLAND.center.x) < 24 && z < SHORE.limit) {
+    const y = islandGroundY(LIGHTHOUSE_ISLAND, x, z);
+    if (y !== undefined) return y;
+  }
   if (POOLS.length) { const p = poolAt(x, z); if (p) return poolBedY(p, x, z); }
   return z < SHORE.limit ? seaBedY(x, z) : sandY(x, z);
 }
@@ -78,6 +83,28 @@ export function waterY(x: number, z: number, t: number): number | null {
   return z < SHORE.top + 1.5 ? SEA_LEVEL + swell(x, z, t) : null;
 }
 
+/** A narrow submerged shelf for the surf shader. Bake the convex coast's edge equations once. */
+function islandWash(island?: IslandPlan) {
+  if (!island) return "";
+  const { center, outline } = island;
+  const reach = Math.max(...outline.map(p => Math.hypot(p.x - center.x, p.z - center.z))) + 4;
+  const planes = outline.map((p, i) => {
+    const q = outline[(i + 1) % outline.length];
+    const dx = q.x - p.x, dz = q.z - p.z, len = Math.hypot(dx, dz);
+    const nx = dz / len, nz = -dx / len;
+    const offset = nx * (p.x - center.x) + nz * (p.z - center.z);
+    return `edge = max(edge, dot(local, vec2(${nx.toFixed(5)}, ${nz.toFixed(5)})) - ${offset.toFixed(4)});`;
+  });
+  return `
+    vec2 local = w.xz - vec2(${center.x.toFixed(2)}, ${center.z.toFixed(2)});
+    if (dot(local, local) < ${(reach * reach).toFixed(2)}) {
+      float edge = -100.0;
+      ${planes.join("\n      ")}
+      float ledge = ${(SEA_LEVEL + 0.26).toFixed(3)} - 0.48 * edge + 0.09 * sin(local.x * 2.1 + local.y);
+      bed = max(bed, ledge);
+    }`;
+}
+
 /** The same in the sea's shaders: `float sandY(vec2 p)` (p = world x, z). */
 export const SAND_GLSL = `
   float sandY(vec2 p) {
@@ -85,6 +112,11 @@ export const SAND_GLSL = `
     if (t <= 0.0) return 0.0;
     if (t < 1.0) return -${SHORE.drop.toFixed(3)} * t * t * (3.0 - 2.0 * t) * (0.5 + 0.5 * t);
     return -${SHORE.drop.toFixed(3)} - (t - 1.0) * ${(RUN * BED).toFixed(4)};
+  }
+  float shoreDepth(vec3 w) {
+    float bed = sandY(w.xz);
+    ${islandWash(LIGHTHOUSE_ISLAND)}
+    return w.y - bed;
   }`;
 
 /** The sea's swell (m) at (x, z) and time `t`, as the sea mesh's vertex shader moves it. */
@@ -96,7 +128,7 @@ export const swell = (x: number, z: number, t: number) => Math.sin(x * 0.08 + t 
  *  runs along the waterline as it moves, and thin foam trails behind it. */
 export const SHORE_GLSL = (foam = "vec3(0.985, 0.99, 0.975)", wet = "vec3(0.78, 0.71, 0.56)") => `
     {
-      float depth = vW.y - sandY(vW.xz);
+      float depth = shoreDepth(vW);
       float lace = sin(vW.x * 2.3 + sin(vW.z * 3.1 + uTime * 0.6) * 1.4) * sin(vW.z * 2.9 - uTime * 0.9 + sin(vW.x * 1.7) * 1.2);
       float bub = sin(vW.x * 7.0 + uTime * 1.3) * sin(vW.z * 8.0 - uTime * 1.1);
       c = mix(${wet}, c, smoothstep(0.0, 0.30, depth) * 0.82 + 0.18);
@@ -141,20 +173,24 @@ export class Wading {
 export class Splashes {
   group = new THREE.Group();
   private ring: THREE.Mesh;
-  private ringU = { uT: { value: 0 }, uMove: { value: 0 }, uFoam: { value: new THREE.Color("#fbfdf9") } };
+  private ringU = { uT: { value: 0 }, uMove: { value: 0 }, uOpacity: { value: 1 }, uFoam: { value: new THREE.Color("#fbfdf9") } };
   private drops: THREE.Points;
   private pos: Float32Array;
   private vel: Float32Array;
   private life: Float32Array;
+  private carKinds?: Uint8Array;
+  private carLive = 0;
+  private drainLive = 0;
   private next = 0;
   private static readonly N = 420;
+  private static readonly CAR_MAX = 96;
 
-  constructor() {
+  constructor(roundDrops = false) {
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: this.ringU,
       vertexShader: "varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
       // two rings born at the legs, spreading and fading, brighter while moving; a little foam right at the legs
-      fragmentShader: `varying vec2 vP; uniform float uT; uniform float uMove; uniform vec3 uFoam;
+      fragmentShader: `varying vec2 vP; uniform float uT; uniform float uMove; uniform float uOpacity; uniform vec3 uFoam;
         void main(){
           float r = length(vP), a = 0.0;
           for (int i = 0; i < 2; i++) {
@@ -164,10 +200,12 @@ export class Splashes {
           }
           float wob = 0.5 + 0.5 * sin(atan(vP.y, vP.x) * 7.0 + uT * 3.0);
           a = a * (0.45 + 0.45 * uMove) + (1.0 - smoothstep(0.22, 0.4, r)) * (0.35 + 0.4 * uMove) * (0.6 + 0.4 * wob);
-          gl_FragColor = vec4(uFoam, clamp(a, 0.0, 0.9));
+          gl_FragColor = vec4(uFoam, clamp(a, 0.0, 0.9) * uOpacity);
         }`,
     });
     this.ring = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2).rotateX(-Math.PI / 2), mat);
+    this.ring.name = "water-ring";
+    this.ring.visible = false;
     this.ring.renderOrder = 3;
     this.ring.frustumCulled = false;
     const N = Splashes.N;
@@ -176,17 +214,59 @@ export class Splashes {
     this.life = new Float32Array(N);
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(this.pos, 3));
-    this.drops = new THREE.Points(g, new THREE.PointsMaterial({ color: "#f4fbff", size: 0.11, sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false }));
+    g.setDrawRange(0, 0);
+    const dropsMaterial = new THREE.PointsMaterial({ color: "#f4fbff", size: roundDrops ? 0.095 : 0.11,
+      sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false });
+    if (roundDrops) dropsMaterial.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace("#include <alphatest_fragment>", `
+        diffuseColor.a *= 1.0 - smoothstep(0.16, 0.5, length(gl_PointCoord - vec2(0.5)));
+        #include <alphatest_fragment>`);
+    };
+    this.drops = new THREE.Points(g, dropsMaterial);
+    this.drops.name = "water-drops";
+    this.drops.visible = false;
     this.drops.frustumCulled = false;
     this.group.add(this.ring, this.drops);
     this.group.visible = false;
+  }
+
+  copyRing(from: Splashes) {
+    this.ring.position.copy(from.ring.position);
+    this.ring.scale.copy(from.ring.scale);
+    this.ring.visible = from.group.visible && from.ring.visible;
+    this.ringU.uT.value = from.ringU.uT.value;
+    this.ringU.uMove.value = from.ringU.uMove.value;
+    this.ringU.uOpacity.value = from.ringU.uOpacity.value;
+    this.group.visible = this.ring.visible;
+    this.drops.visible = false;
+  }
+
+  clearDrops() {
+    this.life.fill(0);
+    this.pos.fill(-999);
+    this.carKinds?.fill(0);
+    this.carLive = this.drainLive = 0;
+    this.showDrops(Splashes.N, -1);
+    this.group.visible = this.ring.visible;
+  }
+
+  boatRing(dt: number, time: number, { x, z, heading, pace, slip }: {
+    x: number; z: number; heading: number; pace: number; slip: number;
+  }, { opacity = 1, offset, match = false }: {
+    opacity?: number; offset?: { x: number; z: number }; match?: boolean;
+  } = {}) {
+    const move = Math.min(1, pace / 6);
+    if (match) this.ringU.uMove.value = move;
+    this.update(dt, time, { x: x - Math.sin(heading) * 0.6, z: z - Math.cos(heading) * 0.6,
+      y: (waterY(x + (offset?.x ?? 0), z + (offset?.z ?? 0), time) ?? SEA_LEVEL) + 0.02 }, move,
+      2.6 + Math.min(1.4, Math.abs(slip) * 0.3), opacity);
   }
 
   /** Drops thrown up at (x, z) from the water's surface `y`, more of them the harder the step (`k` 0–1). */
   burst(x: number, y: number, z: number, dx: number, dz: number, k = 0.6) {
     const n = Math.round(4 + k * 9);
     for (let i = 0; i < n; i++) {
-      const j = this.next; this.next = (this.next + 1) % Splashes.N;
+      const j = this.slot();
       const a = Math.random() * Math.PI * 2, s = 0.5 + Math.random() * 1.1;
       this.pos[j * 3] = x + Math.cos(a) * 0.12; this.pos[j * 3 + 1] = y + 0.03; this.pos[j * 3 + 2] = z + Math.sin(a) * 0.12;
       this.vel[j * 3] = Math.cos(a) * s + dx * 1.2; this.vel[j * 3 + 1] = (1.6 + Math.random() * 1.9) * (0.6 + 0.6 * k); this.vel[j * 3 + 2] = Math.sin(a) * s + dz * 1.2;
@@ -196,10 +276,11 @@ export class Splashes {
 
   /** A sheet of spray thrown out sideways along (dx, dz) from (x, z): a boat's side in a slide, its bow slapping
    *  down (`k` 0–1: how much, how far). */
-  fan(x: number, y: number, z: number, dx: number, dz: number, k = 0.6) {
+  fan(x: number, y: number, z: number, dx: number, dz: number, k = 0.6, car = false) {
     const n = Math.round(5 + k * 9);
     for (let i = 0; i < n; i++) {
-      const j = this.next; this.next = (this.next + 1) % Splashes.N;
+      const j = this.slot(car ? 1 : 0);
+      if (j < 0) break;
       const out = (2.2 + Math.random() * 3.6) * (0.6 + 0.6 * k), along = (Math.random() - 0.5) * 1.6;
       this.pos[j * 3] = x - dz * along * 0.4; this.pos[j * 3 + 1] = y + 0.05; this.pos[j * 3 + 2] = z + dx * along * 0.4;
       this.vel[j * 3] = dx * out - dz * along; this.vel[j * 3 + 1] = (1.8 + Math.random() * 2.6) * (0.6 + 0.6 * k); this.vel[j * 3 + 2] = dz * out + dx * along;
@@ -207,20 +288,98 @@ export class Splashes {
     }
   }
 
+  carFan(x: number, y: number, z: number, dx: number, dz: number, k: number) {
+    this.fan(x, y, z, dx, dz, k, true);
+  }
+
+  /** A downward drop from a sill. It retires at the local floor or surface. */
+  carDrop(x: number, y: number, z: number, vx: number, vz: number) {
+    const j = this.slot(2);
+    if (j < 0) return 0;
+    const i = j * 3;
+    this.pos[i] = x; this.pos[i + 1] = y; this.pos[i + 2] = z;
+    this.vel[i] = vx; this.vel[i + 1] = -1.1; this.vel[i + 2] = vz;
+    this.life[j] = 1;
+    return 1;
+  }
+
+  private slot(kind = 0) {
+    const j = this.next;
+    if (kind && this.carLive >= Splashes.CAR_MAX && !this.carKinds?.[j]) return -1;
+    this.next = (j + 1) % Splashes.N;
+    if (this.carKinds?.[j]) this.releaseCarDrop(j);
+    if (kind) {
+      this.carKinds ??= new Uint8Array(Splashes.N);
+      this.carKinds[j] = kind;
+      this.carLive++;
+      if (kind === 2) this.drainLive++;
+    }
+    return j;
+  }
+
+  private releaseCarDrop(j: number) {
+    const kinds = this.carKinds!;
+    this.carLive--;
+    if (kinds[j] === 2) this.drainLive--;
+    kinds[j] = 0;
+  }
+
+  clearCarDrops() {
+    if (!this.carLive) return;
+    let first = Splashes.N, last = -1;
+    for (let j = 0; j < Splashes.N; j++) {
+      if (this.carKinds![j]) {
+        this.releaseCarDrop(j);
+        this.life[j] = 0;
+        this.pos[j * 3 + 1] = -999;
+      } else if (this.life[j] > 0) {
+        first = Math.min(first, j); last = j;
+      }
+    }
+    this.showDrops(first, last);
+    this.group.visible = this.drops.visible || this.ring.visible;
+  }
+
+  inspectCarDrops() {
+    const { start, count } = this.drops.geometry.drawRange;
+    const visible = this.group.visible && this.drops.visible && count > 0;
+    return {
+      carDrops: this.carLive, drainLive: this.drainLive,
+      pointsVisible: this.carLive > 0 && visible, pointDrawStart: start, pointDrawCount: count,
+      ringVisible: this.group.visible && this.ring.visible,
+    };
+  }
+
+  private showDrops(first: number, last: number) {
+    const alive = last >= first;
+    if (alive || this.drops.visible) (this.drops.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+    this.drops.geometry.setDrawRange(alive ? first : 0, alive ? last - first + 1 : 0);
+    this.drops.visible = alive;
+  }
+
   /** `at`: where the wader's legs meet the water (null: nobody in it); `move` 0–1: how fast they wade; `size`: how
    *  wide the rings spread (1: a person's; a boat's wake is wider). */
-  update(dt: number, t: number, at: { x: number; y: number; z: number } | null, move: number, size = 1) {
-    let alive = false;
+  update(dt: number, t: number, at: { x: number; y: number; z: number } | null, move: number, size = 1, opacity = 1) {
+    let first = Splashes.N, last = -1;
     for (let j = 0; j < Splashes.N; j++) {
       if (this.life[j] <= 0) continue;
-      this.vel[j * 3 + 1] -= 9.5 * dt;
-      for (let k = 0; k < 3; k++) this.pos[j * 3 + k] += this.vel[j * 3 + k] * dt;
+      const i = j * 3, kind = this.carKinds?.[j];
+      this.vel[i + 1] -= 9.5 * dt;
+      for (let k = 0; k < 3; k++) this.pos[i + k] += this.vel[i + k] * dt;
       this.life[j] -= dt * 1.5;
-      if (this.life[j] <= 0 || (this.vel[j * 3 + 1] < 0 && this.pos[j * 3 + 1] < SEA_LEVEL - 0.25)) { this.life[j] = 0; this.pos[j * 3 + 1] = -999; } else alive = true;
+      const landing = kind === 2
+        ? Math.max(floorY(this.pos[i], this.pos[i + 2]), waterY(this.pos[i], this.pos[i + 2], t) ?? -Infinity)
+        : SEA_LEVEL - 0.25;
+      if (this.life[j] <= 0 || this.vel[i + 1] < 0 && this.pos[i + 1] < landing) {
+        if (kind) this.releaseCarDrop(j);
+        this.life[j] = 0; this.pos[i + 1] = -999;
+      } else {
+        first = Math.min(first, j); last = j;
+      }
     }
-    if (alive || this.drops.visible) (this.drops.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
-    this.drops.visible = alive;
-    this.ring.visible = !!at;
+    this.showDrops(first, last);
+    this.ring.visible = !!at && opacity > 0;
+    this.ringU.uOpacity.value = opacity;
     if (at) {
       this.ring.position.set(at.x, at.y + 0.02, at.z);
       // (`size`: a boat's wake is the same rings, wider)
@@ -228,6 +387,6 @@ export class Splashes {
       this.ringU.uT.value = t;
       this.ringU.uMove.value += (move - this.ringU.uMove.value) * Math.min(1, dt * 6);
     }
-    this.group.visible = alive || !!at;
+    this.group.visible = this.drops.visible || this.ring.visible;
   }
 }

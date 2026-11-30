@@ -2,9 +2,17 @@
 // the game reaches for them, the expression a line calls for, the voice's sound for the mouth's shape, and Maple
 // Harbor's people dressed as before (no beachwear).
 import { describe, expect, it } from "vitest";
+import { createHash } from "node:crypto";
 import * as THREE from "three";
 import { NPCS, type Look } from "../src/content/npcs";
+import { backpackColor } from "../src/content/backpack";
+import { QUEST_PEOPLE } from "../src/content/townQuests";
 import { Character, LONG_HAIR, hairStyle, type Mood } from "../src/game/characters/Character";
+import { withBackpack } from "../src/game/characters";
+import { StyledCharacter } from "../src/game/characters/StyledCharacter";
+import { HERO_COLORS, heroOutfit } from "../src/game/characters/heroOutfit";
+import { useStore } from "../src/state/store";
+import { surfLook } from "../src/game/surf/outfit";
 import { LOOKS } from "../src/ui/Title";
 import { moodOf } from "../src/game/characters/mood";
 import { walkerLook } from "../src/game/ambient";
@@ -24,6 +32,530 @@ const BEACH: Look[] = [
   { skin: "#b07a52", hair: { style: "bun", color: "#1f1a17" }, top: "#1f6fd1", bottom: "#1f6fd1", swim: "suit", acc: ["coverup", "bucket"], accColor: "#fbf6ea", female: true },
 ];
 
+// The baked shoulder and wrist fixtures include raw attribute bytes, bounds, and the ordered bind inverses.
+function rigDigest(skin: THREE.SkinnedMesh) {
+  const { geometry, skeleton } = skin;
+  const hash = createHash("sha256");
+  for (const name of ["index", "position", "normal", "color", "skinIndex", "skinWeight"]) {
+    const attr = (name === "index" ? geometry.index : geometry.getAttribute(name))!;
+    const { array } = attr;
+    hash.update(JSON.stringify([name, array.constructor.name, attr.itemSize, attr.normalized, attr.count]));
+    hash.update(Buffer.from(array.buffer, array.byteOffset, array.byteLength));
+  }
+  hash.update(JSON.stringify([
+    geometry.boundingBox, skin.boundingBox, skin.boundingSphere, skin.bindMatrix.elements,
+    skeleton.boneInverses.map((matrix) => matrix.elements),
+  ]));
+  return hash.digest("hex");
+}
+
+describe("baked character rigs preserve the shoulder and wrist fixtures", () => {
+  it("preserves the learner's backpack, Vinnie's face, and both weights on a posed hair vertex", () => {
+    const look = LOOKS.find(({ id }) => id === "m1")!.look;
+    const learner = new Character({ ...look, backpack: backpackColor(look.top) });
+    const vinnie = new Character({ ...NPCS.vinnie.look, female: false });
+    const longHair = new Character({ ...NPCS.mia.look, female: true });
+    const hairSkin = skins(longHair)[0];
+    expect(rigDigest(skins(learner)[0]), "learner").toBe("56932d5307ea39f774724c9e31307b87bb52ff5ab87405d46228ade48aab7184");
+    expect(rigDigest(skins(vinnie)[0]), "Vinnie").toBe("9da072999f3bc82ea28387be3b51ca2d7e67164b62840fcb16ed428359584450");
+    expect(rigDigest(hairSkin), "long hair").toBe("632330f461d0c4ea13c22526937c95bccd2e38b2fd91c667295118fdd63f7dbd");
+
+    const { mane } = longHair as unknown as { mane: THREE.Bone };
+    const hairBone = hairSkin.skeleton.bones.indexOf(mane);
+    expect(hairBone).toBeGreaterThanOrEqual(0);
+    const { position, skinIndex, skinWeight } = hairSkin.geometry.attributes;
+    let vertex = 0;
+    while (vertex < position.count && (
+      skinIndex.getX(vertex) !== hairBone || skinWeight.getX(vertex) === 0 || skinWeight.getY(vertex) === 0
+    )) vertex++;
+    expect(vertex).toBeLessThan(position.count);
+
+    const head = hairSkin.skeleton.bones[skinIndex.getY(vertex)];
+    expect(head).not.toBe(mane);
+    head.rotation.set(0.18, 0.42, -0.06);
+    mane.rotation.set(0.09, -0.12, 0.04);
+    longHair.root.updateMatrixWorld(true);
+    const posed = hairSkin.getVertexPosition(vertex, new THREE.Vector3());
+    expect(posed.distanceTo(new THREE.Vector3().fromBufferAttribute(position, vertex))).toBeGreaterThan(0.001);
+    expect(vertex).toBe(557);
+    expect(posed.x).toBeCloseTo(-0.02432667058136161, 10);
+    expect(posed.y).toBeCloseTo(1.4012803394463436, 10);
+    expect(posed.z).toBeCloseTo(-0.010447446209770889, 10);
+    for (const actor of [learner, vinnie, longHair]) actor.dispose();
+  });
+
+  it("preserves seated rebakes and their buffer ownership with a held prop and a far twin", () => {
+    const look: Look = { ...NPCS.mia.look, female: true, phone: true };
+    const actor = new Character(look), live = new Character(look);
+    const twin = Character.far(look);
+    const prop = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    actor.rightHand.add(prop);
+
+    const original = skins(actor)[0], liveSkin = skins(live)[0], farGeometry = skins(twin)[0].geometry;
+    const liveDigest = rigDigest(liveSkin);
+    for (const name of Object.keys(original.geometry.attributes)) {
+      expect(original.geometry.attributes[name].array.buffer).not.toBe(liveSkin.geometry.attributes[name].array.buffer);
+    }
+    expect(original.geometry.index!.array.buffer).not.toBe(liveSkin.geometry.index!.array.buffer);
+    let liveDisposals = 0, farDisposals = 0;
+    liveSkin.geometry.addEventListener("dispose", () => liveDisposals++);
+    farGeometry.addEventListener("dispose", () => farDisposals++);
+    expect(actor.attachFar(twin)).toBe(true);
+    actor.setFar(true);
+    const far = skins(actor).find((skin) => skin.visible)!;
+    expect(far.geometry).toBe(farGeometry);
+    expect(far.skeleton).toBe(original.skeleton);
+    expect(rigDigest(far)).toBe("09569f8d5a13b1ed6040d25166c64c2c3ed433045298b096db4a16a66b21dcc4");
+
+    const lowSeat = "c8702c39fe39b0578c70ac936514ea754bf4367d67c6b58f7e9ed0153b5a5d67";
+    for (const [height, digest] of [
+      [0.42, lowSeat],
+      [0.63, "fbe2866d166de2c2ff1bafe65b27be537aa111e5dfbcf9588ec582808afcc0fb"],
+    ] as const) {
+      actor.seatY = height;
+      actor.setAnim("sit");
+      const [seated] = skins(actor);
+      expect(skins(actor)).toHaveLength(1);
+      expect(seated.visible).toBe(true);
+      expect(prop.parent).toBe(actor.rightHand);
+      expect(rigDigest(seated), `seat height ${height}`).toBe(digest);
+      actor.setAnim("idle");
+      expect(skins(actor)[0]).toBe(seated);
+      expect(seated.skeleton.bones.slice(-2).every((bone) => bone.scale.x === 1e-5)).toBe(true);
+    }
+    expect(farDisposals).toBe(1);
+    actor.dispose();
+    expect(liveDisposals).toBe(0);
+    expect(rigDigest(liveSkin)).toBe(liveDigest);
+    live.seatY = 0.42;
+    live.setAnim("sit");
+    expect(rigDigest(skins(live)[0])).toBe(lowSeat);
+    live.dispose();
+    prop.geometry.dispose();
+    prop.material.dispose();
+  });
+
+  it("uses the highest referenced index to choose the width, including nonindexed parts", () => {
+    const actor = new Character(NPCS.vinnie.look);
+    const rig = actor as unknown as { body: THREE.Group; bake(): void };
+    const part = (count: number) => {
+      const geometry = new THREE.BufferGeometry();
+      for (const name of ["position", "normal", "color"]) {
+        geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+      }
+      return geometry;
+    };
+    const padding = part(65533 - skins(actor)[0].geometry.attributes.position.count);
+    padding.setIndex([0, 0, 0]);
+    const triangle = part(3);
+    triangle.setIndex([0, 1, 1]);
+    rig.body.add(new THREE.Mesh(padding), new THREE.Mesh(triangle));
+    rig.bake();
+    const narrow = skins(actor)[0].geometry.index!.array;
+    expect(narrow).toBeInstanceOf(Uint16Array);
+    expect(Array.from(narrow.slice(-3))).toEqual([65533, 65534, 65534]);
+
+    triangle.setIndex(null);
+    rig.bake();
+    const wide = skins(actor)[0].geometry.index!.array;
+    expect(wide).toBeInstanceOf(Uint32Array);
+    expect(Array.from(wide.slice(-3))).toEqual([65533, 65534, 65535]);
+    expect(triangle.index).toBeNull();
+    actor.dispose();
+  });
+
+  it("preserves the representation of a source attribute that is already packed", () => {
+    const actor = new Character(NPCS.vinnie.look);
+    const rig = actor as unknown as { parts: { geo: THREE.BufferGeometry | null }[]; bake(): void };
+    const original = skins(actor)[0].geometry;
+    for (const { geo } of rig.parts) {
+      if (!geo) continue;
+      const color = new Uint8Array(geo.attributes.color.count * 3).fill(173);
+      geo.setAttribute("color", new THREE.BufferAttribute(color, 3, true));
+    }
+    rig.bake();
+    const { geometry } = skins(actor)[0];
+    const color = geometry.attributes.color;
+    expect(color.array).toBeInstanceOf(Uint8Array);
+    expect(color.normalized).toBe(true);
+    expect(color.count).toBe(original.attributes.color.count);
+    expect(color.array.every((value) => value === 173)).toBe(true);
+    expect(geometry.boundingBox).toEqual(original.boundingBox);
+    actor.dispose();
+  });
+});
+
+describe("the player's signature outfit", () => {
+  // Bake the current pose once for all pixel rays. A SkinnedMesh otherwise skins every
+  // triangle again for each sample. The original indices still identify colours and bones.
+  function posedSurface(skin: THREE.SkinnedMesh) {
+    const geometry = new THREE.BufferGeometry();
+    const position = skin.geometry.getAttribute("position").clone();
+    const vertex = new THREE.Vector3();
+    for (let i = 0; i < position.count; i++) {
+      skin.getVertexPosition(i, vertex);
+      position.setXYZ(i, vertex.x, vertex.y, vertex.z);
+    }
+    geometry.setAttribute("position", position);
+    geometry.setIndex(skin.geometry.index);
+    const surface = new THREE.Mesh(geometry, skin.material);
+    surface.matrixWorld.copy(skin.matrixWorld);
+    return surface;
+  }
+
+  function townCamera(width: number, height: number) {
+    const camera = new THREE.PerspectiveCamera(55, width / height, 0.1, 100);
+    const focus = new THREE.Vector3(1.225, 0.95, -0.175);
+    camera.position.copy(focus).add(new THREE.Vector3(
+      11.5 * Math.cos(0.47) * Math.sin(0.20), 11.5 * Math.sin(0.47), 11.5 * Math.cos(0.47) * Math.cos(0.20),
+    ));
+    camera.lookAt(focus);
+    camera.updateMatrixWorld();
+    return camera;
+  }
+
+  function jointsWithColor(mesh: THREE.SkinnedMesh, hex: string) {
+    const tint = new THREE.Color(hex);
+    const { color, skinIndex } = mesh.geometry.attributes;
+    const joints = new Set<THREE.Bone>();
+    for (let i = 0; i < color.count; i++) {
+      if (Math.max(Math.abs(color.getX(i) - tint.r), Math.abs(color.getY(i) - tint.g), Math.abs(color.getZ(i) - tint.b)) < 2 / 65535) {
+        joints.add(mesh.skeleton.bones[skinIndex.getX(i)]);
+      }
+    }
+    return joints;
+  }
+
+  it("keeps every swatch and bakes the watch cap and town clothes into the existing rig", () => {
+    for (const { id, gender, look } of LOOKS) {
+      const identity = { ...look, female: gender === "f" };
+      const playerLook = withBackpack(identity);
+      expect(playerLook, id).toMatchObject(identity);
+      expect(playerLook.backpack, id).toBe(HERO_COLORS.pack);
+      const before = new Character({ ...identity, backpack: backpackColor(look.top) });
+      const player = new Character(playerLook);
+      const baseline = skins(before)[0];
+      const [skin] = skins(player);
+      expect(player.backpackVisible).toBe(true);
+      expect(skins(player)).toHaveLength(1);
+      expect(player.root.children).toHaveLength(before.root.children.length);
+      expect(skin.castShadow).toBe(baseline.castShadow);
+      expect(skin.geometry.groups).toHaveLength(0);
+      expect(skin.skeleton.bones).toHaveLength(baseline.skeleton.bones.length);
+      expect(skin.geometry.index!.count / 3 - baseline.geometry.index!.count / 3).toBeLessThanOrEqual(650);
+      for (const color of [look.top, look.bottom, HERO_COLORS.canvas, HERO_COLORS.ink]) {
+        expect(jointsWithColor(skin, color), id).toContain(player.joint("body"));
+      }
+      expect(jointsWithColor(skin, HERO_COLORS.canvas)).toEqual(new Set([
+        player.joint("body"), player.joint("foreL"), player.joint("foreR"),
+        player.joint("armL").getObjectByName("sleeve-L"), player.joint("armR").getObjectByName("sleeve-R"),
+      ]));
+      expect(jointsWithColor(skin, HERO_COLORS.paprika)).toEqual(new Set([player.joint("head")]));
+      expect(jointsWithColor(skin, HERO_COLORS.oatmeal)).toEqual(new Set([player.joint("head")]));
+      expect(Array.isArray(skin.material)).toBe(false);
+      expect(jointsWithColor(skin, HERO_COLORS.sole).size).toBe(2);
+
+      for (const anim of ["walk", "sit", "idle"] as const) {
+        player.seatY = 0.53;
+        player.busy = anim === "sit" ? "wheel" : null;
+        player.swim = anim === "idle" ? 1 : 0;
+        player.setAnim(anim);
+        for (let i = 0; i < 20; i++) player.update(1 / 30);
+        const posed = skins(player);
+        expect(finite(player), `${id} ${anim}`).toBe(true);
+        expect(posed).toHaveLength(1);
+        const activeFeet = [...jointsWithColor(posed[0], HERO_COLORS.sole)].filter((bone) => bone.scale.x > 0.5);
+        expect(activeFeet).toHaveLength(2);
+      }
+      before.dispose();
+      player.dispose();
+    }
+  });
+
+  it("wears only the paprika wristband at the beach and in the surf, including a saved profile's outfit swap", () => {
+    const progress = useStore.getState().progress;
+    try {
+      for (const { look, gender, id } of LOOKS) {
+        useStore.setState({ progress: { ...progress, profile: { look, gender, name: "Learner", surname: "", lookId: id } } });
+        const outfits = [
+          surfLook({ ...look, female: gender === "f" }),
+          surfLook(withBackpack(look)),
+          withBackpack({ ...look, swim: gender === "f" ? "suit" : "trunks", flipflops: true }),
+        ];
+        for (const outfit of outfits) {
+          const player = new Character(outfit);
+          const [skin] = skins(player);
+          expect(jointsWithColor(skin, HERO_COLORS.canvas).size).toBe(0);
+          expect(jointsWithColor(skin, HERO_COLORS.oatmeal).size).toBe(0);
+          expect(jointsWithColor(skin, HERO_COLORS.paprika)).toEqual(new Set([player.joint("foreL")]));
+          expect(jointsWithColor(skin, HERO_COLORS.sole).size).toBe(0);
+          expect(player.backpackVisible).toBe(false);
+          player.surf.prone = 1;
+          player.update(1 / 30);
+          player.surf.prone = 0;
+          player.surf.stance = 1;
+          player.update(1 / 30);
+          expect(finite(player)).toBe(true);
+          expect(skins(player)).toHaveLength(1);
+          player.dispose();
+        }
+        const coach = new Character(surfLook({ ...look, hair: { ...look.hair } }));
+        expect(jointsWithColor(skins(coach)[0], HERO_COLORS.paprika).size).toBe(0);
+        coach.dispose();
+      }
+    } finally {
+      useStore.setState({ progress });
+    }
+  });
+
+  it("shows clipped hip-length sand fronts around the chosen shirt on every look", () => {
+    const camera = townCamera(390, 844);
+    for (const { id, gender, look } of LOOKS) {
+      const player = new Character(withBackpack({ ...look, female: gender === "f" }));
+      const [skin] = skins(player);
+      const body = skin.skeleton.bones.indexOf(player.joint("body") as THREE.Bone);
+      const { position, color, skinIndex } = skin.geometry.attributes;
+      const points = (hex: string) => {
+        const tint = new THREE.Color(hex), out: THREE.Vector3[] = [];
+        for (let i = 0; i < position.count; i++) {
+          if (skinIndex.getX(i) === body && Math.max(
+            Math.abs(color.getX(i) - tint.r), Math.abs(color.getY(i) - tint.g), Math.abs(color.getZ(i) - tint.b),
+          ) < 2 / 65535) out.push(new THREE.Vector3().fromBufferAttribute(position, i));
+        }
+        return out;
+      };
+      const canvas = points(HERO_COLORS.canvas);
+      expect(Math.min(...canvas.map(({ y }) => y)), id).toBeGreaterThan(0.74);
+      expect(Math.min(...canvas.map(({ y }) => y)), id).toBeLessThan(0.75);
+      const chest = canvas.filter(({ y, z }) => Math.abs(y - 1.10) < 1e-5 && z >= 0);
+      const hem = canvas.filter(({ y, z }) => y < 0.81 && z >= 0);
+      const lowestFront = Math.min(...hem.map(({ y }) => y));
+      expect(lowestFront, id).toBeLessThan(0.76);
+      const outerCorner = hem.reduce((a, b) => Math.abs(a.x) > Math.abs(b.x) ? a : b);
+      expect(outerCorner.y - lowestFront, id).toBeGreaterThan(0.015);
+      for (const side of [-1, 1]) {
+        const front = chest.filter(({ x }) => side * x > 0);
+        const corner = hem.filter(({ x }) => side * x > 0);
+        const span = Math.max(...front.map(({ x }) => x)) - Math.min(...front.map(({ x }) => x));
+        const width = Math.max(...chest.map(({ x }) => Math.abs(x))) * 2;
+        const inner = (points: THREE.Vector3[]) => Math.min(...points.map(({ x }) => Math.abs(x)));
+        const cornerWidth = Math.max(...corner.map(({ x }) => x)) - Math.min(...corner.map(({ x }) => x));
+        expect(inner(corner), id).toBeLessThan(inner(front));
+        expect(cornerWidth, id).toBeGreaterThan(span);
+        expect(span / width, id).toBeGreaterThanOrEqual(0.22);
+        expect(span / width, id).toBeLessThanOrEqual(0.26);
+        const pixels = front.map((p) => p.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.14).project(camera).x * 390 / 2);
+        expect(Math.max(...pixels) - Math.min(...pixels), id).toBeGreaterThanOrEqual(3);
+      }
+      player.fidgets = false;
+      player.root.rotation.y = 0.14;
+      player.update(1 / 60);
+      player.root.updateMatrixWorld(true);
+      const middle = player.joint("body").localToWorld(new THREE.Vector3(0, 0.85, 0.18)).project(camera);
+      const cx = (1 + middle.x) * 390 / 2, cy = (1 - middle.y) * 844 / 2;
+      const ray = new THREE.Raycaster(), sand = new THREE.Color(HERO_COLORS.canvas);
+      const surface = posedSurface(skin);
+      const visible = new Map([[-1, 0], [1, 0]]);
+      for (let y = Math.floor(cy) - 5; y <= Math.ceil(cy) + 5; y++) {
+        let run = 0;
+        for (let x = Math.floor(cx) - 25; x <= Math.ceil(cx) + 25; x++) {
+          ray.setFromCamera(new THREE.Vector2(2 * (x + 0.5) / 390 - 1, 1 - 2 * (y + 0.5) / 844), camera);
+          const hit = ray.intersectObject(surface)[0], vertex = hit?.face?.a;
+          const painted = vertex !== undefined && skinIndex.getX(vertex) === body && Math.max(
+            Math.abs(color.getX(vertex) - sand.r), Math.abs(color.getY(vertex) - sand.g), Math.abs(color.getZ(vertex) - sand.b),
+          ) < 2 / 65535;
+          run = painted ? run + 1 : 0;
+          const side = x < cx ? -1 : 1;
+          visible.set(side, Math.max(visible.get(side)!, run));
+        }
+      }
+      for (const [side, pixels] of visible) expect(pixels, `${id} visible front ${side}`).toBeGreaterThanOrEqual(3);
+      expect(points(HERO_COLORS.ink).some(({ y, z }) => y > 1.24 && z < -0.03), id).toBe(true);
+      const flap = points(HERO_COLORS.ink).filter(({ z }) => z < -0.30);
+      expect(Math.max(...flap.map(({ x }) => x)) - Math.min(...flap.map(({ x }) => x)), id).toBeCloseTo(0.38);
+      expect(Math.max(...flap.map(({ y }) => y)) - Math.min(...flap.map(({ y }) => y)), id).toBeCloseTo(0.14);
+      player.dispose();
+    }
+  });
+
+  it.each([[390, 844], [1280, 800]])("shows the folded cap from the front, side and back at %i × %i", (width, height) => {
+    const camera = townCamera(width, height), tint = new THREE.Color(HERO_COLORS.paprika);
+    const ray = new THREE.Raycaster();
+    for (const { id, gender, look } of LOOKS) {
+      const player = new Character(withBackpack({ ...look, female: gender === "f" }));
+      const [skin] = skins(player);
+      const { color } = skin.geometry.attributes;
+      player.fidgets = false;
+      for (const yaw of [0.14, Math.PI / 2, Math.PI]) {
+        player.root.rotation.y = yaw;
+        player.root.updateMatrixWorld(true);
+        const surface = posedSurface(skin);
+        const middle = player.joint("head").localToWorld(new THREE.Vector3(0, 0.22, 0)).project(camera);
+        const cx = Math.round((1 + middle.x) * width / 2), cy = Math.round((1 - middle.y) * height / 2);
+        // First-hit rays include the hair. Require a solid patch at the actual town camera scale.
+        for (let y = cy - 2; y <= cy + 2; y++) for (let x = cx - 6; x <= cx + 6; x++) {
+          ray.setFromCamera(new THREE.Vector2(2 * (x + 0.5) / width - 1, 1 - 2 * (y + 0.5) / height), camera);
+          const vertex = ray.intersectObject(surface)[0]?.face?.a;
+          expect(vertex, id).toBeDefined();
+          expect(Math.max(Math.abs(color.getX(vertex!) - tint.r), Math.abs(color.getY(vertex!) - tint.g),
+            Math.abs(color.getZ(vertex!) - tint.b)), `${id} yaw ${yaw}`).toBeLessThan(2 / 65535);
+        }
+      }
+      player.dispose();
+    }
+  });
+
+  it.each([[390, 844], [1280, 800]])("keeps a continuous thin oatmeal edge visible at %i × %i", (width, height) => {
+    const camera = townCamera(width, height), oatmeal = new THREE.Color(HERO_COLORS.oatmeal);
+    const ray = new THREE.Raycaster();
+    for (const { id, gender, look } of LOOKS) {
+      const player = new Character(withBackpack({ ...look, female: gender === "f" }));
+      const [skin] = skins(player), color = skin.geometry.attributes.color;
+      for (const yaw of [0.14, Math.PI]) {
+        player.root.rotation.y = yaw;
+        player.root.updateMatrixWorld(true);
+        const surface = posedSurface(skin);
+        const middle = player.joint("head").localToWorld(new THREE.Vector3(0, 0.13, 0)).project(camera);
+        const cx = Math.round((1 + middle.x) * width / 2), cy = Math.round((1 - middle.y) * height / 2);
+        for (const offset of [-8, -4, 0, 4, 8]) {
+          let run = 0, thickness = 0;
+          for (let y = cy - 3; y <= cy + 26; y++) {
+            ray.setFromCamera(new THREE.Vector2(2 * (cx + offset + 0.5) / width - 1, 1 - 2 * (y + 0.5) / height), camera);
+            const vertex = ray.intersectObject(surface)[0]?.face?.a;
+            const bound = vertex !== undefined && Math.max(Math.abs(color.getX(vertex) - oatmeal.r),
+              Math.abs(color.getY(vertex) - oatmeal.g), Math.abs(color.getZ(vertex) - oatmeal.b)) < 2 / 65535;
+            run = bound ? run + 1 : 0;
+            thickness = Math.max(thickness, run);
+          }
+          expect(thickness, `${id} yaw ${yaw} column ${offset}`).toBeGreaterThanOrEqual(2);
+          expect(thickness, `${id} yaw ${yaw} column ${offset}`).toBeLessThanOrEqual(4);
+        }
+        surface.geometry.dispose();
+      }
+      player.dispose();
+    }
+  });
+
+  it("exposes the chosen short hair at both temples and the nape, and darkens the strap on golden shirts", () => {
+    const ray = new THREE.Raycaster();
+    for (const { id, gender, look } of LOOKS) {
+      const player = new Character(withBackpack({ ...look, female: gender === "f" }));
+      player.root.updateMatrixWorld(true);
+      const [skin] = skins(player), color = skin.geometry.attributes.color;
+      expect(jointsWithColor(skin, HERO_COLORS.saddle)).toEqual(
+        id === "m2" ? new Set([player.joint("body")]) : new Set(),
+      );
+      if (gender === "m") {
+        const hair = new THREE.Color(look.hair.color), head = player.joint("head").matrixWorld;
+        const surface = posedSurface(skin);
+        const probes = [
+          { origin: [-0.34, 0.065, 0.09], direction: [1, 0, 0] },
+          { origin: [0.34, 0.065, 0.09], direction: [-1, 0, 0] },
+          { origin: [0, -0.02, -0.4], direction: [0, 0, 1] },
+        ];
+        for (const { origin, direction } of probes) {
+          ray.set(new THREE.Vector3(...origin).applyMatrix4(head), new THREE.Vector3(...direction).transformDirection(head));
+          const vertex = ray.intersectObject(surface)[0]?.face?.a;
+          expect(vertex, id).toBeDefined();
+          expect(Math.max(Math.abs(color.getX(vertex!) - hair.r), Math.abs(color.getY(vertex!) - hair.g),
+            Math.abs(color.getZ(vertex!) - hair.b)), id).toBeLessThan(2 / 65535);
+        }
+        surface.geometry.dispose();
+      }
+      player.dispose();
+    }
+  });
+
+  it("keeps the cap clear of hair and the jacket clear of the legs while walking, sitting, riding, climbing and swimming", () => {
+    const clothSamples: [number, number][] = [[-0.17, 0.79], [0.17, 0.79]];
+    for (const x of [-0.225, 0.225]) for (const y of [0.77, 0.82, 0.86, 0.94, 1.10]) clothSamples.push([x, y]);
+    for (const { id, gender, look } of LOOKS) {
+      const player = new Character(withBackpack({ ...look, female: gender === "f" }));
+      player.fidgets = false;
+      const body = player.joint("body");
+      const ray = new THREE.Raycaster(), direction = new THREE.Vector3(), origin = new THREE.Vector3();
+      const canvas = new THREE.Color(HERO_COLORS.canvas);
+      const paprika = new THREE.Color(HERO_COLORS.paprika), oatmeal = new THREE.Color(HERO_COLORS.oatmeal);
+      for (const pose of ["idle", "walk", "sit", "wheel", "tiller", "climb", "swim"] as const) {
+        player.swim = pose === "swim" ? 1 : 0;
+        player.busy = pose === "wheel" || pose === "tiller" ? pose : null;
+        player.lift = pose === "climb" ? 0.7 : 0;
+        player.tuck = pose === "climb" ? 1 : 0;
+        player.setAnim(pose === "climb" || pose === "swim" ? "idle" : pose === "wheel" || pose === "tiller" ? "sit" : pose);
+        for (let frame = 0; frame < 8; frame++) {
+          player.update(1 / 8);
+          player.root.updateMatrixWorld(true);
+          const [skin] = skins(player);
+          const { color, skinIndex } = skin.geometry.attributes;
+          const surface = posedSurface(skin);
+          const legs = (["legL", "legR", "shinL", "shinR"] as const).map((joint) => player.joint(joint));
+          // Probe just outside the folded edge. During a stroke the pack sits farther
+          // behind the head and can occlude it without intersecting the cap.
+          for (let i = 0; i < 8; i++) {
+            const azimuth = (i + 0.25) * Math.PI / 4, x = Math.sin(azimuth), z = Math.cos(azimuth);
+            const head = player.joint("head").matrixWorld;
+            origin.set(0.32 * x, 0.15 + 0.048 * z, 0.32 * z).applyMatrix4(head);
+            direction.set(-x, 0, -z).transformDirection(head);
+            ray.set(origin, direction);
+            const vertex = ray.intersectObject(surface)[0]?.face?.a;
+            expect(vertex, `${id} ${pose} cuff`).toBeDefined();
+            const distance = (tint: THREE.Color) => Math.max(Math.abs(color.getX(vertex!) - tint.r),
+              Math.abs(color.getY(vertex!) - tint.g), Math.abs(color.getZ(vertex!) - tint.b));
+            expect(Math.min(distance(paprika), distance(oatmeal)), `${id} ${pose} cuff`).toBeLessThan(2 / 65535);
+          }
+          // Check the cloth beside the strap and the inner hem closest to the moving thighs.
+          for (const [x, y] of clothSamples) {
+            origin.set(x, y, 1).applyMatrix4(body.matrixWorld);
+            direction.set(0, 0, -1).transformDirection(body.matrixWorld);
+            ray.set(origin, direction);
+            const hit = ray.intersectObject(surface).find(({ face }) => {
+              const joint = skin.skeleton.bones[skinIndex.getX(face!.a)];
+              return joint === body || legs.includes(joint);
+            });
+            expect(hit, `${id} ${pose}`).toBeDefined();
+            const vertex = hit!.face!.a;
+            expect(skin.skeleton.bones[skinIndex.getX(vertex)], `${id} ${pose}`).toBe(body);
+            expect(Math.max(Math.abs(color.getX(vertex) - canvas.r), Math.abs(color.getY(vertex) - canvas.g),
+              Math.abs(color.getZ(vertex) - canvas.b)), `${id} ${pose}`).toBeLessThan(2 / 65535);
+          }
+        }
+      }
+      player.dispose();
+    }
+  });
+
+  it("keeps the town outfit and the water accent out of NPC and walker look generation", () => {
+    const r = rand(4242);
+    const walkers = Array.from({ length: 200 }, (_, i) => walkerLook(i % 2 === 0, r));
+    const ordinary = [...Object.values(NPCS).map(({ look }) => look), ...QUEST_PEOPLE.map(({ look }) => look), ...walkers, ...BEACH];
+    for (const look of ordinary) {
+      expect(heroOutfit(look)).toBeUndefined();
+      expect(heroOutfit(surfLook(look))).toBeUndefined();
+    }
+    // A saved swatch and an ordinary backpack alone cannot opt another character in.
+    const look = LOOKS[0].look;
+    const plain = new Character({ ...look, backpack: backpackColor(look.top) });
+    for (const color of [HERO_COLORS.canvas, HERO_COLORS.ink, HERO_COLORS.sole, HERO_COLORS.paprika, HERO_COLORS.oatmeal, HERO_COLORS.saddle]) {
+      expect(jointsWithColor(skins(plain)[0], color).size).toBe(0);
+    }
+    plain.dispose();
+  });
+
+  it("keeps the signature in the trial styles' existing skinned mesh and cache", () => {
+    const look = withBackpack(LOOKS[0].look);
+    const player = new StyledCharacter(look), plain = new StyledCharacter(JSON.parse(JSON.stringify(look)));
+    const [skin] = player.root.children as THREE.SkinnedMesh[];
+    const [before] = plain.root.children as THREE.SkinnedMesh[];
+    expect(player.root.children).toHaveLength(plain.root.children.length);
+    expect(skin.geometry.groups).toHaveLength(0);
+    expect(skin.skeleton.bones).toHaveLength(before.skeleton.bones.length);
+    expect(jointsWithColor(skin, HERO_COLORS.paprika)).toEqual(new Set([player.joint("head")]));
+    expect(jointsWithColor(skin, HERO_COLORS.oatmeal)).toEqual(new Set([player.joint("head")]));
+    expect(jointsWithColor(before, HERO_COLORS.paprika).size).toBe(0);
+    expect(jointsWithColor(before, HERO_COLORS.oatmeal).size).toBe(0);
+  });
+});
+
 describe("a character is one mesh", () => {
   it("every one of the cast: one skinned mesh, the same bones for everyone standing, no part left out of the skeleton", () => {
     for (const [id, def] of Object.entries(NPCS)) {
@@ -35,7 +567,7 @@ describe("a character is one mesh", () => {
       // brows, the closed mouth, its corners, the open mouth; a skirt, a phone or something carried each add one, and
       // so does a woman's long hair
       const extra = (def.look.skirt ? 1 : 0) + (def.look.phone ? 1 : 0) + (def.look.carry ? 1 : 0) + (female && def.look.hair.style !== "bald" ? 1 : 0);
-      expect(s[0].skeleton.bones.length, id).toBe(18 + extra);
+      expect(s[0].skeleton.bones.length, id).toBe(20 + extra);
       const idx = s[0].geometry.getAttribute("skinIndex");
       let most = 0;
       for (let i = 0; i < idx.count; i++) most = Math.max(most, idx.getX(i), idx.getY(i));
@@ -243,9 +775,35 @@ describe("the voice's sound, for the mouth's shape", () => {
 
 describe("Maple Harbor's people are dressed as before", () => {
   const beachwear = (l: Look) => !!l.swim || !!l.sleeves || (l.acc ?? []).some((a) => ["sarong", "coverup", "sunhat", "bucket"].includes(a));
-  it("none of the cast and no passer-by wears beachwear, short sleeves or none", () => {
-    for (const [id, def] of Object.entries(NPCS)) expect(beachwear(def.look), id).toBe(false);
+  it("keeps town clothes, with bare arms only for the gym trainer", () => {
+    for (const [id, def] of Object.entries(NPCS)) {
+      if(id==="jordan") { expect(def.look.sleeves).toBe("none"); expect(def.look.swim).toBeUndefined(); }
+      else expect(beachwear(def.look), id).toBe(false);
+    }
     const r = rand(4242);
     for (let i = 0; i < 200; i++) expect(beachwear(walkerLook(i % 2 === 0, r))).toBe(false);
   });
+});
+
+it("keeps Hana's camera and its two lens finishes in her single skinned mesh", () => {
+  const hana = new Character({ ...QUEST_PEOPLE[0].look, female: true });
+  const rig = skins(hana);
+  expect(rig).toHaveLength(1);
+  expect(rig[0].geometry.groups).toHaveLength(0);
+  const { position, color, normal } = rig[0].geometry.attributes;
+  const yaw = QUEST_PEOPLE[0].look.cameraYaw!;
+  const forward = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), local = new THREE.Vector3();
+  const lens = [];
+  for (const [hex, diameter] of [["#b9c8c4", 0.17], ["#345665", 0.08]] as const) {
+    const tint = new THREE.Color(hex);
+    const faces = Array.from({ length: color.count }, (_, i) => i).filter((i) =>
+      Math.max(Math.abs(color.getX(i) - tint.r), Math.abs(color.getY(i) - tint.g), Math.abs(color.getZ(i) - tint.b)) < 2 / 65535
+      && Math.abs(normal.getX(i) - Math.sin(yaw)) < 0.004 && Math.abs(normal.getZ(i) - Math.cos(yaw)) < 0.004);
+    expect(faces.length).toBeGreaterThan(0);
+    const height = faces.map(i => position.getY(i));
+    expect(Math.max(...height) - Math.min(...height)).toBeCloseTo(diameter, 2);
+    lens.push(local.fromBufferAttribute(position, faces[0]).dot(forward));
+  }
+  expect(lens[0]).toBeGreaterThan(lens[1]);
+  hana.dispose();
 });

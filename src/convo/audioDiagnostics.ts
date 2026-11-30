@@ -1,13 +1,12 @@
 // Opt-in, in-memory evidence for a physical-device audio test. Never records speech or sends a report.
+import { AUDIO_CHECK_KEY, audioCheckEnabled } from "./audioCheck";
 export const AUDIO_DIAGNOSTICS_VERSION = "2026-11-08-ios-buffer-3";
 export const AUDIO_DIAGNOSTICS_LIMIT = 400;
 
 export function audioDiagnosticsEnabled() {
-  try {
-    return new URLSearchParams(location.search).get("audioDebug") === "1";
-  } catch {
-    return false;
-  }
+  let search = "";
+  try { search = location.search; } catch {}
+  return audioCheckEnabled(search, () => localStorage.getItem(AUDIO_CHECK_KEY));
 }
 
 type Value = string | number | boolean | null;

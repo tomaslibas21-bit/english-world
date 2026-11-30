@@ -191,6 +191,7 @@ stands:
 | --- | --- | --- |
 | conversation | `conv.active` in the store | fades out over 0.9 s, then pauses |
 | scene | a talking scene that is not a conversation: the surf lesson (`useSurf` `active` or `picking`; `src/radio/scene.ts`) | fades out over 0.9 s, then pauses; held for the whole scene, so the music doesn't come back between its lines |
+| mode-scene | an engaged kit mode that does not set `keepsRadio` | fades and pauses as `scene` does. The two holds release independently. |
 | voice | the voice player is loading or speaking | fades out over 0.5 s, then pauses |
 | microphone | `watchMicrophone()` in `src/convo/audioFocus.ts`, called first thing in `captureAudio()` | pauses at once, before the audio route changes |
 
@@ -229,3 +230,15 @@ more to show the stations.
   iPhone output.
 - `tests/browser/radio.mjs`: the real game in Chrome and WebKit, on a desktop and as an iPhone, with fixture songs. Its
   header says how to run it.
+
+## Town spots
+
+The scripts live in `src/content/radioSpots.ts`. Put each mixed MP3 in the edition's voice clip folder. The
+default Maple Harbor voices use `public/audio-v2/` locally and the configured voice clip host in production.
+Name it using `audioKey(RADIO_SPOT_VOICE, 1, spot.id)` and add that key and the
+recording length in seconds to the voice `manifest.json`. The manifest entry uses the spot ID as the text used
+to generate the key. The radio uses the voice clip version and files token when it builds the recording URL.
+
+The first spot follows two finished songs. Later spots follow two or three finished songs. Jingles and ads
+alternate as recordings become ready. If the next kind has no recording in the manifest, the radio continues
+straight to the next song. The lyric strip divides the clip duration among its lines by character count.

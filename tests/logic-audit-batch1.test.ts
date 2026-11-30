@@ -28,6 +28,26 @@ function play(id: string, turns: string[], set: Record<string, any> = {}, seed =
 }
 const pays = (events: any[]) => events.filter((e) => e.name === "pay").map((e) => e.data?.amount);
 
+describe("x09-box-office", () => {
+  const id = "x09-box-office";
+  const totals = ["sixteen", "seventeen", "nineteen", "fourteen"];
+  it.each(SITUATION_BY_ID[id].sims!.map((sim, index) => [sim.name, sim.turns, totals[index]] as const))(
+    "quotes the right total and hands over the tickets for %s", (_name, turns, total) => {
+      const r = play(id, turns);
+      expect(r.said.filter(s => s.startsWith("That'll be"))).toEqual([`That'll be ${total} dollars.`]);
+      expect(r.last).toBe("Here are your tickets. Enjoy the show!");
+      expect(r.conv.completed).toBe(true);
+      expect(r.conv.checklist().every(step => step.done)).toBe(true);
+    });
+  it("recovers from a bare no at the ID check and waits for payment", () => {
+    const r = play(id, ["2 tickets for the 7 o'clock show, please.", "In the back.", "Do you have a student discount?", "No.", "No, thanks."]);
+    expect(r.said[0]).toBe("In the middle or in the back?");
+    expect(r.said[3]).toBe("That's okay. Two regular tickets, then. Would you like some popcorn?");
+    expect(r.last).toBe("That'll be sixteen dollars.");
+    expect(r.conv.completed).toBe(false);
+  });
+});
+
 describe("s70-museum", () => {
   const T = ["One adult ticket, please.", "No, thank you."];
   const off = { haroldTwist: false, late: false };

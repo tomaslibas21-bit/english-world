@@ -16,7 +16,7 @@ vi.mock("../src/convo/speech", async (importOriginal) => ({
 
 let session: Session;
 // (a conversation's file is loaded before its session starts: src/content/situations/catalog.ts)
-beforeAll(async () => { for (const id of ["s35-gym"]) await loadSituation(id); });
+beforeAll(async () => { for (const id of ["s35-gym", "s72-cafe"]) await loadSituation(id); });
 beforeEach(async () => {
   vi.useFakeTimers();
   vi.stubGlobal("document", Object.assign(new EventTarget(), { visibilityState: "visible" }));
@@ -137,4 +137,66 @@ describe("speech confirmations belong to the learner's current turn", () => {
     expect(listen).not.toHaveBeenCalled();
     listen.mockRestore();
   });
+});
+
+it("records the display outcome of each resolved answer through a café sound check", async () => {
+  session.close();
+  session = new Session("s72-cafe", { npcTalk() {}, onEvent() {}, onEnd() {} });
+  const begin = session.begin();
+  useStore.getState().setConv({ introOpen: false, typing: true });
+  await finishSubmit(begin);
+
+  await finishSubmit(session.submit("zxqvpl zrqv"));
+  expect(answers().at(-1)).toMatchObject({ understood: false, answerDisplay: "retry" });
+
+  await finishSubmit(session.submit("Lata please", [], "voice"));
+  expect(answers().at(-1)).toMatchObject({ understood: true, answerDisplay: "clarify" });
+  expect(useStore.getState().conv.transcript.at(-1)?.sentence?.en).toMatch(/latte\?/i);
+
+  await finishSubmit(session.submit("No."));
+  expect(answers().at(-1)).toMatchObject({ understood: true, answerDisplay: "retry" });
+
+  const match = session.submit("A latte, please.", [], "picked");
+  expect(useStore.getState().conv.transcript.at(-1)?.who).toBe("npc");
+  expect(answers().at(-1)).toMatchObject({ understood: true, answerDisplay: "matched", via: "picked" });
+  await finishSubmit(match);
+});
+
+it("ticks Tina's name checklist immediately and opens the group turn after interrupted voice", async () => {
+  session.close();
+  await loadSituation("x01-pool-hall");
+  session = new Session("x01-pool-hall", { npcTalk() {}, onEvent() {}, onEnd() {} });
+  const begin = session.begin();
+  useStore.getState().setConv({ introOpen: false, typing: true });
+  await begin;
+  await session.submit("A little.");
+
+  let interrupt!: (played: boolean) => void;
+  vi.mocked(audio.play).mockImplementationOnce(() => new Promise((resolve) => { interrupt = resolve; }));
+  const name = session.submit("I'm Ana.");
+  expect(useStore.getState().conv.phase).toBe("npc");
+  expect(useStore.getState().conv.checklist.find((item) => item.id === "name")?.done).toBe(true);
+  interrupt(false);
+  await name;
+
+  expect(useStore.getState().conv).toMatchObject({ phase: "you", stepId: "group", speaking: null });
+  expect(useStore.getState().conv.transcript.at(-1)?.sentence?.en).toBe("Solids or stripes?");
+});
+
+it("saves the cinema stamp on the end card and counts a single completion when it closes", async () => {
+  session.close();
+  const id = "x09-box-office";
+  const sit = await loadSituation(id);
+  vi.mocked(audio.play).mockResolvedValue(false);
+  session = new Session(id, { npcTalk() {}, onEvent() {}, onEnd() {} });
+  const begin = session.begin();
+  useStore.getState().setConv({ introOpen: false, typing: true });
+  await finishSubmit(begin);
+  for (const turn of sit!.sims![0].turns) await session.submit(turn);
+  const { conv, progress, toasts } = useStore.getState();
+  expect(conv).toMatchObject({ phase: "ended", completed: true });
+  expect(progress.sits[id].completions).toBe(1);
+  expect(toasts).toContainEqual(expect.objectContaining({ kind: "stamp", sitId: id }));
+  session.close();
+  expect(useStore.getState().progress.sits[id].completions).toBe(1);
 });

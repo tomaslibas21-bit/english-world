@@ -6,9 +6,11 @@
 // Overrides: tools/data/ipa-overrides.json (game words: names, brands) and the stories' overrides.
 // Label: AI-generated from a dictionary, not verified against the recordings.
 // Usage: npx tsx tools/build-ipa.ts
+// --scenes adds scene words. --add-words=<path> adds just the words in the given text file.
 import fs from "node:fs";
 import path from "node:path";
-import { sentencesForIpa } from "./enumerate";
+import { sceneSentencesForIpa, sentencesForIpa } from "./enumerate";
+import { adUtterances } from "./ad-utterances";
 import { numberWords } from "../src/convo/compose";
 
 const CMU: Record<string, string[]> = JSON.parse(fs.readFileSync(path.resolve("tools/data/cmudict.json"), "utf8"));
@@ -130,8 +132,13 @@ function wordsIn(en: string): string[] {
   return out;
 }
 
-const sentences = sentencesForIpa();
-const lex: Record<string, string> = {};
+const SCENES_ONLY = process.argv.includes("--scenes");
+const adsOnly = process.argv.includes("--ads-only");
+const addWords = process.argv.find((arg) => arg.startsWith("--add-words="))?.slice("--add-words=".length);
+const lexPath = path.resolve("src/generated/ipa-lexicon.json");
+// --ads-only: only the ads' extra words; --scenes: the scene cards' words added to the existing lexicon
+const sentences = addWords ? [fs.readFileSync(addWords, "utf8")] : adsOnly ? [] : SCENES_ONLY ? sceneSentencesForIpa() : sentencesForIpa();
+const lex: Record<string, string> = addWords || adsOnly || SCENES_ONLY ? JSON.parse(fs.readFileSync(lexPath, "utf8")) : {};
 const unknown = new Map<string, number>();
 for (const s of sentences) for (const w of wordsIn(s)) {
   if (lex[w]) continue;
@@ -144,7 +151,21 @@ for (const w of ["hundred", "thousand", "oh", "oclock", "o'clock", "dollars", "d
 // function-word forms per the convention
 lex["the"] = "ðə"; lex["a"] = "ə";
 
-fs.mkdirSync(path.resolve("src/generated"), { recursive: true });
-fs.writeFileSync(path.resolve("src/generated/ipa-lexicon.json"), JSON.stringify(lex, Object.keys(lex).sort(), 0));
-console.log(`IPA lexicon: ${Object.keys(lex).length} words; unknown: ${unknown.size}`);
-if (unknown.size) console.log("  " + [...unknown.keys()].sort().join(", "));
+if (!adsOnly) {
+  fs.mkdirSync(path.dirname(lexPath), { recursive: true });
+  fs.writeFileSync(lexPath, JSON.stringify(lex, Object.keys(lex).sort(), 0));
+  console.log(`IPA lexicon: ${Object.keys(lex).length} words, ${unknown.size} unknown`);
+  if (unknown.size) console.log("  " + [...unknown.keys()].sort().join(", "));
+}
+if (addWords) process.exit(0);
+const adLex: Record<string, string> = {};
+const adUnknown = new Set<string>();
+for (const line of adUtterances()) for (const w of wordsIn(line.en)) {
+  if (lex[w] || adLex[w]) continue;
+  const ipa = lookup(w);
+  if (ipa) adLex[w] = ipa;
+  else adUnknown.add(w);
+}
+fs.writeFileSync(path.resolve("src/content/ads/ipa-mh.json"), JSON.stringify(adLex, Object.keys(adLex).sort(), 2) + "\n");
+console.log(`Ad IPA: ${Object.keys(adLex).length} additional words, ${adUnknown.size} unknown`);
+if (adUnknown.size) console.log("  " + [...adUnknown].sort().join(", "));

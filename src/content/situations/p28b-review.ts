@@ -139,7 +139,7 @@ const MGOOD: EntityDef[] = [
     art: "", chip: "atvirumas", forms: ["being honest", "honest feedback", "directness", "being direct", "transparency", "openness"],
   }),
   ent("calm", "calm", "ramybė/ramybės/ramybei/ramybę/ramybe/ramybėje", "f", {
-    art: "", chip: "ramybė", forms: ["calmness", "staying calm", "being calm", "patience"],
+    art: "", chip: "ramybė", forms: ["calmness", "staying calm", "being calm", "patience", "comb"],
   }),
   ent("support", "support", "palaikymas/palaikymo/palaikymui/palaikymą/palaikymu/palaikyme", "m", {
     art: "", chip: "palaikymas", forms: ["supporting the team", "supporting us", "backing us up", "protecting the team", "having our backs"],
@@ -158,7 +158,7 @@ const MTIPS: EntityDef[] = [
   ent("one_on_ones", "regular | one-on-ones", "reguliarūs/reguliarių/reguliariems/reguliarius/reguliariais/reguliariuose | pokalbiai akis į akį/pokalbių akis į akį/pokalbiams akis į akį/pokalbius akis į akį/pokalbiais akis į akį/pokalbiuose akis į akį", "m", {
     art: "", chip: "reguliarūs pokalbiai akis į akį", attrs: { ltPl: true, enPl: true },
     forms: ["one on ones", "one on one meetings", "regular one on one meetings", "weekly one on ones", "regular check ins", "check ins", "weekly check ins",
-      "one on one", "regular one on one"],
+      "one on one", "regular one on one", "regular worn on ones"],
   }),
   ent("late_email", "fewer | late-night | emails", "mažiau | vėlyvų | laiškų", "m", {
     art: "", chip: "mažiau vėlyvų laiškų", attrs: { enPl: true, fixed: true },
@@ -806,7 +806,7 @@ export const review: SituationDef = {
       t("I'm | fine. | The | plant, | not | so much.", "Man | gerai. | — | Augalui, | ne | itin.", "Man viskas gerai. O augalui – ne itin.",
         { flags: { 0: "“I'm fine” = man gerai: Lithuanian uses the dative." } }),
     ],
-    fine_thanks: [t("I'm | fine, | thanks!", "Man | gerai, | ačiū!", "Man viskas gerai, ačiū!", { flags: { 0: "“I'm fine” = man gerai: Lithuanian uses the dative." } })],
+    fine_thanks: [t("Oh, | I'm | fine, | thanks!", "O, | man | gerai, | ačiū!", "O, man viskas gerai, ačiū!", { flags: { 1: "“I'm fine” = man gerai: Lithuanian uses the dative." } })],
 
     // --- how are you feeling -------------------------------------------------------------------------------
     feeling_ask: [
@@ -1052,7 +1052,7 @@ export const review: SituationDef = {
     ],
     protect_ok: [
       t("That | works | for | me.", "Tai | tinka | — | man.", "Man tai tinka.", { flags: { 2: "“for”: the dative man carries it." } }),
-      t("I | like | that. | Let's | try | it.", "Man | patinka | tai. | — | Pabandykime | tai.", "Man tai patinka. Pabandykime.", { flags: { 0: F_DAT_MAN, 3: F_LETS } }),
+      t("Oh, | I | like | that. | Let's try | it.", "O, | man | patinka | tai. | Pabandykime | tai.", "O, man tai patinka. Pabandykime.", { flags: { 1: F_DAT_MAN, 4: "“Let’s try” fuses into the first-person plural imperative pabandykime." } }),
     ],
     protect_agenda_too: [
       t("And | let's | put | your | sections | on | the | agenda, | too.", "Ir | — | įrašykime | tavo | dalis | į | — | darbotvarkę, | irgi.", "Ir dar įrašykime tavo dalis į darbotvarkę.",
@@ -1556,6 +1556,7 @@ export const review: SituationDef = {
   },
 
   merges: {
+    "let's try": { reason: "grammatical_fusion", split: "let's → leiskime + try → bandyti is a calque; Lithuanian fuses the suggestion into one verb = pabandykime.", minimal: "Two words." },
     "come in": { reason: "lexical_expression", split: "come → ateik + in → į is a literal movement; the invitation = užeik.", minimal: "Two words." },
     "a little": { reason: "lexical_expression", split: "a → — + little → mažas gives “mažas”; the degree adverb = truputį.", minimal: "Two words." },
     "a bit": { reason: "lexical_expression", split: "a → — + bit → gabalėlis is false; the degree adverb = šiek tiek.", minimal: "Two words." },

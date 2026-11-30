@@ -66,7 +66,7 @@ export const RETURNING_HINTS: Record<string, HintGroup> = {
   ]),
   return_pharmacy: group("Pasakyti vaistininkui, ko reikia šį kartą", [
     again(t("I | have | a | headache.", "Man | skauda | — | galvą.", "Man skauda galvą.")),
-    again(t("I'm | here | to pick up | a | prescription.", "Aš | čia | atsiimti | — | vaistų pagal receptą.", "Atėjau atsiimti vaistų pagal receptą."), true),
+    again(t("I'm | here | to | pick up | a | prescription.", "Aš esu | čia | — | atsiimti | — | receptą.", "Atėjau atsiimti vaistų pagal receptą."), true),
   ]),
   return_salon: group("Pasakyti, ar jau užsirašei į kirpyklą", [
     again(t("I | have | an | appointment | at | three.", "Aš | turiu | — | vizitą | — | trečią.", "Esu {m:užsirašęs|f:užsirašiusi} trečiai valandai.")),

@@ -64,7 +64,7 @@ const F_GIVE_FB = "“give (feedback)” = pasakyti (pastabų).";
 
 const BACON = ent("bacon", "bacon", "šoninė/šoninės/šoninei/šoninę/šonine/šoninėje", "f", { art: "", chip: "šoninė", forms: ["smoked bacon", "bacon bits"] });
 const THYME = ent("thyme", "thyme", "čiobreliai/čiobrelių/čiobreliams/čiobrelius/čiobreliais/čiobreliuose", "m",
-  { art: "", chip: "čiobreliai", forms: ["fresh thyme"], attrs: { ltPl: true } });
+  { art: "", chip: "čiobreliai", forms: ["fresh thyme", "time"], attrs: { ltPl: true } });
 const CREAM = ent("cream", "cream", "grietinėlė/grietinėlės/grietinėlei/grietinėlę/grietinėle/grietinėlėje", "f",
   { art: "", chip: "grietinėlė", forms: ["heavy cream", "fresh cream", "whipping cream"] });
 
@@ -99,7 +99,7 @@ const INGREDIENTS: EntityDef[] = [
   ent("white_wine", "white | wine", "baltasis/baltojo/baltajam/baltąjį/baltuoju/baltajame | vynas/vyno/vynui/vyną/vynu/vyne", "m",
     { art: "", chip: "baltasis vynas", forms: ["wine", "dry white wine"] }),
   ent("hot_sauce", "hot | sauce", "aštrus/aštraus/aštriam/aštrų/aštriu/aštriame | padažas/padažo/padažui/padažą/padažu/padaže", "m",
-    { art: "", chip: "aštrus padažas", forms: ["tabasco", "chili sauce", "sriracha"], attrs: { odd: true } }),
+    { art: "", chip: "aštrus padažas", forms: ["tabasco", "chili sauce", "sriracha", "hop sauce"], attrs: { odd: true } }),
   ent("paprika", "smoked | paprika", "rūkyta/rūkytos/rūkytai/rūkytą/rūkyta/rūkytoje | paprika/paprikos/paprikai/papriką/paprika/paprikoje", "f",
     { art: "", chip: "rūkyta paprika", forms: ["paprika", "sweet paprika"], attrs: { odd: true } }),
   BACON,

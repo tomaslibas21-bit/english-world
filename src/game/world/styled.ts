@@ -1,8 +1,9 @@
 // World pieces that look different in the trial styles (see ../style.ts): ground colours and
-// details, the sea, trees, bushes, clouds, interior floors and the passing cars. Nothing here is
-// used by the original "blocks" style.
+// details, the sea, trees, bushes, clouds, interior floors and the passing cars. Also holds the
+// shared ground palette for the original "blocks" style.
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { ROAD_EDITION } from "../../content/road";
 import { STYLE, IS_TOON, IS_STORY, IS_REAL, grade, gradeHex, surface, toonRamp, withGrain, withGroundDetail, makeOutline, outlineColorFor } from "../style";
 import { ROADS, SIDEWALK, SEA_Z } from "./layout";
 import { chamferBox, blobCluster, lumpySphere, paint } from "./shapes";
@@ -19,13 +20,19 @@ export interface GroundPalette {
   pierPath: string; footprint: string;
 }
 
-/** The original colours (blocks). */
+const MAPLE_EDITION = (ROAD_EDITION.id as string) === "maple-harbor";
+export const MAPLE_BLOCKS = MAPLE_EDITION && STYLE === "blocks";
+
+/** The ground colours for the blocks style in this edition. */
 export const GROUND_BLOCKS: GroundPalette = {
   grass: "#8fc66a", grassA: "rgba(120,176,84,0.22)", grassB: "rgba(170,210,120,0.18)", beach: ["#e9d9b0", "#f1e3bd", "#d8cf98"],
   park: "#9bd070", path: "#e6d8b8", pond: "#5fb4c9", pondEdge: "#d9cfae", plaza: "#e8dcc3", plazaLines: "rgba(160,140,110,0.35)",
   plazaCircle: "rgba(200,120,80,0.25)", lot: "#d9d4c7", gasLot: "#6a6f75", sidewalk: "#d9d3c5", sidewalkInner: "#e4dfd2",
   road: "#5b6067", centerLine: "#f2c84b", edgeLine: "rgba(255,255,255,0.75)", crosswalk: "rgba(255,255,255,0.88)",
   pierPath: "#b8895a", footprint: "rgba(40,50,40,0.18)",
+  ...(MAPLE_EDITION ? {
+    sidewalk: "#c9bdab", sidewalkInner: "#e0d4c0",
+  } : {}),
 };
 
 const GROUND: Record<string, GroundPalette> = {
@@ -132,22 +139,22 @@ export function seaMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
       // fog is mixed in after tone mapping, in display colours, like three.js does for its own materials
-      uTime: { value: 0 }, uFog: { value: fogColor.clone().convertLinearToSRGB() }, uFogNear: { value: fogNear }, uFogFar: { value: fogFar },
+      uTime: { value: 0 }, uBayOffset: { value: new THREE.Vector3() }, uFog: { value: fogColor.clone().convertLinearToSRGB() }, uFogNear: { value: fogNear }, uFogFar: { value: fogFar },
       uDeep: { value: new THREE.Color(P.deep) }, uShallow: { value: new THREE.Color(P.shallow) }, uFoam: { value: new THREE.Color(P.foam) },
       uSkyTop: { value: new THREE.Color(L.sky[0]) }, uSkyLow: { value: new THREE.Color(L.sky[2]) },
       uSun: { value: new THREE.Vector3(...L.sun[3]).normalize() },
     },
     defines: { STYLE_TOON: IS_TOON ? 1 : 0, STYLE_STORY: IS_STORY ? 1 : 0, STYLE_REAL: IS_REAL ? 1 : 0 },
-    vertexShader: `varying vec3 vW; uniform float uTime;
-      void main(){ vec4 w = modelMatrix * vec4(position,1.0);
+    vertexShader: `varying vec3 vW; uniform float uTime; uniform vec3 uBayOffset;
+      void main(){ vec4 w = modelMatrix * vec4(position,1.0); w.xyz += uBayOffset;
         w.y += ${SWELL_GLSL}; vW = w.xyz;
-        gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `varying vec3 vW; uniform float uTime; uniform vec3 uFog; uniform float uFogNear; uniform float uFogFar;
+        gl_Position = projectionMatrix * viewMatrix * vec4(w.xyz - uBayOffset, 1.0); }`,
+    fragmentShader: `varying vec3 vW; uniform float uTime; uniform vec3 uBayOffset; uniform vec3 uFog; uniform float uFogNear; uniform float uFogFar;
       uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uFoam; uniform vec3 uSkyTop; uniform vec3 uSkyLow; uniform vec3 uSun;
       ${SAND_GLSL}
       void main(){
         // (the water over the sand where the beach slopes under it, water.ts: the foam follows the waterline)
-        float depth = vW.y - sandY(vW.xz);
+        float depth = shoreDepth(vW);
         float shore = smoothstep(${(sz + 1).toFixed(1)}, ${(sz - 18).toFixed(1)}, vW.z);
         vec3 c = mix(uShallow, uDeep, shore);
         float w = sin(vW.x*0.35 + uTime*1.3 + sin(vW.z*0.2)) * sin(vW.z*0.42 - uTime*1.1);
@@ -167,7 +174,7 @@ export function seaMaterial(): THREE.ShaderMaterial {
             0.05 * cos(q.x*0.35 + tt*1.3 + sin(q.y*0.2)) + 0.03 * cos(q.x*1.1 - q.y*0.7 + tt*1.9) + 0.015 * cos(q.x*3.1 + q.y*2.3 - tt*2.7),
             1.0,
             0.05 * cos(q.y*0.42 - tt*1.1) + 0.03 * cos(q.y*1.3 + q.x*0.5 - tt*1.6) + 0.015 * cos(q.y*2.9 - q.x*3.3 + tt*2.3)));
-          vec3 V = normalize(cameraPosition - vW);
+          vec3 V = normalize((cameraPosition + uBayOffset) - vW);
           float fres = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
           vec3 R = reflect(-V, N);
           vec3 sky = mix(mix(uSkyLow, uSkyTop, 0.35), uSkyTop, clamp(R.y * 2.5, 0.0, 1.0)) * 0.9;
@@ -180,7 +187,7 @@ export function seaMaterial(): THREE.ShaderMaterial {
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
-        float dist = length(vW.xz - cameraPosition.xz);
+        float dist = length(vW.xz - (cameraPosition + uBayOffset).xz);
         gl_FragColor.rgb = mix(gl_FragColor.rgb, uFog, smoothstep(uFogNear, uFogFar, dist));
       }`,
   });
@@ -287,6 +294,7 @@ export function carGeometry(color: string): THREE.BufferGeometry {
     box(0.36, 0.14, 0.06, x, 0.76, 2.12, "#fff6c8", [0.2, 0], 0.02);
     box(0.36, 0.13, 0.06, x, 0.78, -2.12, "#d83a3a", [0.3, 0], 0.02);
   }
+  const wheelStart = parts.length;
   for (const [x, z] of [[-0.88, 1.35], [0.88, 1.35], [-0.88, -1.35], [0.88, -1.35]]) {
     const wheel = new THREE.CylinderGeometry(0.37, 0.37, 0.3, 16).rotateZ(Math.PI / 2).translate(x, 0.37, z);
     parts.push({ g: wheel, c: "#222226", pbr: [0.9, 0] });
@@ -303,5 +311,8 @@ export function carGeometry(color: string): THREE.BufferGeometry {
     ng.setAttribute("aPbr", new THREE.BufferAttribute(a, 2));
     return ng;
   });
-  return mergeGeometries(geos, false)!;
+  const geometry = mergeGeometries(geos, false)!;
+  const firstWheel = geos.slice(0, wheelStart).reduce((n, g) => n + g.getAttribute("position").count, 0);
+  geometry.userData.crashWheels = [firstWheel, geometry.getAttribute("position").count];
+  return geometry;
 }

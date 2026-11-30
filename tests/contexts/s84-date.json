@@ -25,13 +25,124 @@
    ],
    "options": []
   },
+  "first_impression": {
+   "id": "first_impression",
+   "kind": "step",
+   "npc": [
+    "Oh, good. You're real. You seemed suspiciously normal online.",
+    "Aw, thanks! Oh, good. You're real. You seemed suspiciously normal online.",
+    "Aw, thank you! You look great too. Oh, good. You're real. You seemed suspiciously normal online."
+   ],
+   "expects": [
+    "first_impression_normal_ctx",
+    "first_impression_tease_ctx",
+    "first_impression_glad_ctx"
+   ],
+   "yesNo": false,
+   "suggest": [
+    "Atsakyti į paerzinimą"
+   ],
+   "options": []
+  },
+  "first_lou": {
+   "id": "first_lou",
+   "kind": "step",
+   "npc": [
+    "For now. We just sat down. I should tell you about Lou, my cat. Lou gets the final say on second dates.",
+    "For now. We just sat down. I should warn you about Lou, my cat. Second dates go through Lou."
+   ],
+   "expects": [
+    "first_lou_likes_ctx",
+    "first_lou_treats_ctx",
+    "first_lou_chances_ctx"
+   ],
+   "yesNo": false,
+   "suggest": [
+    "Sureaguoti į Lu taisyklę"
+   ],
+   "options": []
+  },
+  "drinks": {
+   "id": "drinks",
+   "kind": "step",
+   "npc": [
+    "Tuna. Then sunny windows. Then me. So, what would you like to drink?",
+    "Tuna. Then sunny windows. Then me. Should we get some drinks?"
+   ],
+   "expects": [
+    "drink_ans",
+    "same_drink_ans",
+    "no_alcohol",
+    "ask_drink",
+    "me_too_ctx",
+    "no_drink_ctx",
+    "and_you"
+   ],
+   "yesNo": true,
+   "suggest": [
+    "Užsisakyti gėrimą arba atsisakyti alkoholio",
+    "Pasirinkti gėrimą"
+   ],
+   "options": [
+    "white wine",
+    "red wine",
+    "beer",
+    "sparkling water",
+    "water",
+    "lemonade",
+    "iced tea",
+    "get coffee",
+    "tea",
+    "cocktail"
+   ]
+  },
+  "food_order": {
+   "id": "food_order",
+   "kind": "step",
+   "npc": [
+    "Good choice! Good. Now I can pretend I'm looking at your drink. Lou lets me pick my drink. Big night for me. See anything you like?",
+    "Nice! Good. Now I can pretend I'm looking at your drink. Lou lets me pick my drink. Big night for me. So, what looks good?",
+    "Nice! Good. Now I can pretend I'm looking at your drink. Lou lets me pick my drink. Big night for me. See anything you like?"
+   ],
+   "expects": [
+    "food_order_chowder_ctx",
+    "food_order_lobster_ctx",
+    "food_order_fish_ctx",
+    "food_order_cod_ctx",
+    "food_order_scallops_ctx",
+    "food_order_crab_ctx",
+    "food_order_squash_ctx"
+   ],
+   "yesNo": false,
+   "suggest": [
+    "Užsisakyti patiekalą"
+   ],
+   "options": []
+  },
+  "share_starter": {
+   "id": "share_starter",
+   "kind": "step",
+   "npc": [
+    "Good choice. Would it be weird if I asked for a second spoon? I'm getting the cod. I always get the cod. I'm very wild. I cook. Lou judges. Nobody asks who pays rent. How about fried clams to share?",
+    "Good choice. Would it be weird if I asked for a second spoon? I'm getting the cod. I always get the cod. I'm very wild. How about fried clams to share?",
+    "Good choice. Would it be weird if I asked for a second spoon? I'm getting the cod. I always get the cod. I'm very wild. Want to split some fried clams?"
+   ],
+   "expects": [
+    "share_starter_yes_ctx",
+    "share_starter_no_ctx"
+   ],
+   "yesNo": true,
+   "suggest": [
+    "Sutikti arba atsisakyti dalytis užkandžiu"
+   ],
+   "options": []
+  },
   "job": {
    "id": "job",
    "kind": "step",
    "npc": [
-    "So, tell me about yourself. What do you do?",
-    "So, what do you do?",
-    "Nice! So, what do you do?"
+    "Great. I make no promises about the last one. So, tell me about yourself. What do you do?",
+    "Great. I make no promises about the last one. So, what do you do?"
    ],
    "expects": [
     "job_ans",
@@ -47,13 +158,32 @@
    ],
    "options": []
   },
+  "topic_job": {
+   "id": "topic_job",
+   "kind": "step",
+   "npc": [
+    "Wow, that's great! I'm a photographer. I mostly do weddings. At weddings, I hear everything. What's the worst song to play at one?",
+    "That sounds interesting! I'm a photographer. I mostly do weddings. At weddings, I hear everything. What's the worst song to play at one?",
+    "Oh, cool! I'm a photographer. I mostly do weddings. At weddings, I hear everything. What's the worst song to play at one?"
+   ],
+   "expects": [
+    "topic_job_breakup_ctx",
+    "topic_job_birthday_ctx",
+    "topic_job_back_ctx"
+   ],
+   "yesNo": false,
+   "suggest": [
+    "Atsakyti apie vestuvių dainas"
+   ],
+   "options": []
+  },
   "travel": {
    "id": "travel",
    "kind": "step",
    "npc": [
-    "Oh, cool! I'm a photographer. I mostly do weddings. Have you ever been to France?",
-    "Wow, that's great! I'm a photographer. I mostly do weddings. Have you ever been to Italy?",
-    "That sounds interesting! I'm a photographer. I mostly do weddings. Have you ever been to Italy?"
+    "Ouch. Though I've seen people dance to worse. Have you ever been to France?",
+    "Deal. But I want my container back. In person. I cook. Lou judges. Nobody asks who pays rent. Have you ever been to France?",
+    "Deal. But I want my container back. In person. I cook. Lou judges. Nobody asks who pays rent. Have you ever been to Italy?"
    ],
    "expects": [
     "travel_yes_ctx",
@@ -69,22 +199,428 @@
    ],
    "options": []
   },
-  "check": {
-   "id": "check",
+  "topic_travel": {
+   "id": "topic_travel",
    "kind": "step",
    "npc": [
-    "Oh, you have to go! France is beautiful. Oh, here's the check.",
-    "No way, I love cooking too! Oh, here's the check.",
-    "Me too! I love jazz. Oh, here's the check."
+    "Oh, you have to go! France is beautiful. In France, I bought a bigger bag just for snacks. What would you bring home?",
+    "Oh, you have to go! Italy is beautiful. In Italy, I bought a bigger bag just for snacks. What would you bring home?",
+    "Oh, you have to go! Greece is beautiful. In Greece, I bought a bigger bag just for snacks. What would you bring home?"
    ],
    "expects": [
-    "pay_all",
-    "split",
-    "accept_offer"
+    "topic_travel_snacks_ctx",
+    "topic_travel_photos_ctx",
+    "topic_travel_souvenir_ctx",
+    "topic_travel_back_ctx"
+   ],
+   "yesNo": false,
+   "suggest": [
+    "Pasakyti, ką parsivežtum"
+   ],
+   "options": []
+  },
+  "music": {
+   "id": "music",
+   "kind": "step",
+   "npc": [
+    "So we need two bags. Good to know. What music do you like?",
+    "Deal. But I want my container back. In person. I cook. Lou judges. Nobody asks who pays rent. What music do you like?",
+    "So we need two bags. Good to know. What kind of music do you like?"
+   ],
+   "expects": [
+    "music_ans",
+    "no_music",
+    "ask_music",
+    "and_you"
+   ],
+   "yesNo": false,
+   "suggest": [
+    "Papasakoti, kokią muziką mėgsti",
+    "Paklausti to paties"
+   ],
+   "options": [
+    "jazz",
+    "rock",
+    "pop",
+    "country",
+    "classical music",
+    "hip-hop",
+    "disco",
+    "blues",
+    "folk music",
+    "electronic music"
+   ]
+  },
+  "topic_music": {
+   "id": "topic_music",
+   "kind": "step",
+   "npc": [
+    "Me too! I love jazz. Jazz for dinner. Disco for the dishes. What are we putting on?",
+    "Ha, good answer! Jazz, mostly. And a bit of disco! Jazz for dinner. Disco for the dishes. What are we putting on?"
+   ],
+   "expects": [
+    "topic_music_disco_ctx",
+    "topic_music_jazz_ctx",
+    "topic_music_back_ctx"
+   ],
+   "yesNo": false,
+   "suggest": [
+    "Pasirinkti džiazą arba disko"
+   ],
+   "options": []
+  },
+  "qf": {
+   "id": "qf",
+   "kind": "pending",
+   "npc": [
+    "You pick the song. I'll embarrass myself. Okay, quick questions! Cats or dogs?",
+    "So we need two bags. Good to know. Okay, quick questions! Cats or dogs?",
+    "So we need two bags. Good to know. Okay, quick questions! Coffee or tea?"
+   ],
+   "expects": [
+    "qf_ctx",
+    "me_too_ctx",
+    "and_you",
+    "compliment"
+   ],
+   "yesNo": false,
+   "suggest": [
+    "Greitai atsakyti"
+   ],
+   "options": []
+  },
+  "qf2": {
+   "id": "qf2",
+   "kind": "pending",
+   "npc": [
+    "Ha, good answer! Early bird or night owl?",
+    "Ha, good answer! Coffee or tea?",
+    "Ha, good answer! Cats or dogs?"
+   ],
+   "expects": [
+    "qf_ctx",
+    "me_too_ctx",
+    "and_you",
+    "compliment"
+   ],
+   "yesNo": false,
+   "suggest": [
+    "Greitai atsakyti"
+   ],
+   "options": []
+  },
+  "lightning_sound": {
+   "id": "lightning_sound",
+   "kind": "step",
+   "npc": [
+    "Ha, good answer! Rain on the roof or waves outside?",
+    "Good. Gives me time to delete the third exclamation point. Rain on the roof or waves outside?"
+   ],
+   "expects": [
+    "lightning_sound_rain_ctx",
+    "lightning_sound_waves_ctx",
+    "lightning_sound_both_ctx",
+    "lightning_sound_back_ctx"
+   ],
+   "yesNo": false,
+   "suggest": [
+    "Pasirinkti lietų arba bangas"
+   ],
+   "options": []
+  },
+  "lightning_length": {
+   "id": "lightning_length",
+   "kind": "step",
+   "npc": [
+    "Good. You pick the movie. I always pause to talk. One long date or two short ones?",
+    "Good. Gives me time to delete the third exclamation point. One long date or two short ones?"
+   ],
+   "expects": [
+    "lightning_length_long_ctx",
+    "lightning_length_short_ctx",
+    "lightning_length_both_ctx",
+    "lightning_length_back_ctx"
+   ],
+   "yesNo": false,
+   "suggest": [
+    "Pasirinkti, kiek truks pasimatymas"
+   ],
+   "options": []
+  },
+  "mishap_spill": {
+   "id": "mishap_spill",
+   "kind": "step",
+   "npc": [
+    "Good. I was hoping you'd say that. Oh, no. I was trying to look cool.",
+    "Good. I was hoping you'd say that. Oh, no. I swear I can usually drink water.",
+    "Good. You pick the movie. I always pause to talk. Oh, no. I swear I can usually drink water."
+   ],
+   "expects": [
+    "mishap_spill_kind_ctx",
+    "mishap_spill_funny_ctx",
+    "mishap_spill_practical_ctx"
+   ],
+   "yesNo": false,
+   "suggest": [
+    "Padėti arba pajuokauti"
+   ],
+   "options": []
+  },
+  "spill_retry": {
+   "id": "spill_retry",
+   "kind": "step",
+   "npc": [
+    "Good call. I'll grab more napkins. Okay, dry table. Can I try that again?",
+    "Thanks. You're being really nice about this. Okay, dry table. Can I try that again?",
+    "Wait till you see me with a fork. Okay, dry table. Can I try that again?"
+   ],
+   "expects": [
+    "spill_retry_hands_ctx",
+    "spill_retry_hold_ctx"
    ],
    "yesNo": true,
    "suggest": [
-    "Pasiūlyti sumokėti arba pasidalinti"
+    "Sureaguoti į antrą bandymą"
+   ],
+   "options": []
+  },
+  "awkward_pause": {
+   "id": "awkward_pause",
+   "kind": "step",
+   "npc": [
+    "See? We make a good team. Wow. Even the forks are doing more talking than we are.",
+    "Sure. More for me. We both win. Wow. Even the forks are doing more talking than we are.",
+    "Good. I was hoping it wasn't just me. Wow. Even the forks are doing more talking than we are."
+   ],
+   "expects": [
+    "awkward_pause_cook_ctx",
+    "awkward_pause_compliment_ctx",
+    "awkward_pause_secret_ctx",
+    "awkward_pause_pass_ctx"
+   ],
+   "yesNo": true,
+   "suggest": [
+    "Pratęsti pokalbį"
+   ],
+   "options": []
+  },
+  "spicy_red_flag": {
+   "id": "spicy_red_flag",
+   "kind": "step",
+   "npc": [
+    "Pancakes. Just don't ask for them before ten. What would your ex warn me about? Mine would say I try to fix things when I should just listen.",
+    "Good. I was trying to laugh less. That was exhausting. What would your ex warn me about? Mine would say I try to fix things when I should just listen.",
+    "Okay, my turn. I almost canceled because I was nervous. I'm really glad I didn't. What would your ex warn me about? Mine would say I try to fix things when I should just listen."
+   ],
+   "expects": [
+    "spicy_red_flag_jealous_ctx",
+    "spicy_red_flag_text_ctx",
+    "spicy_red_flag_other_ctx",
+    "spicy_red_flag_pass_ctx"
+   ],
+   "yesNo": true,
+   "suggest": [
+    "Atsakyti atvirai arba praleisti klausimą"
+   ],
+   "options": []
+  },
+  "spicy_first_move": {
+   "id": "spicy_first_move",
+   "kind": "step",
+   "npc": [
+    "Thanks for saying it. That's hard to say out loud. Who usually makes the first move, you or them? Usually them. I'm trying something different tonight.",
+    "Pancakes. Just don't ask for them before ten. Who usually makes the first move, you or them? Usually them. I'm trying something different tonight.",
+    "Good. I was trying to laugh less. That was exhausting. Who usually makes the first move, you or them? Usually them. I'm trying something different tonight."
+   ],
+   "expects": [
+    "spicy_first_move_first_ctx",
+    "spicy_first_move_sign_ctx",
+    "spicy_first_move_depends_ctx",
+    "spicy_first_move_pass_ctx"
+   ],
+   "yesNo": true,
+   "suggest": [
+    "Pasakyti, kas žengia pirmą žingsnį"
+   ],
+   "options": []
+  },
+  "looking_for": {
+   "id": "looking_for",
+   "kind": "step",
+   "npc": [
+    "Good. I like knowing where I stand. Can I ask you something real? What are you looking for?",
+    "Good one. I'd have trouble waiting until tomorrow. Can I ask you something real? What are you looking for?",
+    "A real letter? Careful. I'd keep that. Can I ask you something real? What are you looking for?"
+   ],
+   "expects": [
+    "looking_for_serious_ctx",
+    "looking_for_open_ctx",
+    "looking_for_casual_ctx",
+    "looking_for_unsure_ctx",
+    "and_you"
+   ],
+   "yesNo": false,
+   "suggest": [
+    "Pasakyti, ko tikiesi",
+    "Paklausti to paties"
+   ],
+   "options": []
+  },
+  "looking_vulnerable": {
+   "id": "looking_vulnerable",
+   "kind": "step",
+   "npc": [
+    "I can do slow. I'm enjoying where we are right now. I'm a little out of practice. I was with someone for years.",
+    "Me too. Something that still feels good on a Tuesday. I'm a little out of practice. I was with someone for years.",
+    "Thanks for telling me. I'm looking for something steady. I'm a little out of practice. I was with someone for years."
+   ],
+   "expects": [
+    "nervous",
+    "react_nice",
+    "and_you"
+   ],
+   "yesNo": true,
+   "suggest": [
+    "Paklausti to paties"
+   ],
+   "options": []
+  },
+  "dessert": {
+   "id": "dessert",
+   "kind": "step",
+   "npc": [
+    "Aw, don't worry! I'm a little nervous too. Want to split the chocolate cake? You get the first bite. I'll time you.",
+    "Aw, don't worry! I'm a little nervous too. Pumpkin pie to share? I could go for one bite. Maybe six.",
+    "Aw, don't worry! I'm a little nervous too. Want to split the apple pie? I'll pretend I only wanted half."
+   ],
+   "expects": [
+    "dessert_share_ctx",
+    "dessert_own_ctx",
+    "dessert_no_ctx"
+   ],
+   "yesNo": true,
+   "suggest": [
+    "Pasidalyti desertu arba atsisakyti"
+   ],
+   "options": []
+  },
+  "check_negotiation": {
+   "id": "check_negotiation",
+   "kind": "step",
+   "npc": [
+    "Two spoons. Good. I was hoping to get a little closer. Oh, here's the check. We both reached for it. I had a whole speech ready. Let me get this. Lou would sit on the check. Problem solved.",
+    "Okay. We can just sit here a little longer. Oh, here's the check. We both reached for it. I had a whole speech ready. Let me get this. Lou would sit on the check. Problem solved.",
+    "Good call. I wouldn't share with me either. Oh, here's the check. We both reached for it. I had a whole speech ready. Let me get this. Lou would sit on the check. Problem solved."
+   ],
+   "expects": [
+    "check_pay_ctx",
+    "check_split_ctx",
+    "check_accept_ctx",
+    "pay_all",
+    "split",
+    "accept_offer",
+    "check_game_ctx",
+    "lou_fun_ctx"
+   ],
+   "yesNo": true,
+   "suggest": [
+    "Susitarti, kas mokės",
+    "Pajuokauti apie Lu"
+   ],
+   "options": []
+  },
+  "check_counter": {
+   "id": "check_counter",
+   "kind": "step",
+   "npc": [
+    "No, I insist. I even practiced saying it casually."
+   ],
+   "expects": [
+    "check_pay_ctx",
+    "check_split_ctx",
+    "check_accept_ctx",
+    "pay_all",
+    "split",
+    "accept_offer",
+    "check_game_ctx"
+   ],
+   "yesNo": true,
+   "suggest": [
+    "Dar sykį pasiūlyti mokėti arba susitarti"
+   ],
+   "options": []
+  },
+  "check_throw": {
+   "id": "check_throw",
+   "kind": "step",
+   "npc": [
+    "Rock, paper, scissors? Winner pays. No, wait. Loser pays."
+   ],
+   "expects": [
+    "check_throw_rock_ctx",
+    "check_throw_paper_ctx",
+    "check_throw_scissors_ctx"
+   ],
+   "yesNo": false,
+   "suggest": [
+    "Pasirinkti akmenį, popierių arba žirkles"
+   ],
+   "options": []
+  },
+  "check_tie": {
+   "id": "check_tie",
+   "kind": "step",
+   "npc": [
+    "I picked rock. A tie? At this rate, we'll be here for breakfast. Again?"
+   ],
+   "expects": [
+    "check_tie_again_ctx",
+    "check_tie_split_ctx"
+   ],
+   "yesNo": true,
+   "suggest": [
+    "Žaisti dar kartą arba dalytis sąskaita"
+   ],
+   "options": []
+  },
+  "cold": {
+   "id": "cold",
+   "kind": "step",
+   "npc": [
+    "Half each. Look at us, being reasonable. Sounds fair! Brr, it's getting cold.",
+    "Brr, it's getting cold.",
+    "Half each. Look at us, being reasonable. Deal! Brr, it's getting cold."
+   ],
+   "expects": [
+    "offer_jacket"
+   ],
+   "yesNo": true,
+   "suggest": [
+    "Pasiūlyti savo švarką"
+   ],
+   "options": []
+  },
+  "outside": {
+   "id": "outside",
+   "kind": "step",
+   "npc": [
+    "Aw, you're so sweet! Wait. Is this a move? It's working. Lou expects me home. Lou can wait one more minute. That fall wind always gets the last word.",
+    "Aw, you're so sweet! Wait. Is this a move? It's working. That fall wind always gets the last word.",
+    "That fall wind always gets the last word."
+   ],
+   "expects": [
+    "outside_linger_ctx",
+    "outside_fine_ctx",
+    "outside_leave_ctx",
+    "outside_jacket_ctx",
+    "outside_walk_ctx",
+    "offer_jacket",
+    "walk_home",
+    "compliment"
+   ],
+   "yesNo": true,
+   "suggest": [
+    "Pasiūlyti švarką, palydėti arba atsisveikinti"
    ],
    "options": []
   },
@@ -92,9 +628,9 @@
    "id": "nice",
    "kind": "step",
    "npc": [
-    "Sounds fair! I had a really nice time tonight.",
-    "Aw, you're so sweet! I had a really nice time tonight.",
-    "Deal! I had a really nice time tonight."
+    "Gladly. I wasn't in a hurry to say goodnight. I had a really nice time tonight.",
+    "Okay. We can say goodnight right here. I had a really nice time tonight.",
+    "Are you sure? Thank you! Next time it's on me. I had a really nice time tonight."
    ],
    "expects": [
     "nice_time",
@@ -119,45 +655,43 @@
    "id": "again",
    "kind": "step",
    "npc": [
-    "I'm so glad. So... can I see you again?",
-    "Perfect, two glasses of white, then! So... can I see you again?",
-    "Too late, it's done! So... can I see you again?"
+    "I'm so glad. So... can I see you again? There's live jazz by the harbor next week. I'd like to take you.",
+    "Thank you! I had a great time. So... can I see you again? There's live jazz by the harbor next week. I'd like to take you."
    ],
    "expects": [
+    "end_jazz_yes_ctx",
+    "end_decline_ctx",
     "agree_again",
     "decline_again",
     "see_again",
     "propose_day",
     "me_too_ctx",
-    "hesitate"
+    "hesitate",
+    "no_date_ctx"
    ],
    "yesNo": true,
    "suggest": [
-    "Sutikti susitikti vėl",
-    "Pasiūlyti, ką veiksite"
+    "Atsakyti į kvietimą paklausyti džiazo",
+    "Mandagiai atsisakyti susitikti dar kartą"
    ],
-   "options": [
-    "get coffee",
-    "have dinner",
-    "see a movie",
-    "go to the beach",
-    "go to the museum",
-    "go dancing"
-   ]
+   "options": []
   },
   "day": {
    "id": "day",
    "kind": "step",
    "npc": [
-    "Yay! Great! How about Saturday? Are you free?",
-    "Yay! Great! Are you free on Saturday?",
-    "I'd like that. I'd really like that. How about Saturday? Are you free?"
+    "Good. You pick the table. I promise not to check the light. I checked with Lou. Two slow blinks. That's a yes. Are you free on Saturday?",
+    "Good. You pick the table. I promise not to check the light. I checked with Lou. Two slow blinks. That's a yes. How about Saturday? Are you free?",
+    "Good. You pick the table. I promise not to check the light. I checked with Lou. Two slow blinks. That's a yes. Are you free on Sunday?"
    ],
    "expects": [
     "propose_day",
     "agree_again",
     "decline_again",
-    "day_ctx"
+    "day_ctx",
+    "no_date_ctx",
+    "end_decline_ctx",
+    "end_coffee_later_ctx"
    ],
    "yesNo": true,
    "suggest": [
@@ -177,9 +711,9 @@
    "id": "closing",
    "kind": "pending",
    "npc": [
-    "Great! It's a date! Text me when you get home, okay?",
-    "Perfect! It's a date! Text me when you get home, okay?",
-    "I'd love that. Great, Sunday works for me! It's a date! Text me when you get home, okay?"
+    "I'd love that. Great, Sunday works for me! It's a date! Text me when you get home, okay?",
+    "I'd love that. It's a date! Text me when you get home, okay?",
+    "Great, Sunday works for me! It's a date! Text me when you get home, okay?"
    ],
    "expects": [
     "text_reply",
@@ -196,7 +730,9 @@
     "no_alcohol",
     "ask_drink",
     "job_ans",
+    "nervous",
     "no_job",
+    "ask_like_job",
     "ask_job",
     "hobby_ans",
     "no_hobby",
@@ -222,6 +758,7 @@
     "offer_jacket",
     "hesitate",
     "no_sorry",
+    "react_nice",
     "agree",
     "g_bye",
     "g_thanks",
@@ -262,9 +799,9 @@
    "id": "hobby",
    "kind": "step",
    "npc": [
-    "Oh, cool! I'm a photographer. I mostly do weddings. What do you do for fun?",
-    "That sounds interesting! I'm a photographer. I mostly do weddings. So, what are your hobbies?",
-    "So, what are your hobbies?"
+    "Ouch. Though I've seen people dance to worse. What do you do for fun?",
+    "Great. I make no promises about the last one. What do you do for fun?",
+    "Ouch. Though I've seen people dance to worse. So, what are your hobbies?"
    ],
    "expects": [
     "hobby_ans",
@@ -302,112 +839,105 @@
     "working out"
    ]
   },
-  "check_offer": {
-   "id": "check_offer",
+  "topic_hobby": {
+   "id": "topic_hobby",
    "kind": "step",
    "npc": [
-    "No way, I love cooking too! Oh, here's the check. Let me get this.",
-    "Oh, you have to go! Italy is beautiful. Oh, here's the check. Let me get this.",
-    "Me too! I love jazz. Oh, here's the check. Let me get this."
+    "No way, I love cooking too! When I cook, I always make too much. What would you do with the leftovers?",
+    "Cool! I've always wanted to try that. I love to cook, and I love the sea. When I cook, I always make too much. What would you do with the leftovers?"
    ],
    "expects": [
-    "accept_offer",
-    "split",
-    "pay_all"
+    "topic_hobby_home_ctx",
+    "topic_hobby_seconds_ctx",
+    "topic_hobby_back_ctx"
+   ],
+   "yesNo": false,
+   "suggest": [
+    "Atsakyti apie maisto likučius"
+   ],
+   "options": []
+  },
+  "lightning_contact": {
+   "id": "lightning_contact",
+   "kind": "step",
+   "npc": [
+    "Ha, good answer! Goodnight text or a call?"
+   ],
+   "expects": [
+    "lightning_contact_text_ctx",
+    "lightning_contact_call_ctx",
+    "lightning_contact_both_ctx",
+    "lightning_contact_back_ctx",
+    "lightning_contact_pass_ctx"
+   ],
+   "yesNo": false,
+   "suggest": [
+    "Pasirinkti žinutę arba skambutį"
+   ],
+   "options": []
+  },
+  "spicy_tomorrow_text": {
+   "id": "spicy_tomorrow_text",
+   "kind": "step",
+   "npc": [
+    "Thanks for saying it. That's hard to say out loud. What's the nicest thing someone could text you tomorrow? “I wish we'd stayed longer.” I'd read that twice.",
+    "Good. I like knowing where I stand. What's the nicest thing someone could text you tomorrow? “I wish we'd stayed longer.” I'd read that twice.",
+    "Fair. We can leave a little mystery. What's the nicest thing someone could text you tomorrow? “I wish we'd stayed longer.” I'd read that twice."
+   ],
+   "expects": [
+    "spicy_tomorrow_text_think_ctx",
+    "spicy_tomorrow_text_jokes_ctx",
+    "spicy_tomorrow_text_other_ctx",
+    "spicy_tomorrow_text_pass_ctx"
    ],
    "yesNo": true,
    "suggest": [
-    "Padėkoti arba pasiūlyti pasidalinti"
+    "Pasakyti, kokia žinutė pradžiugintų"
    ],
    "options": []
   },
-  "cold": {
-   "id": "cold",
+  "check_result": {
+   "id": "check_result",
    "kind": "step",
    "npc": [
-    "Deal! Brr, it's getting cold.",
-    "Sounds fair! Brr, it's getting cold.",
-    "Okay, if you insist! Thank you! Brr, it's getting cold."
+    "I picked scissors. You win. That means I pay. See? I remembered. My pleasure! You can get the next one.",
+    "I picked paper. I win. You pay. I think I've got the rule now. Are you sure? Thank you! Next time it's on me."
    ],
    "expects": [
-    "offer_jacket"
+    "g_ok",
+    "g_thanks"
    ],
-   "yesNo": false,
+   "yesNo": true,
    "suggest": [
-    "Pasiūlyti savo švarką"
+    "Atsakyti: taip arba ne"
    ],
    "options": []
   },
-  "drinks": {
-   "id": "drinks",
+  "spicy_romantic_gesture": {
+   "id": "spicy_romantic_gesture",
    "kind": "step",
    "npc": [
-    "Should we get some drinks?",
-    "So, what would you like to drink?",
-    "I think I'll have a glass of white wine. And you?"
+    "Thanks for saying it. That's hard to say out loud. What's the most romantic thing you've ever done? I made pancakes at midnight. I even used the good plates.",
+    "Good. I like knowing where I stand. What's the most romantic thing you've ever done? I made pancakes at midnight. I even used the good plates.",
+    "Fair. We can leave a little mystery. What's the most romantic thing you've ever done? I made pancakes at midnight. I even used the good plates."
    ],
    "expects": [
-    "drink_ans",
-    "same_drink_ans",
-    "no_alcohol",
-    "ask_drink",
-    "me_too_ctx"
+    "spicy_romantic_gesture_letter_ctx",
+    "spicy_romantic_gesture_plans_ctx",
+    "spicy_romantic_gesture_pass_ctx"
    ],
-   "yesNo": false,
+   "yesNo": true,
    "suggest": [
-    "Pasirinkti gėrimą"
+    "Papasakoti apie romantišką poelgį"
    ],
-   "options": [
-    "white wine",
-    "red wine",
-    "beer",
-    "sparkling water",
-    "water",
-    "lemonade",
-    "iced tea",
-    "get coffee",
-    "tea",
-    "cocktail"
-   ]
-  },
-  "music": {
-   "id": "music",
-   "kind": "step",
-   "npc": [
-    "Oh, cool! I'm a photographer. I mostly do weddings. What kind of music do you like?",
-    "Oh, cool! I'm a photographer. I mostly do weddings. What music do you like?",
-    "Oh, you have to go! France is beautiful. What kind of music do you like?"
-   ],
-   "expects": [
-    "music_ans",
-    "no_music",
-    "ask_music",
-    "and_you"
-   ],
-   "yesNo": false,
-   "suggest": [
-    "Papasakoti, kokią muziką mėgsti",
-    "Paklausti to paties"
-   ],
-   "options": [
-    "jazz",
-    "rock",
-    "pop",
-    "country",
-    "classical music",
-    "hip-hop",
-    "disco",
-    "blues",
-    "folk music",
-    "electronic music"
-   ]
+   "options": []
   },
   "greet_late": {
    "id": "greet_late",
    "kind": "step",
    "npc": [
-    "Hey! So sorry I'm late! Parking was a nightmare.",
-    "Hi! Sorry I'm late! I turned left instead of right!"
+    "Hi! Sorry I'm late! I turned left instead of right!",
+    "Hey! So sorry I'm late! Parking was a nightmare."
    ],
    "expects": [
     "greet_back",
@@ -424,12 +954,86 @@
    ],
    "options": []
   },
+  "mishap_wrong": {
+   "id": "mishap_wrong",
+   "kind": "step",
+   "npc": [
+    "Good. I was hoping you'd say that. I ordered cod. Is it hiding under the lettuce?",
+    "Good. You pick the movie. I always pause to talk. I ordered cod. Is it hiding under the lettuce?",
+    "So we need two bags. Good to know. I ordered cod. Is it hiding under the lettuce?"
+   ],
+   "expects": [
+    "mishap_wrong_kind_ctx",
+    "mishap_wrong_funny_ctx",
+    "mishap_wrong_server_ctx"
+   ],
+   "yesNo": false,
+   "suggest": [
+    "Padėti arba pajuokauti"
+   ],
+   "options": []
+  },
+  "wrong_taste": {
+   "id": "wrong_taste",
+   "kind": "step",
+   "npc": [
+    "That's sweet. You make it hard to play it cool. Here's the cod. Want the first bite?",
+    "I hope it texts when it gets home. Here's the cod. Want the first bite?"
+   ],
+   "expects": [
+    "wrong_taste_yes_ctx",
+    "wrong_taste_no_ctx"
+   ],
+   "yesNo": true,
+   "suggest": [
+    "Sutikti paragauti arba atsisakyti"
+   ],
+   "options": []
+  },
+  "mishap_phone": {
+   "id": "mishap_phone",
+   "kind": "step",
+   "npc": [
+    "Good. I was hoping you'd say that. You know, I really like... Oh. That's Lou's camera.",
+    "Good. You pick the movie. I always pause to talk. You know, I really like... Oh. That's Lou's camera.",
+    "So we need two bags. Good to know. You know, I really like... Oh. That's Lou's camera."
+   ],
+   "expects": [
+    "mishap_phone_kind_ctx",
+    "mishap_phone_joke_ctx",
+    "mishap_phone_check_ctx"
+   ],
+   "yesNo": false,
+   "suggest": [
+    "Sureaguoti į Lu žinutę"
+   ],
+   "options": []
+  },
+  "phone_resume": {
+   "id": "phone_resume",
+   "kind": "step",
+   "npc": [
+    "Thanks. I'll just take a quick look. Lou's sitting on my clean shirt. Anyway, I really like talking to you.",
+    "Yeah. Lou just likes to make sure I'm never too happy. Lou's sitting on my clean shirt. Anyway, I really like talking to you.",
+    "Probably. I'll say you were very polite. Lou's sitting on my clean shirt. Anyway, I really like talking to you."
+   ],
+   "expects": [
+    "phone_resume_mutual_ctx",
+    "phone_resume_lou_ctx"
+   ],
+   "yesNo": false,
+   "suggest": [
+    "Atsakyti į komplimentą arba pajuokauti"
+   ],
+   "options": []
+  },
   "like_job": {
    "id": "like_job",
    "kind": "pending",
    "npc": [
-    "Oh, cool! Do you like it? I'm a photographer. I mostly do weddings.",
-    "That sounds interesting! Do you like it? I'm a photographer. I mostly do weddings."
+    "Wow, that's great! Do you like it?",
+    "Oh, cool! Do you like it?",
+    "Wow, that's great! Do you like it? I'm a photographer. I mostly do weddings."
    ],
    "expects": [
     "like_it_ctx",
@@ -448,9 +1052,213 @@
     "Atsakyti, ar patinka darbas"
    ],
    "options": []
+  },
+  "again_wait": {
+   "id": "again_wait",
+   "kind": "step",
+   "npc": [
+    "I'm so glad. There's something I almost asked."
+   ],
+   "expects": [
+    "end_wait_ask_ctx",
+    "end_wait_thanks_ctx",
+    "end_decline_ctx",
+    "see_again",
+    "propose_day",
+    "no_date_ctx",
+    "decline_again"
+   ],
+   "yesNo": true,
+   "suggest": [
+    "Pakviesti susitikti vėl arba atsisveikinti",
+    "Mandagiai atsisakyti susitikti dar kartą"
+   ],
+   "options": []
+  },
+  "again_coffee": {
+   "id": "again_coffee",
+   "kind": "step",
+   "npc": [
+    "I'm so glad. I like you. I think we're looking for different things right now. I'd still like to get coffee with you. Would you?"
+   ],
+   "expects": [
+    "end_coffee_yes_ctx",
+    "end_coffee_later_ctx",
+    "end_decline_ctx",
+    "end_coffee_no_ctx",
+    "no_date_ctx",
+    "decline_again",
+    "hesitate"
+   ],
+   "yesNo": true,
+   "suggest": [
+    "Atsakyti į kvietimą išgerti kavos",
+    "Mandagiai atsisakyti susitikti dar kartą"
+   ],
+   "options": []
+  },
+  "looking_reply": {
+   "id": "looking_reply",
+   "kind": "pending",
+   "npc": [
+    "I'm a little out of practice. I was with someone for years. How about you?",
+    "I'm a little out of practice. I was with someone for years. What about you?"
+   ],
+   "expects": [
+    "looking_for_serious_ctx",
+    "looking_for_open_ctx",
+    "looking_for_casual_ctx",
+    "looking_for_unsure_ctx",
+    "and_you"
+   ],
+   "yesNo": false,
+   "suggest": [
+    "Pasakyti, ko tikiesi"
+   ],
+   "options": []
+  },
+  "leaving_q": {
+   "id": "leaving_q",
+   "kind": "pending",
+   "npc": [
+    "Wait, are you leaving already?"
+   ],
+   "expects": [
+    "g_bye",
+    "first_impression_normal_ctx",
+    "first_impression_tease_ctx",
+    "first_impression_glad_ctx"
+   ],
+   "yesNo": true,
+   "suggest": [
+    "Atsakyti, ar išeini"
+   ],
+   "options": []
+  },
+  "check": {
+   "id": "check",
+   "kind": "step",
+   "npc": [
+    "Two spoons. Good. I was hoping to get a little closer. Oh, here's the check. We both reached for it. I had a whole speech ready. Lou would sit on the check. Problem solved. Deal!",
+    "Two spoons. Good. I was hoping to get a little closer. Oh, here's the check. We both reached for it. I had a whole speech ready. Lou would sit on the check. Problem solved. Sounds fair!"
+   ],
+   "expects": [
+    "pay_all",
+    "split",
+    "accept_offer"
+   ],
+   "yesNo": true,
+   "suggest": [
+    "Pasiūlyti sumokėti arba pasidalinti"
+   ],
+   "options": []
   }
  },
  "intents": [
+  "first_impression_normal_ctx",
+  "first_impression_tease_ctx",
+  "first_impression_glad_ctx",
+  "first_lou_likes_ctx",
+  "first_lou_treats_ctx",
+  "first_lou_chances_ctx",
+  "food_order_chowder_ctx",
+  "food_order_lobster_ctx",
+  "food_order_fish_ctx",
+  "food_order_cod_ctx",
+  "food_order_scallops_ctx",
+  "food_order_crab_ctx",
+  "food_order_squash_ctx",
+  "share_starter_yes_ctx",
+  "share_starter_no_ctx",
+  "topic_job_breakup_ctx",
+  "topic_job_birthday_ctx",
+  "topic_job_back_ctx",
+  "topic_hobby_home_ctx",
+  "topic_hobby_seconds_ctx",
+  "topic_hobby_back_ctx",
+  "topic_travel_snacks_ctx",
+  "topic_travel_photos_ctx",
+  "topic_travel_souvenir_ctx",
+  "topic_travel_back_ctx",
+  "topic_music_disco_ctx",
+  "topic_music_jazz_ctx",
+  "topic_music_back_ctx",
+  "lightning_contact_text_ctx",
+  "lightning_contact_call_ctx",
+  "lightning_contact_both_ctx",
+  "lightning_contact_back_ctx",
+  "lightning_contact_pass_ctx",
+  "lightning_sound_rain_ctx",
+  "lightning_sound_waves_ctx",
+  "lightning_sound_both_ctx",
+  "lightning_sound_back_ctx",
+  "lightning_length_long_ctx",
+  "lightning_length_short_ctx",
+  "lightning_length_both_ctx",
+  "lightning_length_back_ctx",
+  "mishap_spill_kind_ctx",
+  "mishap_spill_funny_ctx",
+  "mishap_spill_practical_ctx",
+  "spill_retry_hands_ctx",
+  "spill_retry_hold_ctx",
+  "mishap_wrong_kind_ctx",
+  "mishap_wrong_funny_ctx",
+  "mishap_wrong_server_ctx",
+  "wrong_taste_yes_ctx",
+  "wrong_taste_no_ctx",
+  "mishap_phone_kind_ctx",
+  "mishap_phone_joke_ctx",
+  "mishap_phone_check_ctx",
+  "phone_resume_mutual_ctx",
+  "phone_resume_lou_ctx",
+  "awkward_pause_cook_ctx",
+  "awkward_pause_compliment_ctx",
+  "awkward_pause_secret_ctx",
+  "awkward_pause_pass_ctx",
+  "spicy_red_flag_jealous_ctx",
+  "spicy_red_flag_text_ctx",
+  "spicy_red_flag_other_ctx",
+  "spicy_red_flag_pass_ctx",
+  "spicy_first_move_first_ctx",
+  "spicy_first_move_sign_ctx",
+  "spicy_first_move_depends_ctx",
+  "spicy_first_move_pass_ctx",
+  "spicy_tomorrow_text_think_ctx",
+  "spicy_tomorrow_text_jokes_ctx",
+  "spicy_tomorrow_text_other_ctx",
+  "spicy_tomorrow_text_pass_ctx",
+  "spicy_romantic_gesture_letter_ctx",
+  "spicy_romantic_gesture_plans_ctx",
+  "spicy_romantic_gesture_pass_ctx",
+  "looking_for_serious_ctx",
+  "looking_for_open_ctx",
+  "looking_for_casual_ctx",
+  "looking_for_unsure_ctx",
+  "dessert_share_ctx",
+  "dessert_own_ctx",
+  "dessert_no_ctx",
+  "check_throw_rock_ctx",
+  "check_throw_paper_ctx",
+  "check_throw_scissors_ctx",
+  "check_tie_again_ctx",
+  "check_tie_split_ctx",
+  "check_pay_ctx",
+  "check_split_ctx",
+  "check_accept_ctx",
+  "outside_jacket_ctx",
+  "outside_walk_ctx",
+  "end_wait_ask_ctx",
+  "check_game_ctx",
+  "lou_fun_ctx",
+  "end_jazz_yes_ctx",
+  "end_wait_thanks_ctx",
+  "end_coffee_yes_ctx",
+  "end_coffee_later_ctx",
+  "end_decline_ctx",
+  "end_coffee_no_ctx",
+  "outside_linger_ctx",
+  "outside_fine_ctx",
+  "outside_leave_ctx",
   "voc",
   "intro_ctx",
   "greet_back",
@@ -467,7 +1275,9 @@
   "ask_drink",
   "job_ans",
   "job_ctx",
+  "nervous",
   "no_job",
+  "ask_like_job",
   "ask_job",
   "hobby_ans",
   "no_hobby",
@@ -494,12 +1304,15 @@
   "agree_again",
   "day_ctx",
   "thanks_compliment",
+  "no_drink_ctx",
+  "no_date_ctx",
   "decline_again",
   "walk_home",
   "offer_jacket",
   "text_reply",
   "hesitate",
   "no_sorry",
+  "react_nice",
   "agree",
   "g_bye"
  ],

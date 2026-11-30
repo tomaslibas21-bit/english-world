@@ -1,5 +1,11 @@
 // Maple Harbor: a small American coastal town. X = east, Z = south (north is -Z), 1 unit = 1 m.
+import { QUEST_PEOPLE_SPOTS } from "../../content/townQuests";
+import { ROAD_EDGES, ROAD_EDITION } from "../../content/road";
+import { LIBRARY_ENABLED } from "../../content/library";
 import { LOCATIONS } from "../../content/locations";
+import type { CarModelName, CarPlacement } from "./carModels";
+import { SURF } from "../../content/surf";
+import { HARBOR_SURF } from "./surf";
 
 export type Face = "n" | "s" | "e" | "w";
 export interface Road { x1: number; z1: number; x2: number; z2: number; w: number; name?: string }
@@ -25,9 +31,10 @@ export interface BuildingDef {
   seed?: number;
 }
 
+export const VISITOR_BENCH = { x: -48, z: -17.5 };
 export const WORLD = { minX: -112, maxX: 182, minZ: -104, maxZ: 96 };
 
-export const ROADS: Road[] = [
+const STREET_PLAN: Road[] = [
   { x1: -104, z1: -55, x2: 126, z2: -55, w: 9, name: "Harbor Road" },
   { x1: -104, z1: -8, x2: 132, z2: -8, w: 10, name: "Main Street" },
   { x1: -104, z1: 38, x2: 126, z2: 38, w: 9, name: "Oak Avenue" },
@@ -36,6 +43,21 @@ export const ROADS: Road[] = [
   { x1: 0, z1: -55, x2: 0, z2: 76, w: 9, name: "Center Street" },
   { x1: 70, z1: -55, x2: 70, z2: 76, w: 8, name: "East Street" },
 ];
+
+function extendStreets(edges: readonly typeof ROAD_EDGES[number][]) {
+  return STREET_PLAN.map((source) => {
+    const road = { ...source };
+    for (const edge of edges) {
+      if (edge.street !== road.name || edge.bend) continue;
+      if (edge.outward < 0) road.x1 = WORLD.minX;
+      else if (edge.outward > 0) road.x2 = WORLD.maxX;
+      else road.z2 = WORLD.maxZ;
+    }
+    return road;
+  });
+}
+export const ROADS = extendStreets(ROAD_EDGES);
+export const STREET_MARKINGS = extendStreets([ROAD_EDITION.edge]);
 
 /** Sidewalk width on both sides of roads. */
 export const SIDEWALK = 3.2;
@@ -61,9 +83,12 @@ export const BUILDINGS: BuildingDef[] = [
   { id: "apartments", loc: "apartments", sign: "Maple Street Apartments", x: -86, z: 55, w: 22, d: 18, h: 16, face: "n", color: "#c9785b", trim: "#f3e9dc", roof: "flat", style: "apartments" },
   { id: "sophie", sign: "", x: -54, z: 53, w: 13, d: 11, h: 7, face: "n", color: "#b8d8d8", trim: "#ffffff", roof: "gable", roofColor: "#5c6b7a", style: "house" },
   { id: "dan", loc: "dans-house", sign: "", x: -30, z: 53, w: 13, d: 11, h: 7, face: "n", color: "#f2d492", trim: "#ffffff", roof: "gable", roofColor: "#8a4b3a", style: "house" },
-  { id: "house3", sign: "", x: 22, z: 54, w: 12, d: 10, h: 7, face: "n", color: "#d7c0e0", trim: "#ffffff", roof: "gable", roofColor: "#4b5563", style: "house" },
+  { id: "house3", x: 22, z: 54, w: 12, d: 10, h: 7, face: "n", roof: "gable", roofColor: "#4b5563",
+    ...(LIBRARY_ENABLED
+      ? { loc: "library", sign: LOCATIONS.library.name, color: "#e8ddc7", trim: "#223b52", style: "civic" as const }
+      : { sign: "", color: "#d7c0e0", trim: "#ffffff", style: "house" as const }) },
   { id: "station", loc: "station", sign: "Union Station", x: 45, z: 57, w: 34, d: 16, h: 10, face: "n", color: "#d8b48a", trim: "#7a2e2e", roof: "gable", roofColor: "#7a2e2e", style: "station" },
-  { id: "house4", sign: "", x: 90, z: 54, w: 12, d: 10, h: 7, face: "n", color: "#cfe3c3", trim: "#ffffff", roof: "gable", roofColor: "#6b4f3a", style: "house" },
+  { id: "house4", loc: "town-hall", sign: "Town Hall", x: 90, z: 54, w: 12, d: 10, h: 7, face: "n", color: "#cfe3c3", trim: "#ffffff", roof: "gable", roofColor: "#6b4f3a", style: "house" },
   { id: "house5", sign: "", x: 108, z: 54, w: 11, d: 10, h: 7, face: "n", color: "#f0c4b4", trim: "#ffffff", roof: "gable", roofColor: "#5c6b7a", style: "house" },
   // Harbor and airport
   { id: "pier", loc: "the-pier", sign: "The Pier", x: -30, z: -80, w: 18, d: 12, h: 6, face: "s", color: "#e9f2f7", trim: "#1d4e6b", roof: "gable", roofColor: "#1d4e6b", style: "restaurant", awning: "#1d4e6b" },
@@ -79,6 +104,8 @@ export const BUILDINGS: BuildingDef[] = [
   // (SPROUTLY_LOT) leads to it from the road's end. Clear of the traffic (the lanes stop at x 124), the lamps at x 124,
   // the street trees and the airport terminal (z -30 and south). The name on the sign and the door is LOCATIONS'.
   { id: "sproutly", loc: "sproutly", sign: LOCATIONS.sproutly.name, x: 147, z: -55, w: 20, d: 14, h: 7.5, face: "w", color: "#b5654a", trim: "#2f7a4a", roof: "gable", roofColor: "#5d676e", style: "warehouse", seed: 18 },
+  { id: "pool-hall", loc: "pool-hall", sign: LOCATIONS["pool-hall"].name, x: -14, z: 23, w: 11, d: 11,
+    h: 5.25, face: "s", color: "#365744", trim: "#efe0b7", roof: "flat", style: "shop", awning: "#742e40", doorOffset: -1.5, seed: 401 },
 ];
 
 /** Sproutly's forecourt: paving from Harbor Road's east end (x 126) to the warehouse door (x 137). */
@@ -87,6 +114,7 @@ export const SPROUTLY_LOT = { x1: 126, x2: 137, z1: -59.5, z2: -50.5 };
 /** Where each outdoor NPC stands (and which way they face, radians; 0 = facing +Z/south).
  *  `ax/az` = where the player stops to talk (e.g. the customer side of a market stall). */
 export const OUTDOOR_NPCS: { npc: string; x: number; z: number; rot: number; sit?: boolean; seat?: number; ax?: number; az?: number }[] = [
+  ...QUEST_PEOPLE_SPOTS,
   // Rosa sits on the bench south-west of the fountain, her back to it (as in her pictures), facing you
   { npc: "rosa", x: 18, z: -23.2, rot: 0, sit: true, seat: 0.55, ax: 18, az: -21 },
   { npc: "lucy", x: 34, z: -38, rot: -0.6 },
@@ -101,6 +129,7 @@ export const OUTDOOR_NPCS: { npc: string; x: number; z: number; rot: number; sit
   // Advanced song P25: Maggie Holt by her convertible for sale (CONVERTIBLE) in the drive on Cedar Lane, the quiet
   // stretch between the two houses east of the clinic; you stand on the sidewalk
   { npc: "maggie", x: 101.2, z: 47.7, rot: Math.PI, ax: 101.2, az: 45.5 },
+  { npc: SURF.npc, ...HARBOR_SURF.coach, ax: HARBOR_SURF.approach.x, az: HARBOR_SURF.approach.z },
 ];
 
 /** Two townspeople standing and chatting (Ambient), face to face: [x, z] of one and [x, z] of the other. In the square
@@ -122,6 +151,12 @@ export const DROPOFF: Record<string, { x: number; z: number; rot: number }> = {
   "sophies-house": { x: -42.5, z: 44.4, rot: 0 },
   "bus-stop": { x: -6, z: 46, rot: Math.PI },
   "cedar-lane": { x: 99.6, z: 44.9, rot: 0 },
+  [HARBOR_SURF.location]: HARBOR_SURF.approach,
+};
+
+/** Registered outdoor places with a dedicated pedestrian approach. */
+export const OUTDOOR_GUIDES: Partial<Record<string, { x: number; z: number; rot: number; alignCamera?: boolean }>> = {
+  [HARBOR_SURF.location]: HARBOR_SURF.approach,
 };
 
 /** Market stalls in the town square. */
@@ -132,26 +167,72 @@ export const STALLS = [
   { x: 46, z: -36, color: "#f4d35e", goods: "bread" },
 ];
 
-/** A car's footprint (the parked ones, the taxi and the passing cars are the same size). */
-export const CAR = { length: 4.2, width: 1.9 };
+/** The everyday traffic mix, using Maple Harbor's usual paint colours. */
+export const TRAFFIC_CARS: readonly { model: CarModelName; color: string }[] = [
+  { model: "sedan", color: "#ef594a" }, { model: "suv", color: "#4a8ee3" },
+  { model: "hatchback", color: "#fff1d6" }, { model: "pickup", color: "#78be59" },
+  { model: "sedan", color: "#f5c518" }, { model: "hatchback", color: "#49bcae" },
+  { model: "suv", color: "#9b5de5" }, { model: "pickup", color: "#aacbdf" },
+];
 
 /** The passing cars (src/game/ambient.ts), right-hand traffic: eastbound on the south half of each east–west street,
  *  westbound on the north half. On Main Street and Oak Avenue the lanes keep to the middle of the road, so the cars
- *  parked at the curb (PARKED_CARS) are never in their way. */
-export const TRAFFIC_LANES: { z: number; dir: 1 | -1; from: number; to: number }[] = [
-  { z: -6.5, dir: 1, from: -102, to: 116 }, { z: -9.5, dir: -1, from: -102, to: 116 }, // Main Street, z -13 … -3
-  { z: 39.2, dir: 1, from: -102, to: 124 }, { z: 36.8, dir: -1, from: -102, to: 124 }, // Oak Avenue, z 33.5 … 42.5
-  { z: -52.8, dir: 1, from: -102, to: 124 }, { z: -57.2, dir: -1, from: -102, to: 124 }, // Harbor Road, z -59.5 … -50.5
+ *  parked at the curb (PARKED_CARS) are never in their way. The limits seed the initial in-town population.
+ *  See trafficRoad.ts for the routes to the distant ends. */
+export const TRAFFIC_LANES: { street: string; z: number; dir: 1 | -1; from: number; to: number }[] = [
+  { street: "Main Street", z: -6.5, dir: 1, from: -102, to: 116 }, { street: "Main Street", z: -9.5, dir: -1, from: -102, to: 116 }, // Main Street, z -13 … -3
+  { street: "Oak Avenue", z: 39.2, dir: 1, from: -102, to: 124 }, { street: "Oak Avenue", z: 36.8, dir: -1, from: -102, to: 124 }, // Oak Avenue, z 33.5 … 42.5
+  { street: "Harbor Road", z: -52.8, dir: 1, from: -102, to: 124 }, { street: "Harbor Road", z: -57.2, dir: -1, from: -102, to: 124 }, // Harbor Road, z -59.5 … -50.5
 ];
 
-/** Cars parked at the curb: x, z and heading (π/2: facing east, −π/2: west, 0: south, π: north). */
-export const PARKED_CARS: [number, number, number][] = [
-  [-80, -4.2, Math.PI / 2], [-30, -4.2, Math.PI / 2], [34, -4.2, Math.PI / 2], [88, -11.8, -Math.PI / 2], [-40, -11.8, -Math.PI / 2],
-  [-60, 41.45, Math.PI / 2], [30, 34.55, -Math.PI / 2], [-66.4, 20, 0], [3.8, 60, Math.PI], [88, 41.45, Math.PI / 2],
+export const TAXI: CarPlacement = { model: "taxi", x: 121, z: -4.8, rot: -Math.PI / 2, color: "#f5c518" };
+
+/** Three-quarter views from beyond the traffic, below the terminal roof. The map arrival needs more sidewalk. */
+const TAXI_STAND_FRAME = { eye: [127.5, 5, -0.5], look: [123, 1, -3], fov: 51, shiftY: 0.05 } as const;
+const TAXI_STAND_MAP = { eye: [125.5, 4, 5.5], look: [121, 1, -1], fov: 49, shiftY: 0.05 } as const;
+const TAXI_STAND_SIDEWAYS = { eye: [126, 7, -4], look: [124, 3, -3] } as const;
+/** The tall lens needs room for both people beside the cab, clear of both canopies. */
+const TAXI_STAND_PORTRAIT = { eye: [124.5, 8.7, 12], look: [122, 2.2, -3.5] } as const;
+export function taxiStandFrameAt(x: number, z: number, aspect: number) {
+  if (Math.hypot(x - 122.5, z + 1.45) > 3.2) return undefined;
+  if (aspect < 0.87) return TAXI_STAND_PORTRAIT;
+  return aspect > 1.9 ? TAXI_STAND_SIDEWAYS : z > 0 ? TAXI_STAND_MAP : TAXI_STAND_FRAME;
+}
+
+const gas = BUILDINGS.find(({ id }) => id === "gas");
+export const GAS_FORECOURT = gas && { x: gas.x, z: gas.z - gas.d / 2 - 6.5, width: 18, depth: 9 };
+
+/** Asphalt parking beside the east sidewalk and the west sidewalk, respectively. */
+export const PARKING_LOTS = [
+  { x0: 77.2, x1: 92, z0: 16.7, z1: 23.3 }, // behind Harbor Car Rental
+  { x0: -83.5, x1: -77.2, z0: 65, z1: 68.6 }, // fire truck bay behind the apartments
 ];
 
-export const TAXI = { x: 121, z: -4.8, rot: -Math.PI / 2 };
+/** Curbside cars, the rental lot, and the service vehicles. +Z is south, +X is east. */
+export const PARKED_CARS: CarPlacement[] = [
+  { model: "sedan", x: -80, z: -4.2, rot: Math.PI / 2, color: "#e45b4f" },
+  { model: "delivery", x: -30, z: -4.2, rot: Math.PI / 2, color: "#4a7bb7" }, // Main Street shops
+  { model: "suv", x: 34, z: -4.2, rot: Math.PI / 2, color: "#f5c518" },
+  { model: "pickup", x: 88, z: -11.8, rot: -Math.PI / 2, color: "#6fbf73" },
+  { model: "van", x: -40, z: -11.8, rot: -Math.PI / 2, color: "#f4f4f4" },
+  { model: "suv", x: -60, z: 41.45, rot: Math.PI / 2, color: "#53b6b0" },
+  { model: "hatchback", x: 30, z: 34.55, rot: -Math.PI / 2, color: "#dd8eaa" },
+  { model: "pickup", x: -67.2, z: 20, rot: 0, color: "#e45b4f" },
+  { model: "van", x: 3.25, z: 60, rot: Math.PI, color: "#4a7bb7" },
+  { model: "sedan", x: 88, z: 41.45, rot: Math.PI / 2, color: "#f2c14e" },
+  { model: "sedan", x: 78.5, z: 20, rot: 0, color: "#ffffff" },
+  { model: "hatchback", x: 82, z: 20, rot: 0, color: "#648ee3" },
+  { model: "van", x: 86, z: 20, rot: 0, color: "#e45b4f" },
+  { model: "pickup", x: 90, z: 20, rot: 0, color: "#ab79bd" },
+  { model: "police", x: 54.5, z: -11.8, rot: -Math.PI / 2, color: "#34495e" },
+  { model: "ambulance", x: 102.5, z: 34.56, rot: -Math.PI / 2, color: "#f4f4f4" }, // Oak Avenue, east of the clinic entrance
+  { model: "firetruck", x: -80.35, z: 66.8, rot: Math.PI / 2, color: "#d94b3d" },
+  { model: "garbage", x: -54, z: 73.2, rot: -Math.PI / 2, color: "#6fbf73" },
+  TAXI,
+];
 export const BUS_STOP = { x: -10, z: 44, rot: Math.PI };
+// Station interior, east-side bay. The coach faces +Z.
+export const STATION_BUS = { x: 11.4, z: -3.52, width: 3, length: 4.96 } as const;
 export const FOUNTAIN = { x: 30, z: -30 };
 export const LIGHTHOUSE = { x: 104, z: -88 };
 export const PARK = { x1: 76, z1: -50, x2: 124, z2: -14 };

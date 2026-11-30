@@ -2,12 +2,12 @@
 // out of the way of the task card, the map, the controls and the talk / enter prompt. It never takes the keys or
 // blocks a tap on the town. Its colours are the game's own variables, so it follows a course's theme (styles.css
 // `.coach`). The same words are listed under "Kaip žaisti?" (Panels.tsx Help: `coachWords`).
-import { useEffect, useLayoutEffect, useState } from "react";
-import { useStore } from "../state/store";
+import { useEffect, useState } from "react";
+import { useStore, type HudState } from "../state/store";
 import { coach, type CoachStep } from "../game/coach";
 import { useRadio } from "../radio";
 import { Icon, type IconName } from "./icons";
-import type { useScreen } from "./useScreen";
+import { SURF_HINT_KEYS, SURF_HINT_TOUCH, SURF_LESSON } from "../content/surf-town";
 
 export const COACH_ICON: Record<CoachStep, IconName> = { walk: "walk", run: "next", jump: "chevronUp", talk: "mic", list: "clapper", car: "car", boat: "sunset", water: "drop", surf: "star", radio: "radio" };
 
@@ -22,43 +22,41 @@ export function coachWords(step: CoachStep, touch: boolean): [string, string] {
     case "car": return ["Važiuok", touch ? "Prieik prie kabrioleto ir bakstelėk mygtuką – sėsi prie vairo. Vairalazdė vairuoja, STOP stabdo." : "Prieik prie kabrioleto ir spausk E – sėsi prie vairo. Rodyklės vairuoja, Tarpas stabdo, E – išlipti."];
     case "boat": return ["Plauk valtimi", touch ? "Prieik prie valties ir bakstelėk mygtuką – įlipsi. Vairalazdė vairuoja." : "Prieik prie valties ir spausk E – įlipsi. Rodyklės vairuoja, E – išlipti."];
     case "water": return ["Jūra", touch ? "Bristi galima tol, kol gilu, – toliau plauksi. Mygtukas su rodykle žemyn – panerti." : "Bristi galima tol, kol gilu, – toliau plauksi. Tarpas – panerti, Shift – plaukti greičiau."];
-    case "surf": return ["Banglenčių pamoka", touch ? "Prie La Ola lentų paplūdimyje bakstelėk „Banglentė“ – Nayeli išmokys pagauti bangą. Ji siūlys ir pokalbio pabaigoje." : "Prie La Ola lentų paplūdimyje spausk E – Nayeli išmokys pagauti bangą. Ji siūlys ir pokalbio pabaigoje."];
+    case "surf": return [SURF_LESSON.lt, (touch ? SURF_HINT_TOUCH : SURF_HINT_KEYS).lt];
     case "radio": return ["Radijas", touch ? "Radijo mygtukas dešinėje: kurso dainos, kol vaikštai." : "R arba radijo mygtukas dešinėje: kurso dainos, kol vaikštai."];
   }
 }
 
-export function Guide({ w, h, portraitPhone }: ReturnType<typeof useScreen>) {
+export function Guide({ visible, portrait, walking, namedTalk, photoDock = false }: { visible: boolean; portrait: boolean; walking: boolean; namedTalk: boolean; photoDock?: boolean }) {
   const c = useStore((s) => s.hud.coach);
-  const panel = useStore((s) => s.hud.panel);
   const touch = useStore((s) => s.hud.showTouch);
   const radioOn = useRadio((s) => s.on);
   // the radio's hint is done when the radio is switched on (by its button or R)
   useEffect(() => { if (radioOn) coach.did("radio"); }, [radioOn, c?.step]);
-  // on a phone held upright the card sits right under the task card, however tall that is (folded, or opened by hand)
-  const [under, setUnder] = useState<number | null>(null);
-  const shown = !!c && !panel;
-  useLayoutEffect(() => {
-    const card = document.querySelector<HTMLElement>(".objective-card");
-    if (!shown || !portraitPhone || !card) { setUnder(null); return; }
-    const place = () => setUnder(card.offsetTop + card.offsetHeight + 8);
-    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
-    ro?.observe(card);
-    place();
-    return () => ro?.disconnect();
-  }, [shown, portraitPhone, w, h]);
-  if (!c || panel) return null;
+  if (!c) return null;
+  const { step } = c;
+  const compact = photoDock || portrait && ((namedTalk && (walking || (step !== "walk" && step !== "list")))
+    || (walking && (step === "run" || step === "jump" || step === "radio")));
+  return <GuideCard key={`${step}-${photoDock}`} c={c} visible={visible} touch={touch} compact={compact} photoDock={photoDock} />;
+}
+
+function GuideCard({ c, visible, touch, compact, photoDock }: { c: NonNullable<HudState["coach"]>; visible: boolean; touch: boolean; compact: boolean; photoDock: boolean }) {
+  const [expanded, setExpanded] = useState(false);
+  if (!visible) return null;
   const [title, body] = coachWords(c.step, touch);
+  const icon = <span className="coach-icon" aria-hidden><Icon name={c.ok ? "check" : COACH_ICON[c.step]} size={24} strokeWidth={2} /></span>;
   return (
-    <div className={"coach" + (c.ok ? " ok" : "")} role="status" aria-live="polite" style={portraitPhone && under !== null ? { top: under } : undefined}>
-      <span className="coach-icon" aria-hidden><Icon name={c.ok ? "check" : COACH_ICON[c.step]} size={24} strokeWidth={2} /></span>
-      <div className="coach-text">
-        <b>{title}</b>
-        <p>{body}</p>
-      </div>
-      <div className="coach-row">
+    <div className={"coach" + (c.ok ? " ok" : "") + (compact ? " coach-compact" : "") + (photoDock ? " coach-photo-dock" : "")} role="status" aria-live="polite">
+      {compact ? <>
+        <button className="coach-toggle" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          {icon}<b>{title}</b><Icon name={expanded ? "chevronUp" : "chevronDown"} size={14} />
+        </button>
+        {expanded && <p className="coach-body">{body}</p>}
+      </> : <>{icon}<div className="coach-text"><b>{title}</b><p>{body}</p></div></>}
+      {(!photoDock || expanded) && <div className="coach-row">
         <button className="coach-skip" onClick={() => coach.finish()}>Daugiau nerodyti</button>
         <button className="btn small coach-next" onClick={() => coach.next()}>Gerai</button>
-      </div>
+      </div>}
     </div>
   );
 }

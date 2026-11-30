@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState } from "react";
 
-export const PORTRAIT_PHONE = "(max-width: 600px) and (orientation: portrait)";
-export const SIDEWAYS_PHONE = "(max-height: 520px) and (orientation: landscape)";
+import { PORTRAIT_PHONE, SIDEWAYS_PHONE } from "../game/kit/miniGameFeel";
+export { PORTRAIT_PHONE, SIDEWAYS_PHONE };
 
 export function useScreen() {
   const read = () => ({

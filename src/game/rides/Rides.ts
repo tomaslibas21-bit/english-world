@@ -1,24 +1,33 @@
+import { steeringHands } from "./handPose";
 // What one can drive in the town: convertibles parked at the curb with their owners lounging in them, and a small
 // boat at the pier (world/rides.ts says which and where). Walk up and take one: the owners hop out with a laugh and a
 // word and stand by; drive off; get out anywhere and the car stays there; after a while its owners stroll back to it,
 // and once nobody is looking it is back at its curb with them in it. Nobody is ever pulled out, pushed or run over:
 // people step out of a car's way, and it stops by itself short of anyone ahead (drive.ts).
+import { clearIslandCoast, islandGroundY, jettyStop, type IslandPlan } from "../world/island";
 import * as THREE from "three";
 import { createCharacter, addFarVersion, type GameCharacter } from "../characters";
 import { STYLED, vertexColorMaterial } from "../style";
 import { Chatter, walkerLook, type Ambient } from "../ambient";
-import { Colliders, rand } from "../world/util";
+import { Colliders, colourMerge, rand } from "../world/util";
 import { WORLD } from "../world/layout";
+import { carHasRoof, carLedges, carModelEntry, carTop, spinCarWheels, type CarModelName, type CarPlacement } from "../world/carModels";
+import { TOE, type Piece } from "../ledges";
 import type { NavGrid } from "../nav";
 import type { RidesPlan, CarSpot, BoatSpot } from "../world/rides";
 import { countPlay } from "../../state/playStats";
 import { RIDE_OWNERS, RIDE_SHOUTS, type RideOwner, type RideLine } from "../../content/rides";
 import { rideVoice, shoutVoice } from "../../content/voices";
 import { BAY, DECKS, SEA_LEVEL, SHORE, bayHold, floorY, waterY } from "../water";
-import { Drivable, Motion, CAR, BOAT, BAY_EDGE, CAR_REACH, aheadIn, aheadOnArc, bayTurn, pushOutOfBox, shoreSpeed, type Controls } from "./drive";
-import { townAsphalt, townGround } from "./ground";
+import { Drivable, Motion, CAR, BOAT, BAY_EDGE, CAR_REACH, aheadIn, aheadOnArc, bayTurn, pushOutOfBox, shoreSpeed, type BodyCircle, type Controls, type MotionImpact } from "./drive";
+import type { RoadEdge } from "../../content/road";
+import { exitCoordinates, exitHeight, onExitAsphalt, frameFor } from "../world/roadExit";
+import { settleRoadExit, townAsphalt, townGround } from "./ground";
 import { convertibleGeometry, motorboatGeometry, motorboatWaterMask, buoysGeometry, CAR_SEATS, BOAT_SEATS } from "./shapes";
+import type { TownBoat } from "../world/boatRide";
 import { Skids } from "./skids";
+import { Crashes, type CrashSound, type CrashTarget } from "./crash";
+import type { CarWaterHost, CarWaterRecovery } from "./carWaterRecovery";
 
 export interface RideHost {
   cam: THREE.PerspectiveCamera;
@@ -35,10 +44,17 @@ export interface RideHost {
   say(line: RideLine, voice: string | null, female: boolean, ch: GameCharacter): void;
   /** A wheel over a kerb or a speed bump (`k` 0–1: how hard). */
   thud(k: number): void;
+  crashSound?(sound: CrashSound, k: number): void;
+  carImpact?(target: Exclude<CrashTarget, "town">): void;
+  allowsCrashes?(): boolean;
+  /** Whether the current mode can show driving hints. */
+  allowsHints?(): boolean;
   /** The car has pushed at something for a while and gets nowhere: a word about backing up. */
   stuck(): void;
   /** The boat lies with its bow on the shallows and is still being driven at the beach: a word about backing off. */
   aground(): void;
+  openRoad?(car: Ride, controls: Controls): { speedLimit: number; exit: RoadEdge } | undefined;
+  openSea?(ride: Ride): boolean;
   /** It has stood a while behind someone who is not going anywhere: a word about going round them. */
   waiting(): void;
   /** Wedged, it has been set free: it glides to a clear place beside it (a word about it, once). */
@@ -73,8 +89,12 @@ interface Owner {
 
 export interface Ride {
   id: string; kind: "car" | "boat";
+  model?: CarModelName;
+  parked?: () => void;
+  townBoat?: TownBoat;
+  crashParking?: { visual(): THREE.Mesh | undefined; solo(): boolean; take(): void; untake(): void };
   home: { x: number; z: number; rot: number };
-  mesh: THREE.Mesh;
+  mesh: THREE.Object3D;
   m: Motion;
   owners: Owner[];
   chat: Chatter | null;
@@ -90,7 +110,12 @@ export interface Ride {
   sus: { y: number; vy: number; p: number; vp: number; road: boolean[]; side: number[][] };
 }
 
+let carWaterModule: Promise<typeof import("./carWaterRecovery")> | undefined;
+const _waterFrom = { x: 0, z: 0, heading: 0 };
 const HOP = 0.55;
+/** How high the hop into a closed car and out of it goes: a step through its door (over a convertible's door and a
+ *  boat's side it is a jump). */
+const DOOR_HOP = 0.2;
 /** Beyond this (m) from the player, the people sitting in a parked convertible hold their pose. */
 const STILL = 26;
 /** Beyond this (m) from the camera they are drawn in their far version (fewer triangles, the same bones). */
@@ -128,14 +153,50 @@ const _frustum = new THREE.Frustum(), _pv = new THREE.Matrix4(), _ball = new THR
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const ease = (k: number) => k * k * (3 - 2 * k);
 
+const carModels = new Map([["convertible", convertibleGeometry]]);
+type CarBox = Ambient["rideBoxes"][number];
+
+function parkedKeyGeometry() {
+  const gold = "#ffda72";
+  return colourMerge([
+    [new THREE.CircleGeometry(0.39, 24), "#24515a"],
+    [new THREE.TorusGeometry(0.366, 0.017, 5, 24).translate(0, 0, 0.016), "#fff1c8"],
+    [new THREE.TorusGeometry(0.091, 0.033, 6, 14).translate(-0.126, -0.088, 0.032), gold],
+    [new THREE.BoxGeometry(0.32, 0.055, 0.03).rotateZ(0.59).translate(0.074, 0.040, 0.032), gold],
+    [new THREE.BoxGeometry(0.061, 0.115, 0.03).rotateZ(0.59).translate(0.184, 0.046, 0.032), gold],
+    [new THREE.BoxGeometry(0.052, 0.09, 0.03).rotateZ(0.59).translate(0.088, -0.004, 0.032), gold],
+  ]);
+}
+
 export class Rides {
   group = new THREE.Group();
   readonly list: Ride[] = [];
+  private readonly modeCars = new Map<Ride, CarBox & { surfaces: Piece[] }>();
+  // Clearance keeps this array by reference after the first eligible boarding.
+  declare private waterFleet?: Ride[];
+  private readonly convertibleTops = new WeakMap<Ride, { x: number; z: number; heading: number; pieces: Piece[] }>();
+  private readonly surfaceCars = new WeakMap<Piece, Ride>();
+  private readonly parkingKeys: THREE.InstancedMesh;
+  private readonly crashEffects: Crashes;
+  readonly crashes: Crashes["inspect"];
+  private readonly impact: MotionImpact = { into: 0, nx: 0, nz: 0, x: 0, z: 0, circle: 0 };
+  private readonly contacts = Array.from({ length: 3 }, () => ({
+    target: null as CrashTarget | null, push: 0, dx: 0, dz: 0, x: 0, z: 0,
+  }));
+  private readonly trafficPush = { x: 0, z: 0, dx: 0, dz: 0 };
+  private settlingCar!: Ride;
+  private reportCrash = false;
+  private readonly vehicleMaterial = STYLED ? vertexColorMaterial("prop") : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   /** Where a car may be (anywhere in the town that is open and dry) and where the asphalt is (the streets, the lots). */
   readonly drivable: Drivable;
   readonly asphalt: Drivable;
   private bumps: [number, number, number, number][];
   private shoutT = 2;
+  water?: CarWaterRecovery;
+  private waterRequest = 0;
+  private waterDisposed = false;
+  private waterDebug?: () => unknown;
+  private waterSettle = false;
   private onStreet = (x: number, z: number) => this.asphalt.has(x, z);
   private stuckT = 0;
   private stuckTold = false;
@@ -170,26 +231,32 @@ export class Rides {
   private fromRot = 0;
   /** Asked to get out while still rolling: it brakes first. */
   private wantOut = false;
+  /** The player's figure is hidden in a closed car (and shown again by this class only). */
+  private hidRider = false;
   private sprayT = 0;
   private learner = new THREE.Vector3(0, -99, 0);
   private r = rand(9090);
   /** Called when the player is on their feet (or in the water) again, where and facing which way. */
   onLeft: ((x: number, y: number, z: number, rot: number) => void) | null = null;
+  onIslandBoatReleased?: (id: string) => void;
   /** Called when there is nowhere to get out. */
   onStuck: (() => void) | null = null;
 
-  constructor(readonly host: RideHost, plan: RidesPlan, boats: THREE.Object3D[]) {
+  constructor(readonly host: RideHost, private readonly plan: RidesPlan & { island?: IslandPlan }, boats: THREE.Object3D[]) {
     this.group.name = "rides";
+    this.crashEffects = new Crashes(host, this.group, () => this.riding);
+    this.crashes = this.crashEffects.inspect;
     this.drivable = townGround();
     this.asphalt = townAsphalt(plan.lots);
     this.bumps = plan.bumps;
-    const mat = STYLED ? vertexColorMaterial("prop") : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-    plan.cars.forEach((spot, i) => this.addCar(spot, i, mat));
+    const mat = this.vehicleMaterial;
+    plan.cars.forEach((spot, i) => this.addCar(spot, i));
     plan.boats.forEach((spot, i) => this.addBoat(spot, i, mat));
     // the sea's own ground plan, for a boat: the pier's decks, the boats lying at anchor, the rocks
     for (const d of DECKS) if (d.z0 < SHORE.limit) this.sea.boxes.push({ minX: d.x0, maxX: d.x1, minZ: d.z0, maxZ: d.z1 });
     const hull = new THREE.Box3();
     for (const o of boats) {
+      if (o.userData.rideBoat) { this.addTownBoat(o, o.userData.rideBoat); continue; }
       hull.setFromObject(o);
       const cx = (hull.min.x + hull.max.x) / 2, cz = (hull.min.z + hull.max.z) / 2, rot = o.rotation.y;
       for (const k of [-1.6, 0, 1.6]) this.sea.addCircle(cx + Math.sin(rot) * k, cz + Math.cos(rot) * k, 1.25);
@@ -213,8 +280,75 @@ export class Rides {
     this.marks.count = 0;
     this.marks.frustumCulled = false;
     this.group.add(this.marks);
+    this.parkingKeys = new THREE.InstancedMesh(parkedKeyGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), 24);
+    this.parkingKeys.name = "parked-car-keys";
+    this.parkingKeys.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.parkingKeys.visible = false;
+    this.parkingKeys.count = 0;
+    this.parkingKeys.frustumCulled = false;
+    this.parkingKeys.renderOrder = 4;
+    this.group.add(this.parkingKeys);
     this.group.add(this.skids.mesh);
-    host.ambient.rideBoxes = this.boxes;
+    host.ambient.rideBoxes = [...this.boxes];
+    if (host.nav) host.nav.dynamicObstacles = () => this.modeCars.values();
+  }
+
+  townCar(r: Ride) {
+    return r.kind === "car" && (this.list.includes(r) || !!r.parked && this.modeCars.has(r));
+  }
+
+  prefetchWater(r: Ride, adapter: Pick<CarWaterHost, "eligible" | "foot" | "fade" | "clearFade" | "drops" | "splash" | "wash" | "save"> & {
+    arrest(): void;
+    snap(): void;
+    peopleClear: ConstructorParameters<typeof import("./carWaterRecovery").CarWaterClearance>[0]["peopleClear"];
+  }) {
+    if (this.waterDisposed) return;
+    const request = ++this.waterRequest;
+    if (this.water) { this.water.begin(r); return; }
+    const pending = carWaterModule ??= import("./carWaterRecovery");
+    void pending.then(({ CarWaterRecovery, CarWaterClearance, carWaterSurface }) => {
+      if (request !== this.waterRequest || this.waterDisposed || this.riding !== r || !adapter.eligible(r)) return;
+      const parked = this.waterFleet ??= [...this.modeCars.keys()];
+      this.water = new CarWaterRecovery(this.plan.carWater, {
+        ...adapter,
+        eligible: (ride) => (!this.riding || this.riding === ride) && adapter.eligible(ride),
+        driver: (ride) => this.riding === ride,
+        effectRoot: this.group,
+        clearance: new CarWaterClearance({
+          colliders: this.host.colliders, dry: this.drivable, ambient: this.host.ambient, rides: this.list,
+          parked, fixedHulls: this.sea.circles,
+          peopleClear: adapter.peopleClear,
+        }),
+        reserve: (boxes) => { this.host.ambient.waterReservations = boxes; },
+        arrest: (ride) => {
+          this.stopForWater(ride);
+          adapter.arrest();
+        },
+        place: (ride, handback, snap, time) => {
+          this.now = time;
+          this.placeWaterCar(ride, handback);
+          if (snap) adapter.snap();
+        },
+        detach: (ride, foot) => this.finishLeave(ride, foot.x, foot.y, foot.z, foot.rot, true),
+      });
+      this.water.begin(r);
+      if (import.meta.env.DEV) {
+        const surface = (x: number, z: number, time = this.now) => carWaterSurface(x, z, time);
+        const debug = this.waterDebug = () => ({ ...this.water?.inspect(), motorRevs: this.revs, surface });
+        Object.assign(window, { __carWater: debug });
+      }
+    }).catch(() => { if (carWaterModule === pending) carWaterModule = undefined; });
+  }
+
+  disposeWater() {
+    this.waterDisposed = true;
+    this.waterRequest++;
+    this.water?.dispose();
+    this.water = undefined;
+    this.waterFleet = undefined;
+    if (import.meta.env.DEV && (window as Window & { __carWater?: unknown }).__carWater === this.waterDebug) {
+      delete (window as Window & { __carWater?: unknown }).__carWater;
+    }
   }
 
   /** For the round map: what one can take and where it is (the one being driven is the player's own arrow). */
@@ -225,20 +359,109 @@ export class Rides {
   /** The marks over the boats. */
   private marks: THREE.InstancedMesh;
   /** The buoys along the bay's edge. */
-  private buoys: THREE.Mesh;
+  readonly buoys: THREE.Mesh;
 
   /** The cars' ground plans as they stand now (the passers-by step round them, the traffic stops behind them). */
-  readonly boxes: { x: number; z: number; heading: number; hl: number; hw: number }[] = [];
+  readonly boxes: CarBox[] = [];
 
-  private addCar(spot: CarSpot, i: number, mat: THREE.Material) {
-    const mesh = new THREE.Mesh(convertibleGeometry(spot.paint, spot.inside), mat);
+  /** Mode cars use the same physics and remain world obstacles, outside the public list of town rides. */
+  createModeCar(spot: CarPlacement & { id: string; speedLimit?: number; reverseLimit?: number }, root: THREE.Group, parked?: () => void): Ride {
+    const { width, length } = carModelEntry(spot.model).collisionBox;
+    const car = this.makeCar({ ...spot, paint: spot.color }, parked ? "parked-car-" : "mode-car-", root, { half: length / 2, wide: width / 2 }, !parked);
+    car.model = spot.model;
+    car.parked = parked;
+    const box = { ...this.carBox(car), modeCar: true, surfaces: carLedges(spot.model, spot.x, spot.z, spot.rot) };
+    if (parked) for (const piece of box.surfaces) this.surfaceCars.set(piece, car);
+    this.modeCars.set(car, box);
+    this.waterFleet?.push(car);
+    this.host.ambient.rideBoxes.push(box);
+    this.place(car, 0, 0);
+    this.water?.fleetChanged();
+    return car;
+  }
+
+  removeModeCar(car: Ride) {
+    const box = this.modeCars.get(car);
+    if (!box) return;
+    if (this.water?.owns(car)) this.water.transfer();
+    else this.water?.cancelEffects(car);
+    this.crashEffects.heal(car);
+    this.modeCars.delete(car);
+    const fleet = this.waterFleet;
+    if (fleet) {
+      const index = fleet.indexOf(car);
+      if (index >= 0) fleet.splice(index, 1);
+    }
+    const traffic = this.host.ambient.rideBoxes;
+    const index = traffic.indexOf(box);
+    if (index >= 0) traffic.splice(index, 1);
+    car.mesh.removeFromParent();
+    this.water?.fleetChanged();
+  }
+
+  modeCarPieces(x: number, z: number): Piece[] {
+    const pieces: Piece[] = [];
+    for (const [car, box] of this.modeCars) {
+      if (car !== this.riding && !this.water?.owns(car) && Math.abs(car.m.x - x) < 5 && Math.abs(car.m.z - z) < 5) pieces.push(...box.surfaces);
+    }
+    return pieces;
+  }
+
+  private convertiblePieces(car: Ride) {
+    const { x, z, heading } = car.m;
+    let tops = this.convertibleTops.get(car);
+    if (!tops || tops.x !== x || tops.z !== z || tops.heading !== heading) {
+      const pieces = [carTop(x, z, heading, -1.22, 0.72, 1.7, 0.46),
+        carTop(x, z, heading, 0.72, 2.12, 1.9, 0.89), carTop(x, z, heading, -2.11, -1.22, 1.9, 0.91)];
+      tops = { x, z, heading, pieces };
+      for (const piece of pieces) this.surfaceCars.set(piece, car);
+      this.convertibleTops.set(car, tops);
+    }
+    return tops.pieces;
+  }
+
+  townCarPieces(x: number, z: number) {
+    const pieces = this.modeCarPieces(x, z);
+    for (const car of this.list) {
+      if (car.kind !== "car" || car === this.riding || this.water?.owns(car) || Math.abs(car.m.x - x) >= 5 || Math.abs(car.m.z - z) >= 5) continue;
+      pieces.push(...this.convertiblePieces(car));
+    }
+    return pieces;
+  }
+
+  carUnder(piece: Piece) { return this.surfaceCars.get(piece); }
+
+  freeParkingAt(car: Ride, x: number, z: number) {
+    return !this.host.colliders.blocked(x, z, car.m.spec.wide + 0.25) && !this.otherCarNear(car, x, z, car.m.spec.half + 0.3);
+  }
+
+  private carBox({ m }: Ride): CarBox {
+    return { x: m.x, z: m.z, heading: m.heading, hl: m.spec.half, hw: m.spec.wide };
+  }
+
+  private makeCar(spot: Omit<CarSpot, "people"> & { reverseLimit?: number }, prefix: string, root?: THREE.Group, size = { half: CAR.half, wide: CAR.wide }, blockNav = true): Ride {
+    const geometry = carModels.get(spot.model ?? "convertible") ?? convertibleGeometry;
+    const mesh = root ?? new THREE.Mesh(geometry(spot.paint, spot.inside), this.vehicleMaterial);
     mesh.castShadow = true;
     mesh.rotation.order = "YXZ";
-    mesh.name = "ride-car-" + spot.id;
+    mesh.name = prefix + spot.id;
     this.group.add(mesh);
-    const m = new Motion(CAR, "car");
+    const spec = spot.speedLimit
+      ? { ...CAR, ...size, max: spot.speedLimit, town: spot.speedLimit, back: spot.reverseLimit ?? spot.speedLimit }
+      : { ...CAR, ...size };
+    const m = new Motion(spec, "car");
     m.set(spot.x, spot.z, spot.rot);
-    const ride: Ride = { id: spot.id, kind: "car", home: { x: spot.x, z: spot.z, rot: spot.rot }, mesh, m, owners: [], chat: null, awayT: 0, thanked: true, phase: 0, sus: this.springs(), tint: spot.paint };
+    // Passers-by plan their walks around the parked car.
+    const nav = this.host.nav;
+    if (blockNav) for (let u = -spec.half; u <= spec.half + 1e-6; u += nav.cell * 0.5) for (let w = -spec.wide; w <= spec.wide + 1e-6; w += nav.cell * 0.5) {
+      const c = nav.idx(spot.x + u * Math.sin(spot.rot) + w * Math.cos(spot.rot), spot.z + u * Math.cos(spot.rot) - w * Math.sin(spot.rot));
+      if (c >= 0) nav.blocked[c] = 1;
+    }
+    return { id: spot.id, kind: "car", home: { x: spot.x, z: spot.z, rot: spot.rot }, mesh, m, owners: [], chat: null, awayT: 0, thanked: true, phase: 0, sus: this.springs(), tint: spot.paint };
+  }
+
+  private addCar(spot: CarSpot, i: number) {
+    const ride = this.makeCar(spot, "ride-car-");
     const cast = RIDE_OWNERS[spot.id] ?? [], n = Math.min(cast.length, this.host.quality === "low" ? 1 : spot.people), r = rand(9100 + i * 7);
     for (let k = 0; k < n; k++) {
       const who = cast[k], female = who.female, look = walkerLook(female, r);
@@ -257,13 +480,7 @@ export class Rides {
     }
     if (ride.owners.length === 2) ride.chat = new Chatter(ride.owners[0].ch, ride.owners[1].ch, r);
     this.list.push(ride);
-    this.boxes.push({ x: spot.x, z: spot.z, heading: spot.rot, hl: CAR.half, hw: CAR.wide });
-    // the passers-by plan their walks round where it is parked
-    const nav = this.host.nav;
-    for (let u = -CAR.half; u <= CAR.half + 1e-6; u += nav.cell * 0.5) for (let w = -CAR.wide; w <= CAR.wide + 1e-6; w += nav.cell * 0.5) {
-      const c = nav.idx(spot.x + u * Math.sin(spot.rot) + w * Math.cos(spot.rot), spot.z + u * Math.cos(spot.rot) - w * Math.sin(spot.rot));
-      if (c >= 0) nav.blocked[c] = 1;
-    }
+    this.boxes.push(this.carBox(ride));
     this.place(ride, 0, 0);
   }
 
@@ -276,7 +493,62 @@ export class Rides {
     this.group.add(mesh);
     const m = new Motion(BOAT, "boat");
     m.set(spot.x, spot.z, spot.rot);
-    this.list.push({ id: spot.id, kind: "boat", home: { x: spot.x, z: spot.z, rot: spot.rot }, mesh, m, owners: [], chat: null, awayT: 0, thanked: true, phase: i * 2.1 + 0.7, sus: this.springs(), tint: spot.stripe });
+    const ride: Ride = { id: spot.id, kind: "boat", home: { x: spot.x, z: spot.z, rot: spot.rot }, mesh, m, owners: [], chat: null,
+      awayT: 0, thanked: true, phase: i * 2.1 + 0.7, sus: this.springs(), tint: spot.stripe };
+    this.list.push(ride);
+    this.place(ride, 0, 0);
+  }
+
+  private addTownBoat(mesh: THREE.Object3D, townBoat: TownBoat) {
+    const { id, tint, half, wide } = townBoat;
+    const { x, z } = mesh.position, rot = mesh.rotation.y;
+    const phase = mesh.userData.boat.phase;
+    delete mesh.userData.boat;
+    mesh.rotation.order = "YXZ";
+    this.group.add(mesh);
+    const m = new Motion({ ...BOAT, half, wide }, "boat");
+    m.set(x, z, rot);
+    this.list.push({ id, kind: "boat", home: { x, z, rot }, mesh, m, owners: [], chat: null,
+      awayT: 0, thanked: true, phase, sus: this.springs(), tint, townBoat });
+  }
+
+  private boatSeat(r: Pick<Ride, "mesh" | "townBoat">, out: THREE.Vector3, hull = r.mesh) {
+    if (r.townBoat) return hull.localToWorld(out.set(r.townBoat.helm[0], r.townBoat.deck, r.townBoat.helm[1]));
+    const [x, z] = BOAT_SEATS.helm, heading = hull.rotation.y;
+    const sin = Math.sin(heading), cos = Math.cos(heading);
+    return out.set(hull.position.x + x * cos + z * sin, hull.position.y + BOAT_SEATS.floor, hull.position.z - x * sin + z * cos);
+  }
+
+  /** Sample the settled hull and helm without moving the town ride. */
+  sampleBoatReturn(r: Pick<Ride, "mesh" | "townBoat" | "phase">, { x, z, rot }: Ride["home"], speed: number, time: number,
+    hull: THREE.Object3D, rider: THREE.Object3D) {
+    this.poseBoat(r, hull, x, z, rot, speed, time, 0, 0, 0);
+    this.boatSeat(r, rider.position, hull);
+    rider.rotation.set(0, rot, 0);
+  }
+
+  resetBoatReturn(r: Ride, position: Ride["home"], speed: number) {
+    this.resetPosition(r, position);
+    r.m.speed = speed;
+    this.roll = 0;
+    this.trail.length = 0;
+  }
+
+  restoreBoat(r: Ride, time: number) {
+    if (r.kind !== "boat" || !this.board(r, false)) return false;
+    this.placeRiderInSeat(r);
+    this.syncBoatRider(r, time);
+    return true;
+  }
+
+  syncBoatRider(r: Ride, time: number) {
+    this.place(r, 0, time);
+    const player = this.host.player;
+    this.boatSeat(r, player.root.position);
+    player.root.rotation.set(0, r.m.heading, 0);
+    player.steer = r.m.steer;
+    player.update(0);
+    steeringHands(player, r.mesh, "boat", r.m.steer);
   }
 
   // ---------------------------------------------------------------------------------------------- places
@@ -304,12 +576,30 @@ export class Rides {
     return Math.hypot(Math.max(0, u), Math.max(0, w));
   }
 
+  private *solidVehicles() {
+    yield* this.list;
+    yield* this.modeCars.keys();
+  }
+
+  private otherCarNear(ride: Ride, x: number, z: number, distance: number) {
+    for (const car of this.solidVehicles()) {
+      if (car !== ride && car.kind === "car" && this.reach(car, x, z) < distance) return true;
+    }
+    return false;
+  }
+
+  find(id: string): Ride | undefined {
+    return this.list.find((ride) => ride.id === id)
+      ?? [...this.modeCars.keys()].find((ride) => !!ride.parked && ride.id === id);
+  }
+
   /** The ride near enough to get into from (x, z), if any: a car from the street, a boat from the pier's boards or
    *  the water beside it. */
   near(x: number, z: number): Ride | null {
-    if (this.riding) return null;
+    if (this.riding || this.water?.suppressInput) return null;
     let best: Ride | null = null, bd = Infinity;
-    for (const r of this.list) {
+    for (const r of this.solidVehicles()) {
+      if (this.modeCars.has(r) && !r.parked) continue;
       // (not while its people are on their way out of it or back into it)
       if (r.owners.some((o) => o.state === "hop-out" || o.state === "hop-in")) continue;
       const d = this.reach(r, x, z);
@@ -320,6 +610,27 @@ export class Rides {
 
   /** The seat's height over the ground or the keel, where the player's and the owners' feet are put. */
   private seatY(r: Ride) { return r.mesh.position.y + (r.kind === "car" ? CAR_SEATS.floor : BOAT_SEATS.floor); }
+
+  /** A car with a roof over its seats (a parked car's or the taxi's model: carModels.ts `roof`): whoever sits in it is
+   *  out of sight. A convertible's and a boat's people sit in the open. */
+  roofed(r: Ride) { return r.kind === "car" && carHasRoof(r.model); }
+
+  /** The player's figure while they sit under a roof: hidden (it would stick out through it), and back at once when
+   *  they are out. */
+  private hideRider(hidden: boolean) {
+    if (hidden) { this.host.player.root.visible = false; this.hidRider = true; }
+    else if (this.hidRider) { this.host.player.root.visible = true; this.hidRider = false; }
+  }
+
+  /** Just outside a car's body, at its side (or end) nearest (x, z): where one steps in through a door, or out. */
+  private door(r: Ride, x: number, z: number, out: THREE.Vector3) {
+    const s = Math.sin(r.m.heading), c = Math.cos(r.m.heading), dx = x - r.m.x, dz = z - r.m.z;
+    const { half, wide } = r.m.spec, across = dx * c - dz * s, along = dx * s + dz * c;
+    if (Math.abs(across) - wide >= Math.abs(along) - half) {
+      return this.at(r, (Math.sign(across) || 1) * (wide + 0.08), Math.max(-1.2, Math.min(0.5, along)), out, this.seatY(r));
+    }
+    return this.at(r, Math.max(-wide + 0.25, Math.min(wide - 0.25, across)), (Math.sign(along) || 1) * (half + 0.08), out, this.seatY(r));
+  }
 
   private seatOwner(r: Ride, o: Owner) {
     const ch = o.ch;
@@ -335,11 +646,12 @@ export class Rides {
   // ------------------------------------------------------------------------------------- getting in and out
 
   /** The player takes `r`: its people hop out on the curb's side with a word, and the player hops in. */
-  board(r: Ride) {
-    if (this.riding) return false;
+  board(r: Ride, count = true) {
+    if (this.riding || this.water?.suppressInput) return false;
     const p = this.host.player.root.position;
     this.riding = r;
-    countPlay("rides", r.kind);
+    r.parked?.();
+    if (count && (!this.modeCars.has(r) || r.parked)) countPlay("rides", r.kind);
     this.phase = "in";
     this.phaseT = 0;
     this.wantOut = false;
@@ -347,6 +659,7 @@ export class Rides {
     this.from.copy(p);
     this.fromRot = this.host.player.root.rotation.y;
     r.awayT = 0;
+    this.releaseIslandBoat(r);
     r.thanked = false;
     let said = false;
     r.chat?.hold(6);
@@ -382,8 +695,11 @@ export class Rides {
   leave(): boolean {
     const r = this.riding;
     if (!r || this.phase !== "on") return false;
+    if (r.kind === "car" && this.water?.requestExit(r, this.carExit(r), this.now)) return true;
     if (Math.abs(r.m.speed) > 1.2) { this.wantOut = true; return true; }
-    const spot = r.kind === "car" ? this.carExit(r) : this.boatExit(r);
+    const dock = r.kind === "boat" ? this.atIslandJetty(r) : null;
+    const spot = dock ? _v.set(dock.x, dock.y, dock.z) : r.kind === "car" ? this.carExit(r) : this.boatExit(r);
+    if (dock) this.islandMoorings.add(r.id);
     if (!spot) { this.onStuck?.(); return false; }
     this.wantOut = false;
     r.m.speed = 0; r.m.bump = 0; r.m.steer = 0;
@@ -394,17 +710,22 @@ export class Rides {
     const ch = this.host.player;
     ch.busy = null; ch.recline = 0; ch.steer = 0;
     ch.setAnim("idle");
+    // (out of a closed car through the door on the way out: in sight again at once, beside it)
+    if (this.roofed(r)) {
+      ch.root.position.copy(this.door(r, this.to.x, this.to.z, this.from));
+      this.hideRider(false);
+    }
     return true;
   }
 
   /** Where the driver steps out to: their own side first, then the other, then the ends. */
-  private carExit(r: Ride): THREE.Vector3 | null {
+  carExit(r: Ride): THREE.Vector3 | null {
     const col = this.host.colliders;
     for (const [x, z] of [[1.8, -0.3], [-1.8, -0.3], [1.8, 0.9], [-1.8, 0.9], [1.8, -1.4], [-1.8, -1.4], [0, -3.1], [0, 3.1]]) {
       this.at(r, x, z, _v);
       if (_v.x < WORLD.minX + 1 || _v.x > WORLD.maxX - 1 || _v.z > WORLD.maxZ - 1 || _v.z < SHORE.limit) continue;
       if (col.blocked(_v.x, _v.z, 0.42)) continue;
-      if (this.list.some((o) => o !== r && o.kind === "car" && this.reach(o, _v.x, _v.z) < 0.45)) continue;
+      if (this.otherCarNear(r, _v.x, _v.z, 0.45)) continue;
       if (this.list.some((o) => o.owners.some((q) => q.state !== "in" && Math.hypot(q.ch.root.position.x - _v.x, q.ch.root.position.z - _v.z) < 0.8))) continue;
       return _v.setY(floorY(_v.x, _v.z));
     }
@@ -426,7 +747,7 @@ export class Rides {
     const m = r.m, col = this.host.colliders;
     let best: THREE.Vector3 | null = null, bd = 3.3;
     for (const d of DECKS) {
-      if (d.y === undefined || d.z0 > SHORE.limit) continue;
+      if (d === this.plan.island?.jetty || d.y === undefined || d.z0 > SHORE.limit) continue;
       const x = Math.max(d.x0 + 0.7, Math.min(m.x, d.x1 - 0.7)), z = Math.max(d.z0 + 0.7, Math.min(m.z, d.z1 - 0.7));
       const dist = this.reach(r, x, z);
       if (dist < bd && !col.blocked(x, z, 0.4)) { bd = dist; best = _v.set(x, d.y, z); }
@@ -434,7 +755,8 @@ export class Rides {
     if (best) return best;
     // in the shallows: over the side nearest the beach, onto one's feet in the water (or onto the sand, run right in)
     let land: THREE.Vector3 | null = null, lz = -Infinity;
-    for (const [x, z] of [[1.75, -0.4], [-1.75, -0.4], [1.75, 0.9], [-1.75, 0.9], [0, -3.2], [0, 3.2]]) {
+    const side = m.spec.wide + 0.9, end = m.spec.half + 1;
+    for (const [x, z] of [[side, -0.4], [-side, -0.4], [side, 0.9], [-side, 0.9], [0, -end], [0, end]]) {
       this.at(r, x, z, _w);
       if (_w.z < SHORE.limit + 0.3 || _w.z <= lz || this.solid(_w.x, _w.z, 0.4) || this.list.some((o) => o !== r && this.reach(o, _w.x, _w.z) < 0.5)) continue;
       lz = _w.z; land = _v.set(_w.x, floorY(_w.x, _w.z), _w.z);
@@ -444,63 +766,180 @@ export class Rides {
       const x = m.x, z = SHORE.limit + 0.4;
       if (!this.solid(x, z, 0.4)) return _v.set(x, floorY(x, z), z);
     }
-    this.at(r, 1.75, -0.4, _v);
+    this.at(r, side, -0.4, _v);
+    const island = this.plan.island;
+    if (island) clearIslandCoast(island, _v, 0.45);
     return _v.setY(floorY(_v.x, _v.z));
+  }
+
+  private islandMoorings = new Set<string>();
+
+  private releaseIslandBoat(r: Ride) {
+    if (this.islandMoorings.delete(r.id)) this.onIslandBoatReleased?.(r.id);
+  }
+
+  private atIslandJetty(r: Ride) {
+    const d = this.plan.island?.jetty;
+    if (!d) return null;
+    const stop = jettyStop(d, r.m.x, r.m.z, (x, z) => this.reach(r, x, z));
+    return stop && !this.host.colliders.blocked(stop.x, stop.z, 0.4, true) ? stop : null;
+  }
+
+  islandBoat() {
+    let boat: Ride | undefined;
+    for (const id of this.islandMoorings) boat = this.find(id);
+    return boat && { id: boat.id, x: boat.m.x, z: boat.m.z, rot: boat.m.heading };
+  }
+
+  restoreIslandBoat(saved?: NonNullable<ReturnType<Rides["islandBoat"]>>) {
+    const island = this.plan.island;
+    if (!island || this.islandMoorings.size) return;
+    const savedBoat = this.list.find((r) => r.kind === "boat" && r.id === saved?.id);
+    const boat = savedBoat ?? this.list.find((r) => r.kind === "boat");
+    if (!boat || boat === this.riding) return;
+    const position = savedBoat && saved && [saved.x, saved.z, saved.rot].every(Number.isFinite) ? saved : island.berth;
+    this.resetPosition(boat, position);
+    if (position !== island.berth && !this.atIslandJetty(boat)) this.resetPosition(boat, island.berth);
+    this.islandMoorings.add(boat.id);
+  }
+
+  /** A dry boarding point for the nearest boat that can be reached on foot. */
+  boatApproach(x: number, z: number) {
+    const nav = this.host.nav;
+    let best: { x: number; z: number; id: string } | null = null, d = Infinity;
+    for (const r of this.list) {
+      if (r.kind !== "boat" || this.islandMoorings.has(r.id)) continue;
+      const boatDist = Math.hypot(r.m.x - x, r.m.z - z);
+      if (boatDist >= d) continue;
+      let step: { x: number; z: number; id: string } | null = null, near = Infinity;
+      for (let dx = -5; dx <= 5; dx++) for (let dz = -5; dz <= 5; dz++) {
+        const i = nav.idx(r.m.x + dx, r.m.z + dz);
+        if (!nav.free(i)) continue;
+        const [cx, cz] = nav.center(i);
+        const island = this.plan.island;
+        if (island && islandGroundY(island, cx, cz) !== undefined) continue;
+        if (this.reach(r, cx, cz) >= BOAT.reach) continue;
+        const dist = Math.hypot(cx - x, cz - z);
+        if (dist < near) { step = { x: cx, z: cz, id: r.id }; near = dist; }
+      }
+      if (step) { best = step; d = boatDist; }
+    }
+    return best;
   }
 
   /** A door, a ride across town, a conversation started from the list: the player is on foot at once, wherever they
    *  are put next, and what they drove goes back to its place. */
-  abandon() {
+  abandon(keep = false) {
     const r = this.riding;
+    const shore = this.water?.owns(r);
+    this.waterRequest++;
+    this.water?.transfer();
     if (!r) return;
+    this.glide = null;
     this.riding = null;
     this.phase = "on";
     this.wantOut = false;
     const ch = this.host.player;
     ch.busy = null; ch.recline = 0; ch.steer = 0; ch.lift = 0; ch.tuck = 0;
     ch.setAnim("idle");
-    this.sendHome(r);
+    this.hideRider(false);
+    // A picker can interrupt the hop onto the jetty after the boat has already moored.
+    if (this.islandMoorings.has(r.id)) return;
+    if (keep || shore || r.parked || r.townBoat) this.resetPosition(r, { x: r.m.x, z: r.m.z, rot: r.m.heading });
+    else this.sendHome(r);
+  }
+
+  resetPosition(r: Ride, { x, z, rot }: Ride["home"]) {
+    if (this.water?.owns(r)) { this.water.transfer(); return; }
+    this.water?.cancelEffects(r);
+    if (r === this.riding) {
+      this.glide = null;
+      this.pushAt = { x, z, h: rot };
+      this.pushT = this.stuckT = this.yieldT = 0;
+    }
+    r.m.set(x, z, rot);
+    r.sus = this.springs();
+    this.place(r, 0, 0);
+    const mode = this.modeCars.get(r);
+    const box = this.boxes[this.list.indexOf(r)];
+    if (mode) this.syncModeBox(mode, r);
+    else if (box && r.kind === "car") this.syncBox(box, r);
+    this.water?.fleetChanged();
+  }
+
+  private stopForWater(r: Ride) {
+    const m = r.m;
+    m.set(m.x, m.z, m.heading);
+    m.top = 0;
+    const sus = r.sus;
+    sus.y = sus.vy = sus.p = sus.vp = 0;
+    this.roll = this.squat = 0;
+    this.glide = null;
+    this.wantOut = false;
+    this.pushT = this.stuckT = this.yieldT = 0;
+    this.pushAt.x = m.x; this.pushAt.z = m.z; this.pushAt.h = m.heading;
+    this.skids.mark(0, 0, 0, 0, 0); this.skids.mark(1, 0, 0, 0, 0);
+  }
+
+  private placeWaterCar(r: Ride, handback: boolean) {
+    if (handback) this.stopForWater(r);
+    this.water?.pose(r, this.now, 0, 0, 0, false);
+    const mode = this.modeCars.get(r), box = mode ?? this.boxes[this.list.indexOf(r)];
+    if (mode && handback) this.syncModeBox(mode, r, true);
+    else if (box) {
+      this.syncBox(box, r);
+      if (handback) this.convertiblePieces(r);
+    }
+    if (this.riding === r && this.phase === "on") this.seatedCar(r);
+  }
+
+  private syncBox(box: CarBox, { m }: Ride) {
+    box.x = m.x;
+    box.z = m.z;
+    box.heading = m.heading;
+  }
+
+  private syncModeBox(box: CarBox & { surfaces: Piece[] }, r: Ride, force = false) {
+    if (r.model && (force || r.m.x !== box.x || r.m.z !== box.z || r.m.heading !== box.heading)) {
+      box.surfaces = carLedges(r.model, r.m.x, r.m.z, r.m.heading);
+      if (r.parked) for (const piece of box.surfaces) this.surfaceCars.set(piece, r);
+    }
+    this.syncBox(box, r);
   }
 
   private sendHome(r: Ride) {
+    this.releaseIslandBoat(r);
     r.m.set(r.home.x, r.home.z, r.home.rot);
     r.awayT = 0;
     r.thanked = true;
     for (const o of r.owners) { this.wake(o); o.state = "in"; o.path = null; this.seatOwner(r, o); }
     this.place(r, 0, 0);
+    const box = this.modeCars.get(r);
+    if (box) this.syncModeBox(box, r);
+    else if (r.kind === "car") this.syncBox(this.boxes[this.list.indexOf(r)], r);
   }
 
   // ------------------------------------------------------------------------------------------------ update
 
+  get waitingForTraffic() { return this.riding !== null && !this.glide && this.yieldT > 2.2; }
+
   /** `c`: the hands (null: nobody may drive now: a panel is open, a call has started). `t`: the town's clock. */
-  update(dt: number, t: number, c: Controls | null) {
+  update(dt: number, t: number, c: Controls | null, shoreFrame = false) {
     const host = this.host, pl = host.player, pp = pl.root.position;
     this.learner.set(pp.x, pp.y + 1.5, pp.z);
-    const r = this.riding;
+    let r = this.riding;
     this.now = t;
     this.skids.update(dt);
-    if (r && this.phase === "on") {
+    if (r && this.phase === "on" && !shoreFrame && !this.water?.returning) {
       const hands: Controls = !c || this.wantOut ? { throttle: 0, steer: 0, brake: true } : c;
       if (r.kind === "car") this.driveCar(r, dt, hands); else this.driveBoat(r, dt, hands);
       if (this.wantOut && r.m.pace < 0.6) { if (!this.leave()) this.wantOut = false; }
+      r = this.riding;
     }
     // what is out of the picture is left out of the scene's walk altogether (a person is some thirty parts to step
     // through each frame, seen or not): a ride and the people in it by one test against the camera's view (as it was a
     // frame ago: generously), but near the player, where its shadow may fall into the picture
-    // the boats' marks: for someone not at a wheel, within 60 m of a boat that lies free
-    {
-      let n = 0;
-      if (!r && host.outdoors()) for (const q of this.list) {
-        if (q.kind !== "boat" || (q.m.x - pp.x) ** 2 + (q.m.z - pp.z) ** 2 > 60 * 60) continue;
-        _mark.makeRotationY(t * 1.6 + q.phase).setPosition(q.m.x, 2.55 + Math.sin(t * 2.2 + q.phase) * 0.13, q.m.z);
-        this.marks.setMatrixAt(n++, _mark);
-      }
-      if (n || this.marks.count) { this.marks.count = n; this.marks.instanceMatrix.needsUpdate = true; }
-      this.marks.visible = n > 0;
-    }
-    // (the buoys only for someone on the water: in the boat or swimming; from the town they are not drawn)
-    this.buoys.visible = pp.z < SHORE.limit + 2 && pp.y < 0.1;
-    if (this.buoys.visible) this.buoys.position.y = SEA_LEVEL + Math.sin(t * 1.1) * 0.035;
+    this.updateBoatMarkers(t);
     const cam = host.cam;
     _frustum.setFromProjectionMatrix(_pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     for (let i = 0; i < this.list.length; i++) {
@@ -510,42 +949,89 @@ export class Rides {
       for (const o of q.owners) o.ch.root.visible = seen || o.state !== "in";
       this.place(q, dt, t);
       this.updateOwners(q, dt);
-      if (q !== r) this.rest(q, dt);
-      if (q.kind === "car") { const b = this.boxes[i]; b.x = q.m.x; b.z = q.m.z; b.heading = q.m.heading; }
+      if (q !== r && !this.water?.owns(q)) this.rest(q, dt);
+      if (q.kind === "car") this.syncBox(this.boxes[i], q);
+    }
+    for (const [car, box] of this.modeCars) {
+      this.place(car, dt, t);
+      if (this.water?.owns(car)) this.syncBox(box, car);
+      else this.syncModeBox(box, car);
     }
     if (!r) return;
     this.phaseT += dt;
     if (this.phase === "in") {
       // (the people in it leave first; then the player's hop into the seat)
       const wait = r.owners.some((o) => o.state === "hop-out") ? 0.4 : 0, k = Math.min(1, Math.max(0, this.phaseT - wait) / HOP);
-      const seat = r.kind === "car" ? CAR_SEATS.driver : BOAT_SEATS.helm;
-      this.at(r, seat[0], seat[1], this.to, this.seatY(r));
-      this.arc(pl, this.from, this.to, k, 0.75);
-      pl.root.rotation.y = this.fromRot + wrap(r.m.heading - this.fromRot) * ease(k);
-      if (k >= 1) {
-        this.phase = "on";
-        pl.lift = 0; pl.tuck = 0;
-        pl.seatY = r.kind === "car" ? CAR_SEATS.seat : BOAT_SEATS.seat;
-        pl.recline = r.kind === "car" ? 0.12 : 0;
-        pl.busy = r.kind === "car" ? "wheel" : "tiller";
-        pl.setAnim("sit");
-      }
+      const roofed = this.roofed(r);
+      // (into a closed car: a step to its door, and out of sight in it; over a convertible's door to the wheel)
+      if (roofed) this.door(r, this.from.x, this.from.z, this.to);
+      else if (r.kind === "car") this.at(r, ...CAR_SEATS.driver, this.to, this.seatY(r));
+      else this.boatSeat(r, this.to);
+      this.arc(pl, this.from, this.to, k, roofed ? DOOR_HOP : 0.75);
+      // (turning to the wheel's heading, or to face the closed car's door)
+      const dx = this.to.x - this.from.x, dz = this.to.z - this.from.z;
+      const face = roofed && dx * dx + dz * dz > 0.01 ? Math.atan2(dx, dz) : r.m.heading;
+      pl.root.rotation.y = this.fromRot + wrap(face - this.fromRot) * ease(k);
+      if (k >= 1) this.placeRiderInSeat(r);
     } else if (this.phase === "on") {
-      const seat = r.kind === "car" ? CAR_SEATS.driver : BOAT_SEATS.helm;
-      this.at(r, seat[0], seat[1], pp, this.seatY(r));
-      pl.root.rotation.set(0, r.m.heading, 0);
-      pl.steer = r.m.steer;
+      if (r.kind === "car") this.seatedCar(r);
+      else {
+        this.boatSeat(r, pp);
+        pl.root.rotation.set(0, r.m.heading, 0);
+        pl.steer = r.m.steer;
+      }
     } else {
       const k = Math.min(1, this.phaseT / HOP);
-      this.arc(pl, this.from, this.to, k, 0.7);
+      this.arc(pl, this.from, this.to, k, this.roofed(r) ? DOOR_HOP : 0.7);
       if (k >= 1) {
-        pl.lift = 0; pl.tuck = 0;
-        this.riding = null;
-        this.phase = "on";
-        r.awayT = 0;
-        this.onLeft?.(this.to.x, this.to.y, this.to.z, Math.atan2(this.to.x - this.from.x, this.to.z - this.from.z));
+        this.finishLeave(r, this.to.x, this.to.y, this.to.z, Math.atan2(this.to.x - this.from.x, this.to.z - this.from.z));
       }
     }
+  }
+
+  private finishLeave(r: Ride, x: number, y: number, z: number, rot: number, drivenByWater = false) {
+    if (this.riding !== r && !(drivenByWater && this.riding === null)) return;
+    if (r.kind === "car" && !drivenByWater) {
+      this.waterRequest++;
+      this.water?.endRide();
+    }
+    const pl = this.host.player;
+    pl.handTargets = undefined; pl.handSurface = undefined;
+    pl.busy = null; pl.recline = 0; pl.steer = 0; pl.lift = 0; pl.tuck = 0;
+    if (pl.anim !== "idle") pl.setAnim("idle");
+    this.hideRider(false);
+    this.riding = null;
+    this.wantOut = false;
+    this.phase = "on";
+    r.awayT = 0;
+    this.onLeft?.(x, y, z, rot);
+  }
+
+  private seatedCar(r: Ride) {
+    const pl = this.host.player, p = pl.root.position, wet = !!this.water?.owns(r);
+    if (this.water?.usesChassis(r)) {
+      r.mesh.updateMatrix();
+      p.set(CAR_SEATS.driver[0], CAR_SEATS.floor, CAR_SEATS.driver[1]).applyMatrix4(r.mesh.matrix);
+      const surface = wet ? waterY(p.x, p.z, this.now) : null;
+      if (surface !== null) p.y = Math.max(p.y, surface + 0.15 - (pl.seatY ?? CAR_SEATS.seat) - pl.height * 0.45);
+      pl.root.rotation.copy(r.mesh.rotation);
+    } else {
+      this.at(r, ...CAR_SEATS.driver, p, this.seatY(r));
+      pl.root.rotation.set(0, r.m.heading, 0);
+    }
+    pl.steer = r.m.steer;
+    if (this.roofed(r)) this.hideRider(true);
+  }
+
+  private placeRiderInSeat(r: Ride) {
+    const pl = this.host.player;
+    this.phase = "on";
+    if (this.roofed(r)) this.hideRider(true);
+    pl.lift = 0; pl.tuck = 0;
+    pl.seatY = r.kind === "car" ? CAR_SEATS.seat : BOAT_SEATS.seat;
+    pl.recline = r.kind === "car" ? 0.12 : 0;
+    pl.busy = r.kind === "car" ? "wheel" : "tiller";
+    pl.setAnim("sit");
   }
 
   /** Someone on their way through the air from `a` to `b` (`k` 0–1), `up` m high at the top, the knees tucked. */
@@ -555,8 +1041,121 @@ export class Rides {
     ch.tuck = Math.sin(Math.PI * k) * 0.8;
   }
 
+  updateBoatMarkers(t: number) {
+    const { host, riding: r } = this, pp = host.player.root.position;
+    // the boats' marks: for someone not at a wheel, within 60 m of a boat that lies free
+    let n = 0;
+    if (!r && host.outdoors()) for (const q of this.list) {
+      if (q.kind !== "boat" || (q.m.x - pp.x) ** 2 + (q.m.z - pp.z) ** 2 > 60 * 60) continue;
+      if (q.townBoat) this.at(q, ...q.townBoat.helm, _w, 2.55 + q.townBoat.deck);
+      else _w.set(q.m.x, 2.55, q.m.z);
+      _w.y += Math.sin(t * 2.2 + q.phase) * 0.13;
+      _mark.makeRotationY(t * 1.6 + q.phase).setPosition(_w);
+      this.marks.setMatrixAt(n++, _mark);
+    }
+    if (n || this.marks.count) { this.marks.count = n; this.marks.instanceMatrix.needsUpdate = true; }
+    this.marks.visible = n > 0;
+    // (the buoys only for someone on the water: in the boat or swimming; from the town they are not drawn)
+    this.buoys.visible = r?.kind === "boat" || (pp.z < SHORE.limit + 2 && pp.y < 0.1);
+    if (this.buoys.visible) this.buoys.position.y = SEA_LEVEL + Math.sin(t * 1.1) * 0.035;
+  }
+
+  updateParkingKeys(time: number, visible: boolean, underfoot?: Piece) {
+    const mesh = this.parkingKeys;
+    const { cam, player } = this.host;
+    const { x, z } = player.root.position;
+    let count = 0;
+    if (visible && !this.riding) {
+      const underPlayer = underfoot && this.carUnder(underfoot);
+      for (const car of this.modeCars.keys()) {
+        const m = car.m;
+        if (car === underPlayer || !car.parked || !car.model || (m.x - x) ** 2 + (m.z - z) ** 2 > 15 ** 2) continue;
+        const y = car.mesh.position.y + carModelEntry(car.model).collisionBox.height + 0.52 + Math.sin(time * 3) * 0.07;
+        const scale = THREE.MathUtils.clamp(cam.position.distanceTo(_v.set(m.x, y, m.z)) / 12, 0.58, 1.35);
+        _mark.makeRotationFromQuaternion(cam.quaternion).scale(_w.setScalar(scale)).setPosition(m.x, y, m.z);
+        mesh.setMatrixAt(count++, _mark);
+      }
+    }
+    mesh.visible = count > 0;
+    mesh.count = count;
+    if (count) mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  disposeParkingKeys() {
+    this.parkingKeys.geometry.dispose();
+    (this.parkingKeys.material as THREE.Material).dispose();
+    this.parkingKeys.dispose();
+  }
+
+  updateCrashes(dt: number) {
+    this.crashEffects.update(dt, this.phase === "on" && !this.glide && !this.rescuing ? this.riding : null);
+  }
+
+  compileCrashShaders(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
+    return this.crashEffects.compileShaders(renderer, scene, this.solidVehicles());
+  }
+  finishCrashShaderWarmup() { this.crashEffects.finishShaderWarmup(); }
+  healCrashes() { this.crashEffects.healAll(); }
+  crashQuality(quality: "high" | "low") { this.crashEffects.setQuality(quality); }
+  disposeCrashes() { this.crashEffects.dispose(); }
+
+  private recordContact(circle: BodyCircle, target: CrashTarget | null, x: number, z: number, dx: number, dz: number) {
+    const push = dx * dx + dz * dz, contact = this.contacts[circle];
+    if (push <= contact.push) return;
+    contact.push = push; contact.target = target;
+    contact.x = x; contact.z = z; contact.dx = dx; contact.dz = dz;
+  }
+
+  private onRoadStrip?: RoadEdge;
+
+  private readonly settleCar = (p: { x: number; z: number }, rad: number, circle: BodyCircle) => {
+    const host = this.host;
+    let x = p.x, z = p.z;
+    settleRoadExit(this.waterSettle ? this.water!.ground : this.drivable, p, rad, this.onRoadStrip);
+    this.contacts[circle].push = 0;
+    this.contacts[circle].target = null;
+    if (this.reportCrash) this.recordContact(circle, null, p.x, p.z, p.x - x, p.z - z);
+    x = p.x; z = p.z;
+    host.colliders.resolve(_v.set(x, 0, z), rad, false, !!this.onRoadStrip, this.waterSettle, !!this.onRoadStrip);
+    p.x = _v.x; p.z = _v.z;
+    if (this.reportCrash) this.recordContact(circle, "town", p.x, p.z, p.x - x, p.z - z);
+    for (const o of this.solidVehicles()) if (o !== this.settlingCar && o.kind === "car") {
+      x = p.x; z = p.z;
+      if (pushOutOfBox(p, rad, o.m.x, o.m.z, o.m.heading, o.m.spec.half, o.m.spec.wide) && this.reportCrash) {
+        this.recordContact(circle, o, p.x, p.z, p.x - x, p.z - z);
+      }
+    }
+    if (this.waterSettle) {
+      for (const o of this.list) if (o.kind === "boat") pushOutOfBox(p, rad, o.m.x, o.m.z, o.m.heading, o.m.spec.half, o.m.spec.wide);
+      for (const hull of this.sea.circles) {
+        const dx = p.x - hull.x, dz = p.z - hull.z, d = Math.hypot(dx, dz), min = rad + hull.r;
+        if (d < min) { p.x = hull.x + (d ? dx / d : 1) * min; p.z = hull.z + (d ? dz / d : 0) * min; }
+      }
+    }
+    const traffic = host.ambient.pushOutOfCars(p, rad, this.reportCrash ? this.trafficPush : undefined);
+    if (traffic && this.reportCrash) {
+      const { x, z, dx, dz } = this.trafficPush;
+      this.recordContact(circle, traffic, x, z, dx, dz);
+    }
+    for (const o of this.list) for (const w of o.owners) if (w.state !== "in") {
+      const q = w.ch.root.position, dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz), min = rad + 0.35;
+      if (d < min && d > 1e-4) {
+        x = p.x; z = p.z;
+        p.x = q.x + (dx / d) * min; p.z = q.z + (dz / d) * min;
+        if (this.reportCrash) this.recordContact(circle, null, p.x, p.z, p.x - x, p.z - z);
+      }
+    }
+  };
+
   private driveCar(r: Ride, dt: number, c: Controls) {
-    const m = r.m, host = this.host;
+    const m = r.m, host = this.host, water = this.water;
+    if (!this.rescuing && water?.open(r)) {
+      if (water.accepted(r, this.now, c.brake ? 0 : c.throttle, false)) return;
+      if (water.owns(r)) {
+        this.glide = null;
+        if (this.wantOut && this.leave()) return;
+      }
+    }
     // (being set free: it glides to the clear place found for it, the hands off)
     if (this.glide) {
       const g = this.glide, k = (g.t = Math.min(1, g.t + dt / 0.5)), e = k * k * (3 - 2 * k);
@@ -586,40 +1185,100 @@ export class Rides {
     // it, the way is free), brakes for one that comes the other way, and waits behind one that stands. With the wheel
     // turned it noses up to a standing one and slides round it (that car waits for the convertible as often as not:
     // two cars never wait for each other)
-    const lead = host.ambient.carAhead(m.x, m.z, fx, fz, 30, CAR.wide + 0.2 + wide, curv, _lead);
-    const behind = lead.gap - CAR.half - 1, moving = Math.abs(lead.speed) > 0.3, round = !moving && Math.abs(m.steer) > 0.3;
+    const lead = host.ambient.carAhead(m.x, m.z, fx, fz, 30, m.spec.wide + 0.2 + wide, curv, _lead);
+    const behind = lead.gap - m.spec.half - 1, moving = Math.abs(lead.speed) > 0.3, round = !moving && Math.abs(m.steer) > 0.3;
     if (lead.gap !== Infinity) {
       const most = Math.max(round ? 1.6 : 0, Math.max(0, lead.speed) + Math.sqrt(2 * 9 * Math.max(0, behind)));
       m.limit(most, 20, dt);
     }
     // (following one that moves, or waiting behind one that stands: not stuck)
     const queued = lead.gap !== Infinity && ((behind < 2.5 && lead.speed > 0.3) || (behind < 1.5 && !moving && !round));
-    const was = m.speed, x0 = m.x, z0 = m.z, h0 = m.heading, near0 = this.peopleGap(m.x, m.z, m.heading);
-    m.step(dt, c, gap, this.asphalt.has(m.x, m.z), care);
-    m.settle((p, rad) => {
-      // on the town's dry ground; out of its walls, trees, benches and parked cars; out of the other convertibles, the
-      // traffic and anyone standing
-      this.drivable.nearest(p.x, p.z, p);
-      host.colliders.resolve(_v.set(p.x, 0, p.z), rad);
-      p.x = _v.x; p.z = _v.z;
-      for (const o of this.list) if (o !== r && o.kind === "car") pushOutOfBox(p, rad, o.m.x, o.m.z, o.m.heading, CAR.half, CAR.wide);
-      host.ambient.pushOutOfCars(p, rad);
-      for (const o of this.list) for (const w of o.owners) if (w.state !== "in") {
-        const q = w.ch.root.position, dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz), min = rad + 0.35;
-        if (d < min && d > 1e-4) { p.x = q.x + (dx / d) * min; p.z = q.z + (dz / d) * min; }
+    const was = m.speed, x0 = m.x, z0 = m.z, h0 = m.heading, near0 = this.peopleGap(m.spec, m.x, m.z, m.heading);
+    const approach = host.openRoad?.(r, c);
+    if (approach) m.limit(approach.speedLimit, 18, dt);
+    const wet = !approach && !this.rescuing && water?.open(r) ? water.settings(c) : undefined;
+    m.step(dt, c, gap, this.asphalt.has(m.x, m.z) || (onExitAsphalt(m.x, m.z)), care, wet);
+    const strip = approach ?? host.openRoad?.(r, c);
+    this.onRoadStrip = strip?.exit;
+    this.settlingCar = r;
+    const shoreWater = !strip && !this.rescuing && water?.open(r) ? water : undefined;
+    this.waterSettle = !!shoreWater;
+    this.reportCrash = !this.rescuing && !water?.owns(r) && (host.allowsCrashes?.() ?? true) && host.outdoors();
+    const vx = this.reportCrash || shoreWater ? m.vx : 0, vz = this.reportCrash || shoreWater ? m.vz : 0;
+    if (shoreWater) { _waterFrom.x = x0; _waterFrom.z = z0; _waterFrom.heading = h0; }
+    const railBeforeSettle = shoreWater?.deckRailContact(_waterFrom, r);
+    const settled = !railBeforeSettle && m.settle(this.settleCar, this.reportCrash ? this.impact : undefined);
+    // The circle corrections can also swing a previously clear corner into the rail.
+    const railHit = railBeforeSettle ?? (settled ? shoreWater?.deckRailContact(_waterFrom, r) : undefined);
+    if (railHit) {
+      railHit.into = Math.max(0, -vx * railHit.nx - vz * railHit.nz);
+      railHit.scrape = THREE.MathUtils.clamp((vx * railHit.nz - vz * railHit.nx) / 4, -1, 1);
+      m.x = x0; m.z = z0; m.heading = h0;
+      m.speed = m.slip = m.yaw = m.hold = m.charge = m.boost = 0;
+      m.drift = false;
+      m.bump = Math.max(m.bump, Math.min(1, railHit.into / 5));
+    }
+    this.onRoadStrip = undefined;
+    this.waterSettle = false;
+    if (strip) {
+      const { s, x } = exitCoordinates(m.x, m.z, strip.exit);
+      if (s >= 0) {
+        _v.set(x, 0, 0).applyMatrix4(frameFor(strip.exit).toTown);
+        m.x = _v.x; m.z = _v.z;
+        if (strip.speedLimit < Infinity) { m.speed = 0; m.slip = 0; }
       }
-    });
+    }
+    let movedSafely = true;
     // nobody is ever touched, however it moves (coming round on the spot, sliding broadside, backing up): a move that
     // would bring its body within a hand's breadth of someone, and nearer than it was, is not made
     if (near0 < 3) {
-      const near = this.peopleGap(m.x, m.z, m.heading);
-      if (near < 0.4 && near < near0 - 1e-4) { m.x = x0; m.z = z0; m.heading = h0; m.speed = 0; m.slip = 0; m.drift = false; }
+      const near = this.peopleGap(m.spec, m.x, m.z, m.heading);
+      if (near < 0.4 && near < near0 - 1e-4) {
+        m.x = x0; m.z = z0; m.heading = h0; m.speed = 0; m.slip = 0; m.drift = false;
+        movedSafely = false;
+      }
+    }
+    if (shoreWater) {
+      if (m.z < SHORE.top + 4 && !shoreWater.hullsClear(r, m)) {
+        if (shoreWater.hullsClear(r, _waterFrom)) {
+          m.x = x0; m.z = z0; m.heading = h0; m.speed = m.slip = 0; m.drift = false;
+          movedSafely = false;
+        }
+      }
+      if (this.wantOut && shoreWater.requestExit(r, this.carExit(r), this.now)) return;
+      if (shoreWater.accepted(r, this.now, c.brake ? 0 : c.throttle)) return;
+    }
+    const hit = this.impact;
+    if (!water?.owns(r) && movedSafely && this.reportCrash) {
+      const { target, x, z, dx, dz, push } = this.contacts[hit.circle];
+      if (!railBeforeSettle && (hit.nx || hit.nz) && target) {
+        // A second collider may have moved the same circle. Use the chosen collider's contact and relative speed.
+        const length = Math.sqrt(push);
+        const nx = dx / length, nz = dz / length;
+        const traffic = target !== "town" && "dir" in target;
+        const trafficVx = traffic ? target.speed * Math.sin(target.mesh.rotation.y) : 0;
+        const trafficVz = traffic ? target.speed * Math.cos(target.mesh.rotation.y) : 0;
+        if (traffic || Math.abs(hit.nx - nx) + Math.abs(hit.nz - nz) > 1e-4) {
+          hit.into = (trafficVx - vx) * nx + (trafficVz - vz) * nz;
+        }
+        hit.scrape = THREE.MathUtils.clamp(((vx - trafficVx) * nz - (vz - trafficVz) * nx) / 4, -1, 1);
+        hit.nx = nx; hit.nz = nz;
+        hit.x = x - nx * m.spec.wide; hit.z = z - nz * m.spec.wide;
+        this.crashEffects.impact(r, target, hit);
+      } else if (railHit) this.crashEffects.impact(r, "town", railHit);
+    }
+    if (water?.owns(r)) {
+      const s = r.sus, ease = Math.max(0, 1 - 14 * dt);
+      s.y *= ease; s.p *= ease; s.vy = s.vp = 0;
+      this.glide = null; this.pushT = this.stuckT = this.yieldT = 0;
+      this.skids.mark(0, 0, 0, 0, 0); this.skids.mark(1, 0, 0, 0, 0);
+      return;
     }
     this.ride(r, dt);
     // going by close and fast: those on foot jump aside, and now and then one of them calls after it
     this.shoutT -= dt;
-    if (m.pace > 4.5) {
-      const w = host.ambient.startle(m.x, m.z, fx, fz, m.pace, CAR.half, CAR.wide + wide, this.onStreet);
+    if (!this.modeCars.has(r) && m.pace > 4.5) {
+      const w = host.ambient.startle(m.x, m.z, fx, fz, m.pace, m.spec.half, m.spec.wide + wide, this.onStreet);
       // (one voice at a time and not often: a quarter of a minute at least between two calls, and whoever has called
       // does not again for minutes)
       if (w && this.shoutT <= 0) { this.shoutT = 14 + Math.random() * 8; host.ambient.called(w); host.say(RIDE_SHOUTS[Math.floor(Math.random() * RIDE_SHOUTS.length)], shoutVoice(w.female, w.tone ?? 0), w.female, w.ch); }
@@ -628,18 +1287,19 @@ export class Rides {
     // (behind a car of the traffic it is waiting, not stuck)
     // (nor while it is coming round on the spot: that is the way out of a tight place)
     const turning = Math.abs(Math.atan2(Math.sin(m.heading - this.pushAt.h), Math.cos(m.heading - this.pushAt.h))) > 0.5;
-    const pushing = Math.abs(c.throttle) > 0.5 && m.pace < 0.7 && Math.abs(was) < 0.7 && Math.abs(m.yaw) < 0.25 && gap > CAR.half + CAR.clear + 1 && !queued;
-    this.stuckT = pushing ? this.stuckT + dt : 0;
+    const pushing = Math.abs(c.throttle) > 0.5 && m.pace < 0.7 && Math.abs(was) < 0.7 && Math.abs(m.yaw) < 0.25 && gap > m.spec.half + CAR.clear + 1 && !queued;
+    const hints = host.allowsHints?.() ?? true;
+    this.stuckT = hints && pushing ? this.stuckT + dt : 0;
     if (this.stuckT > 1.8 && !this.stuckTold) { this.stuckTold = true; host.stuck(); }
     // held up by someone who stays where they are (on a bench, at a stall): a word about going round, once a ride
     // (or by a car of the traffic that stands in its way)
-    const held = Math.abs(c.throttle) > 0.5 && !c.brake && Math.abs(m.speed) < 0.3 && (gap <= CAR.half + CAR.clear + 1 || (lead.gap !== Infinity && behind < 1.5 && !moving));
-    this.yieldT = held ? this.yieldT + dt : 0;
-    if (this.yieldT > 2.2 && !this.yieldTold) { this.yieldTold = true; host.waiting(); }
+    const held = Math.abs(c.throttle) > 0.5 && !c.brake && Math.abs(m.speed) < 0.3 && (gap <= m.spec.half + CAR.clear + 1 || (lead.gap !== Infinity && behind < 1.5 && !moving));
+    this.yieldT = hints && held ? this.yieldT + dt : 0;
+    if (this.waitingForTraffic && !this.yieldTold) { this.yieldTold = true; host.waiting(); }
     // and if, backing and turning, it still has not left the spot after a good while of trying: back onto the street
     // by itself (nobody is ever left boxed in between a wall and a bench)
-    if (Math.hypot(m.x - this.pushAt.x, m.z - this.pushAt.z) > 2.2 || turning) { this.pushAt.x = m.x; this.pushAt.z = m.z; this.pushAt.h = m.heading; this.pushT = 0; }
-    else if (Math.abs(c.throttle) > 0.5 && !c.brake && gap > CAR.half + CAR.clear + 1 && !queued) this.pushT += dt;
+    if (railHit || Math.hypot(m.x - this.pushAt.x, m.z - this.pushAt.z) > 2.2 || turning) { this.pushAt.x = m.x; this.pushAt.z = m.z; this.pushAt.h = m.heading; this.pushT = 0; }
+    else if (Math.abs(c.throttle) > 0.5 && !c.brake && gap > m.spec.half + CAR.clear + 1 && !queued) this.pushT += dt;
     // truly wedged: after a moment it is set free gently, gliding to the nearest clear place with room to drive off
     // (nothing fades, nothing jumps); and if there is none in reach, onto the street as before
     if (this.pushT > 2.4 && !this.rescuing) {
@@ -663,11 +1323,11 @@ export class Rides {
 
   /** How near anyone on foot is to a car's body at (x, z) facing `rot` (m): the passers-by and their dogs, the people
    *  one talks to, the owners standing about. */
-  private peopleGap(x: number, z: number, rot: number) {
-    let gap = this.host.ambient.gapToBox(x, z, rot, CAR.half, CAR.wide);
+  private peopleGap({ half, wide }: Motion["spec"], x: number, z: number, rot: number) {
+    let gap = this.host.ambient.gapToBox(x, z, rot, half, wide);
     const s = Math.sin(rot), c = Math.cos(rot);
     const at = (px: number, pz: number) => {
-      const dx = px - x, dz = pz - z, u = Math.abs(dx * s + dz * c) - CAR.half, w = Math.abs(dx * c - dz * s) - CAR.wide;
+      const dx = px - x, dz = pz - z, u = Math.abs(dx * s + dz * c) - half, w = Math.abs(dx * c - dz * s) - wide;
       gap = Math.min(gap, Math.hypot(Math.max(0, u), Math.max(0, w)));
     };
     for (const q of this.host.people()) at(q.x, q.z);
@@ -677,14 +1337,15 @@ export class Rides {
 
   /** A whole car at (x, z) facing `rot` stands clear of walls, things, other cars and the traffic, with `more` m to spare. */
   private fits(r: Ride, x: number, z: number, rot: number, more: number) {
-    const col = this.host.colliders, fx = Math.sin(rot), fz = Math.cos(rot);
-    if (this.peopleGap(x, z, rot) < 0.9 + more) return false;
-    for (const o of [-1.3, 0, 1.3]) {
-      const px = x + fx * o, pz = z + fz * o;
-      if (!this.drivable.has(px, pz) || col.blocked(px, pz, CAR.wide + more) || this.list.some((c) => c !== r && c.kind === "car" && this.reach(c, px, pz) < CAR.wide + more + 0.2)) return false;
+    const m = r.m, col = this.host.colliders, fx = Math.sin(rot), fz = Math.cos(rot);
+    if (this.peopleGap(m.spec, x, z, rot) < 0.9 + more) return false;
+    const end = 1.3 * m.spec.half / CAR.half;
+    for (const offset of [-end, 0, end]) {
+      const px = x + fx * offset, pz = z + fz * offset;
+      if (!this.drivable.has(px, pz) || col.blocked(px, pz, m.spec.wide + more) || this.otherCarNear(r, px, pz, m.spec.wide + more + 0.2)) return false;
       _p.x = px; _p.z = pz;
       const before = _p.x + _p.z;
-      this.host.ambient.pushOutOfCars(_p, CAR.wide + more + 0.3);
+      this.host.ambient.pushOutOfCars(_p, m.spec.wide + more + 0.3);
       if (_p.x + _p.z !== before) return false;
     }
     return true;
@@ -706,7 +1367,7 @@ export class Rides {
         // (and nobody stands in the way there: the glide itself passes no closer to anyone than half a metre)
         let clear = true;
         const dh = Math.atan2(Math.sin(rot - m.heading), Math.cos(rot - m.heading));
-        for (let k = 1; k < 6 && clear; k++) { const e = k / 6; if (this.peopleGap(m.x + (x - m.x) * e, m.z + (z - m.z) * e, m.heading + dh * e) < 0.5) clear = false; }
+        for (let k = 1; k < 6 && clear; k++) { const e = k / 6; if (this.peopleGap(m.spec, m.x + (x - m.x) * e, m.z + (z - m.z) * e, m.heading + dh * e) < 0.5) clear = false; }
         if (!clear) continue;
         bs = score; best = { x, z, rot };
       }
@@ -718,6 +1379,7 @@ export class Rides {
    *  has got itself boxed in. */
   private streetSpot(r: Ride): { x: number; z: number; rot: number } | null {
     const col = this.host.colliders, m = r.m;
+    const end = 1.3 * m.spec.half / CAR.half;
     let best: { x: number; z: number; rot: number } | null = null, bd = Infinity;
     for (const q of this.asphalt.rects) {
       const ew = q.x1 - q.x0 > q.z1 - q.z0, cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2;
@@ -730,12 +1392,12 @@ export class Rides {
         if (d >= bd) continue;
         const fx = Math.sin(rot), fz = Math.cos(rot);
         let free = true;
-        for (const o of [-1.3, 0, 1.3]) {
-          const px = x + fx * o, pz = z + fz * o;
-          if (col.blocked(px, pz, CAR.wide + 0.1) || this.list.some((c) => c !== r && c.kind === "car" && this.reach(c, px, pz) < CAR.wide + 0.3)) { free = false; break; }
+        for (const offset of [-end, 0, end]) {
+          const px = x + fx * offset, pz = z + fz * offset;
+          if (col.blocked(px, pz, m.spec.wide + 0.1) || this.otherCarNear(r, px, pz, m.spec.wide + 0.3)) { free = false; break; }
           _p.x = px; _p.z = pz;
           const before = _p.x + _p.z;
-          this.host.ambient.pushOutOfCars(_p, CAR.wide + 0.5);
+          this.host.ambient.pushOutOfCars(_p, m.spec.wide + 0.5);
           if (_p.x + _p.z !== before) { free = false; break; }
         }
         if (free) { bd = d; best = { x, z, rot }; }
@@ -752,7 +1414,7 @@ export class Rides {
     for (let i = 0; i < 2; i++) {
       const off = i === 0 ? 1.34 : -1.34, x = m.x + m.fx * off, z = m.z + m.fz * off;
       let hit = 0;
-      const road = this.asphalt.has(x, z);
+      const road = this.asphalt.has(x, z) || (r === this.riding && onExitAsphalt(x, z));
       if (road !== s.road[i]) { s.road[i] = road; hit = 0.5; }
       for (let k = 0; k < this.bumps.length; k++) {
         const [x1, z1, x2, z2] = this.bumps[k], dx = x2 - x1, dz = z2 - z1, t = ((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz);
@@ -781,18 +1443,20 @@ export class Rides {
     const m = r.m, E = BAY_EDGE, lx0 = BAY.x0 + E.inset, lx1 = BAY.x1 - E.inset, lz0 = BAY.z0 + E.inset;
     // the bay's edge is soft for a boat as for a swimmer: making for the buoys, its bow comes round by itself to run
     // along them, and what is left of its way out fades over the last metres (no wall out at sea, no bump)
-    _edges[0].left = m.x - lx0; _edges[1].left = lx1 - m.x; _edges[2].left = m.z - lz0;
+    const openSea = this.host.openSea?.(r) ?? false;
+    _edges[0].left = m.x - lx0; _edges[1].left = lx1 - m.x;
+    _edges[2].left = openSea ? Infinity : m.z - lz0;
     const turn = bayTurn(m, _edges);
     if (turn) m.heading += turn * dt;
     // running in to the beach it eases off as the water gets thin, and comes to rest on the shallows
-    const lzs = SHALLOWS - (BOAT.half - BOAT.wide), land = m.vz;
+    const lzs = SHALLOWS - (m.spec.half - m.spec.wide), land = m.vz;
     if (land > 0) { const most = shoreSpeed(lzs - m.z - 0.4); if (land > most) { const k = Math.max(most / land, 1 - 9 * dt); m.speed *= k; m.slip *= k; } }
     const wx = m.x, wz = m.z;
     m.step(dt, c);
     m.x = wx + bayHold(wx, bayHold(wx, m.x - wx, lx0, -1, E.fade), lx1, 1, E.fade);
     const gx = m.x - wx, gz = m.z - wz;
     m.x = wx + bayHold(wx, bayHold(wx, gx, lx0, -1, E.fade), lx1, 1, E.fade);
-    m.z = wz + bayHold(wz, bayHold(wz, gz, lz0, -1, E.fade), lzs, 1, 1.2);
+    m.z = wz + bayHold(wz, openSea ? gz : bayHold(wz, gz, lz0, -1, E.fade), lzs, 1, 1.2);
     // (the way it did not make comes off its speed: it noses up to the buoys, it does not churn against them)
     const went = Math.hypot(m.x - wx, m.z - wz), meant = Math.hypot(gx, gz);
     if (meant > 1e-6 && went < meant) { const k = 1 - (1 - went / meant) * Math.min(1, dt * 5); m.speed *= k; m.slip *= k; }
@@ -803,10 +1467,11 @@ export class Rides {
     m.settle((p, rad) => {
       // in the bay, off the shallows; clear of the pier, the boats at anchor and the rocks
       p.x = Math.max(BAY.x0 + 1, Math.min(p.x, BAY.x1 - 1));
-      p.z = Math.max(BAY.z0 + 1, Math.min(p.z, SHALLOWS));
+      p.z = Math.max(openSea ? -Infinity : BAY.z0 + 1, Math.min(p.z, SHALLOWS));
       this.sea.resolve(_v.set(p.x, 0, p.z), rad);
       p.x = _v.x; p.z = _v.z;
-      for (const o of this.list) if (o !== r && o.kind === "boat") pushOutOfBox(p, rad, o.m.x, o.m.z, o.m.heading, BOAT.half, BOAT.wide);
+      if (this.plan.island) clearIslandCoast(this.plan.island, p, rad);
+      for (const o of this.list) if (o !== r && o.kind === "boat") pushOutOfBox(p, rad, o.m.x, o.m.z, o.m.heading, o.m.spec.half, o.m.spec.wide);
     });
     // spray at the stern while it moves
     const v = m.pace, sea = (x: number, z: number) => waterY(x, z, 0) ?? -0.25;
@@ -866,23 +1531,40 @@ export class Rides {
     // (a parked car stays where it was put; a boat nobody is near enough to see rock is left as it lies)
     if (r !== this.riding && dt > 0 && (r.kind === "car" ? m.x === mesh.position.x && m.z === mesh.position.z && m.bump === 0 && r.sus.y === 0 && r.sus.vy === 0 : d2 > 110 * 110)) return;
     if (r.kind === "car") {
+      if (this.water?.returning && this.water.owns(r)) return;
       // (left standing, its springs settle)
       if (r !== this.riding && dt > 0) this.ride(r, dt);
       // the body leans out of a bend (more in a slide) and squats under power, dips its nose when braked
       const driven = r === this.riding, e = Math.min(1, dt * 9);
       const lean = driven ? THREE.MathUtils.clamp(m.yaw * m.pace * 0.0085, -0.13, 0.13) : 0, sq = driven ? THREE.MathUtils.clamp(-m.surge * 0.0038, -0.05, 0.06) : 0;
-      if (driven) { this.roll += (lean - this.roll) * e; this.squat += (sq - this.squat) * e; }
-      mesh.position.set(m.x, r.sus.y, m.z);
-      mesh.rotation.set(m.bump * 0.035 + r.sus.p + (driven ? this.squat : 0), m.heading, driven ? this.roll : 0);
+      if (driven) {
+        this.roll += (lean - this.roll) * e; this.squat += (sq - this.squat) * e;
+        if (r.model) spinCarWheels(mesh, carModelEntry(r.model), m.speed * dt);
+      }
+      const grade = onExitAsphalt(m.x, m.z) ? exitHeight(m.x, m.z) : 0;
+      const slope = grade > 0 ? Math.atan2(exitHeight(m.x + m.fx, m.z + m.fz) - exitHeight(m.x - m.fx, m.z - m.fz), 2) : 0;
+      const y = grade + r.sus.y, pitch = -slope + m.bump * 0.035 + r.sus.p + (driven ? this.squat : 0), roll = driven ? this.roll : 0;
+      if (this.water?.open(r) && this.phase !== "in") this.water.pose(r, t, y, pitch, roll, onExitAsphalt(m.x, m.z));
+      else {
+        mesh.position.set(m.x, y, m.z);
+        mesh.rotation.set(pitch, m.heading, roll);
+      }
     } else {
-      const sur = waterY(m.x, m.z, t) ?? -0.25, k = Math.min(1, m.pace / BOAT.max), driven = r === this.riding;
-      // (it heels into a turn, hard over in a slide; over a wave or its own wake it is thrown up and slaps down)
+      const k = Math.min(1, m.pace / BOAT.max), driven = r === this.riding;
       const heel = driven ? THREE.MathUtils.clamp(m.steer * k * 0.12 + m.yaw * m.pace * 0.012, -0.34, 0.34) : 0;
       if (driven) this.roll += (heel - this.roll) * Math.min(1, dt * 7);
-      mesh.position.set(m.x, sur - BOAT_SEATS.water + Math.sin(t * 1.3 + r.phase) * 0.04 + k * 0.08 + r.sus.y, m.z);
-      mesh.rotation.set(Math.sin(t * 0.9 + r.phase) * 0.03 - k * 0.09 + r.sus.p, m.heading, Math.sin(t * 1.2 + r.phase * 1.3) * 0.045 - (driven ? this.roll : 0));
+      this.poseBoat(r, mesh, m.x, m.z, m.heading, m.pace, t, r.sus.y, r.sus.p, driven ? this.roll : 0);
     }
     void dt;
+  }
+
+  private poseBoat(r: Pick<Ride, "mesh" | "townBoat" | "phase">, mesh: THREE.Object3D, x: number, z: number, heading: number, speed: number,
+    time: number, lift: number, pitch: number, roll: number) {
+    const surface = waterY(x, z, time) ?? SEA_LEVEL, k = Math.min(1, speed / BOAT.max);
+    mesh.position.set(x, surface - (r.townBoat ? SEA_LEVEL : BOAT_SEATS.water)
+      + Math.sin(time * 1.3 + r.phase) * 0.04 + k * 0.08 + lift, z);
+    mesh.rotation.set(Math.sin(time * 0.9 + r.phase) * 0.03 - k * 0.09 + pitch, heading,
+      Math.sin(time * 1.2 + r.phase * 1.3) * 0.045 - roll, r.mesh.rotation.order);
   }
 
   /** Someone who held their pose moves again. */
@@ -964,11 +1646,13 @@ export class Rides {
       return;
     }
     const step = Math.min(d, 2.3 * dt);
+    const x0 = p.x, z0 = p.z;
     p.x += (dx / d) * step; p.z += (dz / d) * step;
     // (round a lamp post or a bench on the way; never through the player)
     this.host.colliders.resolve(p, 0.28);
     const pp = this.host.player.root.position, qx = p.x - pp.x, qz = p.z - pp.z, qd = Math.hypot(qx, qz);
     if (qd < 0.7 && qd > 1e-4 && !this.riding) { p.x = pp.x + (qx / qd) * 0.7; p.z = pp.z + (qz / qd) * 0.7; }
+    if (this.host.ambient.waterReserved(p.x, p.z, 0.46)) { p.x = x0; p.z = z0; }
     ch.root.rotation.y += wrap(Math.atan2(dx, dz) - ch.root.rotation.y) * Math.min(1, dt * 8);
     ch.moveSpeed = 2.3;
     if (ch.anim !== "walk") ch.setAnim("walk");
@@ -977,6 +1661,10 @@ export class Rides {
   /** A ride nobody is at the wheel of: its people come back to it after a moment, and once it has stood away from
    *  its place a while and nobody is looking, it is back there with them in it. */
   private rest(r: Ride, dt: number) {
+    if (r.townBoat) return;
+    const island = this.plan.island;
+    const p = this.host.player.root.position;
+    if (island && this.islandMoorings.has(r.id) && (!this.host.outdoors() || islandGroundY(island, p.x, p.z) !== undefined)) return;
     const away = Math.hypot(r.m.x - r.home.x, r.m.z - r.home.z) > 1 || Math.abs(wrap(r.m.heading - r.home.rot)) > 0.35;
     const out = r.owners.filter((o) => o.state !== "in");
     if (!away && !out.length) { r.awayT = 0; return; }
@@ -1024,18 +1712,27 @@ export class Rides {
 
   /** Keeps the player on foot out of the rides and of their people standing about (`inWater`: and, swimming, out of
    *  the rocks and the boats at anchor). */
-  resolvePlayer(p: THREE.Vector3, rad: number, inWater: boolean) {
-    for (const r of this.list) {
+  resolvePlayer(p: THREE.Vector3, rad: number, inWater: boolean, feet = p.y) {
+    for (const r of this.solidVehicles()) {
       if (r === this.riding) continue;
       if (Math.abs(r.m.x - p.x) < 5 && Math.abs(r.m.z - p.z) < 5) {
-        _p.x = p.x; _p.z = p.z;
-        if (pushOutOfBox(_p, rad, r.m.x, r.m.z, r.m.heading, r.m.spec.half, r.m.spec.wide)) { p.x = _p.x; p.z = _p.z; }
+        const surfaces = r.kind === "car" ? this.modeCars.get(r)?.surfaces ?? this.convertiblePieces(r) : [];
+        if (!surfaces.length || feet + TOE < surfaces[0].top) {
+          _p.x = p.x; _p.z = p.z;
+          if (pushOutOfBox(_p, rad, r.m.x, r.m.z, r.m.heading, r.m.spec.half, r.m.spec.wide)) { p.x = _p.x; p.z = _p.z; }
+        }
       }
       for (const o of r.owners) {
         if (o.state === "in") continue;
         const q = o.ch.root.position, dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz), min = rad + 0.3;
         if (d < min && d > 1e-4) { p.x = q.x + (dx / d) * min; p.z = q.z + (dz / d) * min; }
       }
+    }
+    const island = this.plan.island;
+    if (island && feet < island.y - 0.3) {
+      const d = island.jetty;
+      clearIslandCoast(island, p, rad);
+      pushOutOfBox(p, rad, (d.x0 + d.x1) / 2, (d.z0 + d.z1) / 2, 0, (d.z1 - d.z0) / 2, (d.x1 - d.x0) / 2);
     }
     if (inWater) for (const c of this.sea.circles) {
       const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), min = rad + c.r;
@@ -1049,7 +1746,7 @@ export class Rides {
       if (d.y === undefined || d.z0 > SHORE.limit) continue;
       const cx = Math.max(d.x0 + 0.75, Math.min(x, d.x1 - 0.75)), cz = Math.max(d.z0 + 0.75, Math.min(z, d.z1 - 0.75));
       const dist = Math.hypot(cx - x, cz - z);
-      if (dist > 0.3 && dist < 2.1 && !this.host.colliders.blocked(cx, cz, 0.4)) return _v.set(cx, d.y, cz);
+      if (dist > 0.3 && dist < 2.1 && !this.host.colliders.blocked(cx, cz, 0.4, d === this.plan.island?.jetty)) return _v.set(cx, d.y, cz);
     }
     return null;
   }
@@ -1057,6 +1754,7 @@ export class Rides {
   /** How loud its motor is for the sound (0–1): the revs of what the player drives. */
   get revs() {
     const r = this.riding;
-    return r && this.phase === "on" ? Math.min(1.25, (r.m.pace + (r.m.drift ? 3 : 0)) / r.m.spec.max) : 0;
+    const revs = r && this.phase === "on" ? Math.min(1.25, (r.m.pace + (r.m.drift ? 3 : 0)) / r.m.spec.max) : 0;
+    return this.water?.owns(r) ? this.water.revs(revs) : revs;
   }
 }

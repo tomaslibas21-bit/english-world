@@ -1,7 +1,5 @@
 // The instanced props (trees, palms: InstancedMesh) that stand between the follow camera and the player, or right in
-// front of the camera, fade to a fine see-through dither and come back once they are out of the way, so the camera
-// never dodges a tree and never looks through a crown of leaves. The rest of the town makes the camera come in
-// instead (occlusion.ts). Found in the town's group when it is built: a new kind of tree needs nothing here.
+// front of the camera, fade to a fine see-through dither and come back once they are out of the way.
 import * as THREE from "three";
 
 interface FadeSet {
@@ -21,7 +19,7 @@ export class PropFader {
   private a = new THREE.Vector3();
   private b = new THREE.Vector3();
 
-  /** Every instanced mesh under `root` that stands taller than `minTop` m and isn't skipped. */
+  /** Finds instanced meshes standing taller than `minTop` m under `root`. */
   constructor(root: THREE.Object3D, skip?: (o: THREE.Object3D) => boolean, minTop = 1.3) {
     root.updateMatrixWorld(true);
     const m4 = new THREE.Matrix4(), s = new THREE.Sphere(), box = new THREE.Box3();

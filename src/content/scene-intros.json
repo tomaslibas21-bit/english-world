@@ -1,0 +1,1585 @@
+{
+"p18-startup": [
+{
+"en": "It's | Wednesday | of | your | first | week | at | the | startup | Sproutly.",
+"lt": "Yra | trečiadienis | — | tavo | pirmosios | savaitės | — | — | startuolyje | „Sproutly“.",
+"nat": "Trečiadienis, tavo pirmoji savaitė „Sproutly“ startuolyje."
+},
+{
+"en": "It | makes | a | plant | care | app.",
+"lt": "Jis | kuria | — | augalų | priežiūros | programėlę.",
+"nat": "Čia kuriama augalų priežiūros programėlė."
+},
+{
+"en": "The | office | is | in | an | old | warehouse | at | the | harbor.",
+"lt": "— | Biuras | yra | — | — | sename | sandėlyje | — | — | uoste.",
+"nat": "Biuras įsikūręs senajame uosto sandėlyje."
+},
+{
+"en": "There's | a | slide, | beanbags, | a | wall | full | of | sticky | notes, | and | a | dog | named | Wi-Fi.",
+"lt": "Yra | — | čiuožykla, | sėdmaišiai, | — | siena | pilna | — | lipnių | lapelių | ir | — | šuo | vardu | Wi-Fi.",
+"nat": "Čia yra čiuožykla, sėdmaišiai, lipniais lapeliais nuklijuota siena ir šuo, vardu Wi-Fi."
+},
+{
+"en": "You | already | have | bug | reports | and | customer | emails | to | deal with.",
+"lt": "Tu | jau | turi | klaidų | pranešimų | ir | klientų | el. laiškų | — | tvarkyti.",
+"nat": "Jau turi darbo su pranešimais apie klaidas ir klientų laiškais."
+},
+{
+"en": "Here | comes | Tyler, | the | founder.",
+"lt": "Štai | ateina | Taileris, | — | įkūrėjas.",
+"nat": "O štai ateina įkūrėjas Taileris."
+},
+{
+"en": "He's | kind | and | chaotic | and | speaks | almost | entirely | in | business | idioms.",
+"lt": "Jis yra | geraširdis | ir | chaotiškas | ir | kalba | beveik | vien | — | verslo | idiomomis.",
+"nat": "Jis geraširdis, chaotiškas ir kalba beveik vien verslo idiomomis."
+}
+],
+"p24-flood": [
+{
+"en": "It's | Saturday | at | 8:30 | a.m., | and | your | feet | are | wet.",
+"lt": "Yra | šeštadienis | — | pusę devynių | ryto, | ir | tavo | pėdos | yra | šlapios.",
+"nat": "Šeštadienis, pusė devynių ryto, o tavo kojos šlapios.",
+"say": "It's Saturday at eight thirty in the morning, and your feet are wet."
+},
+{
+"en": "The | washing | machine | “sort of | exploded.”",
+"lt": "— | Skalbimo | mašina | „kaip ir | sprogo“.",
+"nat": "Skalbimo mašina „kaip ir sprogo“."
+},
+{
+"en": "There's | a | river | running | through | the | kitchen.",
+"lt": "Yra | — | upė, | tekanti | per | — | virtuvę.",
+"nat": "Virtuvėje teka upė."
+},
+{
+"en": "The | cat | glares | from | the | top | of | the | fridge.",
+"lt": "— | Katė | piktai žiūri | nuo | — | viršaus | — | — | šaldytuvo.",
+"nat": "Katė piktai žiūri nuo šaldytuvo viršaus."
+},
+{
+"en": "First, | call | your | friend | Lizzie.",
+"lt": "Pirmiausia | paskambink | savo | draugei | Lizzie.",
+"nat": "Pirmiausia paskambink draugei Lizzie."
+},
+{
+"en": "You | were going | to | have | brunch | with | her | today.",
+"lt": "Tu | ketinai | — | valgyti | vėlyvuosius pusryčius | su | ja | šiandien.",
+"nat": "Šiandien turėjai su ja eiti į brunčą."
+},
+{
+"en": "Then | call | your | landlord, | Mr. | Grant.",
+"lt": "Paskui | paskambink | savo | nuomotojui, | ponui | Grantui.",
+"nat": "Paskui paskambink nuomotojui ponui Grantui."
+},
+{
+"en": "Tell | them | the | same | facts | in | a | different | tone | on | each | call.",
+"lt": "Pasakyk | jiems | — | tuos pačius | faktus | — | — | skirtingu | tonu | per | kiekvieną | skambutį.",
+"nat": "Abiem pasakyk tuos pačius faktus, tik skirtingu tonu."
+}
+],
+"p25-used-car": [
+{
+"en": "On | Saturday, | you | saw | an | ad | online.",
+"lt": "— | Šeštadienį | tu | pamatei | — | skelbimą | internete.",
+"nat": "Šeštadienį internete pamatei skelbimą."
+},
+{
+"en": "The | ad | listed | a | cherry-red | 1998 | convertible | for | $9,000.",
+"lt": "— | Skelbimas | nurodė | — | vyšninės spalvos | 1998 metų | kabrioletą | už | 9 000 dolerių.",
+"nat": "Skelbime – vyšninės spalvos 1998 metų kabrioletas už 9 000 dolerių.",
+"natSay": "Skelbime – vyšninės spalvos tūkstantis devyni šimtai devyniasdešimt aštuntųjų metų kabrioletas už devynis tūkstančius dolerių.",
+"say": "The ad listed a cherry-red nineteen ninety-eight convertible for nine thousand dollars."
+},
+{
+"en": "Now | you're | standing | in | Maggie Holt's | driveway | on | Cedar Lane.",
+"lt": "Dabar | tu | stovi | — | Megės Holt | įvažiavime | — | Cedar gatvėje.",
+"nat": "Dabar stovi Cedar gatvėje, Megės Holt kieme."
+},
+{
+"en": "The | car | shines | in | the | sun.",
+"lt": "— | Automobilis | spindi | — | — | saulėje.",
+"nat": "Automobilis spindi saulėje."
+},
+{
+"en": "Look it over | and | take | it | for | a | test drive.",
+"lt": "Apžiūrėk jį | ir | paimk | jį | — | — | bandomajam važiavimui.",
+"nat": "Apžiūrėk automobilį ir išvažiuok jo išbandyti."
+},
+{
+"en": "Try | to | bring down | the | price, | but | be | polite.",
+"lt": "Pabandyk | — | numušti | — | kainą, | bet | būk | {m:mandagus.|f:mandagi.}",
+"nat": "Pabandyk numušti kainą, bet daryk tai mandagiai."
+},
+{
+"en": "Maggie | loves | her | car.",
+"lt": "Megė | myli | savo | mašiną.",
+"nat": "Megė savo mašiną myli."
+}
+],
+"p26-complaint": [
+{
+"en": "Three | weeks | ago, | you | bought | a | new | fridge | with | a | fancy | screen.",
+"lt": "Tris | savaites | prieš, | tu | nusipirkai | — | naują | šaldytuvą | su | — | prašmatniu | ekranu.",
+"nat": "Prieš tris savaites nusipirkai naują šaldytuvą su prašmatniu ekranu."
+},
+{
+"en": "Last | Tuesday, | it | hummed | a | tune | and | went quiet.",
+"lt": "Praėjusį | antradienį | jis | paniūniavo | — | melodiją | ir | nutilo.",
+"nat": "Praėjusį antradienį jis paniūniavo melodiją ir nutilo."
+},
+{
+"en": "The | repair person | was supposed to | come | twice, | but | never | showed up.",
+"lt": "— | Meistras | turėjo | atvykti | du kartus, | bet | niekada | neatvyko.",
+"nat": "Meistras turėjo atvykti jau du kartus, bet taip ir neatvyko."
+},
+{
+"en": "You're | calling | Harbor Home | for | the | third | time.",
+"lt": "Tu | skambini į | „Harbor Home“ | — | — | trečią | kartą.",
+"nat": "Į „Harbor Home“ skambini jau trečią kartą."
+},
+{
+"en": "Be | polite, | but | stand your ground.",
+"lt": "Būk | {m:mandagus,|f:mandagi,} | bet | nenusileisk.",
+"nat": "Kalbėk mandagiai, bet nenusileisk."
+}
+],
+"p27-meeting": [
+{
+"en": "You | work | on | the | Brightline | team.",
+"lt": "Tu | dirbi | — | — | „Brightline“ | komandoje.",
+"nat": "Dirbi „Brightline“ komandoje."
+},
+{
+"en": "It's | Monday | at | 9 | a.m., | and | you're | in | a | glass | conference | room.",
+"lt": "Yra | pirmadienis | — | devintą | ryto, | ir | tu esi | — | — | stiklinėje | posėdžių | salėje.",
+"nat": "Pirmadienis, devinta ryto, esi stiklinėje posėdžių salėje.",
+"say": "It's Monday at nine in the morning, and you're in a glass conference room."
+},
+{
+"en": "Your | coworker | Vanessa | presents | a | plan.",
+"lt": "Tavo | kolegė | Vanesa | pristato | — | planą.",
+"nat": "Kolegė Vanesa pristato planą."
+},
+{
+"en": "Her | plan | is | to | launch | the | new | website | this | Friday.",
+"lt": "Jos | planas | yra | — | paleisti | — | naują | svetainę | šį | penktadienį.",
+"nat": "Ji siūlo šį penktadienį paleisti naują svetainę."
+},
+{
+"en": "The | old | site | would go offline | that | same | day.",
+"lt": "— | Senoji | svetainė | būtų išjungta | tą | pačią | dieną.",
+"nat": "Tą pačią dieną senoji svetainė būtų išjungta."
+},
+{
+"en": "The | plan | feels | too | rushed | to | you.",
+"lt": "— | Planas | atrodo | per | skubotas | — | tau.",
+"nat": "Tau planas atrodo per skubotas."
+},
+{
+"en": "Say | so | politely | but | clearly.",
+"lt": "Pasakyk | taip | mandagiai, | bet | aiškiai.",
+"nat": "Pasakyk tai mandagiai, bet aiškiai."
+}
+],
+"p28-kitchen": [
+{
+"en": "You | are | a | cook | at | The Pier | restaurant.",
+"lt": "Tu | esi | — | {m:virėjas|f:virėja} | — | „The Pier“ | restorane.",
+"nat": "Tu – {m:virėjas|f:virėja} „The Pier“ restorane."
+},
+{
+"en": "In | the | kitchen, | it's | 4:30 | p.m., | an | hour | before | dinner | service.",
+"lt": "— | — | Virtuvėje | yra | pusė penkių | vakaro, | — | valanda | iki | vakarienės | aptarnavimo.",
+"nat": "Virtuvė, 16.30 – iki vakaro aptarnavimo liko valanda.",
+"natSay": "Virtuvė, šešiolika trisdešimt – iki vakaro aptarnavimo liko valanda.",
+"say": "In the kitchen, it's four thirty in the afternoon, an hour before dinner service."
+},
+{
+"en": "You | want | to | add | your | cold | beet | soup | to | tonight's | specials.",
+"lt": "Tu | nori | — | įtraukti | savo | šaltą | burokėlių | sriubą | į | šio vakaro | ypatinguosius patiekalus.",
+"nat": "Šįvakar nori įtraukti savo šaltibarščius į dienos pasiūlymus."
+},
+{
+"en": "First, | Chef | Whitaker | needs | to | taste | it.",
+"lt": "Pirmiausia | šefas | Vitakeris | turi | — | paragauti | jos.",
+"nat": "Pirmiausia jų turi paragauti šefas Vitakeris."
+},
+{
+"en": "He | speaks | softly, | but | he | notices | everything.",
+"lt": "Jis | kalba | tyliai, | bet | jis | pastebi | viską.",
+"nat": "Jis kalba tyliai, bet viską pastebi."
+},
+{
+"en": "After | that, | he'll probably ask | you | to | help | Mia, | the | new | cook.",
+"lt": "Po | to | jis, ko gero, paprašys | tavęs | — | padėti | Mijai, | — | naujajai | virėjai.",
+"nat": "Po to jis, ko gero, paprašys tavęs padėti naujai virėjai Mijai."
+}
+],
+"p28b-review": [
+{
+"en": "You're | at | Brightline, | in | Emily's | small | glass | office.",
+"lt": "Tu esi | — | „Brightline“ biure, | — | Emilės | mažame | stikliniame | kabinete.",
+"nat": "Esi „Brightline“ biure, mažame stikliniame Emilės kabinete."
+},
+{
+"en": "Just | six | weeks | ago, | Emily | worked | next to | you | as | a | designer.",
+"lt": "Tik | šešias | savaites | prieš, | Emilė | dirbo | šalia | tavęs | kaip | — | dizainerė.",
+"nat": "Dar prieš šešias savaites Emilė dirbo dizainere šalia tavęs."
+},
+{
+"en": "Now | she's | your | manager, | and | she's | doing | her | first | annual | reviews.",
+"lt": "Dabar | ji yra | tavo | vadovė | ir | ji | veda | savo | pirmuosius | metinius | pokalbius.",
+"nat": "Dabar ji – tavo vadovė ir veda pirmuosius metinius pokalbius."
+},
+{
+"en": "She's | warm, | but | you | can | tell | she's | nervous.",
+"lt": "Ji yra | šilta, | bet | tu | gali | pastebėti, kad | ji yra | susijaudinusi.",
+"nat": "Ji šilta, bet akivaizdžiai jaudinasi."
+},
+{
+"en": "On | the | desk | there's | a | laptop, | a | printed | agenda, | and | a | potted | plant.",
+"lt": "Ant | — | stalo | yra | — | nešiojamasis kompiuteris, | — | išspausdinta | darbotvarkė | ir | — | vazoninis | augalas.",
+"nat": "Ant stalo – nešiojamasis kompiuteris, išspausdinta darbotvarkė ir vazonas su augalu."
+},
+{
+"en": "The | plant | is | a little | too | close | to | the | edge.",
+"lt": "— | Augalas | yra | kiek | per | arti | — | — | krašto.",
+"nat": "Vazonas stovi kiek per arti stalo krašto."
+}
+],
+"p29-landlord": [
+{
+"en": "You | rent | an | apartment | in | a | building | on | Maple Street.",
+"lt": "Tu | nuomojiesi | — | butą | — | — | daugiabutyje | — | Maple gatvėje.",
+"nat": "Nuomojiesi butą Maple gatvės daugiabutyje."
+},
+{
+"en": "It's | Wednesday | morning.",
+"lt": "Yra | trečiadienio | rytas.",
+"nat": "Trečiadienio rytas."
+},
+{
+"en": "The | heat | in | your | apartment | hasn't worked | for | a | week.",
+"lt": "— | Šildymas | — | tavo | bute | neveikia | — | — | savaitę.",
+"nat": "Tavo bute jau savaitę neveikia šildymas."
+},
+{
+"en": "Your | landlord, | Mr. | Patel, | isn't answering | his | phone.",
+"lt": "Tavo | nuomotojas, | ponas | Patelis, | neatsiliepia | savo | telefonu.",
+"nat": "Nuomotojas ponas Patelis neatsiliepia telefonu."
+},
+{
+"en": "There he is | now, | in | the | lobby | by | the | front | door.",
+"lt": "Štai jis | dabar | — | — | vestibiulyje | prie | — | priekinių | durų.",
+"nat": "Ir štai jis – jau vestibiulyje prie lauko durų."
+},
+{
+"en": "He | has | a | suitcase | and | sunglasses.",
+"lt": "Jis | turi | — | lagaminą | ir | saulės akinius.",
+"nat": "Jis su lagaminu ir saulės akiniais."
+}
+],
+"p30-start-over": [
+{
+"en": "It's | Saturday | morning, | and | you're | on | Dan | and | Nora's | porch.",
+"lt": "Yra | šeštadienio | rytas, | ir | tu esi | — | Dano | ir | Noros | prieangyje.",
+"nat": "Šeštadienio rytas, esi Dano ir Noros namų prieangyje."
+},
+{
+"en": "At | Dan's | barbecue | two | months | ago, | you | snapped at | him | in front of | everyone.",
+"lt": "— | Dano | grilio vakarėlyje | du | mėnesius | prieš, | tu | užsipuolei | jį | priešais | visus.",
+"nat": "Prieš du mėnesius per Dano grilio vakarėlį užsipuolei jį prie visų."
+},
+{
+"en": "“You | never | finish | anything, | not even | that | stupid | boat!”",
+"lt": "„Tu | niekada | nebaigi | nieko – | net | to | kvailo | laivo!“",
+"nat": "„Tu niekada nieko nebaigi – net to kvailo laivo!“"
+},
+{
+"en": "You haven't called | him | since | then.",
+"lt": "Tu nepaskambinai | jam | nuo | tada.",
+"nat": "Nuo tada jam nė karto nepaskambinai."
+},
+{
+"en": "Today | you | finally | knock.",
+"lt": "Šiandien | tu | pagaliau | pasibeldi.",
+"nat": "Šiandien pagaliau pasibeldi."
+},
+{
+"en": "You're | here | to | apologize | from | the | heart.",
+"lt": "Tu esi | čia | — | atsiprašyti | iš | — | širdies.",
+"nat": "Atėjai nuoširdžiai atsiprašyti."
+}
+],
+"s31-doctor": [
+{
+"en": "You're | at | Harbor Family Clinic, | a | family | clinic | downtown.",
+"lt": "Tu esi | — | „Harbor Family Clinic“ klinikoje, | — | šeimos | klinikoje | miesto centre.",
+"nat": "Esi miesto centre, šeimos klinikoje „Harbor Family Clinic“."
+},
+{
+"en": "You | already | checked in | at | the | front desk.",
+"lt": "Tu | jau | užsiregistravai | — | — | registratūroje.",
+"nat": "Registratūroje jau užsiregistravai."
+},
+{
+"en": "Now | Dr. | Carter | is | waiting | for | you | in | the | exam | room.",
+"lt": "Dabar | gydytoja | Carter | — | laukia | — | tavęs | — | — | apžiūros | kabinete.",
+"nat": "Dabar apžiūros kabinete tavęs laukia gydytoja Carter."
+},
+{
+"en": "Tell | her | what's | wrong | and | answer | her | questions.",
+"lt": "Pasakyk | jai, | kas yra | negerai, | ir | atsakyk į | jos | klausimus.",
+"nat": "Pasakyk, kas negerai, ir atsakyk į gydytojos klausimus."
+},
+{
+"en": "Do | what | she | asks | during | the | exam.",
+"lt": "Daryk, | ko | ji | prašo | per | — | apžiūrą.",
+"nat": "Per apžiūrą daryk, ko ji prašo."
+}
+],
+"s32-supermarket": [
+{
+"en": "Harbor Market | is | a | supermarket | downtown.",
+"lt": "„Harbor Market“ | yra | — | prekybos centras | miesto centre.",
+"nat": "„Harbor Market“ – prekybos centras miesto centre."
+},
+{
+"en": "In | your | basket | there's | a | gallon | of | milk | and | a | loaf | of | bread.",
+"lt": "— | Tavo | krepšelyje | yra | — | galonas | — | pieno | ir | — | kepalas | — | duonos.",
+"nat": "Tavo krepšelyje – galonas pieno ir duonos kepalas."
+},
+{
+"en": "In | your | basket, | there are | also | bananas | and | a | bag | of | chips.",
+"lt": "— | Tavo | krepšelyje | yra | taip pat | bananai | ir | — | pakelis | — | traškučių.",
+"nat": "Krepšelyje dar – bananai ir traškučių pakelis."
+},
+{
+"en": "The | sign | on | the | chip | shelf | said | “2 | for | $5.”",
+"lt": "— | Užrašas | ant | — | traškučių | lentynos | skelbė | „2 | už | 5 dolerius“.",
+"nat": "Ant traškučių lentynos kabėjo užrašas „2 už 5 dolerius“.",
+"natSay": "Prie traškučių lentynoje kabojo užrašas „Du už penkis dolerius“.",
+"say": "The sign on the chip shelf said, “Two for five dollars.”"
+},
+{
+"en": "Marcus, | the | cashier, | works | at | register | four.",
+"lt": "Marcus, | — | kasininkas, | dirba | prie | kasos | Nr. 4.",
+"flags": {"6": "„Four“ čia žymi kasos numerį."},
+"nat": "Prie ketvirtos kasos dirba kasininkas Marcus."
+}
+],
+"s33-small-talk": [
+{
+"en": "It's | morning, | and | you're | waiting | for | the | bus | at | the | Oak Avenue | stop.",
+"lt": "Yra | rytas, | ir | tu | lauki | — | — | autobuso | — | — | Ąžuolų alėjos | stotelėje.",
+"nat": "Rytas, lauki autobuso Ąžuolų alėjos stotelėje."
+},
+{
+"en": "Frank, | a | retired | neighbor, | is | already | waiting | there.",
+"lt": "Frankas, | — | išėjęs į pensiją | kaimynas, | — | jau | laukia | ten.",
+"nat": "Čia jau laukia Frankas, kaimynas pensininkas."
+},
+{
+"en": "He | likes | to | talk | about | the | weather.",
+"lt": "Jis | mėgsta | — | kalbėti | apie | — | orą.",
+"nat": "Jis mėgsta pasikalbėti apie orus."
+},
+{
+"en": "Keep the chat going | and | show | interest.",
+"lt": "Palaikyk pokalbį | ir | rodyk | susidomėjimą.",
+"flags": {"0": "Posakis „keep … going“ reiškia palaikyti veiklą, kad ji tęstųsi."},
+"nat": "Tęsk pokalbį ir parodyk, kad tau įdomu."
+},
+{
+"en": "Answer | him | and | ask, | “And | you?”",
+"lt": "Atsakyk | jam | ir | paklausk, | „O | Jūs?“",
+"nat": "Atsakyk ir paklausk jo „O Jūs?“"
+}
+],
+"s34-meeting": [
+{
+"en": "You | work | on | Kate's | team | at | the | Brightline | office.",
+"lt": "Tu | dirbi | — | Keitės | komandoje | — | — | „Brightline“ | biure.",
+"nat": "Dirbi Keitės komandoje „Brightline“ biure."
+},
+{
+"en": "It's | Monday | morning, | and | you're | in | the | conference | room.",
+"lt": "Yra | pirmadienio | rytas, | ir | tu esi | — | — | posėdžių | salėje.",
+"nat": "Pirmadienio rytas, esi posėdžių salėje."
+},
+{
+"en": "Kate | leads | the | meeting, | and | Paul | sits | nearby.",
+"lt": "Keitė | veda | — | susirinkimą, | ir | Paulas | sėdi | netoliese.",
+"nat": "Susirinkimą veda Keitė, o šalia sėdi Paulas."
+},
+{
+"en": "Sara | joins | from | home, | and | you | see | her | on | the | screen.",
+"lt": "Sara | prisijungia | iš | namų, | ir | tu | matai | ją | — | — | ekrane.",
+"nat": "Sara jungiasi iš namų – ją matai ekrane."
+},
+{
+"en": "Share | your | updates | and | say | what | you | think.",
+"lt": "Pasidalyk | savo | naujienomis | ir | pasakyk, | ką | tu | manai.",
+"nat": "Papasakok savo naujienas ir pasakyk, ką manai."
+},
+{
+"en": "Ask | if | anything | is | unclear.",
+"lt": "Paklausk, | jei | kas nors | yra | neaišku.",
+"nat": "Jei kas neaišku, paklausk."
+}
+],
+"s35-gym": [
+{
+"en": "Harbor Fitness | is | a | gym | in | Maple Harbor.",
+"lt": "„Harbor Fitness“ | yra | — | sporto klubas | — | Maple Harbore.",
+"nat": "„Harbor Fitness“ – sporto klubas Maple Harbore."
+},
+{
+"en": "It's | your | first | time | here.",
+"lt": "Tai yra | tavo | pirmas | kartas | čia.",
+"nat": "Tu čia pirmą kartą."
+},
+{
+"en": "Jordan, | a | personal | trainer, | greets | you | at | the | front desk.",
+"lt": "Jordan, | — | asmeninė | trenerė, | pasitinka | tave | prie | — | registratūros.",
+"nat": "Prie registratūros tave pasitinka asmeninė trenerė Jordan."
+},
+{
+"en": "She's | full | of | energy | and | always | smiles.",
+"lt": "Ji yra | kupina | — | energijos | ir | visada | šypsosi.",
+"nat": "Ji energinga ir visada šypsosi."
+},
+{
+"en": "In | the | U.S., | weight | is measured | in | pounds.",
+"lt": "— | — | JAV, | svoris | matuojamas | — | svarais.",
+"nat": "JAV svoris matuojamas svarais.",
+"natSay": "Jungtinėse Amerikos Valstijose svoris matuojamas svarais."
+},
+{
+"en": "One | pound | is | about | 0.45 | kilograms.",
+"lt": "Vienas | svaras | yra | maždaug | 0,45 | kilogramo.",
+"nat": "Vienas svaras – maždaug 0,45 kilogramo.",
+"natSay": "Vienas svaras – maždaug keturiasdešimt penkios šimtosios kilogramo.",
+"say": "One pound is about zero point four five kilograms."
+}
+],
+"s62-visitor-center": [
+{
+"en": "You | just | got | to | Maple Harbor.",
+"lt": "Tu | ką tik | atvykai | į | Maple Harborą.",
+"nat": "Ką tik atvykai į Maple Harborą."
+},
+{
+"en": "You | stop by | the | visitor | center.",
+"lt": "Tu | užsuki į | — | lankytojų | centrą.",
+"nat": "Užsuki į lankytojų centrą."
+},
+{
+"en": "Inside, | there are | racks | with | brochures | and | a | big | town | map | on | the | wall.",
+"lt": "Viduje | yra | stendai | su | lankstinukais | ir | — | didelis | miesto | žemėlapis | ant | — | sienos.",
+"nat": "Viduje – stendai su lankstinukais, o ant sienos – didelis miesto žemėlapis."
+},
+{
+"en": "Chuck, | a | volunteer, | is | behind | the | desk.",
+"lt": "Chuckas, | — | savanoris, | yra | už | — | stalo.",
+"nat": "Už stalo – savanoris Chuckas."
+},
+{
+"en": "He's | very | friendly, | but | he | talks | really | fast.",
+"lt": "Jis yra | labai | draugiškas, | bet | jis | kalba | labai | greitai.",
+"nat": "Jis labai draugiškas, bet kalba labai greitai."
+},
+{
+"en": "It's | okay | to | stop | him | and | make sure | you | heard | him | right.",
+"lt": "Tai yra | gerai | — | sustabdyti | jį | ir | įsitikinti, kad | tu | išgirdai | jį | teisingai.",
+"nat": "Drąsiai jį sustabdyk ir pasitikslink, ar gerai išgirdai."
+}
+],
+"s63-party": [
+{
+"en": "It's | Saturday | evening, | and | there's | a | party | in | Sophie's | yard.",
+"lt": "Yra | šeštadienio | vakaras, | ir | yra | — | vakarėlis | — | Sofijos | kieme.",
+"nat": "Šeštadienio vakaras, Sofijos kieme vyksta vakarėlis."
+},
+{
+"en": "Sophie | wants | to | introduce | you | to | her | friend | Mark.",
+"lt": "Sofija | nori | — | supažindinti | tave | su | savo | draugu | Marku.",
+"nat": "Sofija nori tave supažindinti su savo draugu Marku."
+},
+{
+"en": "Tell | him | about | yourself.",
+"lt": "Papasakok | jam | apie | save.",
+"nat": "Papasakok jam apie save."
+},
+{
+"en": "Don't forget | to | ask | him, | “And | you?”",
+"lt": "Nepamiršk | — | paklausti | jo, | „O | tu?“",
+"nat": "Nepamiršk jo paklausti „O tu?“"
+}
+],
+"s64a-checkin": [
+{
+"en": "You're | at | Maple Harbor Airport.",
+"lt": "Tu esi | — | Maple Harbor oro uoste.",
+"nat": "Esi Maple Harbor oro uoste."
+},
+{
+"en": "Today | you're | flying | to | Boston | on | flight | 223.",
+"lt": "Šiandien | tu | skrendi | į | Bostoną | — | reisu | 223.",
+"nat": "Šiandien skrendi į Bostoną, tavo skrydžio numeris – 223.",
+"natSay": "Šiandien skrendi į Bostoną, tavo skrydžio numeris – du šimtai dvidešimt trys.",
+"say": "Today you're flying to Boston on flight two twenty-three."
+},
+{
+"en": "You | have | one | suitcase | and | a | backpack.",
+"lt": "Tu | turi | vieną | lagaminą | ir | — | kuprinę.",
+"nat": "Turi vieną lagaminą ir kuprinę."
+},
+{
+"en": "Kevin | works | for | the | airline | at | the | check-in | counter.",
+"lt": "Kevinas | dirba | — | — | aviakompanijai | prie | — | registracijos | stalo.",
+"nat": "Prie registracijos stalo dirba aviakompanijos darbuotojas Kevinas."
+},
+{
+"en": "In | the | U.S., | bags | are weighed | in | pounds.",
+"lt": "— | — | JAV | bagažas | sveriamas | — | svarais.",
+"nat": "JAV bagažas sveriamas svarais.",
+"natSay": "Jungtinėse Amerikos Valstijose bagažas sveriamas svarais."
+},
+{
+"en": "50 | pounds | is | about | 23 | kilograms.",
+"lt": "50 | svarų | yra | maždaug | 23 | kilogramai.",
+"nat": "50 svarų – maždaug 23 kilogramai.",
+"natSay": "Penkiasdešimt svarų – maždaug dvidešimt trys kilogramai.",
+"say": "Fifty pounds is about twenty-three kilograms."
+}
+],
+"s64b-security": [
+{
+"en": "You're | going | through | TSA | security | at | the | airport.",
+"lt": "Tu | eini | per | TSA | saugumo patikrą | — | — | oro uoste.",
+"nat": "Eini per oro uosto saugumo patikrą (TSA)."
+},
+{
+"en": "Officer | Grant | checks | your | documents | and | your | bags.",
+"lt": "Pareigūnas | Grantas | tikrina | tavo | dokumentus | ir | tavo | bagažą.",
+"nat": "Pareigūnas Grantas tikrina tavo dokumentus ir bagažą."
+},
+{
+"en": "In | the | U.S., | you | no longer have to | take off | your | shoes.",
+"lt": "— | — | JAV | tau | nebereikia | nusiauti | savo | batų.",
+"nat": "JAV batų nusiauti nebereikia.",
+"natSay": "Jungtinėse Amerikos Valstijose batų nusiauti nebereikia."
+},
+{
+"en": "Here, | take out | your | laptop | and | your | liquids | and | put | them | in | a | bin.",
+"lt": "Čia | išimk | savo | nešiojamąjį kompiuterį | ir | savo | skysčius | ir | sudėk | juos | į | — | dėžę.",
+"nat": "Čia nešiojamąjį kompiuterį ir skysčius išimk ir sudėk į dėžę."
+},
+{
+"en": "Your | liquids | go | in | one | clear | bag.",
+"lt": "Tavo | skysčiai | dedami | į | vieną | skaidrų | maišelį.",
+"nat": "Skysčius sudėk į vieną skaidrų maišelį."
+},
+{
+"en": "Each | container | can | hold | up to | 3.4 | fluid | ounces, | or | 100 | milliliters.",
+"lt": "Kiekviena | talpa | gali | talpinti | iki | 3,4 | skysčio | uncijos, | arba | 100 | mililitrų.",
+"nat": "Kiekvienos talpos tūris – ne daugiau kaip 3,4 uncijos, tai yra 100 mililitrų.",
+"natSay": "Kiekvienos talpos tūris – ne daugiau kaip trys kablelis keturios uncijos, tai yra šimtas mililitrų.",
+"say": "Each container can hold up to three point four fluid ounces, or one hundred milliliters."
+}
+],
+"s64c-gate": [
+{
+"en": "You're | in | the | departure | area | by | Gate | 8.",
+"lt": "Tu esi | — | — | išvykimo | zonoje | prie | vartų | Nr. 8.",
+"nat": "Esi išvykimo zonoje prie 8-ųjų vartų.",
+"natSay": "Esi išvykimo zonoje prie aštuntųjų vartų.",
+"say": "You're in the departure area by Gate Eight."
+},
+{
+"en": "You're | on | flight | 223 | to | Boston.",
+"lt": "Tu esi | — | reise | 223 | į | Bostoną.",
+"nat": "Tavo skrydis į Bostoną – numeris 223.",
+"natSay": "Tavo skrydis į Bostoną – numeris du šimtai dvidešimt trys.",
+"say": "You're on flight two twenty-three to Boston."
+},
+{
+"en": "Your | boarding | pass | says | you're | in | Group | 3.",
+"lt": "Tavo | įlaipinimo | kortelė | sako, kad | tu esi | — | grupėje | Nr. 3.",
+"nat": "Įlaipinimo kortelėje parašyta, kad esi 3-ioje grupėje.",
+"natSay": "Įlaipinimo kortelėje parašyta, kad esi trečioje grupėje.",
+"say": "Your boarding pass says you're in Group Three."
+},
+{
+"en": "Nina | works | at | the | gate | desk.",
+"lt": "Nina | dirba | prie | — | vartų | stalelio.",
+"nat": "Prie vartų stalelio dirba Nina."
+}
+],
+"s65a-passport": [
+{
+"en": "You're | at | Maple Harbor Airport.",
+"lt": "Tu esi | — | Maple Harbor oro uoste.",
+"nat": "Esi Maple Harbor oro uoste."
+},
+{
+"en": "You | got off | the | plane | and | you're | in line | at | passport | control.",
+"lt": "Tu | išlipai iš | — | lėktuvo | ir | tu esi | eilėje | prie | pasų | kontrolės.",
+"nat": "Išlipai iš lėktuvo ir stovi eilėje prie pasų kontrolės."
+},
+{
+"en": "You | have | an | ESTA.",
+"lt": "Tu | turi | — | ESTA leidimą.",
+"nat": "Turi ESTA leidimą."
+},
+{
+"en": "You | have | Lithuanian | cheese | and | chocolate | in | your | suitcase | as | gifts.",
+"lt": "Tu | turi | lietuviško | sūrio | ir | šokolado | — | savo | lagamine | kaip | dovanas.",
+"nat": "Lagamine turi lauktuvių – lietuviško sūrio ir šokolado."
+}
+],
+"s65b-baggage": [
+{
+"en": "You're | at | baggage | claim.",
+"lt": "Tu esi | — | bagažo | atsiėmimo salėje.",
+"nat": "Esi bagažo atsiėmimo salėje."
+},
+{
+"en": "The | belt | has stopped, | and | everyone's left.",
+"lt": "— | Juosta | sustojo, | ir | visi išsiskirstė.",
+"nat": "Juosta sustojo, visi išsiskirstė."
+},
+{
+"en": "Your | suitcase | isn't | there.",
+"lt": "Tavo | lagamino | nėra | ten.",
+"nat": "Tavo lagamino nėra."
+},
+{
+"en": "You | go | to | the | baggage | service | window.",
+"lt": "Tu | eini | prie | — | bagažo | tarnybos | langelio.",
+"nat": "Eini prie bagažo tarnybos langelio."
+},
+{
+"en": "Your | suitcase | is | big | and | blue, | with | a | red | stripe | on | the | side.",
+"lt": "Tavo | lagaminas | yra | didelis | ir | mėlynas, | su | — | raudona | juostele | — | — | šone.",
+"nat": "Tavo lagaminas – didelis ir mėlynas, su raudona juostele šone."
+}
+],
+"s66-taxi": [
+{
+"en": "You're | at | the | taxi | stand.",
+"lt": "Tu esi | — | — | taksi | stotelėje.",
+"nat": "Esi taksi stotelėje."
+},
+{
+"en": "A | yellow | taxi | pulls up | next to | you.",
+"lt": "— | Geltonas | taksi | sustoja | šalia | tavęs.",
+"nat": "Prie tavęs sustoja geltonas taksi."
+},
+{
+"en": "Vinnie, | the | driver, | sings along | with | the | radio.",
+"lt": "Vinnie, | — | vairuotojas, | dainuoja kartu | su | — | radiju.",
+"nat": "Vairuotojas Vinnie dainuoja kartu su radiju."
+},
+{
+"en": "Tell | him | where | you | want | to | go.",
+"lt": "Pasakyk | jam, | kur | tu | nori | — | nuvažiuoti.",
+"nat": "Pasakyk jam, kur nori nuvažiuoti."
+},
+{
+"en": "The | taxi | will take | you | anywhere | in | town.",
+"lt": "— | Taksi | nuveš | tave | bet kur | — | mieste.",
+"nat": "Taksi nuveš tave į bet kurią miesto vietą."
+}
+],
+"s67a-tickets": [
+{
+"en": "You | need | a | train | ticket.",
+"lt": "Tau | reikia | — | traukinio | bilieto.",
+"nat": "Tau reikia traukinio bilieto."
+},
+{
+"en": "Union Station | is | the | town's | train | station.",
+"lt": "Union Station | yra | — | miesto | traukinių | stotis.",
+"nat": "Union Station – miesto traukinių stotis."
+},
+{
+"en": "Walter | works | at | the | ticket | window.",
+"lt": "Walter | dirba | prie | — | bilietų kasos | langelio.",
+"nat": "Prie bilietų kasos langelio dirba Walter."
+},
+{
+"en": "In | the | U.S., | a | ticket | there | and | back | is called | a | “round-trip” | ticket.",
+"lt": "— | — | JAV | — | bilietas | ten | ir | atgal | vadinamas | — | „į abi puses“ | bilietu.",
+"nat": "JAV bilietas į abi puses vadinamas „round-trip“.",
+"natSay": "Jungtinėse Amerikos Valstijose bilietas į abi puses vadinamas „round-trip“."
+},
+{
+"en": "For | train | departures, | the | word | is | “track” | instead of | “platform.”",
+"lt": "— | Traukinių | išvykimams, | — | žodis | yra | „kelias“ | vietoj | „peronas“.",
+"nat": "Nurodant, iš kur išvyksta traukinys, sakoma „track“ (kelias), o ne „platform“ (peronas)."
+}
+],
+"s67b-bus": [
+{
+"en": "You're | taking | a | city | bus.",
+"lt": "Tu | važiuoji | — | miesto | autobusu.",
+"nat": "Važiuosi miesto autobusu."
+},
+{
+"en": "You're | at | the | bus | bays | by | the | station.",
+"lt": "Tu esi | — | — | autobusų | aikštelėje | prie | — | stoties.",
+"nat": "Esi autobusų aikštelėje prie stoties."
+},
+{
+"en": "The | Route | 7 | bus | is | by | the | doors.",
+"lt": "— | Maršruto | Nr. 7 | autobusas | yra | prie | — | durų.",
+"nat": "Prie durų stovi 7-ojo maršruto autobusas.",
+"natSay": "Prie durų stovi septintojo maršruto autobusas.",
+"say": "The Route Seven bus is by the doors."
+},
+{
+"en": "Denise | is | the driver.",
+"lt": "Denise | yra | vairuotoja.",
+"nat": "Autobusą vairuoja Denise."
+},
+{
+"en": "The | fare | is | $2.50.",
+"lt": "— | Bilieto kaina | yra | 2,50 dolerio.",
+"nat": "Bilietas kainuoja 2,50 dolerio.",
+"natSay": "Bilietas kainuoja du dolerius ir penkiasdešimt centų.",
+"say": "The fare is two dollars and fifty cents."
+},
+{
+"en": "In | the | U.S., | bus | drivers | don't give | change.",
+"lt": "— | — | JAV | autobusų | vairuotojai | neduoda | grąžos.",
+"nat": "JAV autobusų vairuotojai grąžos neduoda.",
+"natSay": "Jungtinėse Amerikos Valstijose autobusų vairuotojai grąžos neduoda."
+},
+{
+"en": "Pay | with | exact | change | or | tap | your | card | or | phone.",
+"lt": "Mokėk | — | tiksliais | grynaisiais | arba | pridėk | savo | kortelę | ar | telefoną.",
+"nat": "Mokėk tikslia suma arba pridėk kortelę ar telefoną."
+}
+],
+"s68-hotel": [
+{
+"en": "You're | at | the | Harborview Hotel.",
+"lt": "Tu esi | — | — | „Harborview“ viešbutyje.",
+"nat": "Esi „Harborview“ viešbutyje."
+},
+{
+"en": "Olivia | greets | you | at | the | front desk.",
+"lt": "Olivia | pasitinka | tave | prie | — | registratūros stalo.",
+"nat": "Prie registratūros stalo tave pasitinka Olivia."
+},
+{
+"en": "You | have | a | room | booked | for | three | nights.",
+"lt": "Tu | turi | — | kambarį | užsakytą | — | trims | naktims.",
+"nat": "Kambarys tau užsakytas trims naktims."
+},
+{
+"en": "Or | you | can | ask | if | there are | any | rooms | available.",
+"lt": "Arba | tu | gali | paklausti, | ar | yra | kokių nors | kambarių | laisvų.",
+"nat": "Arba gali paklausti, ar yra laisvų kambarių."
+}
+],
+"s69-local": [
+{
+"en": "You're | just | getting to know | the | town | and | looking for | good | places | to | go.",
+"lt": "Tu | dar tik | susipažįsti su | — | miestu | ir | ieškai | gerų | vietų | — | nueiti.",
+"nat": "Dar tik susipažįsti su miestu ir ieškai gerų vietų."
+},
+{
+"en": "You're | in | the | town | square.",
+"lt": "Tu esi | — | — | miesto | aikštėje.",
+"nat": "Esi miesto aikštėje."
+},
+{
+"en": "Rosa, | a | gray-haired | woman | in | a | sweater, | sits | on | a | bench | by | the | fountain.",
+"lt": "Rosa, | — | žilaplaukė | ponia | su | — | megztuku, | sėdi | ant | — | suoliuko | prie | — | fontano.",
+"nat": "Ant suoliuko prie fontano sėdi Rosa – žilaplaukė ponia su megztuku."
+},
+{
+"en": "She | was born | and | grew up | here.",
+"lt": "Ji | gimė | ir | užaugo | čia.",
+"nat": "Ji čia gimė ir užaugo."
+},
+{
+"en": "So | she | knows | every | corner | of | Maple Harbor.",
+"lt": "Todėl | ji | žino | kiekvieną | kampelį | — | Maple Harboro.",
+"nat": "Todėl ji žino kiekvieną Maple Harboro kampelį."
+}
+],
+"s70-museum": [
+{
+"en": "You | arrive | at | the | Maple Harbor Museum of Art.",
+"lt": "Tu | ateini | į | — | Maple Harboro meno muziejų.",
+"nat": "Ateini į Maple Harboro meno muziejų."
+},
+{
+"en": "Inside, | there are | high | ceilings | and | marble | floors.",
+"lt": "Viduje | yra | aukštos | lubos | ir | marmurinės | grindys.",
+"nat": "Viduje – aukštos lubos ir marmurinės grindys."
+},
+{
+"en": "It's | quiet | here.",
+"lt": "Yra | tylu | čia.",
+"nat": "Čia tylu."
+},
+{
+"en": "Ben | is | at | the | ticket | desk.",
+"lt": "Benas | yra | prie | — | bilietų | kasos.",
+"nat": "Prie bilietų kasos – Benas."
+},
+{
+"en": "Harold, | the | guard, | is | on duty | in | the | galleries.",
+"lt": "Haroldas, | — | prižiūrėtojas, | yra | tarnyboje | — | — | salėse.",
+"nat": "Salėse budi prižiūrėtojas Haroldas."
+}
+],
+"s71a-rental": [
+{
+"en": "You | want | to | rent | a | car.",
+"lt": "Tu | nori | — | išsinuomoti | — | automobilį.",
+"nat": "Nori išsinuomoti automobilį."
+},
+{
+"en": "You're | at | Harbor Car Rental.",
+"lt": "Tu esi | — | „Harbor Car Rental“ nuomos punkte.",
+"nat": "Esi automobilių nuomos punkte „Harbor Car Rental“."
+},
+{
+"en": "Jake | is | behind | the | counter.",
+"lt": "Jake | yra | už | — | prekystalio.",
+"nat": "Už prekystalio – Jake."
+},
+{
+"en": "For | U.S. | car | rentals, | you | need | a | driver's | license | and | a | credit | card.",
+"lt": "— | JAV | automobilių | nuomai, | tau | reikia | — | vairuotojo | pažymėjimo | ir | — | kredito | kortelės.",
+"nat": "JAV norint išsinuomoti automobilį reikia vairuotojo pažymėjimo ir kredito kortelės.",
+"natSay": "Jungtinėse Amerikos Valstijose norint išsinuomoti automobilį reikia vairuotojo pažymėjimo ir kredito kortelės."
+},
+{
+"en": "They | often | put a hold | on | your | card | for | the | deposit.",
+"lt": "Jie | dažnai | užblokuoja sumą | — | tavo | kortelėje | — | — | užstatui.",
+"nat": "Kortelėje dažnai užblokuojama užstato suma."
+}
+],
+"s71b-gas": [
+{
+"en": "You | stop | to | fill up | your | tank.",
+"lt": "Tu | sustoji | — | pripilti | savo | baką.",
+"nat": "Sustoji pripilti bako."
+},
+{
+"en": "Gas & Go | is | a | gas station | by | the | road.",
+"lt": "„Gas & Go“ | yra | — | degalinė | prie | — | kelio.",
+"nat": "„Gas & Go“ – degalinė prie kelio.",
+"natSay": "„Gas and Go“ – degalinė prie kelio.",
+"say": "Gas and Go is a gas station by the road."
+},
+{
+"en": "Dot | works | at | the | register.",
+"lt": "Dot | dirba | — | — | kasoje.",
+"nat": "Kasoje dirba Dot."
+},
+{
+"en": "In | the | U.S., | you | often | pay | before | you | pump.",
+"lt": "— | — | JAV | tu | dažnai | sumoki | prieš tai, kai | tu | pili degalus.",
+"nat": "JAV už degalus dažnai sumokama iš anksto.",
+"natSay": "Jungtinėse Amerikos Valstijose už degalus dažnai sumokama iš anksto."
+},
+{
+"en": "Say | your | pump | number | and | how much | you | want | to | pay.",
+"lt": "Pasakyk | savo | kolonėlės | numerį | ir | kiek | tu | nori | — | sumokėti.",
+"nat": "Pasakyk kolonėlės numerį ir kiek nori sumokėti."
+},
+{
+"en": "Foreign | cards | often | don't work | at | the | pump.",
+"lt": "Užsienio | kortelės | dažnai | neveikia | prie | — | kolonėlės.",
+"nat": "Prie kolonėlės užsienio kortelės dažnai neveikia."
+},
+{
+"en": "That's | because | the | pump | asks for | a | ZIP code.",
+"lt": "Taip yra | todėl, kad | — | kolonėlė | prašo | — | pašto kodo (ZIP).",
+"nat": "Taip yra todėl, kad kolonėlė prašo pašto kodo (ZIP)."
+}
+],
+"s72-cafe": [
+{
+"en": "You | stop by | Sunny Cup | for | coffee.",
+"lt": "Tu | užsuki į | „Sunny Cup“ | — | kavos.",
+"nat": "Užsuki kavos į „Sunny Cup“."
+},
+{
+"en": "It's | a | cozy | café | on | the | square.",
+"lt": "Tai yra | — | jauki | kavinė | — | — | aikštėje.",
+"nat": "Tai jauki kavinė aikštėje."
+},
+{
+"en": "Mia, | the | barista, | is | behind | the | counter.",
+"lt": "Mia, | — | barista, | yra | už | — | prekystalio.",
+"nat": "Už prekystalio – barista Mia."
+},
+{
+"en": "The | menu | is | on | the | board | behind | her.",
+"lt": "— | Meniu | yra | ant | — | lentos | už | jos.",
+"nat": "Meniu kabo ant lentos už jos."
+}
+],
+"s73-restaurant": [
+{
+"en": "You | come | to | Lucia's Trattoria | for | dinner.",
+"lt": "Tu | ateini | į | restoraną „Lucia's Trattoria“ | — | vakarienės.",
+"nat": "Ateini vakarieniauti į restoraną „Lucia's Trattoria“."
+},
+{
+"en": "It's | a | cozy | Italian | restaurant | on | Main Street.",
+"lt": "Tai yra | — | jaukus | itališkas | restoranas | — | pagrindinėje gatvėje.",
+"nat": "Tai jaukus itališkas restoranas pagrindinėje gatvėje."
+},
+{
+"en": "Lucia, | the | host, | greets | guests | at | the | door.",
+"lt": "Lucia, | — | administratorė, | pasitinka | svečius | prie | — | durų.",
+"nat": "Prie durų svečius pasitinka administratorė Lucia."
+},
+{
+"en": "Marco, | the | waiter, | will serve | you | at | your | table.",
+"lt": "Marco, | — | padavėjas, | aptarnaus | tave | prie | tavo | staliuko.",
+"nat": "Prie staliuko tave aptarnaus padavėjas Marco."
+},
+{
+"en": "In | the | U.S., | tips | usually | aren't included | in | the | check.",
+"lt": "— | — | JAV | arbatpinigiai | paprastai | neįskaičiuojami | į | — | sąskaitą.",
+"nat": "Amerikoje arbatpinigiai į sąskaitą paprastai neįskaičiuojami."
+}
+],
+"s74-clothes": [
+{
+"en": "You're | shopping for | clothes | at | Threads.",
+"lt": "Tu | renkiesi | drabužius | — | „Threads“ parduotuvėje.",
+"nat": "Renkiesi drabužius „Threads“ parduotuvėje."
+},
+{
+"en": "The | store | is | on | Main Street.",
+"lt": "— | Parduotuvė | yra | — | pagrindinėje gatvėje.",
+"nat": "Parduotuvė yra Pagrindinėje gatvėje."
+},
+{
+"en": "A | bright | yellow | jacket | hangs | in | the | window.",
+"lt": "— | Ryškiai | geltona | striukė | kabo | — | — | vitrinoje.",
+"nat": "Vitrinoje kabo ryškiai geltona striukė."
+},
+{
+"en": "Chloe, | the | sales | clerk, | is | organizing | the | shelves.",
+"lt": "Chloe, | — | pardavimo | darbuotoja, | — | tvarko | — | lentynas.",
+"nat": "Pardavėja Chloe tvarko lentynas."
+}
+],
+"s75-pharmacy": [
+{
+"en": "You | stop by | Harbor Pharmacy | on | Main Street.",
+"lt": "Tu | užsuki į | vaistinę „Harbor Pharmacy“ | — | pagrindinėje gatvėje.",
+"nat": "Užsuki į vaistinę „Harbor Pharmacy“ pagrindinėje gatvėje."
+},
+{
+"en": "Over-the-counter | medicine | is | on | the | shelves.",
+"lt": "Nereceptiniai | vaistai | yra | — | — | lentynose.",
+"nat": "Lentynose stovi nereceptiniai vaistai."
+},
+{
+"en": "Mr. | Okafor, | the | pharmacist, | works | at | the | counter | in | the | back.",
+"lt": "Ponas | Okaforas, | — | vaistininkas, | dirba | prie | — | prekystalio | — | — | gale.",
+"nat": "Vaistinės gale, prie prekystalio, dirba vaistininkas ponas Okaforas."
+},
+{
+"en": "You | can | also | pick up | your | prescriptions | here.",
+"lt": "Tu | gali | taip pat | atsiimti | savo | vaistus pagal receptą | čia.",
+"nat": "Čia gali atsiimti ir vaistus pagal receptą."
+}
+],
+"s76-dentist-call": [
+{
+"en": "You | call | Green Street Dental.",
+"lt": "Tu | skambini į | odontologijos kliniką „Green Street Dental“.",
+"nat": "Skambini į odontologijos kliniką „Green Street Dental“."
+},
+{
+"en": "Your | tooth | has been hurting | for | a few | days.",
+"lt": "Tavo | dantį | skauda | — | kelias | dienas.",
+"nat": "Jau kelias dienas tau skauda dantį."
+},
+{
+"en": "Or | maybe | it's | just | time | for | a | checkup.",
+"lt": "O | gal | yra | tiesiog | laikas | — | — | profilaktinei patikrai.",
+"nat": "O gal tiesiog laikas profilaktinei patikrai."
+},
+{
+"en": "Linda, | the | receptionist, | answers | the | phone.",
+"lt": "Linda, | — | registratorė, | atsiliepia | — | telefonu.",
+"nat": "Atsiliepia registratorė Linda."
+},
+{
+"en": "You can't see | anything | over | the | phone.",
+"lt": "Tu negali matyti | nieko | — | — | telefonu.",
+"nat": "Telefonu nieko nematai."
+},
+{
+"en": "Feel free | to | ask | questions, | ask | her | to | repeat | things, | and | spell things out.",
+"lt": "Drąsiai | — | užduok | klausimus, | prašyk | jos | — | pakartoti | dalykus | ir | pasakyk dalykus paraidžiui.",
+"flags": {"10": "Posakyje „spell … out“ žodžiai pasakomi paraidžiui."},
+"nat": "Drąsiai klausk, prašyk pakartoti ir sakyk paraidžiui."
+}
+],
+"s77-salon": [
+{
+"en": "Snip & Style | is | a | hair | salon | on | Main Street.",
+"lt": "„Snip & Style“ | yra | — | plaukų | salonas | — | pagrindinėje gatvėje.",
+"nat": "„Snip & Style“ – kirpykla pagrindinėje gatvėje.",
+"natSay": "„Snip and Style“ – kirpykla pagrindinėje gatvėje.",
+"say": "Snip and Style is a hair salon on Main Street."
+},
+{
+"en": "Your | appointment | is | at | three | o'clock.",
+"lt": "Tavo | vizitas | yra | — | trečią | valandą.",
+"nat": "Tavo vizitas – trečią valandą."
+},
+{
+"en": "Jessie, | the | hairdresser, | likes | to | chat.",
+"lt": "Jessie, | — | kirpėja, | mėgsta | — | pasikalbėti.",
+"nat": "Kirpėja Jessie mėgsta pasikalbėti."
+},
+{
+"en": "She | especially | likes | to | talk | about | her | cat | Mochi.",
+"lt": "Ji | ypač | mėgsta | — | kalbėti | apie | savo | katę | Mochi.",
+"nat": "Ji ypač mėgsta kalbėti apie savo katę Mochi."
+}
+],
+"s78-bank": [
+{
+"en": "Harbor Bank | is | a | small | bank | on | Main Street.",
+"lt": "„Harbor Bank“ | yra | — | nedidelis | bankas | — | Main Street gatvėje.",
+"nat": "„Harbor Bank“ – nedidelis bankas Main Street gatvėje."
+},
+{
+"en": "Aaron, | a | banker, | waits for | customers | at | the | desk.",
+"lt": "Aaron, | — | banko darbuotojas, | laukia | klientų | prie | — | stalo.",
+"nat": "Prie stalo klientų laukia banko darbuotojas Aaron."
+},
+{
+"en": "You | need | an | account | for | your | paycheck | and | rent.",
+"lt": "Tau | reikia | — | sąskaitos | — | tavo | atlyginimui | ir | nuomai.",
+"nat": "Tau reikia sąskaitos atlyginimui ir nuomai."
+},
+{
+"en": "You | might | also | want | to | send | money | home | to | Lithuania.",
+"lt": "Tu | gali | taip pat | norėti | — | pasiųsti | pinigų | namo | į | Lietuvą.",
+"nat": "Gal norėsi pasiųsti pinigų ir namo, į Lietuvą."
+}
+],
+"s79-post": [
+{
+"en": "The | post office | is | on | Main Street.",
+"lt": "— | Paštas | yra | — | Main Street gatvėje.",
+"nat": "Paštas yra Main Street gatvėje."
+},
+{
+"en": "You're | standing | in line | with | a | box.",
+"lt": "Tu | stovi | eilėje | su | — | dėže.",
+"nat": "Stovi eilėje su dėže."
+},
+{
+"en": "You're | sending | a | scarf, | chocolate, | and | tea | to | your | mom | in | Lithuania.",
+"lt": "Tu | siunti | — | šaliką, | šokoladą | ir | arbatą | — | savo | mamai | — | Lietuvoje.",
+"nat": "Mamai į Lietuvą siunti šaliką, šokoladą ir arbatą."
+},
+{
+"en": "Gloria, | the | postal | clerk, | is | at | the | window.",
+"lt": "Gloria, | — | pašto | darbuotoja, | yra | prie | — | langelio.",
+"nat": "Prie langelio – pašto darbuotoja Gloria."
+}
+],
+"s80-support-call": [
+{
+"en": "Your | internet | hasn't worked | since | yesterday.",
+"lt": "Tavo | internetas | neveikia | nuo | vakar.",
+"nat": "Nuo vakar neveikia internetas."
+},
+{
+"en": "Your | router | light | is | blinking | red.",
+"lt": "Tavo | maršrutizatoriaus | lemputė | — | mirksi | raudonai.",
+"nat": "Maršrutizatoriaus lemputė mirksi raudonai."
+},
+{
+"en": "You | call | NetWave | customer | service.",
+"lt": "Tu | skambini į | „NetWave“ | klientų | aptarnavimą.",
+"nat": "Skambini į „NetWave“ klientų aptarnavimą."
+},
+{
+"en": "You'll hear | an | automated | menu | first.",
+"lt": "Tu išgirsi | — | automatinį | meniu | pirmiausia.",
+"nat": "Pirmiausia išgirsi automatinį meniu."
+},
+{
+"en": "Your | account | number | is | 742-9133.",
+"lt": "Tavo | kliento | numeris | yra | 742-9133.",
+"nat": "Tavo kliento numeris – 742-9133.",
+"natSay": "Tavo kliento numeris – septyni keturi du, devyni vienas trys trys.",
+"say": "Your account number is seven four two, nine one three three."
+}
+],
+"s81-apartment": [
+{
+"en": "You're | looking for | an | apartment | to | rent.",
+"lt": "Tu | ieškai | — | buto | — | išsinuomoti.",
+"nat": "Ieškai buto nuomai."
+},
+{
+"en": "Mr. | Patel, | the | owner, | shows | you | a | one-bedroom | apartment | for | rent.",
+"lt": "Ponas | Patelis, | — | savininkas, | aprodo | tau | — | vieno miegamojo | butą | — | nuomai.",
+"nat": "Savininkas ponas Patelis aprodo tau išnuomojamą vieno miegamojo butą."
+},
+{
+"en": "It's | in | a | building | on | Maple Street, | on | the | second | floor.",
+"lt": "Jis yra | — | — | pastate | — | Maple gatvėje, | — | — | antrame | aukšte.",
+"nat": "Butas – Maple gatvėje, antrame daugiabučio aukšte."
+}
+],
+"s82-neighbor": [
+{
+"en": "You | just | moved | into | an | apartment | building | on | Maple Street.",
+"lt": "Tu | ką tik | atsikraustei | į | — | butų | pastatą | — | Maple gatvėje.",
+"nat": "Ką tik atsikraustei į daugiabutį Maple gatvėje."
+},
+{
+"en": "You're | on | the | second | floor.",
+"lt": "Tu esi | — | — | antrame | aukšte.",
+"nat": "Esi antrame aukšte."
+},
+{
+"en": "Rita | lives | next door.",
+"lt": "Rita | gyvena | už gretimų durų.",
+"nat": "Už gretimų durų gyvena Rita."
+}
+],
+"s83-invite-call": [
+{
+"en": "You | have | two | tickets | to | a | concert | on | Friday.",
+"lt": "Tu | turi | du | bilietus | į | — | koncertą | — | penktadienį.",
+"nat": "Turi du bilietus į koncertą penktadienį."
+},
+{
+"en": "The | doors | open | at | 8 | p.m.",
+"lt": "— | Durys | atsidaro | — | aštuntą | vakaro.",
+"nat": "Durys atsidaro aštuntą vakaro.",
+"say": "The doors open at eight in the evening."
+},
+{
+"en": "You | call | your | friend | Lizzie.",
+"lt": "Tu | skambini | savo | draugei | Lizzie.",
+"nat": "Skambini draugei Lizzie."
+}
+],
+"s84-date": [
+{
+"en": "You're | at | The Pier | restaurant | by | the | sea.",
+"lt": "Tu esi | — | „The Pier“ | restorane | prie | — | jūros.",
+"nat": "Esi restorane „The Pier“ prie jūros."
+},
+{
+"en": "The | sun | is | setting.",
+"lt": "— | Saulė | — | leidžiasi.",
+"nat": "Leidžiasi saulė."
+},
+{
+"en": "This | is | your | first | date.",
+"lt": "Tai | yra | tavo | pirmasis | pasimatymas.",
+"nat": "Tai tavo pirmasis pasimatymas."
+},
+{
+"en": "You | met | online.",
+"lt": "Jūs | susipažinote | internetu.",
+"nat": "Susipažinote internetu."
+}
+],
+"s85-dinner": [
+{
+"en": "Dan | and | Nora | invited | you | over | for | dinner.",
+"lt": "Dan | ir | Nora | pakvietė | tave | pas save | — | vakarienės.",
+"nat": "Dan ir Nora pakvietė tave pas save vakarienės."
+},
+{
+"en": "It's | seven | o'clock.",
+"lt": "Yra | septinta | valanda.",
+"nat": "Dabar septinta valanda."
+},
+{
+"en": "You're | standing | at | their | door | with | a | small | gift | in | your | hands.",
+"lt": "Tu | stovi | prie | jų | durų | su | — | maža | dovana | — | savo | rankose.",
+"nat": "Stovi prie jų durų su dovanėle rankose."
+}
+],
+"s86-old-friend": [
+{
+"en": "Lucy | calls out | to | you | at | the | farmers | market.",
+"lt": "Lucy | pašaukia | — | tave | — | — | ūkininkų | turguje.",
+"nat": "Ūkininkų turguje tave pašaukia Lucy."
+},
+{
+"en": "She's | American.",
+"lt": "Ji yra | amerikietė.",
+"nat": "Ji – amerikietė."
+},
+{
+"en": "Many years ago, | she | went | to | your | school | in | Lithuania | as | an | exchange | student.",
+"lt": "Prieš daug metų, | ji | ėjo | į | tavo | mokyklą | — | Lietuvoje | kaip | — | mainų programos | mokinė.",
+"nat": "Prieš daug metų ji pagal mainų programą mokėsi tavo mokykloje Lietuvoje."
+},
+{
+"en": "You haven't seen | each other | in | years!",
+"lt": "Jūs nematėte | vienas kito | — | daugybę metų!",
+"nat": "Nesimatėte daugybę metų!"
+}
+],
+"s87-interview": [
+{
+"en": "It's | 9:30, | and | you're | at | the | Brightline | office.",
+"lt": "Yra | 9.30, | ir | tu esi | — | — | „Brightline“ | biure.",
+"nat": "Dabar 9.30, esi „Brightline“ biure.",
+"natSay": "Dabar pusė dešimtos, esi „Brightline“ biure.",
+"say": "It's nine thirty, and you're at the Brightline office."
+},
+{
+"en": "Ms. | Brooks, | the | HR | manager, | is | waiting | for | you.",
+"lt": "Ponia | Bruks, | — | personalo | vadovė, | — | laukia | — | tavęs.",
+"nat": "Tavęs laukia personalo vadovė ponia Bruks."
+},
+{
+"en": "You're | here | for | a | job | interview.",
+"lt": "Tu esi | čia | — | — | darbo | pokalbiui.",
+"nat": "Atėjai į darbo pokalbį."
+},
+{
+"en": "Talk | about | yourself, | your | experience, | and | what | you're good at.",
+"lt": "Papasakok | apie | save, | savo | patirtį | ir | tai, ką | tu gerai moki.",
+"flags": {"7": "Posakis „be good at“ reiškia gerai mokėti ką nors daryti."},
+"nat": "Papasakok apie save, savo patirtį ir tai, kas tau gerai sekasi."
+},
+{
+"en": "Say | why | you | want | to | work | here, | and | don't forget | to | ask | about | the | job.",
+"lt": "Pasakyk, | kodėl | tu | nori | — | dirbti | čia, | ir | nepamiršk | — | paklausti | apie | — | darbą.",
+"nat": "Pasakyk, kodėl nori čia dirbti, ir nepamiršk paklausti apie darbą."
+}
+],
+"s88-first-day": [
+{
+"en": "It's | your | first | day | of | work | at | the | Brightline | office.",
+"lt": "Tai yra | tavo | pirmoji | diena | — | darbo | — | — | „Brightline“ | biure.",
+"nat": "Tai tavo pirmoji darbo diena „Brightline“ biure."
+},
+{
+"en": "Your | coworker | Maria | greets | you | in | the | open-plan | office.",
+"lt": "Tavo | kolegė | Marija | pasitinka | tave | — | — | atviro plano | biure.",
+"nat": "Atviroje biuro erdvėje tave pasitinka kolegė Marija."
+},
+{
+"en": "She'll show you around | the | office | and | help | you | get settled.",
+"lt": "Ji tau aprodys | — | biurą | ir | padės | tau | įsikurti.",
+"flags": {"0": "„Show someone around“ reiškia aprodyti vietą."},
+"nat": "Ji aprodys biurą ir padės įsikurti."
+},
+{
+"en": "Feel free | to | ask | where | things | are | and | how | they | work.",
+"lt": "Drąsiai | — | klausk, | kur | daiktai | yra | ir | kaip | jie | veikia.",
+"nat": "Drąsiai klausk, kur kas yra ir kaip kas veikia."
+},
+{
+"en": "And, | of course, | ask | where | the | coffee | machine | is!",
+"lt": "Ir, | žinoma, | paklausk, | kur | — | kavos | aparatas | yra!",
+"nat": "Ir, žinoma, paklausk, kur kavos aparatas!"
+}
+],
+"s89-video-call": [
+{
+"en": "It's | Monday, | ten | o'clock.",
+"lt": "Yra | pirmadienis, | dešimta | valanda.",
+"nat": "Pirmadienis, dešimta valanda."
+},
+{
+"en": "You | join | the | Brightline | team's | video | call | from | home.",
+"lt": "Tu | prisijungi prie | — | „Brightline“ | komandos | vaizdo | skambučio | iš | namų.",
+"nat": "Iš namų prisijungi prie „Brightline“ komandos vaizdo skambučio."
+},
+{
+"en": "Kate | leads | the | meeting.",
+"lt": "Keitė | veda | — | susitikimą.",
+"nat": "Susitikimą veda Keitė."
+},
+{
+"en": "Paul | and | Sara | are | on | the | call.",
+"lt": "Paulas | ir | Sara | yra | — | — | skambutyje.",
+"nat": "Skambutyje dalyvauja Paulas ir Sara."
+},
+{
+"en": "Help | your | coworkers | with | the | tech.",
+"lt": "Padėk | savo | kolegoms | su | — | technika.",
+"nat": "Padėk kolegoms su technika."
+},
+{
+"en": "Give | a | quick | update | on | how | things | are going, | and | ask | what | they | need.",
+"lt": "Pateik | — | trumpą | naujieną | apie | tai, kaip | reikalai | sekasi, | ir | paklausk, | ko | jiems | reikia.",
+"nat": "Trumpai papasakok, kaip sekasi, ir paklausk, ko jiems reikia."
+}
+],
+"s90-running-late": [
+{
+"en": "It's | 8:50 | a.m.",
+"lt": "Yra | 8.50 | ryto.",
+"nat": "Dabar 8.50 ryto.",
+"natSay": "Dabar aštuonios penkiasdešimt ryto.",
+"say": "It's eight fifty in the morning."
+},
+{
+"en": "The | meeting | at | the | Brightline | office | starts | at | nine.",
+"lt": "— | Susirinkimas | — | — | „Brightline“ | biure | prasideda | — | devintą.",
+"nat": "Susirinkimas „Brightline“ biure prasideda devintą."
+},
+{
+"en": "You're | still | on your way.",
+"lt": "Tu esi | dar | pakeliui.",
+"nat": "Dar esi pakeliui."
+},
+{
+"en": "Call | your | boss, | Mr. | Harris.",
+"lt": "Paskambink | savo | viršininkui, | ponui | Harisui.",
+"nat": "Paskambink viršininkui ponui Harisui."
+},
+{
+"en": "Tell | him | who's | calling | and | that | you're | running late.",
+"lt": "Pasakyk | jam, | kas | skambina | ir | kad | tu | vėluoji.",
+"nat": "Pasakyk, kas skambina ir kad vėluoji."
+},
+{
+"en": "Say | why | you're | late | and | when | you'll get | there.",
+"lt": "Pasakyk, | kodėl | tu esi | {m:pavėlavęs|f:pavėlavusi} | ir | kada | tu atvyksi | ten.",
+"nat": "Pasakyk, kodėl vėluoji ir kada atvyksi."
+}
+],
+"s91a-lost-wallet": [
+{
+"en": "It's | Sunday, | and | there's | a | farmers | market | in | the | square.",
+"lt": "Yra | sekmadienis, | ir | yra | — | ūkininkų | turgus | — | — | aikštėje.",
+"nat": "Sekmadienis, aikštėje vyksta ūkininkų turgus."
+},
+{
+"en": "You | want | to | pay | for | the | strawberries.",
+"lt": "Tu | nori | — | susimokėti | už | — | braškes.",
+"nat": "Nori susimokėti už braškes."
+},
+{
+"en": "You | reach | into | your | pocket, | but | your | wallet | isn't | there!",
+"lt": "Tu | kiši ranką | į | savo | kišenę, | bet | tavo | piniginės | nėra | ten!",
+"nat": "Kiši ranką į kišenę – piniginės nėra!"
+},
+{
+"en": "Mrs. | Lee, | a | kind | woman, | is | standing | by | the | flower | stall.",
+"lt": "Ponia | Li, | — | maloni | moteris, | — | stovi | prie | — | gėlių | prekystalio.",
+"nat": "Prie gėlių prekystalio stovi malonioji ponia Li."
+},
+{
+"en": "Ask | her | for | help.",
+"lt": "Paprašyk | jos | — | pagalbos.",
+"nat": "Paprašyk jos pagalbos."
+}
+],
+"s91b-police": [
+{
+"en": "The | police | station | is | by | the | square.",
+"lt": "— | Policijos | nuovada | yra | prie | — | aikštės.",
+"nat": "Policijos nuovada yra prie aikštės."
+},
+{
+"en": "Officer | Reyes | is | on duty | and | takes | reports.",
+"lt": "Pareigūnas | Reyesas | yra | tarnyboje | ir | priima | pranešimus.",
+"nat": "Budintis pareigūnas Reyesas priima pranešimus."
+},
+{
+"en": "Tell | him | what | happened | to | your | wallet.",
+"lt": "Papasakok | jam, | kas | nutiko | — | tavo | piniginei.",
+"nat": "Papasakok jam, kas nutiko tavo piniginei."
+},
+{
+"en": "Say | where | and | when | it | happened.",
+"lt": "Pasakyk, | kur | ir | kada | tai | nutiko.",
+"nat": "Pasakyk, kur ir kada tai nutiko."
+},
+{
+"en": "Tell | him | what | it | looks like | and | what | was | inside.",
+"lt": "Pasakyk | jam, | kaip | ji | atrodo | ir | kas | buvo | viduje.",
+"nat": "Pasakyk jam, kaip ji atrodo ir kas joje buvo."
+}
+],
+"x01-pool-hall": [
+{
+"en": "The Corner Pocket | is | a | small | pool | hall | on | Oak Avenue.",
+"lt": "„The Corner Pocket“ | yra | — | nedidelė | biliardo | salė | — | Ąžuolų alėjoje.",
+"nat": "„The Corner Pocket“ – nedidelė biliardo salė Ąžuolų alėjoje."
+},
+{
+"en": "Tina, | the | owner, | chalks | her | cue | at | the | table.",
+"lt": "Tina, | — | šeimininkė, | kreiduoja | savo | lazdą | prie | — | stalo.",
+"nat": "Prie stalo šeimininkė Tina kreiduoja biliardo lazdą."
+},
+{
+"en": "She | waves | you | over.",
+"lt": "Ji | pamoja | tau | prieiti.",
+"nat": "Ji tau pamoja, kad prieitum."
+}
+],
+"x02-photo-walk": [
+{
+"en": "Hana | is | a | tourist | with | a | big | camera.",
+"lt": "Hana | yra | — | turistė | su | — | dideliu | fotoaparatu.",
+"nat": "Hana – turistė su dideliu fotoaparatu."
+},
+{
+"en": "She's | standing | by | the | visitor | center.",
+"lt": "Ji | stovi | prie | — | Lankytojų | centro.",
+"nat": "Ji stovi prie Lankytojų centro."
+},
+{
+"en": "She | looks around | like | she's | trying | to | find | something.",
+"lt": "Ji | dairosi aplink, | lyg | ji | bandytų | — | rasti | ką nors.",
+"nat": "Ji dairosi aplink, lyg ko ieškotų."
+}
+],
+"x03-ask-the-way": [
+{
+"en": "Earl | has lived | in | Maple Harbor | all | his | life.",
+"lt": "Earlas | gyvena | — | Maple Harbore | visą | savo | gyvenimą.",
+"nat": "Earlas visą gyvenimą gyvena Maple Harbore."
+},
+{
+"en": "He's | standing | at | a | corner | of | the | square.",
+"lt": "Jis | stovi | — | — | kampe | — | — | aikštės.",
+"nat": "Jis stovi aikštės kampe."
+},
+{
+"en": "He's | happy | to | help | people | who | walk | by.",
+"lt": "Jis | mielai | — | padeda | žmonėms, | kurie | eina | pro šalį.",
+"nat": "Jis mielai padeda praeiviams."
+}
+],
+"x04-surf": [
+{
+"en": "You | walk | up to | the | Harbor Surf | shack | on | the | west | beach.",
+"lt": "Tu | eini | prie | — | „Harbor Surf“ | namelio | — | — | vakariniame | paplūdimyje.",
+"nat": "Prieini prie „Harbor Surf“ namelio vakariniame paplūdimyje."
+},
+{
+"en": "Maren Pike | grew up | here.",
+"lt": "Maren Pike | užaugo | čia.",
+"nat": "Maren Pike užaugo čia."
+},
+{
+"en": "She | rents out | boards | and | teaches | surfing.",
+"lt": "Ji | nuomoja | lentas | ir | moko | čiuožti banglente.",
+"nat": "Ji nuomoja lentas ir moko čiuožti banglente."
+},
+{
+"en": "You're | here | to | rent | gear | or | book | a | lesson.",
+"lt": "Tu esi | čia | — | išsinuomoti | įrangos | arba | užsisakyti | — | pamoką.",
+"nat": "Atėjai išsinuomoti įrangos arba susitarti dėl pamokos."
+},
+{
+"en": "The | board | says: | waves | of | about | two | feet, | light | wind, | and | low tide.",
+"lt": "— | Lenta | skelbia: | bangos | — | maždaug | dviejų | pėdų, | silpnas | vėjas | ir | atoslūgis.",
+"nat": "Lentoje – maždaug dviejų pėdų bangos, silpnas vėjas ir atoslūgis."
+},
+{
+"en": "Prices | are | in | U.S. | dollars.",
+"lt": "Kainos | yra | — | JAV | doleriais.",
+"nat": "Kainos – JAV doleriais.",
+"natSay": "Kainos – Jungtinių Amerikos Valstijų doleriais."
+}
+],
+"x05-lighthouse-keeper": [
+{
+"en": "The | lighthouse | keeper | greets | you | at | the | door | of | the | little | house.",
+"lt": "— | Švyturio | prižiūrėtojas | pasitinka | tave | prie | — | durų | — | — | mažo | namo.",
+"nat": "Prie namelio durų tave pasitinka švyturio prižiūrėtojas."
+},
+{
+"en": "There's | a | bench | nearby.",
+"lt": "Yra | — | suolas | šalia.",
+"nat": "Šalia stovi suolas."
+}
+],
+"x06-bram": [
+{
+"en": "Bram | is | waiting | for | you | on | the | gray | path.",
+"lt": "Bramas | — | laukia | — | tavęs | ant | — | pilkojo | tako.",
+"nat": "Ant pilkojo tako tavęs laukia Bramas."
+},
+{
+"en": "He's | wearing | a | wool | hat.",
+"lt": "Jis | dėvi | — | vilnonę | kepurę.",
+"nat": "Jis dėvi vilnonę kepurę."
+},
+{
+"en": "Introduce yourself | and | find out | where | the | first | three | talking | stones | are.",
+"lt": "Prisistatyk | ir | sužinok, | kur | — | pirmieji | trys | kalbantys | akmenys | yra.",
+"nat": "Prisistatyk ir sužinok, kur rasti pirmuosius tris kalbančius akmenis."
+}
+],
+"x07-fern": [
+{
+"en": "Fern | is | sitting | on | the | bridge | over | the | underground | river.",
+"lt": "Ferna | — | sėdi | ant | — | tilto | per | — | požeminę | upę.",
+"nat": "Ant tilto per požeminę upę sėdi Ferna."
+},
+{
+"en": "She'll give | you | a few | riddles.",
+"lt": "Ji užmins | tau | kelias | mįsles.",
+"nat": "Ji tau užmins kelias mįsles."
+},
+{
+"en": "You | can | guess, | ask for | a | hint, | or | choose | another | riddle.",
+"lt": "Tu | gali | spėti, | prašyti | — | užuominos | ar | rinktis | kitą | mįslę.",
+"nat": "Gali spėti, prašyti užuominos ar rinktis kitą mįslę."
+}
+],
+"x08-old-oak": [
+{
+"en": "Five | stones | are | already | glowing.",
+"lt": "Penki | akmenys | — | jau | šviečia.",
+"nat": "Penki akmenys jau šviečia."
+},
+{
+"en": "On | the | island, | the | old | oak's | leaves | start | to | move.",
+"lt": "— | — | Saloje | — | senojo | ąžuolo | lapai | pradeda | — | judėti.",
+"nat": "Saloje sujuda senojo ąžuolo lapai."
+},
+{
+"en": "Walk | up to | it | and | listen | to | what | it | tells | you.",
+"lt": "Prieik | prie | jo | ir | pasiklausyk | — | ką | jis | pasakoja | tau.",
+"nat": "Prieik ir pasiklausyk, ką jis tau pasakys."
+}
+],
+"x09-box-office": [
+{
+"en": "You | come | to | the | museum's | movie | theater | with | a | friend.",
+"lt": "Tu | ateini | į | — | muziejaus | kino | salę | su | — | draugu.",
+"nat": "Su draugu ateini į muziejaus kino salę."
+},
+{
+"en": "Tonight's | short | film | starts | at | seven.",
+"lt": "Šio vakaro | trumpas | filmas | prasideda | — | septintą.",
+"nat": "Šio vakaro filmukas prasideda septintą."
+}
+]
+}

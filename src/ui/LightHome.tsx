@@ -1,11 +1,13 @@
+import { normalizeLearnerName } from "../state/learnerName";
+import { ROUTE } from "../content/route";
 // The light mode (no 3D town): the situation list is the home screen, and a tap starts the conversation
 // at once. Face-to-face conversations show their illustrated pictures (SceneBackdrop); calls, and
 // conversations without a picture, a calm call screen (CallBackdrop).
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { picturesOn, useStore } from "../state/store";
 import { setGame, game } from "../game/gameRef";
 import { LightGame } from "../game/LightGame";
-import { SITUATIONS, SITUATION_BY_ID } from "../content/situations/catalog";
+import { SITUATION_BY_ID } from "../content/situations/catalog";
 import { TOWN_LT } from "../content/locations";
 import { LOCATIONS } from "../content/locations";
 import { NPCS } from "../content/npcs";
@@ -13,6 +15,7 @@ import type { SituationMeta } from "../content/types";
 import { sitProgress, stars } from "../state/progress";
 import { Conversation, avatarColor } from "./Conversation";
 import { SceneBackdrop } from "./SceneBackdrop";
+import { BackpackTool } from "./BackpackTool";
 import { Panels, CHAPTERS, START_WITH } from "./Panels";
 import { useDueCards, COURSE_URL } from "./Hud";
 import { Toasts } from "./Toasts";
@@ -23,6 +26,10 @@ import { SitIcon } from "./SitIcon";
 import "./light.css";
 import { SectionHelpButton } from "./sectionHelp";
 import { Loading } from "./Loading";
+import { StreetLight } from "./street/StreetLight";
+import { usePortrait } from "./usePortrait";
+import { CavePicker } from "./CavePicker";
+import { CAVE_PRACTICE } from "../content/cave-picker-copy";
 
 /** The same short, varied set to start with as in the situation picker (Panels). */
 
@@ -85,22 +92,29 @@ export function LightPlay() {
 }
 
 function LightHome() {
-  const progress = useStore((s) => s.progress);
   const covered = useStore((s) => s.conv.active || !!s.hud.panel);
+  return <div className="lh" data-pad-scope={covered ? undefined : "home"} inert={covered} aria-hidden={covered || undefined}>
+    <LightHomeContents />
+  </div>;
+}
+
+// Opening a panel only covers the catalog. Keep its situation cards mounted and their focus intact.
+const LightHomeContents = memo(function LightHomeContents() {
+  const progress = useStore((s) => s.progress);
+  const name = normalizeLearnerName(progress.profile?.name);
   const byCh = useMemo(() => {
     const m = new Map<number, SituationMeta[]>();
-    for (const s of [...SITUATIONS].sort((a, b) => a.chapter - b.chapter || a.order - b.order)) {
+    for (const s of [...ROUTE].sort((a, b) => a.chapter - b.chapter || a.order - b.order)) {
       const l = m.get(s.chapter) ?? []; l.push(s); m.set(s.chapter, l);
     }
     return [...m.entries()];
   }, []);
   const isDone = (s: SituationMeta) => sitProgress(progress, s.id).completions > 0;
-  const done = SITUATIONS.filter(isDone).length;
-  const totalStars = SITUATIONS.reduce((a, s) => a + stars(sitProgress(progress, s.id)), 0);
-  const open = (panel: "phrasebook" | "journal" | "settings") => useStore.getState().setHud({ panel });
+  const done = ROUTE.filter(isDone).length;
+  const totalStars = ROUTE.reduce((a, s) => a + stars(sitProgress(progress, s.id)), 0);
+  const open = (panel: "journal" | "settings") => useStore.getState().setHud({ panel });
   const due = useDueCards();
   return (
-    <div className="lh" inert={covered} aria-hidden={covered || undefined}>
       <div className="lh-in">
         <header className="lh-top">
           <div className="lh-brand"><span className="lh-logo">English World</span><span className="lh-town">Maple Harbor</span><span className="lh-town-lt" lang="lt">{TOWN_LT}</span></div>
@@ -108,19 +122,21 @@ function LightHome() {
             <button className="lh-tool lh-3d" onClick={() => switchPlayMode("town")} title="Vaikščiok po 3D miestą ir kalbėkis su jo žmonėmis"><Icon name="map" size={22} /><span>Atidaryti 3D miestą</span></button>
             <SectionHelpButton className="lh-tool" />
             {COURSE_URL && <a className="lh-tool" href={COURSE_URL} title="Grįžti į kursą"><Icon name="home" size={24} /><span>Kursas</span></a>}
-            <button className="lh-tool" onClick={() => open("phrasebook")} title="Frazių knygelė" aria-label={due ? `Frazių knygelė (${due})` : "Frazių knygelė"}><Icon name="bookOpen" size={24} /><span>Frazės</span>{!!due && <span className="due-badge" aria-hidden>{due}</span>}</button>
+            <BackpackTool due={due} picture />
             <button className="lh-tool" onClick={() => open("journal")} title="Užduotys" aria-label="Užduotys"><Icon name="journal" size={24} /><span>Užduotys</span></button>
             <button className="lh-tool" onClick={() => open("settings")} title="Nustatymai" aria-label="Nustatymai"><Icon name="settings" size={24} /><span>Nustatymai</span></button>
           </nav>
         </header>
 
+        <StreetLight />
+
         <section className="lh-hello">
           <Skyline className="lh-hello-sky" />
-          <h1>Labas{progress.profile?.name ? `, ${progress.profile.name}` : ""}!</h1>
+          <h1>Labas{name ? `, ${name}` : ""}!</h1>
           <p>Pasirink situaciją – pokalbis prasidės iš karto.</p>
           <div className="lh-progress">
-            <div className="lh-bar" role="progressbar" aria-valuemin={0} aria-valuemax={SITUATIONS.length} aria-valuenow={done} aria-label="Įveiktos situacijos"><i style={{ width: `${(done / SITUATIONS.length) * 100}%` }} /></div>
-            <span>Įveikta <b>{done}</b> iš {SITUATIONS.length}</span>
+            <div className="lh-bar" role="progressbar" aria-valuemin={0} aria-valuemax={ROUTE.length} aria-valuenow={done} aria-label="Įveiktos situacijos"><i style={{ width: `${(done / ROUTE.length) * 100}%` }} /></div>
+            <span>Įveikta <b>{done}</b> iš {ROUTE.length}</span>
             <span className="lh-stars"><Icon name="star" size={17} label="Žvaigždučių:" /> {totalStars}</span>
           </div>
         </section>
@@ -146,14 +162,15 @@ function LightHome() {
           </section>
         ))}
 
+        <CavePicker grid="lh-grid" card={(s) => <SitCard key={s.id} s={s} />} />
+
         <footer className="lh-foot">
           <button className="btn ghost" onClick={() => switchPlayMode("town")}><Icon name="map" size={19} /> Atidaryti 3D miestą</button>
           <span>Vaikščiok po Maple Harbor ir kalbėkis su sutiktais žmonėmis. Geriausia – kompiuteryje.</span>
         </footer>
       </div>
-    </div>
   );
-}
+});
 
 function SitCard({ s }: { s: SituationMeta }) {
   const progress = useStore((st) => st.progress);
@@ -166,24 +183,11 @@ function SitCard({ s }: { s: SituationMeta }) {
       <span className="lh-txt">
         <b lang="lt">{s.title.lt}</b>
         <i lang="en">{s.title.en}</i>
-        <span>{n?.name} · {isCall(s) ? (s.mode === "video" ? "vaizdo skambutis" : "skambutis") : LOCATIONS[s.location]?.lt}{s.song !== "" && <> · daina {s.song}</>}{current && <em className="lh-tag">Tavo užduotis</em>}</span>
+        <span>{n?.name} · {s.location === "gruta" ? CAVE_PRACTICE.lt : isCall(s) ? (s.mode === "video" ? "vaizdo skambutis" : "skambutis") : LOCATIONS[s.location]?.lt}{s.song !== "" && <> · daina {s.song}</>}{current && <em className="lh-tag">Tavo užduotis</em>}</span>
       </span>
       <Stars n={st} />
     </button>
   );
-}
-
-/** The person's own face for the call screen: drawn once from their 3D figure (game/portrait.ts, loaded when first
- *  wanted); until it is there, and where it cannot be drawn, null (their initial is shown). */
-function usePortrait(npcId: string | null | undefined): string | null {
-  const [face, setFace] = useState<{ id: string; url: string | null } | null>(null);
-  useEffect(() => {
-    if (!npcId) return;
-    let on = true;
-    import("../game/portrait").then((m) => { if (on) setFace({ id: npcId, url: m.portrait(npcId) }); }, () => {});
-    return () => { on = false; };
-  }, [npcId]);
-  return face && face.id === npcId ? face.url : null;
 }
 
 /** Behind phone and video calls (and conversations without a picture): a calm call screen with the person's face. */
@@ -200,13 +204,14 @@ function CallCard() {
   const sit = SITUATION_BY_ID[conv.sitId];
   const call = conv.mode !== "talk";
   const talking = conv.speaking !== null && conv.transcript.find((l) => l.id === conv.speaking)?.npc === conv.hostId;
-  const face = usePortrait(conv.hostId);
+  const oak = conv.hostId === "cave_oak";
+  const face = usePortrait(oak ? null : conv.hostId);
   return (
     <div className="lc" aria-hidden="true">
       <Skyline className="lc-sky" />
       <div className="lc-center">
         <div className={"lc-avatar" + (face ? " lc-face" : "") + (talking ? " talking" : "")} style={{ background: avatarColor(conv.hostId) }}>
-          {face ? <img src={face} alt="" draggable={false} /> : (npc?.name ?? "?").replace(/^(Mr\.|Ms\.|Mrs\.|Officer) /, "").charAt(0)}
+          {oak ? <SitIcon id={conv.sitId} size={42} /> : face ? <img src={face} alt="" draggable={false} /> : (npc?.name ?? "?").replace(/^(Mr\.|Ms\.|Mrs\.|Officer) /, "").charAt(0)}
         </div>
         <div className="lc-name">{npc?.name}</div>
         <div className="lc-sub">

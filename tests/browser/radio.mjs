@@ -11,18 +11,12 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { openPhoneMenu } from "./screen-harness.mjs";
+import { silence } from "./radio-fixtures.mjs";
 const { chromium, webkit } = await import(process.env.WORLD_PLAYWRIGHT_MODULE || "playwright");
 const base = process.env.WORLD_TEST_URL || "http://127.0.0.1:5198";
 const manifest = JSON.parse(await readFile("public/audio/manifest.json", "utf8"));
 const [clip, seconds] = Object.entries(manifest).find(([, n]) => n > 9 && n < 12);
 const short = await readFile(`public/audio/${clip}.mp3`);
-/** A silent recording of `length` seconds (8-bit mono PCM in a WAV file: every browser plays and decodes it). */
-function silence(length, rate = 8000) {
-  const n = length * rate, wav = Buffer.alloc(44 + n, 128);
-  wav.write("RIFF", 0); wav.writeUInt32LE(36 + n, 4); wav.write("WAVEfmt ", 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
-  wav.writeUInt32LE(rate, 24); wav.writeUInt32LE(rate, 28); wav.writeUInt16LE(1, 32); wav.writeUInt16LE(8, 34); wav.write("data", 36); wav.writeUInt32LE(n, 40);
-  return wav;
-}
 const LONG = 300, long = silence(LONG);
 /** The recording a song's address gets: the short clip for G02, the long silence for the others. */
 const recording = (path) => (path.includes("G02") ? { contentType: "audio/mpeg", body: short } : { contentType: "audio/wav", body: long });
@@ -179,6 +173,9 @@ for (const [name, engine] of [["Chromium", chromium], ["WebKit", webkit]]) {
         && (await page.locator(".rs-name").textContent()) === "Maple Harbor Radio" && await page.locator(".rs-key").count() === 5, card);
       check(`${label}: the stations are the course's kinds of song with their counts, then the mix and the favorites; Grammar FM plays`,
         rows.map((r) => `${r.name} ${r.count}`).join("|") === "Grammar FM 2|Vocab FM 1|Situations FM 1|Random FM 4|Favorites FM null" && rows.map((r) => r.on).join() === "true,false,false,false,false" && rows[4].empty && !rows[0].empty, rows);
+      // (the set has finished opening: on the batch line the town is still loading its models at this moment, and a
+      // slow frame can hold the set's opening animation part way, a few percent smaller)
+      await page.locator(".radio-set").evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
       const keys = await page.locator(".rs-key, .rs-st, .rs-heart").evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return Math.min(r.width, r.height); }));
       check(`${label}: every key, every station and the heart is at least 44 px`, keys.length === 11 && keys.every((k) => k >= 44), keys);
       const opts = await page.locator(".rs-opt").evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(), t = el.querySelector(".rs-opt-text"); return { text: t.textContent, w: r.width, h: r.height, full: t.scrollWidth <= t.clientWidth + 1, on: el.getAttribute("aria-pressed") }; }));

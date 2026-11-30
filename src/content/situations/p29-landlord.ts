@@ -485,6 +485,7 @@ export const landlord: SituationDef = {
       "i (wear | am wearing) (gloves | my coat | a hat | wool socks | (two | three) sweaters | a jacket | my jacket) [at home | inside | in the @apt | to watch tv]",
       "i can see my breath [inside | in my kitchen | in here | at home]",
       "it is (freezing | so cold | really cold | very cold | ice cold | too cold) [in @mypl] #h:cold_apt",
+      "it is freezing inn my apartment #h:cold_apt",
       "@mypl is (freezing | so cold | very cold | ice cold | like a fridge | like a freezer)",
       "it is [only] {number} degrees [in @mypl | inside | in here | at home]", "it is [only] {number} degrees celsius [in @mypl | inside]",
       "my cat moved (next door | to the neighbors | in with rita) #cat",

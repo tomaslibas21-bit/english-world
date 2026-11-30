@@ -33,6 +33,11 @@ describe("IPA of numbers", () => {
   it("spells initialisms (US, ID)", () => {
     expect(ipa("I | don't have | a | US | number.")[3]).toBe("ju ɛs");
   });
+  it("keeps single capital letters and letter groups in spelled replies", () => {
+    expect(ipa("C | U | P | C-A-F-E.")).toEqual(["si", "ju", "pi", "si eɪ ɛf i"]);
+    expect(readNumber("H-H-4-4-7-1")).toEqual(["H", "H", "four", "four", "seven", "one"]);
+    expect(ipa("A | word.")[0]).toBe("ə");
+  });
   it("every number the game says has IPA that follows its clip", () => {
     const { utts } = enumerateAll({ fuzzRuns: 0, v2: true });
     let numbers = 0, followed = 0;

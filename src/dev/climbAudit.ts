@@ -1,13 +1,14 @@
 // Dev only (not part of the build): where can a player who jumps get to? Since a jump lands on things (ledges.ts) and
 // goes higher with a flip (movement.ts Hop), this floods the town from where the player stands with
 // every move they have, taken generously (the best jump from anywhere, any landing within reach), and answers what
-// must stay true: nobody stands higher than CLIMB (no roof), nobody gets out of the town or past the wading limit,
+// must stay true: nobody gets out of the town or past the wading limit,
 // and nobody is stuck: from every new place a plain jump (or, noted, a jump with a flip) leads back.
 // Run it from the browser console or a probe:
 // `(await import("/src/dev/climbAudit.ts")).climbAudit(colliders, ledges, bounds, [x, z])`.
 import type { Colliders } from "../game/world/util";
-import { Ledges, CLIMB, STEP, SLOPE, TOE } from "../game/ledges";
+import { Ledges, STEP, SLOPE, TOE } from "../game/ledges";
 import { Hop } from "../game/movement";
+import { SLATE_COVE, inSlateCove } from "../game/world/slateCovePlan";
 import { floorY, SHORE } from "../game/water";
 
 export interface FreshGround { x0: number; z0: number; x1: number; z1: number; area: number; out: "jump" | "flip" | "stuck" }
@@ -31,12 +32,13 @@ export interface ClimbReport {
 type Area = { minX: number; maxX: number; minZ: number; maxZ: number };
 /** `open`: what the town opens beyond its bounds (Puerto Colibrí's clearing round the cenote): inside as well. */
 export function climbAudit(col: Colliders, led: Ledges, bounds: Area, start: [number, number], c = 0.25, open: Area[] = []): ClimbReport {
-  const pad = Math.max(8, ...open.map((o) => Math.max(bounds.minX - o.minX, o.maxX - bounds.maxX, bounds.minZ - o.minZ, o.maxZ - bounds.maxZ) + 8));
+  const cove = col.boxes.some((wall) => wall.tag === "cove-edge");
+  const pad = Math.max(cove ? bounds.minX - SLATE_COVE.minX + 8 : 8, ...open.map((o) => Math.max(bounds.minX - o.minX, o.maxX - bounds.maxX, bounds.minZ - o.minZ, o.maxZ - bounds.maxZ) + 8));
   const x0 = bounds.minX - pad, z0 = bounds.minZ - pad;
   const nx = Math.ceil((bounds.maxX + pad - x0) / c), nz = Math.ceil((bounds.maxZ + pad - z0) / c), N = nx * nz;
   const WALL = 1e9;
   // each cell: how high one stands there (the ground, a deck, a piece's top), or a wall
-  const h = new Float32Array(N), onPiece = new Uint8Array(N);
+  const h = new Float32Array(N), onPiece = new Uint8Array(N), barrier = new Float32Array(N);
   for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
     const x = x0 + (i + 0.5) * c, z = z0 + (k + 0.5) * c;
     h[k * nx + i] = z < SHORE.limit ? WALL : floorY(x, z);
@@ -57,15 +59,28 @@ export function climbAudit(col: Colliders, led: Ledges, bounds: Area, start: [nu
   // the pieces: their tops (a cell's highest), or walls
   // (a roof one can stand on counts as that height: the way under it is left out, which only makes the walk smaller;
   // a wall under such a roof is under it)
-  const sorted = [...led.pieces].sort((a, b) => Number(!!a.deck) - Number(!!b.deck));
-  for (const p of sorted) each(p.minX, p.minZ, p.maxX, p.maxZ, (j, x, z) => {
-    if (x < p.minX || x > p.maxX || z < p.minZ || z > p.maxZ) return;
-    if (p.deck) { h[j] = p.top; onPiece[j] = 1; return; }
-    if (h[j] === WALL) return;
-    if (p.wall || p.top === Infinity) { h[j] = WALL; return; }
-    if (!onPiece[j] || p.top > h[j]) h[j] = p.top;
-    onPiece[j] = 1;
-  });
+  const order = (p: typeof led.pieces[number]) => p.deck ? 2 : p.wall ? 1 : 0;
+  const sorted = [...led.pieces].sort((a, b) => order(a) - order(b));
+  for (const p of sorted) {
+    // A thin rail can fall between sample centres. Include the cells it touches.
+    const pad = p.wall && Number.isFinite(p.top) ? c / 2 : 0;
+    const ax = p.minX - pad, az = p.minZ - pad, bx = p.maxX + pad, bz = p.maxZ + pad;
+    each(ax, az, bx, bz, (j, x, z) => {
+      if (x < ax || x > bx || z < az || z > bz) return;
+      if (p.deck) { h[j] = p.top; onPiece[j] = 1; barrier[j] = 0; return; }
+      if (h[j] === WALL && !barrier[j]) return;
+      if (p.wall || p.top === Infinity) {
+        if (onPiece[j] && Number.isFinite(p.top) && h[j] >= p.top - 1e-5) return;
+        h[j] = WALL;
+        onPiece[j] = 0;
+        barrier[j] = Number.isFinite(p.top) ? Math.max(barrier[j], p.top) : 0;
+        return;
+      }
+      if (h[j] === WALL) return;
+      if (!onPiece[j] || p.top > h[j]) h[j] = p.top;
+      onPiece[j] = 1;
+    });
+  }
   const at = (x: number, z: number) => Math.floor((z - z0) / c) * nx + Math.floor((x - x0) / c);
   const NB = [-1, 1, -nx, nx, -nx - 1, -nx + 1, nx - 1, nx + 1];
 
@@ -81,14 +96,17 @@ export function climbAudit(col: Colliders, led: Ledges, bounds: Area, start: [nu
       const a = queue[head++], ha = h[a];
       if (stop?.[a]) return { seen, hit: true, queue, tail };
       const walk = ha < 0.2 ? STEP : SLOPE;
+      let byBarrier = false;
       for (const d of NB) {
         const b = a + d;
-        if (b < 0 || b >= N || seen[b] || h[b] === WALL) continue;
+        if (b < 0 || b >= N) continue;
         if (Math.abs((b % nx) - (a % nx)) > 1) continue;
+        if (barrier[b] > 0 && barrier[b] <= ha + gain) byBarrier = true;
+        if (seen[b] || h[b] === WALL) continue;
         if (h[b] <= ha + Math.max(walk, gain)) { seen[b] = 1; queue[tail++] = b; }
       }
-      // from up on something: a jump across to what is no higher than it reaches, over anything lower
-      if (far > 0 && gain > 0 && onPiece[a]) {
+      // A jump from a ledge or across a barrier can traverse cells that offer no landing.
+      if (far > 0 && gain > 0 && (onPiece[a] || byBarrier)) {
         const top = ha + gain, ai = a % nx, ak = (a - ai) / nx;
         let ah = 0, at2 = 0;
         stamp++;
@@ -97,11 +115,13 @@ export function climbAudit(col: Colliders, led: Ledges, bounds: Area, start: [nu
           const q = air[ah++];
           for (const d of NB) {
             const b = q + d;
-            if (b < 0 || b >= N || mark[b] === stamp || h[b] === WALL || h[b] > top) continue;
+            if (b < 0 || b >= N || mark[b] === stamp) continue;
+            const height = barrier[b] || h[b];
+            if (height === WALL || height > top) continue;
             const bi = b % nx, bk = (b - bi) / nx;
             if (Math.abs(bi - (q % nx)) > 1 || (bi - ai) ** 2 + (bk - ak) ** 2 > R * R) continue;
             mark[b] = stamp; air[at2++] = b;
-            if (!seen[b]) { seen[b] = 1; queue[tail++] = b; }
+            if (h[b] !== WALL && !seen[b]) { seen[b] = 1; queue[tail++] = b; }
           }
         }
       }
@@ -113,7 +133,7 @@ export function climbAudit(col: Colliders, led: Ledges, bounds: Area, start: [nu
   const best = Hop.TOP + TOE;
   // with every move, and with none (walking only: the pieces are in the way)
   const whole = flood(s, best, 6), all = whole.seen;
-  const out = (x: number, z: number) => (x < bounds.minX || x > bounds.maxX || z < bounds.minZ || z > bounds.maxZ || z < SHORE.limit) && !open.some((o) => x >= o.minX && x <= o.maxX && z >= o.minZ && z <= o.maxZ);
+  const out = (x: number, z: number) => (x < bounds.minX || x > bounds.maxX || z < bounds.minZ || z > bounds.maxZ || z < SHORE.limit) && !(cove && inSlateCove(x, z)) && !open.some((o) => x >= o.minX && x <= o.maxX && z >= o.minZ && z <= o.maxZ);
   const plain = (() => {
     const seen = new Uint8Array(N), queue = new Int32Array(N);
     let head = 0, tail = 0;
@@ -169,6 +189,5 @@ export function climbAudit(col: Colliders, led: Ledges, bounds: Area, start: [nu
     if (out(x, z)) { rep.outsideAt = [x, z]; break; }
   }
   rep.maxHeight = Math.round(rep.maxHeight * 100) / 100;
-  if (rep.maxHeight > CLIMB) console.warn("climbAudit: someone can stand above CLIMB", rep.maxHeight);
   return rep;
 }

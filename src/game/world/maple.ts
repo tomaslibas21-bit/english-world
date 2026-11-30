@@ -5,12 +5,23 @@
 // buoys and an upturned dinghy at the pier, lobster buoys out in the bay, chairs and beach grass on the sand.
 // Everything still goes into the town's baked meshes (util.ts `Merger.build`), so all of it costs a handful of draw
 // calls: the leaves on the ground (1), the leaves in the air (1), the bunting (1), Main Street's brick (1), the buoys
-// (1), two boats (2) and the truck's sign (1). Only the original look has it (the trial styles keep the plain town).
+// (1), two boats (2) and the truck's sign (1). The trial styles keep the pumpkins, truck and fishing boats for the photo walk.
+import type { AddPhotoSpot } from "../../content/townQuests";
 import * as THREE from "three";
+import { markTownBoat } from "./boatRide";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { BUILDINGS, FOUNTAIN, LIGHTHOUSE, STALLS, BEACH_Z } from "./layout";
 import { Merger, mat, boxGeo, cylGeo, textTexture, rand, Colliders, colourMerge } from "./util";
 import { STYLED } from "../style";
+import { mumHead } from "./shapes";
+import { LIGHTHOUSE_ISLAND } from "./island";
+import { addLighthouse } from "./lighthouseTower";
+import { MAPLE_BLOCKS } from "./styled";
+import { addHarborSurf } from "./harborSurf";
+import { HARBOR_SURF, SURF_SPOT } from "./surf";
+import { visualOnly } from "../collisionGeometry";
+import { finishCurbBarrel, finishHarvestBale, finishShoreChair, finishSquarePlanter, finishStandingTable } from "./townFinishes";
+import { crateFinishParts, trapFinishParts } from "./harborFinishes";
 
 export interface MapleCtx {
   M: Merger; col: Colliders; group: THREE.Group;
@@ -20,6 +31,7 @@ export interface MapleCtx {
   trees: { x: number; z: number; s: number; color: string }[];
   /** The town's clock for the shaders that move (town.ts `wind`). */
   wind: { value: number };
+  photo: AddPhotoSpot;
 }
 
 /** The maples' colours in October: reds, oranges and golds, and one that has not turned yet. */
@@ -39,21 +51,25 @@ export function leafShape() {
 }
 
 /** A pumpkin with its stem, sitting on the ground at (x, y, z). */
-function pumpkin(add: Add, x: number, y: number, z: number, r: number, k = 0) {
-  add(new THREE.SphereGeometry(r, 6, 4).scale(1, 0.76, 1).translate(x, y + r * 0.74, z), ["#e8833a", "#d9692b", "#f09a3e", "#f1e3c2"][k % 4], { flat: true });
+function pumpkin(add: Add, x: number, y: number, z: number, r: number, k = 0, accent?: string) {
+  add(new THREE.SphereGeometry(r, 6, 4).scale(1, 0.76, 1).translate(x, y + r * 0.74, z), accent ?? ["#e8833a", "#d9692b", "#f09a3e", "#f1e3c2"][k % 4], { flat: true });
   add(boxGeo(r * 0.22, r * 0.4, r * 0.22, x, y + r * 1.6, z), "#5d7a3a");
 }
 /** A hay bale (a metre long, along x before turning by `rot`). */
-function bale(add: Add, x: number, y: number, z: number, rot: number) {
+function bale(add: Add, M: Merger, x: number, y: number, z: number, rot: number, aisleEnd?: number) {
   add(boxGeo(1.0, 0.5, 0.55, 0, 0.25, 0).rotateY(rot).translate(x, y, z), "#d9b96a", { flat: true });
-  for (const u of [-0.28, 0.28]) add(boxGeo(0.04, 0.52, 0.57, u, 0.25, 0).rotateY(rot).translate(x, y, z), "#b08f45");
+  for (const u of [-0.28, 0.28]) add(boxGeo(0.04, 0.52, 0.57, u, 0.25, 0).rotateY(rot).translate(x, y, z), "#93733e");
+  finishHarvestBale(M, x, y, z, rot, aisleEnd);
 }
 /** A clump of mums: a green mound with blooms on it, `r` across, its foot at y. */
-function mums(add: Add, x: number, y: number, z: number, r: number, k: number) {
-  add(new THREE.IcosahedronGeometry(r, 0).scale(1, 0.62, 1).translate(x, y + r * 0.45, z), "#4f8f3f", { flat: true });
+export function mums(add: Add, x: number, y: number, z: number, r: number, k: number, bed = false) {
+  add(new THREE.IcosahedronGeometry(r, 0).scale(1, 0.62, 1).translate(x, y + r * 0.45, z), bed ? "#57764c" : "#4f8f3f", { flat: true });
   for (let i = 0; i < 4; i++) {
     const a = i * 1.7 + k;
-    add(new THREE.OctahedronGeometry(r * 0.42, 0).translate(x + Math.cos(a) * r * 0.5, y + r * 0.8 + (i % 2) * r * 0.12, z + Math.sin(a) * r * 0.5), MUMS[(k + i) % MUMS.length], { flat: true });
+    const head = new THREE.OctahedronGeometry(r * 0.42, 0);
+    if (bed) head.scale(0.86, 0.46, 0.86);
+    add(head.translate(x + Math.cos(a) * r * 0.5, y + r * 0.8 + (i % 2) * r * 0.12, z + Math.sin(a) * r * 0.5),
+      bed ? "#9b794a" : MUMS[(k + i) % MUMS.length], { flat: true });
   }
 }
 /** A lobster trap: a wire cage on wooden runners, 0.95 m long (along x before turning), its foot at y. */
@@ -62,9 +78,10 @@ function trap(add: Add, x: number, y: number, z: number, rot: number, c: string)
   add(P(boxGeo(0.92, 0.38, 0.52, 0, 0.23, 0)), c);
   for (const u of [-0.45, 0, 0.45]) add(P(boxGeo(0.05, 0.43, 0.57, u, 0.225, 0)), "#3d4a44");
   add(P(boxGeo(0.96, 0.04, 0.56, 0, 0.02, 0)), "#8a6a48");
+  for (const [g, color] of trapFinishParts()) add(P(g), color as string);
 }
 /** A lobster buoy: a painted float with a band and its stick, standing on y. */
-function buoy(parts: [THREE.BufferGeometry, THREE.ColorRepresentation][], x: number, y: number, z: number, a: string, b: string, lean = 0) {
+export function buoy(parts: [THREE.BufferGeometry, THREE.ColorRepresentation][], x: number, y: number, z: number, a: string, b: string, lean = 0) {
   const P = (g: THREE.BufferGeometry) => g.rotateZ(lean).translate(x, y, z);
   parts.push([P(new THREE.CylinderGeometry(0.11, 0.07, 0.34, 6).translate(0, 0.17, 0)), a]);
   parts.push([P(new THREE.CylinderGeometry(0.115, 0.115, 0.08, 6).translate(0, 0.27, 0)), b]);
@@ -73,18 +90,35 @@ function buoy(parts: [THREE.BufferGeometry, THREE.ColorRepresentation][], x: num
 
 /** A lobster boat (its bow towards +z): a high-bowed hull, the wheelhouse forward with its roof running aft, an open
  *  deck with traps and buoys, a hauler. One mesh that rocks on the water like the other boats (town.ts update). */
-function lobsterBoat(hullC: string, trimC: string, material: THREE.Material, x: number, z: number, rot: number, phase: number) {
+function lobsterBoat(hullC: string, trimC: string, material: THREE.Material, x: number, z: number, rot: number, phase: number, id: string) {
   const shape = new THREE.Shape();
   shape.moveTo(-1.25, -3.5); shape.lineTo(1.25, -3.5); shape.lineTo(1.3, 1.2); shape.quadraticCurveTo(1.15, 2.8, 0, 3.9);
   shape.quadraticCurveTo(-1.15, 2.8, -1.3, 1.2); shape.lineTo(-1.25, -3.5);
-  const ex = (depth: number, y: number, sx = 1, sz = 1) => new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 5 }).rotateX(-Math.PI / 2).scale(sx, 1, sz).translate(0, y, 0);
+  const ex = (depth: number, y: number, sx = 1, sz = 1) => new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 5 }).rotateX(Math.PI / 2).scale(sx, 1, sz).translate(0, y + depth, 0);
   // the raised bow: the forward third of the hull's plan, a step higher
   const bow = new THREE.Shape();
   bow.moveTo(-1.3, 1.0); bow.lineTo(1.3, 1.0); bow.quadraticCurveTo(1.15, 2.8, 0, 3.9); bow.quadraticCurveTo(-1.15, 2.8, -1.3, 1.0);
-  const bowG = new THREE.ExtrudeGeometry(bow, { depth: 0.34, bevelEnabled: false, curveSegments: 5 }).rotateX(-Math.PI / 2).translate(0, 0.62, 0);
+  const bowG = new THREE.ExtrudeGeometry(bow, { depth: 0.34, bevelEnabled: false, curveSegments: 5 }).rotateX(Math.PI / 2).translate(0, 0.96, 0);
+  const hull = ex(1.0, -0.38), trim = ex(0.1, 0.52, 1.02, 1.01);
+  // The gunwale top shares the hull's edge. Keep the skirt and replace just its overlapping upper cap.
+  const outline = shape.getPoints(5);
+  if (outline[0].equals(outline[outline.length - 1])) outline.pop();
+  const tp = trim.attributes.position, tn = trim.attributes.normal, rim: number[] = [];
+  for (let i = 0; i < tp.count; i += 3) {
+    if (tn.getY(i) > 0.99) continue;
+    for (let j = i; j < i + 3; j++) rim.push(tp.getX(j), tp.getY(j), tp.getZ(j));
+  }
+  for (let i = 0; i < outline.length; i++) {
+    const a = outline[i], b = outline[(i + 1) % outline.length];
+    rim.push(a.x, 0.62, a.y, b.x, 0.62, b.y, b.x * 1.02, 0.62, b.y * 1.01,
+      a.x, 0.62, a.y, b.x * 1.02, 0.62, b.y * 1.01, a.x * 1.02, 0.62, a.y * 1.01);
+  }
+  trim.dispose();
+  const gunwale = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(rim, 3));
+  gunwale.computeVertexNormals();
   const parts: [THREE.BufferGeometry, THREE.ColorRepresentation][] = [
-    [ex(1.0, -0.38), hullC], [ex(0.1, 0.52, 1.02, 1.01), trimC], [ex(0.05, 0.6, 0.9, 0.93), "#b9a383"], [bowG, hullC],
-    [new THREE.ExtrudeGeometry(bow, { depth: 0.06, bevelEnabled: false, curveSegments: 5 }).rotateX(-Math.PI / 2).scale(1.02, 1, 1.01).translate(0, 0.96, 0), trimC],
+    [hull, hullC], [gunwale, trimC], [ex(0.05, 0.6, 0.9, 0.93), "#b9a383"], [bowG, hullC],
+    [new THREE.ExtrudeGeometry(bow, { depth: 0.06, bevelEnabled: false, curveSegments: 5 }).rotateX(Math.PI / 2).scale(1.02, 1, 1.01).translate(0, 1.02, 0), trimC],
     // the wheelhouse, its windows, and the roof that shelters the helm
     [new THREE.BoxGeometry(1.7, 1.5, 1.7).translate(0, 1.4, 1.3), "#f4f1ea"],
     [new THREE.BoxGeometry(1.72, 0.5, 1.5).translate(0, 1.72, 1.35), "#4f7f9c"],
@@ -94,6 +128,7 @@ function lobsterBoat(hullC: string, trimC: string, material: THREE.Material, x: 
     // a mast with the radar's bar and an antenna
     [new THREE.CylinderGeometry(0.04, 0.04, 1.1, 5).translate(0, 2.8, 1.2), "#d9d9d9"], [new THREE.BoxGeometry(0.7, 0.07, 0.12).translate(0, 2.9, 1.2), "#f4f1ea"],
     [new THREE.CylinderGeometry(0.012, 0.012, 1.6, 4).translate(0.5, 3.0, 1.9), "#d9d9d9"],
+    [new THREE.BoxGeometry(0.66, 0.3, 0.36).translate(-0.42, 0.8, -1.43), "#9f8769"],
     // the hauler on the starboard rail, a coil of rope, a fish crate
     [new THREE.CylinderGeometry(0.05, 0.05, 1.3, 5).translate(1.15, 1.3, -0.3), "#8a939b"], [new THREE.BoxGeometry(0.5, 0.06, 0.06).translate(1.37, 1.92, -0.3), "#8a939b"],
     [new THREE.CylinderGeometry(0.14, 0.14, 0.06, 8).rotateZ(Math.PI / 2).translate(1.6, 1.9, -0.3), "#3a3d42"],
@@ -101,6 +136,7 @@ function lobsterBoat(hullC: string, trimC: string, material: THREE.Material, x: 
     [new THREE.BoxGeometry(0.6, 0.3, 0.42).translate(0.6, 0.8, -1.0), "#4a7bb7"],
   ];
   const add: Add = (g, c) => { parts.push([g, c]); };
+  for (const [g, color] of crateFinishParts(0.6, 0.42)) add(g.translate(0.6, 0.65, -1.0), color as string);
   // traps stacked aft, two rows and one on top; buoys along the stern
   for (const [tx, ty, tz, c] of [[-0.5, 0.65, -2.7, "#d9b23a"], [0.5, 0.65, -2.7, "#3f7d5c"], [-0.5, 0.65, -2.05, "#3f7d5c"], [0.5, 0.65, -2.05, "#d9b23a"], [0, 1.08, -2.4, "#d9b23a"]] as [number, number, number, string][]) trap(add, tx, ty, tz, 0, c);
   buoy(parts, -1.0, 0.65, -3.2, "#e45b4f", "#ffffff", 0.5); buoy(parts, -0.7, 0.65, -3.25, "#f2c14e", "#2f6db5", -0.4); buoy(parts, 1.0, 0.65, -3.2, "#e45b4f", "#ffffff", -0.5);
@@ -110,14 +146,44 @@ function lobsterBoat(hullC: string, trimC: string, material: THREE.Material, x: 
   mesh.castShadow = true;
   mesh.name = "lobster-boat";
   mesh.userData.boat = { phase, rot };
+  markTownBoat(mesh, hull, id, hullC, 0.65, [-0.42, -1.35]);
   return mesh;
+}
+
+export function makeLobsterBoats(boatMat: THREE.Material) {
+  return [
+    lobsterBoat("#f4f1ea", "#b5382c", boatMat, -43.6, -80.5, Math.PI, 2.3, "lobster-1"),
+    lobsterBoat("#2f6b4f", "#f6ecd9", boatMat, 76, -92, 2.0, 4.1, "lobster-2"),
+  ];
 }
 
 /** Builds the fall decor into the town (before its Merger is built). Returns what moves it each frame. */
 export function addMapleDecor(c: MapleCtx): (t: number, dt: number) => void {
-  if (STYLED) return () => {};
-  const { M, col, group } = c;
+  const { M, col, group, photo } = c;
   const add: Add = (g, color, o = {}) => M.add("mh-" + color + (o.flat ? "f" : "") + (o.emissive ?? ""), mat(color, { flat: o.flat || undefined, emissive: o.emissive }), g, o.cast ?? true);
+  addHarborSurf(c, add);
+  const placePumpkin: PlacePumpkin = (x, y, z, scale, seed, harvest) => {
+    const paint: Add = harvest ? (g, color, options) => {
+      const size = harvest.size ?? 1;
+      const art = g.clone().translate(-x, -y, -z).scale(size, size, size)
+        .translate(x + (harvest.dx ?? 0), y, z + (harvest.dz ?? 0));
+      M.replaceVisual("harvest-pumpkin", mat(color, { flat: options?.flat }), art, g);
+    } : add;
+    pumpkin(paint, x, y, z, scale, seed, harvest?.color);
+    photo("pumpkin", x, y + scale * 0.7, z);
+  };
+  const addBoats = () => {
+    const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    const boats = makeLobsterBoats(material);
+    for (const boat of boats) photo("boat", boat.position.x, 1.2, boat.position.z, boat.position);
+    group.add(...boats);
+  };
+  if (STYLED) {
+    addDoorPumpkins(placePumpkin);
+    addLobsterTruck(add, col, group, photo, placePumpkin, M);
+    addBoats();
+    return () => {};
+  }
   const updates: ((t: number, dt: number) => void)[] = [];
   const r = rand(1016);
 
@@ -212,11 +278,12 @@ export function addMapleDecor(c: MapleCtx): (t: number, dt: number) => void {
     const S = 256, cv = document.createElement("canvas");
     cv.width = cv.height = S;
     const g2 = cv.getContext("2d")!, br = rand(88);
-    g2.fillStyle = "#a89684"; g2.fillRect(0, 0, S, S); // the joints
+    g2.fillStyle = "#a89684"; g2.fillRect(0, 0, S, S);
     const tones = ["#b9664c", "#ad5c45", "#c27458", "#b56a52", "#a65843", "#c07a5f"];
+    const inset = MAPLE_BLOCKS ? 1 : 1.5;
     for (let row = 0; row < 8; row++) for (let i = -1; i < 4; i++) {
       g2.fillStyle = tones[Math.floor(br() * tones.length)];
-      g2.fillRect(i * 64 + (row % 2) * 32 + 1.5, row * 32 + 1.5, 61, 29);
+      g2.fillRect(i * 64 + (row % 2) * 32 + inset, row * 32 + inset, 64 - 2 * inset, 32 - 2 * inset);
     }
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -281,7 +348,13 @@ export function addMapleDecor(c: MapleCtx): (t: number, dt: number) => void {
         if (!col.blocked(bx, z, 0.45)) {
           add(cylGeo(0.36, 0.3, 0.5, bx, 0.25, z, 10), "#8a5a3c");
           for (const y of [0.12, 0.4]) add(cylGeo(0.37, 0.37, 0.05, bx, y, z, 10), "#3d4a44", { cast: false });
-          mums(add, bx, 0.44, z, 0.42, i);
+          mums(add, bx, 0.44, z, 0.42, i, true);
+          for (let j = 0; j < 4; j++) {
+            const angle = j * 1.7 + i;
+            M.addVisual("barrel-mum", mat(MUMS[(i + j) % MUMS.length], { flat: true }),
+              mumHead(0.18).rotateY(angle).translate(bx + Math.cos(angle) * 0.21, 0.836 + (j % 2) * 0.05, z + Math.sin(angle) * 0.21));
+          }
+          finishCurbBarrel(M, bx, z);
           col.addCircle(bx, z, 0.38);
         }
         return [x, z];
@@ -296,19 +369,28 @@ export function addMapleDecor(c: MapleCtx): (t: number, dt: number) => void {
     };
     let n = 0;
     for (const [a, b] of strings) {
-      const H = 4.42, SAG = 0.7, len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      // Keep the hotel strand high over the valance and dip the civic strands under the raised plaques.
+      const civic = a[0] >= 20 && a[0] < 39 && b[0] > 35 && b[0] < 52;
+      const H = 4.42, sag = a[0] < -80 ? 0.22 : civic ? 1.07 : 0.7;
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const count = Math.floor((len - 1.6) / 0.66);
       const dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len, nx = -dz, nz = dx;
-      const pt = (u: number) => [a[0] + (b[0] - a[0]) * u, H - 4 * SAG * u * (1 - u), a[1] + (b[1] - a[1]) * u];
-      const SEG = 22, none = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+      const pt = (u: number) => [a[0] + (b[0] - a[0]) * u, H - 4 * sag * u * (1 - u), a[1] + (b[1] - a[1]) * u];
+      // A parabola needs only 14 segments here. Use the saved triangles for the flags.
+      const SEG = 14, none = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
       for (let s = 0; s < SEG; s++) {
         const p0 = pt(s / SEG), p1 = pt((s + 1) / SEG);
         tri(p0, p1, [p1[0], p1[1] - 0.035, p1[2]], "#3a3d42", none);
         tri(p0, [p1[0], p1[1] - 0.035, p1[2]], [p0[0], p0[1] - 0.035, p0[2]], "#3a3d42", none);
       }
-      const count = Math.floor((len - 1.6) / 0.66);
       for (let j = 0; j < count; j++) {
-        const u = (0.8 + j * 0.66 + 0.33) / len, p = pt(u);
-        tri([p[0] - dx * 0.24, p[1] - 0.02, p[2] - dz * 0.24], [p[0] + dx * 0.24, p[1] - 0.02, p[2] + dz * 0.24], [p[0], p[1] - 0.62, p[2]], PENNANTS[n++ % PENNANTS.length], [[0, 0, 0], [0, 0, 0], [nx, 0, nz]]);
+        const u = (0.8 + j * 0.66 + 0.33) / len, p = pt(u), x = p[0];
+        const shopWindow = a[0] > -36 && b[0] < 0 && (Math.abs(x + 24) < 1.45 || Math.abs(x + 26) < 1.65 || Math.abs(x + 10) < 1.45);
+        const cornerSign = a[0] > -49 && b[0] < -32 && Math.abs(x + 41) < 1.55;
+        const drop = shopWindow || cornerSign ? 0.30 : 0.62;
+        const left = pt(u - 0.24 / len), right = pt(u + 0.24 / len);
+        tri([left[0], left[1] - 0.02, left[2]], [right[0], right[1] - 0.02, right[2]], [x, p[1] - drop, p[2]],
+          PENNANTS[n++ % PENNANTS.length], [[0, 0, 0], [0, 0, 0], [nx, 0, nz]]);
       }
     }
     if (pos.length) {
@@ -332,6 +414,19 @@ export function addMapleDecor(c: MapleCtx): (t: number, dt: number) => void {
     }
   }
 
+  addDoorPumpkins(placePumpkin);
+  addSquare(add, col, placePumpkin, M);
+  addLobsterTruck(add, col, group, photo, placePumpkin, M);
+  addBoats();
+  if (!LIGHTHOUSE_ISLAND) addLighthouse(add, LIGHTHOUSE);
+  addHarborGear(add, col, group, updates);
+  addBeach(add, col, M);
+  return (t, dt) => { for (const u of updates) u(t, dt); };
+}
+
+type PlacePumpkin = (x: number, y: number, z: number, scale: number, seed: number, harvest?: { dx?: number; dz?: number; size?: number; color?: string }) => void;
+
+function addDoorPumpkins(placePumpkin: PlacePumpkin) {
   // --- pumpkins by the doors on Main Street and in front of the houses ---
   for (const b of BUILDINGS) {
     const n = ({ n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] } as Record<string, [number, number]>)[b.face], t: [number, number] = [-n[1], n[0]];
@@ -340,42 +435,40 @@ export function addMapleDecor(c: MapleCtx): (t: number, dt: number) => void {
     if (!house && !(b.style === "shop" || b.style === "restaurant" || b.id === "visitor" || b.id === "post")) continue;
     const dw = (b.doorWidth ?? 1.8) / 2 + (house ? 1.5 : 0.75), out = hd + (house ? 2.7 : 0.42);
     const s = (b.x + b.z) % 2 > 0 ? 1 : -1, px = b.x + n[0] * out + t[0] * (off + s * dw), pz = b.z + n[1] * out + t[1] * (off + s * dw);
-    pumpkin(add, px, 0, pz, 0.26, Math.abs(Math.round(b.x)));
-    pumpkin(add, px + t[0] * s * 0.42 + n[0] * 0.1, 0, pz + t[1] * s * 0.42 + n[1] * 0.1, 0.17, Math.abs(Math.round(b.x)) + 1);
-    if (house) pumpkin(add, px - t[0] * s * 0.4 + n[0] * 0.25, 0, pz - t[1] * s * 0.4 + n[1] * 0.25, 0.2, Math.abs(Math.round(b.x)) + 3);
+    placePumpkin(px, 0, pz, 0.26, Math.abs(Math.round(b.x)));
+    placePumpkin(px + t[0] * s * 0.42 + n[0] * 0.1, 0, pz + t[1] * s * 0.42 + n[1] * 0.1, 0.17, Math.abs(Math.round(b.x)) + 1);
+    if (house) placePumpkin(px - t[0] * s * 0.4 + n[0] * 0.25, 0, pz - t[1] * s * 0.4 + n[1] * 0.25, 0.2, Math.abs(Math.round(b.x)) + 3);
   }
-
-  addSquare(add, col, group);
-  addLighthouse(add);
-  addHarborGear(add, col, group, updates);
-  addBeach(add, col);
-  return (t, dt) => { for (const u of updates) u(t, dt); };
 }
 
 /** The square in October: planters of mums round the fountain, hay bales, pumpkins and corn stalks at the farmers'
- *  market, and the lobster-roll truck parked on its west side, serving into the square. */
-function addSquare(add: Add, col: Colliders, group: THREE.Group) {
+ *  market. */
+function addSquare(add: Add, col: Colliders, placePumpkin: PlacePumpkin, M: Merger) {
   const { x: fx, z: fz } = FOUNTAIN;
   for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
     const x = fx + sx * 5.6, z = fz + sz * 5.6;
     add(boxGeo(1.0, 0.5, 1.0, x, 0.25, z), "#8a5a3c");
     add(boxGeo(1.08, 0.07, 1.08, x, 0.5, z), "#6b4a34", { cast: false });
-    mums(add, x - 0.18, 0.46, z - 0.12, 0.44, sx + 2); mums(add, x + 0.22, 0.46, z + 0.2, 0.36, sz + 3);
+    mums(add, x - 0.18, 0.46, z - 0.12, 0.44, sx + 2, true); mums(add, x + 0.22, 0.46, z + 0.2, 0.36, sz + 3, true);
+    finishSquarePlanter(M, x, z, sx, sz);
     col.addBox(x, z, 1.05, 1.05);
   }
   // between the stalls (behind the line the shoppers walk): bales with pumpkins on and around them, corn stalks
   for (const [x, z, k] of [[20, -43.9, 0], [32, -44.1, 1]] as [number, number, number][]) {
-    bale(add, x - 0.55, 0, z, 0.06); bale(add, x + 0.55, 0, z, -0.05); bale(add, x, 0.5, z, 0.2);
-    pumpkin(add, x - 0.7, 0.5, z, 0.22, k); pumpkin(add, x + 0.75, 0.5, z + 0.05, 0.18, k + 1); pumpkin(add, x, 1.0, z, 0.24, k + 2);
-    pumpkin(add, x - 1.35, 0, z + 0.5, 0.3, k + 1); pumpkin(add, x + 1.4, 0, z + 0.45, 0.24, k); pumpkin(add, x + 0.2, 0, z + 0.62, 0.2, k + 3);
+    bale(add, M, x - 0.55, 0, z, 0.06, -1); bale(add, M, x + 0.55, 0, z, -0.05, 1); bale(add, M, x, 0.5, z, 0.2);
+    placePumpkin(x - 0.7, 0.5, z, 0.22, k); placePumpkin(x + 0.75, 0.5, z + 0.05, 0.18, k + 1); placePumpkin(x, 1.0, z, 0.24, k + 2, { size: 1.52, color: "#d98238" });
+    placePumpkin(x - 1.35, 0, z + 0.5, 0.3, k + 1, { dx: 0.28 }); placePumpkin(x + 1.4, 0, z + 0.45, 0.24, k, { dx: -0.33 }); placePumpkin(x + 0.2, 0, z + 0.62, 0.2, k + 3);
     for (let i = 0; i < 5; i++) add(new THREE.ConeGeometry(0.1, 2.3, 4).translate(x - 1.5 + (i % 3) * 0.09, 1.15, z - 0.25 + i * 0.07), i % 2 ? "#c9a55a" : "#b8934a", { flat: true });
     add(boxGeo(0.34, 0.08, 0.34, x - 1.42, 0.9, z - 0.12), "#8a5a3c", { cast: false });
     col.addBox(x, z, 2.3, 0.8);
   }
-  for (const s of STALLS) { pumpkin(add, s.x - 2.35, 0, s.z + 0.55, 0.26, s.x); pumpkin(add, s.x + 2.4, 0, s.z + 0.5, 0.2, s.x + 1); }
+  for (const s of STALLS) { placePumpkin(s.x - 2.35, 0, s.z + 0.55, 0.26, s.x); placePumpkin(s.x + 2.4, 0, s.z + 0.5, 0.2, s.x + 1); }
+}
 
+function addLobsterTruck(add: Add, col: Colliders, group: THREE.Group, photo: AddPhotoSpot, placePumpkin: PlacePumpkin, M: Merger) {
   // the truck: its cab to the north, the serving window on the east side under a striped awning
   const X = 11.4, Z = -31;
+  photo("food_truck", X, 1.9, Z);
   const body = "#2a9d8f", cream = "#f6ecd9", dark = "#2b3338";
   add(boxGeo(2.4, 2.3, 4.5, X, 1.7, Z + 0.75), body);
   add(boxGeo(2.42, 0.34, 4.52, X, 0.95, Z + 0.75), cream, { cast: false });
@@ -390,6 +483,34 @@ function addSquare(add: Add, col: Colliders, group: THREE.Group) {
   // the window: a dark opening, its shelf, what stands on it
   add(boxGeo(0.06, 0.95, 2.7, X + 1.2, 2.0, Z + 0.8), dark, { cast: false });
   add(boxGeo(0.42, 0.06, 2.9, X + 1.38, 1.5, Z + 0.8), "#e9e2d2");
+  // Enamel reveal, a dim preparation band and a steel counter edge, all inside the existing serving ledge.
+  // The tray sits at the far end of the ledge, away from the handoff.
+  const finish = (geometry: THREE.BufferGeometry, color: string) => add(visualOnly(geometry), color, { cast: false });
+  for (const y of [1.54, 2.50]) finish(boxGeo(0.04, 0.08, 2.82, X + 1.244, y, Z + 0.8), "#e4d6ba");
+  for (const dz of [-1.375, 1.375]) finish(boxGeo(0.04, 0.96, 0.07, X + 1.244, 2.02, Z + 0.8 + dz), "#e4d6ba");
+  finish(new THREE.PlaneGeometry(2.55, 0.34).rotateY(Math.PI / 2).translate(X + 1.234, 1.78, Z + 0.8), "#78877d");
+  finish(boxGeo(0.04, 0.035, 2.82, X + 1.56, 1.52, Z + 0.8), "#c7ccc1");
+  finish(STYLED ? boxGeo(0.22, 0.035, 0.32, X + 1.4, 1.5475, Z + 1.4)
+    : boxGeo(0.25, 0.035, 0.42, X + 1.44, 1.5475, Z + 1.42), "#ead8b6");
+  if (!STYLED) for (const [reach, along] of [[1.46, 1.3125], [1.42, 1.5275]]) {
+    const bun = new THREE.Shape();
+    bun.moveTo(-0.072, 0);
+    bun.lineTo(0.057, 0);
+    bun.lineTo(0.068, 0.018);
+    bun.lineTo(0.035, 0.025);
+    bun.lineTo(0.007, 0.080); // the tall shoulder recedes from the aisle
+    bun.lineTo(-0.042, 0.093);
+    bun.lineTo(-0.073, 0.060);
+    bun.closePath();
+    finish(new THREE.ExtrudeGeometry(bun, { depth: 0.19, bevelEnabled: false })
+      .translate(X + reach, 1.565, Z + along - 0.095), "#d9a364");
+    const split = new THREE.PlaneGeometry(0.166, Math.hypot(0.028, 0.055)).rotateY(Math.PI / 2)
+      .rotateZ(Math.atan2(0.028, 0.055)).translate(X + reach + 0.022, 1.6175, Z + along);
+    finish(split, "#c65a48");
+  }
+  for (const dz of [-0.9, -0.72]) {
+    finish(cylGeo(0.013, 0.041, 0.065, X + 1.42, 1.76, Z + 0.8 + dz, 6), "#e9e2d2");
+  }
   for (const [dz, cc] of [[-0.9, "#c8392f"], [-0.72, "#f2c14e"], [0.2, "#f6ecd9"], [0.38, "#f6ecd9"]] as [number, string][]) add(cylGeo(0.05, 0.05, 0.2, X + 1.42, 1.63, Z + 0.8 + dz, 6), cc, { cast: false });
   add(boxGeo(0.2, 0.14, 0.3, X + 1.4, 1.6, Z + 1.75), "#8a939b", { cast: false });
   // the awning: five stripes sloping out over the window, on two struts
@@ -419,45 +540,26 @@ function addSquare(add: Add, col: Colliders, group: THREE.Group) {
     add(cylGeo(0.42, 0.42, 0.05, tx, 1.06, tz, 12), cream); add(cylGeo(0.04, 0.04, 1.05, tx, 0.52, tz, 6), "#3a3d42"); add(cylGeo(0.26, 0.28, 0.04, tx, 0.02, tz, 10), "#3a3d42", { cast: false });
     add(cylGeo(0.035, 0.035, 0.16, tx + 0.12, 1.16, tz - 0.08, 6), "#c8392f", { cast: false }); add(cylGeo(0.035, 0.035, 0.16, tx + 0.02, 1.16, tz + 0.1, 6), "#f2c14e", { cast: false });
     add(boxGeo(0.14, 0.1, 0.12, tx - 0.14, 1.13, tz), "#e9e2d2", { cast: false });
+    if (!STYLED) {
+      finishStandingTable(M, tx, tz);
+      for (const [ox, oz, color] of [[0.12, -0.08, "#c8392f"], [0.02, 0.10, "#f2c14e"]] as const) {
+        finish(cylGeo(0.009, 0.032, 0.048, tx + ox, 1.264, tz + oz, 6), color);
+      }
+    }
     col.addCircle(tx, tz, 0.44);
   }
   for (const s of [-1, 1]) add(boxGeo(0.62, 1.0, 0.04, 0, 0.5, 0).rotateX(s * 0.2).translate(14.1, 0, -27.3 + s * 0.14), "#2f3a33");
   for (let i = 0; i < 4; i++) add(boxGeo(0.4 - (i % 2) * 0.1, 0.03, 0.01, 14.1, 0.78 - i * 0.14, -27.02 - i * 0.026), "#f6ecd9", { cast: false });
   col.addBox(14.1, -27.3, 0.7, 0.5);
   add(boxGeo(0.8, 0.4, 0.6, 12.4, 0.2, -27.2), "#9c6b43");
-  pumpkin(add, 12.2, 0.4, -27.25, 0.2, 0); pumpkin(add, 12.62, 0.4, -27.15, 0.17, 2); pumpkin(add, 13.0, 0, -26.9, 0.24, 1);
+  placePumpkin(12.2, 0.4, -27.25, 0.2, 0); placePumpkin(12.62, 0.4, -27.15, 0.17, 2); placePumpkin(13.0, 0, -26.9, 0.24, 1);
   col.addBox(12.4, -27.2, 0.85, 0.65);
-}
-
-/** The lighthouse made a lighthouse: a stone foot, a door and windows towards the town, the gallery with its rail,
- *  the lantern's glazing bars, a finial. */
-function addLighthouse(add: Add) {
-  const { x, z } = LIGHTHOUSE;
-  add(cylGeo(2.95, 3.3, 1.9, x, 0.75, z, 16), "#9a9da1", { flat: true });
-  add(cylGeo(2.5, 2.05, 0.5, x, 16.8, z, 16), "#3a3d42");
-  add(cylGeo(2.62, 2.62, 0.14, x, 17.1, z, 16), "#3a3d42");
-  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; add(cylGeo(0.035, 0.035, 0.85, x + Math.cos(a) * 2.5, 17.55, z + Math.sin(a) * 2.5, 4), "#3a3d42", { cast: false }); }
-  add(new THREE.TorusGeometry(2.5, 0.045, 4, 16).rotateX(Math.PI / 2).translate(x, 17.98, z), "#3a3d42", { cast: false });
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; add(boxGeo(0.09, 2.0, 0.09, x + Math.cos(a) * 1.52, 18, z + Math.sin(a) * 1.52), "#3a3d42", { cast: false }); }
-  add(cylGeo(1.62, 1.62, 0.16, x, 19.02, z, 12), "#8a2a22");
-  add(new THREE.SphereGeometry(0.26, 8, 6).translate(x, 21.1, z), "#8a2a22");
-  add(cylGeo(0.02, 0.02, 1.0, x, 21.7, z, 4), "#3a3d42", { cast: false });
-  // the door and three small windows on the town's side (south), following the tower's taper
-  const rad = (y: number) => 2.6 - ((y - 1) / 16) * 0.7;
-  add(boxGeo(1.1, 2.1, 0.3, x, 2.75, z + rad(2.75) - 0.02), "#7a2e2e");
-  add(boxGeo(1.4, 0.2, 0.5, x, 3.9, z + rad(3.9)), "#3a3d42");
-  add(boxGeo(1.6, 0.25, 1.2, x, 1.75, z + 3.0), "#9a9da1");
-  for (const y of [7.2, 12.4, 15.2]) { add(boxGeo(0.55, 0.85, 0.2, x, y, z + rad(y) - 0.02), "#2b3a48", { emissive: "#1b3a4c", cast: false }); add(boxGeo(0.75, 0.1, 0.3, x, y - 0.48, z + rad(y)), "#d9d4c7", { cast: false }); }
-  // (no beam: tried as two faint turning cones of light, in daylight it read as a pale tube in the sky)
 }
 
 /** The working harbor at the foot of the pier: lobster boats, traps stacked on the sand, a rack of buoys, fish
  *  crates and rope, a dinghy turned over for the winter; and the lobstermen's buoys out in the bay. */
 function addHarborGear(add: Add, col: Colliders, group: THREE.Group, updates: ((t: number, dt: number) => void)[]) {
   const boatMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-  // one made fast along the pier's west side, one working her traps towards the lighthouse
-  group.add(lobsterBoat("#f4f1ea", "#b5382c", boatMat, -43.6, -80.5, Math.PI, 2.3));
-  group.add(lobsterBoat("#2f6b4f", "#f6ecd9", boatMat, 76, -92, 2.0, 4.1));
 
   const TRAPS = ["#d9b23a", "#3f7d5c", "#d9b23a", "#4a5a52"];
   // the big stack west of the walkway: three long, two deep, three high (stepped)
@@ -477,7 +579,10 @@ function addHarborGear(add: Add, col: Colliders, group: THREE.Group, updates: ((
     const x0 = -23.4, z0 = -68.6, rot = 0.22;
     trap(add, x0 - 0.5, 0, z0, rot, TRAPS[1]); trap(add, x0 + 0.5, 0, z0 + 0.22, rot, TRAPS[0]); trap(add, x0, 0.43, z0 + 0.1, rot, TRAPS[3]);
     col.addBox(x0, z0 + 0.1, 2.1, 0.9);
-    for (const [cx, cy, cc] of [[0, 0, "#4a7bb7"], [0.03, 0.32, "#e45b4f"], [-0.02, 0.64, "#4a7bb7"]] as [number, number, string][]) add(boxGeo(0.72, 0.3, 0.5, x0 + 2.0 + cx, cy + 0.15, z0 - 0.5, 0.1), cc);
+    for (const [cx, cy, cc] of [[0, 0, "#4a7bb7"], [0.03, 0.32, "#e45b4f"], [-0.02, 0.64, "#4a7bb7"]] as [number, number, string][]) {
+      add(boxGeo(0.72, 0.3, 0.5, x0 + 2.0 + cx, cy + 0.15, z0 - 0.5, 0.1), cc);
+      for (const [g, color] of crateFinishParts(0.72, 0.5)) add(g.rotateY(0.1).translate(x0 + 2.0 + cx, cy, z0 - 0.5), color as string);
+    }
     col.addBox(x0 + 2.0, z0 - 0.5, 0.8, 0.6);
   }
   // the buoy rack: two posts, a beam, the buoys hanging by their sticks
@@ -513,7 +618,8 @@ function addHarborGear(add: Add, col: Colliders, group: THREE.Group, updates: ((
   const liveries: [string, string][] = [["#e45b4f", "#ffffff"], ["#f2c14e", "#2f6db5"], ["#6fbf73", "#f2c14e"], ["#ffffff", "#e45b4f"], ["#f08a3c", "#2b3338"]];
   for (let i = 0; i < 44; i++) {
     const x = -100 + br() * 270, z = -79 - br() * 34, lean = (br() - 0.5) * 0.5;
-    if (Math.hypot(x - LIGHTHOUSE.x, z - LIGHTHOUSE.z) < 10 || (x > -48 && x < -12 && z > -92) || (Math.abs(x + 6.5) < 4 && z > -80)) continue;
+    if (Math.hypot(x - LIGHTHOUSE.x, z - LIGHTHOUSE.z) < (LIGHTHOUSE_ISLAND ? 19 : 10) || (x > -48 && x < -12 && z > -92) || (Math.abs(x + 6.5) < 4 && z > -80)) continue;
+    if (x > SURF_SPOT.x - 6 && x < SURF_SPOT.x + 8 && z < SURF_SPOT.z && z > SURF_SPOT.z - 31) continue;
     const [a, b] = liveries[i % liveries.length];
     buoy(parts, x, -0.3, z, a, b, lean);
   }
@@ -526,12 +632,13 @@ function addHarborGear(add: Add, col: Colliders, group: THREE.Group, updates: ((
 }
 
 /** The beach: pairs of painted chairs looking out to sea, driftwood, tufts of beach grass along the promenade. */
-function addBeach(add: Add, col: Colliders) {
+function addBeach(add: Add, col: Colliders, M: Merger) {
   const chair = (x: number, z: number, rot: number, c: string) => {
     const P = (g: THREE.BufferGeometry) => g.rotateY(rot).translate(x, 0, z);
     add(P(boxGeo(0.62, 0.06, 0.6, 0, 0.36, 0.02).rotateX(-0.14)), c);
     add(P(boxGeo(0.62, 0.95, 0.06, 0, 0, 0).rotateX(0.32).translate(0, 0.78, -0.42)), c);
     for (const s of [-1, 1]) { add(P(boxGeo(0.12, 0.05, 0.72, s * 0.38, 0.58, 0.02)), c); add(P(boxGeo(0.07, 0.56, 0.07, s * 0.36, 0.28, 0.3)), c); add(P(boxGeo(0.07, 0.4, 0.07, s * 0.36, 0.2, -0.3)), c); }
+    finishShoreChair(M, x, z, rot);
     col.addCircle(x, z, 0.42);
   };
   // (their backs to the town, facing the water: north)
@@ -545,10 +652,25 @@ function addBeach(add: Add, col: Colliders) {
     col.addBox(x, z, Math.abs(Math.cos(rot)) * len + 0.3, Math.abs(Math.sin(rot)) * len + 0.3);
   }
   const gr = rand(204);
+  const [supX, supZ] = SURF_SPOT.boards[1];
+  const { shack } = HARBOR_SURF;
   for (let x = -104; x < 122; x += 3.4 + gr() * 3.2) {
     const z = BEACH_Z - 0.9 - gr() * 1.5;
-    if (Math.abs(x + 30) < 5 || Math.hypot(x - 104, z + 70) < 5) { gr(); continue; }
     const n = 4 + Math.floor(gr() * 3);
-    for (let i = 0; i < n; i++) add(new THREE.ConeGeometry(0.05, 0.55 + (i % 3) * 0.18, 3).rotateZ((i - n / 2) * 0.16).translate(x + (i - n / 2) * 0.09, 0.3, z + (i % 2) * 0.1), i % 2 ? "#b9b46a" : "#9fa85a", { flat: true, cast: false });
+    // Leave the two paddleboard decks and their 0.2 m margin clear. Keep the count draw for each tuft.
+    if (Math.abs(x - supX) < 1.2 && Math.abs(z - supZ) < 1.75) continue;
+    if (Math.abs(x + 30) < 5 || Math.hypot(x - 104, z + 70) < 5) continue;
+    for (let i = 0; i < n; i++) {
+      const s = i - n / 2;
+      const blade = new THREE.ConeGeometry(0.05, 0.55 + (i % 3) * 0.18, 3)
+        .rotateZ(s * 0.16).translate(x + s * 0.09, 0.3, z + (i % 2) * 0.1);
+      if (Math.abs(x - shack.x) < shack.w / 2 + 0.6) {
+        blade.computeBoundingBox();
+        const { min, max } = blade.boundingBox!;
+        if (min.x < shack.x + shack.w / 2 && max.x > shack.x - shack.w / 2
+          && min.z < shack.z + shack.d / 2 && max.z > shack.z - shack.d / 2 - 0.2) continue;
+      }
+      add(blade, i % 2 ? "#b9b46a" : "#9fa85a", { flat: true, cast: false });
+    }
   }
 }

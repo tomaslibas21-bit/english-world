@@ -148,6 +148,26 @@ describe("iOS recorded Web Audio", () => {
     contexts[0].finish(); expect(await done).toBe(true);
   });
 
+  it("hangs up an optional recorded call while its MP3 is still downloading", async () => {
+    let download: AbortSignal | undefined;
+    fetcher.mockImplementationOnce((_url, opts) => new Promise((_resolve, reject) => {
+      download = opts.signal as AbortSignal;
+      download.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+    }));
+    const receiver = new AbortController();
+    const playing = audio.play(voice, 1, lines[0], { signal: receiver.signal, recordingOnly: true, optional: true });
+    await tick();
+    expect(download?.aborted).toBe(false);
+    receiver.abort();
+    expect(await playing).toBe(false);
+    expect(download?.aborted).toBe(true);
+    const retry = audio.play(voice, 1, lines[0], { signal: new AbortController().signal, recordingOnly: true, optional: true });
+    await tick();
+    contexts[0].finish();
+    expect(await retry).toBe(true);
+    expect(synth).not.toHaveBeenCalled();
+  });
+
   it("uses cached decoded recordings offline and separates repair versions", async () => {
     let done = audio.play(voice, 1, lines[0]); await tick(); contexts[0].finish(); await done;
     const downloads = fetcher.mock.calls.length; fetcher.mockRejectedValue(new TypeError("offline"));
@@ -168,10 +188,52 @@ describe("iOS recorded Web Audio", () => {
     ctx.finish(); expect(await done).toBe(true);
   });
 
+  it("uses the stretched source clock and reports physical interruption to the visual owner", async () => {
+    const actor = {} as import("../src/game/talkNatural/contract").VoiceVisualOwner["actor"];
+    const visual = { actor, line: 1 };
+    const pcm = new PCM();
+    pcm.channels[0].fill(0, 0, 22050);
+    decode.mockResolvedValueOnce(pcm);
+    const done = audio.play(voice, 1, lines[0], { slow: true, visual });
+    expect(audio.visualState(visual)).toBe("loading");
+    await tick();
+    const ctx = contexts[0];
+    expect(audio.visualState(visual)).toBe("playing");
+    ctx.currentTime = 0.54;
+    expect(audio.level(false)).toBe(0);
+    ctx.currentTime = 0.8;
+    expect(audio.level(false)).toBeGreaterThan(0.9);
+    expect(audio.vowel()).not.toBeNull();
+    ctx.change("interrupted");
+    expect(audio.visualState(visual)).toBe("blocked");
+    audio.retry();
+    await tick();
+    expect(ctx.sources[1].start).toHaveBeenCalledWith(0, 0.8);
+    expect(audio.level(false)).toBeGreaterThan(0.9);
+    ctx.finish();
+    expect(await done).toBe(true);
+    expect(audio.visualOwner).toBeUndefined();
+    expect(audio.visualState(visual)).toBe("ended");
+  });
+
   it("decode failure remains visible and never silently switches playback backend or voice", async () => {
     decode.mockRejectedValue(new DOMException("bad MP3", "EncodingError"));
     const done = audio.play(voice, 1, lines[0]); await tick();
     expect(audio.getState()).toBe("unavailable"); expect(html).not.toHaveBeenCalled(); expect(synth).not.toHaveBeenCalled();
     audio.continueReading(); expect(await done).toBe(true);
   });
+});
+
+it("falls back to speech when an optional iPhone recording is empty, then releases a stalled utterance", async () => {
+  fetcher.mockImplementation(async () => new Response(null, { status: 204 }));
+  const done = audio.play(voice, 1, lines[0], { optional: true });
+  await tick();
+  expect(synth).toHaveBeenCalledOnce();
+  expect(audio.getState()).toBe("playing");
+
+  // A native voice can fail to report either onend or onerror.
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(await done).toBe(false);
+  expect(audio.getState()).toBe("idle");
+  expect(html).not.toHaveBeenCalled();
 });

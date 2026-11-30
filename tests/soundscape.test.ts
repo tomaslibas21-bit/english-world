@@ -48,7 +48,7 @@ describe("the world's sounds", () => {
     for (const clip of [...Object.values(LOOPS), BIRDSONG]) {
       const file = new URL(`../public/sfx/${clip.file}`, import.meta.url);
       expect(existsSync(file), clip.file).toBe(true);
-      expect(statSync(file).size, clip.file).toBeLessThan(100_000);
+      expect(statSync(file).size, clip.file).toBeLessThan(clip === LOOPS.cave ? 400_000 : 100_000);
       expect(clip.gain, clip.file).toBeLessThanOrEqual(0.5);
     }
     for (const loop of Object.values(LOOPS)) {

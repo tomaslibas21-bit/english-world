@@ -1,6 +1,7 @@
 // Authoring types for situations. See AUTHORING.md for the full guide.
 import type { Gender } from "../convo/lt-morph";
 import type { SlotDefs } from "../convo/grammar";
+import type { ComponentType } from "react";
 
 /** An authored sentence. `en` and `lt` are unit strings separated by " | " and line up one to one
  *  (TOMAS-INTERLINEAR-v2: one English word per unit unless a registered merge applies; articles
@@ -61,6 +62,8 @@ export interface HintItem {
 }
 
 export interface HintGroup {
+  /** Fill name placeholders with the learner's profile on this group's examples. */
+  ownName?: boolean;
   /** What you want to communicate, in Lithuanian ("Užsisakyti gėrimą"). */
   lt: string;
   /** Entity type used for chips/examples; the placeholder name in items is "X". */
@@ -95,8 +98,8 @@ export interface Ctx {
   rng(): number;
   chance(p: number): boolean;
   pick<T>(arr: readonly T[]): T;
-  /** Queue an NPC line (random variant) with placeholder bindings. */
-  say(lineId: string, vars?: Record<string, any>): void;
+  /** Queue an NPC line with placeholder bindings and an optional fixed variant. */
+  say(lineId: string, vars?: Record<string, any>, variant?: number): void;
   /** Switch the speaking NPC (multi-NPC scenes). */
   speaker(npcId: string): void;
   /** Ask a specific step now (instead of the automatic next step). */
@@ -109,8 +112,9 @@ export interface Ctx {
   tip(t: Tip): void;
   /** Mark the situation's goal as reached (stamp, stars). */
   complete(): void;
-  /** End the conversation after the NPC finishes speaking. */
-  end(): void;
+  /** End the conversation after the NPC finishes speaking. `scene`: the phase picture key for that last moment
+   *  (src/ui/scene-data), when it isn't the goodbye ("closing"): the surf school's "go" after a wave is accepted. */
+  end(scene?: string): void;
   /** The learner's profile. `datePartner` = "sam" | "emma" (song 84), chosen in settings. */
   player: { name: string; surname: string; gender: Gender; datePartner?: string };
   /** Current step id (the last question asked). */
@@ -176,14 +180,30 @@ export interface StepDef {
   hints?: string[];
   yes?: (ctx: Ctx) => void;
   no?: (ctx: Ctx) => void;
+  /** Optional partner response after a listening attempt with no speech. */
+  onSilence?: (ctx: Ctx) => void;
   /** When the learner says "I don't know"/"What do you have?" etc. */
   help?: (ctx: Ctx) => void;
 }
 
 export type Handler = (ctx: Ctx, slots: any, seg: Segment) => void;
 
+export interface ConversationCopy {
+  guides?: Readonly<Record<string, string>>;
+  ownName?: string;
+  clarification?: string;
+  bestPhrase?: { spoken: string; typed: string };
+  received?: string;
+  Ending?: ComponentType;
+}
+
 export interface SituationDef {
   id: string;
+  /** Optional conversation outside the town’s route. */
+  bonus?: boolean;
+  /** Let this conversation continue through the transcript when voice playback is interrupted or unavailable. */
+  optionalVoice?: boolean;
+  conversationCopy?: ConversationCopy;
   /** Mission checklist shown to the learner from the start: 3–6 short imperative labels ("Užsisakyk gėrimą").
    *  Each item is either tied to a step (`step`: ticked when the step is done or resolved) or has its own
    *  `done` predicate on the conversation state. `when` (or the step's `when`) + `optional` hides items that
@@ -233,7 +253,7 @@ export interface SituationDef {
 
 /** What the town, its lists, the map, the radio and the title screen know of a conversation before its own file is
  *  loaded: src/content/situations/catalog.ts (the values: meta.gen.ts, written by tools/gen-meta.ts). */
-export const SITUATION_META_FIELDS = ["id", "song", "songTitle", "title", "topic", "chapter", "order", "location", "npc", "npcs", "mode", "goal", "intro"] as const;
+export const SITUATION_META_FIELDS = ["id", "bonus", "song", "songTitle", "title", "topic", "chapter", "order", "location", "npc", "npcs", "mode", "goal", "intro"] as const;
 export type SituationMeta = Pick<SituationDef, (typeof SITUATION_META_FIELDS)[number]>;
 
 export interface NluTest {

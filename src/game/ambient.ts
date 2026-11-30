@@ -1,3 +1,4 @@
+import { THROUGH_LANES, trafficHaze, trafficPose, type ThroughLane } from "./world/trafficRoad";
 // Ambient life in Maple Harbor: townspeople strolling between places, people at the café tables and on benches,
 // pairs chatting in the square and on the promenade, and a few cars on the east–west streets. Decorative only: they
 // give way to the player (cars stop, people wait) and never start conversations.
@@ -7,22 +8,29 @@ import { createCharacter, type GameCharacter } from "./characters";
 import { STYLED, IS_TOON, vertexColorMaterial, makeOutline, outlineColorFor } from "./style";
 import { carGeometry as styledCarGeometry } from "./world/styled";
 import { carGeometry } from "./world/car";
-import { Ledges, type Piece } from "./ledges";
-import { Colliders as GroundPlan } from "./world/util";
+import type { Piece } from "./ledges";
 import type { NavGrid } from "./nav";
 import type { HairStyle, Look } from "../content/npcs";
 import { rand, type Colliders } from "./world/util";
-import { CAR, TRAFFIC_LANES, CHAT_SPOTS } from "./world/layout";
+import { TRAFFIC_CARS, TRAFFIC_LANES, CHAT_SPOTS, ROADS } from "./world/layout";
+import { carLedges, carModelEntry, type CarModelName } from "./world/carModels";
 import type { Seat } from "./world/town";
 import { Dog } from "./dog";
 import { aheadOnArc, pushOutOfBox, startles } from "./rides/drive";
 
+const crossStreets = ROADS.filter((road) => road.x1 === road.x2);
+export type DrivenCar = { x: number; z: number; heading: number };
+type TaxiTraffic = { halfWidth: number; bay?: { x: number; z: number } };
+export const TRAFFIC_RIDE_CLEARANCE = 0.15;
+
 /** A townsperson: one who strolls between places ("walk"), sits at a café table or on a bench ("sit"), or stands
  *  chatting with someone ("stand"). */
-interface Walker {
+export interface Walker {
+  id: number;
   ch: GameCharacter; female: boolean; kind: "walk" | "sit" | "stand";
   path: [number, number][] | null; wait: number; speed: number;
   heading: number; greetT: number; lastTarget: number;
+  greeted?: boolean;
   chat?: Chatter;
   dog?: Dog;
   /** Startled by a car going by close and fast (rides/Rides.ts): how long until they can be startled again (s), how
@@ -85,20 +93,29 @@ export class Chatter {
     this.face(true);
   }
 }
-interface Car {
+export interface TrafficCar {
+  index: number;
   mesh: THREE.Mesh; lane: number; dir: 1 | -1; x: number; from: number; to: number;
-  speed: number; max: number; hidden: number; grow: number;
-  /** Full size and in the picture (not growing at its lane's start or shrinking at its end). */
+  model: CarModelName; color: string; half: { x: number; z: number };
+  speed: number; max: number; hidden: number; route: ThroughLane;
+  /** Present on its route. */
   whole?: boolean;
   /** The player climbed on while it was moving. */
   rider?: boolean;
   /** Waiting for the player to get off or step away (s still to wait once they have), and how long they have stood
    *  beside it without getting on (s). */
   held?: number;
+  crashStop?: number;
+  batchBody?: THREE.Mesh;
+  damagedBody?: THREE.Mesh;
   byT?: number;
-  /** The pieces read from its mesh at `at`, shifted to the car's current position in `now`. */
+  brakingForPlayer?: boolean;
+  taxiYield?: "clearing" | "crossing" | "bay";
+  /** Its hood, roof and trunk as pieces with a height (ledges.ts, from its model: carLedges) read at `at`, shifted to
+   *  the car's current position in `now`. */
   decks?: { at: number; pieces: Piece[]; x: number; now: Piece[] };
 }
+type Car = TrafficCar;
 
 const SKINS = ["#f2d3bd", "#f6dcc8", "#d9a47e", "#c68e63", "#a0694a", "#6e4630", "#4f3223"];
 const HAIRS = ["#1f1a17", "#5a3a25", "#7b4a2a", "#d9b36a", "#a8472a", "#b8b3ac", "#e8e4dc"];
@@ -110,9 +127,7 @@ const F_HAIR: HairStyle[] = ["long", "braid", "wavy", "curls", "long", "wavy"];
 /** A braid's ribbon. */
 const TIES = ["#e4007c", "#f2b632", "#2aa7a0", "#f4f1ea", "#d94b3d"];
 const M_HAIR: HairStyle[] = ["short", "buzz", "side", "bald", "curly", "wavy"];
-const CAR_COLORS = ["#e45b4f", "#4a7bb7", "#f2f2f2", "#3d3d46", "#6fbf73", "#f2c14e", "#9b5de5", "#b0b7bf"];
-
-const LANES = TRAFFIC_LANES;
+const LANES = THROUGH_LANES;
 const _hand = new THREE.Vector3(), _steer = new THREE.Vector3(), _side = { x: 0, z: 0 };
 
 /** A passer-by's look, drawn from `r` (the town's random stream; the dev lineup passes its own). */
@@ -150,8 +165,13 @@ export class Ambient {
   /** Where the learner's head is: the townspeople glance at it when it comes near (characters: `watch`). */
   private learner = new THREE.Vector3(0, -99, 0);
   private walkers: Walker[] = [];
+  private greeting?: { walker: Walker; left: number; speak: () => void };
   private chats: Chatter[] = [];
   private cars: Car[] = [];
+  get traffic() { return this.cars as readonly Car[]; }
+  onHonk?: (car: TrafficCar) => void;
+  onBump?: (walker: Walker, look: THREE.Vector3) => void;
+  private bumpContact = new Set<Walker>();
   private r = rand(4242);
   /** Things in the passers-by's hands, and the people sitting and standing: streams of their own. */
   private rThings = rand(5150);
@@ -162,11 +182,44 @@ export class Ambient {
   obstacles: [number, number][] = [];
   /** The cars one can drive (src/game/rides), as they stand or roll now: the passers-by step out of their way, the
    *  traffic stops behind them. `riding`: the player is in one (their place is the car's own). */
-  rideBoxes: { x: number; z: number; heading: number; hl: number; hw: number }[] = [];
+  rideBoxes: { x: number; z: number; heading: number; hl: number; hw: number; modeCar?: boolean }[] = [];
+  /** Temporary dry landings for a shore recovery, outside the traffic lanes. */
+  waterReservations: readonly Ambient["rideBoxes"][number][] = [];
+  private dogStepClear?: (x: number, z: number) => boolean;
+
+  get carWaterDogStepClear() {
+    if (this.waterReservations.length) return this.dogStepClear ??= (x, z) => !this.waterReserved(x, z, 0.4);
+    return undefined;
+  }
+
+  carWaterPeopleClear(clear: (x: number, z: number, radius: number) => boolean, reserve: boolean) {
+    for (const w of this.walkers) {
+      const p = w.ch.root.position, dog = w.dog?.root.position;
+      if (!clear(p.x, p.z, dog && reserve ? 1.15 : 0.45) || (dog && !clear(dog.x, dog.z, 0.4))) return false;
+    }
+    return true;
+  }
+
+  carWaterTrafficClear(clear: (x: number, z: number, half: number, wide: number) => boolean) {
+    for (const c of this.cars) {
+      if (c.hidden <= 0 && c.mesh.scale.x >= 0.5 && !clear(c.x, c.mesh.position.z, c.half.x, c.half.z)) return false;
+    }
+    return true;
+  }
+
+  waterReserved(x: number, z: number, r = 0.46) {
+    for (let i = 0; i < this.waterReservations.length; i++) {
+      const b = this.waterReservations[i];
+      _side.x = x; _side.z = z;
+      if (pushOutOfBox(_side, r, b.x, b.z, b.heading, b.hl, b.hw)) return true;
+    }
+    return false;
+  }
+
   riding = false;
   private colliders?: Colliders;
 
-  constructor(private nav: NavGrid, private places: [number, number][], quality: "high" | "low", seats: Seat[] = [], colliders?: Colliders) {
+  constructor(private nav: NavGrid, private places: [number, number][], quality: "high" | "low", seats: Seat[] = [], colliders?: Colliders, modelTraffic = false) {
     this.colliders = colliders;
     const high = quality === "high";
     // each person is a single draw call (characters/Character.ts), so the town can hold a crowd
@@ -181,21 +234,33 @@ export class Ambient {
     });
     this.seatPeople(seats, high);
     this.standPairs(high ? CHAT_SPOTS.length : 1, colliders);
-    const carMat = STYLED ? vertexColorMaterial("prop") : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    const carMat = trafficHaze(STYLED ? vertexColorMaterial("prop") : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+    // The model batches use each car's pose for wheels, collision and damage.
+    const poseGeometry = modelTraffic ? new THREE.BufferGeometry() : undefined;
     for (let i = 0; i < nc; i++) {
       const lane = LANES[i % LANES.length];
-      const color = CAR_COLORS[i % CAR_COLORS.length];
-      const mesh = new THREE.Mesh(STYLED ? styledCarGeometry(color) : carGeometry(color), carMat);
+      const { model, color } = TRAFFIC_CARS[i % TRAFFIC_CARS.length];
+      const { width, length } = carModelEntry(model).collisionBox;
+      const mesh = new THREE.Mesh(poseGeometry ?? (STYLED ? styledCarGeometry(color) : carGeometry(color)), carMat);
       mesh.castShadow = true;
-      if (IS_TOON) mesh.add(makeOutline(mesh, outlineColorFor(new THREE.Color(color)), 0.03));
+      if (!modelTraffic && IS_TOON) {
+        const outline = makeOutline(mesh, outlineColorFor(new THREE.Color(color)), 0.03);
+        outline.material = trafficHaze(outline.material as THREE.Material);
+        mesh.add(outline);
+      }
       mesh.rotation.y = lane.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
       // the cars sharing a lane start spread out along it (never on top of each other)
       const k = Math.floor(i / LANES.length), inLane = Math.ceil((nc - (i % LANES.length)) / LANES.length);
       const t = ((i * 0.37) % 1 + this.r() * 0.15 + k / inLane) % 1;
-      const x = lane.from + (lane.to - lane.from) * t;
-      mesh.position.set(x, 0, lane.z);
-      this.group.add(mesh);
-      this.cars.push({ mesh, lane: lane.z, dir: lane.dir, x, from: lane.from, to: lane.to, speed: 6, max: 7 + this.r() * 2.5, hidden: 0, grow: 1 });
+      // Keep the initial population in town. Subsequent recycling uses the distant ends.
+      const { from, to } = TRAFFIC_LANES[i % LANES.length];
+      const x = from + (to - from) * t;
+      const pose = trafficPose(lane, x);
+      mesh.position.set(x, pose.y, pose.z);
+      mesh.rotation.set(pose.pitch, pose.heading, 0, "YXZ");
+      if (!modelTraffic) this.group.add(mesh);
+      this.cars.push({ index: i, model, color, half: { x: length / 2, z: width / 2 },
+        mesh, lane: lane.z, dir: lane.dir, x, from: lane.from, to: lane.to, speed: 6, max: 7 + this.r() * 2.5, hidden: 0, route: lane, whole: true });
     }
   }
 
@@ -207,7 +272,7 @@ export class Ambient {
     ch.watch = this.learner;
     ch.noticeWithin = 4;
     this.group.add(ch.root);
-    const w: Walker = { ch, female, kind, path: null, wait: 0.5 + this.r() * 4, speed: 1.7 + this.r() * 0.6, heading: 0, greetT: 0, lastTarget: -1 };
+    const w: Walker = { id: this.walkers.length, ch, female, kind, path: null, wait: 0.5 + this.r() * 4, speed: 1.7 + this.r() * 0.6, heading: 0, greetT: 0, lastTarget: -1 };
     this.walkers.push(w);
     return w;
   }
@@ -236,6 +301,7 @@ export class Ambient {
       w.ch.root.position.set(s.x, 0, s.z);
       w.ch.root.rotation.y = s.rot;
       w.ch.seatY = s.y;
+      if (s.table) w.ch.handSurface = { x0: s.table[0] - 0.6, x1: s.table[0] + 0.6, z0: s.table[1] - 0.6, z1: s.table[1] + 0.6, top: 0.79, rest: true };
       w.ch.setAnim("sit");
       return w;
     };
@@ -289,40 +355,93 @@ export class Ambient {
   }
   get walkerRoots() { return this.walkers.map((w) => w.ch.root); }
 
-  /** A townsperson answers the player: a passer-by stops, turns and waves; someone chatting waves (and their friend
-   *  waits); someone sitting nods. */
-  greet(w: Walker, px: number, pz: number) {
+  /** Give the first hello a wave, or a seated hello a nod, before the spoken line. */
+  greet(w: Walker, px: number, pz: number, speak: () => void) {
+    this.cancelGreeting();
     w.chat?.hold(4);
-    if (w.kind === "sit") { w.ch.react?.("nod"); return { female: w.female }; }
     if (w.kind === "walk") {
       w.path = null;
       w.wait = 3.5;
       w.heading = Math.atan2(px - w.ch.root.position.x, pz - w.ch.root.position.z);
       w.ch.root.rotation.y = w.heading;
     }
-    w.ch.setAnim("wave");
-    setTimeout(() => { if (w.ch.anim === "wave") w.ch.setAnim("idle"); }, 1400);
-    return { female: w.female };
+    const wave = w.kind === "walk" && !w.greeted;
+    if (w.kind === "walk") w.greeted = true;
+    const nod = w.kind === "sit" && !!w.ch.react;
+    if ((!wave && !nod) || globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { speak(); return; }
+    w.ch.talkPose?.interrupt();
+    if (wave) w.ch.setAnim("wave");
+    else w.ch.react?.("nod");
+    this.greeting = { walker: w, left: wave ? 1 : 0.8, speak };
   }
 
-  update(dt: number, player: THREE.Vector3, feet = player.y, air = false) {
+  cancelGreeting() {
+    const ch = this.greeting?.walker.ch;
+    if (ch?.anim === "wave") ch.setAnim("idle");
+    this.greeting = undefined;
+  }
+
+  update(dt: number, player: THREE.Vector3, feet = player.y, air = false, driven?: DrivenCar, onFoot = !this.riding, taxi?: TaxiTraffic) {
     this.learner.set(player.x, player.y + 1.5, player.z);
     // at most one path search every 0.3 s (a long search takes a few milliseconds)
     this.pathCooldown -= dt;
     this.pathBudget = this.pathCooldown <= 0 ? 1 : 0;
+    const dogStepClear = this.carWaterDogStepClear;
     for (const c of this.chats) c.update(dt);
     for (const w of this.walkers) {
       if (w.scare) w.scare = Math.max(0, w.scare - dt);
       if (w.quiet) w.quiet = Math.max(0, w.quiet - dt);
+      const p = w.ch.root.position, x = p.x, z = p.z;
       if (w.hop !== undefined) this.hopAside(w, dt);
       if (w.kind === "walk") this.updateWalker(w, dt, player);
       else w.ch.update(dt);
+      if (this.waterReservations.length && this.waterReserved(p.x, p.z, w.dog ? 1.15 : 0.46)) { p.x = x; p.z = z; }
       if (w.dog) {
-        const p = w.ch.root.position;
-        w.dog.update(dt, w.ch.root.localToWorld(_hand.set(-0.38, 0.74, 0.08)), p.x, p.z, w.heading, w.ch.anim === "walk");
+        const side=w.ch.root.userData.carry==="bag"?"R":"L";
+        w.ch.gripHand?.(side,0.003);
+        const leadHand=w.ch.handGrip?.(side,_hand,0.003) ?? w.ch.root.localToWorld(_hand.set(-0.38,0.74,0.08));
+        w.dog.update(dt, leadHand, p.x, p.z, w.heading, w.ch.anim === "walk",
+          dogStepClear);
       }
     }
-    for (const c of this.cars) this.updateCar(c, dt, player, feet, air);
+    const greeting = this.greeting;
+    if (greeting && (greeting.left -= dt) <= 0) {
+      this.cancelGreeting();
+      greeting.speak();
+    }
+    for (const c of this.cars) this.updateCar(c, dt, player, feet, air, onFoot, driven, taxi);
+  }
+
+  nearbyWalker(x: number, z: number, range: number, accepts?: (point: THREE.Vector3) => boolean) {
+    let nearest: Walker | undefined, best = range ** 2;
+    for (const w of this.walkers) {
+      const p = w.ch.root.position, d = (p.x - x) ** 2 + (p.z - z) ** 2;
+      if (w.kind !== "sit" && w.ch.root.visible && d <= best && (!accepts || accepts(p))) { nearest = w; best = d; }
+    }
+    return nearest;
+  }
+
+  /** Check the proposed step before collision resolution removes the part that hit the person. */
+  checkBump(from: THREE.Vector3, to: THREE.Vector3, dt: number) {
+    if (dt <= 0) return;
+    const vx = (to.x - from.x) / dt, vz = (to.z - from.z) / dt;
+    for (const w of this.walkers) {
+      if (w.kind === "sit" || !w.ch.root.visible) continue;
+      const p = w.ch.root.position, dx = p.x - from.x, dz = p.z - from.z;
+      const reach = w.kind === "stand" ? 0.78 : 0.68;
+      const d = Math.hypot(dx, dz);
+      if (d > reach + 0.12) this.bumpContact.delete(w);
+      if (this.bumpContact.has(w) || d < 1e-4 || Math.hypot(p.x - to.x, p.z - to.z) >= reach) continue;
+      const forward = (vx * dx + vz * dz) / d;
+      const pace = w.kind === "walk" && w.ch.anim === "walk" ? w.speed : 0;
+      const closing = forward - pace * (Math.sin(w.heading) * dx + Math.cos(w.heading) * dz) / d;
+      if (forward > 0 && closing >= 1.2) {
+        this.bumpContact.add(w);
+        w.tone ??= w.id % 2;
+        this.learner.set(from.x, from.y + 1.5, from.z);
+        this.onBump?.(w, this.learner);
+      }
+    }
   }
 
   private updateWalker(w: Walker, dt: number, player: THREE.Vector3) {
@@ -332,7 +451,8 @@ export class Ambient {
     let held = false;
     for (const b of this.rideBoxes) if (Math.abs(b.x - p.x) < 4 && Math.abs(b.z - p.z) < 4) {
       _side.x = p.x; _side.z = p.z;
-      if (pushOutOfBox(_side, 0.32, b.x, b.z, b.heading, b.hl, b.hw)) {
+      if (pushOutOfBox(_side, 0.32, b.x, b.z, b.heading, b.hl, b.hw) &&
+          !this.colliders?.blockedByOrientedBox(_side.x, _side.z, 0.25)) {
         p.x = _side.x; p.z = _side.z; held = true;
         // someone walking who cannot get past it (it stands across their way) does not wait at its side: after a
         // moment they turn back a few steps and go somewhere else (no crowd gathers round a car left on a sidewalk)
@@ -354,7 +474,7 @@ export class Ambient {
       if (d < 0.75 && d > 1e-4) {
         const k = 0.75 - d, ux = dx / d, uz = dz / d;
         const nx = p.x + (ux * 0.7 - uz * 0.7) * k * 1.4, nz = p.z + (uz * 0.7 + ux * 0.7) * k * 1.4;
-        if (!this.colliders?.blocked(nx, nz, 0.2)) { p.x = nx; p.z = nz; }
+        if (!this.colliders?.blocked(nx, nz, 0.2) && !this.waterReserved(nx, nz)) { p.x = nx; p.z = nz; }
       }
     }
     if (w.wait > 0) {
@@ -396,7 +516,15 @@ export class Ambient {
     if (!way) { if (w.ch.anim === "walk") w.ch.setAnim("idle"); w.wait = 0.2 + this.r() * 0.4; w.ch.update(dt); return; }
     const step = Math.min(d, w.speed * dt);
     const nx = p.x + way.x * step, nz = p.z + way.z * step;
-    if (!this.colliders?.blocked(nx, nz, 0.25)) { p.x = nx; p.z = nz; } else { p.x += dir.x * step; p.z += dir.z * step; }
+    if (this.waterReserved(nx, nz)) {
+      // Let the normal path choice try the other direction on the next walk.
+      w.path = null; w.wait = 0.25; w.lastTarget = -1;
+    } else if (!this.colliders?.blocked(nx, nz, 0.25)) { p.x = nx; p.z = nz; }
+    else {
+      const x = p.x + dir.x * step, z = p.z + dir.z * step;
+      if (!this.waterReserved(x, z) && !this.colliders?.blockedByOrientedBox(x, z, 0.25)) { p.x = x; p.z = z; }
+      else { w.path = null; w.lastTarget = -1; w.wait = 0.25; }
+    }
     for (const o of this.walkers) if (o !== w) this.keepOut(p, o.ch.root.position.x, o.ch.root.position.z, 0.55);
     for (const [x, z] of this.obstacles) this.keepOut(p, x, z, 0.62);
     if (!this.riding) this.keepOut(p, player.x, player.z, 0.68);
@@ -408,45 +536,112 @@ export class Ambient {
     w.ch.update(dt);
   }
 
+  private poseCar(c: Car) {
+    const pose = trafficPose(c.route, c.x);
+    if (Math.abs(pose.z - c.mesh.position.z) > 1e-5 || Math.abs(pose.y - c.mesh.position.y) > 1e-5) c.decks = undefined;
+    c.mesh.position.set(pose.x, pose.y, pose.z);
+    c.mesh.rotation.set(pose.pitch, pose.heading, 0, "YXZ");
+  }
+
   private blockedAhead(c: Car, x: number, z: number): number {
-    const ahead = (x - c.x) * c.dir;
-    if (ahead <= 0 || ahead > 11 || Math.abs(z - c.lane) > 1.9) return Infinity;
+    const dx = x - c.x, dz = z - c.mesh.position.z;
+    const ux = Math.sin(c.mesh.rotation.y), uz = Math.cos(c.mesh.rotation.y);
+    const ahead = dx * ux + dz * uz, across = Math.abs(dz * ux - dx * uz);
+    if (ahead <= 0 || ahead > 11 || across > c.half.z + 0.9) return Infinity;
+    // (someone at its side, not in front of its bumper, is not in its way: it drives on past them rather than standing
+    // beside a learner who waits for it to go, 26 Nov 2026)
+    if (ahead < c.half.x && across > c.half.z) return Infinity;
     return ahead;
   }
 
-  private updateCar(c: Car, dt: number, player: THREE.Vector3, feet = player.y, air = false) {
+  private updateCar(c: Car, dt: number, player: THREE.Vector3, feet: number, air: boolean, onFoot: boolean, driven?: DrivenCar, taxi?: TaxiTraffic) {
+    c.taxiYield = undefined;
     if (c.hidden > 0) {
+      c.brakingForPlayer = false;
       c.hidden -= dt;
       const sx = c.dir > 0 ? c.from : c.to;
-      // don't pop in on top of the player or another car
-      const clear = Math.hypot(player.x - sx, player.z - c.lane) > 12 && !this.cars.some((o) => o !== c && o.lane === c.lane && o.hidden <= 0 && Math.abs(o.x - sx) < 10);
-      if (c.hidden <= 0 && clear) { c.x = sx; c.grow = 0; c.speed = c.max * 0.6; c.mesh.visible = true; }
-      else if (c.hidden <= 0) c.hidden = 0.5;
+      const clear = !this.cars.some((o) => o !== c && o.lane === c.lane && o.hidden <= 0 && Math.abs(o.x - sx) < 10);
+      if (c.hidden <= 0 && clear) {
+        c.x = sx;
+        c.whole = true;
+        c.speed = c.max * 0.85;
+        this.poseCar(c);
+        c.mesh.visible = true;
+      } else if (c.hidden <= 0) c.hidden = 0.5;
       return;
     }
-    const h = this.half(c), dx = Math.abs(player.x - c.x), dz = Math.abs(player.z - c.lane);
+    const h = c.half, dx = Math.abs(player.x - c.x), dz = Math.abs(player.z - c.mesh.position.z);
+    const ux = Math.sin(c.mesh.rotation.y), uz = Math.cos(c.mesh.rotation.y);
     if (c.whole && dx < h.x + 6 && dz < h.z + 6) this.readDecks(c);
     // on it: standing on its hood, roof or trunk; or in the air over it having jumped up from it (they keep its pace).
     // Someone in the air who came from the street is not: the car comes in under them, and they land on it.
-    const over = !!(c.whole && c.decks?.pieces.length && !this.riding && dx < h.x + 0.45 && dz < h.z + 0.45);
+    const px = player.x - c.x, pz = player.z - c.mesh.position.z;
+    const along = Math.abs(px * ux + pz * uz), across = Math.abs(px * uz - pz * ux);
+    const over = !!(c.whole && c.decks?.pieces.length && !this.riding && along < h.x + 0.45 && across < h.z + 0.45);
     const on = over && (air ? !!c.rider && feet > 0.3 : player.y > 0.3);
     const standing = this.standing(c);
     c.rider = on && (!!c.rider || !standing);
     // A player on this car is out of its way, and so is one in the air (a jump onto it as it comes: it keeps its pace
     // and they come down on it, 22 Nov 2026); on the ground ahead of it they are waited for.
-    let gap = this.riding || on || air ? Infinity : this.blockedAhead(c, player.x, player.z);
+    const playerGap = this.riding || on || air ? Infinity : this.blockedAhead(c, player.x, player.z);
+    let gap = Infinity;
     // (and a car one can drive, parked in the lane or rolling along it)
     for (const b of this.rideBoxes) {
-      const ex = Math.abs(Math.sin(b.heading)) * b.hl + Math.abs(Math.cos(b.heading)) * b.hw, ez = Math.abs(Math.cos(b.heading)) * b.hl + Math.abs(Math.sin(b.heading)) * b.hw;
-      const a = (b.x - c.x) * c.dir;
-      if (a > 0 && a < 18 + ex && Math.abs(b.z - c.lane) < ez + this.half(c).z + 0.15) gap = Math.min(gap, a - ex - this.half(c).x + 0.6);
+      const s = Math.abs(Math.sin(b.heading - c.mesh.rotation.y + Math.PI / 2)), co = Math.abs(Math.cos(b.heading - c.mesh.rotation.y + Math.PI / 2));
+      const ex = s * b.hl + co * b.hw, ez = co * b.hl + s * b.hw;
+      if (b.x - ex > c.to + h.x || b.x + ex < c.from - h.x) continue;
+      // A tangent on a bend can point at a parked car that the lane curves past.
+      if (Math.abs(ux) < 0.995 && Math.abs(b.z - trafficPose(c.route, b.x).z) > b.hw + h.z + 0.25) continue;
+      const dx = b.x - c.x, dz = b.z - c.mesh.position.z;
+      const a = dx * ux + dz * uz, across = Math.abs(dz * ux - dx * uz);
+      if (a <= 0 || a >= 18 + ex || across >= ez + h.z + TRAFFIC_RIDE_CLEARANCE) continue;
+      // Traffic already alongside can pass a yielding mode car at the lane edge.
+      // Use the round-ended collision shape and allow a few centimetres of contact from a physics step.
+      const collisionEdge = co * (b.hl - b.hw) + b.hw + h.z;
+      if (b.modeCar && a < ex + h.x && across >= collisionEdge - 0.05) continue;
+      gap = Math.min(gap, a - ex - h.x + 0.6);
     }
     for (const w of this.walkers) if (w.kind === "walk") gap = Math.min(gap, this.blockedAhead(c, w.ch.root.position.x, w.ch.root.position.z));
     for (const o of this.cars) if (o !== c && o.lane === c.lane && o.hidden <= 0) {
       const a = (o.x - c.x) * c.dir;
-      if (a > 0 && a < 16) gap = Math.min(gap, a - CAR.length + 0.7);
+      if (a > 0 && a < 16) {
+        const distance = Math.hypot(a, o.mesh.position.z - c.mesh.position.z);
+        gap = Math.min(gap, distance - c.half.x - o.half.x + 0.7);
+      }
     }
+    const brakesForPlayer = onFoot && c.whole && playerGap < gap && c.speed > Math.max(0, (playerGap - 3.4) * 1.4);
+    if (brakesForPlayer && !c.brakingForPlayer && c.speed >= 3 && !c.crashStop) {
+      c.brakingForPlayer = true;
+      this.onHonk?.(c);
+    } else if (playerGap === Infinity) c.brakingForPlayer = false;
+    gap = Math.min(gap, playerGap);
     let want = gap === Infinity ? c.max : Math.max(0, Math.min(c.max, (gap - 3.4) * 1.4));
+    if (driven) {
+      const behind = (c.x - driven.x) * c.dir;
+      const alongLane = Math.sin(driven.heading) * c.dir;
+      if (behind > 2.5 && behind < 11 && alongLane > 0.75 && Math.abs(driven.z - c.mesh.position.z) < 1.65) {
+        want = Math.min(want, c.max * 0.72);
+      }
+      if (behind < 0 && behind > -21 && Math.abs(driven.z - c.mesh.position.z) < 5.1 && Math.abs(alongLane) < 0.78
+        && crossStreets.some((road) => Math.abs(driven.x - road.x1) < road.w * 0.5
+          && c.lane >= road.z1 - 3 && c.lane <= road.z2 + 3)) {
+        // A car already across the taxi's path clears it first. The physical ride-box gap still
+        // stops traffic for a cab whose body is in the lane.
+        const committed = taxi && -behind < h.x + taxi.halfWidth + 0.35;
+        if (taxi) c.taxiYield = committed ? "clearing" : "crossing";
+        if (!committed) want = Math.min(want, Math.max(0, (-behind - h.x - 4.1) * 1.1));
+      }
+    }
+    const bay = taxi?.bay;
+    if (bay && Math.abs(bay.z - c.lane) < 6) {
+      // Hold arriving traffic outside the parking approach. Cars already inside continue through.
+      const room = (bay.x - c.x) * c.dir - 23 - h.x;
+      if (room >= 0) {
+        const limit = room * 1.4;
+        if (limit < want) c.taxiYield = "bay";
+        want = Math.min(want, limit);
+      }
+    }
     // A car that was already standing still waits for the player to get off.
     if (standing && !c.rider) {
       const by = dx < h.x + 1.1 && dz < h.z + 1.1;
@@ -457,27 +652,41 @@ export class Ambient {
       if (c.held > 0) want = 0;
     } else c.held = 0;
     const end = c.dir > 0 ? c.to : c.from;
-    const room = c.rider ? Math.max(0, (end - c.x) * c.dir - 6) : Infinity;
+    const boundary = c.dir > 0 ? c.route.east.x : c.route.west.x;
+    const room = c.rider ? Math.max(0, (boundary - c.x) * c.dir - 6) : Infinity;
     want = Math.min(want, Math.sqrt(2 * 9 * room));
+    // (a crash: it comes to a stop and stands a moment)
+    if (c.crashStop && c.crashStop > 0) {
+      c.speed = Math.max(0, c.speed - 20 * dt);
+      if (c.speed === 0) c.crashStop = Math.max(0, c.crashStop - dt);
     // (someone right at its bumper, come down from a jump in front of it: it stops at once, not after a shove)
-    c.speed += Math.max((gap < CAR_HALF.x + 1.8 ? -30 : -9) * dt, Math.min(3 * dt, want - c.speed));
-    const step = Math.min(c.speed * dt, room);
+    } else c.speed += Math.max((gap < c.half.x + 1.8 ? -30 : -9) * dt, Math.min(3 * dt, want - c.speed));
+    const step = Math.min(c.speed * Math.abs(ux) * dt, room);
     if (step === room) c.speed = 0;
+    const previousHeading = c.mesh.rotation.y;
     c.x += step * c.dir;
-    if (c.rider) player.x += step * c.dir;
-    c.grow = Math.min(1, c.grow + dt * 1.6);
-    const toEnd = (end - c.x) * c.dir;
-    const s = Math.min(c.grow, Math.max(0, Math.min(1, toEnd / 3)));
-    c.whole = s >= 1;
-    c.mesh.scale.setScalar(Math.max(0.001, s));
-    c.mesh.position.set(c.x, 0, c.lane);
-    if (toEnd <= 0) { c.mesh.visible = false; c.hidden = 2 + this.r() * 6; }
+    this.poseCar(c);
+    if (c.rider) {
+      const turn = c.mesh.rotation.y - previousHeading;
+      const sin = Math.sin(turn), cos = Math.cos(turn);
+      player.x = c.x + px * cos + pz * sin;
+      player.z = c.mesh.position.z + pz * cos - px * sin;
+    }
+    if ((end - c.x) * c.dir <= 0) {
+      c.mesh.visible = false;
+      c.whole = false;
+      c.hidden = 2 + this.r() * 6;
+    }
+  }
+
+  nearbyTraffic(x: number, z: number, range: number) {
+    return this.cars.some((car) => car.hidden <= 0 && Math.hypot(car.x - x, car.mesh.position.z - z) <= range);
   }
 
   /** How loud the traffic is where the player stands (0–1): the cars in sight, louder the nearer and faster. */
   carNoise(px: number, pz: number) {
     let n = 0;
-    for (const c of this.cars) if (c.hidden <= 0 && this.group.visible) n += Math.max(0, 1 - Math.hypot(c.x - px, c.lane - pz) / 28) * (0.4 + 0.6 * Math.min(1, c.speed / 7));
+    for (const c of this.cars) if (c.hidden <= 0 && this.group.visible) n += Math.max(0, 1 - Math.hypot(c.x - px, c.mesh.position.z - pz) / 28) * (0.4 + 0.6 * Math.min(1, c.speed / 7));
     return Math.min(1, n);
   }
 
@@ -508,7 +717,7 @@ export class Ambient {
     const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz);
     if (d >= min || d < 1e-4) return;
     const nx = x + (dx / d) * min, nz = z + (dz / d) * min;
-    if (!this.colliders?.blocked(nx, nz, 0.2)) { p.x = nx; p.z = nz; }
+    if (!this.colliders?.blocked(nx, nz, 0.2) && !this.waterReserved(nx, nz)) { p.x = nx; p.z = nz; }
   }
 
   /** Keep the player out of the people walking about and their dogs (the others stand or sit where colliders are;
@@ -565,7 +774,7 @@ export class Ambient {
     ch.tuck = Math.sin(Math.PI * k) * 0.45;
     if (w.dodge) {
       const step = (1.15 / 0.44) * dt, nx = p.x + w.dodge[0] * step, nz = p.z + w.dodge[1] * step;
-      if (!this.colliders?.blocked(nx, nz, 0.25)) { p.x = nx; p.z = nz; }
+      if (!this.colliders?.blocked(nx, nz, 0.25) && !this.waterReserved(nx, nz)) { p.x = nx; p.z = nz; }
       ch.root.rotation.y = w.heading;
     }
     if (k >= 1) { w.hop = undefined; w.dodge = undefined; ch.lift = 0; ch.tuck = 0; }
@@ -610,40 +819,43 @@ export class Ambient {
   carAhead(x: number, z: number, fx: number, fz: number, reach: number, half: number, curv = 0, out = { gap: Infinity, speed: 0 }) {
     out.gap = Infinity; out.speed = 0;
     for (const c of this.cars) {
-      if (c.hidden > 0 || c.mesh.scale.x < 0.5 || Math.abs(c.x - x) > reach + 4 || Math.abs(c.lane - z) > reach + 4) continue;
-      const h = this.half(c);
+      if (c.hidden > 0 || c.mesh.scale.x < 0.5 || Math.abs(c.x - x) > reach + 4 || Math.abs(c.mesh.position.z - z) > reach + 4) continue;
+      const h = c.half;
       // (its body as three points along its length; its own half width is added to the strip)
       for (const k of [-0.8, 0, 0.8]) {
-        const gap = aheadOnArc(x, z, fx, fz, curv, c.x + k * h.x, c.lane, reach, half + h.z) - 0.2 * h.x;
-        if (gap < out.gap) { out.gap = gap; out.speed = c.speed * c.dir * fx; }
+        const gap = aheadOnArc(x, z, fx, fz, curv, c.x + k * h.x * Math.sin(c.mesh.rotation.y), c.mesh.position.z + k * h.x * Math.cos(c.mesh.rotation.y), reach, half + h.z) - 0.2 * h.x;
+        if (gap < out.gap) { out.gap = gap; out.speed = c.speed * (Math.sin(c.mesh.rotation.y) * fx + Math.cos(c.mesh.rotation.y) * fz); }
       }
     }
     return out;
   }
 
   /** A point (a driven car's front, middle or back, `r` across) pushed out of the traffic's cars. */
-  pushOutOfCars(p: { x: number; z: number }, r: number) {
+  pushOutOfCars(p: { x: number; z: number }, r: number, hit?: { x: number; z: number; dx: number; dz: number }) {
+    let car: Car | null = null, most = 0;
     for (const c of this.cars) {
       if (c.hidden > 0 || c.mesh.scale.x < 0.5) continue;
-      const h = this.half(c);
-      if (Math.abs(c.x - p.x) > h.x + r || Math.abs(c.lane - p.z) > h.z + r) continue;
-      pushOutOfBox(p, r, c.x, c.lane, Math.PI / 2, h.x, h.z);
+      const h = c.half;
+      if (Math.abs(c.x - p.x) > h.x + r || Math.abs(c.mesh.position.z - p.z) > h.x + r) continue;
+      const x = p.x, z = p.z;
+      if (!pushOutOfBox(p, r, c.x, c.mesh.position.z, c.mesh.rotation.y, h.x, h.z)) continue;
+      const dx = p.x - x, dz = p.z - z, d = dx * dx + dz * dz;
+      if (d <= most) continue;
+      most = d;
+      car = c;
+      if (hit) { hit.x = p.x; hit.z = p.z; hit.dx = dx; hit.dz = dz; }
     }
+    return car;
   }
-
-  /** Half a driving car's ground plan (along its lane, across it). */
-  private half(_c: Car) { return CAR_HALF; }
 
   /** A car standing still at its full size. */
   private standing(c: Car) { return c.hidden <= 0 && !!c.whole && c.speed < 0.05; }
 
-  /** A car's hood, roof and trunk as pieces with a height, read once from its own mesh (none for what
-   *  is too tall to climb: that stays a wall). */
+  /** A traffic car has the same climbable surfaces as a parked car of its model, read once and moved with it
+   *  (carPieces); none for what is too tall to climb: that stays a wall. */
   private readDecks(c: Car) {
     if (c.decks) return;
-    const plan = new GroundPlan(), h = this.half(c);
-    plan.addBox(c.x, c.lane, h.x * 2, h.z * 2, "car");
-    const pieces = Ledges.build(c.mesh, plan).pieces;
+    const pieces = carLedges(c.model, c.x, c.mesh.position.z, c.mesh.rotation.y);
     c.decks = { at: c.x, pieces, x: c.x, now: pieces };
   }
 
@@ -652,7 +864,7 @@ export class Ambient {
     if (!this.group.visible) return NO_PIECES;
     let out: Piece[] = NO_PIECES;
     for (const c of this.cars) {
-      if (!c.whole || c.hidden > 0 || Math.abs(c.x - x) > 8 || Math.abs(c.lane - z) > 7) continue;
+      if (!c.whole || c.hidden > 0 || Math.abs(c.x - x) > 8 || Math.abs(c.mesh.position.z - z) > 7) continue;
       this.readDecks(c);
       const d = c.decks;
       if (!d?.pieces.length) continue;
@@ -662,20 +874,30 @@ export class Ambient {
     return out;
   }
 
+  /** A traffic car (in sight, at full size or nearly) whose box, widened by `reach`, takes in this point: someone on
+   *  foot there is held up by it, not stuck (a guided walk waits for it to go on, 26 Nov 2026). */
+  carAt(x: number, z: number, reach: number) {
+    if (!this.group.visible) return false;
+    for (const c of this.cars) {
+      if (c.hidden > 0 || c.mesh.scale.x < 0.5) continue;
+      if (Math.abs(x - c.x) < c.half.x + reach && Math.abs(z - c.mesh.position.z) < c.half.z + reach) return true;
+    }
+    return false;
+  }
+
   /** Cars without usable pieces keep their box collision. */
   resolvePlayer(p: THREE.Vector3, r: number) {
     for (const c of this.cars) {
       if (c.hidden > 0 || c.mesh.scale.x < 0.5 || (c.whole && c.decks?.pieces.length)) continue;
-      const { x: hx, z: hz } = this.half(c);
-      const cx = Math.max(c.x - hx, Math.min(p.x, c.x + hx)), cz = Math.max(c.lane - hz, Math.min(p.z, c.lane + hz));
+      const { x: hx, z: hz } = c.half;
+      const cx = Math.max(c.x - hx, Math.min(p.x, c.x + hx)), cz = Math.max(c.mesh.position.z - hz, Math.min(p.z, c.mesh.position.z + hz));
       const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
       if (d2 < r * r) {
         if (d2 > 1e-9) { const d = Math.sqrt(d2); p.x = cx + (dx / d) * r; p.z = cz + (dz / d) * r; }
-        else p.z = p.z < c.lane ? c.lane - hz - r : c.lane + hz + r;
+        else p.z = p.z < c.mesh.position.z ? c.mesh.position.z - hz - r : c.mesh.position.z + hz + r;
       }
     }
   }
 }
 
-const CAR_HALF = { x: 2.15, z: 1.0 };
 const NO_PIECES: Piece[] = [];

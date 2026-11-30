@@ -1,0 +1,50 @@
+import { useCallback } from "react";
+import { SEA_UI as words } from "../content/sea";
+import { WORD_RIDE_TOUCH } from "../content/word-ride";
+import { useStore } from "../state/store";
+import { game } from "../game/gameRef";
+import { seaPointsAnchor, showCrossingTitle, useSea, type CrossingTitle } from "../game/sea/store";
+import { SEA_SECONDS } from "../game/sea/course";
+import { GateLabels, WordGateHeader, WordGateResult, WordGateStart } from "./kit/WordGates";
+import { WordRideTouch } from "./kit/WordRideTouch";
+import "./road.css";
+import "./sea.css";
+
+const act = (name: string, value?: string) => game?.modeAction("sea", name, value);
+const done = () => game?.modeExit();
+const steer = (lane: number) => act("steer", String(lane));
+const scoreActions = { again: () => act("again"), done, guide: () => act("guide") };
+const pointsAnchor = (node: HTMLElement | null) => { seaPointsAnchor.node = node ?? undefined; };
+function SeaCrossingTitle({ crossing }: { crossing: CrossingTitle }) {
+  const ref = useCallback((node: HTMLElement | null) => {
+    crossing.node = node ?? undefined;
+    showCrossingTitle(crossing, crossing.opacity);
+  }, [crossing]);
+  return <div ref={ref} className="sea-crossing-title" aria-hidden="true">{words.title}</div>;
+}
+
+export function SeaOverlay({ touch }: { touch: boolean }) {
+  const { phase, way, remaining, points, pointsPop, streak, steered, prompt, cue, sayIt, feedback, gateId, answeredLane, result, crossing, hurryAvailable } = useSea();
+  const panel = useStore(state => state.hud.panel);
+  if (panel && phase !== "guide") return null;
+  const showHint = phase === "drive" && remaining >= SEA_SECONDS - 3;
+  return <div className="sea-overlay" data-guiding={phase === "guide" || undefined} inert={phase === "guide"} lang="lt">
+    {phase === "briefing" && <WordGateStart way={way} start={(choice) => act("start", choice)} done={done} town={words.town} />}
+    {(phase === "drive" || phase === "turn") && <>
+      <WordGateHeader game="sea" words={words} phrases={way === "phrases"} {...{ prompt, cue, sayIt, feedback, remaining, points, streak, showHint }} questionSlot={crossing && <SeaCrossingTitle crossing={crossing} />} home={done} replay={() => act("replay")} />
+      {prompt && gateId !== undefined && <GateLabels key={gateId} mode="sea" prompt={prompt} gateId={gateId} steer={steer} answeredLane={answeredLane} />}
+      {phase === "drive" && <WordRideTouch mode="sea" act={act} touch={touch} hurryAvailable={hurryAvailable} />}
+      {pointsPop && <div className="road-points-anchor" ref={pointsAnchor} aria-hidden="true">
+        <b key={pointsPop.gateId} className="road-points-pop">+{pointsPop.amount}</b>
+      </div>}
+      {showHint && <p className="road-controls" data-steered={steered || undefined} data-ride-gesture={touch || undefined}>
+        {touch ? WORD_RIDE_TOUCH.seaHint.map((line) => <span key={line}>{line}</span>) : `${words.controls} · ↑ – greičiau`}
+      </p>}
+    </>}
+    {(phase === "result" || phase === "guide") && result && <WordGateResult result={result} words={words} actions={scoreActions} />}
+    {(phase === "loading" || phase === "unavailable") && <div className="sea-unavailable" data-pad-scope="sea-status">
+      <strong>{phase === "loading" ? words.title : words.unavailable}</strong>
+      <button className="btn" data-pad-back onClick={done}>{words.town}</button>
+    </div>}
+  </div>;
+}

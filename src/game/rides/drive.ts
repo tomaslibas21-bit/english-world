@@ -39,6 +39,24 @@ export class Drivable {
 /** The hands on the wheel: `throttle` −1…1 (down: brake, then reverse), `steer` −1…1 (left negative), `brake`. */
 export interface Controls { throttle: number; steer: number; brake: boolean }
 
+/** Optional water limits for a car. The caller can reuse the same settings across steps. */
+export interface WetDriveSettings {
+  forward: number;
+  reverse: number;
+  steerGain: number;
+  decel: number;
+  power?: number;
+}
+
+export type BodyCircle = 0 | 1 | 2; // front, middle, back
+export interface MotionImpact {
+  into: number;
+  scrape?: number;
+  nx: number; nz: number;
+  x: number; z: number;
+  circle: BodyCircle;
+}
+
 /** The stick or the keys as a throttle and a steer: up the screen is go, down is brake and reverse, the sides steer;
  *  pushed mostly sideways, the car still rolls on (so a phone's stick held to the left turns left instead of
  *  stopping). `x` right, `y` up the screen (−1…1). */
@@ -120,6 +138,8 @@ export class Motion {
   /** A car: how long it has held its course on the asphalt (s), and its top speed just now. */
   hold = 0;
   top = 0;
+  /** A scripted driver's forward approach limit, independent of the vehicle's reverse gear. */
+  forwardLimit = Infinity;
   /** A boat coming round at the bay's edge: which way (it keeps to it until it is clear; 0: not turning). */
   veer = 0;
   /** In a slide (the brake held while turning at speed); how long this one has lasted (s); the kick it left (s to go). */
@@ -130,12 +150,16 @@ export class Motion {
    *  the body's lean and squat. */
   yaw = 0;
   surge = 0;
+  private readonly front = { x: 0, z: 0 };
+  private readonly middle = { x: 0, z: 0 };
+  private readonly back = { x: 0, z: 0 };
   constructor(readonly spec: typeof CAR | typeof BOAT, readonly kind: "car" | "boat") {}
 
   set(x: number, z: number, heading: number) {
     this.x = x; this.z = z; this.heading = heading;
     this.speed = 0; this.slip = 0; this.steer = 0; this.bump = 0; this.hold = 0; this.veer = 0;
     this.drift = false; this.charge = 0; this.boost = 0; this.yaw = 0; this.surge = 0;
+    this.forwardLimit = Infinity;
   }
 
   /** A car's way with its wheel as it is: the curvature of its path (1/m; positive to the right of the way it goes,
@@ -166,9 +190,11 @@ export class Motion {
    *  it is going (along its heading, and sideways in a slide); what is in the way is settled afterwards by `settle`.
    *  The brake is the brake, in a turn too. Really fast with the wheel hard over, the back wheels let go a little
    *  (CAR_DRIFT): a small slide that catches by itself. */
-  step(dt: number, c: Controls, gap = Infinity, road = true, care = Infinity) {
+  step(dt: number, c: Controls, gap = Infinity, road = true, care = Infinity, wet?: Readonly<WetDriveSettings>) {
     const S = this.spec, car = this.kind === "car", D = car ? CAR_DRIFT : BOAT_DRIFT;
-    this.steer += (c.steer - this.steer) * Math.min(1, dt * S.wheel);
+    const water = car ? wet : undefined;
+    const steer = water ? c.steer * water.steerGain : c.steer;
+    this.steer += (steer - this.steer) * Math.min(1, dt * S.wheel);
     let v = this.speed, sl = this.slip;
     const was = v, pace0 = Math.hypot(v, sl);
     this.drift = c.brake && v > 0 && pace0 > (this.drift ? D.from * 0.45 : D.from) && (this.drift || Math.abs(c.steer) > 0.25);
@@ -181,24 +207,38 @@ export class Motion {
       const steady = road && !c.brake && t > 0.6 && Math.abs(this.steer) < 0.42 && v > S.town * 0.55 && this.bump < 0.2;
       this.hold = steady ? Math.min(CAR.holdTo, this.hold + dt) : Math.max(0, this.hold - dt * (Math.abs(this.steer) > 0.75 || braking || !road ? 6 : 2.5));
       const k = Math.min(1, Math.max(0, (this.hold - CAR.holdFrom) / (CAR.holdTo - CAR.holdFrom)));
-      top = road || !car ? S.town + (S.max - S.town) * k * k * (3 - 2 * k) : CAR.rough;
+      top = road || !car ? S.town + (S.max - S.town) * k * k * (3 - 2 * k) : Math.min(CAR.rough, S.max);
       if (this.boost > 0) top += D.kick * Math.min(1, this.boost / 0.4);
-      this.top = top;
+      top = Math.min(top, this.forwardLimit);
+      this.top = water ? Math.min(top, S.max, water.forward) : top;
     }
-    const push = S.accel * (this.boost > 0 ? 1.7 : 1);
+    const accel = S.accel * (water?.power ?? 1);
+    const push = accel * (this.boost > 0 ? 1.7 : 1);
     if (braking) v = toward(v, 0, S.brake * dt);
     else if (this.drift) v = t > 0 ? Math.min(Math.max(v, top), v + push * 0.55 * t * dt) : toward(v, 0, 1.5 * dt);
     else if (t > 0) v = v < -0.2 ? toward(v, 0, S.brake * dt) : v > top * Math.max(0.35, t) ? Math.max(top * Math.max(0.35, t), v - (car ? 7 : 3) * dt) : Math.min(top * Math.max(0.35, t), v + push * t * dt * (1 - 0.5 * Math.max(0, v) / S.max));
-    else if (t < 0) v = v > 0.3 ? toward(v, 0, S.brake * -t * dt) : Math.max(-S.back, v + S.accel * t * dt);
+    else if (t < 0) v = v > 0.3 ? toward(v, 0, S.brake * -t * dt) : Math.max(-S.back, v + accel * t * dt);
     else v = toward(v * Math.exp(-(car ? 0.35 : 0.5) * dt), 0, S.coast * dt);
+    if (v > 0 && Math.hypot(v, sl) > this.forwardLimit) {
+      const scale = this.forwardLimit / Math.hypot(v, sl);
+      v *= scale; sl *= scale;
+    }
     // never into someone on foot: no faster than what stops short of them (forwards, backing up or sliding)
     if (car && (gap !== Infinity || care !== Infinity)) {
       let most = Infinity, hard = 16;
-      if (gap !== Infinity) { const room = gap - CAR.half - CAR.clear; most = room > 0 ? Math.sqrt(2 * CAR.yield * room) : 0; if (room <= 0) hard = 40; }
+      if (gap !== Infinity) { const room = gap - S.half - CAR.clear; most = room > 0 ? Math.sqrt(2 * CAR.yield * room) : 0; if (room <= 0) hard = 40; }
       // someone straight ahead but off the way its wheel takes it (`care`: how far): past them, but at a careful pace
-      if (care !== Infinity) { const room = care - CAR.half - CAR.clear; most = Math.min(most, Math.max(CAR.careful, room > 0 ? Math.sqrt(2 * CAR.yield * room) : 0)); }
+      if (care !== Infinity) { const room = care - S.half - CAR.clear; most = Math.min(most, Math.max(CAR.careful, room > 0 ? Math.sqrt(2 * CAR.yield * room) : 0)); }
       const pace = Math.hypot(v, sl);
       if (pace > most) { const k = Math.max(most, pace - hard * dt) / pace; v *= k; sl *= k; }
+    }
+    // Measure excess from the start of the step so held throttle cannot add to it. Keep any stronger braking.
+    const backing = (v || was || t) < 0;
+    const reverse = water ? Math.min(S.back, water.reverse) : S.back;
+    const easing = water ? pace0 - water.decel * dt : 0;
+    if (water) {
+      const pace = Math.hypot(v, sl), most = Math.max(easing, backing ? reverse : this.top);
+      if (pace > most) { const k = most / pace; v *= k; sl *= k; }
     }
     // the turn
     let w: number;
@@ -238,6 +278,11 @@ export class Motion {
       // a slide held for a moment ends in a kick
       if (this.drift && Math.abs(beta) > D.catch) this.charge = Math.min(D.chargeMax, this.charge + dt);
     }
+    // A near-sideways car can turn across its velocity and change which directional limit applies.
+    if (water && (v < 0) !== backing) {
+      const pace = Math.hypot(v, sl), most = Math.max(easing, v < 0 ? reverse : this.top);
+      if (pace > most) { const k = most / pace; v *= k; sl *= k; }
+    }
     if (this.drift) { /* (counted above) */ }
     else if (!this.drift && this.charge > 0) {
       if (this.charge >= D.chargeMin && v > D.from * 0.5) this.boost = D.boost0 + this.charge * D.boostK;
@@ -254,12 +299,34 @@ export class Motion {
   /** The body as circles along its length (front, middle, back), each pushed by `fix` out of what it may not be in
    *  (`fix` moves the point it is given); the body follows its front and back circles, turning with them, and loses
    *  the speed that went into the obstacle and no more: it slides along a kerb, a wall or a parked car. */
-  settle(fix: (p: { x: number; z: number }, r: number) => void) {
+  settle(fix: (p: { x: number; z: number }, r: number, circle: BodyCircle) => void, impact?: MotionImpact) {
     const S = this.spec, off = S.half - S.wide, fx = this.fx, fz = this.fz;
-    const a = { x: this.x + fx * off, z: this.z + fz * off }, b = { x: this.x - fx * off, z: this.z - fz * off }, m = { x: this.x, z: this.z };
+    const a = this.front, m = this.middle, b = this.back;
+    a.x = this.x + fx * off; a.z = this.z + fz * off;
+    b.x = this.x - fx * off; b.z = this.z - fz * off;
+    m.x = this.x; m.z = this.z;
     const a0x = a.x, a0z = a.z, b0x = b.x, b0z = b.z, m0x = m.x, m0z = m.z;
-    fix(a, S.wide); fix(b, S.wide); fix(m, S.wide);
+    fix(a, S.wide, 0); fix(b, S.wide, 2); fix(m, S.wide, 1);
     const mx = m.x - m0x, mz = m.z - m0z;
+    if (impact) impact.into = impact.nx = impact.nz = 0;
+    if (impact && (mx || mz || a.x !== a0x || a.z !== a0z || b.x !== b0x || b.z !== b0z)) {
+      // Report the strongest contact before the middle circle's correction is shared with both ends.
+      const vx = this.vx, vz = this.vz;
+      let best = 0;
+      for (let i = 0; i < 3; i++) {
+        const p = i === 0 ? a : i === 1 ? m : b;
+        const dx = p.x - (i === 0 ? a0x : i === 1 ? m0x : b0x);
+        const dz = p.z - (i === 0 ? a0z : i === 1 ? m0z : b0z);
+        const push = Math.hypot(dx, dz);
+        if (push < 1e-5) continue;
+        const nx = dx / push, nz = dz / push, into = Math.max(0, -(vx * nx + vz * nz));
+        const score = push * (1 + into);
+        if (score <= best) continue;
+        best = score;
+        impact.into = into; impact.nx = nx; impact.nz = nz; impact.circle = i as BodyCircle;
+        impact.x = p.x - nx * S.wide; impact.z = p.z - nz * S.wide;
+      }
+    }
     a.x += mx * 0.5; a.z += mz * 0.5; b.x += mx * 0.5; b.z += mz * 0.5;
     const moved = Math.hypot(a.x - a0x, a.z - a0z) + Math.hypot(b.x - b0x, b.z - b0z);
     if (moved < 1e-5) return 0;

@@ -5,6 +5,7 @@
 // picture shows (a bun and a ponytail showed nothing from the front, and a bob read as a boy's cut): see HairStyle.
 // (19 Nov 2026) The pictures were redrawn to match; every named woman's braid lies over her right shoulder (`side: -1`),
 // the side the image model draws it on, so a picture and the 3D person agree.
+import { QUEST_PEOPLE } from "./townQuests";
 import type { NpcInfo } from "../convo/dialogue";
 
 export type HairStyle = "short" | "long" | "bun" | "ponytail" | "curly" | "bald" | "buzz" | "bob" | "wavy" | "side"
@@ -26,11 +27,12 @@ export type Accessory = "apron" | "cap" | "glasses" | "sunglasses" | "hat" | "ti
   // round the skirt's hem), a guayabera's pleats, pockets and buttons, a rebozo over the shoulders (in accColor)
   | "jipi" | "bandana" | "embroidered" | "hipil" | "guayabera" | "rebozo"
   // an apron from the waist down only (a waiter's), in accColor
-  | "waistapron"
+  | "waistapron" | "polo"
   // beachwear (the Spanish edition's beach, theme.ts `beachwear`; Maple Harbor uses none): a sarong tied over a skirt's
   // shape, a light shirt worn open over a swimsuit (in accColor), a broad-brimmed sun hat (its ribbon in accColor), a
   // bucket hat (in accColor)
-  | "sarong" | "coverup" | "sunhat" | "bucket";
+  | "sarong" | "coverup" | "sunhat" | "bucket"
+  | "camera" | "rainJacket" | "flatCap" | "plaid" | "foldedPaper";
 
 export interface Look {
   skin: string;
@@ -38,6 +40,7 @@ export interface Look {
    *  right); `tie`: the colour of the braid's ribbon. */
   hair: { style: HairStyle; color: string; side?: 1 | -1; tie?: string };
   top: string;
+  sleeveColor?: string;
   bottom: string;
   shoes?: string;
   skirt?: boolean;
@@ -46,6 +49,8 @@ export interface Look {
   /** Flip-flops in the shoe colour instead of shoes (bare feet). */
   flipflops?: boolean;
   acc?: Accessory[];
+  /** Turn a neck camera about its strap mount, in radians. */
+  cameraYaw?: number;
   accColor?: string;
   height?: number;
   build?: number;
@@ -61,7 +66,11 @@ export interface Look {
   female?: boolean;
   /** Sleeves: long ones unless given (everyone in Maple Harbor); short ones end above the elbow, none leaves the arms
    *  bare. */
-  sleeves?: "short" | "none";
+  sleeves?: "long" | "short" | "rolled" | "none";
+  /** Gather a loose long sleeve onto the wrist (opt-in; currently the Lotería caller only). */
+  gatheredCuffs?: boolean;
+  /** A fitted rash guard with contrast panels. */
+  rash?: boolean;
   /** Swimwear (the Spanish edition's beach; Maple Harbor uses none): "trunks", swim shorts to the knee in the bottom's
    *  colour, a stripe down their side; "suit", a one-piece swimsuit in the top's colour, the legs and arms bare. */
   swim?: "trunks" | "suit";
@@ -85,6 +94,9 @@ const HAIR = { black: "#1f1a17", brown: "#5a3a25", chestnut: "#7b4a2a", blonde: 
 const N = (id: string, name: string, role: [string, string], gender: "m" | "f", voice: string, look: Look, extra: Partial<NpcDef> = {}): NpcDef =>
   ({ id, name, role: { en: role[0], lt: role[1] }, gender, voice, look, ...extra });
 
+export const KEEPER_NPC = "lighthouse_keeper";
+const keeperName = "Lighthouse keeper";
+
 export const NPCS: Record<string, NpcDef> = Object.fromEntries([
   // Arrival
   N("diaz", "Officer Diaz", ["Passport control", "Pasų kontrolė"], "f", "af_kore",
@@ -98,6 +110,8 @@ export const NPCS: Record<string, NpcDef> = Object.fromEntries([
   N("chuck", "Chuck", ["Visitor Center volunteer", "Lankytojų centro savanoris"], "m", "am_michael",
     { skin: SK.light, hair: { style: "bald", color: HAIR.gray }, top: "#6d8f3e", bottom: "#4a3b2c", acc: ["glasses", "vest", "mustache"], build: 1.1 }, { speed: 1.18, bio: "Kalba labai greitai – paprašyk sulėtinti!" }),
   // Downtown
+  N("tina", "Tina", ["Pool hall owner", "Biliardo salės savininkė"], "f", "af_nicole",
+    { skin: SK.fair, hair: { style: "wavy", color: "#8c4733" }, top: "#244d39", bottom: "#364f70", acc: ["glasses", "polo"], height: 0.97 }),
   N("mia", "Mia", ["Barista", "Barista"], "f", "af_bella",
     { skin: SK.tan, hair: { style: "braid", color: HAIR.brown, side: -1, tie: "#2f7d6b" }, top: "#f4efe6", bottom: "#394150", acc: ["apron"], accColor: "#2f7d6b" }, { bio: "Piešia širdeles ant kavos putų." }),
   N("rosa", "Rosa", ["Local, born and raised", "Vietinė gyventoja"], "f", "af_aoede",
@@ -190,7 +204,7 @@ export const NPCS: Record<string, NpcDef> = Object.fromEntries([
   N("frank", "Frank", ["Neighbor", "Kaimynas"], "m", "am_michael",
     { skin: SK.light, hair: { style: "short", color: HAIR.white }, top: "#6b8e5a", bottom: "#3a3f4a", acc: ["glasses", "cap"], accColor: "#5b4636", build: 1.05 }, { informal: true, bio: "Išėjęs į pensiją, mėgsta pasikalbėti apie orus." }),
   N("jordan", "Jordan", ["Personal trainer", "Asmeninė trenerė"], "f", "af_bella",
-    { skin: SK.tan, hair: { style: "braid", color: HAIR.brown, side: -1, tie: "#f0883e" }, top: "#1f8a8a", bottom: "#23232e", acc: ["badge"] }, { informal: true, bio: "Energinga trenerė, visada šypsosi." }),
+    { skin: SK.tan, hair: { style: "braid", color: HAIR.brown, side: -1, tie: "#f0883e" }, top: "#1f8a8a", sleeves: "none", bottom: "#23232e", acc: ["badge"] }, { informal: true, bio: "Energinga trenerė, visada šypsosi." }),
   // Advanced songs P25–P30 (chapter 8). Mr. Patel (P29), Rita, Dan and Nora (P30) are the people above.
   N("maggie", "Maggie Holt", ["Selling her car", "Parduoda savo automobilį"], "f", "af_alloy",
     { skin: SK.light, hair: { style: "wavy", color: HAIR.gray }, top: "#5d7ea8", bottom: "#c9b48a", acc: ["shades", "earrings"], height: 0.97 },
@@ -222,6 +236,22 @@ export const NPCS: Record<string, NpcDef> = Object.fromEntries([
   N("mr_grant", "Mr. Grant", ["Your landlord", "Tavo nuomotojas"], "m", "am_liam",
     { skin: SK.dark, hair: { style: "bald", color: HAIR.gray }, top: "#9b3b36", bottom: "#3a3f4a", acc: ["beard", "readers"] },
     { bio: "Laiškuose labai oficialus, telefonu – visai ne." }),
+  N("maren", "Maren Pike", ["Surf coach", "Banglenčių instruktorė"], "f", "af_bella",
+    { skin: SK.tan, hair: { style: "braid", color: HAIR.chestnut, side: -1, tie: "#e9a23b" }, top: "#d86c40", bottom: "#233e51", shorts: true },
+    { speed: 1, bio: "32 metų. Užaugo Maple Harbore, čia ir išmoko čiuožti banglente." }),
+  ...QUEST_PEOPLE,
+  N(KEEPER_NPC, keeperName, [keeperName, "Švyturio prižiūrėtojas"], "m", "am_adam", {
+    skin: "#d3a07f", hair: { style: "short", color: "#bfc1be" },
+    acc: ["beard"], top: "#284c59", bottom: "#71604e", shoes: "#374548",
+    height: 1.02, build: 1.08, face: { lines: true },
+  }, { speed: 1 }),
+  N("cave_bram", "Bram", ["Path keeper", "Tako sargas"], "m", "am_liam",
+    { skin: SK.tan, hair: { style: "short", color: HAIR.brown }, top: "#586b4e", bottom: "#4b4137", acc: ["cap", "vest"], accColor: "#4b4137", height: 0.52, build: 1.2 }),
+  N("cave_fern", "Fern", ["Bridge keeper", "Tilto sargė"], "f", "af_river",
+    { skin: SK.olive, hair: { style: "braid", color: HAIR.chestnut, side: -1, tie: "#788649" }, top: "#a75e42", bottom: "#49596a", skirt: true, acc: ["cardigan"], height: 0.50, build: 1.12 }),
+  // The cave uses this voice and role without constructing a person at the tree.
+  N("cave_oak", "The Old Oak", ["Speaking oak", "Kalbantis ąžuolas"], "m", "am_onyx",
+    { skin: SK.tan, hair: { style: "bald", color: HAIR.brown }, top: "#594a36", bottom: "#594a36" }),
 ].map((n) => [n.id, n]));
 
 /** Voice used for English hint examples (the learner's "model" voice). */

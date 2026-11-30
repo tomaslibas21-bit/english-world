@@ -26,7 +26,7 @@ async function inspect(page, cards, titles, objective = false) {
   await page.locator(cards).first().waitFor();
   await page.evaluate(() => document.fonts.ready);
   return page.locator(cards).evaluateAll((rows, { titles, objective }) => rows.map((card) => {
-    const id = card.dataset.sit ?? card.querySelector("h3")?.textContent;
+    const id = card.dataset.sit ?? card.querySelector("h3, .objective-title")?.textContent;
     const check = (ok, problem) => { if (!ok) throw new Error(id + ": " + problem); };
     const box = card.getBoundingClientRect();
     const inside = (r) => r.width > 0 && r.height > 0 && r.left >= box.left - 1 && r.right <= box.right + 1 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
@@ -71,9 +71,12 @@ async function checkFoldedHeight(page) {
     const reference = card.cloneNode(false);
     reference.className = "objective-card";
     reference.style.visibility = "hidden";
-    const title = card.querySelector("h3").cloneNode(true);
-    title.style.cssText = "margin: 4px 0 3px; font-size: 1.12em; line-height: 1.22; hyphens: manual; overflow-wrap: normal";
-    reference.append(card.querySelector(".kicker").cloneNode(true), title);
+    const title = card.querySelector("h3, .objective-title").cloneNode(true);
+    title.style.cssText = "display: block; margin: 4px 0 3px; font-size: 1.12em; line-height: 1.22; hyphens: manual; overflow-wrap: normal";
+    // (the one-line folded card of the playing screen has no kicker of its own)
+    const kicker = card.querySelector(".kicker");
+    if (kicker) reference.append(kicker.cloneNode(true));
+    reference.append(title);
     card.after(reference);
     const heights = [card.offsetHeight, reference.offsetHeight];
     reference.remove();
@@ -115,12 +118,12 @@ try {
         await page.evaluate((id) => window.__ew.game.setObjective(id), id);
         const card = page.locator(".objective-card");
         await card.locator(`svg[data-sit-icon="${name}"]`).waitFor();
-        assert((await card.locator("h3").innerText()).includes(situations.find((s) => s.id === id).title.lt));
+        assert((await card.locator("h3, .objective-title").first().innerText()).includes(situations.find((s) => s.id === id).title.lt));
         for (const folded of [false, true]) {
           const button = card.locator(".collapse-btn");
           if ((await button.getAttribute("aria-expanded")) !== String(!folded)) await button.click();
           await page.locator(folded ? ".objective-card.collapsed" : ".objective-card:not(.collapsed)").waitFor();
-          await inspect(page, ".objective-card", "h3", true);
+          await inspect(page, ".objective-card", "h3, .objective-title", true);
           if (folded) await checkFoldedHeight(page);
           await shot(`${id}-${folded ? "folded" : "open"}`);
         }
@@ -153,18 +156,27 @@ try {
       const airport = page.getByRole("button", { name: "Maple Harbor Airport", exact: true });
       await airport.click();
       assert.equal(await airport.getAttribute("aria-pressed"), "true");
-      assert.equal(await page.locator(".map-pin svg[data-sit-icon]").count(), 0);
+      const school = page.getByRole("button", { name: "Harbor Surf", exact: true });
+      const mapIcons = page.locator(".map-pin svg[data-sit-icon]");
+      assert.equal(await mapIcons.count(), 1);
+      assert.equal(await school.locator("svg[data-sit-icon]").getAttribute("data-sit-icon"), "waves-horizontal");
       const places = await inspect(page, ".map-wrap .sit-card", ".txt b, .txt i");
       match(places);
       assert.deepEqual(new Set(places.map(([id]) => id)), new Set(situations.filter((s) => s.location === "airport").map((s) => s.id)));
       await shot("map", ".map-wrap .sit-card");
+      await school.click();
+      assert.equal(await school.getAttribute("aria-pressed"), "true");
+      assert.equal(await page.locator(".place-title svg[data-sit-icon]").getAttribute("data-sit-icon"), "waves-horizontal");
+      assert.deepEqual(await inspect(page, ".map-wrap .sit-card", ".txt b, .txt i"), [["x04-surf", "waves-horizontal"]]);
 
       await panel("phrasebook");
-      await page.locator('.chapter h3 svg[data-sit-icon="car-taxi-front"]').waitFor();
+      await page.getByRole("tab", { name: /^Kartotos frazės/ }).click();
+      await page.locator('.nb-group svg[data-sit-icon="car-taxi-front"]').waitFor();
       await shot("phrasebook");
-      await page.locator(".pb-acts .add").click();
-      await page.getByRole("tab", { name: /Mano kortelės/ }).click();
-      await page.locator(".cards-hero button").click();
+      await page.locator(".nb-entry").click();
+      await page.getByRole("button", { name: "Išsaugoti kortelėse", exact: true }).click();
+      await page.getByRole("tab", { name: /^Išsaugotos kortelės/ }).click();
+      await page.locator("[data-review]").click();
       await page.locator('.rv-sit svg[data-sit-icon="car-taxi-front"]').waitFor();
       await shot("review");
 

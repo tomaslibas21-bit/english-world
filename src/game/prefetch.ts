@@ -1,3 +1,4 @@
+import { ROUTE } from "../content/route";
 // Conversation files on demand (phone loading, 16 Nov 2026; src/content/situations/catalog.ts). A conversation opens
 // once its file is here (whenLoaded); the files the learner will likely open next are fetched in the background
 // before they are needed, so opening one isn't slower than before: the task's, the ones of the people within ~25 m
@@ -6,7 +7,7 @@
 // conversation the one its end box offers next. A course's link to one conversation (?sit=) fetches it at once
 // (src/ui/playMode.ts).
 import { useStore } from "../state/store";
-import { SITUATIONS, getSituation, loadSituation, prefetchSituations } from "../content/situations/catalog";
+import { getSituation, loadSituation, prefetchSituations } from "../content/situations/catalog";
 import type { SituationDef } from "../content/types";
 import type { GameApi } from "./gameRef";
 
@@ -14,22 +15,25 @@ let ticket = 0;
 
 /** `go` with the conversation's whole definition: at once when its file is loaded, else when it arrives (if `still()`
  *  then holds, and no other conversation was asked for meanwhile). A file that can't be fetched (offline) says so. */
-export function whenLoaded(sitId: string, go: (def: SituationDef) => void, still: () => boolean = () => true) {
+export function whenLoaded(sitId: string, go: (def: SituationDef) => void, still: () => boolean = () => true, settled?: () => void) {
   const def = getSituation(sitId);
   const mine = ++ticket;
-  if (def) { go(def); return; }
-  const slow = setTimeout(() => useStore.getState().toast({ kind: "info", title: "Kraunamas pokalbis…", ms: 2000 }), 600);
+  const current = () => mine === ticket && still();
+  if (def) { try { if (current()) go(def); } finally { settled?.(); } return; }
+  const slow = setTimeout(() => { if (current()) useStore.getState().toast({ kind: "info", title: "Kraunamas pokalbis…", ms: 2000 }); }, 600);
   loadSituation(sitId).then(
-    (d) => { clearTimeout(slow); if (d && mine === ticket && still()) go(d); },
-    () => { clearTimeout(slow); useStore.getState().toast({ kind: "info", title: "Nepavyko atsisiųsti pokalbio", body: "Patikrink interneto ryšį ir pabandyk dar kartą." }); },
-  );
+    (d) => { clearTimeout(slow); if (d && current()) go(d); },
+    () => { clearTimeout(slow); if (current()) useStore.getState().toast({ kind: "info", title: "Nepavyko atsisiųsti pokalbio", body: "Patikrink interneto ryšį ir pabandyk dar kartą." }); },
+  ).finally(() => settled?.());
 }
 
-const CALLS = SITUATIONS.filter((s) => s.mode === "phone" || s.mode === "video" || s.location === "phone").map((s) => s.id);
+const CALLS = ROUTE.filter((s) => s.mode === "phone" || s.mode === "video" || s.location === "phone").map((s) => s.id);
 let timer: ReturnType<typeof setInterval> | null = null;
+let firstTick: ReturnType<typeof setTimeout> | undefined;
 
 /** Keeps fetching the conversations the learner is near (gameRef.setGame starts it for each game, and stops it). */
 export function watchSituations(g: GameApi | null) {
+  clearTimeout(firstTick);
   if (timer) { clearInterval(timer); timer = null; }
   if (!g) return;
   const tick = () => {
@@ -45,7 +49,7 @@ export function watchSituations(g: GameApi | null) {
     ids.push(...(g.nearSituations?.() ?? []));
     prefetchSituations(ids);
   };
-  setTimeout(tick, 0);
+  firstTick = setTimeout(tick, 0);
   timer = setInterval(tick, 1500);
   watchCards();
 }

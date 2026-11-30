@@ -1,4 +1,5 @@
 // Places in Maple Harbor. The world builder (src/game/world) lays these out; situations refer to them by id.
+
 export interface LocationDef {
   id: string;
   name: string;
@@ -15,6 +16,7 @@ const L = (id: string, name: string, lt: string, district: LocationDef["district
 export const LOCATIONS: Record<string, LocationDef> = Object.fromEntries([
   L("airport", "Maple Harbor Airport", "Oro uostas", "airport", "interior", "✈️"),
   L("taxi-stand", "Taxi Stand", "Taksi stotelė", "transport", "outdoor", "🚕"),
+  L("library", "Maple Harbor Public Library", "Meipl Harboro viešoji biblioteka", "residential", "interior", "📖"),
   L("station", "Union Station", "Traukinių ir autobusų stotis", "transport", "interior", "🚆"),
   L("bus-stop", "Bus Stop · Oak Avenue", "Autobuso stotelė", "transport", "outdoor", "🚌"),
   L("car-rental", "Harbor Car Rental", "Automobilių nuoma", "transport", "interior", "🚗"),
@@ -22,6 +24,7 @@ export const LOCATIONS: Record<string, LocationDef> = Object.fromEntries([
   L("hotel", "Harborview Hotel", "Viešbutis", "downtown", "interior", "🏨"),
   L("visitor-center", "Visitor Center", "Lankytojų centras", "downtown", "interior", "ℹ️"),
   L("museum", "Maple Harbor Museum of Art", "Meno muziejus", "downtown", "interior", "🖼️"),
+  L("pool-hall", "The Corner Pocket", "Biliardo salė „The Corner Pocket“", "downtown", "interior", "🎱"),
   L("sunny-cup", "Sunny Cup Café", "Kavinė „Sunny Cup“", "downtown", "interior", "☕"),
   L("trattoria", "Lucia's Trattoria", "Restoranas „Lucia's“", "downtown", "interior", "🍝"),
   L("threads", "Threads", "Drabužių parduotuvė „Threads“", "downtown", "interior", "👕"),
@@ -29,6 +32,7 @@ export const LOCATIONS: Record<string, LocationDef> = Object.fromEntries([
   L("salon", "Snip & Style", "Kirpykla „Snip & Style“", "downtown", "interior", "✂️"),
   L("bank", "Harbor Bank", "Bankas", "downtown", "interior", "🏦"),
   L("post-office", "U.S. Post Office", "Paštas", "downtown", "interior", "📮"),
+  L("town-hall", "Town Hall", "Rotušė", "residential", "interior", "🏛️"),
   L("town-square", "Town Square & Farmers' Market", "Miesto aikštė ir ūkininkų turgus", "square", "outdoor", "🌻"),
   L("police", "Police Station", "Policijos nuovada", "square", "interior", "🚓"),
   L("apartments", "Maple Street Apartments", "Daugiabutis Maple gatvėje", "residential", "interior", "🏢"),
@@ -36,6 +40,7 @@ export const LOCATIONS: Record<string, LocationDef> = Object.fromEntries([
   L("dans-house", "Dan & Nora's House", "Dano ir Noros namai", "residential", "interior", "🏡"),
   L("office", "Brightline Office", "„Brightline“ biuras", "work", "interior", "💼"),
   L("the-pier", "The Pier Restaurant", "Restoranas „The Pier“", "harbor", "interior", "🌅"),
+  L("harbor-surf", "Harbor Surf", "Banglenčių mokykla „Harbor Surf“", "harbor", "outdoor", "🏄"),
   L("clinic", "Harbor Family Clinic", "Šeimos klinika", "downtown", "interior", "🩺"),
   L("market", "Harbor Market", "Prekybos centras „Harbor Market“", "downtown", "interior", "🛒"),
   L("gym", "Harbor Fitness", "Sporto klubas „Harbor Fitness“", "residential", "interior", "🏋️"),
@@ -44,6 +49,10 @@ export const LOCATIONS: Record<string, LocationDef> = Object.fromEntries([
   // Batch H: Sproutly, a plant-care app startup in an old harbor warehouse (P18 "Up to My Ears")
   L("sproutly", "Sproutly", "Startuolis „Sproutly“", "harbor", "interior", "🌱"),
   L("phone", "Phone call", "Skambutis telefonu", "phone", "phone", "📱"),
+  L("radio", "Maple Harbor Radio", "Radijas „Maple Harbor Radio“", "phone", "phone", "📻"),
+  L("lighthouse", "Lighthouse", "Švyturys", "harbor", "outdoor", "🌅"),
+  L("gruta", "Slate Cove Cave", "Skalūnų įlankos ola", "harbor", "interior", "🪨"),
+  L("old-stone-ring", "Old Stone Ring", "Senasis akmenų ratas", "harbor", "outdoor", "🪨"),
 ].map((l) => [l.id, l]));
 
 /** The town's name for beginners: how it sounds in Lithuanian and what it means. */
@@ -60,6 +69,7 @@ export const NAME_MEANING: Record<string, string> = {
   hotel: "Vaizdas į uostą",
   museum: "Meipl Harboro meno muziejus",
   "sunny-cup": "Saulėtas puodelis",
+  "pool-hall": "Kampinė kišenė (biliardo stalo kampe)",
   trattoria: "Lucijos tratorija (itališkas restoranėlis)",
   threads: "Siūlai (šnek. drabužiai)",
   pharmacy: "Uosto vaistinė",

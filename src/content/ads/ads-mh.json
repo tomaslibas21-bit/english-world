@@ -1,0 +1,4158 @@
+[
+  {
+    "id": "mh-ad-001",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A1",
+    "sponsor": "harbor-surf",
+    "spots": [
+      "plane"
+    ],
+    "headline": {
+      "en": "Catch | a | wave!",
+      "lt": "Pagauk | — | bangą!",
+      "nat": "Pagauk bangą!"
+    },
+    "lines": [
+      {
+        "en": "Try | a | surf | lesson | with | Maren.",
+        "lt": "Išbandyk | — | banglenčių | pamoką | su | Maren.",
+        "nat": "Išbandyk banglenčių pamoką su Maren."
+      }
+    ],
+    "signature": {
+      "en": "Harbor Surf",
+      "lt": "Banglenčių mokykla „Harbor Surf“"
+    },
+    "find": "harbor-surf",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "harbor-surf"
+    },
+    "factSource": null,
+    "notes": "Fly the headline alone. Use the wave and surfboard view on the reading card. Maren teaches at Harbor Surf."
+  },
+  {
+    "id": "mh-ad-002",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "airport",
+    "spots": [
+      "bus-stop",
+      "billboard"
+    ],
+    "headline": {
+      "en": "Window seat, | please!",
+      "lt": "Vietos prie lango, | prašau!",
+      "nat": "Vietos prie lango, prašau!"
+    },
+    "lines": [
+      {
+        "en": "I | have | a | date | with | a | cloud.",
+        "lt": "Aš | turiu | — | pasimatymą | su | — | debesiu.",
+        "nat": "Turiu pasimatymą su debesiu."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Airport",
+      "lt": "Oro uostas"
+    },
+    "find": "airport",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "airport"
+    },
+    "factSource": null,
+    "notes": "The headline is the passenger’s request. The cloud gets the next line’s punch line. Frame the airfield clear of signage."
+  },
+  {
+    "id": "mh-ad-003",
+    "subject": "content",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "radio",
+    "spots": [
+      "radio",
+      "bus-stop"
+    ],
+    "headline": {
+      "en": "A | view | for | two?",
+      "lt": "— | Vaizdas | — | dviem?",
+      "nat": "Vaizdas dviem?"
+    },
+    "lines": [
+      {
+        "en": "Any | rooms | with | an | ocean view?",
+        "lt": "Kokių nors | kambarių | su | — | vaizdu į vandenyną?",
+        "nat": "Ar turite kambarių su vaizdu į jūrą?"
+      },
+      {
+        "en": "Even | my | suitcase | wants | one.",
+        "lt": "Net | mano | lagaminas | nori | vieno.",
+        "nat": "Net mano lagaminas nori tokio kambario."
+      },
+      {
+        "en": "Hear | it | on | Conversation FM.",
+        "lt": "Išgirsk | tai | per | „Conversation FM“.",
+        "nat": "Išgirsi per „Conversation FM“."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Radio",
+      "lt": "„Maple Harbor Radio“"
+    },
+    "find": "hotel",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "hotel"
+    },
+    "factSource": null,
+    "notes": "Read the station signature as the sign-off. The spot riffs on the ocean-view scene in Late Check-Out (s68-hotel). The radio station ID is scenes. The map pin and reception-desk render use hotel."
+  },
+  {
+    "id": "mh-ad-004",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "museum",
+    "spots": [
+      "poster",
+      "bus-back"
+    ],
+    "headline": {
+      "en": "Guard | your | sandwich!",
+      "lt": "Saugok | savo | sumuštinį!",
+      "nat": "Saugok savo sumuštinį!"
+    },
+    "lines": [
+      {
+        "en": "A | gull | steals | lunch.",
+        "lt": "— | Žuvėdra | nugvelbia | pietus.",
+        "nat": "Žuvėdra nugvelbia pietus."
+      },
+      {
+        "en": "Come | see | the | cartoon | “Lunch on the Fly.”",
+        "lt": "Ateik | pažiūrėti | — | filmuko | „Nuskridę pietūs“.",
+        "nat": "Ateik pažiūrėti filmuko „Nuskridę pietūs“."
+      }
+    ],
+    "signature": {
+      "en": "Museum Box Office",
+      "lt": "Muziejaus kino kasa"
+    },
+    "find": "museum",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "museum"
+    },
+    "factSource": null,
+    "notes": "Use the frame where the gull steals lunch. Ben’s shared ticket desk serves the museum and the cinema inside it."
+  },
+  {
+    "id": "mh-ad-005",
+    "subject": "content",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "sunny-cup",
+    "spots": [
+      "radio",
+      "window"
+    ],
+    "headline": {
+      "en": "The | walk | home | can | wait",
+      "lt": "— | Ėjimas | namo | gali | palaukti",
+      "nat": "Kelias namo gali palaukti"
+    },
+    "lines": [
+      {
+        "en": "One | more | song?",
+        "lt": "Vieną | dar | dainą?",
+        "nat": "Dar vieną dainą?"
+      },
+      {
+        "en": "How about | “The Long Way Home”?",
+        "lt": "O gal | „Ilguoju keliu namo“?",
+        "nat": "O gal „Ilguoju keliu namo“?"
+      }
+    ],
+    "signature": {
+      "en": "Karaoke at Sunny Cup Café",
+      "lt": "Karaokė kavinėje „Sunny Cup“"
+    },
+    "find": "sunny-cup",
+    "open": {
+      "course": "em",
+      "kind": "song",
+      "id": "G01"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "G01"
+    },
+    "factSource": null,
+    "notes": "Read the café karaoke signature as the sign-off. The song title answers the headline."
+  },
+  {
+    "id": "mh-ad-006",
+    "subject": "content",
+    "tone": "curiosity",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "poster",
+      "bus-stop"
+    ],
+    "headline": {
+      "en": "Ghost | included!",
+      "lt": "Vaiduoklis | įskaičiuotas!",
+      "nat": "Vaiduoklis įskaičiuotas!"
+    },
+    "lines": [
+      {
+        "en": "A | fine | house | with | a little | extra.",
+        "lt": "— | Puikus | namas | su | trupučiu | priedo.",
+        "nat": "Puikus namas – ir dar kai kas."
+      },
+      {
+        "en": "On | our | shelves | “The Canterville Ghost.”",
+        "lt": "— | Mūsų | lentynose | „Kentervilio vaiduoklis“.",
+        "nat": "Lentynoje tavęs laukia „Kentervilio vaiduoklis“."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": {
+      "course": "em",
+      "kind": "book",
+      "id": "BOOK-CANT"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "BOOK-CANT"
+    },
+    "factSource": null,
+    "notes": "The opening chapter describes the house and its ghost. The cover lets the reader spot the ghost in the hall."
+  },
+  {
+    "id": "mh-ad-007",
+    "subject": "content",
+    "tone": "curiosity",
+    "level": "A1",
+    "sponsor": "town-hall",
+    "spots": [
+      "poster",
+      "bus-stop"
+    ],
+    "headline": {
+      "en": "Pink, | please!",
+      "lt": "Rožinės, | prašau!",
+      "nat": "Rožinės, prašau!"
+    },
+    "lines": [
+      {
+        "en": "The | balloon | picked | pink.",
+        "lt": "— | Balionas | išsirinko | rožinę.",
+        "nat": "Balionas išsirinko rožinę."
+      },
+      {
+        "en": "The | cat | picked | gray.",
+        "lt": "— | Katinas | išsirinko | pilką.",
+        "nat": "O katinas – pilką."
+      },
+      {
+        "en": "The | Atlas | has | a | “Colors” | page.",
+        "lt": "— | Atlasas | turi | — | „Spalvų“ | puslapį.",
+        "nat": "Atlase rasi temą „Spalvos“."
+      }
+    ],
+    "signature": {
+      "en": "Town Hall",
+      "lt": "Rotušė"
+    },
+    "find": "town-hall",
+    "open": {
+      "course": "em",
+      "kind": "atlas",
+      "id": "V32"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "V32"
+    },
+    "factSource": null,
+    "notes": "Use the Atlas illustration for V32 from /atlasas/images/zodynas/V32.webp. The pink balloon is at the top and the gray cat is at the bottom left."
+  },
+  {
+    "id": "mh-ad-008",
+    "subject": "game",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "lighthouse",
+    "spots": [
+      "billboard",
+      "bus-back"
+    ],
+    "headline": {
+      "en": "Boat | parking",
+      "lt": "Valčių | stovėjimas",
+      "nat": "Vieta valčiai"
+    },
+    "lines": [
+      {
+        "en": "Come | by | boat.",
+        "lt": "Atvyk | — | valtimi.",
+        "nat": "Atplauk valtimi."
+      },
+      {
+        "en": "Your | parking | spot | is | in | the | water.",
+        "lt": "Tavo | stovėjimo | vieta | yra | — | — | vandenyje.",
+        "nat": "Tavo stovėjimo vieta – vandenyje."
+      }
+    ],
+    "signature": {
+      "en": "Lighthouse",
+      "lt": "Švyturys"
+    },
+    "find": "lighthouse",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "lighthouse"
+    },
+    "factSource": null,
+    "notes": "Frame the playable boat by the lighthouse jetty. The map pin marks the boat trip’s destination."
+  },
+  {
+    "id": "mh-ad-009",
+    "subject": "fact",
+    "tone": "fact",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "poster"
+    ],
+    "headline": {
+      "en": "Words | with | a | tune",
+      "lt": "Žodžiai | su | — | melodija",
+      "nat": "Žodžiai su melodija"
+    },
+    "lines": [
+      {
+        "en": "Singing | can | help | you | remember | phrases.",
+        "lt": "Dainavimas | gali | padėti | tau | įsiminti | frazes.",
+        "nat": "Dainavimas gali padėti įsiminti frazes."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": null,
+    "picture": {
+      "kind": "new",
+      "prompt": "A person singing softly from an open book with a few musical notes above it, in Maple Harbor’s warm low-poly style, no text in the picture."
+    },
+    "factSource": {
+      "card": 5,
+      "source": "Ludke, Ferreira ir Overy, „Singing can facilitate foreign language learning“ (2014)."
+    },
+    "notes": "A short version of the singing and phrase recall finding on card 5."
+  },
+  {
+    "id": "mh-ad-010",
+    "subject": "tomas",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "radio",
+      "poster"
+    ],
+    "headline": {
+      "en": "Shh… | it’s | Tomas!",
+      "lt": "Ššš… | tai yra | Tomas!",
+      "nat": "Ššš… čia Tomas!"
+    },
+    "lines": [
+      {
+        "en": "Can | you | hear | me?",
+        "lt": "Ar gali | tu | girdėti | mane?",
+        "nat": "Ar girdi mane?"
+      },
+      {
+        "en": "I’m | at | the | library.",
+        "lt": "Aš esu | — | — | bibliotekoje.",
+        "nat": "Aš bibliotekoje."
+      },
+      {
+        "en": "This | is | my | loud | voice.",
+        "lt": "Tai | yra | mano | garsus | balsas.",
+        "nat": "Štai koks mano garsus balsas."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "library"
+    },
+    "factSource": null,
+    "notes": "Drafted guest read for Tomas Libas. Whisper all three lines. Use the library reading nook and read the library signature as the sign-off."
+  },
+  {
+    "id": "mh-ad-011",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "sunny-cup",
+    "spots": [
+      "window",
+      "poster"
+    ],
+    "headline": {
+      "en": "Blueberry | evidence",
+      "lt": "Mėlynių | įkalčiai",
+      "nat": "Mėlynių įkalčiai"
+    },
+    "lines": [
+      {
+        "en": "I | only | had | one | muffin.",
+        "lt": "Aš | tik | suvalgiau | vieną | keksiuką.",
+        "nat": "Suvalgiau tik vieną keksiuką."
+      },
+      {
+        "en": "My | shirt | has | the | proof.",
+        "lt": "Mano | marškinėliai | turi | — | įrodymą.",
+        "nat": "Ant marškinėlių liko įkalčių."
+      }
+    ],
+    "signature": {
+      "en": "Sunny Cup Café",
+      "lt": "Kavinė „Sunny Cup“"
+    },
+    "find": "sunny-cup",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "sunny-cup"
+    },
+    "factSource": null,
+    "notes": "Frame the pastry case and the blueberry muffin. The stains are the punch line."
+  },
+  {
+    "id": "mh-ad-012",
+    "subject": "content",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "sunny-cup",
+    "spots": [
+      "radio",
+      "window"
+    ],
+    "headline": {
+      "en": "Next | stop: | who | knows?",
+      "lt": "Kita | stotelė: | kas | žino?",
+      "nat": "Kita stotelė – kas žino?"
+    },
+    "lines": [
+      {
+        "en": "He | made the train.",
+        "lt": "Jis | spėjo į traukinį.",
+        "nat": "Jis spėjo į traukinį.",
+        "flags": {"1": "„Make the train“ reiškia spėti į traukinį."}
+      },
+      {
+        "en": "His | plans | stayed | at | the | station.",
+        "lt": "Jo | planai | liko | — | — | stotyje.",
+        "nat": "Jo planai liko stotyje."
+      },
+      {
+        "en": "At | the | mic | “The Wrong Train.”",
+        "lt": "Prie | — | mikrofono | „Ne tas traukinys“.",
+        "nat": "Prie mikrofono – „Ne tas traukinys“."
+      }
+    ],
+    "signature": {
+      "en": "Karaoke at Sunny Cup Café",
+      "lt": "Karaokė kavinėje „Sunny Cup“"
+    },
+    "find": "sunny-cup",
+    "open": {
+      "course": "em",
+      "kind": "song",
+      "id": "G09"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "G09"
+    },
+    "factSource": null,
+    "notes": "The singer brings a bagel onto the wrong train. Read the café karaoke signature as the sign-off."
+  },
+  {
+    "id": "mh-ad-013",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "pharmacy",
+    "spots": [
+      "window",
+      "poster"
+    ],
+    "headline": {
+      "en": "Lost | your | voice?",
+      "lt": "Praradai | savo | balsą?",
+      "nat": "Dingo balsas?"
+    },
+    "lines": [
+      {
+        "en": "I | lost | my | voice.",
+        "lt": "Aš | praradau | savo | balsą.",
+        "nat": "Man dingo balsas."
+      },
+      {
+        "en": "“Cough drops, | please,” | I | write.",
+        "lt": "„Pastilių nuo kosulio, | prašau“, | aš | rašau.",
+        "nat": "„Pastilių, prašau“, – parašau."
+      }
+    ],
+    "signature": {
+      "en": "Harbor Pharmacy",
+      "lt": "Vaistinė"
+    },
+    "find": "pharmacy",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "pharmacy"
+    },
+    "factSource": null,
+    "notes": "The written request is the gag. Frame the pharmacy counter without labels."
+  },
+  {
+    "id": "mh-ad-014",
+    "subject": "content",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "poster",
+      "bus-stop"
+    ],
+    "headline": {
+      "en": "Dinner | at | both | houses?",
+      "lt": "Vakarienė | — | abiejuose | namuose?",
+      "nat": "Vakarienė abiejuose namuose?"
+    },
+    "lines": [
+      {
+        "en": "The | cat | has | two | dinner | bowls.",
+        "lt": "— | Katė | turi | du | vakarienės | dubenėlius.",
+        "nat": "Katė vakarieniauja iš dviejų dubenėlių."
+      },
+      {
+        "en": "On | the | shelf | “The Cat With Two Homes.”",
+        "lt": "— | — | Lentynoje | „Katė su dviem namais“.",
+        "nat": "Mūsų lentynoje – „Katė su dviem namais“."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": {
+      "course": "em",
+      "kind": "story",
+      "id": "TOM-012"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "TOM-012"
+    },
+    "factSource": null,
+    "notes": "The two bowls hint at the cat’s routine. Keep the last stop in the story a surprise."
+  },
+  {
+    "id": "mh-ad-015",
+    "subject": "game",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "pool-hall",
+    "spots": [
+      "billboard",
+      "poster"
+    ],
+    "headline": {
+      "en": "Desert | detour",
+      "lt": "Dykumos | lankstas",
+      "nat": "Lankstas per dykumą"
+    },
+    "lines": [
+      {
+        "en": "At | the | arcade, | words | come | with | wheels.",
+        "lt": "— | — | Žaidimų salėje, | žodžiai | atkeliauja | su | ratais.",
+        "nat": "Žaidimų automate žodžiai – ant ratų."
+      },
+      {
+        "en": "Play | the | game | “Desert Road.”",
+        "lt": "Žaisk | — | žaidimą | „Kelias per dykumą“.",
+        "nat": "Pažaisk „Kelias per dykumą“."
+      }
+    ],
+    "signature": {
+      "en": "The Corner Pocket",
+      "lt": "Biliardo salė „The Corner Pocket“"
+    },
+    "find": "pool-hall",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "road"
+    },
+    "factSource": null,
+    "notes": "Use a word-gate driving shot without lettering. The road cabinet is in The Corner Pocket."
+  },
+  {
+    "id": "mh-ad-016",
+    "subject": "fact",
+    "tone": "fact",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "poster"
+    ],
+    "headline": {
+      "en": "Friends | on | the | page",
+      "lt": "Draugai | — | — | puslapyje",
+      "nat": "Pažįstami puslapyje"
+    },
+    "lines": [
+      {
+        "en": "Reading | gets | easier | when | you | know | more | of | the | words.",
+        "lt": "Skaitymas | tampa | lengvesnis, | kai | tu | žinai | daugiau | — | — | žodžių.",
+        "nat": "Skaityti lengviau, kai atpažįsti daugiau teksto žodžių."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": null,
+    "picture": {
+      "kind": "new",
+      "prompt": "An open library book with a few friendly faces peeking up like paper cutouts, in Maple Harbor’s warm low-poly style, no text in the picture."
+    },
+    "factSource": {
+      "card": 1,
+      "source": "Laufer, „What percentage of text-lexis is essential for comprehension?“ (1989); Hu ir Nation, „Unknown vocabulary density and reading comprehension“ (2000); Schmitt, Jiang ir Grabe, „The Percentage of Words Known in a Text and Reading Comprehension“ (2011)."
+    },
+    "notes": "Card 1. Make familiar words feel like familiar faces. The illustration stays wordless."
+  },
+  {
+    "id": "mh-ad-017",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "station",
+    "spots": [
+      "bus-back",
+      "bus-stop"
+    ],
+    "headline": {
+      "en": "Tired | feet?",
+      "lt": "Pavargusios | pėdos?",
+      "nat": "Pavargo kojos?"
+    },
+    "lines": [
+      {
+        "en": "Does | this | bus | go | downtown?",
+        "lt": "Ar | šis | autobusas | važiuoja | į centrą?",
+        "nat": "Ar šis autobusas važiuoja į centrą?"
+      },
+      {
+        "en": "I’m | taking | it.",
+        "lt": "Aš | važiuoju | juo.",
+        "nat": "Tada važiuoju!"
+      }
+    ],
+    "signature": {
+      "en": "Union Station",
+      "lt": "Traukinių ir autobusų stotis"
+    },
+    "find": "station",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "station"
+    },
+    "factSource": null,
+    "notes": "The vote happens before the bus question. Frame the city bus beside Union Station."
+  },
+  {
+    "id": "mh-ad-018",
+    "subject": "content",
+    "tone": "curiosity",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "poster",
+      "billboard"
+    ],
+    "headline": {
+      "en": "One | big | round trip",
+      "lt": "Viena | didelė | kelionė pirmyn ir atgal",
+      "nat": "Didelė kelionė ratu"
+    },
+    "lines": [
+      {
+        "en": "A | bet | sends | him | around | the | world.",
+        "lt": "— | Lažybos | siunčia | jį | aplink | — | pasaulį.",
+        "nat": "Dėl lažybų jis leidžiasi į kelionę aplink pasaulį."
+      },
+      {
+        "en": "“Around the World in Eighty Days.”",
+        "lt": "„Aplink pasaulį per 80 dienų“.",
+        "nat": "„Aplink pasaulį per 80 dienų“."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": {
+      "course": "em",
+      "kind": "book",
+      "id": "BOOK-WORLD"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "BOOK-WORLD"
+    },
+    "factSource": null,
+    "notes": "The wager is in BOOK-WORLD-02. Use the book cover."
+  },
+  {
+    "id": "mh-ad-019",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "car-rental",
+    "spots": [
+      "plane"
+    ],
+    "headline": {
+      "en": "Got | the | keys?",
+      "lt": "Turi | — | raktus?",
+      "nat": "Jau turi raktelius?"
+    },
+    "lines": [
+      {
+        "en": "Small | car, | big | map.",
+        "lt": "Mažas | automobilis, | didelis | žemėlapis.",
+        "nat": "Mažas automobilis – didelis žemėlapis."
+      }
+    ],
+    "signature": {
+      "en": "Harbor Car Rental",
+      "lt": "Automobilių nuoma"
+    },
+    "find": "car-rental",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "car-rental"
+    },
+    "factSource": null,
+    "notes": "Headline only on the banner. The card pairs the compact rental with the big trip."
+  },
+  {
+    "id": "mh-ad-020",
+    "subject": "content",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "radio",
+    "spots": [
+      "radio"
+    ],
+    "headline": {
+      "en": "Hands | full?",
+      "lt": "Rankos | užimtos?",
+      "nat": "Rankos užimtos?"
+    },
+    "lines": [
+      {
+        "en": "A | whole | book | in | your | ears.",
+        "lt": "— | Visa | knyga | — | tavo | ausyse.",
+        "nat": "Visa knyga tavo ausyse."
+      },
+      {
+        "en": "Listen | on | Book FM.",
+        "lt": "Klausyk | per | „Book FM“.",
+        "nat": "Įsijunk „Book FM“ ir klausykis."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Radio",
+      "lt": "„Maple Harbor Radio“"
+    },
+    "find": "library",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "library"
+    },
+    "factSource": null,
+    "notes": "Read the station name as the sign-off. The library pin leads to the shelves and Book FM controls."
+  },
+  {
+    "id": "mh-ad-021",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "post-office",
+    "spots": [
+      "bus-back",
+      "window"
+    ],
+    "headline": {
+      "en": "A | postcard | home",
+      "lt": "— | Atvirukas | namo",
+      "nat": "Atvirukas į namus"
+    },
+    "lines": [
+      {
+        "en": "Dear | Mom, | the | weather | is | great.",
+        "lt": "Miela | mama, | — | oras | yra | puikus.",
+        "nat": "Miela mama, oras čia puikus."
+      },
+      {
+        "en": "P.S. | Send | socks.",
+        "lt": "P. S. | Atsiųsk | kojinių.",
+        "nat": "P. S. Atsiųsk kojinių."
+      }
+    ],
+    "signature": {
+      "en": "U.S. Post Office",
+      "lt": "Paštas"
+    },
+    "find": "post-office",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "post-office"
+    },
+    "factSource": null,
+    "notes": "A postcard voice and a homesick punch line. Frame the postal counter without readable labels."
+  },
+  {
+    "id": "mh-ad-022",
+    "subject": "content",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "sunny-cup",
+    "spots": [
+      "window",
+      "poster"
+    ],
+    "headline": {
+      "en": "Tuesday | again?",
+      "lt": "Antradienis | vėl?",
+      "nat": "Vėl antradienis?"
+    },
+    "lines": [
+      {
+        "en": "Same | old | shoes.",
+        "lt": "Tie patys | seni | batai.",
+        "nat": "Tie patys seni batai."
+      },
+      {
+        "en": "New | dance | steps.",
+        "lt": "Nauji | šokių | žingsneliai.",
+        "nat": "Nauji šokių žingsneliai."
+      },
+      {
+        "en": "At | the | mic | “Tuesday Shoes.”",
+        "lt": "Prie | — | mikrofono | „Antradienio batai“.",
+        "nat": "Prie mikrofono – „Antradienio batai“."
+      }
+    ],
+    "signature": {
+      "en": "Karaoke at Sunny Cup Café",
+      "lt": "Karaokė kavinėje „Sunny Cup“"
+    },
+    "find": "sunny-cup",
+    "open": {
+      "course": "em",
+      "kind": "song",
+      "id": "G08"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "G08"
+    },
+    "factSource": null,
+    "notes": "The shoes repeat through the song. The dance steps give the poster its turn."
+  },
+  {
+    "id": "mh-ad-023",
+    "subject": "game",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "harbor-surf",
+    "spots": [
+      "plane"
+    ],
+    "headline": {
+      "en": "Feet | in | the | air!",
+      "lt": "Pėdos | — | — | ore!",
+      "nat": "Kojos ore!"
+    },
+    "lines": [
+      {
+        "en": "That | flip? | On purpose.",
+        "lt": "Tas | salto? | Tyčia.",
+        "nat": "Tas salto? Taip ir norėjau."
+      }
+    ],
+    "signature": {
+      "en": "Harbor Surf",
+      "lt": "Banglenčių mokykla „Harbor Surf“"
+    },
+    "find": "harbor-surf",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "surf"
+    },
+    "factSource": null,
+    "notes": "Fly just the headline. Capture the advanced surf flip at Harbor Surf for the card."
+  },
+  {
+    "id": "mh-ad-024",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "threads",
+    "spots": [
+      "window",
+      "poster"
+    ],
+    "headline": {
+      "en": "The | mirror | says | yes",
+      "lt": "— | Veidrodis | sako | taip",
+      "nat": "Veidrodis sako „taip“"
+    },
+    "lines": [
+      {
+        "en": "Try it on.",
+        "lt": "Pasimatuok tai.",
+        "nat": "Pasimatuok."
+      },
+      {
+        "en": "One | spin | for | the | mirror.",
+        "lt": "Vienas | apsisukimas | — | — | veidrodžiui.",
+        "nat": "Apsisuk prieš veidrodį."
+      }
+    ],
+    "signature": {
+      "en": "Threads",
+      "lt": "Drabužių parduotuvė „Threads“"
+    },
+    "find": "threads",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "threads"
+    },
+    "factSource": null,
+    "notes": "Frame the dressing-room mirror. The turn makes the outfit feel like a small premiere."
+  },
+  {
+    "id": "mh-ad-025",
+    "subject": "fact",
+    "tone": "fact",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "poster"
+    ],
+    "headline": {
+      "en": "A | hint | close by",
+      "lt": "— | Užuomina | netoliese",
+      "nat": "Užuomina čia pat"
+    },
+    "lines": [
+      {
+        "en": "Word | meanings | on | the | page | can | help | you | learn | as | you | read.",
+        "lt": "Žodžių | reikšmės | — | — | puslapyje | gali | padėti | tau | mokytis, | kai | tu | skaitai.",
+        "nat": "Kai skaitai, žodžius lengviau įsiminti, jei jų paaiškinimai čia pat."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": null,
+    "picture": {
+      "kind": "new",
+      "prompt": "An open reading card on a library desk with two neat rows of blank colored tiles beneath each other, warm low-poly Maple Harbor style, no text in the picture."
+    },
+    "factSource": {
+      "card": 2,
+      "source": "Yanagisawa, Webb ir Uchihara, „How do different forms of glossing contribute to L2 vocabulary learning from reading?“ (2020); Kim, Lee ir Lee, „The relative effects of L1 and L2 glosses on L2 learning“ (2024)."
+    },
+    "notes": "Card 2. The picture shows two nearby rows of blank tiles, like the gloss directly below the text."
+  },
+  {
+    "id": "mh-ad-026",
+    "subject": "content",
+    "tone": "curiosity",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "poster",
+      "window"
+    ],
+    "headline": {
+      "en": "Sing | for | your | lunch?",
+      "lt": "Dainuok | už | savo | pietus?",
+      "nat": "Padainuosi už pietus?"
+    },
+    "lines": [
+      {
+        "en": "The | fox | wants | to | hear | a | song.",
+        "lt": "— | Lapė | nori | — | išgirsti | — | dainą.",
+        "nat": "Lapė nori išgirsti dainą."
+      },
+      {
+        "en": "The | crow | opens | her | beak.",
+        "lt": "— | Varna | pražioja | savo | snapą.",
+        "nat": "Varna praveria snapą."
+      },
+      {
+        "en": "On | the | shelf | “The Fox and the Crow.”",
+        "lt": "— | — | Lentynoje | „Lapė ir varna“.",
+        "nat": "Mūsų lentynoje – „Lapė ir varna“."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": {
+      "course": "em",
+      "kind": "story",
+      "id": "TOM-081"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "TOM-081"
+    },
+    "factSource": null,
+    "notes": "The fox praises the crow’s voice to get her food. End the teaser at the open beak."
+  },
+  {
+    "id": "mh-ad-027",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "bank",
+    "spots": [
+      "bus-stop",
+      "billboard"
+    ],
+    "headline": {
+      "en": "It | kept | my | card!",
+      "lt": "Jis | pasiliko | mano | kortelę!",
+      "nat": "Pasiliko mano kortelę!"
+    },
+    "lines": [
+      {
+        "en": "I’d like | it | back.",
+        "lt": "Aš norėčiau | jos | atgal.",
+        "nat": "Norėčiau ją atgauti."
+      },
+      {
+        "en": "It | can | keep | the | receipt.",
+        "lt": "Jis | gali | pasilikti | — | kvitą.",
+        "nat": "Kvitą tegu pasilieka."
+      }
+    ],
+    "signature": {
+      "en": "Harbor Bank",
+      "lt": "Bankas"
+    },
+    "find": "bank",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "bank"
+    },
+    "factSource": null,
+    "notes": "An ATM customer bargains over what the machine gets to keep. Use the ATM exterior without signage."
+  },
+  {
+    "id": "mh-ad-028",
+    "subject": "content",
+    "tone": "curiosity",
+    "level": "A2",
+    "sponsor": "sunny-cup",
+    "spots": [
+      "window",
+      "bus-stop"
+    ],
+    "headline": {
+      "en": "One | sour | note",
+      "lt": "Viena | rūgšti | nata",
+      "nat": "Viena rūgšti nata",
+      "flags": {"1": "„Sour note“ – nemaloniai skambanti arba ne ta nata. Reklamoje žaidžiama ir citrinos rūgštumo reikšme."}
+    },
+    "lines": [
+      {
+        "en": "She | wants | one | lemon.",
+        "lt": "Ji | nori | vienos | citrinos.",
+        "nat": "Ji nori vienos citrinos."
+      },
+      {
+        "en": "Sing along | to | “One Lemon, Please.”",
+        "lt": "Dainuok kartu | pagal | „Vieną citriną, prašau“.",
+        "nat": "Dainuok kartu – „Vieną citriną, prašau“."
+      }
+    ],
+    "signature": {
+      "en": "Karaoke at Sunny Cup Café",
+      "lt": "Karaokė kavinėje „Sunny Cup“"
+    },
+    "find": "sunny-cup",
+    "open": {
+      "course": "em",
+      "kind": "song",
+      "id": "V38"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "V38"
+    },
+    "factSource": null,
+    "notes": "The shopper comes specifically for a lemon. The title does the work of the punch line."
+  },
+  {
+    "id": "mh-ad-029",
+    "subject": "place",
+    "tone": "curiosity",
+    "level": "A2",
+    "sponsor": "town-square",
+    "spots": [
+      "bus-stop",
+      "billboard"
+    ],
+    "headline": {
+      "en": "This | way, | maybe?",
+      "lt": "Šia | kryptimi, | gal?",
+      "nat": "Gal į šią pusę?"
+    },
+    "lines": [
+      {
+        "en": "Where’s | the | post office?",
+        "lt": "Kur yra | — | paštas?",
+        "nat": "Kur yra paštas?"
+      },
+      {
+        "en": "My | map | is | upside down.",
+        "lt": "Mano | žemėlapis | yra | aukštyn kojom.",
+        "nat": "Žemėlapį laikau aukštyn kojom."
+      }
+    ],
+    "signature": {
+      "en": "Town Square & Farmers' Market",
+      "lt": "Miesto aikštė ir ūkininkų turgus"
+    },
+    "find": "town-square",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "town-square"
+    },
+    "factSource": null,
+    "notes": "The post office is a real destination in the town-square conversation. Frame a folded map in front of a square landmark."
+  },
+  {
+    "id": "mh-ad-030",
+    "subject": "game",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "taxi-stand",
+    "spots": [
+      "bus-back",
+      "bus-stop"
+    ],
+    "headline": {
+      "en": "Your | turn | to | drive",
+      "lt": "Tavo | eilė | — | vairuoti",
+      "nat": "Tavo eilė vairuoti"
+    },
+    "lines": [
+      {
+        "en": "“Where to?” | you | ask.",
+        "lt": "„Kur?“ | tu | klausi.",
+        "nat": "„Kur važiuojam?“ – paklausi keleivio."
+      }
+    ],
+    "signature": {
+      "en": "Taxi Stand",
+      "lt": "Taksi stotelė"
+    },
+    "find": "taxi-stand",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "taxi"
+    },
+    "factSource": null,
+    "notes": "Frame the playable taxi from the driver’s side. The learner asks the passenger for a destination."
+  },
+  {
+    "id": "mh-ad-031",
+    "subject": "content",
+    "tone": "curiosity",
+    "level": "A2",
+    "sponsor": "town-hall",
+    "spots": [
+      "poster",
+      "bus-stop"
+    ],
+    "headline": {
+      "en": "Words | at | home",
+      "lt": "Žodžiai | — | namuose",
+      "nat": "Žodžiai namuose"
+    },
+    "lines": [
+      {
+        "en": "A | sofa, | a | fridge | and | plenty | of | words.",
+        "lt": "— | Sofa, | — | šaldytuvas | ir | daug | — | žodžių.",
+        "nat": "Sofa, šaldytuvas ir dar daug žodžių."
+      },
+      {
+        "en": "Atlas | topic | “Home: Rooms and Furniture.”",
+        "lt": "Atlaso | tema | „Namai: kambariai ir baldai“.",
+        "nat": "Atlaso tema „Namai: kambariai ir baldai“."
+      }
+    ],
+    "signature": {
+      "en": "Town Hall",
+      "lt": "Rotušė"
+    },
+    "find": "town-hall",
+    "open": {
+      "course": "em",
+      "kind": "atlas",
+      "id": "V39"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "V39"
+    },
+    "factSource": null,
+    "notes": "Use the title-free V39 housing illustration at /atlasas/images/zodynas/V39.webp. The English theme gloss follows the course topic."
+  },
+  {
+    "id": "mh-ad-032",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "salon",
+    "spots": [
+      "window",
+      "poster"
+    ],
+    "headline": {
+      "en": "My | ears | say | hi",
+      "lt": "Mano | ausys | sako | labas",
+      "nat": "Ausys sako „labas“"
+    },
+    "lines": [
+      {
+        "en": "“Just | an | inch, | please.”",
+        "lt": "„Tik | — | colį, | prašau.“",
+        "nat": "„Patrumpinkite tik per colį.“"
+      },
+      {
+        "en": "My | ears | miss | the | sun.",
+        "lt": "Mano | ausys | pasiilgo | — | saulės.",
+        "nat": "Ausys jau pasiilgo saulės."
+      }
+    ],
+    "signature": {
+      "en": "Snip & Style",
+      "lt": "Kirpykla „Snip & Style“"
+    },
+    "find": "salon",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "salon"
+    },
+    "factSource": null,
+    "notes": "The trim request uses the salon’s inches. The ears deliver the punch line."
+  },
+  {
+    "id": "mh-ad-033",
+    "subject": "fact",
+    "tone": "fact",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "poster"
+    ],
+    "headline": {
+      "en": "Same | words, | later",
+      "lt": "Tie patys | žodžiai, | vėliau",
+      "nat": "Tie patys žodžiai vėliau"
+    },
+    "lines": [
+      {
+        "en": "Reviewing | with | breaks | can | help | words | stick around | longer.",
+        "lt": "Kartojimas | su | pertraukomis | gali | padėti | žodžiams | išlikti | ilgiau.",
+        "nat": "Kartok su pertraukomis, kad žodžiai ilgiau liktų atmintyje."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": null,
+    "picture": {
+      "kind": "new",
+      "prompt": "A pair of blank flashcards with a small desk calendar of unmarked squares between them, in Maple Harbor’s warm low-poly style, no text in the picture."
+    },
+    "factSource": {
+      "card": 7,
+      "source": "Cepeda, Pashler, Vul, Wixted ir Rohrer, „Distributed practice in verbal recall tasks“ (2006)."
+    },
+    "notes": "Card 7. The calendar suggests room between reviews without prescribing an interval."
+  },
+  {
+    "id": "mh-ad-034",
+    "subject": "content",
+    "tone": "curiosity",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "billboard",
+      "bus-stop"
+    ],
+    "headline": {
+      "en": "Tomorrow, | or | later?",
+      "lt": "Rytoj | ar | vėliau?",
+      "nat": "Rytoj ar vėliau?"
+    },
+    "lines": [
+      {
+        "en": "A | machine | for | trips | to | tomorrow.",
+        "lt": "— | Mašina | — | kelionėms | į | rytojų.",
+        "nat": "Tai mašina kelionėms į rytojų."
+      },
+      {
+        "en": "On | the | shelf | “The Time Machine.”",
+        "lt": "— | — | Lentynoje | „Laiko mašina“.",
+        "nat": "Mūsų lentynoje – „Laiko mašina“."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": {
+      "course": "em",
+      "kind": "book",
+      "id": "BOOK-TIME"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "BOOK-TIME"
+    },
+    "factSource": null,
+    "notes": "The machine carries its traveler forward. Use the existing BOOK-TIME cover."
+  },
+  {
+    "id": "mh-ad-035",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "gym",
+    "spots": [
+      "window",
+      "billboard"
+    ],
+    "headline": {
+      "en": "Fast | feet, | same | spot",
+      "lt": "Greitos | pėdos, | ta pati | vieta",
+      "nat": "Greitos kojos, ta pati vieta"
+    },
+    "lines": [
+      {
+        "en": "Is | this | treadmill | free?",
+        "lt": "Ar yra | šis | bėgimo takelis | laisvas?",
+        "nat": "Ar šis takelis laisvas?"
+      },
+      {
+        "en": "I’ll run | right here.",
+        "lt": "Aš bėgsiu | čia pat.",
+        "nat": "Pabėgiosiu čia pat."
+      }
+    ],
+    "signature": {
+      "en": "Harbor Fitness",
+      "lt": "Sporto klubas „Harbor Fitness“"
+    },
+    "find": "gym",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "gym"
+    },
+    "factSource": null,
+    "notes": "Frame the treadmill. The stationary finish line is the gag."
+  },
+  {
+    "id": "mh-ad-036",
+    "subject": "content",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "radio",
+    "spots": [
+      "radio"
+    ],
+    "headline": {
+      "en": "The | singing | dictionary",
+      "lt": "— | Dainuojantis | žodynas",
+      "nat": "Dainuojantis žodynas"
+    },
+    "lines": [
+      {
+        "en": "From | the | weather | to | the | movies.",
+        "lt": "Nuo | — | orų | iki | — | filmų.",
+        "nat": "Nuo orų iki filmų."
+      },
+      {
+        "en": "Sing along | with | Vocab FM.",
+        "lt": "Dainuok kartu | su | „Vocab FM“.",
+        "nat": "Įsijunk „Vocab FM“ ir dainuok kartu."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Radio",
+      "lt": "„Maple Harbor Radio“"
+    },
+    "find": null,
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "radio"
+    },
+    "factSource": null,
+    "notes": "The vocabulary station plays songs on both subjects. Read the radio signature as the sign-off."
+  },
+  {
+    "id": "mh-ad-037",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "bus-stop",
+    "spots": [
+      "bus-stop"
+    ],
+    "headline": {
+      "en": "Got | your | umbrella?",
+      "lt": "Turi | savo | skėtį?",
+      "nat": "Pasiėmei skėtį?"
+    },
+    "lines": [
+      {
+        "en": "My | umbrella | is | back | at | home.",
+        "lt": "Mano | skėtis | yra | sugrįžęs | — | namie.",
+        "nat": "Skėtį palikau namie.",
+        "flags": {"3": "„Back at home“ reiškia, kad daiktas liko namie."}
+      },
+      {
+        "en": "That | usually | makes | it rain.",
+        "lt": "Tai | paprastai | priverčia | lyti.",
+        "nat": "Kai tik skėtį palieku namie, visada prapliumpa lyti."
+      }
+    ],
+    "signature": {
+      "en": "Bus Stop · Oak Avenue",
+      "lt": "Autobuso stotelė"
+    },
+    "find": "bus-stop",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "bus-stop"
+    },
+    "factSource": null,
+    "notes": "Frank’s weather chat can turn to rain and an umbrella. Frame the Oak Avenue bus stop without text."
+  },
+  {
+    "id": "mh-ad-038",
+    "subject": "game",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "dans-house",
+    "spots": [
+      "window",
+      "poster"
+    ],
+    "headline": {
+      "en": "Cards | for | dinner?",
+      "lt": "Kortos | — | vakarienei?",
+      "nat": "Kortos vakarienei?"
+    },
+    "lines": [
+      {
+        "en": "“Got | any | pancakes?”",
+        "lt": "„Turi | kokių nors | blynų?“",
+        "nat": "„Ar turi blynų?“"
+      },
+      {
+        "en": "The | game | is | “Go Fish.”",
+        "lt": "— | Žaidimas | yra | „Go Fish“.",
+        "nat": "Žaidžiam „Go Fish“!"
+      }
+    ],
+    "signature": {
+      "en": "Dan & Nora's House",
+      "lt": "Dano ir Noros namai"
+    },
+    "find": "dans-house",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "gofish"
+    },
+    "factSource": null,
+    "notes": "Go Fish uses picture cards. Frame the pancakes from the food deck as the after-dinner gag."
+  },
+  {
+    "id": "mh-ad-039",
+    "subject": "fact",
+    "tone": "fact",
+    "level": "A2",
+    "sponsor": "town-hall",
+    "spots": [
+      "poster"
+    ],
+    "headline": {
+      "en": "See | what | you | read",
+      "lt": "Pamatyk, | ką | tu | skaitai",
+      "nat": "Pamatyk, ką skaitai"
+    },
+    "lines": [
+      {
+        "en": "Pictures | can | help | you | understand | what | you | read.",
+        "lt": "Paveikslėliai | gali | padėti | tau | suprasti | tai, ką | tu | skaitai.",
+        "nat": "Su paveikslėliais lengviau suprasti, ką skaitai."
+      }
+    ],
+    "signature": {
+      "en": "Town Hall",
+      "lt": "Rotušė"
+    },
+    "find": "town-hall",
+    "open": null,
+    "picture": {
+      "kind": "new",
+      "prompt": "A simple painted picture of a harbor sailboat above a blank caption strip on the town noticeboard, in Maple Harbor’s warm low-poly style, no text in the picture."
+    },
+    "factSource": {
+      "card": 8,
+      "source": "Mayer, „Multimedia Learning“ (Cambridge University Press, 2009): daugialypės terpės principas."
+    },
+    "notes": "Card 8. Pair one picture with a blank caption space, in the style of a community notice."
+  },
+  {
+    "id": "mh-ad-040",
+    "subject": "content",
+    "tone": "curiosity",
+    "level": "A2",
+    "sponsor": "sunny-cup",
+    "spots": [
+      "radio",
+      "window"
+    ],
+    "headline": {
+      "en": "A | day | for | kites?",
+      "lt": "— | Diena | — | aitvarams?",
+      "nat": "Diena leisti aitvarą?"
+    },
+    "lines": [
+      {
+        "en": "The | song | has | wind | for | your | kite.",
+        "lt": "— | Daina | turi | vėjo | — | tavo | aitvarui.",
+        "nat": "Šioje dainoje tavo aitvarui užteks vėjo."
+      },
+      {
+        "en": "Sing along | to | “Sunshine and Rain.”",
+        "lt": "Dainuok kartu | pagal | „Saulė ir lietus“.",
+        "nat": "Dainuok kartu – „Saulė ir lietus“."
+      }
+    ],
+    "signature": {
+      "en": "Karaoke at Sunny Cup Café",
+      "lt": "Karaokė kavinėje „Sunny Cup“"
+    },
+    "find": "sunny-cup",
+    "open": {
+      "course": "em",
+      "kind": "song",
+      "id": "V42"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "V42"
+    },
+    "factSource": null,
+    "notes": "The song’s weather stall mentions a kite on a windy day. Read the café karaoke signature as the sign-off."
+  },
+  {
+    "id": "mh-ad-041",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "clinic",
+    "spots": [
+      "poster",
+      "window"
+    ],
+    "headline": {
+      "en": "Say | ah!",
+      "lt": "Pasakyk | „a“!",
+      "nat": "Pasakyk „a“!"
+    },
+    "lines": [
+      {
+        "en": "“Ah,” | I | say.",
+        "lt": "„A“, | aš | sakau.",
+        "nat": "„A“, – sakau."
+      },
+      {
+        "en": "That’s | my | best | note.",
+        "lt": "Tai yra | mano | geriausia | nata.",
+        "nat": "Čia mano geriausia nata."
+      }
+    ],
+    "signature": {
+      "en": "Harbor Family Clinic",
+      "lt": "Šeimos klinika"
+    },
+    "find": "clinic",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "clinic"
+    },
+    "factSource": null,
+    "notes": "Use the exam-room render. The patient treats the ordinary throat exam like an audition."
+  },
+  {
+    "id": "mh-ad-042",
+    "subject": "content",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "poster",
+      "window"
+    ],
+    "headline": {
+      "en": "Check | the | tag",
+      "lt": "Patikrink | — | etiketę",
+      "nat": "Patikrink etiketę"
+    },
+    "lines": [
+      {
+        "en": "Emily | holds up | a | tiny | pink | top.",
+        "lt": "Emily | pakelia | — | mažytę | rožinę | palaidinę.",
+        "nat": "Emily pakelia mažą rožinę palaidinę."
+      },
+      {
+        "en": "Who’s | it | for?",
+        "lt": "Kam yra | ji | skirta?",
+        "nat": "Kam ji skirta?"
+      },
+      {
+        "en": "Here’s | “The Pink Receipt.”",
+        "lt": "Štai | „Rožinis kvitas“.",
+        "nat": "Štai „Rožinis kvitas“."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": {
+      "course": "em",
+      "kind": "story",
+      "id": "TOM-003"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "TOM-003"
+    },
+    "factSource": null,
+    "notes": "The pink receipt and the tiny top are in the story. The ad leaves the label’s answer for the reader."
+  },
+  {
+    "id": "mh-ad-043",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "airport",
+    "spots": [
+      "bus-stop",
+      "billboard"
+    ],
+    "headline": {
+      "en": "Hold onto | your | pants!",
+      "lt": "Prilaikyk | savo | kelnes!",
+      "nat": "Prilaikyk kelnes!"
+    },
+    "lines": [
+      {
+        "en": "Belt | in | the | bin.",
+        "lt": "Diržas | — | — | dėžėje.",
+        "nat": "Diržas – į dėklą."
+      },
+      {
+        "en": "One | hand | on | my | pants.",
+        "lt": "Viena | ranka | ant | mano | kelnių.",
+        "nat": "Viena ranka prilaikau kelnes."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Airport",
+      "lt": "Oro uostas"
+    },
+    "find": "airport",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "airport"
+    },
+    "factSource": null,
+    "notes": "Crop to the bin and belt at the in-game security checkpoint."
+  },
+  {
+    "id": "mh-ad-044",
+    "subject": "content",
+    "tone": "curiosity",
+    "level": "A2",
+    "sponsor": "sunny-cup",
+    "spots": [
+      "window",
+      "bus-stop"
+    ],
+    "headline": {
+      "en": "Letters | never | sent",
+      "lt": "Laiškai | niekada | neišsiųsti",
+      "nat": "Neišsiųsti laiškai"
+    },
+    "lines": [
+      {
+        "en": "He | wrote | the | letters.",
+        "lt": "Jis | parašė | — | laiškus.",
+        "nat": "Jis parašė laiškus."
+      },
+      {
+        "en": "They | stayed | in | the | drawer.",
+        "lt": "Jie | liko | — | — | stalčiuje.",
+        "nat": "Jie liko stalčiuje."
+      },
+      {
+        "en": "“The Letter in the Drawer.”",
+        "lt": "„Laiškas stalčiuje“.",
+        "nat": "„Laiškas stalčiuje“."
+      }
+    ],
+    "signature": {
+      "en": "Karaoke at Sunny Cup Café",
+      "lt": "Karaokė kavinėje „Sunny Cup“"
+    },
+    "find": "sunny-cup",
+    "open": {
+      "course": "em",
+      "kind": "song",
+      "id": "G10"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "G10"
+    },
+    "factSource": null,
+    "notes": "The unsent letters set up the song. Use the course cover."
+  },
+  {
+    "id": "mh-ad-045",
+    "subject": "game",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "car-rental",
+    "spots": [
+      "billboard",
+      "plane"
+    ],
+    "headline": {
+      "en": "Top | down!",
+      "lt": "Stogas | nuleistas!",
+      "nat": "Stogas nuleistas!"
+    },
+    "lines": [
+      {
+        "en": "Hair | by | the | wind.",
+        "lt": "Plaukai | — | — | vėjo.",
+        "nat": "Šukuosena – vėjo darbas."
+      }
+    ],
+    "signature": {
+      "en": "Harbor Car Rental",
+      "lt": "Automobilių nuoma"
+    },
+    "find": "car-rental",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "park"
+    },
+    "factSource": null,
+    "notes": "Fly just the headline. Use the teal convertible at the park curb, down the street from the airport. The map pin marks the sponsor."
+  },
+  {
+    "id": "mh-ad-046",
+    "subject": "fact",
+    "tone": "fact",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "poster"
+    ],
+    "headline": {
+      "en": "Let | the | words | talk",
+      "lt": "Tegul | — | žodžiai | kalba",
+      "nat": "Tegul žodžiai prabyla"
+    },
+    "lines": [
+      {
+        "en": "Reading | along | while | you | listen | can | help | you | learn | more | words.",
+        "lt": "Skaitymas | kartu, | kol | tu | klausaisi, | gali | padėti | tau | išmokti | daugiau | žodžių.",
+        "nat": "Kai skaitai ir kartu klausaisi, gali išmokti daugiau žodžių."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": null,
+    "picture": {
+      "kind": "new",
+      "prompt": "An open book with a pair of headphones curling around it on a library table, warm low-poly Maple Harbor style, no text in the picture."
+    },
+    "factSource": {
+      "card": 3,
+      "source": "Brown, Waring ir Donkaewbua, „Incidental vocabulary acquisition from reading, reading-while-listening, and listening to stories“ (2008)."
+    },
+    "notes": "Card 3. Keep the claim about the possible vocabulary benefit of listening while reading."
+  },
+  {
+    "id": "mh-ad-047",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "taxi-stand",
+    "spots": [
+      "bus-stop",
+      "window"
+    ],
+    "headline": {
+      "en": "Sing-along | ride",
+      "lt": "Dainavimo kartu | kelionė",
+      "nat": "Kelionė su daina"
+    },
+    "lines": [
+      {
+        "en": "“Downtown, | please.”",
+        "lt": "„Į centrą, | prašau.“",
+        "nat": "„Į centrą, prašau.“"
+      },
+      {
+        "en": "Vinnie’s | already | singing along.",
+        "lt": "Vinnie | jau | dainuoja kartu.",
+        "nat": "Vinnie jau dainuoja kartu su radiju."
+      }
+    ],
+    "signature": {
+      "en": "Taxi Stand",
+      "lt": "Taksi stotelė"
+    },
+    "find": "taxi-stand",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "taxi-stand"
+    },
+    "factSource": null,
+    "notes": "Vinnie sings with the radio when the taxi arrives. Frame the passenger-side door at the stand."
+  },
+  {
+    "id": "mh-ad-048",
+    "subject": "content",
+    "tone": "curiosity",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "poster",
+      "billboard"
+    ],
+    "headline": {
+      "en": "Lights | on, | please",
+      "lt": "Šviesos | įjungtos, | prašau",
+      "nat": "Palik šviesą įjungtą"
+    },
+    "lines": [
+      {
+        "en": "One | yellow | eye | opens | in | the | dark.",
+        "lt": "Viena | geltona | akis | atsimerkia | — | — | tamsoje.",
+        "nat": "Viena geltona akis atsimerkia tamsoje."
+      },
+      {
+        "en": "The | book | “Frankenstein.”",
+        "lt": "— | Knyga | „Frankenšteinas“.",
+        "nat": "Knyga „Frankenšteinas“."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": {
+      "course": "em",
+      "kind": "book",
+      "id": "BOOK-FRANK"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "BOOK-FRANK"
+    },
+    "factSource": null,
+    "notes": "The book’s sixth chapter opens on the creature’s yellow eye. Use the existing cover."
+  },
+  {
+    "id": "mh-ad-049",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "trattoria",
+    "spots": [
+      "window",
+      "poster"
+    ],
+    "headline": {
+      "en": "One | check | or | two?",
+      "lt": "Viena | sąskaita | ar | dvi?",
+      "nat": "Viena sąskaita ar dvi?"
+    },
+    "lines": [
+      {
+        "en": "Two | checks, | please.",
+        "lt": "Dviejų | sąskaitų, | prašau.",
+        "nat": "Dviejų sąskaitų, prašau."
+      },
+      {
+        "en": "We | can | still | share | a | table.",
+        "lt": "Mes | galime | vis tiek | dalytis | — | stalu.",
+        "nat": "Prie vieno stalo sėdėti vis tiek galim."
+      }
+    ],
+    "signature": {
+      "en": "Lucia's Trattoria",
+      "lt": "Restoranas „Lucia's“"
+    },
+    "find": "trattoria",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "trattoria"
+    },
+    "factSource": null,
+    "notes": "The diners share the table and ask for separate checks. Frame the table without menus."
+  },
+  {
+    "id": "mh-ad-050",
+    "subject": "content",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "sunny-cup",
+    "spots": [
+      "radio",
+      "window"
+    ],
+    "headline": {
+      "en": "Grab | a | chair",
+      "lt": "Pasiimk | — | kėdę",
+      "nat": "Pasiimk kėdę"
+    },
+    "lines": [
+      {
+        "en": "The | neighbor’s | here.",
+        "lt": "— | Kaimynas yra | čia.",
+        "nat": "Kaimynas jau čia."
+      },
+      {
+        "en": "With | a | cake | and | a | drum.",
+        "lt": "Su | — | tortu | ir | — | būgnu.",
+        "nat": "Su tortu ir būgnu."
+      },
+      {
+        "en": "Everybody | sings | “Room for One More.”",
+        "lt": "Visi | dainuoja | „Vieta dar vienam“.",
+        "nat": "Visi dainuoja „Vieta dar vienam“."
+      }
+    ],
+    "signature": {
+      "en": "Karaoke at Sunny Cup Café",
+      "lt": "Karaokė kavinėje „Sunny Cup“"
+    },
+    "find": "sunny-cup",
+    "open": {
+      "course": "em",
+      "kind": "song",
+      "id": "G13"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "G13"
+    },
+    "factSource": null,
+    "notes": "The cake and drum arrive with the neighbor in G13. Read the café karaoke signature as the sign-off."
+  },
+  {
+    "id": "mh-ad-051",
+    "subject": "place",
+    "tone": "curiosity",
+    "level": "A2",
+    "sponsor": "museum",
+    "spots": [
+      "window",
+      "poster"
+    ],
+    "headline": {
+      "en": "Colors | after dark",
+      "lt": "Spalvos | sutemus",
+      "nat": "Spalvos sutemus"
+    },
+    "lines": [
+      {
+        "en": "Upstairs, | on the right.",
+        "lt": "Viršuje, | dešinėje.",
+        "nat": "Viršuje, dešinėje."
+      },
+      {
+        "en": "The | exhibit | “The Colors of the Night.”",
+        "lt": "— | Paroda | „Nakties spalvos“.",
+        "nat": "Paroda „Nakties spalvos“."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Museum of Art",
+      "lt": "Meno muziejus"
+    },
+    "find": "museum",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "museum"
+    },
+    "factSource": null,
+    "notes": "The ticket-desk dialogue gives the exhibit name and directions. Use a painting from the museum wall without the title sign."
+  },
+  {
+    "id": "mh-ad-052",
+    "subject": "content",
+    "tone": "curiosity",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "poster",
+      "bus-stop"
+    ],
+    "headline": {
+      "en": "Did | the | bed | move?",
+      "lt": "Ar | — | lova | sujudėjo?",
+      "nat": "Lova sujudėjo?"
+    },
+    "lines": [
+      {
+        "en": "The | room | is | quiet.",
+        "lt": "— | Kambarys | yra | tylus.",
+        "nat": "Kambaryje tylu."
+      },
+      {
+        "en": "Then | the | bed | shakes.",
+        "lt": "Tada | — | lova | dreba.",
+        "nat": "Staiga lova sudreba."
+      },
+      {
+        "en": "Here’s | “The Quiet Room.”",
+        "lt": "Štai | „Tylus kambarys“.",
+        "nat": "Štai „Tylus kambarys“."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": {
+      "course": "em",
+      "kind": "story",
+      "id": "TOM-004"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "TOM-004"
+    },
+    "factSource": null,
+    "notes": "The bed shakes in the story. Leave the source of the noise for the reader."
+  },
+  {
+    "id": "mh-ad-053",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "gas-station",
+    "spots": [
+      "window",
+      "billboard"
+    ],
+    "headline": {
+      "en": "Need | some | air?",
+      "lt": "Reikia | šiek tiek | oro?",
+      "nat": "Trūksta oro?"
+    },
+    "lines": [
+      {
+        "en": "My | tires | do.",
+        "lt": "Mano | padangoms | reikia.",
+        "nat": "Padangoms trūksta.",
+        "flags": {"2": "„Do“ čia pakartoja ankstesnio klausimo veiksmą „need air“ – reikia oro."}
+      },
+      {
+        "en": "I’m | fine, | thanks.",
+        "lt": "Man | gerai, | ačiū.",
+        "nat": "Man viskas gerai."
+      }
+    ],
+    "signature": {
+      "en": "Gas & Go",
+      "lt": "Degalinė"
+    },
+    "find": "gas-station",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "gas-station"
+    },
+    "factSource": null,
+    "notes": "The station has an air-pump interaction. Frame a tire beside the pump with the controls out of shot."
+  },
+  {
+    "id": "mh-ad-054",
+    "subject": "fact",
+    "tone": "fact",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "poster"
+    ],
+    "headline": {
+      "en": "Seen | that | word | before?",
+      "lt": "Matei | tą | žodį | anksčiau?",
+      "nat": "Jau matei šį žodį?"
+    },
+    "lines": [
+      {
+        "en": "Meeting | a | word | in | different | sentences | can | help | it | stick.",
+        "lt": "Susidūrimas su | — | žodžiu | — | skirtinguose | sakiniuose | gali | padėti | jam | įstrigti.",
+        "nat": "Žodį lengviau įsiminti, kai jį vis sutinki kitame sakinyje.",
+        "flags": {"9": "Apie prisiminimą sakoma „stick“ – išlikti atmintyje."}
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": null,
+    "picture": {
+      "kind": "new",
+      "prompt": "Three open book pages with the same small blue shell painted in a different scene on each page, warm low-poly Maple Harbor style, no text in the picture."
+    },
+    "factSource": {
+      "card": 4,
+      "source": "Webb, „The effects of repetition on vocabulary knowledge“ (2007)."
+    },
+    "notes": "Card 4. Repeat a visual motif on several pages to suggest the same word in new sentences."
+  },
+  {
+    "id": "mh-ad-055",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "apartments",
+    "spots": [
+      "poster",
+      "window"
+    ],
+    "headline": {
+      "en": "Room | for | a | cat?",
+      "lt": "Vietos | — | — | katei?",
+      "nat": "Ar tilptų katė?"
+    },
+    "lines": [
+      {
+        "en": "“Are | pets | allowed?”",
+        "lt": "„Ar yra | augintiniai | leidžiami?“",
+        "nat": "„Ar galima laikyti augintinių?“"
+      },
+      {
+        "en": "Her | bed | is | packed.",
+        "lt": "Jos | guolis | yra | supakuotas.",
+        "nat": "Katės guolį jau supakavau."
+      }
+    ],
+    "signature": {
+      "en": "Maple Street Apartments",
+      "lt": "Daugiabutis Maple gatvėje"
+    },
+    "find": "apartments",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "apartments"
+    },
+    "factSource": null,
+    "notes": "The prospective tenant asks about pets. Show the actual apartment interior with the doorway in view."
+  },
+  {
+    "id": "mh-ad-056",
+    "subject": "game",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "pool-hall",
+    "spots": [
+      "poster",
+      "window"
+    ],
+    "headline": {
+      "en": "Your | break!",
+      "lt": "Tavo | pradinis smūgis!",
+      "nat": "Tavo pradinis smūgis!",
+      "flags": {"1": "Biliarde „break“ – pradinis rutulių piramidės išmušimas."}
+    },
+    "lines": [
+      {
+        "en": "A | rack | of | balls.",
+        "lt": "— | Piramidė | — | rutulių.",
+        "nat": "Rutulių piramidė."
+      },
+      {
+        "en": "One | good | crack.",
+        "lt": "Vienas | geras | smūgis.",
+        "nat": "Vienas garsus smūgis."
+      }
+    ],
+    "signature": {
+      "en": "The Corner Pocket",
+      "lt": "Biliardo salė „The Corner Pocket“"
+    },
+    "find": "pool-hall",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "billiards"
+    },
+    "factSource": null,
+    "notes": "Capture the break as the rack scatters. The billiards mode plays the sound of the first strike."
+  },
+  {
+    "id": "mh-ad-057",
+    "subject": "content",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "sunny-cup",
+    "spots": [
+      "window",
+      "billboard"
+    ],
+    "headline": {
+      "en": "One | more | juice?",
+      "lt": "Vienų | dar | sulčių?",
+      "nat": "Dar sulčių?"
+    },
+    "lines": [
+      {
+        "en": "He’s | back | for | her | smile.",
+        "lt": "Jis yra | sugrįžęs | dėl | jos | šypsenos.",
+        "nat": "Jis grįžta dėl jos šypsenos."
+      },
+      {
+        "en": "That’s | “Hungry Heart.”",
+        "lt": "Tai yra | „Alkana širdis“.",
+        "nat": "Tai „Alkana širdis“."
+      }
+    ],
+    "signature": {
+      "en": "Karaoke at Sunny Cup Café",
+      "lt": "Karaokė kavinėje „Sunny Cup“"
+    },
+    "find": "sunny-cup",
+    "open": {
+      "course": "em",
+      "kind": "song",
+      "id": "V36"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "V36"
+    },
+    "factSource": null,
+    "notes": "The singer keeps returning to the food stand. The second line gives the exact song title."
+  },
+  {
+    "id": "mh-ad-058",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "visitor-center",
+    "spots": [
+      "plane",
+      "bus-stop"
+    ],
+    "headline": {
+      "en": "Slow down, | please!",
+      "lt": "Lėčiau, | prašau!",
+      "nat": "Lėčiau, prašau!"
+    },
+    "lines": [
+      {
+        "en": "Our | volunteer | talks | fast. | The | map | takes its time.",
+        "lt": "Mūsų | savanoris | kalba | greitai. | — | Žemėlapis | neskuba.",
+        "nat": "Mūsų savanoris kalba greitai. O žemėlapis niekur neskuba."
+      }
+    ],
+    "signature": {
+      "en": "Visitor Center",
+      "lt": "Lankytojų centras"
+    },
+    "find": "visitor-center",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "visitor-center"
+    },
+    "factSource": null,
+    "notes": "Fly just the headline. The card brings out the quick-speaking volunteer and the map at the Visitor Center."
+  },
+  {
+    "id": "mh-ad-059",
+    "subject": "content",
+    "tone": "curiosity",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "poster",
+      "billboard"
+    ],
+    "headline": {
+      "en": "Out | after dark?",
+      "lt": "Lauke | sutemus?",
+      "nat": "Lauke sutemus?"
+    },
+    "lines": [
+      {
+        "en": "The | moon | is out.",
+        "lt": "— | Mėnulis | yra pasirodęs.",
+        "nat": "Šviečia mėnulis."
+      },
+      {
+        "en": "Something’s | out | on | the | moor.",
+        "lt": "Kažkas yra | lauke | — | — | pelkyne.",
+        "nat": "Pelkyne kažkas tūno."
+      },
+      {
+        "en": "“The Hound of the Baskervilles.”",
+        "lt": "„Baskervilių šuo“.",
+        "nat": "„Baskervilių šuo“."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": {
+      "course": "em",
+      "kind": "book",
+      "id": "BOOK-HOUND"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "BOOK-HOUND"
+    },
+    "factSource": null,
+    "notes": "The family legend places the hound on the moor by moonlight. Keep the exact book title together."
+  },
+  {
+    "id": "mh-ad-060",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "dans-house",
+    "spots": [
+      "window",
+      "poster"
+    ],
+    "headline": {
+      "en": "Can | I | have | seconds?",
+      "lt": "Ar galiu | aš | gauti | pakartotinę porciją?",
+      "nat": "Gal galiu dar?"
+    },
+    "lines": [
+      {
+        "en": "And | the | recipe.",
+        "lt": "Ir | — | receptą.",
+        "nat": "Ir recepto, prašau."
+      },
+      {
+        "en": "My | kitchen | needs | the | help.",
+        "lt": "Mano | virtuvei | reikia | — | pagalbos.",
+        "nat": "Mano virtuvei praverstų pagalba."
+      }
+    ],
+    "signature": {
+      "en": "Dan & Nora's House",
+      "lt": "Dano ir Noros namai"
+    },
+    "find": "dans-house",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "dans-house"
+    },
+    "factSource": null,
+    "notes": "The guest can ask for a recipe and accept seconds. Use Dan and Nora’s dinner table."
+  },
+  {
+    "id": "mh-ad-061",
+    "subject": "content",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "poster",
+      "bus-stop"
+    ],
+    "headline": {
+      "en": "Nap | time | already?",
+      "lt": "Snaudulio | metas | jau?",
+      "nat": "Jau metas nusnausti?"
+    },
+    "lines": [
+      {
+        "en": "The | hare | takes a nap.",
+        "lt": "— | Kiškis | nusnūsta.",
+        "nat": "Kiškis prigula nusnausti."
+      },
+      {
+        "en": "The | tortoise | keeps on | walking.",
+        "lt": "— | Vėžlys | tęsia | ėjimą.",
+        "nat": "O vėžlys žingsniuoja toliau."
+      },
+      {
+        "en": "“The Tortoise and the Hare.”",
+        "lt": "„Vėžlys ir kiškis“.",
+        "nat": "„Vėžlys ir kiškis“."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": {
+      "course": "em",
+      "kind": "story",
+      "id": "TOM-080"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "TOM-080"
+    },
+    "factSource": null,
+    "notes": "The hare naps in the race while the tortoise keeps moving. Preserve the complete fable title."
+  },
+  {
+    "id": "mh-ad-062",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "airport",
+    "spots": [
+      "bus-back",
+      "billboard"
+    ],
+    "headline": {
+      "en": "Blue | bag | missing",
+      "lt": "Mėlynas | krepšys | dingęs",
+      "nat": "Dingo mėlynas lagaminas"
+    },
+    "lines": [
+      {
+        "en": "It | has | a | red | stripe.",
+        "lt": "Jis | turi | — | raudoną | juostą.",
+        "nat": "Ant jo raudona juostelė."
+      },
+      {
+        "en": "And | all | my | clothes.",
+        "lt": "Ir | visi | mano | drabužiai.",
+        "nat": "O lagamine – visi mano drabužiai."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Airport",
+      "lt": "Oro uostas"
+    },
+    "find": "airport",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "airport"
+    },
+    "factSource": null,
+    "notes": "The scenario describes a big blue case with a red stripe. Frame the baggage belt without signs."
+  },
+  {
+    "id": "mh-ad-063",
+    "subject": "fact",
+    "tone": "fact",
+    "level": "A2",
+    "sponsor": "town-hall",
+    "spots": [
+      "poster"
+    ],
+    "headline": {
+      "en": "Can | you | remember?",
+      "lt": "Ar gali | tu | prisiminti?",
+      "nat": "Ar prisimeni?"
+    },
+    "lines": [
+      {
+        "en": "Trying | to | remember | a | word | or | phrase | can | help | it | stick.",
+        "lt": "Bandymas | — | prisiminti | — | žodį | ar | frazę | gali | padėti | jai | įstrigti.",
+        "nat": "Kai bandai prisiminti žodį ar frazę, lengviau tai įsimeni.",
+        "flags": {"10": "Apie prisiminimą sakoma „stick“ – išlikti atmintyje."}
+      }
+    ],
+    "signature": {
+      "en": "Town Hall",
+      "lt": "Rotušė"
+    },
+    "find": "town-hall",
+    "open": null,
+    "picture": {
+      "kind": "new",
+      "prompt": "A hand hovering over a single face-down flashcard on a small wooden table, warm low-poly Maple Harbor style, no text in the picture."
+    },
+    "factSource": {
+      "card": 6,
+      "source": "Karpicke ir Roediger, „The critical importance of retrieval for learning“, Science (2008)."
+    },
+    "notes": "Card 6. Suggest trying to recall before checking the answer."
+  },
+  {
+    "id": "mh-ad-064",
+    "subject": "content",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "sunny-cup",
+    "spots": [
+      "window"
+    ],
+    "headline": {
+      "en": "Pajamas | at | the | zoo?",
+      "lt": "Pižamos | — | — | zoologijos sode?",
+      "nat": "Pižamos zoologijos sode?"
+    },
+    "lines": [
+      {
+        "en": "The | zebras | came | in | pajamas.",
+        "lt": "— | Zebrai | atėjo | su | pižamomis.",
+        "nat": "Zebrai pasirodė su pižamomis."
+      },
+      {
+        "en": "“A Day at the Zoo.”",
+        "lt": "„Diena zoologijos sode“.",
+        "nat": "„Diena zoologijos sode“."
+      }
+    ],
+    "signature": {
+      "en": "Karaoke at Sunny Cup Café",
+      "lt": "Karaokė kavinėje „Sunny Cup“"
+    },
+    "find": "sunny-cup",
+    "open": {
+      "course": "em",
+      "kind": "song",
+      "id": "V44"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "V44"
+    },
+    "factSource": null,
+    "notes": "The zebras in pajamas are from the song. The cover belongs to the song’s world."
+  },
+  {
+    "id": "mh-ad-065",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "market",
+    "spots": [
+      "window",
+      "billboard"
+    ],
+    "headline": {
+      "en": "Paper | or | plastic?",
+      "lt": "Popierinis | ar | plastikinis?",
+      "nat": "Popierinis ar plastikinis?"
+    },
+    "lines": [
+      {
+        "en": "“Paper, | please.”",
+        "lt": "„Popierinio, | prašau.“",
+        "nat": "„Popierinio, prašau.“"
+      },
+      {
+        "en": "It | has to | hold | all | these | chips.",
+        "lt": "Jis | turi | talpinti | visus | šiuos | traškučius.",
+        "nat": "Kad tilptų visi šie traškučiai."
+      }
+    ],
+    "signature": {
+      "en": "Harbor Market",
+      "lt": "Prekybos centras „Harbor Market“"
+    },
+    "find": "market",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "market"
+    },
+    "factSource": null,
+    "notes": "Use the actual checkout where paper and plastic bags are offered. The chips are a basket item."
+  },
+  {
+    "id": "mh-ad-066",
+    "subject": "content",
+    "tone": "curiosity",
+    "level": "A2",
+    "sponsor": "town-hall",
+    "spots": [
+      "poster",
+      "bus-stop"
+    ],
+    "headline": {
+      "en": "Words | worth | keeping",
+      "lt": "Žodžiai | verti | išsaugojimo",
+      "nat": "Verta išsaugoti"
+    },
+    "lines": [
+      {
+        "en": "That | word | you | saved?",
+        "lt": "Tas | žodis | tu | išsaugojai?",
+        "nat": "Tas išsaugotas žodis?"
+      },
+      {
+        "en": "It’s | here | under | “Flashcards.”",
+        "lt": "Jis yra | čia | skiltyje | „Kortelės“.",
+        "nat": "Rasi jį skiltyje „Kortelės“."
+      }
+    ],
+    "signature": {
+      "en": "Town Hall",
+      "lt": "Rotušė"
+    },
+    "find": "town-hall",
+    "open": {
+      "course": "em",
+      "kind": "cards",
+      "id": "cards"
+    },
+    "picture": {
+      "kind": "render",
+      "ref": "cards"
+    },
+    "factSource": null,
+    "notes": "Use the card glyph from the in-game Cards view. The course button goes to the saved words and phrases in Kortelės."
+  },
+  {
+    "id": "mh-ad-067",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "pool-hall",
+    "spots": [
+      "window",
+      "poster"
+    ],
+    "headline": {
+      "en": "Solids | or | stripes?",
+      "lt": "Vienspalviai | ar | dryžuoti?",
+      "nat": "Vienspalviai ar dryžuoti?"
+    },
+    "lines": [
+      {
+        "en": "I’m | wearing | a | striped | shirt.",
+        "lt": "Aš | vilkiu | — | dryžuotus | marškinius.",
+        "nat": "Šiandien vilkiu dryžuotus marškinius."
+      },
+      {
+        "en": "That settles it.",
+        "lt": "Tai viską išsprendžia.",
+        "nat": "Vadinasi, imu dryžuotus.",
+        "flags": {"0": "„That settles it“ reiškia, kad sprendimas jau aiškus."}
+      }
+    ],
+    "signature": {
+      "en": "The Corner Pocket",
+      "lt": "Biliardo salė „The Corner Pocket“"
+    },
+    "find": "pool-hall",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "pool-hall"
+    },
+    "factSource": null,
+    "notes": "The player can choose solids or stripes in the conversation. Make the striped shirt and striped rutuliai visible."
+  },
+  {
+    "id": "mh-ad-068",
+    "subject": "game",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "visitor-center",
+    "spots": [
+      "plane",
+      "poster"
+    ],
+    "headline": {
+      "en": "Say cheese!",
+      "lt": "Na, šypsokis!"
+    },
+    "lines": [
+      {
+        "en": "Hold still, | lighthouse.",
+        "lt": "Nejudėk, | švytury.",
+        "nat": "Švytury, nejudėk."
+      }
+    ],
+    "signature": {
+      "en": "Visitor Center",
+      "lt": "Lankytojų centras"
+    },
+    "find": "visitor-center",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "photowalk"
+    },
+    "factSource": null,
+    "notes": "Fly just the headline. In the card use the actual lighthouse photograph from the photo walk."
+  },
+  {
+    "id": "mh-ad-069",
+    "subject": "fact",
+    "tone": "fact",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "poster"
+    ],
+    "headline": {
+      "en": "Find | your | page",
+      "lt": "Rask | savo | puslapį",
+      "nat": "Rask savo puslapį"
+    },
+    "lines": [
+      {
+        "en": "Reading | lots | of | easy-to-follow | stories | can | improve | your | reading | skills.",
+        "lt": "Skaitymas | daug | — | lengvai suprantamų | istorijų | gali | pagerinti | tavo | skaitymo | įgūdžius.",
+        "nat": "Jei daug skaitai tau suprantamų istorijų, gali išmokti geriau skaityti."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": null,
+    "picture": {
+      "kind": "new",
+      "prompt": "A reader in a library window seat turning a page while a short row of picture books sits beside them, warm low-poly Maple Harbor style, no text in the picture."
+    },
+    "factSource": {
+      "card": 9,
+      "source": "Nakanishi, „A Meta-Analysis of Extensive Reading Research“ (2015)."
+    },
+    "notes": "Card 9. The text keeps the source’s emphasis on plenty of understandable reading."
+  },
+  {
+    "id": "mh-ad-070",
+    "subject": "place",
+    "tone": "curiosity",
+    "level": "A2",
+    "sponsor": "visitor-center",
+    "spots": [
+      "billboard",
+      "poster"
+    ],
+    "headline": {
+      "en": "A | town | photo | album",
+      "lt": "— | Miestelio | nuotraukų | albumas",
+      "nat": "Miestelio nuotraukų albumas"
+    },
+    "lines": [
+      {
+        "en": "Hana’s | by | the | Visitor Center.",
+        "lt": "Hana yra | prie | — | Lankytojų centro.",
+        "nat": "Hana laukia prie Lankytojų centro."
+      },
+      {
+        "en": "She’s | making | a | photo | album.",
+        "lt": "Ji | ruošia | — | nuotraukų | albumą.",
+        "nat": "Ji ruošia nuotraukų albumą."
+      }
+    ],
+    "signature": {
+      "en": "Visitor Center",
+      "lt": "Lankytojų centras"
+    },
+    "find": "visitor-center",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "visitor-center"
+    },
+    "factSource": null,
+    "notes": "Frame Hana beside the Visitor Center. This card introduces the person who starts the photo walk."
+  },
+  {
+    "id": "mh-ad-071",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "airport",
+    "spots": [
+      "billboard",
+      "bus-stop"
+    ],
+    "headline": {
+      "en": "Coffee | before | takeoff?",
+      "lt": "Kavos | prieš | pakilimą?",
+      "nat": "Kavos prieš skrydį?"
+    },
+    "lines": [
+      {
+        "en": "Gate | eight | is | here.",
+        "lt": "Vartai | aštunti | yra | čia.",
+        "nat": "Aštunti vartai čia."
+      },
+      {
+        "en": "My | coffee | isn’t.",
+        "lt": "Mano | kavos | nėra.",
+        "nat": "O mano kavos nėra."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Airport",
+      "lt": "Oro uostas"
+    },
+    "find": "airport",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "airport"
+    },
+    "factSource": null,
+    "notes": "Gate 8 and the café question are both in Nina’s scene."
+  },
+  {
+    "id": "mh-ad-072",
+    "subject": "content",
+    "tone": "curiosity",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "billboard",
+      "poster"
+    ],
+    "headline": {
+      "en": "Behind | the | locked | door",
+      "lt": "Už | — | užrakintų | durų",
+      "nat": "Už užrakintų durų"
+    },
+    "lines": [
+      {
+        "en": "The | count | says | to | feel at home.",
+        "lt": "— | Grafas | sako | — | jaustis kaip namie.",
+        "nat": "Grafas prašo jaustis kaip namie."
+      },
+      {
+        "en": "So | why | lock | all | those | doors?",
+        "lt": "Tai | kodėl | rakinti | visas | tas | duris?",
+        "nat": "Tai kam rakinti visas tas duris?"
+      },
+      {
+        "en": "“Dracula.”",
+        "lt": "„Drakula“.",
+        "nat": "„Drakula“."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": {
+      "course": "em",
+      "kind": "book",
+      "id": "BOOK-DRAC"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "BOOK-DRAC"
+    },
+    "factSource": null,
+    "notes": "Locked doors and the count’s welcome lead into the castle chapter."
+  },
+  {
+    "id": "mh-ad-073",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "airport",
+    "spots": [
+      "bus-stop",
+      "poster"
+    ],
+    "headline": {
+      "en": "Vacation, | please",
+      "lt": "Atostogų, | prašau",
+      "nat": "Norėčiau atostogų"
+    },
+    "lines": [
+      {
+        "en": "“Business | or | pleasure?”",
+        "lt": "„Darbo reikalais | ar | poilsiui?“",
+        "nat": "„Darbo reikalais ar poilsiui?“"
+      },
+      {
+        "en": "“I’m | on | vacation. | In | my | best | flip-flops.”",
+        "lt": "„Aš esu | — | atostogose. | Su | savo | geriausiomis | šlepetėmis.“",
+        "nat": "„Aš atostogauju. Su gražiausiomis šlepetėmis.“"
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Airport",
+      "lt": "Oro uostas"
+    },
+    "find": "airport",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "airport"
+    },
+    "factSource": null,
+    "notes": "The officer’s real passport question gets an answer from a traveler already dressed for vacation."
+  },
+  {
+    "id": "mh-ad-074",
+    "subject": "content",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "sunny-cup",
+    "spots": [
+      "radio",
+      "window"
+    ],
+    "headline": {
+      "en": "Onions | or | tears?",
+      "lt": "Svogūnai | ar | ašaros?",
+      "nat": "Svogūnai ar ašaros?"
+    },
+    "lines": [
+      {
+        "en": "I | chop | the | onions.",
+        "lt": "Aš | pjaustau | — | svogūnus.",
+        "nat": "Pjaustau svogūnus."
+      },
+      {
+        "en": "That’s why | I’m | crying.",
+        "lt": "Todėl | aš | verkiu.",
+        "nat": "Todėl ir verkiu."
+      },
+      {
+        "en": "Sing along | to | “Sunday Recipe.”",
+        "lt": "Dainuok kartu | pagal | „Sekmadienio receptas“.",
+        "nat": "Dainuok kartu – „Sekmadienio receptas“."
+      }
+    ],
+    "signature": {
+      "en": "Karaoke at Sunny Cup Café",
+      "lt": "Karaokė kavinėje „Sunny Cup“"
+    },
+    "find": "sunny-cup",
+    "open": {
+      "course": "em",
+      "kind": "song",
+      "id": "V37"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "V37"
+    },
+    "factSource": null,
+    "notes": "The song’s onion joke makes the radio spot sound like a cook protesting a little too much."
+  },
+  {
+    "id": "mh-ad-075",
+    "subject": "game",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "harbor-surf",
+    "spots": [
+      "plane",
+      "billboard"
+    ],
+    "headline": {
+      "en": "Buoys | ahead!",
+      "lt": "Plūdurai | priekyje!",
+      "nat": "Priekyje – plūdurai!"
+    },
+    "lines": [
+      {
+        "en": "The | buoys | stay put. | You | do | the | dancing.",
+        "lt": "— | Plūdurai | lieka vietoje. | Tu | atlieki | — | šokį.",
+        "nat": "Plūdurai stovi vietoje. O tu šoki bangose.",
+        "flags": {"6": "„Do the dancing“ – atlikti šokį. Čia taip pavadintas judėjimas bangose."}
+      }
+    ],
+    "signature": {
+      "en": "Harbor Surf",
+      "lt": "Banglenčių mokykla „Harbor Surf“"
+    },
+    "find": "harbor-surf",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "sea"
+    },
+    "factSource": null,
+    "notes": "Use the sea run’s boat turning between buoy gates. The plane flies the headline."
+  },
+  {
+    "id": "mh-ad-076",
+    "subject": "fact",
+    "tone": "fact",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "poster"
+    ],
+    "headline": {
+      "en": "Your | turn | to | talk",
+      "lt": "Tavo | eilė | — | kalbėti",
+      "nat": "Dabar tavo eilė"
+    },
+    "lines": [
+      {
+        "en": "Talking | with | a | virtual | character | can | help | you | practice | a | language.",
+        "lt": "Kalbėjimas | su | — | virtualiu | veikėju | gali | padėti | tau | praktikuoti | — | kalbą.",
+        "nat": "Pokalbis su virtualiu veikėju gali padėti mokytis kalbos."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": null,
+    "picture": {
+      "kind": "new",
+      "prompt": "Two people talking across a small coffee shop counter with two cups between them."
+    },
+    "factSource": {
+      "card": 10,
+      "source": "Bibauw, Van den Noortgate, François ir Desmet, „Dialogue systems for language learning: A meta-analysis“ (2022)."
+    },
+    "notes": "The research card links dialogue with computer-based partners to language learning."
+  },
+  {
+    "id": "mh-ad-077",
+    "subject": "content",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "poster",
+      "bus-stop"
+    ],
+    "headline": {
+      "en": "Who | wants | the | job?",
+      "lt": "Kas | nori | — | darbo?",
+      "nat": "Kas nori šio darbo?"
+    },
+    "lines": [
+      {
+        "en": "Ben’s | job | interview | is | on | video.",
+        "lt": "Beno | darbo | pokalbis | yra | per | vaizdo ryšį.",
+        "nat": "Beno darbo pokalbis vyksta per vaizdo skambutį."
+      },
+      {
+        "en": "Max | takes | his | notes | right | off | the | desk.",
+        "lt": "Maksas | paima | jo | užrašus | tiesiai | nuo | — | stalo.",
+        "nat": "Maksas pasiima jo užrašus tiesiai nuo stalo."
+      },
+      {
+        "en": "“An Interview With a Dog.”",
+        "lt": "„Pokalbis su šunimi“.",
+        "nat": "„Pokalbis su šunimi“."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": {
+      "course": "em",
+      "kind": "story",
+      "id": "TOM-019"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "TOM-019"
+    },
+    "factSource": null,
+    "notes": "Max disrupts Ben’s video job interview by taking a sheet of his notes."
+  },
+  {
+    "id": "mh-ad-078",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A1",
+    "sponsor": "sophies-house",
+    "spots": [
+      "window",
+      "poster"
+    ],
+    "headline": {
+      "en": "Meet | Mark!",
+      "lt": "Susipažink su | Marku!",
+      "nat": "Susipažink su Marku!"
+    },
+    "lines": [
+      {
+        "en": "“This | is | Mark.”",
+        "lt": "„Tai | yra | Markas.“",
+        "nat": "„Čia Markas.“"
+      },
+      {
+        "en": "“Hi, | Mark!”",
+        "lt": "„Labas, | Markai!“",
+        "nat": "„Labas, Markai!“"
+      },
+      {
+        "en": "Look | at | that. | You | know | someone | already.",
+        "lt": "Pažiūrėk | į | tai. | Tu | pažįsti | kai ką | jau.",
+        "nat": "Na štai, jau kai ką pažįsti."
+      }
+    ],
+    "signature": {
+      "en": "Sophie's House",
+      "lt": "Sofijos namai"
+    },
+    "find": "sophies-house",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "sophies-house"
+    },
+    "factSource": null,
+    "notes": "Sophie introduces Mark at her backyard party."
+  },
+  {
+    "id": "mh-ad-079",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "station",
+    "spots": [
+      "bus-back",
+      "window"
+    ],
+    "headline": {
+      "en": "Round-trip? | Maybe.",
+      "lt": "Į abi puses? | Galbūt.",
+      "nat": "Bilietas atgal? Galbūt."
+    },
+    "lines": [
+      {
+        "en": "A | one-way | ticket | or | a | round-trip?",
+        "lt": "— | Į vieną pusę | bilietas | ar | — | į abi puses?",
+        "nat": "Bilietas į vieną pusę ar į abi?"
+      },
+      {
+        "en": "Let’s see | how | nice | it | is.",
+        "lt": "Pažiūrėkim, | kaip | gražu | ten | yra.",
+        "nat": "Pirma pažiūrėkim, ar ten gražu."
+      }
+    ],
+    "signature": {
+      "en": "Union Station",
+      "lt": "Traukinių ir autobusų stotis"
+    },
+    "find": "station",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "station"
+    },
+    "factSource": null,
+    "notes": "The ticket window’s real question gets an indecisive vacationer’s answer."
+  },
+  {
+    "id": "mh-ad-080",
+    "subject": "content",
+    "tone": "curiosity",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "poster",
+      "window"
+    ],
+    "headline": {
+      "en": "Who’s | at | the | door?",
+      "lt": "Kas yra | prie | — | durų?",
+      "nat": "Kas už durų?"
+    },
+    "lines": [
+      {
+        "en": "Scrooge | sees | something | on | the | door.",
+        "lt": "Skrudžas | mato | kažką | ant | — | durų.",
+        "nat": "Skrudžas kažką pamato ant durų."
+      },
+      {
+        "en": "It’s | a | face.",
+        "lt": "Tai yra | — | veidas.",
+        "nat": "Tai veidas."
+      },
+      {
+        "en": "“A Christmas Carol.”",
+        "lt": "„Kalėdų giesmė“.",
+        "nat": "„Kalėdų giesmė“."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": {
+      "course": "em",
+      "kind": "book",
+      "id": "BOOK-CAROL"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "BOOK-CAROL"
+    },
+    "factSource": null,
+    "notes": "Scrooge sees a face in the door knocker. The ad keeps its identity for the book."
+  },
+  {
+    "id": "mh-ad-081",
+    "subject": "place",
+    "tone": "curiosity",
+    "level": "A2",
+    "sponsor": "town-square",
+    "spots": [
+      "bus-stop",
+      "poster"
+    ],
+    "headline": {
+      "en": "Ask | at | the | fountain",
+      "lt": "Klausk | prie | — | fontano",
+      "nat": "Klausk prie fontano"
+    },
+    "lines": [
+      {
+        "en": "Rosa | knows | where | to | eat.",
+        "lt": "Rosa | žino, | kur | — | valgyti.",
+        "nat": "Rosa žino, kur pavalgyti."
+      },
+      {
+        "en": "She’s | on | the | bench | by | the | fountain.",
+        "lt": "Ji yra | ant | — | suoliuko | prie | — | fontano.",
+        "nat": "Jos ieškok ant suoliuko prie fontano."
+      }
+    ],
+    "signature": {
+      "en": "Town Square & Farmers' Market",
+      "lt": "Miesto aikštė ir ūkininkų turgus"
+    },
+    "find": "town-square",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "town-square"
+    },
+    "factSource": null,
+    "notes": "Rosa sits by the town square fountain and gives food and sightseeing tips."
+  },
+  {
+    "id": "mh-ad-082",
+    "subject": "content",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "sunny-cup",
+    "spots": [
+      "window",
+      "poster"
+    ],
+    "headline": {
+      "en": "Put me in, | Coach!",
+      "lt": "Įleisk mane, | treneri!",
+      "nat": "Treneri, leisk žaisti!"
+    },
+    "lines": [
+      {
+        "en": "Number | Twelve | has | a | very | clean | shirt.",
+        "lt": "Numeris | dvylika | turi | — | labai | švarius | marškinėlius.",
+        "nat": "Dvyliktas numeris vilki labai švarius marškinėlius."
+      },
+      {
+        "en": "Still | on | the | bench.",
+        "lt": "Vis dar | ant | — | suolo.",
+        "nat": "Vis dar ant suolo."
+      },
+      {
+        "en": "“Game On.”",
+        "lt": "„Žaidimas prasideda“.",
+        "nat": "„Žaidimas prasideda“."
+      }
+    ],
+    "signature": {
+      "en": "Karaoke at Sunny Cup Café",
+      "lt": "Karaokė kavinėje „Sunny Cup“"
+    },
+    "find": "sunny-cup",
+    "open": {
+      "course": "em",
+      "kind": "song",
+      "id": "V54"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "V54"
+    },
+    "factSource": null,
+    "notes": "Number Twelve is the well-dressed bench player in the song."
+  },
+  {
+    "id": "mh-ad-083",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "apartments",
+    "spots": [
+      "window",
+      "billboard"
+    ],
+    "headline": {
+      "en": "Meet | the | neighbors",
+      "lt": "Susipažink su | — | kaimynais",
+      "nat": "Susipažink su kaimynais"
+    },
+    "lines": [
+      {
+        "en": "“Sorry | about | the | noise.”",
+        "lt": "„Atsiprašau | dėl | — | triukšmo.“",
+        "nat": "„Atsiprašau dėl triukšmo.“"
+      },
+      {
+        "en": "“Was | that | you? | I | thought | it | was | the | washing | machine.”",
+        "lt": "„Ar buvai | tai | tu? | Aš | maniau, kad | tai | buvo | — | skalbimo | mašina.“",
+        "nat": "„Čia tu? Maniau, kad ūžia skalbimo mašina.“"
+      }
+    ],
+    "signature": {
+      "en": "Maple Street Apartments",
+      "lt": "Daugiabutis Maple gatvėje"
+    },
+    "find": "apartments",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "apartments"
+    },
+    "factSource": null,
+    "notes": "Rita’s scene covers a noise apology and the shared laundry. The exchange is original poster copy."
+  },
+  {
+    "id": "mh-ad-084",
+    "subject": "game",
+    "tone": "fun",
+    "level": "A1",
+    "sponsor": "sunny-cup",
+    "spots": [
+      "window",
+      "poster"
+    ],
+    "headline": {
+      "en": "One | latte, | boss",
+      "lt": "Vieną | latę, | šefe",
+      "nat": "Vieną latę, šefe"
+    },
+    "lines": [
+      {
+        "en": "Put on | the | apron.",
+        "lt": "Užsidėk | — | prijuostę.",
+        "nat": "Užsirišk prijuostę."
+      },
+      {
+        "en": "Now | you’re | in charge | of | the | espresso | machine.",
+        "lt": "Dabar | tu esi | atsakingas | už | — | espreso | aparatą.",
+        "nat": "Dabar espreso aparatas tavo rankose."
+      }
+    ],
+    "signature": {
+      "en": "Sunny Cup Café",
+      "lt": "Kavinė „Sunny Cup“"
+    },
+    "find": "sunny-cup",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "barista"
+    },
+    "factSource": null,
+    "notes": "Use the playable café counter, where the learner assembles drinks and serves orders."
+  },
+  {
+    "id": "mh-ad-085",
+    "subject": "fact",
+    "tone": "fact",
+    "level": "A2",
+    "sponsor": "town-hall",
+    "spots": [
+      "poster"
+    ],
+    "headline": {
+      "en": "Make | a | game | of | it",
+      "lt": "Padaryk | — | žaidimą | iš | to",
+      "nat": "Paversk tai žaidimu"
+    },
+    "lines": [
+      {
+        "en": "Game | elements | can | help | you | learn | and | keep | you | interested.",
+        "lt": "Žaidimo | elementai | gali | padėti | tau | mokytis | ir | išlaikyti | tave | susidomėjusį.",
+        "nat": "Žaidžiant gali būti lengviau mokytis ir išlaikyti susidomėjimą."
+      }
+    ],
+    "signature": {
+      "en": "Town Hall",
+      "lt": "Rotušė"
+    },
+    "find": "town-hall",
+    "open": null,
+    "picture": {
+      "kind": "new",
+      "prompt": "A hand reaching toward three picture choices in a game at a town hall table."
+    },
+    "factSource": {
+      "card": 11,
+      "source": "Sailer ir Homner, „The Gamification of Learning: a Meta-analysis“ (2020)."
+    },
+    "notes": "The poster keeps the possible gains in learning and motivation."
+  },
+  {
+    "id": "mh-ad-086",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "the-pier",
+    "spots": [
+      "window"
+    ],
+    "headline": {
+      "en": "See you | in | five?",
+      "lt": "Pasimatysim | po | penkių?",
+      "nat": "Susitinkam po penkių?"
+    },
+    "lines": [
+      {
+        "en": "“Can | I | see | you | again?”",
+        "lt": "„Ar galiu | aš | pamatyti | tave | vėl?“",
+        "nat": "„Ar galim vėl pasimatyti?“"
+      },
+      {
+        "en": "“Sure. | What about | in | five | minutes?”",
+        "lt": "„Žinoma. | O gal | po | penkių | minučių?“",
+        "nat": "„Žinoma. O gal po penkių minučių?“"
+      }
+    ],
+    "signature": {
+      "en": "The Pier Restaurant",
+      "lt": "Restoranas „The Pier“"
+    },
+    "find": "the-pier",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "the-pier"
+    },
+    "factSource": null,
+    "notes": "The first-date closing line gets an impatient answer."
+  },
+  {
+    "id": "mh-ad-087",
+    "subject": "content",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "poster",
+      "bus-stop"
+    ],
+    "headline": {
+      "en": "Such | a | little | pea",
+      "lt": "Toks | — | mažas | žirnis",
+      "nat": "Toks mažas žirnis"
+    },
+    "lines": [
+      {
+        "en": "So | many | mattresses.",
+        "lt": "Tiek | daug | čiužinių.",
+        "nat": "Šitiek čiužinių."
+      },
+      {
+        "en": "Still | a | terrible | night.",
+        "lt": "Vis tiek | — | baisi | naktis.",
+        "nat": "Naktis vis tiek baisi."
+      },
+      {
+        "en": "“The Princess and the Pea.”",
+        "lt": "„Princesė ant žirnio“.",
+        "nat": "„Princesė ant žirnio“."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": {
+      "course": "em",
+      "kind": "story",
+      "id": "TOM-084"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "TOM-084"
+    },
+    "factSource": null,
+    "notes": "The princess feels the pea through a tall stack of mattresses."
+  },
+  {
+    "id": "mh-ad-088",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A1",
+    "sponsor": "town-square",
+    "spots": [
+      "bus-stop",
+      "billboard"
+    ],
+    "headline": {
+      "en": "Lucy? | Is | that | you?",
+      "lt": "Lucy? | Ar esi | tai | tu?",
+      "nat": "Lucy? Čia tu?"
+    },
+    "lines": [
+      {
+        "en": "We’ve got | a lot | to | talk about.",
+        "lt": "Mes turime | daug | — | aptarti.",
+        "nat": "Turim tiek daug apie ką pasikalbėti."
+      },
+      {
+        "en": "Better | get | coffee.",
+        "lt": "Geriau | gauti | kavos.",
+        "nat": "Reikės išgerti kavos."
+      }
+    ],
+    "signature": {
+      "en": "Town Square & Farmers' Market",
+      "lt": "Miesto aikštė ir ūkininkų turgus"
+    },
+    "find": "town-square",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "town-square"
+    },
+    "factSource": null,
+    "notes": "Lucy recognizes her old school friend at the farmers’ market and may suggest coffee."
+  },
+  {
+    "id": "mh-ad-089",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A1",
+    "sponsor": "office",
+    "spots": [
+      "window",
+      "billboard"
+    ],
+    "headline": {
+      "en": "First | day? | Find | coffee.",
+      "lt": "Pirma | diena? | Rask | kavos.",
+      "nat": "Pirma diena? Ieškok kavos."
+    },
+    "lines": [
+      {
+        "en": "Here’s | your | desk.",
+        "lt": "Štai | tavo | stalas.",
+        "nat": "Štai tavo stalas."
+      },
+      {
+        "en": "And | this | is | the | important | part.",
+        "lt": "O | tai | yra | — | svarbi | dalis.",
+        "nat": "O čia – svarbiausia vieta."
+      },
+      {
+        "en": "The | coffee | machine.",
+        "lt": "— | Kavos | aparatas.",
+        "nat": "Kavos aparatas."
+      }
+    ],
+    "signature": {
+      "en": "Brightline Office",
+      "lt": "„Brightline“ biuras"
+    },
+    "find": "office",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "office"
+    },
+    "factSource": null,
+    "notes": "The office tour saves its most important stop for last."
+  },
+  {
+    "id": "mh-ad-090",
+    "subject": "content",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "sunny-cup",
+    "spots": [
+      "radio",
+      "window"
+    ],
+    "headline": {
+      "en": "Pass | the | salt!",
+      "lt": "Paduok | — | druską!",
+      "nat": "Paduok druską!"
+    },
+    "lines": [
+      {
+        "en": "“I’m | full | now.”",
+        "lt": "„Aš esu | sotus | dabar.“",
+        "nat": "„Aš jau sotus.“"
+      },
+      {
+        "en": "“More | lasagna?” | “Well, | okay.”",
+        "lt": "„Daugiau | lazanijos?“ | „Na, | gerai.“",
+        "nat": "„Dar lazanijos?“ „Na, gerai.“"
+      },
+      {
+        "en": "Now | singing | “Thanks for Having Me.”",
+        "lt": "Dabar | dainuojama | „Ačiū, kad pakvietei“.",
+        "nat": "Dabar dainuojam – „Ačiū, kad pakvietei“."
+      }
+    ],
+    "signature": {
+      "en": "Karaoke at Sunny Cup Café",
+      "lt": "Karaokė kavinėje „Sunny Cup“"
+    },
+    "find": "sunny-cup",
+    "open": {
+      "course": "em",
+      "kind": "song",
+      "id": "S85"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "S85"
+    },
+    "factSource": null,
+    "notes": "The song’s full dinner guest changes his mind when offered seconds."
+  },
+  {
+    "id": "mh-ad-091",
+    "subject": "content",
+    "tone": "curiosity",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "poster",
+      "window"
+    ],
+    "headline": {
+      "en": "A | scarecrow | with | plans",
+      "lt": "— | Kaliausė | su | planais",
+      "nat": "Kaliausė turi planų"
+    },
+    "lines": [
+      {
+        "en": "Dorothy | wants | to | go | home.",
+        "lt": "Dorotė | nori | — | eiti | namo.",
+        "nat": "Dorotė nori grįžti namo."
+      },
+      {
+        "en": "The | scarecrow | wants | a | brain.",
+        "lt": "— | Kaliausė | nori | — | smegenų.",
+        "nat": "Kaliausė nori turėti smegenis."
+      },
+      {
+        "en": "“The Wonderful Wizard of Oz.”",
+        "lt": "„Nuostabusis Ozo šalies burtininkas“.",
+        "nat": "„Nuostabusis Ozo šalies burtininkas“."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": {
+      "course": "em",
+      "kind": "book",
+      "id": "BOOK-OZ"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "BOOK-OZ"
+    },
+    "factSource": null,
+    "notes": "The scarecrow and Dorothy have their reasons to head to Oz."
+  },
+  {
+    "id": "mh-ad-092",
+    "subject": "game",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "phone",
+    "spots": [
+      "poster"
+    ],
+    "headline": {
+      "en": "Tickets? | Got | ’em.",
+      "lt": "Bilietai? | Turiu | juos.",
+      "nat": "Bilietai? Turiu."
+    },
+    "lines": [
+      {
+        "en": "Lizzie’s | ready | for | the | concert.",
+        "lt": "Lizzie yra | pasiruošusi | — | — | koncertui.",
+        "nat": "Lizzie jau pasiruošusi eiti į koncertą."
+      },
+      {
+        "en": "The | tickets | were | in | your | other | pocket.",
+        "lt": "— | Bilietai | buvo | — | tavo | kitoje | kišenėje.",
+        "nat": "Bilietai buvo kitoj kišenėj."
+      }
+    ],
+    "signature": {
+      "en": "Phone call",
+      "lt": "Skambutis telefonu"
+    },
+    "find": null,
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "lizzie-meeting"
+    },
+    "factSource": null,
+    "notes": "The phone invite leads to a meeting where Lizzie and the learner talk about the concert and tickets. The meeting place depends on the call, so the card has no map pin."
+  },
+  {
+    "id": "mh-ad-093",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "cedar-lane",
+    "spots": [
+      "bus-back",
+      "billboard"
+    ],
+    "headline": {
+      "en": "Make | me | an | offer",
+      "lt": "Pateik | man | — | pasiūlymą",
+      "nat": "Siūlyk savo kainą"
+    },
+    "lines": [
+      {
+        "en": "The | car | is | red.",
+        "lt": "— | Mašina | yra | raudona.",
+        "nat": "Mašina raudona."
+      },
+      {
+        "en": "The | price | is | a little | less | fixed.",
+        "lt": "— | Kaina | yra | truputį | mažiau | nustatyta.",
+        "nat": "O dėl kainos dar galima pasiderėti."
+      }
+    ],
+    "signature": {
+      "en": "Cedar Lane",
+      "lt": "Cedar gatvė"
+    },
+    "find": "cedar-lane",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "cedar-lane"
+    },
+    "factSource": null,
+    "notes": "Maggie sells her cherry-red convertible and entertains an offer."
+  },
+  {
+    "id": "mh-ad-094",
+    "subject": "fact",
+    "tone": "fact",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "poster"
+    ],
+    "headline": {
+      "en": "Pick | what’s | next",
+      "lt": "Rinkis, | kas yra | toliau",
+      "nat": "Rinkis, kas toliau"
+    },
+    "lines": [
+      {
+        "en": "When | you | can | choose | what | to | do | next, | you | may | want | to | keep going.",
+        "lt": "Kai | tu | gali | rinktis, | ką | — | daryti | toliau, | tu | gali | norėti | — | tęsti.",
+        "nat": "Kai pats renkiesi, ką veikti toliau, gali norėtis tęsti."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": null,
+    "picture": {
+      "kind": "new",
+      "prompt": "An open book, headphones, and a game controller laid out on a library table."
+    },
+    "factSource": {
+      "card": 12,
+      "source": "Patall, Cooper ir Robinson, „The Effects of Choice on Intrinsic Motivation and Related Outcomes“ (2008)."
+    },
+    "notes": "The poster makes the choice about wanting to continue."
+  },
+  {
+    "id": "mh-ad-095",
+    "subject": "content",
+    "tone": "curiosity",
+    "level": "A2",
+    "sponsor": "town-hall",
+    "spots": [
+      "poster",
+      "bus-stop"
+    ],
+    "headline": {
+      "en": "See | what’s | next",
+      "lt": "Pažiūrėk, | kas yra | toliau",
+      "nat": "Pažiūrėk, kas toliau"
+    },
+    "lines": [
+      {
+        "en": "Take a look | at | the | course | map.",
+        "lt": "Pažiūrėk | į | — | kurso | žemėlapį.",
+        "nat": "Užmesk akį į skiltį „Kelias“."
+      },
+      {
+        "en": "What’s | around | the | next | bend?",
+        "lt": "Kas yra | už | — | kito | posūkio?",
+        "nat": "Kas laukia už kito posūkio?"
+      }
+    ],
+    "signature": {
+      "en": "Town Hall",
+      "lt": "Rotušė"
+    },
+    "find": "town-hall",
+    "open": {
+      "course": "em",
+      "kind": "kelias",
+      "id": "kelias"
+    },
+    "picture": {
+      "kind": "render",
+      "ref": "town-hall"
+    },
+    "factSource": null,
+    "notes": "Kelias is the course map at /kelias. Render the Town Hall noticeboard and use the course’s own name for the route."
+  },
+  {
+    "id": "mh-ad-096",
+    "subject": "place",
+    "tone": "fun",
+    "level": "A2",
+    "sponsor": "the-pier",
+    "spots": [
+      "window",
+      "poster"
+    ],
+    "headline": {
+      "en": "Taste | it | again",
+      "lt": "Paragauk | to | dar kartą",
+      "nat": "Paragauk dar kartą"
+    },
+    "lines": [
+      {
+        "en": "Pink | soup | at | The Pier?",
+        "lt": "Rožinė | sriuba | — | restorane „The Pier“?",
+        "nat": "Rožinė sriuba restorane „The Pier“?"
+      },
+      {
+        "en": "One | spoonful | first. | Then | we’ll talk.",
+        "lt": "Vieną | šaukštą | pirmiausia. | Tada | mes pasikalbėsim.",
+        "nat": "Pirma paragaukim. Tada pasikalbėsim."
+      }
+    ],
+    "signature": {
+      "en": "The Pier Restaurant",
+      "lt": "Restoranas „The Pier“"
+    },
+    "find": "the-pier",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "the-pier"
+    },
+    "factSource": null,
+    "notes": "The kitchen conversation starts with the chef tasting the learner’s pink beet soup, then giving feedback."
+  },
+  {
+    "id": "mh-ad-097",
+    "subject": "content",
+    "tone": "curiosity",
+    "level": "A2",
+    "sponsor": "library",
+    "spots": [
+      "poster",
+      "bus-stop"
+    ],
+    "headline": {
+      "en": "Shoes | by | morning",
+      "lt": "Batai | iki | ryto",
+      "nat": "Batai iki ryto"
+    },
+    "lines": [
+      {
+        "en": "Before | bed, | just | cut | leather.",
+        "lt": "Prieš | miegą, | tik | iškirpta | oda.",
+        "nat": "Prieš miegą – tik iškirpta oda."
+      },
+      {
+        "en": "In | the | morning, | a | pair | of | shoes.",
+        "lt": "— | — | Ryte, | — | pora | — | batų.",
+        "nat": "O ryte – jau pora batų."
+      },
+      {
+        "en": "“The Elves and the Shoemaker.”",
+        "lt": "„Batsiuvys ir nykštukai“.",
+        "nat": "„Batsiuvys ir nykštukai“."
+      }
+    ],
+    "signature": {
+      "en": "Maple Harbor Public Library",
+      "lt": "Meipl Harboro viešoji biblioteka"
+    },
+    "find": "library",
+    "open": {
+      "course": "em",
+      "kind": "story",
+      "id": "TOM-086"
+    },
+    "picture": {
+      "kind": "cover",
+      "ref": "TOM-086"
+    },
+    "factSource": null,
+    "notes": "The shoemaker cuts leather at night and finds finished shoes in the morning."
+  },
+  {
+    "id": "mh-ad-098",
+    "subject": "place",
+    "tone": "curiosity",
+    "level": "A2",
+    "sponsor": "lighthouse",
+    "spots": [
+      "plane",
+      "billboard"
+    ],
+    "headline": {
+      "en": "A | light | in | the | rain",
+      "lt": "— | Šviesa | — | — | lietuje",
+      "nat": "Šviesa per lietų"
+    },
+    "lines": [
+      {
+        "en": "The | keeper | could | still | see | the | light | through | the | rain.",
+        "lt": "— | Prižiūrėtojas | galėjo | vis dar | matyti | — | šviesą | pro | — | lietų.",
+        "nat": "Prižiūrėtojas šviesą matė net per lietų."
+      }
+    ],
+    "signature": {
+      "en": "Lighthouse",
+      "lt": "Švyturys"
+    },
+    "find": "lighthouse",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "lighthouse"
+    },
+    "factSource": null,
+    "notes": "Plane headline only. The lighthouse keeper remembers seeing the light in the storm."
+  },
+  {
+    "id": "mh-ad-099",
+    "subject": "game",
+    "tone": "fun",
+    "level": "A1",
+    "sponsor": "gym",
+    "spots": [
+      "window",
+      "billboard"
+    ],
+    "headline": {
+      "en": "Touch | your | toes!",
+      "lt": "Paliesk | savo | kojų pirštus!",
+      "nat": "Paliesk kojų pirštus!"
+    },
+    "lines": [
+      {
+        "en": "Jordan | makes | it | look | easy.",
+        "lt": "Jordan | padaro, kad | tai | atrodytų | lengva.",
+        "nat": "Žiūrint, kaip Jordan tai daro, atrodo visai paprasta."
+      },
+      {
+        "en": "My | toes | are | a | long | way | down.",
+        "lt": "Mano | kojų pirštai | yra | — | ilgą | kelią | žemyn.",
+        "nat": "O man iki kojų pirštų taip toli!"
+      }
+    ],
+    "signature": {
+      "en": "Harbor Fitness",
+      "lt": "Sporto klubas „Harbor Fitness“"
+    },
+    "find": "gym",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "gym"
+    },
+    "factSource": null,
+    "notes": "Touching your toes is one of Jordan’s movements. Render the guided workout."
+  },
+  {
+    "id": "mh-ad-100",
+    "subject": "place",
+    "tone": "curiosity",
+    "level": "A2",
+    "sponsor": "gruta",
+    "spots": [
+      "billboard",
+      "poster"
+    ],
+    "headline": {
+      "en": "Can | stones | talk?",
+      "lt": "Ar gali | akmenys | kalbėti?",
+      "nat": "Ar akmenys kalba?"
+    },
+    "lines": [
+      {
+        "en": "Look for | Bram | on | the | gray | path.",
+        "lt": "Ieškok | Bramo | ant | — | pilkojo | tako.",
+        "nat": "Bramo ieškok ant pilkojo tako."
+      },
+      {
+        "en": "He | knows | the | way | to | the | talking | stones.",
+        "lt": "Jis | žino | — | kelią | iki | — | kalbančių | akmenų.",
+        "nat": "Jis žino kelią iki kalbančių akmenų."
+      }
+    ],
+    "signature": {
+      "en": "Slate Cove Cave",
+      "lt": "Skalūnų įlankos ola"
+    },
+    "find": "gruta",
+    "open": null,
+    "picture": {
+      "kind": "render",
+      "ref": "gruta"
+    },
+    "factSource": null,
+    "notes": "Bram waits on the cave’s gray path and points the way to the talking stones."
+  }
+]

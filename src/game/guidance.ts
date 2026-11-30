@@ -6,6 +6,30 @@
 // a gentle brightening travels along them towards the destination. They fade in over the first metres in front of
 // the player and out with distance: only the next stretch of the way is marked.
 import * as THREE from "three";
+import type { Destination } from "./photowalk/store";
+
+/** The live route already ends at the exit approach or the requested door. */
+export function guideVisualTarget(
+  path: [number, number][] | null,
+  target: { kind: string; id?: string; directions?: Destination | null } | null,
+  directions: Destination | null,
+) {
+  if (!target?.id || (target.kind !== "exit" && target.kind !== "point" && target.kind !== "door")) return null;
+  if (target.directions && target.directions !== directions) return null;
+  const end = path?.at(-1);
+  return end ? { kind: target.kind, x: end[0], z: end[1] } : null;
+}
+
+export function objectiveWalkTarget(
+  target: { kind: "door" | "exit" | "npc" | "point" | "cave-entry" | "glyph" | "tree"; id?: string },
+  followUp: boolean,
+) {
+  const { kind, id } = target;
+  // The office follow-up has its own arrival trigger near the entrance.
+  if (followUp && kind !== "exit") return { kind: "point" } as const;
+  return { kind, id, onward: kind === "door" || kind === "exit" };
+}
+import type { GuideKind } from "./gameRef";
 
 /** One mark of the way: where it lies, which way it points (a heading: 0 towards +z) and how strongly it shows (0–1). */
 export interface WayMark { x: number; z: number; rot: number; alpha: number }
@@ -59,7 +83,7 @@ export class Guidance {
     geo.setAttribute("aAlpha", this.alpha);
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false,
-      uniforms: { uFill: { value: new THREE.Color("#ffe9ad") }, uEdge: { value: new THREE.Color("#4a3a26") } },
+      uniforms: { uFill: { value: new THREE.Color("#ffe9ad") }, uEdge: { value: new THREE.Color("#403323") } },
       vertexShader: `attribute float aAlpha; varying vec2 vUv; varying float vA;
         void main() { vUv = uv; vA = aAlpha; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }`,
       fragmentShader: `uniform vec3 uFill; uniform vec3 uEdge; varying vec2 vUv; varying float vA;
@@ -70,7 +94,7 @@ export class Guidance {
           vec2 p = vec2(vUv.x - 0.5, 0.5 - vUv.y);
           float d = min(seg(p, vec2(0.0, 0.2), vec2(-0.25, -0.1)), seg(p, vec2(0.0, 0.2), vec2(0.25, -0.1))) - 0.07;
           float fill = 1.0 - smoothstep(-0.012, 0.012, d);
-          float edge = (1.0 - smoothstep(0.0, 0.1, d)) * 0.46;
+          float edge = (1.0 - smoothstep(0.0, 0.1, d)) * 0.72;
           float a = max(fill * 0.85, edge) * vA;
           if (a < 0.004) discard;
           gl_FragColor = vec4(mix(uEdge, uFill, fill), a);
@@ -96,16 +120,22 @@ export class Guidance {
     this.group.add(this.beacon);
   }
 
+  setKind(kind: GuideKind) {
+    (this.dots.material as THREE.ShaderMaterial).uniforms.uFill.value.set(kind === "cave" ? "#b8eee1" : "#ffe9ad");
+  }
+
   setPath(pts: [number, number][] | null) { this.pts = pts ?? []; }
   /** The beacon over (x, z), its gem at `height`. With `stand` (where to stand to talk to the person under it, across a
-   *  counter), a smaller ring lies there instead of round the beacon's foot. */
-  setBeacon(x: number | null, z?: number, height = 3.4, stand?: { x: number; z: number }) {
+   *  counter), a smaller ring lies there instead of round the beacon's foot. `floorOnly` marks a quiet interior exit. */
+  setBeacon(x: number | null, z?: number, height = 3.4, stand?: { x: number; z: number }, y = 0, floorOnly = false) {
     if (x === null || z === undefined) { this.beacon.visible = false; return; }
     this.beacon.visible = true;
-    this.beacon.position.set(x, 0, z);
+    this.beam.visible = this.gem.visible = !floorOnly;
+    (this.ring.material as THREE.MeshBasicMaterial).opacity = floorOnly ? 0.4 : 0.8;
+    this.beacon.position.set(x, y, z);
     this.gem.position.y = height;
     this.ring.position.set(stand ? stand.x - x : 0, 0.04, stand ? stand.z - z : 0);
-    this.ring.scale.setScalar(stand ? 0.6 : 1);
+    this.ring.scale.setScalar(floorOnly ? 0.72 : stand ? 0.6 : 1);
   }
 
   /** `ground`: how high the ground lies at (x, z) (a pier's boards, the sand by the sea); the street's level without. */

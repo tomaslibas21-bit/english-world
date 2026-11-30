@@ -1,0 +1,5770 @@
+{
+  "byKey": {
+    "mh:pair:7fea15daf76adc1c037e": {
+      "base": "informacinės technologijos"
+    },
+    "mh:pair:ac0567bf27a341409c20": {
+      "base": "muzika"
+    },
+    "mh:pair:e6245ad95eb8ce1c74c4": {
+      "base": "mašina"
+    },
+    "mh:pair:b3d62e6f476bf3f303bf": {
+      "base": "desertas"
+    },
+    "mh:pair:7432f782a446521e18be": {
+      "base": "ženklas"
+    },
+    "mh:pair:2d7d65cbec5a75210379": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "katė tinka."
+    },
+    "mh:pair:714e43a4b42037fecd82": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "mažas šuo irgi tinka."
+    },
+    "mh:pair:33bfd1b856105d3ce304": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "supratau"
+    },
+    "mh:pair:8d2ecd2332acee0626af": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "supratau"
+    },
+    "mh:pair:d7c6c28031a0b0cd9ef0": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "Harbor Road gatvė"
+    },
+    "mh:pair:f8382b17019dffb3d260": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "Main Street gatvė"
+    },
+    "mh:pair:7388079ba32ce22bc09d": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "Main Street gatvė"
+    },
+    "mh:pair:df015b2773257eeec6da": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "Niujorkas"
+    },
+    "mh:pair:e3f7f5439ba39312f34a": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "Niujorkas"
+    },
+    "mh:pair:c000c56d64de65ad5aa3": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "devyni"
+    },
+    "mh:pair:f39391065793207d5f42": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "Oak Avenue gatvė"
+    },
+    "mh:pair:96380ef392e50dd06211": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "senamiestis"
+    },
+    "mh:pair:fcf213283f5910e68eab": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "senamiestis"
+    },
+    "mh:pair:630d08f7caf568a69d0a": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "septyni"
+    },
+    "mh:pair:6a96ebe83ff86938886d": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kirpykla „Snip & Style“"
+    },
+    "mh:pair:47a51ade75ff7f53b5df": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kirpykla „Snip & Style“"
+    },
+    "mh:pair:49cfd27cdcd9b8cea69d": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kavinė „Sunny Cup“"
+    },
+    "mh:pair:3c0b4bbf512cd2427770": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kavinė „Sunny Cup“"
+    },
+    "mh:pair:4b1c966605fff3a2e984": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "restoranas „The Pier“"
+    },
+    "mh:pair:24cef30ff92e28f6c495": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "restoranas „The Pier“"
+    },
+    "mh:pair:f73e59af8ad5695111f2": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "tualetinis popierius."
+    },
+    "mh:pair:5c3d74e88372ff823135": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "stotis „Union Station“"
+    },
+    "mh:pair:11dcae909e5ad07d7f6b": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "stotis „Union Station“"
+    },
+    "mh:pair:da9c5f2d4643552ee2aa": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kuri ranka"
+    },
+    "mh:pair:81b897f3debeb86b7513": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kuri ranka?"
+    },
+    "mh:pair:db0bf0e055f23851cdba": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kuris viešbutis"
+    },
+    "mh:pair:8b96b27861843f4f2ea4": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kuris viešbutis?"
+    },
+    "mh:pair:97fa2091f53884419fec": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kuris"
+    },
+    "mh:pair:6b5e88ff855c4179f160": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kuris"
+    },
+    "mh:pair:7ee3e88d926fab46438e": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kuris"
+    },
+    "mh:pair:493059008ac6ea842b78": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kuris"
+    },
+    "mh:pair:0eeac597f843e7537733": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kuris?"
+    },
+    "mh:pair:3d397bb340510aa1fef4": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kuris?"
+    },
+    "mh:pair:5eb9369909ed0949b70d": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kuris?"
+    },
+    "mh:pair:1b75b176cde528db1fb4": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "taip, du tinka."
+    },
+    "mh:pair:af41717b00553bdd9460": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "truputį"
+    },
+    "mh:pair:4537a27a5c25d6bc41bf": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "visai"
+    },
+    "mh:pair:35d6a8ad359024c844ce": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "aštuoni"
+    },
+    "mh:pair:200ba40cf962a9cc54b3": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "aštuoni"
+    },
+    "mh:pair:8822d67f588c03bc1a7b": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "aštuoni"
+    },
+    "mh:pair:f19223bc65f3fd5f9904": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "aštuoni"
+    },
+    "mh:pair:e296a478419cfd15ecbc": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "vienuolika"
+    },
+    "mh:pair:71763efa3faa2441ad0b": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "vienuolika"
+    },
+    "mh:pair:2f68a7a122cff9073fa1": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "penki"
+    },
+    "mh:pair:f5d00925c7627140fa6a": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "penki"
+    },
+    "mh:pair:65efd692c5bfc27f9cb9": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "penki"
+    },
+    "mh:pair:e4f1908f26da0be6d587": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "penki"
+    },
+    "mh:pair:15bf2db2d8bda4d3e3d7": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "keturi"
+    },
+    "mh:pair:829296490e2b667a150f": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "keturi"
+    },
+    "mh:pair:35ebe254683a117fed30": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "pradėti"
+    },
+    "mh:pair:7976240c4880ad7ce287": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "supratau"
+    },
+    "mh:pair:298a093f52ec4e43c28c": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "supratau"
+    },
+    "mh:pair:a04560df6aa9ebceb424": {
+      "needsContext": true,
+      "kind": "usual",
+      "hint": "supratau"
+    },
+    "mh:pair:19fbb33d42dcba563706": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "žalias"
+    },
+    "mh:pair:3549ba7b7a8da7cecd15": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "žalias"
+    },
+    "mh:pair:bc295c30daba72276666": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kiek"
+    },
+    "mh:pair:a32f7bac7777b78610d2": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "ledinis"
+    },
+    "mh:pair:3736a36dbf60c0f4ff81": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "tinka"
+    },
+    "mh:pair:69cdb473aba203ee59a3": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "devyni"
+    },
+    "mh:pair:aa5abed79bb616120f4e": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "devyni"
+    },
+    "mh:pair:188b2ad4a94830bef5f0": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "devyni"
+    },
+    "mh:pair:7f446ed289fb8332a85a": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "devyni"
+    },
+    "mh:pair:1452626e7114d45a5fcb": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "ne"
+    },
+    "mh:pair:e8292b619f39e346e4eb": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "vienas"
+    },
+    "mh:pair:2cefd0be67c6cb27ff72": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "vienas"
+    },
+    "mh:pair:f99460bf04da149b9c01": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "vienas"
+    },
+    "mh:pair:02f9679c9e0e3af235a8": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "vienas"
+    },
+    "mh:pair:978098826bcd36bcda93": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "panakota"
+    },
+    "mh:pair:d7840a0372bb5da4a2c2": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "panakota"
+    },
+    "mh:pair:8eb03793eaeecd282a0e": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "policijos nuovada"
+    },
+    "mh:pair:0c669048c964fef157f3": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "dabar pat"
+    },
+    "mh:pair:274dc04fcabe32a34e99": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "septyni"
+    },
+    "mh:pair:740a4fb569a628e7e2ba": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "septyni"
+    },
+    "mh:pair:9d3758e1dda306abde6f": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "septyni"
+    },
+    "mh:pair:4183aa4369c9730859ec": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "septyni"
+    },
+    "mh:pair:bf3c942b8e38daca1213": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "septyni"
+    },
+    "mh:pair:0b147563ba208057ad30": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "šeši"
+    },
+    "mh:pair:60736e94e6ac3006b2a7": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "šeši"
+    },
+    "mh:pair:be4f0385b6885bf3cee4": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "šeši"
+    },
+    "mh:pair:90a8951601ab14f1f141": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "dešimt"
+    },
+    "mh:pair:6c0a4d673c538cec403b": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "dešimt"
+    },
+    "mh:pair:a3a26aa2ab07944bbd8f": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "dešimt"
+    },
+    "mh:pair:896bd0c27842206ad985": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "dešimt"
+    },
+    "mh:pair:91082e2c5799f2cd92f0": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "dešimt"
+    },
+    "mh:pair:a9bbb0bbf07bdfe0942b": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "trys"
+    },
+    "mh:pair:7b214cd3d80cb85f6483": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "trys"
+    },
+    "mh:pair:f044fa0127c021d087d3": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "trys"
+    },
+    "mh:pair:72f408285d64d2cc361f": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "eiti"
+    },
+    "mh:pair:a951619b2e790f23fbe0": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "du"
+    },
+    "mh:pair:c6835187a81ff58e9cc0": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "du"
+    },
+    "mh:pair:9b5699baf293b9a89216": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "du"
+    },
+    "mh:pair:1a0e6a8f4fb2ec8d956b": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "pašildytas"
+    },
+    "mh:pair:85782a8ecdb21714762e": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kuris"
+    },
+    "mh:pair:5f5ec8529066601480f6": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kuris"
+    },
+    "mh:pair:f23628ca99ce0c3b5cd4": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kuris"
+    },
+    "mh:pair:a95afdd53be753d96533": {
+      "base": "kondicionierius"
+    },
+    "mh:pair:ff7bcef5f07c1cc63b04": {
+      "base": "kondicionierius"
+    },
+    "mh:pair:80e7a8ca1ae29cd9ce56": {
+      "base": "bankomatas"
+    },
+    "mh:pair:a697213352b58d870b80": {
+      "base": "Amsterdamas"
+    },
+    "mh:pair:8c6e996ac2f6cc2beac5": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:19919220a19db48192e9": {
+      "base": "Argentina"
+    },
+    "mh:pair:6f12a1841fa66ce062d9": {
+      "base": "Argentina"
+    },
+    "mh:pair:447879cc41e77019699d": {
+      "base": "Armėnija"
+    },
+    "mh:pair:7601d41b2b15c41a140c": {
+      "base": "Armėnija"
+    },
+    "mh:pair:142e50c7e3a6eb1482b5": {
+      "base": "Atlanta"
+    },
+    "mh:pair:895265b7982236f53cda": {
+      "base": "Australija"
+    },
+    "mh:pair:29671b90b6aa5175b15b": {
+      "base": "Australija"
+    },
+    "mh:pair:5fdf6b3c402dab2882cd": {
+      "base": "Austrija"
+    },
+    "mh:pair:1f1e7e9c46b68c4cbfaf": {
+      "base": "Austrija"
+    },
+    "mh:pair:3d7438ea5b2e756fd304": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:e726536b70e3cb888f0e": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:9be0f0d7881afa8b954f": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:52e26d7118b490db89c8": {
+      "base": "Baltarusija"
+    },
+    "mh:pair:6fc59b434bfd2046696d": {
+      "base": "Baltarusija"
+    },
+    "mh:pair:18368f808b4fa413bf25": {
+      "base": "Belgija"
+    },
+    "mh:pair:5cf624a1af89467c50dd": {
+      "base": "Belgija"
+    },
+    "mh:pair:057886e947fe8f5ad3c2": {
+      "base": "Bostonas"
+    },
+    "mh:pair:22537f2663ff8e737a1d": {
+      "base": "Bostonas"
+    },
+    "mh:pair:f003b37047c433666881": {
+      "base": "Brazilija"
+    },
+    "mh:pair:4b04f8d0cdd8ec33fbef": {
+      "base": "Brazilija"
+    },
+    "mh:pair:7b1a5a3b5bc4d19b123b": {
+      "base": "duona"
+    },
+    "mh:pair:9ca89457664627267dc9": {
+      "base": "duona"
+    },
+    "mh:pair:658c37e06ccb670159f9": {
+      "base": "Bulgarija"
+    },
+    "mh:pair:956e732ac7c0feab0123": {
+      "base": "Bulgarija"
+    },
+    "mh:pair:cb4586d141522a093835": {
+      "base": "sviestas"
+    },
+    "mh:pair:fba09e4faa367bd58454": {
+      "base": "sviestas"
+    },
+    "mh:pair:6d4e76c18edf63501c7d": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:743e819d0e39e3d42de1": {
+      "base": "Kanada"
+    },
+    "mh:pair:5ff51248105850a31e0e": {
+      "base": "Kanada"
+    },
+    "mh:pair:811e8303804ae4acc01a": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:e5f47e9be7d13b78b2d6": {
+      "base": "sūris"
+    },
+    "mh:pair:9019ce4955bd73e144fa": {
+      "base": "sūris"
+    },
+    "mh:pair:c4c9ba9187ba33088bcf": {
+      "base": "Čikaga"
+    },
+    "mh:pair:e666a654d608f87e04e2": {
+      "base": "Čikaga"
+    },
+    "mh:pair:37db5d342fcfa8460f9d": {
+      "base": "Kinija"
+    },
+    "mh:pair:4449bdc1b6301f2945fd": {
+      "base": "Kinija"
+    },
+    "mh:pair:8008deb8e932a422b9c6": {
+      "base": "kava"
+    },
+    "mh:pair:1dcaf1c499d2dd13ba9e": {
+      "base": "kava"
+    },
+    "mh:pair:6a45ad48a2baf99da17e": {
+      "base": "kola"
+    },
+    "mh:pair:62ee1469cf6b7e21a0ae": {
+      "base": "kola"
+    },
+    "mh:pair:20f13f712242be6c16cc": {
+      "base": "Kopenhaga"
+    },
+    "mh:pair:aa3e8f2c864a483702ad": {
+      "base": "Kroatija"
+    },
+    "mh:pair:d2584f12e81b7da85936": {
+      "base": "Kroatija"
+    },
+    "mh:pair:17a1e6af5352bee498f1": {
+      "base": "Čekija"
+    },
+    "mh:pair:3fc1f9353c28fcdbe992": {
+      "base": "Čekija"
+    },
+    "mh:pair:bbf12c43fa916a0bdecb": {
+      "base": "Danija"
+    },
+    "mh:pair:ae4facd4225268e8f02b": {
+      "base": "Danija"
+    },
+    "mh:pair:6ea1abb1cd7410a0b0e2": {
+      "base": "Denveris"
+    },
+    "mh:pair:20209fcde0e2603e8358": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:6b5b6ad2e71e74f15d98": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:f35e51be0263a075f91d": {
+      "base": "kiaušiniai"
+    },
+    "mh:pair:fde3a63e74c8db95804d": {
+      "base": "kiaušiniai"
+    },
+    "mh:pair:76a539b20eb1760a5eaa": {
+      "base": "Egiptas"
+    },
+    "mh:pair:9e425c6b30f1e2346cbc": {
+      "base": "Egiptas"
+    },
+    "mh:pair:2cc6a3b9fe584a9f3f53": {
+      "base": "Anglija"
+    },
+    "mh:pair:08fbdae92b86e0a35280": {
+      "base": "Anglija"
+    },
+    "mh:pair:069cb3ec677df3fa6c45": {
+      "base": "anglų kalba"
+    },
+    "mh:pair:95e10fabf22b77c6a226": {
+      "base": "anglų kalba"
+    },
+    "mh:pair:d891c8243f620fc47642": {
+      "base": "Estija"
+    },
+    "mh:pair:7c7a6b45612fcf7551e2": {
+      "base": "Estija"
+    },
+    "mh:pair:f9395bf2230dc93447be": {
+      "base": "Europa"
+    },
+    "mh:pair:3c583e7312845ff27e88": {
+      "base": "Europa"
+    },
+    "mh:pair:ef724103d36ccfc1d2cb": {
+      "base": "Suomija"
+    },
+    "mh:pair:feff9ae88786578737d9": {
+      "base": "Suomija"
+    },
+    "mh:pair:f683eca869817365eaa2": {
+      "base": "Prancūzija"
+    },
+    "mh:pair:52aa4dc3a822b06b3faa": {
+      "base": "Prancūzija"
+    },
+    "mh:pair:dd18a134da7e14917d50": {
+      "base": "Frankfurtas"
+    },
+    "mh:pair:db2d47899a97ec285652": {
+      "base": "penktadienis"
+    },
+    "mh:pair:054774d7b944953ed426": {
+      "base": "penktadienis"
+    },
+    "mh:pair:c051dc22832f2268fbc3": {
+      "base": "GPS navigacija"
+    },
+    "mh:pair:0f0792a23d8fd9d70649": {
+      "base": "GPS navigacija"
+    },
+    "mh:pair:a0ae64d6a10f6bab45e0": {
+      "base": "Vokietija"
+    },
+    "mh:pair:192e324e9694cb066d42": {
+      "base": "Vokietija"
+    },
+    "mh:pair:1973caa25540d64b6b33": {
+      "base": "Graikija"
+    },
+    "mh:pair:0b7740965fe0e9c2d541": {
+      "base": "Graikija"
+    },
+    "mh:pair:51bf2e616f52e34558b0": {
+      "base": "Helsinkis"
+    },
+    "mh:pair:f2b9908b5f575143a8c6": {
+      "base": "viešbutis"
+    },
+    "mh:pair:2b5855795e8fd2bee407": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:009e058cba6995323f8e": {
+      "base": "Vengrija"
+    },
+    "mh:pair:ba4192c41bc6d3db7e7a": {
+      "base": "Vengrija"
+    },
+    "mh:pair:d16c924a9d4c84760e0f": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "aš"
+    },
+    "mh:pair:4ec849ea32576fdf8b28": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "aš"
+    },
+    "mh:pair:1246f8ff177cdf277033": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "aš"
+    },
+    "mh:pair:1c698c71d23561ed2062": {
+      "base": "asmens dokumentas"
+    },
+    "mh:pair:8d37986e43e5918bb102": {
+      "base": "asmens dokumentas"
+    },
+    "mh:pair:d6e9880a1c1ca28e7598": {
+      "base": "asmens dokumentas"
+    },
+    "mh:pair:edb0edec02aa60b9cb88": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:8ee5ffa8e21860b67922": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:d168497148ad894fabc5": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:d122df2d125e35a56186": {
+      "base": "Islandija"
+    },
+    "mh:pair:9c5f2ca049f712ef0dc9": {
+      "base": "Islandija"
+    },
+    "mh:pair:8dff73d57140e7c08b8e": {
+      "base": "Indija"
+    },
+    "mh:pair:c7d560fc4d0f501f2480": {
+      "base": "Indija"
+    },
+    "mh:pair:b14debd432538920f1a2": {
+      "base": "Airija"
+    },
+    "mh:pair:9bdba0b850649ddb069d": {
+      "base": "Airija"
+    },
+    "mh:pair:b0c2d862b2dc147499da": {
+      "base": "Izraelis"
+    },
+    "mh:pair:02ad72682ff7b5053437": {
+      "base": "Izraelis"
+    },
+    "mh:pair:e6a4574ca5b7b982f52c": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:a9e18f5f0edfd5db796b": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:27369be1f48c229f459f": {
+      "base": "Italija"
+    },
+    "mh:pair:c1cd194edc7220f0f683": {
+      "base": "Italija"
+    },
+    "mh:pair:99692b098cfbed2dcde0": {
+      "base": "Japonija"
+    },
+    "mh:pair:427dab60ca0849bc48a0": {
+      "base": "Japonija"
+    },
+    "mh:pair:6f6af02eb75091ed5426": {
+      "base": "sultys"
+    },
+    "mh:pair:70d8862f7ebc9c537e89": {
+      "base": "sultys"
+    },
+    "mh:pair:9984d60f465e3302f155": {
+      "base": "L dydis"
+    },
+    "mh:pair:70e69e746dfb9a9777ac": {
+      "base": "Latvija"
+    },
+    "mh:pair:52f110575c56594a5e46": {
+      "base": "Latvija"
+    },
+    "mh:pair:35ab10b5015eb907e395": {
+      "base": "Lietuva"
+    },
+    "mh:pair:8427f665b65c41ff5208": {
+      "base": "Lietuva"
+    },
+    "mh:pair:d11fb641b2008f58286d": {
+      "base": "Lietuva"
+    },
+    "mh:pair:f1c0725f234969ccbedf": {
+      "base": "Lietuva"
+    },
+    "mh:pair:10bbc6d22511c7266437": {
+      "base": "Londonas"
+    },
+    "mh:pair:58d653b1d25905bb7069": {
+      "base": "restoranas „Lucia's“"
+    },
+    "mh:pair:f1a875b3034f9a1cd44e": {
+      "base": "restoranas „Lucia's“"
+    },
+    "mh:pair:354fca0237c947abd896": {
+      "base": "Meksika"
+    },
+    "mh:pair:ff8fb47569011016d0ad": {
+      "base": "Meksika"
+    },
+    "mh:pair:bc6263fd4152ca476f56": {
+      "base": "Majamis"
+    },
+    "mh:pair:c5880dc3499ab8d99311": {
+      "base": "pienas"
+    },
+    "mh:pair:8944bca5a7228929838c": {
+      "base": "pienas"
+    },
+    "mh:pair:a3b3390a16326e8bb9ca": {
+      "base": "Moldova"
+    },
+    "mh:pair:d724dad295e236c7e279": {
+      "base": "Moldova"
+    },
+    "mh:pair:5787182ceb8db9998819": {
+      "base": "pirmadienis"
+    },
+    "mh:pair:3fae73911c9ebd67a7e6": {
+      "base": "pirmadienis"
+    },
+    "mh:pair:2341a5f9f98b7faf5695": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:6cb1d5a629ab7cbf366e": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:4a641891d9d7877a8e9e": {
+      "base": "Norvegija"
+    },
+    "mh:pair:be68fc788b9a3ab011af": {
+      "base": "Norvegija"
+    },
+    "mh:pair:f926d7209c022a4cb498": {
+      "base": "Orlandas"
+    },
+    "mh:pair:0d4588b72956456402bb": {
+      "base": "Oslas"
+    },
+    "mh:pair:3d756cd9a141631997e3": {
+      "base": "Paryžius"
+    },
+    "mh:pair:dda05beb29676d81aa6e": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:6a41fff42f70c15f060d": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:2d6109dca2c5e47041cf": {
+      "base": "makaronai"
+    },
+    "mh:pair:008c95b820ea583c36d9": {
+      "base": "makaronai"
+    },
+    "mh:pair:2cc663c15447a0449981": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:ea8881214fc8844bf3c2": {
+      "base": "Filadelfija"
+    },
+    "mh:pair:a83773354ab22f4926b8": {
+      "base": "restoranas „The Pier“"
+    },
+    "mh:pair:a11738ad942b2a30d724": {
+      "base": "Lenkija"
+    },
+    "mh:pair:6a1efb2f753cedab2e30": {
+      "base": "Lenkija"
+    },
+    "mh:pair:c2e75c83f82a6e121e1f": {
+      "base": "Portlandas"
+    },
+    "mh:pair:a6682a6ba3a9120a6ea5": {
+      "base": "Portugalija"
+    },
+    "mh:pair:86e28409926457c4e9fa": {
+      "base": "Portugalija"
+    },
+    "mh:pair:45409c94d9b2d1e1f39c": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:1776d2fb4eebd4604fd9": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:99331df683c1a2477d7d": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:2404d2256b4511ad6944": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:e5997eacebb5cf3ed14b": {
+      "base": "ryžiai"
+    },
+    "mh:pair:c9d784d78acee8c5d8ca": {
+      "base": "ryžiai"
+    },
+    "mh:pair:d06d26d230d80894e1da": {
+      "base": "Ryga"
+    },
+    "mh:pair:a7ed4a55a16685a0407a": {
+      "base": "Rumunija"
+    },
+    "mh:pair:b7b28d28d11d22592c0b": {
+      "base": "Rumunija"
+    },
+    "mh:pair:a741230b466907392cfa": {
+      "base": "Rusija"
+    },
+    "mh:pair:6931f89a585b9f79026f": {
+      "base": "Rusija"
+    },
+    "mh:pair:0199033489bd4fc664eb": {
+      "base": "visureigis"
+    },
+    "mh:pair:f97ddb7a14fbf21524e8": {
+      "base": "visureigis"
+    },
+    "mh:pair:ccfde6f97dbe5ad8c43d": {
+      "base": "šeštadienis"
+    },
+    "mh:pair:54a07b03202892637468": {
+      "base": "šeštadienis"
+    },
+    "mh:pair:5ff426e1992c30206353": {
+      "base": "Škotija"
+    },
+    "mh:pair:fd3441086ebe8335d198": {
+      "base": "Škotija"
+    },
+    "mh:pair:b9f47732a766c4071400": {
+      "base": "Sietlas"
+    },
+    "mh:pair:827c3b6d30a1ecf63cbc": {
+      "base": "Slovakija"
+    },
+    "mh:pair:5735292470e4b602ad49": {
+      "base": "Slovakija"
+    },
+    "mh:pair:b782b5448b0389d154df": {
+      "base": "Slovėnija"
+    },
+    "mh:pair:28f0aa39d714c9a015c4": {
+      "base": "Slovėnija"
+    },
+    "mh:pair:aabde6d9967554d84ff1": {
+      "base": "mažas"
+    },
+    "mh:pair:049af8043533b7f4938e": {
+      "base": "S dydis"
+    },
+    "mh:pair:d56b414ad385a83d460b": {
+      "base": "užkandžiai"
+    },
+    "mh:pair:62163c300d07af33f547": {
+      "base": "užkandžiai"
+    },
+    "mh:pair:6b8f4dffe6d7ac80be8f": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:e6b16482cf75e22bf94b": {
+      "base": "Ispanija"
+    },
+    "mh:pair:6884067ff253d32fed75": {
+      "base": "Ispanija"
+    },
+    "mh:pair:dc723c24c2589f1a8606": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:df6daed218433685095d": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:4ea9c4dc2dc2add6801c": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:da5e134ffd3d3752b822": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:6b5c024cc9f59e0fbfdd": {
+      "base": "Stokholmas"
+    },
+    "mh:pair:5d7abad8d6fa58fc3062": {
+      "base": "sekmadienis"
+    },
+    "mh:pair:90aa6aa44479b1c2f864": {
+      "base": "sekmadienis"
+    },
+    "mh:pair:a4cde6b9f7b803cfdeec": {
+      "base": "Švedija"
+    },
+    "mh:pair:06f885ed976597567b2e": {
+      "base": "Švedija"
+    },
+    "mh:pair:9c5a79e9649cd0f142ab": {
+      "base": "Šveicarija"
+    },
+    "mh:pair:8cbcbc2502d4889feb90": {
+      "base": "Šveicarija"
+    },
+    "mh:pair:80d522fef59a6c10065a": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:6b025d93866bceef8d1b": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:b7e1b8e8127678d5fc97": {
+      "base": "arbata"
+    },
+    "mh:pair:13a507c742800a7f730b": {
+      "base": "arbata"
+    },
+    "mh:pair:c99eb717b52c2c654ade": {
+      "base": "parduotuvė „Threads“"
+    },
+    "mh:pair:dedab7af1060e324e9ca": {
+      "base": "parduotuvė „Threads“"
+    },
+    "mh:pair:39abaa45ccb32d6b813f": {
+      "base": "ketvirtadienis"
+    },
+    "mh:pair:4ba436797dcf30454b1c": {
+      "base": "ketvirtadienis"
+    },
+    "mh:pair:7eec06fd7e1e347591f6": {
+      "base": "Torontas"
+    },
+    "mh:pair:b34d634275d8476bd59c": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:d6ab252b9b2c67163d97": {
+      "base": "antradienis"
+    },
+    "mh:pair:94d36c949338615cf679": {
+      "base": "antradienis"
+    },
+    "mh:pair:19c64fc4a03622b8224a": {
+      "base": "antradienis"
+    },
+    "mh:pair:f1f0c53bdf7528f8210d": {
+      "base": "Turkija"
+    },
+    "mh:pair:b3575190e3f28500cfe2": {
+      "base": "Turkija"
+    },
+    "mh:pair:c1705f67f6a6f1578d89": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:4ac15b7c37c6ab9c4a01": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:1df217682b84522940e4": {
+      "base": "Ukraina"
+    },
+    "mh:pair:afba5be1c6ca4a915b9f": {
+      "base": "Ukraina"
+    },
+    "mh:pair:aad5db8082b50ab7d5be": {
+      "base": "daržovės"
+    },
+    "mh:pair:51f00ba8960184e16864": {
+      "base": "daržovės"
+    },
+    "mh:pair:1928d0cc966b8ce3a420": {
+      "base": "Vilnius"
+    },
+    "mh:pair:f09a9d68a57292b6f3ee": {
+      "base": "Vilnius"
+    },
+    "mh:pair:8375df7bc8fd83777b92": {
+      "base": "Varšuva"
+    },
+    "mh:pair:e4b5fe9954ffa073f083": {
+      "base": "Vašingtonas"
+    },
+    "mh:pair:d9908660c37f0e22d7a4": {
+      "base": "vanduo"
+    },
+    "mh:pair:72879f57d2375abdb9c9": {
+      "base": "vanduo"
+    },
+    "mh:pair:f6b565aa72ee0fdcd9da": {
+      "base": "vanduo"
+    },
+    "mh:pair:082a221bfb527a6f6e0e": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:6bda5f348c498e93f06c": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:c75a312ece82cf2aca60": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:3e719709710673bcadf7": {
+      "base": "vynas"
+    },
+    "mh:pair:4ac5d1cf56dc5b75a3ab": {
+      "base": "vynas"
+    },
+    "mh:pair:8d17685a234421fe57c5": {
+      "base": "jogurtas"
+    },
+    "mh:pair:6d50f2cccde020584570": {
+      "base": "jogurtas"
+    },
+    "mh:pair:08f6f930bab2ee1e36da": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:f525323c73358c9f9718": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:aa1ced60b671a894c198": {
+      "base": "buhalterė"
+    },
+    "mh:pair:e318e91af5149ae27538": {
+      "base": "paracetamolis"
+    },
+    "mh:pair:92b4e504144ed9e28a00": {
+      "base": "paracetamolis"
+    },
+    "mh:pair:846a4725632c2d294615": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:7026787b34c17dd63c89": {
+      "base": "suaugusysis"
+    },
+    "mh:pair:f2d1ea364230b1522dec": {
+      "base": "suaugusieji"
+    },
+    "mh:pair:bca4cb84ec8cc5888d0f": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:26b97f311287d51b9e0f": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:4063e9ef937b7873d660": {
+      "base": "oro uostas"
+    },
+    "mh:pair:e6b9125f2560904c9e04": {
+      "base": "alergijos"
+    },
+    "mh:pair:457d7b8358b4928ed414": {
+      "base": "alergijos"
+    },
+    "mh:pair:f4e1b0b4b127c6627705": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:19397831f76f92faaa69": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:4fa010c56984b732463e": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:c8bef39410fa1f22bdfe": {
+      "base": "vaistas nuo rėmens"
+    },
+    "mh:pair:c233e8df289585efe35b": {
+      "base": "vaistas nuo rėmens"
+    },
+    "mh:pair:f52fc7c2801241563ee0": {
+      "base": "programėlė"
+    },
+    "mh:pair:7c95b7f0c5665a83f3eb": {
+      "base": "programėlė"
+    },
+    "mh:pair:7ed0e713ca5133087611": {
+      "base": "programėlė"
+    },
+    "mh:pair:708d2c6ed369525cf07d": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:fa71e2a7042e30844b74": {
+      "base": "programėlė"
+    },
+    "mh:pair:4fba374a8e49ce41445d": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:d00fd26c0efe1bd9d233": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:3ff8c8c2ce07954d5a10": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:311753e1e2523879c5a3": {
+      "base": "teta"
+    },
+    "mh:pair:e1160ecceec0354774f5": {
+      "base": "kuprinė"
+    },
+    "mh:pair:4cc874e1b0649861b41e": {
+      "base": "kuprinė"
+    },
+    "mh:pair:52d9aafb3ce8810f8c98": {
+      "base": "kuprinė"
+    },
+    "mh:pair:2cab887afb96b9175207": {
+      "base": "šoninė"
+    },
+    "mh:pair:3618bdc32d6f3f109d25": {
+      "base": "šoninė"
+    },
+    "mh:pair:6d95cc894bbc63f0f2b1": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:d4a8edf9254a10b85ce4": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:d1293a8e9ab5c0cb7b0c": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:8e180a1b2c7acfc7d77d": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:da7c051aefe2b7f44526": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:4191698ef1f4d5b630b3": {
+      "base": "rankinė"
+    },
+    "mh:pair:aac419ba31c48472de51": {
+      "base": "rankinė"
+    },
+    "mh:pair:844353c554545dd2c64e": {
+      "base": "riestainis"
+    },
+    "mh:pair:3aeed1e55904e5397761": {
+      "base": "riestainis"
+    },
+    "mh:pair:acffb866e27b0e0dd6f9": {
+      "base": "kepykla"
+    },
+    "mh:pair:5b9a979f10af83607b3d": {
+      "base": "kepykla"
+    },
+    "mh:pair:8b1b7fc7373e4645dbed": {
+      "base": "kepimas"
+    },
+    "mh:pair:d92bb31e5c1d3c174af2": {
+      "base": "bankas"
+    },
+    "mh:pair:e7ac258026ad2f07118d": {
+      "base": "bankas"
+    },
+    "mh:pair:b1e70afb920fbc21b527": {
+      "base": "bankas"
+    },
+    "mh:pair:2e17eb4b6b833de5e6e2": {
+      "base": "bankas"
+    },
+    "mh:pair:1f73e98e5ed1d3d5ff35": {
+      "base": "bankas"
+    },
+    "mh:pair:76fcbd9b258b4a69f539": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:5f825e546e6a30e99e40": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:6bc470fbc28068f7313c": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:5c48f94da95dd6dd2131": {
+      "base": "krepšinis"
+    },
+    "mh:pair:19a3f0681233a1a3467a": {
+      "base": "krepšinis"
+    },
+    "mh:pair:b213101cb732108c9b49": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:963f2f88a1c2677823dc": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:4ccae94bdd47265bec3e": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:b0edfd369944c598ab4c": {
+      "base": "alus"
+    },
+    "mh:pair:9675b5b6379dbcb425e1": {
+      "base": "alus"
+    },
+    "mh:pair:ba70f46de956ad1b22ef": {
+      "base": "suoliukas"
+    },
+    "mh:pair:cf433505433740764701": {
+      "base": "didelis"
+    },
+    "mh:pair:f4d6221aded80cf0931a": {
+      "base": "didelis"
+    },
+    "mh:pair:f3208ddb0f876a6fd719": {
+      "base": "didelis"
+    },
+    "mh:pair:d09d30bf4467b9935570": {
+      "base": "dviratis"
+    },
+    "mh:pair:63f60f6b2e6df5da2741": {
+      "base": "dviratis"
+    },
+    "mh:pair:6935932adcf0176514c0": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:279e250709c2e0db28a3": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:58b66134b8e5a68db663": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:fa9f0665b5361b5b66c6": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:cdf6aad42b5e327c708a": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:e439656dbeaac389a9f2": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:39938a3f33e8f559aec5": {
+      "base": "mėlynas"
+    },
+    "mh:pair:4257136d3946d622b109": {
+      "base": "mėlynas"
+    },
+    "mh:pair:9b6ffefb26aa263b0972": {
+      "base": "bliuzas"
+    },
+    "mh:pair:147c3cbf248eb2b753a6": {
+      "base": "bliuzas"
+    },
+    "mh:pair:a138e1b8ae15982b3580": {
+      "base": "valtis"
+    },
+    "mh:pair:b00b956a0ca2ee4ee5e3": {
+      "base": "valtis"
+    },
+    "mh:pair:258b82a2d87368c27d40": {
+      "base": "valtis"
+    },
+    "mh:pair:7cfc2d31f4e931a05674": {
+      "base": "knyga"
+    },
+    "mh:pair:53775c2e5a746e6c6451": {
+      "base": "knyga"
+    },
+    "mh:pair:e0335783041824211ac6": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:3c2757b35b64493e57c3": {
+      "base": "duona"
+    },
+    "mh:pair:65af271c421ce80aa7e8": {
+      "base": "duona"
+    },
+    "mh:pair:3eaea0262500f5218921": {
+      "base": "pusryčiai"
+    },
+    "mh:pair:0896cf03e076d6a95c17": {
+      "base": "pusryčiai"
+    },
+    "mh:pair:8e114a2dd9509a3d3bde": {
+      "base": "pusryčiai"
+    },
+    "mh:pair:5f3b64e87b0c06248f0b": {
+      "base": "brolis"
+    },
+    "mh:pair:246127739818c76f5c15": {
+      "base": "rudas"
+    },
+    "mh:pair:72e071e5cc7b45d47cb8": {
+      "base": "brusketa"
+    },
+    "mh:pair:7618b3acaff9995914a8": {
+      "base": "kibiras"
+    },
+    "mh:pair:64c4d1a25cce0947fe20": {
+      "base": "biudžetas"
+    },
+    "mh:pair:898d3b7e98c4b3405ac3": {
+      "base": "biudžetas"
+    },
+    "mh:pair:417aeea57fa79735c146": {
+      "base": "biudžetas"
+    },
+    "mh:pair:b499b9da202b1afbc9fd": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:89cd8a581f915633d418": {
+      "base": "mėsainis"
+    },
+    "mh:pair:0d6f9ee9c07726134ec6": {
+      "base": "mėsainis"
+    },
+    "mh:pair:1c5ec4bbd916643e17ff": {
+      "base": "mėsainiai"
+    },
+    "mh:pair:db6231f1f7d37eebf730": {
+      "base": "mėsainiai"
+    },
+    "mh:pair:fe375c1116a58a423b7b": {
+      "base": "autobusas"
+    },
+    "mh:pair:acdcbc56f9e09269eb2f": {
+      "base": "autobusas"
+    },
+    "mh:pair:aafbd5ad2a6209799d3f": {
+      "base": "autobusas"
+    },
+    "mh:pair:d88fc4da900c2b3c6111": {
+      "base": "autobusas"
+    },
+    "mh:pair:7aea0d57888c109b371e": {
+      "base": "verslas"
+    },
+    "mh:pair:cca0e4d8266e648207a1": {
+      "base": "verslas"
+    },
+    "mh:pair:f021d323f2134c4bcb46": {
+      "base": "sviestas"
+    },
+    "mh:pair:636520421e12efec2987": {
+      "base": "sviestas"
+    },
+    "mh:pair:efa5e534509fc956f832": {
+      "base": "kavinė"
+    },
+    "mh:pair:2b17c87a8aad02c1b201": {
+      "base": "kavinė"
+    },
+    "mh:pair:8cec83d86619465eaa81": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:a3fea77deef172b92a8d": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:b93860792670b4afc7df": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:206ffa13275c47c5be0c": {
+      "base": "ramiai"
+    },
+    "mh:pair:802040904aca44cf9532": {
+      "base": "ramybė"
+    },
+    "mh:pair:65962b3d77f505759f6b": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:b7af6b2121fd3c5f6118": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:4b29ecff6e7efb37fe69": {
+      "base": "stovyklavimas"
+    },
+    "mh:pair:19a65a765571d3981c6a": {
+      "base": "saldainis"
+    },
+    "mh:pair:eac2b9d155800831e720": {
+      "base": "saldainis"
+    },
+    "mh:pair:2e51b61805cb5b8b155f": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:94a655fdd4b11d71e44b": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:962dcaff44506f344c91": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:dce2ba912318f133ab4a": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:99bc0d13b31f08dadd3e": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:29983603289aba02f206": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:f25e373e87db3fc4b5f9": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:993663966ade535d18ef": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:864fba2aa46e45f5ed54": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:15aa1fabcb432c6a7cc5": {
+      "base": "kortelės"
+    },
+    "mh:pair:984fb83c6be2aaa48aa4": {
+      "base": "dailidė"
+    },
+    "mh:pair:380ce03068c9aabdcec9": {
+      "base": "grynieji"
+    },
+    "mh:pair:ca71f626a6d37da5db55": {
+      "base": "grynieji"
+    },
+    "mh:pair:1d542e75732ceaa0ea56": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:6d5da0bbc9e650de8475": {
+      "base": "salieras"
+    },
+    "mh:pair:a6a82366c787388eba03": {
+      "base": "salieras"
+    },
+    "mh:pair:02f2fe7fcdc0039f0ac1": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:9164895252e35804d49f": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:18c2b60a6c97670c9029": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:44dca3186827e295f89b": {
+      "base": "patikra"
+    },
+    "mh:pair:7d4e9e8af27570e91974": {
+      "base": "patikra"
+    },
+    "mh:pair:47001b77200df4ed4785": {
+      "base": "sūris"
+    },
+    "mh:pair:3da387428093069e7411": {
+      "base": "sūris"
+    },
+    "mh:pair:310ba0e9a5512220178a": {
+      "base": "sūris"
+    },
+    "mh:pair:14a210f4f3ce3379fc4a": {
+      "base": "sūrio pyragas"
+    },
+    "mh:pair:85323883dd791ef1b32d": {
+      "base": "sūrio pyragas"
+    },
+    "mh:pair:73c7117a4b2d294c96d5": {
+      "base": "virėjas"
+    },
+    "mh:pair:d1457c5459ca03dc7a13": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:a3e2c0906f0b5c93cd0a": {
+      "base": "šachmatai"
+    },
+    "mh:pair:4129add076000f6f6f66": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:88d38a921c0d51d25179": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:c1bcfe3c0dea64b3c579": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:b06326c26e10a67c0ef6": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:5907afc669f1f871cb57": {
+      "base": "vaikas"
+    },
+    "mh:pair:ed4c02b1f78b12b9cefc": {
+      "base": "vaikas"
+    },
+    "mh:pair:d5b18d16e2dd7ffc2c33": {
+      "base": "vaikai"
+    },
+    "mh:pair:64a1f52f62fc2dbf58fe": {
+      "base": "laiškiniai česnakai"
+    },
+    "mh:pair:bb67199c2ec2aca3d71b": {
+      "base": "laiškiniai česnakai"
+    },
+    "mh:pair:be640ed7dc632a4d668d": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:20928e0d3410bef6b837": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:d199d40cff6c92c63db4": {
+      "base": "šokoladas"
+    },
+    "mh:pair:b232dbf35f4de6d886a7": {
+      "base": "šokoladas"
+    },
+    "mh:pair:99a2c9615f1d6c1033b1": {
+      "base": "saldainiai"
+    },
+    "mh:pair:bdeba0f960bba8260adb": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:b6a9ad5c4ad9df06d3ef": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:78011c9ffeb17e9fbe00": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:3f91ede25cd656b97dba": {
+      "base": "klasikinė muzika"
+    },
+    "mh:pair:f163a7e36c1e402201b0": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:90e959e56378ffeaa3f4": {
+      "base": "dantų valymas"
+    },
+    "mh:pair:facf2abd0ccb07cc22c5": {
+      "base": "dantų valymas"
+    },
+    "mh:pair:428ad4bbf1007fa1dd0b": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:bff849291d1369f45767": {
+      "base": "laikrodis"
+    },
+    "mh:pair:5b055c99fcbe5739a8b1": {
+      "base": "drabužiai"
+    },
+    "mh:pair:06567ee9bf776dfd3f3c": {
+      "base": "drabužiai"
+    },
+    "mh:pair:1599041afc5c1c156e7c": {
+      "base": "paltas"
+    },
+    "mh:pair:5c81371f957dd871c90d": {
+      "base": "paltas"
+    },
+    "mh:pair:02c5c4628736b8e05794": {
+      "base": "paltas"
+    },
+    "mh:pair:de237430787c900dd340": {
+      "base": "paltai"
+    },
+    "mh:pair:9f247013e136bb61e593": {
+      "base": "paltai"
+    },
+    "mh:pair:3817eafd67eec3e9c385": {
+      "base": "kokteilis"
+    },
+    "mh:pair:1129e4865ab0a04f9eda": {
+      "base": "kodas"
+    },
+    "mh:pair:649b703373ef36747928": {
+      "base": "kodas"
+    },
+    "mh:pair:8f9005bae015e2cb7340": {
+      "base": "kodas"
+    },
+    "mh:pair:f745674c31baa7eb129f": {
+      "base": "kava"
+    },
+    "mh:pair:b708a18da1611b43509e": {
+      "base": "kava"
+    },
+    "mh:pair:f67f4c1b6dd10bc8f782": {
+      "base": "kava"
+    },
+    "mh:pair:33d80bd120ec55988596": {
+      "base": "kola"
+    },
+    "mh:pair:16a35a19578004d99a09": {
+      "base": "peršalimas"
+    },
+    "mh:pair:e4f02d20db2d734eed74": {
+      "base": "peršalimas"
+    },
+    "mh:pair:c1114ff20f76394c8253": {
+      "base": "spalva"
+    },
+    "mh:pair:56bc531df9727a718050": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:e5d44113d5642abae531": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:00c2e10ab6e0a9649ce1": {
+      "base": "statyba"
+    },
+    "mh:pair:fd11f6ce4b5a8a0f2a6e": {
+      "base": "sutartis"
+    },
+    "mh:pair:c9889bd8aa7396154da8": {
+      "base": "sutartis"
+    },
+    "mh:pair:0f859de2dc8151b44ec8": {
+      "base": "sutartis"
+    },
+    "mh:pair:6c6366ccba70c9e4dc30": {
+      "base": "sausainis"
+    },
+    "mh:pair:4419c2efdae34fd99064": {
+      "base": "sausainis"
+    },
+    "mh:pair:611038b3f483e1321161": {
+      "base": "sausainiai"
+    },
+    "mh:pair:466779c439e66a926ff9": {
+      "base": "sausainiai"
+    },
+    "mh:pair:8949c7756086a037af49": {
+      "base": "maisto gaminimas"
+    },
+    "mh:pair:ecb9af0f9ad03fdb7501": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:16708b3387ddc1cd0a90": {
+      "base": "kamščiatraukis"
+    },
+    "mh:pair:d0f22ddcdf6f4c2ba98b": {
+      "base": "kosulys"
+    },
+    "mh:pair:d6e4b70009a43ed8963e": {
+      "base": "kosulys"
+    },
+    "mh:pair:34415be71f4f520a468a": {
+      "base": "kantri muzika"
+    },
+    "mh:pair:0c852ed9ca40b283ed49": {
+      "base": "kantri muzika"
+    },
+    "mh:pair:5459318765d119124c29": {
+      "base": "pusbrolis"
+    },
+    "mh:pair:f05c65cfd8f9a734e1c9": {
+      "base": "grietinėlė"
+    },
+    "mh:pair:8fbe87fd3820cf334078": {
+      "base": "grietinėlė"
+    },
+    "mh:pair:26ff3bd72b34833dd3a2": {
+      "base": "kruasanas"
+    },
+    "mh:pair:bd2c8c3e440f794a5482": {
+      "base": "kruasanas"
+    },
+    "mh:pair:d812c19538a6f6ac9976": {
+      "base": "kruasanai"
+    },
+    "mh:pair:3bd506c88dd001ac54de": {
+      "base": "važinėjimas dviračiu"
+    },
+    "mh:pair:c5160f29681e1b0473ea": {
+      "base": "tėtis"
+    },
+    "mh:pair:2a69ce02c130c59fbc74": {
+      "base": "šokiai"
+    },
+    "mh:pair:484262512ec8002689de": {
+      "base": "dukra"
+    },
+    "mh:pair:9f0bcfaf1a44240801cb": {
+      "base": "kava be kofeino"
+    },
+    "mh:pair:c3aba6790017db187c54": {
+      "base": "kava be kofeino"
+    },
+    "mh:pair:ceb783bc12a82f205b97": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:abf3a79b03d0eb748a9a": {
+      "base": "odontologas"
+    },
+    "mh:pair:81904c9e4edc332bb48f": {
+      "base": "dizainas"
+    },
+    "mh:pair:f4f92a0973a1e53385a7": {
+      "base": "dizainas"
+    },
+    "mh:pair:904ab98a6ace3edf6637": {
+      "base": "dizainas"
+    },
+    "mh:pair:e5b546113c7df59c85e1": {
+      "base": "dizainerė"
+    },
+    "mh:pair:95a61fcfea1ced20bb96": {
+      "base": "desertas"
+    },
+    "mh:pair:009b3716bfa2b25c2a50": {
+      "base": "desertas"
+    },
+    "mh:pair:7f8a3a4bfba13121360f": {
+      "base": "krapas"
+    },
+    "mh:pair:9f988d59165ae0cac4c0": {
+      "base": "krapas"
+    },
+    "mh:pair:d5f4a4a788168ac4b2e4": {
+      "base": "gydytojas"
+    },
+    "mh:pair:aff793793c3dc182b31b": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:b9c97c96ac0f07cf65a4": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:76f414bcb3830b4f89b4": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:cef652ea084a57c230e9": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:f6252293521c8e0f9d17": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:a612683ae5e932713b04": {
+      "base": "centre"
+    },
+    "mh:pair:72a5b55f1f6304bd9169": {
+      "base": "centras"
+    },
+    "mh:pair:93db30b5ab1a0692ea2a": {
+      "base": "piešimas"
+    },
+    "mh:pair:78fabcdb0b382f560bd8": {
+      "base": "suknelė"
+    },
+    "mh:pair:8250e0176812680c1c16": {
+      "base": "suknelė"
+    },
+    "mh:pair:97b184d7af2927bc8409": {
+      "base": "suknelės"
+    },
+    "mh:pair:9c42a168e3a61ff19aae": {
+      "base": "suknelės"
+    },
+    "mh:pair:dadabadd460df497ee42": {
+      "base": "gręžtuvas"
+    },
+    "mh:pair:9525f34138aa55e4ab99": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:cce6a06b2264f6816f77": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:e3efdf3bdf2390c84237": {
+      "base": "vairuotojas"
+    },
+    "mh:pair:9a2ea6102e83a44a554c": {
+      "base": "ausies skausmas"
+    },
+    "mh:pair:1cb401150e8071e0be17": {
+      "base": "ekonomika"
+    },
+    "mh:pair:0fd90ecb99b2e1b8aced": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:243fc98b941f6bb18dab": {
+      "base": "kiaušiniai"
+    },
+    "mh:pair:a7a7a65aab03d0e73b29": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:c2dda570027291bf70c0": {
+      "base": "elektrikas"
+    },
+    "mh:pair:a1f0ada471971da32403": {
+      "base": "elektra"
+    },
+    "mh:pair:a6e7e8ca453affbb04dd": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:0262d7d04b744828049f": {
+      "base": "elipsinis treniruoklis"
+    },
+    "mh:pair:731c8ea161ca9c7bde2a": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:3c1575a6c26e4b58dae4": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:57248b0ba71f3b6c2e4e": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:a64adc0c306e16f5b899": {
+      "base": "inžinierė"
+    },
+    "mh:pair:86e0e398f3c39b215e82": {
+      "base": "anglų kalba"
+    },
+    "mh:pair:fe861f7dd0c623852990": {
+      "base": "įėjimas"
+    },
+    "mh:pair:ee3623af0345db8c441e": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:6ced3d549b5ec01eeedf": {
+      "base": "espresas"
+    },
+    "mh:pair:f25edf9e79e696d4ef54": {
+      "base": "espresas"
+    },
+    "mh:pair:bdf47b2d3131f4ebe86a": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:c4f35284e3d4f970db3c": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:89a442c37680cfa70794": {
+      "base": "šeima"
+    },
+    "mh:pair:ff287e76f81df5f7d391": {
+      "base": "šeima"
+    },
+    "mh:pair:166492b6ef8f7bb2ae49": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:ee90ecbea8f4f99ab67b": {
+      "base": "karščiavimas"
+    },
+    "mh:pair:259cdc5307f1251e80b9": {
+      "base": "karščiavimas"
+    },
+    "mh:pair:d5a4a637c853ec8b908a": {
+      "base": "ugniagesė"
+    },
+    "mh:pair:b317d368507663d3d1b0": {
+      "base": "žvejyba"
+    },
+    "mh:pair:756c8658b3817bb9b414": {
+      "base": "sportas"
+    },
+    "mh:pair:157a8e6a47f903441e3f": {
+      "base": "žibintuvėlis"
+    },
+    "mh:pair:048e0d71abba2e5c5e91": {
+      "base": "gėlės"
+    },
+    "mh:pair:590ba00c4c7a7533c9fa": {
+      "base": "gėlės"
+    },
+    "mh:pair:b2a09367881c874af538": {
+      "base": "gripas"
+    },
+    "mh:pair:78740df727d213a7ef97": {
+      "base": "folkas"
+    },
+    "mh:pair:c255658836e9f46eeedb": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:c1e0d1c9a04ca8e3f5bd": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:fc4ce350da969b17a3a1": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:ae694d4334300c733fc5": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:9c1c717d9e20c181834c": {
+      "base": "fontanas"
+    },
+    "mh:pair:cff5a311595f19403344": {
+      "base": "fontanas"
+    },
+    "mh:pair:09b98b864e3fd813ff28": {
+      "base": "penktadienis"
+    },
+    "mh:pair:8ee153222944d8166a10": {
+      "base": "penktadienis"
+    },
+    "mh:pair:a6c3fb294c5b93095634": {
+      "base": "šaldytuvas"
+    },
+    "mh:pair:1012ec3b30bbcac1ac4b": {
+      "base": "šaldytuvas"
+    },
+    "mh:pair:df1528b60fd23daf06dc": {
+      "base": "šaldytuvas"
+    },
+    "mh:pair:609be27c76602f30ef0e": {
+      "base": "šaldytuvas"
+    },
+    "mh:pair:85e4d29a32e1a4567dc9": {
+      "base": "draugas"
+    },
+    "mh:pair:a8803e436d8a9b4cb342": {
+      "base": "draugas"
+    },
+    "mh:pair:a22c4ee5547c3c40d54d": {
+      "base": "draugas"
+    },
+    "mh:pair:34cc7d4d218a5ef524df": {
+      "base": "draugas"
+    },
+    "mh:pair:2fe559d7ddaaee1af73e": {
+      "base": "draugiškas"
+    },
+    "mh:pair:11bf5c8b8d7c2804bbde": {
+      "base": "draugai"
+    },
+    "mh:pair:0456f28c277e330ae728": {
+      "base": "draugai"
+    },
+    "mh:pair:1c59094538bd70daa601": {
+      "base": "draugai"
+    },
+    "mh:pair:9e6e5a5c25eec46da774": {
+      "base": "draugai"
+    },
+    "mh:pair:7df363d304e15eb19619": {
+      "base": "bulvytės"
+    },
+    "mh:pair:f3132aec2aa214391016": {
+      "base": "bulvytės"
+    },
+    "mh:pair:ed6d989bca9a94f23b2c": {
+      "base": "bulvytės"
+    },
+    "mh:pair:5bc30bf585d30181032e": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:d09bb15632eda9ca683c": {
+      "base": "sodininkystė"
+    },
+    "mh:pair:1c4da48a6609ba2c6330": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:6a23e4feb0bcc88c2509": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:6e755b5abbf0895a90b8": {
+      "base": "česnakas"
+    },
+    "mh:pair:171c0f4dbd74854d4de2": {
+      "base": "česnakas"
+    },
+    "mh:pair:a64b0878a026edb80fdc": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:7b071e94bc5477252326": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:07b43cb400a25daa15f0": {
+      "base": "ledai"
+    },
+    "mh:pair:88c71028d7615b39e3c1": {
+      "base": "ledai"
+    },
+    "mh:pair:cc09f1d33e85ae30a2ee": {
+      "base": "dovanos"
+    },
+    "mh:pair:cf7e85fad3851ec12382": {
+      "base": "dovanos"
+    },
+    "mh:pair:2674be240575b9ee85cf": {
+      "base": "golfas"
+    },
+    "mh:pair:c3e090320383118b566d": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:cd03099ffcf147949ba8": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:66a57a0e1916c6947829": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:6f20ecb7137e066f0f1d": {
+      "base": "anūkai"
+    },
+    "mh:pair:efe3aa741899ab8bf047": {
+      "base": "žalias"
+    },
+    "mh:pair:3b1d8d4730309bb66456": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:db8815da140d1ce32b8a": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:42e4c7af2c07930ee5bd": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:ef3030f52c4ffb77baf6": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:906957470ab9bb2c9089": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:b52a5994e92d1aa7c429": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:7f0517ae3829e97a21d3": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:cf589ae7a60a79477e62": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:483cc9a88b3238313a95": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:d6ce85f0001b54635588": {
+      "base": "plaktukas"
+    },
+    "mh:pair:232f3d748cbb2a7067b0": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:514c11d0eea1071a5ae8": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:60595725d6e4a12f6ff9": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "jis"
+    },
+    "mh:pair:18ca94d812c0e7063a4c": {
+      "base": "galvos skausmas"
+    },
+    "mh:pair:d8c7be6a627dcee9290d": {
+      "base": "galvos skausmas"
+    },
+    "mh:pair:be98654bfa35a21534c7": {
+      "base": "šildymas"
+    },
+    "mh:pair:77719002b3bc808c3cba": {
+      "base": "šildymas"
+    },
+    "mh:pair:c9c834bbf3597b879b8e": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "ji"
+    },
+    "mh:pair:63299f1ef634ceb066c9": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "ji"
+    },
+    "mh:pair:b7483bf784c683cd872a": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "ji"
+    },
+    "mh:pair:7cc68a1e4aed8950afa5": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "ji"
+    },
+    "mh:pair:c89c0197d315114a2e3c": {
+      "base": "žygis"
+    },
+    "mh:pair:56c6f38dd918cf7e7f40": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "jis"
+    },
+    "mh:pair:8a1ac3a5fe57ea93750c": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "jis"
+    },
+    "mh:pair:9b17ae8e17886df024b5": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "jis"
+    },
+    "mh:pair:90cc2bd937bbadc1b459": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:107ff25110c56efa019b": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:3e6098b163e43a996a50": {
+      "base": "atvirumas"
+    },
+    "mh:pair:7087b3c223260e5cd828": {
+      "base": "medus"
+    },
+    "mh:pair:1966902ecf15a4f350db": {
+      "base": "medus"
+    },
+    "mh:pair:14406618fc45e02e2589": {
+      "base": "medus"
+    },
+    "mh:pair:928c724c085c7d38c9d7": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:c6da66e81eb20ab4bdad": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:8454a0718c4fac46fe57": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:b881b2868c6138796310": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:9ef82d15e2b9241b0602": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:5213d1e5813e966132e8": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:0ff663473611a064a876": {
+      "base": "viešbutis"
+    },
+    "mh:pair:dc7d204c93555b77d1f4": {
+      "base": "viešbutis"
+    },
+    "mh:pair:be4df0ae0b87480820ce": {
+      "base": "viešbutis"
+    },
+    "mh:pair:e6b56f8003fc566d1d70": {
+      "base": "viešbutis"
+    },
+    "mh:pair:eb9d06eb59d2bfc4583a": {
+      "base": "ibuprofenas"
+    },
+    "mh:pair:9dc26b66df3bd84378ae": {
+      "base": "ibuprofenas"
+    },
+    "mh:pair:ded37a9deb95cfd172f2": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:03bc36871958a577fb6f": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:ae7b2e11977a58e9ba54": {
+      "base": "ledinis"
+    },
+    "mh:pair:50110db41af2703643ce": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:67d44b67cf2582881211": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:863b7f5b18c4bb036424": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:b6c942bcdb546e9b2ca7": {
+      "base": "internetas"
+    },
+    "mh:pair:2b340996aaeada97c1e4": {
+      "base": "internetas"
+    },
+    "mh:pair:b971d66f2745129a3346": {
+      "base": "internetas"
+    },
+    "mh:pair:19fc21122971c5a9b5ee": {
+      "base": "sąskaitos"
+    },
+    "mh:pair:fc8c9217f5b7d8c4ea0a": {
+      "base": "sąskaitos"
+    },
+    "mh:pair:1f3a097f483ad086d1f1": {
+      "base": "sąskaitos"
+    },
+    "mh:pair:f02ca41374acad82c37a": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:4849e5be641e9998589c": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:c6fe4a032825a95fedd2": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:d706230307d45ff2f7f6": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:62f929fc151e0a797889": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:4047a4583fb8f406fc59": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:f6af61c62c3f28e2813e": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:02fbc05eadb9533a1572": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:4a8b6059e42adff44853": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:1f1729179cadff6152eb": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:aa3e32d9b5fee9b5c938": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:053a55641525e24dd668": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:e0331310ff32c85cec13": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:58bcad4fd8950710dc7d": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:02d58b2a14636504a04a": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:1cd1d0beb3eab3238f19": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:c4a4330727f02b347296": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:d542bb3004556ac67fa1": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:f74381af47ea6ca52b83": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:80ab62967626fd145267": {
+      "base": "striukė"
+    },
+    "mh:pair:bd1a3e4c3b09ec65e94d": {
+      "base": "striukė"
+    },
+    "mh:pair:ee7613705cbe1c6e677b": {
+      "base": "striukės"
+    },
+    "mh:pair:423cc839ba7c23dc24ed": {
+      "base": "striukės"
+    },
+    "mh:pair:65ff0306afe1b4b339cc": {
+      "base": "džiazas"
+    },
+    "mh:pair:f4bf89256aa0654cd9fe": {
+      "base": "džiazas"
+    },
+    "mh:pair:d52fadf28e6968cc97c2": {
+      "base": "džinsai"
+    },
+    "mh:pair:15f69b16fcfb05bd9365": {
+      "base": "džinsai"
+    },
+    "mh:pair:362759f86613e786fac7": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:09ba4b8e6ad32e5772d9": {
+      "base": "sultys"
+    },
+    "mh:pair:aa993f2fc1df4852eb89": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:1cbd52cdc4829d3b1013": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:c84975b433a82cc6a079": {
+      "base": "raktai"
+    },
+    "mh:pair:c49458a3f794cd139a71": {
+      "base": "raktai"
+    },
+    "mh:pair:693e4a04858dcb0f773c": {
+      "base": "raktai"
+    },
+    "mh:pair:f490ff88c12f5cdd8412": {
+      "base": "vaikai"
+    },
+    "mh:pair:8c7a670e12c72fada212": {
+      "base": "vaikai"
+    },
+    "mh:pair:1532667e4b0083b84410": {
+      "base": "vaikai"
+    },
+    "mh:pair:cb072217b3e220fcb1b3": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:12015936940e144abc11": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:7a580dc1d4a008c55b68": {
+      "base": "mezgimas"
+    },
+    "mh:pair:10f71a3d755ba082564c": {
+      "base": "kopėčios"
+    },
+    "mh:pair:a46efbc9ef35f7738691": {
+      "base": "L dydis"
+    },
+    "mh:pair:f2398a112f56465e8aec": {
+      "base": "L dydis"
+    },
+    "mh:pair:50522ca29287ac33924e": {
+      "base": "didelis"
+    },
+    "mh:pair:963d65423ecf813e7885": {
+      "base": "didelis"
+    },
+    "mh:pair:538ddb4e3ad2768c9ffd": {
+      "base": "lazanija"
+    },
+    "mh:pair:a3e010e2bbe1662017f7": {
+      "base": "lazanija"
+    },
+    "mh:pair:dc56e05d6cbec479d89e": {
+      "base": "latė"
+    },
+    "mh:pair:fc8daa474bcce73446fd": {
+      "base": "latė"
+    },
+    "mh:pair:cf00fc78a3c9dca6bdcd": {
+      "base": "latės"
+    },
+    "mh:pair:27fa9a56e0becd224275": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:2e401a2c2aa062e9d599": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:df8c603def799781c39f": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:f13375c03344fb7e789b": {
+      "base": "lyderystė"
+    },
+    "mh:pair:b41ceb53431a797b6871": {
+      "base": "lyderystė"
+    },
+    "mh:pair:a74020f7a1a58d871b26": {
+      "base": "lapas"
+    },
+    "mh:pair:2fb683aeccafba3c0bee": {
+      "base": "lapas"
+    },
+    "mh:pair:c6b9a4bbb55acb31719c": {
+      "base": "nuomos sutartis"
+    },
+    "mh:pair:d06ccba7aac485e2a3cd": {
+      "base": "nuomos sutartis"
+    },
+    "mh:pair:3369be401f7ee15bcf45": {
+      "base": "nuomos sutartis"
+    },
+    "mh:pair:283e9b0f941b60155fa7": {
+      "base": "kairė"
+    },
+    "mh:pair:f372ac490d30d65059c5": {
+      "base": "kairė"
+    },
+    "mh:pair:6828ed6aca9a70236c45": {
+      "base": "citrina"
+    },
+    "mh:pair:b6b08d47de95892f765c": {
+      "base": "citrina"
+    },
+    "mh:pair:2e330eab4704626e6eb0": {
+      "base": "limonadas"
+    },
+    "mh:pair:36a060fdd1dbe76e7be2": {
+      "base": "limonadas"
+    },
+    "mh:pair:b65b5840cee11003d3b1": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:aa120756978827b8733b": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:811fd678eabf3419681c": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:442941dbb35db83664f8": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:904cfa93d9bcc6cc86f0": {
+      "base": "švyturys"
+    },
+    "mh:pair:0833cf5fad8a35a00474": {
+      "base": "švyturys"
+    },
+    "mh:pair:b7008b568637ebdb28b9": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:f44c96c1f3023f82bf81": {
+      "base": "logistika"
+    },
+    "mh:pair:52055dfce7d1561f3c24": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:319930abc407bf29bbb8": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:80f6caa84dc90af0b92e": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:dae6a3397c0fce4e0e46": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:88310fac9237777c971e": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:47feeca13ffa74a07d85": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:214761b02da30ec67cd8": {
+      "base": "vadovas"
+    },
+    "mh:pair:9caffff03dd53577b647": {
+      "base": "vadovė"
+    },
+    "mh:pair:11157a8f9eda3c013fcd": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:813395d06593730ecc4d": {
+      "base": "žemėlapis"
+    },
+    "mh:pair:e54f0128aaa963225638": {
+      "base": "žemėlapis"
+    },
+    "mh:pair:9ab971a7c9bfec6a6edf": {
+      "base": "žemėlapis"
+    },
+    "mh:pair:4a4a61491263da4d474a": {
+      "base": "turgus"
+    },
+    "mh:pair:b48da0ce5149c2b59699": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:af6df8b37abaff83131d": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:1550c51fbbff2bf188c6": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:ca8ec5eb77033cb5f223": {
+      "base": "rinkodara"
+    },
+    "mh:pair:1df14876adec75b82bf4": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "aš"
+    },
+    "mh:pair:7ebaa1781e6420bacf0f": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "aš"
+    },
+    "mh:pair:fd5c5dbc433e26e2b09d": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "aš"
+    },
+    "mh:pair:27f36e17527560c9454d": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "aš"
+    },
+    "mh:pair:40e314f0fa08877833f6": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "aš"
+    },
+    "mh:pair:4eef040df3fb44bb1368": {
+      "base": "mėsa"
+    },
+    "mh:pair:4d2697498aa0cb2a9669": {
+      "base": "mėsa"
+    },
+    "mh:pair:8dfc25280f5a7868c1ca": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:6da1f0f3d69c75b0884c": {
+      "base": "vaistai"
+    },
+    "mh:pair:372e957e8971d3f6cd67": {
+      "base": "vaistai"
+    },
+    "mh:pair:9bed4d40e3d192c9e235": {
+      "base": "vaistai"
+    },
+    "mh:pair:10b4865675524b5817c8": {
+      "base": "M dydis"
+    },
+    "mh:pair:14217c0c3dd2556ce4a8": {
+      "base": "M dydis"
+    },
+    "mh:pair:76b79d69297567a813d4": {
+      "base": "vidutinis"
+    },
+    "mh:pair:7f6157b09114209c5a72": {
+      "base": "vidutiniškai iškeptas"
+    },
+    "mh:pair:9f7e148c8d2b29202e10": {
+      "base": "vidutiniškai iškeptas"
+    },
+    "mh:pair:0b1c0a1327c7b67b1cac": {
+      "base": "vidutinis"
+    },
+    "mh:pair:815e2c5a45d40fd7b062": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:20563d39591774209393": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:0b782454d708bf41843f": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:7b3eef410595e77e63d0": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:246ffcdc135441e69408": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:80ee00768b30091f0671": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:e43ecd96d3c25e40394d": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:6d18c6bb21c14ee191bf": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:32b1a0d53e0b8ec8be8e": {
+      "base": "mentorystė"
+    },
+    "mh:pair:2fbafda676b31d7bfbc8": {
+      "base": "mikrobangų krosnelė"
+    },
+    "mh:pair:dc9d074bc1c7284d52de": {
+      "base": "vidurnaktis"
+    },
+    "mh:pair:7353c757a0549904832a": {
+      "base": "pienas"
+    },
+    "mh:pair:9e29ef5aedfcac922611": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:cd37cbe170b998a502e0": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:25189c486a705d234961": {
+      "base": "vienatūris"
+    },
+    "mh:pair:6ad3860242b9882edb79": {
+      "base": "vienatūris"
+    },
+    "mh:pair:829fee3ac5ae4b5506be": {
+      "base": "moka"
+    },
+    "mh:pair:caa7ac7cabf0a5dc82e4": {
+      "base": "moka"
+    },
+    "mh:pair:ef0baba449b3e329ab90": {
+      "base": "mama"
+    },
+    "mh:pair:1ffc2284cc17b9e43035": {
+      "base": "mama"
+    },
+    "mh:pair:3f1aa19e610003652137": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:21298e1583e5ae45d19d": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:50a989f2e9e923d08bd9": {
+      "base": "mėnulis"
+    },
+    "mh:pair:83917a1f161cf3d0229c": {
+      "base": "mopas"
+    },
+    "mh:pair:61e814ab12ab348b7385": {
+      "base": "filmai"
+    },
+    "mh:pair:22d8165595a1a082a1f8": {
+      "base": "keksiukas"
+    },
+    "mh:pair:57122bb8c25fb01a6ac3": {
+      "base": "keksiukas"
+    },
+    "mh:pair:c73d99a23cfea909b92b": {
+      "base": "muziejus"
+    },
+    "mh:pair:8435502266081581ce8c": {
+      "base": "muziejus"
+    },
+    "mh:pair:08521b4999ad562f0e18": {
+      "base": "muziejus"
+    },
+    "mh:pair:236df6fb277001cbf073": {
+      "base": "muziejus"
+    },
+    "mh:pair:4f7562178613da186300": {
+      "base": "muzika"
+    },
+    "mh:pair:19000f1da53050153119": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:b5b4ddec4ccdf18cac83": {
+      "base": "auklė"
+    },
+    "mh:pair:beba00739b2b25ed2fe9": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:e5939207df4140182fd3": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:369a1415b6db93884c43": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:8e98e11db86b329f58c0": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:4691e456b6cb56babc3b": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:d6fef8fa7e450f7e5baf": {
+      "base": "naujienlaiškis"
+    },
+    "mh:pair:d714b78b55030e1d34ee": {
+      "base": "naujienlaiškis"
+    },
+    "mh:pair:b1d9b583372a37bc8e78": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:48248d8384764c691cf9": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:1656204f260003ad3ffc": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:5dde8caecebe6dfe141b": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:6f4948856759b3d31a49": {
+      "base": "vidurdienis"
+    },
+    "mh:pair:29eb0803cb686c68cdcc": {
+      "base": "vidurdienis"
+    },
+    "mh:pair:3e2f4aa06b5ed2990813": {
+      "base": "vidurdienis"
+    },
+    "mh:pair:a1c0e4b4b2e8acee4772": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:64eea1dc5d15974dfce5": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:d4214a50720e2de63e2a": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:a359d3f6938e28c3f1d0": {
+      "base": "biuras"
+    },
+    "mh:pair:47cd933457a17f1fc2dd": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:61939c0b14fbf7565584": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:2ee0abf07a3cea42107f": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:03c0f5aa9668f1f83110": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:0c17ae76e2c90a7aeaad": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:57299b583e0bcaf67d59": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:971faf34490ecadb155d": {
+      "base": "svogūnai"
+    },
+    "mh:pair:20cf4092c5269c4527ad": {
+      "base": "irklentė"
+    },
+    "mh:pair:385dbecd85ea86dd11c9": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:ef118f77712fa0541b94": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:7c5eec67a8d08fe54d11": {
+      "base": "tapyba"
+    },
+    "mh:pair:388fa74338a4a377c269": {
+      "base": "kelnės"
+    },
+    "mh:pair:c1ac9f9520a213ed2422": {
+      "base": "kelnės"
+    },
+    "mh:pair:6fe6a4b57673535b492b": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:8c24faebf804b3b3c37a": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:085543e7419c76529ab7": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:421b71369575f7953739": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:e9e5c13b477e18ab5bfd": {
+      "base": "tėvai"
+    },
+    "mh:pair:bb9f14233b397b572717": {
+      "base": "parkas"
+    },
+    "mh:pair:2eaa946855a09f4463d6": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:1d5976cdb66ee430545d": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:433ada1b174194800da8": {
+      "base": "petražolė"
+    },
+    "mh:pair:095c9dd9076068790475": {
+      "base": "petražolė"
+    },
+    "mh:pair:5e9ab0c5bd4c6e10a72e": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:e7eab314f035e718a1c2": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:11b81930b84ca068585f": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:117c95bd8d1be261d0e3": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:528dd498272ab7d8e63f": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:6d68c01d7d757398400a": {
+      "base": "pasas"
+    },
+    "mh:pair:e9dd2105bb3a7662c9ab": {
+      "base": "pasas"
+    },
+    "mh:pair:30b4359a4a2aafb0e057": {
+      "base": "pasas"
+    },
+    "mh:pair:01bd3519c214c1e924f0": {
+      "base": "makaronai"
+    },
+    "mh:pair:347ef38f1f67a7c29c8f": {
+      "base": "makaronai"
+    },
+    "mh:pair:616d78b9595c035d822a": {
+      "base": "makaronai"
+    },
+    "mh:pair:b5d178c69bfd8fce3d14": {
+      "base": "atlyginimas"
+    },
+    "mh:pair:5931575e5f9db4b0b26f": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:72fededb1ca5059544de": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:749c2049eff880ff4867": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:6c5b02483894b102a716": {
+      "base": "vaistinė"
+    },
+    "mh:pair:ae8d9b5b331c68883420": {
+      "base": "vaistinė"
+    },
+    "mh:pair:10288b56db70366646be": {
+      "base": "vaistinė"
+    },
+    "mh:pair:5e3646cd342da3c78fcc": {
+      "base": "vaistinė"
+    },
+    "mh:pair:811da99ea442dcbcd3cd": {
+      "base": "telefonas"
+    },
+    "mh:pair:a2eb1ff6de7d5eb82d10": {
+      "base": "telefonas"
+    },
+    "mh:pair:74280f85d0cecb3c1161": {
+      "base": "telefonas"
+    },
+    "mh:pair:9c049f9151bcc60dca06": {
+      "base": "telefonas"
+    },
+    "mh:pair:6713f0ce8d37f30f288c": {
+      "base": "telefonas"
+    },
+    "mh:pair:5304726e5e30f512c8e1": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:25db1a35148cfd2512f3": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:4ed4b764913a98dc033b": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:c55e6125140781daf9e4": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:38d5ce076fd60f4b4b87": {
+      "base": "fotografija"
+    },
+    "mh:pair:65d5b0ca251ae701f55d": {
+      "base": "nuotraukos"
+    },
+    "mh:pair:112c507b52f8aa1c7a58": {
+      "base": "pianinas"
+    },
+    "mh:pair:df036d6dbb5dc16c220d": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:5329bfeace1bae36949f": {
+      "base": "pyragas"
+    },
+    "mh:pair:0e38e80ef6dd6308acc7": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:8c9b4e87ab6b536b9168": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:20510bcc811ef10df9cc": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:9ec1bbe3041000935fe8": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:5a05a6e775ab1ae9fb22": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:15993d3a16530de75632": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:ea45ca9bb5541e2b344e": {
+      "base": "augalai"
+    },
+    "mh:pair:a424f9f3a918a39ede9a": {
+      "base": "augalai"
+    },
+    "mh:pair:835163eb231338603762": {
+      "base": "plastikinis"
+    },
+    "mh:pair:295c22b8724cfec42439": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:d30873010f196fcfece0": {
+      "base": "santechnikas"
+    },
+    "mh:pair:4ad76a988e90cf6d4d4f": {
+      "base": "santechnikas"
+    },
+    "mh:pair:982ac59efdada097e044": {
+      "base": "popmuzika"
+    },
+    "mh:pair:c5ef1d0b32a5b97b4ae5": {
+      "base": "popmuzika"
+    },
+    "mh:pair:03d249aa39c49b246a01": {
+      "base": "kiauliena"
+    },
+    "mh:pair:10127470544a8359ba2c": {
+      "base": "kiauliena"
+    },
+    "mh:pair:d414938349bd58d8ffeb": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:4cda68a3d0fe9c617c7f": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:536abbd11e1c2b3180ed": {
+      "base": "bulvės"
+    },
+    "mh:pair:2807530a29d931662958": {
+      "base": "pristatymas"
+    },
+    "mh:pair:567dc854f5cd4f95e0ea": {
+      "base": "pristatymas"
+    },
+    "mh:pair:2cca0061ae06b4253f87": {
+      "base": "pristatymas"
+    },
+    "mh:pair:b74999f666a7e8735dc7": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:c989ab6ee9f1c71391d6": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:2c8147f5b4a56325ab55": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:0eb25cdc52f5e42c3b20": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:c8596c66ff6001c574fc": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:6ef83bce58115d3a132d": {
+      "base": "pasiūlymas"
+    },
+    "mh:pair:25673a3663f1aecfa1e0": {
+      "base": "pasiūlymas"
+    },
+    "mh:pair:32ce23a038a473bb8efe": {
+      "base": "pasiūlymas"
+    },
+    "mh:pair:413e72f290a7e3c2d230": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:edeeb0d44154687e318a": {
+      "base": "lietus"
+    },
+    "mh:pair:7cd8803479efa8ea96c0": {
+      "base": "lietus"
+    },
+    "mh:pair:8a0ed4d49487ae32f9e1": {
+      "base": "mažai iškeptas"
+    },
+    "mh:pair:5c6bec099b688e35607a": {
+      "base": "mažai iškeptas"
+    },
+    "mh:pair:ca022565f0cd2529ae60": {
+      "base": "skaitymas"
+    },
+    "mh:pair:fbb454db0b82bdc8370d": {
+      "base": "čekiai"
+    },
+    "mh:pair:50b531b7af29e1c59586": {
+      "base": "administratorė"
+    },
+    "mh:pair:e4f38aa3c9d77552b35a": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:a179e5196d96e3359a9a": {
+      "base": "raudonas"
+    },
+    "mh:pair:eb38dfa97543666cbbda": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:8b946573bec2d3e52096": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:114ec045d830f3101dd0": {
+      "base": "raudonas"
+    },
+    "mh:pair:d825b796d78b17060c9e": {
+      "base": "raudonas"
+    },
+    "mh:pair:c7995bcc06ba273f04e9": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:faef4d99a8962f3e1395": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:f5c53e65e603448c57aa": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:97d77b226041feaec3d9": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:78ee56c38f44c3293736": {
+      "base": "giminaičiai"
+    },
+    "mh:pair:3aefb65c6ffb067a323f": {
+      "base": "ataskaita"
+    },
+    "mh:pair:87aa240deb23185d30f8": {
+      "base": "ataskaita"
+    },
+    "mh:pair:d5244e272318c64b1772": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:38b9fd5c3220067c7bbd": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:464391431b508e06739a": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:fd403b66cc8b661fefb5": {
+      "base": "restoranas"
+    },
+    "mh:pair:5f4e84c49e66c026f6a9": {
+      "base": "restoranas"
+    },
+    "mh:pair:0370b02d1994e5ec55bf": {
+      "base": "ryžiai"
+    },
+    "mh:pair:928a11932850dc727fb5": {
+      "base": "ryžiai"
+    },
+    "mh:pair:f44494313ec2941e6699": {
+      "base": "dešinė"
+    },
+    "mh:pair:0b650b364dfd6e751681": {
+      "base": "dešinė"
+    },
+    "mh:pair:981194c33a731f1d6343": {
+      "base": "dešinė"
+    },
+    "mh:pair:7bea5d5694fcdf5418d4": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:98c154dd9faa23f76fbd": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:45762db27590389608f0": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:da1d9027fb502d53b853": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:debfd7dbb7e429e5a2cd": {
+      "base": "rokas"
+    },
+    "mh:pair:3724be267b7adaf2cb2a": {
+      "base": "rokas"
+    },
+    "mh:pair:4f30b760f310bad12bdf": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:4fb0d79fd69804ee79df": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:081f58010e46b55d0065": {
+      "base": "bėgiojimas"
+    },
+    "mh:pair:61c32d3a95cf3ccd763a": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:a8b2392b01042647c352": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:8c71924ea69f33919e0d": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:ae63bfb59838abed4b04": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:93b7c96afa76a54099f5": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:977cbe0ae56a88738a14": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:4176a5b29697b7da5576": {
+      "base": "druska"
+    },
+    "mh:pair:1770c0986a87de1d776b": {
+      "base": "druska"
+    },
+    "mh:pair:e1a0f679db4752be9891": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:04b4d4b52843efeadee0": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:6b580e5698774f76c302": {
+      "base": "šeštadienis"
+    },
+    "mh:pair:7601110073405755ad97": {
+      "base": "šeštadienis"
+    },
+    "mh:pair:d6bbc74027f7d87206ad": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:227dceab3a0e3479a66e": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:7df1759f2c1fd4309ae3": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:aa0e05849613994926dc": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:3c84684bc001336d1ff4": {
+      "base": "pirtis"
+    },
+    "mh:pair:72ab3101536d9c574344": {
+      "base": "dešra"
+    },
+    "mh:pair:9e464d4bb59b2bcb7169": {
+      "base": "dešra"
+    },
+    "mh:pair:c9d55ec1bbb4d55c14c6": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:22fcfa3328827c528725": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:2053ed6fdfbb60fed32f": {
+      "base": "šalikas"
+    },
+    "mh:pair:3b977fa3cdcc202e3bab": {
+      "base": "šalikas"
+    },
+    "mh:pair:07ebf086821145864644": {
+      "base": "šalikai"
+    },
+    "mh:pair:7c00c242bfbb8c87e602": {
+      "base": "šalikai"
+    },
+    "mh:pair:d166cc5647ece1d23165": {
+      "base": "grafikas"
+    },
+    "mh:pair:42659191fb2246d20f40": {
+      "base": "grafikas"
+    },
+    "mh:pair:b441760e16414c50f176": {
+      "base": "grafikas"
+    },
+    "mh:pair:74075f1f620b9dd87a39": {
+      "base": "mokykla"
+    },
+    "mh:pair:47efe24512606887c1fa": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:8ff2388ce2d440e55bfb": {
+      "base": "atsuktuvas"
+    },
+    "mh:pair:c76113c94977db6983c0": {
+      "base": "jūros gėrybės"
+    },
+    "mh:pair:518794e93b443a6adbd4": {
+      "base": "jūros gėrybės"
+    },
+    "mh:pair:d7ed7eb621ecbcda6ff1": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:520fa18ebeda179bddc8": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:4923ec15c778cfe30bbc": {
+      "base": "sėkla"
+    },
+    "mh:pair:b1150e6938063afc098d": {
+      "base": "sėkla"
+    },
+    "mh:pair:24c6835ac5d03afc36b8": {
+      "base": "sėklos"
+    },
+    "mh:pair:96007a9992119709ee4f": {
+      "base": "sėklos"
+    },
+    "mh:pair:cda6efceb61b83efcb7e": {
+      "base": "senjoras"
+    },
+    "mh:pair:61bb12d5d961ab7edf75": {
+      "base": "senjorai"
+    },
+    "mh:pair:df6912187179f6c31c9c": {
+      "base": "senjorai"
+    },
+    "mh:pair:043a85f3e7af80ab5e91": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:254e7e630838d57dbb37": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:64c92076f70e37514bfc": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "ji"
+    },
+    "mh:pair:39f69ac40da4d05dba7c": {
+      "base": "marškiniai"
+    },
+    "mh:pair:ed27a2dd5acadc243038": {
+      "base": "marškiniai"
+    },
+    "mh:pair:90093e3152d5b60e2a35": {
+      "base": "batai"
+    },
+    "mh:pair:f063aca32772a52232b8": {
+      "base": "batai"
+    },
+    "mh:pair:26e0997fb8a79bc5ed38": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:85284a9805ec29f4622b": {
+      "base": "dainavimas"
+    },
+    "mh:pair:4a8c50c78ce7af3e8b20": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:d949407519ebbaba2f8a": {
+      "base": "sesuo"
+    },
+    "mh:pair:3008032ba382986c4f8c": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:f3fe607451def6938116": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:f4755fb58dde5f9b6b0d": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:8b14e8cbd07b7daa43a5": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:07df1ff618709dc46be4": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:70de5b7e4a870f019b9a": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:cb7f16aeebb3b2931881": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:8035f87e93839051f619": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:7674d065458b8a768049": {
+      "base": "S dydis"
+    },
+    "mh:pair:45d86fa56146abb9d356": {
+      "base": "S dydis"
+    },
+    "mh:pair:e6b898d8280f0968af5c": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:e2a3c8116dc64e1d6194": {
+      "base": "mažas"
+    },
+    "mh:pair:f64556b9fea15840c1b7": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:5da8c641e6b153495849": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:1d973913982936c2bb1c": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:262d8ae57c45f1888299": {
+      "base": "užkandžiai"
+    },
+    "mh:pair:1628d73d946d188feede": {
+      "base": "užkandžiai"
+    },
+    "mh:pair:a39345583ff86746709e": {
+      "base": "sportbačiai"
+    },
+    "mh:pair:e59618b866a802ebf938": {
+      "base": "sportbačiai"
+    },
+    "mh:pair:85b6b59733a030f78454": {
+      "base": "futbolas"
+    },
+    "mh:pair:b5eac1de388ed43dd575": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:b23ee3cffe92f6f8a5ef": {
+      "base": "gazuotas gėrimas"
+    },
+    "mh:pair:f230015da4a8991dcfd0": {
+      "base": "gazuotas gėrimas"
+    },
+    "mh:pair:a0a69d3d57a36f827e09": {
+      "base": "minkštas"
+    },
+    "mh:pair:285bbcfe503707243d34": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:85814d2f71e92bbfb171": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:dd42814d1b52a856a170": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kažkas"
+    },
+    "mh:pair:b334dde1a7fc145ea409": {
+      "base": "sūnus"
+    },
+    "mh:pair:4a4458ce830c74f31540": {
+      "base": "sūnus"
+    },
+    "mh:pair:708377190fca26d58a86": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:c248ad3f39df486ae36f": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:9be000fcf9e7902cacd3": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:da56f0be51b698360699": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:8c0ff45950b3cdb0bc93": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:272c4f9fbcad3e67791c": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:0c11a8a33433ff4ca7c2": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:d0d69cee8427a5ea88ca": {
+      "base": "skaičiuoklė"
+    },
+    "mh:pair:adf0a3d049ad3d1c3acd": {
+      "base": "skaičiuoklė"
+    },
+    "mh:pair:c7213b33e0b343bd887a": {
+      "base": "skaičiuoklė"
+    },
+    "mh:pair:48c3b9f5bd70e07f4d42": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:1e857dc9b36dae9e8f86": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:7f9eae9c5b5b4df9c649": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:da65cf0c59b8c7311de1": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:b658c9c1e220f802fa63": {
+      "base": "žvaigždė"
+    },
+    "mh:pair:6bc04375bbe4d3aa6126": {
+      "base": "žvaigždė"
+    },
+    "mh:pair:b423f3dfb93a39ebd31d": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:4cc08a324092acd5d69c": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:6fde7f3c665c08dc7cda": {
+      "base": "stotis"
+    },
+    "mh:pair:dfe57a3a21b0d0328657": {
+      "base": "stotis"
+    },
+    "mh:pair:20519dba784021112d8a": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:4604fbbea69a4beee0f7": {
+      "base": "jautienos kepsnys"
+    },
+    "mh:pair:865604547b3ffeb000a0": {
+      "base": "jautienos kepsnys"
+    },
+    "mh:pair:33ae2510e8f6d760c4bb": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:dea735d7a4ca8b2b1548": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:45ff9200169fd9429cc0": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:922577f130060d8b4816": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:bde4732f3688fac4d42e": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:7ea3f551ce40ee2e5c64": {
+      "base": "pilvo skausmas"
+    },
+    "mh:pair:639d1e1ca77136760481": {
+      "base": "akmuo"
+    },
+    "mh:pair:49c7ae1e6250deb9de3a": {
+      "base": "akmuo"
+    },
+    "mh:pair:21ef8be03c32780098be": {
+      "base": "akmuo"
+    },
+    "mh:pair:5a47056e5e242e6ed96c": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:a0aca0e034063e7e28bf": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:a942229c6157b6d474af": {
+      "base": "studentas"
+    },
+    "mh:pair:62cf679229950470cf48": {
+      "base": "studentai"
+    },
+    "mh:pair:fcda78bb66d88b5b99f0": {
+      "base": "studentai"
+    },
+    "mh:pair:2fc3c578b0c05b70a142": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:763ec01bfb8015a7ec92": {
+      "base": "cukrus"
+    },
+    "mh:pair:811db7e4bfb3cff8d347": {
+      "base": "lagaminas"
+    },
+    "mh:pair:f79950e5ca2ad75cae85": {
+      "base": "lagaminas"
+    },
+    "mh:pair:f2e5f6edf044579ba66d": {
+      "base": "saulė"
+    },
+    "mh:pair:e19aaef9f03cc14a1d4e": {
+      "base": "saulės nudegimas"
+    },
+    "mh:pair:4c522c030e5a42838c30": {
+      "base": "saulės nudegimas"
+    },
+    "mh:pair:b92d92f55f52c94d6e61": {
+      "base": "kremas nuo saulės"
+    },
+    "mh:pair:6c4c133d7839bccbec81": {
+      "base": "kremas nuo saulės"
+    },
+    "mh:pair:64165632521af02388d7": {
+      "base": "prekybos centras"
+    },
+    "mh:pair:a13fe43ccb7b53304150": {
+      "base": "palaikymas"
+    },
+    "mh:pair:a95c1e674f9e4b7934cd": {
+      "base": "banglentė"
+    },
+    "mh:pair:2f93efb90a95e0a62038": {
+      "base": "apklausa"
+    },
+    "mh:pair:4895f9565f30d1496b9b": {
+      "base": "apklausa"
+    },
+    "mh:pair:9f54ba7cc8cfe45d58cd": {
+      "base": "megztinis"
+    },
+    "mh:pair:4ec3f0c89672b7e68237": {
+      "base": "megztinis"
+    },
+    "mh:pair:922c33bdc1cf1f4ed76b": {
+      "base": "megztiniai"
+    },
+    "mh:pair:775f217b6b3d8b5752e5": {
+      "base": "megztiniai"
+    },
+    "mh:pair:924b4fea8744681a7a58": {
+      "base": "plaukimas"
+    },
+    "mh:pair:9e7d8962802e2c2b2359": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:7d0b05e50b037a8160e7": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:120269f95da05a080a93": {
+      "base": "arbata"
+    },
+    "mh:pair:32dcde1e1a31209110a7": {
+      "base": "arbata"
+    },
+    "mh:pair:cefd0d71201c38da25aa": {
+      "base": "tenisas"
+    },
+    "mh:pair:5c1293656899d495af56": {
+      "base": "tenisas"
+    },
+    "mh:pair:01dbfd5820dcef9f2c08": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "jis"
+    },
+    "mh:pair:1ffd712b4d1dd8115a72": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "ta"
+    },
+    "mh:pair:dd789c9ec5fb92d478a7": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "tas"
+    },
+    "mh:pair:202d934f7011d9dc8410": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "tas"
+    },
+    "mh:pair:9450360a5f9d8552fd00": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "ta"
+    },
+    "mh:pair:393f68cde4f8b53f8f3c": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "tas"
+    },
+    "mh:pair:7c052c8a8549e15e2406": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "tas"
+    },
+    "mh:pair:b309e9d9ad8eae2d70b0": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "jos"
+    },
+    "mh:pair:40e5dc433e1148d81944": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "jie"
+    },
+    "mh:pair:31645adaeb53f164ca89": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "jos"
+    },
+    "mh:pair:a7763457d2a88cf6549a": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:d17f396d6aa8629fa352": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "jie"
+    },
+    "mh:pair:36f367e57c36a31b65ad": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "jie"
+    },
+    "mh:pair:aefd391056b18f1b6c2c": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "ta"
+    },
+    "mh:pair:88dbe6cf3c934f93b8ec": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "ši"
+    },
+    "mh:pair:10fea5206e9bd9a5ef92": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:f28b65c2f37ff87c454a": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "ta"
+    },
+    "mh:pair:64197a0555120c0b24b9": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "tas"
+    },
+    "mh:pair:70c217b64c996fe4fc6a": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "ši"
+    },
+    "mh:pair:633a77755d6edb219f50": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "ši"
+    },
+    "mh:pair:618ec52dd49cb36c4558": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "šis"
+    },
+    "mh:pair:d101f741cd77010826e2": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "šis"
+    },
+    "mh:pair:81611fd868ed7b46f924": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "šis"
+    },
+    "mh:pair:9038143d0d6ead4de1df": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "ši"
+    },
+    "mh:pair:41fbf67697eafbc55dec": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "ši"
+    },
+    "mh:pair:f7ca1c8f7096ea18c230": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "šis"
+    },
+    "mh:pair:734e5c28c493c0f439c7": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "ši"
+    },
+    "mh:pair:362174757878ffb858d3": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "šis"
+    },
+    "mh:pair:3477e705b3a8b1d30944": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "ta"
+    },
+    "mh:pair:c1eb90fdd0dd529a65dd": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:16a98f61ba60d4a85cde": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:59d5a68badc33fa9c897": {
+      "base": "ketvirtadienis"
+    },
+    "mh:pair:d3f9a31982ca3e110e8e": {
+      "base": "čiobrelis"
+    },
+    "mh:pair:9c2a26c97e693c49b870": {
+      "base": "čiobrelis"
+    },
+    "mh:pair:155022616fbcabc91d09": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:d148d238f8d36baf5561": {
+      "base": "rytoj"
+    },
+    "mh:pair:370ea98e2cb5bef97f09": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:8c5fef2d2ebae010e308": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:40cbf16ad4b147574e95": {
+      "base": "rankšluosčiai"
+    },
+    "mh:pair:95246002c2b620914f0d": {
+      "base": "rankšluosčiai"
+    },
+    "mh:pair:07ad96ccccca715c204e": {
+      "base": "šiukšlių išvežimas"
+    },
+    "mh:pair:28e0890870d2ed56aec0": {
+      "base": "kelionė"
+    },
+    "mh:pair:889d2aeb23b15999f960": {
+      "base": "bėgimo takelis"
+    },
+    "mh:pair:8d86ece4291911a1552d": {
+      "base": "bėgimo takelis"
+    },
+    "mh:pair:ba6c73201ea3cc409051": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:70e6c8e7edcc5491eb6d": {
+      "base": "skėtis"
+    },
+    "mh:pair:eb24c12db79e7db688a6": {
+      "base": "skėtis"
+    },
+    "mh:pair:be1d6c6cedaf172ac3f0": {
+      "base": "skėtis"
+    },
+    "mh:pair:bc65007267b22fac5870": {
+      "base": "dėdė"
+    },
+    "mh:pair:068fcebf948023c498ac": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:a574dbdda0dba978f76f": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:8703155e77f7f7a75e66": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "mes"
+    },
+    "mh:pair:33747e76f1d62efa93fa": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "mes"
+    },
+    "mh:pair:813600b49638fccda047": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "mes"
+    },
+    "mh:pair:8dcb6740115cc25edbe7": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "mes"
+    },
+    "mh:pair:64f32e070bc2081458bd": {
+      "base": "dulkių siurblys"
+    },
+    "mh:pair:83d7e69159b19f4afb3d": {
+      "base": "daržovės"
+    },
+    "mh:pair:3aed2e2aed7a5ee1a464": {
+      "base": "daržovės"
+    },
+    "mh:pair:db1d3a3d0465c15d73b0": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:2864d6e0bc315f9c1630": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:483e5b880c51f5fbedd3": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:319090644aeb327d0d0f": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:900fd059c1693318be21": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:c600818cf798eed6f2b5": {
+      "base": "smuikas"
+    },
+    "mh:pair:fe2bda6ba0ad5ba50797": {
+      "base": "viza"
+    },
+    "mh:pair:20f6dec77541cfbe6da7": {
+      "base": "vitaminai"
+    },
+    "mh:pair:1106cd9ee4116eac77a6": {
+      "base": "vitaminai"
+    },
+    "mh:pair:6e5f6caad43d975f1dfa": {
+      "base": "degtinė"
+    },
+    "mh:pair:175f433d635004606385": {
+      "base": "degtinė"
+    },
+    "mh:pair:595093d92bcb9d87d175": {
+      "base": "tinklinis"
+    },
+    "mh:pair:5e972eb4b671ff118716": {
+      "base": "pasivaikščiojimas"
+    },
+    "mh:pair:67ab224f71869b07c223": {
+      "base": "piniginė"
+    },
+    "mh:pair:2862aba30a4cb8644015": {
+      "base": "piniginė"
+    },
+    "mh:pair:ecca2d1508cc5ed35be5": {
+      "base": "piniginė"
+    },
+    "mh:pair:3b19ac21646e0c3dfa7b": {
+      "base": "piniginė"
+    },
+    "mh:pair:d9b45bc89b6238220dec": {
+      "base": "vanduo"
+    },
+    "mh:pair:f0498af955396200e1e6": {
+      "base": "vanduo"
+    },
+    "mh:pair:0dc5f079b1889ff8b6a5": {
+      "base": "vanduo"
+    },
+    "mh:pair:be00ad00c034d0afc885": {
+      "base": "vanduo"
+    },
+    "mh:pair:acdfdbd9546e4c20a9f9": {
+      "base": "vanduo"
+    },
+    "mh:pair:4907726686ad6a9ce4fe": {
+      "base": "banga"
+    },
+    "mh:pair:766f158414c3579c5130": {
+      "base": "banga"
+    },
+    "mh:pair:ebff700cbcfc949da6d4": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "mes"
+    },
+    "mh:pair:728d1e3289391e7ecf4e": {
+      "base": "svetainė"
+    },
+    "mh:pair:f7123162877d66531537": {
+      "base": "svetainė"
+    },
+    "mh:pair:e8cbca631970c7e4b698": {
+      "base": "svetainė"
+    },
+    "mh:pair:6d1a82ff381cdb9940b5": {
+      "base": "trečiadienis"
+    },
+    "mh:pair:6455a856cb23708173de": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:82e2706998283fc90221": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:099907cebbf2535ccdb4": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kas"
+    },
+    "mh:pair:907af560bb7c4d234b33": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kas"
+    },
+    "mh:pair:a52f1c5747aa93fe0790": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kas"
+    },
+    "mh:pair:87980adce44a4331ef7a": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kuris"
+    },
+    "mh:pair:667a634107fc2c8d6847": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kuris"
+    },
+    "mh:pair:2c6d3d0b1f4e14938e06": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kuri"
+    },
+    "mh:pair:7da6bc382c6bea87bd21": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kas"
+    },
+    "mh:pair:b4b23069cd8904dc046e": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "tas"
+    },
+    "mh:pair:0768d13177c2764f252b": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kuri"
+    },
+    "mh:pair:9732e690bb835c6a50d9": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kuris"
+    },
+    "mh:pair:7c64fc9c4a569330b5c2": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kuris"
+    },
+    "mh:pair:14a4074de4f5b2bce02b": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kuris"
+    },
+    "mh:pair:1f001f93550f000bb574": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kuris"
+    },
+    "mh:pair:4d06251a03b959f28c5f": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kuri"
+    },
+    "mh:pair:19861f74d35d0d1fa3a2": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kuris"
+    },
+    "mh:pair:adcf323f7a47d27fc531": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:b645567f845caf4da4fa": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:e814cb7204591b3d390f": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:0f34d0f442a827e5f3f8": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:babd3a0bf0945966affd": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kas"
+    },
+    "mh:pair:8b527baa85a7c32b32d7": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "kas"
+    },
+    "mh:pair:ac8d9954b9590a0cb91d": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:53650c0164d278c9040f": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:93721a102b17bf36ebf2": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:31368872974ba027f739": {
+      "base": "vėjas"
+    },
+    "mh:pair:05f93954113cd042ed02": {
+      "base": "vėjas"
+    },
+    "mh:pair:f8703de6660da8337e17": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:70b83dec49c85a2ec5dc": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:a7ea99eb6e3a05a3045c": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:2c82a7711fc2aa8c1115": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:50483b2e6b56e352b7b8": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:62574f695c3be9bef491": {
+      "base": "geltonas"
+    },
+    "mh:pair:763df618cb0feda7f452": {
+      "base": "joga"
+    },
+    "mh:pair:f2569518d9949426fbb8": {
+      "base": "joga"
+    },
+    "mh:pair:248002a730793491eaa1": {
+      "base": "jogurtas"
+    },
+    "mh:pair:cf3b39f10456019f4631": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "jūs"
+    },
+    "mh:pair:5f829dfab693ed2802f2": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "jūs"
+    },
+    "mh:pair:c0fed61e7af862d97b41": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "jūs"
+    },
+    "mh:pair:df8e673c56601b25f858": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "jūs"
+    },
+    "mh:pair:3b164c9783051aab02b5": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "jūs"
+    },
+    "mh:pair:ed08dfcaaef5158dad2e": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "tu"
+    },
+    "mh:pair:05528e29f74786687f65": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "tu"
+    },
+    "mh:pair:b522649076ac2a413a7b": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "tu"
+    },
+    "mh:pair:706e221b799ba6b7d79b": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "tu"
+    },
+    "mh:pair:343ae61a5c7c2adef356": {
+      "needsContext": true,
+      "kind": "lit",
+      "hint": "jūs"
+    },
+    "mh:pair:41330cbf72c47394414a": {
+      "base": "tortas"
+    },
+    "mh:pair:2179c1700e1693fc5a97": {
+      "base": "šokoladinis"
+    },
+    "mh:pair:7dfe40ec16d279e28a95": {
+      "base": "moliuskai"
+    },
+    "mh:pair:509919d47396ce6c000d": {
+      "base": "moliuskai"
+    },
+    "mh:pair:aa543445f48281f058ed": {
+      "base": "nuotraukos"
+    },
+    "mh:pair:5c5cc5ae544c0eb3540b": {
+      "base": "pyragas"
+    },
+    "mh:pair:a205debe762599bed93d": {
+      "base": "„Harborview“ viešbutis"
+    },
+    "mh:pair:0af2462b03bca4993905": {
+      "base": "„Lucia's“ restoranas"
+    },
+    "mh:pair:a413317c10b7d6189c3f": {
+      "base": "irklentė"
+    },
+    "mh:pair:2102a3e89f085f5ad73c": {
+      "base": "dar vienas"
+    },
+    "mh:pair:816a6a4680791c6d9e6c": {
+      "base": "truputį"
+    },
+    "mh:pair:a21fb021c462133b9842": {
+      "base": "restoranas „The Pier“"
+    },
+    "mh:pair:a4c45c3827faa294fa95": {
+      "base": "truputį"
+    },
+    "mh:pair:c94563fa078dfa2b34bd": {
+      "base": "truputį"
+    },
+    "mh:pair:cb6d41e64e27f0e1414e": {
+      "base": "grįžta"
+    },
+    "mh:pair:50c627c6202e1627bd36": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:569590e0f0a286866a9a": {
+      "needsContext": true,
+      "kind": "lit"
+    },
+    "mh:pair:3c0c1a742bcebc2551ec": {
+      "needsContext": true,
+      "kind": "lit"
+    }
+  },
+  "byPair": {
+    "[\"it\",\"informacinėse technologijose\"]": "mh:pair:7fea15daf76adc1c037e",
+    "[\"music\",\"muzikos\"]": "mh:pair:ac0567bf27a341409c20",
+    "[\"car\",\"mašinoje\"]": "mh:pair:e6245ad95eb8ce1c74c4",
+    "[\"dessert\",\"desertui\"]": "mh:pair:b3d62e6f476bf3f303bf",
+    "[\"sign\",\"ženklo\"]": "mh:pair:7432f782a446521e18be",
+    "[\"a cat is fine\",\"katę laikyti galima\"]": "mh:pair:2d7d65cbec5a75210379",
+    "[\"a small dog is fine too\",\"mažą šunį irgi galima\"]": "mh:pair:714e43a4b42037fecd82",
+    "[\"got it\",\"supratote\"]": "mh:pair:33bfd1b856105d3ce304",
+    "[\"got it\",\"užsirašiau\"]": "mh:pair:8d2ecd2332acee0626af",
+    "[\"harbor road\",\"harbor road gatve\"]": "mh:pair:d7c6c28031a0b0cd9ef0",
+    "[\"main street\",\"main street gatve\"]": "mh:pair:f8382b17019dffb3d260",
+    "[\"main street\",\"main street gatvę\"]": "mh:pair:7388079ba32ce22bc09d",
+    "[\"new york\",\"niujorko\"]": "mh:pair:df015b2773257eeec6da",
+    "[\"new york\",\"niujorką\"]": "mh:pair:e3f7f5439ba39312f34a",
+    "[\"nine\",\"devintą\"]": "mh:pair:c000c56d64de65ad5aa3",
+    "[\"oak avenue\",\"oak avenue gatvę\"]": "mh:pair:f39391065793207d5f42",
+    "[\"old town\",\"senamiestį\"]": "mh:pair:96380ef392e50dd06211",
+    "[\"old town\",\"senamiesčio\"]": "mh:pair:fcf213283f5910e68eab",
+    "[\"seven\",\"septintas\"]": "mh:pair:630d08f7caf568a69d0a",
+    "[\"snip style\",\"kirpyklos snip style\"]": "mh:pair:6a96ebe83ff86938886d",
+    "[\"snip style\",\"kirpyklą snip style\"]": "mh:pair:47a51ade75ff7f53b5df",
+    "[\"sunny cup\",\"kavinės sunny cup\"]": "mh:pair:49cfd27cdcd9b8cea69d",
+    "[\"sunny cup\",\"kavinę sunny cup\"]": "mh:pair:3c0b4bbf512cd2427770",
+    "[\"the pier\",\"restorano the pier\"]": "mh:pair:4b1c966605fff3a2e984",
+    "[\"the pier\",\"restoraną the pier\"]": "mh:pair:24cef30ff92e28f6c495",
+    "[\"toilet paper\",\"tualetinio popieriaus\"]": "mh:pair:f73e59af8ad5695111f2",
+    "[\"union station\",\"stoties union station\"]": "mh:pair:5c3d74e88372ff823135",
+    "[\"union station\",\"stotį union station\"]": "mh:pair:11dcae909e5ad07d7f6b",
+    "[\"which hand\",\"kurią ranką\"]": "mh:pair:da9c5f2d4643552ee2aa",
+    "[\"which hotel\",\"kuriame viešbutyje\"]": "mh:pair:db0bf0e055f23851cdba",
+    "[\"which one\",\"kurį patiekalą\"]": "mh:pair:97fa2091f53884419fec",
+    "[\"which one\",\"kurį renkiesi\"]": "mh:pair:6b5e88ff855c4179f160",
+    "[\"which one\",\"kurią\"]": "mh:pair:7ee3e88d926fab46438e",
+    "[\"which one\",\"kurį\"]": "mh:pair:493059008ac6ea842b78",
+    "[\"yes two is fine\",\"taip antrą valandą tinka\"]": "mh:pair:1b75b176cde528db1fb4",
+    "[\"a bit\",\"nė kiek\"]": "mh:pair:af41717b00553bdd9460",
+    "[\"at all\",\"ne\"]": "mh:pair:4537a27a5c25d6bc41bf",
+    "[\"eight\",\"aštunta\"]": "mh:pair:35d6a8ad359024c844ce",
+    "[\"eight\",\"aštuntas\"]": "mh:pair:200ba40cf962a9cc54b3",
+    "[\"eight\",\"aštuntos\"]": "mh:pair:8822d67f588c03bc1a7b",
+    "[\"eight\",\"aštuntą\"]": "mh:pair:f19223bc65f3fd5f9904",
+    "[\"eleven\",\"vienuoliktos\"]": "mh:pair:e296a478419cfd15ecbc",
+    "[\"eleven\",\"vienuoliktą\"]": "mh:pair:71763efa3faa2441ad0b",
+    "[\"five\",\"penkta\"]": "mh:pair:2f68a7a122cff9073fa1",
+    "[\"five\",\"penktas\"]": "mh:pair:f5d00925c7627140fa6a",
+    "[\"five\",\"penktos\"]": "mh:pair:65efd692c5bfc27f9cb9",
+    "[\"five\",\"penktą\"]": "mh:pair:e4f1908f26da0be6d587",
+    "[\"four\",\"ketvirtas\"]": "mh:pair:15bf2db2d8bda4d3e3d7",
+    "[\"four\",\"ketvirtą\"]": "mh:pair:829296490e2b667a150f",
+    "[\"get started\",\"pradėti ruošti\"]": "mh:pair:35ebe254683a117fed30",
+    "[\"got it\",\"atspėjote\"]": "mh:pair:7976240c4880ad7ce287",
+    "[\"green\",\"laiškiniai\"]": "mh:pair:19fbb33d42dcba563706",
+    "[\"green\",\"laiškinius\"]": "mh:pair:3549ba7b7a8da7cecd15",
+    "[\"how much\",\"kokia\"]": "mh:pair:bc295c30daba72276666",
+    "[\"ice cold\",\"lediniai\"]": "mh:pair:a32f7bac7777b78610d2",
+    "[\"is fine\",\"irgi\"]": "mh:pair:3736a36dbf60c0f4ff81",
+    "[\"nine\",\"devintas\"]": "mh:pair:69cdb473aba203ee59a3",
+    "[\"nine\",\"devintos\"]": "mh:pair:aa5abed79bb616120f4e",
+    "[\"nine\",\"dešimtos\"]": "mh:pair:7f446ed289fb8332a85a",
+    "[\"no\",\"be\"]": "mh:pair:1452626e7114d45a5fcb",
+    "[\"one\",\"pirma\"]": "mh:pair:e8292b619f39e346e4eb",
+    "[\"one\",\"pirmas\"]": "mh:pair:2cefd0be67c6cb27ff72",
+    "[\"one\",\"pirmos\"]": "mh:pair:f99460bf04da149b9c01",
+    "[\"one\",\"pirmą\"]": "mh:pair:02f9679c9e0e3af235a8",
+    "[\"panna cotta\",\"panakotos\"]": "mh:pair:978098826bcd36bcda93",
+    "[\"panna cotta\",\"panakotą\"]": "mh:pair:d7840a0372bb5da4a2c2",
+    "[\"police station\",\"policijos nuovados\"]": "mh:pair:8eb03793eaeecd282a0e",
+    "[\"right now\",\"kol kas\"]": "mh:pair:0c669048c964fef157f3",
+    "[\"seven\",\"septintos\"]": "mh:pair:274dc04fcabe32a34e99",
+    "[\"seven\",\"septintai\"]": "mh:pair:740a4fb569a628e7e2ba",
+    "[\"seven\",\"septintą\"]": "mh:pair:bf3c942b8e38daca1213",
+    "[\"six\",\"šeštas\"]": "mh:pair:0b147563ba208057ad30",
+    "[\"six\",\"šeštos\"]": "mh:pair:60736e94e6ac3006b2a7",
+    "[\"six\",\"šeštą\"]": "mh:pair:be4f0385b6885bf3cee4",
+    "[\"ten\",\"dešimta\"]": "mh:pair:90a8951601ab14f1f141",
+    "[\"ten\",\"dešimtas\"]": "mh:pair:6c0a4d673c538cec403b",
+    "[\"ten\",\"dešimties\"]": "mh:pair:a3a26aa2ab07944bbd8f",
+    "[\"ten\",\"dešimtos\"]": "mh:pair:896bd0c27842206ad985",
+    "[\"ten\",\"dešimtą\"]": "mh:pair:91082e2c5799f2cd92f0",
+    "[\"three\",\"trečias\"]": "mh:pair:a9bbb0bbf07bdfe0942b",
+    "[\"three\",\"trečios\"]": "mh:pair:7b214cd3d80cb85f6483",
+    "[\"three\",\"trečią\"]": "mh:pair:f044fa0127c021d087d3",
+    "[\"to go\",\"kalbėti\"]": "mh:pair:72f408285d64d2cc361f",
+    "[\"two\",\"antra\"]": "mh:pair:a951619b2e790f23fbe0",
+    "[\"two\",\"antras\"]": "mh:pair:c6835187a81ff58e9cc0",
+    "[\"two\",\"antrą\"]": "mh:pair:9b5699baf293b9a89216",
+    "[\"warmed up\",\"pašildytą\"]": "mh:pair:1a0e6a8f4fb2ec8d956b",
+    "[\"which one\",\"kuriame\"]": "mh:pair:85782a8ecdb21714762e",
+    "[\"ac\",\"kondicionieriaus\"]": "mh:pair:a95afdd53be753d96533",
+    "[\"ac\",\"kondicionierių\"]": "mh:pair:ff7bcef5f07c1cc63b04",
+    "[\"atm\",\"bankomato\"]": "mh:pair:80e7a8ca1ae29cd9ce56",
+    "[\"amsterdam\",\"amsterdamo\"]": "mh:pair:a697213352b58d870b80",
+    "[\"apartments\",\"daugiabutį\"]": "mh:pair:8c6e996ac2f6cc2beac5",
+    "[\"argentina\",\"argentinoje\"]": "mh:pair:19919220a19db48192e9",
+    "[\"argentina\",\"argentinos\"]": "mh:pair:6f12a1841fa66ce062d9",
+    "[\"armenia\",\"armėnijoje\"]": "mh:pair:447879cc41e77019699d",
+    "[\"armenia\",\"armėnijos\"]": "mh:pair:7601d41b2b15c41a140c",
+    "[\"atlanta\",\"atlantą\"]": "mh:pair:142e50c7e3a6eb1482b5",
+    "[\"australia\",\"australijoje\"]": "mh:pair:895265b7982236f53cda",
+    "[\"australia\",\"australijos\"]": "mh:pair:29671b90b6aa5175b15b",
+    "[\"austria\",\"austrijoje\"]": "mh:pair:5fdf6b3c402dab2882cd",
+    "[\"austria\",\"austrijos\"]": "mh:pair:1f1e7e9c46b68c4cbfaf",
+    "[\"band aids\",\"pleistrus\"]": "mh:pair:3d7438ea5b2e756fd304",
+    "[\"band aids\",\"pleistrų\"]": "mh:pair:e726536b70e3cb888f0e",
+    "[\"bank\",\"banką\"]": "mh:pair:9be0f0d7881afa8b954f",
+    "[\"belarus\",\"baltarusijoje\"]": "mh:pair:52e26d7118b490db89c8",
+    "[\"belarus\",\"baltarusijos\"]": "mh:pair:6fc59b434bfd2046696d",
+    "[\"belgium\",\"belgijoje\"]": "mh:pair:18368f808b4fa413bf25",
+    "[\"belgium\",\"belgijos\"]": "mh:pair:5cf624a1af89467c50dd",
+    "[\"boston\",\"bostono\"]": "mh:pair:057886e947fe8f5ad3c2",
+    "[\"boston\",\"bostoną\"]": "mh:pair:22537f2663ff8e737a1d",
+    "[\"brazil\",\"brazilijoje\"]": "mh:pair:f003b37047c433666881",
+    "[\"brazil\",\"brazilijos\"]": "mh:pair:4b04f8d0cdd8ec33fbef",
+    "[\"bread\",\"duonos\"]": "mh:pair:7b1a5a3b5bc4d19b123b",
+    "[\"bulgaria\",\"bulgarijoje\"]": "mh:pair:658c37e06ccb670159f9",
+    "[\"bulgaria\",\"bulgarijos\"]": "mh:pair:956e732ac7c0feab0123",
+    "[\"butter\",\"sviesto\"]": "mh:pair:cb4586d141522a093835",
+    "[\"café\",\"kavinę\"]": "mh:pair:6d4e76c18edf63501c7d",
+    "[\"canada\",\"kanadoje\"]": "mh:pair:743e819d0e39e3d42de1",
+    "[\"canada\",\"kanados\"]": "mh:pair:5ff51248105850a31e0e",
+    "[\"center\",\"centrą\"]": "mh:pair:811e8303804ae4acc01a",
+    "[\"cheese\",\"sūrio\"]": "mh:pair:e5f47e9be7d13b78b2d6",
+    "[\"chicago\",\"čikagos\"]": "mh:pair:c4c9ba9187ba33088bcf",
+    "[\"chicago\",\"čikagą\"]": "mh:pair:e666a654d608f87e04e2",
+    "[\"china\",\"kinijoje\"]": "mh:pair:37db5d342fcfa8460f9d",
+    "[\"china\",\"kinijos\"]": "mh:pair:4449bdc1b6301f2945fd",
+    "[\"coffee\",\"kavos\"]": "mh:pair:8008deb8e932a422b9c6",
+    "[\"coke\",\"kolos\"]": "mh:pair:6a45ad48a2baf99da17e",
+    "[\"coke\",\"kolą\"]": "mh:pair:62ee1469cf6b7e21a0ae",
+    "[\"copenhagen\",\"kopenhagos\"]": "mh:pair:20f13f712242be6c16cc",
+    "[\"croatia\",\"kroatijoje\"]": "mh:pair:aa3e8f2c864a483702ad",
+    "[\"croatia\",\"kroatijos\"]": "mh:pair:d2584f12e81b7da85936",
+    "[\"czechia\",\"čekijoje\"]": "mh:pair:17a1e6af5352bee498f1",
+    "[\"czechia\",\"čekijos\"]": "mh:pair:3fc1f9353c28fcdbe992",
+    "[\"denmark\",\"danijoje\"]": "mh:pair:bbf12c43fa916a0bdecb",
+    "[\"denmark\",\"danijos\"]": "mh:pair:ae4facd4225268e8f02b",
+    "[\"denver\",\"denverį\"]": "mh:pair:6ea1abb1cd7410a0b0e2",
+    "[\"diet\",\"dietinės\"]": "mh:pair:20209fcde0e2603e8358",
+    "[\"diet\",\"dietinę\"]": "mh:pair:6b5b6ad2e71e74f15d98",
+    "[\"eggs\",\"kiaušinių\"]": "mh:pair:f35e51be0263a075f91d",
+    "[\"egypt\",\"egipte\"]": "mh:pair:76a539b20eb1760a5eaa",
+    "[\"egypt\",\"egipto\"]": "mh:pair:9e425c6b30f1e2346cbc",
+    "[\"england\",\"anglijoje\"]": "mh:pair:2cc6a3b9fe584a9f3f53",
+    "[\"england\",\"anglijos\"]": "mh:pair:08fbdae92b86e0a35280",
+    "[\"english\",\"anglų kalbos\"]": "mh:pair:069cb3ec677df3fa6c45",
+    "[\"english\",\"anglų kalbą\"]": "mh:pair:95e10fabf22b77c6a226",
+    "[\"estonia\",\"estijoje\"]": "mh:pair:d891c8243f620fc47642",
+    "[\"estonia\",\"estijos\"]": "mh:pair:7c7a6b45612fcf7551e2",
+    "[\"europe\",\"europos\"]": "mh:pair:f9395bf2230dc93447be",
+    "[\"europe\",\"europą\"]": "mh:pair:3c583e7312845ff27e88",
+    "[\"finland\",\"suomijoje\"]": "mh:pair:ef724103d36ccfc1d2cb",
+    "[\"finland\",\"suomijos\"]": "mh:pair:feff9ae88786578737d9",
+    "[\"france\",\"prancūzijoje\"]": "mh:pair:f683eca869817365eaa2",
+    "[\"france\",\"prancūzijos\"]": "mh:pair:52aa4dc3a822b06b3faa",
+    "[\"frankfurt\",\"frankfurto\"]": "mh:pair:dd18a134da7e14917d50",
+    "[\"friday\",\"penktadienio\"]": "mh:pair:db2d47899a97ec285652",
+    "[\"friday\",\"penktadienį\"]": "mh:pair:054774d7b944953ed426",
+    "[\"gps\",\"gps navigacijos\"]": "mh:pair:c051dc22832f2268fbc3",
+    "[\"gps\",\"gps navigaciją\"]": "mh:pair:0f0792a23d8fd9d70649",
+    "[\"germany\",\"vokietijoje\"]": "mh:pair:a0ae64d6a10f6bab45e0",
+    "[\"germany\",\"vokietijos\"]": "mh:pair:192e324e9694cb066d42",
+    "[\"greece\",\"graikijoje\"]": "mh:pair:1973caa25540d64b6b33",
+    "[\"greece\",\"graikijos\"]": "mh:pair:0b7740965fe0e9c2d541",
+    "[\"helsinki\",\"helsinkio\"]": "mh:pair:51bf2e616f52e34558b0",
+    "[\"hotel\",\"viešbutyje\"]": "mh:pair:f2b9908b5f575143a8c6",
+    "[\"hotel\",\"viešbutį\"]": "mh:pair:2b5855795e8fd2bee407",
+    "[\"hungary\",\"vengrijoje\"]": "mh:pair:009e058cba6995323f8e",
+    "[\"hungary\",\"vengrijos\"]": "mh:pair:ba4192c41bc6d3db7e7a",
+    "[\"i\",\"man\"]": "mh:pair:d16c924a9d4c84760e0f",
+    "[\"i\",\"ką\"]": "mh:pair:4ec849ea32576fdf8b28",
+    "[\"id\",\"asmens dokumentą\"]": "mh:pair:1c698c71d23561ed2062",
+    "[\"id\",\"asmens dokumento\"]": "mh:pair:8d37986e43e5918bb102",
+    "[\"id\",\"pažymėjimo\"]": "mh:pair:edb0edec02aa60b9cb88",
+    "[\"id\",\"pažymėjimu\"]": "mh:pair:8ee5ffa8e21860b67922",
+    "[\"id\",\"pažymėjimą\"]": "mh:pair:d168497148ad894fabc5",
+    "[\"iceland\",\"islandijoje\"]": "mh:pair:d122df2d125e35a56186",
+    "[\"iceland\",\"islandijos\"]": "mh:pair:9c5f2ca049f712ef0dc9",
+    "[\"india\",\"indijoje\"]": "mh:pair:8dff73d57140e7c08b8e",
+    "[\"india\",\"indijos\"]": "mh:pair:c7d560fc4d0f501f2480",
+    "[\"ireland\",\"airijoje\"]": "mh:pair:b14debd432538920f1a2",
+    "[\"ireland\",\"airijos\"]": "mh:pair:9bdba0b850649ddb069d",
+    "[\"israel\",\"izraelio\"]": "mh:pair:b0c2d862b2dc147499da",
+    "[\"israel\",\"izraelyje\"]": "mh:pair:02ad72682ff7b5053437",
+    "[\"italian\",\"itališko\"]": "mh:pair:e6a4574ca5b7b982f52c",
+    "[\"italian\",\"itališką\"]": "mh:pair:a9e18f5f0edfd5db796b",
+    "[\"italy\",\"italijoje\"]": "mh:pair:27369be1f48c229f459f",
+    "[\"italy\",\"italijos\"]": "mh:pair:c1cd194edc7220f0f683",
+    "[\"japan\",\"japonijoje\"]": "mh:pair:99692b098cfbed2dcde0",
+    "[\"japan\",\"japonijos\"]": "mh:pair:427dab60ca0849bc48a0",
+    "[\"juice\",\"sulčių\"]": "mh:pair:6f6af02eb75091ed5426",
+    "[\"large\",\"l dydį\"]": "mh:pair:9984d60f465e3302f155",
+    "[\"latvia\",\"latvijoje\"]": "mh:pair:70e69e746dfb9a9777ac",
+    "[\"latvia\",\"latvijos\"]": "mh:pair:52f110575c56594a5e46",
+    "[\"lithuania\",\"lietuvai\"]": "mh:pair:35ab10b5015eb907e395",
+    "[\"lithuania\",\"lietuvoje\"]": "mh:pair:8427f665b65c41ff5208",
+    "[\"lithuania\",\"lietuvos\"]": "mh:pair:d11fb641b2008f58286d",
+    "[\"lithuania\",\"lietuvą\"]": "mh:pair:f1c0725f234969ccbedf",
+    "[\"london\",\"londono\"]": "mh:pair:10bbc6d22511c7266437",
+    "[\"lucia's\",\"restorano lucia's\"]": "mh:pair:58d653b1d25905bb7069",
+    "[\"lucia's\",\"restoraną lucia's\"]": "mh:pair:f1a875b3034f9a1cd44e",
+    "[\"mexico\",\"meksikoje\"]": "mh:pair:354fca0237c947abd896",
+    "[\"mexico\",\"meksikos\"]": "mh:pair:ff8fb47569011016d0ad",
+    "[\"miami\",\"majamį\"]": "mh:pair:bc6263fd4152ca476f56",
+    "[\"milk\",\"pieno\"]": "mh:pair:c5880dc3499ab8d99311",
+    "[\"moldova\",\"moldovoje\"]": "mh:pair:a3b3390a16326e8bb9ca",
+    "[\"moldova\",\"moldovos\"]": "mh:pair:d724dad295e236c7e279",
+    "[\"monday\",\"pirmadienio\"]": "mh:pair:5787182ceb8db9998819",
+    "[\"monday\",\"pirmadienį\"]": "mh:pair:3fae73911c9ebd67a7e6",
+    "[\"netherlands\",\"nyderlanduose\"]": "mh:pair:2341a5f9f98b7faf5695",
+    "[\"netherlands\",\"nyderlandų\"]": "mh:pair:6cb1d5a629ab7cbf366e",
+    "[\"norway\",\"norvegijoje\"]": "mh:pair:4a641891d9d7877a8e9e",
+    "[\"norway\",\"norvegijos\"]": "mh:pair:be68fc788b9a3ab011af",
+    "[\"orlando\",\"orlandą\"]": "mh:pair:f926d7209c022a4cb498",
+    "[\"oslo\",\"oslo\"]": "mh:pair:0d4588b72956456402bb",
+    "[\"paris\",\"paryžiaus\"]": "mh:pair:3d756cd9a141631997e3",
+    "[\"park\",\"parko\"]": "mh:pair:dda05beb29676d81aa6e",
+    "[\"park\",\"parką\"]": "mh:pair:6a41fff42f70c15f060d",
+    "[\"pasta\",\"makaronų\"]": "mh:pair:2d6109dca2c5e47041cf",
+    "[\"pharmacy\",\"vaistinę\"]": "mh:pair:2cc663c15447a0449981",
+    "[\"philadelphia\",\"filadelfiją\"]": "mh:pair:ea8881214fc8844bf3c2",
+    "[\"pier\",\"restoraną the pier\"]": "mh:pair:a83773354ab22f4926b8",
+    "[\"poland\",\"lenkijoje\"]": "mh:pair:a11738ad942b2a30d724",
+    "[\"poland\",\"lenkijos\"]": "mh:pair:6a1efb2f753cedab2e30",
+    "[\"portland\",\"portlandą\"]": "mh:pair:c2e75c83f82a6e121e1f",
+    "[\"portugal\",\"portugalijoje\"]": "mh:pair:a6682a6ba3a9120a6ea5",
+    "[\"portugal\",\"portugalijos\"]": "mh:pair:86e28409926457c4e9fa",
+    "[\"red\",\"raudono\"]": "mh:pair:45409c94d9b2d1e1f39c",
+    "[\"red\",\"raudonąjį\"]": "mh:pair:1776d2fb4eebd4604fd9",
+    "[\"rental\",\"nuomą\"]": "mh:pair:2404d2256b4511ad6944",
+    "[\"rice\",\"ryžių\"]": "mh:pair:e5997eacebb5cf3ed14b",
+    "[\"riga\",\"rygos\"]": "mh:pair:d06d26d230d80894e1da",
+    "[\"romania\",\"rumunijoje\"]": "mh:pair:a7ed4a55a16685a0407a",
+    "[\"romania\",\"rumunijos\"]": "mh:pair:b7b28d28d11d22592c0b",
+    "[\"russia\",\"rusijoje\"]": "mh:pair:a741230b466907392cfa",
+    "[\"russia\",\"rusijos\"]": "mh:pair:6931f89a585b9f79026f",
+    "[\"suv\",\"visureigio\"]": "mh:pair:0199033489bd4fc664eb",
+    "[\"suv\",\"visureigį\"]": "mh:pair:f97ddb7a14fbf21524e8",
+    "[\"saturday\",\"šeštadienio\"]": "mh:pair:ccfde6f97dbe5ad8c43d",
+    "[\"saturday\",\"šeštadienį\"]": "mh:pair:54a07b03202892637468",
+    "[\"scotland\",\"škotijoje\"]": "mh:pair:5ff426e1992c30206353",
+    "[\"scotland\",\"škotijos\"]": "mh:pair:fd3441086ebe8335d198",
+    "[\"seattle\",\"sietlą\"]": "mh:pair:b9f47732a766c4071400",
+    "[\"slovakia\",\"slovakijoje\"]": "mh:pair:827c3b6d30a1ecf63cbc",
+    "[\"slovakia\",\"slovakijos\"]": "mh:pair:5735292470e4b602ad49",
+    "[\"slovenia\",\"slovėnijoje\"]": "mh:pair:b782b5448b0389d154df",
+    "[\"slovenia\",\"slovėnijos\"]": "mh:pair:28f0aa39d714c9a015c4",
+    "[\"small\",\"mažą\"]": "mh:pair:8035f87e93839051f619",
+    "[\"small\",\"s dydį\"]": "mh:pair:049af8043533b7f4938e",
+    "[\"snacks\",\"užkandžių\"]": "mh:pair:d56b414ad385a83d460b",
+    "[\"social\",\"socialinio\"]": "mh:pair:6b8f4dffe6d7ac80be8f",
+    "[\"spain\",\"ispanijoje\"]": "mh:pair:e6b16482cf75e22bf94b",
+    "[\"spain\",\"ispanijos\"]": "mh:pair:6884067ff253d32fed75",
+    "[\"square\",\"aikštėje\"]": "mh:pair:dc723c24c2589f1a8606",
+    "[\"square\",\"aikštės\"]": "mh:pair:df6daed218433685095d",
+    "[\"square\",\"aikštę\"]": "mh:pair:4ea9c4dc2dc2add6801c",
+    "[\"station\",\"stotį\"]": "mh:pair:da5e134ffd3d3752b822",
+    "[\"stockholm\",\"stokholmo\"]": "mh:pair:6b5c024cc9f59e0fbfdd",
+    "[\"sunday\",\"sekmadienio\"]": "mh:pair:5d7abad8d6fa58fc3062",
+    "[\"sunday\",\"sekmadienį\"]": "mh:pair:90aa6aa44479b1c2f864",
+    "[\"sweden\",\"švedijoje\"]": "mh:pair:a4cde6b9f7b803cfdeec",
+    "[\"sweden\",\"švedijos\"]": "mh:pair:06f885ed976597567b2e",
+    "[\"switzerland\",\"šveicarijoje\"]": "mh:pair:9c5a79e9649cd0f142ab",
+    "[\"switzerland\",\"šveicarijos\"]": "mh:pair:8cbcbc2502d4889feb90",
+    "[\"t shirt\",\"marškinėlius\"]": "mh:pair:80d522fef59a6c10065a",
+    "[\"t shirt\",\"marškinėlių\"]": "mh:pair:6b025d93866bceef8d1b",
+    "[\"tea\",\"arbatos\"]": "mh:pair:b7e1b8e8127678d5fc97",
+    "[\"threads\",\"parduotuvės threads\"]": "mh:pair:c99eb717b52c2c654ade",
+    "[\"threads\",\"parduotuvę threads\"]": "mh:pair:dedab7af1060e324e9ca",
+    "[\"thursday\",\"ketvirtadienio\"]": "mh:pair:39abaa45ccb32d6b813f",
+    "[\"thursday\",\"ketvirtadienį\"]": "mh:pair:4ba436797dcf30454b1c",
+    "[\"toronto\",\"toronto\"]": "mh:pair:7eec06fd7e1e347591f6",
+    "[\"trattoria\",\"restoraną\"]": "mh:pair:b34d634275d8476bd59c",
+    "[\"tuesday\",\"antradienio\"]": "mh:pair:d6ab252b9b2c67163d97",
+    "[\"tuesday\",\"antradieniui\"]": "mh:pair:94d36c949338615cf679",
+    "[\"tuesday\",\"antradienį\"]": "mh:pair:19c64fc4a03622b8224a",
+    "[\"turkey\",\"turkijoje\"]": "mh:pair:f1f0c53bdf7528f8210d",
+    "[\"turkey\",\"turkijos\"]": "mh:pair:b3575190e3f28500cfe2",
+    "[\"uk\",\"jungtinėje karalystėje\"]": "mh:pair:c1705f67f6a6f1578d89",
+    "[\"uk\",\"jungtinės karalystės\"]": "mh:pair:4ac15b7c37c6ab9c4a01",
+    "[\"ukraine\",\"ukrainoje\"]": "mh:pair:1df217682b84522940e4",
+    "[\"ukraine\",\"ukrainos\"]": "mh:pair:afba5be1c6ca4a915b9f",
+    "[\"vegetables\",\"daržovių\"]": "mh:pair:aad5db8082b50ab7d5be",
+    "[\"vilnius\",\"vilniaus\"]": "mh:pair:1928d0cc966b8ce3a420",
+    "[\"vilnius\",\"vilnių\"]": "mh:pair:f09a9d68a57292b6f3ee",
+    "[\"warsaw\",\"varšuvos\"]": "mh:pair:8375df7bc8fd83777b92",
+    "[\"washington\",\"vašingtoną\"]": "mh:pair:e4b5fe9954ffa073f083",
+    "[\"water\",\"vandens\"]": "mh:pair:d9908660c37f0e22d7a4",
+    "[\"water\",\"vandenį\"]": "mh:pair:72879f57d2375abdb9c9",
+    "[\"wednesday\",\"trečiadienio\"]": "mh:pair:082a221bfb527a6f6e0e",
+    "[\"wednesday\",\"trečiadienį\"]": "mh:pair:6bda5f348c498e93f06c",
+    "[\"white\",\"baltąjį\"]": "mh:pair:c75a312ece82cf2aca60",
+    "[\"wine\",\"vyno\"]": "mh:pair:f8703de6660da8337e17",
+    "[\"yogurt\",\"jogurto\"]": "mh:pair:8d17685a234421fe57c5",
+    "[\"account\",\"sąskaitos\"]": "mh:pair:08f6f930bab2ee1e36da",
+    "[\"account\",\"sąskaitą\"]": "mh:pair:f525323c73358c9f9718",
+    "[\"accountant\",\"buhaltere\"]": "mh:pair:aa1ced60b671a894c198",
+    "[\"acetaminophen\",\"paracetamolio\"]": "mh:pair:e318e91af5149ae27538",
+    "[\"acetaminophen\",\"paracetamolį\"]": "mh:pair:92b4e504144ed9e28a00",
+    "[\"aches\",\"skausmus\"]": "mh:pair:846a4725632c2d294615",
+    "[\"adult\",\"suaugusiojo\"]": "mh:pair:7026787b34c17dd63c89",
+    "[\"adults\",\"suaugusiųjų\"]": "mh:pair:f2d1ea364230b1522dec",
+    "[\"agent\",\"agente\"]": "mh:pair:bca4cb84ec8cc5888d0f",
+    "[\"airport\",\"oro uosto\"]": "mh:pair:26b97f311287d51b9e0f",
+    "[\"airport\",\"oro uostą\"]": "mh:pair:4063e9ef937b7873d660",
+    "[\"allergies\",\"alergijos\"]": "mh:pair:e6b9125f2560904c9e04",
+    "[\"allergies\",\"alergiją\"]": "mh:pair:457d7b8358b4928ed414",
+    "[\"analysis\",\"analizės\"]": "mh:pair:f4e1b0b4b127c6627705",
+    "[\"analysis\",\"analizę\"]": "mh:pair:19397831f76f92faaa69",
+    "[\"analyst\",\"analitike\"]": "mh:pair:4fa010c56984b732463e",
+    "[\"antacid\",\"vaistus nuo rėmens\"]": "mh:pair:c8bef39410fa1f22bdfe",
+    "[\"antacid\",\"vaistų nuo rėmens\"]": "mh:pair:c233e8df289585efe35b",
+    "[\"app\",\"programėlės\"]": "mh:pair:708d2c6ed369525cf07d",
+    "[\"app\",\"programėle\"]": "mh:pair:7c95b7f0c5665a83f3eb",
+    "[\"app\",\"programėlėje\"]": "mh:pair:7ed0e713ca5133087611",
+    "[\"app\",\"programėlę\"]": "mh:pair:fa71e2a7042e30844b74",
+    "[\"architect\",\"architekte\"]": "mh:pair:4fba374a8e49ce41445d",
+    "[\"artist\",\"menininke\"]": "mh:pair:d00fd26c0efe1bd9d233",
+    "[\"attendant\",\"palydove\"]": "mh:pair:3ff8c8c2ce07954d5a10",
+    "[\"aunt\",\"tetą\"]": "mh:pair:311753e1e2523879c5a3",
+    "[\"backpack\",\"kuprinėje\"]": "mh:pair:e1160ecceec0354774f5",
+    "[\"backpack\",\"kuprinės\"]": "mh:pair:4cc874e1b0649861b41e",
+    "[\"backpack\",\"kuprinę\"]": "mh:pair:52d9aafb3ce8810f8c98",
+    "[\"bacon\",\"šoninės\"]": "mh:pair:2cab887afb96b9175207",
+    "[\"bacon\",\"šoninę\"]": "mh:pair:3618bdc32d6f3f109d25",
+    "[\"bag\",\"krepšio\"]": "mh:pair:6d95cc894bbc63f0f2b1",
+    "[\"bag\",\"krepšyje\"]": "mh:pair:d4a8edf9254a10b85ce4",
+    "[\"bag\",\"krepšį\"]": "mh:pair:d1293a8e9ab5c0cb7b0c",
+    "[\"bag\",\"pakelio\"]": "mh:pair:8e180a1b2c7acfc7d77d",
+    "[\"bag\",\"pakelį\"]": "mh:pair:da7c051aefe2b7f44526",
+    "[\"bag\",\"rankinės\"]": "mh:pair:4191698ef1f4d5b630b3",
+    "[\"bag\",\"rankinę\"]": "mh:pair:aac419ba31c48472de51",
+    "[\"bagel\",\"riestainio\"]": "mh:pair:844353c554545dd2c64e",
+    "[\"bagel\",\"riestainį\"]": "mh:pair:3aeed1e55904e5397761",
+    "[\"bakery\",\"kepykloje\"]": "mh:pair:acffb866e27b0e0dd6f9",
+    "[\"bakery\",\"kepyklos\"]": "mh:pair:5b9a979f10af83607b3d",
+    "[\"baking\",\"kepimą\"]": "mh:pair:8b1b7fc7373e4645dbed",
+    "[\"bank\",\"banko\"]": "mh:pair:d92bb31e5c1d3c174af2",
+    "[\"bank\",\"banke\"]": "mh:pair:e7ac258026ad2f07118d",
+    "[\"bank\",\"bankui\"]": "mh:pair:2e17eb4b6b833de5e6e2",
+    "[\"banker\",\"bankininke\"]": "mh:pair:76fcbd9b258b4a69f539",
+    "[\"bar\",\"batonėlį\"]": "mh:pair:5f825e546e6a30e99e40",
+    "[\"bartender\",\"barmene\"]": "mh:pair:6bc470fbc28068f7313c",
+    "[\"basketball\",\"krepšinio\"]": "mh:pair:5c48f94da95dd6dd2131",
+    "[\"basketball\",\"krepšinį\"]": "mh:pair:19a3f0681233a1a3467a",
+    "[\"beach\",\"paplūdimio\"]": "mh:pair:b213101cb732108c9b49",
+    "[\"beach\",\"paplūdimyje\"]": "mh:pair:963f2f88a1c2677823dc",
+    "[\"beach\",\"paplūdimį\"]": "mh:pair:4ccae94bdd47265bec3e",
+    "[\"beer\",\"alaus\"]": "mh:pair:b0edfd369944c598ab4c",
+    "[\"beer\",\"alų\"]": "mh:pair:9675b5b6379dbcb425e1",
+    "[\"bench\",\"suoliuko\"]": "mh:pair:ba70f46de956ad1b22ef",
+    "[\"big\",\"dideliam\"]": "mh:pair:cf433505433740764701",
+    "[\"big\",\"dideliu\"]": "mh:pair:f4d6221aded80cf0931a",
+    "[\"big\",\"didelį\"]": "mh:pair:f3208ddb0f876a6fd719",
+    "[\"bike\",\"dviratį\"]": "mh:pair:d09d30bf4467b9935570",
+    "[\"bike\",\"dviračio\"]": "mh:pair:63f60f6b2e6df5da2741",
+    "[\"bill\",\"sąskaitos\"]": "mh:pair:6935932adcf0176514c0",
+    "[\"bill\",\"sąskaitą\"]": "mh:pair:279e250709c2e0db28a3",
+    "[\"black\",\"juodosios\"]": "mh:pair:58b66134b8e5a68db663",
+    "[\"black\",\"juoduosius\"]": "mh:pair:fa9f0665b5361b5b66c6",
+    "[\"black\",\"juodąją\"]": "mh:pair:cdf6aad42b5e327c708a",
+    "[\"black\",\"juodųjų\"]": "mh:pair:e439656dbeaac389a9f2",
+    "[\"blue\",\"mėlyname\"]": "mh:pair:39938a3f33e8f559aec5",
+    "[\"blue\",\"mėlyną\"]": "mh:pair:4257136d3946d622b109",
+    "[\"blues\",\"bliuzo\"]": "mh:pair:9b6ffefb26aa263b0972",
+    "[\"blues\",\"bliuzą\"]": "mh:pair:147c3cbf248eb2b753a6",
+    "[\"boat\",\"valties\"]": "mh:pair:a138e1b8ae15982b3580",
+    "[\"boat\",\"valtį\"]": "mh:pair:b00b956a0ca2ee4ee5e3",
+    "[\"boat\",\"valčiai\"]": "mh:pair:258b82a2d87368c27d40",
+    "[\"book\",\"knygos\"]": "mh:pair:7cfc2d31f4e931a05674",
+    "[\"book\",\"knygą\"]": "mh:pair:53775c2e5a746e6c6451",
+    "[\"bottle\",\"buteliuką\"]": "mh:pair:e0335783041824211ac6",
+    "[\"bread\",\"duoną\"]": "mh:pair:65af271c421ce80aa7e8",
+    "[\"breakfast\",\"pusryčiais\"]": "mh:pair:3eaea0262500f5218921",
+    "[\"breakfast\",\"pusryčius\"]": "mh:pair:0896cf03e076d6a95c17",
+    "[\"breakfast\",\"pusryčių\"]": "mh:pair:8e114a2dd9509a3d3bde",
+    "[\"brother\",\"brolį\"]": "mh:pair:5f3b64e87b0c06248f0b",
+    "[\"brown\",\"rudą\"]": "mh:pair:246127739818c76f5c15",
+    "[\"bruschetta\",\"brusketą\"]": "mh:pair:72e071e5cc7b45d47cb8",
+    "[\"bucket\",\"kibirą\"]": "mh:pair:7618b3acaff9995914a8",
+    "[\"budget\",\"biudžeto\"]": "mh:pair:64c4d1a25cce0947fe20",
+    "[\"budget\",\"biudžetu\"]": "mh:pair:898d3b7e98c4b3405ac3",
+    "[\"budget\",\"biudžetą\"]": "mh:pair:417aeea57fa79735c146",
+    "[\"builder\",\"statybininke\"]": "mh:pair:b499b9da202b1afbc9fd",
+    "[\"burger\",\"mėsainio\"]": "mh:pair:89cd8a581f915633d418",
+    "[\"burger\",\"mėsainį\"]": "mh:pair:0d6f9ee9c07726134ec6",
+    "[\"burgers\",\"mėsainius\"]": "mh:pair:1c5ec4bbd916643e17ff",
+    "[\"burgers\",\"mėsainių\"]": "mh:pair:db6231f1f7d37eebf730",
+    "[\"bus\",\"autobuse\"]": "mh:pair:fe375c1116a58a423b7b",
+    "[\"bus\",\"autobuso\"]": "mh:pair:acdcbc56f9e09269eb2f",
+    "[\"bus\",\"autobusu\"]": "mh:pair:aafbd5ad2a6209799d3f",
+    "[\"bus\",\"autobusą\"]": "mh:pair:d88fc4da900c2b3c6111",
+    "[\"business\",\"verslo\"]": "mh:pair:7aea0d57888c109b371e",
+    "[\"business\",\"verslą\"]": "mh:pair:cca0e4d8266e648207a1",
+    "[\"butter\",\"sviestą\"]": "mh:pair:636520421e12efec2987",
+    "[\"café\",\"kavinėje\"]": "mh:pair:efa5e534509fc956f832",
+    "[\"café\",\"kavinės\"]": "mh:pair:2b17c87a8aad02c1b201",
+    "[\"cake\",\"torto\"]": "mh:pair:a3fea77deef172b92a8d",
+    "[\"cake\",\"tortą\"]": "mh:pair:b93860792670b4afc7df",
+    "[\"calm\",\"ramiai\"]": "mh:pair:206ffa13275c47c5be0c",
+    "[\"calm\",\"ramybę\"]": "mh:pair:802040904aca44cf9532",
+    "[\"campaign\",\"kampanijos\"]": "mh:pair:65962b3d77f505759f6b",
+    "[\"campaign\",\"kampaniją\"]": "mh:pair:b7af6b2121fd3c5f6118",
+    "[\"camping\",\"stovyklavimą\"]": "mh:pair:4b29ecff6e7efb37fe69",
+    "[\"candy\",\"saldainius\"]": "mh:pair:19a65a765571d3981c6a",
+    "[\"candy\",\"saldainių\"]": "mh:pair:eac2b9d155800831e720",
+    "[\"candy\",\"šokoladinį\"]": "mh:pair:2e51b61805cb5b8b155f",
+    "[\"car\",\"automobilio\"]": "mh:pair:94a655fdd4b11d71e44b",
+    "[\"car\",\"automobiliu\"]": "mh:pair:962dcaff44506f344c91",
+    "[\"car\",\"automobiliui\"]": "mh:pair:dce2ba912318f133ab4a",
+    "[\"car\",\"automobilį\"]": "mh:pair:99bc0d13b31f08dadd3e",
+    "[\"card\",\"kortele\"]": "mh:pair:29983603289aba02f206",
+    "[\"card\",\"kortelėje\"]": "mh:pair:f25e373e87db3fc4b5f9",
+    "[\"card\",\"kortelės\"]": "mh:pair:993663966ade535d18ef",
+    "[\"card\",\"kortelę\"]": "mh:pair:864fba2aa46e45f5ed54",
+    "[\"cards\",\"korteles\"]": "mh:pair:15aa1fabcb432c6a7cc5",
+    "[\"carpenter\",\"dailide\"]": "mh:pair:984fb83c6be2aaa48aa4",
+    "[\"cash\",\"grynaisiais\"]": "mh:pair:380ce03068c9aabdcec9",
+    "[\"cash\",\"grynųjų\"]": "mh:pair:ca71f626a6d37da5db55",
+    "[\"cashier\",\"kasininke\"]": "mh:pair:1d542e75732ceaa0ea56",
+    "[\"celery\",\"saliero\"]": "mh:pair:6d5da0bbc9e650de8475",
+    "[\"celery\",\"salierą\"]": "mh:pair:a6a82366c787388eba03",
+    "[\"center\",\"centre\"]": "mh:pair:02f2fe7fcdc0039f0ac1",
+    "[\"checking\",\"einamosios\"]": "mh:pair:9164895252e35804d49f",
+    "[\"checking\",\"einamąją\"]": "mh:pair:18c2b60a6c97670c9029",
+    "[\"checkup\",\"patikrai\"]": "mh:pair:44dca3186827e295f89b",
+    "[\"checkup\",\"patikros\"]": "mh:pair:7d4e9e8af27570e91974",
+    "[\"cheese\",\"sūriu\"]": "mh:pair:3da387428093069e7411",
+    "[\"cheese\",\"sūrį\"]": "mh:pair:310ba0e9a5512220178a",
+    "[\"cheesecake\",\"sūrio pyrago\"]": "mh:pair:14a210f4f3ce3379fc4a",
+    "[\"cheesecake\",\"sūrio pyragą\"]": "mh:pair:85323883dd791ef1b32d",
+    "[\"chef\",\"virėjui\"]": "mh:pair:73c7117a4b2d294c96d5",
+    "[\"chef\",\"virėją\"]": "mh:pair:d1457c5459ca03dc7a13",
+    "[\"chess\",\"šachmatus\"]": "mh:pair:a3e2c0906f0b5c93cd0a",
+    "[\"chicken\",\"vištienos\"]": "mh:pair:4129add076000f6f6f66",
+    "[\"chicken\",\"vištieną\"]": "mh:pair:88d38a921c0d51d25179",
+    "[\"child\",\"vaikiškos\"]": "mh:pair:c1bcfe3c0dea64b3c579",
+    "[\"child\",\"vaikišką\"]": "mh:pair:b06326c26e10a67c0ef6",
+    "[\"child\",\"vaiko\"]": "mh:pair:5907afc669f1f871cb57",
+    "[\"child\",\"vaikui\"]": "mh:pair:ed4c02b1f78b12b9cefc",
+    "[\"children\",\"vaikams\"]": "mh:pair:d5b18d16e2dd7ffc2c33",
+    "[\"chives\",\"laiškinius česnakus\"]": "mh:pair:64a1f52f62fc2dbf58fe",
+    "[\"chives\",\"laiškinių česnakų\"]": "mh:pair:bb67199c2ec2aca3d71b",
+    "[\"chocolate\",\"šokoladinio\"]": "mh:pair:be640ed7dc632a4d668d",
+    "[\"chocolate\",\"šokoladinį\"]": "mh:pair:20928e0d3410bef6b837",
+    "[\"chocolate\",\"šokolado\"]": "mh:pair:d199d40cff6c92c63db4",
+    "[\"chocolate\",\"šokoladą\"]": "mh:pair:b232dbf35f4de6d886a7",
+    "[\"chocolates\",\"saldainių\"]": "mh:pair:99a2c9615f1d6c1033b1",
+    "[\"cinnamon\",\"cinamoninės\"]": "mh:pair:bdeba0f960bba8260adb",
+    "[\"cinnamon\",\"cinamoninę\"]": "mh:pair:78011c9ffeb17e9fbe00",
+    "[\"classical\",\"klasikinės muzikos\"]": "mh:pair:3f91ede25cd656b97dba",
+    "[\"classical\",\"klasikinę\"]": "mh:pair:f163a7e36c1e402201b0",
+    "[\"cleaning\",\"dantų valymo\"]": "mh:pair:90e959e56378ffeaa3f4",
+    "[\"cleaning\",\"dantų valymui\"]": "mh:pair:facf2abd0ccb07cc22c5",
+    "[\"clearer\",\"aiškesnius\"]": "mh:pair:428ad4bbf1007fa1dd0b",
+    "[\"clock\",\"laikrodžiu\"]": "mh:pair:bff849291d1369f45767",
+    "[\"clothes\",\"drabužius\"]": "mh:pair:5b055c99fcbe5739a8b1",
+    "[\"clothes\",\"drabužių\"]": "mh:pair:06567ee9bf776dfd3f3c",
+    "[\"coat\",\"palto\"]": "mh:pair:1599041afc5c1c156e7c",
+    "[\"coat\",\"paltu\"]": "mh:pair:5c81371f957dd871c90d",
+    "[\"coat\",\"paltą\"]": "mh:pair:02c5c4628736b8e05794",
+    "[\"coats\",\"paltus\"]": "mh:pair:de237430787c900dd340",
+    "[\"coats\",\"paltų\"]": "mh:pair:9f247013e136bb61e593",
+    "[\"cocktail\",\"kokteilį\"]": "mh:pair:3817eafd67eec3e9c385",
+    "[\"code\",\"kodo\"]": "mh:pair:1129e4865ab0a04f9eda",
+    "[\"code\",\"kodu\"]": "mh:pair:649b703373ef36747928",
+    "[\"code\",\"kodą\"]": "mh:pair:8f9005bae015e2cb7340",
+    "[\"coffee\",\"kavą\"]": "mh:pair:f67f4c1b6dd10bc8f782",
+    "[\"cold\",\"peršalimo\"]": "mh:pair:16a35a19578004d99a09",
+    "[\"cold\",\"peršalimą\"]": "mh:pair:e4f02d20db2d734eed74",
+    "[\"color\",\"spalvos\"]": "mh:pair:c1114ff20f76394c8253",
+    "[\"compact\",\"kompaktiško\"]": "mh:pair:56bc531df9727a718050",
+    "[\"compact\",\"kompaktišką\"]": "mh:pair:e5d44113d5642abae531",
+    "[\"construction\",\"statybų\"]": "mh:pair:00c2e10ab6e0a9649ce1",
+    "[\"contract\",\"sutarties\"]": "mh:pair:fd11f6ce4b5a8a0f2a6e",
+    "[\"contract\",\"sutartimi\"]": "mh:pair:c9889bd8aa7396154da8",
+    "[\"contract\",\"sutartį\"]": "mh:pair:0f859de2dc8151b44ec8",
+    "[\"cookie\",\"sausainio\"]": "mh:pair:6c6366ccba70c9e4dc30",
+    "[\"cookie\",\"sausainį\"]": "mh:pair:4419c2efdae34fd99064",
+    "[\"cookies\",\"sausainius\"]": "mh:pair:611038b3f483e1321161",
+    "[\"cookies\",\"sausainių\"]": "mh:pair:466779c439e66a926ff9",
+    "[\"cooking\",\"maisto gaminimą\"]": "mh:pair:8949c7756086a037af49",
+    "[\"coordinator\",\"koordinatore\"]": "mh:pair:ecb9af0f9ad03fdb7501",
+    "[\"corkscrew\",\"kamščiatraukį\"]": "mh:pair:16708b3387ddc1cd0a90",
+    "[\"cough\",\"kosulio\"]": "mh:pair:d0f22ddcdf6f4c2ba98b",
+    "[\"cough\",\"kosulį\"]": "mh:pair:d6e4b70009a43ed8963e",
+    "[\"country\",\"kantri muzikos\"]": "mh:pair:34415be71f4f520a468a",
+    "[\"country\",\"kantri muziką\"]": "mh:pair:0c852ed9ca40b283ed49",
+    "[\"cousin\",\"pusbrolį\"]": "mh:pair:5459318765d119124c29",
+    "[\"cream\",\"grietinėlės\"]": "mh:pair:f05c65cfd8f9a734e1c9",
+    "[\"cream\",\"grietinėlę\"]": "mh:pair:8fbe87fd3820cf334078",
+    "[\"croissant\",\"kruasano\"]": "mh:pair:26ff3bd72b34833dd3a2",
+    "[\"croissant\",\"kruasaną\"]": "mh:pair:bd2c8c3e440f794a5482",
+    "[\"croissants\",\"kruasanų\"]": "mh:pair:d812c19538a6f6ac9976",
+    "[\"cycling\",\"važinėjimą dviračiu\"]": "mh:pair:3bd506c88dd001ac54de",
+    "[\"dad\",\"tėtį\"]": "mh:pair:c5160f29681e1b0473ea",
+    "[\"dancing\",\"šokius\"]": "mh:pair:2a69ce02c130c59fbc74",
+    "[\"daughter\",\"dukrą\"]": "mh:pair:484262512ec8002689de",
+    "[\"decaf\",\"kavos be kofeino\"]": "mh:pair:9f0bcfaf1a44240801cb",
+    "[\"decaf\",\"kavą be kofeino\"]": "mh:pair:c3aba6790017db187c54",
+    "[\"dentist\",\"odontologe\"]": "mh:pair:ceb783bc12a82f205b97",
+    "[\"dentist\",\"odontologą\"]": "mh:pair:abf3a79b03d0eb748a9a",
+    "[\"design\",\"dizaino\"]": "mh:pair:81904c9e4edc332bb48f",
+    "[\"design\",\"dizainu\"]": "mh:pair:f4f92a0973a1e53385a7",
+    "[\"design\",\"dizainą\"]": "mh:pair:904ab98a6ace3edf6637",
+    "[\"designer\",\"dizainere\"]": "mh:pair:e5b546113c7df59c85e1",
+    "[\"dessert\",\"deserto\"]": "mh:pair:95a61fcfea1ced20bb96",
+    "[\"dessert\",\"desertą\"]": "mh:pair:009b3716bfa2b25c2a50",
+    "[\"dill\",\"krapus\"]": "mh:pair:7f8a3a4bfba13121360f",
+    "[\"dill\",\"krapų\"]": "mh:pair:9f988d59165ae0cac4c0",
+    "[\"doctor\",\"gydytojo\"]": "mh:pair:d5f4a4a788168ac4b2e4",
+    "[\"doctor\",\"gydytoją\"]": "mh:pair:aff793793c3dc182b31b",
+    "[\"door\",\"durimis\"]": "mh:pair:b9c97c96ac0f07cf65a4",
+    "[\"door\",\"duris\"]": "mh:pair:76f414bcb3830b4f89b4",
+    "[\"door\",\"durų\"]": "mh:pair:cef652ea084a57c230e9",
+    "[\"double\",\"dvivietę\"]": "mh:pair:f6252293521c8e0f9d17",
+    "[\"downtown\",\"centre\"]": "mh:pair:a612683ae5e932713b04",
+    "[\"downtown\",\"centro\"]": "mh:pair:72a5b55f1f6304bd9169",
+    "[\"drawing\",\"piešimą\"]": "mh:pair:93db30b5ab1a0692ea2a",
+    "[\"dress\",\"suknelės\"]": "mh:pair:78fabcdb0b382f560bd8",
+    "[\"dress\",\"suknelę\"]": "mh:pair:8250e0176812680c1c16",
+    "[\"dresses\",\"sukneles\"]": "mh:pair:97b184d7af2927bc8409",
+    "[\"dresses\",\"suknelių\"]": "mh:pair:9c42a168e3a61ff19aae",
+    "[\"drill\",\"gręžtuvą\"]": "mh:pair:dadabadd460df497ee42",
+    "[\"drip\",\"filtruotos\"]": "mh:pair:9525f34138aa55e4ab99",
+    "[\"drip\",\"filtruotą\"]": "mh:pair:cce6a06b2264f6816f77",
+    "[\"driver\",\"vairuotojo\"]": "mh:pair:e3efdf3bdf2390c84237",
+    "[\"earache\",\"ausies skausmą\"]": "mh:pair:9a2ea6102e83a44a554c",
+    "[\"economics\",\"ekonomiką\"]": "mh:pair:1cb401150e8071e0be17",
+    "[\"economist\",\"ekonomiste\"]": "mh:pair:0fd90ecb99b2e1b8aced",
+    "[\"electrician\",\"elektrike\"]": "mh:pair:a7a7a65aab03d0e73b29",
+    "[\"electrician\",\"elektrikui\"]": "mh:pair:c2dda570027291bf70c0",
+    "[\"electricity\",\"elektrą\"]": "mh:pair:a1f0ada471971da32403",
+    "[\"electronic\",\"elektroninę\"]": "mh:pair:a6e7e8ca453affbb04dd",
+    "[\"elliptical\",\"elipsinį treniruoklį\"]": "mh:pair:0262d7d04b744828049f",
+    "[\"email\",\"laiško\"]": "mh:pair:731c8ea161ca9c7bde2a",
+    "[\"emails\",\"laiškais\"]": "mh:pair:3c1575a6c26e4b58dae4",
+    "[\"emails\",\"laiškus\"]": "mh:pair:57248b0ba71f3b6c2e4e",
+    "[\"engineer\",\"inžiniere\"]": "mh:pair:a64adc0c306e16f5b899",
+    "[\"entrance\",\"įėjimo\"]": "mh:pair:fe861f7dd0c623852990",
+    "[\"entrepreneur\",\"verslininke\"]": "mh:pair:ee3623af0345db8c441e",
+    "[\"espresso\",\"espreso\"]": "mh:pair:6ced3d549b5ec01eeedf",
+    "[\"espresso\",\"espresą\"]": "mh:pair:f25edf9e79e696d4ef54",
+    "[\"extra large\",\"xl dydį\"]": "mh:pair:bdf47b2d3131f4ebe86a",
+    "[\"extra large\",\"xl dydžio\"]": "mh:pair:c4f35284e3d4f970db3c",
+    "[\"family\",\"šeimai\"]": "mh:pair:89a442c37680cfa70794",
+    "[\"family\",\"šeimą\"]": "mh:pair:ff287e76f81df5f7d391",
+    "[\"farmer\",\"ūkininke\"]": "mh:pair:166492b6ef8f7bb2ae49",
+    "[\"fever\",\"karščiavimo\"]": "mh:pair:ee90ecbea8f4f99ab67b",
+    "[\"fever\",\"karščiavimą\"]": "mh:pair:259cdc5307f1251e80b9",
+    "[\"firefighter\",\"ugniagese\"]": "mh:pair:d5a4a637c853ec8b908a",
+    "[\"fishing\",\"žvejybą\"]": "mh:pair:b317d368507663d3d1b0",
+    "[\"fitness\",\"sportą\"]": "mh:pair:756c8658b3817bb9b414",
+    "[\"flashlight\",\"žibintuvėlį\"]": "mh:pair:157a8e6a47f903441e3f",
+    "[\"flowers\",\"gėlių\"]": "mh:pair:048e0d71abba2e5c5e91",
+    "[\"flowers\",\"gėlėms\"]": "mh:pair:590ba00c4c7a7533c9fa",
+    "[\"flu\",\"gripą\"]": "mh:pair:b2a09367881c874af538",
+    "[\"folk\",\"folko\"]": "mh:pair:78740df727d213a7ef97",
+    "[\"food\",\"maisto\"]": "mh:pair:c255658836e9f46eeedb",
+    "[\"food\",\"maistu\"]": "mh:pair:fc4ce350da969b17a3a1",
+    "[\"food\",\"maistą\"]": "mh:pair:ae694d4334300c733fc5",
+    "[\"fountain\",\"fontano\"]": "mh:pair:9c1c717d9e20c181834c",
+    "[\"fountain\",\"fontanu\"]": "mh:pair:cff5a311595f19403344",
+    "[\"fridge\",\"šaldytuvui\"]": "mh:pair:a6c3fb294c5b93095634",
+    "[\"fridge\",\"šaldytuvo\"]": "mh:pair:1012ec3b30bbcac1ac4b",
+    "[\"fridge\",\"šaldytuvu\"]": "mh:pair:df1528b60fd23daf06dc",
+    "[\"fridge\",\"šaldytuvą\"]": "mh:pair:609be27c76602f30ef0e",
+    "[\"friend\",\"drauge\"]": "mh:pair:85e4d29a32e1a4567dc9",
+    "[\"friend\",\"draugo\"]": "mh:pair:a8803e436d8a9b4cb342",
+    "[\"friend\",\"draugu\"]": "mh:pair:a22c4ee5547c3c40d54d",
+    "[\"friend\",\"draugą\"]": "mh:pair:34cc7d4d218a5ef524df",
+    "[\"friendly\",\"draugišku\"]": "mh:pair:2fe559d7ddaaee1af73e",
+    "[\"friends\",\"draugais\"]": "mh:pair:11bf5c8b8d7c2804bbde",
+    "[\"friends\",\"draugams\"]": "mh:pair:0456f28c277e330ae728",
+    "[\"friends\",\"draugus\"]": "mh:pair:1c59094538bd70daa601",
+    "[\"friends\",\"draugų\"]": "mh:pair:9e6e5a5c25eec46da774",
+    "[\"fries\",\"bulvytes\"]": "mh:pair:7df363d304e15eb19619",
+    "[\"fries\",\"bulvytėmis\"]": "mh:pair:f3132aec2aa214391016",
+    "[\"fries\",\"bulvyčių\"]": "mh:pair:ed6d989bca9a94f23b2c",
+    "[\"games\",\"žaidimus\"]": "mh:pair:5bc30bf585d30181032e",
+    "[\"gardening\",\"sodininkystę\"]": "mh:pair:d09bb15632eda9ca683c",
+    "[\"garlic\",\"česnakinės\"]": "mh:pair:1c4da48a6609ba2c6330",
+    "[\"garlic\",\"česnakinę\"]": "mh:pair:6a23e4feb0bcc88c2509",
+    "[\"garlic\",\"česnako\"]": "mh:pair:6e755b5abbf0895a90b8",
+    "[\"garlic\",\"česnaką\"]": "mh:pair:171c0f4dbd74854d4de2",
+    "[\"gel\",\"gelio\"]": "mh:pair:a64b0878a026edb80fdc",
+    "[\"gel\",\"gelį\"]": "mh:pair:7b071e94bc5477252326",
+    "[\"gelato\",\"ledus\"]": "mh:pair:07b43cb400a25daa15f0",
+    "[\"gelato\",\"ledų\"]": "mh:pair:88c71028d7615b39e3c1",
+    "[\"gifts\",\"dovanas\"]": "mh:pair:cc09f1d33e85ae30a2ee",
+    "[\"gifts\",\"dovanų\"]": "mh:pair:cf7e85fad3851ec12382",
+    "[\"golf\",\"golfą\"]": "mh:pair:2674be240575b9ee85cf",
+    "[\"good\",\"gero\"]": "mh:pair:c3e090320383118b566d",
+    "[\"good\",\"geros\"]": "mh:pair:cd03099ffcf147949ba8",
+    "[\"good\",\"gerą\"]": "mh:pair:66a57a0e1916c6947829",
+    "[\"grandchildren\",\"anūkus\"]": "mh:pair:6f20ecb7137e066f0f1d",
+    "[\"green\",\"žaliai\"]": "mh:pair:efe3aa741899ab8bf047",
+    "[\"green\",\"žaliomis\"]": "mh:pair:3b1d8d4730309bb66456",
+    "[\"green\",\"žaliosios\"]": "mh:pair:db8815da140d1ce32b8a",
+    "[\"green\",\"žaliąją\"]": "mh:pair:42e4c7af2c07930ee5bd",
+    "[\"green\",\"žalių\"]": "mh:pair:ef3030f52c4ffb77baf6",
+    "[\"grilled\",\"ant grotelių keptomis\"]": "mh:pair:906957470ab9bb2c9089",
+    "[\"grilled\",\"ant grotelių keptos\"]": "mh:pair:b52a5994e92d1aa7c429",
+    "[\"grilled\",\"ant grotelių keptą\"]": "mh:pair:7f0517ae3829e97a21d3",
+    "[\"grilled\",\"ant grotelių keptų\"]": "mh:pair:cf589ae7a60a79477e62",
+    "[\"guide\",\"gide\"]": "mh:pair:483cc9a88b3238313a95",
+    "[\"hammer\",\"plaktuką\"]": "mh:pair:d6ce85f0001b54635588",
+    "[\"harbor\",\"uosto\"]": "mh:pair:232f3d748cbb2a7067b0",
+    "[\"harbor\",\"uostą\"]": "mh:pair:514c11d0eea1071a5ae8",
+    "[\"he\",\"jam\"]": "mh:pair:60595725d6e4a12f6ff9",
+    "[\"headache\",\"galvos skausmo\"]": "mh:pair:18ca94d812c0e7063a4c",
+    "[\"headache\",\"galvos skausmą\"]": "mh:pair:d8c7be6a627dcee9290d",
+    "[\"heat\",\"šildymo\"]": "mh:pair:be98654bfa35a21534c7",
+    "[\"heat\",\"šildymą\"]": "mh:pair:77719002b3bc808c3cba",
+    "[\"her\",\"ja\"]": "mh:pair:c9c834bbf3597b879b8e",
+    "[\"her\",\"jai\"]": "mh:pair:63299f1ef634ceb066c9",
+    "[\"her\",\"jos\"]": "mh:pair:b7483bf784c683cd872a",
+    "[\"her\",\"ją\"]": "mh:pair:7cc68a1e4aed8950afa5",
+    "[\"hiking\",\"žygius\"]": "mh:pair:c89c0197d315114a2e3c",
+    "[\"him\",\"jam\"]": "mh:pair:56c6f38dd918cf7e7f40",
+    "[\"him\",\"jo\"]": "mh:pair:8a1ac3a5fe57ea93750c",
+    "[\"him\",\"jį\"]": "mh:pair:9b17ae8e17886df024b5",
+    "[\"hip hop\",\"hiphopo\"]": "mh:pair:90cc2bd937bbadc1b459",
+    "[\"hip hop\",\"hiphopą\"]": "mh:pair:107ff25110c56efa019b",
+    "[\"honesty\",\"atvirumą\"]": "mh:pair:3e6098b163e43a996a50",
+    "[\"honey\",\"medaus\"]": "mh:pair:7087b3c223260e5cd828",
+    "[\"honey\",\"medumi\"]": "mh:pair:1966902ecf15a4f350db",
+    "[\"honey\",\"medų\"]": "mh:pair:14406618fc45e02e2589",
+    "[\"hospital\",\"ligoninės\"]": "mh:pair:928c724c085c7d38c9d7",
+    "[\"hospital\",\"ligoninę\"]": "mh:pair:c6da66e81eb20ab4bdad",
+    "[\"hot\",\"aštraus\"]": "mh:pair:8454a0718c4fac46fe57",
+    "[\"hot\",\"aštrų\"]": "mh:pair:b881b2868c6138796310",
+    "[\"hot\",\"karšto\"]": "mh:pair:9ef82d15e2b9241b0602",
+    "[\"hot\",\"karštą\"]": "mh:pair:5213d1e5813e966132e8",
+    "[\"hotel\",\"viešbučio\"]": "mh:pair:e6b56f8003fc566d1d70",
+    "[\"ibuprofen\",\"ibuprofeno\"]": "mh:pair:eb9d06eb59d2bfc4583a",
+    "[\"ibuprofen\",\"ibuprofeną\"]": "mh:pair:9dc26b66df3bd84378ae",
+    "[\"iced\",\"ledinės\"]": "mh:pair:ded37a9deb95cfd172f2",
+    "[\"iced\",\"ledinę\"]": "mh:pair:03bc36871958a577fb6f",
+    "[\"iced\",\"ledinį\"]": "mh:pair:ae7b2e11977a58e9ba54",
+    "[\"iced\",\"šaltos\"]": "mh:pair:50110db41af2703643ce",
+    "[\"iced\",\"šaltą\"]": "mh:pair:67d44b67cf2582881211",
+    "[\"intern\",\"praktikantui\"]": "mh:pair:863b7f5b18c4bb036424",
+    "[\"internet\",\"interneto\"]": "mh:pair:b6c942bcdb546e9b2ca7",
+    "[\"internet\",\"internetu\"]": "mh:pair:2b340996aaeada97c1e4",
+    "[\"internet\",\"internetą\"]": "mh:pair:b971d66f2745129a3346",
+    "[\"invoices\",\"sąskaitas\"]": "mh:pair:19fc21122971c5a9b5ee",
+    "[\"invoices\",\"sąskaitomis\"]": "mh:pair:fc8c9217f5b7d8c4ea0a",
+    "[\"invoices\",\"sąskaitų\"]": "mh:pair:1f3a097f483ad086d1f1",
+    "[\"it\",\"ja\"]": "mh:pair:f02ca41374acad82c37a",
+    "[\"it\",\"jai\"]": "mh:pair:4849e5be641e9998589c",
+    "[\"it\",\"jais\"]": "mh:pair:c6fe4a032825a95fedd2",
+    "[\"it\",\"jam\"]": "mh:pair:d706230307d45ff2f7f6",
+    "[\"it\",\"jame\"]": "mh:pair:62f929fc151e0a797889",
+    "[\"it\",\"jiems\"]": "mh:pair:4047a4583fb8f406fc59",
+    "[\"it\",\"jo\"]": "mh:pair:f6af61c62c3f28e2813e",
+    "[\"it\",\"joje\"]": "mh:pair:02fbc05eadb9533a1572",
+    "[\"it\",\"jos\"]": "mh:pair:4a8b6059e42adff44853",
+    "[\"it\",\"juo\"]": "mh:pair:1f1729179cadff6152eb",
+    "[\"it\",\"juos\"]": "mh:pair:aa3e32d9b5fee9b5c938",
+    "[\"it\",\"ją\"]": "mh:pair:053a55641525e24dd668",
+    "[\"it\",\"jį\"]": "mh:pair:e0331310ff32c85cec13",
+    "[\"it\",\"jų\"]": "mh:pair:58bcad4fd8950710dc7d",
+    "[\"it\",\"tai\"]": "mh:pair:02d58b2a14636504a04a",
+    "[\"it\",\"tam\"]": "mh:pair:1cd1d0beb3eab3238f19",
+    "[\"it\",\"to\"]": "mh:pair:c4a4330727f02b347296",
+    "[\"it\",\"tuo\"]": "mh:pair:d542bb3004556ac67fa1",
+    "[\"jacket\",\"striukės\"]": "mh:pair:80ab62967626fd145267",
+    "[\"jacket\",\"striukę\"]": "mh:pair:bd1a3e4c3b09ec65e94d",
+    "[\"jackets\",\"striukes\"]": "mh:pair:ee7613705cbe1c6e677b",
+    "[\"jackets\",\"striukių\"]": "mh:pair:423cc839ba7c23dc24ed",
+    "[\"jazz\",\"džiazo\"]": "mh:pair:65ff0306afe1b4b339cc",
+    "[\"jazz\",\"džiazą\"]": "mh:pair:f4bf89256aa0654cd9fe",
+    "[\"jeans\",\"džinsus\"]": "mh:pair:d52fadf28e6968cc97c2",
+    "[\"jeans\",\"džinsų\"]": "mh:pair:15f69b16fcfb05bd9365",
+    "[\"journalist\",\"žurnaliste\"]": "mh:pair:362759f86613e786fac7",
+    "[\"kayak\",\"baidarėje\"]": "mh:pair:aa993f2fc1df4852eb89",
+    "[\"kayak\",\"baidarę\"]": "mh:pair:1cbd52cdc4829d3b1013",
+    "[\"keys\",\"raktais\"]": "mh:pair:c84975b433a82cc6a079",
+    "[\"keys\",\"raktus\"]": "mh:pair:c49458a3f794cd139a71",
+    "[\"keys\",\"raktų\"]": "mh:pair:693e4a04858dcb0f773c",
+    "[\"kids\",\"vaikams\"]": "mh:pair:f490ff88c12f5cdd8412",
+    "[\"kids\",\"vaikus\"]": "mh:pair:8c7a670e12c72fada212",
+    "[\"kids\",\"vaikų\"]": "mh:pair:1532667e4b0083b84410",
+    "[\"kit\",\"rinkinio\"]": "mh:pair:cb072217b3e220fcb1b3",
+    "[\"kit\",\"rinkinį\"]": "mh:pair:12015936940e144abc11",
+    "[\"knitting\",\"mezgimą\"]": "mh:pair:7a580dc1d4a008c55b68",
+    "[\"ladder\",\"kopėčias\"]": "mh:pair:10f71a3d755ba082564c",
+    "[\"large\",\"l dydžio\"]": "mh:pair:f2398a112f56465e8aec",
+    "[\"large\",\"didelio\"]": "mh:pair:50522ca29287ac33924e",
+    "[\"large\",\"didelį\"]": "mh:pair:963d65423ecf813e7885",
+    "[\"lasagna\",\"lazanijos\"]": "mh:pair:538ddb4e3ad2768c9ffd",
+    "[\"lasagna\",\"lazaniją\"]": "mh:pair:a3e010e2bbe1662017f7",
+    "[\"latte\",\"latės\"]": "mh:pair:dc56e05d6cbec479d89e",
+    "[\"latte\",\"latę\"]": "mh:pair:fc8daa474bcce73446fd",
+    "[\"lattes\",\"lates\"]": "mh:pair:cf00fc78a3c9dca6bdcd",
+    "[\"launch\",\"paleidimu\"]": "mh:pair:27fa9a56e0becd224275",
+    "[\"launch\",\"paleidimą\"]": "mh:pair:2e401a2c2aa062e9d599",
+    "[\"lawyer\",\"teisininke\"]": "mh:pair:df8c603def799781c39f",
+    "[\"leadership\",\"lyderystės\"]": "mh:pair:f13375c03344fb7e789b",
+    "[\"leadership\",\"lyderystę\"]": "mh:pair:b41ceb53431a797b6871",
+    "[\"leaf\",\"lapo\"]": "mh:pair:a74020f7a1a58d871b26",
+    "[\"leaf\",\"lapą\"]": "mh:pair:2fb683aeccafba3c0bee",
+    "[\"lease\",\"nuomos sutarties\"]": "mh:pair:c6b9a4bbb55acb31719c",
+    "[\"lease\",\"nuomos sutartyje\"]": "mh:pair:d06ccba7aac485e2a3cd",
+    "[\"lease\",\"nuomos sutartį\"]": "mh:pair:3369be401f7ee15bcf45",
+    "[\"left\",\"kairėje\"]": "mh:pair:283e9b0f941b60155fa7",
+    "[\"left\",\"kairę\"]": "mh:pair:f372ac490d30d65059c5",
+    "[\"lemon\",\"citrinos\"]": "mh:pair:6828ed6aca9a70236c45",
+    "[\"lemon\",\"citriną\"]": "mh:pair:b6b08d47de95892f765c",
+    "[\"lemonade\",\"limonado\"]": "mh:pair:2e330eab4704626e6eb0",
+    "[\"lemonade\",\"limonadą\"]": "mh:pair:36a060fdd1dbe76e7be2",
+    "[\"librarian\",\"bibliotekininke\"]": "mh:pair:b65b5840cee11003d3b1",
+    "[\"library\",\"biblioteką\"]": "mh:pair:aa120756978827b8733b",
+    "[\"license\",\"pažymėjimo\"]": "mh:pair:811fd678eabf3419681c",
+    "[\"license\",\"pažymėjimą\"]": "mh:pair:442941dbb35db83664f8",
+    "[\"lighthouse\",\"švyturio\"]": "mh:pair:904cfa93d9bcc6cc86f0",
+    "[\"lighthouse\",\"švyturį\"]": "mh:pair:0833cf5fad8a35a00474",
+    "[\"local\",\"vietinio\"]": "mh:pair:b7008b568637ebdb28b9",
+    "[\"logistics\",\"logistikos\"]": "mh:pair:f44c96c1f3023f82bf81",
+    "[\"lozenges\",\"pastiles\"]": "mh:pair:52055dfce7d1561f3c24",
+    "[\"lozenges\",\"pastilių\"]": "mh:pair:319930abc407bf29bbb8",
+    "[\"mall\",\"prekybos centro\"]": "mh:pair:80f6caa84dc90af0b92e",
+    "[\"mall\",\"prekybos centrą\"]": "mh:pair:dae6a3397c0fce4e0e46",
+    "[\"manager\",\"administratore\"]": "mh:pair:88310fac9237777c971e",
+    "[\"manager\",\"vadove\"]": "mh:pair:47feeca13ffa74a07d85",
+    "[\"manager\",\"vadovu\"]": "mh:pair:214761b02da30ec67cd8",
+    "[\"manager\",\"vadovę\"]": "mh:pair:9caffff03dd53577b647",
+    "[\"manager\",\"vadybininke\"]": "mh:pair:11157a8f9eda3c013fcd",
+    "[\"map\",\"žemėlapio\"]": "mh:pair:813395d06593730ecc4d",
+    "[\"map\",\"žemėlapyje\"]": "mh:pair:e54f0128aaa963225638",
+    "[\"map\",\"žemėlapį\"]": "mh:pair:9ab971a7c9bfec6a6edf",
+    "[\"market\",\"turguje\"]": "mh:pair:af6df8b37abaff83131d",
+    "[\"market\",\"turgaus\"]": "mh:pair:b48da0ce5149c2b59699",
+    "[\"market\",\"turgų\"]": "mh:pair:1550c51fbbff2bf188c6",
+    "[\"marketing\",\"rinkodarą\"]": "mh:pair:ca8ec5eb77033cb5f223",
+    "[\"me\",\"man\"]": "mh:pair:1df14876adec75b82bf4",
+    "[\"me\",\"mane\"]": "mh:pair:7ebaa1781e6420bacf0f",
+    "[\"me\",\"manimi\"]": "mh:pair:fd5c5dbc433e26e2b09d",
+    "[\"me\",\"manyje\"]": "mh:pair:27f36e17527560c9454d",
+    "[\"me\",\"manęs\"]": "mh:pair:40e314f0fa08877833f6",
+    "[\"meat\",\"mėsos\"]": "mh:pair:4eef040df3fb44bb1368",
+    "[\"meat\",\"mėsą\"]": "mh:pair:4d2697498aa0cb2a9669",
+    "[\"mechanic\",\"mechanike\"]": "mh:pair:8dfc25280f5a7868c1ca",
+    "[\"medicine\",\"vaistams\"]": "mh:pair:6da1f0f3d69c75b0884c",
+    "[\"medicine\",\"vaistus\"]": "mh:pair:372e957e8971d3f6cd67",
+    "[\"medicine\",\"vaistų\"]": "mh:pair:9bed4d40e3d192c9e235",
+    "[\"medium\",\"m dydį\"]": "mh:pair:10b4865675524b5817c8",
+    "[\"medium\",\"m dydžio\"]": "mh:pair:14217c0c3dd2556ce4a8",
+    "[\"medium\",\"vidutinio\"]": "mh:pair:76b79d69297567a813d4",
+    "[\"medium\",\"vidutiniškai iškepto\"]": "mh:pair:7f6157b09114209c5a72",
+    "[\"medium\",\"vidutiniškai iškeptą\"]": "mh:pair:9f7e148c8d2b29202e10",
+    "[\"medium\",\"vidutinį\"]": "mh:pair:0b1c0a1327c7b67b1cac",
+    "[\"medium rare\",\"vidutiniškai mažai iškepto\"]": "mh:pair:815e2c5a45d40fd7b062",
+    "[\"medium rare\",\"vidutiniškai mažai iškeptą\"]": "mh:pair:20563d39591774209393",
+    "[\"medium well\",\"beveik gerai iškepto\"]": "mh:pair:0b782454d708bf41843f",
+    "[\"medium well\",\"beveik gerai iškeptą\"]": "mh:pair:7b3eef410595e77e63d0",
+    "[\"meetings\",\"susitikimuose\"]": "mh:pair:246ffcdc135441e69408",
+    "[\"meetings\",\"susitikimus\"]": "mh:pair:80ee00768b30091f0671",
+    "[\"membership\",\"narystės\"]": "mh:pair:e43ecd96d3c25e40394d",
+    "[\"membership\",\"narystę\"]": "mh:pair:6d18c6bb21c14ee191bf",
+    "[\"mentoring\",\"mentoryste\"]": "mh:pair:32b1a0d53e0b8ec8be8e",
+    "[\"microwave\",\"mikrobangų krosnelės\"]": "mh:pair:2fbafda676b31d7bfbc8",
+    "[\"midnight\",\"vidurnakčio\"]": "mh:pair:dc9d074bc1c7284d52de",
+    "[\"milk\",\"pienu\"]": "mh:pair:9e29ef5aedfcac922611",
+    "[\"milk\",\"pieną\"]": "mh:pair:cd37cbe170b998a502e0",
+    "[\"minivan\",\"vienatūrio\"]": "mh:pair:25189c486a705d234961",
+    "[\"minivan\",\"vienatūrį\"]": "mh:pair:6ad3860242b9882edb79",
+    "[\"mocha\",\"mokos\"]": "mh:pair:829fee3ac5ae4b5506be",
+    "[\"mocha\",\"moką\"]": "mh:pair:caa7ac7cabf0a5dc82e4",
+    "[\"mom\",\"mamai\"]": "mh:pair:ef0baba449b3e329ab90",
+    "[\"mom\",\"mamą\"]": "mh:pair:1ffc2284cc17b9e43035",
+    "[\"monthly\",\"mėnesinės\"]": "mh:pair:3f1aa19e610003652137",
+    "[\"monthly\",\"mėnesinę\"]": "mh:pair:21298e1583e5ae45d19d",
+    "[\"moon\",\"mėnulio\"]": "mh:pair:50a989f2e9e923d08bd9",
+    "[\"mop\",\"mopą\"]": "mh:pair:83917a1f161cf3d0229c",
+    "[\"movies\",\"filmus\"]": "mh:pair:61e814ab12ab348b7385",
+    "[\"muffin\",\"keksiuko\"]": "mh:pair:22d8165595a1a082a1f8",
+    "[\"muffin\",\"keksiuką\"]": "mh:pair:57122bb8c25fb01a6ac3",
+    "[\"museum\",\"muziejaus\"]": "mh:pair:c73d99a23cfea909b92b",
+    "[\"museum\",\"muziejuje\"]": "mh:pair:8435502266081581ce8c",
+    "[\"museum\",\"muziejumi\"]": "mh:pair:08521b4999ad562f0e18",
+    "[\"museum\",\"muziejų\"]": "mh:pair:236df6fb277001cbf073",
+    "[\"music\",\"muziką\"]": "mh:pair:4f7562178613da186300",
+    "[\"musician\",\"muzikante\"]": "mh:pair:19000f1da53050153119",
+    "[\"nanny\",\"aukle\"]": "mh:pair:b5b4ddec4ccdf18cac83",
+    "[\"new\",\"naujam\"]": "mh:pair:beba00739b2b25ed2fe9",
+    "[\"new\",\"naujo\"]": "mh:pair:e5939207df4140182fd3",
+    "[\"new\",\"nauju\"]": "mh:pair:369a1415b6db93884c43",
+    "[\"new\",\"naują\"]": "mh:pair:8e98e11db86b329f58c0",
+    "[\"newsletter\",\"naujienlaiškio\"]": "mh:pair:4691e456b6cb56babc3b",
+    "[\"newsletter\",\"naujienlaiškiu\"]": "mh:pair:d6fef8fa7e450f7e5baf",
+    "[\"newsletter\",\"naujienlaiškį\"]": "mh:pair:d714b78b55030e1d34ee",
+    "[\"next\",\"kitam\"]": "mh:pair:b1d9b583372a37bc8e78",
+    "[\"next\",\"kitame\"]": "mh:pair:48248d8384764c691cf9",
+    "[\"next\",\"kito\"]": "mh:pair:1656204f260003ad3ffc",
+    "[\"next\",\"kitą\"]": "mh:pair:5dde8caecebe6dfe141b",
+    "[\"noon\",\"vidurdienį\"]": "mh:pair:6f4948856759b3d31a49",
+    "[\"noon\",\"vidurdienio\"]": "mh:pair:29eb0803cb686c68cdcc",
+    "[\"nose\",\"nosį\"]": "mh:pair:a1c0e4b4b2e8acee4772",
+    "[\"numbers\",\"skaičiais\"]": "mh:pair:64eea1dc5d15974dfce5",
+    "[\"numbers\",\"skaičių\"]": "mh:pair:d4214a50720e2de63e2a",
+    "[\"office\",\"biure\"]": "mh:pair:a359d3f6938e28c3f1d0",
+    "[\"office\",\"biurą\"]": "mh:pair:47cd933457a17f1fc2dd",
+    "[\"office\",\"skyriaus\"]": "mh:pair:61939c0b14fbf7565584",
+    "[\"office\",\"skyriuje\"]": "mh:pair:2ee0abf07a3cea42107f",
+    "[\"office\",\"skyrių\"]": "mh:pair:03c0f5aa9668f1f83110",
+    "[\"officer\",\"pareigūne\"]": "mh:pair:0c17ae76e2c90a7aeaad",
+    "[\"one on ones\",\"pokalbius akis į akį\"]": "mh:pair:57299b583e0bcaf67d59",
+    "[\"onions\",\"svogūnus\"]": "mh:pair:971faf34490ecadb155d",
+    "[\"paddleboard\",\"irklentę\"]": "mh:pair:20cf4092c5269c4527ad",
+    "[\"pain\",\"skausmo\"]": "mh:pair:385dbecd85ea86dd11c9",
+    "[\"pain\",\"skausmą\"]": "mh:pair:ef118f77712fa0541b94",
+    "[\"painting\",\"tapybą\"]": "mh:pair:7c5eec67a8d08fe54d11",
+    "[\"pants\",\"kelnes\"]": "mh:pair:388fa74338a4a377c269",
+    "[\"pants\",\"kelnių\"]": "mh:pair:c1ac9f9520a213ed2422",
+    "[\"paper\",\"popieriaus\"]": "mh:pair:6fe6a4b57673535b492b",
+    "[\"paper\",\"popierių\"]": "mh:pair:8c24faebf804b3b3c37a",
+    "[\"paprika\",\"paprikos\"]": "mh:pair:085543e7419c76529ab7",
+    "[\"paprika\",\"papriką\"]": "mh:pair:421b71369575f7953739",
+    "[\"parents\",\"tėvus\"]": "mh:pair:e9e5c13b477e18ab5bfd",
+    "[\"park\",\"parke\"]": "mh:pair:bb9f14233b397b572717",
+    "[\"parsley\",\"petražoles\"]": "mh:pair:433ada1b174194800da8",
+    "[\"parsley\",\"petražolių\"]": "mh:pair:095c9dd9076068790475",
+    "[\"party\",\"vakarėlio\"]": "mh:pair:5e9ab0c5bd4c6e10a72e",
+    "[\"party\",\"vakarėliui\"]": "mh:pair:e7eab314f035e718a1c2",
+    "[\"party\",\"vakarėlį\"]": "mh:pair:11b81930b84ca068585f",
+    "[\"pass\",\"bilieto\"]": "mh:pair:117c95bd8d1be261d0e3",
+    "[\"pass\",\"bilietą\"]": "mh:pair:528dd498272ab7d8e63f",
+    "[\"passport\",\"paso\"]": "mh:pair:6d68c01d7d757398400a",
+    "[\"passport\",\"pasu\"]": "mh:pair:e9dd2105bb3a7662c9ab",
+    "[\"passport\",\"pasą\"]": "mh:pair:30b4359a4a2aafb0e057",
+    "[\"pasta\",\"makaronais\"]": "mh:pair:01bd3519c214c1e924f0",
+    "[\"pasta\",\"makaronus\"]": "mh:pair:347ef38f1f67a7c29c8f",
+    "[\"payroll\",\"atlyginimus\"]": "mh:pair:b5d178c69bfd8fce3d14",
+    "[\"pepper\",\"pipirus\"]": "mh:pair:5931575e5f9db4b0b26f",
+    "[\"pepper\",\"pipirų\"]": "mh:pair:72fededb1ca5059544de",
+    "[\"pharmacist\",\"vaistininke\"]": "mh:pair:749c2049eff880ff4867",
+    "[\"pharmacy\",\"vaistine\"]": "mh:pair:6c5b02483894b102a716",
+    "[\"pharmacy\",\"vaistinėje\"]": "mh:pair:ae8d9b5b331c68883420",
+    "[\"pharmacy\",\"vaistinės\"]": "mh:pair:10288b56db70366646be",
+    "[\"phone\",\"telefone\"]": "mh:pair:811da99ea442dcbcd3cd",
+    "[\"phone\",\"telefono\"]": "mh:pair:a2eb1ff6de7d5eb82d10",
+    "[\"phone\",\"telefonu\"]": "mh:pair:74280f85d0cecb3c1161",
+    "[\"phone\",\"telefonui\"]": "mh:pair:9c049f9151bcc60dca06",
+    "[\"phone\",\"telefoną\"]": "mh:pair:6713f0ce8d37f30f288c",
+    "[\"photo\",\"nuotraukoje\"]": "mh:pair:5304726e5e30f512c8e1",
+    "[\"photo\",\"nuotraukos\"]": "mh:pair:25db1a35148cfd2512f3",
+    "[\"photo\",\"nuotrauką\"]": "mh:pair:4ed4b764913a98dc033b",
+    "[\"photographer\",\"fotografe\"]": "mh:pair:c55e6125140781daf9e4",
+    "[\"photography\",\"fotografiją\"]": "mh:pair:38d5ce076fd60f4b4b87",
+    "[\"photos\",\"nuotraukas\"]": "mh:pair:65d5b0ca251ae701f55d",
+    "[\"piano\",\"pianinu\"]": "mh:pair:112c507b52f8aa1c7a58",
+    "[\"picking\",\"rinkimą\"]": "mh:pair:df036d6dbb5dc16c220d",
+    "[\"pie\",\"pyragą\"]": "mh:pair:5329bfeace1bae36949f",
+    "[\"pilot\",\"pilote\"]": "mh:pair:0e38e80ef6dd6308acc7",
+    "[\"pizza\",\"picos\"]": "mh:pair:8c9b4e87ab6b536b9168",
+    "[\"pizza\",\"picą\"]": "mh:pair:20510bcc811ef10df9cc",
+    "[\"plan\",\"plano\"]": "mh:pair:9ec1bbe3041000935fe8",
+    "[\"plan\",\"planu\"]": "mh:pair:5a05a6e775ab1ae9fb22",
+    "[\"plan\",\"planą\"]": "mh:pair:15993d3a16530de75632",
+    "[\"plants\",\"augalus\"]": "mh:pair:ea45ca9bb5541e2b344e",
+    "[\"plants\",\"augalų\"]": "mh:pair:a424f9f3a918a39ede9a",
+    "[\"plastic\",\"plastikinį\"]": "mh:pair:835163eb231338603762",
+    "[\"plumber\",\"santechnike\"]": "mh:pair:295c22b8724cfec42439",
+    "[\"plumber\",\"santechnikui\"]": "mh:pair:d30873010f196fcfece0",
+    "[\"plumber\",\"santechniką\"]": "mh:pair:4ad76a988e90cf6d4d4f",
+    "[\"pop\",\"popmuzikos\"]": "mh:pair:982ac59efdada097e044",
+    "[\"pop\",\"popmuziką\"]": "mh:pair:c5ef1d0b32a5b97b4ae5",
+    "[\"pork\",\"kiaulienos\"]": "mh:pair:03d249aa39c49b246a01",
+    "[\"pork\",\"kiaulieną\"]": "mh:pair:10127470544a8359ba2c",
+    "[\"potatoes\",\"bulves\"]": "mh:pair:d414938349bd58d8ffeb",
+    "[\"potatoes\",\"bulvių\"]": "mh:pair:4cda68a3d0fe9c617c7f",
+    "[\"potatoes\",\"bulvėmis\"]": "mh:pair:536abbd11e1c2b3180ed",
+    "[\"presentation\",\"pristatymo\"]": "mh:pair:2807530a29d931662958",
+    "[\"presentation\",\"pristatymu\"]": "mh:pair:567dc854f5cd4f95e0ea",
+    "[\"presentation\",\"pristatymą\"]": "mh:pair:2cca0061ae06b4253f87",
+    "[\"presentations\",\"pristatymus\"]": "mh:pair:b74999f666a7e8735dc7",
+    "[\"priorities\",\"prioritetus\"]": "mh:pair:c989ab6ee9f1c71391d6",
+    "[\"project\",\"projektu\"]": "mh:pair:2c8147f5b4a56325ab55",
+    "[\"project\",\"projektui\"]": "mh:pair:0eb25cdc52f5e42c3b20",
+    "[\"project\",\"projektą\"]": "mh:pair:c8596c66ff6001c574fc",
+    "[\"proposal\",\"pasiūlymo\"]": "mh:pair:6ef83bce58115d3a132d",
+    "[\"proposal\",\"pasiūlymu\"]": "mh:pair:25673a3663f1aecfa1e0",
+    "[\"proposal\",\"pasiūlymą\"]": "mh:pair:32ce23a038a473bb8efe",
+    "[\"psychologist\",\"psichologe\"]": "mh:pair:413e72f290a7e3c2d230",
+    "[\"rain\",\"lietaus\"]": "mh:pair:edeeb0d44154687e318a",
+    "[\"rain\",\"lietų\"]": "mh:pair:7cd8803479efa8ea96c0",
+    "[\"rare\",\"mažai iškepto\"]": "mh:pair:8a0ed4d49487ae32f9e1",
+    "[\"rare\",\"mažai iškeptą\"]": "mh:pair:5c6bec099b688e35607a",
+    "[\"reading\",\"skaitymą\"]": "mh:pair:ca022565f0cd2529ae60",
+    "[\"receipts\",\"čekius\"]": "mh:pair:fbb454db0b82bdc8370d",
+    "[\"receptionist\",\"administratore\"]": "mh:pair:50b531b7af29e1c59586",
+    "[\"recruiter\",\"atrankos specialiste\"]": "mh:pair:e4f38aa3c9d77552b35a",
+    "[\"red\",\"raudonai\"]": "mh:pair:a179e5196d96e3359a9a",
+    "[\"red\",\"raudonojo\"]": "mh:pair:8b946573bec2d3e52096",
+    "[\"red\",\"raudonos\"]": "mh:pair:114ec045d830f3101dd0",
+    "[\"red\",\"raudoną\"]": "mh:pair:d825b796d78b17060c9e",
+    "[\"regular\",\"paprastos\"]": "mh:pair:faef4d99a8962f3e1395",
+    "[\"regular\",\"paprastą\"]": "mh:pair:f5c53e65e603448c57aa",
+    "[\"regular\",\"reguliarius\"]": "mh:pair:97d77b226041feaec3d9",
+    "[\"relatives\",\"giminaičius\"]": "mh:pair:78ee56c38f44c3293736",
+    "[\"report\",\"ataskaitos\"]": "mh:pair:3aefb65c6ffb067a323f",
+    "[\"report\",\"ataskaitą\"]": "mh:pair:87aa240deb23185d30f8",
+    "[\"reports\",\"ataskaitas\"]": "mh:pair:d5244e272318c64b1772",
+    "[\"reports\",\"ataskaitų\"]": "mh:pair:38b9fd5c3220067c7bbd",
+    "[\"representative\",\"specialiste\"]": "mh:pair:464391431b508e06739a",
+    "[\"restaurant\",\"restorane\"]": "mh:pair:fd403b66cc8b661fefb5",
+    "[\"restaurant\",\"restoraną\"]": "mh:pair:5f4e84c49e66c026f6a9",
+    "[\"rice\",\"ryžius\"]": "mh:pair:0370b02d1994e5ec55bf",
+    "[\"right\",\"dešinėje\"]": "mh:pair:f44494313ec2941e6699",
+    "[\"right\",\"dešinės\"]": "mh:pair:0b650b364dfd6e751681",
+    "[\"right\",\"dešinę\"]": "mh:pair:981194c33a731f1d6343",
+    "[\"risotto\",\"rizoto\"]": "mh:pair:7bea5d5694fcdf5418d4",
+    "[\"risotto\",\"rizotą\"]": "mh:pair:98c154dd9faa23f76fbd",
+    "[\"roasted\",\"keptomis\"]": "mh:pair:45762db27590389608f0",
+    "[\"roasted\",\"keptų\"]": "mh:pair:da1d9027fb502d53b853",
+    "[\"rock\",\"roko\"]": "mh:pair:debfd7dbb7e429e5a2cd",
+    "[\"rock\",\"roką\"]": "mh:pair:3724be267b7adaf2cb2a",
+    "[\"roll\",\"bandelės\"]": "mh:pair:4f30b760f310bad12bdf",
+    "[\"roll\",\"bandelę\"]": "mh:pair:4fb0d79fd69804ee79df",
+    "[\"running\",\"bėgiojimą\"]": "mh:pair:081f58010e46b55d0065",
+    "[\"runny\",\"varvančią\"]": "mh:pair:61c32d3a95cf3ccd763a",
+    "[\"salad\",\"salotas\"]": "mh:pair:a8b2392b01042647c352",
+    "[\"salad\",\"salotomis\"]": "mh:pair:8c71924ea69f33919e0d",
+    "[\"salad\",\"salotų\"]": "mh:pair:ae63bfb59838abed4b04",
+    "[\"salmon\",\"lašišos\"]": "mh:pair:93b7c96afa76a54099f5",
+    "[\"salmon\",\"lašišą\"]": "mh:pair:977cbe0ae56a88738a14",
+    "[\"salt\",\"druskos\"]": "mh:pair:4176a5b29697b7da5576",
+    "[\"salt\",\"druską\"]": "mh:pair:1770c0986a87de1d776b",
+    "[\"sandwich\",\"sumuštinio\"]": "mh:pair:e1a0f679db4752be9891",
+    "[\"sandwich\",\"sumuštinį\"]": "mh:pair:04b4d4b52843efeadee0",
+    "[\"sauce\",\"padaže\"]": "mh:pair:d6bbc74027f7d87206ad",
+    "[\"sauce\",\"padažo\"]": "mh:pair:227dceab3a0e3479a66e",
+    "[\"sauce\",\"padažu\"]": "mh:pair:7df1759f2c1fd4309ae3",
+    "[\"sauce\",\"padažą\"]": "mh:pair:aa0e05849613994926dc",
+    "[\"sauna\",\"pirtį\"]": "mh:pair:3c84684bc001336d1ff4",
+    "[\"sausage\",\"dešros\"]": "mh:pair:72ab3101536d9c574344",
+    "[\"sausage\",\"dešrą\"]": "mh:pair:9e464d4bb59b2bcb7169",
+    "[\"savings\",\"taupomosios\"]": "mh:pair:c9d55ec1bbb4d55c14c6",
+    "[\"savings\",\"taupomąją\"]": "mh:pair:22fcfa3328827c528725",
+    "[\"scarf\",\"šaliko\"]": "mh:pair:2053ed6fdfbb60fed32f",
+    "[\"scarf\",\"šaliką\"]": "mh:pair:3b977fa3cdcc202e3bab",
+    "[\"scarves\",\"šalikus\"]": "mh:pair:07ebf086821145864644",
+    "[\"scarves\",\"šalikų\"]": "mh:pair:7c00c242bfbb8c87e602",
+    "[\"schedule\",\"grafiko\"]": "mh:pair:d166cc5647ece1d23165",
+    "[\"schedule\",\"grafiku\"]": "mh:pair:42659191fb2246d20f40",
+    "[\"schedule\",\"grafiką\"]": "mh:pair:b441760e16414c50f176",
+    "[\"school\",\"mokyklos\"]": "mh:pair:74075f1f620b9dd87a39",
+    "[\"scientist\",\"mokslininke\"]": "mh:pair:47efe24512606887c1fa",
+    "[\"screwdriver\",\"atsuktuvą\"]": "mh:pair:8ff2388ce2d440e55bfb",
+    "[\"seafood\",\"jūros gėrybes\"]": "mh:pair:c76113c94977db6983c0",
+    "[\"seafood\",\"jūros gėrybių\"]": "mh:pair:518794e93b443a6adbd4",
+    "[\"seat\",\"kėdutės\"]": "mh:pair:d7ed7eb621ecbcda6ff1",
+    "[\"seat\",\"kėdutę\"]": "mh:pair:520fa18ebeda179bddc8",
+    "[\"seed\",\"sėklai\"]": "mh:pair:4923ec15c778cfe30bbc",
+    "[\"seed\",\"sėkloje\"]": "mh:pair:b1150e6938063afc098d",
+    "[\"seeds\",\"sėklas\"]": "mh:pair:24c6835ac5d03afc36b8",
+    "[\"seeds\",\"sėklų\"]": "mh:pair:96007a9992119709ee4f",
+    "[\"senior\",\"senjoro\"]": "mh:pair:cda6efceb61b83efcb7e",
+    "[\"seniors\",\"senjorams\"]": "mh:pair:61bb12d5d961ab7edf75",
+    "[\"seniors\",\"senjorų\"]": "mh:pair:df6912187179f6c31c9c",
+    "[\"service\",\"aptarnavime\"]": "mh:pair:043a85f3e7af80ab5e91",
+    "[\"service\",\"aptarnavimo\"]": "mh:pair:254e7e630838d57dbb37",
+    "[\"she\",\"jai\"]": "mh:pair:64c92076f70e37514bfc",
+    "[\"shirt\",\"marškinius\"]": "mh:pair:39f69ac40da4d05dba7c",
+    "[\"shirt\",\"marškinių\"]": "mh:pair:ed27a2dd5acadc243038",
+    "[\"shoes\",\"batus\"]": "mh:pair:90093e3152d5b60e2a35",
+    "[\"shoes\",\"batų\"]": "mh:pair:f063aca32772a52232b8",
+    "[\"shorter\",\"trumpesnius\"]": "mh:pair:26e0997fb8a79bc5ed38",
+    "[\"singing\",\"dainavimą\"]": "mh:pair:85284a9805ec29f4622b",
+    "[\"single\",\"vienvietę\"]": "mh:pair:4a8c50c78ce7af3e8b20",
+    "[\"sister\",\"seserį\"]": "mh:pair:d949407519ebbaba2f8a",
+    "[\"skills\",\"įgūdžius\"]": "mh:pair:3008032ba382986c4f8c",
+    "[\"skim\",\"lieso\"]": "mh:pair:f3fe607451def6938116",
+    "[\"skim\",\"liesu\"]": "mh:pair:f4755fb58dde5f9b6b0d",
+    "[\"skim\",\"liesą\"]": "mh:pair:8b14e8cbd07b7daa43a5",
+    "[\"slides\",\"skaidres\"]": "mh:pair:07df1ff618709dc46be4",
+    "[\"slides\",\"skaidrių\"]": "mh:pair:70de5b7e4a870f019b9a",
+    "[\"slides\",\"skaidrėmis\"]": "mh:pair:cb7f16aeebb3b2931881",
+    "[\"small\",\"s dydžio\"]": "mh:pair:45d86fa56146abb9d356",
+    "[\"small\",\"mažam\"]": "mh:pair:e6b898d8280f0968af5c",
+    "[\"small\",\"mažo\"]": "mh:pair:e2a3c8116dc64e1d6194",
+    "[\"smoked\",\"rūkytos\"]": "mh:pair:5da8c641e6b153495849",
+    "[\"smoked\",\"rūkytą\"]": "mh:pair:1d973913982936c2bb1c",
+    "[\"snacks\",\"užkandžiais\"]": "mh:pair:262d8ae57c45f1888299",
+    "[\"sneakers\",\"sportbačius\"]": "mh:pair:a39345583ff86746709e",
+    "[\"sneakers\",\"sportbačių\"]": "mh:pair:e59618b866a802ebf938",
+    "[\"soccer\",\"futbolą\"]": "mh:pair:85b6b59733a030f78454",
+    "[\"social\",\"socialine\"]": "mh:pair:b5eac1de388ed43dd575",
+    "[\"soda\",\"gazuoto gėrimo\"]": "mh:pair:b23ee3cffe92f6f8a5ef",
+    "[\"soda\",\"gazuotą gėrimą\"]": "mh:pair:f230015da4a8991dcfd0",
+    "[\"soft\",\"minkštą\"]": "mh:pair:a0a69d3d57a36f827e09",
+    "[\"something\",\"kažko\"]": "mh:pair:285bbcfe503707243d34",
+    "[\"something\",\"kažką\"]": "mh:pair:85814d2f71e92bbfb171",
+    "[\"something\",\"tai\"]": "mh:pair:dd42814d1b52a856a170",
+    "[\"son\",\"sūnui\"]": "mh:pair:b334dde1a7fc145ea409",
+    "[\"son\",\"sūnų\"]": "mh:pair:4a4458ce830c74f31540",
+    "[\"sore\",\"skaudančios\"]": "mh:pair:708377190fca26d58a86",
+    "[\"sore\",\"skaudančią\"]": "mh:pair:c248ad3f39df486ae36f",
+    "[\"soup\",\"sriubos\"]": "mh:pair:9be000fcf9e7902cacd3",
+    "[\"soup\",\"sriubą\"]": "mh:pair:da56f0be51b698360699",
+    "[\"sparkling\",\"gazuoto\"]": "mh:pair:8c0ff45950b3cdb0bc93",
+    "[\"sparkling\",\"gazuotą\"]": "mh:pair:272c4f9fbcad3e67791c",
+    "[\"specialist\",\"specialiste\"]": "mh:pair:0c11a8a33433ff4ca7c2",
+    "[\"spreadsheet\",\"skaičiuokle\"]": "mh:pair:d0d69cee8427a5ea88ca",
+    "[\"spreadsheet\",\"skaičiuoklės\"]": "mh:pair:adf0a3d049ad3d1c3acd",
+    "[\"spreadsheet\",\"skaičiuoklę\"]": "mh:pair:c7213b33e0b343bd887a",
+    "[\"stand\",\"prekystalio\"]": "mh:pair:da65cf0c59b8c7311de1",
+    "[\"star\",\"žvaigždės\"]": "mh:pair:b658c9c1e220f802fa63",
+    "[\"star\",\"žvaigždę\"]": "mh:pair:6bc04375bbe4d3aa6126",
+    "[\"station\",\"nuovados\"]": "mh:pair:b423f3dfb93a39ebd31d",
+    "[\"station\",\"nuovadą\"]": "mh:pair:4cc08a324092acd5d69c",
+    "[\"station\",\"stoties\"]": "mh:pair:6fde7f3c665c08dc7cda",
+    "[\"station\",\"stotyje\"]": "mh:pair:dfe57a3a21b0d0328657",
+    "[\"steak\",\"jautienos kepsnio\"]": "mh:pair:4604fbbea69a4beee0f7",
+    "[\"steak\",\"jautienos kepsnį\"]": "mh:pair:865604547b3ffeb000a0",
+    "[\"still\",\"negazuoto\"]": "mh:pair:33ae2510e8f6d760c4bb",
+    "[\"still\",\"negazuotą\"]": "mh:pair:dea735d7a4ca8b2b1548",
+    "[\"stomach\",\"skrandį\"]": "mh:pair:45ff9200169fd9429cc0",
+    "[\"stomach\",\"skrandžio\"]": "mh:pair:922577f130060d8b4816",
+    "[\"stomach\",\"skrandžiui\"]": "mh:pair:bde4732f3688fac4d42e",
+    "[\"stomachache\",\"pilvo skausmą\"]": "mh:pair:7ea3f551ce40ee2e5c64",
+    "[\"stone\",\"akmens\"]": "mh:pair:639d1e1ca77136760481",
+    "[\"stone\",\"akmenyje\"]": "mh:pair:49c7ae1e6250deb9de3a",
+    "[\"stone\",\"akmenį\"]": "mh:pair:21ef8be03c32780098be",
+    "[\"stop\",\"stotelės\"]": "mh:pair:5a47056e5e242e6ed96c",
+    "[\"student\",\"studente\"]": "mh:pair:a0aca0e034063e7e28bf",
+    "[\"student\",\"studento\"]": "mh:pair:a942229c6157b6d474af",
+    "[\"students\",\"studentams\"]": "mh:pair:62cf679229950470cf48",
+    "[\"students\",\"studentų\"]": "mh:pair:fcda78bb66d88b5b99f0",
+    "[\"stuffy\",\"užgultą\"]": "mh:pair:2fc3c578b0c05b70a142",
+    "[\"sugar\",\"cukraus\"]": "mh:pair:763ec01bfb8015a7ec92",
+    "[\"suitcase\",\"lagaminu\"]": "mh:pair:811db7e4bfb3cff8d347",
+    "[\"suitcase\",\"lagaminą\"]": "mh:pair:f79950e5ca2ad75cae85",
+    "[\"sun\",\"saule\"]": "mh:pair:f2e5f6edf044579ba66d",
+    "[\"sunburn\",\"saulės nudegimo\"]": "mh:pair:e19aaef9f03cc14a1d4e",
+    "[\"sunburn\",\"saulės nudegimą\"]": "mh:pair:4c522c030e5a42838c30",
+    "[\"sunscreen\",\"kremo nuo saulės\"]": "mh:pair:b92d92f55f52c94d6e61",
+    "[\"sunscreen\",\"kremą nuo saulės\"]": "mh:pair:6c4c133d7839bccbec81",
+    "[\"supermarket\",\"prekybos centre\"]": "mh:pair:64165632521af02388d7",
+    "[\"support\",\"palaikymą\"]": "mh:pair:a13fe43ccb7b53304150",
+    "[\"surfboard\",\"banglentę\"]": "mh:pair:a95c1e674f9e4b7934cd",
+    "[\"survey\",\"apklausos\"]": "mh:pair:2f93efb90a95e0a62038",
+    "[\"survey\",\"apklausą\"]": "mh:pair:4895f9565f30d1496b9b",
+    "[\"sweater\",\"megztinio\"]": "mh:pair:9f54ba7cc8cfe45d58cd",
+    "[\"sweater\",\"megztinį\"]": "mh:pair:4ec3f0c89672b7e68237",
+    "[\"sweaters\",\"megztinius\"]": "mh:pair:922c33bdc1cf1f4ed76b",
+    "[\"sweaters\",\"megztinių\"]": "mh:pair:775f217b6b3d8b5752e5",
+    "[\"swimming\",\"plaukimą\"]": "mh:pair:924b4fea8744681a7a58",
+    "[\"syrup\",\"sirupo\"]": "mh:pair:9e7d8962802e2c2b2359",
+    "[\"syrup\",\"sirupą\"]": "mh:pair:7d0b05e50b037a8160e7",
+    "[\"tea\",\"arbatą\"]": "mh:pair:32dcde1e1a31209110a7",
+    "[\"tennis\",\"teniso\"]": "mh:pair:cefd0d71201c38da25aa",
+    "[\"tennis\",\"tenisą\"]": "mh:pair:5c1293656899d495af56",
+    "[\"that\",\"jį\"]": "mh:pair:01dbfd5820dcef9f2c08",
+    "[\"that\",\"tai\"]": "mh:pair:1ffd712b4d1dd8115a72",
+    "[\"that\",\"tame\"]": "mh:pair:dd789c9ec5fb92d478a7",
+    "[\"that\",\"to\"]": "mh:pair:202d934f7011d9dc8410",
+    "[\"that\",\"tos\"]": "mh:pair:9450360a5f9d8552fd00",
+    "[\"that\",\"tuo\"]": "mh:pair:393f68cde4f8b53f8f3c",
+    "[\"that\",\"tą\"]": "mh:pair:7c052c8a8549e15e2406",
+    "[\"them\",\"jas\"]": "mh:pair:b309e9d9ad8eae2d70b0",
+    "[\"them\",\"jiems\"]": "mh:pair:40e5dc433e1148d81944",
+    "[\"them\",\"jomis\"]": "mh:pair:31645adaeb53f164ca89",
+    "[\"them\",\"jos\"]": "mh:pair:a7763457d2a88cf6549a",
+    "[\"them\",\"juos\"]": "mh:pair:d17f396d6aa8629fa352",
+    "[\"them\",\"jų\"]": "mh:pair:36f367e57c36a31b65ad",
+    "[\"these\",\"tai\"]": "mh:pair:aefd391056b18f1b6c2c",
+    "[\"these\",\"šios\"]": "mh:pair:88dbe6cf3c934f93b8ec",
+    "[\"they\",\"jos\"]": "mh:pair:10fea5206e9bd9a5ef92",
+    "[\"this\",\"tai\"]": "mh:pair:f28b65c2f37ff87c454a",
+    "[\"this\",\"to\"]": "mh:pair:64197a0555120c0b24b9",
+    "[\"this\",\"šia\"]": "mh:pair:70c217b64c996fe4fc6a",
+    "[\"this\",\"šiai\"]": "mh:pair:633a77755d6edb219f50",
+    "[\"this\",\"šiam\"]": "mh:pair:618ec52dd49cb36c4558",
+    "[\"this\",\"šiame\"]": "mh:pair:d101f741cd77010826e2",
+    "[\"this\",\"šio\"]": "mh:pair:81611fd868ed7b46f924",
+    "[\"this\",\"šioje\"]": "mh:pair:9038143d0d6ead4de1df",
+    "[\"this\",\"šios\"]": "mh:pair:41fbf67697eafbc55dec",
+    "[\"this\",\"šiuo\"]": "mh:pair:f7ca1c8f7096ea18c230",
+    "[\"this\",\"šią\"]": "mh:pair:734e5c28c493c0f439c7",
+    "[\"this\",\"šį\"]": "mh:pair:362174757878ffb858d3",
+    "[\"those\",\"tai\"]": "mh:pair:3477e705b3a8b1d30944",
+    "[\"throat\",\"gerklės\"]": "mh:pair:c1eb90fdd0dd529a65dd",
+    "[\"throat\",\"gerklę\"]": "mh:pair:16a98f61ba60d4a85cde",
+    "[\"thyme\",\"čiobrelius\"]": "mh:pair:d3f9a31982ca3e110e8e",
+    "[\"thyme\",\"čiobrelių\"]": "mh:pair:9c2a26c97e693c49b870",
+    "[\"toilet\",\"tualetinio\"]": "mh:pair:155022616fbcabc91d09",
+    "[\"tomorrow\",\"rytojaus\"]": "mh:pair:d148d238f8d36baf5561",
+    "[\"tooth\",\"dantį\"]": "mh:pair:370ea98e2cb5bef97f09",
+    "[\"tour\",\"ekskursiją\"]": "mh:pair:8c5fef2d2ebae010e308",
+    "[\"towels\",\"rankšluosčius\"]": "mh:pair:40cbf16ad4b147574e95",
+    "[\"towels\",\"rankšluosčių\"]": "mh:pair:95246002c2b620914f0d",
+    "[\"trash\",\"šiukšlių išvežimo\"]": "mh:pair:07ad96ccccca715c204e",
+    "[\"traveling\",\"keliones\"]": "mh:pair:28e0890870d2ed56aec0",
+    "[\"treadmill\",\"bėgimo takelio\"]": "mh:pair:889d2aeb23b15999f960",
+    "[\"treadmill\",\"bėgimo takelį\"]": "mh:pair:8d86ece4291911a1552d",
+    "[\"trucks\",\"furgonėlių\"]": "mh:pair:ba6c73201ea3cc409051",
+    "[\"umbrella\",\"skėtį\"]": "mh:pair:70e6c8e7edcc5491eb6d",
+    "[\"umbrella\",\"skėčio\"]": "mh:pair:eb24c12db79e7db688a6",
+    "[\"umbrella\",\"skėčiu\"]": "mh:pair:be1d6c6cedaf172ac3f0",
+    "[\"uncle\",\"dėdę\"]": "mh:pair:bc65007267b22fac5870",
+    "[\"upset\",\"sutrikusio\"]": "mh:pair:068fcebf948023c498ac",
+    "[\"upset\",\"sutrikusį\"]": "mh:pair:a574dbdda0dba978f76f",
+    "[\"us\",\"mumis\"]": "mh:pair:8703155e77f7f7a75e66",
+    "[\"us\",\"mums\"]": "mh:pair:33747e76f1d62efa93fa",
+    "[\"us\",\"mus\"]": "mh:pair:813600b49638fccda047",
+    "[\"us\",\"mūsų\"]": "mh:pair:8dcb6740115cc25edbe7",
+    "[\"vacuum\",\"dulkių siurblį\"]": "mh:pair:64f32e070bc2081458bd",
+    "[\"vegetables\",\"daržoves\"]": "mh:pair:83d7e69159b19f4afb3d",
+    "[\"vegetables\",\"daržovėmis\"]": "mh:pair:db1d3a3d0465c15d73b0",
+    "[\"vegetarian\",\"vegetariško\"]": "mh:pair:2864d6e0bc315f9c1630",
+    "[\"vegetarian\",\"vegetarišką\"]": "mh:pair:483e5b880c51f5fbedd3",
+    "[\"vet\",\"veterinare\"]": "mh:pair:319090644aeb327d0d0f",
+    "[\"video\",\"kompiuterinius\"]": "mh:pair:900fd059c1693318be21",
+    "[\"violin\",\"smuiku\"]": "mh:pair:c600818cf798eed6f2b5",
+    "[\"visa\",\"vizą\"]": "mh:pair:fe2bda6ba0ad5ba50797",
+    "[\"vitamins\",\"vitaminus\"]": "mh:pair:20f6dec77541cfbe6da7",
+    "[\"vitamins\",\"vitaminų\"]": "mh:pair:1106cd9ee4116eac77a6",
+    "[\"vodka\",\"degtinės\"]": "mh:pair:6e5f6caad43d975f1dfa",
+    "[\"vodka\",\"degtinę\"]": "mh:pair:175f433d635004606385",
+    "[\"volleyball\",\"tinklinį\"]": "mh:pair:595093d92bcb9d87d175",
+    "[\"walking\",\"pasivaikščiojimus\"]": "mh:pair:5e972eb4b671ff118716",
+    "[\"wallet\",\"pinigine\"]": "mh:pair:67ab224f71869b07c223",
+    "[\"wallet\",\"piniginėje\"]": "mh:pair:2862aba30a4cb8644015",
+    "[\"wallet\",\"piniginės\"]": "mh:pair:ecca2d1508cc5ed35be5",
+    "[\"wallet\",\"piniginę\"]": "mh:pair:3b19ac21646e0c3dfa7b",
+    "[\"water\",\"vandeniu\"]": "mh:pair:f0498af955396200e1e6",
+    "[\"water\",\"vandenyje\"]": "mh:pair:be00ad00c034d0afc885",
+    "[\"wave\",\"bangos\"]": "mh:pair:4907726686ad6a9ce4fe",
+    "[\"wave\",\"bangą\"]": "mh:pair:766f158414c3579c5130",
+    "[\"we\",\"mums\"]": "mh:pair:ebff700cbcfc949da6d4",
+    "[\"website\",\"svetaine\"]": "mh:pair:728d1e3289391e7ecf4e",
+    "[\"website\",\"svetainės\"]": "mh:pair:f7123162877d66531537",
+    "[\"website\",\"svetainę\"]": "mh:pair:e8cbca631970c7e4b698",
+    "[\"well done\",\"gerai iškepto\"]": "mh:pair:6455a856cb23708173de",
+    "[\"well done\",\"gerai iškeptą\"]": "mh:pair:82e2706998283fc90221",
+    "[\"what\",\"kam\"]": "mh:pair:099907cebbf2535ccdb4",
+    "[\"what\",\"ko\"]": "mh:pair:907af560bb7c4d234b33",
+    "[\"what\",\"kuo\"]": "mh:pair:a52f1c5747aa93fe0790",
+    "[\"what\",\"kuriame\"]": "mh:pair:87980adce44a4331ef7a",
+    "[\"what\",\"kuriuo\"]": "mh:pair:667a634107fc2c8d6847",
+    "[\"what\",\"kurią\"]": "mh:pair:2c6d3d0b1f4e14938e06",
+    "[\"what\",\"ką\"]": "mh:pair:7da6bc382c6bea87bd21",
+    "[\"what\",\"tam\"]": "mh:pair:b4b23069cd8904dc046e",
+    "[\"which\",\"kuria\"]": "mh:pair:0768d13177c2764f252b",
+    "[\"which\",\"kuriam\"]": "mh:pair:9732e690bb835c6a50d9",
+    "[\"which\",\"kuriame\"]": "mh:pair:7c64fc9c4a569330b5c2",
+    "[\"which\",\"kurio\"]": "mh:pair:14a4074de4f5b2bce02b",
+    "[\"which\",\"kuriuo\"]": "mh:pair:1f001f93550f000bb574",
+    "[\"which\",\"kurią\"]": "mh:pair:4d06251a03b959f28c5f",
+    "[\"which\",\"kurį\"]": "mh:pair:19861f74d35d0d1fa3a2",
+    "[\"white\",\"balto\"]": "mh:pair:adcf323f7a47d27fc531",
+    "[\"white\",\"baltojo\"]": "mh:pair:b645567f845caf4da4fa",
+    "[\"white\",\"baltą\"]": "mh:pair:e814cb7204591b3d390f",
+    "[\"who\",\"ko\"]": "mh:pair:babd3a0bf0945966affd",
+    "[\"who\",\"ką\"]": "mh:pair:8b527baa85a7c32b32d7",
+    "[\"whole\",\"nenugriebto\"]": "mh:pair:ac8d9954b9590a0cb91d",
+    "[\"whole\",\"nenugriebtu\"]": "mh:pair:53650c0164d278c9040f",
+    "[\"whole\",\"nenugriebtą\"]": "mh:pair:93721a102b17bf36ebf2",
+    "[\"wind\",\"vėjo\"]": "mh:pair:31368872974ba027f739",
+    "[\"wind\",\"vėjyje\"]": "mh:pair:05f93954113cd042ed02",
+    "[\"wine\",\"vyną\"]": "mh:pair:70b83dec49c85a2ec5dc",
+    "[\"worker\",\"darbininke\"]": "mh:pair:a7ea99eb6e3a05a3045c",
+    "[\"writing\",\"rašymo\"]": "mh:pair:2c82a7711fc2aa8c1115",
+    "[\"writing\",\"rašymą\"]": "mh:pair:50483b2e6b56e352b7b8",
+    "[\"yellow\",\"geltoną\"]": "mh:pair:62574f695c3be9bef491",
+    "[\"yoga\",\"jogos\"]": "mh:pair:763df618cb0feda7f452",
+    "[\"yoga\",\"jogą\"]": "mh:pair:f2569518d9949426fbb8",
+    "[\"you\",\"jumis\"]": "mh:pair:cf3b39f10456019f4631",
+    "[\"you\",\"jums\"]": "mh:pair:5f829dfab693ed2802f2",
+    "[\"you\",\"jus\"]": "mh:pair:c0fed61e7af862d97b41",
+    "[\"you\",\"jūsų\"]": "mh:pair:df8e673c56601b25f858",
+    "[\"you\",\"tau\"]": "mh:pair:ed08dfcaaef5158dad2e",
+    "[\"you\",\"tave\"]": "mh:pair:05528e29f74786687f65",
+    "[\"you\",\"tavimi\"]": "mh:pair:b522649076ac2a413a7b",
+    "[\"you\",\"tavęs\"]": "mh:pair:706e221b799ba6b7d79b",
+    "[\"cake\",\"tortu\"]": "mh:pair:41330cbf72c47394414a",
+    "[\"chocolate\",\"šokoladiniu\"]": "mh:pair:2179c1700e1693fc5a97",
+    "[\"clams\",\"moliuskais\"]": "mh:pair:7dfe40ec16d279e28a95",
+    "[\"clams\",\"moliuskų\"]": "mh:pair:509919d47396ce6c000d",
+    "[\"photos\",\"nuotraukų\"]": "mh:pair:aa543445f48281f058ed",
+    "[\"pie\",\"pyragu\"]": "mh:pair:5c5cc5ae544c0eb3540b",
+    "[\"harborview hotel\",\"harborview viešbutį\"]": "mh:pair:a205debe762599bed93d",
+    "[\"lucia's trattoria\",\"lucia's restorano\"]": "mh:pair:0af2462b03bca4993905",
+    "[\"paddleboard\",\"irklentėje\"]": "mh:pair:a413317c10b7d6189c3f",
+    "[\"one more\",\"dar vieną\"]": "mh:pair:2102a3e89f085f5ad73c",
+    "[\"a little\",\"po truputį\"]": "mh:pair:816a6a4680791c6d9e6c",
+    "[\"pier restaurant\",\"restoraną the pier\"]": "mh:pair:a21fb021c462133b9842",
+    "[\"a little\",\"truputėlio\"]": "mh:pair:a4c45c3827faa294fa95",
+    "[\"a little\",\"trupučiu\"]": "mh:pair:c94563fa078dfa2b34bd",
+    "[\"turns back\",\"negrįžta\"]": "mh:pair:cb6d41e64e27f0e1414e",
+    "[\"pick up\",\"išsivešime\"]": "mh:pair:50c627c6202e1627bd36",
+    "[\"pick up\",\"išveža\"]": "mh:pair:569590e0f0a286866a9a",
+    "[\"pick up\",\"pakelčiau\"]": "mh:pair:3c0c1a742bcebc2551ec"
+  },
+  "byText": {
+    "[\"Which hand?\",\"Kurią ranką?\"]": "mh:pair:81b897f3debeb86b7513",
+    "[\"Which hotel?\",\"Kuriame viešbutyje?\"]": "mh:pair:8b96b27861843f4f2ea4",
+    "[\"Which one?\",\"Kurį patiekalą?\"]": "mh:pair:0eeac597f843e7537733",
+    "[\"Which one?\",\"Kurį renkiesi?\"]": "mh:pair:3d397bb340510aa1fef4",
+    "[\"Which one?\",\"Kurį?\"]": "mh:pair:5eb9369909ed0949b70d",
+    "[\"Small\",\"Mažą\"]": "mh:pair:aabde6d9967554d84ff1",
+    "[\"Wine\",\"Vyno\"]": "mh:pair:3e719709710673bcadf7",
+    "[\"Wine.\",\"Vyno.\"]": "mh:pair:4ac5d1cf56dc5b75a3ab",
+    "[\"app\",\"Programėlės\"]": "mh:pair:f52fc7c2801241563ee0",
+    "[\"bank\",\"banką\"]": "mh:pair:1f73e98e5ed1d3d5ff35",
+    "[\"hotel\",\"viešbutį\"]": "mh:pair:be4df0ae0b87480820ce",
+    "[\"market\",\"Turguje\"]": "mh:pair:4a4a61491263da4d474a",
+    "[\"pharmacy\",\"vaistinę\"]": "mh:pair:5e3646cd342da3c78fcc",
+    "[\"wednesday\",\"trečiadienį\"]": "mh:pair:6d1a82ff381cdb9940b5"
+  }
+}

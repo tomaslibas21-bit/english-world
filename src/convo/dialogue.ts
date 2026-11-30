@@ -1,3 +1,4 @@
+import { specificOfferedAnswer } from "./specificForms";
 // Dialogue manager: runs one conversation for a situation.
 //
 // Each learner utterance is parsed (NLU), then:
@@ -7,6 +8,7 @@
 //   4. unless a handler held the turn, the NPC asks the next unfinished step.
 // Nothing here is generative: every NPC sentence is an authored line.
 
+import { offeredAnswer, type OfferedAnswer } from "./offeredAnswer";
 import type { Ctx, EntityDef, Handler, HintGroup, Pending, SentSrc, SituationDef, StepDef, Suggestion, Tip } from "../content/types";
 import { compose, type Sentence, type Vars } from "./compose";
 import { Nlu, type NluResult, type Parse, type ParsedSegment } from "./nlu";
@@ -68,6 +70,8 @@ export interface ConvOptions {
   visits: number;
   seed?: number;
   sharedNlu?: Map<string, Nlu>;
+  /** Audit switch for the scoped offered-line recognition forms. */
+  offeredForms?: boolean;
   /** Memory saved from earlier visits of this situation. */
   memory?: Record<string, any>;
 }
@@ -123,6 +127,8 @@ export class Conversation {
   pending: Pending | null = null;
   completed = false;
   ended = false;
+  /** The phase picture key of the ending moment, when it isn't "closing" (Ctx.end). */
+  endScene: string | null = null;
   speakerId: string;
   slow = false;
   failures = 0;
@@ -178,7 +184,7 @@ export class Conversation {
       rng: () => self.rng(),
       chance: (p) => self.rng() < p,
       pick: <T,>(arr: readonly T[]) => arr[Math.floor(self.rng() * arr.length)],
-      say: (lineId, vars) => self.say(lineId, vars || {}),
+      say: (lineId, vars, variant) => self.say(lineId, vars || {}, variant),
       speaker: (id) => { self.speakerId = id; },
       ask: (stepId) => {
         const st = self.sit.steps.find((x) => x.id === stepId);
@@ -189,7 +195,7 @@ export class Conversation {
       expect: (p) => { self.pending = p; self.held = true; },
       tip: (t) => self.tip(t),
       complete: () => { if (!self.completed) { self.completed = true; self.out.completed = true; } },
-      end: () => { self.ended = true; self.out.ended = true; },
+      end: (scene) => { self.ended = true; self.out.ended = true; if (scene) self.endScene = scene; },
       twist: (id) => { self.twists.add(id); },
       event: (name, data) => { self.out.events.push({ name, data, at: self.out.lines.length }); },
       memory: self.opt.memory || {},
@@ -198,13 +204,13 @@ export class Conversation {
     return c;
   }
 
-  say(lineId: string, vars: Vars = {}) {
+  say(lineId: string, vars: Vars = {}, variant?: number) {
     const variants = this.sit.lines[lineId] ?? this.opt.global.lines[lineId];
     if (!variants || !variants.length) throw new Error(`Unknown line "${lineId}" in ${this.sit.id}`);
     if (this.quietRepeats && this.out.lines.some((l) => l.lineId === lineId && sameValue(l.vars, vars))) return;
-    let idx = Math.floor(this.rng() * variants.length);
+    let idx = variant ?? Math.floor(this.rng() * variants.length);
     const last = this.lastVariant.get(lineId);
-    if (variants.length > 1 && idx === last) idx = (idx + 1) % variants.length;
+    if (variant === undefined && variants.length > 1 && idx === last) idx = (idx + 1) % variants.length;
     this.lastVariant.set(lineId, idx);
     this.pushLine(lineId, idx, vars);
   }
@@ -235,8 +241,42 @@ export class Conversation {
     return this.finishTurn();
   }
 
+  /** Read a transcript at this moment without moving the conversation. */
+  matchInput(text: string, offered?: readonly OfferedAnswer[], spanish = false, rule = true) {
+    const expected = this.expectedIntents();
+    const primary = this.pending ? [...(this.pending.expects || []), ...Object.keys(this.pending.on || {})] : [];
+    let res: NluResult | undefined;
+    const specific = this.opt.offeredForms !== false && offered?.length && !this.soundCheck
+      ? specificOfferedAnswer(this.sit.id, text, offered, spanish) : undefined;
+    if (specific) {
+      const repaired = this.nlu.parse(specific.en, expected, primary);
+      if (repaired.best && (repaired.best.yn || repaired.best.segments.some((segment) => !this.nlu.isCatchAll(segment.intent)))) {
+        text = specific.en;
+        res = repaired;
+      }
+    }
+    res ??= this.nlu.parse(text, expected, primary);
+    const expectedReading = res.best?.segments.some((segment) => expected.includes(segment.intent) && !this.nlu.isCatchAll(segment.intent));
+    const fallbackReading = res.best?.segments.some((segment) => this.nlu.isCatchAll(segment.intent));
+    if (!specific && rule && (!res.ok || (fallbackReading && !expectedReading)) && offered?.length && !this.soundCheck) {
+      const target = offeredAnswer(text, offered, (en) => this.nlu.parse(en, expected).ok, spanish);
+      if (target) {
+        const repaired = this.nlu.parse(target.en, expected, primary);
+        if (repaired.best?.segments.some((segment) => expected.includes(segment.intent) && !this.nlu.isCatchAll(segment.intent))) {
+          text = target.en;
+          res = repaired;
+        }
+      }
+    }
+    const onlyCatchAll = res.best?.segments.length && res.best.segments.every((sg) => this.nlu.isCatchAll(sg.intent));
+    const fix = !res.ok || !res.best || onlyCatchAll ? soundRepair(this.nlu, this.sit.entities, expected, text) : null;
+    return { res, text, fix };
+  }
+
+  get awaitingSoundConfirmation() { return this.soundCheck !== null; }
+
   /** The learner said/typed something. */
-  input(text: string): TurnOut {
+  input(text: string, offered?: readonly OfferedAnswer[], spanish = false, rule = true): TurnOut {
     this.out = this.newOut();
     this.held = false;
     this.replayed = false;
@@ -257,21 +297,16 @@ export class Conversation {
       } else if (reply) { this.soundCheck = null; text = reply.rest; }
       else checkOpen = true;
     }
-    const expected = this.expectedIntents();
-    const primary = this.pending ? [...(this.pending.expects || []), ...Object.keys(this.pending.on || {})] : [];
-    const res: NluResult = this.nlu.parse(text, expected, primary);
     this.out.heard = text;
-    // a name heard only by its sound ("I'd like a lot of" for "a latte"): check it instead of "Sorry?" or "We
-    // don't have that". Never accepted silently, and never a failure.
-    if (!res.ok || !res.best || (res.best.segments.length && res.best.segments.every((sg) => this.nlu.isCatchAll(sg.intent)))) {
-      const fix = soundRepair(this.nlu, this.sit.entities, expected, text);
-      if (fix) {
-        this.soundCheck = { fixed: fix.fixed };
-        this.out.checking = true;
-        this.say("g_soundcheck", { X: fix.entity });
-        this.held = true;
-        return this.finishTurn();
-      }
+    const { res, text: matched, fix } = this.matchInput(text, offered, spanish, rule);
+    text = matched;
+    // Entity names heard only by sound still require confirmation.
+    if (fix) {
+      this.soundCheck = { fixed: fix.fixed };
+      this.out.checking = true;
+      this.say("g_soundcheck", { X: fix.entity });
+      this.held = true;
+      return this.finishTurn();
     }
     if (!res.ok || !res.best) {
       this.failures++;
@@ -369,6 +404,20 @@ export class Conversation {
       if (this.pending?.ask) { this.pending.ask(c); this.held = true; }
       if (!this.out.lines.length) this.say("g_ack");
     }
+    return this.finishTurn();
+  }
+
+  silence(): TurnOut | undefined {
+    const reply = !this.ended && !this.pending && this.effectiveStep()?.onSilence;
+    if (!reply) return undefined;
+    this.out = this.newOut();
+    this.held = false;
+    this.replayed = false;
+    this.quietRepeats = false;
+    this.failures = 0;
+    const c = this.ctx();
+    reply(c);
+    if (!this.held && !this.ended) this.advance(c);
     return this.finishTurn();
   }
 

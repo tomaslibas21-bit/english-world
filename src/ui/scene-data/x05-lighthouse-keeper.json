@@ -1,0 +1,15 @@
+{
+  "available": true,
+  "npc": "Lighthouse keeper",
+  "images": ["cottage", "light", "morning", "weather", "note"],
+  "start": "cottage",
+  "done": "note",
+  "focus": [30, 38],
+  "phases": {
+    "life": "cottage",
+    "light": "light",
+    "routine": "morning",
+    "storm": "weather",
+    "gift": "note"
+  }
+}

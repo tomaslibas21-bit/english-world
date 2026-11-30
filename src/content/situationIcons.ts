@@ -72,4 +72,17 @@ export const SITUATION_ICONS: Record<string, string> = {
   "x06-custodio": "pyramid",             // the Temple of the Sea
   "x07-pintora": "palette",
   "x08-rosario": "umbrella",             // in the shade
+  "x09-alberca": "waves-ladder",         // the hotel pool
+  "x10-loteria": "grid-3x3",             // the lotería board
+  "x11-billar": "circle-dot",            // pool at Cantina La Buchaca
+  // Maple Harbor's own
+  "x02-photo-walk": "camera",          // Hana’s photo book
+  "x03-ask-the-way": "route",          // Earl’s directions
+  "x01-pool-hall": "circle-dot",         // pool at The Corner Pocket
+  "x04-surf": "waves-horizontal",
+  "x05-lighthouse-keeper": "flame",
+  "x06-bram": "mountain",                // Bram on the gray path under the slate cliffs (the keeper has the flame)
+  "x07-fern": "puzzle",
+  "x08-old-oak": "tree-deciduous",
+  "x09-box-office": "ticket",
 };

@@ -1,0 +1,47 @@
+/* The scene card's story (src/ui/SceneStory.tsx): interlinear sentences, the one being read lit, and the listening row. */
+.scene-story { display: flex; flex-direction: column; gap: 8px; margin: 2px 0 10px; min-width: 0; }
+.scene-story-lines {
+  /* the conversation's reserve (picture + head + card frame) is generous for a card with no paragraph margin: use it */
+  --story-avail: calc(100dvh - var(--intro-reserve, 260px) + 60px);
+  display: flex; flex-direction: column; gap: 6px; min-width: 0;
+  max-block-size: max(120px, var(--story-avail));
+  overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 8px;
+}
+.scene-story:has(.scene-story-play) .scene-story-lines { max-block-size: max(120px, calc(var(--story-avail) - 52px)); }
+.scene-story-line { border-radius: 10px; padding: 3px 6px; margin: 0 -6px; transition: background-color .2s ease; min-width: 0; }
+.scene-story-line.on { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+.scene-story-line .il { margin: 0; }
+.scene-story-play { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.scene-story-toggle { display: inline-flex; align-items: center; gap: 6px; }
+.scene-story-modes { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.scene-story-modes .toggle { min-height: 36px; padding: 0 10px; }
+@media (prefers-reduced-motion: reduce) { .scene-story-line { transition: none; } }
+/* b27 (int1): inside the restyled scene card (ui10) the story takes the card's bounded middle row. Only the sentences
+   scroll, in ui10's reading-area frame; the listening row and „Pradėti“ keep their own rows. */
+.scene-intro > .scene-story { min-block-size: 0; min-inline-size: 0; margin: 0 0 0.4em; }
+.scene-intro > .scene-story .scene-story-lines {
+  flex: 1 1 auto; min-block-size: 0; padding: 0.35em 0.55em 0.5em; touch-action: pan-y;
+  border-block: 1px solid var(--control-edge);
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--panel-solid);
+  scrollbar-color: var(--control-edge) var(--accent-soft);
+}
+.scene-intro > .scene-story .scene-story-play { flex: none; }
+.scene-intro > .scene-story .scene-story-lines:focus-visible { outline-offset: -3px; }
+
+.scroll-cue { position: relative; min-height: 0; min-width: 0; }
+.scene-story-reading { display: flex; flex: 1 1 auto; }
+.scene-story-reading .scene-story-lines { flex: 1 1 auto; min-height: 0; width: 100%; }
+.scroll-cue-button { display: none; }
+.scroll-cue[data-more-below] > .scroll-cue-button {
+  display: flex; position: absolute; inset: auto 0 0; z-index: 1; width: 100%; min-height: 32px;
+  align-items: end; justify-content: center; border: 0; color: var(--accent-strong);
+  background: linear-gradient(transparent, var(--panel-solid) 60%); cursor: pointer;
+}
+.scene-intro > .scene-story .scene-story-reading .scene-story-lines {
+  padding: .35em .55em 1.8em; border-block: 1px solid var(--control-edge);
+  background: var(--accent-soft); touch-action: pan-y;
+}
+.scene-intro-reading[data-more-below]::after { content: none; }
+
+.scroll-cue.scene-intro-reading { display: flex; }
+.scroll-cue.scene-intro-reading > .scene-intro-description { flex: 1 1 auto; min-width: 0; }

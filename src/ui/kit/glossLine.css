@@ -1,0 +1,35 @@
+.kit-gloss-compact {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: normal;
+  hyphens: none;
+}
+.kit-gloss-compact > span {
+  font: 700 var(--kit-phrase-size, 18px)/1.15 var(--en, Georgia);
+}
+.kit-gloss-compact > small {
+  color: var(--kit-gloss-color, var(--ink-soft));
+  font: 650 var(--kit-translation-size, 14px)/1.15 system-ui;
+}
+@media (min-width: 700px) {
+  .kit-gloss-compact > span { font-size: var(--kit-phrase-size, 22px); }
+  .kit-gloss-compact > small { font-size: var(--kit-translation-size, 16px); }
+}
+
+.kit-gloss-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.kit-gloss-choice > button:first-child { min-width: 0; }
+
+.kit-gloss-choice > .nat-star {
+  position: relative;
+  inset: auto;
+  min-width: 32px;
+  min-height: 32px;
+  font-size: 1rem;
+}
+.kit-gloss-choice > .nat-star::before { content: none; }

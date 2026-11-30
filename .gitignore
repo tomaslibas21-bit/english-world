@@ -23,6 +23,9 @@ npm-debug.log*
 .env.*
 
 # Gemini voices (tools/voice-batch.ts): work files, and the clips themselves, which live on R2
-# (fluent-steps/game/audio-v2/); only public/audio-v2/manifest.json is kept here
+# (fluent-steps/game/audio-v2/). Keep the two short cinema cues available locally.
 voicing/
 public/audio-v2/*.mp3
+!public/audio-v2/7591ee6decfb.mp3
+!public/audio-v2/1cd21f56a7e3.mp3
+voicing-scenes/
