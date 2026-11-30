@@ -418,10 +418,18 @@ export const useCards = create<CardsState>((set, get) => {
       }
       if (added.length) return added[0];
       const existing = cards.find((c) => cardKey(c.en) === cardKey(input.en));
-      const addsCaption = input.sentence.lineId && !existing?.sentence.lineId;
-      const addsGlosses = input.sentence.units?.length && !existing?.sentence.units?.length && !existing?.sentence.lineId;
-      if (!existing || !(addsCaption || addsGlosses) || !input.lt.trim()) return existing ?? null;
-      const enriched = { ...existing, ...input, id: existing.id };
+      if (!existing || !input.lt.trim()) return existing ?? null;
+      const { sentence } = input;
+      let enriched: Card;
+      if (!existing.sentence.lineId) {
+        const addsGlosses = sentence.units?.length && !existing.sentence.units?.length;
+        if (!sentence.lineId && !addsGlosses) return existing;
+        enriched = { ...existing, ...input, id: existing.id };
+      } else {
+        if (!sentence.lineId || existing.sentence.en !== sentence.en || existing.sentence.units?.some((unit) => unit.lt.trim())
+          || !sentence.units?.some((unit) => unit.lt.trim())) return existing;
+        enriched = { ...existing, sentence: { ...existing.sentence, units: sentence.units } };
+      }
       commit(cards.map((card) => card === existing ? enriched : card));
       return enriched;
     },

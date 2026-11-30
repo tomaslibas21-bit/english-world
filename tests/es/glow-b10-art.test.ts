@@ -56,10 +56,10 @@ it("fits La Ceiba's static espresso fittings into its original prop draw and roo
   });
   expect(draws).toBeLessThanOrEqual(16);
   expect(count).toBeLessThanOrEqual(10786);
-  expect(cafe.colliders.boxes).toContainEqual({
+  expect(cafe.colliders.boxes).toContainEqual(expect.objectContaining({
     minX: -2 - 7 / 2, maxX: -2 + 7 / 2,
     minZ: -3.2 - 1.1 / 2, maxZ: -3.2 + 1.1 / 2, tag: "counter",
-  });
+  }));
   cafe.group.updateMatrixWorld(true);
   const front = (x: number, y: number) => new THREE.Raycaster(new THREE.Vector3(x, y, -2.8), new THREE.Vector3(0, 0, -1))
     .intersectObject(art.meshes[0])[0];

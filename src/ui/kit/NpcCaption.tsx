@@ -1,4 +1,4 @@
-import { Fragment, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { Fragment, useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { PHRASE_CARD_UI } from "../../content/phrase-card-ui";
 import { ipaForSentence } from "../../convo/ipa";
 import type { Sentence } from "../../convo/compose";
@@ -19,24 +19,24 @@ function keepKey(event: KeyboardEvent) {
   if (event.key === " " || event.key === "Enter") event.stopPropagation();
 }
 
-export function CaptionText({ sentence, translation, ipa, prefix, separateTip }: {
-  sentence: Sentence; translation: boolean; ipa: boolean; prefix?: ReactNode; separateTip?: boolean;
+export function CaptionText({ sentence, translation, ipa, prefix, natural = false, separateTip }: {
+  sentence: Sentence; translation: boolean; ipa: boolean; prefix?: ReactNode; natural?: boolean; separateTip?: boolean;
 }) {
   const units = sentence.units.length ? sentence.units : sentence.en.split(/\s+/).map((en) => ({ en, lt: "" }));
-  const tip = translation && hasNaturalTip(sentence);
+  const tip = translation && !natural && !separateTip && hasNaturalTip(sentence);
   const sounds = ipa ? ipaForSentence(units.map((unit) => unit.en), sentence.say) : [];
   return <>
     <span className={"npc-caption-target" + (prefix ? " passing-line-first-row" : "")} lang={TL}>
       {prefix}
       {!translation && !ipa ? sentence.en : units.map((unit, index) =>
         <Fragment key={index}>{index > 0 && " "}<span className="npc-caption-unit">
-          <span>{unit.en}{tip && !separateTip && index === units.length - 1 &&
+          <span>{unit.en}{tip && index === units.length - 1 &&
             <span className="nat-pin"><NatTip key={sentence.en + "|" + sentence.nat} text={sentence.nat} helperLang={HL} /></span>}</span>
           {sounds[index] && <span className="ipa">{sounds[index]}</span>}
           {translation && unit.lt && <span className="lt" lang={HL}>{unit.lt}</span>}
         </span></Fragment>)}
     </span>
-    {translation && !sentence.units.length && sentence.nat && <small className="street-tr" lang={HL}>{sentence.nat}</small>}
+    {translation && (natural || !sentence.units.length) && sentence.nat && <small className="street-tr" lang={HL}>{sentence.nat}</small>}
   </>;
 }
 
@@ -64,29 +64,36 @@ function PassingCaption(props: Props & { passing: Passing }) {
 
 function CaptionBubble({ line, className, bodyClass, passing, bubbleRef, chatter, reaction, hint, scrollableText }: Props) {
   const [revealed, setRevealed] = useState(false);
+  const copyId = useId();
+  const tap = useRef<HTMLButtonElement>(null);
+  const natural = useStore((state) => state.settings.ltNatural);
   const lt = useStore((state) => state.settings.lt);
   const ipa = useStore((state) => state.settings.ipa);
   const saved = useCards((state) => state.keys.has(cardKey(line.sentence.en)));
   const { translation } = captionDetails({ lt, ipa }, passing?.line.translated || revealed);
-  const copy = <span className="street-bubble-copy">
-    <CaptionText sentence={line.sentence} translation={translation} ipa={ipa} separateTip
-      prefix={passing && <PassingLinePin line={passing.line} />} />
-    {!translation && hint && <small className="street-hint" lang={HL}>{hint}</small>}
-  </span>;
   const save = () => saveNpcCaption(line);
   const label = saved ? PHRASE_CARD_UI.inCards : PHRASE_CARD_UI.add;
   const textClass = "npc-caption-text street-bubble-text" + (bodyClass ? " " + bodyClass : "");
-  const textButton = <button className={textClass} type="button" data-pad-aux aria-expanded={translation}
-    onClick={() => { save(); setRevealed((value) => !value); extendNpcCaption(line, !revealed); }}>{copy}</button>;
+  const body = <div className={textClass}>
+    {passing ? <PassingLineTap line={passing.line} className="npc-caption-tap" tool={passing.tool} labelledBy={copyId} buttonRef={tap}
+      onTap={(action) => { if (action === "pin") save(); passing.onTap?.(action); }} />
+      : <button ref={tap} className="npc-caption-tap" type="button" data-pad-aux aria-expanded={translation} aria-labelledby={copyId}
+        onClick={() => { save(); setRevealed((value) => !value); extendNpcCaption(line, !revealed); }} />}
+    <span id={copyId} className="street-bubble-copy" onClick={() => {
+      if (!window.getSelection()?.toString().trim()) tap.current?.click();
+    }}>
+      <CaptionText sentence={line.sentence} translation={translation} ipa={ipa} natural={natural} separateTip
+        prefix={passing && <PassingLinePin line={passing.line} />} />
+      {!translation && hint && <small className="street-hint" lang={HL}>{hint}</small>}
+    </span>
+  </div>;
   return <div className={`npc-caption phrase-save-row${className ? " " + className : ""}`} ref={bubbleRef}
     role="group" aria-expanded={translation} data-npc-caption data-line={line.key}
     data-chatter={chatter} data-reaction={reaction} data-passing-line={passing ? "" : undefined}
     data-caption-details={translation || ipa || undefined} aria-live="polite" onKeyDown={keepKey} onKeyUp={keepKey}>
-    {passing ? <PassingLineTap line={passing.line} className={textClass} tool={passing.tool}
-      onTap={(action) => { if (action === "pin") save(); passing.onTap?.(action); }}>{copy}</PassingLineTap>
-      : scrollableText ? <ScrollCue className="npc-caption-reading">
-        <div className="npc-caption-scroll" data-scroll-content tabIndex={0}>{textButton}</div>
-      </ScrollCue> : textButton}
+    {scrollableText ? <ScrollCue className="npc-caption-reading">
+      <div className="npc-caption-scroll" data-scroll-content tabIndex={0}>{body}</div>
+    </ScrollCue> : body}
     <div className="npc-caption-tools">
       <button type="button" className="toggle" aria-pressed={lt} aria-label={L("Vertimas")}
         title={L("Lietuviškas vertimas (L) · visas sakinys lietuviškai (N)")} data-pad-aux onClick={() => {
@@ -99,7 +106,7 @@ function CaptionBubble({ line, className, bodyClass, passing, bubbleRef, chatter
     </div>
     <button type="button" className="btn soft npc-caption-save" data-phrase-save data-icon-only data-pad-aux
       aria-label={label} title={label} onClick={save}><Icon name={saved ? "check" : "plus"} size={16} /></button>
-    {translation && hasNaturalTip(line.sentence) && <span className="npc-caption-nat">
+    {translation && !natural && hasNaturalTip(line.sentence) && <span className="npc-caption-nat" onClick={() => extendNpcCaption(line)}>
       <NatTip key={line.sentence.en + "|" + line.sentence.nat} text={line.sentence.nat} helperLang={HL} />
     </span>}
     {passing && <PassingLineClose line={passing.line} onDismiss={passing.onDismiss} />}

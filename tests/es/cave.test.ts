@@ -8,6 +8,7 @@ import { CaveQuest } from "@/game/cave/quest";
 import { CameraRig } from "@/game/camera";
 import { GLYPH_BEACON_HEIGHT, Guidance } from "@/game/guidance";
 import { audio } from "@/game/audio";
+import { retireNpcCaption, useNpcCaption } from "@/game/kit/npcCaption";
 import * as catalog from "@/content/situations/catalog";
 import { useStore } from "@/state/store";
 import { L } from "@/ui/i18n";
@@ -148,6 +149,8 @@ describe("live glyph openings with local media fixtures", () => {
     useStore.setState(initial, true);
     audio.ready = ready;
     vi.unstubAllGlobals();
+    const active = useNpcCaption.getState().caption;
+    if (active) retireNpcCaption(active.id);
     vi.restoreAllMocks();
     vi.useRealTimers();
   });
@@ -218,7 +221,7 @@ describe("live glyph openings with local media fixtures", () => {
     cave.open(first);
     const opening = glyph();
     expect(opening).toMatchObject({ text: starter, source: { situationId: "", sourceLabel: L("Kalbantis akmuo") } });
-    expect(opening.s).toBeUndefined();
+    expect(opening.s?.units.some((unit) => !!unit.lt)).toBe(true);
     expect(new Set(opening.options).size).toBe(3);
     expect(opening.options[opening.answer]).toBe(opening.lt);
     cave.pick(opening.answer);
@@ -227,6 +230,24 @@ describe("live glyph openings with local media fixtures", () => {
     cave.open(first);
     expect(glyph()?.text).toBe(starter2);
     expect(progress().cave?.heard ?? []).toEqual([]);
+  });
+
+  it("restores starter glosses for a greeting saved as text in the phrasebook", async () => {
+    const en = "¡Hola! ¿Cómo estás?", lt = "Hi! How are you?";
+    vi.mocked(audio.hasClip).mockImplementation((_voice, _speed, text) => text === en);
+    useStore.getState().updateProgress((p) => {
+      p.phrases.greeting = { en, lt, sitId: "s72-cafe", count: 2, last: 1 };
+    });
+    const { cave } = create();
+    await tick();
+    cave.open(first);
+    const opening = glyph();
+    expect(opening).toMatchObject({ text: en, lt, source: { situationId: "s72-cafe" } });
+    expect(opening.s?.units.length).toBeGreaterThan(1);
+    expect(opening.s?.units.every((unit) => unit.lt.trim())).toBe(true);
+    expect(useNpcCaption.getState().caption).toBeNull();
+    cave.pick(opening.answer);
+    expect(useNpcCaption.getState().caption?.line.sentence).toEqual(opening.s);
   });
 
   it("opens the authored first stone and can finish and refresh a post-heart round with an empty manifest", async () => {
@@ -314,11 +335,13 @@ describe("live glyph openings with local media fixtures", () => {
     const { cave, view, gates } = create();
     await tick();
     cave.open("agua-3");
+    expect(useNpcCaption.getState().caption).toBeNull();
     cave.pick((glyph().answer + 1) % 3);
     await vi.advanceTimersByTimeAsync(499);
     expect(audio.play).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
     expect(audio.play).toHaveBeenCalledTimes(2);
+    expect(useNpcCaption.getState().caption).toBeNull();
     cave.pick((glyph().answer + 2) % 3);
     await vi.advanceTimersByTimeAsync(499);
     cave.close();
@@ -327,6 +350,7 @@ describe("live glyph openings with local media fixtures", () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(audio.play).toHaveBeenCalledTimes(3);
     cave.pick(glyph().answer);
+    expect(useNpcCaption.getState().caption?.line.sentence.en).toBe(glyph().text);
     expect(progress().cave?.lit).toHaveLength(3);
     expect(gates).toHaveBeenCalledTimes(1);
     expect(view.setGate).toHaveBeenCalledExactlyOnceWith("g2", true);

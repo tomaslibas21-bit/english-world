@@ -393,7 +393,11 @@ describe("Puerto Colibrí's built water approaches", () => {
     expect(pushed(0, 96.1, false, true, true)).toBe(0);
 
     const west = col.boxes.filter(b => b.minX === -114 && b.maxX === -112);
-    expect(west.map(b => [b.minZ, b.maxZ])).toEqual([[-110, -67.5], [-65.5, -25.5], [13.5, 110]]);
+    expect(west.map(b => [b.minZ, b.maxZ, b.roadBoundary])).toEqual([
+      [-110, expect.closeTo(-68.8, 8), true],
+      [expect.closeTo(-55.9, 8), expect.closeTo(-25.5, 8), true],
+      [13.5, 110, true],
+    ]);
     const jungle = col.boxes.filter(b => b.tag === "edge" && b.minX < -150 && b.maxZ - b.minZ >= 1.59);
     expect(jungle).toHaveLength(3);
     for (const b of [...west, ...jungle]) {
@@ -436,7 +440,7 @@ describe("Puerto Colibrí's built water approaches", () => {
     expect(solidHits(col, { x: 24, z: -66.3, rot: Math.PI }, largest).length).toBeGreaterThan(0);
     // The lengthwise deep-end pose reaches the basin's back wall with the longest parked car.
     expect(solidHits(col, { x: -106, z: -34.5, rot: Math.PI }, largest))
-      .toEqual(expect.arrayContaining([expect.objectContaining({ tag: "edge", minZ: -37.14, maxZ: -36.86 })]));
+      .toEqual(expect.arrayContaining([expect.objectContaining({ tag: "pool-rim", carRim: true, minZ: -37.14, maxZ: -36.86 })]));
     const transverse = { x: -106, z: -34.5, rot: Math.PI / 2 };
     expect(solidHits(col, transverse, largest)).toEqual([]);
     expect(read(transverse.x, transverse.z, transverse.rot, 0, largest).band).toBe("float");
@@ -786,17 +790,8 @@ function occupiedTown(hz: number, plan: typeof RIDES = RIDES, effects?: Pick<Car
 }
 
 function townLedges(town: ReturnType<typeof buildTownFixture>["town"]) {
-  const col = town.colliders;
   const skip = (o: Object3D) => o.userData.v !== undefined || !!o.userData.gull || !!o.userData.boat || o === town.parkedCars.group;
-  const field = OcclusionField.fromObject(town.group, {
-    minX: WORLD.minX - 49, maxX: WORLD.maxX + 24, minZ: WORLD.minZ - 24, maxZ: WORLD.maxZ + 24,
-  }, { skip: o => skip(o) || !!o.userData.thin });
-  field.fillFootprints(col.boxes, col.circles);
-  return Ledges.build(town.group, col, {
-    skip, thin: o => !!(o.userData.thin || o.userData.roofOnly),
-    keep: town.seats.filter(s => s.table).map(s => [s.x, s.z]), tall: (x, z) => field.overSolid(x, z),
-    beside: OUTDOOR_NPCS.flatMap(n => n.ax !== undefined && n.az !== undefined ? [[n.x, n.z], [n.ax, n.az]] : [[n.x, n.z]]),
-  });
+  return Ledges.build(town.group, town.colliders, { skip, thin: o => !!(o.userData.thin || o.userData.roofOnly) });
 }
 
 function townWalking(f: ReturnType<typeof occupiedTown>) {

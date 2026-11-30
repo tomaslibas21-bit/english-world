@@ -409,3 +409,16 @@
     left: auto; right: max(24px, env(safe-area-inset-right)); transform: none; width: min(540px, 45%);
   }
 }
+
+@media (min-width: 900px) and (min-height: 521px) {
+  .karaoke-reader:not(.karaoke-gap-card) {
+    left: 49%;
+    right: clamp(16px, 4vw, 72px);
+    width: auto;
+    transform: none;
+  }
+  .karaoke-reader.karaoke-gap-card {
+    left: 49%;
+    transform: none;
+  }
+}

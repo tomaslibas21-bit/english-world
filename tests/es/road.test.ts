@@ -46,6 +46,7 @@ describe("Puerto Colibrí road game", () => {
     expect(ROADS.find(({ name }) => name === edge.street)).toMatchObject({ x1: 0, x2: 0, z2: WORLD.maxZ });
     expect(walkEdge(edge.x, edge.z, 0, 1)?.inward).toBe(Math.PI);
     expect(walkEdge(WORLD.minX, -8, -1, 0)).toBeUndefined();
+    expect(walkEdge(WORLD.minX, 25, -1, 0)?.exit.id).toBe("main-west");
     await loadSituation(driver.situation);
     const line = (key: string, learner = false) => conversationLine(driver.situation, driver.npc, key, ROAD_LINES, learner)!;
     try {

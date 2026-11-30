@@ -28,7 +28,9 @@ function overhead(dx: number, dz: number) {
 
 it("sets one punched, folded boleto in the tray at Don Raúl's handoff", () => {
   expect(talkRoomAnchors(room.id, room.group).handoff!.toArray()).toEqual([-6, 1.08, -6]);
-  expect(room.colliders.boxes).toContainEqual({ minX: -9, maxX: -3, minZ: -6.55, maxZ: -5.45, tag: "counter" });
+  expect(room.colliders.boxes).toContainEqual(expect.objectContaining({
+    minX: -9, maxX: -3, minZ: -6.55, maxZ: -5.45, tag: "counter",
+  }));
   const leaf = overhead(0, 0), coupon = overhead(0, -0.515);
   expect(colorAt(leaf)).toBe(0xead1a5);
   expect(colorAt(coupon)).toBe(0xf2deb5);
