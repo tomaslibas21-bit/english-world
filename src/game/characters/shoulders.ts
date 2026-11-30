@@ -108,7 +108,8 @@ export function upperArm({ joint, side, sides, radius, length, rise, depth, tors
   addRing(raglan ? 0.28 : 0.08, (u, v) => [
     joint.x + side * radius * ((raglan ? 0.95 : 0.81) * u - capInset),
     joint.y - shaftStart * capDrop + rise * (raglan ? 0.09 : 0) * u,
-    radius * (raglan ? 1.20 : 0.95) * v,
+    // Leave enough depth between the blended rings for the front of the cap to stay open on a high reach.
+    radius * (raglan ? 1.20 : 1.08) * v,
   ]);
   if (cuff || raglan) shaft(shaftStart, upperRadius);
   else {

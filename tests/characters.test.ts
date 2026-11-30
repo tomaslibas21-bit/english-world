@@ -55,9 +55,9 @@ describe("baked character rigs preserve the shoulder and wrist fixtures", () => 
     const vinnie = new Character({ ...NPCS.vinnie.look, female: false });
     const longHair = new Character({ ...NPCS.mia.look, female: true });
     const hairSkin = skins(longHair)[0];
-    expect(rigDigest(skins(learner)[0]), "learner").toBe("c8f077864583db4938dc2716069006fff5c5d4390c7458a95777e0c2bcfc2e0b");
-    expect(rigDigest(skins(vinnie)[0]), "Vinnie").toBe("b0276457e808b6c806dd75f5a999a79c4431dc98addf4c2ed987d3ec4131fae1");
-    expect(rigDigest(hairSkin), "long hair").toBe("ee1fe18f811d3354eeb1e465e7cdcff54aa5fa60ce353bb6c2d797208b021870");
+    expect(rigDigest(skins(learner)[0]), "learner").toBe("8c5fa78854a74baf8f4174ccd1593c250899a8a0545b3d77cf60e239e0180245");
+    expect(rigDigest(skins(vinnie)[0]), "Vinnie").toBe("9da072999f3bc82ea28387be3b51ca2d7e67164b62840fcb16ed428359584450");
+    expect(rigDigest(hairSkin), "long hair").toBe("38c7a9ca93870aee5c43aa7652ef305cd928a306340179134f82b7269a4d4747");
 
     const { mane } = longHair as unknown as { mane: THREE.Bone };
     const hairBone = hairSkin.skeleton.bones.indexOf(mane);
@@ -104,12 +104,12 @@ describe("baked character rigs preserve the shoulder and wrist fixtures", () => 
     const far = skins(actor).find((skin) => skin.visible)!;
     expect(far.geometry).toBe(farGeometry);
     expect(far.skeleton).toBe(original.skeleton);
-    expect(rigDigest(far)).toBe("012d9151fdb1811222f164cd207511ed7383001f5d03d7f17184baf55a01e1e4");
+    expect(rigDigest(far)).toBe("35af34d271c34d7904c5c83981ac1b2a299a44f6609e5c3fbb7c96cfa5d4347d");
 
-    const lowSeat = "b76cd984e7d7e808ca605db688388cad7520dfe9f69c9d28d088b7f0634a8fe1";
+    const lowSeat = "11af3c6591b1d240d9b323f17972f0a0fde4c9dada0d7bde6ce9f6c0e08884a0";
     for (const [height, digest] of [
       [0.42, lowSeat],
-      [0.63, "d77feb1538282f0eed5e2faf4b41f2d6ed043efadcd88267ea1efe04a2c0f926"],
+      [0.63, "47eb2ace636926fa8fc5a05377a374bf82de8e62ab8cebd35d3b52ee68599688"],
     ] as const) {
       actor.seatY = height;
       actor.setAnim("sit");

@@ -1,4 +1,4 @@
-import { it } from "vitest";
+import { it, vi } from "vitest";
 import { Group } from "three";
 import { NPCS } from "../../src/content/npcs";
 import { Character } from "../../src/game/characters/Character";
@@ -7,7 +7,7 @@ import { BETO_DEAL_Z, BETO_STAGE_YAW } from "../../src/game/loteria/framing";
 import { BETOS_STAND, CALLER_CARD } from "../../src/game/loteria/location";
 import { shoulderProbe } from "../shoulders.test";
 
-it.each([false, true])("keeps Beto's shoulders open through the real deal (reduced motion %s)", (still) => {
+function checkDeal(still: boolean, phase: number) {
   const beto = new Character(NPCS.beto.look);
   beto.fidgets = false;
   beto.root.position.set(BETOS_STAND.x, 0, BETO_DEAL_Z);
@@ -25,7 +25,18 @@ it.each([false, true])("keeps Beto's shoulders open through the real deal (reduc
       const showing = poseCallerCard(holder, home, BETO_STAGE_YAW, true, pose);
       deal.pose(beto, holder, pose.reach, showing);
       beto.root.updateMatrixWorld(true);
-      probes.forEach(probe => probe(`deal at ${time.toFixed(2)}s`));
+      probes.forEach(probe => probe(`deal at ${time.toFixed(2)}s, starting phase ${phase}`));
     }
   } finally { beto.dispose(); }
+}
+
+it.each([false, true])("keeps Beto's shoulders open through the real deal (reduced motion %s)", (still) => {
+  const random = vi.spyOn(Math, "random");
+  try {
+    // Vary the initial breathing phase and weight shift to cover the tightest cap poses.
+    for (const phase of [0.15, 0.49, 0.75]) {
+      random.mockReturnValue(phase);
+      checkDeal(still, phase);
+    }
+  } finally { random.mockRestore(); }
 });
