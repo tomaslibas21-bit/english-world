@@ -1,6 +1,7 @@
 import { GameExit } from "./kit/GameExit";
 import { useMemo, useRef, type PointerEvent } from "react";
 import { BARISTA_CONVERSATION, BARISTA_ORDERS, BARISTA_UI as words, priceText, type Row } from "../content/barista";
+import { NPCS } from "../content/npcs";
 import { speechSupported } from "../convo/speech";
 import { baristaExitLabel } from "../game/barista/menu";
 import { useBarista } from "../game/barista/store";
@@ -150,8 +151,11 @@ export function BaristaOverlay(_props: { touch: boolean }) {
       </header>
       {handed && <div className="barista-landing" role="status"><FeedbackBadge correct label={L("Teisingai!")} /></div>}
       {!concealed && line && (
-        <div className="barista-cue" data-line={line.key} aria-live="polite">
-          <div className="barista-cue-text barista-panel"><InlineNpcCaption key={line.key} line={{ ...line, ...source }} /></div>
+        <div className="barista-cue" data-guided={(tray && step === "order") || undefined} data-line={line.key} aria-live="polite">
+          <div className="barista-cue-text barista-panel">
+            {line.key === "bs_intro" && <span className="barista-cue-speaker">{NPCS[BARISTA_CONVERSATION.npc].name}</span>}
+            <InlineNpcCaption key={line.key} line={{ ...line, ...source }} />
+          </div>
         </div>
       )}
       <div className="barista-bottom">

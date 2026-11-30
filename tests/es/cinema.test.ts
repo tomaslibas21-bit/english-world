@@ -561,6 +561,7 @@ describe("the museum cinema", () => {
     }
     useCinema.setState({ title: false, paused: true });
     expect(L("karaoke:Tęsti")).toBe(lt ? "Tęsti" : "Resume");
+    useStore.setState(({ settings }) => ({ settings: { ...settings, ltNatural: true } }));
     for (const side of [-1, 1] as const) {
       const call = poolCalls[side === -1 ? "left" : "right"];
       useCinema.setState({ paused: false, target: { id: "catch", x: 195, y: 100,

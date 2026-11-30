@@ -211,7 +211,7 @@ describe("passing-line controls", () => {
     expect(pinned.dismissed).toBe(true);
   });
 
-  it("renders the reaction's body, save and close as sibling controls", () => {
+  it("renders the reaction's controls without nesting buttons", () => {
     const passing = new PassingLine("Hey!", "Labas!", 0);
     const line = { id: 1, kind: "bump" as const, text: "Hey!", lt: "Labas!", speaker: "walker:1", passing };
     const render = () => renderToStaticMarkup(createElement(ReactBubble, { line }));
@@ -223,7 +223,9 @@ describe("passing-line controls", () => {
     expect(markup).toContain("data-phrase-save");
     expect(markup).toContain("data-passing-close");
     expect(markup).toMatch(/passing-line-first-row[^>]*><svg[^>]*passing-line-pin/);
-    expect(markup.match(/<button /g)).toHaveLength(5);
+    expect(markup).toContain('class="nat-star"');
+    // Body, natural translation, LT and IPA toggles, save, and close.
+    expect(markup.match(/<button /g)).toHaveLength(6);
     expect(markup).toContain(`>${L("LT")}</button>`);
     expect(markup).toContain(">IPA</button>");
     expect(markup).not.toMatch(/<button\b[^>]*>(?:(?!<\/button>).)*<button\b/s);
