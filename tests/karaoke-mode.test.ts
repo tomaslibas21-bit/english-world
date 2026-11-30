@@ -296,9 +296,9 @@ describe("the café karaoke mode", () => {
       expect(mic).toBeTruthy();
       expect(mic.getWorldPosition(new Vector3()).toArray().every(Number.isFinite)).toBe(true);
       const palm = player.joint("foreR").worldToLocal(mic.getWorldPosition(new Vector3()));
-      expect(palm.x).toBeCloseTo(0);
+      expect(palm.x).toBeCloseTo(player instanceof Character ? -0.034*player.rightHand.userData.handWidth-0.038 : 0);
       expect(palm.y).toBeCloseTo(player.rightHand.position.y);
-      expect(palm.z).toBeCloseTo(player.rightHand.position.z * 0.45);
+      expect(palm.z).toBeCloseTo(player instanceof Character ? 0 : player.rightHand.position.z * 0.45);
       const grip = mic.getWorldPosition(new Vector3());
       expect(grip.y - player.root.position.y).toBeGreaterThan(player.height * 0.6);
       const mouth = player.root.localToWorld(new Vector3(0.04, player.height * 0.83, 0.18));
@@ -363,6 +363,24 @@ describe("the café karaoke mode", () => {
       expect(f.rig.stage!.pos.toArray()).toEqual(aspect < 0.9 ? [0.65, 1.5, 2.3] : [1.5, 1.5, 3]);
       expect(f.rig.stage!.fov).toBe(aspect < 0.9 ? 48 : 43);
       expect(f.rig.cam.position).toEqual(f.rig.stage!.pos);
+    }
+    f.registry.exit(true);
+  });
+
+  it("places the desktop singer beside the measured lyric panel", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("min-width: 900px") }));
+    const f = await fixture();
+    f.registry.start("karaoke"); await flush();
+    f.mode.action("select", "G01"); f.mode.action("start"); await flush();
+    const width = 1280, height = 800, readerLeft = 626;
+    f.rig.stageSnap();
+    f.rig.applyPose();
+    f.mode.frameView(width, height, 85, readerLeft);
+    for (const y of [KARAOKE_MARK.y + f.player.height, 0.55]) {
+      const p = new Vector3(KARAOKE_MARK.x, y, KARAOKE_MARK.z).project(f.rig.cam);
+      const x = (1 + p.x) * width / 2;
+      expect(x).toBeGreaterThan(90);
+      expect(x).toBeLessThan(readerLeft - 90);
     }
     f.registry.exit(true);
   });

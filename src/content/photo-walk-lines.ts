@@ -43,7 +43,7 @@ export const PHOTO_WALK_LINES: Record<string, SentSrc[]> = {
   pw_fin_2: [t("Wow, | these | are | great! | My | grandma | is going to love | them.", "Oho, | šios | yra | puikios! | Mano | močiutė | pamils | jas.", "Oho, kokios puikios! Močiutei labai patiks.", { flags: { 6: "“Is going to” marks the future. When “love” is about photos, it means to like them very much." } })],
   pw_fin_3: [t("Thank you | so much | for | your | help!", "Ačiū | labai | už | Jūsų | pagalbą!", "Labai ačiū už pagalbą!")],
   pw_a_welcome: [t("You're welcome! | It | was | fun.", "Prašom! | Tai | buvo | smagu.", "Prašom! Buvo smagu.")],
-  pw_fin_bye: [t("Take care!", "Laikykitės!", "Laikykitės!", { flags: { 0: "“Take care!” is a friendly goodbye: Laikykitės!." } })],
+  pw_fin_bye: [t("Take care!", "Laikykitės!", "Viso gero!", { flags: { 0: "“Take care!” is a friendly goodbye: Laikykitės!." } })],
 
   // ---- the twelve things: the name (said by Hana when the photo is in) ...
   pw_n_lighthouse: [t("the | lighthouse", "— | švyturys", "švyturys")],

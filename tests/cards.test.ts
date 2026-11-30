@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Sentence } from "../src/convo/compose";
 import {
-  cleanText, cardKey, cardId, unitInput, sentenceInput, newCard, addCards, answerCard, isDue, dueCards, nextDue, daysUntil,
+  cleanText, cardKey, cardId, unitInput, sentenceInput, savedCaptionSentence, newCard, addCards, answerCard, isDue, dueCards, nextDue, daysUntil,
   removeCard, parseCards, loadCards, saveCards, exportCards, exportCardsJSON, useCards, startOfDay, addDays, INTERVALS, STORAGE_KEY,
   fluentSlug, fluentCard, mirrorToFluentSteps, FLUENT_CARDS_KEY,
   type CardInput,
@@ -88,6 +88,13 @@ describe("a tapped word → a card", () => {
     const s: Sentence = { en: "the Zorblax room", nat: "", say: "", units: [{ en: "the Zorblax room", lt: "Zorblakso kambarys" }] };
     expect(unitInput(s, 0, "x")!.ipa).toBeUndefined(); // no gaps in the middle
   });
+});
+
+it("round-trips a transcript card's glosses and natural translation", () => {
+  const input = sentenceInput(PRICE, "s68-hotel");
+  const { cards } = addCards([], [input], T0);
+  const [reloaded] = parseCards(JSON.parse(JSON.stringify(cards)));
+  expect(savedCaptionSentence(reloaded)).toEqual(PRICE);
 });
 
 describe("Leitner schedule", () => {

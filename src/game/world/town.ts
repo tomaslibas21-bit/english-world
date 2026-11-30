@@ -7,7 +7,7 @@ import { finishBank, finishHydrant, finishPlazaBench, finishPoliceEntry, finishP
 import { markTownBoat } from "./boatRide";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { mergeCollisionRanges, visualOnly } from "../collisionGeometry";
-import { BUILDINGS, VISITOR_BENCH, ROADS, SIDEWALK, WORLD, STALLS, BUS_STOP, FOUNTAIN, LIGHTHOUSE, PARK, SQUARE, BEACH_Z, SEA_Z, PARKED_CARS, PARKING_LOTS, TAXI, CONVERTIBLE, CEDAR_DRIVE, SPROUTLY_LOT, GAS_FORECOURT, type BuildingDef, type Road } from "./layout";
+import { STREET_MARKINGS, BUILDINGS, VISITOR_BENCH, ROADS, SIDEWALK, WORLD, STALLS, BUS_STOP, FOUNTAIN, LIGHTHOUSE, PARK, SQUARE, BEACH_Z, SEA_Z, PARKED_CARS, PARKING_LOTS, TAXI, CONVERTIBLE, CEDAR_DRIVE, SPROUTLY_LOT, GAS_FORECOURT, type BuildingDef, type Road } from "./layout";
 import { townHallLintel } from "./townHallPrint";
 import { Merger, mat, boxGeo, cylGeo, textTexture, signFaceClearance, rand, Colliders, roundRect, colourMerge, bakedMaterial } from "./util";
 import { chamferBox, mumHead } from "./shapes";
@@ -17,9 +17,9 @@ import { STYLED, IS_REAL, grade } from "../style";
 import { SHORE, DECKS, POOLS, FLOORS, sandY, SAND_GLSL, SHORE_GLSL, SWELL_GLSL } from "../water";
 import { islandGroundY, LIGHTHOUSE_ISLAND, TOWER_FOOT } from "./island";
 import { addMapleDecor, FALL } from "./maple";
-import { EXIT_HAZE, EXIT_MEADOW, EXIT_PREVIEW_LENGTH, EXIT_VERGE, exitToTown, makeCoastalRidge, makeExitSign, shapeExitHill } from "./roadExit";
+import { approachLaneZ, batchExitSigns, blendTownSurface, clearRoadside, bendPoint, exitAsphalt, EXIT_DASH_GAP, EXIT_DASH_LENGTH, frameFor, markTownSurface, secondaryExitGeometry, EXIT_HAZE, EXIT_MEADOW, EXIT_PREVIEW_LENGTH, EXIT_VERGE, exitToTown, makeCoastalRidge, makeExitSign, shapeExitHill } from "./roadExit";
 import { HARBOR_SURF, SURF_SPOT } from "./surf";
-import { ROAD_EDITION } from "../../content/road";
+import { ROAD_EDGES, ROAD_EDITION } from "../../content/road";
 import { makeGateSilhouette } from "../road/gates";
 import { FIRST_GATE } from "../road/run";
 import { Track, type RoadOpening } from "../road/track";
@@ -58,6 +58,7 @@ export interface Town {
   groundCanvas: HTMLCanvasElement;
   sea: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   roadOpening?: RoadOpening;
+  roadSigns: Map<string, THREE.Object3D>;
   exitHills?: THREE.Mesh;
   update(t: number, dt: number): void;
   walkableAt(x: number, z: number): boolean;
@@ -75,6 +76,7 @@ const WEST_BACKDROP_EXTENSION = ROAD_EDITION.enabled ? 160 : 0;
 const CROSSING_APPROACH = 1.8;
 const MAIN_CROSSINGS = [-50, 22, 100];
 const MAIN_CROSSING_HALF = 1.6;
+const PARK_BEND = ROAD_EDGES.find(({ id }) => id === "main-east")!;
 const BASIN_RADIUS = 3.6;
 const APRON_RADIUS = BASIN_RADIUS + 0.55;
 /** Open grass between the town's west edge and the foot of the hills beyond it (m). */
@@ -90,6 +92,7 @@ function signInk(b: BuildingDef) {
  *  its front stands out of the facade (m). */
 const MUSEUM_FRIEZE = { y: 7.85, h: 1.7, out: 3.4 };
 const BANK_ENTABLATURE = { y: 5.245, height: 0.35, depth: 0.79, offset: 0.52, reveal: 0.921 };
+const BLOCK_WALL_COLORS: Readonly<Record<string, string>> = { bank: "#eddbbc", pier: "#f5f0e4" };
 const DOOR_TRIM_OFFSET = 0.08;
 const TERMINAL_CANOPY_TOP = 5.6;
 const TERMINAL_CANOPY_DEPTH = 8;
@@ -208,7 +211,7 @@ export function buildTown(): Town {
         float shore = ${mapleBay
           ? `smoothstep(0.0, 15.0, ${(SEA_Z + 1).toFixed(1)} - vW.z)`
           : `smoothstep(${(SEA_Z + 1).toFixed(1)}, ${(SEA_Z - 14).toFixed(1)}, vW.z)`};
-        vec3 deep = vec3(0.13, 0.47, 0.62);
+        vec3 deep = ${mapleBay ? "vec3(0.18, 0.515, 0.625)" : "vec3(0.13, 0.47, 0.62)"};
         vec3 shallow = ${mapleBay ? "vec3(0.36, 0.76, 0.76)" : "vec3(0.35,0.78,0.80)"};
         vec3 c = mix(shallow, deep, shore);
         float w = sin(vW.x*0.35 + uTime*1.3 + sin(vW.z*0.2)) * sin(vW.z*0.42 - uTime*1.1);
@@ -219,7 +222,7 @@ export function buildTown(): Town {
         float glint = ${mapleBay
           ? "smoothstep(0.70, 0.94, w) * smoothstep(0.32, 0.84, chop)"
           : "pow(max(0.0, sin(vW.x*2.1 + uTime*2.4) * sin(vW.z*1.7 - uTime*2.0) * sin(vW.x*0.5 - vW.z*0.6 + uTime)), 18.0)"};
-        c += vec3(0.55) * glint * (0.4 + 0.6 * shore);
+        c += ${mapleBay ? "vec3(0.59, 0.55, 0.43)" : "vec3(0.55)"} * glint * (0.4 + 0.6 * shore);
         // the sand under the shallows, the foam along the waterline as it washes up and down the beach (water.ts)
         ${mapleBay ? SHORE_GLSL("vec3(0.95, 0.96, 0.89)", "vec3(0.72, 0.62, 0.46)") : SHORE_GLSL()}
         float dist = length(vW.xz - (cameraPosition + uBayOffset).xz);
@@ -251,39 +254,62 @@ export function buildTown(): Town {
   addStreetProps(M, colliders, photo);
   const parkedCars = makeParkedCars();
   group.add(parkedCars.group);
+  const roadSigns = new Map<string, THREE.Group>();
   const meadow = grade(OUTER_GRASS);
   const roadOpening = ROAD_EDITION.enabled ? Track.opening(meadow) : undefined;
+  const secondaryDetail = roadOpening && Track.secondaryDetail(roadOpening[0]);
+  const otherExits: THREE.BufferGeometry[] = [];
+  const local = frameFor(ROAD_EDITION.edge).toLocal;
+  for (const edge of ROAD_EDGES) {
+    const sign = makeExitSign(edge, colliders);
+    roadSigns.set(edge.id, sign);
+    if (edge === ROAD_EDITION.edge) continue;
+    const matrix = local.clone().multiply(frameFor(edge).toTown);
+    for (const piece of [...secondaryExitGeometry(edge), makeGateSilhouette(FIRST_GATE), ...(secondaryDetail ? [secondaryDetail.clone()] : [])]) {
+      otherExits.push(visualOnly(markTownSurface(piece, edge).applyMatrix4(matrix)));
+    }
+  }
+  secondaryDetail?.dispose();
+  group.add(batchExitSigns([...roadSigns.values()], group));
   if (roadOpening) {
     const parts = [...Track.previewParts(roadOpening, meadow), makeGateSilhouette(FIRST_GATE)];
-    const geometry = mergeGeometries(parts, false)!;
-    parts.forEach((part) => part.dispose());
+    const all = [...parts.map((part) => markTownSurface(part, ROAD_EDITION.edge)), ...otherExits];
+    for (const part of all) {
+      const weights = new Float32Array(part.getAttribute("position").count);
+      if (part.userData.collisionRanges === undefined) weights.fill(1);
+      part.setAttribute("meadowFogWeight", new THREE.BufferAttribute(weights, 1));
+    }
+    const geometry = mergeGeometries(all, false)!;
+    mergeCollisionRanges(geometry, all);
+    all.forEach((part) => part.dispose());
     const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
     material.onBeforeCompile = (shader) => {
-      shader.vertexShader = `varying vec2 vExitGround;\n${shader.vertexShader}`.replace("#include <begin_vertex>",
-        "#include <begin_vertex>\nvExitGround = vec2(position.x, -position.z);");
-      shader.fragmentShader = `varying vec2 vExitGround;\n${shader.fragmentShader}`.replace("#include <fog_fragment>", `
+      shader.vertexShader = `attribute float meadowFogWeight; varying vec2 vExitGround; varying float vMeadowFog;\n${shader.vertexShader}`.replace("#include <begin_vertex>",
+        "#include <begin_vertex>\nvExitGround = vec2(position.x, -position.z); vMeadowFog = meadowFogWeight;");
+      shader.fragmentShader = `varying vec2 vExitGround; varying float vMeadowFog;\n${shader.fragmentShader}`.replace("#include <fog_fragment>", `
         #ifdef USE_FOG
           float flank = vExitGround.x > 0.0 ? smoothstep(${EXIT_MEADOW.coastVerge}.0, ${EXIT_MEADOW.coastBlend}.0, vExitGround.x)
             : smoothstep(${EXIT_VERGE}.0, ${EXIT_MEADOW.blend}.0, -vExitGround.x);
           float meadow = max(flank, smoothstep(${EXIT_PREVIEW_LENGTH}.0, ${EXIT_MEADOW.blendEnd}.0, vExitGround.y));
           float roadFog = smoothstep(${EXIT_HAZE.near}.0, ${EXIT_HAZE.far}.0, vFogDepth);
           float meadowFog = smoothstep(fogNear, fogFar, vFogDepth);
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, mix(roadFog, meadowFog, meadow));
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, mix(roadFog, meadowFog, max(meadow * vMeadowFog, vTownSurface)));
         #endif
       `);
     };
+    blendTownSurface(material, ground.material);
     const preview = new THREE.Mesh(geometry, material);
     preview.name = "desert-road-crest";
     preview.applyMatrix4(exitToTown);
     group.add(preview);
-    group.add(makeExitSign(colliders));
+
   }
   addTrees(group, colliders, r, photo);
   addSquareAndMarket(M, colliders, group, r, photo);
   const noticeboard = makeNoticeboard();
   group.add(noticeboard.mesh);
   const { min, max } = noticeboard.footprint;
-  colliders.addBox(BOARD.x, BOARD.z, max.x - min.x, max.z - min.z, "edge");
+  colliders.addBox(BOARD.x, BOARD.z, max.x - min.x, max.z - min.z, "sign");
   addHarbor(M, colliders, group, r, photo);
   const island = LIGHTHOUSE_ISLAND;
   const tower = island?.center ?? LIGHTHOUSE;
@@ -293,7 +319,7 @@ export function buildTown(): Town {
     DECKS.push(jetty);
     colliders.addCircle(center.x, center.z, TOWER_FOOT);
     colliders.addBox(cottage.x, cottage.z, cottage.w, cottage.d, "building");
-    colliders.addBox(bench.x, bench.z, 0.65, 1.6, "edge");
+    colliders.addBox(bench.x, bench.z, 0.65, 1.6);
     colliders.addCircle(keeper.x, keeper.z, 0.28);
   }
   addTransport(M, colliders, group, photo);
@@ -308,7 +334,7 @@ export function buildTown(): Town {
   colliders.addBox((WORLD.minX + WORLD.maxX) / 2, WORLD.minZ - 1, WORLD.maxX - WORLD.minX + 4, 2, "sea");
   colliders.addBox((WORLD.minX + WORLD.maxX) / 2, WORLD.maxZ + 1, WORLD.maxX - WORLD.minX + 4, 2, "town-edge");
   addSlateCoveColliders(colliders);
-  colliders.addBox(WORLD.maxX + 1, 0, 2, 220, "edge");
+  colliders.addBox(WORLD.maxX + 1, 0, 2, 220, "edge").roadBoundary = true;
   // the sea on both sides of the pier deck (x -41.3…-18.7); the deck has its own edges
   // ("sea": the passers-by and the way-finding stop at it; the player wades in to the shore's limit, Game.ts)
   colliders.addBox((WORLD.minX - 4 + -41.3) / 2, SEA_Z - 30, -41.3 - (WORLD.minX - 4), 60, "sea");
@@ -357,7 +383,7 @@ export function buildTown(): Town {
 
   addAdStandColliders(colliders);
   return {
-    group, colliders, doors, photoSpots, parkedCars, noticeboard, seats: [...seats], groundCanvas, sea, roadOpening, exitHills,
+    group, colliders, doors, photoSpots, parkedCars, noticeboard, seats: [...seats], groundCanvas, sea, roadOpening, roadSigns, exitHills,
     update(t, dt) {
       seaMat.uniforms.uTime.value = t;
       wind.value = t;
@@ -525,7 +551,7 @@ function addMarkings(group: THREE.Group, M: Merger) {
   const P = GROUND_BLOCKS, Y = 0.012;
   const parts: Record<string, THREE.BufferGeometry[]> = { center: [], white: [], plaza: [], curb: [] };
   const quad = (key: string, cx: number, cz: number, w: number, d: number) => parts[key].push(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(cx, Y, cz));
-  const vs = ROADS.filter((d) => d.x1 === d.x2), hs = ROADS.filter((d) => d.z1 === d.z2);
+  const vs = STREET_MARKINGS.filter((d) => d.x1 === d.x2), hs = STREET_MARKINGS.filter((d) => d.z1 === d.z2);
   // the crossings and their crosswalks: no lane lines there
   const cross: { x0: number; x1: number; z0: number; z1: number }[] = [];
   for (const v of vs) for (const h of hs) {
@@ -541,7 +567,7 @@ function addMarkings(group: THREE.Group, M: Merger) {
     for (let k = -4.4; k < 4.6; k += 1.1) quad("white", cx, -8 + k + 0.275, 3, 0.55);
   }
   const free = (x: number, z: number) => !cross.some((c) => x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1);
-  for (const rd of ROADS) {
+  for (const rd of STREET_MARKINGS) {
     const horiz = rd.z1 === rd.z2;
     const a = horiz ? Math.min(rd.x1, rd.x2) : Math.min(rd.z1, rd.z2), b = horiz ? Math.max(rd.x1, rd.x2) : Math.max(rd.z1, rd.z2);
     const at = (along: number, side: number): [number, number] => (horiz ? [along, rd.z1 + side] : [rd.x1 + side, along]);
@@ -729,6 +755,57 @@ function drawGround(): HTMLCanvasElement {
     if (v.x1 < h.x1 - 1 || v.x1 > h.x2 + 1 || h.z1 < v.z1 - 1 || h.z1 > v.z2 + 1) continue;
     junctions.push({ v, h });
   }
+  for (const edge of ROAD_EDGES) {
+    if (!edge.bend) continue;
+    const end = edge.x + Math.sign(edge.outward) * 2.3;
+    const steps = Math.ceil(Math.abs(end - edge.bend.from) * 8);
+    const xs = Array.from({ length: steps + 1 }, (_, i) => THREE.MathUtils.lerp(end, edge.bend!.from, i / steps));
+    const outline = (half: number, paint: string) => {
+      const a = xs.map((along) => toC(...bendPoint(edge, along, -half)));
+      const b = xs.map((along) => toC(...bendPoint(edge, along, half))).reverse();
+      x.beginPath();
+      x.moveTo(...a[0]);
+      for (const point of a.slice(1).concat(b)) x.lineTo(...point);
+      x.closePath();
+      x.fillStyle = paint;
+      x.fill();
+    };
+    outline(edge.width / 2 + 1.3, P.sidewalk);
+    outline(edge.width / 2, exitAsphalt());
+    const line = (side: number, paint: string, width: number) => {
+      x.beginPath();
+      x.moveTo(...toC(...bendPoint(edge, xs[0], side)));
+      for (const along of xs.slice(1)) x.lineTo(...toC(...bendPoint(edge, along, side)));
+      x.strokeStyle = paint;
+      x.lineWidth = width * PPM;
+      x.stroke();
+    };
+    x.setLineDash([EXIT_DASH_LENGTH * PPM, EXIT_DASH_GAP * PPM]);
+    x.lineDashOffset = -EXIT_DASH_GAP * PPM / 2;
+    line(0, P.centerLine, 0.18);
+    x.lineDashOffset = 0;
+    x.setLineDash([]);
+    for (const side of [-1, 1]) line(side * (edge.width / 2 - 0.5), P.edgeLine, 0.12);
+  }
+  if (!STYLED) for (const [i, rd] of ROADS.entries()) {
+    const short = STREET_MARKINGS[i], horiz = rd.z1 === rd.z2;
+    const extents = horiz ? [[rd.x1, short.x1], [short.x2, rd.x2]] : [[short.z2, rd.z2]];
+    const point = (along: number, side: number) =>
+      horiz ? toC(along, rd.z1 + side) : toC(rd.x1 + side, along);
+    const line = (a: number, b: number, side: number, color: string, width: number) => {
+      x.strokeStyle = color; x.lineWidth = width * PPM;
+      x.beginPath(); x.moveTo(...point(a, side)); x.lineTo(...point(b, side)); x.stroke();
+    };
+    for (const [a, b] of extents) {
+      if (b <= a) continue;
+      x.setLineDash([2.5 * PPM, 2 * PPM]);
+      x.lineDashOffset = -EXIT_DASH_GAP * PPM / 2;
+      line(a === rd.x1 && horiz ? a : b, a === rd.x1 && horiz ? b : a, 0, P.centerLine, 0.18);
+      x.lineDashOffset = 0;
+      x.setLineDash([]);
+      for (const side of [-1, 1]) line(a, b, side * (rd.w / 2 - 0.5), P.edgeLine, 0.12);
+    }
+  }
   // markings (blocks style: drawn as geometry by addMarkings, sharp up close)
   for (const rd of STYLED ? ROADS : []) {
     const horiz = rd.z1 === rd.z2;
@@ -906,7 +983,7 @@ function keepSignSurface(sign: THREE.Mesh<THREE.BufferGeometry>, original: THREE
 function buildBuilding(b: BuildingDef, M: Merger, col: Colliders, doors: Door[], signs: THREE.Mesh[], group: THREE.Group, r: () => number, photo: AddPhotoSpot) {
   // the details added later (roof kit, chimneys) draw from their own sequence, so `r`'s draws stay as they were
   const dr = rand([...b.id].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) % 100000 + 911);
-  const wallMat = mat(b.color);
+  const wallMat = mat(MAPLE_BLOCKS ? BLOCK_WALL_COLORS[b.id] ?? b.color : b.color);
   const trimMat = mat(b.trim ?? "#6b6b6b");
   const glassMat = reflective(mat("#9ccbe6", { emissive: "#1b3a4c" }));
   const frameMat = mat("#f3eee4");
@@ -2154,7 +2231,7 @@ function addStreetProps(M: Merger, col: Colliders, photo: AddPhotoSpot) {
     col.addCircle(x, z, 0.18);
   };
   const lampAt = (x: number, z: number, horiz: boolean) => { addLamp(x, z); lamps.push([x, z, horiz]); };
-  for (const rd of ROADS) {
+  for (const rd of STREET_MARKINGS) {
     const horiz = rd.z1 === rd.z2;
     const len = horiz ? rd.x2 - rd.x1 : rd.z2 - rd.z1;
     for (let d = 12; d < len; d += 24) {
@@ -2164,7 +2241,11 @@ function addStreetProps(M: Merger, col: Colliders, photo: AddPhotoSpot) {
         const z = horiz ? rd.z1 + s * off : rd.z1 + d;
         if (nearIntersection(x, z) || nearDoor(x, z) || inDrive(x, z, 1)) continue;
         // Leave a clear view of the library poster past this lamp and its hanging baskets.
-        lampAt(horiz && rd.z1 === 38 && x === 28 && s === 1 ? x + 2 : x, z, horiz);
+        const lampX = horiz && rd.z1 === 38 && x === 28 && s === 1 ? x + 2 : x;
+        // The park-side lamp follows its curb around the bend, keeping its baskets out of the billboard view.
+        const parkSide = rd.name === PARK_BEND.street && s < 0 && x >= PARK_BEND.bend!.from;
+        const lampZ = parkSide ? approachLaneZ(PARK_BEND, lampX, -off) : clearRoadside(lampX, z, 0.6);
+        lampAt(lampX, lampZ, horiz);
       }
     }
   }
@@ -2247,7 +2328,7 @@ function nearDoor(x: number, z: number) {
 
 function addTrees(group: THREE.Group, col: Colliders, r: () => number, photo: AddPhotoSpot) {
   const spots: [number, number, number][] = [];
-  const add = (x: number, z: number, s = 1) => { spots.push([x, z, s]); };
+  const add = (x: number, z: number, s = 1) => { spots.push([x, clearRoadside(x, z, 1), s]); };
   // street trees along Oak Avenue and Harbor Road sidewalks
   for (let x = -96; x < 120; x += 14) {
     if (!nearIntersection(x, 44.5) && !nearDoor(x, 46)) {
@@ -2265,7 +2346,10 @@ function addTrees(group: THREE.Group, col: Colliders, r: () => number, photo: Ad
   for (let i = 0; i < 26; i++) {
     const x = PARK.x1 + 3 + r() * (PARK.x2 - PARK.x1 - 6), z = PARK.z1 + 3 + r() * (PARK.z2 - PARK.z1 - 6);
     if (Math.hypot(x - 108, z + 36) < 9) continue;
-    add(x, z, 0.9 + r() * 0.6);
+    const roadsideZ = clearRoadside(x, z, 1);
+    // Keep park maples on the park side when the bend would push them out across the billboard sightline.
+    const parkZ = roadsideZ > PARK.z2 ? approachLaneZ(PARK_BEND, x, -PARK_BEND.width / 2 - 1) : roadsideZ;
+    spots.push([x, parkZ, 0.9 + r() * 0.6]);
   }
   // behind shops and around houses
   for (let x = -96; x < 64; x += 9) add(x + r() * 3, 22 + r() * 8, 0.8 + r() * 0.4);
@@ -2370,7 +2454,7 @@ function addSquareAndMarket(M: Merger, col: Colliders, group: THREE.Group, r: ()
   const { x, z } = FOUNTAIN;
   photo("fountain", x, 1.65, z);
   // Sharp brick headers survive the phone crop. Four broad joints face the walks, and the stone covers the inner edge.
-  const brick = ["#ae7353", "#b57a59", "#ae7353", "#a97052"];
+  const brick = ["#c6906b", "#cf9971", "#c6906b", "#c18b65"];
   const angle = Math.PI / 10;
   for (let i = 0; i < 20; i++) {
     const from = i * angle + (i % 5 === 0 ? 0.045 : 0.008);
@@ -2383,7 +2467,8 @@ function addSquareAndMarket(M: Merger, col: Colliders, group: THREE.Group, r: ()
     header.computeVertexNormals();
     M.add("fountain-apron", mat(brick[i % brick.length]), header, false);
   }
-  const granite = "#929791", cut = "#d5c9ad", wet = "#56696b", teal = "#4c9296";
+  // Warm, pale stone and sunlit water keep the basin bright in the narrow phone view.
+  const granite = "#e3d5b8", cut = "#ede2c8", wet = "#beb498", teal = "#89c7c0";
   // Each course follows the exposed stone from the foot up and over the cut edge into the water.
   const course = (color: string, sides: number, ...profile: [radius: number, height: number][]) => {
     const points = profile.map(([radius, height]) => new THREE.Vector2(radius, height));
@@ -2400,7 +2485,7 @@ function addSquareAndMarket(M: Merger, col: Colliders, group: THREE.Group, r: ()
   pool(teal, 3.02, 0.81, 24);
   // Broken glints at the spray's landing, low enough to sit beneath the inner lip.
   for (const [radius, start, arc] of [[1.92, 0.25, 0.92], [2.12, 0.59, 0.70], [2.18, 2.22, 1.32], [2.34, 4.38, 1.14]]) {
-    M.addVisual("fountain-ripple", mat("#75acaa"), new THREE.RingGeometry(radius, radius + 0.048, 7, 1, start, arc)
+    M.addVisual("fountain-ripple", mat("#9ac8c3"), new THREE.RingGeometry(radius, radius + 0.048, 7, 1, start, arc)
       .rotateX(-Math.PI / 2).translate(x, 0.818, z), false);
   }
   // A splayed foot and narrow neck open into the upper bowl. Its level rim is the second landing.
@@ -2635,6 +2720,7 @@ export function makeBoats() {
     const parts: [THREE.BufferGeometry, string][] = [
       [hull, c], [stripe, c === "#ffffff" ? "#2f6db5" : "#ffffff"], [deck, "#c9a27a"],
       [new THREE.BoxGeometry(0.85, 0.3, 0.43).translate(0, 0.77, -2.24), "#ad805b"],
+      [new THREE.BoxGeometry(0.045, 0.045, 0.8).translate(0.05, 1.4, -2.5), "#55595e"], // stern tiller, in the helmsman’s grip
       [new THREE.BoxGeometry(1.4, 0.9, 1.8).translate(0, 1.05, -0.6), "#f4f6f8"],
       [new THREE.BoxGeometry(1.42, 0.3, 1.3).translate(0, 1.2, -0.45), "#5f8fb0"], // the cabin's windows
     ];
@@ -2658,7 +2744,7 @@ export function makeBoats() {
     mesh.rotation.y = rot;
     mesh.castShadow = true;
     mesh.userData.boat = { phase: i * 1.7, rot };
-    markTownBoat(mesh, hull, `anchored-${i + 1}`, c, 0.62, [0, -2.16]);
+    markTownBoat(mesh, hull, `anchored-${i + 1}`, c, 0.62, [-0.16, -2.16]);
     return mesh;
   });
 }
@@ -2750,18 +2836,18 @@ function finishPierDeck(deck: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambert
     for (let j = i; j < i + 3; j++) sides.push(p.getX(j), p.getY(j), p.getZ(j));
   }
   const edge = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(sides, 3));
-  const parts: [THREE.BufferGeometry, THREE.ColorRepresentation][] = [[visualOnly(edge), "#936f4d"]];
+  const parts: [THREE.BufferGeometry, THREE.ColorRepresentation][] = [[visualOnly(edge), "#ad8057"]];
   const plank = (x0: number, x1: number, d: number, z: number, color: string) =>
     parts.push([visualOnly(new THREE.PlaneGeometry(x1 - x0, d).rotateX(-Math.PI / 2)
       .translate((x0 + x1) / 2, 0.3, z)), color]);
   for (const [w, start, length] of [[4.4, -72, 10], [22, -88, 16]]) {
     const d = length / 16, x0 = -30 - w / 2, x1 = -30 + w / 2;
     for (let i = 0; i < 16; i++) {
-      const z = start + d * (i + 0.5), color = i % 2 ? "#b8895a" : "#aa8058";
+      const z = start + d * (i + 0.5), color = i % 2 ? "#d6a370" : "#c59565";
       if (i % 4 === 1 && w === 4.4) {
         const joint = -30.9 + (i % 3) * 0.75;
         plank(x0, joint - 0.019, d, z, color);
-        plank(joint - 0.019, joint + 0.019, d, z, "#8f6a4a");
+        plank(joint - 0.019, joint + 0.019, d, z, "#ab7a52");
         plank(joint + 0.019, x1, d, z, color);
       } else plank(x0, x1, d, z, color);
     }
@@ -2785,20 +2871,21 @@ function addHarbor(M: Merger, col: Colliders, group: THREE.Group, r: () => numbe
   // Avoid pier-* keys: those are retained separately by M.build. These 72 triangles share town-solid buckets.
   const restaurant = BUILDINGS.find((b) => b.id === "pier")!;
   const shoreZ = restaurant.z - restaurant.d / 2;
+  const siding = mat("#c3c1aa"), joints = mat("#a0a391");
   const seaward = (w: number, h: number, x: number, y: number, offset = 0) => new THREE.PlaneGeometry(w, h)
     .rotateY(Math.PI).translate(restaurant.x + x, y, shoreZ - 0.016 - offset);
-  M.addVisual("harbor-siding", mat("#55747c"), seaward(restaurant.w, 2.6, 0, 1.8));
+  M.addVisual("harbor-siding", siding, seaward(restaurant.w, 2.6, 0, 1.8));
   for (const side of [-1, 1]) {
     const end = (h: number, y: number, offset = 0) => new THREE.PlaneGeometry(2, h).rotateY(side * Math.PI / 2)
       .translate(restaurant.x + side * (restaurant.w / 2 + 0.016 + offset), y, shoreZ + 1);
-    M.addVisual("harbor-siding", mat("#55747c"), end(2.6, 1.8));
-    for (const y of [0.60, 0.78, 0.96]) M.addVisual("harbor-siding-joint", mat("#48636c"), end(0.018, y, 0.003));
+    M.addVisual("harbor-siding", siding, end(2.6, 1.8));
+    for (const y of [0.60, 0.78, 0.96]) M.addVisual("harbor-siding-joint", joints, end(0.018, y, 0.003));
     M.addVisual("harbor-corner", mat("#d0b99b"), seaward(0.24, 5.1, side * (restaurant.w / 2 - 0.12), 3.05, 0.006));
   }
-  for (const y of [0.60, 0.78, 0.96]) M.addVisual("harbor-siding-joint", mat("#48636c"), seaward(restaurant.w, 0.018, 0, y, 0.003));
+  for (const y of [0.60, 0.78, 0.96]) M.addVisual("harbor-siding-joint", joints, seaward(restaurant.w, 0.018, 0, y, 0.003));
   for (let y = 1.32; y < 5.7; y += 0.32) {
-    const color = y < 3.1 ? "#48636c" : "#cbd4d2";
-    M.addVisual("harbor-clapboard-" + color, mat(color), seaward(restaurant.w, 0.018, 0, y, 0.003));
+    const lower = y < 3.1;
+    M.addVisual(lower ? "harbor-clapboard-lower" : "harbor-clapboard-upper", lower ? joints : mat("#cbd4d2"), seaward(restaurant.w, 0.018, 0, y, 0.003));
   }
   for (const y of [3.25, 5.78]) M.addVisual("harbor-trim", mat("#d0b99b"), seaward(restaurant.w, 0.12, 0, y, 0.006));
   if (MAPLE_BLOCKS) {

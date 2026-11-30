@@ -223,7 +223,7 @@ export function usePartnerTurnSpace(ref: RefObject<HTMLDivElement | null>, conv:
       const target = event.target;
       if (!(target instanceof Element)) return;
       const control = target.closest("button, input");
-      if (control && !control.matches("input, .type-toggle, .toggle, .guide-toggle, .hint-toggle, .yt-read-switch, .choices-more, .choices-earlier, .mic, .rp-btn, .play")) release();
+      if (control && !control.matches("input, .type-toggle, .toggle, .guide-toggle, .hint-toggle, .yt-read-switch, .choices-more, .choices-earlier, .mic, .rp-btn, .play, .nat-star")) release();
     };
     const showChoices = (first = true) => {
       if (reading.current !== state || conv.phase !== "you") return;

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { repairSavedNames } from "../state/repairSavedNames";
 import { useStore, type PlayMode } from "../state/store";
 import type { Game } from "../game/Game";
 import { prepareExteriorCars } from "../game/exteriorAssets";
@@ -36,6 +37,7 @@ export function App() {
   const [mode, setMode] = useState<PlayMode | null>(() => takeAutoStart());
   useEffect(() => { document.documentElement.style.setProperty("--scale", String(textSize)); }, [textSize]);
   useEffect(() => audio.bindGestures(), []);
+  useEffect(() => { void repairSavedNames(); }, []);
   useEffect(() => startPlayStats({ playing: () => {
     const { playing, spot } = radio.store.getState();
     return playing && !spot;

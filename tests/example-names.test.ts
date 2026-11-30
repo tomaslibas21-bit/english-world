@@ -26,7 +26,7 @@ describe("the example learner on hint cards", () => {
       c.start();
       c.input("Hi! I have a reservation for two at seven.");
       c.input(`It's under ${name}.`);
-      expect(String(c.s.name ?? "").toLowerCase()).toContain(name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").slice(0, 3));
+      expect(c.s.name).toBe(name);
     });
 });
 

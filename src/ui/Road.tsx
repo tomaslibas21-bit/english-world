@@ -1,3 +1,4 @@
+import { GameExit } from "./kit/GameExit";
 import { useEffect, useRef } from "react";
 import { RETURN_TO_ARCADE, useArcade } from "../game/arcade/mode";
 import { ROAD_EDITION, ROAD_UI as nativeWords } from "../content/road";
@@ -130,7 +131,10 @@ export function RoadOverlay({ touch }: { touch: boolean }) {
   const result = useRoad((s) => s.result);
   const way = useRoad((s) => s.way);
   return <div className="road-overlay" lang="lt">
-    {phase === "lift" && <LiftOffer touch={touch} />}
+    {phase === "lift" && <>
+      <GameExit corner label={words.town} aria-keyshortcuts="Escape" onClick={done} />
+      <LiftOffer touch={touch} />
+    </>}
     {phase === "briefing" && <WordGateStart way={way} start={(choice) => act("start", choice)} done={done} town={words.town} />}
     {phase === "drive" && <DriveOverlay touch={touch} />}
     {phase === "result" && result && <WordGateResult result={result} words={words} actions={scoreActions}><LiftLine /></WordGateResult>}

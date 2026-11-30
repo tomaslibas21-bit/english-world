@@ -1,3 +1,4 @@
+import { normalizeLearnerName } from "../state/learnerName";
 // One conversation between the learner and an NPC: plays NPC lines, opens the learner's
 // turn (speech or typing), sends answers to the dialogue engine and records progress.
 import { sameNegation } from "../convo/offeredAnswer";
@@ -18,6 +19,7 @@ import { audio } from "./audio";
 import type { VoiceVisualOwner } from "./talkNatural/contract";
 import { turnReaction } from "./talkNatural/feedback";
 import type { SessionReaction } from "./talkNatural/session";
+import { displayNames } from "../convo/nameSpans";
 import { displayUtterance } from "../convo/normalize";
 import { compose } from "../convo/compose";
 import { setKnownNames } from "../convo/slots";
@@ -65,7 +67,7 @@ export class Session {
     const st = useStore.getState();
     const prof = st.progress.profile;
     const sp = sitProgress(st.progress, sitId);
-    const player = { name: prof?.name || "Tomas", surname: prof?.surname || "", gender: prof?.gender || "m", datePartner: prof?.datePartner };
+    const player = { name: normalizeLearnerName(prof?.name) || "Tomas", surname: normalizeLearnerName(prof?.surname), gender: prof?.gender || "m", datePartner: prof?.datePartner };
     setKnownNames([player.name, player.surname].filter(Boolean));
     audio.names = [player.name, player.surname].filter(Boolean);
     this.conv = new Conversation(sit, {
@@ -324,13 +326,22 @@ export class Session {
         if (probe.ok) { this.conv.failures = Math.max(0, this.conv.failures - 1); chosen = a; out = this.conv.input(a); break; }
       }
     }
-    const en = displayUtterance(chosen);
+    const nameSpans = out.understood && !out.checkNo ? out.parse?.nameSpans : undefined;
+    const en = displayUtterance(displayNames(chosen, nameSpans));
     const match = rankAnswers([chosen], candidates)[0];
-    const exact = candidates.find((candidate) => displayUtterance(candidate.en) === en);
-    const phrase = guess?.options.find((option) => option.en === chosen) ?? exact ?? match?.s ?? { en, nat: "", say: en };
+    const exact = guess?.options.find((option) => option.en === chosen)
+      ?? candidates.find((candidate) => displayUtterance(candidate.en) === en);
+    const phrase = exact ?? match?.s ?? { en, nat: "", say: en };
     st.setConv((c) => ({ bestPhrase: bestPhrase(c.bestPhrase, { ...phrase, spoken: via === "voice", score: match?.score ?? 0 }) }));
     const answerDisplay = out.checking ? "clarify" : out.understood && !out.checkNo ? "matched" : "retry";
-    this.pushLine({ who: "you", text: en, understood: out.understood, answerDisplay, tips: out.tips, via, ...(via === "voice" ? {heard, alternatives: alternatives.slice(0,3)} : {}) });
+    const replyText = (text: string) => {
+      const reply = displayUtterance(text).normalize("NFC").replace(/^[¡¿]+|[.!?]+$/gu, "");
+      return nameSpans?.source === chosen ? reply : reply.toLowerCase();
+    };
+    const authored = answerDisplay === "matched"
+      ? candidates.find((candidate) => replyText(candidate.en) === replyText(en)) : undefined;
+    this.pushLine({ who: "you", text: authored?.en ?? en, sentence: authored,
+      understood: out.understood, answerDisplay, tips: out.tips, via, ...(via === "voice" ? {heard, alternatives: alternatives.slice(0,3)} : {}) });
     // the one who answers (else the last to speak) shows at once whether they got it
     const who = out.lines[0]?.npc ?? (useStore.getState().conv.npcId || this.sit.npc);
     const reaction = turnReaction(out);
@@ -585,7 +596,7 @@ function findHint(sit: SituationDef, id: string): { en: string; lt: string } | n
     const look = (eid: string) => { for (const l of Object.values(sit.entities || {})) { const e = l.find((x) => x.id === eid); if (e) return e; } return undefined; };
     const ex = g.examples?.[0] ?? (g.slot ? sit.entities?.[g.slot]?.[0]?.id : undefined);
     try {
-      const s = compose(it.s, ex ? { X: ex, name: useStore.getState().progress.profile?.name || "Tomas" } : { name: useStore.getState().progress.profile?.name || "Tomas" }, { look });
+      const s = compose(it.s, { X: ex, ...playerVars(useStore.getState().progress.profile) }, { look });
       return { en: s.en, lt: s.nat };
     } catch { return null; }
   }

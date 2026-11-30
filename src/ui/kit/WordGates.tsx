@@ -27,6 +27,7 @@ import { ScoreCard, ScoreNumber } from "./ScoreCard";
 import "./wordGates.css";
 
 const km = new Intl.NumberFormat("lt-LT", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const noCueSubscription = () => () => {};
 const clockText = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
 type CueWords = Record<"title" | "time" | "streak" | "right" | "wrong" | "gap" | "hear" | "hint" | "replay" | "town", string>;
@@ -203,6 +204,9 @@ export function WordGateHeader({ game, cue, phrases, sayIt, words, prompt, feedb
   remaining: number; streak: number; showHint: boolean; home(): void; replay(): void;
   extraButton?: ReactNode; extraMeter?: ReactNode; questionSlot?: ReactNode; progressLine?: ReactNode; timerMark?: ReactNode;
 }) {
+  const playbackFailed = useSyncExternalStore(cue?.subscribe ?? noCueSubscription,
+    () => cue?.playbackFailed ?? false, () => cue?.playbackFailed ?? false);
+  const writtenWord = playbackFailed && prompt && !prompt.phrase && !prompt.gap ? prompt.word.en : undefined;
   const options = useMemo(() => prompt?.phrase ? gatePhraseOptions(prompt, words.title) : [], [prompt, words.title]);
   const [compactHint, setCompactHint] = useState(false);
   useLayoutEffect(() => {
@@ -214,7 +218,7 @@ export function WordGateHeader({ game, cue, phrases, sayIt, words, prompt, feedb
   }, []);
   return <header className="road-header" data-pad-aux>
       <div className="road-dash">
-        <button className="road-icon" data-pad-back aria-label={words.town} title={words.town} onClick={home}><Icon name="home" size={21} /></button>
+        <button className="road-icon" data-pad-back aria-label={words.town} title={words.town} aria-keyshortcuts="Escape" onClick={home}><Icon name="close" size={21} /></button>
         <h1>{words.title}</h1>
         <div className="road-meters" data-points={points !== undefined || undefined}>
           <span>{words.time} <b className={game === "road" ? "road-timer-value" : undefined}>
@@ -233,9 +237,9 @@ export function WordGateHeader({ game, cue, phrases, sayIt, words, prompt, feedb
       {(phrases || feedback) && <GateFeedbackLine mode={game} feedback={feedback} words={words} cue={cue} phrases={phrases} />}
       {questionSlot ?? (!feedback && prompt && <div className={`road-cue${prompt.phrase ? " phrase-cue" : ""}`}>
         <div className="road-question">
-          <div className="gate-question-copy">
-            {!prompt.gap && <GateInk text={prompt.phrase?.f ?? prompt.word.en} timings={prompt.phrase?.t} cue={cue} />}
-            <strong>{prompt.phrase?.p ?? (prompt.gap ? words.gap : words.hear)}</strong>
+          <div className="gate-question-copy" aria-live="polite">
+            {writtenWord ? <strong lang={targetLang} data-gate-word-fallback>{writtenWord}</strong>
+              : <strong>{prompt.phrase?.p ?? (prompt.gap ? words.gap : words.hear)}</strong>}
           </div>
           {!prompt.gap && <button className="road-icon road-replay" aria-label={words.replay} title={words.replay} onClick={replay}><Icon name="speaker" size={21} /></button>}
           <SayIt game={game} cue={sayIt} messages={compactHint ? GATE_SAY_IT_MESSAGES : undefined} />

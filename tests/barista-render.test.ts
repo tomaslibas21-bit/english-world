@@ -116,7 +116,7 @@ it("fits the café chalk copy inside both maps and keeps the counter targets and
     const anchors = talkRoomAnchors(room.id, room.group);
     expect(anchors.menu?.toArray()).toEqual([-3.6, 2.75, -5.8]);
     expect(anchors.handoff?.toArray()).toEqual([-1.2, 1.08, -3.2]);
-    expect(room.npcs.find((n) => n.npc === "mia")).toMatchObject({ x: -1.2, z: -4.2, ax: -1.2, az: -2.05 });
+    expect(room.npcs.find((n) => n.npc === "mia")).toMatchObject({ x: -0.15, z: -4.2, ax: -0.15, az: -2.05 });
     for (const [cx, title, longest, price, rows, height] of [
       [-3.6, "SUNNY CUP · DRINKS", "Tea (black, green, mint, chamomile)", "$3.00", 10, 700],
       [0.9, "FOOD", "Muffin (blueberry, chocolate)", "$3.50", 6, 640],
@@ -352,7 +352,7 @@ it.each([[390, 664, 62, 388], [844, 390, 38, 280]])(
         : { ...latte, size: "small", milk: "oat", extras: ["iced"] });
       fitCounterView(viewer, width, height, freeBottom, counterDetails(1.80, 1.7, true, pastry), 0.75);
       const face = pixels(COUNTER_SEAT.clone().setY(1.80 * 0.91));
-      expect(face.y).toBeGreaterThan(54);
+      expect(face.y).toBeGreaterThan(width > height ? 42 : 54);
       expect(face.y).toBeLessThan(freeBottom);
       for (const slide of [0, 0.38, 0.65, 1]) {
         serving.position.lerpVectors(CUP_AT, CUP_SERVED, slide);

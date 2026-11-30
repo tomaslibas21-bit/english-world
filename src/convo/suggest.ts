@@ -1,3 +1,5 @@
+import { nameKey } from "./nameSpans";
+import { normalizeLearnerName } from "../state/learnerName";
 // Help with speaking, as pure functions (no store, no DOM; tests/suggest.test.ts):
 //
 // "Did you mean…?" — when an answer isn't understood, the model answers of the learner's current
@@ -51,19 +53,21 @@ export function ownNameNote(src: string, ownName = OWN_NOTE.lt.name): string | u
 
 /** The learner's name for model answers ("My name is Tomas."). */
 export function playerVars(prof?: { name?: string; surname?: string } | null, said?: Record<string, unknown>): Record<string, string | undefined> {
-  return { name: prof?.name || "Tomas", surname: prof?.surname || saidSurname(prof?.name, said), letters: prof?.surname || saidSurname(prof?.name, said) };
+  const name = normalizeLearnerName(prof?.name) || "Tomas";
+  const surname = normalizeLearnerName(prof?.surname) || saidSurname(prof?.name, said);
+  return { name, surname, letters: surname };
 }
 
 /** A last name the learner already said in this conversation (Conversation.said: "My last name is Livas", or spelled),
  *  for a profile without one: the next step's model answer then spells "Livas" instead of having nothing to show. */
 function saidSurname(own: string | undefined, said?: Record<string, unknown>): string | undefined {
-  const me = (own ?? "").trim().toLowerCase();
+  const me = nameKey(own ?? "Tomas");
   for (const k of ["surname", "name", "letters"]) {
     const v = said?.[k];
     if (typeof v !== "string") continue;
     const w = v.trim();
-    if (w.length < 2 || w.toLowerCase() === me || /^(guest|de|a|en|por|para)$/i.test(w)) continue;
-    return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+    if (w.length < 2 || nameKey(w) === me || /^(guest|de|a|en|por|para)$/i.test(w)) continue;
+    return normalizeLearnerName(w);
   }
   return undefined;
 }

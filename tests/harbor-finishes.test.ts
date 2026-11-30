@@ -9,7 +9,8 @@ import { collisionRanges } from "../src/game/collisionGeometry";
 
 const MARKET = ["#768577", "#596c60", "#c69b6e"];
 const DINING = ["#914b43", "#f3ebda", "#d8d4c8", "#eee2cb"];
-const HARBOR = ["#55747c", "#48636c", "#d0b99b", "#cbd4d2", "#756b59", "#52645f"];
+const SIDING = "#c3c1aa";
+const HARBOR = [SIDING, "#a0a391", "#d0b99b", "#cbd4d2", "#756b59", "#52645f"];
 const DINING_WINDOWS = ["#e1d6bc", "#7197a0", "#628790", "#97795a"];
 const TRUCK = ["#e4d6ba", "#78877d", "#c7ccc1", "#ead8b6"];
 const TABLES = [[-4, -3], [0, -3], [4, -3], [-4, 1], [4, 1], [0, 1.5], [6.5, -0.8]];
@@ -180,10 +181,10 @@ describe("Maple Harbor's second graphics batch", () => {
     expectSharedBatch(finish, "town-solid-", "#1d4e6b");
     const building = BUILDINGS.find((b) => b.id === "pier")!;
     expect(town.colliders.boxes).toContainEqual({ minX: -39, maxX: -21, minZ: -86, maxZ: -74, tag: "building" });
-    expect(surface(town.group, [-30, 0.69, -87], [0, 0, 1]).hex).toBe("#55747c");
-    expect(surface(town.group, [-30, 2.8, -87], [0, 0, 1]).hex).toBe("#55747c");
-    expect(surface(town.group, [-40, 0.69, -85], [1, 0, 0]).hex).toBe("#55747c");
-    expect(surface(town.group, [-20, 0.69, -85], [-1, 0, 0]).hex).toBe("#55747c");
+    expect(surface(town.group, [-30, 0.69, -87], [0, 0, 1]).hex).toBe(SIDING);
+    expect(surface(town.group, [-30, 2.8, -87], [0, 0, 1]).hex).toBe(SIDING);
+    expect(surface(town.group, [-40, 0.69, -85], [1, 0, 0]).hex).toBe(SIDING);
+    expect(surface(town.group, [-20, 0.69, -85], [-1, 0, 0]).hex).toBe(SIDING);
     expect(surface(town.group, [-30, 3.25, -87], [0, 0, 1]).hex).toBe("#d0b99b");
     // These are the existing seaward ground-floor window centers, in front of all new clapboard joints.
     const count = Math.floor((building.w - 2) / 3);
@@ -203,7 +204,7 @@ describe("Maple Harbor's second graphics batch", () => {
       expect(surface(town.group, [x, 5.22, -87], [0, 0, 1]).hex).toBe("#e1d6bc");
     }
     expect(surface(town.group, [-30, 3.76, -87], [0, 0, 1]).hex).toBe("#97795a");
-    expect(surface(town.group, [-35, 4.55, -87], [0, 0, 1]).hex).toBe("#e9f2f7");
+    expect(surface(town.group, [-35, 4.55, -87], [0, 0, 1]).hex).toBe("#f5f0e4");
     const dock = combined(harborColors, ["#756b59", "#52645f"]);
     expect(dock.bounds.min.x).toBeGreaterThan(-41.3);
     expect(dock.bounds.max.x).toBeLessThan(-18.7);

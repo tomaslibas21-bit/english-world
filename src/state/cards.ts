@@ -1,3 +1,5 @@
+import type { SituationDef } from "../content/types";
+import { hasNameContext, repairNameField, repairSavedNamePair, savedNameTemplates } from "./savedNameTemplates";
 import { dropsPhrase } from "../content/phrase-context";
 import { phraseContextHint } from "../content/phrase-card-ui";
 // My cards („Mano kortelės“): words, phrases and sentences the learner saved from conversations
@@ -107,16 +109,66 @@ function sourceOf(s: Sentence): CardInput["sentence"] {
   return out;
 }
 
+/** Repair saved text only when the bilingual context identifies an authored name slot. */
+export function repairSavedCardNames(cards: Card[], sit: SituationDef): Card[] {
+  const templates = savedNameTemplates(sit);
+  const result = cards.map((card) => {
+    if (card.situationId !== sit.id) return card;
+    const saved = card.sentence;
+    const matches = new Map<string, Card>();
+    for (const template of templates) {
+      if (!hasNameContext(template.en) && !hasNameContext(template.nat)) continue;
+      const bindings = new Map<string, string>();
+      const pair = repairSavedNamePair(saved.en, saved.lt, template, bindings);
+      if (!pair) continue;
+      const face = new Map<string, { en: string; lt: string }>();
+      const addFace = (en: string, lt: string) => face.set(JSON.stringify([en, lt]), { en, lt });
+      if (cardKey(card.en) === cardKey(saved.en) && cardKey(card.lt) === cardKey(saved.lt)) {
+        const repairFace = (text: string, frame: string) =>
+          repairNameField(text, frame, new Map(bindings), "iu")
+          ?? repairNameField(text, cleanText(frame), new Map(bindings), "iu") ?? text;
+        addFace(repairFace(card.en, template.en), repairFace(card.lt, template.nat));
+      }
+      for (const unit of template.units) {
+        const en = repairNameField(card.en, cleanText(unit.en), new Map(bindings), "iu");
+        const lt = repairNameField(card.lt, cleanText(unit.lt), new Map(bindings), "iu");
+        if (en !== undefined && lt !== undefined) addFace(en, lt);
+        else if (cardKey(card.en) === cardKey(unit.en) && cardKey(card.lt) === cardKey(unit.lt)) addFace(card.en, card.lt);
+      }
+      const front = face.size === 1 ? face.values().next().value! : { en: card.en, lt: card.lt };
+      const sentence = { ...saved, ...pair };
+      if (saved.say !== undefined) {
+        sentence.say = repairNameField(saved.say, template.say, new Map(bindings))
+          ?? (saved.say === saved.en ? pair.en : saved.say);
+      }
+      if (saved.units?.length === template.units.length) {
+        sentence.units = saved.units.map((unit, i) => ({
+          ...unit,
+          en: repairNameField(unit.en, template.units[i].en, new Map(bindings)) ?? unit.en,
+          lt: repairNameField(unit.lt, template.units[i].lt, new Map(bindings)) ?? unit.lt,
+        }));
+      }
+      const repaired = { ...card, ...front, sentence };
+      matches.set(JSON.stringify(repaired), repaired);
+    }
+    if (matches.size !== 1) return card;
+    const [json, repaired] = matches.entries().next().value!;
+    return json === JSON.stringify(card) ? card : repaired;
+  });
+  return result.some((card, i) => card !== cards[i]) ? result : cards;
+}
+
 /** The card for the whole sentence (its natural Lithuanian as the front). */
 export function sentenceInput(s: Sentence, situationId: string): CardInput {
   const sentence = sourceOf(s);
+  if (s.units.length) sentence.units = s.units;
   return { en: sentence.en, lt: sentence.lt, ipa: ipaFor(sentence.en, s.say), sentence, situationId };
 }
 
 /** An exact saved caption, with the composed words and recording form from that turn. */
 export function savedCaptionSentence(card?: Card): Sentence | undefined {
   const stored = card?.sentence;
-  if (!stored?.lineId) return;
+  if (!stored || (!stored.lineId && !stored.units?.length)) return;
   return { en: stored.en, nat: stored.lt, say: stored.say ?? stored.en, units: stored.units ?? [] };
 }
 
@@ -396,6 +448,7 @@ interface CardsState {
   add(input: CardInput, onAdded?: (persisted: boolean) => void): Card | null;
   /** Saves the ones not saved yet; returns how many were new. */
   addMany(inputs: CardInput[]): number;
+  repairNames(sit: SituationDef): void;
   answer(id: string, knew: boolean): void;
   remove(id: string): void;
 }
@@ -416,7 +469,9 @@ export const useCards = create<CardsState>((set, get) => {
       }
       if (added.length) return added[0];
       const existing = cards.find((c) => cardKey(c.en) === cardKey(input.en));
-      if (!existing || existing.sentence.lineId || !input.sentence.lineId || !input.lt.trim()) return existing ?? null;
+      const addsCaption = input.sentence.lineId && !existing?.sentence.lineId;
+      const addsGlosses = input.sentence.units?.length && !existing?.sentence.units?.length && !existing?.sentence.lineId;
+      if (!existing || !(addsCaption || addsGlosses) || !input.lt.trim()) return existing ?? null;
       const enriched = { ...existing, ...input, id: existing.id };
       commit(cards.map((card) => card === existing ? enriched : card));
       return enriched;
@@ -425,6 +480,11 @@ export const useCards = create<CardsState>((set, get) => {
       const { cards, added } = addCards(get().cards, inputs, Date.now());
       if (added.length) { commit(cards); if (TO_FLUENT) mirrorToFluentSteps(added); }
       return added.length;
+    },
+    repairNames: (sit) => {
+      const { cards } = get();
+      const repaired = repairSavedCardNames(cards, sit);
+      if (repaired !== cards) commit(repaired);
     },
     answer: (id, knew) => commit(get().cards.map((c) => (c.id === id ? answerCard(c, knew, Date.now()) : c))),
     remove: (id) => commit(removeCard(get().cards, id)),

@@ -8,14 +8,19 @@ import type { Suggestion, Tip } from "../content/types";
 import type { Look } from "../content/npcs";
 import type { Guess, Practice } from "../convo/suggest";
 import { useSurf } from "../game/surf/store";
+import { normalizeLearnerName } from "./learnerName";
 import { loadProgress, saveProgress, type Progress } from "./progress";
 import { advanceTownToasts, enqueueTownToasts, toastDuration, townNote, type TownToast } from "./townNotes";
 
 export type Screen = "loading" | "title" | "create" | "play";
 
+export type PhotoReadingMode = "both" | "target" | "helper";
+
 export interface Settings {
+  photoReading: PhotoReadingMode;
   lt: boolean;
   ltNatural: boolean;
+  karaokeMeaning: boolean;
   ipa: boolean;
   suggestions: boolean;
   hintsOpen: boolean;
@@ -52,7 +57,8 @@ function defaultPlayMode(): PlayMode {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  lt: true, ltNatural: false, ipa: false, suggestions: false, hintsOpen: false,
+  photoReading: "both",
+  lt: true, ltNatural: false, karaokeMeaning: false, ipa: false, suggestions: false, hintsOpen: false,
   confirmSpeech:false, slowVoice: false, volume: 0.9, sounds: 0.8, phoneCalls: true, textMessages: true,
   textSize: typeof window === "undefined" || window.innerWidth > 900 ? 1.15 : 1,
   quality: "high", cameraFollow: true, onDevice: false, sayLt: true, sayIpa: true, worldStyle: "blocks",
@@ -258,6 +264,7 @@ export function migrateSettings(saved?: Record<string, any>): Settings {
   if ((s.v ?? 1) < 3) { delete s.guide; s.v = 3; }
   if ((s.v ?? 1) < 4) { s.onDevice = false; s.v = 4; }
   delete s.autoListen;
+  if (s.photoReading !== "target" && s.photoReading !== "helper") s.photoReading = "both";
   if ((s.v ?? 1) < 5) s.v = 5;
   if ((s.v ?? 1) < 6) { if (s.scenes !== false) delete s.scenes; s.v = 6; }
   return s;
@@ -335,7 +342,9 @@ export const useStore = create<Store>((set, get) => ({
     set({ progress: p });
     saveProgress(p);
   },
-  setProfile: (prof) => get().updateProgress((p) => { p.profile = prof; }),
+  setProfile: (prof) => get().updateProgress((p) => {
+    p.profile = { ...prof, name: normalizeLearnerName(prof.name), surname: normalizeLearnerName(prof.surname) };
+  }),
 }));
 
 let townToastTimer: ReturnType<typeof setTimeout> | undefined;

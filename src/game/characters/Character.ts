@@ -16,6 +16,8 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { HairStyle, Look } from "../../content/npcs";
 import type { CharacterJoint } from "./index";
+import { shadeArmhole, SleeveBone, upperArm } from "./shoulders";
+import { HAND, HandRig, handGeometry, handWidth, type HandGrip, type HandGripAxis, type HandSurface, type HandTarget } from "./hands";
 import type { NaturalPoseDriver, NaturalRig } from "../talkNatural/contract";
 import { addHeroBackpack, addHeroCap, addHeroHairline, addHeroJacket, addHeroSneaker, HERO_COLORS, heroOutfit } from "./heroOutfit";
 
@@ -437,7 +439,7 @@ const SIT_DROOP = 0.1;
 const BLINK = 0.2;
 const CUP_ELBOW = 0.62, CUP_ARM = 0.5, COFFEE_ELBOW = 1.2;
 /** The elbow below the shoulder and the hand's middle below the elbow (in the person's height). */
-const ELBOW = 0.27, HAND = 0.235;
+const ELBOW = 0.27, SHOULDER_Y = 1.2;
 
 /** A part that never hides and sits square in its group: the group itself is its bone (see bake), which saves the
  *  scene a node. */
@@ -515,6 +517,11 @@ export class Character {
   private armL = new THREE.Group();
   private armR = new THREE.Group();
   readonly rightHand = new THREE.Group();
+  handSurface?: HandSurface;
+  handTargets?: Partial<Record<"L" | "R", HandTarget>>;
+  private hands!: HandRig;
+  private gripThumbs = {L: new THREE.Bone(),R: new THREE.Bone()};
+  private torsoRadius!: (y: number) => number;
   /** The forearms with their hands, on the elbows. */
   private foreL = new THREE.Group();
   private foreR = new THREE.Group();
@@ -730,7 +737,9 @@ export class Character {
     this.energy = THREE.MathUtils.clamp(trait(look, 1) * 1.1 - this.stoop * 0.35, 0, 1);
     this.breathRate = 1.35 + trait(look, 2) * 0.6 - this.stoop * 0.15;
     this.swayRate = 0.38 + trait(look, 4) * 0.3;
-    this.rightHand.position.set(0.025 * b, -HAND * h, 0.075 * b);
+    this.hands = new HandRig(this.root, this.armL, this.foreL, this.armR, this.foreR, HAND * h, this.foreR.userData.handWidth, this.rightHand);
+    this.hands.bindThumbs(this.gripThumbs);
+    this.rightHand.userData.handWidth=this.foreR.userData.handWidth;
     this.rightHand.rotation.x = 1.05;
     this.foreR.add(this.rightHand);
     // from here on the parts are bones of one mesh
@@ -762,6 +771,12 @@ export class Character {
     this.hairStyle = hairStyle(look, female);
     this.longHair = female && LONG_HAIR.includes(this.hairStyle);
     const suit = look.swim === "suit";
+    const panel = look.rash ? new THREE.Color(top) : null;
+    if (panel) {
+      const light = 0.2126 * panel.r + 0.7152 * panel.g + 0.0722 * panel.b;
+      if (light > 0.23) panel.multiplyScalar(0.19);
+      else panel.lerp(new THREE.Color("#effafa"), 0.75);
+    }
     // the torso: from the hips up over the waist and the chest to the shoulders, then in to the neck (its radius at
     // each height, in the old capsule's radius `tr`; a little narrower at the waist, more so for a woman, whose
     // shoulders are narrower and hips wider); trousers from the waist down (they follow the torso's rounded bottom)
@@ -779,6 +794,7 @@ export class Character {
       }
       return SHAPE[SHAPE.length - 1][1] * tr;
     };
+    this.torsoRadius = R;
     {
       const prof: THREE.Vector2[] = [];
       // (a rounded bottom under the hips, as the capsule's was)
@@ -788,11 +804,7 @@ export class Character {
         prof.push(new THREE.Vector2(r * tr * fit, t * h));
       }
       prof.push(new THREE.Vector2(1e-3, 1.345 * h));
-      if (look.rash) {
-        const panel = new THREE.Color(top);
-        const light = 0.2126 * panel.r + 0.7152 * panel.g + 0.0722 * panel.b;
-        if (light > 0.23) panel.multiplyScalar(0.19);
-        else panel.lerp(new THREE.Color("#effafa"), 0.75);
+      if (panel) {
         for (let i = 0; i < 4; i++) {
           P.add(G.lathe(prof, 5, (i - 0.5) * Math.PI / 2, Math.PI / 2).scale(1, 1, 0.78), i % 2 ? panel : top);
         }
@@ -1025,23 +1037,47 @@ export class Character {
     const sleeves = jacket || acc.includes("cardigan") ? "long" : (acc.includes("coverup") || acc.includes("polo")) ? "short" : look.sleeves ?? (suit ? "none" : "long");
     const sx = (female ? 0.315 : 0.33) * b;
     for (const [arm, fore, s] of [[this.armL, this.foreL, -1], [this.armR, this.foreR, 1]] as [THREE.Group, THREE.Group, number][]) {
-      arm.position.set(s * sx, 1.2 * h, 0);
+      arm.position.set(s * sx, SHOULDER_Y * h, 0);
+      const radius = 0.075 * b;
+      const cuff = sleeves === "short" || sleeves === "rolled"
+        ? { end: (sleeves === "rolled" ? 0.235 : 0.135) * h, half: 0.014 * h }
+        : undefined;
+      const sections = upperArm({
+        joint: arm.position, side: s, sides: seg(8, 8, 4), radius,
+        length: ELBOW * h, rise: 0.092 * h, depth: 0.78, torsoRadius: R, sleeves, cuff, raglan: !!panel,
+      });
       const A = new Parts();
-      A.add(G.capsule(0.075 * b, (ELBOW - 0.035) * h, 3, 8).translate(0, -(ELBOW + 0.035) / 2 * h, 0), sleeves === "none" ? skin : sleeve);
-      if (jacket) A.add(G.cylinder(0.078 * b, 0.081 * b, 0.028 * h, 8).translate(0, -ELBOW * h, 0), sleeve);
-      // (a short sleeve: the arm bare below it, the sleeve a little wider)
-      if (sleeves === "short") {
-        A.add(G.capsule(0.07 * b, 0.11 * h, 2, 8).translate(0, -(ELBOW - 0.055) * h, 0), skin);
-        A.add(G.cylinder(0.08 * b, 0.086 * b, 0.05 * h, 8).translate(0, -0.135 * h, 0), sleeve);
+      for (const { geometry, surface, torsoWeights } of sections) {
+        geometry.translate(-arm.position.x, -arm.position.y, -arm.position.z);
+        A.add(geometry, surface === "skin" ? skin : sleeve);
+        if (panel && surface === "sleeve") shadeArmhole(geometry, torsoWeights, panel);
       }
-      rigid(arm, A.mesh());
+      if (jacket) A.add(G.cylinder(0.078 * b, 0.081 * b, 0.028 * h, 8).translate(0, -ELBOW * h, 0), sleeve);
+      const armMesh = A.mesh();
+      const torsoWeights = new Float32Array(armMesh.geometry.attributes.position.count);
+      let offset = 0;
+      for (const section of sections) {
+        torsoWeights.set(section.torsoWeights, offset);
+        offset += section.torsoWeights.length;
+      }
+      armMesh.userData.blend = { to: this.body, w: torsoWeights };
+      const sleeveBone = new SleeveBone(s);
+      arm.add(sleeveBone);
+      rigid(sleeveBone, armMesh);
       fore.position.set(0, -ELBOW * h, 0);
       const F = new Parts();
-      F.add(G.capsule(0.071 * b, 0.17 * h, 3, 8).translate(0, -0.085 * h, 0), !jacket && sleeves === "long" ? sleeve : skin);
-      if (signature === "water" && s < 0) F.add(G.cylinder(0.073 * b, 0.069 * b, 0.037 * h, 8).translate(0, -0.197 * h, 0), HERO_COLORS.paprika);
-      // the hand: a mitten, flat towards the thigh, its thumb to the front
-      F.add(G.sphere(0.07 * b, 7, 5).scale(0.66, 1, 0.92).translate(0, -HAND * h, 0.004), skin);
-      F.add(G.capsule(0.021 * b, 0.03, 1, 4).rotateX(0.7).translate(-s * 0.012, -(HAND - 0.012) * h, 0.058 * b), skin);
+      const long=sleeves === "long", thumb=this.gripThumbs[s<0?"L":"R"];
+      fore.userData.handWidth=look.carry==="paper" ? b*Math.sqrt(h) : handWidth(h,b,long);
+      for (const { geometry, color, role } of handGeometry(h, b, s, skin, sleeve, long, Q, look.carry==="paper", !!look.gatheredCuffs)) {
+        if(role!=="thumb") { F.add(geometry,color); continue; }
+        // The first three rings remain on the forearm; the curved tip can oppose each prop's diameter.
+        const T=new Parts(); T.add(geometry,color); const mesh=T.mesh();
+        const weights=new Float32Array(geometry.attributes.position.count);
+        for(let i=0;i<weights.length;i++) weights[i]=(i%5)<3 ? 0 : (i%5)===3 ? 0.75 : 1;
+        mesh.userData.blend={to:fore,w:Float32Array.from(weights,w=>1-w)};
+        thumb.name=`grip-thumb-${s<0?"L":"R"}`; fore.add(thumb); rigid(thumb,mesh);
+      }
+      if (signature === "water" && s < 0) F.add(G.cylinder(0.065 * b * Math.sqrt(h), 0.063 * b * Math.sqrt(h), 0.025 * h, 8).translate(0, -0.115 * h, 0), HERO_COLORS.paprika);
       rigid(fore, F.mesh());
       arm.add(fore);
       this.body.add(arm);
@@ -1053,12 +1089,12 @@ export class Character {
    *  its own part, so it follows its hand. */
   private buildCarried(look: Look, h: number, b: number) {
     // (in the forearm's space: the hand's middle)
-    const hand = -HAND * h;
+    const hand = -HAND * h, width = b * Math.sqrt(h), palmWidth=this.foreR.userData.handWidth;
     const part = (P: Parts, parent: THREE.Object3D) => { const m = P.mesh(); parent.add(m); return m; };
     if (look.carry === "coffee") {
       // carried in front, the elbow bent (COFFEE_ELBOW; built upright for it): a paper cup with a sleeve and a lid
       const P = new Parts();
-      const g = (geo: THREE.BufferGeometry) => geo.rotateX(COFFEE_ELBOW).translate(0, hand - 0.005, 0.085);
+      const g = (geo: THREE.BufferGeometry) => geo.scale(width, width, width).rotateX(COFFEE_ELBOW).translate(-0.034 * palmWidth - 0.040 * width, hand - 0.005 * h, 0);
       P.add(g(G.cylinder(0.042, 0.034, 0.13, 12).translate(0, 0.01, 0)), "#f4f1ea");
       P.add(g(G.cylinder(0.041, 0.037, 0.05, 12)), "#a8743f");
       P.add(g(G.cylinder(0.045, 0.045, 0.018, 12).translate(0, 0.083, 0)), "#ffffff");
@@ -1074,7 +1110,7 @@ export class Character {
     } else if (look.carry === "cup") {
       // a café cup held on the table (the arm reaches forward to it, see update): turned so it stands upright there
       const P = new Parts();
-      const g = (geo: THREE.BufferGeometry) => geo.rotateX(CUP_ARM + CUP_ELBOW).translate(0, hand, 0.06);
+      const g = (geo: THREE.BufferGeometry) => geo.scale(width, width, width).rotateX(CUP_ARM + CUP_ELBOW).translate(-0.034 * palmWidth - 0.066 * width, hand, 0);
       P.add(g(G.cylinder(0.046, 0.038, 0.085, 12)), "#ffffff");
       P.add(g(G.cylinder(0.04, 0.04, 0.004, 12).translate(0, 0.041, 0)), "#5b3a26");
       P.add(g(G.torus(0.022, 0.007, 4, 8, Math.PI).rotateZ(-Math.PI / 2).translate(0.046, 0.0, 0)), "#ffffff");
@@ -1083,17 +1119,17 @@ export class Character {
       // a newspaper held open in front, tipped back towards the reader (the arms hold it, see update)
       const P = new Parts();
       const g = (geo: THREE.BufferGeometry) => geo.rotateX(-0.45).translate(0, 1.04 * h, 0.4 * b);
-      P.add(g(new THREE.BoxGeometry(0.54, 0.38, 0.01)), "#f1ede3");
+      P.add(g(new THREE.BoxGeometry(0.54 * b, 0.38 * h, 0.01)), "#f1ede3");
       for (const [y, w] of [[0.13, 0.4], [0.08, 0.44], [0.02, 0.44], [-0.04, 0.44], [-0.1, 0.3]] as [number, number][]) {
-        for (const z of [-0.0065, 0.0065]) P.add(g(new THREE.BoxGeometry(w, y === 0.13 ? 0.04 : 0.016, 0.004).translate(0, y, z)), y === 0.13 ? "#3b3f45" : "#9aa0a6");
+        for (const z of [-0.0065, 0.0065]) P.add(g(new THREE.BoxGeometry(w * b, (y === 0.13 ? 0.04 : 0.016) * h, 0.004).translate(0, y * h, z)), y === 0.13 ? "#3b3f45" : "#9aa0a6");
       }
       part(P, this.body);
     }
     if (look.phone) {
       // flat along the hand, the screen towards the face while they look at it
       const P = new Parts();
-      P.add(new THREE.BoxGeometry(0.072, 0.012, 0.14).translate(0, hand - 0.07, 0.02), "#26292e");
-      P.add(new THREE.BoxGeometry(0.06, 0.004, 0.12).translate(0, hand - 0.062, 0.02), "#9fd8ff");
+      P.add(new THREE.BoxGeometry(0.012 * width, 0.10 * h, 0.070 * width).translate(-0.034 * width, hand, 0.005 * width), "#26292e");
+      P.add(new THREE.BoxGeometry(0.004 * width, 0.09 * h, 0.058 * width).translate(-0.042 * width, hand, 0.005 * width), "#9fd8ff");
       this.phone = part(P, this.foreR);
     }
   }
@@ -1602,6 +1638,15 @@ export class Character {
     }
     // the bind pose has every part at its full size (a hidden part's bone is shrunk, see vis; the eyes' is squashed in
     // a blink)
+    const thumbPose=Object.values(this.gripThumbs).map(b=>({b,p:b.position.clone(),q:b.quaternion.clone(),s:b.scale.clone()}));
+    for(const {b} of thumbPose) { b.position.set(0,0,0); b.quaternion.identity(); b.scale.setScalar(1); }
+    // First sit can rebake in mid-gesture. Bind the shoulder rings in their authored pose so the
+    // torso-weighted rim stays buried, then restore the animation on the new skin.
+    const shoulderPose = [this.armL, this.armR].map((arm) => ({ arm, y: arm.position.y, rotation: arm.quaternion.clone() }));
+    for (const { arm } of shoulderPose) {
+      arm.position.y = SHOULDER_Y * (this.look.height ?? 1);
+      arm.quaternion.identity();
+    }
     const sizes = this.parts.map((p) => p.bone.scale.clone());
     for (const p of this.parts) p.bone.scale.set(1, 1, 1);
     this.root.updateMatrixWorld(true);
@@ -1619,6 +1664,11 @@ export class Character {
     skin.updateMatrixWorld(true);
     skin.bind(new THREE.Skeleton(this.parts.map((p) => p.bone as THREE.Bone)), skin.matrixWorld);
     this.parts.forEach((p, i) => p.bone.scale.copy(sizes[i]));
+    for (const { arm, y, rotation } of shoulderPose) {
+      arm.position.y = y;
+      arm.quaternion.copy(rotation);
+    }
+    for(const {b,p,q,s} of thumbPose) { b.position.copy(p); b.quaternion.copy(q); b.scale.copy(s); }
     this.skin = skin;
     return (o: THREE.Object3D): THREE.Object3D => swap.get(o) ?? o;
   }
@@ -1825,8 +1875,8 @@ export class Character {
     }
     if (!pose && this.anim === "wave") {
       // the arm up and out, the forearm waving from the elbow
-      rx = 0; rz = 2.6; rf = 0; rfy = 0;
-      rfz = 0.3 + Math.sin(t * 10) * 0.36;
+      rx = -0.12; rz = 2.35; rf = -0.12; rfy = 0.35;
+      rfz = Math.sin(t * 10) * 0.16;
     }
 
     // ---- where they look: at the learner when near (steadily if their attention is on them, else a glance now and
@@ -2013,7 +2063,7 @@ export class Character {
     this.armR.rotation.set(rx, 0, rz);
     this.foreL.rotation.set(lf, lfy, lfz);
     this.foreR.rotation.set(rf, rfy, rfz);
-    this.armL.position.y = this.armR.position.y = 1.2 * h + breath * 0.004 + shrug * 0.03;
+    this.armL.position.y = this.armR.position.y = SHOULDER_Y * h + breath * 0.004 + shrug * 0.03;
     this.body.rotation.x = lean;
     this.body.rotation.z = this.bank + hip;
     if (this.flip && !seated) {
@@ -2076,6 +2126,36 @@ export class Character {
     vis(this.lids, shut);
     if (this.blinkT < 0) this.blinkT = Math.random() < 0.15 ? 0.36 : (2.2 + Math.random() * 4) * (speaking ? 0.75 : 1);
     pose?.apply(dt, walking || this.hopShown || sw > 0 || prone > 0 || stand > 0 || sf.straddle > 0, shut ? 1 : 1 - eye, looking);
+    this.fitHands();
+  }
+
+  /** Palm reaches are applied after the conversation mixer, including its release blend. */
+  reachHand(side: "L" | "R", point: THREE.Vector3, weight = 1, grip: HandGrip = false, normal?: THREE.Vector3, minElbowY?: number, elbowPole?: THREE.Vector3) { this.hands.reach(side, point, weight, grip, normal, minElbowY, elbowPole); }
+  gripHand(side: "L" | "R", radius: number | false, axis: HandGripAxis="across") { this.hands.curl(side,radius,axis); }
+  handCenter(side: "L" | "R", out = new THREE.Vector3()) { return this.hands.center(side, out); }
+  handGrip(side: "L" | "R", out = new THREE.Vector3(), radius?: number) { return this.hands.gripCenter(side, out, radius); }
+  clearHands() { if (this.handSurface) this.hands.clear(this.handSurface); }
+
+  private fitHands() {
+    this.hands.resetGrips();
+    const width=(this.look.build??1)*Math.sqrt(this.look.height??1);
+    if(this.holds==="coffee") this.gripHand("R",0.04*width);
+    if(this.busy==="cup") this.gripHand("R",0.009*width);
+    if(this.rightHand.children.some(o=>o.userData.cueGrip)) this.gripHand("R",0.008);
+    const h = this.look.height ?? 1, b = this.legLook.b;
+    if (this.busy === "paper") {
+      this.root.updateMatrixWorld(true);
+      for (const side of ["L", "R"] as const) {
+        const normal=new THREE.Vector3(side==="L"?1:-1,0,0).transformDirection(this.body.matrixWorld);
+        this.reachHand(side,this.body.localToWorld(new THREE.Vector3((side==="L"?-1:1)*0.27*b,1.02*h,0.4*b+0.01*h)),1,0,normal);
+      }
+    }
+    for (const side of ["L", "R"] as const) {
+      const target = this.handTargets?.[side];
+      if (target) this.reachHand(side, target.point, 1, target.grip, target.normal);
+    }
+    this.hands.clearBody(this.body, this.torsoRadius, h);
+    this.clearHands();
   }
 
   /** A phrase starts: perhaps a gesture for it (the lively gesture more; fewer while sitting or with busy hands), and

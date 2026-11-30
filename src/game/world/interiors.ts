@@ -21,7 +21,6 @@ import { rack } from "../billiards/rules";
 import { Ledges } from "../ledges";
 import { LIBRARY_ENABLED } from "../../content/library";
 import { furnishLibrary, mountLibraryCovers, LIBRARY_VIEW, LIBRARY_STOPS } from "./libraryRoom";
-import { Hop } from "../movement";
 import { radioConfig } from "../../radio/songs";
 import { addKaraokeBooth } from "../karaoke/stage";
 import { KARAOKE_UI } from "../../content/karaokeCopy";
@@ -160,7 +159,7 @@ function patternedFloor(w: number, d: number, floor: string, kind: "wood" | "til
   return floorMesh;
 }
 
-function room(id: string, w: number, d: number, floor: string, wall: string, build: Builder, npcs: NpcSpot[], opts: { floorKind?: "wood" | "tile" | "carpet" | "stone" | "planks"; accent?: string; warm?: boolean; entryZ?: number; keepColliders?: [number, number][] } = {}): Interior {
+function room(id: string, w: number, d: number, floor: string, wall: string, build: Builder, npcs: NpcSpot[], opts: { floorKind?: "wood" | "tile" | "carpet" | "stone" | "planks"; accent?: string; warm?: boolean; entryZ?: number } = {}): Interior {
   const g = new THREE.Group();
   g.name = "interior-" + id;
   const M = new Merger();
@@ -203,20 +202,25 @@ function room(id: string, w: number, d: number, floor: string, wall: string, bui
   // its picture) stands there
   const moved = THEME.roomSpots[id];
   if (moved) npcs = npcs.map((n) => moved[n.npc] ? { ...n, ...moved[n.npc] } : n);
-  const beside: [number, number][] = npcs.flatMap(({ x, z, ax, az }) => ax !== undefined && az !== undefined ? [[x, z], [ax, az]] : [[x, z]]);
-  const ledges = Ledges.build(g, col, { beside, maxTop: Hop.PEAK, keep: opts.keepColliders });
+  const ledges = Ledges.build(g, col);
   return { id, group: g, colliders: col, ledges, w, d, exit: { x: 0, z: d / 2 - 0.2 }, spawn: { x: 0, z: opts.entryZ ?? d / 2 - 1.6, rot: Math.PI }, npcs, warm: opts.warm, update };
 }
 
 // ---------------------------------------------------------------------------
 // Props
 
+function recordHandSurface(c: Ctx, x: number, z: number, w: number, d: number, top: number) {
+  (c.g.userData.handSurfaces ??= []).push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, top });
+}
+
 function counter(c: Ctx, x: number, z: number, w: number, d: number, color: string, top = "#f2efe8") {
+  recordHandSurface(c, x, z, w + 0.12, d + 0.12, 1.08);
   c.M.add("counter-" + color, mat(color), boxGeo(w, 1.0, d, x, 0.5, z));
   c.M.add("counter-top-" + top, mat(top), boxGeo(w + 0.12, 0.08, d + 0.12, x, 1.04, z));
   c.col.addBox(x, z, w, d, "counter");
 }
 function sunnyCupCounter(c: Ctx) {
+  recordHandSurface(c, -2, -3.2, 7.12, 1.22, 1.08);
   const x = -2, z = -3.2, w = 7, d = 1.1;
   const body = boxGeo(w, 1.0, d, x, 0.5, z);
   const slab = boxGeo(w + 0.12, 0.08, d + 0.12, x, 1.04, z);
@@ -309,6 +313,10 @@ function table(c: Ctx, x: number, z: number, opts: { round?: boolean; cloth?: st
   const top = opts.cloth ?? "#e8dccb";
   const slab = opts.topGeometry ?? (opts.round ? cylGeo(0.6, 0.6, 0.06, x, 0.76, z, 16)
     : boxGeo(opts.w ?? 1.4, 0.06, opts.d ?? 0.9, x, 0.76, z));
+  slab.computeBoundingBox();
+  const bounds = slab.boundingBox!;
+  recordHandSurface(c, (bounds.min.x + bounds.max.x) / 2, (bounds.min.z + bounds.max.z) / 2,
+    bounds.max.x - bounds.min.x, bounds.max.z - bounds.min.z, bounds.max.y);
   c.M.add("table-" + top, mat(top), slab);
   c.M.add("table-leg", mat("#5a4636"), cylGeo(0.06, 0.08, 0.74, x, 0.37, z, 6));
   const n = opts.seats?.length ?? opts.chairs ?? 2;
@@ -1353,7 +1361,7 @@ const B: Record<string, () => Interior> = {
     plant(c, -7.2, -5.2); plant(c, 7.2, 5, 0.8);
     lamp(c, -6.25, -1.5); lamp(c, 0, -1.5); lamp(c, 3.6, 0.8);
     rug(c, 0, 1, 6, 3.5, "#e8c07a");
-  }, [{ npc: "mia", x: -1.2, z: -4.2, rot: 0, ax: -1.2, az: -2.05 }], { floorKind: "wood", accent: "#8a5a3c", warm: true }),
+  }, [{ npc: "mia", x: -0.15, z: -4.2, rot: 0, ax: -0.15, az: -2.05 }], { floorKind: "wood", accent: "#8a5a3c", warm: true }),
 
   trattoria: () => room("trattoria", 18, 14, "#a8745a", "#f4e1c8", (c) => {
     c.M.add("host-foot", mat("#503629"), boxGeo(0.75, 0.11, 0.51, -5.5, 0.055, 4.2));
@@ -1709,6 +1717,7 @@ const B: Record<string, () => Interior> = {
   }, [{ npc: "gloria", x: 0, z: -4.4, rot: 0, ax: 0, az: -2.25 }], { floorKind: "tile", accent: "#2c4f8f" }),
 
   hotel: () => room("hotel", 22, 16, "#b89f86", "#f3e8d8", (c) => {
+    recordHandSurface(c, 0, -4.6, 7.12, 1.32, 1.08);
     const walnut = mat("#7d5a44");
     c.M.add("counter-#7d5a44", walnut, boxFaces(7, 1, 1.2, [0, 1, 2, 3, 5]).translate(0, 0.5, -4.6));
     c.M.add("counter-top-#e9d8c4", mat("#e9d8c4"), boxGeo(7.12, 0.08, 1.32, 0, 1.04, -4.6));
@@ -2072,7 +2081,6 @@ const B: Record<string, () => Interior> = {
     }
     // windows with a plane outside
     for (const wx of [-18, -8, 2, 12, 20]) windowBack(c, wx, 5, 2.4, 2.1, "#bfe3f7");
-    // keepColliders below preserves the full blocking footprint when the solid face becomes waist high.
     c.M.add("partition", mat("#31527a"), boxGeo(0.3, 0.75, 6, 1, 0.375, 3)); c.col.addBox(1, 3, 0.4, 6);
     for (const [pz, height] of [[0.17, 2.15], [5.91, 2.56]]) {
       c.M.addVisual("partition-frame", mat("#98a4b0"), boxGeo(0.13, height, 0.16, 1, 0.75 + height / 2, pz));
@@ -2137,7 +2145,7 @@ const B: Record<string, () => Interior> = {
     { npc: "kevin", x: 6, z: -9.3, rot: 0, ax: 6, az: -7.1 },
     { npc: "grant", x: 15.8, z: 0.4, rot: -Math.PI / 2 },
     { npc: "nina", x: 18.5, z: -9.4, rot: 0, ax: 18.5, az: -7.35 },
-  ], { floorKind: "tile", accent: "#2b5d8a", keepColliders: [[1, 3]] }),
+  ], { floorKind: "tile", accent: "#2b5d8a" }),
 
   "car-rental": () => room("car-rental", 14, 10, "#dfe7e3", "#f1f8f5", (c) => {
     counter(c, 0, -2.8, 5, 1, "#1f8a70", "#f4f4f4");

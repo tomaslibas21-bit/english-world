@@ -32,7 +32,7 @@ const BEACH: Look[] = [
   { skin: "#b07a52", hair: { style: "bun", color: "#1f1a17" }, top: "#1f6fd1", bottom: "#1f6fd1", swim: "suit", acc: ["coverup", "bucket"], accColor: "#fbf6ea", female: true },
 ];
 
-// Frozen from the R1 bake, including raw attribute bytes, bounds, and the ordered bind inverses.
+// The baked shoulder and wrist fixtures include raw attribute bytes, bounds, and the ordered bind inverses.
 function rigDigest(skin: THREE.SkinnedMesh) {
   const { geometry, skeleton } = skin;
   const hash = createHash("sha256");
@@ -49,16 +49,16 @@ function rigDigest(skin: THREE.SkinnedMesh) {
   return hash.digest("hex");
 }
 
-describe("baked character rigs match R1", () => {
+describe("baked character rigs preserve the shoulder and wrist fixtures", () => {
   it("preserves the learner's backpack, Vinnie's face, and both weights on a posed hair vertex", () => {
     const look = LOOKS.find(({ id }) => id === "m1")!.look;
     const learner = new Character({ ...look, backpack: backpackColor(look.top) });
     const vinnie = new Character({ ...NPCS.vinnie.look, female: false });
     const longHair = new Character({ ...NPCS.mia.look, female: true });
     const hairSkin = skins(longHair)[0];
-    expect(rigDigest(skins(learner)[0]), "learner").toBe("79de2a6114cddf5baa3877fbeab1769e6d4b414dfad15e6c5cd70d9235da35f3");
-    expect(rigDigest(skins(vinnie)[0]), "Vinnie").toBe("212193579313389080fd44d6187216a37c4545b9b30dbd67910cc7976b553f4b");
-    expect(rigDigest(hairSkin), "long hair").toBe("ea908d9fa1ecc1ec26a146157d5b3dc303211a0409156774fb5bf1b021f4ed4d");
+    expect(rigDigest(skins(learner)[0]), "learner").toBe("56932d5307ea39f774724c9e31307b87bb52ff5ab87405d46228ade48aab7184");
+    expect(rigDigest(skins(vinnie)[0]), "Vinnie").toBe("9da072999f3bc82ea28387be3b51ca2d7e67164b62840fcb16ed428359584450");
+    expect(rigDigest(hairSkin), "long hair").toBe("632330f461d0c4ea13c22526937c95bccd2e38b2fd91c667295118fdd63f7dbd");
 
     const { mane } = longHair as unknown as { mane: THREE.Bone };
     const hairBone = hairSkin.skeleton.bones.indexOf(mane);
@@ -105,12 +105,12 @@ describe("baked character rigs match R1", () => {
     const far = skins(actor).find((skin) => skin.visible)!;
     expect(far.geometry).toBe(farGeometry);
     expect(far.skeleton).toBe(original.skeleton);
-    expect(rigDigest(far)).toBe("0897a33573210229db052514defcfdf440e3576e83eee1ca92f13a7012fee2cd");
+    expect(rigDigest(far)).toBe("09569f8d5a13b1ed6040d25166c64c2c3ed433045298b096db4a16a66b21dcc4");
 
-    const lowSeat = "dcd2ba7555ff07418bf7ccf306a25a2f8a94b2b17381dac21fbfc43de226126a";
+    const lowSeat = "c8702c39fe39b0578c70ac936514ea754bf4367d67c6b58f7e9ed0153b5a5d67";
     for (const [height, digest] of [
       [0.42, lowSeat],
-      [0.63, "4d39eceb4910e1cb26a1b2fd963ad6de0a075cd6253583ff375936e1ed8e84f4"],
+      [0.63, "fbe2866d166de2c2ff1bafe65b27be537aa111e5dfbcf9588ec582808afcc0fb"],
     ] as const) {
       actor.seatY = height;
       actor.setAnim("sit");
@@ -247,7 +247,8 @@ describe("the player's signature outfit", () => {
         expect(jointsWithColor(skin, color), id).toContain(player.joint("body"));
       }
       expect(jointsWithColor(skin, HERO_COLORS.canvas)).toEqual(new Set([
-        player.joint("body"), player.joint("armL"), player.joint("armR"),
+        player.joint("body"), player.joint("foreL"), player.joint("foreR"),
+        player.joint("armL").getObjectByName("sleeve-L"), player.joint("armR").getObjectByName("sleeve-R"),
       ]));
       expect(jointsWithColor(skin, HERO_COLORS.paprika)).toEqual(new Set([player.joint("head")]));
       expect(jointsWithColor(skin, HERO_COLORS.oatmeal)).toEqual(new Set([player.joint("head")]));
@@ -566,7 +567,7 @@ describe("a character is one mesh", () => {
       // brows, the closed mouth, its corners, the open mouth; a skirt, a phone or something carried each add one, and
       // so does a woman's long hair
       const extra = (def.look.skirt ? 1 : 0) + (def.look.phone ? 1 : 0) + (def.look.carry ? 1 : 0) + (female && def.look.hair.style !== "bald" ? 1 : 0);
-      expect(s[0].skeleton.bones.length, id).toBe(18 + extra);
+      expect(s[0].skeleton.bones.length, id).toBe(20 + extra);
       const idx = s[0].geometry.getAttribute("skinIndex");
       let most = 0;
       for (let i = 0; i < idx.count; i++) most = Math.max(most, idx.getX(i), idx.getY(i));
@@ -774,8 +775,11 @@ describe("the voice's sound, for the mouth's shape", () => {
 
 describe("Maple Harbor's people are dressed as before", () => {
   const beachwear = (l: Look) => !!l.swim || !!l.sleeves || (l.acc ?? []).some((a) => ["sarong", "coverup", "sunhat", "bucket"].includes(a));
-  it("none of the cast and no passer-by wears beachwear, short sleeves or none", () => {
-    for (const [id, def] of Object.entries(NPCS)) expect(beachwear(def.look), id).toBe(false);
+  it("keeps town clothes, with bare arms only for the gym trainer", () => {
+    for (const [id, def] of Object.entries(NPCS)) {
+      if(id==="jordan") { expect(def.look.sleeves).toBe("none"); expect(def.look.swim).toBeUndefined(); }
+      else expect(beachwear(def.look), id).toBe(false);
+    }
     const r = rand(4242);
     for (let i = 0; i < 200; i++) expect(beachwear(walkerLook(i % 2 === 0, r))).toBe(false);
   });

@@ -541,12 +541,13 @@ try {
       return {
         behind: player.visible && Math.abs(player.position.x + 1.2) < 0.01 && Math.abs(player.position.z + 4.2) < 0.01
           && Math.cos(player.rotation.y) > 0.99,
-        camera: game.rig.mode === "stage" && game.rig.cam.position.z < player.position.z,
+        camera: game.rig.mode === "stage" && game.rig.cam.position.x > 2
+          && game.rig.cam.position.y > player.position.y + 2,
         mia: mia.ch === window.__originalMia && mia.ch.root.visible && mia.ch.root.position.x > player.position.x + 0.4,
         customerZ: customer.ch.root.position.z,
       };
     });
-    assert(staged.behind && staged.camera && staged.mia && staged.customerZ > 3, JSON.stringify(staged));
+    assert(staged.behind && staged.camera && staged.mia && Math.abs(staged.customerZ + 1.95) < 0.01, JSON.stringify(staged));
     if (phone && !landscapePhone) {
       const intro = await page.locator('.barista-cue[data-line="bs_intro"]').evaluate((cue) => {
         const { game } = window.__ew;
@@ -563,8 +564,8 @@ try {
     }
     await shot("mia-introduction", 0);
     await step(20);
-    assert(await page.evaluate((z) => window.__ew.game.modes.get("barista").run.customer.ch.root.position.z < z, staged.customerZ),
-      "the customer walks up on stepped frames");
+    assert(await page.evaluate((z) => window.__ew.game.modes.get("barista").run.customer.ch.root.position.z === z, staged.customerZ),
+      "the first customer waits at the counter through the welcome");
     for (const [i, order] of orders.entries()) {
       await wait(() => choice("bs_a_hi").isVisible(), `customer ${i + 1} arrives`);
       assert.equal(await page.locator(".barista-counter").innerText(), `Klientas ${i + 1} iš 6`);

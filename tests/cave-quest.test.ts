@@ -4,6 +4,7 @@ import { Game } from "../src/game/Game";
 import { Session } from "../src/game/session";
 import { loadSituation } from "../src/content/situations/catalog";
 import { audio } from "../src/game/audio";
+import { retireNpcCaption, useNpcCaption } from "../src/game/kit/npcCaption";
 import type { CaveView } from "../src/game/cave/Cave";
 import { stoneGain } from "../src/game/cave/call";
 import { EXITS, SPAWNS, TREES } from "../src/game/cave/plan";
@@ -49,6 +50,8 @@ beforeEach(() => {
 afterEach(() => {
   useStore.getState().setHud({ glyph: null, cave: null });
   for (const toast of useStore.getState().toasts) useStore.getState().dismissToast(toast.id);
+  const active = useNpcCaption.getState().caption;
+  if (active) retireNpcCaption(active.id);
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
@@ -104,7 +107,11 @@ describe("Slate Cove listening and story", () => {
     expect(quest.open("tide-3", at("tide-3"))).toBe(true);
     expect(quest.readerBlocking).toBe(true);
     const { opening, answer, s } = glyph();
+    expect(useNpcCaption.getState().caption).toBeNull();
+    quest.showWords(opening);
+    expect(useNpcCaption.getState().caption).toBeNull();
     quest.pick(answer, opening);
+    expect(useNpcCaption.getState().caption?.line.sentence).toBe(s);
     expect(quest.readerBlocking).toBe(false);
     expect(glyph()).toMatchObject({ opening, s, solved: true });
     expect(release).not.toHaveBeenCalled();

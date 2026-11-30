@@ -1,3 +1,4 @@
+import { normalizeLearnerName } from "../state/learnerName";
 import { ROUTE } from "../content/route";
 // The light mode (no 3D town): the situation list is the home screen, and a tap starts the conversation
 // at once. Face-to-face conversations show their illustrated pictures (SceneBackdrop); calls, and
@@ -100,6 +101,7 @@ function LightHome() {
 // Opening a panel only covers the catalog. Keep its situation cards mounted and their focus intact.
 const LightHomeContents = memo(function LightHomeContents() {
   const progress = useStore((s) => s.progress);
+  const name = normalizeLearnerName(progress.profile?.name);
   const byCh = useMemo(() => {
     const m = new Map<number, SituationMeta[]>();
     for (const s of [...ROUTE].sort((a, b) => a.chapter - b.chapter || a.order - b.order)) {
@@ -130,7 +132,7 @@ const LightHomeContents = memo(function LightHomeContents() {
 
         <section className="lh-hello">
           <Skyline className="lh-hello-sky" />
-          <h1>Labas{progress.profile?.name ? `, ${progress.profile.name}` : ""}!</h1>
+          <h1>Labas{name ? `, ${name}` : ""}!</h1>
           <p>Pasirink situaciją – pokalbis prasidės iš karto.</p>
           <div className="lh-progress">
             <div className="lh-bar" role="progressbar" aria-valuemin={0} aria-valuemax={ROUTE.length} aria-valuenow={done} aria-label="Įveiktos situacijos"><i style={{ width: `${(done / ROUTE.length) * 100}%` }} /></div>

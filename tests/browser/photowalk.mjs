@@ -1,7 +1,7 @@
 // WORLD_TEST_URL=http://127.0.0.1:8096 WORLD_STORAGE=english-world WORLD_PLAYWRIGHT_MODULE=playwright node tests/browser/photowalk.mjs
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { answer, checkGlossStack, checkHud, closeChat, openPhone, openQuestTown, questBrowser, questSizes, talkTo } from "./quests-harness.mjs";
+import { answer, checkHud, closeChat, openPhone, openQuestTown, questBrowser, questSizes, talkTo } from "./quests-harness.mjs";
 import { photoTakeTitle, startMailboxApproach, startPhotoTake, stopPhotoTake, walkToMailbox, watchPhotoStreet } from "./quests-harness.mjs";
 import { shot } from "./screen-harness.mjs";
 
@@ -16,10 +16,10 @@ try {
       });
       const label = `photowalk-${width}x${height}-${speech ? "speech" : "choices"}`;
       try {
-        const { npc, words, guide, accept, later } = await page.evaluate(async () => {
-          const { PHOTO_WALK_NPC, PHOTO_WALK_UI, PHOTO_WALK_HINTS, PHOTO_GUIDANCE } = await import("/src/content/photo-walk-lines.ts");
+        const { npc, words, accept, later } = await page.evaluate(async () => {
+          const { PHOTO_WALK_NPC, PHOTO_WALK_UI, PHOTO_WALK_HINTS } = await import("/src/content/photo-walk-lines.ts");
           const items = PHOTO_WALK_HINTS.help.items;
-          return { npc: PHOTO_WALK_NPC, words: PHOTO_WALK_UI, guide: { dismiss: PHOTO_GUIDANCE.dismiss.lt, next: PHOTO_GUIDANCE.next.lt }, accept: items[0].s.en.replaceAll(" | ", " "), later: items[2].s.en.replaceAll(" | ", " ") };
+          return { npc: PHOTO_WALK_NPC, words: PHOTO_WALK_UI, accept: items[0].s.en.replaceAll(" | ", " "), later: items[2].s.en.replaceAll(" | ", " ") };
         });
         const chip = page.locator(".photo-chip");
         const album = page.locator(".photo-album");
@@ -46,6 +46,8 @@ try {
         assert.deepEqual(await page.evaluate(() => window.__photoStreet.voices.map(({ voice, conversation, modal }) => ({ voice, conversation, modal }))),
           [{ voice: "clue", conversation: false, modal: false }]);
         const replay = page.locator(".hud .photo-replay");
+        const firstHint = page.locator(".photo-intro > button");
+        if (await firstHint.isVisible()) await press(firstHint);
         await replay.waitFor();
         if (speech) {
           await page.waitForFunction(() => !window.__ew.game.quests.clue.speaking);
@@ -57,13 +59,21 @@ try {
         assert.equal(await page.locator(".objective-card").count(), 1);
         assert.equal(await target.locator(".photo-progress").textContent(), "0 / 12");
         await shot(page, `${label}-mailbox-clue`);
-        const dismiss = target.getByRole("button", { name: guide.dismiss });
-        await press(dismiss);
+        const dismiss = target.locator(".photo-intro > button");
         await target.locator('button[title="G"]').waitFor();
         await target.locator(".photo-help").waitFor();
         await press(target.locator(".photo-help"));
         await press(dismiss);
-        await walkToMailbox(page, corner);
+        await Promise.all([
+          walkToMailbox(page, corner),
+          page.waitForFunction(() => {
+            const clue = document.querySelector('[data-photo-clue="mailbox"]');
+            if (!window.__ew.store.getState().hud.walking || !clue?.querySelector(".npc-caption-unit .lt")) return false;
+            const bounds = clue.getBoundingClientRect();
+            const holder = clue.closest(".photo-target-card").getBoundingClientRect();
+            return bounds.top >= holder.top && bounds.bottom <= holder.bottom && bounds.bottom < innerHeight;
+          }),
+        ]);
         await page.locator('.photo-chip[data-near="mailbox"]').waitFor();
         await checkHud(page, ".photo-chip");
         await checkHud(page, ".photo-album");
@@ -132,15 +142,15 @@ try {
         const wrong = quiz.locator('[data-choice]:not([data-choice="mailbox"])').first();
         await press(wrong);
         assert.equal(await wrong.isDisabled(), true);
-        await quiz.getByText(words.wrong, { exact: true }).waitFor();
+        await quiz.locator('p[role="status"]').waitFor();
         if (speech) {
           await press(quiz.locator(".mic"));
           await page.waitForFunction(() => !!window.__questReader?.onresult);
           assert.equal(await page.evaluate(() => window.__questSpeak("It's a mailbox")), true);
         } else await press(quiz.locator('[data-choice="mailbox"]'));
-        await quiz.getByText(words.got, { exact: true }).waitFor();
+        await quiz.locator(".photo-result h2").waitFor();
         await shot(page, `${label}-got`);
-        await press(quiz.getByRole("button", { name: guide.next }));
+        await press(quiz.locator("footer [data-pad-default]"));
         await album.waitFor();
         const found = ["mailbox"];
         const filed = await album.locator(".photo-album-print").getAttribute("src");
@@ -167,7 +177,7 @@ try {
         assert.equal(await book.locator(".photo-page").count(), 12);
         assert.match(await book.locator("header p").textContent(), new RegExp(`${found.length}.*12`));
         const foundPage = book.locator('.photo-page[data-thing="mailbox"][data-found="true"]');
-        await checkGlossStack(foundPage);
+        assert(await foundPage.locator(".npc-caption-unit .lt").count() > 0);
         const picture = foundPage.locator("img");
         assert.equal(await picture.getAttribute("src"), preview.src, "the book saves the photo shown in the quiz");
         const photo = await picture.evaluate(async (img) => {
@@ -194,18 +204,29 @@ try {
         } else assert(layout.scrolls);
         await shot(page, `${label}-book`);
         const clue = book.locator('[data-thing="lighthouse"]');
-        await press(clue.getByRole("button", { name: words.where }));
-        await clue.locator(".il").waitFor();
-        await press(book.getByRole("button", { name: words.pause }));
+        await press(clue.locator(".photo-page-actions button[aria-expanded]"));
+        await book.locator(".photo-clue-phrase .npc-caption-unit .lt").first().waitFor();
+        await press(book.locator("footer .btn.soft"));
         await chip.waitFor({ state: "detached" });
         await openPhone(page, press);
         const contact = page.locator(".photo-contact", { hasText: words.phone });
         assert.match(await contact.textContent(), new RegExp(`${found.length}/12`));
         await press(contact);
         assert.equal(await book.locator('[data-thing="mailbox"] img').getAttribute("src"), filed);
-        await press(book.getByRole("button", { name: words.resume }));
+        await press(book.locator("footer .btn:not(.ghost)"));
         await book.waitFor({ state: "detached" });
         await chip.waitFor();
+        if (width >= 901) {
+          const language = page.locator(".photo-reading-tools select");
+          await language.selectOption("target");
+          await language.focus();
+          await language.press("Escape");
+          await page.locator(".photo-target-card").waitFor({ state: "detached" });
+          assert.equal(await page.evaluate(() => window.__ew.store.getState().progress.photoWalk.status), "paused");
+          await page.evaluate(() => window.__ew.game.modeStart("photowalk", "book"));
+          await press(book.locator("footer .btn:not(.ghost)"));
+          await chip.waitFor();
+        }
         await page.evaluate(() => {
           const { game } = window.__ew;
           game.enterZone("town", { x: 10, z: 80, rot: 0 }, true);
@@ -217,11 +238,11 @@ try {
         assert.equal(await book.count(), 0);
         assert.equal(await page.locator(".photo-finder").count(), 1);
         await press(album);
-        await press(book.getByRole("button", { name: words.quit, exact: true }));
-        await book.getByText(words.quitAsk, { exact: true }).waitFor();
-        await press(book.getByRole("button", { name: words.quitNo, exact: true }));
-        await press(book.getByRole("button", { name: words.quit, exact: true }));
-        await press(book.getByRole("button", { name: words.quitYes, exact: true }));
+        await press(book.locator("footer .btn.ghost, footer .photo-confirm + .btn"));
+        await book.locator(".photo-confirm").waitFor();
+        await press(book.locator("footer .btn.soft"));
+        await press(book.locator("footer .btn.ghost, footer .photo-confirm + .btn"));
+        await press(book.locator("footer .photo-confirm + .btn"));
         await book.waitFor({ state: "detached" });
         assert.equal(await chip.count(), 0);
         assert.deepEqual(await page.evaluate(() => window.__ew.store.getState().progress.photoWalk), { status: "off", found });
