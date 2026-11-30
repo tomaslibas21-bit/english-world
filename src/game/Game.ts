@@ -1375,6 +1375,13 @@ export class Game implements GameApi {
       this.hemi.groundColor.set(wild ? wild.hemi[1] : passportRoom ? "#d2c3ae" : "#8fbf6a");
       this.sun.color.set(wild ? wild.sun[0] : passportRoom ? "#fff4e5" : "#fff0d8");
       this.fx?.zone(indoor, !!z.interior?.warm);
+      if (id === "sunny-cup" && THEME.roomExtras.cafeMx && !STYLED) {
+        this.renderer.toneMappingExposure = 1.13;
+        this.hemi.intensity = 2.15;
+        this.hemi.color.set("#f2f0e5");
+        this.hemi.groundColor.set("#b7b18b");
+        this.sun.color.set("#ffe8c5");
+      }
       this.rig.interiorView = z.interior?.camera;
       this.rig.libraryChairFocus = undefined;
       this.libraryChairGlow = id === "library"
