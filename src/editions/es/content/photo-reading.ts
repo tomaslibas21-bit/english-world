@@ -53,7 +53,7 @@ export const PHOTO_CLUES: Record<string, Sentence> = {
   papel: line("Mira | arriba. | El | papel picado | cuelga | alrededor | del kiosco.",
     "Look | up. | The | cut-paper banners | hang | around | the bandstand.",
     "Žiūrėk | aukštyn. | — | karpytos popierinės vėliavėlės | kabo | aplink | pavėsinę.",
-    "Look up. The cut-paper banners hang around the bandstand.", "Pakelk akis. Aplink pavėsinę kabo karpytos popierinės vėliavėlės."),
+    "Look up at the cut-paper banners hanging around the bandstand.", "Pakelk akis. Aplink pavėsinę kabo karpytos popierinės vėliavėlės."),
   temple: line("Está | en las ruinas, | al | oeste | de | la | playa.",
     "It is | at the ruins, | to the | west | of | the | beach.",
     "Yra | griuvėsiuose, | į | vakarus | nuo | — | paplūdimio.",
