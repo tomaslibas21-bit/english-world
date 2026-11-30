@@ -1,3 +1,4 @@
+import { normalizeLearnerName } from "./learnerName";
 // Saved progress (this browser only). All reads/writes are guarded: private windows or
 // blocked storage simply start fresh.
 import type { CardInput } from "./cards";
@@ -91,7 +92,17 @@ export function loadProgress(): Progress {
     if (!raw) return emptyProgress();
     const p = JSON.parse(raw);
     if (p?.version !== 1) return emptyProgress();
-    return { ...emptyProgress(), ...p };
+    const progress: Progress = { ...emptyProgress(), ...p };
+    const profile = progress.profile;
+    if (profile && typeof profile.name === "string") {
+      const name = normalizeLearnerName(profile.name);
+      const surname = normalizeLearnerName(typeof profile.surname === "string" ? profile.surname : "");
+      if (name !== profile.name || surname !== profile.surname) {
+        progress.profile = { ...profile, name, surname };
+        saveProgress(progress);
+      }
+    }
+    return progress;
   } catch {
     return emptyProgress();
   }

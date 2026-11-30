@@ -1,3 +1,4 @@
+import { normalizeLearnerName } from "../state/learnerName";
 import { foldAccents } from "./normalize";
 // Built-in slot types: numbers, prices, clock times, days, dates, spelled letters,
 // names and phone numbers. Each returns every plausible reading; the grammar keeps
@@ -342,11 +343,10 @@ export const nameSlot: SlotFn = (tokens, pos) => {
     if (NAME_STOP.has(w) || /^\d/.test(w)) break;
     parts.push(w); i++;
     cost += KNOWN_NAMES.has(w) ? 0.05 : 0.95;
-    out.push({ end: i, value: parts.map(cap).join(" "), cost, tags: parts.every((p) => KNOWN_NAMES.has(p)) ? ["known_name"] : [] });
+    out.push({ end: i, value: normalizeLearnerName(parts.join(" ")), cost, tags: parts.every((p) => KNOWN_NAMES.has(p)) ? ["known_name"] : [] });
   }
   return out;
 };
-const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 
 const DIGIT_WORDS: Record<string, string> = { zero: "0", oh: "0", o: "0", one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", to: "2", too: "2", for: "4", won: "1", ate: "8" };
 /** Phone or account numbers read digit by digit: "seven four two nine", "742 913", "double three". Value: digit string. */
