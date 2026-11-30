@@ -16,7 +16,7 @@
 import { tokenizePatternWords, tokenSimilarity, NEGATION_TOKENS, DROPPABLE, SKIPPABLE, type Tokens } from "./normalize";
 import { LANG } from "./lang";
 
-export interface Cap { name: string; value: unknown; from: number; to: number }
+export interface Cap { name: string; value: unknown; from: number; to: number; nameSlot?: true; names?: Cap[] }
 /** A match. `d`: optional function words left out; `kl`: literal words matched, `kc` of them content
  *  words (not function words); `ks`: slots filled; `fs`: free-text slots filled (per intent). */
 export interface Res { end: number; caps: Cap[]; tags: string[]; cost: number; partial?: boolean; d?: number; kl?: number; kc?: number; ks?: number; fs?: number }
@@ -35,7 +35,7 @@ export type GNode =
   | { k: "eps"; id: number };
 
 /** `weak`: a doubtful reading ("to" heard as the number 2) that doesn't count as real content. */
-export interface SlotResult { end: number; value: unknown; cost?: number; partial?: boolean; tags?: string[]; weak?: boolean }
+export interface SlotResult { end: number; value: unknown; cost?: number; partial?: boolean; tags?: string[]; weak?: boolean; nameSlot?: true }
 export type SlotFn = (tokens: Tokens, pos: number, prefix: boolean) => SlotResult[];
 
 export interface LexEntry { id: string; forms: string[]; tags?: string[] }
@@ -386,7 +386,8 @@ export class Grammar {
         });
         out = inner.map((r) => ({
           end: r.end, cost: r.cost, partial: r.partial, tags: r.tags, ...(isIntent ? {} : { d: r.d, kl: r.kl, kc: r.kc, ks: r.ks, fs: r.fs }),
-          caps: [{ name: node.name, value: { ...(node.extra || {}), ...capsToObject(r.caps), __tags: r.tags }, from: pos, to: r.end }],
+          caps: [{ name: node.name, value: { ...(node.extra || {}), ...capsToObject(r.caps), __tags: r.tags }, from: pos, to: r.end,
+            ...(r.caps.some((c) => c.nameSlot) ? { names: r.caps.filter((c) => c.nameSlot) } : {}) }],
         }));
         break;
       }
@@ -427,7 +428,7 @@ export class Grammar {
     if (fn) {
       if (pos >= n) { if (prefix) out.push({ end: n, caps: [], tags: [], cost: 0, partial: true }); return out; }
       for (const sr of fn(tokens, pos, prefix)) {
-        out.push({ end: sr.end, caps: sr.partial ? [] : [{ name: node.name, value: sr.value, from: pos, to: sr.end }], tags: sr.tags || [], cost: sr.cost || 0, partial: sr.partial, ks: sr.weak ? 0 : 1 });
+        out.push({ end: sr.end, caps: sr.partial ? [] : [{ name: node.name, value: sr.value, from: pos, to: sr.end, ...(sr.nameSlot ? { nameSlot: true } : {}) }], tags: sr.tags || [], cost: sr.cost || 0, partial: sr.partial, ks: sr.weak ? 0 : 1 });
       }
       return out;
     }

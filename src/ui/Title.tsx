@@ -1,3 +1,4 @@
+import { normalizeLearnerName } from "../state/learnerName";
 import { useEffect, useState } from "react";
 import { useStore, type PlayMode } from "../state/store";
 import type { Look } from "../content/npcs";
@@ -31,8 +32,24 @@ const SLIDES: Slide[] = [
     you: (name) => (name ? [`Hi, I'm ${name}. Nice to meet you!`, L("Labas, aš {name}. Malonu susipažinti!", { name })] : ["Hi! Nice to meet you!", L("Labas! Malonu susipažinti!")]) },
   { img: "hotel", sit: "s68-hotel", focus: "28% 30%", npc: ["Good evening! Checking in?", L("Labas vakaras! Registruojatės?")], you: ["I have a reservation.", L("Turiu rezervaciją.")] },
 ];
+const COLIBRI_PARTY: Slide[] = [
+  { img: "scenes-es/s63-party/welcome.webp", sit: "s63-party", focus: "50% 36%",
+    npc: ["¡Hola! ¡Qué bueno que viniste!", L("Labas! Kaip gerai, kad atėjai!")],
+    you: (name) => name
+      ? [`¡Hola! Soy ${name}. ¡Mucho gusto!`, L("Labas, aš {name}. Malonu susipažinti!", { name })]
+      : ["¡Hola! ¡Mucho gusto!", L("Labas! Malonu susipažinti!")] },
+];
 const ART = (img: string) => `${import.meta.env.BASE_URL}title/${img}.webp`;
 const TURN_MS = 6500;
+
+export function scheduleShowcase(visible: boolean, reveal: (talk: number) => void, advance: () => void) {
+  const revealTimers = visible ? [] : [
+    setTimeout(() => reveal(1), 1150),
+    setTimeout(() => reveal(2), 2550),
+  ];
+  const turn = setTimeout(advance, TURN_MS);
+  return () => { revealTimers.forEach((timer) => clearTimeout(timer)); clearTimeout(turn); };
+}
 
 function focusTitleControl(control: HTMLElement | null) {
   if (!control) return;
@@ -62,31 +79,33 @@ function useReducedMotion() {
 /** The deck of scene pictures with the conversation on the front one (decorative: the words are examples). */
 function Showcase({ name }: { name: string }) {
   const reduced = useReducedMotion();
-  const [i, setI] = useState(0);
-  const [talk, setTalk] = useState(0); // 0: nothing yet, 1: the person spoke, 2: and you answered
+  const inColibri = EDITION.id === "es";
+  const slides = inColibri ? COLIBRI_PARTY : SLIDES;
+  const [i, setI] = useState(() => !inColibri && name ? SLIDES.findIndex((s) => s.img === "party") : 0);
+  const [advanced, setAdvanced] = useState(false);
+  const [talk, setTalk] = useState(() => inColibri || name ? 2 : 0); // 0: nothing yet, 1: the person spoke, 2: and you answered
   useEffect(() => {
-    if (reduced) { setTalk(2); return; }
-    setTalk(0);
-    // the person speaks once the last picture has flown off, and the answer comes a moment later
-    const a = setTimeout(() => setTalk(1), 1150);
-    const b = setTimeout(() => setTalk(2), 2550);
-    const c = setTimeout(() => setI((x) => (x + 1) % SLIDES.length), TURN_MS);
-    return () => { clearTimeout(a); clearTimeout(b); clearTimeout(c); };
-  }, [i, reduced]);
-  const n = SLIDES.length;
-  const s = SLIDES[i];
+    if (inColibri || reduced) { setTalk(2); return; }
+    return scheduleShowcase(!advanced && Boolean(name), setTalk, () => {
+      setI((x) => (x + 1) % slides.length);
+      setAdvanced(true);
+      setTalk(0);
+    });
+  }, [i, advanced, inColibri, reduced, slides, name]);
+  const n = slides.length;
+  const s = slides[i];
   const sit = SITUATION_BY_ID[s.sit];
   const who = NPCS[sit?.npc ?? ""]?.name;
   const where = sit ? LOCATIONS[sit.location]?.lt : undefined;
-  const you = typeof s.you === "function" ? s.you(name.trim()) : s.you;
+  const you = typeof s.you === "function" ? s.you(normalizeLearnerName(name)) : s.you;
   return (
     <div className="ts-deck" aria-hidden="true">
-      {SLIDES.map((sl, k) => {
+      {slides.map((sl, k) => {
         const rel = (k - i + n) % n;
         const pos = rel <= 2 ? String(rel) : rel === n - 1 ? "out" : "hidden";
         return (
           <div className="ts-slide" data-rel={pos} key={sl.img}>
-            <img src={ART(sl.img)} alt="" decoding="async" style={{ objectPosition: sl.focus }} />
+            <img src={inColibri ? `${import.meta.env.BASE_URL}${sl.img}` : ART(sl.img)} alt="" decoding="async" style={{ objectPosition: sl.focus }} />
           </div>
         );
       })}
@@ -94,13 +113,13 @@ function Showcase({ name }: { name: string }) {
         <div className={"ts-bubble ts-npc" + (talk >= 1 ? " in" : "")}>
           <span className="who">{who}{where ? ` · ${where}` : ""}</span>
           <span className="en" lang={TL}>{s.npc[0]}</span>
-          <span className="lt">{s.npc[1]}</span>
+          <span className="lt" lang={EDITION.helper}>{s.npc[1]}</span>
         </div>
         <div className={"ts-bubble ts-you" + (talk >= 2 ? " in" : "")}>
           <span className="mic"><Icon name="mic" size={16} strokeWidth={2} /></span>
           <span className="txt">
             <span className="en" lang={TL}>{you[0]}</span>
-            <span className="lt">{you[1]}</span>
+            <span className="lt" lang={EDITION.helper}>{you[1]}</span>
           </span>
         </div>
       </div>
@@ -164,7 +183,7 @@ function Frame({ head, body, name }: { head: React.ReactNode; body: React.ReactN
           {head}
         </header>
         <div className="ts-show">
-          {EDITION.id === "en" && <Showcase name={name} />}
+          <Showcase name={name} />
           <Perks />
         </div>
         <main className="ts-body">{body}</main>
@@ -187,14 +206,15 @@ export function Title({ onPlay }: { onPlay: () => void }) {
   const progress = useStore((s) => s.progress);
   const [creating, setCreating] = useState(false);
   if (creating || !profile) return <Create onDone={onPlay} canCancel={!!profile} onCancel={() => setCreating(false)} />;
+  const name = normalizeLearnerName(profile.name);
   const done = SITUATIONS.filter((s) => sitProgress(progress, s.id).completions > 0).length;
   const totalStars = SITUATIONS.reduce((a, s) => a + stars(sitProgress(progress, s.id)), 0);
   return (
-    <Frame name={profile.name}
+    <Frame name={name}
       head={<p className="ts-lead">{L("Tavo miestelis laukia – kavinė, stotis, parduotuvės ir {n} {conversations} su jo žmonėmis.", { n: SITUATIONS.length, conversations: ltCount(SITUATIONS.length, "pokalbis", "pokalbiai", "pokalbių") })}</p>}
       body={
         <div className="ts-card">
-          <p className="ts-hello">{profile.gender === "f" ? L("Sveika sugrįžusi") : L("Sveikas sugrįžęs")}, <b>{profile.name}</b>!</p>
+          <p className="ts-hello">{profile.gender === "f" ? L("Sveika sugrįžusi") : L("Sveikas sugrįžęs")}, <b>{name}</b>!</p>
           <div className="ts-progress">
             <div className="ts-bar" role="progressbar" aria-valuemin={0} aria-valuemax={SITUATIONS.length} aria-valuenow={done} aria-label={L("Įveiktos situacijos")}><i style={{ width: `${done ? Math.max(3, (done / SITUATIONS.length) * 100) : 0}%` }} /></div>
             <span>{Lx("Įveikta {done} iš {total}", { done: <b>{done}</b>, total: SITUATIONS.length })}</span>
@@ -211,8 +231,8 @@ export function Title({ onPlay }: { onPlay: () => void }) {
 
 function Create({ onDone, canCancel, onCancel }: { onDone: () => void; canCancel: boolean; onCancel: () => void }) {
   const prev = useStore((s) => s.progress.profile);
-  const [name, setName] = useState(prev?.name ?? "");
-  const [surname, setSurname] = useState(prev?.surname ?? "");
+  const [name, setName] = useState(() => normalizeLearnerName(prev?.name));
+  const [surname, setSurname] = useState(() => normalizeLearnerName(prev?.surname));
   const [gender, setGender] = useState<"m" | "f" | null>(prev?.gender ?? null);
   const ready = !!name.trim() && !!gender;
   const start = () => {
@@ -220,7 +240,7 @@ function Create({ onDone, canCancel, onCancel }: { onDone: () => void; canCancel
     commitVarietyChoice();
     // no avatar to design: a default look by gender (the conversations are what matters)
     const look = LOOKS.find((l) => l.id === (prev?.lookId ?? (gender === "f" ? "f1" : "m1"))) ?? LOOKS[0];
-    useStore.getState().setProfile({ name: name.trim(), surname: surname.trim(), gender: gender!, look: look.look, lookId: look.id });
+    useStore.getState().setProfile({ name, surname, gender: gender!, look: look.look, lookId: look.id });
     onDone();
   };
   return (

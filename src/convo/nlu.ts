@@ -7,8 +7,9 @@
 // Leads are greetings and discourse openers ("hi", "oh", "okay", "sorry", "excuse me");
 // tails are thanks and softeners ("thanks", "then", "for me", "too"). They set flags.
 
-import { Grammar, mk, parsePattern, type GNode, type Res } from "./grammar";
+import { Grammar, mk, parsePattern, type Cap, type GNode, type Res } from "./grammar";
 import { tokenizeInput, NEGATION_TOKENS, DROPPABLE, SKIPPABLE, type Tokens } from "./normalize";
+import { originalNameSpan, type NameSpan } from "./nameSpans";
 import { BUILTIN_SLOTS, isKnownName } from "./slots";
 import { LANG } from "./lang";
 
@@ -20,6 +21,7 @@ export interface Parse {
   tags: string[];
   cost: number;
   tokens: Tokens;
+  nameSpans?: { source: string; names: NameSpan[] };
 }
 export interface NluResult {
   ok: boolean;
@@ -279,6 +281,7 @@ export class Nlu {
     const { variants, please, noPause } = tokenizeInput(text);
     const top = this.build(expected);
     const all: Parse[] = [];
+    const nameCaps = new Map<Parse, (Cap[] | undefined)[]>();
     let prefix = false;
     let tokens: Tokens = variants[0] || [];
     const readAll = (vars: Tokens[], into: Parse[]) => {
@@ -293,6 +296,8 @@ export class Nlu {
           // "no to go", "no just water", "no the large one" are an answer plus a correction
           if (p.yn === "no" && p.segments.length && !noPause && noIsDeterminer(r, toks)) continue;
           into.push(p);
+          const names = r.caps.filter((cap) => cap.name === "__intent").map((cap) => cap.names);
+          if (names.some(Boolean)) nameCaps.set(p, names);
         }
         if (!res.length && !prefix) {
           const pr = this.g.match(top, toks, true);
@@ -319,8 +324,23 @@ export class Nlu {
       const approx = this.approximate(variants, please, expected, top);
       if (approx && (!all.length || approx.cost < all[0].cost)) { all.unshift(approx); prefix = false; }
     }
+    const readings = all.slice(0, 6);
+    for (const reading of readings) {
+      const names: NameSpan[] = [];
+      const caps = nameCaps.get(reading);
+      if (!caps) continue;
+      reading.segments.forEach((segment, i) => {
+        for (const cap of caps[i] ?? []) {
+          const span = originalNameSpan(text, reading.tokens, cap, wantAsWouldLike);
+          if (!span) continue;
+          names.push(span);
+          if (segment.slots[cap.name] === cap.value) segment.slots[cap.name] = span.value;
+        }
+      });
+      if (names.length) reading.nameSpans = { source: text, names };
+    }
     if (all.length) tokens = all[0].tokens;
-    return { ok: all.length > 0, best: all[0], alternatives: all.slice(0, 6), prefix, tokens };
+    return { ok: all.length > 0, best: all[0], alternatives: readings, prefix, tokens };
   }
 
   /** A piece tagged #last ("¿Qué significa?") takes no piece of the conversation's after it: "¿Qué significa máquina?"
