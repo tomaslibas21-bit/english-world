@@ -44,7 +44,7 @@ const answers = {
   small: t("¿Me | da | un | coco | chico?", "To-me | you-give | a | coconut | small?", "Could I get a small coconut?", { neutral: t("¿Me | da | un | coco | pequeño?", "To-me | you-give | a | coconut | small?", "Could I get a small coconut?") }),
   large: t("Uno | grande, | por favor.", "One | large, | please.", "A large one, please."),
   price_q: t("¿Cuánto | cuesta | el | coco?", "How-much | it-costs | the | coconut?", "How much is a coconut?"),
-  decline: t("Otro | día, | gracias.", "Another | day, | thanks.", "Another day, thanks."),
+  decline: t("Otro | día, | gracias.", "Another | day, | thanks.", "Maybe another day, thanks."),
   with_lime: t("Sí, | con | limón, | por favor.", "Yes, | with | lime, | please.", "Yes, with lime, please.", { spain: t("Sí, | con | lima, | por favor.", "Yes, | with | lime, | please.", "Yes, with lime, please.") }),
   without_lime: t("Sin | limón, | gracias.", "Without | lime, | thanks.", "No lime, thanks.", { spain: t("Sin | lima, | gracias.", "Without | lime, | thanks.", "No lime, thanks.") }),
   with_salt: t("Solo | un poco | de | sal.", "Just | a-little | of | salt.", "Just a little salt."),

@@ -328,8 +328,8 @@ export function Conversation() {
       </button>
 
       {conv.transcript.at(-1)?.who === "npc" && conv.transcript.at(-1)?.sentence && <div className="transcript-tail" hidden>
-        <Interlinear s={lastPartnerSentence(conv.transcript.at(-1)!.sentence!)} lt={settings.lt} ipa={settings.ipa} nat={false}
-          source={{ situationId: sit.id, speakerId: conv.transcript.at(-1)?.npc }} />
+        <Interlinear s={lastPartnerSentence(conv.transcript.at(-1)!.sentence!)} lt={settings.lt} ipa={settings.ipa} nat={false} natTip
+          sourceSentence={conv.transcript.at(-1)!.sentence} source={{ situationId: sit.id, speakerId: conv.transcript.at(-1)?.npc }} />
       </div>}
 
       </div>

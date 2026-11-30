@@ -86,7 +86,7 @@
     },
     "Justo. | ¡Gracias!␟Exactly. | Thanks!␟Exact change. Thanks!": {
       "gloss": "Lygiai. | Ačiū!",
-      "nat": "Lygiai. Ačiū!"
+      "nat": "Be grąžos. Ačiū!"
     },
     "Su | cambio: | {$amount}.␟Your | change: | {$amount}.␟Here's your change: {$amount}.": {
       "gloss": "Jūsų | grąža: | {$amount}.",
@@ -167,9 +167,9 @@
       "gloss": "Kiek | kainuoja | — | kokosas?",
       "nat": "Kiek kainuoja kokosas?"
     },
-    "Otro | día, | gracias.␟Another | day, | thanks.␟Another day, thanks.": {
+    "Otro | día, | gracias.␟Another | day, | thanks.␟Maybe another day, thanks.": {
       "gloss": "Kitą | dieną, | ačiū.",
-      "nat": "Kitą dieną, ačiū."
+      "nat": "Gal kitą dieną, ačiū."
     },
     "Sí, | con | limón, | por favor.␟Yes, | with | lime, | please.␟Yes, with lime, please.": {
       "gloss": "Taip, | su | laimu, | prašau.",

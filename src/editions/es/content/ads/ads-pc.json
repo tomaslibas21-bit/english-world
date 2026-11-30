@@ -284,7 +284,8 @@
     "headline": {
       "es": "Cuentos | de | la | selva",
       "en": "Tales | of | the | jungle",
-      "lt": "Pasakos | — | — | džiunglių"
+      "lt": "Pasakos | — | — | džiunglių",
+      "natLt": "Džiunglių pasakos"
     },
     "lines": [
       {

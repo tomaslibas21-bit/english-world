@@ -7,7 +7,7 @@ export const POOL_LINES: Record<string, SentSrc[]> = {
   pl_start: [t("¿Listos? | ¡Ya!", "Ready? | Now!", "Ready? Go!")],
   pl_tuya: [t("¡Tuya!", "Yours!", "Yours!")],
   pl_mia: [t("¡Mía!", "Mine!", "Mine!")],
-  pl_vale: [t("¡Vale!", "Vale!", "Vale!")],
+  pl_vale: [t("¡Vale!", "Vale!", "Okay!")],
   pl_diego: [t("¡Diego!", "Diego!", "Diego!")],
   pl_santi: [t("¡Santi!", "Santi!", "Santi!")],
   pl_arriba: [t("¡Arriba, | arriba!", "Up, | up!", "Up, up!")],

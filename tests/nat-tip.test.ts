@@ -110,7 +110,7 @@ describe("the markup", () => {
     expect(out).toContain('class="ipa"');
   });
 
-  it("retains natural wording for changed grammar, word order and omitted words in player examples", () => {
+  it("retains natural wording for changed grammar, word order and omitted words in transcript and player examples", () => {
     for (const s of [
       sent("I | knew | it!", "Aš | žinojau | tai!", "Taip ir žinojau!"),
       sent("What | would | you | like?", "Ko | — | jūs | norėtumėte?", "Ko norite?"),
@@ -119,6 +119,7 @@ describe("the markup", () => {
     ]) {
       expect(natMatchesGloss(s)).toBe(false);
       expect(starOf(html({ s, lt: true, ipa: false, compactNat: true }))).toBeTruthy();
+      expect(starOf(html({ s, lt: true, ipa: false, nat: false, natTip: true }))).toBeTruthy();
     }
   });
 
@@ -153,6 +154,14 @@ describe("the markup", () => {
     expect(tip?.[1]).toBe("Mielai!");
     // and no separate natural line
     expect(out).not.toContain('class="nat"');
+  });
+
+  it("retains the authored translation when the transcript folds to its final sentence", () => {
+    const original = sent("Hi! | I'm | sorry.", "Labas! | Aš esu | atsiprašantis.", "Labas! Atsiprašau.");
+    const excerpt = { ...original, en: "I'm sorry.", nat: "", units: original.units.slice(1) };
+    const out = html({ s: excerpt, sourceSentence: original, lt: true, ipa: false, nat: false, natTip: true });
+    expect(starOf(out)).toBeTruthy();
+    expect(out).toContain("Labas! Atsiprašau.");
   });
 
   it("also with IPA on", () => {
@@ -195,7 +204,7 @@ describe("the line's word notes behind the asterisk (owner, 14 Nov 2026: on a ph
     for (const nat of [true, false]) {
       const out = html({ s: withNote(), lt: true, ipa: false, nat, natTip: true });
       expect(out).toContain("nat-star");
-      expect(out).toContain(`<span class="nat-tipnote">${note}</span>`);
+      expect(out).toContain(`<span class="nat-tipnote${nat ? "" : " sep"}">${note}</span>`);
     }
     // the learner's examples too
     expect(html({ s: withNote(), lt: true, ipa: false, compactNat: true })).toContain("nat-tipnote");

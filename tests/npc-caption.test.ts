@@ -150,7 +150,7 @@ describe.skipIf(EDITION.id !== "es")("NPC captions", () => {
     const shown = renderToStaticMarkup(createElement(CaptionText, {
       sentence: direction.sentence, translation: details.translation, ipa: details.ipa,
     }));
-    expect(shown).toContain(`class="street-tr" lang="${EDITION.helper}"`);
+    expect(shown).toMatch(new RegExp(`role="tooltip"[^>]*lang="${EDITION.helper}"`));
     expect(shown).toContain(direction.sentence.nat);
     expect(shown).toContain('class="ipa"');
     if (EDITION.id === "es") {
