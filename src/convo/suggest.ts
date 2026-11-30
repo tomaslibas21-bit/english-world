@@ -1,3 +1,4 @@
+import { normalizeLearnerName } from "../state/learnerName";
 // Help with speaking, as pure functions (no store, no DOM; tests/suggest.test.ts):
 //
 // "Did you mean…?" — when an answer isn't understood, the model answers of the learner's current
@@ -51,7 +52,9 @@ export function ownNameNote(src: string, ownName = OWN_NOTE.lt.name): string | u
 
 /** The learner's name for model answers ("My name is Tomas."). */
 export function playerVars(prof?: { name?: string; surname?: string } | null, said?: Record<string, unknown>): Record<string, string | undefined> {
-  return { name: prof?.name || "Tomas", surname: prof?.surname || saidSurname(prof?.name, said), letters: prof?.surname || saidSurname(prof?.name, said) };
+  const name = normalizeLearnerName(prof?.name) || "Tomas";
+  const surname = normalizeLearnerName(prof?.surname) || saidSurname(prof?.name, said);
+  return { name, surname, letters: surname };
 }
 
 /** A last name the learner already said in this conversation (Conversation.said: "My last name is Livas", or spelled),
@@ -63,7 +66,7 @@ function saidSurname(own: string | undefined, said?: Record<string, unknown>): s
     if (typeof v !== "string") continue;
     const w = v.trim();
     if (w.length < 2 || w.toLowerCase() === me || /^(guest|de|a|en|por|para)$/i.test(w)) continue;
-    return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+    return normalizeLearnerName(w);
   }
   return undefined;
 }

@@ -8,6 +8,7 @@ import type { Suggestion, Tip } from "../content/types";
 import type { Look } from "../content/npcs";
 import type { Guess, Practice } from "../convo/suggest";
 import { useSurf } from "../game/surf/store";
+import { normalizeLearnerName } from "./learnerName";
 import { loadProgress, saveProgress, type Progress } from "./progress";
 import { advanceTownToasts, enqueueTownToasts, toastDuration, townNote, type TownToast } from "./townNotes";
 
@@ -341,7 +342,9 @@ export const useStore = create<Store>((set, get) => ({
     set({ progress: p });
     saveProgress(p);
   },
-  setProfile: (prof) => get().updateProgress((p) => { p.profile = prof; }),
+  setProfile: (prof) => get().updateProgress((p) => {
+    p.profile = { ...prof, name: normalizeLearnerName(prof.name), surname: normalizeLearnerName(prof.surname) };
+  }),
 }));
 
 let townToastTimer: ReturnType<typeof setTimeout> | undefined;

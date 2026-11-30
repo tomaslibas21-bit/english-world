@@ -1,3 +1,4 @@
+import { normalizeLearnerName } from "../state/learnerName";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { SceneIntro, sceneText } from "./SceneIntro";
 import { isTownQuest } from "../content/townQuests";
@@ -772,7 +773,7 @@ function PhoneCallHeader() {
 /** The participant strip for video calls and the light mode's call screen. */
 function CallStrip({ sit }: { sit: SituationDef }) {
   const conv = useStore((s) => s.conv);
-  const profile = useStore((s) => s.progress.profile);
+  const name = useStore((s) => normalizeLearnerName(s.progress.profile?.name)) || "Tu";
   const ended = conv.phase === "ended";
   const clock = <CallClock ended={ended} />;
   const speakingNpc = conv.transcript.find((l) => l.id === conv.speaking)?.npc;
@@ -790,8 +791,8 @@ function CallStrip({ sit }: { sit: SituationDef }) {
         </div>
       ))}
       <div className={"tile you" + (listening ? " talking" : "")}>
-        <span className="face" style={{ background: "#1f6f78" }}>{(profile?.name ?? "Tu").charAt(0)}</span>
-        <span className="nm">{profile?.name ?? "Tu"}</span>
+        <span className="face" style={{ background: "#1f6f78" }}>{[...name][0]}</span>
+        <span className="nm">{name}</span>
       </div>
       {clock}
     </div>

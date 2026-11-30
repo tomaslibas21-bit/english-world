@@ -1,3 +1,4 @@
+import { normalizeLearnerName } from "../state/learnerName";
 // Interlinear composer: turns an authored sentence (with placeholders) into concrete
 // units {en, lt} plus clean English, natural Lithuanian and the spoken form.
 // Used at runtime and by the build tools (audio/IPA enumeration, validation).
@@ -171,7 +172,13 @@ export function compose(src: SentSrc, vars: Vars, opts: ComposeOpts): Sentence {
     const e = entityForPlayer(e0, g === "f");
     return agree(lemma, e.g, c, !!pl || (b?.qty ?? 1) > 1);
   });
-  const valuesIn = (s: string, which: "en" | "lt" | "say") => s.replace(PH_VAL, (_m, name: string) => valueDisplay(name, vars[name])[which]);
+  const valuesIn = (s: string, which: "en" | "lt" | "say") => s.replace(PH_VAL, (_m, name: string) => {
+    const value = vars[name];
+    const text = (name === "name" || name === "surname") && typeof value === "string"
+      ? normalizeLearnerName(value)
+      : value;
+    return valueDisplay(name, text)[which];
+  });
 
   for (let i = 0; i < enU.length; i++) {
     const en = enU[i], lt = ltU[i];
