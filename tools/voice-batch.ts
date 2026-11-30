@@ -5,7 +5,7 @@
 //   npx tsx tools/voice-batch.ts plan                         what would be recorded: clips, minutes, price (no key)
 //   npx tsx tools/voice-batch.ts try "Hello!" --who=maggie    one clip right away, into voicing/try/ (--voice=, --style=)
 //   npx tsx tools/voice-batch.ts prepare [--sample] [--size=4000] [--where=<prefix>] [--missing]   request files in voicing/requests/ (no key)
-//   npx tsx tools/voice-batch.ts send                         uploads the prepared files and starts a batch for each
+//   npx tsx tools/voice-batch.ts send [--kind=<suffix>]        uploads the prepared files and starts a batch for each
 //   npx tsx tools/voice-batch.ts status                       each batch's state
 //   npx tsx tools/voice-batch.ts fetch                        downloads finished batches and makes the clips
 //   npx tsx tools/voice-batch.ts check                        Whisper listens to new clips, then each is heard again piece
@@ -53,7 +53,8 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 /** The scene cards' narration alone (tools/scene-voices.ts), in its own work folder. */
 const SCENES = process.argv.includes("--scenes");
 const WORK = path.join(ROOT, SCENES ? "voicing-scenes" : "voicing");
-const OUT = path.join(ROOT, "public/audio-v2");
+// Stage fetched takes away from the installed manifest when comparing replacements.
+const OUT = process.env.MH_VOICE_OUT ?? path.join(ROOT, "public/audio-v2");
 const WAV = path.join(WORK, "wav16");
 const MANIFEST = path.join(OUT, "manifest.json");
 const RECORDED = path.join(WORK, "recorded.json");
@@ -173,6 +174,14 @@ ${errors.slice(0, 10).join("\n")}`);
  *  which it doesn't read out. The clip keeps the line's own key. */
 const SAY_AS: Record<string, string> = { "I'm looking for Threads.": "I'm looking for \"Threads\"." };
 
+function dialogLine(u: Utt): Line | undefined {
+  if (!/[a-z0-9]/i.test(u.say)) return;
+  const r = roleFor(u.voice);
+  if (!r) return;
+  return { key: audioKey(u.voice, u.speed, u.say), voice: u.voice, speed: u.speed, say: u.say,
+    text: geminiText(SAY_AS[u.say] ?? u.say), gv: r.voice, style: r.style, who: r.who, where: u.where };
+}
+
 function allLines(prefix?: string): Line[] {
   if (SCENES) return sceneUtts().filter((u) => !prefix || u.where.startsWith(prefix)).map((u) => ({ key: u.key, voice: u.voice, speed: u.speed, say: u.say, text: geminiText(u.say), gv: NARRATORS[u.who].voice, style: NARRATORS[u.who].style, who: u.who, where: u.where, lang: u.lang }));
   const out: Line[] = [];
@@ -180,9 +189,9 @@ function allLines(prefix?: string): Line[] {
   const dialog = (prefix ? utterancesAt(prefix) : utterances()).filter((line) => !line.where.startsWith("ads/"));
   for (const u of [...dialog, ...adUtterances().filter((line) => !prefix || line.where.startsWith(prefix))]) {
     if (!/[a-z0-9]/i.test(u.say)) continue; // nothing to say: the game plays nothing (src/game/audio.ts)
-    const r = roleFor(u.voice);
-    if (!r) { nobody.add(u.voice); continue; }
-    out.push({ key: audioKey(u.voice, u.speed, u.say), voice: u.voice, speed: u.speed, say: u.say, text: geminiText(SAY_AS[u.say] ?? u.say), gv: r.voice, style: r.style, who: r.who, where: u.where });
+    const line = dialogLine(u);
+    if (line) out.push(line);
+    else nobody.add(u.voice);
   }
   if (nobody.size) { console.log(`no casting for: ${[...nobody].join(", ")}`); process.exit(1); }
   return out;
@@ -290,7 +299,9 @@ function prepare() {
 async function send() {
   const jobs = jobsList();
   const reqDir = path.join(WORK, "requests");
-  const files = fs.existsSync(reqDir) ? fs.readdirSync(reqDir).filter((f) => f.endsWith(".jsonl")).sort() : [];
+  const kind = flag("kind");
+  const files = fs.existsSync(reqDir) ? fs.readdirSync(reqDir).filter((f) =>
+    f.endsWith(".jsonl") && (!kind || f.replace(/^\d+-/, "").replace(/(?:-[ab])*\.jsonl$/, "") === kind)).sort() : [];
   const todo = files.map((f) => path.join("requests", f)).filter((f) => !jobs.some((j) => j.file === f));
   if (!todo.length) { console.log("nothing prepared to send (npx tsx tools/voice-batch.ts prepare)"); return; }
   KEY ||= apiKey();
@@ -976,4 +987,4 @@ if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith
   if (!commands[cmd]) { console.log("commands: " + Object.keys(commands).join(", ") + " (see the top of tools/voice-batch.ts)"); process.exit(1); }
   await commands[cmd]();
 }
-export { makeClips, request, sampleOf };
+export { allLines, dialogLine, estimateSeconds, makeClips, PRICE, request, sampleOf };

@@ -1,3 +1,4 @@
+import { THROUGH_LANES } from "../src/game/world/trafficRoad";
 import { Mesh, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { REACT_LINES } from "../src/content/reacts";
@@ -12,7 +13,7 @@ import { useStore } from "../src/state/store";
 function movingCar(): TrafficCar {
   return {
     index: 0, mesh: new Mesh(), model: "sedan", color: "#fff", half: { x: 2, z: 1 },
-    lane: 0, dir: 1, x: 0, from: -50, to: 50, speed: 6, max: 8, hidden: -0.02, grow: 1, whole: true,
+    lane: 0, dir: 1, x: 0, from: -50, to: 50, speed: 6, max: 8, hidden: -0.02, route: THROUGH_LANES[0], whole: true,
   };
 }
 

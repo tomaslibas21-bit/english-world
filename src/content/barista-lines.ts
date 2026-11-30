@@ -26,7 +26,7 @@ export const BARISTA_MERGES: Record<string, MergeRecord> = {
 
 export const BARISTA_LINES: Record<string, SentSrc[]> = {
   bs_offer: [t("Want | to | try | my | side | of | the | counter?", "Norite | — | pabandyti | mano | pusę | — | — | prekystalio?", "Norite pabandyti pabūti už prekystalio?")],
-  bs_intro: [t("Great! | Customers | order, | and | you | make | it. | Listen | carefully. | I'll help | at first.", "Puiku! | Klientai | užsisako, | o | Jūs | paruošiate | tai. | Klausykite | atidžiai. | Aš padėsiu | iš pradžių.", "Puiku! Klientai užsisako, o Jūs paruošiate. Klausykite atidžiai – iš pradžių padėsiu.")],
+  bs_intro: [t("Great! | Customers | order, | and | you | make | it. | Listen | carefully. | I'll help | at first.", "Puiku! | Klientai | užsisako, | o | Jūs | paruošiate | tai. | Klausykite | atidžiai. | Aš padėsiu | iš pradžių.", "Puiku! Klientai užsisako, o Jūs ruošiate jų užsakymus. Klausykite atidžiai – iš pradžių padėsiu.")],
   bs_done: [t("Great | shift! | Thanks | for | your | help!", "Puiki | pamaina! | Ačiū | už | Jūsų | pagalbą!", "Puiki pamaina! Ačiū už pagalbą!")],
   bs_c_sorry: [t("Oh, | sorry, | that's | not | what | I | ordered.", "Oi, | atsiprašau, | tai yra | ne | tai, ką | aš | užsisakiau.", "Oi, atsiprašau, užsisakiau ne tai.")],
   bs_a_hi: [t("Hi! | What | can | I | get | you?", "Sveiki! | Ką | galiu | aš | paduoti | Jums?", "Sveiki! Ką Jums paduoti?")],

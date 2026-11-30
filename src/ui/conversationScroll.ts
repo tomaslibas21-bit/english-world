@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import type { ConvUI, Settings } from "../state/store";
+import { SIDEWAYS_PHONE } from "../game/kit/miniGameFeel";
 
 type TurnBounds = { top: number; height: number };
 
@@ -55,7 +56,9 @@ export function useTranscriptScroll(
     let previousTarget: number | undefined;
     let frame: number | undefined;
     const position = () => {
-      if (!transcript.clientHeight || container?.hasAttribute("data-choice-reading")) return;
+      const sideways = typeof window !== "undefined" && window.matchMedia?.(SIDEWAYS_PHONE).matches;
+      const browsing = container?.hasAttribute("data-choice-reading");
+      if (!transcript.clientHeight || (browsing && !sideways)) return;
       // React can replace a single-line message with a grouped turn after the effect was installed.
       const turn = followPartner
         ? Array.from(transcript.querySelectorAll<HTMLElement>(":scope > .msg.npc")).at(-1) : undefined;
@@ -71,20 +74,24 @@ export function useTranscriptScroll(
         height: bounds.height,
       };
       const sibling = turn?.previousElementSibling;
-      const previousRect = typeof window !== "undefined" && window.matchMedia?.("(max-height: 520px) and (orientation: landscape)").matches
-        ? sibling?.getBoundingClientRect() : undefined;
+      const previousRect = sideways ? sibling?.getBoundingClientRect() : undefined;
       const previous = previousRect && {
         top: previousRect.top - panel.top - transcript.clientTop + transcript.scrollTop, height: previousRect.height,
       };
-      const tail = turnBounds ? transcriptTailSpace(transcript.clientHeight, turnBounds, previous) : 0;
-      transcript.toggleAttribute("data-whole-context", !!previous);
+      const expanded = container?.hasAttribute("data-partner-expanded") && !browsing;
+      const tail = turnBounds
+        ? expanded ? Math.max(0, Math.ceil(transcript.clientHeight - turnBounds.height))
+          : transcriptTailSpace(transcript.clientHeight, turnBounds, previous)
+        : 0;
+      transcript.toggleAttribute("data-whole-context", !!previous || !!expanded);
       const tailValue = `${tail}px`;
       if (transcript.style.getPropertyValue("--transcript-tail-space") !== tailValue) {
         transcript.style.setProperty("--transcript-tail-space", tailValue);
       }
-      const saved = transcript.getAttribute("data-reading-position");
+      const saved = browsing ? null : transcript.getAttribute("data-reading-position");
       const top = saved !== null ? Number(saved)
-        : transcriptScrollTop(transcript.clientHeight, transcript.scrollHeight, turnBounds, previous);
+        : expanded && turnBounds ? Math.max(0, Math.floor(turnBounds.top))
+          : transcriptScrollTop(transcript.clientHeight, transcript.scrollHeight, turnBounds, previous);
       // Layout can clamp an earlier write, even when the calculated target stays the same.
       if (turn ? Math.abs(transcript.scrollTop - top) >= 0.5 : top !== previousTarget) {
         previousTarget = top;

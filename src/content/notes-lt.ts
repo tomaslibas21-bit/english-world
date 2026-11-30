@@ -13,7 +13,7 @@ export const NOTES_LT: Record<string, string> = {
   "With “help”, Lithuanian uses the instrumental kuo nors for “with something”.": "Su veiksmažodžiu „padėti“ sakome „kuo nors“ (įnagininkas).",
   "“Right” emphasizes the location in “right here” = čia pat.": "Žodis „right“ pabrėžia vietą: „right here“ reiškia „čia pat“.",
   "“Is going to” marks the future. When “love” is about photos, it means to like them very much.": "„Is going to“ žymi būsimąjį laiką. Kalbant apie nuotraukas „love“ reiškia, kad jos labai patinka.",
-  "“Take care!” is a friendly goodbye: Laikykitės!.": "„Take care!“ – draugiškas atsisveikinimas: Laikykitės!",
+  "“Take care!” is a friendly goodbye: Laikykitės!.": "„Take care!“ – draugiškas atsisveikinimas. Čia tinka „Viso gero!“. „Laikykitės!“ – kitas atsisveikinimas.",
   "A “lobster roll” is lobster meat in a split bread roll.": "„Lobster roll“ – sumuštinis su omarų mėsa perpjautoje bandelėje.",
   // s84: first date at The Pier
   "“The …, the …” links two comparisons; Lithuanian says kuo …, tuo ….": "„The …, the …“ sieja du palyginimus; lietuviškai sakoma „kuo …, tuo …“.",

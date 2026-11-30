@@ -162,6 +162,9 @@ it("keeps the two passport panes and their gap behind the jambs", () => {
   const { group } = interior("airport");
   const glass = group.getObjectByName("booth-glass") as Mesh;
   expect(triangles(glass)).toBe(24);
+  const pane = new Box3().setFromObject(glass);
+  expect(pane.min.x).toBeGreaterThan(-17.09); // Outside face of the left jamb is at -17.1.
+  expect(pane.max.y).toBeLessThan(2.19); // Top of the rail is at 2.2.
   expect(surface(group, [-17.075, 1.7, -6.5], [0, 0, -1])).toBe("#536d80");
   expect(surface(group, [-14.925, 1.7, -6.5], [0, 0, -1])).toBe("#aebfc4");
   expect(surface(group, [-16, 1.12, -6.5], [0, 0, -1])).toBe("#253643");

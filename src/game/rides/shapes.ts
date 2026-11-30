@@ -123,11 +123,12 @@ export function motorboatGeometry(stripe: string, hull = "#f4f6f8") {
   add(ext(ring(-0.012, 0.08), 0.1, 0.56), stripe);
   add(ext(ring(-0.02, 0.1), 0.08, 0.7), "#c9a27a"); // the wooden rim
   add(ext(boatOutline(0.09), 0.05, 0.2), "#b07a4c"); // the floor
-  for (const x of [-0.48, -0.24, 0, 0.24, 0.48]) add(box(0.014, 0.004, 3.75, x, 0.25, -0.31), "#805538");
+  for (const x of [-0.48, -0.24, 0, 0.24, 0.48]) add(box(0.014, 0.006, 3.75, x, 0.252, -0.31), "#805538");
   for (const z of [-1.05, 0.55]) add(box(1.58, 0.06, 0.34, 0, 0.5, z), "#b8895a");
   add(profile([[1.5, 0.2], [2.3, 0.2], [2.3, 0.62], [1.5, 0.62]], 0.9).scale(1, 1, 1), "#c9a27a"); // the bow's locker
   // the outboard: its cowl, its leg down to the propeller, the tiller forward to the helm
-  add(box(0.36, 0.44, 0.42, 0, 1.04, -2.42), "#2f3136");
+  // The cap overlaps the cowl vertically. Inset the four cowl faces so the paint has a distinct edge.
+  add(box(0.352, 0.44, 0.412, 0, 1.04, -2.42), "#2f3136");
   add(box(0.36, 0.08, 0.42, 0, 1.28, -2.42), stripe);
   add(box(0.1, 0.86, 0.12, 0, 0.42, -2.5), "#55595e");
   add(box(0.05, 0.05, 0.62, 0.05, 0.98, -1.92), "#55595e");
