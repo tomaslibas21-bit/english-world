@@ -109,7 +109,9 @@ describe("car models", () => {
       expect(parking.fleet.cars.every(({ visual }) => visual?.material === material)).toBe(true);
       const batches = ambient.group.children.filter((mesh) => mesh.name.startsWith("traffic-")) as THREE.InstancedMesh[];
       expect(batches).toHaveLength(6);
-      expect(batches.every((mesh) => mesh.isInstancedMesh && mesh.material === material)).toBe(true);
+      expect(batches.every((mesh) => mesh.isInstancedMesh
+        && (mesh.material as THREE.MeshLambertMaterial).map === material.map)).toBe(true);
+      expect(new Set(batches.map(({ material: shaded }) => shaded)).size).toBe(1);
       expect(batches.every((mesh) => mesh.count > 0)).toBe(true);
       expect(new Set(ambient.traffic.map(({ color }) => color)).size).toBe(8);
       const sedans = ambient.traffic.filter(({ model }) => model === "sedan");

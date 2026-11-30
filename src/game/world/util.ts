@@ -434,11 +434,12 @@ export function rand(seed: number) {
   };
 }
 
-/** `split`: replaced by height-aware pieces for the player. `vault`: the top of a sparse or instanced prop,
+/** `split`: replaced by height-aware pieces for the player. `top`: the exposed, level top of a solid box.
+ *  `vault`: the top of a sparse or instanced prop,
  *  supplied by its builder when the height sampler cannot reliably read it. It gives clearance only. */
 export interface AABB {
   minX: number; minZ: number; maxX: number; maxZ: number;
-  tag?: string; split?: boolean; vault?: number; deckRail?: true;
+  tag?: string; split?: boolean; top?: number; bottom?: number; heading?: number; vault?: number; deckRail?: true; roadBoundary?: true;
 }
 export interface CircleCollider { x: number; z: number; r: number; split?: boolean; vault?: number; npc?: string; tag?: string }
 
@@ -483,10 +484,11 @@ export class Colliders {
   /** Push a circle of radius r at (x,z) out of all colliders (`jumper`, the player outdoors: but those split into
    *  pieces with a height, which ledges.ts then settles for someone who can jump, and the sea, whose shallows they
    *  wade into: water.ts). `ignoreSea` opens only the sea boxes. */
-  resolve(p: THREE.Vector3, r: number, jumper = false, openTownEdge = false, ignoreSea = false) {
+  resolve(p: THREE.Vector3, r: number, jumper = false, openTownEdge = false, ignoreSea = false, openRoadBoundary = false) {
     for (let iter = 0; iter < 2; iter++) {
       for (const b of this.boxes) {
-        if ((jumper && b.split) || ((jumper || ignoreSea) && b.tag === "sea") || (openTownEdge && b.tag === "town-edge")) continue;
+        if ((jumper && b.split) || ((jumper || ignoreSea) && b.tag === "sea") || (openTownEdge && b.tag === "town-edge")
+          || (openRoadBoundary && b.roadBoundary)) continue;
         const cx = Math.max(b.minX, Math.min(p.x, b.maxX));
         const cz = Math.max(b.minZ, Math.min(p.z, b.maxZ));
         const dx = p.x - cx, dz = p.z - cz;

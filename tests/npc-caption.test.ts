@@ -1,3 +1,6 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { createElement } from "react";
+import { CaptionText } from "../src/ui/kit/NpcCaption";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TAXI_LINES } from "../src/content/taxi-lines";
 import { compose } from "../src/convo/compose";
@@ -63,6 +66,38 @@ describe("NPC captions", () => {
     expect(useNpcCaption.getState().caption?.line).toBe(direction);
     vi.advanceTimersByTime(1);
     expect(useNpcCaption.getState().caption).toBeNull();
+  });
+
+  it("uses the asterisk for natural wording when only word glosses are enabled", () => {
+    const sentence = { en: "Lead the way.", say: "Lead the way.",
+      units: [{ en: "Lead", lt: "Vesk" }, { en: "the", lt: "—" }, { en: "way.", lt: "kelią." }], nat: "Rodyk, kur eiti." };
+    const render = (natural: boolean) => renderToStaticMarkup(createElement(CaptionText, {
+      sentence, translation: true, ipa: false, natural,
+    }));
+    const collapsed = render(false);
+    expect(collapsed).toContain('class="nat-star"');
+    expect(collapsed).toContain('class="lt"');
+    expect(collapsed).not.toContain('class="street-tr"');
+    const expanded = render(true);
+    expect(expanded).not.toContain('class="nat-star"');
+    expect(expanded).toContain('class="street-tr"');
+  });
+
+  it("holds a listening cue through replay and gives the answer its full caption after solving", () => {
+    const cue = direction;
+    useStore.getState().setSettings({ lt: true, ipa: true });
+    showNpcCaption(cue, 1);
+    const listening = { ...cue, listening: true };
+    expect(showNpcCaption(listening, 2)).toBeUndefined();
+    expect(useNpcCaption.getState().caption).toBeNull();
+    vi.advanceTimersByTime(2000);
+    showNpcCaption(listening, 2);
+    expect(useNpcCaption.getState().caption).toBeNull();
+
+    showNpcCaption(cue, 0);
+    vi.advanceTimersByTime(4999);
+    expect(useNpcCaption.getState().caption?.line).toBe(cue);
+    expect(captionDetails(useStore.getState().settings)).toEqual({ translation: true, ipa: true });
   });
 
   it("replaces the caption immediately and ignores completion callbacks from older clips", () => {
