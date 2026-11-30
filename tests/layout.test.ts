@@ -137,8 +137,9 @@ it("fits both fountain bowls around the photo target and keeps both jump landing
   col.circles.push({ ...circle }); col.roofs.push(roof);
   const ledges = Ledges.build(town.group, col, { skip: (o) => o !== town.group && o !== stone.object && o !== water.object });
   // Ledges coalesces rows within 4 cm and keeps their highest sample, including the sloped wet edge.
+  // Probe from above the sampled top as the player does while descending.
   for (const [dx, height] of [[2.2, 0.81], [1.05, 2.75]]) {
-    const support = ledges.support(x + dx, z, height, true);
+    const support = ledges.support(x + dx, z, height + 0.04, true);
     expect(support).toBeGreaterThanOrEqual(height - 1e-6);
     expect(support).toBeLessThan(height + 0.04);
   }
