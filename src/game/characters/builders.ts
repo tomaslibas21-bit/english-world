@@ -7,27 +7,32 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Look } from "../../content/npcs";
+import { upperArm } from "./shoulders";
 import { IS_TOON, IS_STORY, IS_REAL, grade } from "../style";
 import { addHeroBackpack, addHeroCap, addHeroHairline, addHeroJacket, addHeroSneaker, HERO_COLORS, heroOutfit } from "./heroOutfit";
 
-export const BONE = { root: 0, body: 1, head: 2, eyes: 3, mouth: 4, brows: 5, uArmL: 6, fArmL: 7, uArmR: 8, fArmR: 9, thighL: 10, shinL: 11, thighR: 12, shinR: 13, tail: 14 } as const;
-export const BONE_COUNT = 15;
+export const BONE = { root: 0, body: 1, head: 2, eyes: 3, mouth: 4, brows: 5, uArmL: 6, fArmL: 7, uArmR: 8, fArmR: 9, thighL: 10, shinL: 11, thighR: 12, shinR: 13, tail: 14, sleeveL: 15, sleeveR: 16 } as const;
+export const BONE_COUNT = 17;
 
 type PBR = [number, number]; // roughness, metalness (used by the realistic material)
 const CLOTH: PBR = [0.9, 0], SKIN: PBR = [0.72, 0], HAIR: PBR = [0.48, 0.03], SHOE: PBR = [0.38, 0];
 const EYE: PBR = [0.1, 0], LIPS: PBR = [0.42, 0], METAL: PBR = [0.28, 0.9], PLASTIC: PBR = [0.35, 0.05];
 
-/** Collects part geometries (each fully bound to one bone) and merges them. */
+/** Collects skinned part geometries and merges them. */
 class PartSet {
   private geos: THREE.BufferGeometry[] = [];
-  add(g: THREE.BufferGeometry, color: THREE.Color, bone: number, pbr: PBR = CLOTH) {
+  add(g: THREE.BufferGeometry, color: THREE.Color, bone: number, pbr: PBR = CLOTH, torsoWeights?: Float32Array) {
     for (const k of Object.keys(g.attributes)) if (k !== "position" && k !== "normal") g.deleteAttribute(k);
     const n = g.attributes.position.count;
     if (!g.index) { const idx: number[] = []; for (let i = 0; i < n; i++) idx.push(i); g.setIndex(idx); }
     const col = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), pb = new Float32Array(n * 2);
     for (let i = 0; i < n; i++) {
       col[i * 3] = color.r; col[i * 3 + 1] = color.g; col[i * 3 + 2] = color.b;
-      si[i * 4] = bone; sw[i * 4] = 1;
+      const torsoWeight = torsoWeights?.[i] ?? 0;
+      si[i * 4] = bone;
+      si[i * 4 + 1] = torsoWeights ? BONE.body : 0;
+      sw[i * 4] = 1 - torsoWeight;
+      sw[i * 4 + 1] = torsoWeight;
       pb[i * 2] = pbr[0]; pb[i * 2 + 1] = pbr[1];
     }
     g.setAttribute("color", new THREE.BufferAttribute(col, 3));
@@ -208,14 +213,25 @@ function build(look: Look): CharSpec {
   // ---- arms
   const cardigan = acc.includes("cardigan");
   const sleeve = jacket ? grade(HERO_COLORS.canvas) : look.sleeveColor ? grade(look.sleeveColor) : cardigan ? accC : top;
+  const sleeves = jacket || cardigan ? "long" : acc.includes("polo") || acc.includes("coverup") || look.rash
+    ? "short" : look.sleeves ?? (look.swim === "suit" ? "none" : "long");
+  const torsoRadius = (y: number) => radiusAt(prof, y);
   for (const side of [-1, 1]) {
     const x = side * S.shoulderX * b;
-    const ub = side < 0 ? BONE.uArmL : BONE.uArmR, fb = side < 0 ? BONE.fArmL : BONE.fArmR;
+    const ub = side < 0 ? BONE.sleeveL : BONE.sleeveR, fb = side < 0 ? BONE.fArmL : BONE.fArmR;
     const elbowY = shoulderY - S.upper * h, wristY = elbowY - S.fore * h;
-    if (!IS_TOON) P.add(new THREE.SphereGeometry(S.armR * b * 1.12, 8, 6).scale(1, 0.9, 1).translate(x - side * S.armR * b * 0.2, shoulderY - S.armR * 0.15, 0),
-      sleeve, ub, CLOTH);
-    P.add(new THREE.CapsuleGeometry(S.armR * b, S.upper * h, 3, 8).translate(x, (shoulderY + elbowY) / 2, 0), sleeve, ub, CLOTH);
-    const bareForearms = jacket || acc.includes("polo");
+    const length = S.upper * h;
+    const cuff = sleeves === "short" || sleeves === "rolled"
+      ? { end: length * (sleeves === "rolled" ? 0.85 : 0.5), half: length * 0.045 }
+      : undefined;
+    for (const { geometry, surface, torsoWeights } of upperArm({
+      joint: V(x, shoulderY, 0), side, sides: 8, radius: S.armR * b, length,
+      rise: (IS_TOON ? 0.06 : IS_STORY ? 0.045 : 0.03) * h, depth: S.zScale, torsoRadius, sleeves, cuff, raglan: !!look.rash,
+    })) {
+      const bare = surface === "skin";
+      P.add(geometry, bare ? skin : sleeve, ub, bare ? SKIN : CLOTH, torsoWeights);
+    }
+    const bareForearms = jacket || sleeves !== "long";
     P.add(new THREE.CapsuleGeometry(S.foreR * b, S.fore * h, 3, 8).translate(x, (elbowY + wristY) / 2, 0),
       bareForearms ? skin : sleeve, fb, bareForearms ? SKIN : CLOTH);
     if (jacket) {
