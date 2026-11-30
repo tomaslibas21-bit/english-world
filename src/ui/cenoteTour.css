@@ -42,8 +42,8 @@
 .cenote-tour-heading button { display: inline-grid; place-items: center; color: #117e79; }
 .cenote-tour-heading button[aria-pressed="true"] { background: #117e79; color: #fff9ed; }
 .cenote-tour-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.cenote-tour-choices button { display: flex; gap: 6px; text-align: left; align-items: center; padding: 5px 9px; }
-.cenote-tour-choices button:hover { background: #e6f3ec; }
+.cenote-tour-choices button[data-action="choose"] { display: flex; gap: 6px; text-align: left; align-items: center; padding: 5px 9px; }
+.cenote-tour-choices button[data-action="choose"]:hover { background: #e6f3ec; }
 .cenote-tour-answer { padding: 4px 8px; border-inline-start: 2px solid #117e79; }
 .cenote-tour-card :is(.nat, .kit-gloss-compact small) { color: #385650; }
 .cenote-tour-card:has(> [role="status"]),

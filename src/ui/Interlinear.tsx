@@ -120,8 +120,14 @@ export function NatTip({ text, notes = [], portalHost, helperLang }: { text: str
   // follow the asterisk (scrolling, new lines, the toggles), close when it's scrolled out of sight
   useLayoutEffect(() => {
     if (!open || !starRef.current || !boxRef.current) return;
-    return trackPopover(starRef.current, boxRef.current, close, "below", (r, w, h) =>
-      placeTip(r, w, h, { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight }));
+    const row = starRef.current.closest(".npc-caption, .kit-gloss-choice");
+    return trackPopover(starRef.current, boxRef.current, close, "below", (r, w, h) => {
+      const viewport = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
+      const bounds = row?.getBoundingClientRect();
+      // Outside conversations, clear the entire row when there is room for the tooltip.
+      const clearRow = bounds && (bounds.top >= h + 16 || viewport.bottom - bounds.bottom >= h + 16);
+      return placeTip(clearRow ? { left: r.left, right: r.right, top: bounds.top, bottom: bounds.bottom } : r, w, h, viewport);
+    });
   }, [open, close]);
 
   // a tap elsewhere closes what a tap opened; Esc closes it however it opened (capture: only the tooltip, not the

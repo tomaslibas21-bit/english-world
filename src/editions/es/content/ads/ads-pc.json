@@ -2974,7 +2974,7 @@
         "es": "Próxima | parada | tu | hielera.",
         "en": "Next | stop | your | cooler.",
         "lt": "Kita | stotelė | tavo | šaltkrepšis.",
-        "natEn": "Next stop your cooler.",
+        "natEn": "Your cooler is the next stop.",
         "natLt": "Kita stotelė – tavo šaltkrepšis."
       }
     ],
@@ -3031,7 +3031,7 @@
         "es": "En | la | radio | Vocabulario FM.",
         "en": "On | the | radio | Vocabulario FM.",
         "lt": "Per | — | radiją | „Vocabulario FM“.",
-        "natEn": "On the radio Vocabulario FM.",
+        "natEn": "Tune in to Vocabulario FM.",
         "natLt": "Per radiją – „Vocabulario FM“."
       }
     ],

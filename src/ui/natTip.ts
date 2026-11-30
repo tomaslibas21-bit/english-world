@@ -1,12 +1,4 @@
-// The small "*" after the other person's sentence (Interlinear.tsx, NatTip): when the word-by-word Lithuanian is
-// on but the whole natural sentence isn't shown under it ("Visas sakinys lietuviškai" off), a line whose natural
-// translation tells you something its word glosses don't gets an asterisk, and the natural sentence in a tooltip.
-// That is a content word the glosses don't have: "My pleasure!" is "Mano | malonumas!" word by word but "Mielai!"
-// naturally, so it gets one. Words left out, other forms of the same word, word order and fillers don't count:
-// "Ko | — | jūs | norėtumėte?" / "Ko norite?" and "Tai | kaip | sekasi?" / "Na, kaip sekasi?" get none (the owner:
-// the asterisk is to mark what is new, not to fill the line).
-// The learner's language's part of the rule (its fillers and its crude stem) is in lt.ts, so that the Spanish edition,
-// whose glosses and natural sentences are English, compares them as English (src/editions/es/ui/lt.ts).
+// Compare the authored reading with the visible interlinear gloss to decide when to show an asterisk.
 import type { Sentence } from "../convo/compose";
 import { NAT_FILLERS, natStem } from "./lt";
 
@@ -30,7 +22,8 @@ export const stem = natStem;
 /** Compare the uninterrupted wording while keeping literal glue such as “to-serve-you” visible. */
 export function natMatchesGloss(s: Pick<Sentence, "units" | "nat">): boolean {
   const comparable = (text: string) => natNorm(text.replace(/(?<=[\p{L}\p{N}])[-‑](?=[\p{L}\p{N}])/gu, "−"));
-  return comparable(s.nat ?? "") === comparable(glossLine(s.units));
+  return !s.units.some((u) => u.lt.trim().startsWith("—")) &&
+    comparable(s.nat ?? "") === comparable(glossLine(s.units));
 }
 
 /** Offer the authored natural wording when it differs from the uninterrupted gloss. */

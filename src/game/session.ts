@@ -380,7 +380,11 @@ export class Session {
     const retry = ruins ? "ruinsRetry" : "soft";
     const aboutVisit = answerDisplay === "matched" && isRuinsTopic(this.sit.id, out.parse?.segments);
     st.setConv((c) => ({ bestPhrase: bestPhrase(c.bestPhrase, { ...phrase, spoken: via === "voice", score, aboutVisit }) }));
-    this.pushLine({ who: "you", text: en, understood: out.understood, answerDisplay, tips: out.tips, via, ...(via === "voice" ? {heard, alternatives: alternatives.slice(0,3)} : {}) });
+    const replyText = (text: string) => displayUtterance(text).normalize("NFC").replace(/^[¡¿]+|[.!?]+$/gu, "").toLowerCase();
+    const authored = answerDisplay === "matched"
+      ? candidates.find((candidate) => replyText(candidate.en) === replyText(chosen)) : undefined;
+    this.pushLine({ who: "you", text: en, sentence: authored,
+      understood: out.understood, answerDisplay, tips: out.tips, via, ...(via === "voice" ? {heard, alternatives: alternatives.slice(0,3)} : {}) });
     // the one who answers (else the last to speak) shows at once whether they got it
     const who = out.lines[0]?.npc ?? (useStore.getState().conv.npcId || this.sit.npc);
     const repeat = notifyTurnReaction(this.hooks, who, out);

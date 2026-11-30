@@ -915,6 +915,8 @@ function optionEntities(sit: SituationDef, options?: string | string[]): EntityD
 
 function Line({ l, speaking, lt, ipa, nat, animateMatch }: { l: TranscriptLine; speaking: boolean; lt: boolean; ipa: boolean; nat: boolean; animateMatch: boolean }) {
   const situationId = useStore((s) => s.conv.sitId);
+  const sayLt = useStore((s) => s.settings.sayLt);
+  const sayIpa = useStore((s) => s.settings.sayIpa);
   if (l.who === "npc" && l.sentence) {
     const npc = NPCS[l.npc!];
     const replay = (slow: boolean) => void replayNpc([l], slow);
@@ -942,7 +944,9 @@ function Line({ l, speaking, lt, ipa, nat, animateMatch }: { l: TranscriptLine; 
       <div className={"msg you" + appearance}>
         <div className="bubble">
           {l.via && <Via via={l.via} />}
-          <span lang={TL}>{clarify ? Lx("„{heard}“", { heard: l.text }) : l.text}</span>
+          {l.sentence?.units.length && (sayLt || sayIpa)
+            ? <Interlinear s={l.sentence} source={{ situationId }} lt={sayLt} ipa={sayIpa} compactNat />
+            : <span lang={TL}>{clarify ? Lx("„{heard}“", { heard: l.text }) : l.text}</span>}
           {accepted && <span className={"ok" + (animateMatch ? " appear" : "")}><Icon name="check" size={matched ? 24 : 14} strokeWidth={2.5} label={L("Suprasta")} /></span>}
           {retry && <Icon name="restart" size={17} className="retry-mark" label={L("Bandyti dar")} />}
         </div>

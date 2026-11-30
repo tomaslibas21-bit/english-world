@@ -48,7 +48,7 @@ const inventoryDir = pairedWorkspace ? path.resolve(root, "../inventory") : path
 const baselinePath = path.join(root, "tests/gloss-literal.baseline.json");
 const liveSituation = /(?:^|[.\[])p(?:25|26|27|28b?|29|30)(?:-|$)/;
 const liveReturningHint = /(?:^|\.)return_(?:car|kitchen|review|heat)\./;
-const ignoredBranches = new Set(["attrs", "expect", "expects", "grammar", "intents", "patterns", "sims", "tests"]);
+const ignoredBranches = new Set(["regional", "attrs", "expect", "expects", "grammar", "intents", "patterns", "sims", "tests"]);
 const streetFile = /\/street\.ts$/;
 const translationFiles = /\/(?:ambient|radioSpots|reacts|rides|street|texts)\.ts$/;
 const asRecord = (value: unknown): RecordValue =>
@@ -181,7 +181,11 @@ function runtimeRows(value: unknown, id: string, file: string, layer: Layer, row
     seen.add(gloss);
     rows.push(makeRow(layer, file, id, String(gloss.en), String(gloss.lt), row.lt));
     for (const variant of ["neutral", "spain"]) {
-      if (hasText(row[variant])) rows.push(makeRow(layer, file, id + "." + variant, [row[variant]], [], row.lt, "translation"));
+      if (!hasText(row[variant]) || row[variant] === row.en) continue;
+      const regional = asRecord(asRecord(row.regional)[variant]);
+      rows.push(hasText(regional.en) && hasText(regional.lt) && hasText(regional.nat)
+        ? makeRow(layer, file, id + "." + variant, regional.en, regional.lt, regional.nat)
+        : makeRow(layer, file, id + "." + variant, [row[variant]], [], row.lt, "translation"));
     }
   } else if (hasText(row.en) && hasText(row.lt) && (translationFiles.test(file) || file.endsWith("/gofish.ts") && hasText(row.ltGen))) {
     const paired = file.endsWith("/gofish.ts");
@@ -468,8 +472,8 @@ function naturalException(line: Row) {
   return line.layer === "MH-lt" && line.format === "ad" && line.id === "mh-ad-068.headline";
 }
 
-function conventionalHyphens(line: Row) {
-  const hyphenated = line.glossChunks.flatMap((chunk) => words(chunk)).filter((word) => word.includes("-"));
+function conventionalHyphens(line: Pick<Row, "glossChunks">) {
+  const hyphenated = line.glossChunks.flatMap((chunk) => words(chunk.replaceAll("‑", "-"))).filter((word) => word.includes("-"));
   // English compound words, number spellings and a work's title keep their real hyphen.
   // The Lithuanian skater's ta-dam keeps the hyphen of the interjection.
   return hyphenated.every((word) => /^(?:push-up|brand-name|three-cornered|twenty-(?:one|two|three|four|five|six|seven|eight|nine)|ta-dam)$/.test(word));
@@ -478,6 +482,15 @@ function conventionalHyphens(line: Row) {
 function naturalComparison(text: string): string {
   return text.normalize("NFC").toLowerCase().replace(/(?<=[\p{L}\p{N}])[-‑](?=[\p{L}\p{N}])/gu, "−")
     .replace(/[\p{P}\s]+/gu, " ").trim();
+}
+
+/** A copied gloss is only a reading when it can already be read as a natural sentence. */
+export function copiesLiteralGloss(line: Pick<Row, "glossChunks" | "nat">): boolean {
+  const gloss = line.glossChunks.join(" ");
+  if (naturalComparison(line.nat) !== naturalComparison(gloss)) return false;
+  const signals = naturalSignals(line);
+  return (signals.includes("dash") && /—/u.test(line.nat)) ||
+    (signals.includes("hyphen") && !conventionalHyphens(line));
 }
 
 function stats(lines: Line[]) {
@@ -586,9 +599,7 @@ async function main() {
       const failures = candidates.filter((line) => {
         if (!line.signals.length || naturalException(line)) return false;
         if (line.reason === "missing") return true;
-        // Reject a literal join that leaves untranslated columns or teaching hyphens in the reading.
-        if (line.signals.includes("dash") && line.nat.trim() === line.glossChunks.join(" ")) return true;
-        return line.signals.includes("hyphen") && !conventionalHyphens(line);
+        return copiesLiteralGloss({ ...line, nat: line.authoredNat ?? line.nat });
       });
       if (failures.length) throw new Error("Missing natural translations:\n" + failures.map(describe).join("\n"));
       console.log(town + " natural-translation lint checked " + rows.length + " in-scope rows");
@@ -618,9 +629,9 @@ async function main() {
         : !flagged.has(line.key + "/" + flag));
       return flags.length ? [describe(line) + " — " + flags.join(", ")] : [];
     });
-    // A street line must keep its word-by-word gloss row (its neutral / Spain twins show the whole sentence).
+    // A street line must keep its word-by-word gloss row, including the regional variants.
     for (const line of lines) {
-      if (line.format === "translation" && streetFile.test(line.file) && !/\.(?:neutral|spain)$/.test(line.id)) {
+      if (line.format === "translation" && streetFile.test(line.file)) {
         failures.push(describe(line) + " — street line without a gloss row");
       }
     }
