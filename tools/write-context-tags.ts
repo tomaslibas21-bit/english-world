@@ -158,6 +158,14 @@ export function writeContextTags(root: string, edition: Edition, contextPair: (t
       entries.push({ ...row, key, decision: { needsContext: true, kind: "lit", hint } });
       explicit.add(pairOf(row));
     }
+    // In Lithuanian, ne- carries the negation on the verb itself.
+    review({ target: "No me incliné a tiempo.", shown: "Nepasilenkiau laiku." });
+    review({ target: "No te inclinaste a tiempo.", shown: "Nepasilenkei laiku." });
+    // The accidental se needs its verb, although te is glossed as tau in the surf line.
+    entries.push({
+      key: "pc-lt:pair:6416e1e09bae54dc3443", target: "se te", shown: "tau",
+      decision: { needsContext: true, kind: "lit" },
+    });
   }
 
   if (edition !== "mh") for (const row of cocosContext[edition] as Entry[]) {

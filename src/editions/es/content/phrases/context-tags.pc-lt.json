@@ -5298,6 +5298,10 @@
       "kind": "lit",
       "hint": "esu užsirašęs 3 val."
     },
+    "pc-lt:pair:6416e1e09bae54dc3443": {
+      "needsContext": true,
+      "kind": "lit"
+    },
     "pc-lt:pair:87bcf5f23ff29178e1d0": {
       "needsContext": true,
       "kind": "usual",
@@ -7146,6 +7150,7 @@
     "[\"casi todos comemos como a las dos\",\"dauguma pietaujame apie 14 val\"]": "pc-lt:pair:8bace090fc2ccf9bac79",
     "[\"casi todos se van como a las seis\",\"dauguma išeina apie 18 val\"]": "pc-lt:pair:805e096510e4fa2ad56e",
     "[\"tengo cita a las tres\",\"esu užsirašęs 15 val\"]": "pc-lt:pair:f28a1ebde917fb16df82",
+    "[\"se te\",\"tau\"]": "pc-lt:pair:6416e1e09bae54dc3443",
     "[\"pásele pásele\",\"užeikite užeikite\"]": "pc-lt:pair:87bcf5f23ff29178e1d0",
     "[\"adelante adelante\",\"užeikite užeikite\"]": "pc-lt:pair:7ba3de6d2c4d5e3903b2",
     "[\"pase pase\",\"užeikite užeikite\"]": "pc-lt:pair:4846a5cdbde431d5347a",
